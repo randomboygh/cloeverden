@@ -15,9 +15,10 @@ const FLOCK_ASIDE := 4.0
 const FLOCK_KEEP := 52.0
 ## The way it goes differs from straight north or south by so much at most (radians).
 const FLOCK_SWAY := 0.5
-## How each bird stands to the one ahead of it: so far behind and so far aside, in lengths of its species' `rank`; how far
-## and how fast it drifts about that place.
+## How each bird stands to the one ahead of it: a length of its species' `rank` behind it and so much of one aside (each
+## wedge is as wide open as it happens to be); how far it drifts about that place.
 const RANK_DRIFT := 0.14
+const WEDGE_OPEN := Vector2(0.72, 0.95)
 ## How high over the highest ground and crowns under it a wedge goes (world units), how far ahead it looks for them, and
 ## how fast it rises and sinks to that height.
 const FLOCK_HIGH := 6.0
@@ -33,9 +34,13 @@ const BRAKE_LEN := 2.1
 const SKID_LEN := 1.1
 const SKID_SLOW := 0.16
 const DOWN_ASTRAY := 0.9
-## Water a flock comes down on lies this near the way of its wedge and has room for this many of FLOCK_SPOTS round it.
-const DOWN_NEAR := 13.0
+## The place a flock comes down on lies this near the way of its wedge, has room for this many of FLOCK_SPOTS round it, all
+## within DOWN_LEVEL of its height, and is this much farther from everyone than one who walks would frighten it from (world
+## units, Wildlife.notice).
+const DOWN_NEAR := 14.0
 const DOWN_ROOM := 9
+const DOWN_LEVEL := 1.0
+const DOWN_OFF := 0.8
 const FLOCK_SPOTS := 12
 ## It rests this long (seconds), by night till the morning.
 const FLOCK_REST := Vector2(150.0, 320.0)
@@ -157,11 +162,12 @@ static func wedge(n: int, rank: float, seed_value: int) -> Array[Vector2]:
 	# How many more birds the longer arm has.
 	var longer := r.randi_range(0, maxi(0, n / 4))
 	var first := r.randi() % 2
+	var open := r.randf_range(WEDGE_OPEN.x, WEDGE_OPEN.y)
 	for i in range(1, n):
 		var side := (i + first) % 2 if i < n - longer else first
 		arms[side] += 1
 		var k: int = arms[side]
-		out.append(Vector2((-1.0 if side == 0 else 1.0) * k * rank * 1.05, k * rank) + Vector2(r.randf_range(-0.1, 0.1), r.randf_range(-0.12, 0.12)) * rank)
+		out.append(Vector2((-1.0 if side == 0 else 1.0) * k * rank * open, k * rank) + Vector2(r.randf_range(-0.1, 0.1), r.randf_range(-0.12, 0.12)) * rank)
 	return out
 
 
@@ -220,12 +226,16 @@ func _step_flock(f: Flock, delta: float) -> void:
 func _down_spot(spec: Dictionary, over: Vector2, way: Vector2) -> Vector3:
 	var best := Vector3.INF
 	var best_room := DOWN_ROOM - 1
+	var off: float = spec.sight * WARY + DOWN_OFF
 	for i in 40:
 		var p := over + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * DOWN_NEAR
+		if not _can_rest(spec, p) or people.any(func(who) -> bool: return Vector2(who.position.x, who.position.z).distance_to(p) < off):
+			continue
+		var y := _floor(spec, p.x, p.y)
 		var room := 0
 		for k in FLOCK_SPOTS:
 			var q := p + Vector2.from_angle(TAU * k / FLOCK_SPOTS) * (1.4 if k % 2 == 0 else 2.8)
-			room += 1 if _can_rest(spec, q) else 0
+			room += 1 if _can_rest(spec, q) and absf(_floor(spec, q.x, q.y) - y) <= DOWN_LEVEL else 0
 		if room > best_room:
 			best_room = room
 			best = Vector3(p.x, _floor(spec, p.x, p.y), p.y)

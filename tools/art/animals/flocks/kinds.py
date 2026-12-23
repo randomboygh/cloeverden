@@ -121,8 +121,8 @@ class Crane(Bird):
         sc.rod(p(hx + 1.9, 0, hu - 0.2), p(hx + 6.2, 0, hu - 0.8), 0.85, 0.45, 'o', 10, 9)
 
 class Swan(Bird):
-    PAL = {"k": "#23232b", "D": "#8590a5", "d": "#a0abbe", "m": "#b9c3d2", "l": "#d2d9e3", "w": "#e8ecf1", "W": "#eef1f5",
-           "o": "#f0b52e", "O": "#26242a", "e": "#26242a", "h": "#e8ecf1", "H": "#d2d9e3"}
+    PAL = {"k": "#23232b", "D": "#737f96", "d": "#8e9ab0", "m": "#a9b4c6", "l": "#c5cdda", "w": "#dde2ea", "W": "#e6eaf0",
+           "o": "#f0b52e", "O": "#26242a", "e": "#26242a", "h": "#dde2ea", "H": "#c5cdda"}
     size = 0.95
     flap = 36; bend = 26; rest = 8; fold = 0.75; bob = 1.0
     root = (2.0, 1.6); arm = 9.6; hand = 12.6; sweep = 4.0; glide = (8, -2)

@@ -2,12 +2,12 @@
 - id: goose
   title: "[animals.sounds.goose]"
   variants: 6
-  volume: 0.55
+  volume: 0.85
 - id: crane
   title: "[animals.sounds.crane]"
   variants: 5
-  volume: 0.6
+  volume: 0.95
 - id: swan
   title: "[animals.sounds.swan]"
   variants: 4
-  volume: 0.55
+  volume: 0.85

@@ -27,6 +27,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	life.rng.seed = int(shot.get("seed", 5))
 	var film: Dictionary = shot.get("film", {})
 	var who = main.host.player
+	for i in int(film.get("wait", 0)):
+		main.view.wake()
+		await process_frame
 	for s: Array in film.get("send", []):
 		# [kind, how many, whether it comes down, how far off its way it is already, sway, aside]
 		var f = life.send_flock(record, who, s[0], s[1], s[2])
@@ -54,6 +57,14 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			f.state = "rest"
 			if film.has("way"):
 				f.way = Vector2(film.way[0], film.way[1]).normalized()
+	if film.has("fire"):
+		var pl = main.host.session.placed
+		var e: Dictionary = pl.put("campfire", pl.spot_near(who.position + Vector3(film.fire[0], 0.0, film.fire[1])))
+		who.inventory.add("resources:branch", 6)
+		pl.light(who, e)
+		for i in 30:
+			main.view.wake()
+			await process_frame
 	RenderingServer.render_loop_enabled = true
 	main.sound.unlocked = true
 	for i in 4:

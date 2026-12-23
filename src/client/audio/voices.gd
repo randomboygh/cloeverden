@@ -29,7 +29,7 @@ const FAR_REACH := 60.0
 ## A flock on the wing (`aloft`) is heard from this far, before it comes into the view, by day and by night: each of its birds
 ## calls about once in FLOCK_CALLS seconds, so the more of them the livelier, one after another (GAP).
 const FLOCK_REACH := 60.0
-const FLOCK_CALLS := 9.0
+const FLOCK_CALLS := 3.0
 ## A beast warning one off nearer than this (world units) is felt (Vibration).
 const WARN_FELT := 10.0
 ## At most one voice starts in this many seconds.
@@ -103,7 +103,7 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 	if a.flying and spec.get("aloft", "") != "":
 		if spec.calls != "" and _gap <= 0.0 and off < FLOCK_REACH * FLOCK_REACH and rng.randf() < delta / FLOCK_CALLS:
 			_gap = GAP
-			game.sound.far(spec.calls, a.pos, FLOCK_REACH)
+			game.sound.far(spec.calls, a.pos, FLOCK_REACH, "Nature")
 		return
 	var crows: bool = spec.get("crows", false)
 	if crows and off <= FAR_REACH * FAR_REACH:

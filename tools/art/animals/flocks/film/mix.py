@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 ROOT = "/home/user/cloeverden"
 RATE = 44100
 FPS = 30
-LOOPS = {"f-day": [("wind", 0.16)], "f-eve": [("wind", 0.16), ("crickets", 0.05)]}
+LOOPS = {"f-geese": [("wind", 0.05), ("water", 0.05)], "f-rise": [("wind", 0.05), ("water", 0.05)], "f-cranes": [("wind", 0.07)], "f-swans": [("wind", 0.05), ("water", 0.05)], "f-night": [("wind", 0.05), ("fire", 0.10)]}
 FULL = 3.0
 
 
@@ -34,6 +34,8 @@ def scene(name, extra):
         if not l.startswith("SOUND"):
             continue
         _, frame, sound, variant, db, pitch, dist, dx, bus = l.split()
+        if sound == "sounds:discovery":     # the book's chime at a beast first seen: a new character in each scene
+            continue
         at = (int(frame) - began) / FPS
         if at < 0 or at > n / FPS:
             continue

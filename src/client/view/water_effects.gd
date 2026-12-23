@@ -60,6 +60,8 @@ const FISH_JUMP_DEPTH := 0.4
 const SPLASH_REACH := 30.0
 ## The feet of a bird no higher than this over the water (its middle, world units) are in it.
 const FEET_LOW := 0.55
+## One touch in so many is heard: a flock running over the water makes dozens.
+const FEET_HEARD := 3
 ## Seconds from the strike of a leister to the fish out of the water.
 const LIFTED := 0.12
 ## World units walked in shallow water from one ring to the next, seconds between two
@@ -587,8 +589,8 @@ func _on_feet(at: Vector3, down: bool) -> void:
 	if top == -INF or at.y - top > FEET_LOW:
 		return
 	fish_splash(FishSplashes.PLUNGE if down else FishSplashes.LEAP, Vector3(at.x, top, at.z))
-	if down and game.sound != null:
-		game.sound.play("splash", at, 0.4, 1.2)
+	if game.sound != null and (down or randi() % FEET_HEARD == 0):
+		game.sound.play("splash" if down else "step_water", at, 0.4 if down else 0.3, 1.2)
 
 
 ## Steam rising thinly off the open water near the view on cold mornings and in a frost
