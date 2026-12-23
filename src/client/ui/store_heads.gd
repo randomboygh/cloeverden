@@ -1,0 +1,146 @@
+extends RefCounted
+## The headings over the storages near in the bag's list (InventoryWindow), one over those of each type (StoreTypes),
+## while they are of two types or more (the owner's ask, 2026-12-23): the type, how many of them stand near, how much in
+## them is ready and a button that takes it all; a tap on it folds them. The types folded are kept by the device
+## (Settings.folds); one led to or opened by a tap in the world shows till the window shuts and stays folded for the next
+## time. A button a type at the end of the bag's own strip leads to its heading, a green tick on it while something waits
+## there. The station opened stands over the bag, apart from them.
+
+const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const HeadStrip := preload("res://src/client/ui/kit/head_strip.gd")
+const StoreTypes := preload("res://src/client/ui/store_types.gd")
+const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Clock := preload("res://src/shared/game/clock.gd")
+const Hives := preload("res://src/shared/game/hives.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
+
+## A type was folded or opened.
+signal turned
+## The way to type `type` at the end of the bag's strip was tapped.
+signal led(type: String)
+## The button of the heading over `stores` (storages of the window) was tapped: what is ready there is to be taken.
+signal taken(stores: Array)
+
+## The room over a heading besides the list's own gap, and how far the tick stands off a button's corner, in UI pixels.
+const ROOM := 2
+const TICK_INSET := 3
+
+## The headings shown: type -> {"line" (HeadStrip), "gap" the room over it, "stores" the storages under it, "take" its
+## button (null for a type that gives nothing)}.
+var heads := {}
+## Whether the player may take things out of a storage (InventoryWindow._may_take).
+var may_take := Callable()
+var _game
+var _own: FoldStrip
+var _ways := {}
+## The folded types shown till the window shuts (`show_type`).
+var _peeked := {}
+
+
+## `own`: the strip over the bag's own slots, which gets the ways.
+func _init(game, own: FoldStrip) -> void:
+	_game = game
+	_own = own
+	for type: String in StoreTypes.TYPES:
+		var way := own.add_button(StoreTypes.TYPES[type][0], Lang.line("[show_the_stores]", [StoreTypes.TYPES[type][1]]), _lead.bind(type))
+		var tick := TextureRect.new()
+		tick.texture = UiStyle.icon("ready_tick")
+		tick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tick.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, TICK_INSET)
+		way.add_child(tick)
+		own.show_button(way, false)
+		_ways[type] = way
+
+
+## Makes the headings over storages `stores`, which come type by type; none while they are all of one.
+func make(stores: Array) -> void:
+	for h: Dictionary in heads.values():
+		for n: Control in [h.gap, h.line]:
+			n.get_parent().remove_child(n)
+			n.queue_free()
+	heads.clear()
+	var by_type := {}
+	for e: Dictionary in stores:
+		by_type.get_or_add(StoreTypes.of(e), []).append(e)
+	if by_type.size() < 2:
+		return
+	for type: String in by_type:
+		var line := HeadStrip.new(StoreTypes.TYPES[type][0], StoreTypes.TYPES[type][1])
+		line.turned.connect(_turn.bind(type))
+		var gap := Control.new()
+		gap.custom_minimum_size.y = ROOM
+		heads[type] = {"line": line, "gap": gap, "stores": by_type[type], "take": null}
+		if type in StoreTypes.GIVING:
+			heads[type].take = line.add_button("from_chest_all", "[take_what_is_ready]", _take.bind(type))
+
+
+## What stands over storage `e` in the list: the heading of its type over the first of them, else nothing.
+func over(e: Dictionary) -> Array:
+	var h: Dictionary = heads.get(StoreTypes.of(e), {})
+	return [h.gap, h.line] if not h.is_empty() and is_same(h.stores[0], e) else []
+
+
+## Whether storage `e` shows, not folded with its type; a search (`searching`) looks into every one.
+func shows(e: Dictionary, searching: bool) -> bool:
+	return searching or is_open(StoreTypes.of(e))
+
+
+func is_open(type: String) -> bool:
+	return not heads.has(type) or _peeked.has(type) or not _game.settings.folds(type)
+
+
+## The headings and the ways as the storages are now; `picture` gives the picture of a storage (UiStyle.icon), `lit` is the
+## one the window's buttons work with ({} for none): folded, its picture is lit in place of its strip.
+func refresh(searching: bool, picture: Callable, lit: Dictionary) -> void:
+	for type: String in _ways:
+		var h: Dictionary = heads.get(type, {})
+		var done := 0
+		_own.show_button(_ways[type], not h.is_empty())
+		if not h.is_empty():
+			var on := searching or is_open(type)
+			var pictures := {}
+			for e: Dictionary in h.stores:
+				done += ready_in(e).size()
+				var icon: String = picture.call(e)
+				pictures[icon] = is_same(e, lit) or pictures.get(icon, false)
+			h.line.show_open(on)
+			h.line.tell(str(h.stores.size()))
+			h.line.show_folded({} if on else pictures)
+			h.line.show_done(done)
+			if h.take != null:
+				h.take.disabled = done == 0
+		_ways[type].get_child(0).visible = done > 0
+
+
+## The slots of storage `e` a heading's button empties: what is ready there (StoreTypes.ready), but nothing the land
+## keeps from the player, and no honey while the hive's bees would sting them for it (Hives.disturb).
+func ready_in(e: Dictionary) -> Array:
+	if Hives.settled_in(e) and _game.clock.season != Clock.WINTER and not Hives.calmed(_game.character):
+		return []
+	return StoreTypes.ready(e) if may_take.call(e) else []
+
+
+## Type `type` shows till the window shuts (`forget`), folded or not.
+func show_type(type: String) -> void:
+	_peeked[type] = true
+
+
+## The window shut: the types folded are folded again.
+func forget() -> void:
+	_peeked.clear()
+
+
+func _turn(on: bool, type: String) -> void:
+	_peeked.erase(type)
+	_game.settings.set_folded(type, not on)
+	turned.emit()
+
+
+func _lead(type: String) -> void:
+	show_type(type)
+	led.emit(type)
+
+
+func _take(type: String) -> void:
+	taken.emit(heads[type].stores)

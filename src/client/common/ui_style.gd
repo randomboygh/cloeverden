@@ -105,6 +105,11 @@ static func font() -> FontFile:
 	return _font
 
 
+## Whether there is an icon `name`.
+static func has_icon(name: String) -> bool:
+	return ICONS.has(name) or load(LATER).ICONS.has(name)
+
+
 ## Icon `name` of ICONS, or of the table of those only the game's own windows draw (LATER).
 static func icon(name: String) -> Texture2D:
 	if not _icons.has(name):

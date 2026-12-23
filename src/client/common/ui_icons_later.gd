@@ -5,6 +5,90 @@ extends RefCounted
 ## As UiStyle.KEPT.
 const KEPT := ["card_place", "card_road", "card_food"]
 const ICONS := {
+	# The types of storages in the bag's window (StoreTypes): a chest and a sack in ink with an amber lock and string, the
+	# yard's fence; and the green tick on a button behind which something is ready.
+	"stores_keep": [
+		".wwwwwwww.",
+		"wwwwwwwwww",
+		"wwwwwwwwww",
+		"..........",
+		"wwwwaawwww",
+		"wwwwaawwww",
+		"wwwwwwwwww",
+		"wwwwwwwwww",
+	],
+	"stores_bag": [
+		"..w...w..",
+		"...w.w...",
+		"...aaa...",
+		".wwwwwww.",
+		"wwwwwwwww",
+		"wwwwwwwww",
+		"wwwwwwwww",
+		".wwwwwww.",
+	],
+	"fence": [
+		".w...w...w.",
+		"www.www.www",
+		"www.www.www",
+		"wwwwwwwwwww",
+		"www.www.www",
+		"www.www.www",
+		"wwwwwwwwwww",
+		"www.www.www",
+		"www.www.www",
+	],
+	"ready_tick": [
+		".....kkk",
+		"....kkek",
+		"kkkkkeek",
+		"kekkeekk",
+		"keeeekk.",
+		"kkeekk..",
+		".kkkk...",
+	],
+	# The yard's things on the strips of the bag's storages, by their prop: two eggs in a nest, a coop of twigs and one of
+	# boards, a trough of grain.
+	"nest": [
+		"...mm.mm...",
+		"..mmm.mmm..",
+		"m.mmm.mmm.m",
+		"mm.......mm",
+		"mmmmmmmmmmm",
+		".mmmmmmmmm.",
+		"..mmmmmmm..",
+	],
+	"coop_hut": [
+		"....mmm....",
+		"..mmmmmmm..",
+		"mmmmmmmmmmm",
+		".m.......m.",
+		".m..mmm..m.",
+		".m..mmm..m.",
+		".m..mmm..m.",
+		".mmmmmmmmm.",
+	],
+	"coop_house": [
+		".....m.....",
+		"...mmmmm...",
+		".mmmmmmmmm.",
+		"mmmmmmmmmmm",
+		".m.......m.",
+		".m.mm.mm.m.",
+		".m.mm.mm.m.",
+		".m.......m.",
+		".m..mmm..m.",
+		".mmmmmmmmm.",
+	],
+	"feeder": [
+		"..m..m..m..",
+		".mmm.m.mmm.",
+		"mmmmmmmmmmm",
+		"m.........m",
+		"mmmmmmmmmmm",
+		".m.......m.",
+		".m.......m.",
+	],
 	# The album of collectible cards: the part that fits any card and the signs of its shelves (Cards.CATEGORIES), those
 	# the cards carry (tools/art/cards/kit.py SIGNS).
 	"card_any": [

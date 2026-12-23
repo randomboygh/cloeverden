@@ -4611,6 +4611,7 @@
 # src/shared/content/items.gd
 "[tools]": "Tools"
 "[stations]": "Stations"
+"[show_the_stores]": "Show: %s"
 "[stores_keep]": "Storage"
 "[stores_catch]": "Traps"
 "[stores_yard]": "Yard"

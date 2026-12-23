@@ -68,7 +68,8 @@ const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const StationSlots := preload("res://src/client/ui/station_slots.gd")
-const StoreGroups := preload("res://src/client/ui/store_groups.gd")
+const StoreHeads := preload("res://src/client/ui/store_heads.gd")
+const StoreTypes := preload("res://src/client/ui/store_types.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
 ## Room kept between the window and the edges of the screen, in UI pixels.
@@ -99,7 +100,7 @@ const ROWS := 4
 ## The room between the bag's slots and a chest's, and between chests.
 const CHEST_GAP := 2
 ## How long a storage tapped in the world waits for its strip to be laid out and glided
-## to, in ms (_glide_to_chest).
+## to, in ms (_glide).
 const GLIDE_WAIT := 3000
 const SLOT := 40
 const SLOT_SMALL := 36
@@ -186,17 +187,11 @@ var list: VBoxContainer
 ## The strip over the bag's own slots, shown with a storage under them.
 var _own_line: FoldStrip
 ## For each storage within reach, in the order of chests: its grid and cells, the strip over them and the strip's
-## buttons «sort», «put» (null for a station), «out» and «lift» (null for one that is not taken up), and a station's fire
-## (StationSlots.fit_strip).
+## buttons «sort» (null where things come out made, caught or laid, StoreTypes.GIVING), «put» (null for a station), «out»
+## and «lift» (null for one that is not taken up), and a station's fire (StationSlots.fit_strip).
 var chest_grids := []
-## The headings over the storages of a kind (StoreGroups), kind -> {line, gap, stores (their places in chests), take};
-## none while those near are all of one kind.
-var _heads := {}
-## DRAFT: the buttons at the end of the bag's strip that lead to a kind, and the row of tabs of the other look.
-var _ways := {}
-var _types_row: HBoxContainer
-var _tab_kind := ""
-var _tab_buttons := {}
+## The headings over the storages of each type near, and the ways to them at the end of the bag's strip.
+var heads: StoreHeads
 ## The ids «каждое к своему» may take out of the bag (Inventory.going), while the switch says so.
 var _going := {}
 ## The storages folded (_fold_key), while the game runs: the bag's own slots as OWN.
@@ -264,9 +259,9 @@ var _search: PullSearch
 ## The chosen stack: the bag it is in (the character's or a chest's) and its slot.
 var taken_from = null
 var _at := -1
-## The chests within reach (records of Props.placed), the one the chest buttons work on
-## (of the stack chosen last in a chest, else the nearest), and what they were at the
-## last look (to notice walking up to one or away).
+## The chests within reach (records of Props.placed), type by type (StoreTypes), in each the nearest first; the one the
+## chest buttons work on (of the stack chosen last in a chest, else the nearest), and what they were at the last look (to
+## notice walking up to one or away).
 var chests: Array = []
 ## The entries of chests for the bags and chests lying in the bag, by slot: the item,
 ## the bag opened from it (Inventory.open), the slot as `cell` (how requests name it).
@@ -289,9 +284,9 @@ var _chests_seen := ""
 ## whose text takes less room when the head would be wider than the window (_fit_head).
 var _head: HBoxContainer
 var _tabs_row: HBoxContainer
-## The chest (a record of Props.placed) the bag's list glides to once it is laid out
-## (show_chest), {} for none.
-var _glide_chest := {}
+## The storage (a record of Props.placed) or the type of them (StoreTypes.TYPES) the bag's list glides to once it is laid
+## out (_glide), null for none.
+var _glide_to: Variant = null
 
 
 func _init(g) -> void:
@@ -434,6 +429,11 @@ func _build_bag() -> void:
 	_own_line = FoldStrip.new("backpack", "[bag]")
 	_own_line.turned.connect(_fold.bind(OWN))
 	_own_line.visible = false
+	heads = StoreHeads.new(game, _own_line)
+	heads.may_take = _may_take
+	heads.turned.connect(refresh)
+	heads.led.connect(_show_type)
+	heads.taken.connect(take_ready)
 	list.add_child(_own_line)
 	_grid = _slot_grid(list, game.character.slots().size(), slots, tap_slot.bind(-1))
 
@@ -847,7 +847,8 @@ func open() -> void:
 func close() -> void:
 	switches.left()
 	visible = false
-	_glide_chest = {}
+	_glide_to = null
+	heads.forget()
 	let_go()
 	slot_drag.cancel()
 	chest_entry = {}
@@ -863,45 +864,58 @@ func close() -> void:
 func show_chest(e: Dictionary) -> void:
 	_chests_seen = "-"
 	_folded.erase(_fold_key(e))
+	heads.show_type(StoreTypes.of(e))
 	_ahead = e if StationSlots.is_station(e) else {}
 	_show_chest(e)
 	show_tab("bag")
-	_glide_chest = e
-	_glide_to_chest()
+	_glide(e)
 
 
-## Glides the list so that the strip of chest _glide_chest stands at the top (as far as
+## Shows the storages of type `type` (StoreHeads): the list glides to the heading over them.
+func _show_type(type: String) -> void:
+	refresh()
+	_glide(type)
+
+
+## Glides the list so that the strip of `to`, a storage or the heading of a type (_strip_of), stands at the top (as far as
 ## the list scrolls) once the list is laid out with it: the chests' grids are made, and the
 ## window sized, at the end of the frame they are seen, the scroll's range a frame later.
 ## For GLIDE_WAIT ms (by the clock: a phone's frames are long) it keeps the list there,
 ## gliding again whenever it is not (the strips made anew, the range or the page changed),
 ## and gives way to a finger or the wheel on the list (DragScroll.touched).
-func _glide_to_chest() -> void:
-	var e := _glide_chest
+func _glide(to: Variant) -> void:
+	_glide_to = to
 	var touched: int = drag.touched
 	var until := Time.get_ticks_msec() + GLIDE_WAIT
 	while Time.get_ticks_msec() < until:
 		await get_tree().process_frame
-		if _glide_chest != e or not visible or not _bag_page.visible:
+		if not is_same(_glide_to, to) or not visible or not _bag_page.visible:
 			return
 		if drag.touched != touched:
 			break
-		var i := chests.find(e)
-		if i < 0 or i >= chest_grids.size():
+		var line := _strip_of(to)
+		if line == null:
 			continue
-		var line: Control = chest_grids[i].line
 		var bar := scroll.get_v_scroll_bar()
 		# A strip just made sits at the top of the list, already of its size, till the list
 		# sorts it under the bag's slots (the frame can come first: the tap that opened the
 		# chest came before it, 2026-11-27); the bar's range follows the list's height.
-		if not line.is_visible_in_tree() or line.position.y <= 0.0 and not is_same(e, _ahead) or list.size.y < line.position.y \
+		if not line.is_visible_in_tree() or line.position.y <= 0.0 and not is_same(to, _ahead) or list.size.y < line.position.y \
 				or bar.max_value < list.get_combined_minimum_size().y - 0.5:
 			continue
-		var to := clampf(line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0))
-		if absf(scroll.scroll_vertical - to) > 1.0 and not drag.moving():
-			drag.glide_to(to)
-	if _glide_chest == e:
-		_glide_chest = {}
+		var at := clampf(line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0))
+		if absf(scroll.scroll_vertical - at) > 1.0 and not drag.moving():
+			drag.glide_to(at)
+	if is_same(_glide_to, to):
+		_glide_to = null
+
+
+## The strip of storage `of` in the list, or the heading of a type of them (StoreTypes.TYPES); null for one not there.
+func _strip_of(of: Variant) -> Control:
+	if of is String:
+		return heads.heads[of].line if heads.heads.has(of) else null
+	var i := chests.find(of)
+	return chest_grids[i].line if i >= 0 and i < chest_grids.size() else null
 
 
 ## The storage the buttons put things into is `e` now, chosen by the player (`by_hand`) or the nearest.
@@ -1102,8 +1116,6 @@ func layout(screen: Vector2) -> void:
 	var high := minf(_room_tall(screen) - 2 * EDGE, Kit.window_tall(screen))
 	if _at_bottom(screen):
 		high = minf(high, floorf(screen.y * LOW_SHARE))
-	if StoreGroups.rows > 0:
-		high = 100000.0
 	_fit_head()
 	# Beside the page there is room for the third line some things have (a cooked dish), so the window keeps its height.
 	_keep_lines((2 if _body.vertical else 3) if _bag_page.visible else 1)
@@ -1112,7 +1124,7 @@ func layout(screen: Vector2) -> void:
 	list.custom_minimum_size.x = COLUMNS * row - 4
 	var all := list.get_combined_minimum_size()
 	# Up to ROWS whole rows; the rest scrolls (its bar a gap right of the slots).
-	var most := (ROWS if StoreGroups.rows == 0 else StoreGroups.rows) * row - 4
+	var most := ROWS * row - 4
 	# As tall with a part of the list folded: the strips stay under the finger.
 	scroll.custom_minimum_size = Vector2(all.x + GAP + UiStyle.SCROLL_BAR, minf(all.y, most) if _folded.is_empty() else float(most))
 	# As many kinds on the left as fit beside ROWS rows of slots (they scroll past that).
@@ -1401,10 +1413,13 @@ func _put_all(e: Dictionary) -> void:
 ## The ordinary chests shown (Items.is_chest, as the server takes them: Requests BAG_SPREAD), nearest first, but one
 ## lying in the bag and those another's land keeps from the player.
 func _plain_chests() -> Array:
+	return chests.filter(func(e: Dictionary) -> bool: return not e.has("packed") and Items.is_chest(e.item) and _may_take(e))
+
+
+## Whether the land storage `e` stands on lets the player take things out of it.
+func _may_take(e: Dictionary) -> bool:
 	var land = game.land
-	return chests.filter(func(e: Dictionary) -> bool:
-		return not e.has("packed") and Items.is_chest(e.item) and (land == null \
-			or land.copy.allowed(land.copy.claim_at(e.cell), land.me(), "chests")))
+	return land == null or land.copy.allowed(land.copy.claim_at(e.cell), land.me(), "chests")
 
 
 ## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none
@@ -1462,6 +1477,29 @@ func take_all(from: Array) -> void:
 			if last and v is int and v == 0:
 				game.character.nag("chest", "[no_room_in_the_bag]")
 			elif last:
+				sort_bag()
+			refresh())
+
+
+## What is ready in storages `from` into the bag, a stack at a time (the button of a heading, StoreHeads.ready_in): the
+## bait, the bees and what is still worked on stay.
+func take_ready(from: Array) -> void:
+	let_go()
+	var asked := []
+	for e: Dictionary in from:
+		for i: int in heads.ready_in(e):
+			asked.append([e.cell, i, null])
+	# How many were answered and how many things went; an Array, as a lambda gets its own copy of a number.
+	var told := [0, 0]
+	for args: Array in asked:
+		game.net.request(Protocol.BAG_MOVE, args).then(func(v: Variant) -> void:
+			told[0] += 1
+			told[1] += v if v is int else 0
+			if told[0] < asked.size():
+				return
+			if told[1] == 0:
+				game.character.nag("chest", "[no_room_in_the_bag]")
+			else:
 				sort_bag()
 			refresh())
 
@@ -1675,44 +1713,28 @@ func _show_bag(inv) -> void:
 	_show_part(_own_line, _grid, inv, OWN)
 	_going = inv.going(switches.first(), switches.kept(), switches.state("lock") == 0) if switches.state("put") == BagSwitches.PUT_SPREAD else {}
 	var any := _any_to_put(inv)
-	for kind: String in _heads:
-		var h: Dictionary = _heads[kind]
-		var on := _kind_open(kind)
-		var done := 0
-		for i: int in h.stores:
-			done += StoreGroups.ready(chests[i]).size()
-		var pictures := {}
-		for i: int in h.stores:
-			pictures[_picture_of(chests[i])] = true
-		if h.has("line"):
-			h.line.show_open(on)
-			h.line.tell(str(h.stores.size()))
-			h.line.folded([] if on else pictures.keys())
-			h.line.done(done)
-		if h.get("take") != null:
-			h.take.disabled = done == 0
-		h.done = done
-	for kind: String in _ways:
-		_ways[kind].visible = _heads.has(kind) and StoreGroups.look == "band"
-		_ways[kind].get_child(0).visible = _heads.has(kind) and _heads[kind].done > 0
-	_own_line._buttons.visible = _ways.values().any(func(b: Button) -> bool: return b.visible)
-	_show_tabs()
+	var searching := _search.words() != ""
+	# Of several, the storage the buttons work with is lit.
+	var at := chests.find(chest_entry) if chests.size() > 1 and switches.state("put") != BagSwitches.PUT_SPREAD else -1
+	heads.refresh(searching, _picture_of, chests[at] if at >= 0 else {})
 	for i in chest_grids.size():
 		var g: Dictionary = chest_grids[i]
 		var e: Dictionary = chests[i]
-		g.line.visible = _kind_open(StoreGroups.of(e)) or is_same(e, _ahead)
+		g.line.visible = is_same(e, _ahead) or heads.shows(e, searching)
+		if not g.line.visible:
+			g.grid.visible = false
+			continue
 		if _show_part(g.line, g.grid, e.items, _fold_key(e)):
 			_show_slots(e.items, g.cells)
-		g.grid.visible = g.grid.visible and g.line.visible
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(e.item)), e.items.weight()])
-		g.line.light(chests.size() > 1 and e == chest_entry and switches.state("put") != BagSwitches.PUT_SPREAD)
-		var empty: bool = e.items.is_empty()
+		g.line.light(i == at)
 		g.out.disabled = not StationSlots.has_ready(e)
-		if g.sort == null:
+		if g.put == null:
 			StationSlots.show_strip(game, g.fire, e)
 			continue
-		g.sort.disabled = empty
-		g.sort.icon = UiStyle.centred(UiStyle.icon("sort_" + switches.by()))
+		if g.sort != null:
+			g.sort.disabled = e.items.is_empty()
+			g.sort.icon = UiStyle.centred(UiStyle.icon("sort_" + switches.by()))
 		_show_put(g.put, e, any)
 
 
@@ -1724,59 +1746,6 @@ func _show_part(line: FoldStrip, grid: Control, bag, key: String) -> bool:
 	line.tell("%d/%d" % [bag.slots.size() - bag.slots.count(null), bag.slots.size()])
 	grid.visible = on
 	return on
-
-
-## Whether the storages of kind `kind` show under their heading.
-func _kind_open(kind: String) -> bool:
-	if StoreGroups.look == "tabs" and _heads.has(kind) and _search.words() == "":
-		return kind == _tab_kind
-	return not _heads.has(kind) or not _folded.has("kind " + kind) or _search.words() != ""
-
-
-## DRAFT: opens kind `kind` and glides the list to its heading.
-func _go_to(kind: String) -> void:
-	_folded.erase("kind " + kind)
-	refresh()
-	for i in 3:
-		await get_tree().process_frame
-	drag.glide_to(_heads[kind].line.position.y)
-
-
-## DRAFT: what is ready in the storages of kind `kind` into the bag.
-func _take_ready(kind: String) -> void:
-	let_go()
-	for i: int in _heads[kind].stores:
-		var e: Dictionary = chests[i]
-		for k: int in StoreGroups.ready(e):
-			game.net.request(Protocol.BAG_MOVE, [e.cell, k, null]).then(func(_v: Variant) -> void: refresh())
-
-
-## DRAFT: the sign on a button that something is ready behind it.
-func _ready_mark() -> TextureRect:
-	var tick := TextureRect.new()
-	tick.texture = UiStyle.icon("ready_dot")
-	tick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tick.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 3)
-	return tick
-
-
-## DRAFT: the tabs of the kinds under the bag's slots, the one shown named.
-func _show_tabs() -> void:
-	if _types_row == null:
-		return
-	for kind: String in _tab_buttons:
-		var b: Button = _tab_buttons[kind]
-		var on := kind == _tab_kind
-		b.text = "%s %d" % [Lang.t(StoreGroups.KINDS[kind][1]), _heads[kind].stores.size()] if on else ""
-		b.icon = UiStyle.centred(UiStyle.icon(StoreGroups.KINDS[kind][0]))
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
-		TabRow.light(b, on)
-		TabRow.dark_icon(b, on)
-		b.get_child(0).visible = _heads[kind].done > 0 and not on
-	var take: Button = _types_row.get_child(-1)
-	take.visible = _tab_kind in ["make", "catch", "yard"]
-	take.disabled = _heads[_tab_kind].done == 0
 
 
 ## A part of the list is folded under its strip or opened (`on`).
@@ -2136,10 +2105,8 @@ func refresh_state() -> void:
 				found.append([d, e])
 	# The cargo of the rafts and boats within reach, and of the one sat in.
 	found.append_array(game.boats.stores_near(here, game.gathering.REACH + 1.0, game.character.vessel))
-	# By kind (StoreGroups), the nearest of each first (the order is part of `seen`, so walking re-lays the list).
-	for f: Array in found:
-		f.append(StoreGroups.place(StoreGroups.of(f[1])) if StoreGroups.look != "" else 0)
-	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0] if x[2] == y[2] else x[2] < y[2])
+	# The nearest storage first (the order is part of `seen`, so walking re-lays the list).
+	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var near := found.map(func(f: Array) -> Dictionary: return f[1])
 	var seen := ""
 	for e in near:
@@ -2176,7 +2143,7 @@ func refresh_state() -> void:
 		for e in chests:
 			if e.items.changed.is_connected(_refresh_later):
 				e.items.changed.disconnect(_refresh_later)
-		chests = near
+		chests = StoreTypes.parted(near)
 		for e in chests:
 			# A bag in the bag changes with it (and is refilled here, which would loop).
 			if not e.has("packed"):
@@ -2184,28 +2151,26 @@ func refresh_state() -> void:
 		if not _chest_chosen or not chests.has(chest_entry):
 			# The nearest ordinary chest, else the nearest storage of another kind (a fire, a barrel).
 			var plain := _plain_chests()
-			_show_chest(plain[0] if not plain.is_empty() else (chests[0] if not chests.is_empty() else {}), false)
+			_show_chest(plain[0] if not plain.is_empty() else (near[0] if not near.is_empty() else {}), false)
 		_make_chest_grids()
 		refresh.call_deferred()
 	craft.refresh_progress()
 
 
-
 ## A strip and a grid under the bag for each storage within reach and each bag or chest lying in the
-## bag, as many slots as it holds; over the bag for the station opened (_ahead).
+## bag, as many slots as it holds, type by type under their headings (StoreHeads); over the bag for the station opened
+## (_ahead).
 func _make_chest_grids() -> void:
 	for g: Dictionary in chest_grids:
 		for n: Control in [g.line, g.grid]:
 			list.remove_child(n)
 			n.queue_free()
 	chest_grids.clear()
-	_make_heads()
+	heads.make(chests.filter(func(e: Dictionary) -> bool: return not is_same(e, _ahead)))
 	for i in chests.size():
+		for n: Control in heads.over(chests[i]):
+			list.add_child(n)
 		var cells := []
-		var kind := StoreGroups.of(chests[i])
-		if _heads.has(kind) and _heads[kind].stores[0] == i and _heads[kind].has("line"):
-			list.add_child(_heads[kind].gap)
-			list.add_child(_heads[kind].line)
 		var g := _chest_line(chests[i])
 		list.add_child(g.line)
 		g.grid = _slot_grid(list, chests[i].items.slots.size(), cells, tap_slot.bind(i))
@@ -2216,93 +2181,25 @@ func _make_chest_grids() -> void:
 				list.move_child(n, _own_line.get_index())
 
 
-## The headings of the kinds the storages near are of, when there are several (but the station opened, which stands apart
-## over the bag's slots).
-func _make_heads() -> void:
-	for kind: String in _heads:
-		for n in ["gap", "line"]:
-			if _heads[kind].has(n):
-				list.remove_child(_heads[kind][n])
-				_heads[kind][n].queue_free()
-	_heads.clear()
-	if _types_row != null:
-		list.remove_child(_types_row)
-		_types_row.queue_free()
-		_types_row = null
-		_tab_buttons.clear()
-	if StoreGroups.look == "":
-		return
-	var stores := {}
-	for i in chests.size():
-		if not is_same(chests[i], _ahead):
-			stores.get_or_add(StoreGroups.of(chests[i]), []).append(i)
-	if stores.size() < 2:
-		return
-	if _ways.is_empty():
-		for kind: String in StoreGroups.KINDS:
-			_ways[kind] = _own_line.add_button(StoreGroups.KINDS[kind][0], StoreGroups.KINDS[kind][1], _go_to.bind(kind))
-			_ways[kind].add_child(_ready_mark())
-	for kind: String in stores:
-		_heads[kind] = {"stores": stores[kind], "done": 0, "take": null}
-		if StoreGroups.look != "band":
-			continue
-		var line := FoldStrip.new(StoreGroups.KINDS[kind][0], StoreGroups.KINDS[kind][1])
-		line.head()
-		line.turned.connect(_fold.bind("kind " + kind))
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 2
-		_heads[kind].merge({"line": line, "gap": gap})
-		if kind in ["make", "catch", "yard"]:
-			_heads[kind].take = line.add_button("from_chest_all", "[take_what_is_ready]", _take_ready.bind(kind))
-	if StoreGroups.look == "tabs":
-		if not _heads.has(_tab_kind):
-			_tab_kind = _heads.keys()[0]
-		_types_row = HBoxContainer.new()
-		_types_row.add_theme_constant_override("separation", 0)
-		var parts := []
-		for kind: String in _heads:
-			parts.append([UiStyle.icon(StoreGroups.KINDS[kind][0]), StoreGroups.KINDS[kind][1], func() -> void:
-				_tab_kind = kind
-				refresh()])
-		var tabs := TabRow.tabs(parts, 30)
-		_types_row.add_child(tabs)
-		for i in parts.size():
-			var b: Button = tabs.get_child(i)
-			_tab_buttons[_heads.keys()[i]] = b
-			b.custom_minimum_size.x = 34
-			b.add_child(_ready_mark())
-		var gap := Control.new()
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_types_row.add_child(gap)
-		var take := TabRow.icon_button(UiStyle.icon("from_chest_all"), "[take_what_is_ready]", func() -> void: _take_ready(_tab_kind))
-		take.custom_minimum_size = Vector2(30, 30)
-		_types_row.add_child(take)
-		list.add_child(_types_row)
-
-
-## The strip over storage `e` (FoldStrip) and its buttons, as chest_grids keeps them: a schematic
-## picture of what holds the slots, of its kind when UiStyle draws one by its `prop` (a cupboard, a barrel)
-## or, for a bag in the bag, by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag in the
-## bag), and its name.
-func _picture_of(e: Dictionary) -> String:
+## The schematic picture of storage `e` (UiStyle.icon): of its kind when UiStyle draws one by its `prop` (a cupboard, a
+## barrel) or, for a bag in the bag, by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag in the bag).
+static func _picture_of(e: Dictionary) -> String:
 	var rec: Dictionary = Items.get_item(e.item)
-	var kind: String = rec.get("prop", "none")
-	if not UiStyle.ICONS.has(kind):
-		kind = rec.get("icon", "none")
 	# A raft's or boat's cargo (or one in the bag): a boat under sail.
 	if e.has("vessel") or int(rec.get("cargo", 0)) > 0:
-		kind = "boat"
-	if not UiStyle.ICONS.has(kind) or StoreGroups.look == "" and kind in ["nest", "coop_hut", "coop_house", "feeder"]:
-		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
-	return kind
+		return "boat"
+	for kind: String in [rec.get("prop", "none"), rec.get("icon", "none")]:
+		if UiStyle.has_icon(kind):
+			return kind
+	return "chest" if Items.bag_slots(e.item) <= 0 else "sack"
 
 
+## The strip over storage `e` (FoldStrip) and its buttons, as chest_grids keeps them: its picture (_picture_of) and name.
 func _chest_line(e: Dictionary) -> Dictionary:
-	var kind := _picture_of(e)
 	# A chest made by hand names its maker (Marks).
 	var title := Lang.t(Items.title(e.item))
 	var by: String = e.get("mark", "")
-	var line := FoldStrip.new(kind, Lang.f("[thing_by_s]", [title, by]) if by != "" else title)
+	var line := FoldStrip.new(_picture_of(e), Lang.f("[thing_by_s]", [title, by]) if by != "" else title)
 	line.turned.connect(_fold.bind(_fold_key(e)))
 	var longer := _keeps_longer(e)
 	if longer > 1.0:
@@ -2332,8 +2229,9 @@ func _chest_line(e: Dictionary) -> Dictionary:
 	if station or e.has("cell") and not e.has("vessel") and Crafting.put_store(e.item):
 		line.add_button("hammer", "[its_recipes]", show_station.bind(e))
 	if not station and not StationSlots.is_packed(e):
-		g.sort = line.add_button("sort_kind", "[sort_the_storage]", sort_storage.bind(e))
-		g.sort.visible = StoreGroups.look == "" or StoreGroups.of(e) in ["keep", "bag"]
+		# In a trap, a hive or a barrel that ferments there is nothing to put in order.
+		if not StoreTypes.of(e) in StoreTypes.GIVING:
+			g.sort = line.add_button("sort_kind", "[sort_the_storage]", sort_storage.bind(e))
 		g.put = line.add_button("to_chest", "", put_in.bind(e))
 	g.out = line.add_button("from_chest_all", "[take_what_is_ready]" if station else "[take_everything_from_the_chest]",
 		func() -> void: take_all([e]))
