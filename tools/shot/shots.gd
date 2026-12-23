@@ -28,6 +28,11 @@ const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resource
 	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
 	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
 	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
+## Roasts and a stew for the campfire's pictures (`laid`): the raw thing, how many, its recipe ("" for the fire's own pick), the
+## share of its time gone, and what lies in the bag for it.
+const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 5]]],
+	["animals:raw_meat", 4, "animals:meat_stew", 0.7, [["resources:branch", 5], ["plants:turnip", 5], ["plants:carrot", 5], ["tools:waterskin_full", 5], ["tools:pot", 1]]],
+	["animals:perch", 3, "", 1.0, [["resources:branch", 5]]]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -135,6 +140,16 @@ const SHOTS := {
 	"steppe-garden": {"time": 0.42, "season": 0, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
 		"sown_beds": ["biomes:sown_tulip_red", "biomes:sown_tulip_yellow", "biomes:sown_tulip_white", "biomes:sown_tulip_pink"]},
 	"steppe-test-page": {"time": 0.42, "season": 0, "touch": true, "phenomenon": "biomes:feather_bloom", "test": true, "section": "world"},
+	# The salmon run (decision 239): its fish under a fall and in the rapids over it, a fisher on the bank, the mark on the
+	# map, the things it gives in the bag and the knowledge book's article. `comes`: so many of the fish come first.
+	"salmon-run": {"time": 0.42, "season": 2, "weather": "clear", "at": [-902, 12], "phenomenon": "animals:salmon_run",
+		"comes": 7, "touch": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:bone_leister", "facing": "s", "stay": true}},
+	"salmon-run-map": {"time": 0.42, "season": 2, "weather": "clear", "phenomenon": "animals:salmon_run", "touch": true, "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "found_lands": [[-28, -18, "biomes:taiga"], [100, 120, "biomes:tundra"]]},
+	"salmon-run-bag": {"time": 0.42, "season": 2, "touch": true, "bag": true, "fill": [["animals:spawning_sockeye", 3], ["animals:roe_sockeye", 4],
+		["animals:salmon_roe", 6], ["animals:salted_roe", 5], ["animals:roe_flatbread", 2], ["animals:salmon", 2], ["plants:flatbread", 3]]},
+	"salmon-run-article": {"time": 0.42, "season": 2, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["animals:salmon_run"], "tab": "world", "card": ["guide", "animals:salmon_run"]}},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},
@@ -2894,6 +2909,30 @@ const SHOTS := {
 		"put": [["tools:drying_rack", [-2.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
 		"laid": {"at": "tools:drying_rack", "lay": [["animals:hide", 4, "", 0.6, [["animals:fat", 4]]], ["animals:raw_meat", 6, "", 0.2]],
 			"bag": [["animals:hide", 3], ["animals:fat", 2], ["animals:raw_meat", 3], ["plants:apple", 6], ["resources:stone", 4]], "choose": 0}},
+	# What is laid on a campfire and into a fireplace (decision 279): the window with roasts and a stew of the campfire, the
+	# fireplace's five slots; then the food as it is seen on the fire itself, by day and by night, from the back too, and in
+	# the hearth.
+	"laid-campfire": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD,
+			"bag": [["animals:raw_meat", 7], ["animals:perch", 3], ["plants:turnip", 2], ["plants:carrot", 3], ["tools:waterskin_full", 1], ["tools:pot", 1],
+				["resources:branch", 12], ["plants:mushroom", 5]], "choose": 1}},
+	"laid-fireplace": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["tools:fireplace", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "laid": {"at": "tools:fireplace", "lay": CAMPFIRE_FOOD,
+			"bag": [["animals:raw_meat", 7], ["resources:branch", 12]], "choose": 1}},
+	"craft-campfire": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "batch": ["core:campfire", "animals:roasted_meat"]},
+	"food-campfire": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-campfire-night": {"time": 0.93, "season": 1, "weather": "clear", "moon": 0.3, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-campfire-back": {"time": 0.42, "season": 1, "weather": "clear", "turn": 4, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-fireplace": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["tools:fireplace", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "tools:fireplace", "lay": CAMPFIRE_FOOD, "closed": true}},
 	# Laying things into a store by its recipes (decision 230, backlog 2с item 2): the craft tab at the fermenting
 	# barrel with «apple juice → barrel» chosen, and the barrel opened after juice and kvass wort were laid in.
 	"craft-put-barrel": {"time": 0.42, "season": 1, "touch": true, "craft": true, "barrel": true, "recipe": "plants:put_apple_juice"},

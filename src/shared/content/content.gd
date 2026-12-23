@@ -476,6 +476,8 @@ static func _check_renames() -> void:
 static func _check_names() -> void:
 	var bare := {}
 	for r in records("recipes"):
+		if r.main != "" and not r.any.has(r.main):
+			warnings.append("recipes: `%s`.main: `%s` is not a group of its `any`" % [r.id, r.main])
 		var name: String = r.id.get_slice(":", 1)
 		var item: String = r.makes.get_slice(":", 1)
 		if name == item:

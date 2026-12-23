@@ -14,6 +14,8 @@
   model: fireplace
   prop: fireplace
   weathers: []
+  storage: 5
+  alone: 2
   fire: true
   quality_cap: 90
   scares: 3.0

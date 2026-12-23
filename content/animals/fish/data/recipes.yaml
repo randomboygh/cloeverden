@@ -1,13 +1,23 @@
-# Recipes of the "Fish" bundle: any fish is fried on a campfire.
+# Recipes of the "Fish" bundle: any fish is fried on a campfire; any salmon with roe is cut up with a knife, the fish stays.
 - id: roasted_fish
   title: "[animals.recipes.roasted_fish]"
   makes: roasted_fish
   needs: {resources:branch: 1}
   any: {fish: 1}
+  main: fish
   at: core:campfire
   process: cook
   time: 3
   was: [roasted_fish_from_roach, roasted_fish_from_pike, roasted_fish_from_salmon, roasted_fish_from_cod, roasted_fish_from_parrotfish, roasted_fish_from_catfish, roasted_fish_from_burbot, roasted_fish_from_tench, roasted_fish_from_perch]
+- id: salmon_roe
+  title: "[animals.recipes.salmon_roe]"
+  makes: salmon_roe
+  count: 2
+  any: {roe_fish: 1}
+  also: [{item: salmon, count: 1}]
+  tools: [knife]
+  process: refine
+  time: 3
 - id: trophy_board
   title: "[animals.recipes.trophy_board]"
   makes: trophy_board

@@ -104,21 +104,43 @@ its work in it from its first frame.
 
 ### The menu's own scene
 
-The game starts with `scenes/start.tscn` (`src/client/start.gd`): the main menu with some 85 scripts of the game's 470,
+The game starts with `scenes/start.tscn` (`src/client/start.gd`): the main menu with some 90 scripts of the game's 580,
 because compiling them all was seven of the ten seconds to the menu, and the seconds grow with every line written. The
 scene stands in for Main: `MainMenu`, `Settings`, `SaveChoice` (which world «Continue» is, the first part of
 `save_game.gd`) and `SoundBase` (the clicks, the first part of `sound.gd`) take it as `game` and find there the same
-fields, those of the modules not made yet null. The pages of the menu turn there; every other button, and the world
-itself, load the rest first (`Rest`, `src/client/rest.gd`: in groups, a frame between two, behind the menu's loading
-screen, the part `rest` of its strip) and go on in Main: into the world (`play_at_once`) or to the window asked for, which
-Main's menu opens (`MainMenu.asked`, `press_asked`), with the loading screen taken over as it stood (`MainMenu.handed`).
+fields, those of the modules not made yet null.
+
+The rest of the game is loaded behind that menu as soon as it shows (`Rest`, `src/client/rest.gd`), so that its windows
+and a world open without a wait:
+
+1. the scripts Main needs, one by one;
+2. Main, made beside the menu's scene and under its picture, a step a frame (`Main.build_step`); till it has the menu it
+   gets neither the frame nor the input (`Main.behind`, the menu's scene);
+3. the menu goes over to Main as it stands, the same nodes under another parent (`Main.take_over`, `MainMenu.go_over`), and
+   the scene it started in is gone. Not while a finger or the pointer is busy with it, nor under a window of that scene;
+4. the scripts only the menu's windows and editors need.
+
+A frame of the menu gives this 8 ms, or one script or step where that is longer. While the menu is in use twice as long
+is left free after each, and Main's steps, the longest (up to 0.3 s in a phone's browser), wait until it has stood
+untouched for a quarter of a second. The pages of the menu turn meanwhile; a button that needs more than there is yet
+(`MainMenu.asked`), and the world itself, wait for it behind the loading screen (the part `rest` of its strip), which gives
+the rest nearly the whole frame, and go on in Main. A world begun, nothing more is loaded ahead.
+
+One by one the scripts would cost four times what they cost at once: the engine forgets what it parsed of a script when
+nothing being compiled names it any more, and parses it again for the next that does. So `tools/script_order.gd`, run
+with `tools/content_cache.gd` before every export, writes beside `project.godot` the list of the scripts, each after all
+it names (`rest_order.gd`), and two scripts that name one another (`rest_names.gd`, `rest_loop.gd`), through which all that
+was parsed is kept until a world begins (`Rest.let_go`; 70 MB in a browser). None of the three is in git: a game run
+from its folder has no list and loads the rest in four groups, only when it is asked for.
+
 Main never goes back to this scene: leaving a world starts Main again on its own menu. A server from the terminal goes
 straight to `server.tscn`; a start with a server's address (`--join`, `?server=`) or any other word goes straight to Main.
 
 So a script the menu or the settings preload is compiled before anything is seen: what they need only in a window or a
 world comes by path or from a small file both sides share (`choices.gd`, `world_options.gd`, `ui_fit.gd`, `map_frame.gd`,
-`volumes.gd`, `world_kinds.gd`). `ui_test` (`_test_start_alone`) holds the scene under `START_LINES` lines and checks that it has every field of Main
-those scripts name; `save_test` (`_start_alone`) goes through both ways out of it.
+`volumes.gd`, `world_kinds.gd`). `ui_test` holds the scene under `START_LINES` lines, checks that it has every field of Main
+those scripts name (`_test_start_alone`) and that the list has every script after those it names (`_test_script_order`);
+`save_test` goes through the ways out of the scene, asked for (`_start_alone`) and unasked (`_start_behind`).
 
 ### The build order
 
@@ -131,7 +153,7 @@ placed, rules)`, `creatures.world`), never Main.
 
 | Phase | Made by | What it makes |
 |---|---|---|
-| `MODULES` | `_ready`: `_make_input_and_settings` (the links, input, the build and farm modes, the settings read), `_open_world_or_server` (sound, the save and the world chosen, its bundles activated, the socket), `_make_game_modules` (rules, camera, chunk streamer, sky, the client's copies, character, gathering, hands, workshop, markers, the viewport) | `perf`, `team`, `land`, `controls`, `settings`, `sound`, `save`, `view`, `chunks`, `sky`, `clock`, `placed`, `character`, `workshop`, `mirror`, ... |
+| `MODULES` | `build_step`, all of it in `_ready` or a step a frame behind the menu's own scene: `_make_input_and_settings` (the links, input, the build and farm modes, the settings read), `_open_world_or_server` (sound, the save and the world chosen, its bundles activated, the socket), `Placed.read_shapes` (the things' shapes), `_make_game_modules` (rules, camera, chunk streamer, sky, the client's copies, character, gathering, hands, workshop, markers, the viewport) | `perf`, `team`, `land`, `controls`, `settings`, `sound`, `save`, `view`, `chunks`, `sky`, `clock`, `placed`, `character`, `workshop`, `mirror`, ... |
 | `UI` | `_build_ui` | `hud`, `death_screen`, `freeze_log`, ...; the main menu follows (`_build_menu`) |
 | `WORLD` | `start_world` (or `_join_world` over a socket): the generator (`WorldGen` or `TestGround`) with the save's map of materials, the world and the session (beasts, the hands' actions, storms; the character enters it with the workshop), the host with the server node under the tree's root, then `_build_scene` | `gen`, `world`, `actions`, `player`, `effects`, `creatures`, `others`, `plan_view`, ... |
 | `PLAY` | the frame, once the place around the start is built (`ready_to_play`) | `shaders` |
@@ -245,7 +267,7 @@ detail: [systems/saving.md](systems/saving.md).
    not a constant.
 4. A new station or class of tool is only data: `items.prop` and `items.tool` are open classes, what a thing
    does is said by its flags (decision 152, [specifications/BUNDLE_SYSTEM.md](specifications/BUNDLE_SYSTEM.md));
-   work in the world exists only for the nine classes of `Tools.WORLD_KINDS`. The closed roles
+   work in the world exists only for the classes of `Tools.WORLD_KINDS`. The closed roles
    (`plants.kind`, `materials.role`, `biomes.where`, `biomes.zone`) need code for a new value.
 5. Work the size of a chunk is a job by parts within the budget of `chunk_streamer.gd`.
 6. A text for a player is a key `[…]`; a new key or record needs its English and Russian in `lang/en.yaml`

@@ -449,7 +449,7 @@ func _run_game_joins() -> void:
 		"the game joins the server and builds the world it sends: %s" % main.link.join_error)
 	if main.ready_to_play:
 		_check(main.host == null and main.session == null and main.link.socket != null and main.link.welcome.get("id") == 3
-			and main.world_seed == 5, "over a socket the game has no server inside, and the world is the server's")
+			and main.character.id == 3 and main.world_seed == 5, "over a socket the game has no server inside, and the world is the server's")
 		var recent: Array = main.link.ServerList.recent()
 		_check(not recent.is_empty() and recent[0].url == main.link.join_url and recent[0].title == server.config.title
 			and net.accounts.has(Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))) and FileAccess.file_exists(PlayerKey.path),

@@ -65,6 +65,9 @@ var turned := {}
 ## items they were worked out of (Items.BY_ID, a new dictionary when the items are read anew).
 static var _shapes: Array = []
 static var _shapes_of: Dictionary = {}
+## The shapes while they are worked out a part at a time (read_shapes): the items they are of, the next of them and what
+## came of those before it; {} for none.
+static var _reading := {}
 ## The boxes of a door open, for each turn: kind -> [turn 0, 1, 2, 3]: none, an open door
 ## is drawn swung back (open_voxels) but bodies pass it.
 var opened_boxes := {}
@@ -160,98 +163,118 @@ func read_footprints(anew := false) -> void:
 	heaters = []
 	for e: Dictionary in things + lights:
 		_note_scarer(e)
-	if not anew and not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
-		footprints = _shapes[0]
-		turned = _shapes[1]
-		opened_boxes = _shapes[2]
-		_reindex()
-		return
-	footprints = {}
-	turned = {}
-	opened_boxes = {}
-	sizes = {}
-	middles = {}
-	seats = {}
-	sit_spots = {}
-	for id in Items.IDS:
-		var rec := Items.get_item(id)
-		var kind: String = rec.get("prop", "none")
-		if rec.get("seat", 1.0) > 1.0:
-			seats[id] = rec.seat
-		if kind == "none" or footprints.has(kind):
-			continue
-		if rec.get("fire", false) and rec.get("model", "") == "":
-			footprints[kind] = FIRE_BOXES
-			turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
-			sizes[kind] = 2
-			continue
-		if rec.get("picture", "") != "":
-			# Drawn as a picture standing on one cell (Props._add_sprite): solid as a post.
-			footprints[kind] = [SPRITE_BOX]
-			turned[kind] = [[SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX]]
-			sizes[kind] = 1
-			middles[kind] = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
-			continue
-		var name: String = rec.get("placed_model", "") if rec.get("placed_model", "") != "" else rec.get("model", "")
-		var path := Content.asset(rec, "models/%s.png" % name) if name != "" else ""
-		var img: Image = Content.picture(path) if path != "" else null
-		if img != null:
-			var n := maxi(1, ceili(img.get_height() / 8.0))
-			var voxels := shut_voxels(rec, voxels_of_image(img))
-			if rec.get("shelter", false):
-				# A tent is walked into: only its floor (the hay, the pegs) is solid, lain on.
-				var floor_only: Array[Vector3i] = []
-				for v: Vector3i in voxels:
-					if v.y < SHELTER_FLOOR:
-						floor_only.append(v)
-				voxels = floor_only
-			elif rec.get("greenhouse", 0.0) > 0.0 or rec.get("arch", false):
-				var grounded := {}
-				for v: Vector3i in voxels:
-					if v.y == 0:
-						grounded[Vector2i(v.x, v.z)] = true
-				var walls: Array[Vector3i] = []
-				for v: Vector3i in voxels:
-					if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
-						walls.append(v)
-				voxels = walls
-			sizes[kind] = n
-			var all := []
-			var spots := []
-			for t in 4:
-				var turned_voxels := turn_voxels(voxels, n * 8, t)
-				var boxes := footprint(turned_voxels, n, rec.get("steps", false))
-				if rec.get("fence", false):
-					boxes = _fenced(boxes)
-				if rec.get("seat", 1.0) > 1.0:
-					spots.append(seat_spots(turned_voxels, n))
-					boxes = _seat_boxes(boxes, spots[-1])
-				all.append(boxes)
-			if not spots.is_empty():
-				sit_spots[kind] = spots
-			footprints[kind] = all[0]
-			turned[kind] = all
-			var mids := []
-			for t in 4:
-				mids.append(_middle(all[t], n))
-			middles[kind] = mids
-			if rec.get("door", false):
-				# An open door is solid nowhere: its leaf, swung back, would take a quarter of
-				# a doorway a body only just fits through, and swing into the body opening it.
-				var none := []
-				for i in n * n:
-					none.append(AABB())
-				opened_boxes[kind] = [none, none, none, none]
-		else:
-			footprints[kind] = [CRATE_BOX, CRATE_BOX, CRATE_BOX, CRATE_BOX]
-			turned[kind] = [footprints[kind], footprints[kind], footprints[kind], footprints[kind]]
-			sizes[kind] = 2
+	if anew:
+		_shapes = []
+		_reading = {}
+	read_shapes()
+	footprints = _shapes[0]
+	turned = _shapes[1]
+	opened_boxes = _shapes[2]
+	_reindex()
+
+
+## Works out the shapes of every kind of thing placed (read_footprints): for `us` microseconds, an item at least, going
+## on from where the last call stopped, or all that is left (0). Whether they are all there now. Behind the main menu
+## they are made ready a little a frame (Main.build_step): half a second of a browser's time.
+static func read_shapes(us := 0) -> bool:
+	if not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
+		return true
+	if _reading.is_empty() or not is_same(_reading.items, Items.BY_ID):
+		_reading = {"items": Items.BY_ID, "next": 0, "footprints": {}, "turned": {}, "opened": {}, "sizes": {},
+			"middles": {}, "seats": {}, "spots": {}}
+	var from := Time.get_ticks_usec()
+	while _reading.next < Items.IDS.size():
+		_read_shape(Items.IDS[_reading.next], _reading)
+		_reading.next += 1
+		if us > 0 and Time.get_ticks_usec() - from >= us:
+			return false
+	sizes = _reading.sizes
+	middles = _reading.middles
+	seats = _reading.seats
+	sit_spots = _reading.spots
 	widest = 2
 	for n: int in sizes.values():
 		widest = maxi(widest, n)
-	_shapes = [footprints, turned, opened_boxes]
+	_shapes = [_reading.footprints, _reading.turned, _reading.opened]
 	_shapes_of = Items.BY_ID
-	_reindex()
+	_reading = {}
+	return true
+
+
+## The shapes of the kind item `id` stands as go into `to` (read_shapes), unless an item before it brought them.
+static func _read_shape(id: String, to: Dictionary) -> void:
+	var rec := Items.get_item(id)
+	var kind: String = rec.get("prop", "none")
+	if rec.get("seat", 1.0) > 1.0:
+		to.seats[id] = rec.seat
+	if kind == "none" or to.footprints.has(kind):
+		return
+	if rec.get("fire", false) and rec.get("model", "") == "":
+		to.footprints[kind] = FIRE_BOXES
+		to.turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
+		to.sizes[kind] = 2
+		return
+	if rec.get("picture", "") != "":
+		# Drawn as a picture standing on one cell (Props._add_sprite): solid as a post.
+		to.footprints[kind] = [SPRITE_BOX]
+		to.turned[kind] = [[SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX]]
+		to.sizes[kind] = 1
+		to.middles[kind] = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
+		return
+	var name: String = rec.get("placed_model", "") if rec.get("placed_model", "") != "" else rec.get("model", "")
+	var path := Content.asset(rec, "models/%s.png" % name) if name != "" else ""
+	var img: Image = Content.picture(path) if path != "" else null
+	if img == null:
+		to.footprints[kind] = [CRATE_BOX, CRATE_BOX, CRATE_BOX, CRATE_BOX]
+		to.turned[kind] = [to.footprints[kind], to.footprints[kind], to.footprints[kind], to.footprints[kind]]
+		to.sizes[kind] = 2
+		return
+	var n := maxi(1, ceili(img.get_height() / 8.0))
+	var voxels := shut_voxels(rec, voxels_of_image(img))
+	if rec.get("shelter", false):
+		# A tent is walked into: only its floor (the hay, the pegs) is solid, lain on.
+		var floor_only: Array[Vector3i] = []
+		for v: Vector3i in voxels:
+			if v.y < SHELTER_FLOOR:
+				floor_only.append(v)
+		voxels = floor_only
+	elif rec.get("greenhouse", 0.0) > 0.0 or rec.get("arch", false):
+		var grounded := {}
+		for v: Vector3i in voxels:
+			if v.y == 0:
+				grounded[Vector2i(v.x, v.z)] = true
+		var walls: Array[Vector3i] = []
+		for v: Vector3i in voxels:
+			if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
+				walls.append(v)
+		voxels = walls
+	to.sizes[kind] = n
+	var all := []
+	var spots := []
+	for t in 4:
+		var turned_voxels := turn_voxels(voxels, n * 8, t)
+		var boxes := footprint(turned_voxels, n, rec.get("steps", false))
+		if rec.get("fence", false):
+			boxes = _fenced(boxes)
+		if rec.get("seat", 1.0) > 1.0:
+			spots.append(seat_spots(turned_voxels, n))
+			boxes = _seat_boxes(boxes, spots[-1])
+		all.append(boxes)
+	if not spots.is_empty():
+		to.spots[kind] = spots
+	to.footprints[kind] = all[0]
+	to.turned[kind] = all
+	var mids := []
+	for t in 4:
+		mids.append(_middle(all[t], n))
+	to.middles[kind] = mids
+	if rec.get("door", false):
+		# An open door is solid nowhere: its leaf, swung back, would take a quarter of
+		# a doorway a body only just fits through, and swing into the body opening it.
+		var none := []
+		for i in n * n:
+			none.append(AABB())
+		to.opened[kind] = [none, none, none, none]
 
 
 ## The boxes of a seat `boxes` (footprint) as high as its seat in each cell (`spots`, as
@@ -423,7 +446,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not more.has("set_day") and world != null and world.build_day >= 0:
 		e.set_day = world.build_day
 	_block(e)
-	if e.items != null and chest_items == null:
+	if chest_items == null and Items.is_chest(item):
 		chest_items = e.items
 	things.append(e)
 	_index(e)

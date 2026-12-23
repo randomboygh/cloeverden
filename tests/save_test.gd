@@ -60,6 +60,8 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
+const Rest := preload("res://src/client/rest.gd")
+const ScriptOrder := preload("res://tools/script_order.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
@@ -305,40 +307,53 @@ func _held_blueprint(main: Node) -> void:
 	await _frames(3)
 
 
-## The build mode under a finger (the user's picks of 2026-12-22, backlog 2з items 10 and 11): a cell of the palette held
-## makes its block a favourite, first in the palette, and the lift chooses nothing; held again it is none; a figure led
-## over the ground has its size over it, clear of the finger, and the size goes as the figure is drawn.
+## The palettes of the build and the farming modes take the bag's favourites, marked in the bag alone (the user's pick of
+## 2026-12-23, backlog 2з items 10 and 12): a thing its switch marks while a mode is on goes first in the palette at once,
+## with a star, and back as the mark goes. To sow with no seeds chosen yet takes the first favourite, not the bag's first.
+func _favourites_in_palettes(main: Node) -> void:
+	var inv = main.host.player.inventory
+	var kept: Dictionary = inv.to_dict()
+	var liked: Array = main.settings.values.favourites
+	main.settings.values.favourites = []
+	var bag = main.hud.bag
+	for bar in [main.hud.build_bar, main.hud.farm_bar]:
+		var ids: Array = ["resources:dirt", "materials:planks", "materials:brick"] if bar == main.hud.build_bar \
+			else ["plants:acorn", "plants:carrot_seeds", "plants:grain"]
+		await _in_bag(main, {0: [ids[0], 2], 1: [ids[1], 2], 2: [ids[2], 2], 3: ["tools:stone_hoe", 1]})
+		bar.mode.enter(ids[0])
+		bag.open()
+		bag.show_tab("bag")
+		bag.tap_slot(2)
+		await _frames(2)
+		var seen := []
+		for tap in 3:
+			await _tap(bag.switches.buttons.mark)
+			seen.append([Array(bar.items), bar.slots.slice(0, 3).map(func(s: Control) -> bool: return s.liked)])
+		bag.close()
+		var none := [ids, [false, false, false]]
+		_check(seen == [[[ids[2], ids[0], ids[1]], [true, false, false]], none, none],
+			"marked in the bag a thing is first in the palette with a star, till the mark goes: %s" % [seen])
+	main.farm.set_work("till")
+	main.farm.seed = ""
+	main.settings.values.favourites = ["plants:grain"]
+	main.farm.set_work("sow")
+	_check(main.farm.chosen() == "plants:grain", "sowing with no seeds chosen takes the first favourite: %s" % main.farm.chosen())
+	main.farm.leave()
+	main.settings.values.favourites = liked
+	inv.from_dict(kept)
+	await _frames(3)
+
+
+## A figure of the build mode under a finger (the user's pick of 2026-12-22, backlog 2з item 11): led over the ground, it has
+## its size over it, clear of the finger, and the size goes as the figure is drawn.
 func _drawn_by_finger(main: Node) -> void:
 	var was_touch: bool = main.controls.touch
 	var was_size := root.size
-	root.size = Vector2i(480, 960)
 	main.controls.set_touch(true)
-	for id in ["resources:dirt", "materials:planks", "materials:brick"]:
-		main.host.player.inventory.add(id, 30)
+	main.host.player.inventory.add("materials:planks", 30)
 	await _frames(3)
 	main.build.enter("materials:planks")
 	main.build.set_kind("plane")
-	await _frames(3)
-	var bar = main.hud.build_bar
-	var liked: Array = main.settings.favourite_list().duplicate()
-	for id: String in liked:
-		main.settings.set_favourite(id, false)
-	bar.refresh()
-	bar.strip.scroll(-100)
-	var id: String = bar.items[2]
-	for time in 2:
-		var at: int = bar.items.find(id)
-		var cell: Control = bar.slots[at - bar.strip.first]
-		var pos := cell.get_global_transform() * (cell.size * 0.5)
-		_touch(pos, true)
-		await _wait_ms(700)
-		_touch(pos, false)
-		await _frames(3)
-		_check(main.settings.favourite(id) == (time == 0) and (bar.items[0] == id) == (time == 0) and bar.slots[0].liked == (time == 0),
-			"a cell of the palette held %s: %s, %s" % ["is a favourite, first" if time == 0 else "again is none", main.settings.favourite_list(), bar.items])
-		_check(main.build.chosen() == "materials:planks", "and the lift chooses nothing: %s" % main.build.chosen())
-	for was: String in liked:
-		main.settings.set_favourite(was, true)
 	root.size = Vector2i(1280, 720)
 	await _frames(3)
 	var tag = main.hud.stroke_size
@@ -4093,6 +4108,9 @@ func _station_recipes(main: Node) -> void:
 	who.inventory.remove(brick, 3)
 	open_at.call(set_down[2])
 	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[2].cell, "a fireplace opens its slots as well")
+	recipes_of.call(set_down[2])
+	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:fireplace" and craft._chosen != ""
 		and Crafting.get_recipe(craft._chosen).at == Placed.CAMPFIRE and not craft._empty.visible,
 		"a fireplace shows what is made at a campfire: «%s»" % craft._chosen)
@@ -4105,7 +4123,7 @@ func _station_recipes(main: Node) -> void:
 	await _frames(3)
 
 
-## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
+## «Подкинуть топливо» over a fire's slots counts what the chests near hold (decision 236): with no fuel in the bag
 ## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
 func _feed_from_chest(main: Node) -> void:
 	var hud = main.hud
@@ -4118,11 +4136,11 @@ func _feed_from_chest(main: Node) -> void:
 	await _frames(4)
 	hud.open_prop(main.placed.at(fire.cell))
 	await _frames(4)
-	var feed: Button = hud.bag.craft._feed
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == fire.cell, "a campfire opens its slots over the bag's")
+	var feed: Button = hud.bag.chest_grids[hud.bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == fire.cell)].fire.feed
 	_check(feed.is_visible_in_tree() and feed.disabled and feed.tooltip_text.ends_with(Lang.t("[no_fuel_in_the_bag]"))
 		and not feed.tooltip_text.contains("["), "with no fuel in the bag or the chest a fire is not fed, and the tip says why: %s" % feed.tooltip_text)
 	chest.items.add("resources:branch", 1)
-	# The tab looks at the chests near now and then (CraftPanel.STATIONS_EVERY).
 	await _until(func() -> bool: return not feed.disabled)
 	_check(not feed.disabled, "a branch in the chest near is fuel for it")
 	feed.pressed.emit()
@@ -4902,6 +4920,54 @@ func _kiln_by_hand(main: Node) -> void:
 	await _frames(3)
 
 
+## In a world of one's own the game asks the world's rules themselves about its copy of the character: they take it for the
+## one the server plays, whose the land and the animals are. With no number of its own (v0.6.1737) it was a stranger there:
+## a blueprint led over one's own land was red, and before one's own hen the button said «Hit».
+func _own_number(main: Node) -> void:
+	var c = main.controls
+	var me: int = main.host.player.id
+	_check(me > 0 and main.character.get("id") == me, "the game's copy of the character has the number of the server's: %s, %d" % [main.character.get("id"), me])
+	var feet := _bare_ground(main)
+	var land = main.session.territory
+	var post: Dictionary = main.session.placed.put("tools:boundary_post", feet + Vector3i(-3, 0, 1), {"by": me})
+	var claim: int = land.add_claim(me, post)
+	var squares := {}
+	for x in range(feet.x - 5, feet.x + 6):
+		for z in range(feet.z - 2, feet.z + 3):
+			squares[land.square_of(Vector3i(x, feet.y, z))] = true
+	land._assign(squares.keys(), claim)
+	main.build.enter("materials:planks")
+	# Along the edge of the ground laid bare; a thing of the parts before may stand in some of the cells.
+	var cells: Array[Vector3i] = []
+	for x in range(feet.x - 5, feet.x + 6):
+		cells.append(Vector3i(x, feet.y, feet.z - 2))
+	var line := {"plan": "line", "first": cells[0], "last": cells[-1]}
+	main.character._nagged.erase("claim")
+	var drawn: Dictionary = main.build._sorted(line, cells)
+	_check(not drawn.fit.is_empty() and not main.character._nagged.has("claim"),
+		"a blueprint led over one's own land is not red, and nothing is said against it: %s" % [drawn])
+	land.claims[claim].by = me + 98
+	drawn = main.build._sorted(line, cells)
+	_check(drawn.fit.is_empty() and drawn.blocked.size() == cells.size() and main.character._nagged.has("claim"), "over another's it is: %s" % [drawn])
+	main.build.leave()
+	main.session.placed._remove(post)
+	var was: Array = c.hands.duplicate()
+	var way: String = main.player.facing
+	c.put_in_hand("", 0, false)
+	main.player.facing = "e"
+	var hen = main.session.wildlife._add("animals:hen", (Vector3(feet) + Vector3(1.6, 0.0, 0.5)) * main.CELL, 2)
+	hen.think = 1000.0
+	hen.food = 1.0
+	hen.owner = me + 98
+	_check(c.action_name() != "[stroke]", "another's hen is not stroked: %s" % c.action_name())
+	hen.owner = me
+	_check(c.action_name() == "[stroke]", "one's own hen is: %s" % c.action_name())
+	main.session.wildlife._remove(hen)
+	c.hands.assign(was)
+	main.player.facing = way
+	await _frames(2)
+
+
 ## The full slot's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
 ## of what is made, a tap lays that many into the kiln with nothing queued, the line of the kiln under the recipe shows them on
 ## the way and takes them once ready, «Повторить последнее» lays one more in. At a dye vat the line is put away.
@@ -4940,7 +5006,8 @@ func _batch_by_button(main: Node) -> void:
 	await _frames(2)
 	_check(craft._batch.is_visible_in_tree() and not craft._batch.disabled and craft._batch.text == "×%d" % stack
 		and not craft._make_five.visible and craft._make_most.visible, "a kiln's recipe has a batch of a full stack in the place of «×5»: %s" % craft._batch.text)
-	_check(craft._work.is_visible_in_tree() and craft._work._lines.size() == 1 and craft._work._lines[0].take.disabled, "and a line for the kiln, empty yet")
+	var lines: Array = craft._work._lines.filter(func(l: Dictionary) -> bool: return l.row.is_visible_in_tree())
+	_check(lines.size() == 1 and is_same(lines[0].e, main.placed.at(kiln.cell)) and lines[0].take.disabled, "and a line for the kiln, empty yet")
 	craft._batch.pressed.emit()
 	await _frames(4)
 	_check(kiln.items.works.size() == 1 and kiln.items.slots[0][1] == stack and main.host.workshop.queue.jobs.is_empty(),
@@ -5624,9 +5691,9 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
-## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens in
-## Main's menu once the rest is loaded; a world asked for and left gives the page back, asked again it goes on in Main's
-## loading screen, the strip where it was.
+## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens once the
+## rest is loaded and Main has the menu; a world asked for and left gives the page back, asked again it goes on loading in
+## Main, on the same loading screen.
 func _start_alone() -> void:
 	WorldStore.new(ROOT).erase()
 	NewsMarks.enabled = false
@@ -5650,8 +5717,8 @@ func _start_alone() -> void:
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
 	var main := await _main_after(start)
-	_check(main != null and main.menu.page_now == "single" and main.menu.setup_screen != null and not main.menu.loading
-		and not main.world_started, "the window asked for is open in Main's menu, no world asked for")
+	_check(main != null and main.menu == menu and menu.page_now == "single" and menu.setup_screen != null and not menu.loading
+		and not main.world_started, "the window asked for is open once Main has the menu, no world asked for")
 	await _leave(main)
 	start = await _start_scene()
 	start.menu.fill_page("single")
@@ -5660,10 +5727,53 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _start_behind()
 	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## An exported game, which has the list of its scripts (tools/script_order.gd), loads the rest of itself behind the menu
+## unasked (rest.gd): Main has the menu then as it stood, the scripts of its windows come next, and a window opens at once.
+## What the engine kept of the scripts goes as a world begins.
+func _start_behind() -> void:
+	var dir := ROOT.get_base_dir().path_join("rest")
+	DirAccess.make_dir_recursive_absolute(dir)
+	_check(ScriptOrder.write(dir) > 500, "the list of the scripts is written")
+	Rest.dir = dir
+	Rest._list.clear()
+	Rest._next = 0
+	var start := await _start_scene()
+	var menu = start.menu
+	menu.fill_page("multi")
+	await _frames(3)
+	var at: Array = [menu.position, menu.scale, menu.size, menu._column.position]
+	_check(Rest.by_one() and Rest._next > 0 and not Rest.done() and Rest._keeper != null, "the rest begins behind the menu")
+	var main := await _main_after(start, 6000)
+	_check(main != null and main.menu == menu and menu.get_parent().get_parent() == main and not is_instance_valid(start),
+		"Main has the menu once it is there, and the menu's own scene is gone")
+	_check(menu.is_open and menu.page_now == "multi" and not menu.loading and not main.world_started and not main.hud.visible
+		and at == [menu.position, menu.scale, menu.size, menu._column.position], "it stands as it stood: %s" % [at])
+	paused = true
+	_check(menu.can_process(), "it goes on over a paused game, as the menu Main makes itself")
+	paused = false
+	for i in 600:
+		if Rest.done():
+			break
+		await process_frame
+	_check(Rest.done(), "the scripts of the menu's windows follow")
+	menu.buttons.back.pressed.emit()
+	menu.buttons.settings.pressed.emit()
+	_check(menu._settings != null and menu._settings.visible and not menu.loading, "the settings open at once")
+	menu._settings.close()
+	menu.play()
+	await _frames(6)
+	_check(main.world_started and main.rest == null and Rest._keeper == null, "a world begun, nothing of the scripts is kept read")
+	await _leave(main)
+	Rest.dir = "res://"
+	Rest._list.clear()
+	WorldStore.erase_dir(dir)
 
 
 ## After a crash the menu's own scene offers its report, without the rest of the game, until it is sent; a consent given to
@@ -5735,7 +5845,7 @@ func _who_goes_on() -> void:
 	var main := await _main_after(start)
 	var menu = main.menu
 	var who = menu.setup_screen
-	_check(who is ContinueAs and not menu._column.visible and not menu.loading and menu.handed.is_empty()
+	_check(who is ContinueAs and not menu._column.visible and not menu.loading and not menu._loading.visible
 		and not main.world_started, "a world with two characters of the player's asks who goes on before it is loaded")
 	_check(who.picked == "single", "the one played last is lit")
 	await _on_screens(main, func(at: String) -> void:
@@ -5858,9 +5968,9 @@ func _start_scene() -> Node:
 	return start
 
 
-## Main once it took the place of `start`, null if it never came.
-func _main_after(start: Node) -> Node:
-	for i in 120:
+## Main once it took the place of `start`, null if it never came in `most` frames.
+func _main_after(start: Node, most := 120) -> Node:
+	for i in most:
 		await process_frame
 		if current_scene != null and current_scene != start:
 			await _frames(4)
@@ -6280,10 +6390,11 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
-	# Their album of cards (Album): parts, a card put together, a part that fits any card.
+	# Their album of cards (Album): parts, a card put together, parts that fit any card: many, as the deeds of the test
+	# itself (a morning's mist) bring one more now and then, by chance.
 	main.host.player.album.add_parts("core:bear", 6, 2)
 	main.host.player.album.make("core:bear", 0)
-	main.host.player.album.add_wild()
+	main.host.player.album.wild = 40
 	# Their melodies: the first of the bundles' deleted, one of their own written past the last.
 	var presets := Music.mine(main.host.player).size()
 	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
@@ -6444,9 +6555,10 @@ func _run_server_store() -> void:
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
-	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild == 1
-		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild == 1,
-		"the album of cards comes back, in the player's own game too: %s, %s" % [main.host.player.album.of("core:bear"), main.character.album.have])
+	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild >= 40
+		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild >= 40,
+		"the album of cards comes back, in the player's own game too: %s, %s, %d and %d that fit any card" % [
+		main.host.player.album.of("core:bear"), main.character.album.have, main.host.player.album.wild, main.character.album.wild])
 	_check(melodies.size() > 1 and melodies[-1].title == "Своя" and Music.mine(main.host.player) == melodies
 		and main.instruments.mine == melodies, "the melodies come back, in the music window's list too: %d, %d in the list, of %d" % [
 		Music.mine(main.host.player).size(), main.instruments.mine.size(), melodies.size()])
@@ -6738,6 +6850,7 @@ func _run_clear_data() -> void:
 	await _photo_buttons(main)
 	await _held_props(main)
 	await _held_blueprint(main)
+	await _favourites_in_palettes(main)
 	await _drawn_by_finger(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
@@ -6749,6 +6862,7 @@ func _run_clear_data() -> void:
 	await _yard_by_tap(main)
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
+	await _own_number(main)
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)

@@ -193,6 +193,8 @@ const SCHEMAS := {
 		# The groups of food or material it is one of (fish, berries, mushrooms): a recipe that asks for
 		# any of a group (its `any`) takes it (Items.GROUPS); the group's name is the phrase `[group.<word>]`.
 		"groups": {"type": "list", "of": "word", "default": []},
+		# One worth more than the others of its group (a salmon full of roe): such a recipe takes it last (Crafting.take).
+		"kept_back": {"type": "bool", "default": false},
 		"power": {"type": "int", "min": 0, "default": 0},
 		"area": {"type": "int", "min": 1, "default": 1},
 		# Its `area` cells lie in a row across the way to the cell worked (a watering can), not round it.
@@ -904,8 +906,9 @@ const SCHEMAS := {
 		# it lying down (on its eggs in the first, asleep in the last), `run` ones of its gallop
 		# (as it flees, hunts or charges), `hurt` ones of its
 		# flinch at a blow and `death` ones (the last kept on its carcass till it is taken,
-		# Creatures.show_bodies). Rows of the picture: 1 the side alone, 3 the side, the front
-		# (coming at the camera) and the back; one with `breeds` has them for each breed.
+		# Creatures.show_bodies), then `leap` ones of its leap out of the water (rising, over, falling:
+		# WildlifeRun). Rows of the picture: 1 the side alone, 3 the side, the front (coming at the
+		# camera) and the back; one with `breeds` has them for each breed.
 		"walk": {"type": "int", "min": -1, "default": -1},
 		"views": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"hop": {"type": "int", "min": 0, "default": 0},
@@ -916,6 +919,7 @@ const SCHEMAS := {
 		"run": {"type": "int", "min": 0, "default": 0},
 		"hurt": {"type": "int", "min": 0, "default": 0},
 		"death": {"type": "int", "min": 0, "default": 0},
+		"leap": {"type": "int", "min": 0, "default": 0},
 		"idle_anim": {"type": "bool", "default": false},
 		"flies": {"type": "bool", "default": false},
 		# The creature the main menu shows sitting on the game's name (the first one marked).
@@ -938,6 +942,10 @@ const SCHEMAS := {
 		# (a fifth by default: a slack bite, the user's pick 2026-12-17; Fishing.hours_chance). The book tells them once caught.
 		"bites": {"type": "list", "of": "enum", "values": ["dawn", "day", "dusk", "night"], "default": []},
 		"off_hours": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
+		# How many times oftener than other fish one comes to a float or a fish trap (Fishing.eagerness), and the chance a
+		# leister takes it in shallow water and in its leap (Fishing.leister_chance): the salmon of the run is easy.
+		"eager": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
+		"speared": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
 		"tints": {"type": "list", "of": "color", "default": []},
 		# Its breeds by name, the wild one first: its picture has the views' rows once for each, one under
@@ -1282,6 +1290,9 @@ const SCHEMAS := {
 		# Used up as `needs` is, but of any items of a group (an item's `groups`): {fish: 2} takes two fish of
 		# any kind, mixed too (Crafting.take); one recipe for all instead of one for each kind.
 		"any": {"type": "amounts", "of": "word", "default": {}},
+		# The group of `any` it is made of above all, where that is not the first of `needs`: what is laid into a
+		# station that works by itself (Crafting.main_need): the fish of a roasted one, not the branch it is roasted on.
+		"main": {"type": "word", "default": ""},
 		# A vessel of water made from vessels of water (Items.holds: sea water boiled into
 		# fresh) holds what they held less this share, boiled off (Crafting.water_out).
 		"boils_off": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -1390,6 +1401,9 @@ const SCHEMAS := {
 	# grass of the meadows too. Which plant grows on a spot the first of the drifts that takes it says: the ground is
 	# waved by the noise of its `size` (wide, middle or small drifts), about -0.7..0.7, and the drift takes the spots
 	# where that is `over`..`under`; `pure` of them get its `plant`, the rest its `mixed` one.
+	# It may bring a run (WildlifeRun): the swimmers `runs` come up the rivers of its biomes, each kind up those of its own
+	# (a creature's `biomes`), from where no one looks, in shoals of `shoal`[0]..[1], `run_most` of them by a player at its
+	# height, over and above the numbers of the land (a kind that is about only so has `count` 0).
 	"phenomena": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"season": {"type": "enum", "values": ["spring", "summer", "autumn", "winter"]},
@@ -1404,6 +1418,9 @@ const SCHEMAS := {
 		"biomes": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		"news": {"type": "string", "default": ""},
 		"mark": {"type": "string", "default": ""},
+		"runs": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "brings"},
+		"run_most": {"type": "int", "min": 0, "max": 64, "default": 24},
+		"shoal": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [5, 8]},
 		"cover": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.1, 0.97]},
 		"twos": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},
 		"tall": {"type": "bool", "default": false},
@@ -1920,6 +1937,7 @@ const RELATIONS := {
 	"caught_in": "is caught in the named trap",
 	"lives_in": "appears in the named biomes",
 	"spawns": "grows the named records over its land",
+	"brings": "brings the named creatures while it runs",
 	"produces": "makes the named item",
 	"consumes": "uses the named items up",
 	"requires": "needs the named items in the bag and does not use them up",

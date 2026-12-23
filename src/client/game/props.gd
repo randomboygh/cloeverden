@@ -44,6 +44,7 @@ const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
+const Cooking := preload("res://src/client/game/cooking.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
@@ -221,6 +222,8 @@ var wasps
 var decor
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
 var bed_marks
+## What cooks at the fires set down, drawn at them (Cooking).
+var cooking
 ## The marks over the player's animals of the yard near them: what they want, an egg laid, a stroke (YardMarks).
 var yard_marks
 
@@ -233,6 +236,7 @@ func _init(g) -> void:
 	ore_sense = OreSense.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
+	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
 	yard_marks = YardMarks.new(g)
 
@@ -345,6 +349,7 @@ func recontour() -> void:
 			node.mesh = _light_shape(e, int(node.get_meta("turn", 0)))
 	for rec: Dictionary in _fires.values():
 		game.effects.lay_logs(rec)
+	cooking.recontour()
 	if _held_new != null and is_instance_valid(_held_new):
 		_held_new.set_meta("key", "")
 	for key: Vector2i in drop_nodes.keys():
@@ -477,6 +482,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 		if not e.lit:
 			game.effects.put_out(_fires[e.cell])
 		_heat_later()
+		cooking.add(e)
 		if not Placed.is_hearth(e):
 			if not still:
 				_arrive(e, null)
@@ -1176,6 +1182,7 @@ func _on_removed(e: Dictionary) -> void:
 	_vanes.erase(e.cell)
 	bees.remove(e.cell)
 	decor.remove(e.cell)
+	cooking.remove(e.cell)
 	if not game.placed.still:
 		var now := Time.get_ticks_msec()
 		if _gone.size() > 32:
@@ -1438,6 +1445,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	# Its flames go with it, as far as it is carried from where it stands.
 	if _fires.has(e.cell):
 		game.effects.shift_fire(_fires[e.cell], node.position - _rest(e))
+		cooking.shift(e.cell, node.position - _rest(e), turn)
 	if _lamps.has(e.cell):
 		game.effects.shift_lamp(_lamps[e.cell], node.position - _rest(e))
 	_shift_top_lamps(e, node.position - _rest(e))
@@ -1547,6 +1555,7 @@ func holding_new() -> bool:
 func settle(e: Dictionary) -> void:
 	if _fires.has(e.cell):
 		game.effects.shift_fire(_fires[e.cell], Vector3.ZERO)
+		cooking.shift(e.cell, Vector3.ZERO, int(e.get("turn", 0)))
 	if _lamps.has(e.cell):
 		game.effects.shift_lamp(_lamps[e.cell], Vector3.ZERO)
 	_shift_top_lamps(e, Vector3.ZERO)
@@ -1666,6 +1675,7 @@ func _on_lit_changed(e: Dictionary) -> void:
 	if e.lit:
 		game.effects.remove_campfire(_fires[e.cell])
 		_add_fire(e)
+		cooking.relit(e.cell)
 	else:
 		game.effects.put_out(_fires[e.cell])
 	_heat_later()
@@ -1698,6 +1708,11 @@ func _add_fire(e: Dictionary) -> void:
 			smoke = _in_model(e, out)
 	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, lift, smoke)
 	game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
+
+
+## The fire drawn at cell `cell` (Effects.add_campfire), empty where there is none.
+func fire_at(cell: Vector3i) -> Dictionary:
+	return _fires.get(cell, {})
 
 
 ## Point `p` of placed thing `e`'s model (voxels from its north-west corner before it is turned) in the world.
@@ -2252,6 +2267,7 @@ func fly(kind: String, from: Vector3, _by: Object = null) -> void:
 ## the fires' warmth is drawn again for the roofs (b of Effects.heat_map).
 func on_cell_changed(cell: Vector3i) -> void:
 	WorldActions.bushes_lose_ground(game.world, cell)
+	cooking.on_cell_changed(cell)
 	var reach: int = game.effects.SHELTER_REACH + 2
 	for at: Vector3i in _fires:
 		if cell.y > at.y and absi(cell.x - at.x) <= reach and absi(cell.z - at.z) <= reach:
