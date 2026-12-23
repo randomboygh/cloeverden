@@ -15,7 +15,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## Protocol.MOD_PUT: it reads it and sends it to every player, this game too) when this
 ## player is its owner or an author the owner named (`/author`); another's stay on the device. A server made in this game takes the mod with the game's
 ## reload (Server.mods_reread). One column on every screen (12А). Opened from the main
-## menu and the pause menu («Editor»), over them with no shade of its own; the cross in
+## menu's page «Редакторы» (over a running world too), over it with no shade of its own; the cross in
 ## the corner or Escape closes it, a record's «Back» under the list goes back to the kind's
 ## list; with changes of the record not saved both ask first (a second tap, `unsaved`). It
 ## stands at the size of every editor window (KitWindow.full). `game` is the Main node.
@@ -44,7 +44,8 @@ const KINDS := [["items", "[editor_items]"], ["materials", "[editor_materials]"]
 	["recipes", "[editor_recipes]"], ["creatures", "[editor_creatures]"], ["trees", "[editor_trees]"],
 	["bushes", "[editor_bushes]"], ["plants", "[editor_plants]"], ["biomes", "[editor_biomes]"],
 	["skills", "[editor_skills]"], ["eras", "[editor_eras]"], ["starts", "[editor_starts]"], ["terrain", "[editor_terrain]"],
-	["sounds", "[editor_sounds]"], ["guide", "[editor_guide]"], ["illnesses", "[editor_illnesses]"]]
+	["sounds", "[editor_sounds]"], ["guide", "[editor_guide]"], ["illnesses", "[editor_illnesses]"],
+	["phenomena", "[editor_phenomena]"], ["cards", "[editor_cards]"]]
 ## The most records listed at once: a search narrows the rest.
 const MOST_LISTED := 120
 const NAME_WIDTH := 112
@@ -54,6 +55,8 @@ const CROSS := 30
 
 signal closed
 
+## The window's title (ModelDesk has its own).
+var title := "[editors_game]"
 ## The own mod saves go into, and the writes that can be taken back: kept while the
 ## game runs, from one opening of the editor to the next.
 static var mod := ""
@@ -100,7 +103,7 @@ func _ready() -> void:
 	var room := Control.new()
 	room.custom_minimum_size.x = CROSS
 	head.add_child(room)
-	var heading := Kit.title("[editor]")
+	var heading := Kit.title(title)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(heading)
 	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", _close_asked)
@@ -402,6 +405,7 @@ func edit_model(field: String) -> Control:
 	# A thing placed on cells has its slices' corner at the cell's; one lying, its middle.
 	var sheet: VoxelSheet = VoxelSheet.of(img, str(rec.get("prop", "none")) == "none")
 	var voxels: Control = load(VOXEL_EDITOR).new(sheet, Lang.t(str(rec.get("title", record))))
+	voxels.backdrop = backdrop
 	voxels.saved.connect(func(png: PackedByteArray) -> void:
 		var ok := set_picture(png, "%s.png" % record, field)
 		voxels.say(Lang.line("[voxel_saved]", [mod]) if ok else _said.text))
@@ -570,9 +574,7 @@ func _update_actions() -> void:
 
 
 func _clear() -> void:
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list)
 
 
 func layout(screen: Vector2) -> void:

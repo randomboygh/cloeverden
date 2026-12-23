@@ -58,16 +58,47 @@ func _within_rate(peer: Peer, now: float, input := false) -> bool:
 		flag(peer.account, "flood", "messages more often than %d a second are not read" % int(MSG_RATE), 1)
 	return false
 
+## Whether the server has time for a message of `peer` now (WORK_SHARE).
+static func _has_time(peer: Peer, now: float) -> bool:
+	if peer.worked_at >= 0.0:
+		peer.worked = maxf(0.0, peer.worked - (now - peer.worked_at) * WORK_SHARE)
+	peer.worked_at = now
+	return peer.worked < WORK_BURST
+
+## Counts `seconds` of the server's work to `peer`.
+static func _count_work(peer: Peer, seconds: float) -> void:
+	peer.worked = minf(WORK_MOST, peer.worked + seconds)
+	if peer.account != null:
+		peer.account.work += seconds
+
+## Keeps message `bytes` of `peer` for its turn (Server._take_waiting); one with too many of
+## them waiting is put out, and says nothing more.
+func _keep_waiting(peer: Peer, bytes: PackedByteArray) -> void:
+	if peer.close_code != 0:
+		return
+	peer.waiting.append([bytes, peer.account.link.who.grip() if peer.account != null else []])
+	peer.waiting_bytes += bytes.size()
+	if peer.waiting.size() > WAITING_MOST or peer.waiting_bytes > WAITING_BYTES:
+		_put_out_flood(peer)
+	elif peer.waiting.size() == WAITING_NOTED:
+		flag(peer.account, "load", "its requests take over %d%% of the server's time: %d of them wait" % [int(WORK_SHARE * 100.0), WAITING_NOTED], 1)
+
 ## Puts `peer` out when it was refused FLOOD_KICK seconds' worth of messages; whether it was.
 func _flood_out(peer: Peer) -> bool:
 	if peer.refused <= FLOOD_KICK * MSG_RATE or peer.close_code != 0:
 		return false
+	_put_out_flood(peer)
+	return true
+
+## Puts `peer` out for a flood.
+func _put_out_flood(peer: Peer) -> void:
+	peer.waiting.clear()
+	peer.waiting_bytes = 0
 	flag(peer.account, "flood", "too many messages: put out", 2)
 	if peer.account != null:
 		kick(peer.account, "[too_many_messages]", CLOSE_FLOOD, "[s_was_disconnected_too_many]")
 	else:
 		peer.close_after(CLOSE_FLOOD, "[too_many_messages]")
-	return true
 
 ## The connection `peer` is closed: its player waits for them to come back.
 func _dropped(peer: Peer) -> void:
@@ -106,7 +137,6 @@ func _forget(a: Account, note := "") -> void:
 		# both or neither; no save per leave (ServerStore.leave, audit NET-4).
 		store.leave(a, keeps(a))
 	accounts.erase(a.key)
-	_hashes.erase(a.key)
 	if a.peer != null:
 		a.peer.account = null
 		a.peer = null
@@ -117,15 +147,15 @@ func _forget(a: Account, note := "") -> void:
 
 ## Whether the world saves the record of `a` (ServerStore.save): not a bot's, nor one of
 ## a player new to the world who has been in it less than NEWCOMER_KEPT seconds and is
-## in no team and has claimed no land (2026-11-27 audit NET-17).
+## in no team and has claimed no land (2026-11-27 audit NET-17); the one whose world it is, always.
 func keeps(a: Account) -> bool:
 	if a.bot:
 		return false
-	if a.came_at < 0.0 or _now() - a.came_at >= newcomer_kept:
+	if a.came_at < 0.0 or _now() - a.came_at >= newcomer_kept or store != null and store.is_own(a.key):
 		return true
 	return session.teams.team_of(a.id) != 0 or session.territory.used(a.id) > 0
 
-## Sends `bytes` to `peer`; false when it is not sent. A connection that cannot take it
+## Sends `bytes` to `peer`, with its seal's tag once it has one; false when it is not sent. A connection that cannot take it
 ## (its buffer full: a link too slow, or a peer that reads nothing) has lost a part of
 ## the world for good, so it is closed (CLOSE_SLOW) and its game joins again, which brings
 ## everything (2026-11-27 audit NET-1).
@@ -133,8 +163,8 @@ func _put(peer: Peer, bytes: PackedByteArray) -> bool:
 	if peer.close_code != 0 and peer.close_in <= 0:
 		return false
 	var err := ERR_OUT_OF_MEMORY
-	if peer.ws.get_current_outbound_buffered_amount() + bytes.size() <= peer.room:
-		err = peer.ws.put_packet(bytes)
+	if peer.ws.get_current_outbound_buffered_amount() + bytes.size() + Seal.TAG <= peer.room:
+		err = peer.ws.put_packet(bytes) if peer.seal == null else peer.seal.put(peer.ws, bytes)
 	if err == OK:
 		return true
 	if peer.close_code == 0:

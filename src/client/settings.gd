@@ -23,7 +23,7 @@ func reload_mods() -> void:
 ## use (may_cheat), as the other playtest actions.
 func clear_land() -> void:
 	if game.net == null or not may_cheat():
-		game.character.say("[territory_can_be_cleared_only]")
+		game.character.say("[cheats_you_may_not]")
 		return
 	game.net.request(Protocol.CLEAR_LAND, []).then(func(n: Variant) -> void:
 		if n is int:
@@ -35,9 +35,18 @@ func clear_land() -> void:
 ## switches may be used (may_cheat).
 func give_tools() -> void:
 	if game.net == null or not may_cheat():
-		game.character.say("[tools_can_be_given_only]")
+		game.character.say("[cheats_you_may_not]")
 		return
 	game.net.request(Protocol.KIT, [])
+
+
+## Puts every collectible card in each of its grades into the album (Protocol.ALBUM_KIT), where the playtest switches may
+## be used (may_cheat).
+func give_cards() -> void:
+	if game.net == null or not may_cheat():
+		game.character.say("[cheats_you_may_not]")
+		return
+	game.net.request(Protocol.ALBUM_KIT, [])
 
 
 ## Opens the page of the playtest server on GitHub (Playtest.open_page): «Run workflow»
@@ -130,9 +139,11 @@ func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void
 
 ## Forgets everything the game keeps on this device (the worlds with their maps and
 ## markers, the settings) and starts again as on the first start, from the main menu,
-## without saving the world being played first.
+## without saving the world being played first: the saves under way end before their folders go, and none comes after.
 func wipe_all() -> void:
+	game.save.settle()
 	game.save.active = false
+	game.map_keeper.stop()
 	wipe_data()
 	game.restart(false)
 

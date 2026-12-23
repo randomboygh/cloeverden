@@ -38,6 +38,7 @@ A record's `title` and `description` are keys too, named after the record:
 |---|---|
 | a record's title | `[<mod>.<kind>.<id>]` — `[tools.items.stone_axe]`, `[animals.creatures.wolf]` |
 | a record's description | the same with `.about` — `[tools.items.stone_axe.about]` |
+| an article's words on the screen as it is needed (`guide`: `hint`, `advice`) | the same with `.hint`, `.advice` — `[core.guide.hunger.advice]` |
 | a mod's title (`mod.yaml`) | `[<mod>.mod]`, its description `[<mod>.mod.about]` |
 | a bundle's title (`bundle.yaml`) | `[<mod>.<bundle>.bundle]`, its description `….about` |
 
@@ -61,7 +62,7 @@ counted by a number has three keys, for one, two and five: `[block_1]`, `[block_
 3. Fill the empty values. Keep every `%s`, `%d`, `%.1f` of the English, in the same order (Godot's `%` is
    positional only); `%%` (a percent sign) may move. Use the language's own quotes («», “”, „“), never ASCII
    `"` inside a value.
-4. Check: `python3 tools/lang_check.py` (exit 1 on a broken file or a wrong `%`). See it in the game:
+4. Check: `python3 tools/lang_check.py` (exit 1 on a broken file, a key given twice or a wrong `%`). See it in the game:
    `tools/shot.gd -- --lang de` takes screenshots in that language.
    `python3 tools/lang_check.py --unused` lists English keys nothing asks for any more (`--write` drops them).
 

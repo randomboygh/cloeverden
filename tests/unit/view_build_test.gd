@@ -5,6 +5,8 @@ const PlanGhost := preload("res://src/client/view/plan_ghost.gd")
 const CursorScript := preload("res://src/client/input/cursor.gd")
 const BuildModeScript := preload("res://src/client/input/build_mode.gd")
 const PlansScript := preload("res://src/shared/game/plans.gd")
+const CopyGhost := preload("res://src/client/view/copy_ghost.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 
 func run() -> void:
@@ -13,6 +15,7 @@ func run() -> void:
 	_test_blueprint_need()
 	_test_palette_tabs()
 	_test_things_tab()
+	_test_copy_ghost()
 
 
 ## The palette's tabs (BuildMode.tab_of, passes; queue 2з item 2): blocks, furniture with the
@@ -118,15 +121,30 @@ func _test_farm_sheets() -> void:
 	var flat := true
 	for v in verts:
 		flat = flat and is_equal_approx(v.y, (2.0 + PlanGhost.ROAD_LIFT) * WorldData.CELL)
-	_check(flat and verts.size() == 3 * PlanGhost.ROAD_STEPS * PlanGhost.ROAD_STEPS * 6,
-		"a farming stroke is a flat sheet on the ground's top, no sides: %d" % verts.size())
+	_check(flat and verts.size() == 3 * 6, "a farming stroke is a flat sheet on the ground's top, a quad a cell, no sides: %d" % verts.size())
 	var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 	var middle := -1
-	for i in verts.size():
-		if verts[i].x > 1.2 * WorldData.CELL and verts[i].x < 1.8 * WorldData.CELL:
+	for i in range(0, verts.size(), 3):
+		var x := (verts[i].x + verts[i + 1].x + verts[i + 2].x) / 3.0
+		if x > WorldData.CELL and x < 2.0 * WorldData.CELL:
 			middle = int(marks[i].x)
 	_check(middle >= 0 and _bits(middle) == 2, "the middle cell's sheet has a rim on its two long edges only: %d" % middle)
 	_check(PlanGhost.sheets([[[], Color.WHITE]], StandardMaterial3D.new(), null) == null, "no cells, no sheet")
+	var w := WorldData.new(8, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			for y in 2 + int(x >= 8):
+				w.set_cell(x, y, z, Mat.DIRT)
+				w.set_natural(x, y, z, true)
+	w.refresh_shapes()
+	var slope := Vector3i.ZERO
+	for x in range(6, 10):
+		var c := Vector3i(x, w.surface_y(x, 8) - 1, 8)
+		if w.shape_now(c.x, c.y, c.z) & 15 != 0:
+			slope = c
+	var bent: PackedVector3Array = PlanGhost.sheets([[[slope], Color.WHITE]], StandardMaterial3D.new(), w).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_check(slope != Vector3i.ZERO and bent.size() == PlanGhost.ROAD_STEPS * PlanGhost.ROAD_STEPS * 6,
+		"on a slope it is laid in small quads that follow it: %d" % bent.size())
 	var cursor := CursorScript.new()
 	cursor.show_sheets(row, [])
 	_check(cursor._bodies.visible, "a farming stroke's cells show as a sheet")
@@ -142,3 +160,55 @@ static func _bits(v: int) -> int:
 		n += v & 1
 		v >>= 1
 	return n
+
+
+## What CopyGhost asks of the Main node.
+class Stage extends RefCounted:
+	var world: WorldData
+	var placed
+	var world_mat := ShaderMaterial.new()
+
+
+## A copy held under the finger (CopyGhost), a ready blueprint on a foundation: its doors and windows show at once, its
+## blocks once meshed; the finger going on over uneven ground, where its piles are others, takes nothing of it off the
+## screen, and one that stays has nothing meshed again (2026-12-22: it was begun anew each frame and never showed).
+func _test_copy_ghost() -> void:
+	var game := Stage.new()
+	game.world = _flat(16)
+	game.placed = _placed(game.world)
+	var ghost := CopyGhost.new(game)
+	var copy := PlansScript.ready_copy(Blueprints.get_record("core:house"), 1, {}, false, game.placed)
+	ghost.prepare(copy)
+	_check(not ghost.visible and not ghost.shown(), "a copy only chosen does not show")
+	ghost.show_copy(copy, Vector3i(10, 5, 10))
+	_check(ghost.visible and not ghost.shown() and ghost._things.mesh != null, "held, its doors and windows show at once")
+	ghost.finish()
+	var body: Mesh = ghost.mesh
+	var foot: Mesh = ghost._foot.mesh
+	_check(ghost.shown() and body != null and foot != null, "then its blocks")
+	# A cell on, a ditch three deep under its west side.
+	var piles: Array = []
+	for e: Array in copy.down:
+		if e[0].x < 2:
+			for d in range(1, 4):
+				piles.append([e[0] - Vector3i(0, d, 0), e[1], 0])
+	ghost.show_copy(copy, Vector3i(11, 5, 10), piles)
+	_check(ghost.visible and ghost.shown() and ghost.mesh == body and ghost._foot.mesh == foot and ghost.position.x == 11 * WorldData.CELL,
+		"a cell on, it all shows on while its foot is meshed for the piles there")
+	var frames := 0
+	while ghost._foot_due and frames < 2000:
+		ghost._process(0.016)
+		frames += 1
+	_check(ghost.mesh == body and ghost._foot.mesh != foot and ghost.shown(), "then the foot stands on its piles, the body as it was")
+	_check(is_equal_approx(ghost._foot.mesh.get_aabb().position.y, foot.get_aabb().position.y - 3 * WorldData.CELL),
+		"three levels deeper: %s, %s" % [ghost._foot.mesh.get_aabb(), foot.get_aabb()])
+	foot = ghost._foot.mesh
+	ghost.show_copy(copy, Vector3i(11, 5, 10), piles.duplicate())
+	_check(not ghost._foot_due and not ghost._body_due, "held where it was, nothing is meshed again")
+	ghost.show_copy(copy, Vector3i(12, 5, 10))
+	ghost.finish()
+	_check(is_equal_approx(ghost._foot.mesh.get_aabb().position.y, foot.get_aabb().position.y + 3 * WorldData.CELL),
+		"back on flat ground the piles are gone")
+	ghost.show_copy({}, null)
+	_check(not ghost.visible and not ghost.held, "let go, it goes")
+	ghost.free()

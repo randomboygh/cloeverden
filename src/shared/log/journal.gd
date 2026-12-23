@@ -15,6 +15,7 @@ extends RefCounted
 ## (single player) writing into the same one.
 
 const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
+const TableLock := preload("res://src/shared/content/table_lock.gd")
 const DIR := "user://journal"
 ## The runs whose files are kept for each role (this one and the ones before it).
 const RUNS := 3
@@ -75,6 +76,11 @@ static var slowest_write_us := 0
 static var _logger: JournalLogger = null
 ## Texts that would name the player's computer (its user's folders), written short.
 static var _scrub := []
+## The folder of a world (named by its seed, WorldStore.world_dir) or of a server's map (by the server, MapKeeper), and a
+## player's record in it: the engine's errors and the saves' name the files they are about.
+static var _worlds := RegEx.create_from_string("\\b(saves|maps)/[^/\\s'\",:;)]+(?:/players/[^/\\s'\",:;)]+)?")
+## The address of a server.
+static var _servers := RegEx.create_from_string("\\b(wss?)://[^\\s'\",;)]+")
 ## 1 when the entries about the player are printed too (_echoes), -1 not yet known.
 static var _echo := -1
 ## Errors and warnings of this run.
@@ -83,6 +89,9 @@ static var errors := 0
 ## LoadTrace while a world loads in a browser, which keeps the last steps where a page that
 ## hangs leaves them (the journal's file is written a minute at a time there). None: nothing.
 static var trace_sink := Callable()
+## Hears the first line of the run's file and each that comes after begin: in a browser, where the file is stored a
+## minute at a time, LastLog keeps the last of them where a page that dies leaves them. None: nothing.
+static var line_sink := Callable()
 static var warnings := 0
 ## When this run began, the device's clock ("2026-11-30 01:23:45").
 static var started_at := ""
@@ -104,8 +113,11 @@ static func begin(role: String, header: String) -> void:
 	var stamp := started_at.replace("-", "").replace(":", "").replace(" ", "-")
 	prune()
 	path = DIR.path_join("%s-%s.log" % [stamp, role])
+	var first := "# %s · %s · started %s · %s" % [role, header, started_at, OS.get_name()]
+	if line_sink.is_valid():
+		line_sink.call(first)
 	_mutex.lock()
-	_pending.insert(0, "# %s · %s · started %s · %s" % [role, header, started_at, OS.get_name()])
+	_pending.insert(0, first)
 	# What was told before the file was there (the mods' data read as the scripts load).
 	for e: Array in _entries:
 		if not e[4]:
@@ -146,7 +158,7 @@ static func debug(cat: String, text: String, detail := false) -> void:
 ## log and the server's terminal show them), errors and warnings to stderr; an entry about
 ## the player only where the print is not kept (_echoes).
 static func add(level: String, cat: String, text: String, detail := false) -> void:
-	text = scrub(text)
+	text = scrub(text, detail)
 	_put([Time.get_ticks_msec(), level, cat, text, detail])
 	if level != DEBUG and (not detail or _echoes()):
 		if _logger != null:
@@ -171,11 +183,15 @@ static func _echoes() -> bool:
 	return _echo == 1
 
 
-## `text` with the user's folders (they would name the player's computer) written "~"
-## (once begin found them).
-static func scrub(text: String) -> String:
+## `text` with the user's folders (they would name the player's computer) written "~" (once begin found them) and, unless
+## it is about the player anyway (`detail`), the folders that name a world or a player and the servers' addresses "…".
+static func scrub(text: String, detail := false) -> String:
 	for p: String in _scrub:
 		text = text.replace(p, "~")
+	if not detail and (text.contains("saves/") or text.contains("maps/")):
+		text = _worlds.sub(text, "$1/…", true)
+	if not detail and text.contains("ws"):
+		text = _servers.sub(text, "$1://…", true)
 	return text
 
 
@@ -194,9 +210,12 @@ static func _put(e: Array) -> void:
 	elif e[1] == WARN:
 		warnings += 1
 	# The file keeps what «Прошлый запуск» shows: no entry about the player.
-	if path != "" and not e[4]:
-		_pending.append(line(e))
+	var kept := "" if path == "" or e[4] else line(e)
+	if kept != "":
+		_pending.append(kept)
 	_mutex.unlock()
+	if kept != "" and line_sink.is_valid():
+		line_sink.call(kept)
 
 
 ## Entry `e` as a line: "   12.345 W net: the server is gone", a «*» after the level of an
@@ -249,7 +268,7 @@ static func flush(now := false) -> void:
 
 ## Whether the file may be written by a task: the build has threads (not the browser), the device a second core.
 static func can_thread() -> bool:
-	return not threads_off and OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
+	return not threads_off and TableLock.threads()
 
 
 ## Appends `lines` to the file (flush, on its task or the main thread), timing it (writes, slowest_write_us).

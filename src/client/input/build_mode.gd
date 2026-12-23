@@ -62,9 +62,12 @@ func _left() -> void:
 ## Runs the auto build for a frame; called while playing.
 func update(delta: float) -> void:
 	_show_dim()
-	if game.plan_view.copy_shown() and not game.controls.dragging().has("paste"):
+	if game.plan_view.copy_held() and not game.controls.holding_copy():
 		# The copy held goes with the finger that held it.
 		game.plan_view.show_copy({}, null)
+	if copying():
+		# Meshed from the moment it is chosen or turned, so that it shows as the finger comes down.
+		game.plan_view.prepare_copy(copy_turned())
 	if not _tap_wait.is_empty() and Time.get_ticks_msec() - int(_tap_wait.ms) > DOUBLE_TAP_MS:
 		_take_waiting()
 	for id: String in kept_turns.keys():
@@ -91,6 +94,8 @@ func update(delta: float) -> void:
 	if _check_clock <= 0.0:
 		_check_clock = CHECK_TIME
 		if game.plans.cell_count() == game.farm.marks() and game.plans.no_things():
+			if game.plans.more_out_of_sight():
+				return
 			auto = false
 			game.hud.toast("[blueprint_built]")
 			changed.emit()

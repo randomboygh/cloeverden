@@ -6,6 +6,7 @@ extends RefCounted
 ##   players/<name>.json   a player: position and the sections other modules keep
 ##   chunks/<cx>_<cz>.bin  a changed chunk: WorldGen.pack, store_var, zstd
 ##   map/<rx>_<rz>.bin     a region of the map the player explored: its pixels, FastLZ
+##   map/marks.json        what the player put on it, and more of it (MapKeeper)
 ##   world.json.bak        the world.json before the last save, opened when world.json
 ##                         cannot be read (open_world)
 ## Files are written beside their place and then moved over it, so a save cut off
@@ -13,13 +14,14 @@ extends RefCounted
 ## writes them all beside first and moves them only when every write went well,
 ## world.json last. On the web user:// is kept in IndexedDB, on
 ## Android and the desktop it is a folder; the server keeps its worlds the same way
-## (src/server/server_store.gd: players/<hash of the key>.json). current.json in the
-## root names the world the game starts with.
+## (src/server/server_store.gd: players/<hash of the key>.json, and players/local.json as
+## the game does: the world's own character, OwnPlayer). current.json in the root names the
+## world the game starts with.
 
 ## The test world's seed (TestGround.SEED), the demo world's (DemoLand.SEED) and the
 ## benchmark's (BenchLand.SEED): named here, so what only asks whether a world is one of
 ## them does not compile its plan.
-const LandLayout := preload("res://src/shared/world/land_layout.gd")
+const WorldOptions := preload("res://src/shared/world/world_options.gd")
 const SaveMigrations := preload("res://src/shared/world/save_migrations.gd")
 const TEST_SEED := -1
 const DEMO_SEED := -2
@@ -47,6 +49,9 @@ const CONTENT := 9
 const OLD_MATERIALS: PackedStringArray = ["core:air", "core:grass", "core:dirt", "core:stone", "resources:sand",
 	"core:water", "plants:log", "plants:leaves", "materials:planks", "resources:clay", "materials:copper_ore",
 	"materials:brick", "resources:scree"]
+## The key of world.json a world's own number is under (id_of), and its length.
+const ID := "id"
+const ID_LENGTH := 32
 ## Where the worlds are kept (tests keep theirs apart).
 static var root := "user://saves"
 
@@ -122,6 +127,8 @@ static func world_dir(seed_value: int, options: Dictionary) -> String:
 		digits += "d%d" % int(options.drylands)
 	if int(options.get("springs", 0)) != 0:
 		digits += "f%d" % int(options.springs)
+	if int(options.get("start", 0)) != 0:
+		digits += "p%d" % int(options.start)
 	return "%s/%d-%s" % [root, seed_value, digits]
 
 
@@ -152,9 +159,7 @@ static func list_worlds() -> Array:
 	if not DirAccess.dir_exists_absolute(root):
 		return out
 	for name in DirAccess.get_directories_at(root):
-		var meta := _summary_at("%s/%s" % [root, name])
-		if meta.is_empty():
-			meta = read_world("%s/%s" % [root, name]).meta
+		var meta := _short_of("%s/%s" % [root, name])
 		if meta.is_empty():
 			continue
 		var settings := settings_of(meta)
@@ -167,11 +172,11 @@ static func list_worlds() -> Array:
 
 
 ## What the list of worlds reads of world.json `meta` (list_worlds): its seed, settings,
-## mods, day, when it was saved and how long played.
+## mods, day, when it was saved and how long played; and its number (world_of_map).
 static func summary_of(meta: Dictionary) -> Dictionary:
 	return {"seed": meta.get("seed", 0), "settings": meta.get("settings", {}), "mods": meta.get("mods", []),
 		"sky": {"day": meta.get("sky", {}).get("day", 1) if meta.get("sky") is Dictionary else 1},
-		"saved": meta.get("saved", ""), "played": meta.get("played", 0.0)}
+		"saved": meta.get("saved", ""), "played": meta.get("played", 0.0), ID: meta.get(ID, "")}
 
 
 ## The summary of the world in folder `path` (summary_of) when it is the one of its
@@ -187,6 +192,12 @@ static func _summary_at(path: String) -> Dictionary:
 	return s
 
 
+## The summary of the world in folder `path`, its whole world.json where there is none; {} for no world.
+static func _short_of(path: String) -> Dictionary:
+	var s := _summary_at(path)
+	return s if not s.is_empty() else read_world(path).meta
+
+
 ## Writes the summary of world.json `meta` (summary_of) beside its place for `commit`.
 func put_summary(meta: Dictionary) -> bool:
 	return put_beside(SUMMARY, summary_of(meta), false)
@@ -198,9 +209,40 @@ func put_summary(meta: Dictionary) -> bool:
 static func settings_of(meta: Dictionary) -> Dictionary:
 	var out := {}
 	var saved: Variant = meta.get("settings")
-	for k: String in LandLayout.DEFAULT_SETTINGS:
-		out[k] = int(saved.get(k, LandLayout.DEFAULT_SETTINGS[k])) if saved is Dictionary else int(LandLayout.DEFAULT_SETTINGS[k])
+	for k: String in WorldOptions.DEFAULT_SETTINGS:
+		out[k] = int(saved.get(k, WorldOptions.DEFAULT_SETTINGS[k])) if saved is Dictionary else int(WorldOptions.DEFAULT_SETTINGS[k])
 	return out
+
+
+## The world's own number in its world.json `meta`: ID_LENGTH random figures in base 16, made here for a world that
+## has none yet (a new one, one saved before there were numbers). A copy of the world's folder keeps it, a world made
+## anew gets another. It lets nobody in, and no player is told it as it is (map_name).
+static func id_of(meta: Dictionary) -> String:
+	var id: Variant = meta.get(ID)
+	return id if is_number(id) else Crypto.new().generate_random_bytes(ID_LENGTH / 2).hex_encode()
+
+
+## Whether `v` is a world's number (id_of) or a name made of one (map_name): ID_LENGTH figures in base 16.
+static func is_number(v: Variant) -> bool:
+	return v is String and v.length() == ID_LENGTH and v.is_valid_hex_number()
+
+
+## What the game of player `who` (their device, Seal.name_of) keeps their map of the world numbered `id` under
+## (MapKeeper), as its server tells them (the welcome's `map`): the same at every join, whatever the server's address.
+## It is another for each player and says nothing of the number: a server cannot name a world that is not its own to a
+## game and have the map of it passed on to its own people (Protocol.MAP_PIECE).
+static func map_name(id: String, who: String) -> String:
+	return ("%s %s" % [id, who]).sha256_text().left(ID_LENGTH)
+
+
+## The folder of the world of this device that a server plays a copy of, "" for none: `name` is what it told player
+## `who` to keep their map of its world under (map_name).
+static func world_of_map(name: String, who: String) -> String:
+	for folder: String in DirAccess.get_directories_at(root) if DirAccess.dir_exists_absolute(root) else PackedStringArray():
+		var id: Variant = _short_of(root + "/" + folder).get(ID)
+		if id is String and id != "" and map_name(id, who) == name:
+			return root + "/" + folder
+	return ""
 
 
 ## True once the world has been saved (its world.json, or the backup of one).
@@ -403,22 +445,23 @@ static func move_world_at(dir: String, world_good: bool) -> bool:
 	return _replace(path)
 
 
-## The regions of the explored map on disk: their pixels (as write_map took them) by
-## region key.
-func read_maps() -> Dictionary:
+## The files of the regions of the explored map on disk, their names (read_var takes them) by region key.
+func map_files() -> Dictionary:
 	var out := {}
-	if not DirAccess.dir_exists_absolute(dir + "/map"):
-		return out
-	for f in DirAccess.get_files_at(dir + "/map"):
+	for f in DirAccess.get_files_at(dir + "/map") if DirAccess.dir_exists_absolute(dir + "/map") else PackedStringArray():
 		var parts := f.get_basename().split("_")
-		if not f.ends_with(".bin") or parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
-			continue
-		var file := FileAccess.open_compressed(dir + "/map/" + f, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-		if file == null:
-			continue
-		var data: Variant = file.get_var()
-		if data is PackedByteArray:
-			out[Vector2i(int(parts[0]), int(parts[1]))] = data
+		if f.ends_with(".bin") and parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+			out[Vector2i(int(parts[0]), int(parts[1]))] = "map/" + f
+	return out
+
+
+## The regions of the explored map on disk: their pixels (as write_map took them) by region key.
+func read_maps() -> Dictionary:
+	var out := map_files()
+	for key: Vector2i in out.keys():
+		out[key] = read_var(out[key])
+		if not out[key] is PackedByteArray:
+			out.erase(key)
 	return out
 
 
@@ -434,13 +477,19 @@ func read_caves() -> Dictionary:
 			continue
 		if not parts[1].is_valid_int() or not parts[2].is_valid_int() or not parts[3].is_valid_int():
 			continue
-		var file := FileAccess.open_compressed(dir + "/map/" + f, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-		if file == null:
-			continue
-		var data: Variant = file.get_var()
+		var data: Variant = read_var("map/" + f)
 		if data is PackedByteArray:
 			out[Vector3i(int(parts[1]), int(parts[2]), int(parts[3]))] = data
 	return out
+
+
+## What the packed file `name` of the world's folder holds (write_bytes_beside, write_map_at), null when there is none
+## or it cannot be read.
+func read_var(name: String) -> Variant:
+	if not FileAccess.file_exists(dir + "/" + name):
+		return null
+	var file := FileAccess.open_compressed(dir + "/" + name, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	return file.get_var() if file != null else null
 
 
 ## The file of region `key` (x, band, z) of the map of the caves in folder `dir`.
@@ -586,7 +635,7 @@ static func _replace(path: String) -> bool:
 
 
 ## Whether the world in folder `dir` was hosted as a server: it has a list of who may
-## come in, or a player's record beside single player's own (players/local.json).
+## come in, or a player's record beside the world's own character's (players/local.json).
 static func was_hosted(dir: String) -> bool:
 	if FileAccess.file_exists(dir + "/" + ACCESS):
 		return true

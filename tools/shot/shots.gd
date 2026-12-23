@@ -22,6 +22,17 @@ const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.
 ## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
 const BUILD_TAB_KIT := [["tools:table", 1], ["tools:wooden_bed", 1], ["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
 	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
+## A storeroom's worth of chests for the pins over them (shot key `pins`), in two rows.
+const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resources:log", 60]]}], ["tools:big_chest", [-3, -3], {"near": 2, "store": [["resources:stone", 90]]}],
+	["tools:cupboard", [-1, -3], {"near": 2, "store": [["materials:iron_bar", 40]]}], ["tools:barrel", [1, -3], {"near": 2, "store": [["plants:blueberry", 60]]}],
+	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
+	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
+	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
+## Roasts and a stew for the campfire's pictures (`laid`): the raw thing, how many, its recipe ("" for the fire's own pick), the
+## share of its time gone, and what lies in the bag for it.
+const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 5]]],
+	["animals:raw_meat", 4, "animals:meat_stew", 0.7, [["resources:branch", 5], ["plants:turnip", 5], ["plants:carrot", 5], ["tools:waterskin_full", 5], ["tools:pot", 1]]],
+	["animals:perch", 3, "", 1.0, [["resources:branch", 5]]]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -106,6 +117,39 @@ const SHOTS := {
 	# The burn ageing (ActionsNature._scorch_back): morels on the old burn, then fireweed and saplings.
 	"wildfire-burn-3": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "burn_days": 3},
 	"wildfire-burn-10": {"time": 0.45, "season": 1, "weather": "clear", "forest": true, "warm": true, "wildfire": [400.0, 2, 3], "burn_days": 10},
+	# The steppe in bloom (decision 239): its three blooms at their height, the line told to one who has been in a
+	# steppe, the marks on the maps, the knowledge book's article and the playtest page's row.
+	"steppe-tulips": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:tulip_bloom", "hud": false},
+	"steppe-poppies": {"time": 0.42, "season": 1, "weather": "clear", "place": "steppe", "phenomenon": "biomes:poppy_bloom", "hud": false},
+	"steppe-feather": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:feather_bloom", "hud": false},
+	"steppe-news": {"time": 0.42, "season": 0, "weather": "clear", "place": "steppe", "phenomenon": "biomes:tulip_bloom", "touch": true,
+		"news": true},
+	"steppe-map": {"time": 0.42, "season": 0, "weather": "clear", "phenomenon": "biomes:tulip_bloom", "touch": true, "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "found_lands": [[-28, -18, "biomes:steppe"], [100, 120, "biomes:steppe"]]},
+	"steppe-minimap": {"time": 0.42, "season": 0, "weather": "clear", "phenomenon": "biomes:tulip_bloom", "touch": true,
+		"found_lands": [[-18, -12, "biomes:steppe"]], "news": true},
+	"steppe-article": {"time": 0.42, "season": 0, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["biomes:poppy_bloom"], "tab": "world", "card": ["guide", "biomes:steppe_bloom"]}},
+	# What it gives: the dry bouquet on a table beside a vase of fresh flowers, the things lying on the ground, the
+	# garden tulips' four stages in their four colours.
+	"steppe-gifts": {"time": 0.42, "season": 0, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4},
+		"put": [["tools:table", [-3.0, -3.0], {"top": ["biomes:dry_bouquet", "tools:table_cups", "tools:table_bread", ""]}],
+			["tools:stone_table", [1.5, -3.0], {"top": ["tools:table_vase", "biomes:dry_bouquet", "", "tools:table_jug"]}]],
+		"drops": ["biomes:feather_grass", "biomes:dry_bouquet", "biomes:tulip_bulb_red", "biomes:tulip_bulb_yellow", "biomes:tulip_bulb_white",
+			"biomes:tulip_bulb_pink", "biomes:poppy_seeds", "plants:poppy_bun"]},
+	"steppe-garden": {"time": 0.42, "season": 0, "weather": "clear", "hud": false, "settings": {"pixel_scale": 4},
+		"sown_beds": ["biomes:sown_tulip_red", "biomes:sown_tulip_yellow", "biomes:sown_tulip_white", "biomes:sown_tulip_pink"]},
+	"steppe-test-page": {"time": 0.42, "season": 0, "touch": true, "phenomenon": "biomes:feather_bloom", "test": true, "section": "world"},
+	# The salmon run (decision 239): its fish under a fall and in the rapids over it, a fisher on the bank, the mark on the
+	# map, the things it gives in the bag and the knowledge book's article. `comes`: so many of the fish come first.
+	"salmon-run": {"time": 0.42, "season": 2, "weather": "clear", "at": [-902, 12], "phenomenon": "animals:salmon_run",
+		"comes": 7, "touch": true, "hide": ["chunks: grass"], "hands": {"tool": "tools:bone_leister", "facing": "s", "stay": true}},
+	"salmon-run-map": {"time": 0.42, "season": 2, "weather": "clear", "phenomenon": "animals:salmon_run", "touch": true, "map": true, "map_zoom": 4,
+		"markers": MARKERS_NAMED, "found_places": PLACES_FOUND, "found_lands": [[-28, -18, "biomes:taiga"], [100, 120, "biomes:tundra"]]},
+	"salmon-run-bag": {"time": 0.42, "season": 2, "touch": true, "bag": true, "fill": [["animals:spawning_sockeye", 3], ["animals:roe_sockeye", 4],
+		["animals:salmon_roe", 6], ["animals:salted_roe", 5], ["animals:roe_flatbread", 2], ["animals:salmon", 2], ["plants:flatbread", 3]]},
+	"salmon-run-article": {"time": 0.42, "season": 2, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["animals:salmon_run"], "tab": "world", "card": ["guide", "animals:salmon_run"]}},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},
@@ -1329,13 +1373,43 @@ const SHOTS := {
 	"notes-hung": {"time": 0.42, "season": 1, "weather": "clear", "forest": true, "cabin": true,
 		"hang_near": [["tools:note", 2, -3, [7, "Мира", "Ушла к морю на три дня. Сундук у костра открыт."]]],
 		"note_window": {"mode": "hung"}},
+	# Collectible cards (decision 253, docs/systems/cards.md): the album in the knowledge book, a card's page, one not found,
+	# one on the whole screen; cards of the five grades on a cabin's wall and in the bag; the message of a part.
+	"cards-album": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "wild": 2, "shelf": "beast",
+		"album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
+			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
+			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-page": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "wild": 2, "card": ["card", "core:deer"],
+		"album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
+			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
+			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-unknown": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "card": ["card", "core:duck"],
+		"album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
+			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
+			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-viewer": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "card": ["card", "core:deer"],
+		"viewer": ["core:deer", 4], "album": {"core:deer": [1, 1, 3, 0, 0, 0, 2, 1], "core:bear": [2, 0, 1, 0, 1, 0, 4, 1], "core:fox": [3, 0, 0, 0, 0, 0, 0, 2],
+			"core:wolf": [5, 1, 0, 0, 0, 0, 1, 2], "core:hare": [0, 2, 1, 2, 0, 0, 3, 2], "core:cat": [2, 0, 0, 0, 0, 1, 5, 2],
+			"core:owl": [1, 0, 0, 0, 0, 0, 0, 2], "core:squirrel": [0, 1, 0, 0, 0, 0, 1, 2]}}},
+	"cards-making": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber"], "tab": "album", "card": ["card", "core:deer"],
+		"viewer": ["core:deer", 3, 3.05], "album": {"core:deer": [0, 0, 0, 0, 1, 0, 3, 1]}}},
+	"cards-wall": {"time": 0.42, "season": 1, "weather": "clear", "settle": true, "hud": false, "settings": {"pixel_scale": 4},
+		"gallery": [["core:card", "core:bear|0"], ["core:card", "core:oasis|1"], ["core:card", "core:maple_wood|2"],
+			["core:card", "core:deer|3"], ["core:card", "core:hut|4"]]},
+	"cards-bag": {"time": 0.45, "season": 1, "touch": true, "bag": true, "slot": 0, "bag_cards": [["core:deer", 4], ["core:bear", 0],
+		["core:oasis", 1], ["core:maple_wood", 2], ["core:hut", 3]]},
+	"cards-part": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "deeds": [["near", "animals:deer"], ["found", "materials:amber"]]},
 	# A bottle of one's own sent by sea (backlog 2о item 7): chosen in the bag by the sea with a note and a pearl in it,
 	# «Бросить в море» lit; thrown, it flies to the water and splashes in; grass hidden.
 	"seapost-bag": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "shore": true, "hide": ["chunks: grass"], "warm": true,
 		"bag": true, "sea_bottle": "Кто найдёт эту бутылку, напиши на табличке у маяка. Жемчуг тебе!"},
 	"seapost-throw": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "shore": true, "hide": ["chunks: grass"], "warm": true,
 		"bag": true, "sea_bottle": "Привет с дальнего берега!", "sea_cast": true, "settings": {"pixel_scale": 4},
-		"slow": 0.6, "frames_every": 50, "frames_ms": 0},
+		"slow": 0.6, "frames_every": 90, "frames_ms": 0},
+	# Another player beside throws theirs (`cast_by`): turned to the sea, the bottle in the hand in place of the axe.
+	"seapost-other": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "shore": true, "hide": ["chunks: grass"], "warm": true,
+		"cast_by": {"at": [4, 1], "hands": ["", "tools:stone_axe"], "active": 1}, "settings": {"pixel_scale": 4},
+		"slow": 0.6, "frames_every": 90, "frames_ms": 0},
 	"bottle-map": {"time": 0.42, "season": 1, "bag": true, "bottle_open": true, "read": "resources:treasure_map"},
 	"shellfish-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "hide": ["chunks: grass"], "warm": true,
 		"shellfish": 40, "frames_every": 24, "frames_ms": 0},
@@ -1987,7 +2061,7 @@ const SHOTS := {
 		"settings": {"glass_hud": true}},
 	"glass-menu": {"time": 0.45, "season": 1, "touch": true, "menu": true, "settings": {"glass_hud": true}},
 	"glass-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "settings": {"glass_hud": true}},
-	"glass-book": {"time": 0.45, "season": 1, "touch": true, "menu": true, "settings": {"glass_hud": true},
+	"glass-book": {"time": 0.45, "season": 1, "touch": true, "settings": {"glass_hud": true},
 		"book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "items", "card": ["item", "tools:stone_axe"]}},
 	"glass-death": {"time": 0.42, "season": 1, "touch": true, "death": true, "settings": {"glass_hud": true}},
 	"glass-written": {"time": 0.42, "season": 1, "find": "meadow", "settings": {"glass_hud": true}, "book_window": {"cover": "plants:dye_blue", "title": "Клад у реки", "author": "Мира", "by": 7, "map": true, "parts": [[7, "Мира", "Если идти вдоль реки на юг, у кривой сосны свернуть к холму. Под тремя камнями закопан сундук."], [9, "Лёва", "Был там: сундук пустой!"]]}},
@@ -2015,6 +2089,14 @@ const SHOTS := {
 	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
 	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
 		"hold_tip": "build:_height"},
+	# The controls card (ControlsCard, queue 2ш item 5): on a phone, for the left hand, at the two larger sizes of the
+	# interface, with two fingers turning the camera, and with a keyboard.
+	"controls-card": {"time": 0.45, "season": 1, "touch": true, "controls_card": true},
+	"controls-card-left": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "settings": {"left_handed": true}},
+	"controls-card-size-3": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "ui_size": 3},
+	"controls-card-size-4": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "ui_size": 4},
+	"controls-card-fingers": {"time": 0.45, "season": 1, "touch": true, "controls_card": true, "settings": {"camera_gestures": true}},
+	"controls-card-pc": {"time": 0.45, "season": 1, "controls_card": true},
 	# Hardiness at level 6 (three more cells), a little hurt, with golden health after them.
 	"vitals-hardy": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "skills": {"endure": 6}, "gold": [20.0, 117.0]},
 	# The same with nothing hindering the body: the panel ends at the moon.
@@ -2256,7 +2338,7 @@ const SHOTS := {
 	"bag-person-herbal": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
 		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 3, "heal": 4, "hunt": 2, "fish": 1, "swim": 3}},
-	"ui-book-herbalism": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"heal": 3, "cook": 2},
+	"ui-book-herbalism": {"time": 0.45, "season": 1, "touch": true, "skills": {"heal": 3, "cook": 2},
 		"book": {"seen": ["resources:fiber", "plants:moss", "plants:bandage", "plants:thyme", "plants:mint", "plants:fireweed", "plants:rosehip", "plants:puffball", "plants:nettle_leaves", "animals:fat", "campfire"],
 		"events": ["skill"], "tab": "world", "card": ["guide", "@core:herbalism"]}},
 	"bag-medicines": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true,
@@ -2492,10 +2574,19 @@ const SHOTS := {
 	# A second chest set down beside the player: the bag button opens the bag with both
 	# chests listed under the bag.
 	"chests": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true},
+	# What the chests near hold, on a pin over each but the empty one (ChestMarks): as the player has stood by them, and
+	# with the bag open.
+	"chest-pins": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FULL, "pins": true},
+	"chest-pins-bag": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FULL, "bag": true, "pins": true, "settings": {"low_windows": 1}},
 	# A big chest (40 slots) set down by the spawn's chest: both under the bag.
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes", "tools:wicker_bag"]},
+	# «Каждое к своему» (decision 236): the button «в хранилище» lit, and pressed, its message shown.
+	"chests-spread": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "spread": "lit"},
+	"chests-spread-done": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "spread": "done"},
 	# A bag and a chest with things in the bag: each a grid under it, after the chest set down.
 	"chests-packed": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "packed": true, "scroll": 330},
 	"chests-big": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "box": "tools:big_chest"},
@@ -2506,6 +2597,9 @@ const SHOTS := {
 	# More jobs than the queue's cells: rows «×N» (the user's pick, 2026-12-20).
 	"craft-queue-rows": {"time": 0.42, "season": 1, "touch": true, "craft": true,
 		"queue_more": [[["resources:log", 30], ["tools:stone_axe", 1], ["resources:fiber", 40]], [["tools:planks", 25], ["materials:cord", 6], ["tools:planks", 3]]]},
+	# The most jobs a queue takes: «×200» in its cell, in narrow digits (the user's pick, 2026-12-22).
+	"craft-queue-full": {"time": 0.42, "season": 1, "touch": true, "craft": true,
+		"queue_more": [[["resources:fiber", 600]], [["materials:cord", 200]]]},
 	# «Поиск» over the craft tab's cells pulled down (every recipe known): empty, with words, none found.
 	"craft-search": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": ""},
 	"craft-search-words": {"time": 0.42, "season": 1, "touch": true, "craft": true, "know_all": true, "search": "топор"},
@@ -2564,9 +2658,27 @@ const SHOTS := {
 	# column), a recipe pinned (the pin by «?» lit) with «Повторить последнее» beside «сделать», and the recipe
 	# pinned in the corner under the state with the window closed: some things short, then all there.
 	"craft-station-tab": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "know_all": true},
-	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": ["materials:cord", 1]},
+	# A station with no recipe open yet (decision 247) shows those a skill's level keeps closed: pale, the level in their
+	# corner, the skill named where «сделать» is; and one whose materials were never had.
+	"craft-closed": {"time": 0.42, "season": 1, "touch": true, "tap_station": {"item": "animals:smokehouse", "bag": [["animals:raw_meat", 4], ["animals:roach", 2]]}},
+	"craft-closed-news": {"time": 0.42, "season": 1, "touch": true, "news_all": true, "tap_station": {"item": "animals:smokehouse", "bag": [["animals:raw_meat", 4], ["animals:roach", 2]]}},
+	"craft-closed-none": {"time": 0.42, "season": 1, "touch": true, "tap_station": {"item": "tools:bloomery"}},
+	"craft-pin-again": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "craft_tab": "", "pin": "tools:bloomery", "again": "materials:cord"},
 	"pinned-short": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:bloomery", "closed": true},
 	"pinned-ready": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true, "pin": "tools:stone_axe", "recipe": "tools:stone_axe", "closed": true},
+	# A newcomer's first day (decision 242): the next step under the state, short of a thing; with everything there; done; the
+	# evening's; the last word; beside the article in the book, `ui-book-first-day`.
+	"first-day": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber"], "bag": {"resources:branch": 5, "resources:fiber": 2}}},
+	"first-day-ready": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber"], "bag": {"resources:branch": 5, "resources:fiber": 5}}},
+	"first-day-done": {"time": 0.42, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber", "core:campfire"], "done": "[core.first_day.campfire]"}},
+	"first-day-night": {"time": 0.745, "season": 0, "touch": true, "first_day": {"seen": ["resources:branch", "resources:fiber", "core:campfire"], "bag": {"resources:branch": 6}}},
+	"first-day-over": {"time": 0.42, "season": 0, "touch": true, "first_day": {"over": true}},
+	# The line of the article needed now (decision 242): the first hunger, the longest advice, the first night, the first
+	# clothes wet through.
+	"book-hint": {"time": 0.42, "season": 0, "touch": true, "effects": {"satiety": 22.0}, "book_hint": "hungry"},
+	"book-hint-thirst": {"time": 0.42, "season": 0, "touch": true, "effects": {"water": 22.0}, "book_hint": "thirsty"},
+	"book-hint-night": {"time": 0.8, "season": 0, "touch": true, "book_hint": "night"},
+	"book-hint-wet": {"time": 0.42, "season": 0, "touch": true, "weather": "downpour", "effects": {"wet": 0.9}, "book_hint": "wet"},
 	"craft-idle": {"time": 0.42, "season": 1, "touch": true, "craft": true, "idle": true},
 	# The spawn campfire at night full of fuel, and nearly burned down: its flames and light
 	# follow what it has left.
@@ -2746,6 +2858,81 @@ const SHOTS := {
 			"animals:cod", "animals:salted_fish", "animals:roasted_fish"]},
 	"craft-salting": {"time": 0.42, "season": 1, "touch": true, "craft": true, "recipe": "animals:salted_meat"},
 	"craft-dry-alone": {"time": 0.42, "season": 1, "touch": true, "craft": true, "dry": true, "recipe": "materials:leather", "alone_open": true, "skills": {"craft": 2}},
+	# Batches in a furnace (decision 237, backlog 2ф item 1): the craft tab at a kiln and at a forge with bellows,
+	# «×N» of a full stack in the place of «×5», one slot ready and two at work; a kiln whose fire goes out before.
+	"batch-kiln": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:kiln", "tools:brick"]},
+	"batch-kiln-short": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 130.0}], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:kiln", "tools:brick"]},
+	"batch-forge": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "smith": 3},
+		"put": [["tools:forge", [-2.0, -3.0], {"fuel": 1500.0}], ["tools:bellows", [0.0, -3.0]], ["tools:chest", [3.0, -1.0]], ["tools:workbench", [2.0, 2.0]]],
+		"batch": ["tools:forge", "tools:copper_bar"]},
+	# What is laid into a station turns there by itself into what is made of it (StationLoads): a kiln with bricks ready,
+	# tiles and charcoal at work and a raw pot just laid in, the tiles chosen, then clay of the bag; the same with its
+	# fire out; a forge with copper and bronze; a drying rack.
+	"laid-kiln": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "chop": 3, "build": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:kiln", "lay": [["resources:clay", 20, "", 1.0], ["resources:clay", 20, "", 0.55], ["resources:log", 10, "", 0.3],
+				["tools:raw_pot", 1, "", 0.1]],
+			"bag": [["resources:clay", 14], ["resources:log", 4], ["tools:raw_pot", 2], ["plants:flour", 6], ["resources:stone", 4],
+				["resources:fiber", 12], ["plants:apple", 5]], "choose": 1}},
+	"laid-kiln-clay": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "chop": 3, "build": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:kiln", "lay": [["resources:clay", 20, "", 0.55]],
+			"bag": [["resources:clay", 14], ["resources:log", 4], ["tools:raw_pot", 2], ["plants:flour", 6], ["resources:stone", 4],
+				["resources:fiber", 12], ["plants:apple", 5]], "choose": "resources:clay"}},
+	"laid-kiln-open": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "chop": 3, "build": 4},
+		"put": [["tools:kiln", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:kiln", "lay": [],
+			"bag": [["resources:clay", 14], ["resources:log", 4], ["tools:raw_pot", 2], ["plants:flour", 6], ["resources:stone", 4],
+				["resources:fiber", 12], ["plants:apple", 5]]}},
+	"laid-kiln-cold": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "chop": 3, "build": 4},
+		"put": [["tools:kiln", [-2.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:kiln", "lay": [["resources:clay", 20, "", 0.8], ["resources:clay", 12, "", 0.55]],
+			"bag": [["resources:clay", 14], ["resources:branch", 9], ["resources:stone", 4], ["plants:apple", 5]], "choose": 1}},
+	"laid-forge": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "smith": 6},
+		"put": [["tools:forge", [-2.0, -3.0], {"fuel": 1500.0}], ["tools:bellows", [0.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:forge", "lay": [["materials:copper_ore", 20, "", 1.0, [["materials:charcoal", 10]]],
+				["materials:copper_ore", 20, "", 0.4, [["materials:charcoal", 10]]]],
+			"bag": [["materials:copper_ore", 10], ["materials:copper_bar", 3], ["materials:tin_bar", 1], ["materials:crucible", 1], ["materials:charcoal", 6],
+				["resources:stone", 4]], "chest": [["materials:charcoal", 20]], "choose": "materials:copper_ore"}},
+	"laid-forge-pc": {"time": 0.42, "season": 1, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "smith": 6},
+		"put": [["tools:forge", [-2.0, -3.0], {"fuel": 1500.0}], ["tools:bellows", [0.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:forge", "lay": [["materials:copper_ore", 20, "", 1.0, [["materials:charcoal", 10]]],
+				["materials:copper_ore", 20, "", 0.4, [["materials:charcoal", 10]]],
+				["materials:copper_bar", 6, "", 0.2, [["materials:tin_bar", 2], ["materials:charcoal", 2], ["materials:crucible", 1]]]],
+			"bag": [["materials:copper_ore", 10], ["materials:copper_bar", 3], ["materials:tin_bar", 1], ["materials:crucible", 1], ["materials:charcoal", 6],
+				["resources:stone", 4]], "chest": [["materials:charcoal", 20]], "choose": 2}},
+	"laid-rack": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 4},
+		"put": [["tools:drying_rack", [-2.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
+		"laid": {"at": "tools:drying_rack", "lay": [["animals:hide", 4, "", 0.6, [["animals:fat", 4]]], ["animals:raw_meat", 6, "", 0.2]],
+			"bag": [["animals:hide", 3], ["animals:fat", 2], ["animals:raw_meat", 3], ["plants:apple", 6], ["resources:stone", 4]], "choose": 0}},
+	# What is laid on a campfire and into a fireplace (decision 279): the window with roasts and a stew of the campfire, the
+	# fireplace's five slots; then the food as it is seen on the fire itself, by day and by night, from the back too, and in
+	# the hearth.
+	"laid-campfire": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD,
+			"bag": [["animals:raw_meat", 7], ["animals:perch", 3], ["plants:turnip", 2], ["plants:carrot", 3], ["tools:waterskin_full", 1], ["tools:pot", 1],
+				["resources:branch", 12], ["plants:mushroom", 5]], "choose": 1}},
+	"laid-fireplace": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["tools:fireplace", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "laid": {"at": "tools:fireplace", "lay": CAMPFIRE_FOOD,
+			"bag": [["animals:raw_meat", 7], ["resources:branch", 12]], "choose": 1}},
+	"craft-campfire": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "batch": ["core:campfire", "animals:roasted_meat"]},
+	"food-campfire": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-campfire-night": {"time": 0.93, "season": 1, "weather": "clear", "moon": 0.3, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-campfire-back": {"time": 0.42, "season": 1, "weather": "clear", "turn": 4, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-fireplace": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["tools:fireplace", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "tools:fireplace", "lay": CAMPFIRE_FOOD, "closed": true}},
 	# Laying things into a store by its recipes (decision 230, backlog 2с item 2): the craft tab at the fermenting
 	# barrel with «apple juice → barrel» chosen, and the barrel opened after juice and kvass wort were laid in.
 	"craft-put-barrel": {"time": 0.42, "season": 1, "touch": true, "craft": true, "barrel": true, "recipe": "plants:put_apple_juice"},
@@ -2788,6 +2975,10 @@ const SHOTS := {
 	# The death screen: dead of hunger by the spawn with a few things in the bag.
 	"death": {"time": 0.42, "season": 1, "touch": true, "death": true},
 	"death-pc": {"time": 0.42, "season": 1, "death": true},
+	# A world where a death takes nothing, and one where it takes what is worn too («Настройки → Игра → Смерть»).
+	"death-nothing": {"time": 0.42, "season": 1, "touch": true, "death": true, "death_loss": "nothing"},
+	"death-all": {"time": 0.42, "season": 1, "touch": true, "death": true, "death_loss": "all", "death_look": "rings",
+		"wear": ["tools:canvas_backpack", "tools:straw_hat", "tools:linen_shirt", "tools:linen_trousers"]},
 	# The main menu from the death screen shows alone; the app sent to the background and back
 	# keeps the death screen with no pause menu over it, and its respawn still works.
 	"death-menu": {"time": 0.42, "season": 1, "touch": true, "death": true, "main_menu": "resume"},
@@ -2841,6 +3032,10 @@ const SHOTS := {
 	# A stranger's death's sack tells who died there and of what, as the cross will (2о item 6).
 	"sack-words": {"time": 0.42, "season": 1, "touch": true, "death_sack": [5.0, -2.0, "Тихон", "animal:wolf"]},
 	"sack-night": {"time": 0.95, "season": 1, "death": true, "revive": true},
+	# The way back to it (2р item 5): the mark at the screen's edge; at night the light and the sparks towards it.
+	"sack-way": {"time": 0.42, "season": 1, "touch": true, "sacks": [[140.0, -90.0]]},
+	"sack-way-night": {"time": 0.97, "season": 1, "moon": 0.0, "touch": true, "at": [648, -866], "sacks": [[140.0, -90.0]],
+		"way_back": [140.0, -90.0], "settle": true},
 	# The interface: with a mouse, on a touch screen, with the statistics and the menu.
 	"ui": {"time": 0.45, "season": 1, "stats": true},
 	"ui-touch-stats": {"time": 0.45, "season": 1, "touch": true, "stats": true},
@@ -2883,59 +3078,73 @@ const SHOTS := {
 	"turn-fire": {"time": 0.95, "season": 1, "moon": 0.0, "by_fire": Vector3(0.6, 0.0, -1.4), "fire_shadows": 1, "turn": 2},
 	"turn-forest": {"time": 0.45, "season": 1, "forest": true, "turn": 4},
 	"ui-touch": {"time": 0.45, "season": 1, "touch": true, "toast": true},
-	# «Книга знаний» (decision 200): an early character's list, a recipe one thing short, a tool's card.
-	"ui-book": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"]}},
+	# «Книга знаний» (decision 200): an early character's list, a recipe nearly known, a tool's card.
+	"ui-book": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"]}},
+	# The nearest steps over the things (decision 237): a forge and a copper bar had, the smith's level short; the first
+	# minutes; beside the first step's card.
+	"ui-book-steps": {"time": 0.45, "season": 1, "touch": true, "skills": {"gather": 3, "chop": 3, "craft": 3, "dig": 2, "smith": 1}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "core:campfire", "tools:workbench", "tools:stone_axe", "plants:raspberry", "tools:stone_pickaxe", "tools:flint_knife", "materials:planks", "resources:clay", "resources:dirt", "resources:sand", "animals:raw_meat", "animals:hide", "animals:bone", "animals:fat", "tools:kiln", "materials:brick", "materials:charcoal", "tools:chest", "tools:drying_rack", "materials:leather", "tools:bone_needle", "materials:copper_ore", "tools:forge", "materials:copper_bar"], "known": []}},
+	"ui-book-steps-first": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []}},
+	"ui-book-steps-pc": {"time": 0.45, "season": 1, "skills": {"gather": 3, "chop": 3, "craft": 3, "dig": 2, "smith": 1}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "core:campfire", "tools:workbench", "tools:stone_axe", "plants:raspberry", "tools:stone_pickaxe", "tools:flint_knife", "materials:planks", "resources:clay", "resources:dirt", "resources:sand", "animals:raw_meat", "animals:hide", "animals:bone", "animals:fat", "tools:kiln", "materials:brick", "materials:charcoal", "tools:chest", "tools:drying_rack", "materials:leather", "tools:bone_needle", "materials:copper_ore", "tools:forge", "materials:copper_bar"], "known": []}},
+	# The newcomer's first day (decision 242): the first article of «Мир», three of its milestones done, the next one lit.
+	"ui-book-first-day": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "core:campfire", "materials:cord", "tools:workbench"], "known": [], "tab": "world", "card": ["guide", "core:first_day"]}},
 	# The «Вещи» tab's column of kinds: all, one kind chosen.
-	"ui-book-kinds": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"]}},
-	"ui-book-kind-tools": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"], "kind": "tools"}},
-	"ui-book-kind-food": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"], "kind": "food"}},
-	"ui-book-search": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "search": "кам"}},
-	"ui-book-almost": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "card": ["recipe", "?"]}},
-	"ui-book-axe": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "items", "card": ["item", "tools:stone_axe"]}},
-	"ui-book-ways-cider": {"time": 0.45, "season": 1, "touch": true, "menu": true, "lang": "ru", "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "plants:apple_juice", "plants:cider", "materials:amber", "tools:crayfish", "tools:crayfish_trap", "animals:ladybird", "core:rot", "plants:wasp_nest", "materials:copper_ore", "plants:ash", "core:campfire", "plants:apple_juice", "plants:vinegar", "resources:glass_bottle", "tools:lantern", "plants:snowman"], "tab": "items", "card": ["item", "plants:cider"]}},
-	"ui-book-ways-bottle": {"time": 0.45, "season": 1, "touch": true, "menu": true, "lang": "ru", "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "plants:apple_juice", "plants:cider", "materials:amber", "tools:crayfish", "tools:crayfish_trap", "animals:ladybird", "core:rot", "plants:wasp_nest", "materials:copper_ore", "plants:ash", "core:campfire", "plants:apple_juice", "plants:vinegar", "resources:glass_bottle", "tools:lantern", "plants:snowman"], "tab": "items", "card": ["item", "resources:glass_bottle"]}},
+	"ui-book-kinds": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"]}},
+	"ui-book-kind-tools": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"], "kind": "tools"}},
+	"ui-book-kind-food": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "tools:fish_trap", "tools:snare", "materials:charcoal", "materials:cloth", "materials:copper_ore", "materials:brick", "materials:planks", "plants:blueberry_bush", "plants:cattail_seeds", "plants:blueberry", "plants:cranberry", "materials:coral_beads", "tools:fiber_hat", "tools:straw_hat", "plants:bandage", "plants:poultice", "tools:fence", "tools:gate", "tools:fishing_rod", "tools:wooden_bow", "tools:torch", "tools:tallow_candle", "tools:chest", "tools:big_chest", "tools:drum", "tools:gusli"], "kind": "food"}},
+	"ui-book-search": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "search": "кам"}},
+	"ui-book-almost": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "card": ["recipe", "?"]}},
+	# With branches alone: the campfire's card, how to come by the thing it lacks; a stew, two things missing.
+	"ui-book-missing": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:branch"], "known": [], "card": ["item", "core:campfire"]}},
+	"ui-book-missing-two": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:branch", "core:campfire", "animals:raw_meat", "tools:waterskin_full"], "known": [], "card": ["item", "animals:meat_stew"]}},
+	"ui-book-axe": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "items", "card": ["item", "tools:stone_axe"]}},
+	"ui-book-ways-cider": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "plants:apple_juice", "plants:cider", "materials:amber", "tools:crayfish", "tools:crayfish_trap", "animals:ladybird", "core:rot", "plants:wasp_nest", "materials:copper_ore", "plants:ash", "core:campfire", "plants:apple_juice", "plants:vinegar", "resources:glass_bottle", "tools:lantern", "plants:snowman"], "tab": "items", "card": ["item", "plants:cider"]}},
+	"ui-book-ways-bottle": {"time": 0.45, "season": 1, "touch": true, "lang": "ru", "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "plants:apple_juice", "plants:cider", "materials:amber", "tools:crayfish", "tools:crayfish_trap", "animals:ladybird", "core:rot", "plants:wasp_nest", "materials:copper_ore", "plants:ash", "core:campfire", "plants:apple_juice", "plants:vinegar", "resources:glass_bottle", "tools:lantern", "plants:snowman"], "tab": "items", "card": ["item", "resources:glass_bottle"]}},
 	# Stage 2 (decision 200): the animals and plants met.
-	"ui-book-animals": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures"}},
-	"ui-book-boar": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures", "card": ["creature", "animals:boar"]}},
+	"ui-book-animals": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures"}},
+	"ui-book-boar": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures", "card": ["creature", "animals:boar"]}},
 	# The «Мир» tab: the body's state, the skills (a row each), the world (2026-12-07); an article of the body, a skill's card.
-	"ui-book-sections": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"chop": 3, "craft": 2, "endure": 4}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "events": ["night", "hurt", "skill"], "tab": "world"}},
-	"ui-book-health": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "core:wounds"]}},
-	"ui-book-stamina": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "core:stamina"]}},
-	"ui-book-skill": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"chop": 3, "craft": 2, "endure": 4}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "@core:chopping"]}},
-	"ui-book-smithing": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"smith": 2}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "materials:copper_ore", "materials:charcoal", "tools:forge", "materials:copper_bar", "materials:planks", "resources:sand"], "tab": "world", "card": ["guide", "@core:smithing"]}},
-	"ui-book-hardiness": {"time": 0.45, "season": 1, "touch": true, "menu": true, "skills": {"chop": 3, "craft": 2, "endure": 4}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "@core:hardiness"]}},
+	"ui-book-sections": {"time": 0.45, "season": 1, "touch": true, "skills": {"chop": 3, "craft": 2, "endure": 4}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "events": ["night", "hurt", "skill"], "tab": "world"}},
+	"ui-book-health": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "core:wounds"]}},
+	"ui-book-stamina": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "core:stamina"]}},
+	"ui-book-skill": {"time": 0.45, "season": 1, "touch": true, "skills": {"chop": 3, "craft": 2, "endure": 4}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "@core:chopping"]}},
+	"ui-book-smithing": {"time": 0.45, "season": 1, "touch": true, "skills": {"smith": 2}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "materials:copper_ore", "materials:charcoal", "tools:forge", "materials:copper_bar", "materials:planks", "resources:sand"], "tab": "world", "card": ["guide", "@core:smithing"]}},
+	"ui-book-hardiness": {"time": 0.45, "season": 1, "touch": true, "skills": {"chop": 3, "craft": 2, "endure": 4}, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "world", "card": ["guide", "@core:hardiness"]}},
 	# Fish by hours and seasons (backlog 2г.15): at dawn in summer the fish list marks those biting, the pike's card
 	# tells its hours and seasons, a catfish only seen asks to be caught, the article opens with the first catch.
-	"ui-book-fish": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures"}},
-	"ui-book-pike": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:pike"]}},
-	"ui-book-burbot": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:burbot"]}},
-	"ui-book-catfish": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:catfish"]}},
-	"ui-book-fish-hours": {"time": 0.25, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "events": ["fish"], "tab": "world", "card": ["guide", "animals:fish_hours"]}},
-	"ui-book-plants": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants"}},
-	"ui-book-oak": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:oak"]}},
-	"ui-book-raspberry": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:raspberry"]}},
-	"ui-book-clover": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:clover"]}},
-	"ui-book-flowers": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:flowers"]}},
-	"ui-book-birch": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:birch"]}},
-	"ui-book-animals-pc": {"time": 0.45, "season": 1, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures", "card": ["creature", "animals:perch"]}},
+	"ui-book-fish": {"time": 0.25, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures"}},
+	"ui-book-pike": {"time": 0.25, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:pike"]}},
+	"ui-book-burbot": {"time": 0.25, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:burbot"]}},
+	"ui-book-catfish": {"time": 0.25, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "tab": "creatures", "card": ["creature", "animals:catfish"]}},
+	"ui-book-fish-hours": {"time": 0.25, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "tools:fishing_rod", "tools:bait", "animals:perch", "animals:roach", "animals:pike", "animals:burbot", "animals:tench", "animals:salmon"], "creatures": {"animals:perch": ["seen"], "animals:roach": ["seen"], "animals:pike": ["seen"], "animals:catfish": ["seen"], "animals:cod": ["seen"], "animals:deer": ["seen", "fled"]}, "events": ["fish"], "tab": "world", "card": ["guide", "animals:fish_hours"]}},
+	"ui-book-plants": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants"}},
+	"ui-book-oak": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:oak"]}},
+	"ui-book-raspberry": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:raspberry"]}},
+	"ui-book-clover": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:clover"]}},
+	"ui-book-flowers": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:flowers"]}},
+	"ui-book-birch": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:birch"]}},
+	"ui-book-animals-pc": {"time": 0.45, "season": 1, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures", "card": ["creature", "animals:perch"]}},
 	# Stage 3: the articles on how the world works, opened by the events lived through.
 	"craft-new": {"time": 0.42, "season": 1, "touch": true, "craft": true, "new_recipes": 3},
-	"ui-book-locked": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "materials:planks", "materials:copper_bar", "tools:anvil"], "known": [], "tab": "items", "card": ["item", "tools:copper_axe"]}},
-	"ui-book-skills": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire", "tools:stone_axe"], "events": ["night", "hungry", "skill"], "tab": "world", "card": ["guide", "core:skills"]}},
-	"ui-book-axe-skill": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe"], "tab": "items", "card": ["item", "tools:stone_axe"]}},
-	"ui-book-world": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "hungry", "cold", "wet", "rain", "hurt", "campfire", "station"], "tab": "world"}},
-	"ui-book-night": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "hungry", "cold", "wet", "rain", "hurt", "campfire", "station"], "tab": "world", "card": ["guide", "core:night"]}},
+	"ui-book-locked": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "materials:planks", "materials:copper_bar", "tools:anvil"], "known": [], "tab": "items", "card": ["item", "tools:copper_axe"]}},
+	"ui-book-skills": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire", "tools:stone_axe"], "events": ["night", "hungry", "skill"], "tab": "world", "card": ["guide", "core:skills"]}},
+	"ui-book-axe-skill": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe"], "tab": "items", "card": ["item", "tools:stone_axe"]}},
+	"ui-book-world": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "hungry", "cold", "wet", "rain", "hurt", "campfire", "station"], "tab": "world"}},
+	"ui-book-night": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "hungry", "cold", "wet", "rain", "hurt", "campfire", "station"], "tab": "world", "card": ["guide", "core:night"]}},
+	# The loading screen's tips by topics, and the tips of one.
+	"ui-book-tips": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire"], "tab": "tips"}},
+	"ui-book-tips-topic": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire"], "tab": "tips", "card": ["guide", "core:tips_travel"]}},
+	"ui-book-tips-pc": {"time": 0.45, "season": 1, "book": {"seen": ["resources:fiber", "campfire"], "tab": "tips"}},
 	# Herbal tea: the cards of the two teas (what they do, how they are brewed) and of thyme.
-	"ui-book-thyme-tea": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:thyme_tea"]}},
-	"ui-book-mint-tea": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:mint_tea"]}},
-	"ui-book-dried-thyme": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:dried_thyme"]}},
-	"ui-book-thyme": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "plants": {"plants:thyme": ["seen", "gathered"], "plants:mint": ["seen", "gathered"]}, "tab": "plants", "card": ["plant", "plants:thyme"]}},
-	"ui-book-tea-guide": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "cold"], "tab": "world", "card": ["guide", "plants:herbal_tea"]}},
+	"ui-book-thyme-tea": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:thyme_tea"]}},
+	"ui-book-mint-tea": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:mint_tea"]}},
+	"ui-book-dried-thyme": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "tab": "items", "card": ["item", "plants:dried_thyme"]}},
+	"ui-book-thyme": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "campfire", "tools:pot", "tools:drying_rack", "tools:waterskin", "tools:waterskin_full", "plants:thyme", "plants:mint", "plants:dried_thyme", "plants:dried_mint", "plants:thyme_tea", "plants:mint_tea"], "plants": {"plants:thyme": ["seen", "gathered"], "plants:mint": ["seen", "gathered"]}, "tab": "plants", "card": ["plant", "plants:thyme"]}},
+	"ui-book-tea-guide": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire"], "events": ["night", "cold"], "tab": "world", "card": ["guide", "plants:herbal_tea"]}},
 	# Fossils: the article opened by the first fossil and the cards of the bone and the leaf's imprint.
-	"ui-book-fossils": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["night", "fossil"], "tab": "world", "card": ["guide", "materials:fossils"]}},
-	"ui-book-fossil-bone": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["fossil"], "tab": "items", "card": ["item", "materials:fossil_bone"]}},
-	"ui-book-leaf-fossil": {"time": 0.45, "season": 1, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["fossil"], "tab": "items", "card": ["item", "materials:leaf_fossil"]}},
-	"ui-book-pc": {"time": 0.45, "season": 1, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "stations", "card": ["item", "tools:workbench"]}},
+	"ui-book-fossils": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["night", "fossil"], "tab": "world", "card": ["guide", "materials:fossils"]}},
+	"ui-book-fossil-bone": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["fossil"], "tab": "items", "card": ["item", "materials:fossil_bone"]}},
+	"ui-book-leaf-fossil": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "campfire", "materials:ammonite", "materials:fossil_bone", "materials:leaf_fossil"], "events": ["fossil"], "tab": "items", "card": ["item", "materials:leaf_fossil"]}},
+	"ui-book-pc": {"time": 0.45, "season": 1, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "stations", "card": ["item", "tools:workbench"]}},
 	"ui-menu": {"time": 0.45, "season": 1, "touch": true, "menu": true},
 	# The world behind the pause blurred and darkened, and the same view without it.
 	"menu-blur": {"time": 0.45, "season": 1, "menu": true, "hide": ["chunks: grass"]},
@@ -2945,6 +3154,7 @@ const SHOTS := {
 	"people-away": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"]},
 	"people-away-gif": {"time": 0.45, "season": 1, "find": "meadow", "team": "away", "hide": ["chunks: grass"], "frames_every": 40, "frames_ms": 100},
 	"team-person": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "person"},
+	"team-person-hidden": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "person", "hidden": [[3, "Вова"]]},
 	"people-looks": {"time": 0.45, "season": 1, "find": "meadow", "team": "looks", "hide": ["chunks: grass", "chunks: crowns", "chunks: crown shadows"]},
 	# The looks of a life lived (LooksLife) side by side, nearest row first: the builds bare and
 	# dressed; the tan's steps on a light and a dark skin; the hair growing; a beard growing.
@@ -2992,6 +3202,7 @@ const SHOTS := {
 	"post-snow": {"time": 0.36, "season": 3, "find": "meadow", "land": false},
 	"land-paint": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": true},
 	"land-rights": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true},
+	"land-home": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "land_home": 5.0, "rights": true},
 	"land-colors": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true, "land_end": true},
 	"land-decay": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "decay": true},
 	# «Не подбирать» (backlog 2л.2): earth marked in the bag (lit button, red crosses on the cells of earth and stone);
@@ -3024,6 +3235,7 @@ const SHOTS := {
 			"settings/other/language": ["changed", "2026-12-20"]}},
 	"ui-news-changes": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "changes_tab": "all",
 		"news_all": true},
+	"ui-news-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "news_all": true},
 	"ui-test": {"time": 0.45, "season": 1, "touch": true, "test": true},
 	# «Настройки → Игра», «Автоматические действия» under «Упрощённый режим», in Russian: as they come, all on.
 	"ui-settings-auto": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "game",
@@ -3077,31 +3289,65 @@ const SHOTS := {
 		"menu_end": true, "press": ["_keep"]},
 	"ui-test-debug": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug"},
 	"ui-test-server": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server"},
+	# «Тестирование» on a server (`on_server`, Config.cheats): its host's «Сервер» with the setting for chosen players;
+	# what a guest it lets cheat has (the button and the line in the chat, the pause menu, the three tabs), and one in the
+	# developer mode it does not.
+	"cheats-host": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server",
+		"on_server": "host", "host_players": ["Лиса", "Миша", "Оля"], "host_away": ["Гоша"],
+		"host_commands": ["cheats listed", "cheats add Лиса"], "menu_end": true},
+	"cheats-let-hud": {"time": 0.45, "season": 1, "touch": true, "on_server": "let"},
+	"cheats-let-pause": {"time": 0.45, "season": 1, "touch": true, "menu": true, "on_server": "let"},
+	"cheats-let-world": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "world",
+		"on_server": "let"},
+	"cheats-let-player": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "player",
+		"on_server": "let"},
+	"cheats-refused": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "world",
+		"on_server": "refused"},
 	# The same on a server for checking, its end: the test mod (decision 189). The last shot of a run: the game stays «joined».
 	"ui-test-server-mod": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "server",
 		"playtest": true, "menu_end": true},
-	# «Витрина интерфейса» (UiGallery), each of its tabs.
-	"editor-items": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "items", "editor_mod": "my_mod"},
-	"editor-wolf": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
+	# «Редакторы» of the main menu (MenuPages.EDITORS): the page, then each editor with the work it opens; the content
+	# editor's own are `editor-*`.
+	"editors": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors"},
+	"editors-models": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "models"},
+	"editors-melodies": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "music"},
+	"editors-music": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "music", "desk_tab": 2},
+	"editors-paintings": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "pictures"},
+	"editors-rugs": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "pictures", "desk_group": "rug"},
+	"editors-banners": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "pictures", "desk_group": "banner"},
+	"editors-painter": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "pictures", "desk_open": true},
+	"editors-books": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "books"},
+	"editors-book": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "books", "desk_open": true},
+	"editors-looks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "editors", "desk": "looks"},
+	# «Мои работы на устройстве» in a world, over the painter, a book and the melodies.
+	"works-pictures": {"time": 0.4, "season": 1, "weather": "clear", "settle": true, "gallery": true, "touch": true,
+		"paint_window": "tools:canvas_small", "works": true},
+	"works-books": {"time": 0.42, "season": 1, "find": "meadow", "touch": true,
+		"book_window": {"cover": "plants:dye_red", "title": "Рыбный пирог", "body": "Взять две рыбы и муку.", "map": true}, "works": true},
+	"works-melodies": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "music": {"tab": 1}, "works": true},
+	# The content editor.
+	"editor-items": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "items", "editor_mod": "my_mod"},
+	"editor-wolf": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "creatures", "record": "animals:wolf",
 		"editor_mod": "my_mod", "edit": {"mass": "46.0"}, "edit_check": true},
-	"editor-close-ask": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
+	"editor-close-ask": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "creatures", "record": "animals:wolf",
 		"editor_mod": "my_mod", "edit": {"mass": "46.0"}, "close_ask": true},
-	"editor-wolf-wrong": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
+	"editor-wolf-wrong": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "creatures", "record": "animals:wolf",
 		"editor_mod": "my_mod", "edit": {"sight": "-3"}, "edit_check": true},
-	"editor-copy-row": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
+	"editor-copy-row": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "creatures", "record": "animals:wolf",
 		"editor_mod": "my_mod", "copy": "dog"},
-	"editor-dog": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
+	"editor-dog": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "creatures", "record": "animals:wolf",
 		"editor_mod": "my_mod", "copy": "dog", "copy_make": true, "texts": {"title": "Dog", "description": "A tame wolf"},
 		"edit_check": true},
-	"editor-picture": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "creatures", "record": "animals:wolf",
+	"editor-picture": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "creatures", "record": "animals:wolf",
 		"editor_mod": "my_mod", "picture": ["sprite", "res://content/animals/fox/sprites/creatures/fox.png"], "scroll_to": "walk"},
-	"editor-zips": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "items", "editor_mod": "my_mod",
+	"editor-zips": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "items", "editor_mod": "my_mod",
 		"zips": true},
-	"editor-voxel": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "items", "record": "tools:workbench",
+	"editor-voxel": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "items", "record": "tools:workbench",
 		"editor_mod": "my_mod", "voxel": "model", "voxel_level": 4, "voxel_paint": [[2, 2], [3, 2], [4, 2], [5, 2], [5, 3]]},
-	"editor-voxel-new": {"time": 0.45, "season": 1, "touch": true, "menu": true, "editor": "items", "record": "resources:stone",
+	"editor-voxel-new": {"time": 0.45, "season": 1, "touch": true, "main_menu": "editors", "editor": "items", "record": "resources:stone",
 		"editor_mod": "my_mod", "voxel": "model", "voxel_paint": [[6, 6], [7, 6], [8, 6], [9, 6], [6, 7], [7, 7], [8, 7], [9, 7]],
 		"voxel_save": true},
+	# «Витрина интерфейса» (UiGallery), each of its tabs.
 	"ui-gallery-buttons": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "buttons"},
 	"ui-gallery-buttons-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "buttons",
 		"gallery_scroll": 9999},
@@ -3112,10 +3358,17 @@ const SHOTS := {
 		"gallery_scroll": 9999},
 	"ui-gallery-full": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
 		"sample": true},
+	# The test window of the rule «one streak to a line» (GlintLines), the sun low on the right.
+	"ui-gallery-light": {"time": 0.36, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
+		"light_window": true},
+	# The words at the gallery's own tabs and button (Callouts).
+	"ui-gallery-callouts": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "windows",
+		"callouts": true},
 	"ui-gallery-rows": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "rows"},
 	"ui-gallery-slots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots"},
 	"ui-gallery-slots-end": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "slots",
 		"gallery_scroll": 9999},
+	"ui-gallery-dots": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "dots"},
 	"ui-gallery-fields": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "debug", "gallery": "fields"},
 	"screen-fx": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {}},
 	"screen-fx-weather": {"time": 0.45, "season": 1, "touch": true, "screen_fx": {"scroll": 300, "wait": 3.0,
@@ -3203,6 +3456,12 @@ const SHOTS := {
 	"ui-setup-looks": {"time": 0.45, "season": 1, "touch": true, "setup": "character",
 		"looks": {"build": "thin", "figure": "curvy", "skin": 6, "hair": "braids", "hair_colour": 5, "eyes": 3, "face": "freckles", "on_face": "earrings"}},
 	"ui-setup": {"time": 0.45, "season": 1, "touch": true, "setup": true},
+	"ui-setup-start": {"time": 0.45, "season": 1, "touch": true, "setup": true, "start": "biomes:taiga"},
+	"ui-setup-starts": {"time": 0.45, "season": 1, "touch": true, "setup": "start", "start": "biomes:taiga"},
+	# A player who has been in some biomes, and one who has seen the usual start alone.
+	"ui-setup-starts-some": {"time": 0.45, "season": 1, "touch": true, "setup": "start", "start": "biomes:pine_wood",
+		"known": ["biomes:beach", "biomes:forest", "biomes:swamp", "biomes:steppe", "biomes:pine_wood", "biomes:taiga"]},
+	"ui-setup-starts-newcomer": {"time": 0.45, "season": 1, "touch": true, "setup": "start", "known": []},
 	"ui-setup-moved": {"time": 0.45, "season": 1, "touch": true, "setup": true, "map_moves": [[1, 0], [0, 1]]},
 	"ui-setup-mods": {"time": 0.45, "season": 1, "touch": true, "setup": "mods"},
 	# The page of one mod: a row per bundle (its animals), each switched on its own.
@@ -3319,6 +3578,8 @@ const SHOTS := {
 	"ui-main-menu-sky": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 12.0},
 	"ui-main-menu-loading": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5},
 	"ui-main-menu-loading-pc": {"time": 0.42, "season": 1, "main_menu": "loading"},
+	"ui-main-menu-loading-anew": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5, "anew": true},
+	"ui-main-menu-loading-anew-pc": {"time": 0.42, "season": 1, "main_menu": "loading", "anew": true},
 	# Joining a server with other mods' files: the loading screen says how much of them came
 	# (decision 189); and where they are cleared, the settings' «Другое» tab.
 	"ui-mods-loading": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5, "progress": 0.08,
@@ -3377,13 +3638,26 @@ const SHOTS := {
 	"ui-main-menu-single": {"time": 0.42, "season": 1, "touch": true, "main_menu": "single"},
 	"ui-main-menu-multi": {"time": 0.42, "season": 1, "touch": true, "main_menu": "multi", "press_host": true},
 	"ui-main-menu-join": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join"},
-	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_lan": [
-		{"url": "ws://192.168.1.34:7777", "title": "Дача", "online": 2, "most": 8, "password": false, "same": true},
-		{"url": "ws://192.168.1.50:7777", "title": "Сервер Бори", "online": 0, "most": 4, "password": true, "same": true},
-		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false}]},
+	"ui-main-menu-join-lan": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_silent": [1], "join_lan": [
+		{"url": "ws://192.168.1.34:7777", "title": "Дача", "online": 2, "most": 8, "password": false, "same": true,
+			"pvp": "land", "newcomer": 120},
+		{"url": "ws://192.168.1.50:7777", "title": "Сервер Бори", "online": 0, "most": 4, "password": true, "same": true,
+			"pvp": "all", "newcomer": 60},
+		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false,
+			"pvp": "", "newcomer": 0}]},
 	"ui-main-menu-join-character": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_tab": 0},
+	# The card of a server at the first entry, where all is allowed and nobody is safe, and with a new message only.
+	"server-card": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land", "newcomer": 120,
+		"mine": true, "motd": "Добро пожаловать! Склад у моста общий: берите что нужно, инструменты возвращайте.\nПо субботам в восемь строим мельницу."}},
+	"server-card-all": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Cloeverden", "pvp": "all", "newcomer": 0}},
+	"server-card-message": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land",
+		"newcomer": 120, "rules": false, "fresh": true, "motd": "Склад переехал: теперь он за мельницей, у трёх дубов."}},
 	# «Создать сервер» on a computer, before and while it runs.
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
+	# The chosen world has a character of the host's, or two of them; «Кем продолжать?» about the two.
+	"ui-main-menu-host-own": {"time": 0.42, "season": 1, "main_menu": "host", "own": "one"},
+	"ui-main-menu-host-two": {"time": 0.42, "season": 1, "main_menu": "host", "own": "two"},
+	"ui-continue-as": {"time": 0.42, "season": 1, "touch": true, "main_menu": "continue"},
 	"ui-main-menu-host-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1},
 	"ui-main-menu-host-server": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 3},
 	"ui-main-menu-host-new-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_new_world": true},
@@ -3396,6 +3670,11 @@ const SHOTS := {
 	"ui-main-menu-host-running-settings": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1},
 	"ui-main-menu-host-access": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 2,
 		"host_commands": ["whitelist on", "whitelist add Лиса", "whitelist add Grisha", "ban Вредина"]},
+	"host-fights": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 3, "host_players": ["Вова", "Гена"], "host_fights": true},
+	# «Читы» of «Настройки» (Config.cheats): for nobody before the server starts, for chosen players as it runs.
+	"host-cheats-nobody": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2},
+	"host-cheats-chosen": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1,
+		"host_players": ["Лиса", "Миша", "Оля"], "host_away": ["Гоша"], "host_commands": ["cheats listed", "cheats add Лиса"]},
 	# The largest interface on a landscape screen: the first page and «Создать сервер»
 	# still fit (the column and the window scroll when they cannot).
 	"ui-main-menu-big": {"time": 0.42, "season": 1, "touch": true, "main_menu": "resume", "ui_size": 4},
@@ -3845,7 +4124,7 @@ static func young(name: String) -> Dictionary:
 
 
 ## The bushes' row (bushes): every bush (tools/art/trees/src/p3d_bush.py KEYS and the banana).
-const BUSH_ROW := ["raspberry", "currant", "rosehip", "viburnum", "blueberry", "shrub", "juniper", "banana"]
+const BUSH_ROW := ["raspberry", "currant", "rosehip", "viburnum", "blueberry", "shrub", "juniper", "banana", "cocoa"]
 
 
 ## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass and the fluff hidden, no

@@ -1,13 +1,15 @@
 extends RefCounted
-## Gestures (decision 183): a player waves, nods, shakes, points, beckons, bows, claps or
-## sits down where they stand, and those near see their figure do it, an icon of it over
+## Gestures (decision 183): a player waves, nods, shakes, points, beckons, bows, claps,
+## sits down where they stand or whistles, and those near see their figure do it, an icon of it over
 ## their head for ICON_TIME seconds. A gesture is asked for by name (Protocol.GESTURE),
 ## kept on the one who made it (`gesture`, until `gesture_until`) and told to the others
 ## in their PEOPLE entry while it lasts (now); it stops when they move, swim or work, or
 ## after its `time` (0: until then, sitting). Each is
 ## {"name", "title" (the wheel's words), "anim" (the figure's animation, player.yaml),
-## "time" (seconds), "key" (its number on the wheel), "icon" (false: none over the head,
-## the pose says it: sitting)}.
+## "time" (seconds), "icon" (false: none over the head,
+## the pose says it: sitting), "moves" (true: it goes on while the body walks, the walk drawn and the
+## icon shown), "sound" (heard by those near as it begins), "calls" (true: it calls the player's
+## own animals, ActionsTame.whistle)}.
 
 const LIST: Array[Dictionary] = [
 	{"name": "wave", "title": "[wave]", "anim": "wave", "time": 3.0},
@@ -18,6 +20,7 @@ const LIST: Array[Dictionary] = [
 	{"name": "bow", "title": "[bow_down]", "anim": "bow", "time": 2.6},
 	{"name": "clap", "title": "[clap]", "anim": "clap", "time": 3.0},
 	{"name": "sit", "title": "[sit]", "anim": "sit", "time": 0.0, "icon": false},
+	{"name": "whistle", "title": "[whistle]", "anim": "whistle", "time": 2.0, "moves": true, "sound": "whistle", "calls": true},
 ]
 ## A sneeze (a cold's `sneeze`, Character._sneezes): made by the server, never asked for (not
 ## in LIST, so make refuses it); it goes on while the body walks (`moves`: the figure walks on,
@@ -65,8 +68,8 @@ static func sneeze(who, now: float) -> bool:
 	return true
 
 
-## The gesture `who` is making at `now`, "" for none: none once they move (but a sneeze),
-## swim, ride, sleep or work, or its time is up (and then it is over).
+## The gesture `who` is making at `now`, "" for none: none once they move (but for one that `moves`: a whistle, a
+## sneeze), swim, ride, sleep or work, or its time is up (and then it is over).
 static func now_of(who, now: float) -> String:
 	if who.gesture == "":
 		return ""

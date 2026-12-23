@@ -18,11 +18,15 @@ const MaterialArt := preload("res://tools/art/icon_material_art.gd")
 const ToolArt := preload("res://tools/art/icon_tool_art.gd")
 const WearArt := preload("res://tools/art/icon_wear_art.gd")
 const BuildArt := preload("res://tools/art/icon_build_art.gd")
+const YardArt := preload("res://tools/art/icon_yard_art.gd")
+const NorthArt := preload("res://tools/art/icon_north_art.gd")
+const WoolArt := preload("res://tools/art/icon_wool_art.gd")
+const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, JungleArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -69,6 +73,7 @@ const RAMPS := {
 	"platinum": ["#2a3a44", "#587280", "#90aab4", "#c6dcdc", "#f2fdf8"],
 	"fibre": ["#2e3a10", "#5a6a22", "#8a9838", "#b8c45a", "#e4ec9a"],
 	"straw": ["#5a3e14", "#8c6a28", "#b8923c", "#dcbc5c", "#f6e49a"],
+	"dung": ["#2a1c10", "#4c3620", "#6f5230", "#957446", "#bd9c68"],
 	"nut": ["#4a2a10", "#8a5420", "#c08038", "#e0a858", "#f8d898"],
 	"roast": ["#3a1d12", "#6e3c26", "#a0633d", "#cc8f5c", "#f0c390"],
 	"black": ["#1a1020", "#2e1c38", "#4a2c58", "#725088", "#b8a0d0"],
@@ -80,6 +85,16 @@ const RAMPS := {
 	"purple": ["#3a1448", "#6a2880", "#9a48b0", "#c47cd8", "#ecc4f8"],
 	"white": ["#4a4a58", "#a4a4b4", "#d0d0d8", "#f0f0f0", "#ffffff"],
 	"crystal": ["#3e3a56", "#7a7698", "#b0acc8", "#dcdaea", "#ffffff"],
+	# A glacier's ice, soapstone, a ripe cloudberry (tools/art/icon_north_art.gd).
+	"ice": ["#1c3a62", "#4484ba", "#84c4e6", "#c4ebf9", "#ffffff"],
+	"soapstone": ["#2a3632", "#5a7066", "#8ba695", "#b8ceb8", "#e4eedd"],
+	"cloudberry": ["#6a2c0e", "#c0641c", "#ee9c38", "#ffc868", "#fff2c0"],
+	# A cocoa pod, chocolate, smoked rubber, polished mahogany (tools/art/icon_jungle_art.gd).
+	"cocoapod": ["#5a2210", "#a84a18", "#dc7c26", "#f6b04a", "#ffe09a"],
+	"chocolate": ["#24100a", "#40200f", "#603520", "#85502f", "#b07e54"],
+	"rubber": ["#1c1610", "#382a1c", "#584430", "#7e6648", "#b09a78"],
+	"rubberboot": ["#101814", "#22302a", "#384a40", "#5a7062", "#9ab4a2"],
+	"mahogany": ["#2c0e0a", "#5c2216", "#8c3c28", "#ba6242", "#e49c74"],
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
 	# A cabbage head's pale whitish green (plants/cabbage).
 	"cabbage": ["#2a4420", "#6e9a58", "#a4c886", "#d0e8b4", "#f2fae4"],
@@ -107,9 +122,29 @@ const RAMPS := {
 	"catfish": ["#1a1614", "#3a322c", "#5c5048", "#847466", "#b0a08c"],
 	"burbot": ["#1e170c", "#463a24", "#7c6a44", "#a89464", "#d8c898"],
 	"tench": ["#1c200c", "#3e4a1e", "#6e7434", "#a4a050", "#e0d88c"],
+	# The salmon of the run in their spawning dress (animals/fish), the sockeye, the Atlantic and the pink one: the male's
+	# coat and head, the roe one's with the roe shining through her belly, each head's outline its eye and its shine the
+	# pale jaw; the spots of the two spotted ones (the Atlantic male's, the female's, the pink's); and the red roe, a
+	# bead's shine to each.
+	"sockeye": ["#3a1012", "#a3241f", "#cf3a30", "#e0685a", "#f4a08c"],
+	"sockeyehead": ["#101010", "#4c6430", "#7a9a4c", "#a8b878", "#d2d8a8"],
+	"sockeyeroe": ["#38161a", "#96392f", "#c25a48", "#dd9480", "#f0a070"],
+	"sockeyeroehead": ["#101010", "#5a6a3c", "#8a9a62", "#b0b888", "#d2d8a8"],
+	"atlantic": ["#2c1810", "#7a5230", "#b56c38", "#dd9c58", "#f0c890"],
+	"atlantichead": ["#101010", "#6a5028", "#8a6a38", "#b89458", "#e0c284"],
+	"atlanticroe": ["#26201a", "#6e6250", "#a08c70", "#d8c8a4", "#f0a070"],
+	"atlanticroehead": ["#101010", "#6a5c40", "#8c7a58", "#b0a07c", "#d8cba8"],
+	"pinksalmon": ["#23281e", "#6d7660", "#b98a92", "#dcb0b4", "#e8e2d2"],
+	"pinkhead": ["#101010", "#566042", "#76825e", "#a0ac84", "#dcdcc6"],
+	"pinkroe": ["#23281e", "#707c66", "#a9b0a0", "#ecead8", "#f0a070"],
+	"pinkroehead": ["#101010", "#5c664a", "#7f8a68", "#a8b090", "#dcdcc6"],
+	"salmonspots": ["#2c1810", "#4a1c16", "#3c3228", "#454c3c", "#5a6250"],
+	"roe": ["#5e1410", "#a82a18", "#d9481f", "#f2743a", "#ffd9b0"],
 	"fur": ["#2a2018", "#584838", "#80705c", "#a89880", "#d4c6ac"],
 	"hide": ["#3a2014", "#7a4c2c", "#a8744a", "#cc9e6c", "#ecd0a0"],
 	"wool": ["#3e3628", "#857a64", "#b5aa92", "#d9cfba", "#f4eee0"],
+	# What is knitted of it: greyer and a shade deeper, as on the figure the sun would melt the wool's own tones into the skin.
+	"knit": ["#38322a", "#6f665c", "#a0968a", "#d0c8ba", "#f0eae0"],
 	# River sand washed in a gold pan (tools/gold_pan): wet, grey-ochre.
 	"riversand": ["#3a3224", "#6a5c44", "#93836a", "#b8a988", "#dcd0b0"],
 	"soil": ["#2e1c12", "#4a3020", "#6a4a30", "#8c6a46", "#b08e64"],
@@ -120,6 +155,13 @@ const RAMPS := {
 	"kelpdry": ["#18160c", "#2e2c16", "#46441e", "#666230", "#8e8a50"],
 	"rawclay": ["#3e3a30", "#6e6858", "#9a9280", "#c2baa6", "#e6e0cc"],
 	"coal": ["#120e12", "#24202a", "#3a3442", "#5a5464", "#9a94a4"],
+	# The volcano's own finds (resources/volcanic): obsidian's black glass with a cold gleam, sulfur's lemon
+	# crystals, pumice's pale froth, the dark ash that feeds a bed, and a flame of burning sulfur, blue.
+	"obsidian": ["#07060e", "#191726", "#2f2b45", "#6a64a0", "#eceaff"],
+	"sulfur": ["#5a4a0a", "#a88c16", "#e0c62c", "#f6e862", "#fffdc8"],
+	"pumice": ["#54483e", "#94877a", "#c0b4a4", "#ded4c4", "#f8f2e6"],
+	"volash": ["#1d1a20", "#3a363c", "#575258", "#7c767a", "#aaa4a2"],
+	"blueflame": ["#101a5c", "#2a4cd0", "#4c90f6", "#9cdcff", "#f6feff"],
 	"glass": ["#0c3438", "#1c6a68", "#3aa49a", "#7cd8c8", "#e0fff8"],
 	"fossil": ["#3a3024", "#6a5c48", "#968670", "#bcae94", "#e4dac0"],
 	"shell": ["#5a3a34", "#a8786a", "#d8a898", "#f0d0c0", "#fff4ec"],

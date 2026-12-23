@@ -13,7 +13,8 @@ extends RefCounted
 ##
 ## A sealed bottle keeps what it holds as its slot's text (so it goes onto the ground, into a chest and over the
 ## network as any text does): the note's item id, US, the note's text, then, for a thing, GS and the thing's id,
-## quality, own text and maker's name joined by US (control marks no typed text keeps, Protocol.clean_text).
+## quality, own text, maker's name, its wear (or its age) and the strokes a whetstone has ground off it joined by US
+## (control marks no typed text keeps, Protocol.clean_text).
 ## A rule of the server: it takes the one acting as `who`; what changes is told by the bag's own signal.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -27,8 +28,10 @@ const Storms := preload("res://src/shared/game/storms.gd")
 
 const US := "\u001f"
 const GS := "\u001d"
-## How near the sea's water (columns each way) a bottle is thrown in.
+## How near the sea's water (columns each way) a bottle is thrown in, and how many columns out past the nearest of
+## it one comes down (lands).
 const REACH := 3
+const OUT := 5
 ## The most bottles one player has at sea at once, and a world in all (a save is checked against it).
 const OWN_MOST := 5
 const MOST := 256
@@ -51,25 +54,56 @@ static func sealed(id: String) -> bool:
 	return id != "" and Items.get_item(id).get("sea_post", false)
 
 
+## Whether column (x, z) of world `w` is the sea's water.
+static func _sea(w, x: int, z: int) -> bool:
+	return w.sea(x, w.sea_level, z) or w.sea(x, w.sea_level - 1, z)
+
+
 ## Whether column (x, z) of world `w` is within REACH columns of the sea's water.
 static func by_sea(w, x: int, z: int) -> bool:
-	for dz in range(-REACH, REACH + 1):
-		for dx in range(-REACH, REACH + 1):
-			if w.sea(x + dx, w.sea_level, z + dz) or w.sea(x + dx, w.sea_level - 1, z + dz):
-				return true
-	return false
+	return water_near(w, x, z) != null
 
 
-## The column of the sea's water nearest column (x, z) within REACH, null for none: where a bottle lands.
+## The column of the sea's water nearest column (x, z) within REACH, null for none.
 static func water_near(w, x: int, z: int) -> Variant:
 	var best = null
 	var best_d := 1 << 30
 	for dz in range(-REACH, REACH + 1):
 		for dx in range(-REACH, REACH + 1):
-			if (w.sea(x + dx, w.sea_level, z + dz) or w.sea(x + dx, w.sea_level - 1, z + dz)) and dx * dx + dz * dz < best_d:
+			if dx * dx + dz * dz < best_d and _sea(w, x + dx, z + dz):
 				best_d = dx * dx + dz * dz
 				best = Vector2i(x + dx, z + dz)
 	return best
+
+
+## The column a bottle thrown from column (x, z) comes down in, null away from the sea: from the water nearest up to
+## OUT columns out the way, of the eight round it, where the sea is the most open (it and the ways beside it), of
+## equals the one nearest `ahead`, the way the thrower faces. So one standing in the surf throws it out to sea, never
+## back onto the shore.
+static func lands(w, x: int, z: int, ahead := Vector2.ZERO) -> Variant:
+	var near = water_near(w, x, z)
+	if near == null:
+		return null
+	var wet := PackedInt32Array()
+	var ends: Array[Vector2i] = []
+	for k in 8:
+		var way := Vector2.RIGHT.rotated(k * TAU / 8.0)
+		wet.append(0)
+		ends.append(near)
+		for d in range(1, OUT + 1):
+			var c: Vector2i = near + Vector2i((way * d).round())
+			if _sea(w, c.x, c.y):
+				wet[k] += 1
+				ends[k] = c
+	var best := 0
+	var most := -INF
+	for k in 8:
+		var open := wet[k] + (wet[(k + 7) % 8] + wet[(k + 1) % 8]) * 0.5
+		open += Vector2.RIGHT.rotated(k * TAU / 8.0).dot(ahead.normalized()) * 0.25
+		if open > most:
+			most = open
+			best = k
+	return ends[best]
 
 
 ## Why the bottle in slot array `s` (with what it holds, `held`: its to_dict contents or null) cannot be thrown:
@@ -110,12 +144,22 @@ static func seal(held: Dictionary) -> String:
 			note = Items.get_item(id).id + US + Inventory.text_of(t)
 		else:
 			var text := Inventory.text_of(t)
-			thing = US.join(PackedStringArray([Items.get_item(id).id, str(Inventory.quality(t)), Marks.own(text), Marks.maker(text)]))
+			thing = US.join(PackedStringArray([Items.get_item(id).id, str(Inventory.quality(t)), Marks.own(text), Marks.maker(text),
+				str(Inventory.worn_of(t)), str(Inventory.ground_of(t))]))
 	return note if thing == "" else note + GS + thing
 
 
+## Sealed bottle text `text` with player `to` for the writer of its note where one of the numbers `from` is (Notes).
+static func signed_anew(text: String, from: Array, to: int) -> String:
+	var parts := text.split(GS)
+	var n := parts[0].split(US)
+	if n.size() == 2:
+		parts[0] = n[0] + US + Notes.signed_anew(n[1], from, to)
+	return GS.join(parts)
+
+
 ## What sealed bottle text `text` holds: {"note": [id, text] or [], "thing": [id, quality, text] or []}; a part
-## that does not read (an item the game no longer has) is left out.
+## that does not read (an item the game no longer has) is left out. After its text the thing has its wear.
 static func unseal(text: String) -> Dictionary:
 	var out := {"note": [], "thing": []}
 	var parts := text.split(GS)
@@ -126,9 +170,11 @@ static func unseal(text: String) -> Dictionary:
 			out.note = [Items.get_item(n[0]).id, words]
 	if parts.size() == 2:
 		var t := parts[1].split(US)
-		if t.size() == 4 and Items.has(t[0]) and t[1].is_valid_int():
+		# A bottle sealed before the whetstone says nothing of the wear (four parts): what was in it is whole.
+		if t.size() in [4, 6] and Items.has(t[0]) and t[1].is_valid_int():
 			var id: String = Items.get_item(t[0]).id
-			out.thing = [id, clampi(t[1].to_int(), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY), Marks.join(id, t[2], t[3])]
+			out.thing = [id, clampi(t[1].to_int(), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY),
+				Marks.join(id, t[2], t[3], t[5].to_int() if t.size() == 6 else 0), t[4].to_int() if t.size() == 6 else 0]
 	return out
 
 
@@ -254,7 +300,7 @@ static func open(who, i: int) -> bool:
 	if not inside.note.is_empty():
 		Inventory.give_or_lay(who, inside.note[0], 1, 0, Inventory.NORMAL, inside.note[1])
 	if not inside.thing.is_empty():
-		Inventory.give_or_lay(who, inside.thing[0], 1, 0, inside.thing[1], inside.thing[2])
+		Inventory.give_or_lay(who, inside.thing[0], 1, inside.thing[3], inside.thing[1], inside.thing[2])
 	who.say(Lang.line("[opened_s]", [Items.title(id)]))
 	return true
 

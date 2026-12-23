@@ -2,7 +2,8 @@
 
 A merge into main that changes only docs builds nothing (the PR's run already checked them): no tests,
 no builds, no release, no deploy; `lint` still runs. Docs are `docs/`, a Markdown file at the root and
-the PR template; none of them goes into a build (export_presets.cfg exports no Markdown).
+the PR template; none of them goes into a build (export_presets.cfg exports no Markdown). A week's video
+under `docs/media/` is not one: the web build carries it to the site, where the README's links play it.
 
     python3 tools/docs_only.py <head>          files since the release marked "Latest" (the `changes` job)
     python3 tools/docs_only.py <base> <head>   files from base to head (the `deploy` job: are the merges
@@ -18,7 +19,7 @@ import re
 import subprocess
 import sys
 
-DOCS = re.compile(r"^(docs/|[^/]+\.md$|\.github/pull_request_template\.md$)")
+DOCS = re.compile(r"^(docs/(?!media/.*\.mp4$)|[^/]+\.md$|\.github/pull_request_template\.md$)")
 MAX_FILES = 300  # a compare lists at most this many files
 
 

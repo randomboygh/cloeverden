@@ -9,8 +9,10 @@ extends Control
 ## under the minimap's column on an upright screen, beside it on a wide one), with the toasts on
 ## the left, or at the bottom over the hotbar; the HUD lays it out (place). A new ask sounds
 ## quietly and buzzes. An ask whose card ran out of time but the server still holds waits in the
-## tab «Команда» («Запросы», TeamPage) and lights a dot on the bag's button (`missed`); so does every
-## ask while the player fights a duel, whose fight no card covers. `game` is the Main node.
+## tab «Команда» («Запросы», TeamPage) and lights a dot on the bag's button (`missed`) until the player
+## has seen it there (`saw`); so does every ask while the player fights a duel, whose fight no card
+## covers. The game's own offers stand among them too, quiet (`offer`: the report of a long freeze, HudMenus). `game`
+## is the Main node.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
@@ -46,11 +48,12 @@ signal resized_list
 
 var game
 var list: FadingList
-## key ("team:<id>", "trade:<id>", "duel:<id>") -> {"card": AskCard, "holder": Control or null, "until": msec}
+## key ("team:<id>", "trade:<id>", "duel:<id>", an `offer`'s) -> {"card": AskCard, "holder": Control or null, "until":
+## msec, "seconds", "offer": the game's own}
 var _asks := {}
 ## The keys in the order they came.
 var _order: Array[String] = []
-## The asks the server still holds with no card: it ran out of time, or a duel goes on.
+## The asks the server still holds with no card (it ran out of time, or a duel goes on): key -> not seen since (`saw`).
 var _missed := {}
 var _more: Label
 var _more_holder: Control
@@ -71,6 +74,8 @@ func _ready() -> void:
 		game.trade.changed.connect(_on_trade)
 	if game.duel != null:
 		game.duel.changed.connect(_on_duel)
+	if game.get("hidden") != null:
+		game.hidden.changed.connect(_on_hidden)
 
 
 ## Where the setting puts the list (one of PLACES).
@@ -87,24 +92,54 @@ func _fit() -> void:
 	resized_list.emit()
 
 
-## Whether any ask waits unanswered with its card gone (the bag's dot).
+## Whether an ask is on the screen.
+func any_shown() -> bool:
+	return not _order.is_empty()
+
+
+## Whether an ask waits unanswered with its card gone and not seen since on the tab «Команда» (the bag's dot).
 func missed() -> bool:
-	return not _missed.is_empty()
+	return _missed.values().has(true)
+
+
+## The asks waiting are on the screen (the tab «Команда» lists them): none is missed any more.
+func saw() -> void:
+	if not missed():
+		return
+	for key: String in _missed:
+		_missed[key] = false
+	changed.emit()
 
 
 ## The asks waiting now, newest first: [[kind, id, name]…] (the tab «Команда»).
 func waiting() -> Array:
 	var out := []
 	if game.team != null:
-		for e: Array in game.team.invites:
+		for e: Array in _seen(game.team.invites):
 			out.append(["team", e[0], str(e[1])])
 	if game.trade != null:
-		for e: Array in game.trade.asks:
+		for e: Array in _seen(game.trade.asks):
 			out.append(["trade", e[0], str(e[1])])
 	if game.duel != null:
-		for e: Array in game.duel.asks:
+		for e: Array in _seen(game.duel.asks):
 			out.append(["duel", e[0], str(e[1])])
 	return out
+
+
+## The asks of `list` ([[id, name]…]) but those of the players hidden (Hidden).
+func _seen(list: Array) -> Array:
+	var hidden = game.get("hidden")
+	return hidden.seen_of(list) if hidden != null else list
+
+
+## A player was hidden (their asks go) or shown again (those the server still holds come back).
+func _on_hidden(_id: int) -> void:
+	if game.team != null:
+		_on_team()
+	if game.trade != null:
+		_on_trade()
+	if game.duel != null:
+		_on_duel()
 
 
 ## A card for ask `kind` (one of KINDS) from player `id` named `who`, with its answers; a challenge to a
@@ -128,7 +163,7 @@ func face_of(id: int) -> Variant:
 	if others == null or not others.people.has(id):
 		return null
 	var f = others.people[id].figure
-	var sheet = f.get("sheet") if f != null else null
+	var sheet = f.get("whole") if f != null else null
 	if sheet == null or sheet.texture == null:
 		return null
 	var at: Vector3i = sheet.frame_at("s", "idle", 0.0) if sheet.animations.has("idle") else Vector3i.ZERO
@@ -154,24 +189,33 @@ func answer(yes: bool, kind: String, id: int) -> void:
 
 
 func _on_team() -> void:
-	_sync("team", game.team.invites, INVITE_TIME)
+	_sync("team", _seen(game.team.invites), INVITE_TIME)
 
 
 func _on_trade() -> void:
-	_sync("trade", game.trade.asks, TRADE_TIME)
+	_sync("trade", _seen(game.trade.asks), TRADE_TIME)
 
 
 ## A duel begun has the whole screen: the cards over it step aside, the asks wait in the tab.
 func _on_duel() -> void:
 	if _fighting():
 		for key: String in _asks.keys():
-			_missed[key] = true
+			if not _asks[key].offer:
+				_missed[key] = true
 			_drop(key)
-	_sync("duel", game.duel.asks, DUEL_TIME)
+	_sync("duel", _seen(game.duel.asks), DUEL_TIME)
 
 
 func _fighting() -> bool:
 	return game.duel != null and game.duel.dueling()
+
+
+## An offer of the game itself: `card` with its answers, for `seconds`. It does not sound or buzz, and nothing is missed
+## when its time runs out or a duel begins; answered, it goes. One of the same `key` still there goes first.
+func offer(key: String, card: AskCard, seconds: float) -> void:
+	_drop(key)
+	card.answered.connect(_drop.bind(key).unbind(1))
+	_put_up(key, card, seconds, true)
 
 
 ## Shows the asks of `kind` that came (in a duel only notes them), takes away those gone (answered,
@@ -195,17 +239,22 @@ func _sync(kind: String, now: Array, seconds: float) -> void:
 
 
 func _come(key: String, card: AskCard, seconds: float) -> void:
-	_asks[key] = {"card": card, "holder": null, "until": Time.get_ticks_msec() + int(seconds * 1000.0), "seconds": seconds}
-	_order.append(key)
-	card.ran_out.connect(_ran_out.bind(key))
 	if game.sound != null:
 		game.sound.play("ask", Vector3.INF, 0.6, 1.0, "UI")
 	Vibration.play(game, "call")
+	_put_up(key, card, seconds, false)
+
+
+func _put_up(key: String, card: AskCard, seconds: float, own: bool) -> void:
+	_asks[key] = {"card": card, "holder": null, "until": Time.get_ticks_msec() + int(seconds * 1000.0), "seconds": seconds,
+		"offer": own}
+	_order.append(key)
+	card.ran_out.connect(_ran_out.bind(key))
 	_show()
 
 
 func _ran_out(key: String) -> void:
-	if _asks.has(key):
+	if _asks.has(key) and not _asks[key].offer:
 		_missed[key] = true
 	_drop(key)
 	changed.emit()

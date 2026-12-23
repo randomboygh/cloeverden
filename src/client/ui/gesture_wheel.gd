@@ -1,7 +1,8 @@
 extends Control
 ## The wheel of gestures (decision 183, Gestures.LIST): a round button for each gesture
 ## on a circle in the middle of the screen, its icon and its words under it, its number
-## for the keys 1–8. A tap or a key says `chosen` with its name and closes the wheel; a
+## for the keys 1–8 (the ninth, the whistle, has a key of its own that needs no wheel). A tap
+## or a key says `chosen` with its name and closes the wheel; a
 ## tap beside the buttons, Escape or the wheel's own key (C) close it. It covers the whole
 ## screen, so a tap on it does not reach the world, but shades only a disc under the
 ## buttons and their words, the world round it seen as it is. `game` is the Main node.
@@ -59,7 +60,8 @@ func _ready() -> void:
 		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		b.add_child(pic)
 		_pics.append(pic)
-		b.tooltip_text = "%s (%d)" % [Lang.t(g.title), i + 1]
+		var key := Keys.names("slot_%d" % (i + 1)) if Keys.action(g.name).is_empty() else Keys.names(g.name)
+		b.tooltip_text = "%s (%s)" % [Lang.t(g.title), key] if key != "" else Lang.t(g.title)
 		b.focus_mode = Control.FOCUS_NONE
 		# No button behind the icon: the icon and its words on the shade; the words
 		# light up under the pointer.

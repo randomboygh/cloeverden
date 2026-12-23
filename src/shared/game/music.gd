@@ -7,9 +7,9 @@ extends RefCounted
 ## track when it has one, else the tune. The figure plays its item's `play_anim` standing (a
 ## gesture, Gestures.of). While music plays by a burning fire, stamina comes back FIRE_REST
 ## times faster at rest for those within FIRE_NEAR of it (`step`, Character.music_rest).
-## A player keeps up to Melody.MOST_MELODIES melodies (Character.melodies, saved with the
-## character), a new character the bundles' presets (`presets`); they write over them, add
-## new ones and delete them. A rule of the server: it
+## A player keeps up to Melody.MOST_MELODIES melodies (Character.melodies, a part of the
+## player's record: `to_saved`, `from_saved`), a new character the bundles' presets
+## (`presets`); they write over them, add new ones and delete them. A rule of the server: it
 ## takes the one acting as `who` and tells what changed by its signals.
 
 const Melody := preload("res://src/shared/game/melody.gd")
@@ -66,7 +66,7 @@ static func presets() -> Array:
 	return out
 
 
-## Saved melodies `v` as a character keeps them (Character.from_dict): each cleaned, the
+## Saved melodies `v` as a character keeps them (from_saved): each cleaned, the
 ## empty ones (an old save's unused slots) and junk left out, at most Melody.MOST_MELODIES.
 static func kept(v: Variant) -> Array:
 	if not v is Array:
@@ -88,6 +88,19 @@ static func mine(who) -> Array:
 		who.melodies = presets()
 		who.melodies_given = true
 	return who.melodies
+
+
+## `who`'s melodies for their record, a server's (ServerStore) and single player's (SaveGame) alike: a list of its
+## own of the same melodies, for one is always replaced whole (save), never changed in place.
+static func to_saved(who) -> Array:
+	return mine(who).duplicate()
+
+
+## Gives `who` the melodies `v` of their record; a record with none (a new character, single player's saves from
+## before they were kept there) leaves them to be given the presets (mine).
+static func from_saved(who, v: Variant) -> void:
+	who.melodies = kept(v)
+	who.melodies_given = v is Array
 
 
 ## The record of the instrument in `who`'s hand in use, {} for none.

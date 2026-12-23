@@ -1,15 +1,19 @@
 # Recipes of the "Bronze" bundle: the crucible — on the potter's wheel and in the kiln, the alloy — in the forge
-# ("Tools"); copper, tin and coal — the "Copper", "Tin" and "Charcoal" bundles.
+# ("Tools"); copper, tin and coal — the "Copper", "Tin" and "Charcoal" bundles. The crucible is the smith's vessel
+# and opens with the bronze it is for (decision 247).
 - id: raw_crucible
   title: "[materials.recipes.raw_crucible]"
   makes: raw_crucible
+  skill: smith
+  level: 5
   needs: {resources:clay: 3, resources:sand: 1}
   at: tools:potters_wheel
   time: 5
 - id: crucible
   title: "[materials.recipes.crucible]"
   makes: crucible
-  level: 2
+  skill: smith
+  level: 5
   needs: {raw_crucible: 1}
   at: tools:kiln
   process: smelt

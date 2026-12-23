@@ -65,6 +65,7 @@ func net_swing(who, dir := Vector2.ZERO) -> Dictionary:
 		else:
 			who.note("insects")
 			who.use_tool()
+			did.emit(who, "caught", Items.get_item(found).get("id", found))
 	return _work(swing, "", at)
 
 
@@ -101,6 +102,7 @@ func step_nets(seconds: float) -> void:
 		wildlife.take(a)
 		who.note("insects")
 		who.use_tool()
+		did.emit(who, "caught", Items.get_item(id).get("id", id))
 
 
 ## The animal in front of `who` along `way` that the net catches (some insect is caught off it), the nearest;

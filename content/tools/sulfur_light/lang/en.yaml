@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/sulfur_light/bundle.yaml
+"[tools.sulfur_light.bundle]": "Sulphur lights"
+
+# content/tools/sulfur_light/data/items.yaml
+"[tools.items.sulfur_torch]": "Sulphur torch"
+"[tools.items.sulfur_torch.about]": "A branch wrapped in cloth rubbed with sulphur. Burns with a blue flame, twice as long as a plain torch."
+"[tools.items.sulfur_lantern]": "Sulphur lantern"
+"[tools.items.sulfur_lantern.about]": "Glass in a copper frame with sulphur burning blue inside. Shines as far as a common lantern and burns as long."
+"[tools.items.sulfur_lantern_empty]": "Empty sulphur lantern"
+"[tools.items.sulfur_lantern_empty.about]": "A lantern with its sulphur burned out. Put a piece of sulphur in and it shines blue again."
+
+# content/tools/sulfur_light/data/recipes.yaml
+"[tools.recipes.sulfur_lantern]": "Sulphur lantern"
+"[tools.recipes.sulfur_torch]": "Sulphur torch"

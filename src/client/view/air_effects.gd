@@ -106,14 +106,12 @@ const RAINBOW_EASE := 0.15
 ## biome with `aurora` (Sky.aurora_land) in winter, once the sun's light is gone (Sky.sun_light
 ## under AURORA_DARK.y, full under .x), with clouds thinner than AURORA_CLOUDS.x (none from
 ## .y), nothing falling and no fog; a full moon dims them to AURORA_MOON. Each night is its
-## own (AURORA_NIGHTS): some nights have none, the others are as strong as their roll
-## (AURORA_LEAST..1), and they breathe slowly over AURORA_BREATH seconds. They come and go at
+## own (Clock.northern_lights): some nights have none, the others are as strong as their roll,
+## and they breathe slowly over AURORA_BREATH seconds. They come and go at
 ## AURORA_EASE a second; their curtains fold at AURORA_PACE of their clock a second.
 const AURORA_DARK := Vector2(0.02, 0.12)
 const AURORA_CLOUDS := Vector2(0.4, 0.6)
 const AURORA_MOON := 0.7
-const AURORA_NIGHTS := 0.7
-const AURORA_LEAST := 0.4
 const AURORA_BREATH := 40.0
 const AURORA_EASE := 0.1
 const AURORA_PACE := 1.0
@@ -262,9 +260,8 @@ func _rainbow(delta: float, on: bool, sky, clock, indoor: bool) -> void:
 func _aurora(delta: float, on: bool, sky, clock, indoor: bool) -> void:
 	var want := 0.0
 	var land: float = sky.aurora_land
-	# The night: from the evening to the next morning, the same number on both sides of midnight.
-	var night: int = clock.day + (1 if clock.time_of_day > 0.5 else 0)
-	var roll := _night_roll(night)
+	var night := Clock.night_of(clock.day, clock.time_of_day)
+	var roll := Clock.northern_lights(night)
 	if on and not indoor and land > 0.0 and clock.season == Clock.WINTER and roll > 0.0:
 		want = land * roll
 		want *= 1.0 - smoothstep(AURORA_DARK.x, AURORA_DARK.y, sky.sun_light)
@@ -285,16 +282,6 @@ func _aurora(delta: float, on: bool, sky, clock, indoor: bool) -> void:
 		return
 	aurora_clock = fmod(aurora_clock + delta * AURORA_PACE, 100000.0)
 	_give(view.grade_mat, "aurora", Vector4(snappedf(aurora, 0.01), aurora_clock, view.turn, float(night % 97) * 0.173))
-
-
-## How strong night `night`'s northern lights are (0 none), the same on every client.
-static func _night_roll(night: int) -> float:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(night * 7919 + 17)
-	var a := r.randf()
-	if a > AURORA_NIGHTS:
-		return 0.0
-	return lerpf(AURORA_LEAST, 1.0, r.randf())
 
 
 ## Gives a shader parameter to `mat` only when it changed.
@@ -594,14 +581,14 @@ func _breathe(delta: float, on: bool, sky, clock) -> void:
 
 ## How much the breath of one standing at `feet` steams, 0..1: none in a warm room
 ## (Warmth.warm_room), else by the air where the player is, warmer under a roof
-## (Warmth.ROOF) and by a burning fire (Warmth.fire_heat) as the body feels them.
+## (Warmth.ROOF) and by a burning fire or a lamp that warms (Warmth.fire_heat, lamp_heat) as the body feels them.
 func _breath_at(feet: Vector3, clock) -> float:
 	if not feet.is_finite():
 		return _breath
 	var placed = game.placed
 	if Warmth.warm_room(game.world, placed, feet):
 		return 0.0
-	var air := _air + Warmth.fire_heat(placed, feet)
+	var air := _air + maxf(Warmth.fire_heat(placed, feet), Warmth.lamp_heat(placed, feet))
 	var c := (feet / WorldData.CELL).floor()
 	if game.world != null and game.world.roof_level(int(c.x), int(c.z)) > int(c.y) + 1:
 		air += Warmth.ROOF

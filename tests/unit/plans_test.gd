@@ -6,6 +6,8 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const PlanHistory := preload("res://src/shared/game/plan_history.gd")
 const PLANKS := "materials:planks"
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Territory := preload("res://src/shared/game/territory.gd")
+const Teams := preload("res://src/shared/game/teams.gd")
 
 
 ## One drawing and building with the things it sets down (Plans.put_thing: Placed.ghost_spot).
@@ -19,6 +21,8 @@ func run() -> void:
 	_test_turn_form()
 	_test_flatten()
 	_test_earthwork()
+	_test_legs()
+	_test_into_slope()
 	_test_replace()
 	_test_take_down()
 	_test_stroke_base()
@@ -32,7 +36,10 @@ func run() -> void:
 	_test_roofs_built()
 	_test_copy()
 	_test_copy_openings()
+	_test_copy_sunk()
+	_test_copy_of_demo()
 	_test_copy_reads_back()
+	_test_held_copy()
 	_test_copy_ground()
 	_test_ready_built()
 	_test_ready_blueprints()
@@ -317,7 +324,7 @@ func _test_build_from_chests() -> void:
 			w.set_cell(x, 0, z, Mat.STONE)
 	var placed := Placed.new()
 	placed.world = w
-	placed.territory = ChestsKept.new()
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
 	var plans := Plans.new()
 	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
 	actions.plans = plans
@@ -459,11 +466,10 @@ func _test_flatten() -> void:
 	_check(Plans.best_tool(who, Mat.STONE) == null, "nothing in the bag digs stone")
 
 
-## A figure drawn on uneven ground with `level` levels it as «выровнять» would (the user's
-## item 11 and picks, 2026-11-26): the natural bump in its footprint over its level is dug
-## out (the figure's own cells in it are dug, then built), a dip under it down to solid
-## ground (FLAT_DOWN at most) filled with soil; ground over the figure's top stays (2Б), so it does not hang; a deeper dip is left;
-## a flight only has its dips filled; the eraser takes the earth's ghost with the figure.
+## A figure drawn on uneven ground with `level` (the user's item 11 of 2026-11-26 and picks of 2026-12-22): the natural
+## bump in its footprint over its level is dug out (the figure's own cells in it are dug, then built), under a line only
+## its own cells; over a dip it stands on legs of its own block, so it does not hang; a deeper dip is left; a flight has
+## only its legs; the eraser takes the earth's ghost with the figure. Slopes: _test_legs, _test_into_slope.
 func _test_earthwork() -> void:
 	var w := WorldData.new(40, Vector2i(48, 48))
 	for z in 48:
@@ -494,23 +500,22 @@ func _test_earthwork() -> void:
 		"without levelling the bump blocks the wall and it hangs over the dip")
 	var n := plans.draw(actions, who, "line", a, b, 1, 1, false, 0, true)
 	_check(plans.cells.get(Vector3i(11, 2, 10)) == PLANKS and not plans.cells.has(Vector3i(11, 3, 10))
-		and plans.cells.get(Vector3i(13, 1, 10)) == soil and plans.cells.get(Vector3i(13, 2, 10)) == PLANKS
+		and plans.cells.get(Vector3i(13, 1, 10)) == PLANKS and plans.cells.get(Vector3i(13, 2, 10)) == PLANKS
 		and not plans.cells.has(Vector3i(15, 1, 10)) and not plans.cells.has(Vector3i(15, 0, 10)) and n == 7,
-		"the wall's cell in the bump is drawn, the bump over the wall's top left (2Б), the dip filled, the deep hole left: %s" % [plans.cells])
+		"the wall's cell in the bump is drawn, the bump over the wall's top left, a leg in the dip, the deep hole left: %s" % [plans.cells])
 	var tall := plans.earthwork(actions, who, "line", a, b, Plans.shape("line", a, b, 2))
 	_check(tall.dig.has(Vector3i(11, 3, 10)) and tall.cut.is_empty(), "a wall two high digs the bump to its top")
 	var work := plans.earthwork(actions, who, "line", a, b, Plans.shape("line", a, b, 1))
 	var sorted := plans.sort(actions, who, "line", a, Plans.shape("line", a, b, 1), Mat.index(PLANKS), false, work)
 	_check(sorted.hanging.size() == 0 and sorted.blocked.size() == 0,
-		"what is drawn already is in none; nothing hangs over a filled dip: %s" % [sorted])
-	who.inventory.add(PLANKS, 6)
-	who.inventory.add(soil, 1)
+		"what is drawn already is in none; nothing hangs over a leg: %s" % [sorted])
+	who.inventory.add(PLANKS, 7)
 	who.inventory.add("tools:stone_pickaxe", 1)
 	for i in 20:
 		plans.build(actions, who)
 	_check(w.get_cell(11, 3, 10) == Mat.STONE and w.get_cell(11, 2, 10) == Mat.index(PLANKS)
-		and w.get_cell(13, 1, 10) == Mat.DIRT and w.get_cell(13, 2, 10) == Mat.index(PLANKS),
-		"building digs the wall's cell in the bump, fills the dip and sets the wall")
+		and w.get_cell(13, 1, 10) == Mat.index(PLANKS) and w.get_cell(13, 2, 10) == Mat.index(PLANKS),
+		"building digs the wall's cell in the bump, sets its leg in the dip and the wall")
 	_check(plans.cells.keys().all(func(c: Vector3i) -> bool: return c == Vector3i(15, 2, 10)),
 		"all is built but, maybe, the cell over the deep hole: %s" % [plans.cells])
 	# A square levels the ground inside its walls too; the eraser takes the earth's ghost.
@@ -524,7 +529,7 @@ func _test_earthwork() -> void:
 	_check(not plans.cells.has(Vector3i(22, 2, 22)) and not plans.cells.has(Vector3i(20, 2, 20))
 		and plans.cells.get(Vector3i(22, 6, 22)) == PLANKS,
 		"the eraser takes the figure and its earthwork, a ghost block over it stays")
-	# A flight only fills: the bump at its foot is not cut.
+	# A flight only has legs: the bump at its foot is not cut.
 	w.set_cell(31, 2, 30, Mat.DIRT)
 	w.set_natural(31, 2, 30, true)
 	w.set_cell(33, 1, 30, Mat.AIR)
@@ -532,10 +537,16 @@ func _test_earthwork() -> void:
 	var ramp := WorldData.FORM_RAMP
 	var fw := plans.earthwork(actions, who, "line", Vector3i(30, 2, 30), Vector3i(34, 2, 30),
 		Plans.shape("line", Vector3i(30, 2, 30), Vector3i(34, 2, 30), 3, Vector2.INF, 1, ramp), ramp)
-	_check(fw.cut.is_empty() and fw.dig.is_empty() and fw.fill == [Vector3i(33, 1, 30)],
-		"a flight's dips are filled, the ground over it not cut: %s" % [fw])
-	# A ceiling over walls (built or ghost) fills nothing under it; a floor on a paved path
-	# (natural ground right under the path) still fills its dips.
+	_check(fw.cut.is_empty() and fw.dig.is_empty() and fw.legs == [Vector3i(33, 1, 30)],
+		"a flight stands on legs over a dip, the ground over it not cut: %s" % [fw])
+	# What hangs by its shape stays open underneath: over flat ground nothing is under a band or an upturned flight.
+	for form: int in [ramp | Plans.BAND, WorldData.FORM_STAIRS | Plans.BAND, WorldData.FORM_UPPER, WorldData.FORM_UPPER | Plans.BAND]:
+		for of: int in [Mat.index(PLANKS), Mat.DIRT]:
+			var open := plans.earthwork(actions, who, "line", Vector3i(20, 2, 34), Vector3i(26, 2, 34),
+				Plans.shape("line", Vector3i(20, 2, 34), Vector3i(26, 2, 34), 5, Vector2.INF, 1, form), form, of)
+			_check(open.legs.is_empty() and open.fill.is_empty(), "nothing goes under a flight of form %d over flat ground: %s" % [form, open])
+	# A ceiling over walls (built or ghost) has nothing under it; a floor on a paved path
+	# (natural ground right under the path) still has its legs.
 	for x in range(36, 41):
 		for z in range(36, 41):
 			if x == 36 or x == 40 or z == 36 or z == 40:
@@ -546,7 +557,7 @@ func _test_earthwork() -> void:
 	var lid_a := Vector3i(36, 4, 36)
 	var lid_b := Vector3i(40, 4, 40)
 	var lid := plans.earthwork(actions, who, "plane", lid_a, lid_b, Plans.shape("plane", lid_a, lid_b, 1))
-	_check(lid.fill.is_empty() and lid.cut.is_empty(), "a ceiling over walls fills nothing under it: %s" % [lid])
+	_check(lid.legs.is_empty() and lid.cut.is_empty(), "a ceiling over walls has nothing under it: %s" % [lid])
 	var lid_sorted := plans.sort(actions, who, "plane", lid_a, Plans.shape("plane", lid_a, lid_b, 1),
 		Mat.index(PLANKS), false, lid)
 	_check(lid_sorted.hanging.is_empty() and lid_sorted.fit.size() == 25,
@@ -555,7 +566,7 @@ func _test_earthwork() -> void:
 		plans.cells[c] = PLANKS
 	var ghost_lid := plans.earthwork(actions, who, "plane", Vector3i(41, 4, 36), Vector3i(43, 4, 40),
 		Plans.shape("plane", Vector3i(41, 4, 36), Vector3i(43, 4, 40), 1))
-	_check(ghost_lid.fill.is_empty(), "a ceiling over ghost walls fills nothing: %s" % [ghost_lid])
+	_check(ghost_lid.legs.is_empty(), "a ceiling over ghost walls has nothing: %s" % [ghost_lid])
 	var ghost_sorted := plans.sort(actions, who, "plane", Vector3i(41, 4, 36),
 		Plans.shape("plane", Vector3i(41, 4, 36), Vector3i(43, 4, 40), 1), Mat.index(PLANKS), false, ghost_lid)
 	_check(ghost_sorted.hanging.is_empty(), "nor is a ceiling over ghost walls: %s" % [ghost_sorted.hanging])
@@ -567,8 +578,8 @@ func _test_earthwork() -> void:
 	who.position = Vector3(31.5, 3.0, 41.5) * WorldData.CELL
 	var path := plans.earthwork(actions, who, "plane", Vector3i(30, 3, 40), Vector3i(32, 3, 41),
 		Plans.shape("plane", Vector3i(30, 3, 40), Vector3i(32, 3, 41), 1))
-	_check(path.fill.has(Vector3i(32, 1, 40)) and path.fill.has(Vector3i(32, 2, 40)),
-		"a floor on a paved path still fills the dips under it: %s" % [path])
+	_check(path.legs.has(Vector3i(32, 1, 40)) and path.legs.has(Vector3i(32, 2, 40)),
+		"a floor on a paved path still has its legs: %s" % [path])
 	# Nor is a dip filled before (soil players put, two deep) a structure.
 	w.set_cell(30, 2, 40, Mat.AIR)
 	for y in [1, 2]:
@@ -576,7 +587,119 @@ func _test_earthwork() -> void:
 		w.set_natural(30, y, 41, false)
 	var filled := plans.earthwork(actions, who, "plane", Vector3i(30, 3, 40), Vector3i(32, 3, 41),
 		Plans.shape("plane", Vector3i(30, 3, 40), Vector3i(32, 3, 41), 1))
-	_check(filled.fill.has(Vector3i(32, 1, 40)), "a floor over a dip filled before still fills the dips: %s" % [filled])
+	_check(filled.legs.has(Vector3i(32, 1, 40)), "a floor over a dip filled before still has its legs: %s" % [filled])
+
+
+## A hillside of earth: flat at level 12 up to z 20, then a level lower each cell down to level 4 at z 28.
+func _hillside() -> WorldData:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			for y in clampi(32 - z, 4, 12):
+				w.set_cell(x, y, z, Mat.DIRT if y > 0 else Mat.STONE)
+				w.set_natural(x, y, z, true)
+	return w
+
+
+## A figure drawn out from a slope stands on legs of its own block (Plans.earthwork; the user's pick, 2026-12-22):
+## solid under walls and a room, posts under the edges of a floor, whose rim closes only a gap one level high; through
+## water; none where it joins a house; a drop deeper than DOWN_MOST is left; loose ground gets a heap of soil. The legs
+## are built as whole blocks, go with the figure under the eraser and stay legs through a save.
+func _test_legs() -> void:
+	var w := _hillside()
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var plans := Plans.new()
+	actions.plans = plans
+	var who := Who.new()
+	who.position = Vector3(13.5, 12.0, 19.5) * WorldData.CELL
+	who.item = PLANKS
+	var block := Mat.index(PLANKS)
+	var a := Vector3i(10, 12, 18)
+	var b := Vector3i(17, 12, 26)
+	var work_of := func(kind: String, height: int, of: int) -> Dictionary:
+		return plans.earthwork(actions, who, kind, a, b, Plans.shape(kind, a, b, height), 0, of)
+	var floor: Dictionary = work_of.call("plane", 1, block)
+	_check(floor.cut.is_empty() and floor.fill.is_empty() and floor.legs.size() == 24, "a floor's posts: %s" % [floor.legs])
+	for post: Array in [[10, 21, 1], [10, 22, 2], [10, 23, 0], [10, 26, 6], [14, 26, 6], [17, 26, 6], [13, 26, 0], [13, 22, 0]]:
+		var tall: int = floor.legs.filter(func(c: Vector3i) -> bool: return c.x == post[0] and c.z == post[1]).size()
+		_check(tall == post[2], "a leg %d high at %d, %d: %d" % [post[2], post[0], post[1], tall])
+	var sorted := plans.sort(actions, who, "plane", a, Plans.shape("plane", a, b, 1), block, false, floor)
+	_check(sorted.hanging.is_empty() and sorted.blocked.is_empty() and sorted.legs.size() == 24,
+		"a floor on its posts does not hang: %s" % [sorted.hanging])
+	_check(work_of.call("cube", 5, block).legs.size() == 78 and work_of.call("square", 3, block).legs.size() == 78,
+		"a room and walls stand on a solid foundation all round")
+	var line := plans.earthwork(actions, who, "line", a, Vector3i(10, 12, 26), Plans.shape("line", a, Vector3i(10, 12, 26), 3), 0, block)
+	_check(line.legs.size() == 21, "a wall down the slope stands on its foundation: %d" % line.legs.size())
+	var heap: Dictionary = work_of.call("plane", 1, Mat.DIRT)
+	_check(heap.legs.is_empty() and heap.fill.size() == 8 * (1 + 2 + 3 + 4), "earth lies on a heap at most four high: %d" % heap.fill.size())
+	# Deeper than DOWN_MOST: a hole eight levels deep takes a leg, one of nine is left.
+	for hole: Array in [[30, 8], [31, 9]]:
+		for y in range(12 - hole[1], 12):
+			w.set_cell(hole[0], y, 10, Mat.AIR)
+	var over := plans.earthwork(actions, who, "line", Vector3i(29, 12, 10), Vector3i(32, 12, 10),
+		Plans.shape("line", Vector3i(29, 12, 10), Vector3i(32, 12, 10), 1), 0, block)
+	_check(over.legs.size() == 8 and over.legs[0].x == 30, "a leg reaches %d levels down, no deeper: %s" % [Plans.DOWN_MOST, over.legs])
+	# Water is no ground; the wall of a house beside the floor holds that side of it, a wall there keeps its foundation.
+	for x in range(20, 24):
+		for y in range(4, 9):
+			w.set_cell(x, y, 28, Mat.WATER)
+	var pier := plans.earthwork(actions, who, "line", Vector3i(20, 9, 28), Vector3i(23, 9, 28),
+		Plans.shape("line", Vector3i(20, 9, 28), Vector3i(23, 9, 28), 1), 0, block)
+	_check(pier.legs.size() == 20, "legs go down through water to its bed: %d" % pier.legs.size())
+	for z in range(18, 27):
+		w.set_cell(9, 12, z, block)
+		w.set_natural(9, 12, z, false)
+	floor = work_of.call("plane", 1, block)
+	_check(floor.legs.size() == 15 and not floor.legs.any(func(c: Vector3i) -> bool: return c.x == 10),
+		"a floor joined to a house needs no posts on that side: %s" % [floor.legs])
+	_check(work_of.call("square", 1, block).legs.size() == 78, "walls beside a house keep their foundation")
+	for z in range(18, 27):
+		w.set_cell(9, 12, z, Mat.AIR)
+	# Drawn, saved and read back, taken off, built.
+	_check(plans.draw(actions, who, "plane", a, b, 1, 1, false, 0, true) == 72 + 24 and plans.form_at(Vector3i(10, 6, 26)) == 0
+		and plans.legs_under(Vector3i(10, 12, 26)).size() == 6, "the floor and its posts are drawn")
+	var kept := Plans.new()
+	kept.from_list(JSON.parse_string(JSON.stringify(plans.to_list())))
+	_check(kept.cells == plans.cells and kept.legs_under(Vector3i(14, 12, 26)).size() == 6, "legs stay legs through a save")
+	_check(plans.draw(actions, who, "plane", a, b, 1, 1, true) == 96 and plans.cells.is_empty() and plans.forms.is_empty(),
+		"the eraser takes the legs with the figure: %s" % [plans.cells])
+	var near := Vector3i(10, 12, 23)
+	who.position = Vector3(12.5, 12.0, 21.5) * WorldData.CELL
+	plans.draw(actions, who, "plane", a, near, 1, 1, false, 0, true)
+	who.inventory.add(PLANKS, 20)
+	for i in 40:
+		plans.build(actions, who)
+	_check(plans.cells.is_empty() and w.get_cell(10, 9, 23) == block and w.form_at(10, 9, 23) == 0 and w.get_cell(10, 11, 22) == Mat.AIR,
+		"the posts are built as whole blocks, the rim between them open: %s" % [plans.cells])
+
+
+## A figure drawn into a slope: the natural ground over its footprint is cut to the open sky (the user's pick, 2026-12-22,
+## in place of 2Б) where it stands at most FLAT_UP levels over the figure's level; a higher hill stays over the figure's
+## top; a wall alone cuts only its own cells.
+func _test_into_slope() -> void:
+	var w := _hillside()
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var plans := Plans.new()
+	actions.plans = plans
+	var who := Who.new()
+	who.position = Vector3(13.5, 5.0, 26.5) * WorldData.CELL
+	who.item = PLANKS
+	var block := Mat.index(PLANKS)
+	var a := Vector3i(10, 4, 27)
+	var b := Vector3i(14, 4, 20)
+	var work := plans.earthwork(actions, who, "plane", a, b, Plans.shape("plane", a, b, 1), 0, block)
+	# Over the figure's own cells the ground is from 0 (z 27) to 7 (z 20) levels high.
+	_check(work.dig.size() == 5 * 8 and work.cut.size() == 5 * (7 * 8 / 2) and work.legs.is_empty(),
+		"a floor into a slope cuts the ground over it whole: %d, %d" % [work.dig.size(), work.cut.size()])
+	var sorted := plans.sort(actions, who, "plane", a, Plans.shape("plane", a, b, 1), block, false, work)
+	_check(sorted.fit.size() == 40 and sorted.blocked.is_empty(), "and lies there whole: %s" % [sorted.blocked])
+	for x in range(10, 15):
+		w.set_cell(x, 12, 20, Mat.DIRT)
+		w.set_natural(x, 12, 20, true)
+	work = plans.earthwork(actions, who, "plane", a, b, Plans.shape("plane", a, b, 1), 0, block)
+	_check(work.cut.size() == 5 * (6 * 7 / 2) and work.dig.size() == 40, "a hill over %d levels high stays over it: %d" % [Plans.FLAT_UP, work.cut.size()])
+	var wall := plans.earthwork(actions, who, "line", a, Vector3i(10, 4, 20), Plans.shape("line", a, Vector3i(10, 4, 20), 2), 0, block)
+	_check(wall.cut.is_empty() and wall.dig.size() == 8 + 7, "a wall cuts only its own cells: %s" % [wall])
 
 
 ## Replacing the material (the user's idea 6, 2026-11-26): a stroke over a wall players built
@@ -1144,15 +1267,6 @@ func _test_undo() -> void:
 		"a step far off is not done; it waits, and the player is told")
 
 
-## Land whose chests in its claim (cells with x of 30 and more) are someone else's.
-class ChestsKept:
-	func claim_at(c: Vector3i) -> Dictionary:
-		return {"by": 9} if c.x >= 30 else {}
-
-	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
-		return claim.is_empty() or action != "chests"
-
-
 ## A roof over a rectangle (Plans.roof, backlog 2з item 6): a shed, a gable, a hipped roof of
 ## ramps rising a level a cell, its gable ends walled in; drawn on walls and built.
 func _test_roofs() -> void:
@@ -1409,6 +1523,61 @@ func _test_copy_openings() -> void:
 	_check(wrong.is_empty(), "turned any way and mirrored it is laid whole and built: %s" % [wrong])
 
 
+## A copy of a floor that lies in the ground, in place of its top, goes into the ground again however big the floor is
+## (its inner cells have no ground beside them), of one on the ground onto it. What no one sets down (a drum lying in the
+## demo world) is left out, or the server would refuse the whole copy.
+func _test_copy_sunk() -> void:
+	for level in [SOIL, SOIL + 1]:
+		var w := _soil(24)
+		for x in range(6, 18):
+			for z in range(6, 14):
+				w.set_cell(x, level, z, Mat.index(PLANKS))
+		var placed := _placed(w)
+		placed.put("tools:drum", Vector3i(8, level + 1, 8))
+		placed.put("tools:chest", Vector3i(12, level + 1, 8))
+		var got := Plans.capture(w, placed, null, Vector3i(5, SOIL, 5), Vector3i(18, SOIL, 14))
+		var packed := Plans.pack(got)
+		_check(got.blocks.size() == 96 and got.sunk == SOIL + 1 - level and got.things.map(func(t: Array) -> String: return t[0]) == ["tools:chest"]
+			and not Plans.read_copy(packed[0], packed[1], packed[2], placed).is_empty(),
+			"a floor %s copied: %d levels in the ground, things %s" % ["in the ground" if level == SOIL else "on it", got.sunk, got.things])
+
+
+## Houses of the demo world copied as a player does, the box drawn round their eaves: each goes into the ground as it
+## stood and is built to its last block and thing, its stairs (a thing no one can make until 2026-12-22) blocks climbed.
+func _test_copy_of_demo() -> void:
+	var gen = load("res://src/shared/world/demo_world.gd").new(WorldStore.DEMO_SEED, 48, {})
+	var w: WorldData = gen.world
+	var things: Array = gen.plan_things()
+	var wrong: Array = []
+	for use: String in ["home", "inn", "bell_tower"]:
+		var h: Dictionary = gen.parts.filter(func(p: Dictionary) -> bool: return p.get("use", "") == use and p.storeys > 1)[0]
+		var box: Rect2i = h.box
+		gen.generate_area(WorldData.chunk_key(box.position.x, box.position.y), WorldData.chunk_key(box.end.x, box.end.y) + Vector2i.ONE)
+		var placed := _placed(w)
+		for t: Array in things:
+			if box.has_point(Vector2i(t[1].x, t[1].z)):
+				placed.put_plan(t)
+		var level: int = gen.ground_at(box.get_center().x, box.get_center().y)
+		var got := Plans.capture(w, placed, null, Vector3i(box.position.x, level, box.position.y),
+			Vector3i(box.end.x - 1, level, box.end.y - 1))
+		var packed := Plans.pack(got)
+		var copy := Plans.read_copy(packed[0], packed[1], packed[2], placed)
+		if copy.is_empty():
+			wrong.append("%s refused" % use)
+			continue
+		var laid := _setting(_soil(maxi(got.size.x, got.size.z) + 20))
+		laid.plans.paste(laid.actions, laid.who, Vector3i(10, SOIL + 1 - int(got.sunk), 10), copy, true, int(got.sunk))
+		var steps := {}
+		for c: Vector3i in laid.plans.cells:
+			if laid.plans.form_at(c) & 3 == WorldData.FORM_STAIRS:
+				steps[c] = laid.plans.form_at(c) >> 2 & 3
+		var left := _build_out(laid)
+		if got.sunk != 1 or not left.is_empty() or steps.is_empty() or not laid.who.said.is_empty():
+			wrong.append("%s: %d levels in the ground, %d steps, left %s, said %s" % [use, got.sunk, steps.size(), left, laid.who.said])
+		wrong.append_array(_unclimbed(laid.world, steps).map(func(f: String) -> String: return "%s: no way up its %s" % [use, f]))
+	_check(wrong.is_empty(), "houses copied from the demo world are laid as they stood and built to the end: %s" % [wrong])
+
+
 ## Whatever a copy takes the server reads back (Plans.read_copy): every thing that can be set down, by itself, set any
 ## way round, the copy turned any way and mirrored, its cells where the copy says.
 func _test_copy_reads_back() -> void:
@@ -1460,6 +1629,100 @@ func _test_copy_reads_back() -> void:
 		"one as high as a copy holds is taken")
 
 
+## What a copy held finds at a cell (BuildMode._found_at), as the server lays it: the piles its «down» blocks stand on
+## (Plans.piles, founded), and the cells it cannot go on (Plans.unfit). A ready blueprint standing on the ground is the
+## very copy it was: a new one at each asking kept its ghost from ever being meshed under the finger (2026-12-22).
+func _test_held_copy() -> void:
+	# Soil up to level 4, a trench with water at its bottom across it, a bank two levels higher beside.
+	var w := _flat(64)
+	for z in 64:
+		for x in 64:
+			var trench := x >= 26 and x < 30
+			for y in range(1, 2 if trench else 7 if x >= 36 else 5):
+				w.set_cell(x, y, z, Mat.DIRT)
+			if trench:
+				w.set_cell(x, 2, z, Mat.WATER)
+	var placed := _placed(w)
+	var house := Plans.ready_copy(Blueprints.get_record("core:house"), 1, {}, false, placed)
+	var on_ground := Vector3i(8, 5 - int(house.sunk), 8)
+	_check(is_same(Plans.founded(w, house, on_ground), house), "a blueprint standing on the ground is the same copy, not a new one")
+	var wrong: Array = []
+	for r: Dictionary in Blueprints.ALL:
+		for turn in [0, 1]:
+			var copy := Plans.turned(Plans.ready_copy(r, 1, {}, false, placed), turn, placed)
+			if turn == 1:
+				copy = Plans.mirrored(copy, placed)
+			var at := Vector3i(22, 5 - int(copy.sunk), 8)
+			var laid := Plans.founded(w, copy, at)
+			var item_at := {}
+			for e: Array in copy.blocks:
+				item_at[e[0]] = e[1]
+			var piles: Array = laid.blocks.slice(copy.blocks.size())
+			for e: Array in piles:
+				# Each pile goes on down the block over it, through air and water, never into the copy's own blocks.
+				var m := w.get_cell(at.x + e[0].x, at.y + e[0].y, at.z + e[0].z)
+				if item_at.has(e[0]) or item_at.get(e[0] + Vector3i.UP) != e[1] or m != Mat.AIR and m != Mat.WATER:
+					wrong.append([r.id, turn, e])
+				item_at[e[0]] = e[1]
+			for e: Array in copy.down:
+				var under: Vector3i = e[0]
+				while item_at.has(under - Vector3i(0, 1, 0)):
+					under.y -= 1
+				if w.get_cell(at.x + under.x, at.y + under.y - 1, at.z + under.z) in [Mat.AIR, Mat.WATER] and e[0].y - under.y < Plans.DOWN_MOST:
+					wrong.append([r.id, turn, "hangs", e])
+			if r.id == "core:house" and piles.is_empty():
+				wrong.append([r.id, turn, "no piles over the trench"])
+	_check(wrong.is_empty(), "the piles go from the «down» blocks to the ground, turned and mirrored too: %s" % [wrong.slice(0, 5)])
+	# Red are just the cells the server leaves out: in the bank, by a chest set down or in the blueprint, on another's land.
+	placed.put("tools:chest", Vector3i(20, 5, 11))
+	w.ladders[Vector3i(21, 6, 12)] = 0
+	var land := Territory.new()
+	land.rules = Rules.new()
+	land.teams = Teams.new()
+	land.add_claim(7, {"cell": Vector3i(24, 5, 14)}, "Anya")
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Builder.new()
+	who.placed = placed
+	who.position = Vector3(22.5, 5.0, 20.5) * WorldData.CELL
+	var red_ever := 0
+	for id: String in ["core:house", "core:bridge", "core:inn", "core:cellar"]:
+		for turn in 2:
+			var copy := Plans.turned(Plans.ready_copy(Blueprints.get_record(id), 1, {}, false, placed), turn, placed)
+			for at: Vector3i in [Vector3i(17, 5 - int(copy.sunk), 8), Vector3i(29, 5 - int(copy.sunk), 9), Vector3i(40, 3, 9)]:
+				for claimed in [false, true]:
+					actions.territory = land if claimed else null
+					var plans := Plans.new()
+					actions.plans = plans
+					plans.add_thing("tools:chest", Vector3i(23, 6, 12), 0, [Vector3i(23, 6, 12)])
+					var laid := Plans.founded(w, copy, at)
+					var red := plans.unfit(actions, who, at, laid)
+					plans.paste(actions, who, at, Plans.laid_copy(laid), false, int(copy.sunk))
+					var left: Array[Vector3i] = []
+					for e: Array in laid.blocks:
+						var c: Vector3i = at + e[0]
+						if not plans.cells.has(c) and w.get_cell(c.x, c.y, c.z) != Mat.index(Items.get_item(e[1]).get("place", "")):
+							left.append(c)
+					red.sort()
+					left.sort()
+					red_ever += red.size()
+					if red != left:
+						wrong.append([id, turn, at, claimed, red.size(), left.size()])
+	_check(wrong.is_empty() and red_ever > 0, "the red cells of a copy held are those not laid: %s" % [wrong.slice(0, 5)])
+	# Built, it is no bar to itself; past the reach the far cells are red.
+	actions.territory = null
+	var bare := Plans.new()
+	for e: Array in house.blocks:
+		var c: Vector3i = on_ground + e[0]
+		w.set_cell(c.x, c.y, c.z, Mat.index(Items.get_item(e[1]).get("place", "")))
+		w.set_form(c.x, c.y, c.z, e[2])
+	_check(bare.unfit(actions, who, on_ground, house).is_empty(), "a copy held over the same building has no red cell")
+	who.position = Vector3(8.0 + Plans.PLAN_REACH + 2.0, 5.0, 10.0) * WorldData.CELL
+	var far := {}
+	for c: Vector3i in bare.unfit(actions, who, on_ground + Vector3i(0, 20, 0), house):
+		far[c.x] = true
+	_check(far.has(8) and far.has(9) and not far.has(12), "the cells past the reach are red, those within are not: %s" % [far.keys()])
+
+
 ## The ground under a copy laid with it levelled (Plans.paste, `level`): the copy goes into it only under its own cells,
 ## so the lawn round four posts sunk a level stays; a room dug into it keeps its chest; a bump goes whole over a low
 ## copy, a high hill stays over it; a dip under it is filled.
@@ -1509,7 +1772,8 @@ func _test_copy_ground() -> void:
 
 
 ## Each of the ready blueprints, furnished, turned and mirrored one way or another, is laid whole on natural ground (the
-## water's over a stream) and built to its last block and thing, each where it was drawn.
+## water's over a stream) and built to its last block and thing, each where it was drawn; a body climbs its ladders and
+## walks up its stairs.
 func _test_ready_built() -> void:
 	var wrong: Array = []
 	for i in Blueprints.ALL.size():
@@ -1522,20 +1786,54 @@ func _test_ready_built() -> void:
 		var laid := _setting(w)
 		laid.who.skills = Levels.new()
 		laid.who.skills.at = 10
-		laid.plans.lay_ready(laid.actions, laid.who, Vector3i(4, SOIL + 1 - int(got.sunk), 4), r.id, i % 4, i % 3 == 0, 1, {}, true, true)
+		# The steps of the embankment go down into the stream, east of it.
+		var turn := 3 if r.id == "core:embankment" else i % 4
+		laid.plans.lay_ready(laid.actions, laid.who, Vector3i(4, SOIL + 1 - int(got.sunk), 4), r.id, turn, i % 3 == 0, 1, {}, true, true)
 		laid.who.skills = null
 		if not laid.who.said.is_empty() or laid.plans.things.size() < got.things.size():
 			wrong.append("%s: %d of %d things laid, %s" % [r.id, laid.plans.things.size(), got.things.size(), laid.who.said])
 		var drawn: Dictionary = laid.plans.cells.duplicate()
+		var forms := {}
+		var steps := {}
+		for c: Vector3i in drawn:
+			forms[c] = laid.plans.form_at(c)
+			if forms[c] & 3 == WorldData.FORM_STAIRS:
+				steps[c] = forms[c] >> 2 & 3
 		var left := _build_out(laid)
 		if not left.is_empty():
 			wrong.append("%s: %s left of %d cells" % [r.id, left, drawn.size()])
+		wrong.append_array(_ladders_wrong(laid).map(func(l: String) -> String: return "%s: ladder at %s" % [r.id, l]))
 		for c: Vector3i in drawn:
 			var block := Mat.index(Items.get_item(drawn[c]).get("place", "")) if drawn[c] != Plans.CUT else Mat.AIR
-			if block >= 0 and w.get_cell(c.x, c.y, c.z) != block:
-				wrong.append("%s: %s at %s" % [r.id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], c])
+			if block >= 0 and (w.get_cell(c.x, c.y, c.z) != block or w.form_at(c.x, c.y, c.z) != forms[c]):
+				wrong.append("%s: %s of form %d at %s" % [r.id, Mat.IDS[w.get_cell(c.x, c.y, c.z)], w.form_at(c.x, c.y, c.z), c])
 				break
-	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end: %s" % [wrong])
+		for e: Dictionary in laid.who.placed.things:
+			laid.who.placed.swing(laid.who, e)
+		wrong.append_array(_unclimbed(w, steps).map(func(f: String) -> String: return "%s: no way up its %s" % [r.id, f]))
+	_check(wrong.is_empty(), "every ready blueprint is laid whole and built to its end, its stairs and ladders climbed with the furniture in: %s" % [wrong])
+
+
+## The ladders of the building built from `laid` (_setting) that do not do, its doors and hatches open meanwhile: the
+## stick alone does not take a body up and down them (_ladders_barred), or held on a moment at the top it walks the
+## body off an edge.
+func _ladders_wrong(laid: Dictionary) -> Array:
+	var placed: Placed = laid.who.placed
+	if laid.world.ladders.is_empty():
+		return []
+	# Out of the doorways, or a door would not shut.
+	laid.who.position = Vector3(1.5, SOIL + 1.0, 1.5) * WorldData.CELL
+	var doors := placed.things.filter(func(e: Dictionary) -> bool: return Placed.is_door(e) and not e.open)
+	for e: Dictionary in doors:
+		placed.swing(laid.who, e)
+	var out := _ladders_barred(laid.world)
+	for l: Array in _ladders(laid.world):
+		var at: Vector3 = _up_ladder(laid.world, l, (l[1] - l[0].y) / Body.CLIMB_SPEED + 0.8)[1]
+		if at.y < l[1]:
+			out.append("%s: held on, the stick leads off an edge to %s" % [l[0], at])
+	for e: Dictionary in doors:
+		placed.swing(laid.who, e)
+	return out
 
 
 ## The top level of the natural ground of _soil.

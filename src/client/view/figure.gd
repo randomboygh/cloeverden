@@ -17,8 +17,9 @@ extends RefCounted
 ## "left" or "right"}, a thing being {} for an empty hand, {"sprite": the path of its
 ## sheet, "anim": the work it is used with} or {"icon": the name it is kept by,
 ## "picture": its Image (null: a lump), "anim"}, `"trail": true` for one that leaves
-## a trail as its work swings it (an item's `trail`) and `"light": true` for one that
-## gives light (its flame burns at its brightest pixel, SpriteSheet.spots).
+## a trail as its work swings it (an item's `trail`), `"light": true` for one that
+## gives light (its flame burns at its brightest pixel, SpriteSheet.spots) and `"until": n`
+## for one thrown: from frame n of its work on the hand is empty (Player.throw).
 
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
@@ -39,6 +40,9 @@ const PART := 10
 const SWAPS_MAX := 12
 
 static var _data := {}
+## What is kept of the layers' pictures, by name: the cells cut out of each (_cell), their pixels squeezed, empty where
+## nothing is drawn. Whole a picture takes 4 MB, its cells 15 KB, and those of every look shown stay: the player's own
+## nine, the others' clothes, all that was tried on before the mirror (245 pictures took a gigabyte, 2026-12-23).
 static var _layers := {}
 ## The hands' places (see anchors), by form.
 static var _anchors := {}
@@ -60,17 +64,20 @@ var shows := true
 ## Whether the columns of the deaths are made (player.yaml `falls`): only the player's own
 ## figure lies dead (others' are gone at death).
 var falls := true
-## How many of the sheet's first columns are made, 0 for all: a picture that shows the standing
-## frames alone (FigurePreview, `idle`'s columns) asks for those, a sheet as narrow and a small
-## part of the work (no sleeper, no falls: their columns lie past them). Set before the first step.
+## How many of the sheet's columns are made, from column `first` on, 0 for all: a picture that shows the standing
+## frames alone (FigurePreview, `idle`'s columns) asks for those, a throw (Player.throw) for those of its work, a
+## sheet as narrow and a small part of the work (no sleeper, no falls). Set before the first step.
 var only := 0
+var first := 0
 var image: Image
 ## The body's form the look is drawn in (form_of).
 var _form: String
 var _img: Image
-## The next part to put together, PART frames of a row; -1 before the sheets of the
-## things are loaded.
+## The next part to put together, PART frames of a row; -1 before the pictures (_read)
+## and the sheets of the things are loaded.
 var _part := -1
+## The pictures whole, by the layer's name, of the layers with cells not cut out yet (_cell).
+var _wholes := {}
 ## By hand as the figure is drawn (the right one in use): what it holds, and its sheet
 ## or its icon turned each way (icon_turns).
 var _things := {}
@@ -120,32 +127,73 @@ static func data() -> Dictionary:
 	return _data
 
 
-## Loads the figure's pictures ahead, so a sheet later only puts them together.
-static func prepare(worn: Array) -> void:
-	var f := form_of(worn)
-	for name in worn:
-		layer(name)
-	layer(in_form(data().fists, f))
-	for key: String in ["oar", "oar_back"]:
-		if data().get(key, "") != "":
-			layer(in_form(data()[key], f))
-	if data().get("trail", "") != "":
-		layer(data().trail)
-	anchors(f)
-
-
-## The picture of layer `name` of the figure: a picture of player/ (`hair/<style>` in
-## its folder; `forms/<form>/<layer>` a layer of a form, see in_form), or the path of
-## one (clothes worn, see dressed).
+## The picture of layer `name` of the figure, read from its file: a picture of player/
+## (`hair/<style>` in its folder; `forms/<form>/<layer>` a layer of a form, see in_form),
+## or the path of one (clothes worn, see dressed).
 static func layer(name: String) -> Image:
-	name = name.trim_prefix(AFTER_FISTS)
-	if not _layers.has(name):
-		var path := name if name.ends_with(".png") else "%s/player/%s.png" % [SPRITES, name]
-		if name.begins_with("forms/"):
-			var parts := name.split("/")
-			path = _form_path("%s/player/" % SPRITES, parts[2], parts[1], ".png")
-		_layers[name] = _picture(path)
-	return _layers[name]
+	var path := name if name.ends_with(".png") else "%s/player/%s.png" % [SPRITES, name]
+	if name.begins_with("forms/"):
+		var parts := name.split("/")
+		path = _form_path("%s/player/" % SPRITES, parts[2], parts[1], ".png")
+	return _picture(path)
+
+
+## Reads what the sheet needs and is not there yet, a thing a call: the picture of a layer it takes cells of that are
+## not cut out, or the marks of the hands. False when nothing is missing.
+func _read() -> bool:
+	var names := look.map(func(name: String) -> String: return name.trim_prefix(AFTER_FISTS))
+	for key: String in ["oar_back", "oar", "fists"]:
+		if data().get(key, "") != "":
+			names.append(in_form(data()[key], _form))
+	if _things.values().any(func(thing: Dictionary) -> bool: return thing.get("trail", false)) and data().get("trail", "") != "":
+		names.append(data().trail)
+	for name: String in names:
+		if not _wholes.has(name) and not _is_cut(name):
+			_wholes[name] = layer(name)
+			return true
+	if not _anchors.has(_form):
+		anchors(_form)
+		return true
+	return false
+
+
+## Whether all the cells of layer `name` the sheet takes are cut out.
+func _is_cut(name: String) -> bool:
+	var cells: Dictionary = _layers.get(name, {})
+	for part in range(target.first / PART, (target.first + target.columns - 1) / PART + 1):
+		for row in target.directions.size():
+			if not cells.has(Vector2i(part, row)):
+				return false
+	return true
+
+
+## Cell `at` of layer `name` (which PART frames of a row, and the row), null where nothing is drawn in it: cut out of the
+## picture the first time a sheet takes it.
+func _cell(name: String, at: Vector2i) -> Image:
+	var size := Vector2i(target.frame_size.x * PART, target.frame_size.y)
+	var cells: Dictionary = _layers.get_or_add(name, {})
+	if not cells.has(at):
+		if not _wholes.has(name):
+			_wholes[name] = layer(name)
+		var img: Image = _wholes[name].get_region(Rect2i(at * size, size))
+		cells[at] = PackedByteArray() if img.is_invisible() else img.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var pixels: PackedByteArray = cells[at]
+	if pixels.is_empty():
+		return null
+	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8,
+			pixels.decompress(size.x * size.y * 4, FileAccess.COMPRESSION_ZSTD))
+
+
+## Draws columns c0..c1 (not included) of row `src` of layer `name` over `strip`, which begins with column c0.
+func _put_layer(strip: Image, name: String, src: int, c0: int, c1: int) -> void:
+	var size := target.frame_size
+	for part in range(c0 / PART, (c1 - 1) / PART + 1):
+		var cell := _cell(name, Vector2i(part, src))
+		if cell == null:
+			continue
+		var from := maxi(c0, part * PART)
+		var to := mini(c1, (part + 1) * PART)
+		strip.blend_rect(cell, Rect2i((from - part * PART) * size.x, 0, (to - from) * size.x, size.y), Vector2i((from - c0) * size.x, 0))
 
 
 ## The body's form of `looks` (Looks: its build and figure), "" for the plain one the
@@ -198,6 +246,9 @@ const OVER := ["head", "ornament"]
 const LAST := ["wrists"]
 ## The mark of a layer of a look drawn over the fists (a bracelet on a hand in front).
 const AFTER_FISTS := "+"
+## What the second picture of a thing with sleeves is called after its look (`<look>_sleeves.png`): the sleeves of the arms
+## in front, over the fists.
+const SLEEVES := "_sleeves"
 
 
 ## The look of a figure wearing `gear` (Inventory.gear): the naked layers with the
@@ -222,6 +273,7 @@ static func dressed(gear: Dictionary, looks := {}) -> Array:
 		out += _look_layer("face/" + look.on_face)
 	for on in OVER:
 		out += _worn_layer(str(gear.get(on, "")), f)
+	out += _worn_layer(str(gear.get("body", "")), f, SLEEVES).map(func(p: String) -> String: return AFTER_FISTS + p)
 	for on in LAST:
 		out += _worn_layer(str(gear.get(on, "")), f).map(func(p: String) -> String: return AFTER_FISTS + p)
 	return out
@@ -349,13 +401,14 @@ static func paint(material: ShaderMaterial, looks: Dictionary, gear := {}, dyes 
 	material.set_shader_parameter("swap_to", to)
 
 
-static func _worn_layer(id: String, form := "") -> Array:
+## The picture of worn thing `id` in body `form`, [] when it shows nothing: `part` SLEEVES its sleeves' one.
+static func _worn_layer(id: String, form := "", part := "") -> Array:
 	var item := Items.get_item(id) if id != "" else {}
 	if item.get("look", "") == "":
 		return []
-	var path := Content.asset(item, "sprites/worn/%s.png" % item.look)
+	var path := Content.asset(item, "sprites/worn/%s%s.png" % [item.look, part])
 	if form != "":
-		path = _form_path(path.get_base_dir() + "/", item.look, form, ".png", true)
+		path = _form_path(path.get_base_dir() + "/", item.look + part, form, ".png", true)
 	return [path] if Content.exists(path) else []
 
 
@@ -470,14 +523,25 @@ static func _turned(img: Image, a: int) -> Image:
 	return out
 
 
-## The work playing in column `col` of the sheet and its frame there, or ["", 0].
-static func work_at(col: int) -> Array:
-	var works: Dictionary = data().works
-	for kind in works:
-		var c: Array = works[kind].columns
-		if c.has(col):
-			return [kind, c.find(col)]
-	return ["", 0]
+## The frame of work `kind` (player.yaml `works`) drawn in column `col` of the sheet, -1 for none. Two works may
+## share their columns (`slash` and `throw`).
+static func work_frame(kind: String, col: int) -> int:
+	var work: Dictionary = data().works.get(kind, {})
+	return -1 if work.is_empty() else (work.columns as Array).find(col)
+
+
+## Where the hand in use is in frame `i` of work `kind` of a figure in look `worn` holding `hands`, facing
+## `dir`: its pixel in the frame, the frame's middle where none is marked. With the left hand in use it is the
+## opposite direction's mirrored, as the frame is (_put_row).
+static func hand_in(worn: Array, hands: Dictionary, dir: String, kind: String, i: int) -> Vector2i:
+	var d := data()
+	var size := Vector2i(d.frame[0], d.frame[1])
+	var left: bool = hands.get("active", "right") == "left"
+	var row := maxi(0, d.directions.find(opposite(dir) if left else dir))
+	var mark: Dictionary = anchors(form_of(worn))[row][int(d.works[kind].columns[i])].right
+	if mark.is_empty():
+		return size / 2
+	return Vector2i(size.x - 1 - mark.at.x, mark.at.y) if left else mark.at
 
 
 ## The direction mirrored east to west.
@@ -492,27 +556,31 @@ static func _picture(path: String) -> Image:
 	return img
 
 
-## Does a little of the building: first the sheets of the things held, then a part of
-## a row of the sheet. True when the sheet is done.
+## Does a little of the building: first the pictures not read yet, one a step, then the
+## sheets of the things held, then a part of a row of the sheet. True when the sheet is done.
 func step() -> bool:
 	if _part < 0:
+		if only > 0 and only < target.columns:
+			target.columns = only
+			target.first = first
 		var swap: bool = held.get("active", "right") == "left"
 		for hand in ["left", "right"]:
-			var thing: Dictionary = held.get(_other(hand) if swap else hand, {})
-			_things[hand] = thing
+			_things[hand] = held.get(_other(hand) if swap else hand, {})
+		if _read():
+			return false
+		for hand in ["left", "right"]:
+			var thing: Dictionary = _things[hand]
 			if thing.has("sprite"):
 				_sheets[hand] = held_sheet(thing.sprite)
 			elif thing.has("icon"):
 				_turns[hand] = icon_turns(thing.icon, thing.get("picture"))
-		if only > 0 and only < target.columns:
-			target.columns = only
 		_img = Image.create_empty(target.image_size().x, target.image_size().y, false, Image.FORMAT_RGBA8)
 		_part = 0
 		return false
 	var parts := ceili(target.columns / float(PART))
-	var c0 := (_part % parts) * PART
+	var c0 := target.first + (_part % parts) * PART
 	if _part < parts * target.directions.size():
-		_put_row(_part / parts, c0, mini(c0 + PART, target.columns))
+		_put_row(_part / parts, c0, mini(c0 + PART, target.first + target.columns))
 		_part += 1
 		if _part < parts * target.directions.size():
 			return false
@@ -551,7 +619,7 @@ func _lay_down() -> void:
 		return
 	var size := target.frame_size
 	var col: int = d.animations.sleep.frames[0]
-	if col >= target.columns:
+	if only > 0 or col >= target.columns:
 		return
 	var standing := _compose(maxi(0, target.directions.find("s")), col, col + 1)
 	if held.get("active", "right") == "left":
@@ -788,7 +856,7 @@ func _put_row(row: int, c0: int, c1: int) -> void:
 	for col: int in _row_tips:
 		var tip: Vector2i = _row_tips[col]
 		target.tips[Vector2i(col, row)] = Vector2i(size.x - 1 - tip.x, tip.y) if swap else tip
-	_img.blit_rect(strip, whole, Vector2i(c0 * size.x, row * size.y))
+	_img.blit_rect(strip, whole, Vector2i((c0 - target.first) * size.x, row * size.y))
 
 
 ## The trail of what the hand in use swings, in its work's frames of columns c0..c1 (not
@@ -800,16 +868,15 @@ func _put_trail(strip: Image, src: int, c0: int, c1: int) -> void:
 	var thing: Dictionary = _things.get("right", {})
 	if not thing.get("trail", false) or data().get("trail", "") == "":
 		return
-	var pic := layer(data().trail)
 	var size := target.frame_size
 	var marks: Array = anchors(_form)[src]
 	for col in range(c0, c1):
-		var work := work_at(col)
-		if work[0] == "" or work[0] != thing.get("anim", ""):
+		if work_frame(thing.get("anim", ""), col) < 0:
 			continue
-		var from := Rect2i(Vector2i(col, src) * size, size)
-		if not Rect2i(Vector2i.ZERO, pic.get_size()).encloses(from):
+		var pic := _cell(data().trail, Vector2i(col / PART, src))
+		if pic == null:
 			continue
+		var from := Rect2i(Vector2i(col % PART * size.x, 0), size)
 		var to := Vector2i((col - c0) * size.x, 0)
 		var mark: Dictionary = marks[col]["right"]
 		if mark.is_empty() or mark.front:
@@ -829,21 +896,20 @@ func _compose(src: int, c0: int, c1: int) -> Image:
 	var size := target.frame_size
 	var strip := Image.create_empty(size.x * (c1 - c0), size.y, false, Image.FORMAT_RGBA8)
 	strip.fill(Color(0, 0, 0, 0))
-	var from := Rect2i(c0 * size.x, src * size.y, strip.get_width(), size.y)
 	_put_things(strip, src, false, c0, c1)
 	# The raft's oar while paddling: behind the body, or over it under the fists on it.
 	if data().get("oar_back", "") != "":
-		strip.blend_rect(layer(in_form(data().oar_back, _form)), from, Vector2i.ZERO)
+		_put_layer(strip, in_form(data().oar_back, _form), src, c0, c1)
 	for name: String in look:
 		if not name.begins_with(AFTER_FISTS):
-			strip.blend_rect(layer(name), from, Vector2i.ZERO)
+			_put_layer(strip, name, src, c0, c1)
 	_put_things(strip, src, true, c0, c1)
 	if data().get("oar", "") != "":
-		strip.blend_rect(layer(in_form(data().oar, _form)), from, Vector2i.ZERO)
-	strip.blend_rect(layer(in_form(data().fists, _form)), from, Vector2i.ZERO)
+		_put_layer(strip, in_form(data().oar, _form), src, c0, c1)
+	_put_layer(strip, in_form(data().fists, _form), src, c0, c1)
 	for name: String in look:
 		if name.begins_with(AFTER_FISTS):
-			strip.blend_rect(layer(name), from, Vector2i.ZERO)
+			_put_layer(strip, name.trim_prefix(AFTER_FISTS), src, c0, c1)
 	return strip
 
 
@@ -866,8 +932,11 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 			if thing.is_empty() or a.is_empty() or a.front != front:
 				continue
 			var right: bool = hand == "right"
-			var work := work_at(col)
-			var working: bool = right and work[0] != "" and work[0] == thing.get("anim", "")
+			var work := work_frame(thing.get("anim", ""), col) if right else -1
+			var working := work >= 0
+			if working and work >= int(thing.get("until", work + 1)):
+				# Thrown: it has left the hand.
+				continue
 			var pic: Image
 			var hold: Vector2i
 			var turn := 0
@@ -882,7 +951,7 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 					pic.flip_x()
 			else:
 				var sheet_img: Image = _sheets[hand]
-				var tcol: int = 1 + work[1] if working else 0
+				var tcol: int = 1 + work
 				if (tcol + 1) * cell.x > sheet_img.get_width():
 					tcol = 0
 				var trow: int = src if right else target.directions.find(opposite(dir))

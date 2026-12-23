@@ -11,22 +11,42 @@ cheating but a signal to the host; there are no automatic permanent bans. A Russ
 |---|---|---|
 | `pace` | `Requests` | a request of the hands' work came when the work ahead is more than `WORK_AHEAD` |
 | `malformed` | `Requests`, `Server._take` | a request not of the right form or not a message |
-| `flood` | `Server._within_rate` | messages more often than `MSG_RATE` |
+| `flood` | `Server._within_rate`, `_keep_waiting` | messages more often than `MSG_RATE`, or more of them waiting for their turn than `WAITING_MOST` |
+| `load` | `Server._keep_waiting` | the player's requests take over a quarter of the server's time (`WORK_SHARE`) and 60 of them wait: a slow server and a big build can do it, a crafted client does it all the time |
 | `connections` | `Server.poll` | too many connections without a greeting |
-| `login` | `Server._hello` | a refusal by password, ban, list, frequency |
+| `login` | `Server._refuse` | a refusal by password, ban, list, frequency |
+| `seal` | `Server._take` | a message without the right tag: changed on the way, or its sender has not the key they named |
 | `command` | `Server._on_chat` | a «/» command without a role |
 | `role`, `give`, `kick` | `Server.command`, `kick` | giving and taking away a role, giving things, disconnection |
 
 The refused steps of the body are only counted (`Player.refused_moves`) and are not written to the log: an
 honest network delay gives refusals too; the measure for them is the body's return (below).
 
+## A player's numbers in fights
+
+Beside the log the server counts for each player what a cheat in a fight would show in (`FightLog.counts`, queue 2э item 4,
+decision 244; [respawn-pvp.md](../systems/territory/respawn-pvp.md)): how many they killed and how often they died of a
+player, how many of their blows and shots at players met one, the steps refused, the requests that came too fast, the
+share of the server's time their requests took. The host reads them on the tab «Fights» of the server's window, where one
+out of the ordinary has a sign, or by the command `stats`; who killed whom stands beside them (`kills`).
+
+| Sign | From | What else it may be |
+|---|---|---|
+| blows that met | 90 % of at least 20 (`ODD_AIM`, `ODD_BLOWS`) | a good fighter at close quarters |
+| steps refused | 10 an hour (`ODD_AN_HOUR`) | a bad connection |
+| requests too fast | 10 an hour | a delay that let several go at once |
+| the server's time | 10 % (`ODD_WORK`) | a big building on a slow server |
+
+A sign says where to look, not what was done: nobody is slowed, put out or banned by these numbers, and the players
+themselves are not shown them.
+
 ## Levels of reaction
 
 1. **An entry** (`Server.flag`, level 0–2) — always.
 2. **A repeated check** — every request is checked by the rule anew by the server's state.
 3. **A refusal of the request** — `null`, `false` or `{}`; nothing changes.
-4. **A temporary limit** — the pace of work, skipping messages beyond the frequency, a wait on password
-   guessing.
+4. **A temporary limit** — the pace of work, skipping messages beyond the frequency, requests that take over
+   a quarter of the server's time waiting for their turn, a wait on password guessing.
 5. **The body's return** — after `STRIKES` refusals in a row the server puts the body where its own body got
    to.
 6. **Disconnection** — only on a flood (`FLOOD_KICK` seconds of excess), code 4003.

@@ -9,9 +9,11 @@ extends SceneTree
 ## stamina); the cell × pickaxe and × shovel matrices; the beast × weapon matrix at no skill
 ## and at the last level; players fighting; the skills' levels (points, hours of work, what
 ## each level does); the stamina of sustained work; what a tool costs to make against how
-## long it lasts; the food against a day's hunger. Run it after changing tools, trees,
-## materials, creatures, skills or the rules' numbers; tests/unit/balance_test.gd holds the
-## limits the tables must keep within.
+## long it lasts; the price of each step of progress and what the skills' levels add to it,
+## the blocks to a level of building and what each ready blueprint takes (balance_steps.gd);
+## the food against a day's hunger. Run it after changing tools, trees, materials,
+## creatures, skills, recipes, ready blueprints or the rules' numbers;
+## tests/unit/balance_test.gd holds the limits the tables must keep within.
 
 const Content := preload("res://src/shared/content/content.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
@@ -22,19 +24,38 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const Workshop := preload("res://src/shared/game/workshop.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const ContentGraph := preload("res://src/shared/content/content_graph.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
+const Plans := preload("res://src/shared/game/plans.gd")
+const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Quality := preload("res://src/shared/game/quality.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
+const Steps := preload("res://tools/balance_steps.gd")
 
 const OUT := "res://docs/balance/GAME_BALANCE_TABLES.md"
 ## The classes of tools the tables go through, in this order, and what they are called.
 const CLASSES := {"axe": "Axes", "pickaxe": "Pickaxes", "shovel": "Shovels", "scythe": "Scythes", "sickle": "Sickles",
-	"hoe": "Hoes", "sword": "Swords", "knife": "Knives", "spear": "Spears", "sling": "Slings", "bow": "Bows", "rod": "Fishing rods"}
+	"hoe": "Hoes", "sword": "Swords", "knife": "Knives", "spear": "Spears", "sling": "Slings", "bow": "Bows", "rod": "Fishing rods", "leister": "Fish spears"}
 ## What the hands do at each stamina cost (Vitals.COSTS) in the tables of stamina.
 const WORK_OF := {"chop": ["chop", "axe"], "dig": ["dig", "pickaxe"], "swing": ["hunt", "sword"]}
+## The steps of progress priced (_steps), each from the one before it: a set of tools of what it is named by.
+const METALS := {"stone": "Stone tools", "copper": "Copper", "bronze": "Bronze", "iron": "Iron", "steel": "Steel"}
+const TOOL_SET := ["axe", "pickaxe", "shovel", "scythe", "sword"]
+## The house priced beside them, and the step it is built after: the first with a forge, for the glass of its windows.
+const HOUSE := "core:house"
+const HOUSE_AFTER := "copper"
+## What is counted of a step, for each its row: [what, whether the levels of the skills are asked for, how many times
+## in a row a recipe is made before other work comes between (Steps.batch)].
+const ROADS := [["the recipes alone", false, Steps.TENS], ["with the levels, other work between", true, Steps.TENS], ["with the levels, in a row", true, 0]]
+## The work of the hands repeated for a level, by the role of its skill.
+const LESSONS := {"chop": "Blows of an axe at a tree", "dig": "Blows of a pickaxe at stone", "gather": "Swings at the grass", "build": "New blocks by the blueprint"}
 
 var graph: ContentGraph
 
@@ -78,13 +99,18 @@ func _report() -> String:
 	out.append_array(_hunting())
 	out.append_array(_pvp())
 	out.append_array(_skills())
+	out.append_array(_mastery())
 	out.append_array(_stamina())
 	out.append_array(_economy())
+	out.append_array(_steps())
+	out.append_array(_building())
+	out.append_array(_blueprints())
 	out.append_array(_food())
 	return "\n".join(out) + "\n"
 
 
-## The tool items of class `kind`, weakest first (by power, then by swing the slower first).
+## The tool items of class `kind`, weakest first (by power, then by swing the slower first, then the one that
+## wears out sooner).
 func _of_class(kind: String) -> Array:
 	var out: Array = []
 	for id in Items.IDS:
@@ -94,7 +120,19 @@ func _of_class(kind: String) -> Array:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a.power != b.power:
 			return a.power < b.power
-		return a.swing > b.swing)
+		if a.swing != b.swing:
+			return a.swing > b.swing
+		return a.durability < b.durability)
+	return out
+
+
+## The tools of class `kind`, one for each strength and pace of its blow: one that only lasts longer than the tool
+## before it (an ivory handle) would say the same numbers again.
+func _paces(kind: String) -> Array:
+	var out: Array = []
+	for it: Dictionary in _of_class(kind):
+		if out.is_empty() or out[-1].power != it.power or out[-1].swing != it.swing:
+			out.append(it)
 	return out
 
 
@@ -146,7 +184,7 @@ func _chopping() -> Array:
 		"Blows = ⌈the tree's toughness / the axe's power⌉; time = blows × the axe's blow × the skill's pace (S10 twice as fast);",
 		"stamina = blows × the swing's cost (%d) × the skill's share (S10 %d%% cheaper). The felling skill does not change the blows:" % [roundi(Vitals.COSTS.chop), roundi(Skills.of_role("chop").effort * 100.0)],
 		"the axes differ the same at any level, and the levels the same with any axe.", ""]
-	var axes := _of_class("axe")
+	var axes := _paces("axe")
 	var s0 := _at(0)
 	var s10 := _at(Skills.of_role("chop").levels)
 	var head := "| Tree | Toughness |"
@@ -200,7 +238,7 @@ func _digging() -> Array:
 		"Seconds a cell = blow × max(1, toughness / power) × the skill's pace; «—» the tool does not take it (hardness above",
 		"the power, or not the class). Hands dig soft ground %s times slower than their swing." % _f(Tools.HAND.slow, 1), ""]
 	for kind in ["pickaxe", "shovel"]:
-		var tools: Array = _of_class(kind)
+		var tools: Array = _paces(kind)
 		if kind == "shovel":
 			tools.push_front(Tools.HAND)
 		var s0 := _at(0)
@@ -239,7 +277,7 @@ func _hunting() -> Array:
 		"in a row × swing × pace (no chase: a wounded beast flees %s s). Beasts do not hit the player: a fight with them is time and a chase." % _f(8.0, 0), ""]
 	var weapons: Array = []
 	for kind in ["sword", "knife", "spear", "sling", "bow"]:
-		weapons.append_array(_of_class(kind))
+		weapons.append_array(_paces(kind))
 	weapons.push_front(Tools.HAND)
 	var s0 := _at(0)
 	var s10 := _at(hunt.levels)
@@ -278,7 +316,7 @@ func _pvp() -> Array:
 	out.append("|---|---|---|---|---|")
 	var weapons: Array = [Tools.HAND]
 	for kind in ["sword", "knife", "spear", "sling", "bow"]:
-		weapons.append_array(_of_class(kind))
+		weapons.append_array(_paces(kind))
 	for w: Dictionary in weapons:
 		var dmg := maxi(1, w.power) * rules.pvp_damage
 		var hits := ceili(Vitals.MAX / dmg)
@@ -292,15 +330,18 @@ func _pvp() -> Array:
 
 func _skills() -> Array:
 	var out: Array = ["## Skills: levels and their cost", "",
-		"Points: seconds of useful work without the skill (a swing that did something; a recipe's time, the same one in a row less;",
-		"a whole thing `each`). The first level is `first` points, each next `growth` times dearer. What a level gives, as the share",
-		"of levels of the skill's most: pace (×), cheaper in stamina, the chance of one more, a stronger blow, quality points (of what is got or the ceiling of what is made), care of the tool.", ""]
-	out.append("| Skill | Work | Levels | first | growth | Points to 1 / 5 / 10 | Hours of work to 5 / 10 | At the last: pace | stamina | one more | blow | quality | care |")
-	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+		"Points: seconds of useful work without the skill (a swing that did something; a recipe's time, the same one in a row less),",
+		"or `each`: for a whole thing (an animal, a fish, a new block) or the least a recipe gives. The first level is `first` points, each",
+		"next `growth` times dearer. The hours: the points as seconds of work, for building the swings of the blueprint that set so many",
+		"blocks. What a level gives, as the share of levels of the skill's most: pace (×), cheaper in stamina, the chance of one more, a stronger blow, quality points (of what is got or the ceiling of what is made), care of the tool.", ""]
+	out.append("| Skill | Work | Levels | first | growth | each | Points to 1 / 5 / 10 | Hours of work to 5 / 10 | At the last: pace | stamina | one more | blow | quality | care |")
+	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	for sk: Dictionary in Skills.ALL:
-		out.append("| %s | %s | %d | %d | %s | %d / %d / %d | %s / %s | ×%s | −%d%% | %d%% | +%d%% | +%d | %d%% |" % [Lang.t(sk.title), sk.role, sk.levels,
-			roundi(sk.first), _f(sk.growth, 2), roundi(Skills.need(sk, 1)), roundi(Skills.need(sk, 5)), roundi(Skills.need(sk, sk.levels)),
-			_f(Skills.need(sk, 5) / 3600.0, 2), _f(Skills.need(sk, sk.levels) / 3600.0, 2), _f(1.0 + sk.speed, 2), roundi(sk.effort * 100.0),
+		if Skills.is_hand(sk):
+			continue
+		out.append("| %s | %s | %d | %d | %s | %s | %d / %d / %d | %s / %s | ×%s | −%d%% | %d%% | +%d%% | +%d | %d%% |" % [Lang.t(sk.title), sk.role, sk.levels,
+			roundi(sk.first), _f(sk.growth, 2), _f(sk.each) if sk.each > 0.0 else "—", roundi(Skills.need(sk, 1)), roundi(Skills.need(sk, 5)), roundi(Skills.need(sk, sk.levels)),
+			_f(Steps.seconds_for(sk, Skills.need(sk, 5)) / 3600.0, 2), _f(Steps.seconds_for(sk, Skills.need(sk, sk.levels)) / 3600.0, 2), _f(1.0 + sk.speed, 2), roundi(sk.effort * 100.0),
 			roundi(sk.yield * 100.0), roundi(sk.might * 100.0), roundi(sk.quality), roundi(sk.care * 100.0)])
 	out.append("")
 	var chop := Skills.of_role("chop")
@@ -312,6 +353,36 @@ func _skills() -> Array:
 		var s := _at(n)
 		out.append("| %d | %d | %s | ×%s | %d%% | %d%% | %d%% |" % [n, roundi(Skills.need(chop, n)), _f(Skills.need(chop, n) / 60.0, 0),
 			_f(s.boost("chop"), 2), roundi(s.effort("chop") * 100.0), roundi(s.extra_chance("chop") * 100.0), roundi(s.care_chance("chop") * 100.0)])
+	out.append("")
+	return out
+
+
+func _mastery() -> Array:
+	var out: Array = ["## Mastery of a kind of thing", "",
+		"A thing made gives its kind a point and %s more for each level its recipe asks for; the same thing again gives less, as it gives" % _f(Mastery.PER_LEVEL, 2),
+		"the skill of the work (down to %d%%). Counted here for things made in turn, none of the last %d again." % [roundi(SkillSet.REPEAT_LEAST * 100.0), SkillSet.REPEAT_MEMORY], ""]
+	out.append("| Kind | Role | Recipes | Their levels | Things to hallmarks 1 / 2 / 3 / 4 / 5: the simplest | the hardest |")
+	out.append("|---|---|---|---|---|---|")
+	for kind: String in Mastery.KINDS:
+		var sk := Skills.of_role(kind)
+		var recipes := Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return Mastery.kind_of(r.makes) == kind)
+		var levels := recipes.map(func(r: Dictionary) -> int: return int(r.get("level", 0)))
+		var counts := [levels.min(), levels.max()].map(func(level: int) -> String:
+			var row := []
+			for n in range(1, sk.levels + 1):
+				row.append(str(ceili(Skills.need(sk, n) / Mastery.points_of({"level": level}))))
+			return " / ".join(row))
+		out.append("| %s | %s | %d | %d–%d | %s | %s |" % [Lang.t(sk.title), kind, recipes.size(), levels.min(), levels.max(), counts[0], counts[1]])
+	out.append("")
+	out.append("What a hallmark gives a thing of the best materials at the last level of the work's skill (%d without a hallmark; past %d a masterpiece," % [Quality.MAX, Quality.MAX])
+	out.append("which swings no faster than one of %d, ×%s):" % [Quality.MAX, _f(Quality.faster(Quality.BEST), 2)])
+	out.append("")
+	out.append("| Hallmark | Better by | Quality | Lasts, warms |")
+	out.append("|---|---|---|---|")
+	var best := Skills.of_role(Mastery.KINDS[0])
+	for n in int(best.levels) + 1:
+		var q := Quality.MAX + roundi(best.quality * n / best.levels)
+		out.append("| %s | +%d | %d | ×%s |" % ["—" if n == 0 else str(n), q - Quality.MAX, q, _f(Quality.lasts(q), 2)])
 	out.append("")
 	return out
 
@@ -328,7 +399,7 @@ func _stamina() -> Array:
 	out.append("|---|---|---|---|---|---|")
 	for action: String in WORK_OF:
 		var role: String = WORK_OF[action][0]
-		var tools: Array = _of_class(WORK_OF[action][1])
+		var tools: Array = _paces(WORK_OF[action][1])
 		if action != "chop":
 			tools.push_front(Tools.HAND)
 		var s0 := _at(0)
@@ -380,12 +451,185 @@ func _economy() -> Array:
 	return out
 
 
+# --- The price of a step ---------------------------------------------------------------
+
+
+func _steps() -> Array:
+	var house := Blueprints.get_record(HOUSE)
+	var out: Array = ["## The price of a step", "",
+		"Minutes of the work itself: from bare hands to a set of tools of each metal (%s), step after step, and from" % ", ".join(TOOL_SET),
+		"the %s step to the ready blueprint «%s». Walking, searching, carrying, eating and resting are not counted, nor the" % [METALS[HOUSE_AFTER].to_lower(), Lang.t(house.title)],
+		"stations' fuel; how it is worked out: `tools/balance_steps.gd`.", "",
+		"- The recipes alone: what the things take, as if every recipe were open.",
+		"- With the levels: the work for the levels the recipes ask for is done on the way too. A recipe repeated teaches less",
+		"  (×%s each time, down to ×%s) until other recipes come between: after every %d of it here, or never («in a row»)." % [_f(SkillSet.REPEAT_FADE, 2), _f(SkillSet.REPEAT_LEAST, 1), Steps.TENS],
+		"- In stations: what a kiln, a forge, a bloomery or a rack does by itself with nobody by it, the minutes one slot of it is busy when",
+		"  filled full each time (it has %d at once). No work of the player's, so it is not counted in all." % Items.get_item("tools:kiln").storage,
+		"- Raw things: all that is used up; a bag carries %d kg. Tools worn out: in whole tools; a worn one is made again, which is counted." % roundi(Inventory.WEIGHT_LIMIT), ""]
+	out.append("| Step | Counted | Gathering | Crafting | In stations | Building | In all, min | From the start | Raw things, kg (bags) | Tools worn out |")
+	out.append("|---|---|---|---|---|---|---|---|---|---|")
+	var legs := _legs()
+	for step: String in legs:
+		for i in ROADS.size():
+			# A step that asks for no level costs the same whichever way it is gone.
+			if ROADS[i][1] and legs[step][1].lessons.is_empty() and legs[step][2].lessons.is_empty():
+				continue
+			var leg: Dictionary = legs[step][i]
+			out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % [step, ROADS[i][0], _min(leg.gather), _min(leg.craft), _min(leg.alone),
+				_min(leg.build), _min(leg.all), _min(leg.start), _bags(leg.raw), _worn(leg.worn)])
+	out.append("")
+	out.append("### What the levels ask for on the way")
+	out.append("")
+	out.append("The work done only to open a level, before the step can go on; what it gives is kept and used where it can be.")
+	out.append("")
+	out.append("| Step | Level | Repeated for it | Times, other work between | Times in a row |")
+	out.append("|---|---|---|---|---|")
+	for step: String in legs:
+		var rows := {}
+		for i in [1, 2]:
+			for l: Array in legs[step][i].lessons:
+				var key := [l[0], l[2]]
+				if not rows.has(key):
+					rows[key] = [0, 0, 0]
+				rows[key][0] = maxi(rows[key][0], l[1])
+				rows[key][i] += l[3]
+		for key: Array in rows:
+			# A few more of what the step makes anyway are no price.
+			if maxi(rows[key][1], rows[key][2]) >= Steps.TENS:
+				out.append("| %s | %s %d | %s | %d | %d |" % [step, Lang.t(Skills.of_role(key[0]).title), rows[key][0],
+					LESSONS[key[0]] if key[1] == "" else Lang.t(Crafting.get_recipe(key[1]).title), rows[key][1], rows[key][2]])
+	out.append("")
+	return out
+
+
+## What each step costs: its name -> its _leg by each of ROADS.
+func _legs() -> Dictionary:
+	var out := {}
+	var house := Blueprints.get_record(HOUSE)
+	for metal: String in METALS:
+		out[METALS[metal]] = []
+	out[Lang.t(house.title)] = []
+	for road: Array in ROADS:
+		var p := _road(road)
+		for metal: String in METALS:
+			out[METALS[metal]].append(_leg(p, p.reach.bind(_set_of(metal))))
+		p = _road(road)
+		for metal: String in METALS.keys().slice(0, METALS.keys().find(HOUSE_AFTER) + 1):
+			p.reach(_set_of(metal))
+		out[Lang.t(house.title)].append(_leg(p, p.build.bind(house)))
+	return out
+
+
+## One starting out with bare hands, to go the way of `road` (ROADS).
+func _road(road: Array) -> Steps:
+	var p := Steps.new()
+	p.levels = road[1]
+	p.batch = road[2]
+	return p
+
+
+## What `go` costs `p`: its `spent` by kind, "all" and "start" (since bare hands) in seconds, "worn", "lessons".
+func _leg(p: Steps, go: Callable) -> Dictionary:
+	var spent := p.spent.duplicate()
+	var worn := p.worn.duplicate()
+	var before := p.seconds()
+	p.lessons = []
+	go.call()
+	var out := {"all": p.seconds() - before, "start": p.seconds(), "worn": {}, "lessons": p.lessons}
+	for kind: String in p.spent:
+		out[kind] = p.spent[kind] - spent[kind]
+	for kind: String in p.worn:
+		out.worn[kind] = p.worn[kind] - worn.get(kind, 0.0)
+	return out
+
+
+## The set of tools of `metal`: what it makes none of, of wood.
+func _set_of(metal: String) -> Array:
+	return TOOL_SET.map(func(kind: String) -> String:
+		var id := "tools:%s_%s" % [metal, kind]
+		return id if Items.has(id) else "tools:wooden_" + kind)
+
+
+func _min(sec: float) -> String:
+	return _f(sec / 60.0)
+
+
+func _bags(kg: float) -> String:
+	return "%d (%s)" % [roundi(kg), _f(kg / Inventory.WEIGHT_LIMIT, 1 if kg < 10.0 * Inventory.WEIGHT_LIMIT else 0)]
+
+
+func _worn(worn: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for kind: String in CLASSES:
+		if worn.get(kind, 0.0) >= 0.05:
+			parts.append("%s %s" % [CLASSES[kind].to_lower(), _f(worn[kind])])
+	return ", ".join(parts) if not parts.is_empty() else "—"
+
+
+# --- Building ------------------------------------------------------------------------
+
+
+func _building() -> Array:
+	var sk := Skills.of_role("build")
+	var tiles := Crafting.get_recipe("materials:roof_tiles")
+	var block := WorldActions.building_points(1)
+	var out: Array = ["## Building: blocks to a level", "",
+		"A block, a road, a fence or a thing set where none stood before gives %s point, by the blueprint and by hand alike. The lower ready" % _f(block),
+		"blueprints: the blocks and things of all those opened below the level, each built once. The recipes of the trade teach it by their",
+		"time: making %s once (%s s) is worth %s blocks, less when repeated." % [Lang.t(tiles.title).to_lower(), _f(tiles.time, 0), _f(Workshop.points_of(tiles) / block, 0)], ""]
+	out.append("| Level | Points in all | Blocks | In the lower ready blueprints | Opens |")
+	out.append("|---|---|---|---|---|")
+	var lower := 0
+	for n in int(sk.levels) + 1:
+		var opens: PackedStringArray = []
+		var own := 0
+		for r: Dictionary in Blueprints.opened_at(n):
+			opens.append(Lang.t(r.title))
+			for count: int in Steps.materials_of(r).values():
+				own += count
+		for r: Dictionary in Crafting.RECIPES:
+			if n > 0 and r.level == n and Crafting.skill_role(r) == "build":
+				opens.append(Lang.t(r.title).to_lower())
+		var points := Skills.need(sk, n)
+		out.append("| %d | %d | %d | %d | %s |" % [n, roundi(points), ceili(points / block - 0.001), lower, ", ".join(opens)])
+		lower += own
+	out.append("")
+	return out
+
+
+func _blueprints() -> Array:
+	var out: Array = ["## Ready blueprints: what a building takes", "",
+		"All a blueprint is built of (walls, roof, doors, windows, hearth, lights; not the furniture), made from raw things with the stations",
+		"standing, copper tools (a better one where copper does not take the ore) and no skill. The columns as in «The price of a step».", ""]
+	out.append("| Blueprint | Level | Blocks and things | Raw things, kg (bags) | Gathering | Crafting | In stations | Building | In all, min |")
+	out.append("|---|---|---|---|---|---|---|---|---|")
+	var besides: PackedStringArray = []
+	var all: Array = Blueprints.ALL.duplicate()
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.level < b.level or a.level == b.level and a.id < b.id)
+	for r: Dictionary in all:
+		var p := Steps.new()
+		p.levels = false
+		p.equipped = true
+		p.skills.rate = 0.0
+		p.give(_set_of("copper"))
+		p.build(r)
+		out.append("| %s | %d | %d | %s | %s | %s | %s | %s | %s |" % [Lang.t(r.title), r.level, p.swings.build, _bags(p.spent.raw),
+			_min(p.spent.gather), _min(p.spent.craft), _min(p.spent.alone), _min(p.spent.build), _min(p.seconds())])
+		for id: String in p.elsewhere:
+			besides.append("%s ×%d (%s)" % [_title(id).to_lower(), ceili(p.elsewhere[id]), Lang.t(r.title)])
+	out.append("")
+	if not besides.is_empty():
+		out.append("Not counted, as no recipe and no gathering gives it: %s." % ", ".join(besides))
+		out.append("")
+	return out
+
+
 # --- Food -----------------------------------------------------------------------------
 
 
 func _food() -> Array:
 	var out: Array = ["## Food against hunger", "",
-		"Satiety goes down by %d a game day (%d min of real time at the usual pace of the clock, 10 times slower than the 4-minute one)," % [roundi(Vitals.HUNGER_PER_DAY), roundi(Clock.DAY_LENGTH * 10.0 / 60.0)],
+		"Satiety goes down by %d a game day (%d min of real time at the usual pace of the clock, 10 times slower than the 4-minute one)," % [roundi(Vitals.HUNGER_PER_DAY), roundi(Clock.DAY_LENGTH * Steps.CLOCK / 60.0)],
 		"water by %d, healing %d a day with satiety above %d. A day: how many to eat in a game day so as not to go hungry." % [roundi(Vitals.THIRST_PER_DAY), roundi(Vitals.HEAL_PER_DAY), roundi(Vitals.WELL_FED)], ""]
 	out.append("| Food | Satiety | Heals | Quenches | Weight | Spoils, days | A day | Satiety a kg |")
 	out.append("|---|---|---|---|---|---|---|---|")
@@ -394,7 +638,8 @@ func _food() -> Array:
 		var it := Items.get_item(id)
 		if it.food > 0.0:
 			foods.append(it)
-	foods.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.food > b.food)
+	# Of one satiety by name: the sort keeps no order of its own, and a new food would shuffle them all.
+	foods.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.food > b.food or (a.food == b.food and a.id < b.id))
 	for it: Dictionary in foods:
 		var spoils: float = it.get("spoils", 0.0)
 		out.append("| %s | %d | %d | %d | %s | %s | %s | %d |" % [Lang.t(it.title), roundi(it.food), roundi(it.heal), roundi(it.get("drink", 0.0)),

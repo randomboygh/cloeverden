@@ -34,11 +34,26 @@ content/animals/
   grouse/                         the black grouse, a flyer drawn by tools/make_sprites.gd from the user's reference: it walks on the ground (`walks`: its four `hop` frames are steps), flies off low, roosts in crowns
   perch/, frog/                   swimmers (swims): live in open water; the frames are tail or paw strokes
   game/                           the "Game" bundle: small carcass, carcass, raw, roast and dried meat, hide, bone, fat, tooth, butchering, roasting and drying
-  wool/                           the "Down" bundle: the tame rabbit's rabbit down, yarn from it, cloth at the loom and a poncho
-                                  (separate, so that the rabbit does not depend on the loom of "Tools")
+  wool/                           the "Wool" bundle: the tame rabbit's down and the sheep's wool, yarn spun of either by hand or, more of it,
+                                  on the spinning wheel of "Tools", cloth at the loom, a poncho; a sweater, a hat, a scarf (the one warm thing
+                                  for the neck) and felt boots (separate, so that the beasts do not depend on the stations of "Tools")
   fish/                           the "Fish" bundle: roach, pike, salmon, cod, parrotfish, catfish — swim in the water of their biomes
                                   and are caught with the fishing rod of "Tools" (the catch field: which item the fish is in the bag), roast fish
-                                  (at a campfire); the perch of the perch bundle is caught too (its item is here)
+                                  (at a campfire); the perch of the perch bundle is caught too (its item is here); the salmon run: once a year
+                                  sockeye (the mountains), Atlantic (the taiga, the pines) and pink salmon (the tundra, the peat bogs, the birch groves), males in
+                                  their spawning dress and females full of roe, go up the northern rivers (`data/phenomena.yaml`,
+                                  docs/systems/phenomena.md), caught with a rod, a fish trap and a fish spear of "Tools", their red roe cut out with a knife
+  yard/                           the "Yard" bundle: the feeder (`feeder`, a store the kept animals eat out of), the haystack (a big feeder
+                                  for the winter) and the waterer (`rain_water`, `waterer`: it fills with rain or from a vessel);
+                                  docs/systems/wildlife/yard.md
+  chicken/                        the "Hens" bundle: the hen, the rooster and the chick of five breeds (`breeds`), wild ones in the jungle and
+                                  now and then on a meadow (`strays_to`); the egg and what is cooked of it, the nest and the two coops;
+                                  `joins: true`: it comes into the worlds already begun too
+  sheep/                          the "Sheep" bundle: the ewe, the ram and the lamb of five breeds, wild flocks on alpine meadows and plateaus,
+                                  now and then on a meadow; sheared with a knife or with the shears of "Tools" (`wool_most`), the picture has
+                                  three looks of the fleece (`wool_looks`); lambs are born alive (`bears_days`); `joins: true`
+  roe/                            the "Red roe" bundle: the roe of the run's salmon salted (cooking level 1; it keeps forty days), spread on a
+                                  flatbread of "Plants" and made into bait for the rod of "Tools"
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking
                                   level 1); they keep two months and forty days instead of a couple of days
   stew/                           the "Meat stew and fish soup" bundle: raw meat with a turnip (or an onion) and a carrot, or two fish with a carrot,
@@ -49,9 +64,9 @@ content/animals/
                                   `burrows_by`; src/shared/game/shellfish.gd): dug with a shovel it gives 2–3 of its shellfish with the sand;
                                   baked on a campfire, a chowder in a pot (cooking level 2), bait for the rod from a mussel; now and
                                   then a mussel holds a pearl (`also`): a pearl necklace (crafting 3), a pearl ring at the anvil (8)
-  smoking/                        the "Smoking" bundle: a smokehouse (a board hut on a stone firebox, made at the workbench, crafting level 2)
+  smoking/                        the "Smoking" bundle: a smokehouse (a board hut on a stone firebox, made at the workbench, cooking level 3)
                                   burns any fuel like a kiln; while it burns two pieces of raw meat or two fish of a kind are smoked in it
-                                  (cooking level 4); smoked meat and fish never spoil and feed more than jerky; smoke out of its ridge (`smoke`)
+                                  (the same level opens it); smoked meat and fish never spoil and feed more than jerky; smoke out of its ridge (`smoke`)
 ```
 
 ## How it works
@@ -61,6 +76,11 @@ content/animals/
   it is left in place or called again, with a knife once every `wool_days` days its down is sheared (`wool`). Two
   tame ones, left side by side and fed within a day, bring a young rabbit once every `breed_days` days, while there are
   fewer than `herd` of them. Tame ones are saved with the world.
+- Keeping: a tame one of a kind that `eats` lives off a feeder and water within a few steps of where it was told to stay,
+  and gives by itself for good keeping: an egg into a nest (`lays`), a feather (`sheds`), young out of a clutch
+  (`clutch`, `mate`, `young`, `grows_to`), young born alive (`bears_days`), wool (`wool_most`); one with `roost: coop` wants a coop or a
+  roof for the night, one with `roost: fold` walks under a roof near by itself, or a beast that `raids` may come. All of it is data:
+  docs/systems/wildlife/yard.md.
 
 - Hunting: `health: 26` — how many strikes of power 1 a beast withstands (a sword, a knife and other tools strike with their
   `power`, the Hunting skill adds up to half to it, hands strike with power 1; small game 2–5, big beasts 22–50, so that
@@ -86,11 +106,12 @@ content/animals/
   animation played through); for a flyer with `hop` the last `hop` frames are hops on the ground (crouched, in the air), or with `walks: true` steps of a walk (the black grouse, the crow, the duck);
   after them `attack` frames of its attack, then `run` frames of a gallop (as it flees, hunts or charges), `hurt` frames of
   its flinch at a blow and `death` frames: a beast with them, killed, lies where it fell on its last frame of death until
-  its carcass is taken (4 frames: the bear, boar, deer, fox, rabbit and black grouse; 1: the crow, duck, owl, sparrow and
+  its carcass is taken (5 frames: the wolf; 4: the bear, boar, deer, fox, rabbit and black grouse; 1: the crow, duck, owl, sparrow and
   squirrel); with one frame the beast is not animated.
+  A fish's `leap` frames, out of the water, are the last of all (the run's salmon, drawn by `tools/art/animals/salmon_run.py`).
   They can be redrawn in any editor; any size. The sparrow, the crow, the owl, the duck and the squirrel are drawn by hand by `tools/make_sprites.gd` (`tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd`, `tools/art/squirrel_art.gd`, in the style of the animals redrawn from the user's references),
   the frog by `tools/make_frog.py`, the fish by `tools/make_fish.py`
-  (a dark outline around the whole beast), the boar, the fox, the black grouse, the deer, the hare (rabbit) and the bear by `tools/make_sprites.gd` (`tools/art/boar_art.gd`, `tools/art/fox_art.gd`, `tools/art/grouse_art.gd`, `tools/art/deer_art.gd`, `tools/art/rabbit_art.gd`, `tools/art/bear_art.gd`, their letters from the user's references), the wolf by `tools/make_wolf.py`, the wildcat by `tools/make_cat.py`, the hedgehog by `tools/make_hedgehog.py`, the other beasts by
+  (a dark outline around the whole beast), the boar, the fox, the black grouse, the deer, the hare (rabbit) and the bear by `tools/make_sprites.gd` (`tools/art/boar_art.gd`, `tools/art/fox_art.gd`, `tools/art/grouse_art.gd`, `tools/art/deer_art.gd`, `tools/art/rabbit_art.gd`, `tools/art/bear_art.gd`, their letters from the user's references), the wolf by `tools/art/animals/write_wolf.py`, the wildcat by `tools/make_cat.py`, the hedgehog by `tools/make_hedgehog.py`, the other beasts by
   `tools/make_creatures.py`: the picture is written there as text, a pixel is a letter, and the shadows, light and outline
   in a dark shade of its colour are laid by `tools/creature_kit.py`.
   What the bundle's folder lacks, the game looks for in the mod's `common/`.

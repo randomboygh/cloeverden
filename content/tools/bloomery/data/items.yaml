@@ -9,10 +9,14 @@
   model: bloomery
   skill: smith
   prop: bloomery
+  weathers: []
   # It burns like a campfire, but only on charcoal (hot_fuel): set down cold, lit and fed, and only
   # while it burns does a bloom come out of it.
   fire: true
   hot_fuel: true
+  # What is laid into its slots is smelted by itself while it burns, as in a kiln.
+  storage: 6
+  alone: 6
   scares: 3.0
   fuel_max: 3600
   fuel_start: 0

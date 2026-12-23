@@ -1,7 +1,9 @@
 # Skills (decision 164): they grow from useful work of their kind (role) and speed it up. Points are seconds
 # of work: a swing that did something, as long as it lasts; an item from a recipe, its time (the same
 # recipe repeatedly gives less and less); where the work has no time of its own, a whole item gives each (a hunted animal,
-# a caught fish; for a recipe skill, the least a recipe made gives: cooking 12 a dish). levels — the number of levels; first — points for the first, each next one growth times dearer;
+# a caught fish; for building, each new block, road, fence or thing, 1; for a recipe skill, the least a recipe made gives:
+# cooking 12 a dish, smithing 12). levels — the number of levels; first — points for the first (smithing 30, decision 255:
+# what a smith smelts takes far longer to dig and to fell than to smelt), each next one growth times dearer;
 # speed — how much faster the work is at the last level (a share of the pace gain: 1 — twice as fast, for swimming —
 # twice as fast swimming; 1 by default); yield — the chance at the last level to get one more piece of what the
 # work gives; quality — how many quality points (out of 100) the skill at the last level adds to what is gathered or to the cap
@@ -20,7 +22,8 @@
 # its points come from making medicines and a point for each health a medicine gives back); guard — the share taken
 # off the chance to fall ill from stale or raw food and raw water at the last level (herbalism: 0.5); seeds — how many
 # times more often seeds and spores are found on wild plants at the last level, on top of once (herbalism: 1.0).
-# aim — the share of a shot's misses taken off at the last level (hunting only: 0.8, ActionsFight.miss_chance).
+# aim — the share of the misses taken off at the last level (hunting 0.8, a shot's: ActionsFight.miss_chance; fishing 0.5, a
+# leister's: Fishing.leister_chance).
 # sense_from, sense_reach, sense_chance — the miner's sense (digging: 3, 3, 0.6): from level sense_from ore hidden behind the
 # stone struck now and then glints through it, up to sense_reach cells behind it at the last level (1 at sense_from), with
 # the chance sense_chance after a strike at the last level (half of it at sense_from; SkillSet.ore_sense, OreSense).
@@ -78,6 +81,8 @@
   group: make
   heir_of: craft
   order: 3
+  first: 30
+  each: 12
   quality: 50
   effort: 0.0
 - id: building
@@ -88,6 +93,7 @@
   role: build
   group: make
   order: 4
+  each: 1
   quality: 0
 - id: cooking
   title: "[core.skills.cooking]"
@@ -142,6 +148,7 @@
   yield: 0.5
   speed: 0.5
   effort: 0.0
+  aim: 0.5
 - id: swimming
   title: "[core.skills.swimming]"
   description: "[core.skills.swimming.about]"
@@ -179,3 +186,88 @@
   quality: 0
   health: 50
   carry: 60
+# Mastery of a kind of thing (group hand, backlog 2х item 9; src/shared/game/mastery.gd): the more things of the kind a
+# hand has made, the better the next ones come out. Five levels, each a metal of the hallmark beside the maker's name (copper,
+# bronze, iron, steel, gold); quality — the points the last level adds on top of what the materials, the skill and the
+# station gave (an even share a level): past 100 the thing is a masterpiece. A work gives a point and a quarter more for
+# each level its recipe asks for, less for the same thing again and again. No speed, no fading, no land for its levels.
+- id: toolmaking
+  title: "[core.skills.toolmaking]"
+  description: "[core.skills.toolmaking.about]"
+  grows: "[core.skills.toolmaking.grows]"
+  item: tools:stone_axe
+  role: tools
+  group: hand
+  order: 11
+  levels: 5
+  first: 5
+  growth: 1.55
+  quality: 20
+  speed: 0.0
+  effort: 0.0
+  care: 0.0
+  fade: 0.0
+- id: armoury
+  title: "[core.skills.armoury]"
+  description: "[core.skills.armoury.about]"
+  grows: "[core.skills.armoury.grows]"
+  item: tools:stone_sword
+  role: arms
+  group: hand
+  order: 12
+  levels: 5
+  first: 5
+  growth: 1.55
+  quality: 20
+  speed: 0.0
+  effort: 0.0
+  care: 0.0
+  fade: 0.0
+- id: tailoring
+  title: "[core.skills.tailoring]"
+  description: "[core.skills.tailoring.about]"
+  grows: "[core.skills.tailoring.grows]"
+  item: tools:linen_shirt
+  role: clothes
+  group: hand
+  order: 13
+  levels: 5
+  first: 5
+  growth: 1.55
+  quality: 20
+  speed: 0.0
+  effort: 0.0
+  care: 0.0
+  fade: 0.0
+- id: jewellery
+  title: "[core.skills.jewellery]"
+  description: "[core.skills.jewellery.about]"
+  grows: "[core.skills.jewellery.grows]"
+  item: tools:gold_ring
+  role: ornaments
+  group: hand
+  order: 14
+  levels: 5
+  first: 5
+  growth: 1.55
+  quality: 20
+  speed: 0.0
+  effort: 0.0
+  care: 0.0
+  fade: 0.0
+- id: joinery
+  title: "[core.skills.joinery]"
+  description: "[core.skills.joinery.about]"
+  grows: "[core.skills.joinery.grows]"
+  item: tools:wooden_chair
+  role: furniture
+  group: hand
+  order: 15
+  levels: 5
+  first: 5
+  growth: 1.55
+  quality: 20
+  speed: 0.0
+  effort: 0.0
+  care: 0.0
+  fade: 0.0

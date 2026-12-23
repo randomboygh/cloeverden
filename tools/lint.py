@@ -14,6 +14,12 @@
   exit as orphan StringNames and leaked resources);
 - no 3D shader or include reads TIME (`game_time` instead: a caster reading TIME redraws every real
   fire or torch shadow each frame, ShadowRefresh);
+- no function a shader calls has a parameter or a local named like one of the shader's uniforms, its
+  includes' counted (Android's renderer reads the uniform in its place: shader_name_clashes);
+- no shader declares a texture that repeats (`repeat_enable`): it is read by its texels, wrapped by hand
+  (Qualcomm's driver for the Adreno 8xx reads it without the repeat in some groups of points, REPEATS);
+- no shader reads a texture at a place a ?:, an && or an || works out inside the call's brackets
+  (Android's renderer gets a program its driver may draw anything with: shader_branches);
 - the Python tools compile, the shell scripts parse (`bash -n`), the browser test parses
   (`node --check`, when node is there), the JSON files and the workflows parse;
 - the rules in src/shared/game/ roll through dice.gd: no bare randf/randi/randf_range/
@@ -42,6 +48,9 @@ MEASURE = re.compile(r"\.get_(?:multiline_)?string_size\(")
 # A line printed by hand in the game's code: the journal does it (docs/systems/logs.md).
 PRINT = re.compile(r"(?<![\w.])(print|printerr|print_rich|printraw)\(")
 RESOURCE = re.compile(r'path="(res://[^"]+)"')
+# A texture declared to repeat: texture() on it needs the repeat of its sampler, and an Adreno 8xx with Qualcomm's driver
+# takes another sampler's settings in some groups of points, others each frame (docs/systems/rendering/pitfalls.md).
+REPEATS = re.compile(r"^[^/\n]*\buniform\b[^/\n]*\brepeat_enable\b", re.M)
 # The samplers a shader may declare, its includes' (common.gdshaderinc) counted, used or
 # not: Godot gives each declared sampler a texture unit from 0, and the Compatibility
 # renderer keeps the top units for its own (scene.glsl `texunit:-2` the sky, `-3` the
@@ -66,6 +75,16 @@ VARYING = re.compile(r"^\s*varying\s+(?:(?:flat|smooth|lowp|mediump|highp)\s+)*(
 # initializer is a memnew'd ConstantNode the parser never frees (shader_language.cpp, Godot 4.5).
 GLOBAL_CONST_ARRAY = re.compile(r"^const\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s*(?:\[\s*\d*\s*\]\s*\w+|\w+\s*\[)", re.M)
 VARYING_SLOTS = {"mat2": 2, "mat3": 3, "mat4": 4}
+# The types a declaration in a shader starts with (a struct's name is added as it is met), and the functions Godot
+# calls itself (shader_name_clashes).
+SHADER_TYPES = {"void", "bool", "int", "uint", "float", "mat2", "mat3", "mat4", "samplerCube", "samplerCubeArray"} \
+    | {f"{kind}vec{n}" for kind in ("", "b", "i", "u") for n in (2, 3, 4)} \
+    | {f"{kind}sampler{shape}" for kind in ("", "i", "u") for shape in ("2D", "3D", "2DArray")}
+SHADER_ENTRIES = ("vertex", "fragment", "light", "start", "process", "sky", "fog")
+SHADER_TOKEN = re.compile(r"\w+|[^\w\s]")
+# The calls that read a texture, and a choice between two names or numbers, which needs no branch (shader_branches).
+TEXTURE_CALL = re.compile(r"\b(?:texture(?:Lod|Grad|Proj|ProjLod|ProjGrad|Gather)?|texelFetch)\s*\(")
+PLAIN_CHOICE = re.compile(r"\?\s*[-+]?[\w.]+\s*:\s*[-+]?[\w.]+\s*(?=[,)\]])")
 
 
 # `var a: Array[T] = x if c else []` (or `a = ... if ... else ...` into a typed array): the
@@ -74,6 +93,9 @@ VARYING_SLOTS = {"mat2": 2, "mat3": 3, "mat4": 4}
 TYPED_TERNARY = re.compile(r"\bvar\s+\w+\s*:\s*Array\[\w+\]\s*=(.*)")
 
 
+# `node.get_meta("x", null)`: a null default is none to Godot, so it errors each time the meta is not set (one set to
+# null is taken away): a mirror filled the log so every frame (wall_mirrors.gd, 2026-12-22).
+NULL_META = re.compile(r"\.get_meta\([^()]*,\s*null\s*\)")
 # A roll of the global generator, which a test cannot repeat (src/shared/game/dice.gd).
 CONTENT_ROOT = re.compile(r"FileAccess\.[a-z_]+\([^)]*Content\.ROOT")
 GLOBAL_ROLL = re.compile(r"(?<![.\w])(randf|randi|randf_range|randi_range)\(")
@@ -83,6 +105,113 @@ NEW_RNG = re.compile(r"RandomNumberGenerator\.new\(\)")
 # docs/ARCHITECTURE.md «Main and the modules», audit UI-4. A signal's or a vector's last step does not count.
 DEEP_GAME = re.compile(r"(?<![\w.])game((?:\.[A-Za-z_]\w*)+)")
 LAST_STEP_FREE = {"connect", "disconnect", "emit", "is_connected", "bind", "call", "x", "y", "z"}
+
+
+def shader_tokens(path: pathlib.Path, seen: set) -> list:
+    """A shader's words and signs with its includes' in their places: (token, file, line, whether a macro's)."""
+    if path in seen or not path.is_file():
+        return []
+    seen.add(path)
+    out = []
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), path.read_text(), flags=re.S)
+    for n, line in enumerate(text.split("\n"), 1):
+        include = INCLUDE.match(line)
+        if include:
+            out += shader_tokens(ROOT / include.group(1), seen)
+            continue
+        line = line.split("//")[0]
+        macro = line.lstrip().startswith("#")
+        if not macro or line.lstrip().startswith("#define"):
+            out += [(t, path, n, macro) for t in SHADER_TOKEN.findall(line)]
+    return out
+
+
+def shader_branches(text: str) -> list:
+    """The lines of a shader's `text` that read a texture at a place a branch works out inside the call's own brackets:
+    a ?: of more than names and numbers, an && or an ||. For Vulkan (Android) glslang splits the call in two there, the
+    texture taken before the branch and read after it, which SPIR-V forbids (an OpSampledImage is used in the block
+    it is made in; https://github.com/KhronosGroup/glslang/issues/3557): the driver may draw anything, and says nothing.
+    The ground's shader did so from v0.6.1696 on, when the ground flickered on an Adreno 840."""
+    code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S))
+    found = []
+    for call in TEXTURE_CALL.finditer(code):
+        end, deep = call.end(), 1
+        while deep > 0 and end < len(code):
+            deep += {"(": 1, ")": -1}.get(code[end], 0)
+            end += 1
+        if re.search(r"\?|&&|\|\|", PLAIN_CHOICE.sub("", code[call.end():end])):
+            found.append(code.count("\n", 0, call.start()) + 1)
+    return found
+
+
+def shader_name_clashes(path: pathlib.Path) -> list:
+    """The parameters and the locals of the functions `path` calls that are named like a uniform of it: (file, line,
+    function, name, the uniform's file and line). Godot looks a name up among the shader's uniforms first and for Vulkan
+    (Android) writes the uniform in its place: where the types differ the shader does not build there (layer_keeps's
+    `light` and particle.gdshader's: an APK without a particle, v0.6.1643 to v0.6.1652), where they are the same it draws
+    with the wrong number and tells nothing (veil's `fade` and sprite.gdshader's). For OpenGL the two stay apart, so
+    neither the browser nor the PC shows it, and Godot refuses only a name that comes after its uniform, never an
+    include's before it. Every branch of an #ifdef is read; a function never called is not written out and not told."""
+    tokens = shader_tokens(path, set())
+    types, uniforms, declared, calls = set(SHADER_TYPES), {}, [], {}
+    called = set(SHADER_ENTRIES)
+    # How deep in braces and in round or square brackets, and the function (or the struct) being read.
+    braces = rounds = 0
+    function = ""
+    for k, (t, file, n, macro) in enumerate(tokens):
+        after = tokens[k + 1][0] if k + 1 < len(tokens) else ""
+        if macro:
+            # What a macro calls counts as called: where it stands is not looked at.
+            if after == "(":
+                called.add(t)
+            continue
+        if t in "([":
+            rounds += 1
+        elif t in ")]":
+            rounds -= 1
+        elif t == "{":
+            braces += 1
+        elif t == "}":
+            braces -= 1
+        elif t == "struct":
+            types.add(after)
+            function = ""
+        elif t == "uniform":
+            # `uniform highp float name : hint = 1.0;`
+            j = k + 1
+            while tokens[j][0] not in types:
+                j += 1
+            uniforms[tokens[j + 1][0]] = (tokens[j + 1][1], tokens[j + 1][2])
+        elif braces and after == "(":
+            calls.setdefault(function, set()).add(t)
+        elif t in types:
+            j = k + 1
+            if tokens[j][0] == "[":  # float[4] name
+                while tokens[j][0] != "]":
+                    j += 1
+                j += 1
+            name, name_file, name_line, _ = tokens[j]
+            if not braces and not rounds:
+                if tokens[j + 1][0] == "(":
+                    function = name
+            elif function and re.match(r"[A-Za-z_]", name):
+                declared.append((name_file, name_line, function, name))
+                # `float a = f(x, y), b;`: a local's name after each comma outside of brackets.
+                inner = 0
+                while braces and inner >= 0 and (inner or tokens[j][0] != ";"):
+                    j += 1
+                    inner += (tokens[j][0] in "([{") - (tokens[j][0] in ")]}")
+                    if tokens[j][0] == "," and not inner:
+                        declared.append((tokens[j + 1][1], tokens[j + 1][2], function, tokens[j + 1][0]))
+    # The functions reached from those Godot calls.
+    waiting = list(called)
+    while waiting:
+        for f in calls.get(waiting.pop(), ()):
+            if f not in called:
+                called.add(f)
+                waiting.append(f)
+    return [(file, n, function, name, *uniforms[name]) for file, n, function, name in declared
+            if name in uniforms and function in called]
 
 
 def typed_ternary(line: str) -> bool:
@@ -143,6 +272,8 @@ def main() -> int:
                     bad(path, n, "prints by hand: the journal (src/shared/log/journal.gd) keeps and prints the game's lines")
                 if typed_ternary(line) and not line.lstrip().startswith("#"):
                     bad(path, n, "a typed array set from `x if c else y`: an untyped side aborts the function at run time; set it, then change it under `if`")
+                if NULL_META.search(line) and not line.lstrip().startswith("#"):
+                    bad(path, n, "a null default is none to get_meta: it errors when the meta is not set; ask has_meta first")
                 if CONTENT_ROOT.search(line) and "src/shared/content/" not in path.as_posix() and not line.lstrip().startswith("#"):
                     bad(path, n, "a mod's file is read through Content (Content.read_file...), never FileAccess at Content.ROOT")
                 if path.as_posix().startswith(str(ROOT / "src/client")) and not line.lstrip().startswith("#"):
@@ -183,6 +314,10 @@ def main() -> int:
         return n + sum(varyings(ROOT / m, seen) for m in INCLUDE.findall(text))
 
     for path in files:
+        if path.suffix in (".gdshader", ".gdshaderinc"):
+            text = path.read_text()
+            for m in REPEATS.finditer(text):
+                bad(path, text.count("\n", 0, m.start()) + 1, "a texture that repeats: take its texels with texelFetch, wrapped by hand, as noise_at does (an Adreno 8xx loses the repeat, REPEATS in tools/lint.py)")
         if path.suffix == ".gdshader":
             n = samplers(path, set())
             if n > MAX_SAMPLERS:
@@ -191,8 +326,13 @@ def main() -> int:
                 n = varyings(path, set())
                 if n > MAX_VARYINGS:
                     bad(path, 1, f"{n} varying slots with its includes and all its variants, at most {MAX_VARYINGS}: an Adreno phone does not build it (MAX_VARYINGS in tools/lint.py)")
+            for file, n, function, name, uniform_file, uniform_line in shader_name_clashes(path):
+                where = f"{uniform_file.relative_to(ROOT)}:{uniform_line}"
+                bad(file, n, f"{function}()'s `{name}` is named like a uniform of {path.name} ({where}): Android's renderer reads the uniform in its place; rename one (shader_name_clashes in tools/lint.py)")
         if path.suffix in (".gdshader", ".gdshaderinc"):
             text = path.read_text()
+            for n in shader_branches(text):
+                bad(path, n, "a branch (?:, &&, ||) inside a texture call: work the place out in a line of its own before it (Android's driver may draw anything with such a program: shader_branches in tools/lint.py)")
             for m in GLOBAL_CONST_ARRAY.finditer(text):
                 bad(path, text.count("\n", 0, m.start()) + 1, "a const array at the top level of a shader: declare it inside the function that reads it (Godot 4.5 leaks a global const array's initializer on every parse)")
             if path.suffix == ".gdshaderinc" or re.search(r"^\s*shader_type\s+spatial\b", text, re.M):

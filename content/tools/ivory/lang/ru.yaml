@@ -1,0 +1,42 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/ivory/bundle.yaml
+"[tools.ivory.bundle]": "Поделки из бивня"
+
+# content/tools/ivory/data/items.yaml
+"[tools.items.ivory_mammoth]": "Мамонт из бивня"
+"[tools.items.ivory_mammoth.about]": "Маленький лохматый мамонт. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.ivory_seal]": "Тюлень из бивня"
+"[tools.items.ivory_seal.about]": "Тюлень с поднятой головой, отполирован до блеска. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.ivory_owl]": "Сова из бивня"
+"[tools.items.ivory_owl.about]": "Полярная сова с круглыми глазами. Возьмите фигурку в руку и коснитесь стола или полки для фигурок, чтобы поставить её туда."
+"[tools.items.tusk_arch]": "Арка из бивней"
+"[tools.items.tusk_arch.about]": "Два бивня в каменной кладке, концы связаны над дорогой. Поставьте перед воротами или домом: под ней можно пройти."
+"[tools.items.ivory_axe]": "Топор с костяной рукоятью"
+"[tools.items.ivory_axe.about]": "Рубит как стальной, но служит вдвое дольше: рукоять из бивня мамонта не трескается и не расшатывается."
+"[tools.items.ivory_pickaxe]": "Кирка с костяной рукоятью"
+"[tools.items.ivory_pickaxe.about]": "Бьёт как стальная, но служит вдвое дольше: рукоять из бивня мамонта не трескается и не расшатывается."
+"[tools.items.ivory_shovel]": "Лопата с костяной рукоятью"
+"[tools.items.ivory_shovel.about]": "Копает как стальная, но служит вдвое дольше: рукоять из бивня мамонта не трескается и не расшатывается."
+"[tools.items.ivory_knife]": "Нож с костяной рукоятью"
+"[tools.items.ivory_knife.about]": "Режет как стальной, но служит вдвое дольше: рукоять из бивня мамонта не трескается и не расшатывается."
+"[tools.items.ivory_sword]": "Меч с костяной рукоятью"
+"[tools.items.ivory_sword.about]": "Разит как стальной, но служит вдвое дольше: рукоять из бивня мамонта не трескается и не расшатывается."
+"[tools.items.ivory_flute]": "Флейта из бивня"
+"[tools.items.ivory_flute.about]": "Голос мягче и глубже, чем у дудки. Возьмите в руку и нажмите «Играть»: играйте на слух или одну из своих мелодий, её слышат все рядом."
+
+# content/tools/ivory/data/recipes.yaml
+"[tools.recipes.ivory_axe]": "Топор с костяной рукоятью"
+"[tools.recipes.ivory_pickaxe]": "Кирка с костяной рукоятью"
+"[tools.recipes.ivory_shovel]": "Лопата с костяной рукоятью"
+"[tools.recipes.ivory_knife]": "Нож с костяной рукоятью"
+"[tools.recipes.ivory_sword]": "Меч с костяной рукоятью"
+"[tools.recipes.ivory_flute]": "Флейта из бивня"
+"[tools.recipes.ivory_seal]": "Тюлень из бивня"
+"[tools.recipes.ivory_owl]": "Сова из бивня"
+"[tools.recipes.ivory_mammoth]": "Мамонт из бивня"
+"[tools.recipes.tusk_arch]": "Арка из бивней"
+
+# content/tools/ivory/data/sounds.yaml
+"[tools.sounds.ivory_note]": "Флейта из бивня"

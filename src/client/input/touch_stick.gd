@@ -8,6 +8,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
+const GlintLines := preload("res://src/client/common/glint_lines.gd")
 
 const RADIUS := 56.0
 
@@ -193,13 +194,13 @@ func _glint(c: Vector2) -> void:
 		var right := UiLight.side >= 0.5
 		_rect(Rect2(c + Vector2(r - 2.0 if right else -r, -r + k), Vector2(2.0, flat)), Color(rim, rim.a * far))
 		_rect(Rect2(c + Vector2(-r if right else r - 2.0, -r + k), Vector2(2.0, flat)), Color(shade, shade.a * far))
-	# The streak and its tail, the tail at the end away from the light.
-	var streak := 10.0
-	var tail := 2.0
-	var at := c.x - r + k + UiLight.whole((flat - streak - 2.0 - tail) * UiLight.side)
-	var first := UiLight.whole(lerpf(streak, tail, UiLight.turned()))
-	_rect(Rect2(Vector2(at, c.y - r), Vector2(first, 2.0)), lit)
-	_rect(Rect2(Vector2(at + first + 2.0, c.y - r), Vector2(streak + tail - first, 2.0)), lit)
+	# The ring's outer pixels are a frame's outline: the streaks lie on the band inside it.
+	var frame := Rect2(c - Vector2.ONE * (r + GlintLines.BAND_IN), Vector2.ONE * 2.0 * (r + GlintLines.BAND_IN))
+	var on := GlintLines.meet(self, frame, Vector2.ONE * (k + GlintLines.BAND_IN))
+	for piece in on.across:
+		_rect(piece, lit)
+	for piece in on.upright:
+		_rect(piece, Color(lit, lit.a * far))
 
 
 ## A small arrow of pixels at `p` pointing `d`.

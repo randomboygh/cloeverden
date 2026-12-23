@@ -1,0 +1,17 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/sulfur_light/bundle.yaml
+"[tools.sulfur_light.bundle]": "Серные огни"
+
+# content/tools/sulfur_light/data/items.yaml
+"[tools.items.sulfur_torch]": "Серный факел"
+"[tools.items.sulfur_torch.about]": "Ветка, обмотанная тканью с серой. Горит синим огнём вдвое дольше обычного факела."
+"[tools.items.sulfur_lantern]": "Серный фонарь"
+"[tools.items.sulfur_lantern.about]": "Стекло в медной оправе, внутри синим огнём горит сера. Светит так же далеко и долго, как обычный фонарь."
+"[tools.items.sulfur_lantern_empty]": "Пустой серный фонарь"
+"[tools.items.sulfur_lantern_empty.about]": "Фонарь, в котором выгорела сера. Положи в него кусок серы, и он снова засветит синим."
+
+# content/tools/sulfur_light/data/recipes.yaml
+"[tools.recipes.sulfur_lantern]": "Серный фонарь"
+"[tools.recipes.sulfur_torch]": "Серный факел"

@@ -21,6 +21,7 @@ const Growth := preload("res://src/shared/world/growth.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
 const Trunks := preload("res://src/client/world/trunk_mesher.gd")
 const Forms := preload("res://src/client/world/form_mesher.gd")
+const WoodShade := preload("res://src/client/world/wood_shade.gd")
 
 ## Per direction: [corners, uvs, normal] of a whole cell face.
 static var _cell_faces: Array = []
@@ -68,9 +69,17 @@ class Job extends RefCounted:
 	var falls_j := 0
 	var banks_j := 0
 	var cands: PackedInt64Array
+	## The levels at which nothing stands (air, water, leaves, the wood of `woods`) and those at which a whole cell does (no
+	## slope), a bit each, in the job's columns and a ring of one round them: a cell with nothing beside it on the level
+	## over it has no contact shadow (_risen, _wall_beside).
+	var open_cols: PackedInt64Array
+	var whole_cols: PackedInt64Array
 	## The forms of the built blocks that are not cubes (WorldData.forms) in the padded
 	## grid, by index, and the steps to a cell's neighbours in DIRS order.
 	var forms := {}
+	## The shapes (sh) as the contact shadow sees them: a built ramp stands there as a slope, and what casts none (upturned
+	## ramps, notches, voxel models, the wood of `woods`) is low at every corner.
+	var lean: PackedByteArray
 	var offsets: PackedInt32Array
 	## Steps of copying the cells before the columns (see PREP_STEPS); 0 once done.
 	var prep := PREP_STEPS
@@ -96,12 +105,26 @@ class Job extends RefCounted:
 	var grids := {}
 	var picked := {}
 	var cracked := {}
-	## The days the built cells of `looked` were set (WorldData.built).
+	## The days the built cells of `looked` were set (WorldData.built), and which of its cells the generator left in place
+	## (WorldData.WILD).
 	var built := {}
+	var natural: PackedByteArray
 	## The cells drawn as air (`holes`) as the job began: a worker thread reads these.
 	var holes := {}
 	## The materials drawn as voxel models (MeshFaces.model_cells) as the job began.
 	var models := {}
+	## The levels whose cells are drawn, a bit each (all at first): the others' cells are only neighbours, so what is
+	## meshed in parts of its levels looks as meshed at once (CopyGhost).
+	var levels := -1
+	## The wood by the job's columns that draws a body of its own (WoodShade.take): the columns still to look at, the
+	## pieces, a column's index -> those whose contact shadow reaches it, and the job's cells `c` with theirs as air.
+	var wood_cols: Array[Vector2i] = []
+	var woods := []
+	var near := {}
+	var open: PackedByteArray
+	## The columns of the logs and fallen trunks lying in the job's columns -> the columns their shadow may reach
+	## (Rect2i), kept for the edits: once one is taken away, that ground is built again (ChunkStreamer).
+	var lying := {}
 
 
 ## The solid and water meshes of the cells x0..x0+size, z0..z0+size, all at once:
@@ -201,9 +224,15 @@ static func _prepare(job: Job, i: int) -> void:
 			job.sh.append_array(w.padded(true, 0, x0, z0, x1, z1, half))
 			_open_holes(job, job.sh, 0)
 		1:
-			job.cands = _candidates(w, job.x0, job.z0, job.x1, job.z1)
+			_candidates(job)
+			job.lean = job.sh.duplicate()
 			_take_forms(job)
+			_take_models(job)
 			_hole_cands(job)
+			if job.levels != -1:
+				for j in job.cands.size():
+					job.cands[j] &= job.levels
+			WoodShade.find(job)
 
 
 ## Sets the cells of `holes` within the job's padded copy `cells` (job.c, job.sh) to `to`.
@@ -242,6 +271,9 @@ static func step(job: Job, columns: int) -> bool:
 	while columns > 0 and job.prep > 0:
 		_prepare(job, job.prep)
 		job.prep -= 1
+		columns -= 1
+	while columns > 0 and not job.wood_cols.is_empty():
+		WoodShade.take(job)
 		columns -= 1
 	while columns > 0 and job.z < job.z1:
 		columns -= 1
@@ -295,11 +327,12 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var x0 := job.x0
 	var z0 := job.z0
 	var x1 := job.x1
-	var faces := job.faces
 	var solid: MeshBuffers = job.solid
-	var water: MeshBuffers = job.water
 	var c := job.c
+	# The same with the wood that draws its own body as air: the walls that cast a contact shadow, the open edges.
+	var open := job.open
 	var sh := job.sh
+	var lean := job.lean
 	var cov := job.cov
 	var dx := 1
 	var dz := job.dz
@@ -309,35 +342,46 @@ static func _column(job: Job, x: int, z: int) -> bool:
 	var nb := job.nb
 	var side_offsets := job.side_offsets
 	var plain := job.plain
-	var water_plain := job.water_plain
 	var cands := job.cands
 	var forms := job.forms
-	var offsets := job.offsets
-	# The stone tops whose moss was picked (WorldData.turf ""), and the built cells cracked
-	# by decay (WorldData.cracks).
-	var here := WorldData.chunk_key(x, z)
-	if here != job.looked:
-		job.looked = here
-		job.picked = w.turf.get(here, {})
-		job.cracked = w.cracks.get(here, {}) if not w.cracks.is_empty() else {}
-		job.built = w.built.get(here, {}) if not w.built.is_empty() else {}
+	# What the column's chunk keeps apart from its cells, looked up where a row of columns enters it: the stone tops whose
+	# moss was picked (WorldData.turf ""), the built cells cracked by decay (WorldData.cracks), the days they were set, and
+	# which cells the generator left in place (WorldData.WILD; the faces of the others are built and carry BUILT_BLUE, see
+	# mark_built).
+	if x == x0 or x & (WorldData.CHUNK - 1) == 0:
+		var here := WorldData.chunk_key(x, z)
+		if here != job.looked:
+			job.looked = here
+			job.picked = w.turf.get(here, {})
+			job.cracked = w.cracks.get(here, {}) if not w.cracks.is_empty() else {}
+			job.built = w.built.get(here, {}) if not w.built.is_empty() else {}
+			var home: WorldData.Chunk = w.chunk_at(x, z)
+			job.natural = home.natural if home != null else PackedByteArray()
 	var picked := job.picked
 	var cracked_here := job.cracked
-	var built_here := job.built
-	var today := w.build_day
+	var natural := job.natural
 	var j := (z - z0) * (x1 - x0) + (x - x0)
 	var cand := cands[j]
 	var column := (z - z0 + PAD) * dz + PAD + x - x0
+	# The column's place in the masks, and the levels at which something stands beside it.
+	var sx := x1 - x0 + 2
+	var at_mask := (z - z0 + 1) * sx + x - x0 + 1
+	var risen := _risen(job.open_cols, at_mask, sx) & w.all_bits
 	var left := COLUMN_CELLS
-	# Which cells of the column the generator left in place (WorldData.WILD): the faces
-	# of the others are built and carry BUILT_BLUE (see mark_built).
-	var home: WorldData.Chunk = w.chunk_at(x, z)
-	var natural: PackedByteArray = home.natural if home != null else PackedByteArray()
 	var col := WorldData.col_of(x, z)
 	# The first vertex of the built cell drawn last, -1 for none, and its wear step.
 	var built_from := -1
 	var wear := 0
+	# The wood whose contact shadow reaches the column (WoodShade.mark), and the first vertex of the cell drawn last whose
+	# top may have it, -1 for none, its level and whether a player's pillar of logs stands on it.
+	var by_wood := job.near.has(j)
+	var wood_from := -1
+	var wood_y := 0
+	var pillar := false
 	while cand != 0:
+		if wood_from >= 0:
+			WoodShade.mark(job, solid, wood_from, x, wood_y, z, job.near[j], pillar)
+			wood_from = -1
 		if built_from >= 0:
 			mark_built(solid, built_from, wear)
 			built_from = -1
@@ -354,14 +398,18 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				and natural[(y << WorldData.LAYER_SHIFT) | col] & WorldData.WILD == 0
 		if built:
 			built_from = solid.colors.size()
-			wear = WorldData.wear_step_of(built_here.get(Vector3i(x, y, z), -1), today)
+			wear = WorldData.wear_step_of(job.built.get(Vector3i(x, y, z), -1), w.build_day)
+		if by_wood and (not cov[c[i + dy]] or c[i + dy] == Mat.LOG or sh[i + dy] >= 16 or sh[i] & 15 != 0):
+			wood_from = solid.uvs.size()
+			wood_y = y
+			pillar = open[i + dy] == Mat.LOG
 		if m == AIR or m == LEAVES:
 			if sh[i] >= 16:
-				_fill_faces(solid, c, sh, cov, i, dy, dz, Vector3(x, y, z))
+				_fill_faces(solid, c, open, lean, cov, i, dy, dz, Vector3(x, y, z))
 			elif m == AIR:
 				var lips := Water.lip_fills(c, i, dy, dz)
 				if lips != 0:
-					Water.lip_fill(water, job.water_falls, w, c, i, dy, dz, Vector3(x, y, z), lips, x - x0, z - z0)
+					Water.lip_fill(job.water, job.water_falls, w, c, i, dy, dz, Vector3(x, y, z), lips, x - x0, z - z0)
 			continue
 		# Neighbours in DIRS order: +x, -x, +y, -y, +z, -z.
 		nb[0] = c[i + dx]
@@ -377,25 +425,29 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		if not job.models.is_empty() and job.models.has(m):
 			# Not marked built: the model's own colours are its voxels' (mark_built takes the blue).
 			built_from = -1
+			wood_from = -1
 			_model_cell(job, solid, cov, nb, base, m)
 			continue
 		# The surf over land level with the sea, over its slope, or over its whole top where
 		# a corner is cut (the water there is as high, water_top).
 		if not job.swash.is_empty() and y == w.sea_level and m != WATER and cov[m] and not cov[nb[2]] \
 				and nb[2] != WATER:
-			Water.swash(water, job.swash, x1 - x0 + 2, c, sh, i, dy, dz, x - x0 + 1, z - z0 + 1, base)
+			Water.swash(job.water, job.swash, x1 - x0 + 2, c, sh, i, dy, dz, x - x0 + 1, z - z0 + 1, base)
 		elif not job.swash.is_empty() and y == w.sea_level and m != WATER and cov[m] and cov[nb[2]] and sh[i + dy] >= 16 \
 				and sh[i] & 15 == 0:
 			# A cliff rising from a beach with its corners cut: the ground under a cut lies
 			# level with the beach, so the surf runs on over it (by the sea, cut_water).
 			var cut := sh[i + dy] >> 4
-			Water.swash_cuts(water, job.swash, x1 - x0 + 2, c, i, dy, dz, x - x0 + 1, z - z0 + 1, base, cut,
+			Water.swash_cuts(job.water, job.swash, x1 - x0 + 2, c, i, dy, dz, x - x0 + 1, z - z0 + 1, base, cut,
 				_diag_shapes(c, sh, cov, i + dy, dz, cut, Mat.corner_shape[nb[2]]))
 		if not forms.is_empty() and forms.has(i):
-			Forms.form_faces(solid, c, cov, forms, offsets, i, base, m, forms[i])
+			# A ramp's top by the walls beside it, as a slope's.
+			var shade := _slope_shade(open, lean, cov, i, dy, dz) if lean[i] & 15 not in [0, 15] and not cov[nb[2]] else 0
+			Forms.form_faces(solid, c, lean, cov, forms, job.offsets, i, base, m, forms[i], shade)
 			continue
-		var by_form := not forms.is_empty() and _by_form(forms, offsets, i)
+		var by_form := not forms.is_empty() and _by_form(forms, job.offsets, i)
 		if m == WATER:
+			var water: MeshBuffers = job.water
 			var fills := sh[i] >> 4
 			var foam := fills << 8
 			for k in 4:
@@ -428,7 +480,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				Water.surf_top(water, base, depth, out)
 			elif plain_top:
 				# The sea's plain water is told by SEA_TILE over its depth (see _plain_rows).
-				water_plain.append(((y * 64 + depth + (SEA_TILE if sea else 0)) * 64 + z - z0) * 64 + x - x0)
+				job.water_plain.append(((y * 64 + depth + (SEA_TILE if sea else 0)) * 64 + z - z0) * 64 + x - x0)
 			else:
 				var corners := PackedColorArray()
 				var murks := Water.murk_corners(w, c, i, dz, base) if murk > 0 else PackedFloat32Array([0, 0, 0, 0])
@@ -444,40 +496,47 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				if surf and fills != 0 and not job.swash.is_empty():
 					Water.swash_fills(water, base, fills, foam, job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1)
 				var lips := Water.lip_cuts(c, i, dy, dz) if nb[2] == AIR else 0
-				Water.water_faces(water, faces, nb, base, depth, foam, corners, lips, fills)
+				Water.water_faces(water, job.faces, nb, base, depth, foam, corners, lips, fills)
 				Water.falls(job.water_falls, c, nb, side_offsets, i, dy, dz, x - x0, z - z0, y)
 			if fills != 0:
-				_fill_faces(solid, c, sh, cov, i, dy, dz, base)
+				_fill_faces(solid, c, open, lean, cov, i, dy, dz, base)
 		elif m == Mat.LOG and Trunks.is_trunk(nb, w.trees.has(Vector2i(x, z))):
 			# A grown tree (its look, drawn in 3D: TreeVolumes) draws its trunk itself, its stump
 			# and the pieces of wood lying in the woods; so does a young tree drawn in 3D.
 			if Growth.standing_look(w, Vector2i(x, z)) < 0 and Growth.stump_look(w, Vector2i(x, z)) < 0 \
 					and Growth.piece_look(w, Vector2i(x, z)) < 0 and not Trunks.young_drawn(w, Vector2i(x, z)):
 				Trunks.trunk_faces(solid, w, x, y, z, nb, base, m)
+				if built:
+					mark_built(solid, built_from, wear, false)
+					built_from = -1
+			wood_from = -1
 		elif sh[i] & 15 != 0 and not cov[nb[2]]:
 			var cuts := sh[i] >> 4
-			Slopes.slope_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m,
-				float(_around_tiles(c, cov, i, dy, dz, sh)), cuts, _trunk_sides(w, nb, x, y, z), job.grids)
+			var shade := _slope_shade(open, lean, cov, i, dy, dz) if risen & (bit | bit << 1) != 0 \
+				and _wall_beside(job.whole_cols, at_mask, sx, sh[i] & 15) & bit != 0 else 0
+			Slopes.slope_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m,
+				float(_around_tiles(c, sh, cov, i, dy, dz)), cuts, _trunk_sides(w, nb, x, y, z), job.grids, shade & 255,
+				shade >> 8)
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
 			elif Water.shore(c, cov, i, dy, dz):
-				Water.shore_water(water, w, c, sh, i, dy, dz, base, Water.foam(c, sh, cov, i, dy, dz))
+				Water.shore_water(job.water, w, c, sh, i, dy, dz, base, Water.foam(c, sh, cov, i, dy, dz))
 			elif Water.deep_shore(c, sh, cov, i, dy, dz):
-				Water.shore_water(water, w, c, sh, i, dy, dz, base, 0, true)
+				Water.shore_water(job.water, w, c, sh, i, dy, dz, base, 0, true)
 				var key := Water.bank_key(x, y, z, x0, z0)
 				job.water_banks.append(key)
 				job.bank_patches[key] = Slopes.patch(c, sh, i, dy, dz)
 			elif cuts:
-				Water.cut_water(w, water, c, i, dy, base, cuts)
+				Water.cut_water(w, job.water, c, i, dy, base, cuts)
 		elif sh[i] & 15 != 0 and sh[i] < 16:
 			# A covered cell that the slope above goes on down into.
-			Slopes.deep_faces(solid, faces, c, sh, nb, side_offsets, i, dy, base, m, _trunk_sides(w, nb, x, y, z))
+			Slopes.deep_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m, _trunk_sides(w, nb, x, y, z))
 			# The ground under a cut corner of the slope above shows there (without it the
 			# corner was a hole through the ground, 2026-11-18), going down with the slope.
 			var exposed := sh[i + dy] >> 4 if cov[c[i + dy]] else 0
 			if exposed != 0:
-				var edges := _top_edges(c, sh, cov, i, dy, dz, y == sea_level)
-				var halves := _covered_halves(c, sh, cov, i, dy, dz, edges)
+				var edges := _top_edges(open, lean, cov, i, dy, dz, y == sea_level)
+				var halves := _covered_halves(c, sh, cov, i, dz)
 				var tops := []
 				for k in 4:
 					tops.append(_exposed_tile(c, cov, i, dz, m, k, edges, halves, false, c[i + dy]))
@@ -497,18 +556,20 @@ static func _column(job: Job, x: int, z: int) -> bool:
 					and nb[5] == m and (sh[i + dx] | sh[i - dx] | sh[i + dz] | sh[i - dz]) < 16 \
 					and (sh[i + dx] | sh[i - dx] | sh[i + dz] | sh[i - dz]) & 15 == 0 \
 					and cov[c[i + dx + dz]] and cov[c[i + dx - dz]] and cov[c[i - dx + dz]] and cov[c[i - dx - dz]] \
-					and not cov[c[i + dy + dx]] and not cov[c[i + dy - dx]] and not cov[c[i + dy + dz]] \
-					and not cov[c[i + dy - dz]] \
-					and not cov[c[i + dy - 1 - dz]] and not cov[c[i + dy + 1 - dz]] \
-					and not cov[c[i + dy - 1 + dz]] and not cov[c[i + dy + 1 + dz]]:
-				plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
+					and risen & bit << 1 == 0:
+				if by_wood:
+					# Its own quad: it carries where the bark is (WoodShade.mark).
+					_add_cell_face(solid, FACE_TOP, base, white, Vector2(pack(m * 3, 0, 0), no_tiles))
+				else:
+					plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 				continue
 			for d in 6:
 				var n := nb[d]
 				# (A top or bottom looks at the cell's own slope: a covered cell a slope goes
 				# on down into keeps its cube's top and bottom hidden.)
 				if cov[n] and sh[i + side_offsets[d]] & 15 == 0 \
-						and not (by_form and forms.has(i + offsets[d]) and not Forms.covers_side(forms[i + offsets[d]], d ^ 1)):
+						and not (by_form and forms.has(i + job.offsets[d]) \
+						and not Forms.covers_side(forms[i + job.offsets[d]], d ^ 1)):
 					# The ground under a thin trunk, and a bank beside its foot, still show around it.
 					var o: Vector3i = DIRS[d]
 					if not (n == Mat.LOG and d != FACE_BOTTOM and Trunks.trunk_at(w, x + o.x, y + o.y, z + o.z)):
@@ -519,14 +580,25 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				var around := no_tiles
 				var color := cracked_color(cracked_here[Vector3i(x, y, z)]) if cracked else white
 				if d == FACE_TOP:
-					edges = _top_edges(c, sh, cov, i, dy, dz, y == sea_level)
-					var halves := _covered_halves(c, sh, cov, i, dy, dz, edges)
-					var a := _around_tiles(c, cov, i, dy, dz, sh)
-					if cuts != 0 or halves != 0:
-						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes)
+					var over := risen & bit << 1 != 0
+					edges = _top_edges(open, lean, cov, i, dy, dz, y == sea_level, over)
+					var halves := _covered_halves(c, sh, cov, i, dz)
+					var a := _around_tiles(c, sh, cov, i, dy, dz)
+					var shade := 0
+					var corners := 0
+					if over:
+						# Something rises round it: its contact shadow.
+						var ramps := _ramp_sides(forms, lean, i + dy, dz) if not forms.is_empty() else 0
+						edges |= ramps & 255
+						corners = _top_corners(open, lean, cov, i + dy, dy, dz, edges) | ramps >> 8
+						shade = shade_code(corners) if corners != 0 else 0
+					if cuts != 0 or halves != 0 or shade < 0:
+						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes, corners, color)
 						continue
-					flag = _top_corners(c, sh, cov, i, dy, dz)
-					if edges == 0 and flag == 0 and not bare and not cracked and _plain_around(a, m):
+					# Under a player's pillar of logs, which is a texel narrower than its cell all round.
+					var under_pillar: bool = n == Mat.LOG and not by_wood and not w.trees.has(Vector2i(x, z))
+					if edges == 0 and shade == 0 and not bare and not cracked and wood_from < 0 and not under_pillar \
+							and _plain_around(a, m):
 						plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 						continue
 					around = float(a)
@@ -534,54 +606,111 @@ static func _column(job: Job, x: int, z: int) -> bool:
 						# A stone top whose moss was picked (see Grass.stone_moss): drawn bare
 						# but for a ragged edge of moss along the tops beside not picked.
 						color = Color(1, 1, 1, _picked_around(w, x, y, z) / 16.0)
+					if shade != 0:
+						color = shaded(color, shade)
+					if under_pillar:
+						var from := solid.uvs.size()
+						_add_cell_face(solid, d, base, color, Vector2(pack(tile, edges, flag), around))
+						solid.shift_tops(from, WoodShade.UNDER_PILLAR)
+						continue
 				elif d != FACE_BOTTOM:
-					# Every side shows from some turn of the camera. Outlines where nothing
-					# nearer or level is beside or below; W and E are the ends of the face's
-					# texture row (see face_uv).
+					# Every side shows from some turn of the camera. Outlines (DARK) where nothing nearer or level is
+					# beside or below, a contact shadow (CONTACT) where the ground, a wall or a roof comes out toward
+					# the viewer; W and E are the ends of the face's texture row (see face_uv).
 					var f := side_offsets[d]
 					var s := dz if d < 2 else dx
-					if not cov[c[i + dy]]:
+					var way := 4 if d < 2 else 0
+					# The low corners of a slope standing before the wall, along the wall.
+					var low: int = SIDE_LOW[d ^ 1]
+					var shade := 0
+					var under := i - dy + f
+					var ground := cov[open[under]] != 0
+					# A slope before it (the wall shows over it) or under that: its foot goes up along the slope, from this
+					# level or from the one below.
+					var before := cov[open[i + f]] != 0
+					var lows := (lean[i + f] if before else (lean[under] if ground else 0)) & low
+					var rises := lows != 0 and lows != low
+					var rises_e := false
+					if rises:
+						rises_e = lows & 1 << SIDE_CORNERS[d ^ 1][0] != 0
+						shade = FOOT_RISES_E if rises_e else FOOT_RISES_W
+						if not forms.is_empty() and forms.has(i + f if before else under):
+							shade = RAMP_RISES_E if rises_e else RAMP_RISES_W
+					if not cov[open[i + dy]]:
 						flag = OPEN_TOP
-					if not cov[c[i - dy + f]] and not cov[c[i - dy]]:
-						edges |= DARK << EDGE_S
-					elif cov[c[i - dy + f]] and sh[i - dy + f] & 15 == 0:
-						# Level ground in front at the wall's foot: the corner it makes is
-						# shaded on the wall too, as on the ground (contact shadow).
-						edges |= CONTACT << EDGE_S
-					if not cov[c[i - s]] and not cov[c[i - s + f]] and not cov[c[i - s + f + dy]]:
-						edges |= DARK << EDGE_W
-					elif cov[c[i - s + f]]:
-						# A wall coming out toward the viewer beside: an inner corner.
-						edges |= CONTACT << EDGE_W
-					if not cov[c[i + s]] and not cov[c[i + s + f]] and not cov[c[i + s + f + dy]]:
-						edges |= DARK << EDGE_E
-					elif cov[c[i + s + f]]:
-						edges |= CONTACT << EDGE_E
-					if cov[c[i + dy + f]]:
+					var over := cov[open[i + dy + f]] != 0
+					if over:
 						# Something hangs over the cell in front: the top of the wall under it.
 						edges |= CONTACT << EDGE_N
+					var foot := ground and lean[under] & low == 0 or by_form and before and lows != 0
+					if foot:
+						# Ground in front at the wall's foot (level with it along the wall: a slope may go on down from there),
+						# or a ramp, whatever is under it.
+						edges |= CONTACT << EDGE_S
+					elif not ground and not cov[open[i - dy]]:
+						edges |= DARK << EDGE_S
+					elif before:
+						# The slope before it goes on down past this level.
+						shade = 0
+					# Its ends: an outline where nothing goes on there, a wall or a ramp up to this one coming out toward the
+					# viewer beside (an inner corner, not what a slope goes up to), or what stands at a corner of it alone,
+					# beyond the end of its ground or of its roof.
+					var level := not foot and not rises
+					var at := i - s + f
+					if cov[open[at]]:
+						var side: int = lean[at] & SIDE_LOW[way]
+						if (side == 0 or side & low == 0 and forms.has(at)) and not (rises and not rises_e and before):
+							edges |= CONTACT << EDGE_W
+					else:
+						var hung := cov[open[at + dy]] != 0
+						if hung:
+							if not over:
+								shade |= 1
+						elif not cov[open[i - s]]:
+							edges |= DARK << EDGE_W
+						if level and cov[open[at - dy]] and lean[at - dy] & (SIDE_LOW[way] & low) * 17 == 0:
+							shade |= 8
+					at = i + s + f
+					if cov[open[at]]:
+						var side: int = lean[at] & SIDE_LOW[way + 1]
+						if (side == 0 or side & low == 0 and forms.has(at)) and not (rises_e and before):
+							edges |= CONTACT << EDGE_E
+					else:
+						var hung := cov[open[at + dy]] != 0
+						if hung:
+							if not over:
+								shade |= 2
+						elif not cov[open[i + s]]:
+							edges |= DARK << EDGE_E
+						if level and cov[open[at - dy]] and lean[at - dy] & (SIDE_LOW[way + 1] & low) * 17 == 0:
+							shade |= 4
+					if shade != 0:
+						color = shaded(color, shade)
 					around = float(_side_tiles(c, cov, i, dy, f, s))
 				if cuts != 0:
-					# A half of the side inside a diagonal cliff is drawn as its wall (see _cut_side).
+					# A half of the side inside a diagonal cliff is drawn as its wall across the corner cut (see _cut_side).
 					var inside := _filled_halves(c, sh, cov, i + side_offsets[d], d) if d != FACE_BOTTOM else 0
-					var wall := Vector2(pack(tile, _foot(c, sh, cov, i - dy), SLOPE | flag), no_tiles) \
-						if inside != 0 else Vector2.ZERO
-					_cut_side(solid, faces, d, base, cuts, white, Vector2(pack(tile, edges, flag), around), shapes, inside, wall)
+					var wall := Vector2.ZERO
+					if inside != 0:
+						var k: int = SIDE_CORNERS[d][0 if cuts & 1 << SIDE_CORNERS[d][0] else 1]
+						wall = Vector2(pack(tile, _foot(open, lean, cov, i - dy, k), SLOPE | flag), no_tiles)
+					_cut_side(solid, job.faces, d, base, cuts, color, Vector2(pack(tile, edges, flag), around), shapes, inside, wall)
 				else:
 					_add_cell_face(solid, d, base, color, Vector2(pack(tile, edges, flag), around))
 			if cuts != 0:
-				_cut_walls(w, solid, water, c, cov, i, dy, base, m, cuts, shapes, sh[i - dy] & 15 != 0 and cov[c[i - dy]])
+				_cut_walls(w, solid, job.water, c, lean, cov, i, dy, dz, base, m, cuts, shapes)
 			# The ground under a cut corner of the cell above shows there.
 			var exposed := sh[i + dy] >> 4 & ~cuts if cov[c[i + dy]] else 0
 			if exposed != 0:
-				var edges := _top_edges(c, sh, cov, i, dy, dz, y == sea_level)
+				var edges := _top_edges(open, lean, cov, i, dy, dz, y == sea_level)
 				# Under a bank's corner on the diagonal in the water, the bed's material
 				# as its level part's (Slopes.level_bed_material).
 				var bed := Slopes.level_bed_under(c, sh, i, dy, dz)
-				# A rounded wall above (soil, sand) casts no contact shadow on it, a straight one does.
-				var rounded := _diag_shapes(c, sh, cov, i + dy, dz, exposed, Mat.corner_shape[c[i + dy]])
-				_exposed_tops(solid, c, cov, i, dz, base, m, exposed, edges,
-					_covered_halves(c, sh, cov, i, dy, dz, edges), sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed, rounded)
+				_exposed_tops(solid, c, lean, cov, i, dz, base, m, exposed, edges, _covered_halves(c, sh, cov, i, dz),
+					sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed,
+					_diag_shapes(c, sh, cov, i + dy, dz, exposed, Mat.corner_shape[c[i + dy]]))
+	if wood_from >= 0:
+		WoodShade.mark(job, solid, wood_from, x, wood_y, z, job.near[j], pillar)
 	if built_from >= 0:
 		mark_built(solid, built_from, wear)
 	return true
@@ -615,6 +744,16 @@ static func _by_form(forms: Dictionary, offsets: PackedInt32Array, i: int) -> bo
 	return false
 
 
+## The voxel models that stand in cells of the padded grid (job.models: a crystal's druse) fill them for the faces beside
+## (_model_cell), but cast no cube's contact shadow (job.lean).
+static func _take_models(job: Job) -> void:
+	for m: int in job.models:
+		var i := job.c.find(m)
+		while i >= 0:
+			job.lean[i] = 15
+			i = job.c.find(m, i + 1)
+
+
 ## Takes the forms of the built blocks in the padded grid of the job (WorldData.forms)
 ## and makes them and the cells beside them candidates for faces.
 static func _take_forms(job: Job) -> void:
@@ -625,16 +764,21 @@ static func _take_forms(job: Job) -> void:
 	var z0 := job.z0 - PAD
 	var x1 := job.x1 + PAD
 	var z1 := job.z1 + PAD
-	var keys := {}
-	for x in [x0, job.x0, x1 - 1]:
-		for z in [z0, job.z0, z1 - 1]:
-			keys[WorldData.chunk_key(x, z)] = true
+	# Every chunk the padded grid reaches: a copy held (CopyGhost) is up to four of them wide.
+	var lo := WorldData.chunk_key(x0, z0)
+	var hi := WorldData.chunk_key(x1 - 1, z1 - 1)
+	var keys: Array[Vector2i] = []
+	for kx in range(lo.x, hi.x + 1):
+		for kz in range(lo.y, hi.y + 1):
+			keys.append(Vector2i(kx, kz))
 	var sx := job.x1 - job.x0
-	for key: Vector2i in keys:
+	for key in keys:
 		for cell: Vector3i in w.form_chunks.get(key, {}):
 			if cell.x < x0 or cell.x >= x1 or cell.z < z0 or cell.z >= z1:
 				continue
-			job.forms[(cell.y + 1) * job.dy + (cell.z - z0) * job.dz + cell.x - x0] = w.forms[cell]
+			var i := (cell.y + 1) * job.dy + (cell.z - z0) * job.dz + cell.x - x0
+			job.forms[i] = w.forms[cell]
+			job.lean[i] = Forms.low_corners(w.forms[cell])
 			for o: Vector3i in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0),
 					Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
 				var n := cell + o
@@ -738,6 +882,11 @@ static func patch(old: Job, part: Job) -> Job:
 			job.glow_mats.append(old.glow_mats[g])
 	job.glows.append_array(part.glows)
 	job.glow_mats.append_array(part.glow_mats)
+	# The same of the logs and trunks lying there.
+	job.lying = part.lying.duplicate()
+	for col: Vector2i in old.lying:
+		if col.x < part.x0 or col.x >= part.x1 or col.y < part.z0 or col.y >= part.z1:
+			job.lying[col] = old.lying[col]
 	return job
 
 
@@ -766,7 +915,8 @@ static func _merged_keys(keys: PackedInt32Array, more: PackedInt32Array, old: Jo
 ## and the edges and tops beside it. But a column that lost its last leaf (a felled
 ## crown) or got its first one changes the plants of the woods WOODS_EDGE columns round
 ## it (Grass._near_crown), also in the chunk beside: Foliage.part_columns takes them
-## from a rect that reaches into the chunk.
+## from a rect that reaches into the chunk. And a cell of a trunk may change which one stands
+## there, whose bark shades the ground round it (WoodShade.REACH).
 static func reach(w: WorldData, cell: Vector3i) -> int:
 	for dy in range(-1, 2):
 		for dz in range(-1, 2):
@@ -776,7 +926,19 @@ static func reach(w: WorldData, cell: Vector3i) -> int:
 					return 3
 	if (w.leaf_col(cell.x, cell.z) & ~(1 << cell.y)) == 0:
 		return Grass.WOODS_EDGE
-	return 1
+	return WoodShade.REACH if w.trees.has(Vector2i(cell.x, cell.z)) else 1
+
+
+## The columns to build again round a changed `cell`: those within `reach`, and all the ground in the shadow of a log or a
+## fallen trunk lying from its column, now or as `was`, the job kept of the cell's chunk (null for none), was built.
+static func around(w: WorldData, cell: Vector3i, was: Job = null) -> Rect2i:
+	var r := reach(w, cell)
+	var rect := Rect2i(cell.x - r, cell.z - r, 2 * r + 1, 2 * r + 1)
+	var col := Vector2i(cell.x, cell.z)
+	var now := WoodShade.lying_rect(w, col)
+	if now.has_area():
+		rect = rect.merge(now)
+	return rect.merge(was.lying[col]) if was != null and was.lying.has(col) else rect
 
 
 ## Lets go of what a finished job no longer needs once its meshes are made, keeping
@@ -784,12 +946,19 @@ static func reach(w: WorldData, cell: Vector3i) -> int:
 static func keep(job: Job) -> void:
 	job.c = PackedByteArray()
 	job.sh = PackedByteArray()
+	job.lean = PackedByteArray()
 	job.cands = PackedInt64Array()
+	job.open_cols = PackedInt64Array()
+	job.whole_cols = PackedInt64Array()
 	job.forms = {}
 	job.grids = {}
 	job.picked = {}
 	job.cracked = {}
 	job.built = {}
+	job.natural = PackedByteArray()
+	job.woods = []
+	job.near = {}
+	job.open = PackedByteArray()
 
 
 ## The meshes once every column is built: [solid, water], null where empty.
@@ -805,11 +974,17 @@ static func finish_part(job: Job, i: int) -> ArrayMesh:
 	return null if b.is_empty() else b.to_mesh(CELL)
 
 
-## Cells of each column of x0..x1, z0..z1 (row by row) that may show a face, as bit
+## Finds the cells of each column of the job (row by row) that may show a face (Job.cands), as bit
 ## masks of levels: those that hide what is behind them next to an open or sloping
 ## cell, under a cut corner or a trunk, beside a log (a trunk's foot against a bank); water next to air; open cells with filled
-## corners. Where no chunk is kept beside, the cells count as next to open air.
-static func _candidates(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> PackedInt64Array:
+## corners. Where no chunk is kept beside, the cells count as next to open air. Keeps the masks its contact shadow is told
+## by (Job.open_cols, whole_cols).
+static func _candidates(job: Job) -> void:
+	var w := job.w
+	var x0 := job.x0
+	var z0 := job.z0
+	var x1 := job.x1
+	var z1 := job.z1
 	var all: int = w.all_bits
 	var top_bit: int = w.top_bit
 	# The masks of the columns and a ring of one around them.
@@ -821,6 +996,15 @@ static func _candidates(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> Pac
 	var sloped_cols: PackedInt64Array = cols.sloped
 	var corner_cols: PackedInt64Array = cols.corner
 	var log_cols: PackedInt64Array = cols.logs
+	# What does not cover (air, water, leaves).
+	var open_cols := PackedInt64Array()
+	open_cols.resize(air_cols.size())
+	var whole := PackedInt64Array()
+	whole.resize(air_cols.size())
+	for col in air_cols.size():
+		var open := air_cols[col] | water_cols[col] | leaf_cols[col]
+		open_cols[col] = open
+		whole[col] = ~(open | sloped_cols[col]) & all
 	var out := PackedInt64Array()
 	out.resize((x1 - x0) * (z1 - z0))
 	var j := 0
@@ -829,40 +1013,43 @@ static func _candidates(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> Pac
 			var col := (z - z0 + 1) * sx + x - x0 + 1
 			var air := air_cols[col]
 			var water := water_cols[col]
-			var open := air | water | leaf_cols[col]
+			var open := open_cols[col]
 			var sloped := sloped_cols[col]
 			var corners := corner_cols[col]
 			var cover := ~open & all
+			var open_w := open_cols[col - 1]
+			var open_e := open_cols[col + 1]
+			var open_n := open_cols[col - sx]
+			var open_s := open_cols[col + sx]
 			var near := (open >> 1) | top_bit | (open << 1) & all | sloped | (sloped >> 1) | (sloped << 1) & all \
 				| (corners & cover) >> 1 | log_cols[col] >> 1 \
-				| log_cols[col - 1] | log_cols[col + 1] | log_cols[col - sx] | log_cols[col + sx]
-			var air_near := (air >> 1) | top_bit
-			var a := air_cols[col - 1] | air_cols[col + 1] | air_cols[col - sx] | air_cols[col + sx]
-			near |= a | water_cols[col - 1] | water_cols[col + 1] | water_cols[col - sx] | water_cols[col + sx] \
-				| leaf_cols[col - 1] | leaf_cols[col + 1] | leaf_cols[col - sx] | leaf_cols[col + sx] \
+				| log_cols[col - 1] | log_cols[col + 1] | log_cols[col - sx] | log_cols[col + sx] \
+				| open_w | open_e | open_n | open_s \
 				| sloped_cols[col - 1] | sloped_cols[col + 1] | sloped_cols[col - sx] | sloped_cols[col + sx]
-			air_near |= a
+			var air_near := (air >> 1) | top_bit | air_cols[col - 1] | air_cols[col + 1] | air_cols[col - sx] | air_cols[col + sx]
 			# Air beside water on its level: the lip of a step, whose corners water may fill
 			# (WaterMesher.lip_fills).
 			var wet_near := water_cols[col - 1] | water_cols[col + 1] | water_cols[col - sx] | water_cols[col + sx]
 			out[j] = cover & near | water & air_near | corners & open | air & wet_near
 			j += 1
-	return out
+	job.cands = out
+	job.open_cols = open_cols
+	job.whole_cols = whole
+
+
+## The levels at which something stands beside column `col` of the masks `open` (Job.open_cols, rows `sx` wide) or at a
+## corner of it (and the bits over the world's top).
+static func _risen(open: PackedInt64Array, col: int, sx: int) -> int:
+	return ~(open[col - 1] & open[col + 1] & open[col - sx] & open[col + sx] \
+		& open[col - sx - 1] & open[col - sx + 1] & open[col + sx - 1] & open[col + sx + 1])
 
 
 ## Top materials of the neighbours N, S, W, E of padded cell `i`, packed for UV2.y
 ## (material transitions, see world.gdshader): the top at this level, or where a
-## slope goes on from it a level up or down (`sh` given), the slope's or the one it goes
+## slope goes on from it a level up or down, the slope's or the one it goes
 ## down to, so two materials meeting on a slope spill over each other's edges in a
 ## ragged line as on flat ground, not straight along the cells.
-static func _around_tiles(c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int,
-		sh := PackedByteArray()) -> int:
-	if sh.is_empty():
-		var tn := c[i - dz] if cov[c[i - dz]] and not cov[c[i - dz + dy]] else NO_MATERIAL
-		var ts := c[i + dz] if cov[c[i + dz]] and not cov[c[i + dz + dy]] else NO_MATERIAL
-		var tw := c[i - 1] if cov[c[i - 1]] and not cov[c[i - 1 + dy]] else NO_MATERIAL
-		var te := c[i + 1] if cov[c[i + 1]] and not cov[c[i + 1 + dy]] else NO_MATERIAL
-		return tn | ts << 6 | tw << 12 | te << 18
+static func _around_tiles(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> int:
 	var sloped := sh[i] & 15 != 0
 	return _tile_beside(c, cov, sh, i - dz, dy, sloped) | _tile_beside(c, cov, sh, i + dz, dy, sloped) << 6 \
 		| _tile_beside(c, cov, sh, i - 1, dy, sloped) << 12 | _tile_beside(c, cov, sh, i + 1, dy, sloped) << 18
@@ -907,10 +1094,11 @@ const PLAIN_WEAR_SHIFT := 25
 const PLAIN_LEVELS := (1 << 7) - 1
 
 
-## Marks the colours of `buf` from vertex `from` on as a built cell's (BUILT_BLUE), its
-## alpha its wear step `wear` (wear_alpha).
-static func mark_built(buf: MeshBuffers, from: int, wear := 0) -> void:
-	buf.set_blue(from, BUILT_BLUE, wear_alpha(wear))
+## Marks the colours of `buf` from vertex `from` on as a built cell's (their blue counted up from BUILT_BLUE instead of
+## down from 1, see MeshFaces.shaded), their alpha its wear step `wear` (wear_alpha). Not `coded`: a trunk's, whose blue is
+## the tone of its bark.
+static func mark_built(buf: MeshBuffers, from: int, wear := 0, coded := true) -> void:
+	buf.mark_built(from, wear_alpha(wear), coded)
 
 
 ## The vertex alpha of a built cell's faces at wear step `wear` (WorldData.wear_step):
@@ -965,19 +1153,146 @@ static func _plain_rows(buf: MeshBuffers, keys: PackedInt32Array, x0: int, z0: i
 	return j
 
 
-## The corners of the top of padded cell `i` with a cell rising level at the corner but
-## open on both sides of it, the outer corner of a wall beside (MeshFaces.CORNER_CONTACT: NW,
-## NE, SW, SE): the shader shades round that corner as along a wall's foot (the user's
-## pick 2026-12-22: contact shadow on the diagonal too).
-static func _top_corners(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> int:
+## How the contact shadow goes round the corners of a top whose open cell is padded cell `a`, its edges `edges`
+## (_top_edges): 3 bits a corner (NW lowest), 0 nothing of its own, 1 a cell standing at the corner alone (square), 2..4 a
+## corner of shape 0..2 (CORNER_P) that is filled (walls on both sides), cut back (the end of a wall on one) or cut (a
+## cell at the corner alone). See SHADE_SHAPE, shade_code.
+static func _top_corners(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, a: int, dy: int, dz: int,
+		edges: int) -> int:
+	# A bit per CONTACT edge, at its place in the codes.
+	var walls := edges & edges >> 1 & 0x55
 	var out := 0
+	# What stands at a corner alone.
+	if walls & 0x11 == 0 and cov[c[a - 1 - dz]] and sh[a - 1 - dz] & 15 == 0:
+		out |= _lone_corner(c, sh, cov, a, dz, a - 1, a - dz, 0)
+	if walls & 0x41 == 0 and cov[c[a + 1 - dz]] and sh[a + 1 - dz] & 15 == 0:
+		out |= _lone_corner(c, sh, cov, a, dz, a + 1, a - dz, 1) << 3
+	if walls & 0x44 == 0 and cov[c[a + 1 + dz]] and sh[a + 1 + dz] & 15 == 0:
+		out |= _lone_corner(c, sh, cov, a, dz, a + 1, a + dz, 2) << 6
+	if walls & 0x14 == 0 and cov[c[a - 1 + dz]] and sh[a - 1 + dz] & 15 == 0:
+		out |= _lone_corner(c, sh, cov, a, dz, a - 1, a + dz, 3) << 9
+	if walls == 0 or sh[a] | sh[a - 1] | sh[a + 1] | sh[a - dz] | sh[a + dz] < 16:
+		return out
+	# The cut and the filled corners of the walls.
 	for k in 4:
-		var ox := 1 if k & 1 else -1
-		var oz := dz if k & 2 else -dz
-		var n := i + dy + ox + oz
-		if cov[c[n]] and sh[n] & 15 == 0 and not cov[c[i + dy + ox]] and not cov[c[i + dy + oz]]:
-			out |= CORNER_CONTACT[k]
+		var by_x := walls & (0x40 if k == 1 or k == 2 else 0x10) != 0
+		var by_z := walls & (4 if k >= 2 else 1) != 0
+		if by_x and by_z:
+			if sh[a] & 16 << k:
+				out |= 2 + _diag_shape(c, sh, cov, a, dz, k, _fill_shape(c, cov, a, dy, k)) << 3 * k
+		elif by_x:
+			out |= _cut_code(c, sh, cov, a + 1 if k == 1 or k == 2 else a - 1, dz, k ^ 1) << 3 * k
+		elif by_z:
+			out |= _cut_code(c, sh, cov, a + dz if k >= 2 else a - dz, dz, 3 - k) << 3 * k
 	return out
+
+
+## The code (_top_corners) of the covering cell that stands beyond corner k of cell `a` alone, 0 where it casts nothing.
+static func _lone_corner(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, a: int, dz: int, x: int, z: int,
+		k: int) -> int:
+	return maxi(1, _cut_code(c, sh, cov, x + z - a, dz, (k + 2) & 3)) if _at_corner(c, sh, cov, a, x, z, k) else 0
+
+
+## Whether a cell stands beyond corner k of cell `a` with no wall along its sides there (`x`, `z` the cells beside it): it
+## stands alone or its wall ends there. Not between two slopes that come up to it: their sides cast nothing.
+static func _at_corner(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, a: int, x: int, z: int, k: int) -> bool:
+	var o := x + z - a
+	return cov[c[o]] and sh[o] & 15 == 0 \
+		and (not cov[c[x]] or not cov[c[z]] or sh[x] & 1 << (k ^ 1) != 0 and sh[z] & 1 << (3 - k) != 0)
+
+
+## The built ramps beside the open cell `a` over a top whose triangular sides stand on it: CONTACT edges and, from bit 8,
+## the corners (3 bits each, as _top_corners) by the low end of each: its shadow runs out with it.
+static func _ramp_sides(forms: Dictionary, lean: PackedByteArray, a: int, dz: int) -> int:
+	var edges := 0
+	var corners := 0
+	for e in 4:
+		var n: int = a + (-dz if e == 0 else (dz if e == 1 else (-1 if e == 2 else 1)))
+		if not forms.has(n):
+			continue
+		# The low corners of its side toward the top, and the top's corner by each.
+		var side: int = SIDE_LOW[[4, 5, 0, 1][e]]
+		var lows := lean[n] & side
+		if lows != 0 and lows != side:
+			edges |= CONTACT << 2 * e
+			for k in 4:
+				if lows & 1 << k:
+					corners |= 1 << 3 * (3 - k if e < 2 else k ^ 1)
+	return edges | corners << 8
+
+
+## 2 + the corner shape of the cut at corner k of padded ground cell `n`, 0 where it is whole there.
+static func _cut_code(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, n: int, dz: int, k: int) -> int:
+	return 2 + _diag_shape(c, sh, cov, n, dz, k, Mat.corner_shape[c[n]]) if sh[n] & 16 << k else 0
+
+
+## The contact shadow's code (SHADE_SHAPE) of corners `corners` (_top_corners), or -1 where they are of more than one
+## shape: such a top is drawn in quarters, each by the shape of its own corner (quarter `q`).
+static func shade_code(corners: int, q := -1) -> int:
+	var bits := 0
+	var shape := 0
+	for k in 4:
+		var code := corners >> 3 * k & 7
+		if code == 0:
+			continue
+		bits |= 1 << k
+		if q < 0:
+			if shape != 0 and shape != code:
+				return -1
+			shape = code
+		elif shape == 0 or k == q:
+			shape = code
+	return bits | maxi(shape - 1, 0) << SHADE_SHAPE
+
+
+## The levels at which a slope of column `col` of the masks `whole` (Job.whole_cols, rows `sx` wide), low at the corners
+## `low`, has a wall beside it: a whole cell on the level over it, or on its own beyond a low corner.
+static func _wall_beside(whole: PackedInt64Array, col: int, sx: int, low: int) -> int:
+	return (whole[col - 1] | whole[col + 1] | whole[col - sx] | whole[col + sx] \
+		| whole[col - sx - 1] | whole[col - sx + 1] | whole[col + sx - 1] | whole[col + sx + 1]) >> 1 \
+		| (whole[col - 1] if low & 9 else 0) | (whole[col + 1] if low & 6 else 0) \
+		| (whole[col - sx] if low & 3 else 0) | (whole[col + sx] if low & 12 else 0) \
+		| (whole[col - sx - 1] if low & 1 else 0) | (whole[col - sx + 1] if low & 2 else 0) \
+		| (whole[col + sx + 1] if low & 4 else 0) | (whole[col + sx - 1] if low & 8 else 0)
+
+
+## The contact shadow of the sloping top of padded cell `i` by the walls that rise beside it: its CONTACT edges and, from
+## bit 8, its code (SHADE_SHAPE). By a low corner a wall stands on the top's own level, by a high one on the next; one
+## that stands at the low end of a side only ends level with the slope's high side: its shadow runs out toward it.
+static func _slope_shade(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> int:
+	# Per corner k: bit k a wall beside it E or W, bit 4 + k one N or S.
+	var walls := 0
+	var low := sh[i] & 15
+	for k in 4:
+		var l := i if low & 1 << k else i + dy
+		var x := l + 1 if k == 1 or k == 2 else l - 1
+		var z := l + dz if k >= 2 else l - dz
+		if cov[c[x]] and sh[x] & 15 == 0:
+			walls |= 1 << k
+		if cov[c[z]] and sh[z] & 15 == 0:
+			walls |= 16 << k
+	var edges := (CONTACT << EDGE_N if walls & 0x30 else 0) | (CONTACT << EDGE_S if walls & 0xc0 else 0) \
+		| (CONTACT << EDGE_W if walls & 9 else 0) | (CONTACT << EDGE_E if walls & 6 else 0)
+	var bits := 0
+	var shape := 0
+	for k in 4:
+		var by_x := walls & (6 if k == 1 or k == 2 else 9) != 0
+		var by_z := walls & (0xc0 if k >= 2 else 0x30) != 0
+		if by_x and by_z:
+			if sh[i + dy] & 16 << k and not cov[c[i + dy]]:
+				bits |= 1 << k
+				shape = 1 + _diag_shape(c, sh, cov, i + dy, dz, k, _fill_shape(c, cov, i + dy, dy, k))
+		elif by_x or by_z:
+			if walls & (1 << k if by_x else 16 << k) == 0:
+				bits |= 1 << k
+		else:
+			var l := i if low & 1 << k else i + dy
+			var x := l + 1 if k == 1 or k == 2 else l - 1
+			var z := l + dz if k >= 2 else l - dz
+			if _at_corner(c, sh, cov, l, x, z, k):
+				bits |= 1 << k
+				shape = maxi(shape, _cut_code(c, sh, cov, x + z - l, dz, (k + 2) & 3) - 1)
+	return edges | (bits | shape << SHADE_SHAPE) << 8
 
 
 ## Edge codes of the top of padded cell `i`: a wall rising from an edge (contact
@@ -986,72 +1301,76 @@ static func _top_corners(c: PackedByteArray, sh: PackedByteArray, cov: PackedByt
 ## `sea`: the top is at the sea's level, where the water beside stands flush with it
 ## (water_top), so no rim shows toward it: the sea's foam and surf outline it there.
 ## A curved slope rising beside (WorldData shapes) casts no contact shadow: it meets the
-## top softly (the user's pick, 2026-12-18).
+## top softly (the user's pick, 2026-12-18); only where its side toward the top is a whole wall (SIDE_LOW) it does.
+## `over`: something may rise beside it (_risen).
 static func _top_edges(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int,
-		sea := false) -> int:
+		sea := false, over := true) -> int:
 	var edges := 0
+	if not over:
+		if not cov[c[i - dz]] and not (sea and c[i - dz] == WATER and c[i - dz + dy] == AIR):
+			edges |= DARK << EDGE_N
+		if not cov[c[i + dz]] and not (sea and c[i + dz] == WATER and c[i + dz + dy] == AIR):
+			edges |= DARK << EDGE_S
+		if not cov[c[i - 1]] and not (sea and c[i - 1] == WATER and c[i - 1 + dy] == AIR):
+			edges |= DARK << EDGE_W
+		if not cov[c[i + 1]] and not (sea and c[i + 1] == WATER and c[i + 1 + dy] == AIR):
+			edges |= DARK << EDGE_E
+		return edges
 	if cov[c[i + dy - dz]]:
-		edges |= CONTACT << EDGE_N if sh[i + dy - dz] & 15 == 0 else 0
+		edges |= CONTACT << EDGE_N if sh[i + dy - dz] & 12 == 0 else 0
 	elif not cov[c[i - dz]] and not (sea and c[i - dz] == WATER and c[i - dz + dy] == AIR):
 		edges |= DARK << EDGE_N
 	if cov[c[i + dy + dz]]:
-		edges |= CONTACT << EDGE_S if sh[i + dy + dz] & 15 == 0 else 0
+		edges |= CONTACT << EDGE_S if sh[i + dy + dz] & 3 == 0 else 0
 	elif not cov[c[i + dz]] and not (sea and c[i + dz] == WATER and c[i + dz + dy] == AIR):
 		edges |= DARK << EDGE_S
 	if cov[c[i + dy - 1]]:
-		edges |= CONTACT << EDGE_W if sh[i + dy - 1] & 15 == 0 else 0
+		edges |= CONTACT << EDGE_W if sh[i + dy - 1] & 6 == 0 else 0
 	elif not cov[c[i - 1]] and not (sea and c[i - 1] == WATER and c[i - 1 + dy] == AIR):
 		edges |= DARK << EDGE_W
 	if cov[c[i + dy + 1]]:
-		edges |= CONTACT << EDGE_E if sh[i + dy + 1] & 15 == 0 else 0
+		edges |= CONTACT << EDGE_E if sh[i + dy + 1] & 9 == 0 else 0
 	elif not cov[c[i + 1]] and not (sea and c[i + 1] == WATER and c[i + 1 + dy] == AIR):
 		edges |= DARK << EDGE_E
 	return edges
 
 
-## Half edges (bits, see HALF_CORNER) of the top of padded cell `i` where the ground
-## goes on at the same height, so their edge code must not show: a filled corner of the
-## neighbour, or a cut corner of the wall above the neighbour instead of a wall rising.
-static func _covered_halves(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int,
-		edges: int) -> int:
+## Half edges (bits, see HALF_CORNER) of the top of padded cell `i` where a filled corner of the open cell beside goes on
+## at the same height, so the edge's line (DARK) must not show.
+static func _covered_halves(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dz: int) -> int:
 	# Mostly there are no corners around at all.
-	if sh[i - dz] | sh[i + dz] | sh[i - 1] | sh[i + 1] | sh[i + dy - dz] | sh[i + dy + dz] | sh[i + dy - 1] \
-			| sh[i + dy + 1] < 16:
+	if sh[i - dz] | sh[i + dz] | sh[i - 1] | sh[i + 1] < 16:
 		return 0
 	var halves := 0
 	for h in 8:
 		var e := h >> 1
 		var n: int = i + (-dz if e == 0 else (dz if e == 1 else (-1 if e == 2 else 1)))
-		# A neighbour's cut or fill (half a cell along each side) at the corner by this
-		# half covers it.
-		var bit: int = 1 << HALF_CORNER[h]
-		# A fill of the open neighbour, or a cut of the ground above it.
-		if not cov[c[n]] and sh[n] >> 4 & bit \
-				or edges >> (2 * e) & 3 == CONTACT and cov[c[n + dy]] and sh[n + dy] >> 4 & bit:
+		if not cov[c[n]] and sh[n] >> 4 & 1 << HALF_CORNER[h]:
 			halves |= 1 << h
 	return halves
 
 
-## Edge codes of quarter `q` of a top: those of its two outer half edges that show.
+## Edge codes of quarter `q` of a top: its contact shadow is the whole top's, of the lines of the open edges it has those
+## of its two outer half edges that show.
 static func _quarter_edges(q: int, edges: int, halves: int) -> int:
-	var out := 0
+	var out := edges & (edges & 0x55) * 3
 	for h: int in QUARTER_HALVES[q]:
 		if halves & (1 << h) == 0:
 			out |= edges & (3 << (2 * (h >> 1)))
 	return out
 
 
-## The top of a cell drawn in quarters: cut corners leave their diagonal, and half edges
-## where the ground goes on lose their edge code.
+## The top of a cell drawn in quarters: cut corners leave their diagonal, half edges where the ground goes on lose their
+## line, and corners of several shapes (`corners`, see _top_corners) cast their contact shadow each by its own.
 static func _top_pieces(buf: MeshBuffers, base: Vector3, m: int, cuts: int, edges: int, halves: int, around: float,
-		shapes := 0) -> void:
-	var white := Color(1, 1, 1)
+		shapes: int, corners: int, color: Color) -> void:
 	for q in 4:
 		var e := _quarter_edges(q, edges, halves)
 		var cut := cuts & (1 << q) != 0
 		var shape := shapes >> (2 * q) & 3
 		var packed := Vector2(pack(m * 3, e, _diag(q, false, DARK, shape) if cut else 0), around)
-		_piece(buf, base, 1.0, q, OLD_CUT if cut else QUARTER, Vector3.UP, white, packed, shape)
+		_piece(buf, base, 1.0, q, OLD_CUT if cut else QUARTER, Vector3.UP,
+			shaded(color, shade_code(corners, q)) if corners != 0 else color, packed, shape)
 
 
 ## Side `d` of a cell with cut corners: the half of a side by a cut corner is gone with
@@ -1083,7 +1402,7 @@ static func _cut_side(buf: MeshBuffers, faces: Array, d: int, base: Vector3, cut
 			var o: Vector2i = CORNER_DIRS[k]
 			var face: Dictionary = faces[d]
 			_add(buf, {"corners": face.corners, "normal": Vector3(o.x, 0.0, o.y).normalized()}, d, base, size, offset,
-				color, wall)
+				Color(1, 1, 1), wall)
 		else:
 			_add(buf, faces[d], d, base, size, offset, color, packed)
 
@@ -1104,41 +1423,49 @@ static func _filled_halves(c: PackedByteArray, sh: PackedByteArray, cov: PackedB
 	return out
 
 
-## The bottom edge's code of a wall standing on padded cell `under`: a contact shadow on
-## level ground, an outline over open air, none where a slope goes on down under it.
-static func _foot(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, under: int) -> int:
+## Whether the ground under a cut corner k of the cell above padded cell `i` is a ledge of its own amid a cliff, a few
+## texels wide: on neither side the ground goes on level with it (it is open there, or a slope goes down).
+static func _ledge(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dz: int, k: int) -> bool:
+	var o: Vector2i = CORNER_DIRS[k]
+	var x := i + o.x
+	var z := i + o.y * dz
+	return (not cov[c[x]] or sh[x] & 17 << (k ^ 1) != 0) and (not cov[c[z]] or sh[z] & 17 << (3 - k) != 0)
+
+
+## The bottom edge's code of a diagonal wall across corner k standing on padded cell `under`: a contact shadow on level
+## ground, an outline over open air, none where a slope goes on down under it or the wall itself does (the cell under
+## is cut at that corner too).
+static func _foot(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, under: int, k: int) -> int:
 	if not cov[c[under]]:
 		return DARK << EDGE_S
-	return CONTACT << EDGE_S if sh[under] & 15 == 0 else 0
+	return CONTACT << EDGE_S if sh[under] & (15 | 16 << k) == 0 else 0
 
 
 ## Diagonal walls of the cut corners of padded cell `i`, and water standing in them
 ## where the cell is beside water.
-static func _cut_walls(w: WorldData, buf: MeshBuffers, water, c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, base: Vector3,
-		m: int, cuts: int, shapes: int, on_slope := false) -> void:
+static func _cut_walls(w: WorldData, buf: MeshBuffers, water, c: PackedByteArray, sh: PackedByteArray,
+		cov: PackedByteArray, i: int, dy: int, dz: int, base: Vector3, m: int, cuts: int, shapes: int) -> void:
 	var white := Color(1, 1, 1)
 	var no_tiles := float(NO_TILES)
 	# Over a slope going on down under the cut (WorldData._update_deep) the wall reaches a
 	# little into the ground below, so no crack shows between it and the slope.
-	var skirt := CUT_SKIRT if on_slope else 0.0
+	var skirt := CUT_SKIRT if sh[i - dy] & 15 != 0 and cov[c[i - dy]] else 0.0
 	for k in 4:
 		if cuts & (1 << k) == 0:
 			continue
 		var shape := shapes >> (2 * k) & 3
-		# A contact shadow only at the foot of a straight wall: a rounded one (soil, sand) meets
-		# the ground softly.
-		var foot := CONTACT << EDGE_S if shape == 0 else 0
-		var edges := 0 if on_slope else (foot if cov[c[i - dy]] else DARK << EDGE_S)
 		var flag := SLOPE | (0 if cov[c[i + dy]] else OPEN_TOP)
-		_diag_wall(buf, base - Vector3(0.0, skirt, 0.0), k, true, white, Vector2(pack(m * 3 + 1, edges, flag), no_tiles),
-			shape)
+		var foot := _foot(c, sh, cov, i - dy, k)
+		_diag_wall(buf, base - Vector3(0.0, skirt, 0.0), k, true,
+			shaded(white, FOOT_LEDGE) if foot == CONTACT << EDGE_S and _ledge(c, sh, cov, i - dy, dz, k) else white,
+			Vector2(pack(m * 3 + 1, foot, flag), no_tiles), shape)
 	Water.cut_water(w, water, c, i, dy, base, cuts, shapes)
 
 
 ## Ground filling the corners of open padded cell `i`: a diagonal wall, and its top
-## where nothing lies on it.
-static func _fill_faces(buf: MeshBuffers, c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int,
-		dz: int, base: Vector3) -> void:
+## where nothing lies on it. `open`: the cells without the wood that draws itself (Job.open), for the shadow on that top.
+static func _fill_faces(buf: MeshBuffers, c: PackedByteArray, open: PackedByteArray, sh: PackedByteArray,
+		cov: PackedByteArray, i: int, dy: int, dz: int, base: Vector3) -> void:
 	var white := Color(1, 1, 1)
 	var no_tiles := float(NO_TILES)
 	var fills := sh[i] >> 4
@@ -1149,24 +1476,22 @@ static func _fill_faces(buf: MeshBuffers, c: PackedByteArray, sh: PackedByteArra
 		var mf := c[i + o.x]
 		var open_top: bool = not cov[c[i + dy]] and sh[i + dy] >> 4 & (1 << k) == 0
 		var shape := _diag_shape(c, sh, cov, i, dz, k, _fill_shape(c, cov, i, dy, k))
-		var foot := CONTACT << EDGE_S if shape == 0 and cov[c[i - dy]] and sh[i - dy] & 15 == 0 else 0
+		var foot := _foot(c, sh, cov, i - dy, k) if cov[c[i - dy]] else 0
 		_diag_wall(buf, base, k, false, white, Vector2(pack(mf * 3 + 1, foot, SLOPE | (OPEN_TOP if open_top else 0)), no_tiles),
 			shape)
 		# The top continues the ground around it: under a slope beside, the slope's.
 		if cov[c[i + o.x + dy]]:
 			mf = c[i + o.x + dy]
 		if open_top:
-			# A wall rising beside the fill shades it; ground at the same height goes on.
-			var edges := 0
-			if cov[c[i + dy + o.x]]:
-				edges |= CONTACT << (EDGE_W if o.x < 0 else EDGE_E)
-			if o.y < 0 and cov[c[i + dy - dz]]:
-				edges |= CONTACT << EDGE_N
-			if o.y > 0 and cov[c[i + dy + dz]]:
-				edges |= CONTACT << EDGE_S
-			# Open across its diagonal: a rim or an outline by the view.
-			var flag := _diag(k, true, DARK, shape)
-			_piece(buf, base, 1.0, k, CORNER, Vector3.UP, white, Vector2(pack(mf * 3, edges, flag), no_tiles), shape)
+			# The walls round it on the level above shade it; ground at the same height goes on.
+			var edges := _top_edges(open, sh, cov, i, dy, dz)
+			edges &= (edges & 0x55) * 3
+			var corners := _top_corners(open, sh, cov, i + dy, dy, dz, edges)
+			# Open across its diagonal: a rim or an outline by the view, but for a ledge of a few texels in the corner of
+			# what goes up on both sides.
+			var flag := _diag(k, true, 0 if cov[c[i + o.x + dy]] and cov[c[i + o.y * dz + dy]] else DARK, shape)
+			_piece(buf, base, 1.0, k, CORNER, Vector3.UP, shaded(white, shade_code(corners, k)),
+				Vector2(pack(mf * 3, edges, flag), no_tiles), shape)
 
 
 ## Corner shape `shape` of the cut (ground cell) or fill (open cell) at
@@ -1206,16 +1531,17 @@ static func _fill_shape(c: PackedByteArray, cov: PackedByteArray, i: int, dy: in
 	return Mat.corner_shape[mf]
 
 
-## Tops of padded cell `i` under the cut corners of the cell above (of material `over`):
-## the ground beside goes on into them, and a wall above (not a slope) shades their
-## diagonal.
-static func _exposed_tops(buf: MeshBuffers, c: PackedByteArray, cov: PackedByteArray, i: int, dz: int, base: Vector3, m: int,
-		exposed: int, edges: int, halves: int, under_wall: bool, over: int, shapes := 0) -> void:
-	var white := Color(1, 1, 1)
+## Tops of padded cell `i` under the cut corners of the cell above (of material `over`, the shapes of its cuts `shapes`,
+## 2 bits a corner): the ground beside goes on into them, and a wall above (not a slope) shades their diagonal. A ledge
+## (_ledge) has no lines along its edges: with them its few texels were nothing but outline.
+static func _exposed_tops(buf: MeshBuffers, c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dz: int,
+		base: Vector3, m: int, exposed: int, edges: int, halves: int, under_wall: bool, over: int, shapes: int) -> void:
 	for k in 4:
 		if exposed & (1 << k) != 0:
-			_piece(buf, base, 1.0, k, CORNER, Vector3.UP, white,
-				_exposed_tile(c, cov, i, dz, m, k, edges, halves, under_wall and shapes >> (2 * k) & 3 == 0, over))
+			_piece(buf, base, 1.0, k, CORNER, Vector3.UP,
+				shaded(Color(1, 1, 1), (shapes >> 2 * k & 3) + 1 << SHADE_SHAPE if under_wall else 0),
+				_exposed_tile(c, cov, i, dz, m, k, 0 if under_wall and _ledge(c, sh, cov, i, dz, k) else edges, halves,
+					under_wall, over))
 
 
 ## The packed tile of the top of padded cell `i` under cut corner k of the cell above
@@ -1234,7 +1560,7 @@ static func _exposed_tile(c: PackedByteArray, cov: PackedByteArray, i: int, dz: 
 	if not under_wall and Mat.shader_bits[over] & Mat.PRIORITY_MASK > Mat.shader_bits[me] & Mat.PRIORITY_MASK:
 		me = over
 	var flag := _diag(k, true, CONTACT if under_wall else 0)
-	return Vector2(pack(me * 3, _quarter_edges(k, edges, halves), flag), float(NO_TILES))
+	return Vector2(pack(me * 3, _quarter_edges(k, edges & 0xaa & ~((edges & 0x55) << 1), halves), flag), float(NO_TILES))
 
 
 ## The colour of the caps: dark, a cross-section (world.gdshader). The blueprint's ghost

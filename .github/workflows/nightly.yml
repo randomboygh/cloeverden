@@ -1,0 +1,105 @@
+name: Nightly
+
+# What only a long game shows, played once a night on main's newest web build: half an hour of walking in headless
+# Chrome (tools/long_session.mjs) for what grows with the time played, the engine's memory, the page's, the video
+# memory, the objects, the frames and the freezes. Red when one of them grows over its limit after the first ten
+# minutes, on a script error, a crash or a game that stops answering. Who sees red: the author of the commit played, by
+# the job `tell`, and the weekly performance check, which reads the week's runs. The run's summary has the table and the
+# curves, the artifact `long-session` every minute's row, the game's console and a picture of the end.
+# The first build of main to go to the site after 03:43 in Moscow starts it (the last step of `deploy`, build.yml).
+# By hand (Actions → Nightly → Run workflow): the newest build of any branch, for as many minutes as asked. A pull
+# request that changes the check itself plays main's build by it too.
+# docs/testing/CI_PIPELINE.md tells more.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: The branch whose newest web build is played (builds are kept 7 days)
+        default: main
+      minutes:
+        description: Minutes of play, by laps of four
+        default: '32'
+  pull_request:
+    paths:
+      - .github/workflows/nightly.yml
+      - tools/long_session.mjs
+      - tools/browser_game.mjs
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels its older run; the other runs do not wait for each other.
+concurrency:
+  group: nightly-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    # The web build is an artifact of a run of build.yml.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.build.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The newest web build
+        id: build
+        # Of the branch asked for, else main's: a pull request's branch has no build of its commit yet, and may have old
+        # ones of a pull request before it. None in a week: nothing new to play.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ inputs.branch || 'main' }}
+        run: |
+          newest() {
+            for run in $(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" -f branch="$1" -F per_page=30 --jq '.workflow_runs[].id'); do
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=cloeverden-web" \
+                --jq '.artifacts[] | select(.expired | not) | "\(.id) \(.workflow_run.head_sha) \(.workflow_run.head_branch)"' | grep . && return
+            done
+            return 1
+          }
+          read -r id sha branch < <(newest "$BRANCH" || newest main) || true
+          if [ -z "${id:-}" ]; then
+            echo "No web build of the last days: nothing new to play." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > web.zip
+          mkdir -p build/web
+          unzip -q web.zip -d build/web
+          echo "The build played: $branch, $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: A long game in the browser
+        if: steps.build.outputs.found
+        env:
+          MINUTES: ${{ inputs.minutes || '32' }}
+        run: |
+          for i in 1 2 3; do npm install --no-save --no-package-lock --silent playwright-core@1.64.1 && break; sleep 10; done
+          node tools/long_session.mjs build/web "$MINUTES" long-session
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.build.outputs.found }}
+        with:
+          name: long-session
+          path: long-session
+          retention-days: 30
+
+  # Of a red run GitHub writes to the one who started it, and a night is started by a workflow: a comment on the commit
+  # played reaches its author.
+  tell:
+    needs: browser
+    if: ${{ failure() && github.actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ needs.browser.outputs.sha || github.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$SHA/comments" --silent \
+            -f body="The nightly half hour of the game on this build is red. What grew is told in [the run]($RUN)."

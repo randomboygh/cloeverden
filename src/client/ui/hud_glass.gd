@@ -110,8 +110,8 @@ func _restyle_rest(n: Node, parts: Array) -> void:
 				var g: StyleBox = UiStyle.glass_of(box, true)
 				if g != box:
 					c.add_theme_stylebox_override(state, g)
-			elif not on and UiStyle.wood_of(box) != box:
-				c.add_theme_stylebox_override(state, UiStyle.wood_of(box))
+			elif not on and box is GlassBox and (box as GlassBox).wood != null:
+				c.add_theme_stylebox_override(state, (box as GlassBox).wood)
 		c.queue_redraw()
 	for k in n.get_children():
 		_restyle_rest(k, parts)

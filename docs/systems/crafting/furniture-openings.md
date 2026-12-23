@@ -18,7 +18,7 @@ sign written, `_renew`) and does not drop, a turned one hops; what comes with th
 player, not counted stations (`Items.is_station`). A table and a rug — on 2×2 cells, a stool, a cupboard and
 a barrel — on one (the cupboard two high), a wide cupboard — on two cells in width and two in height (48
 places), a bed — bedding on 2×2 (`bedding` 2.5). In the inventory the divider above the cells of what it
-keeps draws a scheme by its `prop` if `UiStyle.ICONS` knows it (a cupboard, a wide cupboard, a barrel),
+keeps draws a scheme by its `prop` if `UiStyle.has_icon` knows it (a cupboard, a wide cupboard, a barrel),
 otherwise a chest. A tap takes what keeps nothing (`Placed.is_part`). `seat`: one standing still on the thing
 or near it (`Placed.SEAT_REACH`) gets stamina `seat` times faster (`Placed.seat_near` → `Vitals.rest_rate`,
 set by `Character.update`). A cupboard and a barrel keep (`storage`); `keeps` — how many times slower food

@@ -15,6 +15,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const GlowLights := preload("res://src/client/view/glow_lights.gd")
 const Wisps := preload("res://src/client/view/wisps.gd")
 const LavaVents := preload("res://src/client/view/lava_vents.gd")
+const CraterFires := preload("res://src/client/view/crater_fires.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 
 const PX := 1.0 / 16.0
@@ -38,7 +39,8 @@ const BIG_STAR := [
 	"...x...",
 ]
 
-## Lights that stay over a place of the world, with that place: [light, world point].
+## Lights that stay over a place of the world, with that place: [light, world point, range, how far before and over it
+## the light shines from (light_before)].
 ## Lights live where the shaders draw (PixelView.shear), so they move when the
 ## camera turns (see reanchor).
 var _anchored := []
@@ -60,6 +62,15 @@ const FLAME_FOG := 0.5
 ## the campfire's stones and the player beside it.
 static func _fogged(p: CPUParticles3D, share := FLAME_FOG) -> void:
 	((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("fogged", share)
+
+
+## Emitter `p` (made by _emitter, whose default is the weather's: sky only) burns under a roof too: a fireplace in a
+## house, a campfire in a cave, a candle on a table, a torch held indoors. The cut over the player's head takes each of
+## its particles whole or not at all by its foot (particle.gdshader `foot_cut`).
+static func _indoors(p: CPUParticles3D) -> void:
+	var mat := (p.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("sky_only", 0.0)
+	mat.set_shader_parameter("foot_cut", 1.0)
 
 
 ## Sets how bright emitter `p` (made by _emitter) draws its particles.
@@ -125,17 +136,34 @@ func _curve(values: Array) -> Curve:
 ## Puts omni `light` over world point `p` as the shaders draw it, lighting as far round
 ## it as its range is now (PixelView.light_range), and keeps it so when the view changes.
 func anchor(light: OmniLight3D, p: Vector3) -> void:
-	_anchored.append([light, p, light.omni_range])
+	_anchored.append([light, p, light.omni_range, Vector2.ZERO])
 	light.position = PixelView.shear(p)
 	PixelView.set_light_range(light, PixelView.light_range(light.omni_range))
 
 
 ## Moves anchored `light` to the place `p` (see anchor), the view's shear applied.
 func move_anchor(light: OmniLight3D, p: Vector3) -> void:
+	light.position = PixelView.shear(p)
 	for a: Array in _anchored:
 		if a[0] == light:
 			a[1] = p
-	light.position = PixelView.shear(p)
+			light.position = _seat(a)
+
+
+## Anchored `light` shines from off its place, so that it falls on the near sides and the tops of what hangs round it
+## (Cooking): `before.x` towards the eye, however the view is turned, and `before.y` higher (world units); Vector2.ZERO is
+## the place itself.
+func light_before(light: OmniLight3D, before: Vector2) -> void:
+	for a: Array in _anchored:
+		if a[0] == light and a[3] != before:
+			a[3] = before
+			light.position = _seat(a)
+
+
+## Where the light of anchor `a` stands in the view as it is now.
+static func _seat(a: Array) -> Vector3:
+	var before: Vector2 = a[3]
+	return PixelView.shear(a[1] + Vector3(-PixelView.up.x * before.x, before.y, -PixelView.up.y * before.x))
 
 
 ## Changes how far round its place anchored `light` lights (world units before
@@ -152,7 +180,7 @@ func reanchor() -> void:
 	var kept := []
 	for a: Array in _anchored:
 		if is_instance_valid(a[0]):
-			a[0].position = PixelView.shear(a[1])
+			a[0].position = _seat(a)
 			PixelView.set_light_range(a[0], PixelView.light_range(a[2]))
 			kept.append(a)
 	_anchored = kept

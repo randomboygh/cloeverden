@@ -4,17 +4,17 @@ extends "res://src/shared/game/body_trunks.gd"
 
 ## The turn of the ladder the body with its feet at `at` (world units) is on (see
 ## WorldData.ladders), -1 for none: a ladder in the column under its middle, in the cell of
-## the feet, or in the one under them while the feet are less than CLIMB_OVER over it.
-func ladder_turn(at: Vector3) -> int:
+## the feet, or under them while the feet are less than `over` cells over the top of it.
+func ladder_turn(at: Vector3, over := CLIMB_OVER) -> int:
 	if world == null or world.ladders.is_empty():
 		return -1
 	var p := at / CELL
 	var c := Vector3i(floori(p.x), floori(p.y + 0.001), floori(p.z))
-	if world.ladders.has(c):
-		return world.ladders[c]
-	if p.y - c.y < CLIMB_OVER and world.ladders.has(c + Vector3i.DOWN):
-		return world.ladders[c + Vector3i.DOWN]
-	return -1
+	while not world.ladders.has(c):
+		if p.y - c.y >= over:
+			return -1
+		c.y -= 1
+	return world.ladders[c]
 
 
 ## True when the body with its feet at `at` (world units) is on a ladder: it does not fall
@@ -24,21 +24,40 @@ func on_ladder(at: Vector3) -> bool:
 
 
 ## A step of the body at `p` (cells) on the ladder turned `turn`: no gravity, the stick
-## toward the ladder (its back, where it leans) up and away from it down, sideways along
-## the ground; over its top segment toward it the body also moves on, so a step takes it
-## over the edge. At the foot on solid ground the stick away walks off, and a jump lets go
+## toward the ladder (its back, where it leans) up and away from it down, the body drawn to
+## the middle of the ladder's cell, clear of the edges of a hatch's hole and of a door's
+## lintel; the stick more across it (CLIMB_SLANT) goes along the ladder, off it. Over its
+## top the body goes onto the floor on the side pushed to, up out of the hole only till a
+## step takes it there: away from the ladder only where it came up by it (_risen), else that
+## way is down. From the floor over a hole (FLOOR_OVER) the stick away from the ladder takes
+## the body down it. At the foot on solid ground the stick away walks off, and a jump lets go
 ## (LET_GO). Null when the body is not held by the ladder this step (it walks).
 func _climb(p: Vector3, delta: float, turn: int, jump: bool) -> Variant:
 	var back := Vector2([Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)][turn])
 	var dir := move_input.limit_length(1.0)
 	var along := dir.dot(back)
+	var side := dir - back * along
 	var wish := clampf(climb, -1.0, 1.0) if is_finite(climb) else along
 	if jump and not _jump_was:
 		_let_go = LET_GO
 		on_ground = true
 		return null
-	var grounded := _collides(Vector3(p.x, p.y - STAND_PROBE, p.z))
-	if grounded and wish <= 0.0:
+	var climbs := side.length() <= absf(along) * CLIMB_SLANT
+	var cell := Vector3i(floori(p.x), floori(p.y + 0.001), floori(p.z))
+	var column := Vector2i(cell.x, cell.z)
+	var came_up := _risen == column
+	var down := climbs and wish < 0.0 and not came_up and _goes_down(p)
+	if not down and ladder_turn(p * CELL) < 0:
+		return null
+	var over: bool = not world.ladders.has(cell)
+	var onto := -INF
+	if over and not climbs:
+		onto = _floor_beside(cell, side.normalized())
+	if over and (along > 0.0 or along < 0.0 and climbs and came_up):
+		onto = maxf(onto, _floor_beside(cell, back * signf(along)))
+	# On the ground it only climbs up, and onto a floor a step up or less it walks.
+	if not down and (wish <= 0.0 or onto > -INF and onto <= p.y + STEP_UP) \
+			and _collides(Vector3(p.x, p.y - STAND_PROBE, p.z)):
 		return null
 	climbing = true
 	on_ground = true
@@ -49,23 +68,29 @@ func _climb(p: Vector3, delta: float, turn: int, jump: bool) -> Variant:
 	jumped = false
 	_jump_was = jump
 	bumped = Vector3.INF
-	var speed := CLIMB_SPEED * speed_scale * load_scale
-	# Sideways along the ladder; on toward it only over its top, where a step takes the
-	# body off it (a ladder with no wall behind is not walked off the back of).
-	var side := dir - back * along
-	var over: bool = not world.ladders.has(Vector3i(floori(p.x), floori(p.y + 0.001), floori(p.z)))
-	var flat := side + (back * along if along > 0.0 and over else Vector2.ZERO)
-	glide = flat * SPEED * speed_scale * load_scale * 0.5
+	if onto > -INF and not is_finite(climb):
+		wish = dir.length() if onto > p.y + STEP_UP else 0.0
+	if wish < 0.0:
+		_risen = NO_COLUMN
+	elif wish > 0.0 and not over:
+		_risen = column
+	var pace := SPEED * speed_scale * load_scale * 0.5
+	if onto > -INF or over and along > 0.0:
+		glide = dir * pace
+	elif climbs:
+		var off := Vector2(cell.x + 0.5 - p.x, cell.z + 0.5 - p.z)
+		glide = off.limit_length(pace * maxf(absf(wish), absf(along)) * delta) / maxf(delta, 0.001)
+	else:
+		glide = side * pace
 	p = _try_move(p, Vector3(glide.x * delta, 0.0, 0.0), -INF)
 	p = _try_move(p, Vector3(0.0, 0.0, glide.y * delta), -INF)
 	if wish != 0.0:
-		var ny := p.y + wish * speed * delta
+		var ny := p.y + wish * CLIMB_SPEED * speed_scale * load_scale * delta
 		var q := Vector3(p.x, ny, p.z)
 		if wish > 0.0 and ladder_turn(q * CELL) < 0:
 			# The top: held at the most its highest segment reaches.
 			var base := floorf(p.y + 0.001)
-			var cell := Vector3i(floori(p.x), int(base), floori(p.z))
-			var top := base if world.ladders.has(cell) else base - 1.0
+			var top := base if world.ladders.has(Vector3i(floori(p.x), int(base), floori(p.z))) else base - 1.0
 			ny = maxf(p.y, minf(ny, top + 1.0 + CLIMB_OVER - 0.001))
 			q.y = ny
 		if not _collides(q):
@@ -75,6 +100,24 @@ func _climb(p: Vector3, delta: float, turn: int, jump: bool) -> Variant:
 			if ground > -INF:
 				p.y = ground
 	return p
+
+
+## Whether a ladder goes on down under the feet at `p` (cells), in the column of the body's
+## middle, from the ground or the floor they are on: right under them or under a hole a cell
+## deep (a hatch's), with room for the body in the middle of that column.
+func _goes_down(p: Vector3) -> bool:
+	var c := Vector3i(floori(p.x), floori(p.y + 0.001) - 1, floori(p.z))
+	return (world.ladders.has(c) or world.ladders.has(c + Vector3i.DOWN)) \
+		and not _collides(Vector3(c.x + 0.5, p.y - STAND_PROBE, c.z + 0.5))
+
+
+## The top of the floor a body in cell `cell`, over the top of a ladder, gets out onto in the
+## column beside it that `way`: no more than a step up from where the ladder still holds it,
+## with room to stand there; -INF for none.
+func _floor_beside(cell: Vector3i, way: Vector2) -> float:
+	var q := Vector3(cell.x + 0.5 + way.x, cell.y, cell.z + 0.5 + way.y)
+	q.y = _ground_top(q, cell.y - STEP_DOWN, cell.y + CLIMB_OVER + STEP_UP)
+	return q.y if q.y > -INF and not _collides(q) else -INF
 
 
 ## Moves by `d` unless something is in the way. On the ground the body follows ground

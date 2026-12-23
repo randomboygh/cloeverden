@@ -1,0 +1,8 @@
+# A dry bouquet of feather grass, tied by hand with its own stalks: nothing of another bundle, for the steppe would be
+# left out of a world without that one.
+- id: dry_bouquet
+  title: "[biomes.recipes.dry_bouquet]"
+  makes: dry_bouquet
+  skill: gather
+  needs: {feather_grass: 6}
+  time: 3

@@ -116,10 +116,13 @@ func _test_take_and_fall() -> void:
 	_check(placed.things.size() == 1, "it holds while its edge stands")
 	w.chunk_at(12, 10).final = true
 	w.set_cell(12, 4, 10, Mat.AIR)
+	var told := []
+	placed.drops_changed.connect(func(key: Vector2i) -> void: told.append(key))
 	placed.step(0.1)
 	_check(placed.things.is_empty() and w.ladders.is_empty(), "the edge under its hook dug away, it falls")
 	var drops: Array = w.drops.get(WorldData.chunk_key(12, 11), [])
 	_check(drops.any(func(d: Array) -> bool: return d[0] == ROPE), "and lies on the ground to pick up: %s" % [w.drops])
+	_check(told == [WorldData.chunk_key(12, 11)], "which is told, so it is seen there at once")
 
 
 func _who(placed: Placed) -> Builder:

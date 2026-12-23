@@ -22,6 +22,15 @@ static var _slots: Array[Mutex] = [Mutex.new(), Mutex.new(), Mutex.new()]
 static var memo := Mutex.new()
 ## Counts the changes of the tables: work begun at another count read the old ones.
 static var epoch := 0
+## No worker threads at all, as in the browser, whose build has none: `--no-threads` after `--` plays the browser's
+## path on a computer (tests/frame_test.gd's run `frame_browser`), a tool sets it as it goes (tools/perf_probe.gd).
+static var threads_off := "--no-threads" in OS.get_cmdline_user_args()
+
+
+## Whether the game may work in threads of its own here: its build has them (not the browser), the device a second
+## core. Every user of the engine's WorkerThreadPool asks this (ChunkWorkers, WorldGen, SaveWriter, Journal).
+static func threads() -> bool:
+	return not threads_off and OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() >= 2
 
 
 ## A worker takes slot `slot` before it reads the tables; the count of changes it reads at.

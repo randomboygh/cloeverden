@@ -50,18 +50,23 @@ extends "res://src/client/ui/bench_plans.gd"
 signal changed
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const BenchWalker := preload("res://src/client/ui/bench_walker.gd")
+const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const CardViewer := preload("res://src/client/ui/card_viewer.gd")
 
 ## How long a case settles before it is timed (a new hour: the sun's rays laid out again),
 ## and how long it is timed (ms of the clock).
@@ -80,6 +85,8 @@ const TRIP_MOST_MS := 40000
 const BUILT_STEADY_FRAMES := 3
 ## How long a case settles again when the settling brought something to build (_run).
 const SETTLE_AGAIN_MS := 1000
+## The longest a case waits for the creatures of the run it holds to come up the river (_come).
+const COME_MOST_MS := 30000
 ## Fewer chunks than this left to build on arriving: the building is not timed.
 const STREAM_LEAST := 4
 ## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
@@ -135,7 +142,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 	["places", "Places", "The forest at night, in the morning and in the evening, set against its day; a torch in hand there at night, away from fires, against the night there; the lake's day, the town's (96 things in rows) and the campfires' nights against the forest's day, the lake's night against its day."],
 	["weather", "Weather", "One weather each, {at}, by day. The forest fire there: the trees and the grass nearest the player alight, as many as burn at once (a fire at its most), held as they burn (nothing spreads or burns out while timed)."],
 	["graphics", "Graphics", "One change from the player's settings each, {at}, by day."],
-	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8). The game paused, only the frame's whole time is known (all of it «rest») and the drawing's own time by viewport."],
+	["menu", "Menu open", "The pause menu open over the paused game, {at}, by day: the world behind not drawn once its blur is whole, as played, and drawn behind it all the same, as before (optimization row 8)."],
 	["windows", "Windows", "{at}, by day, a step every half a second: the bag opened (grown to one of every thing where the playtest switches are allowed), a thing given into it, closed, the settings opened, each of their sections, closed, the knowledge book opened, its animals' tab, closed; the windows kept as built and shown again in part, as played, then built whole each time, as before optimization row 18. With what each step cost."],
 	["camera", "Camera", "{at}, by day, a step every quarter of a second, as the buttons are tapped: the world turned a step one way (pressed, let go), back, the other way, back, and the camera put back as it was. With what each step cost (a phone's browser stood 50-90 ms after the turn buttons let go, 2026-12-15)."],
 	["hidden", "Hidden parts", "One part of the picture hidden each (the small ones together), {at}, by day."],
@@ -236,10 +243,14 @@ var _noise := 0.0
 var _recoded := {}
 ## Vsync as it was before a case turned it off (DisplayServer.VSyncMode), -1 when none did.
 var _vsync := -1
+## The collectible card a case holds on the screen (`card`).
+var _card: CardViewer
 ## A case set the forest fire burning round the player (Cheats «wildfire»): put out after it.
 var _fire_lit := false
 ## The figure a case has walking round the player (BenchWalker, `walker`), null when none.
 var _walker: RefCounted = null
+## The animals of the yard a case has round the player (BenchFlock, `flock`), null when none.
+var _flock: RefCounted = null
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
@@ -262,9 +273,6 @@ var _turn_at := 0
 var _turn_last := 0
 ## The viewports whose drawing is timed on the CPU and the GPU while a run is under way (_measure_drawing).
 var _drawn: Array = []
-## When the last frame of a case timed over the paused game began (µs, Time.get_ticks_usec), 0 when none: the
-## statistics (PerfPanel.add_frame, from Main._process) see no paused frame, so the menu's cases time their own.
-var _paused_at := 0
 
 
 func _init(g) -> void:
@@ -279,16 +287,6 @@ func _process(_delta: float) -> void:
 		game.view.wake()
 	if _walker != null:
 		_walker.step()
-	if _collect and get_tree().paused:
-		var now := Time.get_ticks_usec()
-		if _paused_at > 0:
-			# The frame's time alone, all of it «rest»: its parts are not known here; the drawing's own time on the
-			# CPU and the GPU is still taken by viewport (_on_frame).
-			var ms := (now - _paused_at) / 1000.0
-			_on_frame(ms, PackedFloat32Array([0.0, 0.0, 0.0, 0.0, ms, 0.0]), {})
-		_paused_at = now
-	else:
-		_paused_at = 0
 	if _queued and _in_world():
 		_queued = false
 		if in_bench_world():
@@ -507,6 +505,8 @@ func _run() -> void:
 		# long to rise in full (it lives 3.5 s).
 		var longer: bool = hour_changed or c.has("recode") or c.has("wildfire")
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
+		if c.has("comes"):
+			await _come(c.phenomenon, c.comes)
 		if not c.get("stream", false) and _left_to_build() > 0 and _in_world():
 			# What the settling brought to build (the weather's ground, the trees painted again, an edit) is built
 			# before the case is timed, not left out of the picture by the world held.
@@ -757,6 +757,23 @@ func _away() -> bool:
 	return a != null and a.away
 
 
+## Waits till `n` of the creatures phenomenon `id` brings up the rivers (its `runs`) are about, COME_MOST_MS at the longest.
+func _come(id: String, n: int) -> void:
+	var kinds: Array = Phenomena.get_record(id).get("runs", [])
+	var from := Time.get_ticks_msec()
+	while _in_world() and Time.get_ticks_msec() - from < COME_MOST_MS and _about(kinds) < n:
+		await _wait(250)
+
+
+## How many creatures of `kinds` are about.
+func _about(kinds: Array) -> int:
+	var n := 0
+	for a in game.wildlife.animals:
+		if a.kind in kinds:
+			n += 1
+	return n
+
+
 ## The time the game has spent in the background so far, ms (Away.time_away): left out of the cases' and the waits'
 ## clocks.
 func _time_away() -> int:
@@ -787,6 +804,10 @@ func _apply(c: Dictionary) -> bool:
 		if c.get("wildfire", false):
 			_fire_lit = true
 			s.send_cheats({"wildfire": true})
+		if c.has("phenomenon"):
+			# A rare phenomenon held at its height: its plants are built into the chunks round before the case is timed
+			# (ChunkStreamer.regrow counts as left to build).
+			s.set_phenomenon(c.phenomenon)
 	if c.get("walk", false) and _cheats:
 		# Nothing stops a walk (Body.noclip): it goes as far each run, not held by the trunks it met (the user's ask,
 		# 2026-12-13: the PC's sideways walk went 11 cells), and times the world built as it goes.
@@ -825,6 +846,8 @@ func _apply(c: Dictionary) -> bool:
 		game.props.unmerged = true
 	if c.get("walker", false):
 		_walker = BenchWalker.make(game)
+	if c.has("flock"):
+		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", "lays"))
 	if c.get("moving_lit", false):
 		PixelView.moving_lit = true
 		_relight()
@@ -844,6 +867,12 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("steam"):
 		# A frost's steam over open water held on (Effects.hold_steam): the haze on the water, the puffs rising.
 		game.effects.hold_steam(c.steam)
+	if c.has("crater"):
+		# The blue fires of a crater's rim burning round the player (Effects.hold_crater).
+		game.effects.hold_crater(game.player.position)
+	if c.has("way_back"):
+		# The light and the sparks of the first minutes after a death held on (Sky.hold_way_back), the sack off to the north-east.
+		game.sky.hold_way_back(game.player.position + Vector3(40.0, 0.0, -30.0))
 	if c.has("dust"):
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
@@ -856,10 +885,22 @@ func _apply(c: Dictionary) -> bool:
 				u["photo_on"] = true
 				for k: String in u:
 					game.view.set_grade(k, u[k])
+	if c.get("peace", false):
+		# The peaceful circle of a server's start (Land.peace) laid by the player, who stands just out of it to the south.
+		var p: Vector3 = game.player.position / WorldData.CELL
+		game.land.take_start([Vector2(p.x, p.z - game.rules.peace_radius - PEACE_OUT)])
+	if c.has("card") and not Cards.ALL.is_empty():
+		# A collectible card of the richest grade alive over the whole screen (CardViewer); `made`: put together just now,
+		# in silence.
+		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
+		game.hud.add_child(_card)
+	if c.get("pins", false):
+		# The pins over the chests (ChestMarks) over every thing of the place.
+		game.hud.hold_pins(true)
 	if c.has("leave_out"):
 		# The novelties of the case taken out of the drawing as if gone (Props.leave_out), the world keeping them.
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, true)
-	# The things drawn anew a few a frame (Props._follow_heat), whole before the case is timed.
+	# The things drawn anew a few a frame (Props.redressing), whole before the case is timed.
 	var from := Time.get_ticks_msec()
 	await get_tree().process_frame
 	while game.props.redressing() and Time.get_ticks_msec() - from < GIVEN_MOST_MS and _in_world():
@@ -976,6 +1017,8 @@ func _undo(c: Dictionary) -> void:
 		# in the middle of the case, _restore).
 		_fire_lit = false
 		s.send_cheats({"wildfire": false})
+	if c.has("phenomenon") and _cheats:
+		s.set_phenomenon("")
 	for part: String in _hidden_here:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []
@@ -997,6 +1040,9 @@ func _undo(c: Dictionary) -> void:
 	if _walker != null:
 		_walker.drop()
 		_walker = null
+	if _flock != null:
+		_flock.drop()
+		_flock = null
 	if PixelView.moving_lit:
 		PixelView.moving_lit = false
 		_relight()
@@ -1013,11 +1059,22 @@ func _undo(c: Dictionary) -> void:
 		game.sky.slow_now = true
 	if c.has("steam"):
 		game.effects.hold_steam(-1.0)
+	if c.has("crater"):
+		game.effects.hold_crater(Vector3.INF)
+	if c.has("way_back"):
+		game.sky.hold_way_back(Vector3.INF)
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
+	if c.get("peace", false):
+		game.land.take_start([])
+	if _card != null:
+		_card.close()
+		_card = null
+	if c.get("pins", false):
+		game.hud.hold_pins(false)
 	if c.has("leave_out"):
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, false)
 	if _vsync >= 0:
@@ -1239,6 +1296,8 @@ func _window_step() -> bool:
 			hud.settings_window.close()
 		10:
 			hud.open_book()
+			# Timed over the running game, as the other windows.
+			get_tree().paused = false
 		11:
 			hud.book_window.go_tab("creatures")
 		12:
@@ -1504,7 +1563,7 @@ func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	# A frame over FREEZE_MS PerfPanel has just kept (add_frame, before on_frame): its biggest part and its marks.
-	var f: Array = game.perf.last_freeze if ms > FREEZE_MS and not get_tree().paused else []
+	var f: Array = game.perf.last_freeze if ms > FREEZE_MS else []
 	_rows.append([ms, parts.duplicate(), work.duplicate(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),

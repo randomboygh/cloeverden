@@ -89,7 +89,7 @@ const PADDLE_SIDE := 0.7
 const PADDLE_AHEAD := 0.2
 
 var game
-## By vessel id: {"node": MeshInstance3D, "item", "at", "turn"} as last told, and "store":
+## By vessel id: {"node": MeshInstance3D, "item", "at", "turn", "by"} as last told, and "store":
 ## what the bag window shows of its cargo (as a chest's entry: {"item", "items" (an
 ## Inventory of its `cargo` slots, filled by take_cargo; null for none), "cell" (how a
 ## request names it: the id as a String, Protocol.BAG_PUT), "vessel": id}).
@@ -177,9 +177,9 @@ func take_all(list: Array) -> void:
 			take(r)
 
 
-## Takes one vessel launched or moved: [id, item, position, turn].
+## Takes one vessel launched, moved or rowed by another: [id, item, position, turn, whose] (Vessels.record).
 func take(r: Array) -> void:
-	if r.size() != 4 or not r[0] is int or not r[1] is String or not r[2] is Vector3 or not (r[3] is float or r[3] is int):
+	if r.size() != 5 or not r[0] is int or not r[1] is String or not r[2] is Vector3 or not (r[3] is float or r[3] is int) or not r[4] is int:
 		return
 	var one: Dictionary = vessels.get(r[0], {})
 	if one.is_empty():
@@ -208,6 +208,7 @@ func take(r: Array) -> void:
 	one.item = r[1]
 	one.at = r[2]
 	one.turn = float(r[3])
+	one.by = r[4]
 
 
 ## Takes what a vessel carries: [id, Inventory.to_dict()] (Protocol.VESSEL_CARGO).
@@ -225,6 +226,30 @@ func take_cargo(r: Array) -> void:
 var _cargo_meshes := {}
 
 
+func _cargo_mesh(wide: bool) -> Mesh:
+	if not _cargo_meshes.has(wide):
+		_cargo_meshes[wide] = (VoxelProps.sack() if wide else VoxelProps.bundle()).build_mesh()
+	return _cargo_meshes[wide]
+
+
+## The contour switched on or off (VoxelContour.on): the vessels, their oars and cargo take meshes with it or without.
+func recontour() -> void:
+	_hulls = {}
+	_cargo_meshes = {}
+	_oar_mesh = null
+	for one: Dictionary in vessels.values():
+		one.hull = _hull(one.item)
+		one.erase("working")
+		one.shade = -2
+		one.faces = PackedInt32Array()
+		one.node.mesh = one.hull.mesh
+		_shade(one, one.node)
+		for pivot: Node3D in one.oars:
+			(pivot.get_child(0) as MeshInstance3D).mesh = _oar_shape()
+		if one.has("sack"):
+			one.sack.mesh = _cargo_mesh(one.sack.get_meta("wide"))
+
+
 ## A sack (a bundle on a narrow vessel) lies in vessel `one` toward its bow while it carries
 ## anything (CARGO_AHEAD), on its floor there (the top of its model's middle column at that row).
 func _show_cargo(one: Dictionary) -> void:
@@ -237,8 +262,6 @@ func _show_cargo(one: Dictionary) -> void:
 	if sack == null:
 		var box: AABB = one.node.mesh.get_aabb()
 		var wide := box.size.x >= CARGO_SACK_WIDE
-		if not _cargo_meshes.has(wide):
-			_cargo_meshes[wide] = (VoxelProps.sack() if wide else VoxelProps.bundle()).build_mesh()
 		var model = VoxelProps.drop(Items.get_item(one.item)) if Items.has(one.item) else null
 		var row := floori(box.end.z * CARGO_AHEAD)
 		var floor_y := 0
@@ -247,7 +270,8 @@ func _show_cargo(one: Dictionary) -> void:
 				if p.z == row and p.x >= -1 and p.x <= 0:
 					floor_y = maxi(floor_y, p.y + 1)
 		sack = MeshInstance3D.new()
-		sack.mesh = _cargo_meshes[wide]
+		sack.mesh = _cargo_mesh(wide)
+		sack.set_meta("wide", wide)
 		sack.material_override = game.low_mat
 		sack.layers = PixelView.LAYER_MOVING
 		# Its shadow on the floor would flicker as the hull's did (HullShade): none.
@@ -479,21 +503,25 @@ static func _drawn_west(turn: float) -> bool:
 	return SpriteSheet.direction_of(way) in ["sw", "w", "nw"]
 
 
+func _oar_shape() -> Mesh:
+	if _oar_mesh == null:
+		_oar_mesh = _oar().build_mesh()
+	return _oar_mesh
+
+
 ## The two oars of a vessel of `item` of `oars` 2, at its oarlocks (the ends of its
 ## widest row, a voxel under its top, a voxel and a half before its middle), children of
 ## its `node`: [right pivot, left pivot], or [] for a vessel without.
 func _oars(node: MeshInstance3D, item: String) -> Array:
 	if oars_of(item) != 2:
 		return []
-	if _oar_mesh == null:
-		_oar_mesh = _oar().build_mesh()
 	var box := node.mesh.get_aabb()
 	var out := []
 	for side in 2:
 		var pivot := Node3D.new()
 		pivot.position = Vector3(box.end.x - 0.5 if side == 0 else box.position.x + 0.5, box.end.y - 0.5, box.get_center().z + 1.5)
 		var oar := MeshInstance3D.new()
-		oar.mesh = _oar_mesh
+		oar.mesh = _oar_shape()
 		oar.material_override = game.low_mat
 		oar.layers = PixelView.LAYER_MOVING
 		oar.position = -Vector3(0.5, 0.5, 0.5)

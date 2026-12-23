@@ -211,9 +211,9 @@ func _took(id: String) -> void:
 func _in_palette(id: String) -> bool:
 	return passes(id, filter)
 
-## What the blueprint near needs (need) first, the most needed first, the bag's ones and
-## the ones it has none of (shown dimmed with what is short; the user's pick, 2026-11-26),
-## then the rest of the bag's items.
+## The player's favourites first (liked_first; the user's pick, 2026-12-22), then what the blueprint near needs (need),
+## the most needed first, the bag's ones and the ones it has none of (shown dimmed with what is short; the user's
+## pick, 2026-11-26), then the rest of the bag's items.
 func palette() -> Array[String]:
 	var bag := super()
 	var needed: Array = []
@@ -228,7 +228,7 @@ func palette() -> Array[String]:
 	for id in bag:
 		if not _need.has(id):
 			out.append(id)
-	return out
+	return liked_first(out)
 
 func _show(shown: bool) -> void:
 	game.hud.show_build(shown)
