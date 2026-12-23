@@ -52,7 +52,7 @@ that the rules read as is.
   ahead before behind, then the rows beside it, one further each time; standing, ring by ring (the map
   shows the land coming in the same order, never from a corner of the square) (before the
   rings, the chunks a client in this process builds next, `wanted`, in its order; with
-  `wanted_only`, set while that client lags, nothing else; of the chunks a chunk needs made first, those
+  `wanted_only`, set while that client lags or, in a browser, still builds what play starts with, nothing else; of the chunks a chunk needs made first, those
   nearest to the player's chunk first, `WorldGen.needed(key, toward)`), — then the
   terrain and trees at the edge, ring by ring from the player, of each the chunks nearest to a point far along its
   way first (`WorldGen.missing(..., toward)`), then `AHEAD` (1) ring more past the zone's edge on the side its
@@ -62,7 +62,7 @@ that the rules read as is.
   the current job (the loading screen, tools); `forget_far(n)` — up to `n` chunks farther than `drop()`
   (`reach()` + 4) from all zones (`WorldGen.forget`, the changed ones stay), the queue is built when a zone
   moves; `gen_us`, `work_us` / `take_work()` by kinds («terrain», «saved», «trees», «shapes»);
-  `stages_left(reach)` — how many stages are still to do (the loading progress).
+  `stages_left(reach)` — how many stages are still to do.
 - `src/shared/game/rules.gd` — the rules of play: `free_build`, `tool_wear`, `instant_craft`, `free_items`;
   `of(dict)`, `to_dict` / `from_dict`. The «Testing» page sets them through `Protocol.CHEATS`
   (`Settings.send_cheats`, `src/server/cheats.gd`), in one's own world as on a server; a server reads them from its config.

@@ -165,7 +165,7 @@ what may really be missing: `host` and `session` over a socket, `bot`, `menu` wi
 
 The frame: the server node (before Main): the session's steps — the clock, characters and workshops, beasts,
 storms — and generation of chunks within the client's budget; Main's `_process`: while the world is not
-ready, the near chunks are finished (then the spawn, things, beasts, shader warm-up) → the clock's copy and
+ready, the near chunks are finished, in the browser the shaders beside them (`ShaderQueue`), then the spawn, things, beasts, shader warm-up → the clock's copy and
 the sky → the tick's events (`host.flush`), the player's body, input, gathering, hands, `input` to the
 server → tracks, autosave → the slice of levels, chunk meshes (minus the generation time), roofs, budgets to
 the node for the next frame → the roof map and the minimap → camera, warm-up, the freeze log → HUD and the

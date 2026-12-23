@@ -94,11 +94,11 @@ var load_home := Vector2i(-1000000, 0)
 ## loading screen stood at half on a phone held upright (2026-11-10).
 var waiting := {}
 var unload_queue: Array[Vector2i] = []
-## The game is paused: run_jobs builds within PAUSE_RANGE on the loading budget.
+## The game is paused: run_jobs builds within PAUSE_RANGE on PAUSE_BUDGET_US a frame.
 var paused := false
 ## The benchmark runs (Benchmark): a pause builds within the reach of play, not farther,
 ## so the world it times stays the same from case to case, and paints the maps and the
-## trees while the loading budget lasts, not one a frame (run_jobs).
+## trees while the loading budget lasts, not one a frame (run_jobs): all of it is waited for.
 var steady := false
 var load_reach := LOAD_RANGE
 ## While the character lies dead, the respawn point the death screen offers first
@@ -142,6 +142,13 @@ var lead := Vector2.ZERO
 var way := Vector2.ZERO
 ## A chunk on the screen has no ground yet (see _check_lag): building gets lag_budget().
 var lagging := false
+## Behind the loading screen a chunk play starts with is not built yet (wanted): the session then makes what those need
+## and nothing else (Session.wanted_only). By rings round the player it made the whole zone first, twice as much on a
+## phone, whose screen shows some 15 chunks of it (2026-12-23).
+var near_first := false
+## The chunks play starts with, and the place and the screen they were picked for (_near_chunks).
+var _near: Array[Vector2i] = []
+var _near_ctx: Array = []
 ## The build scores of chunks (_build_score) and the context they were worked out in
 ## (_score_context; see _score_of): after a jump a thousand chunks wait, and scoring them
 ## all for each chunk picked took 4-8 ms of every other frame on a desktop (WA-034).
@@ -267,6 +274,10 @@ func _list_pending() -> void:
 ## when the player stops.
 func wanted() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	# In the browser alone: elsewhere the terrain has a thread of its own.
+	near_first = not game.ready_to_play and not gen.threads and game.player != null and near_left() > 0
+	if near_first:
+		return _near_wanted()
 	if not game.ready_to_play or paused or focus.is_finite() or game.player == null:
 		return out
 	if has_target and not gen.needed(target).is_empty():
@@ -294,6 +305,52 @@ func wanted() -> Array[Vector2i]:
 		if not gen.needed(k).is_empty():
 			out.append(k)
 	return out
+
+
+## How many near chunks (_is_near) are still to be built, with their plants, before play: of those the screen shows
+## now, for a phone may be held the other way while its world loads. A count taken as the loading began and lowered with
+## each chunk built if it was on the screen then never came to nothing once the screen had turned meanwhile, and the
+## loading had no end (a slow phone's, where the view left alone a minute drifted round, 2026-12-22). The plants that
+## wait for the screen to come near (`parked`: a PC builds all near chunks, its small window sees fewer) are not
+## waited for.
+func near_left() -> int:
+	var left := 0
+	for key in _near_chunks():
+		if not chunk_nodes.has(key) or (bare.has(key) and not parked.has(key)):
+			left += 1
+	return left
+
+
+## How far the chunks play starts with are, 0 to 1: each has the stages of its generation to go through, then its meshes.
+func near_progress() -> float:
+	var near := _near_chunks()
+	var left := near_left()
+	for key in near:
+		left += WorldGen.SHAPED - mini(gen.stage_of(key), WorldGen.SHAPED)
+	return 1.0 - left / maxf(near.size() * (WorldGen.SHAPED + 1.0), 1.0)
+
+
+## The chunks play starts with that the session has not made to the end, the nearest first.
+func _near_wanted() -> Array[Vector2i]:
+	return _near_chunks().filter(func(key: Vector2i) -> bool: return gen.stages.get(key, 0) < WorldGen.SHAPED)
+
+
+## The chunks play starts with (_is_near), the nearest first. Picked again only once the player or the screen has moved:
+## the loading asks for them several times a frame, and picking them takes a phone near a millisecond.
+func _near_chunks() -> Array[Vector2i]:
+	var home := _player_chunk()
+	var ctx := [home, _at(), _screen_half(), PixelView.right, phone]
+	if ctx == _near_ctx:
+		return _near
+	_near_ctx = ctx
+	_near.clear()
+	for dz in range(-NEAR_CHUNKS, NEAR_CHUNKS + 1):
+		for dx in range(-NEAR_CHUNKS, NEAR_CHUNKS + 1):
+			var key := home + Vector2i(dx, dz)
+			if _is_near(key, home):
+				_near.append(key)
+	_near.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - home).length_squared() < (b - home).length_squared())
+	return _near
 
 
 ## Whether chunk `k` is on the screen, seen from the player or from where it is going.

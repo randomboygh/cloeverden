@@ -76,6 +76,8 @@ const REST_MARK_MS := 4.0
 ## the page may tell of the one that made it (see mark_last_freeze).
 const GARBAGE := "garbage"
 const GC_LATE := 3000.0
+## The mark of a long wait between two frames of the page, with what it was (_waited).
+const BETWEEN := "between frames"
 ## The mark of a frame of the paused game (its menu open, Main._count_frame): counted like any other, a freeze in it told
 ## with the mark, but left out of what is told of the game itself, its average rate, its ordinary frame (usual) and its
 ## memory by the minute: the reports are copied from under the pause, where the frames are lighter than the game's.
@@ -388,6 +390,8 @@ func _engine_marks(ms := 0.0) -> void:
 			collections += gl.collections
 			if ms <= FREEZE_MS:
 				mark_last_freeze(GARBAGE + (" " + heap if heap != "" else ""))
+		if gl.wait > 0.0 and ms > FREEZE_MS:
+			mark(BETWEEN, _waited(gl.wait, gl.wait_busy, gl.wait_gpu))
 		_page_offset = Time.get_ticks_msec() - gl.now
 		if gl.callback > 0.0:
 			_callback_at = roundi((gl.callback + _page_offset) * 1000.0)
@@ -395,6 +399,19 @@ func _engine_marks(ms := 0.0) -> void:
 		for f: Array in gl.frames:
 			long_frames.append([f[0] + _page_offset, f[1], f[2]])
 		attach_long_frames()
+
+
+## What the page did in the `wait` ms between two callbacks of the engine's frame (GlWatch): its thread was at work for
+## `busy` of them (the browser's own tasks: no script of the game runs there), else it waited for the browser to ask
+## for a frame, and `gpu` says whether that was the GPU's process, behind with what it was sent (0: not asked, -1: it was
+## not done yet when the frame came).
+static func _waited(wait: float, busy: float, gpu: float) -> String:
+	if busy * 2.0 > wait:
+		return "the page busy %d of %d ms" % [roundi(busy), roundi(wait)]
+	var line := "the page waited %d of %d ms" % [roundi(wait - busy), roundi(wait)]
+	if gpu != 0.0:
+		line += ", the GPU done %s" % ("after %d ms" % roundi(gpu) if gpu > 0.0 else "later")
+	return line
 
 
 ## Marks where a long engine's part `engine` (ms) of the frame before went (ENGINE_MARK_MS, and twice the usual one):
@@ -738,7 +755,7 @@ func _record_freeze(ms: float) -> void:
 		worst_freeze = last_freeze
 	if Time.get_ticks_msec() - _freeze_logged >= FREEZE_LOG_EVERY:
 		_freeze_logged = Time.get_ticks_msec()
-		Journal.info("perf", "freeze %s" % freeze_text(last_freeze))
+		Journal.info("perf", "freeze %s" % freeze_text([ms, last_freeze[1], told], FREEZE_PARTS, 0))
 	if ms >= STALL_MS and ms < SLEPT_MS:
 		stalled.emit(int(ms / 1000.0))
 
@@ -754,17 +771,17 @@ func _drop_freeze() -> void:
 
 
 ## A freeze as "84 ms: drawing 52, chunks 30 · mesh", with its `parts` biggest
-## parts and what was marked before it.
-static func freeze_text(f: Array, parts_shown := FREEZE_PARTS) -> String:
+## parts and what was marked before it: as many marks as fit `room` letters (the panel's line after "Freeze "), all of
+## them with 0 (the journal's line, with what each mark says).
+static func freeze_text(f: Array, parts_shown := FREEZE_PARTS, room := LINE - 7) -> String:
 	var parts := []
 	for p: Array in f[1].slice(0, parts_shown):
 		parts.append("%s %d" % [p[0], roundi(p[1])])
 	var text := Lang.f("%d ms: %s", [roundi(f[0]), ", ".join(parts)])
 	if f.size() > 2:
-		# As many marks as fit the panel's line after "Freeze " (7 letters).
 		for i in f[2].size():
 			var item: String = (" · " if i == 0 else ", ") + f[2][i]
-			if text.length() + item.length() > LINE - 7:
+			if room > 0 and text.length() + item.length() > room:
 				break
 			text += item
 	return text
