@@ -24,6 +24,8 @@ const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
 const CONSENT_WINDOW := "res://src/client/ui/consent_window.gd"
 const CONTINUE_AS := "res://src/client/ui/continue_as.gd"
+const LEAVE_SERVER := "res://src/client/ui/leave_server.gd"
+const SERVER_WORDS := "res://src/client/ui/server_words.gd"
 ## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
 ## Each is a window with a signal `closed`, opened over the menu.
 const EDITORS := [
@@ -91,6 +93,18 @@ var _scroll: ScrollContainer
 var _room: MarginContainer
 
 
+## The server of one's own that runs apart from the game (ServerLink.apart, ApartServer), null for none.
+func _own_server() -> Node:
+	var node: Node = game.link.apart()
+	return node if node != null and node.up() and game.link.hosted == null else null
+
+
+## A server apart from the game was found, is gone, or its players came or left: the page shown is filled anew.
+func _on_own_server_changed() -> void:
+	if is_open and not loading and setup_screen == null and page_now != "editors":
+		fill_page(page_now)
+
+
 ## The buttons of `page` in the panel, the one to press first lit (and the keyboard on
 ## it).
 func fill_page(page: String) -> void:
@@ -102,6 +116,7 @@ func fill_page(page: String) -> void:
 	note = null
 	var joined: bool = game.link.join_url != ""
 	var on_server: bool = joined and game.link.welcomed() and game.link.join_error == ""
+	var own := _own_server()
 	var lit := ""
 	match page:
 		"top":
@@ -115,6 +130,8 @@ func fill_page(page: String) -> void:
 			else:
 				Kit.leads(_add_button(_box, "single", "[single_player]", fill_page.bind("single")))
 			Kit.leads(_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi")))
+			if own != null:
+				_two_lines("multi", Lang.f("[server_players]", [own.server.online()]))
 			Kit.leads(_add_button(_box, "editors", "[editors]", fill_page.bind("editors")))
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
 			if LastLog.crashed:
@@ -125,13 +142,8 @@ func fill_page(page: String) -> void:
 				_add_button(_box, "quit", "[quit]", Callable(), "[tab]")
 				buttons.quit.tooltip_text = "[in_a_browser_the_game]"
 			else:
-				_add_button(_box, "quit", "[quit]", func() -> void:
-					game.save.flush()
-					# Quit, not crashed: the next start offers no report.
-					LastLog.running(false)
-					Journal.end()
-					get_tree().quit())
-			lit = "multi" if joined or game.link.hosted != null else "single"
+				_add_button(_box, "quit", "[quit]", ask_to_quit, "[server_stays]" if own != null else "")
+			lit = "multi" if joined or game.link.made_here() != null else "single"
 			if resume:
 				lit = "resume"
 			if GlWatch.software():
@@ -153,6 +165,9 @@ func fill_page(page: String) -> void:
 		"multi":
 			_caption("[multiplayer]")
 			var hosting: bool = game.link.hosted != null
+			if own != null and not joined:
+				_add_button(_box, "server", "[into_your_server]", game.link.join_apart)
+				_two_lines("server", Lang.f("[title_players_of]", [own.told.title, own.server.online(), own.told.max_players]))
 			if on_server:
 				_add_button(_box, "server", "[back_to_the_server]", play.bind("multi"))
 				if not hosting:
@@ -166,7 +181,8 @@ func fill_page(page: String) -> void:
 			else:
 				_add_button(_box, "join", "[join]", open_join.bind(""))
 			if host_here:
-				_add_button(_box, "host", "[server_running]" if hosting else "[create_a_server]", open_host)
+				_add_button(_box, "host", "[server_running]" if hosting or own != null else "[create_a_server]", open_host,
+					load(SERVER_WORDS).span(int(own.told.up / 60.0)) if own != null else "")
 			else:
 				# Not here, but it says where it is.
 				_add_button(_box, "host", "[create_a_server]", _host_elsewhere, "[on_pc]")
@@ -174,7 +190,7 @@ func fill_page(page: String) -> void:
 				buttons.host.add_theme_color_override("font_hover_color", Color(UiStyle.MUTED, 0.8))
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			_paint_news()
-			lit = "server" if on_server else ("host" if hosting else "join")
+			lit = "server" if on_server or (own != null and not joined) else ("host" if hosting else "join")
 		"editors":
 			_caption("[editors]")
 			for e: Array in EDITORS:
@@ -190,9 +206,16 @@ func fill_page(page: String) -> void:
 		_announce = 2
 
 
+## `text` under the name of button `key`, as tall as «Продолжить».
+func _two_lines(key: String, text: String) -> void:
+	buttons[key].text = Lang.f("%s\n%s", [buttons[key].text, text])
+	buttons[key].custom_minimum_size.y = PLAY_H
+
+
 ## «Продолжить» in two lines, like a row of «Загрузить мир»: the seed and the kind of
 ## world under the word, the day at the right of it (from the save: the world is not
-## loaded yet, or from the clock when it is). Joined to a server it stays one line.
+## loaded yet, or from the clock when it is), or that the world is on the server apart from the game: it is played there
+## then (Main._world_taken). Joined to a server it stays one line.
 func _describe_world(b: Button) -> void:
 	if game.link.join_url != "":
 		return
@@ -208,12 +231,14 @@ func _describe_world(b: Button) -> void:
 		day = game.clock.day
 	elif game.save.has_save and sky is Dictionary and sky.has("day"):
 		day = int(sky.day)
-	if day < 0:
+	var own := _own_server()
+	var there: bool = own != null and own.plays(game.save.world_dir())
+	if day < 0 and not there:
 		return
-	var l := UiStyle.label(Lang.f("[day_n4]", [day]), UiStyle.DARK_INK)
+	var l := UiStyle.label("[on_the_server]" if there else Lang.f("[day_n4]", [day]), UiStyle.DARK_INK)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	l.offset_left = -80
+	l.offset_left = -120 if there else -80
 	l.offset_right = -10
 	l.offset_top = 9
 	b.add_child(l)
@@ -305,7 +330,7 @@ func _paint_news() -> void:
 	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
-		var host := "host|running" if game.link.hosted != null else "host"
+		var host := "host|running" if game.link.made_here() != null else "host"
 		ways.merge({"multi": host, "host": host})
 	for k: String in ways:
 		var b: Button = buttons.get(k)
@@ -528,16 +553,54 @@ func open_join(url: String, error := "") -> void:
 		game.link.join_server(address, name, password))
 
 
-## «Создать сервер» over the menu: its settings, or the server running.
+## «Создать сервер» over the menu: its settings, or the server running (one apart from the game once all is known of it).
 func open_host() -> void:
 	page_now = "multi"
+	var own := _own_server()
+	if own != null and own.config == null and not await own.look_all():
+		fill_page("multi")
+		return
 	_show_screen(HOST_SCREEN, [game])
+	if own != null:
+		own.watched = true
 	setup_screen.cancelled.connect(func() -> void:
 		close_setup()
 		fill_page("multi"))
 	setup_screen.play.connect(func() -> void:
 		close_setup()
-		play("multi"))
+		if own != null and game.link.join_url == "":
+			game.link.join_apart()
+		else:
+			play("multi"))
+
+
+## «Выход», or the window's cross (Main._notification): a server made in the game asks first whether it is to go on without
+## it (LeaveServer), on a computer; asked again meanwhile, the game is left as it is.
+func ask_to_quit() -> void:
+	if game.link.hosted == null or game.link.apart() == null or loading or (setup_screen != null and setup_screen.has_method("quits")):
+		quit()
+		return
+	var from_world := not is_open
+	if from_world:
+		open()
+	page_now = "top"
+	_show_screen(LEAVE_SERVER, [game])
+	setup_screen.cancelled.connect(func() -> void:
+		close_setup()
+		if from_world:
+			close()
+		else:
+			fill_page("top"))
+	setup_screen.left.connect(quit)
+
+
+## Closes the game, everything of it saved.
+func quit() -> void:
+	game.save.flush()
+	# Quit, not crashed: the next start offers no report.
+	LastLog.running(false)
+	Journal.end()
+	get_tree().quit()
 
 
 ## Joining the server failed, or the connection to it was lost: the menu opens on

@@ -104,6 +104,8 @@ var _motd_told := false
 var _rules_told := false
 ## This welcome is of a game joined again by itself (`rejoin_until`), not by the player.
 var returned := false
+## The server made here goes over to one apart from the game (hand_over).
+var _handing := false
 ## The server's mods' files being taken before the game is let in (_take_mods), null
 ## when none are.
 var mod_fetch: ModFetch
@@ -252,11 +254,63 @@ func join_apart() -> void:
 	game.restart.call_deferred()
 
 
+## The world asked for is on a server of its own, whose door `knock` stands at: the game goes into it through the server.
+## False when that one is gone, or busy, by now.
+func join_through(knock) -> bool:
+	var node: ApartServer = ApartServer.one
+	if node == null or knock.line == null:
+		return false
+	node.adopt(knock)
+	while node.state == ApartServer.ASKING or (node.state == ApartServer.UP and not node.up()):
+		await game.get_tree().process_frame
+		if not game.is_inside_tree():
+			return true
+	if node.up():
+		join_apart()
+	return node.up()
+
+
+## Leaves the server made in the game running as the game is closed: a server apart from it, of the same settings, takes its
+## world over, and the games of those on it come in again by themselves (Protocol.CLOSE_RENEW). True once that one listens;
+## when it does not start (ApartServer.failed) the world is this device's own again.
+func hand_over() -> bool:
+	var node := hosted
+	if node == null or _handing:
+		return false
+	_handing = true
+	give_own_parts()
+	var values := {"world": node.store.dir}
+	node.leave_to_another()
+	await node.stopped
+	node.queue_free()
+	hosted = null
+	join = {}
+	var next: ApartServer = ApartServer.one
+	next.launch(values, own_keys())
+	while next.starting:
+		await game.get_tree().process_frame
+	_handing = false
+	return next.up()
+
+
+## The server apart from the game did not start (hand_over): the game starts again with no server, the menu on the window
+## that makes one, which says why.
+func show_apart_failed() -> void:
+	show_host = true
+	host_error = ApartServer.one.failed
+	game.restart(false)
+
+
 func _join_apart(player: String) -> void:
 	var told: Dictionary = ApartServer.one.told
 	join = {"url": ApartServer.one.url(), "name": player, "password": str(told.get("password", ""))}
 	pending_mods = Array(told.get("mods", []))
 	mods_tries = 0
+
+
+## What the game knows of a server of its own apart from it (ApartServer): null on a phone, in a browser and in tests.
+static func apart() -> Node:
+	return ApartServer.one
 
 
 ## The server made here, in the game or apart from it, null for none: the one whose window the menu has (HostScreen).
@@ -435,6 +489,7 @@ func give_own_parts() -> void:
 	elif ApartServer.one != null:
 		ApartServer.one.tell_own()
 		ApartServer.one.own_parts = Callable()
+		ApartServer.one.joined = false
 
 
 ## The name the hello carries for `name`: a player's own as it is; one the game gave
@@ -483,6 +538,7 @@ func _on_welcome(v: Variant) -> void:
 	if hosted != null and hosted.server != null:
 		hosted.server.make_host(my_id())
 	elif _on_apart():
+		ApartServer.one.joined = true
 		ApartServer.one.make_host(my_id(), own_keys())
 	var saves = own_saves()
 	if saves != null:
@@ -591,13 +647,16 @@ func _on_socket_closed(code: int, reason: String) -> void:
 		return
 	# Now, not when this scene goes: the player may be in again from another window by then.
 	game.map_keeper.close()
+	if _handing:
+		# The game is being closed, the server stays (hand_over).
+		return
 	if code == Protocol.CLOSE_RENEW and not welcome.is_empty():
 		# The server goes over to another world: in again once it is up.
 		Journal.info("net", "the server goes over to another world: joining again")
 		rejoin_until = Time.get_ticks_msec() + int(REJOIN_WAIT * 1000.0)
-		rejoin_text = "[the_server_is_moving_to_n2]"
+		rejoin_text = Protocol.STARTS_AGAIN if reason == Protocol.STARTS_AGAIN else "[the_server_is_moving_to_n2]"
 		if game.hud != null:
-			game.hud.set_loading("[the_server_is_moving_to_n2]")
+			game.hud.set_loading(rejoin_text)
 		game.restart.call_deferred()
 		return
 	if server_stopping():

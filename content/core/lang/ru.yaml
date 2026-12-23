@@ -818,6 +818,7 @@
 "[the_server_closed_the_connection]": "Сервер закрыл связь"
 "[mod_data_s_of_s_mb]": "Моды: %s из %s МБ"
 "[mod_data]": "Данные модов"
+"[the_server_starts_again]": "Сервер запускается заново…"
 
 # src/client/net/server_list.gd
 "[enter_the_server_address]": "Введите адрес сервера"
@@ -3439,6 +3440,13 @@
 "[ban_player]": "В бан"
 "[take_off_list]": "Убрать"
 "[unban]": "Разбанить"
+"[apart_from_the_game]": "Отдельно от игры"
+"[apart_from_the_game_about]": "Сервер работает сам, без окна: игру можно закрыть, а друзья играют дальше."
+"[the_server_is_starting]": "Сервер запускается…"
+"[runs_apart_for]": "работает отдельно от игры · %s"
+"[world_is_waiting]": " · мир ждёт"
+"[world_waits]": "Без игроков мир ждёт"
+"[world_waits_about]": "Пока на сервере никого нет, время в мире стоит: урожай, еда, погода и земля ждут игроков."
 
 # src/client/ui/hud.gd
 "[go_to_sleep]": "Лечь спать"
@@ -3656,6 +3664,17 @@
 "[land_colour]": "Цвет всей вашей земли"
 "[your_lands_colour]": "Цвет вашей земли"
 "[come_up_to_the_post]": "Подойдите к столбу, чтобы забрать его"
+
+# src/client/ui/leave_server.gd
+"[server_still_runs]": "Сервер ещё работает"
+"[nobody_else_on_it]": "На сервере «%s» сейчас никого, кроме вас. Оставить его работать без игры?"
+"[players_on_it_1]": "На сервере «%s» кроме вас %d игрок. Оставить его работать без игры?"
+"[players_on_it_2]": "На сервере «%s» кроме вас %d игрока. Оставить его работать без игры?"
+"[players_on_it_5]": "На сервере «%s» кроме вас %d игроков. Оставить его работать без игры?"
+"[friends_come_back]": "Они вернутся сами за несколько секунд."
+"[new_link_from_the_internet]": "Тем, кто зашёл из интернета, понадобится новая ссылка: она в окне сервера."
+"[leave_it_and_quit]": "Оставить и выйти"
+"[stop_it_and_quit]": "Остановить и выйти"
 
 # src/client/ui/level_up.gd
 "[level_of]": "Уровень %d из %d"
@@ -3938,6 +3957,11 @@
 "[the_browser_draws_without_the]": "Браузер рисует без видеокарты (%s), поэтому игра идёт медленно. Включите в настройках браузера «Использовать графическое ускорение» (в Edge — edge://settings/system, в Chrome — chrome://settings/system) и перезапустите браузер."
 "[the_browser_runs_the_code_uncompiled]": "Браузер выполняет код игры без компиляции (скрипты собирались %d с), поэтому игра идёт медленно. Так бывает в Edge с режимом «Повышение безопасности в Интернете»: выключите его в edge://settings/privacy или добавьте этот сайт в исключения и перезагрузите страницу."
 "[a_server_is_run_on]": "Сервер запускают на компьютере (%s для Windows или Linux) или в приложении для Android. Из браузера к нему присоединяются."
+"[server_players]": "сервер · игроков %d"
+"[server_stays]": "сервер останется"
+"[into_your_server]": "Войти на свой сервер"
+"[title_players_of]": "%s · игроков %d из %d"
+"[on_the_server]": "на сервере"
 
 # src/client/ui/minimap.gd
 "[map_key]": "Карта (%s)"
@@ -4581,6 +4605,7 @@
 "[reset_the_demo_world_tap]": "Построить демо-мир заново (нажать дважды)"
 "[take_the_star_off_to]": "Мир со звёздочкой: снимите её, чтобы удалить мир"
 "[custom_world]": "свой"
+"[play_on_the_server]": "Играть на сервере"
 
 # src/client/ui/world_setup.gd
 "[few]": "мало"

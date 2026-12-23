@@ -156,7 +156,8 @@ func _fill() -> void:
 			fav.disabled = true
 			fav.icon = null
 		row.add_child(fav)
-		var when := ago(w.saved, Time.get_datetime_string_from_system())
+		var served := _on_server(w)
+		var when := "[on_the_server]" if served else ago(w.saved, Time.get_datetime_string_from_system())
 		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, start_or_kind(w.settings), w.day]) if when == ""
 			else Lang.f("[seed_day_ago]", [w.seed, when, start_or_kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
@@ -182,7 +183,7 @@ func _fill() -> void:
 				del.disabled = true
 			else:
 				_bins.guard(del, _reset.bind(w.settings, int(w.seed)))
-		elif current:
+		elif current or served:
 			# The world being played stays.
 			del.tooltip_text = "[this_world_is_being_played]"
 			del.disabled = true
@@ -249,6 +250,12 @@ func _is_current(w: Dictionary) -> bool:
 	return w.seed == game.world_seed and w.settings == game.world_options and game.link.join_url == ""
 
 
+## Whether world `w` is played by the server of one's own that runs apart from the game: it is entered through the server.
+func _on_server(w: Dictionary) -> bool:
+	var node: Node = game.link.apart()
+	return node != null and node.plays(w.dir)
+
+
 ## Picks world `i` (lit; -1: none): its character and its land shown. A second tap on the
 ## world picked plays it.
 func _pick(i: int) -> void:
@@ -262,6 +269,7 @@ func _pick(i: int) -> void:
 		else:
 			UiStyle.plain(_picks[j])
 	_play.disabled = i < 0
+	_play.text = "[play_on_the_server]" if i >= 0 and _on_server(worlds[i]) else "[play]"
 	if i < 0:
 		stage.visible = false
 		land.clear()

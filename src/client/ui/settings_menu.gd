@@ -1628,7 +1628,7 @@ func _cheats_note(shared := "") -> Array:
 	if game.link.join_url == "":
 		return []
 	if not game.settings.may_cheat():
-		return [{"note": "[cheats_are_off_here]" if game.link.hosted != null else "[cheats_you_may_not]"}]
+		return [{"note": "[cheats_are_off_here]" if game.link.mine() != null else "[cheats_you_may_not]"}]
 	return [{"note": shared}] if shared != "" else []
 
 
@@ -1638,7 +1638,7 @@ func _cheats_note(shared := "") -> Array:
 func _cheats_rows() -> Array:
 	var link = game.link
 	var rows := [_section("star", "[cheats]")]
-	if link.hosted == null:
+	if link.mine() == null:
 		rows.append({"note": "[cheats_you_may]" if game.settings.may_cheat() else "[cheats_you_may_not]"})
 		return rows
 	var whom: Array = link.CHEATS.keys()
@@ -1679,7 +1679,7 @@ func _server_rows() -> Array:
 	var s = game.settings
 	var joined: bool = game.link.join_url != ""
 	var playtest: bool = joined and game.link.welcome_says("playtest")
-	var host: bool = joined and (game.link.hosted != null or game.link.welcome_says("host"))
+	var host: bool = joined and (game.link.mine() != null or game.link.welcome_says("host"))
 	var rows := [_section("server", "[test_server_github]")]
 	if playtest:
 		rows += [
@@ -1709,7 +1709,7 @@ func _server_rows() -> Array:
 		{"action": "[test_world_on_the_server]", "do": func() -> void: s.test_server("new test"), "confirm": true},
 		{"action": "[new_world_on_the_server]", "do": func() -> void: s.test_server("new"), "confirm": true},
 	]
-	if game.link.hosted != null:
+	if game.link.mine() != null:
 		# The server is made here: its worlds are this device's.
 		for w: Dictionary in s.server_worlds():
 			var called: String = Lang.f("[world_day]", [w.seed, w.day])
@@ -1719,7 +1719,7 @@ func _server_rows() -> Array:
 				"do": func() -> void: s.test_server("world " + str(w.dir).get_file()), "confirm": true})
 	else:
 		rows.append({"action": "[the_servers_worlds_list_in]", "do": func() -> void: s.test_server("worlds")})
-	if game.link.hosted != null:
+	if game.link.mine() != null:
 		rows.append({"action": "[stop_the_server]", "do": func() -> void: game.link.stop_server(), "confirm": true})
 	elif not playtest:
 		rows.append({"action": "[stop_the_server]", "do": func() -> void: s.test_server("stop"), "confirm": true})

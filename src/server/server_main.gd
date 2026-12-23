@@ -426,6 +426,12 @@ func _swap_world() -> void:
 	renewed.emit()
 
 
+## Stops as by `stop`, but the players' games come in again by themselves (Protocol.CLOSE_RENEW): the game this server was
+## made in is being closed, and one apart from it takes the world over at the same port (ServerLink.hand_over).
+func leave_to_another() -> void:
+	server.stop(Protocol.STARTS_AGAIN, Protocol.CLOSE_RENEW)
+
+
 ## Starts the tunnel from the internet (Tunnel); its address comes a few seconds later.
 func open_tunnel() -> void:
 	if tunnel != null:

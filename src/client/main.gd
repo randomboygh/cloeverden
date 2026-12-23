@@ -98,6 +98,7 @@ func _make_input_and_settings() -> void:
 	land = Land.new(self)
 	team.changed.connect(land._changed)
 	link.start_hosting()
+	get_tree().auto_accept_quit = ServerLink.hosted == null or ServerLink.apart() == null
 	link.read_join()
 	controls = Controls.new(self)
 	if link.join_url != "" and Bot.asked():
@@ -439,6 +440,12 @@ func _process(delta: float) -> void:
 ## what is open or, given twice, opens the menu (Hud; application/config/quit_on_go_back
 ## is off, so it never quits the game by itself).
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not get_tree().auto_accept_quit:
+		# A server made in the game runs: whether it goes on is asked first.
+		if menu != null:
+			menu.ask_to_quit()
+			return
+		get_tree().quit()
 	if away != null:
 		away.notify(what)
 	if save != null and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,

@@ -51,18 +51,23 @@ var starting := false
 var pid := -1
 ## It was asked to stop here (`stop`), true till another is found: the game's connection to it closing is no failure.
 var stopping := false
-## Its window is open.
+## Its window is open: all of it is asked for, and often; the game is on it: all of it too, as the settings tell of it.
 var watched := false:
 	set(value):
 		watched = value
+		if value:
+			_next = 0.0
+var joined := false:
+	set(value):
+		joined = value
 		if value:
 			_next = 0.0
 ## Asks the game for what it alone keeps of the host's own character (SaveGame.own_parts); not valid while the player is
 ## not on this server as that character.
 var own_parts := Callable()
 
-## For the window: as ServerMain has them.
-var config
+## For the window: as ServerMain has them, `config` null till all of it was told.
+var config = null
 var server := Players.new()
 var session := Fights.new()
 var tunnel: Way = null
@@ -159,6 +164,25 @@ func plays(dir: String) -> bool:
 	return up() and dir != "" and world_dir().simplify_path() == dir.simplify_path()
 
 
+## Its window is about to open: true once all that is shown there is known, false when the server is gone first.
+func look_all() -> bool:
+	watched = true
+	while up() and config == null:
+		await get_tree().process_frame
+	return up()
+
+
+## Goes on from `knock`, which found a server of its own at the door of a world: one the note does not name (a server started
+## with settings kept elsewhere) is known by it too.
+func adopt(knock: Knock) -> void:
+	if state == UP:
+		knock.close()
+		return
+	_forget()
+	_knock = knock
+	state = ASKING
+
+
 ## The address the game of this computer joins it at.
 func url() -> String:
 	var bind := str(told.get("bind", "*"))
@@ -225,8 +249,7 @@ func _process(_delta: float) -> void:
 			if _knock.poll() == Knock.TAKEN and _knock.card.get("who") == WorldHold.SERVER and _knock.line != null:
 				state = UP
 				stopping = false
-				_next = now + ASK_EVERY
-				_ask({"ask": Door.LOOK, "all": watched, "stamp": session.stamp}, _heard)
+				_look(now)
 			elif _knock.state != Knock.ASKING:
 				_forget()
 		UP:
@@ -267,8 +290,12 @@ func _talk(now: float) -> void:
 		_own_at = now + OWN_EVERY
 		tell_own()
 	if _asked.is_empty() and now >= _next:
-		_next = now + (WATCH_EVERY if watched else ASK_EVERY)
-		_ask({"ask": Door.LOOK, "all": watched, "stamp": session.stamp}, _heard)
+		_look(now)
+
+
+func _look(now: float) -> void:
+	_next = now + (WATCH_EVERY if watched else ASK_EVERY)
+	_ask({"ask": Door.LOOK, "all": watched or joined, "stamp": session.stamp}, _heard)
 
 
 ## Tells it what the game alone keeps of the host's own character, when it is another than told last: it is saved with
@@ -291,6 +318,7 @@ func _forget() -> void:
 	told = {}
 	_asked.clear()
 	_own_told = 0
+	config = null
 	server = Players.new()
 	session = Fights.new()
 	tunnel = null

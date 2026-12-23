@@ -73,6 +73,8 @@ var wait_empty := false
 ## Who the player of this computer is to a server (ServerLink.own_keys), as the game that made the server last says:
 ## whose the worlds here are (OwnPlayer.settle).
 var owner: Array[String] = []
+## The game makes the server a process of its own (LocalHost.launch): what its window was set to last. Nothing to a server.
+var apart := false
 ## The weather is the real one where the server is (RealWeather).
 var real_weather := false
 ## The time of day and the season follow the server's clock and calendar (Clock.real_time,
@@ -134,6 +136,7 @@ func read(path := "") -> void:
 	day_minutes = _day(float(cfg.get_value("server", "day_minutes", day_minutes)))
 	season_days = _season(float(cfg.get_value("server", "season_days", season_days)))
 	wait_empty = bool(cfg.get_value("server", "wait_empty", wait_empty))
+	apart = bool(cfg.get_value("server", "apart", apart))
 	cheats = str(cfg.get_value("server", "cheats", cheats))
 	var whose: Variant = cfg.get_value("server", "owner", owner)
 	if whose is Array:
@@ -173,6 +176,7 @@ func write(path := "") -> bool:
 	cfg.set_value("server", "day_minutes", day_minutes)
 	cfg.set_value("server", "season_days", season_days)
 	cfg.set_value("server", "wait_empty", wait_empty)
+	cfg.set_value("server", "apart", apart)
 	cfg.set_value("server", "cheats", cheats)
 	cfg.set_value("server", "owner", owner)
 	cfg.set_value("world", "folder", world)
@@ -308,7 +312,7 @@ func read_from() -> String:
 func shown() -> Dictionary:
 	return {"title": title, "motd": motd, "port": port, "max_players": max_players, "password": password,
 		"autosave": autosave, "tunnel": tunnel, "cheats": cheats, "real_weather": real_weather,
-		"real_time": real_time, "real_season": real_season, "wait_empty": wait_empty,
+		"real_time": real_time, "real_season": real_season, "wait_empty": wait_empty, "apart": apart,
 		"day_minutes": day_minutes, "season_days": season_days, "rules": Rules.of(rules).to_dict()}
 
 

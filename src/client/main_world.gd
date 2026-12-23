@@ -8,6 +8,7 @@ const Teams := preload("res://src/shared/game/teams.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Knock := preload("res://src/shared/net/knock.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
 static var play_at_once := false
@@ -178,7 +179,7 @@ func _take_world() -> bool:
 			knock.close()
 			return false
 	if knock != null and knock.state == Knock.TAKEN:
-		_world_taken(knock)
+		await _world_taken(knock)
 		return false
 	if not save.take():
 		Journal.info("save", "the world was played since it was read: read anew")
@@ -187,11 +188,14 @@ func _take_world() -> bool:
 	return true
 
 
-## The world chosen is played by somebody else on this computer, whose door `knock` asked at: the menu says so, and it can
-## be asked for again.
+## The world chosen is played by somebody else on this computer, whose door `knock` asked at. By a server of its own: the
+## player goes into it through that server, as their own character still. Else the menu says so, and it can be asked for
+## again.
 func _world_taken(knock: Knock) -> void:
-	knock.close()
 	Journal.info("save", "the world %s is played already on this computer: %s" % [knock.dir, knock.card], true)
+	if knock.card.get("who") == WorldHold.SERVER and await link.join_through(knock):
+		return
+	knock.close()
 	world_started = false
 	if menu != null:
 		menu.world_taken()

@@ -168,6 +168,8 @@ var _motd: MotdField
 var _port: LineEdit
 var _password: LineEdit
 var _tunnel: Switch
+## «Отдельно от игры»: the server is made a process of its own (ServerLink.host_apart), on a computer.
+var _apart: Switch
 ## The tunnel's state and its link's button while the server runs.
 var _tunnel_label: Label
 var _tunnel_copy: Button
@@ -232,11 +234,18 @@ func back() -> void:
 
 func _exit_tree() -> void:
 	NewsMarks.saw(_sight)
+	if game.link.apart() != null:
+		game.link.apart().watched = false
 
 
-## The server made here is running.
+## The server made here is running, in the game or apart from it.
 func running() -> bool:
-	return game.link.hosted != null
+	return game.link.made_here() != null
+
+
+## The server that runs is one apart from the game (ApartServer): what is shown of it is what it told last.
+func _runs_apart() -> bool:
+	return running() and game.link.made_here() == game.link.apart()
 
 
 # --- Before it runs --------------------------------------------------------------
@@ -406,6 +415,11 @@ func _build_making(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_tunnel.visible = not phone
 	page.add_child(_tunnel)
 	page.add_child(Kit.note("[players_from_the_home_network_phone]" if phone else "[players_from_the_home_network]"))
+	_apart = Kit.check("[apart_from_the_game]", bool(_set.apart), WIDTH, ROW_H)
+	_apart.visible = game.link.apart() != null
+	page.add_child(_apart)
+	if _apart.visible:
+		page.add_child(Kit.note("[apart_from_the_game_about]"))
 	page.add_child(Kit.note("[port_player_count_day_length]"))
 	rows.refresh()
 
@@ -425,6 +439,8 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	page.add_child(_strip("sun_cloud", "[world_n3]"))
 	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
 	_pick(page, rows, "[season_length]", "season_days", SEASON_DAYS, _days)
+	_check(page, "[world_waits]", "wait_empty", "")
+	page.add_child(Kit.note("[world_waits_about]"))
 	_check(page, "[real_time]", "real_time", "")
 	_check(page, "[real_season]", "real_season", "")
 	_check(page, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
@@ -626,7 +642,7 @@ func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> v
 ## the world, the name, the password, the message of the day and the tunnel stay.
 func _defaults() -> void:
 	var d: Dictionary = game.LocalHost.server_settings(false)
-	for k in ["max_players", "autosave", "day_minutes", "season_days", "real_time", "real_season", "real_weather"]:
+	for k in ["max_players", "autosave", "day_minutes", "season_days", "wait_empty", "real_time", "real_season", "real_weather"]:
 		_set[k] = d[k]
 	_set.rules = d.rules
 	if not running():
@@ -776,7 +792,8 @@ func _world_tip(w: Dictionary) -> String:
 func settings() -> Dictionary:
 	var port := int(_port.text) if _port.text.is_valid_int() else 0
 	var out := {"title": _title.text.strip_edges(), "motd": _motd.text(), "port": port, "max_players": int(_set.max_players),
-		"password": _password.text, "tunnel": _tunnel.button_pressed, "real_weather": bool(_set.real_weather),
+		"password": _password.text, "tunnel": _tunnel.button_pressed, "apart": _apart.visible and _apart.button_pressed,
+		"wait_empty": bool(_set.wait_empty), "real_weather": bool(_set.real_weather),
 		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes),
 		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
 		"real_season": bool(_set.real_season), "cheats": str(_set.cheats), "rules": _rules_shown(),
@@ -838,7 +855,7 @@ func _ask_who(two: Dictionary, s: Dictionary) -> void:
 	_cover(who_entry)
 
 
-## Has the server of settings `s` made and joined, by the scene started again.
+## Has the server of settings `s` made and joined, by the scene started again; one apart from the game starts first.
 func _make(s: Dictionary) -> void:
 	if not worlds.is_empty() and worlds[world].get("fresh", false):
 		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
@@ -851,13 +868,18 @@ func _make(s: Dictionary) -> void:
 	var told := s.duplicate()
 	told.password = "(set)" if str(s.password) != "" else ""
 	Journal.info("server", "host: %s" % [told], true)
-	game.link.host_server(s)
+	if s.apart:
+		_start_button.disabled = true
+		_start_button.text = "[the_server_is_starting]"
+		game.link.host_apart(s)
+	else:
+		game.link.host_server(s)
 
 
 # --- While it runs ---------------------------------------------------------------
 
 func _build_running() -> void:
-	var node: Node = game.link.hosted
+	var node: Node = game.link.made_here()
 	_make_tabs(["[server_name]", "[settings]", "[access]", "[fights]"])
 	_rows = [_choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW), ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW),
 		ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
@@ -1012,7 +1034,11 @@ func _stop_server() -> void:
 
 
 func _process(delta: float) -> void:
-	if _state == null or not running():
+	if _state == null:
+		return
+	if not running():
+		# One apart from the game is gone: there is nothing to look after here.
+		back()
 		return
 	_clock -= delta
 	if _clock <= 0.0:
@@ -1022,12 +1048,15 @@ func _process(delta: float) -> void:
 
 ## The port, the players and the log as the server has them now.
 func _refresh() -> void:
-	var node: Node = game.link.hosted
-	if node == null or node.server == null:
+	var node: Node = game.link.made_here()
+	if node == null or node.server == null or node.config == null:
 		return
 	var net = node.server
 	_state.text = Lang.f("[port_players_of]", [node.config.port, net.online(), node.config.max_players,
 		"[password_n2]" if node.config.password != "" else ""])
+	if _runs_apart():
+		_state.text = Lang.f("%s\n%s%s", [Lang.f("[runs_apart_for]", [ServerWords.span(int(node.told.get("up", 0.0) / 60.0))]),
+			_state.text, "[world_is_waiting]" if node.told.get("waits", false) else ""])
 	# The command `motd` writes it too.
 	_motd.show_text(node.config.motd)
 	if _tunnel_label != null:

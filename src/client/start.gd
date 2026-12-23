@@ -57,16 +57,27 @@ class Place extends Control:
 		pass
 
 
-## No server is joined or made here (ServerLink's fields the menu asks).
+## No server is joined or made in the game (ServerLink's fields the menu asks); one's own apart from it may run (`own`,
+## ApartServer): it is joined from Main's menu.
 class NoServer extends RefCounted:
 	var join_url := ""
 	var join_error := ""
 	var hosted = null
+	var own: Node = null
 
 	func welcomed() -> bool:
 		return false
 
 	func leave_server() -> void:
+		pass
+
+	func apart() -> Node:
+		return own
+
+	func made_here() -> Node:
+		return own if own != null and own.up() else null
+
+	func join_apart() -> void:
 		pass
 
 
@@ -152,6 +163,7 @@ func _ready() -> void:
 	save.choose_world()
 	if save_root == "" and OS.has_feature("pc"):
 		load(APART_SERVER).watch(get_tree().root)
+		link.own = load(APART_SERVER).one
 	_build()
 	StartTimes.mark("modules")
 

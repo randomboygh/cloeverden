@@ -211,7 +211,7 @@ func open_note(s: Array) -> void:
 ## connection lost, hears only what is new.
 func greet() -> void:
 	var link = game.link
-	if _greeted or link.join_url == "" or not link.welcomed() or link.hosted != null or game.bot != null:
+	if _greeted or link.join_url == "" or not link.welcomed() or link.mine() != null or game.bot != null:
 		return
 	_greeted = true
 	var now := _server_says()
@@ -1082,8 +1082,8 @@ func _update_menu() -> void:
 	menu_panel.buttons.report.visible = froze > 0
 	# In the developer mode, or on a server that lets the player cheat.
 	menu_panel.buttons.test.visible = game.settings.testing_here()
-	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
-	menu_panel.buttons.server.visible = game.menu != null and game.link.hosted != null
+	# The window of the server made here (ServerLink.mine), the world going on meanwhile.
+	menu_panel.buttons.server.visible = game.menu != null and game.link.mine() != null
 	paint_news()
 	menu_panel.fit()
 
@@ -1096,7 +1096,7 @@ func paint_news() -> void:
 	if menu_button != null:
 		NewsMarks.paint(_bag_button, "bag" + ("|team" if game.link.welcomed() else "") \
 			+ ("|land" if game.land.own(game.land.here()) else ""), "dot")
-		NewsMarks.paint(menu_button, "settings" + ("|host|running" if game.link.hosted != null else ""), "dot")
+		NewsMarks.paint(menu_button, "settings" + ("|host|running" if game.link.mine() != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")
 	var ways := {"settings": "settings", "server": "host|running"}
