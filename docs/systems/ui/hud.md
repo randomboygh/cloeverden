@@ -620,7 +620,8 @@ way differs). Grass is hidden meanwhile (`RenderToggles`). Over it `src/client/u
 draws the player as a white outline two pixels wide (the frame's pixels near its edge; the figure itself is hidden),
 the HUD's parts as bare outlines of their own frames (`UiStyle.rim_of`), the health as white rims with empty middles,
 no minimap, and the device's time large at the top with «Cloeverden» over it and the season, air, day and game time
-under it, paler. The first tap or key on the standing screen is taken and only wakes the game (all of it comes back
+under it, paler. The device keeps its own screen on meanwhile, in a browser too ([pitfalls.md](pitfalls.md)). The first
+tap or key on the standing screen is taken and only wakes the game (all of it comes back
 over `AOD_OUT`); the next one acts. Both can be held on to be looked at from «Testing → Debug → Screen effects» («Interface faded», «Clock screen»: `HudFade.held`), whatever the setting. Shots: `hud-shown`, `hud-faded`, `hud-aod`, `hud-aod-forest`, `hud-aod-home`, `screen-fx-idle`.
 
 **The «Glass» style** (the user's liquid-glass pilot 2026-12-21, the setting «Interface → Style» `glass_hud`: «Wood» by
