@@ -22,6 +22,12 @@ const TRAIL_WAY := [[-88.5, -37.5], [-75.0, -43.5], [-63.0, -30.0], [-52.5, -33.
 ## What the build palette tabs' shots put in the bag first: a thing or two of each tab.
 const BUILD_TAB_KIT := [["tools:table", 1], ["tools:wooden_bed", 1], ["tools:rug", 1], ["tools:hide_rug", 1], ["tools:table_vase", 1], ["tools:banner_small", 1],
 	["tools:torch", 3], ["tools:tallow_candle", 2], ["tools:lantern", 1], ["tools:fence", 6]]
+## A storeroom's worth of chests for the pins over them (shot key `pins`), in two rows.
+const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resources:log", 60]]}], ["tools:big_chest", [-3, -3], {"near": 2, "store": [["resources:stone", 90]]}],
+	["tools:cupboard", [-1, -3], {"near": 2, "store": [["materials:iron_bar", 40]]}], ["tools:barrel", [1, -3], {"near": 2, "store": [["plants:blueberry", 60]]}],
+	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
+	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
+	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -2553,6 +2559,12 @@ const SHOTS := {
 	# A second chest set down beside the player: the bag button opens the bag with both
 	# chests listed under the bag.
 	"chests": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true},
+	# What the chests near hold, on a pin over each but the empty one (ChestMarks): as the player has stood by them, and
+	# with the bag open.
+	"chest-pins": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FULL, "pins": true},
+	"chest-pins-bag": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FULL, "bag": true, "pins": true, "settings": {"low_windows": 1}},
 	# A big chest (40 slots) set down by the spawn's chest: both under the bag.
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,
@@ -3143,6 +3155,7 @@ const SHOTS := {
 	"post-snow": {"time": 0.36, "season": 3, "find": "meadow", "land": false},
 	"land-paint": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": true},
 	"land-rights": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true},
+	"land-home": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "land_home": 5.0, "rights": true},
 	"land-colors": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "rights": true, "land_end": true},
 	"land-decay": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "land": false, "decay": true},
 	# «Не подбирать» (backlog 2л.2): earth marked in the bag (lit button, red crosses on the cells of earth and stone);
@@ -3594,6 +3607,10 @@ const SHOTS := {
 		"newcomer": 120, "rules": false, "fresh": true, "motd": "Склад переехал: теперь он за мельницей, у трёх дубов."}},
 	# «Создать сервер» on a computer, before and while it runs.
 	"ui-main-menu-host": {"time": 0.42, "season": 1, "main_menu": "host"},
+	# The chosen world has a character of the host's, or two of them; «Кем продолжать?» about the two.
+	"ui-main-menu-host-own": {"time": 0.42, "season": 1, "main_menu": "host", "own": "one"},
+	"ui-main-menu-host-two": {"time": 0.42, "season": 1, "main_menu": "host", "own": "two"},
+	"ui-continue-as": {"time": 0.42, "season": 1, "touch": true, "main_menu": "continue"},
 	"ui-main-menu-host-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 1},
 	"ui-main-menu-host-server": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 3},
 	"ui-main-menu-host-new-world": {"time": 0.42, "season": 1, "main_menu": "host", "host_new_world": true},

@@ -70,6 +70,7 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 |---|---|
 | `dig`, `place`, `front`, `gather`, `plant`, `plant_at`, `prop_put`, `light_put` | the reach of the tool or hand, land rights (for a thing — at each cell it fills and at its corner), strengths; the side of a block is one of the six (`_is_face`); **pace** — `paced`, no more than `WORK_AHEAD` 2 s of work ahead |
 | `eat`, `throw`, `wear`, `repair` | the cell's number within the bag's bounds |
+| `sharpen` | the same, and that the bag holds a whetstone that takes the tool there and the tool needs it (`Whetstone.why_not`): each one wears the stone and grinds some of the tool off, so there is nothing to win by sending it fast |
 | `bag_put`, `bag_move`, `bag_all`, `sort`, `bag_destroy` | cells within bounds (and in `Inventory`), the chest (or a raft's or boat's cargo, named by its id as a String) within the hand's reach and by the right «chests», an open bag is not put into itself; into a station only by its recipes the player's own skills open (`StationLoads`), one lying in the bag takes nothing in |
 | `work_turn` | the cell of a station within the hand's reach and by the right «chests», a slot of it with work of this version in it, a recipe of that station made of the thing lying there and open to the player |
 | `bag_spread` | a slot (one counted from the end is the first), a list, of which at most `Inventory.FAVOURITES_MAX` strings are read (`bag_all`'s and `sort`'s favourites the same), and a bool; with no store named only the ordinary chests within the hand's reach and by the right «chests» get anything, one named is checked as `bag_put`'s |
@@ -217,7 +218,7 @@ the dark»).
 |---|---|
 | The ground, trees, what lies on it, cracks | the chunks of the player's zone, `Session.reach_for` their screen |
 | What a chest holds, whether a fire burns, a door is open, what lies on a table or is written in a note, book or picture, who made it | with the thing's chunk |
-| Where a thing stands, its turn, a sign's words | the player's own, their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last, from visit to visit (`Seen`) |
+| Where a thing stands, its turn, a sign's words | the player's own (the host's from the time they played alone too, they have one number), their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last, from visit to visit (`Seen`) |
 | That somebody is about at a stranger's base: a thing set down or taken away, a chest opened, a book taken, a ball kicked | with the thing's chunk |
 | The land claimed and whose it is | the player's own and their team's everywhere; a stranger's with its chunk, kept as it was seen last |
 | Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |

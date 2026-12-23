@@ -417,7 +417,7 @@ func _test_way_order() -> void:
 
 ## The session writes and reads its own part of world.json, the same for single player and
 ## the server (audit GAME-3/UI-1/DATA-5): what one session saved comes back whole into a
-## fresh one; the teams and fights only on a server; a save from before things could be
+## fresh one; the fights only on a server, the teams written by it alone; a save from before things could be
 ## placed gets its chest and campfire back on either; a world with nothing saved gets the
 ## camp of the start.
 func _test_saved() -> void:
@@ -460,7 +460,8 @@ func _test_saved() -> void:
 	_check(s2.peace.spots[0] == Vector2(spot.x + 0.5, spot.z + 0.5), "it starts where it did, wherever the ground is free by now")
 	var s3 := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())
 	s3.from_saved(json, Vector3.ZERO, false)
-	_check(s3.teams.names.is_empty() and s3.peace.spots.is_empty(), "single player does not take a server's teams nor its start")
+	_check(s3.teams.names.size() == 2 and s3.teams.together(2, 3), "single player knows a server's teams: whose land one may work on")
+	_check(s3.peace.spots.is_empty(), "but has no peaceful circle: its start is one's own")
 	var c := [spot.x, spot.y, spot.z]
 	for server in [true, false]:
 		var old := Session.new(gen2.world, gen2, Clock.new(), Rules.new(), Placed.new())

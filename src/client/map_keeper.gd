@@ -17,14 +17,13 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 
 ## The markers and the trail (_marks), what teammates were passed (MapShare.to_dict), what was seen of others (Seen.pack).
 const MARKS := "map/marks.json"
 const PASSED := "map/passed.bin"
 const SEEN := "map/seen.bin"
 const FORMAT := 1
-## The player's record of single player: a world saved before the map had MARKS has the markers and the trail there.
-const PLAYER := "players/local.json"
 ## Seconds between two writes on a server, and from a change that should not wait to the next (_soon).
 const INTERVAL := 120.0
 const SOON := 10.0
@@ -74,7 +73,7 @@ func join() -> void:
 		if made_here.saves == null:
 			return
 		store = WorldStore.new(made_here.store.dir)
-		record = store.read_player(PLAYER)
+		record = store.read_player(OwnPlayer.FILE)
 	else:
 		var name: String = game.link.map_name()
 		if name == "":
@@ -89,7 +88,7 @@ func join() -> void:
 			var own := WorldStore.world_of_map(name, Seal.name_of(Seal.public_of(PlayerKey.mine())))
 			if own != "":
 				from = WorldStore.new(own)
-				record = from.read_player(PLAYER)
+				record = from.read_player(OwnPlayer.FILE)
 	_alone = true
 	_read(from if from != null else store, record)
 	if from != null:
@@ -98,7 +97,7 @@ func join() -> void:
 
 
 ## Puts back the map that lies in `at`. The markers and the trail of a world saved before they had their own file are
-## in the player's record there (`record`).
+## in the record of the world's own character there (`record`, OwnPlayer.OF_MAP).
 func _read(at: WorldStore, record: Dictionary) -> void:
 	var minimap = game.hud.minimap
 	var share = game.hud.map_share

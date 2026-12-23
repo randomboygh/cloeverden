@@ -144,6 +144,7 @@ const MEANT := {
 	Protocol.CRAFT: ["", "recipe", "1..3"],
 	Protocol.WORK_TURN: ["", "thing:alone", "0..1", "made there"],
 	Protocol.REPAIR: ["durability", "slot"],
+	Protocol.SHARPEN: ["tool + sharpens", "slot"],
 	Protocol.REDYE: ["dyeable", "slot", "dye"],
 	Protocol.REDYE_THING: ["dye", "far thing:dyeable", "id"],
 	Protocol.FARM: ["", "work", "ground", "near it", "yes", "yes"],
@@ -952,7 +953,7 @@ func _fill(who, most: int) -> void:
 ## a note).
 func _give(who, id: String) -> void:
 	var rec := Items.get_item(id)
-	who.give(id, mini(rng.randi_range(1, 6), int(rec.stack)), 3 if int(rec.get("durability", 0)) > 5 else 0, Inventory.NORMAL, _text_of(id, who.id))
+	who.give(id, mini(rng.randi_range(1, 6), int(rec.stack)), int(rec.get("durability", 0)) / 3, Inventory.NORMAL, _text_of(id, who.id))
 	for i in who.inventory.slots.size():
 		var slot = who.inventory.slots[i]
 		var bag = who.inventory.open(i) if slot != null and slot[0] == rec.id else null

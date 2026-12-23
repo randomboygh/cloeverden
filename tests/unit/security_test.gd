@@ -15,6 +15,7 @@ const Cards := preload("res://src/shared/content/cards.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Server := preload("res://src/server/server.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const Socket := preload("res://src/client/net/socket.gd")
@@ -527,6 +528,7 @@ func _test_requests() -> void:
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
+	_test_requests_sharpen()
 	_test_requests_light_at()
 	_test_requests_open()
 	_test_requests_sea_cast()
@@ -1442,6 +1444,37 @@ func _test_requests_refuel() -> void:
 	a.inventory.remove("materials:tar", 2)
 
 
+## A tool sharpened (SHARPEN [slot], backlog 2т item 3): only a slot of the bag, only with a whetstone in the bag itself,
+## only a worn tool the stone takes; each time costs the stone a use, and asking over and over gives nothing.
+func _test_requests_sharpen() -> void:
+	var stone := "tools:whetstone"
+	var axe := "tools:stone_axe"
+	var inv = a.inventory
+	var kept: Array = inv.slots.duplicate()
+	inv.slots.fill(null)
+	inv.slots[0] = Inventory.stack(axe, 1, 200)
+	for odd: Array in [[], ["0"], [0.0], [true], [null], [[0]], [-1], [inv.slots.size()], [1 << 40], [0, 0], [0, stone]]:
+		_check(req._rule(Protocol.SHARPEN, odd) == null, "%s is no slot to sharpen" % [odd])
+	_check(req._rule(Protocol.SHARPEN, [0]) == false and inv.worn(0) == 200, "nothing is sharpened without a whetstone")
+	var chest: Dictionary = p[0].placed.put("tools:chest", Vector3i(9, 2, 9))
+	chest.items.add(stone, 1)
+	_check(req._rule(Protocol.SHARPEN, [0]) == false and inv.worn(0) == 200 and chest.items.worn(0) == 0, "nor with one in a chest beside")
+	inv.slots[1] = Inventory.stack(stone, 1)
+	inv.slots[2] = Inventory.stack("tools:wooden_bow", 1, 300)
+	inv.slots[3] = Inventory.stack("resources:stone", 5)
+	for i: int in [1, 2, 3, 4]:
+		_check(req._rule(Protocol.SHARPEN, [i]) == false and inv.worn(1) == 0, "slot %d is not sharpened, and the stone keeps its use" % i)
+	_check(inv.worn(2) == 300 and inv.slots[3] == ["resources:stone", 5], "what it does not take stays as it was")
+	_check(req._rule(Protocol.SHARPEN, [0]) == true and inv.worn(0) == 0 and Inventory.ground_of(inv.slots[0]) == 40 and inv.worn(1) == 1,
+		"a worn axe is, for a fifth of its strokes and a use of the stone")
+	for i in 50:
+		req._rule(Protocol.SHARPEN, [0])
+	_check(Inventory.ground_of(inv.slots[0]) == 40 and inv.worn(1) == 1, "asked for over and over it does nothing more")
+	p[0].placed.take_away(chest)
+	inv.slots = kept
+	inv.changed.emit()
+
+
 ## A light set down where the build mode's «Свет» tab carries it (LIGHT_PUT [id, cell, top, turn, hang], queue 2з
 ## items 2 and 4): not out of reach, not a thing that is no light, not with a cell or a level of no
 ## kind, not hung where no wall or ceiling holds it, and the bag keeps it each time.
@@ -1732,6 +1765,7 @@ func _test_identity() -> void:
 	_test_between()
 	_test_claimed()
 	_test_come_over()
+	_test_own_character()
 	# Without its folder: the flat world has no generator to be saved with.
 	door.store = null
 	door.stop()
@@ -1938,6 +1972,63 @@ func _test_come_over() -> void:
 	var folder: String = left.call(given[3], 90, "2026-12-01T10:00:00")
 	var reader := _comes("Чужой", Seal.make_key(), DOOR, "тайна", [Server.kept(given[3]).get_slice(":", 1).left(32)])
 	_check(_talk(func() -> bool: return reader[1].done) and reader[1].value.get("id") != 90 and there.call(folder), "a record's name in the folder is no key to it")
+
+
+## The world's own character (OwnPlayer: the one single player goes on as) is let in only by its player's key, of which
+## the folder has the hash alone: not to one who says the public half of it, who read the hash or the file's name
+## there, who goes by their name, nor to the server's owner.
+func _test_own_character() -> void:
+	var store: ServerStore = door.store
+	var device := Seal.make_key()
+	var key := _key_of(device)
+	var record: Dictionary = ServerStore.record_of(door.accounts.values()[0]).merged({"id": 140, "key": key, "name": "Хозяйка", "hands": {"active": 1}}, true)
+	store.store.write_json(OwnPlayer.FILE, record)
+	store.own = OwnPlayer.settle(store.store.dir, [], {"own": 140})
+	_check(store.own.id == 140 and store.own.key == key and store.next_player() > 140, "the folder says whose world it is: %s" % [store.own.id])
+	var there := func(file: String) -> bool: return FileAccess.file_exists(store.store.dir.path_join(file))
+	var hash := key.get_slice(":", 1)
+	var shown: Array[String] = [hash.left(32), hash.right(32)]
+	var thief := _comes("Хозяйка", Seal.make_key(), DOOR, "тайна", shown)
+	_check(_talk(func() -> bool: return thief[1].done) and thief[1].value.get("ok") == true and thief[1].value.get("id") < 140 and there.call(OwnPlayer.FILE),
+		"one who read the folder is a player like any: %s" % [thief[1].value.get("id")])
+	door.make_host(thief[1].value.get("id"))
+	thief[0].leave()
+	_talk(func() -> bool: return thief[0].ended)
+	var liar := _comes("Хозяйка", Seal.make_key())
+	liar[0].say_hello([Protocol.VERSION, Protocol.code_version(), "Хозяйка", Seal.public_of(device), Seal.random(Seal.SALT)])
+	_check(_talk(func() -> bool: return liar[0].ended) and not liar[1].done and not door.accounts.has(key), "nor is one who says its public half let in")
+	# A key a server gave them before has a character of its own here: what the lists say of it is theirs, it is not.
+	var given := Seal.random(16).hex_encode()
+	var older := ServerStore.player_file(Server.kept(given))
+	store.store.write_json(older, record.merged({"id": 120, "name": "Давно"}, true))
+	door.access.authors[Server.kept(given)] = "Давно"
+	var came := _comes("Другая", device, DOOR, "тайна", [given])
+	_check(_talk(func() -> bool: return came[1].done) and came[1].value.get("id") == 140 and door.role_of(key) == Server.ROLE_PLAYER,
+		"whoever holds the key is, under any name, with no rights over the server by it: %s" % [came[1].value.get("id")])
+	_check(there.call(older) and door.access.authors.has(key) and not door.access.authors.has(Server.kept(given)),
+		"their other character stays, the rights go over")
+	var a = door.accounts[key]
+	_check(door.keeps(a) and door.next_id > 140, "kept from the first moment, the next newcomer past their number")
+	store.leave(a)
+	var kept: Dictionary = store.read_player(key)
+	_check(kept.name == "Другая" and kept.key == key and kept.hands == {"active": 1.0} and not there.call(ServerStore.player_file(key)),
+		"their record stays the world's own, with what the server knows nothing of: %s" % [kept.keys()])
+	store.own = {}
+	_check(not store.has_player(key), "a server that does not know whose world it is has nobody of that key")
+	# One who has not been in their world yet: their number waits for them, and the land set down by it.
+	store._leaving.clear()
+	DirAccess.remove_absolute(store.store.dir.path_join(OwnPlayer.FILE))
+	var host := Seal.make_key()
+	store.own = {"record": {"id": 200, "key": _key_of(host)}, "id": 200, "key": _key_of(host), "ask": false}
+	var land = door.session.territory
+	land.from_dict({"claims": [{"id": 1, "center": [2, 0, 2], "by": 200, "name": ""}, {"id": 2, "center": [20, 0, 20], "by": 201, "name": "Соседка"}]})
+	var newcomers := func() -> int: return door._new_at.values().reduce(func(n: int, times: Array) -> int: return n + times.size(), 0)
+	var were: int = newcomers.call()
+	var first := _comes("Новая", host)
+	_check(_talk(func() -> bool: return first[1].done) and first[1].value.get("id") == 200 and door.keeps(door.accounts[_key_of(host)]) and newcomers.call() == were,
+		"the one whose world it is comes in by their own number and is kept, no newcomer: %s" % [first[1].value.get("id")])
+	_check(land.claims[1].name == "Новая" and land.claims[2].name == "Соседка", "their land goes by their name, no other's: %s" % [land.claims.values().map(func(c: Dictionary) -> String: return c.name)])
+	store.own = {}
 
 
 ## The share of the server's time one connection's requests have (Server.WORK_SHARE): past it

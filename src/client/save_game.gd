@@ -20,7 +20,10 @@ const WorldText := preload("res://src/shared/world/world_text.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Session := preload("res://src/shared/game/session.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const Clock := preload("res://src/shared/game/clock.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const PlayerKey := preload("res://src/client/net/player_key.gd")
 
 ## Seconds between saves while playing.
 const INTERVAL := 30.0
@@ -57,6 +60,11 @@ const PAGE := """
 ## Writes the files to the browser's store now (tools/web_patch.py adds the function).
 const STORE_NOW := "if (window.cloeverden_fs_sync) { window.cloeverden_fs_sync(); }"
 
+## The record of the world's own character (OwnPlayer), their number in the world, and whether two characters of the
+## player's are in it and the game has not asked yet which goes on: this one does meanwhile.
+var player_record := {}
+var own_id := OwnPlayer.FIRST
+var asks := false
 ## No camp of the start in a new world: a move to another world brings the player's own (Moving).
 var no_camp := false
 ## The player was put back where the save had them (else they start at the spawn).
@@ -112,6 +120,37 @@ func _page_hidden(_args: Array) -> void:
 	flush()
 	if game.map_keeper.flush() or active:
 		JavaScriptBridge.eval(STORE_NOW, true)
+
+
+## Reads the world's own character, once the content of the world is laid out: what is theirs in it goes by one number
+## (OwnPlayer.settle).
+func read_player() -> void:
+	if store == null or refused():
+		return
+	var own := OwnPlayer.settle(store.dir, game.link.own_keys(), meta)
+	player_record = own.record
+	own_id = own.id
+	asks = own.ask
+
+
+## The two characters of the player's in the world when it is to be asked which goes on (OwnPlayer.look, with the time
+## of the world, `now`), {} when it is not. Only a device with a key keeps the answer: it is made now (a browser's page
+## makes it in the background: asked at a later start).
+func two_characters() -> Dictionary:
+	if not asks or PlayerKey.mine() == null:
+		return {}
+	var two := OwnPlayer.look(store.dir, game.link.own_keys())
+	var clock := Clock.new()
+	Session.read_clock(clock, meta)
+	two.now = clock.now()
+	return two if two.ask else {}
+
+
+## Character `which` of two_characters goes on in the world, once it is read again; nothing more of this scene is written
+## into it.
+func go_on_as(which: String) -> void:
+	active = false
+	OwnPlayer.choose(store.dir, game.link.own_keys(), which)
 
 
 ## Makes `seed_value` and `options` the world to start next time; the world being
@@ -175,7 +214,7 @@ func restore_clock(clock) -> void:
 ## teams and fights a server kept stay in `meta`.
 func restore_world() -> void:
 	var session = game.session
-	session.from_saved(meta if has_save else {}, Vector3.INF if no_camp else game.player.position, false)
+	session.from_saved(meta if has_save else {}, Vector3.INF if no_camp else game.player.position, false, own_id)
 	if not has_save:
 		session.decay.on = session.decay.on and int(game.settings.value("world_decay", 1)) != 0
 
@@ -191,6 +230,9 @@ func track(name: String, obj) -> void:
 ## The player has entered the world: saving starts.
 func begin() -> void:
 	active = enabled and not refused()
+	if active and not asks and not player_record.has("key"):
+		# The save says whose world it is by the device's key: made meanwhile, if it has none.
+		PlayerKey.prepare()
 
 
 func update(delta: float) -> void:
@@ -267,7 +309,7 @@ func _begin(maps: bool, whole: bool) -> void:
 	player_record = now.player
 	_world_parts = now.parts
 	_with_world = whole or not has_save or _text.due(_world_parts)
-	w.text(PLAYER, WorldText.joined(_player_text.parts_of(player_record)))
+	w.text(OwnPlayer.FILE, WorldText.joined(_player_text.parts_of(player_record)))
 	if _with_world:
 		w.world(_world_parts, meta)
 	_writer = w
@@ -313,17 +355,34 @@ func _world_record() -> Dictionary:
 	m.merge(own, true)
 	# A world saved before there were numbers gets its own with this save.
 	m[WorldStore.ID] = WorldStore.id_of(meta)
+	m.own = own_id
 	return {"meta": m, "parts": _text.texts_of(m, game.session.placed), "player": player_parts()}
 
 
 ## The player's record as it is now: the place, every part kept (track) and the melodies, a list, not a
-## dictionary, as a server keeps them (ServerStore.record_of).
+## dictionary, as a server keeps them (ServerStore.record_of); what only a server keeps of them (their name) stays as
+## it was saved. It says whose it is (OwnPlayer) once the device has its key.
 func player_parts() -> Dictionary:
 	var p: Vector3 = game.player.position
-	var record := {"format": WorldStore.FORMAT, "position": [p.x, p.y, p.z], "melodies": Music.to_saved(game.host.player)}
-	for name: String in sections:
-		record[name] = sections[name].to_dict()
+	var record := player_record.duplicate()
+	for part: String in OwnPlayer.OF_MAP:
+		# The map has them by now (MapKeeper), written with this very save.
+		record.erase(part)
+	record.merge({"format": WorldStore.FORMAT, "id": own_id, "position": [p.x, p.y, p.z],
+		"melodies": Music.to_saved(game.host.player), "saved": Time.get_datetime_string_from_system()}, true)
+	record.merge(own_parts(), true)
+	if not asks and not record.has("key") and PlayerKey.prepare():
+		record.key = game.link.own_keys()[0]
 	return record
+
+
+## The parts of the player this game keeps (track): in a server's world only what is no business of the server's (the
+## hands, the bars), which the server made here asks for with the character of the one whose world it is (ServerStore).
+func own_parts() -> Dictionary:
+	var out := {}
+	for name: String in sections:
+		out[name] = sections[name].to_dict()
+	return out
 
 
 # --- The benchmark's autosave case (optimization row 9) -----------------------------------------

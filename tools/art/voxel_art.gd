@@ -444,6 +444,8 @@ static func drop(model: String) -> VoxelModel:
 			return _flint()
 		"obsidian":
 			return _obsidian()
+		"whetstone":
+			return _whetstone()
 		"volcanic_ash":
 			return _heap(Color(0.56, 0.54, 0.52))
 		"sulfur":
@@ -2436,6 +2438,21 @@ static func _obsidian() -> VoxelModel:
 				elif (x + y) % 3 == 0:
 					c = OBSIDIAN * 1.35
 				m.set_voxel(Vector3i(x - 2, y, z - 2), c)
+	return m
+
+
+## A whetstone lying flat: a slab of sandstone along x, two voxels thick, its top hollowed and paler along the
+## middle, where the blades are drawn.
+static func _whetstone() -> VoxelModel:
+	var m := VoxelModel.new()
+	var sand := Color(0.66, 0.59, 0.48)
+	for x in range(-4, 4):
+		for z in range(-1, 2):
+			m.set_voxel(Vector3i(x, 0, z), sand * (0.86 if (x + z) % 3 == 0 else 0.92))
+			if z != 0 or x == -4 or x == 3:
+				m.set_voxel(Vector3i(x, 1, z), sand * (1.12 if (x * 2 + z) % 5 == 0 else 1.04))
+	for x in range(-3, 3):
+		m.set_voxel(Vector3i(x, 0, 0), sand * 1.25)
 	return m
 
 

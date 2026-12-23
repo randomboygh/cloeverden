@@ -4,7 +4,8 @@ extends Control
 ## a number (how many) in the bottom right, and a strip along the bottom for how much
 ## is left of a worn tool, of food going off, of water in a vessel or of a light held
 ## burning, or how full a bag is, its colour running by how much (strip_color), that of a tool
-## about to break blinking at each stroke with it (blink);
+## about to break blinking at each stroke with it (blink), what a whetstone has ground off a tool
+## for good grey at its right end (ground);
 ## the well faintly tinted by the grade of the thing's quality, stronger toward its edges
 ## the better the thing (Quality), or by a collectible card's grade;
 ## the picture faint when the thing cannot be used now (`inactive`); in the top right corner the small picture of what the
@@ -72,6 +73,14 @@ var fill := -1.0:
 			if v < 0.0 or v > LOW:
 				_stop_blink()
 			queue_redraw()
+## How much of a tool a whetstone has ground off for good (Inventory.ground_share), 0..1 of the strip, grey at its
+## right end: so much of it does not come back till a workbench mends the tool.
+var ground := 0.0:
+	set(v):
+		if v != ground:
+			ground = v
+			queue_redraw()
+const GROUND_COLOR := Color("#7d7a80")
 ## What the strip shows, which picks its colours (STRIPS): what is left of a worn tool, how
 ## fresh food is, how full a bag or chest is, the water in a vessel, the fire of a light.
 const STRIP_TOOL := 0
@@ -322,6 +331,7 @@ func strip_of(inv, i: int) -> void:
 		share = inv.freshness(i)
 	fill = share
 	strip = kind
+	ground = inv.ground_share(i) if kind == STRIP_TOOL else 0.0
 	fill_color = Color(0, 0, 0, 0)
 
 
@@ -483,6 +493,9 @@ func _draw() -> void:
 		draw_texture_rect(white, r.grow(1.0), false, UiStyle.EDGE * faded)
 		if _lit:
 			draw_texture_rect(white, r, false, strip_color(strip, 0.0) * faded)
+		elif ground > 0.0:
+			var off := maxf(1.0, roundf(w * ground))
+			draw_texture_rect(white, Rect2(r.end.x - off, r.position.y, off, r.size.y), false, GROUND_COLOR * faded)
 		draw_texture_rect(white, Rect2(r.position, Vector2(maxf(1.0, roundf(w * fill)), r.size.y)),
 			false, (BLINK_REST if _lit else (fill_color if fill_color.a > 0.0 else strip_color(strip, fill))) * faded)
 	# The words, on the ink when the cell has one (see _ink), else on the cell itself.

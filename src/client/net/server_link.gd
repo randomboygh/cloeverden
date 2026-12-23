@@ -201,7 +201,9 @@ func start_hosting() -> void:
 		values["day_minutes"] = Clock.DAY_LENGTH / game.settings.time_speed() / 60.0
 	if game.settings != null and not values.has("season_days"):
 		values["season_days"] = game.settings.season_days()
-	var node := LocalHost.host(values, game.get_tree().root)
+	# The key first, if this device has none yet: the host goes in as the world's own character, known by it.
+	PlayerKey.mine()
+	var node := LocalHost.host(values, game.get_tree().root, own_keys())
 	if node.failed != "":
 		host_error = node.failed
 		node.free()
@@ -304,6 +306,29 @@ func _say_hello() -> void:
 	socket.hello(key, sent_name(player_name, who, hosted != null), join_password, mods, looks, old).then(_on_welcome)
 
 
+## Who the player of this device is to a server, as it says so (Account.key): by the device's key ("" while it has
+## none), then by the keys servers gave before (ServerList.old_keys).
+func own_keys() -> Array[String]:
+	var key := PlayerKey.known()
+	var out: Array[String] = [Seal.KEPT + Seal.name_of(Seal.public_of(key)) if key != null else ""]
+	for old: String in ServerList.old_keys(join_url):
+		out.append(Seal.KEPT + old.sha256_text())
+	return out
+
+
+## The saves of the server made here (ServerStore) when this player is the one whose world it is there (OwnPlayer), null
+## else.
+func own_saves():
+	return hosted.saves if hosted != null and hosted.saves != null and hosted.saves.is_own(own_keys()[0]) else null
+
+
+## The record of the character this player goes in as when the server knows it for the world's own, {} else: what the game
+## alone keeps of it comes from there.
+func own_record() -> Dictionary:
+	var saves = own_saves()
+	return saves.own.record if saves != null else {}
+
+
 ## The name the hello carries for `name`: a player's own as it is; one the game gave
 ## (a key, `[host]` or `[player_n2]`, when none was set) in words, since the server lets no
 ## key in as a name. The host's stays «Хозяин»; a player's gets a number of four figures
@@ -348,6 +373,9 @@ func _on_welcome(v: Variant) -> void:
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:
 		hosted.server.make_host(my_id())
+	var saves = own_saves()
+	if saves != null:
+		saves.own_parts = game.save.own_parts
 
 
 ## The server's message of the day is `text` (Protocol.MOTD): made safe here too, the server is someone else's.
@@ -558,8 +586,11 @@ static func _mb(bytes: int) -> String:
 
 # --- What the other modules ask of the server's welcome and the server made here (UI-4) ---
 
-## This player's id on the server, `none` before a welcome.
+## This player's number in the world: as the server's welcome says, in a world of this device the one its own character
+## goes by (OwnPlayer); `none` before either.
 func my_id(none := -1) -> int:
+	if game.host != null:
+		return game.host.player_id()
 	return int(welcome.get("id", none))
 
 

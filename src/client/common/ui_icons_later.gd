@@ -2461,6 +2461,27 @@ const ICONS := {
 		"...www...",
 		"....w....",
 	],
+	# A brush with paint on it (the tab «Земля»: the colour of one's land).
+	"brush": [
+		".......ww",
+		"......www",
+		".....www.",
+		"....www..",
+		"..aaww...",
+		".aaaa....",
+		".aaa.....",
+		"aaa......",
+	],
+	# A bed from its side (the tab «Земля»: what makes a land one's home).
+	"bed": [
+		"w............",
+		"w............",
+		"w.www........",
+		"wwwwwaaaaaaaa",
+		"waaaaaaaaaaaa",
+		"wwwwwwwwwwwww",
+		"w...........w",
+	],
 	"card_crew": [
 		".ww....ww.",
 		".ww....ww.",
@@ -2545,6 +2566,20 @@ const ICONS := {
 		"......aa....",
 		"......aa....",
 		".wwwwwwwwww.",
+	],
+	# Sharpen with a whetstone: a knife over a slab of stone.
+	"act_sharpen": [
+		"........rr",
+		".....w.rr.",
+		"....wwwr..",
+		"...wwww...",
+		"..wwww....",
+		".wwww.....",
+		".www......",
+		"..........",
+		"gggggggggg",
+		"gggggggggg",
+		"dddddddddd",
 	],
 	# The forms of the blocks (BuildBar): a whole block, a ramp, an upturned ramp,
 	# stairs, seen from the side, rising to the right.
