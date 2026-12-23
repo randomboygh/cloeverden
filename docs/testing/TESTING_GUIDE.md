@@ -131,8 +131,9 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
   of a Dictionary is 64. Some 140 more of 4120 stand there every night and are no leak: the lines of F3 the script
   itself asks for, which the journal keeps. Nor are some of the land's arrays, 8216 to 131096: they come and go by a few
   megabytes a lap. The video memory: the textures have a column of their own among the minutes; the meshes are told by
-  the sizes of the buffers that grew. A thing's mesh has two of them, 20 bytes a corner in each, six corners a face, and
-  many things in one mesh make a multiple: 95 280 and 142 920 were two and three branches of a storm, 397 faces each.
+  the sizes of the buffers that grew. A thing's mesh has three of them: the places of its corners, four a face and 16
+  bytes a corner, their pictures and colours, 20 bytes a corner, and the order they go in; many things in one mesh make
+  a multiple of one's (the branches of a storm).
   The page's memory: a heap snapshot at the beginning and at the end, compared by constructor. Objects or nodes:
   something made anew each lap and never freed. The rows and the console are in the artifact `long-session`. Again at
   home, on a build of the PR: `long_session.mjs` (below, «Tools»).

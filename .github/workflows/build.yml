@@ -676,6 +676,8 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      # To start the nightly run.
+      actions: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -699,3 +701,16 @@ jobs:
       - id: deployment
         if: steps.head.outputs.newest == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # Half an hour of the game (nightly.yml), once a day: the first build of main to come here after 03:43 in Moscow
+      # starts it. GitHub's own schedules come hours late or not at all (docs/testing/CI_PIPELINE.md, «The nightly run»).
+      - name: Start the nightly run, unless it has been started
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NIGHTLY: repos/${{ github.repository }}/actions/workflows/nightly.yml
+        run: |
+          due=$(date -u +%F)T00:43:00Z
+          if [[ $(date -u +%FT%TZ) < $due ]]; then exit 0; fi
+          started=$(gh api -X GET "$NIGHTLY/runs" -f branch=main -f created=">=$due" --jq .total_count)
+          if [ "$started" = 0 ]; then gh api -X POST "$NIGHTLY/dispatches" -f ref=main; fi
