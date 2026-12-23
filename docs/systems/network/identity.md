@@ -1,23 +1,55 @@
 # Who a player is to a server
 
-Part of [Protocol and server](../network.md). Status: ACTIVE (decision 245, queue 2ю items 1 and 2). No Russian copy yet
-(the weekly thread makes it).
+Part of [Protocol and server](../network.md). Status: ACTIVE (decision 245, queue 2ю items 1, 2 and 4). No Russian copy
+yet (the weekly thread makes it).
 
 **What the player sees.** They come in to their own character on a server whatever its address is (a tunnel's is a new
-one at every start) and in a copy of the world a friend opened on another computer. A server that only calls itself
-their friend's world gets nothing it could play for them with. To a server of their own world they come as the character
-they play it with alone, and go home with all that it earned there.
+one at every start) and in a copy of the world a friend opened on another computer. With the code of the character
+(«Multiplayer → Character code», sixteen symbols, hidden until shown) they go on as it on another device, and get it back
+when a phone is lost. A server that only calls itself their friend's world gets nothing it could play for them with. To a
+server of their own world they come as the character they play it with alone, and go home with all that it earned there.
 
-**How.** A player is the key pair of their device (RSA, 2048 bits), made once before the first server is joined. The
-public half is said to every server and names the player there; the private half never leaves the device. So nothing
-is kept by address, and no world has to prove which one it is.
+**How.** A character is a code, and a code is a key pair (on the curve P-256), worked out the same on every device. The
+public half is said to every server and names the character there; the private half and the code never leave the player's
+devices. The device has a key pair of its own too (RSA, 2048 bits), made once before the first server is joined, whoever
+plays on it: it seals the connections and names the maps kept there. So nothing is kept by address, no world has to prove
+which one it is, and no server keeps anything a code could be made of.
 
 | What | Where | Secret |
 |---|---|---|
-| The key pair | the device: `user://player.key` (`PlayerKey`), in the saves' export too | yes: whoever has the file is the player everywhere |
-| Who the player is, `Account.key` | the server: `h:` + SHA-256 of the public half (`Seal.name_of`), in `access.json`; its first 32 digits name the record `players/<…>.json`; the one whose world it is has `players/local.json`, which says the hash (`key`) | no |
-| What the player's map of a server's world is kept under, on their device | told by the server at each join: a hash of the world's number and of who the player is (`WorldStore.map_name`, [../saving.md](../saving.md)) | no; it opens nothing, and says nothing of the number |
+| The code | the device: `user://player.code` (`PlayerCode`) | yes: whoever knows it is the character everywhere |
+| The device's key pair | the device: `user://player.key` (`PlayerKey`) | yes: the device's first code is worked out of it |
+| Who the player is, `Account.key` | the server: `h:` + SHA-256 of the code's public half (`CharacterCode.name_of`), in `access.json`; its first 32 digits name the record `players/<…>.json`; the one whose world it is has `players/local.json`, which says the hash (`key`) | no |
+| The codes given up for others | the server: `retired` in `access.json`, 32 digits of the hash each, the last 1000 | no |
+| What the player's map of a server's world is kept under, on their device | told by the server at each join: a hash of the world's number and of the device's public half (`WorldStore.map_name`, [../saving.md](../saving.md)) | no; it opens nothing, and says nothing of the number |
 | The keys servers gave before protocol 16 | the device: `user://servers.cfg`, section `keys`, by address; the server keeps their hashes in the same places | yes, until the character has gone over |
+
+## The code of a character
+
+`src/shared/net/character_code.gd` (`CharacterCode`) is what a code is, `src/client/net/player_code.gd` (`PlayerCode`)
+the one of this device, `src/client/ui/code_window.gd` the window ([../ui/screens.md](../ui/screens.md)).
+
+- **How it is written.** Fifteen random symbols and their check, shown in fours: `C70H-9F4K-XWR2-M5T5`. The symbols are
+  digits and capitals that are not mistaken for one another; letters that look like one of them, Russian ones too, are read
+  as it, spaces, dashes and the case do not matter (`read`). The check tells any one symbol wrong and any two swapped.
+- **What it is worth.** Fifteen symbols are 68 bits. Whoever knows a public half (every server the player was on) can try
+  codes against it, so a code becomes a key only through 1 MiB of hashing (`STRETCH`): about 80 bits of work, for one
+  character.
+- **The device's first code** is worked out of its key pair (`of_device`: the signature of a fixed text), so the servers
+  that knew the player by the device alone, before protocol 31, meet the same player, and a file of saves of those days
+  brings the same code wherever it is taken in.
+- **None of this may ever change**: players hold codes on paper. `character_code_test` keeps a code and a key pair with
+  what each must give.
+- **«Change the code»** (`PlayerCode.change`): a new random one. The old code signs that the new one follows it (`moves`,
+  the last 16), which is all a server needs to let the character go on by the new one; from then on the old one is refused
+  there. A server where the player has not been since still takes the old one: the window names such servers
+  (`PlayerCode.not_met`, `ServerList.set_met`).
+- **A code of another device** (`PlayerCode.take`): the player is that character from the next join on; the one of this
+  device is set aside in the same file with the device's key pair of that day (`aside`, the last 16) and can be brought
+  back (`go_back`). Single player's worlds stay as they are: a code carries no world.
+- **The code is said nowhere**: not in the journal, not in a report, not to a server, not in the list of servers;
+  `character_code_test` and `security_test` look for it there. The window hides it each time it opens and when the game is
+  left for another app.
 
 ## Coming in
 
@@ -26,9 +58,15 @@ game                                                       server
 HELLO [version, code, name, public half, 16 random bytes] ──▶  shape and versions (`_speaks`), else the refusal `version`
       ◀── {"ok": true, "secret": 32 bytes made for this connection, encrypted to the public half}
 the private half reads the secret; from here on every message, both ways, ends with a tag (Seal)
-ENTER [the password's proof, the mods' files, the looks, the old keys hidden] ──▶  the tag right? let in or refused (`_enter`)
+ENTER [the password's proof, the mods' files, the looks, the old keys hidden, the character] ──▶  the tag right? the character theirs? let in or refused (`_enter`)
       ◀── the welcome, or a refusal
 ```
+
+- **HELLO** is the device's: its public half is the RSA one. **The character** comes with ENTER (`CharacterCode.show`):
+  `[the code's public half, its signature, moves, entered, asks]`. The signature is of a mark only the two ends of this
+  connection can make (`Seal.mark`), so what the game shows one server is worth nothing at another, and one who sends
+  another's public half without its code is closed with `CLOSE_SEAL` and an entry `code` in the security log. `entered`: the
+  code was typed in on this device; `asks`: in the last 30 days.
 
 - **The seal** (`src/shared/net/seal.gd`): the tag is the first 16 bytes of an HMAC-SHA-256 over the message's number in
   turn and the message, with a key for each way made of the secret and the HELLO as it was sent. One who said another's
@@ -50,17 +88,31 @@ ENTER [the password's proof, the mods' files, the looks, the old keys hidden] �
   a device that has none, so nobody turns into another player by taking a file in ([../saving.md](../saving.md)).
 - A bot of the game (`--bot`) makes a pair for each run; the server's own bots are `bot:<number>`, which no player can be.
 
-## Characters of before protocol 16
+## What a server knew the player by before
 
-A server gave each player a key of 32 hex digits, the game kept it by the server's address, and the player's record is
-named after its hash. The game shows a server all such keys it has (`ServerList.old_keys`, `OldKeys.MOST` 64), wherever
-it came to: for each a mark of the key's hash and the key under a mask, both made of the seal's secret and of that hash
-(`src/shared/net/old_keys.gd`). Only one who has the hash can find and read a key, so a stranger's server learns
-nothing but how many there are.
+With the right password, once a connection, the server looks for the player among its records and its lists (`BY_KEY`) by
+what they were known by until now, and all of it goes over to the code shown (`Server._come_over`): the character, the bans,
+the roles, the rights, the place on the whitelist.
 
-When the device has no character in the world yet and the password is right, the server looks the keys up among its
-records and its lists (`Server._come_over`, `BY_KEY`): the record saved last takes the name of the device's key, and the
-bans, the roles, the rights and the place on the whitelist go with it. The old key is nobody's from then on.
+| Known by | How the server is sure | Then |
+|---|---|---|
+| a code given up | the chain of `moves`: each code signed that the next one follows it | whoever is in by the old one is put out (`[code_was_changed]`), and it is remembered (`retired`): refused with `WHY_CHANGED` |
+| the device's key pair (games before protocol 31) | the seal: only that device reads the secret | nobody comes in by it any more. Not looked for when the code was `entered` on this device: the device was another character's |
+| a key servers gave before protocol 16 | the key itself, below | it is nobody's |
+
+- **Several characters of one player** (`_one_of`). A code entered on a new device before the server has met it by the old
+  one is nobody there; the game asks for that to be said (`asks`), the server answers `WHY_NEW`, and the player is told to
+  come in from the old device first or, asking again, to begin anew. If they began anew, the next visit from the old device
+  finds two: the world's own goes on if it is one of them, else the one who has been in the world longest
+  (`Territory.played`). The other stays in the folder as `players/aside_<n>.json`.
+- Codes change on a server no more often than new players come from one address (`NEW_PLAYERS`).
+
+**The keys of before protocol 16.** A server gave each player a key of 32 hex digits, the game kept it by the server's
+address, and the player's record is named after its hash. The device's own character shows a server all such keys the
+device has (`ServerList.old_keys`, `OldKeys.MOST` 64), wherever it came to: for each a mark of the key's hash and the key
+under a mask, both made of the seal's secret and of that hash (`src/shared/net/old_keys.gd`). Only one who has the hash can
+find and read a key, so a stranger's server learns nothing but how many there are. They are looked up only when the player
+has no character here by anything newer, or the world is theirs; of several records the one saved last goes on.
 
 ## The world's own character
 
@@ -71,27 +123,28 @@ is theirs alone too, and no other server gets it. Besides the parts of a player 
 | Field | What |
 |---|---|
 | `id` | the number the world knows them by (the land, the things, the teams): 1 in a new world. `world.json` says it too, `own`. 0 is nobody's number |
-| `key` | who they are to a server, `Account.key`; missing until the device has a key pair (`PlayerKey.prepare` has one made in the background of a game alone) |
+| `key` | who they are to a server, `Account.key`; missing until the device has a key pair to work a code out of (`PlayerKey.prepare` has one made in the background of a game alone) |
 | `was` | the numbers of the character not chosen (below): what goes by them is theirs too |
 
 - **Single player** reads it after the content is laid out (`SaveGame.read_player`), joins its own server by that number
   (`LocalHost.join`) and writes it whole: what only a server keeps of a player stays as it was read (`player_parts`).
 - **A server** puts whoever comes in by `key` into it (`ServerStore.own`, `is_own`, `file_of`). One made in the game is told
-  who its player is (`ServerLink.own_keys` → `ServerMain.own_keys`); one started from a terminal knows it from the record
+  who its player is (`ServerLink.own_keys` → `ServerMain.own_keys`): by their code, by those given up for it and, for the
+  device's own character, by the device's key and the older ones; one started from a terminal knows it from the record
   alone. What the game alone keeps of its player (the hands, the bars: `SaveGame.track`) the server made there asks for with
   every save (`ServerStore.own_parts`), so the character comes home with the same hands.
 - **A folder copied to another device** goes on as before: who plays it there takes the world's own character over. On a
   server started from a terminal the character is its owner's, whoever runs the server.
 
 Before that single player went by number 0 and a server took the host for a new player, so an older world may hold two
-characters of one player. `OwnPlayer.look` finds them by the device's key and by the old ones, `settle` opens the world:
+characters of one player. `OwnPlayer.look` finds them by any of `own_keys`, `settle` opens the world:
 
 | The world's folder has | What happens |
 |---|---|
 | neither | a new player with the next free number (`free_number`) |
-| `local.json` | it goes on, now by this device's key |
+| `local.json` | it goes on, now by this player's code |
 | only a server's record of this player | it becomes `local.json` |
-| both, and `local.json` is by this device's key | `local.json` goes on: the choice was made |
+| both, and `local.json` is by one of this player's keys | `local.json` goes on: the choice was made |
 | both otherwise | it is to be asked once who goes on (`choose`; the window «Who goes on?», [ui/screens.md](../ui/screens.md)). Until then a game alone goes on with `local.json`, a server with the record it kept |
 
 - The one not chosen stays in the folder as `players/aside_<n>.json`; the world's own of another player (a copied folder)
@@ -107,10 +160,14 @@ characters of one player. `OwnPlayer.look` finds them by the device's key and by
 
 ## What it does not guard against
 
-- Whoever has `player.key` (a copy of the device's files, the saves' export) is the player on every server.
-- Two servers can tell by the public half that the same player comes to both.
-- Losing the file (a phone lost, the browser's data cleared) makes a new player everywhere; the way back is the queue's
-  item 4, a code of the character.
+- Whoever has the code, `player.code` or `player.key` (a copy of the device's files, the saves' export) is the character on
+  every server. A new code helps where its owner comes with it first; a thief can change it as well.
+- A server learns of a new code only from the player: until they have come there with it, the old one opens it.
+- Two servers can tell by the public halves that the same character, or the same device, comes to both.
+- Losing the device (a phone lost, the browser's data cleared) with no code written down and no file of saves makes a new
+  player everywhere.
+- A code written down before the server was brought to protocol 31 works there only once the old device has come in to it:
+  until then the server knows the device alone.
 - Whoever opens a copy of the world's folder in their game takes its own character over, in that copy alone (a world to be
   given away: the queue's item 6).
 - One who holds a copy of the world's folder can read the old key of a player who comes to that copy before they have
@@ -120,13 +177,18 @@ characters of one player. `OwnPlayer.look` finds them by the device's key and by
 
 Measured here (PC; a phone is 4–5 times slower): the pair 30–130 ms once; the server's answer 0.1 ms, reading it
 3 ms (16 ms in a browser); a tag 2 µs for a message of 100 bytes, 0.2 ms for one of 50 KB, about the same in a browser.
+A code's key 5 ms (20 ms in a browser), once a run; the device's first code 5 ms (17), once; the signature 0.3 ms (2), and
+the server's look at it 0.9 ms, once a join.
 
 ## Tests
 
-`tests/unit/seal_test.gd` (the seal, the old keys, the device's file), `tests/unit/own_player_test.gd` (every row of the
-table above, both choices, the numbers in every part of a save, worlds of before), `tests/unit/security_test.gd`
-`_test_identity` (one who stands between, one who says another's public half or an old HELLO, characters going over) and
-`_test_own_character` (only the owner's key opens it), `tests/server_test.gd`
-(the same character after a restart at another port, in a copy of the world's folder, and by an old key). A test that
+`tests/unit/seal_test.gd` (the seal, the old keys, the device's file), `tests/unit/character_code_test.gd` (how a code is
+read, its key, what is shown and followed, the device's file, what the game tells a server), `tests/unit/own_player_test.gd`
+(every row of the table above, both choices, the numbers in every part of a save, worlds of before),
+`tests/unit/security_test.gd` `_test_identity` (one who stands between, one who says another's public half or an old HELLO,
+characters going over), `_test_code` (a code on two devices, one without the code, a code given up, bans and rights),
+`_test_code_early` (a code the server has not met) and `_test_own_character` (only the owner's key opens it),
+`tests/server_test.gd` (the same character after a restart at another port, in a copy of the world's folder, and by an old
+key). A test that
 sends raw bytes once a game is in sends them sealed, `socket.seal.put(socket.ws, bytes)`: a bare `put_packet` has no tag
 and ends the connection.

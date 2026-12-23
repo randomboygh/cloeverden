@@ -161,7 +161,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   join, NET-102), and the room (`_refusal`); those here when the server went over to another world
   (`moved_keys`, `ServerMain.renew`) count as known, so roles follow the players between the
   server's worlds (NET-105),
-  makes an `Account` (number, name, key — the hash of the device's public key, a `PlayerLink` with the start bag, the body at
+  makes an `Account` (number, name, key — the hash of the public half of their character's code, a `PlayerLink` with the start bag, the body at
   the start point `teleport` → the event `teleport`, home) or finds it by the key (the same player from another
   tab — the old link is closed with code 4002); the reply to `enter` goes **before** the entry events (the
   client learns who it is before the copies fill), to any other request the events go before the reply, as
@@ -206,7 +206,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   terminal): `op`, `deop`, `cheats`, `stop` — to the owner and the terminal
   ([../security/COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)). Who may enter — `access`
   (`banned_keys` key → name, `banned_names`, `listed_only`, `listed`, `listed_keys` name → the key with which
-  the listed name came first, `hosts`, `owners`, `authors` and `cheaters` key → name; names in lower case), kept in the world's save
+  the listed name came first, `hosts`, `owners`, `authors` and `cheaters` key → name; names in lower case; `retired` the codes given up,
+  [identity.md](identity.md)), kept in the world's save
   `access.json` (`ServerStore.read_access`/`write_access`, read at start by `load_access`; moving to another
   world, `ServerMain._swap_world` carries every list over and writes them into the new world's `access.json`); the refusal of
   `enter` — `banned` or `list` (the words on the client: «The server's host has blocked you», «The server lets

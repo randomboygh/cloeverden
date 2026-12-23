@@ -39,18 +39,20 @@ the way.
 
 - `hello` in plain: the versions of the protocol and the shared code (`Protocol.code_version`) match, the public half of
   the device's key is one (`Seal.is_public`: 256 bytes, the top bit and the lowest set), the salt has its size
-  (`_speaks`, else `WHY_VERSION`). Who the hello says it is counts only once `enter` came with the right tag: the secret
-  it is made of is read by that device alone.
+  (`_speaks`, else `WHY_VERSION`). Which device the hello says it is counts only once `enter` came with the right tag: the
+  secret it is made of is read by that device alone.
 - `enter`: the proof of the password, the hash of the mods' files, the looks (`Looks.clean`), the old keys
-  (`OldKeys.is_hidden`: at most 64), each of its type. The old keys are looked through once a connection, only with
-  the right password, only for a device with no character here (`_come_over`).
+  (`OldKeys.is_hidden`: at most 64), the character (`CharacterCode.is_shown`: at most 16 codes given up), each of its
+  type. The character's signature must be right for this connection (`holds`), else `CLOSE_SEAL` and an entry `code`: bytes
+  that are no point of the curve are nobody's, quietly. What the player was known by before is looked through once a
+  connection, only with the right password (`_come_over`); a code given up comes in no more (`WHY_CHANGED`, `retired`).
 - The name is cleaned by `Protocol.clean_text` (control characters, line breaks, direction marks and
   invisible characters), not empty (`WHY_NAME`), not from `RESERVED_NAMES`, not a phrase key (`[bag_is_full]`,
   which would be put into words where the name is shown) and not taken by another player in the world (`WHY_TAKEN`).
 - The password never goes over the wire: its proof (`Seal.proof`) is compared in constant time (`_same`).
 - A ban by key and by name (`WHY_BANNED`); the whitelist — a name bound to the key it came with first
   (`access.listed_keys`, `WHY_LIST`). A ban by an old key goes over to the device that shows it.
-- The key of a player (`Account.key`) is `h:` + the SHA-256 of their device's public key: no secret, so neither
+- The key of a player (`Account.key`) is `h:` + the SHA-256 of the public half of their code: no secret, so neither
   `access.json` nor the names of the players' files give anybody a way in. A key a server gave before protocol 16 is
   kept as `h:` + its SHA-256 (`Server.kept`; an older file is hashed on loading).
 - The bots a server starts take its password from the environment (`Protocol.PASSWORD_ENV`), not the command
