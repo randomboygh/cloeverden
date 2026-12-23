@@ -723,6 +723,17 @@ static func _has_model(e: Dictionary) -> bool:
 	return (not Placed.is_fire(e) or Placed.is_hearth(e)) and Items.get_item(e.item).get("picture", "") == ""
 
 
+## The model thing `e` is drawn with, null for one drawn another way (a light, a picture) or not at all yet.
+func shown(e: Dictionary) -> MeshInstance3D:
+	var node: Node = _nodes.get(e.cell)
+	return node as MeshInstance3D if node != null and is_instance_valid(node) and node.has_meta("thing") else null
+
+
+## The model `shown` is drawn from.
+func model_shown(e: Dictionary):
+	return _model_of(e, int(_nodes[e.cell].get_meta("turn", e.get("turn", 0))))
+
+
 ## Whether things are still being drawn anew: the heat coming or going (_follow_heat), the contour switched (recontour).
 func redressing() -> bool:
 	return not _redress_queue.is_empty() or not _redress_drops.is_empty() or not _renewed.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot

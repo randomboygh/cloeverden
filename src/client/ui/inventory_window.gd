@@ -895,6 +895,11 @@ func _glide_to_chest() -> void:
 		_glide_chest = {}
 
 
+## What the search over the bag looks for: [its words, the kind of things chosen], ["", ""] for no search.
+func sought() -> Array:
+	return [_search.words(), _kinds.chosen] if _search.words() != "" else ["", ""]
+
+
 ## The storage lit among those shown, the one the buttons put things into; {} with one shown alone or while they put
 ## each thing to its like.
 func lit_chest() -> Dictionary:
@@ -1694,10 +1699,23 @@ func _show_bag(inv) -> void:
 ## they show. A search looks into the folded ones too.
 func _show_part(line: FoldStrip, grid: Control, bag, key: String) -> bool:
 	var on := not line.visible or not _folded.has(key) or _search.words() != ""
+	if unfound > 0 and key != OWN:
+		line.visible = _search.words() == "" or unfound == 1 or _any_found(bag)
+	if unfound > 0 and _search.words() != "" and not chests.is_empty() and not _any_found(bag):
+		on = false
 	line.show_open(on)
 	line.tell("%d/%d" % [bag.slots.size() - bag.slots.count(null), bag.slots.size()])
 	grid.visible = on
 	return on
+
+
+## PROTOTYPE: storages with nothing of what is searched for: 0 as they are, 1 folded, 2 hidden.
+var unfound := 0
+
+
+func _any_found(bag) -> bool:
+	return bag.slots.any(func(s: Variant) -> bool: return s != null \
+		and (_kinds.chosen == "" or Items.category(s[0]) == _kinds.chosen) and _search.matches(Items.title(s[0])))
 
 
 ## A part of the list is folded under its strip or opened (`on`).

@@ -17,6 +17,8 @@ const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const FoundGlow := preload("res://src/client/view/found_glow.gd")
 
 ## How near the middle of a chest the player stands by it (world units), for how long before the pins come, how far they
 ## may shift meanwhile (world units), and how long the pins stay after they stood by it last.
@@ -24,6 +26,8 @@ const NEAR := 2.5
 const STAND_MSEC := 2000
 const STAND_ROOM := 0.3
 const STAY_MSEC := 4000
+## How long the storages found stay lit once the bag is shut.
+const SEEK_MSEC := 10000
 ## The plate's side, the picture's (an item's icon) and the tip's height, in pixels of the pin.
 const SIDE := 18
 const PICTURE := 12
@@ -77,6 +81,16 @@ var _drawn_at := Vector2.INF
 var _lit := {}
 ## Which items are ordinary chests, and how many voxels their models stand high.
 var _kinds := {}
+## What the search in the bag looks for (seek): its words, lower case ("" for no search), and the kind of things chosen
+## there; until when it goes on with the bag shut; whether an item is what is sought, by its id.
+var _words := ""
+var _kind := ""
+var _seek_until := 0
+var _finds := {}
+var glow: FoundGlow
+## PROTOTYPE: "line" pins and a line, "pin" pins alone, "bare" the line alone.
+var look := "line"
+var counts := true
 var _tops := {}
 
 static var _plates := {}
@@ -95,6 +109,33 @@ func _ready() -> void:
 ## The bag was opened or shut: looked round anew with the next frame.
 func look_again() -> void:
 	_looked_at = -LOOK_MSEC
+	if not bag.visible and _words != "" and _seek_until == 0:
+		_seek_until = Time.get_ticks_msec() + SEEK_MSEC
+
+
+## The search in the bag looks for `words` (PullSearch.words; "" for no search) among things of kind `kind` ("" any):
+## the pins stand over the storages that hold such a thing, with its picture, and over no other.
+func seek(words: String, kind := "") -> void:
+	if words == _words and kind == _kind:
+		return
+	_words = words
+	_kind = kind
+	_finds.clear()
+	_seek_until = 0
+	_to_look = _order.duplicate()
+	_looked_at = -LOOK_MSEC
+
+
+## The bag was shut on a search: it goes on in the world for `ms` milliseconds.
+func seek_on(ms: int) -> void:
+	_seek_until = Time.get_ticks_msec() + ms
+	_looked_at = -LOOK_MSEC
+
+
+func _sought(id: String) -> bool:
+	if not _finds.has(id):
+		_finds[id] = (_kind == "" or Items.category(id) == _kind) and PullSearch.haystack(Items.title(id)).contains(_words)
+	return _finds[id]
 
 
 ## The slot of `slots` (Inventory.slots) that stands for them all: the biggest stack of what takes most slots, of
@@ -120,10 +161,42 @@ static func most_in(slots: Array) -> Variant:
 func _process(delta: float) -> void:
 	if game.player != null and game.view != null:
 		step(Time.get_ticks_msec(), delta)
+		_show_glow(delta)
+
+
+## The line round the storages found, as strong as their pins are shown, breathing slowly.
+func _show_glow(delta: float) -> void:
+	if glow == null:
+		if _words == "" or look == "pin":
+			return
+		glow = FoundGlow.new()
+		game.world_root.add_child(glow)
+	var round_them := {}
+	if look != "pin":
+		for p: Dictionary in _order:
+			var node: MeshInstance3D = game.props.shown(p.e)
+			if p.alpha > 0.0 and node != null and (_words != "" or _glow_on > 0.0 and p.many > 0):
+				round_them[p.e.cell] = [node, game.props.model_shown(p.e), not p.clear]
+	_glow_on = move_toward(_glow_on, 1.0 if _words != "" else 0.0, delta * 4.0)
+	_breath = fmod(_breath + delta, BREATH)
+	var strength := _glow_on
+	if breathes:
+		strength *= 1.0 - 0.32 * (0.5 - 0.5 * cos(_breath / BREATH * TAU))
+	glow.show_round(round_them, strength)
+
+
+## PROTOTYPE: whether the glow breathes, how long a breath is (seconds).
+const BREATH := 1.8
+var breathes := false
+var _breath := 0.0
+var _glow_on := 0.0
 
 
 ## A frame `delta` seconds long at `now` (milliseconds).
 func step(now: int, delta: float) -> void:
+	if bag.visible:
+		var sought: Array = bag.sought()
+		seek(sought[0], sought[1])
 	var here: Vector3 = game.player.position
 	if here.distance_squared_to(_stood_at) > STAND_ROOM * STAND_ROOM:
 		_stood_at = here
@@ -175,7 +248,9 @@ func _chests(now: int) -> Array:
 	# The first-person and the perspective view: what is in sight is told for the view from above alone.
 	if game.view.perspective or not held and waits.is_valid() and waits.call():
 		return []
-	if bag.visible or held:
+	if _words != "" and not bag.visible and now >= _seek_until:
+		seek("")
+	if bag.visible or held or _words != "":
 		return _within(Vector2(game.view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT + ABOVE)
 	var stands := now - _stood_from >= STAND_MSEC
 	if not stands and now >= _stay_until:
@@ -196,7 +271,7 @@ func _within(r: float) -> Array:
 	for e: Dictionary in game.placed.near(lo, hi):
 		if not _kinds.has(e.item):
 			_kinds[e.item] = Items.is_chest(e.item)
-		if not held and (e.items == null or not _kinds[e.item]):
+		if not held and (e.items == null or not _kinds[e.item] and _words == ""):
 			continue
 		var d: float = game.placed.center(e).distance_to(here)
 		if d <= r:
@@ -217,7 +292,7 @@ func _take(chests: Array) -> void:
 		var p: Dictionary = _pins.get(e.cell, {})
 		if p.is_empty():
 			p = {"e": {}, "turn": 0, "at": Vector3.ZERO, "wanted": true, "picture": null, "clear": false, "asked": 0,
-				"view": Vector4.INF, "seen": false, "alpha": 0.0, "spot": Vector2.ZERO, "off": Vector2.ZERO, "to": Vector2.ZERO}
+				"view": Vector4.INF, "seen": false, "alpha": 0.0, "many": 0, "floor": 0, "spot": Vector2.ZERO, "off": Vector2.ZERO, "to": Vector2.ZERO}
 			_pins[e.cell] = p
 			_order.append(p)
 		p.wanted = true
@@ -253,22 +328,37 @@ func _lid_of(e: Dictionary) -> Vector3:
 ## Looks into the chest of pin `p` at `now`: what it holds most of, whether the player may take it and sees the chest.
 func _look(p: Dictionary, now: int) -> void:
 	var picture: Texture2D = null
+	p.many = 0
 	if held:
 		picture = ItemIcons.of_item(p.e.item)
 	elif p.e.items != null and (game.land == null or game.land.may_open(p.e)):
-		picture = ItemIcons.of_stack(most_in(p.e.items.slots))
+		var slots: Array = p.e.items.slots
+		if _words != "":
+			slots = slots.filter(func(s: Variant) -> bool: return s != null and _sought(s[0]))
+		var most: Variant = most_in(slots)
+		picture = ItemIcons.of_stack(most)
+		if _words != "" and most != null:
+			for s: Array in slots:
+				p.many += int(s[1]) if s[0] == most[0] else 0
 	if picture != null and picture != p.picture:
 		p.picture = picture
 		_still = false
 	var cut: int = game.chunks.top_level()
-	var seen: bool = picture != null and p.e.cell.y <= cut
+	# What is the player's or their team's is told of through walls and floors too, once it is looked for.
+	var mine: bool = picture != null and _words != "" and (game.land == null or game.land.mine(int(p.e.get("by", 0))))
+	var seen: bool = picture != null and (mine or p.e.cell.y <= cut)
 	if seen:
 		var view := Vector4(PixelView.up.x, PixelView.up.y, PixelView.slope, cut)
 		if view != p.view or now - p.asked >= SIGHT_MSEC:
 			p.view = view
 			p.asked = now
-			p.clear = not game.chunks.covered(p.at - Vector3(0.0, 0.05, 0.0))
-		seen = p.clear
+			var thin: Callable = game.chunks.seen_through()
+			p.clear = p.e.cell.y <= cut and not game.chunks.covered(p.at - Vector3(0.0, 0.05, 0.0)) \
+				and not (thin.is_valid() and thin.call(p.e.cell))
+			var up: int = p.e.cell.y - floori(game.player.position.y / WorldData.CELL + 0.1)
+			p.floor = 0 if p.clear or absi(up) < 3 else signi(up)
+			_still = false
+		seen = p.clear or mine
 	if seen != p.seen:
 		p.seen = seen
 		_spread_for = Vector4.INF
@@ -330,8 +420,9 @@ func _draw() -> void:
 	var px := float(_size())
 	var screen := Rect2(Vector2.ZERO, size * k).grow(px * (SIDE + TIP + 30.0))
 	var shown: Array = []
+	var found := _words != ""
 	for p: Dictionary in _order:
-		if p.alpha <= 0.0:
+		if p.alpha <= 0.0 or found and look == "bare":
 			continue
 		var at: Vector2 = (game.view.screen_of(p.at) - t.origin).floor()
 		if not screen.has_point(at):
@@ -341,14 +432,53 @@ func _draw() -> void:
 		shown.append([p, at, mid])
 		# The stems first, all under the plates.
 		draw_set_transform(at / k, 0.0, Vector2(px, px) / k)
-		_draw_stem(mid, UiStyle.ACCENT if is_same(p.e, _lit) else UiStyle.DARK_INK, p.alpha)
+		_draw_stem(mid, UiStyle.ACCENT if found or is_same(p.e, _lit) else UiStyle.DARK_INK, p.alpha)
 	for s: Array in shown:
 		var p: Dictionary = s[0]
 		draw_set_transform(s[1] / k, 0.0, Vector2(px, px) / k)
 		var tint := Color(1.0, 1.0, 1.0, p.alpha)
-		draw_texture(_plate(is_same(p.e, _lit)), s[2] - Vector2(SIDE, SIDE) * 0.5, tint)
+		if found and not p.clear:
+			tint = Color(0.82, 0.82, 0.82, p.alpha * 0.92)
+		draw_texture(_plate(found or is_same(p.e, _lit)), s[2] - Vector2(SIDE, SIDE) * 0.5, tint)
 		draw_texture(p.picture, s[2] - Vector2(PICTURE, PICTURE) * 0.5, tint)
+		if found and p.floor != 0:
+			_draw_floor(s[2] - Vector2(SIDE, SIDE) * 0.5, p.floor, p.alpha)
 	draw_set_transform(Vector2.ZERO)
+	if found and counts:
+		for s: Array in shown:
+			if s[0].many > 1:
+				# At the plate's lower right, as in a cell of the bag.
+				var corner: Vector2 = (s[1] + (s[2] + Vector2(SIDE, SIDE) * 0.5) * px) / k
+				_draw_count("×%d" % s[0].many, corner, s[0].alpha, maxf(roundf(px / (2.0 * k.x)), 1.0))
+
+
+## The mark of a storage on another floor at the plate's top left `at`: an arrow up or down (`floor_way` 1 or -1).
+func _draw_floor(at: Vector2, floor_way: int, alpha: float) -> void:
+	at += Vector2(-4, -2)
+	var ink := Color(UiStyle.DARK_INK, alpha)
+	draw_rect(Rect2(at + Vector2(1, 0), Vector2(9, 8)), ink)
+	draw_rect(Rect2(at + Vector2(0, 1), Vector2(11, 6)), ink)
+	var amber := Color(UiStyle.ACCENT, alpha)
+	for i in 4:
+		draw_rect(Rect2(at + Vector2(5 - i, 5 - i if floor_way < 0 else 2 + i), Vector2(1 + 2 * i, 1)), amber)
+
+
+## How many there are, on a dark chip whose lower right corner is `corner` (interface pixels), `times` the interface's
+## text.
+func _draw_count(text: String, corner: Vector2, alpha: float, times: float) -> void:
+	var font := UiStyle.font()
+	var fs := UiStyle.FONT_SIZE
+	var wide: float = roundf(UiStyle.text_width(text, fs, font)) + 3.0
+	var at := (corner - Vector2(wide - 4.0, COUNT_TALL - 3.0) * times).round()
+	draw_set_transform(at, 0.0, Vector2(times, times))
+	var ink := Color(UiStyle.DARK_INK, alpha)
+	draw_rect(Rect2(1.0, 0.0, wide - 2.0, COUNT_TALL), ink)
+	draw_rect(Rect2(0.0, 1.0, wide, COUNT_TALL - 2.0), ink)
+	draw_string(font, Vector2(2.0, COUNT_TALL - 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(UiStyle.INK, alpha))
+	draw_set_transform(Vector2.ZERO)
+
+
+const COUNT_TALL := 11.0
 
 
 ## The stem of a pin from its tip on the chest (0, 0) to the middle of its plate `mid`, which covers the rest of it.
