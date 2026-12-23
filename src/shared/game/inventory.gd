@@ -33,10 +33,11 @@ const ROTTEN := 10000
 const SPOIL_STEP := 0.005
 const TELL_AGE := 500
 ## Quality of a thing, MIN_QUALITY..MAX_QUALITY (plan/design/crafting.md, «Качество»):
-## NORMAL is what a thing of an older save, or one nothing has said otherwise of, has.
+## NORMAL is what a thing of an older save, or one nothing has said otherwise of, has. Past
+## Quality.MAX are the masterpieces of a practised hand (Mastery).
 const NORMAL := Items.NORMAL_QUALITY
-const MIN_QUALITY := 1
-const MAX_QUALITY := 100
+const MIN_QUALITY := Quality.MIN
+const MAX_QUALITY := Quality.BEST
 ## The most slots a playtest may add to a bag (see grow).
 const MOST_GROWN := 2048
 ## The longest sign text a slot of a save keeps (Placed.sign_text cuts it to the sign's): a
@@ -141,10 +142,23 @@ static func worn_of(s) -> int:
 	return int(s[2]) if s != null and s.size() > 2 else 0
 
 
-## The quality of a part `took` by `remove` ([id, count, worn, quality]; NORMAL when it has none).
+## The quality of a part `took` by `remove` ([id, count, worn, quality, text]; NORMAL when it has none).
 ## In a slot index 3 is the contents, in a `took` part it is the quality: read it only here.
 static func took_quality(t) -> int:
 	return int(t[3]) if t != null and t.size() > 3 else NORMAL
+
+
+## The text of a part `took` by `remove` (text_of its slot), "" for none.
+static func took_text(t) -> String:
+	return t[4] if t != null and t.size() > 4 and t[4] is String else ""
+
+
+## `k` of stack `s` as `remove` notes them: [id, count, worn, quality], and the text of a thing that has one.
+static func _part(s: Array, k: int) -> Array:
+	var part := [s[0], k, _worn(s), quality(s)]
+	if text_of(s) != "":
+		part.append(text_of(s))
+	return part
 
 
 ## The quality of stack `s` (a slot's array, or null: NORMAL).
@@ -464,9 +478,9 @@ func room_for(id: String) -> int:
 
 ## Takes up to `n` of item `id` out of the bag, from the last stacks first, never a
 ## chest with things in it; returns how many were taken. With `took` (an Array) each
-## part taken is noted in it as [id, count, worn, quality], so what wears or spoils can be
-## given back as it was (a craft cancelled, CraftQueue), and what is made of it gets its
-## quality (Workshop).
+## part taken is noted in it as [id, count, worn, quality], with its text after them where it
+## has one, so what wears, spoils, is dyed or carries its maker's name can be given back as it
+## was (a craft cancelled, CraftQueue), and what is made of it gets its quality (Workshop).
 func remove(id: String, n: int, took: Variant = null) -> int:
 	if endless:
 		return _spent(id, n, took)
@@ -476,7 +490,7 @@ func remove(id: String, n: int, took: Variant = null) -> int:
 		if left > 0 and s != null and s[0] == id and held(s) == null and not works.has(i):
 			var k := mini(left, s[1])
 			if took is Array and k > 0:
-				took.append([id, k, _worn(s), quality(s)])
+				took.append(_part(s, k))
 			s[1] -= k
 			left -= k
 			if s[1] == 0:
@@ -495,7 +509,7 @@ func _spent(id: String, n: int, took: Variant) -> int:
 		if left > 0 and s != null and s[0] == id and held(s) == null and not works.has(i):
 			var k := mini(left, s[1])
 			if took is Array and k > 0:
-				took.append([id, k, _worn(s), quality(s)])
+				took.append(_part(s, k))
 			left -= k
 	return n - left
 
@@ -1238,15 +1252,17 @@ func _done(i: int) -> void:
 	slots[i] = null
 	for id: String in got:
 		var text: String = w.get("text", "") if id == gives[0][0] else ""
+		# Better than the best of materials only the thing itself comes out of a master's hand (Mastery).
+		var q := int(w.q) if id == gives[0][0] else mini(int(w.q), Quality.MAX)
 		var n: int = got[id]
 		if slots[i] == null and id == gives[0][0]:
 			var k := mini(n, Items.stack_size(id))
-			slots[i] = stack(id, k, 0, null, int(w.q), text)
+			slots[i] = stack(id, k, 0, null, q, text)
 			n -= k
 		if n > 0:
-			var left := n - add(id, n, 0, null, int(w.q), text)
+			var left := n - add(id, n, 0, null, q, text)
 			if left > 0:
-				_spilt.append(stack(id, left, 0, null, int(w.q), text))
+				_spilt.append(stack(id, left, 0, null, q, text))
 	if w.get("recipe", "") != "":
 		_owe(int(w.get("by", 0)), w.recipe, int(w.times))
 
@@ -1491,7 +1507,17 @@ static func _read(id: String, s: Array) -> Array:
 	var w: int = int(s[2]) if s.size() >= 3 and (s[2] is int or s[2] is float) and keeps_wear(id) else 0
 	var inside: Variant = s[3] if s.size() >= 4 and s[3] is Dictionary else null
 	var q: int = int(s[4]) if s.size() >= 5 and (s[4] is int or s[4] is float) else NORMAL
-	var text: String = text_of(s).left(TEXT_MOST)
+	var text := read_text(id, text_of(s), q)
+	# An id the game no longer has, paid back in what it was made of (Items.canon_count).
+	# (A stack grown so is never more than one slot holds.)
+	var n := 1 if inside != null else int(s[1])
+	var paid := Items.canon_count(str(s[0]), n)
+	return stack(id, mini(paid, maxi(n, Items.stack_size(id))), w, inside, q, text)
+
+
+## The text `text` item `id` of quality `q` has in a save (or in to_dict data), as a slot keeps it.
+static func read_text(id: String, text: String, q := NORMAL) -> String:
+	text = text.left(TEXT_MOST)
 	# A marked thing keeps its maker's name (Marks), cleaned; nothing else keeps the mark. A tool keeps what is ground
 	# off it, never more than it has (ground_of).
 	var by := Marks.maker(text)
@@ -1502,12 +1528,7 @@ static func _read(id: String, s: Array) -> Array:
 		text = ""
 	elif text != "" and Items.dyeable(id):
 		text = Items.get_item(Items.canon(text)).id
-	text = Marks.join(id, text, by, off)
-	# An id the game no longer has, paid back in what it was made of (Items.canon_count).
-	# (A stack grown so is never more than one slot holds.)
-	var n := 1 if inside != null else int(s[1])
-	var paid := Items.canon_count(str(s[0]), n)
-	return stack(id, mini(paid, maxi(n, Items.stack_size(id))), w, inside, q, text)
+	return Marks.join(id, text, by, off)
 
 
 ## The bag as plain data for a save or the network: {"slots": [[id, count] or null...]},

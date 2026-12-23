@@ -175,11 +175,21 @@ const MARK_EDGE := Color(0.25, 0.15, 0.05)
 ## edges (the better, the more the edges glow).
 const GRADE_TINTS := [[Color(0.85, 0.35, 0.25), 0.10], [Color(0.6, 0.6, 0.6), 0.06],
 	[Color(1.0, 0.95, 0.8), 0.07], [Color(0.45, 0.85, 0.4), 0.20], [Color(0.95, 0.75, 0.3), 0.30],
+	# A masterpiece (Quality.GRADES' last): gold, with corners (_draw_corners).
+	[Color(1.0, 0.8, 0.3), 0.42],
 	# From CARD_TINTS on the grades of a collectible card (Cards.GRADES, ItemIcons.glow_of) in the colours of their
 	# frames: paper, copper, silver, gold, and a gem card's many round the cell.
 	[Color("efe3c2"), 0.14], [Color("f07a3c"), 0.38], [Color("a4c8ff"), 0.40], [Color("ffc832"), 0.46],
 	[[Color("ff5fae"), Color("b77bff"), Color("4fc3ff"), Color("6fffc4"), Color("ffe070")], 0.62]]
-const CARD_TINTS := 5
+const MASTERPIECE := 5
+const CARD_TINTS := 6
+## A masterpiece's corner (_draw_corners), the top left one: rounded, its lit pixels ("h") and the rest ("l"), and the
+## inks of both in the upper corners and in the lower ones, paler on the gold frame of a chosen cell. It lies CORNER_IN
+## pixels off the cell's edge, so that it shows from under that frame (the user's pick, 2026-12-23).
+const CORNER := [".hhhll", "hhlll", "hl", "hl", "ll", "l"]
+const CORNER_IN := 1
+const CORNER_INKS := [{"h": Color("#ffe9a0"), "l": Color("#f2c14b")}, {"h": Color("#f2c14b"), "l": Color("#c48f34")}]
+const CORNER_CHOSEN := [{"h": Color("#fff1bd"), "l": Color("#fae19b")}, {"h": Color("#fae19b"), "l": Color("#e7cd92")}]
 ## How deep the glow reaches from a side, as a share of half the well (it fades out smoothly).
 const GLOW_DEPTH := 0.7
 ## The glows' textures, made once (GLOW_SIDE pixels square).
@@ -468,6 +478,8 @@ func _draw() -> void:
 	if grade >= 0 and texture != null:
 		draw_texture_rect(_tint(clampi(grade, 0, GRADE_TINTS.size() - 1)),
 			Rect2(Vector2.ONE * TINT_INSET, size - Vector2.ONE * TINT_INSET * 2.0), false, faded)
+		if grade == MASTERPIECE:
+			_draw_corners(faded)
 	if texture != null:
 		draw_texture_rect(texture, Rect2(((size - icon_size) * 0.5).floor(), icon_size), false,
 			CLOSED if closed > 0 else (INACTIVE if inactive else Color.WHITE) * faded)
@@ -521,6 +533,31 @@ func _draw() -> void:
 		var w := UiStyle.text_width(level, fs, font)
 		_text(on, font, level, Vector2(size.x - 3 - w, size.y - 3 - font.get_descent(fs)), UiStyle.INK)
 		_draw_pixels(LIKED_PIXELS, CUP_GOLD, Vector2(size.x - 3 - w - 8, size.y - 10), Color.WHITE)
+
+
+## The corners of a masterpiece's cell (CORNER), each the mirror image of the top left one, clear of the number, the strip
+## and the picture; the lower ones darker.
+func _draw_corners(faded: Color) -> void:
+	var white := UiAtlas.white()
+	var inks := CORNER_CHOSEN if selected else CORNER_INKS
+	for right in 2:
+		for down in 2:
+			for y in CORNER.size():
+				var row: String = CORNER[y]
+				var x := 0
+				while x < row.length():
+					var last := x
+					while last + 1 < row.length() and row[last + 1] == row[x]:
+						last += 1
+					if row[x] != ".":
+						# A run of one ink in the row.
+						var at := Vector2(CORNER_IN + x, CORNER_IN + y)
+						if right:
+							at.x = size.x - CORNER_IN - last - 1
+						if down:
+							at.y = size.y - CORNER_IN - y - 1
+						draw_texture_rect(white, Rect2(at, Vector2(last - x + 1, 1)), false, inks[down][row[x]] * faded)
+					x = last + 1
 
 
 ## A small mark (CUP_PIXELS, SKIP_PIXELS, LIKED_PIXELS) in `color` with its top left at `at`, a dark pixel round it.

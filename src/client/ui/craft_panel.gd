@@ -50,6 +50,9 @@ const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const StationWork := preload("res://src/client/ui/station_work.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
+const Quality := preload("res://src/shared/game/quality.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 ## Loaded when wanted: the book's keys start the marks of a world (BookMarks.start).
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 
@@ -1347,6 +1350,13 @@ func _show_details(near: Dictionary) -> void:
 	var made := []
 	for g: Array in FactChips.item_groups(Crafting.shows(r), r.count):
 		made.append_array(g[1])
+	# What the maker's hand at this kind of thing adds to it (Mastery), with the hallmark it will carry; nothing to one
+	# its recipe keeps poor (Quality.mastered).
+	var better := Mastery.bonus(game.character.skills, r.makes)
+	if better > 0 and int(r.quality_cap) >= Quality.MAX:
+		var hallmark := Mastery.hallmark(game.character.skills, r.makes)
+		made.append([Hallmarks.icon(hallmark), "+%d" % better, false, Lang.f("[the_hand_makes_better]",
+			[Skills.of_role(Mastery.kind_of(r.makes)).title, Hallmarks.title(hallmark), better])])
 	_show_dyes(r)
 	if _dye != "" and _dye_row.visible:
 		needs.append(_dye_chip(1))

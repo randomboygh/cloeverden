@@ -13,6 +13,9 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const NORMAL := Items.NORMAL_QUALITY
 const MIN := 1
 const MAX := 100
+## The most a thing made by a master's hand can be (Mastery, `mastered`): past MAX it is a masterpiece. What the
+## world gives, food and what is made of them stay within MAX.
+const BEST := 120
 ## The works whose skill makes what they get from the world better, and those whose
 ## skill lets what they make be better.
 const GETS := ["gather", "chop", "dig", "hunt", "fish", "farm"]
@@ -87,12 +90,21 @@ static func made(r: Dictionary, took: Array, cap: int) -> int:
 	return clampi(q, MIN, MAX)
 
 
+## What recipe `r` is for, of quality `q` by its materials, the skill and the station (`made`), is `more` better by
+## the maker's hand (Mastery.bonus): up to BEST, but never past what the recipe itself allows (`quality_cap`: a wooden
+## pickaxe stays a poor one in any hands).
+static func mastered(r: Dictionary, q: int, more: int) -> int:
+	var cap := int(r.get("quality_cap", MAX))
+	return clampi(q + more, MIN, BEST if cap >= MAX else cap)
+
+
 ## What a thing of quality `q` lasts, warms or fills, as a share of its normal (1 at NORMAL).
 static func lasts(q: int) -> float:
-	return 1.0 + (clampi(q, MIN, MAX) - NORMAL) * LASTS_PER_POINT
+	return 1.0 + (clampi(q, MIN, BEST) - NORMAL) * LASTS_PER_POINT
 
 
-## How many times as fast a tool of quality `q` swings (1 at NORMAL).
+## How many times as fast a tool of quality `q` swings (1 at NORMAL). A masterpiece lasts longer than a thing of MAX but
+## swings no faster: a fight and the stamina a day's work takes stay as they were (balance_test).
 static func faster(q: int) -> float:
 	return 1.0 + (clampi(q, MIN, MAX) - NORMAL) * PACE_PER_POINT
 
@@ -117,8 +129,8 @@ static func crop(seed_q: int, roll: float) -> int:
 
 
 ## The grades of quality, by the least quality past each (the UI's word and the colour of
-## the dot on a slot): poor, plain, normal, good, excellent.
-const GRADES := [[25, "[poor]"], [45, "[plain]"], [60, "[ordinary]"], [80, "[good]"], [101, "[excellent]"]]
+## the dot on a slot): poor, plain, normal, good, excellent, a masterpiece.
+const GRADES := [[25, "[poor]"], [45, "[plain]"], [60, "[ordinary]"], [80, "[good]"], [MAX + 1, "[excellent]"], [BEST + 1, "[masterpiece]"]]
 
 
 static func grade(q: int) -> int:

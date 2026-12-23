@@ -2183,7 +2183,7 @@ func _chest_line(e: Dictionary) -> Dictionary:
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
 	# A chest made by hand names its maker (Marks).
 	var title := Lang.t(Items.title(e.item))
-	var by: String = e.get("mark", "")
+	var by := Marks.name_in(e.get("mark", ""))
 	var line := FoldStrip.new(kind, Lang.f("[thing_by_s]", [title, by]) if by != "" else title)
 	line.turned.connect(_fold.bind(_fold_key(e)))
 	var longer := _keeps_longer(e)

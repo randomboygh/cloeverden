@@ -106,7 +106,7 @@ a recipe of cooking or with a beast's carcass, `AiRules.CARCASSES`). A skill dec
 better by the skill's `quality` at the last level (`SkillSet.quality_most`, 30 by default), what is made is no
 better than the ceiling `Quality.skill_cap` (50 without a skill, for Crafting and Cooking up to 100). A reserve
 of blows of a skilled hand (negative wear) stays at the things of old saves, new ones do not get it. The sum
-of levels gives the reserve of territory cells (`Territory.skilled`, `docs/systems/territory.md`). It is stored
+of levels (`SkillSet.total`, the masteries below not counted) gives the reserve of territory cells (`Territory.skilled`, `docs/systems/territory.md`). It is stored
 as the part `skills` of the player's save; the server sends the client `Protocol.SKILLS` no more often than
 `PlayerLink.SKILLS_EVERY` and at once on a new level, the copy on the client (`SkillSet.take`) says `leveled`.
 The tab «Character» of the inventory window (`person_panel.gd`) draws a strip per skill: a division per level (only the skill: a
@@ -119,6 +119,17 @@ the screen's edges briefly glow gold (`BodyFeedback.glow`), golden stars rise ro
 Chopping: a new level» with the level and the speedup (`Hud.notice`). The first points that come from the
 server at login do not raise a level. The test setting «Skill growth» (×1, ×2, ×20, ×200, `Settings.skill_rate`)
 multiplies all points (`SkillSet.rate`).
+
+**Masteries** (backlog 2х item 9; the rules are in `src/shared/game/mastery.gd`, [workshop.md](../crafting/workshop.md)). Five more
+records of `skills`, of the group `hand` (`Skills.HAND`, `is_hand`): tools, weapons, clothes, ornaments, furniture. They have points
+and levels as the skills of the works have, so they are kept, sent and told with them and need nothing of their own on the
+wire or in the save; but their points are things made, not seconds (`first` 5, `growth` 1.55: 5, 13, 25, 44 and 73 of the simplest
+things in turn), their five levels are the hallmarks, and they do one thing, `quality`: 20 at the last level. They make no work faster, never fade, add no land
+and open no recipes. A save from before them starts with none: what was made then was not counted. On the tab
+«Character» they are a row of cells under the skills' bars (`PersonPanel._hands`, `_draw_hand`): the kind's picture, a strip to the next hallmark
+and the hallmark's coin, its name and what it gives in the hint (`SkillEffects`), by a held finger too (`PersonPanel.Bar.cancel_tap`: the hints
+show over what can be let go of, `ButtonTips`). A new hallmark is told as a new level is (`level_up.gd`), with its
+coin and by how much new things are better; the knowledge book has a card for each after the skills', and the article «Hallmarks and masterpieces».
 
 **Levels open recipes, skills fade** (decision 202). A recipe's `level` (and `skill`, else crafting or cooking by its
 `process`) is the level of that skill it opens at; the levels spread over all ten (the user's picks 2026-12-16).

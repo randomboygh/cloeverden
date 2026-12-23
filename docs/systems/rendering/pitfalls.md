@@ -344,15 +344,15 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   or an `||`; a choice between two names or numbers (`half ? a : b`) needs no branch. Work the place out in a line of
   its own before the call. `tools/lint.py` (`shader_branches`) finds it, and `shaders_android` looks over the programs of
   every shader by Vulkan's own rules (`spirv-val`).
-- `world.gdshader` is the longest shader and stands near the limit of a phone's chip: an Adreno keeps 48 registers of
-  four numbers for a pixel (it draws 64 pixels at a time, a wave), and what is held beyond them goes through memory.
-  With the marks and the layers of the ground (#1696) the land and the chests flickered on an Adreno 840, in a view
-  standing still: each frame other groups of exactly 64 pixels, so whole waves, took the sun's shadow for 0, while the
-  trees, the plants and the player beside them stood still; no picture made here showed it. That version broke the rule
-  above and held 56 registers instead of 50 (counted by Mesa's compiler for the Adreno, its driver `freedreno`: a measure
-  to compare versions by, not the phone's own count). Both were put right at once; the registers are the likelier cause, as
-  a chest never runs the line that broke the rule, and the trees, whose program had the same, stood still. It holds 43
-  now. What keeps it there: work a value out where it is used, not at the top of `fragment()`; no
+- `world.gdshader` is the longest shader, and on an Adreno 840 (Android, Vulkan) what it draws, the land and the chests,
+  flickers in a view standing still: each frame other groups of exactly 64 pixels, so whole waves (the chip draws 64 pixels
+  at a time), take the sun's shadow for 0, while the trees, the plants and the player beside them stand still. Seen in
+  v0.6.1716 and still in v0.6.1748; no picture made here shows it. The cause is not found yet. It is not the rule above,
+  nor the registers of the chip, of which it held 56 of four numbers where an Adreno keeps 48 (counted by Mesa's
+  compiler for the Adreno, its driver `freedreno`: a measure to compare versions by, not the phone's own count): #1738
+  put both right, 43 are held since, and it flickers as before.
+- What is held beyond the registers goes through the phone's memory, which is slow, so the longest shaders are to hold
+  little. What keeps them there: work a value out where it is used, not at the top of `fragment()`; no
   local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
   function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
   one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the

@@ -262,7 +262,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:travel_box` | Box for travellers | Furniture |  | `tools/chest` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:bandana` | Bandana | Clothes and bags | A kerchief tied over the head. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:hood` | Hood | Clothes and bags | A cloth hood that covers the head and the neck from wind. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
-| `tools:linen_shirt` | Linen shirt | Clothes and bags | A light shirt of woven cloth. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
+| `tools:linen_shirt` | Linen shirt | Clothes and bags | A light shirt of woven cloth. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 2 | ok |
 | `tools:kilt` | Kilt | Clothes and bags | A pleated cloth skirt to the knee, belted at the waist. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:linen_trousers` | Linen trousers | Clothes and bags | Light trousers of woven cloth. | `tools/cloth_clothes` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:door` | Door | Construction | A plank door for an opening in a wall. A tap opens and closes it. | `tools/door` | 1. Primitive tools | 0 / 2 | ok |
@@ -441,7 +441,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug` | Rug | Decor | A woven floor rug, two cells by two. Tap it to weave in your own pattern of 16 by 16 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/furniture` | 2. Wood, bone and leather | 1 / 2 | ok |
 | `tools:rug_hung` | Rug | Decor | A woven floor rug, two cells by two. Tap it to weave in your own pattern of 16 by 16 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/furniture` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:pillow` | Pillow | Furniture | A soft floor cushion stuffed with feathers. Put it down and sit on it: strength comes back twice as fast. A dye vat gives it another colour. | `tools/furniture` | 2. Wood, bone and leather | 0 / 1 | ok |
-| `tools:wooden_chair` | Chair | Furniture | A plank chair with a back. Sit nearby to get your strength back faster. | `tools/furniture` | 1. Primitive tools | 0 / 2 | ok |
+| `tools:wooden_chair` | Chair | Furniture | A plank chair with a back. Sit nearby to get your strength back faster. | `tools/furniture` | 1. Primitive tools | 0 / 3 | ok |
 | `tools:iron_chair` | Iron chair | Furniture | A forged chair with a cushion. Sit nearby to get your strength back faster; it never burns. | `tools/furniture` | 5. Iron | 0 / 1 | ok |
 | `tools:wooden_bench` | Bench | Furniture | A plank bench two cells long. Sit nearby to get your strength back faster. | `tools/furniture` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:stone_bench` | Stone bench | Furniture | A slab of cut stone on two blocks. Cold to sit on, but it lasts forever. | `tools/furniture` | 1. Primitive tools | 0 / 1 | ok |
@@ -475,7 +475,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:raw_crucible` | Raw crucible | Materials | A thick-walled bowl of clay with sand. It still has to be fired in a kiln. | `materials/bronze` | 1. Primitive tools | 0 / 2 | ok |
 | `materials:crucible` | Crucible | Tools | A fired bowl for smelting. Copper and tin are alloyed in it; it isn't used up. | `materials/bronze` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `materials:bronze_bar` | Bronze ingot | Materials | Copper with tin: harder than copper. Bronze makes tools that can mine iron ore. | `materials/bronze` | 4. Bronze | 1 / 22 | ok |
-| `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 5 | ok |
+| `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 6 | ok |
 | `tools:copper_axe` | Copper axe | Tools |  | `tools/axe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_axe` | Bronze axe | Tools |  | `tools/axe` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_axe` | Iron axe | Tools |  | `tools/axe` | 5. Iron | 1 / 1 | ok |
@@ -505,7 +505,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:bronze_pickaxe` | Bronze pickaxe | Tools |  | `tools/pickaxe` | 4. Bronze | 1 / 2 | ok |
 | `tools:iron_pickaxe` | Iron pickaxe | Tools |  | `tools/pickaxe` | 5. Iron | 1 / 1 | ok |
 | `tools:steel_pickaxe` | Steel pickaxe | Tools |  | `tools/pickaxe` | 6. Steel | 1 / 1 | ok |
-| `tools:gold_ring` | Gold ring | Clothes and bags | A ring beaten out of gold. Worn for beauty. | `tools/precious` | 5. Iron | 0 / 2 | ok |
+| `tools:gold_ring` | Gold ring | Clothes and bags | A ring beaten out of gold. Worn for beauty. | `tools/precious` | 5. Iron | 0 / 3 | ok |
 | `tools:silver_ring` | Silver ring | Clothes and bags | A ring beaten out of silver. Worn for beauty. | `tools/precious` | 5. Iron | 0 / 2 | warnings: 1 |
 | `tools:gold_circlet` | Gold circlet | Clothes and bags | A thin band of gold with a rock crystal set in it, worn round the head. | `tools/precious` | 5. Iron | 0 / 1 | ok |
 | `tools:amber_pendant` | Amber pendant | Clothes and bags | A drop of amber bored through and hung on a cord. Worn on the neck for beauty. | `tools/precious` | 1. Primitive tools | 0 / 2 | warnings: 1 |
@@ -561,7 +561,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:sulfur_lantern_empty` | Empty sulphur lantern | Light | A lantern with its sulphur burned out. Put a piece of sulphur in and it shines blue again. | `tools/sulfur_light` | 5. Iron | 2 / 1 | ok |
 | `tools:sundial` | Sundial | Decor | A stone dial with a copper fin. Its shadow moves with the sun and shows the time of day. It shows nothing at night or under thick clouds. Touch it to read the hour. | `tools/sundial` | 3. Pottery and early metalworking | 0 / 1 | warnings: 1 |
 | `tools:wooden_sword` | Wooden sword | Tools |  | `tools/sword` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:stone_sword` | Stone sword | Tools |  | `tools/sword` | 1. Primitive tools | 2 / 1 | ok |
+| `tools:stone_sword` | Stone sword | Tools |  | `tools/sword` | 1. Primitive tools | 2 / 2 | ok |
 | `tools:copper_sword` | Copper sword | Tools |  | `tools/sword` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_sword` | Bronze sword | Tools |  | `tools/sword` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_sword` | Iron sword | Tools |  | `tools/sword` | 5. Iron | 1 / 1 | ok |
@@ -1642,7 +1642,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:bees` | Bees humming |  |  | `plants/beekeeping` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 69)
+## Knowledge book articles (`guide`, 70)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1699,6 +1699,9 @@ The strip under a tool shows how many strokes it has left; with a tenth of them 
 | `core:pickup` | What not to pick up |  | Things lying near your feet fly into the bag by themselves; «Settings → Game → Auto pickup» says which: everything, what the bag already has, food or nothing.
 What you never want, earth and stone from a pit, for one, mark in the bag: choose it and press the struck-through hand, «Don't pick up». A small red cross shows on its cell, and the pickup leaves it lying in every mode; a tap on it still takes it. Press again to take the mark off; the marked things are also listed under «Auto pickup», with a button that takes every mark off. | `core` | 1 / 0 | ok |
 | `core:skills` | Skills |  | A skill grows from its own work: chopping from chopping, crafting from things made, smithing from metal smelted and forged. Each level makes the work faster, and many recipes open only at a certain level, up to the tenth — the book shows it on such a recipe, a skill's card lists what each level opens, and the skill's hint on the «Character» tab names what the next one opens. The same recipe made again teaches less until four other recipes were made in between, so vary the work. A skill left unused for long fades very slowly, never below half of its best; recipes once open are never forgotten. | `core` | 0 / 0 | ok |
+| `core:mastery` | Hallmarks and masterpieces |  | The more things of one kind you have made, the better the new ones come out. There are five kinds: tools, weapons, clothes, ornaments and furniture.
+A practised hand sets its hallmark beside your name on the thing: copper, bronze, iron, steel, gold. Each adds 4 to the quality of new things of that kind. A thing better than 100 is a masterpiece: tools and weapons last longer than plain ones and clothes are warmer, by up to 70%. The cell of a masterpiece has golden corners.
+Harder recipes teach more, the same thing over and over teaches less. A hallmark never fades, however long you have made nothing. | `core` | 0 / 0 | ok |
 | `core:tips_first_steps` | First steps |  |  | `core` | 10 / 0 | ok |
 | `core:tips_craft` | Crafting |  |  | `core` | 12 / 0 | ok |
 | `core:tips_metal` | Ore and metal |  |  | `core` | 12 / 0 | ok |
@@ -2008,7 +2011,7 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 |---|---|---|---|---|---|---|
 | `core:default` | Standard terrain |  | The noises and numbers every world's land is laid out by. | `core` | 0 / 0 | ok |
 
-## skills (`skills`, 13)
+## skills (`skills`, 18)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -2025,3 +2028,8 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water. | `core` | 1 / 0 | ok |
 | `core:farming` | Farm |  | Beds with a hoe, sowing, watering and harvest. Works the beds faster, sometimes harvests one more. | `core` | 1 / 0 | ok |
 | `core:physique` | Physique |  | The body grows tougher from heavy loads, wounds, hunger, thirst, cold and heat. Every second level adds a cell of health, every level 6 kg to the weight you can carry. | `core` | 1 / 0 | ok |
+| `core:toolmaking` | Tools |  | Axes, pickaxes, shovels, knives, rods and other tools. The more of them you have made, the better the new ones come out. | `core` | 1 / 0 | ok |
+| `core:armoury` | Weapons |  | Swords, spears, bows and slings. The more of them you have made, the better the new ones come out. | `core` | 1 / 0 | ok |
+| `core:tailoring` | Clothes |  | Clothes, shoes and bags. The more of them you have sewn, the better the new ones come out. | `core` | 1 / 0 | ok |
+| `core:jewellery` | Ornaments |  | Rings, beads, pendants, bracelets. The more of them you have made, the better the new ones come out. | `core` | 1 / 0 | ok |
+| `core:joinery` | Furniture |  | Furniture, chests and musical instruments. The more of them you have made, the better the new ones come out. | `core` | 1 / 0 | ok |
