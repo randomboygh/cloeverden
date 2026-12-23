@@ -148,9 +148,12 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 	return ""
 
 
-## What the thing in the hand of `who` does to animal `a`: "feed" (its food), "shear" (shears or a knife at the wool it has
-## grown), "" for nothing.
-func by_hand(who, a) -> String:
+## What the thing in the hand of `who` does to animal `seen`: "feed" (its food), "shear" (shears or a knife at the wool it
+## has grown), "" for nothing. `seen` may be the client's copy: in one's own world the rules have their own by its number.
+func by_hand(who, seen) -> String:
+	var a = wildlife.by_id(seen.id) if wildlife != null else null
+	if a == null:
+		return ""
 	if who.held() in AiRules.SPECIES[a.kind].tame_food:
 		return "feed"
 	return "shear" if Tools.shears(Items.get_item(who.held())) and wool_ready(a) else ""

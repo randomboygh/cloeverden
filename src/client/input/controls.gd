@@ -1672,11 +1672,9 @@ func tended_at(pos: Vector2):
 	return _beast_at(pos, func(b) -> bool: return by_hand(b) != "" and (b.owner >= 0 or not _beyond(b, WorldActions.ASKS.hand)))
 
 
-## What the hand in use does to animal `a` of the client's (WorldActions.by_hand): "feed", "shear" or "". The rules are
-## asked of their own animal of that number, in one's own world the server's.
+## What the hand in use does to animal `a` (WorldActions.by_hand): "feed", "shear" or "".
 func by_hand(a) -> String:
-	var known = game.actions.wildlife.by_id(a.id) if game.actions != null and game.actions.wildlife != null else null
-	return game.actions.by_hand(game.character, known) if known != null else ""
+	return game.actions.by_hand(game.character, a) if game.actions != null else ""
 
 
 ## Whether animal `a` stands farther from the player than `reach` (world units over the ground, past its body).
