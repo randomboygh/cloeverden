@@ -177,9 +177,10 @@ func give_up_protection() -> void:
 	game.net.request(Protocol.FIGHT_BRAVE, [])
 
 
-## True in a team.
+## True in a team on a server. One going on alone in a server's world has nobody to call or to write to, only their
+## team's land (members).
 func has_team() -> bool:
-	return not view.is_empty()
+	return not view.is_empty() and (game == null or game.link.welcomed())
 
 
 ## True when the player leads their team.

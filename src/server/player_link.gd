@@ -194,7 +194,7 @@ var _claims := true
 var _squares_all := true
 var _squares: Array = []
 ## The numbers of those whose things, boats and land the client is told of wherever they are (_look_whose): the player and
-## their team; number 0 too, single player's, when one of them owns the server (Session.owners).
+## their team.
 var _whose := {}
 ## Over a socket: what the client knows of the land, and the claims last told (null: none yet).
 var _known_land: KnownLand
@@ -338,7 +338,6 @@ func _init(s) -> void:
 	actions.vessels.gone.connect(_on_vessel_gone)
 	actions.vessels.loaded.connect(_on_vessel_cargo)
 	session.teams.changed.connect(_on_team)
-	session.owned.connect(_tell_ours)
 	session.teams.invited.connect(_on_invited)
 	session.trades.changed.connect(_on_trade)
 	session.duels.changed.connect(_on_duel)
@@ -387,7 +386,6 @@ func leave() -> void:
 	actions.vessels.gone.disconnect(_on_vessel_gone)
 	actions.vessels.loaded.disconnect(_on_vessel_cargo)
 	session.teams.changed.disconnect(_on_team)
-	session.owned.disconnect(_tell_ours)
 	session.teams.invited.disconnect(_on_invited)
 	session.trades.changed.disconnect(_on_trade)
 	session.duels.changed.disconnect(_on_duel)
@@ -1097,9 +1095,6 @@ func _look_whose() -> void:
 	_whose[who.id] = true
 	for id: int in session.teams.members(session.teams.team_of(who.id)):
 		_whose[id] = true
-	for id: int in session.owners:
-		if _whose.has(id):
-			_whose[0] = true
 
 
 ## Who is the player's own changed (_whose): what those new among them set down, claimed and rowed is told of wherever it is

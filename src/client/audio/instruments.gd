@@ -444,7 +444,6 @@ func _rise(id: int) -> void:
 
 ## Where player `id` stands (world units): the player themself, another, about there for one not seen in the dark
 ## (take_place), INF unknown.
-## The own id is my_id(0): single player has no welcome and its server player is id 0.
 func _where(id: int) -> Vector3:
 	if flat:
 		return Vector3.ZERO

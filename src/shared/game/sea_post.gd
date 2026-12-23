@@ -147,6 +147,15 @@ static func seal(held: Dictionary) -> String:
 	return note if thing == "" else note + GS + thing
 
 
+## Sealed bottle text `text` with player `to` for the writer of its note where one of the numbers `from` is (Notes).
+static func signed_anew(text: String, from: Array, to: int) -> String:
+	var parts := text.split(GS)
+	var n := parts[0].split(US)
+	if n.size() == 2:
+		parts[0] = n[0] + US + Notes.signed_anew(n[1], from, to)
+	return GS.join(parts)
+
+
 ## What sealed bottle text `text` holds: {"note": [id, text] or [], "thing": [id, quality, text] or []}; a part
 ## that does not read (an item the game no longer has) is left out.
 static func unseal(text: String) -> Dictionary:

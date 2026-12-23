@@ -994,6 +994,18 @@
 "[consent_again_text]": "New: after a crash or a freeze longer than 5 seconds the game offers to send a report to GitHub. It goes only when you press «Send» yourself.\n\nSo your earlier consent to «%s» no longer holds. Give it again?"
 "[short_text]": "In short"
 
+# src/client/ui/continue_as.gd
+"[continue_as]": "Who goes on?"
+"[two_characters_here]": "You have two characters here. Now there will be one, alone and on a server."
+"[the_other_character_stays]": "The other stays in the world's folder. Land, homes and pets of both are yours."
+"[a_character_of_another_device]": "This world was played on another device too. Go on as the character from there or as yours from the server."
+"[the_other_one_stays]": "The other one stays in the world's folder."
+"[was_played]": "Played"
+
+# src/client/ui/saved_character.gd
+"[has_lived]": "Lived"
+"[n_of_n]": "%d of %d"
+
 # src/client/ui/controls_card.gd (and hud_menus.gd, settings_menu.gd)
 "[controls_card]": "Controls card"
 "[controls_card_walk]": "Walk"
@@ -3259,6 +3271,8 @@
 "[world_n3]": "World"
 "[settings]": "Settings"
 "[start_the_server]": "Start the server"
+"[you_go_on_as_this_one]": "You enter the server as this character, with all their things, skills and land."
+"[two_characters_asked_later]": "You have two characters in this world. The game asks who goes on when the server starts."
 "[back]": "Back"
 "[new_world_dots]": "New world…"
 "[worlds_to_host]": "Worlds"

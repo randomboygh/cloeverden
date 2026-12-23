@@ -7,8 +7,10 @@ respawn at the team's campfires and leaving the game, Т5 — PvP, Т6 — the d
 
 **Purpose.** Players' teams on a server: who is with whom, how they are called and leave; the land that a
 player or a team has taken. The rule is decided by the server, the client only asks and shows. In single
-player a team is not needed, but the code is the same (the session always holds `teams` and `territory`; the
-single player's player is number 0).
+player a team is not needed, but the code is the same (the session always holds `teams` and `territory`, those a server
+made in this world too: alone in it the player goes by the same number, so their team's land lets them do what it does on
+the server, `Land.allowed`; the tab «Team» is for a server). 0 is nobody's number ([network/identity.md](network/identity.md)
+«The world's own character»).
 
 **Where to look.** This page is the overview; the files and the detail are split by topic into `territory/`: read
 only the page the change reaches.

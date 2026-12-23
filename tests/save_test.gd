@@ -57,6 +57,11 @@ const Minimap := preload("res://src/client/ui/minimap.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const PlayerKey := preload("res://src/client/net/player_key.gd")
+const Seal := preload("res://src/shared/net/seal.gd")
+const ServerLink := preload("res://src/client/net/server_link.gd")
+const ContinueAs := preload("res://src/client/ui/continue_as.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -78,6 +83,8 @@ var _order_checked := false
 
 func _initialize() -> void:
 	_test_settings()
+	PlayerKey.path = "user://test_player.key"
+	DirAccess.remove_absolute(PlayerKey.path)
 	_run()
 
 
@@ -2617,7 +2624,7 @@ func _works_in_the_world(main: Node) -> void:
 	painter.close()
 	await _frames(2)
 	# A book in the bag.
-	inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", "", 0, "Randomboy", "Old", "Words", ""))
+	inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", "", main.link.my_id(), "Randomboy", "Old", "Words", ""))
 	await _frames(2)
 	var slot: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and Books.is_book(s[0]))
 	hud.open_written(slot)
@@ -5208,6 +5215,7 @@ var props: Array
 var seed_value: int
 var store
 var old_meta: Dictionary
+var main_keys: Array[String]
 ## A chunk far away whose light marks (a branch lying its time) wait in nature's layer.
 const FAR_LIGHT := Vector2i(40, 40)
 var gen
@@ -5225,6 +5233,7 @@ var melodies: Array
 func _run() -> void:
 	await _cancel_twice()
 	await _start_alone()
+	await _who_goes_on()
 	await _run_start()
 	_run_craft()
 	await _run_stats_paused()
@@ -5435,6 +5444,107 @@ func _report_alone(start: Node) -> void:
 	s.set_consent("improve", had[1])
 	s.set_consent("analytics", had[0])
 	menu.fill_page("single")
+
+
+## A world with two characters of the player's asks who goes on before it is loaded («Кем продолжать?», ContinueAs), also
+## when it was asked for in the menu's own scene: «Назад» changes nothing, the one picked goes into the world and the other
+## stays in its folder. «Создать сервер» asks the same before its server is made.
+func _who_goes_on() -> void:
+	WorldStore.new(ROOT).erase()
+	var start := await _start_scene()
+	var dir := WorldStore.world_dir(start.world_seed, start.world_options)
+	var saved := {"format": WorldStore.FORMAT, "seed": start.world_seed, "settings": start.world_options, "mods": start.world_mods,
+		"sky": {"day": 12}, "next_player": 3}
+	var as_it_was := _two_of_one(dir, saved)
+	start.menu.fill_page("single")
+	start.menu.buttons.play.pressed.emit()
+	var main := await _main_after(start)
+	var menu = main.menu
+	var who = menu.setup_screen
+	_check(who is ContinueAs and not menu._column.visible and not menu.loading and menu.handed.is_empty()
+		and not main.world_started, "a world with two characters of the player's asks who goes on before it is loaded")
+	_check(who.picked == "single", "the one played last is lit")
+	await _on_screens(main, func(at: String) -> void:
+		_check(_whole(who.panel) and (who.drawn == 1.0 or at.begins_with("4")), "the question stands whole, size %s: %s" % [at, who.drawn]))
+	who.back()
+	await _frames(2)
+	_check(menu.setup_screen == null and menu.page_now == "single" and menu._column.visible and not main.world_started
+		and _players_of(dir) == as_it_was, "«Назад» is back on the page, nothing changed: %s" % [_players_of(dir).keys()])
+	menu.buttons.play.pressed.emit()
+	who = menu.setup_screen
+	who._buttons.server.pressed.emit()
+	_check(who.picked == "server" and current_scene == main and not main.restarting, "a tap lights the other one")
+	who._buttons.server.pressed.emit()
+	var next := await _main_after(main)
+	var record: Dictionary = next.save.player_record
+	_check(next.world_started and next.menu.loading and next.menu.setup_screen == null and not next.save.asks,
+		"picked, it goes into the world, which asks no more")
+	_check(next.save.own_id == 2 and record.name == "Аня" and _branches_of(record) == 5
+		and _branches_of(WorldStore.read_json_at(dir + "/players/aside_1.json")) == 7, "with their own things, the other one put aside")
+	await _leave(next)
+
+	WorldStore.erase_dir(dir)
+	as_it_was = _two_of_one(dir, saved)
+	main = load("res://scenes/main.tscn").instantiate()
+	main.save_root = ROOT
+	root.add_child(main)
+	current_scene = main
+	await _frames(5)
+	main.menu.open_host()
+	var host = main.menu.setup_screen
+	host.choose_world(host.worlds.find_custom(func(w: Dictionary) -> bool: return w.dir == dir))
+	_check(host._character._saved.get_child(-1).text == "[two_characters_asked_later]", "«Персонаж» of «Создать сервер» tells of the question")
+	host._start()
+	await _frames(2)
+	_check(host.who_entry is ContinueAs and not host.visible and ServerLink.host_ask.is_empty(), "it asks before its server is made")
+	host.who_entry.back()
+	await _frames(2)
+	_check(host.visible and host.who_entry == null and _players_of(dir) == as_it_was and ServerLink.host_ask.is_empty(),
+		"«Назад» is back in the server's window, nothing changed")
+	# The scene stays: only what the server is asked with is looked at.
+	main.restarting = true
+	host._start()
+	host.who_entry.pick("single")
+	host.who_entry._go()
+	record = WorldStore.read_json_at(dir + "/" + OwnPlayer.FILE)
+	_check(ServerLink.host_ask.get("world") == dir and _branches_of(record) == 7 and record.id == 2.0
+		and record.key == main.link.own_keys()[0], "the server is made with the one picked, by the number its players know: %s" % [record.get("id")])
+	ServerLink.host_ask = {}
+	await _leave(main)
+	WorldStore.new(ROOT).erase()
+	# The rest of the run starts with no key, as a new device.
+	DirAccess.remove_absolute(PlayerKey.path)
+	PlayerKey._made = null
+
+
+## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two
+## days ago, and a server's, ten days ago («на прошлой неделе», the longest words of when). The files of its players
+## (_players_of).
+func _two_of_one(dir: String, saved: Dictionary) -> Dictionary:
+	var world := WorldStore.new(dir)
+	world.write_json(WorldStore.WORLD, saved)
+	var guest := OwnPlayer.file_of(OwnPlayer.name_of(Seal.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))))
+	var now := Time.get_unix_time_from_datetime_string(Time.get_datetime_string_from_system())
+	for r: Array in [[OwnPlayer.FILE, 7, {"saved": Time.get_datetime_string_from_unix_time(now - 2 * 86400)}],
+			[guest, 5, {"id": 2, "name": "Аня", "saved": Time.get_datetime_string_from_unix_time(now - 10 * 86400)}]]:
+		var bag := Inventory.new()
+		bag.add("resources:branch", r[1])
+		world.write_json(r[0], {"format": WorldStore.FORMAT, "position": [1.0, 20.0, 1.0], "inventory": bag.to_dict()}.merged(r[2]))
+	return _players_of(dir)
+
+
+## The players' files of the world in folder `dir`: their texts by name.
+func _players_of(dir: String) -> Dictionary:
+	var out := {}
+	for f: String in DirAccess.get_files_at(dir + "/" + WorldStore.PLAYERS):
+		out[f] = FileAccess.get_file_as_string("%s/%s/%s" % [dir, WorldStore.PLAYERS, f])
+	return out
+
+
+func _branches_of(record: Dictionary) -> int:
+	var bag := Inventory.new()
+	bag.from_dict(record.get("inventory", {}))
+	return bag.count("resources:branch")
 
 
 ## The page «Редакторы» turns in the menu's own scene; an editor asked for there opens in Main's menu, where no world was
@@ -5939,7 +6049,7 @@ func _run_save() -> void:
 		and maps.values().all(func(d: PackedByteArray) -> bool: return d.size() == region_px * region_px * 4),
 		"the map's regions are saved with the world and read back (FastLZ, read as zstd was)")
 	var marks: Dictionary = main.save.store.read_json(MapKeeper.MARKS)
-	var record: Dictionary = main.save.store.read_json(MapKeeper.PLAYER)
+	var record: Dictionary = main.save.store.read_json(OwnPlayer.FILE)
 	_check(marks.markers.list.size() == 1 and not marks.trail.points.is_empty() and not record.is_empty() and not record.has("markers")
 		and not record.has("trail"), "the markers and the way walked are saved with the map, not in the player's record")
 	_check(not DirAccess.dir_exists_absolute(MapKeeper.root), "a world of this device keeps no other map")
@@ -5957,6 +6067,10 @@ func _run_save() -> void:
 	_check(main.host.workshop.knowledge.recipes().any(func(r: Dictionary) -> bool: return r.id == "tools:torch"),
 		"the torch is known with branches and fibre in the bag")
 	_check(main.save.meta.get("known", []) == Mods.all(), "a world keeps the bundles there were when it was saved")
+	# The device's key is made by a worker thread meanwhile (PlayerKey.prepare): the next save says it.
+	PlayerKey.mine()
+	main.save.flush()
+	main_keys = main.link.own_keys()
 
 
 func _run_old_world() -> void:
@@ -5986,17 +6100,23 @@ func _run_old_world() -> void:
 	# And from before worlds had numbers and the map kept the markers: they were in the player's record.
 	old_meta.erase(WorldStore.ID)
 	var marks: Dictionary = store.read_json(MapKeeper.MARKS)
-	var record: Dictionary = store.read_json(MapKeeper.PLAYER)
+	var record: Dictionary = store.read_json(OwnPlayer.FILE)
 	record.markers = marks.markers
 	record.trail = marks.trail
-	store.write_json(MapKeeper.PLAYER, record)
+	store.write_json(OwnPlayer.FILE, record)
 	DirAccess.remove_absolute(store.dir + "/" + MapKeeper.MARKS)
 
 
 func _run_server_store() -> void:
-	# Hosted as a server since (ServerStore): its teams, fights and next player's number.
+	# Hosted as a server since (ServerStore): its teams, fights and next player's number, and the one whose world it is
+	# (OwnPlayer), by another number there and with a name.
+	var record: Dictionary = store.read_json(OwnPlayer.FILE)
+	_check(record.id == OwnPlayer.FIRST and record.key == main_keys[0] and FileAccess.file_exists(PlayerKey.path),
+		"the save says whose world it is, by the device's key, made while they played")
+	record.merge({"id": 3, "name": "Боря"}, true)
+	store.write_json(OwnPlayer.FILE, record)
 	var hosted := {"teams": {"teams": [{"id": 1, "name": "Лиса", "lead": 2, "members": [2, 3]}], "names": {"2": "Аня", "3": "Боря"},
-		"next": 2}, "fights": {"wars": []}, "next_player": 4}
+		"next": 2}, "fights": {"wars": []}, "next_player": 4, "own": 3}
 	old_meta.merge(hosted, true)
 	store.write_json(WorldStore.WORLD, old_meta)
 
@@ -6005,9 +6125,12 @@ func _run_server_store() -> void:
 		"a world saved before the torch gets it with the other tools; the sword it left out stays out")
 	w = main.world
 	_check(main.save.has_save and main.world_seed == seed_value, "the same world starts again from its save")
+	_check(main.host.player_id() == 3 and main.link.my_id() == 3 and main.land.mine(3) and main.land.mine(2) and not main.land.mine(4),
+		"alone the player goes by the number a server knew them by, their team's land is theirs too")
+	_check(not main.team.has_team(), "with nobody of the team to call or write to")
 	_check(w.get_cell(pit.x, top - 1, pit.z) == Mat.AIR and w.get_cell(pit.x, top - 3, pit.z) == Mat.AIR,
 		"the pit dug is still there")
-	_check(main.player.position.distance_to(stood) < 0.01, "the player stands where they stood")
+	_check(main.player.position.distance_to(stood) < 0.01, "the player stands where they stood: %s, %s" % [main.player.position, stood])
 	var back := ghost.all(func(c: Vector3i) -> bool: return main.session.plans.cells.get(c) == "materials:planks" and main.plans.cells.get(c) == "materials:planks")
 	_check(back, "a blueprint left unbuilt comes back, on the screen too (%d of %d)" % [main.plans.cells.size(), ghost.size()])
 	for c: Vector3i in ghost:
@@ -6039,7 +6162,10 @@ func _run_server_store() -> void:
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
 	_check(WorldStore.is_number(kept.get(WorldStore.ID)), "a world without a number gets one with its next save: %s" % [kept.get(WorldStore.ID)])
 	_check(not main.trail.cells.is_empty() and store.read_json(MapKeeper.MARKS).get("markers", {}).get("list", []).size() == 1
-		and not store.read_json(MapKeeper.PLAYER).has("markers"), "the markers and the way walked go over from the player's record to the map")
+		and not store.read_json(OwnPlayer.FILE).has("markers"), "the markers and the way walked go over from the player's record to the map")
+	var again: Dictionary = store.read_json(OwnPlayer.FILE)
+	_check(OwnPlayer.MARKS.slice(0, 2).all(func(k: String) -> bool: return again.get(k) == record[k]) and again.get("name") == "Боря",
+		"and whose it is, the name they had there too (%s)" % [again.keys()])
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])

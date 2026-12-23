@@ -1394,7 +1394,7 @@ func _plain_chests() -> Array:
 	var land = game.land
 	return chests.filter(func(e: Dictionary) -> bool:
 		return not e.has("packed") and Items.is_chest(e.item) and (land == null \
-			or land.copy.allowed(land.copy.claim_at(e.cell), land.me(), "chests")))
+			or land.allowed(land.copy.claim_at(e.cell), "chests")))
 
 
 ## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none

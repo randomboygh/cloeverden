@@ -46,7 +46,6 @@ func make_host(id: int) -> void:
 	for a in players():
 		if a.id == id:
 			access.owners[a.key] = a.name
-			session.own(id)
 			_save_access()
 
 ## Whether the player of `key` may put their own mod on the server (Protocol.MOD_PUT): the

@@ -25,6 +25,7 @@ const Runner := preload("res://src/server/runner.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 ## The server made from the menu: compiled only when one is made; its settings.
@@ -63,11 +64,13 @@ func _init(s, tree_root: Node = null) -> void:
 ## opened (its bundles activated) and listening; the node goes under `tree_root` at the
 ## end of the frame and outlives the game's scene. Its `failed` says why it did not
 ## start; its settings are written to the server's settings file, so a server from the
-## terminal starts the same.
-static func host(values: Dictionary, tree_root: Node) -> Node:
+## terminal starts the same. `own_keys`: who the player of this game is to a server
+## (ServerLink.own_keys), so the world's own character is theirs (OwnPlayer).
+static func host(values: Dictionary, tree_root: Node, own_keys: Array = []) -> Node:
 	var node: Node = load(SERVER_MAIN).new()
 	node.name = "HostedServer"
 	node.hosted = true
+	node.own_keys = own_keys
 	node.config.read()
 	for k: String in values:
 		if k == "rules":
@@ -113,9 +116,10 @@ func stop() -> void:
 	session.close()
 
 
-## The player joins the server; the client's connection to it.
-func join() -> Connection:
+## The player joins the server by their number in the world `id` (OwnPlayer); the client's connection to it.
+func join(id := OwnPlayer.FIRST) -> Connection:
 	link = PlayerLink.new(session)
+	link.who.id = id
 	# The world is the player's own: they may see what the animals have in mind and use
 	# the playtest switches (Settings.send_cheats), the developer mode's only (Settings.set_testing).
 	link.requests.may_debug = true

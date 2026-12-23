@@ -259,6 +259,18 @@ func title_of(claim: Dictionary) -> String:
 	return str(claim.get("name", ""))
 
 
+## Player `id` is now named `name` (they came in under it): the land they claimed is called so, that of single player,
+## where nobody has a name, too.
+func seen(id: int, name: String) -> void:
+	var renamed := false
+	for claim: Dictionary in claims.values():
+		if claim.by == id and claim.name != name:
+			claim.name = name
+			renamed = true
+	if renamed:
+		claims_changed.emit()
+
+
 ## The squares player `id` may hold: Rules' start and a share for each day lived;
 ## together with their team's (the biggest whole, half of each other).
 func budget(id: int) -> int:
