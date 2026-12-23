@@ -72,7 +72,7 @@ town:
 # books: {books: [cover dyes]}; the seconds a stove has to burn: {fuel: 7200}; what cooks at a campfire: both). A thing a feature thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
 # wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
 novelties:
-  rows: [-15, -14, 7, 4, 5]
+  rows: [-17, -14, 8, 4, 5]
   margin: 10
   # Veins laid 6 cells under the grass south of the rows, [ore, columns east and south of the place from, to], so the
   # plants over ore come up over them: copperwort, rustwort, tinwort, silverweed, goldbloom, west to east.
@@ -105,6 +105,8 @@ novelties:
     - [animals:feeder, {items: [[plants:grain, 60]]}]
     - animals:waterer
     - [animals:nest, {items: [[animals:egg, 3]]}]
+    - [animals:haystack, {items: [[resources:fiber, 400]]}]
+    - tools:spinning_wheel
     - tools:pillow
     - [tools:soapstone_stove, {fuel: 7200}]
     - tools:tusk_arch

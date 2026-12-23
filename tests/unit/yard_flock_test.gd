@@ -127,7 +127,7 @@ func _bird(kind: String, x := 48.5, z := 48.5, tint := 0) -> Wildlife.Animal:
 	return a
 
 
-## `days` of the game go by, a look every `look` of them.
+## `days` of the game go by, a look every `look` of them; the ways home are looked for to the end after each.
 func _go(days: float, look := 0.05) -> void:
 	var left := days
 	while left > 1e-6:
@@ -138,6 +138,13 @@ func _go(days: float, look := 0.05) -> void:
 			clock.time_of_day -= 1.0
 			clock.day += 1
 		yard.step(Yard.EVERY)
+		_find_ways()
+
+
+## The ways home (WayHome) looked for now, to the end: a tick looks at a few cells.
+func _find_ways() -> void:
+	while not yard._seeking.is_empty():
+		yard.look_for_ways()
 
 
 func _roof(x0: int, z0: int, x1: int, z1: int) -> void:
@@ -151,7 +158,7 @@ func _lying(id: String) -> int:
 	for key: Vector2i in w.drops:
 		for d: Array in w.drops[key]:
 			if d[0] == id:
-				n += int(d[3])
+				n += int(d[3].get("n", 1)) if d[3] is Dictionary else int(d[3])
 	return n
 
 

@@ -1,14 +1,26 @@
-# Items of the "Fluff" bundle: the fluff of a tame hare (the "Hare" bundle: it is tamed from the hand, fields tame_food and
-# tame_feeds, a tame one is sheared with a knife once every wool_days days, field wool). Yarn is spun from fluff, from yarn
-# cloth of "Materials" is woven on the "Tools" loom. A separate bundle, so that the hare does not depend on the
-# loom.
+# Items of the "Wool" bundle: the wool of the tame animals and what is made of it. The fluff of a tame hare (the "Hare"
+# bundle: it is tamed from the hand, fields tame_food and tame_feeds) and the wool of a tame sheep (the "Sheep" bundle) are
+# sheared once every wool_days days (field wool), with a knife or with the "Tools" shears. Yarn is spun of either by hand,
+# or more of it at the "Tools" spinning wheel; from yarn cloth of "Materials" is woven on the "Tools" loom and warm clothes
+# are knitted, felt boots are felted of the wool itself. Any of the two makes yarn, mixed too (`groups`: wool). A separate
+# bundle, so that neither the hare nor the sheep depends on the loom. All the wool is pale whatever the sheep's breed: the
+# clothes are dyed (their `cloth`).
 - id: rabbit_fluff
+  groups: [wool]
   title: "[animals.items.rabbit_fluff]"
   description: "[animals.items.rabbit_fluff.about]"
   weight: 0.05
   stack: 50
   model: rabbit_fluff
   icon: rabbit_fluff
+- id: sheep_wool
+  groups: [wool]
+  title: "[animals.items.sheep_wool]"
+  description: "[animals.items.sheep_wool.about]"
+  weight: 0.05
+  stack: 50
+  model: sheep_wool
+  icon: sheep_wool
 - id: wool_yarn
   title: "[animals.items.wool_yarn]"
   description: "[animals.items.wool_yarn.about]"
@@ -27,3 +39,47 @@
   look: poncho
   cloth: ["#d9cfba", "#b5aa92", "#857a64"]
   warmth: 8
+- id: wool_sweater
+  title: "[animals.items.wool_sweater]"
+  description: "[animals.items.wool_sweater.about]"
+  era: core:bone_leather
+  weight: 0.9
+  stack: 1
+  icon: wool_sweater
+  wear_on: body
+  look: wool_sweater
+  cloth: ["#d0c8ba", "#a0968a", "#6f665c"]
+  warmth: 9
+- id: wool_hat
+  title: "[animals.items.wool_hat]"
+  description: "[animals.items.wool_hat.about]"
+  era: core:bone_leather
+  weight: 0.2
+  stack: 1
+  icon: wool_hat
+  wear_on: head
+  look: wool_hat
+  cloth: ["#d0c8ba", "#a0968a", "#6f665c"]
+  warmth: 5
+- id: wool_scarf
+  title: "[animals.items.wool_scarf]"
+  description: "[animals.items.wool_scarf.about]"
+  era: core:bone_leather
+  weight: 0.2
+  stack: 1
+  icon: wool_scarf
+  wear_on: neck
+  look: wool_scarf
+  cloth: ["#d0c8ba", "#a0968a", "#6f665c"]
+  warmth: 3
+- id: felt_boots
+  title: "[animals.items.felt_boots]"
+  description: "[animals.items.felt_boots.about]"
+  era: core:bone_leather
+  weight: 0.8
+  stack: 1
+  icon: felt_boots
+  wear_on: feet
+  look: felt_boots
+  cloth: ["#b4b4b8", "#8a8a92", "#5c5c66"]
+  warmth: 7

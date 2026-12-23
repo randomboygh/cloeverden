@@ -33,10 +33,11 @@ func _find_fires() -> void:
 	if placed != null:
 		# Only those that can scare (Placed.scarers), not every thing set down.
 		for e: Dictionary in placed.scarers:
-			var reach: float = Items.get_item(e.item).get("scares", 0.0)
+			var item := Items.get_item(e.item)
+			var reach: float = item.get("scares", 0.0)
 			if reach > 0.0 and e.get("lit", false):
-				_fires.append([Placed.center(e), reach, false])
-			var birds: float = Items.get_item(e.item).get("scares_birds", 0.0)
+				_fires.append([Placed.center(e), reach, false, item.fire])
+			var birds: float = item.get("scares_birds", 0.0)
 			if birds > 0.0:
 				_scarecrows.append([Placed.center(e), birds * CELL])
 	for who in people:
@@ -46,15 +47,15 @@ func _find_fires() -> void:
 		for id: String in who.lights_held():
 			reach = maxf(reach, Items.get_item(id).get("scares", 0.0))
 		if reach > 0.0:
-			_fires.append([who.position + Vector3(0.0, Body.HEIGHT * CELL * 0.5, 0.0), reach, true])
+			_fires.append([who.position + Vector3(0.0, Body.HEIGHT * CELL * 0.5, 0.0), reach, true, false])
 
 
 ## The fire that keeps animal `a` (of species `spec`) off at `at` (its own place by
 ## default), null for none: the nearest whose reach `at` is within (farther once it
-## flees, FIRE_WARY), when it fears fire (`fire_wariness` 0.5 or more). A hungry flock of
-## meat eaters in winter comes near a light in a hand (BOLD_HUNGER).
+## flees, FIRE_WARY), when it fears fire (`fire_wariness` 0.5 or more; a tame one is used to it: a lamp hangs in its
+## shed, its owner carries a torch; it only keeps out of the flames, _in_flames). A hungry flock of meat eaters in winter comes near a light in a hand (BOLD_HUNGER).
 func _fire_near(a: Animal, spec: Dictionary, at: Variant = null) -> Variant:
-	if _fires.is_empty() or spec.get("fire_wariness", 1.0) < 0.5:
+	if _fires.is_empty() or a.owner >= 0 or spec.get("fire_wariness", 1.0) < 0.5:
 		return null
 	var p: Vector3 = a.pos if at == null else at
 	var bold: bool = a.hunger > BOLD_HUNGER and spec.flock[1] > 1 and "meat" in spec.diet \
@@ -318,7 +319,7 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 			speed = speed * 0.3 if a.climb else 0.0
 		"wander":
 			# Flyers only hop about on the ground, or paddle about on the water.
-			speed *= (0.15 if spec.ashore else 0.1) if spec.flies else 0.3
+			speed *= (0.15 if spec.ashore else 0.1) if spec.flies else STROLL
 		"bait":
 			speed *= 0.4
 		"warn", "bite":

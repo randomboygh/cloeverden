@@ -56,9 +56,10 @@ three colours has no trim, so all of it takes the dye), and the shader shows `dy
 worn picture of a thing with `cloth` must use those key colours for its cloth (`view_sprites_test` checks each such
 picture uses only its slot's keys and no other picture uses any). Icons are recoloured on the CPU
 (`ItemIcons.dyed`: the icon's pixels of the cloth's three colours to the dye's, made once per thing and dye),
-so an icon of a dyeable thing is drawn in its `cloth` colours. The dyes of what others wear come as the 20th
+so an icon of a dyeable thing is drawn in its `cloth` colours (`character_test`). The dyes of what others wear come as the 20th
 field of `PERSON` (index 5; index 19 of the entry `Mirror` makes for `Others`). The shapes of the body's clothes are cut out of the frame's shirt and trousers (`PlayerArt._garments`:
-shirt, coat, tunic, vest, poncho, apron); the hats that are more than the top of the hair (a brim, a dome, a
+shirt, coat, tunic, vest, poncho, apron; the sweater, whose sleeves are a picture of their own over the hands, `Figure.SLEEVES`, and the
+scarf, `_knitted`); the hats that are more than the top of the hair (a brim, a dome, a
 wreath, a bandana, a hood) are drawn by way in `tools/art/player_wear_art.gd` and laid over the head as it bobs. What other players wear comes as the 14th field of `PEOPLE`, their
 looks as the 19th (index 18). The
 figure's layers and works — `content/core/sprites/player.yaml`, the tools' sheets in the hand —

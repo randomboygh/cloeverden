@@ -1,0 +1,9 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: sheep
+  title: "[animals.sounds.sheep]"
+  variants: 4
+  volume: 0.45
+- id: lamb
+  title: "[animals.sounds.lamb]"
+  variants: 3
+  volume: 0.4
