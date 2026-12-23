@@ -5,7 +5,7 @@ thing comes out when it is good, and what has come out is told every week in
 [What's new](README.md#whats-new). What players say changes these plans:
 [Discussions](https://github.com/randomboygh/cloeverden/discussions) is the place for ideas.
 
-Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
+Updated on December 23, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Now
 
@@ -13,13 +13,10 @@ Updated on December 22, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
   by one.
 - 🌋 **A reason to go far.** Finds of their own for the jungle and the gem caves. And rare sights once a year in the
   game: salmon going up the rivers, flocks overhead, a meteorite.
-- 🌱 **An easy first day.** The book tells where to find what you lack.
 - 🎒 **Less housekeeping.** A search lights up the chest that holds what you look for.
-- 🪓 **Less grind.** Tools can be whetted on the way, and crafting goes on while you are away.
 - 🕯️ **A gentler death.** You are shown the way back to your sack, and a server chooses how much a death costs.
-- 🕊️ **Fair play on servers.** A way to hide a player who bothers you.
-- 🏕️ **One world with friends.** The host plays as themselves, your character moves with you to another device, and a
-  world can be handed over to a friend.
+- 🏕️ **One world with friends.** Your character moves with you to another device, and a world can be handed over to a
+  friend.
 - ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers.
 
 ## Next

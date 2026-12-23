@@ -27,6 +27,7 @@ const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
+const WayWords := preload("res://src/client/ui/way_words.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
@@ -918,6 +919,92 @@ func _sack_label(main: Node) -> void:
 	_check(not labels._sack_panel.visible, "a sack of no death tells nothing")
 	main.world.drops[key] = had
 	labels._look()
+
+
+## The way back to one's own sack (backlog 2р item 5; SackWay, SackMarks, SackCard): while it lies off the screen its
+## mark stands at the edge, whole and clear of the HUD's parts on every screen; it hangs over the sack once that is on
+## the screen and is gone beside it. A tap on it opens the sack's card, which puts the mark away; the sack's window on
+## the map brings it back and walks there.
+func _sack_way(main: Node) -> void:
+	var own = main.host.player
+	var hud = main.hud
+	var marks = hud.sack_marks
+	var had := [own.sacks.duplicate(), own.sack_ends.duplicate(), root.size]
+	var here: Vector3 = main.player.position
+	root.size = Vector2i(1280, 720)
+	own.sacks.assign([here + Vector3(61.0, 0.0, -47.0)])
+	own.sack_ends.assign([main.clock.now() + 4.5])
+	own.state_changed.emit()
+	await _frames(6)
+	_check(marks._marks.size() == 1 and hud.sack_way.marked() == [0], "one's own sack has its mark: %s" % [marks._marks.keys()])
+	await _on_screens(main, _sack_mark_here.bind(main))
+	own.sack_lies(0, here + Vector3(5.0, 0.0, 1.0))
+	await _settled(marks)
+	var mark = marks._marks.values()[0]
+	_check(mark.hangs and mark.over and mark.turn == marks.TURNS / 2 and mark.words == [hud.sack_way.far(0)],
+		"on the screen it hangs over the sack, its tip down: %s" % [[mark.hangs, mark.turn, mark.words]])
+	own.sack_lies(0, here + Vector3(1.0, 0.0, 1.0))
+	await _wait_ms(500)
+	_check(marks._marks.is_empty(), "beside the sack there is no mark")
+	own.sack_lies(0, here + Vector3(61.0, 0.0, -47.0))
+	await _wait_ms(500)
+	await _settled(marks)
+	_check(await _tap(marks._marks.values()[0]) and hud.sack.visible, "a tap on the mark opens the sack's card")
+	var answers: Array = hud.sack.card.find_children("*", "Button", true, false)
+	_check(hud.sack.card.sub().text == hud.sack_way.facts(0) and answers.size() == 2, "it says how far and for how long: " + hud.sack.card.sub().text)
+	await _tap(answers[0])
+	await _wait_ms(500)
+	_check(not hud.sack.visible and marks._marks.is_empty() and hud.sack_way.is_off(0), "«Hide the mark» puts it away")
+	var map = hud.map_view
+	map.open()
+	await _frames(3)
+	map.tap(hud.minimap.sack_box(hud.sack_way.cell(0), Rect2(Vector2.ZERO, map.well.size), map.centre, map.zoom()).get_center())
+	await _frames(2)
+	_check(map.editing == -5 and map._popup.visible and map._sign_text.text.ends_with(hud.sack_way.facts(0)) and not map._name.is_visible_in_tree(),
+		"a tap on the sack on the map tells of it: %s" % map._sign_text.text)
+	_check(map._marked.is_visible_in_tree() and not map._marked.button_pressed and await _tap(map._marked) and not hud.sack_way.is_off(0),
+		"its switch brings the mark back")
+	map._walk_there()
+	await _frames(2)
+	_check(main.controls.tap_walk.walking_far() and not map.visible and marks._marks.size() == 1, "«Walk here» walks to the sack")
+	main.controls.tap_walk.stop()
+	await _tap(marks._marks.values()[0])
+	await _tap(hud.sack.card.find_children("*", "Button", true, false)[1])
+	_check(main.controls.tap_walk.walking_far() and not hud.sack.visible, "the card's «Walk to the sack» too")
+	main.controls.tap_walk.stop()
+	own.sacks.assign(had[0])
+	own.sack_ends.assign(had[1])
+	own.state_changed.emit()
+	root.size = had[2]
+	main.player.position = here
+	main.host.place(here)
+	await _frames(6)
+
+
+## The mark of a sack off the screen, on the screen in hand.
+func _sack_mark_here(at: String, main: Node) -> void:
+	var marks = main.hud.sack_marks
+	for words_for: int in [0, 10000]:
+		# With its longer words of the first seconds after a death too.
+		marks._words_till = Time.get_ticks_msec() + words_for
+		await _settled(marks)
+		var m = marks._marks.values()[0]
+		var box := _on_screen(m)
+		var under: Array = main.hud.standing_parts().filter(func(c: Control) -> bool: return _on_screen(c).intersects(box))
+		_check(not m.hangs and _whole(m), "a sack off the screen has its mark at the edge, whole, %s: %s" % [at, box])
+		_check(under.is_empty(), "the mark stands clear of the HUD, %s: %s over %s" % [at, box, under.map(func(c: Control) -> Variant: return c.get_script())])
+	marks._words_till = 0
+
+
+## Waits until the marks of the sacks stand where they are to.
+func _settled(marks) -> void:
+	marks._parts_at = -marks.PARTS_EVERY
+	for m in marks._marks.values():
+		m.looked_at = -marks.LOOK_EVERY
+	await _frames(2)
+	for m in marks._marks.values():
+		m.at = Vector2.INF
+	await _frames(2)
 
 
 ## A sign's window on a touch screen: its buttons act as the finger lifts, and the field keeps
@@ -3313,19 +3400,19 @@ func _book_steps(main: Node) -> void:
 	root.size = Vector2i(600, 1304)
 	await _frames(2)
 	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []})
-	_news({"book/items/steps": "new"})
+	_news({"book/items/where_from": "better"})
 	hud.paint_news()
-	_check(Dot.shown(hud.book_button) == ["new"], "the way to the new block of the book carries a dot")
+	_check(Dot.shown(hud.book_button) == ["better"], "the way to the block of the book better now carries a dot")
 	var book = hud.open_book_at("item", "resources:fiber")
 	await _frames(1)
 	book.close()
-	_check(NewsMarks.under("book") == ["new"], "opened on a card upright, its list hidden, the book has not shown it yet")
+	_check(NewsMarks.under("book") == ["better"], "opened on a card upright, its list hidden, the book has not shown it yet")
 	root.size = Vector2i(1304, 600)
 	await _frames(2)
 	hud.open_book()
 	await _frames(2)
 	var strip: Control = book._steps_box.get_child(0)
-	_check(strip.get_meta("news") == "new", "and its strip is lit the first time it shows")
+	_check(strip.get_meta("news") == "better", "and its strip is lit the first time it shows")
 	var told: Array = book._steps.map(func(s: Dictionary) -> String: return s.item)
 	_check(told.size() == NearestSteps.MOST and told[0] == "materials:cord" and told[1] == "tools:workbench"
 		and book._steps_box.is_visible_in_tree(), "the nearest steps stand over the book's things: %s" % [told])
@@ -3359,6 +3446,76 @@ func _book_steps(main: Node) -> void:
 	_check(made._steps.is_empty() and made._steps_box == null, "with no step left there is no block")
 	made.close()
 	knows.skills.from_dict(learned)
+	knows.from_dict(kept)
+	root.size = was
+	await _frames(2)
+
+
+## A thing missing from a recipe nearly known (backlog 2ш item 3) is a red «?» that tells how it is come by and not what it
+## is: in the row of a nearest step and under the recipe on its card. One a recipe known makes is named there.
+func _book_missing(main: Node) -> void:
+	var hud = main.hud
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
+	root.size = Vector2i(600, 1304)
+	await _frames(2)
+	knows.from_dict({"seen": ["resources:branch"], "known": []})
+	var book = hud.open_book()
+	await _frames(2)
+	var words := func(part: Node) -> Array:
+		return part.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+			return l.is_visible_in_tree() and l.text != "").map(func(l: Label) -> String: return Lang.t(l.text))
+	var way := WayWords.hint("resources:fiber", knows)
+	var rows: Array = book._steps_box.get_children().filter(func(c: Node) -> bool: return c is Button)
+	var row: Array = words.call(rows[0])
+	_check(book._steps[0].item == "core:campfire" and row == [Lang.t(Items.title("core:campfire")), "?", way],
+		"with branches alone the first step is a campfire, its row telling how the thing missing is come by: %s" % [row])
+	rows[0].pressed.emit()
+	await _frames(1)
+	var card: Array = words.call(book.card_box)
+	_check(card.count("?") == 2 and card.count(way) == 1 and not Lang.t(Items.title("resources:fiber")) in card,
+		"the card's recipe has it as a «?», and a line under it tells the same, never the name: %s" % [card])
+	book.close()
+	# The cord's recipe is known now: of what the workbench takes it is named.
+	knows.from_dict({"seen": ["resources:branch", "resources:fiber", "resources:log", "resources:stone"], "known": []})
+	book = hud.open_book_at("item", "tools:workbench")
+	await _frames(1)
+	card = words.call(book.card_box)
+	var cord := Lang.t(Items.title("materials:cord"))
+	var own: Array = book.card_box.find_children("*", "Button", true, false).map(func(b: Button) -> String: return Lang.t(b.text))
+	_check(Lang.f("[step_first]", [cord]) in card and cord in own and not "?" in card,
+		"a thing a recipe known makes is told by its name, and has a row to its own card: %s, %s" % [card, own])
+	# Half of the things may be missing, a line for each.
+	book.close()
+	knows.from_dict({"seen": ["animals:raw_meat", "tools:waterskin_full"], "known": []})
+	book = hud.open_book_at("item", "animals:meat_stew")
+	await _frames(1)
+	card = words.call(book.card_box)
+	var ways := []
+	for id: String in book._recipes_of("animals:meat_stew"):
+		ways.append_array(book._almost[id].map(func(key: String) -> String: return WayWords.hint(key, knows)))
+	_check(ways.size() >= 2 and card.count("?") == 2 * ways.size() and ways.all(func(line: String) -> bool: return card.count(line) == ways.count(line)),
+		"two things missing have a line each under each recipe: %s" % [card])
+	# A row of the list is told as fully as it has room for.
+	var long := WayWords.hint("resources:golden_root", knows)
+	var short := WayWords.hint("resources:golden_root", knows, UiStyle.text_width(long) - 1.0)
+	_check(long.ends_with(")") and long.begins_with(short) and not short.ends_with(")") and short.length() > 5,
+		"with less room the lands go first: %s, %s" % [long, short])
+	book.close()
+	# An early character's: none of these cards asks for more than its column.
+	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord",
+		"tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire", "animals:raw_meat", "tools:waterskin_full"], "known": []})
+	for px: Vector2i in [Vector2i(400, 869), Vector2i(800, 360)]:
+		root.size = px
+		await _frames(2)
+		book = hud.open_book()
+		await _frames(2)
+		var wide: Array = book._almost.keys().filter(func(id: String) -> bool:
+			book.open_card("item", Crafting.get_recipe(id).makes)
+			return book.card_box.get_combined_minimum_size().x > book._card_room())
+		_check(book._almost.size() > 20 and wide.is_empty(), "of %d recipes nearly known no card is wider than its column at %s: %s" % [book._almost.size(), px, wide])
+		book.close()
 	knows.from_dict(kept)
 	root.size = was
 	await _frames(2)
@@ -6591,6 +6748,7 @@ func _run_clear_data() -> void:
 	await _sign_window(main)
 	_nearest_label(main)
 	_sack_label(main)
+	await _sack_way(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)
@@ -6600,6 +6758,7 @@ func _run_clear_data() -> void:
 	await _book_marks(main)
 	await _book_beside_bag(main)
 	await _book_steps(main)
+	await _book_missing(main)
 	await _dots_lead(main)
 	await _book_one_size(main)
 	await _scroll_memory(main)

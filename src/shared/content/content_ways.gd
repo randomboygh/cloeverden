@@ -36,7 +36,7 @@ const LINKS := {
 	"items.opens_to": "gives", "items.opens_or": "gives", "items.casts_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
 	"items.writes_to": "writes", "items.note_to": "writes",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
-	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "creatures.strays_to": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.lays": "gives", "creatures.sheds": "gives", "creatures.dung": "gives", "creatures.mate": "use", "creatures.young": "makes", "creatures.grows_to": "makes", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
+	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "creatures.strays_to": "lives", "creatures.wild_breeds.biome": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.lays": "gives", "creatures.sheds": "gives", "creatures.dung": "gives", "creatures.mate": "use", "creatures.young": "makes", "creatures.grows_to": "makes", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
 	"biomes.trees": "grows", "biomes.bushes": "grows", "biomes.cave_floor": "grows", "biomes.cave_walls": "grows", "biomes.pools": "grows", "biomes.crystals": "grows", "biomes.by_water": "grows", "biomes.ground": "grows", "biomes.ground_below": "grows", "biomes.ground_above": "grows", "biomes.moss": "grows", "biomes.crater": "grows",
@@ -139,6 +139,29 @@ func step() -> bool:
 func to_item(id: String) -> Array:
 	return (sources.get("items/" + id, []) as Array).filter(func(w: Dictionary) -> bool:
 		return not w.via in ["recipe", "craft", "is", "special", "start"])
+
+
+## Whether the world gives item `id` of itself, by whatever way: out of a cell it lays, off a plant or a tree that grows
+## in it, from a beast that lives there, washed up by the sea.
+func given(id: String) -> bool:
+	return to_item(id).any(func(w: Dictionary) -> bool: return in_world(w.from) if w.from != "" else true)
+
+
+## Whether the record of key `key` is in the world as the generator makes it, not only set down or sown by a player.
+func in_world(key: String) -> bool:
+	return (sources.get(key, []) as Array).any(func(w: Dictionary) -> bool: return w.via in ["world", "spawns", "lives"])
+
+
+## The biomes the record of key `key` is found in, their keys; [] for anywhere (or nowhere: see in_world).
+func lands(key: String) -> Array:
+	var out := []
+	for w: Dictionary in sources.get(key, []):
+		# (Every plant of a picture of its own is told to be in the world, its lands besides.)
+		if w.via == "world" and not key.begins_with("plants/"):
+			return []
+		if w.via in ["spawns", "lives"] and w.from.begins_with("biomes/") and not w.from in out:
+			out.append(w.from)
+	return out
 
 
 ## The ways from item `id` to other items (juice ferments into cider, a waterskin is filled, a lamp burns

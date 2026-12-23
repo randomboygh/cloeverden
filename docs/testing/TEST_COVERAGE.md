@@ -33,7 +33,7 @@ ordinary. The goal is what must be covered automatically.
 | System | Importance | Tests | Goal and state |
 |---|---|---|---|
 | Mods, bundles, schemas, ids | К | `content_test` (26), `bundle_system_test` (4), `graph_test` (3), `properties_test` (graph), `validate`, `report` | every check of data comes with a test on broken data; there |
-| The content graph, recipes, stations, eras | К | `graph_test` (the spec's dead ends on test bundles), `properties_test` (random chains against a simple fixed point), `progress_test` | reachability and cycles — yes; there |
+| The content graph, recipes, stations, eras | К | `graph_test` (the spec's dead ends on test bundles), `properties_test` (random chains against a simple fixed point), `book_missing_test` (5: where a thing never had comes from: every thing a recipe may lack has words), `progress_test` | reachability and cycles — yes; there |
 | Crafting and stations in the game | К | `actions_placed_test` (things on cells, stations), `content_test` (recipes), `steps_test` (4: what the knowledge book tells to make next), `progress_test` (every recipe by the game's calls) | every recipe is made in CI; there |
 | The bag, wear, spoiling | К | `character_test` (25), `whetstone_test` (11: a tool sharpened, what is ground off it, by every way it goes), `properties_test` (random additions, takings, moves, sorts, saves) | the count of things and stacks — invariants; there |
 | Saving and loading | К | `store_test`, `save_test` (132 checks: digging, things, the clock, the map, old saves; the loading cancelled twice in one frame, `_cancel_twice`) | a new field of a save — a check in `save_test`; there |
@@ -43,7 +43,7 @@ ordinary. The goal is what must be covered automatically.
 | The character, strengths, skills, body | В | `character_test`, `body_test` (25), `skills_test` (10) | there |
 | Balance: tools × durability × skills, beasts, PvP, stamina, the experience curve, the price of a step, food | В | `balance_test` (10; limits with reasons, `docs/balance/GAME_BALANCE_DESIGN.md`), the tables of `tools/balance_report.gd` | there |
 | Beasts, fishing | В | `wildlife_test` (25), `wildlife_feed_test` (5), `wildlife_herds_test` (4), `progress_test` (hunting each beast with a carcass, each kind of fish) | there |
-| Territories, PvP | В | `territory_test` (21), `peace_test` (11), `server_test` | there |
+| Territories, PvP | В | `territory_test` (21), `peace_test` (11), `fight_log_test` (11), `hidden_test` (6), `server_test` | there |
 | Chunks on screen, frame budgets | В | `mesher_test`, `contact_shadow_test` (the codes of the contact shadow in the meshes), `chunk_job_test` (the scheduler's jobs: ground first, edits during a stream, unloading during a job), `frame_test` | nothing the size of a chunk in one frame; there |
 | Time, weather, ice, storms | О | `clock_test` (the seasons, ice and thin ice, the weather and a desert's own, storms felling trees and breaking branches, wind seeds, fallen fruit, mushrooms, the wash-up, trails), `wildlife_test` (ice holes saved) | there |
 | The picture, shaders | О | `view_test`, `view_*_test` (trees, build, sprites, camera, effects, creatures), `shader_check` (every shader builds on Android's renderer and on the browser's, on Android's into a program that keeps Vulkan's rules; of what it draws only the plants' cards are looked at: none shows a texel outside its own picture), `lint` (the shaders' names, samplers, varyings, branches in texture calls), screenshots by hand | by hand: see below |

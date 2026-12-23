@@ -68,6 +68,8 @@ static func _has_time(peer: Peer, now: float) -> bool:
 ## Counts `seconds` of the server's work to `peer`.
 static func _count_work(peer: Peer, seconds: float) -> void:
 	peer.worked = minf(WORK_MOST, peer.worked + seconds)
+	if peer.account != null:
+		peer.account.work += seconds
 
 ## Keeps message `bytes` of `peer` for its turn (Server._take_waiting); one with too many of
 ## them waiting is put out, and says nothing more.

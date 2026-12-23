@@ -81,6 +81,11 @@ func over(e: Dictionary) -> Array:
 	return [h.gap, h.line] if not h.is_empty() and is_same(h.stores[0], e) else []
 
 
+## Whether the heading of type `type` shows, and with it the way to it at the end of the bag's strip.
+func head_shows(type: String) -> bool:
+	return heads.has(type)
+
+
 ## Whether storage `e` shows, not folded with its type; a search (`searching`) looks into every one.
 func shows(e: Dictionary, searching: bool) -> bool:
 	return searching or is_open(StoreTypes.of(e))
@@ -94,24 +99,26 @@ func is_open(type: String) -> bool:
 ## one the window's buttons work with ({} for none): folded, its picture is lit in place of its strip.
 func refresh(searching: bool, picture: Callable, lit: Dictionary) -> void:
 	for type: String in _ways:
-		var h: Dictionary = heads.get(type, {})
+		_own.show_button(_ways[type], head_shows(type))
+	for type: String in heads:
+		var h: Dictionary = heads[type]
+		h.gap.visible = head_shows(type)
+		h.line.visible = h.gap.visible
+		var on := searching or is_open(type)
 		var done := 0
-		_own.show_button(_ways[type], not h.is_empty())
-		if not h.is_empty():
-			var on := searching or is_open(type)
-			var pictures := {}
-			for e: Dictionary in h.stores:
-				done += ready_in(e).size()
-				var icon: String = picture.call(e)
-				pictures[icon] = e == lit or pictures.get(icon, false)
-			h.line.show_open(on)
-			h.line.tell(str(h.stores.size()))
-			h.line.show_folded({} if on else pictures)
-			h.line.show_done(done)
-			NewsMarks.paint(h.line, "stores/types", "fill")
-			if h.take != null:
-				h.take.disabled = done == 0
+		var pictures := {}
+		for e: Dictionary in h.stores:
+			done += ready_in(e).size()
+			var icon: String = picture.call(e)
+			pictures[icon] = e == lit or pictures.get(icon, false)
+		h.line.show_open(on)
+		h.line.tell(str(h.stores.size()))
+		h.line.show_folded({} if on else pictures)
+		h.line.show_done(done)
+		if h.take != null:
+			h.take.disabled = done == 0
 		_ways[type].get_child(0).visible = done > 0
+		NewsMarks.paint(h.line, "stores/types", "fill")
 
 
 ## The slots of storage `e` a heading's button empties: what is ready there (StoreTypes.ready), but nothing the land

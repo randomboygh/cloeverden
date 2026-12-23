@@ -151,7 +151,10 @@ static func _security_line(e: Dictionary) -> String:
 
 ## A request of the player of `key` looked wrong (Requests.flagged).
 func _on_flagged(what: String, detail: String, key: String) -> void:
-	flag(accounts.get(key), what, detail, 1)
+	var a: Account = accounts.get(key)
+	flag(a, what, detail, 1)
+	if a != null and what == "pace":
+		session.fight_log.note(a.id, a.name, "pace", 1)
 
 ## Tells the hosts online (Protocol.NOTED; the owner who made the server in the game is
 ## one) what happened to player `id` (0: one not let in), but not that player:

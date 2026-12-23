@@ -370,6 +370,7 @@ func _on_welcome(v: Variant) -> void:
 	mods_tries = 0
 	if game.bot == null:
 		ServerList.remember(join_url, str(v.get("title", "")))
+	game.hidden.join()
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:
 		hosted.server.make_host(my_id())

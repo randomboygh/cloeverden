@@ -467,6 +467,18 @@ const ICONS := {
 		"......ww.",
 		".......w.",
 	],
+	# One the player hid (Hidden): a line of chat crossed out.
+	"hidden": [
+		"........nn",
+		".wwwww.nn.",
+		"w.....nn.w",
+		"w.w.wnn.ww",
+		"w...nn...w",
+		".ww.n.www.",
+		"...nn.....",
+		".wnn......",
+		"..n.......",
+	],
 	# Music: two notes under one beam (the settings' «Звук» tab).
 	"music": [
 		"...wwwwww",

@@ -1,6 +1,6 @@
 """Draws the wild cat's sheet, content/animals/cat/sprites/creatures/cat.png.
 
-Drawn by hand (2026-11-08) by the wolf's rules (tools/make_wolf.py): a dark outline, buff
+Drawn by hand (2026-11-08): a dark outline, buff
 grey fur with dark tabby stripes on the back and brow, a cream throat and muzzle, green
 eyes, a pink nose, and a long thick ringed tail with a black tip. Frames 25x16; the head is
 the same size in every view; legs have a thigh, a hock and a paw.

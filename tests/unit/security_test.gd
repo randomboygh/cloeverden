@@ -24,6 +24,7 @@ const PlayerLink := preload("res://src/server/player_link.gd")
 const TestCommands := preload("res://src/server/test_commands.gd")
 const Config := preload("res://src/server/config.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const FightLog := preload("res://src/shared/game/fight_log.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const Books := preload("res://src/shared/game/books.gd")
@@ -70,6 +71,7 @@ func run() -> void:
 	_test_identity()
 	_test_share_of_time()
 	_test_commands()
+	_test_fight_log()
 	_test_cheats_setting()
 	_test_cheats_told()
 	_test_cheats_kept()
@@ -2141,6 +2143,67 @@ func _test_commands() -> void:
 		and net.access.listed_keys["аня"] == Server.kept("k2"), "an old save's keys are kept as their hashes")
 	_check(not net.take_access(net.access.duplicate(true)) and net.role_of(Server.kept("o2")) == Server.ROLE_OWNER,
 		"a save already hashed is taken as it is")
+
+
+## The journal of fights (FightLog, backlog 2щ item 5 and 2э item 4) is the host's: a player gets none of it by a
+## command. What the server notes in it of each player connected: how long they are here, its work their requests took,
+## the steps and the requests it refused them.
+func _test_fight_log() -> void:
+	var p := _socket_player()
+	var s: Session = p[0]
+	var who = p[2]
+	var net := Server.new(s, Config.new(), {})
+	var a := Server.Account.new()
+	a.id = 1
+	a.name = "Вася"
+	a.key = "k1"
+	a.link = p[1].link
+	var peer := Server.Peer.new()
+	peer.ws = WebSocketPeer.new()
+	peer.account = a
+	a.peer = peer
+	net.accounts["k1"] = a
+	_check(["kills", "stats", "kills Вася", "/stats 1"].all(func(line: String) -> bool:
+		return net.command(line, Server.ROLE_PLAYER).contains("owner")), "a player is not shown who killed whom nor anyone's numbers")
+	_check(net.command("kills", Server.ROLE_HOST) == "killed by players: 0 deaths kept" and net.command("stats").begins_with("players in fights: 0"),
+		"a host is, with nothing in them yet")
+	var noted := func(what: String) -> float: return s.fight_log.counts.get(1, {}).get(what, 0)
+	var t := 100.0
+	net._note_fighters(t)
+	net._count_work(peer, 0.5)
+	who.refused_moves += 3
+	net._note_fighters(t + Server.NOTED_EVERY - 1.0)
+	_check(s.fight_log.counts.is_empty(), "the numbers are not taken every frame")
+	net._note_fighters(t + Server.NOTED_EVERY)
+	_check(noted.call("time") == Server.NOTED_EVERY and noted.call("work") == 0.5 and noted.call("steps") == 3, "but every few seconds: %s" % [s.fight_log.counts])
+	who.refused_moves = 1
+	net._note_fighters(t + 2.0 * Server.NOTED_EVERY)
+	_check(noted.call("time") == 2.0 * Server.NOTED_EVERY and noted.call("work") == 0.5 and noted.call("steps") == 3, "each once, and a character made anew takes none back")
+	a.peer = null
+	net._note_fighters(t + 3.0 * Server.NOTED_EVERY)
+	_check(noted.call("time") == 2.0 * Server.NOTED_EVERY, "one who is not connected is not counted")
+	a.peer = peer
+	net._on_flagged("pace", "dig: 2.0 s of work ahead", "k1")
+	net._on_flagged("malformed", "dig", "k1")
+	net._on_flagged("pace", "dig", "nobody")
+	_check(noted.call("pace") == 1 and s.fight_log.counts.size() == 1, "a request that came too fast is, one of another trouble is not")
+	var at := FightLog.unix()
+	s.fight_log.from_saved([
+		{"at": at - 90000, "by": 1, "who": "Вася", "to": 2, "whom": "Боря", "item": "", "cause": "fall", "x": 4, "z": -7, "land": "", "n": 1, "from": at - 90000},
+		{"at": at - 60, "by": 2, "who": "Боря", "to": 1, "whom": "Вася", "item": "tools:wooden_sword", "cause": "", "x": 5, "z": 6, "land": "Лисы", "n": 3, "from": at - 780},
+	], {"1": {"name": "Вася", "killed": 1, "died": 1, "hit": 3, "missed": 1, "steps": 12, "pace": 4, "work": 36.0, "time": 7200.0},
+		"2": {"name": "Боря", "killed": 5}})
+	var lines := net.command("/kills", Server.ROLE_HOST).split("\n")
+	_check(lines.size() == 3 and lines[1].ends_with("Вася (1) killed Боря (2) with bare hands, died of fall in the fight at 4, -7")
+		and lines[2].ends_with("Боря (2) killed Вася (1) with tools:wooden_sword at 5, 6, land of Лисы: 3 in a row in 12 min"), "who, whom, with what, where and how many times in a row: %s" % [lines])
+	lines = net.command("stats").split("\n")
+	_check(lines.size() == 3 and lines[1].begins_with("  Боря (2): killed 5, died 0, hit 0 of 0;")
+		and lines[2] == "  Вася (1): killed 1, died 1, hit 3 of 4 (75%); refused 12 steps, 4 requests too fast; 0.5% of the server's time in 2.0 h",
+		"a line for each player, who killed most first: %s" % [lines])
+	_check(net.command("stats вася").split("\n").size() == 2 and net.command("kills 2").split("\n").size() == 3 and net.command("stats Гоша") == "no such player in the journal: Гоша",
+		"of one player by the name or the number")
+	net.peers.clear()
+	a.peer = null
 
 
 ## Who may cheat on a server by its one setting (Config.cheats, the command «cheats», Server.may_cheat):

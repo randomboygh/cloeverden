@@ -21,6 +21,7 @@ const Places := preload("res://src/shared/game/places.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
+const SackWay := preload("res://src/client/ui/sack_way.gd")
 
 ## UI pixels per map pixel (a map pixel is two by two cells); below one the map
 ## shrinks, so a long walk fits on the screen; the closest parts the marks of things
@@ -62,13 +63,15 @@ var minimap: Minimap
 var markers: Markers
 ## The Main node (where the player is, the clock); null in tools that draw the map alone.
 var game
+## What is known of one's own sacks, set by Hud; null in a map without them.
+var sack_way: SackWay
 ## The column in the middle of the map, in cells.
 var centre := Vector2.ZERO
 var zoom_index := FIRST_ZOOM
 ## A finger plays, not a mouse: the hint's words (HudLayout).
 var touch := false
 ## The marker whose window is open, -1 for a new one at _new_cell, -3 for a sign's text
-## (_sign), -4 for a place discovered (_place), -2 when none is.
+## (_sign), -4 for a place discovered (_place), -5 for one's own sack (_sack_day), -2 when none is.
 var editing := -2
 ## Fingers on the map by index, and how far apart two of them were when the pinch
 ## last changed the zoom.
@@ -125,6 +128,9 @@ var _shared: Button
 var _sign: Array = []
 ## The place discovered whose window is open ([kind, x, z] of Knowledge.places).
 var _place: Array = []
+## The sack whose window is open, by its last day (SackWay.ends), and the check of its mark on the screen.
+var _sack_day := INF
+var _marked: Button
 ## The grid of the markers' pictures (a place keeps its own).
 var _icon_grid: GridContainer
 ## «Идти сюда»: the body walks to the spot of the window open (MarkerWalk).
@@ -251,6 +257,11 @@ func _build_popup() -> void:
 	_shared = Kit.check("[seen_by_the_team]")
 	_shared.toggled.connect(_on_shared)
 	box.add_child(_shared)
+	# One's own sack's mark on the screen (_show_sack).
+	_marked = Kit.check("[mark_on_the_screen]")
+	_marked.visible = false
+	_marked.toggled.connect(_on_marked)
+	box.add_child(_marked)
 	var grid := GridContainer.new()
 	grid.columns = ICON_ROW
 	grid.add_theme_constant_override("h_separation", 2)
@@ -616,7 +627,7 @@ func _hold_step() -> void:
 
 
 ## A tap at `p`: closes the marker's window when one is open, else opens it for the
-## marker whose flag is there, or for a new marker at that spot.
+## marker whose flag is there, for one's own sack, a place or a sign, or for a new marker at that spot.
 func tap(p: Vector2) -> void:
 	if layers.visible:
 		layers.visible = false
@@ -635,6 +646,10 @@ func tap(p: Vector2) -> void:
 			hit = i
 			break
 	if hit < 0:
+		var lies := _sack_at(p)
+		if lies >= 0:
+			_show_sack(lies)
+			return
 		var pl := minimap.place_at(p, Rect2(Vector2.ZERO, well.size), centre, zoom())
 		if not pl.is_empty():
 			_show_place(pl)
@@ -679,6 +694,37 @@ func _show_sign(s: Array) -> void:
 	_place_popup(s[0])
 
 
+## One's own sack (an index of Character.sacks) whose picture is under point `p`, -1 for none.
+func _sack_at(p: Vector2) -> int:
+	if sack_way == null or not minimap.shows("sacks"):
+		return -1
+	for i in sack_way.lying():
+		if minimap.sack_box(sack_way.cell(i), Rect2(Vector2.ZERO, well.size), centre, zoom()).grow(3).has_point(p):
+			return i
+	return -1
+
+
+## Opens the window of one's own sack `i`: how far it lies and for how long, whether its mark stands on the screen
+## (SackMarks) and the walk to it.
+func _show_sack(i: int) -> void:
+	editing = -5
+	_sack_day = sack_way.ends(i)
+	for r in _edit_rows:
+		r.visible = false
+	_shared.visible = false
+	_sign_text.visible = true
+	_sign_text.text = Lang.t("[your_sack]") + "\n" + sack_way.facts(i)
+	_marked.visible = true
+	_marked.show_value(not sack_way.is_off(i))
+	_place_popup(sack_way.cell(i))
+
+
+func _on_marked(on: bool) -> void:
+	var i := sack_way.of_day(_sack_day) if editing == -5 else -1
+	if i >= 0:
+		sack_way.put_off(i, not on)
+
+
 ## Opens the window of place `pl` ([kind, x, z]): where it is, its name, its colour and a bin
 ## that takes it off the maps for good.
 func _show_place(pl: Array) -> void:
@@ -714,6 +760,7 @@ func _light_buttons() -> void:
 
 ## Shows the window by column `cell`, saying where it is and how far.
 func _place_popup(cell: Vector2i) -> void:
+	_marked.visible = editing == -5
 	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
 	_popup_info.text = Lang.f("[x_y_cells_from_you]", [cell.x, cell.y, roundi(away)])
 	_popup.visible = true
@@ -735,6 +782,9 @@ func _cell_edited() -> Vector2i:
 			return _sign[0]
 		-4:
 			return Vector2i(_place[1], _place[2])
+		-5:
+			var i := sack_way.of_day(_sack_day)
+			return sack_way.cell(i) if i >= 0 else _new_cell
 	return markers.list[editing].cell if editing < markers.list.size() else _new_cell
 
 
@@ -748,6 +798,8 @@ func _spot() -> Array:
 			return [cell, (Lang.written(_sign[1]) as String).get_slice("\n", 0).left(Markers.NAME_MOST), null]
 		-4:
 			return [cell, minimap.place_name(_place), null]
+		-5:
+			return [cell, Lang.t("[your_sack]"), null]
 	if editing >= 0 and editing < markers.list.size():
 		var m: Dictionary = markers.list[editing]
 		var color: Color = Markers.COLORS[m.color][1]
@@ -893,6 +945,9 @@ func _draw_top(l: Control) -> void:
 	minimap.draw_places(l, rect, centre, zoom(), true, _place if editing == -4 else [], 0.0, NAME_ZOOM, taken)
 	minimap.draw_markers(l, rect, centre, zoom(), true, editing, 0.0, NAME_ZOOM, taken)
 	minimap.draw_team_markers(l, rect, centre, zoom(), true, 0.0, NAME_ZOOM, taken)
+	if sack_way != null:
+		minimap.draw_sack_words(l, rect, centre, zoom(), sack_way.lying().map(func(i: int) -> Array:
+			return [sack_way.cell(i), Lang.f("[your_sack_far]", [sack_way.far(i)])]), taken)
 	minimap.draw_treasure(l, rect, centre, zoom(), 4)
 	if editing == -1:
 		# The spot a new marker would go.

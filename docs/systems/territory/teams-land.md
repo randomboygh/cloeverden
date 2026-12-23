@@ -44,6 +44,18 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   «Game», `invites_near_only`, which `Team.sync_near_only` tells the server on joining and when it changes), in single
   player it is absent. The names of one's own above their heads and their lines in the chat — in the colour
   `UiStyle.TEAM`; in the chat the button «Nearby» / «Team».
+- A player hidden (queue 2щ item 5, decision 243; the user's pick 2026-12-23): the button «Hide» on their card
+  (`PersonCard`) or the small one at the end of their row on the tab «Team» (`TeamPage._with_hide`, `toggle_hidden`) →
+  `src/client/game/hidden.gd` (`game.hidden`, `Hidden`). Not shown any more: their lines of the chat, to the team too
+  (`Mirror`, the event `heard`; those already in the box go), and the balloon over their head, the gestures they make at
+  others with the whistle's sound (`Hidden.gesture`; what the body does for itself shows: sitting, sneezing, playing), their
+  calls «Сюда» (`called`) and what they ask: invitations, trades, duels (`AskList._seen`), which wait unanswered until
+  their time is up. Their figure, name, blows and marks on the map show as ever, so hiding gives nobody an edge; the name
+  is paler with a crossed-out line of chat before it (`Others.HUSHED`, the icon `hidden`). All of it is done by the player's
+  own game: the server and the one hidden are told nothing. Kept in `user://servers.cfg`, section `hidden`, by the world
+  (`ServerLink.map_name`: whatever the server's address) and the player's number, the last `ServerList.HIDDEN` 100 of a
+  world. The hidden ones who are not in the world stand after the others on the tab, to be shown again. Tests
+  `hidden_test`, `server_test` `_run_hidden`; shot `team-person-hidden`.
 - Teammates on the map: the event `mates` [[[number, name, column]…], [[number, name, column]…]] — all live members of the player's team
   in the world, however far they are (`PlayerLink.mates_now`; at login and when someone moved to another
   column, over a socket no more often than `Server.MATES_EVERY` 0.5 s; outside a team — []). The client holds
