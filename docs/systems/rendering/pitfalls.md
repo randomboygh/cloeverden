@@ -346,13 +346,19 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   or an `||`; a choice between two names or numbers (`half ? a : b`) needs no branch. Work the place out in a line of
   its own before the call. `tools/lint.py` (`shader_branches`) finds it, and `shaders_android` looks over the programs of
   every shader by Vulkan's own rules (`spirv-val`).
-- `world.gdshader` is the longest shader, and on an Adreno 840 (Android, Vulkan) what it draws, the land and the chests,
-  flickers in a view standing still: each frame other groups of exactly 64 pixels, so whole waves (the chip draws 64 pixels
-  at a time), take the sun's shadow for 0, while the trees, the plants and the player beside them stand still. Seen in
-  v0.6.1716 and still in v0.6.1748; no picture made here shows it. The cause is not found yet. It is not the rule above,
-  nor the registers of the chip, of which it held 56 of four numbers where an Adreno keeps 48 (counted by Mesa's
-  compiler for the Adreno, its driver `freedreno`: a measure to compare versions by, not the phone's own count): #1738
-  put both right, 43 are held since, and it flickers as before.
+- On Android a shadow map is read texel by texel through a plain sampler, never by one that compares (`sampler2DShadow`,
+  as the engine asks). On an Adreno 840 with Qualcomm's driver (Vulkan) the comparing sampler answers 0, "in shadow", for
+  whole groups of 64 pixels (the chip draws that many at a time), others each frame, and above all in long shaders: the
+  land and the chests, drawn by the longest, `world.gdshader`, flickered into shadow in a view standing still, seen in
+  v0.6.1716 and v0.6.1748. No picture made here shows it. A probe of 65 shaders and scenes on the phone (2026-12-23), in %
+  of the picture's points that changed: 64 as the engine asks, 64 the same with the level of detail given, 7 by
+  `texelFetch`, 3 by `textureLod` of the four texels through `SAMPLER_NEAREST_CLAMP`, compared by the shader, and 3 with
+  the map not read at all. Mesa's Vulkan gives 0.5 to 0.8 for each of these, so some 2 are left on the phone that are not
+  the sun's shadow; where from is not known. No cure: fewer registers held (#1738), whole precision, one sun instead of
+  two, the land and the things in programs of their own, no arrays, no `discard`, no stencil. The engine's own text is
+  changed for it as the APK is built, `tools/android_patch.py` ([../android.md](../android.md)); a shader of ours that
+  reads a depth map there does it so too. Others met it on the Adreno 8xx with other textures: a sampled read gives
+  wrong texels in some frames, and with Mesa's driver for the chip it is gone.
 - What is held beyond the registers goes through the phone's memory, which is slow, so the longest shaders are to hold
   little. What keeps them there: work a value out where it is used, not at the top of `fragment()`; no
   local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
