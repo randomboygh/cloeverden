@@ -179,6 +179,8 @@ var _state: Label
 var _people: VBoxContainer
 var _log: Label
 var _stop: Button
+## «Перезапустить»: the server apart is of another version of the game.
+var _again: Button
 ## «Запустить сервер» before it runs, shown on «Сервер» only.
 var _start_button: Button = null
 ## «Остановить сервер» asks first.
@@ -888,6 +890,13 @@ func _build_running() -> void:
 	_into = p
 	_state = Kit.note("", 0.0, UiStyle.INK)
 	p.add_child(_state)
+	# One apart from the game that another version of it runs lets this one not in: started again, it is of this version, but
+	# for a world a newer game has saved.
+	var other: bool = _runs_apart() and not node.same()
+	var newer: bool = other and game.link.version_age(node.told) > 0
+	if other:
+		p.add_child(Kit.note(game.link.version_note(node.told) if newer else Lang.f("[server_of_another_version]", [node.told.build]),
+			0.0, UiStyle.DANGER))
 	p.add_child(Kit.caption("[address_for_friends_on_the]"))
 	var addresses := addresses_of(node.config.port)
 	for a: String in addresses:
@@ -939,7 +948,11 @@ func _build_running() -> void:
 	_fights = FightsPage.new()
 	_pages[3].add_child(_fights)
 	NewsMarks.watch(_tabs.get_child(3), "running/fights")
-	box.add_child(_button("[play]", play.emit, true, false))
+	if not other:
+		box.add_child(_button("[play]", play.emit, true, false))
+	elif not newer:
+		_again = _button("[start_it_again]", _start_again, true, false)
+		box.add_child(_again)
 	_stop = _button("[stop_the_server]", Callable(), false, false)
 	box.add_child(_stop)
 	_asks.paint = _paint_stop
@@ -1031,6 +1044,16 @@ func _stop_server() -> void:
 	_stop.disabled = true
 	_stop.text = "[stopping]"
 	game.link.stop_server()
+
+
+## Has a server of this version of the game take over from the one that runs (ServerLink.renew_apart).
+func _start_again() -> void:
+	_stop.disabled = true
+	_again.disabled = true
+	_again.text = "[the_server_is_starting]"
+	# The server is gone for a while, which is no reason to close this window.
+	set_process(false)
+	game.link.renew_apart()
 
 
 func _process(delta: float) -> void:

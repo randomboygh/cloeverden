@@ -56,7 +56,8 @@ func _look(all: bool, stamp: Variant) -> Dictionary:
 	var server = node.server
 	var config = node.config
 	var out := {"title": config.title, "world": node.store.dir, "seed": node.seed_value, "mods": node.mods,
-		"build": Protocol.build_version(), "port": config.port, "bind": config.bind, "password": config.password,
+		"build": Protocol.build_version(), "code": Protocol.code_version(), "merged": Protocol.build_merged(),
+		"protocol": Protocol.VERSION, "port": config.port, "bind": config.bind, "password": config.password,
 		"saved": node.saves != null, "own": str(node.saves.own.get("key", "")) if node.saves != null else "", "online": server.online(),
 		"max_players": config.max_players, "up": (Time.get_ticks_msec() - node.started_ms) / 1000.0, "waits": node.runner.waiting,
 		"stopping": server.stopping}

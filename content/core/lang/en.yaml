@@ -3443,6 +3443,8 @@
 "[apart_from_the_game]": "Apart from the game"
 "[apart_from_the_game_about]": "The server runs by itself, without a window: the game can be closed while friends play on."
 "[the_server_is_starting]": "The server is starting…"
+"[server_of_another_version]": "The server runs another version of the game (%s): yours cannot join it. Start it again; the world and the settings stay."
+"[start_it_again]": "Start it again"
 "[runs_apart_for]": "runs apart from the game · %s"
 "[world_is_waiting]": " · the world waits"
 "[world_waits]": "World waits for players"

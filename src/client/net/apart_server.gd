@@ -12,6 +12,7 @@ extends Node
 
 const Door := preload("res://src/shared/net/door.gd")
 const Knock := preload("res://src/shared/net/knock.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 const ServerNote := preload("res://src/shared/net/server_note.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -152,6 +153,11 @@ static func watch(tree_root: Node) -> void:
 ## Whether a server of its own runs and has said how it stands.
 func up() -> bool:
 	return state == UP and not told.is_empty()
+
+
+## Whether it runs the code of this game: one of another version, left running as the game was updated, lets it not in.
+func same() -> bool:
+	return told.get("code") == Protocol.code_version()
 
 
 ## The folder of the world it plays, "" while none is known.

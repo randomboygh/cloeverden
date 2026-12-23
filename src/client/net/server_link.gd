@@ -231,7 +231,22 @@ func _ready_to_host(values: Dictionary) -> String:
 ## window.
 func host_apart(values: Dictionary) -> void:
 	values = values.duplicate()
-	var player := _ready_to_host(values)
+	_start_apart(values, _ready_to_host(values))
+
+
+## Has a server of this game's version take over from the one apart, which runs another (ApartServer.same: the game was
+## updated meanwhile) and lets it not in: its world and its settings stay.
+func renew_apart() -> void:
+	var values: Dictionary = ApartServer.one.config.shown()
+	values.world = ApartServer.one.world_dir()
+	# As in _ready_to_host: the start scripts may have started that one, on a device that has no key yet.
+	PlayerKey.mine()
+	await stop_apart()
+	if game.is_inside_tree():
+		_start_apart(values, _host_name())
+
+
+func _start_apart(values: Dictionary, player: String) -> void:
 	game.save.flush()
 	game.save.let_go()
 	var server: ApartServer = ApartServer.one
@@ -249,13 +264,17 @@ func host_apart(values: Dictionary) -> void:
 
 ## Starts the game again joined to the server apart from it, as its host, under the player's own name.
 func join_apart() -> void:
-	_join_apart(ServerList.player_name() if ServerList.player_name() != "" else "[host]")
+	_join_apart(_host_name())
 	# After the tap that asked it is over (join_server).
 	game.restart.call_deferred()
 
 
+func _host_name() -> String:
+	return ServerList.player_name() if ServerList.player_name() != "" else "[host]"
+
+
 ## The world asked for is on a server of its own, whose door `knock` stands at: the game goes into it through the server.
-## False when that one is gone, or busy, by now.
+## False when that one is gone by now, busy, or of another version of the game.
 func join_through(knock) -> bool:
 	var node: ApartServer = ApartServer.one
 	if node == null or knock.line == null:
@@ -265,9 +284,10 @@ func join_through(knock) -> bool:
 		await game.get_tree().process_frame
 		if not game.is_inside_tree():
 			return true
-	if node.up():
-		join_apart()
-	return node.up()
+	if not node.up() or not node.same():
+		return false
+	join_apart()
+	return true
 
 
 ## Leaves the server made in the game running as the game is closed: a server apart from it, of the same settings, takes its
@@ -573,21 +593,28 @@ func server_title() -> String:
 	return Protocol.clean_text(str(welcome.get("title", "")), ServerFacts.TITLE_MOST)
 
 
-## Why a server of another version did not let this game in (the refusal `v`), and who of
-## the two is to update: told by when each build was merged, else by the protocols; a
-## server of before the refusal told its version (decision 227) is the older.
+## Which of the two is older, by what a server of another version said of itself (the refusal `v`, or HostDoor's answer):
+## -1 the server, 1 this game, 0 not known. Told by when each build was merged, else by the protocols; a server of before
+## the refusal told its version (decision 227) is the older.
+static func version_age(v: Dictionary) -> int:
+	if not v.get("build") is String:
+		return -1
+	var merged: String = v.get("merged") if v.get("merged") is String else ""
+	var protocol: int = v.get("protocol") if v.get("protocol") is int else Protocol.VERSION
+	if merged != "" and Protocol.build_merged() != "" and merged != Protocol.build_merged():
+		return -1 if merged < Protocol.build_merged() else 1
+	if protocol != Protocol.VERSION:
+		return -1 if protocol < Protocol.VERSION else 1
+	return 0
+
+
+## Why a server of another version did not let this game in (the refusal `v`), and who of the two is to update.
 static func version_note(v: Dictionary) -> String:
 	var mine := Protocol.build_version()
 	var build: Variant = v.get("build")
 	if not build is String:
 		return "[the_server_s_game_is_older]"
-	var merged: String = v.get("merged") if v.get("merged") is String else ""
-	var protocol: int = v.get("protocol") if v.get("protocol") is int else Protocol.VERSION
-	var older := 0  # -1 the server is older, 1 this game is
-	if merged != "" and Protocol.build_merged() != "" and merged != Protocol.build_merged():
-		older = -1 if merged < Protocol.build_merged() else 1
-	elif protocol != Protocol.VERSION:
-		older = -1 if protocol < Protocol.VERSION else 1
+	var older := version_age(v)
 	var theirs := Protocol.clean_text(build, 32)
 	if older < 0:
 		return Lang.line("[the_server_s_game_is_older_s]", [theirs, mine])

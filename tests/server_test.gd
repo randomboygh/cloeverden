@@ -1575,12 +1575,26 @@ func _handed_over(own: String) -> void:
 	var again := _bot("Анна", friend.device, "", HOME)
 	_check(await _until(func() -> bool: return again.reply.done) and again.reply.value.get("ok") == true and again.reply.value.id == friend.reply.value.id
 		and await _until(func() -> bool: return ApartServer.one.told.get("waits") == false), "the friend comes in as before, and it goes on")
+	# The game is of another version from here on, as after an update.
+	Protocol._build_info = {"version": "0.0.2", "code": "another"}
 	menu.fill_page("multi")
+	menu.buttons.server.pressed.emit()
+	_check(await _until(func() -> bool: return menu.setup_screen is HostScreen) and menu.setup_screen._again != null and main.link.join_url == "",
+		"a server that another version of the game runs is not joined: its window tells and starts it again")
+	Protocol._build_info = null
+	var last: int = ApartServer.one.pid
+	menu.setup_screen._again.pressed.emit()
+	main = await _scene_after(main.get_instance_id(), true)
+	menu = main.menu
+	_check(main.ready_to_play and ApartServer.one.up() and ApartServer.one.pid != last and ApartServer.one.plays(own) and ApartServer.one.told.title == "Дача"
+		and main.link.my_id() == 3, "started again by this one, of the same name and world, it is joined: %s" % [[main.link.join_error, main.link.host_error]])
+	menu.close_setup()
 	menu.open_host()
-	_check(await _until(func() -> bool: return menu.setup_screen is HostScreen) and menu.setup_screen._state != null, "its window opens from the menu")
+	_check(menu.setup_screen is HostScreen and menu.setup_screen._again == null, "its window opens from the menu")
 	menu.setup_screen._stop_server()
-	_check(await _until(func() -> bool: return menu.setup_screen == null) and not ApartServer.one.up() and menu.buttons.host.text == "[create_a_server]",
-		"stopped there, the window is gone with it")
+	main = await _scene_after(main.get_instance_id(), false)
+	main.menu.fill_page("multi")
+	_check(not ApartServer.one.up() and main.link.join_url == "" and main.menu.buttons.host.text == "[create_a_server]", "stopped there, the game is off it")
 	_check(not WorldHold.taken(own), "and the world is let go")
 	current_scene = null
 	root.remove_child(main)

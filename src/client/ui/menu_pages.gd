@@ -99,6 +99,14 @@ func _own_server() -> Node:
 	return node if node != null and node.up() and game.link.hosted == null else null
 
 
+## Into it. One of another version of the game lets this one not in: its window says so and starts it again (HostScreen).
+func _into_own() -> void:
+	if _own_server().same():
+		game.link.join_apart()
+	else:
+		open_host()
+
+
 ## A server apart from the game was found, is gone, or its players came or left: the page shown is filled anew.
 func _on_own_server_changed() -> void:
 	if is_open and not loading and setup_screen == null and page_now != "editors":
@@ -166,7 +174,7 @@ func fill_page(page: String) -> void:
 			_caption("[multiplayer]")
 			var hosting: bool = game.link.hosted != null
 			if own != null and not joined:
-				_add_button(_box, "server", "[into_your_server]", game.link.join_apart)
+				_add_button(_box, "server", "[into_your_server]", _into_own)
 				_two_lines("server", Lang.f("[title_players_of]", [own.told.title, own.server.online(), own.told.max_players]))
 			if on_server:
 				_add_button(_box, "server", "[back_to_the_server]", play.bind("multi"))
@@ -618,6 +626,10 @@ func world_taken() -> void:
 	LoadTrace.finish()
 	open()
 	back_to = ""
+	if _own_server() != null and _own_server().plays(game.save.world_dir()):
+		# Not joined, as the server is of another version of the game.
+		open_host()
+		return
 	fill_page("single")
 	_note("[world_played_already]", UiStyle.DANGER)
 	_fit()
