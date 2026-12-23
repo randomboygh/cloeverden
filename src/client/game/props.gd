@@ -1719,10 +1719,10 @@ func _on_lit_changed(e: Dictionary) -> void:
 
 ## The flames of fire `e` (Effects.add_campfire): a campfire with its ring of stones, a
 ## fireplace's in the middle of its hearth, low over its floor; a furnace's where its item's
-## `flame` is in its model, turned with it, the light `light_lift` voxels over them and `light_out` before them.
+## `flame` is in its model, turned with it, the light `light_lift` voxels over them.
 func _add_fire(e: Dictionary) -> void:
 	var hearth := Vector3.INF
-	var light_off := Vector3(0.0, 0.6, 0.0)
+	var lift := 0.6
 	var smoke := Vector3.INF
 	if Placed.is_hearth(e):
 		var item := Items.get_item(e.item)
@@ -1731,11 +1731,11 @@ func _add_fire(e: Dictionary) -> void:
 			hearth = Placed.center(e) + Vector3(0.0, 0.15 - 0.5 * CELL, 0.0)
 		else:
 			hearth = _in_model(e, flame)
-			light_off = _in_model(e, flame + Vector3(0.0, item.get("light_lift", 9.6), item.get("light_out", 0.0))) - hearth
+			lift = item.get("light_lift", 9.6) / 16.0
 		var out: Vector3 = item.get("smoke", Vector3.ZERO)
 		if out != Vector3.ZERO:
 			smoke = _in_model(e, out)
-	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, light_off, smoke)
+	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, lift, smoke)
 	game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
 
 

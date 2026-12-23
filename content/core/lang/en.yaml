@@ -1705,8 +1705,6 @@
 "[field.items.flame.about]": "Where in its model a furnace's flames burn, in voxels"
 "[field.items.light_lift]": "Light height"
 "[field.items.light_lift.about]": "How many voxels over its flames its light hangs"
-"[field.items.light_out]": "Light before it"
-"[field.items.light_out.about]": "How many voxels before its flames its light hangs"
 "[field.items.smoke]": "Smoke at"
 "[field.items.smoke.about]": "Where in its model the smoke of its fire comes out, in voxels (a smokehouse's ridge)"
 "[field.items.hot]": "Hot fuel"
