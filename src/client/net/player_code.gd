@@ -25,6 +25,12 @@ const ASIDE := 16
 ## Days after a code was entered here that a server which has not met its character is asked to say so before it makes a new
 ## one (Protocol.WHY_NEW): it may know them by the other device's key alone.
 const ASKS_DAYS := 30
+## What the character a file of saves brings (of_file) is to this device (meets): the first one here; the one that is here, or
+## that was before its code was changed here; the one that is here, its code changed since on the device of the file; another.
+const FIRST := "first"
+const SAME := "same"
+const LATER := "later"
+const OTHER := "other"
 
 ## What the file (`path`) holds: {"code", "entered" (when it was typed in here, unix seconds; none for this device's own character),
 ## "moves" (the codes given up for it: [public half, signature] each, in base64, the oldest first, CharacterCode.show),
@@ -103,7 +109,12 @@ static func given_up(code: String) -> bool:
 
 ## The codes given up for the player's one, as a server is told them (CharacterCode.show).
 static func moves() -> Array:
-	return _all().get("moves", []).map(func(m: Array) -> Array: return [Marshalls.base64_to_raw(m[0]), Marshalls.base64_to_raw(m[1])])
+	return _raw(_all().get("moves", []))
+
+
+## The moves of the file, `kept`, as a server is told them.
+static func _raw(kept: Array) -> Array:
+	return kept.map(func(m: Array) -> Array: return [Marshalls.base64_to_raw(m[0]), Marshalls.base64_to_raw(m[1])])
 
 
 ## Whether the player's character came here by its code: it is not the device's own.
@@ -177,6 +188,75 @@ static func go_back(i: int, name: String) -> bool:
 	return i >= 0 and i < list.size() and _go_on(list.size() - 1 - i, name)
 
 
+## The character a file of saves brings (SavesFile), as `aside` keeps one, but with the characters set aside there: `pair` is the
+## text of its key pair's file (PlayerKey), `code` that of this one (`path`), "" when the file has none: a game of before
+## protocol 31 wrote the pair alone. {} when it brings none.
+static func of_file(pair: String, code: String) -> Dictionary:
+	var key := PlayerKey.of_text(pair)
+	var json := JSON.new()
+	var out: Dictionary = json.data if code != "" and json.parse(code) == OK and _is_kept(json.data) else {}
+	if out.is_empty() and key != null:
+		out = {"code": CharacterCode.of_device(key)}
+	elif key == null and not out.is_empty() and not out.has("entered"):
+		# The pair it is worked out of is not there: here it is one of another device.
+		out.entered = int(Time.get_unix_time_from_system())
+	if not out.is_empty():
+		out.key = key.save_to_string() if key != null else ""
+	return out
+
+
+## What the character `theirs` (of_file) is to this device: FIRST, SAME, LATER or OTHER, "" for {}. A file cannot say that its
+## character is the one here by a new code: the code of here must have signed it (CharacterCode.before).
+static func meets(theirs: Dictionary) -> String:
+	if theirs.is_empty():
+		return ""
+	if known() == "" and PlayerKey.known() == null:
+		return FIRST
+	var code := mine()
+	if theirs.code == code or given_up(theirs.code):
+		return SAME
+	var mine_name := CharacterCode.name_of(CharacterCode.public_of(key()))
+	var shown := [CharacterCode.public_of(CharacterCode.key_of(theirs.code)), PackedByteArray(), _raw(theirs.get("moves", []))]
+	return LATER if not CharacterCode.before(shown, func(name: String) -> bool: return name == mine_name).is_empty() else OTHER
+
+
+## Takes in the character `theirs` (of_file), called `their_name` there: with `plays` it goes on here and this device's, called
+## `name`, is set aside, else the other way round. The device's key pair goes with the character it came with. One that is
+## here already takes no place of its own; its newer code is this device's from now on (LATER).
+static func bring(theirs: Dictionary, plays: bool, their_name: String, name: String) -> void:
+	var is_what := meets(theirs)
+	if is_what in ["", SAME]:
+		return
+	var now := _all().duplicate(true)
+	if is_what == LATER:
+		now.code = theirs.code
+		now.moves = theirs.moves
+		_kept = now
+		_write()
+		Journal.info("net", "this device's character has the new code of the file taken in")
+		return
+	var next := theirs.duplicate(true)
+	var list: Array = now.get("aside", []).filter(func(a: Dictionary) -> bool: return a.code != next.code)
+	var here := list.map(func(a: Dictionary) -> String: return a.code) + [next.code, now.get("code", "")]
+	# Those set aside there wait here too, before the ones of this device.
+	list = next.get("aside", []).filter(func(a: Dictionary) -> bool: return not a.code in here) + list
+	next.erase("aside")
+	now.erase("aside")
+	if plays:
+		_set_aside(list, now, name)
+		if next.key != "":
+			PlayerKey.put(next.key)
+		next.erase("key")
+		_kept = next
+	else:
+		next.merge({"name": their_name, "until": int(Time.get_unix_time_from_system())}, true)
+		_append(list, next)
+		_kept = now
+	_kept.aside = list
+	_write()
+	Journal.info("net", "the character of the file taken in %s" % ("goes on on this device" if plays else "is set aside"))
+
+
 static func _go_on(at: int, name: String) -> bool:
 	var now := _all().duplicate(true)
 	var list: Array = now.get("aside", [])
@@ -205,9 +285,15 @@ static func _set_aside(list: Array, was: Dictionary, name: String) -> void:
 		# Known to servers by the device's key alone: it comes back to them with its code.
 		was.code = CharacterCode.of_device(pair)
 	was.merge({"key": pair.save_to_string() if pair != null else "", "name": name, "until": int(Time.get_unix_time_from_system())}, true)
-	list.append(was)
+	_append(list, was)
+
+
+## Puts character `a` at the end of `list`, which holds ASIDE of them: the first one entered here goes, for its code is known
+## elsewhere, one of a device's own only when there is no other.
+static func _append(list: Array, a: Dictionary) -> void:
+	list.append(a)
 	while list.size() > ASIDE:
-		list.pop_front()
+		list.remove_at(maxi(0, list.find_custom(func(one: Dictionary) -> bool: return one.has("entered"))))
 
 
 static func _all() -> Dictionary:
@@ -228,9 +314,11 @@ static func _all() -> Dictionary:
 ## Whether `d` has the shape the file has.
 static func _is_kept(d: Variant) -> bool:
 	if not d is Dictionary or not d.get("code") is String or not CharacterCode.is_code(d.code) \
-			or not d.get("moves", []) is Array or not d.get("aside", []) is Array:
+			or not d.get("moves", []) is Array or not d.get("aside", []) is Array or not d.get("key", "") is String \
+			or not typeof(d.get("entered", 0)) in [TYPE_INT, TYPE_FLOAT] or not typeof(d.get("until", 0)) in [TYPE_INT, TYPE_FLOAT]:
 		return false
 	return d.get("moves", []).all(func(m: Variant) -> bool: return m is Array and m.size() == 2 and m[0] is String and m[1] is String) \
+		and CharacterCode.are_moves(_raw(d.get("moves", []))) \
 		and d.get("aside", []).all(func(a: Variant) -> bool: return a is Dictionary and not a.has("aside") and _is_kept(a))
 
 

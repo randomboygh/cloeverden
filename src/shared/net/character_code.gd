@@ -171,9 +171,14 @@ static func show(seal: Seal, key: CryptoKey, moves: Array = [], entered := false
 
 ## Whether `v` has the shape `show` gives.
 static func is_shown(v: Variant) -> bool:
-	return v is Array and v.size() == 5 and is_public(v[0]) and _is_signature(v[1]) and v[2] is Array and v[2].size() <= MOVES \
-		and v[2].all(func(m: Variant) -> bool: return m is Array and m.size() == 2 and is_public(m[0]) and _is_signature(m[1])) \
+	return v is Array and v.size() == 5 and is_public(v[0]) and _is_signature(v[1]) and are_moves(v[2]) \
 		and v[3] is bool and v[4] is bool
+
+
+## Whether `v` has the shape of the codes given up that `show` takes.
+static func are_moves(v: Variant) -> bool:
+	return v is Array and v.size() <= MOVES \
+		and v.all(func(m: Variant) -> bool: return m is Array and m.size() == 2 and is_public(m[0]) and _is_signature(m[1]))
 
 
 ## Whether who sent `shown` over the connection of `seal` holds the code it names.

@@ -12,6 +12,8 @@ const ServerLink := preload("res://src/client/net/server_link.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const OldSaves := preload("res://src/client/old_saves.gd")
 
 ## A code, and who its character is to every server: players hold such codes on paper, so this never changes.
 const CODE := "C70H9F4KXWR2M5T5"
@@ -52,6 +54,7 @@ func run() -> void:
 	_test_met()
 	_test_joining()
 	_test_spoiled_file()
+	_test_file_of_saves()
 	_test_unsaid(from)
 	_new_device()
 	DirAccess.remove_absolute(ServerList.path)
@@ -264,7 +267,8 @@ func _test_aside() -> void:
 	for i in PlayerCode.ASIDE + 3:
 		PlayerCode.take(CharacterCode.make(), "%d" % i)
 	var list := PlayerCode.aside()
-	_check(list.size() == PlayerCode.ASIDE and list[0].name == "%d" % (PlayerCode.ASIDE + 2), "the last ones are kept: %d" % list.size())
+	_check(list.size() == PlayerCode.ASIDE and list[0].name == "%d" % (PlayerCode.ASIDE + 2) and list[-1].name == "0" and list[-2].name == "4",
+		"the last ones are kept, and the device's own, whose code may be known nowhere else: %s" % [list.map(func(a: Dictionary) -> String: return a.name)])
 	_new_device()
 	_check(PlayerCode.take(CODE, "") and PlayerCode.aside().is_empty() and PlayerCode.known() == CODE, "a device that was nobody sets nobody aside")
 
@@ -339,7 +343,8 @@ func _test_joining() -> void:
 ## A file that cannot be read is set aside, and the device's own character comes back with its first code.
 func _test_spoiled_file() -> void:
 	for bad: String in ["", "junk", "[]", "{}", '{"code": "C70H9F4KXWR2M5T4"}', '{"code": 5}', '{"code": "c70h-9f4k-xwr2-m5t5"}',
-			'{"code": "%s", "moves": 5}' % CODE, '{"code": "%s", "moves": [["a"]]}' % CODE, '{"code": "%s", "aside": [{"code": ""}]}' % CODE,
+			'{"code": "%s", "moves": 5}' % CODE, '{"code": "%s", "moves": [["a"]]}' % CODE, '{"code": "%s", "moves": [["YWJj", "YWJj"]]}' % CODE,
+			'{"code": "%s", "entered": {}}' % CODE, '{"code": "%s", "aside": [{"code": ""}]}' % CODE,
 			'{"code": "%s", "aside": [{"code": "%s", "aside": []}]}' % [CODE, CODE]]:
 		_new_device()
 		var pair := PlayerKey.mine()
@@ -352,6 +357,111 @@ func _test_spoiled_file() -> void:
 	PlayerCode.take(CODE, "Аня")
 	PlayerCode.forget()
 	_check(PlayerCode.known() == CODE and PlayerCode.entered(), "one that does is read")
+
+
+## The file of saves (SavesFile) takes the character to another device: at once where the player has been on no server yet,
+## after a question where another one plays; the other one waits aside, its list of servers and its maps with it. `top` holds
+## a folder for each device's user://.
+func _test_file_of_saves() -> void:
+	var top := "user://test_code_file"
+	OldSaves._remove(ProjectSettings.globalize_path(top))
+	var was := [PlayerKey.path, ServerList.path]
+	var on := func(device: String) -> void:
+		DirAccess.make_dir_recursive_absolute(top.path_join(device))
+		PlayerKey.path = top.path_join(device + "/player.key")
+		ServerList.path = top.path_join(device + "/servers.cfg")
+		PlayerCode.forget()
+	var pack := func(device: String) -> String:
+		var job := SavesFile.new()
+		job.pack(top.path_join(device + ".zip"), top.path_join(device), "")
+		while not job.step(1000):
+			pass
+		return top.path_join(device + ".zip")
+	var take := func(zip: String, device: String) -> SavesFile:
+		on.call(device)
+		var job := SavesFile.new()
+		_check(job.take(zip, top.path_join(device), ""), "the file is taken: %s" % job.out.error)
+		while not job.step(1000):
+			pass
+		return job
+	var pair := func() -> String: return Seal.name_of(Seal.public_of(PlayerKey.known()))
+	var map := func(device: String, name: String) -> String: return top.path_join("%s/maps/%s/map/marks.json" % [device, name])
+	# Аня's phone: she changed her code once, and was on a server.
+	on.call("phone")
+	PlayerCode.mine()
+	PlayerCode.change()
+	ServerList.remember("ws://10.0.0.1:7777", "Дача")
+	ServerList.set_player_name("Аня")
+	WorldStore.write_json_at(map.call("phone", "of_phone"), {"format": 1, "saved": 1000})
+	var anya := PlayerCode.known()
+	var phone: String = pair.call()
+	var file: String = pack.call("phone")
+	# A new device: she goes on there as she is.
+	var job: SavesFile = take.call(file, "new")
+	_check(not job.asks() and PlayerCode.known() == anya and PlayerCode.changed() and not PlayerCode.entered() and pair.call() == phone
+		and PlayerCode.aside().is_empty() and ServerList.player_name() == "Аня", "a new device goes on as the character of the file, unasked")
+	_check(FileAccess.file_exists(map.call("new", "of_phone")), "with the maps")
+	PlayerCode.forget()
+	_check(PlayerCode.known() == anya and pair.call() == phone, "it is in the files")
+	# The code changed once more on the phone, and the file taken in again: the new code comes, the one given up does not.
+	on.call("phone")
+	PlayerCode.change()
+	var newer := PlayerCode.known()
+	var second: String = pack.call("phone")
+	job = take.call(second, "new")
+	_check(not job.asks() and PlayerCode.known() == newer and PlayerCode.moves().size() == 2 and PlayerCode.aside().is_empty() and pair.call() == phone,
+		"the same character's newer code comes, unasked")
+	job = take.call(file, "new")
+	_check(not job.asks() and PlayerCode.known() == newer and PlayerCode.aside().is_empty(), "an older file does not bring back the code given up")
+	# Вова's computer: another character, met by servers.
+	for from_file: bool in [false, true]:
+		var pc := "pc_%s" % from_file
+		on.call(pc)
+		var vova := PlayerCode.mine()
+		var computer: String = pair.call()
+		ServerList.remember("ws://10.0.0.2:7777", "Сад")
+		ServerList.set_player_name("Вова")
+		job = take.call(second, pc)
+		_check(job.asks() and Array(job.called()) == ["Аня", "Вова"] and PlayerCode.known() == vova and pair.call() == computer
+			and ServerList.player_name() == "Вова", "another character here: the player is asked, and nothing changes before the answer")
+		job.settle(from_file)
+		PlayerCode.forget()
+		_check(PlayerCode.known() == (newer if from_file else vova) and pair.call() == (phone if from_file else computer)
+			and ServerList.player_name() == ("Аня" if from_file else "Вова") and ServerList.recent().size() == 1
+			and ServerList.recent()[0].title == ("Дача" if from_file else "Сад"), "the one picked goes on with the servers it was on: %s" % from_file)
+		_check(PlayerCode.aside().size() == 1 and PlayerCode.aside()[0].name == ("Вова" if from_file else "Аня") and FileAccess.file_exists(map.call(pc, "of_phone")),
+			"the other one waits aside, the maps are here")
+		_check(PlayerCode.go_back(0, "") and PlayerCode.known() == (vova if from_file else newer) and pair.call() == (computer if from_file else phone)
+			and PlayerCode.changed() == (not from_file) and not PlayerCode.entered(), "and comes back with its key pair")
+		_check(PlayerCode.meets(PlayerCode.of_file("", FileAccess.get_file_as_string(top.path_join("phone/player.code")))) == (PlayerCode.OTHER if from_file else PlayerCode.SAME),
+			"it is known again")
+	# One who only played alone: no server knows them, so there is nothing to ask.
+	on.call("alone")
+	var alone := PlayerCode.mine()
+	job = take.call(second, "alone")
+	_check(not job.asks() and PlayerCode.known() == newer and pair.call() == phone and PlayerCode._all().aside[0].code == alone,
+		"one who has been on no server goes on as the character of the file, unasked")
+	# A file of a game before protocol 31 has the pair alone; one of a device that entered the code before it had a pair, the code alone.
+	DirAccess.remove_absolute(top.path_join("phone/player.code"))
+	job = take.call(pack.call("phone"), "old")
+	_check(PlayerCode.known() == CharacterCode.of_device(PlayerKey.known()) and pair.call() == phone and not PlayerCode.entered(), "a file of before brings the first code")
+	on.call("typed")
+	PlayerCode.take(CODE, "")
+	job = take.call(pack.call("typed"), "bare")
+	_check(PlayerCode.known() == CODE and PlayerCode.entered() and PlayerKey.known() == null, "a code entered comes as one entered")
+	# A stranger's file that says their code follows the one here: only the code of here could sign that.
+	on.call("stranger")
+	PlayerCode.mine()
+	PlayerCode.change()
+	var forged := PlayerCode._all().duplicate(true)
+	on.call("pc_false")
+	forged.moves[0][0] = Marshalls.raw_to_base64(CharacterCode.public_of(PlayerCode.key()))
+	_check(PlayerCode.meets(PlayerCode.of_file("", JSON.stringify(forged))) == PlayerCode.OTHER, "a file cannot say that its code follows the one here")
+	_check(PlayerCode.of_file("junk", "junk") == {} and PlayerCode.of_file("", "") == {} and PlayerCode.meets({}) == "", "junk brings nobody")
+	OldSaves._remove(ProjectSettings.globalize_path(top))
+	PlayerKey.path = was[0]
+	ServerList.path = was[1]
+	PlayerCode.forget()
 
 
 ## The journal goes into a player's reports: no code is in it, nor a key pair, whatever was done above.

@@ -184,6 +184,12 @@ static func player_name() -> String:
 	return str(_read().get_value("player", "name", ""))
 
 
+## The name in the text of another device's such file (SavesFile), "" for none.
+static func name_in(text: String) -> String:
+	var cfg := ConfigFile.new()
+	return str(cfg.get_value("player", "name", "")).left(NAME_MAX) if text != "" and cfg.parse(text) == OK else ""
+
+
 static func set_player_name(name: String) -> void:
 	var cfg := _read()
 	cfg.set_value("player", "name", name)
