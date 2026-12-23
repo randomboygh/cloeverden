@@ -274,6 +274,21 @@ const ART := {
 		".......gf,..",
 		"............",
 	]],
+	# A fish spear (tools/leister): three bone points tied to a wooden shaft.
+	"bone_leister": [["bone", "wood", "cord"], [
+		"......d..,d.",
+		".....c.,,c..",
+		"....c.,,c...",
+		"....b.,c.,,d",
+		"....b.b.,,c.",
+		"....akj.,c..",
+		".....jibb...",
+		"....fi......",
+		"...fe.......",
+		"..fe........",
+		".fe.........",
+		".e..........",
+	]],
 	"fishing_rod": [["iron", "wood", "red", "linen"], [
 		"............",
 		"..........g.",
