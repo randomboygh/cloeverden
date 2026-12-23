@@ -16,6 +16,8 @@ const DIR := "res://shaders"
 const FRAMES := 3
 ## Frames to the end after the last one, for what the renderer builds beside the frames.
 const LAST_FRAMES := 20
+## After how many seconds a program found against Vulkan's rules is looked at once more (_unlawful).
+const AGAIN := 1.0
 ## A shader no renderer builds, drawn first: a run that does not notice it would notice nothing.
 const BROKEN := "shader_type spatial;\nvoid fragment() { ALBEDO = 1; }\n"
 ## A shader that is built with no error into a program against Vulkan's rules (a branch inside a texture call, tools/lint.py
@@ -116,7 +118,7 @@ func _run() -> void:
 		printerr("FAIL: after the last shader: %s" % late[0])
 	if _dump != "":
 		_name_programs("one built late")
-		var unlawful := _unlawful()
+		var unlawful := await _unlawful()
 		if not unlawful.erase("UNLAWFUL"):
 			unlawful["UNLAWFUL"] = "spirv-val finds no fault in a program that has one: this run sees none"
 		for name: String in unlawful:
@@ -208,18 +210,32 @@ func _name_programs(name: String) -> void:
 ## does not look and Mesa draws such a one as it was meant, but a phone's driver may do anything with it: the ground's
 ## was one from v0.6.1696 on, when it flickered on an Adreno 840, and no picture made here showed it.
 func _unlawful() -> Dictionary:
-	var files := _programs.keys()
+	# Mesa writes a program anew for each pipeline built of it, the last of them beside the frames: one looked at in the
+	# middle of that is an empty file, which is against the rules too ("Invalid SPIR-V magic number"). A second later it
+	# is whole again, and one that is wrong is wrong still.
+	var told := _look_over(_programs.keys())
+	await create_timer(AGAIN).timeout
+	told = _look_over(told.keys())
+	var wrong := {}
+	for f: String in told:
+		if not wrong.has(_programs[f]):
+			wrong[_programs[f]] = "%s: %s" % [f, told[f]]
+	return wrong
+
+
+## Those of the programs `files` spirv-val finds a fault in → its first words about it.
+func _look_over(files: Array) -> Dictionary:
 	var told: Array[String] = []
 	told.resize(files.size())
 	var look := func(i: int) -> void:
 		var out := []
 		if OS.execute("spirv-val", ["--target-env", "vulkan1.1", _dump.path_join(files[i])], out, true) != 0:
-			told[i] = "%s: %s" % [files[i], String(out[0]).strip_edges().get_slice("\n", 0)]
+			told[i] = String(out[0]).strip_edges().get_slice("\n", 0)
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(look, files.size(), -1, true))
 	var wrong := {}
 	for i in files.size():
-		if told[i] != "" and not wrong.has(_programs[files[i]]):
-			wrong[_programs[files[i]]] = told[i]
+		if told[i] != "":
+			wrong[files[i]] = told[i]
 	return wrong
 
 
