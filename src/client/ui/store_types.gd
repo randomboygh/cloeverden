@@ -46,7 +46,8 @@ static func parted(stores: Array) -> Array:
 
 
 ## The slots of storage `e` with something it has made, caught or been laid, ready to be taken. What is still worked on
-## is not, nor what is put there for it (what ferments, bait, the bees of a hive: Crafting.put_ins), nor a feeder's grain.
+## is not, nor what is put there for it (what ferments, bait, the bees of a hive: Crafting.put_ins), gone off or not, nor
+## a feeder's grain.
 static func ready(e: Dictionary) -> Array:
 	var out := []
 	if not of(e) in GIVING or Items.get_item(e.item).get("feeder"):
@@ -56,6 +57,7 @@ static func ready(e: Dictionary) -> Array:
 	for r: Dictionary in Crafting.PUTS:
 		if r.at == e.item:
 			put_in[r.makes] = true
+			put_in[Items.rots_to(r.makes)] = true
 			if r.shows != r.makes:
 				comes[r.shows] = true
 	for i in e.items.slots.size():
