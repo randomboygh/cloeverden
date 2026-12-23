@@ -33,10 +33,11 @@ func _find_fires() -> void:
 	if placed != null:
 		# Only those that can scare (Placed.scarers), not every thing set down.
 		for e: Dictionary in placed.scarers:
-			var reach: float = Items.get_item(e.item).get("scares", 0.0)
+			var item := Items.get_item(e.item)
+			var reach: float = item.get("scares", 0.0)
 			if reach > 0.0 and e.get("lit", false):
-				_fires.append([Placed.center(e), reach, false])
-			var birds: float = Items.get_item(e.item).get("scares_birds", 0.0)
+				_fires.append([Placed.center(e), reach, false, item.fire])
+			var birds: float = item.get("scares_birds", 0.0)
 			if birds > 0.0:
 				_scarecrows.append([Placed.center(e), birds * CELL])
 	for who in people:
@@ -46,13 +47,13 @@ func _find_fires() -> void:
 		for id: String in who.lights_held():
 			reach = maxf(reach, Items.get_item(id).get("scares", 0.0))
 		if reach > 0.0:
-			_fires.append([who.position + Vector3(0.0, Body.HEIGHT * CELL * 0.5, 0.0), reach, true])
+			_fires.append([who.position + Vector3(0.0, Body.HEIGHT * CELL * 0.5, 0.0), reach, true, false])
 
 
 ## The fire that keeps animal `a` (of species `spec`) off at `at` (its own place by
 ## default), null for none: the nearest whose reach `at` is within (farther once it
 ## flees, FIRE_WARY), when it fears fire (`fire_wariness` 0.5 or more; a tame one is used to it: a lamp hangs in its
-## shed, its owner carries a torch). A hungry flock of meat eaters in winter comes near a light in a hand (BOLD_HUNGER).
+## shed, its owner carries a torch; it only keeps out of the flames, _in_flames). A hungry flock of meat eaters in winter comes near a light in a hand (BOLD_HUNGER).
 func _fire_near(a: Animal, spec: Dictionary, at: Variant = null) -> Variant:
 	if _fires.is_empty() or a.owner >= 0 or spec.get("fire_wariness", 1.0) < 0.5:
 		return null

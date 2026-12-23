@@ -413,6 +413,17 @@ func _test_lamp() -> void:
 	ewe.owner = -1
 	_check(life._fire_near(ewe, spec) != null, "a wild one is not")
 	ewe.owner = OWNER
+	var fire: Dictionary = placed.put("core:campfire", Vector3i(52, 2, 48))
+	fire.lit = true
+	life._find_fires()
+	var past := Vector3(56.5, 2.0, 48.5) * CELL
+	var to: Vector3 = life.roomy(ewe, past)
+	var off := Placed.center(fire).x - to.x
+	_check(life._fire_near(ewe, spec) == null and to.x > ewe.pos.x and off >= ewe.radius + CELL and off < ewe.radius + 2.0 * CELL,
+		"a campfire does not frighten it either, but it strolls no farther than the flames (%.2f from their middle)" % off)
+	fire.lit = false
+	life._find_fires()
+	_check(life.roomy(ewe, past).distance_to(past) < CELL, "nor stops before one gone out")
 
 
 ## A tame one walks in under a roof with room over its head, on its own level; a wild one keeps out, and none goes through

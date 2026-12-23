@@ -408,8 +408,8 @@ var moved: Array[Animal] = []
 var _turn: Array[Animal] = []
 ## The number the last animal got (Animal.id).
 var _next_id := 0
-## What keeps the animals off now (see _find_fires): [middle, reach in world units,
-## true for a light in a hand], and the seconds until it is looked for again.
+## What keeps the animals off now (see _find_fires): [middle, reach in world units, true for
+## a light in a hand, true for flames on the ground], and the seconds until it is looked for again.
 var _fires: Array = []
 var _fire_timer := 0.0
 ## The scarecrows set down (an item's `scares_birds`), looked for with the fires: [middle, reach in world units].
@@ -645,7 +645,8 @@ func walks_to(a: Animal, to: Vector3) -> float:
 
 
 ## As far toward `to` as animal `a` walks straight with room for its body there (has_room): a sheep by a fence does not
-## stand with its head through it. Where it stands when no place on the way has the room.
+## stand with its head through it. Where it stands when no place on the way has the room. It stops short of a fire
+## burning on the way.
 func roomy(a: Animal, to: Vector3) -> Vector3:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var n := maxi(1, ceili(Vector2(to.x - a.pos.x, to.z - a.pos.z).length() / (CELL * 0.5)))
@@ -654,7 +655,7 @@ func roomy(a: Animal, to: Vector3) -> Vector3:
 	for i in range(1, n + 1):
 		var at := a.pos.lerp(to, float(i) / n)
 		var on := _floor_for(a, spec, at.x, at.z, y)
-		if on <= 0.0 or absf(on - y) > MAX_STEP:
+		if on <= 0.0 or absf(on - y) > MAX_STEP or _in_flames(at, a.radius):
 			break
 		y = on
 		way.append(Vector3(at.x, y, at.z))
@@ -662,6 +663,11 @@ func roomy(a: Animal, to: Vector3) -> Vector3:
 		if has_room(a, way[i]):
 			return way[i]
 	return a.pos
+
+
+## Whether a body of `radius` at `at` stands in a fire that burns on the ground.
+func _in_flames(at: Vector3, radius: float) -> bool:
+	return _fires.any(func(f: Array) -> bool: return f[3] and at.distance_to(f[0]) < radius + CELL)
 
 
 ## Whether the body of animal `a` standing at `at` (its feet) has room on all sides, its `radius` round it: no fence, no

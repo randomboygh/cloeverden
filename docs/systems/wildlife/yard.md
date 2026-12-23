@@ -73,8 +73,8 @@ ways are looked for apart from the rounds, `WAY_LOOKS` 12 cells with every tick 
   roof too. The way is looked for toward the nearest roof first (`_sees_roof`, `WorldData.roofed_floors`): no roof costs
   nothing, an open shed a tick or two, a doorway on the far side of a barn some 40 ticks; one sheep's after another's,
   over floors looked up once for all of them (`Yard.floors`). What comes to stand in the way sends it round anew.
-- **Light.** A tame animal is used to fire: a lamp in its shed or its owner's torch does not frighten it, as it does a
-  wild one (`_fire_near`).
+- **Light.** A tame animal is used to fire: a lamp in its shed, its owner's torch or a campfire does not frighten it, as it does a
+  wild one (`_fire_near`); it only strolls no farther than the flames (`_in_flames`).
 - **Room.** A tame one wanders only to where its body has room on all sides (`Wildlife.roomy`, `has_room`), so it does not
   stand with its head through the fence.
 - **The beast of the night.** While a player within `RAID_NEAR` 24 units is awake, a wild beast of a kind that `raids`,
