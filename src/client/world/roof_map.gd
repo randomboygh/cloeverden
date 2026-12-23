@@ -95,7 +95,6 @@ func prepare(_w = null) -> void:
 	image = Image.create_empty(WRAP, WRAP, false, Image.FORMAT_RGBA8)
 	texture = ImageTexture.create_from_image(image)
 	PixelTextures.set_global("roof_map", texture)
-	PixelTextures.set_global("roof_map_soft", texture)
 	RenderingServer.global_shader_parameter_set("wrap_size", Vector2(WRAP, WRAP) * 0.5)
 	low_image = Image.create_empty(LOW_SIZE, LOW_SIZE, false, Image.FORMAT_RGBA8)
 	low_texture = ImageTexture.create_from_image(low_image)

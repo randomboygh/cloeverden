@@ -180,6 +180,7 @@ func run() -> void:
 	_test_plants_parked()
 	_test_phone()
 	_test_phone_turned()
+	_test_loading()
 	_test_threads()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
@@ -331,6 +332,49 @@ func _test_phone_turned() -> void:
 	none = build.call(0)
 	_check(more > 0 and none == 0 and made.all(_stands.bind(s)), "and turned back for the rest (%d, %d left)" % [more, none])
 	game.player.position.x += 2.0
+	game.ready_to_play = true
+	gen.made.disconnect(s._on_generated)
+	for key: Vector2i in s.chunk_nodes.keys():
+		s.unload_chunk(key)
+
+
+## Behind the loading screen of a browser the session makes what the chunks play starts with need and nothing else, the
+## nearest first, and building gets more of a frame; where threads help both go as before.
+func _test_loading() -> void:
+	var s = ChunkStreamer.new(game)
+	s.threads = false
+	s.phone = true
+	s.load_steps = true
+	game.ready_to_play = false
+	s.prepare(gen)
+	var threads: bool = gen.threads
+	gen.threads = false
+	var corner := home + Vector2i(1, 1)
+	for key in made:
+		gen.stages[key] = WorldGen.SHAPED if key != home and key != corner else WorldGen.TERRAIN
+	_check(s.wanted() == [home, corner] and s.near_first, "the near chunks not made yet, the nearest first: %s" % [s.wanted()])
+	_check(is_equal_approx(s.near_progress(), 1.0 - (9.0 + 4.0) / 36.0), "the strip counts their stages and their meshes: %.3f" % s.near_progress())
+	gen.threads = true
+	_check(s.wanted().is_empty() and not s.near_first, "a worker thread makes the terrain by its own rings")
+	gen.threads = false
+	for key in made:
+		gen.stages[key] = WorldGen.SHAPED
+	_check(s.wanted().is_empty() and s.near_first and is_equal_approx(s.near_progress(), 0.75), "all made, and still nothing else till they are built")
+	for i in CHUNK_STEPS * 12:
+		if s.near_left() == 0:
+			break
+		s.run_jobs(ONE_STEP)
+	s.wanted()
+	_check(not s.near_first and is_equal_approx(s.near_progress(), 1.0), "built: the session goes on by rings")
+	gen.threads = threads
+	var times := [1000, 10000, 100000, 400000, 5000000].map(s._load_time)
+	_check(times == [s.LOAD_BUDGET_US, 40000, s.LOAD_LONG_US, 400000, s.LOAD_MAX_US], "four times the rest of the frame, never too long: %s" % [times])
+	s.unseen = true
+	_check(s._load_time(1000) == s.UNSEEN_BUDGET_US, "more in a frame nobody sees")
+	s.unseen = false
+	s.threads = true
+	times = [1000, 40000, 5000000].map(s._load_time)
+	_check(times == [s.LOAD_BUDGET_US, 40000, s.LOAD_MAX_US], "beside worker threads as long as the rest of the frame: %s" % [times])
 	game.ready_to_play = true
 	gen.made.disconnect(s._on_generated)
 	for key: Vector2i in s.chunk_nodes.keys():

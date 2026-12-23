@@ -287,10 +287,6 @@ roof_map={
 "type": "sampler2D",
 "value": ""
 }
-roof_map_soft={
-"type": "sampler2D",
-"value": ""
-}
 ground_low={
 "type": "sampler2D",
 "value": ""

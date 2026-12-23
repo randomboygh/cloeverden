@@ -16,6 +16,8 @@
   fire or torch shadow each frame, ShadowRefresh);
 - no function a shader calls has a parameter or a local named like one of the shader's uniforms, its
   includes' counted (Android's renderer reads the uniform in its place: shader_name_clashes);
+- no shader declares a texture that repeats (`repeat_enable`): it is read by its texels, wrapped by hand
+  (Qualcomm's driver for the Adreno 8xx reads it without the repeat in some groups of points, REPEATS);
 - no shader reads a texture at a place a ?:, an && or an || works out inside the call's brackets
   (Android's renderer gets a program its driver may draw anything with: shader_branches);
 - the Python tools compile, the shell scripts parse (`bash -n`), the browser test parses
@@ -35,7 +37,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TEXT = {".gd", ".py", ".sh", ".mjs", ".yml", ".yaml", ".md", ".json", ".cfg", ".tscn", ".tres",
+TEXT = {".gd", ".py", ".sh", ".mjs", ".js", ".yml", ".yaml", ".md", ".json", ".cfg", ".tscn", ".tres",
         ".gdshader", ".gdshaderinc", ".godot", ".txt", ".html", ".svg", ".import"}
 # Generated or third-party text (Godot's .import files, the fonts' licence) where trailing
 # spaces and the last newline are not ours to keep; Markdown keeps "  " line breaks.
@@ -46,6 +48,9 @@ MEASURE = re.compile(r"\.get_(?:multiline_)?string_size\(")
 # A line printed by hand in the game's code: the journal does it (docs/systems/logs.md).
 PRINT = re.compile(r"(?<![\w.])(print|printerr|print_rich|printraw)\(")
 RESOURCE = re.compile(r'path="(res://[^"]+)"')
+# A texture declared to repeat: texture() on it needs the repeat of its sampler, and an Adreno 8xx with Qualcomm's driver
+# takes another sampler's settings in some groups of points, others each frame (docs/systems/rendering/pitfalls.md).
+REPEATS = re.compile(r"^[^/\n]*\buniform\b[^/\n]*\brepeat_enable\b", re.M)
 # The samplers a shader may declare, its includes' (common.gdshaderinc) counted, used or
 # not: Godot gives each declared sampler a texture unit from 0, and the Compatibility
 # renderer keeps the top units for its own (scene.glsl `texunit:-2` the sky, `-3` the
@@ -309,6 +314,10 @@ def main() -> int:
         return n + sum(varyings(ROOT / m, seen) for m in INCLUDE.findall(text))
 
     for path in files:
+        if path.suffix in (".gdshader", ".gdshaderinc"):
+            text = path.read_text()
+            for m in REPEATS.finditer(text):
+                bad(path, text.count("\n", 0, m.start()) + 1, "a texture that repeats: take its texels with texelFetch, wrapped by hand, as noise_at does (an Adreno 8xx loses the repeat, REPEATS in tools/lint.py)")
         if path.suffix == ".gdshader":
             n = samplers(path, set())
             if n > MAX_SAMPLERS:
@@ -348,7 +357,7 @@ def main() -> int:
             r = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True)
             if r.returncode != 0:
                 bad(path, 1, f"bash -n: {r.stderr.strip()}")
-        elif path.suffix == ".mjs" and shutil.which("node"):
+        elif path.suffix in (".mjs", ".js") and shutil.which("node"):
             r = subprocess.run(["node", "--check", str(path)], capture_output=True, text=True)
             if r.returncode != 0:
                 bad(path, 1, f"node --check: {r.stderr.strip()}")

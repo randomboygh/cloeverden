@@ -177,7 +177,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   `ShaderWarmup.summary` («Analytics» → «System», after «Loading») and the kept start line tell the warm-up's
   time and programs. Godot's Compatibility renderer builds, at a shader's first draw, its four variants with
   the default specialization (`USE_RADIANCE_MAP`, the sky's), which the game never draws with (no Sky): in the
-  browser `tools/web_patch.py` gives those programs a stub (112 of 184, half the warm-up's WebGL time,
+  browser the page (`tools/web_programs.js`) never has those programs built (112 of 184, half the warm-up's WebGL time,
   2026-12-05); a Sky in an environment would need it off (a stub drawn is a SHADER ERROR). On a PC the engine leaves
   them out of a shader it finds a file of in `user://shader_cache`, even one that holds no program, so
   `ShaderEntries.lay` puts such an entry of 28 bytes there for each of the game's shaders before the first drawing
@@ -194,8 +194,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   out: `ShaderWarmup.night_mix`) are left out ahead (`night_near`: from the sun's time `EVENING` till the morning, or
   before the server's clock came) and built in the game, every frame while a menu or the settings are open, a kind
   every `PACE` while the player stands still `STILL_S` seconds (`CameraRig.idle`) or once the evening comes
-  (`_night_now`): a phone browser's start shorter by their 6.5 s, for a few stops of 0.2-1 s at the first evening
-  where no menu was opened (the user's pick «А+Б», 2026-12-16). A PC and the APK keep what they built, so there the
+  (`_night_now`): a start shorter by their 6.5 s on a phone, for a few stops of 0.2-1 s at the first evening
+  where no menu was opened (the user's pick «А+Б», 2026-12-16; the browser builds all of them beside the world now, the
+  next point). A PC and the APK keep what they built, so there the
   first start since the shaders or the driver changed (`StartTimes.shaders_anew`, never in the browser) builds every
   combination ahead, the night's too, and the loading screen says so in place of its tips
   (`MenuLoading._say_anew`): left to the game they were a dozen stops of up to 5 s in its first minutes
@@ -206,7 +207,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   shown (`_drifts_step`, at the same pace): the first snow costs a few short stops instead of 2-3 s at every
   loading out of winter (2026-12-15). A new kind of fire or a material that appears
   later is added there (the HUD is hidden by the menu at that time, so the interface's elements are on the
-  world's canvas). Without the menu (`skip_setup`) the world is drawn during loading, and the warm-up is
+  world's canvas; the shaders of its windows, `WINDOWS`, on a dot of it each, in a frame of the loading of their own:
+  a knowledge card's stopped a phone's browser for 0.45 s as the book first opened, 2026-12-23). Without the menu (`skip_setup`) the world is drawn during loading, and the warm-up is
   shorter. `update` does not go while `step` goes: until 2026-11-08 with the menu open it went alongside,
   turned the hidden kind into «draw once», and in the browser only the first combination was assembled; the
   rest (without fire, fire's shadow) were assembled in the game — the first camera turn by day cost 140–440 ms
@@ -320,6 +322,30 @@ One-line forms of the rules; the detail is above and in the other pages of this 
 - Silhouettes and the player's x-ray go by the stencil values.
 - Lights with shadows add in sRGB and cost a pass; Compatibility lights a mesh with at most 32 omni
   lights; `toon_light` returns 0 where ATTENUATION is 0.
+- In the browser the shaders are built while the world is made, not after it (`ShaderQueue`, 2026-12-23). A phone's
+  graphics process builds a program after another, 80 of them for 16.4 s (Adreno 840: the ground's lit ones 1 s each,
+  the trees' 0.6, most under 0.15), and nothing makes that shorter but shorter shaders, while the page waits for an
+  answer about each. So as the making of the world begins, `ShaderWarmup.ask` draws the kinds known before any chunk is
+  built, and those the chunks will bring (`ChunkStreamer.make_parts`), under every mix, the night's too, 12 kinds a
+  frame; the page (`tools/web_programs.js`, put into it by `web_patch.py`) tells the engine at once that each program is
+  built, leaves out the draws with it, gives the uniforms numbers of its own and keeps what is set of them, has the
+  browser build the programs one after another, asks WebGL nothing till a fence says all are done, and then does what
+  was kept. The world is ready once the land and the last program are; the warm-up then draws every kind under every mix
+  (the day's alone where the browser draws without a graphics card), as many a frame as it takes (`FEW` at first), its
+  programs found, and what the things of a saved world brought is put off in the same frames and drawn once more.
+  A question to WebGL, or a program built outright, on the way waits for the programs given before (up to `HEAVY`): keep
+  new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
+  gives the engine a frame by a timer then, which is not drawn (`ahead.unseen`) and goes to the chunks
+  (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A kind of thing the loading does not know of is
+  built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
+  world» («Analytics» → «System») tells how it went, `tests/web_programs_test.mjs` plays the page's part with a stand-in
+  for WebGL.
+- A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
+  shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
+  `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the
+  picture, which the engine does not tell apart): the driver drops what stands under a constant that is false. The
+  constant stands in `fragment()`: outside of a function the shader's language does not know `IN_SHADOW_PASS`. What
+  decides whether a point is there at all (the cut, the corners, the snow's shape) stays above it.
 - A new kind of light or a material shown only later goes into `shader_warmup.gd`, or its first draw
   compiles shaders mid-game (100 ms+ on a phone).
 - The material atlas holds 63 materials and barks together (`PixelTextures.MOST_MATERIALS`,
@@ -345,19 +371,25 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   or an `||`; a choice between two names or numbers (`half ? a : b`) needs no branch. Work the place out in a line of
   its own before the call. `tools/lint.py` (`shader_branches`) finds it, and `shaders_android` looks over the programs of
   every shader by Vulkan's own rules (`spirv-val`).
-- On Android a shadow map is read texel by texel through a plain sampler, never by one that compares (`sampler2DShadow`,
-  as the engine asks). On an Adreno 840 with Qualcomm's driver (Vulkan) the comparing sampler answers 0, "in shadow", for
-  whole groups of 64 pixels (the chip draws that many at a time), others each frame, and above all in long shaders: the
-  land and the chests, drawn by the longest, `world.gdshader`, flickered into shadow in a view standing still, seen in
-  v0.6.1716 and v0.6.1748. No picture made here shows it. A probe of 65 shaders and scenes on the phone (2026-12-23), in %
-  of the picture's points that changed: 64 as the engine asks, 64 the same with the level of detail given, 7 by
-  `texelFetch`, 3 by `textureLod` of the four texels through `SAMPLER_NEAREST_CLAMP`, compared by the shader, and 3 with
-  the map not read at all. Mesa's Vulkan gives 0.5 to 0.8 for each of these, so some 2 are left on the phone that are not
-  the sun's shadow; where from is not known. No cure: fewer registers held (#1738), whole precision, one sun instead of
-  two, the land and the things in programs of their own, no arrays, no `discard`, no stencil. The engine's own text is
-  changed for it as the APK is built, `tools/android_patch.py` ([../android.md](../android.md)); a shader of ours that
-  reads a depth map there does it so too. Others met it on the Adreno 8xx with other textures: a sampled read gives
-  wrong texels in some frames, and with Mesa's driver for the chip it is gone.
+- On the Adreno 8xx a picture is read by another's settings. With Qualcomm's driver (Vulkan, seen on an Adreno 840) some
+  groups of 64 or 128 points, which the chip draws at a time, read a picture through the wrong sampler, others each frame:
+  the picture is the right one, its filter, its repeat and its comparing are another's. It strikes long shaders most, so in a
+  view standing still the land and the chests (`world.gdshader`) flickered in blocks, in two ways one after the other:
+  - A shadow map is asked by a sampler that compares (`sampler2DShadow`, the engine's own way). Through one that does not the
+    answer is 0, "in shadow" (v0.6.1716 to v0.6.1748). `tools/android_patch.py` changes the engine's text in the APK
+    ([../android.md](../android.md)) to four plain reads the shader compares itself; a shader of ours that reads a depth map
+    there does it so too. In % of the picture's points that changed on the phone: 64 as the engine asks, 3 so.
+  - A picture that repeats is asked by a sampler that does. Through one that does not every place beyond the picture is its
+    corner: of `cloud_noise` that is 0.55, so blocks of sunny ground lost their patches and lay in a cloud's shade, and as many
+    points flickered under a half clouded sky as before (v0.6.1761). Those 3 % were this under a clear one. So such a picture
+    is read by its texels, wrapped by hand: `texelFetch` asks no sampler. `tools/lint.py` lets no `repeat_enable` in.
+
+  No picture made here shows it by itself. To see what such a block looks like, and that a shader does not mind, let the
+  engine read everything by one sampler: lay `#define SAMPLER_LINEAR_REPEAT SAMPLER_NEAREST_CLAMP` and the like, spaces after
+  them to the same length, over the `SAMPLER_…` declarations in the scene shader's text of a copy of Godot (as `android_patch.py`
+  does with its own), and take the same shot by both. No cure: fewer registers held (#1738), whole precision, one sun instead
+  of two, the land and the things in programs of their own, no arrays, no `discard`, no stencil. Others met it on the
+  Adreno 8xx too, and with Mesa's driver for the chip it is gone.
 - What is held beyond the registers goes through the phone's memory, which is slow, so the longest shaders are to hold
   little. What keeps them there: work a value out where it is used, not at the top of `fragment()`; no
   local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
@@ -414,10 +446,16 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   `grass.gdshader` with a 14th sampler (`trample_map`, #754) shared unit 13 with the shadow atlas and
   the browser drew no grass at all, while the desktop (32 units) and Android (Vulkan) were fine.
   `tools/lint.py` holds every shader to `MAX_SAMPLERS` (13); declare a sampler only one shader reads
-  in that shader, not in `common.gdshaderinc` (`roof_map_soft` is in `world.gdshader`), and one a few
+  in that shader, not in `common.gdshaderinc`, and one a few
   read in an include of its own after `common`: `ground.gdshaderinc` (`heat_map`, `biome_map`,
   `biome_tints`, `print_map`), `lamp_shadows.gdshaderinc` (`light_blocks`), `layers.gdshaderinc`
-  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` and `grass` are at 12).
+  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` is at 11, `grass` at 12).
+- A question to WebGL in a frame's way stops the page till the browser's graphics process has done every call sent
+  before it: `getParameter` of what Chrome does not keep on the page's side (the scissor, blending, the masks;
+  `isEnabled` it does keep), `checkFramebufferStatus`, `readPixels`, `getBufferSubData`. The engine's own page asked one
+  at the end of every frame, before it copied the engine's picture to the canvas; since 2026-12-23 the engine draws to
+  the canvas itself (`tools/web_patch.py` `OWN_PICTURE`) and a frame asks nothing, 13 % shorter in headless Chrome. To
+  look for another: Chrome's trace with the category `gpu`, `CommandBufferHelper::Finish` inside `FireAnimationFrame`.
 - A sprite's sun shadow cast by a card that stands off the drawn one shades the picture itself: grazed by the
   light, points of it a little nearer the light lay a dither over the far half (a wide picture lit from behind
   over its face). Move such a card only along the light (that keeps its shadow on the ground) and below the
