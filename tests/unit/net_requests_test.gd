@@ -768,7 +768,8 @@ func _test_requests_fire() -> void:
 	placed.put_out(fire)
 	host.flush(net)
 	var start: float = Items.get_item(Placed.CAMPFIRE).fuel_start
-	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start, "set_day": fire.set_day}]])
+	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start, "set_day": fire.set_day,
+			"items": fire.items.to_dict()}]])
 		and events.has([Protocol.PROP_LIT, [fire_cell, false]]) and not copy.at(fire_cell).lit,
 		"a fire put out is told to the copy")
 	events.clear()

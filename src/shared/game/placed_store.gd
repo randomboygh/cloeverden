@@ -423,7 +423,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not more.has("set_day") and world != null and world.build_day >= 0:
 		e.set_day = world.build_day
 	_block(e)
-	if e.items != null and chest_items == null:
+	if chest_items == null and Items.is_chest(item):
 		chest_items = e.items
 	things.append(e)
 	_index(e)

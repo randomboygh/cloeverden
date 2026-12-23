@@ -39,7 +39,8 @@ const BIG_STAR := [
 	"...x...",
 ]
 
-## Lights that stay over a place of the world, with that place: [light, world point].
+## Lights that stay over a place of the world, with that place: [light, world point, range, how far before and over it
+## the light shines from (light_before)].
 ## Lights live where the shaders draw (PixelView.shear), so they move when the
 ## camera turns (see reanchor).
 var _anchored := []
@@ -135,17 +136,34 @@ func _curve(values: Array) -> Curve:
 ## Puts omni `light` over world point `p` as the shaders draw it, lighting as far round
 ## it as its range is now (PixelView.light_range), and keeps it so when the view changes.
 func anchor(light: OmniLight3D, p: Vector3) -> void:
-	_anchored.append([light, p, light.omni_range])
+	_anchored.append([light, p, light.omni_range, Vector2.ZERO])
 	light.position = PixelView.shear(p)
 	PixelView.set_light_range(light, PixelView.light_range(light.omni_range))
 
 
 ## Moves anchored `light` to the place `p` (see anchor), the view's shear applied.
 func move_anchor(light: OmniLight3D, p: Vector3) -> void:
+	light.position = PixelView.shear(p)
 	for a: Array in _anchored:
 		if a[0] == light:
 			a[1] = p
-	light.position = PixelView.shear(p)
+			light.position = _seat(a)
+
+
+## Anchored `light` shines from off its place, so that it falls on the near sides and the tops of what hangs round it
+## (Cooking): `before.x` towards the eye, however the view is turned, and `before.y` higher (world units); Vector2.ZERO is
+## the place itself.
+func light_before(light: OmniLight3D, before: Vector2) -> void:
+	for a: Array in _anchored:
+		if a[0] == light and a[3] != before:
+			a[3] = before
+			light.position = _seat(a)
+
+
+## Where the light of anchor `a` stands in the view as it is now.
+static func _seat(a: Array) -> Vector3:
+	var before: Vector2 = a[3]
+	return PixelView.shear(a[1] + Vector3(-PixelView.up.x * before.x, before.y, -PixelView.up.y * before.x))
 
 
 ## Changes how far round its place anchored `light` lights (world units before
@@ -162,7 +180,7 @@ func reanchor() -> void:
 	var kept := []
 	for a: Array in _anchored:
 		if is_instance_valid(a[0]):
-			a[0].position = PixelView.shear(a[1])
+			a[0].position = _seat(a)
 			PixelView.set_light_range(a[0], PixelView.light_range(a[2]))
 			kept.append(a)
 	_anchored = kept
