@@ -62,10 +62,21 @@ BUSHES = {
                                         (4.8, 1.1, 0.85, 0.0, 15.0, 1.2)], amp=0.7, stems=4, foot=1.8, bunch=True),
     'shrub': dict(tint='#33542b', berries=None, share=0.0, style='round', bark=None, small=False, width=19.0,
                   lumps=[(6.6, 0.85, 0.7, 0.0, 8.0, 0.0)], amp=0.9, stems=6, foot=2.0),
+    # the cocoa (backlog 2х item 3, 2026-12-22): a low tree of the jungle's shade, a crown of long hanging leaves (`clump`:
+    # its clumps wider than a bush's) over one bare stem (`trunk`: its radius at the foot and at the fork, px) with its
+    # pods straight on the stem and on the limbs (`pods`: how many on each; PODS)
+    'cocoa': dict(tint='#3d7a34', berries='#e8872a', share=0.0, style='blades', bark='apple_bark', small=False,
+                  width=33.0, clump=4.6, lumps=[(8.0, 0.8, 0.62, -5.0, 38.0, 1.5), (7.6, 0.8, 0.62, 5.2, 36.5, -2.0),
+                                                (7.2, 0.85, 0.62, 0.4, 42.0, 0.6)], amp=0.8, trunk=(2.1, 1.5), pods=(8, 4)),
     'juniper': dict(tint='#2f564a', berries='#50668a', share=0.3, style='frond', bark=None, small=True, light=1.0,
                     floor=2.0, width=17.6, lumps=[(6.8, 0.7, 0.5, 0.0, 4.4, 0.0)], amp=0.5, stems=6, foot=1.2),
 }
-KEYS = ('raspberry', 'currant', 'rosehip', 'blueberry', 'shrub', 'juniper', 'viburnum')
+KEYS = ('raspberry', 'currant', 'rosehip', 'blueberry', 'shrub', 'juniper', 'viburnum', 'cocoa')
+# The cocoa's pods, a drawing each (the last of a bush's POOL): 1 its shine, 0 its middle, 2 its shade; ribbed, pointed
+# at the lower end.
+PODS = [[".1.", "100", "102", "102", ".2."], [".10.", "1002", "1002", "1002", "1022", ".22."],
+        [".0.", "100", "102", "002", ".2."], [".10.", "1002", "1002", "1022", ".22."]]
+POD_LIGHT = {'1': 1.45, '0': 1.0, '2': 0.72}
 TWIG_R = 0.2               # a twig (px): a line a pixel wide (p3d_tubes.cast_view keeps it a pixel)
 BARE_OUTLINE_R = 0.15      # in winter every twig is outlined (p3d_broadleaf.game_wood): a twig a pixel wide is
                            # a line in the outline's tone, as the dead tree's thin twigs
@@ -105,7 +116,7 @@ GROUND_TO = -1.0           # then each one's lower half reaching this far (px, u
 def grounded(spec):
     """The bush's lumps (R, ku, kd, x, y, z) on the ground (GROUND_LOWER, GROUND_TO); the juniper's as they are (its
     fronds' rings are low on its stems)."""
-    if spec['style'] == 'frond':
+    if spec['style'] == 'frond' or 'trunk' in spec:
         return spec['lumps']
     gap = min(y - R * kd for R, ku, kd, x, y, z in spec['lumps'])
     drop = GROUND_LOWER * max(gap, 0.0)
@@ -114,6 +125,16 @@ def grounded(spec):
         y -= drop
         out.append((R, ku, max(kd, (y - GROUND_TO) / R), x, y, z))
     return out
+
+
+def clump_r(spec):
+    """How far (px) a clump's leaves reach from its middle."""
+    return spec.get('clump', CLUMP_R[spec['small']])
+
+
+def leaf_pool(spec):
+    """How many of the bush's POOL drawings are clumps of leaves (a cocoa's last ones are its pods)."""
+    return POOL - (len(PODS) if 'pods' in spec else 0)
 
 
 def body_of(spec, seed, f=1.0):
@@ -183,6 +204,8 @@ def wood_of(spec, body, places, seed):
     group, TWIG_OUT past the body's surface, and a short fork near each end: in winter the bare bush stands as wide
     and high as its leaves did; the stems thin, the twigs TWIG_R (a pixel wide)."""
     import p3d_tubes as PT
+    if 'trunk' in spec:
+        return stem_of(spec, body, seed)
     rng = random.Random(seed * 131 + 17)
     lo, hi = body.yrange()
     P = np.array([p for p, n in places]); N = np.array([unit(n) for p, n in places])
@@ -226,6 +249,52 @@ def wood_of(spec, body, places, seed):
     return tubes
 
 
+def stem_of(spec, body, seed):
+    """The wood of a bush with one stem (`trunk`, the cocoa): the stem, a little crooked, up to its fork just under the
+    crown, from there a limb into the middle of every lump of the crown."""
+    import p3d_tubes as PT
+    rng = random.Random(seed * 131 + 17)
+    lo, _hi = body.yrange()
+    r0, r1 = spec['trunk']
+    fork = np.array([rng.uniform(-1.2, 1.2), lo + 1.0, rng.uniform(-1.2, 1.2)])
+    bend = np.array([rng.uniform(-1.2, 1.2), 0.5 * fork[1], rng.uniform(-1.2, 1.2)])
+    foot = np.array([0.0, -2.0, 0.0])
+    ts = np.linspace(0, 1, 40)[:, None]
+    C = (1 - ts) ** 2 * foot + 2 * (1 - ts) * ts * bend + ts ** 2 * fork
+    wide = np.linspace(r0, r1, len(C)) + 0.9 * np.exp(-np.maximum(C[:, 1], 0.0) / 1.6)
+    tubes = [PT.Tube(C, wide, 'trunk', 3)]
+    for i, l in enumerate(body.lumps):
+        T = np.asarray(l.mid, float)
+        K = np.array([0.6 * T[0] + 0.4 * fork[0], fork[1] + 0.3 * (T[1] - fork[1]), 0.6 * T[2] + 0.4 * fork[2]])
+        L = (1 - ts) ** 2 * fork + 2 * (1 - ts) * ts * K + ts ** 2 * T
+        tubes.append(PT.Tube(L, np.linspace(0.8 * r1, 0.4, len(L)), 'limb', 20 + i))
+    return tubes
+
+
+def pods_of(spec, wood, seed):
+    """The places of a cocoa's pods and the way each looks: round the stem from a hand over the ground to its fork, a
+    golden angle apart, then under the limbs' first halves."""
+    rng = random.Random(seed * 53 + 7)
+    out = []
+    stem, limbs = wood[0], wood[1:]
+    n, m = spec['pods']
+    turn = rng.uniform(0, math.tau)
+    top = float(stem.C[-1][1])
+    for i in range(n):
+        y = 5.0 + (top - 6.0) * (i + rng.uniform(0.3, 0.7)) / n
+        k = int(np.argmin(np.abs(stem.C[:, 1] - y)))
+        a = turn + i * 2.4 + rng.uniform(-0.3, 0.3)
+        way = np.array([math.cos(a), 0.0, math.sin(a)])
+        out.append((stem.C[k] + way * (float(stem.r[k]) + 1.6), way))
+    for i in range(m):
+        lb = limbs[i % len(limbs)]
+        k = int((0.2 + 0.4 * rng.random()) * (len(lb.C) - 1))
+        a = turn + 1.1 + i * 2.4
+        way = unit(np.array([math.cos(a), -0.5, math.sin(a)]))
+        out.append((lb.C[k] + way * (float(lb.r[k]) + 1.6), way))
+    return out
+
+
 class View:
     """The camera at turn deg: the bush's frame -> the view's (x right, y up, z toward the camera) and the screen."""
     def __init__(self, deg):
@@ -255,7 +324,7 @@ def leafy(o):
     spec = BUSHES[key]
     seed = 11 + 7 * v + sum(map(ord, key))
     deg = float(o.get('deg', 0)); view = View(deg)
-    cr = o.get('cr', CLUMP_R[spec['small']])
+    cr = o.get('cr', clump_r(spec))
     body, places = sized(spec, seed, cr, cr * o.get('dk', CLUMP_GAP))
     ramp = ramp_of(spec['tint'])
     bark = [hexc(h) for h in SP.bark_ramp(spec['bark'])]

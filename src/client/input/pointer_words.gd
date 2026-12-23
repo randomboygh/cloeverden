@@ -135,7 +135,7 @@ func _cell_word(cell: Vector3i) -> Array:
 	if not _anywhere and actions.too_far(who, near, t.reach):
 		return ["[too_far_n3]", false]
 	if tree != null and t.tool == "axe":
-		return ["[chop_n2]", true]
+		return ["[too_hard_n2]", false] if actions.too_hard(near, int(t.power)) else ["[chop_n2]", true]
 	if tree != null and t.tool == "hand":
 		return ["[break_off_branches]", true]
 	if m == Mat.LOG and tree != null:

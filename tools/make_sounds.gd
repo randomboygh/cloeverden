@@ -64,6 +64,10 @@ const SOUNDS := {
 	"bell_ring": ["tools/bell", 1, false],
 	# A wind chime rung by the wind (tools/wind_chime, WindChimes).
 	"wind_chime": ["tools/wind_chime", 4, false],
+	# A rubber ball kicked, or striking a wall or the ground (tools/rubber, BallView).
+	"ball_kick": ["tools/rubber", 3, false],
+	# A tall clock striking the hour (tools/mahogany, GardenDecor).
+	"clock_strike": ["tools/mahogany", 1, false],
 	# The hum of a beehive near (plants/beekeeping, Bees).
 	"bees": ["plants/beekeeping", 3, false],
 	# The angry buzz of a wasp nest's swarm (plants/wasp_nest, WaspSwarms).
@@ -774,6 +778,28 @@ func _wind_chime(v: int) -> PackedFloat32Array:
 		b = Synth.mix(b, Synth.normalize(t, 1.0), rng.randf_range(0.5, 1.0), at)
 		at += rng.randf_range(0.12, 0.45)
 	return Synth.fade(Synth.normalize(b, 0.5), 0.001, 0.5)
+
+
+## A rubber ball struck: a dull hollow thump whose pitch falls, a short slap of the skin over it.
+func _ball_kick(_v: int) -> PackedFloat32Array:
+	var hz := rng.randf_range(118.0, 142.0)
+	var fall := func(t: float) -> float: return hz * (1.0 + 0.9 * exp(-t * 38.0))
+	var body := Synth.env(Synth.tone(0.32, fall, [[1.0, 1.0, 0.09], [2.3, 0.28, 0.035], [3.7, 0.1, 0.02]]), 0.002, 0.075)
+	var slap := Synth.env(Synth.bandpass(Synth.white(0.1, rng), rng.randf_range(700.0, 950.0), 0.9), 0.001, 0.014)
+	var b := Synth.mix(Synth.normalize(body, 1.0), Synth.normalize(slap, 1.0), 0.3)
+	return Synth.fade(Synth.normalize(b, 0.7), 0.001, 0.06)
+
+
+## A tall clock's stroke: a small hammer on a coiled gong, a low soft note with the uneven upper ones of a struck rod,
+## ringing long, a slow beat in it, the hammer's felt at the start.
+func _clock_strike(_v: int) -> PackedFloat32Array:
+	var hz := 233.1
+	var b := Synth.tone(4.2, hz, [[1.0, 1.0, 1.5], [2.0, 0.35, 0.9], [2.76, 0.4, 0.7], [5.4, 0.14, 0.3], [8.9, 0.05, 0.12]])
+	b = Synth.mix(b, Synth.tone(4.2, hz * 1.006, [[1.0, 0.5, 1.4]]), 1.0)
+	b = Synth.env(b, 0.004, 30.0)
+	var felt := Synth.env(Synth.lowpass(Synth.white(0.08, rng), 500.0), 0.001, 0.018)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(felt, 1.0), 0.3)
+	return Synth.fade(Synth.normalize(b, 0.55), 0.001, 0.6)
 
 
 func _craft(_v: int) -> PackedFloat32Array:

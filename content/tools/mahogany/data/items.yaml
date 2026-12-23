@@ -1,0 +1,59 @@
+# Items of the "Mahogany" bundle of the "Tools and crafting" mod (backlog 2х item 3): red planks of the jungle's hardest
+# tree ("Plants", the "Jungle trees" bundle), the finest furniture and a canoe of them. Fields are as for the core items
+# (content/core/data/items.yaml), the furniture's as for the "Furniture" bundle, the canoe's as for the "Raft and boat".
+- id: mahogany_planks
+  title: "[tools.items.mahogany_planks]"
+  description: "[tools.items.mahogany_planks.about]"
+  weight: 0.8
+  stack: 50
+  model: mahogany_planks
+  icon: mahogany_planks
+- id: rocking_chair
+  title: "[tools.items.rocking_chair]"
+  description: "[tools.items.rocking_chair.about]"
+  weight: 6.0
+  stack: 1
+  icon: rocking_chair
+  model: rocking_chair
+  prop: rocking_chair
+  furniture: true
+  seat: 3.0
+- id: canopy_bed
+  title: "[tools.items.canopy_bed]"
+  description: "[tools.items.canopy_bed.about]"
+  weight: 30.0
+  stack: 1
+  icon: canopy_bed
+  model: canopy_bed
+  cloth: ["#aedc64", "#7cb440", "#4e8a30"]
+  model_cloth: ["#4c7f5b", "#548c64"]
+  prop: canopy_bed
+  furniture: true
+  bedding: 3.5
+# A clock taller than a man (`strikes`, how far it is heard, cells): a tap tells the hour, by night and under clouds too
+# (a sundial does neither), and it strikes every hour (src/client/game/garden_decor.gd).
+- id: tall_clock
+  title: "[tools.items.tall_clock]"
+  description: "[tools.items.tall_clock.about]"
+  weight: 25.0
+  stack: 1
+  icon: tall_clock
+  model: tall_clock
+  prop: tall_clock
+  furniture: true
+  strikes: 16.0
+# The canoe: narrow, faster than the boat by a third and lighter, one short oar; it carries half as much.
+- id: canoe
+  title: "[tools.items.canoe]"
+  description: "[tools.items.canoe.about]"
+  weight: 7.0
+  stack: 1
+  icon: canoe
+  model: canoe
+  vessel: 1.05
+  windage: 0.3
+  hull: [0.45, 2.5, 0.85]
+  oars: 1
+  cargo: 3
+  cargo_full: 60.0
+  cargo_slow: 0.3

@@ -80,6 +80,7 @@ func _test_requests() -> void:
 	_test_requests_tend()
 	_test_requests_whistle()
 	_test_requests_throw()
+	_test_requests_ball()
 	_test_requests_respawn()
 	_test_requests_nag()
 	_test_requests_repeat()
@@ -1091,6 +1092,41 @@ func _test_requests_throw() -> void:
 	_check(a.inventory.count("resources:stone") == 0 and events.any(func(e: Array) -> bool: return e[0] == Protocol.DROPS and e[1] == [Vector2i(0, 0)])
 		and events.any(func(e: Array) -> bool: return e[0] == Protocol.YOU and e[1].held_back == [at]),
 		"a thing thrown away lies in the chunk the event names, and the bag holds back from it")
+
+
+## Whoever runs into a ball kicks it (Balls, a step of the session): the client is told once where it lay and how it goes
+## off, rolls it by itself (BallView), and once it lies still is told where.
+func _test_requests_ball() -> void:
+	var was: Vector3 = a.at
+	var lay := Vector3i(12, 2, 27)
+	# A ball rolls only over land made whole.
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	placed.put("tools:rubber_ball", lay)
+	host.flush(net)
+	_check(copy.at(lay).get("item", "") == "tools:rubber_ball", "a ball lies there for the client too")
+	events.clear()
+	for i in 12:
+		a.at = Vector3(9.5 + i * 0.3, 2.0, 27.5) * WorldData.CELL
+		s.balls.step(0.05, s.players)
+	host.flush(net)
+	var kicks: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.BALL)
+	_check(kicks.size() == 1 and kicks[0][1][0] == lay and kicks[0][1][1] == placed.ball_rest(lay) and kicks[0][1][2].x > 3.0,
+		"run into, it rolls off, told once: %s" % str(kicks))
+	_check(not events.any(func(e: Array) -> bool: return e[0] in [Protocol.PROP, Protocol.PROP_GONE]) and copy.at(lay).get("item", "") != "",
+		"nothing else is told while it rolls")
+	a.at = was
+	for i in 200:
+		s.balls.step(0.05, s.players)
+	host.flush(net)
+	var now: Array = placed.balls.keys()
+	_check(now.size() == 1 and now[0].x > lay.x and copy.at(lay).is_empty() and copy.at(now[0]).get("item", "") == "tools:rubber_ball"
+		and events.filter(func(e: Array) -> bool: return e[0] in [Protocol.PROP, Protocol.PROP_GONE]).size() == 2,
+		"then that it is gone from there and lies where it stopped: %s" % str(now))
+	placed._remove(placed.balls[now[0]])
+	host.flush(net)
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = false
 
 
 func _test_requests_respawn() -> void:

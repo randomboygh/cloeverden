@@ -16,3 +16,19 @@
   model: bush
   icon: bush_banana
   plant: banana
+# A cocoa pod, off the trunk of its tree by hand in summer and autumn: beans are shelled out of it (the "Cocoa and
+# chocolate" bundle); and the little tree dug out with a shovel, to plant by a house.
+- id: cocoa_pod
+  title: "[plants.items.cocoa_pod]"
+  description: "[plants.items.cocoa_pod.about]"
+  weight: 0.2
+  stack: 30
+  model: cocoa_pod
+  icon: cocoa_pod
+- id: cocoa_bush
+  title: "[plants.items.cocoa_bush]"
+  weight: 2.0
+  stack: 5
+  model: bush
+  icon: cocoa_bush
+  plant: cocoa
