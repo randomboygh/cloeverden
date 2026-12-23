@@ -8,9 +8,11 @@ the phone builds them anew by itself.
 What is changed is how the Mobile renderer reads a shadow map. The engine asks a sampler that compares (sampler2DShadow):
 the chip reads the four texels round the place, compares each with the depth and gives how much of them is lit. On the
 phones of Adreno 8xx with Qualcomm's own driver that answer comes out 0 for whole groups of 64 pixels at once, others each
-frame, in a big shader as the ground's: sunlit ground and chests flickered into shadow in dashes (Adreno 840,
-2026-12-22; other games on the same chips have it too, and with Mesa's driver it is gone). The texels read one by one
-(texelFetch) need no sampler, and the shader compares them itself: the same picture, four reads in place of one.
+frame, in a big shader as the ground's: sunlit ground and chests flickered into shadow. Here the four texels are read one
+by one, each at its middle by a plain sampler, and the shader compares them itself: the same picture, four reads in place
+of one. What an Adreno 840 made of each way in one still scene (2026-12-23), in % of the picture's points that changed: 64
+as the engine asks, 64 the same with the level of detail given, 7 with texelFetch, 3 with the plain sampler, 3 with the
+map not read at all.
 
 It fails when the text is not the one it knows, so an engine upgrade is noticed.
 
@@ -38,14 +40,14 @@ AFTER = b"#endif \n\nhalf get_omni_attenuation("
 ASKED = b"textureProj(sampler2DShadow(%s, shadow_sampler), "
 ASKED_TIMES = {b"shadow": 6, b"shadow_atlas": 2}
 READ = b"""half shadow_at(texture2D map, vec4 at) {
-	ivec2 last = textureSize(sampler2D(map, SAMPLER_NEAREST_CLAMP), 0) - 1;
-	vec2 p = at.xy * vec2(last + 1) - 0.5;
-	ivec2 a = clamp(ivec2(floor(p)), ivec2(0), last);
-	ivec2 b = min(a + 1, last);
-	vec4 near = vec4(texelFetch(sampler2D(map, SAMPLER_NEAREST_CLAMP), a, 0).r,
-			texelFetch(sampler2D(map, SAMPLER_NEAREST_CLAMP), ivec2(b.x, a.y), 0).r,
-			texelFetch(sampler2D(map, SAMPLER_NEAREST_CLAMP), ivec2(a.x, b.y), 0).r,
-			texelFetch(sampler2D(map, SAMPLER_NEAREST_CLAMP), b, 0).r);
+	vec2 size = vec2(textureSize(sampler2D(map, SAMPLER_NEAREST_CLAMP), 0));
+	vec2 p = at.xy * size - 0.5;
+	vec2 a = (floor(p) + 0.5) / size;
+	vec2 b = a + 1.0 / size;
+	vec4 near = vec4(textureLod(sampler2D(map, SAMPLER_NEAREST_CLAMP), a, 0.0).r,
+			textureLod(sampler2D(map, SAMPLER_NEAREST_CLAMP), vec2(b.x, a.y), 0.0).r,
+			textureLod(sampler2D(map, SAMPLER_NEAREST_CLAMP), vec2(a.x, b.y), 0.0).r,
+			textureLod(sampler2D(map, SAMPLER_NEAREST_CLAMP), b, 0.0).r);
 	vec4 lit = vec4(lessThan(near, vec4(min(at.z, 1.0))));
 	p = fract(p);
 	lit.xy = mix(lit.xz, lit.yw, p.x);
