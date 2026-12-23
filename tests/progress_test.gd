@@ -771,8 +771,9 @@ func _place(id: String) -> bool:
 		# A fish trap goes into water a cell deep: a pond dug round a spot off the camp.
 		shifts = [Vector3(0, 0, -14), Vector3(14, 0, 0)]
 	if Placed.rest_of(id) == Placed.ON_TRUNK:
-		# A cup for sap hangs on a tree that has some: one grown off the camp, on the other side of it.
-		shifts = [Vector3(0, 0, 14), Vector3(-14, 0, 0)]
+		# A cup for sap hangs on a tree that has some, one a tree: each on a tree of its own grown off the camp, on the
+		# other side of it.
+		shifts = [Vector3(0, 0, 14), Vector3(0, 0, 22), Vector3(14, 0, 14), Vector3(-14, 0, 0)]
 	if Items.get_item(id).get("banner", false):
 		_claim_camp()
 	for attempt in 2:
@@ -858,6 +859,9 @@ func _sap_tree_by(at: Vector3) -> void:
 	var w = main.session.world
 	var foot := Vector3i(floori(at.x / CELL) + 2, floori(at.y / CELL + 0.01), floori(at.z / CELL))
 	foot.y = w.surface_y(foot.x, foot.z)
+	if w.get_cell(foot.x, foot.y, foot.z) != Mat.AIR:
+		# Water: the camp may lie on a shore.
+		return
 	for i in Trees.SPECIES.size():
 		if Trees.SPECIES[i].sap != "" and main.session.placed.sap_trunks(foot).is_empty():
 			Growth.place(w, foot.x, foot.y, foot.z, i)
