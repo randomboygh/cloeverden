@@ -428,9 +428,10 @@ func _steps() -> Array:
 		"- The recipes alone: what the things take, as if every recipe were open.",
 		"- With the levels: the work for the levels the recipes ask for is done on the way too. A recipe repeated teaches less",
 		"  (×%s each time, down to ×%s) until other recipes come between: after every %d of it here, or never («in a row»)." % [_f(SkillSet.REPEAT_FADE, 2), _f(SkillSet.REPEAT_LEAST, 1), Steps.TENS],
-		"- At a fire: beside a kiln, a forge or a bloomery. Raw things: all that is used up; a bag carries %d kg. Tools worn out: in whole" % roundi(Inventory.WEIGHT_LIMIT),
-		"  tools; a worn one is made again, which is counted.", ""]
-	out.append("| Step | Counted | Gathering | Crafting | At a fire | Building | In all, min | From the start | Raw things, kg (bags) | Tools worn out |")
+		"- In stations: what a kiln, a forge, a bloomery or a rack does by itself with nobody by it, the minutes one slot of it is busy when",
+		"  filled full each time (it has %d at once). No work of the player's, so it is not counted in all." % Items.get_item("tools:kiln").storage,
+		"- Raw things: all that is used up; a bag carries %d kg. Tools worn out: in whole tools; a worn one is made again, which is counted." % roundi(Inventory.WEIGHT_LIMIT), ""]
+	out.append("| Step | Counted | Gathering | Crafting | In stations | Building | In all, min | From the start | Raw things, kg (bags) | Tools worn out |")
 	out.append("|---|---|---|---|---|---|---|---|---|---|")
 	var legs := _legs()
 	for step: String in legs:
@@ -439,7 +440,7 @@ func _steps() -> Array:
 			if ROADS[i][1] and legs[step][1].lessons.is_empty() and legs[step][2].lessons.is_empty():
 				continue
 			var leg: Dictionary = legs[step][i]
-			out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % [step, ROADS[i][0], _min(leg.gather), _min(leg.craft), _min(leg.fire),
+			out.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % [step, ROADS[i][0], _min(leg.gather), _min(leg.craft), _min(leg.alone),
 				_min(leg.build), _min(leg.all), _min(leg.start), _bags(leg.raw), _worn(leg.worn)])
 	out.append("")
 	out.append("### What the levels ask for on the way")
@@ -565,7 +566,7 @@ func _blueprints() -> Array:
 	var out: Array = ["## Ready blueprints: what a building takes", "",
 		"All a blueprint is built of (walls, roof, doors, windows, hearth, lights; not the furniture), made from raw things with the stations",
 		"standing, copper tools (a better one where copper does not take the ore) and no skill. The columns as in «The price of a step».", ""]
-	out.append("| Blueprint | Level | Blocks and things | Raw things, kg (bags) | Gathering | Crafting | At a fire | Building | In all, min |")
+	out.append("| Blueprint | Level | Blocks and things | Raw things, kg (bags) | Gathering | Crafting | In stations | Building | In all, min |")
 	out.append("|---|---|---|---|---|---|---|---|---|")
 	var besides: PackedStringArray = []
 	var all: Array = Blueprints.ALL.duplicate()
@@ -578,7 +579,7 @@ func _blueprints() -> Array:
 		p.give(_set_of("copper"))
 		p.build(r)
 		out.append("| %s | %d | %d | %s | %s | %s | %s | %s | %s |" % [Lang.t(r.title), r.level, p.swings.build, _bags(p.spent.raw),
-			_min(p.spent.gather), _min(p.spent.craft), _min(p.spent.fire), _min(p.spent.build), _min(p.seconds())])
+			_min(p.spent.gather), _min(p.spent.craft), _min(p.spent.alone), _min(p.spent.build), _min(p.seconds())])
 		for id: String in p.elsewhere:
 			besides.append("%s ×%d (%s)" % [_title(id).to_lower(), ceili(p.elsewhere[id]), Lang.t(r.title)])
 	out.append("")
@@ -593,7 +594,7 @@ func _blueprints() -> Array:
 
 func _food() -> Array:
 	var out: Array = ["## Food against hunger", "",
-		"Satiety goes down by %d a game day (%d min of real time at the usual pace of the clock, 10 times slower than the 4-minute one)," % [roundi(Vitals.HUNGER_PER_DAY), roundi(Clock.DAY_LENGTH * 10.0 / 60.0)],
+		"Satiety goes down by %d a game day (%d min of real time at the usual pace of the clock, 10 times slower than the 4-minute one)," % [roundi(Vitals.HUNGER_PER_DAY), roundi(Clock.DAY_LENGTH * Steps.CLOCK / 60.0)],
 		"water by %d, healing %d a day with satiety above %d. A day: how many to eat in a game day so as not to go hungry." % [roundi(Vitals.THIRST_PER_DAY), roundi(Vitals.HEAL_PER_DAY), roundi(Vitals.WELL_FED)], ""]
 	out.append("| Food | Satiety | Heals | Quenches | Weight | Spoils, days | A day | Satiety a kg |")
 	out.append("|---|---|---|---|---|---|---|---|")

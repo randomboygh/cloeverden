@@ -28,7 +28,7 @@ func run() -> void:
 	_test_craft_into_chests()
 	_test_fuel_from_chests()
 	_test_alone_station()
-	_test_batch()
+	_test_laid_into_furnaces()
 	_test_put_in()
 	_test_set_down_anew()
 
@@ -824,7 +824,7 @@ func _test_winter_work() -> void:
 		var chest := placed.put("tools:chest", Vector3i(20, 1, 24))
 		var who := Who.new()
 		who.position = Placed.center(smoke)
-		smoke.items.add_work("animals:smoked_meat", 1, 2.0)
+		smoke.items.lay_work(smoke.items.slots.find(null), ["animals:smoked_meat", 1], {"days": 2.0})
 		barrel.items.add("plants:apple_juice", 1)
 		chest.items.add(food, 1)
 		var near: Array = [who] if by else []
@@ -1239,8 +1239,8 @@ func _test_alone_station() -> void:
 		"what is not ready is not taken out")
 	rack.items.add("animals:jerky", 2)
 	_check(rack.items.slots[at][1] == 3 and rack.items.count("animals:jerky") == 2, "a jerky put in by hand does not join the work")
-	var days := shop.alone_days(jerky)
-	_check(days > 0.05 and days < 1.0, "the work takes some game hours: %.2f days" % days)
+	var days := shop.left_days(jerky, {}, 3)
+	_check(days > 0.05 and days < shop.alone_days(jerky), "the work takes some game hours, less than a full slot's: %.2f days" % days)
 	# The character walks far away: the work goes on.
 	who.position = Vector3(5.5, 2.0, 5.5) * WorldData.CELL
 	placed.spoil(days * 0.5, false)
@@ -1256,11 +1256,11 @@ func _test_alone_station() -> void:
 	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
 	for i in rack.items.slots.size():
 		if rack.items.slots[i] == null:
-			rack.items.add_work("animals:raw_meat", 1, 1.0)
+			rack.items.lay_work(i, ["animals:raw_meat", 1], {"days": 1.0})
 	_check(shop.why_not(jerky) != "" and shop.start(jerky) == 0, "a rack with no slot free takes no work: %s" % Lang.t(shop.why_not(jerky)))
 	# A smokehouse smokes only while it burns.
 	var smoke := placed.put("animals:smokehouse", Vector3i(22, 2, 19))
-	smoke.items.add_work("animals:smoked_meat", 2, 0.1)
+	smoke.items.lay_work(0, ["animals:smoked_meat", 2], {"days": 0.1})
 	smoke.lit = false
 	placed.spoil(0.2, false)
 	_check(smoke.items.works.size() == 1 and smoke.items.count("animals:smoked_meat") == 0, "a cold smokehouse smokes nothing")
@@ -1269,49 +1269,46 @@ func _test_alone_station() -> void:
 	_check(smoke.items.works.is_empty() and smoke.items.count("animals:smoked_meat") == 2, "lit, it smokes")
 
 
-## A kiln, a forge and a bloomery (an item's `batch`; decision 237, backlog 2ф item 1) are worked
-## at standing by them as ever, and take a batch when asked (Workshop.AS_BATCH): it is left in
-## their slots and goes on while they burn, whatever the season, faster with bellows.
-func _test_batch() -> void:
+## A kiln, a forge and a bloomery work by themselves as a drying rack does (an item's `alone`; decision 273): what is
+## asked for in the craft tab is laid into their slots and goes on while they burn, whatever the season, faster with
+## bellows, and nobody stands by it.
+func _test_laid_into_furnaces() -> void:
 	var w := _flat(48)
 	var placed := _placed(w)
 	var who := Who.new()
 	var brick := Crafting.get_recipe("tools:brick")
 	_check(["tools:kiln", "tools:forge", "tools:bloomery"].all(func(id: String) -> bool:
-			return Items.is_station(id) and not Items.is_chest(id) and Items.batch(id) > 0.0 and Items.alone(id) == 0.0)
-		and Items.batch("tools:drying_rack") == Items.alone("tools:drying_rack") and Items.batch("tools:workbench") == 0.0
-		and Items.batch("tools:chest") == 0.0, "a kiln, a forge and a bloomery take a batch, and are stations, no chests")
-	_check(Workshop.takes_batch(brick) and not Workshop.works_alone(brick)
-		and not Workshop.takes_batch(Crafting.get_recipe("animals:jerky")) and not Workshop.takes_batch(Crafting.get_recipe("tools:stone_axe")),
-		"a brick is fired standing by the kiln or as a batch; jerky dries only by itself, an axe is made only by hand")
+			return Items.is_station(id) and not Items.is_chest(id) and Items.alone(id) > 0.0)
+		and Items.alone("tools:workbench") == 0.0 and Items.alone("tools:chest") == 0.0, "a kiln, a forge and a bloomery work by themselves, and are stations, no chests")
+	_check(Workshop.works_alone(brick) and Workshop.works_alone(Crafting.get_recipe("animals:jerky")) and not Workshop.works_alone(Crafting.get_recipe("tools:stone_axe")),
+		"bricks and jerky are made by themselves, an axe only by hand")
 	var kiln := placed.put("tools:kiln", Vector3i(20, 1, 20), {"fuel": 3000.0})
 	who.position = Placed.center(kiln) + Vector3(0.0, 0.0, 1.0)
 	var shop := Workshop.new(who, placed, Rules.new())
 	var need: int = brick.needs.values()[0]
 	var clay: String = brick.needs.keys()[0]
-	who.inventory.add(clay, 60 * need)
-	# Standing by it: queued, as before it had slots.
-	_check(shop.stations().has("tools:kiln") and shop.start(brick, 2) == 2 and shop.queue.jobs.size() == 2 and kiln.items.works.is_empty(),
-		"two bricks asked as ever are queued")
-	for i in 2:
-		shop.update(shop.time_of(brick) + 0.1)
-	_check(who.inventory.count(brick.makes) == 2 * int(brick.count) and shop.queue.jobs.is_empty(), "and made standing by the kiln")
-	# A batch: the materials are taken now, the queue stays free.
+	who.inventory.add(clay, 58 * need)
+	# The materials are taken now, the queue stays free.
 	var had: int = who.inventory.count(clay)
-	_check(shop.start(brick, 30, "", Workshop.AS_BATCH) == 30 and shop.queue.jobs.is_empty() and who.inventory.count(clay) == had - 30 * need,
-		"thirty left as a batch take their clay at once and queue nothing")
+	_check(shop.stations().has("tools:kiln") and shop.start(brick, 30) == 30 and shop.queue.jobs.is_empty() and who.inventory.count(clay) == had - 30 * need,
+		"thirty bricks asked for take their clay at once and queue nothing")
 	var size: int = Items.stack_size(brick.makes)
 	_check(kiln.items.works.size() == ceili(30.0 * int(brick.count) / size) and kiln.items.count(brick.makes) == 0
 		and shop.stock().count(brick.makes) == who.inventory.count(brick.makes), "they lie in the kiln's slots, not ready, not counted")
+	_check(shop.getting_ready() == {brick.makes: 30 * int(brick.count)} and shop.getting_ready(true) == shop.getting_ready() and shop.queued_any({brick.makes: 1}),
+		"but known to be getting ready: %s" % [shop.getting_ready()])
 	var days := shop.alone_days(brick)
-	_check(is_equal_approx(days, float(brick.time) * Items.batch("tools:kiln") / Clock.DAY_LENGTH) and is_equal_approx(shop.left_days(brick), days),
-		"however many, a batch takes the recipe's time so many times over: %.3f days" % days)
+	_check(is_equal_approx(days, float(brick.time) * Items.alone("tools:kiln") / Clock.DAY_LENGTH) and is_equal_approx(shop.left_days(brick), days),
+		"a full slot takes the recipe's time so many times over: %.3f days" % days)
 	who.position = Vector3(2.5, 1.0, 2.5) * WorldData.CELL
 	placed.spoil(days * 0.5, true)
 	_check(kiln.items.works.size() > 0 and absf(kiln.items.brewing(0) - 0.5) < 0.05, "with nobody by, in winter too, half the time on it is half done: %.2f" % kiln.items.brewing(0))
 	placed.put_out(kiln)
 	placed.spoil(days, false)
-	_check(kiln.items.works.size() > 0 and absf(kiln.items.brewing(0) - 0.5) < 0.05, "a kiln gone out fires nothing: the batch waits for its fire")
+	_check(kiln.items.works.size() > 0 and absf(kiln.items.brewing(0) - 0.5) < 0.05, "a kiln gone out fires nothing: the clay waits for its fire")
+	who.position = Placed.center(kiln) + Vector3(0.0, 0.0, 1.0)
+	_check(shop.getting_ready(true).is_empty() and not shop.getting_ready().is_empty(), "nothing gets ready in it now, though it lies there")
+	who.position = Vector3(2.5, 1.0, 2.5) * WorldData.CELL
 	kiln.lit = true
 	placed.spoil(days * 0.6, false)
 	_check(kiln.items.works.is_empty() and kiln.items.count(brick.makes) == 30 * int(brick.count), "lit again, it is done")
@@ -1323,32 +1320,33 @@ func _test_batch() -> void:
 	who.inventory.grow(200)
 	who.inventory.add(clay, 400 * need)
 	var free: int = kiln.items.slots.count(null)
-	_check(shop.start(brick, 1000, "", Workshop.AS_BATCH) == free * size / int(brick.count) and kiln.items.slots.count(null) == 0
-		and shop.why_not(brick, true) != "" and shop.why_not(brick) == "", "a full kiln takes no more batches, and is worked at still: %s" % Lang.t(shop.why_not(brick, true)))
-	_check(shop.start(brick, 1) == 1 and shop.queue.jobs.size() == 1, "a brick is queued by a full kiln")
-	shop.cancel_all()
-	# Asked of a station that takes none, it is made as ever.
-	who.inventory.add("resources:fiber", 10)
-	_check(shop.start(Crafting.get_recipe("materials:cord"), 1, "", Workshop.AS_BATCH) == 1 and shop.queue.jobs.size() == 1,
-		"what is made by hand is queued, asked as a batch or not")
-	shop.cancel_all()
-	# Bellows: a batch in a forge goes on faster too, and the hours told say so.
+	_check(shop.start(brick, 1000) == free * size / int(brick.count) and kiln.items.slots.count(null) == 0
+		and shop.why_not(brick) != "" and shop.start(brick, 1) == 0 and shop.queue.jobs.is_empty(), "a full kiln takes no more: %s" % Lang.t(shop.why_not(brick)))
+	# Bellows: what lies in a forge goes on faster too, and the hours told say so.
 	var forge := placed.put("tools:forge", Vector3i(30, 1, 20), {"fuel": 2000.0})
 	who.position = Placed.center(forge) + Vector3(0.0, 0.0, 1.5)
 	var bar := Crafting.get_recipe("tools:copper_bar")
 	var plain := shop.left_days(bar)
 	placed.put("tools:bellows", Vector3i(32, 1, 20))
 	var pace: float = Items.get_item("tools:bellows").blow_pace
-	_check(is_equal_approx(shop.left_days(bar) * pace, plain), "bellows by the forge cut the time of a batch")
+	_check(is_equal_approx(shop.left_days(bar) * pace, plain), "bellows by the forge cut the time")
 	for id: String in bar.needs:
 		who.inventory.add(id, bar.needs[id])
-	_check(shop.start(bar, 1, "", Workshop.AS_BATCH) == 1, "a copper bar is left in the forge")
-	placed.spoil(plain / pace * 0.5, false)
-	_check(absf(forge.items.brewing(0) - 0.5) < 0.06, "and half that time on it is half smelted: %.2f" % forge.items.brewing(0))
-	# A kiln of a world saved before it had slots gets them; a batch keeps through a save.
-	placed.spoil(plain / pace * 0.1, false)
+	_check(shop.start(bar, 1) == 1 and shop.queue.jobs.is_empty(), "a copper bar is laid into the forge")
+	var one := shop.left_days(bar, {}, 1)
+	placed.spoil(one * 0.5, false)
+	_check(one < plain / pace and absf(forge.items.brewing(0) - 0.5) < 0.06, "and half its time on it is half smelted, one bar sooner than a full slot: %.2f" % forge.items.brewing(0))
+	# A kiln of a world saved before it had slots gets them; what lies in one keeps through a save.
+	placed.spoil(one * 0.1, false)
 	var rec: Dictionary = JSON.parse_string(JSON.stringify(Placed.record(forge)))
-	_check(rec.items.has("works"), "a save keeps the batch: %s" % [rec.items.keys()])
+	_check(rec.items.has("works"), "a save keeps what is on its way: %s" % [rec.items.keys()])
+	# A job of a save from when one stood by a furnace is still worked off so.
+	who.inventory.add("materials:copper_ore", 2)
+	who.inventory.add("materials:charcoal", 1)
+	_check(shop.queue.add(bar, who.inventory), "a bar queued in an older save")
+	var bars: int = who.inventory.count(bar.makes)
+	shop.update(shop.time_of(bar) + 0.1)
+	_check(shop.queue.jobs.is_empty() and who.inventory.count(bar.makes) == bars + 1, "is made standing by the forge")
 
 
 ## Recipes that lay a thing into a store (Crafting.put_ins, Workshop.put_in; decision 230,

@@ -10,6 +10,7 @@
   icon: grass_mat
   model: grass_mat
   prop: bed
+  weathers: []
   bedding: 1.5
 - id: fur_bedroll
   title: "[tools.items.fur_bedroll]"
@@ -20,4 +21,5 @@
   icon: fur_bedroll
   model: fur_bedroll
   prop: bedroll
+  weathers: []
   bedding: 2.0

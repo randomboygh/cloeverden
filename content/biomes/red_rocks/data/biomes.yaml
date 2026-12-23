@@ -10,7 +10,9 @@
 # a campfire), hot, frost; picture — the bundle's picture of its land for that page (tools/art/biomes); sandstorms — instead of rain
 # sandstorms. zone — the climate zone (polar, north, temperate, steppe, hot, tropic, mountain), a label
 # for the map and reports. color — the colour on the map. tints — the biome's ground and water colours instead of their own (by
-# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). References to species and bushes are soft: without their bundle the share is empty.
+# the names of the top field and water: {sand: "#e6dcbe", water: "#4cc6bc"}). marks — what lies over its grass
+# and moss, so that they do not repeat: needles (with roots), leaves, dry (tussocks, bare crust), lichen (with stones); no field — none.
+# References to species and bushes are soft: without their bundle the share is empty.
 # Red rocks: the hottest window of the desert. Red sandstone (clay of "Soil") in patches and stone instead of
 # dunes; sparse bushes.
 - id: red_rocks
@@ -31,6 +33,7 @@
   by_water: oasis
   by_water_reach: 10
   tints: {grass: "#8f8a4a", water: "#66a296"}
+  marks: dry
   color: "#b5583a"
   # Tumbleweeds rolling with the wind round the player (a picture only).
   tumbleweeds: 1

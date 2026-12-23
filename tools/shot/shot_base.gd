@@ -26,6 +26,9 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Places := preload("res://tools/shot/places.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 
@@ -55,6 +58,8 @@ const SERVERS := [["ws://192.168.1.20:7777", "Дача", 2, 8, false, "land", 12
 	["wss://north-pines-water.trycloudflare.com", "Cloeverden", 12, 32, true, "all", 0]]
 ## The works kept on the device as the shots of the editors have them: the presets, none of the player's.
 const SHOT_WORKS := "user://shot_works.json"
+## The biomes the player has been in as the shots of «Новая игра» have them (_know_biomes).
+const SHOT_BIOMES := "user://shot_biomes.json"
 
 var main: Node
 ## What stops a body, drawn for the shot (`collide`, _draw_collision).

@@ -18,6 +18,9 @@ const NONE := 255
 ## How hard the start in a biome is on a newcomer (the biomes' `start`), the easiest first.
 const STARTS := ["mild", "cold", "hot", "frost"]
 
+## The kinds of marks a land strews over its turf and moss (`marks`), in the order of their pictures in the atlas.
+const MARKS := ["none", "needles", "leaves", "dry", "lichen"]
+
 ## Index -> record, in load order; the `trees` and `bushes` shares are rewritten as
 ## [[species index, share], ...] in `tree_shares` and `bush_shares`.
 static var RECORDS: Array = []
@@ -376,6 +379,11 @@ static func tints(b: int) -> Dictionary:
 		if m >= 0:
 			out[m] = named[name]
 	return out
+
+
+## The kind of marks biome `b` strews over its turf and moss (an index of MARKS).
+static func marks(b: int) -> int:
+	return maxi(MARKS.find(of(b).get("marks", "none")), 0)
 
 
 ## The colour of biome `b` on the map; a dull green for NONE.

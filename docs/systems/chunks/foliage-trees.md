@@ -31,7 +31,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the light drawn on one side (the autumn mushrooms, morels, puffballs, cacti, pumpkins, turnips, the giant crops,
   water lilies; user 2026-12-17: only the flowers and what has no plain light on one side). A crop (Plants kind
   `crop`, the third looks texel's blue) sinks under snow only as a reed does and is never hidden by it: a ripe one
-  waits out the winter on its bed for the harvest (backlog 2и item 5).
+  waits out the winter on its bed for the harvest (backlog 2и item 5). No two plants of a crop are quite alike (how tall, a
+  stage behind, laid over; [marks.md](../rendering/marks.md), «Beds and fields»).
 - Stumps and the fall (trees PR 5): a felled tree always leaves its foot's log and only that, wherever on the trunk it was struck
   (`Felling.fell`: a taller stump is neither a stump nor a tree to `Growth.stump_look`/`standing_look`, so it never fell
   on screen; struck again,
@@ -95,7 +96,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   sample: 89–91 % of the mockup's pixels within half a step), the dark core inside the crown (the export leaves out the
   stretch of a cone's trunk inside it, which the core hides in the mockup; the willow's dark mass one flat step down to
   the void lines, a palm's heart a flat dark ball that keeps its colour through the seasons), a tube (the trunk, a
-  limb, a root, its bark read from the species' bark map round and along it, its rim and halftones as the pictures'
+  limb, a root, its bark read from the species' bark map round and along it, with the moss, lichens, knots and hollows of the
+  tree's own over it (`bark_life`, [marks.md](../rendering/marks.md)), its rim and halftones as the pictures'
   bark; lit and laid as the round tube under each pixel, not as its faces (`round_normal`: the vertex hands over its
   normal times its corner's distance from the middle line and that distance, `nrm` and `src.x`, so a pixel's place
   across the tube is exact however a face tapers), its bark (`round_bark`, from the tree's own random) a strip round
@@ -357,11 +359,11 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   reads through `trodden()` to lay the tufts and the mods' plants over and lower; they stand up again over
   `Trample.LIFE` seconds. On the water (swimming or in a vessel) `MainFrame._part_water` stamps the same map with
   `Trample.part` every `PART_STEP` moved, a lane pushed straight aside: the water lilies drift apart before the player
-  (up to `PART_TEXELS` in `grass.gdshader`), gliding out over `PART_IN` and back by `LIFE`, easing at both ends (`Trample.parted`); a pad passed again goes on from where it is (its stamp set back, the clock counts `TICKS` a second). A floating lantern reads the same map at its place (`Trample.parted_at`, the CPU twin of `trodden(p, true)`) and glides aside with its flame as far as a lily (`GardenDecor.FLOAT_PART`). Both maps go to the renderer the frame a new print or trodden patch is laid (at most every
+  (up to `PART_TEXELS` in `trample.gdshaderinc`), gliding out over `PART_IN` and back by `LIFE`, easing at both ends (`Trample.parted`); a pad passed again goes on from where it is (its stamp set back, the clock counts `TICKS` a second). A floating lantern reads the same map at its place (`Trample.parted_at`, the CPU twin of `trodden(p, true)`) and glides aside with its flame as far as a lily (`GardenDecor.FLOAT_PART`). Both maps go to the renderer the frame a new print or trodden patch is laid (at most every
   `Tracks.SOON` seconds), so a print never lags the foot; clearing old ones waits for `FLUSH`; the trails a hunter reads lie
   in both maps too, on no clock ([wildlife/trails.md](../wildlife/trails.md)); `roof_map.gd` — the roof map for shaders (wrapped through `RoofMap.WRAP`; g is `CROWN` under a crown plus `NO_PUDDLE` on a top that drains or slopes and `SLOPED` on a sloping top, `top_bits`) and beside it the map of
   the columns' biomes (`biome_map`: r the biome, g the column's `Chunk.frost`, the snow of the heights it lets lie) with the multipliers of the materials' colour by biomes (`biome_tints`,
-  from the biomes' `tints`), and a coarse map of the land's height for the ground fog (`ground_low`: a texel per
+  from the biomes' `tints`; its alpha at grass the kind of the land's marks), and a coarse map of the land's height for the ground fog (`ground_low`: a texel per
   `RoofMap.LOW`² columns, the top three quarters of the way up their tops, so a pit or a trunk does not move it;
   `fog_at` in `common.gdshaderinc` measures low places by it and lays the fog's layer over the higher of it and the
   ground, so pits fill with fog and a hill's edge draws no straight seams). The same texture's g, b, a hold the colour

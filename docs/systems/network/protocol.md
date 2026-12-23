@@ -44,7 +44,8 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
 [phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
-[cards.md](../cards.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
+[cards.md](../cards.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
+store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
 [server.md](server.md) «Strangers in the dark»; the start of the world in the welcome (`start`), the seconds of the
@@ -110,7 +111,7 @@ length up to `CHAT_MAX` 160.
   stays, how it is kept (`Yard.shown`)], and the request `tend` [id, what] — it is stroked, told to stay or to follow, or
   taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 23; to one whose Hunting
   reads trails also `trail` [id, the number of the first point told, the points]: the way a wild beast in the zone came by, as
-  far back as the skill shows it ([wildlife/trails.md](../wildlife/trails.md)): protocol version 27. The client's `input` carries both «on the ground» and
+  far back as the skill shows it ([wildlife/trails.md](../wildlife/trails.md)): protocol version 28. The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
 - `src/server/requests.gd` — one player's requests on the server's side (a chain of parts: `requests_base` (fields,
   helpers `_fit`, `_bag`, `_near`) ← `requests_hands` ← `requests_things` ← `requests_plans` ← `requests_bags` ←
@@ -141,4 +142,7 @@ length up to `CHAT_MAX` 160.
   (`Inventory.spread_to`, the order in `_way`). A store named (a strip's own button in the bag window) gets only what lies
   in it already. The favourites it brings, a bag with things in it and, unless it asks for them too, the tools stay;
   the reply is [item id → how many went, the ids of which some found no room]. `bag_all` may bring favourites that stay as
-  well (the bag window's lock). Loads only `src/shared/`.
+  well (the bag window's lock). Into a station that works by itself (`_station`: a kiln, a drying rack) the same `bag_put`,
+  `bag_move` and `bag_all` lay in only what something is made of there (`StationLoads.lay`, `lay_all`), and out of a slot
+  at work take it back whole (`take_back`); `work_turn` makes another thing of it. One lying in the bag takes nothing in
+  (`_packed_station`), and `bag_spread` puts nothing into a station. Loads only `src/shared/`.

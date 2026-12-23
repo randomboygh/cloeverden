@@ -4,7 +4,7 @@ extends SceneTree
 ## Names as arguments run only those files, e.g. `-- body shapes`; `-- --part world` and
 ## `-- --part game` run the two parts of the whole that tests/run_all.sh plays side by side.
 
-const FILES := ["generation", "decay", "mesher", "wood_shade", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "voxel_contour", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "wildlife_feed", "wildlife_herds", "yard", "yard_flock", "yard_view", "store", "content", "graph", "bundle_system", "character", "session", "away_work", "net", "net_requests", "far_world", "map_keeper", "seal", "security", "territory", "peace", "plans", "skills", "steps", "first_day", "book_hint", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "marks", "placed_index", "shader_pairs", "chunk_job", "contact_shadow", "lang", "mod_files", "ui", "server_rules", "editor", "journal", "music", "hives", "wasps", "relocation", "ropes", "finds", "volcanic", "northern", "request_fuzz", "sacks", "phenomena", "sight", "cards", "album", "report", "trails"]
+const FILES := ["generation", "decay", "mesher", "wood_shade", "body", "shapes", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "voxel_contour", "sound", "actions", "actions_water", "actions_placed", "actions_doors", "clock", "wildlife", "wildlife_feed", "wildlife_herds", "yard", "yard_flock", "yard_view", "store", "content", "graph", "bundle_system", "character", "session", "away_work", "net", "net_requests", "far_world", "map_keeper", "known_biomes", "seal", "security", "territory", "peace", "plans", "skills", "steps", "first_day", "book_hint", "quality", "farming", "boat", "properties", "balance", "fences", "signs", "marks", "placed_index", "shader_pairs", "chunk_job", "contact_shadow", "lang", "mod_files", "ui", "server_rules", "editor", "journal", "music", "hives", "wasps", "relocation", "ropes", "finds", "volcanic", "northern", "request_fuzz", "sacks", "phenomena", "sight", "cards", "album", "report", "trails"]
 
 ## The files of the part `world`: the land, its meshes, the bodies and trees in it, the picture and
 ## its sounds. The part `game` is every other file, so a new one is in it until named here. The two
@@ -34,6 +34,7 @@ const KEPT := {
 	"res://src/shared/log/journal.gd": ["path", "_role", "_scrub"],
 	"res://src/client/net/player_key.gd": ["path"],
 	"res://src/client/map_keeper.gd": ["root"],
+	"res://src/client/game/known_biomes.gd": ["path"],
 	"res://src/shared/world/world_store.gd": ["root"],
 }
 ## Where the unit tests write their temporary mods: folders starting with `_`.
@@ -48,10 +49,6 @@ func _init() -> void:
 	OS.add_logger(errors)
 	_remove_temp_mods()
 	Content.test_mods = true
-	# A test file left out of FILES would never run: each must be listed.
-	for f in DirAccess.get_files_at("res://tests/unit"):
-		if f.ends_with("_test.gd") and not f.trim_suffix("_test.gd") in FILES:
-			_fail("tests/unit/%s is not in FILES of run_tests.gd" % f)
 	for name in _asked():
 		var file: GDScript = load("res://tests/unit/%s_test.gd" % name)
 		if file == null or not file.can_instantiate():
@@ -85,15 +82,18 @@ func _fail(what: String) -> void:
 	printerr("FAIL: " + what)
 
 
-## The files the arguments ask for, in the order of FILES: the topics named, one of PARTS
-## (`--part world`), or all of them. A name that is neither fails the run, which would pass
+## The files the arguments ask for, in the order of FILES, then those of the folder it does not name: the topics
+## named, one of PARTS (`--part world`), or all of them. A name that is neither fails the run, which would pass
 ## with nothing checked.
 func _asked() -> Array:
 	var args := Array(OS.get_cmdline_user_args())
-	var files := Array(FILES)
+	var files := FILES.duplicate()
+	for f in DirAccess.get_files_at("res://tests/unit"):
+		if f.ends_with("_test.gd") and not f.trim_suffix("_test.gd") in FILES:
+			files.append(f.trim_suffix("_test.gd"))
 	for name in WORLD:
-		if not name in FILES:
-			_fail("WORLD of run_tests.gd names `%s`, which is not in FILES" % name)
+		if not name in files:
+			_fail("WORLD of run_tests.gd names `%s`, which is no file of tests/unit" % name)
 	var at := args.find("--part")
 	if at >= 0:
 		var part: String = args[at + 1] if at + 1 < args.size() else ""
@@ -106,7 +106,7 @@ func _asked() -> Array:
 	var topics := args.filter(func(a: String) -> bool: return not a.begins_with("--"))
 	for name: String in topics:
 		if not name in files:
-			_fail("no unit tests `%s` to run (FILES of run_tests.gd)" % name)
+			_fail("no unit tests `%s` to run (tests/unit/)" % name)
 	return files if topics.is_empty() else files.filter(func(name: String) -> bool: return name in topics)
 
 

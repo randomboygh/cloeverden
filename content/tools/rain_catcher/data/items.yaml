@@ -11,4 +11,5 @@
   icon: rain_catcher
   model: rain_catcher
   prop: rain_catcher
+  weathers: []
   rain_water: 240

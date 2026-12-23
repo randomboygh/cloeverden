@@ -137,12 +137,16 @@ func _away(shop: Workshop, secs: float) -> Workshop:
 	return back
 
 
-## `n` of recipe `id` queued with their materials for it, a tick worked on.
+## `n` of recipe `id` queued with their materials for it, a tick worked on. What is made at a kiln or a forge is laid into it
+## now and never queued (StationLoads): such jobs are those of an older save, finished beside it as they were begun.
 func _queue(shop: Workshop, id: String, n: int) -> void:
 	var r := Crafting.get_recipe(id)
 	for need: String in r.needs:
 		shop.who.inventory.add(need, r.needs[need] * n)
-	_check(shop.start(r, n) == n, "%d of %s are queued: %s" % [n, id, Lang.t(shop.why_not(r))])
+	if Workshop.works_alone(r):
+		_check(range(n).all(func(_i: int) -> bool: return shop.queue.add(r, shop.who.inventory)), "an older save has %d of %s queued" % [n, id])
+	else:
+		_check(shop.start(r, n) == n, "%d of %s are queued: %s" % [n, id, Lang.t(shop.why_not(r))])
 	shop.update(TICK)
 
 

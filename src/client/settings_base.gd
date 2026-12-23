@@ -5,7 +5,6 @@ extends RefCounted
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Crt := preload("res://src/client/view/crt.gd")
-const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -24,6 +23,8 @@ const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
+## Loaded as the options of a new world are asked for: the main menu's scene goes without it (src/client/start.gd).
+const KNOWN_BIOMES := "res://src/client/game/known_biomes.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const PATH := "user://settings.cfg"
@@ -368,7 +369,7 @@ const DEFAULTS := {
 	# New worlds have rare springs of clean water in the woods (WorldGen springs 1); worlds made
 	# before keep their land (0).
 	"world_springs": 1,
-	# The biome a new world starts in («Старт» on «Новый мир», Biomes.start_number): 0 the meadow.
+	# The biome a new world starts in («Старт» on «Новый мир», Biomes.start_number): 0 the meadow. Read by KnownBiomes.start.
 	"world_start": 0,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
 	"world_decay": 1,
@@ -719,9 +720,7 @@ func world_options() -> Dictionary:
 	var out := {}
 	for k in WorldOptions.SETTING_KEYS:
 		out[k] = values["world_" + k]
-	# The start chosen was in a biome of a mod switched off since: the usual one while it is off.
-	if int(out.start) != 0 and not Biomes.may_start(int(out.start), world_mods()):
-		out.start = 0
+	out.start = load(KNOWN_BIOMES).start(self)
 	return out
 
 

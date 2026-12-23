@@ -12,6 +12,7 @@ const CARD_VIEWER := "res://src/client/ui/card_viewer.gd"
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
@@ -117,12 +118,12 @@ func open_prop(e: Dictionary) -> void:
 		return
 	if not bag.visible:
 		toggle_bag()
-	# A station that works by itself (Items.alone), or a store a recipe lays things into
-	# (Crafting.put_store: a fermenting barrel, a trap), opens its slots while anything is in
-	# them (what is being made and what is ready), else its recipes. One worked at standing by it
-	# that takes a batch too (a kiln) always its recipes, which show its slots (StationWork).
-	if e.items != null and (Items.batch(e.item) <= 0.0 and not Crafting.put_store(e.item)
-			or not e.items.is_empty() and not Items.takes_batch(e.item)):
+	# A station that works by itself (StationLoads.takes: a kiln, a drying rack) opens its slots beside the bag, to lay
+	# things into and take what is ready out of; one with nothing in it whose every recipe the player's skills keep closed
+	# its recipes, which say what level they open at. A store a recipe lays things into (Crafting.put_store: a fermenting
+	# barrel, a trap) opens its slots while anything is in them, else its recipes.
+	if e.items != null and (not e.items.is_empty() or StationLoads.any_open(game.workshop, e) if StationLoads.takes(e)
+			else not Crafting.put_store(e.item) or not e.items.is_empty()):
 		bag.show_chest(e)
 	else:
 		bag.show_station(e)

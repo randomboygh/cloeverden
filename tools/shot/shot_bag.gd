@@ -2,6 +2,8 @@ extends "res://tools/shot/shot_screens.gd"
 ## The bag, chests, fires, vats and the craft window in a shot.
 ## A part of tools/shot.gd (its chain of parts is told there).
 
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
+
 ## The bag's slot of a bottle to throw into the sea as the frames begin (`sea_cast`, shot.gd); -1 for none.
 var cast_slot := -1
 
@@ -528,6 +530,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 	if shot.has("batch"):
 		await _batch(shot.batch[0], shot.batch[1])
+	if shot.has("laid"):
+		await _laid(shot.laid)
 	if shot.get("vat", false):
 		# A dye vat by the player, opened: things of the bag to dye anew (the tunic dyed
 		# pink), dyes and ash.
@@ -742,7 +746,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 
 
 ## The craft tab open at furnace `item` (the shot's `put`) with recipe `id` chosen and three slots' worth
-## of it left there (Workshop.AS_BATCH): one ready, one half-way, one just begun. What more is made of
+## of it laid in there (Workshop.leave): one ready, one half-way, one just begun. What more is made of
 ## lies in the chest the shot `put` by it; the clock goes as in a game, for the hours the fire burns on.
 func _batch(item: String, id: String) -> void:
 	var shop = main.host.workshop
@@ -763,16 +767,69 @@ func _batch(item: String, id: String) -> void:
 	for e: Dictionary in main.session.placed.things:
 		if here.call(e, item):
 			for part in [0.4, 0.5, 0.1]:
-				shop.start(r, stack, "", Workshop.AS_BATCH)
+				shop.start(r, stack)
 				e.items.work(shop.alone_days(r) * part)
 	for e: Dictionary in main.placed.things:
 		if here.call(e, item):
 			main.hud.open_prop(e)
+			main.hud.bag.show_station(e)
 	# The cells of the recipes come a few a frame: the one chosen must be among them.
 	for i in 200:
 		await process_frame
 	main.hud.bag.craft.choose_recipe(id)
 	for i in 10:
+		await process_frame
+
+
+## Station `l.at` of the shot's `put` with things laid into it (StationLoads), opened beside the bag as a tap on it opens
+## it: `l.lay` is [item, how many, recipe ("" for the station's own pick), share of its work done] for a slot each; then
+## `l.bag` and `l.chest`, [item, how many] each, lie in the bag and in the chest near; slot `l.choose` of the station is
+## chosen, or that of an item of the bag. The clock goes as in a game, for the hours the fire burns on.
+func _laid(l: Dictionary) -> void:
+	var shop = main.host.workshop
+	var inv = main.host.player.inventory
+	main.session.clock.time_speed = 0.1
+	for one: Dictionary in Crafting.RECIPES:
+		shop.knowledge._known[one.id] = true
+		main.workshop.knowledge._known[one.id] = true
+	inv.take_all()
+	var here := func(e: Dictionary, what: String) -> bool:
+		return e.item == what and Placed.center(e).distance_to(main.host.player.position) < 6.0
+	var near: Array = main.session.placed.things
+	var station: Dictionary = near[near.find_custom(here.bind(l.at))]
+	for one: Array in l.lay:
+		for need: Array in one[4] if one.size() > 4 else []:
+			inv.add(need[0], need[1])
+		inv.add(one[0], one[1])
+		var i: int = inv.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == one[0])
+		var to: int = station.items.slots.find(null)
+		StationLoads.lay(shop, station, inv, i, to)
+		if one[2] != "":
+			StationLoads.turn(shop, station, to, Crafting.get_recipe(one[2]))
+		station.items.lay_work(to, station.items.slots[to], station.items.works[to], float(one[3]))
+		inv.take_all()
+	# What has had all its time is ready.
+	station.items.work(0.0001)
+	for one: Array in l.get("bag", []):
+		inv.add(one[0], one[1])
+	for e: Dictionary in near:
+		if here.call(e, "tools:chest"):
+			for one: Array in l.get("chest", []):
+				e.items.add(one[0], one[1])
+	for i in 10:
+		await process_frame
+	var bag = main.hud.bag
+	for e: Dictionary in main.placed.things:
+		if here.call(e, l.at):
+			main.hud.open_prop(e)
+	for i in 60:
+		await process_frame
+	if l.has("choose"):
+		if l.choose is int:
+			bag.tap_slot(l.choose, bag.chests.find_custom(here.bind(l.at)))
+		else:
+			bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == l.choose))
+	for i in 30:
 		await process_frame
 
 

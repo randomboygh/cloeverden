@@ -32,7 +32,7 @@ the session's beasts, `Session.ways`), `src/server/player_link.gd` (`_trail_even
 
 `PlayerLink` holds for each player how many points of a way their skill shows (`_trail_points`) and which beasts' ways
 changed since they were told and from which point on (`_trails`); every `TRAILS_EVERY` 0.25 s it sends those of beasts in
-the player's zone: `trail` [id, the number of the first point told, the points] (protocol version 27). One without the skill
+the player's zone: `trail` [id, the number of the first point told, the points] (protocol version 28). One without the skill
 is told nothing, so no client can show more than its player's skill does. A level gained tells them all anew.
 
 ## The drawing
@@ -43,8 +43,8 @@ is told nothing, so no client can show more than its player's skill does. A leve
   g is how dark it is (`print_tint` in `ground.gdshaderinc`). A print has the shape of its `track` (`Trails.SHAPES`, letters
   a texel, for eight ways: a deer's cloven hoof, a paw, a hare's four feet), left and right of the way in turn.
 - **The grass** lies over along the way in the trodden grass's map (`Trample.lay`, alpha `Trample.LANE`, under a half): bent
-  the way the beast went and a little darker (`LANE_BENT`, `LANE_SHADE` in `grass.gdshader`), as long as the trail shows. In
-  tall grass this is what one sees of a trail.
+  the way the beast went and a little darker (`LANE_BENT` in `trample.gdshaderinc`, `LANE_SHADE` in `grass.gdshader`), as
+  long as the trail shows. In tall grass this is what one sees of a trail.
 - **Others' feet leave a trail as it is** (`Tracks._stays`, `Trample._in_lane`), and a beast whose trail shows leaves no
   ordinary print besides. What is no part of a trail any more, a loop cut out or a beast killed, tamed or gone far off, turns into
   ordinary prints that fade as those do, and the grass there stands up (`Tracks.let_go`, `Trample.lift`).

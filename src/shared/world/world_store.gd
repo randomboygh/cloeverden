@@ -444,19 +444,23 @@ static func move_world_at(dir: String, world_good: bool) -> bool:
 	return _replace(path)
 
 
-## The regions of the explored map on disk: their pixels (as write_map took them) by
-## region key.
-func read_maps() -> Dictionary:
+## The files of the regions of the explored map on disk, their names (read_var takes them) by region key.
+func map_files() -> Dictionary:
 	var out := {}
-	if not DirAccess.dir_exists_absolute(dir + "/map"):
-		return out
-	for f in DirAccess.get_files_at(dir + "/map"):
+	for f in DirAccess.get_files_at(dir + "/map") if DirAccess.dir_exists_absolute(dir + "/map") else PackedStringArray():
 		var parts := f.get_basename().split("_")
-		if not f.ends_with(".bin") or parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
-			continue
-		var data: Variant = read_var("map/" + f)
-		if data is PackedByteArray:
-			out[Vector2i(int(parts[0]), int(parts[1]))] = data
+		if f.ends_with(".bin") and parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+			out[Vector2i(int(parts[0]), int(parts[1]))] = "map/" + f
+	return out
+
+
+## The regions of the explored map on disk: their pixels (as write_map took them) by region key.
+func read_maps() -> Dictionary:
+	var out := map_files()
+	for key: Vector2i in out.keys():
+		out[key] = read_var(out[key])
+		if not out[key] is PackedByteArray:
+			out.erase(key)
 	return out
 
 

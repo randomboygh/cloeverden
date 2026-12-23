@@ -227,7 +227,7 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[close_n2]" if e.get("open", false) else "[open]", true]
 		if Placed.is_bell(e):
 			return [title, "[ring_n2]", true]
-		if e.items != null and not Items.takes_batch(e.item):
+		if e.items != null:
 			return [title, "[open]", true]
 		if Placed.is_vane(e):
 			return [title, "[read_the_weather_n2]", true]

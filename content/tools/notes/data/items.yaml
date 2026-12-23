@@ -21,6 +21,7 @@
   model: note
   placed_model: note_hung
   prop: note
+  weathers: []
   furniture: true
   wall: true
   category: materials

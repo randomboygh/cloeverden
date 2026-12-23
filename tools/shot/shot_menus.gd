@@ -10,8 +10,10 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 	if shot.get("setup", false):
 		# The bundles switched off for new worlds, for this shot only (not saved).
 		main.settings.values.world_mods_off = shot.get("mods_off", mods_off)
-		# The biome the new world starts in (`start`, its id).
-		main.settings.values.world_start = preload("res://src/shared/content/biomes.gd").number_of(shot.start) if shot.has("start") else 0
+		# The biome the new world starts in (`start`, its id), and the biomes the player has been in (`known`, their ids;
+		# every one there is without it).
+		main.settings.values.world_start = Biomes.number_of(shot.start) if shot.has("start") else 0
+		_know_biomes(shot.get("known", Array(Biomes.IDS)))
 		setup = load("res://src/client/ui/world_setup.gd").new(main)
 		main.hud.add_child(setup)
 		# «Мир» unless the shot is of «Персонаж»; a page of it other than the first ("mods").
@@ -428,3 +430,10 @@ func _open_works() -> void:
 func _own_works() -> void:
 	Works.path = SHOT_WORKS
 	DirAccess.remove_absolute(SHOT_WORKS)
+
+
+## The player has been in biomes `ids` and no others, and no world of the tool is looked through for more (MapBiomes).
+func _know_biomes(ids: Array) -> void:
+	KnownBiomes.path = SHOT_BIOMES
+	WorldStore.write_json_at(SHOT_BIOMES, {"been": ids, "old": []})
+	KnownBiomes.forget()

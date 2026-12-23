@@ -53,6 +53,7 @@ const ServerCard := preload("res://src/client/ui/server_card.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const AwayWork := preload("res://src/shared/game/away_work.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
+const Minimap := preload("res://src/client/ui/minimap.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
@@ -1607,6 +1608,8 @@ func _every_window(main: Node) -> void:
 	await _sweep("a new world")
 	await _start_biome(mm.setup_screen)
 	mm.close_setup()
+	if root.size == Vector2i(1280, 720):
+		await _biomes_of_old_worlds(mm)
 	mm.open_worlds()
 	await _sweep("the worlds saved")
 	mm.close_setup()
@@ -1656,21 +1659,49 @@ func _menu_dots(mm: Control) -> void:
 	Updates.seen = kept[2]
 
 
-## «Старт» of «Новый мир» (`setup`): its page shows the biomes, one picked by a tap or a key is looked for and the map
-## goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a mod switched off is no start.
+## The words of the labels and buttons of `part`, as the player reads them.
+func _texts_of(part: Node) -> Array:
+	return part.find_children("*", "Label", true, false).map(func(l: Label) -> String: return Lang.t(l.text)) \
+		+ part.find_children("*", "Button", true, false).map(func(b: Button) -> String: return Lang.t(b.text))
+
+
+## The player has been in the biomes `ids` and no others; the worlds of folders `old` were saved before the game kept that.
+func _know_biomes(ids: Array, old := []) -> void:
+	WorldStore.write_json_at(KnownBiomes.path, {"been": ids, "old": old})
+	KnownBiomes.forget()
+
+
+## «Старт» of «Новый мир» (`setup`): its page shows the biomes the player has been in, one picked by a tap or a key is
+## looked for and the map goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a
+## mod switched off is no start.
 func _start_biome(setup: Control) -> void:
 	var settings = setup.game.settings
 	var was: Dictionary = settings.values.duplicate()
 	settings.values.world_seed = 73757
+	var starts := Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").map(func(r: Dictionary) -> String: return r.id)
+	# All of them but one: the longest page, with its note.
+	_know_biomes(starts.filter(func(id: String) -> bool: return id != "biomes:tundra"))
 	setup.show_tab(1)
 	setup._show_page("start")
 	await _sweep("the biomes to start in")
 	if root.size != Vector2i(1280, 720):
 		setup.back()
 		return
+	_check(setup._starts.tiles.size() == starts.size() - 1 and _texts_of(setup._starts).any(func(t: String) -> bool:
+		return t.contains(Lang.f("[of_n2]", [starts.size() - 1, starts.size()]))), "«Старт» shows the biomes the player has been in, and says how many there are")
+	setup.back()
+	_know_biomes([])
+	settings.values.world_start = Biomes.number_of("biomes:tundra")
+	setup._show_page("start")
+	_check(setup._starts.tiles.size() == 1 and setup._starts.lit() == setup._starts.tiles[0][0] and settings.world_options().start == 0
+		and not _texts_of(setup._starts).has(Lang.t("[start_random]")), "a newcomer starts on the meadow, there is nothing to pick from")
+	setup.back()
+	settings.values.world_start = 0
+	_know_biomes(starts)
+	setup._show_page("start")
 	var page = setup._starts
-	_check(page.tiles.size() == Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").size() and page.lit() == page.tiles[0][0],
-		"«Старт» shows every biome a world may start in, the usual one lit: %d" % page.tiles.size())
+	_check(page.tiles.size() == starts.size() and page.lit() == page.tiles[0][0],
+		"with every biome explored all of them are there, the usual one lit: %d" % page.tiles.size())
 	var beach: int = Biomes.number_of("biomes:beach")
 	for tile: Array in page.tiles:
 		if tile[1] == beach:
@@ -1688,6 +1719,11 @@ func _start_biome(setup: Control) -> void:
 	setup._unhandled_input(row)
 	_check(settings.values.world_start != beach and page.lit() != null and page.tiles.find_custom(func(t: Array) -> bool:
 		return t[1] == beach) + 1 == page.tiles.find_custom(func(t: Array) -> bool: return t[0] == page.lit()), "a key takes the next biome")
+	# «Случайный биом» tapped twice before the list is laid out.
+	setup.ScrollKeep.see(setup._scroll, page.tiles[0][0])
+	setup.ScrollKeep.see(setup._scroll, page.tiles[-1][0])
+	await _frames(6)
+	_check(setup._scroll.get_global_rect().grow(1).encloses(page.tiles[-1][0].get_global_rect()), "of two biomes picked at once the list stays at the last")
 	# No biome but the usual start's has a place this near the middle.
 	var kept: Dictionary = Starts.START
 	Starts.START = kept.duplicate(true)
@@ -1708,6 +1744,40 @@ func _start_biome(setup: Control) -> void:
 	setup.back()
 	await _frames(2)
 	_check(setup._page == "world" and setup._starts == null, "back to the world's rows")
+	settings.values.merge(was, true)
+	settings.save()
+
+
+## A world saved before the game kept the biomes the player was in: with «Новая игра» open its map is looked through, the
+## biomes on it join the page «Старт» where it was scrolled to, and the one chosen for the start before is the start again.
+func _biomes_of_old_worlds(mm: Control) -> void:
+	var settings = mm.game.settings
+	var was: Dictionary = settings.values.duplicate()
+	var name := "73757-old"
+	var store := WorldStore.new(WorldStore.root + "/" + name)
+	WorldStore.write_json_at(store.dir + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 73757,
+		"settings": settings.world_options(), "mods": settings.world_mods(), "saved": "2026-12-01T10:00:00"})
+	var map := Image.create_empty(Minimap.REGION_PX, Minimap.REGION_PX, false, Image.FORMAT_RGBA8)
+	map.fill(Color.WHITE)
+	store.write_map(Vector2i.ZERO, map.get_data())
+	_know_biomes([], [name])
+	var forest: int = Biomes.number_of("biomes:forest")
+	settings.values.world_start = forest
+	mm.show_world_setup()
+	var setup: Control = mm.setup_screen
+	setup.show_tab(1)
+	_check(setup._start_drawn == 0 and setup._start_name.text == setup.StartPage.find(settings.world_mods(), 0)[0].title,
+		"before its map is looked through the start is the usual one")
+	setup._show_page("start")
+	_check(setup._starts.tiles.size() == 1 and _texts_of(setup._starts).has(Lang.t("[start_maps_are_read]")), "the page says that the maps are looked through")
+	var until := Time.get_ticks_msec() + 20000
+	while not setup._maps.done() and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(setup._starts.tiles.size() > 3 and setup._starts.chosen == forest and setup._start_drawn == forest and KnownBiomes.start(settings) == forest,
+		"the biomes on its map are on the page, the forest chosen before is the start again: %d" % setup._starts.tiles.size())
+	_check(not _texts_of(setup._starts).has(Lang.t("[start_maps_are_read]")) and KnownBiomes.old().is_empty(), "the look is over")
+	mm.close_setup()
+	store.erase()
 	settings.values.merge(was, true)
 	settings.save()
 
@@ -3665,6 +3735,9 @@ func _station_recipes(main: Node) -> void:
 	await _frames(4)
 	var open_at := func(e: Dictionary) -> void:
 		hud.open_prop(main.placed.at(e.cell))
+	# What the hammer on the strip of a station's slots does.
+	var recipes_of := func(e: Dictionary) -> void:
+		hud.bag.show_station(main.placed.at(e.cell))
 	var screen: Vector2i = root.size
 	root.size = Vector2i(360, 800)
 	await _frames(4)
@@ -3697,6 +3770,10 @@ func _station_recipes(main: Node) -> void:
 	_news({})
 	open_at.call(set_down[3])
 	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[3].cell and not craft.is_visible_in_tree(),
+		"a drying rack one can make something at opens its slots over the bag's: %s" % [hud.bag._tab])
+	recipes_of.call(set_down[3])
+	await _frames(4)
 	var shown: Array = craft._cells.keys().filter(func(id: String) -> bool: return craft._cells[id].visible)
 	_check(main.workshop.knowledge.locked(["tools:drying_rack"]).has("plants:dried_berries") and craft.closed_here.is_empty()
 		and shown == ["animals:jerky"] and craft._make.visible, "a drying rack with jerky open keeps the dried berries' level to itself: %s" % [shown])
@@ -3712,6 +3789,9 @@ func _station_recipes(main: Node) -> void:
 		and craft._empty.text == "[station_opens_with_materials]",
 		"a loom before any thread was had says what opens its recipes: «%s», «%s»" % [craft._chosen, craft._empty.text])
 	open_at.call(set_down[4])
+	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[4].cell, "a kiln with bricks in it opens its slots, whatever one can make at it")
+	recipes_of.call(set_down[4])
 	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:kiln" and craft._empty.is_visible_in_tree() and craft._work.is_visible_in_tree()
 		and craft._work._lines[0].cells[0].slot.number == "3", "a kiln before any clay was had says so too, and shows the bricks another left in it")
@@ -4387,9 +4467,79 @@ func _yard_by_tap(main: Node) -> void:
 	await _frames(2)
 
 
-## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
-## of what is made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
-## way and takes them once ready, «Повторить последнее» leaves one more. At a dye vat the line is put away.
+## A kiln tapped opens its slots over the bag's (decision 273): clay chosen in the bag goes into it by the main button with
+## the picture of the brick it turns into, may be made tiles instead, comes back whole while it is not ready, and the
+## bricks ready are taken out.
+func _kiln_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var placed = main.session.placed
+	var inv = main.host.player.inventory
+	var kept := _bags_emptied(main)
+	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
+		placed.take_away(e)
+	var feet := _bare_ground(main)
+	var was := root.size
+	root.size = Vector2i(400, 870)
+	var could := {}
+	for skills in [main.host.player.skills, main.character.skills]:
+		could[skills] = skills.to_dict()
+		skills.gain("craft", 100000.0)
+		skills.gain("build", 100000.0)
+	var clay := "resources:clay"
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(3, 0, -1), {"fuel": 3000.0})
+	var row: int = inv.HOTBAR
+	await _in_bag(main, {row: [clay, 12], row + 1: ["resources:stone", 5]})
+	hud.open_prop(main.placed.at(kiln.cell))
+	await _frames(4)
+	_check(bag._tab == "bag" and bag.chests.size() == 1 and bag._station().get("cell") == kiln.cell
+		and bag.chest_grids[0].grid.global_position.y < bag._grid.global_position.y, "a kiln tapped opens its slots over the bag's")
+	bag.tap_slot(row + 1)
+	await _frames(2)
+	_check(bag._use.tooltip_text != "[lay_into_the_station]" and bag.slots[row + 1].fade < 1.0 and bag.slots[row].fade == 1.0,
+		"a stone has nothing to do there and is dim: %s" % bag._use.tooltip_text)
+	bag.tap_slot(row)
+	await _frames(2)
+	_check(bag._use.tooltip_text == "[lay_into_the_station]" and not bag._use.disabled, "clay chosen goes into the kiln by the main button: %s" % bag._use.tooltip_text)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.has(0))
+	_check(inv.count(clay) == 0 and kiln.items.slots[0] != null and kiln.items.slots[0][0] == clay and kiln.items.made_of(0) == ["materials:brick", 12],
+		"twelve clay lie in it to be bricks: %s" % [kiln.items.slots[0]])
+	await _frames(2)
+	_check(bag._info.text.contains(Lang.t(Items.title("materials:brick"))) and bag._use.tooltip_text == "[take_back_unfinished]"
+		and bag._others.is_visible_in_tree() and bag._others.get_child_count() > 1, "it stays chosen there and says what it turns into: %s, %s" % [bag._info.text, bag._use.tooltip_text])
+	_check(bag.chest_grids[0].cells[0].into != null, "its cell shows the brick in its corner")
+	main.net.request(Protocol.WORK_TURN, [kiln.cell, 0, "materials:roof_tiles"])
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.made_of(0)[0] == "materials:roof_tiles")
+	_check(kiln.items.made_of(0) == ["materials:roof_tiles", 12] and kiln.items.slots[0][1] == 12, "made tiles instead")
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.character.inventory.count(clay) == 12)
+	_check(inv.count(clay) == 12 and kiln.items.is_empty(), "taken back unfinished, the clay is whole: %d, %s, %s" % [inv.count(clay), kiln.items.slots[0], bag._use.tooltip_text])
+	bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == clay))
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.has(0))
+	placed.spoil(1.0, false)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.is_empty())
+	var made: String = Crafting.get_recipe(kiln.items.last_made[clay]).makes
+	_check(kiln.items.count(made) == 12, "laid in again it is made what it was made last: %s" % made)
+	await _tap(bag._all_out)
+	await _until(func() -> bool: return main.character.inventory.count(made) == 12)
+	_check(kiln.items.is_empty() and inv.count(made) == 12, "and what is ready is taken out by one button: %d, %s" % [inv.count(made), kiln.items.slots[0]])
+	hud.toggle_bag()
+	root.size = was
+	placed.take_away(kiln)
+	for held in kept:
+		held.from_dict(kept[held])
+	for skills in could:
+		skills.from_dict(could[skills])
+	await _frames(3)
+
+
+## The full slot's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
+## of what is made, a tap lays that many into the kiln with nothing queued, the line of the kiln under the recipe shows them on
+## the way and takes them once ready, «Повторить последнее» lays one more in. At a dye vat the line is put away.
 func _batch_by_button(main: Node) -> void:
 	var hud = main.hud
 	var world: WorldData = main.world
@@ -4416,7 +4566,9 @@ func _batch_by_button(main: Node) -> void:
 	var stack := Items.stack_size(brick.makes)
 	inv.add(brick.needs.keys()[0], int(brick.needs.values()[0]) * (stack + 6))
 	await _frames(4)
+	# The recipes of the station, by the hammer on the strip of its slots.
 	hud.open_prop(main.placed.at(kiln.cell))
+	hud.bag.show_station(main.placed.at(kiln.cell))
 	await _frames(4)
 	var craft = hud.bag.craft
 	craft.choose_recipe(brick.id)
@@ -5336,6 +5488,8 @@ func _run_start() -> void:
 	_check(main.character.born >= 0.0 and main.hud.next_step._left > 0.9,
 		"a newcomer's first day is counted from their first look at the world: born %s, %s of it left" % [main.character.born, main.hud.next_step._left])
 	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")
+	await _frames(2)
+	_check(KnownBiomes.has(Biomes.of(main.clock.biome).get("id", "no biome")), "the biome the player stands in is one a new world may start in")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
 	bag.items = {"core:stick": 3.0}
@@ -5608,6 +5762,8 @@ func _run_craft() -> void:
 	var shop = main.host.workshop
 	_check(shop.start(shop.knowledge.recipes().filter(func(r: Dictionary) -> bool: return r.id == "materials:cord")[0], 2) == 2,
 		"cord is known from fibre and queued")
+	# The second is not done before the world is saved, however slow the machine (_run_server_store puts its time back).
+	shop.queue.jobs[-1].left = 600.0
 	main.host.player.inventory.add("tools:stone_axe", 1, 17)
 	main.host.player.inventory.add("tools:workbench", 1)
 	_check(main.props.put_from_bag("tools:workbench"), "a workbench is placed in front of the player")
@@ -5784,6 +5940,8 @@ func _run_server_store() -> void:
 		"the workbench placed and what the chest holds come back")
 	_check(main.host.workshop.queue.jobs.size() >= 1 and main.host.workshop.knowledge.seen.has("resources:fiber"),
 		"the crafting queue and what the character knows come back")
+	for job: Dictionary in main.host.workshop.queue.jobs:
+		job.left = minf(job.left, 1.0)
 	var axe_slot: int = main.host.player.inventory.slots.find(main.host.player.inventory.slots.filter(
 		func(x) -> bool: return x != null and x[0] == "tools:stone_axe")[0])
 	_check(main.host.player.inventory.worn(axe_slot) == 17, "a tool's wear comes back")
@@ -6102,6 +6260,7 @@ func _run_clear_data() -> void:
 	await _bag_panel(main)
 	await _yard_by_tap(main)
 	await _batch_by_button(main)
+	await _kiln_by_hand(main)
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)

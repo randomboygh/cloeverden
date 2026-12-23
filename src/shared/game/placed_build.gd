@@ -395,7 +395,8 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 		_remove_bush(c)
 	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
 		"text": e.get("text", ""), "mark": e.get("mark", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0)})
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0),
+		"set_day": e.get("set_day", -1)})
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
 	world.note_edit(spot.x, spot.z)
@@ -508,7 +509,7 @@ func _move_opening(who, e: Dictionary, aim: Vector3i, turn: int, face: int) -> b
 			_mend(c, m)
 		else:
 			ghosts[c] = id
-	put(e.item, spot, {"by": e.get("by"), "turn": turn, "wreath": e.get("wreath", ""), "cut": cut})
+	put(e.item, spot, {"by": e.get("by"), "turn": turn, "wreath": e.get("wreath", ""), "cut": cut, "set_day": e.get("set_day", -1)})
 	if plans != null:
 		plans.drop_ghosts(cells)
 		plans.drop_things_in(cells)

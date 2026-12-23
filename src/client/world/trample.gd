@@ -1,6 +1,6 @@
 extends Node
 ## Grass trodden down where someone walked (the player, the other players, the beasts):
-## a map of the ground round the player (trample_map in grass.gdshader), a texel for
+## a map of the ground round the player (trample_map in trample.gdshaderinc), a texel for
 ## each quarter of a world unit, naming when it was trodden, which way its tufts were
 ## pushed and how hard, and its level. The grass shader lays the tufts over that way and
 ## lower, and they stand up again over LIFE seconds. Tracks.leave stamps it at every
@@ -16,15 +16,15 @@ extends Node
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
-## Texels per world unit (TRAMPLE_TEXELS in grass.gdshader).
+## Texels per world unit (TRAMPLE_TEXELS in trample.gdshaderinc).
 const TEXELS := 4
-## Texels of the map each way: twice Tracks.REACH (TRAMPLE_MAP in grass.gdshader).
+## Texels of the map each way: twice Tracks.REACH (TRAMPLE_MAP in trample.gdshaderinc).
 const MAP := 192
 ## How far round the feet a person treads the grass, in world units, at scale 1.
 const RADIUS := 0.6
-## Seconds until trodden grass stands up again (TRAMPLE_LIFE in grass.gdshader).
+## Seconds until trodden grass stands up again (TRAMPLE_LIFE in trample.gdshaderinc).
 const LIFE := 9.0
-## Directions a push is kept in (TRAMPLE_DIRS in grass.gdshader).
+## Directions a push is kept in (TRAMPLE_DIRS in trample.gdshaderinc).
 const DIRS := 16
 ## The map is sent to the renderer at most this often, in seconds, for what nobody
 ## waits to see (the window moving on, grass standing up again).
@@ -37,10 +37,10 @@ const SOON := 0.05
 const TICKS := 16.0
 ## ...and wraps here (a byte of the map): 16 seconds, longer than LIFE + 1.
 const WRAP := 256.0
-## Seconds a parted pad takes to glide aside (PART_IN in grass.gdshader); it stays out
+## Seconds a parted pad takes to glide aside (PART_IN in trample.gdshaderinc); it stays out
 ## HOLD and glides back until LIFE, easing at both ends (`parted`).
 const PART_IN := 0.8
-## Seconds trodden grass and a parted pad stay out (TRAMPLE_HOLD in grass.gdshader).
+## Seconds trodden grass and a parted pad stay out (TRAMPLE_HOLD in trample.gdshaderinc).
 const HOLD := 1.0
 ## The alpha (a byte, under a half) of the texels of a trail's lane.
 const LANE := 100
@@ -301,7 +301,7 @@ func part(at: Vector3, heading: Vector2, radius: float) -> void:
 
 
 ## Which way and how far (0..1 of the full drift) what floats at `at` (on the surface) is parted now: the
-## twin of trodden(p, true) in grass.gdshader, for a floating thing drawn apart from the grass (a floating
+## twin of trodden(p, true) in trample.gdshaderinc, for a floating thing drawn apart from the grass (a floating
 ## lantern, GardenDecor) to glide aside with the water lilies round it. Zero off the map or at another level.
 func parted_at(at: Vector3) -> Vector2:
 	var t := Vector2i(floori(at.x * TEXELS), floori(at.z * TEXELS))
@@ -320,7 +320,7 @@ func parted_at(at: Vector3) -> Vector2:
 
 
 ## How far out (0..1) a pad parted `age` seconds ago is: gliding aside over PART_IN,
-## out for HOLD, gliding back until LIFE, easing at both ends (trodden in grass.gdshader).
+## out for HOLD, gliding back until LIFE, easing at both ends (trodden in trample.gdshaderinc).
 static func parted(age: float) -> float:
 	return smoothstep(0.0, PART_IN, age) * (1.0 - smoothstep(PART_IN + HOLD, LIFE, age))
 

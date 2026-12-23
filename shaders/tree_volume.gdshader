@@ -124,6 +124,9 @@ uniform vec4 bunch_cells[2];
 uniform vec4 bunch_sizes[2];
 // A bark map (TreeVolumes.bark): its cell in `codes` (x, y, its columns round a tube, its rows along it).
 uniform vec4 bark_cells[32];
+// How much grows on a species' bark, by its bark map's index (trees.yaml's `bark_marks`, 0..1): moss up from its foot,
+// lichens, drops of resin, hollows (bark_life).
+uniform vec4 bark_marks[32];
 // A broadleaf species' crown lumps' normal maps (by its bark map's index; export_p3d.lump_maps): where the first is
 // in `codes` (x, y), how many a row (0: none, the oak's rule) and how many; and its lumps' heights over their middles
 // and under them as parts of their radii (the maps are by the way from the middle in a lump's own frame).
@@ -734,7 +737,8 @@ void vertex() {
 		card.y = !falling ? 1e4 : (mine ? (root ? -1.0 : high - cut) : cut - high);
 	}
 #ifndef CASTER
-	lit_data = vec4(cu.z, leaf_light(CUSTOM1.w), -1.0, k == KIND_FACE ? turn : 0.0);
+	// (A cut's face: its tree's own random, as its wood's lit_data.w, and its turn.)
+	lit_data = vec4(cu.z, k == KIND_FACE ? hash12(foot.xz * 0.37 + 11.0) : leaf_light(CUSTOM1.w), -1.0, k == KIND_FACE ? turn : 0.0);
 	nrm = ribbon ? side * UV.x : dir_n;
 #ifdef TUBES
 	if (k == KIND_TUBE && !ribbon && mod(floor(bits / 16.0), 2.0) < 0.5) {
@@ -1181,12 +1185,13 @@ float tube_turn(vec3 way, vec3 a1) {
 // its corners stand at (s_p.x x b.y px), b.x how far along a pixel nearer the camera is, b.z the radius's growth along.
 // The faces' own bark (#1132: held on the screen a column of its map at a time) changed every 3.6 degrees of a turn,
 // a column narrower than a pixel, half a trunk's pixels with it; held still (user 2026-12-14), it must turn with it.
-vec2 round_bark(vec3 n_p, vec2 s_p, vec3 a1, vec3 a2, vec4 b, float c) {
+// The third number is n.
+vec3 round_bark(vec3 n_p, vec2 s_p, vec3 a1, vec3 a2, vec4 b, float c) {
 	float side = clamp(dot(n_p, a2) / max(s_p.x, 1e-4), -1.0, 1.0);
 	float dep = dot(n_p, a1) / max(s_p.x, 1e-4);
 	float along = clamp((sqrt(max(1.0 - side * side, 0.0)) - dep) * s_p.x * b.y * b.x, -4.0, 4.0);
 	float n = exp2(max(round(log2(TAU * max(s_p.x + b.z * along, 0.01) * b.y)), 3.0));
-	return vec2(c + (floor(b.w * n / TAU) + dot(n_p, a2) * b.y) / n, s_p.y + along);
+	return vec3(c + (floor(b.w * n / TAU) + dot(n_p, a2) * b.y) / n, s_p.y + along, n);
 }
 
 // A tube's step (0..3) where its normal is n and its bark's place uv (around 0..1, along px): the relief of bark map
@@ -1209,6 +1214,116 @@ float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int
 		rel -= 1.0;
 	}
 	return clamp(rel + band, 0.0, 3.0);
+}
+
+// Moss at step s (0..3, in the shade .. lit).
+vec3 moss_step(float s) {
+	return s < 0.5 ? vec3(0.19, 0.27, 0.15) : (s < 1.5 ? vec3(0.28, 0.38, 0.18)
+		: (s < 2.5 ? vec3(0.39, 0.50, 0.23) : vec3(0.52, 0.61, 0.30)));
+}
+
+// Smooth noise (0..1) on the bark's texels p, x `n` of them round the wood (so it meets itself), its lumps `lump` texels.
+float bark_noise(vec2 p, float n, vec2 lump, float own) {
+	vec2 g = (p + 0.5) / lump;
+	vec2 i = floor(g);
+	vec2 f = g - i;
+	f *= f * (3.0 - 2.0 * f);
+	float w = max(floor(n / lump.x + 0.5), 1.0);
+	vec4 x = vec4(mod(i.x, w), mod(i.x + 1.0, w), i.y, i.y + 1.0) + vec4(vec2(own * 71.0), vec2(own * 193.0));
+	return mix(mix(hash12(x.xz), hash12(x.yz), f.x), mix(hash12(x.xw), hash12(x.yw), f.x), f.y);
+}
+
+// How many texels the bark's texel p stands off the middle of its cell's spot (cells `cell` texels, x a part of the
+// round), and the cell's own random number.
+vec3 bark_spot(vec2 p, vec2 cell, float own) {
+	vec2 i = floor(p / cell);
+	vec2 s = i + vec2(own * 131.0, own * 47.0) + cell.y;
+	vec2 at = (i + 0.3 + 0.4 * vec2(hash12(s), hash12(s + 17.3))) * cell;
+	return vec3(p - floor(at), hash12(s + 41.7));
+}
+
+// How high moss climbs a trunk of radius r (texels), `much` its species' share, `own` the tree's random, `side` 0..1 how
+// near its mossy side.
+float moss_high(float much, float own, float side, float r) {
+	return much * mix(0.1, 1.0, hash12(vec2(own * 311.0, 5.0))) * mix(2.0, 17.0, side) * clamp(r / 9.0, 0.6, 1.7);
+}
+
+// What lives on the bark under a pixel (p its texel: round, along; n of them round; r its radius; `up` texels over the
+// tree's foot; `lies` a lying piece's normal's y, -1 on standing wood; `band` the light's; `st` the bark's step there),
+// `much` its species' (bark_marks), `own` the tree's own random: moss from its foot up, higher on one side of it, or
+// along the top of a lying trunk; lichens; now and then a knot, with resin running from it, and a hollow; and each tree
+// its own tone.
+void bark_life(float row, vec2 p, float n, float r, float up, float lies, float band, bool line, float st, vec4 much,
+		float own, inout vec3 col, inout vec3 shade) {
+	vec2 mine = vec2(hash12(vec2(own * 311.0, 7.0)), hash12(vec2(own * 311.0, 9.0)));
+	float tone = mix(0.88, 1.08, hash12(vec2(own * 311.0, 3.0)));
+	col *= tone;
+	shade *= tone;
+	bool lying = lies > -0.99;
+	// Its moss: how far under its edge (texels) the texel is, and the one over it.
+	float m0 = bark_noise(p, n, vec2(4.0, 3.0), own);
+	float under;
+	float over;
+	if (lying) {
+		float some = bark_noise(p, 1.0, vec2(1.0, 14.0), own + 0.37);
+		under = lies - 1.3 + much.x * mix(0.45, 1.2, hash12(vec2(own * 311.0, 5.0))) * (1.7 * some - 0.1) + (m0 - 0.5) * 0.9;
+		over = 1.0;
+	} else {
+		float high = moss_high(much.x, own, 0.5 + 0.5 * cos(TAU * (p.x / n - own * 7.0)), r);
+		under = high * (0.3 + 1.2 * m0) - up;
+		over = high * (0.3 + 1.2 * bark_noise(p + vec2(0.0, 1.0), n, vec2(4.0, 3.0), own)) - up - 1.0;
+	}
+	if (under > 0.0) {
+		float g = hash12(p + own * 97.0);
+		float s = 1.4 + band * 0.7 + (over <= 0.0 ? 1.0 : 0.0) + (g > 0.7 ? 0.8 : (g < 0.18 ? -0.8 : 0.0));
+		s = line ? 0.0 : s;
+		col = moss_step(clamp(s, 0.0, 3.0));
+		shade = moss_step(clamp(s - 1.0, 0.0, 3.0));
+		return;
+	}
+	if (line) {
+		return;
+	}
+	// A hollow: dark, its rim lit above and in shade below.
+	if (r >= 5.5 && !lying && fract(own * 53.0) < much.w) {
+		vec2 h = vec2(mod(p.x - floor(mine.y * n) + n * 0.5, n) - n * 0.5, floor(up) - 13.0 - floor(mine.x * 9.0)) + 0.5;
+		float q = length(h / vec2(clamp(r * 0.3, 1.8, 3.4), clamp(r * 0.45, 2.7, 5.0)));
+		if (q < 1.45) {
+			float s = clamp(st + (h.y > 0.0 ? 1.0 : -1.0), 0.0, 3.0);
+			float deep = h.y < -1.5 ? 1.0 : 0.65;
+			col = q < 1.0 ? bark_step(row, 0.0) * deep : bark_step(row, s) * tone;
+			shade = q < 1.0 ? col * 0.85 : bark_step(row, max(s - 1.0, 0.0)) * tone;
+			return;
+		}
+	}
+	// A knot: a ring round a dark heart; resin runs down from it.
+	vec3 k = bark_spot(p, vec2(min(n, 16.0), 24.0), own);
+	if (r >= 4.0 && k.z < 0.34) {
+		float q = length(k.xy * vec2(1.0, 1.15));
+		if (q < 2.4) {
+			float s = q < 1.2 ? 0.5 : clamp(st + (k.y > 0.0 ? 0.5 : -1.0), 0.0, 3.0);
+			col = bark_step(row, s) * tone;
+			shade = bark_step(row, max(s - 1.0, 0.0)) * tone;
+			return;
+		}
+		float run = 4.0 + floor(k.z * 20.0);
+		if (fract(k.z * 77.0) < much.z && k.y < 0.0 && k.y > -run - 2.0 && (k.x == 0.0 || (k.x == 1.0 && k.y < 1.0 - run))) {
+			col = (k.y < -run ? vec3(0.62, 0.36, 0.13) : (k.x == 0.0 && k.y == 1.0 - run ? vec3(0.96, 0.80, 0.46) : vec3(0.80, 0.52, 0.20)))
+				* (band > -0.5 ? 1.0 : 0.78);
+			shade = col * 0.7;
+			return;
+		}
+	}
+	// Lichens: pale crumbs, on some trees yellow.
+	k = bark_spot(p, vec2(8.0, 7.0), own + 0.21);
+	float grain = hash12(p + own * 61.0);
+	float size = 1.4 + 1.8 * fract(k.z * 91.0);
+	if (k.z < much.y * mine.x * 0.6 && grain > 0.3 + 0.55 * length(k.xy * vec2(1.0, 1.2)) / size) {
+		vec3 c = mix(col, (mine.y < 0.22 ? vec3(0.62, 0.57, 0.32) : vec3(0.56, 0.61, 0.49))
+			* (band > -0.5 ? 1.0 : (band > -1.5 ? 0.78 : 0.6)), grain > 0.75 ? 0.9 : 0.6);
+		col = c;
+		shade = c * 0.8;
+	}
 }
 
 // A bunch's leaf texel `g` (export_p3d.willow_codes: its role and cap bit in `code`) off its base step, as
@@ -1589,6 +1704,7 @@ void fragment() {
 		vec3 ln = nr;
 		vec2 bark = src;
 		vec4 bw = vec4(0.0);
+		float round_px = 0.0;
 		if (round_wood) {
 			// The light trees' corners stand out by their tube's share (export_shade.coarse_wood: 12, 8 or 6 sides
 			// halved), read off how fast the pixel's place across grows on the screen.
@@ -1600,7 +1716,9 @@ void fragment() {
 			bw = vec4(dot(to, way) / max(dot(to, a1), 0.05), share,
 				(dx.x * dx.y + dy.x * dy.y) / max(dx.y * dx.y + dy.y * dy.y, 1e-6), tube_turn(way, a1));
 			ln = round_normal(clamp(side0 / max(src.x, 1e-4), -1.0, 1.0), a1, a2);
-			bark = round_bark(nrm, src, a1, a2, bw, lit_data.w);
+			vec3 laid = round_bark(nrm, src, a1, a2, bw, lit_data.w);
+			bark = laid.xy;
+			round_px = laid.z;
 		}
 		lamp_n = ln;
 		float st = palm ? palm_step(nrm, src, L, map, 0.0) : tube_step(ln, bark, r, relief, L, to, map, 0.0, rim);
@@ -1645,7 +1763,7 @@ void fragment() {
 				vec2 b2 = bark + du;
 				if (round_wood) {
 					n2 = round_normal(clamp((side0 + dot(dn, a2)) / max(src.x + du.x, 1e-4), -1.0, 1.0), a1, a2);
-					b2 = round_bark(nrm + dn, src + du, a1, a2, bw, lit_data.w);
+					b2 = round_bark(nrm + dn, src + du, a1, a2, bw, lit_data.w).xy;
 				}
 				darker = darker || tube_step(n2, b2, r, relief, L, to, map, 0.0, rim) < st;
 			}
@@ -1684,6 +1802,11 @@ void fragment() {
 		}
 		col = bark_step(row, st);
 		shade = bark_step(row, min(sh, st));
+		if (round_px > 7.5 && r >= relief && !bare) {
+			float d = dot(normalize(line ? normalize(nr) + to : ln), L);
+			bark_life(row, vec2(floor(fract(bark.x) * round_px), floor(bark.y)), round_px, r, (world_pos.y - foot_pos.y) * TEXELS,
+				rim ? -1.0 : ln.y, d > -0.05 ? 0.0 : (d > -0.36 ? -1.0 : -2.0), line, st, bark_marks[map], lit_data.w, col, shade);
+		}
 		// Snow on what of the wood faces up, its top edge (the outline's pixel) its soft outline; none on a twig (the
 		// pictures' bare twigs hold balls of snow, not a layer). A piece of wood lying in the woods (PIECE_BIT) has its
 		// own layer (logs23.snow_pass, the vertex thickened it): its edge against the bark too its soft outline.
@@ -1740,6 +1863,27 @@ void fragment() {
 			float w = role == 7 ? (nl > 0.3 ? 5.0 : (nl < -0.3 ? 3.0 : 4.0)) : float(role - 1);
 			col = ramp(row, WOOD_AT + max(w + fb, 0.0));
 			shade = ramp(row, WOOD_AT + max(w + fb - 1.0, 0.0));
+		}
+		// Each cut its own tone, some gone grey; the bark's tone and moss (bark_life) on its rim, on the tree's mossy side.
+		float own = lit_data.y;
+		if (role != 8) {
+			float old = hash12(vec2(own * 311.0, 13.0));
+			float k2 = mix(1.05, 0.88, old);
+			col = mix(col, vec3(dot(col, vec3(0.36, 0.4, 0.24))), 0.34 * old) * k2;
+			shade = mix(shade, vec3(dot(shade, vec3(0.36, 0.4, 0.24))), 0.34 * old) * k2;
+		} else {
+			float round_at = atan(f.x, f.z);
+			float up = (world_pos.y - foot_pos.y) * TEXELS;
+			float high = moss_high(bark_marks[int(kind.z)].x, own, 0.5 + 0.5 * cos(round_at - TAU * 6.0 * own), kind.w);
+			if (high * (0.3 + 1.2 * bark_noise(vec2(floor(fract(round_at / TAU) * 32.0), floor(up)), 32.0, vec2(4.0, 3.0), own)) > up - 1.0) {
+				float s = 1.4 + clamp(fd, -1.0, 0.0) * 1.4 + (hash12(floor(src) + own * 97.0) > 0.6 ? 0.8 : 0.0);
+				col = moss_step(clamp(s, 0.0, 3.0));
+				shade = moss_step(clamp(s - 1.0, 0.0, 3.0));
+			} else {
+				float tone = mix(0.88, 1.08, hash12(vec2(own * 311.0, 3.0)));
+				col *= tone;
+				shade *= tone;
+			}
 		}
 #endif
 	} else if (k == KIND_CLUMP && is_fruit(kind.y)) {

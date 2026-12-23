@@ -46,6 +46,7 @@
   icon: mirror_obsidian
   model: mirror_obsidian
   prop: mirror_obsidian
+  weathers: [wood]
   furniture: true
   wall: true
   category: decor
