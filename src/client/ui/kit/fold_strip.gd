@@ -108,6 +108,63 @@ func show_open(on: bool) -> void:
 	_arrow.texture = UiStyle.icon("next_down" if on else "next")
 
 
+## DRAFT: the strip as the heading of several under it: a lit band, its picture amber, its name bright.
+var _pictures: HBoxContainer
+var _done: HBoxContainer
+
+
+func head() -> void:
+	_name.add_theme_color_override("font_color", UiStyle.INK)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(UiStyle.HIGHLIGHT, 0.5)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		add_theme_stylebox_override(state, box)
+	_line.color = Color.TRANSPARENT
+	if load("res://src/client/ui/store_groups.gd").amber:
+		_picture.modulate = UiStyle.ACCENT
+	_pictures = HBoxContainer.new()
+	_pictures.add_theme_constant_override("separation", 5)
+	_pictures.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.add_child(_pictures)
+	_row.move_child(_pictures, _line.get_index())
+	_done = HBoxContainer.new()
+	_done.add_theme_constant_override("separation", 3)
+	_done.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_done.visible = false
+	var tick := TextureRect.new()
+	tick.texture = UiStyle.icon("tick")
+	tick.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	tick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_done.add_child(tick)
+	var n := UiStyle.label("", UiStyle.GOOD)
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_done.add_child(n)
+	_row.add_child(_done)
+	_row.move_child(_done, _line.get_index() + 1)
+
+
+## The pictures `icons` of what lies folded under the heading, after its words.
+func folded(icons: Array) -> void:
+	for c in _pictures.get_children():
+		_pictures.remove_child(c)
+		c.queue_free()
+	for i in icons:
+		var r := TextureRect.new()
+		r.texture = UiStyle.icon(i)
+		r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.modulate.a = 0.6
+		_pictures.add_child(r)
+
+
+## How many things under the heading are ready to be taken.
+func done(n: int) -> void:
+	_done.visible = n > 0
+	_done.get_child(1).text = str(n)
+
+
 ## The strip amber (`on`): of several, the one the owner's buttons work with.
 func light(on: bool) -> void:
 	_picture.modulate = UiStyle.ACCENT if on else Color.WHITE
