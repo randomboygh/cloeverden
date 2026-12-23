@@ -101,7 +101,8 @@ it, and «Start it again» there stops it and starts one of this version with th
 
 **Nobody in the world.** With `wait_empty` («World waits for players») the session stands still from when the last
 character left the world till somebody comes (`Runner.waiting`): no time passes, nothing grows or spoils, no work goes on.
-Without it the world lives on.
+Without it the world lives on. The window has the switch on a computer alone: a phone's server runs in its host's game, and
+the host is always there.
 
 ## What it does not guard against
 

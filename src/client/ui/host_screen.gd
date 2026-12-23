@@ -419,6 +419,7 @@ func _build_making(page: VBoxContainer, rows: ChoiceRows) -> void:
 	page.add_child(Kit.note("[players_from_the_home_network_phone]" if phone else "[players_from_the_home_network]"))
 	_apart = Kit.check("[apart_from_the_game]", bool(_set.apart), WIDTH, ROW_H)
 	_apart.visible = game.link.apart() != null
+	_apart.set_meta("news_id", "host/server/apart_from_the_game")
 	page.add_child(_apart)
 	if _apart.visible:
 		page.add_child(Kit.note("[apart_from_the_game_about]"))
@@ -442,8 +443,10 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	page.add_child(_strip("sun_cloud", "[world_n3]"))
 	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
 	_pick(page, rows, "[season_length]", "season_days", SEASON_DAYS, _days)
-	_check(page, "[world_waits]", "wait_empty", "")
-	page.add_child(Kit.note("[world_waits_about]"))
+	if game.link.apart() != null:
+		# In the game alone (a phone) the host is always there.
+		_check(page, "[world_waits]", "wait_empty", "")
+		page.add_child(Kit.note("[world_waits_about]"))
 	_check(page, "[real_time]", "real_time", "")
 	_check(page, "[real_season]", "real_season", "")
 	_check(page, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
@@ -615,7 +618,12 @@ func _pick(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String, 
 			list.sort()
 	var row := rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
 		func(i: int) -> void: _put(key, list[i]), {"stop": true})
-	row.set_meta("news_id", "host/settings/" + caption.trim_prefix("[").trim_suffix("]"))
+	row.set_meta("news_id", _news_id(caption))
+
+
+## The mark (NewsMarks) of the setting called `caption`.
+static func _news_id(caption: String) -> String:
+	return "host/settings/" + caption.trim_prefix("[").trim_suffix("]")
 
 
 ## Where `v` is in `list`, numbers compared as numbers (the file gives 40.0 for 40).
@@ -635,6 +643,7 @@ static func _has(list: Array, v: Variant) -> bool:
 ## A switch for setting `key`.
 func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> void:
 	var c := Kit.check(caption, bool(_value(key)), WIDTH, ROW_H)
+	c.set_meta("news_id", _news_id(caption))
 	c.tooltip_text = tip
 	c.toggled.connect(func(on: bool) -> void: _put(key, on))
 	page.add_child(c)
@@ -692,13 +701,20 @@ func show_tab(i: int) -> void:
 	fit.call_deferred()
 
 
-## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit while it shows. Those the
-## player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
+## The novelty marks (NewsMarks) of «Настройки», and of «Сервер» before it runs: a dot on the tab, its marked rows lit while
+## it shows. Those the player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
-	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
+	_paint_tab(at, "host/settings", _rows[at].boxes() + _checks.values())
+	if not running():
+		_paint_tab(SETUP_SERVER, "host/server", [_apart])
+
+
+## The marks under `way` of tab `at`, whose rows are `parts`.
+func _paint_tab(at: int, way: String, parts: Array) -> void:
+	NewsMarks.paint(_tabs.get_child(at), way, "dot")
 	if _tab == at:
-		NewsMarks.paint_page(_rows[at].boxes(), "host/settings", _sight)
+		NewsMarks.paint_page(parts, way, _sight)
 
 
 static func _count(n: Variant) -> String:

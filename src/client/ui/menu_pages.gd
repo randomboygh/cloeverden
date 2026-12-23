@@ -341,7 +341,7 @@ func _paint_news() -> void:
 	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
-		var host := "host|running" if game.link.made_here() != null else "host"
+		var host := "host/settings|running" if game.link.made_here() != null else "host"
 		ways.merge({"multi": host, "host": host})
 	for k: String in ways:
 		var b: Button = buttons.get(k)
