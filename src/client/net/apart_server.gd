@@ -25,8 +25,8 @@ const FIGHT_LOG := "res://src/shared/game/fight_log.gd"
 const FIND_EVERY := 2.0
 const ASK_EVERY := 2.0
 const WATCH_EVERY := 0.5
-## Seconds between two tellings of what the game alone keeps of the host's character (`own_parts`).
-const OWN_EVERY := 10.0
+## Seconds between two looks whether what the game alone keeps of the host's character (`own_parts`) is another than told.
+const OWN_EVERY := 3.0
 ## Seconds a server is given to stop where the game waits for it (ServerLink.stop_apart).
 const GONE_WITHIN := 15.0
 
@@ -144,9 +144,9 @@ static func watch(tree_root: Node) -> void:
 		tree_root.add_child.call_deferred(one)
 
 
-## Whether a server of its own runs and answers.
+## Whether a server of its own runs and has said how it stands.
 func up() -> bool:
-	return state == UP
+	return state == UP and not told.is_empty()
 
 
 ## The folder of the world it plays, "" while none is known.
@@ -178,9 +178,10 @@ func launch(values: Dictionary, own_keys: Array) -> void:
 	Journal.info("server", "started apart from the game: process %d" % pid, true)
 
 
-## Asks it to stop; `stopped` once it has.
+## Asks it to stop, told first what it is to save of the host's character; `stopped` once it has.
 func stop() -> void:
 	stopping = true
+	tell_own()
 	command("stop")
 
 

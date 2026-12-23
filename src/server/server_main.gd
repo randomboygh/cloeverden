@@ -602,7 +602,9 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	_unmark_run()
-	_write_note({})
+	if failed == "":
+		# Why it could not start is for the game that started it to read.
+		_write_note({})
 	close_tunnel()
 	close_beacon()
 	if session != null:

@@ -48,6 +48,9 @@ const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
 const HostScreen := preload("res://src/client/ui/host_screen.gd")
+const ApartServer := preload("res://src/client/net/apart_server.gd")
+const ServerNote := preload("res://src/shared/net/server_note.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
 
 const ROOT := "user://test_saves/server"
 const PORT := 7791
@@ -1129,6 +1132,8 @@ func _run_goodbye() -> void:
 	await _restart(ground, dug_at, things, dir)
 	await _hosted()
 	await _own_world(dir)
+	await _apart(dir + "-own")
+	await _apart_falls(dir + "-own")
 	await _game_takes_mods()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
 	_finish()
@@ -1406,7 +1411,12 @@ func _hosted() -> void:
 	var twin_values := values.duplicate()
 	twin_values.tunnel = false
 	var twin: Node = LocalHost.host(twin_values, root)
-	_check(Lang.t(twin.failed) == "Port %d is taken" % (PORT + 1), "a second one on the same port says it is taken: %s" % twin.failed)
+	_check(twin.failed == "[world_played_already]", "a second server of the world played says it is: %s" % twin.failed)
+	twin.free()
+	# One that writes nothing does not mind who plays the world.
+	twin_values.save = false
+	twin = LocalHost.host(twin_values, root)
+	_check(Lang.t(twin.failed) == "Port %d is taken" % (PORT + 1), "on the same port, that it is taken: %s" % twin.failed)
 	twin.free()
 	var host := _bot("Host", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return host.reply.done) and host.reply.value.get("ok") == true
@@ -1429,6 +1439,92 @@ func _hosted() -> void:
 		_check(node.tunnel == null and not OS.is_process_running(cf_pid), "and the tunnel is closed with it")
 	root.remove_child(node)
 	node.free()
+
+
+## The same world, in folder `own`, on a server of its own: a process apart from the game (2ю item 5, LocalHost.launch).
+## The game's menu starts it and comes in as the world's own character, with the hands the save has; its window is told of it
+## through the door of the world (ApartServer, HostDoor), which nobody else here opens meanwhile; stopped, it leaves
+## nothing but the world saved.
+func _apart(own: String) -> void:
+	ServerNote.path = ServerNote.beside(Config.file)
+	var me := Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))
+	var first: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(first)
+	current_scene = first
+	var first_id := first.get_instance_id()
+	first.link.host_apart({"title": "Дача", "port": HOME, "max_players": 4, "password": "", "world": own, "player": "Вика", "lan": false})
+	_check(ApartServer.one != null and ApartServer.one.starting and ApartServer.one.pid > 0, "the game starts a server as a process of its own")
+	_check(await _until(func() -> bool:
+			var now := current_scene
+			return now != null and now.get_instance_id() != first_id and (now.ready_to_play or now.link.join_error != "" or now.link.host_error != ""),
+		180.0) and current_scene.link.join_error == "" and current_scene.link.host_error == "",
+		"starts again once it listens and comes in: %s" % [[current_scene.link.join_error, current_scene.link.host_error] if current_scene != null else "no scene"])
+	main = current_scene
+	var apart: ApartServer = ApartServer.one
+	if main == null or not main.ready_to_play or not apart.up():
+		return
+	_check(apart.plays(own) and main.link.mine() == apart and main.link.made_here() == apart and ServerLink.hosted == null
+		and OS.is_process_running(apart.pid) and apart.pid != OS.get_process_id() and apart._knock.card.pid == apart.pid,
+		"it is the server made here, in another process: %d, %s" % [apart.pid, apart._knock.card])
+	_check(main.link.my_id() == 3 and apart.told.own == me and main.controls.hands[0] == "resources:branch",
+		"the host comes in as the world's own character, with the hands kept in the save: %d, %s" % [main.link.my_id(), main.controls.to_dict()])
+	# The window's look: all of it, while the window is open.
+	apart.watched = true
+	_check(await _until(func() -> bool: return apart.server.is_host(me)) and apart.config.title == "Дача" and apart.server.online() == 1
+		and apart.config.max_players == 4, "its window knows its settings, its players and who the host is: %s" % [apart.told.get("players")])
+	main.link.host_command("motd Привет")
+	_check(await _until(func() -> bool: return main.link.motd == "Привет" and "> motd Привет" in "\n".join(apart.log_lines)),
+		"a command of the host's goes there and into its log")
+	main.link.apply_host_settings({"max_players": 6, "wait_empty": true})
+	_check(await _until(func() -> bool: return apart.config.max_players == 6 and apart.config.wait_empty), "so do settings")
+	# Nobody else on this computer opens the world, nor deletes it.
+	_check(WorldHold.taken(own) and main.save.taken(own), "the world is held")
+	var second: Node = LocalHost.host({"world": own, "port": PORT + 1}, root, [me])
+	_check(second.failed == "[world_played_already]" and second.session == null, "no second server opens it: %s" % second.failed)
+	second.free()
+	# A game started anew finds the server by the note it left.
+	var found := ApartServer.new()
+	root.add_child(found)
+	_check(await _until(func() -> bool: return found.up()) and found.plays(own) and found.url() == apart.url(), "a game started later finds it")
+	root.remove_child(found)
+	found.free()
+	main.controls.hands[0] = "tools:stone_axe"
+	var pid := apart.pid
+	var last_id := main.get_instance_id()
+	main.link.stop_server()
+	_check(await _until(func() -> bool: return current_scene != null and current_scene.get_instance_id() != last_id) and not apart.up()
+		and current_scene.link.join_url == "", "stopped, the game is back in its menu, on no server")
+	_check(not FileAccess.file_exists(own.path_join(RunMark.FILE)) and not WorldHold.taken(own) and ServerNote.read().is_empty()
+		and await _until(func() -> bool: return not OS.is_process_running(pid)), "the world is let go, the note and the process are gone")
+	var home := WorldStore.read_json_at(own + "/" + OwnPlayer.FILE)
+	_check(home.get("key") == me and home.get("id") == 3 and home.get("hands", {}).get("hands", [""])[0] == "tools:stone_axe",
+		"the host's character is saved with the hands they had last: %s" % [home.get("hands")])
+	main = current_scene
+	current_scene = null
+	root.remove_child(main)
+	main.free()
+	ServerLink.join = {}
+	ServerLink.show_host = false
+
+
+## A server of its own that fails: it cannot listen, and says why; it is killed, and keeps nobody out of its world (`own`).
+func _apart_falls(own: String) -> void:
+	var apart: ApartServer = ApartServer.one
+	var port := TCPServer.new()
+	port.listen(HOME)
+	apart.launch({"title": "Дача", "port": HOME, "password": "", "world": own, "lan": false}, [])
+	_check(await _until(func() -> bool: return not apart.starting, 60.0) and not apart.up() and Lang.t(apart.failed) == "Port %d is taken" % HOME,
+		"a server whose port is taken says so: %s" % apart.failed)
+	port.stop()
+	_check(not WorldHold.taken(own), "and lets the world go")
+	apart.launch({"port": HOME}, [])
+	_check(await _until(func() -> bool: return apart.up(), 60.0) and WorldHold.taken(own), "started again it is up")
+	OS.kill(apart.pid)
+	_check(await _until(func() -> bool: return not apart.up()) and not apart.stopping, "killed, it is gone")
+	_check(FileAccess.file_exists(own.path_join(RunMark.FILE)) and not WorldHold.taken(own), "its mark is left, and the world is free")
+	root.remove_child(apart)
+	apart.free()
+	ApartServer.one = null
 
 
 ## The mods copied to a folder of the test's with the wolf's mass changed to `mass`: a

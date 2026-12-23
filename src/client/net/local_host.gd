@@ -34,6 +34,9 @@ const SERVER_MAIN := "res://src/server/server_main.gd"
 const SERVER_CONFIG := "res://src/server/config.gd"
 ## Where the engine's own log of a server apart goes: the game's (user://logs/godot.log) is left alone.
 const SERVER_LOG := "user://logs/server.log"
+## How it is started on Linux: with an output of its own, for a write into the game's kills it once whoever read that is gone
+## (a launcher, a pipe). `exec` keeps the number of the process; the engine gives it a session of its own itself.
+const DETACHED := "exec \"$0\" \"$@\" </dev/null >/dev/null 2>&1"
 
 var session
 var link: PlayerLink
@@ -103,6 +106,8 @@ static func launch(values: Dictionary, own_keys: Array = []) -> int:
 	if c.file != c.FILE:
 		args.append_array(["--config", c.file])
 	DirAccess.make_dir_recursive_absolute(SERVER_LOG.get_base_dir())
+	if OS.has_feature("linux"):
+		return OS.create_process("/bin/sh", PackedStringArray(["-c", DETACHED, OS.get_executable_path()]) + args)
 	return OS.create_process(OS.get_executable_path(), args)
 
 
