@@ -90,10 +90,10 @@ var heavy := true
 var endless := false
 ## Game days of spoiling not yet put on the food (see spoil).
 var _spoil_carry := 0.0
-## Whether this is a store things ferment in (a fermenting barrel, Items `brews`): what
-## has Items.ferments in it does not spoil but goes on to its Items.ferments_to, its slot's
-## age counting the way there (ferment); out of it the same age counts as spoiling.
-var brews := false
+## The store item things ferment in when this is what it holds (a fermenting barrel, a cheese press: Items `brews`),
+## "" for any other: what ferments in it (Items.ferments_at) does not spoil but goes on to its Items.ferments_to,
+## its slot's age counting the way there (ferment); out of it the same age counts as spoiling.
+var brews := ""
 ## Game days of fermenting not yet put on what ferments (see ferment), and the slots
 ## that turned in the last of it (they start fresh: spoil passes them over once).
 var _brew_carry := 0.0
@@ -1046,7 +1046,7 @@ static func cellar_rate(depth: int) -> float:
 ## turns into its Items.rots_to (or is gone). What a chest in the bag holds keeps. True
 ## when anything was told (changed).
 func spoil(days: float, rate := 1.0) -> bool:
-	var turned := ferment(days) if brews else false
+	var turned := ferment(days) if brews != "" else false
 	_spoil_carry += days * rate
 	if _spoil_carry < SPOIL_STEP:
 		_turned.clear()
@@ -1057,7 +1057,7 @@ func spoil(days: float, rate := 1.0) -> bool:
 	var rotten := []
 	for i in slots.size():
 		var s = slots[i]
-		if s == null or held(s) != null or (brews and Items.ferments(s[0]) > 0.0) or _turned.has(i) or works.has(i):
+		if s == null or held(s) != null or (brews != "" and Items.ferments_at(brews, s[0]) > 0.0) or _turned.has(i) or works.has(i):
 			continue
 		var lasts := Items.spoils(s[0])
 		if lasts <= 0.0:
@@ -1085,7 +1085,7 @@ func spoil(days: float, rate := 1.0) -> bool:
 
 
 ## Lets `days` of game time go by on what ferments in this store (brews), at the same pace
-## whatever the season: each slot of an item with Items.ferments ages by its share of those
+## whatever the season: each slot of an item that does so here (Items.ferments_at) ages by its share of those
 ## days, and one at the end turns, as many of it and of its quality, into its
 ## Items.ferments_to, fresh (a wort into kvass; cider left on into vinegar). True when
 ## anything was told (changed).
@@ -1101,7 +1101,7 @@ func ferment(days: float) -> bool:
 		var s = slots[i]
 		if s == null or held(s) != null or works.has(i):
 			continue
-		var takes := Items.ferments(s[0])
+		var takes := Items.ferments_at(brews, s[0])
 		if takes <= 0.0:
 			continue
 		var was := _worn(s)
@@ -1124,8 +1124,8 @@ func ferment(days: float) -> bool:
 func brewing(i: int) -> float:
 	if works.has(i) and slots[i] != null:
 		return clampf(float(_worn(slots[i])) / ROTTEN, 0.0, 1.0)
-	var s = slots[i] if brews and i >= 0 and i < slots.size() else null
-	if s == null or Items.ferments(s[0]) <= 0.0:
+	var s = slots[i] if brews != "" and i >= 0 and i < slots.size() else null
+	if s == null or Items.ferments_at(brews, s[0]) <= 0.0:
 		return -1.0
 	return clampf(float(_worn(s)) / ROTTEN, 0.0, 1.0)
 

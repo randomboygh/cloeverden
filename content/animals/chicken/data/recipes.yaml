@@ -1,7 +1,7 @@
 # Recipes of the "Hens" bundle. The yard begins without a workbench: the nest, a box of planks full of dry grass, and the
 # first coop, woven of branches, are made by hand; the second, of planks, at the workbench ("Tools"), building level 2.
 # Eggs are cooked on the core's campfire in a clay pot (the potter's wheel; it stays in the bag): boiled with a full
-# waterskin (given back empty), fried in fat ("Game animals"), an omelette with any mushrooms ("Plants") at cooking level 2.
+# waterskin (given back empty), fried in fat ("Game animals") or butter (the "Milk" bundle), an omelette with any mushrooms ("Plants") at cooking level 2.
 - id: nest
   title: "[animals.recipes.nest]"
   makes: nest
@@ -35,7 +35,8 @@
 - id: fried_eggs
   title: "[animals.recipes.fried_eggs]"
   makes: fried_eggs
-  needs: {egg: 2, fat: 1}
+  needs: {egg: 2}
+  any: {frying: 1}
   tools: [pot]
   at: core:campfire
   process: cook

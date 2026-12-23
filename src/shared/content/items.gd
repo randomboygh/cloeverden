@@ -259,7 +259,7 @@ static func quick(id: String) -> bool:
 
 
 ## The fields of an item that make a thing that stores more than a chest: a station that works by itself
-## (`alone`), a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box
+## (`alone`), a barrel that ferments and a cheese press, a hive, a trap or a snare, a trap in the water, a box
 ## anyone opens, a feeder, a nest or a coop of the yard.
 const MORE_THAN_CHEST := ["alone", "brews", "hive", "trap", "fish_trap", "night_catch", "open_to_all", "feeder", "nest",
 	"coop"]
@@ -447,8 +447,24 @@ static func ferments(id: String) -> float:
 	return get_item(id).get("ferments", 0.0) if get_item(id).get("ferments_to", "") != "" else 0.0
 
 
+## Game days item `id` takes to ferment in store item `store`, 0 when it does not there: what names a store of
+## its own (`ferments_in`: a young cheese its press) goes on in that one alone, a store that is `brews_picky` works on
+## nothing but what names it, and any other that `brews` on the rest.
+static func ferments_at(store: String, id: String) -> float:
+	var s := get_item(store)
+	if not s.get("brews", false):
+		return 0.0
+	var own: String = get_item(id).get("ferments_in", "")
+	return ferments(id) if own == s.id or own == "" and not s.get("brews_picky", false) else 0.0
+
+
 static func ferments_to(id: String) -> String:
 	return get_item(id).get("ferments_to", "")
+
+
+## Whether item `id` comes out of store item `store`: something ferments into it there (a cheese out of its press).
+static func comes_of(store: String, id: String) -> bool:
+	return BY_ID.keys().any(func(from: String) -> bool: return ferments_to(from) == id and ferments_at(store, from) > 0.0)
 
 
 ## Seconds one of fuel `id` keeps a fire burning, 0 for what is no fuel.

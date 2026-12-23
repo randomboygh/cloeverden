@@ -1574,7 +1574,7 @@ func _test_taming(w: WorldData) -> void:
 	hare.shorn_at = life.clock.now() - spec.wool_days - 0.1
 	_check(actions.front_kind(who) == "shear", "a knife shears a tame hare's grown wool")
 	actions.act_in_front(who, 100)
-	_check(who.inventory.count(spec.wool) == 1 and not actions.wool_ready(hare), "a tuft of fluff into the bag")
+	_check(who.inventory.count(spec.wool) == 1 and not actions.gives_now(hare), "a tuft of fluff into the bag")
 	_check(actions.front_kind(who) != "shear", "then it grows again")
 	# Another's tame hare is not struck.
 	var stranger := Who.new()

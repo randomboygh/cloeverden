@@ -1,0 +1,93 @@
+# Recipes of the "Milk" bundle: the churn and the cheese press at the workbench ("Tools"), each opening together with what is
+# first made at it or for it; butter in the churn; cottage cheese of milk gone sour and a young cheese of milk and salt
+# ("Resources"), both in a clay pot on a fire (what a young cheese turns into in the press is in items.yaml, `ferments`);
+# the dishes: porridge of grain, pancakes and syrniki of flour ("Ears") and an egg (the "Chickens" bundle), a flatbread
+# with cheese, cocoa with milk (the "Cocoa" bundle). Recipe fields — docs/DATA_MODEL.md.
+- id: churn
+  title: "[animals.recipes.churn]"
+  makes: churn
+  skill: cook
+  level: 1
+  needs: {materials:planks: 4, resources:branch: 1, materials:cord: 2}
+  at: tools:workbench
+  time: 10
+- id: butter
+  title: "[animals.recipes.butter]"
+  makes: butter
+  skill: cook
+  level: 1
+  needs: {milk: 2}
+  at: churn
+  process: refine
+  time: 6
+- id: cottage_cheese
+  title: "[animals.recipes.cottage_cheese]"
+  makes: cottage_cheese
+  needs: {sour_milk: 2}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 4
+- id: cheese_press
+  title: "[animals.recipes.cheese_press]"
+  makes: cheese_press
+  skill: cook
+  level: 3
+  needs: {materials:planks: 6, resources:stone: 2, materials:cord: 1}
+  at: tools:workbench
+  time: 14
+- id: young_cheese
+  title: "[animals.recipes.young_cheese]"
+  makes: young_cheese
+  level: 3
+  count: 2
+  needs: {milk: 4, resources:salt: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 6
+- id: milk_porridge
+  title: "[animals.recipes.milk_porridge]"
+  makes: milk_porridge
+  level: 1
+  needs: {plants:grain: 4, milk: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: pancakes
+  title: "[animals.recipes.pancakes]"
+  makes: pancakes
+  level: 3
+  needs: {plants:flour: 2, milk: 1, egg: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: syrniki
+  title: "[animals.recipes.syrniki]"
+  makes: syrniki
+  level: 3
+  needs: {cottage_cheese: 1, plants:flour: 1, egg: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 5
+- id: cheese_flatbread
+  title: "[animals.recipes.cheese_flatbread]"
+  makes: cheese_flatbread
+  level: 2
+  needs: {plants:flatbread: 1, cheese: 1}
+  at: core:campfire
+  process: cook
+  time: 3
+- id: milk_cocoa
+  title: "[animals.recipes.milk_cocoa]"
+  makes: milk_cocoa
+  level: 3
+  count: 2
+  needs: {plants:cocoa_beans: 2, milk: 2}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 4

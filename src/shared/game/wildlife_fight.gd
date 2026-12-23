@@ -5,7 +5,9 @@ extends "res://src/shared/game/wildlife_move.gd"
 ## Only a kind with a `bite` goes for the people. One that does not fear them
 ## (`human_wariness` under 0.5) keeps its ground: one who comes within CLOSE of its
 ## sight is growled at for WARN seconds (it stands, facing them), and gone for if
-## they stay; it fights back when hit. A meat eater hunts a person when it is very
+## they stay; it fights back when hit. One of these that is `patient` (a wild bull) lets
+## them come and stand by it: it is roused by a blow alone, and warns before it goes for
+## the one who struck. A meat eater hunts a person when it is very
 ## hungry (BOLD_HUNGER) and awake, and its flock is stronger than the person (see
 ## _strong_enough: a wounded one is weaker, an armed one stronger, a flock stronger in
 ## winter). A fire near keeps them off as it does any threat (a light in a hand not a
@@ -126,17 +128,22 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 			_died(a, true)
 		_remove(a)
 		return true
-	if by != null and _fights_back(a, AiRules.SPECIES[a.kind], by):
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	if by != null and _fights_back(a, spec, by):
+		var roused: bool = a.foe == null and spec.get("patient", false)
 		if a.foe != by:
 			a.bites = 0
 		a.foe = by
 		a.rage = maxf(a.rage, DEFEND_RAGE)
 		a.calm = 0.0
-		a.warn = 0.0
 		a.hurt = 0.0
-		if a.state != "bite":
-			a.state = "charge"
 		a.idle = 0.0
+		if roused:
+			# A patient one paws the ground first: its fury runs from the end of that.
+			a.rage += WARN
+			_warn_off(a, spec, by)
+		elif a.warn <= 0.0 and a.state != "bite":
+			a.state = "charge"
 		return false
 	if a.foe != null:
 		# Too hurt to fight on: it runs, and lets the people be a while.
@@ -170,8 +177,12 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 		return false
 	if a.foe != null:
 		if a.rage > 0.0 and _reachable(a, a.foe):
-			a.state = "charge"
 			a.idle = 0.0
+			if a.warn > 0.0:
+				# Not yet: a patient one that was hit still warns (see hurt).
+				_face_off(a, a.foe)
+				return true
+			a.state = "charge"
 			a.target = a.foe.position
 			return true
 		if a.hunting and a.foe in people and a.foe.has_method("is_dead") and a.foe.is_dead():
@@ -182,7 +193,7 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 	if a.calm > 0.0 or a.hurt > 0.0:
 		return false
 	var hungry: bool = "meat" in spec.diet and a.hunger > BOLD_HUNGER and AiRules.is_active(a.kind, _daylight)
-	var bold: bool = spec.human_wariness < 0.5
+	var bold: bool = spec.human_wariness < 0.5 and not spec.get("patient", false)
 	var near_d := INF
 	var near_who = null
 	for who in people:
@@ -200,20 +211,31 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 			_go_for(a, near_who, false)
 			return true
 		if a.state != "warn":
-			# It growls (its alarm) and stands, facing them.
-			a.state = "warn"
-			a.warn = WARN
-			a.idle = 0.0
-			if near_who.has_method("nag"):
-				near_who.nag("beast_warn", Lang.line("[is_threatening_step_back]", [spec.title]))
-		a.target = a.pos
-		a.facing = signf(near_who.position.x - a.pos.x) if absf(near_who.position.x - a.pos.x) > 0.01 else a.facing
+			_warn_off(a, spec, near_who)
+		_face_off(a, near_who)
 		return true
 	if a.state == "warn":
 		# They went away: it lets them be.
 		a.state = "wander"
 		a.warn = 0.0
 	return false
+
+
+## Animal `a` (of `spec`) begins to warn `who` off, for WARN seconds: it growls (its alarm) or paws the ground, and
+## they are told of it.
+func _warn_off(a: Animal, spec: Dictionary, who) -> void:
+	a.state = "warn"
+	a.warn = WARN
+	a.idle = 0.0
+	_face_off(a, who)
+	if who.has_method("nag"):
+		who.nag("beast_warn", Lang.line("[is_threatening_step_back]", [spec.title]))
+
+
+## Animal `a` stands where it is, facing `who`.
+func _face_off(a: Animal, who) -> void:
+	a.target = a.pos
+	a.facing = signf(who.position.x - a.pos.x) if absf(who.position.x - a.pos.x) > 0.01 else a.facing
 
 
 ## Animal `a` goes for `who`: to hunt them (`hunting`), or to drive them off.

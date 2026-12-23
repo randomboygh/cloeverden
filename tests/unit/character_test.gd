@@ -1894,7 +1894,7 @@ func _test_fermenting() -> void:
 	var days := Items.ferments(wort)
 	_check(days > 0.0 and kvass == "plants:kvass" and Items.get_item("plants:fermenting_barrel").get("brews", false), "a wort ferments into kvass in a barrel")
 	var barrel := Inventory.new(8)
-	barrel.brews = true
+	barrel.brews = "plants:fermenting_barrel"
 	barrel.slots[0] = Inventory.stack(wort, 2, 0, null, 70)
 	barrel.spoil(days * 0.5, 0.3)
 	_check(barrel.slots[0][0] == wort and is_equal_approx(barrel.brewing(0), 0.5) and barrel.freshness(0) > 0.49,
