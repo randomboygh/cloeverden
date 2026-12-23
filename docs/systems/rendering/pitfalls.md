@@ -206,7 +206,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   shown (`_drifts_step`, at the same pace): the first snow costs a few short stops instead of 2-3 s at every
   loading out of winter (2026-12-15). A new kind of fire or a material that appears
   later is added there (the HUD is hidden by the menu at that time, so the interface's elements are on the
-  world's canvas). Without the menu (`skip_setup`) the world is drawn during loading, and the warm-up is
+  world's canvas; the shaders of its windows, `WINDOWS`, on a dot of it each, in a frame of the loading of their own:
+  a knowledge card's stopped a phone's browser for 0.45 s as the book first opened, 2026-12-23). Without the menu (`skip_setup`) the world is drawn during loading, and the warm-up is
   shorter. `update` does not go while `step` goes: until 2026-11-08 with the menu open it went alongside,
   turned the hidden kind into «draw once», and in the browser only the first combination was assembled; the
   rest (without fire, fire's shadow) were assembled in the game — the first camera turn by day cost 140–440 ms
