@@ -18,6 +18,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
@@ -103,6 +104,84 @@ class FakeWarmGame:
 	var effects := {"shadows": true}
 
 
+## The page's part of ShaderQueue (tools/web_programs.js): what is asked for while `on` is put off, `build` builds it.
+class FakePage:
+	var on := false
+	var idle := false
+	var unseen := false
+	var asked := 0
+	var built := 0
+	var failed := 0
+	var forced := 0
+	var skipped := 0
+	var began := 0.0
+	var ended := 0.0
+	var held := 0.0
+	var weight := 0.0
+	var done := 0.0
+
+	func begin() -> void:
+		idle = false
+
+	func left() -> int:
+		return asked - built
+
+	func ask(n: int) -> void:
+		asked += n if on else 0
+		weight = asked
+
+	func build(n: int) -> void:
+		built += n
+		done = built
+
+
+class FakeChunks:
+	var unseen := false
+	var near := 0
+
+	func near_left() -> int:
+		return near
+
+
+## A warm-up of 30 kinds under two mixes as ShaderQueue drives it; each frame of its own (step) asks for `brings` programs.
+class FakeAsker:
+	var page: FakePage
+	var copies := []
+	var drawn := []
+	var gone := false
+	var brings := 0
+	var started := []
+	var left := 0
+
+	func _init(p: FakePage) -> void:
+		page = p
+		copies.resize(30)
+
+	func ask() -> Array:
+		return [["day"], ["night"]]
+
+	func ask_for(mix: Array, from: int, count: int) -> void:
+		drawn.append([mix[0], from, count])
+		page.ask(5)
+
+	func leave() -> void:
+		gone = true
+
+	func start(software: bool, anew: bool, built: bool) -> void:
+		started.append([software, anew, built])
+		left = 2
+
+	func again() -> void:
+		started.append("again")
+		left = 2
+		brings = 0
+
+	func step() -> bool:
+		page.ask(brings)
+		left -= 1
+		return left == 0
+
+
 class FakeSnowClock:
 	var snow := 0.0
 	var snowing := 0.0
@@ -174,6 +253,7 @@ func run() -> void:
 	_test_night_mixes_later()
 	_test_warmup_frames()
 	_test_warmup_stages()
+	_test_shader_queue()
 	_test_shader_entries()
 	_test_shaders_anew()
 	_test_dark_sun()
@@ -1330,6 +1410,15 @@ func _test_warmup_frames() -> void:
 	_check(frames.call(ShaderWarmup.MOST_CODE) == [1, 6, 7, 8, 16, 18, 19, 20],
 		"a large shader alone, small ones together to the limit, at most MOST kinds: %s" % [frames.call(ShaderWarmup.MOST_CODE)])
 	_check(frames.call(0) == [1, 4, 5, 6, 7, 8, 16, 18, 19, 20], "after a slow frame one shader a frame: %s" % [frames.call(0)])
+	# With every program built before (ShaderQueue) by the time the frames take.
+	warm.copies.resize(40)
+	warm.batch = ShaderWarmup.FEW
+	var batches := []
+	for ms: int in [20, 20, 200, 20, 20, 20]:
+		warm.step_us = Time.get_ticks_usec() - ms * 1000
+		warm._time_frame()
+		batches.append(warm.batch)
+	_check(batches == [16, 32, 16, 32, 40, 40], "twice as many kinds after a quick frame, half after a long one: %s" % [batches])
 	warm.copies.clear()
 
 
@@ -1366,6 +1455,58 @@ func _test_warmup_stages() -> void:
 	_check(warm._stages(by_fire, ground) == [ShaderWarmup.WHOLE], "nor on Mobile, whose lights share one pass")
 	warm.fire.free()
 	ground.free()
+
+
+## In the browser the shaders are asked for as the making of the world begins and built beside it (ShaderQueue): a few kinds
+## a frame under every mix, then the loading waits for the last program; the warm-up asks for what the world brought.
+func _test_shader_queue() -> void:
+	var g := {"chunks": FakeChunks.new()}
+	var page := FakePage.new()
+	var asker := FakeAsker.new(page)
+	var queue = ShaderQueue.new(g, page, asker)
+	queue.step()
+	_check(asker.drawn.is_empty() and not page.on and queue.progress() == 0.0, "the first frame draws the windows' shaders, which are not put off")
+	queue.made_frame -= 1
+	for i in 6:
+		queue.step()
+		_check(page.on and not queue.done(), "what a frame asks for is put off")
+	_check(asker.drawn == [["day", 0, 12], ["day", 12, 12], ["day", 24, 12], ["night", 0, 12], ["night", 12, 12], ["night", 24, 12]],
+		"a few kinds a frame, every mix, the day's first: %s" % [asker.drawn])
+	page.build(15)
+	queue.step()
+	_check(not page.on and asker.gone and not queue.done() and is_equal_approx(queue.progress(), 0.5), "all asked for, half of them built")
+	page.unseen = true
+	queue.step()
+	page.build(15)
+	_check(g.chunks.unseen and not RenderingServer.render_loop_enabled and not queue.done(), "a frame nobody sees is not drawn, and nothing begins in it")
+	page.unseen = false
+	queue.step()
+	_check(queue.done() and queue.progress() == 1.0 and not g.chunks.unseen and RenderingServer.render_loop_enabled, "all built")
+	var warmup := FakeAsker.new(page)
+	warmup.brings = 3
+	queue.warm(warmup, false)
+	_check(page.on and warmup.started == [[false, true, true]], "then the warm-up draws every kind, under the night's mixes too")
+	_check(not queue.warmed() and not queue.warmed() and not page.on and queue.waits, "what the world brought by then is put off too")
+	_check(not queue.warmed() and warmup.started.size() == 1, "and waited for")
+	page.build(6)
+	_check(not queue.warmed() and warmup.started[-1] is String, "then it draws once more")
+	_check(not queue.warmed() and queue.warmed(), "and the loading is over")
+	queue.close()
+	_check(page.idle and not page.on and ShaderQueue.summary.begins_with("Shaders beside the world: 36 of 36 programs"), ShaderQueue.summary)
+	ShaderQueue.summary = ""
+	# A loading left on its way.
+	var other := FakePage.new()
+	asker = FakeAsker.new(other)
+	g.chunks.near = 5
+	queue = ShaderQueue.new(g, other, asker)
+	queue.made_frame -= 1
+	other.unseen = true
+	queue.step()
+	queue.close()
+	_check(asker.gone and other.idle and not other.on and RenderingServer.render_loop_enabled and not g.chunks.unseen,
+		"a loading left lets the view go and the menu be drawn")
+	_check(ShaderQueue.summary.contains("programs built, the loading was left after"), ShaderQueue.summary)
+	ShaderQueue.summary = ""
 
 
 ## A PC's engine finds a file of no programs for each of the game's 3D shaders, so it builds only those it draws with
