@@ -491,8 +491,9 @@ says how to come by it: «Pull up grass», «Dug from: Stone (Plateau, Rocks, Sh
 - of the ways, what the world gives of itself, never a block set down by a player or a melt; first what this character can do now,
   then what waits for a tool or a thing never had; a sure way before a chance find (`_rank`);
 - a crop is told by its seeds, a by-product by the hunt of the beast it comes off or by the thing it comes out of (`_ways_to`);
-- up to `NAMES` places, those met first, then the commonest; the lands beside them when they are no more than `LANDS`, or those
-  of a find that comes in some alone (the item's `found_in`).
+- up to `NAMES` places, those met first, then the commonest (a beast by its `count` in each of its lands: the deer of five before
+  the sheep of three); the lands beside them when they are no more than `LANDS`, or those of a find that comes in some alone
+  (the item's `found_in`).
 
 The row of a nearest step tells the same after its «?», as fully as it has room for (`_fit_way`: the lands go first, then the
 names past the first). A new way of the world needs its text in `WayWords.TEXTS` to be told here and on the cards. Tested in

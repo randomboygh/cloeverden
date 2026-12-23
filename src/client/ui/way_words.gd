@@ -142,7 +142,8 @@ static func _places(list: Array, k) -> Dictionary:
 		var id := from.get_slice("/", 1)
 		var many: int = ways.lands(from).size()
 		if from.begins_with("creatures/"):
-			many = ways.records[from].count
+			# As many of a beast as there are where it lives, over all its lands: the deer of five before the sheep of three.
+			many = ways.records[from].count * maxi(1, many)
 		elif many == 0:
 			many = EVERYWHERE
 		order.append([int(not (k.creatures.has(id) or k.plants.has(id))), -many, i])
