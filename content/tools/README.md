@@ -61,12 +61,16 @@ content/tools/
   tent/                         a hide tent and a canvas tent on 2×2 (`shelter`: a roof over the body in it, a bed on its hay, no respawn)
   waterskin/                    an empty, a full and a salty waterskin (`fills_to`, `drink`, `fills_salty_to`)
   hoe/ sickle/ watering_can/    farming: hoe, sickle, watering can
+  whetstone/                    a stone rubbed flat with sand by hand: kept in the bag, it makes worn blades and points keen
+                                again anywhere, twenty times (`sharpens` — the classes of tools it takes), grinding a fifth
+                                of what it gives back off them (`sharpen_loss`) till a workbench mends them whole; not glass (`brittle`)
   boiled_water/ rain_catcher/ rain_barrel/ well/   water: sea water boiled in a pot, rain catchers, a well and a bucket
   snow_water/                   snow (6) melted in a pot on a campfire into an empty waterskin
   drip_barrel/                  farming 3: a barrel on a stand that waters the sown beds within 2 cells once a day (`drips`, `drip_water`); rain or a bucket fills it
   boats/                        a raft (by hand from logs and rope) and a boat with oars (at the workbench): `vessel`, `oars`
   trap/                         a live trap (by hand from branches and rope): the bait in it calls an animal (`trap`), the caught one is a live item (`alive`)
   fish_trap/                    a fish trap (by hand from branches and rope, fishing 2): set on the bottom of water a cell deep (`in_water`), it calls fish (`fish_trap`), more often with bait (`fish_bait`), holds three fresh (`fish_holds`, `keeps`)
+  leister/                      a fish spear (by hand from branches, bone and cord): thrust at a fish in the shallows or up in a leap (tool class `leister`, `reach`, a creature's `speared`), docs/systems/wildlife/rules.md «A leister»
   crayfish_trap/                a crayfish trap (by hand from branches and rope, fishing 3): set on the bottom of fresh water a cell deep, crayfish crawl in at night (`night_catch`), more with bait (`night_bait`); boiled crayfish and crayfish soup in a pot on a campfire
   snare/                        a bird snare (by hand from branches and rope, hunting 2): a picky trap (`trap_picky`) that calls only the birds whose `trap_in` names it, with their `trap_bait` (berries for the black grouse, grain or flatbread for the duck); the caught bird dies in the noose and lies in it as a hunt's body
   stairs/ door/ window/ hatch/ ladder/ fence/   building: a staircase, doors 1×2, 2×2, 2×3, 3×3, windows 1×1, 1×2, 2×1, 2×2, 3×2,
@@ -84,6 +88,21 @@ content/tools/
                                 and a round black mirror
   sulfur_light/                 lights of volcanic sulphur, their flame blue (`flame_tint`): a torch (12 minutes) by hand, Crafting 2, a
                                 lantern at the workbench, Crafting 4; the empty lantern takes sulphur only (`refill_with`)
+  ivory/                        a mammoth's tusk ("Resources" → "Snow"): the steel tools and sword with an ivory handle, wearing twice as
+                                long, at the anvil (Smithing 9), a flute with a soft voice of its own (`note_sound`), figurines for a
+                                table, and an arch of two tusks walked under (`arch`)
+  ice_carving/                  a glacier's blue ice cut with a knife, it never melts: a lantern whose candle burns twice as long
+                                (`glow_inside`, `refill_with`), three sculptures for the yard, berries in ice that cool a hot body (`chills`)
+  rubber/                       a cup hung on a hevea's trunk ("Plants" ceiba/), into which its sap runs in a day (`taps`, `tap_days`); the sap
+                                smoked over a campfire into rubber; rubber boots for shallow water and bogs (`wade_walk`, `rain_guard`) and a
+                                ball kicked about by whoever runs into it (`ball`), at the workbench (Crafting 4)
+  kapok/                        the fluff of a ceiba's pods, sewn into a feather bed laid on the floor (`bedding` 3) and a swimming vest that
+                                keeps one afloat (`buoys`); it also stuffs the "Furniture" pillow
+  mahogany/                     red planks of a mahogany's log, a rocking chair (`seat` 3), a canopy bed (`bedding` 3.5, over a feather bed),
+                                a grandfather clock that tells the time by night too and strikes the hours (`strikes`), a canoe, a
+                                third faster than the boat and with half its cargo; at the workbench (Crafting 6-8)
+  soapstone/                    soapstone of the stony tundra: a stove that burns three days full and warms half a day more with the fire
+                                out (`keeps_heat`), a lamp of fat that warms a little beside it (`heats`), enough for a tent
   woven_rugs/                   rugs woven of cloth on the loom (2×1, 3×2, 4×3, a runner 4×1; the 2×2 rug is the furniture one), made
                                 with a pattern, lying on the floor and painted at a touch like a canvas (`canvas_fringe`); tapped onto
                                 the side of a wall in the build mode they hang there (`hangs_as`, the twin `<rug>_hung` with `lies_as`)
@@ -122,7 +141,7 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
 
 ## How it works
 
-- The engine knows the work in the world of ten `tool` classes (axe, pickaxe, shovel, sword, scythe, hoe, sickle, can — a watering can, rod — a fishing rod, ice — an ice pick or auger that cuts holes in frozen water for winter fishing, its own `lure` making a winter rod bite better: what is
+- The engine knows the work in the world of thirteen `tool` classes (axe, pickaxe, shovel, sword, scythe, hoe, sickle, can — a watering can, rod — a fishing rod, leister — a fish spear, net — an insect net, pan — a gold pan, ice — an ice pick or auger that cuts holes in frozen water for winter fishing, its own `lure` making a winter rod bite better: what is
   dug, chopped and fished with what is in `src/shared/content/tools.gd`); any other class (hammer) is for recipes and stations, in the world
   it is like hands. A knife (knife) in the world is also like hands, but, like a sword, it first strikes the animal in front of one (`Tools.hunts`; other hands only an animal at point-blank range),
   and in the bag it butchers carcasses (the "Butcher a carcass" recipe of the "Animals" mod asks for the class knife). A needle (needle) in the world
@@ -134,7 +153,8 @@ all of them; a hand-drawn model is overwritten, so name what to redo).
   is told by flags: `storage: 16` — stores things (a chest), `repairs: true` — things are repaired at it (the workbench), `fire: true` —
   burns (the campfire; `fuel_max` is how many seconds of fuel fit in it, `fuel_start` how many a new one has,
   without them it burns forever), `serves` — replaces the named stations, `place_tool` — is placed with a tool of this class
-  in the bag. A new station of another mod is data alone; with `serves: [tools:workbench]` everything that
+  in the bag. An item with `sharpens` (tool classes) is a whetstone: a worn tool of the bag made keen with it needs no
+  station. A new station of another mod is data alone; with `serves: [tools:workbench]` everything that
   is done at the workbench is done at it.
 - A recipe, besides what it spends (`needs`), can require tool classes (`tools: [axe]`, as with planks: one of each in
   the bag, not spent) with wear per product (`wear: 1`; a vessel such as the clay pot or the crucible is a tool of its

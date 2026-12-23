@@ -18,4 +18,5 @@
 
 # content/plants/flax/data/recipes.yaml
 "[plants.recipes.linen_thread]": "Льняная нить"
+"[plants.recipes.linen_thread_from_flax_stalks]": "Льняная нить на прялке"
 "[plants.recipes.cloth]": "Льняная ткань"

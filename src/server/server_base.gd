@@ -10,6 +10,8 @@ const Seal := preload("res://src/shared/net/seal.gd")
 const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Config := preload("res://src/server/config.gd")
@@ -123,6 +125,11 @@ const NEW_PLAYERS_LOCAL := 30
 const PRUNE_EVERY := 60.0
 const NEW_PLAYERS := 10
 const NEW_WINDOW := 60.0
+## Questions of what the server is (Protocol.ABOUT) answered to one address in ABOUT_WINDOW seconds, and to all of
+## a tunnel's players together (they come from this machine): «Присоединиться» asks each server once when it opens.
+const ABOUT_ASKS := 12
+const ABOUT_ASKS_LOCAL := 60
+const ABOUT_WINDOW := 10.0
 ## Times one player is let in: REJOIN_BURST in a row, then one each REJOIN_GAP seconds.
 ## Each brings the whole join again (the things, the zone's chunks), so one coming in
 ## every frame would slow the server for everyone (2026-12-03 audit NET-102); a
@@ -134,9 +141,8 @@ const RESERVED_NAMES := ["сервер", "server", "admin", "админ", "си�
 ## How the keys of the server's own bots begin (add_bot); a player's begins with KEPT, so none
 ## can come as a bot.
 const BOT_KEY := "bot:"
-## What begins a player's key (Account.key): the hash of their device's public key follows it (Seal.name_of),
-## or in the lists of `access` the hash of a key servers gave before there were such (kept, OldKeys).
-const KEPT := "h:"
+## What begins a player's key (Account.key), and the old ones in the lists of `access` (kept).
+const KEPT := Seal.KEPT
 ## Why one was not let in (Protocol.WHY_*), as the hosts are told it (_note).
 const WHY_NOTES := {Protocol.WHY_VERSION: "[another_version_of_the_game]", Protocol.WHY_PASSWORD: "[wrong_password]",
 	Protocol.WHY_FULL: "[server_is_full]", Protocol.WHY_NAME: "[a_name_is_required]",
@@ -146,9 +152,10 @@ const WHY_NOTES := {Protocol.WHY_VERSION: "[another_version_of_the_game]", Proto
 ## server in the game) and the terminal or the host's window, each able to do all the
 ## one before can; and the commands each needs (COMMANDS, the one place they are named).
 enum { ROLE_PLAYER, ROLE_HOST, ROLE_OWNER, ROLE_CONSOLE }
-const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "kick": ROLE_HOST, "give": ROLE_HOST,
+const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "motd": ROLE_HOST, "kick": ROLE_HOST, "give": ROLE_HOST,
 	"tp": ROLE_HOST, "ban": ROLE_HOST, "unban": ROLE_HOST, "bans": ROLE_HOST, "whitelist": ROLE_HOST,
 	"hosts": ROLE_HOST, "help": ROLE_HOST, "?": ROLE_HOST, "security": ROLE_HOST, "reload": ROLE_HOST,
+	"kills": ROLE_HOST, "stats": ROLE_HOST,
 	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER,
 	# Who may put their own mods on the server from the editor (may_author).
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
@@ -165,6 +172,8 @@ const BY_KEY := ["banned_keys", "hosts", "owners", "authors", "cheaters"]
 ## about one player (the others are counted into the next).
 const SECURITY_KEPT := 500
 const SECURITY_EVERY := 10.0
+## Seconds between two notes of each player's refusals and work in the journal of fights (Server._note_fighters).
+const NOTED_EVERY := 5.0
 ## Letters a name may have.
 const NAME_MAX := 24
 ## The codes a connection is closed with: 1000 the client's own goodbye, 1001 the
@@ -269,6 +278,10 @@ class Account extends RefCounted:
 	var rejoins_at := -INF
 	## What its game was last told of the cheats (Protocol.CHEATS_MAY); [] nothing yet.
 	var cheats_told: Array = []
+	## Seconds of the server's work its requests took since they were last noted, and its steps refused as noted then
+	## (Server._note_fighters).
+	var work := 0.0
+	var refused := 0
 
 	## The times it may be let in at `now` (REJOIN_GAP).
 	func rejoins_now(now: float) -> float:
@@ -288,6 +301,8 @@ var tcp := TCPServer.new()
 var peers: Array[Peer] = []
 ## The accounts by key.
 var accounts := {}
+## When the players' refusals and work were last noted (_note_fighters).
+var _noted_at := -1.0
 var next_id := 1
 var listening := false
 ## The animals were let into the world (with the first player: they come around people).
@@ -326,11 +341,15 @@ var _wrong := {}
 ## When _flag_at and _wrong were last rid of what is past their windows (_prune).
 var _pruned_at := -INF
 var _new_at := {}
+## The times ABOUT was answered, by address (_where).
+var _asked := {}
 ## The keys of those who were here when the server went over from another world
 ## (ServerMain.renew): they come back as known, past NEW_PLAYERS (2026-12-03 audit NET-105).
 var moved_keys := {}
 ## The rules of play the players were last told (flush).
 var _rules_sent := {}
+## The message of the day they were last told (flush).
+var _motd_sent := ""
 ## Seconds of silence a player's connection is taken for dead after, and the bytes
 ## waiting above which the world is not streamed (Protocol.DEAD_AFTER, STREAM_ROOM; a
 ## test makes them small).
@@ -345,6 +364,7 @@ func _init(s, cfg: Config, info: Dictionary) -> void:
 	config = cfg
 	world_info = info
 	content = ContentHost.new(Content.ROOT, info.get("mods", []))
+	_motd_sent = cfg.motd
 
 ## What the game of the player of `key` (Account.key) keeps their map of this world under (WorldStore.map_name).
 func map_name(key: String) -> String:
@@ -363,6 +383,13 @@ func online() -> int:
 		if accounts[key].peer != null:
 			n += 1
 	return n
+
+## What the server tells of itself to a game that has not joined it (ServerFacts): in the home network and in answer
+## to Protocol.ABOUT.
+func facts() -> Dictionary:
+	var minutes: int = session.rules.newcomer_minutes if session != null else 0
+	return ServerFacts.of(config.title, online(), config.max_players, config.password != "",
+		session.rules.pvp if session != null else config.pvp, minutes)
 
 ## The item meant by `what`: its id, the part after the colon, or its name.
 static func _item(what: String) -> String:

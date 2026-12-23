@@ -95,6 +95,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`toggle_furnish`). A new level of building names the blueprints it opens in its notice (`level_up.gd`), and the
   knowledge book's card of the skill lists them by level (`KnowledgeBook.skill_opens`).
 - `src/client/input/work_mode.gd` — what the build and the farming modes share (both extend it): the hands remembered on entry and given back on `leave`, the palette of the bag under a filter, the eraser, `auto`; a mode adds its hooks (`_filters`, `_in_palette`, `_show`, `_left`).
+  The favourites of the bag («Избранное», `Settings.favourite`, [bag-vitals.md](../character/bag-vitals.md)) go first in
+  the palettes of both modes (`liked_first`; backlog 2з items 10 and 12), in the order they were marked, before what the
+  blueprint near needs and the rest, with a gold star on their cells. They are marked in the bag alone (`BagSwitches`),
+  the palettes have no way of their own (the user's pick of 2026-12-23; a hold on a cell, #1703's, is gone).
 - The build mode is a chain of parts (each calls only itself and the parts before it; callers preload
   `build_mode.gd`): `build_palette.gd` (constants, the shared state, the palette and what is chosen, the
   eyedropper, the shape, form, height and thickness, undo and redo) ← `build_need.gd` (what the blueprint near
@@ -131,8 +135,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `next_mode` — draw → erase → replace, a paint roller, no extra button so the panel stays one row on a phone; a
   stroke begins at the block or ghost under the finger, `_replace_stroke`, takes the box of the figure (a plane
   for «flatten»), lights the blocks it will mark, `replaced_cells`, and sends `PLAN` with the 9th flag;
-  the stroke (`start_stroke`, `show_stroke` — light cells will stand, red ones are inside blocks or over a
+  the stroke (`start_stroke`, `show_stroke` — light cells will stand, the figure's legs among them, the ground cut away
+  in the colour of digging ([plans.md](plans.md), «On a slope»), red ones are inside blocks or over a
   void, cells built of the chosen block already are neither (a stroke round an unfinished wall finishes it);
+  it is asked every frame under a finger, but the same figure is worked out again only every `HELD_AGAIN_MS`; over the
+  figure stands its size, `_tell_size` → `Hud.show_stroke_size` → `src/client/ui/stroke_size.gd` (backlog 2з item 11, the
+  user's ask of 2026-12-22): its sides as they lie on the screen and its height, red for one too big to draw, then its
+  block and how many it takes with its legs, red past what the bag and the chests near hold over what the blueprint near
+  needs already; clear of the finger and inside the screen;
   a stroke of walls — line, square, room, `Plans.ON_BASE` — begun on a wall, built, ghost (`start_hit`:
   `Controls.pick_planned`) or marked to be taken down, begins at its foot (`start_cell` → `Plans.stroke_base`,
   the user's ask of 2026-12-07); on the ground, a floor or a ceiling it begins on top, as a floor does anywhere; when erasing a box of the figure as high as set, red over the ghost in it and the blocks built it will mark
@@ -229,12 +239,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   run out. The settings are kept with the player (`"build"`).
 - `src/client/input/farm_mode.gd` — farm mode (`game.farm`), made like build mode: entry from the bag
   («Garden» for seeds, a bush, a hoe, a can with water, a sickle) or from a panel cell with seeds or a bush;
-  the work (`Plans.WORKS`: till, sow, water, reap — the hand takes what it is done with), the figure (line or
-  square), draw/erase (the palette filters «All» / «Seeds» / «Bushes» are not shown yet), clear; a stroke on
-  the ground — `FARM`; the action button (`auto`; its word `button_name`: the work of the nearest mark — «Till», «Sow»,
-  «Water», «Reap» — or the chosen work, «Stop» while it works) does the marking nearby with the requests
-  `FARM_WORK` and releases when there is nothing to do now. The settings are kept with the player
-  (`"farm"`).
+  the work (`Plans.WORKS`: till, sow, water, reap — the hand takes what it is done with; to sow with no seeds chosen
+  yet, the first of the palette, a favourite when the bag has one), the figure (line or square), draw/erase (the
+  palette filters «All» / «Seeds» / «Bushes» are not shown yet), clear; a stroke on the ground — `FARM`; the action
+  button (`auto`; its word `button_name`: the work of the nearest mark — «Till», «Sow», «Water», «Reap» — or the chosen
+  work, «Stop» while it works) does the marking nearby with the requests `FARM_WORK` and releases when there is nothing
+  to do now. The settings are kept with the player (`"farm"`).
 - `src/client/ui/farm_bar.gd` — the farm mode's panel: inherits `build_bar.gd` (the same palette, `mode` — whose
   mode), its own row of buttons (`_make_panel`, `_show_panel`): work | figure, draw/erase | clear, «Work» (on PC
   only), exit.

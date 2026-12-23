@@ -38,7 +38,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
-  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel), `chest` (a cell, `Inventory.to_dict` — the
+  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `prop_water` (a cell, the water in a rain catcher or the sap in a cup), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
@@ -58,7 +58,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `flush` (`_world_events`) — `cells` by edits (`actions.cell_changed`, `actions.cells_set` — all cells of a
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
   berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`), `strike` — lightning within the screen's reach (`struck`; over the loop too: `rang` — a bell within its `bell_reach`, its
-  minimap time `bell_call` only for the ringer and their team, `Placed.rang`, `_on_rang`), then the
+  minimap time `bell_call` only for the ringer and their team, `Placed.rang`, `_on_rang`; `ball` — a ball kicked, to who
+  holds the chunk it lay in: its cell, from where and how fast it goes, `Placed.kicked`, `_on_kicked`; it rolls by itself on
+  each side, and where it came to rest goes as `prop_gone` and `prop`), then the
   missing chunks of the zone around the body by its screen (`Session.reach_for(who.view_half)`, not less than
   `Session.ZONE`; each ring walked by its border only, audit NET-3; once every chunk of the zone is sent the
   rings and the `_sent` sweep wait till the homes or the reach change, `_zone`/`_zone_full`, audit NET-107),
@@ -77,9 +79,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   nobody's, where everybody comes back to life, is told of like one's own (`Placed.of_start_camp`). Once all that is in a
   chunk is told, `seen` [key…] says so, a flush later (`_full_left` ends each chunk with its key, `_whole`; protocol version
   21): what the player's map remembered there of earlier visits gives way (`Seen`, [client.md](client.md)). Whose they are is their
-  `by`, looked up in `_whose` (`_look_whose`): the player's number and their team's, and 0, single player's, when one of them
-  owns the server (`Session.owners`, `Server.make_host`), so the base the host built alone is on their map; `_tell_ours`
-  tells what belongs to those new among them (a teammate, the owner known only after joining):
+  `by`, looked up in `_whose` (`_look_whose`): the player's number and their team's; `_tell_ours` tells what belongs to a
+  teammate new among them. What the host built alone is by their number as well ([identity.md](identity.md) «The world's own
+  character»), so it is on their map:
   - Things. On entry and when one is set down far off, the player's own and their team's (`_ours`): `Placed.far_record` —
     the item, its cell and turn, a sign's words, a dye, `by` for the compass; a cross is its dead player's (`put_grave`). One
     made anew there (`placed.removed`, then `placed.added`: a book taken off a shelf, a table laid) is told only if its far
@@ -131,6 +133,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   - The same goes for all else that could name them or their place: `music_at` (music from the dark is heard from about there,
     by steps of `HEARD_STEP` 3 units), `crew` (only those seen), a stranger's vessel (`Vessels.ANOTHER` in place of whose),
     and `roster`'s «may be invited» of one who takes invitations only from those near.
+  - A tame animal that goes with a stranger (within `BESIDE` 16 cells of them) is told of, with its steps, only to those
+    who know who they are (`_with_unknown`); to the others it is gone as they are, else a hen in the dark would show its
+    owner and `tame` name them. One told to stay is told of with its owner, as the things at their base are.
   - What stands between the two the server does not ask: the view turns, so one behind a wall must be told of in time. Their
     name is hidden there by the client ([character/body.md](../character/body.md)).
   - Still told: the cells one hidden digs or lays and the things they set down (with `by`), as the land itself changes for
@@ -193,7 +198,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   [testing.md](testing.md)); a player named by a number is the one of that number, never one who took it for a
   name (`_find`);
   С6: `op <who>`, `deop <name>`, `hosts` — who may give commands in the chat; `security [kind or name]` — the
-  security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `reload` —
+  security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `kills [who]`,
+  `stats [who]` — who killed whom and each player's numbers in fights (`FightLog`, its counts of steps refused and of the
+  server's time noted by `_note_fighters`, [../territory/respawn-pvp.md](../territory/respawn-pvp.md)); `reload` —
   reread the mods' data from disk (`reload_mods`, hot reload, decision 184: `Mods.rescan(true)` and
   `Session.reread`, to the players the line «The server reread the mods' data»; `mods_reread` reads the list
   of the files again and, when they changed, sends every player's game the event `mods`, decision 189). The rights are one table
@@ -235,7 +242,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the world is refused and its folder left untouched, `WorldStore.open_world`) or a new world by seed and
   settings (the config's bundles or all, `Mods.resolve`; `--seed -1` the test world, `--seed -2` the demo
   world); makes the ground within `SPAWN_REACH` 2 chunks around
-  the guess of the start (`Session.make_chunk`), finds the start (`WorldGen.find_spawn`), in a new world puts
+  the guess of the start (the generator's, or the start the save keeps, `Session.start_kept`; `Session.make_chunk`), finds
+  the start (`WorldGen.find_spawn`), in a new world puts
   a camp (`Placed.start_camp`, the test world's things), hangs the server node `runner.gd` (`pausable = false`,
   `playing`), listens. In the frame: the server node did the tick → the console's lines → `server.poll()` →
   `server.flush()`; after `stop` it waits for the links to close up to `STOP_WAIT` 1 s and exits
@@ -250,8 +258,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   («from the internet», «link for friends») or «tunnel: <why not>»; `close_tunnel()` in `_quit` and
   `_exit_tree`.
 - `src/server/server_store.gd` — the server's saving (С4) in the world's folder, like the game's (`WorldStore`:
-  a single-player world is opened by the server and vice versa; the game's `players/local.json` the server does
-  not read). Every `every` seconds (`Config.autosave`, 10 s), soon after a leave (`leave`, `SOON`), on `stop`
+  a single-player world is opened by the server and vice versa; `players/local.json` is the record of the one whose world
+  it is in both, `own`, [identity.md](identity.md) «The world's own character»). Every `every` seconds (`Config.autosave`, 10 s), soon after a leave (`leave`, `SOON`), on `stop`
   and in `save()`: a snapshot in one frame of what changed — the changed chunks (`WorldData.unsaved`), `world.json`
   (only when a part of it but the clock — `CLOCK_PARTS` — changed, or `WORLD_EVERY` 60 s after it was last
   written, or on stop, `save(server, true)`; without indents; joined from the JSON text of its parts, each part
@@ -261,7 +269,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   before (online and those who left) — `world.json` (the seed,
   settings, bundles, materials, the clock, things with the chests' contents, `next_player`) and the record of
   each player in the world `players/<the first 32 characters of the hash in their key>.json` (number, name, the body's place,
-  bag, strength, character, knowledge, the queue — the sections as in `save_game.gd`), everything first
+  bag, strength, character, knowledge, the queue, which goes on without its player
+  ([`AwayWork`](../crafting/workshop.md)) — the sections as in `save_game.gd`), everything first
   beside (`.tmp`), then, only when every write went well, moved into place together (`SaveWriter`,
   `WorldStore.move_all`), `world.json` last and the one before it kept as
   `world.json.bak` (audit NET-15); there is no gap between the parts of a tick, so a thing from a chest is in a
@@ -274,8 +283,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `who`); an interrupted save leaves `.tmp`, which `clean()` removes at start (`WorldStore.remove_beside`). `read_player(key)`, `restore(link, record)` (the
   sections, `workshop.settle`, `teleport`). Ctrl+C on Linux ends the process at once (the engine does not tell
   the script): the time since the last save is lost, the save itself is whole; the right way is `stop`.
-- `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the rules; at once and into `server.cfg`.
-- `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, port 7777,
+- `ServerMain.apply_settings(values)` — the settings changed while a server made in the game runs (its window's «Settings»): players, autosave, day length, real weather, the message of the day, the rules; at once and into `server.cfg`.
+- What the server tells of itself (`Server.facts`: in the home network, and to one who asks before the hello, `_tell_about`) and its message of the day (`Config.motd`, the command `motd`) — [server-facts.md](server-facts.md).
+- `src/server/config.gd` — the server's settings: `user://server.cfg` (the sections `server`: title, motd (`--motd <text>`), port 7777,
   players 8, password, bind, autosave 10, save; `world`: folder, seed, WorldGen settings (`start` — the biome everyone starts in — by its id, `"biomes:taiga"`, or its
   number), mods; `rules`: the
   keys of `Rules.to_dict` over the defaults, `Rules.of(config.rules)`, for example `territory_decay`), over it —
@@ -290,7 +300,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
   cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
   ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
-  changed into the file read, without this run's arguments; `season_days` — `--season-days N`: the days of a season, 1..91, 14
+  changed into the file read, without this run's arguments; `death_loss` — `--death nothing|bag|all`: what a death takes
+  (`Rules.death_loss`, kept in `rules`; [../character/rules.md](../character/rules.md)); `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.

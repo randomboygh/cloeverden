@@ -24,7 +24,10 @@ const Cheats := preload("res://src/server/cheats.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Hives := preload("res://src/shared/game/hives.gd")
+const Whetstone := preload("res://src/shared/game/whetstone.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
 ## The longest text a sign is sent to be written (Placed.sign_text cuts it to the sign's).
 const SIGN_MAX := 600
@@ -39,8 +42,10 @@ const BOOK_BODY_MAX := Books.BODY_MOST * 2
 const NOTE_MAX := 1200
 ## A cover's dye named in BOOK_WRITE: an item id, so long at most.
 const BOOK_DYE_MAX := 64
-## Letters a line of chat keeps at most; lines in a while at most.
+## Letters a line of chat keeps at most, and a host's command (it begins with «/», and `motd` carries a
+## message of its own, Motd.MOST); lines in a while at most.
 const CHAT_MAX := 160
+const COMMAND_MAX := 400
 const CHAT_LINES := 5
 const CHAT_WINDOW := 8.0
 
@@ -51,7 +56,7 @@ const TEAM_REACH := 30.0
 const REVIVE_NEAR := 1.0
 ## The requests whose work takes the hands' time (see `paced`), and the seconds of it a
 ## player may be ahead of the clock (a quick finger along a stroke, a reply late).
-const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.GATHER, Protocol.PLANT,
+const PACED := [Protocol.DIG, Protocol.PLACE, Protocol.FRONT, Protocol.SHOOT, Protocol.TEND, Protocol.GATHER, Protocol.PLANT,
 	Protocol.PLANT_AT, Protocol.PROP_PUT, Protocol.PROP_PUT_AT, Protocol.PROP_MOVE, Protocol.LIGHT_PUT, Protocol.BUILD,
 	Protocol.FARM_WORK, Protocol.VESSEL_LAUNCH, Protocol.SIGN_WRITE, Protocol.SIGN_TURN, Protocol.PAINT, Protocol.PROP_DRINK, Protocol.MEND, Protocol.TOP_TAP, Protocol.PIN_TAP, Protocol.MIRROR_LOOKS,
 	Protocol.PROP_PLUCK, Protocol.BOOK_WRITE, Protocol.BOOK_SHELVE, Protocol.BOOK_TAKE,
@@ -233,6 +238,41 @@ func _bag(where: Variant):
 	if where is String and where.is_valid_int():
 		return session.actions.cargo(who, where.to_int())
 	return null
+
+
+## The station that works by itself (StationLoads.takes) a bag named `where` (_bag) is of, {} for any other bag.
+func _station(where: Variant) -> Dictionary:
+	var e: Dictionary = session.placed.at(where) if where is Vector3i else {}
+	return e if StationLoads.takes(e) else {}
+
+
+## Whether the bag named `where` (_bag) is of a station lying in the player's bag: nothing is laid into it till it is set
+## down, and the player is told so.
+func _packed_station(where: Variant) -> bool:
+	if _packed(where) == "":
+		return false
+	who.nag("packed", Lang.line("[set_it_down_first]", [Items.title(_packed(where))]))
+	return true
+
+
+## The item id of the station lying in the player's bag whose slots `where` (_bag) names; "" for any other bag.
+func _packed(where: Variant) -> String:
+	var s = who.inventory.slots[where] if where is int and _slot(who.inventory, where) else null
+	return s[0] if s != null and Items.alone(s[0]) > 0.0 else ""
+
+
+## Whether the bag named `where` (_bag) is of a station that works by itself, set down or lying in the player's bag.
+func _of_station(where: Variant) -> bool:
+	return not _station(where).is_empty() or _packed(where) != ""
+
+
+## `who` took something out of thing `e` set down, or took it away: a stranger's (by who set it down, else by the
+## claim it stands in) ends their protection after a death (Fights.took_from). One open to all is nobody's.
+func _took(e: Dictionary) -> void:
+	if e.is_empty() or Items.get_item(e.item).get("open_to_all", false):
+		return
+	var by: int = e.get("by", 0)
+	session.fights.took_from(who, by if by != 0 else int(session.territory.claim_at(e.cell).get("by", 0)))
 
 
 ## The thing placed at `cell` when it is within the hand's reach, else {}.

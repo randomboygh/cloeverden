@@ -10,7 +10,7 @@
   island_veins: 1.0
   priority: 2
   side_fray: 5
-  marks: rock
+  marks: gold
   item: gold_ore
   glint: "#ffd84a"
   hardness: 4
@@ -18,6 +18,7 @@
   step: step_stone
   hit: hit_stone
 - id: gold_block
+  wear: metal
   title: "[materials.materials.gold_block]"
   item: gold_block
   hardness: 3

@@ -1,0 +1,25 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/rubber/bundle.yaml
+"[tools.rubber.bundle]": "Rubber"
+
+# content/tools/rubber/data/items.yaml
+"[tools.items.latex_cup]": "Sap cup"
+"[tools.items.latex_cup.about]": "Hang it on the trunk of a rubber tree: your knife makes the cuts, and in a day two portions of white sap run into it. Touch it to take the sap; the tree is not harmed and gives more."
+"[tools.items.rubber]": "Rubber"
+"[tools.items.rubber.about]": "The sap of a rubber tree smoked over a fire. It stretches and lets no water through: good for boots and a ball."
+"[tools.items.rubber_boots]": "Rubber boots"
+"[tools.items.rubber_boots.about]": "In them you walk through shallow water and bogs almost as on dry land, and the rain soaks you more slowly."
+"[tools.items.rubber_ball]": "Ball"
+"[tools.items.rubber_ball.about]": "Put it on the ground and run into it: it rolls away and bounces off walls. The faster you run, the harder the kick. It is more fun together. Touch it to take it back."
+
+# content/tools/rubber/data/recipes.yaml
+"[tools.recipes.latex_cup]": "Sap cup"
+"[tools.recipes.latex_cup_from_coconut]": "Sap cup from a coconut"
+"[tools.recipes.rubber]": "Rubber"
+"[tools.recipes.rubber_boots]": "Rubber boots"
+"[tools.recipes.rubber_ball]": "Ball"
+
+# content/tools/rubber/data/sounds.yaml
+"[tools.sounds.ball_kick]": "Ball kicked"

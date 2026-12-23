@@ -2,14 +2,16 @@ extends "res://src/client/common/ui_icons.gd"
 ## Pixel-art look of the interface (see plan/design/ui.md): dark wooden panels with a
 ## two-pixel outline, square corners, a pixel font and icons drawn from text. Every
 ## size is in UI pixels; the UI root is scaled by a whole number so one UI pixel is
-## one pixel of the world. The icons' drawings are the part before this one (ui_icons.gd,
-## decision 168): `UiStyle.ICONS` as before.
+## one pixel of the world. The icons' drawings are apart (decision 168): the few of the menu's own scene in the part
+## before this one (ui_icons.gd), all others in LATER.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 const GlassBox := preload("res://src/client/common/glass_box.gd")
 
+## The icons but those the menu's own scene draws, read when one is first asked for.
+const LATER := "res://src/client/common/ui_icons_later.gd"
 const FONT_PATH := "res://assets/fonts/PressStart2P.ttf"
 ## Press Start 2P is drawn on an 8x8 grid, so at 8 px one pixel of a letter is one UI
 ## pixel and the letters stay sharp (finer pixel fonts lose rows at their small size).
@@ -36,6 +38,11 @@ const BUTTON := Color("#3a2c20")
 const BUTTON_HOVER := Color("#4a3828")
 const BUTTON_SHADE := Color("#2a1f16")
 const DARK_INK := Color("#1c140d")
+## Words on paper (Kit.paper, Kit.sheet: INK is its fill, DARK_INK its letters): faded ones, those of what is good (what
+## is dangerous is in DANGER_DARK), and a darker band of the paper under some of them.
+const PAPER_FADED := Color("#6e5535")
+const PAPER_GOOD := Color("#37702a")
+const PAPER_BAND := Color("#e0cea4")
 ## A duel's colours (the user's pick 2026-12-22): burgundy, its shade, gold letters; on the action
 ## button, the hotbar's underline and a duel's lesser parts (the time's plate, the names, «Сдаться», the
 ## challenge's buttons; `duel`).
@@ -98,9 +105,16 @@ static func font() -> FontFile:
 	return _font
 
 
+## Whether there is an icon `name`.
+static func has_icon(name: String) -> bool:
+	return ICONS.has(name) or load(LATER).ICONS.has(name)
+
+
+## Icon `name` of ICONS or of LATER.
 static func icon(name: String) -> Texture2D:
 	if not _icons.has(name):
-		var rows: Array = ICONS[name]
+		var table: GDScript = load(LATER) if not ICONS.has(name) else null
+		var rows: Array = table.ICONS[name] if table != null else ICONS[name]
 		var img := Image.create_empty(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0))
 		for y in rows.size():
@@ -110,7 +124,7 @@ static func icon(name: String) -> Texture2D:
 					img.set_pixel(x, y, PALETTE[row[x]])
 		# Drawn shapes a doubled middle would break (KEPT, the gestures) get a clear column
 		# (row) instead.
-		var even := _even(img, not (name in KEPT or name.begins_with("g_")))
+		var even := _even(img, not (table != null and name in table.KEPT or name.begins_with("g_")))
 		_icons[name] = UiAtlas.add(even)
 		remember(_icons[name], even)
 	return _icons[name]
@@ -293,6 +307,8 @@ static func theme() -> Theme:
 	t.set_color("font_disabled_color", "Button", Color(MUTED, 0.5))
 	t.set_color("icon_normal_color", "Button", Color.WHITE)
 	t.set_constant("h_separation", "Button", 6)
+	# The pixel font has no room of its own between lines: a button of two (a world, a server) as a label.
+	t.set_constant("line_spacing", "Button", 4)
 	t.set_color("font_color", "LineEdit", INK)
 	t.set_color("caret_color", "LineEdit", ACCENT)
 	t.set_color("selection_color", "LineEdit", HIGHLIGHT)
@@ -540,6 +556,11 @@ static func panel(pad := PAD) -> PatchBox:
 	return _glassed(_lit(_nine_patch(12, 4, "panel", PANEL, EDGE, pad)))
 
 
+## A panel nothing shows through, for a window over the whole interface (the map).
+static func solid_panel(pad := PAD) -> PatchBox:
+	return _glassed(_lit(_nine_patch(12, 4, "panel", Color(PANEL, 1.0), EDGE, pad)))
+
+
 ## A panel (`panel`) whose fill leans towards colour `tint` (a book's window in its cover's colour, user
 ## 2026-12-17): a quarter of the way, its darkness kept, so the window's text reads as on any panel.
 static func tinted_panel(tint: Color, pad := PAD) -> PatchBox:
@@ -604,13 +625,18 @@ static func stage() -> PatchBox:
 ## once and shared: no caller changes it.
 static func well() -> StyleBox:
 	if _well_box == null:
-		_well_box = slot()
-		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-			_well_box.set_content_margin(side, WELL_PAD)
+		_well_box = notched_well(Vector2.ZERO)
 	return _well_box
 
 
 static var _well_box: PatchBox
+
+
+## A well with `cut` UI pixels cut out of its top right corner (kit NotchPanel), none when zero; made anew.
+static func notched_well(cut: Vector2) -> PatchBox:
+	var box := _nine_patch(12, 4, "slot", WELL, EDGE, Vector4.ONE * WELL_PAD)
+	box.notch = cut
+	return _glassed(box)
 
 
 ## A button's frame; `accent` lights it amber, `danger` red (a second tap destroys),
@@ -837,6 +863,7 @@ static func glass_of(box: StyleBox, inside := false) -> StyleBox:
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		g.set_content_margin(side, box.get_content_margin(side))
 	g.modulate_color = (box as PatchBox).modulate_color
+	g.notch = (box as PatchBox).notch
 	g.inside = inside
 	g.wood = box
 	var amber := fill.is_equal_approx(ACCENT) or fill.is_equal_approx(ACCENT_DARK)

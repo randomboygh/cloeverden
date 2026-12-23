@@ -173,9 +173,10 @@ func use_marks() -> void:
 func apply() -> void:
 	use_style()
 	# A world of this device: the game's settings of its server (the pace of its clock,
-	# the real time and weather), as a server's are of its Config.
+	# the real time and weather, what a death takes), as a server's are of its Config.
 	if game.host != null:
-		game.host.set_world(time_speed(), season_days(), values.real_time, values.real_season, values.real_weather)
+		game.host.set_world(time_speed(), season_days(), values.real_time, values.real_season, values.real_weather,
+			death_loss())
 		# Its player's moves checked as a socket's only in the developer mode (LocalHost.check_own_moves).
 		game.host.check_own_moves(testing_unlocked)
 	# The playtest switches changed go to the server, in this world as on a server (its rules
@@ -399,6 +400,18 @@ func set_favourite(id: String, on: bool) -> void:
 	if on:
 		ids.append(id)
 	set_value("favourites", ids.slice(maxi(0, ids.size() - RuleChoices.FAVOURITES_MAX)))
+
+
+## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort" or "put", its state as a number.
+func bag_switch(what: String) -> int:
+	return int(values["bag_" + what])
+
+
+## Turns switch `what` of the bag's panel to state `k` and saves: nothing of the game asks for it but the window, so
+## nothing is applied.
+func set_bag_switch(what: String, k: int) -> void:
+	values["bag_" + what] = k > 0 if what == "manual" else k
+	save()
 
 
 ## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what

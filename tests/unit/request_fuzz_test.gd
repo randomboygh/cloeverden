@@ -4,7 +4,8 @@ extends "res://tests/unit/test_case.gd"
 ## found, this looks for the next one: the kinds of requests and the types of their arguments are read from the
 ## server's own code (_signatures), so a request added later is tried by itself. After each request:
 ## - no rule broke off half way (a script error);
-## - nothing of the neighbour's and their teammate's changed (_theirs), but what is open to all by design (OPEN);
+## - nothing of the neighbour's and their teammate's changed (_theirs), but what is open to all by design (OPEN), and in
+##   a world with a server's start (_try's `start`, Peace) nothing of its camp and of the land kept round it;
 ## - there are no more things in the world (_census), but for the requests that make some (MAKES);
 ## - the requests of the playtest and of the server's owner (FORBIDDEN) did nothing.
 ## And a stranger to them all who stands far off (`away`), so holds none of the land here, is told of no place here
@@ -13,7 +14,8 @@ extends "res://tests/unit/test_case.gd"
 ## The seeds are fixed, so a run is the same each time. By hand, a longer run, other seeds or a few kinds:
 ##   FUZZ=20000 FUZZ_SEED=7 FUZZ_ONLY=dig,prop_put godot --headless --path . --script res://tests/run_tests.gd -- request_fuzz
 ## which also prints how often each kind did something: one that never does wants its line in MEANT. With FUZZ_OPEN=1 the
-## neighbour's land is open to all, and what fails are the kinds of requests the test would catch with a right not asked.
+## neighbour's land is open to all, and what fails are the kinds of requests the test would catch with a right not asked;
+## with FUZZ_START=1 the yards are those with the start of a server's world.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
@@ -22,15 +24,19 @@ const Gestures := preload("res://src/shared/game/gestures.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const ScriptErrors := preload("res://tests/script_errors.gd")
 
 ## Requests a run, those in one yard, and those between two looks at what the others do (_life).
 const REQUESTS := 3000
+## And those in yards with the start of a server's world on nobody's land.
+const START_REQUESTS := 900
 const YARD_EVERY := 250
 const LIFE_EVERY := 25
 ## The world: SIZE by SIZE cells, HIGH levels, ground up to GROUND, feet on FEET. From BORDER east it is the neighbour's
@@ -46,6 +52,9 @@ const HOME := 8
 const CLIFFS := [11, BORDER]
 ## Where the station the thief needs stands: on nobody's land, the neighbour's things within its reach.
 const STATION := Vector3i(13, FEET, 20)
+## The cell newcomers come in at in a yard with the start, and where the thief stands there (_life).
+const START := Vector3i(12, FEET, 12)
+const BY_START := [Vector3i(12, FEET, 12), Vector3i(14, FEET, 16), Vector3i(10, FEET, 8), Vector3i(9, FEET, 15), Vector3i(13, FEET, 19), Vector3i(15, FEET, 10)]
 ## The players' numbers: none that a count, a cell or an amount would be (_names).
 const THIEF := 90001
 const OWNER := 90002
@@ -63,15 +72,15 @@ const TYPES := {"TYPE_BOOL": TYPE_BOOL, "TYPE_INT": TYPE_INT, "TYPE_FLOAT": TYPE
 	"TYPE_PACKED_STRING_ARRAY": TYPE_PACKED_STRING_ARRAY, "TYPE_PACKED_INT32_ARRAY": TYPE_PACKED_INT32_ARRAY}
 
 ## What the players carry and what stands in the yards: items with these fields (_items_with).
-const CARRIED := "place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
+const CARRIED := "card card place place crop crop tree plant sow fertilises light light food food wear_on wear_on vessel book book " \
 	+ "writes_to note_to note dye dye fuel fuel lamp_oil insect pins trophy trophy_board bag_slots instrument kite_line rope " \
 	+ "bell_reach on_table on_table ladder fence wreath canvas_width door window hatch sign_lines fills_to empties_to casts_to " \
 	+ "sea_post opens_to treasure_map loot storage tabletop book_spots mirror durability durability tool tool tool ammo claims " \
-	+ "rain_water fire trap refills_to ferments hive range"
+	+ "rain_water fire trap refills_to ferments hive range laid laid"
 const STANDING := "storage storage open_to_all tabletop tabletop book_spots book_spots sign_lines mirror rain_water fire fire " \
-	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach draws_with note grave " \
+	+ "door door window hatch hive trap trophy_board pins canvas_width canvas_width target bell_reach taps ball draws_with note grave " \
 	+ "banner drips chime melts greenhouse shelter steps ladder fence repairs washes furniture furniture furniture bed bed " \
-	+ "seat brews scares_birds light light light"
+	+ "seat brews scares_birds light light light alone alone alone"
 const SET_DOWN := "furniture storage door window hatch fire sign_lines canvas_width fence ladder book_spots claims rain_water trap hive tabletop"
 
 ## Arguments that mean something: what the hands hold (an item with one of these fields, "" for any) and after a "+" what
@@ -110,7 +119,7 @@ const MEANT := {
 	Protocol.PROP_OPEN: ["wreath", "thing:door"],
 	Protocol.PROP_RING: ["", "thing:bell_reach"],
 	Protocol.TOP_TAP: ["on_table", "thing:tabletop", "on it"],
-	Protocol.PROP_PLUCK: ["", "thing:target"],
+	Protocol.PROP_PLUCK: ["", "thing:target taps"],
 	Protocol.PIN_TAP: ["insect trophy", "thing:pins trophy_board"],
 	Protocol.MIRROR_LOOKS: [" + dye", "thing:mirror", "looks"],
 	Protocol.SIGN_WRITE: ["", "thing:sign_lines note", "words"],
@@ -133,11 +142,17 @@ const MEANT := {
 	Protocol.PLAN_COPY: ["place", "above", "blocks", "numbers", "furniture", "yes", "yes"],
 	Protocol.PLAN_BLUEPRINT: ["", "above", "blueprint", "turn", "yes", "0..2", "no parts", "yes", "yes"],
 	Protocol.CRAFT: ["", "recipe", "1..3"],
+	Protocol.WORK_TURN: ["", "thing:alone", "0..1", "made there"],
 	Protocol.REPAIR: ["durability", "slot"],
+	Protocol.SHARPEN: ["tool + sharpens", "slot"],
 	Protocol.REDYE: ["dyeable", "slot", "dye"],
 	Protocol.REDYE_THING: ["dye", "far thing:dyeable", "id"],
 	Protocol.FARM: ["", "work", "ground", "near it", "yes", "yes"],
 	Protocol.GESTURE: ["", "gesture"],
+	Protocol.ALBUM_MAKE: ["", "of the album", "-1..5"],
+	Protocol.ALBUM_WILD: ["", "of the album"],
+	Protocol.ALBUM_TAKE: ["", "of the album", "-1..5"],
+	Protocol.ALBUM_PUT: ["card", "slot"],
 	Protocol.PRESENCE: ["", "state", "TYPE_FLOAT"],
 	Protocol.LAND_PAINT: ["", "square", "yes"],
 	Protocol.MAP_PIECE: ["", "who", "TYPE_VECTOR2I", "TYPE_PACKED_BYTE_ARRAY"],
@@ -171,10 +186,14 @@ const FORBIDDEN := [Protocol.CHEATS, Protocol.KIT, Protocol.CLEAR_LAND, Protocol
 const NAMING := [Protocol.ROSTER, Protocol.CLAIMS, Protocol.PROPS, Protocol.PROP, Protocol.DROPS, Protocol.HEARD]
 ## Requests tried with the neighbour's land open to all too, to see that the test sees what they do.
 const CONTROLS := [Protocol.DIG, Protocol.PLACE, Protocol.GATHER, Protocol.PROP_TAKE, Protocol.PROP_PUT_AT, Protocol.PLAN, Protocol.BAG_ALL]
+## How many times at most those of them that changed nothing yet are tried (nearly always one or two, a third of a second each).
+const CONTROL_TURNS := 20
+## And with no land kept by the start (its camp is everyone's all the same).
+const START_CONTROLS := [Protocol.DIG, Protocol.PROP_PUT_AT, Protocol.PLAN]
 ## What a stranger may change of the neighbour's: request -> what, as _changed names it (* is anything).
 const OPEN := {
 	# Feeding helps anyone's fire or lamp, a cold one burns again; putting one out is not open.
-	Protocol.PROP_FIRE: ["thing: *: fuel", "thing: *: fuel, out", "thing: *: burnt"],
+	Protocol.PROP_FIRE: ["thing: *: fuel", "thing: *: fuel, out", "thing: *: burnt", "camp: *: fuel"],
 	# A guest book is for guests.
 	Protocol.BOOK_SIGN: ["thing: *: books"],
 	# Arrows out of a target: they are whoever's shot them.
@@ -192,6 +211,8 @@ const MAKES := {
 	# written or copied.
 	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.EAT: "", Protocol.BOOK_WRITE: "book",
 	Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note",
+	# A collectible card out of the album.
+	Protocol.ALBUM_TAKE: "card",
 }
 
 var s: Session
@@ -228,6 +249,8 @@ var did := {}
 var recipe := ""
 ## Whether the thief was given something for the request being made up (_slot_of, _station).
 var given := false
+## The cells kept by the start on nobody's land (_start), from under the ground up to two over the feet.
+var kept: Array[Vector3i] = []
 
 
 func run() -> void:
@@ -237,27 +260,56 @@ func run() -> void:
 	for kind: String in MEANT.keys() + WHERE.keys() + FORBIDDEN + OPEN.keys() + MAKES.keys():
 		_check(kinds.has(kind), "%s is a request still" % kind)
 	# With the neighbour's land open to everyone the same requests do change it: what is closed below is closed by the
-	# rights, and this test does see it.
-	_try(CONTROLS.size() * 60, 1, CONTROLS, true)
+	# rights, and this test does see it. Of some kinds only one in thirty or forty does, so sixty of a kind can all miss, and
+	# every new item moves the draws: a kind not seen to change anything yet is tried again in another yard.
+	var unseen: Array = CONTROLS.duplicate()
+	for turn in CONTROL_TURNS:
+		_try(unseen.size() * 60, 1 + turn, unseen, true)
+		var seen := found.keys()
+		unseen = unseen.filter(func(kind: String) -> bool:
+			return not seen.any(func(what: String) -> bool: return what.begins_with(kind + " changes")))
+		if unseen.is_empty():
+			break
 	for kind: String in CONTROLS:
-		_check(found.keys().any(func(what: String) -> bool: return what.begins_with(kind + " changes")),
-			"%s changes the neighbour's land when it is open to all" % kind)
+		_check(not kind in unseen, "%s changes the neighbour's land when it is open to all" % kind)
 	var by_hand := OS.has_environment("FUZZ")
 	var requests := int(OS.get_environment("FUZZ")) if by_hand else REQUESTS
+	var from := int(OS.get_environment("FUZZ_SEED")) if OS.has_environment("FUZZ_SEED") else 1
 	var only := Array(OS.get_environment("FUZZ_ONLY").split(",", false))
-	_try(requests, int(OS.get_environment("FUZZ_SEED")) if OS.has_environment("FUZZ_SEED") else 1,
-		only if not only.is_empty() else kinds.keys(), OS.has_environment("FUZZ_OPEN"))
-	for what: String in found:
-		_check(false, "%s (%d times), first by %s" % [what, found[what][0], found[what][1]])
-	_check(found.is_empty(), "%d requests of a hacked client change nothing they should not" % requests)
+	if not OS.has_environment("FUZZ_START"):
+		_try(requests, from, only if not only.is_empty() else kinds.keys(), OS.has_environment("FUZZ_OPEN"))
+		_tell("%d requests of a hacked client change nothing they should not" % requests)
+	if not by_hand:
+		# The start of a server's world: what is closed there is closed by its rules too.
+		var changed := {}
+		for more in CONTROL_TURNS:
+			if changed.size() < START_CONTROLS.size():
+				_try(START_CONTROLS.size() * 80, 1 + more, START_CONTROLS, false, 0)
+				for what: String in found:
+					if what.contains(" changes the neighbour's start"):
+						changed[what.get_slice(" ", 0)] = true
+		for kind: String in START_CONTROLS:
+			_check(changed.has(kind), "%s changes the land by the start when none is kept" % kind)
+	if not by_hand or OS.has_environment("FUZZ_START"):
+		requests = requests if by_hand else START_REQUESTS
+		_try(requests, from, only if not only.is_empty() else kinds.keys(), false, 32)
+		_tell("%d requests of a hacked client change nothing by the start" % requests)
 	if by_hand:
 		for kind: String in did:
 			print("%-20s did something %d times of %d" % [kind, did[kind][1], did[kind][0]])
 
 
+## Fails for each thing found; `all_well` when there is none.
+func _tell(all_well: String) -> void:
+	for what: String in found:
+		_check(false, "%s (%d times), first by %s" % [what, found[what][0], found[what][1]])
+	_check(found.is_empty(), all_well)
+
+
 ## The thief makes `requests` requests of the kinds `names`, those of MEANT mostly, by the random numbers of `from`; with
-## `open` the neighbour lets everyone do everything on their land. Fills `found` and `did`.
-func _try(requests: int, from: int, names: Array, open: bool) -> void:
+## `open` the neighbour lets everyone do everything on their land; `start` (-1 for none) cells wide is the peaceful
+## circle round the start of the world. Fills `found` and `did`.
+func _try(requests: int, from: int, names: Array, open: bool, start := -1) -> void:
 	found.clear()
 	did.clear()
 	var meant := names.filter(func(kind: String) -> bool: return MEANT.has(kind))
@@ -275,6 +327,8 @@ func _try(requests: int, from: int, names: Array, open: bool) -> void:
 			_yard(i / YARD_EVERY % 2 == 1)
 			if open:
 				s.territory.set_rights(OWNER, 255, 255)
+			if start >= 0:
+				_start(start)
 		if i % LIFE_EVERY == 0:
 			_life()
 			theirs = _theirs()
@@ -421,7 +475,12 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 				_go_to("wall")
 				return _on_a_wall()
 			var up := rng.randi_range(0, 1) if word == "ground" else rng.randi_range(1, 2)
-			return Vector3i(a.feet_cell.x + rng.randi_range(-6, 6), GROUND + up, a.feet_cell.z + rng.randi_range(-6, 6))
+			var far := 6
+			if not s.peace.spots.is_empty():
+				# By the start, on its own land, most of them within the hand's reach.
+				_put_at(a, _one(BY_START))
+				far = 3
+			return Vector3i(a.feet_cell.x + rng.randi_range(-far, far), GROUND + up, a.feet_cell.z + rng.randi_range(-far, far))
 		"side":
 			return _one([Vector3i.UP, Vector3i.DOWN, Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK])
 		"near it":
@@ -434,6 +493,8 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return _on_a_wall()
 		"gesture":
 			return _one(Gestures.LIST).name
+		"of the album":
+			return _one(a.album.have.keys() + ["core:owl", "core:none"])
 		"state":
 			return _one(Presence.STATES)
 		"work":
@@ -463,6 +524,12 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 			return _picture(str(s.placed.at(before[0]).get("item", "")))
 		"recipe":
 			return recipe
+		"made there":
+			# Of what lies in the slot named, or of anything.
+			var bag = s.placed.at(before[0]).get("items")
+			var lies = bag.slots[before[1]] if bag != null and before[1] < bag.slots.size() else null
+			return _one(Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return lies != null and Crafting.is_main(r, lies[0]))
+				+ [Crafting.get_recipe(recipe)]).id
 		"shape":
 			return _one(Plans.KINDS)
 		"tab":
@@ -637,7 +704,8 @@ func _ids_with(any: String) -> Dictionary:
 	return sets[any]
 
 
-## The items with a value in `field` of their record ("bed", "seat", "dyeable": those the rules take for one).
+## The items with a value in `field` of their record ("bed", "seat", "dyeable": those the rules take for one; "laid":
+## what stations that work by themselves make things of).
 func _items_with(field: String) -> Array:
 	if not fields.has(field):
 		fields[field] = Array(Items.IDS).filter(func(id: String) -> bool:
@@ -651,6 +719,8 @@ func _items_with(field: String) -> Array:
 					return Placed.is_seat({"item": id})
 				"dyeable":
 					return Items.dyeable(id)
+				"laid":
+					return Crafting.RECIPES.any(func(r: Dictionary) -> bool: return Items.alone(r.at) > 0.0 and Crafting.is_main(r, id))
 			var v: Variant = rec.get(field)
 			return (true if v else false) and not (v is String and v == "none"))
 		_check(not fields[field].is_empty(), "there are items with «%s»" % field)
@@ -747,6 +817,28 @@ func _yard(night: bool) -> void:
 		s.clock.moon_pin = 0.0
 
 
+## Makes the yard a server's world with its start and camp on nobody's land, the peaceful circle `radius` cells wide.
+func _start(radius: int) -> void:
+	s.rules.peace_radius = radius
+	for z in SIZE:
+		for x in range(HOME, BORDER):
+			for y in GROUND + 1:
+				w.set_natural(x, y, z, w.get_cell(x, y, z) != Mat.BED)
+	s.placed.start_camp(_mid(START))
+	s._set_start(Vector2(START.x + 0.5, START.z + 0.5))
+	for e: Dictionary in s.placed.camp_things(s.peace.spots[0]):
+		spots.append(e.cell)
+		if Placed.is_fire(e):
+			e.lit = true
+			e.fuel = 300.0
+	kept.clear()
+	for z in SIZE:
+		for x in range(HOME, BORDER):
+			if s.peace.spots.any(func(spot: Vector2) -> bool: return spot.distance_to(Vector2(x + 0.5, z + 0.5)) < s.peace.KEPT):
+				for y in range(GROUND - 1, FEET + 3):
+					kept.append(Vector3i(x, y, z))
+
+
 ## Player `id` of the claim with its post at `post`, over all cells from column `from` to `to`, and `with` in their team.
 func _claim(id: int, called: String, with: int, post: Vector3i, from: int, to: int) -> void:
 	s.teams.invite(id, called, with, 0.0)
@@ -801,11 +893,24 @@ func _stand(item: String, i: int, z: int, by: int) -> void:
 		"honey": 0.5, "text": _text_of(item, by) if rec.get("note", false) else "Mine", "stuck": [_items_with("ammo")[0]],
 		"books": [_text_of(_items_with("book")[0], by), _text_of(_items_with("book")[0], by)], "guest": rng.randi_range(0, 3)})
 	if e.get("items") != null:
+		if Items.alone(item) > 0.0:
+			_load(e, owner if by == OWNER else thief)
 		e.items.add(_one(Array(Items.IDS)), 3)
 		e.items.add("materials:copper_bar", 5)
 	if e.get("top") != null and rng.randf() < 0.7:
 		s.placed._set_top(e, [_one(_items_with("insect" if int(rec.get("pins", 0)) > 0 else "on_table"))], 0)
 	spots.append(at)
+
+
+## Lays into station `e` something that is made there by itself, of player `of`'s.
+func _load(e: Dictionary, of: PlayerLink) -> void:
+	var r: Dictionary = _one(Crafting.made_at(e.item))
+	var bag := Inventory.new(8)
+	for id: String in r.needs:
+		bag.add(id, 3 * int(r.needs[id]))
+	for g: String in r.any:
+		bag.add(Items.in_group(g)[0], 3 * int(r.any[g]))
+	StationLoads.fill(of.workshop, e, r, 3, bag, StationLoads.main_of(r, bag))
 
 
 ## Beds with ripe crops and one with a sapling, a tree, bushes, a cracked wall and a dropped thing, in column `x` and on
@@ -827,8 +932,10 @@ func _plants(x: int, side: int) -> void:
 	w.crack(Vector3i(x + 5 * side, FEET, 24), block)
 
 
-## A book or a note by player `by` ("" for another item).
+## A book or a note by player `by`, a collectible card of some grade ("" for another item).
 func _text_of(id: String, by: int) -> String:
+	if CardThings.is_card(id):
+		return CardThings.text_of(_one(["core:bear", "core:oasis"]), rng.randi_range(0, 4))
 	if Books.is_book(id):
 		return Books.make(id, "", by, "Author", "Book", "Words", "")
 	return Notes.make(id, by, "Author", "Words") if Notes.is_note(id) else ""
@@ -846,7 +953,7 @@ func _fill(who, most: int) -> void:
 ## a note).
 func _give(who, id: String) -> void:
 	var rec := Items.get_item(id)
-	who.give(id, mini(rng.randi_range(1, 6), int(rec.stack)), 3 if int(rec.get("durability", 0)) > 5 else 0, Inventory.NORMAL, _text_of(id, who.id))
+	who.give(id, mini(rng.randi_range(1, 6), int(rec.stack)), int(rec.get("durability", 0)) / 3, Inventory.NORMAL, _text_of(id, who.id))
 	for i in who.inventory.slots.size():
 		var slot = who.inventory.slots[i]
 		var bag = who.inventory.open(i) if slot != null and slot[0] == rec.id else null
@@ -864,10 +971,14 @@ func _life() -> void:
 	if a.is_dead():
 		a.revive(_mid(Vector3i(14, FEET, 16)))
 	a.sleep(false)
+	a.album.add_parts(_one(["core:bear", "core:oasis"]), 5, 0)
+	a.album.add_wild()
 	a.vitals.health = 100.0
 	a.vitals.stamina = 100.0
 	var at: Vector3i = _one([Vector3i(14, FEET, 16), Vector3i(14, FEET, 7), Vector3i(20, FEET, 12), Vector3i(15, FEET, 24), Vector3i(18, FEET, 27),
 		Vector3i(21, FEET, 25), Vector3i(9, FEET, 27), Vector3i(6, FEET, 9), Vector3i(13, FEET, 29)])
+	if not s.peace.spots.is_empty():
+		at = _one(BY_START)
 	_put_at(a, at)
 	_put_at(friend.who, at + Vector3i(1, 0, 1))
 	var now: float = thief.requests._now()
@@ -1012,6 +1123,8 @@ func _theirs() -> Dictionary:
 	out["claim: rights"] = [s.territory.rights_of(OWNER), s.territory.color_of(OWNER)]
 	out["claim: squares"] = range(BORDER / 2 * SIZE / 2).map(func(i: int) -> Variant:
 		return s.territory.squares.get(Vector2i(BORDER / 2 + i % (BORDER / 2), i / (BORDER / 2))))
+	if not s.peace.spots.is_empty():
+		_of_the_start(out)
 	out["team"] = s.teams.view(OWNER)
 	for l: PlayerLink in [owner, mate]:
 		var who = l.who
@@ -1021,6 +1134,25 @@ func _theirs() -> Dictionary:
 		out["%s: body" % who.player_name] = [who.position, who.vitals.health, who.vitals.stamina, who.vitals.satiety, who.riding, who.seat]
 		out["%s: work" % who.player_name] = l.workshop.queue.jobs.size()
 	return out
+
+
+## Puts into `out` what nobody may change by the start of the world: its camp (but not what its chest holds), and the
+## ground, the blocks, the ghosts and the players' things on the cells `kept` (but the station _station stands there).
+func _of_the_start(out: Dictionary) -> void:
+	for e: Dictionary in s.placed.camp_things(s.peace.spots[0]):
+		var thing := Placed.record(e)
+		thing.erase("items")
+		out["camp: %s at %s" % [e.item, e.cell]] = thing
+	var ground := PackedInt32Array()
+	for c in kept:
+		ground.append(w.get_cell(c.x, c.y, c.z))
+	out["start: ground"] = ground
+	for c: Vector3i in s.plans.cells:
+		if c in kept:
+			out["start: ghost at %s" % c] = s.plans.cells[c]
+	for e: Dictionary in s.placed.things + s.placed.lights:
+		if e.has("by") and e.cell != STATION and e.cell in kept:
+			out["start: thing at %s" % e.cell] = e.item
 
 
 ## Whether cell `c` is in the neighbour's claim (their post stands on FEET).
@@ -1089,6 +1221,10 @@ func _count_bag(out: Dictionary, bag) -> void:
 	bag.slots.map(_count_slot.bind(out))
 	for on: String in bag.gear:
 		_count(out, bag.gear[on], 1)
+	# What went into a station's work besides what lies in its slot comes back with it (Inventory.take_work).
+	for work: Dictionary in bag.works.values():
+		for t: Array in work.get("with", []):
+			_count(out, t[0], t[1])
 
 
 ## Counts slot array `x` (null: an empty one) and what the bag in it holds.

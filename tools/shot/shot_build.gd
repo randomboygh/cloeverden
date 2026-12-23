@@ -546,7 +546,7 @@ func _build_and_farm(shot: Dictionary) -> void:
 			for cell: Vector3i in main.world.fields[key]:
 				var f: Variant = main.world.field_at(cell)
 				if f != null and sa.weeds_of(f) > 0.0:
-					sa._set_weeds(f, 0.0)
+					sa._put(f, sa.F_WEEDS, 0.0)
 			sa.looks_changed.emit(key)
 		var ripe := 0
 		for key: Vector2i in main.world.fields:
@@ -642,7 +642,7 @@ func _irrigation(shot: Dictionary) -> void:
 		for c: Vector3i in main.world.fields[key]:
 			var f: Variant = main.world.field_at(c)
 			if f != null and sa.weeds_of(f) > 0.0:
-				sa._set_weeds(f, 0.0)
+				sa._put(f, sa.F_WEEDS, 0.0)
 		sa.looks_changed.emit(key)
 	var wet := 0
 	for c: Vector3i in cells:
@@ -741,7 +741,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# by: 0 the player's own (written), -1 a blank book, else another's, parts: [[by, author, text]] the text
 		# in several writers' parts instead of `body`, tab: 1 the text, draw: the cover's painter, see below}.
 		var b: Dictionary = shot.book_window
-		var by := int(b.get("by", 0))
+		var by := _number(int(b.get("by", 0)))
 		var inv = main.host.player.inventory
 		if by < 0:
 			inv.add("tools:blank_book", 1, 0, null, Inventory.NORMAL, str(b.get("cover", "")))
@@ -749,7 +749,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			var author := str(b.get("author", "Randomboy"))
 			var parts: Array = [{"by": by, "author": author, "text": str(b.get("body", ""))}]
 			if b.has("parts"):
-				parts = b.parts.map(func(p: Array) -> Dictionary: return {"by": p[0], "author": p[1], "text": p[2]})
+				parts = b.parts.map(func(p: Array) -> Dictionary: return {"by": _number(p[0]), "author": p[1], "text": p[2]})
 			inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make_parts("tools:book", str(b.get("cover", "")), by,
 				author, str(b.get("title", "")), parts, sample_map() if b.get("map", false) else ""))
 		for i in 3:
@@ -780,7 +780,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# lying before the player, "hung" another's hung on the wall nearest; body, author}.
 		var nw: Dictionary = shot.note_window
 		var mode := str(nw.get("mode", "write"))
-		var text := Notes.make("tools:note", 0 if mode == "mine" else 7, "Randomboy" if mode == "mine" else str(nw.get("author", "Мира")),
+		var text := Notes.make("tools:note", _number(0) if mode == "mine" else 7, "Randomboy" if mode == "mine" else str(nw.get("author", "Мира")),
 			str(nw.get("body", "")))
 		var inv = main.host.player.inventory
 		if mode in ["write", "mine", "read"]:
@@ -843,7 +843,7 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# ([[cover, title]]) in the bag first.
 		var inv = main.host.player.inventory
 		for b: Array in shot.bookcase_window:
-			inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", ""))
+			inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", b[0], _number(0), "Randomboy", b[1], "", ""))
 		for i in 3:
 			await process_frame
 		var near := {}
@@ -909,12 +909,21 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# The window settles its height a frame after it opens (see InventoryWindow.refresh).
 		for i in 3:
 			await process_frame
+	if shot.get("pins", false):
+		# The pins over the chests (ChestMarks): there once the player has stood by one a while, or with the bag open.
+		var pins = main.hud.chest_marks
+		var from := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - from < 5000 and (pins._order.is_empty() or not pins._still):
+			await process_frame
 	if main.hud.system_menu_open():
 		# The world behind a system window blurs in over a few frames (CameraRig.ease_menu_blur).
 		var since := Time.get_ticks_msec()
 		while main.view.menu_blur < 1.0 and Time.get_ticks_msec() - since < 3000:
 			await process_frame
 	if shot.get("death", false):
+		if shot.has("death_loss"):
+			# What a death takes here (Rules.death_loss), in place of the bag.
+			main.settings.set_value("death_loss", main.rules.DEATH_LOSSES.find(shot.death_loss))
 		# The things lost: a few, or the shot's `lose` ([id, count]…).
 		for st in shot.get("lose", [["resources:branch", 12], ["resources:fiber", 9], ["plants:raspberry", 23], ["tools:stone_axe", 1], ["resources:flint", 3]]):
 			main.host.player.inventory.add(st[0], st[1])
@@ -933,18 +942,18 @@ func _gesture_and_death(shot: Dictionary) -> void:
 			var camp = main.session.placed
 			var teams = main.session.teams
 			teams.seen(7, "Аня")
-			teams.invite(7, "Аня", 0, 0.0)
-			teams.accept(0, "[player_n2]", 7, 0.0)
+			teams.invite(7, "Аня", _number(0), 0.0)
+			teams.accept(_number(0), "[player_n2]", 7, 0.0)
 			for f: Array in [[7, Vector3(6.0, 0.0, 4.0)], [0, Vector3(-5.0, 0.0, 6.0)]]:
 				var spot: Vector3i = camp.spot_near(main.player.position + f[1])
 				if spot.y >= 0:
-					camp.put(camp.CAMPFIRE, spot, {"by": f[0]})
+					camp.put(camp.CAMPFIRE, spot, {"by": _number(f[0])})
 		if shot.get("own_bed", false):
 			# One's own bed a little way off: the first place to come back at.
 			var beds = main.session.placed
 			var at: Vector3i = beds.spot_near(main.player.position + Vector3(-6.0, 0.0, -4.0))
 			if at.y >= 0:
-				beds.put("tools:fur_bedroll", at, {"by": 0})
+				beds.put("tools:fur_bedroll", at, {"by": _number(0)})
 		# A death's look (DeathFx.LOOKS) named, and its clock taken on by `death_step` a frame.
 		main.death_fx.force = shot.get("death_look", "")
 		# The fall played (Player.DEATHS) named.

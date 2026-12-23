@@ -6,7 +6,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   seeds lie along the line of the fall (`Felling.fell`, called by `chop`), and of a fruit tree some of the ripe
   fruit it still had (`FRUIT_FALLS`). A piece of wood lying in the woods
   (`Growth.piece_look`) is chopped up in half its species' blows: its log cell goes, the logs and twigs its kind
-  gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`).
+  gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`). A species with `hardness` (mahogany 5)
+  falls only to an axe of that power (`Tools.can_fell`, `ActionsGather.too_hard`): a weaker blow says the least axe that
+  does, `[needs_this_or_better]`, the pointer `[too_hard_n2]`; its young trees fall to any.
 - `src/shared/game/finds.gd` — what is found now and then, without the long unlucky runs (decision 240): for each such
   thing the character remembers how much is left until the next one, in averages (`Character.finds`, `Finds.left`). A
   try takes its chance off the number; at zero the thing is found and a new number from 0 to `MOST` (2) is drawn. So the
@@ -19,19 +21,31 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `who.finds.found(id, chance)`, never by `Dice.unit()`. Rolled as ever: bites and hunting, treasure, illnesses, the
   insect net, a skill's extra piece, a plant's own `gives`, a tree a storm blew over. Saved in the player's record as
   `finds`, not told the client; a record without a number draws it at the first try.
-- Deposits — what lies open on the ground of volcanic land and is broken off with a tool ("Resources" `volcanic/`,
-  decision 239): a custom plant with `breaks_to` (item → how many), lying where its `on`, `cover`, `clumps` and
-  `near_water` say (`fresh_water`: by hot springs and lakes, not by the sea), on rock too (`Grass.rock_ground`: basalt
-  the world grew). `deposit_at` tells the one on a cell. Its `dig` and `hardness` are a cell's, the class of tool and the
+- Deposits — what lies open on the ground of volcanic land and of the cold lands ("Resources" `volcanic/`, `snow/`) and
+  is broken off with a tool (decision 239): a custom plant with `breaks_to` (item → how many), lying where its `on`, `cover`, `clumps` and
+  `near_water` or its groups say (`fresh_water`: by hot springs and lakes, not by the sea), in its `biomes`, on rock too (`Grass.rock_ground`: basalt
+  the world grew; bare stone has none, no plant grows on it). `deposit_at` tells the one on a cell, looked for only on the
+  grounds of the lands that have one (`Grass.deposit_ground`); one with `winter` off (golden root) is not there in winter,
+  neither to the eye nor to the shovel (`in_season`). Its `dig` and `hardness` are a cell's, the class of tool and the
   least power that takes it (`Tools.can_break`; `works` and `dug_record` answer for a cell with one or without); any
   other tool takes neither it nor the ground under it and is told the weakest that does (`Tools.lacking`, `least_of`).
   Broken off it gives its things (`_deposit_gives`, now and then one more by the digging skill) and the ground stays,
   its turf "" until spring (`WorldCells.spring_reset`), when it lies there again; levelled by a blueprint the two go
-  together. Ground opened from above has none until spring (`_lay_bare`: a pit in basalt would turn up another every few
+  together. Grass round one is cut and the deposit stays (`can_mow`); the ground under one is not tilled, sown or planted (`can_till`, `bare_spot`, `can_root`) nor trodden into a path (`wear`). Ground opened from above has none until spring (`_lay_bare`: a pit in basalt would turn up another every few
   cells), a block somebody laid never. The action button goes for one in reach before the ground round it
   (`dig_targets` with `n`). The tools (the user's ask, 2026-12-22: high-level ones): basalt and sulphur an iron
   pickaxe, ash and pumice an iron shovel (ground of a shovel harder than `Tools.SOFT` comes to no hand and no pickaxe),
-  obsidian a steel pickaxe, in the walls of a lava cave too. Tests: `volcanic_test.gd`.
+  obsidian a steel pickaxe, in the walls of a lava cave too; a mammoth's tusks and soapstone an iron pickaxe (the tusk in
+  a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. Tests: `volcanic_test.gd`,
+  `northern_test.gd`.
+- What the jungle gives (backlog 2х item 3; the trees in "Plants" `ceiba/`, the cocoa in `banana/`, bundles older worlds have, so
+  they grow there in the land not walked yet; what is made of it in `content/plants/cocoa/`, `content/tools/rubber/`, `content/tools/kapok/`,
+  `content/tools/mahogany/`): cocoa pods off a bush with a trunk (`Bushes`, ripe in summer and autumn, dug up with a shovel to plant at home),
+  kapok shelled out of the ceiba's pods, mahogany's own logs, and the sap of a hevea. `src/shared/game/taps.gd` — a cup (an
+  item's `taps`) hung on the trunk of a grown tree whose species has `sap`, one a tree, by who has a knife: `tap_days` of the
+  game fill it, near or far (the clock's days, looked at every `EVERY` 2 s), a tap takes the whole portions out
+  (`Placed.take_sap`, the request `prop_pluck`, the land's right «harvest»), the tree is not hurt; the cup of a tree felled or
+  walled in falls to the ground. How it hangs: [crafting/placed.md](../crafting/placed.md). Tests: `jungle_test.gd`.
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
   and trees (bare hands shake a tree, backlog 2г.2: its species' `shake` [least, most] things fall off the
@@ -77,16 +91,16 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the crowns or at their edge (`Grass.shaded`; spores of mushrooms and moss); `field` (the rest) anywhere; the
   marks to sow never till before a `dry_crop`; Foliage draws a crop whose frame is wider than a card as one plant in the
   middle of its cell, and one sown on water flat on it; a wild water lily is picked off the water like a plant off
-  the grass (`can_mow`, `Grass.floating`, the turf of the water cell says it was picked); an item with `fertilises` (compost, "Plants" `compost/`) is held like seeds and
-  `plant_at` puts it on a bed not fertilised yet, in any season (`can_feed`, `fertilise`): the record's sixth field is
+  the grass (`can_mow`, `Grass.floating`, the turf of the water cell says it was picked); an item with `fertilises` (compost, "Plants" `compost/`, ×1.5; droppings as they are, "Animals" `manure/`, ×1.25) is held like seeds and
+  `plant_at` puts it on a bed not fertilised yet, or fertilised till the harvest by a weaker one, in any season (`can_feed`, `fertilise`): the record's sixth field is
   the pace (`fed_of`), the crop grows that many times faster until it is reaped (sowing keeps it, reaping takes it
   off, except after a crop with `leaves_fed` (peas: the bed stays fertilised at that pace); one with `feeds_for` (volcanic
   ash, "Resources" `volcanic/`) lasts that many harvests, the record's tenth field how many are left, the crop on it
   counted (`lasts_of`, `_left_by`), a giant one harvest of each of its beds; the nag on a green crop says «fertilised»);
   an item with `keeps_wet` (pumice) is put in a bed the same way (`feeds` tells either) and stays there for good: the
   bed keeps its water that many times longer, whatever wets it (`keeps_of`, the eleventh field; `wet_days`), ash or
-  compost beside it; the client shows on such a bed the crumbs of each, the model `<model>_bed` of the first item of
-  its kind (`Props.show_fed`, `_crumbs_of`); the record's fields past the third are set by `_put`, which fills in those
+  compost beside it; the client shows on such a bed the crumbs of each, the model `<model>_bed` of the item of
+  its kind whose number is the bed's (`Props.show_fed`, `_crumbs_of`, `fed_item`: droppings light brown with straw, compost dark); the record's fields past the third are set by `_put`, which fills in those
   between as a bed nothing was done to has them (`PLAIN`) and leaves out the last ones that say only that; birds that peck (a creature's `pecks`, crows; Wildlife `_pecks`) come down on a ripe crop no scarecrow keeps (an item's `scares_birds` cells: "Tools" `scarecrow/`, the pumpkin scarecrow of "Plants" `pumpkin/`), `bird_bed` / `peckable`, and `peck` marks the record's eighth field, the share of the harvest gone (`pecked_of`), which `reap` takes off what it gives; a bed within the reach of a settled beehive gives its `hive_crop` share more (`pollen_at`, `docs/systems/crafting/placed.md`); giant crops (ideas 2г item 20): when a bed's
   crop ripens, each square of four ripe beds of it round it (2×2 in one chunk, one level, `_giant_fits`) rolls the
   crop's `giant_chance` (by the square and the day, `try_giant`) and the first that wins becomes its `giant` (a plant
@@ -187,11 +201,15 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`net_swing`, a swing's stamina, `NET_LEARN` of its time to Hunting): the nearest creature within `NET_REACH`
   in a cone in front (`_netted`) that some item with `insect` is caught off (`insect_of`, its `insect_tint`) goes
   into the bag as that item and leaves the world (`Wildlife.take`) not at the swing's start but as the net reaches it,
-  `NET_REACHES` (half) of the swing later (`step_nets`, a session step; the bag is checked then); with none, a sweep over what is in front
+  `NET_REACHES` (half) of the swing later (`step_nets`, stepped with the animals; the bag is checked then); with none, a sweep over what is in front
   (`_sweep_place`: open water within `DRINK_REACH`, else a flower, else tall grass) rolls each insect living there
   (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
   a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`; hanging a trophy fish on a trophy board, `Placed.tap_trophy`)
+  ← `actions_leister.gd` (a fish spear, late game, item 6 of 2х, bundle `tools/leister`: with a tool of class `leister` in the hand the
+  action button, or a tap on the water (`dig_at`), thrusts it at a fish in the shallows or in a leap (`thrust`), taken as its points
+  come down, `step_thrusts`; the client outlines the fish it would go for, `src/client/input/fish_aim.gd`; the rules
+  are in [wildlife/rules.md](../wildlife/rules.md) «A leister»)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the first half-cell spot ahead within `LAUNCH_REACH` past the
   hull's half length where the whole hull (the item's `hull`, `Vessels.hull_of`, pointing the way the player faces) is on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on
@@ -280,7 +298,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   goes that much faster through `Character.crew_pace` (`Workshop._haste`, the client's copy too). Each helper
   needs an axe to fell, a shovel or a pickaxe to dig (nothing to build or at a station; else the hint
   `[you_need_the_tool_of_this_work]`), pays its stamina and the tool's wear at each of the lead's swings and
-  learns the work's skill (at a station: the craft by the second); `helped` → `Protocol.CREW_SWING` swings its
+  learns the work's skill (at a station: the craft by the second; at a build: the points the lead's block taught, the
+  swing's `taught`); `helped` → `Protocol.CREW_SWING` swings its
   figure along (`reach` at a station); the others see a helper's moves with the flag `Protocol.HELPING`, so its
   axe's blows shake the tree but leave the way it falls on screen to the lead's (`TreeHits.hit` `leads`), as the
   server fells it away from the lead and drops its logs that way. The help ends by the same button (`join` again, `Protocol.CREW_JOIN`, in
@@ -298,7 +317,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`release`, `Protocol.SHOOT` with the point aimed at); the server times the draw by the item's `draw` seconds
   (`ActionsFight.draw`, `draw_share`, not saved: `Character.draw_from`). A press locks on the beast or the other
   player the way the player looks (`lock_ahead`, `LOCK_CONE`), the one under the finger, or the point pressed; the
-  one locked is outlined (`AimMarks.outline`, `sprite_outline.gdshader`: a twin of its sprite). While drawn the
+  one locked is outlined (`AimMarks.outline`, `SpriteOutline`: a twin of its sprite). While drawn the
   wedge the shot flies within lies on the ground (`AimMarks.show_wedge`, `aim_wedge.gdshader`: as long as
   `shot_reach`, as wide as `spread`, red → yellow → pale blue as it narrows, a wide shade outside its edges),
   eight notches tick with a rising pitch and buzz (`draw_tick`, `Vibration` "notch", "drawn"), and the figure holds

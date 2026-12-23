@@ -95,7 +95,6 @@ func _ready() -> void:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		box.add_child(_tabs)
 	_list = Kit.column(TILE_GAP)
-	Kit.one_streak(_list)
 	_scroll = Kit.scroll(_list)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_scroll)
@@ -154,9 +153,7 @@ func show_group(g: String) -> void:
 ## The list anew, the work picked kept picked while it is there; what was told of the one before is gone.
 func fill() -> void:
 	say("")
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list)
 	_tiles.clear()
 	_to_draw.clear()
 	var works := Works.list(kind)

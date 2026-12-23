@@ -18,4 +18,5 @@
 
 # content/plants/flax/data/recipes.yaml
 "[plants.recipes.linen_thread]": "Linen thread"
+"[plants.recipes.linen_thread_from_flax_stalks]": "Linen thread on the spinning wheel"
 "[plants.recipes.cloth]": "Linen cloth"

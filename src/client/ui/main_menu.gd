@@ -59,13 +59,12 @@ static func version_text() -> String:
 
 
 func _init(g) -> void:
+	super(g.hud)
 	game = g
 
 
 func _ready() -> void:
-	theme = UiStyle.theme()
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	super()
 	_backdrop = Control.new()
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.draw.connect(_draw_sky)
@@ -133,16 +132,14 @@ func _ready() -> void:
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fx.draw.connect(_draw_fx)
 	_screen.add_child(_fx)
+	resized.connect(_fit)
 	visible = false
 	_screen.visible = false
 
 
 func _process(delta: float) -> void:
 	_settle()
-	var hud: Control = game.hud
-	var rect := Rect2(hud.position, hud.size * hud.scale)
-	if rect != _fit_for or scale != hud.scale:
-		_fit()
+	super(delta)
 	if _backdrop.visible:
 		_time += delta
 		_update_sky()
@@ -189,8 +186,9 @@ func _process(delta: float) -> void:
 		# Up on another page (a cancelled loading goes back to the page it was asked from),
 		# the page's own line names its buttons.
 		if page_now == "top":
-			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s" % [buttons.single.get_global_rect(),
-				buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect()])
+			Journal.info("ui", "main menu shown: single %s, multi %s, sparrow %s%s" % [buttons.single.get_global_rect(),
+				buttons.multi.get_global_rect(), _sparrow_hit.get_global_rect(),
+				", report %s" % buttons.report.get_global_rect() if buttons.has("report") else ""])
 	_screen.queue_redraw()
 
 

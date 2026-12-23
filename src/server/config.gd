@@ -3,9 +3,9 @@ extends RefCounted
 ## `user://server.cfg` (the window «Создать сервер» will write the same file, С5, so a
 ## server set up there starts from the terminal the same), then the user arguments of
 ## the command line over it: `godot --headless -- --server [--config <file>] [--port N]
-## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>]
-## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--cheats off|host|listed|all]
-## [--tunnel [--cloudflared <file>]]
+## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>] [--motd <text>]
+## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--death nothing|bag|all]
+## [--cheats off|host|listed|all] [--tunnel [--cloudflared <file>]]
 ## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
 ## world is a folder of the game's own saves (WorldStore.root: a name under it, or a
 ## path), or the world of `seed_value` and `settings` (a new one when it has no save).
@@ -14,6 +14,8 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 
 const FILE := "user://server.cfg"
@@ -29,6 +31,10 @@ const PORT := Protocol.PORT
 
 ## The server's name, for the players.
 var title := Protocol.game_name()
+## The message of the day (Motd): the host's words to everyone who comes in, "" none.
+var motd := "":
+	set(v):
+		motd = Motd.clean(v)
 var port := PORT
 var max_players := PLAYERS
 ## The word a player must give to come in; "" asks none.
@@ -89,6 +95,12 @@ var pvp: String:
 		return _pvp(str(rules.get("pvp", "land")))
 	set(v):
 		rules["pvp"] = _pvp(v)
+## What a death takes (Rules.death_loss, kept in `rules`): "nothing", "bag" or "all".
+var death_loss: String:
+	get:
+		return Rules.of(rules).death_loss
+	set(v):
+		rules["death_loss"] = Rules.of({"death_loss": v}).death_loss
 
 
 ## Reads `path` (a ConfigFile); a file that is not there leaves the defaults.
@@ -100,6 +112,7 @@ func read(path := "") -> void:
 	if cfg.load(path) != OK:
 		return
 	title = str(cfg.get_value("server", "title", title))
+	motd = str(cfg.get_value("server", "motd", motd))
 	port = clampi(int(cfg.get_value("server", "port", port)), 1, 65535)
 	max_players = maxi(1, int(cfg.get_value("server", "players", max_players)))
 	password = str(cfg.get_value("server", "password", password))
@@ -134,6 +147,7 @@ func write(path := "") -> bool:
 		path = file
 	var cfg := ConfigFile.new()
 	cfg.set_value("server", "title", title)
+	cfg.set_value("server", "motd", motd)
 	cfg.set_value("server", "port", port)
 	cfg.set_value("server", "players", max_players)
 	cfg.set_value("server", "password", password)
@@ -195,6 +209,9 @@ func take_args(args: PackedStringArray) -> void:
 			"--name":
 				title = next
 				j += 1
+			"--motd":
+				motd = Motd.typed(next)
+				j += 1
 			"--world":
 				world = next
 				j += 1
@@ -210,6 +227,9 @@ func take_args(args: PackedStringArray) -> void:
 				j += 1
 			"--pvp":
 				pvp = _pvp(next)
+				j += 1
+			"--death":
+				death_loss = next
 				j += 1
 			"--cheats":
 				cheats = next

@@ -39,6 +39,11 @@ window/handheld/orientation=6
 
 timers/tooltip_delay_sec=100000.0
 
+[input_devices]
+
+; A collectible card tilts with the phone in the hand (src/client/ui/card_stage.gd).
+sensors/enable_gravity.android=true
+
 [physics]
 
 2d/physics_engine="Dummy"
@@ -54,6 +59,7 @@ driver/depth_prepass/enable=false
 limits/opengl/max_lights_per_object=32
 textures/vram_compression/import_etc2_astc=true
 limits/spatial_indexer/threaded_cull_minimum_instances.web=1000000
+gl_compatibility/item_buffer_size=2048
 
 [shader_globals]
 
@@ -278,10 +284,6 @@ light_spots={
 "value": ""
 }
 roof_map={
-"type": "sampler2D",
-"value": ""
-}
-roof_map_soft={
 "type": "sampler2D",
 "value": ""
 }

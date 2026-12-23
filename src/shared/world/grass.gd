@@ -789,11 +789,13 @@ static func rock_ground(m: int) -> bool:
 	return m >= 0 and m < _rock_grounds.size() and _rock_grounds[m] != 0
 
 
-## Whether some deposit lies on ground `m` (a plant with `breaks_to`, ActionsDig.deposit_at).
-static func deposit_ground(m: int) -> bool:
+## Whether some deposit lies on ground `m` in biome `b` (a plant with `breaks_to`, ActionsDig.deposit_at): only there does
+## the one who aims and digs look over the plants of each cell for one, not on the grass of every land.
+static func deposit_ground(m: int, b: int) -> bool:
 	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
 		_compile_custom()
-	return m >= 0 and m < _deposit_grounds.size() and _deposit_grounds[m] != 0
+	var grounds := _deposit_grounds[b if b >= 0 and b < Biomes.IDS.size() else Biomes.IDS.size()]
+	return m >= 0 and m < grounds.size() and grounds[m] != 0
 
 
 ## How far out from a water column shore_biome looks for land, in cells.
@@ -860,8 +862,9 @@ static var _floor_grounds := PackedByteArray()
 ## The rock (ground that keeps no slope) some plant grows on by its `on` (a byte per material, 1 where one does):
 ## shards of obsidian on basalt. Foliage and plants_on look at a top of rock only where it is of these.
 static var _rock_grounds := PackedByteArray()
-## The grounds deposits lie on (deposit_ground), a byte per material.
-static var _deposit_grounds := PackedByteArray()
+## The grounds deposits lie on (deposit_ground): a byte per material for each biome (by its index), and one more list for
+## a column of none.
+static var _deposit_grounds: Array[PackedByteArray] = []
 ## The farthest `near_water` of the mods' plants (see Around).
 static var _most_reach := 0
 ## Plants.OVER_ORE as _over_ore reads it: each [first frame, frames, cover, a byte per material index (1 for its
@@ -883,8 +886,11 @@ static func _compile_custom() -> void:
 	_floor_grounds.resize(Mat.RECORDS.size())
 	_rock_grounds = PackedByteArray()
 	_rock_grounds.resize(Mat.RECORDS.size())
-	_deposit_grounds = PackedByteArray()
-	_deposit_grounds.resize(Mat.RECORDS.size())
+	_deposit_grounds = []
+	for b in Biomes.IDS.size() + 1:
+		var grounds := PackedByteArray()
+		grounds.resize(Mat.RECORDS.size())
+		_deposit_grounds.append(grounds)
 	_most_reach = 0
 	_ore_rules = []
 	for t: Array in Plants.OVER_ORE:
@@ -924,10 +930,13 @@ static func _compile_custom() -> void:
 				if on[m] != 0 and not Mat.can_slope(m):
 					_rock_grounds[m] = 1
 			if not c.get("breaks_to", {}).is_empty():
-				# With no ground of its own (`on`), it may lie on any that slopes.
-				for m in _deposit_grounds.size():
-					if on[m] != 0 if not on.is_empty() else Mat.can_slope(m):
-						_deposit_grounds[m] = 1
+				for b in _deposit_grounds.size():
+					if not c.biomes.is_empty() and (b >= Biomes.IDS.size() or not Biomes.IDS[b] in c.biomes):
+						continue
+					# With no ground of its own (`on`), it may lie on any that slopes.
+					for m in _deposit_grounds[b].size():
+						if on[m] != 0 if not on.is_empty() else Mat.can_slope(m):
+							_deposit_grounds[b][m] = 1
 		var in_biomes := PackedByteArray()
 		if not c.biomes.is_empty():
 			in_biomes.resize(Biomes.IDS.size())
@@ -1457,6 +1466,17 @@ static func turf_kinds(grown_kinds: Array[int], grown: String, rng: RandomNumber
 		Plants.KINDS.FLOWERS:
 			out.append(FLOWER + rng.randi_range(0, 3))
 	return out
+
+
+## Makes the tall grass among `kinds` low, tuft for tuft, or with `any` false leaves no grass (WorldData.low_grass); the
+## flowers, herbs and the like stay.
+static func lower(kinds: Array[int], any: bool) -> void:
+	for i in range(kinds.size() - 1, -1, -1):
+		var kind := kinds[i]
+		if not any and (kind < FLOWER or kind >= LOW and kind < MOSS):
+			kinds.remove_at(i)
+		elif kind >= TALL and kind < MOSS:
+			kinds[i] = LOW + kind - TALL
 
 
 ## The id (see Plants) of plant kind `kind`, "" when no loaded plant is of that kind.

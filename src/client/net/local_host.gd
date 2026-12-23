@@ -25,6 +25,7 @@ const Runner := preload("res://src/server/runner.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 ## The server made from the menu: compiled only when one is made; its settings.
@@ -51,6 +52,8 @@ func _init(s, tree_root: Node = null) -> void:
 		# The rules step 20 times a second whatever the frame rate (optimization row 22).
 		runner.tick = Runner.LOCAL_TICK
 		tree_root.add_child(runner)
+		# Nobody to keep the land from: as many claims as the player likes (Territory.most_claims).
+		s.rules.territory_claims = 0
 		real_weather = RealWeather.new()
 		real_weather.clock = s.clock
 		runner.add_child(real_weather)
@@ -61,11 +64,13 @@ func _init(s, tree_root: Node = null) -> void:
 ## opened (its bundles activated) and listening; the node goes under `tree_root` at the
 ## end of the frame and outlives the game's scene. Its `failed` says why it did not
 ## start; its settings are written to the server's settings file, so a server from the
-## terminal starts the same.
-static func host(values: Dictionary, tree_root: Node) -> Node:
+## terminal starts the same. `own_keys`: who the player of this game is to a server
+## (ServerLink.own_keys), so the world's own character is theirs (OwnPlayer).
+static func host(values: Dictionary, tree_root: Node, own_keys: Array = []) -> Node:
 	var node: Node = load(SERVER_MAIN).new()
 	node.name = "HostedServer"
 	node.hosted = true
+	node.own_keys = own_keys
 	node.config.read()
 	for k: String in values:
 		if k == "rules":
@@ -92,7 +97,7 @@ static func server_settings(saved := true) -> Dictionary:
 
 ## The same of the settings `c` (Config) of a server that runs.
 static func settings_of(c) -> Dictionary:
-	return {"title": c.title, "port": c.port, "max_players": c.max_players, "password": c.password,
+	return {"title": c.title, "motd": c.motd, "port": c.port, "max_players": c.max_players, "password": c.password,
 		"autosave": c.autosave, "tunnel": c.tunnel, "cheats": c.cheats, "real_weather": c.real_weather,
 		"real_time": c.real_time, "real_season": c.real_season,
 		"day_minutes": c.day_minutes, "season_days": c.season_days, "rules": Rules.of(c.rules).to_dict()}
@@ -111,9 +116,10 @@ func stop() -> void:
 	session.close()
 
 
-## The player joins the server; the client's connection to it.
-func join() -> Connection:
+## The player joins the server by their number in the world `id` (OwnPlayer); the client's connection to it.
+func join(id := OwnPlayer.FIRST) -> Connection:
 	link = PlayerLink.new(session)
+	link.who.id = id
 	# The world is the player's own: they may see what the animals have in mind and use
 	# the playtest switches (Settings.send_cheats), the developer mode's only (Settings.set_testing).
 	link.requests.may_debug = true
@@ -127,8 +133,10 @@ func join() -> Connection:
 
 ## The game's settings of this world, as a server's are of its Config (Settings.apply):
 ## the pace of its clock `day_speed` (the playtest's «Ход времени» multiplies it, Cheats),
-## the days of a season `season_days`, the real world's time, season and weather.
-func set_world(day_speed: float, season_days: float, real_time: bool, real_season: bool, real_weather_on: bool) -> void:
+## the days of a season `season_days`, the real world's time, season and weather, what a death takes
+## (Rules.death_loss).
+func set_world(day_speed: float, season_days: float, real_time: bool, real_season: bool, real_weather_on: bool,
+		death_loss: String) -> void:
 	if link != null:
 		# The clock that runs takes it at once, as many times quicker as the playtest has it.
 		session.clock.time_speed *= day_speed / link.requests.day_speed
@@ -136,6 +144,7 @@ func set_world(day_speed: float, season_days: float, real_time: bool, real_seaso
 	session.clock.season_days = season_days
 	session.clock.real_time = real_time
 	session.clock.real_season = real_season
+	session.rules.death_loss = death_loss
 	if real_weather != null:
 		real_weather.enabled = real_weather_on
 

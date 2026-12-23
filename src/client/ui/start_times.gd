@@ -34,12 +34,12 @@ static var marks := {}
 ## When main.gd was compiled with every script it loads (msec): set by main.gd's own
 ## static var, which the engine fills right after compiling it.
 static var compiled_ms := -1
-## How long the rest of the game's scripts took, asked for in the menu's own scene (start.gd), 0 where all came at once;
-## `rest_apart` when a window of the menu asked for them: the time of the world, asked for later, holds none of it.
+## How long the rest of the game took behind the menu's own scene (rest.gd), 0 where all came at once; how long the player
+## waited for it, and whether for a window of the menu (`waited_apart`: the time of the world, asked for later, holds
+## none of it).
 static var rest_ms := 0
-static var rest_apart := false
-## The menu's own scene hands over to Main: the start goes on, its steps are kept (begin).
-static var goes_on := false
+static var waited_ms := 0
+static var waited_apart := false
 ## The start began in the menu's own scene: `compiled_ms` holds that one's scripts alone.
 static var menu_first := false
 ## The scene was started again (another world, a server): the page's part is not new.
@@ -58,16 +58,14 @@ static var _kept := {}
 static var _anew: Variant = null
 
 
-## A new scene starts, its script compiled at `compiled` (msec): its steps are marked anew; Main after the menu's own scene
-## (`its_menu`) goes on with that one's (goes_on).
+## A new scene starts, its script compiled at `compiled` (msec): its steps are marked anew. The menu's own scene
+## (`its_menu`) is the only one of a start that gives way to another in the middle: Main made behind it goes on with these.
 static func begin(compiled: int, its_menu := false) -> void:
-	if goes_on:
-		goes_on = false
-		return
 	compiled_ms = compiled
 	menu_first = its_menu
 	rest_ms = 0
-	rest_apart = false
+	waited_ms = 0
+	waited_apart = false
 	again = marks.has("scene")
 	marks = {"scene": Time.get_ticks_msec()}
 	spawn_ms = 0
@@ -208,14 +206,16 @@ static func line() -> String:
 	elif again:
 		parts.append("scene again")
 	parts.append_array(_steps())
-	var rest := "rest of the scripts %s" % _s(rest_ms) if rest_ms > 0 else ""
-	if rest != "" and rest_apart:
-		parts.append(rest)
+	if rest_ms > 0:
+		parts.append(Lang.f("the rest behind the menu %s", [_s(rest_ms)]))
+	var wait := "wait for the rest %s" % _s(waited_ms) if waited_ms > 0 else ""
+	if wait != "" and waited_apart:
+		parts.append(wait)
 	if marks.has("world"):
 		# From the moment the world was asked for (the menu's choice), not the scene's start.
 		var from: float = marks.get("load", marks.get("modules", marks.scene))
 		var w := Lang.f("world %s (%sspawn %s, chunks %s, meshes %s", [_s(marks.world - from),
-			rest + ", " if rest != "" and not rest_apart else "", _s(spawn_ms), _s(chunks_ms), _s(mesh_ms)])
+			wait + ", " if wait != "" and not waited_apart else "", _s(spawn_ms), _s(chunks_ms), _s(mesh_ms)])
 		if marks.has("ready"):
 			# The shaders built ahead and the first frames, until the world showed.
 			w += Lang.f(", first frames %s", [_s(maxf(0.0, marks.ready - marks.world))])

@@ -9,11 +9,11 @@ run the same locally — [TESTING_GUIDE.md](TESTING_GUIDE.md). A Russian copy:
 
 | Event | What goes |
 |---|---|
-| A PR (opened, a new push, reopened, a label set) | everything except, by the job `changes`: the check in a browser, if the PR does not touch what the browser shows differently (the label `smoke` turns it on); the way to every recipe (`progress`), if the PR touches neither the content nor crafting: the mods' `data/`, `bundle.yaml`, `mod.yaml`, `src/shared/content/`, the hands' `actions_*.gd`, `world_actions`, `workshop`, `placed` and its parts `placed_*`, `craft_queue`, `inventory`, `felling`, `fishing`, `quality`, `storms` (the wash-up's items), `vitals`, `character_needs` (audit TEST-106), the test itself, `run_all.sh`, `.github/` (the jobs `progress (…)` then pass at once with their steps skipped; a rule elsewhere that cuts the way shows in `main`'s run, and the first red run names the merge); the Windows, Linux and Android packages (`pc`, `android`), which nothing on a PR uses, if the PR does not touch their export: `export_presets.cfg`, `project.godot`, `icon.png`, `tools/build_info.py`, `tools/content_cache.gd`, `tools/shader_names.gd`, `src/client/view/shader_entries.gd`, `.github/` (the jobs are skipped, which a required check counts as passed). The label `full` turns everything on |
-| A push to `main` (a PR's merge) | everything, always: `main` is the safety net for what a PR skipped and for two PRs green apart that break together (#513 + #514); if all jobs succeed — publishing. The one exception: when every file changed since the release marked Latest is docs (`docs/`, a Markdown file at the root, the PR template: none goes into a build, `tools/docs_only.py`), the job `changes` says `build=false` and only `lint` runs — no tests, builds, release or deploy (the PR's run checked the docs; #949 alone took 13 minutes and made a 169 MB release) |
+| A PR (opened, a new push, reopened, a label set) | everything except, by the job `changes`: the check in a browser, if the PR does not touch what the browser shows differently (the label `smoke` turns it on); the way to every recipe (`progress`), if the PR touches neither the content nor crafting: the mods' `data/`, `bundle.yaml`, `mod.yaml`, `src/shared/content/`, the hands' `actions_*.gd`, `world_actions`, `workshop`, `placed` and its parts `placed_*`, `craft_queue`, `inventory`, `felling`, `fishing`, `quality`, `storms` (the wash-up's items), `vitals`, `character_needs` (audit TEST-106), the test itself, `run_all.sh`, `.github/` (the jobs `progress (…)` then pass at once with their steps skipped; a rule elsewhere that cuts the way shows in `main`'s run, and the first red run names the merge); the Windows, Linux and Android packages (`pc`, `android`), which nothing on a PR uses, if the PR does not touch their export: `export_presets.cfg`, `project.godot`, `icon.png`, `tools/build_info.py`, `tools/content_cache.gd`, `tools/script_order.gd`, `tools/shader_names.gd`, `src/client/view/shader_entries.gd`, `.github/` (the jobs are skipped, which a required check counts as passed). The label `full` turns everything on |
+| A push to `main` (a PR's merge) | everything, always: `main` is the safety net for what a PR skipped and for two PRs green apart that break together (#513 + #514); if all jobs succeed — publishing. The one exception: when every file changed since the release marked Latest is docs (`docs/`, a Markdown file at the root, the PR template: none goes into a build, `tools/docs_only.py`; a week's video under `docs/media/` is not docs, the site carries it), the job `changes` says `build=false` and only `lint` runs — no tests, builds, release or deploy (the PR's run checked the docs; #949 alone took 13 minutes and made a 169 MB release) |
 | By hand: Actions → Test and build → Run workflow | everything, as in `main`, with no publishing (it is only for `main`) |
 | By hand: Actions → Playtest server → Run workflow | not a check: `.github/workflows/playtest.yml` runs the game's server from `main` behind a Cloudflare tunnel for the given minutes (up to 300) with bots (`--join … --bot`, `src/client/input/bot.gd`; by default the test world, 3 bots, 120 minutes, free items), the link for a phone is in the step «Link for the phone: open this step» and in the status `playtest-link`, the game finds it itself («Testing» → «Join the test server»); the world is not saved |
-| Every night at 03:43 in Moscow; by hand: Actions → Nightly → Run workflow (any branch's newest web build, for as many minutes as asked) | `.github/workflows/nightly.yml`: half an hour of the game in a browser, for what grows with the time played ([The nightly run](#the-nightly-run)). A PR that changes the check itself (the workflow, `tools/long_session.mjs`, `tools/browser_game.mjs`) plays it too, on its own newest web build (not a required check) |
+| Once a day, by the first build of `main` to reach `deploy` after 03:43 in Moscow; by hand: Actions → Nightly → Run workflow (any branch's newest web build, for as many minutes as asked) | `.github/workflows/nightly.yml`: half an hour of the game in a browser, for what grows with the time played ([The nightly run](#the-nightly-run)). A PR that changes the check itself (the workflow, `tools/long_session.mjs`, `tools/browser_game.mjs`) plays main's newest build by it too (not a required check) |
 
 A new push to the same PR cancels its previous run. On `main` runs are not cancelled, and each push has a
 concurrency group of its own (one group keeps only one pending run, so a third merge in a burst cancelled the
@@ -29,19 +29,19 @@ publishing, which waits for everything). The fast ones fail first.
 
 | Job | What it does | Time | Blocks |
 |---|---|---|---|
-| `lint` | `tools/lint.py` (rules of scripts and texts, Python, shell, JS, JSON, workflow, the files `hand` lists exist), `tools/doc_index.py --check` (paths in documents, freshness of the code index) `tools/lang_check.py --strict en,ru` (every key exists in English and Russian, there is no Russian text in the code) and `tests/run_server_script_test.sh` (the release's server start script `assets/pc/run-server.sh` with a stand-in game: restarts after a crash, stops, logs); without Godot | ~10 s | yes |
-| `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`). Then every shader drawn once (`tools/shader_check.gd`), on Mesa's drivers that draw on the processor: `shaders_android` on Android's renderer (Vulkan), `shaders_gl` on the browser's and the PC's; on a PR only when it touches what the check in a browser looks at (`changes`, `smoke`) | ~1 min, ~2 with the shaders | yes |
+| `lint` | `tools/lint.py` (rules of scripts and texts, Python, shell, JS, JSON, workflow, the files `hand` lists exist), `tools/doc_index.py --check` (paths in documents, freshness of the code index and of the README's news, no video a week does not show), `tools/lang_check.py --strict en,ru` (every key exists in English and Russian, there is no Russian text in the code) and `tests/run_server_script_test.sh` (the release's server start script `assets/pc/run-server.sh` with a stand-in game: restarts after a crash, stops, logs); without Godot | ~10 s | yes |
+| `checks` | `parse` (every script compiles, `tools/parse_check.gd`), `validate` (the mods' data and each bundle separately), `report` (freshness of `docs/generated/content-*.md`), `balance` (freshness of `docs/balance/GAME_BALANCE_TABLES.md`, `tools/balance_report.gd --check`). Then every shader drawn once (`tools/shader_check.gd`), on Mesa's drivers that draw on the processor: `shaders_android` on Android's renderer (Vulkan) with the engine's shaders as the APK gets them (`tools/android_patch.py`), the programs they are built into looked over by Vulkan's rules as well (`spirv-val`), `shaders_gl` on the browser's and the PC's; on a PR only when it touches what the check in a browser looks at (`changes`, `smoke`) | ~1 min, ~2 with the shaders | yes |
 | `tests` | `run_tests` (the unit tests in two parts, `run_tests_world` and `run_tests_game`, each in a copy of the tree) and `server_test` side by side, then `save_test` by itself (it plays frame by frame and failed under load); a part is killed at 600 s ([Time](#time)) | ~5–8 min | yes |
 | `progress (hunting)`, `progress (metal)`, `progress (other)` | three parts of `progress_test` on three machines: recipes that need something got from an animal (a carcass, a fish), those that need ore, and the rest; chosen by measured time (below) | ~2.5, ~2, ~4 min | yes |
 | `frames` | `frame_test` alone on a machine (it measures frames), then once more without worker threads (`frame_browser`: `-- --no-threads`, `TableLock.threads`), as in the browser, whose build has none: the land, the meshes, the saves and the log are then all made in the frames | ~3 min | yes |
 | `perf` | only on a PR: `tools/perf_compare.py` runs `tools/perf_probe.gd` by turns in the PR's tree and in main's (the PR's base, checked out beside it), three times each, and sets the least of each number against main's on the same runner: the mods' data loaded, a chunk made by stage, its meshes and plants, every script of the game compiled, the start from the scene made to the world ready, a frame among the benchmark's novelties by day and at night and in the forest (the middle one, 95th percentile), a frame of a walk through new land without worker threads (the average, 95th percentile). A table in the run's summary; over 10 % slower is a warning, over 25 % (and over a floor of ms) fails it. Not a required check: a red `perf` is looked into by the feature's thread before the merge (the user's picks 2026-12-17; CLAUDE.md «Performance of a feature») | ~7 min | no |
 | `phone` | only on a PR, after `export`: the PR's web build and main's newest one (the artifact of the commit the PR is set on, else the newest) side by side in headless Chrome as a weak phone: its processor slowed down fourfold, a phone's window, an Android browser's name (`tools/perf_browser.mjs`, `tools/perf_compare.py --browser`). Told against main's: the build's size (the pack as it is and gzipped, the engine gzipped, and under the table the kinds of files that grew in the pack), the seconds to the menu and to the world in all (both from the page opened, the wait in the menu left out), the programs of the warm-up and their time in WebGL calls, the game's code a frame standing (the middle one) and over two minutes of walking (the average), the draw calls and vertices asked for. Nothing is drawn (Chrome there draws on the processor), so no frames a second: what the GPU takes, only a phone tells. Over 10 % more is a warning; over 20 % for the size and the start (the menu, the world, the warm-up), over 25 % for a frame (and over a floor) fails it. One build against itself in CI, four runs: within 10 %, the warm-up's time in WebGL calls within 15 %; a change that small tells nothing. Not a required check, as `perf` (the user's picks 2026-12-22, decision 241) | 4.5–6 min | no |
-| `export` | the version and «What's new» (`build_info.py`), web export, the patches `web_patch.py` and `web_cache.py`; the artifact `cloeverden-web` | ~1 min | yes (for the deploy) |
+| `export` | the version and «What's new» (`build_info.py`), web export, the patches `web_patch.py` and `web_cache.py`; the artifact `cloeverden-web`; on `main` the weeks' videos from `docs/media/` go to the site beside it (`video/`), where the README's posters link | ~1 min | yes (for the deploy) |
 | `pc` | the Windows and Linux export, before it the names the engine's shader cache gives the 3D shaders (`tools/shader_names.gd` draws each once with Mesa under `xvfb`, [pitfalls.md](../systems/rendering/pitfalls.md)): without them the builds only start slower the first time, so on `main` its failure is a warning, on a PR it is red; the artifacts `cloeverden-windows`, `cloeverden-linux` | ~3 min | yes (for publishing) |
-| `android` | the Android APK (arm64), signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `cloeverden-android` | ~2 min | yes (for publishing) |
+| `android` | the Android APK (arm64), the engine's shaders in its template changed first (`tools/android_patch.py`) and looked for in the APK after, signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `cloeverden-android` | ~2 min | yes (for publishing) |
 | `smoke (desktop / phone / upright)` | the web build in headless Chrome (`tests/browser_smoke.mjs`); the phones draw the lightest preset (`?quality=0`, `Settings.use_page_quality`), the desktop the default picture | 1–4 min | yes, when it runs |
 | `release` | only `main`: the GitHub release `v<stage>.<PR>` with the notes of `tools/release_notes.py` (the «What's new» lines since the last release) and the APK and PC builds; no release for docs only; deletes all but the 50 newest and each stage's last ([Releases](#releases)) | seconds | — |
-| `deploy` | only `main`: the web build to GitHub Pages, one deploy at a time (`concurrency: pages`) and only of `main`'s newest build: its newest commit, or one followed only by docs merges (they build nothing); an older run finishing late or rerun leaves Pages alone | seconds | — |
+| `deploy` | only `main`: the web build to GitHub Pages, one deploy at a time (`concurrency: pages`) and only of `main`'s newest build: its newest commit, or one followed only by docs merges (they build nothing); an older run finishing late or rerun leaves Pages alone. Its last step starts the nightly run once a day | seconds | — |
 
 «Blocks» here means: `release` and `deploy` wait for its success, and by the project's rule a PR is merged
 only on green CI. So that GitHub itself does not let a red PR be merged, in the repository's settings
@@ -53,16 +53,22 @@ no client changes it is skipped; nor are `perf` and `phone`, which measure (`pho
 ## The nightly run
 
 What only a long game shows: the memory and the frames that get worse with the time played (the user's pick 2026-12-22,
-decision 241). The job `browser` of `.github/workflows/nightly.yml` takes the web build of main's newest run that has one
-(the artifact `cloeverden-web`; none in the last 7 days: nothing new to play, green) and plays it for 32 minutes in
+decision 241). The job `browser` of `.github/workflows/nightly.yml` takes the web build of main's newest run that has
+one (the artifact `cloeverden-web`; none in the last 7 days: nothing new to play, green) and plays it for 32 minutes in
 headless Chrome (`tools/long_session.mjs`):
 
+- **When.** Once a day: the last step of `deploy` (`build.yml`) starts it when the time is past 03:43 in Moscow and it
+  has not been started since, so it plays the first build of `main` to go to the site after that. A day with no such
+  build has nothing new to play. GitHub's own schedule is not used: the first night had not come five hours after its
+  time (2026-12-23), and others tell of 8 to 14 hours and of days with none at all, in young repositories most of all.
 - **How.** Laps of four minutes, each a whole game day, all the same: round a square of land in two minutes, a stop of
   most of a minute on its last side, and the last minute standing at the start. The land on the way is made and built
   anew every lap; the stop is for the land that stays built round the start, which a faster machine would have more of.
-  So at the end of each lap the place, the hour and the land are the same, and what the game holds is the same too, but
-  for what it never let go of. (With another way every lap the memory grew by 20 to 40 MB an hour, no leak: land met for
-  the first time brings its plants, its beasts and its piece of the map.)
+  The weather comes and goes by itself, but with no wind: a storm breaks some fifty branches off the trees round the
+  start, 5 MB of video memory, and they lie there for three laps. So at the end of each lap the place, the hour and the
+  land are the same, and what the game holds is the same too, but for what it never let go of. (With another way every
+  lap the memory grew by 20 to 40 MB an hour, no leak: land met for the first time brings its plants, its beasts and its
+  piece of the map.)
 - **What.** Every minute: the engine's memory in use, counted block by block in its heap (the heap's length says little:
   a hundred megabytes lie free in it), in all and in its small records alone: the arrays, the land's most of all, whose
   room is a power of two, and the tables of a megabyte and more waver by megabytes from lap to lap; the page's own
@@ -72,18 +78,18 @@ headless Chrome (`tools/long_session.mjs`):
   limit (`MEASURES` in the script); also on a script error, a crash of the page, a game that has not answered for three
   minutes, a walk that does not go or come home, a number the game no longer tells. The build before #1683, whose engine
   and page both leaked, grew by 66 MB an hour in the engine's small records, 129 in all, and by 21 in the page; without
-  the leaks it is 1 to 4, 6 to 15 and 1 to 2 (three sessions, 2026-12-22). The limits are 15, 40 and 8; the others too
-  are over twice what the game without leaks showed.
+  the leaks it is 1 to 4, 5 to 21 and 1 to 2, and in the video memory 0 with no wind, 19 with a storm (eight sessions,
+  2026-12-22). The limits are 15, 40, 8 and 30; the others too are about twice what the game without leaks showed, or
+  more.
 - **Where to look.** The run's summary: what grew, the table of the measures with a curve, the sizes of the engine's
-  blocks that grew the most, every minute's row. The artifact `long-session` (30 days): the rows with every size of
-  block, the game's console, a picture of the end. What to do with a red one: [TESTING_GUIDE.md](TESTING_GUIDE.md),
-  «Diagnostics».
-- **What it does not see.** What grows only with new land, in windows, in crafting and building, with other players: it
-  walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
-- **Who sees red.** GitHub writes to the one who last changed the schedule (their account's notification settings), and
-  the weekly performance check reads the week's runs. It blocks nothing.
-- GitHub starts a schedule late when it is busy, most of all at the full hours, and turns it off after 60 days without a
-  commit.
+  blocks and of the video card's buffers that grew the most, every minute's row. The artifact `long-session` (30 days):
+  the rows with every size of block, the game's console, a picture of the end. What to do with a red one:
+  [TESTING_GUIDE.md](TESTING_GUIDE.md), «Diagnostics».
+- **What it does not see.** What grows only with new land, in windows, in crafting and building, in a storm's wind, with
+  other players: it walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
+- **Who sees red.** The author of the commit played, whom GitHub writes of a comment on it (the job `tell`; of a red run
+  itself it writes to the one who started it, and that is a workflow here), and the weekly performance check, which
+  reads the week's runs. It blocks nothing.
 
 ## Releases
 
@@ -135,8 +141,10 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 ## Security
 
 - The token's default rights are read only (`contents: read`); `changes`, `export`, `pc` also read the PR
-  (`pull-requests: read`), `phone` and the nightly run take main's web build out of its run (`actions: read`), `release` writes a release
-  and its tag (`contents: write`), `deploy` — Pages (`pages: write`, `id-token: write`). A PR's code gets no write rights.
+  (`pull-requests: read`), `phone` and the nightly run take main's web build out of its run (`actions: read`), `release`
+  writes a release and its tag (`contents: write`), `deploy` — Pages (`pages: write`, `id-token: write`) and starts the
+  nightly run (`actions: write`), whose job `tell` leaves a comment on a commit (`contents: write`). A PR's code gets no
+  write rights.
 - The secrets: the built-in `GITHUB_TOKEN` and the Android signing key `ANDROID_KEYSTORE`,
   `ANDROID_KEYSTORE_PASSWORD` (only the `android` job reads them, and only in a build of `main`: a PR's APK is
   signed by a key made for its run; the keystore file is deleted after the export); none is printed. A PR runs

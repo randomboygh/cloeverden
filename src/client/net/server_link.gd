@@ -24,7 +24,12 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
+
+## The host changed what a death takes (Rules.death_loss) while the player is here (take_rules).
+signal loss_changed(loss: String)
 
 const MODS_TRIES := 3
 ## Seconds to wait for a server's welcome.
@@ -90,6 +95,13 @@ var player_name := "[player_n2]"
 var join_password := ""
 var welcome := {}
 var join_error := ""
+## The server's message of the day ("" none), and whether it was told since the welcome (take_motd).
+var motd := ""
+var _motd_told := false
+## Whether the server's rules of play were told since the welcome (take_rules).
+var _rules_told := false
+## This welcome is of a game joined again by itself (`rejoin_until`), not by the player.
+var returned := false
 ## The server's mods' files being taken before the game is let in (_take_mods), null
 ## when none are.
 var mod_fetch: ModFetch
@@ -189,7 +201,9 @@ func start_hosting() -> void:
 		values["day_minutes"] = Clock.DAY_LENGTH / game.settings.time_speed() / 60.0
 	if game.settings != null and not values.has("season_days"):
 		values["season_days"] = game.settings.season_days()
-	var node := LocalHost.host(values, game.get_tree().root)
+	# The key first, if this device has none yet: the host goes in as the world's own character, known by it.
+	PlayerKey.mine()
+	var node := LocalHost.host(values, game.get_tree().root, own_keys())
 	if node.failed != "":
 		host_error = node.failed
 		node.free()
@@ -292,6 +306,29 @@ func _say_hello() -> void:
 	socket.hello(key, sent_name(player_name, who, hosted != null), join_password, mods, looks, old).then(_on_welcome)
 
 
+## Who the player of this device is to a server, as it says so (Account.key): by the device's key ("" while it has
+## none), then by the keys servers gave before (ServerList.old_keys).
+func own_keys() -> Array[String]:
+	var key := PlayerKey.known()
+	var out: Array[String] = [Seal.KEPT + Seal.name_of(Seal.public_of(key)) if key != null else ""]
+	for old: String in ServerList.old_keys(join_url):
+		out.append(Seal.KEPT + old.sha256_text())
+	return out
+
+
+## The saves of the server made here (ServerStore) when this player is the one whose world it is there (OwnPlayer), null
+## else.
+func own_saves():
+	return hosted.saves if hosted != null and hosted.saves != null and hosted.saves.is_own(own_keys()[0]) else null
+
+
+## The record of the character this player goes in as when the server knows it for the world's own, {} else: what the game
+## alone keeps of it comes from there.
+func own_record() -> Dictionary:
+	var saves = own_saves()
+	return saves.own.record if saves != null else {}
+
+
 ## The name the hello carries for `name`: a player's own as it is; one the game gave
 ## (a key, `[host]` or `[player_n2]`, when none was set) in words, since the server lets no
 ## key in as a name. The host's stays «Хозяин»; a player's gets a number of four figures
@@ -327,14 +364,45 @@ func _on_welcome(v: Variant) -> void:
 		join_error = "[the_server_answered_in_an]"
 		return
 	welcome = v
+	returned = Time.get_ticks_msec() < rejoin_until
 	rejoin_until = 0
 	socket.watch()
 	mods_tries = 0
 	if game.bot == null:
 		ServerList.remember(join_url, str(v.get("title", "")))
+	game.hidden.join()
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:
 		hosted.server.make_host(my_id())
+	var saves = own_saves()
+	if saves != null:
+		saves.own_parts = game.save.own_parts
+
+
+## The server's message of the day is `text` (Protocol.MOTD): made safe here too, the server is someone else's.
+## The first one comes with the welcome; one the host changed while the player is here is said in the chat.
+func take_motd(text: String) -> void:
+	var was := motd
+	motd = Motd.clean(text)
+	if _motd_told and motd != was and motd != "" and game.hud != null:
+		game.hud.hear(0, "[server_name]", Motd.one_line(motd))
+	_motd_told = true
+
+
+## The server's rules of play are `d` (Protocol.RULES, plain values): the game's own. The first come with the welcome;
+## another loss at a death (Rules.death_loss) set while the player is here is told by `loss_changed`.
+func take_rules(d: Dictionary) -> void:
+	var was: String = game.rules.death_loss
+	game.rules.from_dict(d)
+	game.settings.take_shared()
+	if _rules_told and game.rules.death_loss != was:
+		loss_changed.emit(game.rules.death_loss)
+	_rules_told = true
+
+
+## The name of the server joined, as its welcome told it ("" none).
+func server_title() -> String:
+	return Protocol.clean_text(str(welcome.get("title", "")), ServerFacts.TITLE_MOST)
 
 
 ## Why a server of another version did not let this game in (the refusal `v`), and who of
@@ -519,8 +587,11 @@ static func _mb(bytes: int) -> String:
 
 # --- What the other modules ask of the server's welcome and the server made here (UI-4) ---
 
-## This player's id on the server, `none` before a welcome.
+## This player's number in the world: as the server's welcome says, in a world of this device the one its own character
+## goes by (OwnPlayer); `none` before either.
 func my_id(none := -1) -> int:
+	if game.host != null:
+		return game.host.player_id()
 	return int(welcome.get("id", none))
 
 

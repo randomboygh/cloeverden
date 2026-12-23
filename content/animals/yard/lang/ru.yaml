@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/yard/bundle.yaml
+"[animals.yard.bundle]": "Двор"
+
+# content/animals/yard/data/guide.yaml
+"[animals.guide.whistle]": "Свист"
+"[animals.guide.whistle.about]": "Свистните, и ваши животные за сорок клеток вокруг встанут и придут к вам, где бы вы ни велели им ждать. Когда все уже рядом, второй свист велит им ждать здесь: так стайку водят с места на место. Свист есть в колесе жестов и в карточке животного, а на компьютере у него ещё и своя клавиша. Курица на яйцах и те, кто спит в курятнике, не встают, а чужие животные вас не слушают."
+
+# content/animals/yard/data/items.yaml
+"[animals.items.feeder]": "Кормушка"
+"[animals.items.feeder.about]": "Положите в неё корм, и ручные животные, которым велено ждать рядом, едят из неё сами."
+"[animals.items.waterer]": "Поилка"
+"[animals.items.waterer.about]": "Выдолбленное бревно, из которого пьют ваши животные. Набирает дождь, а ещё в него можно налить воды из ведра или бурдюка."
+"[animals.items.haystack]": "Стог сена"
+"[animals.items.haystack.about]": "Сюда складывают на зиму скошенную траву (волокно): овцы, которым велено ждать рядом, едят её сами. Вмещает вдвое больше кормушки."
+
+# content/animals/yard/data/recipes.yaml
+"[animals.recipes.feeder]": "Кормушка"
+"[animals.recipes.waterer]": "Поилка"
+"[animals.recipes.haystack]": "Стог сена"

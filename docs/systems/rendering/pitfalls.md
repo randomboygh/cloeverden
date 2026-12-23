@@ -80,7 +80,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   view may be a light set down with a model of its own (`Effects.pick_shadow_fires`; a candle on a table never):
   its flame burns just over the model's top, which threw a dark ring metres round it and drew black in its own
   shadow, so the models of the lights set down stand on `PixelView.LAYER_LAMP`, left out of a lamp's casters
-  (`Effects.LAMP_CASTERS`) and lit by the twin. The fire's shadows from trunks
+  (`Effects.LAMP_CASTERS`) and lit by the twin. What cooks at a fire (`CookingModel`) stands on `PixelView.LAYER_COOKING`,
+  left out of every fire's casters: a pot on its bar right under the lamp laid the whole camp in its shadow. The fire's shadows from trunks
   are remembered by chunk and dropped when a trunk is felled: a felled tree stays in `WorldData.trees` (a
   stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A drawn trunk shadow is
   as wide as the trunk's bark drawn in 3D half the fire's height up (`FireShadows._girth`, `TRUNK_AT`; the tree's
@@ -292,6 +293,15 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   (UV2.y of the world mesh reaches 2^24: `+ 0.5` turned an odd material into the next). `instance uniform` reads 0 in the web build.
 - Phone GPUs flip pixels on texel edges and geometry lines: bias, overlap (`ChunkMesher.EPS`), no walls
   under 1 px; headless shows none of it.
+- A picture cut out of a larger one is read by the number of its texel, kept inside it (`texelFetch` at
+  `corner + clamp(floor(at + 0.002), …)`), not by `texture()` at `(corner + at) / size`. Where the edge of a card runs
+  through the middles of pixels, `UV` comes out a hair outside the card, and the texel is the neighbour's or, as a
+  sampler repeats by default, the one at the other end of the texture. The plants of `grass.gdshader` stand so in every
+  gust (their tips lean by a pixel and a half): when #1700 brought the texels of the looks (`looks_texel`) in the last row
+  of the plants' texture under the columns of the commonest herbs, each meadow got black and violet dots. The 0.002 is
+  for the points between two texels: by rounding alone they went now to one, now to the other as the camera moved by a
+  pixel, and some 3 % of the picture shimmered in a storm. `tools/shader_check.gd` (`_plants`) draws such cards on both
+  renderers and counts the pixels that show what is not their plant's.
 - A face inside the ground whose end stands out past a wall set EPS inside it (a cut cube's half side at a
   diagonal cliff's step) is a sliver under a pixel wide: it shows as a line that comes and goes while the camera
   turns. Left out, the ground behind it may have a hole; draw it as the wall it ends at (`ChunkMesher._cut_side`).
@@ -329,6 +339,37 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   with the uniform's value and no error says so: `veil(…, float fade)` took `sprite.gdshader`'s `fade`, so on
   Android the figure of a player gone from the game, which only thins out, went dark as well. `tools/lint.py`
   (`shader_name_clashes`) finds both kinds in the functions a shader calls.
+- No branch inside a texture call. `texelFetch(atlas, at + ivec2(half ? size - 1 - q.x : q.x, q.y), 0)`: for Android
+  (Vulkan) the compiler takes the texture before the branch and reads it after, which the rules of its programs
+  (SPIR-V) forbid, so a phone's driver may draw anything, and neither Godot nor Mesa says a word. The same with an `&&`
+  or an `||`; a choice between two names or numbers (`half ? a : b`) needs no branch. Work the place out in a line of
+  its own before the call. `tools/lint.py` (`shader_branches`) finds it, and `shaders_android` looks over the programs of
+  every shader by Vulkan's own rules (`spirv-val`).
+- On the Adreno 8xx a picture is read by another's settings. With Qualcomm's driver (Vulkan, seen on an Adreno 840) some
+  groups of 64 or 128 points, which the chip draws at a time, read a picture through the wrong sampler, others each frame:
+  the picture is the right one, its filter, its repeat and its comparing are another's. It strikes long shaders most, so in a
+  view standing still the land and the chests (`world.gdshader`) flickered in blocks, in two ways one after the other:
+  - A shadow map is asked by a sampler that compares (`sampler2DShadow`, the engine's own way). Through one that does not the
+    answer is 0, "in shadow" (v0.6.1716 to v0.6.1748). `tools/android_patch.py` changes the engine's text in the APK
+    ([../android.md](../android.md)) to four plain reads the shader compares itself; a shader of ours that reads a depth map
+    there does it so too. In % of the picture's points that changed on the phone: 64 as the engine asks, 3 so.
+  - A picture that repeats is asked by a sampler that does. Through one that does not every place beyond the picture is its
+    corner: of `cloud_noise` that is 0.55, so blocks of sunny ground lost their patches and lay in a cloud's shade, and as many
+    points flickered under a half clouded sky as before (v0.6.1761). Those 3 % were this under a clear one. So such a picture
+    is read by its texels, wrapped by hand: `texelFetch` asks no sampler. `tools/lint.py` lets no `repeat_enable` in.
+
+  No picture made here shows it by itself. To see what such a block looks like, and that a shader does not mind, let the
+  engine read everything by one sampler: lay `#define SAMPLER_LINEAR_REPEAT SAMPLER_NEAREST_CLAMP` and the like, spaces after
+  them to the same length, over the `SAMPLER_…` declarations in the scene shader's text of a copy of Godot (as `android_patch.py`
+  does with its own), and take the same shot by both. No cure: fewer registers held (#1738), whole precision, one sun instead
+  of two, the land and the things in programs of their own, no arrays, no `discard`, no stencil. Others met it on the
+  Adreno 8xx too, and with Mesa's driver for the chip it is gone.
+- What is held beyond the registers goes through the phone's memory, which is slow, so the longest shaders are to hold
+  little. What keeps them there: work a value out where it is used, not at the top of `fragment()`; no
+  local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
+  function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
+  one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
+  marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each.
 - To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
   mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
   --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:
@@ -379,10 +420,10 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   `grass.gdshader` with a 14th sampler (`trample_map`, #754) shared unit 13 with the shadow atlas and
   the browser drew no grass at all, while the desktop (32 units) and Android (Vulkan) were fine.
   `tools/lint.py` holds every shader to `MAX_SAMPLERS` (13); declare a sampler only one shader reads
-  in that shader, not in `common.gdshaderinc` (`roof_map_soft` is in `world.gdshader`), and one a few
+  in that shader, not in `common.gdshaderinc`, and one a few
   read in an include of its own after `common`: `ground.gdshaderinc` (`heat_map`, `biome_map`,
   `biome_tints`, `print_map`), `lamp_shadows.gdshaderinc` (`light_blocks`), `layers.gdshaderinc`
-  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` and `grass` are at 12).
+  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` is at 11, `grass` at 12).
 - A sprite's sun shadow cast by a card that stands off the drawn one shades the picture itself: grazed by the
   light, points of it a little nearer the light lay a dither over the far half (a wide picture lit from behind
   over its face). Move such a card only along the light (that keeps its shadow on the ground) and below the

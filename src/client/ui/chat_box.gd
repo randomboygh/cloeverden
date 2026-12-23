@@ -36,8 +36,10 @@ const WIDTH := 220
 ## The field's width in the row, and the least it takes where the row has less room (_fit_row).
 const FIELD_WIDTH := WIDTH - 40
 const FIELD_LEAST := 60
-## Letters a line may have (Requests.CHAT_MAX on the server cuts it there too).
+## Letters a line may have, and a host's command (it begins with «/»: `motd` carries a message of its own); the server
+## cuts them there too (Requests.CHAT_MAX, COMMAND_MAX).
 const MAX := 160
+const COMMAND_MAX := 400
 ## Seconds after a line of another player is felt (Vibration "call") till the next is.
 const FELT_AGAIN := 10.0
 ## The quick phrases, keys every language has (content/core/lang/*.yaml).
@@ -57,7 +59,7 @@ const GAP := 2
 const LINE_H := 12
 
 var game
-## The lines heard: {"text", "color", "at" (seconds), "n" (its number)}, the newest last.
+## The lines heard: {"id" (who said it), "text", "color", "at" (seconds), "n" (its number)}, the newest last.
 var lines: Array[Dictionary] = []
 var _list: FadingList
 ## The holders of the lines shown (FadingList.add), by the line's number.
@@ -93,6 +95,8 @@ func _ready() -> void:
 	# Runs only while lines show with the field closed (hear and close start it, _refresh
 	# stops it).
 	set_process(false)
+	if game != null and game.get("hidden") != null:
+		game.hidden.changed.connect(_on_hidden)
 	add_theme_constant_override("separation", GAP)
 	_list = FadingList.new(GAP)
 	add_child(_list)
@@ -120,10 +124,16 @@ func _ready() -> void:
 	field = Kit.field("[say_to_those_nearby]", FIELD_WIDTH, MAX)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.text_submitted.connect(func(_t: String) -> void: submit())
+	fit_length(field)
 	h.add_child(field)
 	var send := Kit.button("›", submit, Kit.FIELD_H, Kit.FIELD_H)
 	send.tooltip_text = "[say]"
 	h.add_child(send)
+
+
+## Lets the line in `f` be as long as a command while it begins with "/", else as a line of the chat.
+static func fit_length(f: LineEdit) -> void:
+	f.text_changed.connect(func(t: String) -> void: f.max_length = COMMAND_MAX if t.begins_with("/") else MAX)
 
 
 ## Shows the quick phrases over the field, or hides them.
@@ -251,12 +261,19 @@ func hear(id: int, who: String, text: String, team := false) -> void:
 	if id != 0 and not own and _now() - _felt > FELT_AGAIN:
 		_felt = _now()
 		Vibration.play(game, "call")
-	lines.append({"text": line, "color": color, "at": _now(), "n": _heard})
+	lines.append({"id": id, "text": line, "color": color, "at": _now(), "n": _heard})
 	_heard += 1
 	while lines.size() > KEPT:
 		lines.pop_front()
 	Journal.info("net", "chat: a line came, %d letters" % line.length(), true)
 	_refresh()
+
+
+## Player `id` was hidden or shown again (Hidden.changed): the lines of a hidden one go.
+func _on_hidden(id: int) -> void:
+	if game.hidden.has(id):
+		lines = lines.filter(func(l: Dictionary) -> bool: return l.id != id)
+		_refresh()
 
 
 ## Puts the box's bottom left corner at `corner` (HUD units), `room` wide at most; open, it reaches no

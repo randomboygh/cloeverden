@@ -1,16 +1,17 @@
 extends "res://src/client/ui/kit/window.gd"
 ## «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character knows, opened by its
 ## button at the top of the screen and its key (HudMenus.open_book). Tabs joined as one: «Вещи» (the things that
-## have been in the bag, those a known recipe makes, and those one thing short of a recipe,
-## Knowledge.almost: dark, the thing missing a «?»; a thing's card holds its recipes whole,
-## no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
+## have been in the bag, those a known recipe makes, and those of a recipe nearly known,
+## Knowledge.almost: dark, each thing missing a «?» with the words of how to come by it (WayWords);
+## a thing's card holds its recipes whole, no tab of recipes apart, the user's pick 2026-12-03), «Станки» (the stations had or named
 ## by a recipe known), «Звери» (the animals met: seen, killed, bitten by, fled, caught, tamed,
 ## each way telling more of it: where it lives, what it leaves, that it bites or runs,
 ## what catches it, what it eats from a hand) and «Растения» (the trees, bushes and herbs
 ## seen near, and what they give once gathered), «Мир» (short articles on how the world
-## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens) and
+## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens),
 ## «Советы» (the loading screen's tips by topics: the `guide` records of the section `tips`, their
-## `tips` a row each on the topic's card). The tabs are pictures, the one shown with its name. A tab is a list grouped by kind
+## `tips` a row each on the topic's card) and «Карточки» (the album of collectible cards: AlbumGrid in place of a list,
+## AlbumCard in place of a card; made when first shown). The tabs are pictures, the one shown with its name. A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
 ## search field inside its top, shown by pulling the list down (PullSearch); the «Вещи» list has a
 ## column of kinds beside it (IconTabs, as the bag's: «Все», then a kind's rows alone) and, over all its kinds, up to
@@ -40,6 +41,7 @@ const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
@@ -49,10 +51,17 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const SkillEffects := preload("res://src/client/ui/skill_effects.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
+const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const AlbumGrid := preload("res://src/client/ui/album_grid.gd")
+const AlbumCard := preload("res://src/client/ui/album_card.gd")
+const Album := preload("res://src/shared/game/album.gd")
+const WayWords := preload("res://src/client/ui/way_words.gd")
 
 signal closed
 
@@ -60,25 +69,27 @@ signal closed
 const HEAD_H := 30
 
 ## The tabs, in order, and their names.
-const TABS := ["items", "stations", "creatures", "plants", "world", "tips"]
+const TABS := ["items", "stations", "creatures", "plants", "world", "tips", "album"]
 const TAB_NAMES := {"items": "[things]", "stations": "[stations]",
-	"creatures": "[book_animals]", "plants": "[book_plants]", "world": "[book_world]", "tips": "[book_tips]"}
+	"creatures": "[book_animals]", "plants": "[book_plants]", "world": "[book_world]", "tips": "[book_tips]",
+	"album": "[cards]"}
 const TAB_ICONS := {"items": "backpack", "stations": "hammer", "creatures": "paw", "plants": "act_plant",
-	"world": "sun", "tips": "tip"}
+	"world": "sun", "tips": "tip", "album": "cards"}
 ## The card a row of each tab opens.
 const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", "plants": "plant",
-	"world": "guide", "tips": "guide"}
+	"world": "guide", "tips": "guide", "album": "card"}
 ## The groups of the living tabs, in order, with their strips' titles and pictures.
 ## The «Мир» tab's strips are the articles' sections (guide `section`): the body's state,
 ## the skills (their articles, then a row for each skill, SKILL_ROW), the world.
 const GROUPS := {"creatures": ["beasts", "flyers", "swimmers"], "plants": ["trees", "bushes", "plants"],
-	"world": ["body", "skills", "world"]}
+	"world": ["start", "body", "skills", "world"]}
 const GROUP_TITLES := {"beasts": "[book_beasts]", "flyers": "[book_flyers]", "swimmers": "[book_swimmers]",
 	"trees": "[book_trees]", "bushes": "[book_bushes]", "plants": "[book_herbs]",
-	"body": "[book_body]", "skills": "[book_skills]", "world": "[book_world]"}
+	"start": "[book_start]", "body": "[book_body]", "skills": "[book_skills]", "world": "[book_world]"}
 ## (An animal group's strip shows its first animal, small.)
 const GROUP_ICONS := {"beasts": "feed", "flyers": "feed", "swimmers": "feed", "trees": "act_plant",
-	"bushes": "filter_bushes", "plants": "farm_reap", "body": "person", "skills": "star", "world": "sun"}
+	"bushes": "filter_bushes", "plants": "farm_reap", "start": "flag", "body": "person", "skills": "star",
+	"world": "sun"}
 ## The id of a skill's row on the «Мир» tab (its card is the skill's): this before the skill's id.
 const SKILL_ROW := "@"
 ## The columns of the engine's own plants in the plants' texture (PixelTextures.build_plants)
@@ -115,7 +126,10 @@ const HEAD_PAD := 2
 ## The square of a tip's picture on its topic's card, and the room between the tips.
 const TIP_SLOT := 32
 const TIP_GAP := 12
-## A recipe one thing short: its product drawn as a dark shape.
+## The mark of a thing missing beside its words (_missing_line): how wide it stands, and the room between the two.
+const MARK := 20
+const MARK_GAP := 6
+## A recipe nearly known: its product drawn as a dark shape.
 const SILHOUETTE := Color(0.12, 0.09, 0.07, 1.0)
 ## A fish card's words for the parts of the day it bites in and its seasons (in a list).
 const BITE_PARTS := {"dawn": "[book_bites_dawn]", "day": "[book_bites_day]", "dusk": "[book_bites_dusk]",
@@ -125,19 +139,9 @@ const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season
 ## Where a thing is found: the kinds of records and the fields that give it (as the
 ## content graph's `gives` links of the world; animals come with their own tab).
 const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
-	"trees": ["seed", "log", "twig", "fruit"], "bushes": ["fruit", "twig", "item"],
+	"trees": ["seed", "log", "twig", "fruit", "sap"], "bushes": ["fruit", "twig", "item"],
 	"plants": ["gives", "finds", "root", "breaks_to"]}
 
-## How each way to an item (ContentWays, its `via`) is told on its card, with the names of where it comes
-## from: a thing of the bag is a row of its own (a tap opens its card), the world's records one line.
-const WAY_TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s]", "gather": "[way_gather_s]",
-	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]",
-	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
-	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
-	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
-	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]"}
-## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
-## not in WAY_TEXTS), or the way names nothing (an insect swept out of the grass).
 ## How each way from an item to another is told on its card (ContentWays.item_leads), with the name of what
 ## it becomes: a row of its own each.
 const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "fill": "[into_fill_s]", "empty": "[into_empty_s]",
@@ -147,11 +151,10 @@ const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "fill": "[into_fill_s]", "em
 ## The most things a way shows as rows of their own, and the most names in its line (then «…»).
 const WAY_ROWS := 4
 const WAY_NAMES := 6
-const WAY_ALONE := {"wash": "[washed_up_by_storms]", "pan": "[way_pan]", "net": "[way_net]"}
 
 ## What a tool of a class the engine knows does in the world (Tools.WORLD_KINDS).
 const TOOL_DOES := {"axe": "[book_tool_axe]", "pickaxe": "[book_tool_pickaxe]", "shovel": "[book_tool_shovel]",
-	"sword": "[book_tool_sword]", "scythe": "[book_tool_scythe]", "rod": "[book_tool_rod]", "hoe": "[book_tool_hoe]",
+	"sword": "[book_tool_sword]", "scythe": "[book_tool_scythe]", "rod": "[book_tool_rod]", "leister": "[book_tool_leister]", "hoe": "[book_tool_hoe]",
 	"sickle": "[book_tool_sickle]", "can": "[book_tool_can]", "ice": "[book_tool_ice]"}
 
 var game
@@ -168,6 +171,10 @@ var _kinds: IconTabs
 var shown_kind := ""
 var _body: BoxContainer
 var _list_side: VBoxContainer
+## The list with its kinds; the album of cards and the page of one in their places on its tab (null until first shown).
+var _list_row: HBoxContainer
+var _album: AlbumGrid
+var card_page: AlbumCard
 var _search: PullSearch
 var rows_box: Control
 var _list: ScrollContainer
@@ -253,7 +260,8 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	marks = BookMarks.new(game)
-	marks.start(all_keys(game))
+	if not marks.opened:
+		marks.start(all_keys(game))
 	_knows = game.workshop.knowledge
 	_built = _built_of()
 	_known = {}
@@ -290,6 +298,7 @@ func _ready() -> void:
 	_list_side.custom_minimum_size.x = WIDTH
 	_body.add_child(_list_side)
 	var list_row := Kit.row(4)
+	_list_row = list_row
 	list_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_side.add_child(list_row)
 	_kinds = IconTabs.new()
@@ -347,6 +356,8 @@ static func tab_of(what: String, id: String) -> String:
 			return "plants"
 		"guide":
 			return "tips" if Content.find("guide", id).get("section", "") == "tips" else "world"
+		"card":
+			return "album"
 	return "stations" if Items.is_station(id) else "items"
 
 
@@ -391,6 +402,9 @@ func layout(screen: Vector2) -> void:
 	# As many kinds as the list's height holds (every one upright on a phone), the arrows within it: past
 	# it they would make the window taller on this tab alone.
 	_kinds.fit_height(_tall, Items.CATEGORIES.size() + 1, true)
+	if _album != null:
+		_album.fit_height(_tall)
+		card_page.layout(_side, _tall)
 	_light_tabs()
 	if not _portrait and card.is_empty():
 		_show_first()
@@ -400,6 +414,11 @@ func layout(screen: Vector2) -> void:
 func _show_sides() -> void:
 	_list_side.visible = not _portrait or card.is_empty()
 	_card_side.visible = not card.is_empty() or not _portrait
+	_list_row.visible = tab != "album"
+	_card_scroll.visible = tab != "album"
+	if _album != null:
+		_album.visible = tab == "album"
+		card_page.visible = tab == "album"
 
 
 ## Back to the screen before (the tab, the card, where each was scrolled); from the first, closes.
@@ -475,8 +494,8 @@ func close() -> void:
 ## What the lists show comes of: what the player knows (every mark's key, the recipes closed, the skills' levels), the
 ## language, the pictures (ItemIcons.made: the mods read anew) and the world.
 func _built_of() -> Array:
-	return [all_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
-		Lang.code, ItemIcons.made, BookMarks.section_of(game)]
+	return [_list_keys(game), _knows.locked(), Skills.ALL.map(func(sk: Dictionary) -> int: return _knows.skills.best_level(sk.id)),
+		Lang.code, ItemIcons.made, BookMarks.section_of(game), marks.turns()]
 
 
 ## A kept book opened again (optimization row 18, UIAUDIO-5A: made anew it took ~75 ms on a PC, ~1 s in the phone's
@@ -492,6 +511,7 @@ func reopen(start: Array) -> bool:
 	tab = "items"
 	shown_kind = ""
 	start_card = start
+	_fresh.erase("album")
 	_mark_new()
 	if not start_card.is_empty():
 		start_card = card_of(start_card[0], start_card[1])
@@ -534,7 +554,7 @@ func _paint_news(hidden := false) -> void:
 	if hidden:
 		return
 	if _steps_shown():
-		NewsMarks.paint(_steps_box.get_child(0), "book/items/steps", "fill")
+		NewsMarks.paint(_steps_box.get_child(0), "book/items/where_from", "fill")
 	NewsMarks.see("book/" + tab)
 
 
@@ -556,6 +576,9 @@ func show_tab(k: String, under_card := false) -> void:
 
 ## Wide: the first row's card beside the list, so the card is never empty.
 func _show_first() -> void:
+	if tab == "album":
+		open_card("card", _album.first())
+		return
 	var laid: Array = _laid_of.get(tab, [])
 	_fill_card()
 	if _steps_shown():
@@ -566,7 +589,7 @@ func _show_first() -> void:
 
 # --- What the book holds -------------------------------------------------------
 
-## The recipes shown: the known ones, those one thing short and those a skill's level short.
+## The recipes shown: the known ones, those nearly known and those a skill's level short.
 func _recipe_ids() -> Array:
 	return _shown_recipes
 
@@ -598,7 +621,7 @@ func _item_ids() -> Array:
 	return out
 
 
-## The things of the «Вещи» tab: had, or made by a recipe shown (known or one thing short),
+## The things of the «Вещи» tab: had, or made by a recipe shown (known or nearly),
 ## each once.
 func _things() -> Array:
 	var have := {}
@@ -616,7 +639,7 @@ func _recipes_of(id: String) -> Array:
 	return _by_thing.get(_one(id), []).duplicate()
 
 
-## Thing `id` is only one thing short of a recipe: never had, no known recipe makes it.
+## Thing `id` is only nearly known: never had, no known recipe makes it.
 func _dim(id: String) -> bool:
 	if _knows.seen.has(id) or _knows.seen.has(_one(id)):
 		return false
@@ -653,6 +676,8 @@ func ids_of(k: String) -> Array:
 
 
 func _gather_ids(k: String) -> Array:
+	if k == "album":
+		return Cards.ALL.map(func(r: Dictionary) -> String: return r.id)
 	if k == "world":
 		return _world_ids()
 	if k == "tips":
@@ -778,6 +803,9 @@ static func _title_of(k: String, id: String) -> String:
 
 ## The marks of row `id` of tab `k` (BookMarks), gathered once while the book is open.
 func keys_of(k: String, id: String) -> PackedStringArray:
+	if k == "album":
+		# These change while the book is open, as cards are put together in it.
+		return AlbumGrid.keys(_cards(), id)
 	var keys: Dictionary = _keys_cache.get_or_add(k, {})
 	if not keys.has(id):
 		keys[id] = _gather_keys(k, id)
@@ -793,7 +821,7 @@ func _gather_keys(k: String, id: String) -> PackedStringArray:
 	if CARD_OF[k] == "guide":
 		# A skill's row is no news: it is there from the start.
 		return [] if id.begins_with(SKILL_ROW) else ["g:" + id]
-	# A thing: had (a station: named by a recipe shown), and each recipe of it known or one thing short.
+	# A thing: had (a station: named by a recipe shown), and each recipe of it known or nearly.
 	var out: PackedStringArray = []
 	if _knows.seen.has(id) or k == "stations":
 		out.append("i:" + id)
@@ -812,9 +840,17 @@ static func facts_keys(prefix: String, id: String, facts: Dictionary) -> PackedS
 	return out
 
 
-## Every mark the book holds now, for a world to start with (BookMarks.start) and to tell whether the lists still hold
-## (_built_of): every key keys_of gives a row (one missing here would keep its row new from the start).
+## Every mark the book holds now, for a world to start with (BookMarks.start): every key keys_of gives a row (one missing
+## here would keep its row new from the start).
 static func all_keys(g) -> PackedStringArray:
+	var out := _list_keys(g)
+	for id: String in g.character.album.have:
+		out.append_array(AlbumGrid.keys(g.character.album, id))
+	return out
+
+
+## Those of the lists alone, which tell whether they still hold (_built_of): the album follows its cards by itself.
+static func _list_keys(g) -> PackedStringArray:
 	var out: PackedStringArray = []
 	var knowledge = g.workshop.knowledge
 	for r: Dictionary in knowledge.recipes():
@@ -848,8 +884,11 @@ static func all_keys(g) -> PackedStringArray:
 
 # --- The list ----------------------------------------------------------------------
 
-## Shows the list of the tab shown, built the first time, filtered by the search.
+## Shows the list of the tab shown, built the first time, filtered by the search; the album in its place on its tab.
 func _fill_list() -> void:
+	if tab == "album":
+		_show_album()
+		return
 	if not _columns.has(tab):
 		_build_list(tab)
 	for k: String in _columns:
@@ -858,6 +897,39 @@ func _fill_list() -> void:
 	row_of = _rows_of[tab]
 	_show_kinds()
 	_filter()
+
+
+## The player's collectible cards.
+func _cards() -> Album:
+	return game.character.album
+
+
+## The album of cards and the page of one, made the first time: they stand in the places of the list and of a card.
+func _show_album() -> void:
+	if _album == null:
+		var album := _cards()
+		_album = AlbumGrid.new(album)
+		_album.picked.connect(func(id: String) -> void: go_card("card", id))
+		_album.leaving.connect(_saw_rows)
+		# What is put together on a card's page is seen as it comes.
+		album.changed.connect(func(id: String) -> void:
+			if visible and card == ["card", id]:
+				_read("card", id))
+		_list_side.add_child(_album)
+		card_page = AlbumCard.new(album, func(kind: String, args: Array) -> void: game.net.request(kind, args))
+		card_page.looked.connect(_look_at_card)
+		card_page.made.connect(_look_at_card)
+		_card_side.add_child(card_page)
+	_laid_of["album"] = []
+	_album.dots(_fresh.album)
+
+
+## The card of the page on the whole screen (Hud.show_card), the page's own put away meanwhile: one card alive costs a
+## phone enough. `made`: how many of it were put together just now, which is shown first.
+func _look_at_card(id: String, grade: int, made := 0) -> void:
+	var viewer: Control = game.hud.show_card(id, grade, made)
+	card_page.stage.visible = false
+	viewer.closed.connect(func() -> void: card_page.stage.visible = true)
 
 
 ## The column of kinds: on the «Вещи» tab only, «Все» and the kinds its list has.
@@ -1026,23 +1098,36 @@ func _step_row(s: Dictionary) -> Button:
 	lines.offset_bottom = -frame.content_margin_bottom
 	b.add_child(lines)
 	for l: Array in [[Items.title(s.item), UiStyle.MUTED if dim else UiStyle.INK], _step_left(s)]:
+		var line := Kit.row(4)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if l.size() > 2:
+			line.add_child(UiStyle.label(l[2], UiStyle.DANGER))
 		var label := UiStyle.label(l[0], l[1])
 		label.clip_text = true
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lines.add_child(label)
+		if l.size() > 2:
+			label.resized.connect(_fit_way.bind(label, s.missing))
+		line.add_child(label)
+		lines.add_child(line)
 	return b
 
 
+## Label `l` of a step's row tells how thing `key` is come by as fully as it has room for; the card tells the rest.
+func _fit_way(l: Label, key: String) -> void:
+	l.text = WayWords.hint(key, _knows, l.size.x)
+
+
 ## What is left of step `s`, a line and its colour: only the making, the level still to reach, or the one thing
-## missing, named when a recipe known makes it (else the book does not tell what it is).
+## missing, named when a recipe known makes it; else a «?» (the third) and how that thing is come by.
 func _step_left(s: Dictionary) -> Array:
 	if not s.skill.is_empty():
 		return [Lang.line("[step_skill]", [Skills.of_role(s.skill[0]).title, str(_knows.skills.best_level_of(s.skill[0])),
 			str(s.skill[1])]), UiStyle.ACCENT]
 	if s.missing == "":
 		return ["[step_ready]", UiStyle.GOOD]
-	return [Lang.line("[step_first]", [Crafting.need_title(s.missing)]) if s.named else "[step_missing]", UiStyle.MUTED]
+	return [_way_to(s.missing), UiStyle.MUTED] if s.named else [WayWords.hint(s.missing, _knows), UiStyle.MUTED, "?"]
 
 
 ## Shows the rows of the tab shown within a screen of the view (made the first time), hides the
@@ -1169,7 +1254,7 @@ func _pic_row(pic: Texture2D, title: String, action: Callable, dim := false) -> 
 			b.add_theme_color_override(state, SILHOUETTE)
 		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(state, UiStyle.MUTED)
-		b.tooltip_text = "[one_thing_is_still_missing]"
+		b.tooltip_text = "[not_had_yet_see_card]"
 	return b
 
 
@@ -1193,18 +1278,9 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	if _pictures.has(key):
 		return _pictures[key]
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
-	var tex: Texture2D = CreaturePictures.picture(spec) if str(spec.get("sprite", "")) != "" else null
-	var img: Image = tex.get_image() if tex != null else null
-	if img == null:
+	var frame := CreaturePictures.portrait(spec)
+	if frame == null:
 		return UiStyle.icon(GROUP_ICONS[group_of("creatures", id)])
-	if img.is_compressed():
-		img.decompress()
-	var w: int = img.get_width() / maxi(1, int(spec.get("frames", 1)))
-	var h: int = img.get_height() / maxi(1, int(spec.get("views", 1)))
-	var frame := img.get_region(Rect2i(0, 0, w, h))
-	var used := frame.get_used_rect()
-	if used.size.x > 0 and used.size.y > 0:
-		frame = frame.get_region(used)
 	var side := maxi(frame.get_width(), frame.get_height())
 	if side <= most:
 		var times := maxi(1, most / side)
@@ -1228,8 +1304,12 @@ static func article_picture(id: String) -> Texture2D:
 static func record_picture(rec: Dictionary, none := "") -> Texture2D:
 	if Items.has(str(rec.get("item", ""))):
 		return big_icon(rec.item)
-	var name := str(rec.get("icon", none))
-	if name in ItemIcons.UI and not UiStyle.ICONS.has(name):
+	return ui_picture(str(rec.get("icon", none)))
+
+
+## Interface icon or picture of the body's state `name` at twice its size, kept.
+static func ui_picture(name: String) -> Texture2D:
+	if name in ItemIcons.UI and not UiStyle.has_icon(name):
 		var key_ui := "@ui:" + name
 		if not _pictures.has(key_ui):
 			var pic: Image = load(ItemIcons.ui_path(name)).get_image().duplicate()
@@ -1237,7 +1317,7 @@ static func record_picture(rec: Dictionary, none := "") -> Texture2D:
 			pic.resize(pic.get_width() * 2, pic.get_height() * 2, Image.INTERPOLATE_NEAREST)
 			_pictures[key_ui] = UiAtlas.add(pic, "book:" + key_ui)
 		return _pictures[key_ui]
-	if not UiStyle.ICONS.has(name):
+	if not UiStyle.has_icon(name):
 		name = "ask"
 	var key := "@" + name
 	if not _pictures.has(key):
@@ -1378,6 +1458,22 @@ func open_card(what: String, id: String) -> void:
 	_show_sides()
 	if is_inside_tree():
 		fit.call_deferred()
+		if what == "guide":
+			_to_next_step()
+
+
+## The first day's card opens with its next milestone in sight (FirstDayRows.NEXT): scrolled to where it ends below
+## the view.
+func _to_next_step() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var next := card_box.find_child(FirstDayRows.NEXT, true, false) as Control
+	if next == null:
+		return
+	var top := next.global_position.y - card_box.global_position.y
+	var k := card_box.get_global_transform().get_scale().y
+	if top / k + next.size.y > _card_scroll.size.y:
+		_card_scroll.scroll_vertical = floori(top / k)
 
 
 ## The card of `what` `id` was opened: what it holds is no longer new.
@@ -1393,7 +1489,7 @@ func _read(what: String, id: String) -> void:
 ## rows still have their dots.
 func _saw_rows() -> void:
 	var keys: PackedStringArray = []
-	for id: String in _sight.take():
+	for id: String in _sight.take() if tab != "album" or _album == null else _album.saw():
 		keys.append_array(keys_of(tab, id))
 	if not keys.is_empty():
 		marks.read_all(keys)
@@ -1411,7 +1507,9 @@ func _mark_new() -> void:
 			if marks.any_new(keys_of(k, id)):
 				fresh[id] = true
 				if k == "items":
+					# «Все» ("") leads to every kind.
 					_new_kinds[group_of(k, id)] = true
+					_new_kinds[""] = true
 		_fresh[k] = fresh
 		Kit.dot(_tabs.get_child(i), not fresh.is_empty())
 		var rows: Dictionary = _rows_of.get(k, {})
@@ -1419,13 +1517,18 @@ func _mark_new() -> void:
 			if Dot.is_unread(rows[id]):
 				Kit.dot(rows[id], fresh.has(id))
 	_kinds.mark(_new_kinds)
+	if _album != null:
+		_album.dots(_fresh.album)
 
 
 func _fill_card() -> void:
-	for c in card_box.get_children():
-		card_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(card_box)
 	if card.is_empty():
+		return
+	if card[0] == "card":
+		_album.choose(card[1] if not _portrait else "")
+		card_page.show_card(card[1])
+		card_page.layout(_side, _tall)
 		return
 	match card[0]:
 		"creature":
@@ -1493,8 +1596,8 @@ func _note(text: String, color := UiStyle.MUTED) -> void:
 	card_box.add_child(l)
 
 
-## A strip and a row for the product of each recipe of `ids` (known first, then those one
-## thing short, dark), each product once; a row opens the product's card.
+## A strip and a row for the product of each recipe of `ids` (known first, then those nearly
+## known, dark), each product once; a row opens the product's card.
 func _product_rows(title: String, ids: Array) -> void:
 	if ids.is_empty():
 		return
@@ -1520,22 +1623,18 @@ func _item_rows(title: String, ids: Array) -> void:
 
 
 ## Recipe `id` told whole in a thing's card, as the craft tab tells it: what it takes, where,
-## with what, how long, how many it makes and what else; the thing missing a «?».
+## with what, how long, how many it makes and what else; a thing missing is a «?», with a line on how to come by it.
 func _recipe_block(id: String) -> void:
 	var r := Crafting.get_recipe(id)
-	var missing: String = _almost.get(id, "")
+	# Of what is still missing the book names only what a recipe known makes; the rest is a «?» with its way.
+	var missing: Array = _almost.get(id, [])
 	var needs := []
-	for item: String in r.needs:
-		if item == missing:
-			needs.append([null, "?", true, "[one_thing_is_still_missing]"])
+	for key: String in Crafting.takes(r):
+		var n: int = r.needs.get(key, r.get("any", {}).get(key.trim_prefix(Crafting.GROUP), 0))
+		if key in missing and not _named(key):
+			needs.append([null, "?", true, _way_to(key)])
 		else:
-			needs.append([ItemIcons.of_item(item), "%d" % r.needs[item], false, Lang.t(Items.title(item))])
-	var any: Dictionary = r.get("any", {})
-	for g: String in any:
-		if Crafting.GROUP + g == missing:
-			needs.append([null, "?", true, "[one_thing_is_still_missing]"])
-		else:
-			needs.append([ItemIcons.of_group(g), "%d" % any[g], false, Lang.t(Items.group_title(g))])
+			needs.append([_need_icon(key), "%d" % n, key in missing, Lang.t(Crafting.need_title(key))])
 	var at := []
 	if r.at != "":
 		at.append([ItemIcons.of_item(r.at), "", false, Lang.t(Items.title(r.at))])
@@ -1562,22 +1661,54 @@ func _recipe_block(id: String) -> void:
 		skill.append([UiStyle.icon("star"), "%d" % r.level, _locked.has(id), Lang.t(opener.title)])
 	_facts([["[materials]", needs], ["[where]", at], ["[with]", tools],
 		["[time]", time], ["[book_skill]", skill], ["[product]", made], ["[byproduct_n2]", also]])
-	if missing != "":
-		_note("[one_thing_is_still_missing]")
+	for key: String in missing:
+		_missing_line(key)
 	if _locked.has(id):
 		_note(Lang.f("[needs_skill]", [opener.title, int(r.level)]))
 
 
+## A line on thing `key` (Crafting.takes), never had, under the recipe that takes it: beside the mark it has among the
+## recipe's materials, how to come by it.
+func _missing_line(key: String) -> void:
+	var line := Kit.row(MARK_GAP)
+	var mark := FactChips.well([_need_icon(key), "", true, ""] if _named(key) else [null, "?", true, ""])
+	# As wide with a «?» as with a picture: the words of several lines begin under one another.
+	mark.custom_minimum_size.x = MARK
+	mark.get_child(0).alignment = BoxContainer.ALIGNMENT_CENTER
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(mark)
+	var words := Kit.note(_way_to(key), _card_room() - MARK - MARK_GAP, UiStyle.INK)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(words)
+	card_box.add_child(line)
+
+
+## How thing `key` (Crafting.takes), never had, is come by: made first by a recipe known, or found in the world.
+func _way_to(key: String) -> String:
+	if _named(key):
+		return Lang.f("[step_first]", [Lang.t(Crafting.need_title(key))])
+	return WayWords.hint(key, _knows)
+
+
+## Whether the book names thing `key` (Crafting.takes) though it was never had: a recipe known makes it.
+func _named(key: String) -> bool:
+	return Crafting.items_for(key).any(func(item: String) -> bool: return not _dim(item))
+
+
+static func _need_icon(key: String) -> Texture2D:
+	return ItemIcons.of_group(key.trim_prefix(Crafting.GROUP)) if key.begins_with(Crafting.GROUP) else ItemIcons.of_item(key)
+
+
 ## The things recipes `ids` take, each a row to its card: their stations and materials;
-## never thing `id` itself, nor a thing missing.
+## never thing `id` itself, nor a missing one the book does not name (_named).
 func _ingredient_rows(id: String, ids: Array) -> void:
 	var things := []
 	for rid: String in ids:
 		var r := Crafting.get_recipe(rid)
-		var missing: String = _almost.get(rid, "")
+		var missing: Array = _almost.get(rid, [])
 		for item: String in [r.at] + r.needs.keys():
-			if item != "" and item != missing and Items.has(item) and not item in things \
-					and _one(item) != _one(id):
+			if item != "" and Items.has(item) and not item in things and _one(item) != _one(id) \
+					and (not item in missing or _named(item)):
 				things.append(item)
 	_item_rows("[book_things_in_it]", things)
 
@@ -1606,6 +1737,8 @@ func _item_card(id: String) -> void:
 	if not makes.is_empty():
 		card_box.add_child(Kit.section("hammer", "[how_it_is_made]", "[how_it_is_made]"))
 		for rid: String in makes:
+			if rid != makes[0]:
+				card_box.add_child(Kit.gap(4))
 			_recipe_block(rid)
 		_ingredient_rows(id, makes)
 	var uses := []
@@ -1617,12 +1750,12 @@ func _item_card(id: String) -> void:
 		if r.at != "" and _one(r.at) == _one(id):
 			here.append(rid)
 		elif r.needs.has(id) or (kind != "none" and kind in r.tools):
-			if _almost.get(rid, "") != id:
+			if not id in _almost.get(rid, []):
 				uses.append(rid)
 		else:
 			# Taken as one of a group (any fish): unless that group is the thing still missing.
 			for g: String in r.get("any", {}):
-				if Items.in_group(g).has(_one(id)) and _almost.get(rid, "") != Crafting.GROUP + g:
+				if Items.in_group(g).has(_one(id)) and not Crafting.GROUP + g in _almost.get(rid, []):
 					uses.append(rid)
 					break
 	_lead_rows(id)
@@ -1638,7 +1771,7 @@ func _ways_rows(id: String) -> void:
 	var by := {}
 	var order := []
 	for w: Dictionary in ways.to_item(id):
-		if not WAY_TEXTS.has(w.via) and not WAY_ALONE.has(w.via):
+		if not WayWords.TEXTS.has(w.via) and not WayWords.ALONE.has(w.via):
 			continue
 		if not by.has(w.via):
 			by[w.via] = []
@@ -1650,18 +1783,18 @@ func _ways_rows(id: String) -> void:
 	card_box.add_child(Kit.section("take", "[where_to_get]", "[where_to_get]"))
 	var shown := []
 	for via: String in order:
-		if not WAY_TEXTS.has(via):
-			_note(Lang.t(WAY_ALONE[via]))
+		if not WayWords.TEXTS.has(via):
+			_note(Lang.t(WayWords.ALONE[via]))
 			continue
 		var names := []
 		var rows := 0
 		# Past WAY_ROWS things (every food rots into rot) they are named in a line, as the world's records are.
-		var as_rows: bool = by[via].filter(func(f: String) -> bool: return _thing_of(f) != "").size() <= WAY_ROWS
+		var as_rows: bool = by[via].filter(func(f: String) -> bool: return WayWords.thing_of(f) != "").size() <= WAY_ROWS
 		for from: String in by[via]:
-			var thing := _thing_of(from)
+			var thing := WayWords.thing_of(from)
 			if thing != "" and as_rows:
 				# Two things of one name (two bottles with a note) are one row.
-				var text := Lang.f(WAY_TEXTS[via], [Lang.t(Items.title(thing))])
+				var text := Lang.f(WayWords.TEXTS[via], [Lang.t(Items.title(thing))])
 				if not text in shown:
 					shown.append(text)
 					card_box.add_child(_row(thing, text, go_card.bind("item", thing), _dim(thing)))
@@ -1673,9 +1806,9 @@ func _ways_rows(id: String) -> void:
 		if names.size() > WAY_NAMES:
 			names = names.slice(0, WAY_NAMES) + ["…"]
 		if not names.is_empty():
-			_note(Lang.f(WAY_TEXTS[via], [", ".join(names)]))
-		elif rows == 0 and WAY_ALONE.has(via):
-			_note(Lang.t(WAY_ALONE[via]))
+			_note(Lang.f(WayWords.TEXTS[via], [", ".join(names)]))
+		elif rows == 0 and WayWords.ALONE.has(via):
+			_note(Lang.t(WayWords.ALONE[via]))
 
 
 ## The strip «Во что превращается» and a row for each thing item `id` turns into or gives by a way of its own
@@ -1683,7 +1816,7 @@ func _ways_rows(id: String) -> void:
 func _lead_rows(id: String) -> void:
 	var rows := []
 	for w: Dictionary in ContentWays.shared().item_leads(id):
-		var thing := _thing_of(w.to)
+		var thing := WayWords.thing_of(w.to)
 		if thing != "" and LEAD_TEXTS.has(w.via) and not [w.via, thing] in rows:
 			rows.append([w.via, thing])
 	if rows.is_empty():
@@ -1694,13 +1827,22 @@ func _lead_rows(id: String) -> void:
 			go_card.bind("item", r[1]), _dim(r[1])))
 
 
-## The item a way's key `key` is a thing of the bag of ("items/…", a thing set down "placed/…"), "" for
-## another record (a cell, a plant, a beast, a recipe).
-static func _thing_of(key: String) -> String:
-	for head: String in ["items/", "placed/"]:
-		if key.begins_with(head) and Items.has(key.substr(head.length())):
-			return key.substr(head.length())
-	return ""
+## The titles of biomes `ids` there are, in one line.
+static func _lands_of(ids: Array) -> String:
+	var out := []
+	for b: String in ids:
+		var rec := Content.find("biomes", b)
+		if not rec.is_empty():
+			out.append(Lang.t(rec.title))
+	return ", ".join(out)
+
+
+## Whether the young one of kind `id` is born, not hatched: its mother carries it (`bears_days`).
+static func _is_born(id: String) -> bool:
+	for kind: String in AiRules.SPECIES:
+		if AiRules.SPECIES[kind].young == id and AiRules.SPECIES[kind].bears_days > 0.0:
+			return true
+	return false
 
 
 ## The card of animal `id`: what each way it was met told (Knowledge.creature_facts).
@@ -1708,12 +1850,15 @@ func _creature_card(id: String) -> void:
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
 	var facts: Dictionary = _knows.creature_facts(id)
 	_head_pic(creature_picture(id, PICTURE), Lang.t(spec.get("title", "")))
-	var lands := []
-	for b: String in spec.get("biomes", []):
-		var rec := Content.find("biomes", b)
-		if not rec.is_empty():
-			lands.append(Lang.t(rec.title))
-	_note(Lang.f("[book_lives_in_s]", [", ".join(lands)]) if not lands.is_empty() else "[book_lives_everywhere]")
+	var lands := _lands_of(spec.get("biomes", []))
+	if not spec.get("grows_to", []).is_empty():
+		# A young one of the yard: none lives in the wild.
+		_note("[book_born_in_a_yard]" if _is_born(id) else "[book_hatches_in_a_yard]")
+	else:
+		_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
+	var rare := _lands_of(spec.get("strays_to", []))
+	if rare != "":
+		_note(Lang.f("[book_strays_to_s]", [rare]))
 	_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
 		"[book_about_day_and_night]"))
 	if facts.has("bit"):
@@ -1723,8 +1868,11 @@ func _creature_card(id: String) -> void:
 	var gives := []
 	if facts.has("killed") and Items.has(str(spec.get("carcass", ""))):
 		gives.append(spec.carcass)
-	if facts.has("tamed") and Items.has(str(spec.get("wool", ""))):
-		gives.append(spec.wool)
+	if facts.has("tamed"):
+		# What it gives kept in a yard: eggs, feathers, wool, droppings.
+		for field: String in ["lays", "sheds", "wool", "dung"]:
+			if Items.has(str(spec.get(field, ""))):
+				gives.append(spec[field])
 	_item_rows("[book_what_it_gives]", gives)
 	if facts.has("caught"):
 		var caught := []
@@ -1769,6 +1917,9 @@ func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
 	var seasons := []
 	for p: String in spec.get("seasons", []):
 		seasons.append(Lang.t(SEASON_WORDS.get(p, p)))
+	if Phenomena.RUNS.has(id):
+		# It is about only while the phenomenon that brings it runs.
+		seasons = [Lang.t(Phenomena.get_record(Phenomena.RUNS[id]).get("title", ""))]
 	_note(Lang.f("[book_season_s]", [", ".join(seasons)]) if not seasons.is_empty() else "[book_all_year]", UiStyle.INK)
 	if _bites_now(id):
 		_note("[book_bites_now]", UiStyle.GOOD)
@@ -1824,6 +1975,8 @@ func _article_card(id: String) -> void:
 	_head_pic(article_picture(id), Lang.t(rec.get("title", "")))
 	if str(rec.get("description", "")) != "":
 		_note(str(rec.description), UiStyle.INK)
+	if not rec.get("steps", []).is_empty():
+		card_box.add_child(FirstDayRows.build(self, _side))
 	if rec.get("opens", "") == "insect":
 		_insect_rows()
 	var tips: Array = rec.get("tips", [])
@@ -1883,6 +2036,10 @@ func _skill_card(id: String) -> void:
 	var level: int = skills.level(id)
 	card_box.add_child(Kit.section("person", "[book_skill_yours]", "[book_skill_yours]"))
 	var now := Lang.f("[book_skill_level]", [level, int(sk.levels)])
+	if Skills.is_hand(sk):
+		# A mastery by the hallmark its hand puts on things now.
+		var hallmark := Lang.t(Hallmarks.title(level))
+		now = hallmark.left(1).to_upper() + hallmark.substr(1) + "\n" + now
 	if level < int(sk.levels):
 		now += Lang.f("[to_the_next]", [floori(skills.progress(id) * 100.0)])
 	if skills.best_level(id) > level:
@@ -1892,8 +2049,9 @@ func _skill_card(id: String) -> void:
 	if opens != "":
 		card_box.add_child(Kit.section("star", "[book_skill_opens]", "[book_skill_opens]"))
 		_note(opens, UiStyle.INK)
-	_note(Lang.f("[book_skill_fades]", [roundi(float(sk.fade_after)), roundi(float(sk.fade) * 100.0),
-		roundi(float(sk.fade_floor) * 100.0)]))
+	if float(sk.fade) > 0.0:
+		_note(Lang.f("[book_skill_fades]", [roundi(float(sk.fade_after)), roundi(float(sk.fade) * 100.0),
+			roundi(float(sk.fade_floor) * 100.0)]))
 
 
 ## What the levels of skill `sk` open, a line a level: the recipes the things seen (`seen`,

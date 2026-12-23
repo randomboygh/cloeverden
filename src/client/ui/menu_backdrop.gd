@@ -1,8 +1,9 @@
-extends Control
+extends "res://src/client/ui/kit/screen.gd"
 ## The first part of the main menu (main_menu.gd): the painted landscape behind it,
 ## its sky coloured for the hour of the device's clock (the sun or the moon, the stars at
 ## night, a flock passing), and the sparrow on the menu's name that hops about, flies off,
-## and after enough taps bursts into feathers that drift down.
+## and after enough taps bursts into feathers that drift down. The menu stands beside the hidden
+## HUD at its place and scale (KitScreen).
 ##
 ## The menu is one script split by topic (decision 168, as decision 145): menu_backdrop.gd
 ## <- menu_loading.gd <- menu_pages.gd <- main_menu.gd; each part extends the one before and
@@ -245,7 +246,7 @@ func _take_sparrow(spec: Dictionary) -> void:
 		spec = _sparrow_on_disk()
 	var picture: Texture2D = CreaturePictures.picture(spec) if not spec.is_empty() else null
 	if picture != null:
-		_sparrow_kept = [picture, spec.frames, CreaturePictures.walk_frames(spec), spec.views]
+		_sparrow_kept = [picture, spec.frames, CreaturePictures.walk_frames(spec), CreaturePictures.rows_of(spec)]
 	if _sparrow_kept.is_empty():
 		return
 	_sparrow_picture = _sparrow_kept[0]

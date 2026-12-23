@@ -7,7 +7,10 @@ extends "res://tests/unit/test_case.gd"
 const Skills := preload("res://src/shared/content/skills.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
 const Steps := preload("res://tools/balance_steps.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
 ## The tiers of a class are told apart by their power or, at the same power, by their swing:
 ## a later tier is never slower, weaker or frailer than an earlier one (section 6: each
@@ -15,6 +18,8 @@ const Steps := preload("res://tools/balance_steps.gd")
 const CLASSES := ["axe", "pickaxe", "shovel", "sword", "knife", "spear", "sling", "bow", "scythe", "sickle", "hoe"]
 ## Blades outside the tiers, and the last tier's each is set against: obsidian is keener than steel and brittle.
 const OFF_TIERS := {"tools:obsidian_knife": "tools:steel_knife", "tools:obsidian_sword": "tools:steel_sword"}
+## Tools of the last tier made to last longer, nothing else (northern_test._test_ivory): no step of their own.
+const LASTING := ["tools:ivory_axe", "tools:ivory_pickaxe", "tools:ivory_shovel", "tools:ivory_knife", "tools:ivory_sword"]
 ## A tree with the weakest axe takes at most this many swings (about 10 s at no skill: a
 ## tree is work, not a chore), and the hardest tree with the best axe at least this many (a
 ## tree is never a tap even for the best gear, section 4.8); no tree falls in one blow of any axe.
@@ -34,6 +39,17 @@ const MOST_HAND_HITS := 50
 ## playthrough: 1–6 hours of the work itself, several times that of play).
 const FIRST_LEVEL_WITHIN := 300.0
 const LAST_LEVEL_HOURS := Vector2(1.0, 6.0)
+## Smithing and building come at the end of a longer work: what is smelted or laid is dug, felled and made first (decision
+## 255), so their own last level may come after this many hours at the forge and with the blueprint.
+const LEAST_END_HOURS := {"smith": 0.5, "build": 0.5}
+## The most smelts done only for a level on the way to the first copper axe, the same one in a row (decision 255: about
+## forty, half as many with other work between; three times as many were dull).
+const MOST_FIRST_SMELTS := 60
+## Mastery of a kind of thing: the first hallmark within this many of its simplest things made in turn (the first reward
+## is quick), the last after no fewer of its hardest than the first number here and no more of its simplest than the second
+## (a master is made over a playthrough, by what one makes in it anyway, not in an evening at one station).
+const FIRST_HALLMARK_WITHIN := 6
+const LAST_HALLMARK := Vector2i(20, 100)
 ## The most a skill multiplies the work's pace, and the most it adds to the tool's blow: a
 ## skill makes the hand better, it never doubles the tool (section 4: neither side obsoletes
 ## the other).
@@ -44,8 +60,8 @@ const MOST_MIGHT := 1.0
 ## of its stamina at no skill: stamina is felt by the strong and spared by the skilled
 ## (what counts is the work a full body does, not how long it swings: the skilled swing
 ## faster, so they tire sooner by the clock and fell more by the tree).
-## The best cases count a tool of the best quality (Quality.MAX swings Quality.faster times as
-## fast): quality is reachable at the top, so the limits hold for it too.
+## The best cases count a tool of the best quality (a masterpiece, Quality.BEST, swings Quality.faster times as
+## fast, as one of Quality.MAX does): quality is reachable at the top, so the limits hold for it too.
 const LEAST_WORK_SECONDS := 8.0
 const SKILLED_TREE_COST := 0.65
 ## The best weapon kills a player in no fewer blows than this and fists in no fewer than
@@ -60,6 +76,7 @@ func run() -> void:
 	_test_cells()
 	_test_beasts()
 	_test_skills()
+	_test_mastery()
 	_test_stamina()
 	_test_pvp()
 	_test_food()
@@ -78,6 +95,11 @@ func _of_class(kind: String) -> Array:
 	return out
 
 
+## The tools of class `kind` that are a tier each.
+func _tiers_of(kind: String) -> Array:
+	return _of_class(kind).filter(func(t: Dictionary) -> bool: return not t.id in OFF_TIERS and not t.id in LASTING)
+
+
 func _at(n: int) -> SkillSet:
 	var s := SkillSet.new()
 	for sk: Dictionary in Skills.ALL:
@@ -93,7 +115,7 @@ func _test_tiers() -> void:
 		_check(odd.power > steel.power and odd.swing >= steel.swing and odd.durability * 10 <= steel.durability,
 			"%s is keener than %s and wears out ten times sooner" % [odd.title, steel.title])
 	for kind in CLASSES:
-		var tiers := _of_class(kind).filter(func(t: Dictionary) -> bool: return not t.id in OFF_TIERS)
+		var tiers := _tiers_of(kind)
 		_check(tiers.size() >= 1, "%s: at least one tool of the class" % kind)
 		var ok := true
 		var distinct := true
@@ -148,7 +170,7 @@ func _test_trees() -> void:
 
 func _test_cells() -> void:
 	for kind in ["pickaxe", "shovel"]:
-		var tools := _of_class(kind)
+		var tools := _tiers_of(kind)
 		for m in Mat.COUNT:
 			var rec: Dictionary = Mat.RECORDS[m]
 			if rec.dig != kind:
@@ -201,9 +223,13 @@ func _test_beasts() -> void:
 
 func _test_skills() -> void:
 	for sk: Dictionary in Skills.ALL:
-		_check(Skills.need(sk, 1) <= FIRST_LEVEL_WITHIN, "%s: the first level within %.0f s of work (%.0f)" % [sk.title, FIRST_LEVEL_WITHIN, Skills.need(sk, 1)])
-		var hours := Skills.need(sk, sk.levels) / 3600.0
-		_check(hours >= LAST_LEVEL_HOURS.x and hours <= LAST_LEVEL_HOURS.y, "%s: the last level within %.0f–%.0f hours of work (%.1f)" % [sk.title, LAST_LEVEL_HOURS.x, LAST_LEVEL_HOURS.y, hours])
+		if Skills.is_hand(sk):
+			continue
+		var first := Steps.seconds_for(sk, Skills.need(sk, 1))
+		_check(first <= FIRST_LEVEL_WITHIN, "%s: the first level within %.0f s of work (%.0f)" % [sk.title, FIRST_LEVEL_WITHIN, first])
+		var hours := Steps.seconds_for(sk, Skills.need(sk, sk.levels)) / 3600.0
+		var least: float = LEAST_END_HOURS.get(sk.role, LAST_LEVEL_HOURS.x)
+		_check(hours >= least and hours <= LAST_LEVEL_HOURS.y, "%s: the last level within %.1f–%.0f hours of work (%.1f)" % [sk.title, least, LAST_LEVEL_HOURS.y, hours])
 		_check(sk.speed <= MOST_SPEED and sk.might <= MOST_MIGHT and sk.yield <= 1.0 and sk.effort <= 0.9 and sk.care <= 0.9,
 			"%s: no effect past its bound (speed %.1f, might %.1f)" % [sk.title, sk.speed, sk.might])
 		_check(sk.speed > 0.0 or sk.yield > 0.0 or sk.might > 0.0 or sk.quality > 0.0 or sk.get("health", 0.0) > 0.0 or sk.get("carry", 0.0) > 0.0, "%s does something" % sk.title)
@@ -220,6 +246,24 @@ func _test_skills() -> void:
 	_check(s10.blow("hunt", 6) > 6, "hunting adds to the blow")
 
 
+## Each kind of thing has a mastery: its hallmarks come one after another, each dearer, within the bounds above; it only
+## makes things better, by no more than a masterpiece may be.
+func _test_mastery() -> void:
+	for kind: String in Mastery.KINDS:
+		var sk := Skills.of_role(kind)
+		var gives := Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return Mastery.kind_of(r.makes) == kind).map(Mastery.points_of)
+		_check(gives.size() >= SkillSet.REPEAT_MEMORY, "%s: enough things to make in turn (%d)" % [sk.title, gives.size()])
+		var first := ceili(Skills.need(sk, 1) / gives.min())
+		_check(first <= FIRST_HALLMARK_WITHIN, "%s: the first hallmark within %d things (%d)" % [sk.title, FIRST_HALLMARK_WITHIN, first])
+		var last := Skills.need(sk, sk.levels)
+		_check(ceili(last / gives.max()) >= LAST_HALLMARK.x and ceili(last / gives.min()) <= LAST_HALLMARK.y,
+			"%s: the last hallmark after %d–%d things (%d–%d)" % [sk.title, LAST_HALLMARK.x, LAST_HALLMARK.y, ceili(last / gives.max()), ceili(last / gives.min())])
+		_check(sk.levels == Marks.HALLMARKS and roundi(sk.quality) == Quality.BEST - Quality.MAX, "%s: a hallmark a level, the last a masterpiece's %d" % [sk.title, Quality.BEST - Quality.MAX])
+		_check(sk.speed == 0.0 and sk.yield == 0.0 and sk.might == 0.0 and sk.effort == 0.0 and sk.care == 0.0 and sk.fade == 0.0, "%s: makes things better and nothing else" % sk.title)
+		for n in range(1, sk.levels):
+			_check(Skills.need(sk, n + 1) - Skills.need(sk, n) > Skills.need(sk, n) - Skills.need(sk, n - 1), "%s: hallmark %d costs more than hallmark %d" % [sk.title, n + 1, n])
+
+
 func _test_stamina() -> void:
 	var axes := _of_class("axe")
 	var chop := Skills.of_role("chop")
@@ -230,7 +274,7 @@ func _test_stamina() -> void:
 	var drain_best: float = Vitals.cost_of("chop", s0.effort("chop")) / (best.swing * s0.pace("chop")) - rest
 	_check(drain_best > 0.0, "sustained chopping with the best axe tires an unskilled body (%.1f a second)" % drain_best)
 	_check(drain_best <= 0.0 or Vitals.MAX / drain_best >= LEAST_WORK_SECONDS, "but not within %.0f s (%.0f s)" % [LEAST_WORK_SECONDS, Vitals.MAX / maxf(0.01, drain_best)])
-	var top := Quality.faster(Quality.MAX)
+	var top := Quality.faster(Quality.BEST)
 	for a: Dictionary in axes:
 		var drain: float = Vitals.cost_of("chop", s10.effort("chop")) / (a.swing * s10.pace("chop") / top) - rest
 		_check(drain <= 0.0 or Vitals.MAX / drain >= LEAST_WORK_SECONDS, "%s of the best quality at the last level does not empty the body within %.0f s (%.1f)" % [a.title, LEAST_WORK_SECONDS, Vitals.MAX / maxf(0.01, drain)])
@@ -378,11 +422,16 @@ func _test_steps() -> void:
 		who.inventory.add(id, bar.needs[id] * 12)
 		road._put(id, bar.needs[id] * 12)
 	var shop := Workshop.new(who, placed, Rules.new())
-	took = shop.start(bar, 12) * shop.time_of(bar)
-	for i in 200:
-		shop.update(0.5)
-	road.make(bar, 12)
-	_agree(who, road, "smith", took, road.spent.fire, "twelve copper bars smelted in a row")
+	# Laid into the forge a bar takes its share of a full slot, and teaches once it is done.
+	took = shop.left_days(bar) * Clock.DAY_LENGTH * Steps.CLOCK / Workshop.times_a_slot(bar)
+	_check(shop.start(bar, 12) == 12 and shop.queue.jobs.is_empty(), "twelve copper bars are laid into the forge")
+	forge.items.work(1.0)
+	for f: Array in forge.items.finished:
+		StationLoads.reward(shop, f[1], f[2])
+	road.make(bar, 1)
+	var one: float = road.spent.alone
+	road.make(bar, 11)
+	_agree(who, road, "smith", took, one, "a copper bar of twelve smelted at once")
 	var plans := Plans.new()
 	actions.plans = plans
 	who.at = Vector3(30.5, 2.0, 30.5) * WorldData.CELL
@@ -404,6 +453,11 @@ func _test_steps() -> void:
 		p.reach([axe.makes])
 		cost.append(p.seconds())
 		_check(not p.levels or Crafting.level_reached(axe, p.skills), "the road to a copper axe reaches the level it opens at")
+		var smelts := 0
+		for l: Array in p.lessons:
+			smelts += int(l[3]) if l[0] == "smith" else 0
+		_check(smelts <= MOST_FIRST_SMELTS and p.lessons.all(func(l: Array) -> bool: return l[0] != "chop" or l[1] <= 1),
+			"it takes %d smelts for the level at most (%d), and the charcoal opens with the first level of chopping: %s" % [MOST_FIRST_SMELTS, smelts, p.lessons])
 		# The kiln opens at a level of the craft (decision 247): what is fired in it cannot teach that level.
 		_check(not p.lessons.any(func(l: Array) -> bool: return l[0] == "craft" and Crafting.get_recipe(l[2]).get("at", "") == "tools:kiln"),
 			"the craft for a kiln is not learned at the kiln: %s" % [p.lessons])

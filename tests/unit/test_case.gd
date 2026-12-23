@@ -203,6 +203,8 @@ class Who extends RefCounted:
 	var sacks: Array[Vector3] = []
 	var item := ""
 	var said: Array[String] = []
+	## Till when it whistles (ActionsTame.whistle).
+	var whistling_until := 0.0
 	## Where it looks (see facing_step).
 	var facing := Vector2i(0, -1)
 	## The vessel it sits in (ActionsBoat): its item, id and seat.
@@ -241,7 +243,7 @@ class Who extends RefCounted:
 	func is_dead() -> bool:
 		return false
 
-	func give(id: String, n: int, worn := 0, q := Inventory.NORMAL, text := "") -> int:
+	func give(id: String, n: int, worn := 0, q := Inventory.NORMAL, text := "", _quiet := false) -> int:
 		return inventory.add(id, n, worn, null, q, text)
 
 	func note(_stat: String, _n: float = 1.0) -> void:

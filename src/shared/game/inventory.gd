@@ -3,7 +3,7 @@ extends RefCounted
 ## to its stack size, and the weight of it all (plan/design/character.md). Weight has a
 ## limit from strength: past it the carrier slows down (see speed_factor) but may
 ## still pick things up. A tool wears with use (see wear_tool): its slot keeps how many
-## swings it has taken. A chest taken up with things in it keeps them (its contents,
+## swings it has taken, and its text how many a whetstone has ground off it for good (sharpen). A chest taken up with things in it keeps them (its contents,
 ## as to_dict() gives them) and weighs them too. Food that spoils (Items.spoils) keeps
 ## in the same place of its slot how far it has gone off (see spoil): stacks of it join
 ## whatever their age, at the age of the two together. Shared, so the server can keep
@@ -14,6 +14,7 @@ const Quality := preload("res://src/shared/game/quality.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Choices := preload("res://src/shared/game/choices.gd")
+const Dice := preload("res://src/shared/game/dice.gd")
 
 ## Slots of a bag without a backpack, and the weight carried at full pace (kg) with no
 ## strength (Character sets weight_limit from SkillSet.carry_bonus).
@@ -32,15 +33,18 @@ const ROTTEN := 10000
 const SPOIL_STEP := 0.005
 const TELL_AGE := 500
 ## Quality of a thing, MIN_QUALITY..MAX_QUALITY (plan/design/crafting.md, «Качество»):
-## NORMAL is what a thing of an older save, or one nothing has said otherwise of, has.
+## NORMAL is what a thing of an older save, or one nothing has said otherwise of, has. Past
+## Quality.MAX are the masterpieces of a practised hand (Mastery).
 const NORMAL := Items.NORMAL_QUALITY
-const MIN_QUALITY := 1
-const MAX_QUALITY := 100
+const MIN_QUALITY := Quality.MIN
+const MAX_QUALITY := Quality.BEST
 ## The most slots a playtest may add to a bag (see grow).
 const MOST_GROWN := 2048
 ## The longest sign text a slot of a save keeps (Placed.sign_text cuts it to the sign's): a
 ## written book's (Books.MOST_TEXT: its words and a page's picture) the longest.
 const TEXT_MOST := 2900
+## The most works done a station keeps for makers who are away (finished), and things it remembers what it made of.
+const FINISHED_MOST := 64
 
 signal changed
 
@@ -50,7 +54,8 @@ signal changed
 ## other than NORMAL (see quality, held), [id, count, worn, null, quality, text] for a
 ## sign with words on it, taken up from where it stood (see text_of), or for a thing
 ## dyed, the id of its dye as the text (see dye_of), and after it the name of whoever made
-## a thing that carries it (Marks, maker_of), or null for an empty one. Stacks of one item
+## a thing that carries it (Marks, maker_of) and the strokes ground off a tool (ground_of),
+## or null for an empty one. Stacks of one item
 ## join whatever their quality, at the quality of the two together; signs only with the
 ## same words, dyed things only of the same dye, marked things only of the same maker.
 var slots: Array = []
@@ -93,13 +98,30 @@ var brews := false
 ## that turned in the last of it (they start fresh: spoil passes them over once).
 var _brew_carry := 0.0
 var _turned := {}
-## The work left in this store by a station that works by itself (Items.alone,
-## Workshop.leave): slot -> the game days it takes. Such a slot holds what is being made,
-## its age counting the way there as fermenting does (work); it is not taken, moved, joined,
-## sorted, counted or spoiled until it is ready, then it is a stack like any other.
+## What is made in this store by a station that works by itself (Items.alone, StationLoads): slot -> its work. Such a
+## slot holds what was laid in, its age counting the way to what comes of it as fermenting does (work); it is not
+## taken, moved, joined, sorted, counted or spoiled as other stacks are: it is taken back whole (take_work), or turns
+## into what the work makes, a stack like any other. A work is a dictionary:
+##   days    the game days it takes in all
+##   recipe  the id of its recipe, times: how many times it is made
+##   gives   what comes of it, [item id, how many each time, the chance of it] each, what the recipe makes first, a vessel
+##           with the water it lacks to be full as a fourth
+##   with    what went in beside what lies in the slot, [id, count, worn, quality] stacks
+##   was     the wear or the age what lies in the slot had, which it gets back taken out
+##   q, text the quality and the slot text (its dye, its maker: Marks) of what it makes
+##   by      the number of the player who laid it in
+## One of an older save has its days alone: its slot holds what it makes already.
 var works := {}
-## Game days of work not yet put on the works (see work).
+## Game days of work not yet put on the works (see work): they go on once these are a WORK_PARTS-th of the quickest
+## one's time, or SPOIL_STEP.
 var _work_carry := 0.0
+const WORK_PARTS := 50.0
+## The works done whose makers have not had their points yet, [player's number, recipe id, times] each
+## (StationLoads.reward), and what came of them that found no slot free, stacks (take_spilt).
+var finished := []
+var _spilt := []
+## What a station made last of each thing it can make several of (StationLoads.picks): item id -> recipe id.
+var last_made := {}
 ## Grows with every change of what to_dict saves: each `changed`, and food going off in
 ## spoil, which does not tell `changed` each step. A save compares it to see a chest
 ## unchanged without reading its slots (WorldText._thing_key, audit NET-4): a new
@@ -123,10 +145,23 @@ static func worn_of(s) -> int:
 	return int(s[2]) if s != null and s.size() > 2 else 0
 
 
-## The quality of a part `took` by `remove` ([id, count, worn, quality]; NORMAL when it has none).
+## The quality of a part `took` by `remove` ([id, count, worn, quality, text]; NORMAL when it has none).
 ## In a slot index 3 is the contents, in a `took` part it is the quality: read it only here.
 static func took_quality(t) -> int:
 	return int(t[3]) if t != null and t.size() > 3 else NORMAL
+
+
+## The text of a part `took` by `remove` (text_of its slot), "" for none.
+static func took_text(t) -> String:
+	return t[4] if t != null and t.size() > 4 and t[4] is String else ""
+
+
+## `k` of stack `s` as `remove` notes them: [id, count, worn, quality], and the text of a thing that has one.
+static func _part(s: Array, k: int) -> Array:
+	var part := [s[0], k, _worn(s), quality(s)]
+	if text_of(s) != "":
+		part.append(text_of(s))
+	return part
 
 
 ## The quality of stack `s` (a slot's array, or null: NORMAL).
@@ -152,9 +187,27 @@ static func dye_of(s) -> String:
 	return d if d != "" and Items.dyeable(s[0]) else ""
 
 
+## The breed of the live animal carried in stack `s` (a slot's array, or null; ActionsTame.carried keeps it as its
+## text), "" for another thing or one without breeds.
+static func breed_of(s) -> String:
+	return Marks.own(text_of(s)) if s != null and Items.get_item(s[0]).get("alive", false) else ""
+
+
 ## The name of whoever made stack `s` (a slot's array, or null; Marks), "" for none.
 static func maker_of(s) -> String:
 	return Marks.maker(text_of(s)) if s != null and Marks.marked(s[0]) else ""
+
+
+## The strokes tool stack `s` (a slot's array, or null) lasts new, by its quality; 0 for what does not wear.
+static func whole_of(s) -> int:
+	return Quality.durability(int(Items.get_item(s[0]).get("durability", 0)), quality(s)) if s != null else 0
+
+
+## The strokes a whetstone has ground off tool stack `s` (a slot's array, or null) for good (sharpen): at least one
+## of its whole is always left.
+static func ground_of(s) -> int:
+	var text := text_of(s)
+	return clampi(Marks.ground(text), 0, maxi(0, whole_of(s) - 1)) if text != "" else 0
 
 
 ## The shortest slot array for `n` of item `id` worn by `worn`, holding `contents` (or
@@ -202,21 +255,29 @@ func wear(i: int) -> String:
 		return "inside"
 	if gear.has(on) and s[1] > 1 and slots.slice(0, base).find(null) < 0:
 		return "full"
-	var packed: Variant = contents(i)
-	var q := quality(s)
-	var dye := dye_of(s)
-	var by := maker_of(s)
-	slots[i] = stack(s[0], s[1] - 1, _worn(s), null, q, text_of(s)) if s[1] > 1 else null
+	var one := stack(s[0], 1, 0, contents(i), quality(s), text_of(s))
+	slots[i] = stack(s[0], s[1] - 1, _worn(s), null, quality(s), text_of(s)) if s[1] > 1 else null
 	if gear.has(on):
 		take_off(on, i)
-	gear[on] = s[0]
-	_set_dye(on, dye)
-	_set_q(on, q)
-	_set_by(on, by)
-	if on == "back":
-		_unpack_back(packed)
-	changed.emit()
+	put_on(one)
 	return ""
+
+
+## Puts stack `s`, one thing worn on the body from outside the bag's slots (out of the sack it went into, see
+## strip), straight onto its body slot; a bag on the back opens its slots with what it was taken off with.
+## False when it is not such a thing or the slot is taken.
+func put_on(s: Array) -> bool:
+	var on := Items.wear_on(str(s[0]))
+	if on == "" or gear.has(on) or count_of(s) != 1:
+		return false
+	gear[on] = s[0]
+	_set_dye(on, dye_of(s))
+	_set_q(on, quality(s))
+	_set_by(on, maker_of(s))
+	if on == "back":
+		_unpack_back(held(s))
+	changed.emit()
+	return true
 
 
 ## Takes off what is worn in body slot `on` into slot `at` of the bag when it is one of
@@ -239,6 +300,23 @@ func take_off(on: String, at := -1) -> String:
 	gear_by.erase(on)
 	changed.emit()
 	return ""
+
+
+## Takes everything worn off the body at once and gives it as stacks, in the order of WEAR_SLOTS (a death that
+## takes what is worn, Character.die); a bag on the back holds what its slots still had.
+func strip() -> Array:
+	var out := []
+	for on: String in WEAR_SLOTS:
+		if gear.has(on):
+			var packed: Variant = _pack_back() if on == "back" else null
+			out.append(stack(gear[on], 1, 0, packed, gear_q.get(on, NORMAL), _gear_text(on)))
+	gear.clear()
+	gear_dye.clear()
+	gear_q.clear()
+	gear_by.clear()
+	if not out.is_empty():
+		changed.emit()
+	return out
 
 
 func _set_dye(on: String, dye: String) -> void:
@@ -403,9 +481,9 @@ func room_for(id: String) -> int:
 
 ## Takes up to `n` of item `id` out of the bag, from the last stacks first, never a
 ## chest with things in it; returns how many were taken. With `took` (an Array) each
-## part taken is noted in it as [id, count, worn, quality], so what wears or spoils can be
-## given back as it was (a craft cancelled, CraftQueue), and what is made of it gets its
-## quality (Workshop).
+## part taken is noted in it as [id, count, worn, quality], with its text after them where it
+## has one, so what wears, spoils, is dyed or carries its maker's name can be given back as it
+## was (a craft cancelled, CraftQueue), and what is made of it gets its quality (Workshop).
 func remove(id: String, n: int, took: Variant = null) -> int:
 	if endless:
 		return _spent(id, n, took)
@@ -415,7 +493,7 @@ func remove(id: String, n: int, took: Variant = null) -> int:
 		if left > 0 and s != null and s[0] == id and held(s) == null and not works.has(i):
 			var k := mini(left, s[1])
 			if took is Array and k > 0:
-				took.append([id, k, _worn(s), quality(s)])
+				took.append(_part(s, k))
 			s[1] -= k
 			left -= k
 			if s[1] == 0:
@@ -434,7 +512,7 @@ func _spent(id: String, n: int, took: Variant) -> int:
 		if left > 0 and s != null and s[0] == id and held(s) == null and not works.has(i):
 			var k := mini(left, s[1])
 			if took is Array and k > 0:
-				took.append([id, k, _worn(s), quality(s)])
+				took.append(_part(s, k))
 			left -= k
 	return n - left
 
@@ -536,28 +614,111 @@ func move_all(to, from := 0, keep := -1) -> int:
 	return move_all_to([to], from, keep)
 
 
-## move_all into bags `bags` in turn, each slot as move_slot_to puts it.
-func move_all_to(bags: Array, from := 0, keep := -1) -> int:
+## move_all into bags `bags` in turn, each slot as move_slot_to puts it; things of the ids `stay` (the player's
+## favourites) are left where they are.
+func move_all_to(bags: Array, from := 0, keep := -1, stay := []) -> int:
 	# A slot counted from the end (a negative number) is the same slot twice: never.
 	from = clampi(from, 0, slots.size())
 	var n := 0
 	for i in range(from, slots.size()):
-		if i != keep and i < slots.size():
+		if i != keep and i < slots.size() and not (slots[i] != null and stay.has(slots[i][0])):
 			n += move_slot_to(i, bags)
 	return n
 
 
-## Ways to sort a bag (see sort), with their names for the window.
-const SORTS := {"kind": "[by_kind]", "weight": "[by_weight]"}
+## What lies in bag `b`: the ids, as a set; how many stacks there are of each kind (Items.category); how many in all.
+static func _lying(b) -> Array:
+	var ids := {}
+	var kinds := {}
+	var n := 0
+	for s in b.slots:
+		if s != null:
+			var kind: int = _place_of(s[0])[0]
+			ids[s[0]] = true
+			kinds[kind] = kinds.get(kind, 0) + 1
+			n += 1
+	return [ids, kinds, n]
+
+
+## Bags `bags` (nearest first; `lying`: what lies in each, _lying) in the order a stack of item `id` tries them: those
+## where the same thing lies; those with things of its kind, the one most given over to the kind first (its stacks there
+## by their share of the bag: a chest of food comes before a larger heap of all sorts, and both before a chest with one
+## berry in it); the others. Of alike ones the nearest first.
+static func _way(id: String, bags: Array, lying: Array) -> Array:
+	var kind: int = _place_of(id)[0]
+	var keys := []
+	for k in bags.size():
+		var same: bool = lying[k][0].has(id)
+		var n: int = lying[k][1].get(kind, 0)
+		keys.append([0 if same else 1, 0.0 if same or n == 0 else -float(n * n) / lying[k][2], k])
+	keys.sort()
+	return keys.map(func(key: Array) -> Variant: return bags[key[-1]])
+
+
+## Whether slot `i` may go when the bag is spread over the chests near (spread_to): not a thing of `stay` (the player's
+## favourites), a bag or chest with things in it, which goes into no chest, nor a tool (the bag's kind "tools",
+## Items.category) but with `tools` (the lock is off: everything goes).
+func spreads(i: int, stay := [], tools := false) -> bool:
+	var s = slots[i] if i >= 0 and i < slots.size() else null
+	return s != null and held(s) == null and not works.has(i) and not stay.has(s[0]) \
+		and (tools or Items.category(s[0]) != "tools")
+
+
+## The ids of the things of slots `from` on that may go so (spreads), as a set.
+func going(from := 0, stay := [], tools := false) -> Dictionary:
+	var out := {}
+	for i in range(clampi(from, 0, slots.size()), slots.size()):
+		if slots[i] != null and not out.has(slots[i][0]) and spreads(i, stay, tools):
+			out[slots[i][0]] = true
+	return out
+
+
+## Whether any of the things `ids` (a set, as `going` gives it) lies in the bag.
+func has_any(ids: Dictionary) -> bool:
+	return slots.any(func(s) -> bool: return s != null and ids.has(s[0]))
+
+
+## Spreads the stacks of slots `from` on over bags `bags`, the ordinary chests near, nearest first (Requests
+## BAG_SPREAD, decision 236): each that may go (spreads) to its like, what has none to things of its kind, and the rest
+## into the nearest chest with room (_way), everywhere onto the stacks of the same thing and then into the free slots;
+## what finds no room in one goes on into the next. With `alike` only what lies in `bags` already goes, the rest stays
+## (into one store, named by the player). Returns [what went, item id -> how many; the ids of which some found no room].
+func spread_to(bags: Array, from := 0, stay := [], tools := false, alike := false) -> Array:
+	var went := {}
+	var left := []
+	# As the chests are before anything goes, so that a thing's place is the same to the end.
+	var lying := bags.map(_lying)
+	var ways := {}
+	for i in range(clampi(from, 0, slots.size()), slots.size()):
+		if not spreads(i, stay, tools):
+			continue
+		var id: String = slots[i][0]
+		if not ways.has(id):
+			ways[id] = [] if alike and not lying.any(func(l: Array) -> bool: return l[0].has(id)) else _way(id, bags, lying)
+		if ways[id].is_empty():
+			continue
+		for b in ways[id]:
+			var n := move_slot(i, b)
+			if n > 0:
+				went[id] = went.get(id, 0) + n
+			if slots[i] == null:
+				break
+		if slots[i] != null and not left.has(id):
+			left.append(id)
+	return [went, left]
+
+
+## Ways to sort a bag (see sort), with their names for the window, in the order its switch goes round.
+const SORTS := Choices.SORTS
 const FAVOURITES_MAX := Choices.FAVOURITES_MAX
 
 
-## Puts the stacks of slots `from` on in order `by` (a key of SORTS): by kind (see
-## Items.category, then the order of the data files) or heaviest stack first; stacks
-## of one item are topped up first (a slot that keeps more than a count, a worn tool,
-## moves whole) and the empty slots go last. The slots before `from` (the
-## hotbar row) stay as they are. Stacks of the ids in `first` (the player's favourites) come before the rest,
-## sorted the same way among themselves.
+## Puts the stacks of slots `from` on in order `by` (a key of SORTS, _rank): by kind (see
+## Items.category, then the order of the data files), the heaviest, the best, the largest or the soonest to spoil or
+## break first; stacks of one item are topped up first (a slot that keeps more than a count, a worn tool,
+## moves whole, and so does what never stacks: two axes keep each its own quality) and the empty slots go last.
+## The slots before `from` (the hotbar row) stay as they are. Stacks of the ids in `first` (the player's favourites)
+## come before the rest, sorted the same way among themselves.
 func sort(by: String, from := 0, first: Array = []) -> void:
 	# A slot counted from the end (a negative number) would be counted twice: never.
 	from = clampi(from, 0, slots.size())
@@ -571,7 +732,7 @@ func sort(by: String, from := 0, first: Array = []) -> void:
 		if s == null or pinned.has(i):
 			continue
 		# A worn tool (or a chest with things, food going off, a sign with words) stays whole.
-		if _worn(s) != 0 or held(s) != null or text_of(s) != "":
+		if _worn(s) != 0 or held(s) != null or text_of(s) != "" or Items.stack_size(s[0]) <= 1:
 			stacks.append(s)
 		else:
 			var had: int = counts.get(s[0], 0)
@@ -583,40 +744,63 @@ func sort(by: String, from := 0, first: Array = []) -> void:
 		while left > 0:
 			stacks.append(stack(id, mini(left, size), 0, null, qualities[id]))
 			left -= size
-	var order := Items.CATEGORIES.keys()
-	stacks.sort_custom(func(a: Array, b: Array) -> bool:
-		var fa := first.has(a[0])
-		if fa != first.has(b[0]):
-			return fa
-		if by == "weight":
-			var wa := stack_weight(a)
-			var wb := stack_weight(b)
-			if wa != wb:
-				return wa > wb
-		else:
-			var ka: int = order.find(Items.category(a[0]))
-			var kb: int = order.find(Items.category(b[0]))
-			if ka != kb:
-				return ka < kb
-		if a[0] != b[0] and Items.is_dye(a[0]) and Items.is_dye(b[0]):
-			return Picture.rank(a[0]) < Picture.rank(b[0])
-		var ia: int = Items.IDS.find(a[0])
-		var ib: int = Items.IDS.find(b[0])
-		if ia != ib:
-			return ia < ib
-		# One item: fuller stacks first, then the less worn.
-		if a[1] != b[1]:
-			return a[1] > b[1]
-		return _worn(a) < _worn(b))
+	# Each stack's place told by a list of numbers worked out once and compared by the engine (~3 ms of a PC for a bag of
+	# 336 stacks; looked up at every comparison, ~18).
+	var keys := []
+	for i in stacks.size():
+		var s: Array = stacks[i]
+		var p := _place_of(s[0])
+		# One item: fuller stacks first, then the less worn (and ground), then the better.
+		keys.append([0 if first.has(s[0]) else 1, -_rank(by, s), p[0], p[1], p[2], p[3], -int(s[1]), _worn(s) + ground_of(s), -quality(s), i])
+	keys.sort()
 	var before := slots.slice(from)
 	var k := 0
 	for i in range(from, slots.size()):
 		if pinned.has(i):
 			continue
-		slots[i] = stacks[k] if k < stacks.size() else null
+		slots[i] = stacks[keys[k][-1]] if k < keys.size() else null
 		k += 1
 	if slots.slice(from) != before:
 		changed.emit()
+
+
+## Where stack `s` stands in order `by` (a key of SORTS), the larger the sooner; by kind all stand alike.
+static func _rank(by: String, s: Array) -> float:
+	match by:
+		"weight":
+			return stack_weight(s)
+		"quality":
+			return quality(s)
+		"count":
+			return s[1]
+		"life":
+			# What spoils or wears by how little of it is left, before what does neither.
+			var lasts: float = ROTTEN if Items.spoils(s[0]) > 0.0 else float(whole_of(s))
+			return clampf((_worn(s) + ground_of(s)) / lasts, 0.0, 1.0) if lasts > 0.0 else -1.0
+	return 0.0
+
+
+## Where item `id` stands in a sort by kind: its category, its place in the data files (the dyes together, where the
+## first of them is, in the palette's order), and its own place there. Worked out once an item.
+static func _place_of(id: String) -> Array:
+	if not is_same(_places_for, Items.BY_ID):
+		_places_for = Items.BY_ID
+		_places = {}
+		_first_dye = -1
+	if not _places.has(id):
+		var at := Items.IDS.find(id)
+		var dye := Items.is_dye(id)
+		if dye and _first_dye < 0:
+			# Looked for only once there is a dye to place: over a millisecond of a PC.
+			_first_dye = Array(Items.IDS).find_custom(Items.is_dye)
+		_places[id] = [Items.CATEGORIES.keys().find(Items.category(id)), _first_dye if dye else at, Picture.rank(id) if dye else 0.0, at]
+	return _places[id]
+
+
+## What _place_of worked out, for the items loaded then (Items.BY_ID), and the first dye among them.
+static var _places := {}
+static var _places_for: Variant = null
+static var _first_dye := -1
 
 
 ## Puts the stack of slot `i` into slot `j` of bag `to` (this bag or another, a
@@ -779,7 +963,7 @@ func close(k: int, bag) -> void:
 	var s = slots[k] if k >= 0 and k < slots.size() else null
 	if s == null or room_of(s[0]) <= 0:
 		return
-	var now: Array = stack(s[0], 1, _worn(s), bag.to_dict() if not bag.is_empty() else null, quality(s))
+	var now: Array = stack(s[0], 1, _worn(s), bag.to_dict() if not bag.is_empty() else null, quality(s), text_of(s))
 	if str(now) != str(s):
 		slots[k] = now
 		changed.emit()
@@ -795,23 +979,40 @@ func freshness(i: int) -> float:
 
 
 ## How much is left of the tool in slot `i` before it breaks, 1 (whole) .. 0 (about to
-## break), by its swings at its own quality (Quality.durability); -1 for what does not wear,
-## and for a tool not used yet (only a worn one shows a strip).
+## break), by its swings at its own quality (Quality.durability), what is ground off it gone
+## (ground_share); -1 for what does not wear, and for a tool not used yet (only a worn or a
+## ground one shows a strip).
 func durability_left(i: int) -> float:
 	var s = slots[i] if i >= 0 and i < slots.size() else null
-	if s == null or _worn(s) <= 0:
+	if s == null or _worn(s) <= 0 and ground_of(s) == 0:
 		return -1.0
-	var lasts := Quality.durability(Items.get_item(s[0]).get("durability", 0), quality(s))
-	if lasts <= 0:
+	var whole := whole_of(s)
+	if whole <= 0:
 		return -1.0
-	return clampf(1.0 - float(_worn(s)) / lasts, 0.0, 1.0)
+	return clampf(1.0 - float(maxi(0, _worn(s)) + ground_of(s)) / whole, 0.0, 1.0)
+
+
+## How much of the tool in slot `i` a whetstone has ground off for good, 0..1 of a new one.
+func ground_share(i: int) -> float:
+	var s = slots[i] if i >= 0 and i < slots.size() else null
+	return float(ground_of(s)) / whole_of(s) if s != null and ground_of(s) > 0 else 0.0
+
+
+## The same of the tool `id` that wears next (next_of).
+func ground_share_of(id: String) -> float:
+	return ground_share(next_of(id))
 
 
 ## How much is left of the most worn tool `id` in the bag, the one wear_tool wears next
 ## (durability_left); -1 for none worn.
 func durability_left_of(id: String) -> float:
+	return durability_left(next_of(id))
+
+
+## The slot of the tool `id` in the bag that wears next (wear_tool), -1 with none there.
+func next_of(id: String) -> int:
 	var order := _wear_order(id)
-	return durability_left(order[0]) if not order.is_empty() else -1.0
+	return order[0] if not order.is_empty() else -1
 
 
 ## How fast food spoils in winter, and under a roof (a cellar, a cave, a house), as a
@@ -919,7 +1120,7 @@ func ferment(days: float) -> bool:
 
 
 ## How far what lies in slot `i` has fermented, 0 (just set) .. 1 (ready), in a store
-## that brews; -1 for what does not ferment there.
+## that brews, or how far the work in it has gone (works); -1 for neither.
 func brewing(i: int) -> float:
 	if works.has(i) and slots[i] != null:
 		return clampf(float(_worn(slots[i])) / ROTTEN, 0.0, 1.0)
@@ -931,42 +1132,88 @@ func brewing(i: int) -> float:
 
 ## The game days the work left in slot `i` still takes (works); 0 for a slot with none.
 func work_left(i: int) -> float:
-	return float(works[i]) * (1.0 - brewing(i)) if works.has(i) and slots[i] != null else 0.0
+	return float(works[i].days) * (1.0 - brewing(i)) if works.has(i) and slots[i] != null else 0.0
 
 
-## Leaves the work of making `n` of item `id` of quality `q` (dyed with `dye`, "" none) in
-## this store, `days` of game time long (Workshop.leave): in free slots, a stack size at
-## most each, not ready until then (works). Returns how many went in (fewer with no slot free).
-func add_work(id: String, n: int, days: float, q := NORMAL, dye := "") -> int:
-	var left := n
-	var size := Items.stack_size(id)
-	for i in slots.size():
-		if left > 0 and slots[i] == null:
-			var k := mini(left, size)
-			slots[i] = stack(id, k, 0, null, q, dye)
-			works[i] = maxf(days, 0.0)
-			left -= k
-	if left < n:
+## What comes of the work in slot `i`: [item id, how many], without what comes by chance; [] for a slot with none.
+func made_of(i: int) -> Array:
+	if not works.has(i) or slots[i] == null:
+		return []
+	var gives: Array = works[i].get("gives", [])
+	return [gives[0][0], int(gives[0][1]) * int(works[i].times)] if not gives.is_empty() else [slots[i][0], slots[i][1]]
+
+
+## Lays stack `s` into slot `i` as work `work` (see works), `done` of the way (0..1) behind it.
+func lay_work(i: int, s: Array, work: Dictionary, done := 0.0) -> void:
+	works[i] = work
+	slots[i] = stack(s[0], s[1], clampi(roundi(done * ROTTEN), 0, ROTTEN - 1), null, quality(s), text_of(s))
+	changed.emit()
+
+
+## The stacks that went into the work of slot `i` (slot arrays, what lies in the slot first, worn or gone off as it was):
+## what taking it back gives; [] for a slot with none, and for one of an older save, which holds what it makes.
+func work_stacks(i: int) -> Array:
+	if not works.has(i) or slots[i] == null or works[i].get("gives", []).is_empty():
+		return []
+	var w: Dictionary = works[i]
+	var s: Array = slots[i]
+	var out := [stack(s[0], s[1], int(w.get("was", 0)), null, quality(s), text_of(s))]
+	for t: Array in w.get("with", []):
+		out.append(stack(t[0], t[1], worn_of(t), null, took_quality(t)))
+	return out
+
+
+## Takes the work of slot `i` out unfinished; returns what went into it (work_stacks).
+func take_work(i: int) -> Array:
+	var out := work_stacks(i)
+	if not out.is_empty():
+		works.erase(i)
+		slots[i] = null
 		changed.emit()
-	return n - left
+	return out
 
 
-## How many slots stacks of `got` (item id -> how many) take (a stack size of each at most).
-static func slots_for(got: Dictionary) -> int:
-	var n := 0
-	for id: String in got:
-		n += ceili(float(got[id]) / maxi(1, Items.stack_size(id)))
-	return n
+## Slots `i` and `j` of this store change places, the works in them too.
+func swap_works(i: int, j: int) -> void:
+	var a = works.get(i)
+	var b = works.get(j)
+	works.erase(i)
+	works.erase(j)
+	if a != null:
+		works[j] = a
+	if b != null:
+		works[i] = b
+	var s = slots[i]
+	slots[i] = slots[j]
+	slots[j] = s
+	changed.emit()
+
+
+## Whether all of stacks `stacks` (slot arrays) find room in this bag.
+func takes_all(stacks: Array) -> bool:
+	var trial = get_script().new(slots.size())
+	trial.slots = slots.duplicate(true)
+	trial.works = works
+	trial.nests = nests
+	return stacks.all(func(s: Array) -> bool: return trial.add_stack(s) == int(s[1]))
+
+
+## Puts stack `s` (a slot array) into the bag as `add` does; returns how many of it went in.
+func add_stack(s: Array) -> int:
+	return add(s[0], s[1], _worn(s), held(s), quality(s), text_of(s))
 
 
 ## Lets `days` of game time go by on the works in this store (works): each slot's age goes
-## its share of the days its work takes, and a work at the end is ready: a stack like any
-## other, fresh. True when anything was told (changed).
+## its share of the days its work takes, and a work at the end is done (_done).
+## True when anything was told (changed).
 func work(days: float) -> bool:
 	if works.is_empty():
 		return false
 	_work_carry += days
-	if _work_carry < SPOIL_STEP:
+	var least := SPOIL_STEP
+	for w: Dictionary in works.values():
+		least = minf(least, float(w.days) / WORK_PARTS)
+	if _work_carry < least:
 		return false
 	var step := _work_carry
 	_work_carry = 0.0
@@ -976,12 +1223,11 @@ func work(days: float) -> bool:
 		if s == null:
 			works.erase(i)
 			continue
-		var takes: float = works[i]
+		var takes := float(works[i].days)
 		var was := _worn(s)
 		var age := ROTTEN if takes <= 0.0 else mini(ROTTEN, was + maxi(1, roundi(step / takes * ROTTEN)))
 		if age >= ROTTEN:
-			works.erase(i)
-			slots[i] = stack(s[0], s[1], 0, null, quality(s), text_of(s))
+			_done(i)
 			told = true
 		else:
 			slots[i] = stack(s[0], s[1], age, null, quality(s), text_of(s))
@@ -990,6 +1236,70 @@ func work(days: float) -> bool:
 	if told:
 		changed.emit()
 	return told
+
+
+## The work in slot `i` is done: what comes of it lies there, fresh, a full stack at most; what more there is and what
+## comes besides goes into the other slots, and what finds no room there is spilt (take_spilt). Its maker is owed the
+## points (finished).
+func _done(i: int) -> void:
+	var w: Dictionary = works[i]
+	var s: Array = slots[i]
+	works.erase(i)
+	var gives: Array = w.get("gives", [])
+	if gives.is_empty():
+		slots[i] = stack(s[0], s[1], 0, null, quality(s), text_of(s))
+		return
+	var got := {}
+	for g: Array in gives:
+		var times := int(w.times)
+		if float(g[2]) < 1.0:
+			times = range(times).reduce(func(n: int, _k: int) -> int: return n + int(Dice.unit() < float(g[2])), 0)
+		got[g[0]] = int(got.get(g[0], 0)) + int(g[1]) * times
+	slots[i] = null
+	# A vessel comes with the water it was left (StationLoads._gives).
+	var worn: int = gives[0][3] if gives[0].size() > 3 else 0
+	for id: String in got:
+		var text: String = w.get("text", "") if id == gives[0][0] else ""
+		# Better than the best of materials only the thing itself comes out of a master's hand (Mastery).
+		var q := int(w.q) if id == gives[0][0] else mini(int(w.q), Quality.MAX)
+		var less := worn if id == gives[0][0] else 0
+		var n: int = got[id]
+		if slots[i] == null and id == gives[0][0]:
+			var k := mini(n, Items.stack_size(id))
+			slots[i] = stack(id, k, less, null, q, text)
+			n -= k
+		if n > 0:
+			var left := n - add(id, n, less, null, q, text)
+			if left > 0:
+				_spilt.append(stack(id, left, less, null, q, text))
+	if w.get("recipe", "") != "":
+		_owe(int(w.get("by", 0)), w.recipe, int(w.times))
+
+
+## The points of recipe `recipe` made `times` times are owed to player `by` (finished).
+func _owe(by: int, recipe: String, times: int) -> void:
+	for f: Array in finished:
+		if f[0] == by and f[1] == recipe:
+			f[2] += times
+			return
+	finished.append([by, recipe, times])
+	if finished.size() > FINISHED_MOST:
+		finished.pop_front()
+
+
+## The makers still owed for the works done are those of `owed` (finished) from now on, the others have had their points: a
+## save is told of it (stamp), or they would have them again after it is read.
+func paid(owed: Array) -> void:
+	if owed.size() != finished.size():
+		stamp += 1
+	finished = owed
+
+
+## What the works done found no slot for, stacks, and no longer kept here: they lie on the ground by the station.
+func take_spilt() -> Array:
+	var out := _spilt
+	_spilt = []
+	return out
 
 
 func _bump() -> void:
@@ -1001,8 +1311,8 @@ static func _worn(s: Array) -> int:
 
 
 ## One swing of tool `id` that lasts `durability` swings at the normal quality (more or
-## fewer at its own, Quality.durability): the most worn such tool in the bag wears (past
-## the first `skip` of them); true when it broke and is gone. One
+## fewer at its own, Quality.durability, less what is ground off it): the most worn such
+## tool in the bag wears (past the first `skip` of them); true when it broke and is gone. One
 ## worn out of a stack goes to a slot of its own, so the worn ones lie
 ## apart from the new; with no slot free the stack keeps the wear of the one in use.
 func wear_tool(id: String, durability: int, skip := 0) -> bool:
@@ -1015,47 +1325,50 @@ func wear_tool(id: String, durability: int, skip := 0) -> bool:
 			continue
 		var w := _worn(s) + 1
 		var q := quality(s)
-		var lasts := Quality.durability(durability, q)
+		var lasts := Quality.durability(durability, q) - ground_of(s)
 		var free := slots.find(null)
+		# Its text goes on with it: who made it, what is ground off it.
 		if s[1] > 1 and free >= 0:
-			slots[i] = stack(id, s[1] - 1, _worn(s), null, q)
+			slots[i] = stack(id, s[1] - 1, _worn(s), null, q, text_of(s))
 			if w >= lasts:
 				changed.emit()
 				return true
-			slots[free] = stack(id, 1, w, null, q)
+			slots[free] = stack(id, 1, w, null, q, text_of(s))
 		elif w >= lasts:
 			take_slot(i, 1)
 			if slots[i] != null:
-				slots[i] = stack(id, slots[i][1], 0, null, q)
+				slots[i] = stack(id, slots[i][1], 0, null, q, text_of(s))
 			return true
 		else:
-			slots[i] = stack(id, s[1], w, null, q)
+			slots[i] = stack(id, s[1], w, null, q, text_of(s))
 		changed.emit()
 		return false
 	return false
 
 
-## The order wear_tool wears the stacks of `id` in: the most worn first.
+## The order wear_tool wears the stacks of `id` in: the one with the least left first (the most
+## worn, what is ground off it counted).
 func _wear_order(id: String) -> Array:
 	var at := []
 	for i in slots.size():
 		if slots[i] != null and slots[i][0] == id and not works.has(i):
 			at.append(i)
 	at.sort_custom(func(a: int, b: int) -> bool:
-		return _worn(slots[a]) > _worn(slots[b]) or _worn(slots[a]) == _worn(slots[b]) and a < b)
+		var gone_a := _worn(slots[a]) + ground_of(slots[a])
+		var gone_b := _worn(slots[b]) + ground_of(slots[b])
+		return gone_a > gone_b or gone_a == gone_b and a < b)
 	return at
 
 
 ## The quality of tool `id` in use: of the stack that wears first (see wear_tool).
 func tool_quality(id: String) -> int:
-	var at := _wear_order(id)
-	return NORMAL if at.is_empty() else quality(slots[at[0]])
+	return quality_at(next_of(id))
 
 
 ## Who made tool `id` in use (Marks): of the stack that wears first, "" for none.
 func tool_maker(id: String) -> String:
-	var at := _wear_order(id)
-	return "" if at.is_empty() else maker_of(slots[at[0]])
+	var at := next_of(id)
+	return "" if at < 0 else maker_of(slots[at])
 
 
 ## The thing in slot `i` (one that can be dyed, Items.dyeable) dyed with dye `dye` ("":
@@ -1068,11 +1381,19 @@ func set_dye(i: int, dye: String) -> void:
 	changed.emit()
 
 
-## The tool in slot `i` is as good as new.
+## The tool in slot `i` is as good as new: what was ground off it comes back too.
 func mend(i: int) -> void:
 	var s = slots[i]
+	if s != null and (_worn(s) > 0 or ground_of(s) > 0):
+		slots[i] = stack(s[0], s[1], 0, null, quality(s), Marks.join(s[0], Marks.own(text_of(s)), maker_of(s)))
+		changed.emit()
+
+
+## The worn tool in slot `i` is keen again, with `off` more of its strokes ground off for good (Whetstone).
+func sharpen(i: int, off: int) -> void:
+	var s = slots[i]
 	if s != null and _worn(s) > 0:
-		slots[i] = stack(s[0], s[1], 0, null, quality(s), text_of(s))
+		slots[i] = stack(s[0], s[1], 0, null, quality(s), Marks.join(s[0], Marks.own(text_of(s)), maker_of(s), ground_of(s) + off))
 		changed.emit()
 
 
@@ -1089,6 +1410,8 @@ func count(id: String) -> int:
 ## what is worn stays on, user's pick 2026-12-13).
 func take_all() -> Array:
 	var out := []
+	for i: int in works.keys():
+		out.append_array(take_work(i))
 	for i in slots.size():
 		if slots[i] != null:
 			out.append(slots[i])
@@ -1193,21 +1516,28 @@ static func _read(id: String, s: Array) -> Array:
 	var w: int = int(s[2]) if s.size() >= 3 and (s[2] is int or s[2] is float) and keeps_wear(id) else 0
 	var inside: Variant = s[3] if s.size() >= 4 and s[3] is Dictionary else null
 	var q: int = int(s[4]) if s.size() >= 5 and (s[4] is int or s[4] is float) else NORMAL
-	var text: String = text_of(s).left(TEXT_MOST)
-	# A marked thing keeps its maker's name (Marks), cleaned; nothing else keeps the mark.
+	var text := read_text(id, text_of(s), q)
+	# An id the game no longer has, paid back in what it was made of (Items.canon_count).
+	# (A stack grown so is never more than one slot holds.)
+	var n := 1 if inside != null else int(s[1])
+	var paid := Items.canon_count(str(s[0]), n)
+	return stack(id, mini(paid, maxi(n, Items.stack_size(id))), w, inside, q, text)
+
+
+## The text `text` item `id` of quality `q` has in a save (or in to_dict data), as a slot keeps it.
+static func read_text(id: String, text: String, q := NORMAL) -> String:
+	text = text.left(TEXT_MOST)
+	# A marked thing keeps its maker's name (Marks), cleaned; nothing else keeps the mark. A tool keeps what is ground
+	# off it, never more than it has (ground_of).
 	var by := Marks.maker(text)
+	var off := mini(Marks.ground(text), maxi(0, Quality.durability(int(Items.get_item(id).get("durability", 0)), q) - 1))
 	text = Marks.own(text)
 	# A dyed thing keeps a dye there is; a dye gone from the game leaves its own colours.
 	if text != "" and Items.dyeable(id) and not Items.is_dye(Items.canon(text)):
 		text = ""
 	elif text != "" and Items.dyeable(id):
 		text = Items.get_item(Items.canon(text)).id
-	text = Marks.join(id, text, by)
-	# An id the game no longer has, paid back in what it was made of (Items.canon_count).
-	# (A stack grown so is never more than one slot holds.)
-	var n := 1 if inside != null else int(s[1])
-	var paid := Items.canon_count(str(s[0]), n)
-	return stack(id, mini(paid, maxi(n, Items.stack_size(id))), w, inside, q, text)
+	return Marks.join(id, text, by, off)
 
 
 ## The bag as plain data for a save or the network: {"slots": [[id, count] or null...]},
@@ -1230,11 +1560,66 @@ func to_dict() -> Dictionary:
 	if grown > 0:
 		d.grown = grown
 	if not works.is_empty():
-		var w := []
-		for i: int in works:
-			w.append([i, works[i]])
-		d.works = w
+		d.works = works.keys().map(func(i: int) -> Array: return _work_out(i))
+	if not finished.is_empty():
+		d.finished = finished.duplicate(true)
+	if not last_made.is_empty():
+		d.last_made = last_made.duplicate()
 	return d
+
+
+## `d` (to_dict) as the players near a store are told it: not whose the works in it are and whose mark what they make will
+## bear, nor who is owed for those done.
+static func nameless(d: Dictionary) -> Dictionary:
+	d.erase("finished")
+	for w: Array in d.get("works", []):
+		if w.size() > 9:
+			w[8] = ""
+			w[9] = -1
+	for s: Variant in d.slots:
+		if s != null and s.size() > 3 and s[3] is Dictionary:
+			nameless(s[3])
+	return d
+
+
+## The work in slot `i` as to_dict writes it: [slot, days, recipe, times, gives, with, was, quality, text, by], one of an
+## older save as it was, [slot, days].
+func _work_out(i: int) -> Array:
+	var w: Dictionary = works[i]
+	if w.get("gives", []).is_empty():
+		return [i, w.days]
+	return [i, w.days, w.recipe, w.times, w.gives.duplicate(true), w.with.duplicate(true), w.was, w.q, w.text, w.by]
+
+
+## The work array `w` of a save or a message says (_work_out), {} for one that is none.
+static func _work_in(w: Array) -> Dictionary:
+	if not _number(w[1]):
+		return {}
+	var out := {"days": clampf(float(w[1]), 0.0, 1000.0)}
+	if w.size() == 2:
+		return out
+	if w.size() != 10 or not (w[2] is String and _number(w[3]) and w[4] is Array and w[5] is Array and _number(w[6])
+			and _number(w[7]) and w[8] is String and _number(w[9])):
+		return {}
+	var gives := []
+	for g: Variant in w[4]:
+		if g is Array and g.size() in [3, 4] and g[0] is String and Items.has(Items.canon(g[0])) and g.slice(1).all(_number):
+			gives.append([Items.get_item(Items.canon(g[0])).id, clampi(int(g[1]), 1, 1000), clampf(float(g[2]), 0.0, 1.0)])
+			if g.size() == 4:
+				gives[-1].append(clampi(int(g[3]), 0, ROTTEN))
+	var with := []
+	for t: Variant in w[5]:
+		if t is Array and t.size() == 4 and t[0] is String and Items.has(Items.canon(t[0])) and t.slice(1).all(_number):
+			with.append([Items.get_item(Items.canon(t[0])).id, clampi(int(t[1]), 1, 10000), clampi(int(t[2]), 0, ROTTEN),
+				clampi(int(t[3]), MIN_QUALITY, MAX_QUALITY)])
+	out.merge({"recipe": w[2].left(80), "times": clampi(int(w[3]), 1, 1000), "gives": gives, "with": with,
+		"was": clampi(int(w[6]), 0, ROTTEN), "q": clampi(int(w[7]), MIN_QUALITY, MAX_QUALITY), "text": w[8].left(TEXT_MOST), "by": int(w[9])})
+	return out
+
+
+## Whether `v` of a save or a message is a number a rule may count with.
+static func _number(v: Variant) -> bool:
+	return (v is int or v is float) and is_finite(float(v))
 
 
 ## Fills the bag from to_dict() data; unknown items are left out.
@@ -1271,15 +1656,29 @@ func from_dict(d: Dictionary) -> void:
 	works = {}
 	if d.get("works") is Array:
 		for w: Variant in d.works:
-			if w is Array and w.size() == 2 and (w[0] is int or w[0] is float) and (w[1] is int or w[1] is float) \
-					and is_finite(float(w[1])) and int(w[0]) >= 0 and int(w[0]) < slots.size() and slots[int(w[0])] != null:
-				var k := int(w[0])
-				works[k] = clampf(float(w[1]), 0.0, 1000.0)
-				# Its age is how far the work has gone, whatever the thing keeps of its own (_read).
-				var at: Array = slots[k]
-				var age: Variant = saved[k][2] if saved[k].size() > 2 else 0
-				age = clampi(int(age), 0, ROTTEN - 1) if (age is int or age is float) and is_finite(float(age)) else 0
-				slots[k] = stack(at[0], at[1], age, null, quality(at), text_of(at))
+			if not (w is Array and w.size() >= 2 and _number(w[0]) and int(w[0]) >= 0 and int(w[0]) < slots.size() \
+					and slots[int(w[0])] != null):
+				continue
+			var k := int(w[0])
+			var work := _work_in(w)
+			if work.is_empty():
+				continue
+			works[k] = work
+			# Its age is how far the work has gone, whatever the thing keeps of its own (_read).
+			var at: Array = slots[k]
+			var age: Variant = saved[k][2] if saved[k].size() > 2 else 0
+			age = clampi(int(age), 0, ROTTEN - 1) if _number(age) else 0
+			slots[k] = stack(at[0], at[1], age, null, quality(at), text_of(at))
+	finished = []
+	if d.get("finished") is Array:
+		for f: Variant in d.finished.slice(0, FINISHED_MOST):
+			if f is Array and f.size() == 3 and _number(f[0]) and f[1] is String and _number(f[2]):
+				finished.append([int(f[0]), f[1], clampi(int(f[2]), 1, 1000)])
+	last_made = {}
+	if d.get("last_made") is Dictionary:
+		for id: Variant in d.last_made:
+			if id is String and Items.has(Items.canon(id)) and d.last_made[id] is String and last_made.size() < FINISHED_MOST:
+				last_made[Items.get_item(Items.canon(id)).id] = d.last_made[id]
 	if not d.get("gear_out", false):
 		_out_of_slots()
 	changed.emit()

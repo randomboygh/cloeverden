@@ -17,6 +17,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const CharacterLights := preload("res://src/shared/game/character_lights.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
+const WayBack := preload("res://src/client/view/way_back.gd")
 
 const FOLIAGE := [Vector3(0.96, 1.04, 0.84), Vector3(1.0, 1.0, 1.0), Vector3(2.2, 1.05, 0.55), Vector3(1.3, 0.9, 0.7)]
 const GRASS := [Vector3(0.95, 1.03, 0.86), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 0.9, 0.66), Vector3(0.9, 0.85, 0.72)]
@@ -366,6 +367,7 @@ static func give(mat: ShaderMaterial, name: StringName, value: Variant) -> void:
 
 func _init(g) -> void:
 	game = g
+	way_back = WayBack.new(g)
 
 
 ## Puts the environment and the sun into the scene, on the renderer `method`
@@ -749,7 +751,7 @@ func _update_light(delta: float, slow := true) -> void:
 ## `light`, see Character.light_held) lights as far as its `light` (two of them
 ## TWO_TORCHES farther) and flickers, and casts shadows; without one only a faint glow of GLOW_RANGE shows the player and the
 ## cells beside them, or the glow of a thing worn (Character.light_worn: a crystal pendant)
-## in its own colour as far as its `worn_light`.
+## in its own colour as far as its `worn_light`; in the first minutes after a death a soft light of their own (WayBack).
 func _update_torch(delta: float) -> void:
 	var player = game.player
 	# The darker round the player, the brighter: at night, deeper in a cave (lamp_gain).
@@ -758,6 +760,7 @@ func _update_torch(delta: float) -> void:
 	# (The fires near looked for only when it is dark at all: by day it is nothing.)
 	if dark > 0.0:
 		dark *= 1.0 - game.effects.torch_off(player.position)
+	var back := way_back.step(delta, dark)
 	var held: String = game.character.light_held() if game.character != null else ""
 	player.torch_lit = held != ""
 	# Fireflies in a jar held burned down to the empty jar: they fly off out of it.
@@ -798,6 +801,12 @@ func _update_torch(delta: float) -> void:
 			reach = PixelView.light_range(maxf(Items.worn_light(worn), GLOW_RANGE))
 			energy = WORN_ENERGY
 		var tint: Color = player.light_of(worn)
+		if back > 0.0:
+			# Come back from a death: the soft light of the first minutes, over the glow (WayBack). Its reach goes
+			# in steps as it goes out: each write re-pairs the light.
+			reach = maxf(reach, PixelView.light_range(snappedf(lerpf(GLOW_RANGE, WayBack.REACH, back), 0.25)))
+			energy = maxf(energy, lerpf(GLOW_ENERGY, WayBack.ENERGY, back))
+			tint = tint.lerp(WayBack.TINT, back)
 		if player.torch.light_color != tint:
 			player.torch.light_color = tint
 	PixelView.set_light_range(player.torch, reach)
@@ -813,6 +822,13 @@ func _update_torch(delta: float) -> void:
 
 ## The light held when the torch was last worked out (_update_torch).
 var _held := ""
+## The light and the sparks of the first minutes after a death.
+var way_back: WayBack
+
+
+## Holds them on whatever the game has, the sack at world point `to` (INF: let go): the benchmark, the pictures.
+func hold_way_back(to: Vector3) -> void:
+	way_back.pin = to
 
 
 ## The flames of the light held, where the hands hold them this frame (Player.flames_at).
@@ -900,7 +916,9 @@ var _light_view := Vector3(-0.4, 0.6, 0.7)
 
 ## Tells the interface where the light is (UiLight; it changes only by whole steps).
 func _aim_ui() -> void:
-	UiLight.aim(_light_view, to_sun.y, _ui_glow.x, _ui_glow.y > 0.5, _ui_glow.z > 0.5)
+	var over := Vector2(to_sun.x, to_sun.z)
+	UiLight.aim(Vector2(over.dot(PixelView.right), -over.dot(PixelView.up)), to_sun.y, _ui_glow.x, _ui_glow.y > 0.5,
+		_ui_glow.z > 0.5)
 
 
 ## Points the sun (or the moon) from `azimuth` degrees (0 = south, negative = east)

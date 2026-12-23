@@ -11,6 +11,7 @@ const AutoQuality := preload("res://src/client/view/auto_quality.gd")
 const FramePace := preload("res://src/client/view/frame_pace.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Others := preload("res://src/client/view/others.gd")
+const AimMarks := preload("res://src/client/view/aim_marks.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -149,6 +150,7 @@ class FakeHazeGame:
 func run() -> void:
 	_test_pixel_view()
 	_test_season_flowers()
+	_test_crops_stand()
 	_test_tracks()
 	_test_tracks_wash()
 	_test_chips()
@@ -163,8 +165,10 @@ func run() -> void:
 	_test_frame_pace()
 	_test_own_balloon()
 	_test_others_come_and_go()
+	_test_others_safe()
 	_test_names_hidden()
 	_test_global_textures()
+	_test_noise_texels()
 	_test_shadow_decoy()
 	_test_ever_light()
 	_test_night_mixes_later()
@@ -942,6 +946,41 @@ func _test_others_come_and_go() -> void:
 	others.free()
 
 
+## A figure of a sprite alone.
+class FakeDrawn extends Node3D:
+	var sprite := MeshInstance3D.new()
+
+	func _init() -> void:
+		add_child(sprite)
+
+
+## One nobody may hit now has a line round their figure for as long (it is seen on them in server_test); the outline of
+## the one a weapon is aimed at lets go of a figure freed.
+func _test_others_safe() -> void:
+	var others = Others.new()
+	var figure := FakeDrawn.new()
+	var one := {"figure": figure, "born": 1.0, "gone": INF, "safe": false, "contour": null}
+	others._draw_contour(one, 9.0)
+	_check(one.contour == null, "one who may be hit has no line")
+	one.safe = true
+	others._draw_contour(one, 9.0)
+	var line: MeshInstance3D = one.contour
+	_check(line != null and line.get_parent() == figure and not line.visible, "one nobody may hit has it, hidden with their figure")
+	others._draw_contour(one, 9.1)
+	_check(one.contour == line, "the same one from frame to frame")
+	one.safe = false
+	others._draw_contour(one, 9.2)
+	_check(one.contour == null, "it goes once they may be hit")
+	var marks := AimMarks.new()
+	marks.outline(figure.sprite)
+	_check(marks.outlined() == figure.sprite, "the one aimed at is outlined")
+	figure.free()
+	marks._process(0.02)
+	_check(marks.outlined() == null, "gone, no more")
+	marks.free()
+	others.free()
+
+
 ## The name of another player does not show, nor does a tap find them, while a roof, a wall or the ground hides them from
 ## the eye; a trunk or a post does not, nor the leaves of a crown near by; one's own team shows through all.
 func _test_names_hidden() -> void:
@@ -1014,6 +1053,23 @@ func _test_global_textures() -> void:
 		PixelTextures.forget()
 	_check(not PixelTextures._replaced.any(func(r: Array) -> bool: return r[0] == a),
 		"and goes %d scenes later" % (PixelTextures.HOLD_SCENES + 1))
+
+
+## The shaders' noise holds the four values they blend between in one texel (noise_at in noise.gdshaderinc, worked out
+## here the same way), and gives what the scripts read of it, also over the picture's edges and far off either way.
+func _test_noise_texels() -> void:
+	var img := PixelTextures.build_cloud_noise().get_image()
+	var worst := 0.0
+	for i in 400:
+		var uv := Vector2(sin(i * 12.9898), cos(i * 78.233)) * (1.0 if i < 200 else 90.0)
+		if i < 8:
+			uv = Vector2(i & 1, (i >> 1) & 1) + Vector2(0.001, -0.001) * (i - 4)
+		var p := uv * 128.0 - Vector2(0.5, 0.5)
+		var v := img.get_pixel(int(floor(p.x)) & 127, int(floor(p.y)) & 127)
+		p -= p.floor()
+		worst = maxf(worst, absf(lerpf(lerpf(v.r, v.g, p.x), lerpf(v.b, v.a, p.x), p.y) - Grass.cloud_sample(uv)))
+	_check(img.get_size() == Vector2i(128, 128) and worst < 0.004,
+		"a texel of the noise holds its neighbours' values too: %.4f off at most" % worst)
 
 
 ## The sun's decoy on the GPU renderers (Sky._decoy): a shadowed directional light that casts
@@ -1137,6 +1193,25 @@ func _test_season_flowers() -> void:
 		and is_equal_approx(SkyScript.flower_target(1, 0.0), 1.0)
 		and is_equal_approx(SkyScript.flower_target(1, 1.0), 2.0)
 		and is_equal_approx(SkyScript.flower_target(SkyScript.Clock.AUTUMN, 0.5), 2.0), "each season has its own flowers")
+
+
+## A crop's stages tell the grass shader how tall they are drawn, which are of straw the wind may lay and which may be a stage
+## behind (PixelTextures.crop_texel); one drawn two cells across and what is no crop tell nothing.
+func _test_crops_stand() -> void:
+	var frame := Image.create_empty(PixelTextures.PLANT_W, PixelTextures.PLANT_H, false, Image.FORMAT_RGBA8)
+	frame.fill_rect(Rect2i(3, 6, 4, PixelTextures.PLANT_H - 6), Color.GREEN)
+	_check(PixelTextures.crop_texel(frame, 1, 4, true) == Color(18.0 / 24.0, 0.0, 1.0), "a young stage: its height, and it may lag behind")
+	_check(PixelTextures.crop_texel(frame, 3, 4, true) == Color(18.0 / 24.0, 1.0, 0.0), "grown straw may lie laid over")
+	_check(PixelTextures.crop_texel(frame, 3, 4, false) == Color(18.0 / 24.0, 0.0, 0.0), "grown leaves may not")
+	var img: Image = PixelTextures.build_plants().get_image()
+	var wrong := []
+	for c: Dictionary in Plants.CUSTOM:
+		var tells: bool = c.kind == Plants.KINDS.CROP and int(c.get("across", 1)) == 1
+		for k in Plants.columns(c):
+			var t := img.get_pixelv(PixelTextures.plant_at(PixelTextures.PLANTS + c.first + k) + Vector2i(3, PixelTextures.PLANT_H))
+			if (t.r > 0.0) != tells:
+				wrong.append([c.id, k, t])
+	_check(wrong.is_empty(), "every stage of a crop tells its height, no other plant: %s" % [wrong.slice(0, 6)])
 
 
 ## The thin ice given way under the feet opens holes beside each other, drawn torn as one

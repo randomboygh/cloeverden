@@ -48,6 +48,9 @@ const PAGE := """
 static var path := "user://player.key"
 ## The pair made while the game runs: the player stays the same one where the file could not be written.
 static var _made: CryptoKey
+## The task of the worker thread making the pair (prepare), -1 for none, and what it made.
+static var _task := -1
+static var _coming: CryptoKey
 
 
 ## The device's key pair, made when there is none yet; null while the browser is making it (ask again the next frame).
@@ -64,6 +67,11 @@ static func mine() -> CryptoKey:
 			return null
 		if said != "none":
 			key = _of_text("-----BEGIN PRIVATE KEY-----\n%s\n-----END PRIVATE KEY-----\n" % said)
+	if key == null and _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		key = _coming
+		_coming = null
 	if key == null:
 		key = Seal.make_key()
 	_made = key
@@ -71,6 +79,26 @@ static func mine() -> CryptoKey:
 	if not _write(key):
 		Journal.error("net", "this device's key could not be written: servers will take the player for a new one after a restart")
 	return key
+
+
+## The device's key pair when it has one already, null when none was made yet.
+static func known() -> CryptoKey:
+	var key := _read()
+	return key if key != null else _made
+
+
+## Has the pair made by a worker thread when there is none yet, for a game that will want it (SaveGame); asked again it is
+## taken once made. Whether the device has it. A browser's page only makes it for a server joined (mine).
+static func prepare() -> bool:
+	if known() != null:
+		return true
+	if OS.has_feature("web"):
+		return false
+	if _task < 0:
+		# With a Crypto of its own: Seal's may be at work on the main thread.
+		_task = WorkerThreadPool.add_task(func() -> void: _coming = Crypto.new().generate_rsa(Seal.BITS), false, "the device's key")
+		return false
+	return WorkerThreadPool.is_task_completed(_task) and mine() != null
 
 
 static func _read() -> CryptoKey:

@@ -14,6 +14,7 @@ Russian copy: [NETWORK_SECURITY_RU.md](NETWORK_SECURITY_RU.md).
 | Time for the greeting | `HELLO_WAIT` 10 s | closing with code 4000 |
 | Silence after the greeting | `Protocol.DEAD_AFTER` 20 s (the client pings after 5 s of its own) | closing with code 4004, the character lingers; an entry `silent` |
 | Waiting to go out | `STREAM_ROOM` 256 KB; `BUFFER` 4 MB, `QUEUED_MAX` frames | above the room the world's stream waits; a frame not taken — closing with code 4005, the game joins again; an entry `slow` |
+| The question what the server is (`about`, asked instead of the greeting) | `ABOUT_ASKS` 12 per `ABOUT_WINDOW` 10 s from an address, `ABOUT_ASKS_LOCAL` 60 from this machine (a tunnel's all come from it) | closing with code 4000 `wait`, an entry `about`; the connection answered counts among those without a greeting until the asker closes it (`PENDING_PER_ADDRESS`, `HELLO_WAIT`). It tells anyone the name, the players' number, whether a password is asked, the version and the rules of fighting; never the world, who plays, the password or the message of the day |
 | Messages per second | `MSG_RATE` 300, in a burst up to `MSG_BURST` 600 | the extra ones are not read and counted (the count fades `FLOOD_FADE` ¼ of `MSG_RATE` a second, so a steady excess past about 375 a second is put out); at `FLOOD_KICK` 3 s worth of `MSG_RATE` counted (900) — disconnection, code 4003 (audit 2026-12-03 NET-109) |
 | The body's place (`input`) | `INPUT_RATE` 120, in a burst up to `INPUT_BURST` 240, apart from `MSG_RATE` | the extra ones are let go (a newer one follows), each counting `INPUT_REFUSED` ¼ towards `FLOOD_KICK`; never a request's room (the client sends at most one a 16 ms, audit 2026-12-03 NET-103); one longer than `INPUT_BYTES` 1 KB is counted as any message |
 | Work for one connection | `WORK_SHARE` ¼ of the server's time, `WORK_BURST` 0.25 s at once (`Server._take_in_turn`) | nothing is refused: its messages wait, in their order, and each is done with the hands as they were when it came (`Player.grip`); an `input` never waits (a place told late looks like a leap). At `WAITING_NOTED` 60 waiting an entry `load`; past `WAITING_MOST` 600 of them or `WAITING_BYTES` 1 MB it is a flood. What the others are told of such work is not limited by it: someone undoing and redoing whole blueprints within their share still sends each other player about 0.4 MB a second |
@@ -69,11 +70,15 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 |---|---|
 | `dig`, `place`, `front`, `gather`, `plant`, `plant_at`, `prop_put`, `light_put` | the reach of the tool or hand, land rights (for a thing — at each cell it fills and at its corner), strengths; the side of a block is one of the six (`_is_face`); **pace** — `paced`, no more than `WORK_AHEAD` 2 s of work ahead |
 | `eat`, `throw`, `wear`, `repair` | the cell's number within the bag's bounds |
-| `bag_put`, `bag_move`, `bag_all`, `sort`, `bag_destroy` | cells within bounds (and in `Inventory`), the chest (or a raft's or boat's cargo, named by its id as a String) within the hand's reach and by the right «chests», an open bag is not put into itself |
+| `sharpen` | the same, and that the bag holds a whetstone that takes the tool there and the tool needs it (`Whetstone.why_not`): each one wears the stone and grinds some of the tool off, so there is nothing to win by sending it fast |
+| `bag_put`, `bag_move`, `bag_all`, `sort`, `bag_destroy` | cells within bounds (and in `Inventory`), the chest (or a raft's or boat's cargo, named by its id as a String) within the hand's reach and by the right «chests», an open bag is not put into itself; into a station only by its recipes the player's own skills open (`StationLoads`), one lying in the bag takes nothing in |
+| `work_turn` | the cell of a station within the hand's reach and by the right «chests», a slot of it with work of this version in it, a recipe of that station made of the thing lying there and open to the player |
+| `bag_spread` | a slot (one counted from the end is the first), a list, of which at most `Inventory.FAVOURITES_MAX` strings are read (`bag_all`'s and `sort`'s favourites the same), and a bool; with no store named only the ordinary chests within the hand's reach and by the right «chests» get anything, one named is checked as `bag_put`'s |
 | `prop_take`, `prop_open`, `prop_destroy`, `lie_in`, `sit_on` | the thing within the hand's reach, land rights where it stands (`Placed.lets`: at each cell it fills, not only at the corner it is named by) |
 | `prop_move` | two cells and a turn 0..3; the thing within the hand's reach and `Placed.movable`, its new place within `Tools.PLACE_REACH` and free, land rights at both ends (at each cell it fills); a door, a window or a hatch only with the face's side −1..3 (`Placed.move_opening`; of three parts only its own cell and its turn + 2, a turn the other way round): land rights at its old cell and each new cell it cuts, the blocks it puts back paid by those it cut or the bag's, else ghost blocks (capped by `Plans.MAX_CELLS`); **pace** — `paced` |
 | `gesture` | the name is a string from `Gestures.LIST` or ""; changes nothing in the world |
 | `prop_ring` | the bell within the hand's reach, the right «doors»; not again while it sounds (`Placed.BELL_GAP` 2 s); at most `SPARING_TIMES` 6 per `SPARING_WINDOW` 2 s (`Requests.SPARING`) |
+| `prop_pluck` | an archery target (the arrows in it) or a cup of sap within the hand's reach; from a cup only the whole portions run into it, on another's land by the right «harvest»; **pace** — like the hands' work (`PACED`) |
 | `sign_write`, `sign_turn` | the sign within the hand's reach, the right «build»; the text is a string of no more than `Requests.SIGN_MAX` 600, the lines are cleaned by `Protocol.clean_text` and cut to the sign (`Placed.sign_text`); **pace** — like the hands' work (`PACED`) |
 | `mend` | a `Vector3i` cell that is cracked (`WorldData.is_cracked`), within `Tools.PLACE_REACH`, the right «build» (`Decay.mend`); free, nothing is taken or given; **pace** — like the hands' work (`PACED`) |
 | `prop_fire` | within reach; to put out — only by the right «build» on another's land |
@@ -86,7 +91,7 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 | `craft`, `craft_cancel`, `craft_pause` | the recipe is known, the station is near, the materials are there; the debit and the issue — whole; a cancel returns what was taken, as it was |
 | `craft_free` | only with the rule `free_items` (off by default, on a server — from its settings); the recipe's id is a string from the registry |
 | `give_all` | a bool; `true` only with the rule `free_items`, the bag at most `Inventory.MOST_GROWN` slots wider; `false` only narrows one's own bag |
-| `chat`, `team_chat` | `clean_text`, up to `CHAT_MAX` 160 characters, `CHAT_LINES` 5 per `CHAT_WINDOW` 8 s |
+| `chat`, `team_chat` | `clean_text`, up to `CHAT_MAX` 160 characters (a command, which begins with «/», `COMMAND_MAX` 400), `CHAT_LINES` 5 per `CHAT_WINDOW` 8 s |
 | `team_*`, `land_*`, `fight_brave` | the rules of `Teams`, `Territory`, `Fights` by the server's player number; `team_name`, `land_rights`, `land_color`, `gesture` and `prop_ring` at most `SPARING_TIMES` 6 per `SPARING_WINDOW` 2 s (`Requests.SPARING`, audit NET-3) |
 | `revive` | only the dead, only at their own points; where they fell only with the playtest switches (`may_cheat`, always in single player) |
 | `prepare` | the dead: as `revive` takes the point; the living: only with the playtest switches (`may_cheat`, always in one's own game), clamped as the cheat `at` |
@@ -213,15 +218,16 @@ the dark»).
 |---|---|
 | The ground, trees, what lies on it, cracks | the chunks of the player's zone, `Session.reach_for` their screen |
 | What a chest holds, whether a fire burns, a door is open, what lies on a table or is written in a note, book or picture, who made it | with the thing's chunk |
-| Where a thing stands, its turn, a sign's words | the player's own, their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last, from visit to visit (`Seen`) |
-| That somebody is about at a stranger's base: a thing set down or taken away, a chest opened, a book taken | with the thing's chunk |
+| Where a thing stands, its turn, a sign's words | the player's own (the host's from the time they played alone too, they have one number), their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last, from visit to visit (`Seen`) |
+| That somebody is about at a stranger's base: a thing set down or taken away, a chest opened, a book taken, a ball kicked | with the thing's chunk |
 | The land claimed and whose it is | the player's own and their team's everywhere; a stranger's with its chunk, kept as it was seen last |
 | Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |
 | A raft's or boat's place / its cargo | the player's own and their team's everywhere (whoever rowed it last), a stranger's with its chunk, kept as it was seen last / with the chunk it is in |
-| Animals | within the zone and one chunk more |
+| Animals | within the zone and one chunk more; a stranger's tame one that goes with them, only while they are known by name |
 | Other players | within `Session.ZONE`, the same for every screen; out of the light only as near as the sky's light lets see them (`Sight`: 10 cells on a night with no moon), and their name and number only when they would be known (4 cells there, else `PlayerLink._number` makes up a number); the team everywhere on the map |
 | Who hides behind a wall or a crown | told, as the view turns; only the game itself hides their name |
 | Whose a stranger's raft or boat is, where music in the dark is played | not told: `Vessels.ANOTHER`; about, by steps of `HEARD_STEP` (`music_at`) |
+| Who laid in what a kiln or a rack works on, and who is owed points for what is done there | not told, to anyone (`Inventory.nameless`) |
 
 The test is `tests/unit/far_world_test.gd`: a base full of secrets, a player far from it, and none of the secrets' names in
 anything the server sent. In `request_fuzz_test.gd` a stranger far off listens while thousands of requests are played: no
@@ -235,4 +241,5 @@ finds them by `Requests._told`.
 
 The engine's errors and the internal reasons do not go to the client: a refusal is `null`, `false` or `{}`, a
 refusal of the greeting — one of `WHY_*`, a disconnection — a short phrase and a code. The security log is
-only on the server ([ANTI_CHEAT.md](ANTI_CHEAT.md)).
+only on the server, and so are the journal of who killed whom and the players' numbers in fights
+([ANTI_CHEAT.md](ANTI_CHEAT.md)): no event carries them, the host reads them in the server's window or by a command.

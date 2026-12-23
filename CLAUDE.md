@@ -84,6 +84,10 @@ Every PR description has a Russian `Что нового [вид]: …` line and 
 change (kinds: new, improved, fixed, optimized, core): `.github/pull_request_template.md` has the format and
 how the version `<stage>.<PR>` and the changes list are built.
 
+Players are told what is planned in `ROADMAP.md`: a PR that finishes a line of it takes the line out. The README's
+news are written by `tools/doc_index.py` from `docs/WEEKLY_NEWS.md` (its header has the rules, the videos'
+too), never by hand.
+
 ## Reading cheaply
 
 Context is paid for at every later step: read only what the change reaches.
@@ -160,7 +164,8 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
   library; a picture or sound finished by hand is named in its bundle's `hand` list, which the generators skip.
 - Never use -1 as "none" for world coordinates. Tests of time wait by `Time.get_ticks_msec`, not frames.
 - Material numbers follow the load order: a world's bundle set must not change (`Mat.remap`).
-- Audio buses live in `default_bus_layout.tres`; `tools/web_patch.py` patches the web audio: re-check on an engine upgrade.
+- Audio buses live in `default_bus_layout.tres`; `tools/web_patch.py` patches the web audio, `tools/android_patch.py` the
+  engine's shaders in the APK: re-check both on an engine upgrade.
 - Web: a JS snippet from GDScript must be strict and not touch `arguments`; touch also arrives as mouse motion.
 - `tools/shot.gd` and `tools/profile.gd` save `user://settings.cfg`; scene tests use `user://test_settings.cfg`.
 - A runtime error in a test aborts only its function: every runner counts it as a failure (`tests/script_errors.gd`).

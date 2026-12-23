@@ -114,6 +114,15 @@ const float GUST_BEND = 2.0;
 const float GUST_WIND = 1.1;
 const float GUST_MAX = 3.0;
 const float GUST_LIGHT = 0.3;
+// A field is no carpet: a plant of a crop stands lower than the tallest by up to CROP_LOW of its picture, by chance and
+// more so in the poorer spots of the field (straw is cut off at its foot, its ears stay whole; what bears at its root is
+// squeezed); LAGGARDS of the young ones are a stage behind; and grown straw lies laid over in places, where a patch of noise is over LAID.x, wholly over LAID.y.
+const float CROP_LOW = 0.3;
+const float LAGGARDS = 0.12;
+const vec2 LAID = vec2(0.72, 0.84);
+// How far the tips of laid straw lean over, in texels, and how much lower it stands.
+const float LAID_OVER = 9.0;
+const float LAID_DOWN = 0.3;
 // (How hard the gust under the plant blows: `gust`, in fog_gust above.)
 
 // The gusts' wave at world point `p` running along the way at angle `a`: a crest bent and
@@ -146,46 +155,7 @@ float wind_wave(vec2 p, float time) {
 	return g;
 }
 
-// Grass trodden down (trample.gd): a map of the ground round the player, TRAMPLE_TEXELS
-// texels a world unit, repeating every TRAMPLE_MAP: r the clock's byte (trample_now)
-// when it was trodden, g the way its tufts were pushed (one of TRAMPLE_DIRS) plus
-// TRAMPLE_DIRS times the strength (1..3), b its level modulo 256, a 1 where trodden.
-// The clock (trample_now, r) counts TRAMPLE_TICKS a second and wraps at 256.
-global uniform sampler2D trample_map : filter_nearest;
-global uniform float trample_now;
-const float TRAMPLE_TICKS = 16.0;
-const float TRAMPLE_TEXELS = 4.0;
-const float TRAMPLE_MAP = 192.0;
-const float TRAMPLE_LIFE = 9.0;
-const int TRAMPLE_DIRS = 16;
-// How far a floating plant drifts aside where it was parted at full strength, in texels.
-const float PART_TEXELS = 12.0;
-// Seconds a floating plant takes to drift aside, easing out and in (PART_IN in trample.gd).
-const float PART_IN = 0.8;
-// How long trodden grass lies flat before it starts to stand up, in seconds.
-const float TRAMPLE_HOLD = 1.0;
-
-// Which way and how far (0..1) the plant standing at `p` is trodden down: flat for
-// TRAMPLE_HOLD, then standing up again, slowly at first, until TRAMPLE_LIFE. A `floating`
-// plant (parted, Trample.part) glides aside over PART_IN instead, stays TRAMPLE_HOLD and
-// glides back, easing at both ends, until TRAMPLE_LIFE (Trample.parted, the same curve).
-vec2 trodden(vec3 p, bool floating) {
-	vec4 v = texelFetch(trample_map, ivec2(mod(floor(p.xz * TRAMPLE_TEXELS), TRAMPLE_MAP)), 0);
-	if (v.a < 0.5) {
-		return vec2(0.0);
-	}
-	float d = mod(p.y / CELL - round(v.b * 255.0) + 128.0, 256.0) - 128.0;
-	float age = mod(trample_now - round(v.r * 255.0), 256.0) / TRAMPLE_TICKS;
-	if (abs(d) > 0.6 || age >= TRAMPLE_LIFE) {
-		return vec2(0.0);
-	}
-	int g = int(round(v.g * 255.0));
-	float angle = float(g % TRAMPLE_DIRS) * 6.2831853 / float(TRAMPLE_DIRS);
-	float up = clamp((age - TRAMPLE_HOLD) / (TRAMPLE_LIFE - TRAMPLE_HOLD), 0.0, 1.0);
-	float bent = floating ? smoothstep(0.0, PART_IN, age) * (1.0 - smoothstep(PART_IN + TRAMPLE_HOLD, TRAMPLE_LIFE, age))
-		: 1.0 - up * up;
-	return vec2(cos(angle), sin(angle)) * float(g / TRAMPLE_DIRS) / 3.0 * bent;
-}
+#include "res://shaders/trample.gdshaderinc"
 
 int kind_of(int plant) {
 	if (plant >= 34) {
@@ -268,6 +238,30 @@ void vertex() {
 		}
 		// The quad is as tall as the tall grass; the other plants fill two thirds of it, so
 		// their tips bend as far as tall tips do.
+		plant_column = float(int(custom.x + 0.5));
+		// A crop sown (its fourth texel, PixelTextures.crop_texel: red how tall its picture is, 0 for no crop, green 1 for
+		// grown straw, blue 1 for a growing stage) and the wild ears: each stands a texel or a few lower than the tallest,
+		// lower together on the poorer patches of a field; here and there one is a stage behind the rest.
+		vec4 sown = kind == CUSTOM ? texelFetch(plant_texture, plant_at(int(custom.x + 0.5)) + ivec2(3, 24), 0)
+			: (kind == EAR ? vec4(0.7, 1.0, 0.0, 1.0) : vec4(0.0));
+		vec2 laid = vec2(0.0);
+		if (sown.r > 0.0) {
+			float own = fract(custom.z * 17.3);
+			float low = clamp(own * 0.7 + (0.62 - ground_patch(root.xz, 31.0)) * 1.8, 0.0, 1.0);
+			low = floor(sown.r * 24.0 * CROP_LOW * low + 0.5) / 24.0;
+			VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - low);
+			if (sown.b > 0.5 && fract(custom.z * 29.7) < LAGGARDS) {
+				plant_column -= 1.0;
+			}
+			if (sown.g > 0.5) {
+				UV.y *= 1.0 - low;
+				// All of a patch lies one way, turning a little across it.
+				float way = TAU * 2.0 * noise_at(floor(root.xz) / 90.0 + 0.31);
+				float flat_here = smoothstep(LAID.x, LAID.y, ground_patch(root.xz, 47.0));
+				laid = vec2(cos(way), sin(way)) * flat_here * (0.7 + 0.3 * own);
+				VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - LAID_DOWN * round(flat_here * 4.0) / 4.0);
+			}
+		}
 		float tip = (1.0 - UV.y) * (kind == TALL ? 1.0 : 1.5);
 		// Moss and mushrooms are too stiff to sway; the mods' own plants (clover, ferns,
 		// crops on the beds, saplings) sway as far as their `sway` says (PixelTextures.sway_texel).
@@ -302,6 +296,7 @@ void vertex() {
 		VERTEX.x += round(sway) / TEXELS * tip + round(trod.x * 5.0) / TEXELS * bend;
 		VERTEX.z += round(trod.y * 5.0) / TEXELS * bend;
 		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - round(lying * 4.0) * 0.16);
+		VERTEX.xz += round(laid * LAID_OVER * (1.0 - lying)) / TEXELS * (1.0 - UV.y);
 		// In the heat over sand and the sea a plant sways aside with the air, its foot most (heat_sway).
 		float up = (1.0 - UV.y) * HEIGHT;
 		VERTEX.x += heat_sway(vec3(VERTEX.x, root.y + up, VERTEX.z), root, up, game_time) / TEXELS;
@@ -330,7 +325,6 @@ void vertex() {
 			float t = game_time * 0.7 + custom.z * 40.0;
 			VERTEX += vec3(round(sin(t) * 2.0 * life) / TEXELS, life * SPORE_RISE, round(cos(t * 0.8) * 1.5 * life) / TEXELS);
 		}
-		plant_column = float(int(custom.x + 0.5));
 		if (kind == FLOWER) {
 			// The season's set (Sky.flower_season), each plant turning to the next on a day of its own.
 			int set = int(floor(flower_season + fract(custom.z * 13.7)));
@@ -398,6 +392,11 @@ void vertex() {
 	}
 }
 
+// A field is darker and lighter by turns.
+vec3 field_tone(vec2 xz) {
+	return mix(vec3(0.89, 0.92, 0.86), vec3(1.02, 1.0, 0.98), smoothstep(0.3, 0.7, ground_patch(xz, 11.0)));
+}
+
 void fragment() {
 	// A plant's shadow is cast by every other texel of its card, in a checker: the shadow map's soft edge
 	// (PCF) blends it into a lighter shade than a tree's (user 2026-12-07: «тени трав сделать слабее»).
@@ -412,11 +411,16 @@ void fragment() {
 	float dark_glow = max(night_glow, 1.0 - sea_bright(root.y));
 	// A row of the texture is a texel taller than the plants (the looks of the columns).
 	ivec2 corner = plant_at(int(plant_column + 0.5));
-	vec2 cell = vec2(corner);
-	vec2 sheet = vec2(textureSize(plant_texture, 0));
 	bool lying = kind == CUSTOM && texelFetch(plant_texture, corner + ivec2(2, 24), 0).r > 0.5;
 	vec2 at = lying ? vec2(UV.x * 8.0, 24.0 - FLAT_ROWS + UV.y * FLAT_ROWS) : UV * vec2(8.0, 24.0);
-	vec4 m = texture(plant_texture, (cell + at) / sheet);
+	// The texel is taken by its number and never outside the plant's own picture. A gust lays the tips over by a pixel
+	// and a half, so the top edge of a card often runs through the very middles of a row of pixels, where UV comes out
+	// a hair under 0: texture(), which repeats, took the last row of the texture there, the looks of other plants, and
+	// drew black and violet dots over the meadows (v0.6.1700). The 0.002 gives a point on the border of two texels to
+	// the same one always: by its rounding alone it went now to one, now to the other, and the grass shimmered as the
+	// camera moved.
+	ivec2 px = clamp(ivec2(floor(at + 0.002)), ivec2(0), ivec2(7, 23));
+	vec4 m = texelFetch(plant_texture, corner + px, 0);
 	// Plants are too small to show above the cut (in the open cave view, only in front
 	// of the player). (A halo is drawn without the texture.)
 	if ((m.a < 0.5 && kind != HALO) || gone_above(root)) {
@@ -458,7 +462,7 @@ void fragment() {
 		if (bare || snow_here > 0.6) {
 			discard;
 		}
-		col = m.rgb * custom.y;
+		col = m.rgb * custom.y * field_tone(root.xz);
 	} else if (kind == REED) {
 		if (snow_here > 0.95) {
 			discard;
@@ -483,6 +487,9 @@ void fragment() {
 			discard;
 		}
 		col = m.rgb * custom.y;
+		if (snowy > 0.75) {
+			col *= field_tone(root.xz);
+		}
 		if (lying) {
 			// Pads on the water yellow in the autumn as the grass does.
 			col = wither(col);
@@ -541,10 +548,9 @@ void fragment() {
 	// top texel of each blade and leaf (one with nothing above it in the picture) white; none
 	// under a roof nor by a fire.
 	if (hoarfrost > 0.0 && sky > 0.5 && (kind < MUSHROOM || kind == CUSTOM || kind >= CARPET)) {
-		vec2 tx = floor(at);
-		float h = hash12(tx + root.xz * 37.0);
+		float h = hash12(vec2(px) + root.xz * 37.0);
 		float frost = hoarfrost * (1.0 - warm_spot(root, custom.z));
-		bool tip = !lying && (tx.y < 0.5 || texture(plant_texture, (cell + tx + vec2(0.5, -0.5)) / sheet).a < 0.5);
+		bool tip = !lying && (px.y < 1 || texelFetch(plant_texture, corner + px - ivec2(0, 1), 0).a < 0.5);
 		col = mix(col, HOAR_COLOR * (0.55 + 0.45 * dot(col, vec3(0.6))), frost * 0.45);
 		if (tip && h < frost * 1.3) {
 			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * h), 0.9);

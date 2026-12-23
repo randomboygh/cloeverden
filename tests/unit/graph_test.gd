@@ -196,13 +196,14 @@ func _test_full_set() -> void:
 		and not "`tools:forge` is the station of one recipe only" in said and not "is the station of one recipe only" in said,
 		"acorns are roasted and cones light fires, every station makes two things or more: %s" % said)
 	_check(g.cycles().is_empty(), "no cycle blocks anything in the full set")
-	# What stands in the houses of the demo and test worlds goes into a copy of them (Plans.capture; a grave does not).
+	# What stands in the houses of the demo and test worlds goes into a copy of them (Plans.capture; a grave and a
+	# collectible card do not).
 	var had := {}
 	g._settle(had, {}, true, false)
 	var never := {}
 	for gen in [TestGround.new(), load("res://src/shared/world/demo_world.gd").new(WorldStore.DEMO_SEED, 48, {})]:
 		for t: Array in gen.plan_things():
-			if not had.has("items/" + str(t[0])) and not Items.get_item(t[0]).get("grave", false):
+			if not had.has("items/" + str(t[0])) and not Items.get_item(t[0]).get("grave", false) and not Items.get_item(t[0]).get("card", false):
 				never[t[0]] = true
 	_check(never.is_empty(), "nothing the demo and test worlds set down is a thing no one can make or find: %s" % [never.keys()])
 	# Decision 247: a smokehouse was a crafter's at level 2, the smoking a cook's at 3.
@@ -310,7 +311,10 @@ func _test_dead_ends() -> void:
 	_remove(mod)
 	Content.refresh()
 	Mods.rescan()
-	_check(Content.problems.is_empty() and ContentGraph.new().errors.is_empty(), "the full set loads clean again")
+	g = ContentGraph.new()
+	_check(Content.problems.is_empty() and g.errors.is_empty(), "the full set loads clean again")
+	_check(not Array(g.warnings).any(func(e: String) -> bool: return "`animals:rabbit_fluff` is a dead end" in e),
+		"a thing only a recipe of any of its group takes (yarn of any wool) is no dead end")
 
 
 ## The graph's errors with core and `bundle` loaded, but those about core's campfire.

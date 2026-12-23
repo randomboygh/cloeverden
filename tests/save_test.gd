@@ -22,26 +22,51 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 const NearestSteps := preload("res://src/shared/game/nearest_steps.gd")
+const WayWords := preload("res://src/client/ui/way_words.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
+const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
+const Rules := preload("res://src/shared/game/rules.gd")
+const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
+const Motd := preload("res://src/shared/net/motd.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
+const ServerCard := preload("res://src/client/ui/server_card.gd")
 const Music := preload("res://src/shared/game/music.gd")
+const AwayWork := preload("res://src/shared/game/away_work.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
+const Minimap := preload("res://src/client/ui/minimap.gd")
+const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
+const LastLog := preload("res://src/client/ui/last_log.gd")
+const NextStep := preload("res://src/client/ui/next_step.gd")
+const Rest := preload("res://src/client/rest.gd")
+const ScriptOrder := preload("res://tools/script_order.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const PlayerKey := preload("res://src/client/net/player_key.gd")
+const Seal := preload("res://src/shared/net/seal.gd")
+const ServerLink := preload("res://src/client/net/server_link.gd")
+const ContinueAs := preload("res://src/client/ui/continue_as.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -63,6 +88,8 @@ var _order_checked := false
 
 func _initialize() -> void:
 	_test_settings()
+	PlayerKey.path = "user://test_player.key"
+	DirAccess.remove_absolute(PlayerKey.path)
 	_run()
 
 
@@ -280,6 +307,91 @@ func _held_blueprint(main: Node) -> void:
 	await _frames(3)
 
 
+## The palettes of the build and the farming modes take the bag's favourites, marked in the bag alone (the user's pick of
+## 2026-12-23, backlog 2з items 10 and 12): a thing its switch marks while a mode is on goes first in the palette at once,
+## with a star, and back as the mark goes. To sow with no seeds chosen yet takes the first favourite, not the bag's first.
+func _favourites_in_palettes(main: Node) -> void:
+	var inv = main.host.player.inventory
+	var kept: Dictionary = inv.to_dict()
+	var liked: Array = main.settings.values.favourites
+	main.settings.values.favourites = []
+	var bag = main.hud.bag
+	for bar in [main.hud.build_bar, main.hud.farm_bar]:
+		var ids: Array = ["resources:dirt", "materials:planks", "materials:brick"] if bar == main.hud.build_bar \
+			else ["plants:acorn", "plants:carrot_seeds", "plants:grain"]
+		await _in_bag(main, {0: [ids[0], 2], 1: [ids[1], 2], 2: [ids[2], 2], 3: ["tools:stone_hoe", 1]})
+		bar.mode.enter(ids[0])
+		bag.open()
+		bag.show_tab("bag")
+		bag.tap_slot(2)
+		await _frames(2)
+		var seen := []
+		for tap in 3:
+			await _tap(bag.switches.buttons.mark)
+			seen.append([Array(bar.items), bar.slots.slice(0, 3).map(func(s: Control) -> bool: return s.liked)])
+		bag.close()
+		var none := [ids, [false, false, false]]
+		_check(seen == [[[ids[2], ids[0], ids[1]], [true, false, false]], none, none],
+			"marked in the bag a thing is first in the palette with a star, till the mark goes: %s" % [seen])
+	main.farm.set_work("till")
+	main.farm.seed = ""
+	main.settings.values.favourites = ["plants:grain"]
+	main.farm.set_work("sow")
+	_check(main.farm.chosen() == "plants:grain", "sowing with no seeds chosen takes the first favourite: %s" % main.farm.chosen())
+	main.farm.leave()
+	main.settings.values.favourites = liked
+	inv.from_dict(kept)
+	await _frames(3)
+
+
+## A figure of the build mode under a finger (the user's pick of 2026-12-22, backlog 2з item 11): led over the ground, it has
+## its size over it, clear of the finger, and the size goes as the figure is drawn.
+func _drawn_by_finger(main: Node) -> void:
+	var was_touch: bool = main.controls.touch
+	var was_size := root.size
+	main.controls.set_touch(true)
+	main.host.player.inventory.add("materials:planks", 30)
+	await _frames(3)
+	main.build.enter("materials:planks")
+	main.build.set_kind("plane")
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	var tag = main.hud.stroke_size
+	_check(not tag.visible, "no figure, no size")
+	var led := Vector2(560, 200)
+	_touch(led, true)
+	var until := Time.get_ticks_msec() + 5000
+	while not tag.visible and Time.get_ticks_msec() < until:
+		await process_frame
+	for i in 20:
+		led += Vector2(4.0, 2.0)
+		var drag := InputEventScreenDrag.new()
+		drag.position = led
+		drag.relative = Vector2(4.0, 2.0)
+		Input.parse_input_event(drag)
+		await process_frame
+	await _frames(3)
+	var s: Dictionary = main.controls.stroke
+	var side: Vector3i = (s.get("last", Vector3i.ZERO) - s.get("first", Vector3i.ZERO)).abs() + Vector3i.ONE
+	var box: Rect2 = tag.get_global_transform() * Rect2(Vector2.ZERO, tag.size)
+	_check(tag.visible and tag._sides.text == "%d×%d×1" % [side.x, side.z] and side.x > 2, "the size of the figure led: %s, %s" % [tag._sides.text, side])
+	_check(Rect2(Vector2.ZERO, root.size).encloses(box) and box.end.y < led.y - 20.0, "it stands over the finger: %s, %s" % [box, led])
+	var count := int(tag._count.text.trim_prefix("×"))
+	_touch(led, false)
+	until = Time.get_ticks_msec() + 5000
+	while main.plans.cells.is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(3)
+	var blocks: Array = main.plans.cells.values().filter(func(item: String) -> bool: return item == "materials:planks")
+	_check(not tag.visible and count > 0 and blocks.size() == count, "let go, the figure takes as many as told, the size is gone: %d, %d" % [count, blocks.size()])
+	main.session.plans.erase(main.session.actions, main.host.player, main.session.plans.cells.keys())
+	await _frames(3)
+	main.build.leave()
+	main.controls.set_touch(was_touch)
+	root.size = was_size
+	await _frames(3)
+
+
 func _mouse(pos: Vector2, down: bool) -> void:
 	_mouse_to(pos)
 	var b := InputEventMouseButton.new()
@@ -413,6 +525,42 @@ func _press_on_field(main: Node) -> void:
 	await _frames(2)
 
 
+## A field with the keys stays in sight in a list the phone's keyboard makes shorter (TextField): one of a line and
+## a box of several, each at the list's bottom.
+func _field_over_keyboard(main: Node) -> void:
+	for box: bool in [false, true]:
+		var rows := Kit.column(4)
+		for i in 20:
+			rows.add_child(Kit.caption(str(i)))
+		var field: Control = Kit.text_box("", 200.0, 60.0) if box else Kit.field("", 200)
+		rows.add_child(field)
+		var list := Kit.scroll(rows)
+		main.hud.add_child(list)
+		list.size = Vector2(240, 300)
+		await _frames(2)
+		list.scroll_vertical = 1000
+		await _frames(1)
+		field.grab_focus()
+		list.size.y = 100
+		await _frames(3)
+		_check(list.size.y < 110.0 and list.get_global_rect().grow(1.0).encloses(field.get_global_rect()),
+			"a field written in is not hidden as the keyboard comes up: %s in %s" % [field.get_global_rect(), list.get_global_rect()])
+		if box:
+			# A phone on its side leaves the list less than the box takes: the line written stays in sight.
+			list.size.y = 36
+			await _frames(3)
+			for text: String in ["", "а\nб\nв\nг\nд\nе"]:
+				field.select_all()
+				field.insert_text_at_caret(text)
+				await _frames(3)
+				var line: float = field.global_position.y - list.global_position.y + field.get_caret_draw_pos().y
+				_check(list.size.y < field.size.y and line > 0.0 and line < list.size.y,
+					"the line written in a box taller than its list is in sight: at %.0f of %.0f" % [line, list.size.y])
+		field.release_focus()
+		list.queue_free()
+	await _frames(2)
+
+
 ## The playtest keys Z (next season), X (rain) and T (time ×100) act only in developer mode
 ## (2026-11-27 audit UI-5, the owner's pick): a player's stray key changes nothing.
 func _playtest_keys(main: Node) -> void:
@@ -458,6 +606,15 @@ func _day_length(main: Node) -> void:
 	s.set_time_boost(1.0)
 	s.testing_unlocked = unlocked
 	_check(is_equal_approx(clock.time_speed, s.TIME_SPEEDS[was]), "and back")
+
+
+## What a death takes in the worlds of this device («Настройки → Игра → Смерть»): the running world's rule at once.
+func _death_rule(main: Node) -> void:
+	var s = main.settings
+	_check(s.death_loss() == "bag" and main.session.rules.death_loss == "bag", "a death takes the bag as it comes")
+	for loss: String in ["all", "nothing", "bag"]:
+		s.set_value("death_loss", Rules.DEATH_LOSSES.find(loss))
+		_check(main.session.rules.death_loss == loss and main.rules.death_loss == loss, "a death takes what the setting says: " + loss)
 
 
 ## A door from the bag held where it cannot go (no wall near) is not shown, and let go there,
@@ -779,6 +936,92 @@ func _sack_label(main: Node) -> void:
 	labels._look()
 
 
+## The way back to one's own sack (backlog 2р item 5; SackWay, SackMarks, SackCard): while it lies off the screen its
+## mark stands at the edge, whole and clear of the HUD's parts on every screen; it hangs over the sack once that is on
+## the screen and is gone beside it. A tap on it opens the sack's card, which puts the mark away; the sack's window on
+## the map brings it back and walks there.
+func _sack_way(main: Node) -> void:
+	var own = main.host.player
+	var hud = main.hud
+	var marks = hud.sack_marks
+	var had := [own.sacks.duplicate(), own.sack_ends.duplicate(), root.size]
+	var here: Vector3 = main.player.position
+	root.size = Vector2i(1280, 720)
+	own.sacks.assign([here + Vector3(61.0, 0.0, -47.0)])
+	own.sack_ends.assign([main.clock.now() + 4.5])
+	own.state_changed.emit()
+	await _frames(6)
+	_check(marks._marks.size() == 1 and hud.sack_way.marked() == [0], "one's own sack has its mark: %s" % [marks._marks.keys()])
+	await _on_screens(main, _sack_mark_here.bind(main))
+	own.sack_lies(0, here + Vector3(5.0, 0.0, 1.0))
+	await _settled(marks)
+	var mark = marks._marks.values()[0]
+	_check(mark.hangs and mark.over and mark.turn == marks.TURNS / 2 and mark.words == [hud.sack_way.far(0)],
+		"on the screen it hangs over the sack, its tip down: %s" % [[mark.hangs, mark.turn, mark.words]])
+	own.sack_lies(0, here + Vector3(1.0, 0.0, 1.0))
+	await _wait_ms(500)
+	_check(marks._marks.is_empty(), "beside the sack there is no mark")
+	own.sack_lies(0, here + Vector3(61.0, 0.0, -47.0))
+	await _wait_ms(500)
+	await _settled(marks)
+	_check(await _tap(marks._marks.values()[0]) and hud.sack.visible, "a tap on the mark opens the sack's card")
+	var answers: Array = hud.sack.card.find_children("*", "Button", true, false)
+	_check(hud.sack.card.sub().text == hud.sack_way.facts(0) and answers.size() == 2, "it says how far and for how long: " + hud.sack.card.sub().text)
+	await _tap(answers[0])
+	await _wait_ms(500)
+	_check(not hud.sack.visible and marks._marks.is_empty() and hud.sack_way.is_off(0), "«Hide the mark» puts it away")
+	var map = hud.map_view
+	map.open()
+	await _frames(3)
+	map.tap(hud.minimap.sack_box(hud.sack_way.cell(0), Rect2(Vector2.ZERO, map.well.size), map.centre, map.zoom()).get_center())
+	await _frames(2)
+	_check(map.editing == -5 and map._popup.visible and map._sign_text.text.ends_with(hud.sack_way.facts(0)) and not map._name.is_visible_in_tree(),
+		"a tap on the sack on the map tells of it: %s" % map._sign_text.text)
+	_check(map._marked.is_visible_in_tree() and not map._marked.button_pressed and await _tap(map._marked) and not hud.sack_way.is_off(0),
+		"its switch brings the mark back")
+	map._walk_there()
+	await _frames(2)
+	_check(main.controls.tap_walk.walking_far() and not map.visible and marks._marks.size() == 1, "«Walk here» walks to the sack")
+	main.controls.tap_walk.stop()
+	await _tap(marks._marks.values()[0])
+	await _tap(hud.sack.card.find_children("*", "Button", true, false)[1])
+	_check(main.controls.tap_walk.walking_far() and not hud.sack.visible, "the card's «Walk to the sack» too")
+	main.controls.tap_walk.stop()
+	own.sacks.assign(had[0])
+	own.sack_ends.assign(had[1])
+	own.state_changed.emit()
+	root.size = had[2]
+	main.player.position = here
+	main.host.place(here)
+	await _frames(6)
+
+
+## The mark of a sack off the screen, on the screen in hand.
+func _sack_mark_here(at: String, main: Node) -> void:
+	var marks = main.hud.sack_marks
+	for words_for: int in [0, 10000]:
+		# With its longer words of the first seconds after a death too.
+		marks._words_till = Time.get_ticks_msec() + words_for
+		await _settled(marks)
+		var m = marks._marks.values()[0]
+		var box := _on_screen(m)
+		var under: Array = main.hud.standing_parts().filter(func(c: Control) -> bool: return _on_screen(c).intersects(box))
+		_check(not m.hangs and _whole(m), "a sack off the screen has its mark at the edge, whole, %s: %s" % [at, box])
+		_check(under.is_empty(), "the mark stands clear of the HUD, %s: %s over %s" % [at, box, under.map(func(c: Control) -> Variant: return c.get_script())])
+	marks._words_till = 0
+
+
+## Waits until the marks of the sacks stand where they are to.
+func _settled(marks) -> void:
+	marks._parts_at = -marks.PARTS_EVERY
+	for m in marks._marks.values():
+		m.looked_at = -marks.LOOK_EVERY
+	await _frames(2)
+	for m in marks._marks.values():
+		m.at = Vector2.INF
+	await _frames(2)
+
+
 ## A sign's window on a touch screen: its buttons act as the finger lifts, and the field keeps
 ## the keys while a button is held; a finger lifted off the field lets it go; the world under
 ## the window is not touched; closing it lets the keys go.
@@ -924,12 +1167,12 @@ func _bag_under_windows(main: Node) -> void:
 	hud.toggle_menu()
 	await _frames(2)
 	_check(hud.pause_open() and not await _bag_grabs(hud), "bag: under the pause its list keeps still")
-	_check(await _tap(hud._menu_buttons["settings"]), "bag: the pause opens the settings")
+	_check(await _tap(hud.menu_panel.buttons["settings"]), "bag: the pause opens the settings")
 	await _frames(3)
 	_check(hud.settings_window.visible and not await _bag_grabs(hud), "bag: under the settings its list keeps still")
 	_check(await _tap(_button_in(hud.settings_window, "[back]")), "bag: the settings' «Назад» takes a tap")
 	await _frames(3)
-	_check(await _tap(hud._menu_buttons["resume"]), "bag: «Продолжить» takes a tap")
+	_check(await _tap(hud.menu_panel.buttons["resume"]), "bag: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(hud.bag.visible and await _bag_grabs(hud), "bag: its list takes a finger again once they close")
 	hud.toggle_bag()
@@ -974,7 +1217,7 @@ func _walk_windows(main: Node) -> void:
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
 	for way: Array in [["settings", "[back]"], ["test", "[back]"]]:
-		_check(await _tap(hud._menu_buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
+		_check(await _tap(hud.menu_panel.buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
 		_check(top != null and top != hud.menu_panel and not hud.menu_panel.visible,
@@ -984,7 +1227,7 @@ func _walk_windows(main: Node) -> void:
 		await _frames(3)
 		_check(hud.menu_panel.visible and _top_system(hud) == hud.menu_panel, "walk: the pause is back over all after %s" % way[0])
 	# The deepest: «Тестирование» → «Витрина интерфейса» → «Окна» → each sample window, then back up.
-	_check(await _tap(hud._menu_buttons["test"]), "walk: the pause opens «Тестирование»")
+	_check(await _tap(hud.menu_panel.buttons["test"]), "walk: the pause opens «Тестирование»")
 	await _frames(2)
 	var gallery: Control = hud.settings_window.open_gallery()
 	await _frames(2)
@@ -1021,9 +1264,11 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(_button_in(hud.settings_window, "[back]")), "walk: «Тестирование»'s «Назад» takes a tap")
 	await _frames(3)
 	_check(hud.menu_panel.visible, "walk: the pause is back at the end")
-	_check(await _tap(hud._menu_buttons["resume"]), "walk: «Продолжить» takes a tap")
+	_check(await _tap(hud.menu_panel.buttons["resume"]), "walk: «Продолжить» takes a tap")
 	await _frames(2)
 	_check(not hud.pause_open() and not main.get_tree().paused, "walk: the game goes on")
+	# With an article new in the book its button opens that one, and «Назад» leads to the list first: here none is.
+	_marks_anew(main, load("res://src/client/ui/knowledge_book.gd").all_keys(main))
 	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
 	await _frames(2)
 	_check(hud.book_open() and _top_system(hud) == hud.book_window, "walk: the book stands over the game")
@@ -1135,6 +1380,28 @@ func _photo_mode(main: Node) -> void:
 	_check(clock.season == season and clock.look.is_empty(), "leaving the photo mode gives the world's sky back")
 
 
+## The photo mode's buttons with a list of choices open over them: whole on every screen, at the interface's own scale where
+## it is of the usual size. The list of the screen's effects is made of the picture on the screen (none headless); it is
+## shorter than the sky's.
+func _photo_buttons(main: Node) -> void:
+	main.hud.open_photo()
+	await _frames(2)
+	await _on_screens(main, _photo_lists.bind(main.hud.photo))
+	main.hud.photo.leave()
+	await _frames(2)
+
+
+func _photo_lists(at: String, ph) -> void:
+	for list: String in ["frame", "filter", "aspect", "sky"]:
+		ph._toggle_list(list)
+		await _frames(2)
+		_check(_whole(ph._bar) and (not at.begins_with("2") or ph._bar.scale == Vector2.ONE),
+			"the photo mode's buttons and its list «%s» are whole on the screen, %s: %s at %s" % [list, at, _on_screen(ph._bar), ph._bar.scale])
+	ph._toggle_list("sky")
+	await _frames(2)
+	_check(_whole(ph._bar), "the photo mode's buttons alone are whole on the screen, %s: %s" % [at, _on_screen(ph._bar)])
+
+
 ## «Интерфейс → Окна» (queue 2м item 5) on a phone held upright: the bag's window stands at the
 ## bottom, a gap over the hotbar's tab or over the hotbar too, no taller than half the screen,
 ## the view lifting the character over a window that would cover them; landscape keeps the middle.
@@ -1151,15 +1418,15 @@ func _low_windows(main: Node) -> void:
 		bag.show_tab(tab)
 		hud.set_low_windows(bag.OVER_BAR)
 		await _frames(2)
-		var bottom: float = bag.position.y + bag.size.y
-		_check(absf(bottom - (bag.bar_top - bag.LOW_GAP - bag.EDGE)) < 1.0 and bag.size.y <= tall.y * 0.5,
+		var bottom: float = bag.panel.position.y + bag.panel.size.y
+		_check(absf(bottom - (bag.bar_top - bag.LOW_GAP - bag.EDGE)) < 1.0 and bag.panel.size.y <= tall.y * 0.5,
 			"«над панелью»: the %s's window ends a gap over the hotbar: %.0f over %.0f" % [tab, bottom, bag.bar_top])
-		var covers: bool = bag.position.y < tall.y * 0.5 + hud.FIGURE_ROOM
+		var covers: bool = bag.panel.position.y < tall.y * 0.5 + hud.FIGURE_ROOM
 		_check((main.view.lift > 0.0) == covers, "the view lifts the character only over a window covering them: %.1f" % main.view.lift)
 		hud.set_low_windows(bag.TO_BOTTOM)
 		await _frames(2)
-		_check(absf(bag.position.y + bag.size.y - (tall.y - bag.EDGE)) < 1.0,
-			"«до низа»: the %s's window ends at the screen's bottom: %.0f" % [tab, bag.position.y + bag.size.y])
+		_check(absf(bag.panel.position.y + bag.panel.size.y - (tall.y - bag.EDGE)) < 1.0,
+			"«до низа»: the %s's window ends at the screen's bottom: %.0f" % [tab, bag.panel.position.y + bag.panel.size.y])
 	hud.set_low_windows(bag.MIDDLE)
 	await _frames(2)
 	_check(main.view.lift == 0.0, "the middle again: the view on the character again")
@@ -1169,8 +1436,8 @@ func _low_windows(main: Node) -> void:
 	await _frames(2)
 	var wide: Vector2 = hud.size
 	var room: float = wide.y - bag.HOTBAR
-	_check(wide.x > wide.y and main.view.lift == 0.0 and absf(bag.position.y - maxf(bag.EDGE, floorf((room - bag.size.y) * 0.5))) < 1.0,
-		"a landscape screen keeps the window in the middle: %.0f %s" % [bag.position.y, wide])
+	_check(wide.x > wide.y and main.view.lift == 0.0 and absf(bag.panel.position.y - maxf(bag.EDGE, floorf((room - bag.panel.size.y) * 0.5))) < 1.0,
+		"a landscape screen keeps the window in the middle: %.0f %s" % [bag.panel.position.y, wide])
 	hud.set_low_windows(bag.MIDDLE)
 	root.size = was
 	await _frames(2)
@@ -1196,6 +1463,9 @@ func _every_window(main: Node) -> void:
 	await _sweep("the chat")
 	_check(hud.chat.lines[-1].text == "Bot1: Где костёр?", "a bot's line in the chat in Russian: %s" % hud.chat.lines[-1].text)
 	hud.chat.close()
+	await _server_card(main, "")
+	await _sweep("a server's card")
+	hud.cards.close()
 	hud.toggle_menu()
 	await _sweep("the pause")
 	var arrows := _arrows(hud.menu_panel)
@@ -1270,7 +1540,9 @@ func _every_window(main: Node) -> void:
 		for id in book.ids_of(t):
 			book.open_card(book.CARD_OF[t], str(id))
 			cards += 1
-			if book.card_box.get_child_count() == 0 or book.card.is_empty():
+			# A collectible card has a page of its own (AlbumCard) in the place of the box the others are laid in.
+			var page: Control = book.card_page if t == "album" else book.card_box
+			if not page.is_visible_in_tree() or page.get_child_count() == 0 or book.card.is_empty():
 				empty.append(str(id))
 			if cards % 25 == 0:
 				var raw := Lang.keys_shown(book)
@@ -1349,16 +1621,29 @@ func _every_window(main: Node) -> void:
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
+	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
+	hud.open_settings("settings")
+	menu.show_section("game")
+	var takes: Dictionary = menu.choices.rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[what_is_lost]")[0]
+	for i: int in [2, 0, 1]:
+		takes.set.call(i)
+		_check(main.session.rules.death_loss == Rules.DEATH_LOSSES[i] and takes.get.call() == i
+			and menu._noted.death_loss.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]], "what a death takes, picked in the settings: %d" % i)
 	# The journal's windows («Аналитика», «Подробные данные») are internal text quoting the logs,
 	# keys and all; the policy is the player's.
 	for page: String in ["changes", "privacy"]:
 		menu.open(page)
 		await _sweep(page)
+		_check(menu._feedback.visible == (page == "changes"), "«Идеи и отзывы» stands under «Что нового» alone (%s)" % page)
 	menu.close()
 	if hud.menu_panel.visible:
 		hud.toggle_menu()
 	main._build_menu()
 	var mm = main.menu
+	_check(mm.closed.is_connected(hud.entered_world), "the main menu closing, play beginning, is when a server greets its player")
+	main.perf.stalled.emit(30)
+	_check(mm.is_open and hud.froze == 0, "the world's first frames behind the menu stand still by themselves: no report is offered")
+	await _behind_loading(main)
 	# A novelty mark (NewsMarks) in the server's window: dots on the way to it, its row lit there.
 	NewsMarks.marks = {"host/settings/cheats_allow": ["new", "2026-12-22"]}
 	NewsMarks.all_shown = true
@@ -1397,8 +1682,31 @@ func _every_window(main: Node) -> void:
 		await _sweep("«Читы» of a new server, " + whom)
 		_check(host.settings().cheats == whom and host._cheaters.visible == (whom == "listed"),
 			"«Читы» picked for a new server: %s" % [host.settings().cheats])
+	# «Смерть»: the bag as it comes; what is picked goes to the server's rules, the words under it say what it means.
+	var at_death: Dictionary = host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[what_is_lost]")[0]
+	_check(host.settings().rules.death_loss == "bag", "a death on a new server takes the bag")
+	for i in Rules.DEATH_LOSSES.size():
+		at_death.set.call(i)
+		await _sweep("«Смерть» of a new server, " + Rules.DEATH_LOSSES[i])
+		_check(host.settings().rules.death_loss == Rules.DEATH_LOSSES[i]
+			and host._death_about.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
+			"what a death takes picked for a new server: %s" % [host.settings().rules.death_loss])
+	# «Земля»: how long a home is guarded and how many claims there are (decision 245), 0 said in words of its own.
+	var on_land := func(name: String) -> Dictionary:
+		return host._rows[host.SETUP_SETTINGS].rows.filter(func(r: Dictionary) -> bool: return r.name.text == name)[0]
+	for one: Array in [["[home_lasts]", "territory_home_days", 14, "до 14 реальных дней", "[as_any_land]"],
+			["[posts_at_first]", "territory_claims", 3, "3 у новичка", "[without_limit]"],
+			["[post_per_levels]", "territory_claim_levels", 10, "за 10 уровней", "[no_n2]"]]:
+		var row: Dictionary = on_land.call(one[0])
+		_check(host.settings().rules[one[1]] == one[2] and row.values[row.get.call()] == one[3],
+			"%s of a new server is %s: %s" % [one[0], one[2], row.values[row.get.call()]])
+		row.set.call(0)
+		_check(host.settings().rules[one[1]] == 0 and row.values[0] == one[4], "%s set to none is «%s»" % [one[0], Lang.t(row.values[0])])
 	host._defaults()
-	_check(host.settings().cheats == "off", "«По умолчанию» of the server's window takes them back")
+	_check(host.settings().cheats == "off" and host.settings().rules.death_loss == "bag"
+		and host._death_about.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
+	_check(host.settings().rules.territory_home_days == 14 and host.settings().rules.territory_claims == 3
+		and host.settings().rules.territory_claim_levels == 10, "and those of the land")
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -1416,6 +1724,7 @@ func _every_window(main: Node) -> void:
 	host.choose_world(host.worlds.size() - 1)
 	_check(not host.settings().has("mods"), "a saved world keeps its own mods")
 	main.settings.values.world_seed = seed_before
+	await _joining(main)
 	mm.open_join("")
 	await _sweep("joining a server")
 	await _menu_dots(mm)
@@ -1423,6 +1732,8 @@ func _every_window(main: Node) -> void:
 	await _sweep("a new world")
 	await _start_biome(mm.setup_screen)
 	mm.close_setup()
+	if root.size == Vector2i(1280, 720):
+		await _biomes_of_old_worlds(mm)
 	mm.open_worlds()
 	await _sweep("the worlds saved")
 	mm.close_setup()
@@ -1472,21 +1783,49 @@ func _menu_dots(mm: Control) -> void:
 	Updates.seen = kept[2]
 
 
-## «Старт» of «Новый мир» (`setup`): its page shows the biomes, one picked by a tap or a key is looked for and the map
-## goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a mod switched off is no start.
+## The words of the labels and buttons of `part`, as the player reads them.
+func _texts_of(part: Node) -> Array:
+	return part.find_children("*", "Label", true, false).map(func(l: Label) -> String: return Lang.t(l.text)) \
+		+ part.find_children("*", "Button", true, false).map(func(b: Button) -> String: return Lang.t(b.text))
+
+
+## The player has been in the biomes `ids` and no others; the worlds of folders `old` were saved before the game kept that.
+func _know_biomes(ids: Array, old := []) -> void:
+	WorldStore.write_json_at(KnownBiomes.path, {"been": ids, "old": old})
+	KnownBiomes.forget()
+
+
+## «Старт» of «Новый мир» (`setup`): its page shows the biomes the player has been in, one picked by a tap or a key is
+## looked for and the map goes to it; «Случайный биом» passes over those without a place fit for a start; a biome of a
+## mod switched off is no start.
 func _start_biome(setup: Control) -> void:
 	var settings = setup.game.settings
 	var was: Dictionary = settings.values.duplicate()
 	settings.values.world_seed = 73757
+	var starts := Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").map(func(r: Dictionary) -> String: return r.id)
+	# All of them but one: the longest page, with its note.
+	_know_biomes(starts.filter(func(id: String) -> bool: return id != "biomes:tundra"))
 	setup.show_tab(1)
 	setup._show_page("start")
 	await _sweep("the biomes to start in")
 	if root.size != Vector2i(1280, 720):
 		setup.back()
 		return
+	_check(setup._starts.tiles.size() == starts.size() - 1 and _texts_of(setup._starts).any(func(t: String) -> bool:
+		return t.contains(Lang.f("[of_n2]", [starts.size() - 1, starts.size()]))), "«Старт» shows the biomes the player has been in, and says how many there are")
+	setup.back()
+	_know_biomes([])
+	settings.values.world_start = Biomes.number_of("biomes:tundra")
+	setup._show_page("start")
+	_check(setup._starts.tiles.size() == 1 and setup._starts.lit() == setup._starts.tiles[0][0] and settings.world_options().start == 0
+		and not _texts_of(setup._starts).has(Lang.t("[start_random]")), "a newcomer starts on the meadow, there is nothing to pick from")
+	setup.back()
+	settings.values.world_start = 0
+	_know_biomes(starts)
+	setup._show_page("start")
 	var page = setup._starts
-	_check(page.tiles.size() == Biomes.RECORDS.filter(func(r: Dictionary) -> bool: return r.start != "").size() and page.lit() == page.tiles[0][0],
-		"«Старт» shows every biome a world may start in, the usual one lit: %d" % page.tiles.size())
+	_check(page.tiles.size() == starts.size() and page.lit() == page.tiles[0][0],
+		"with every biome explored all of them are there, the usual one lit: %d" % page.tiles.size())
 	var beach: int = Biomes.number_of("biomes:beach")
 	for tile: Array in page.tiles:
 		if tile[1] == beach:
@@ -1504,6 +1843,11 @@ func _start_biome(setup: Control) -> void:
 	setup._unhandled_input(row)
 	_check(settings.values.world_start != beach and page.lit() != null and page.tiles.find_custom(func(t: Array) -> bool:
 		return t[1] == beach) + 1 == page.tiles.find_custom(func(t: Array) -> bool: return t[0] == page.lit()), "a key takes the next biome")
+	# «Случайный биом» tapped twice before the list is laid out.
+	setup.ScrollKeep.see(setup._scroll, page.tiles[0][0])
+	setup.ScrollKeep.see(setup._scroll, page.tiles[-1][0])
+	await _frames(6)
+	_check(setup._scroll.get_global_rect().grow(1).encloses(page.tiles[-1][0].get_global_rect()), "of two biomes picked at once the list stays at the last")
 	# No biome but the usual start's has a place this near the middle.
 	var kept: Dictionary = Starts.START
 	Starts.START = kept.duplicate(true)
@@ -1528,6 +1872,104 @@ func _start_biome(setup: Control) -> void:
 	settings.save()
 
 
+## A world saved before the game kept the biomes the player was in: with «Новая игра» open its map is looked through, the
+## biomes on it join the page «Старт» where it was scrolled to, and the one chosen for the start before is the start again.
+func _biomes_of_old_worlds(mm: Control) -> void:
+	var settings = mm.game.settings
+	var was: Dictionary = settings.values.duplicate()
+	var name := "73757-old"
+	var store := WorldStore.new(WorldStore.root + "/" + name)
+	WorldStore.write_json_at(store.dir + "/" + WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": 73757,
+		"settings": settings.world_options(), "mods": settings.world_mods(), "saved": "2026-12-01T10:00:00"})
+	var map := Image.create_empty(Minimap.REGION_PX, Minimap.REGION_PX, false, Image.FORMAT_RGBA8)
+	map.fill(Color.WHITE)
+	store.write_map(Vector2i.ZERO, map.get_data())
+	_know_biomes([], [name])
+	var forest: int = Biomes.number_of("biomes:forest")
+	settings.values.world_start = forest
+	mm.show_world_setup()
+	var setup: Control = mm.setup_screen
+	setup.show_tab(1)
+	_check(setup._start_drawn == 0 and setup._start_name.text == setup.StartPage.find(settings.world_mods(), 0)[0].title,
+		"before its map is looked through the start is the usual one")
+	setup._show_page("start")
+	_check(setup._starts.tiles.size() == 1 and _texts_of(setup._starts).has(Lang.t("[start_maps_are_read]")), "the page says that the maps are looked through")
+	var until := Time.get_ticks_msec() + 20000
+	while not setup._maps.done() and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(setup._starts.tiles.size() > 3 and setup._starts.chosen == forest and setup._start_drawn == forest and KnownBiomes.start(settings) == forest,
+		"the biomes on its map are on the page, the forest chosen before is the start again: %d" % setup._starts.tiles.size())
+	_check(not _texts_of(setup._starts).has(Lang.t("[start_maps_are_read]")) and KnownBiomes.old().is_empty(), "the look is over")
+	mm.close_setup()
+	store.erase()
+	settings.values.merge(was, true)
+	settings.save()
+
+
+## «Присоединиться» at the size of the interface now and at the two larger ones, over servers joined lately: one that
+## told how players fight there, one that tells nothing.
+func _joining(main: Node) -> void:
+	var list = main.link.ServerList
+	var path_was: String = list.path
+	list.path = "user://test_servers.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+	list.set_player_name("Аня")
+	# Nobody listens at these ports: the rows show what the list keeps, then that nobody answers.
+	list.remember("ws://127.0.0.1:9", "Старый сервер с именем в сорок букв, не короче")
+	list.remember("ws://127.0.0.1:10", "Дача")
+	list.set_facts("ws://127.0.0.1:10", "land", 120)
+	var size_was: Variant = main.settings.values.ui_size
+	for size: Variant in [size_was, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		await _frames(2)
+		main.menu.open_join("")
+		var join = main.menu.setup_screen
+		join._about.tell(ServerFacts.read(ServerFacts.of("Дача", 12, 100, true, "land", 90)))
+		await _sweep("joining a server, size %s" % size)
+		_check(join._asked_rows.size() == 2 and join._recent_rows.get_child_count() == 2, "a row for each server joined lately")
+		join.show_tab(0)
+		await _frames(2)
+		var going: Control = join._going_row.button
+		var says := going.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+		_check(going.is_visible_in_tree() and join._going_as[0] == join._url.text and join._going_as[1] in says and going.size.x >= join._going_wide,
+			"where they go stands on the character's tab too, as wide as its rows: %s, %s of %s" % [says, going.size.x, join._going_wide])
+		going.pressed.emit()
+		_check(join._tab == 1 and join._pages[1].visible, "a tap on it goes to the server's tab")
+		join._url.text = ""
+		join._tell_about()
+		_check(join._going_row.button != going and join._going_as[1] == Lang.t("[no_server_picked]"), "with no address it says so")
+		main.menu.close_setup()
+	main.settings.set_value("ui_size", size_was)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+	list.path = path_was
+	await _frames(2)
+
+
+## Opens the card of a server (ServerCard) with the longest message a host may leave (Motd), in words so long that each
+## takes a line, and every rule: all of it stands whole on the screen.
+func _server_card(main: Node, at: String) -> void:
+	var hud = main.hud
+	main.link.motd = Motd.clean(("Ж".repeat(21) + " ").repeat(14))
+	_check(main.link.motd.length() == Motd.MOST, "the longest message: %d letters" % main.link.motd.length())
+	# The longest words of what a death takes too.
+	main.rules.death_loss = "all"
+	hud.open_server_card()
+	await _card_open(hud)
+	main.link.motd = ""
+	main.rules.death_loss = "bag"
+	var card: Control = hud.cards.card
+	_check(card is ServerCard and card.rules, "a server's card opens whole %s" % at)
+	if not card is ServerCard:
+		return
+	await _frames(2)
+	_inside("a server's card %s" % at, [card.whole])
+	_check(card.whole.size.is_equal_approx(card.whole.get_combined_minimum_size()), "it is as large as its words %s: %s, %s" % [at, card.whole.size,
+		card.whole.get_combined_minimum_size()])
+	var ok: Control = card.whole.get_child(1)
+	_check(ok.get_global_rect().size.y >= card.LEAST_SHARE * hud.touch_px(ok.size.y), "and not too small to read or press %s: %s" % [at, card.whole.scale])
+	_check(card._parts.vertical or card.size.x > card.size.y, "the message beside the rules only on a wide screen %s" % at)
+
+
 ## The two larger sizes of the interface on a phone, held upright and lying down: the bag on every tab, what
 ## stands along the screen's edges, the settings, a window of the kit, the chat and its phrases all keep
 ## inside the screen (the bag lost two columns of cells and its buttons past the right edge, 2026-12-22).
@@ -1548,11 +1990,19 @@ func _large_interface(main: Node) -> void:
 				hud.bag.show_tab(tab)
 				hud.update_state(true)
 				await _frames(3)
-				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag, hud.top_row, hud.vitals, hud.quick, hud.minimap,
+				_inside("the bag's tab %s, %s" % [tab, at], [hud.bag.panel, hud.top_row, hud.vitals, hud.quick, hud.minimap,
 					hud.hotbar, hud.clock_panel, hud._bag_meter])
 				_check(hud.quick.visible and not hud.quick.get_global_rect().intersects(hud.top_row.get_global_rect()),
 					"the quick needs clear of the buttons, %s: %s %s, %s" % [at, hud.quick.visible, hud.quick.get_global_rect(), hud.top_row.get_global_rect()])
 			hud.toggle_bag()
+			# The newcomer's line, with all it may say.
+			hud.next_step.set_process(false)
+			hud.next_step.visible = true
+			hud.next_step._lay(4, Lang.t("[core.first_day.axe]"), UiStyle.INK, UiStyle.icon("tick"), Lang.f("[first_day_find]",
+				[Lang.t(Items.title("resources:flint")), 0, 1, Lang.t("[core.first_day.find_flint]")]), UiStyle.INK)
+			await _frames(2)
+			_line_clear(hud, at)
+			hud.next_step.set_process(true)
 			hud.toast("[wheres_the_campfire]")
 			hud.chat.open(false)
 			hud.chat.toggle_phrases()
@@ -1562,7 +2012,7 @@ func _large_interface(main: Node) -> void:
 			hud.toggle_menu()
 			hud.open_settings("settings")
 			await _frames(3)
-			_inside("the settings, %s" % at, [hud.settings_menu()])
+			_inside("the settings, %s" % at, [hud.settings_menu().panel])
 			hud.settings_menu().close()
 			var book: Control = hud.open_book()
 			await _frames(3)
@@ -1575,6 +2025,341 @@ func _large_interface(main: Node) -> void:
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## The tab «Земля» (LandPage, decision 245) on land of one's own: how long it is guarded without its owners, and that a bed
+## makes it a home; a bed set down there does so and is told of. In two columns on a wide screen and in one on a phone
+## upright, nothing in it wider than the window at any size of the interface. What is new there is lit the first time.
+func _home_land(main: Node) -> void:
+	var hud = main.hud
+	var page = hud.bag.land_page
+	var land = main.session.territory
+	var was: Vector2i = root.size
+	var says := func(what: String) -> bool:
+		return page.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == what)
+	_check(main.session.rules.territory_claims == 0 and main.land.here().is_empty(), "in a world of one's own nobody counts the posts")
+	_news({"land/state": "new"})
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	var me: int = main.host.player.id
+	var post: Dictionary = main.session.placed.put("tools:boundary_post", feet + Vector3i(2, 0, 0), {"by": me})
+	var claim: int = land.add_claim(me, post)
+	var squares := []
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			squares.append(land.square_of(feet) + Vector2i(dx, dz))
+	land._assign(squares, claim)
+	await _until(func() -> bool: return main.land.here().get("id", 0) == claim and main.land.guards.has(claim))
+	_check(Dot.shown(hud._bag_button) == ["new"], "on one's own land a dot leads to what is new about it: %s" % [Dot.shown(hud._bag_button)])
+	hud.toggle_bag()
+	await _frames(3)
+	_check(Dot.shown(hud.bag._land_tab) == ["new"], "and to its tab: %s" % [Dot.shown(hud.bag._land_tab)])
+	hud.bag.show_tab("land")
+	await _frames(3)
+	_check(says.call("[your_land]") and says.call("3 реальных дня") and not says.call("[posts]") and main.land.home == 0,
+		"the tab says how long the land is guarded, and counts no posts where there is no limit")
+	_check(page._box.find_children("*", "HBoxContainer", true, false).any(func(c: Control) -> bool: return c.get_meta("news", "") == "new")
+		and NewsMarks.kind("land/state") == "" and Dot.shown(hud.bag._land_tab).is_empty(), "its new part is lit, and seen with that")
+	_news({})
+	# The bed: the next second the land is the player's home, and they are told.
+	land.played[me] = 5.0
+	main.land.expect_post("tools:grass_mat")
+	var told := []
+	var hear := func(at: Dictionary) -> void: told.append(at.get("id", 0))
+	main.land.settled.connect(hear)
+	var bed: Dictionary = main.session.placed.put("tools:grass_mat", feet + Vector3i(0, 0, 2), {"by": me})
+	await _until(func() -> bool: return main.land.home == claim)
+	await _frames(2)
+	_check(told == [claim] and says.call("[your_home]") and says.call("8 реальных дней"), "a bed makes it their home, guarded longer: %s" % [told])
+	main.land.settled.disconnect(hear)
+	hud.toggle_bag()
+	for shape: Array in [[Vector2i(1280, 720), 2, true], [Vector2i(360, 800), 2, false], [Vector2i(800, 360), 2, true],
+			[Vector2i(1200, 2608), 4, false], [Vector2i(2608, 1200), 4, true]]:
+		root.size = shape[0]
+		main.settings.set_value("ui_size", shape[1])
+		await _frames(3)
+		hud.toggle_bag()
+		hud.bag.show_tab("land")
+		await _frames(3)
+		var at := "the tab «Земля» at %s, size %d" % [shape[0], shape[1]]
+		await _sweep(at)
+		_check(page.visible and page._side == shape[2], "%s stands in %s" % [at, "two columns" if shape[2] else "one column"])
+		_inside(at, [hud.bag.panel])
+		var room: Rect2 = page.get_global_rect().grow(1.0)
+		var wide: Array = page._box.find_children("*", "Control", true, false).filter(func(c: Control) -> bool:
+			return c.is_visible_in_tree() and (c.get_global_rect().position.x < room.position.x or c.get_global_rect().end.x > room.end.x))
+		_check(wide.is_empty(), "%s keeps to the window's width: %s" % [at, wide.map(func(c: Control) -> String: return "%s %s" % [c, c.get_global_rect()])])
+		hud.toggle_bag()
+	main.settings.set_value("ui_size", 2)
+	root.size = was
+	main.session.placed._remove(bed)
+	main.session.placed._remove(post)
+	land.played.erase(me)
+	await _until(func() -> bool: return main.land.here().is_empty())
+	_check(land.claims.is_empty() and main.land.home == 0, "the post taken away, the land is nobody's")
+
+
+## The build mode's bar on a phone, upright and lying down, at each size of the interface: whatever buttons it shows (the
+## shapes, the copy tool's, a ready blueprint's own) it stands whole on the screen and on the clock, upright in the middle.
+## It was laid out only on entering the mode, so with a ready blueprint of many parts it went off past the right edge and
+## left the clock behind (2026-12-22).
+func _mode_bar(main: Node) -> void:
+	var hud = main.hud
+	var bar: Control = hud.build_bar
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	main.view.turning = true
+	main.controls.set_touch(true)
+	main.build.enter("materials:planks")
+	# A blueprint for each set of buttons one may ask for.
+	var kinds := {}
+	for r: Dictionary in Blueprints.ALL:
+		kinds[[Blueprints.period(r) > 0, r.get("swap", {}).size(), r.get("extras", []).is_empty()]] = r
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+			root.size = px
+			for r: Dictionary in [{}] + kinds.values() + [{}]:
+				main.build.set_copying(not r.is_empty())
+				if not r.is_empty():
+					main.build.set_copy_tab(r.kind)
+					main.build.choose_ready(r.id)
+				await _frames(3)
+				var at := "%s, size %d at %s" % [r.get("id", "the blocks"), size, px]
+				_inside("the build bar, " + at, [bar, hud.clock_panel])
+				var foot: float = bar.position.y + bar.size.y * bar.scale.y
+				_check(absf(hud.clock_panel.position.y - foot + 2.0) < 1.0, "the clock under the build bar, %s: %s, the bar ends at %s" % [at, hud.clock_panel.position.y, foot])
+				var middle: float = bar.position.x + bar.size.x * bar.scale.x * 0.5
+				_check(px.x > px.y or absf(middle - hud.size.x * 0.5) <= 1.0, "the build bar in the middle, %s: %s of %s" % [at, middle, hud.size.x])
+				_check(size > 2 or not bar._row2.visible, "all the bar's buttons in one row, %s" % at)
+	main.settings.set_value("ui_size", 2)
+	main.build.set_copying(false)
+	main.build.leave()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The column in the top left corner begins as far from the screen's edges as the buttons in the right one (the owner's
+## ask, 2026-12-22). While the state is not shown, whatever comes there stands on the buttons' level: a notice, the
+## server's one, a newcomer's step, an ask on the left; the empty place of the state held them 6 pixels lower, the server's
+## notices 12. The state comes out over them all, an ask that already stood there too, and a duel hides it.
+func _left_corner(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var place: int = main.settings.values.asks_place
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	# What the corner shows is put there by hand.
+	hud._state_left = INF
+	hud.next_step.set_process(false)
+	var show := func(state: bool, step: bool) -> void:
+		hud.vitals.visible = state
+		hud.quick.visible = false
+		hud.next_step.visible = step
+	var level := func(what: String, c: Control) -> void:
+		var r := c.get_global_rect()
+		var buttons: Rect2 = hud.top_row.get_global_rect()
+		var right: float = (hud.get_global_transform() * hud.size).x - buttons.end.x
+		_check(c.is_visible_in_tree() and absf(r.position.y - buttons.position.y) < 0.5 and absf(r.position.x - hud.global_position.x - right) < 0.5,
+			"%s as far from the corner as the buttons on the right: %s, %s" % [what, r, buttons])
+	var under := func(what: String, c: Control) -> void:
+		_check(hud.vitals.is_visible_in_tree() and c.get_global_rect().position.y > hud.vitals.get_global_rect().end.y,
+			"%s under the state: %s, %s" % [what, c.get_global_rect(), hud.vitals.get_global_rect()])
+	show.call(false, false)
+	hud.toasts.clear()
+	hud._server_notes.clear()
+	hud.toast("[wheres_the_campfire]")
+	hud.server_note("[wheres_the_campfire]")
+	await _notices_come(hud)
+	var note: Control = hud._server_notes.get_child(0).get_child(0)
+	level.call("a notice", hud.toasts.get_child(0).get_child(0))
+	_check(note.get_global_rect().position.y > hud.toasts.get_global_rect().end.y, "the server's notice under it")
+	hud.toasts.clear()
+	await _frames(3)
+	level.call("the server's notice alone", note)
+	show.call(true, false)
+	await _frames(3)
+	level.call("the state", hud.vitals)
+	under.call("the server's notice", note)
+	hud._server_notes.clear()
+	show.call(false, true)
+	await _frames(3)
+	level.call("the newcomer's step", hud.next_step._panel)
+	show.call(false, false)
+	main.settings.values.asks_place = 1
+	main.team.take_invites([[4, "Боря"]], [])
+	await _until(func() -> bool: return hud.asks.list.get_child_count() == 1 and hud.asks.list.get_child(0).get_meta("open") == 1.0)
+	var card: Control = hud.asks.list.get_child(0).get_child(0)
+	level.call("an ask on the left", card)
+	show.call(true, false)
+	await _frames(3)
+	under.call("the ask that stood there", card)
+	hud.set_dueling(true)
+	_check(not hud.vitals.is_visible_in_tree(), "a duel hides the state")
+	hud.set_dueling(false)
+	_check(hud.vitals.is_visible_in_tree(), "after it the state is back")
+	main.team.take_invites([], [])
+	main.settings.values.asks_place = place
+	hud.next_step.set_process(true)
+	hud._state_left = 0.0
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
+## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
+## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
+func _notices_aside(main: Node) -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var left: bool = hud.left_handed
+	var say := func() -> void:
+		hud.toasts.clear()
+		for i in 3:
+			hud.toast("[wheres_the_campfire]")
+	var stands := func() -> Rect2: return Rect2(hud.toasts.global_position, hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	for mirrored: bool in [false, true]:
+		hud.set_left_handed(mirrored)
+		await _frames(3)
+		hud.toggle_bag()
+		for tab: String in ["bag", "craft", "person"]:
+			hud.bag.show_tab(tab)
+			await _frames(2)
+			say.call()
+			await _notices_come(hud)
+			var at: Rect2 = stands.call()
+			var side := "for the left hand" if mirrored else "for the right hand"
+			_check(hud.toasts_low and at.get_center().x > root.size.x * 0.5 == mirrored and at.end.y <= root.size.y,
+				"the notices over the stick with the tab %s open, %s: %s" % [tab, side, at])
+			_check(not at.intersects(hud.bag._tabs_row.get_global_rect()) and not at.intersects(hud.hotbar.get_global_rect()),
+				"off its tabs and the hotbar, %s, %s" % [tab, side])
+			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
+		hud.toggle_bag()
+		await _frames(2)
+		# (Where they begin: the newcomer's line, NextStep, stands between the state and them while it has something to say.)
+		var back: Vector2 = stands.call().position
+		_check(not hud.toasts_low and back.y < root.size.y * 0.5 and back.x < root.size.x * 0.1, "the bag shut, they are back under the state: %s" % back)
+	hud.set_left_handed(left)
+	# A window of one part leaves them a column on its left.
+	var window := KitWindow.new()
+	hud.add_child(window)
+	window.build("[map_n2]", 6, Kit.WIDTH).add_child(Kit.column(0))
+	window.box.get_child(-1).custom_minimum_size.y = 240.0
+	window.show_fitted()
+	await _frames(3)
+	say.call()
+	await _notices_come(hud)
+	_check(not hud.toasts_low and not stands.call().intersects(window.panel.get_global_rect()), "the notices beside a narrow window: %s, %s" % [stands.call(), window.panel.get_global_rect()])
+	window.queue_free()
+	await _frames(2)
+	hud.toasts.clear()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Waits until the notices just said (Hud.toast puts them into the list at the frame's end) have wholly come and none is
+## going: the list opens and closes with the game's frames, so on a slow machine it is half open when the clock says it is not.
+func _notices_come(hud) -> void:
+	await _until(func() -> bool:
+		var lines: Array = hud.toasts.get_children()
+		return not lines.is_empty() and lines.all(func(h: Control) -> bool: return h.get_meta("open") == 1.0 and not h.has_meta("leaving")))
+
+
+## The whole map (MapView, a window of the kit) on a phone upright and on its side, at the usual and the largest interface, and
+## on a computer: its title stands clear of the place beside it, also after the language changed with the map shut (a label
+## not drawn since keeps the room of its old word, 2026-12-22), nothing runs under its buttons, the hint stands under the map.
+## The windows opened on it, of the layers and of a marker, are whole on the screen, and a marker being named keeps its
+## window as the phone's keyboard comes up.
+func _whole_map(main: Node) -> void:
+	await _on_screens(main, _map_here.bind(main))
+
+
+func _map_here(at: String, main: Node) -> void:
+	var hud = main.hud
+	var map = hud.map_view
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		await _frames(2)
+		map.open()
+		await _frames(2)
+		var title := _on_screen(map._title)
+		var ends: float = title.position.x + UiStyle.text_width(map._title.text, UiStyle.FONT_SIZE_BIG) * _on_screen(map.panel).size.x / map.panel.size.x
+		var where := _on_screen(map._where)
+		_check(where.position.x >= ends + 8.0 or where.position.y >= title.position.y + UiStyle.FONT_SIZE_BIG,
+			"the map's title is clear of the place in %s, %s: it ends at %s, the place is at %s" % [code, at, ends, where.position])
+		var buttons := _on_screen(map._buttons)
+		_check(where.end.x <= buttons.position.x and _on_screen(map._clock).end.x <= buttons.position.x,
+			"the place and the clock are clear of the map's buttons in %s, %s" % [code, at])
+		var well := _on_screen(map.well)
+		var hint := _on_screen(map._hint)
+		var inside := _on_screen(map.panel)
+		_check(hint.position.y > well.end.y and inside.encloses(hint) and inside.encloses(buttons) and _whole(map.panel),
+			"the hint is under the map, inside its window in %s, %s" % [code, at])
+		if code == "en":
+			map.close()
+	map.toggle_layers()
+	await _frames(2)
+	_check(map.layers.visible and _on_screen(map.panel).encloses(_on_screen(map.layers)),
+		"the window of what the map shows is whole on the screen, %s: %s" % [at, _on_screen(map.layers)])
+	map.toggle_layers()
+	map.tap(map.point_of(Vector2(hud.minimap.player_cell + Vector2i(6, 6))))
+	await _frames(2)
+	_check(map._popup.visible and _on_screen(map.panel).encloses(_on_screen(map._popup)),
+		"a marker's window is whole on the screen, %s: %s" % [at, _on_screen(map._popup)])
+	if main.controls.touch:
+		# The keyboard takes the screen's lower part.
+		var left := root.size.y * 0.55
+		hud.fit(Rect2(Vector2.ZERO, Vector2(root.size.x, left)), true, Vector2(root.size))
+		await _frames(2)
+		var name_at := _on_screen(map._name)
+		_check(map._popup.visible and name_at.position.y >= 0.0 and name_at.end.y <= left,
+			"it stays as the keyboard comes up, its name in sight, %s: %s" % [at, name_at])
+	map.close()
+
+
+## Calls `look` with words that name the screen, on a phone held upright, on one lying down and on a PC, at the usual size of
+## the interface and at the largest; then the screen, the size and the language are as they were.
+func _on_screens(main: Node, look: Callable) -> void:
+	var language: String = Lang.code
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+		main.view.turning = px.x != 1920
+		root.size = px
+		main.controls.set_touch(px.x != 1920)
+		for size: int in [2, 4]:
+			main.settings.set_value("ui_size", size)
+			await _frames(2)
+			await look.call("%d on %s" % [size, px])
+	Lang.use(language)
+	main.settings.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## Whether nothing of control `c` is past the screen's edges.
+func _whole(c: Control) -> bool:
+	return Rect2(Vector2.ZERO, root.size).grow(0.5).encloses(_on_screen(c))
+
+
+## Where control `c` stands on the screen, in its pixels.
+func _on_screen(c: Control) -> Rect2:
+	return c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
 
 
 ## The controls card (ControlsCard, EntryCards): it opens by itself once the main menu has gone, for a newcomer alone; in its
@@ -1679,6 +2464,9 @@ func _controls_card(main: Node) -> void:
 				_card_fits(hud, "size %d at %s" % [size, px])
 				hud.cards.close()
 				await _frames(1)
+				await _server_card(main, "(size %d at %s)" % [size, px])
+				hud.cards.close()
+				await _frames(1)
 	s.set_value("ui_size", 2)
 	main.controls.set_touch(touch)
 	main.view.turning = turns
@@ -1755,7 +2543,7 @@ func _editors_page(main: Node) -> void:
 	var hud = main.hud
 	var was: Vector2i = root.size
 	var turns: bool = main.view.turning
-	_check(not hud._menu_buttons.has("editor"), "the pause has no editor")
+	_check(not hud.menu_panel.buttons.has("editor"), "the pause has no editor")
 	Works.path = ROOT.get_base_dir().path_join("works.json")
 	DirAccess.remove_absolute(Works.path)
 	main._build_menu()
@@ -1940,7 +2728,7 @@ func _works_in_the_world(main: Node) -> void:
 	painter.close()
 	await _frames(2)
 	# A book in the bag.
-	inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", "", 0, "Randomboy", "Old", "Words", ""))
+	inv.add("tools:book", 1, 0, null, Inventory.NORMAL, Books.make("tools:book", "", main.link.my_id(), "Randomboy", "Old", "Words", ""))
 	await _frames(2)
 	var slot: int = main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and Books.is_book(s[0]))
 	hud.open_written(slot)
@@ -2013,6 +2801,7 @@ func _chest_by_touch(main: Node) -> void:
 	if e.is_empty():
 		_check(false, "the chest set down to be tapped is in the client's copy")
 		return
+	await _pin_over_chest(main, e)
 	var view = main.view
 	var at: Vector2 = view.container.global_position + view.image_of(main.placed.center(e)) * view.view_scale
 	_check(is_same(main.gathering.target_at(at).get("prop"), e), "a finger on the chest's place points at the chest")
@@ -2055,6 +2844,35 @@ func _chest_by_touch(main: Node) -> void:
 			_check(main.session.placed.take_up(main.host.player, t), "the chest tapped is taken back up")
 			break
 	await _frames(3)
+
+
+## What chest `e` holds is told by a pin over it (ChestMarks, decision 236), by what the server tells of its things: with
+## the bag shut once the player has stood by it a while, but not in the build mode; with the bag open at once.
+func _pin_over_chest(main: Node, e: Dictionary) -> void:
+	var held = main.session.placed.at(e.cell).items
+	var pin := func() -> Dictionary: return main.hud.chest_marks._pins.get(e.cell, {})
+	var shown := func() -> bool: return pin.call().get("alpha", 0.0) >= 1.0
+	var gone := func() -> bool: return pin.call().get("alpha", 0.0) <= 0.0
+	_check(gone.call(), "an empty chest has no pin")
+	held.add("resources:log", 3)
+	await _until(shown, 8000)
+	_check(shown.call() and pin.call().picture == ItemIcons.of_item("resources:log"),
+		"a pin over the chest stood by tells what it holds")
+	main.build.enter("materials:planks")
+	await _until(gone)
+	_check(main.build.on and gone.call(), "the pin goes in the build mode")
+	main.hud.toggle_bag()
+	main.build.leave()
+	await _until(shown)
+	_check(main.hud.bag_open() and shown.call(), "with the bag open the pin is there")
+	main.hud.toggle_menu()
+	await _until(gone)
+	_check(gone.call(), "the pin goes under the pause")
+	main.hud.toggle_menu()
+	main.hud.toggle_bag()
+	held.take_all()
+	await _until(gone)
+	_check(gone.call(), "emptied, the chest loses its pin")
 
 
 ## Every window keeps where its lists were scrolled while another stands over it or in its place,
@@ -2165,6 +2983,84 @@ func _book_by_double_tap(main: Node) -> void:
 	await _frames(2)
 
 
+## The album of collectible cards by hand (KnowledgeBook's tab «Карточки», AlbumCard, CardViewer): a card put together by
+## its button, looked at on the whole screen, taken out into the bag and put into the album again from there.
+func _album_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var mine = main.host.player.album
+	var id: String = Cards.ALL[0].id
+	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	var other: String = Cards.CATEGORIES[1]
+	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
+	await _wait_ms(300)
+	var book: Control = hud.open_book()
+	book.show_tab("album")
+	await _wait_ms(400)
+	var shelves = book._album._shelves
+	var dotted := func() -> Array: return shelves._buttons.keys().filter(func(k: String) -> bool: return not Dot.shown(shelves._buttons[k]).is_empty())
+	_check(dotted.call() == [other], "a new card on another shelf: its shelf has a dot: %s" % [dotted.call()])
+	shelves.pick(other)
+	await _wait_ms(400)
+	shelves.pick(Cards.get_record(id).category)
+	_check(dotted.call().is_empty(), "both new cards were in sight, no shelf has a dot: %s" % [dotted.call()])
+	book.open_card("card", id)
+	await _frames(2)
+	var page: Control = book.card_page
+	page._make.pressed.emit()
+	await _frames(2)
+	_check(mine.count(id, 0) == 1 and mine.parts(id) == 0 and main.character.album.count(id, 0) == 1 and page.grade == 0,
+		"the button of a card's page puts its parts together and shows the card: %s" % [main.character.album.of(id)])
+	var show: Control = hud.card_window
+	_check(show != null and show.visible and show._making != null and show._making.going(), "and how it is put together, on the whole screen")
+	if show != null:
+		# Its first moments, held one by one: the rays behind the card are hardly a pixel long yet.
+		var from := _errors.engine.size()
+		show._making.set_process(false)
+		for ms in 16:
+			show._making._t = 0.001 * ms
+			show._making._behind.paint()
+			await _frames(1)
+		show._making.set_process(true)
+		var torn := Array(_errors.engine.slice(from)).filter(func(said: String) -> bool: return said.contains("polygon"))
+		_check(torn.is_empty(), "the engine draws how it begins without an error: %s" % [torn])
+		# A tap acts with the very next frame, were it the shortest the engine counts.
+		show._making.hurry()
+		show._making._process(1e-6)
+		show._making.hurry()
+		show.stage._process(1e-6)
+		_check(not show._making.going() and show.stage.face.grade == 0, "two taps bring that to its end")
+		await _frames(2)
+		show.close()
+	await _frames(2)
+	page.looked.emit(id, 0)
+	await _frames(2)
+	var whole: Control = hud.card_window
+	_check(whole != null and whole.visible and whole.stage.size.y > root.size.y / root.content_scale_factor * 0.4,
+		"a tap on it shows it on the whole screen")
+	if whole != null:
+		whole.close()
+	page._take.pressed.emit()
+	await _frames(2)
+	book.close()
+	await _wait_ms(300)
+	var bag = main.character.inventory
+	var at: int = bag.slots.find_custom(func(s: Variant) -> bool: return s != null and CardThings.is_card(s[0]))
+	_check(hud.card_window == null and at >= 0 and CardThings.read(Inventory.text_of(bag.slots[at])) == [id, 0]
+		and mine.count(id, 0) == 0, "taken out of the album it is a thing in the bag: %s" % [bag.slots[at] if at >= 0 else null])
+	if not hud.bag.visible:
+		hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	hud.bag.let_go()
+	hud.bag.tap_slot(at)
+	hud.bag._use.pressed.emit()
+	await _wait_ms(300)
+	_check(mine.count(id, 0) == 1 and bag.count(CardThings.item()) == 0, "and the bag's button puts it into the album again")
+	hud.toggle_bag()
+	mine.from_dict({})
+	await _frames(2)
+
+
 ## A button's hint on a touch screen (queue 2м item 6): a finger held still shows the hint over
 ## the button and its lift presses nothing; a short tap presses as before; a button that turns
 ## the camera while held shows none. The touches go through the viewport as a phone gives them:
@@ -2270,8 +3166,10 @@ func _book_marks(main: Node) -> void:
 	var is_new := func(id: String) -> bool: return marks.any_new(book.keys_of("items", id))
 	var tab: Control = book._tabs.get_child(0)
 	_check(Dot.is_unread(tab) and Dot.shown(tab).is_empty(), "the tab shown has something new and no dot, being open")
+	_check(Dot.shown(book._kinds._buttons[""]).is_empty(), "nor has «Все», the kind open")
 	book._kinds.pick("materials")
 	await _frames(2)
+	_check(Dot.shown(book._kinds._buttons[""]) == ["unread"], "another kind picked, «Все» leads to what is new as the kinds do")
 	var rows: Array = book._laid_of["items"].map(func(e: Array) -> String: return e[1])
 	var first: Control = book._rows_of["items"][rows[0]]
 	_check(is_new.call(rows[0]) and Dot.shown(first) == ["unread"] and Dot.shown(book._kinds._buttons["materials"]).is_empty() and Dot.shown(book._kinds._buttons["tools"]) == ["unread"],
@@ -2297,6 +3195,10 @@ func _book_marks(main: Node) -> void:
 	_check(is_same(hud.open_book(), book), "opened again")
 	await _frames(2)
 	_check(Dot.shown(book._kinds._buttons["materials"]).is_empty() and Dot.shown(book._kinds._buttons["tools"]) == ["unread"], "only a kind with something not seen has a dot then")
+	marks.read_all(book.all_keys(main))
+	book._mark_new()
+	book._kinds.pick("materials")
+	_check(book._kinds._buttons.values().all(func(b: Button) -> bool: return Dot.shown(b).is_empty()), "all seen, no kind has a dot, nor «Все»")
 	book.close()
 	knows.from_dict(kept)
 	root.size = was
@@ -2343,7 +3245,7 @@ func _book_beside_bag(main: Node) -> void:
 	await _frames(3)
 	var row: Array = hud.top_row._buttons
 	_check(row.find(button) == row.find(hud._bag_button) - 1 and button.get_global_rect().end.x < hud._bag_button.get_global_rect().position.x
-		and not hud._menu_buttons.has("book"), "the book's button stands left of the bag's, the pause menu has none")
+		and not hud.menu_panel.buttons.has("book"), "the book's button stands left of the bag's, the pause menu has none")
 	_check(not lit.call(), "all of the book read, its button carries no dot")
 	_check(await _tap(button) and hud.book_open(), "a tap on the button opens the book over the game")
 	var book = hud.book_window
@@ -2525,19 +3427,19 @@ func _book_steps(main: Node) -> void:
 	root.size = Vector2i(600, 1304)
 	await _frames(2)
 	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone"], "known": []})
-	_news({"book/items/steps": "new"})
+	_news({"book/items/where_from": "better"})
 	hud.paint_news()
-	_check(Dot.shown(hud.book_button) == ["new"], "the way to the new block of the book carries a dot")
+	_check(Dot.shown(hud.book_button) == ["better"], "the way to the block of the book better now carries a dot")
 	var book = hud.open_book_at("item", "resources:fiber")
 	await _frames(1)
 	book.close()
-	_check(NewsMarks.under("book") == ["new"], "opened on a card upright, its list hidden, the book has not shown it yet")
+	_check(NewsMarks.under("book") == ["better"], "opened on a card upright, its list hidden, the book has not shown it yet")
 	root.size = Vector2i(1304, 600)
 	await _frames(2)
 	hud.open_book()
 	await _frames(2)
 	var strip: Control = book._steps_box.get_child(0)
-	_check(strip.get_meta("news") == "new", "and its strip is lit the first time it shows")
+	_check(strip.get_meta("news") == "better", "and its strip is lit the first time it shows")
 	var told: Array = book._steps.map(func(s: Dictionary) -> String: return s.item)
 	_check(told.size() == NearestSteps.MOST and told[0] == "materials:cord" and told[1] == "tools:workbench"
 		and book._steps_box.is_visible_in_tree(), "the nearest steps stand over the book's things: %s" % [told])
@@ -2571,6 +3473,76 @@ func _book_steps(main: Node) -> void:
 	_check(made._steps.is_empty() and made._steps_box == null, "with no step left there is no block")
 	made.close()
 	knows.skills.from_dict(learned)
+	knows.from_dict(kept)
+	root.size = was
+	await _frames(2)
+
+
+## A thing missing from a recipe nearly known (backlog 2ш item 3) is a red «?» that tells how it is come by and not what it
+## is: in the row of a nearest step and under the recipe on its card. One a recipe known makes is named there.
+func _book_missing(main: Node) -> void:
+	var hud = main.hud
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
+	root.size = Vector2i(600, 1304)
+	await _frames(2)
+	knows.from_dict({"seen": ["resources:branch"], "known": []})
+	var book = hud.open_book()
+	await _frames(2)
+	var words := func(part: Node) -> Array:
+		return part.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+			return l.is_visible_in_tree() and l.text != "").map(func(l: Label) -> String: return Lang.t(l.text))
+	var way := WayWords.hint("resources:fiber", knows)
+	var rows: Array = book._steps_box.get_children().filter(func(c: Node) -> bool: return c is Button)
+	var row: Array = words.call(rows[0])
+	_check(book._steps[0].item == "core:campfire" and row == [Lang.t(Items.title("core:campfire")), "?", way],
+		"with branches alone the first step is a campfire, its row telling how the thing missing is come by: %s" % [row])
+	rows[0].pressed.emit()
+	await _frames(1)
+	var card: Array = words.call(book.card_box)
+	_check(card.count("?") == 2 and card.count(way) == 1 and not Lang.t(Items.title("resources:fiber")) in card,
+		"the card's recipe has it as a «?», and a line under it tells the same, never the name: %s" % [card])
+	book.close()
+	# The cord's recipe is known now: of what the workbench takes it is named.
+	knows.from_dict({"seen": ["resources:branch", "resources:fiber", "resources:log", "resources:stone"], "known": []})
+	book = hud.open_book_at("item", "tools:workbench")
+	await _frames(1)
+	card = words.call(book.card_box)
+	var cord := Lang.t(Items.title("materials:cord"))
+	var own: Array = book.card_box.find_children("*", "Button", true, false).map(func(b: Button) -> String: return Lang.t(b.text))
+	_check(Lang.f("[step_first]", [cord]) in card and cord in own and not "?" in card,
+		"a thing a recipe known makes is told by its name, and has a row to its own card: %s, %s" % [card, own])
+	# Half of the things may be missing, a line for each.
+	book.close()
+	knows.from_dict({"seen": ["animals:raw_meat", "tools:waterskin_full"], "known": []})
+	book = hud.open_book_at("item", "animals:meat_stew")
+	await _frames(1)
+	card = words.call(book.card_box)
+	var ways := []
+	for id: String in book._recipes_of("animals:meat_stew"):
+		ways.append_array(book._almost[id].map(func(key: String) -> String: return WayWords.hint(key, knows)))
+	_check(ways.size() >= 2 and card.count("?") == 2 * ways.size() and ways.all(func(line: String) -> bool: return card.count(line) == ways.count(line)),
+		"two things missing have a line each under each recipe: %s" % [card])
+	# A row of the list is told as fully as it has room for.
+	var long := WayWords.hint("resources:golden_root", knows)
+	var short := WayWords.hint("resources:golden_root", knows, UiStyle.text_width(long) - 1.0)
+	_check(long.ends_with(")") and long.begins_with(short) and not short.ends_with(")") and short.length() > 5,
+		"with less room the lands go first: %s, %s" % [long, short])
+	book.close()
+	# An early character's: none of these cards asks for more than its column.
+	knows.from_dict({"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord",
+		"tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire", "animals:raw_meat", "tools:waterskin_full"], "known": []})
+	for px: Vector2i in [Vector2i(400, 869), Vector2i(800, 360)]:
+		root.size = px
+		await _frames(2)
+		book = hud.open_book()
+		await _frames(2)
+		var wide: Array = book._almost.keys().filter(func(id: String) -> bool:
+			book.open_card("item", Crafting.get_recipe(id).makes)
+			return book.card_box.get_combined_minimum_size().x > book._card_room())
+		_check(book._almost.size() > 20 and wide.is_empty(), "of %d recipes nearly known no card is wider than its column at %s: %s" % [book._almost.size(), px, wide])
+		book.close()
 	knows.from_dict(kept)
 	root.size = was
 	await _frames(2)
@@ -2618,7 +3590,7 @@ func _dots_lead(main: Node) -> void:
 	_check(Dot.shown(hud.menu_button) == kinds, "they are there again once another window of the system closed")
 	hud.toggle_menu()
 	await _frames(2)
-	_check(Dot.shown(hud.menu_button).is_empty() and Dot.shown(hud._menu_buttons["settings"]) == kinds, "the pause open, they stand on its «Настройки»")
+	_check(Dot.shown(hud.menu_button).is_empty() and Dot.shown(hud.menu_panel.buttons["settings"]) == kinds, "the pause open, they stand on its «Настройки»")
 	menu.sections["settings"] = "interface"
 	hud.open_settings("settings")
 	await _frames(2)
@@ -2644,7 +3616,7 @@ func _dots_lead(main: Node) -> void:
 	await _frames(1)
 	hud.toggle_menu()
 	await _frames(1)
-	_check(Dot.shown(hud._menu_buttons["settings"]).is_empty(), "scrolled to and the window closed, nothing leads there any more")
+	_check(Dot.shown(hud.menu_panel.buttons["settings"]).is_empty(), "scrolled to and the window closed, nothing leads there any more")
 	hud.toggle_menu()
 	await _frames(1)
 	_check(Dot.shown(hud.menu_button).is_empty(), "nor does the menu button")
@@ -2674,8 +3646,8 @@ func _dots_lead(main: Node) -> void:
 	await _frames(3)
 	var kind := func(k: String) -> Array: return Dot.shown(craft._tabs._buttons[k])
 	_check(Dot.shown(craft.tab_button).is_empty() and kind.call(near_kind) == ["unread"] and kind.call(far_kind) == ["unread"]
-		and kind.call(other_kind).is_empty(),
-		"the tab open, the dots stand on the recipes' kinds")
+		and kind.call("") == ["unread"] and kind.call(other_kind).is_empty(),
+		"the tab open, the dots stand on the recipes' kinds and on «Все»")
 	craft._tabs.pick("")
 	while craft._growing:
 		await process_frame
@@ -2689,6 +3661,16 @@ func _dots_lead(main: Node) -> void:
 	_check(not craft.any_new(), "a recipe chosen is seen at once")
 	hud.bag.show_tab("bag")
 	_check(Dot.shown(craft.tab_button).is_empty(), "nothing leads there any more")
+	# One that only lays a thing into a store shows under no kind.
+	var stored: Dictionary = main.workshop.recipes().filter(Crafting.puts)[0]
+	marks._data.read.erase("r:" + stored.id)
+	hud.bag.show_tab("craft")
+	craft._tabs.pick(other_kind)
+	await _frames(3)
+	var led: Array = craft._tabs._buttons.keys().filter(func(k: String) -> bool: return not kind.call(k).is_empty())
+	_check(led == [""], "a recipe of no kind: «Все» alone leads to it: %s" % [led])
+	marks.read("r:" + stored.id)
+	hud.bag.show_tab("bag")
 	knows.from_dict(kept)
 	hud.toggle_bag()
 	hud.toggle_bag()
@@ -2719,6 +3701,228 @@ func _dots_lead(main: Node) -> void:
 	await _frames(2)
 
 
+## The newcomer's first day (decision 242, backlog 2ш item 1): the line of the next step under the state, clear of the
+## buttons; a tap on it opens the article in the book, its rows ticked as the milestones are done and the next one lit;
+## with everything there the craft tab on the recipe. A recipe pinned, a duel and a card of the entry come before it,
+## its cross puts the hints off on this device, the settings bring them back.
+func _first_day(main: Node) -> void:
+	var hud = main.hud
+	var line = hud.next_step
+	var knows = main.workshop.knowledge
+	var kept: Dictionary = knows.to_dict()
+	var was: Vector2i = root.size
+	root.size = Vector2i(600, 1304)
+	if hud.bag_open():
+		hud.toggle_bag()
+	line.look_again()
+	var left: float = line._left
+	line._left = 1.0
+	knows.from_dict({"seen": [], "known": []})
+	# The first start of all: the controls card comes first.
+	main.settings.values.controls_due = true
+	line.look_again()
+	_check(not line.visible, "the controls are told first")
+	main.settings.values.controls_due = false
+	line.look_again()
+	await _frames(3)
+	_check(line.is_visible_in_tree() and line._title.text == Lang.f("[first_day_n]", [1, Lang.t("[core.first_day.branches]")]),
+		"a newcomer is told the first step: %s" % line._title.text)
+	_line_clear(hud, "upright")
+	await _tap(line._panel)
+	await _frames(4)
+	var book: Control = hud.book_window
+	_check(book != null and book.visible and book.card == ["guide", "core:first_day"], "a tap on it opens its article")
+	var next: Control = book.card_box.find_child(FirstDayRows.NEXT, true, false)
+	_check(next != null and next.get_child_count() > 1, "with the next step lit, and where to get what it takes")
+	book.back()
+	await _frames(2)
+	_check(book.tab == "world" and book._laid_of["world"][0][1] == "core:first_day", "the article is the first of «Мир»")
+	book.close()
+	knows.seen["resources:branch"] = true
+	line.look_again()
+	_check(line.visible and line._words.text == Lang.t("[first_day_step_done]"), "a step done shows its tick")
+	line._hold_until = 0
+	line.look_again()
+	_check(line._title.text == Lang.f("[first_day_n]", [2, Lang.t("[core.first_day.campfire]")]), "then the next one comes: %s" % line._title.text)
+	hud.pin_recipe("materials:cord")
+	line.look_again()
+	_check(hud.pinned.visible and not line.visible, "a recipe pinned has its place")
+	hud.pin_recipe("")
+	hud.dueling = true
+	line.look_again()
+	_check(not line.visible, "a duel hides it")
+	hud.dueling = false
+	hud.open_controls()
+	line.look_again()
+	_check(not line.visible, "a card of the entry too")
+	await _card_open(hud)
+	hud.cards.close()
+	line.look_again()
+	_check(line.visible, "after them it is back")
+	knows.from_dict({"seen": ["resources:branch", "resources:fiber"], "known": []})
+	line._recipe = "materials:cord"
+	await _tap(line._panel)
+	_check(hud.bag_open() and hud.bag.craft._chosen == "materials:cord", "with everything there a tap opens the craft tab on the recipe: %s" % hud.bag.craft._chosen)
+	hud.toggle_bag()
+	await _tap(line._cross)
+	_check(not main.settings.value("first_steps") and not line.visible, "its cross puts the hints off")
+	main.settings.set_value("first_steps", true)
+	line.look_again()
+	_check(line.visible, "the settings bring them back")
+	line._left = 0.0
+	line.look_again()
+	_check(not line.visible, "after the first day there is none")
+	knows.from_dict(kept)
+	line._left = left
+	line._keep()
+	line.step = {}
+	line.look_again()
+	root.size = was
+	await _frames(2)
+
+
+## The newcomer's line is on the screen, over none of the buttons, the minimap and the level's.
+func _line_clear(hud: Node, at: String) -> void:
+	var line: Control = hud.next_step._panel
+	_inside("the newcomer's line, %s" % at, [line])
+	for c: Control in [hud.top_row, hud.minimap, hud.level_shown()]:
+		_check(c == null or not c.is_visible_in_tree() or not c.get_global_rect().intersects(line.get_global_rect()),
+			"the newcomer's line keeps clear of %s, %s: %s, %s" % [c.name if c != null else "", at, line.get_global_rect(), c.get_global_rect() if c != null else Rect2()])
+
+
+## The line of the article needed now (BookHint, decision 242): a hunger on the server brings it onto the hotbar's edge and
+## a dot onto the book's button; a finger on it opens the article and nothing under it. What opens over the game hides it
+## and it comes again; not touched it goes by itself, the dot stays and the book's button leads to the article. With the
+## newcomer's hints off neither comes.
+func _book_hint(main: Node) -> void:
+	var hud = main.hud
+	var line = hud.book_hint
+	var his = main.host.player.vitals
+	var theirs = main.host.workshop.knowledge
+	var knows = main.workshop.knowledge
+	var needs := {"satiety": his.satiety, "water": his.water, "warmth": his.warmth}
+	var lived: Dictionary = theirs.events.duplicate()
+	var was: Vector2i = root.size
+	var touch: bool = main.controls.touch
+	var lit := func() -> bool: return Dot.shown(hud.book_button) == ["unread"]
+	# Fed and warm; `event` is still ahead, no line waits.
+	var ahead := func(event: String) -> void:
+		for part: String in needs:
+			his.set(part, 80.0)
+		await _until(func() -> bool: return minf(main.character.vitals.satiety, main.character.vitals.water) > 70.0)
+		for k in [theirs, knows]:
+			k.events.erase(event)
+		line._lived.erase(event)
+		line.due.clear()
+		line._gone()
+		line._rest = 0
+	if hud.bag_open():
+		hud.toggle_bag()
+	root.size = Vector2i(600, 1304)
+	main.controls.set_touch(true)
+	_check(line._met, "the line has met the character: their knowledge has come")
+	await ahead.call("hungry")
+	_marks_anew(main, load("res://src/client/ui/knowledge_book.gd").all_keys(main))
+	hud.mark_book()
+	await _wait_ms(1200)
+	_check(not lit.call() and not line.visible, "with nothing new in the character's life there is no line")
+	his.satiety = 20.0
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:hunger" and line._word.text == Lang.t("[core.guide.hunger.hint]") and line._words.text == Lang.t("[core.guide.hunger.advice]"),
+		"a hunger on the server brings its line: «%s» «%s»" % [line._word.text, line._words.text])
+	_check(lit.call(), "and a dot onto the book's button")
+	_hint_clear(hud, "upright")
+	var walked: bool = main.controls.tap_walk.walking()
+	var at: Vector2 = line._panel.get_global_transform_with_canvas() * (line._panel.size * 0.5)
+	for down: bool in [true, false]:
+		_touch(at, down)
+		await _frames(2)
+	_check(hud.book_open() and hud.book_window.card == ["guide", "core:hunger"] and not line.visible, "a finger on it opens its article")
+	_check(not walked and not main.controls.tap_walk.walking(), "and sends the character nowhere")
+	hud.book_window.close()
+	_check(not lit.call(), "the article read, the dot is out")
+	await ahead.call("thirsty")
+	his.water = 20.0
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:thirst", "then a thirst brings its own: %s" % line.article)
+	hud.toggle_bag()
+	await _frames(3)
+	_check(not line.visible and line.due == ["core:thirst"], "the bag hides it")
+	hud.toggle_bag()
+	await _until(line.takes_tap, 8000)
+	_check(line.article == "core:thirst", "and after the bag it is there again")
+	line._left = 0
+	await _until(func() -> bool: return not line.visible)
+	_check(not line.visible and line.due.is_empty() and lit.call(), "not touched it goes by itself, the dot stays")
+	await _tap(hud.book_button)
+	_check(hud.book_open() and hud.book_window.card == ["guide", "core:thirst"], "and the book's button leads to its article: %s" % [hud.book_window.card])
+	hud.book_window.close()
+	main.settings.set_value("first_steps", false)
+	await ahead.call("hungry")
+	his.satiety = 20.0
+	await _until(func() -> bool: return knows.events.has("hungry"), 8000)
+	await _wait_ms(500)
+	_check(knows.events.has("hungry") and not line.visible and line.due.is_empty() and not lit.call(), "with the hints off a hunger brings neither the line nor the dot")
+	main.settings.set_value("first_steps", true)
+	await _wait_ms(500)
+	_check(not line.visible, "put on again, they say nothing of what was before")
+	for part: String in needs:
+		his.set(part, needs[part])
+	for e: String in lived:
+		theirs.events[e] = true
+	line._rest = 0
+	main.controls.set_touch(touch)
+	root.size = was
+	await _frames(3)
+
+
+## The line of the article needed now has room on every screen: on a phone upright and on its side and on a PC, at every
+## size of the interface, in English and in Russian. (The longest of what it says; what else stands there is shown too.)
+func _book_hint_room(main: Node) -> void:
+	var hud = main.hud
+	var line = hud.book_hint
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var code: String = Lang.code
+	main.view.turning = true
+	line.set_process(false)
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200), Vector2i(1920, 1080)]:
+			root.size = px
+			main.controls.set_touch(px.x != 1920)
+			for words: String in ["en", "ru"]:
+				Lang.use(words)
+				line.tell(Content.find("guide", "core:thirst"))
+				line.set_process(false)
+				line._set_in(1.0)
+				await _frames(3)
+				_hint_clear(hud, "size %d at %s in %s" % [size, px, words])
+				line._gone()
+	Lang.use(code)
+	main.settings.set_value("ui_size", 2)
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The line of the article needed now stands on the hotbar's top edge, on the screen and over nothing else there; the
+## chat keeps over it. (All in the HUD's pixels; the frames' outlines, 2 px, lie one on another.)
+func _hint_clear(hud: Node, at: String) -> void:
+	var on := func(c: Control) -> Rect2: return hud.get_global_transform().affine_inverse() * c.get_global_rect()
+	var line: Rect2 = on.call(hud.book_hint._panel)
+	var bar: Rect2 = on.call(hud.hotbar)
+	_inside("the line of the article needed now, %s" % at, [hud.book_hint._panel])
+	_check(hud.book_hint.visible and line.size.x > 30.0 and absf(line.position.x - bar.position.x) < 1.0 and line.end.x <= bar.end.x + 1.0 and line.end.y <= bar.position.y + 3.0,
+		"the line on the hotbar's edge, from its left end and no wider, %s: %s, %s" % [at, line, bar])
+	for c: Control in [hud._bag_meter, hud.clock_panel, hud.level_shown(), hud.action_button, hud._jump, hud.vitals, hud.minimap, hud.top_row]:
+		_check(c == null or not c.is_visible_in_tree() or not on.call(c).intersects(line.grow(-2.1)),
+			"the line keeps clear of %s, %s: %s, %s" % [c.name if c != null else "", at, line, on.call(c) if c != null else Rect2()])
+	_check(not on.call(hud.chat).intersects(line), "and the chat of it, %s: %s, %s" % [at, on.call(hud.chat), line])
+
+
 ## The book's marks of this world and character with `keys` alone seen, whatever a test before left. (Out of the file
 ## too: what it holds as seen is seen again with the next mark.)
 func _marks_anew(main: Node, keys: PackedStringArray) -> BookMarks:
@@ -2747,7 +3951,7 @@ func _news(marks: Dictionary) -> void:
 
 
 ## The craft tab's helpers (backlog 2е items 5–7): a recipe pinned shows its lines in the corner and is kept for the
-## world, a station's own tab, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
+## world, «Повторить последнее» choosing the last recipe and queueing one more, the queue let go.
 func _craft_helpers(main: Node) -> void:
 	var hud = main.hud
 	var craft = hud.bag.craft
@@ -2763,9 +3967,6 @@ func _craft_helpers(main: Node) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PinnedRecipe.PATH)
 	_check(not hud.pinned.visible and not cfg.has_section(BookMarks.section_of(main)), "unpinned, it is hidden and forgotten")
-	craft._station = {"item": "tools:workbench"}
-	_check(craft.station_tab(Crafting.RECIPES) == "@tools:workbench", "a station has a tab of its own recipes")
-	craft._station = {}
 	if not hud.bag_open():
 		hud.toggle_bag()
 	hud.bag.show_tab("craft")
@@ -2785,44 +3986,163 @@ func _craft_helpers(main: Node) -> void:
 		"«Повторить последнее» chooses the last recipe, queues one more and lets the queue go")
 	while not shop.queue.jobs.is_empty():
 		shop.queue.cancel(0)
+	# The most jobs a queue takes, of one recipe: one cell, its count in the digits that fit it (user, 2026-12-22).
+	main.net.request(Protocol.CRAFT_PAUSE, [true])
+	for i in craft.MOST:
+		shop.queue.jobs.append({"recipe": "materials:cord", "left": 2.0, "n": i, "took": []})
+	shop.queue.changed.emit()
+	# The queue comes with the server's tick.
+	await _wait_ms(300)
+	var shown: Array = craft._job_slots.filter(func(c: Control) -> bool: return c.visible)
+	_check(shown.size() == 1 and shown[0].narrow and shown[0].number == "×%d" % craft.MOST,
+		"a full queue of one recipe is one cell with its count in narrow digits: %s" % [shown.map(func(c: Control) -> String: return c.number)])
+	shop.queue.jobs.clear()
+	shop.queue.changed.emit()
+	main.net.request(Protocol.CRAFT_PAUSE, [false])
 	hud.toggle_bag()
 	await _frames(2)
 
 
-## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
-## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
-func _feed_from_chest(main: Node) -> void:
-	var hud = main.hud
+## Bare level ground round the player for things set down on either side; the cell of the player's feet.
+func _bare_ground(main: Node) -> Vector3i:
 	var world: WorldData = main.world
-	var placed = main.session.placed
-	# The bag and the chests the tests before left near hold nothing meanwhile.
-	var kept := {}
-	for bag in [main.host.player.inventory] + placed.chests_near(main.host.player.position, 10.0):
-		kept[bag] = bag.to_dict()
-		bag.slots.fill(null)
-		bag.changed.emit()
-	if hud.bag.visible:
-		hud.toggle_bag()
-	# Bare level ground for a fire on one side of the player and a chest on the other.
 	var feet := Vector3i((main.player.position / main.CELL).floor())
 	for z in range(feet.z - 2, feet.z + 3):
 		for x in range(feet.x - 5, feet.x + 6):
 			world.remove_tree(x, z)
 			for y in range(feet.y - 1, feet.y + 4):
 				world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	return feet
+
+
+## The craft tab at a station with no recipe open yet shows those a skill's level keeps closed (a player 2026-12-22: a
+## smokehouse set down, and nothing said why nothing is smoked at it): a pale cell with the level on the station's tab
+## alone, the skill named in place of «сделать» (lit as new the first time), no pin; the level reached opens it. Beside an
+## open one closed ones are not shown (the user's pick, 2026-12-22). A station whose materials were never had says what
+## opens its recipes and gives what others left in it; one that `serves` for another shows the other's.
+func _station_recipes(main: Node) -> void:
+	var hud = main.hud
+	var craft = hud.bag.craft
+	var who = main.host.player
+	# Nothing in the bag: it sorts itself as its window opens, and what lies in it would be seen anew then.
+	var kept := _bags_emptied(main)
+	# A character of no skill whose bag has had raw meat, a branch and a berry, on the server and in the client's copy.
+	for skills in [who.skills, main.character.skills]:
+		skills.from_dict({})
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.from_dict({"seen": ["animals:raw_meat", "resources:branch", "plants:blueberry"], "known": []})
+	var feet := _bare_ground(main)
+	var set_down := []
+	for at: Array in [["animals:smokehouse", 3, 0], ["tools:loom", -4, 0], ["tools:fireplace", 0, -2], ["tools:drying_rack", 0, 2],
+			["tools:kiln", -4, -2]]:
+		set_down.append(main.session.placed.put(at[0], feet + Vector3i(at[1], 0, at[2]), {}))
+	var brick: String = Crafting.get_recipe("tools:brick").makes
+	var had: int = who.inventory.count(brick)
+	set_down[4].items.add(brick, 3)
+	await _frames(4)
+	var open_at := func(e: Dictionary) -> void:
+		hud.open_prop(main.placed.at(e.cell))
+	# What the hammer on the strip of a station's slots does.
+	var recipes_of := func(e: Dictionary) -> void:
+		hud.bag.show_station(main.placed.at(e.cell))
+	var screen: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(4)
+	_news({"craft/closed": "new"})
+	open_at.call(set_down[0])
+	await _frames(4)
+	_check(craft.closed_line.get_meta("news") == "new", "what a closed recipe waits for is lit the first time it shows")
+	_check(craft._cap == craft.list_height, "on a phone held upright its list has the room it has at any station: %d of %d px" % [
+		craft._cap, craft.list_height])
+	var level := int(Crafting.get_recipe("animals:smoked_meat").level)
+	var cell = craft._cells.get("animals:smoked_meat")
+	_check(level > 0 and craft._tabs.chosen == "@animals:smokehouse" and craft._chosen == "animals:smoked_meat"
+		and cell.is_visible_in_tree() and cell.closed == level, "at a smokehouse the meat to smoke waits for its level: %s" % [craft.closed_here])
+	var line: String = craft.closed_label.text
+	_check(craft.closed_line.is_visible_in_tree() and not craft._make.visible and not craft._pin.visible
+		and line.contains(Lang.t(Skills.of_role("cook").title)) and line.contains(str(level)) and not line.contains("["),
+		"the skill it needs is named where «сделать» is: %s" % line)
+	craft._tabs.pick("")
+	await _frames(2)
+	_check(not cell.visible and craft._make.visible, "it is on its station's tab alone")
+	craft.search.reveal()
+	craft.search.text = "smoked"
+	craft.search.changed.emit()
+	await _frames(2)
+	_check(not cell.visible, "words searched for do not find it")
+	open_at.call(set_down[0])
+	await _frames(2)
+	_check(cell.visible and craft.closed_here.has("animals:smoked_meat") and craft.closed_line.get_meta("news") == "",
+		"the station tapped again shows it again, lit no more")
+	_news({})
+	open_at.call(set_down[3])
+	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[3].cell and not craft.is_visible_in_tree(),
+		"a drying rack one can make something at opens its slots over the bag's: %s" % [hud.bag._tab])
+	recipes_of.call(set_down[3])
+	await _frames(4)
+	var shown: Array = craft._cells.keys().filter(func(id: String) -> bool: return craft._cells[id].visible)
+	_check(main.workshop.knowledge.locked(["tools:drying_rack"]).has("plants:dried_berries") and craft.closed_here.is_empty()
+		and shown == ["animals:jerky"] and craft._make.visible, "a drying rack with jerky open keeps the dried berries' level to itself: %s" % [shown])
+	open_at.call(set_down[0])
+	await _frames(2)
+	who.skills.gain("cook", Skills.need(Skills.of_role("cook"), level))
+	await _wait_ms(500)
+	_check(cell.visible and cell.closed == 0 and craft.closed_here.is_empty() and craft._make.visible and not craft.closed_line.visible,
+		"the level reached opens it: %s" % [craft.closed_here])
+	open_at.call(set_down[1])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:loom" and craft._chosen == "" and craft._empty.is_visible_in_tree()
+		and craft._empty.text == "[station_opens_with_materials]",
+		"a loom before any thread was had says what opens its recipes: «%s», «%s»" % [craft._chosen, craft._empty.text])
+	open_at.call(set_down[4])
+	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[4].cell, "a kiln with bricks in it opens its slots, whatever one can make at it")
+	recipes_of.call(set_down[4])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:kiln" and craft._empty.is_visible_in_tree() and craft._work.is_visible_in_tree()
+		and craft._work._lines[0].cells[0].slot.number == "3", "a kiln before any clay was had says so too, and shows the bricks another left in it")
+	craft._work._lines[0].take.pressed.emit()
+	await _frames(4)
+	_check(set_down[4].items.is_empty() and who.inventory.count(brick) == had + 3 and not craft._work.is_visible_in_tree(),
+		"they are taken from there: %d" % who.inventory.count(brick))
+	who.inventory.remove(brick, 3)
+	open_at.call(set_down[2])
+	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[2].cell, "a fireplace opens its slots as well")
+	recipes_of.call(set_down[2])
+	await _frames(4)
+	_check(craft._tabs.chosen == "@tools:fireplace" and craft._chosen != ""
+		and Crafting.get_recipe(craft._chosen).at == Placed.CAMPFIRE and not craft._empty.visible,
+		"a fireplace shows what is made at a campfire: «%s»" % craft._chosen)
+	hud.toggle_bag()
+	root.size = screen
+	for e: Dictionary in set_down:
+		main.session.placed.take_away(e)
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(3)
+
+
+## «Подкинуть топливо» over a fire's slots counts what the chests near hold (decision 236): with no fuel in the bag
+## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
+func _feed_from_chest(main: Node) -> void:
+	var hud = main.hud
+	var placed = main.session.placed
+	var kept := _bags_emptied(main)
+	# A fire on one side of the player and a chest on the other.
+	var feet := _bare_ground(main)
 	var fire: Dictionary = placed.put(placed.CAMPFIRE, feet + Vector3i(3, 0, 0), {"fuel": 60.0})
 	var chest: Dictionary = placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
 	await _frames(4)
 	hud.open_prop(main.placed.at(fire.cell))
 	await _frames(4)
-	var feed: Button = hud.bag.craft._feed
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == fire.cell, "a campfire opens its slots over the bag's")
+	var feed: Button = hud.bag.chest_grids[hud.bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == fire.cell)].fire.feed
 	_check(feed.is_visible_in_tree() and feed.disabled and feed.tooltip_text.ends_with(Lang.t("[no_fuel_in_the_bag]"))
 		and not feed.tooltip_text.contains("["), "with no fuel in the bag or the chest a fire is not fed, and the tip says why: %s" % feed.tooltip_text)
 	chest.items.add("resources:branch", 1)
-	# The tab looks at the chests near now and then (CraftPanel.STATIONS_EVERY).
-	var until := Time.get_ticks_msec() + 3000
-	while feed.disabled and Time.get_ticks_msec() < until:
-		await process_frame
+	await _until(func() -> bool: return not feed.disabled)
 	_check(not feed.disabled, "a branch in the chest near is fuel for it")
 	feed.pressed.emit()
 	await _frames(4)
@@ -2836,9 +4156,916 @@ func _feed_from_chest(main: Node) -> void:
 	await _frames(3)
 
 
-## The batch's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
-## of what is made, a tap leaves that many in the kiln with nothing queued, the line of the kiln under the recipe shows them on the
-## way and takes them once ready, «Повторить последнее» leaves one more. At a dye vat the line is put away.
+## The player's bag and the chests the tests before left near emptied, the bag window closed: bag -> what it held, for
+## from_dict once the test is done.
+func _bags_emptied(main: Node) -> Dictionary:
+	var kept := {}
+	for bag in [main.host.player.inventory] + main.session.placed.chests_near(main.host.player.position, 10.0):
+		kept[bag] = bag.to_dict()
+		bag.slots.fill(null)
+		bag.changed.emit()
+	if main.hud.bag.visible:
+		main.hud.toggle_bag()
+	return kept
+
+
+## The bag window's panel and its storages' strips (InventoryWindow, the owner's layout 2026-12-22): what each switch
+## says and what the buttons under it do then. The taps are a finger's, on a phone held upright, where the whole window
+## is on the screen.
+func _bag_panel(main: Node) -> void:
+	var hud = main.hud
+	var placed = main.session.placed
+	var kept := _bags_emptied(main)
+	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
+		placed.take_away(e)
+	var feet := _bare_ground(main)
+	var was := root.size
+	root.size = Vector2i(400, 870)
+	main.settings.set_bag_switch("manual", 0)
+	hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
+	await _bag_switches(main)
+	var box: Dictionary = placed.put("tools:travel_box", feet + Vector3i(3, 0, 0))
+	await _bag_spread(main, box, feet)
+	var chest: Dictionary = placed.at(feet + Vector3i(-4, 0, 0))
+	placed.take_away(box)
+	await _until(func() -> bool: return hud.bag.chests.size() == 1)
+	await _bag_lock(main, chest)
+	await _bag_line(main, chest)
+	await _bag_mark(main)
+	await _bag_mend(main, feet)
+	await _bag_strips(main, chest, feet)
+	await _bag_order(main)
+	await _bag_height(main)
+	await _bag_news(main)
+	for what: String in ["lock", "manual", "sort", "put"]:
+		main.settings.set_bag_switch(what, 3 if what == "lock" else 0)
+	if hud.bag.visible:
+		hud.toggle_bag()
+	root.size = was
+	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
+		placed.take_away(e)
+	for held in kept:
+		held.from_dict(kept[held])
+	await _frames(3)
+
+
+## The player's bag holding `things` (its slot -> the stack there) and no more, once the window's copy of it does too.
+func _in_bag(main: Node, things: Dictionary) -> void:
+	var inv = main.host.player.inventory
+	inv.slots.fill(null)
+	for i: int in things:
+		inv.slots[i] = things[i].duplicate()
+	inv.changed.emit()
+	await _until(func() -> bool: return main.character.inventory.slots == inv.slots)
+	await _frames(2)
+
+
+## Presses control `b` with a finger, holds it there past the kit's HoldButton.HOLD_MS and lifts it over control `over`
+## once its list is open (`over` is asked for then).
+func _hold(b: Control, over: Callable) -> void:
+	var at := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = at.call(b)
+	press.global_position = press.position
+	root.push_input(press)
+	await _wait_ms(400)
+	await _frames(2)
+	var to: Control = over.call()
+	var slide := InputEventMouseMotion.new()
+	slide.position = at.call(to if to != null else b)
+	slide.global_position = slide.position
+	root.push_input(slide)
+	await process_frame
+	var lift := press.duplicate()
+	lift.pressed = false
+	lift.position = slide.position
+	lift.global_position = slide.position
+	root.push_input(lift)
+	await _frames(2)
+
+
+## Each switch goes round its states by taps, tells which it is in and is kept by the device; held, it lists them by name.
+func _bag_switches(main: Node) -> void:
+	var bag = main.hud.bag
+	await _in_bag(main, {})
+	for what: String in ["lock", "manual", "sort", "put"]:
+		var b: Button = bag.switches.buttons[what]
+		var n: int = b.states.size()
+		var was: int = main.settings.bag_switch(what)
+		var right := true
+		for i in range(1, n + 1):
+			var heard := await _tap(b)
+			var kept := ConfigFile.new()
+			kept.load(main.settings.path)
+			var k: int = (was + i) % n
+			right = right and heard and main.settings.bag_switch(what) == k and int(kept.get_value("game", "bag_" + what, -1)) == k \
+				and b.state == k and b.tooltip_text == b.states[k][2]
+		_check(right, "switch «%s» goes round its %d states by taps, and the device keeps each" % [what, n])
+	var put: Button = bag.switches.buttons.put
+	var names := []
+	await _hold(put, func() -> Control:
+		if put.list == null:
+			return null
+		names.assign(put.list.rows.map(func(r: Array) -> String: return r[0].text))
+		return put.list.rows[1][0])
+	_check(names == ["[put_the_chosen]", "[put_everything]", "[put_each_to_its_like]"] and put.list == null
+		and main.settings.bag_switch("put") == bag.BagSwitches.PUT_ALL, "held, it lists its states, and the finger lifted on one picks it: %s" % [names])
+	await _hold(put, func() -> Control: return put)
+	var open: bool = put.list != null
+	await _tap(bag._info)
+	_check(open and put.list == null and main.settings.bag_switch("put") == bag.BagSwitches.PUT_ALL,
+		"let go on the switch the list stays, and a press beside it shuts it with nothing turned")
+	var manual: Button = bag.switches.buttons.manual
+	var sort: Button = bag.switches.buttons.sort
+	var large: Array = [bag.panel.size, bag.switches.size]
+	await _tap(manual)
+	await _frames(2)
+	_check(sort.disabled and bag._state_words.is_visible_in_tree() and bag._state_words.text.contains(Lang.t("[by_hand_on]")),
+		"arranged by hand the bag has no order to pick, and the panel says so in words: %s" % bag._state_words.text)
+	_check([bag.panel.size, bag.switches.size] == large, "and nothing grows for it: %s of %s" % [[bag.panel.size, bag.switches.size], large])
+	await _tap(manual)
+	await _frames(2)
+	_check(not sort.disabled, "and with that off again it has")
+
+
+## «Каждое к своему» (decision 236): «в хранилище» is off by a store of another kind (`box`) alone and with nothing to put
+## away; by a chest a tap puts there all but what the lock keeps, a thing with no like in it too, and a message names it.
+## The button of the chest's own strip puts there only what lies in it already.
+func _bag_spread(main: Node, box: Dictionary, feet: Vector3i) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var branch := "resources:branch"
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var row: int = inv.HOTBAR
+	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_SPREAD)
+	box.items.add(branch, 1)
+	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: [stone, 4], row + 2: [axe, 1]})
+	var b: Button = bag._put_in
+	await _until(func() -> bool: return bag.chests.size() == 1 and bag.chests[0].items.count(branch) == 1)
+	bag.refresh()
+	_check(bag.chests.size() == 1 and b.is_visible_in_tree() and b.disabled, "a store of another kind is no chest to spread the bag over")
+	var chest: Dictionary = main.session.placed.put("tools:chest", feet + Vector3i(-4, 0, 0))
+	await _until(func() -> bool: return bag.chests.size() == 2)
+	await _frames(2)
+	_check(not b.disabled and main.settings.bag_switch("lock") == 3 and b.tooltip_text == "[spread_all_but_the_first_row_and]",
+		"an empty chest turns it on, the lock keeping the first row and the favourites as the game comes: %s" % b.tooltip_text)
+	for id: String in [branch, stone]:
+		main.settings.set_favourite(id, true)
+	bag.refresh()
+	await _frames(1)
+	_check(b.disabled, "with nothing but favourites and tools it is off")
+	for id: String in [branch, stone]:
+		main.settings.set_favourite(id, false)
+	chest.items.add(branch, 1)
+	await _until(func() -> bool: return main.placed.at(chest.cell).items.count(branch) == 1)
+	# The strips of the storages stand under the bag's own slots: those folded, they are on the screen.
+	bag._fold(false, bag.OWN)
+	await _frames(2)
+	var own: Button = bag.chest_grids[bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == chest.cell)].put
+	_check(not own.disabled and own.tooltip_text == "[put_in_what_lies_here_but]" and await _tap(own), "with a branch in it the button of the chest's strip hears a tap")
+	await _until(func() -> bool: return own.disabled)
+	_check(chest.items.count(branch) == 3 and chest.items.count(stone) == 0 and inv.count(stone) == 4 and own.disabled
+		and own.tooltip_text == "[nothing_like_it_lies_here]", "and puts there the branches alone, as nothing else lies there: %s" % [chest.items.slots])
+	bag._fold(true, bag.OWN)
+	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: [stone, 4], row + 2: [axe, 1]})
+	_check(await _tap(b), "the panel's hears a tap")
+	await _until(func() -> bool: return b.disabled)
+	var words := Lang.f("[put_away_two]", [Items.title(branch), 2, Items.title(stone), 4])
+	_check(chest.items.count(branch) == 5 and chest.items.count(stone) == 4 and inv.slots[0] == [branch, 3] and inv.slots[row] == null
+		and inv.slots[row + 1] == null and inv.count(axe) == 1 and box.items.count(branch) == 1 and b.disabled,
+		"all past the first row goes into the chest, the stones with none in it too, but not the axe: %s" % [inv.slots])
+	_check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Lang.t(l.text) == words),
+		"a message names what went: %s" % words)
+
+
+## What the lock keeps in the bag in each of its states, as «в хранилище» puts everything into the `chest` and as it puts
+## each thing to its like.
+func _bag_lock(main: Node, chest: Dictionary) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var branch := "resources:branch"
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var row: int = inv.HOTBAR
+	main.settings.set_favourite(stone, true)
+	chest.items.slots.fill(null)
+	for id: String in [branch, stone, axe]:
+		chest.items.add(id, 1)
+	var had: Dictionary = chest.items.to_dict()
+	var left := {}
+	for way: int in [bag.BagSwitches.PUT_ALL, bag.BagSwitches.PUT_SPREAD]:
+		main.settings.set_bag_switch("put", way)
+		left[way] = []
+		for state in 4:
+			main.settings.set_bag_switch("lock", state)
+			chest.items.from_dict(had)
+			await _in_bag(main, {0: [branch, 3], row: [stone, 4], row + 1: [axe, 1]})
+			bag.refresh()
+			await _frames(1)
+			await _tap(bag._put_in)
+			await _frames(3)
+			left[way].append([branch, stone, axe].map(func(id: String) -> int: return inv.count(id)))
+	_check(left[bag.BagSwitches.PUT_ALL] == [[0, 0, 0], [3, 0, 0], [0, 4, 0], [3, 4, 0]],
+		"with the lock off everything goes; the first row, the favourites or both stay: %s" % [left])
+	_check(left[bag.BagSwitches.PUT_SPREAD] == [[0, 0, 0], [3, 0, 1], [0, 4, 1], [3, 4, 1]],
+		"to its like as well, but the tools go only with the lock off: %s" % [left])
+	main.settings.set_favourite(stone, false)
+	main.settings.set_bag_switch("lock", 3)
+
+
+## The panel's line of buttons (InventoryWindow._show_line): each is for one thing, stands where it stood whatever is
+## chosen and is off when there is nothing for it. The chosen stack into the `chest` and back, thrown away by a tap and
+## one of it by a hold, destroyed by the second tap.
+func _bag_line(main: Node, chest: Dictionary) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var branch := "resources:branch"
+	var row: int = inv.HOTBAR
+	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_ONE)
+	chest.items.slots.fill(null)
+	chest.items.changed.emit()
+	await _in_bag(main, {0: ["tools:stone_axe", 1, 40], row: [branch, 6]})
+	var line := [bag._destroy, bag._drop, bag._put_in, bag._all_out, bag._use]
+	var off := func() -> Array: return line.map(func(b: Button) -> bool: return b.disabled)
+	var stand := func() -> Array: return line.slice(0, 4).map(func(b: Button) -> Vector2: return b.global_position)
+	bag.let_go()
+	bag.refresh()
+	await _frames(2)
+	var at: Array = stand.call()
+	_check(off.call() == [true, true, true, true, true] and bag._state_words.visible and not bag._facts.visible,
+		"nothing chosen, an empty chest: every button is off, the panel says what the switches are at: %s" % [off.call()])
+	bag.tap_slot(row)
+	await _frames(2)
+	_check(off.call() == [false, false, false, true, false] and stand.call() == at and bag._facts.visible,
+		"with a stack chosen the same buttons, where they stood, work: %s" % [off.call()])
+	await _tap(bag._put_in)
+	await _until(func() -> bool: return bag.taken_from == bag.chests[0].items)
+	_check(chest.items.count(branch) == 6 and inv.count(branch) == 0 and bag.taken_from == bag.chests[0].items,
+		"the chosen stack goes into the chest and stays chosen there")
+	await _frames(2)
+	_check(bag._use.tooltip_text == "[take_from_the_chest]" and bag._drop.disabled and not bag._all_out.disabled and stand.call() == at,
+		"there the main button takes it out, and nothing throws it away: %s" % bag._use.tooltip_text)
+	await _tap(bag._use)
+	await _until(func() -> bool: return bag.taken_from == null)
+	_check(inv.count(branch) == 6 and chest.items.is_empty() and bag.taken_from == null,
+		"out in the bag it is chosen no more, so a tap that goes on does nothing there")
+	# Held, «Бросить» asks how many; a tap throws them all.
+	var pick := func() -> void: bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == branch))
+	pick.call()
+	await _frames(2)
+	var counts := []
+	await _hold(bag._drop, func() -> Control:
+		if bag._drop.list == null:
+			return null
+		counts.assign(bag._drop.list.rows.map(func(r: Array) -> String: return r[0].text))
+		return bag._drop.list.rows[0][0])
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 5)
+	_check(counts == [1, 3, 6].map(func(n: int) -> String: return Lang.f("[drop_n]", [n])) and inv.count(branch) == 5,
+		"held, it lists one, half and all, and the finger lifted on the first throws one: %s, %d left" % [counts, inv.count(branch)])
+	await _frames(2)
+	await _tap(bag._drop)
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 0)
+	await _frames(2)
+	_check(inv.count(branch) == 0 and bag.taken_from == null and off.call().slice(0, 3) == [true, true, true], "a tap throws the rest away")
+	await _in_bag(main, {row: [branch, 2], row + 1: ["resources:stone", 1]})
+	pick.call()
+	await _frames(2)
+	await _tap(bag._destroy)
+	var asks: bool = inv.count(branch) == 2 and bag._asks.armed == bag._destroy and bag._destroy.tooltip_text == "[press_again_to_destroy_it]"
+	bag.tap_slot(row + 1)
+	await _frames(2)
+	_check(asks and bag._asks.armed == null and bag._destroy.tooltip_text == "[destroy]", "«Уничтожить» asks first, and another stack chosen ends the asking")
+	pick.call()
+	await _frames(2)
+	await _tap(bag._destroy)
+	await _tap(bag._destroy)
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 0)
+	_check(inv.count(branch) == 0 and inv.count("resources:stone") == 1, "the second tap destroys the stack")
+
+
+## The mark of the chosen stack's things by its switch: none, a favourite, not picked up; off with nothing chosen.
+func _bag_mark(main: Node) -> void:
+	var bag = main.hud.bag
+	var stone := "resources:stone"
+	var row: int = main.host.player.inventory.HOTBAR
+	var mark: Button = bag.switches.buttons.mark
+	await _in_bag(main, {row: [stone, 3]})
+	bag.let_go()
+	bag.refresh()
+	await _frames(2)
+	_check(mark.disabled, "with nothing chosen there is nothing to mark")
+	bag.tap_slot(row)
+	await _frames(2)
+	var seen := []
+	for i in 3:
+		await _tap(mark)
+		await _frames(2)
+		seen.append([main.settings.favourite(stone), main.settings.skips(stone), mark.state])
+	_check(seen == [[true, false, 1], [false, true, 2], [false, false, 0]], "its taps go round a favourite, not picked up and none: %s" % [seen])
+
+
+## The button that mends, joined to the main one (InventoryWindow._show_mend). Away from a workbench it sharpens the
+## chosen tool with the whetstone in the bag; walked up to a bench that can mend it, the same button makes it whole. The
+## stone itself sharpens the most worn tool, chosen in the bag or held in the hand.
+func _bag_mend(main: Node, feet: Vector3i) -> void:
+	var bag = main.hud.bag
+	var c = main.controls
+	var inv = main.host.player.inventory
+	var placed = main.session.placed
+	var axe := "tools:stone_axe"
+	var pick := "tools:stone_pickaxe"
+	var stone := "tools:whetstone"
+	var row: int = inv.HOTBAR
+	for e: Dictionary in placed.things.duplicate():
+		if Items.get_item(e.item).repairs and placed.center(e).distance_to(main.host.player.position) < 10.0:
+			placed.take_away(e)
+	var things := {0: [axe, 1, 100], 1: [pick, 1, 50], row: [stone, 1]}
+	for id: String in Items.get_item(axe).repair:
+		things[row + things.size()] = [id, Items.get_item(axe).repair[id]]
+	await _in_bag(main, things)
+	# What is worn off and ground off the axe, the pickaxe and the stone.
+	var state := func() -> Array:
+		return [0, 1, row].map(func(i: int) -> Array: return [inv.worn(i), Inventory.ground_of(inv.slots[i])])
+	var off := func(worn: int) -> int: return roundi(worn * float(Items.get_item(stone).sharpen_loss))
+	bag.let_go()
+	bag.tap_slot(row)
+	await _frames(2)
+	_check(not bag._repair.visible and bag._use.tooltip_text == "[sharpen_the_most_worn_tool]" and not bag._use.disabled,
+		"the whetstone chosen, the main button sharpens: %s" % bag._use.tooltip_text)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.character.inventory.worn(0) == 0)
+	_check(state.call() == [[0, off.call(100)], [50, 0], [1, 0]], "it sharpens the most worn tool alone, and the stone wears by one: %s" % [state.call()])
+	_news({"mend/whetstone": "new"})
+	bag.tap_slot(1)
+	await _frames(2)
+	_check(bag._repair.visible and bag._repair.tooltip_text == "[sharpen_with_a_whetstone]" and Dot.lit_in(bag._repair) == "new",
+		"a worn tool chosen, the button beside sharpens it, lit while that is new")
+	await _tap(bag._repair)
+	await _until(func() -> bool: return main.character.inventory.worn(1) == 0)
+	_check(state.call() == [[0, off.call(100)], [0, off.call(50)], [2, 0]] and NewsMarks.kind("mend/whetstone") == "",
+		"pressed, it does, and is news no more: %s" % [state.call()])
+	_news({})
+	bag.tap_slot(0)
+	await _frames(2)
+	_check(bag._repair.visible and bag._repair.tooltip_text == "[repair_at_a_repair_station]", "a tool ground down waits for a workbench, sharp as it is")
+	inv.slots[0] = [axe, 1, 100]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._repair.tooltip_text == "[sharpen_with_a_whetstone]")
+	var bench: Dictionary = placed.put("tools:workbench", feet + Vector3i(3, 0, 0))
+	await _until(func() -> bool: return bag._repair.tooltip_text == "[repair_at_a_repair_station]")
+	_check(bag._repair.tooltip_text == "[repair_at_a_repair_station]", "with a workbench in reach the button of a worn tool mends at it")
+	await _tap(bag._repair)
+	await _until(func() -> bool: return main.character.inventory.worn(0) == 0)
+	_check(state.call() == [[0, 0], [0, off.call(50)], [2, 0]] and not bag._repair.visible, "the bench gives the tool back whole: %s" % [state.call()])
+	placed.take_away(bench)
+	main.hud.toggle_bag()
+	inv.slots[1] = [pick, 1, 50]
+	inv.changed.emit()
+	await _until(func() -> bool: return main.character.inventory.worn(1) == 50 and c.cooldown <= 0.0)
+	var hands: Array = c.hands.duplicate()
+	var active: int = c.active
+	c.put_in_hand(stone, 0)
+	_check(c.use_word() == "[sharpen]", "held, the stone's action button says so: %s" % c.use_word())
+	c.act_in_front()
+	await _until(func() -> bool: return main.character.inventory.worn(1) == 0)
+	_check(state.call() == [[0, 0], [0, off.call(50)], [3, 0]], "and sharpens the most worn tool of the bag: %s" % [state.call()])
+	c.hands = hands
+	c.active = active
+	main.hud.refresh_hands()
+	main.hud.toggle_bag()
+	bag.show_tab("bag")
+	await _frames(3)
+
+
+## The strip over each part of the list folds it, and its buttons are for that storage alone: put into it as the switch
+## says, sort it, take all out of it, take it into the bag. «Забрать всё из хранилищ» asks first when several hold something.
+func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var branch := "resources:branch"
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var row: int = inv.HOTBAR
+	# Set down while the craft tab is open: its strip is made as the bag's tab shows again, not in a frame of the craft's.
+	bag.show_tab("craft")
+	var second: Dictionary = main.session.placed.put("tools:chest", feet + Vector3i(4, 0, 0))
+	chest.items.slots.fill(null)
+	second.items.slots.fill(null)
+	second.items.add(stone, 2)
+	await _in_bag(main, {row: [branch, 3]})
+	await _until(func() -> bool: return bag.chests.size() == 2)
+	await _frames(2)
+	var waits: bool = bag.chest_grids.size() == 1
+	bag.show_tab("bag")
+	_check(waits and bag.chest_grids.size() == 2, "the strip of a chest come near under the craft tab waits for the bag's")
+	await _frames(2)
+	var g := func(e: Dictionary) -> Dictionary:
+		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell)]
+	var tall: float = bag.panel.size.y
+	await _tap(bag._own_line)
+	await _frames(2)
+	_check(not bag._grid.visible and bag._own_line.is_visible_in_tree() and g.call(chest).grid.visible, "a tap on its strip folds the bag's own slots")
+	await _tap(g.call(chest).line)
+	await _tap(g.call(second).line)
+	await _frames(2)
+	_check(not g.call(chest).grid.visible and not g.call(second).grid.visible and bag.panel.size.y == tall,
+		"and the chests' under theirs, the window as tall as it was: %.0f of %.0f" % [bag.panel.size.y, tall])
+	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_ALL)
+	bag.refresh()
+	await _frames(1)
+	await _tap(g.call(second).put)
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 0)
+	_check(second.items.count(branch) == 3 and chest.items.is_empty() and g.call(second).out.disabled == false and g.call(chest).out.disabled,
+		"«в хранилище» of a strip puts into its own storage")
+	second.items.slots.fill(null)
+	second.items.slots[3] = [axe, 1]
+	second.items.slots[5] = [stone, 2]
+	second.items.changed.emit()
+	await _frames(3)
+	await _tap(g.call(second).sort)
+	await _until(func() -> bool: return second.items.slots[3] == null)
+	_check(second.items.slots[0] != null and second.items.slots[1] != null and second.items.slots[3] == null, "«сортировать» puts it in order")
+	chest.items.add(branch, 4)
+	await _frames(3)
+	await _tap(bag._all_out)
+	await _frames(2)
+	var asks: bool = bag._asks.armed == bag._all_out and inv.is_empty() and bag._all_out.tooltip_text == "[press_again_to_take_all]"
+	await _tap(bag._all_out)
+	await _until(func() -> bool: return main.character.inventory.count(branch) == 4 and main.character.inventory.count(axe) == 1)
+	_check(asks and chest.items.is_empty() and second.items.is_empty() and inv.count(stone) == 2,
+		"out of two chests it asks first, and the second tap empties both")
+	chest.items.add(stone, 1)
+	await _frames(3)
+	await _tap(bag._all_out)
+	await _until(func() -> bool: return chest.items.is_empty())
+	_check(chest.items.is_empty() and inv.count(stone) == 3 and bag._asks.armed == null, "out of one at once")
+	second.items.add(stone, 5)
+	await _frames(3)
+	await _tap(g.call(second).out)
+	await _until(func() -> bool: return second.items.is_empty())
+	_check(second.items.is_empty() and inv.count(stone) == 8, "and a strip's own button empties its own at once")
+	# The chest by the start of a server's world is everyone's (Land.everyones).
+	main.land.peace.spots = [Vector2.ZERO, main.land.peace.spot_of(second)] as Array[Vector2]
+	bag._make_chest_grids()
+	_check(g.call(second).lift == null and g.call(chest).lift != null, "the start's own chest on a server has no button to take it")
+	main.land.peace.spots = [] as Array[Vector2]
+	bag._make_chest_grids()
+	bag.refresh()
+	await _frames(2)
+	await _tap(g.call(second).lift)
+	await _until(func() -> bool: return bag.chests.size() == 1 or main.character.inventory.count("tools:chest") == 1)
+	await _frames(3)
+	_check(inv.count("tools:chest") == 1 and main.session.placed.at(second.cell).is_empty(), "the last one takes the chest itself into the bag")
+	await _tap(bag._own_line)
+	await _tap(g.call(chest).line)
+	await _frames(2)
+	_check(bag._grid.visible and g.call(chest).grid.visible and bag._folded.size() == 1, "another tap on a strip opens its part")
+	bag._folded.clear()
+
+
+## The bag puts itself in order as its window opens (the owner's pick 2026-12-22), past the hotbar row while that is
+## locked, never while the player arranges it by hand or trades: then a tap on a stack and one on a slot move it.
+func _bag_order(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var row: int = inv.HOTBAR
+	var heap := {1: ["resources:stone", 1], row + 1: ["resources:stone", 4], row + 3: ["tools:stone_axe", 1], row + 5: ["resources:stone", 3]}
+	var strewn: Array = []
+	for by_hand in [1, 0]:
+		if bag.visible:
+			hud.toggle_bag()
+		main.settings.set_bag_switch("manual", by_hand)
+		await _in_bag(main, heap)
+		strewn = inv.slots.duplicate(true)
+		hud.toggle_bag()
+		await _frames(4)
+		if by_hand == 1:
+			_check(inv.slots == strewn, "arranged by hand the bag opens as it was left")
+			bag.tap_slot(row + 1)
+			bag.tap_slot(row + 6)
+			await _until(func() -> bool: return main.character.inventory.slots[row + 6] != null)
+			_check(inv.slots[row + 6] == ["resources:stone", 4] and inv.slots[row + 1] == null and bag.taken_from == null,
+				"and a tap on a stack, then on a free slot, moves it there: %s" % [inv.slots])
+			await _in_bag(main, heap)
+	_check(inv.slots[1] == ["resources:stone", 1] and inv.slots[row] != null and inv.slots[row + 1] != null
+		and inv.slots.slice(row + 2).count(null) == inv.slots.size() - row - 2 and inv.count("resources:stone") == 8,
+		"else it is in order as it opens, stacks joined, the locked row as it was: %s" % [inv.slots])
+	await _in_bag(main, heap)
+	main.trade.trade = {"mine": []}
+	bag.sort_bag()
+	main.trade.trade = {}
+	await _frames(4)
+	_check(inv.slots == strewn, "a trade's offers name the bag's slots, so nothing moves while it lasts")
+	await _tap(bag.switches.buttons.sort)
+	await _until(func() -> bool: return main.character.inventory.slots[row + 5] == null)
+	_check(main.settings.bag_switch("sort") == 1 and inv.slots[row + 5] == null and inv.slots[row] != null, "another order picked is made at once")
+	main.settings.set_bag_switch("sort", 0)
+
+
+## The window stays round what it shows and as tall whatever is chosen; the panel's frame goes round the switches, which
+## stand on the window itself, and is whole on the character's tab, where there are none.
+func _bag_height(main: Node) -> void:
+	var bag = main.hud.bag
+	var row: int = main.host.player.inventory.HOTBAR
+	await _in_bag(main, {0: ["tools:stone_axe", 1, 40], row: ["plants:apple", 3]})
+	bag.let_go()
+	bag.refresh()
+	await _frames(2)
+	var tall: float = bag.panel.size.y
+	var talls := []
+	for i in [0, row]:
+		bag.tap_slot(i)
+		await _frames(2)
+		talls.append(bag.panel.size.y)
+	_check(talls == [tall, tall], "the window is as tall with a tool or food chosen as with nothing: %s of %.0f" % [talls, tall])
+	var panel: Control = bag._bottom
+	var cut: Vector2 = panel.get_theme_stylebox("panel").notch
+	_check(cut == bag.switches.size + Vector2(6, 6) and bag.switches.global_position.y == panel.global_position.y
+		and is_equal_approx(bag.switches.get_global_rect().end.x, panel.get_global_rect().end.x)
+		and bag._info.get_global_rect().end.x <= bag.switches.global_position.x - 6,
+		"the switches stand in a cut of the panel, its frame a gap from them, the name before it: %s of %s" % [cut, bag.switches.size])
+	bag.show_tab("person")
+	await _frames(2)
+	_check(not bag.switches.is_visible_in_tree() and panel.is_visible_in_tree() and panel.get_theme_stylebox("panel").notch == Vector2.ZERO,
+		"on the character's tab the panel is whole")
+	await _in_bag(main, {})
+	var wide: float = bag.panel.size.x
+	bag.show_tab("bag")
+	await _frames(2)
+	_check(bag.panel.size.x == wide and bag._info.get_global_rect().end.x <= bag.switches.global_position.x - 6,
+		"from there to an empty bag its words wrap before the switches, the window no wider: %.0f of %.0f" % [bag.panel.size.x, wide])
+	# What is shown changes and comes back to the same height within one frame.
+	bag._info.text = "1\n2\n3\n4"
+	await _frames(3)
+	tall = bag.panel.size.y
+	bag._info.text = "1"
+	bag._place()
+	bag._info.text = "1\n2\n3\n4"
+	await _frames(3)
+	_check(bag.panel.size.y == tall and bag.panel.size.y == bag.panel.get_combined_minimum_size().y,
+		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.panel.size.y, bag.panel.get_combined_minimum_size().y])
+
+
+## What is new about the switches (NewsMarks «bag/…»): a dot of each kind on the bag's button, on the tab «Сумка» while
+## another is shown, the switches lit where the way ends. One turned is seen at once, the rest as the bag is shut.
+func _bag_news(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var lock: Button = bag.switches.buttons.lock
+	var lit := func() -> Array: return bag.switches.buttons.values().map(func(b: Button) -> String: return Dot.lit_in(b))
+	bag.show_tab("person")
+	hud.toggle_bag()
+	_news({"bag/lock": "changed", "bag/put": "new"})
+	hud.paint_news()
+	_check(Dot.shown(hud._bag_button) == ["new", "changed"], "new switches: a dot of each kind on the bag's button: %s" % [Dot.shown(hud._bag_button)])
+	hud.toggle_bag()
+	await _frames(1)
+	_check(Dot.shown(hud._bag_button).is_empty() and Dot.shown(bag._bag_tab) == ["new", "changed"], "the bag open on another tab, they stand on «Сумка»")
+	bag.show_tab("bag")
+	await _wait_ms(400)
+	_check(Dot.shown(bag._bag_tab).is_empty() and lit.call() == ["changed", "", "", "new", ""], "there the switches themselves are lit: %s" % [lit.call()])
+	await _tap(lock)
+	await _frames(1)
+	_check(lit.call() == ["", "", "", "new", ""], "one turned is seen, the other keeps its light under the player's eyes: %s" % [lit.call()])
+	hud.toggle_bag()
+	_check(NewsMarks.kind("bag/put") == "" and Dot.shown(hud._bag_button).is_empty(), "the bag shut, it was seen too, and nothing leads there")
+	_news({})
+	hud.paint_news()
+	hud.toggle_bag()
+	await _frames(1)
+
+
+## Waits until `done` says so, 3 seconds at most: what the server changed reaches the window some frames later.
+func _until(done: Callable, ms := 3000) -> void:
+	var end := Time.get_ticks_msec() + ms
+	while not done.call() and Time.get_ticks_msec() < end:
+		await process_frame
+
+
+## Whether the game was told how tame animal `a` of the session is kept (the news of the tame ones, Protocol.TAME, come
+## at most every PlayerLink.TAMES_EVERY).
+func _knows_tame(main: Node, a) -> bool:
+	var seen = main.wildlife.by_id(a.id)
+	return seen != null and seen.owner == a.owner and seen.food >= 0
+
+
+## The yard by a finger: a tap on one's own hen opens its card (AnimalCard), whose buttons stroke it, call it and take
+## it into the bag; a nest and a feeder are drawn with what is put into them.
+func _yard_by_tap(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.changed.emit()
+	c.active = 0
+	c.hands[0] = ""
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 5, feet.x + 6):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var nest: Dictionary = main.session.placed.put("animals:nest", feet + Vector3i(3, 0, 2))
+	var feeder: Dictionary = main.session.placed.put("animals:feeder", feet + Vector3i(-3, 0, 2))
+	var hen = life._add("animals:hen", (Vector3(feet) + Vector3(2.5, 0.0, 0.5)) * main.CELL, 2)
+	hen.think = 1000.0
+	hen.owner = main.session.actions.owner_id(main.host.player)
+	hen.stay = hen.pos
+	hen.food = 1.0
+	hen.drink = 0.5
+	main.session.yard.tell(hen)
+	await _until(func() -> bool: return _knows_tame(main, hen))
+	var seen = main.wildlife.by_id(hen.id)
+	_check(seen != null and seen.owner == hen.owner and seen.food >= 0, "one's own hen is told to the game")
+	var card = main.hud.animal
+	var pos: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0))
+	c.tap(0, pos)
+	await _frames(2)
+	_check(card.visible and card.animal == seen, "a tap on it opens its card")
+	var stroke := _button_in(card, "[stroke]")
+	_check(stroke != null and not stroke.disabled and _button_in(card, "[call]") != null, "the card strokes it and calls it")
+	if stroke != null:
+		stroke.pressed.emit()
+	var until := Time.get_ticks_msec() + 6000
+	while not seen.stroked and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not card.visible and seen.stroked and main.props.yard_marks.says(seen) == "heart", "stroked, it shows a heart")
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
+	await _frames(2)
+	_check(card.visible and _button_in(card, "[stroke]").disabled, "stroked today, its card waits for tomorrow")
+	hen.food = 0.2
+	main.session.yard.tell(hen)
+	await _until(func() -> bool: return seen.food < 5)
+	await _frames(2)
+	_check(card.visible and seen.food < 5, "the open card follows how it is kept (%d)" % seen.food)
+	_button_in(card, "[call]").pressed.emit()
+	until = Time.get_ticks_msec() + 6000
+	while seen.waits and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(not hen.stay.is_finite() and not seen.waits and not card.visible,
+		"called, it follows (stays at %s, told so %s, the card open %s)" % [hen.stay, seen.waits, card.visible])
+	nest.items.add("animals:egg", 2)
+	feeder.items.add("plants:grain", 30)
+	await _frames(3)
+	var looks: Dictionary = main.props._held_looks
+	_check(looks.get(nest.cell) == [2, ""] and looks.get(feeder.cell) == [2, "plants:grain"],
+		"the nest is drawn with its eggs, the feeder with its grain: %s" % [looks])
+	# A bird right under the minimap of a screen held upright: its card goes under the finger, not over the map; a
+	# window closes it.
+	var hud = main.hud
+	var shape: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(2)
+	var map_end: Vector2 = hud.minimap.position + hud.minimap.size
+	hud.show_animal(seen, hud.position + (map_end + Vector2(-10.0, 60.0)) * hud.scale.x)
+	await _frames(2)
+	_check(card.visible and card.position.y > map_end.y + 60.0, "with no room under the minimap the card opens under the finger (at %s, the finger at %s of %s, the controls from %d)"
+		% [card.position, map_end + Vector2(-10.0, 60.0), hud.size, hud.asks_bottom()])
+	hud.toggle_bag()
+	_check(hud.bag_open() and not card.visible, "the bag opened closes the card")
+	hud.toggle_bag()
+	root.size = shape
+	await _frames(2)
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, 0.3, 0.0)))
+	await _frames(2)
+	var take := _button_in(card, "[take_into_the_bag]")
+	_check(take != null, "its card takes it into the bag")
+	if take != null:
+		take.pressed.emit()
+	until = Time.get_ticks_msec() + 6000
+	while bag.count("animals:live_hen") == 0 and Time.get_ticks_msec() < until:
+		await process_frame
+	await _frames(2)
+	_check(bag.count("animals:live_hen") == 1 and main.wildlife.by_id(hen.id) == null, "in the bag, it is gone from the yard")
+	main.session.placed.take_away(nest)
+	main.session.placed.take_away(feeder)
+	await _frames(2)
+	_check(not looks.has(nest.cell) and not looks.has(feeder.cell), "things taken up are looked at no more")
+	# The benchmark's yard (BenchFlock): so many birds round the player, of every breed, gone after the case.
+	var before: int = life.animals.size()
+	var flock = BenchFlock.make(main, 24)
+	var breeds := {}
+	for a in life.animals:
+		if a.owner >= 0:
+			breeds[a.tint] = true
+	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
+	if flock != null:
+		flock.drop()
+	flock = BenchFlock.make(main, 24, "bears_days")
+	_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == "animals:sheep", "24 sheep for it too")
+	if flock != null:
+		flock.drop()
+	_check(life.animals.size() == before, "and none of them left after it")
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
+
+
+## A sheep in front shorn with the action button: with shears in the hand it says so, all four pieces of its wool go into
+## the bag, and the sheep is seen shorn at once. A tap anywhere on so big a beast is a tap on it: it opens its card, with
+## the shears in the hand it shears the wool grown again, walked up to first from afar, with hay in the hand it feeds.
+func _shear_by_button(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.add("tools:iron_shears", 1)
+	c.active = 0
+	c.put_in_hand("tools:iron_shears", 0, false)
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 3, feet.x + 11):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	main.player.facing = "e"
+	var ewe = life._add("animals:sheep", (Vector3(feet) + Vector3(2.3, 0.0, 0.5)) * main.CELL, 1)
+	ewe.think = 1000.0
+	ewe.owner = main.session.actions.owner_id(main.host.player)
+	ewe.stay = ewe.pos
+	ewe.food = 1.0
+	ewe.drink = 1.0
+	ewe.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(ewe)
+	await _until(func() -> bool: return _knows_tame(main, ewe))
+	var seen = main.wildlife.by_id(ewe.id)
+	_check(seen != null and seen.wool == 0 and seen.gives == 10, "a sheep in its whole fleece")
+	_check(c.action_name() == "[shear]", "with shears in the hand the button shears it: %s" % c.action_name())
+	c.act_in_front()
+	await _until(func() -> bool: return bag.count("animals:sheep_wool") >= 4 and seen.gives == 0, 6000)
+	_check(bag.count("animals:sheep_wool") == 4 and seen.wool == 2 and seen.gives == 0,
+		"four pieces of wool in the bag, and it stands there shorn (%d, look %d, %d grown)" % [bag.count("animals:sheep_wool"), seen.wool, seen.gives])
+	_check(c.action_name() != "[shear]", "shorn, there is nothing to shear: %s" % c.action_name())
+	c.put_in_hand("", 0, false)
+	_check(c.action_name() == "[stroke]", "with nothing in the hand the button strokes it, one's own: %s" % c.action_name())
+	c.put_in_hand("tools:iron_shears", 0, false)
+	var card = main.hud.animal
+	# Its back, well over the point a small one is tapped at.
+	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[ewe.kind].body.y, 0.0))
+	_check(c.tame_at(back) == seen, "a tap on its back is a tap on it")
+	c.tap(0, back)
+	await _frames(2)
+	_check(card.visible and card.animal == seen and _button_in(card, "[stroke]") != null and _button_in(card, "[take_into_the_bag]") == null,
+		"a tap opens its card, which takes no sheep into the bag")
+	card.close()
+	# Hay in the hand: the same tap feeds it, once however long the finger is held.
+	bag.add("resources:fiber", 3)
+	c.put_in_hand("resources:fiber", 0, false)
+	ewe.food = 0.2
+	c.cooldown = 0.0
+	c.tap(0, back)
+	await _until(func() -> bool: return bag.count("resources:fiber") <= 2, 6000)
+	_check(bag.count("resources:fiber") == 2 and ewe.food > 0.2 and not card.visible and not main.farm.on,
+		"a tap with hay in the hand feeds it (%d left, %.2f)" % [bag.count("resources:fiber"), ewe.food])
+	# Its wool grown again and farther than the hand reaches: a tap with the shears walks up to it and shears it.
+	c.put_in_hand("tools:iron_shears", 0, false)
+	ewe.shorn_at = main.session.clock.now() - 10.0
+	ewe.pos += Vector3(6.0, 0.0, 0.0) * main.CELL
+	ewe.stay = ewe.pos
+	main.session.yard.tell(ewe)
+	await _until(func() -> bool: return seen.gives == 10 and seen.pos.distance_to(ewe.pos) < 0.1, 6000)
+	c.cooldown = 0.0
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[ewe.kind].body.y, 0.0)))
+	_check(c.tap_walk.walking(), "a tap with the shears on its back from afar walks up to it")
+	await _until(func() -> bool: return bag.count("animals:sheep_wool") >= 8 and seen.gives == 0, 12000)
+	_check(bag.count("animals:sheep_wool") == 8 and seen.wool == 2 and not card.visible,
+		"and shears the wool it has grown again (%d)" % bag.count("animals:sheep_wool"))
+	life._remove(ewe)
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
+
+
+## A kiln tapped opens its slots over the bag's (decision 273): clay chosen in the bag goes into it by the main button with
+## the picture of the brick it turns into, may be made tiles instead, comes back whole while it is not ready, and the
+## bricks ready are taken out.
+func _kiln_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var placed = main.session.placed
+	var inv = main.host.player.inventory
+	var kept := _bags_emptied(main)
+	for e: Dictionary in placed.stores_near(main.host.player.position, 10.0):
+		placed.take_away(e)
+	var feet := _bare_ground(main)
+	var was := root.size
+	root.size = Vector2i(400, 870)
+	var could := {}
+	for skills in [main.host.player.skills, main.character.skills]:
+		could[skills] = skills.to_dict()
+		skills.gain("craft", 100000.0)
+		skills.gain("build", 100000.0)
+	var clay := "resources:clay"
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(3, 0, -1), {"fuel": 3000.0})
+	var row: int = inv.HOTBAR
+	await _in_bag(main, {row: [clay, 12], row + 1: ["resources:stone", 5]})
+	hud.open_prop(main.placed.at(kiln.cell))
+	await _frames(4)
+	_check(bag._tab == "bag" and bag.chests.size() == 1 and bag._station().get("cell") == kiln.cell
+		and bag.chest_grids[0].grid.global_position.y < bag._grid.global_position.y, "a kiln tapped opens its slots over the bag's")
+	bag.tap_slot(row + 1)
+	await _frames(2)
+	_check(bag._use.tooltip_text != "[lay_into_the_station]" and bag.slots[row + 1].fade < 1.0 and bag.slots[row].fade == 1.0,
+		"a stone has nothing to do there and is dim: %s" % bag._use.tooltip_text)
+	bag.tap_slot(row)
+	await _frames(2)
+	_check(bag._use.tooltip_text == "[lay_into_the_station]" and not bag._use.disabled, "clay chosen goes into the kiln by the main button: %s" % bag._use.tooltip_text)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.has(0))
+	_check(inv.count(clay) == 0 and kiln.items.slots[0] != null and kiln.items.slots[0][0] == clay and kiln.items.made_of(0) == ["materials:brick", 12],
+		"twelve clay lie in it to be bricks: %s" % [kiln.items.slots[0]])
+	await _frames(2)
+	_check(bag._info.text.contains(Lang.t(Items.title("materials:brick"))) and bag._use.tooltip_text == "[take_back_unfinished]"
+		and bag._others.is_visible_in_tree() and bag._others.get_child_count() > 1, "it stays chosen there and says what it turns into: %s, %s" % [bag._info.text, bag._use.tooltip_text])
+	_check(bag.chest_grids[0].cells[0].into != null, "its cell shows the brick in its corner")
+	main.net.request(Protocol.WORK_TURN, [kiln.cell, 0, "materials:roof_tiles"])
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.made_of(0)[0] == "materials:roof_tiles")
+	_check(kiln.items.made_of(0) == ["materials:roof_tiles", 12] and kiln.items.slots[0][1] == 12, "made tiles instead")
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.character.inventory.count(clay) == 12)
+	_check(inv.count(clay) == 12 and kiln.items.is_empty(), "taken back unfinished, the clay is whole: %d, %s, %s" % [inv.count(clay), kiln.items.slots[0], bag._use.tooltip_text])
+	bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == clay))
+	await _frames(2)
+	await _tap(bag._use)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.has(0))
+	placed.spoil(1.0, false)
+	await _until(func() -> bool: return main.placed.at(kiln.cell).items.works.is_empty())
+	var made: String = Crafting.get_recipe(kiln.items.last_made[clay]).makes
+	_check(kiln.items.count(made) == 12, "laid in again it is made what it was made last: %s" % made)
+	await _tap(bag._all_out)
+	await _until(func() -> bool: return main.character.inventory.count(made) == 12)
+	_check(kiln.items.is_empty() and inv.count(made) == 12, "and what is ready is taken out by one button: %d, %s" % [inv.count(made), kiln.items.slots[0]])
+	hud.toggle_bag()
+	root.size = was
+	placed.take_away(kiln)
+	for held in kept:
+		held.from_dict(kept[held])
+	for skills in could:
+		skills.from_dict(could[skills])
+	await _frames(3)
+
+
+## In a world of one's own the game asks the world's rules themselves about its copy of the character: they take it for the
+## one the server plays, whose the land and the animals are. With no number of its own (v0.6.1737) it was a stranger there:
+## a blueprint led over one's own land was red, and before one's own hen the button said «Hit».
+func _own_number(main: Node) -> void:
+	var c = main.controls
+	var me: int = main.host.player.id
+	_check(me > 0 and main.character.get("id") == me, "the game's copy of the character has the number of the server's: %s, %d" % [main.character.get("id"), me])
+	var feet := _bare_ground(main)
+	var land = main.session.territory
+	var post: Dictionary = main.session.placed.put("tools:boundary_post", feet + Vector3i(-3, 0, 1), {"by": me})
+	var claim: int = land.add_claim(me, post)
+	var squares := {}
+	for x in range(feet.x - 5, feet.x + 6):
+		for z in range(feet.z - 2, feet.z + 3):
+			squares[land.square_of(Vector3i(x, feet.y, z))] = true
+	land._assign(squares.keys(), claim)
+	main.build.enter("materials:planks")
+	# Along the edge of the ground laid bare; a thing of the parts before may stand in some of the cells.
+	var cells: Array[Vector3i] = []
+	for x in range(feet.x - 5, feet.x + 6):
+		cells.append(Vector3i(x, feet.y, feet.z - 2))
+	var line := {"plan": "line", "first": cells[0], "last": cells[-1]}
+	main.character._nagged.erase("claim")
+	var drawn: Dictionary = main.build._sorted(line, cells)
+	_check(not drawn.fit.is_empty() and not main.character._nagged.has("claim"),
+		"a blueprint led over one's own land is not red, and nothing is said against it: %s" % [drawn])
+	land.claims[claim].by = me + 98
+	drawn = main.build._sorted(line, cells)
+	_check(drawn.fit.is_empty() and drawn.blocked.size() == cells.size() and main.character._nagged.has("claim"), "over another's it is: %s" % [drawn])
+	main.build.leave()
+	main.session.placed._remove(post)
+	var was: Array = c.hands.duplicate()
+	var way: String = main.player.facing
+	c.put_in_hand("", 0, false)
+	main.player.facing = "e"
+	var hen = main.session.wildlife._add("animals:hen", (Vector3(feet) + Vector3(1.6, 0.0, 0.5)) * main.CELL, 2)
+	hen.think = 1000.0
+	hen.food = 1.0
+	hen.owner = me + 98
+	_check(c.action_name() != "[stroke]", "another's hen is not stroked: %s" % c.action_name())
+	hen.owner = me
+	_check(c.action_name() == "[stroke]", "one's own hen is: %s" % c.action_name())
+	main.session.wildlife._remove(hen)
+	c.hands.assign(was)
+	main.player.facing = way
+	await _frames(2)
+
+
+## The full slot's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
+## of what is made, a tap lays that many into the kiln with nothing queued, the line of the kiln under the recipe shows them on
+## the way and takes them once ready, «Повторить последнее» lays one more in. At a dye vat the line is put away.
 func _batch_by_button(main: Node) -> void:
 	var hud = main.hud
 	var world: WorldData = main.world
@@ -2865,14 +5092,17 @@ func _batch_by_button(main: Node) -> void:
 	var stack := Items.stack_size(brick.makes)
 	inv.add(brick.needs.keys()[0], int(brick.needs.values()[0]) * (stack + 6))
 	await _frames(4)
+	# The recipes of the station, by the hammer on the strip of its slots.
 	hud.open_prop(main.placed.at(kiln.cell))
+	hud.bag.show_station(main.placed.at(kiln.cell))
 	await _frames(4)
 	var craft = hud.bag.craft
 	craft.choose_recipe(brick.id)
 	await _frames(2)
 	_check(craft._batch.is_visible_in_tree() and not craft._batch.disabled and craft._batch.text == "×%d" % stack
 		and not craft._make_five.visible and craft._make_most.visible, "a kiln's recipe has a batch of a full stack in the place of «×5»: %s" % craft._batch.text)
-	_check(craft._work.is_visible_in_tree() and craft._work._lines.size() == 1 and craft._work._lines[0].take.disabled, "and a line for the kiln, empty yet")
+	var lines: Array = craft._work._lines.filter(func(l: Dictionary) -> bool: return l.row.is_visible_in_tree())
+	_check(lines.size() == 1 and is_same(lines[0].e, main.placed.at(kiln.cell)) and lines[0].take.disabled, "and a line for the kiln, empty yet")
 	craft._batch.pressed.emit()
 	await _frames(4)
 	_check(kiln.items.works.size() == 1 and kiln.items.slots[0][1] == stack and main.host.workshop.queue.jobs.is_empty(),
@@ -3421,6 +5651,7 @@ var props: Array
 var seed_value: int
 var store
 var old_meta: Dictionary
+var main_keys: Array[String]
 ## A chunk far away whose light marks (a branch lying its time) wait in nature's layer.
 const FAR_LIGHT := Vector2i(40, 40)
 var gen
@@ -3438,9 +5669,12 @@ var melodies: Array
 func _run() -> void:
 	await _cancel_twice()
 	await _start_alone()
+	await _who_goes_on()
 	await _run_start()
 	_run_craft()
+	await _run_stats_paused()
 	await _run_away()
+	await _run_freeze()
 	await _run_duel_hud()
 	_run_marker()
 	await _run_pit()
@@ -3465,6 +5699,55 @@ func _run() -> void:
 	store = null
 	gen = null
 	ch = null
+
+
+## What the game tells while the loading screen (the menu's painted land) covers it waits for that to fade and for the card
+## of the entry to be read (LateNotices): what the craft queue made while the player was away is told as the world loads
+## (AwayWork). Then no more comes at once than the list holds, the lines before the notices.
+func _behind_loading(main: Node) -> void:
+	var hud = main.hud
+	# The words of each notice shown: a line, or those beside a picture.
+	var told := func() -> Array:
+		return hud.toasts.shown().map(func(h: Control) -> String:
+			var what: Node = h.get_child(0).get_child(0)
+			return Lang.t((what as Label if what is Label else what.get_child(1) as Label).text))
+	var card: Dictionary = Cards.ALL[0]
+	hud._cards_told.erase(card.id)
+	# The land and the weather of the test's world would bring their own parts of cards meanwhile.
+	var deeds = main.host.session.deeds
+	deeds._wait = 1e6
+	# Those of the screen size before are the same.
+	hud.toasts.clear()
+	main.character.album.came.emit(card.id, 1)
+	main.character.skills.leveled.emit(Skills.of_role("craft").id, 2)
+	hud.toast("[the_bag_is_full]")
+	await _frames(2)
+	for n: int in [11, 12, 13]:
+		hud.toast(AwayWork.line_of({"materials:cord": n}))
+	await _frames(2)
+	_check(hud.late.loading() and told.call().is_empty(), "what is told behind the loading screen waits: %s" % [told.call()])
+	hud.cards.ask("test", hud.EntryCards.SERVER, func() -> Control: return null)
+	main.menu._fading = true
+	await _frames(4)
+	_check(told.call().is_empty(), "nor does it come before the card of the entry is read: %s" % [told.call()])
+	hud.cards._line.clear()
+	await _frames(4)
+	var seen: Array = told.call()
+	_check(seen.size() == hud.MAX_TOASTS and seen[0] == Lang.t("[the_bag_is_full]") and "×11" in seen[1] and "×12" in seen[2],
+		"then the lines come first, as many as the list holds: %s" % [seen])
+	hud.toasts.clear()
+	await _frames(4)
+	seen = told.call()
+	_check(seen.size() == hud.MAX_TOASTS and "×13" in seen[0] and seen[1].begins_with(Lang.t(card.title)) and "★" in seen[2],
+		"the rest as those go, the notices last: %s" % [seen])
+	hud.toasts.clear()
+	await _frames(4)
+	hud.toast("[the_bag_is_full]")
+	_check(not hud.late.is_processing(), "nothing waits any more")
+	await _frames(1)
+	_check(Lang.t("[the_bag_is_full]") in told.call(), "and what is told now is shown at once: %s" % [told.call()])
+	deeds._wait = 0.0
+	main.menu._fading = false
 
 
 ## The loading's cancel tapped twice while a heavy part holds the frames: both taps come in
@@ -3503,9 +5786,9 @@ func _cancel_twice() -> void:
 	WorldStore.new(ROOT).erase()
 
 
-## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens in
-## Main's menu once the rest is loaded; a world asked for and left gives the page back, asked again it goes on in Main's
-## loading screen, the strip where it was.
+## The menu's own scene (start.gd), up before the rest of the game: the pages turn there; a window asked for opens once the
+## rest is loaded and Main has the menu; a world asked for and left gives the page back, asked again it goes on loading in
+## Main, on the same loading screen.
 func _start_alone() -> void:
 	WorldStore.new(ROOT).erase()
 	NewsMarks.enabled = false
@@ -3524,12 +5807,13 @@ func _start_alone() -> void:
 	await _frames(2)
 	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "single"
 		and start._wait < 0, "the loading left, its page is back")
+	await _report_alone(start)
 	menu.buttons.worlds.pressed.emit()
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
 	var main := await _main_after(start)
-	_check(main != null and main.menu.page_now == "single" and main.menu.setup_screen != null and not main.menu.loading
-		and not main.world_started, "the window asked for is open in Main's menu, no world asked for")
+	_check(main != null and main.menu == menu and menu.page_now == "single" and menu.setup_screen != null and not menu.loading
+		and not main.world_started, "the window asked for is open once Main has the menu, no world asked for")
 	await _leave(main)
 	start = await _start_scene()
 	start.menu.fill_page("single")
@@ -3538,10 +5822,208 @@ func _start_alone() -> void:
 	_check(main != null and main.world_started and main.menu.loading and main.menu._part_at.has("rest")
 		and main.menu._progress > 0.0, "the world asked for goes on loading in Main, the strip where it was")
 	await _leave(main)
+	await _start_behind()
 	await _editors_alone(await _start_scene())
 	await _leave(await _start_scene())
 	_check(Lang._table == null, "the scene left takes its translation along: the engine crashes at its end on one left behind")
 	WorldStore.new(ROOT).erase()
+
+
+## An exported game, which has the list of its scripts (tools/script_order.gd), loads the rest of itself behind the menu
+## unasked (rest.gd): Main has the menu then as it stood, the scripts of its windows come next, and a window opens at once.
+## What the engine kept of the scripts goes as a world begins.
+func _start_behind() -> void:
+	var dir := ROOT.get_base_dir().path_join("rest")
+	DirAccess.make_dir_recursive_absolute(dir)
+	_check(ScriptOrder.write(dir) > 500, "the list of the scripts is written")
+	Rest.dir = dir
+	Rest._list.clear()
+	Rest._next = 0
+	var start := await _start_scene()
+	var menu = start.menu
+	menu.fill_page("multi")
+	await _frames(3)
+	var at: Array = [menu.position, menu.scale, menu.size, menu._column.position]
+	_check(Rest.by_one() and Rest._next > 0 and not Rest.done() and Rest._keeper != null, "the rest begins behind the menu")
+	var main := await _main_after(start, 6000)
+	_check(main != null and main.menu == menu and menu.get_parent().get_parent() == main and not is_instance_valid(start),
+		"Main has the menu once it is there, and the menu's own scene is gone")
+	_check(menu.is_open and menu.page_now == "multi" and not menu.loading and not main.world_started and not main.hud.visible
+		and at == [menu.position, menu.scale, menu.size, menu._column.position], "it stands as it stood: %s" % [at])
+	paused = true
+	_check(menu.can_process(), "it goes on over a paused game, as the menu Main makes itself")
+	paused = false
+	for i in 600:
+		if Rest.done():
+			break
+		await process_frame
+	_check(Rest.done(), "the scripts of the menu's windows follow")
+	menu.buttons.back.pressed.emit()
+	menu.buttons.settings.pressed.emit()
+	_check(menu._settings != null and menu._settings.visible and not menu.loading, "the settings open at once")
+	menu._settings.close()
+	menu.play()
+	await _frames(6)
+	_check(main.world_started and main.rest == null and Rest._keeper == null, "a world begun, nothing of the scripts is kept read")
+	await _leave(main)
+	Rest.dir = "res://"
+	Rest._list.clear()
+	WorldStore.erase_dir(dir)
+
+
+## After a crash the menu's own scene offers its report, without the rest of the game, until it is sent; a consent given to
+## an older version of the policy is asked for anew over it, once.
+func _report_alone(start: Node) -> void:
+	var menu = start.menu
+	_check(not menu.buttons.has("report"), "a run that ended by itself has no report")
+	LastLog.crashed = true
+	menu.fill_page("top")
+	var was_size := root.size
+	root.size = Vector2i(400, 869)
+	await _frames(2)
+	menu.buttons.report.pressed.emit()
+	await _frames(2)
+	var window := _over_menu(menu)
+	_check(window.get_script().resource_path == "res://src/client/ui/report_window.gd" and not menu._column.visible and start._wait < 0,
+		"after a crash the menu opens its report by itself")
+	var list: ScrollContainer = window._scroll
+	_check(window.drawn == 1.0 and (list.size.y >= window._shown.size.y or list.size.y > 200.0),
+		"its list is as tall as the report, or takes what the words leave of the screen: %d of %d" % [list.size.y, window._shown.size.y])
+	root.size = was_size
+	window.back()
+	await _frames(2)
+	_check(menu._column.visible and menu.buttons.has("report"), "not sent, it is offered on")
+	menu.buttons.report.pressed.emit()
+	await _frames(2)
+	window = _over_menu(menu)
+	var opened := []
+	window.open_page = func(address: String) -> bool:
+		opened.append(address)
+		return true
+	window.send.pressed.emit()
+	await _frames(2)
+	_check(opened.size() == 1 and opened[0].contains("title=Crash") and window.became.text == "[report_opened]" and not LastLog.crashed,
+		"sent: GitHub's page is opened with it")
+	window.back()
+	await _frames(2)
+	_check(menu._column.visible and not menu.buttons.has("report"), "and it is offered no more")
+	var s = start.settings
+	var had := [s.analytics, s.improve]
+	s.asks_again = "improve"
+	menu.open()
+	await _frames(2)
+	window = _over_menu(menu)
+	_check(window.get_script().resource_path == "res://src/client/ui/consent_window.gd" and window.again, "an older consent is asked for anew")
+	window._agree()
+	await _frames(2)
+	_check(s.asks_again == "" and s.improve and menu._column.visible, "answered, it holds, and the menu is back")
+	menu.open()
+	await _frames(2)
+	_check(menu._column.visible, "and it is not asked for twice")
+	s.set_consent("improve", had[1])
+	s.set_consent("analytics", had[0])
+	menu.fill_page("single")
+
+
+## A world with two characters of the player's asks who goes on before it is loaded («Кем продолжать?», ContinueAs), also
+## when it was asked for in the menu's own scene: «Назад» changes nothing, the one picked goes into the world and the other
+## stays in its folder. «Создать сервер» asks the same before its server is made.
+func _who_goes_on() -> void:
+	WorldStore.new(ROOT).erase()
+	var start := await _start_scene()
+	var dir := WorldStore.world_dir(start.world_seed, start.world_options)
+	var saved := {"format": WorldStore.FORMAT, "seed": start.world_seed, "settings": start.world_options, "mods": start.world_mods,
+		"sky": {"day": 12}, "next_player": 3}
+	var as_it_was := _two_of_one(dir, saved)
+	start.menu.fill_page("single")
+	start.menu.buttons.play.pressed.emit()
+	var main := await _main_after(start)
+	var menu = main.menu
+	var who = menu.setup_screen
+	_check(who is ContinueAs and not menu._column.visible and not menu.loading and not menu._loading.visible
+		and not main.world_started, "a world with two characters of the player's asks who goes on before it is loaded")
+	_check(who.picked == "single", "the one played last is lit")
+	await _on_screens(main, func(at: String) -> void:
+		_check(_whole(who.panel) and (who.drawn == 1.0 or at.begins_with("4")), "the question stands whole, size %s: %s" % [at, who.drawn]))
+	who.back()
+	await _frames(2)
+	_check(menu.setup_screen == null and menu.page_now == "single" and menu._column.visible and not main.world_started
+		and _players_of(dir) == as_it_was, "«Назад» is back on the page, nothing changed: %s" % [_players_of(dir).keys()])
+	menu.buttons.play.pressed.emit()
+	who = menu.setup_screen
+	who._buttons.server.pressed.emit()
+	_check(who.picked == "server" and current_scene == main and not main.restarting, "a tap lights the other one")
+	who._buttons.server.pressed.emit()
+	var next := await _main_after(main)
+	var record: Dictionary = next.save.player_record
+	_check(next.world_started and next.menu.loading and next.menu.setup_screen == null and not next.save.asks,
+		"picked, it goes into the world, which asks no more")
+	_check(next.save.own_id == 2 and record.name == "Аня" and _branches_of(record) == 5
+		and _branches_of(WorldStore.read_json_at(dir + "/players/aside_1.json")) == 7, "with their own things, the other one put aside")
+	await _leave(next)
+
+	WorldStore.erase_dir(dir)
+	as_it_was = _two_of_one(dir, saved)
+	main = load("res://scenes/main.tscn").instantiate()
+	main.save_root = ROOT
+	root.add_child(main)
+	current_scene = main
+	await _frames(5)
+	main.menu.open_host()
+	var host = main.menu.setup_screen
+	host.choose_world(host.worlds.find_custom(func(w: Dictionary) -> bool: return w.dir == dir))
+	_check(host._character._saved.get_child(-1).text == "[two_characters_asked_later]", "«Персонаж» of «Создать сервер» tells of the question")
+	host._start()
+	await _frames(2)
+	_check(host.who_entry is ContinueAs and not host.visible and ServerLink.host_ask.is_empty(), "it asks before its server is made")
+	host.who_entry.back()
+	await _frames(2)
+	_check(host.visible and host.who_entry == null and _players_of(dir) == as_it_was and ServerLink.host_ask.is_empty(),
+		"«Назад» is back in the server's window, nothing changed")
+	# The scene stays: only what the server is asked with is looked at.
+	main.restarting = true
+	host._start()
+	host.who_entry.pick("single")
+	host.who_entry._go()
+	record = WorldStore.read_json_at(dir + "/" + OwnPlayer.FILE)
+	_check(ServerLink.host_ask.get("world") == dir and _branches_of(record) == 7 and record.id == 2.0
+		and record.key == main.link.own_keys()[0], "the server is made with the one picked, by the number its players know: %s" % [record.get("id")])
+	ServerLink.host_ask = {}
+	await _leave(main)
+	WorldStore.new(ROOT).erase()
+	# The rest of the run starts with no key, as a new device.
+	DirAccess.remove_absolute(PlayerKey.path)
+	PlayerKey._made = null
+
+
+## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two
+## days ago, and a server's, ten days ago («на прошлой неделе», the longest words of when). The files of its players
+## (_players_of).
+func _two_of_one(dir: String, saved: Dictionary) -> Dictionary:
+	var world := WorldStore.new(dir)
+	world.write_json(WorldStore.WORLD, saved)
+	var guest := OwnPlayer.file_of(OwnPlayer.name_of(Seal.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))))
+	var now := Time.get_unix_time_from_datetime_string(Time.get_datetime_string_from_system())
+	for r: Array in [[OwnPlayer.FILE, 7, {"saved": Time.get_datetime_string_from_unix_time(now - 2 * 86400)}],
+			[guest, 5, {"id": 2, "name": "Аня", "saved": Time.get_datetime_string_from_unix_time(now - 10 * 86400)}]]:
+		var bag := Inventory.new()
+		bag.add("resources:branch", r[1])
+		world.write_json(r[0], {"format": WorldStore.FORMAT, "position": [1.0, 20.0, 1.0], "inventory": bag.to_dict()}.merged(r[2]))
+	return _players_of(dir)
+
+
+## The players' files of the world in folder `dir`: their texts by name.
+func _players_of(dir: String) -> Dictionary:
+	var out := {}
+	for f: String in DirAccess.get_files_at(dir + "/" + WorldStore.PLAYERS):
+		out[f] = FileAccess.get_file_as_string("%s/%s/%s" % [dir, WorldStore.PLAYERS, f])
+	return out
+
+
+func _branches_of(record: Dictionary) -> int:
+	var bag := Inventory.new()
+	bag.from_dict(record.get("inventory", {}))
+	return bag.count("resources:branch")
 
 
 ## The page «Редакторы» turns in the menu's own scene; an editor asked for there opens in Main's menu, where no world was
@@ -3581,9 +6063,9 @@ func _start_scene() -> Node:
 	return start
 
 
-## Main once it took the place of `start`, null if it never came.
-func _main_after(start: Node) -> Node:
-	for i in 120:
+## Main once it took the place of `start`, null if it never came in `most` frames.
+func _main_after(start: Node, most := 120) -> Node:
+	for i in most:
 		await process_frame
 		if current_scene != null and current_scene != start:
 			await _frames(4)
@@ -3671,14 +6153,54 @@ func _run_throw() -> void:
 
 func _run_start() -> void:
 	WorldStore.new(ROOT).erase()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NextStep.PATH))
 	main = await _start()
 	_check(not main.save.has_save, "a new world has no save")
+	# The newcomer's lines know one just made: the client is told when their life began.
+	main.hud.next_step.look_again()
+	_check(main.character.born >= 0.0 and main.hud.next_step._left > 0.9,
+		"a newcomer's first day is counted from their first look at the world: born %s, %s of it left" % [main.character.born, main.hud.next_step._left])
+	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")
+	await _frames(2)
+	_check(KnownBiomes.has(Biomes.of(main.clock.biome).get("id", "no biome")), "the biome the player stands in is one a new world may start in")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
 	bag.items = {"core:stick": 3.0}
 	main.host.player.inventory.add("resources:branch", 7)
 	main.host.player.inventory.add("resources:fiber", 9)
 	main.host.player.vitals.satiety = 42.0
+
+
+## The statistics go on while the game is paused (the user's ask, 2026-12-22): under the pause menu every
+## frame is counted, the numbers are drawn anew and a long frame is a freeze told with the pause; the average
+## rate and the ordinary frame stay the game's own.
+func _run_stats_paused() -> void:
+	var hud = main.hud
+	var perf = main.perf
+	hud.toggle_stats()
+	hud.toggle_menu()
+	# The frame the menu opened in was still the game's.
+	await _frames(2)
+	var played: int = perf._total_frames
+	var usual: PackedFloat32Array = perf.usual.duplicate()
+	perf._frames.fill(0.0)
+	perf.text_label.text = ""
+	await _wait_ms(int(perf.REFRESH * 1000.0) + 200)
+	await _frames(2)
+	_check(main.get_tree().paused and perf.visible and perf._recent().size() > 1 and perf.text_label.text != "",
+		"under the pause menu the statistics count the frames and draw the numbers anew: %d frames, \"%s\"" % [
+			perf._recent().size(), perf.text_label.text])
+	OS.delay_msec(int(perf.BIG_FREEZE_MS))
+	await process_frame
+	_check(not perf.last_freeze.is_empty() and perf.last_freeze[0] >= perf.BIG_FREEZE_MS and perf.PAUSE in perf.last_freeze[2],
+		"a long frame there is a freeze told with the pause: %s" % [perf.last_freeze])
+	_check(perf._total_frames == played and perf.usual == usual,
+		"the average rate and the ordinary frame stay the game's: %d frames of %d, %s of %s" % [
+			perf._total_frames, played, perf.usual, usual])
+	hud.toggle_menu()
+	await _frames(3)
+	_check(perf._total_frames > played, "the menu closed, the game's own frames are averaged again")
+	hud.toggle_stats()
 
 
 ## The game sent to the background (a hidden tab, an app behind another) is muted and
@@ -3692,14 +6214,18 @@ func _run_away() -> void:
 	_check(AudioServer.is_bus_mute(0), "in the background the game is muted")
 	_check(main.get_tree().paused and hud.menu_panel.visible, "in the background a game here stops under its pause menu")
 	# Seconds away: the first frame back under the pause menu does not build the world
-	# over them (an Android app stayed black a second, 2026-12-07).
+	# over them (an Android app stayed black a second, 2026-12-07), nor is it a freeze of
+	# the statistics, which go on under that menu.
 	main.chunks._jobs_end = Time.get_ticks_usec() - 3000000
+	main.perf._frame_at = Time.get_ticks_usec() - 3000000
+	var freezes: int = main.perf._freezes
 	away.set_away(false)
 	_check(not AudioServer.is_bus_mute(0), "back from the background the sound comes back")
 	_check(main.get_tree().paused and hud.menu_panel.visible, "and the pause menu waits for the player")
 	await main.get_tree().process_frame
 	_check(main.chunks.load_budget < main.chunks.LOAD_MAX_US / 2,
 		"the first frame back does not build the world over the time away")
+	_check(main.perf._freezes == freezes, "nor is the time away a freeze: %s" % [main.perf.last_freeze])
 	away.set_away(true)
 	_check(hud.menu_panel.visible, "going away again over the open menu leaves it open")
 	away.set_away(false)
@@ -3719,6 +6245,134 @@ func _run_away() -> void:
 	main.benchmark.running = false
 	_check(not stopped and counting >= 30 and away.time_away() - was >= 30 and not AudioServer.is_bus_mute(0),
 		"a benchmark run goes on in the background, muted, the time away told to it (%d ms)" % counting)
+
+
+## «Отправить отчёт» after a long freeze (HudMenus.offer_report; the user's pick 2026-12-23): the first one is told by a
+## card over the game; once it was closed or left alone, the next one by a line; after a report sent, by a card again. The
+## pause has the button until then.
+func _run_freeze() -> void:
+	var hud = main.hud
+	var s = main.settings
+	var kept: bool = s.value("freeze_quiet")
+	s.keep("freeze_quiet", false)
+	# While the shaders are made ready the game stands still by itself: nothing is told till then.
+	var until := Time.get_ticks_msec() + 30000
+	while main.warmup != null and Time.get_ticks_msec() < until:
+		await process_frame
+	main.benchmark.running = true
+	main.perf.stalled.emit(30)
+	main.benchmark.running = false
+	_check(hud.froze == 0, "a benchmark run stands still by itself: nothing is told")
+	# Under the pause the card waits.
+	hud.toggle_menu()
+	main.perf.stalled.emit(7)
+	await _wait_ms(300)
+	_check(hud.menu_panel.buttons.report.visible and not hud.asks._asks.has("stall"), "the pause has the button, the card waits under it")
+	hud.toggle_menu()
+	var card = await _stall_card(true)
+	_check(card != null and card.head().text == Lang.f("[froze_card]", [7]) and s.value("freeze_quiet"),
+		"the first long freeze is told by a card")
+	if card == null:
+		return
+	card.answered.emit(false)
+	await _frames(2)
+	_check(not hud.asks._asks.has("stall") and not hud.asks.missed() and not main.get_tree().paused, "closed, it is gone and the game goes on")
+	main.perf.stalled.emit(6)
+	await _stall_card(false)
+	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	_check(not hud.asks._asks.has("stall") and lines.has(Lang.f("[froze_toast]", [6])), "the next one is told by a line: %s" % [lines])
+	hud.toggle_menu()
+	await _frames(2)
+	_check(await _tap(hud.menu_panel.buttons.report), "the pause's button takes a tap")
+	await _frames(2)
+	var window = _report_window(hud)
+	_check(window != null and not hud.menu_panel.visible and window._shown.text.contains("froze for 7 s"),
+		"it opens the report of the longest freeze")
+	if window == null:
+		return
+	_check(not window._shown.text.contains(str(main.world_seed)), "the report does not name the world")
+	var opened := []
+	window.open_page = func(address: String) -> bool:
+		opened.append(address)
+		return opened.size() > 1
+	window.words.text = "Копал"
+	_check(await _tap(window.send), "«Отправить» takes a tap")
+	await _frames(2)
+	_check(opened.size() == 1 and opened[0].contains("title=Freeze") and window.became.text.contains(Lang.t("[report_not_opened]").left(20))
+		and hud.froze == 7, "a page that did not open: the window says so, the freeze is not told of")
+	_check(await _tap(_button_in(window, "[report_open_again]")), "«Открыть ещё раз» takes a tap")
+	await _frames(2)
+	_check(opened.size() == 2 and window.became.text == "[report_opened]" and hud.froze == 0 and not s.value("freeze_quiet"),
+		"opened: the next freeze is told by a card again")
+	_check(window._whole.contains("What happened: Копал"), "the player's words go with it")
+	_check(await _tap(_button_in(window, "[close]")), "«Закрыть» takes a tap")
+	await _frames(3)
+	_check(hud.menu_panel.visible and not hud.menu_panel.buttons.report.visible, "the pause is back without the button")
+	hud.toggle_menu()
+	main.perf.stalled.emit(9)
+	card = await _stall_card(true)
+	_check(card != null, "and so it is")
+	if card != null:
+		card.answered.emit(true)
+	await _frames(2)
+	window = _report_window(hud)
+	_check(window != null and main.get_tree().paused, "the card's button opens the report over the pause")
+	if window != null:
+		window.back()
+	await _frames(2)
+	_check(hud.menu_panel.visible and hud.menu_panel.buttons.report.visible and s.value("freeze_quiet"), "not sent: the pause keeps the button")
+	await _line_aside()
+	hud.toggle_menu()
+	hud.froze = 0
+	s.keep("freeze_quiet", kept)
+
+
+## On a phone on its side the line that told of the freeze stands beside the report's window, not over its title, and is
+## back under the state once the window is shut.
+func _line_aside() -> void:
+	var hud = main.hud
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	var touch: bool = main.controls.touch
+	var line := func() -> Rect2: return Rect2(hud.toasts.global_position,
+		hud.toasts.get_combined_minimum_size() * hud.toasts.get_global_transform().get_scale())
+	main.view.turning = true
+	main.controls.set_touch(true)
+	root.size = Vector2i(2608, 1200)
+	await _frames(3)
+	hud.toasts.clear()
+	main.perf.stalled.emit(6)
+	await _notices_come(hud)
+	var alone: Rect2 = line.call()
+	hud.open_report()
+	await _frames(3)
+	var window = _report_window(hud)
+	_check(alone.intersects(window.panel.get_global_rect()) and not line.call().intersects(window.panel.get_global_rect()),
+		"the line is beside the report's window: %s, before it %s, the window %s" % [line.call(), alone, window.panel.get_global_rect()])
+	window.back()
+	await _frames(2)
+	_check(line.call().is_equal_approx(alone), "and back in its place: %s, it was %s" % [line.call(), alone])
+	hud.toasts.clear()
+	main.controls.set_touch(touch)
+	main.view.turning = turns
+	root.size = was
+	await _frames(3)
+
+
+## The card of a long freeze once it is up, waited for as long as one asked for takes (or as long again with none
+## awaited): null for none.
+func _stall_card(awaited: bool) -> Control:
+	var until := Time.get_ticks_msec() + (5000 if awaited else 400)
+	while Time.get_ticks_msec() < until and not (awaited and main.hud.asks._asks.has("stall")):
+		await process_frame
+	return main.hud.asks._asks["stall"].card if main.hud.asks._asks.has("stall") else null
+
+
+func _report_window(over: Node) -> Control:
+	for c in over.get_children():
+		if c.get_script() != null and c.get_script().resource_path == "res://src/client/ui/report_window.gd" and not c.is_queued_for_deletion():
+			return c
+	return null
 
 
 ## A duel's look of the HUD (Hud.set_dueling; the user's asks, 2026-12-22): under the duel's band the
@@ -3761,8 +6415,10 @@ func _run_duel_hud() -> void:
 	main.duel.take([], [], 0)
 	await _wait_ms(int(DuelBar.END_SHOWN * 1000.0) + 300)
 	await _frames(2)
-	_check(not hud.dueling and not hud.duel_bar.visible and hud.vitals.get_parent().visible and hud.minimap.visible
-		and hud.one_hand() and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
+	# (The state is back where the body has something to tell: _left_corner.)
+	_check(not hud.dueling and not hud.duel_bar.visible and hud.minimap.visible
+		and hud.vitals.get_parent().visible == (hud.vitals.visible or hud.quick.visible) and hud.one_hand()
+		and hud._action_mode != UiStyle.DUEL_LOOK, "after the duel the HUD is as it was")
 	_check(hud.slot_of(hud.hotbar_slots[0]) == 0 and hud.drop_cells().size() > 2, "the hotbar is the bag's first row again")
 	hud.fit(was)
 	hud.set_touch(was_touch)
@@ -3775,11 +6431,13 @@ func _run_duel_hud() -> void:
 
 
 func _run_craft() -> void:
-	# A cord being made, a worn axe, a workbench placed and a log in the spawn chest.
+	# A cord being made, an axe worn and ground down by a whetstone, a workbench placed and a log in the spawn chest.
 	var shop = main.host.workshop
 	_check(shop.start(shop.knowledge.recipes().filter(func(r: Dictionary) -> bool: return r.id == "materials:cord")[0], 2) == 2,
 		"cord is known from fibre and queued")
-	main.host.player.inventory.add("tools:stone_axe", 1, 17)
+	# The second is not done before the world is saved, however slow the machine (_run_server_store puts its time back).
+	shop.queue.jobs[-1].left = 600.0
+	main.host.player.inventory.add("tools:stone_axe", 1, 17, null, Inventory.NORMAL, Marks.join("tools:stone_axe", "", "", 30))
 	main.host.player.inventory.add("tools:workbench", 1)
 	_check(main.props.put_from_bag("tools:workbench"), "a workbench is placed in front of the player")
 	main.session.placed.chest_items.add("resources:log", 2)
@@ -3827,11 +6485,18 @@ func _run_save() -> void:
 	main.session.plans.changed.emit(ghost, "materials:planks")
 	# How much is left until the next finds (Finds, decision 240).
 	main.host.player.finds.left = {"resources:flint": 1.25, "materials:chalk": 0.5}
+	# Their album of cards (Album): parts, a card put together, parts that fit any card: many, as the deeds of the test
+	# itself (a morning's mist) bring one more now and then, by chance.
+	main.host.player.album.add_parts("core:bear", 6, 2)
+	main.host.player.album.make("core:bear", 0)
+	main.host.player.album.wild = 40
 	# Their melodies: the first of the bundles' deleted, one of their own written past the last.
 	var presets := Music.mine(main.host.player).size()
 	_check(main.session.music.delete(main.host.player, 0) and main.session.music.save(main.host.player, presets - 1,
 		{"title": "Своя", "beat": 0.3, "steps": 8, "tracks": {"main": [[0, 2, 4], [4, 5, 2]]}}), "a melody is deleted, one written")
 	melodies = Music.mine(main.host.player).duplicate(true)
+	# They have walked here for a while (Character.life).
+	main.host.player.life.walked = 500.0
 	# A raft left moored far off (user 2026-12-11: gone from the screen once the game started again).
 	main.session.actions.vessels.launch("tools:raft", main.player.position + Vector3(40.0, 0.0, 0.0), 0.0, 0)
 	# A save while playing: taken in a frame, its files written by a worker thread where there are threads (optimization
@@ -3864,7 +6529,7 @@ func _run_save() -> void:
 		and maps.values().all(func(d: PackedByteArray) -> bool: return d.size() == region_px * region_px * 4),
 		"the map's regions are saved with the world and read back (FastLZ, read as zstd was)")
 	var marks: Dictionary = main.save.store.read_json(MapKeeper.MARKS)
-	var record: Dictionary = main.save.store.read_json(MapKeeper.PLAYER)
+	var record: Dictionary = main.save.store.read_json(OwnPlayer.FILE)
 	_check(marks.markers.list.size() == 1 and not marks.trail.points.is_empty() and not record.is_empty() and not record.has("markers")
 		and not record.has("trail"), "the markers and the way walked are saved with the map, not in the player's record")
 	_check(not DirAccess.dir_exists_absolute(MapKeeper.root), "a world of this device keeps no other map")
@@ -3882,6 +6547,10 @@ func _run_save() -> void:
 	_check(main.host.workshop.knowledge.recipes().any(func(r: Dictionary) -> bool: return r.id == "tools:torch"),
 		"the torch is known with branches and fibre in the bag")
 	_check(main.save.meta.get("known", []) == Mods.all(), "a world keeps the bundles there were when it was saved")
+	# The device's key is made by a worker thread meanwhile (PlayerKey.prepare): the next save says it.
+	PlayerKey.mine()
+	main.save.flush()
+	main_keys = main.link.own_keys()
 
 
 func _run_old_world() -> void:
@@ -3890,6 +6559,11 @@ func _run_old_world() -> void:
 	store = main.save.store
 	var runner: Node = main.host.runner
 	_check(runner.get_parent() == root and runner.is_processing(), "the server's loop runs under the tree's root while the game is played")
+	# The queue is saved with the second it was worked on, by the world's own count of them: a game closed is no absence
+	# to be made up for (AwayWork).
+	var queue: Dictionary = store.read_json("players/local.json").get("crafting", {})
+	var gap: float = store.read_json(WorldStore.WORLD).sky.ran - queue.get("up_to", -1.0)
+	_check(queue.get("up_to", -1.0) > 0.0 and gap < AwayWork.LEAST, "the queue is saved with its second, the world's no further: %.2f s" % gap)
 	var held := [weakref(main.session), weakref(main.host.player), weakref(main.session.wildfire)]
 	main.queue_free()
 	await process_frame
@@ -3906,17 +6580,23 @@ func _run_old_world() -> void:
 	# And from before worlds had numbers and the map kept the markers: they were in the player's record.
 	old_meta.erase(WorldStore.ID)
 	var marks: Dictionary = store.read_json(MapKeeper.MARKS)
-	var record: Dictionary = store.read_json(MapKeeper.PLAYER)
+	var record: Dictionary = store.read_json(OwnPlayer.FILE)
 	record.markers = marks.markers
 	record.trail = marks.trail
-	store.write_json(MapKeeper.PLAYER, record)
+	store.write_json(OwnPlayer.FILE, record)
 	DirAccess.remove_absolute(store.dir + "/" + MapKeeper.MARKS)
 
 
 func _run_server_store() -> void:
-	# Hosted as a server since (ServerStore): its teams, fights and next player's number.
+	# Hosted as a server since (ServerStore): its teams, fights and next player's number, and the one whose world it is
+	# (OwnPlayer), by another number there and with a name.
+	var record: Dictionary = store.read_json(OwnPlayer.FILE)
+	_check(record.id == OwnPlayer.FIRST and record.key == main_keys[0] and FileAccess.file_exists(PlayerKey.path),
+		"the save says whose world it is, by the device's key, made while they played")
+	record.merge({"id": 3, "name": "Боря"}, true)
+	store.write_json(OwnPlayer.FILE, record)
 	var hosted := {"teams": {"teams": [{"id": 1, "name": "Лиса", "lead": 2, "members": [2, 3]}], "names": {"2": "Аня", "3": "Боря"},
-		"next": 2}, "fights": {"wars": []}, "next_player": 4}
+		"next": 2}, "fights": {"wars": []}, "next_player": 4, "own": 3}
 	old_meta.merge(hosted, true)
 	store.write_json(WorldStore.WORLD, old_meta)
 
@@ -3925,9 +6605,12 @@ func _run_server_store() -> void:
 		"a world saved before the torch gets it with the other tools; the sword it left out stays out")
 	w = main.world
 	_check(main.save.has_save and main.world_seed == seed_value, "the same world starts again from its save")
+	_check(main.host.player_id() == 3 and main.link.my_id() == 3 and main.land.mine(3) and main.land.mine(2) and not main.land.mine(4),
+		"alone the player goes by the number a server knew them by, their team's land is theirs too")
+	_check(not main.team.has_team(), "with nobody of the team to call or write to")
 	_check(w.get_cell(pit.x, top - 1, pit.z) == Mat.AIR and w.get_cell(pit.x, top - 3, pit.z) == Mat.AIR,
 		"the pit dug is still there")
-	_check(main.player.position.distance_to(stood) < 0.01, "the player stands where they stood")
+	_check(main.player.position.distance_to(stood) < 0.01, "the player stands where they stood: %s, %s" % [main.player.position, stood])
 	var back := ghost.all(func(c: Vector3i) -> bool: return main.session.plans.cells.get(c) == "materials:planks" and main.plans.cells.get(c) == "materials:planks")
 	_check(back, "a blueprint left unbuilt comes back, on the screen too (%d of %d)" % [main.plans.cells.size(), ghost.size()])
 	for c: Vector3i in ghost:
@@ -3944,9 +6627,12 @@ func _run_server_store() -> void:
 		"the workbench placed and what the chest holds come back")
 	_check(main.host.workshop.queue.jobs.size() >= 1 and main.host.workshop.knowledge.seen.has("resources:fiber"),
 		"the crafting queue and what the character knows come back")
+	for job: Dictionary in main.host.workshop.queue.jobs:
+		job.left = minf(job.left, 1.0)
 	var axe_slot: int = main.host.player.inventory.slots.find(main.host.player.inventory.slots.filter(
 		func(x) -> bool: return x != null and x[0] == "tools:stone_axe")[0])
-	_check(main.host.player.inventory.worn(axe_slot) == 17, "a tool's wear comes back")
+	_check(main.host.player.inventory.worn(axe_slot) == 17 and Inventory.ground_of(main.host.player.inventory.slots[axe_slot]) == 30,
+		"a tool's wear and what a whetstone ground off it come back: %s" % [main.host.player.inventory.slots[axe_slot]])
 	var bag2 := Bag.new()
 	main.save.track("bag", bag2)
 	_check(bag2.items == {"core:stick": 3.0}, "a module gets its part of the player back")
@@ -3957,10 +6643,17 @@ func _run_server_store() -> void:
 		"single player's save keeps what a server saved in the world: teams, fights, the next number (%s)" % [kept.keys()])
 	_check(WorldStore.is_number(kept.get(WorldStore.ID)), "a world without a number gets one with its next save: %s" % [kept.get(WorldStore.ID)])
 	_check(not main.trail.cells.is_empty() and store.read_json(MapKeeper.MARKS).get("markers", {}).get("list", []).size() == 1
-		and not store.read_json(MapKeeper.PLAYER).has("markers"), "the markers and the way walked go over from the player's record to the map")
+		and not store.read_json(OwnPlayer.FILE).has("markers"), "the markers and the way walked go over from the player's record to the map")
+	var again: Dictionary = store.read_json(OwnPlayer.FILE)
+	_check(OwnPlayer.MARKS.slice(0, 2).all(func(k: String) -> bool: return again.get(k) == record[k]) and again.get("name") == "Боря",
+		"and whose it is, the name they had there too (%s)" % [again.keys()])
 	_check(main.host.player.inventory.count("resources:branch") == 7, "the character's bag comes back")
 	_check(main.host.player.finds.left == {"resources:flint": 1.25, "materials:chalk": 0.5},
 		"how much is left until the next finds comes back (%s)" % [main.host.player.finds.left])
+	_check(main.host.player.album.of("core:bear") == [2, 1, 0, 0, 0, 0, 1, 2] and main.host.player.album.wild >= 40
+		and main.character.album.of("core:bear") == main.host.player.album.of("core:bear") and main.character.album.wild >= 40,
+		"the album of cards comes back, in the player's own game too: %s, %s, %d and %d that fit any card" % [
+		main.host.player.album.of("core:bear"), main.character.album.have, main.host.player.album.wild, main.character.album.wild])
 	_check(melodies.size() > 1 and melodies[-1].title == "Своя" and Music.mine(main.host.player) == melodies
 		and main.instruments.mine == melodies, "the melodies come back, in the music window's list too: %d, %d in the list, of %d" % [
 		Music.mine(main.host.player).size(), main.instruments.mine.size(), melodies.size()])
@@ -3968,6 +6661,8 @@ func _run_server_store() -> void:
 	_check(light.size() == 1 and light[0][0] == "core:stick" and light[0][3] == 2 and light[0][1].x > FAR_LIGHT.x * WorldData.CHUNK * WorldData.CELL,
 		"what lies its time on a chunk away comes back into nature's light layer (%s)" % [light])
 	_check(absf(main.host.player.vitals.satiety - 42.0) < 1.0, "the character's satiety comes back")
+	_check(main.hud.book_hint._met and not main.hud.book_hint._newborn() and main.hud.book_hint.due.is_empty(),
+		"what they lived through before is old to the line of the article needed now")
 	_check(main.markers.list.size() == 1 and main.markers.list[0].cell == Vector2i(120, -40) and main.markers.list[0].color == 4,
 		"the markers come back")
 	# Their picture and name too, the name cut to Markers.NAME_MOST, the tab a space; a save from before them reads.
@@ -4072,6 +6767,7 @@ func _run_falls() -> void:
 	for i in 3:
 		await process_frame
 	_check(main.death_screen._note.text == words, "a sack lying where they fell is told of as before")
+	await _on_screens(main, _death_panels.bind(main.death_screen))
 	# No pause menu over the screen, neither sent to the background nor asked for.
 	main.away.set_away(true)
 	main.away.set_away(false)
@@ -4083,8 +6779,31 @@ func _run_falls() -> void:
 	_check(main.death_screen.respawn.get_child_count() == ch.respawn_points().size() + 1,
 		"the playtest switch adds coming back where they fell")
 	main.settings.revive_at_death = false
+	# What was lost and what stays, as the rule was when they fell; the panel is as wide whatever was lost.
+	var fell_by: Dictionary = ch.death
+	var wide: float = main.death_screen.panel.size.x
+	for loss: String in Rules.DEATH_LOSSES:
+		ch.death = fell_by.duplicate(true)
+		ch.death.loss = loss
+		if loss == "nothing":
+			ch.death.lost = []
+		main.death_screen.fill()
+		_check(main.death_screen._loss.visible == (loss != "nothing") and main.death_screen._stays.text == DeathScreen.STAYS[loss]
+			and main.death_screen.panel.size.x == wide, "the death screen of a death that takes: " + loss)
+	ch.death = fell_by
+	main.death_screen.fill()
 	main.death_screen.revive(ch.respawn_points()[0][1])
 	await process_frame
+
+
+## The death screen's two panels, whole on the screen and clear of each other.
+func _death_panels(at: String, screen) -> void:
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		screen.fill()
+		await _frames(3)
+		_check(_whole(screen.panel) and _whole(screen._stats_panel) and not _on_screen(screen.panel).intersects(_on_screen(screen._stats_panel)),
+			"the death screen's panels are whole and apart in %s, %s: %s and %s" % [code, at, _on_screen(screen.panel), _on_screen(screen._stats_panel)])
 
 
 func _run_lay_down() -> void:
@@ -4188,39 +6907,61 @@ func _run_clear_data() -> void:
 	await _sign_window(main)
 	_nearest_label(main)
 	_sack_label(main)
+	await _sack_way(main)
 	_sleep_under_buttons(main)
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)
+	await _album_by_hand(main)
 	await _tip_by_hold(main)
 	await _tip_by_key(main)
 	await _book_marks(main)
 	await _book_beside_bag(main)
 	await _book_steps(main)
+	await _book_missing(main)
 	await _dots_lead(main)
 	await _book_one_size(main)
 	await _scroll_memory(main)
 	await _bag_cells(main)
 	await _worn_blinks(main)
 	await _craft_helpers(main)
+	await _first_day(main)
+	await _book_hint(main)
+	await _book_hint_room(main)
 	# Every window at a PC's screen, a phone held upright and a phone lying down (audit UI-9).
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(360, 800), Vector2i(800, 360)]:
 		root.size = size
 		await _every_window(main)
 	await _large_interface(main)
+	await _home_land(main)
+	await _mode_bar(main)
+	await _notices_aside(main)
+	await _left_corner(main)
+	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)
 	await _works_in_the_world(main)
 	await _controls_card(main)
 	await _photo_mode(main)
+	await _photo_buttons(main)
 	await _held_props(main)
 	await _held_blueprint(main)
+	await _favourites_in_palettes(main)
+	await _drawn_by_finger(main)
 	await _hung_on_trunk(main)
 	await _body_by_button(main)
+	await _station_recipes(main)
 	await _press_on_field(main)
+	await _field_over_keyboard(main)
 	await _feed_from_chest(main)
+	await _bag_panel(main)
+	await _yard_by_tap(main)
+	await _shear_by_button(main)
 	await _batch_by_button(main)
+	await _kiln_by_hand(main)
+	await _own_number(main)
 	_playtest_keys(main)
 	_day_length(main)
+	_death_rule(main)
 	main.queue_free()
 	await process_frame
 	WorldStore.new(ROOT).erase()

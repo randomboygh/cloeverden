@@ -62,7 +62,9 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 		# One refused, kicked or gone elsewhere says nothing more.
 		if not open or peer.close_code != 0:
 			return
-		if peer.seal == null:
+		if peer.seal == null and msg.size() == 3 and msg[0] is String and msg[0] == Protocol.ABOUT and msg[1] is int:
+			_tell_about(peer, msg[1])
+		elif peer.seal == null:
 			_hello(peer, msg, bytes)
 		elif not (peer.fetching and _mods_asked(peer, msg)):
 			_enter(peer, msg)
@@ -104,7 +106,7 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 ## the key it names (Seal), so only the device that key is of can go on.
 func _hello(peer: Peer, msg: Array, bytes: PackedByteArray) -> void:
 	if msg.size() != 3 or not msg[0] is String or msg[0] != Protocol.HELLO or not msg[1] is int or not msg[2] is Array:
-		peer.ws.close(CLOSE_REFUSED, "hello first")
+		peer.ws.close(CLOSE_REFUSED, Protocol.HELLO_FIRST)
 		return
 	var args: Array = msg[2]
 	if args.size() > 2 and args[2] is String:
@@ -197,9 +199,11 @@ func _enter(peer: Peer, msg: Array) -> void:
 		var record: Dictionary = store.read_player(key) if store != null else {}
 		a = Account.new()
 		a.key = key
+		var own: bool = store != null and store.is_own(key)
 		if record.is_empty():
-			a.id = next_id
-			if not moved_keys.has(key):
+			# The one whose world it is has their number before they come (OwnPlayer).
+			a.id = int(store.own.id) if own else next_id
+			if not moved_keys.has(key) and not own:
 				_new_at.get_or_add(_where(peer.address), []).append(_now())
 		else:
 			a.id = int(record.id)
@@ -228,10 +232,9 @@ func _enter(peer: Peer, msg: Array) -> void:
 		# there were looks); one met again keeps its own.
 		if a.link.who.looks.is_empty():
 			a.link.who.looks = Looks.picked(args[2])
-		a.link.who.find_home(session.placed)
-		if role_of(a.key) == ROLE_OWNER:
-			session.own(a.id)
+		a.link.who.find_home(session.placed, world_info.spawn)
 		session.teams.seen(a.id, a.name)
+		session.territory.seen(a.id, a.name)
 		accounts[a.key] = a
 		if not wild:
 			wild = true
@@ -254,6 +257,7 @@ func _enter(peer: Peer, msg: Array) -> void:
 	welcome.merge(world_info)
 	if session != null and session.rules != null:
 		a.link.rules(session.rules.to_dict())
+	a.link.motd(config.motd)
 	peer.heard_at = _now()
 	if not _put(peer, Protocol.encode(Protocol.reply(seq, welcome))):
 		return
@@ -261,11 +265,32 @@ func _enter(peer: Peer, msg: Array) -> void:
 		if not _put(peer, b):
 			return
 
+## Answers request `seq` of one who has not joined, what the server is (Protocol.ABOUT). The one who asked closes
+## (ServerAsker): a slow frame would meet the answer and the server's own close at once, and a socket closed drops
+## what it had not given yet. One that stays is closed as any that says no hello (HELLO_WAIT).
+func _tell_about(peer: Peer, seq: int) -> void:
+	if not _may_tell(peer.address, _now()):
+		flag(null, "about", "asked what the server is too often from " + peer.address, 1)
+		peer.ws.close(CLOSE_REFUSED, Protocol.WHY_WAIT)
+		return
+	_put(peer, Protocol.encode(Protocol.reply(seq, facts())))
+
+## Whether `address` is told what the server is: ABOUT_ASKS times in ABOUT_WINDOW seconds at most.
+func _may_tell(address: String, now: float) -> bool:
+	_prune(now)
+	var where := _where(address)
+	if _recent(_asked, where, now, ABOUT_WINDOW).size() >= (ABOUT_ASKS if where == address else ABOUT_ASKS_LOCAL):
+		return false
+	_asked.get_or_add(where, []).append(now)
+	return true
+
 ## A player who was here before the devices' keys comes in with one for the first time: their
 ## character, and what `access` says of them, go over to it from the old keys they show (`hidden`,
-## OldKeys; looked through once a connection).
+## OldKeys; looked through once a connection). The one whose world it is has their character by now (OwnPlayer): the
+## lists alone go over.
 func _come_over(peer: Peer, hidden: PackedByteArray) -> void:
-	if store == null or hidden.is_empty() or peer.old_seen or accounts.has(peer.key) or store.has_player(peer.key):
+	if store == null or hidden.is_empty() or peer.old_seen or accounts.has(peer.key) \
+			or store.has_player(peer.key) and not store.is_own(peer.key):
 		return
 	peer.old_seen = true
 	var names := {}
@@ -289,7 +314,7 @@ func _come_over(peer: Peer, hidden: PackedByteArray) -> void:
 		if access.listed_keys[name] in old:
 			access.listed_keys[name] = peer.key
 	_save_access()
-	if store.come_over(old, peer.key):
+	if not store.has_player(peer.key) and store.come_over(old, peer.key):
 		_say("%s: the character goes over from an old key to the device's" % peer.name)
 
 ## Why the player of `key` who goes by `name` is not let in from `address`, the password they gave

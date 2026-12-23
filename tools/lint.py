@@ -16,6 +16,10 @@
   fire or torch shadow each frame, ShadowRefresh);
 - no function a shader calls has a parameter or a local named like one of the shader's uniforms, its
   includes' counted (Android's renderer reads the uniform in its place: shader_name_clashes);
+- no shader declares a texture that repeats (`repeat_enable`): it is read by its texels, wrapped by hand
+  (Qualcomm's driver for the Adreno 8xx reads it without the repeat in some groups of points, REPEATS);
+- no shader reads a texture at a place a ?:, an && or an || works out inside the call's brackets
+  (Android's renderer gets a program its driver may draw anything with: shader_branches);
 - the Python tools compile, the shell scripts parse (`bash -n`), the browser test parses
   (`node --check`, when node is there), the JSON files and the workflows parse;
 - the rules in src/shared/game/ roll through dice.gd: no bare randf/randi/randf_range/
@@ -44,6 +48,9 @@ MEASURE = re.compile(r"\.get_(?:multiline_)?string_size\(")
 # A line printed by hand in the game's code: the journal does it (docs/systems/logs.md).
 PRINT = re.compile(r"(?<![\w.])(print|printerr|print_rich|printraw)\(")
 RESOURCE = re.compile(r'path="(res://[^"]+)"')
+# A texture declared to repeat: texture() on it needs the repeat of its sampler, and an Adreno 8xx with Qualcomm's driver
+# takes another sampler's settings in some groups of points, others each frame (docs/systems/rendering/pitfalls.md).
+REPEATS = re.compile(r"^[^/\n]*\buniform\b[^/\n]*\brepeat_enable\b", re.M)
 # The samplers a shader may declare, its includes' (common.gdshaderinc) counted, used or
 # not: Godot gives each declared sampler a texture unit from 0, and the Compatibility
 # renderer keeps the top units for its own (scene.glsl `texunit:-2` the sky, `-3` the
@@ -75,6 +82,9 @@ SHADER_TYPES = {"void", "bool", "int", "uint", "float", "mat2", "mat3", "mat4", 
     | {f"{kind}sampler{shape}" for kind in ("", "i", "u") for shape in ("2D", "3D", "2DArray")}
 SHADER_ENTRIES = ("vertex", "fragment", "light", "start", "process", "sky", "fog")
 SHADER_TOKEN = re.compile(r"\w+|[^\w\s]")
+# The calls that read a texture, and a choice between two names or numbers, which needs no branch (shader_branches).
+TEXTURE_CALL = re.compile(r"\b(?:texture(?:Lod|Grad|Proj|ProjLod|ProjGrad|Gather)?|texelFetch)\s*\(")
+PLAIN_CHOICE = re.compile(r"\?\s*[-+]?[\w.]+\s*:\s*[-+]?[\w.]+\s*(?=[,)\]])")
 
 
 # `var a: Array[T] = x if c else []` (or `a = ... if ... else ...` into a typed array): the
@@ -114,6 +124,24 @@ def shader_tokens(path: pathlib.Path, seen: set) -> list:
         if not macro or line.lstrip().startswith("#define"):
             out += [(t, path, n, macro) for t in SHADER_TOKEN.findall(line)]
     return out
+
+
+def shader_branches(text: str) -> list:
+    """The lines of a shader's `text` that read a texture at a place a branch works out inside the call's own brackets:
+    a ?: of more than names and numbers, an && or an ||. For Vulkan (Android) glslang splits the call in two there, the
+    texture taken before the branch and read after it, which SPIR-V forbids (an OpSampledImage is used in the block
+    it is made in; https://github.com/KhronosGroup/glslang/issues/3557): the driver may draw anything, and says nothing.
+    The ground's shader did so from v0.6.1696 on, when the ground flickered on an Adreno 840."""
+    code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S))
+    found = []
+    for call in TEXTURE_CALL.finditer(code):
+        end, deep = call.end(), 1
+        while deep > 0 and end < len(code):
+            deep += {"(": 1, ")": -1}.get(code[end], 0)
+            end += 1
+        if re.search(r"\?|&&|\|\|", PLAIN_CHOICE.sub("", code[call.end():end])):
+            found.append(code.count("\n", 0, call.start()) + 1)
+    return found
 
 
 def shader_name_clashes(path: pathlib.Path) -> list:
@@ -286,6 +314,10 @@ def main() -> int:
         return n + sum(varyings(ROOT / m, seen) for m in INCLUDE.findall(text))
 
     for path in files:
+        if path.suffix in (".gdshader", ".gdshaderinc"):
+            text = path.read_text()
+            for m in REPEATS.finditer(text):
+                bad(path, text.count("\n", 0, m.start()) + 1, "a texture that repeats: take its texels with texelFetch, wrapped by hand, as noise_at does (an Adreno 8xx loses the repeat, REPEATS in tools/lint.py)")
         if path.suffix == ".gdshader":
             n = samplers(path, set())
             if n > MAX_SAMPLERS:
@@ -299,6 +331,8 @@ def main() -> int:
                 bad(file, n, f"{function}()'s `{name}` is named like a uniform of {path.name} ({where}): Android's renderer reads the uniform in its place; rename one (shader_name_clashes in tools/lint.py)")
         if path.suffix in (".gdshader", ".gdshaderinc"):
             text = path.read_text()
+            for n in shader_branches(text):
+                bad(path, n, "a branch (?:, &&, ||) inside a texture call: work the place out in a line of its own before it (Android's driver may draw anything with such a program: shader_branches in tools/lint.py)")
             for m in GLOBAL_CONST_ARRAY.finditer(text):
                 bad(path, text.count("\n", 0, m.start()) + 1, "a const array at the top level of a shader: declare it inside the function that reads it (Godot 4.5 leaks a global const array's initializer on every parse)")
             if path.suffix == ".gdshaderinc" or re.search(r"^\s*shader_type\s+spatial\b", text, re.M):

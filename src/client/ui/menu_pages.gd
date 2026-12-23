@@ -20,6 +20,10 @@ const SETTINGS_MENU := "res://src/client/ui/settings_menu.gd"
 const WORLD_LIST := "res://src/client/ui/world_list.gd"
 const JOIN_SCREEN := "res://src/client/ui/join_screen.gd"
 const HOST_SCREEN := "res://src/client/ui/host_screen.gd"
+const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
+const RUN_REPORT := "res://src/client/ui/run_report.gd"
+const CONSENT_WINDOW := "res://src/client/ui/consent_window.gd"
+const CONTINUE_AS := "res://src/client/ui/continue_as.gd"
 ## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
 ## Each is a window with a signal `closed`, opened over the menu.
 const EDITORS := [
@@ -31,7 +35,7 @@ const EDITORS := [
 	["looks", "[character]", "res://src/client/ui/editor/looks_window.gd", []],
 ]
 ## The buttons the menu's own scene answers itself: the pages, the world asked for (play) and leaving the game.
-const ON_ITS_OWN := ["single", "multi", "editors", "back", "play", "quit"]
+const ON_ITS_OWN := ["single", "multi", "editors", "back", "play", "quit", "report"]
 ## The name's top as a share of the screen's height, and UI px between it and the column.
 const TITLE_AT := 0.1
 const GAP := 14
@@ -44,11 +48,10 @@ signal closed
 ## the restart that loads another world): "single" (the page «Одиночная игра»),
 ## "worlds" (the list of worlds), "multi" (the page «Мультиплеер»), "" (the first page).
 static var back_to := ""
-## The button pressed in the menu's own scene (start.gd) that needs the rest of the game: [its page, its name], for Main's
-## menu to go on from (press_asked); [] for none, or for the world itself.
-static var asked := []
-## This menu is in its own scene, the rest of the game not loaded yet: its buttons but those of the pages ask for it.
+## This menu is in its own scene (start.gd), the rest of the game not there yet: what needs it waits for Main (go_over).
 var alone := false
+## The button of this page that waits so, "" for none, or for the world itself.
+var asked := ""
 ## What each button does, by name.
 var _actions := {}
 ## True while the menu or the loading screen takes the screen (the landscape may still
@@ -78,7 +81,6 @@ var _want_play := false
 var _entered := false
 var _fading := false
 var _shown := false
-var _fit_for := Rect2()
 ## The column's least width it was laid out with (_refit).
 var _fit_wide := 0.0
 var _column: VBoxContainer
@@ -92,9 +94,7 @@ var _room: MarginContainer
 ## it).
 func fill_page(page: String) -> void:
 	page_now = page
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(_box)
 	buttons.clear()
 	_actions.clear()
 	_order.clear()
@@ -116,9 +116,8 @@ func fill_page(page: String) -> void:
 			Kit.leads(_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi")))
 			Kit.leads(_add_button(_box, "editors", "[editors]", fill_page.bind("editors")))
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
-			# Only with the player's consent to the journal's windows (docs/PRIVACY.md).
-			if LastLog.crashed and game.settings.analytics:
-				_add_button(_box, "crash", "[crash_log]", _open_crash_log)
+			if LastLog.crashed:
+				_add_button(_box, "report", "[send_report]", open_report, "[after_a_crash]")
 			_add_button(_box, "settings", "[settings]", open_settings)
 			_paint_news()
 			if OS.has_feature("web"):
@@ -127,7 +126,7 @@ func fill_page(page: String) -> void:
 			else:
 				_add_button(_box, "quit", "[quit]", func() -> void:
 					game.save.flush()
-					# Quit, not crashed: the next start offers no «Журнал вылета».
+					# Quit, not crashed: the next start offers no report.
 					LastLog.running(false)
 					Journal.end()
 					get_tree().quit())
@@ -202,7 +201,6 @@ func _describe_world(b: Button) -> void:
 	var called: String = "[test_world]" if test else ("[demo_world]" if demo else Lang.f("[seed]", [game.world_seed]))
 	b.text = Lang.f("%s\n%s · %s", [b.text, called, kind])
 	b.custom_minimum_size.y = PLAY_H
-	b.add_theme_constant_override("line_spacing", 4)
 	var day := -1
 	var sky: Variant = game.save.meta_of("sky")
 	if game.clock.gen != null:
@@ -275,7 +273,7 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_actions[key] = action
 	if action.is_valid():
-		b.pressed.connect(_ask_for.bind(key) if alone and not (key in ON_ITS_OWN or action == _host_elsewhere) else action)
+		b.pressed.connect(_press.bind(key))
 		b.mouse_entered.connect(func() -> void: _set_focus(_order.find(key)))
 		_order.append(key)
 	else:
@@ -284,7 +282,6 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 		# No room for both on a line: the tag under the name, as «Продолжить» tells its world.
 		b.text = Lang.f("%s\n%s", [text, tag])
 		b.custom_minimum_size.y = PLAY_H
-		b.add_theme_constant_override("line_spacing", 4)
 	elif tag != "":
 		# What the button waits for or does, at its right edge.
 		var l := UiStyle.label(tag, Color(UiStyle.MUTED, 0.6))
@@ -307,12 +304,14 @@ func _update_dot() -> void:
 
 
 ## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on
-## the way to «Новая игра» and, where a server can be made, on the way to its window (NewsMarks); «Редакторы» lit itself.
+## the way to «Новая игра» and, where a server can be made, on the way to its window, with what it has only while the
+## server runs («running/…») then (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
 	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
-		ways.merge({"multi": "host", "host": "host"})
+		var host := "host|running" if game.link.hosted != null else "host"
+		ways.merge({"multi": host, "host": host})
 	for k: String in ways:
 		var b: Button = buttons.get(k)
 		if b != null and is_instance_valid(b):
@@ -325,29 +324,39 @@ func _exit_tree() -> void:
 	NewsMarks.in_world = true
 
 
-## The button `key` of this page needs more than the menu's own scene has: the rest of the game is loaded behind the
-## loading screen, then Main's menu does what the button does (press_asked).
-func _ask_for(key: String) -> void:
-	asked = [page_now, key]
-	_show_loading(true)
-	game.begin_world()
+## Button `key` of this page is pressed. In the menu's own scene what needs more than it has waits behind the loading
+## screen until the rest of the game is there.
+func _press(key: String) -> void:
+	if alone and not (key in ON_ITS_OWN or _actions[key] == _host_elsewhere):
+		asked = key
+		_show_loading(true)
+		game.begin_world()
+	else:
+		_actions[key].call()
 
 
-## Main's menu goes on from the one in its own scene: does what the button pressed there does.
-func press_asked() -> void:
-	var at := asked
-	asked = []
-	handed = {}
+## Main has this menu from here on, as it stands (Main.take_over): what waited for it goes on, a world or a button.
+func go_over(main) -> void:
+	game = main
+	hud = main.hud
+	alone = false
+	# Said by _exit_tree on the way.
+	NewsMarks.in_world = false
+	if not loading:
+		return
+	if asked == "":
+		play(back_to)
+		return
+	var action: Callable = _actions[asked]
+	asked = ""
 	LoadTrace.finish()
-	fill_page(at[0])
-	var action: Callable = _actions.get(at[1], Callable())
-	if action.is_valid():
-		action.call()
+	_show_loading(false)
+	action.call()
 
 
 ## The loading asked for in the menu's own scene was left: its page is back.
 func back_from_loading() -> void:
-	asked = []
+	asked = ""
 	_want_play = false
 	_show_loading(false)
 	fill_page(page_now)
@@ -371,6 +380,7 @@ func open() -> void:
 	fill_page("top")
 	_fit()
 	opened.emit()
+	_ask_consent.call_deferred()
 
 
 func close() -> void:
@@ -417,7 +427,7 @@ func _play_single() -> void:
 
 ## Into the world: at once when it is ready, else the loading screen until it is (the
 ## world loaded first if it was not asked for yet); cancelling goes back to the page
-## `from` (see back_to).
+## `from` (see back_to). One with two characters of the player's asks first who goes on.
 func play(from := "single") -> void:
 	if settled:
 		close()
@@ -426,8 +436,12 @@ func play(from := "single") -> void:
 		# Not opened: the page says why.
 		fill_page("single")
 		return
+	var two: Dictionary = game.save.two_characters()
+	if not two.is_empty():
+		load(CONTINUE_AS).ask(self, two, from)
+		return
 	back_to = from
-	asked = []
+	asked = ""
 	_want_play = true
 	_show_loading(true)
 	game.begin_world()
@@ -440,14 +454,13 @@ func _show_loading(on: bool) -> void:
 		_part_at.clear()
 		_anew = StartTimes.shaders_anew()
 		# The menu's own scene loads the rest of the scripts first: for a window asked for there is nothing more.
-		var parts: Array = PARTS.slice(1) if not alone else (PARTS if asked.is_empty() else ["rest"])
+		var parts: Array = PARTS.slice(1) if not alone else (PARTS if asked == "" else ["rest"])
 		_shares = StartTimes.part_shares(parts, _anew)
 		_progress = 0.0
 		_phase_shown = ""
 		_tip_clock = 0.0
 		_tip.text = ""
 		_tips_left.clear()
-		_take_over()
 		if setup_screen != null:
 			setup_screen.queue_free()
 			setup_screen = null
@@ -543,6 +556,8 @@ func open_host() -> void:
 ## Joining the server failed, or the connection to it was lost: the menu opens on
 ## «Присоединиться» saying why.
 func join_failed(why: String) -> void:
+	# No loading goes on any more: a page that dies on this screen did not hang on one.
+	LoadTrace.finish()
 	open()
 	fill_page("multi")
 	open_join(game.link.join_url, why)
@@ -570,22 +585,33 @@ func close_setup() -> void:
 func open_settings() -> void:
 	_column.visible = false
 	settings_menu().open("settings")
-	_settings.fit(_screen.size)
 
 
 ## «Что нового» over the menu; «Назад» closes it.
 func _open_changes() -> void:
 	_column.visible = false
 	settings_menu().open("changes", "")
-	_settings.fit(_screen.size)
 
 
-## The last run, which crashed (LastLog): «Аналитика» on «Прошлый запуск», to copy and send.
-func _open_crash_log() -> void:
-	_column.visible = false
-	settings_menu().sections["analytics"] = "last"
-	settings_menu().open("analytics", "")
-	_settings.fit(_screen.size)
+## The report of the last run, which crashed (LastLog), over the menu; sent, its button is gone.
+func open_report() -> void:
+	_show_screen(REPORT_WINDOW, [load(RUN_REPORT).new(game)])
+	setup_screen.told.connect(func() -> void:
+		LastLog.crashed = false
+		fill_page("top"))
+	setup_screen.closed.connect(close_setup)
+
+
+## Over the menu standing by itself: a consent given to an older version of the policy is asked for anew, once
+## (Settings.asks_again).
+func _ask_consent() -> void:
+	var which: String = game.settings.asks_again
+	if which == "" or not is_open or not _column.visible:
+		return
+	_show_screen(CONSENT_WINDOW, [which, true])
+	setup_screen.answered.connect(func(yes: bool) -> void:
+		game.settings.set_consent(which, yes)
+		close_setup())
 
 
 ## The last benchmark's report over the menu, when it was started from it (Benchmark, back
@@ -593,7 +619,6 @@ func _open_crash_log() -> void:
 func open_benchmark() -> void:
 	_column.visible = false
 	settings_menu().show_benchmark()
-	_settings.fit(_screen.size)
 
 
 ## Editor `name` of the page «Редакторы» over the menu (no world: what it changes or makes is seen in the
@@ -624,7 +649,7 @@ func settings_menu() -> Control:
 ## Lays the menu out again when the column takes another width after _fit: its list counts the room of
 ## its bar a frame after a page is filled (Kit.scroll).
 func _refit() -> void:
-	if _fit_for.size != Vector2.ZERO and _column.get_combined_minimum_size().x != _fit_wide:
+	if _fit_wide > 0.0 and _column.get_combined_minimum_size().x != _fit_wide:
 		_fit()
 
 
@@ -632,11 +657,6 @@ func _refit() -> void:
 ## one; the loading card in the middle, its map as large as fits (none on a very short
 ## screen).
 func _fit() -> void:
-	var hud: Control = game.hud
-	_fit_for = Rect2(hud.position, hud.size * hud.scale)
-	scale = hud.scale
-	position = hud.position
-	size = hud.size
 	_screen.size = size
 	_backdrop.size = size
 	_backdrop.queue_redraw()
@@ -693,15 +713,15 @@ func _fit() -> void:
 	_fit_wide = _column.get_combined_minimum_size().x
 	if loading:
 		# No world behind it, no map (a window asked for in the menu's own scene).
-		for side: int in MAP_SIZES if asked.is_empty() else [0]:
+		for side: int in MAP_SIZES if asked == "" else [0]:
 			_set_map_side(side)
 			_loading.reset_size()
 			if _loading.get_combined_minimum_size().y <= size.y - 2 * MARGIN:
 				break
 		_loading.reset_size()
 		_loading.position = ((size - _loading.size) * 0.5).floor()
-	if _settings != null and _settings.visible:
-		_settings.fit(size)
+	if _settings != null:
+		_settings.fit()
 	_screen.queue_redraw()
 
 

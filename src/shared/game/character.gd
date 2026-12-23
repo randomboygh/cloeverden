@@ -85,9 +85,11 @@ func update(delta: float) -> void:
 	if inventory.heavy and stride > STILL and stride < STRIDE_MAX and share >= CARRY_FROM:
 		skills.gain("carry", delta * (CARRY_OVER if share > 1.0 else 1.0))
 	body.load_scale = inventory.speed_factor() * vitals.speed_factor()
-	fit_feet(body)
+	fit_worn(body)
 	body.swim_scale = skills.boost("swim")
-	vitals.swim_effort = skills.effort("swim")
+	var held_up := buoyed()
+	vitals.swim_effort = skills.effort("swim") * (1.0 - held_up)
+	vitals.floats = held_up > 0.0
 	body.vessel = vessel_pace()
 	body.windage = windage()
 	body.hull = hull()
@@ -167,17 +169,25 @@ func grave_of(d: Dictionary) -> Dictionary:
 		"days": snappedf(float(lived.get("days", 0.0)), 0.001), "life": counts}
 
 
-## Health is gone: the bag's things stay in a sack where the character fell (an empty
-## bag leaves a cross there at once, Placed.put_grave), and the character lies dead until
-## revive().
+## Health is gone: the bag's things stay in a sack where the character fell, with what they wore or nothing
+## at all as the world's rule says (Rules.death_loss); with no sack to leave a cross stands there at once
+## (Placed.put_grave). The character lies dead until revive().
 func die() -> void:
 	var at := position
 	# The vessel ridden stays where it floats.
 	riding = ""
 	vessel = 0
 	seat = 0
-	dying.emit()
-	var stacks := inventory.take_all()
+	var loss: String = rules.death_loss if rules != null else "bag"
+	var stacks: Array = []
+	var fell_in := {}
+	if loss != "nothing":
+		dying.emit()
+		stacks = inventory.take_all()
+	if loss == "all" and not inventory.gear.is_empty():
+		fell_in = {"gear": inventory.gear.duplicate(), "dyes": inventory.gear_dyes()}
+		# What was worn lies first, so it is back on its owner before the bag fills (ActionsGather._take).
+		stacks = inventory.strip() + stacks
 	var lived := maxf(0.0, _now() - born) if born >= 0.0 else 0.0
 	var summary := life.duplicate()
 	summary.days = lived
@@ -185,13 +195,15 @@ func die() -> void:
 	var grave := grave_of({"life": summary, "cause": vitals.hurt_by, "day": clock.day})
 	if not stacks.is_empty():
 		var ends: float = clock.now() + SACK_DAYS
-		# Whose it is and till when only they and their team take it (may_take_sack); the cross
-		# leaves both out (expire_sacks).
+		# Whose it is, till when only they and their team take it (may_take_sack) and what of it they
+		# wore; the cross leaves these out (expire_sacks).
 		var kept := grave.duplicate()
 		var own: Variant = get("id")
 		if own is int and own != 0:
 			kept.by = own
 			kept.safe = clock.now() + clock.days(SACK_SAFE)
+		if not fell_in.is_empty():
+			kept.worn = fell_in.gear.values()
 		sack = lay(Items.SACK, stacks, ends, kept)
 		sacks.append(sack)
 		sack_ends.append(ends)
@@ -211,7 +223,10 @@ func die() -> void:
 		"sack": [sack.x, sack.y, sack.z] if sack is Vector3 else null,
 		"sack_days": SACK_DAYS,
 		"lost": stacks.map(func(st: Array) -> Array: return [st[0], st[1]]),
+		"loss": loss,
 	}
+	if not fell_in.is_empty():
+		death.worn = fell_in
 	body.velocity_y = 0.0
 	best_days = maxf(best_days, lived)
 	_fell()
@@ -442,12 +457,24 @@ func from_dict(d: Dictionary) -> void:
 			if st is Array and st.size() >= 2 and Items.has(Items.canon(str(st[0]))):
 				lost.append([Items.canon(str(st[0])), int(st[1])])
 		death.lost = lost
+		var fell_in: Variant = death.get("worn")
+		if not (fell_in is Dictionary and fell_in.get("gear") is Dictionary and fell_in.get("dyes") is Dictionary):
+			death.erase("worn")
 
 
-## Sets on body `b` what is worn on the feet does to its walking (Items `snow_walk`: snowshoes; `skate`,
-## `skate_land`: skates): here in update, and on the client by Main for its own body.
-func fit_feet(b) -> void:
+## Sets on body `b` what is worn does to its going: on the feet (Items `snow_walk`: snowshoes; `skate`, `skate_land`:
+## skates; `wade_walk`: rubber boots), and a swimming vest (buoyed): here in update, and on the client by Main for its own body.
+func fit_worn(b) -> void:
 	var feet: Dictionary = Items.get_item(inventory.gear.feet) if Items.has(inventory.gear.get("feet", "")) else {}
 	b.snow_grip = float(feet.get("snow_walk", 0.0))
 	b.skate = float(feet.get("skate", 0.0))
 	b.skate_land = float(feet.get("skate_land", 1.0))
+	b.wade_grip = float(feet.get("wade_walk", 0.0))
+	b.floats_up = Body.BUOYED if buoyed() > 0.0 else 0.0
+
+
+## The share of the strength swimming costs what is worn on the body takes off (Items `buoys`: a swimming vest), 0
+## for nothing that holds one up.
+func buoyed() -> float:
+	var on: String = inventory.gear.get("body", "")
+	return float(Items.get_item(on).get("buoys", 0.0)) if Items.has(on) else 0.0

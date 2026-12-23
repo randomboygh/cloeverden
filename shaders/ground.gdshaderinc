@@ -6,18 +6,33 @@
 // Warmth around fires, one texel per world unit: r = heat 0..1, g = height of the
 // fire's unit / 64, b = the same heat of a fire burning under a roof (roof_fire,
 // Effects.heat_map).
-global uniform sampler2D heat_map : filter_linear, repeat_enable;
+global uniform sampler2D heat_map : filter_nearest;
 // One texel per column like the roof map: r = the column's biome (an index of Biomes,
 // 255 not known), g = how much of the snow of the heights lies on it (Chunk.frost: none
 // in a desert's hills), see roof_map.gd.
-global uniform sampler2D biome_map : filter_nearest, repeat_enable;
+global uniform sampler2D biome_map : filter_nearest;
 // What each biome does to the colour of each material: texel (material, biome) holds
 // the factor over 4, 0.25 none (see roof_map.gd, Biomes.tints).
 global uniform sampler2D biome_tints : filter_nearest;
 
+// heat_map where the ground's texel at `xz` begins, blended between its own texels.
+vec4 heat_texel(vec2 xz) {
+	vec2 q = floor(xz * TEXELS) / TEXELS - 0.5;
+	ivec2 a = ivec2(floor(q));
+	ivec2 last = ivec2(wrap_size) - 1;
+	q = fract(q);
+	return mix(mix(texelFetch(heat_map, a & last, 0), texelFetch(heat_map, (a + ivec2(1, 0)) & last, 0), q.x),
+		mix(texelFetch(heat_map, (a + ivec2(0, 1)) & last, 0), texelFetch(heat_map, (a + 1) & last, 0), q.x), q.y);
+}
+
+// biome_map of the column `col` (whole cells x, z).
+vec4 land_of(vec2 col) {
+	return texelFetch(biome_map, ivec2(mod(col, wrap_size / CELL)), 0);
+}
+
 // Warmth of the nearest fire at p: 0 far away, up to 1 next to it.
 float heat_at(vec3 p) {
-	vec4 h = texture(heat_map, floor(p.xz * TEXELS) / TEXELS / wrap_size);
+	vec4 h = heat_texel(p.xz);
 	return h.r * step(abs(p.y - h.g * 64.0 - 0.5), 2.5);
 }
 
@@ -32,7 +47,7 @@ float warm_spot(vec3 p, float jitter) {
 // the ground (heat 0.45, and half a unit further is 1/6 less). 0 at the fire's own room
 // (under its unit + 1) and over 6 units above it.
 float roof_fire(vec3 p) {
-	vec4 h = texture(heat_map, floor(p.xz * TEXELS) / TEXELS / wrap_size);
+	vec4 h = heat_texel(p.xz);
 	float above = p.y - h.g * 64.0;
 	return above < 1.0 || above > 6.0 ? 0.0 : clamp((h.b - (0.45 - 1.0 / 6.0)) / (1.0 - (0.45 - 1.0 / 6.0)), 0.0, 1.0);
 }
@@ -51,7 +66,7 @@ bool roof_thaw(vec3 p, vec3 n) {
 	// How far up the picture a step over the face goes: up the view, and up the face's rise.
 	vec2 along = up + rest_view.z * (-n.xz / max(n.y, 0.3));
 	// The shape: a wobble of the edge over about a cell, and a ragged texel or two.
-	float wob = texture(cloud_noise, p.xz / 1.3 + vec2(0.31, 0.77)).r - 0.5;
+	float wob = noise_at(p.xz / 1.3 + vec2(0.31, 0.77)) - 0.5;
 	float jit = hash12(floor(p.xz * TEXELS) + 47.0) - 0.5;
 	for (int j = -1; j <= 1; j++) {
 		for (int i = -1; i <= 1; i++) {
@@ -79,7 +94,7 @@ vec3 biome_tint(int mat, vec2 xz) {
 	vec2 t = floor(xz * TEXELS);
 	vec2 off = vec2(hash12(t + 3.7), hash12(t + 19.1)) - 0.5;
 	vec2 col = floor(xz / CELL + off * 1.5);
-	int b = int(texture(biome_map, (col + 0.5) * CELL / wrap_size).r * 255.0 + 0.5);
+	int b = int(land_of(col).r * 255.0 + 0.5);
 	vec3 f = texelFetch(biome_tints, ivec2(mat, b), 0).rgb;
 	// No tints given yet (a texture not set reads black): the colour as it is.
 	return f.r + f.g + f.b > 0.0 ? f * 4.0 : vec3(1.0);
@@ -191,7 +206,6 @@ vec3 print_tint(vec4 v, vec4 at) {
 	const vec3 PRINT_TINT[8] = vec3[](vec3(1.0), vec3(0.62, 0.68, 0.84), vec3(0.78, 0.86, 0.9),
 		vec3(0.72, 0.68, 0.58), vec3(0.6, 0.56, 0.5), vec3(0.7, 0.65, 0.58), vec3(0.58, 0.53, 0.48),
 		vec3(0.66, 0.64, 0.62));
-	const vec3 PRINT_RIM[2] = vec3[](vec3(0.74, 0.82, 0.96), vec3(1.14, 1.13, 1.1));
 	const float PRINT_LIFE[8] = float[](0.0, 120.0, 90.0, 20.0, 40.0, 45.0, 45.0, 60.0);
 	int kind = int(at.w);
 	if (kind == 0 || (v.b > 0.0 && v.b * 255.0 < 96.0)) {
@@ -208,7 +222,7 @@ vec3 print_tint(vec4 v, vec4 at) {
 	if (abs(at.z) > 0.6 || left <= 0.0 || bayer4(at.xy) > left) {
 		return vec3(1.0);
 	}
-	return v.b > 0.25 && !short_print && !washed ? PRINT_RIM[v.b > 0.75 ? 1 : 0] : PRINT_TINT[kind];
+	return v.b > 0.25 && !short_print && !washed ? (v.b > 0.75 ? vec3(1.14, 1.13, 1.1) : vec3(0.74, 0.82, 0.96)) : PRINT_TINT[kind];
 }
 
 // What a print at `p` on the ground multiplies the ground's colour by (print_tint).

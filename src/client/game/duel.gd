@@ -50,6 +50,11 @@ func dueling() -> bool:
 	return not duel.is_empty()
 
 
+## Whether the player's duel is with player `id`.
+func against(id: int) -> bool:
+	return dueling() and duel.with == id
+
+
 ## The other duellist's name ("" with no duel).
 func rival() -> String:
 	return str(duel.get("name", ""))

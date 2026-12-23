@@ -23,7 +23,7 @@ extends "res://src/shared/world/world_gen.gd"
 ##   materials  x 16..48,   z -10..10   strips of every top, 4 cells deep
 ##   hut        x 50..58,   z -4..4     plank walls with a door, a stone roof
 ##   pond       x -44..-14, z 14..38    water 1, 2, 3 and 5 cells deep over sand
-##   plants     x 147..275, z -88..-6   every loaded plant alone in a pen of its own walled with
+##   plants     x 147..307, z -88..-6   every loaded plant alone in a pen of its own walled with
 ##                                      a cell of brick, west to east in load order: the trees
 ##                                      (pens of 15 cells, GARDEN_TREE, so no crown reaches the next;
 ##                                      a row wraps at GARDEN_EAST), the bushes (7 cells) south
@@ -104,8 +104,9 @@ const GARDEN_Z := -88
 const GARDEN_TREE := 15
 const GARDEN_BUSH := 7
 const GARDEN_PLANT := 4
-## The garden's rows end here: eight pens of trees in a row.
-const GARDEN_EAST := 276
+## The garden's rows end here: ten pens of trees in a row, so three rows of them are enough for
+## thirty species: a row more would push the ground plants into the zoo (TestShowcase, z 0 on).
+const GARDEN_EAST := 307
 ## The biome plots: BIOME_PLOT cells square, BIOME_GAP cells of meadow between them,
 ## BIOME_PER_ROW in a row east from BIOME_X, the rows south from BIOME_Z. The pool of a
 ## plot is BIOME_POOL cells square in its south-east corner, BIOME_GAP from the edges.

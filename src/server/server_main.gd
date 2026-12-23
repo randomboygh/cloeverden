@@ -41,6 +41,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -100,6 +101,10 @@ var had_save := false
 var quit_on_stop := true
 ## Made in the game from the menu (see the top).
 var hosted := false
+## Who the player who made it in the game is to a server (ServerLink.own_keys), none of a server of its own; whose the
+## world played is by them (OwnPlayer.settle).
+var own_keys: Array = []
+var _own := {}
 ## Why it could not start, "" when it did (or has not tried).
 var failed := ""
 ## The last lines of the log, the newest last.
@@ -198,7 +203,7 @@ func _start_weather() -> void:
 ## The settings that change while the server runs (the window «Создать сервер» →
 ## «Настройки» of a server made in the game): of `values` (LocalHost.server_settings'
 ## keys) how many players it takes, how often it saves, how long a day lasts, the real
-## weather and the rules (over Config.rules); the port, the name, the password and the
+## weather, the message of the day and the rules (over Config.rules); the port, the name, the password and the
 ## tunnel hold until it starts again. They take effect at once and go into its settings
 ## file.
 func apply_settings(values: Dictionary) -> void:
@@ -216,6 +221,8 @@ func apply_settings(values: Dictionary) -> void:
 		config.real_time = bool(values.real_time)
 	if values.has("real_season"):
 		config.real_season = bool(values.real_season)
+	if values.has("motd"):
+		config.motd = str(values.motd)
 	if values.get("rules") is Dictionary:
 		config.rules.merge(values.rules, true)
 	if session != null:
@@ -231,8 +238,9 @@ func apply_settings(values: Dictionary) -> void:
 	elif real_weather != null:
 		real_weather.enabled = config.real_weather
 	config.write()
-	say("settings changed: %d players, autosave %ds, day %d min, season %d days, real weather %s, pvp %s" % [config.max_players,
-		roundi(config.autosave), roundi(config.day_minutes), roundi(config.season_days), "on" if config.real_weather else "off", config.pvp])
+	say("settings changed: %d players, autosave %ds, day %d min, season %d days, real weather %s, pvp %s, a death takes %s" % [
+		config.max_players, roundi(config.autosave), roundi(config.day_minutes), roundi(config.season_days),
+		"on" if config.real_weather else "off", config.pvp, config.death_loss])
 
 
 ## The save of the world opened (ServerStore), and who may come in from it.
@@ -241,7 +249,7 @@ func _open_saves() -> void:
 	if not config.save:
 		say("the world is not saved (--no-save)")
 		return
-	saves = ServerStore.new(store, session, {"seed": seed_value, "settings": settings, "mods": mods}, _meta)
+	saves = ServerStore.new(store, session, {"seed": seed_value, "settings": settings, "mods": mods}, _meta, _own)
 	saves.every = config.autosave
 	_mark_run()
 	var left := saves.clean()
@@ -274,7 +282,7 @@ func _unmark_run() -> void:
 
 func _make_server() -> void:
 	server = Server.new(session, config, {"seed": seed_value, "settings": settings, "mods": mods,
-		"materials": Array(Mat.IDS), "spawn": spawn})
+		"materials": Array(Mat.IDS), "spawn": spawn, "start": session.peace.spots})
 	server.keep_setting = config.keep
 
 
@@ -378,9 +386,9 @@ func close_beacon() -> void:
 		beacon = null
 
 
-## The card the beacon sends: the port, the name, the players, whether a password is asked.
+## The card the beacon sends: the port and what the server tells of itself (Server.facts).
 func _lan_card() -> PackedByteArray:
-	return Lan.card(config.port, config.title, server.online(), config.max_players, config.password != "")
+	return Lan.card(config.port, server.facts())
 
 
 func close_tunnel() -> void:
@@ -425,6 +433,10 @@ func _open_world() -> bool:
 	mods = Mods.of_world(meta) if had_save else Mods.resolve(config.mods if not config.mods.is_empty() else Mods.all()).order
 	for problem in Mods.activate(mods):
 		say("content: " + str(problem))
+	# Whose world it is, by the content just laid out: what is theirs goes by one number (OwnPlayer).
+	_own = OwnPlayer.settle(store.dir, own_keys, meta) if config.save else {}
+	if _own.get("ask", false):
+		say("two characters of the host's are in this world and the game has not asked who goes on: they play on as the server's")
 	var t0 := Time.get_ticks_msec()
 	var maker: GDScript = WorldGen
 	if seed_value == WorldStore.TEST_SEED:
@@ -450,8 +462,12 @@ func _open_world() -> bool:
 	var placed := Placed.new()
 	placed.read_footprints()
 	session = Session.new(gen.world, gen, clock, Rules.of(config.rules), placed)
-	# The ground round the spawn, so the players start on it and the camp has a place.
+	# The ground round the spawn, so the players start on it and the camp has a place. A world played before is
+	# started at the point its save keeps (Session.start_kept), not where the ground is free by now.
 	var guess: Vector3i = gen.spawn_guess
+	var kept: Variant = Session.start_kept(meta if had_save else {})
+	if kept is Vector2:
+		guess = Vector3i(floori(kept.x), guess.y, floori(kept.y))
 	var key := WorldData.chunk_key(guess.x, guess.z)
 	for dz in range(-SPAWN_REACH, SPAWN_REACH + 1):
 		for dx in range(-SPAWN_REACH, SPAWN_REACH + 1):
@@ -460,7 +476,7 @@ func _open_world() -> bool:
 	spawn = (Vector3(cell) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
 	# What the save holds, the same code as single player's (Session.from_saved); a new
 	# world gets the camp of the start at the spawn.
-	session.from_saved(meta if had_save else {}, spawn, true)
+	session.from_saved(meta if had_save else {}, spawn, true, int(_own.get("id", 0)))
 	runner = Runner.new(session)
 	runner.pausable = false
 	runner.playing = true

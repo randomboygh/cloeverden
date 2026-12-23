@@ -44,7 +44,7 @@ func poll() -> void:
 			continue
 		if _pending() >= PENDING_MAX:
 			var oldest := _oldest_pending()
-			oldest.ws.close(CLOSE_REFUSED, "hello first")
+			oldest.ws.close(CLOSE_REFUSED, Protocol.HELLO_FIRST)
 			peers.erase(oldest)
 			flag(null, "connections", "too many connections without a hello: the oldest, from %s, put out" % oldest.address, 1)
 		peer.ws = WebSocketPeer.new()
@@ -90,7 +90,7 @@ func poll() -> void:
 				# elsewhere) has no account either, and goes its own way.
 				if peer.account == null and peer.close_code == 0 and (now - peer.since > (_fetch_life() if peer.fetching else HELLO_WAIT)
 						or peer.fetching and now - peer.fetched_at > FETCH_IDLE):
-					ws.close(CLOSE_REFUSED, "hello first")
+					ws.close(CLOSE_REFUSED, Protocol.HELLO_FIRST)
 				# A player heard nothing from for so long is gone (a phone off the network,
 				# a page hidden): the character starts to linger now, not when the OS
 				# gives up on the socket minutes later (2026-11-27 audit NET-14).
@@ -107,7 +107,7 @@ func poll() -> void:
 					ws.close(-1)
 			WebSocketPeer.STATE_CONNECTING:
 				if now - peer.since > HANDSHAKE_WAIT:
-					ws.close(CLOSE_REFUSED, "hello first")
+					ws.close(CLOSE_REFUSED, Protocol.HELLO_FIRST)
 			WebSocketPeer.STATE_CLOSED:
 				_dropped(peer)
 	for key in accounts.keys():
@@ -116,16 +116,21 @@ func poll() -> void:
 			_forget(a, "[the_character_of_s_left]")
 
 ## Sends each player the events of the tick; the rules of play to all when they changed
-## (Protocol.RULES) and to each whether they may cheat (_tell_cheats). The world is streamed to a player only while little waits to go out
+## (Protocol.RULES), the message of the day too (Protocol.MOTD), and to each whether they may cheat (_tell_cheats). The world is streamed to a player only while little waits to go out
 ## to them (stream_room, 2026-11-27 audit NET-1).
 func flush() -> void:
 	_tell_cheats()
+	_note_fighters(_now())
 	if session != null and session.rules != null:
 		var d: Dictionary = session.rules.to_dict()
 		if d != _rules_sent:
 			_rules_sent = d
 			for key in accounts:
 				accounts[key].link.rules(d)
+	if config.motd != _motd_sent:
+		_motd_sent = config.motd
+		for key in accounts:
+			accounts[key].link.motd(config.motd)
 	for key in accounts:
 		var a: Account = accounts[key]
 		if a.peer != null and a.peer.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -136,3 +141,21 @@ func flush() -> void:
 		elif a.peer == null:
 			# Lingering without a connection, or a bot: nothing piles up (rejoin sends it all).
 			a.link.drop_events()
+
+## Every NOTED_EVERY seconds at `now` the journal of fights (FightLog) takes what each connected player did since: the
+## seconds they were here, the server's work their requests took, their steps refused (Player.refused_moves).
+func _note_fighters(now: float) -> void:
+	var passed := now - _noted_at
+	if session == null or passed < NOTED_EVERY:
+		return
+	if _noted_at >= 0.0:
+		for key in accounts:
+			var a: Account = accounts[key]
+			if a.bot or a.peer == null:
+				continue
+			var refused: int = a.link.who.refused_moves
+			for n: Array in [["time", passed], ["work", a.work], ["steps", maxi(0, refused - a.refused)]]:
+				session.fight_log.note(a.id, a.name, n[0], n[1])
+			a.refused = refused
+			a.work = 0.0
+	_noted_at = now

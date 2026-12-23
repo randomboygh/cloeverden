@@ -64,6 +64,10 @@ const SOUNDS := {
 	"bell_ring": ["tools/bell", 1, false],
 	# A wind chime rung by the wind (tools/wind_chime, WindChimes).
 	"wind_chime": ["tools/wind_chime", 4, false],
+	# A rubber ball kicked, or striking a wall or the ground (tools/rubber, BallView).
+	"ball_kick": ["tools/rubber", 3, false],
+	# A tall clock striking the hour (tools/mahogany, GardenDecor).
+	"clock_strike": ["tools/mahogany", 1, false],
 	# The hum of a beehive near (plants/beekeeping, Bees).
 	"bees": ["plants/beekeeping", 3, false],
 	# The angry buzz of a wasp nest's swarm (plants/wasp_nest, WaspSwarms).
@@ -73,6 +77,7 @@ const SOUNDS := {
 	"pickup": ["sounds/player", 2, false],
 	"craft": ["sounds/player", 1, false],
 	"eat": ["sounds/player", 2, false],
+	"whistle": ["sounds/player", 3, false],
 	"ignite": ["sounds/player", 1, false],
 	# A death (DeathFx): its moment, and each look's own sound.
 	"death": ["sounds/player", 1, false],
@@ -103,6 +108,11 @@ const SOUNDS := {
 	"duel_fight": ["sounds/ui", 1, false],
 	"duel_won": ["sounds/ui", 1, false],
 	"duel_lost": ["sounds/ui", 1, false],
+	# A collectible card put together (CardMaking): a part or a card lands (a part, a sketch, copper, silver, gold), they
+	# gather, the burst of the new card (sketch, copper, silver, gold, gem).
+	"card_lands": ["sounds/ui", 5, false],
+	"card_gather": ["sounds/ui", 1, false],
+	"card_made": ["sounds/ui", 5, false],
 	# Animals.
 	"rabbit": ["animals/rabbit", 2, false],
 	"squirrel": ["animals/squirrel", 2, false],
@@ -119,6 +129,12 @@ const SOUNDS := {
 	"owl": ["animals/owl", 2, false],
 	"duck": ["animals/duck", 3, false],
 	"frog": ["animals/frog", 3, false],
+	"hen": ["animals/chicken", 4, false],
+	"hen_alarm": ["animals/chicken", 2, false],
+	"rooster": ["animals/chicken", 2, false],
+	"chick": ["animals/chicken", 3, false],
+	"sheep": ["animals/sheep", 4, false],
+	"lamb": ["animals/sheep", 3, false],
 	# Music: notes the music plays at other pitches (src/client/audio/music.gd).
 	"note_pluck": ["music", 1, false],
 	"note_bell": ["music", 1, false],
@@ -130,6 +146,7 @@ const SOUNDS := {
 	# Instruments the players play (bundle tools/instruments): a note each at its own pitch.
 	"pipe_note": ["tools/instruments", 1, false],
 	"gusli_note": ["tools/instruments", 1, false],
+	"ivory_note": ["tools/ivory", 1, false],
 	"drum_boom": ["tools/instruments", 1, false],
 	"drum_tap": ["tools/instruments", 1, false],
 }
@@ -765,6 +782,28 @@ func _wind_chime(v: int) -> PackedFloat32Array:
 	return Synth.fade(Synth.normalize(b, 0.5), 0.001, 0.5)
 
 
+## A rubber ball struck: a dull hollow thump whose pitch falls, a short slap of the skin over it.
+func _ball_kick(_v: int) -> PackedFloat32Array:
+	var hz := rng.randf_range(118.0, 142.0)
+	var fall := func(t: float) -> float: return hz * (1.0 + 0.9 * exp(-t * 38.0))
+	var body := Synth.env(Synth.tone(0.32, fall, [[1.0, 1.0, 0.09], [2.3, 0.28, 0.035], [3.7, 0.1, 0.02]]), 0.002, 0.075)
+	var slap := Synth.env(Synth.bandpass(Synth.white(0.1, rng), rng.randf_range(700.0, 950.0), 0.9), 0.001, 0.014)
+	var b := Synth.mix(Synth.normalize(body, 1.0), Synth.normalize(slap, 1.0), 0.3)
+	return Synth.fade(Synth.normalize(b, 0.7), 0.001, 0.06)
+
+
+## A tall clock's stroke: a small hammer on a coiled gong, a low soft note with the uneven upper ones of a struck rod,
+## ringing long, a slow beat in it, the hammer's felt at the start.
+func _clock_strike(_v: int) -> PackedFloat32Array:
+	var hz := 233.1
+	var b := Synth.tone(4.2, hz, [[1.0, 1.0, 1.5], [2.0, 0.35, 0.9], [2.76, 0.4, 0.7], [5.4, 0.14, 0.3], [8.9, 0.05, 0.12]])
+	b = Synth.mix(b, Synth.tone(4.2, hz * 1.006, [[1.0, 0.5, 1.4]]), 1.0)
+	b = Synth.env(b, 0.004, 30.0)
+	var felt := Synth.env(Synth.lowpass(Synth.white(0.08, rng), 500.0), 0.001, 0.018)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(felt, 1.0), 0.3)
+	return Synth.fade(Synth.normalize(b, 0.55), 0.001, 0.6)
+
+
 func _craft(_v: int) -> PackedFloat32Array:
 	var b := Synth.mix(_bell(659.26, 0.25), _bell(987.77, 0.35), 0.8, 0.12)
 	return Synth.normalize(b, 0.45)
@@ -775,6 +814,32 @@ func _eat(_v: int) -> PackedFloat32Array:
 	for bite in rng.randi_range(2, 3):
 		var crunch := Synth.env(Synth.grains(0.12, 400.0, 0.006, rng.randf_range(1200.0, 2000.0), 1.0, rng, 1.5), 0.005, 0.03)
 		b = _add(b, crunch, 1.0, bite * rng.randf_range(0.14, 0.2))
+	return Synth.normalize(b, 0.5)
+
+
+## A whistle with the lips that calls one's animals (the gesture «Whistle»), three turns of it: notes that slide, nearly
+## pure, a little breath round them.
+func _whistle(v: int) -> PackedFloat32Array:
+	# A note: [seconds, its pitch at the start, two fifths in and at the end (Hz), level].
+	var notes: Array = [
+		[[0.15, 1450.0, 1900.0, 2350.0, 0.8], [0.15, 1450.0, 1900.0, 2350.0, 0.85], [0.46, 1600.0, 2480.0, 1980.0, 1.0]],
+		[[0.32, 2300.0, 1950.0, 1620.0, 0.85], [0.44, 1700.0, 2250.0, 2620.0, 1.0]],
+		[[0.1, 1950.0, 2200.0, 2300.0, 0.75], [0.1, 1950.0, 2200.0, 2300.0, 0.8], [0.1, 1950.0, 2200.0, 2300.0, 0.85], [0.5, 2150.0, 2560.0, 1750.0, 1.0]],
+	][v]
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	for n: Array in notes:
+		var d: float = n[0] * rng.randf_range(0.96, 1.05)
+		var hz := func(x: float) -> float:
+			var at := x / d
+			var f: float = lerpf(n[1], n[2], smoothstep(0.0, 0.4, at)) if at < 0.4 else lerpf(n[2], n[3], smoothstep(0.4, 1.0, at))
+			return f * (1.0 + 0.006 * sin(TAU * 7.0 * x))
+		var tone := Synth.tone(d, hz, [[1.0, 1.0, 0.0], [2.0, 0.07, 0.0], [3.0, 0.02, 0.0]])
+		var breath := Synth.normalize(Synth.bandpass(Synth.white(d, rng), hz, 6.0), 0.12)
+		var note := Synth.shape(Synth.mix(tone, breath), func(x: float, l: float) -> float:
+			return smoothstep(0.0, 0.025, x) * smoothstep(l, l - 0.06, x) * (0.92 + 0.08 * sin(TAU * 7.0 * x + 1.0)))
+		b = _add(b, note, n[4], t)
+		t += d + 0.045
 	return Synth.normalize(b, 0.5)
 
 
@@ -896,6 +961,75 @@ func _duel_lost(_v: int) -> PackedFloat32Array:
 		b = Synth.mix(b, n, 1.0, i * 0.22)
 	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(_duel_count(0), 0.4), 1.0, 0.22)
 	return Synth.fade(Synth.normalize(b, 0.4), 0.002, 0.25)
+
+
+# --- A collectible card --------------------------------------------------------
+
+## A part of a card or a whole one lands: a scrap of paper, a sheet of it, a plate of copper, of silver, of gold; the
+## richer the metal the clearer it rings and the longer.
+func _card_lands(v: int) -> PackedFloat32Array:
+	if v < 2:
+		var pat := Synth.env(Synth.bandpass(Synth.white(0.16, rng), 1500.0 if v == 0 else 900.0, 0.9), 0.002, 0.022 if v == 0 else 0.035)
+		var rustle := Synth.env(Synth.grains(0.22, 160.0, 0.004, 4200.0 if v == 0 else 3000.0, 1.4, rng, 2.0), 0.01, 0.06)
+		var b := Synth.mix(Synth.normalize(pat, 0.8), Synth.normalize(rustle, 0.35))
+		return Synth.fade(Synth.normalize(b, 0.4), 0.001, 0.04)
+	var hz: float = [622.25, 1174.66, 880.0][v - 2]
+	var ring: float = [0.07, 0.24, 0.42][v - 2]
+	# A free plate's partials, out of tune with one another.
+	var b := Synth.env(Synth.tone(ring * 5.0, hz, [[1.0, 1.0, ring], [2.76, 0.5, ring * 0.6], [1.51, 0.3, ring * 0.7], [5.4, 0.2, ring * 0.3]]), 0.001, ring * 2.0)
+	var knock := Synth.env(Synth.bandpass(Synth.white(0.05, rng), 2600.0, 1.2), 0.0005, 0.008)
+	b = Synth.mix(Synth.normalize(b, 0.8), Synth.normalize(knock, 0.5))
+	return Synth.fade(Synth.normalize(b, 0.38), 0.001, 0.06)
+
+
+## They gather: a breath of air that rises and grows, a tone climbing two octaves under it that beats faster and faster,
+## a glitter coming up; it breaks off where the burst takes over.
+func _card_gather(_v: int) -> PackedFloat32Array:
+	var length := 1.75
+	var up := func(t: float) -> float: return pow(t / length, 1.9)
+	var air := Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return 280.0 + 3400.0 * up.call(t), 1.6)
+	air = Synth.shape(air, func(t: float, _l: float) -> float: return 0.08 + 0.92 * up.call(t))
+	var beat := [0.0]
+	var tone := Synth.tone(length, func(t: float) -> float: return 146.83 * pow(2.0, 2.0 * up.call(t)), [[1.0, 1.0, 0.0], [1.5, 0.5, 0.0], [2.0, 0.35, 0.0], [3.0, 0.12, 0.0]])
+	tone = Synth.shape(tone, func(t: float, _l: float) -> float:
+		beat[0] += TAU * (5.0 + 22.0 * up.call(t)) / Synth.RATE
+		return (0.1 + 0.9 * up.call(t)) * (0.65 + 0.35 * sin(beat[0])))
+	var glitter := Synth.shape(Synth.grains(length, 60.0, 0.008, 6000.0, 2.0, rng, 3.0), func(t: float, _l: float) -> float: return up.call(t))
+	var b := Synth.mix(Synth.normalize(air, 0.7), Synth.normalize(tone, 0.55))
+	b = Synth.mix(b, Synth.normalize(glitter, 0.3))
+	return Synth.fade(Synth.normalize(b, 0.42), 0.02, 0.03)
+
+
+## The burst of the new card: a deep thump, the air driven out, and bells over it, the more of them and the higher the
+## richer the card: a sketch has two soft ones and a leaf of paper turned, a gem runs up three octaves in a rain of glitter.
+func _card_made(v: int) -> PackedFloat32Array:
+	var chords := [[523.25, 783.99], [392.0, 523.25, 659.25], [523.25, 659.25, 783.99, 1046.5],
+		[392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5], [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0, 2637.0]]
+	var notes: Array = chords[v]
+	var length: float = [1.1, 1.6, 2.0, 2.6, 3.4][v]
+	var b := Synth.silence(length)
+	var drop := func(t: float) -> float: return 42.0 + (70.0 + 14.0 * v) * exp(-t / 0.06)
+	var thump := Synth.env(Synth.tone(0.9, drop, [[1.0, 1.0, 0.0], [2.0, 0.25, 0.1]]), 0.002, 0.10 + 0.05 * v)
+	b = Synth.mix(b, Synth.normalize(thump, 0.35 + 0.13 * v))
+	var out := Synth.bandpass(Synth.white(0.9, rng), func(t: float) -> float: return 500.0 + 4200.0 * exp(-t / 0.16), 0.8)
+	b = Synth.mix(b, Synth.normalize(Synth.env(out, 0.003, 0.07 + 0.045 * v), 0.3 + 0.05 * v))
+	if v == 0:
+		var leaf := Synth.shape(Synth.bandpass(Synth.white(0.3, rng), func(t: float) -> float: return 1400.0 + 9000.0 * t, 1.1),
+			func(t: float, l: float) -> float: return sin(PI * t / l))
+		b = Synth.mix(b, Synth.normalize(leaf, 0.3), 1.0, 0.05)
+	for i in notes.size():
+		var last := i == notes.size() - 1
+		var n := _bell(notes[i], (0.34 + 0.07 * v) * (1.25 if last else 1.0))
+		b = Synth.mix(b, Synth.normalize(n, (0.5 if last else 0.36) * (1.0 - 0.03 * i)), 1.0, 0.02 + i * (0.085 if v < 4 else 0.075))
+	if v >= 2:
+		var rain := Synth.shape(Synth.grains(length - 0.2, [0.0, 0.0, 22.0, 34.0, 60.0][v], 0.012, 6200.0, 2.2, rng, 3.0),
+			func(t: float, l: float) -> float: return minf(t / 0.15, 1.0) * pow(1.0 - t / l, 1.5))
+		b = Synth.mix(b, Synth.normalize(rain, 0.10 + 0.05 * (v - 2)), 1.0, 0.1)
+	if v == 4:
+		# A second run of the bells, softer, as if from farther away.
+		for i in 5:
+			b = Synth.mix(b, Synth.normalize(_bell(notes[7 - i] * 1.0, 0.5), 0.13), 1.0, 0.95 + i * 0.12)
+	return Synth.fade(Synth.normalize(b.slice(0, Synth.frames(length)), 0.5 + 0.05 * v), 0.001, 0.35)
 
 
 # --- A death ------------------------------------------------------------------
@@ -1202,6 +1336,125 @@ func _frog(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.lowpass(b, 1800.0), 0.5)
 
 
+## One cluck of a hen: a short soft knock of the voice that drops at once, `long` drawn out and rising at its end.
+func _cluck(f: float, d: float, long := false) -> PackedFloat32Array:
+	var b := _voice(d, func(x: float) -> float:
+		var at := x / d
+		return f * (1.25 - 0.4 * minf(at * 3.0, 1.0) + (0.45 * smoothstep(0.55, 1.0, at) if long else 0.0)), 0.62, 0.18,
+		func(x: float, l: float) -> float: return minf(x / 0.006, 1.0) * smoothstep(l, l * 0.35, x))
+	return Synth.bandpass(b, 950.0 if not long else 1150.0, 0.8)
+
+
+## A hen clucking to herself as she pecks about: two to four clucks, unevenly; every other time the last is drawn out.
+func _hen(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	var n := rng.randi_range(2, 4)
+	for i in n:
+		var long: bool = v % 2 == 1 and i == n - 1
+		var d := rng.randf_range(0.3, 0.4) if long else rng.randf_range(0.07, 0.1)
+		b = _add(b, _cluck(rng.randf_range(400.0, 480.0), d, long), rng.randf_range(0.7, 1.0), t)
+		t += d + rng.randf_range(0.1, 0.26)
+	return Synth.normalize(b, 0.42)
+
+
+## A hen startled: quick clucks running into a loud squawk, twice.
+func _hen_alarm(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	for round in 2:
+		for i in rng.randi_range(2, 3):
+			b = _add(b, _cluck(rng.randf_range(500.0, 580.0), 0.07), 0.75, t)
+			t += rng.randf_range(0.11, 0.14)
+		var d := rng.randf_range(0.3, 0.38)
+		var f := rng.randf_range(620.0, 700.0)
+		var squawk := _voice(d, func(x: float) -> float:
+			var at := x / d
+			return f * (1.0 + 0.45 * smoothstep(0.0, 0.3, at) - 0.35 * smoothstep(0.5, 1.0, at)), 0.75, 0.35,
+			func(x: float, l: float) -> float: return minf(x / 0.012, 1.0) * smoothstep(l, l * 0.6, x))
+		b = _add(b, Synth.bandpass(squawk, 1700.0, 0.7), 1.0, t)
+		t += d + rng.randf_range(0.08, 0.14)
+	return Synth.normalize(b, 0.55)
+
+
+## A rooster's crow, four syllables: two short, one up high, the last long and falling.
+func _rooster(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	var f := rng.randf_range(520.0, 570.0)
+	for part: Array in [[0.15, 1.0, 1.25, 0.8], [0.13, 1.35, 1.5, 0.85], [0.26, 1.55, 1.85, 1.0], [0.78, 1.75, 1.15, 0.95]]:
+		var d: float = part[0] * rng.randf_range(0.95, 1.08)
+		var from: float = f * part[1]
+		var to: float = f * part[2]
+		var note := _voice(d, func(x: float) -> float:
+			var at := x / d
+			return lerpf(from, to, smoothstep(0.0, 1.0, at)) * (1.0 + 0.012 * sin(TAU * 26.0 * x)), 0.78, 0.14,
+			func(x: float, l: float) -> float: return minf(x / 0.02, 1.0) * smoothstep(l, l * 0.7, x))
+		b = _add(b, Synth.bandpass(note, 1900.0, 0.55), part[3], t)
+		t += d + 0.025
+	return Synth.normalize(b, 0.55)
+
+
+## A chick's peeps, thin and high, each sliding down.
+func _chick(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var t := 0.0
+	for i in rng.randi_range(2, 4):
+		var f := rng.randf_range(3400.0, 4000.0)
+		var d := rng.randf_range(0.06, 0.09)
+		var peep := _voice(d, func(x: float) -> float: return f * (1.0 + 0.16 * sin(PI * x / d) - 0.22 * x / d), 0.12, 0.03,
+			func(x: float, l: float) -> float: return sin(PI * x / l))
+		b = _add(b, peep, rng.randf_range(0.7, 1.0), t)
+		t += d + rng.randf_range(0.09, 0.2)
+	return Synth.normalize(b, 0.35)
+
+
+## A bleat, «be-e-e», of pitch `f`, `d` seconds long: a voice rich in overtones and a little breath through a throat with
+## four bands of its own (an open «e»; `throat` times higher in a short one). It opens from a hum with the mouth shut,
+## rises, and sinks to its end, shaking `shakes` times a second in pitch and in loudness, the more the longer it goes on.
+func _bleat(f: float, d: float, throat: float, shakes: float) -> PackedFloat32Array:
+	var harm := []
+	for h in range(1, int(4600.0 / f)):
+		harm.append([float(h), pow(h, -0.75), 0.0])
+	var phase := rng.randf() * TAU
+	var rough := rng.randf() * TAU
+	# Slower toward the end, as the breath runs out.
+	var shake := func(t: float) -> float: return sin(TAU * shakes * (t - 0.12 * t * t / d) + phase)
+	var from := 0.12 * d
+	var hz := func(t: float) -> float:
+		var x := t / d
+		var bend := 0.86 + 0.2 * smoothstep(0.0, 0.22, x) - 0.17 * smoothstep(0.45, 1.0, x)
+		return f * bend * (1.0 + 0.045 * smoothstep(from, 3.0 * from, t) * shake.call(t) + 0.012 * sin(TAU * 37.0 * t + rough))
+	var amp := func(t: float, l: float) -> float:
+		var deep := 0.72 * smoothstep(from, 3.5 * from, t)
+		var beat := 1.0 - deep * pow(0.5 - 0.5 * shake.call(t), 1.4)
+		return beat * (0.35 * smoothstep(0.0, 0.03, t) + 0.65 * smoothstep(0.04, 0.13, t)) * smoothstep(l, l - 0.14, t) * (1.0 - 0.3 * t / l)
+	var breath := Synth.highpass(Synth.white(d, rng), 500.0)
+	var voice := Synth.mix(Synth.normalize(Synth.tone(d, hz, harm), 1.0), Synth.normalize(breath, 1.0), 0.16)
+	voice = Synth.shape(voice, amp)
+	var b := Synth.gain(Synth.lowpass(voice, 420.0), 0.22)
+	# The bands: where they stand with the mouth shut and open, how narrow and how loud each is.
+	for band: Array in [[340.0, 720.0, 5.0, 1.0], [1050.0, 1620.0, 8.0, 0.75], [2200.0, 2650.0, 9.0, 0.4], [3300.0, 3650.0, 9.0, 0.16]]:
+		var stands := func(t: float) -> float: return throat * lerpf(band[0], band[1], smoothstep(0.03, 0.14, t))
+		b = Synth.mix(b, Synth.bandpass(voice, stands, band[2]), band[3])
+	return b
+
+
+## A sheep's bleat: long or short, every other time with a short one after it.
+func _sheep(v: int) -> PackedFloat32Array:
+	var f := rng.randf_range(185.0, 215.0)
+	var b := _bleat(f, rng.randf_range(0.75, 1.0), 1.0, rng.randf_range(7.5, 8.8))
+	if v % 2 == 1:
+		b = _add(b, _bleat(f * 0.95, rng.randf_range(0.42, 0.52), 1.0, rng.randf_range(8.0, 9.0)), 0.8, float(b.size()) / Synth.RATE + 0.16)
+	return Synth.normalize(b, 0.5)
+
+
+## A lamb's: higher, thinner and shorter.
+func _lamb(_v: int) -> PackedFloat32Array:
+	var b := _bleat(rng.randf_range(370.0, 420.0), rng.randf_range(0.45, 0.62), 1.32, rng.randf_range(9.0, 10.5))
+	return Synth.normalize(b, 0.42)
+
+
 # --- Music -----------------------------------------------------------------
 
 ## The notes are C4 (261.63 Hz); the music plays them at other pitches.
@@ -1300,6 +1553,21 @@ func _pipe_note(_v: int) -> PackedFloat32Array:
 	b = Synth.shape(b, func(t: float, l: float) -> float:
 		return smoothstep(0.0, 0.04, t) * (0.8 + 0.2 * exp(-t / 0.15)) * exp(-maxf(t - 0.3, 0.0) / 2.2) * smoothstep(l, l - 0.25, t))
 	return Synth.normalize(Synth.lowpass(b, 5200.0), 0.5)
+
+
+## An ivory flute at C5: softer and rounder than the pipe, nearly a pure tone with a little of its twelfth, breath all
+## along it and a slow tremble of loudness that comes in late.
+func _ivory_note(_v: int) -> PackedFloat32Array:
+	var d := 3.4
+	var f := func(t: float) -> float: return 523.25 * (1.0 - 0.012 * exp(-t / 0.05) + 0.004 * smoothstep(0.5, 1.2, t) * sin(TAU * 4.2 * t))
+	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [2.0, 0.1, 0.0], [3.0, 0.14, 0.0], [5.0, 0.02, 0.0]])
+	var breath := Synth.bandpass(Synth.white(d, rng), 1500.0, 0.6)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(breath, 1.0), 0.16)
+	var puff := Synth.env(Synth.bandpass(Synth.white(0.14, rng), 900.0, 0.8), 0.015, 0.05)
+	b = Synth.mix(b, Synth.normalize(puff, 0.3))
+	b = Synth.shape(b, func(t: float, l: float) -> float:
+		return smoothstep(0.0, 0.09, t) * (1.0 + 0.1 * smoothstep(0.6, 1.4, t) * sin(TAU * 4.2 * t)) * exp(-maxf(t - 0.4, 0.0) / 2.6) * smoothstep(l, l - 0.3, t))
+	return Synth.normalize(Synth.lowpass(b, 3600.0), 0.5)
 
 
 ## Gusli at C4: two metal strings tuned a hair apart, plucked bright, ringing long over a

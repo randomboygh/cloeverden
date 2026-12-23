@@ -28,7 +28,7 @@ const MAX_REAL := 8
 const PLAYER_CASTERS := PixelView.LAYER_PLAYER
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
 ## bushes (see PixelView.LAYER_SUN_CASTER).
-const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
+const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_COOKING)
 ## What a light set down's real shadow falls from: not the lights set down (PixelView.LAYER_LAMP).
 const LAMP_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_LAMP
 ## What a light in another player's hand throws a real shadow of (from «высокое»): all but the other players'

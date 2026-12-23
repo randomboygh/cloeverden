@@ -23,7 +23,7 @@
 по `tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd` и
 `tools/art/squirrel_art.gd` (нарисованы вручную в том же стиле), медведя — тоже `tools/make_sprites.gd`, по `tools/art/bear_art.gd`
 (образец пользователя в x1), волка —
-`tools/make_wolf.py`, дикую кошку — `tools/make_cat.py`, ежа — `tools/make_hedgehog.py`).
+`tools/art/animals/write_wolf.py`, дикую кошку — `tools/make_cat.py`, ежа — `tools/make_hedgehog.py`).
 `creatures.gd` выбирает сторону по движению на экране (`TURN_BIAS`), шаг — по пройденному пути (прыжки
 летающего — `HOP_STEP`; летающий с `walks`, тетерев, ступает по земле кадрами `hop` по пройденному пути, как
 ходок, без сидячего кадра между шагами), кадры покоя — изредка (`IDLE_GAP`, `IDLE_HOLD`, последний —

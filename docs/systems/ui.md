@@ -23,4 +23,4 @@ input.
 
 **More.** `plan/design/ui.md` (mock-ups and decisions on the interface), screenshots `cloeverden-builds/ui/`.
 
-**Icons** (audit UI-17): the small interface pictures are ASCII-pixel icons in `src/client/common/ui_icons.gd` (`ICONS`, easy to review in a diff, free at load); a bigger picture that is not pixel art, or one the item icons share, is a PNG in `assets/ui/`. Add a new icon to the file that holds its kind; if mods ever need icons of their own, `ICONS` moves to a data file read through `Content`.
+**Icons** (audit UI-17): the small interface pictures are ASCII-pixel icons in `src/client/common/ui_icons_later.gd` (`ICONS`, easy to review in a diff; the few the menu's own scene draws are in `ui_icons.gd`, which the menu compiles before it is up; `UiStyle.icon` knows both, `UiStyle.has_icon` tells whether there is one); a bigger picture that is not pixel art, or one the item icons share, is a PNG in `assets/ui/`. Add a new icon to the file that holds its kind; if mods ever need icons of their own, `ICONS` moves to a data file read through `Content`.

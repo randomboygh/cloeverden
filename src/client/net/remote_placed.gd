@@ -71,7 +71,7 @@ func _fill(e: Dictionary, d: Dictionary) -> void:
 	for k: String in now:
 		if not e.has(k) or e[k] != now[k]:
 			differs.append(k)
-	for k: String in ["by", "mark", "wreath", "cut"]:
+	for k: String in ["by", "mark", "quality", "wreath", "cut", "set_day"]:
 		if e.has(k) and not now.has(k):
 			differs.append(k)
 	if differs.is_empty():
@@ -125,13 +125,15 @@ func take_open(cell: Vector3i, open: bool) -> void:
 	opened.emit(e)
 
 
-## The campfire at `cell` has `fuel` seconds left to burn. Between the server's word
-## the copy does not burn it down itself (it is not stepped): what is shown is at most
-## Placed.FUEL_TELL seconds behind.
-func take_fuel(cell: Vector3i, fuel: float) -> void:
+## The campfire at `cell` has `fuel` seconds left to burn, the stone of a stove warms on for `warm` seconds with no
+## fire (Placed.stone_warmth). Between the server's word the copy does not burn it down itself (it is not stepped):
+## what is shown is at most Placed.FUEL_TELL seconds behind.
+func take_fuel(cell: Vector3i, fuel: float, warm := 0.0) -> void:
 	var e := at(cell)
 	if not e.is_empty() and e.has("fuel"):
 		e.fuel = fuel
+		if e.has("warm"):
+			e.warm = warm
 		fuel_changed.emit(e)
 
 
@@ -143,11 +145,11 @@ func take_melt(cell: Vector3i, melt: float) -> void:
 		melt_changed.emit(e)
 
 
-## The rain catcher at `cell` holds `water`.
+## The rain catcher at `cell` holds `water`; a cup on a trunk so many portions of sap.
 func take_water(cell: Vector3i, water: float) -> void:
 	var e := at(cell)
-	if not e.is_empty() and e.has("water"):
-		e.water = water
+	if not e.is_empty() and (e.has("water") or is_cup(e)):
+		e["sap" if is_cup(e) else "water"] = water
 		water_changed.emit(e)
 
 

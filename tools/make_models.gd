@@ -15,7 +15,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const Content := preload("res://src/shared/content/content.gd")
 
 ## The parts of a model drawn apart, `<model><suffix>`, that Props moves: a vane's arrow, a wind chime's
-## tubes, a sundial's shadow.
+## tubes, a clock's pendulum, a sundial's shadow.
 const PARTS := ["_arrow", "_swing", "_shadow"]
 
 
@@ -58,6 +58,18 @@ func _init() -> void:
 			var part := VoxelProps.model_path(item, name + suffix)
 			if not HandArt.kept(part) and VoxelArt.drop(name + suffix) != null:
 				_save(VoxelArt.drop(name + suffix), part, true)
+		# A heap of many of it lying (`heap_models`): `<model>_2`, `_3`.
+		for i in range(2, item.get("heap_models", []).size() + 2):
+			var heap := VoxelProps.model_path(item, "%s_%d" % [name, i])
+			if not HandArt.kept(heap) and VoxelArt.drop("%s_%d" % [name, i]) != null:
+				_save(VoxelArt.drop("%s_%d" % [name, i]), heap, true)
+		# A nest with eggs in it, a haystack with hay (`fill_models`): `<model>_1`, `_2`, … (of its `placed_model`, where it
+		# has one).
+		for i in range(1, int(item.get("fill_models", 0)) + 1):
+			var filled := "%s_%d" % [placed if placed != "" else name, i]
+			var full := VoxelProps.model_path(item, filled)
+			if not HandArt.kept(full) and VoxelArt.prop(prop, filled) != null:
+				_save(VoxelArt.prop(prop, filled), full, false)
 		# A fertiliser's crumbs on a bed, the pumice in it (Props.show_fed): `<model>_bed`.
 		if item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 0.0:
 			var bed := VoxelProps.model_path(item, name + "_bed")

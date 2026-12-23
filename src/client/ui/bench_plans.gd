@@ -120,15 +120,30 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
 	# The HUD's «Стекло» style (HudGlass): its frames read the world's picture through a lens every frame.
 	["novelties, day: glass HUD", {"values": {"glass_hud": true}}],
+	# The border of the peaceful circle round a server's start (PeaceView) on the ground by the player and on the maps.
+	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
+	# A yard of hens, of sheep (BenchFlock): the animals drawn, their marks, the yard's rules.
+	["novelties, day: a yard of 24 hens", {"flock": 24}],
+	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": "bears_days"}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
-	["novelties, day: things without their contour", {"values": {"contour": false}}]]
+	["novelties, day: things without their contour", {"values": {"contour": false}}],
+	# The pins telling what the chests hold (ChestMarks): looked for, looked into and drawn, one over each thing here.
+	["novelties, day: pins over the chests", {"pins": true}],
+	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
+	["novelties, day: a gem card on the screen", {"card": true}],
+	# How a gem card is put together (CardMaking): three cards going round, the burst, the new one coming out of it.
+	["novelties, day: a gem card put together", {"card": true, "made": true}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
+## How far out of the peaceful circle laid for its case the player stands, in cells.
+const PEACE_OUT := 4.0
 const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}],
 	# The blue fires round a volcano's crater (CraterFires): as many as may burn at once, with their lights.
-	["novelties, night: crater's fires held", {"hour": 0.0, "crater": true}]]
+	["novelties, night: crater's fires held", {"hour": 0.0, "crater": true}],
+	# The first minutes after a death (WayBack): the player's light grown wide, the sparks towards the sack.
+	["novelties, night: light and sparks after a death", {"hour": 0.0, "way_back": true}]]
 ## What «Другое» counts a run at (ms, a phone's): the start in the benchmark's world and the world built on arriving,
 ## a case (settling and timing), a change of the hour or of the shaders (longer settling), a trip to a place.
 const START_EST_MS := 60000
@@ -403,6 +418,9 @@ func _novelty_cases() -> Array:
 	# without it 2.1) held at its height, against the steppe's own day.
 	out.append(_case("new", "places", "steppe, day", "steppe", {"ref": "first", "anchor": true}))
 	out.append(_case("new", "novelties", "steppe, day: in bloom", "steppe", {"phenomenon": "biomes:feather_bloom"}))
+	# The salmon run (Phenomena, 2х.6) held at its height, its fish come up the rapids, against the river's own day.
+	out.append(_case("new", "places", "river, day", "river", {"ref": "first", "anchor": true}))
+	out.append(_case("new", "novelties", "river, day: salmon run", "river", {"phenomenon": "animals:salmon_run", "comes": 20}))
 	out.append(_case("new", "places", "novelties, night", "novelties", {"hour": 0.0, "anchor": true}))
 	for id: String in ids:
 		if float(Items.get_item(id).get("light", 0.0)) > 0.0:

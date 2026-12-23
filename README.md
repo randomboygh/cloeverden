@@ -40,6 +40,8 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
   on the road, paved paths, paintings, rugs of your own pattern.
 - 🎵 **Quiet pleasures.** Play the pipe, the gusli and the drum, fly a kite, skate on the ice, carve
   figurines, write a book, take pictures in the photo mode.
+- 🃏 **Collectible cards.** An album of 134 places, beasts, trades and deeds, put together of parts you get by
+  living through them, each in five grades from a pencil sketch to a frame of gems; hang them up, give and trade them.
 - 🤝 **Play together.** Host a server in one click and invite friends over the internet; teams, land of
   your own, and PvP if you want it.
 - 🧩 **Make it yours.** Mods and an in-game content editor: change the game's things and share your own.
@@ -50,6 +52,131 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
   <img src="docs/media/manor-inside.png" width="32%" alt="Inside a furnished house at night">
 </p>
 
+## What's new
+
+<!-- news: written by tools/doc_index.py from docs/WEEKLY_NEWS.md, do not edit -->
+### December 14 – 20, 2026
+
+A cozy week: a home full of crafts, a garden that grows with you and winter magic in the sky.
+
+<p align="center">
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-18-farm.mp4"><img src="docs/media/weeks/2026-12-18-farm.jpg" width="108" alt="▶ Farm" title="Farm"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-18-nature.mp4"><img src="docs/media/weeks/2026-12-18-nature.jpg" width="108" alt="▶ Nature" title="Nature"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-18-water.mp4"><img src="docs/media/weeks/2026-12-18-water.jpg" width="108" alt="▶ By water" title="By water"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-18-home.mp4"><img src="docs/media/weeks/2026-12-18-home.jpg" width="108" alt="▶ Cozy home" title="Cozy home"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-18-yard.mp4"><img src="docs/media/weeks/2026-12-18-yard.jpg" width="108" alt="▶ Holidays" title="Holidays"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-18-together.mp4"><img src="docs/media/weeks/2026-12-18-together.jpg" width="108" alt="▶ Together" title="Together"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-19-world.mp4"><img src="docs/media/weeks/2026-12-19-world.jpg" width="108" alt="▶ The world" title="The world"></a>
+</p>
+
+- <img src="docs/media/icons/farm_sow.svg" width="20" height="20" align="absmiddle" alt=""> **Farm and garden.** Every plant and tree now gives seeds. New crops: pumpkin and sunflower. A greenhouse for winter, irrigation ditches, scarecrows against crows and, very rarely, a giant vegetable.
+- <img src="docs/media/icons/fermenting_barrel.svg" width="20" height="20" align="absmiddle" alt=""> **Kitchen and pantry.** Bees and honey: settle a hive and gather combs for honey, wax candles, mead, jam and gingerbread. A fermenting barrel for kvass, cider, beer and pickles; after three mugs the world starts to sway.
+- <img src="docs/media/icons/fish_trap.svg" width="20" height="20" align="absmiddle" alt=""> **Fishing.** Each fish bites at its own hours, and trophy catches carry their weight and your name. Fish ponds, fish traps and crayfish traps.
+- <img src="docs/media/icons/snow.svg" width="20" height="20" align="absmiddle" alt=""> **Winter.** Northern lights, sparkling snow, morning hoarfrost and steam over open water. Skate on frozen lakes and warm up sitting by the fire.
+- <img src="docs/media/icons/music.svg" width="20" height="20" align="absmiddle" alt=""> **Music.** Play a pipe, a drum or gusli, compose your own melodies and play them together with friends.
+- <img src="docs/media/icons/cupboard.svg" width="20" height="20" align="absmiddle" alt=""> **Home.** Paintings, patterned rugs, mirrors to change your hairstyle, books you write yourself and furniture you can dye.
+- <img src="docs/media/icons/boat.svg" width="20" height="20" align="absmiddle" alt=""> **Out in the world.** Far islands with coral reefs, gold panning in rivers, flowers that grow over ore and bottles with messages washed up on the shore.
+- <img src="docs/media/icons/team.svg" width="20" height="20" align="absmiddle" alt=""> **Together.** See where your teammates are, call them to a spot on the map and share markers. Leave notes and guest-book lines for other travellers.
+- <img src="docs/media/icons/sliders.svg" width="20" height="20" align="absmiddle" alt=""> **Easier to play.** The right tool comes to hand by itself; quick eat and drink buttons; pinned recipes. Controls for the left hand and a photo mode.
+- <img src="docs/media/icons/person.svg" width="20" height="20" align="absmiddle" alt=""> **Your character.** Grows thinner or fuller, tans in the sun, and hair and beard grow until cut.
+
+<details>
+<summary><b>Earlier weeks</b></summary>
+<br>
+
+<details>
+<summary><b>December 7 – 13.</b> A new name, food that keeps all winter and wild nature that can burn: Cloeverden grows up.</summary>
+<br>
+
+<p align="center">
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-15.mp4"><img src="docs/media/weeks/2026-12-15.jpg" width="432" alt="▶ Week in brief" title="Week in brief"></a>
+</p>
+
+- <img src="docs/media/icons/act_eat.svg" width="20" height="20" align="absmiddle" alt=""> **Kitchen and pantry.** Salt meat and fish, or smoke them in a smokehouse so they never spoil. Boil vegetable, mushroom and meat stews and fish soup in a clay pot; a hand quern grinds grain twice as fast, acorns too.
+- <img src="docs/media/icons/storm.svg" width="20" height="20" align="absmiddle" alt=""> **Wild nature.** Dry thunderstorms: lightning sets trees alight, and a forest fire creeps downwind until rain or water stops it. The burn heals in stages: morels first, then fireweed for tea, young trees and at last grass. Where people walk often, the grass wears into a path that grows over when left alone.
+- <img src="docs/media/icons/light.svg" width="20" height="20" align="absmiddle" alt=""> **Light in the dark.** An oil lamp from the potter's wheel and a mushroom lamp that glows without fire; a burnt-out lantern is refilled, not lost. On the highest shadow quality every fire and lantern casts real shadows, of grass and bushes too.
+- <img src="docs/media/icons/map_bell.svg" width="20" height="20" align="absmiddle" alt=""> **Around home.** A bell everyone within 128 m hears; your team sees on the minimap where it rang. A compass keeps your own bed, fire and chests at the minimap's edge, and a fish trap catches fish while you are away. Treasures to find: gold and silver rings, amber and crystal pendants, goblets for the table.
+- <img src="docs/media/icons/backpack.svg" width="20" height="20" align="absmiddle" alt=""> **Gear.** Snowshoes for deep snow, a tarred cloak against rain and snow, and forge bellows for faster smelting. Crafting takes materials from the chests within reach, not only from the bag.
+- <img src="docs/media/icons/sliders.svg" width="20" height="20" align="absmiddle" alt=""> **Easier to play.** The character tab shows what helps and hinders your body right now; the book explains health, warmth and skills. Export all your worlds and settings to a file and bring them back on another device.
+
+</details>
+
+<details>
+<summary><b>November 30 – December 6.</b> The world lives by the seasons: autumn colours, winter drifts, hunting packs and a book of everything you learn.</summary>
+<br>
+
+<p align="center">
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-08.mp4"><img src="docs/media/weeks/2026-12-08.jpg" width="432" alt="▶ Week in brief" title="Week in brief"></a>
+</p>
+
+- <img src="docs/media/icons/act_read.svg" width="20" height="20" align="absmiddle" alt=""> **Book of knowledge.** A book in the pause menu with every recipe, thing and station you know, the animals and plants you met and short articles about the world. Skills open new recipes as they grow, and a skill left unused fades only slowly.
+- <img src="docs/media/icons/season.svg" width="20" height="20" align="absmiddle" alt=""> **Seasons.** In autumn each tree turns its own colour and leaves float down rivers; in spring blossom petals fall under the trees. Meadow flowers change with the seasons, and cherries and apples ripen on the trees to be picked by hand.
+- <img src="docs/media/icons/snow.svg" width="20" height="20" align="absmiddle" alt=""> **Winter.** Snowdrifts heap up against walls and cliffs, and you can walk on them; fresh snow fills old footprints. Thin ice cracks underfoot, puddles freeze overnight, and snow falls off the crowns when you chop or pass by.
+- <img src="docs/media/icons/wind.svg" width="20" height="20" align="absmiddle" alt=""> **Wind and storms.** Wind leans the flames, carries seeds and makes walking hard; a storm can blow an old tree over. Storms wash driftwood, shells and amber up on the sea shore.
+- <img src="docs/media/icons/trap.svg" width="20" height="20" align="absmiddle" alt=""> **Hunting.** Wolves hunt in packs, and predators leave carcasses that crows and foxes finish off. Animals live by districts: a hunted-out place stays empty for a while. Walk slowly to stalk wary beasts.
+- <img src="docs/media/icons/boat.svg" width="20" height="20" align="absmiddle" alt=""> **Out in the world.** New worlds have grottos and sinkholes into huge halls underground, and water lilies on still shallows. A demo world: an island with a castle and a walled town; a rowing boat you can jump from ashore or into the water.
+- <img src="docs/media/icons/sliders.svg" width="20" height="20" align="absmiddle" alt=""> **Easier to play.** Search in the bag and in crafting, things to set down sorted into tabs, and keys you can rebind on a computer. Star your favourite worlds; «Load a game» shows your character and a map of the place.
+
+</details>
+
+<details>
+<summary><b>November 23 – 29.</b> Trees grow in 3D, building turns into a blueprint you can undo, and homes get furniture, wells and tiled roofs.</summary>
+<br>
+
+<p align="center">
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-01.mp4"><img src="docs/media/weeks/2026-12-01.jpg" width="432" alt="▶ Week in brief" title="Week in brief"></a>
+</p>
+
+- <img src="docs/media/icons/log.svg" width="20" height="20" align="absmiddle" alt=""> **Trees in 3D.** Every tree, bush, stump and sapling is drawn in 3D: crowns of leaf clumps and needle fronds, whole from any side. Trees blossom in spring, carry snow in winter and sway in the wind; a felled tree falls whole and casts its shadow. Logs, fallen and broken trunks lie in the woods to be chopped up.
+- <img src="docs/media/icons/build_plane.svg" width="20" height="20" align="absmiddle" alt=""> **Building.** The blueprint shows the building to be in its real materials, and doors, windows and furniture go into it too. Undo and redo, an eyedropper, a paint roller to swap materials and floors switched one by one. The ground under a new building levels itself, and a missing material shows in red.
+- <img src="docs/media/icons/cupboard.svg" width="20" height="20" align="absmiddle" alt=""> **Home.** Chairs, benches, stone tables, beds, bookcases and a safe; set a jug, bread or a candlestick on a table. A well and a bucket, red, slate and glazed roof tiles, a wreath for the door; doors open by themselves as you walk in.
+- <img src="docs/media/icons/snow.svg" width="20" height="20" align="absmiddle" alt=""> **Winter fun.** Build a snowman from snow, branches, charcoal and a carrot; in the warmth it melts away.
+- <img src="docs/media/icons/wind.svg" width="20" height="20" align="absmiddle" alt=""> **Wind.** Gusts roll over the fields in waves, and campfires glow warm through the fog.
+- <img src="docs/media/icons/farm_sow.svg" width="20" height="20" align="absmiddle" alt=""> **Garden and hunting.** Sow seeds straight on grass without tilling, though fewer come up; a baited trap catches rabbits while you are away.
+
+</details>
+
+<details>
+<summary><b>November 16 – 22.</b> Make the game your own: a new chibi character with looks and clothes, a content editor and a much wider world.</summary>
+
+- <img src="docs/media/icons/person.svg" width="20" height="20" align="absmiddle" alt=""> **Your character.** The character is now a chibi with a big head: pick hair, skin, eyes, beard, build and figure. New clothes, hats, shoes and jewellery, and twelve dyes boiled from plants and minerals to colour them in a dye vat.
+- <img src="docs/media/icons/boat.svg" width="20" height="20" align="absmiddle" alt=""> **A wider world.** Biomes are much larger and rivers longer; caves with glowing mushrooms, crystals, flooded halls and lava. Deserts with cacti and tumbleweeds, misty swamps, rare volcanic land and a rainbow after rain.
+- <img src="docs/media/icons/rain.svg" width="20" height="20" align="absmiddle" alt=""> **Water and weather.** Waves wash up low sandy shores and leave foam on wet sand; the wind ripples the water and whitens its crests. Water freezes slowly from the shallows; rain fills barrels, catchers and waterskins, and sea water can be boiled fresh.
+- <img src="docs/media/icons/trap.svg" width="20" height="20" align="absmiddle" alt=""> **Animals.** The boar, fox, deer, hare, bear and small birds are redrawn; a killed animal lies where it fell until picked up. The black grouse lives in forests and bogs; a struck animal flinches and flashes red.
+- <img src="docs/media/icons/gauge.svg" width="20" height="20" align="absmiddle" alt=""> **New skills.** Hardiness adds health cells, Strength lets you carry more, and roasted food or sleep by a fire gives golden health.
+- <img src="docs/media/icons/hammer.svg" width="20" height="20" align="absmiddle" alt=""> **Ruins and the editor.** Abandoned buildings slowly crack and crumble into ruins; a cracked block is mended for free. A content editor: change any item, creature or recipe, paint item models and share your mod as a file or with your server.
+
+</details>
+
+<details>
+<summary><b>November 9 – 15.</b> The game comes to Android, and the world fills with small wonders: glowing surf, will-o'-the-wisps and steam over morning water.</summary>
+
+- <img src="docs/media/icons/device.svg" width="20" height="20" align="absmiddle" alt=""> **On Android.** The game installs on Android phones with its own icon: play alone, join a server or host one, even with bots. Join a server with other mods: the game downloads what it lacks by itself. The phone vibrates for a bite or a falling tree.
+- <img src="docs/media/icons/sun.svg" width="20" height="20" align="absmiddle" alt=""> **Living air and water.** Reflections in water, the sun's glittering path at dawn and dusk, rings from jumping fish and steam on cold mornings. Breath steams in frost, midges and dragonflies dance over water, the air shimmers over fires. In winter snowflakes and frost creep in at the screen's edges, and low health makes them pulse red.
+- <img src="docs/media/icons/moon.svg" width="20" height="20" align="absmiddle" alt=""> **Wonders of nature.** Will-o'-the-wisps over swamps at night, surf glowing blue with plankton, and mushroom fairy rings that bring good dreams. Giant puffballs, sundew, mimosa and the evening primrose; amber, geodes and ammonites hidden in stone. Ferns in the forests and clover meadows where hares and deer come to graze.
+- <img src="docs/media/icons/fish_trap.svg" width="20" height="20" align="absmiddle" alt=""> **Winter fishing.** Cut a hole in the ice with an ice pick or an auger and fish through it with a winter rod.
+- <img src="docs/media/icons/build_plane.svg" width="20" height="20" align="absmiddle" alt=""> **Building.** Drag things to a new place in build mode; they drop into place with a puff of dust and a thud. Caves are entered by descents into roomy domed halls.
+
+</details>
+
+<details>
+<summary><b>November 2 – 8.</b> The week survival took shape: warmth, thirst and sleep, a home with doors and furniture, a garden, teams and land of your own.</summary>
+
+- <img src="docs/media/icons/person.svg" width="20" height="20" align="absmiddle" alt=""> **Survival.** Keep warm with clothes of fibre and fur, drink from lakes or a waterskin, and sleep on a mat or in a bed. When every player sleeps, the night passes quickly; after a death you rise at your bed or campfire.
+- <img src="docs/media/icons/build_square.svg" width="20" height="20" align="absmiddle" alt=""> **Building.** A build mode with blueprints of walls, floors and rooms, slopes and steps, built block by block from the bag. Doors, windows, ladders, hatches, fences with gates, a brick fireplace and furniture: tables, stools, beds, cupboards.
+- <img src="docs/media/icons/farm_sow.svg" width="20" height="20" align="absmiddle" alt=""> **Garden and animals.** Hoe beds, water them and grow wheat, turnips, carrots, peas and flax through the seasons; plant acorns and cones. Tame a hare with carrots and shear its fluff for yarn; animals are redrawn, and boars, bears and wolves attack.
+- <img src="docs/media/icons/team.svg" width="20" height="20" align="absmiddle" alt=""> **Together.** Form teams, set a boundary post to claim land and choose what others may do on it. Fight other players where the server allows; greet each other with gestures and write on signs.
+- <img src="docs/media/icons/fish_trap.svg" width="20" height="20" align="absmiddle" alt=""> **Fishing and rivers.** Real fishing with a float and worms for bait, six kinds of fish; rivers flow to the sea and carry rafts and boats.
+- <img src="docs/media/icons/star.svg" width="20" height="20" align="absmiddle" alt=""> **Skills and quality.** Nine skills grow as you work; a skilled hand makes sturdier tools and gathers more, and things have quality from 1 to 100. The game speaks ten languages.
+
+</details>
+
+</details>
+<!-- /news -->
+
+Every change, day by day, is under «What's new» in the game's main menu and in
+[Releases](https://github.com/randomboygh/cloeverden/releases).
+
 ## Play
 
 - **Browser:** [randomboygh.github.io/cloeverden](https://randomboygh.github.io/cloeverden/), on a computer or a
@@ -58,9 +185,6 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
   open it on the phone and allow installing from that source.
 - **Windows, Linux:** `cloeverden-windows.zip` or `cloeverden-linux.tar.gz` from the
   [latest release](https://github.com/randomboygh/cloeverden/releases/latest).
-
-The game updates often. What changed is under «What's new» in the main menu and in
-[Releases](https://github.com/randomboygh/cloeverden/releases).
 
 <details>
 <summary><b>Controls</b></summary>
@@ -110,12 +234,15 @@ that screen with the address filled in.
 
 ## Where the game is going
 
-Cloeverden is in active development, with a new version almost every day. Next in line:
+Cloeverden is in active development, with a new version almost every day. What is being made now, what comes
+next and what waits for its turn is in the [roadmap](ROADMAP.md).
 
-- **A deeper world:** rare places, richer seasons and weather.
-- **Further ahead:** companions who live and work beside you.
+## Ideas and feedback
 
-What has already arrived is in [Releases](https://github.com/randomboygh/cloeverden/releases).
+Share an idea, ask a question or show the home you have built in
+[Discussions](https://github.com/randomboygh/cloeverden/discussions): what players say changes the plans.
+Something went wrong? After a crash or a long freeze the game itself offers «Send a report». About anything else open
+an [issue](https://github.com/randomboygh/cloeverden/issues) and tell what happened and on which device.
 
 ## For developers
 

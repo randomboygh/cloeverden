@@ -190,7 +190,9 @@ The item `chips` does not exist, it is here as an example.
   the phrase `[group.<word>]` (core's, or the mod's own, as `[tool.<class>]`); the kinds may be mixed, the one the bag
   holds most of is taken first (`Crafting.take`); the recipe is known once some item of the group has been in the bag;
   in the content graph the group is the node `group/<word>`, reached by any of its items (as `tool/<class>`); a
-  recipe with no item of its group loaded is not possible (`Crafting.possible`). `needs` may then be left out. The
+  recipe with no item of its group loaded is not possible (`Crafting.possible`). `needs` may then be left out. Made at a
+  station that works by itself, a recipe with both names the group in `main` when that is what is laid in (the fish of a
+  roasted one, not its branch); the validator warns of a `main` that is no group of its `any`. The
   recipes of each kind that were before are the group's recipe's `was`, so a queued job and a known recipe of an
   old save carry on.
 - An alternative station is the station's own field `serves`: an improved workbench with `serves: [workbench]`
@@ -228,8 +230,7 @@ not by names:
 | Flag | What it means | Now on |
 |---|---|---|
 | `storage: 16` | stores things; such a thing is not a station | a chest, a big chest, cupboards, a barrel |
-| `alone: 6` (with `storage`) | a station that works by itself: a recipe started at it is left in its slots and goes on in game time, `alone` times its `time`, with nobody by it (a fire only while it burns); what is made waits there to be taken (`Workshop.leave`, `Inventory.add_work`; decision of 2026-12-19) | a drying rack, a smokehouse, a compost bin |
-| `batch: 6` (with `storage`, instead of `alone`) | a station worked at standing by it, as any, that a batch may be left at too: its slots take it, and it goes on as at `alone`, `batch` times the recipe's `time`, faster with bellows (`Workshop.takes_batch`, `AS_BATCH`; decision 237) | a kiln, a forge, a bloomery |
+| `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, or the group its `main` names; what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 273). With `alone` of 3 or less it is quick (`Items.quick`, decision 279): done while one waits by it, its time told in seconds, and what lies on a quick `fire` is seen at it (`CookingModel`) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin; quick: a campfire, a fireplace |
 | `fire: true` | burns, is put out, is lit with fuel (`fuel_max`, `fuel_start`), burns | a campfire, a fireplace (a hearth — with no burn) |
 | `repairs: true` | tools are repaired at it | a workbench |
 | `serves: [stations]` | replaces these stations (references to items): their recipes are made at it too, and repaired if repaired at them | a fireplace (a campfire) |
@@ -252,7 +253,8 @@ An item's `tool` is an open class (the field type `word`). The engine knows the 
 world: `axe` chops trees and bushes and digs wooden cells, `pickaxe` — stone and ore by hardness, `shovel` —
 soil and digs bushes out, `sword` — knocks berries down and cuts tall grass, `scythe` — mows in an arc, `rod` —
 fishes (decision 154). Ranged weapons (a spear, a sling, a bow) are items with `range` and `ammo`, they hit
-animals ([systems/wildlife.md](../systems/wildlife.md)). An unknown class (`knife`, `hammer`, `saw`, `needle`)
+animals ([systems/wildlife.md](../systems/wildlife.md)). `shears` and a `knife` shear a tame animal
+([systems/wildlife/yard.md](../systems/wildlife/yard.md)). An unknown class (`knife`, `shears`, `hammer`, `saw`, `needle`)
 works in the world as hands (`Tools.of` gives hands, `Tools.WORLD_KINDS` — the nine known) and does not wear
 there, and in recipes and at stations (`place_tool`) it is a requirement. A new action in the world is code
 together with its mechanics; the class is already ready for it. The class's name in the hint «A tool is needed:
@@ -261,7 +263,8 @@ a mod's class in the `lang/` of that mod (decision 186); `Crafting.TOOL_NAMES` i
 
 Strength is how much durability a blow takes (a tree's `hits`, an animal's `health`); for cells `hardness` is a
 gate (strength not less), `toughness` is the durability by which a weak tool's blow lasts longer
-(`Tools.swing_time`); the swing speed, durability and repair are the item's fields; a skill changes the hand,
+(`Tools.swing_time`); the swing speed, durability and repair are the item's fields (a whetstone names the classes it
+makes keen again in `sharpens`, and a tool that takes none is `brittle`); a skill changes the hand,
 not the tool (`docs/balance/GAME_BALANCE_DESIGN.md`). The matrix «tool × object → what it gives» (result 7 of
 the spec) is built by a report by the same rules, the tables of time and blows — `tools/balance_report.gd`.
 
@@ -327,7 +330,7 @@ approves them. The marking can be corrected by one line `era` on an item.
 | animal husbandry | — | — | mechanics later |
 | cooking | a recipe at a campfire or furnace | `process: cook` | exists |
 | research | — | — | none (decision 2В) |
-| repair | `workshop.repair` | `repair`, the flag `repairs` | exists |
+| repair | `workshop.repair`; away from a station `src/shared/game/whetstone.gd` | `repair`, the flag `repairs`; `sharpens`, `sharpen_loss`, `brittle` | exists |
 
 Each process is its own rule in `src/shared/game/` with its own fields; the only thing they share is the graph.
 If a plant and an animal come to have a common mechanic (for example, «gather a product once a season»), it is
@@ -372,7 +375,9 @@ every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or
 graph: `ContentWays.shared()` keeps one for the set loaded now (~50 ms on a PC to build, a part at a time by `begun().step()`), `to_item(id)` — the ways to
 an item but its recipes (the knowledge book's «Where to get it»), `item_leads`/`from_item` — what an item turns into
 («What it turns into», the craft window's search), `takes`/`can_do`/`by_hand` — what a way takes and which tool does its
-action, for the book's nearest steps (`NearestSteps`). `progress_test` gives what such a way alone brings and its run
+action, for the book's nearest steps (`NearestSteps`), `given`/`in_world`/`lands` — whether the world gives a thing of
+itself and in which biomes, for the recipes nearly known (`Knowledge.almost`) and the words on what they lack (`WayWords`).
+`progress_test` gives what such a way alone brings and its run
 does not play out. A new way of the world is a `LINKS` line or a field's `way`, and the graph, the book, the search
 and the progress test all see it.
 
@@ -452,15 +457,18 @@ checks that they are fresh, like `code-index.md`:
 ## 14. Old worlds and supplementing bundles (stage 7а, decision 4А, done)
 
 A supplementing bundle is one that has only items, recipes, eras, the start and sounds, music, skills, articles,
-melodies, illnesses, blueprints and rare phenomena (`Mods.ADDITIVE`; no cells, trees,
-bushes, plants, biomes, animals; `Mods.additive`, by its records and by its patches). It enters an old world by
+melodies, illnesses, blueprints, rare phenomena and collectible cards (`Mods.ADDITIVE`; no cells, trees,
+bushes, plants, biomes; `Mods.additive`, by its records and by its patches), and animals only when its
+`bundle.yaml` says `joins: true` (the yard's hens: a new kind comes to the lands of its biomes, for a district
+with no number of it saved is full, and no chunk names it). It enters an old world by
 itself, where its mod is on, if the world has not seen it yet and the world has everything it needs:
 `world.json` remembers (`known`) which bundles existed when it was saved, so a bundle switched off by the
 player stays off. A world saved before `known` knew the supplementing bundles of the list `Mods.OLD_ADDITIVE`
 (the torch — from the `content` mark 9). The ground and the numbers of materials do not change. There is no
 hand-kept list in `src/client/save_game.gd` any more: the world's set by its `world.json` is decided by the
-shared `Mods.of_world` (the server opens worlds with it too). A bundle with cells, trees or animals does not
-enter an old world: it changes the ground and the numbers of materials.
+shared `Mods.of_world` (the server opens worlds with it too). A bundle with cells or trees does not
+enter an old world: it changes the ground and the numbers of materials; nor does one with animals that does not
+say `joins`.
 
 A bundle that dropped out of a new world's set shows the whole reason on the «Mods» screen in a line under it:
 for a workbench without fibre — «needs «Wood», and it needs «Fibre»» (`Mods.why`: what lacks it, what lacks
@@ -479,6 +487,7 @@ that one, down to the switched-off one).
 | a plant, bush, tree, animal with ready roles | a bundle with data and pictures | no |
 | an era | an `eras` record, `era` on the things that open it | no |
 | a rare phenomenon (a land in bloom) | a `phenomena` record beside what it concerns, `phenomenon` on the plants it brings ([systems/phenomena.md](../systems/phenomena.md)) | no; one that brings something other than plants (fish, beasts, a stone from the sky) — a rule that asks the calendar |
+| a collectible card | a `cards` record: its shelf, a picture (a plain PNG of 184×220 will do), its `ways` ([systems/cards.md](../systems/cards.md)) | no; a new kind of deed — a word in the schema and `CardDeeds.deed` where it happens |
 | the start and the hands' abilities | a patch of the record `core:default`: `bag+`, `camp+`, `hand_*` | no |
 | a new action in the world (butchering, ploughing, shooting, putting on) | a rule + a schema field | yes, with the mechanics |
 | a new cell (ore, gravel) | a `materials` record with a texture; ore — `role: ore` and the share of veins `veins` | no (the atlas holds 63, 38 used) |

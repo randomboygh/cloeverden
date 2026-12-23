@@ -4,6 +4,9 @@ extends "res://src/server/server_mods.gd"
 
 const Cheats := preload("res://src/server/cheats.gd")
 
+## Deaths the command `kills` prints at most.
+const KILLS_SHOWN := 20
+
 
 ## Does the host's command `line` (who, say, kick, stop, help) for one of `role` (the
 ## terminal's by default; a player's by role_of, looked at anew each time); the words to
@@ -33,6 +36,8 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			for key in accounts:
 				accounts[key].link.hear(0, "[server_name]", rest)
 			return "said: " + rest
+		"motd":
+			return _motd(rest)
 		"kick":
 			var a := _find(rest)
 			if a == null:
@@ -109,6 +114,10 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			for e: Dictionary in shown:
 				out.append("  %s" % _security_line(e))
 			return "\n".join(out)
+		"kills":
+			return _kills(rest)
+		"stats":
+			return _stats(rest)
 		"reload":
 			return reload_mods()
 		"test":
@@ -117,12 +126,14 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			return test_command.call(rest, role)
 		"help", "?":
 			return "\n".join(["who: who is in the world; say <words>: tell everyone; kick <who>: put out; stop: stop the server",
+				"motd: the message of the day everyone sees who comes in; motd <text>: write it (\\n a new line); motd -: none",
 				"give <who> <item> [count]: give; tp <who> <x> <y> <z> | <to whom>: move (cells)",
 				"ban <who or name>, unban <name>, bans: blocking; whitelist on|off|add <name>|remove <name>: let in only the listed",
 				"op <who>, deop <name>, hosts: who may give commands in the chat with «/» (op, deop, stop: the owner)",
 				"author <who>, unauthor <name>, authors: who may put their own mods on the server from the editor (author, unauthor: the owner)",
 				"cheats off|host|listed|all, cheats add <who>, cheats remove <name>: who may use the switches of «Testing» here (the owner)",
 				"security [kind or name]: what looked suspicious",
+				"kills [who]: who killed whom, with what, where and how many times in a row; stats [who]: each player's numbers in fights",
 				"reload: read the mods' data from disk again (hot reload: numbers, animals, recipes; the world's cells stay)",
 				"test bot+|bot-: bots; test worlds, test world <name>, test new [seed], test new test: another world for the server",
 				"<who>: a player's name or number (who)"])
@@ -163,6 +174,66 @@ func _on_team_chat(text: String, key: String) -> void:
 		var b: Account = accounts[k]
 		if session.teams.together(a.id, b.id):
 			b.link.hear(a.id, a.name, text, true)
+
+## "motd [text]": the message of the day (Config.motd): shown, written anew («\n» a new line) or, by «-», taken
+## away; the settings file keeps it, the players here are told (flush).
+func _motd(rest: String) -> String:
+	if rest != "":
+		config.motd = "" if rest == "-" else Motd.typed(rest)
+		if keep_setting.is_valid() and not keep_setting.call("motd"):
+			return "the message holds until the server stops: its settings file could not be written"
+	return "message of the day: " + config.motd if config.motd != "" else "no message of the day; motd <text> writes one"
+
+## "kills [who]": the last KILLS_SHOWN deaths of players by players (FightLog), the newest last, of one player with a
+## name or a number.
+func _kills(rest: String) -> String:
+	var id := _fighter(rest)
+	if id < 0:
+		return "no such player in the journal: " + rest
+	var shown: Array = session.fight_log.deaths_of(id, KILLS_SHOWN)
+	shown.reverse()
+	var out: Array[String] = ["killed by players: %d deaths kept" % session.fight_log.deaths.size()]
+	for d: Dictionary in shown:
+		var with := "bare hands" if d.item == "" else str(d.item)
+		if d.cause != "":
+			with += ", died of %s in the fight" % d.cause
+		out.append("  %s  %s (%d) killed %s (%d) with %s at %d, %d%s%s" % [_when(d.at), d.who, d.by, d.whom, d.to, with, d.x, d.z,
+			", land of " + d.land if d.land != "" else "",
+			": %d in a row in %d min" % [d.n, maxi(1, int((d.at - d.from) / 60.0))] if d.n > 1 else ""])
+	return "\n".join(out)
+
+## "stats [who]": a line of numbers in fights for each player known (FightLog.counts), who killed most first.
+func _stats(rest: String) -> String:
+	var id := _fighter(rest)
+	if id < 0:
+		return "no such player in the journal: " + rest
+	var kept = session.fight_log
+	var ids: Array = [id] if id > 0 else kept.counts.keys()
+	ids.sort_custom(func(a: int, b: int) -> bool: return kept.counts[a].killed > kept.counts[b].killed)
+	var out: Array[String] = ["players in fights: %d; the numbers hint where to look and prove nothing" % ids.size()]
+	for i: int in ids:
+		var c: Dictionary = kept.counts[i]
+		var aim: float = kept.hit_share(i)
+		out.append("  %s (%d): killed %d, died %d, hit %d of %d%s; refused %d steps, %d requests too fast; %.1f%% of the server's time in %.1f h" % [
+			c.name, i, c.killed, c.died, c.hit, c.hit + c.missed, " (%d%%)" % roundi(aim * 100.0) if aim >= 0.0 else "",
+			c.steps, c.pace, kept.work_share(i) * 100.0, c.time / 3600.0])
+	return "\n".join(out)
+
+## The number of the player named `rest` (a number or a name) in the journal of fights: 0 for "", -1 for none.
+func _fighter(rest: String) -> int:
+	if rest == "":
+		return 0
+	var known: Dictionary = session.fight_log.counts
+	if rest.is_valid_int() and known.has(int(rest)):
+		return int(rest)
+	for id: int in known:
+		if str(known[id].name).to_lower() == rest.to_lower():
+			return id
+	return -1
+
+## Unix second `at` on this computer's clock: "2026-12-22 14:32".
+static func _when(at: int) -> String:
+	return Time.get_datetime_string_from_unix_time(at + int(Time.get_time_zone_from_system().bias) * 60, true).left(16)
 
 ## "give <who> <item> [count]": into the player's bag (an item by its id, the
 ## end of its id or its name).
@@ -355,7 +426,7 @@ func add_bot(name: String) -> Account:
 	a.link.who.looks = Looks.random(RandomNumberGenerator.new())
 	a.link.who.start_bag()
 	a.link.who.teleport(world_info.spawn)
-	a.link.who.find_home(session.placed)
+	a.link.who.find_home(session.placed, world_info.spawn)
 	session.teams.seen(a.id, a.name)
 	accounts[a.key] = a
 	if not wild:

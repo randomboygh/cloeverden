@@ -5,7 +5,6 @@ extends RefCounted
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Crt := preload("res://src/client/view/crt.gd")
-const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -24,6 +23,8 @@ const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
+## Loaded as the options of a new world are asked for: the main menu's scene goes without it (src/client/start.gd).
+const KNOWN_BIOMES := "res://src/client/game/known_biomes.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const PATH := "user://settings.cfg"
@@ -84,6 +85,8 @@ const DEFAULTS := {
 	# The weather is the real one where the device is: the server inside the game asks
 	# for it (LocalHost.real_weather); a server far away has its own setting.
 	"real_weather": false,
+	# What a death takes in a world of this device (an index into Rules.DEATH_LOSSES; a server has its own rule).
+	"death_loss": 1,
 	# The graphics settings are moved by the game itself to keep the frames between 30 and
 	# 60 a second (AutoQuality); any of them changed by hand turns it off (set_value).
 	"auto_quality": true,
@@ -156,6 +159,9 @@ const DEFAULTS := {
 	# The controls card (ControlsCard) still has to open by itself as the player enters a world: on from the game's
 	# first start of all (SettingsStore.load finds no settings) until it was read.
 	"controls_due": false,
+	# How the next long freeze is told of (HudMenus.offer_report): by a card with the report's button, or by a line, after
+	# a card the player closed or left alone; a report sent brings the card back (the user's pick 2026-12-23).
+	"freeze_quiet": false,
 	# The hint by the mouse pointer of what its buttons and the action key do, after a second in one frame
 	# (Controls.action_hints, PointerWords); off, only while the hint key (Alt) is held.
 	"action_hints": true,
@@ -168,6 +174,9 @@ const DEFAULTS := {
 	# The novelty marks (NewsMarks) and the red dots of something unread (Kit.dot): 0 both,
 	# 1 only the red dots, 2 none.
 	"news_marks": 0,
+	# The newcomer's hints: the line «next step» through the first game day (NextStep; decision 242). Its cross
+	# puts them off on this device.
+	"first_steps": true,
 	# The right hand's slot on the hotbar of a phone held upright (Hud.show_second_hand);
 	# hidden by default, its room goes to one more slot of the bag.
 	"second_hand": false,
@@ -254,12 +263,22 @@ const DEFAULTS := {
 	"pickup": 0,
 	# They do so past the bag's weight limit too.
 	"pickup_heavy": false,
-	# The ids of things the pickup leaves lying in every mode («Не подбирать», marked in the bag's item
-	# menu; backlog 2л.2): one list for every world. Never changed in place (DEFAULTS shares it): set anew.
+	# The ids of things the pickup leaves lying in every mode («Не подбирать», marked by the bag's switch of
+	# marks; backlog 2л.2): one list for every world. Never changed in place (DEFAULTS shares it): set anew.
 	"pickup_skip": [],
-	# The ids of the player's favourite things («Избранное», marked in the bag's item menu): a heart on their
-	# slots, their stacks first when the bag is sorted. One list for every world; never changed in place.
+	# The ids of the player's favourite things («Избранное», marked by the bag's switch of marks): a star on their
+	# slots, first when the bag is sorted and in the palettes of the build and the farming modes
+	# (WorkMode.liked_first). One list for every world; never changed in place.
 	"favourites": [],
+	# The switches of the bag's panel (BagSwitches, the owner's layout 2026-12-22). What its lock keeps in the bag:
+	# nothing, the first row, the favourites, or both.
+	"bag_lock": 3,
+	# The player arranges the bag by hand: a tap on a second cell moves the chosen stack there, and nothing sorts it.
+	"bag_manual": false,
+	# The order the bag is sorted in (an index of Inventory.SORTS).
+	"bag_sort": 0,
+	# What «в хранилище» puts there: the chosen stack, all the bag from the nearest chest on, or each to its like.
+	"bag_put": 0,
 	# The craft tab queues the parts a thing lacks before it, made from what is there
 	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
 	"craft_parts": false,
@@ -280,9 +299,9 @@ const DEFAULTS := {
 	# the user's picks of 2026-11-26, 2А): 0 sets its ghost into the blueprint, built after
 	# its blocks; 1 sets it down at once.
 	"build_things": 0,
-	# Whether a figure drawn in the build mode levels the uneven ground under it (BuildMode
-	# levels, Plans.earthwork; the user's picks of 2026-11-26): 0 levels it, 1 takes it as
-	# it lies.
+	# Whether a figure drawn in the build mode is fitted to uneven ground (BuildMode.levels, Plans.earthwork; the
+	# user's picks of 2026-11-26 and 2026-12-22): 0 cuts into a slope and sets legs out of it, 1 takes the ground as it
+	# lies.
 	"build_level": 0,
 	# Whether a room drawn in the build mode gets the ghost of a door of the bag in its wall on
 	# the player's side (BuildBlueprint.room_door, Plans.room_door; backlog 2з item 3).
@@ -351,7 +370,7 @@ const DEFAULTS := {
 	# New worlds have rare springs of clean water in the woods (WorldGen springs 1); worlds made
 	# before keep their land (0).
 	"world_springs": 1,
-	# The biome a new world starts in («Старт» on «Новый мир», Biomes.start_number): 0 the meadow.
+	# The biome a new world starts in («Старт» on «Новый мир», Biomes.start_number): 0 the meadow. Read by KnownBiomes.start.
 	"world_start": 0,
 	# Buildings outside anyone's land decay in a new world (Decay.on); kept by the world.
 	"world_decay": 1,
@@ -376,9 +395,9 @@ const DEFAULTS := {
 ## apply() on an index out of range.
 static func _index_limits() -> Dictionary:
 	var volumes := Volumes.STEPS + 1
-	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
+	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "death_loss": Rules.DEATH_LOSSES.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
-		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
+		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),
@@ -448,8 +467,8 @@ var values := {}
 ## restarts of the scene (another world, a server joined or made), so static.
 static var testing_unlocked := false
 ## The policy's version the consents were given to (docs/PRIVACY.md): a newer text of the
-## policy takes them back, the player is asked again.
-const PRIVACY_VERSION := 1
+## policy takes them back, the player is asked again (asks_again).
+const PRIVACY_VERSION := 2
 ## The player's consents of «Конфиденциальность» (the settings' «Другое», docs/PRIVACY.md):
 ## «Аналитика» shows the anonymous part of the journal (src/shared/log/journal.gd) in the
 ## settings' «Отладка», «Помощь в улучшении» (only with it) the details too. Saved apart from
@@ -459,6 +478,10 @@ var analytics := false
 var improve := false
 ## When and by whom each was given: {"analytics": "2026-11-30 01:23:45 by player", …}.
 var consent := {}
+## The consent given to an older version of the policy that the main menu asks for anew (MenuPages): "improve" (both),
+## "analytics" or "". Till it is answered nothing is allowed and the old record stays in the file.
+var asks_again := ""
+var _older_consent := {}
 ## Playtest switch: how many times faster the clock runs (0 stops it). Not saved.
 var time_boost := 1.0
 ## Playtest switch: the air everywhere, an index into AIR_TEMPS (0: the world's own).
@@ -607,6 +630,11 @@ func season_days() -> float:
 	return SEASON_DAYS[values.season_days]
 
 
+## What a death takes in a world of this device (Rules.death_loss).
+func death_loss() -> String:
+	return Rules.DEATH_LOSSES[values.death_loss]
+
+
 func pixel_size() -> float:
 	return PIXEL_SIZES[values.pixel_scale]
 
@@ -693,9 +721,7 @@ func world_options() -> Dictionary:
 	var out := {}
 	for k in WorldOptions.SETTING_KEYS:
 		out[k] = values["world_" + k]
-	# The start chosen was in a biome of a mod switched off since: the usual one while it is off.
-	if int(out.start) != 0 and not Biomes.may_start(int(out.start), world_mods()):
-		out.start = 0
+	out.start = load(KNOWN_BIOMES).start(self)
 	return out
 
 

@@ -39,6 +39,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   the bark itself (`src/client/world/wood_shade.gd`, `wood_gap`); by a wall that shadow and the wall's multiply, as two
   walls' do. So does the ground under a player's pillar of logs, a texel narrower than its cell. Only a top may be marked so,
   never a face with material 63 or a trunk's cut, which read their `UV`.
+- A picture that repeats (the noise, the maps over the world) is read by its texels with `texelFetch`, never with
+  `texture()`, and declared without `repeat_enable` (`tools/lint.py` holds it; why: [pitfalls.md](pitfalls.md), «a picture is
+  read by another's settings»): `noise_at(uv)` for `cloud_noise`, `column(col)` and `roof_level(xz)` for `roof_map`,
+  `crown_cover(xz)` for its crowns blended, `land_of(col)` for `biome_map`, `heat_texel(xz)` for `heat_map`, `low_land(xz)`
+  for `ground_low`.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
   `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made
   again on the way back: the roof map remembers whose each slot is (`RoofMap.owns`), the streamer fills a chunk anew
@@ -68,21 +73,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   slope and keep a wall's courses level with its top edge. The texels keep their size on screen (not stretched to
   the slope's true length): a slope is unrolled cell by cell, a cell's run taking the whole number of texels
   nearest to the rows it covers in the rest view, so the courses start at a cell's edge. Natural ground bevels keep the screen's texels. Shots: `build-roofs`, `build-roofs-turned`, `cliffs`.
-- The marks of natural ground keep its tiles from repeating (the user's picks 2026-12-22): stones, cracks, roots,
-  lichens and stains strewn over the tops and the walls, and layers in the walls. A material names its kind in
-  `marks` (`Mat.MARKS`, 15 kinds, bits 25–28 of `Mat.shader_bits`; none for what is laid by hand, which has `wear`
-  instead). The pictures are drawn by `tools/art/ground_marks/` (its README has the rules of the drawing) into
-  `ground_marks.png`, which `PixelTextures.build_atlas` lays under the tiles of the terrain atlas: a texture more would
-  have been the 13th. `ground_marks` in `world.gdshader` strews them by two grids, large pictures (32 texels) and small
-  ones (16) between them, one picture at a chance place in a square; how many squares have one is by chance for each
-  stretch of about 18 cells (`MARKS_LARGE`, `MARKS_SMALL`, `MARKS_STRETCH`: rare here, twice as many there). A picture's
-  texel is a factor of the ground's colour (a crack, a stain) or a colour of its own (a stone, a root; on turf it takes
-  neither the biome's tint nor the season's). Each plane of walls, each level of ground and the slopes of each way
-  have marks of their own, so none goes on over a corner or a crease; what is lit from above (the alpha of a
-  picture's first texel says so) stands upright in the view the camera rests at. `wall_layer` moves and mirrors a
-  wall's tile and tones it by the layer it lies in: layers go by height, bent along the wall, so they run on along a
-  whole hillside; a tile with the top's colour along its upper edge (`MARKS_CAPPED`: soil, turf, moss, snow, salt,
-  mycelium) is only mirrored, and basalt's columns are each moved by their own.
+- What keeps the tiles and the things from repeating before the eye (stones and cracks on natural ground, the ores' faces, the
+  boards of a chest, moss on a trunk) is marks of texels drawn over them, never a second tile, texture or mesh: the page
+  [marks.md](marks.md). A new material, biome, tree or thing names its kind of them in its YAML.
 - Depth darkens from the sea's surface (the globals `sea_top` and `depth_steps.x`, «Darkening per level» on
   the page «Caves», 12 %): each level below the sea gets that much less of the sun's and sky's light, down to
   full black (`sea_bright` in `common.gdshaderinc`), in caves and in the sea's depth; the colour is dark, and

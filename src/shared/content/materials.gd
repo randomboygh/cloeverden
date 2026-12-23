@@ -46,14 +46,17 @@ const WAVY := 1 << 18
 const SNOW_RELIEF_SHIFT := 19
 ## The material is molten rock, drawn flowing (`molten`: lava).
 const MOLTEN := 1 << 22
-## The kind of marks of wear drawn over a laid pattern (`wear`, WEARS), bits 23..24; its tops
+## The kind of marks of wear drawn over a laid pattern (`wear`, WEARS), bits 23..24 and, its third bit, 30; its tops
 ## are never mirrored.
 const WEAR_SHIFT := 23
-const WEARS := ["none", "wood", "tile", "stone"]
-## The kind of marks strewn over natural ground (`marks`), so that its tiles do not repeat, bits 25..28. MARKS is the order
-## of their rows in PixelTextures.MARKS_PICTURE (tools/art/ground_marks reads it here).
+const WEAR_HIGH := 28
+const WEARS := ["none", "wood", "tile", "stone", "lime", "metal"]
+## The kind of marks strewn over natural ground (`marks`), so that its tiles do not repeat, bits 25..29. MARKS is the order
+## of their rows in PixelTextures.MARKS_PICTURE (tools/art/ground_marks reads it here): the grounds, the ores, whose face they
+## draw whole, and a tilled bed. The last number five bits hold, 31, is no kind here: the shader's for the season's snow.
 const MARKS_SHIFT := 25
-const MARKS := ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef"]
+const MARKS := ["none", "soil", "turf", "moss", "sand", "clay", "rock", "basalt", "ice", "snow", "salt", "peat", "ash", "scree", "mycelium", "reef",
+	"copper", "tin", "iron", "silver", "gold", "platinum", "bed"]
 ## The bit main.gd adds for the log and the barks: they clear round the player.
 const TRUNK := 128
 const GROUNDS := ["none", "soil", "sand", "rock"]
@@ -183,7 +186,7 @@ static func refresh() -> void:
 		flags.append((SOLID if r.solid else 0) | (ROOF if r.roof else 0) | (SLOPE if r.slope else 0))
 		corner_shape.append(["sharp", "soft", "round"].find(r.corners))
 		layers.append(r.layers)
-		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (MOLTEN if r.molten else 0) | (WEARS.find(r.wear) << WEAR_SHIFT) | (MARKS.find(r.marks) << MARKS_SHIFT) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
+		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (MOLTEN if r.molten else 0) | _wear_bits(WEARS.find(r.wear)) | (MARKS.find(r.marks) << MARKS_SHIFT) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
 		burns.append(r.burns)
 		decays.append(r.decay)
 		ages.append(1 if r.decay > 0.0 or WEARS.find(r.wear) > 0 else 0)
@@ -269,6 +272,11 @@ static func refresh() -> void:
 			BED_WET = i if role == "bed_wet" else BED_WET
 			MYCELIUM = i if role == "mycelium" else MYCELIUM
 			MOSS_GROUND = i if role == "moss" else MOSS_GROUND
+
+
+## The bits of the kind of wear `kind` (an index of WEARS) in shader_bits.
+static func _wear_bits(kind: int) -> int:
+	return (kind & 3) << WEAR_SHIFT | (kind & 4) << WEAR_HIGH
 
 
 ## The ore of the vein a share `pick` (0..1) of the way through the ores' `veins`, or

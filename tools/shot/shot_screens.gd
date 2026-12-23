@@ -3,6 +3,50 @@ extends "res://tools/shot/shot_acts.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 
+## `first_day`: the newcomer's line (NextStep) over the game: `seen` the things had, `bag` what the bag holds now, `bed`
+## true: their own bed set down; `done`: this milestone (its title's key) just done, with its tick; `over` true: the last
+## word after them all.
+func _first_day(d: Dictionary) -> void:
+	var line: Control = main.hud.next_step
+	main.settings.values.controls_due = false
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.from_dict({"seen": d.get("seen", []), "events": []})
+	var bag = main.host.player.inventory
+	bag.slots.fill(null)
+	for id: String in d.get("bag", {}):
+		bag.add(id, d.bag[id])
+	bag.changed.emit()
+	for i in 12:
+		await process_frame
+	main.character.respawns = [["[at_your_bed]", main.player.position]] if d.get("bed", false) else []
+	line._left = 1.0
+	line._hold_until = 0
+	line.step = {}
+	line.look_again()
+	for s: Dictionary in load("res://src/client/game/first_day.gd").steps(main):
+		if s.title == d.get("done", ""):
+			line._say_done(s)
+	if d.get("over", false):
+		line._say_over()
+	if d.has("done") or d.has("over"):
+		line._hold_until = Time.get_ticks_msec() + 3600000
+
+
+## `book_hint`: the line of the article needed now (BookHint) over the game, that of event `event` ("hungry"), staying as
+## it is, with its dot on the book's button. (`effects` puts the trouble itself into the state.)
+func _book_hint(event: String) -> void:
+	var line: Control = main.hud.book_hint
+	var article: String = line.article_at(event)
+	main.settings.values.controls_due = false
+	for knows in [main.host.workshop.knowledge, main.workshop.knowledge]:
+		knows.events[event] = true
+	load("res://src/client/ui/book_marks.gd").new(main).renew("g:" + article)
+	main.hud.mark_book()
+	line.tell(load("res://src/shared/content/content.gd").find("guide", article))
+	line._set_in(1.0)
+	line.set_process(false)
+
+
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
 	# `pickup_skip`: the ids marked «Не подбирать» (Settings.pickup_skip), not saved.
@@ -70,9 +114,16 @@ func _open_screens(shot: Dictionary) -> void:
 			main.host.player.skills.gain(role, lerpf(reg.need(sk, shot.skills[role]), reg.need(sk, shot.skills[role] + 1), 0.4))
 		for i in 8:
 			await process_frame
+	if shot.has("first_day"):
+		await _first_day(shot.first_day)
+	main.hud.book_hint._gone()
+	if shot.has("book_hint"):
+		_book_hint(shot.book_hint)
 	# `book`: «Книга знаний» open; its `seen` the things had (the knowledge taken anew),
 	# `creatures`/`plants` the animals and plants met, `events` the events lived through,
 	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
+	# `album`: the collectible cards had ({id: what is kept of it, Album.PARTS and on}), `wild` the parts that fit any,
+	# `shelf` the shelf shown, `viewer` [id, grade] a card on the whole screen.
 	if shot.has("book"):
 		var b: Dictionary = shot.book
 		# The server's knowledge too, so its next word does not bring the old back.
@@ -85,6 +136,9 @@ func _open_screens(shot: Dictionary) -> void:
 			known["known"] = b.known
 		main.host.workshop.knowledge.from_dict(known)
 		main.workshop.knowledge.from_dict(known)
+		if b.has("album"):
+			for who in [main.host.player, main.character]:
+				who.album.from_dict({"cards": b.album, "wild": b.get("wild", 0)})
 		# A book left open by the shot before.
 		for c: Node in main.hud.get_children():
 			if c.has_method("open_card"):
@@ -102,10 +156,18 @@ func _open_screens(shot: Dictionary) -> void:
 			book._search.text = b.search
 			book._search.changed.emit()
 		if b.has("card"):
-			# "?": the first recipe one thing short.
+			# "?": the first recipe nearly known.
 			var almost: Dictionary = main.workshop.knowledge.almost()
 			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
 			book.open_card(b.card[0], id)
+		if b.has("shelf"):
+			book._album.open(b.shelf)
+		if b.has("viewer"):
+			# A third one: put together just now, shown so many seconds after it began (CardMaking).
+			var viewer: Control = main.hud.show_card(b.viewer[0], b.viewer[1], 1 if b.viewer.size() > 2 else 0)
+			for i in roundi(b.viewer[2] * 60.0) if b.viewer.size() > 2 else 0:
+				viewer._making._process(1.0 / 60.0)
+				viewer.stage._process(1.0 / 60.0)
 	if shot.get("menu", false):
 		main.hud.toggle_menu()
 		if shot.has("page"):
@@ -187,6 +249,10 @@ func _open_screens(shot: Dictionary) -> void:
 				# A sample window of the «Окна» page open over it (true: the full one).
 				if shot.has("sample"):
 					gallery.open_sample(shot.sample)
+					await process_frame
+				# The test window of the streaks of light (GlintLines).
+				if shot.get("light_window", false):
+					gallery.open_light()
 					await process_frame
 				# The words at the gallery's own controls (Callouts), come in whole.
 				if shot.get("callouts", false):
@@ -313,7 +379,7 @@ func _open_screens(shot: Dictionary) -> void:
 		if not near.is_empty() and shot.has("prop_turn"):
 			# Turned first (a bed's head another way, a stool facing elsewhere).
 			var turned: Dictionary = main.session.placed.at(near.cell)
-			main.session.placed._renew(turned, shot.prop_turn, "")
+			main.session.placed._renew(turned, {"turn": shot.prop_turn})
 			for i in 5:
 				await process_frame
 			near = main.placed.at(near.cell)
@@ -442,6 +508,9 @@ func _open_screens(shot: Dictionary) -> void:
 		away_people = shot.get("away", [])
 		people_looks = shot.get("people_looks", [])
 		_fake_team(main, shot.team)
+		# The players hidden by this one (Hidden): [[number, name]…].
+		for h: Array in shot.get("hidden", []):
+			main.hidden.hide(h[0], h[1])
 		# The figures take a few frames to come in.
 		for i in 10:
 			await process_frame
@@ -492,10 +561,19 @@ func _open_screens(shot: Dictionary) -> void:
 		_fake_land(main, shot.land)
 		for i in 6:
 			await process_frame
+		if shot.has("land_home"):
+			# The player's bed in it (`land_home`: the game days they have lived): the land is their home.
+			var t = main.session.territory
+			var by: int = t.claims.values()[0].by
+			t.played[by] = shot.land_home
+			main.session.placed.put("tools:wooden_bed", Vector3i((main.player.position / main.CELL).floor()) + Vector3i(2, 0, -2), {"by": by})
+			var until := Time.get_ticks_msec() + 5000
+			while main.land.home == 0 and Time.get_ticks_msec() < until:
+				await process_frame
 		if shot.get("rights", false):
 			# Others may also gather the harvest here; the land in blue.
-			main.session.territory.set_rights(0, 255 & ~8, 1 | 16)
-			main.session.territory.set_color(0, 1)
+			main.session.territory.set_rights(_number(0), 255 & ~8, 1 | 16)
+			main.session.territory.set_color(_number(0), 1)
 			for i in 6:
 				await process_frame
 			main.hud.toggle_bag()

@@ -4,8 +4,7 @@ extends RefCounted
 ## docs/PRIVACY.md). «Аналитика», anonymous: Система (the build, the device, its processor and memory, the frame,
 ## memory, the start and the starts before, the link without its address, the shader
 ## probe), Фризы (FreezeLog, by their length), Ошибки (the journal's errors and warnings of
-## this run), Прошлый запуск (the journal's file of the run before and the end of the
-## engine's log of it, LastLog). «Подробные данные», about the player too: Место (the world,
+## this run), Прошлый запуск (the run before, as «Отправить отчёт» tells it: RunReport). «Подробные данные», about the player too: Место (the world,
 ## the place, the camera, the time, the weather, the light, the server's address), Моды,
 ## Настройки, Журнал (every entry of the last JOURNAL_MINUTES) and Отметки («Сообщить о
 ## проблеме»: the player's marks of a moment, mark). After a run of the benchmark
@@ -21,12 +20,11 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
-const LastLog := preload("res://src/client/ui/last_log.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
-const LoadTrace := preload("res://src/client/common/load_trace.gd")
+const RunReport := preload("res://src/client/ui/run_report.gd")
 
 ## The tabs of each window: key, name and picture (UiStyle.ICONS).
 const TABS := {
@@ -52,11 +50,6 @@ const JOURNAL_MINUTES := 10
 ## The lines of a tab shown in the window at most (the newest): a phone builds a label a
 ## line slowly; the copied text has them all.
 const SHOWN_MOST := 300
-## From the run before: its errors and its last lines.
-const LAST_ERRORS := 30
-const LAST_LINES := 40
-const LAST_LINES_HEAD := "Its last lines:"
-const TRACE_HEAD := "Its loading of a world did not end; its last steps (seconds from the start of the loading):"
 ## The tabs with «Очистить» (user 2026-12-01): the logs that grow while the game runs.
 ## «Фризы» forgets its freezes (FreezeLog.clear); the others show and copy only what came
 ## after the tap (`cleared`), the journal itself keeps it all.
@@ -116,12 +109,7 @@ func paragraphs(tab: String) -> Array:
 			return game.benchmark.shown()
 		"last":
 			# Its last lines the newest first, as the other logs: the end of the run on top.
-			var tail := []
-			var head := _last_run(tail)
-			tail.reverse()
-			var at := head.find(LAST_LINES_HEAD)
-			var shown: Array = head.slice(0, at + 1) + tail + head.slice(at + 1) if at >= 0 else head
-			return shown.map(func(l: String) -> Array: return [l, _look(Journal.level_of(l))])
+			return _last_run(true).map(func(l: String) -> Array: return [l, _look(Journal.level_of(l))])
 	var out := []
 	for l: String in lines(tab):
 		out.append([l, "strip" if l.begins_with("## ") else "ink"])
@@ -154,10 +142,7 @@ func lines(tab: String) -> Array:
 				out.append(l[1])
 			return out if not out.is_empty() else ["none"]
 		"last":
-			var tail := []
-			var head := _last_run(tail)
-			var at := head.find(LAST_LINES_HEAD)
-			return head.slice(0, at + 1) + tail + head.slice(at + 1) if at >= 0 else head
+			return _last_run()
 		"bench":
 			return game.benchmark.copied()
 		"place":
@@ -357,7 +342,7 @@ func _system() -> Array:
 			info.get("date", "?"), Protocol.code_version(), Protocol.VERSION],
 		"Device: %s, %s, screen %dx%d, window %dx%d, %s, %s" % [OS.get_name(), OS.get_model_name(), screen.x, screen.y,
 			view.x, view.y, RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name()],
-		_processor(),
+		RunReport.processor(),
 		"Language: %s; interface: %s" % [Lang.code, _picked(["ui_size", "control_size", "fps_limit", "vsync"])],
 		"Graphics: %s" % _picked(["auto_quality"] + game.settings.QUALITIES[0].keys()),
 		# Static memory is counted only by a debug build of the engine: 0 in a release.
@@ -368,8 +353,9 @@ func _system() -> Array:
 			", static memory %d MB" % static_mb if static_mb > 0 else "", game.perf.chunks],
 	]
 	if OS.has_feature("web"):
-		out.append("Browser: %s; draws with %s%s" % [_browser(), GlWatch.renderer(),
+		out.append("Browser: %s; draws with %s%s" % [RunReport.browser(), GlWatch.renderer(),
 			" (software, no graphics card)" if GlWatch.software() else ""])
+		out.append(RunReport.screen_kept())
 	var memory: String = game.perf.memory_line()
 	if memory != "":
 		out.append(memory)
@@ -396,21 +382,6 @@ func _system() -> Array:
 	return out
 
 
-## The processor and the device's memory: "CPU: Intel ..., 8 threads; memory 16.0 GB, free 7.2 GB"
-## (what a browser does not tell is left out).
-static func _processor() -> String:
-	var line := "CPU: %s, %d threads" % [OS.get_processor_name() if OS.get_processor_name() != "" else "?",
-		OS.get_processor_count()]
-	var mem := OS.get_memory_info()
-	var total := float(mem.get("physical", -1))
-	if total > 0.0:
-		line += "; memory %.1f GB" % (total / 1073741824.0)
-		var free := float(mem.get("available", -1))
-		if free >= 0.0:
-			line += ", free %.1f GB" % (free / 1073741824.0)
-	return line
-
-
 ## The settings of `keys` there are: "pixel_scale 2, shadows true, …".
 func _picked(keys: Array) -> String:
 	var out := []
@@ -421,87 +392,13 @@ func _picked(keys: Array) -> String:
 	return ", ".join(out)
 
 
-## The browser as it names itself (its user agent).
-static func _browser() -> String:
-	return str(JavaScriptBridge.eval("navigator.userAgent", true))
-
-
-## The run before this one: its journal (how it ended, its errors and warnings; its last
-## lines, the oldest first, go into `tail`, told after LAST_LINES_HEAD) and the end of the
-## engine's log of it. The file holds no entry about the player (Journal).
-## A load of a world the page before left unfinished (LoadTrace): its last steps.
-func _trace(out: Array) -> void:
-	if not LoadTrace.previous.is_empty():
-		out.append(TRACE_HEAD)
-		out.append_array(LoadTrace.previous)
-
-
-func _last_run(tail: Array) -> Array:
-	var out := []
-	var file := Journal.previous()
-	if file != "":
-		var lines := FileAccess.get_file_as_string(file).strip_edges().split("\n")
-		var anon := []
-		var serious := {}
-		var ended := false
-		for l: String in lines:
-			var level := Journal.level_of(l)
-			if l.begins_with("# ended"):
-				ended = true
-			if l.begins_with("#"):
-				if l == lines[0]:
-					out.append(l.trim_prefix("# "))
-				continue
-			if level.ends_with("*"):
-				continue
-			anon.append(l)
-			if (level == Journal.ERROR or level == Journal.WARN) and serious.size() < LAST_ERRORS:
-				# The same error again is told once, the last time it came.
-				serious[l.strip_edges().split(" ", false, 1)[-1]] = l
-		out.append("It ended %s" % ("by quitting" if ended else "without quitting: a crash, the app or page closed or sent away"))
-		out.append("Its errors and warnings: %d" % serious.size())
-		out.append_array(serious.values())
-		_trace(out)
-		out.append(LAST_LINES_HEAD)
-		# The minute's fps line only the last time (LastLog.FPS_LINE).
-		var last_fps := -1
-		for i in anon.size():
-			if _text_of(anon[i]).begins_with(LastLog.FPS_LINE):
-				last_fps = i
-		var kept := []
-		for i in anon.size():
-			if i == last_fps or not _text_of(anon[i]).begins_with(LastLog.FPS_LINE):
-				kept.append(anon[i])
-		tail.append_array(kept.slice(maxi(0, kept.size() - LAST_LINES)))
-	if file == "":
-		_trace(out)
-	var engine := _not_in(Journal.scrub(LastLog.tail()), tail)
-	if engine != "":
-		out.append("The engine's log of it%s, %s" % [" (it crashed)" if LastLog.crashed else "", engine])
+## The run before this one (RunReport), its last lines the newest first with `newest_first`.
+static func _last_run(newest_first := false) -> Array:
+	var run := RunReport.last_run()
+	if newest_first:
+		run.tail.reverse()
+	var out := RunReport.lines_of(run)
 	return out if not out.is_empty() else ["[no_log_yet]"]
-
-
-## The text of journal line `l` ("  12.345 I perf: fps 40 | …" → "fps 40 | …"), as the
-## engine's log printed it.
-static func _text_of(l: String) -> String:
-	var at := l.find(": ")
-	return l.substr(at + 2) if at >= 0 else l
-
-
-## The engine's log `engine` (LastLog.tail: its name, then lines) without the lines the
-## journal's last lines `tail` hold too (Journal prints its entries into it).
-static func _not_in(engine: String, tail: Array) -> String:
-	if engine == "" or tail.is_empty():
-		return engine
-	var told := {}
-	for l: String in tail:
-		told[_text_of(l)] = true
-	var lines := engine.split("\n")
-	var out := PackedStringArray([lines[0]])
-	for l: String in lines.slice(1):
-		if not told.has(l):
-			out.append(l)
-	return "\n".join(out)
 
 
 func _place() -> Array:

@@ -214,6 +214,7 @@ func _init() -> void:
 	add_child(_ground)
 	_land = MapFrame.ground_layer(func(l: Control) -> void:
 		draw_land(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
+		draw_peace(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
 		draw_trail(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER, true)
 	add_child(_land)
 	_top = MapFrame.Layer.new(_draw_top)
@@ -906,6 +907,21 @@ func draw_banners(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float,
 			land.color(claim) if was < 0 else UiStyle.LAND_COLORS[was])
 
 
+## Draws the border of the peaceful circle round the start (Land.peace) over a map drawn as draw_ground does: a
+## thin light ring.
+func draw_peace(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
+	if land == null or not land.peace.on() or not shows("land"):
+		return
+	var r: float = land.peace.radius()
+	var was := Vector2.INF
+	var points := maxi(16, ceili(TAU * r / STEP * zoom * 1.2))
+	for i in points:
+		var p := to_screen(land.peace.spots[0] + Vector2.from_angle(TAU * i / points) * r, rect, centre, zoom)
+		if p != was and rect.has_point(p):
+			canvas.draw_rect(Rect2(p, Vector2.ONE), Color(UiStyle.INK, 0.9))
+		was = p
+
+
 ## Draws the land claimed over a map drawn as draw_ground does: each square of the
 ## player's own (or their team's) land and of others' land on explored ground shaded
 ## in its owner's colour, its edges brighter; others' as earlier visits saw it where nothing is told since (`seen`).
@@ -1008,10 +1024,8 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 			tex = ItemIcons.picture("sack") if sack else ItemIcons.of_item(m[1])
 			if tex == null:
 				continue
-		var box := Rect2(p - Vector2(2, 2), Vector2(5, 5))
-		if pictures:
-			box = Rect2(p - (tex.get_size() * 0.5).floor() - Vector2(1, 1), tex.get_size() + Vector2(2, 2))
-		if m.size() > 2 and m[2] and not rect.encloses(box):
+		var box := picture_box(p, tex, rect, m.size() > 2 and m[2]) if pictures else Rect2(p - Vector2(2, 2), Vector2(5, 5))
+		if not pictures and m.size() > 2 and m[2] and not rect.encloses(box):
 			box.position = box.position.clamp(rect.position, rect.end - box.size)
 		if not rect.encloses(box):
 			continue
@@ -1024,6 +1038,31 @@ func draw_marks(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, p
 		canvas.draw_rect(d[0], d[1])
 	if shows("land"):
 		draw_banners(canvas, rect, centre, zoom, 2 if pictures else 1, turn)
+
+
+## The box of picture `tex` of a mark at point `p` of a map drawn in `rect`; `kept`: at the edge while beyond it.
+static func picture_box(p: Vector2, tex: Texture2D, rect: Rect2, kept: bool) -> Rect2:
+	var box := Rect2(p - (tex.get_size() * 0.5).floor() - Vector2(1, 1), tex.get_size() + Vector2(2, 2))
+	if kept and not rect.encloses(box):
+		box.position = box.position.clamp(rect.position, rect.end - box.size)
+	return box
+
+
+## The box of the sack's picture in column `cell` (draw_marks with `pictures`).
+func sack_box(cell: Vector2i, rect: Rect2, centre: Vector2, zoom: float) -> Rect2:
+	return picture_box(to_screen(Vector2(cell), rect, centre, zoom), ItemIcons.picture("sack"), rect, true)
+
+
+## The words under the pictures of one's own sacks: `sacks` are [column, words] each (MapView, SackWay). They are
+## never left out for another text; `taken` gets each.
+func draw_sack_words(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float, sacks: Array, taken: Array) -> void:
+	if not shows("sacks"):
+		return
+	for s: Array in sacks:
+		var box := sack_box(s[0], rect, centre, zoom)
+		var y := box.end.y + UiStyle.FONT_SIZE + 2
+		_draw_name(canvas, rect, s[1], Vector2(box.get_center().x, y if y <= rect.end.y - 2 else box.position.y - 4),
+			UiStyle.INK, taken, true)
 
 
 ## The walk to a marker far off (walk_goal): a dotted line from the player towards it, every WALK_DOTS pixels a

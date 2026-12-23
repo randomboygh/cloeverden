@@ -13,6 +13,7 @@
   icon: crayfish_trap
   model: crayfish_trap
   prop: crayfish_trap
+  weathers: []
   storage: 4
   category: stations
   in_water: true

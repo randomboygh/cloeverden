@@ -86,7 +86,8 @@ func step(seconds: float, session) -> void:
 
 
 ## The rare phenomena that run (Calendar) and have come far enough are met by `who` in their biomes (anywhere for one
-## that names none), under the open sky: noted once each by their id, which opens the article that names them.
+## that names none), under the open sky; one that brings animals up the rivers (`runs`) by seeing one of them (_animals),
+## not by standing in its woods. Noted once each by their id, which opens the article that names them.
 static func _phenomena(who, knows, world, clock) -> void:
 	if clock == null or clock.calendar.running.is_empty():
 		return
@@ -95,7 +96,15 @@ static func _phenomena(who, knows, world, clock) -> void:
 	for r: Array in clock.calendar.running:
 		if knows.events.has(r[0]) or clock.calendar.wave(r[0], clock) < COME:
 			continue
-		var lands := Phenomena.lands_of(Phenomena.get_record(r[0]))
+		var rec := Phenomena.get_record(r[0])
+		var runs: Array = rec.get("runs", [])
+		if not runs.is_empty():
+			for kind: String in runs:
+				if knows.creatures.has(kind):
+					knows.note("events", r[0], "seen")
+					break
+			continue
+		var lands := Phenomena.lands_of(rec)
 		if (lands.is_empty() or lands.has(world.biome_at(at.x, at.z))) and not Places.roofed(world, at):
 			knows.note("events", r[0], "seen")
 
@@ -135,28 +144,38 @@ func _animals(who, knows, wildlife) -> void:
 			knows.note("creatures", a.kind, "fled")
 
 
-## The events of `who`'s life now (see the top), each noted once.
-func _events(who, knows, clock) -> void:
+## The events that pass and come again, the needs of the body, the night and the weather: event -> whether it is on now
+## with `who`. The client asks them of its own copies too (BookHint: a line about the rain waits for the rain).
+static func states(who, clock) -> Dictionary:
 	var v = who.vitals
-	var ev := {
+	var on := {
 		"hungry": v.hunger and v.satiety < Vitals.HUNGRY,
 		"thirsty": v.thirst and v.water < Vitals.THIRSTY,
 		"cold": v.cold and v.warmth < Vitals.COLD,
 		"wet": v.wet >= WET,
 		"hurt": v.health < v.most * HURT,
 		"tired": v.fatigue and v.energy < Vitals.SLEEPY,
-		"death": who.deaths > 0,
-		"skill": who.get("skills") != null and who.skills.total() > 0,
 		"ill": v.ill(),
 	}
 	if clock != null:
 		var weather: Dictionary = clock.felt_at(clock.world, who.position)
-		ev["night"] = clock.daylight() < NIGHT
-		ev["rain"] = float(weather.get("rain", 0.0)) > 0.0
-		ev["snow"] = float(weather.get("snow", 0.0)) > 0.0
+		on["night"] = clock.daylight() < NIGHT
+		on["rain"] = float(weather.get("rain", 0.0)) > 0.0
+		on["snow"] = float(weather.get("snow", 0.0)) > 0.0
+		on["storm"] = clock.storm_wind >= STORM
+	return on
+
+
+## The events of `who`'s life now (see the top), each noted once.
+func _events(who, knows, clock) -> void:
+	var ev := states(who, clock)
+	ev["death"] = who.deaths > 0
+	ev["skill"] = who.get("skills") != null and who.skills.total() > 0
+	if clock != null:
+		# The day after a night lived through (the milestone of «Первый день»).
+		ev["dawn"] = not ev.night and knows.events.has("night")
 		ev["autumn"] = clock.season == clock.AUTUMN
 		ev["winter"] = clock.season == clock.WINTER
-		ev["storm"] = clock.storm_wind >= STORM
 		# The signs of rain to come (Clock.rain_coming: smoke lying low, birds flying low).
 		ev["weather_signs"] = clock.rain_coming()
 	for e: String in ev:

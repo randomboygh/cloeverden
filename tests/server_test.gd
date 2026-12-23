@@ -20,6 +20,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
 const RunMark := preload("res://src/server/run_mark.gd")
@@ -38,14 +39,22 @@ const ModCache := preload("res://src/client/net/mod_cache.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const MainScript := preload("res://src/client/main.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
+const ServerAsker := preload("res://src/client/net/server_asker.gd")
+const ServerCard := preload("res://src/client/ui/server_card.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
+const HostScreen := preload("res://src/client/ui/host_screen.gd")
 
 const ROOT := "user://test_saves/server"
 const PORT := 7791
 ## The port the saved world is opened at again: another address, as a tunnel's is at each start.
 const MOVED := PORT + 2
+## The port of the server a game makes of its own world. The unit tests, which play beside this one, open 7795 to 7799.
+const HOME := PORT - 1
 const PASSWORD := "пароль"
 ## Seconds to wait for a reply or an event.
 const WAIT := 15.0
@@ -169,6 +178,7 @@ func _run() -> void:
 	await _run_slow_and_silent()
 	await _run_game_joins()
 	await _run_game_cheats()
+	await _run_fights_tab()
 	await _run_map_kept()
 	await _run_game_leaves()
 	await _run_goodbye()
@@ -357,7 +367,7 @@ func _run_rejoin_copy() -> void:
 	# Its world copy starts empty: a rejoin is told all a join is (2026-11-27 audit NET-5).
 	var join_kinds := [Protocol.YOU, Protocol.TEAM, Protocol.INVITES, Protocol.CLAIMS, Protocol.SQUARES, Protocol.KNOWLEDGE,
 		Protocol.SKILLS, Protocol.SHOP, Protocol.CLOCK, Protocol.PHENOMENA, Protocol.PROPS, Protocol.PLANS, Protocol.VESSELS,
-		Protocol.CHEATS_MAY]
+		Protocol.CHEATS_MAY, Protocol.ALBUM]
 	_check(await _until(func() -> bool: return join_kinds.all(func(k: String) -> bool: return back.kinds().has(k))),
 		"and is told all a new player is: %s" % [join_kinds.filter(func(k: String) -> bool: return not back.kinds().has(k))])
 	var again = back.socket.net.request(Protocol.CRAFT_PAUSE, [false])
@@ -433,16 +443,18 @@ func _game_at(port: int) -> Node:
 func _run_game_joins() -> void:
 	# The game itself joins: the world comes from the server.
 	server.config.max_players = 3
+	server.config.motd = "Добро пожаловать\nСклад у моста"
 	main = _game_at(PORT)
 	_check(await _until(func() -> bool: return main.ready_to_play or main.link.join_error != "", 180.0) and main.link.join_error == "",
 		"the game joins the server and builds the world it sends: %s" % main.link.join_error)
 	if main.ready_to_play:
 		_check(main.host == null and main.session == null and main.link.socket != null and main.link.welcome.get("id") == 3
-			and main.world_seed == 5, "over a socket the game has no server inside, and the world is the server's")
+			and main.character.id == 3 and main.world_seed == 5, "over a socket the game has no server inside, and the world is the server's")
 		var recent: Array = main.link.ServerList.recent()
 		_check(not recent.is_empty() and recent[0].url == main.link.join_url and recent[0].title == server.config.title
 			and net.accounts.has(Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))) and FileAccess.file_exists(PlayerKey.path),
 			"the server joined goes first in the recent ones, under its name, and knows the player by this device's key: %s" % [recent])
+		_check(main.link.motd == server.config.motd, "the game is told the server's message of the day: %s" % main.link.motd)
 		var at: Vector3 = main.link.welcome.at
 		var spawn_key := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
 		_check(main.player.position.distance_to(at) < WorldData.CELL and main.world.has_chunk(spawn_key) and main.chunks.chunk_nodes.has(spawn_key)
@@ -451,6 +463,8 @@ func _run_game_joins() -> void:
 		_check(main.world.get_cell(floori(at.x / WorldData.CELL), floori(at.y / WorldData.CELL) - 1, floori(at.z / WorldData.CELL))
 			== server.session.world.get_cell(floori(at.x / WorldData.CELL), floori(at.y / WorldData.CELL) - 1, floori(at.z / WorldData.CELL)),
 			"the cells are the server's")
+		_check(main.land.peace.on() and main.land.peace.spots == server.session.peace.spots,
+			"the peaceful circle of the game goes round the server's start and its camp: %s" % [main.land.peace.spots])
 		# The ring at LOAD_RANGE never comes (the server sends its zone): waited for, the
 		# best of it on the screen kept every other chunk from being built (2026-11-10, a
 		# phone held upright stood at half the loading).
@@ -503,6 +517,15 @@ func _run_game_joins() -> void:
 			"another player's figure stands where the server says (%s)" % [main.others.people.get(2, {}).get("figure", null)])
 		_check(main.others.people.has(2) and main.others.people[2].label.text == "Боря" and main.others.people.has(1)
 			and not main.others.people.has(3), "with his name over his head; the game itself is not among the others (%s)" % [main.others.people.keys()])
+		# Nobody may hit a newcomer: a shield by his name and the blue line round his figure say so.
+		var line_on := func() -> bool:
+			var him: Dictionary = main.others.people[2]
+			return him.safe and him.shield.visible and him.contour != null and him.contour.visible \
+				and him.contour.mesh == him.figure.sprite.mesh and him.contour.global_position == him.figure.sprite.global_position
+		_check(await _until(line_on), "one nobody may hit has a shield and a line round him (%s)" % [main.others.people[2].safe])
+		server.session.fights.give_up(2)
+		_check(await _until(func() -> bool: return not main.others.people[2].shield.visible and main.others.people[2].contour == null),
+			"which go once he gives his protection up")
 		_check(back.of(Protocol.PERSON).any(func(e: Array) -> bool: return e[1].any(func(p: Array) -> bool: return p[0] == 3 and p[1] == "Клиент")),
 			"the game's player is told to the others")
 		# His looks (the hello's, made sound) go to the others, and his figure wears them.
@@ -565,6 +588,7 @@ func _run_game_joins() -> void:
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
 		await _run_dark(aside)
+		await _run_hidden()
 		# A leap across the land is refused: the server's body walks instead, and the
 		# client is put where it is.
 		var leaps: int = borya.of(Protocol.TELEPORT).size()
@@ -603,6 +627,7 @@ func _run_game_joins() -> void:
 			"a walk at the body's pace is taken as told (%s vs %s)" % [server.session.players[1].position, walked])
 		_check(fixes.count(Protocol.TELEPORT) == 0, "the game's own body is not put back")
 	if main.ready_to_play:
+		await _greeted()
 		await _told_in_full()
 		await _reload_reaches(main)
 
@@ -638,6 +663,94 @@ func _run_dark(aside: Vector3) -> void:
 	his.teleport(aside)
 	_check(await _until(func() -> bool: return main.others.people.has(2) and main.others.people[2].figure.position.distance_to(aside) < 0.5 * WorldData.CELL),
 		"by day he stands where he stood")
+
+
+## A player hidden by this one (Hidden, decision 243): the card of a tap on them does it, their name goes pale with a sign before it,
+## and what they say, show and ask no longer reaches the screen; the tab «Команда» shows them again, with the ask the
+## server still holds. Боря stands near, seen and heard.
+func _run_hidden() -> void:
+	var hud = main.hud
+	var him: Dictionary = main.others.people[2]
+	var heard := func(part: String) -> int:
+		return hud.chat.lines.filter(func(l: Dictionary) -> bool: return l.text.contains(part)).size()
+	# The button of `of` that says `text`, in words or as its tip; null for none.
+	var button := func(of: Node, text: String) -> Button:
+		var found: Array = of.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == text or b.tooltip_text == text)
+		return found[0] if not found.is_empty() else null
+	var said = borya.socket.net.request(Protocol.CHAT, ["раз слово"])
+	_check(await _until(func() -> bool: return said.done and heard.call("раз слово") == 1 and him.line.visible), "a player near is heard, in the chat and over his head")
+	hud.show_person(2, "Боря", Vector2(300, 300))
+	var hide: Button = button.call(hud.person, "[hide_player]")
+	_check(hide != null and not main.hidden.has(2), "the card of a player has «Скрыть»")
+	if hide == null:
+		return
+	hide.pressed.emit()
+	# The name's colour, however much of it shows now.
+	var ink := func() -> Color: return Color(him.label.modulate, 1.0)
+	_check(await _until(func() -> bool: return him.hush.visible) and main.hidden.has(2) and him.label.visible
+		and ink.call().is_equal_approx(OthersScript.HUSHED), "hidden, his name is pale with a sign before it: %s" % [him.label.modulate])
+	_check(heard.call("раз слово") == 0, "and what he said is gone from the chat: %s" % [hud.chat.lines])
+	said = borya.socket.net.request(Protocol.CHAT, ["два слова"])
+	var waves = borya.socket.net.request(Protocol.GESTURE, ["wave"])
+	var asks = borya.socket.net.request(Protocol.TEAM_INVITE, [3])
+	_check(await _until(func() -> bool: return said.done and waves.done and asks.done and not main.team.invites.is_empty()) and waves.value == true and asks.value == true,
+		"he speaks, waves and invites into his team")
+	await _wait(0.3)
+	_check(heard.call("два слова") == 0 and him.figure.gesture == "" and hud.asks.waiting().is_empty() and not hud.asks.missed(),
+		"and none of it is shown: %s, %s" % [him.figure.gesture, hud.asks.waiting()])
+	hud.show_person(2, "Боря", Vector2(300, 300))
+	_check(button.call(hud.person, "[show_player_again]") != null, "his card shows him again")
+	hud.person.close()
+	hud.bag.show_tab("team")
+	hud.toggle_bag()
+	await _frames(3)
+	var page = hud.bag.team_page
+	var tags := func() -> Array: return page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	_check(tags.call().has(Lang.t("[player_is_hidden]")) and Lang.keys_shown(page).is_empty(), "the tab «Команда» says he is hidden: %s" % [tags.call()])
+	var show_him: Button = button.call(page, "[show_player_again]")
+	_check(show_him != null, "and has the button to show him")
+	if show_him != null:
+		show_him.pressed.emit()
+	await _frames(3)
+	_check(not main.hidden.has(2) and button.call(page, "[show_player_again]") == null and button.call(page, "[hide_player]") != null
+		and hud.asks.waiting() == [["team", 2, "Боря"]], "shown again, with the invitation the server still holds: %s" % [hud.asks.waiting()])
+	hud.toggle_bag()
+	hud.asks.answer(false, "team", 2)
+	said = borya.socket.net.request(Protocol.CHAT, ["три слова"])
+	_check(await _until(func() -> bool: return said.done and heard.call("три слова") == 1 and not him.hush.visible) and ink.call().is_equal_approx(Color.WHITE),
+		"and he is heard as before")
+	await _until(func() -> bool: return main.team.invites.is_empty())
+
+
+## The window of a server made in the game (HostScreen), as if this one were: its tab «Бои» has the journal of the fights
+## with the numbers the server counts for each player here (FightsPage).
+func _run_fights_tab() -> void:
+	if not main.ready_to_play:
+		return
+	var ses = server.session
+	var him = ses.players[1]
+	var me = net.players().filter(func(a) -> bool: return a.id == main.link.welcome.id)[0].link.who
+	_check(await _until(func() -> bool: return ses.fight_log.counts.get(3, {}).get("time", 0.0) > 0.0 and ses.fight_log.counts.has(2)),
+		"the server counts the time of each player here: %s" % [ses.fight_log.counts])
+	ses.fights.hit.emit(me, him, 10.0, "tools:wooden_sword")
+	him.vitals.wound(1000.0, "player:Клиент")
+	_check(await _until(func() -> bool: return not ses.fight_log.deaths.is_empty()) and ses.fight_log.deaths[0].by == 3 and ses.fight_log.deaths[0].to == 2,
+		"one the game's player struck down is in the journal: %s" % [ses.fight_log.deaths])
+	var back_up = borya.socket.net.request(Protocol.REVIVE, [him.home])
+	_check(await _until(func() -> bool: return back_up.done and not him.is_dead()), "and comes back")
+	main.link.hosted = server
+	var window = HostScreen.new(main)
+	main.hud.add_child(window)
+	window.show_tab(3)
+	await _frames(3)
+	var texts: Array = window._fights.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree()).map(
+		func(l: Label) -> String: return Lang.t(l.text))
+	_check(["Клиент", "Боря", Lang.t("[players]"), Lang.t("[who_killed_whom]")].all(func(t: String) -> bool: return texts.has(t))
+		and texts.any(func(t: String) -> bool: return t.begins_with(Lang.t(Items.title("tools:wooden_sword")))) and Lang.keys_shown(window).is_empty(),
+		"the tab «Бои» shows it and the players: %s" % [texts])
+	window.queue_free()
+	main.link.hosted = null
+	await _frames(2)
 
 
 ## The server's setting «Читы» (Config.cheats) in the game that joined: «Тестирование» comes and goes with
@@ -756,22 +869,145 @@ func _told_in_full() -> void:
 	_check(node.call(door) != was[0] and node.call(table) != was[1] and node.call(post) == was[2]
 		and [door, table, post].all(func(e: Dictionary) -> bool: return node.call(e).position.is_equal_approx(main.props._rest(e))),
 		"each at once in its place, the sign, which looked so before, is not drawn again")
-	# The contour switched off and on in the settings: things, lights and a fire's logs take meshes without it and with it.
+	# The contour switched off and on in the settings: things, lights, a fire's logs and what lies on the ground take meshes
+	# without it and with it.
+	var near: Vector3 = main.player.position + Vector3(1.0, 0.0, 1.0)
+	var key := WorldData.chunk_key(floori(near.x / WorldData.CELL), floori(near.z / WorldData.CELL))
+	var apple: Array = main.world.add_drop("plants:apple", near, PI / 4.0)
+	main.props.show_drops(key, true)
+	var lying := func() -> MeshInstance3D: return main.props.drop_nodes[key][-1]
 	var lines := func() -> Array:
-		return [node.call(door), node.call(table), node.call(torch), main.props._fires[fire.cell].model].map(func(n: MeshInstance3D) -> bool:
+		return [node.call(door), node.call(table), node.call(torch), main.props._fires[fire.cell].model, lying.call()].map(func(n: MeshInstance3D) -> bool:
 			return Array(n.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]).any(func(uv2: Vector2) -> bool:
 				return (int(uv2.x) / 16384) & MeshFaces.CONTOUR != 0))
 	var before: Array = lines.call()
 	main.settings.set_value("contour", false)
-	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and before == [true, true, true, true]
-		and lines.call() == [false, false, false, false], "the contour switched off, what is drawn is drawn without it: %s" % [lines.call()])
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and before == [true, true, true, true, true]
+		and lines.call() == [false, false, false, false, false], "the contour switched off, what is drawn is drawn without it: %s" % [lines.call()])
 	main.settings.set_value("contour", true)
 	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and lines.call() == before and own[0].open and model.call(own[0]),
 		"and with it once it is on again")
+	# In the heat all of it is drawn of whole faces, then of merged ones again.
+	var corners := func() -> Array:
+		return [node.call(door), node.call(table), lying.call()].map(func(n: MeshInstance3D) -> int: return n.mesh.surface_get_array_len(0))
+	var merged: Array = corners.call()
+	main.props.unmerged = true
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0)
+		and range(3).all(func(i: int) -> bool: return corners.call()[i] > merged[i]), "in the heat it is drawn unmerged: %s, %s" % [merged, corners.call()])
+	main.props.unmerged = false
+	_check(await _until(func() -> bool: return not main.props.redressing(), 10.0) and corners.call() == merged, "and merged once it is over")
+	main.world.drops_at(key).erase(apple)
+	main.props.show_drops(key, true)
 	for e: Dictionary in things + [torch]:
 		main.placed.take_gone(e.cell, e.item)
 	await _frames(2)
 	_check(things.all(func(e: Dictionary) -> bool: return node.call(e) == null), "taken out of the world they are gone from the screen")
+
+
+## Play begins on the server joined (Hud.greet; save_test sees the main menu's closing call it, there is no menu
+## here): its card comes by itself with its message and its rules (EntryCards), then only when one of them changed; else
+## the message is a line of the chat. A change made while the player is here is told in the chat at once.
+func _greeted() -> void:
+	var hud = main.hud
+	var list = main.link.ServerList
+	var url: String = main.link.join_url
+	# A run of before may have left this address seen.
+	list.set_seen(url, "")
+	var heard := func(part: String) -> int:
+		return hud.chat.lines.filter(func(l: Dictionary) -> bool: return l.text.contains(part)).size()
+	# As if the loading had just gone once more.
+	var again := func() -> void:
+		hud._greeted = false
+		hud.greet()
+	# The card that comes over the game, null with none waiting.
+	var shown := func() -> Control:
+		await _until(func() -> bool: return hud.cards.card != null or not hud.cards.waits("server_rules"))
+		return hud.cards.card
+	_check(await _until(func() -> bool: return main.team.protected > 0), "the player is told how long they are safe as a newcomer")
+	hud.greet()
+	var card = await shown.call()
+	_check(card is ServerCard and card.title == server.config.title and card.motd == server.config.motd and card.rules and not card.fresh
+		and card.pvp == server.session.rules.pvp and card.newcomer == server.session.rules.newcomer_minutes and card.mine,
+		"the first time its card comes: the name, the message and the rules")
+	_check(list.seen(url) == "", "which is not seen until the player closes it")
+	hud.toggle_bag()
+	await _frames(3)
+	_check(hud.cards.card == null and list.seen(url) == "", "a window over it puts it away unread")
+	hud.toggle_bag()
+	card = await shown.call()
+	_check(card is ServerCard and card.rules, "and it comes back after")
+	card.close()
+	var says := ServerCard.stamp(server.config.title, card.pvp, card.newcomer, card.motd, card.circle)
+	_check(hud.cards.card == null and list.seen(url) == says, "closed, it is kept as seen")
+	_check(hud._toasts_due.has("[server_rules_again]"), "and the first time a toast says where it is")
+	hud.greet()
+	_check(await shown.call() == null and heard.call("Склад у моста") == 0, "it greets once a game")
+	again.call()
+	_check(await shown.call() == null and heard.call("Добро пожаловать Склад у моста") == 1,
+		"come back with nothing new, the player has the message in the chat")
+	# A quick tunnel started anew: another address, the same words.
+	list.set_seen(url, "")
+	list.set_seen("wss://of-before.trycloudflare.com:443", says)
+	again.call()
+	_check(await shown.call() == null and list.seen(url) == says, "nor does it come at a new address of the same server")
+	list.set_seen("wss://of-before.trycloudflare.com:443", "")
+	main.link.returned = true
+	again.call()
+	_check(heard.call("Добро пожаловать Склад у моста") == 2, "the message is not told again when the connection was only lost for a while")
+	main.link.returned = false
+	server.config.motd = "Склад переехал"
+	_check(await _until(func() -> bool: return heard.call("Склад переехал") == 1), "a message changed meanwhile is told in the chat")
+	again.call()
+	card = await shown.call()
+	_check(card is ServerCard and not card.rules and card.fresh and card.motd == "Склад переехал", "and comes on the card next time, without the rules")
+	card.close()
+	_check(not hud._toasts_due.has("[server_rules_again]"), "where it is, is said once")
+	var was: String = server.session.rules.pvp
+	server.session.rules.pvp = "all" if was != "all" else "land"
+	var line := Lang.f("[server_rules_changed]", [Lang.t(ServerWords.heading(server.session.rules.pvp))])
+	_check(await _until(func() -> bool: return heard.call(line) == 1 and main.rules.pvp == server.session.rules.pvp), "other rules of the fights are told in the chat")
+	again.call()
+	card = await shown.call()
+	_check(card is ServerCard and card.rules and not card.fresh and card.pvp == server.session.rules.pvp, "and come on the card next time")
+	card.close()
+	server.session.rules.pvp = was
+	server.config.motd = "Добро пожаловать\nСклад у моста"
+	await _until(func() -> bool: return main.rules.pvp == was and main.link.motd == server.config.motd)
+	# What a death takes (Rules.death_loss) is a rule of the card too.
+	server.session.rules.death_loss = "nothing"
+	line = Lang.f("[server_loss_changed]", [Lang.t(ServerWords.LOSSES.nothing)])
+	_check(await _until(func() -> bool: return heard.call(line) == 1 and main.rules.death_loss == "nothing"), "another loss at a death is told in the chat")
+	again.call()
+	card = await shown.call()
+	_check(card is ServerCard and card.rules and card.loss == "nothing", "and comes on the card next time")
+	card.close()
+	server.session.rules.death_loss = "bag"
+	await _until(func() -> bool: return main.rules.death_loss == "bag")
+	# The button that opens it by hand, on every door of the way to it a dot while it is new (kit.md, «Dots»).
+	NewsMarks.path = "user://test_news.cfg"
+	NewsMarks.marks = {"team/server_rules": ["new", Time.get_date_string_from_system(true)]}
+	var file := ConfigFile.new()
+	file.set_value("news", "start", "2026-01-01")
+	file.save(NewsMarks.path)
+	NewsMarks.forget()
+	hud.paint_news()
+	_check(Dot.shown(hud._bag_button) == ["new"], "what is new on the tab «Команда»: a dot on the bag's button")
+	hud.bag.show_tab("bag")
+	hud.toggle_bag()
+	_check(Dot.shown(hud._bag_button).is_empty() and Dot.shown(hud.bag._team_tab) == ["new"], "the bag open, it stands on the tab")
+	hud.bag.show_tab("team")
+	var button: Button = hud.bag.team_page.find_children("*", "Button", true, false).filter(
+		func(b: Button) -> bool: return b.text == "[server_rules_and_message]")[0]
+	_check(Dot.shown(hud.bag._team_tab).is_empty() and Dot.lit_in(button) == "new", "the tab open, the button itself is lit")
+	button.pressed.emit()
+	card = await shown.call()
+	_check(card is ServerCard and card.rules and not hud.bag.visible, "the button of the tab «Команда» opens it whole, the bag gone")
+	_check(Dot.shown(hud._bag_button).is_empty(), "pressed, nothing leads to it any more")
+	hud.cards.close()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(NewsMarks.path))
+	NewsMarks.path = NewsMarks.PATH
+	NewsMarks.marks = NewsMarks.MARKS
+	NewsMarks.forget()
 
 
 ## The map of a server's world is kept on the player's device (MapKeeper; decision 245): on this first visit it is
@@ -859,6 +1095,8 @@ func _run_goodbye() -> void:
 	_check(await _until(func() -> bool: return back.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1].slice(0, 3) == [0, "[server_name]", "всем привет"])),
 		"say reaches the players' chat from the server")
 	server.session.players[0].finds.left = {"resources:flint": 1.25}
+	server.session.players[0].album.add_parts("core:bear", 5, 3)
+	server.session.players[0].album.make("core:bear", 0)
 	_check(server.command("kick Аня").contains("Аня"), "kick names the player")
 	_check(await _until(func() -> bool: return back.socket.ended) and back.socket.close_code == 4001
 		and back.of(Protocol.KICK).size() == 1 and server.session.players.is_empty(),
@@ -890,6 +1128,7 @@ func _run_goodbye() -> void:
 	server.free()
 	await _restart(ground, dug_at, things, dir)
 	await _hosted()
+	await _own_world(dir)
 	await _game_takes_mods()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
 	_finish()
@@ -940,6 +1179,12 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 		"and this run's mark takes its place")
 	_check(server.session.world.get_cell(ground.x, ground.y, ground.z) == dug_at and server.session.placed.things.size() == things,
 		"the cell dug and the things placed are as they were (%d things)" % server.session.placed.things.size())
+	var fight_log = server.session.fight_log
+	_check(fight_log.deaths.size() == 1 and fight_log.deaths[0].whom == "Боря" and fight_log.counts[3].killed == 1 and fight_log.counts[3].time > 0.0,
+		"so is the journal of the fights: %s" % [fight_log.deaths])
+	var start: Vector2 = server.session.peace.spots[0]
+	_check(meta.get("start") == [start.x, start.y] and Vector2(server.spawn.x, server.spawn.z).distance_to(start * WorldData.CELL) < 1.0
+		and server.session.peace.spots.size() == 3, "the world starts where it did, its campfire and chest known for the start's: %s" % [meta.get("start")])
 	var p: Array = WorldStore.read_json_at(dir + "/" + ServerStore.player_file(anya.key)).get("position", [0, 0, 0])
 	var left_at := Vector3(p[0], p[1], p[2])
 	var again := _bot("Аня", anya.device, PASSWORD, MOVED)
@@ -950,6 +1195,8 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 		"to her character as it was: the branches in the bag, the body where it was left (%s, %s)"
 		% [who.inventory.count("resources:branch") if who != null else -1, again.reply.value.get("at")])
 	_check(who != null and who.finds.left == {"resources:flint": 1.25}, "with what was left until the next finds")
+	_check(who != null and who.album.of("core:bear") == [1, 1, 0, 0, 0, 0, 1, 3], "with their album of cards: %s" % [
+		who.album.of("core:bear") if who != null else []])
 	# The key was given at an address long gone, and others at other servers.
 	var moved := _bot("Боря", null, PASSWORD, MOVED, {}, ["f".repeat(32), given])
 	_check(await _until(func() -> bool: return moved.reply.done) and moved.reply.value.get("ok") == true and moved.reply.value.get("id") == 2,
@@ -962,15 +1209,43 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	var newcomer := _bot("Новый", null, PASSWORD, MOVED)
 	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 5,
 		"a new player gets the next number, past every player saved even when the world lost it (%s)" % [newcomer.reply.value.get("id")])
-	_check(server.session.owners.is_empty(), "nobody made this server in the game")
+	_check(net.role_of(anya.key) == Server.ROLE_PLAYER, "nobody made this server in the game")
 	net.make_host(1)
-	_check(server.session.owners.has(1), "whoever did has what single player left there on their map")
+	_check(net.role_of(anya.key) == Server.ROLE_OWNER, "whoever did is its owner")
+	await _crafts_away(again, who)
 	await _map_back()
 	server.command("stop")
 	await _until(func() -> bool: return net.done())
 	root.remove_child(server)
 	server.free()
 	await _copied(dir)
+
+
+## The craft queue goes on without its player (AwayWork, decision 245): `b` leaves with cords begun, the server runs on
+## for a minute, and they are made when the player is back, told in one line. `who` is their character.
+func _crafts_away(b: Bot, who) -> void:
+	var net = server.server
+	var cord := "materials:cord"
+	var had: int = who.inventory.count(cord)
+	who.inventory.add("resources:fiber", 9)
+	var asked = b.socket.net.request(Protocol.CRAFT, [cord, 3])
+	_check(await _until(func() -> bool: return asked.done) and asked.value == 3, "three cords are queued: %s" % [asked.value])
+	b.socket.leave()
+	var account = net.accounts[b.key]
+	_check(await _until(func() -> bool: return account.peer == null), "their player leaves")
+	account.left_at -= net.LINGER
+	_check(await _until(func() -> bool: return not server.session.players.has(who)), "and is out of the world")
+	var clock = server.session.clock
+	var kept: Dictionary = server.saves.read_player(b.key).get("crafting", {})
+	_check(not kept.get("jobs", []).is_empty() and absf(kept.get("up_to", -1.0) - clock.ran) < 1.0,
+		"the queue is kept with the second it was worked on: %s, the world's %.2f" % [kept.get("up_to"), clock.ran])
+	clock.ran += 60.0
+	var back := _bot("Аня", b.device, PASSWORD, MOVED)
+	_check(await _until(func() -> bool: return back.of(Protocol.SAY).any(func(e: Array) -> bool: return e[1][0].contains("[made_while_away]"))),
+		"back, they are told what was made: %s" % [back.of(Protocol.SAY).map(func(e: Array) -> String: return Lang.t(e[1][0]))])
+	var again = server.session.players.filter(func(p) -> bool: return p.id == 1)
+	_check(again.size() == 1 and again[0].inventory.count(cord) == had + 3 and back.of(Protocol.SHOP)[-1][1].queue.jobs.is_empty()
+		and back.of(Protocol.MADE).is_empty(), "and have it in the bag, the queue done, with no sound of each: %s" % [back.of(Protocol.MADE)])
 
 
 func _copy_dir(from: String, to: String) -> void:
@@ -1000,12 +1275,68 @@ func _copied(dir: String) -> void:
 		and server.session.players[0].inventory.count("resources:branch") >= 3,
 		"in a copy of the world Аня comes in to her own character: %s" % [again.reply.value])
 	_check(again.reply.value.get("map") == w.map, "and her game finds its map of the world there")
-	_check(server.session.owners.has(1), "and as its owner")
+	_check(server.server.role_of(anya.key) == Server.ROLE_OWNER, "and as its owner")
 	var net = server.server
 	server.command("stop")
 	await _until(func() -> bool: return net.done())
 	root.remove_child(server)
 	server.free()
+
+
+## A copy of the world's folder `dir` with two characters of this game's player, of before a world had one (decision 245,
+## OwnPlayer): the one played alone, whose record says nothing of whose it is, and the one the server kept. Once it is
+## said who goes on, the game makes a server of the world and comes in as that one, by one number for the land of both
+## and with the hands it had alone; what the game did with them there goes home with the character.
+func _own_world(dir: String) -> void:
+	var own := dir + "-own"
+	_copy_dir(dir, own)
+	var me := Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))
+	var kept := WorldStore.read_json_at(own + "/" + ServerStore.player_file(anya.key))
+	kept.merge({"id": 3, "name": "Клиент"}, true)
+	WorldStore.write_json_at(own + "/" + ServerStore.player_file(me), kept)
+	var alone := kept.duplicate(true)
+	for part: String in ["id", "name", "saved"]:
+		alone.erase(part)
+	alone.inventory.slots = [["tools:stone_axe", 1], ["resources:branch", 7]]
+	alone.hands = {"hands": ["tools:stone_axe", ""], "active": 0}
+	WorldStore.write_json_at(own + "/" + OwnPlayer.FILE, alone)
+	var world := WorldStore.read_json_at(own + "/" + WorldStore.WORLD)
+	var at: Array = alone.position.map(func(v: float) -> int: return floori(v / WorldData.CELL))
+	world.territory = {"claims": [{"id": 1, "center": at, "by": 0, "name": ""}, {"id": 2, "center": [at[0] + 40, at[1], at[2]], "by": 3, "name": "Клиент"}], "next": 3}
+	WorldStore.write_json_at(own + "/" + WorldStore.WORLD, world)
+	_check(OwnPlayer.look(own, [me]).ask and OwnPlayer.choose(own, [me], "single"), "of two characters the one played alone goes on")
+	ServerLink.host_ask = {"title": "Дача", "port": HOME, "max_players": 4, "password": "", "world": own, "player": "Вика", "lan": false}
+	main = load("res://scenes/main.tscn").instantiate()
+	main.skip_setup = true
+	root.add_child(main)
+	_check(await _until(func() -> bool: return main.ready_to_play or main.link.join_error != "", 180.0) and main.link.join_error == "",
+		"the game makes a server of the world and comes in: %s %s" % [main.link.host_error, main.link.join_error])
+	var node: Node = ServerLink.hosted
+	if node == null or not main.ready_to_play:
+		return
+	_check(main.link.my_id() == 3 and node.server.next_id > 5 and node.server.is_host(me), "as the world's own character, by the number met there: %d" % main.link.my_id())
+	_check(main.character.count("resources:branch") == 7 and main.controls.held() == "tools:stone_axe",
+		"with the bag and the hands they had alone (%s)" % [main.controls.to_dict()])
+	var claims: Array = main.land.copy.claims.values()
+	_check(claims.size() == 2 and claims.all(func(c: Dictionary) -> bool: return main.land.own(c) and c.name == "Вика"),
+		"the land of both characters is theirs, under their name: %s" % [claims])
+	main.controls.hands[0] = "resources:branch"
+	root.remove_child(main)
+	main.free()
+	var said := [false]
+	node.stopped.connect(func() -> void: said[0] = true)
+	node.command("stop")
+	await _until(func() -> bool: return said[0])
+	root.remove_child(node)
+	node.free()
+	ServerLink.hosted = null
+	ServerLink.join = {}
+	ServerLink.show_host = false
+	var home := WorldStore.read_json_at(own + "/" + OwnPlayer.FILE)
+	_check(home.get("key") == me and home.get("id") == 3 and home.get("name") == "Вика" and home.get("hands", {}).get("hands") == ["resources:branch", ""],
+		"their record goes home with the name and the hands of the server: %s" % [home.keys()])
+	_check(FileAccess.file_exists(own + "/players/aside_1.json") and not FileAccess.file_exists(own + "/" + ServerStore.player_file(me)),
+		"the other character stays in the folder, and the server kept no second one")
 
 
 ## The server the menu makes on a computer (С5.2, LocalHost.host): started at once with
@@ -1053,12 +1384,13 @@ func _hosted() -> void:
 		and cfg.get_value("server", "port") == PORT + 1 and cfg.get_value("server", "real_weather") == true, "its settings are written for the server from the terminal")
 	# «Настройки» of the running server's window: they take effect at once and are written.
 	node.apply_settings({"max_players": 16, "day_minutes": 80.0, "real_weather": false,
-		"rules": {"pvp": "all", "territory_radius": 32}})
+		"rules": {"pvp": "all", "territory_radius": 32, "death_loss": "all"}})
 	_check(node.config.max_players == 16 and node.session.rules.pvp == "all" and node.session.rules.territory_radius == 32
+		and node.session.rules.death_loss == "all"
 		and is_equal_approx(node.session.clock.time_speed, node.config.day_speed()) and not node.real_weather.enabled,
 		"settings changed while it runs take effect at once")
-	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "players") == 16 and cfg.get_value("rules", "pvp") == "all",
-		"and go into its settings file")
+	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "players") == 16 and cfg.get_value("rules", "pvp") == "all"
+		and cfg.get_value("rules", "death_loss") == "all", "and go into its settings file")
 	_check(node.config.cheats == "off" and node.command("cheats all").begins_with("cheats: all")
 		and cfg.load(Config.file) == OK and cfg.get_value("server", "cheats") == "all" and cfg.get_value("server", "players") == 16
 		and LocalHost.server_settings().cheats == "all", "who may cheat too, by the command; the window reads it there")
@@ -1081,6 +1413,7 @@ func _hosted() -> void:
 		and host.reply.value.get("title") == "Дача", "a player comes in, told the server's name")
 	var pair: Array = await _commands(node, host)
 	await _chat(node, pair[0], pair[1])
+	await _about(node, pair[0], pair[1])
 	await _trades(node, pair[0], pair[1])
 	await _security(node)
 	await _mod_put(node)
@@ -1476,6 +1809,64 @@ func _chat(node: Node, a: Bot, b: Bot) -> void:
 	node.command("deop Чужой")
 	_check(not server.is_host(b.key), "deop takes it back")
 	_check(not (await _said(b, "")) and not (await _said(b, "   ")), "an empty line is not said")
+
+
+## What the server tells of itself to one who has not joined (Protocol.ABOUT): its name, players and fights as they
+## are now, to no more questions than it should. Its message of the day: told with the welcome and when the host
+## changes it (the window, `/motd` in the chat), the settings file keeps it; a player may not write it.
+func _about(node: Node, a: Bot, b: Bot) -> void:
+	var server = node.server
+	var url := "ws://127.0.0.1:%d" % (PORT + 1)
+	var asker := ServerAsker.new()
+	asker.ask(url, 0.0)
+	var heard := func() -> bool:
+		asker.poll(1.0)
+		return asker.state(url) != ServerAsker.ASKING
+	_check(await _until(heard) and asker.state(url) == ServerAsker.TOLD, "a running server tells what it is before the hello")
+	var f := asker.facts(url)
+	_check(f.get("title") == "Дача" and f.get("online") == server.online() and f.get("most") == 16 and f.get("password") == false
+		and f.get("pvp") == "all" and f.get("newcomer") == node.session.rules.newcomer_minutes, "as it runs now, the window's changes too: %s" % [f])
+	var flood := {}
+	for i in server.ABOUT_ASKS_LOCAL + 6:
+		var ws := WebSocketPeer.new()
+		ws.connect_to_url(url)
+		flood[ws] = [false, null]
+		# A few at a time: no more than PENDING_MAX may wait for their turn.
+		await _until(func() -> bool:
+			ws.poll()
+			if ws.get_ready_state() == WebSocketPeer.STATE_OPEN and not flood[ws][0]:
+				flood[ws][0] = true
+				ws.put_packet(Protocol.encode(Protocol.request(Protocol.ABOUT, 1, [])))
+			if ws.get_available_packet_count() > 0:
+				flood[ws][1] = Protocol.decode(ws.get_packet())
+				ws.close()
+			return ws.get_ready_state() == WebSocketPeer.STATE_CLOSED)
+	var told: int = flood.values().filter(func(v: Array) -> bool: return v[1] != null).size()
+	_check(told < flood.size() and told >= server.ABOUT_ASKS_LOCAL - 1 and node.log_lines.any(func(l: String) -> bool: return l.contains("security") and l.contains("too often")),
+		"a flood of questions is not answered past the limit (%d of %d), and noted" % [told, flood.size()])
+	server._asked.clear()
+	_check(a.of(Protocol.MOTD).map(func(e: Array) -> Variant: return e[1]) == [[""]], "a player is told the message of the day with the welcome, none here")
+	node.apply_settings({"motd": "Не бить новичков\nhttp://evil.example"})
+	_check(await _until(func() -> bool: return [a, b].all(func(x: Bot) -> bool: return x.of(Protocol.MOTD).back()[1] == ["Не бить новичков\n…"])),
+		"written in the host's window it is told to those here, its link cut")
+	var cfg := ConfigFile.new()
+	_check(cfg.load(Config.file) == OK and cfg.get_value("server", "motd") == "Не бить новичков\n…", "and kept in the settings file")
+	var text := "Правила: " + "не бить новичков, ".repeat(14).strip_edges()
+	node.server._find("Чужой").link.requests._chat_times.clear()
+	var no = b.socket.net.request(Protocol.CHAT, ["/motd взлом"])
+	_check(await _until(func() -> bool: return no.done) and node.config.motd == "Не бить новичков\n…", "a player's command does not write it")
+	node.command("op Чужой")
+	var yes = b.socket.net.request(Protocol.CHAT, ["/motd " + text])
+	_check(await _until(func() -> bool: return yes.done and a.of(Protocol.MOTD).back()[1] == [text]) and text.length() > 160,
+		"a host's does, longer than a line of chat (%d letters)" % text.length())
+	node.command("deop Чужой")
+	var late := _bot("Поздний", null, "", PORT + 1)
+	_check(await _until(func() -> bool: return late.reply.done and not late.of(Protocol.MOTD).is_empty()) and late.of(Protocol.MOTD)[0][1] == [text]
+		and not late.reply.value.has("motd"), "one who comes later is told it with the welcome")
+	node.command("motd -")
+	_check(await _until(func() -> bool: return late.of(Protocol.MOTD).back()[1] == [""]), "taken away, those here are told too")
+	node.command("kick Поздний")
+	await _until(func() -> bool: return late.socket.ended)
 
 
 func _said(b: Bot, text: String) -> bool:

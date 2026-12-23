@@ -16,18 +16,21 @@ signal answered(yes: bool)
 
 ## "analytics" or "improve".
 var which := "analytics"
+## Asked again: it was given to an older version of the policy (Settings.asks_again).
+var again := false
 var _text: Label
 var _scroll: ScrollContainer
 var _more: Button
 var _full := false
 
 
-func _init(w: String) -> void:
+func _init(w: String, anew := false) -> void:
 	which = w
+	again = anew
 
 
 func _ready() -> void:
-	build("[analytics]" if which == "analytics" else "[help_improve]", 6, WIDTH)
+	build("[privacy_changed]" if again else _name(), 6, WIDTH)
 	_text = Kit.note("", WIDTH - 2 * UiStyle.BAR_GAP - UiStyle.SCROLL_BAR, UiStyle.INK)
 	_scroll = Kit.scroll(_text, false)
 	box.add_child(_scroll)
@@ -42,10 +45,16 @@ func _ready() -> void:
 	show_fitted()
 
 
+func _name() -> String:
+	return "[analytics]" if which == "analytics" else "[help_improve]"
+
+
 ## The short text of the option asked about, or the whole policy.
 func _show_text() -> void:
 	if _full:
 		_text.text = Lang.t("[privacy_policy_text]")
+	elif again:
+		_text.text = Lang.f("[consent_again_text]", [_name()])
 	else:
 		_text.text = Lang.t("[consent_analytics_text]") if which == "analytics" else Lang.t("[consent_improve_text]")
 	_more.text = "[short_text]" if _full else "[privacy_policy]"
@@ -55,11 +64,18 @@ func _show_text() -> void:
 func _toggle_full() -> void:
 	_full = not _full
 	_show_text()
+	if again:
+		fit()
 
 
 func layout(screen: Vector2) -> void:
 	# The text scrolls in what the screen leaves after the title and the buttons.
-	_scroll.custom_minimum_size.y = maxf(screen.y - 2 * MARGIN - 3 * ROW_H - 40 - 4 * 6, 80.0)
+	var room := maxf(screen.y - 2 * MARGIN - 3 * ROW_H - 40 - 4 * 6, 80.0)
+	if again and not _full:
+		# A few words: the window no taller than they are.
+		var line := UiStyle.FONT_SIZE + _text.get_theme_constant("line_spacing")
+		room = minf(room, UiStyle.text_lines(_text.text, _text.custom_minimum_size.x) * line)
+	_scroll.custom_minimum_size.y = room
 
 
 func _agree() -> void:

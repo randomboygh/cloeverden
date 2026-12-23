@@ -7,7 +7,7 @@ extends "res://src/shared/game/placed_fires.gd"
 ## tool it is set down with). They are solid (WorldData.blockers): bodies go round them
 ## or jump on them, and a burning fire burns a body that touches it (see burns). A thing
 ## that stores is taken up with what it holds; a fire cannot be carried, but it can be put
-## out, lit again for a branch, and destroyed without a trace. A fire burns on fuel (its
+## out, lit again for a branch, and destroyed, what cooked at it left beside. A fire burns on fuel (its
 ## item's `fuel_max`, see step): fed with branches, logs and the like, it goes out once
 ## they have burned, or in a downpour under the open sky; put out, it keeps what it has
 ## left. The rules take the one acting as `who` (see WorldActions) and tell what changed through signals: the
@@ -165,7 +165,7 @@ func hang_wreath(who, e: Dictionary) -> bool:
 	if held == "" or not Items.get_item(held).get("wreath", false) or who.inventory.remove(held, 1) < 1:
 		return false
 	e.wreath = held
-	_renew(e, e.turn, e.get("text", ""))
+	_renew(e)
 	return true
 
 
@@ -296,9 +296,7 @@ func tap_pin(who, e: Dictionary) -> bool:
 			top[last] = ""
 		_:
 			return false
-	_forget(e)
-	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top})
-	world.note_edit(e.cell.x, e.cell.z)
+	_renew(e, {"top": top})
 	return true
 
 
@@ -328,7 +326,7 @@ func tap_trophy(who, e: Dictionary) -> bool:
 			return false
 		_:
 			return false
-	_renew(e, e.turn, text)
+	_renew(e, {"text": text})
 	return true
 
 
@@ -393,10 +391,7 @@ func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
 				return false
 			top[slot] = ""
 			lit &= ~(1 << slot)
-	_forget(e)
-	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn, "top": top, "top_lit": lit,
-		"top_since": since})
-	world.note_edit(e.cell.x, e.cell.z)
+	_renew(e, {"top": top, "top_lit": lit, "top_since": since})
 	return true
 
 
@@ -425,7 +420,7 @@ func shelve(who, e: Dictionary, i: int) -> bool:
 	if one == null:
 		return false
 	books.append(Inventory.text_of(one))
-	_renew_with(e, "books", books)
+	_renew(e, {"books": books})
 	return true
 
 
@@ -444,7 +439,7 @@ func unshelve(who, e: Dictionary, k: int) -> bool:
 	books.remove_at(k)
 	var guest := int(e.get("guest", 0))
 	e.guest = (guest & ((1 << k) - 1)) | ((guest >> (k + 1)) << k)
-	_renew_with(e, "books", books)
+	_renew(e, {"books": books})
 	return true
 
 
@@ -472,7 +467,7 @@ func guest_book(who, e: Dictionary, k: int, on: bool) -> bool:
 	if is_guest_book(e, k) == on:
 		return true
 	var guest := int(e.get("guest", 0)) ^ (1 << k)
-	_renew_with(e, "guest", guest)
+	_renew(e, {"guest": guest})
 	return true
 
 
@@ -494,7 +489,7 @@ func sign_book(who, e: Dictionary, k: int, body: String, drop: Array = []) -> bo
 	if text == books[k]:
 		return true
 	books[k] = text
-	_renew_with(e, "books", books)
+	_renew(e, {"books": books})
 	return true
 
 
@@ -520,7 +515,7 @@ func stick(e: Dictionary, ammo: String) -> bool:
 	var stuck: Array = e.get("stuck", [])
 	if not is_target(e) or stuck.size() >= int(Items.get_item(e.item).target):
 		return false
-	_renew_with(e, "stuck", stuck + [ammo])
+	_renew(e, {"stuck": stuck + [ammo]})
 	return true
 
 
@@ -532,17 +527,53 @@ func pluck(who, e: Dictionary) -> bool:
 		return false
 	for id: String in stuck:
 		Inventory.give_or_lay(who, id, 1)
-	_renew_with(e, "stuck", [])
+	_renew(e, {"stuck": []})
 	return true
 
 
-## Sets thing `e` down anew where it stands as its record says (a save's), with `key` of it set to `value`.
-func _renew_with(e: Dictionary, key: String, value: Variant) -> void:
+## `who` takes the whole portions of sap in cup `e` (is_cup, Taps) into the bag: what does not fit stays in it, and it
+## fills up again. False, with a word, while none has run in yet; the land lets them as it lets them gather.
+func take_sap(who, e: Dictionary) -> bool:
+	if not lets(who, e, "harvest"):
+		return false
+	var sap := sap_beside(e.cell, e.turn)
+	if sap == "" or sap_in(e) < 1:
+		who.nag("sap", Lang.line("[the_sap_is_still_running]", [Items.title(e.item)]))
+		return false
+	var got: int = who.give(sap, sap_in(e))
+	if got < 1:
+		who.nag("full", "[the_bag_is_full]")
+		return false
+	e.sap -= got
+	water_changed.emit(e)
+	return true
+
+
+## Where the ball in `cell` lies: the middle of its cell on the ground, which may slope there (world units).
+func ball_rest(cell: Vector3i) -> Vector3:
+	var y: float = world.ground_height(cell.x + 0.5, cell.z + 0.5, cell.y)
+	return Vector3(cell.x + 0.5, y if y > cell.y - 2.0 else float(cell.y), cell.z + 0.5) * CELL
+
+
+## Ball `e` came to rest in `cell` (Balls.resting): its record goes there, told as a thing taken up and set down.
+func roll_to(e: Dictionary, cell: Vector3i) -> void:
+	if cell == e.cell:
+		return
 	var more := more_of(record(e))
-	more[key] = value
+	_remove(e)
+	put(e.item, cell, more)
+	world.note_edit(cell.x, cell.z)
+
+
+## Sets thing `e` down anew where it stands as its record says (a save's: what it holds, says and burns, who made it and
+## how good it is), but for what `changed` says otherwise (see put). The thing as it stands now.
+func _renew(e: Dictionary, changed := {}) -> Dictionary:
+	var more := more_of(saved(e))
+	more.merge(changed, true)
 	_forget(e)
-	put(e.item, e.cell, more)
+	var now := put(e.item, e.cell, more)
 	world.note_edit(e.cell.x, e.cell.z)
+	return now
 
 
 ## What wilts on the tables (an item's `wilts`, game days; a vase of flowers) goes on at game day `now` (Clock.now):
@@ -567,10 +598,7 @@ func wilt(now: float) -> Array:
 				since[slot] = -1.0
 				turned = true
 		if turned:
-			_forget(e)
-			changed.append(put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": e.turn,
-				"top": top, "top_lit": e.get("top_lit", 0), "top_since": since}))
-			world.note_edit(e.cell.x, e.cell.z)
+			changed.append(_renew(e, {"top": top, "top_since": since}))
 	return changed
 
 
@@ -610,7 +638,7 @@ func write(who, e: Dictionary, text: String) -> bool:
 	var clean := sign_text(e.item, text)
 	if clean == e.get("text", ""):
 		return true
-	_renew(e, e.turn, clean)
+	_renew(e, {"text": clean})
 	return true
 
 
@@ -638,7 +666,7 @@ func paint(who, e: Dictionary, text: String) -> bool:
 			return false
 	for dye in due:
 		inv.remove(dye, 1)
-	_renew(e, e.turn, clean)
+	_renew(e, {"text": clean})
 	return true
 
 
@@ -649,7 +677,7 @@ func dye(who, e: Dictionary, dye: String) -> bool:
 	if is_light(e) or not Items.dyeable(e.item) or dye != "" and not Items.is_dye(dye) \
 			or not lets(who, e, "build") or e.get("text", "") == dye:
 		return false
-	_renew(e, e.turn, dye)
+	_renew(e, {"text": dye})
 	return true
 
 
@@ -659,18 +687,8 @@ func dye(who, e: Dictionary, dye: String) -> bool:
 func turn_sign(who, e: Dictionary) -> bool:
 	if not is_sign(e) or Items.get_item(e.item).get("wall", false) or not lets(who, e, "build"):
 		return false
-	_renew(e, e.turn + 1, e.get("text", ""))
+	_renew(e, {"turn": e.turn + 1})
 	return true
-
-
-## Sets thing `e` down anew where it stands, turned `turn`, saying `text` (a sign changed).
-func _renew(e: Dictionary, turn: int, text: String) -> void:
-	_forget(e)
-	put(e.item, e.cell, {"lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn, "open": e.get("open", false),
-		"text": text, "mark": e.get("mark", ""), "wreath": e.get("wreath", ""), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []),
-		"guest": e.get("guest", 0)})
-	world.note_edit(e.cell.x, e.cell.z)
 
 
 ## The bed a body with its feet at `p` (world units) lies on, {} for none: its feet over

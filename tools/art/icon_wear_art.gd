@@ -182,8 +182,8 @@ const ART := {
 		"...aaaa#bba.",
 		"....cbb#bba.",
 		"..ccbbb#bba.",
-		".ccbbbb#bba.",
-		".AAAAAAAAAA.",
+		".ccbbbb#AAA.",
+		".AAAAAA.....",
 		"............",
 	]],
 	"fur_boots": [["hide", "fur"], [
@@ -196,8 +196,8 @@ const ART := {
 		"...cbbb#bba.",
 		"...cbbb#bba.",
 		"..ccbbb#bba.",
-		".ccbbbb#bba.",
-		".AAAAAAAAAA.",
+		".ccbbbb#AAA.",
+		".AAAAAA.....",
 		"............",
 	]],
 	"moccasins": [["suede"], [
@@ -585,6 +585,7 @@ const ART := {
 }
 
 const VARIANTS := {
+	"rubber_boots": ["high_boots", {"boot": "rubberboot"}],
 	"iron_skates": ["skates", {"bone": "steel"}],
 	"leather_trousers": ["linen_trousers", {"linen": "tan"}],
 	"gold_ring": ["copper_ring", {"copper": "gold"}],

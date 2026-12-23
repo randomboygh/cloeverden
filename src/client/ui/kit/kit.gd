@@ -3,7 +3,7 @@ extends RefCounted
 ## game is built from, so a new window is put together, not drawn anew. All static.
 ## Pieces: a window's title, a caption, a note; a window's button (plain, accent), a
 ## square button with an icon, a framed one of the game's screen, a switch (switch.gd); a text
-## field; a column and a row; a list that scrolls (by finger too) with the settings'
+## field and a box of several lines; a column and a row; a list that scrolls (by finger too) with the settings'
 ## insets; the big touch buttons' looks and a colour swatch; a paper tag, a balloon, a key's
 ## cap and a picture among words. With them: KitWindow (window.gd, a window over a shade of
 ## the screen), TwoTap (two_tap.gd, a button that asks first), ChoiceRows (choice_rows.gd,
@@ -18,7 +18,6 @@ const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
-const PatchBox := preload("res://src/client/common/patch_box.gd")
 
 ## The height of a window's buttons and tabs, in UI pixels.
 const BUTTON_H := 30
@@ -27,6 +26,8 @@ const FIELD_H := 26
 ## The room in a paper tag round its words (`paper`), and between its parts.
 const PAPER_PAD := Vector4(7, 5, 7, 6)
 const PAPER_GAP := 6
+## The room round a page of words (`sheet`).
+const SHEET_PAD := Vector4(12, 11, 12, 12)
 ## The least from a balloon's end to the middle of its tail (`point_tail`).
 const TAIL_ROOM := 12
 ## The least a key's cap is wide and tall (`key_cap`).
@@ -92,6 +93,15 @@ static func shrink(wide: float, room: float, up := 1.0) -> float:
 ## frame's padding and `margin` on each side counted (`shrink`).
 static func window_shrink(column: float, across: float, up := 1.0, margin := 8.0) -> float:
 	return shrink(column + UiStyle.PAD.x + UiStyle.PAD.z + 2 * margin, across, up)
+
+
+## Panel `p`, in no container, as small as its parts, and drawn smaller where only `room` UI pixels are
+## for it (`shrink`); how large it then stands.
+static func fit_panel(p: Control, room: Vector2) -> Vector2:
+	p.reset_size()
+	var up := up_of(p.get_parent() as CanvasItem)
+	p.scale = Vector2.ONE * minf(shrink(p.size.x, room.x, up), shrink(p.size.y, room.y, up))
+	return p.size * p.scale
 
 
 ## How many screen pixels a UI pixel of `c` takes (its own scale and its parents').
@@ -250,6 +260,21 @@ static func field(hint := "", width := 0.0, most := 0, height := FIELD_H) -> Lin
 	return f
 
 
+## A field of several lines, `width` × `height`, for words of the player's own (never read as a key): framed as `field`
+## is, its lines wrapped, `hint` (in words) while empty. It stands in a list: TextField.fit_box.
+static func text_box(hint: String, width: float, height: float) -> TextEdit:
+	var b := TextEdit.new()
+	b.placeholder_text = hint
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	b.custom_minimum_size = Vector2(width, height)
+	for state in ["normal", "focus", "read_only"]:
+		b.add_theme_stylebox_override(state, UiStyle.field(state == "focus"))
+	b.add_theme_color_override("font_color", UiStyle.INK)
+	b.add_theme_color_override("font_placeholder_color", Color(UiStyle.MUTED, 0.6))
+	return TextField.fit_box(b)
+
+
 ## Gives text `l` the room a list's rows keep from their sides (UiStyle.BAR_GAP), so
 ## words never stand closer to a window's frame than a row's name does. A window of the
 ## kit (window.gd) gives it to every text put straight into its column; a text inside
@@ -279,6 +304,13 @@ static func row(gap := 4) -> HBoxContainer:
 	return r
 
 
+## Takes everything out of `box` for it to be filled anew: at once, as what is only freed keeps its room till the frame ends.
+static func clear(box: Node) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
 ## The height of a section strip (`section`).
 const SECTION_H := 14
 
@@ -288,8 +320,6 @@ const SECTION_H := 14
 ## It parts the bag from a chest in the inventory and the sections of the settings.
 static func section(icon: Variant, tip := "", text := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
-	# The buttons under it are a run of their own for the sun's streak (one_streak).
-	row.set_meta(PatchBox.STREAK_BREAK, true)
 	row.add_theme_constant_override("separation", 6)
 	row.custom_minimum_size.y = SECTION_H
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -351,12 +381,7 @@ static func key_cap(text: String, side := 0.0, flat := false) -> PanelContainer:
 ## key's cap, a `picture`) or a text, broken into at most `lines` lines as even as its words allow. It says what
 ## a thing of the screen does (Callouts).
 static func paper(parts: Array, lines := 1) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE, PAPER_PAD))
 	var r := row(PAPER_GAP)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(r)
 	for part: Variant in parts:
 		if part is Control:
 			r.add_child(part)
@@ -365,6 +390,17 @@ static func paper(parts: Array, lines := 1) -> PanelContainer:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.add_theme_constant_override("line_spacing", 3)
 		r.add_child(l)
+	return sheet(r, PAPER_PAD)
+
+
+## A sheet of the same paper with `content` on it, `pad` round it: a page of words (a server's rules, ServerCard). Its
+## letters are DARK_INK, the faded ones PAPER_FADED.
+static func sheet(content: Control, pad := SHEET_PAD) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", UiStyle.balloon(UiStyle.INK, UiStyle.EDGE, pad))
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(content)
 	return p
 
 
@@ -395,13 +431,6 @@ static func point_tail(b: VBoxContainer, off: int) -> void:
 	# The tail is centred in what its room's margin leaves.
 	b.get_child(1).add_theme_constant_override("margin_left", maxi(0, 2 * off))
 	b.get_child(1).add_theme_constant_override("margin_right", maxi(0, -2 * off))
-
-
-## Marks `list`, a column of rows with words between their buttons or of cards with buttons in them, so
-## the sun's streak (PatchBox) never lies on buttons one after another, across or down: only the first
-## row of buttons of each section (Kit.section) has one (the user 2026-12-22; the tab «Команда»).
-static func one_streak(list: Control) -> void:
-	list.set_meta(PatchBox.STREAK_LIST, true)
 
 
 static func _section_bar() -> ColorRect:

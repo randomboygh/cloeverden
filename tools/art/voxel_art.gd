@@ -5,16 +5,21 @@ extends RefCounted
 
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
+const YardArt := preload("res://tools/art/voxel_yard_art.gd")
+const WoolArt := preload("res://tools/art/voxel_wool_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
+const NorthArt := preload("res://tools/art/voxel_north_art.gd")
+const JungleArt := preload("res://tools/art/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
 const CrystalArt := preload("res://tools/art/voxel_crystal_art.gd")
 const SteppeArt := preload("res://tools/art/voxel_steppe_art.gd")
+const RunArt := preload("res://tools/art/voxel_run_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -86,6 +91,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return travel_box()
 		"note":
 			return NoteArt.note_hung()
+		"card":
+			return NoteArt.card_hung()
 		"cellar_bin":
 			return cellar_bin()
 		"treasure_box":
@@ -128,6 +135,14 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return SeasonalArt.spruce_garland()
 		"figurine_shelf":
 			return FigurineArt.shelf()
+		"tusk_arch":
+			return NorthArt.arch()
+		"ice_swan", "ice_mammoth", "ice_deer":
+			return NorthArt.sculpture(kind)
+		"soapstone_stove":
+			return NorthArt.stove()
+		"rocking_chair", "canopy_bed", "tall_clock", "feather_bed", "latex_cup", "rubber_ball":
+			return JungleArt.prop(kind, model)
 		"scarecrow":
 			return ScarecrowArt.scarecrow()
 		"pumpkin_scarecrow":
@@ -190,6 +205,15 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return notice_board()
 		"grave", "grave_stone_cross", "grave_headstone", "grave_cairn":
 			return grave(model)
+	# By its model first: a nest has one for each number of eggs in it.
+	var yard = YardArt.prop(model)
+	if yard == null:
+		yard = YardArt.prop(kind)
+	if yard != null:
+		return yard
+	var wool = WoolArt.prop(model)
+	if wool != null:
+		return wool
 	return FurnitureArt.prop(kind)
 
 
@@ -204,6 +228,12 @@ static func cell_model(model: String) -> VoxelModel:
 static func drop(model: String) -> VoxelModel:
 	if InsectArt.INSECTS.has(model):
 		return InsectArt.insect(model)
+	var wool = WoolArt.drop(model)
+	if wool != null:
+		return wool
+	var yard = YardArt.drop(model)
+	if yard != null:
+		return yard
 	match model:
 		"net":
 			return InsectArt.net()
@@ -213,6 +243,8 @@ static func drop(model: String) -> VoxelModel:
 			return BottleArt.message_bottle()
 		"note":
 			return NoteArt.note()
+		"card":
+			return NoteArt.card()
 		"blank_note":
 			return NoteArt.blank_note()
 		"chime_swing":
@@ -234,6 +266,9 @@ static func drop(model: String) -> VoxelModel:
 		"feather_grass", "dry_bouquet", "tulip_bulb_red", "tulip_bulb_yellow", "tulip_bulb_white", "tulip_bulb_pink", "poppy_seeds", \
 				"poppy_bun":
 			return SteppeArt.thing(model)
+		"spawning_sockeye", "roe_sockeye", "spawning_atlantic", "roe_atlantic", "spawning_pink", "roe_pink", "salmon_roe", "salted_roe", \
+				"roe_flatbread":
+			return RunArt.thing(model)
 		"wild_flowers":
 			return _wild_flowers()
 		"weeds":
@@ -243,6 +278,33 @@ static func drop(model: String) -> VoxelModel:
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
 				"figurine_bear":
 			return FigurineArt.figurine(model)
+		"canoe", "tall_clock_swing", "rubber_ball", "latex_cup", "latex", "hevea_seed", "mahogany_seed", "mahogany_planks", "cocoa_pod", \
+				"cocoa_beans", "hot_cocoa", "chocolate", "rubber":
+			return JungleArt.drop(model)
+		"mahogany_log":
+			return _log(Color(0.3, 0.19, 0.15), Color(0.62, 0.28, 0.18))
+		"kapok":
+			return _fluff(Color(0.97, 0.95, 0.88))
+		"mammoth_tusk":
+			return NorthArt.tusk()
+		"ivory_axe", "ivory_pickaxe", "ivory_shovel", "ivory_knife", "ivory_sword":
+			return NorthArt.with_ivory(drop(model.replace("ivory_", "steel_")))
+		"ivory_mammoth", "ivory_seal", "ivory_owl":
+			return NorthArt.figurine(model)
+		"ice_lantern", "ice_lantern_empty":
+			return NorthArt.lantern(model == "ice_lantern_empty")
+		"soapstone_lamp", "soapstone_lamp_empty":
+			return NorthArt.lamp(model == "soapstone_lamp_empty")
+		"soapstone":
+			return NorthArt.soapstone()
+		"berry_ice":
+			return NorthArt.berry_ice()
+		"cloudberry":
+			return NorthArt.cloudberries()
+		"golden_root":
+			return NorthArt.golden_root()
+		"golden_root_tea":
+			return _mug(Color(0.88, 0.62, 0.2), false)
 		"log":
 			return _log()
 		"branch":
@@ -359,7 +421,7 @@ static func drop(model: String) -> VoxelModel:
 		"smoker":
 			return _smoker()
 		"blueberry_jam", "raspberry_jam", "currant_jam", "cranberry_jam", "rosehip_jam", "rowan_jam", "cherry_jam", "apple_jam", \
-				"pear_jam", "plum_jam":
+				"pear_jam", "plum_jam", "cloudberry_jam":
 			return _jam(JAMS[model])
 		"mead_wort":
 			return _jug(Color(0.9, 0.68, 0.28))
@@ -393,6 +455,8 @@ static func drop(model: String) -> VoxelModel:
 			return _flint()
 		"obsidian":
 			return _obsidian()
+		"whetstone":
+			return _whetstone()
 		"volcanic_ash":
 			return _heap(Color(0.56, 0.54, 0.52))
 		"sulfur":
@@ -460,6 +524,8 @@ static func drop(model: String) -> VoxelModel:
 		"salted_fish":
 			return _salted(_fish(Color(0.7, 0.66, 0.54), Color(0.86, 0.84, 0.76), Color(0.45, 0.32, 0.2)),
 				[Vector3i(-2, 0, -1), Vector3i(0, 0, 1), Vector3i(2, 0, 0), Vector3i(1, 0, -1), Vector3i(0, 1, 0)])
+		"bone_leister":
+			return _leister(Color(0.88, 0.82, 0.68))
 		"fishing_rod":
 			return _rod()
 		"winter_rod":
@@ -2160,10 +2226,8 @@ static func greenhouse() -> VoxelModel:
 
 ## A log almost two cells long along x and thick (6 voxels across, rounded), its cut ends
 ## light with darker rings.
-static func _log() -> VoxelModel:
+static func _log(bark := Color(0.27, 0.19, 0.13), wood := Color(0.6, 0.46, 0.3)) -> VoxelModel:
 	var m := VoxelModel.new()
-	var bark := Color(0.27, 0.19, 0.13)
-	var wood := Color(0.6, 0.46, 0.3)
 	for x in range(-7, 7):
 		for y in range(0, 6):
 			for z in range(-3, 3):
@@ -2390,6 +2454,21 @@ static func _obsidian() -> VoxelModel:
 	return m
 
 
+## A whetstone lying flat: a slab of sandstone along x, two voxels thick, its top hollowed and paler along the
+## middle, where the blades are drawn.
+static func _whetstone() -> VoxelModel:
+	var m := VoxelModel.new()
+	var sand := Color(0.66, 0.59, 0.48)
+	for x in range(-4, 4):
+		for z in range(-1, 2):
+			m.set_voxel(Vector3i(x, 0, z), sand * (0.86 if (x + z) % 3 == 0 else 0.92))
+			if z != 0 or x == -4 or x == 3:
+				m.set_voxel(Vector3i(x, 1, z), sand * (1.12 if (x * 2 + z) % 5 == 0 else 1.04))
+	for x in range(-3, 3):
+		m.set_voxel(Vector3i(x, 0, 0), sand * 1.25)
+	return m
+
+
 ## A wooden sword edged with obsidian lying flat: a broad flat club of wood along x, flakes of black glass set along
 ## both its edges with a gap between them, a grip wound with cord.
 static func _obsidian_sword() -> VoxelModel:
@@ -2430,6 +2509,20 @@ static func _spear(tip: Color) -> VoxelModel:
 	m.set_voxel(Vector3i(7, 0, -1), tip)
 	m.set_voxel(Vector3i(7, 0, 1), tip)
 	m.set_voxel(Vector3i(6, 0, 0), Color(0.8, 0.74, 0.6))
+	return m
+
+
+## A fish spear lying flat: a long shaft along x, three points of `tip` side by side at the east end, tied with cord.
+static func _leister(tip: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-10, 5):
+		m.set_voxel(Vector3i(x, 0, 0), Color(0.5, 0.35, 0.2) * (0.9 if x % 3 == 0 else 1.0))
+	for z in range(-2, 3):
+		m.set_voxel(Vector3i(5, 0, z), tip * 0.8 if z != 0 else Color(0.66, 0.52, 0.28))
+	for z: int in [-2, 0, 2]:
+		for x in range(6, 10):
+			m.set_voxel(Vector3i(x, 0, z), tip * (0.86 if x == 6 else 1.0))
+	m.set_voxel(Vector3i(10, 0, 0), tip * 1.1)
 	return m
 
 
@@ -3738,11 +3831,11 @@ static func _lantern(empty := false, sulfur := false) -> VoxelModel:
 	return m
 
 
-## The jams of the "Beekeeping" bundle: the colour of each, as its berry's.
+## The jams of the "Beekeeping" and the "Northern fare" bundles: the colour of each, as its berry's.
 const JAMS := {"blueberry_jam": Color(0.24, 0.26, 0.5), "raspberry_jam": Color(0.72, 0.18, 0.3),
 	"currant_jam": Color(0.22, 0.12, 0.24), "cranberry_jam": Color(0.7, 0.16, 0.16), "rosehip_jam": Color(0.76, 0.3, 0.16),
 	"rowan_jam": Color(0.86, 0.42, 0.14), "cherry_jam": Color(0.5, 0.1, 0.14), "apple_jam": Color(0.86, 0.7, 0.3),
-	"pear_jam": Color(0.78, 0.52, 0.2), "plum_jam": Color(0.36, 0.14, 0.34)}
+	"pear_jam": Color(0.78, 0.52, 0.2), "plum_jam": Color(0.36, 0.14, 0.34), "cloudberry_jam": Color(0.94, 0.58, 0.16)}
 
 
 ## A swarm of bees, a clump hanging together: dark bodies with yellow bands.

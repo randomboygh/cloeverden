@@ -17,7 +17,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 ## What each reference field ("kind.field", see Content.refs) is to the graph: `gives` —
 ## what it names comes from the record by the field's action (`via`, under its rule of the
 ## hands, see can_do); `makes` — what it names comes into the world from the item had (set
-## down, planted, sown); `grows` — a biome grows it; `lives` — the record lives in the
+## down, planted, sown) or from the animal (its young, what that grows up into); `grows` — a biome grows it; `lives` — the record lives in the
 ## world when one of what it names is there; `made`, `also`, `needs`, `station` — a
 ## recipe's product, by-products, what it uses up and station; `start`,
 ## `camp` — the start's bag and the things it sets
@@ -25,7 +25,8 @@ const Tools := preload("res://src/shared/content/tools.gd")
 ## what food turns into when it spoils (and a berry picked after the frost, `frosted`); `empties`, `fills` — what a vessel becomes drunk
 ## from, filled at water; `writes` — what a blank book becomes written in; `wears` — what ground becomes walked over often (a path); `burns` —
 ## what ground becomes after a forest fire, stage by stage; `hives` — what a beehive set down
-## fills with, `settles` — the colony that settles in it by itself (and lives there: its use); `use` — a
+## fills with, `settles` — the colony that settles in it by itself (and lives there: its use); `taps` — a tree's sap
+## runs into a cup hung on its trunk; `use` — a
 ## use only (mending, an animal's food); `era` — the era of an item (see era). A field not
 ## here fails graph_test: the graph must know every link.
 const LINKS := {
@@ -36,8 +37,8 @@ const LINKS := {
 	"items.opens_to": "gives", "items.opens_or": "gives", "items.casts_to": "gives", "items.treasure": "treasure", "items.loot": "use", "items.pans": "pans", "items.pan_lode": "pans",
 	"items.writes_to": "writes", "items.note_to": "writes",
 	"items.hive_comb": "hives", "items.hive_bees": "settles", "items.hive_stung": "use", "items.swarm_stung": "use",
-	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
-	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives",
+	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "creatures.strays_to": "lives", "creatures.wild_breeds.biome": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.lays": "gives", "creatures.sheds": "gives", "creatures.dung": "gives", "creatures.mate": "use", "creatures.young": "makes", "creatures.grows_to": "makes", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
+	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives", "trees.sap": "taps",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
 	"biomes.trees": "grows", "biomes.bushes": "grows", "biomes.cave_floor": "grows", "biomes.cave_walls": "grows", "biomes.pools": "grows", "biomes.crystals": "grows", "biomes.by_water": "grows", "biomes.ground": "grows", "biomes.ground_below": "grows", "biomes.ground_above": "grows", "biomes.moss": "grows", "biomes.crater": "grows",
 	"recipes.makes": "made", "recipes.also.item": "also", "recipes.needs": "needs",
@@ -45,10 +46,14 @@ const LINKS := {
 	"starts.bag": "start", "starts.camp.item": "camp",
 	"plants.gives": "gives", "plants.finds": "gives", "plants.root": "gives", "plants.breaks_to": "gives", "plants.tree": "grows", "plants.giant": "grows",
 	"plants.crosses.makes": "grows", "plants.crosses.with": "use",
-	"phenomena.biomes": "lives", "phenomena.drifts.plant": "grows", "phenomena.drifts.mixed": "grows",
+	"phenomena.biomes": "lives", "phenomena.drifts.plant": "grows", "phenomena.drifts.mixed": "grows", "phenomena.runs": "use",
 	"items.era": "era",
-	# A book article and its tips only show the thing's icon: no way of the graph.
-	"guide.item": "picture", "guide.tips.item": "picture", "guide.phenomena": "use",
+	# A book article, its tips and its milestones only show the thing's icon: no way of the graph.
+	"guide.item": "picture", "guide.tips.item": "picture", "guide.steps.item": "picture", "guide.finds.item": "picture",
+	"guide.phenomena": "use",
+	# A collectible card is a picture of what earns it: nothing comes of it.
+	"cards.ways.biome": "picture", "cards.ways.creature": "picture", "cards.ways.item": "picture",
+	"cards.ways.tree": "picture", "cards.ways.plant": "picture", "cards.ways.phenomenon": "picture", "cards.ways.blueprint": "picture",
 	"skills.item": "picture",
 }
 ## The links by which a record uses an item (see uses).
@@ -58,7 +63,7 @@ const USED_BY := ["consumes", "requires", "requires_station", "repaired_with"]
 const TOLD := {"world": "the world", "start": "the start", "special": "a special source", "craft": "made",
 	"recipe": "made by", "also": "a by-product of", "spawns": "grown by", "lives": "living in", "is": "being", "place": "set down from",
 	"plant": "planted from", "sow": "sown from", "dig": "dug from", "mow": "mown from", "fell": "felled from",
-	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
+	"gather": "gathered from", "dig_out": "dug out of", "hunt": "hunted", "fish": "fished from", "shear": "shorn from", "eat": "left of eating", "trap": "trapped from", "lay": "laid by", "shed": "shed by", "tap": "tapped from", "leave": "left by", "hatch": "the young of", "grow": "grown up from", "serves": "stood in for by", "spoil": "spoiled from", "ferment": "fermented from", "hive": "gathered in",
 	"empty": "emptied from", "write": "written in", "fill": "filled from", "burn": "left by the fire of", "melt": "left by the melting of",
 	"wash": "washed up by a storm on", "open": "opened from", "cast": "sent by sea in", "treasure": "dug up by", "tread": "trodden from", "net": "caught with a net from",
 	"pan": "washed out of a river with"}
@@ -85,8 +90,8 @@ var leads := {}
 ## The one kept for the game while the loaded set is the same (see shared).
 static var _shared: RefCounted = null
 static var _shared_of: Dictionary = {}
-## Item key -> [link, key of the record that uses it] for each link of USED_BY and an
-## animal's food (`feeds_on`).
+## Item key -> [link, key of the record that uses it] for each link of USED_BY, a group of a recipe's `any` it is one
+## of, and an animal's food (`feeds_on`).
 var uses := {}
 ## Records of the set by key ("items/resources:log"), "placed/" keys by their item's.
 var records := {}
@@ -137,6 +142,29 @@ func to_item(id: String) -> Array:
 		return not w.via in ["recipe", "craft", "is", "special", "start"])
 
 
+## Whether the world gives item `id` of itself, by whatever way: out of a cell it lays, off a plant or a tree that grows
+## in it, from a beast that lives there, washed up by the sea.
+func given(id: String) -> bool:
+	return to_item(id).any(func(w: Dictionary) -> bool: return in_world(w.from) if w.from != "" else true)
+
+
+## Whether the record of key `key` is in the world as the generator makes it, not only set down or sown by a player.
+func in_world(key: String) -> bool:
+	return (sources.get(key, []) as Array).any(func(w: Dictionary) -> bool: return w.via in ["world", "spawns", "lives"])
+
+
+## The biomes the record of key `key` is found in, their keys; [] for anywhere (or nowhere: see in_world).
+func lands(key: String) -> Array:
+	var out := []
+	for w: Dictionary in sources.get(key, []):
+		# (Every plant of a picture of its own is told to be in the world, its lands besides.)
+		if w.via == "world" and not key.begins_with("plants/"):
+			return []
+		if w.via in ["spawns", "lives"] and w.from.begins_with("biomes/") and not w.from in out:
+			out.append(w.from)
+	return out
+
+
 ## The ways from item `id` to other items (juice ferments into cider, a waterskin is filled, a lamp burns
 ## empty, a bottle opened), rotting (`rots_to`), which every food does, left out.
 func item_leads(id: String) -> Array:
@@ -181,7 +209,7 @@ func can_do(act: String, t: Dictionary, from: String, to := "") -> bool:
 				return r.mow != "" and Tools.mows_low(t)
 			return Tools.mows_low(t) if r.get("kind", "") == Plants.KINDS.TUFT else Tools.mows(t)
 		"fell":
-			return Tools.can_chop(t)
+			return Tools.can_fell(t, r)
 		"gather":
 			return Tools.can_gather(t)
 		"dig_out":
@@ -234,8 +262,13 @@ func _world_ways() -> void:
 			_way("plants/" + Plants.of_kind(kind), "world")
 	for c: Dictionary in Plants.CUSTOM:
 		_way("plants/" + c.id, "world")
+	# A kind without biomes lives anywhere, but one that only hatches or is born (no `count`, another's `young`).
+	var young := {}
 	for r: Dictionary in Content.records("creatures"):
-		if r.biomes.is_empty():
+		if r.young != "":
+			young[r.young] = true
+	for r: Dictionary in Content.records("creatures"):
+		if r.biomes.is_empty() and not (int(r.count) == 0 and young.has(r.id)):
 			_way("creatures/" + r.id, "world")
 
 
@@ -245,6 +278,13 @@ func _item_ways() -> void:
 	for id: String in Items.IDS:
 		if int(Items.get_item(id).get("pins", 0)) > 0:
 			cases.append("placed/" + id)
+	# Each item of a group a recipe takes any of (`any`) is of use to it.
+	for r: Dictionary in Content.records("recipes"):
+		for g: String in r.any:
+			for id: String in Items.in_group(g):
+				if not uses.has("items/" + id):
+					uses["items/" + id] = []
+				uses["items/" + id].append(["consumes", "recipes/" + r.id])
 	for id: String in Items.IDS:
 		var item := Items.get_item(id)
 		# Its use: pinned in a case on a wall (an item with `pins`, Placed.tap_pin).
@@ -293,6 +333,8 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 		for id: String in Content.named(r, ref[0]):
 			var to := "%s/%s" % [of, id]
 			match link:
+				"taps":
+					_way(to, spec.via, from, _with("taps"))
 				"gives":
 					_way(to, spec.via, from, [], spec.via)
 				"makes":
@@ -316,7 +358,7 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 				"rots":
 					_way(to, "spoil", from)
 				"ferments":
-					_way(to, "ferment", from, _brewer())
+					_way(to, "ferment", from, _with("brews"))
 				"hives":
 					_way(to, "hive", "placed/" + r.id)
 				"settles":
@@ -347,10 +389,11 @@ func _ref_ways(kind: String, ref: Array, first: int) -> void:
 				uses[to].append([spec.rel, from])
 
 
-## What ferments turns only in a store that brews (a fermenting barrel) set down.
-func _brewer() -> Array:
+## What a way takes that goes on only in a thing set down: the first item whose `field` is set (what ferments
+## turns in a store that `brews`, a tree's sap runs into a cup that `taps`).
+func _with(field: String) -> Array:
 	for r: Dictionary in Content.records("items"):
-		if r.get("brews", false):
+		if r.get(field):
 			return ["placed/" + r.id]
 	return []
 

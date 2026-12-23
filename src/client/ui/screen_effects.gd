@@ -10,13 +10,15 @@ extends "res://src/client/ui/kit/window.gd"
 ## `game` is the Main node.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const LevelUp := preload("res://src/client/ui/level_up.gd")
 
 ## The groups: icon, name and their effects. An effect is [kind, name, what]:
 ## "hold" a switch, `what` [owner, key, value] (owner "view", "air", "sky", "body", "fade": the HUD left alone);
 ## "once" a button, `what` the name of the method of this window that plays it;
-## "death" the death's looks (DeathFx.LOOKS), a button each, lit while shown.
+## "death" the death's looks (DeathFx.LOOKS), a button each, lit while shown;
+## "cards" how a collectible card of each grade is put together (CardMaking), a button each.
 const GROUPS := [
 	["moon_new", "[sfx_death]", [["death", "", null]]],
 	["person", "[sfx_body]", [
@@ -38,6 +40,7 @@ const GROUPS := [
 		["once", "[sfx_level_up]", "_level_up"], ["once", "[sfx_shake]", "_shake"],
 		["hold", "[sfx_menu_blur]", ["view", "menu_blur", true]],
 		["hold", "[sfx_idle_faded]", ["fade", "faded", true]], ["hold", "[sfx_idle_clock]", ["fade", "aod", true]]]],
+	["cards", "[sfx_card_made]", [["cards", "", null]]],
 ]
 ## The death's looks by name, in the order of DeathFx.LOOKS.
 const LOOK_NAMES := {
@@ -85,6 +88,8 @@ func _ready() -> void:
 			match e[0]:
 				"death":
 					_death_rows()
+				"cards":
+					_card_rows()
 				"hold":
 					var s := Kit.check(e[1])
 					s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -113,6 +118,24 @@ func _death_rows() -> void:
 		_looks[look] = b
 		grid.add_child(b)
 	_list.add_child(grid)
+
+
+## A card of each grade put together on the whole screen, any of them; the album stays as it is.
+func _card_rows() -> void:
+	var grid := GridContainer.new()
+	grid.columns = LOOKS_ROW
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	for g in Cards.GRADE_NAMES.size():
+		var b := Kit.button(Cards.GRADE_NAMES[g], make_card.bind(g))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+	_list.add_child(grid)
+
+
+func make_card(grade: int) -> void:
+	if not Cards.ALL.is_empty():
+		game.hud.show_card(Cards.ALL.pick_random().id, grade, 1)
 
 
 ## The effects played once, ONCE_ROW buttons a row.

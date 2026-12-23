@@ -1,7 +1,8 @@
 // Opens the exported web build in headless Chrome (software WebGL): as a desktop browser,
 // as a phone in landscape whose toolbar hides the bottom of the page, and as a phone
 // held upright opening a link to a server, then as an iPhone tapping a field there. Plays
-// a little in the first two, joins in the third, prints the browser console and a
+// a little in the first two, joins in the third, kills its page and sends the report of that
+// (GitHub's page is answered here, nothing leaves the machine), prints the browser console and a
 // screenshot of each as base64, and fails on
 // script, shader or WebGL errors or touch controls outside the visible screen. Software WebGL
 // draws a frame in a second or more and every input event waits for one, so the test sends
@@ -100,6 +101,8 @@ async function open(name, options, init, tapDpr, url = URL) {
     const setup = await waitFor('world setup shown', 'the world setup screen');
     if (setup) await tap(setup);
   } else if (menu) {
+    // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
+    await waitFor('the rest of the game is here', 'the rest of the game behind the menu');
     await page.keyboard.press('Enter');
     if (await waitFor('menu page single', 'the page «Одиночная игра»')) await page.keyboard.press('Enter');
   }
@@ -163,6 +166,18 @@ async function debug(page, log) {
   };
 }
 
+// The device's screen is kept on by `want`: the browser's 'lock', a 'film' or '' for nothing (tools/web_patch.py AWAKE).
+async function keptOn(name, page, want, when) {
+  const deadline = Date.now() + 30000;
+  const told = () => page.evaluate(() => [window.cloeverden_awake.by(), window.cloeverden_awake.line()]);
+  let [by, line] = await told();
+  while (by !== want && Date.now() < deadline) {
+    await page.waitForTimeout(500);
+    [by, line] = await told();
+  }
+  if (by !== want) errors.push(`${name}: ${when} the screen should be kept on by «${want || 'nothing'}»: ${line}`);
+}
+
 async function screenshot(name, page) {
   // A software-WebGL winter frame takes over 3 s, and the screenshot waits behind the
   // frames already queued: the default 30 s is not always enough.
@@ -172,7 +187,14 @@ async function screenshot(name, page) {
 
 // --- Desktop: keyboard and mouse -------------------------------------------------
 if (runs('desktop')) {
-  const { context, page, log, readCard } = await open('desktop', { viewport: { width: 1280, height: 720 } });
+  const { context, page, log, readCard } = await open('desktop', { viewport: { width: 1280, height: 720 } },
+    // The lock the browser gave last, for the test to let go of as the browser does of a hidden tab's.
+    () => {
+      const request = WakeLock.prototype.request;
+      WakeLock.prototype.request = function (type) {
+        return request.call(this, type).then((lock) => { window.smokeLock = lock; return lock; });
+      };
+    });
   // The walk and the dig fall into the dozen frames before the controls card comes, so waiting for it costs little.
   for (const key of ['KeyD', 'KeyS']) {
     await page.keyboard.down(key);
@@ -187,14 +209,21 @@ if (runs('desktop')) {
   await page.waitForTimeout(1000);
   await screenshot('desktop', page);
   // The tab hidden: the game goes quiet and stops under its pause menu (src/client/away.gd);
-  // shown again, the sound comes back.
+  // shown again, the sound comes back. The browser lets go of the screen with the tab, and the
+  // page asks it to keep it on again (tools/web_patch.py AWAKE).
   const seen = (state) => page.evaluate((s) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
     document.dispatchEvent(new Event('visibilitychange'));
+    if (s === 'hidden') window.smokeLock?.release();
   }, state);
+  await keptOn('desktop', page, 'lock', 'in the game');
   await seen('hidden');
+  await keptOn('desktop', page, '', 'in a hidden tab');
+  // Longer than the page waits to ask again for a lock let go of while it is looked at (a second).
+  await page.waitForTimeout(1500);
   await seen('visible');
   await page.waitForTimeout(1000);
+  await keptOn('desktop', page, 'lock', 'back in the game');
   for (const line of ['sent to the background: muted', 'the game paused while in the background', 'back from the background: sound on']) {
     if (!log.some((t) => t.includes(line))) errors.push(`desktop: a hidden tab did not log «${line}»`);
   }
@@ -208,13 +237,16 @@ if (runs('phone')) {
     'phone',
     { viewport: { width: 844, height: 390 }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true },
     // The page believes it is TOOLBAR px taller than what is visible, as some mobile
-    // browsers report while their toolbar is shown.
+    // browsers report while their toolbar is shown; and its browser cannot be asked to keep the
+    // screen on, so a film behind the game does (tools/web_patch.py AWAKE).
     `Object.defineProperty(window, 'innerHeight', { configurable: true,
-      get: () => document.documentElement.clientHeight + ${TOOLBAR} });`,
+      get: () => document.documentElement.clientHeight + ${TOOLBAR} });
+    delete Navigator.prototype.wakeLock;`,
     dpr,
     LIGHT,
   );
   await readCard();
+  await keptOn('phone', page, 'film', 'with no lock in the browser');
   const d0 = await debug(page, log);
   console.log(`phone layout: ${d0.line}`);
   const visibleBottom = (390 * dpr);
@@ -285,6 +317,92 @@ if (runs('phone')) {
   }
   await screenshot('phone', page);
   await context.close();
+}
+
+// What a page that stays silent tells of itself, for the log: how far it has loaded, what stands on it (the engine's page says
+// there what the browser lacks), whether it is given WebGL, what it has fetched and when.
+const stateOf = (page) => Promise.race([
+  page.evaluate(() => JSON.stringify({
+    ready: document.readyState,
+    says: document.body.innerText.slice(0, 300),
+    webgl: !!document.createElement('canvas').getContext('webgl2'),
+    fetched: performance.getEntriesByType('resource').map((r) => `${r.name.split('/').pop()} ${Math.round(r.startTime)}+${Math.round(r.duration)} ms`),
+  })).catch((e) => e.message),
+  new Promise((done) => { setTimeout(done, 10000, 'it does not answer'); }),
+]);
+
+// The page killed, as a phone kills one that takes too much memory, and the game opened again in its browser: the menu
+// offers the report of it (docs/systems/logs.md). What the keyboard writes stands in the report shown; «Отправить» copies
+// the whole of it and opens GitHub's page from the tap itself, which is answered here. The name and the server's address
+// of the run before (`page`, joining as «Тест») are in neither.
+async function reportAfterCrash(context, page, dpr) {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const sent = [];
+  await context.route(/^https:\/\/github\.com\//, (route) => {
+    sent.push(route.request().url());
+    return route.fulfill({ contentType: 'text/html', body: 'GitHub' });
+  });
+  const from = Date.now();
+  const died = page.waitForEvent('crash', { timeout: 20000 }).catch(() => null);
+  (await context.newCDPSession(page)).send('Page.crash').catch(() => {});
+  if (!(await died)) errors.push('report: the page was not killed');
+  await page.close().catch(() => {});
+  const closed = Date.now();
+  const again = await context.newPage();
+  const log = [];
+  again.on('console', (m) => {
+    log.push(m.text());
+    console.log(`[report console.${m.type()}] ${m.text()}`);
+    if (/SCRIPT ERROR|SHADER ERROR|Parse Error|Invalid call|Invalid access|Invalid get|Invalid set|GL_INVALID_OPERATION/.test(m.text())) errors.push(`report: ${m.text()}`);
+  });
+  again.on('pageerror', (e) => errors.push(`report: ${e.message}`));
+  await again.goto(LIGHT);
+  console.log(`[report] the page was killed and closed in ${closed - from} ms, opened again in ${Date.now() - closed} ms`);
+  const waitFor = async (prefix, what) => {
+    const deadline = Date.now() + 120000;
+    const line = () => log.find((t) => t.startsWith(prefix));
+    while (!line() && Date.now() < deadline) await again.waitForTimeout(500);
+    if (!line()) errors.push(`report: ${what} did not show within 120 s; the page: ${await stateOf(again)}`);
+    return line() || '';
+  };
+  const box = (line, key) => {
+    const r = (rectOf(line, key).match(/-?[\d.]+/g) || []).map((n) => Number(n) / dpr);
+    if (r.length !== 4) errors.push(`report: no ${key} in: ${line}`);
+    return r.length === 4 ? { x: r[0], y: r[1], width: r[2], height: r[3] } : null;
+  };
+  const tap = (b) => again.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  const button = box(await waitFor('main menu shown', 'the main menu after the crash'), 'report');
+  if (!button) return;
+  await tap(button);
+  const shown = await waitFor('report window shown', 'the report of the crash');
+  const [words, list, send] = ['words', 'list', 'send'].map((key) => box(shown, key));
+  if (!words || !list || !send) return;
+  await again.waitForTimeout(1500);
+  const before = (await again.screenshot({ clip: list })).toString('base64');
+  await tap(words);
+  await again.waitForTimeout(500);
+  await again.keyboard.type('Stood by the fire');
+  const until = Date.now() + 20000;
+  while (Date.now() < until && (await again.screenshot({ clip: list })).toString('base64') === before) await again.waitForTimeout(500);
+  if (Date.now() >= until) errors.push('report: the words typed do not stand in the report shown');
+  await screenshot('report', again);
+  const popup = context.waitForEvent('page', { timeout: 20000 }).catch(() => null);
+  await tap(send);
+  if (!(await popup)) errors.push("report: «Отправить» opened no page (a browser lets only the tap's own handler open one)");
+  await waitFor('report sent: copied true, GitHub\'s page opened true', 'the report copied and its page opened');
+  await again.bringToFront();
+  const whole = await again.evaluate(() => navigator.clipboard.readText()).catch((e) => `unread: ${e.message}`);
+  const link = decodeURIComponent(sent[0] || '');
+  console.log(`[report] the link: ${link}\n[report] the clipboard: ${whole}`);
+  if (sent.length !== 1 || !link.includes('/issues/new?template=crash.yml&title=Crash ')) errors.push(`report: not one new issue asked for: ${sent.join(' ')}`);
+  if (!whole.includes('What happened: Stood by the fire') || !whole.includes('## The last run') || !whole.includes('join screen shown')) {
+    errors.push('report: the clipboard has not the whole of it');
+  }
+  // The joining was refused, the menu stood there since: no loading hung.
+  if (/stopped loading|did not end/.test(`${link} ${whole}`)) errors.push('report: it tells of a loading that ended long before');
+  for (const secret of ['Тест', '127.0.0.1']) {
+    if (whole.includes(secret) || link.includes(secret)) errors.push(`report: it tells «${secret}» of the player`);
+  }
 }
 
 // --- Phone held upright, opening a link to a server --------------------------------
@@ -438,6 +556,7 @@ if (runs('upright')) {
     if (back && !log.some((t) => / failed: /.test(t))) errors.push('upright: the failed joining said nothing');
   }
   await screenshot('upright', page);
+  await reportAfterCrash(context, page, dpr);
   await context.close();
 
   // An iPhone opens the keyboard only for an input focused inside the touch's own handler:

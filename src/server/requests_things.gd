@@ -45,7 +45,10 @@ func _rule_things(kind: String, args: Array) -> Variant:
 				if e.is_empty() and not placed.at(args[0]).is_empty():
 					# Said, not left silent: the thing tapped stays where it stands.
 					who.nag("take", "[too_far]")
-				return not e.is_empty() and placed.take_up(who, e)
+				if e.is_empty() or not placed.take_up(who, e):
+					return false
+				_took(e)
+				return true
 		Protocol.PROP_MOVE:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT]) and args[2] >= 0 and args[2] < 4:
 				var e: Dictionary = _near(args[0])
@@ -91,6 +94,8 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.PROP_PLUCK:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
+				if not e.is_empty() and Placed.is_cup(e):
+					return placed.take_sap(who, e)
 				return not e.is_empty() and Placed.is_target(e) and placed.pluck(who, e)
 		Protocol.PIN_TAP:
 			if _fit(args, [TYPE_VECTOR3I]):

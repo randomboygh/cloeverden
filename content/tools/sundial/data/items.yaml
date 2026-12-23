@@ -11,4 +11,5 @@
   icon: sundial
   model: sundial
   prop: sundial
+  weathers: []
   sundial: true

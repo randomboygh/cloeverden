@@ -39,6 +39,8 @@ const INK := {
 	# Obsidian: its black glass and a lit edge; a flame of burning sulphur.
 	"O": "1c1828", "Q": "5e5884", "S": "c4c6ee",
 	"U": "2c56d6", "V": "6aaeff", "D": "e0f2ff",
+	# Mammoth ivory: a handle's shade, body and lit side.
+	"i": "9a7c56", "h": "dcc8a0", "H": "f8eed2",
 }
 const SHAPES := {
 	"axe": {
@@ -286,6 +288,48 @@ const SHAPES := {
 			".a.",
 		],
 		"carry": {"front": 7, "side": 1, "back": 1},
+	},
+	# A fish spear: a long pole of a branch, three barbed prongs of bone lashed to its end with cord.
+	"bone_leister": {
+		"up": [
+			"s.s.s",
+			"s.s.s",
+			"srsrs",
+			".srs.",
+			"..R..",
+			"..w..",
+			"..W..",
+			"..w..",
+			"..w..",
+			"..W..",
+			"..w..",
+			"..g..",
+			"..w..",
+			"..W..",
+		],
+		"diagonal": [
+			"......s..s",
+			".......ss.",
+			".....s.rrs",
+			"......srs.",
+			"......Rs..",
+			".....w....",
+			"....W.....",
+			"...w......",
+			"..w.......",
+			".g........",
+			"w.........",
+		],
+		"toward": [
+			".w.",
+			".g.",
+			".w.",
+			".W.",
+			"srs",
+			"s.s",
+		],
+		# Level from the side: its head is too wide to be carried up by the face.
+		"carry": {"front": 7, "side": 2, "back": 1},
 	},
 	"fishing_rod": {
 		"up": [
@@ -634,6 +678,11 @@ const RECOLOURED := {
 	"bronze_knife": ["flint_knife", {"A": "Z", "a": "z"}],
 	"iron_knife": ["flint_knife", {"A": "J", "a": "j"}],
 	"steel_knife": ["flint_knife", {"A": "Y", "a": "y"}],
+	"ivory_knife": ["flint_knife", {"A": "Y", "a": "y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_axe": ["axe", {"q": "X", "a": "y", "A": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_pickaxe": ["pickaxe", {"q": "X", "a": "y", "A": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_shovel": ["shovel", {"m": "X", "p": "y", "P": "Y", "d": "i", "w": "h", "W": "H", "g": "i"}],
+	"ivory_sword": ["sword", {"P": "Y", "p": "y", "d": "i", "w": "h", "W": "H", "g": "i"}],
 	"copper_sickle": ["sickle", {"A": "N", "a": "n"}],
 	"iron_sickle": ["sickle", {"A": "J", "a": "j"}],
 	"wooden_pickaxe": ["pickaxe", {"q": "R", "a": "m", "A": "p"}],
@@ -664,6 +713,18 @@ const RECOLOURED := {
 ## A shape's flags for a thing that the frames of its work draw themselves, each the name of
 ## the frame's drawing of it too (AimArt `bow`, MowArt `scythe`).
 const DRAWN := ["bow", "scythe"]
+
+
+## The ways a thing thrust before the body (player.yaml `thrust`, a fish spear) points in its four frames, by the direction
+## drawn: [the way (turned), how far up its length it is held]: held back, raised over the shoulder, thrust down as far out as
+## the arms go, lifted out. The bodies are those of other works, whose own ways are not a thrust's.
+const THRUST := {
+	"s": [[5, 3], [4, 5], [5, 2], [10, 3]],
+	"se": [[3, 3], [3, 5], [3, 4], [2, 4]],
+	"e": [[2, 4], [3, 5], [3, 3], [2, 4]],
+	"ne": [[1, 3], [1, 6], [1, 1], [1, 4]],
+	"n": [[0, 3], [0, 6], [1, 0], [1, 3]],
+}
 
 
 ## The sheet of tool `sprite` (a key of SHAPES or RECOLOURED) with the frames of work `anim` (a key
@@ -699,6 +760,10 @@ static func sheet(sprite: String, anim: String) -> Image:
 				for kind: String in DRAWN:
 					if shape.get(kind, false):
 						own = h.get(kind, {})
+				if anim == "thrust":
+					angle = THRUST[drawn][i - 1][0]
+					slide = THRUST[drawn][i - 1][1]
+					ccw = false
 			if angle < 0:
 				angle = shape.carry[view]
 				if hand == "left" and view != "side":

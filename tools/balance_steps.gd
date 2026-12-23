@@ -31,6 +31,8 @@ const ACTS := {"fell": "chop", "gather": "gather", "mow": "gather", "dig": "dig"
 const LESSONS := {"dig": "resources:stone", "chop": "resources:log", "gather": "resources:fiber", "build": "resources:dirt"}
 ## How many times a recipe is made in a row when other work comes between (`batch`).
 const TENS := 10
+## Seconds of real time a second of the 4-minute game day (Clock.DAY_LENGTH) lasts at the usual pace of the clock.
+const CLOCK := 10.0
 
 ## The skills of the one going.
 var skills := SkillSet.new()
@@ -43,9 +45,9 @@ var batch := TENS
 ## Every station stands and every tool lasts: the price of a building, not of the road to it.
 var equipped := false
 
-## What was spent: seconds of getting from the world, of making away from a fire and at one (a station with `fire`),
-## and of building; kilograms of the raw things used up.
-var spent := {"gather": 0.0, "craft": 0.0, "fire": 0.0, "build": 0.0, "raw": 0.0}
+## What was spent: seconds of getting from the world, of making and of building; seconds one slot of the stations that
+## work by themselves is busy (a kiln, a rack: `alone`, no work of the player's); kilograms of the raw things used up.
+var spent := {"gather": 0.0, "craft": 0.0, "alone": 0.0, "build": 0.0, "raw": 0.0}
 ## The tools worn out by class, in whole tools.
 var worn := {}
 ## How many times each recipe was made, by id, and each work of the hands was done (a swing), by role.
@@ -115,15 +117,21 @@ static func materials_of(r: Dictionary) -> Dictionary:
 	return out
 
 
+## The seconds of work with no skill that make `points` of skill `sk`: a point is a second of it, and for building `each` of
+## them a block, a swing of the blueprint (Plans.build).
+static func seconds_for(sk: Dictionary, points: float) -> float:
+	return points / sk.each * Plans.BUILD_SWING if sk.role == "build" else points
+
+
 ## Has the tools `ids` from the start.
 func give(ids: Array) -> void:
 	for id: String in ids:
 		_keep(id)
 
 
-## The seconds spent in all.
+## The seconds of work in all: not what the stations do by themselves.
 func seconds() -> float:
-	return spent.gather + spent.craft + spent.fire + spent.build
+	return spent.gather + spent.craft + spent.build
 
 
 ## Takes `n` of item `id` out of what is had, first got or made when there is less.
@@ -503,10 +511,14 @@ func _wear(t: Dictionary, n: float, role: String) -> void:
 			need(t.id, 1.0)
 
 
-## Recipe `r` is made, its materials already taken: the seconds and the points of Workshop.update.
+## Recipe `r` is made, its materials already taken: the seconds and the points of Workshop.update, or its share of a full
+## slot of a station that works by itself (Workshop.alone_days).
 func _make_once(r: Dictionary) -> void:
 	var role := Workshop.role_of(r)
-	spent["fire" if Items.get_item(r.at).get("fire", false) else "craft"] += r.time * skills.pace(role)
+	if Workshop.works_alone(r):
+		spent.alone += r.time * skills.pace(role) * Items.alone(r.at) * CLOCK / Workshop.times_a_slot(r)
+	else:
+		spent.craft += r.time * skills.pace(role)
 	skills.gain_recipe(role, r.id, Workshop.points_of(r))
 	_put(r.makes, r.count)
 	for a: Dictionary in r.also:
@@ -526,8 +538,8 @@ func _other_work() -> void:
 		skills.gain_recipe("craft", "other/%d" % i, 0.0)
 
 
-## A new block or thing set by the blueprint (Plans.build).
+## A new block or thing set by the blueprint (Plans.build): it teaches by the piece (WorldActions.building).
 func _lay() -> void:
-	skills.gain("build", Plans.BUILD_SWING)
+	skills.gain_each("build")
 	spent.build += Plans.BUILD_SWING * skills.pace("build")
 	swings["build"] = swings.get("build", 0) + 1

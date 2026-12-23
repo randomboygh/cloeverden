@@ -24,6 +24,10 @@ same.
   `LOOK` cells up and down the river falls). The way is kept by squares of `BLOCK` cells along the line, and a
   trace that comes to a kept square takes its way, so a river never turns back. The search runs `BUDGET_US`
   a frame, one river at a time; till it ends the river stands still (`budget_us` — more in tests and tools).
+  Where the river's noise is nearly flat (`delta_slope`: wide bends, where rivers meet) `side` is not told, so no current is and the
+  water stands; the middle line there is still told by `middle` (from the noise's own value and slope,
+  `LandLayout.river_slope`) and the way up by `rises` (from where the sea is nearer), for the fish that go up a river
+  ([wildlife/rules.md](wildlife/rules.md) «Runs up a river»).
 - `src/shared/world/land_layout.gd` — a chain of parts (each calls only itself and the parts before it;
   callers preload `land_layout.gd`, `WorldGen` extends it): `land_base.gd` (the settings' tables, the
   constants, the fields, the noises and hashes) ← `land_relief.gd` (`_window`, the lattice, `_relief`, ranges
@@ -362,6 +366,14 @@ SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `
   trees and `near_food` plants with food within 128 cells (all fields of the start's record, `content/core/data/starts.yaml`;
   the usual start is not judged by them). No such place: `start_missed`, the usual start. The setting changes no land. The
   body then stands on natural ground of the biome (`find_spawn(world, around, true)`), not only on grass.
+- «Start» of «New world» offers those the player has been in, and the usual start always. `src/client/game/known_biomes.gd`
+  (`KnownBiomes`) keeps them on the device in `user://biomes.json`, apart from the worlds, so that deleting a world closes
+  nothing: the HUD tells it the biome the player stands in (`visit`: on the surface, on a server too, not in the test
+  worlds); seen from afar is not enough. The worlds saved before it was kept (`old` in the file) say nothing of the kind, so
+  `src/client/ui/map_biomes.gd` (`MapBiomes`) looks through their maps, once, `BUDGET_US` a frame while «New world» is
+  open: the biome in the middle of every chunk the player saw themselves, as that world's generator and bundles lay it.
+  `KnownBiomes.start(settings)` is the start chosen, 0 while its biome is not known or its mod is off. The host's
+  `server.cfg` is not asked for any of this.
 - `start_look.gd` (`StartLook`, `look_round` → `start_look`) reads from the layout alone what lies near a start: the ways on foot
   to fresh water, clay, woods and food, the trees and the plants with food. The finder judges by it, «New world» shows it
   under its map, and `tools/start_check.gd` measures by it the starts of many seeds, kinds of world and biomes (a table;
@@ -401,7 +413,8 @@ record's warmth window. A column's moisture is never below 0.2 (`m` in `_cover_r
 0.4–1.0, nearness of water takes it down to 0.2), so windows drier than 0.2 are empty; the shares of biomes
 on the world's map — by a script over `gen.lay_out` with a step (like `tools/map.gd`). With `climate` 1 the
 mountain zone is relief biomes: the rocks of mountains in the warmth window of the biome `glacier` — a glacier
-(snow on slopes, ice in walls), open slopes up to `ALPINE_BELOW` levels under the line of rocks without a
+(snow on slopes, ice in walls, a mammoth's tusk in it now and then; what the tundras and the ice waste give:
+[interaction/hands.md](interaction/hands.md) «Deposits»), open slopes up to `ALPINE_BELOW` levels under the line of rocks without a
 forest in the window `alpine` — an alpine meadow; a dry channel in a land under snow (an icy waste) — snow,
 not sand. A relief record (`beach`, `swamp`…) with its own warmth or moisture window is its variant
 (`Biomes.VARIANTS`, `Biomes.relief`): with `climate` 1 a shore and a swamp in this window take it (a tropical

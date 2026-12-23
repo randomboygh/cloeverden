@@ -21,9 +21,11 @@ that the rules read as is.
   cycle that kept the whole world in memory after every exit or return to the menu; `start_wildlife(seed)`; `tick(delta)` = `step_clock` (time and the world's one weather; a desert
   feels its own, `Clock.felt`) → `step_players` (each character and its workshop, a
   frame up to `CATCH_UP` 1 s is counted whole, the body — in steps of 0.05 s; longer — the rest is lost; the sack of one who
-  died in it is looked after at once, `Sacks.fell`) →
+  died in it is looked after at once, `Sacks.fell`; the same seconds are added to `Clock.ran`, the seconds of play the
+  world has run in all, with nobody in it too, saved in `sky`: the craft queues of those away and the fires are told
+  the time by it, `AwayWork`; the balls roll and are kicked, `Balls.step`) →
   `step_things` (a placed light burns down, the fires, rain catchers and things of snow from their own lists,
-  `Placed.step`, `melt`; the beds and the chests near the players every time, the far ones a share at a time
+  `Placed.step`, `melt`; the sap runs into the cups on the trunks, `Taps.step`; the beds and the chests near the players every time, the far ones a share at a time
   with catch-up, `sweep.gd`, GAME-10; every `SACK_CHECK` 2 s `look_at_sacks`: the deaths' sacks whose day is up are gone, those
   nobody gets to go to dry ground, `sacks.gd`, [character/rules.md](character/rules.md)) → `step_wildlife` (the beasts on the players'
   screens are looked at — `look_from` by `Character.view_right` / `view_half`, a circle `Wildlife.NEAR`
@@ -95,12 +97,13 @@ the server inside the game ([network.md](network.md)). The «Testing» page writ
 reads its own part of `world.json`, single player (`save_game.gd`) and the server (`server_store.gd`,
 `server_main.gd`) call it. `to_saved(info, created, played, server)` gives the whole file (the world's seed,
 settings, bundles, numberings, the clock, things, land, plans, tamed animals, boats, ice holes, decay; on a
-server also `SERVER_PARTS`: teams and fights); a caller adds only its own keys (the server's `next_player`).
+server also `SERVER_PARTS`: teams, fights, the journal of who killed whom with the players' numbers in fights, and the start); a caller adds only its own keys (the server's `next_player`,
+both `own`, the number of the one whose world it is).
 `read_clock(clock, meta)` puts the clock back before the session is made (the first chunks show the saved
-season); `from_saved(meta, camp_at, server)` puts back the rest in the order the parts need (teams and land
-before things: a thing taken away tells the land), the old-save shim (`props`: the chest and campfire of a
-save from before placing), the old stairs of the demo and test worlds left out (`still_set`, [saving.md](saving.md)
-«Conversions of old saves») and the start camp of a new world. A new saved part of the session is added here
+season); `from_saved(meta, camp_at, server, own)` puts back the rest in the order the parts need (teams, which single
+player reads too for the rights on their land, and land before things: a thing taken away tells the land), the old-save
+shim (`props`: the chest and campfire of a save from before placing), the old stairs of the demo and test worlds left out
+(`still_set`, [saving.md](saving.md) «Conversions of old saves») and the start camp of a new world. A new saved part of the session is added here
 only.
 
 **Limits.** The player's body is moved by the client (`player.gd`), not the session: by decision 153 the
@@ -119,8 +122,8 @@ neither forgotten nor started twice, the zone made, the world the same to the bi
 stale after the tables changed, the generator let go with a task away; `making`: the player's zone, a step on a tiny budget and the job between calls, the stages
 around a zone in the order «its own chunk first», the accounting of work, a chunk whole, forgetting farther
 than `DROP` after leaving, no players — nothing to do; `saved`: a session saved comes back whole into a fresh
-one, the teams only on a server, a pre-placing save gets its chest back on both, a new world its camp; `old_stairs`:
-the old stairs of a demo or test world left out, a player's own and those of a changed chunk kept);
+one, the teams read alone too but written only by a server, a pre-placing save gets its chest back on both, a new world its
+camp; `old_stairs`: the old stairs of a demo or test world left out, a player's own and those of a changed chunk kept);
 `tests/save_test.gd` (the server node under the root
 and leaves with the scene); `tests/unit/body_test.gd` (the things' shapes read by the session from models
 match the models); `tests/unit/net_requests_test.gd` (copies through the loop).

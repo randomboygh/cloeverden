@@ -1,17 +1,24 @@
 extends RefCounted
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
 ## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
-## «Присоединиться» screen lists them), the name the player goes by and the keys servers gave
-## the player, by address, before a player was known by their device's key (PlayerKey, OldKeys).
+## «Присоединиться» screen lists them), what each last told of itself (facts) and what the cards of
+## servers last showed the player (seen), the players hidden in their worlds (hidden), the name the player goes by and the keys servers gave the player,
+## by address, before a player was known by their device's key (PlayerKey, OldKeys).
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const OldKeys := preload("res://src/shared/net/old_keys.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 
 ## The file; a test points it elsewhere.
 static var path := "user://servers.cfg"
 ## Servers kept in the list of recent ones, the newest first.
 const RECENT := 5
+## Servers whose card is remembered as seen (`seen`), longer than the recent ones.
+const SEEN := 32
+## Players hidden in one world (Hidden), and worlds that have any, kept at most: those hidden last.
+const HIDDEN := 100
+const HIDDEN_WORLDS := 32
 ## Letters of a name at most (the server cuts it there too).
 const NAME_MAX := 24
 
@@ -49,6 +56,8 @@ static func remember(url: String, title: String) -> void:
 	var all := recent_of(cfg)
 	for r: Dictionary in all.slice(RECENT):
 		cfg.erase_section_key("recent", r.url)
+		if cfg.has_section_key("facts", r.url):
+			cfg.erase_section_key("facts", r.url)
 	cfg.save(path)
 
 
@@ -74,7 +83,80 @@ static func forget(url: String) -> void:
 	var cfg := _read()
 	if cfg.has_section_key("recent", url):
 		cfg.erase_section_key("recent", url)
+		if cfg.has_section_key("facts", url):
+			cfg.erase_section_key("facts", url)
 		cfg.save(path)
+
+
+## What the server of `url` last told of its fights: {pvp (ServerFacts.MODES), newcomer (minutes)}, {} when it
+## never did (or a version of before kept none). Shown for a recent server till it answers anew.
+static func facts(url: String) -> Dictionary:
+	var v: Variant = _read().get_value("facts", url, [])
+	if not v is Array or v.size() != 2 or not v[0] is String or not v[0] in ServerFacts.MODES or not v[1] is int:
+		return {}
+	return {"pvp": v[0], "newcomer": v[1]}
+
+
+## Keeps what the server of `url` told of its fights, for one of the recent ones.
+static func set_facts(url: String, pvp: String, newcomer: int) -> void:
+	var cfg := _read()
+	if not cfg.has_section_key("recent", url) or not pvp in ServerFacts.MODES or facts(url) == {"pvp": pvp, "newcomer": newcomer}:
+		return
+	cfg.set_value("facts", url, [pvp, newcomer])
+	cfg.save(path)
+
+
+## What the card of the server of `url` last showed the player (ServerCard.stamp), "" when it never did: the card comes
+## again once it would say something else. One that says `now` word for word what a server at another address said, its
+## name too, counts as that one: a quick tunnel gives a server a new address at each start.
+static func seen(url: String, now := "") -> String:
+	var cfg := _read()
+	var was := str(cfg.get_value("seen", url, ""))
+	if was == "" and now != "" and cfg.has_section("seen"):
+		for other in cfg.get_section_keys("seen"):
+			if str(cfg.get_value("seen", other)) == now:
+				return now
+	return was
+
+
+## Keeps `what` as seen on the server of `url` ("" as never), the last SEEN of them.
+static func set_seen(url: String, what: String) -> void:
+	var cfg := _read()
+	if cfg.has_section_key("seen", url):
+		# The last one written stands last.
+		cfg.erase_section_key("seen", url)
+	if what != "":
+		cfg.set_value("seen", url, what)
+	var all := cfg.get_section_keys("seen") if cfg.has_section("seen") else PackedStringArray()
+	for i in all.size() - SEEN:
+		cfg.erase_section_key("seen", all[i])
+	cfg.save(path)
+
+
+## The players hidden in the world kept under `world` (Hidden): number → name, in the order they were hidden.
+static func hidden(world: String) -> Dictionary:
+	var v: Variant = _read().get_value("hidden", world, []) if world != "" else []
+	var out := {}
+	if v is Array:
+		for e: Variant in v:
+			if e is Array and e.size() == 2 and e[0] is int:
+				out[e[0]] = str(e[1])
+	return out
+
+
+## Keeps `names` (number → name) as the players hidden in world `world`, the last HIDDEN of them, as a list: a file sorts
+## the keys of a dictionary.
+static func set_hidden(world: String, names: Dictionary) -> void:
+	var cfg := _read()
+	if cfg.has_section_key("hidden", world):
+		# The last one written stands last.
+		cfg.erase_section_key("hidden", world)
+	if not names.is_empty():
+		cfg.set_value("hidden", world, names.keys().slice(-HIDDEN).map(func(id: int) -> Array: return [id, names[id]]))
+	var all := cfg.get_section_keys("hidden") if cfg.has_section("hidden") else PackedStringArray()
+	for i in all.size() - HIDDEN_WORLDS:
+		cfg.erase_section_key("hidden", all[i])
+	cfg.save(path)
 
 
 ## The name the player went by last time, "" before the first.

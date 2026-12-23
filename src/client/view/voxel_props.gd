@@ -33,6 +33,14 @@ static func prop(kind: String) -> VoxelModel:
 	return m
 
 
+## The model of a thing of prop `kind` with `n` things seen in it (its item's `fill_models`: a nest with its eggs,
+## `<model>_<n>`), its plain one when there is none.
+static func filled(kind: String, n: int) -> VoxelModel:
+	var item := Items.get_item(Items.with_prop(kind))
+	var m := of_item(item, false, "_%d" % n, item.get("placed_model", ""))
+	return m if m != null else prop(kind)
+
+
 ## Upright leaf model `m` (a door's, a window's) alike from both sides (user 2026-11-27: the
 ## back had no handle): its front half (south of the middle of its leaf, the layers along z
 ## holding a quarter of the voxels of the fullest one at least, and what stands before them:

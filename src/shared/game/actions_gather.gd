@@ -39,6 +39,8 @@ const SHAKEN_WAIT_MS := 1500
 var _settling := {}
 ## The beehives, whose bees pollinate the beds and fruit trees round them (Hives.pollen_at); null for none.
 var hives
+## The yard, which keeps the tame animals (Yard: fed and stroked by ActionsTame); null for none.
+var yard
 ## What is taken by themselves and how many ids are marked «Не подбирать» (Choices).
 const PICKUP_ALL := Choices.PICKUP_ALL
 const PICKUP_KNOWN := Choices.PICKUP_KNOWN
@@ -121,14 +123,20 @@ func chop(who, cell: Vector3i, power := 0) -> Dictionary:
 	if power <= 0 and not Tools.can_chop(t):
 		who.nag("tool", "[trees_are_chopped_with_an]")
 		return {}
-	if not _is_trunk(cell) or not _may(who, cell, "harvest") or not who.act("chop", "chop"):
+	if not _is_trunk(cell):
 		return {}
-	who.use_tool()
+	var struck: int = power if power > 0 else t.power
 	var col := Vector2i(cell.x, cell.z)
 	var s: Dictionary = Trees.SPECIES[world.trees[col]]
+	if too_hard(cell, struck):
+		who.nag("tool", Lang.line("[needs_this_or_better]", [s.title, Items.title(Tools.least_of("axe", int(s.hardness)))]))
+		return {}
+	if not _may(who, cell, "harvest") or not who.act("chop", "chop"):
+		return {}
+	who.use_tool()
 	# The axe decides the blow (its power against the tree's `hits`); the skill of chopping
 	# paces the swing, spares the stamina and now and then leaves one log more (fell).
-	var blow := _blow(who, "chop", power if power > 0 else t.power)
+	var blow := _blow(who, "chop", struck)
 	if not chops.has(col) and chops.size() >= CHOPS_KEPT:
 		_forget_chops()
 	chops[col] = chops.get(col, 0) + blow
@@ -144,6 +152,13 @@ func chop(who, cell: Vector3i, power := 0) -> Dictionary:
 	# The client feels it hit the ground (Vibration "tree").
 	done.felled = fell(who, cell)
 	return done
+
+
+## Whether the tree whose trunk holds `cell` is too hard for a blow of `power` (its species' `hardness`: nothing under
+## an iron axe takes mahogany, its stump and its wood lying in the forest either); a young tree is soft to any axe.
+func too_hard(cell: Vector3i, power: int) -> bool:
+	var i: int = world.trees.get(Vector2i(cell.x, cell.z), -1)
+	return i >= 0 and power < int(Trees.SPECIES[i].hardness) and not young_tree(cell)
 
 
 ## Whether the trunk holding `cell` is a young tree (a planted sapling grown small, see
@@ -329,7 +344,7 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 				if d[0] == Items.SACK:
 					# A sack nothing of which fits is left lying, or each pickup would take it
 					# and put it back (and the client redraw the chunk's drops).
-					if not _sack_fits(who.inventory, d[3]) or not may_take_sack(who, d):
+					if not _sack_fits(who, d) or not may_take_sack(who, d):
 						continue
 				else:
 					var id: String = Items.get_item(d[0]).get("id", d[0])
@@ -374,12 +389,24 @@ func may_take_sack(who, d: Array, tell := false) -> bool:
 	return not safe
 
 
-## Whether anything of sack `things` (its stacks) has room in bag `inv`.
-static func _sack_fits(inv, things: Array) -> bool:
-	for t: Array in things:
-		if inv.room_for(str(t[0])) > 0:
+## Whether anything of sack `d` has room in the bag of `who`, or on them (_worn_in).
+static func _sack_fits(who, d: Array) -> bool:
+	var worn := _worn_in(who, d)
+	for t: Array in d[3]:
+		var id := str(t[0])
+		if who.inventory.room_for(id) > 0 or worn.has(id) and not who.inventory.gear.has(Items.wear_on(id)):
 			return true
 	return false
+
+
+## The items `who` wore when they fell where sack `d` lies (Character.die, the rule «all»; its grave's `worn`):
+## taken back, they go straight onto their body. [] for another player's sack.
+static func _worn_in(who, d: Array) -> Array:
+	var g := _grave(d)
+	var id: Variant = who.get("id")
+	if not g.get("worn") is Array or int(g.get("by", 0)) not in [0, id if id is int else 0]:
+		return []
+	return g.worn.map(func(w: Variant) -> String: return Items.canon(str(w)))
 
 
 ## Whether things of `id` are taken by themselves in pickup `mode`.
@@ -436,11 +463,11 @@ func expire_sacks(now: float, players: Array, lying := []) -> Array:
 				world.take_drop(key, i)
 				for who in players:
 					_forget_sack(who, d[1])
-				# Whose the sack was and its time kept are not in what the cross says (Character.die).
+				# Whose the sack was, its time kept and what they wore are not in what the cross says (Character.die).
 				var grave := _grave(d).duplicate()
 				var by := int(grave.get("by", 0))
-				grave.erase("by")
-				grave.erase("safe")
+				for k: String in ["by", "safe", "worn"]:
+					grave.erase(k)
 				out.append([d[1], grave, by])
 				gone = true
 			elif (is_body(d) or washed(d)) and d.size() > 4 and (d[4] is float or d[4] is int) and d[4] <= now:
@@ -514,11 +541,17 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 	if d[0] == Items.SACK:
 		var rest := []
 		var moved := false
+		var worn := _worn_in(who, d)
 		for s: Array in d[3]:
+			if worn.has(s[0]) and who.inventory.put_on(s):
+				moved = true
+				continue
 			var got: int = who.inventory.add(s[0], s[1], s[2] if s.size() > 2 else 0, Inventory.held(s), Inventory.quality(s), Inventory.text_of(s))
 			moved = moved or got > 0
 			if got < s[1]:
 				rest.append([s[0], s[1] - got] + s.slice(2))
+		if moved and fights != null:
+			fights.took_from(who, int(_grave(d).get("by", 0)))
 		if rest.is_empty():
 			who.say("[things_taken_from_the_sack]")
 		elif moved:
@@ -538,6 +571,9 @@ func _take(who, d: Array, most := -1, tap := true) -> Array:
 	var text: String = str(d[3].get("text", "")).left(Inventory.TEXT_MOST) if d.size() > 3 and d[3] is Dictionary else ""
 	var id: String = Items.get_item(d[0]).get("id", d[0])
 	var got: int = who.give(id, n if most < 0 else mini(n, most), worn, q, text)
+	if got > 0 and washed(d) and float(Items.get_item(id).get("washes_up", 0.0)) > 0.0:
+		# A gift of the sea picked up on the shore.
+		did.emit(who, "found", id)
 	if got >= n:
 		return []
 	if got <= 0:

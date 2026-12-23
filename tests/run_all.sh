@@ -14,7 +14,8 @@
 # progress_metal and progress_other (the three parts of progress_test, see its --part),
 # progress_test (the whole way in one run), server_test, frame_test, frame_browser, and shaders_android and shaders_gl
 # (every shader drawn once, tools/shader_check.gd: on Android's renderer and on the browser's and the PC's). The last two
-# need a screen and Mesa's software drivers: apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri.
+# need a screen and Mesa's software drivers: apt-get install xvfb mesa-vulkan-drivers libgl1-mesa-dri, and spirv-tools
+# for the shaders' programs on Android's renderer to be looked over by Vulkan's rules.
 # A check that passes but takes more than 3/4 of its time limit is warned of (in GitHub
 # Actions as a warning on the run): split it or raise the limit before it times out.
 # GODOT=path/to/godot if it is not on PATH; LOGS=dir keeps each check's log there (CI
@@ -90,6 +91,18 @@ batch() {
 			start=$SECONDS
 			screen=()
 			[ -n "${drawn[$n]:-}" ] && screen=(xvfb-run -a -s "-screen 0 640x360x24")
+			if [ "$n" = shaders_android ]; then
+				if command -v spirv-val >/dev/null || [ -n "${GITHUB_ACTIONS:-}" ]; then
+					# Mesa writes each program it is given there (none it has kept from another run).
+					mkdir "$out/programs"
+					export MESA_SPIRV_DUMP_PATH="$out/programs" MESA_SHADER_CACHE_DISABLE=true
+				else
+					echo "shaders_android: no spirv-val (apt-get install spirv-tools): the programs are not looked over"
+				fi
+				# The engine with the shaders the APK gets (tools/android_patch.py): what is built here is what the phone builds.
+				python3 tools/android_patch.py "$(command -v "$godot")" "$out/godot" >"$out/$n.log" 2>&1 && godot=$out/godot \
+					|| { echo "1 $((SECONDS - start))" >"$out/$n.code"; exit; }
+			fi
 			# shellcheck disable=SC2086 # the arguments are words
 			XDG_DATA_HOME="$out/$n.data" "${screen[@]}" timeout "${limit[$n]}" "$godot" ${drawn[$n]:---headless} --path . \
 				--script "res://${script[$n]}" ${args[$n]:+-- ${args[$n]}} >"$out/$n.log" 2>&1

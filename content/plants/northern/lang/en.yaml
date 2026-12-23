@@ -1,0 +1,15 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/northern/bundle.yaml
+"[plants.northern.bundle]": "Northern fare"
+
+# content/plants/northern/data/items.yaml
+"[plants.items.golden_root_tea]": "Golden root tea"
+"[plants.items.golden_root_tea.about]": "A cup drives sleep off at once: good before a night on the road."
+"[plants.items.cloudberry_jam]": "Cloudberry jam"
+"[plants.items.cloudberry_jam.about]": "Amber berries boiled with honey. It eases a cold as a herbal tea does, and never spoils."
+
+# content/plants/northern/data/recipes.yaml
+"[plants.recipes.golden_root_tea]": "Golden root tea"
+"[plants.recipes.cloudberry_jam]": "Cloudberry jam"

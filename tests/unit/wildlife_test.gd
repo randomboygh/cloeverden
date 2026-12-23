@@ -124,6 +124,9 @@ func _test_wildlife() -> void:
 	_test_trophy_fish(w)
 	_test_climbers(w, person)
 	_test_biomes(w)
+	_test_coats(w)
+	_test_strays(w)
+	_test_escorts(w)
 	_test_shore(w)
 	_test_jostle(w)
 	_test_looked(w)
@@ -131,6 +134,7 @@ func _test_wildlife() -> void:
 	_test_hunting(w)
 	_test_fire(w)
 	_test_taming(w)
+	_test_whistle(w)
 	_test_trap(w)
 	_test_snare(w)
 	_test_net(w)
@@ -360,7 +364,8 @@ func _test_biomes(w: WorldData) -> void:
 	var lay := OneBiome.new()
 	life.gen = lay
 	lay.biome = Biomes.index("biomes:forest")
-	life.density = 1.0
+	# So many that a pack comes whatever the numbers drawn.
+	life.density = 6.0
 	life.start(2)
 	var wolves := life.count("animals:wolf")
 	lay.biome = Biomes.index("biomes:meadow")
@@ -369,6 +374,126 @@ func _test_biomes(w: WorldData) -> void:
 	life.start(2)
 	_check(wolves > 0 and life.count("animals:wolf") == 0 and life.count("animals:rabbit") > 0,
 		"wolves come to a forest and not a meadow, rabbits to a meadow (%d, %d)" % [wolves, life.count("animals:wolf")])
+
+
+## A wild one is of the first of its species' `breeds`, but for the shares of others its `wild_breeds` give the land it
+## comes to: wolves are white in the tundra, elsewhere grey, now and then black or brown; a wild hen is of the first.
+func _test_coats(w: WorldData) -> void:
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.rng.seed = 5
+	var lay := OneBiome.new()
+	# The coats of 400 of `kind` come to the biome `b`, by name.
+	var coats := func(kind: String, b: String) -> Dictionary:
+		lay.biome = Biomes.index(b)
+		var met := {}
+		for i in 400:
+			var coat: String = AiRules.SPECIES[kind].breeds[life._add(kind, Vector3(44.0, 3.0, 44.0)).tint]
+			met[coat] = met.get(coat, 0) + 1
+		life.animals.clear()
+		return met
+	_check(coats.call("animals:wolf", "biomes:tundra").get("white", 0) == 0, "with no layout of the land told a wolf is not white")
+	life.gen = lay
+	_check(coats.call("animals:wolf", "biomes:tundra") == {"white": 400}, "in the tundra every wolf is white")
+	var forest: Dictionary = coats.call("animals:wolf", "biomes:forest")
+	_check(forest.get("grey", 0) > 280 and forest.get("black", 0) > 20 and forest.get("brown", 0) > 20 and not forest.has("white"),
+		"in a forest most are grey, a few black or brown: %s" % [forest])
+	_check(coats.call("animals:hen", "biomes:jungle") == {"wild": 400}, "a wild hen is of the first of its breeds")
+	var white: Wildlife.Animal = life._add("animals:wolf", Vector3(44.0, 3.0, 44.0), 3)
+	_check(white.tint == 3, "one told its coat has it")
+
+
+## A kind with no number of its own that is another's mate goes with that one's wild flocks (AiRules.ESCORTS: a rooster
+## among the hens), one to a flock, following the same lead; none comes by itself, and none is thinned out for being there.
+func _test_escorts(w: WorldData) -> void:
+	var kinds := ["animals:hen", "animals:rooster"]
+	_check(AiRules.ESCORTS.get("animals:rooster", "") == "animals:hen" and not AiRules.ESCORTS.has("animals:hen"), "a rooster goes with the hens")
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	var person := Who.new()
+	person.position = Vector3(88.0, 6.0, 88.0) * WorldData.CELL
+	life.people = [person]
+	life.rng.seed = 5
+	life.density = 1.0
+	_check(is_equal_approx(life.wanted(kinds[1]) * 4.0, life.wanted(kinds[0])) and life.wanted(kinds[0]) > 0.0,
+		"as many are wanted as flocks (%.2f to %.2f)" % [life.wanted(kinds[1]), life.wanted(kinds[0])])
+	var bad := []
+	for i in 30:
+		life.animals.clear()
+		life._spawn_group(kinds[0], 1 << 20, Rect2i(16, 16, 40, 40), 0.0)
+		var hens := life.count(kinds[0])
+		var roosters: Array = life.animals.filter(func(a) -> bool: return a.kind == kinds[1])
+		if life.animals.is_empty():
+			continue
+		if hens + 1 != life.animals.size() or roosters.size() != 1 or life.animals.size() < 3 or life.animals.size() > 5 \
+				or roosters[0].lead != life.animals[0] or life.animals[0].kind != kinds[0]:
+			bad.append([hens, roosters.size()])
+	_check(bad.is_empty(), "each flock has one, and a hen leads it %s" % [bad])
+	life.animals.clear()
+	life._spawn_group(kinds[0], 2, Rect2i(16, 16, 40, 40), 0.0)
+	_check(life.animals.is_empty() or life.animals.size() == 2, "a flock made up to its number stays that size")
+	# Many of them settle: about one to a flock; looked at again none is let in or taken out for it.
+	life.animals.clear()
+	life._settled.clear()
+	life.density = 6.0
+	life.start(4)
+	var all := [life.count(kinds[0]), life.count(kinds[1])]
+	_check(all[1] > 5 and all[0] > all[1] * 2 and all[0] < all[1] * 4, "flocks settle with theirs (%s)" % [all])
+	for a in life.animals:
+		a.near = false
+	life._plan_refill()
+	life._refills = life._refills.filter(func(job: Array) -> bool: return job[0] == kinds[1])
+	# (More of them than flocks are wanted may have come by chance: those go, as of any kind.)
+	var want: float = life.wanted(kinds[1]) * life._refills[0][1]
+	for a in life.animals.duplicate():
+		if a.kind == kinds[1] and life.count(kinds[1]) > want:
+			life._remove(a)
+	var were := life.count(kinds[1])
+	life._refill_some(1 << 30)
+	_check(were > 5 and life.count(kinds[1]) == were, "a rooster is neither let in nor taken out by itself (%d of %d)" % [life.count(kinds[1]), were])
+
+
+## A species is met now and then in the biomes it `strays_to` too: the share `strays` of its number there, and of a far
+## trap's chance.
+func _test_strays(w: WorldData) -> void:
+	var kind := "animals:rabbit"
+	var was: Dictionary = AiRules.SPECIES[kind]
+	AiRules.SPECIES[kind] = was.merged({"biomes": ["biomes:forest"], "strays_to": ["biomes:meadow"], "strays": 0.25}, true)
+	var spec: Dictionary = AiRules.SPECIES[kind]
+	var share := func(b: String) -> float: return Wildlife.lives_in(spec, Biomes.index(b))
+	_check(share.call("biomes:forest") == 1.0 and share.call("biomes:meadow") == 0.25 and share.call("biomes:desert") == 0.0
+		and Wildlife.lives_in(spec, Biomes.NONE) == 0.0 and Wildlife.lives_in(was.merged({"biomes": []}, true), Biomes.NONE) == 1.0,
+		"a kind lives whole in its biomes, a share of it where it strays to, none elsewhere")
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	var person := Who.new()
+	person.position = Vector3(88.0, 6.0, 88.0) * WorldData.CELL
+	life.people = [person]
+	var lay := OneBiome.new()
+	life.gen = lay
+	life.density = 20.0
+	var met := {}
+	for b: String in ["biomes:forest", "biomes:meadow", "biomes:desert"]:
+		lay.biome = Biomes.index(b)
+		life.animals.clear()
+		life._settled.clear()
+		life.start(2)
+		met[b] = life.count(kind)
+	_check(met["biomes:forest"] > 50 and met["biomes:desert"] == 0 and absf(met["biomes:meadow"] / float(met["biomes:forest"]) - 0.25) < 0.1,
+		"as many come: %s" % [met])
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	var chances := {}
+	for b: String in met:
+		lay.biome = Biomes.index(b)
+		actions._trap_biome.clear()
+		chances[b] = actions.far_catch_chance(kind, {"cell": Vector3i(20, 6, 20), "item": "tools:trap", "turn": 0}, 0.1)
+	_check(chances["biomes:forest"] > 0.0 and absf(chances["biomes:meadow"] / chances["biomes:forest"] - 0.25) < 0.01 and chances["biomes:desert"] == 0.0,
+		"and a far trap there catches so much the less: %s" % [chances])
+	AiRules.SPECIES[kind] = was
 
 
 ## A layout that knows the biomes the chunks keep.
@@ -450,9 +575,9 @@ func _test_swimmers(w: WorldData) -> void:
 	life.clock = Clock.new()
 	life.clock.time_of_day = 0.5
 	life.people = [Who.new()]
-	# The animals that come round the person meanwhile (perches into this pond, frogs on its
-	# bank) are drawn from the numbers, unseeded a new draw each run: the check failed CI once
-	# (2026-11-14) and passed on a rerun. Seeded, the swim is the same each run.
+	# No others: a perch let into this pond meanwhile, a frog on its bank would push this one off its line (CI
+	# 2026-11-14; a new species moves the numbers the others are drawn by, so a seed alone does not keep them out).
+	life.density = 0.0
 	life.rng.seed = 11
 	var at := Vector3(px + 3.0, 0.0, pz + 3.0) * WorldData.CELL
 	var top := (5.0 + WorldData.WATER_TOP) * WorldData.CELL
@@ -484,28 +609,33 @@ func _test_swimmers(w: WorldData) -> void:
 		life.update(0.05)
 	_check(is_equal_approx(fish.pos.y, top - Wildlife.DIP * WorldData.CELL) and fish.pos.x < at.x + side * WorldData.CELL - 1.0,
 		"a perch comes up again under the surface (%v)" % fish.pos)
-	life.animals.clear()
 	life.people = [Who.new()]
 	# In the middle of the world, so all the square they come on is made.
 	life.people[0].position = Vector3(88.0, 6.0, 88.0) * WorldData.CELL
 	# The fish's count lives on the water (FISH_WATER_CHUNKS), not thinned by DENSITY: a
 	# pond of 40 × 40 units has some tens of them, every one in the water (the user's four
-	# waters had none, 2026-11-27, when the count of the square went to its land).
-	life._settled.clear()
-	life.start(5)
+	# waters had none, 2026-11-27, when the count of the square went to its land). Drawn
+	# DRAWS times over: a kind that comes in schools may miss the pond in one draw (1 of 75
+	# such draws has less than half of the fish, whichever species there are).
+	const DRAWS := 5
+	life.density = Wildlife.DENSITY
 	var fishes := 0
 	var wet := true
 	var want := 0.0
-	for key: Vector2i in life._settled:
-		for kind: String in life._settled[key]:
-			if Wildlife.under_ice_swimmer(AiRules.SPECIES[kind]):
-				want += life._settled[key][kind] * life.wanted(kind)
-	for a in life.animals:
-		if Wildlife.under_ice_swimmer(AiRules.SPECIES[a.kind]):
-			fishes += 1
-			wet = wet and w.get_cell(floori(a.pos.x / WorldData.CELL), 5, floori(a.pos.z / WorldData.CELL)) == Mat.WATER
-	_check(want > 30.0 and fishes > want * 0.5 and fishes < want * 1.6 and wet,
-		"fish come into the pond, as many as its water holds, all in it (%d of about %d)" % [fishes, roundi(want)])
+	for draw in DRAWS:
+		life.animals.clear()
+		life._settled.clear()
+		life.start(5 + draw)
+		for key: Vector2i in life._settled:
+			for kind: String in life._settled[key]:
+				if Wildlife.under_ice_swimmer(AiRules.SPECIES[kind]):
+					want += life._settled[key][kind] * life.wanted(kind)
+		for a in life.animals:
+			if Wildlife.under_ice_swimmer(AiRules.SPECIES[a.kind]):
+				fishes += 1
+				wet = wet and w.get_cell(floori(a.pos.x / WorldData.CELL), 5, floori(a.pos.z / WorldData.CELL)) == Mat.WATER
+	_check(want > 30.0 * DRAWS and fishes > want * 0.5 and fishes < want * 1.6 and wet,
+		"fish come into the pond, as many as its water holds, all in it (%d of about %d in %d draws)" % [fishes, roundi(want), DRAWS])
 	for z in range(pz, pz + side):
 		for x in range(px, px + side):
 			w.set_cell(x, 3, z, Mat.AIR)
@@ -1481,6 +1611,69 @@ func _test_taming(w: WorldData) -> void:
 	_check(not hare.gone, "a tame hare is not thinned out")
 
 
+## A whistle (ActionsTame.whistle, the gesture that `calls`): one's own animals that hear it and wait get up and come; not one
+## out of its species' `whistle_reach`, on her eggs, shut in, a teammate's or a wild one. Another, once none waits, leaves
+## those at hand here; one within the whistle going on does nothing.
+func _test_whistle(w: WorldData) -> void:
+	var life := Wildlife.new()
+	life.world = w
+	_alone(life)
+	life.clock = Clock.new()
+	life.clock.time_of_day = 0.5
+	var who := Owner.new()
+	who.position = Vector3(60.0, 6.0, 60.0) * WorldData.CELL
+	who.position.y = life.ground(who.position.x, who.position.z)
+	life.people = [who]
+	var actions := WorldActions.new(w, life.clock, Rules.new())
+	actions.wildlife = life
+	var kind := "animals:rabbit"
+	var reach: float = AiRules.SPECIES[kind].whistle_reach * WorldData.CELL
+	_check(reach > 12.0, "a whistle is heard farther than a word (%.0f units)" % reach)
+	actions.whistle(who, 1.0)
+	_check(who.said.is_empty(), "one with no animals whistles to no one")
+	var tame := func(off: float, owner := 5) -> Wildlife.Animal:
+		var a := _animal(life, kind, who.position + Vector3(off, 0.0, 0.0))
+		a.owner = owner
+		a.stay = a.pos if owner >= 0 else Vector3.INF
+		return a
+	var near: Wildlife.Animal = tame.call(reach - 1.0)
+	var far: Wildlife.Animal = tame.call(reach + 1.0)
+	var sits: Wildlife.Animal = tame.call(2.0)
+	sits.brood = Vector3i(1, 2, 3)
+	var theirs: Wildlife.Animal = tame.call(3.0, 6)
+	var wild: Wildlife.Animal = tame.call(4.0, -1)
+	var shut: Wildlife.Animal = tame.call(5.0)
+	life.house(shut, Vector3i(70, 6, 60))
+	actions.whistle(who, 2.0)
+	_check(near.stay == near.pos and who.said.is_empty(), "a whistle within the one going on is none")
+	who.vitals.asleep = true
+	actions.whistle(who, 5.0)
+	who.vitals.asleep = false
+	_check(near.stay == near.pos and who.said.is_empty(), "nor does one asleep whistle")
+	actions.whistle(who, 10.0)
+	_check(not near.stay.is_finite() and far.stay == far.pos and sits.stay == sits.pos and sits.brood != null and theirs.stay == theirs.pos
+		and wild.owner == -1 and shut.stay.is_finite() and shut in life.housed, "one's own that hears it comes, no other")
+	_check(who.said == [Lang.f("[come_to_the_whistle]", [1])], "and it is said how many: %s" % [who.said])
+	actions.whistle(who, 20.0)
+	_check(not near.stay.is_finite() and who.said[-1] == Lang.f("[come_to_the_whistle]", [1]), "one still on its way is called again, not left there")
+	near.pos = who.position + Vector3(1.5, 0.0, 0.0)
+	actions.whistle(who, 30.0)
+	_check(near.stay == near.pos and far.stay == far.pos and who.said[-1] == Lang.f("[wait_here_n]", [1]), "with all of them here a whistle leaves them here")
+	actions.whistle(who, 40.0)
+	_check(not near.stay.is_finite(), "and the next calls them again")
+	near.pos = far.pos
+	near.stay = near.pos
+	actions.whistle(who, 50.0)
+	_check(near.stay == near.pos and who.said[-1] == Lang.t("[none_hears_the_whistle]"), "too far for any of them, it is said that none hears")
+	var hears: Dictionary = AiRules.SPECIES[kind]
+	AiRules.SPECIES[kind] = hears.merged({"whistle_reach": 0}, true)
+	near.pos = who.position + Vector3(1.0, 0.0, 0.0)
+	near.stay = near.pos
+	actions.whistle(who, 60.0)
+	_check(near.stay == near.pos, "a species that heeds no whistle stays where it was told")
+	AiRules.SPECIES[kind] = hears
+
+
 ## A trap far from every player (ActionsTame.step_far_traps): with no animal about, its
 ## bait still catches a hare by chance over the days of the clock, on the ground of a
 ## hare's biome only, and not while a player is near or the trap is empty or full.
@@ -1510,7 +1703,7 @@ func _test_far_trap(life: Wildlife, actions: WorldActions, trap: Dictionary, who
 		"a full far trap catches no other")
 	trap.items.remove("tools:live_rabbit", 1)
 	var b: int = life.world.biome_at(trap.cell.x, trap.cell.z)
-	var lives: bool = spec.biomes.is_empty() or (b != Biomes.NONE and Biomes.IDS[b] in spec.biomes)
+	var lives := Wildlife.lives_in(spec, b) > 0.0
 	_check(is_equal_approx(actions.far_catch_chance(kind, trap, 1.0), (1.0 - exp(-1.0 / spec.trap_days)) if lives else 0.0),
 		"the chance over a day is the hare's trap_days one where hares live, none elsewhere")
 	if not lives:
@@ -2139,7 +2332,10 @@ func _test_ponds(w: WorldData) -> void:
 	life.clock.day += 4
 	actions.step_ponds(WorldActions.POND_EVERY)
 	_check(life.animals.size() == 4, "but no more than one fish to four cells of water")
+	# The one before the net, the others off in the far corner.
 	var f = life.animals[0]
+	for o in life.animals:
+		o.pos = Vector3(px + 3.5, f.pos.y / WorldData.CELL, pz + 0.5) * WorldData.CELL
 	f.pos = who.position + Vector3(0.0, -0.6, -0.8)
 	who.item = "animals:cord_net"
 	actions.net_swing(who)

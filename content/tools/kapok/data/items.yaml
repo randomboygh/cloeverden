@@ -1,0 +1,28 @@
+# Items of the "Kapok" bundle of the "Tools and crafting" mod (backlog 2х item 3): what the fluff of a ceiba's pods stuffs
+# ("Plants", the "Jungle trees" bundle). Fields are as for the core items (content/core/data/items.yaml).
+- id: feather_bed
+  title: "[tools.items.feather_bed]"
+  description: "[tools.items.feather_bed.about]"
+  weight: 4.0
+  stack: 1
+  icon: feather_bed
+  model: feather_bed
+  cloth: ["#c0d4ff", "#6a8ad8", "#3c5aac"]
+  model_cloth: ["#446b93", "#4d77a5", "#3f6288"]
+  prop: feather_bed
+  weathers: []
+  furniture: true
+  bedding: 3.0
+# Worn, it holds the body up in the water (`buoys`): it floats higher, swimming takes that share less of the strength, and
+# with none left it does not drown.
+- id: swim_vest
+  title: "[tools.items.swim_vest]"
+  description: "[tools.items.swim_vest.about]"
+  weight: 0.6
+  stack: 1
+  icon: swim_vest
+  wear_on: body
+  look: swim_vest
+  cloth: ["#f8b265", "#e08243", "#a4512e"]
+  warmth: 1
+  buoys: 0.75

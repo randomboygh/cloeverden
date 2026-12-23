@@ -18,13 +18,19 @@ const Shots := preload("res://tools/shot/shots.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Places := preload("res://tools/shot/places.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 
@@ -40,13 +46,22 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Grass := preload("res://src/shared/world/grass.gd")
+const ServerAsker := preload("res://src/client/net/server_asker.gd")
+const ServerFacts := preload("res://src/shared/net/server_facts.gd")
 const CELL := 0.5
 const TEST_SAVES := "user://shot_ground"
 ## Saves of the world a shot names by `world` ([seed, settings]: a user's spot from
 ## «Данные для теста»), made anew each run.
 const WORLD_SAVES := "user://shot_world"
+## The servers made up for «Присоединиться» (_fake_servers, _servers_answer): [address, name, players, the most of
+## them, a password asked, how players fight there, minutes a newcomer is safe].
+const SERVERS := [["ws://192.168.1.20:7777", "Дача", 2, 8, false, "land", 120],
+	["wss://quiet-river-lamp.trycloudflare.com", "У Миши", 0, 4, false, "off", 120],
+	["wss://north-pines-water.trycloudflare.com", "Cloeverden", 12, 32, true, "all", 0]]
 ## The works kept on the device as the shots of the editors have them: the presets, none of the player's.
 const SHOT_WORKS := "user://shot_works.json"
+## The biomes the player has been in as the shots of «Новая игра» have them (_know_biomes).
+const SHOT_BIOMES := "user://shot_biomes.json"
 
 var main: Node
 ## What stops a body, drawn for the shot (`collide`, _draw_collision).
@@ -106,16 +121,77 @@ func _fake_saves() -> void:
 	main.settings.values.favorite_worlds = main.WorldStore.world_dir(777, worlds[2][1]).get_file()
 
 
-## Servers joined lately made up for «Присоединиться», in a file of their own.
+## Number `n` a shot names a player by: 0 is the one played, in the world by a number of their own (OwnPlayer).
+func _number(n: int) -> int:
+	return main.link.my_id(0) if n == 0 else n
+
+
+## The world played now with a character of the player's own in its folder (OwnPlayer): single player's; with `two` a
+## server's of it as well, found by a key a server gave once.
+func _fake_own(two: bool) -> void:
+	_fake_saves()
+	var list = main.link.ServerList
+	list.path = "user://shot_servers.cfg"
+	list.set_player_name("Аня")
+	var cfg := ConfigFile.new()
+	cfg.load(list.path)
+	cfg.set_value("keys", "ws://127.0.0.1:7777", "0".repeat(32))
+	cfg.save(list.path)
+	var store = main.WorldStore.new(main.WorldStore.world_dir(main.world_seed, main.world_options))
+	store.write_json("players/local.json", _fake_record({"hair": "ponytail", "hair_colour": 4, "skin": 1, "face": "freckles"},
+		{"head": "tools:hood", "body": "tools:linen_shirt", "legs": "tools:linen_trousers", "feet": "tools:fur_boots"},
+		38, 1.3, 13, _ago(40 * 60)))
+	var file := "players/%s.json" % "0".repeat(32).sha256_text().left(32)
+	DirAccess.remove_absolute(store.dir + "/" + file)
+	if two:
+		var server := _fake_record({"hair": "short", "hair_colour": 2, "skin": 1}, {"legs": "tools:linen_trousers"}, 9, 9.6, 5,
+			_ago(16 * 86400))
+		server.id = 1
+		server.name = "Аня"
+		store.write_json(file, server)
+
+
+## A character's record made up: its looks, clothes ({slot: item}), the levels its skills have together, the world's time it
+## was born at, the cells of its bag taken and when it was saved.
+func _fake_record(looks: Dictionary, gear: Dictionary, levels: int, born: float, things: int, saved: String) -> Dictionary:
+	var skills := SkillSet.new()
+	while skills.total() < levels:
+		for role: String in ["gather", "chop", "dig", "craft"]:
+			if skills.total() < levels:
+				skills.gain(role, 40.0)
+	var filled := Inventory.new()
+	for i in things:
+		filled.add(Items.IDS[i * 7], 1)
+	var bag := filled.to_dict()
+	bag.gear = gear
+	return {"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0], "saved": saved, "inventory": bag,
+		"skills": skills.to_dict(), "character": {"born": born, "looks": looks}}
+
+
+## The servers of SERVERS joined lately, for «Присоединиться», in a file of their own.
 func _fake_servers() -> void:
 	var list = main.link.ServerList
 	list.path = "user://shot_servers.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	list.set_player_name("Аня")
-	for i in 3:
-		var s: Array = [["ws://192.168.1.20:7777", "Дача"], ["wss://quiet-river-lamp.trycloudflare.com", "У Миши"],
-			["wss://north-pines-water.trycloudflare.com", "Cloeverden"]][i]
-		list.remember(s[0], "key", s[1])
+	for s: Array in SERVERS:
+		list.remember(s[0], s[1])
+
+
+## The servers made up answer «Присоединиться» `join` what they are (ServerAsker), all but the ones in `silent`
+## (indices); nobody is asked for real.
+func _servers_answer(join: Control, silent: Array) -> void:
+	join._asker.close()
+	for i in SERVERS.size():
+		var s: Array = SERVERS[i]
+		var a := ServerAsker.Ask.new()
+		a.ended = INF
+		a.state = ServerAsker.SILENT if i in silent else ServerAsker.TOLD
+		if i not in silent:
+			a.facts = ServerFacts.read(ServerFacts.of(s[1], s[2], s[3], s[4], s[5], s[6]))
+		join._asker._asks[s[0]] = a
+	join._tell_rows()
+	join._tell_about()
 
 
 ## By the spawn: a workbench and a kiln set down in front of the player, what the first
@@ -202,12 +278,14 @@ func _fake_team(main: Node, what: String) -> void:
 		return
 	if what == "away" and not away_people.is_empty():
 		# The others the shot names (`away`), each where it says, dressed and in looks of their own, sitting or standing
-		# (`state`, "sit"), facing `facing` [x, z], not looking at the game for `why` since `ago` seconds ("" looks).
+		# (`state`, "sit"), facing `facing` [x, z], not looking at the game for `why` since `ago` seconds ("" looks), with
+		# `hands` ([right, left]) in them.
 		for i in away_people.size():
 			var o: Array = away_people[i]
 			var face: Array = o[7] if o.size() > 7 else [0, 1]
 			people.append([10 + i, str(o[5]), at + Vector3(float(o[2][0]), 0.0, float(o[2][1])) * CELL,
-				Vector2i(int(face[0]), int(face[1])), ["", ""], 0, false, false, true, "", 0.0, 0, Vector3.INF, o[3], false,
+				Vector2i(int(face[0]), int(face[1])), o[8] if o.size() > 8 else ["", ""], 0, false, false, true, "", 0.0, 0,
+				Vector3.INF, o[3], false,
 				Vector3.INF, "", str(o[6]) if o.size() > 6 else "", o[4]])
 		main.others.take_people(people)
 		for i in away_people.size():
@@ -758,7 +836,8 @@ func _place_birds() -> void:
 
 
 ## On the server a shot started: `host_players` come in (accounts with no game behind them), the ones of
-## `host_away` were let cheat and are gone; then the commands of its host, `host_commands`.
+## `host_away` were let cheat and are gone; the first two have fought each other with `host_fights`; then the commands of
+## its host, `host_commands`.
 func _people_of_host(shot: Dictionary) -> void:
 	var net = main.link.hosted.server
 	for n: String in shot.get("host_players", []):
@@ -768,8 +847,28 @@ func _people_of_host(shot: Dictionary) -> void:
 		a.left_at = INF
 	for n: String in shot.get("host_away", []):
 		net.access.cheaters["h:" + n] = n
+	if shot.get("host_fights", false):
+		_fill_fights(main.link.hosted.session.fight_log, net.players())
 	for line: String in shot.get("host_commands", []):
 		main.link.hosted.command(line)
+
+
+## A journal of fights (FightLog) for the tab «Бои»: the first of accounts `people` killed the second three times in a row,
+## another who is gone fell in a fight with them; the numbers of that one are out of the ordinary.
+func _fill_fights(kept, people: Array) -> void:
+	var now: int = kept.unix()
+	var a: Array = [people[0].id, people[0].name]
+	var b: Array = [people[1].id, people[1].name]
+	var gone := [90, "Сергей_2008"]
+	for r: Array in [[a, 4, 1, 41, 14, 3, 1, 90.0, 19000.0], [b, 0, 3, 12, 14, 2, 0, 60.0, 15000.0], [gone, 1, 1, 27, 2, 214, 38, 900.0, 8300.0]]:
+		for i in kept.COUNTS.size():
+			kept.note(r[0][0], r[0][1], kept.COUNTS[i], r[1 + i])
+		kept.note(r[0][0], r[0][1], "work", r[7])
+		kept.note(r[0][0], r[0][1], "time", r[8])
+	for d: Array in [[90000, gone, a, "tools:iron_sword", "", "Лесные", 1, 0], [4000, a, gone, "tools:wooden_bow", "fall", "", 1, 0],
+			[1500, a, b, "tools:copper_sword", "", b[1], 1, 0], [1140, a, b, "", "", b[1], 2, 360], [780, a, b, "tools:copper_sword", "", "", 3, 720]]:
+		kept.deaths.append({"at": now - d[0], "by": d[1][0], "who": d[1][1], "to": d[2][0], "whom": d[2][1], "item": d[3], "cause": d[4],
+			"x": 120 + d[0] % 90, "z": -40, "land": d[5], "n": d[6], "from": now - d[0] - d[7]})
 
 
 ## As if on a server (shot key `on_server`): "host" of one made here for real (its players and commands as

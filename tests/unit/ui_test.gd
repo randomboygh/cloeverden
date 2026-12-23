@@ -16,6 +16,9 @@ const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const FactChips := preload("res://src/client/ui/fact_chips.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
+const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
@@ -24,8 +27,13 @@ const ButtonLines := preload("res://src/client/ui/button_lines.gd")
 const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
+const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
+const StateButton := preload("res://src/client/ui/kit/state_button.gd")
+const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const AskCard := preload("res://src/client/ui/kit/ask_card.gd")
-const PatchBox := preload("res://src/client/common/patch_box.gd")
+const GlintLines := preload("res://src/client/common/glint_lines.gd")
+const UiLight := preload("res://src/client/common/ui_light.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
 const Hud := preload("res://src/client/ui/hud.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
@@ -54,6 +62,7 @@ const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
+const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
@@ -86,17 +95,25 @@ func run() -> void:
 	_test_window()
 	_test_large_interface()
 	_test_button_lines()
+	_test_two_lines()
 	_test_scroll_keep()
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_ground_chips()
 	_test_strip_blinks()
+	_test_narrow_digits()
 	_test_vitals()
+	_test_fact_chips()
 	_test_quick_choice()
 	_test_hand_tools()
 	_test_hold_list()
+	_test_hold_button()
+	_test_state_button()
+	_test_fold_strip()
+	_test_notch_panel()
 	_test_ask_card()
-	_test_one_streak()
+	_test_glint_lines()
 	_test_ask_list()
 	_test_duel_things()
 	_test_gallery()
@@ -107,6 +124,7 @@ func run() -> void:
 	_test_pc_scales()
 	_test_saved_size()
 	_test_kept_test_switches()
+	_test_bag_switches_kept()
 	_test_simple_mode()
 	_test_floating_stick()
 	_test_hud_fade()
@@ -133,6 +151,7 @@ func run() -> void:
 	_test_last_log_errors()
 	_test_start_kept()
 	_test_start_alone()
+	_test_script_order()
 	_test_leftovers()
 	_test_touch_guard()
 	_test_field_on_lift()
@@ -148,12 +167,13 @@ func run() -> void:
 	_test_bench_fire()
 	_test_bench_wildfire()
 	_test_bench_switches()
+	_test_freezes_kept()
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
+## The most lines the menu's own scene may compile (some 24 700 of the game's 210 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 27000
+const START_LINES := 25500
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -173,6 +193,16 @@ func _test_start_alone() -> void:
 			ways.append(m.get_string(1))
 	_check(loaded.size() > 60 and lines < START_LINES, "the menu's own scene compiles %d scripts, %d lines: under %d" % [
 		loaded.size(), lines, START_LINES])
+	# An icon of the other table would have the menu read all of them.
+	var drawn := RegEx.create_from_string("(?:UiStyle\\.icon|Kit\\.icon_button|Kit\\.section|Kit\\.picture)\\(\"([a-z0-9_]+)\"")
+	var other := {}
+	var icons := 0
+	for path: String in loaded:
+		for m in drawn.search_all(loaded[path]):
+			icons += 1
+			if not UiStyle.ICONS.has(m.get_string(1)):
+				other["%s: %s" % [path.get_file(), m.get_string(1)]] = true
+	_check(icons >= 2 and other.is_empty(), "the menu's own scene draws the icons of ui_icons.gd alone: %d, but %s" % [icons, other.keys()])
 	for heavy: String in ["client/main_base", "client/ui/hud", "client/ui/settings_menu", "shared/game/session",
 			"shared/world/world_gen", "server/server"]:
 		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
@@ -188,6 +218,29 @@ func _test_start_alone() -> void:
 	_check(missing.is_empty(), "the menu's own scene has every field of Main its scripts name: %s" % [missing.keys()])
 	_start_objects(start, loaded)
 	start.free()
+
+
+## The list the rest of the scripts is loaded by behind the menu (tools/script_order.gd, rest.gd): each after all it
+## names, Main with all of its own before the scripts of the menu's windows, and those are all there.
+func _test_script_order() -> void:
+	var order := ScriptOrder.made()
+	var at := {}
+	for row: Array in order.list:
+		at[row[0]] = at.size()
+	var early := {}
+	for path: String in at:
+		for other: String in ScriptOrder._links(path).needs:
+			# One of the menu's own the rest does not name is left out: it is there.
+			if at.get(other, at.size() if at[path] >= order.own else -1) >= at[path]:
+				early["%s before %s" % [path, other]] = true
+	_check(at.size() == order.list.size() and early.is_empty(), "every script comes once, after all it names: %s" % [early.keys()])
+	_check(at.get(ScriptOrder.MAIN, -1) == order.main - 1 and order.own < order.main and order.own > 30,
+		"Main is there after %d scripts, %d of them the menu's own" % [order.main, order.own])
+	var menu: Dictionary = load(ScriptOrder.MENU).get_script_constant_map()
+	var windows: Array = [menu.WORLD_SETUP, menu.SETTINGS_MENU, menu.WORLD_LIST, menu.JOIN_SCREEN, menu.HOST_SCREEN,
+		menu.REPORT_WINDOW, menu.CONSENT_WINDOW] + menu.EDITORS.map(func(e: Array) -> String: return e[2])
+	_check(windows.all(func(path: String) -> bool: return at.has(path)), "the windows and the editors of the menu are in the list: %s" % [
+		windows.filter(func(path: String) -> bool: return not at.has(path))])
 
 
 ## What the menu asks of the save, the link and the rest of the stand-in's own objects is there too: «Quit» asked the
@@ -308,10 +361,12 @@ func _test_start_kept() -> void:
 		"a world of a second scene and its warm-up are added to the start's line, once each: %s" % line)
 	_check(StartTimes.before()[0] == line, "and a scene started again tells the line among the starts")
 	StartTimes.rest_ms = 4000
+	StartTimes.waited_ms = 2000
 	var inside := StartTimes.line()
-	StartTimes.rest_apart = true
-	_check("world 3.0 (rest of the scripts 4.0, spawn" in inside and "rest of the scripts 4.0, world 3.0 (spawn" in StartTimes.line(),
-		"the rest of the scripts is a part of the world that asked for it, and apart where a window did: %s" % inside)
+	StartTimes.waited_apart = true
+	_check("the rest behind the menu 4.0, world 3.0 (wait for the rest 2.0, spawn" in inside
+		and "wait for the rest 2.0, world 3.0 (spawn" in StartTimes.line(),
+		"the wait for the rest of the game is a part of the world that asked for it, and apart where a window did: %s" % inside)
 	StartTimes.begin(-1)
 	StartTimes.marks = was[0]
 	StartTimes.compiled_ms = was[1]
@@ -527,11 +582,15 @@ func _test_bench_kinds() -> void:
 	var one_out := new.filter(func(c: Dictionary) -> bool: return c.get("leave_out", []).size() == 1 and not c.has("hour"))
 	_check(nn.has("novelties, day") and nn.has("novelties, night") and nn.has("novelties, day: all left out")
 		and one_out.size() == kinds_of.size() and kinds_of.size() >= 10
-		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe"])
+		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe", "river"])
 		and nn.has("coral reef, day") and nn.has("coral reef, day: grass and corals hidden")
 		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
+		and nn.has("river, day") and nn.has("river, day: salmon run")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
+	_check(nn.has("novelties, day: a yard of 24 hens") and nn.has("novelties, day: a yard of 24 sheep"), "and a yard of hens and one of sheep among them")
+	var listed: Array = Benchmark.BenchLand.plan().novelties.things
+	_check(kinds_of.size() == listed.size(), "every thing of the novelties' list has a place in their rows: %d of %d" % [kinds_of.size(), listed.size()])
 	# The base timed again every few cases set against it, at its place by day.
 	var agains := all.filter(func(c: Dictionary) -> bool: return c.group == "base")
 	var longest := 0
@@ -881,6 +940,35 @@ func _test_bench_switches() -> void:
 	perf.free()
 
 
+## The statistics' log of freezes lets those of the paused game go first, so its menu's frames do not push out the
+## game's own (the log is copied from under the pause); a freeze's line holds the marks that fit the panel unwrapped.
+func _test_freezes_kept() -> void:
+	var perf := PerfPanel.new()
+	perf.visible = false
+	perf.reset()
+	var most := PerfPanel.LOG_SIZE
+	var kept := func(what: String) -> int:
+		return perf.freeze_log.filter(func(f: Array) -> bool: return what in f[3]).size()
+	for i in most + 10:
+		perf.mark(PerfPanel.PAUSE if i >= 20 and i < 50 else "mesh")
+		perf.add_frame(0.06)
+	var full: Array = [perf.freeze_log.size(), kept.call(PerfPanel.PAUSE), kept.call("mesh")]
+	for i in 25:
+		perf.mark("cells")
+		perf.add_frame(0.06)
+	var after: Array = [perf.freeze_log.size(), kept.call(PerfPanel.PAUSE), kept.call("mesh"), kept.call("cells")]
+	_check(full == [most, 20, most - 20] and after == [most, 0, most - 25, 25],
+		"a full log of freezes lets the paused game's go first, then the oldest: %s, %s" % [full, after])
+	perf.free()
+	var line := "Freeze " + PerfPanel.freeze_text([123.0, [["drawing", 86.0]], ["mesh", "pause", "video"]], 1)
+	var theme := UiStyle.theme()
+	var longest := UiStyle.text_width("0".repeat(PerfPanel.LINE), theme.get_font_size("normal_font_size", "RichTextLabel"),
+		theme.get_font("normal_font", "RichTextLabel"))
+	var room := PerfPanel.WIDTH - theme.get_stylebox("panel", "PanelContainer").get_minimum_size().x
+	_check(line == "Freeze 123 ms: drawing 86 · mesh, pause" and longest <= room,
+		"a freeze's marks end where the panel's line does: %s, %.0f px of %.0f" % [line, longest, room])
+
+
 ## The saved-worlds list says when a world was played in words.
 func _test_world_ago() -> void:
 	var now := "2026-12-10T12:00:00"
@@ -931,7 +1019,7 @@ func _test_tips() -> void:
 	var blind := []
 	for r: Dictionary in Content.records("guide"):
 		for t: Dictionary in [r] + r.tips:
-			if not (Items.has(str(t.item)) or UiStyle.ICONS.has(t.icon) or t.icon in ItemIcons.UI):
+			if not (Items.has(str(t.item)) or UiStyle.has_icon(t.icon) or t.icon in ItemIcons.UI):
 				blind.append(t.description if t.description != "" else r.id)
 	_check(blind.is_empty(), "every article and tip has a picture: %s" % [blind])
 	var long := []
@@ -1324,6 +1412,14 @@ func _test_button_lines() -> void:
 	row.free()
 
 
+## A button of two lines (a world, a server) has a label's room between them: the pixel font has none of its own, and
+## the letters of one line stood on the next.
+func _test_two_lines() -> void:
+	var t := UiStyle.theme()
+	var gap: int = t.get_constant("line_spacing", "Button")
+	_check(gap > 0 and gap == t.get_constant("line_spacing", "Label"), "room between a button's lines: %d" % gap)
+
+
 func _test_strip() -> void:
 	var strip := SlotStrip.new()
 	var moved := [0]
@@ -1407,11 +1503,56 @@ func _test_cell_strips() -> void:
 	_check(cell.fill < 0.0, "a stone has no strip")
 	cell.strip_of(inv, 0)
 	_check(cell.fill < 0.0, "nor does a new tool")
+	# What a whetstone has ground off stays at the strip's end, the rest is what is left; on a tool worn no more too.
+	inv.slots[6] = Inventory.stack(axe, 1, roundi(lasts * 0.25), null, Inventory.NORMAL, Marks.join(axe, "", "", roundi(lasts * 0.5)))
+	cell.strip_of(inv, 6)
+	_check(is_equal_approx(cell.fill, 0.25) and is_equal_approx(cell.ground, 0.5), "half ground off, a quarter worn: %.2f, %.2f" % [cell.fill, cell.ground])
+	inv.mend(6)
+	cell.strip_of(inv, 6)
+	_check(cell.fill < 0.0 and cell.ground == 0.0, "mended at a workbench, it shows none")
+	inv.slots[6] = Inventory.stack(axe, 1, 0, null, Inventory.NORMAL, Marks.join(axe, "", "", roundi(lasts * 0.5)))
+	cell.strip_of(inv, 6)
+	_check(is_equal_approx(cell.fill, 0.5) and is_equal_approx(cell.ground, 0.5), "just sharpened, it shows a strip all the same")
+	cell.strip_of(inv, 3)
+	_check(cell.ground == 0.0, "the next thing in the cell has none of it")
 	for k in HotbarSlot.STRIPS.size():
 		var c: Array = HotbarSlot.STRIPS[k]
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## The facts of a tool sharpened with a whetstone: the strokes left of those it has now, and beside them what is ground off;
+## the whetstone's own wear is told in sharpenings.
+func _test_ground_chips() -> void:
+	var axe := "tools:stone_axe"
+	var d: int = Items.get_item(axe).durability
+	var chips := func(id: String, worn: int, ground: int) -> Array:
+		return FactChips.item_groups(id, 1, worn, -1.0, 1.0, -1.0, -1, Inventory.NORMAL, "", ground).filter(
+			func(g: Array) -> bool: return g[0] == "[durability]")[0][1]
+	var shown: Array = chips.call(axe, 100, 60)
+	_check(shown.size() == 2 and shown[0][1] == "%d/%d" % [d - 160, d - 60] and shown[1][1] == "-60", "a ground axe: %s" % [shown.map(func(c: Array) -> String: return c[1])])
+	shown = chips.call(axe, 100, 0)
+	_check(shown.size() == 1 and shown[0][1] == "%d/%d" % [d - 100, d], "one never sharpened: %s" % [shown.map(func(c: Array) -> String: return c[1])])
+	_check(chips.call("tools:whetstone", 3, 0)[0][3] != shown[0][3], "a whetstone's uses are not called strokes")
+
+
+## The craft queue's counts, in narrow digits, stay inside their small cells' frames, whatever a recipe makes at once and
+## however many are queued (user, 2026-12-22).
+func _test_narrow_digits() -> void:
+	for ch: String in "×0123456789":
+		var rows: Array = NarrowDigits.PIXELS.get(ch, [])
+		_check(rows.size() == NarrowDigits.HEIGHT and rows.all(func(r: String) -> bool: return r.length() == rows[0].length()),
+			"«%s» is drawn, in rows of one width: %s" % [ch, rows])
+	var room := CraftPanel.JOB_SLOT - HotbarSlot.NUMBER_ROOM
+	var wide := []
+	for r: Dictionary in Crafting.RECIPES:
+		var most := NarrowDigits.fitted("×%d" % (int(r.count) * CraftPanel.MOST), room)
+		if NarrowDigits.width(most) > room:
+			wide.append("%s %s" % [r.id, most])
+	_check(wide.is_empty(), "a full queue of any recipe says its count inside the cell: %s" % [wide])
+	_check(NarrowDigits.fitted("×200", room) == "×200" and NarrowDigits.fitted("×888", room) == "×888"
+		and NarrowDigits.fitted("×1600", room) == "1600", "a count of three digits keeps its «×», a longer one goes without it")
 
 
 ## A tool about to break blinks once at each stroke (HotbarSlot.blink), steadily at strokes faster than a blink;
@@ -1514,6 +1655,173 @@ func _test_hold_list() -> void:
 	rows[0][0].pressed.emit()
 	_check(got == ["a"], "a tap on a row sends its value")
 	list.free()
+
+
+## A button with a list under a hold (HoldButton): a tap is `tapped`, a finger that rests opens the list and hands it on,
+## one that slides away does neither, and the end of a hold is no tap.
+func _test_hold_button() -> void:
+	var layer := Control.new()
+	layer.size = Vector2(300, 300)
+	var b := HoldButton.new(null, "tip")
+	b.layer = layer
+	b.rows = func() -> Array: return [[null, "one"], [null, "all"]]
+	b.position = Vector2(290, 200)
+	b.size = Vector2(30, 30)
+	layer.add_child(b)
+	var said := []
+	b.tapped.connect(func() -> void: said.append("tap"))
+	b.chosen.connect(said.append)
+	var press := InputEventScreenTouch.new()
+	press.index = 1
+	press.pressed = true
+	press.position = Vector2(15, 15)
+	b._gui_input(press)
+	b._process(0.0)
+	_check(b.list == null and b._finger == 1, "a finger just put down opens nothing yet")
+	b._finger = -1
+	b.pressed.emit()
+	_check(said == ["tap"], "lifted soon, it is a tap")
+	b._gui_input(press)
+	b._down_ms -= HoldButton.HOLD_MS
+	b._process(0.0)
+	_check(b.list != null and b.list.rows.size() == 2 and b.list.finger == 1 and b.list.get_parent() == layer,
+		"resting on it a moment, it opens the list and hands the finger to it")
+	_check(b.list.position.y + b.list.size.y <= b.position.y and b.list.position.x + b.list.size.x <= layer.size.x,
+		"the list stands over the button and within the layer: %s, %s" % [b.list.position, b.list.size])
+	b.pressed.emit()
+	_check(said == ["tap"], "the end of a hold is no tap")
+	b.list.picked.emit(1)
+	_check(said == ["tap", 1] and b.list == null, "a row picked is told by its number, the list shut")
+	b._gui_input(press)
+	var slide := InputEventScreenDrag.new()
+	slide.index = 1
+	slide.position = Vector2(15, 60)
+	b._gui_input(slide)
+	b._down_ms -= HoldButton.HOLD_MS
+	b._process(0.0)
+	_check(b.list == null, "a finger that slid away opens nothing")
+	b.rows = func() -> Array: return []
+	b.open()
+	_check(b.list == null, "nor does a hold with nothing to offer")
+	layer.free()
+
+
+## A button of several states (StateButton): a tap asks for the next round, the list has the one it is in marked, and it
+## is lit in all but its «off» state; a choice of alike ones never is.
+func _test_state_button() -> void:
+	var states := [["lock_off", "off", "tip 0"], ["lock_row", "row", "tip 1"], ["no_pickup", "both", "tip 2", "no_pickup_on"]]
+	var b := StateButton.new(states, 0)
+	var asked := []
+	b.turned.connect(asked.append)
+	_check(b.state == 0 and not b.get_meta("lit") and b.tooltip_text == "tip 0", "it starts in its first state, off")
+	b.pressed.emit()
+	_check(asked == [1] and b.state == 0, "a tap asks for the next state, which its owner shows")
+	b.show_state(2)
+	_check(b.get_meta("lit") and b.tooltip_text == "tip 2", "in another it is lit")
+	b.pressed.emit()
+	_check(asked == [1, 0], "past the last it goes round to the first")
+	b.chosen.emit(1)
+	_check(asked == [1, 0, 1], "one picked from the list is asked for at once")
+	_check(b.rows.call().map(func(r: Array) -> Array: return [r[1], r[2]]) == [["off", false], ["row", false], ["both", true]],
+		"the list names them all, the one it is in marked")
+	b.show_state(0)
+	_check(not b.get_meta("lit"), "back in the first it is not lit")
+	b.set_off(true)
+	_check(b.disabled, "with nothing to turn it is off")
+	b.free()
+	# Out of the tree a button is measured once: one for each. The sorting's pictures are the widest.
+	var wide := []
+	for off in [false, true]:
+		var sorts := StateButton.new([["sort_kind", "kind", ""], ["sort_weight", "weight", ""]])
+		sorts.set_off(off)
+		wide.append(sorts.get_combined_minimum_size())
+		sorts.free()
+	_check(wide == [Vector2(30, 30), Vector2(30, 30)], "off or not it is as large, so nothing beside it moves: %s" % [wide])
+	var alike := StateButton.new(states)
+	alike.show_state(1)
+	_check(not alike.get_meta("lit"), "a choice of alike ones is never lit")
+	alike.free()
+
+
+## The strip that folds a part of a list (FoldStrip): a tap asks to fold or open it, its own buttons do only theirs, and
+## a name too long for what the rest leaves is cut.
+func _test_fold_strip() -> void:
+	var f := FoldStrip.new("chest", "A chest with a very long name of its own")
+	var asked := []
+	f.turned.connect(asked.append)
+	f.pressed.emit()
+	f.show_open(false)
+	f.pressed.emit()
+	_check(asked == [false, true], "a tap folds the open part and opens the folded one")
+	var did := [0]
+	var b := f.add_button("take", "take it", func() -> void: did[0] += 1)
+	b.pressed.emit()
+	_check(did[0] == 1 and asked.size() == 2 and b.custom_minimum_size.y == f.custom_minimum_size.y, "a button at its end does its own thing, as tall as the strip")
+	f.free()
+	# Out of the tree a strip is measured once: one for each width.
+	var wide := {}
+	for w: float in [1000.0, 200.0]:
+		var g := FoldStrip.new("chest", "A chest with a very long name of its own")
+		g.tell("3/24")
+		g.size.x = w
+		g._fit()
+		wide[w] = g._name.custom_minimum_size.x
+		g.free()
+	var whole := ceilf(UiStyle.text_width("A chest with a very long name of its own"))
+	_check(wide[1000.0] == whole and wide[200.0] < 200.0 and wide[200.0] > 0.0, "the name takes the room the rest leaves, no more than its words: %s of %.0f" % [wide, whole])
+
+
+## A panel with its corner cut out for controls beside it (NotchPanel): the cut follows them, there is none while they are
+## hidden, and in the «Стекло» style the glass has it too. The frame's parts fill all of it but the cut, each once.
+func _test_notch_panel() -> void:
+	var corner := Control.new()
+	corner.custom_minimum_size = Vector2(60, 30)
+	var p := NotchPanel.new(corner)
+	var notch := func() -> Vector2: return p.get_theme_stylebox("panel").notch
+	_check(p.cut() == Vector2(66, 36) and notch.call() == p.cut(), "the cut is as large as what stands in it and a gap: %s" % p.cut())
+	var pads := range(4).map(func(side: int) -> float: return p.get_theme_stylebox("panel").get_content_margin(side))
+	_check(pads == range(4).map(func(side: int) -> float: return UiStyle.well().get_content_margin(side)), "its pads are a well's: %s" % [pads])
+	corner.visible = false
+	_check(p.cut() == Vector2.ZERO and notch.call() == Vector2.ZERO, "with that hidden the panel is whole")
+	corner.visible = true
+	_check(notch.call() == Vector2(66, 36), "shown again, it is cut again")
+	p.free()
+	var box := UiStyle.notched_well(Vector2(66, 36))
+	var glass = UiStyle.glass_of(box, true)
+	_check(glass is UiStyle.GlassBox and glass.notch == box.notch and glass.wood == box and glass.material() != UiStyle.glass_of(UiStyle.slot(), true).material(),
+		"its glass has the cut, by a material of its own")
+	for size: Vector2 in [Vector2(200, 90), Vector2(80, 60)]:
+		var parts := box.notch_parts(size, Vector2(12, 12)).map(func(r: Array) -> Rect2: return r[0])
+		var filled := 0.0
+		var apart := true
+		for i in parts.size():
+			filled += parts[i].get_area()
+			apart = apart and Rect2(Vector2.ZERO, size).encloses(parts[i]) and not parts[i].intersects(Rect2(size.x - 66, 0, 66, 36))
+			for j in i:
+				apart = apart and not parts[i].intersects(parts[j])
+		_check(apart and is_equal_approx(filled, size.x * size.y - 66 * 36), "a frame of %s is filled but for its cut, no part over another" % size)
+
+
+## The chips of a thing's card (FactChips.item_groups) of every item loaded: each has a picture, and words or a number
+## beside it or in its tip. What a thing is made for is told: how a bed and a seat rest one, how fast a boat goes and what
+## it carries.
+func _test_fact_chips() -> void:
+	var bare := []
+	for id: String in Items.IDS:
+		for group: Array in FactChips.item_groups(id, 1):
+			for chip: Array in group[1]:
+				if not chip[0] is Texture2D or chip[3] == "":
+					bare.append([id, group[0], chip[1]])
+	_check(bare.is_empty(), "every chip has its picture and its tip: %s" % str(bare.slice(0, 5)))
+	var told := func(id: String, title: String) -> Array:
+		for group: Array in FactChips.item_groups(id, 1):
+			if group[0] == title:
+				return group[1].map(func(chip: Array) -> String: return chip[1])
+		return []
+	for of: Array in [["tools:canopy_bed", "[field.items.bedding]", ["×3.5"]], ["tools:rocking_chair", "[field.items.seat]", ["×3"]],
+			["tools:canoe", "[field.items.vessel]", [Lang.f("[m_s]", ["4.2"]), "3"]], ["tools:latex_cup", "[field.items.taps]", ["2", Lang.f("[d]", ["1.0"])]],
+			["tools:stone_axe", "[field.items.bedding]", []], ["tools:stone_axe", "[field.items.seat]", []]]:
+		_check(told.call(of[0], of[1]) == of[2], "%s, %s: %s" % [of[0], of[1], str(told.call(of[0], of[1]))])
 
 
 ## The state panel: what hinders the body, and the panel widening for its column.
@@ -1664,6 +1972,11 @@ func _test_gallery() -> void:
 	_check(sample.get_parent() == host and sample.full, "the windows tab opens a full sample window")
 	sample.back()
 	_check(sample.is_queued_for_deletion(), "the sample window closes")
+	var light: Control = gallery.open_light()
+	light._ready()
+	_check(light.get_parent() == host and light.box.get_child_count() > 4, "the windows tab opens the test window of the light")
+	light.back()
+	_check(light.is_queued_for_deletion(), "the light's test window closes")
 	# Its words at the controls themselves (Callouts): each has room, the tabs are lit; read, they go and it is told.
 	# (Out of the tree every tab stands in the window's corner: the screen a little wider, a tag has room beside it.)
 	host.size.x = 440
@@ -1780,27 +2093,75 @@ func _test_ask_card() -> void:
 	duel.free()
 
 
-## The sun's streak in a list marked by Kit.one_streak: only on the first buttons in use of each section,
-## whatever words or cards stand between them.
-func _test_one_streak() -> void:
-	var list := Kit.column()
-	Kit.one_streak(list)
-	var card := AskCard.new("team", "Гена")
-	var first := card.answers()
-	var second_card := AskCard.new("swap", "Боря")
-	var second := second_card.answers()
-	var me := Kit.button("Аня")
-	me.disabled = true
-	var mate := Kit.button("Боря")
-	var other := Kit.button("Даша")
-	for c: Control in [Kit.section("ask"), card, second_card, Kit.section("team"), me, UiStyle.label("9"), mate,
-			UiStyle.label("5"), other]:
-		list.add_child(c)
-	var firsts := [first.get_child(0), first.get_child(1), second.get_child(0), second.get_child(1), mate, other].map(
-		func(b: Node) -> bool: return PatchBox.first_in_list(b, list))
-	_check(firsts == [true, true, false, false, true, false],
-		"the streak is on a section's first buttons in use only: %s" % [firsts])
-	list.free()
+## One streak of light to a line of edges (GlintLines): the upper edges on one level share one, the lit sides on one
+## upright another, any other edge has its own, and it runs through its whole line as the light goes over the sky.
+func _test_glint_lines() -> void:
+	var light := [UiLight.place, UiLight.rise, UiLight.side]
+	var tab := _glint_frame(Rect2(10, 10, 60, 30))
+	var card := _glint_frame(Rect2(74, 12, 100, 48))
+	var close := _glint_frame(Rect2(200, 10, 30, 30))
+	var step := _glint_frame(Rect2(240, 16, 40, 30))
+	var low := _glint_frame(Rect2(10, 80, 220, 30))
+	var frames := [low, close, tab, step, card] as Array[GlintLines.Frame]
+	GlintLines._shown = frames
+	GlintLines._lines = []
+	GlintLines._right = true
+	GlintLines._part(frames)
+	var lines := func(upright: bool) -> Array:
+		return GlintLines._lines.filter(func(l: GlintLines.Line) -> bool: return l.upright == upright).map(
+			func(l: GlintLines.Line) -> Array: return l.frames)
+	_check(lines.call(false) == [[tab, card, close], [step], [low]], "the upper edges on one level are one line, any other its own")
+	_check(lines.call(true) == [[tab], [card], [close, low], [step]], "the sides on one upright are one line, any other its own")
+	# The light over the whole sky: every line has one streak all the way, and every frame of it has it in its turn.
+	UiLight.side = 1.0
+	var had := {}
+	var lengths := {}
+	for i in 101:
+		UiLight.place = 1.0 - i / 100.0
+		UiLight.rise = i / 100.0
+		GlintLines._put()
+		for l in GlintLines._lines:
+			var long := 0.0
+			for f in l.frames:
+				for piece in (f.upright if l.upright else f.across):
+					long += piece.size.y if l.upright else piece.size.x
+					had[[l, f]] = true
+			lengths[l] = lengths.get(l, []) + ([] if long in lengths.get(l, []) else [long])
+	_check(lengths.values().all(func(a: Array) -> bool: return a.size() == 1 and a[0] > 0.0),
+		"every line has one streak of one length wherever the light is: %s" % [lengths.values()])
+	_check(GlintLines._lines.all(func(l: GlintLines.Line) -> bool: return l.frames.all(
+		func(f: GlintLines.Frame) -> bool: return had.has([l, f]))), "and it runs through every frame of the line")
+	_check(frames.filter(func(f: GlintLines.Frame) -> bool: return f.tip.is_finite()).size() == 3,
+		"a line across has one lit end, for the spark")
+	# Overhead the sides are not lit.
+	UiLight.side = 0.5
+	GlintLines._put()
+	_check(frames.all(func(f: GlintLines.Frame) -> bool: return f.upright.is_empty()),
+		"no streak down a side while the light is overhead")
+	# A list scrolled up under its top: the row whose upper edge is out of sight has no streak on it.
+	low.place.clip = Rect2(0, 90, 400, 400)
+	GlintLines._find(low, Transform2D())
+	GlintLines._lines = []
+	GlintLines._part(frames)
+	GlintLines._put()
+	_check(low.top.y == 0.0 and low.side.y > 0.0 and low.across.is_empty(), "an edge scrolled out of sight has no streak")
+	_check(GlintLines._layers([tab, card, low] as Array[GlintLines.Frame]).size() == 1
+		and GlintLines._layers([low, _glint_frame(Rect2(0, 60, 90, 90))] as Array[GlintLines.Frame]).size() == 2,
+		"a window over a window is lit by itself")
+	GlintLines._shown = []
+	GlintLines._lines = []
+	UiLight.place = light[0]
+	UiLight.rise = light[1]
+	UiLight.side = light[2]
+
+
+## A frame that catches the light at `rect` of the screen.
+func _glint_frame(rect: Rect2) -> GlintLines.Frame:
+	var f := GlintLines.Frame.new()
+	f.rect = rect
+	f.ends = Vector2(4, 4)
+	GlintLines._find(f, Transform2D())
+	return f
 
 
 ## The asks over the game (AskList): an invitation, an asking to trade and a challenge to a duel come as
@@ -1871,6 +2232,22 @@ func _test_ask_list() -> void:
 	team.invites = [[4, "Гена"], [5, "Даша"]]
 	team.changed.emit()
 	_check(asks._asks.keys() == ["team:5"], "after it a new ask is a card again")
+	# The game's own offer among them (HudMenus: the report of a long freeze).
+	asks.saw()
+	var own := AskCard.new("warning", "a")
+	asks.offer("stall", own, 20.0)
+	_check(asks.list.get_child(0).get_child(0) == own and asks.waiting().size() == 3, "the game's own offer is a card too, and no ask of a player")
+	asks._ran_out("stall")
+	_check(not asks._asks.has("stall") and not asks.missed(), "its time run out, nothing is missed")
+	own = AskCard.new("warning", "b")
+	asks.offer("stall", own, 20.0)
+	own.answered.emit(true)
+	_check(not asks._asks.has("stall"), "answered, it goes")
+	asks.offer("stall", AskCard.new("warning", "c"), 20.0)
+	duel.on = true
+	duel.changed.emit()
+	_check(asks._asks.is_empty() and not asks._missed.has("stall"), "a duel takes it away for good")
+	duel.on = false
 	asks.free()
 
 
@@ -1967,6 +2344,33 @@ func _test_saved_size() -> void:
 		"the HUD takes the saved sizes")
 	_check(not Settings.size_hud(hud, saved), "the same sizes again change nothing")
 	hud.free()
+
+
+## The switches of the bag's panel (BagSwitches) are kept by the device as the player set them; one saved by a later build
+## with more states, or written by hand, is as the game comes.
+func _test_bag_switches_kept() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_bag_switches.cfg"
+	var s := Settings.new(null)
+	var states := func(of) -> Array: return ["lock", "manual", "sort", "put"].map(of.bag_switch)
+	var comes: Array = states.call(s)
+	_check(comes == [3, 0, 0, 0], "as the game comes the first row and the favourites stay, the bag sorts itself by kind: %s" % [comes])
+	for what: String in ["lock", "manual", "sort", "put"]:
+		s.set_bag_switch(what, 1)
+	var next := Settings.new(null)
+	next.load()
+	_check(states.call(next) == [1, 1, 1, 1], "each is kept: %s" % [states.call(next)])
+	var cfg := ConfigFile.new()
+	cfg.load(Settings.path)
+	cfg.set_value("game", "bag_lock", 9)
+	cfg.set_value("game", "bag_sort", -1)
+	cfg.set_value("game", "bag_put", "all")
+	cfg.save(Settings.path)
+	next = Settings.new(null)
+	next.load()
+	_check(states.call(next) == [3, 1, 0, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.path = was
 
 
 ## «Упрощённый режим» turns every automation and the pickup on or off at once, and is lit only while all
@@ -2452,23 +2856,29 @@ func _map_columns(w: WorldData, key: Vector2i) -> Array:
 	return [leafy, bare]
 
 
-## The whole map fills a phone held upright, whatever size it was laid out at before,
-## and its hint, in the player's language, stays inside the panel.
-func _test_map_fit() -> void:
+## The whole map open on a touch screen `phone` UI pixels large.
+func _whole_map(phone: Vector2) -> MapView:
+	var screen := Control.new()
+	screen.size = phone
 	var map := MapView.new()
 	map.minimap = Minimap.new()
+	map.touch = true
+	screen.add_child(map)
 	map._ready()
-	var phone := Vector2(400, 820)
-	for before: Vector2 in [Vector2(90, 400), Vector2(820, 400), phone]:
-		map.fit(before, true)
-		map.fit(phone, true)
-		_check(map.well.size.y > phone.y * 0.7, "the map fills the screen after %s: %s" % [before, map.well])
-		var text := Lang.t(map._hint.text)
-		var widest := UiStyle.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE).x
-		var wraps: bool = map._hint.autowrap_mode != TextServer.AUTOWRAP_OFF
-		var inside: bool = map._hint.position.x >= MapView.MARGIN and map._hint.position.x \
-				+ (map._hint.size.x if wraps else widest) <= phone.x - MapView.MARGIN
-		_check(inside and map._hint.position.y > map.well.end.y, "the hint stays inside, under the map")
+	map.visible = true
+	map.fit()
+	# Out of the tree no container gives its parts their sizes.
+	map.well.size = phone - Vector2(80, 120)
+	return map
+
+
+## The whole map's window takes the screen, and its fingers: a pinch, a finger alone (what stands where in it:
+## save_test, _whole_map).
+func _test_map_fit() -> void:
+	var map := _whole_map(Vector2(400, 820))
+	var screen: Control = map.get_parent()
+	_check(map.panel.size == screen.size - 2 * Vector2(MapView.MARGIN, MapView.MARGIN) and map.drawn == 1.0,
+		"the map's window is as large as the screen: %s" % map.panel.size)
 	# A pinch, then the fingers lifted one after the other: the one left a moment
 	# longer does not drag the map.
 	var a := Vector2(150, 400)
@@ -2489,7 +2899,7 @@ func _test_map_fit() -> void:
 	_touch(map, 0, a + Vector2(40, 0), false)
 	_check(map.centre.x < held.x and is_equal_approx(map.centre.y, held.y), "one finger drags the map")
 	map.minimap.free()
-	map.free()
+	screen.free()
 	# A key is measured as its words in the player's language.
 	_check(UiStyle.text_width("[a_tap_places_a_marker]") == UiStyle.text_width(Lang.t("[a_tap_places_a_marker]")),
 		"a key measures as its words")
@@ -2499,17 +2909,13 @@ func _test_map_fit() -> void:
 ## not tapped), told to be kept in the settings, and the setting's value is read back without unknown ids; a new
 ## marker placed while the markers are off switches them on again.
 func _test_map_layers() -> void:
-	var map := MapView.new()
-	map.minimap = Minimap.new()
-	map._ready()
-	map.fit(Vector2(400, 820), true)
+	var map := _whole_map(Vector2(400, 820))
 	var mm: Minimap = map.minimap
 	_check(MapView.MapLayers.KINDS.all(func(k: Array) -> bool: return mm.shows(k[0])), "everything is shown at first")
 	var told := []
 	map.layers.changed.connect(func(off: Array) -> void: told.assign(off))
 	map.toggle_layers()
-	_check(map.layers.visible and map.layers.position.x + map.layers.size.x <= map._buttons.position.x,
-		"the window opens left of the buttons")
+	_check(map.layers.visible, "its button opens the window")
 	map.layers.set_shown("signs", false)
 	map.layers.set_shown("trail", false)
 	_check(told == ["signs", "trail"] and not mm.shows("signs") and not mm.shows("trail") and mm.shows("markers"),
@@ -2523,14 +2929,14 @@ func _test_map_layers() -> void:
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:campfire"]) == "things"
 		and Minimap.kind_of_mark([Vector2i.ZERO, "core:grave_headstone"]) == "graves", "each mark has its kind")
 	_check(MapView.MapLayers.parse("trail,,nothing,bells") == ["trail", "bells"], "the setting keeps only known kinds")
-	map.tap(map.well.position + Vector2(5, 5))
+	map.tap(Vector2(5, 5))
 	_check(not map.layers.visible, "a tap on the map closes the window")
 	map.markers = Markers.new()
 	map.layers.set_shown("markers", false)
-	map.tap(map.well.get_center())
+	map.tap(map.well.size * 0.5)
 	_check(mm.shows("markers"), "a new marker brings the markers back")
 	map.minimap.free()
-	map.free()
+	map.get_parent().free()
 
 
 ## Where each test finger is, so a drag carries its `relative` as the engine's do.
@@ -2548,23 +2954,24 @@ func _tap_name(label: Label, from: Vector2, to: Vector2) -> void:
 		label.gui_input.emit(e)
 
 
-func _touch(c: Control, index: int, at: Vector2, down: bool) -> void:
+## Finger `index` put on the whole map at `at` (its well's pixels) or lifted there.
+func _touch(map: MapView, index: int, at: Vector2, down: bool) -> void:
 	_at[index] = at
 	var e := InputEventScreenTouch.new()
 	e.index = index
 	e.position = at
 	e.pressed = down
-	c._input(e)
-	c._gui_input(e)
+	map._input(e)
+	map.well.gui_input.emit(e)
 
 
-func _drag(c: Control, index: int, at: Vector2) -> void:
+func _drag(map: MapView, index: int, at: Vector2) -> void:
 	var e := InputEventScreenDrag.new()
 	e.index = index
 	e.position = at
 	e.relative = at - (_at.get(index, at) as Vector2)
 	_at[index] = at
-	c._gui_input(e)
+	map.well.gui_input.emit(e)
 
 
 ## The glint over the menu's name keeps going on its own clock with no landscape behind
@@ -2593,16 +3000,16 @@ func _test_menu_glint() -> void:
 ## loaded, at the start too (the record is read from the bundle on disk), and after.
 func _test_menu_sparrow() -> void:
 	MenuBackdrop._sparrow_kept = []
-	var cold = MenuBackdrop.new()
+	var cold = MenuBackdrop.new(null)
 	cold._take_sparrow({})
 	_check(cold._sparrow_picture != null and cold._sparrow_frames > 1 and cold._sparrow_views == 3,
 		"the menu's sparrow comes from the bundle on disk with no sparrow loaded")
 	MenuBackdrop._sparrow_kept = []
-	var first = MenuBackdrop.new()
+	var first = MenuBackdrop.new(null)
 	first._take_sparrow(AiRules.menu_species())
 	_check(first._sparrow_picture != null and first._sparrow_frames == cold._sparrow_frames
 		and first._sparrow_walk == cold._sparrow_walk, "the menu's sparrow from the creatures loaded is the one on disk")
-	var again = MenuBackdrop.new()
+	var again = MenuBackdrop.new(null)
 	again._take_sparrow({})
 	_check(again._sparrow_picture == first._sparrow_picture and again._sparrow_views == first._sparrow_views,
 		"the menu's sparrow stays with no sparrow in the creatures loaded")
@@ -3617,11 +4024,14 @@ class _FadeHud extends Control:
 	var clock_panel
 	var quick
 	var pinned
+	var next_step
 	var build_bar
 	var farm_bar
 	var _keys
 	var chat
 	var here_marks
+	var sack_marks
+	var book_hint
 	var toasts
 	var _server_notes
 	var vitals
@@ -3778,6 +4188,8 @@ func _test_glass_windows() -> void:
 	_check(slot is UiStyle.GlassBox and slot.kind == UiStyle.GlassBox.SUNK and slot.inside,
 		"a slot made while it is on is sunken glass on a window")
 	_check(ChoiceRows.value_shade() != wood_shade, "and a value shade its glass twin")
+	_check(UiStyle.well() is UiStyle.GlassBox and UiStyle.wood_of(UiStyle.well()).content_margin_left == UiStyle.WELL_PAD,
+		"a well made while it is on keeps its pads in wood too, for when it is turned off")
 	glass.set_on(false)
 	_check(window.get_theme_stylebox("panel") == wood_panel and danger.get_theme_stylebox("normal") == wood_danger
 		and value.get_theme_stylebox("normal") == wood_shade, "off: the window's wooden frames again")

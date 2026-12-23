@@ -40,7 +40,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `on_trunk`), a plant that is `solid` (a cactus: a post `SOLID_HALF` cells
   round its root where Foliage draws it and `SOLID_HIGH` levels high, not jumped over; `Grass.solid_plant` finds
   it; `_find_posts` gathers those within `POST_REACH` columns once the body has gone a cell or `POSTS_FRESH`
-  steps, so `_collides` asks only of them; one the body stands in already (`_in_plant`) lets it walk out), a leaning ladder or a rope hanging from a hook (`_climb`, «Ladders» below), ice (it glides: speed comes and goes by `ICE_GRIP`; skates worn on the feet, the item's `skate`, make it `skate` times faster, a push gathering speed `SKATE_PUSH` times as fast and a coast losing it `SKATE_COAST` times as fast; faster than `SKATE_CARVE_FROM` a push swings the glide round along an arc that keeps its speed, no more than `SKATE_CARVE` sideways (`Body._carve`: the faster, the wider), a push back brakes it, and the figure faces the glide (`Player.animate`); a jump on skates flies on at the glide it left the ground with, while on the ground they leave `skate_land` of the pace: `Body.skate_pace`, also in `speed_at`, so the server's check of a claim follows; set by `Character.update`), deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`) and wind (`weather_pace`,
+  steps, so `_collides` asks only of them; one the body stands in already (`_in_plant`) lets it walk out), a leaning ladder or a rope hanging from a hook (`_climb`, «Ladders» below), ice (it glides: speed comes and goes by `ICE_GRIP`; skates worn on the feet, the item's `skate`, make it `skate` times faster, a push gathering speed `SKATE_PUSH` times as fast and a coast losing it `SKATE_COAST` times as fast; faster than `SKATE_CARVE_FROM` a push swings the glide round along an arc that keeps its speed, no more than `SKATE_CARVE` sideways (`Body._carve`: the faster, the wider), a push back brakes it, and the figure faces the glide (`Player.animate`); a jump on skates flies on at the glide it left the ground with, while on the ground they leave `skate_land` of the pace: `Body.skate_pace`, also in `speed_at`, so the server's check of a claim follows; set by `Character.update`), deep snow (snowshoes worn on the feet take `snow_grip` of its slowing off, the item's `snow_walk`, set by `Character.update`), shallow water and a bog (rubber boots take `wade_grip` of `WADE`'s and `MIRE`'s slowing off, the item's `wade_walk`; `Character.fit_worn` sets it, on the client too, so the server's check of a claim follows), a swimming vest (`buoys`: `floats_up`, the body lies `BUOYED` higher in the water) and wind (`weather_pace`,
   `air_drift`), the ground's pace on dry ground (`ground_pace`: the material's `pace`, a trodden path is quicker), pushes (`knock`), trails; on a raft or in a boat (`vessel` — the share of a walking step,
   `Character.vessel_pace`: the oars come with the vessel) the body keeps on the water's surface
   (`DECK` under it), goes only on water where its whole hull fits (`hull`: half the width, half the length along
@@ -138,8 +138,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   lighter than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
   two side by side.
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
-  clap, sit: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
-  over the head, `icon: false`), `make` (the
+  clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
+  over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own
+  animals (`calls`, [yard.md](../wildlife/yard.md) «The whistle»)), `make` (the
   request `gesture`, the name is checked against the list, "" — stop), `now_of` (a gesture ends by time, on
   movement, in water, in a boat, in sleep). A sneeze (`SNEEZE`, a cold's; not in the list, so never asked for) is made by
   the server (`Gestures.sneeze`, not over another gesture, asleep or swimming), goes on while walking (`moves`: the
@@ -173,4 +174,4 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   the hands, two pixels square, out beside the chest, then three pixels in each, met in its middle and
   edged with the skin's deepest shade; turned away only the forearms show. The wheel of gestures —
   `src/client/ui/gesture_wheel.gd` (a button beside the chat in the top row, the key C, digits 1–8 in the
-  wheel).
+  wheel; the ninth, the whistle, has its own key J, which needs no wheel).
