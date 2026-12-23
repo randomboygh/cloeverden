@@ -176,7 +176,7 @@ func _apply_chunk(key: Vector2i, meshes: Array, plants: Dictionary) -> void:
 func _chunk_nodes(key: Vector2i) -> void:
 	if not chunk_nodes.has(key):
 		var solid := MeshInstance3D.new()
-		solid.material_override = game.land_mat
+		solid.material_override = game.world_mat
 		# A fire's real shadow falls on the ground and the walls alone (PixelView.LAYER_GROUND).
 		solid.layers = PixelView.LAYER_GROUND
 		var water := MeshInstance3D.new()
