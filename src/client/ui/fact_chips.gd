@@ -17,6 +17,8 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Body := preload("res://src/shared/game/body.gd")
@@ -177,10 +179,14 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 	var k := Quality.lasts(q) if q >= 0 else 1.0
 	var groups := [["[weight]", [[ItemIcons.picture("weight"), Lang.f("[kg]", [(weight if weight >= 0.0 else Items.weight(id) * count)]), false, "[weight]"]]]]
 	if q >= 0 and not it.get("card", false):
-		groups.append(["[quality]", [[UiStyle.icon("star"), "%d" % q, q < Quality.GRADES[0][0],
-			Lang.f("[quality_of_affects_a_tools]", [Quality.grade_name(q), q, Quality.MAX])]]])
+		groups.append(["[a_masterpiece]" if q > Quality.MAX else "[quality]", [[UiStyle.icon("star"), "%d" % q, q < Quality.GRADES[0][0],
+			Lang.f("[quality_of_affects_a_tools]", [Quality.grade_name(q), q, Quality.BEST if q > Quality.MAX else Quality.MAX])]]])
 	if maker != "":
-		groups.append(["[maker]", [[UiStyle.icon("hammer"), maker, false, Lang.f("[made_by_s]", [maker])]]])
+		# The maker's name beside the hallmark of their hand (Marks, Mastery).
+		var name := Marks.name_in(maker)
+		var hallmark := Marks.hallmark_in(maker)
+		groups.append(["[maker]", [[UiStyle.icon("hammer") if hallmark == 0 else Hallmarks.icon(hallmark), name, false,
+			Lang.f("[made_by_s]", [name]) if hallmark == 0 else Lang.f("[made_by_s_hallmark]", [name, Hallmarks.title(hallmark)])]]])
 	if Items.food(id) > 0.0:
 		var food := [[ItemIcons.picture("food"), "+%d" % roundi(Items.food(id) * k), false, "[satiety]"]]
 		var keeps := Items.spoils(id)

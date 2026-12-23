@@ -20,9 +20,9 @@ const MAX_RUNS := 200
 signal changed
 
 ## Each job: {"recipe": id, "left": seconds of work left, "n": its serial, "took": the
-## stacks its materials were taken as, [id, count, worn, quality] each, so a cancel gives
-## back a worn tool worn and food as old as it was, not new ones, and what is made gets
-## the quality of its materials (a job of an older save has none: its recipe's materials
+## stacks its materials were taken as, [id, count, worn, quality] each and its text after them
+## where it has one (Inventory.remove), so a cancel gives back a worn tool worn, food as old as it was
+## and a thing in its dye, by its maker, not new ones, and what is made gets the quality of its materials (a job of an older save has none: its recipe's materials
 ## come back, of the normal quality)}, "dye": the dye what it makes is dyed with (one
 ## of it is among `took`), only when one was picked, and "wait": true for a job queued
 ## after its parts (CraftPlan) whose materials are not taken yet: claim takes them when
@@ -94,8 +94,8 @@ static func _same(job: Dictionary, recipe: String, dye: String) -> bool:
 	return job.recipe == recipe and str(job.get("dye", "")) == dye
 
 
-## Cancels job `i`; returns its materials ([id, count] or [id, count, worn, quality]
-## stacks, as they were taken) for the caller to put back into the bag.
+## Cancels job `i`; returns its materials ([id, count] stacks, or those of `took`, see jobs,
+## as they were taken) for the caller to put back into the bag.
 func cancel(i: int) -> Array:
 	if i < 0 or i >= jobs.size():
 		return []
@@ -196,17 +196,21 @@ func from_dict(d: Dictionary) -> void:
 
 
 ## The stacks a saved job's materials were taken as (see jobs), each [id, count, worn,
-## quality] of an item there is (a save of before quality: normal); null for none saved
-## or of another shape (the recipe's are given back).
+## quality] of an item there is (a save of before quality: normal) and its text; null for none
+## saved or of another shape (the recipe's are given back).
 static func _stacks(v: Variant) -> Variant:
 	if not v is Array:
 		return null
 	var out := []
 	for s in v:
-		if not (s is Array and s.size() in [3, 4] and s[0] is String and (s[1] is int or s[1] is float)
-				and (s[2] is int or s[2] is float) and (s.size() == 3 or s[3] is int or s[3] is float)):
+		if not (s is Array and s.size() in [3, 4, 5] and s[0] is String and (s[1] is int or s[1] is float)
+				and (s[2] is int or s[2] is float) and (s.size() == 3 or s[3] is int or s[3] is float)
+				and (s.size() < 5 or s[4] is String)):
 			return null
 		var id := Items.canon(s[0])
 		if Items.has(id) and int(s[1]) > 0:
-			out.append([id, int(s[1]), int(s[2]), clampi(int(s[3]), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY) if s.size() == 4 else Inventory.NORMAL])
+			out.append([id, int(s[1]), int(s[2]), clampi(int(s[3]), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY) if s.size() > 3 else Inventory.NORMAL])
+			var text := Inventory.read_text(id, Inventory.took_text(s), Inventory.took_quality(s))
+			if text != "":
+				out[-1].append(text)
 	return out

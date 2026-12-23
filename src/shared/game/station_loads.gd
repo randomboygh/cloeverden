@@ -3,8 +3,8 @@ extends RefCounted
 ## as juice laid into a barrel does (docs/systems/crafting/station-loads.md). The thing laid into a slot is what a recipe
 ## of the station is made of above all (Crafting.main_need), as much of it as goes into so many times of the recipe; what
 ## the recipe takes besides (charcoal, a dye, honey) comes from the bag and the chests near at once and is kept with the
-## work (Inventory.works), so what is not ready is taken back whole. The quality, the maker's name and the points are
-## those of the one who laid it in; the points come when it is done (reward).
+## work (Inventory.works), so what is not ready is taken back whole. The quality, the maker's name with the hallmark of
+## their hand (Mastery) and the points are those of the one who laid it in; the points come when it is done (reward).
 ##
 ## `shop` is that character's Workshop (on a client RemoteWorkshop, for what the window says beforehand: picks,
 ## days_of), `e` the station set down (Placed).
@@ -16,6 +16,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
 
 ## The least share of a full slot's time a work takes, however little lies in it (share_of), and the times a slot of
@@ -186,7 +187,7 @@ static func _say_no(shop, why: String) -> void:
 ## now, a slot takes as many times as make a full stack (Workshop.times_a_slot). Returns how many times.
 static func fill(shop, e: Dictionary, r: Dictionary, times: int, source, main: String, dye := "", to := -1) -> int:
 	var by := number_of(shop.who)
-	var text := Marks.join(r.makes, dye, Marks.name_of(shop.who))
+	var text := Marks.join(r.makes, dye, Mastery.signature(shop.who, r.makes))
 	var most: int = shop.times_a_slot(r)
 	var dyes := 1 + int(r.needs.get(dye, 0))
 	var left := times
@@ -254,13 +255,14 @@ static func _slot_for(inv, r: Dictionary, main: String, by: int, text: String, m
 static func _put(shop, e: Dictionary, k: int, r: Dictionary, n: int, took: Array, main: String, text: String, by: int) -> void:
 	var inv = e.items
 	var w: Dictionary = inv.works.get(k, {})
-	var q := Quality.made(r, took, shop.quality_cap(r))
+	var q: int = shop.by_hand(r, r.makes, Quality.made(r, took, shop.quality_cap(r)))
 	var had: int = w.get("times", 0)
 	var done: float = inv.brewing(k) * had / (had + n) if had > 0 else 0.0
 	var all: Array = [[main, inv.slots[k][1], int(w.was), Inventory.quality(inv.slots[k])]] + w.with if had > 0 else []
 	all = all.duplicate(true)
+	# A work keeps no text of what went into it (Inventory.took_text).
 	for t: Array in took:
-		_join(all, t)
+		_join(all, t.slice(0, 4))
 	var raw: Array = all.filter(func(t: Array) -> bool: return t[0] == main)[0]
 	all.erase(raw)
 	inv.lay_work(k, Inventory.stack(main, raw[1], 0, null, raw[3]), {"days": days_of(shop, r, had + n), "recipe": r.id,
@@ -395,11 +397,9 @@ static func reward(shop, recipe: String, times: int) -> void:
 	if r.is_empty():
 		return
 	var who = shop.who
-	var sk = who.get("skills")
 	who.note("crafted", int(r.count) * times)
-	if sk != null:
-		for k in times:
-			sk.gain_recipe(shop.role_of(r), r.id, shop.points_of(r))
+	for k in times:
+		shop.learn(r)
 	shop.made.emit(r)
 	var n := int(r.count) * times
 	who.say(Lang.line("[done]", [Lang.line("[item_count]", [r.title, n]) if n > 1 else r.title]))

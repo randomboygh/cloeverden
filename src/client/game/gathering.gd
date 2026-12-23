@@ -16,6 +16,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
@@ -173,7 +174,7 @@ func act_of(target: Dictionary) -> Array:
 		var title := Lang.t(Items.title(e.item))
 		# A thing made by hand names its maker (Marks).
 		if e.get("mark", "") != "":
-			title = Lang.f("[thing_by_s]", [title, e.mark])
+			title = Lang.f("[thing_by_s]", [title, Marks.name_in(e.mark)])
 		if Placed.is_rope(e):
 			return [title, "[take_n2]", true]
 		if Placed.is_light(e) and Items.refills_to(e.item) != "":

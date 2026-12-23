@@ -21,7 +21,6 @@ Updated on December 23, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Next
 
-- 🔨 **Mastery.** The more things of a kind you have made, the better the next one.
 - ❄️ **More winter.** Snow drifting along the ground in the wind, snowballs, short days and long nights.
 - 🔥 **A warm home.** A closed room with a fireplace keeps its warmth, and an open door lets it out.
 - 🌐 **Steadier servers.** Backups of the world, friends over the internet without setting anything up by hand, and

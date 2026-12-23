@@ -269,6 +269,31 @@ blocks. What a level gives, as the share of levels of the skill's most: pace (×
 | 9 | 7289 | 121 | ×1.90 | 64% | 45% | 45% |
 | 10 | 10689 | 178 | ×2.00 | 60% | 50% | 50% |
 
+## Mastery of a kind of thing
+
+A thing made gives its kind a point and 0.25 more for each level its recipe asks for; the same thing again gives less, as it gives
+the skill of the work (down to 20%). Counted here for things made in turn, none of the last 4 again.
+
+| Kind | Role | Recipes | Their levels | Things to hallmarks 1 / 2 / 3 / 4 / 5: the simplest | the hardest |
+|---|---|---|---|---|---|
+| Tools | tools | 52 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
+| Weapons | arms | 15 | 0–9 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 14 / 23 |
+| Clothes | clothes | 31 | 0–7 | 5 / 13 / 25 / 44 / 73 | 2 / 5 / 10 / 16 / 27 |
+| Ornaments | ornaments | 15 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
+| Furniture | furniture | 38 | 0–10 | 5 / 13 / 25 / 44 / 73 | 2 / 4 / 8 / 13 / 21 |
+
+What a hallmark gives a thing of the best materials at the last level of the work's skill (100 without a hallmark; past 100 a masterpiece,
+which swings no faster than one of 100, ×1.15):
+
+| Hallmark | Better by | Quality | Lasts, warms |
+|---|---|---|---|
+| — | +0 | 100 | ×1.50 |
+| 1 | +4 | 104 | ×1.54 |
+| 2 | +8 | 108 | ×1.58 |
+| 3 | +12 | 112 | ×1.62 |
+| 4 | +16 | 116 | ×1.66 |
+| 5 | +20 | 120 | ×1.70 |
+
 ## Stamina of work without a break
 
 Rest 12/s, while working (1.0 s after a paid swing) 7/s. Spent a second = the swing's cost × the skill's share /

@@ -953,7 +953,7 @@ func _test_set_down_anew() -> void:
 		var it := Items.get_item(id)
 		if it.id != id or it.get("prop", "none") == "none" or Placed.is_light_item(id):
 			continue
-		var e := placed.put(id, Vector3i(20, 1, 20), {"by": 7, "turn": 1, "mark": "Аня", "text": "plants:dye_red", "lit": false, "open": true,
+		var e := placed.put(id, Vector3i(20, 1, 20), {"by": 7, "turn": 1, "mark": "Аня", "quality": 90, "text": "plants:dye_red", "lit": false, "open": true,
 			"fuel": 30.0, "water": 3.0, "honey": 0.5, "bloom": 0.5, "warm": 20.0, "wreath": "plants:spruce_wreath", "guest": 1,
 			"top": ["tools:table_jug", "", "", "tools:table_candle"], "top_lit": 8, "stuck": ["tools:arrow"], "books": ["a", "b"],
 			"cut": {Vector3i.ZERO: "core:stone"}})
