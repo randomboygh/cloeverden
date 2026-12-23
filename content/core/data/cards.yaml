@@ -1,0 +1,1337 @@
+# The collectible cards (decision 253, docs/systems/cards.md): a picture for the album, put together of the parts that
+# deeds bring. Fields: content_schema.gd «cards»; the pictures (cards/<id>.png) are cut by tools/art/cards/make_cards.py.
+# A mod adds cards of its own in its data/cards.yaml; one whose ways all name things not loaded is left out.
+- id: birch_grove
+  title: "[core.cards.birch_grove]"
+  description: "[core.cards.birch_grove.about]"
+  category: place
+  order: 10
+  picture: cards/birch_grove.png
+  mini: "#b8b089285321538c3ecbfb6e73755661633b0f3c21346933ffffe453501f69a446b1e56583ba54e5d9b28b8a5e97cd5e:1cc62333519a27766f3a992311040721192b6ddf8e66211c500080573f771557ee1733b4162ca52cf33566aabcbbbce471fffbb3cc04ca3b372f7abf3a3b32727c3c37bbf7672a32f7ca2a512a322677a2267f26211112276c16a61161227516c66c39727416c71c3a6a5957"
+  ways:
+    - {event: land, biome: biomes:birch_grove}
+- id: pine_wood
+  title: "[core.cards.pine_wood]"
+  description: "[core.cards.pine_wood.about]"
+  category: place
+  order: 20
+  picture: cards/pine_wood.png
+  mini: "#507d5cfeffb4124544658e62001f2c427154c4d28c435639224c40113632443b1f734f33a98b502f5a4a6272418caa73:61f883d955f7f60998980035d55949d8dd457bedd085538577d555dd5385b98e535853856880058c73806930e420d950e495553d8005b9553f5d5539b85750857038c4dd5fd08533a9805dd0a503dd20f4d2a703d0236995ad0e20556873b55a2f16f337ad5e8f1f80dd2505"
+  ways:
+    - {event: land, biome: biomes:pine_wood}
+- id: maple_wood
+  title: "[core.cards.maple_wood]"
+  description: "[core.cards.maple_wood.about]"
+  category: place
+  order: 30
+  picture: cards/maple_wood.png
+  mini: "#ee5313717b3ff48e1e194f1ea61b06b24e11b2af4c716215ecee4f3f4117c38323604417d8360c5600037d050379300c:444617111977cc0019b19339cc00c393993fc004999bb9bcdc049b44499c7d4e788245f4225aa886ecc4222aa6ecc0cc522f5f4c000455f444000c59f166a4c0c0ce616680ccc0cea0a680cc000452227aaac00e0220aaa20c4f2a55aa2a0ce60f22222acc1655f50b955c51"
+  ways:
+    - {event: land, biome: biomes:maple_wood}
+- id: taiga
+  title: "[core.cards.taiga]"
+  description: "[core.cards.taiga.about]"
+  category: place
+  order: 40
+  picture: cards/taiga.png
+  mini: "#38622ecee8a3214c517a9e735f8d720d344323532492af7b5e6152557d5a3f6b6326342239664ca3c2860627351d453e:c060c622997736660c0f921d9c06660f93a06fc006006bb0666660603e0060066000d0006093300c79007778c0f91db600afa0e9d106c65ca9fcd19cceecaa52d1362ef49ac2913ffeec94222d36feeaa3a2ca30ee2424a52cc65ecfa34ff290eef224a5b5aae5e9a322f2aa"
+  ways:
+    - {event: land, biome: biomes:taiga}
+- id: tundra
+  title: "[core.cards.tundra]"
+  description: "[core.cards.tundra.about]"
+  category: place
+  order: 50
+  picture: cards/tundra.png
+  mini: "#878d3f556e20b0c0cf4f753ad1d5e290a67523371bbcd5867b4c1a2f5c2aa7eaf270877aada03799a1aa6f7c32f4f9fa:30e66337751e931e6b95501e8339996b31318000e1b39ce36101e1d0ec308000e001ee1180eee00e11e0803050e35000800cbd5550008e5beb8cc0eb82ff5080d44fdffff7c544ffa24ffd52444fa2f42dd42222ba2f4d442224aaa2d2444444aaaaa42dd22daaa2a4bfff44"
+  ways:
+    - {event: land, biome: biomes:tundra}
+    - {event: land, biome: biomes:stony_tundra}
+- id: steppe
+  title: "[core.cards.steppe]"
+  description: "[core.cards.steppe.about]"
+  category: place
+  order: 60
+  picture: cards/steppe.png
+  mini: "#758c29b2a987a09c1f906f4f989e3e8592398593687688a666842a507622966a125b7360e5b83c6f7a12bf9e228c9020:f4085544586116754555087a343500008586743098019007b598988dd449009ffdf0085955524df00845558a0feff20555feffe2220555cc2222f2f5448f2222f22242f84416f242552271776d5454225aecbdd25222efeeff225f22afaae92f42f2eceaa4e25222aacc5f65"
+  ways:
+    - {event: land, biome: biomes:steppe}
+    - {event: land, biome: biomes:forest_steppe}
+- id: alpine_meadow
+  title: "[core.cards.alpine_meadow]"
+  description: "[core.cards.alpine_meadow.about]"
+  category: place
+  order: 70
+  picture: cards/alpine_meadow.png
+  mini: "#9ac676689f2f4e7b5aaaa6a87cca52416740c3bdc08ec83619412b664f326b9d69b9a87a5b586779797a6c5c7034611d:a173366668f2047193366f80a17190363185270410b361137703b75cdff67777055cf88d74471f5eee5e04447ff5eccc44444ff28202f44441ff5a0af5441458500a55444418800aff4444718500aaa94447f8a00022a4777f8200000a777788000000417719a00002117177"
+  ways:
+    - {event: land, biome: biomes:alpine_meadow}
+- id: swamp
+  title: "[core.cards.swamp]"
+  description: "[core.cards.swamp.about]"
+  category: place
+  order: 80
+  picture: cards/swamp.png
+  mini: "#98c2787c696519422cb08b7d2f593a6f9d66919364c29e8e02191e615d4ffffed96f86528ab3703d7147578d60122c27:11677667777711137777777791167777777791117144493791192f24deb311b8422de5e51148d4dee5cc11fff425050c918f24eee00c7a8f824dec50918f82245c009388f224ee00374f8224ec007754f822d5c6aac9b4f245cb33bb6b9f4b6633dbbb199b6633bbbbbbbb66"
+  ways:
+    - {event: land, biome: biomes:swamp}
+    - {event: land, biome: biomes:peat_bog}
+- id: desert
+  title: "[core.cards.desert]"
+  description: "[core.cards.desert.about]"
+  category: place
+  order: 90
+  picture: cards/desert.png
+  mini: "#917f65fbd277e3b667786a34b28d4d504930887e7dbfa67b96897ec59d56285b157c765d5e58636d5f4e6c6567948f42:266116671111886626681177828776868866fb4423768866199239288bb81221411bd0681141ff7f3167129c2fce56622225a25cbc01922332f02b21f22f292222222f22921142222f224491442222292939aff42299214299592944923351232944f422219a29439222221f"
+  ways:
+    - {event: land, biome: biomes:desert}
+    - {event: land, biome: biomes:rocky_desert}
+- id: oasis
+  title: "[core.cards.oasis]"
+  description: "[core.cards.oasis.about]"
+  category: place
+  order: 100
+  picture: cards/oasis.png
+  mini: "#835e4eefac859fa465828a5a239830013723dda17cfff79fb58669aa602e3f36326849420d792b415c3e085f29657745:6110f361777718809b866677862290866666030bbb8166113bbbba011188a3baa00118bddd330008b08e5ed2300eef0555c32ae5e4bd5e4f33ee44a3e4443fe444f0c4c22dbd4ff3fff22b000f33f93223009ad30ad33b0330d269aaa33233a3f908322333252968f2f3f222"
+  ways:
+    - {event: land, biome: biomes:oasis}
+- id: salt_flat
+  title: "[core.cards.salt_flat]"
+  description: "[core.cards.salt_flat.about]"
+  category: place
+  order: 110
+  picture: cards/salt_flat.png
+  mini: "#e1b665e7e4d1806234fde282ae8d4ef6cf74ead09eedeee1b8ad91130604625431d8d3be7f7c7362471ec8a35687724e:b1111b111116171b11111116bb7fb777776594345888b1658d68535006068e2d4055060ae384e50000ed0685555040ea61e55555000278e55533040a7055553554ef8f003342535cb20053f2436c14453422257c88a40222551f71b8a2245584177cfdf3330e17bcca03335e"
+  ways:
+    - {event: land, biome: biomes:salt_flat}
+- id: red_rocks
+  title: "[core.cards.red_rocks]"
+  description: "[core.cards.red_rocks.about]"
+  category: place
+  order: 120
+  picture: cards/red_rocks.png
+  mini: "#8a6543cea263ffe08aa6804d402c216c3d37f8c77ce9b873ae8d555f7130dbad6aa56956919249c0915f486129665233:7ca667717a516666777cfd01bd66667993301bb0772ab57b776dbbddb0a053aa268d807b0d4508622d1d05e54003da1004e44da616046c68f000ff167d3e8981a3777c0e1c28a777a188a10f1a771111113c1a776a1a177a777ad176677677770d66a1162222227d33381aa8"
+  ways:
+    - {event: land, biome: biomes:red_rocks}
+- id: savanna
+  title: "[core.cards.savanna]"
+  description: "[core.cards.savanna.about]"
+  category: place
+  order: 130
+  picture: cards/savanna.png
+  mini: "#e5d6ae0b7c1c726a20cdc29e978d1ba59473867b5e3f873e865d38645f4e35251a89380afef2ccb6ac90f1e2bd4d441c:1110ce67119d71dcc33d2605c63ce9a6b53808ded1a98603ebded71558ece83ec6550becc5dccd6dcb3cc58cc66cc85cee0cc6de030cececc8deeee3ccced5d0424403325d552faa44226dd62faff22ff6d6aaaaf2228d5faaaa22228dfaf2af2282f9af2f2f222a99ff222f"
+  ways:
+    - {event: land, biome: biomes:savanna}
+- id: jungle
+  title: "[core.cards.jungle]"
+  description: "[core.cards.jungle.about]"
+  category: place
+  order: 140
+  picture: cards/jungle.png
+  mini: "#4f814d87be6799d06d047a372f3f197c331b77ad602351362ca4340e412a444f2e386a4261491800202229751e629657:f22616226bbff1f07f1f01969399fdbb220fd880660226bd089f161114cef1b01f604e5e622fff1168ce1166111610e96222ff12610e6120126112b4b02110006074b121b06b21a47f1b711f2f44701b712160fb9f261622620bbbf1112f71b29f212bb916909b21260970dd"
+  ways:
+    - {event: land, biome: biomes:jungle}
+- id: mangrove
+  title: "[core.cards.mangrove]"
+  description: "[core.cards.mangrove.about]"
+  category: place
+  order: 150
+  picture: cards/mangrove.png
+  mini: "#7eae61476a2f8e8c5b98c86b02262a4c7b4a6e844a3e3921555434315521143c317d6d43acdc73305d41606d4067975a:8e616269a7e611ff0fbe91bea533f0eb517f4fc30c6bb6d0df0333ebb8530ff0c3eed05a05f036ed5c04df35a8fff0f5a5cf8f3300065dd75f5f3305f035f0a3c3c033334fd0fc080cc32a0c4352ad0f0ead4a9887ee6197777782111999978db2e998629aad2588778e44ad"
+  ways:
+    - {event: land, biome: biomes:mangrove}
+- id: palm_beach
+  title: "[core.cards.palm_beach]"
+  description: "[core.cards.palm_beach.about]"
+  category: place
+  order: 160
+  picture: cards/palm_beach.png
+  mini: "#edeece0659147eaa9c6839268a654ac4b298228d1fede0b7316e26618257a1e4d4a29172af7856fcfde1003514becab7:66918973b3d768f9bd7773d0870557777b004d55577777703d5c777707703db30077000030f3000000004b54000000008e1bd0000000ee60dd000000168b57d0000048cccc40000043cbf0ff000053df222f0a00a32229222aaaa3af22222aaaa2aa22222aaaa2aaa2222aaa"
+  ways:
+    - {event: land, biome: biomes:tropical_beach}
+- id: reef
+  title: "[core.cards.reef]"
+  description: "[core.cards.reef.about]"
+  category: place
+  order: 170
+  picture: cards/reef.png
+  mini: "#138de68fe2d089d9ed88babe46acd699f9df0e749a98c6a573c4ec60b9b796e7e6228bd555c2e69feee40679ce71ade4:a111156e00e01217a56ebbe01f131d9eb0beafad15dbeeeb1a3d1dd4eeee713811acb0be325311a4eeeb8817125ceb0e53131f3cee00d312a874eee0ddd8a134e0eb2aaf23f4b00eadaaad84eeeeaadaaaaceeebda5da824eeebdd5d288beebe322ad2cbeeeb38f2d2c0eeee"
+  ways:
+    - {event: land, biome: biomes:tropical_sea}
+- id: island
+  title: "[core.cards.island]"
+  description: "[core.cards.island.about]"
+  category: place
+  order: 180
+  picture: cards/island.png
+  mini: "#b7b18e96dcd2edc27117581bddd9b0d8ad685c6c62867e7373b0b56a988a7d3c20378c29f0f7eb384e467dc8c2fcd984:96dddd38111877763333eee8677d333b8ee8b7763bbb9889666d3b3998ee7a5989a8e8ee05f0e971e8ee3222797ee8ee3cf259a1ee884cf2f7a1ee88cc45f9a18eee4c42f0aeeee80c42f4a88e1e7c02fca11eee0c42fce11ee8c475f418eeeec02f4118e888442241889988"
+  ways:
+    - {event: land, biome: biomes:tropical_island}
+    - {event: land, biome: biomes:island}
+    - {event: land, biome: biomes:rocky_island}
+- id: ice_waste
+  title: "[core.cards.ice_waste]"
+  description: "[core.cards.ice_waste.about]"
+  category: place
+  order: 190
+  picture: cards/ice_waste.png
+  mini: "#afc6cd78858e322828cfdade42596aa9b2b393b5d3f1fbfc8da2acddedf2666b7063798c45444e86959ac2e4eca8cae1:96660900a9667666e9f573099f66b1bd9759fff6a599dd99f66679958a776e6868ddde97eee8fe12cef68075698d0f0f0bbbd8085800bb5053b503105c7ad09433ada6a5063b27376aa8a872a29a51da8897b52a6a338def9335d1a11ebb33e71daa3007e869f0918905f053"
+  ways:
+    - {event: land, biome: biomes:ice_waste}
+- id: glacier
+  title: "[core.cards.glacier]"
+  description: "[core.cards.glacier.about]"
+  category: place
+  order: 200
+  picture: cards/glacier.png
+  mini: "#85989af2f7fb0b2d121f4d0864845a2d4c3c95a5b7dae0ec1c3d2bc0c8d68ca769b1f5f7adc77d42664b7d828f5f6770:9977171111116f77171111116f79661111110f979e9111b1336176011bb933eee6671b60f8efd669af0eff88df334ae6e525d828d4e6552ddd284cdef885d454acafd525d484c444425d5d54aaa42258d454acc40585d55aacca178228d4aacd770522d4ccc4771b660d5448"
+  ways:
+    - {event: land, biome: biomes:glacier}
+- id: volcano
+  title: "[core.cards.volcano]"
+  description: "[core.cards.volcano.about]"
+  category: place
+  order: 210
+  picture: cards/volcano.png
+  mini: "#9e583b0a1970f8832b7c563fecee7a812d370407572b1b44c18e3eec532c555e8c543746f7cd43ca6432dcb24ed4edbd:161161111111b166666666111677763b666166666382d7666a17227b9ce66353dbb092eb78983b5d88db7782208dc2237ddde8670200523e4ecb555cd8e4ff4c532892229425bbdd9023b5b80d2ae8080cc2b790602203227e966bb07a9d72611a6a6199b616666a666166a1"
+  ways:
+    - {event: land, biome: biomes:volcanic}
+- id: crystal_cave
+  title: "[core.cards.crystal_cave]"
+  description: "[core.cards.crystal_cave.about]"
+  category: place
+  order: 220
+  picture: cards/crystal_cave.png
+  mini: "#aba6b33f495903050d333a48d4cddc3d43366f5f544d57691e24317c7f92596e667372773b564029362e5b65764b6550:66336667882211668797132b771389bff38be77337b4acd21333dca0ccd8177cd5c5c51240bfdd17e7320b0915511382eb947ccd8202e4f0bfca224083cc04f004d083cf90ebbb22317eaaa789d277777f738006e0e913382d55e4e0e88256839eee3825688816e1d2568888"
+  ways:
+    - {event: land, biome: biomes:crystal_cave}
+- id: mushroom_cave
+  title: "[core.cards.mushroom_cave]"
+  description: "[core.cards.mushroom_cave.about]"
+  category: place
+  order: 230
+  picture: cards/mushroom_cave.png
+  mini: "#2a1913759f97415350b9e6dc060516575b59303531628b820c2e2793bdb2414c3700000b1c202d071b1a6e412044665f:5c2677ab44445c44412bcbb454bb1382972b644b1fbbff1b444d6ddb127b4448918899e44442f88da754444d88d400004444444444444444444444444444fb4466bb6444dfbb21b66444d9bb79d166dbbbbbc77fccaa4bbb12b1ccc6a272bbbb6a6a6aa1bb44ccccccc66644"
+  ways:
+    - {event: land, biome: biomes:mushroom_cave}
+- id: lava_cave
+  title: "[core.cards.lava_cave]"
+  description: "[core.cards.lava_cave.about]"
+  category: place
+  order: 240
+  picture: cards/lava_cave.png
+  mini: "#370713edb133444338f04d0b9b6c28c44d1303050cf58311210909f8f75e91190119222e6432178a4519540f10d58022:b2266666888b22b666d753e82bb66291ed38b2b664174f562b66d7f1d1f826a7754e3c7a684f1df73dec8ee01353f1e2ce017330f702775f373053bb71333ff5f52b31171044dbbb3337f051dbbb337f3d55a2bbd194534582bb8c9935356bbbb621fc7d6bb2bbb6a5f866bb"
+  ways:
+    - {event: land, biome: biomes:lava_cave}
+- id: flooded_cave
+  title: "[core.cards.flooded_cave]"
+  description: "[core.cards.flooded_cave.about]"
+  category: place
+  order: 250
+  picture: cards/flooded_cave.png
+  mini: "#b52823416430151630e8ba856370457c8668244d1f10434d34534f32446ffff4a922514b52615b1f2630f67b3fad977a:222222222d22114111166d22777b6565c1d27777677f98d27b7448c39162b7b54bc48d667713181bffd1784111115f9d8ccc14414e09ccc444445eefccc45511f33fccc44514ff3a5fc85f11f33a33f556dd6666ff544d2222225566d2222ddd66222d2ddd22d66ddddd2d22"
+  ways:
+    - {event: land, biome: biomes:flooded_cave}
+- id: rainbow
+  title: "[core.cards.rainbow]"
+  description: "[core.cards.rainbow.about]"
+  category: sky
+  order: 10
+  picture: cards/rainbow.png
+  mini: "#5c6e75a8c36c1d392c74a0b7678249707fa38da364c49f6274a96a55784f445a4a496f3367845d71936592785d83c385:22b669cc9e7194a6c9cce713d6d299ce713566c999e7135cd9a99e7135cc888dc7135dc488d97133cc44d8ae7f3c9e44d8e7f3d5c0048d7135c000442a7f3cccc44ba763dc944444e6559ccc94bbe850aaccbbbb7550aaaa99b265000aa2abb285aaaaaa2bb230aaaaaa22ba"
+  most: 8
+  ways:
+    - {event: sky, word: rainbow, parts: 4}
+- id: storm
+  title: "[core.cards.storm]"
+  description: "[core.cards.storm.about]"
+  category: sky
+  order: 20
+  picture: cards/storm.png
+  mini: "#2c4852e3e8f168876e89ada7adc6e29fbfba465f3859745ef4f3fce1d6f31d28255d7b9987a3cdc1d9d2779c8a47616c:66667725d132666722eb83e76662ee593e2f666235d13eb067e359eddebb67e59558e276e7ed349de366bfbeed1ffe0ef25b5b9c330f23dcbb4855ef25d3bd844c3ef53e0c1c484e27270c15d843aa0ffb43344367620353f33e6667ff5f0eb70666763f02706606663aaa0a"
+  ways:
+    - {event: weather, word: storm}
+    - {event: weather, word: dry_storm}
+- id: downpour
+  title: "[core.cards.downpour]"
+  description: "[core.cards.downpour.about]"
+  category: sky
+  order: 30
+  picture: cards/downpour.png
+  mini: "#4f6a5397aeb4712e2d617a6447352e718a6b5873493a5c2433554f7a8c8e41625038583789a0a246633a28423a0f2b2b:d7766773d560b7676c316c6dd7173c159966ddc7bd3d30d67a0dbd366606bbab0bd619dddbddcb396170ddb0cd0bd00ddd00de83000adb13bf853bddd5388e3550c4ddb89053501f90b99a5a539ea8a1930c33ef6b8fc8acead4b4ef9a383875222444e8944b22922223222f"
+  ways:
+    - {event: weather, word: downpour}
+- id: hail
+  title: "[core.cards.hail]"
+  description: "[core.cards.hail.about]"
+  category: sky
+  order: 40
+  picture: cards/hail.png
+  mini: "#aeacb656744b6c6c6d0c10098793855d4f553d671c97989a393534658a55847883486e33466661294d1b523930112d1d:66d163b9911116766f19999966b66dfcb191cb166bd33d99678427072211ee38a777005fe86a097077a6cc5004a27076bc8207707701f65000a04004db857477702bc68707747066bb8104000a666685aa552176bb066da5db1bbbbe7121b06bbbb5acbb6616ebbbe9bc61c1"
+  most: 8
+  ways:
+    - {event: weather, word: hail, parts: 4}
+- id: dense_fog
+  title: "[core.cards.dense_fog]"
+  description: "[core.cards.dense_fog.about]"
+  category: sky
+  order: 50
+  picture: cards/dense_fog.png
+  mini: "#d0ae24a5b2b7766961ea96650d1a1fa28371adbfcaf68b3c615c3a9ba0a19b8427c39884384633d36c3fffeb2a80601e:666611111111669b1111111161bb3bb111116bbb33d3611195b337779616b5333dddab66b5337d8a0d96bb22d8a80eb6b332da08c00155228a0aae025b55caefaefc55338aea004c525dcaeeea4c9255c800044c1922880c74cc9922c80ca4cc992228acf4cc192b5877ffcc"
+  most: 8
+  ways:
+    - {event: weather, word: dense_fog, parts: 4}
+- id: morning_fog
+  title: "[core.cards.morning_fog]"
+  description: "[core.cards.morning_fog.about]"
+  category: sky
+  order: 60
+  picture: cards/morning_fog.png
+  mini: "#887068d39f855d79887451359d614a9f8f85917c41887820795f5c806d2b54666c432323d69161686114ab77687b7d76:93666964466e796669967651799999976555907d99991150507ddd9e1150f39ddde1150839dddd11880079ddd4e8550097333c8f55086444bc0f5f58eeec335fff501cc3b3fffff51c4bb5fafff514efff5ffff065aaaaff5ffb32aaaaaa5ffd42aaaaaff554c2aaaaaffffc"
+  ways:
+    - {event: sky, word: ground_fog}
+- id: sandstorm
+  title: "[core.cards.sandstorm]"
+  description: "[core.cards.sandstorm.about]"
+  category: sky
+  order: 70
+  picture: cards/sandstorm.png
+  mini: "#d9a157cc904c986c34f0b763db9f4eb88642eaae5bfbc66e977447d29b52e0a95aa7885cab793bbd9258d7ac5c82582d:6373666611c1333336639155a66663371111c144a6661111206a00a391552c4a00aaa0bb1f5e73363d824f8f21937d993e8f85c00b0054458b8cc56622c44cf88aa90ff853706659045fff5a7736a967928bd377690a3312f854aaaaa66c1f2d3aaaaaaee752a09e91199566"
+  most: 8
+  ways:
+    - {event: weather, word: sandstorm, parts: 4}
+- id: leaf_fall
+  title: "[core.cards.leaf_fall]"
+  description: "[core.cards.leaf_fall.about]"
+  category: sky
+  order: 80
+  picture: cards/leaf_fall.png
+  mini: "#ec6c0a457665503a144d8570455f427d3e0b7992732b4834fe861186754dc61000d25907aa641ed279185e724e2d210d:7441111113634e71313113637e41333113637947e111133374e411197c93e4e7e625b80c4e47ee55b8004ee445bb8000744e7bfb8d004eee72fcc55544ee25fcd25c44422c5d85b8472f255cc5b842f2222552b0522f28555888a2f2fdc52b8852f5f525db0bc2f222f0880f"
+  ways:
+    - {event: sky, word: leaf_fall}
+- id: snowfall
+  title: "[core.cards.snowfall]"
+  description: "[core.cards.snowfall.about]"
+  category: sky
+  order: 90
+  picture: cards/snowfall.png
+  mini: "#7d90a430333cafc2eb94abc90c03005f667664748c889cb4c6dcfaa0bad12d40526e819ea2b5e44e5461b5d0e3e2f6ff:3753e7035e6663c0e7e7353e7b6013b00895731f596003f303f3533ee0879795d0858e7260875753f7977675d019993ee97f0416880028b0446e8c199833598e7311632d4063c89ef887563332993a2c3333cc97b5c25372292cb79e579677c373657f96b7ed39f575379303"
+  ways:
+    - {event: weather, word: snow}
+- id: blizzard
+  title: "[core.cards.blizzard]"
+  description: "[core.cards.blizzard.about]"
+  category: sky
+  order: 100
+  picture: cards/blizzard.png
+  mini: "#778fc4c1cfecadbddf6b7eaa5443389f805b8093bc9bb2df8ea3d05b6c95dbe5fb7f96cb6d83b6768ab54f2c0b595a6e:803d66d8d3d3dccc8b878b86176663992186c6d3d9376639818009cccd608c0b8cd2bb81212b62170bbbd63db07888bb716889f0bb0b6d688e59b21a08cc0440772b7b000f40b33080628bc090727228bcccb11277282b8aa18b87112b8bb0b0b07777aaa1aa8bbb8bb8b80b"
+  most: 8
+  ways:
+    - {event: weather, word: blizzard, parts: 4}
+- id: aurora
+  title: "[core.cards.aurora]"
+  description: "[core.cards.aurora.about]"
+  category: sky
+  order: 110
+  picture: cards/aurora.png
+  mini: "#3fa0f31f88802d72db113f88194b9c216796277abd3493cf3382ef2e98a4000d0851caf60c31542464c41d5bb11245a2:60067e6dd67e2006766e0705e70b7677b9b7b1bb767775750d88efd306886d25cfd3855e7243ce6c7706657778755673e28070770507228f32e44ec4dd33fe28c3cd832fd3284cc48df324d83ad8223ff3e83c22223de422ffefd8f3822efffe228f42d34f33ed0282222ff3"
+  most: 8
+  ways:
+    - {event: sky, word: aurora, parts: 4}
+- id: fireflies
+  title: "[core.cards.fireflies]"
+  description: "[core.cards.fireflies.about]"
+  category: sky
+  order: 120
+  picture: cards/fireflies.png
+  mini: "#507c42051e2088ca6198a8932a5b3b2f3d696b80793e526e2046321d2a4d5ca54f0f2a30ffffc9377044f1c776b2c67e:51155555563b51b7555765377555555555761b95555767768089999536778b81bb195555b808884bbb95b0f44444888bb88800dd440b8d48eeaddd888dd8cea0ad484d0aff0a2d2344d02aaaad4bdd4daa220d78844da22aa48b8f44dd00d484b484fddfd400111b48848bbb"
+  ways:
+    - {event: sky, word: fireflies}
+- id: tulips
+  title: "[core.cards.tulips]"
+  description: "[core.cards.tulips.about]"
+  category: sky
+  order: 130
+  picture: cards/tulips.png
+  mini: "#bdb32df3e434b7ad5e78b52af17225ec8c2b9a7562879225eb4a1bc18a27e5ad2cc5a6ccb0d03c8ec59a93d43d91b42d:7696d267a0fa98479509a0fa37990a9379013b47290943c14d0c455f1acc0890ee99c15f48f11e84c11f3049355eeffca50c4f104000e90fc540f73359c55ece333350a5e94544933ca5a04ceaffa50a9f0afc1fac0500a5fa035feccee009a2d1400cc5ac105955585580c1"
+  most: 8
+  ways:
+    - {event: phenomenon, phenomenon: biomes:tulip_bloom, parts: 4}
+- id: poppies
+  title: "[core.cards.poppies]"
+  description: "[core.cards.poppies.about]"
+  category: sky
+  order: 140
+  picture: cards/poppies.png
+  mini: "#778c5890a8c5ae764f93963ae23b13ab73257f9785c59b7d9f71726e983780792653816e7c91affde9cdec9d01ca5a26:328b66b07768f53fc13c75c89534cc3abb185fd96030b60c53752816c666521939b606f354aee0cc1ccaa95aa90966c64539f3a6cc0a9a555ff66c9a4f55f58196aaaaf594995f39aaa4503534595a539a43535799545aaf3fa8f53a999355a218f545553aaf7a55f855775f"
+  most: 8
+  ways:
+    - {event: phenomenon, phenomenon: biomes:poppy_bloom, parts: 4}
+- id: feathers
+  title: "[core.cards.feathers]"
+  description: "[core.cards.feathers.about]"
+  category: sky
+  order: 150
+  picture: cards/feathers.png
+  mini: "#a3a749b5b6698d622df8ebaecdbe40c3c07dccb8c7908a8fe6d579e8dd9fb0a81986922bd86509d5ce8ec8c269c9b7a7:1d135b67150519d1db55d51b14311bb350d04498001d5b350311eee05b918e4a01056091941a895d711e54ead909d1105aba99019e00d8ee910d10d3141e15d1be534a0e05dd507f448d440ecaa84a00de5f7a4fb08858715085a41bb0eeeae0e1d4d444baaae455eb222221"
+  most: 8
+  ways:
+    - {event: phenomenon, phenomenon: biomes:feather_bloom, parts: 4}
+- id: wildfire
+  title: "[core.cards.wildfire]"
+  description: "[core.cards.wildfire.about]"
+  category: sky
+  order: 160
+  picture: cards/wildfire.png
+  mini: "#5b2236cb7f491d0a29361f35faf9ac7561402033544259719f413d3e0a2cd2d4a9c8b779514e527b7a767c374441463c:cd6677ce18ad667dc990891ef2ddef3999bbe2208ef3994af33e88ff90ddf22e888c9ee0f398ee850ee0f30b00cc0e0e675455fc390e7c54b13fff9e99cab4e8ff392039db1a0f33930e9b4a0339925beba7bf3322b4b1364667323a441cd667029c944b766733392b4b6277"
+  most: 8
+  ways:
+    - {event: sky, word: wildfire, parts: 4}
+- id: bear
+  title: "[core.cards.bear]"
+  description: "[core.cards.bear.about]"
+  category: beast
+  order: 10
+  picture: cards/bear.png
+  mini: "#71442f67a03d93613d305d1b4e2b1c19060473b74f4e883d1a4a269da2484d53292a592e0e2b113d6c34bc7b4c2b6734:111111616111711111117991878373111677bff8b33316d3f8b88633d1f88cabf7fd877bc004444a4b1be4442000004b455420000005fbc400444007bfc500444506bfcc0dbd5c47ff88a166a046bbbb7661e2224bbbb16222224afffd222222404444222222444444422229"
+  most: 6
+  ways:
+    - {event: near, creature: animals:bear}
+    - {event: killed, creature: animals:bear}
+    - {event: tamed, creature: animals:bear, parts: 4}
+- id: wolf
+  title: "[core.cards.wolf]"
+  description: "[core.cards.wolf.about]"
+  category: beast
+  order: 20
+  picture: cards/wolf.png
+  mini: "#889fbceff2f2000000738eaa4d5566f8faf9b4cbe9dde8f4d8b19294b9d9b4bcc82e1d1dcad0d6a7adba6d788817253c:71967777711155711111111151711111111195555111111139775551111194b365555517a8c422d16157505d3df0665510edd406690c1adc0e09094f7777769f22a17777774e0acc7777719441d41111115cc57c117771111175117717111777711777777111777777777777"
+  most: 6
+  ways:
+    - {event: near, creature: animals:wolf}
+    - {event: killed, creature: animals:wolf}
+    - {event: tamed, creature: animals:wolf, parts: 4}
+- id: boar
+  title: "[core.cards.boar]"
+  description: "[core.cards.boar.about]"
+  category: beast
+  order: 30
+  picture: cards/boar.png
+  mini: "#625e0fb0ac1eb6b1a6acaf8986695a61544e5e853b185d2b455a136d99444a3927888e24413e0a3e802677412c84508b:331b679999be933d129666d6bddcb1b1bbd68a5886b92cdd85f8577690c808a8787782408caec88888060ae4e000800008cc330005008f8fccc022000fff4225caa0b000b38cee488808870ccc5808800080000000808888000000008080088800088080080888808888880b"
+  most: 6
+  ways:
+    - {event: near, creature: animals:boar}
+    - {event: killed, creature: animals:boar}
+    - {event: tamed, creature: animals:boar, parts: 4}
+- id: deer
+  title: "[core.cards.deer]"
+  description: "[core.cards.deer.about]"
+  category: beast
+  order: 40
+  picture: cards/deer.png
+  mini: "#3d73242d601f1d4d1e63a0352a2c079e5c56546f3c2c7b25063935477f293459324f805d91cf4e4e32117c433f678f46:f76620090900972f1090000072060000901b000f9009939b390f00199f0b300dd2619f28017dd4a9f3683e5e39f09002cda4000211080122f00211080aa16111a4da02228090ade89090201aee62900091142412999339900101390090009121110900000021c32101191990"
+  most: 6
+  ways:
+    - {event: near, creature: animals:deer}
+    - {event: killed, creature: animals:deer}
+    - {event: tamed, creature: animals:deer, parts: 4}
+- id: fox
+  title: "[core.cards.fox]"
+  description: "[core.cards.fox.about]"
+  category: beast
+  order: 50
+  picture: cards/fox.png
+  mini: "#709dbbe1e9f3320003a6362cb9d2ef523d5ba4bddac8dbf2872725917c88c6050098aecec6e2fcf0f6f882a5c7d77e6e:17771711177611111111111117b11111111177bddd111117d66711111177d99cd1111db613ab4ddd1166c6339edd76eecb8551eeee0e4c46ccecdb8c444774ecc8f644444be93a9d77777409295177777cc1ccc17447777cc777174447777747777774444777777774444777"
+  most: 6
+  ways:
+    - {event: near, creature: animals:fox}
+    - {event: killed, creature: animals:fox}
+    - {event: tamed, creature: animals:fox, parts: 4}
+- id: hare
+  title: "[core.cards.hare]"
+  description: "[core.cards.hare.about]"
+  category: beast
+  order: 60
+  picture: cards/hare.png
+  mini: "#d277666ca72fa0d21e406c107f7431fc9881548f2481bf3689ce3d5e9e2a70b432b78367ade03f93c31f6a584279ac16:111966691699191799619669a1a7111996197aa97199917aa777139a7a917aa7334167868d78ab063688fd2c8e557e98f322793f43072442cdd2fb07230dc2dd6017f40222daa787d44dd2aaaaa87a82d27aa197888d22daffad878d22dddff27d22dd22dd222dd2ddd2dd22"
+  most: 6
+  ways:
+    - {event: near, creature: animals:rabbit}
+    - {event: killed, creature: animals:rabbit}
+    - {event: tamed, creature: animals:rabbit, parts: 4}
+- id: hedgehog
+  title: "[core.cards.hedgehog]"
+  description: "[core.cards.hedgehog.about]"
+  category: beast
+  order: 70
+  picture: cards/hedgehog.png
+  mini: "#949d233d4708f7a66c92651dad956a886842cea01c6a9620cd550a7d8e1eac921e6f400f3d2001cac38fffffce606916:09aa66060a319a667769911167a97760a93b6a6a06a990918b1f37a609a188b11360aaa1885dd41909f18d445551f66b3ee53cb551918354b54d44ff88a994454de588a0af2222dcf00a0a31f17a9a79a679606000a9a7aa9000a0aa0006a00fa0a60096a00f0aaa60aa0aa3"
+  most: 6
+  ways:
+    - {event: near, creature: animals:hedgehog}
+    - {event: tamed, creature: animals:hedgehog, parts: 4}
+- id: squirrel
+  title: "[core.cards.squirrel]"
+  description: "[core.cards.squirrel.about]"
+  category: beast
+  order: 80
+  picture: cards/squirrel.png
+  mini: "#25320c494b137e8a2affef33f45d10a04d0d703b08413d10b55d452e4c18648129655211dba428a18220071707a3992b:11b77776601bb1b1777706051b91971b760a169191617671119b197b1b776999777111162531b1b9b5b9f4cdb467b1b9d974448e990a22b643f3e540ff155154e430cb70faa453c1d77aa2a555671122caaaaad97a2cfa2aaddd1f2ada2a2d2d5d22a22acfdd7fdad2aadd2d"
+  most: 6
+  ways:
+    - {event: near, creature: animals:squirrel}
+    - {event: killed, creature: animals:squirrel}
+    - {event: tamed, creature: animals:squirrel, parts: 4}
+- id: cat
+  title: "[core.cards.cat]"
+  description: "[core.cards.cat.about]"
+  category: beast
+  order: 90
+  picture: cards/cat.png
+  mini: "#344006979229a1216efff3e1cfb59fffcfb85d631f7d85289a6f8cfd964bc72556464c14938e4f8c5a425f5c6dc8886a:777bbb666117777bb6bbb676711b0b66b6bb7719d0bbbb6b77f9bbbbbbbb71340bbbbbb676460b6bb8b6633fddd0be0b7c555fb00000c6dbdd2eef8d4476fcf5533fc7774c1d8dcc777142aadf6c4f77ceeeec677cc111111177771111171777771111771777711111711717"
+  most: 6
+  ways:
+    - {event: near, creature: animals:cat}
+    - {event: tamed, creature: animals:cat, parts: 4}
+- id: frog
+  title: "[core.cards.frog]"
+  description: "[core.cards.frog.about]"
+  category: beast
+  order: 100
+  picture: cards/frog.png
+  mini: "#7859531c562e397d4b805f586ca636001618505c304b3836357c1a97bb667a6c8b666147132d276c4b4a61793bab9f74:000000003b6633300003336603300003300b030000033d030000303074e00300337149e003300716f7003330033330000000003ddd000000030d74e0000000d88486033dd3be6f333074403333d50884463333ccd66f30bc7bc50003306111550aaa011225123ccbb22c5121"
+  ways:
+    - {event: near, creature: animals:frog}
+- id: owl
+  title: "[core.cards.owl]"
+  description: "[core.cards.owl.about]"
+  category: beast
+  order: 110
+  picture: cards/owl.png
+  mini: "#0b42574a3b640a0e487686b75b679896b5e3363e5d0e465b15284a544f712a18554f456b3f3662002f4a044254253b59:00e700000000e000007077706e000070700016e000700007b10ee0000000cb110e0000009b996dee700099118aa87000c11135b27000b1fe43c2000091fef4a2e0771bbcfca277771bbbf8fe707ecb99bee00007bb1bfe0700009bcee000000099fee0707777bc7777707077"
+  ways:
+    - {event: near, creature: animals:owl}
+- id: grouse
+  title: "[core.cards.grouse]"
+  description: "[core.cards.grouse.about]"
+  category: beast
+  order: 120
+  picture: cards/grouse.png
+  mini: "#b8a91f5c405292a4224d5ba29aa3971f40e7ad9120a5aa22495108cfb11b292c6a7281142d48447a7854997139773297:07777000077276602770700762b220020002707020027702720677702000227769677776770977b7007b2727701d977b7279703316082279072448e822b026761c582b8f02704338b3a507279798243d0072770877779777770829000000772800607027729807662700070b"
+  ways:
+    - {event: near, creature: animals:grouse}
+    - {event: killed, creature: animals:grouse}
+- id: crow
+  title: "[core.cards.crow]"
+  description: "[core.cards.crow.about]"
+  category: beast
+  order: 130
+  picture: cards/crow.png
+  mini: "#5d722191a41dcab519b2bd9343530510101cbd9ddda3b023879b1a96a1555e6b7c7e901786b72d463964b1a71d7b7fbb:778b6311111771111711b8173b111788811818811888711118111111171171117487181111111441119118788bdd8069e711119654012e4338b84ad8ee40c8185f97e46ab177717c24533777777cc17797e7e7cc2ee712277ee72e7e222ee217eeee122ee77eeee2e227ee77"
+  ways:
+    - {event: near, creature: animals:crow}
+- id: duck
+  title: "[core.cards.duck]"
+  description: "[core.cards.duck.about]"
+  category: beast
+  order: 140
+  picture: cards/duck.png
+  mini: "#a5867cddaf6f287b8fa06749e4eae66cbdc4ffef87fcce75694529bed3c892bb9fc485594195a170a99542645ea9d49c:3b3b77776b193b3777776b0f11b7bbbb1ba976b1b333bdaa763bbbbbb49f1783000004dfbb83008ee4df3b94941aa2ef3b555524ee0f492ecccce40ace93dccccaaac20022cc2ddacc22222ccdaa2cc22c2cddaac22c2cc2dddac222c55ccddd2222c22cdddd222c2222cadd"
+  ways:
+    - {event: near, creature: animals:duck}
+    - {event: killed, creature: animals:duck}
+- id: sparrow
+  title: "[core.cards.sparrow]"
+  description: "[core.cards.sparrow.about]"
+  category: beast
+  order: 150
+  picture: cards/sparrow.png
+  mini: "#b289a967a435c9d8c34e4b2a2d6613e8642f7bbf3a91d13feeccfeffc8cfb3da88994522f2a73e094003ee8584bea359:667666666661161611616666616616141661161117444666666661440361641664b590a1ad4661bead61808467133d461df01614de014c90344b59066f214444b01766144401aa66a86db59076662a1450847667667710677766668677667766666777777777667776776776"
+  ways:
+    - {event: near, creature: animals:sparrow}
+- id: butterfly
+  title: "[core.cards.butterfly]"
+  description: "[core.cards.butterfly.about]"
+  category: beast
+  order: 160
+  picture: cards/butterfly.png
+  mini: "#32562393a3ea68a089364cb8d070213118519dbe7377a74268364a4b6c5c051e0b08302af7ae475a842ebf97448d673a:6976929f6666133170b966662539d2bb07603993d7f0bbb09dd07ffdd7ff7d7f8508fd77998ec58ce8ddb0cce58cccd7000cc58cc007dddf4554f00dd74cc88cc40d265c4004c8d0222b00005590d22d00d70aa0866d0d70ffae2227d770ccfcdd777d0ffc8e9990d70bee0c"
+  ways:
+    - {event: near, creature: animals:butterfly}
+    - {event: caught, item: animals:butterfly_white}
+    - {event: caught, item: animals:butterfly_yellow}
+    - {event: caught, item: animals:butterfly_orange}
+    - {event: caught, item: animals:butterfly_blue}
+    - {event: caught, item: animals:butterfly_purple}
+- id: roach
+  title: "[core.cards.roach]"
+  description: "[core.cards.roach.about]"
+  category: beast
+  order: 170
+  picture: cards/roach.png
+  mini: "#caeaad699a7a9fcb9b001d2c94c2935aada97bad882f838e6649299faaa745624e4d9a956638197bb99bb0daa5cccdc9:b5b64442006655b4444420611771d44420419bbdd22220e13ad5d4424001575d64ee200655bd642eee0277bdd181e20e7bbdc9f9140077b58fff4400775bd6aa140077b51aaaa6e077bd116a640077b56d24240077bb1dde24e677bb6dd424497755164424ea77bb6664e400"
+  ways:
+    - {event: fished, item: animals:roach}
+- id: perch
+  title: "[core.cards.perch]"
+  description: "[core.cards.perch.about]"
+  category: beast
+  order: 180
+  picture: cards/perch.png
+  mini: "#5d9f8aa5cf9ccaeaaa2e7e87905a32618c6659a9a742959481b58c87a474365a3995c393468e82348890466d51b8dda1:666667733d33cc66677ddd3398bc33d333339bb80c77c333a91880c7733d1b188800c7dd1bb1888cc77cbbbb854eccccf1184959e70dffb94bf9cc6cff5bfbea500c222f5eeaa03322f2b19ebb00fff222f1b800222f22f11b5522f222fb119922fff2bb1f9af22ff2fff1bb"
+  ways:
+    - {event: fished, item: animals:perch}
+- id: pike
+  title: "[core.cards.pike]"
+  description: "[core.cards.pike.about]"
+  category: beast
+  order: 190
+  picture: cards/pike.png
+  mini: "#86ad699fca9ad3f1bb5a9c860331003f9e03c5e7ab8385749ad46f76b09161874fb0d8a27376428fbb902e4f31b1a980:99ddd1d266d7391dd1d62697a39d11d66b32099d11d66b13ee9d11db6b6639d91bd8666639931bd86866393d0ae005b6931ec0aac006391e7ffff11639bb1047a0223911e4eaaa66391d0d7000263911b6b50226391b1bb188a0991b1b125a0dddbbb3d2660ad311dd668022"
+  ways:
+    - {event: fished, item: animals:pike}
+- id: tench
+  title: "[core.cards.tench]"
+  description: "[core.cards.tench.about]"
+  category: beast
+  order: 200
+  picture: cards/tench.png
+  mini: "#9bca98479086024d0068b44133593aa1a96a59b4ae66a48bc9e2ad428c3862966faed7a283b48a1427109e8c24527656:111166177c00761111177c0ba11139117cbb511399170c0b4f777a700cbb07777770c7b0bca111c010bbbc0007da08b08c0cdeeeab0bbbccd5550bb8bb0cca4fcbbc7b0ba4ff4c07ccbb0ccf0bcbc7cbbbbbb0abcca5cbbbbacaca4f08a7a0c5cca20303980fcccf355b3388"
+  ways:
+    - {event: fished, item: animals:tench}
+- id: burbot
+  title: "[core.cards.burbot]"
+  description: "[core.cards.burbot.about]"
+  category: beast
+  order: 210
+  picture: cards/burbot.png
+  mini: "#6faf9c4293a01c4e5561b6bb361300a06c31a2d3ac2c707b3888955e846e4fa0a88cc3a291967e80baa0541700021f22:a1a811aa10d61aa81111a0b67138888a0db691188831addb22a88a333ddd88881881a0db888811aaaddb1a3787271dd6818e4555480b8117795cf3db88118822700b81182222220b11a88887a90b1a11188aa00b18188888339911188888aa9988888888a099a1118881100d"
+  ways:
+    - {event: fished, item: animals:burbot}
+- id: catfish
+  title: "[core.cards.catfish]"
+  description: "[core.cards.catfish.about]"
+  category: beast
+  order: 220
+  picture: cards/catfish.png
+  mini: "#9ccea475b8a33f756c4ca2a82833163e939f3c8d963484915d4d320e3f4451989168a690256b762a77875f7f6521575b:557753661100537567561b10276767731110e23557361b109f767763b11055566653ab1033565533ab116555d99ca11065748888821066d9eeee4a00a6557c9ffa0ba65c99ffffbb1a5667cfa210aaaaa3a33b00aaaaaaaabbbebaaaa1aa1beebabaa31ab1eebb1babbab100"
+  ways:
+    - {event: fished, item: animals:catfish}
+- id: salmon
+  title: "[core.cards.salmon]"
+  description: "[core.cards.salmon.about]"
+  category: beast
+  order: 230
+  picture: cards/salmon.png
+  mini: "#bfe2a87a787861a0889cc8997fab84cc9f6fbfddd9b277577cba9be1f0ed2f5a4e57adae4e765d3d929b2c8190605743:7777363000447777920300321111923330045996b2333004aabb24333004ddbb23333303edbd88333303edeedcfc3300eeda7755f400eedcf5554300dbbbb2ac4000dedbaaacac00eedd222c4330ddee88830330eedeb2833331eeed28833345eeddb243334aeeed22833330"
+  ways:
+    - {event: fished, item: animals:salmon}
+    - {event: fished, item: animals:spawning_sockeye}
+    - {event: fished, item: animals:spawning_atlantic}
+    - {event: fished, item: animals:spawning_pink}
+    - {event: fished, item: animals:roe_sockeye}
+    - {event: fished, item: animals:roe_atlantic}
+    - {event: fished, item: animals:roe_pink}
+    - {event: phenomenon, phenomenon: animals:salmon_run, parts: 4}
+- id: cod
+  title: "[core.cards.cod]"
+  description: "[core.cards.cod.about]"
+  category: beast
+  order: 240
+  picture: cards/cod.png
+  mini: "#0d86e6044f91fff4ae0578d8c79341804e271fa9fe2181d7288de68d93920363b90d44804c6a9525589fb57210be9f7f:033600737333383770377333c08033333330970330700303b1300873808733770080703300700033033033303d5d3333303ce4445303033cf222906300333abb138303381111b1307337aa111a303333030003383737033333dc3808333800c90733703303ab700373330307"
+  ways:
+    - {event: fished, item: animals:cod}
+- id: parrotfish
+  title: "[core.cards.parrotfish]"
+  description: "[core.cards.parrotfish.about]"
+  category: beast
+  order: 250
+  picture: cards/parrotfish.png
+  mini: "#70dccd49a6e97ae7dd1e605ea3f1e3a2315e54a3a181c8c85dbff97aa5ba64c7bc72ac8e02a19685eeea4b82929d7787:02e772a07b02020772022200600172d0002ba0297220218b36269d22217d40022900029040ddd978a76a4d22065eb02004205ccc310b4090f444a29b0062dae367a7722da3333a4108dddae362d17177d4dddd2d4897dd4d2276a2dd2ddd2d774ddddd2dd20342ddd2dd928d"
+  ways:
+    - {event: fished, item: animals:parrotfish}
+- id: smith
+  title: "[core.cards.smith]"
+  description: "[core.cards.smith.about]"
+  category: craft
+  order: 10
+  picture: cards/smith.png
+  mini: "#855e6c323e187a4721fffcdfb755355600005a642371782a4a35166a6a1f4c5719f1c491e4813d1f31059e290bed6c5a:11996661111a81666691111181769671111a8a66669a11162679977a11168999aa8dd1aa6999033bdd91699d33334d6d699ceecb2000699a54bbc0009999a4f4b0009999afb27000999962486281699999aa62e499996a6662ee6999a66666ee996aa666672e99aaa6697779"
+  ways:
+    - {event: station, item: tools:anvil}
+- id: smelter
+  title: "[core.cards.smelter]"
+  description: "[core.cards.smelter.about]"
+  category: craft
+  order: 20
+  picture: cards/smelter.png
+  mini: "#eb9583af6b644f0b08a57c33ffffe15d313dcd4522941f0cd9887a7f4549f79b69c5776cd6e2c9f1800dfff16ff8b895:b000b8678761b888bb663ad9b888b17606611bbb116dd61118808b6e46b81888b95ce9881888144c59081bb9afff11bbb889b8aa7108b88b1ba051081bbb9aab9b8bb089aaaa100818882727180bb888888b080b11b111b1bbbb1888b88b000b1888bbb1088b188bbbb1088b"
+  ways:
+    - {event: station, item: tools:forge}
+    - {event: station, item: tools:bloomery}
+- id: potter
+  title: "[core.cards.potter]"
+  description: "[core.cards.potter.about]"
+  category: craft
+  order: 30
+  picture: cards/potter.png
+  mini: "#6f6568fdd846d6925afcfbdff1c69da7120ed44c39ffff685a2b12a2897abb77499c5e37e6a56eefd7b1892a1d010000:e69c222222c271bba222222233bbba22222239bbbba22222cabbbba222222abbb88b2a2222ba93338bba22b84d4d9bbb22a89dd45bbb2c2824dd5bba2228bdd2ebba2a28d44cdbbb222c88f8b0bb22222ba2a09822224c22209922222222209922222c222a00c2222222222a"
+  ways:
+    - {event: station, item: tools:potters_wheel}
+    - {event: station, item: tools:kiln}
+- id: weaver
+  title: "[core.cards.weaver]"
+  description: "[core.cards.weaver.about]"
+  category: craft
+  order: 40
+  picture: cards/weaver.png
+  mini: "#845932c3bda6d99855674326f9f4d4b30000ab7541ae9980ead6b5956947fbb368492c19c4894e230d03fffffaf9d1a5:c6c09c66666c06b333777770cc303b8111109b33b3888870c0990397187200b3ddb3881bcc331ee4d6039cbd844410009cbd788f5b006ccd1f4450cc996d94815099a6a04f8f1aaa6066d3dbd66622229222222991090999909091622222202291666066666698ccc0c6cccc"
+  ways:
+    - {event: station, item: tools:loom}
+- id: joiner
+  title: "[core.cards.joiner]"
+  description: "[core.cards.joiner.about]"
+  category: craft
+  order: 50
+  picture: cards/joiner.png
+  mini: "#c3894e422d1dbcc8b6694324aea693fcfae0fab56994663a1606017a56354a0a00b07a47dd9b574a230be4d5b3a16f3f:fb066cc731937b119fb39fffcb9933c97c40013331937000c97777bbf00b771388837000f0334555d333fb38e5554d00b0732ee5ad00b00944e490007ffd9ee437776b695ee62666b9bb838a8bfbcccc7ccccccff79f7f7f79f700fcccccc9ccbbbbb9bfbfff00c0090b0000"
+  ways:
+    - {event: station, item: tools:workbench}
+- id: tanner
+  title: "[core.cards.tanner]"
+  description: "[core.cards.tanner.about]"
+  category: craft
+  order: 60
+  picture: cards/tanner.png
+  mini: "#7c5232a56d3ff2e4bc452816bf9d78fdfae5af835a7547251a0602996439ffc77d5d3e27cec1a48d5c35a1734ba07d76:b111911966b7bf99977fe90b3b99d3bd49933b99db3d9963db1d3bb71d1bd7d338839d9b00b3c555796e9dd82555c1d0dd13c2258900909bf4ccb70096980cc47907e948222ac1d7d99c3783709de6e947d191e49d6d499dd99499696eedd9e6eddd69ee94de99d9d66996ed"
+  ways:
+    - {event: made, item: materials:leather}
+    - {event: station, item: tools:drying_rack}
+    - {event: station, item: tools:brine_tub}
+- id: dyer
+  title: "[core.cards.dyer]"
+  description: "[core.cards.dyer.about]"
+  category: craft
+  order: 70
+  picture: cards/dyer.png
+  mini: "#9892843c3b37b1a89b364df1faf4dcf78979626058c173510704017a74bffcdab19f6c429c00007c766ad1a187c4c1b4:d20f0006610d2d116dd1b7b2e66116d6739eb1111166739bed1666ddebbee61118867eeeed612444bee06011a4442b266011544ac6060d085f4fc0d0d6d874afcd6dd2d14aaafd00666681811166f020220f0f02dddd6d6ddd0fd202000dfdffddddddddddd20d0d0d6060df"
+  ways:
+    - {event: station, item: plants:dye_vat}
+- id: miller
+  title: "[core.cards.miller]"
+  description: "[core.cards.miller.about]"
+  category: craft
+  order: 80
+  picture: cards/miller.png
+  mini: "#d2b6e0674628fbb362bb834ba1908b160501db9957482d18fefde8a06f40cec1a7825a34efe4bd82767cf5c9d1e3c2eb:3932266661669977b9999199631b1166bb99971117b3bb396b999b327b62bb715555d04b3311a8884ecd9315c8c84eea3391accc5f0d333b44aaddda9997baa6ad4a2321ccc2a2229b935157599966669666666999b9b9999b9b669666666b6693333b99399933663b333333"
+  ways:
+    - {event: station, item: plants:quern}
+- id: carver
+  title: "[core.cards.carver]"
+  description: "[core.cards.carver.about]"
+  category: craft
+  order: 90
+  picture: cards/carver.png
+  mini: "#ebbe81a57f521200005b300efff0cd2e11059f642edeb0737f684cb97333afa8986f5336efd1a5773f13fffff9bf9a6a:700a699607c777b8699607770fb8b33307770888b55b00770188bdd900770fb83553077777b8aee417c770f5c444a7c7770bc44420077c018fc11077770b8cca1777770b4cc0ac77777c3322f777f7770ff07707777777777777777077777777777000777700777777777777"
+  ways:
+    - {event: made, item: tools:figurine_hare}
+    - {event: made, item: tools:figurine_duck}
+    - {event: made, item: tools:figurine_horse}
+    - {event: made, item: tools:figurine_person}
+    - {event: made, item: tools:figurine_fox}
+    - {event: made, item: tools:figurine_deer}
+    - {event: made, item: tools:figurine_bear}
+- id: glassblower
+  title: "[core.cards.glassblower]"
+  description: "[core.cards.glassblower.about]"
+  category: craft
+  order: 100
+  picture: cards/glassblower.png
+  mini: "#bc8076fafff4400a07ce1805f354372f25396d545d59424e9d6a64f6c9a2b3b23cc65642840b01873f35ecb844e4937d:768084f1114d778083de90bd768083b3b34d77688d8d8dfd7680888888f0d70082227db8d70081115588d687f9990788d0074eeec7088007ffe9c608d887b9ff2886bff89fffaff08ff02c2280008fff0ff0f0f08000888808088fff0008fff00fff0008ff008ff08008f008"
+  ways:
+    - {event: made, item: materials:glass}
+    - {event: made, item: resources:glass_bottle}
+- id: shipwright
+  title: "[core.cards.shipwright]"
+  description: "[core.cards.shipwright.about]"
+  category: craft
+  order: 110
+  picture: cards/shipwright.png
+  mini: "#b67548447d64d3a25e5d391c92b080d8e4da71a17b5992742e0e02865733fffbdec08852d5d69ea57748737a56a9c992:7111176777771111117776767111117ed66711bbd11d66667e932bb9e7767b33b39dbb166d3d93b933d6609238d3339ef990bd93890eff64e99bbd91f6444dee9ef4c66649cccf44f46559fffff646eca4f4f44454e333ff4444aa55f6444444bbb451446f44c222ccaaaac4"
+  most: 8
+  ways:
+    - {event: made, item: tools:boat, parts: 4}
+    - {event: made, item: tools:raft, parts: 4}
+- id: against_bear
+  title: "[core.cards.against_bear]"
+  description: "[core.cards.against_bear.about]"
+  category: fight
+  order: 10
+  picture: cards/against_bear.png
+  mini: "#72182590b97e94d239276515ffdfffb47527d2de5870b23149341680c339000000487e1f9e876d71be33a3402f5ba32b:1671779799791f7d777777991fdd7d997792d9dd77297d7992dfb999dd7997db333bb9d2b7d333333bd933dfb08888b9355d5e00000ffe47db0000029cccdfabb8891ffdd22d97fddd99999729291999999fd99d1222919df9777222977997772229997277d7722292997999"
+  most: 8
+  ways:
+    - {event: killed, creature: animals:bear, parts: 4}
+    - {event: bitten, creature: animals:bear}
+- id: against_wolf
+  title: "[core.cards.against_wolf]"
+  description: "[core.cards.against_wolf.about]"
+  category: fight
+  order: 20
+  picture: cards/against_wolf.png
+  mini: "#f6f7f59ca3ad4b5971e5edf26b12009c7f62c1ccd999bbdb000006d5e1f06f829a1a1f29655c5e353946c7a8727ca5c8:667f769300037779996776939733933309963930000000033300000003036006776939097607bd88bd39755600aa160394e6933663333ce977ff79033669fad2a2309993f56122b699997961621933339366069099333333000933333333339933399933399933399933330f"
+  most: 8
+  ways:
+    - {event: killed, creature: animals:wolf, parts: 4}
+    - {event: bitten, creature: animals:wolf}
+- id: against_boar
+  title: "[core.cards.against_boar]"
+  description: "[core.cards.against_boar.about]"
+  category: fight
+  order: 30
+  picture: cards/against_boar.png
+  mini: "#4f8728a1ad21bcb7218ca824cbbfb9d83f0ca5a56c85991b88461c3d580b6a7919ba711bfffffffc7f16e29b5f5b2d1c:646133731113311737771117311777337337313733373773377773133733797133133377a9971379a13379bb33199973a8dd81aa8f0375ec69a86d5a3844f4a48bba44aa7371237337733711113137111111333241111111333336112116637a3222111e3712322212123113"
+  most: 8
+  ways:
+    - {event: killed, creature: animals:boar, parts: 4}
+    - {event: bitten, creature: animals:boar}
+- id: archer
+  title: "[core.cards.archer]"
+  description: "[core.cards.archer.about]"
+  category: fight
+  order: 40
+  picture: cards/archer.png
+  mini: "#8da5263b4f0fbdd0d9ffb330f85401f5f8f59fae2985991e7d3a087889169eab71c2731bb9b2a7e88a0d64710ffdd1ae:6666077770767711e07777706011190700706911116600700e111117007000e1111906770e11133b70770011bddb87077711d43fce0770e8445559077078485f0797770e1c5ce000c9777ac2e7762c5a9ee97770770777e70660a00779007776a00006677666609796666666"
+  ways:
+    - {event: weapon, word: bow}
+    - {event: training, item: tools:straw_target}
+- id: spearman
+  title: "[core.cards.spearman]"
+  description: "[core.cards.spearman.about]"
+  category: fight
+  order: 50
+  picture: cards/spearman.png
+  mini: "#3638599daa23b9adb14c640fd4d9f19b897288a01eb6b32238470a707f1a95b756d37112fffff8fdb079787252b2a97f:52666666666125116667766161666661166667666616666616661166666699116111666138913833966639b3888883319bd58e50000968ce4cc444612efe952932666696667766666611111a6117a111111a6661f77711fa69111777715a1776177171761116777777711161"
+  ways:
+    - {event: weapon, word: spear}
+- id: swordsman
+  title: "[core.cards.swordsman]"
+  description: "[core.cards.swordsman.about]"
+  category: fight
+  order: 60
+  picture: cards/swordsman.png
+  mini: "#6ea83718410bfcf7d489a787461300b8722562992f2f5917467820f7fbff75826fb1b8bed0ba63d8dcf66b3510569124:860666666f78766066666877f0688f66601776f11f0000878611b1866087f8fbb17f006767a91117f68768bb1ddda661f8bbb222b7086f3d5e5cc70666fda4c2c76666f09ac5e77600ff392accc6b3d38aaaf6666f0fff7f6000600fff666666b6006000606000f6f0000000"
+  ways:
+    - {event: weapon, word: sword}
+    - {event: training, item: tools:straw_dummy}
+- id: duel
+  title: "[core.cards.duel]"
+  description: "[core.cards.duel.about]"
+  category: fight
+  order: 70
+  picture: cards/duel.png
+  mini: "#ff2c00284d1a698f58ffffffb198b1ecc6bd477a246797357c5823578b2d682800083607ff6549cd3006c7876e959076:97611169611197611167611199111177111199111167111197111166111199111196111176bbb196bb116f33569800d164eee66f5c0191854665350896f5199145a6468f6996f8979666997677799669999777779977977779f72977777799f6999797779796477777997779"
+  most: 8
+  ways:
+    - {event: duel, parts: 4}
+- id: road
+  title: "[core.cards.road]"
+  description: "[core.cards.road.about]"
+  category: road
+  order: 10
+  picture: cards/road.png
+  mini: "#83c5392c5e12f2b47964a02afbf8d6fcce9c4c7721a3eb43c6ad6191d43e88ad3b5d3a2212320277b831906d43c8bca2:dd33d339d9dd61c10797390d3d610777703036661370007961111133907d06111bb6d303d61ce55ed73738eb888ebdd9585ebf44c909228cc4f4173d2501ce8a0d99a823f4483300ad00ef8f1333000728e66e33990d25222200030d05222839909908222fa099777d852222"
+  ways:
+    - {event: road, word: walk}
+- id: night_road
+  title: "[core.cards.night_road]"
+  description: "[core.cards.night_road.about]"
+  category: road
+  order: 20
+  picture: cards/night_road.png
+  mini: "#53784c49292ff69271406b476063b8bc91b3093636314e31ffbba8a15953bf69595c5a47ffebee7944472a0c1cbe7887:666700333333777773303303377777003333117777303333b1777773333371176a9330337b11a22d3030b37199a91000ab7e1888e000a991eca57330d9dbdf897300daad24ff60009aaa191ab0b3aa9aa9022ab3a999a2229a93b992222222233ba2222222233ba222220330"
+  ways:
+    - {event: road, word: night}
+- id: rain_road
+  title: "[core.cards.rain_road]"
+  description: "[core.cards.rain_road.about]"
+  category: road
+  order: 30
+  picture: cards/rain_road.png
+  mini: "#637849a1a59b7d906f4f701bfef7fc40442e224e107e92984f704a4a6f2e72846e6480627b6b5b8d957b375f21e8d8e1:9330b0e23db033d37dd1bd933ad3091e209331333303b38339b9b90309393399aeebdde89990de709d8bce829e89e9b89888666ee803c1aa54f9eee09dccc4f599109e6bdcce8e7e9ee120e3b8a99e91a801899e9986d9c1c06e99982e20dc0aeee9eeea1c0a99ae9eebc599"
+  ways:
+    - {event: road, word: rain}
+- id: snow_road
+  title: "[core.cards.snow_road]"
+  description: "[core.cards.snow_road.about]"
+  category: road
+  order: 40
+  picture: cards/snow_road.png
+  mini: "#eff0f0497fa6d37c1996bcd98f0500a4aaa7b6cde3d7e4f1c0996574a5c6191804f7f9f9efcea3a14c06f812006f585b:1300000000071167000000071137b000000099660b00000036660bbbb00733667555bb073333522d5bb33339dcc8d6b7673feec056b00b6fedb087b070bf4a8f607067663dc5bb006333312f37b039939333677b99937777b076937777700007677777000000777700000000"
+  ways:
+    - {event: road, word: snow}
+- id: ice_road
+  title: "[core.cards.ice_road]"
+  description: "[core.cards.ice_road.about]"
+  category: road
+  order: 50
+  picture: cards/ice_road.png
+  mini: "#a4deef594945dbebec53a7ddd68a5ad7bcafb9dfebaeeffdad5d01558da2fcddb1d47809730b0078bce390918e913b13:600000000620000000026000600006606000606020006000000277770000d007099d700030671bb8d700d679f455c70062794225c770007e4222c7dd007df62f17dd6679a884e2000007151e6226d022222222223002222222223222222222223d2222222222302222662226"
+  ways:
+    - {event: road, word: ice}
+- id: swimming
+  title: "[core.cards.swimming]"
+  description: "[core.cards.swimming.about]"
+  category: road
+  order: 60
+  picture: cards/swimming.png
+  mini: "#858b91bd866341595ba1ae9af0f1ea44909ba87457d8b277441f0dd2bdac6ebdbe6d4f3eb7ccd0293339966c29081e25:71616666661166666116661776666116667111111111111166166666616960000000001c6111b8d611030002d8880023660f8b66800499c2e1118c4ac4447974f45555544444cc5555a52770255a5555b30025a5555db62b5a5555552222aa5055555555a553555555555555"
+  ways:
+    - {event: road, word: swim}
+- id: boat
+  title: "[core.cards.boat]"
+  description: "[core.cards.boat.about]"
+  category: road
+  order: 70
+  picture: cards/boat.png
+  mini: "#347a94c58f680c040158392a24657fc8eaef936849b8b2b9656b74fbffff4489a0a79a996b93a0e09f6cebd2b0fbd184:6dd66188877b6116633338bb6dd7599599953d1116c0aa0ab7d1338a000a516336d8000c0d23361640c601613efe61bc0ad32be6dc0a0acd6eef3dcaaaa81633366000a1d333336a0adccd22238a818441d1168a484448111dcc44444440a8a04404444040a04404440a40a0"
+  ways:
+    - {event: road, word: boat}
+- id: raft
+  title: "[core.cards.raft]"
+  description: "[core.cards.raft.about]"
+  category: road
+  order: 80
+  picture: cards/raft.png
+  mini: "#799e77ea9137e5b06243624ca9824ffcfffd92b68777ae8aed998154826a6d411ca46025f2d0adbe08002c1e155b947c:ff0970666666f9990766666699fff76666669997f9377676ff99911b6660ff93abbbb000f9f34cc8df77ff4ecc55d770ffbeacc4dfffff34c55cf9fff7feabab44ffffffab42419ffff9e42b210ffff93a42437fffff33b093f7fff3333330fffffff9999fffff99f9937fff"
+  ways:
+    - {event: road, word: raft}
+- id: rope
+  title: "[core.cards.rope]"
+  description: "[core.cards.rope.about]"
+  category: road
+  order: 90
+  picture: cards/rope.png
+  mini: "#797b8485bc3b3107035c1f15fdf9c2c07b4175aa367ab439856031a1e246888e995c882a5a5e68834821374a4ce6b774:711166866771117115557717771167576711999999f99999bbbbbedbbbbb88882d538888ddd2dfff2ddd00a28555dc0000aef4442aaaaaa05fffeaaaaaae8fffcaaaaaae4444faaaaaaa3d230aaa0000aa5a0000aaaaaadaaaaa0aaaaa0aaaaa00c000500c00ccccccdccccc"
+  ways:
+    - {event: road, word: climb}
+- id: underground
+  title: "[core.cards.underground]"
+  description: "[core.cards.underground.about]"
+  category: road
+  order: 100
+  picture: cards/underground.png
+  mini: "#6c2b0f282940887e3165727e9ee4ffd95f143f673e7464200e06119b401391574a3a44484b1608764941ff897eb0c4e3:11111166b6bbb1bb1bb77776bb3333b0999cb311ccc00c08661b00000c0863bd00000c08bb00c00cccc8bd00ccccccccd0c000000008d0c0000000883e5c8cccccccbf5598c000cc34fd9000000c1867aad90009116633d90099116b11625999bb6611665999111111665596"
+  ways:
+    - {event: road, word: under}
+- id: heights
+  title: "[core.cards.heights]"
+  description: "[core.cards.heights.about]"
+  category: road
+  order: 110
+  picture: cards/heights.png
+  mini: "#bdbbbc5c4f45fafbfaf0f2f48e9399cdd7e2453932746457737071cccbcadfe4eda2adb84e5964b8c6d6b3adacac9f95:555d046611772e232299b9873239a3340baea2d3533a04e089da52aa32e02e34e35a30e03e3a532aae00daa239255e093532ac22300fad3228f244f1aaa329929077533532335e77a55333332d085ad3a3333529b3a3a3355332ed23aaad333300a52aa533338fe09a5aa0a3"
+  ways:
+    - {event: road, word: heights}
+- id: hut
+  title: "[core.cards.hut]"
+  description: "[core.cards.hut.about]"
+  category: build
+  order: 10
+  picture: cards/hut.png
+  mini: "#69a233b7c32c8058301b4d0c5a7a7a9eb5a6c07e548eb72843621f74ac3b6a9d1be1d739468022839a7857962ea2673e:96099903c990727990088990b1165b438a70e7149d488e00956d5b38800ee4c5543380ee000c48238909000032f33e999eee86f33e0e9ee826f2880e9c8f2ff2f2ee9c2f2f2f2f800e2f266f2fceaa2f2fff2f8e7a2f22c62f807a2f6836ffe07a26f8c2ffc970cccceec8e0"
+  most: 8
+  ways:
+    - {event: built, blueprint: core:hut, parts: 4}
+    - {event: blocks}
+- id: well_roof
+  title: "[core.cards.well_roof]"
+  description: "[core.cards.well_roof.about]"
+  category: build
+  order: 20
+  picture: cards/well_roof.png
+  mini: "#ab8140436a16608f2369b72ceb9b576a835e93918e99ce2883c33b74555ee4d6dfb09713d7974e246314c385474d2d26:1b106b5d23875121d5523333d19966b88383de44444444c3de4c4cc4ccc8d0ee0ee0ee08de44444444c3de4c4ce4c4c3d0ceeeeeee03304ecc4c44c38c444c44c4c33c44ccccc4e3772f566ff333772f566ff278772f6aa9f288773128822288778888788888777887788888"
+  most: 16
+  ways:
+    - {event: built, blueprint: core:well_roof, parts: 8}
+- id: cabin
+  title: "[core.cards.cabin]"
+  description: "[core.cards.cabin.about]"
+  category: build
+  order: 30
+  picture: cards/cabin.png
+  mini: "#646b8c494e0aac96176b6e17727e50807184dabe17939d23515b744d5349ae673fbfafa58a883d97886786871b9d8a3b:76318111111177b99f331111c48088888809388888888889d00000000009c50000000004c00800000004f50000000004c00000000004c05000050804f00000000004f0d000050554f0555550550423aaaaaaaa372eaaaaaaaa3723aaaaaaaa3e23e11e3111ee22ee22777e77"
+  most: 24
+  ways:
+    - {event: built, blueprint: core:cabin, parts: 12}
+- id: mud_hut
+  title: "[core.cards.mud_hut]"
+  description: "[core.cards.mud_hut.about]"
+  category: build
+  order: 40
+  picture: cards/mud_hut.png
+  mini: "#c278299cc61ec4aca73e6517c2350de049218db1795d851ec7634f82c036ffffff496d5665b031888f3a2c731b8a4c3f:999969999999c199999999997119cccc999933b333b339993b833eeee799e32ddd733919e48555555509e55555555509e55555555509e5555555550ce4555555550cc0555555550c90444884440c97fa2aa2afcc1176d66d67cc1111111999991111111111996611101119c9"
+  most: 48
+  ways:
+    - {event: built, blueprint: core:mud_hut, parts: 24}
+- id: watchtower
+  title: "[core.cards.watchtower]"
+  description: "[core.cards.watchtower.about]"
+  category: build
+  order: 50
+  picture: cards/watchtower.png
+  mini: "#5f9d2c40486a776827ffea2c47691d6a739799953a5169674a537ad4df271d4b0c596285ef954b77ad2ab478355c241b:66777771810dd6111bb1b8003d118b5181dd0911bbbbb10dd511bbbbb8d000185b55b800dd855b5558ddd0b8888881d0d000ffffa0000000eeec40000000cccc4000d004f26fa0000004f2efa000dd04f2efa000dd04f26fa000ddd4f2efadd0dd04f2ef40dddd0402604dd0"
+  most: 16
+  ways:
+    - {event: built, blueprint: core:watchtower, parts: 8}
+- id: stall
+  title: "[core.cards.stall]"
+  description: "[core.cards.stall.about]"
+  category: build
+  order: 60
+  picture: cards/stall.png
+  mini: "#b637188bc8356696122562469c9d2afa5728a3535533600bfe47214b7e2b9d67277c888fea3f1f6c401adc471f6cb732:474649977f11727393799ff1996bb479f11fa88888588884aceeeeceeec47e0000000004a5555e555584aceeeeeeeec4de00e0e0e0044ce5ee5eec844ccececeeec44cceccccccc419ddaa49daff12aa9fffdaff12daf11fd0f11f99f11199f111f11111f11f111f1111f111"
+  most: 16
+  ways:
+    - {event: built, blueprint: core:stall, parts: 8}
+- id: gazebo
+  title: "[core.cards.gazebo]"
+  description: "[core.cards.gazebo.about]"
+  category: build
+  order: 70
+  picture: cards/gazebo.png
+  mini: "#5a963a7fcf30bf923f7480974c834d367108769d6e3c6772578c57507b5757261d8e602650683865a0626dba2094db20:555655601e11368376c5eee1969cb9951e1e5037dc640d0e544c44848601548c48848d0f588cd8d88d01544c8844860e54848888860e048dd8ddd60efd9888888801e0888448490efe4c6228c00effeab22baef1ffeab22ba011ffecb22cc011ffeee1111e11fff111f11111"
+  most: 16
+  ways:
+    - {event: built, blueprint: core:gazebo, parts: 8}
+- id: bakery
+  title: "[core.cards.bakery]"
+  description: "[core.cards.bakery.about]"
+  category: build
+  order: 80
+  picture: cards/bakery.png
+  mini: "#6a728a87b91cbd9ca4366515654e5e5663818eb95b456706817d5640604275b1335f932192818cab6536547164da9284:a13a6aaaaaaa37333b1aaaaa77b333baaaaa79933393baaa3e377333b1fa9ee88899eafa55555555550ee5555555555e500000000000e5555555555ee5555555555e55555555555e9cc0cc04cc0e72f2f2fd2f2b1bbbbbbabbbb61111111aaaa6111111111aa6a111d1a1bba"
+  most: 64
+  ways:
+    - {event: built, blueprint: core:bakery, parts: 32}
+- id: bell_tower
+  title: "[core.cards.bell_tower]"
+  description: "[core.cards.bell_tower.about]"
+  category: build
+  order: 90
+  picture: cards/bell_tower.png
+  mini: "#6593314245628f4b199d9997fffcfb8e9a5531483e5170495157794f8020dfd7d36e9616bab1b1867f837f68552e590b:0007766666f50078181816f00078188816900078188816900b78888816900b7888888690bbe888888600b07deee1d60005b3edde3f000003cccc3fb0009d4aa4df0000934aa4df00009dc33cdf00009d4aa4df099b9d4aa4d9900bbdc33cd9999bb32ea4d909fbb32ea4d999"
+  most: 72
+  ways:
+    - {event: built, blueprint: core:bell_tower, parts: 36}
+- id: glasshouse
+  title: "[core.cards.glasshouse]"
+  description: "[core.cards.glasshouse.about]"
+  category: build
+  order: 100
+  picture: cards/glasshouse.png
+  mini: "#8bc8379cd25fdc7e4841861f82b15dbfb7819ccd1ab8bf3c688d696fb52c96996688d14880c13589c11e77824793b290:cd0c0c0000ccd6d00000c00c667c001000c90f4c009000c0c1d711b9c00c0b1055c9cdd00933883339cc09eeeeeee9c009a55aa55acc998faaeff499c6e5aaeaa49906409aebc499d67222222299dd67c60009990699c60cccc97d066666000cf06666666dcc4ccd720c699c"
+  most: 16
+  ways:
+    - {event: built, blueprint: core:glasshouse, parts: 8}
+- id: fisher_hut
+  title: "[core.cards.fisher_hut]"
+  description: "[core.cards.fisher_hut.about]"
+  category: build
+  order: 110
+  picture: cards/fisher_hut.png
+  mini: "#bd7e4b6eaf2696562e352d1abddcb4f1441d335e13505c5eedbf77d13e19308ea7572d1d6e4a2b806b536d998baba681:7366111111117366611111116355555552216b59999991111b55555551111c99999991001c5555555d08d72222222288e73cccccc200e1300002cbf011c0000022441160000022f411ccb3cc22f41122222202f41d22222222f41122222222d4110fdddddc7e11faaaaaeeee"
+  most: 40
+  ways:
+    - {event: built, blueprint: core:fisher_hut, parts: 20}
+- id: stone_bridge
+  title: "[core.cards.stone_bridge]"
+  description: "[core.cards.stone_bridge.about]"
+  category: build
+  order: 120
+  picture: cards/stone_bridge.png
+  mini: "#a4a396629627afd5ab77a998e3dacf21580473a95289c20748685977c22896c0735f7e688f5e3d7c8e7b2b543cb6b2af:9222602223197222222223197a222222436990333d3323699a3bbbb8bd195b88888e8819588888e5ee195444444444498f000000000dbffffffffff0dcccccccccc00022affa60ff1022a04aa31172222f2223197a22233223699a2223322399aa22222223691a226a2221a9"
+  most: 32
+  ways:
+    - {event: built, blueprint: core:stone_bridge, parts: 16}
+- id: round_tower
+  title: "[core.cards.round_tower]"
+  description: "[core.cards.round_tower.about]"
+  category: build
+  order: 130
+  picture: cards/round_tower.png
+  mini: "#89c939396b12b7b4a96b66689b918d76786c80a66573b82fa5ce4f99cb1e838083425c4998a3856299284e587aaca79b:0111368770777111b1000000d1111170000091111ea800009bdd3eea80078514beeef000061feeeef90007ba5eeac97000155ff4c700001552f4c77000d53224c70770735224477709933224a77709933224577d799d3f4ad0779899d6570777097999900007899999999900"
+  most: 48
+  ways:
+    - {event: built, blueprint: core:round_tower, parts: 24}
+- id: covered_bridge
+  title: "[core.cards.covered_bridge]"
+  description: "[core.cards.covered_bridge.about]"
+  category: build
+  order: 140
+  picture: cards/covered_bridge.png
+  mini: "#99a119636c90eba2584d5903a7c9a978a48b7f8111a8b32a6a747452612677a357b9b2176754604e5b7386552ac88a3f:7b73967777777b63336b7777bb039110b770b799d111b770743ddd118b77773dd11180b7773ddd118000073dd1118700073dd881807b063cc881ceee4458c811844455dccfed85aa445df2fe54455448e2fe555aaaaae22e588abbb022220bb020bbffffbbb7abbbbfbbb007"
+  most: 32
+  ways:
+    - {event: built, blueprint: core:covered_bridge, parts: 16}
+- id: terem
+  title: "[core.cards.terem]"
+  description: "[core.cards.terem.about]"
+  category: build
+  order: 150
+  picture: cards/terem.png
+  mini: "#1f3cc23d5fef2c1f532d4cd59784d26461bc4f72fd394cb44555d02644cd2f317f3556e32d1c383f64fc2e3b9e3a306b:dd19b99b36697dd1933b3b138dd613399900bdb3093bb9933b90031d13303b900bbd199999003bb11b3099091111db3399011b11d309399dd1111908599a7e7ee3b4599c4f55a9d45892efaae3346b9fafff76dd11b22a227dd911ddddddddb0191666ddd611136dddd1dd76"
+  most: 64
+  ways:
+    - {event: built, blueprint: core:terem, parts: 32}
+- id: lighthouse
+  title: "[core.cards.lighthouse]"
+  description: "[core.cards.lighthouse.about]"
+  category: build
+  order: 160
+  picture: cards/lighthouse.png
+  mini: "#1d38160437308c7cba352b51354e2f74629320382965031e7e6faa542d51584b812c451d4c25292b442c463b6c351122:666dddddddd6dd6dd77cbddd44dd3779bbd666d6325504dd11db39cab4dd111baaa8bbd4111baaa804dd11b0e5880dbb61bd9a8a66b4c6b595898bbbcbb5399f20b4cdba5ee820d4c66ea2825000cd6ee288e04addb035ea35556bd46eea5855fa5285555888922228555588"
+  most: 64
+  ways:
+    - {event: built, blueprint: core:lighthouse, parts: 32}
+- id: vegetables
+  title: "[core.cards.vegetables]"
+  description: "[core.cards.vegetables.about]"
+  category: food
+  order: 10
+  picture: cards/vegetables.png
+  mini: "#e8fddbb3bab74e982c6ce537d6552cb8b4279e918888c12d7ad33260ab2779b32371ba38f0a7228bc06ec3f0b0749730:9556dda7999aa666159d9999929d629999998838399dbbdb733837d0e00ebb3338d0000eb3833ad0eeedb78889d0e00efc4cc9d0e00db999299222225ccccfffff9f5555c7fffbf9ccc4c52f2fb95cc5cabb9bbb55464774444f8222d87fafb97789a77bbb9ba77b757777ab"
+  ways:
+    - {event: harvest}
+- id: flowers
+  title: "[core.cards.flowers]"
+  description: "[core.cards.flowers.about]"
+  category: food
+  order: 20
+  picture: cards/flowers.png
+  mini: "#799b40f4e6ceb991d6f7e747acb1455394217f9886e6b86bf59d3ae45d25306ddbb8bd95e2d63adfd5a780a11deb7c86:54e6605e55554006b7465540884b1d11be3c89e071bdde3399e6ddd1653c88ebddddb5c489ebdd1dbec388ebd1ddbe335e50e00500e5555555555565ee5555555555ba0044c74edb6ae0ffffe526aae0f74f4edb6be074774e226b00777705b672e4777700db6555000e0500"
+  most: 8
+  ways:
+    - {event: crossing, parts: 4}
+- id: giant
+  title: "[core.cards.giant]"
+  description: "[core.cards.giant.about]"
+  category: food
+  order: 30
+  picture: cards/giant.png
+  mini: "#c16f24a56839cc8a508bae2f733915fc8a088f582fad7849feca22a95b26ce8436bd7a3fc3af21ffffc7b771364f2c18:1776669eae72717aee77a1be7710ba2b6b91211eb1e1996077777ab0006071777b1699e9b11eb1699660b77b1373a39ea21403885e0b72685c8353ea6e655c5c53a00a1ff4f44621e22b21baee2a7e2beeab2bb271ae6f12a220ee711ffbeb277112bf272baab7e224d2e0b2"
+  most: 8
+  ways:
+    - {event: giant, parts: 4}
+- id: orchard
+  title: "[core.cards.orchard]"
+  description: "[core.cards.orchard.about]"
+  category: food
+  order: 40
+  picture: cards/orchard.png
+  mini: "#fcbc1a8d8f214c3a0e7b8f73a8600ec97b1075811b5f682088531a9f974bd9bc2a354610f8d21fd69214fee321f19f16:191661111119676191671161bbb6937bb616bbbb3bbbbb71b55d1bb258b64f0c022d4e0d44ffea8fd0cf25ecc5250cc55f00ef24ff042845f5b24446bb285bbbb791b71aabbbbb797b1aabb4f01617aaa120f0e761aaa12ddccd2acaaa1ffccc7aaca6200ec51bb121684d56"
+  ways:
+    - {event: gathered, tree: plants:apple}
+    - {event: gathered, tree: plants:pear}
+    - {event: gathered, tree: plants:plum}
+    - {event: gathered, tree: plants:cherry}
+- id: mushrooms
+  title: "[core.cards.mushrooms]"
+  description: "[core.cards.mushrooms.about]"
+  category: food
+  order: 50
+  picture: cards/mushrooms.png
+  mini: "#88911ee8a867e0879ce82b2ce1d9ed3337179e9421b05328831b1171701af28b4353510d656766f4f9fcec60699994ac:9406000006069496666600609c960606161666609906a7a7069843797b7b072333de88b0032323ee8b9669ffffffcb66605cddc55b66060fddfbb0660069445b6000900cddf00b6b617aacc9322067b785b722296687b660cd5900bb0066cdb0660066666c96660666666060"
+  ways:
+    - {event: gathered, plant: plants:mushrooms}
+    - {event: gathered, plant: plants:porcini}
+    - {event: gathered, plant: plants:chanterelle}
+    - {event: gathered, plant: plants:morel}
+    - {event: gathered, plant: plants:honey_fungus}
+- id: bread
+  title: "[core.cards.bread]"
+  description: "[core.cards.bread.about]"
+  category: food
+  order: 60
+  picture: cards/bread.png
+  mini: "#4d1907a9743ebec448d7c59285401bfdf9aa8f5f318d6f65dc7b15a4a3a481c031654124f9b64cdd8e31cf8f4fbc6229:1111653616111116197666117616b77661113616bb7614669614b04be616366bd55cb6111643c8cc86111bd5c8cd8841ebcd888884066f5cddffff466fcdfffff64b14fffffff40bce044444406be16000000bb6eee6bbbbb44ee1ee1bbbbbc1a22a22c2222eaaaaaaaaaaaa"
+  ways:
+    - {event: made, item: plants:flatbread}
+    - {event: made, item: plants:poppy_bun}
+    - {event: made, item: plants:honey_gingerbread}
+- id: honey
+  title: "[core.cards.honey]"
+  description: "[core.cards.honey.about]"
+  category: food
+  order: 70
+  picture: cards/honey.png
+  mini: "#4c404b72c431c965347b5f23eb8b5032631895dc428f9e3ef8bf39508c22651d10a46129b74b2dfdd87e173a088b2c18:5a566693b766ea599913fa963b35591744613333333bb4195e348dd88b11ea48ddd888a95c488d8822c15ec4842bff5955c482ccff055c4d8442cca5e24d8442ccf9524db442ccf55c44cccccffe55c2cccfffae55efccfaaaee555eeeee555e5555eee55599555555597161"
+  ways:
+    - {event: made, item: plants:honey}
+- id: stew
+  title: "[core.cards.stew]"
+  description: "[core.cards.stew.about]"
+  category: food
+  order: 80
+  picture: cards/stew.png
+  mini: "#c054220000034a57438e5e621a2e5cffcb7e1c1c2d4e323afff3aac2a998701a06963720eba62a8fc04057990beb8358:3333333333337333333333331733333f333367333338333367333938993347bf3f389b332bc5f85ddcb240cc0ccee00440cccccc00064bf55fff00b6440000000b77427ab00ba7774337aaaa7773433366777722233227677322222222222222222222277722222772777777"
+  ways:
+    - {event: made, item: animals:meat_stew}
+    - {event: made, item: animals:fish_soup}
+    - {event: made, item: plants:vegetable_stew}
+    - {event: made, item: plants:mushroom_stew}
+    - {event: made, item: plants:shchi}
+    - {event: made, item: plants:borscht}
+    - {event: made, item: animals:clam_chowder}
+    - {event: made, item: tools:crayfish_soup}
+- id: barrel
+  title: "[core.cards.barrel]"
+  description: "[core.cards.barrel.about]"
+  category: food
+  order: 90
+  picture: cards/barrel.png
+  mini: "#c78a4da97542ffdc9e765030170502fffeddd4d8bbe19e5a4a2f1cd1c29fefb6749c6c3ef5eebbb17b458b6038aea183:3a60770306778a973b18d9abedd1e37eed0d3bd388eebebb7e38ee1aeee0db884448bb1e7d889555b3bedb84c5c5f300188496cc43000008ff993100bbd8399f3ebbada3c22a677713dd43484beb7707b777770ebbebebbbbebe771777777377b1bd1311dbddd00003000007"
+  ways:
+    - {event: station, item: plants:fermenting_barrel}
+- id: smoked
+  title: "[core.cards.smoked]"
+  description: "[core.cards.smoked.about]"
+  category: food
+  order: 100
+  picture: cards/smoked.png
+  mini: "#6b401c7d5137f6ae70f4ab2eede3b8c1650be4a86391623ec08c595e6a6d89b12c542521965523b6743ffdc77ef7f8e7:62621cc0c2172662d10cbe1782268755bed7d22dc1d5be80c228c9739e6dde26007e822d222865d8e276626c4e33d78828303e335d0d86ee6d285cb168ff44ff58d16884484d00d8660bbb01110162271111728026221880222a226aa6266628aaaaaaaaaa62aaaaaaaaaaaa"
+  ways:
+    - {event: station, item: animals:smokehouse}
+- id: scarecrow
+  title: "[core.cards.scarecrow]"
+  description: "[core.cards.scarecrow.about]"
+  category: food
+  order: 110
+  picture: cards/scarecrow.png
+  mini: "#61bd31fcea627e612ab2c742f2d9570f33165c96228b7d733d741e83ab6a4a4ea074a62e0f3a8772cb37d1a63646ac50:36373bb666bb333396bb666b441493690d0014147866dddd444156b60ddd41418666dddd44148866dddd4441851e0ddd4114854ed00044116c7afd0d411467aa9d3d444166a7d00d4414922b0d00444468260dd0141166bbdd0d1411bbbbddd0ee4e9bbbd0ddeeeebbbbd00d"
+  most: 8
+  ways:
+    - {event: made, item: tools:scarecrow, parts: 4}
+    - {event: made, item: plants:pumpkin_scarecrow, parts: 4}
+- id: fossils
+  title: "[core.cards.fossils]"
+  description: "[core.cards.fossils.about]"
+  category: find
+  order: 10
+  picture: cards/fossils.png
+  mini: "#594a38f8f9fb917c5bbbae966a6c74a19582dfe2f0cbd1e2e3b663e5d9b7381d0dc69e54180100b0884e785e434c391b:11111111111111111111116611111116666611166677777733335442555588be0992edbb8b2935235edbde93033323e2e52e25e25500e523500232faa223253320fc3e20e22e0f00670e0fffa44466404444444676644444447653617776766622366666767740f555553555"
+  most: 8
+  ways:
+    - {event: found, item: materials:ammonite, parts: 4}
+    - {event: found, item: materials:fossil_bone, parts: 4}
+    - {event: found, item: materials:leaf_fossil, parts: 4}
+- id: amber
+  title: "[core.cards.amber]"
+  description: "[core.cards.amber.about]"
+  category: find
+  order: 20
+  picture: cards/amber.png
+  mini: "#552409e1be82826f4cfab33acb7921bda06f695537db8724a68d63f0c988a65b17ffea9e823c0dc26d1cffcd6acfb07a:9111111111111111111111111111111911119191f6cf99119991437af9991914eb34a1991963bb344c19184ebe744d8b16ebe7cd4d0b87ee7dcd44c82337d4447ac05a344447acc6f5c7777dcc62ff60aaccc622ff86000062225ff866622229555f866666f95555f5888199"
+  most: 8
+  ways:
+    - {event: found, item: materials:amber, parts: 4}
+- id: geode
+  title: "[core.cards.geode]"
+  description: "[core.cards.geode.about]"
+  category: find
+  order: 30
+  picture: cards/geode.png
+  mini: "#251f2b9c9189565154507c21df79f89c22bfb4a79b576d3d6f69692f550c946ba5f5ccf5c54ce6f79effc39ccf3b3538:1166666666161166161666669711116666663337816666663333988266669992aeb62866691b4dbbe2f662edbb4c4201624d4c45c808624c45c5580f62a555552202682882882ff266ff2222ff22661f0000f2286661f2222286666618882866166666666666866666666166"
+  most: 8
+  ways:
+    - {event: found, item: materials:geode, parts: 4}
+- id: gold_panner
+  title: "[core.cards.gold_panner]"
+  description: "[core.cards.gold_panner.about]"
+  category: find
+  order: 40
+  picture: cards/gold_panner.png
+  mini: "#8b7d54b6cf9e2a3406fef8d3a1501fd9a35f9cba86799d785a522ecfe3d15b1a09fde393c788287c7c15b2aa877c3411:111166616667116771677776111777111116991671961166b3910b3e61660b391ee01166bbb339176667bbb8f4440991084c5555c8035c5eebee00405cee05050840d4c0000c0848dff440044ff8cdaf44444f88dcdaaaaaa80e5ddd822222000dcdd8dddd0dddddddddddd8"
+  ways:
+    - {event: found, item: tools:gold_grain}
+- id: sea_gifts
+  title: "[core.cards.sea_gifts]"
+  description: "[core.cards.sea_gifts.about]"
+  category: find
+  order: 50
+  picture: cards/sea_gifts.png
+  mini: "#aa755efaf5eb4421103d7f23e2a38e925a46a16e578e9291f8d0bc67463871746dc38b7a7d823fafafac3c3515d4e4e2:006000600666666666606666000660006660006666660c0660656dbd55c3665b11114be065b1111484966b11414484095818b8b84409cb48b8b8445e3eb84848452e692b444452aa006944b09221005555555a1fcc06e229add7606529aaaaa766651f7aaa7905f1177777a3"
+  ways:
+    - {event: found, item: resources:driftwood}
+    - {event: found, item: resources:seaweed}
+    - {event: found, item: materials:seashell}
+- id: bottle
+  title: "[core.cards.bottle]"
+  description: "[core.cards.bottle.about]"
+  category: find
+  order: 60
+  picture: cards/bottle.png
+  mini: "#56575c46221de7d9becfa176123d3d8b655b95671166e2d20678700005110aa99e44ada06c4339ebfcf5d6353499e4d5:55555555555555555555555555555c6c55555555c366555555551366c55555559d7b15555551bd7b4c5555c7fdffa0555ca7ddd22ac55cbfddd23a455cbfdeeeea4c5cbfd3333a405cbfdd223a455cbfdd223a455cb7bbbba80055c888888450555111000550555c00500000"
+  most: 8
+  ways:
+    - {event: found, item: resources:message_bottle, parts: 4}
+    - {event: found, item: resources:sealed_bottle, parts: 4}
+- id: treasure
+  title: "[core.cards.treasure]"
+  description: "[core.cards.treasure.about]"
+  category: find
+  order: 70
+  picture: cards/treasure.png
+  mini: "#8e94443a9a28d0a5784dc2376b412afdf3d15aaf2f1862195f8ea0535d9eb075450f2802482d226f7740944e2fb9c99d:773311336666777617133166777111763333777767713333777c14c71933777bbce63183170555d317333b55552125d33be255d1e20317b222ccd6130cca22444361aaf522444366aac444444366aaac44e4c013aaa4ce2cc3160aa4ccccc3d1006644441350066002aa01f1"
+  most: 16
+  ways:
+    - {event: found, item: resources:treasure_box, parts: 8}
+- id: trophy
+  title: "[core.cards.trophy]"
+  description: "[core.cards.trophy.about]"
+  category: find
+  order: 80
+  picture: cards/trophy.png
+  mini: "#6f5e4ba0af904c8025779775fdf2ce4e4330638666c0d1be83715cd25f26285210e2c89a1b200fdcb7719c8253f1f7f3:333111636666366311133666136633136333f73669936366d4165bb58366dd4f71356666ddee86036666ddd00503ff11add011855501e00c008058558888880055c02bff4444580eaad44bb05505a2accc5a5e55aa220acac0e83aa2822a251262aae222223222aaa2222222"
+  most: 8
+  ways:
+    - {event: fished, word: trophy, parts: 4}
+- id: campfire
+  title: "[core.cards.campfire]"
+  description: "[core.cards.campfire.about]"
+  category: crew
+  order: 10
+  picture: cards/campfire.png
+  mini: "#183b413e4cf1fdb730f7cabd7b76451938865a634603252cee81443e4fb1a0503c5d50a4ae8278555064454d3ae1ae7c:6666666e55d7e66666de7007e66666907000ee6669955140efee66d577b6e46edea07000eeeed8885000666eaaa8a70e4660c222e00e466eff237706666edccc70046660f33387e466e6acda60444666666644444446644444446646e44446422246c44664ccc26444444643"
+  ways:
+    - {event: fire}
+- id: concert
+  title: "[core.cards.concert]"
+  description: "[core.cards.concert.about]"
+  category: crew
+  order: 20
+  picture: cards/concert.png
+  mini: "#83321294c28b93d034859e5e184709fff0e469ac2a6fbb31bd7c2c83c13d519220f1a165eacdba6465412f6c15b5858a:777799367669167777116677166f3931777636ffb666697869f3be77167b679ed8971666e46788be4a71eee74bb8e471e088455f400a6fcbeccddcca2f5c3eead5f2285966773cb72666692996692acc79999999992919929991a79722229933227622299797297222299299"
+  most: 8
+  ways:
+    - {event: music, parts: 4}
+- id: helpers
+  title: "[core.cards.helpers]"
+  description: "[core.cards.helpers.about]"
+  category: crew
+  order: 30
+  picture: cards/helpers.png
+  mini: "#6a7c5f466c529acc28b7ca84f2dda40629328aad7520463f64a3367b9d6686c23e3e7221662e19a4c079384918c6aa82:5719693d399d751196d333d675706d9d6dd6577016d66d3de57194d66dd9b57133d90019b557196617718c5551017051ac41557e04088b409cceff18884891eb9f0aaa188888886a1a898aa883369aaaa8a888888aaaaaa8aa22aaaaaaaaaa22aaaaaaaa2222aaaaaaa22222"
+  ways:
+    - {event: crew}
+- id: barter
+  title: "[core.cards.barter]"
+  description: "[core.cards.barter.about]"
+  category: crew
+  order: 40
+  picture: cards/barter.png
+  mini: "#88521c73b936e3823d4b6a68918b6ffdf1f586c93d478319cc86a7214601d5857032591aa62a04ecbdaf66aa2e96c674:166e11e1666e161e1e11111e111eee11eee161ee16111111b76111661ee1bb7611eb7161b99e11bb3ee19555e17bb9eeb8d571e9cc0e09541e145dce87d37b77d5ce41e72222fa114e17222266e6e1672222fe16f16e22226e61f6660ee01617f66666661116166666161661"
+  most: 8
+  ways:
+    - {event: trade, parts: 4}

@@ -4,6 +4,7 @@
 # and cooks the same things as a campfire (serves). Placed cold (fuel_start 0), the fire
 # inside does not burn, and once put out it is picked up into the bag whole (the fire has its own model). Under a roof
 # rain does not put it out. Fields are as for the core items (content/core/data/items.yaml).
+# `flame`: at the front of its hearth, for seen from above its mantel hides what burns farther in.
 - id: fireplace
   title: "[tools.items.fireplace]"
   description: "[tools.items.fireplace.about]"
@@ -12,9 +13,13 @@
   icon: fireplace
   model: fireplace
   prop: fireplace
+  weathers: []
+  storage: 5
+  alone: 2
   fire: true
   quality_cap: 90
   scares: 3.0
   fuel_max: 2400
   fuel_start: 0
+  flame: [8, 1.5, 6]
   serves: [core:campfire]

@@ -3,10 +3,13 @@ extends RefCounted
 ## item 5): on the whole map a round light plate outlined dark with the place's picture
 ## drawn dark on it and a stem to the spot, the place's name under it from the markers' name
 ## zoom (Minimap.draw_places); on the minimap the picture alone, light outlined dark. A
-## player's own markers are pins of a colour: these stand apart by their light plate.
+## player's own markers are pins of a colour: these stand apart by their light plate. A rare phenomenon
+## that runs (Calendar: the steppe in bloom) has its `mark` the same way, on a plate of its own colour (LIVE),
+## on each land known that it comes to (running), while it lasts.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Markers := preload("res://src/client/game/markers.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 ## The pictures of the places, by the id a FEATURES entry or a biome's `landmark` names:
 ## "#" a pixel, at most 7 by 7.
@@ -24,10 +27,14 @@ const PICTURES := {
 	"glacier": ["...#...", "..###..", ".##.##.", "##...#.", "#.#...#", ".#.#.#.", "#######"],
 	"salt": ["...#...", "..#.#..", "...#...", ".......", "#######", "#.#.#.#", "#######"],
 	"red_rocks": [".###...", ".###...", ".###.##", "####.##", "#######", "#######"],
+	"bloom": [".#.#.#.", ".#####.", ".#####.", "..###..", "#..#..#", ".#.#.#.", "..###.."],
+	"fish": ["..###.#", ".######", "#.####.", ".######", "..###.#"],
 }
 ## The plate, the picture on it, and the minimap's picture.
 const PLATE := Color("#efe2bf")
 const FACE := Color("#4a3424")
+## The plate of a rare phenomenon's mark, and its picture on the minimap.
+const LIVE := Color("#f0a0b4")
 
 static var _images := {}
 
@@ -50,6 +57,29 @@ static func dot_image(picture: String, color := -1) -> Texture2D:
 	if not _images.has(key):
 		_images[key] = Markers.outlined_image(PICTURES.get(picture, []), PLATE if color < 0 else Markers.COLORS[color][1])
 	return _images[key]
+
+
+## The pin of a rare phenomenon on the whole map and its picture on the minimap, as pin_image and dot_image.
+static func live_image(picture: String, pin: bool) -> Texture2D:
+	var key := "live %s %s" % [picture, pin]
+	if not _images.has(key):
+		var rows: Array = PICTURES.get(picture, [])
+		_images[key] = Markers.plate_image(rows, LIVE, FACE) if pin else Markers.outlined_image(rows, LIVE)
+	return _images[key]
+
+
+## The marks of the rare phenomena that run (`calendar`, Calendar) on the lands of `knowledge` they come to
+## (Knowledge.lands_of): [the phenomenon's record, x, z] each.
+static func running(knowledge, calendar) -> Array:
+	var out := []
+	if knowledge == null or calendar == null:
+		return out
+	for p: Array in calendar.running:
+		var r := Phenomena.get_record(p[0])
+		if PICTURES.has(r.get("mark", "")):
+			for l: Array in knowledge.lands_of(r):
+				out.append([r, l[1], l[2]])
+	return out
 
 
 ## The places of `knowledge` (Knowledge.places) the player has not hidden (`markers`, may be

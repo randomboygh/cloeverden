@@ -1,22 +1,39 @@
 # The week in brief
 
 What a player finds new in Cloeverden each week, told shortly and without technical details: the tab
-«Week in brief» of «What's new» in the game (`SettingsMenu._add_weeks`). `tools/build_info.py` reads this
-file into `build_info.json` (`weeks`, the newest `WEEKS`), so a week shows in the next build of main.
+«Week in brief» of «What's new» in the game (`SettingsMenu._add_weeks`) and the news of the README.
+`tools/build_info.py` reads this file into `build_info.json` (`weeks`, the newest `WEEKS`), so a week shows
+in the next build of main; `python3 tools/doc_index.py` writes it into `README.md` and `README_RU.md`
+(`tools/readme_news.py`): run it after every change here, CI's `lint` fails without it.
 
 This page holds every language itself and has no `_RU` copy. A week, newest first:
 
 - `## YYYY-MM-DD – YYYY-MM-DD`: its Monday and Sunday;
+- the week's videos, if it has any, a line each: the poster, a link to the video. Only the README shows them.
+  `tools/promo/week_media.py` puts a finished video with its poster into `docs/media/weeks/` and prints its
+  line; the link leads to the game's site, which gets the video with main's next build, as GitHub only
+  downloads a video kept in a repository;
 - `### en`, `### ru`, `### de`…: its text in a language (English and Russian always; the game shows the
   player's language, else English). The first line is the headline; a line `@<icon> <title>` starts a
-  part of the week under a strip with that icon (a name of `src/client/common/ui_icons.gd`, such as
+  part of the week under a strip with that icon (a name of `src/client/common/ui_icons_later.gd`, such as
   `farm_sow`, `music`, `snow`, `team`); a line starting `- ` is a point of a list; any other line is a
   paragraph. Plain text: no Markdown inside, no links.
 
 The week is written from the «What's new» lines of the PRs merged that week: only what a player notices
 and enjoys, grouped into parts by theme (the biggest first), one to three points a part.
 
+The README and the game list the newest 12 weeks (`WEEKS`). A week that leaves the list takes its videos with
+it: delete their files and lines (`tools/doc_index.py --check` names them).
+
 ## 2026-12-14 – 2026-12-20
+
+[![Farm](media/weeks/2026-12-18-farm.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-18-farm.mp4)
+[![Nature](media/weeks/2026-12-18-nature.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-18-nature.mp4)
+[![By water](media/weeks/2026-12-18-water.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-18-water.mp4)
+[![Cozy home](media/weeks/2026-12-18-home.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-18-home.mp4)
+[![Holidays](media/weeks/2026-12-18-yard.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-18-yard.mp4)
+[![Together](media/weeks/2026-12-18-together.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-18-together.mp4)
+[![The world](media/weeks/2026-12-19-world.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-19-world.mp4)
 
 ### en
 A cozy week: a home full of crafts, a garden that grows with you and winter magic in the sky.
@@ -78,6 +95,8 @@ A cozy week: a home full of crafts, a garden that grows with you and winter magi
 
 ## 2026-12-07 – 2026-12-13
 
+[![Week in brief](media/weeks/2026-12-15.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-15.mp4)
+
 ### en
 A new name, food that keeps all winter and wild nature that can burn: Cloeverden grows up.
 @act_eat Kitchen and pantry
@@ -125,6 +144,8 @@ A new name, food that keeps all winter and wild nature that can burn: Cloeverden
 - Все миры и настройки можно сохранить в файл и вернуть на другом устройстве.
 
 ## 2026-11-30 – 2026-12-06
+
+[![Week in brief](media/weeks/2026-12-08.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-08.mp4)
 
 ### en
 The world lives by the seasons: autumn colours, winter drifts, hunting packs and a book of everything you learn.
@@ -175,6 +196,8 @@ The world lives by the seasons: autumn colours, winter drifts, hunting packs and
 - Отмечайте любимые миры звездой; «Загрузить игру» показывает персонажа и карту местности.
 
 ## 2026-11-23 – 2026-11-29
+
+[![Week in brief](media/weeks/2026-12-01.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-01.mp4)
 
 ### en
 Trees grow in 3D, building turns into a blueprint you can undo, and homes get furniture, wells and tiled roofs.

@@ -16,6 +16,7 @@ extends "res://src/client/ui/hud_menus.gd"
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
+const GlintLines := preload("res://src/client/common/glint_lines.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
@@ -29,9 +30,16 @@ const Haptics := preload("res://src/client/ui/haptics.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
+const ChestMarks := preload("res://src/client/ui/chest_marks.gd")
+const SackMarks := preload("res://src/client/ui/sack_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
+const FirstDay := preload("res://src/client/game/first_day.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## The camera cross: the width of its arms at the sides and the height of those above
 ## and below, and the middle (the view as text).
 const DPAD_SIDE := 22
@@ -39,6 +47,10 @@ const DPAD_MIDDLE := Vector2(38, 30)
 
 ## The team's calls «Сюда» drawn over the world (HereMarks).
 var here_marks: Control
+## What the chests round the player hold, on pins over them (ChestMarks).
+var chest_marks: Control
+## The marks of one's own sacks on the way to them (SackMarks).
+var sack_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
 ## The HUD's «Стекло» style (the setting `glass_hud`, HudGlass).
@@ -73,6 +85,11 @@ func _ready() -> void:
 	add_child(fader)
 	glass = HudGlass.new(self)
 	add_child(glass)
+	cards = EntryCards.new(self)
+	add_child(cards)
+	late = LateNotices.new(self)
+	add_child(late)
+	GlintLines.set_screen([_left] + fader.parts(), fader.others())
 
 
 ## Who sleeps on the server (Protocol.SLEEPERS), for the sleeper's screen.
@@ -107,8 +124,9 @@ func _build_left() -> void:
 	row.add_child(_wind)
 	_clock = UiStyle.label()
 	row.add_child(_clock)
-	var state := HBoxContainer.new()
-	state.add_theme_constant_override("separation", 4)
+	# The quick needs beside the state, or under it where the top row leaves them no room (_fit_state).
+	var state := BoxContainer.new()
+	state.add_theme_constant_override("separation", STATE_GAP)
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left.add_child(state)
 	vitals = VitalsPanel.new()
@@ -117,44 +135,55 @@ func _build_left() -> void:
 	vitals.gui_input.connect(_on_vitals_input)
 	quick = QuickNeeds.new(game)
 	quick.host = self
+	quick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	state.add_child(quick)
+	# What they show changes with the body's needs, and so do their widths.
+	for part: Control in [vitals, quick]:
+		part.minimum_size_changed.connect(_fit_state)
+		part.visibility_changed.connect(_fit_state)
 	walk_panel = WalkPanel.new(game)
 	_left.add_child(walk_panel)
 	pinned = PinnedRecipe.new(game)
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
 	pinned.unpinned.connect(pin_recipe.bind(""))
+	next_step = NextStep.new(game)
+	next_step.waits = _hints_wait
+	_left.add_child(next_step)
+	next_step.crafting.connect(open_craft_at)
+	next_step.article.connect(open_first_day)
+	next_step.put_off.connect(_put_hints_off)
 	# Over the whole top of the interface, which moves down under it.
 	perf = game.perf if game != null and game.get("perf") != null else PerfPanel.new()
 	perf.visible = false
 	add_child(perf)
 	perf.resized.connect(_place_top)
-	# The toasts in a list of their own over the room it keeps under the state (the list
-	# closes up as the oldest fades away), and the server's notices to its host under them.
-	for list: FadingList in [FadingList.new(), FadingList.new()]:
-		var area := Control.new()
-		area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# Drawn over the windows and their shade (the bag, the settings, the pause menu):
-		# a toast is seen whatever is open; taps go through it to the window.
-		area.z_index = TOASTS_Z
-		_left.add_child(area)
+	perf.stalled.connect(offer_report)
+	# The toasts in a list of their own over the room the column keeps for them under the state (the list
+	# closes up as the oldest fades away), and the server's notices to its host under them in the same room.
+	var area := Control.new()
+	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Drawn over the windows and their shade (the bag, the settings, the pause menu):
+	# a toast is seen whatever is open; taps go through it to the window.
+	area.z_index = TOASTS_Z
+	_left.add_child(area)
+	toasts = FadingList.new()
+	_server_notes = FadingList.new()
+	for list: FadingList in [toasts, _server_notes]:
 		area.add_child(list)
-		list.minimum_size_changed.connect(_fit_area.bind(list))
-		if toasts == null:
-			toasts = list
-		else:
-			_server_notes = list
+		list.minimum_size_changed.connect(_fit_lists)
+		list.child_entered_tree.connect(_place_toasts.unbind(1))
+	area.item_rect_changed.connect(_on_lists_moved)
 
 
-## The buttons along the top: statistics, testing, chat, gestures, the bag and the menu.
+## The buttons along the top: statistics, testing, chat, gestures, the knowledge book, the bag and the menu.
 func _build_top() -> void:
-	top_row = HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 6)
+	top_row = ButtonLines.new()
 	add_child(top_row)
 	stats_button = _icon_button(top_row, "chart", "[statistics]", toggle_stats)
 	stats_button.visible = game.settings.value("stats_button")
 	_test_button = _icon_button(top_row, "flask", "[testing]", toggle_test)
-	_test_button.visible = game.settings.testing_unlocked
+	_test_button.visible = game.settings.testing_here()
 	_chat_button = _icon_button(top_row, "chat", "[chat_key]", func() -> void: chat.toggle(not touch))
 	Keys.tip(_chat_button, "[chat_key]", "chat")
 	_gesture_button = _icon_button(top_row, "gesture", "[gestures_key]", toggle_gestures)
@@ -163,7 +192,12 @@ func _build_top() -> void:
 	_gesture_button.visible = _chat_button.visible
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
+	game.land.settled.connect(_on_settled)
 	game.land.painting_toggled.connect(_on_painting_toggled)
+	game.land.peace_crossed.connect(_on_peace_crossed)
+	game.team.shield_changed.connect(_on_shield_changed)
+	book_button = _icon_button(top_row, "book", "[knowledge_book_key]", open_book)
+	Keys.tip(book_button, "[knowledge_book_key]", "book")
 	_bag_button = _icon_button(top_row, "backpack", "[character_bag_and_crafting]", toggle_bag)
 	menu_button = _icon_button(top_row, "menu", "[menu]", toggle_menu)
 
@@ -309,10 +343,17 @@ func _build_map() -> void:
 	game.team.mates_changed.connect(map_view.redraw)
 	game.team.calls_changed.connect(minimap.team_marks_changed)
 	game.team.marks_changed.connect(minimap.team_marks_changed)
+	game.team.fights_changed.connect(_on_fights_changed)
+	game.link.loss_changed.connect(_on_loss_changed)
 	# The team's calls «Сюда» in the world, under the rest of the interface.
 	here_marks = HereMarks.new(game)
 	add_child(here_marks)
 	move_child(here_marks, 1)
+	sack_way = SackWay.new(game)
+	map_view.sack_way = sack_way
+	sack_marks = SackMarks.new(game, sack_way)
+	add_child(sack_marks)
+	move_child(sack_marks, 1)
 	game.land.changed.connect(map_view.redraw)
 	minimap.painted.connect(map_view.redraw)
 	if game.markers != null:
@@ -320,6 +361,9 @@ func _build_map() -> void:
 		map_view.markers = game.markers
 		game.markers.changed.connect(minimap.redraw)
 		game.markers.changed.connect(map_view.redraw)
+	if game.get("seen") != null:
+		minimap.seen = game.seen
+		game.seen.changed.connect(_on_seen)
 	if game.trail != null:
 		minimap.trail = game.trail
 		game.trail.changed.connect(minimap.redraw)
@@ -327,6 +371,9 @@ func _build_map() -> void:
 	if game.workshop != null and game.workshop.get("knowledge") != null:
 		minimap.knowledge = game.workshop.knowledge
 		game.workshop.changed.connect(_on_places)
+		if game.get("clock") != null:
+			minimap.calendar = game.clock.calendar
+			minimap.calendar.changed.connect(_on_phenomena)
 
 
 ## The places discovered so far that were told (-1 before the server's knowledge came).
@@ -340,6 +387,7 @@ func _on_places() -> void:
 	var places: Array = knows.places
 	if not game.workshop.get("knowledge_in"):
 		return
+	_tell_phenomena()
 	if _places_told < 0 or places.size() < _places_told:
 		_places_told = places.size()
 		minimap.redraw()
@@ -353,6 +401,38 @@ func _on_places() -> void:
 	_places_told = places.size()
 	minimap.redraw()
 	map_view.redraw()
+
+
+## The rare phenomena that run whose news were told: id -> true.
+var _phenomena_told := {}
+
+
+## A rare phenomenon began or ended (Calendar): its marks on both maps come or go, its news are told.
+func _on_phenomena() -> void:
+	for id: String in _phenomena_told.keys():
+		if not minimap.calendar.runs(id):
+			_phenomena_told.erase(id)
+	_tell_phenomena()
+	minimap.redraw()
+	map_view.redraw()
+
+
+## Tells the news of each phenomenon that runs (its `news`), once, to a character who has been in a land it comes to
+## (Knowledge.lands_of), in a toast with a quiet sound; not on its last days.
+func _tell_phenomena() -> void:
+	var calendar = minimap.calendar
+	if calendar == null or calendar.running.is_empty() or not game.workshop.get("knowledge_in"):
+		return
+	for p: Array in calendar.running:
+		var r := Phenomena.get_record(p[0])
+		if _phenomena_told.has(p[0]) or r.get("news", "") == "" or calendar.going(p[0], game.clock) \
+				or minimap.knowledge.lands_of(r).is_empty():
+			continue
+		_phenomena_told[p[0]] = true
+		toast(Lang.t(r.news))
+		game.sound.play("discovery", Vector3.INF, 0.8, 1.0, "UI")
+		minimap.redraw()
+		map_view.redraw()
 
 
 ## The hotbar (both hands and the slots in a strip), the bag's meter and the bars of
@@ -419,6 +499,8 @@ func _build_hotbar() -> void:
 	farm_bar = FarmBar.new(game)
 	farm_bar.visible = false
 	add_child(farm_bar)
+	for bar: Control in [build_bar, farm_bar]:
+		bar.minimum_size_changed.connect(_on_mode_bar_resized)
 
 
 ## The touch controls: the stick, the action button and the jump button.
@@ -465,7 +547,7 @@ func _build_touch() -> void:
 
 
 ## The key hints, the hover hint, the loading line and the windows over the game: chat,
-## the person's card and the bag.
+## the cards of a person and an animal tapped and the bag.
 func _build_windows() -> void:
 	_keys = _panel(self)
 	_keys.add_child(UiStyle.label("", UiStyle.MUTED))
@@ -476,12 +558,20 @@ func _build_windows() -> void:
 	_tip.visible = false
 	action_tip = ActionTip.new()
 	add_child(action_tip)
+	stroke_size = StrokeSize.new(game)
+	add_child(stroke_size)
 
 	_loading = _panel(self)
 	_loading_label = UiStyle.label()
 	_loading_label.add_theme_font_size_override("font_size", UiStyle.FONT_SIZE_BIG)
 	_loading.add_child(_loading_label)
 
+	book_hint = BookHint.new(game)
+	book_hint.allowed = _hints_on
+	book_hint.waits = _hint_waits
+	add_child(book_hint)
+	book_hint.opened.connect(func(id: String) -> void: open_book_at("guide", id))
+	book_hint.visibility_changed.connect(_on_book_hint)
 	chat = ChatBox.new(game)
 	add_child(chat)
 	if game.duel != null:
@@ -489,6 +579,11 @@ func _build_windows() -> void:
 		add_child(duel_bar)
 	person = PersonCard.new(game)
 	add_child(person)
+	animal = AnimalCard.new(game)
+	add_child(animal)
+	sack = SackCard.new(game)
+	sack.way = sack_way
+	add_child(sack)
 	# Under the bag and the other windows: a window opened stands over the asks.
 	asks = AskList.new(game)
 	add_child(asks)
@@ -502,8 +597,18 @@ func _build_windows() -> void:
 	bag.visibility_changed.connect(_on_bag_shown)
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
-	bag.item_rect_changed.connect(lift_view)
+	chest_marks = ChestMarks.new(game, bag)
+	chest_marks.waits = _pins_wait
+	add_child(chest_marks)
+	move_child(chest_marks, 1)
+	bag.visibility_changed.connect(chest_marks.look_again)
+	bag.panel.item_rect_changed.connect(lift_view)
+	# An article of «Книга знаний» opened by an event lights the dot on its button (mark_book).
+	if game.workshop != null:
+		game.workshop.changed.connect(_on_lived)
 	game.character.state_changed.connect(_counts_later)
+	var album = game.character.album
+	album.came.connect(_on_card_part)
 
 
 ## The system's back (main.gd marks its Escape) opens the pause menu only when given
@@ -551,13 +656,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			game.settings.set_ai_debug(not game.settings.ai_debug)
 			get_viewport().set_input_as_handled()
 		"gestures":
-			# Under the pause (and the windows it opens) the game's windows do not open over it.
-			if _gesture_button.visible and not bag.visible and not _shade.visible:
+			# Under the pause (and the windows it opens) or the book the game's windows do not open over it.
+			if _gesture_button.visible and not bag.visible and not _shade.visible and not book_open():
 				toggle_gestures()
 				get_viewport().set_input_as_handled()
+		"whistle":
+			if not bag.visible and not _shade.visible and not book_open() and not game.player.dead and not game.player.asleep:
+				make_gesture("whistle")
+				get_viewport().set_input_as_handled()
 		"chat":
-			if _chat_button.visible and not bag.visible and not _shade.visible:
+			if _chat_button.visible and not bag.visible and not _shade.visible and not book_open():
 				chat.open()
+				get_viewport().set_input_as_handled()
+		"book":
+			toggle_book()
+			get_viewport().set_input_as_handled()
+		"bag":
+			# Over the book alone: over the game the key is Controls'.
+			if book_open():
+				_bag_for_book()
 				get_viewport().set_input_as_handled()
 
 
@@ -583,12 +700,13 @@ func air() -> float:
 
 ## Gives the minimap the marks of the things placed and the sacks only when something
 ## was placed or taken or a sack moved, not every frame.
-## Whether the vessels marked last (_vessels_seen) are the same and in the same cells.
+## Whether the vessels marked last (_vessels_seen) are the same, in the same cells and of the same owners.
 func _same_cells(vessels: Array) -> bool:
 	for i in vessels.size():
 		var a: Vector3 = vessels[i][1] / WorldData.CELL
 		var b: Vector3 = _vessels_seen[i][1] / WorldData.CELL
-		if vessels[i][0] != _vessels_seen[i][0] or floori(a.x) != floori(b.x) or floori(a.z) != floori(b.z):
+		if vessels[i][0] != _vessels_seen[i][0] or floori(a.x) != floori(b.x) or floori(a.z) != floori(b.z) \
+				or vessels[i][2] != _vessels_seen[i][2]:
 			return false
 	return true
 
@@ -598,9 +716,11 @@ func _update_marks() -> void:
 		if _marks_of != null:
 			_marks_of.added.disconnect(_on_marks_changed)
 			_marks_of.removed.disconnect(_on_marks_changed)
+			_marks_of.renewed.disconnect(_on_renewed)
 		_marks_of = game.placed
 		_marks_of.added.connect(_on_marks_changed)
 		_marks_of.removed.connect(_on_marks_changed)
+		_marks_of.renewed.connect(_on_renewed)
 		_marks_dirty = true
 	# A compass in the bag keeps the player's own things at the minimap's edge.
 	var bag_now = game.character.inventory
@@ -634,12 +754,16 @@ func _update_marks() -> void:
 		if map_view.visible:
 			map_view.redraw()
 	var sacks: Array[Vector3] = game.character.sacks
-	# The rafts and boats on the water, but the one the player sits in.
+	# The rafts and boats on the water, but the one the player sits in; a stranger's is not kept at the edge.
 	var vessels := []
 	if game.boats != null:
 		for id: int in game.boats.vessels:
 			if id != game.character.vessel:
-				vessels.append([game.boats.vessels[id].item, game.boats.vessels[id].at])
+				var v: Dictionary = game.boats.vessels[id]
+				vessels.append([v.item, v.at, v.by == Vessels.NOBODY or game.land.mine(v.by)])
+		if minimap.seen != null:
+			for b: Array in minimap.seen.boats_left(game.boats.vessels):
+				vessels.append([b[0], b[1], false])
 	if not _marks_dirty and sacks == _sacks_seen and vessels.size() == _vessels_seen.size() and _same_cells(vessels):
 		return
 	minimap.set_marks(game.placed.things, sacks, vessels)
@@ -650,6 +774,19 @@ func _update_marks() -> void:
 
 func _on_marks_changed(_e: Dictionary) -> void:
 	_marks_dirty = true
+
+
+## What earlier visits saw of others is remembered no longer in a place told anew, or was just read (Seen).
+func _on_seen() -> void:
+	_marks_dirty = true
+	minimap.redraw()
+	map_view.redraw()
+
+
+## Thing `e` known from afar was told anew: its mark is another only when it is now known for the player's or their team's.
+func _on_renewed(e: Dictionary, whose: bool) -> void:
+	if whose and game.land.mine(int(e.get("by", -1))):
+		_marks_dirty = true
 
 
 ## Seconds between updates of the clock's line, and the time left to the next.
@@ -687,9 +824,9 @@ var _spark_tick := -1
 ## The interface's glint follows the sun and the moon (UiLight, PatchBox.glint): when the
 ## light has moved by a step, every shown part of the game's layers is drawn anew (a few
 ## times a game hour and at a turn of the camera; a hidden part draws itself when shown).
-## Also a few frames after a window opens or closes: which button of a row gets the streak
-## goes by where the buttons stand (PatchBox._streak_here), and a window's buttons drew
-## themselves before they were laid out.
+## Also a few frames after a window opens or closes: how bright a button's light is goes by
+## where it stands (PatchBox._nearness), and a window's buttons drew themselves before they
+## were laid out.
 func catch_light() -> void:
 	var shown := 0
 	for c in get_children():
@@ -771,6 +908,7 @@ func update_state(all := false) -> void:
 	# The state stays in sight while the bag is open, by the food it may be eaten from.
 	vitals.pinned = bag.visible
 	var own = game.character.inventory
+	vitals.shield = minf(1.0, game.team.shield / maxf(1.0, float(game.rules.revive_shield)))
 	vitals.update(game.character.vitals, passed, own.overloaded())
 	quick.pinned = bag.visible
 	quick.update(game.character.vitals, passed)
@@ -781,6 +919,9 @@ func update_state(all := false) -> void:
 	minimap.set_level(game.world, cell, game.player.level())
 	if game.trail != null:
 		game.trail.walk(passed, cell)
+	# The biomes a new world may start in; the test worlds (their seeds under 0) are no places to explore.
+	if not minimap.underground and game.world_seed >= 0:
+		KnownBiomes.visit(game.clock.biome)
 	_update_marks()
 	_set_icon(_clock_icon, game.sky.icon())
 	_wind.visible = game.clock.storm_wind >= Body.WIND_FELT
@@ -886,6 +1027,53 @@ func open_craft_at(id: String) -> void:
 	bag.craft.choose_recipe(id)
 
 
+## Opens the knowledge book on the article of the newcomer's first day (a tap on NextStep).
+func open_first_day() -> void:
+	var article := FirstDay.article()
+	if not article.is_empty():
+		open_book_at("guide", article.id)
+
+
+## Whether a newcomer's hints (NextStep, BookHint) are told: the setting «Подсказки новичку»; the worlds made for a look
+## at something (the test, demo and benchmark ones) have none.
+func _hints_on() -> bool:
+	return game.settings.value("first_steps") \
+		and not game.world_seed in [WorldStore.TEST_SEED, WorldStore.DEMO_SEED, WorldStore.BENCH_SEED]
+
+
+## Whether the next step (NextStep) waits for what matters more: a recipe pinned has its place; a duel, a card of the
+## entry (EntryCards), the controls still to be told among them, the screen.
+func _hints_wait() -> bool:
+	return pinned.visible or dueling or cards.busy() or game.settings.value("controls_due") or not _hints_on()
+
+
+## Whether the line of the article needed now (BookHint) waits: for the cards of the entry, for another player's ask,
+## and while anything at all is over the game (EntryCards.free_now).
+func _hint_waits() -> bool:
+	return cards.busy() or game.settings.value("controls_due") or asks.any_shown() or not cards.free_now()
+
+
+## Whether the pins over the chests wait (ChestMarks): with the bag open under any other window (the pause, the book);
+## with it shut while anything at all is over the game (EntryCards.free_now), in the build and the farming mode (the
+## hotbar is away) and with the interface, left alone, faded (HudFade).
+func _pins_wait() -> bool:
+	if bag.visible:
+		return window_open(bag)
+	return not hotbar.visible or fader.shown < 1.0 or not cards.free_now()
+
+
+## The pins held over every thing set down near, for the benchmark to time them (ChestMarks.held).
+func hold_pins(on: bool) -> void:
+	chest_marks.held = on
+
+
+## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.
+func _put_hints_off() -> void:
+	game.settings.set_value("first_steps", false)
+	next_step.look_again()
+	toast("[hints_put_off]")
+
+
 ## The right hand of the figure in the bag's window (PersonPanel.hand_cell).
 func figure_hand() -> Control:
 	return bag.person.hand_cell()
@@ -899,6 +1087,22 @@ func refresh_bag() -> void:
 ## The card of another player at a screen point (PersonCard.show_person).
 func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 	person.show_person(id, name, screen_pos)
+
+
+## The card of tame animal `a` at a screen point (AnimalCard.show_animal).
+func show_animal(a, screen_pos: Vector2) -> void:
+	animal.show_animal(a, screen_pos)
+
+
+## The card of one's own sack `i` (an index of Character.sacks) at a screen point (SackCard.show_sack).
+func show_sack(i: int, screen_pos: Vector2) -> void:
+	close_cards()
+	sack.show_sack(i, screen_pos)
+
+
+## Closes that card: something else was tapped.
+func close_animal() -> void:
+	animal.close()
 
 
 ## Whether the chat's field or a sign's has the keys.

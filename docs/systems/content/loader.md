@@ -33,8 +33,8 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   `data_of` (a loaded value back to the data's: colours, vectors), `changed` (the fields that differ from the
   loaded record), `save` (into the record itself when it is the mod's own — `owns` — else a patch of the
   other's: the game's files are never written, 2А) and `undo` (the file as it was; `history`, at most
-  `MOST_UNDO`). `src/client/ui/editor/content_editor.gd` — the editor's window («Editor» in the main menu and
-  the pause menu, over them with no shade of its own; a cross in the corner closes it, «Back» under a record's
+  `MOST_UNDO`). `src/client/ui/editor/content_editor.gd` — the editor's window («Editors» → «Game and mods» in
+  the main menu, [../ui/screens.md](../ui/screens.md), over it with no shade of its own; a cross in the corner closes it, «Back» under a record's
   form goes back to the list, both asking a second tap only while the record has changes not saved (`unsaved`: the fields changed from
   what the form first showed, `RecordForm.edited_values`, which is also all «Save» writes), a
   record opens scrolled to its top; it and the voxel editor stand at one size, `KitWindow.full`): the own mod saves go into (several, 3Б; «+» makes one by its id), the kind (`KINDS`), a

@@ -12,6 +12,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const BarkHang := preload("res://src/client/view/bark_hang.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
 const MirrorShader := preload("res://shaders/sprite_wall_mirror.gdshader")
 
@@ -61,8 +62,8 @@ func watch(placed) -> void:
 
 ## The glass of mirror `e` in the world (see `mirrors`): the item's `mirror` rectangle on the model's front face
 ## (the glass a voxel thick against the wall, so its face two voxels out), turned with the model about the middle
-## of its square as Props turns it (Placed.turn_voxels).
-static func glass_of(e: Dictionary) -> Dictionary:
+## of its square as Props turns it (Placed.turn_voxels), `off` from its cells (BarkHang).
+static func glass_of(e: Dictionary, off := Vector3.ZERO) -> Dictionary:
 	var item := Items.get_item(e.item)
 	var r: Array = item.mirror
 	var side := float(Placed.size_of(e.item) * 8)
@@ -73,7 +74,7 @@ static func glass_of(e: Dictionary) -> Dictionary:
 		at = Vector2(side - at.y, at.x)
 		right = Vector2(-right.y, right.x)
 		out = Vector2(-out.y, out.x)
-	var origin := Vector3(e.cell) * CELL
+	var origin := Vector3(e.cell) * CELL + off
 	var tint: Variant = item.get("mirror_tint")
 	return {"e": e, "at": origin + Vector3(at.x, float(r[1]), at.y) / VOXELS, "right": Vector3(right.x, 0.0, right.y),
 		"out": Vector3(out.x, 0.0, out.y), "size": Vector2(r[2], r[3]) / VOXELS, "round": item.get("mirror_round", false),
@@ -83,13 +84,24 @@ static func glass_of(e: Dictionary) -> Dictionary:
 func _on_added(e: Dictionary) -> void:
 	if not Placed.is_mirror(e):
 		return
-	mirrors[e.cell] = glass_of(e)
+	mirrors[e.cell] = glass_of(e, BarkHang.off_of(game.placed, e))
 	set_process(true)
 
 
 func _on_removed(e: Dictionary) -> void:
 	mirrors.erase(e.cell)
 	_clock = 0.0
+
+
+## Thing `e` hung on a trunk is drawn in another place now (Props.rehung): a mirror's glass goes with it, the figures
+## in it are copied anew.
+func renew(e: Dictionary) -> void:
+	for key: Array in _seen.keys():
+		if key[0] == e.cell:
+			_seen[key].queue_free()
+			_seen.erase(key)
+	_on_removed(e)
+	_on_added(e)
 
 
 func _process(delta: float) -> void:
@@ -178,15 +190,17 @@ func _follow(m: MeshInstance3D, g: Dictionary, figure, light: float) -> void:
 	m.mesh = sprite.mesh
 	var mat: ShaderMaterial = m.material_override
 	var from: ShaderMaterial = sprite.material_override
-	if from != null and m.get_meta("from", null) != from:
+	# (Asked for only once set: a null default is no default to get_meta, it errors.)
+	if from != null and (not m.has_meta("from") or m.get_meta("from") != from):
 		m.set_meta("from", from)
 		mat.set_shader_parameter("sprite_texture", from.get_shader_parameter("sprite_texture"))
 		WaterEffects._copy_looks(from, mat)
 	elif from != null and from.get_meta("painted", 0) != mat.get_meta("painted", 0):
 		WaterEffects._copy_looks(from, mat)
-	if from != null and mat.get_meta("texture", null) != from.get_shader_parameter("sprite_texture"):
-		mat.set_meta("texture", from.get_shader_parameter("sprite_texture"))
-		mat.set_shader_parameter("sprite_texture", from.get_shader_parameter("sprite_texture"))
+	var texture: Variant = from.get_shader_parameter("sprite_texture") if from != null else null
+	if texture != null and (not mat.has_meta("texture") or mat.get_meta("texture") != texture):
+		mat.set_meta("texture", texture)
+		mat.set_shader_parameter("sprite_texture", texture)
 	PixelView.give(mat, &"frame_uv", seen_frame(figure, g.out))
 	PixelView.give(mat, &"light", light)
 	var p: Vector3 = sprite.global_position

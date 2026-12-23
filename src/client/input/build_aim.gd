@@ -12,9 +12,11 @@ var hang_up := false
 ## What a thing new from the bag is aimed at for a finger or the mouse at screen point
 ## `pos` (VoxelRaycast.cast's hit): the place right under it (user 2026-11-26: no lift over
 ## the finger). With `planned` the blueprint's ghost blocks are met as blocks
-## (Controls.pick_planned: a ghost thing goes onto, against or into them).
-func _aimed(pos: Vector2, planned := false) -> Dictionary:
-	return game.controls.pick_planned(pos) if planned else game.controls.pick(pos)
+## (Controls.pick_planned: a ghost thing goes onto, against or into them). A thing `id` that hangs on walls is aimed past
+## the cells of the crowns, at the trunk seen under them (Controls.pick): it hung on them in the air before the trunk.
+func _aimed(pos: Vector2, planned := false, id := "") -> Dictionary:
+	var past_leaves := id != "" and (Placed.hangs_back(id) or Placed.hangs_on(id, 1))
+	return game.controls.pick_planned(pos, past_leaves) if planned else game.controls.pick(pos, past_leaves)
 
 ## Whether thing `id` new from the bag goes into the blueprint as a ghost thing, built after
 ## its blocks (Plans.put_thing): the setting «Вещи из сумки» (Settings `build_things`, by the

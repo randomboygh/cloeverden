@@ -1,14 +1,17 @@
 # Recipes of the "Potter's wheel" bundle: the wheel - at the workbench; on the wheel a raw pot from clay
-# ("Resources"), fired in the kiln. Recipe fields are in docs/DATA_MODEL.md.
+# ("Resources"), fired in the kiln. All of it opens at one level: a raw pot is of no use before the kiln fires it
+# (decision 247). Recipe fields are in docs/DATA_MODEL.md.
 - id: potters_wheel
   title: "[tools.recipes.potters_wheel]"
   makes: potters_wheel
+  level: 2
   needs: {materials:planks: 4, resources:stone: 4, resources:branch: 2}
   at: workbench
   time: 8
 - id: raw_pot
   title: "[tools.recipes.raw_pot]"
   makes: raw_pot
+  level: 2
   needs: {resources:clay: 3}
   at: potters_wheel
   time: 5

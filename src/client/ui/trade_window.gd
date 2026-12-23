@@ -12,6 +12,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -68,7 +69,7 @@ func _ready() -> void:
 	box.add_child(_count_row)
 	_theirs_strip = Kit.section("swap", "", "")
 	box.add_child(_theirs_strip)
-	box.add_child(_grid(_theirs_cells, Trades.MOST, func(_i: int) -> void: pass))
+	box.add_child(_grid(_theirs_cells, Trades.MOST, _tap_theirs))
 	box.add_child(Kit.section("backpack", "", "[trade_your_bag]"))
 	_bag_grid = _grid(_bag_cells, 0, _tap_bag)
 	_bag_scroll = Kit.scroll(_bag_grid, false)
@@ -170,6 +171,7 @@ func refresh() -> void:
 func _show(cell, inv, i: int, chosen: bool) -> void:
 	var s = inv.slots[i] if i < inv.slots.size() else null
 	cell.texture = ItemIcons.of_stack(s)
+	cell.grade = ItemIcons.glow_of(s)
 	cell.tag = ""
 	cell.number = "×%d" % s[1] if s != null and s[1] > 1 else ""
 	cell.strip_of(inv, i)
@@ -211,6 +213,14 @@ func _tap_mine(k: int) -> void:
 	if k < mine.size():
 		_chosen = -1 if _chosen == mine[k][0] else int(mine[k][0])
 		refresh()
+
+
+## What the other gives is only looked at: a collectible card on the whole screen.
+func _tap_theirs(k: int) -> void:
+	var t: Dictionary = game.trade.trade
+	var theirs: Array = t.get("theirs", [])
+	if k < theirs.size() and CardThings.is_card(theirs[k][0]):
+		game.hud.show_card_of(Inventory.text_of(theirs[k]))
 
 
 ## How many of the stack picked go: `by` more (fewer below 0), at least one.

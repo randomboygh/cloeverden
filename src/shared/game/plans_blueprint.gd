@@ -46,22 +46,22 @@ func draw(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, thi
 		if kind not in ROADS:
 			who.nag("plan_road", "[a_road_is_drawn_as_a]")
 			return 0
-		return _add_drawn(who, item, road_cells(actions, who, kind, a, b, thick, Vector2(p.x, p.z)).fit, {}, {})
+		return _add_drawn(who, item, road_cells(actions, who, kind, a, b, thick, Vector2(p.x, p.z)), {}, {})
 	if kind == "roof":
 		# A roof (backlog 2з item 6) rests on the walls under it: no earthwork, nothing told hanging.
 		var tops := roof(a, b, form & 15)
 		var all_tops: Array[Vector3i] = []
 		all_tops.assign(tops.keys())
-		return _add_drawn(who, item, sort(actions, who, kind, a, all_tops, block, true).fit, {}, tops)
+		return _add_drawn(who, item, sort(actions, who, kind, a, all_tops, block, true), {}, tops)
 	form &= 15 | BAND
 	if form & 3 == 0 or kind not in FLIGHTS:
 		form = 0
 	var steps := flight(kind, a, b, height, Vector2(p.x, p.z), thick, form)
 	var all := shape(kind, a, b, height, Vector2(p.x, p.z), thick, form)
-	# A fence is set on the ground as it lies; a figure of blocks levels it with `level`.
-	var work := earthwork(actions, who, kind, a, b, all, form) if level and block >= 0 else {}
+	# A fence is set on the ground as it lies; a figure of blocks cuts into it or stands on legs with `level`.
+	var work := earthwork(actions, who, kind, a, b, all, form, block) if level and block >= 0 else {}
 	var sorted := sort(actions, who, kind, a, all, block, hangs_by_shape(form), work)
-	return _add_drawn(who, item, sorted.fit, work, steps)
+	return _add_drawn(who, item, sorted, work, steps)
 
 ## The ghost of a door set into a room just drawn (draw «cube» from `a` to `b`, `height`
 ## high; the build mode's setting «Дверь в комнате», backlog 2з item 3): the smallest door in
@@ -147,6 +147,8 @@ func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: 
 		if only != ONLY_THINGS and not cells.has(c) and takes_down(actions, who, c):
 			down.append(c)
 		if c.y == ys.x and only != ONLY_THINGS:
+			# The legs of the figure whose lowest level this is go with it.
+			box.append_array(legs_under(c))
 			# The road in the ground under the figure's bottom (road_under): its ghost goes,
 			# a road laid is marked to be taken up.
 			for r: Vector3i in road_under(actions, who, c):
@@ -155,7 +157,7 @@ func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: 
 				elif not down.has(r):
 					down.append(r)
 		var t := thing_at(c) if only != ONLY_BLOCKS else {}
-		if not t.is_empty() and in_tab(t.item, tab) and (actions == null or actions.territory_allows(who, t.cell, "build")):
+		if not t.is_empty() and in_tab(t.item, tab) and lets_thing(actions, who, t):
 			drop_thing(t)
 			things_gone += 1
 	var gone := erase(actions, who, box) + things_gone
@@ -171,13 +173,19 @@ func _erase_drawn(actions, who, kind: String, a: Vector3i, b: Vector3i, height: 
 	return gone + down.size()
 
 
-## The cells `fit` of draw become ghosts of `item` (with the forms of their flight's
-## `steps`), and the earthwork `work` under them is marked to dig (CUT) and fill (the
+## The cells that fit of draw (`sorted`: sort) become ghosts of `item` (with the forms of their flight's
+## `steps`), its legs too, and the earthwork `work` under them is marked to dig (CUT) and fill (the
 ## soil), as far as MAX_CELLS lets. How many cells changed.
-func _add_drawn(who, item: String, fit: Array, work: Dictionary, steps: Dictionary) -> int:
+func _add_drawn(who, item: String, sorted: Dictionary, work: Dictionary, steps: Dictionary) -> int:
 	var added: Array = []
 	var full := false
-	for c: Vector3i in fit:
+	for c: Vector3i in sorted.fit:
+		if cells.size() + added.size() >= MAX_CELLS:
+			full = true
+			break
+		added.append(c)
+	var figure := added.size()
+	for c: Vector3i in sorted.get("legs", []) if figure > 0 else []:
 		if cells.size() + added.size() >= MAX_CELLS:
 			full = true
 			break
@@ -198,10 +206,12 @@ func _add_drawn(who, item: String, fit: Array, work: Dictionary, steps: Dictiona
 			fill.append(c)
 	if full:
 		who.nag("plan_full", "[too_many_blueprints]")
-	for c: Vector3i in added:
+	for i in added.size():
+		var c: Vector3i = added[i]
 		cells[c] = item
-		if steps.get(c, 0) != 0:
-			forms[c] = steps[c]
+		var form: int = LEG if i >= figure else int(steps.get(c, 0))
+		if form != 0:
+			forms[c] = form
 		else:
 			forms.erase(c)
 	var soil := soil_item()
@@ -240,7 +250,7 @@ func replace(actions, who, kind: String, a: Vector3i, b: Vector3i, height: int, 
 	var added: Array = []
 	var fresh := 0
 	var full := false
-	for c in erase_box(kind, a, b, height, Vector2(p.x, p.z), thick):
+	for c in with_legs(erase_box(kind, a, b, height, Vector2(p.x, p.z), thick)):
 		var was: String = cells.get(c, "")
 		if was == item or is_mark(was) or is_earth(was) or was != "" and not Items.get_item(was).has("place"):
 			continue
@@ -308,26 +318,27 @@ static func is_earth(v: String) -> bool:
 
 
 ## The earthwork under figure `kind` drawn from `a` to `b` (its cells `all`, of `form`: see
-## shape, flight) on uneven ground, as «выровнять» would do at the figure's level (the
-## user's item 11 and picks, 2026-11-26): under its footprint (a line's columns, the whole
-## rectangle of a plane, a square, a box) the natural ground from its lowest level up to
-## its top (2Б: the ground over the top stays) is dug out, and the dips under it filled with soil down to solid ground
-## when it is at most FLAT_DOWN levels down (a deeper one is left and the figure hangs
-## there). A flight of slopes or stairs only has its dips filled, under each column's lowest
-## cell: a flight up a hill stays on the hill. A figure laid on a structure (_on_structure: a
-## ceiling over walls) fills nothing, the room under it stays. Trees, what players built and ghost cells
-## stay; only where `who` may build. {"cut": cells to dig out (not the figure's), "dig":
-## the figure's cells in natural ground → true (its blocks go there once it is dug),
-## "fill": cells of soil, "under": the same → true}; {} with no world, or a footprint over
-## MAX_FLAT columns.
-func earthwork(actions, who, kind: String, a: Vector3i, b: Vector3i, all: Array[Vector3i], form := 0) -> Dictionary:
+## shape, flight; of `block`) on uneven ground (the user's item 11 of 2026-11-26 and picks of 2026-12-22,
+## decision 238). Into a slope the ground is cut: under its footprint (a line's columns, the whole rectangle of a plane,
+## a square, a box) the natural ground from its lowest level up is dug out, whole where it stands at most FLAT_UP
+## levels over the figure's level, only as high as the figure under a higher hill (_cut_to) and under a line, which cuts
+## only its own cells. Out from a slope the figure stands on legs of its own block (LEG) down to the ground, through
+## water too, at most DOWN_MOST levels (a deeper drop is left and the figure hangs there): solid under walls, posts
+## under the edges of a floor (_footing). A figure of loose ground (earth, sand) stands on a heap of soil instead,
+## FLAT_DOWN levels high at the most. A flight of slopes or stairs has only its legs, under the columns that reach down
+## to the figure's level (what hangs by its shape, a band's underside or an upturned slope, stays open): a flight up a
+## hill stays on the hill. A figure laid on a structure (_on_structure: a ceiling over walls) has none, the room under it stays. Trees,
+## what players built and ghost cells stay; only where `who` may build. {"cut": cells to dig out (not the figure's),
+## "dig": the figure's cells in natural ground → true (its blocks go there once it is dug), "legs": cells of the legs,
+## "fill": cells of soil, "under": the cells right under the figure that hold it so → true}; {} with no world, or a
+## footprint over MAX_FLAT columns.
+func earthwork(actions, who, kind: String, a: Vector3i, b: Vector3i, all: Array[Vector3i], form := 0,
+		block := -1) -> Dictionary:
 	if actions == null or all.is_empty():
 		return {}
-	var w = actions.world
 	var flight_of := form & 3 != 0 and kind in FLIGHTS
 	var mine := {}
-	# Each column's level: the lowest cell of the figure there; the ground is cut as high as
-	# the figure's top (the user's pick 2Б: what is over it stays).
+	# Each column's level: the lowest cell of the figure there.
 	var cols := {}
 	var top: int = all[0].y
 	for c in all:
@@ -335,63 +346,154 @@ func earthwork(actions, who, kind: String, a: Vector3i, b: Vector3i, all: Array[
 		top = maxi(top, c.y)
 		var col := Vector2i(c.x, c.z)
 		cols[col] = mini(cols.get(col, c.y), c.y)
+	if flight_of:
+		for col: Vector2i in cols.keys():
+			if cols[col] > a.y:
+				cols.erase(col)
+	var legs := {} if block >= 0 and Mat.can_slope(block) else _footing(kind, a, b, cols, flight_of)
 	if not flight_of and kind in ["plane", "square", "cube"]:
 		for x in range(mini(a.x, b.x), maxi(a.x, b.x) + 1):
 			for z in range(mini(a.z, b.z), maxi(a.z, b.z) + 1):
 				cols[Vector2i(x, z)] = a.y
 	if cols.size() > MAX_FLAT:
 		return {}
+	var tops := {}
+	if not flight_of:
+		for col: Vector2i in cols:
+			tops[col] = top if kind == "line" else _cut_to(actions, col, a.y, top)
+	return _level_columns(actions, who, cols, tops, mine, legs)
+
+
+## How high the natural ground of column `col` is dug out for a figure or a copy on level `ground` reaching up to
+## `top`: to its surface where that stands at most FLAT_UP levels over `ground`, to `top` under a higher hill, which
+## stays over it.
+func _cut_to(actions, col: Vector2i, ground: int, top: int) -> int:
+	var bump := top
+	while bump <= ground + FLAT_UP and _natural_ground(actions, Vector3i(col.x, bump, col.y)):
+		bump += 1
+	return maxi(top, bump - 1) if bump <= ground + FLAT_UP else top
+
+
+## What stands on legs of a figure (_footing): a wall, a post of a floor, or the floor's rim between two posts, which
+## only closes a gap one level high.
+enum { WALL, POST, RIM }
+
+
+## The columns of figure `kind` from `a` to `b` whose blocks run down to the ground where it drops away (its legs, see
+## earthwork), of `own`, those its cells take, by column → WALL, POST or RIM. Walls stand on all their columns (a line,
+## a square, a flight of either), a room and a flight across a rectangle on their rim, a floor on posts under its rim:
+## at the corners and at most POST_STEP cells apart.
+static func _footing(kind: String, a: Vector3i, b: Vector3i, own: Dictionary, flight_of: bool) -> Dictionary:
+	var out := {}
+	var lo := Vector2i(mini(a.x, b.x), mini(a.z, b.z))
+	var hi := Vector2i(maxi(a.x, b.x), maxi(a.z, b.z))
+	var posts := kind == "plane" and not flight_of
+	var at_x := _posts(lo.x, hi.x) if posts else {}
+	var at_z := _posts(lo.y, hi.y) if posts else {}
+	for col: Vector2i in own:
+		var side := col.x == lo.x or col.x == hi.x
+		var end := col.y == lo.y or col.y == hi.y
+		if kind in ["line", "square"] or not posts and (side or end):
+			out[col] = WALL
+		elif side or end:
+			out[col] = POST if side and at_z.has(col.y) or end and at_x.has(col.x) else RIM
+	return out
+
+
+## Where the posts of a floor's edge from cell `lo` to cell `hi` stand (_footing): at its ends and evenly between them,
+## at most POST_STEP cells apart.
+static func _posts(lo: int, hi: int) -> Dictionary:
+	var parts := maxi(1, ceili(float(hi - lo) / POST_STEP))
+	var out := {}
+	for i in parts + 1:
+		out[lo + roundi(float(i * (hi - lo)) / parts)] = true
+	return out
+
+
+## The earthwork (see it) over columns `cols` (column → the lowest level of a figure or a copy there; at most MAX_FLAT)
+## of one whose blocks' cells are `mine`: the natural ground from there up to the column's level in `tops` (none
+## there: nothing) is dug out; where the ground drops away, legs under the columns of `legs` (_footing), or with none
+## soil in the dips.
+func _level_columns(actions, who, cols: Dictionary, tops: Dictionary, mine: Dictionary, legs := {}) -> Dictionary:
+	var w = actions.world
 	# A figure laid on what players built (a ceiling over walls, a floor of an upper storey,
 	# a roof) fills no dips: the room under it stays open (the user's report of 2026-11-26).
 	var held := _on_structure(actions, cols)
-	var out := {"cut": [], "dig": {}, "fill": [], "under": {}}
+	var deepest := FLAT_DOWN if legs.is_empty() else DOWN_MOST
+	var out := {"cut": [], "dig": {}, "legs": [], "fill": [], "under": {}}
 	for col: Vector2i in cols:
 		var base: int = cols[col]
-		if not flight_of:
-			for y in range(base, mini(top + 1, w.size_y)):
-				var up := Vector3i(col.x, y, col.y)
-				if not _natural_ground(actions, up) or cells.has(up) \
-						or not actions.territory_allows(who, up, "build"):
-					continue
-				if mine.has(up):
-					out.dig[up] = true
-				else:
-					out.cut.append(up)
+		for y in range(base, mini(int(tops.get(col, base - 1)) + 1, w.size_y)):
+			var up := Vector3i(col.x, y, col.y)
+			if not _natural_ground(actions, up) or cells.has(up) \
+					or not actions.territory_allows(who, up, "build"):
+				continue
+			if mine.has(up):
+				out.dig[up] = true
+			else:
+				out.cut.append(up)
 		if held:
+			continue
+		if not legs.is_empty() and not legs.has(col):
+			# The middle of a floor is held by its rim.
+			out.under[Vector3i(col.x, base - 1, col.y)] = true
 			continue
 		var hole: Array = []
 		var floor := false
-		for i in FLAT_DOWN + 1:
+		for i in deepest + 1:
 			var down := Vector3i(col.x, base - 1 - i, col.y)
 			if down.y < 0:
 				break
 			var m: int = w.get_cell(down.x, down.y, down.z)
-			if m != Mat.AIR and m != Mat.WATER or cells.has(down):
+			if m != Mat.AIR and m != Mat.WATER or cells.has(down) or _thing_cells.has(down) or w.blockers.has(down) \
+					or w.ladders.has(down):
 				floor = true
 				break
-			if i == FLAT_DOWN:
+			if i == deepest:
 				break
 			hole.append(down)
-		# A dip deeper than FLAT_DOWN is left: the figure hangs over it.
+		# A drop deeper than that is left: the figure hangs over it.
 		if not floor or hole.is_empty():
 			continue
+		if not legs.is_empty():
+			out.under[hole[0]] = true
+			if legs[col] == RIM and hole.size() > 1 or _joined(actions, cols, col, legs[col] == WALL):
+				continue
 		for c: Vector3i in hole:
 			if not actions.territory_allows(who, c, "build"):
 				break
-			out.fill.append(c)
-			out.under[c] = true
+			if legs.is_empty():
+				out.fill.append(c)
+				out.under[c] = true
+			else:
+				out.legs.append(c)
 	return out
+
+
+## Whether a figure over columns `cols` (column → its lowest level) is held in column `col` by what stands there and
+## needs no legs (_level_columns): its cell is built already or, but for a `wall`'s, joins a structure beside the figure
+## (a terrace its house, a floor the walls round it).
+func _joined(actions, cols: Dictionary, col: Vector2i, wall: bool) -> bool:
+	var at := Vector3i(col.x, cols[col], col.y)
+	if _built(actions, at):
+		return true
+	for side in ROW_SIDES:
+		if not wall and not cols.has(Vector2i(col.x + side.x, col.y + side.z)) and _built(actions, at + side):
+			return true
+	return false
 
 
 ## Whether a figure over columns `cols` (column → its lowest level) rests on a structure:
 ## under one of them is a block players built or the ghost of one (_built) that does not
 ## stand on the ground (_ground), as a wall, a pillar or a beam does. A paved path or a
-## floor laid on the ground is none.
+## floor laid on the ground is none, nor is a wall the figure's own cell is in (a room drawn on from
+## the wall of a house on its foundation: it is beside the house, not over it).
 func _on_structure(actions, cols: Dictionary) -> bool:
 	for col: Vector2i in cols:
 		var base: int = cols[col]
 		if base >= 2 and _built(actions, Vector3i(col.x, base - 1, col.y)) \
-				and not _ground(actions, Vector3i(col.x, base - 2, col.y)):
+				and not _ground(actions, Vector3i(col.x, base - 2, col.y)) \
+				and not _built(actions, Vector3i(col.x, base, col.y)):
 			return true
 	return false
 
@@ -614,13 +716,13 @@ func road_under(actions, who, c: Vector3i) -> Array[Vector3i]:
 ## over walls, whose middle is held by them, _on_structure)}. Ghost cells there already and cells
 ## built of `block` already are in none.
 ## With the figure's earthwork `work` (see earthwork) its cells in natural ground fit (dug
-## first) and those over soil to fill do not hang. The client shows the same before the
-## stroke ends.
+## first), those over its legs or soil to fill do not hang, and "legs" are the legs that go on: none under a cell
+## that does not. The client shows the same before the stroke ends.
 func sort(actions, who, kind: String, a: Vector3i, all: Array[Vector3i], block: int, hangs := false,
 		work := {}) -> Dictionary:
 	var dig: Dictionary = work.get("dig", {})
 	var under: Dictionary = work.get("under", {})
-	var out := {"fit": [], "blocked": [], "hanging": []}
+	var out := {"fit": [], "blocked": [], "hanging": [], "legs": work.get("legs", [])}
 	var mine := {}
 	# The lowest cell of the shape in each column: only those can hang (a ceiling rests
 	# on the walls).
@@ -633,6 +735,8 @@ func sort(actions, who, kind: String, a: Vector3i, all: Array[Vector3i], block: 
 	# them (the user's report of 2026-11-27: the room under it was told as uneven ground).
 	if actions != null and not hangs and _on_structure(actions, lowest):
 		hangs = true
+	# The columns whose lowest cell does not go on.
+	var barred := {}
 	for c in all:
 		if cells.has(c):
 			continue
@@ -654,12 +758,16 @@ func sort(actions, who, kind: String, a: Vector3i, all: Array[Vector3i], block: 
 				ok = false
 		if not ok:
 			out.blocked.append(c)
+			if lowest[Vector2i(c.x, c.z)] == c.y:
+				barred[Vector2i(c.x, c.z)] = true
 			continue
 		out.fit.append(c)
 		var down := c + Vector3i.DOWN
 		if actions != null and not hangs and lowest[Vector2i(c.x, c.z)] == c.y and not cells.has(down) \
 				and not under.has(down) and not actions.world.is_solid(down.x, down.y, down.z):
 			out.hanging.append(c)
+	if not barred.is_empty():
+		out.legs = out.legs.filter(func(c: Vector3i) -> bool: return not barred.has(Vector2i(c.x, c.z)))
 	return out
 
 
@@ -679,7 +787,7 @@ func clear(actions, who, farm := false) -> int:
 	var gone := erase(actions, who, near_cells)
 	if not farm:
 		for t: Dictionary in things.duplicate():
-			if within_reach(who, t.cell) and (actions == null or actions.territory_allows(who, t.cell, "build")):
+			if within_reach(who, t.cell) and lets_thing(actions, who, t):
 				drop_thing(t)
 				gone += 1
 	return gone
@@ -717,7 +825,7 @@ func column_of(c: Vector3i) -> Array[Vector3i]:
 ## in the build mode turns them (turn_form).
 func formed_at(c: Vector3i) -> bool:
 	for at in column_of(c):
-		if forms.has(at):
+		if form_at(at) != 0:
 			return true
 	return false
 
@@ -732,7 +840,7 @@ func turn_form(actions, who, c: Vector3i) -> int:
 		return 0
 	var turned := {}
 	for at in column_of(c):
-		if not forms.has(at) or actions != null and not actions.territory_allows(who, at, "build"):
+		if form_at(at) == 0 or actions != null and not actions.territory_allows(who, at, "build"):
 			continue
 		var f: int = forms[at]
 		forms[at] = (f & ~12) | (((f >> 2 & 3) + 1) % 4) << 2
@@ -914,7 +1022,7 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary, stock) -> Dictiona
 		return _dig_out(actions, who, c, item != CUT)
 	var block := Mat.index(Items.get_item(item).get("place", ""))
 	var m: int = w.get_cell(c.x, c.y, c.z)
-	var form: int = forms.get(c, 0)
+	var form := form_at(c)
 	if block < 0 and is_fence(item):
 		return _put_fence(actions, who, c, item, free, stock)
 	if block < 0 or m == block:
@@ -922,13 +1030,15 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary, stock) -> Dictiona
 		forms.erase(c)
 		changed.emit([c], "")
 		return {}
-	if Mat.is_laid(block):
+	# A road goes into natural loose ground open to the air, keeping its slope; anywhere else (a bridge's deck over
+	# the water, a dip filled, under a wall built before it) it stands as any block does.
+	if Mat.is_laid(block) and actions.can_lay(who, c, w.size_y):
 		return _lay_road(actions, who, c, item, block, free, stock)
 	var ground := _soft(m)
 	var swapped: bool = pick.swap.has(c) and _replaced(actions, c, item)
 	if not ground and not swapped and m != Mat.AIR and m != Mat.WATER:
 		return {}
-	if not ground and not swapped and not actions.can_put(who, c, w.size_y):
+	if not ground and not swapped and not actions.can_put(who, c, w.size_y, true):
 		return {}
 	# The old block of one replaced is knocked out with the bag's best tool for it.
 	var tool: Variant = best_tool(who, m) if swapped else null
@@ -957,32 +1067,26 @@ func _build_cell(actions, who, c: Vector3i, pick: Dictionary, stock) -> Dictiona
 	forms.erase(c)
 	_last_built[who.get_instance_id()] = c
 	changed.emit([c], "")
-	var done: Dictionary = actions.work(actions.skilled(who, "build", seconds, 1.0 if fresh else 0.0), "reach",
-		(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
-	done.placed = 1
-	return done
+	return _built_swing(actions, who, fresh, (Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block, seconds)
 
 
 ## Lays road `item` (its material `block`) from `stock` of `who` (stock_of; none when
-## building is `free`) into ghost cell `c` of the ground (WorldActions.lay_cell) when it takes one now
-## (WorldActions.can_lay: a bush may have grown there since), where they may build. The
+## building is `free`) into ghost cell `c` of the ground, which takes one now (WorldActions.can_lay,
+## lay_cell), where they may build. The
 ## work done, {} when it cannot go there yet, {"swing"} when the hands are busy.
 func _lay_road(actions, who, c: Vector3i, item: String, block: int, free: bool, stock) -> Dictionary:
-	if not actions.can_lay(who, c, actions.world.size_y) or not actions.territory_allows(who, c, "build"):
+	if not actions.territory_allows(who, c, "build"):
 		return {}
 	if not who.act("place", "build"):
 		return {"swing": actions.IDLE_SWING}
 	if not free:
 		stock.remove(item, 1)
-	actions.lay_cell(c, block)
+	var fresh: bool = actions.lay_cell(c, block)
 	cells.erase(c)
 	forms.erase(c)
 	_last_built[who.get_instance_id()] = c
 	changed.emit([c], "")
-	var done: Dictionary = actions.work(actions.skilled(who, "build", BUILD_SWING, 1.0), "reach",
-		(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
-	done.placed = 1
-	return done
+	return _built_swing(actions, who, fresh, (Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, block)
 
 
 ## Sets fence `item` from `stock` of `who` (stock_of; none when building is `free`) down in ghost
@@ -1007,18 +1111,14 @@ func _put_fence(actions, who, c: Vector3i, item: String, free: bool, stock) -> D
 	cells.erase(c)
 	forms.erase(c)
 	changed.emit([c], "")
-	var done: Dictionary = actions.work(actions.skilled(who, "build", BUILD_SWING, 1.0), "reach",
-		(Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL, -1)
-	done.placed = 1
-	return done
+	return _built_swing(actions, who, placed.is_fresh(c), (Vector3(c) + Vector3(0.5, 0.5, 0.5)) * CELL)
 
 
 ## Whether ghost block `item` at cell `c` stands in natural ground to be dug out before it
 ## is built (a figure's cell under its earthwork, see earthwork): ground no block takes the
 ## place of at once (not soft, _soft), not a tree's.
 func _buried(actions, c: Vector3i, item: String) -> bool:
-	# A road goes into the ground itself (_lay_road), never dug out first.
-	if not Items.get_item(item).has("place") or is_road(item):
+	if not Items.get_item(item).has("place"):
 		return false
 	var w = actions.world
 	var m: int = w.get_cell(c.x, c.y, c.z)

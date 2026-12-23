@@ -12,6 +12,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   — render with ±eps and compare the shots.
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16, otherwise the shear culls them.
 - The shear draws a node y units up `PixelView.slope` × y north (slope 2 at tilt -4): a fixed `extra_cull_margin` loses it high up in a low view (the player on a roof at level 36). Grow the margin with height × slope (`Player._fit_cull`, `Cursor.show_cells`) or fit a sheared box.
+- A mesh put on another one is culled, and lit by the lights near it, by its own box, not by its parent's: the sack at a boat's bow and the oars were gone wherever the picture shows less than the lake's height (10 units) under the boat (a phone held across, a low tilt, 2026-12-22), and the sack that showed was black by a torch. `Boats._fit` fits every mesh under the vessel's node. Look at a thing on another one with `tools/shot.gd` at a phone's size too (`--phone`, 2608x1200): 1280x720 showed the sack by a hair.
 - A thing in flight (`Props.fly_shot`: an arrow, a fish pulled out, a bottle thrown into the sea) gets the sheared box of its whole way, grown by its length (the old 24-unit margin lost it over the sea at level 20, only its shadow showed).
 - A mesh's custom channels in the Compatibility renderer (Godot 4.5.1) as halves (`ARRAY_CUSTOM_RGBA_HALF`) are read
   with their first two values only (z 0, w 1), with no error: the 3D trees went dark (the spruce's fronds lost
@@ -79,7 +80,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   view may be a light set down with a model of its own (`Effects.pick_shadow_fires`; a candle on a table never):
   its flame burns just over the model's top, which threw a dark ring metres round it and drew black in its own
   shadow, so the models of the lights set down stand on `PixelView.LAYER_LAMP`, left out of a lamp's casters
-  (`Effects.LAMP_CASTERS`) and lit by the twin. The fire's shadows from trunks
+  (`Effects.LAMP_CASTERS`) and lit by the twin. What cooks at a fire (`CookingModel`) stands on `PixelView.LAYER_COOKING`,
+  left out of every fire's casters: a pot on its bar right under the lamp laid the whole camp in its shadow. The fire's shadows from trunks
   are remembered by chunk and dropped when a trunk is felled: a felled tree stays in `WorldData.trees` (a
   stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A drawn trunk shadow is
   as wide as the trunk's bark drawn in 3D half the fire's height up (`FireShadows._girth`, `TRUNK_AT`; the tree's
@@ -159,16 +161,30 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   run tells whether it is this light). It is left out of the draw census
   and of «light: fires and torches» in Testing. All this is behind the loading
   screen (`step`, each frame marked «warm-up» in the freeze log: in the browser the first combination builds
-  ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are shown a few
-  more a frame (1, twice as many after a frame under `QUICK_MS` or one that built no program, at most `MOST` (4) a frame (all at once under software GL, `GlWatch.software()`: CI), back to 1 after a slower one): all at once the
+  ~160 programs and the next three ~14, 6 and 3, checked 2026-12-04). Each combination's kinds are drawn a few
+  a frame, only the frame's own shown, by the length of the shader code they are the first to draw with (`_weigh`,
+  `_frame_end`): a shader takes about as long to build as its code is long. One over `MOST_CODE` characters (the
+  trees' crown, their wood and its outline, each a kind of its own, the ground, the water, the grass, the leaves) is
+  alone in its frame and is drawn a program more each frame (`_stages`: its shadow, then where each light with a
+  shadow has a pass of its own, Compatibility, the first fire's, the second's and the sun's), smaller ones go together up to that much after a frame under `QUICK_MS` or one that built no
+  program and one at a time after a slower one, a kind whose shaders are built already goes beside any, at most `MOST`
+  (8) a frame (all at once under software GL, `GlWatch.software()`: CI). Before, all at once the
   first combination was one frame of 24 s in a phone's browser (2026-12-04) with the loading strip standing, and
-  without the cap 32 kinds in one frame stood 29 s on a PC's first start after an update (cold shader cache, 2026-12-11).
+  counted by kinds, not code, up to four a frame, a PC's first start after an update (cold shader cache) still had
+  frames of 14.4 s (the crown and the wood in one) and 7.2 s: Windows takes a window that stands 5 s for hung
+  (2026-12-17, 2026-12-22).
   The frames over `SLOW_MS` are logged with their kinds and what WebGL built (GlWatch's `totals`), and
   `ShaderWarmup.summary` («Analytics» → «System», after «Loading») and the kept start line tell the warm-up's
   time and programs. Godot's Compatibility renderer builds, at a shader's first draw, its four variants with
   the default specialization (`USE_RADIANCE_MAP`, the sky's), which the game never draws with (no Sky): in the
   browser `tools/web_patch.py` gives those programs a stub (112 of 184, half the warm-up's WebGL time,
-  2026-12-05); a Sky in an environment would need it off (a stub drawn is a SHADER ERROR); behind the menu the
+  2026-12-05); a Sky in an environment would need it off (a stub drawn is a SHADER ERROR). On a PC the engine leaves
+  them out of a shader it finds a file of in `user://shader_cache`, even one that holds no program, so
+  `ShaderEntries.lay` puts such an entry of 28 bytes there for each of the game's shaders before the first drawing
+  (112 of a first start's 152 programs, two thirds of its time, 2026-12-22); the files' names, hashes of the GLSL, come
+  from `res://shader_names.txt`, which `tools/shader_names.gd` writes by drawing every 3D shader once when CI makes the
+  PC builds. The warm-up's line says how it went: «entries laid 32, built into 27, shaders not listed 0»; a shader not
+  listed only costs its four programs as before. Behind the menu the
   world is not drawn, so nothing is left for the
   first frames of the game. In the game (`update`, `main.shaders`) only what the settings asked for (the sun's
   shadow, fire shadows), one kind at a time once per `PACE`, every frame while a menu or the settings are open
@@ -179,7 +195,11 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   before the server's clock came) and built in the game, every frame while a menu or the settings are open, a kind
   every `PACE` while the player stands still `STILL_S` seconds (`CameraRig.idle`) or once the evening comes
   (`_night_now`): a phone browser's start shorter by their 6.5 s, for a few stops of 0.2-1 s at the first evening
-  where no menu was opened (the user's pick «А+Б», 2026-12-16). The snowdrifts' kind (their MultiMesh with `low_mat`:
+  where no menu was opened (the user's pick «А+Б», 2026-12-16). A PC and the APK keep what they built, so there the
+  first start since the shaders or the driver changed (`StartTimes.shaders_anew`, never in the browser) builds every
+  combination ahead, the night's too, and the loading screen says so in place of its tips
+  (`MenuLoading._say_anew`): left to the game they were a dozen stops of up to 5 s in its first minutes
+  (2026-12-22). The snowdrifts' kind (their MultiMesh with `low_mat`:
   in a phone's browser 9 programs for the first combination, 4 more for the rest, 2-3 s of the loading) is left
   out of the loading while no snow lies or falls (`drifts_held`, `_snowy`), when it would be built for an empty
   MultiMesh; once snow comes `update` builds it under each combination already built, the drifts' copy alone
@@ -194,6 +214,19 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   Chrome with a wrapper of `linkProgram`. `MESA_SHADER_DUMP_PATH=dir` (with `MESA_SHADER_CACHE_DISABLE=true`)
   under xvfb writes each assembled shader; the engine on PC stores the assembled programs in
   `user://shader_cache` — for a measurement take a clean `XDG_DATA_HOME`.
+- What the engine (4.5) keeps of the shaders on the disk only grows. In `user://shader_cache` a file is named by a
+  hash of the shader's code, so an update leaves the changed ones' there for good (all changed: up to 32 MB on a PC, 5
+  MB in the APK, 2026-12-22); a phone's pipelines are one file in `user://vulkan`, loaded whole at every start and
+  written whole again, those of every version before in it. `Leftovers.clear` (`src/client/ui/leftovers.gd`) deletes
+  what is over once a run, after the warm-up, by a task beside the game, never what was written within a day (two
+  versions played by turns). On a PC those are the files not in `shader_names.txt`. Where the names are not known (the
+  APK, a PC that draws through ANGLE) all of them go, only at the first start since the shaders changed and past
+  `CODE_MOST` (16 MB) or `PROGRAMS_MOST` (100 MB, the pipelines' limit too: far above what one version builds, else
+  every update would cost two long starts); the next start then builds them anew and says so
+  (`StartTimes.forget_shaders`). Erasing `user://vulkan` in a run is safe: the engine, which would write the old
+  pipelines again, finds no folder and writes nothing, and makes it as it next starts; so the shaders' own folders are
+  left in place, only their files go. The report tells how much there is and what went («Analytics» → «System»,
+  «Disk»).
 - The unlit (unshaded: particles, the cursor, the fishing line, tracks, rays, captions) without a shadow of
   its own is moved by `PixelView.unlit` to the layer `LAYER_UNLIT` as soon as it enters the tree
   (`SceneTree.node_added`), and for fires and torches (OmniLight3D) it sets `light_cull_mask = LIT_BY_FIRES`
@@ -209,13 +242,15 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   joint with a material tears into tatters in both directions, like salt; from bit 11 — `side_fray`, by how
   many texels the material reaches into another on the sides of cells, in lumps and then specks: ore in the
   rock, stone under soil; 0 for built blocks, whose sides stay straight both ways; from bit 14 — `glow` × 15, how
-  brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`); the size is a constant of the
+  brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`; the rest are listed in
+  `materials.gd`, bits 29 and 30 are free); the size is a constant of the
   shader (63 = `PixelTextures.MOST_MATERIALS`), raise it together with the atlas.
 - In the mesh's UV2.x is the number of the material (6 bits, 63 — the vertex's colour), not of the tile: the
   sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`); the
   neighbours in UV2.y are materials too: on a top the tops beside, on a wall the cells beside it on its
   plane whose own side shows (above, below, along: `ChunkMesher._side_tiles`). The atlas is 16×12 tiles (`ATLAS_COLUMNS`, `ATLAS_ROWS` in
-  `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`).
+  `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`), under them the marks of natural ground (`ATLAS_MARKS`,
+  `MARKS_ROWS`: rows of a tile's height).
 - Static variables survive a scene's restart, and another world may load other bundles with other numbering
   of materials: `main._ready` after `Mods.activate` calls `PixelTextures.forget()` and `MeshFaces.forget()`,
   and the atlas is built before `RoofMap.prepare` and the maps (the biomes' tones and the map's colours are
@@ -258,6 +293,15 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   (UV2.y of the world mesh reaches 2^24: `+ 0.5` turned an odd material into the next). `instance uniform` reads 0 in the web build.
 - Phone GPUs flip pixels on texel edges and geometry lines: bias, overlap (`ChunkMesher.EPS`), no walls
   under 1 px; headless shows none of it.
+- A picture cut out of a larger one is read by the number of its texel, kept inside it (`texelFetch` at
+  `corner + clamp(floor(at + 0.002), …)`), not by `texture()` at `(corner + at) / size`. Where the edge of a card runs
+  through the middles of pixels, `UV` comes out a hair outside the card, and the texel is the neighbour's or, as a
+  sampler repeats by default, the one at the other end of the texture. The plants of `grass.gdshader` stand so in every
+  gust (their tips lean by a pixel and a half): when #1700 brought the texels of the looks (`looks_texel`) in the last row
+  of the plants' texture under the columns of the commonest herbs, each meadow got black and violet dots. The 0.002 is
+  for the points between two texels: by rounding alone they went now to one, now to the other as the camera moved by a
+  pixel, and some 3 % of the picture shimmered in a storm. `tools/shader_check.gd` (`_plants`) draws such cards on both
+  renderers and counts the pixels that show what is not their plant's.
 - A face inside the ground whose end stands out past a wall set EPS inside it (a cut cube's half side at a
   diagonal cliff's step) is a sliver under a pixel wide: it shows as a line that comes and goes while the camera
   turns. Left out, the ground behind it may have a hole; draw it as the wall it ends at (`ChunkMesher._cut_side`).
@@ -283,7 +327,53 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   flag bit 1, the underside's by a face looking down (`MeshFaces.pack`); 38 are used (30 materials and
   8 barks).
 - Headless runs never compile shaders: a shader error (a varying named like a uniform or a local)
-  shows only in a real render (`xvfb-run … --rendering-driver opengl3`) or the browser smoke test.
+  shows only in a real render. `tests/run_all.sh shaders_android shaders_gl` (`tools/shader_check.gd`, in CI too) draws
+  every shader once on Android's renderer and on the browser's and the PC's, about a minute together. A shader
+  made in a script (a copy of a file with other code, as the trees' `TUBES`) is added to its list (`_made`).
+- A parameter or a local of an include's function must not be called like a uniform of a shader that includes it.
+  Godot looks a name up among the shader's uniforms first and on Android (Vulkan) writes the uniform in its place;
+  its parser refuses the name only where the uniform is declared first, which an include at the top never sees, and
+  the browser and the PC (Compatibility) draw it right. With other types the shader does not compile there and
+  nothing of it is drawn: `layer_keeps(…, bool light)` against `particle.gdshader`'s `uniform float light` left the
+  APK without sparks, smoke, rain and every other particle (v0.6.1643 to v0.6.1652). With the same type it is drawn
+  with the uniform's value and no error says so: `veil(…, float fade)` took `sprite.gdshader`'s `fade`, so on
+  Android the figure of a player gone from the game, which only thins out, went dark as well. `tools/lint.py`
+  (`shader_name_clashes`) finds both kinds in the functions a shader calls.
+- No branch inside a texture call. `texelFetch(atlas, at + ivec2(half ? size - 1 - q.x : q.x, q.y), 0)`: for Android
+  (Vulkan) the compiler takes the texture before the branch and reads it after, which the rules of its programs
+  (SPIR-V) forbid, so a phone's driver may draw anything, and neither Godot nor Mesa says a word. The same with an `&&`
+  or an `||`; a choice between two names or numbers (`half ? a : b`) needs no branch. Work the place out in a line of
+  its own before the call. `tools/lint.py` (`shader_branches`) finds it, and `shaders_android` looks over the programs of
+  every shader by Vulkan's own rules (`spirv-val`).
+- On the Adreno 8xx a picture is read by another's settings. With Qualcomm's driver (Vulkan, seen on an Adreno 840) some
+  groups of 64 or 128 points, which the chip draws at a time, read a picture through the wrong sampler, others each frame:
+  the picture is the right one, its filter, its repeat and its comparing are another's. It strikes long shaders most, so in a
+  view standing still the land and the chests (`world.gdshader`) flickered in blocks, in two ways one after the other:
+  - A shadow map is asked by a sampler that compares (`sampler2DShadow`, the engine's own way). Through one that does not the
+    answer is 0, "in shadow" (v0.6.1716 to v0.6.1748). `tools/android_patch.py` changes the engine's text in the APK
+    ([../android.md](../android.md)) to four plain reads the shader compares itself; a shader of ours that reads a depth map
+    there does it so too. In % of the picture's points that changed on the phone: 64 as the engine asks, 3 so.
+  - A picture that repeats is asked by a sampler that does. Through one that does not every place beyond the picture is its
+    corner: of `cloud_noise` that is 0.55, so blocks of sunny ground lost their patches and lay in a cloud's shade, and as many
+    points flickered under a half clouded sky as before (v0.6.1761). Those 3 % were this under a clear one. So such a picture
+    is read by its texels, wrapped by hand: `texelFetch` asks no sampler. `tools/lint.py` lets no `repeat_enable` in.
+
+  No picture made here shows it by itself. To see what such a block looks like, and that a shader does not mind, let the
+  engine read everything by one sampler: lay `#define SAMPLER_LINEAR_REPEAT SAMPLER_NEAREST_CLAMP` and the like, spaces after
+  them to the same length, over the `SAMPLER_…` declarations in the scene shader's text of a copy of Godot (as `android_patch.py`
+  does with its own), and take the same shot by both. No cure: fewer registers held (#1738), whole precision, one sun instead
+  of two, the land and the things in programs of their own, no arrays, no `discard`, no stencil. Others met it on the
+  Adreno 8xx too, and with Mesa's driver for the chip it is gone.
+- What is held beyond the registers goes through the phone's memory, which is slow, so the longest shaders are to hold
+  little. What keeps them there: work a value out where it is used, not at the top of `fragment()`; no
+  local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
+  function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
+  one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
+  marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each.
+- To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
+  mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
+  --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:
+  what only an Adreno does wrong it does not show.
 - Varyings are few on phone GPUs: Godot's Mobile renderer (Android) starts a shader's varyings at slot 14
   and refuses a shader past the GPU's limit, 28 on an Adreno 840 (`Too many varyings used in shader`, in the
   log only). Each varying is a slot (a float as a vec4), light()'s fragment-to-light ones too. `water.gdshader`
@@ -330,10 +420,10 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   `grass.gdshader` with a 14th sampler (`trample_map`, #754) shared unit 13 with the shadow atlas and
   the browser drew no grass at all, while the desktop (32 units) and Android (Vulkan) were fine.
   `tools/lint.py` holds every shader to `MAX_SAMPLERS` (13); declare a sampler only one shader reads
-  in that shader, not in `common.gdshaderinc` (`roof_map_soft` is in `world.gdshader`), and one a few
+  in that shader, not in `common.gdshaderinc`, and one a few
   read in an include of its own after `common`: `ground.gdshaderinc` (`heat_map`, `biome_map`,
   `biome_tints`, `print_map`), `lamp_shadows.gdshaderinc` (`light_blocks`), `layers.gdshaderinc`
-  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` and `grass` are at 12).
+  (`solid_map`) (REND-7, 2026-12-11: `common` holds 4, `world` is at 11, `grass` at 12).
 - A sprite's sun shadow cast by a card that stands off the drawn one shades the picture itself: grazed by the
   light, points of it a little nearer the light lay a dither over the far half (a wide picture lit from behind
   over its face). Move such a card only along the light (that keeps its shadow on the ground) and below the

@@ -10,10 +10,10 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 	var actions = session.actions
 	match kind:
 		Protocol.DIG:
-			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]) and _is_face(args[1]):
 				return actions.dig_at(who, args[0], args[1])
 		Protocol.PLACE:
-			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT]):
+			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I, TYPE_INT]) and _is_face(args[1]):
 				return actions.place_at(who, args[0], args[1], args[2])
 		Protocol.FRONT:
 			if _fit(args, [TYPE_INT]):
@@ -25,6 +25,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			# The aim only gives the way (and the height of a straw target's middle): the shot's reach is the weapon's.
 			if _fit(args, [TYPE_VECTOR3]) and args[0].is_finite():
 				return actions.shoot(who, args[0])
+		Protocol.TEND:
+			if _fit(args, [TYPE_INT, TYPE_STRING]):
+				return actions.ask(who, args[0], args[1])
 		Protocol.GATHER:
 			if _fit(args, [TYPE_DICTIONARY]):
 				return actions.gather(who, args[0])
@@ -58,8 +61,13 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return who.refuel(args[0])
 		Protocol.OPEN:
-			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
-				return Treasure.open(who, args[0], session.world, session.territory, session.gen)
+			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]) and who.inventory.slots[args[0]] != null:
+				var what: String = who.inventory.slots[args[0]][0]
+				if not Treasure.open(who, args[0], session.world, session.territory, session.gen):
+					return false
+				# A bottle opened is a find of its own (the card of messages in bottles).
+				session.deeds.deed(who, "found", what)
+				return true
 		Protocol.SEA_CAST:
 			if _fit(args, [TYPE_INT]) and _slot(who.inventory, args[0]):
 				return SeaPost.cast(who, args[0], session.world, session.clock)
@@ -69,7 +77,11 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 				return true
 		Protocol.GESTURE:
 			if _fit(args, [TYPE_STRING]):
-				return Gestures.make(who, args[0], _now())
+				if not Gestures.make(who, args[0], _now()):
+					return false
+				if Gestures.of(args[0]).get("calls", false):
+					actions.whistle(who, _now())
+				return true
 		Protocol.MEND:
 			if _fit(args, [TYPE_VECTOR3I]):
 				return session.decay.mend(who, args[0])
@@ -99,6 +111,7 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			# playtest switches or in one's own game (see _revive_at).
 			if _fit(args, [TYPE_VECTOR3]) and who.is_dead():
 				who.revive(_revive_at(args[0]))
+				session.fights.shield(who.id)
 				return true
 		Protocol.PREPARE:
 			# Where the player is about to go: as REVIVE would take it while dead, a

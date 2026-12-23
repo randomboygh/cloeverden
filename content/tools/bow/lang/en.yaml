@@ -13,4 +13,5 @@
 # content/tools/bow/data/recipes.yaml
 "[tools.recipes.wooden_bow]": "Wooden bow"
 "[tools.recipes.arrow]": "Arrows"
+"[tools.recipes.arrow_from_feather]": "Fletched arrows"
 "[tools.sounds.bow_loose]": "Bowstring"

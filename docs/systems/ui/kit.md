@@ -3,32 +3,56 @@
 Part of [Interface and settings](../ui.md). The parts windows are assembled from.
 
 **The UI kit** (`src/client/ui/kit/`, decision 2026-11-11, option Б). Windows are assembled from ready parts,
-not drawn anew; all the game's windows are already moved to the kit. A new window is made from the kit too,
-and a new shared part is added to the kit and to the «Interface gallery».
+not drawn anew. A window's frame, place and size are `KitWindow`'s (`window.gd`), without exceptions (UI-12). A new
+window is made from the kit too, and a new shared part is added to the kit and to the «Interface gallery».
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
 `accent_button` («Save», «Play», «Agree», «Accept», «Update») or, where none is amber, the one the window is opened
 for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
-«dye anew») stand on the right, the chest, repair, drop and bin buttons and the stations left of them (the bag's
-line mirrored, the owner's ask 2026-12-21: the bin leftmost, then drop, «don't pick up», repair, the chest). Shown in the
+«dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair» or «sharpen», a
+light's «place»), the helpers and the stations left of them. Buttons that say how the others work are switches
+(`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
+in the gallery's «Buttons».
+
+**The arrow** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
+has an arrow «>» at its right end: `Kit.leads(button)`. In the main menu they are «Single player», «Multiplayer» and «Editors»; in
+the settings the wide buttons that open one of the window's own pages (`SUB_PAGES`: «Keys», «Privacy policy»,
+«Analytics», a row with `"leads": true`) and «What's new» of «Testing». A button that opens a window has none («Settings»,
+«What's new», «New game» of the main menu, every button of the pause, «UI gallery»), nor has one that acts at once
+(«Continue», «Exit») or goes back. The arrow is drawn over the button's face in the colour of its words, paler
+(`LEAD_ALPHA`): the words, centred ones too, keep their place, and a dot keeps its corner. A square button of a row that
+opens a page (`choice_rows.gd`, `open`: the mods of «New game») has the same picture. Mark every new one. Shown in the
 gallery's «Buttons».
 
-**The sun's streak** (the owner's rule, 2026-12-22). The streak of light (`PatchBox`,
-[maps-settings-debug.md](maps-settings-debug.md)) never lies on buttons one after another, across or down. Buttons
-standing close are found by the frame itself; a list whose buttons have words between them (a player's row and their
-stats) or stand in cards is marked with `Kit.one_streak(list)`: then only the first row of buttons in use of each
-section (`Kit.section` starts a new one) has the streak. The tab «Команда» is such a list; mark every new one.
+**One streak to a line** (the owner's rule, 2026-12-22). Every edge of a frame that faces the sun or the moon is lit
+([maps-settings-debug.md](maps-settings-debug.md) «The sun's glint») and has a streak of light: the upper one, and the side
+towards the light while it is well to one side. Edges that stand on one line, across or upright, share one streak, and as
+the light goes over the sky it runs through every one of them:
+- Upper edges on one level, those of tabs, buttons, panels and octagons alike, have one: at the line's right end at sunrise,
+  in the middle at noon, at the left end at sunset, passing from frame to frame over the gaps.
+- Sides on one upright (a list's rows, buttons one under another) have one in the same way: low at sunrise and sunset, up
+  as the light climbs, none while the light is overhead.
+- An edge alone on its line has a streak of its own, a window's frame too. So each row of a list has one on its upper edge.
+- The windows, the game's screen behind them and the messages over it are apart, and so is a window that lies over another.
+- The streak is a quarter of its line, 60 px at most (43 px upright): in a row of buttons it lies on two or three at once
+  (the owner's pick of three lengths).
+
+`GlintLines` (`src/client/common/glint_lines.gd`) finds the lines by where the frames stand: a new window, list or row needs
+no mark. The test window of the rule is in the gallery's «Windows» (`LightWindow`, shot `ui-gallery-light`).
 
 **Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
 tab's name names its page, so a page under a tab row starts with its rows (or a section strip, an icon and a title),
 never with `Kit.title`. The big amber `Kit.title` is a window's own heading only, one per window above everything
 in it: the pause menu, the settings, the host screen, the map, the content editor and `KitWindow`'s `heading`.
 - `kit.gd` — static parts: a window title, a caption, an explanation; a window button (plain, amber
-  `accent_button`, darker pressed, faded when disabled, not lit under the cursor: a tap leaves it there), a square one with an icon `icon_button`, one in the panel frame for the game screen
+  `accent_button`, darker pressed, faded when disabled, not lit under the cursor: a tap leaves it there; one of two lines, a
+  world or a server, has 4 px between them from the theme, as a label: the pixel font has none of its own), a square one with an icon `icon_button`, one in the panel frame for the game screen
   `framed_button` (the HUD buttons, the strip's arrows), the switch `check` (`switch.gd`: in pixels: a pill track in a dark edge and a round knob in a thick one, off — dark track and pale knob on the left, on — dim amber track and amber knob on the right; the round ends are pixel circles drawn by pixel art's rules — even steps that never grow towards the diagonal, the same on every side (`_round`); inside its edge the track's ends follow the knob's steps (`_round_around`), so the room between them is one pixel all round — the text to its left); the input field `field` (the caret
-  and tab switching in the browser — `TextField.fit`); column, row, inset; a scrolled list `scroll` (also by
+  and tab switching in the browser — `TextField.fit`) and one of several lines `text_box` (`TextField.fit_box`: it stands
+  in a list, so a finger dragged over it scrolls the list, or its own lines while it has the keys and more of them than
+  show; the hint is in words, not a key); column, row, inset; `clear`, which empties a container for it to be filled anew; a scrolled list `scroll` (also by
   finger, `DragScroll`, with insets as in the settings: on the right as on the left, more only for a shown bar); the look of the screen's big buttons `octagon_look`,
   semi-transparent ones `see_through` (icon edged dark by `UiStyle.outlined`, like the letters), light white see-through ones over the world `glass_button` (`UiStyle.glass_button`: frame 45 %, fill 30 %, white letters edged dark; the chat's quick phrases); in the HUD's «Glass» style the frames become lenses of pixel glass (`UiStyle.glass_of` → `GlassBox`, [hud.md](hud.md) «The «Glass» style»), a colour sample `swatch`; the section strip `section` (a pale line with an icon and a name between groups: the chests in the inventory, the sections of the settings and of the server window). Sizes: `BUTTON_H` 30, `FIELD_H` 26, `SQUARE`
   32.
@@ -44,22 +68,56 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the knowledge book's list and card, the bag's page and its side panel, the content and voxel editors, the music
   window) takes `Kit.WIDTH_DOUBLE` (695: two rows, `Kit.COLUMN_GAP` and a list's room) on a landscape screen with
   room for it (`Kit.double_fits`, `Kit.window_width`). Rows of a window are `Kit.ROW` wide (less a list's
-  insets where it adds more). On a screen narrower than a window (a small phone with a large interface) `fit` draws
-  the panel a little smaller (`panel.scale`) rather than past the edges. The pause menu and the main menu stay narrow columns of buttons; the HUD's panels
+  insets where it adds more). The pause menu and the main menu stay narrow columns of buttons; the HUD's panels
   (chat, perf) are not windows.
+  **A screen with less room than a window takes** (2026-12-22): at 1200 px a phone's short side is 400 UI
+  pixels at the usual size of the interface, 300 and 240 at the two larger ones, and a window with its margins
+  takes 383. Nothing is cut or drawn past the edges: the window is laid out for a screen as much larger and
+  drawn as much smaller (`KitWindow.drawn`, `Kit.window_shrink`), so its rows keep the kit's widths and its lists
+  the height of every window. `Kit.shrink(wide, room, up)` gives the scale: 1 where it fits; where a whole number
+  of screen pixels per pixel (`Kit.up_of`) costs no more than `Kit.WHOLE_COST` of the size, it is taken, so the
+  font's lines stay even (3 on that phone, as at the usual size). The bag (`InventoryWindow.fit_scale`), the
+  asks, the person's card, the messages, the clock, a mode's bar and the main
+  menu's name and column use the same function. A container puts its children's `scale` back to 1: only a control
+  that stands in no container can be drawn so: `Kit.fit_panel(panel, room)` does it for a panel of its own (the windows
+  opened on the map). The phone's keyboard makes no window smaller.
   A `full` window (set before `show_fitted`) stands at one size whatever it shows: `Kit.window_tall` high and
   `Kit.window_width(screen, true)` wide, or the screen less the margins (`full_size`, `full_width`); its parts share
-  that room. The content editor and its voxel editor are so (user 2026-12-05). The gallery is `full` in height
-  only: it stands as wide as the settings' one column of rows (user 2026-12-15).
+  that room. The content editor and its voxel editor are so (user 2026-12-05), and the knowledge book (user
+  2026-12-22: no tab or card of it stands larger than another). The gallery is `full` in height
+  only: it stands as wide as the settings' one column of rows (user 2026-12-15). A part that asks for more than its
+  column still widens a `full` window: a text's least width is counted from the column less the room of a list's
+  bar (`KnowledgeBook._card_room`), a name that a language may make long is cut (`text_overrun_behavior`), and a column of
+  kinds keeps its arrows within its height (`IconTabs.fit_height`, `within`).
   The window never changes its width while open: `build(title, gap, width)` fixes its column (the parts fill
   it, no part sized to the window's full width), and a list of `Kit.scroll` counts its bar's room in its width
   whether the bar shows or not (with no bar the rows fill that room). Every text put straight into the column
   gets the rows' room from the sides (`Kit.text_room`, `UiStyle.BAR_GAP`), so no words touch the frame; a text in
   a list that is not inset gets it by `Kit.text_room` too. When a part asks for other room after the window is
-  laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again.
+  laid out (a wrapped text measured anew at its width, a note shown), the window fits itself again. A wrapped text
+  no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
+  containers are laid out at once and it is measured again (`_sort_now`), its `layout` too: a list given what the screen
+  leaves under such a text got nothing (the report's window, 2026-12-22).
+  A window that `fills` (set before `build`) is as large as the screen but the margins, upright too: the whole map, whose
+  frame is `UiStyle.solid_panel`, as the whole interface is under it.
+  A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`); the death screen
+  overrides `place`: its panels keep off the middle, where the place of death shows. A window with a second panel beside
+  its own or over it says in `layout` how much room that one takes (`beside`): both are drawn smaller where the screen has
+  no room for the two, and never lie on each other.
+  `fit` covers the screen, sizes the panel (`shape`: `layout`, and how large it is drawn, `drawn`), puts it in its place
+  (`stand`) and brings the window over the others; a part that asks for other room fits it where it is, under a window
+  opened over it. The bag (`InventoryWindow`) is a window too, one the game goes on round: no shade, the mouse ignored
+  outside its panel, a `shape` and a `place` of its own (its cells and rows, the room over the hotbar,
+  [hud.md](hud.md)), and it stays where it is among the windows, as the HUD lays it out hidden too. What a window takes on
+  the screen is its `panel`'s rect, never the window's own: that one is the whole screen.
 - `shade.gd` — the shade behind a window, the pause menu and the sleep screen: as large as its parent but drawn
   over the whole window (`window_rect`), so a phone's camera cutout and a browser's toolbars, outside the safe
-  rect the HUD is laid out in, are darkened too; the map and the death screen draw theirs with `window_rect`.
+  rect the HUD is laid out in, are darkened too. `light(at, r)` leaves an octagon of light in it (`Callouts`).
+- `screen.gd` — `KitScreen`, the interface's screen on a layer beside the HUD, for what shows while the HUD is hidden (the
+  main menu, the death screen, the photo mode's buttons): it stands at the HUD's place and scale, with its theme and sharp
+  pixels, and a `KitWindow` in it is laid out anew as they change. A layer without it shows the engine's own font, smeared.
+  The main menu is such a screen itself: its column of buttons and its loading card are no windows but share the screen with
+  the game's name over the painted land (`menu_pages.gd`, `_fit`).
 - `two_tap.gd` — two-touch buttons: the first paints red, the second does; with `wait` the redness fades by
   itself; `paint` — its own look of waiting (the build and farm palettes light like tabs, «Stop the server»
   changes its label).
@@ -67,13 +125,16 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   their place (user 2026-12-15: every window, as the knowledge book did). `keep(key, lists)` when leaving a page,
   `restore(key, lists)` on return (once; nothing kept, nothing moves), `forget()` when the window closes; the static
   `put(list, y)` scrolls a list to `y` now and over the next frames, while its rows made anew are laid out (a
-  shorter list for a frame would pull it up). The settings' pages under their own (`SUB_PAGES`, «Назад»), the
+  shorter list for a frame would pull it up); `see(list, row)` scrolls it so that a row is in sight, the same way.
+  The settings' pages under their own (`SUB_PAGES`, «Назад»), the
   editor's list of records under a record, the book's screens before «Назад», «New world»'s mods page made anew.
   A window that only hides while another stands over it (the settings under «Витрина интерфейса», the editor under
   the voxel editor) keeps its scroll by itself; a window opened anew starts from its top.
 - `choice_rows.gd` — rows «name ‹ value ›»: values, reading and writing, in a circle or to the edges (`stop`),
-  straight to the edges (`direct`), skipping a value, «none» (`other`), inactive (`works`), an «open» button;
-  focus by keys: up and down pick a row, left and right turn the values. A row whose values are only «off | on»
+  straight to the edges (`direct`), skipping a value, «none» (`other`), inactive (`works`), an «open» button
+  (the picture «>» unless given);
+  focus by keys: up and down pick a row, left and right turn the values (`way(event)` — which way a key points,
+  for a page of its own, `StartPage`). A row whose values are only «off | on»
   (or «hidden | shown», `SWITCHES`) is a switch in place of the arrows and the value (a tap on it or on its name turns it, left turns it off, right
   on; `"switch": false` keeps the arrows): every on/off setting is a switch. The value between the arrows
   stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A row that stops at its ends
@@ -110,6 +171,28 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   on a row, `picked` with its value; off the rows and off the opening button, `left` (the owner closes it); on that
   button, it stays for a tap. The owner only places it (over the hotbar, under the quick button). Every new list
   opened by a hold is a `HoldList`. Shown in the gallery's «Lists».
+- `hold_button.gd` — `HoldButton`, a button that does its one thing by a tap and lists its other ways by a hold (the
+  owner's ask 2026-12-22): the finger or the mouse still on it for `HOLD_MS` opens a `HoldList` over it and hands it that
+  finger, so it slides to a row and lets go there, or lets go on the button and taps a row; a press anywhere else shuts
+  it. The owner gives `rows` (a Callable asked each time the list opens: `[picture, name, is it on]`) and `layer`, the
+  control over the window the list lies in (the HUD), and hears `tapped` (not `pressed`, which a hold ends with too) and
+  `chosen(i)`. The bag's «Бросить»: all by a tap; one, half or all by a hold.
+- `state_button.gd` — `StateButton`, a `HoldButton` of several states: a tap turns it to the next one round, a hold lists
+  them by name. Its picture is the state's, and the dots at its foot tell how many there are and which it is in, so it is
+  not taken for a button that does something. In a state other than `off` it is lit amber; without an `off` (a choice of
+  alike ones) it never is. `turned(k)` asks for a state, the owner shows it by `show_state`; `set_off` while there is
+  nothing to turn. The bag's switches (`BagSwitches`).
+- `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
+  picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
+  line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
+  and calls `show_open`; `light` marks one of several amber. The bag and the storages near. A strip nothing folds under is
+  `Kit.section`.
+- `notch_panel.gd` — `NotchPanel`, a sunken panel with its top right corner cut out for controls that belong to the
+  window round it, not to what it shows (the owner's ask 2026-12-22): they stand on the window's ground and the panel's
+  frame goes round them (`PatchBox.notch`, `UiStyle.notched_well`; `ui_glass.gdshaderinc`'s `notch` in the «Glass»
+  style). The first line goes into `head`, which ends where the cut begins, the rest into `rows`; with the controls
+  hidden the panel is whole. The bag's panel under its switches. Shown in the gallery's «Look», the three before it in
+  «Lists».
 - `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
   ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
   between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own
@@ -118,26 +201,115 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   `Kit.team_button`, when the answer changes the team, a duel's burgundy with gold letters, `Kit.duel_button`, when
   it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
-  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel), the card
-  of a player tapped (`PersonCard`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
+  game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel) and the
+  game's own offer among them (`AskList.offer`: the report of a long freeze), the card
+  of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`), of one's own sack (`SackCard`, which writes its paler line
+  anew, `sub()`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
+- `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
+  speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
+  (`UiStyle.text_balanced`), and what stands among them: a key's cap `Kit.key_cap(name)` (cream in both styles of the
+  interface; a row of equal ones by `side`; `flat`, as tall as the letters, for a thin line: `ActionTip`) or a picture
+  `Kit.picture(icon)` (the icons `finger`, `mouse_big_left`, `mouse_big_right` are drawn for the paper, in a dark edge
+  of their own; another icon gets such an edge by `UiStyle.outlined`). `Kit.balloon(parts, lines)` is a paper with a
+  tail; a balloon moved aside keeps pointing at the same (`Kit.point_tail`). `Kit.sheet(content)` is a sheet of the same
+  paper for a page of words (a server's card); on paper the letters are `UiStyle.DARK_INK`, the faded ones
+  `PAPER_FADED`, a part set off stands on a band of `PAPER_BAND`. Shown in the gallery's «Look».
+- `callouts.gd` — `Callouts`, words at the controls themselves (the owner's pick 2026-12-22): a shade over the screen,
+  the controls explained bright above it (`light`), each with a paper tag beside it and a line from the tag to it, a
+  light left in the shade (`Shade.light`, an octagon with two paler steps) for something of the world, with a balloon
+  over it. A card extends it and says in `explain` what it holds: `say(id, make, near, sides, how)`, `near` a control, a
+  rect or something said before; the card finds the room itself (`spot`: on the first side with any, by the middle or
+  as little off it as need be, over nothing bright or said before, in one line of words, two or three), draws all smaller
+  where not all fits (`attempts`; `scales` gives the sizes: whole screen pixels to a pixel, not much under the usual
+  size on this screen) and lays itself out anew when what it stands by moves (a phone turned, another size of the
+  interface). A card of one block of words lays itself out by its own `lay_out` (`ServerCard`). A tap anywhere closes it
+  on its lift, but not in its first 0.6 s (a finger may still be going through a menu), by the clock: the engine tells a
+  frame of seconds as 0.13 s; a press on a bright control closes it and is that control's own; `key_does` says what a
+  key does. `closed` tells it was read, `put_away` takes it off unread. In use: the controls card and a server's
+  ([hud.md](hud.md)). Shown in the gallery's «Windows».
 - The gesture wheel is a round menu of its own kind, its buttons stay its own.
 
 ## Dots and novelty marks
 
-- `Kit.dot(c, on)` — the red dot of something unread in the top right corner of a button, a tab or a row (a newer
-  build behind «What's new», a fresh entry of the knowledge book, a new recipe). `Kit.dots_on` false (the setting
-  «Interface» → «What's new marks» set to «off») hides every one.
-- `src/client/ui/news_marks.gd` — `NewsMarks`, the novelty marks: a part of the interface new, improved, changed,
-  fixed or made faster lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac):
-  a button, a tab or a cell gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row
-  of a list a shade and a line along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by
-  the row's box behind its parts). The way to a hidden one (the menu button, «Settings», the tab) carries a dot of
-  that colour (`paint(c, path, "dot")`, `under(path)`): a light or a dot, never both (user 2026-12-21).
-- `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds
-  its line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
+**One rule for every dot** (the owner's picks, 2026-12-22). A dot says: behind this closed door — a button, a tab, a
+kind, a row, a cell — there is something you have not seen yet. Shown alive in the gallery's «Dots».
+
+1. **Every reason has its dot, the dots lie in one stack.** A control shows all there is behind it, one dot of each
+   colour, laid one on another, the more important above: the red one on top, then the kinds of novelties in the order
+   of `Dot.KINDS`. Each next one looks out from under it 4 pixels further to the left, along the control's edge, clear
+   of its name and picture (closer where the control is too narrow). Nothing hides anything; the light of a part itself
+   new (a frame, not a dot) stays beside its dots.
+2. **A colour has one meaning.** Red (that of the berries in the bag): something of the game is not seen — an entry of
+   the knowledge book, a recipe, an ask missed, a newer build. The others: a novelty of the interface, in the colour of
+   its kind, that of «What's new»'s icons and of the light at the end of the way: new green, improved blue, changed
+   lilac, fixed grey, optimized yellow.
+3. **One look, one place.** A round thing in the style of the items' pictures, 8 pixels across: lit from the upper left
+   with a few pixels of shine, in shade at the lower right, in an outline of the darkest tone of its own colour (five
+   tones a colour, `Dot.TONES`; the pixels, `Dot.BEAD`). The top one lies in the very top right corner of the control, 2
+   pixels off its edges, so it ends above the letters of a name. It does not blink, holds no number, takes no room and
+   moves nothing as it comes and goes.
+4. **It leads to the place, on every door of the way:** the button, the tab, the kind, the row or cell; in a column of
+   kinds that scrolls, the arrow towards the one out of sight. No filter of a column is left out: «All» has a dot too
+   while another kind is open (in the craft tab it alone leads to a recipe of no kind, `Crafting.puts`), and so have
+   the shelves of the cards' album. An open door has none (the tab or the kind shown, the button whose window is on the
+   screen): what is new stands inside with dots of its own. A dot that leads to nothing is a bug.
+5. **It goes out once the thing was seen,** not once it was opened: a row or a cell that stood in its list's view is
+   seen, and its dot goes out as the list is left (another tab, kind or words, the window closed), never under the
+   player's eyes; one whose card was opened is seen at once. What was not scrolled to keeps its dot, and the way to it
+   keeps its own.
+6. **The game's screen stays quiet.** Its buttons light a dot only for what is rare: an ask missed, a new article of the
+   knowledge book, a novelty of the interface. New things and recipes, which come all the time, light theirs inside the
+   windows.
+7. **Nothing is new to begin with:** a fresh install, a new world and a character of an old save start without a dot.
+8. **One setting for all,** «Interface» → «What's new marks» (`news_marks`): «all» (default), «unread» (the red dots
+   alone), «off» (no dot at all).
+
+How it is made; nothing else draws a dot:
+
+- `dot.gd` — `Dot`, the one mark of a control: its child «Dot», made with its first reason, which draws the stack and
+  the light. `Kit.dot(c, on)` (`Dot.mark`) puts the red one, `NewsMarks.paint(c, path, "dot")` (`Dot.lead`) those of the
+  novelties, `NewsMarks.paint(c, id)` the light (`Dot.light`) with the dots of what is behind it; `Dot.gather(c, parts)`
+  gives a way the dots of all its parts (`ScrollColumn`'s arrows). `Dot.opened(button, on)` says whether the button's
+  window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting (`Settings.use_marks`, called
+  by the main menu's own scene too); `Dot.shown(c)` tells the tests the stack from the top down, `Dot.lit_in(c)` the
+  light.
+- `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
+  cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
+  not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what
+  it took as seen (`KnowledgeBook._saw_rows`, `CraftPanel._saw_cells`, `NewsMarks.saw`).
+- What was seen is kept on the device: `BookMarks` (the knowledge book and the craft tab, a section per world and
+  character), `NewsMarks` (the interface), `Updates.seen` (the newest build whose changes were looked at); the asks
+  only while they wait (`AskList.saw`). `Caches.forget_marks` reads them anew with every scene.
+
+**The novelty marks** (the owner's picks, 2026-12-21).
+
+- `src/client/ui/news_marks.gd` — `NewsMarks`: a part of the interface new, improved, changed, fixed or made faster
+  lately is lit in its kind's colour (the colours of «What's new»'s icons; "changed" lilac): a button, a tab or a cell
+  gets a frame inside its own (`paint(c, id)` / `watch(b, id)`, seen when pressed), a row of a list a shade and a line
+  along its bottom reaching a little past its ends (`paint(row, id, "fill")`, drawn by the row's box behind its
+  parts). The way to a hidden one (the menu button, the pause's «Settings», the bag's button and the knowledge book's,
+  the tab) carries a dot in the same colour, one for each kind behind it (`paint(c, path, "dot")`, `under(path)`).
+- `NewsMarks.MARKS` is the one table, `id: [kind, date]`: **a PR that adds or changes a part of the interface adds its
+  line** (the date the PR is made, UTC). An id is a path: `settings/<tab>/<row's key>` for a settings row
   (`settings_menu.gd` gives each row its id and lights the tab shown, `_paint_news`), `changes/<tab>` for a tab of
-  «What's new», `person/<what>` for a button of a tapped player's card (`PersonCard`). A mark shows while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that
-  ran a build from before it (`Updates.before`; a fresh install starts with nothing marked). A row is seen when its
-  tab is shown (its light stays while the tab stays open). Kept in `user://news.cfg`.
-- The setting «What's new marks» (`news_marks`): «all» (default), «unread» (only the red dots), «off» (no dots).
-  Shots: `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`, `news_table`).
+  «What's new», `team/<what>` for a part of the tab «Team» of the bag (`TeamPage`; its way, the bag's button and the
+  tab, shows on a server alone), `land/<what>` for a part of its tab «Land» (`LandPage`; the way shows on one's own land
+  alone), `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
+  as the meta `news_id`, each picked one from `_pick`), `running/<tab>` for what that window has only while the server runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
+  of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
+  `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
+  (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
+  «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
+  (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
+  `settings`, and `host` and `running` while a server made here runs). A part met only at
+  times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
+  for, the bag's button that mends while a whetstone does it, `mend/whetstone`) is lit where it stands and has no dots
+  on the way, which would lead to nothing; one that shows only in a world
+  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu. A mark shows
+  while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
+  (`Updates.before`; a fresh install starts with nothing marked).
+  A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
+  there whose part this device does not show is seen at once. Kept in `user://news.cfg`.
+- `save_test` (`_dots_lead`) walks the dots to their places and checks that every mark of the settings names a row or a
+  button on its tab. Shots: `ui-gallery-dots`, `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`,
+  `news_table`).

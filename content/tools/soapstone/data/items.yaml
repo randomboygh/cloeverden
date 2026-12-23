@@ -1,0 +1,45 @@
+# Items of the "Soapstone" bundle of the "Tools and crafting" mod (backlog 2х item 2): a soft stone of the stony tundra
+# ("Resources", the "Snow" bundle) that takes the heat in and gives it back. Fields are as for the core items
+# (content/core/data/items.yaml).
+# The stove: a hearth two cells wide, one deep and more than two high. Full it burns twice as long as the brick stove, and
+# its stone goes on warming after the fire is out (keeps_heat: at most so many seconds, half a game day); nothing is
+# cooked on it, as on the brick one. Its flame shows in its deep mouth (flame, light_lift).
+- id: soapstone_stove
+  title: "[tools.items.soapstone_stove]"
+  description: "[tools.items.soapstone_stove.about]"
+  weight: 24.0
+  stack: 1
+  icon: soapstone_stove
+  model: soapstone_stove
+  prop: soapstone_stove
+  weathers: []
+  fire: true
+  scares: 3.0
+  fuel_max: 7200
+  fuel_start: 0
+  keeps_heat: 1200
+  flame: [8, 1.5, 6.5]
+  light_lift: 3
+# The seal-oil lamp of the north: fat burns in it on a wick of moss, and it warms a little round it (heats, degrees at its
+# flame), enough for a tent. Burnt down it stands empty (burns_to) and takes only fat again (refill_with).
+- id: soapstone_lamp
+  title: "[tools.items.soapstone_lamp]"
+  description: "[tools.items.soapstone_lamp.about]"
+  weight: 1.5
+  stack: 4
+  icon: soapstone_lamp
+  model: soapstone_lamp
+  light: 4.5
+  scares: 1.5
+  burns: 3600
+  heats: 9
+  burns_to: soapstone_lamp_empty
+- id: soapstone_lamp_empty
+  title: "[tools.items.soapstone_lamp_empty]"
+  description: "[tools.items.soapstone_lamp_empty.about]"
+  weight: 1.5
+  stack: 4
+  icon: soapstone_lamp_empty
+  model: soapstone_lamp_empty
+  refills_to: soapstone_lamp
+  refill_with: animals:fat

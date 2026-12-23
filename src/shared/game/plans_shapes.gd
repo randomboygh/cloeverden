@@ -48,8 +48,11 @@ signal thing_changed(t: Dictionary, came: bool)
 
 ## The ghost cells: Vector3i → the item id of the block that goes there.
 var cells := {}
+## The same cells by the chunk of the world they lie in (WorldData.chunk_key → {cell: true}), kept as `changed` tells
+## of them (_note_cells): a client is told of a chunk's with the chunk (Plans.in_chunk).
+var _chunk_cells := {}
 ## The form of the block that goes in a ghost cell when it is not a cube (a slope,
-## stairs: WorldData.forms), by cell.
+## stairs: WorldData.forms), with LEG for a leg's, by cell; read by form_at.
 var forms := {}
 ## The ghost things (the user's picks, 2026-11-26, 1А, 2А): doors, windows, furniture set
 ## down in the blueprint to be built after its blocks (build), seen as their models,
@@ -66,6 +69,25 @@ var _thing_cells := {}
 var _last_built := {}
 ## The four cells beside one on its level.
 const ROW_SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+
+
+func _init() -> void:
+	changed.connect(_note_cells)
+
+
+## Cells `list` came or went (`changed`; none: the whole blueprint was read anew).
+func _note_cells(list: Array, _item: String) -> void:
+	if list.is_empty():
+		_chunk_cells.clear()
+		list = cells.keys()
+	for c: Vector3i in list:
+		var key := WorldData.chunk_key(c.x, c.z)
+		if cells.has(c):
+			_chunk_cells.get_or_add(key, {})[c] = true
+		elif _chunk_cells.has(key):
+			_chunk_cells[key].erase(c)
+			if _chunk_cells[key].is_empty():
+				_chunk_cells.erase(key)
 
 
 ## The kinds of shape (the build mode's panel): a wall along a line, a floor in a
@@ -101,6 +123,15 @@ const TABS := ["blocks", "furniture", "decor", "light", "building"]
 const FLAT_UP := 8
 const FLAT_DOWN := 4
 const MAX_FLAT := 400
+## How far the legs of a figure drawn out over a drop (Plans.earthwork) and a ready blueprint's «down» blocks
+## (Plans.piles) run down to the ground (a deeper drop is left: the ghost hangs there), and how far apart at the most
+## the posts under the edges of a floor stand, in cells.
+const DOWN_MOST := 8
+const POST_STEP := 4
+## A bit of `forms` over the block's form (WorldData.forms) telling a leg (Plans.earthwork) from the blocks of a
+## figure: the eraser and a replacing stroke take it with the figure over it (legs_under). Kept and sent with the
+## ghost, never built into the world nor drawn (form_at).
+const LEG := 64
 
 
 ## What `who` builds the blueprint's blocks (fences, roads) from (Stock): its bag first,
@@ -108,11 +139,7 @@ const MAX_FLAT := 400
 ## pick, 2026-12-19, decision 219, queue 2з item 1). The bag alone where it has no Placed.
 ## Ghost things still come from the bag (Placed.put_ghost: their slot's data).
 static func stock_of(who):
-	var placed = who.get("placed")
-	var chests: Array = []
-	if placed != null:
-		chests = placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), Stock.REACH, who)
-	return Stock.new(who.inventory, chests)
+	return Stock.of(who, who.get("placed"))
 
 
 ## Whether item `id` is drawn as a blueprint in the build mode: a block (a `place`
@@ -448,7 +475,34 @@ func cell_count() -> int:
 
 ## The planned block's form at cell `c` (`forms`), 0 for a whole block.
 func form_at(c: Vector3i) -> int:
-	return int(forms.get(c, 0))
+	return int(forms.get(c, 0)) & ~LEG
+
+
+## The legs (LEG) of a figure right under cell `c` of its lowest level, down to the ground.
+func legs_under(c: Vector3i) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var down := c + Vector3i.DOWN
+	while int(forms.get(down, 0)) & LEG != 0:
+		out.append(down)
+		down += Vector3i.DOWN
+	return out
+
+
+## Box `box` of a stroke (erase_box) with the legs of the figures whose lowest level is its own (legs_under).
+func with_legs(box: Array[Vector3i]) -> Array[Vector3i]:
+	var out := box.duplicate()
+	var low: int = box.reduce(func(y: int, c: Vector3i) -> int: return mini(y, c.y), 1 << 20)
+	for c in box:
+		if c.y == low:
+			out.append_array(legs_under(c))
+	return out
+
+
+## What `forms` keeps of form `f` that came from a save or the server: a form of the world's (WorldData.forms: 0 for a
+## cube) and LEG.
+static func form_kept(f: int) -> int:
+	var form := f & (15 | WorldData.FORM_NOTCH)
+	return (0 if WorldData.form_kind(form) == WorldData.FORM_CUBE else form) | f & LEG
 
 
 ## Whether no thing is planned.

@@ -353,7 +353,7 @@ func _launch(who, item: String, at: Vector3, dir: Vector2) -> bool:
 	var taken = inv.take_slot(k, 1) if k >= 0 else null
 	if taken == null:
 		return false
-	var v: Dictionary = vessels.launch(item, at, atan2(dir.x, dir.y))
+	var v: Dictionary = vessels.launch(item, at, atan2(dir.x, dir.y), _number(who))
 	if v.items != null and Inventory.held(taken) is Dictionary:
 		v.items.from_dict(Inventory.held(taken))
 	_sit(who, v, 0)
@@ -370,9 +370,21 @@ func _sit(who, v: Dictionary, seat: int) -> void:
 	who.riding = v.item
 	who.vessel = v.id
 	who.seat = seat
+	if seat == 0:
+		_row(who, v)
 	who.move_to(seat_at(v, seat))
 	_set_off(who, v)
 	_told(who)
+
+
+## `who` rows vessel `v` now: it is theirs, on their map wherever it is (Vessels.take_oars).
+func _row(who, v: Dictionary) -> void:
+	vessels.take_oars(v, _number(who))
+
+
+## The number of `who` for whose a vessel is; a figure without one rows nobody's.
+static func _number(who) -> int:
+	return who.get("id") if who.get("id") is int else VesselsScript.NOBODY
 
 
 ## The body of `who` sits still in vessel `v`, pointing its way (Body.heading).
@@ -412,6 +424,7 @@ func leave_boat(who, at: Vector3) -> void:
 	if rowed and not v.is_empty():
 		for p in riders(id):
 			p.seat = 0
+			_row(p, v)
 			_set_off(p, v)
 			_told(p)
 			p.say("[now_you_are_rowing]")
@@ -507,6 +520,7 @@ func step_boats(seconds: float, players: Array) -> void:
 			for p in riders(id):
 				p.seat = 0
 				if not vessels.of(id).is_empty():
+					_row(p, vessels.of(id))
 					_set_off(p, vessels.of(id))
 				_told(p)
 				break
@@ -547,7 +561,7 @@ func _feel_flow(who) -> void:
 ## what lies over the bottom (left on the ice, which has thawed since: the owner's pick,
 ## 2026-12-03 audit SIM-112) sinks to it, and in a river each heap is carried along by
 ## the current at its column, as far as the water goes, and lies on the bottom where it
-## comes to (frozen water holds them).
+## comes to (frozen water holds them). A death's sack is not left to the water: Sacks.
 func step_drift(seconds: float, players: Array) -> void:
 	_drift_wait -= seconds
 	if _drift_wait > 0.0:
@@ -570,9 +584,9 @@ func step_drift(seconds: float, players: Array) -> void:
 			var p: Vector3 = d[1]
 			var x := floori(p.x / CELL)
 			var z := floori(p.z / CELL)
-			if world.water_col(x, z) == 0 or world.frozen_at(x, z):
+			if world.water_col(x, z) == 0 or world.frozen_at(x, z) or (d[0] == Items.SACK and d.size() > 4):
 				continue
-			# Anything (a sack too) sinks straight down: the drop keeps its chunk.
+			# Anything (a sack of an old save, without its day, too) sinks straight down: the drop keeps its chunk.
 			var bottom := floor_under(Vector3i(x, floori(p.y / CELL + 0.01), z))
 			if p.y > bottom.y + CELL * 0.01:
 				d[1] = Vector3(p.x, bottom.y, p.z)

@@ -86,7 +86,7 @@ func servers() -> Array[Dictionary]:
 
 
 static func _differs(a: Dictionary, b: Dictionary) -> bool:
-	for k in ["title", "online", "most", "password", "same"]:
+	for k in ["title", "online", "most", "password", "same", "pvp", "newcomer"]:
 		if a.get(k) != b.get(k):
 			return true
 	return false

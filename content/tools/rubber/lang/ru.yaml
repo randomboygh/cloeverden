@@ -1,0 +1,25 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/rubber/bundle.yaml
+"[tools.rubber.bundle]": "Каучук"
+
+# content/tools/rubber/data/items.yaml
+"[tools.items.latex_cup]": "Чашка для сока"
+"[tools.items.latex_cup.about]": "Повесьте её на ствол гевеи: нож сделает надрезы, и за сутки в чашку набежит две порции белого сока. Коснитесь, чтобы забрать сок. Дереву это не вредит, и сок набежит снова."
+"[tools.items.rubber]": "Каучук"
+"[tools.items.rubber.about]": "Сок гевеи, закопчённый над костром. Тянется и не пропускает воду: годится на сапоги и на мяч."
+"[tools.items.rubber_boots]": "Резиновые сапоги"
+"[tools.items.rubber_boots.about]": "По мелкой воде и болоту в них идёшь почти как посуху, а под дождём медленнее промокаешь."
+"[tools.items.rubber_ball]": "Мяч"
+"[tools.items.rubber_ball.about]": "Положите его на землю и бегите на него: мяч покатится и отскочит от стен. Чем быстрее бежите, тем сильнее удар. Играть можно вместе. Коснитесь, чтобы забрать."
+
+# content/tools/rubber/data/recipes.yaml
+"[tools.recipes.latex_cup]": "Чашка для сока"
+"[tools.recipes.latex_cup_from_coconut]": "Чашка для сока из кокоса"
+"[tools.recipes.rubber]": "Каучук"
+"[tools.recipes.rubber_boots]": "Резиновые сапоги"
+"[tools.recipes.rubber_ball]": "Мяч"
+
+# content/tools/rubber/data/sounds.yaml
+"[tools.sounds.ball_kick]": "Удар по мячу"

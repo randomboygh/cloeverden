@@ -10,6 +10,7 @@ extends RefCounted
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const WindowGlowShader := preload("res://shaders/window_glow.gdshader")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -174,5 +175,5 @@ func _glass_of(model) -> ArrayMesh:
 			var c: Color = model.voxels[p]
 			if c.b > c.r + GLASS_BLUE:
 				glass.set_voxel(p, c)
-		_glass[model] = glass.build_mesh()
+		_glass[model] = glass.build_mesh(null, VoxelContour.NONE)
 	return _glass[model]

@@ -19,9 +19,49 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `sacks`, in the save; for old sacks — for ever) remove the mark from maps even with no chunk
   (`_forget_old_sacks`, `forget_sack`). A sack taken not whole keeps its day. The death screen writes how long
   it will lie (`death.sack_days`); its things scroll there past two rows (`LOST_ROWS`). The player does not see
-  their own sack while dead (`Props.own_death_changed`, user's pick 2026-11-30), others see it at once. A cross at the sack's place: the sixth field of the sack's record is who
-  died (`grave_of`: the player's name, the cause, the day, how long they lived, the `life` counters above 0).
+  their own sack while dead (`Props.own_death_changed`, user's pick 2026-11-30), others see it at once. Come back, they are led to it:
+  its mark on the screen ([../ui/hud.md](../ui/hud.md), `SackMarks`) and, in the dark, `WayBack`'s light and sparks (below). A cross at the sack's place: the sixth field of the sack's record is who
+  died (`grave_of`: the player's name, the cause, the day, how long they lived, the `life` counters above 0); the sack's copy adds whose it is (`by`, the player's number) and till when it is kept
+  (`safe`, `Clock.now` + `SACK_SAFE` = 300 real seconds), both left off the cross. Who may take a sack
+  (`WorldActions.may_take_sack`, asked by `pick_up_near` and `pick_up`; backlog 2р item 2): its owner and their team
+  always; the others not while kept, then never in land of the owner or their team, in another's land by its
+  «chests» right (`Territory.allowed`), anywhere out of every claim; a tap on a sack kept says
+  `[this_sack_is_kept_for_its]`. A sack of an old save (no `by`) is anyone's. Everyone sees it.
+  A sack, like all that is thrown away, lies on the floor under the feet (`lay`: `WorldData.ground_height` from the
+  feet's level), in a house or a cave not on the roof or the hill over it. Where nobody gets to it `sacks.gd` takes it on (below).
+  What a death takes is a rule of the world, `Rules.death_loss` (backlog 2р item 4, decision 228): `bag`, the default (the
+  bag and the craft queue's materials go into the sack, what is worn stays on); `nothing` (no sack, `dying` is not told, so
+  the queue stays too, and a cross stands there at once, as after a death with an empty bag); `all` (what is worn goes in as
+  well, first in the sack: `Inventory.strip`). The record of such a sack names what was worn (`worn`, left off the cross): its
+  owner taking it back is dressed at once (`WorldActions._worn_in`, `Inventory.put_on`), the backpack before the bag's things, so
+  they all have room; a body slot filled meanwhile leaves the thing to the bag, and anyone else gets it all into their bag.
+  `death.loss` and `death.worn` (what they lie in, drawn by `hands.gd`) are kept with the death; the death screen's «Lost»
+  and «Stays with you» go by the first (`DeathScreen.STAYS`). A server's rule: «Death» in its window's «Settings», `[rules]
+  death_loss` in `server.cfg`, `--death nothing|bag|all`; the worlds of a device: «Settings» → «Game» → «Death», in force at once.
   `going` — where the character is about to go (`Session.zones` makes the world there; request `prepare`).
+- `src/shared/game/sacks.gd` — a death's sack where nobody gets to it (backlog 2р item 3, decision 228): in water deeper
+  than a man is tall (`DEEP`; in shallower it lies on the bottom) or under the ice, on ground that burns (lava), in a cell a
+  body does not fit in (built over, a thing set down there), goes on to the nearest dry cell a body stands on that a
+  way leads to: `_go` takes the columns ring by ring from the sack, over water, lava and the ground by a level up or down
+  a step, through no wall and no thing higher than a jump (a shut door, a fence). Where the way ends at walls all round (a
+  well, a crater, a lake under cliffs) it is the natural land over the lowest and nearest of them (`_edge`, a level up counts
+  for `UP_COST` 4 cells). Not taken: a cell with a thing, a bush or another sack in it (`Placed.bare`), a slope the water beside is drawn
+  over (`_awash`), land whose trees are not there yet. With no dry ground within `FAR` (64) cells it floats where the bag was lost (`Search.floats`),
+  and is looked for again after `LATER_MS` (5 min; `AGAIN_MS` 10 s where land was not made yet). When: at once on a death (`fell`,
+  `FELL_US` 4 ms of that tick), so mostly before the death screen is up, and every sack in the chunks held each
+  `Session.SACK_CHECK` s (`look_round`), so one left on the ice goes ashore at the thaw and one of an older save too. A search takes
+  `STEP_US` 0.5 ms a frame (`HELD_US` 2 ms while the world stands; `Runner` calls `step`): the whole circle, 12 900 columns, is ~50 ms on a PC.
+  The owner's marks and the death screen follow (`Character.sack_lies`, known by `by` and the sack's day; also when
+  it went while they were away), a teammate's list too; the screen says «waits on the nearest dry ground» once it lies farther than
+  `DeathScreen.SACK_BESIDE` from where they fell. Nobody dies on land not made yet (`update`): the sack would be lost there.
+- `src/client/view/way_back.gd` (`WayBack`, held by `Sky.way_back`) — the first `TIME` (300 s of play, the last `FADE` 30 s
+  going out) after a death, on the player's own screen alone: a soft light round them where they hold none
+  (`Sky._update_torch`: `REACH` 5.5, `ENERGY` 0.75, as strong as the dark is), and, while a sack whose mark they have not
+  put away lies farther than `NEAR` and it is dark (`DARK`), amber sparks drawn towards it (`Effects.lead`; the user's word
+  2026-12-23: they stay in the world where they were lit, not on the player: a ring round one who stands, a tail behind the back
+  of a walker, which goes on being drawn towards the sack). `Sky.hold_way_back`
+  holds it all on for the benchmark and the shots `sack-way*`. Others do not see one by it and no beast fears it (`Sight` knows held lights only). It goes on after a
+  world is entered anew: counted from `Character.born` by the clock.
 - `src/client/view/death_fx.gd` — a death's look behind the death screen (user's picks 2026-11-23): the body
   falls (`Player.DEATHS`, one at random, user's pick 2026-11-30: sat down, lay down and died; fell on the back;
   fell face down; the feet keep their place and the body goes over to the side; in water it lies as asleep;
@@ -42,14 +82,15 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   pause menu over it (`Hud.toggle_menu`, `Away` sent to the background); alone in one's own world the game
   stands while the character is dead (`holds`: `Runner.held` stops the server's steps as the pause does, the
   world still made; Main's clock stands), a server's world goes on. The main menu opened from it shows alone
-  and the screen comes back when it closes. Shots `death-menu`, `death-away`, `death-away-revive` (`away`).
+  and the screen comes back when it closes. Shots `death-menu`, `death-away`, `death-away-revive` (`away`), `death-nothing`, `death-all` (`death_loss`).
 - `src/client/game/trip.gd` — going far (user's pick 2026-11-16): `go(at, then)` asks the server to make the
   place ready (`prepare`), Main builds the chunks round it (`ChunkStreamer.set_focus`) and `then` runs once
   the chunks on its screen are built (`focus_built`) or after `MOST_MS` (20 s). The death screen's respawn
   buttons go this way (the button shows «Getting the place ready… N%»; the first point is built behind the
   screen already), and so do the test page's «Go» to a place (`Character.travel_to_column`) and «To the
   place of the last death» (`Settings.go_to_death`): the player goes on meanwhile.
-  When the sack vanishes, `expire_sacks` returns where it lay and who died, and the session puts a cross there
+  When the sack vanishes, `expire_sacks` returns where it lay, who died and whose number it was (the cross's `by`: on a
+  server it is on their own map wherever they are, on another's once seen), and the session puts a cross there
   (`Placed.put_grave`: one of the items with `grave` by chance, at the base the wooden cross `core:grave`,
 the stone cross, the headstone and the cairn, set at turn 0 (facing the camera's first turn); one already
 standing keeps its look; in the sack's cell or the nearest

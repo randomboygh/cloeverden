@@ -19,7 +19,7 @@ static func picture(name: String) -> Image:
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
 			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
 			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched", "old_burn", "green_burn",
-			"paving", "boardwalk", "reef", "whitewash"]:
+			"paving", "boardwalk", "reef", "whitewash", "cut_basalt"]:
 		return null
 	var img := Image.create_empty(TILE * KINDS, TILE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -212,6 +212,8 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			return _cut_stone(kind, px, py, rng)
 		"whitewash":
 			return _cut_stone(kind, px, py, rng, Color(0.9, 0.89, 0.85), Color(0.76, 0.75, 0.72))
+		"cut_basalt":
+			return _cut_basalt(kind, px, py, rng)
 		"mycelium":
 			# Dark earth laced with white threads; on the sides the threads thin out.
 			var thread := (px * 3 + py) % 7 == 0 or (px + py * 5) % 11 == 0
@@ -508,6 +510,62 @@ static func _cut_stone(kind: int, px: int, py: int, rng: RandomNumberGenerator, 
 	if rng.randf() < 0.04:
 		k *= 0.9
 	return _vary(base * k, rng, 0.02)
+
+
+## Hewn basalt: on its top the columns of basalt sawn across, six-sided slabs eight texels wide in
+## rows eight high, on its sides and underside dark blocks as wide as they are tall, each with a
+## light chamfer along its top and left and a dark joint round it.
+static func _cut_basalt(kind: int, px: int, py: int, rng: RandomNumberGenerator) -> Color:
+	var base := Color(0.31, 0.315, 0.345)
+	var joint := Color(0.15, 0.15, 0.17)
+	if kind == 0:
+		var hex := _hexagon(px, py)
+		if hex.z == 0:
+			return _vary(joint * 1.15, rng, 0.03)
+		var k: float = [1.0, 1.12, 0.92, 1.05][(hex.x * 3 + hex.y * 5) % 4]
+		if hex.z == 2:
+			k *= 1.25
+		if rng.randf() < 0.05:
+			k *= 0.88
+		return _vary(base * 1.08 * k, rng, 0.02)
+	var row := py / 8
+	var lx := (px + (row % 2) * 4) % 8
+	var ly := py % 8
+	if lx == 7 or ly == 7:
+		return _vary(joint, rng, 0.03)
+	var block := (px + (row % 2) * 4) / 8 % 2 + row * 2
+	var k: float = [1.0, 0.93, 1.05, 0.97][block % 4]
+	if ly == 0:
+		k *= 1.42
+	elif lx == 0:
+		k *= 1.22
+	elif ly == 6 or lx == 6:
+		k *= 0.84
+	elif rng.randf() < 0.1:
+		k *= 1.12 if rng.randf() < 0.5 else 0.88
+	return _vary(base * k, rng, 0.02)
+
+
+## Where texel px, py lies among six-sided slabs eight texels wide in rows eight high, every other
+## row moved by half a slab: the slab's column and row, and what of it: 0 the joint, 1 its face, 2
+## its lit upper edge.
+static func _hexagon(px: int, py: int) -> Vector3i:
+	# The upper outline of a slab over its eight columns: how far down its point starts.
+	const TOP := [3, 2, 1, 0, 0, 1, 2, 3]
+	var row := py / 8
+	var ly := py % 8
+	var lx := (px + (row % 2) * 4) % 8
+	if ly < TOP[lx]:
+		# The lower point of the slab over it in the row before.
+		row = posmod(row - 1, 2)
+		lx = (px + (row % 2) * 4) % 8
+		ly += 8
+	var col := (px + (row % 2) * 4) / 8 % 2
+	# A joint down its left side and along its two upper sides.
+	var under: int = ly - TOP[lx]
+	if under == 0 or (lx == 0 and ly >= 3 and ly < 8):
+		return Vector3i(col, row, 0)
+	return Vector3i(col, row, 2 if under == 1 else 1)
 
 
 ## Clay roof tiles (pantiles) of colour `base`: rows four texels high, each tile four

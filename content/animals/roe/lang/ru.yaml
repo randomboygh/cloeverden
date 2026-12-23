@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/roe/bundle.yaml
+"[animals.roe.bundle]": "Красная икра"
+
+# content/animals/roe/data/items.yaml
+"[animals.items.salted_roe]": "Солёная икра"
+"[animals.items.salted_roe.about]": "Красная икра в соли. Хранится сорок дней и хороша на лепёшке."
+"[animals.items.roe_flatbread]": "Лепёшка с икрой"
+"[animals.items.roe_flatbread.about]": "Лепёшка, на которую положили солёную красную икру. Очень сытная."
+
+# content/animals/roe/data/recipes.yaml
+"[animals.recipes.salted_roe]": "Солёная икра"
+"[animals.recipes.roe_flatbread]": "Лепёшка с икрой"
+"[animals.recipes.bait_from_salmon_roe]": "Наживка (из красной икры)"

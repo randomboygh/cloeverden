@@ -92,7 +92,7 @@ docs/                    эта документация (audit/ — отчёт�
 - `tools/art/icon_art.gd` с частями `tools/art/icon_*_art.gd` (nature, materials, tools, wear, build): значки предметов, рисует `tools/make_icons.gd`.
 - `tools/art/voxel_insect_art.gd`: насекомые, пойманные сачком (сетки букв), сачок и пробковая задняя стенка ящика для них (бэклог 2г пункт 12).
 - `tools/art/painting_art.gd`: картины, с которыми приходят холсты, пишутся в их `canvas_picture` скриптом `tools/make_paintings.gd`.
-- `tools/art/*.gd`, `tools/make_plant_art.py`, `tools/make_creatures.py` (+ `creature_kit.py`), `tools/make_frog.py`, `tools/make_fish.py`, `tools/make_wolf.py`, `tools/make_cat.py`, `tools/make_hedgehog.py`: рисовалки ассетов, большие таблицы пикселей.
+- `tools/art/*.gd`, `tools/make_plant_art.py`, `tools/make_creatures.py` (+ `creature_kit.py`), `tools/make_frog.py`, `tools/make_fish.py`, `tools/make_cat.py`, `tools/make_hedgehog.py`: рисовалки ассетов, большие таблицы пикселей.
 - `src/shared/world/test_ground.gd`: площадки тестового мира, нужен только для них.
 - `src/shared/world/test_showcase.gd`: площадки тестового мира версии 0.3 и позже, его дорожки и таблички.
 - `src/shared/world/test_manor.gd`: усадьба тестового мира, большой обставленный дом с двором (последняя часть).

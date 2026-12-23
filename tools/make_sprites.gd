@@ -57,6 +57,8 @@ const WORN := {
 	"skates": ["skates", "f0e2c2", "d2bc96", "3a2414", "8a5a30", "6a4424"],
 	"iron_skates": ["skates", "e0f6ff", "98c6e4", "1e2e4c", "5e3c20", "3a2414"],
 	"high_boots": ["high_boots", "8a5a30", "6a4424", "5e3c20", "a07040", "6a4424"],
+	"rubber_boots": ["high_boots", "5a7062", "384a40", "22302a", "8aa494", "384a40"],
+	"swim_vest": ["vest", "f8b265", "e08243", "a4512e", "f4ecd8", "c8bca0"],
 	"shell_beads": ["beads", "f4ece0", "d8c9a8", "a89880", "8a6a40", "5a4428"],
 	"tooth_necklace": ["fangs", "e8e0cc", "c8bca0", "4a3020", "f0ead8", "c8bca0"],
 	"bone_amulet": ["amulet", "e8dcc0", "b8a888", "4a3020"],
@@ -81,6 +83,11 @@ const WORN := {
 	"fur_coat": ["coat", "b48a5a", "9a7448", "6b4a2f"],
 	"leather_trousers": ["trousers", "e09a5a", "c0703a", "8a4e28"],
 	"fur_boots": ["tall_boots", "b48a5a", "9a7448", "6b4a2f"],
+	"wool_sweater": ["sweater", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_sweater_sleeves": ["sleeves", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_hat": ["knit_hat", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_scarf": ["scarf", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"felt_boots": ["felt_boots", "b4b4b8", "8a8a92", "5c5c66"],
 }
 
 ## Tools and their work.
@@ -113,11 +120,18 @@ const HELD := {
 	"steel_shovel": "dig",
 	"steel_sword": "slash",
 	"steel_scythe": "mow",
+	"ivory_axe": "chop",
+	"ivory_pickaxe": "chop",
+	"ivory_shovel": "dig",
+	"ivory_sword": "slash",
 	"flint_knife": "slash",
 	"copper_knife": "slash",
 	"bronze_knife": "slash",
 	"iron_knife": "slash",
 	"steel_knife": "slash",
+	"ivory_knife": "slash",
+	"obsidian_knife": "slash",
+	"obsidian_sword": "slash",
 	"sickle": "slash",
 	"copper_sickle": "slash",
 	"iron_sickle": "slash",
@@ -126,6 +140,7 @@ const HELD := {
 	"iron_spear": "slash",
 	"cord_sling": "slash",
 	"fishing_rod": "slash",
+	"bone_leister": "thrust",
 	"net": "slash",
 	"winter_rod": "slash",
 	"ice_pick": "dig",
@@ -134,8 +149,10 @@ const HELD := {
 	"leather_sling": "slash",
 	"composite_bow": "aim",
 	"torch": "reach",
+	"sulfur_torch": "reach",
 	"kite_reel": "reach",
 	"grapple_coil": "reach",
+	"message_bottle": "reach",
 }
 const LUMP := [
 	".aaa.",
@@ -218,10 +235,10 @@ func _forms(pictures: Dictionary) -> void:
 
 
 ## Where the picture of clothes `look` goes: sprites/worn/ of the bundle of the item
-## with that look.
+## with that look (its sleeves beside it).
 func _worn_path(look: String) -> String:
 	for item in Items.BY_ID.values():
-		if item.get("look", "") == look:
+		if item.get("look", "") == look.trim_suffix(Figure.SLEEVES):
 			return Content.asset(item, "sprites/worn/%s.png" % look)
 	push_error("no item looks %s" % look)
 	return "res://%s.png" % look
@@ -235,7 +252,7 @@ func _tones(look: String) -> Array:
 	var w: Array = WORN[look]
 	var tones: Array = w.slice(1)
 	for item in Items.BY_ID.values():
-		if item.get("look", "") != look or not Items.dyeable(item.id):
+		if item.get("look", "") != look.trim_suffix(Figure.SLEEVES) or not Items.dyeable(item.id):
 			continue
 		for i in 3:
 			if (item.cloth[i] as Color).to_html(false) != tones[i]:

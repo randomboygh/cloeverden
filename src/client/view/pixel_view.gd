@@ -75,6 +75,9 @@ const LAYER_OTHERS := 1024
 ## They still cast (shadow_caster_mask), caught up by ShadowRefresh's refreshes as the player's shadow is; the
 ## player's real shadow no longer darkens them.
 const LAYER_MOVING := 2048
+## What cooks at a fire (Cooking) hangs round its very light: in the fire's real shadow a pot over the flames left the
+## whole camp dark. The fires throw none from it (Effects.FIRE_CASTERS), the sun, the moon and a torch do.
+const LAYER_COOKING := 4096
 ## The benchmark's «as before» (BenchWalker): a real shadow lights LAYER_MOVING too, as it lit the animals on
 ## LAYER_THINGS before optimization row 24.
 static var moving_lit := false

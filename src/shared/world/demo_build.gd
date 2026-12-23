@@ -6,8 +6,8 @@ extends "res://src/shared/world/demo_land.gd"
 ## building is the plan's `use` (its storeys, roof, door and windows, `uses`) in the plan's
 ## `style` (its blocks, `styles`): floors on a frame of beams, walls with a post every
 ## third cell, the door in the middle bay of the front, a window in each other bay, stairs
-## up the left of the way in, a gable roof (a pyramid on a square tower, a flat walk under
-## merlons on a keep), a chimney in a gable. Things set in them are demo_world.gd's.
+## (blocks of steps) up the left of the way in, a gable roof (a pyramid on a square tower, a
+## flat walk under merlons on a keep), a chimney in a gable. Things set in them are demo_world.gd's.
 
 ## The kinds of the parts built (`parts`).
 const PART_WALL := 0
@@ -159,7 +159,7 @@ func _house(b: Array) -> void:
 	var h := {"kind": PART_HOUSE, "use": str(b[0]), "rect": r, "box": r.grow(1), "front": SIDES.get(str(b[5]), 2),
 		"storeys": maxi(1, int(b[6])), "storey": int(use.get("storey", 4)), "open": bool(use.get("open", false)),
 		"roof": str(b[8]) if b.size() > 8 else str(use.get("roof", "gable")), "mats": mats, "plot": -1, "use_rec": use,
-		"posts": str(use.get("walls", "")) == "posts"}
+		"posts": str(use.get("walls", "")) == "posts", "steps": block(str(use.steps)) if use.has("steps") else mats[2]}
 	h.ridge_x = r.size.x >= r.size.y
 	_openings(h)
 	_add_part(h)
@@ -179,8 +179,9 @@ static func _side_len(r: Rect2i, side: int) -> int:
 
 
 ## Building `h`'s openings: {side, from, to (cells along the side from its west or north
-## end), storey, low, high (levels over the floor), item, turn}; its chimney cell; the cells
-## of its stairs [[Vector2i, storey, step]...] and the holes over them.
+## end), storey, low, high (levels over the floor), item, turn}; its chimney cell; the steps of
+## its stairs by column (Vector2i -> [[level over the floor, the side it rises to]...]), whether
+## they go up on the right (`stairs_right`) and the holes over them.
 func _openings(h: Dictionary) -> void:
 	var r: Rect2i = h.rect
 	var use: Dictionary = h.use_rec
@@ -221,13 +222,14 @@ func _openings(h: Dictionary) -> void:
 		h.chimney = side_cell(r, side, clampi(int(round((n - 1) / 6.0)) * 3, 3, n - 4))
 		h.chimney_side = side
 	# The stairs: a run up each storey along the inner wall on the left of the way in,
-	# every other run back the other way a column further in (see stair_cells).
-	var stairs := []
+	# every other run back the other way a column further in.
+	var stairs := {}
+	var holes := {}
+	var right := false
 	var runs: int = h.storeys - (1 if h.roof != "flat" else 0)
 	if not h.open and not h.posts:
 		# On the left of the way in; on the right when the door is at the left wall.
 		var across := r.size.x - 2 if front % 2 == 0 else r.size.y - 2
-		var right := false
 		for o: Dictionary in ops:
 			if o.side == front and o.storey == 0 and o.low == 1:
 				var a: int = o.from - 1 if front == 2 or front == 3 else _side_len(r, front) - 2 - o.to
@@ -235,12 +237,11 @@ func _openings(h: Dictionary) -> void:
 		for i in runs:
 			var u := i % 2 if not right else across - 1 - i % 2
 			for s in hh:
-				var v := s if i % 2 == 0 else hh - s
-				stairs.append([local_cell(h, u, v, 1), i, s, 0 if i % 2 == 0 else 2])
+				var at := local_cell(h, u, s if i % 2 == 0 else hh - s, 1)
+				stairs.get_or_add(at, []).append([i * hh + 1 + s, world_turn(h, 0 if i % 2 == 0 else 2)])
+				holes[Vector3i(at.x, i + 1, at.y)] = true
 	h.stairs = stairs
-	var holes := {}
-	for st: Array in stairs:
-		holes[Vector3i(st[0].x, st[1] + 1, st[0].y)] = true
+	h.stairs_right = right and not stairs.is_empty()
 	h.holes = holes
 
 
@@ -297,7 +298,7 @@ static func _opened(h: Dictionary, side: int, along: int, s: int, level: int) ->
 	return false
 
 
-## The rows of building `h` on column x, z: its floors, walls, roof and chimney.
+## The rows of building `h` on column x, z: its floors, walls, stairs, roof and chimney.
 func _house_rows(h: Dictionary, x: int, z: int, out: Array) -> void:
 	var r: Rect2i = h.rect
 	var rel := Vector2i(x - r.position.x, z - r.position.y)
@@ -346,6 +347,8 @@ func _house_rows(h: Dictionary, x: int, z: int, out: Array) -> void:
 				var along: int = sides[0][1]
 				var post := corner or along % 3 == 0
 				out.append([y, y, frame_m if post else (base_m if s == 0 else upper_m), 0])
+		for st: Array in h.stairs.get(Vector2i(x, z), []):
+			out.append([level + st[0], level + st[0], h.steps, 0, WorldData.FORM_STAIRS | int(st[1]) << 2])
 		var top := level + storeys * hh
 		if h.roof == "flat":
 			if not holes.has(Vector3i(x, storeys, z)):

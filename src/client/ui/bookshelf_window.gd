@@ -43,8 +43,7 @@ func _init(g, e: Dictionary) -> void:
 
 ## True when the player may set books here and take them (build where it stands).
 func may_shelve() -> bool:
-	var land = game.land
-	return land == null or land.copy.allowed(land.copy.claim_at(cell), land.me(), "build")
+	return game.land == null or game.land.may_build_on(cell)
 
 
 func _ready() -> void:
@@ -77,9 +76,7 @@ func refresh() -> void:
 	if seen == _seen:
 		return
 	_seen = seen
-	for c in _rows.get_children():
-		_rows.remove_child(c)
-		c.queue_free()
+	Kit.clear(_rows)
 	_rows.add_child(Kit.caption(Lang.f("[bookcase_holds]", [books.size(), room])))
 	if books.is_empty():
 		_rows.add_child(Kit.note("[bookcase_empty]"))

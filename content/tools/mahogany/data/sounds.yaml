@@ -1,0 +1,5 @@
+# The stroke of a tall clock (sounds/clock_strike.wav, tools/make_sounds.gd): one an hour, three at noon and at midnight;
+# the code asks for it by the name clock_strike (GardenDecor).
+- id: clock_strike
+  title: "[tools.sounds.clock_strike]"
+  volume: 0.5

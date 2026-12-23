@@ -1,0 +1,12 @@
+# Cut basalt: the volcano's rock ("Resources", the volcanic bundle, which holds the block itself) dressed with a
+# pickaxe at a workbench ("Tools"), as cut stone is. A bundle of its own, so the volcanic land needs no "Tools".
+- id: cut_basalt
+  title: "[materials.recipes.cut_basalt]"
+  makes: resources:cut_basalt
+  skill: dig
+  level: 1
+  needs: {resources:basalt: 2}
+  at: tools:workbench
+  tools: [pickaxe]
+  process: refine
+  time: 4

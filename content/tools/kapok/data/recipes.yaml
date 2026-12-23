@@ -1,0 +1,25 @@
+# Recipes of the "Kapok" bundle: sewn with a needle of cloth and stuffed with the fluff of a ceiba's pods ("Plants"); the
+# floor pillow is the "Furniture" bundle's, stuffed with this instead of feathers. The recipe fields are in
+# docs/DATA_MODEL.md.
+- id: feather_bed
+  title: "[tools.recipes.feather_bed]"
+  makes: feather_bed
+  level: 4
+  needs: {plants:kapok: 12, materials:cloth: 4}
+  tools: [needle]
+  wear: 2
+  time: 10
+- id: pillow_from_kapok
+  title: "[tools.recipes.pillow_from_kapok]"
+  makes: pillow
+  level: 1
+  needs: {materials:cloth: 1, plants:kapok: 4}
+  tools: [needle]
+  time: 6
+- id: swim_vest
+  title: "[tools.recipes.swim_vest]"
+  makes: swim_vest
+  level: 5
+  needs: {plants:kapok: 10, materials:cloth: 2, materials:cord: 1}
+  tools: [needle]
+  time: 8

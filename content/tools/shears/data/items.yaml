@@ -1,0 +1,34 @@
+# Items of the "Shears" bundle of the "Tools and crafting" mod: what the wool of a tame animal is shorn with (a sheep, a
+# hare: field `wool` of the creatures). Shears (class `shears`) take off all of its wool_most pieces, a knife half of them
+# and slower (Tools.wool_off, ActionsTame.tend); each shearing wears them by one. The better the metal, the longer they last.
+# Fields are as for the core items (content/core/data/items.yaml).
+- id: bronze_shears
+  title: "[tools.items.bronze_shears]"
+  description: "[tools.items.shears.about]"
+  weight: 0.4
+  stack: 1
+  model: bronze_shears
+  icon: bronze_shears
+  tool: shears
+  durability: 240
+  repair: {materials:bronze_bar: 1}
+- id: iron_shears
+  title: "[tools.items.iron_shears]"
+  description: "[tools.items.shears.about]"
+  weight: 0.4
+  stack: 1
+  model: iron_shears
+  icon: iron_shears
+  tool: shears
+  durability: 480
+  repair: {materials:iron_bar: 1}
+- id: steel_shears
+  title: "[tools.items.steel_shears]"
+  description: "[tools.items.shears.about]"
+  weight: 0.4
+  stack: 1
+  model: steel_shears
+  icon: steel_shears
+  tool: shears
+  durability: 720
+  repair: {materials:steel_bar: 1}

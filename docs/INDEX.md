@@ -28,7 +28,9 @@ edited by hand.
 | Document | Purpose | Status | For whom and when |
 |---|---|---|---|
 | [`../CLAUDE.md`](../CLAUDE.md) | the project in short, code rules, order of work, checks, pitfalls | ACTIVE | everyone, before any task |
-| [`../README.md`](../README.md) | what is in the game, how to play, your own server, how development works | ACTIVE | a player and a new developer |
+| [`../README.md`](../README.md) | what is in the game, the week's news, how to play, your own server, how development works | ACTIVE | a player and a new developer |
+| [`../ROADMAP.md`](../ROADMAP.md) | what is being made now, next and later, in a player's words | ACTIVE | a player; whoever finishes a line of it moves it |
+| [WEEKLY_NEWS.md](WEEKLY_NEWS.md) | the week in brief: the texts and videos the game's «What's new» and the README show, and how a week is written | ACTIVE | write a week's news |
 | [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) | what the game is, what is done and what is not, the engine, limits | ACTIVE | the first time in the project |
 | [PROJECT_MAP.md](PROJECT_MAP.md) | the tree of folders, key files, where to put new ones, what not to read | ACTIVE | find a file's place |
 
@@ -71,7 +73,7 @@ edited by hand.
 | Document | Purpose | Status | For whom and when |
 |---|---|---|---|
 | [balance/GAME_BALANCE_DESIGN.md](balance/GAME_BALANCE_DESIGN.md) | the balance model: the tool is the blow, the skill is the hand; values, formulas, progression, display, automatic limits | ACTIVE | change strength, durability, skills, stamina, beasts' health |
-| [balance/GAME_BALANCE_TABLES.md](balance/GAME_BALANCE_TABLES.md) | tables from the live data: tools, tree × axe × skill, cell × pickaxe, beast × weapon, PvP, skills, stamina, price and term, food | generated (`tools/balance_report.gd`) | check a number before editing data |
+| [balance/GAME_BALANCE_TABLES.md](balance/GAME_BALANCE_TABLES.md) | tables from the live data: tools, tree × axe × skill, cell × pickaxe, beast × weapon, PvP, skills, stamina, price and term, the price of each step of progress with and without the levels, blocks to a level of Building, what each ready blueprint takes, food | generated (`tools/balance_report.gd`) | check a number before editing data |
 | [balance/GAME_BALANCE_ROADMAP.md](balance/GAME_BALANCE_ROADMAP.md) | what is done and what is left by priority, systems and risks | ACTIVE | plan balance |
 | [balance/GAME_BALANCE_AUDIT.md](balance/GAME_BALANCE_AUDIT.md), [balance/GAME_BALANCE_REPORT.md](balance/GAME_BALANCE_REPORT.md) | the audit before the 2026-11-07 pass and the report on it: what was found, what changed, tests, what is left | ARCHIVED | the reasons for today's numbers |
 

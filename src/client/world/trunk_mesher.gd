@@ -8,8 +8,8 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 
 
-## The species whose young trees (Growth.young_look) are drawn in 3D (TreeVolumes `young`):
-## their stems are not drawn here, nor their crowns by Foliage.
+## The species whose young trees (Growth.young_look) are drawn in 3D (TreeVolumes `young`) -> how thick their
+## stems stand on the ground, texels of radius (WoodShade): their stems are not drawn here, nor their crowns by Foliage.
 static var young_3d := {}
 
 
@@ -89,10 +89,10 @@ static func trunk_faces(buf: MeshBuffers, w: WorldData, x: int, y: int, z: int, 
 	if k > 0 or species < 0 or young:
 		_bark(buf, base, box, up, 0, 8, top, bottom, m, color, shade)
 		return
-	# The foot flares out two texels each way, then the roots.
-	_bark(buf, base, box.grow(2), box, 0, 4, CAP_NONE, bottom, m, color)
+	# The foot flares out, then the roots.
+	_bark(buf, base, box.grow(Growth.FOOT_FLARE), box, 0, 4, CAP_NONE, bottom, m, color)
 	_bark(buf, base, box, up, 4, 8, top, false, m, color, shade)
-	var foot := box.grow(2)
+	var foot := box.grow(Growth.FOOT_FLARE)
 	var s: Dictionary = Trees.SPECIES[species]
 	var roots: int = s.roots[0] + posmod(hash(col * 3 + Vector2i(1, 2)), s.roots[1] - s.roots[0] + 1)
 	var first := posmod(hash(col * 5 + Vector2i(7, 3)), 4)

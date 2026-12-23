@@ -20,8 +20,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/client/input/tap_walk.gd` — walking to what was tapped (backlog 2м item 7, decision 223; setting «Дойти по
   касанию», `tap_walk`, on by default): `Controls.tap` with nothing within reach under the finger asks
   `_walk_to_far` — a thing to gather or open (`Gathering.target_at` with `most`, what `act_of` does something with),
-  a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a plant
-  picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
+  a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a deposit, as
+  obsidian on basalt; a plant picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
   first the straight line, then A* over columns in the box round it (a probe `Body`: `ground_between`, `blocked`; a
   step up to `CLIMB` jumped, a drop to `DROP` walked off; `GREED` weights the distance left; `_straighten` leaves out the points a straight line skips, so the body walks on a
   slant, its width checked by the probe along the line), `FRAME_USEC` a frame;
@@ -72,21 +72,33 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   off the box of columns drawn from the surface tapped (`Plans.capture` on the client's copies of the world, the
   things and the blueprint; its ground lit by `show_sheets`; a toast counts it; `add_copy` keeps and chooses it); with
   a copy chosen, the copy mirrored and turned (`copy_turned`) follows the finger, its middle over the cell pressed
-  (`paste_at`; a level lower when it lay in the ground, `sunk`), its blocks drawn as their ghost will stand
-  (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`: meshed once a copy and turn, a few columns a frame, then
-  only moved), its things' cells and those it cannot go on as the cursor's boxes (`copy_cells`), and let go it is
-  sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
+  (`paste_at`; a level lower when it lay in the ground, `sunk`; over water a ready blueprint with «down» blocks lies on
+  the surface, `Controls.pick` with `water`, and they go down to the bed, any other copy on the bed), its blocks drawn as their ghost will stand and its
+  things' cells white (`src/client/view/copy_ghost.gd`, `PlanView.show_copy`), those it cannot go on as the cursor's
+  red boxes, and let go it is sent as `PLAN_COPY` (`Plans.pack`, with «Земля под фигурой»), as often as wanted.
+  The ghost held is meshed a few columns a frame from the moment the copy is chosen or turned
+  (`PlanView.prepare_copy`, asked by `BuildMode.update`), its body once a copy and turn, then only moved; its foot,
+  the levels of a ready blueprint's «down» blocks and the piles under them, again where the ground under the finger
+  asks for other piles, the foot before it shown meanwhile. It knows a copy by the dictionary itself, so what is
+  shown each frame must be the one `copy_turned` keeps, never one made anew: `Plans.founded`'s was, and no blueprint
+  with a foundation showed under the finger (2026-12-22; `save_test` `_held_blueprint`). What lies under the copy, its
+  piles and the red cells (`_found_at`: `Plans.piles`, `Plans.unfit`), is kept in the stroke and looked for again at
+  the next cell, and every `HELD_AGAIN_MS` while it stays.
   The copy tool's palette has tabs (decision 231, `BuildBar._show_copy_tabs`, `copy_tab`): the ready blueprints by
   kind (`Blueprints.KINDS`: «Жильё», «Хозяйство», «Мосты и вода», «Защита», «Двор»), then «Мои копии» (the copies kept
   as above); each tab shows a thing's icon (`COPY_TAB_ICONS`: door, workbench, boat, gate, lantern). Under a kind's tab the cells are its blueprints by level (`_show_ready`: the picture of the block it holds
   most of, its level of building top left, faded with a toast «Откроется на уровне стройки N» until opened,
   `ready_open`); one chosen (`choose_ready`, `ready_id`) is a copy (`copied` → `Plans.ready_copy`) laid as a copy is,
-  with its «down» blocks run to the ground in the ghost (`laid_at`, `Plans.founded`), and sent as `PLAN_BLUEPRINT` by
+  with its «down» blocks run to the ground in the ghost (`_found_at`, `Plans.piles`), and sent as `PLAN_BLUEPRINT` by
   its id. Its own buttons beside turn and mirror (`_show_ready_tools`): how many times a stretched one's middle is laid
   (`next_repeats`), a button a part it may swap showing that block (`next_swap`, `ready_swaps`), its furniture
   (`toggle_furnish`). A new level of building names the blueprints it opens in its notice (`level_up.gd`), and the
   knowledge book's card of the skill lists them by level (`KnowledgeBook.skill_opens`).
 - `src/client/input/work_mode.gd` — what the build and the farming modes share (both extend it): the hands remembered on entry and given back on `leave`, the palette of the bag under a filter, the eraser, `auto`; a mode adds its hooks (`_filters`, `_in_palette`, `_show`, `_left`).
+  The favourites of the bag («Избранное», `Settings.favourite`, [bag-vitals.md](../character/bag-vitals.md)) go first in
+  the palettes of both modes (`liked_first`; backlog 2з items 10 and 12), in the order they were marked, before what the
+  blueprint near needs and the rest, with a gold star on their cells. They are marked in the bag alone (`BagSwitches`),
+  the palettes have no way of their own (the user's pick of 2026-12-23; a hold on a cell, #1703's, is gone).
 - The build mode is a chain of parts (each calls only itself and the parts before it; callers preload
   `build_mode.gd`): `build_palette.gd` (constants, the shared state, the palette and what is chosen, the
   eyedropper, the shape, form, height and thickness, undo and redo) ← `build_need.gd` (what the blueprint near
@@ -123,8 +135,14 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `next_mode` — draw → erase → replace, a paint roller, no extra button so the panel stays one row on a phone; a
   stroke begins at the block or ghost under the finger, `_replace_stroke`, takes the box of the figure (a plane
   for «flatten»), lights the blocks it will mark, `replaced_cells`, and sends `PLAN` with the 9th flag;
-  the stroke (`start_stroke`, `show_stroke` — light cells will stand, red ones are inside blocks or over a
+  the stroke (`start_stroke`, `show_stroke` — light cells will stand, the figure's legs among them, the ground cut away
+  in the colour of digging ([plans.md](plans.md), «On a slope»), red ones are inside blocks or over a
   void, cells built of the chosen block already are neither (a stroke round an unfinished wall finishes it);
+  it is asked every frame under a finger, but the same figure is worked out again only every `HELD_AGAIN_MS`; over the
+  figure stands its size, `_tell_size` → `Hud.show_stroke_size` → `src/client/ui/stroke_size.gd` (backlog 2з item 11, the
+  user's ask of 2026-12-22): its sides as they lie on the screen and its height, red for one too big to draw, then its
+  block and how many it takes with its legs, red past what the bag and the chests near hold over what the blueprint near
+  needs already; clear of the finger and inside the screen;
   a stroke of walls — line, square, room, `Plans.ON_BASE` — begun on a wall, built, ghost (`start_hit`:
   `Controls.pick_planned`) or marked to be taken down, begins at its foot (`start_cell` → `Plans.stroke_base`,
   the user's ask of 2026-12-07); on the ground, a floor or a ceiling it begins on top, as a floor does anywhere; when erasing a box of the figure as high as set, red over the ghost in it and the blocks built it will mark
@@ -148,7 +166,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   a thing (everything that is placed: `Items.is_interior`) from the bag shows at once as the finger or the
   mouse presses over a surface (2026-11-26), hanging in the air (`Props.hold_new`, `_drag_new`) over the place
   aimed at (`Placed.put_spot`, as the server will look for it, turned best: a door or window in the plane of
-  its wall by the face pressed, `face_of`, furniture with its back to a wall; a door or a window aimed over a
+  its wall by the face pressed, `face_of`, furniture with its back to a wall, what hangs on a wall with its back to
+  the wall it comes to, `_hung_turn`, a ghost wall too; the latter is aimed past the cells of the crowns at the trunk
+  seen under them, `_aimed`, `Controls.pick`; a door or a window aimed over a
   wall's top, before its face or by it sticks to the nearest wall cell, `Placed._wall_near`, `WALL_SNAP` cells
   round, a floor's cell `FLOOR_FAR` farther (a door over a floor by a wall goes into the wall), a door down to
   the floor, and of the spots there with every column in the wall or in a gap (`_wall_cells`: never on the
@@ -187,7 +207,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   top or behind it), and once held `HOLD_MS` (or moved `_slop`, a
   `DRAG_SHARE` of the screen) a short buzz tells it is taken up (`Vibration` «lift»); a touch of a placed thing (found by
   the cells it fills under the finger, `Controls.placed_at`, not by a finger's radius on the screen as
-  gathering finds it: a tap beside a door does not take the door, 2026-11-26)
+  gathering finds it: a tap beside a door does not take the door, 2026-11-26; one hung on a tree's trunk by where it is
+  drawn, `Props.off_of`, and through the crown's cells, which hang lower than its leaves are drawn)
   takes it back after `DOUBLE_TAP_MS` (`_tap_wait`; a second tap within that time turns it a quarter where it stands; only in this mode); a thing that moves (`Placed.movable`: a station, a chest,
   furniture, a sign, a fireplace) held the same way hangs in the air (a stroke with `prop`: `drag` each frame
   — the model is held up `Props.LIFT` over the free place nearest the place under the finger, with the «lift»
@@ -218,12 +239,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   run out. The settings are kept with the player (`"build"`).
 - `src/client/input/farm_mode.gd` — farm mode (`game.farm`), made like build mode: entry from the bag
   («Garden» for seeds, a bush, a hoe, a can with water, a sickle) or from a panel cell with seeds or a bush;
-  the work (`Plans.WORKS`: till, sow, water, reap — the hand takes what it is done with), the figure (line or
-  square), draw/erase (the palette filters «All» / «Seeds» / «Bushes» are not shown yet), clear; a stroke on
-  the ground — `FARM`; the action button (`auto`; its word `button_name`: the work of the nearest mark — «Till», «Sow»,
-  «Water», «Reap» — or the chosen work, «Stop» while it works) does the marking nearby with the requests
-  `FARM_WORK` and releases when there is nothing to do now. The settings are kept with the player
-  (`"farm"`).
+  the work (`Plans.WORKS`: till, sow, water, reap — the hand takes what it is done with; to sow with no seeds chosen
+  yet, the first of the palette, a favourite when the bag has one), the figure (line or square), draw/erase (the
+  palette filters «All» / «Seeds» / «Bushes» are not shown yet), clear; a stroke on the ground — `FARM`; the action
+  button (`auto`; its word `button_name`: the work of the nearest mark — «Till», «Sow», «Water», «Reap» — or the chosen
+  work, «Stop» while it works) does the marking nearby with the requests `FARM_WORK` and releases when there is nothing
+  to do now. The settings are kept with the player (`"farm"`).
 - `src/client/ui/farm_bar.gd` — the farm mode's panel: inherits `build_bar.gd` (the same palette, `mode` — whose
   mode), its own row of buttons (`_make_panel`, `_show_panel`): work | figure, draw/erase | clear, «Work» (on PC
   only), exit.

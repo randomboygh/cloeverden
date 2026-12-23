@@ -13,6 +13,9 @@ const RemotePlaced := preload("res://src/client/net/remote_placed.gd")
 const RemoteClock := preload("res://src/client/net/remote_clock.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
+const RemoteActions := preload("res://src/client/net/remote_actions.gd")
+const Territory := preload("res://src/shared/game/territory.gd")
+const WorldText := preload("res://src/shared/world/world_text.gd")
 
 
 ## What the parts of _test_requests() share, set as they run.
@@ -48,16 +51,21 @@ func run() -> void:
 func _test_requests() -> void:
 	_test_requests_join()
 	_test_requests_input()
+	_test_requests_phenomena()
 	_test_requests_clock_pins()
 	_test_requests_input_layout()
 	_test_requests_dig()
 	_test_requests_craft()
+	_test_requests_album()
 	_test_requests_flush()
 	_test_requests_chest()
 	_test_requests_chest_moved()
 	_test_requests_chest_erased()
 	_test_requests_bag_in_bag()
 	_test_requests_chests_in_turn()
+	_test_requests_ordinary_chests()
+	_test_requests_spread()
+	_test_requests_station()
 	_test_requests_reach()
 	_test_requests_chat()
 	_test_requests_bed()
@@ -68,7 +76,11 @@ func _test_requests() -> void:
 	_test_requests_plan_history()
 	_test_requests_animal()
 	_test_requests_far_animal()
+	_test_requests_tame()
+	_test_requests_tend()
+	_test_requests_whistle()
 	_test_requests_throw()
+	_test_requests_ball()
 	_test_requests_respawn()
 	_test_requests_nag()
 	_test_requests_repeat()
@@ -172,6 +184,27 @@ func _test_requests_clock_pins() -> void:
 		"the copy takes the season of its first snapshot quietly and tells the next one")
 
 
+## The rare phenomena that run: told with the first flush and at each change, taken by the copy of the clock, whose own
+## time moves them on; the playtest page's pick is a cheat.
+func _test_requests_phenomena() -> void:
+	_check(events.has([Protocol.PHENOMENA, [[]]]) and clock.calendar.running.is_empty(), "one who comes in is told of the phenomena, none running now")
+	events.clear()
+	var ends := [0]
+	clock.calendar.changed.connect(func() -> void: ends[0] += 1)
+	s.clock.calendar.pin = "biomes:poppy_bloom"
+	s.clock.look_at_calendar()
+	host.flush(net)
+	host.flush(net)
+	var told: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.PHENOMENA)
+	_check(told == [[Protocol.PHENOMENA, [[["biomes:poppy_bloom", -1.0]]]]], "one that began is told once: %s" % [told])
+	_check(clock.calendar.runs("biomes:poppy_bloom") and clock.calendar.bloom(clock) == 1.0 and ends[0] == 1
+		and s.world.phenomena.size() == 1, "the copy has it at its height, the world its flowers")
+	s.clock.calendar.pin = ""
+	s.clock.look_at_calendar()
+	host.flush(net)
+	_check(clock.calendar.running.is_empty() and ends[0] == 2 and s.world.phenomena.is_empty(), "and its end")
+
+
 func _test_requests_input_layout() -> void:
 	# INPUT's layout is kept in three places (Mirror, Player.take_input, server_test):
 	# one of Protocol.INPUT_SIZE in Mirror's types is taken, a short one is not.
@@ -204,6 +237,39 @@ func _test_requests_dig() -> void:
 		"the bytes both ways are counted (%d sent, %d received)" % [net.sent_bytes, net.received_bytes])
 	_check(net.request(Protocol.EAT, ["x"]).value == null and net.request(Protocol.DIG, [Vector3i.ZERO]).value == null
 		and net.request("nothing", []).value == null, "a request that does not fit is answered null and does nothing")
+
+
+## The album of collectible cards: a deed's part is told with what came, the cards are put together, taken into the bag
+## and back by requests, each answered after the album's copy was told of it.
+func _test_requests_album() -> void:
+	events.clear()
+	s.deeds.deed(a, "near", "animals:bear")
+	s.tick(0.1)
+	host.flush(net)
+	var told: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.ALBUM)
+	_check(told.size() == 1 and told[0][1][1].get("core:bear", [0])[0] == 2 and ["core:bear", 2] in told[0][1][3],
+		"a deed's parts are told with the card and how many came: %s" % [told])
+	a.album.add_parts("core:bear", 11, 0)
+	a.album.add_wild()
+	events.clear()
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear", 0]).value == 3 and a.album.count("core:bear", 0) == 3,
+		"all the sketches there are parts for are put together at once")
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear", 1]).value == 1 and net.request(Protocol.ALBUM_MAKE, ["core:bear", 1]).value == 0,
+		"three of them are a copper card, and no more")
+	_check(net.request(Protocol.ALBUM_WILD, ["core:bear"]).value == true and a.album.parts("core:bear") == 2
+		and net.request(Protocol.ALBUM_WILD, ["core:bear"]).value == false, "a part that fits any card is added, while there is one")
+	told = events.filter(func(e: Array) -> bool: return e[0] == Protocol.ALBUM)
+	_check(not told.is_empty() and told[-1][1][1].get("core:bear") == a.album.of("core:bear") and told[-1][1][2] == a.album.wild
+		and not told[-1][1][0], "what changed is told, not the whole album: %s" % [told])
+	_check(net.request(Protocol.ALBUM_TAKE, ["core:bear", 1]).value == true and a.inventory.count("core:card") == 1
+		and a.album.count("core:bear", 1) == 0, "a card goes into the bag as a thing")
+	var at: int = range(a.inventory.slots.size()).filter(func(i: int) -> bool:
+		return a.inventory.slots[i] != null and a.inventory.slots[i][0] == "core:card")[0]
+	_check(net.request(Protocol.ALBUM_PUT, [at]).value == true and a.inventory.count("core:card") == 0
+		and a.album.count("core:bear", 1) == 1, "and back into the album")
+	_check(net.request(Protocol.ALBUM_MAKE, ["core:bear"]).value == null and net.request(Protocol.ALBUM_TAKE, [1, 1]).value == null
+		and net.request(Protocol.ALBUM_PUT, ["x"]).value == null and net.request(Protocol.ALBUM_WILD, [["core:bear"]]).value == null,
+		"a request about the album that does not fit is answered null")
 
 
 func _test_requests_craft() -> void:
@@ -275,7 +341,7 @@ func _test_requests_chest_moved() -> void:
 	_check(net.request(Protocol.PROP_MOVE, [cell, moved_to, 0]).value == true and placed.at(cell).is_empty()
 		and placed.at(moved_to).items.count("resources:stone") == 1, "a chest is moved, partly onto its own cells, with what it holds")
 	host.flush(net)
-	_check(events.has([Protocol.PROP_GONE, [cell]]) and copy.at(cell).is_empty() and copy.at(moved_to).items.count("resources:stone") == 1
+	_check(events.has([Protocol.PROP_GONE, [cell, "tools:chest"]]) and copy.at(cell).is_empty() and copy.at(moved_to).items.count("resources:stone") == 1
 		and not w.blockers.has(cell) and w.blockers.has(moved_to + Vector3i(1, 0, 1)), "and the copy has it there, its cells with it")
 	_check(net.request(Protocol.PROP_MOVE, [moved_to, cell, 1]).value == true and placed.at(cell).turn == 1
 		and placed.at(cell).items.count("resources:stone") == 1, "moved back, turned a quarter")
@@ -355,6 +421,240 @@ func _test_requests_chests_in_turn() -> void:
 	placed._remove(placed.at(far_cell))
 
 
+func _test_requests_ordinary_chests() -> void:
+	# Only into ordinary chests (Items.is_chest, decision 236): what a player moves into a chest never goes on into
+	# a box for travellers, a station that works by itself, a fermenting barrel, a hive or a trap standing near.
+	var stone := "resources:stone"
+	var size: int = Inventory.Items.stack_size(stone)
+	var inv = a.inventory
+	var kept: Dictionary = inv.to_dict()
+	inv.gear = {}
+	inv.slots.fill(null)
+	var first = placed.at(cell).items
+	var cells := {}
+	for id: String in ["tools:travel_box", "tools:drying_rack", "plants:fermenting_barrel", "plants:log_hive", "tools:trap", "tools:snare"]:
+		var c := Vector3i(3 + 3 * (cells.size() % 3), 2, 4 + 9 * (cells.size() / 3))
+		placed.put(id, c).items.add(stone, 1)
+		cells[id] = c
+	var near: Array = placed.chests_near(a.position + Vector3(0.0, 0.5, 0.0), 6.5, a)
+	_check(cells.values().all(func(c: Vector3i) -> bool: return near.has(placed.at(c).items)) and near.has(first),
+		"all of them stand within the hand's reach, beside the chest")
+	var untouched := func() -> bool:
+		return cells.values().all(func(c: Vector3i) -> bool: return placed.at(c).items.count(stone) == 1)
+	inv.add(stone, 5)
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, cell]).value == 5 and first.count(stone) == 5 and untouched.call(),
+		"a stack goes into the chest chosen, not onto the same stack in a store of another kind near")
+	first.add(stone, first.room_for(stone))
+	inv.add(stone, size + 1)
+	_check(net.request(Protocol.BAG_ALL, [null, cell, 0]).value == 0 and inv.count(stone) == size + 1 and untouched.call(),
+		"with the chest full nothing goes into them either: the chest is full")
+	var spare := Vector3i(12, 2, 4)
+	var cupboard = placed.put("tools:cupboard", spare).items
+	_check(net.request(Protocol.BAG_ALL, [null, cell, 0]).value == size + 1 and cupboard.count(stone) == size + 1 and untouched.call(),
+		"a cupboard near is an ordinary chest: it takes the rest")
+	# A store the player chose himself takes what he puts in, the chests near with the same stack notwithstanding (a bait
+	# into a trap, a gift into the box); only what it has no room for goes on into them.
+	var fiber := "resources:fiber"
+	var box: Vector3i = cells["tools:travel_box"]
+	var snare = placed.at(cells["tools:snare"]).items
+	cupboard.add(fiber, 1)
+	inv.add(fiber, 4)
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, box]).value == 4 and placed.at(box).items.count(fiber) == 4 and cupboard.count(fiber) == 1,
+		"the box chosen takes a stack, not the cupboard that has the same: %s" % [cupboard.slots])
+	inv.add(fiber, 4)
+	_check(net.request(Protocol.BAG_ALL, [null, box, 0]).value == 4 and placed.at(box).items.count(fiber) == 8 and cupboard.count(fiber) == 1,
+		"and all of the bag")
+	inv.add(stone, size)
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, cells["tools:snare"]]).value == size and snare.count(stone) == size
+		and cupboard.count(stone) == size + 2, "what a snare has no room for goes on into a chest near")
+	inv.from_dict(kept)
+	first.remove(stone, first.count(stone))
+	for c: Vector3i in cells.values() + [spare]:
+		placed._remove(placed.at(c))
+
+
+func _test_requests_spread() -> void:
+	# The bag spread over the chests near (decision 236): each stack into the nearest ordinary chest where the same thing
+	# lies already, onto its stacks and then into its free slots, the rest into the next that has it; what has no like near
+	# to things of its kind, else into the nearest. The slots before the one asked, the tools and the favourites stay.
+	var stone := "resources:stone"
+	var fiber := "resources:fiber"
+	var clay := "resources:clay"
+	var berry := "plants:raspberry"
+	var size: int = Inventory.Items.stack_size(stone)
+	var row: int = Inventory.HOTBAR
+	var inv = a.inventory
+	var kept: Dictionary = inv.to_dict()
+	inv.gear = {}
+	inv.slots.fill(null)
+	var second_cell := Vector3i(7, 2, 10)
+	var box_cell := Vector3i(3, 2, 4)
+	var far_cell := Vector3i(28, 2, 28)
+	placed.put("tools:chest", second_cell)
+	var box = placed.put("tools:travel_box", box_cell).items
+	var far = placed.put("tools:chest", far_cell).items
+	var near: Array = placed.stores_near(a.position + Vector3(0.0, 0.5, 0.0), 6.5, a, true)
+	_check(near.size() == 2, "two ordinary chests stand within the hand's reach: %d" % near.size())
+	var one = near[0].items
+	var two = near[1].items
+	one.add(fiber, 1)
+	two.add(stone, 3)
+	box.add(berry, 1)
+	far.add(berry, 1)
+	inv.slots[0] = [stone, 4]
+	inv.slots[row] = [stone, 5]
+	inv.slots[row + 1] = [clay, 2]
+	inv.slots[row + 2] = [berry, 2]
+	var r: Variant = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
+	_check(r is Array and r[0].get(stone) == 5 and two.count(stone) == 8 and one.count(stone) == 0 and inv.slots[row] == null,
+		"a stack goes where the same thing lies, past a nearer chest that has none: %s" % [r])
+	_check(r == [{stone: 5, clay: 2, berry: 2}, []] and two.count(clay) == 2 and one.count(berry) == 2,
+		"what has no like goes to things of its kind, clay to the stone, and with none of those near into the nearest: %s" % [r])
+	_check(inv.slots[0] == [stone, 4] and box.count(berry) == 1 and far.count(berry) == 1,
+		"the hotbar row stays, and a store of another kind or a chest out of reach gets nothing, though the same lies there")
+	_check(inv.going(row).is_empty() and not inv.going(0).is_empty()
+		and net.request(Protocol.BAG_SPREAD, [row, [], false]).value == [{}, []], "nothing is left to spread but the row")
+	# Of two chests that have it the nearest takes it, its free slots before the other's stack.
+	one.add(stone, 1)
+	inv.slots[row] = [stone, size]
+	r = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
+	_check(r == [{stone: size}, []] and one.count(stone) == size + 1 and two.count(stone) == 8,
+		"the nearest chest that has it takes all it has room for: %s" % [one.slots])
+	one.add(fiber, one.room_for(fiber))
+	inv.slots[row] = [stone, size]
+	r = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
+	_check(r == [{stone: size}, []] and one.count(stone) == 2 * size and two.count(stone) == 9,
+		"what it has no room for goes into the next that has it: %s" % [r])
+	two.add(fiber, two.room_for(fiber))
+	inv.slots[row] = [stone, size]
+	inv.slots[row + 3] = [stone, 2]
+	inv.slots[row + 4] = ["materials:planks", 1]
+	r = net.request(Protocol.BAG_SPREAD, [row, [], false]).value
+	_check(r == [{stone: size - 9}, [stone, "materials:planks"]] and inv.slots[row] == [stone, 9] and inv.slots[row + 3] == [stone, 2],
+		"with every chest near full the rest stays and is told: %s" % [r])
+	# Tools, favourites and a bag with things in it stay; an empty bag is a thing like any other.
+	for c in [one, two]:
+		c.slots.fill(null)
+	inv.slots.fill(null)
+	var axe := "tools:iron_axe"
+	var compass := "tools:compass"
+	var basket := "tools:wicker_bag"
+	for id: String in [axe, compass, basket]:
+		one.add(id, 1)
+		inv.add(id, 1)
+	inv.add(basket, 1)
+	var full: int = inv.slots.rfind([basket, 1])
+	var inside = inv.open(full)
+	inside.add(stone, 1)
+	inv.close(full, inside)
+	r = net.request(Protocol.BAG_SPREAD, [0, [compass], false]).value
+	_check(r == [{basket: 1}, []] and inv.count(axe) == 1 and inv.count(compass) == 1 and one.count(basket) == 2 and inv.contents(full) != null,
+		"a tool, a favourite and a bag with things in it stay, an empty bag goes: %s, %s" % [r, inv.slots])
+	_check(net.request(Protocol.BAG_SPREAD, [0, [], false]).value == [{compass: 1}, []] and inv.count(axe) == 1 and one.count(compass) == 2,
+		"no favourite any more, it goes")
+	# With the lock off the tools go too (the user's pick 2026-12-22), a favourite among them only when it is none.
+	inv.add("tools:stone_axe", 1)
+	one.add("tools:stone_axe", 1)
+	_check(net.request(Protocol.BAG_SPREAD, [0, ["tools:stone_axe"], true]).value == [{axe: 1}, []] and inv.count("tools:stone_axe") == 1
+		and one.count(axe) == 2 and inv.contents(full) != null, "asked with the tools an axe goes to its like, one of the favourites stays")
+	# «Всё в сундук» leaves the favourites too, whatever slot they are in.
+	inv.add(stone, 4)
+	_check(net.request(Protocol.BAG_ALL, [null, second_cell, 0, ["tools:stone_axe", basket]]).value == 4 and inv.count("tools:stone_axe") == 1
+		and inv.count(basket) == 1 and inv.count(stone) == 0, "all into the chest leaves the favourites in the bag: %s" % [inv.slots])
+	_check(net.request(Protocol.BAG_ALL, [null, second_cell, 0, []]).value == 1 and inv.count("tools:stone_axe") == 0,
+		"with no favourites told it takes them as any other")
+	# A store named (the button of its strip in the bag window) gets its like alone, a nearer chest or not; a bag lying in
+	# the bag is one too, named by its slot.
+	for c in [one, two]:
+		c.slots.fill(null)
+		c.add(fiber, 1)
+	inv.slots.fill(null)
+	inv.slots[row] = [fiber, 4]
+	inv.slots[row + 1] = [stone, 2]
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], false, near[1].cell]).value == [{fiber: 4}, []] and two.count(fiber) == 5 and one.count(fiber) == 1
+		and inv.slots[row + 1] == [stone, 2], "into the store named alone goes only what lies there: %s, %s" % [one.slots, two.slots])
+	var packed := Inventory.new(4)
+	packed.add(fiber, 1)
+	inv.slots[0] = Inventory.stack(basket, 1, 0, packed.to_dict())
+	inv.slots[row] = [fiber, 2]
+	inv.slots[row + 1] = [stone, 2]
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], true, 0]).value == [{fiber: 2}, []] and inv.open(0).count(fiber) == 3
+		and inv.slots[row] == null and inv.slots[row + 1] == [stone, 2] and one.count(fiber) == 1,
+		"and into a bag lying in the bag: %s" % [inv.slots])
+	_check(net.request(Protocol.BAG_SPREAD, [row, [], true, far_cell]).value == null and inv.slots[row + 1] == [stone, 2], "one out of reach is none")
+	inv.from_dict(kept)
+	for c in [one, two]:
+		c.slots.fill(null)
+	for c: Vector3i in [second_cell, box_cell, far_cell]:
+		placed._remove(placed.at(c))
+
+
+func _test_requests_station() -> void:
+	# What is laid into a kiln by any way into a chest turns there into what is made of it (StationLoads): what is made of
+	# it may be changed, it is taken back, and one lying in the bag takes nothing in.
+	var clay := "resources:clay"
+	var stone := "resources:stone"
+	var inv = a.inventory
+	var kept: Dictionary = inv.to_dict()
+	var skills: Dictionary = a.skills.to_dict()
+	a.skills.gain("craft", 5000.0)
+	a.skills.gain("build", 5000.0)
+	inv.gear = {}
+	inv.slots.fill(null)
+	var cell := Vector3i(7, 2, 10)
+	var kiln = placed.put("tools:kiln", cell, {"fuel": 500.0})
+	var there = kiln.items
+	inv.slots[0] = [clay, 6]
+	inv.slots[1] = [clay, 4]
+	inv.slots[2] = [stone, 3]
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, cell]).value == 6 and there.made_of(0) == ["materials:brick", 6] and inv.slots[0] == null,
+		"clay moved into the kiln is work there: %s" % [there.works])
+	_check(net.request(Protocol.BAG_PUT, [null, 1, cell, 3]).value == true and there.made_of(3) == ["materials:brick", 4] and inv.slots[1] == null,
+		"put into a slot of its own it is one more")
+	_check(net.request(Protocol.BAG_MOVE, [null, 2, cell]).value == 0 and net.request(Protocol.BAG_ALL, [null, cell, 0, []]).value == 0
+		and net.request(Protocol.BAG_SPREAD, [0, [], false, cell]).value == [{}, []] and inv.slots[2] == [stone, 3] and there.count(stone) == 0,
+		"a stone does not go in, by itself, with all of the bag or to its like")
+	_check(net.request(Protocol.WORK_TURN, [cell, 3, "materials:roof_tiles"]).value == true and there.made_of(3) == ["materials:roof_tiles", 4]
+		and there.made_of(0) == ["materials:brick", 6], "the clay of one slot is made into tiles instead: %s" % [there.works])
+	_check(net.request(Protocol.BAG_PUT, [cell, 0, cell, 5]).value == true and there.made_of(5) == ["materials:brick", 6] and there.slots[0] == null,
+		"the work goes into another slot of the kiln")
+	_check(net.request(Protocol.BAG_DESTROY, [cell, 5]).value == null and there.works.has(5), "and is not thrown away there")
+	_check(net.request(Protocol.BAG_MOVE, [cell, 5, null]).value == 6 and inv.count(clay) == 6 and not there.works.has(5),
+		"it is taken back as it was laid in")
+	inv.slots[4] = Inventory.stack("tools:kiln", 1, 0, there.to_dict())
+	inv.slots[0] = [clay, 6]
+	_check(net.request(Protocol.BAG_MOVE, [null, 0, 4]).value == 0 and net.request(Protocol.BAG_PUT, [null, 0, 4, 1]).value == false
+		and net.request(Protocol.BAG_ALL, [null, 4, 0, []]).value == 0 and net.request(Protocol.BAG_SPREAD, [0, [], false, 4]).value == [{}, []]
+		and inv.slots[0] == [clay, 6], "a kiln lying in the bag takes nothing in")
+	_check(net.request(Protocol.WORK_TURN, [4, 3, "tools:brick"]).value == null and net.request(Protocol.BAG_MOVE, [4, 3, null]).value == 4
+		and inv.count(clay) == 10 and inv.open(4).works.is_empty(), "what is in it only comes out: %s" % [inv.slots])
+	# What is ready goes where there is room, not in the place of another thing, which would lie in the kiln raw.
+	var brick := "materials:brick"
+	there.slots[2] = [brick, 5]
+	inv.slots.fill(null)
+	inv.slots[2] = [stone, 3]
+	_check(net.request(Protocol.BAG_PUT, [cell, 2, null, 2]).value == true and inv.slots[2] == [stone, 3] and inv.count(brick) == 5 and there.slots[2] == null,
+		"bricks dragged from the kiln onto stones lie beside them: %s" % [inv.slots])
+	there.slots[2] = [brick, 5]
+	for i in inv.slots.size():
+		inv.slots[i] = [stone, 3]
+	_check(net.request(Protocol.BAG_PUT, [cell, 2, null, 2]).value == false and there.slots[2] == [brick, 5] and there.count(stone) == 0,
+		"and stay in it with the bag full")
+	# The points of one who was away are given once: the save is told they were.
+	var text := WorldText.new()
+	there.finished = [[a.id, "tools:brick", 2], [99, "tools:brick", 3]]
+	there.changed.emit()
+	var owed := '[%d,"tools:brick",2]' % a.id
+	var before: String = text.texts_of({}, placed).placed
+	s._pay_makers(kiln)
+	var after: String = text.texts_of({}, placed).placed
+	_check(before.contains(owed) and not after.contains(owed) and after.contains('[99,"tools:brick",3]') and there.finished.size() == 1,
+		"who has had the points is owed none in the save, one away still is: %s" % [there.finished])
+	placed._remove(kiln)
+	inv.from_dict(kept)
+	a.skills.from_dict(skills)
+
+
 func _test_requests_reach() -> void:
 	# Out of the hand's reach (С6): a chest, a thing on the ground, a bush are as none.
 	var far_cell := Vector3i(28, 2, 28)
@@ -391,7 +691,7 @@ func _test_requests_chat() -> void:
 		"a chest is not lit or destroyed")
 	_check(net.request(Protocol.PROP_TAKE, [cell]).value == true and placed.things.is_empty()
 		and a.inventory.count("tools:chest") == 1, "a thing placed is taken up by its cell")
-	_check(events.has([Protocol.PROP_GONE, [cell]]) and copy.things.is_empty() and copy.chest_items == null
+	_check(events.has([Protocol.PROP_GONE, [cell, "tools:chest"]]) and copy.things.is_empty() and copy.chest_items == null
 		and not w.blockers.has(cell), "and leaves the copy")
 
 
@@ -469,7 +769,8 @@ func _test_requests_fire() -> void:
 	placed.put_out(fire)
 	host.flush(net)
 	var start: float = Items.get_item(Placed.CAMPFIRE).fuel_start
-	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start}]])
+	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start, "set_day": fire.set_day,
+			"items": fire.items.to_dict()}]])
 		and events.has([Protocol.PROP_LIT, [fire_cell, false]]) and not copy.at(fire_cell).lit,
 		"a fire put out is told to the copy")
 	events.clear()
@@ -479,6 +780,19 @@ func _test_requests_fire() -> void:
 	host.flush(net)
 	_check(events.has([Protocol.PROP_FUEL, [fire_cell, fire.fuel]]) and is_equal_approx(copy.at(fire_cell).fuel, fire.fuel)
 		and copy.at(fire_cell).lit, "a fire lit again and burning down is told to the copy with what it has left")
+	# A stove whose stone takes the heat in (`keeps_heat`) tells it beside the fuel, burning and cooling.
+	var stove := placed.put("tools:soapstone_stove", fire_cell + Vector3i(4, 0, 0), {"lit": true, "fuel": 500.0})
+	placed.step(Placed.FUEL_TELL * 2.0)
+	host.flush(net)
+	var warm: float = stove.warm
+	_check(warm > 0.0 and is_equal_approx(copy.at(stove.cell).warm, warm), "the stone of a stove burning is told to the copy: %.0f" % warm)
+	placed.put_out(stove)
+	placed.step(Placed.FUEL_TELL)
+	host.flush(net)
+	_check(stove.warm < warm and is_equal_approx(copy.at(stove.cell).warm, stove.warm) and not copy.at(stove.cell).lit
+		and is_equal_approx(Placed.stone_warmth(copy.at(stove.cell)), Placed.stone_warmth(stove)), "and as it cools with the fire out")
+	placed.fall_apart(stove)
+	host.flush(net)
 	events.clear()
 
 
@@ -536,6 +850,17 @@ func _test_requests_blueprint() -> void:
 	_check(events.any(func(e: Array) -> bool: return e[0] == Protocol.PLAN_CELLS and e[1][0].size() == 2),
 		"and its ghost is told to the client")
 	_check(net.request(Protocol.PLAN_UNDO, []).value == 2 and s.plans.cells.is_empty(), "and undone in one step")
+	_check(net.request(Protocol.PLAN_COPY, [g0 + Vector3i.DOWN, packed[0], packed[1], packed[2], false, true]).value == 2
+		and s.plans.cells.has(g0 + Vector3i.DOWN) and net.request(Protocol.PLAN_UNDO, []).value == 2,
+		"one with its floor in the ground is laid a level lower")
+	# A double window on the west edge of a copy, set from the west: its north-west cell lies west of the copy.
+	var window := Plans.pack({"blocks": [], "things": [["tools:window_2x2", Vector3i(-1, 0, 0), 1, []]]})
+	_check(net.request(Protocol.PLAN_COPY, [g0, window[0], window[1], window[2], false, false]).value == 1
+		and s.plans.thing_at(g0).get("item") == "tools:window_2x2" and s.plans.thing_at(g0 + Vector3i(0, 1, 1)).get("turn") == 1,
+		"a copy whose window fills its west edge is laid through the server")
+	host.flush(net)
+	_check(net.request(Protocol.PLAN_UNDO, []).value == 1 and s.plans.things.is_empty(), "and undone")
+	host.flush(net)
 	# A thing set down by the blueprint (the user's picks, 2026-11-26): its ghost is told, turned, taken off.
 	a.inventory.add("tools:stool", 1)
 	events.clear()
@@ -620,6 +945,158 @@ func _test_requests_far_animal() -> void:
 	host.flush(net)
 
 
+## Whose a tame animal is and how it is kept reaches the client with it and as it changes (Protocol.TAME),
+## one far away once it comes near; the client's rules name by it what the action button would do.
+func _test_requests_tame() -> void:
+	host.link._tames_sent = -1.0
+	var hare = s.wildlife.release("animals:rabbit", at + Vector3(0.6, 0.0, 0.0), a.id)
+	hare.owner_name = "Host"
+	host.flush(net)
+	var mine = wild.by_id(hare.id)
+	_check(mine != null and mine.owner == a.id and mine.owner_name == "Host" and not mine.waits and mine.food == 7 and mine.water == -1
+		and mine.wants == "" and not mine.stroked and mine.broods == -1 and mine.dies == -1, "an owner's animal let out is told as theirs, following, fed")
+	var land := OneOwner.new(a.id)
+	var asked := RemoteActions.new(w, clock, s.rules)
+	asked.wildlife = wild
+	asked.land = land
+	var who := Who.new()
+	who.position = at
+	who.facing = Vector2i(1, 0)
+	_check(asked.tend_kind(who) == "stroke" and s.actions.tend_kind(a) == asked.tend_kind(who), "the client's rules offer to stroke it, as the server's do")
+	events.clear()
+	hare.food = 0.0
+	s.yard.stroke(hare)
+	hare.stay = hare.pos
+	s.yard.tell(hare)
+	host.link._tames_sent = -1.0
+	host.flush(net)
+	_check(events.filter(func(e: Array) -> bool: return e[0] == Protocol.TAME).size() == 1 and mine.food == 0 and mine.wants == "food" and mine.stroked and mine.waits,
+		"stroked, told to stay, hungry: all of it in one event")
+	_check(asked.tend_kind(who) == "follow", "then the button calls it")
+	hare.shorn_at = clock.now() - 100.0
+	s.yard.tell(hare)
+	host.link._tames_sent = -1.0
+	host.flush(net)
+	who.item = "tools:flint_knife"
+	_check(mine.gives == 10 and asked.tend_kind(who) == "shear", "and a knife shears it once its fluff has grown")
+	who.item = ""
+	land.id = a.id + 1
+	_check(asked.tend_kind(who) == "", "another's animal is offered nothing")
+	land.copy.take_claims([[1, WorldActions._cell_at(hare.pos), a.id, "Host", [0, 1 << Territory.ACTIONS.find("animals")], 0]])
+	land.copy.take_squares([[Territory.square_of(WorldActions._cell_at(hare.pos)), 1]], true)
+	mine.stroked = false
+	_check(asked.tend_kind(who) == "stroke", "but on its owner's land, where they let others touch the animals")
+	# Far away it is told nothing, till it comes near.
+	events.clear()
+	hare.pos += Vector3((Session.reach_for(a.view_half) + 3) * WorldData.CHUNK * WorldData.CELL, 0.0, 0.0)
+	s.yard.feed(hare)
+	host.link._tames_sent = -1.0
+	host.flush(net)
+	_check(not events.any(func(e: Array) -> bool: return e[0] == Protocol.TAME), "one far away is not told")
+	hare.pos = at + Vector3(0.6, 0.0, 0.0)
+	host.link._tames_sent = -1.0
+	host.flush(net)
+	_check(mine.food == 7 and mine.wants == "", "and is told how it is once near")
+	hare.rough = true
+	hare.brood = Vector3i(1, 2, 3)
+	hare.brooded = 1.0
+	var roost: String = AiRules.SPECIES["animals:rabbit"].roost
+	AiRules.SPECIES["animals:rabbit"].roost = "coop"
+	s.yard.tell(hare)
+	host.link._tames_sent = -1.0
+	host.flush(net)
+	AiRules.SPECIES["animals:rabbit"].roost = roost
+	_check(mine.wants == "roof" and mine.broods == 5, "that it slept in the open, and how far its eggs are")
+	wild.take_tame([hare.id, 5, "x", true, [1, 2, 3, 4, 5, 6, 7]])
+	wild.take_tame([hare.id, 5, "x", true, [1, 2, "", true, 5, -1]])
+	wild.take_tame([hare.id, "5"])
+	_check(mine.owner == a.id and mine.food == 7, "an event of another shape changes nothing")
+	s.wildlife._remove(hare)
+	host.flush(net)
+	events.clear()
+
+
+## A tame animal asked by its card (Protocol.TEND): stroked, told to stay and to follow from afar, taken alive into
+## the bag and let out as it was; not one out of reach, a wild one, or another's.
+func _test_requests_tend() -> void:
+	var hare = s.wildlife.release("animals:rabbit", at + Vector3(0.6, 0.0, 0.0), a.id)
+	hare.food = 0.4
+	_check(net.request(Protocol.TEND, [hare.id, "stroke"]).value.has("swing") and s.yard.pace_of(hare) > 1.0, "stroked through the server")
+	_check(net.request(Protocol.TEND, [hare.id, "stroke"]).value == {}, "once a day")
+	var food: String = AiRules.SPECIES["animals:rabbit"].tame_food[0]
+	var held: Array = a.hands.duplicate()
+	a.inventory.add(food, 1)
+	a.hands = [food, ""]
+	a.active = 0
+	_check(net.request(Protocol.TEND, [hare.id, "hand"]).value.has("swing") and hare.food > 0.4 and a.inventory.count(food) == 0, "fed with what the hand holds")
+	a.hands = ["", ""]
+	_check(net.request(Protocol.TEND, [hare.id, "hand"]).value == {}, "with nothing in it nothing is given")
+	a.hands = held
+	hare.food = 0.4
+	hare.pos = at + Vector3(6.0, 0.0, 0.0)
+	_check(net.request(Protocol.TEND, [hare.id, "stay"]).value.has("swing") and hare.stay == hare.pos, "told to stay from afar")
+	_check(net.request(Protocol.TEND, [hare.id, "follow"]).value.has("swing") and not hare.stay.is_finite(), "and called")
+	_check(net.request(Protocol.TEND, [hare.id, "take"]).value == {} and not hare.gone, "but not taken up by the hand from there")
+	hare.pos = at + Vector3(0.6, 0.0, 0.0)
+	hare.owner = a.id + 1
+	_check(net.request(Protocol.TEND, [hare.id, "follow"]).value == {} and net.request(Protocol.TEND, [hare.id, "take"]).value == {}
+		and net.request(Protocol.TEND, [hare.id, "stroke"]).value == {} and not hare.gone and not hare.stay.is_finite(), "another's does nothing for them")
+	hare.owner = -1
+	_check(net.request(Protocol.TEND, [hare.id, "take"]).value == {} and not hare.gone, "nor does a wild one")
+	hare.owner = a.id
+	hare.good = 2.5
+	_check(net.request(Protocol.TEND, [hare.id, "eat"]).value == {} and net.request(Protocol.TEND, [999999, "take"]).value == {},
+		"asked something unknown or of none there is, nothing is done")
+	_check(net.request(Protocol.TEND, [str(hare.id), "take"]).value == null, "nor by a request of another shape")
+	_check(net.request(Protocol.TEND, [hare.id, "take"]).value.has("swing") and hare.gone and a.inventory.count("tools:live_rabbit") == 1, "taken alive into the bag")
+	var hands: Array = a.hands.duplicate()
+	a.hands = ["tools:live_rabbit", ""]
+	a.active = 0
+	_check(net.request(Protocol.FRONT, [40]).value.has("swing") and a.inventory.count("tools:live_rabbit") == 0, "and let out of it")
+	var out = s.wildlife.animals[-1]
+	_check(out.owner == a.id and is_equal_approx(out.food, 0.4) and is_equal_approx(out.good, 2.5), "as hungry as it went in, as far as it had grown (%.2f, %.2f)" % [out.food, out.good])
+	a.hands = hands
+	s.wildlife._remove(out)
+	host.flush(net)
+	events.clear()
+
+
+## A whistle (Protocol.GESTURE) calls the player's own animals through the server, once in the time it takes, and is seen
+## and heard by the others as any gesture; another's animals do not heed it.
+func _test_requests_whistle() -> void:
+	var hare = s.wildlife.release("animals:rabbit", at + Vector3(8.0, 0.0, 0.0), a.id)
+	hare.stay = hare.pos
+	var theirs = s.wildlife.release("animals:rabbit", at + Vector3(0.6, 0.0, 0.6), a.id + 1)
+	theirs.stay = theirs.pos
+	_check(net.request(Protocol.GESTURE, ["wave"]).value == true and hare.stay.is_finite(), "a wave calls no one")
+	_check(net.request(Protocol.GESTURE, ["whistle"]).value == true and a.gesture == "whistle" and not hare.stay.is_finite()
+		and theirs.stay == theirs.pos, "a whistle calls one's own")
+	hare.pos = at + Vector3(1.0, 0.0, 0.0)
+	_check(net.request(Protocol.GESTURE, ["whistle"]).value == true and not hare.stay.is_finite(), "another within its time does nothing")
+	a.whistling_until = 0.0
+	_check(net.request(Protocol.GESTURE, ["whistle"]).value == true and hare.stay == hare.pos, "the next leaves it here")
+	net.request(Protocol.GESTURE, [""])
+	s.wildlife._remove(hare)
+	s.wildlife._remove(theirs)
+	host.flush(net)
+	events.clear()
+
+
+## What Land tells RemoteActions: one player's land and animals are theirs.
+class OneOwner:
+	var id := 0
+	var copy := Territory.new()
+
+	func _init(who: int) -> void:
+		id = who
+
+	func me() -> int:
+		return id
+
+	func mine(by: int) -> bool:
+		return by == id
+
+
 func _test_requests_throw() -> void:
 	events.clear()
 	events.clear()
@@ -628,6 +1105,41 @@ func _test_requests_throw() -> void:
 	_check(a.inventory.count("resources:stone") == 0 and events.any(func(e: Array) -> bool: return e[0] == Protocol.DROPS and e[1] == [Vector2i(0, 0)])
 		and events.any(func(e: Array) -> bool: return e[0] == Protocol.YOU and e[1].held_back == [at]),
 		"a thing thrown away lies in the chunk the event names, and the bag holds back from it")
+
+
+## Whoever runs into a ball kicks it (Balls, a step of the session): the client is told once where it lay and how it goes
+## off, rolls it by itself (BallView), and once it lies still is told where.
+func _test_requests_ball() -> void:
+	var was: Vector3 = a.at
+	var lay := Vector3i(12, 2, 27)
+	# A ball rolls only over land made whole.
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	placed.put("tools:rubber_ball", lay)
+	host.flush(net)
+	_check(copy.at(lay).get("item", "") == "tools:rubber_ball", "a ball lies there for the client too")
+	events.clear()
+	for i in 12:
+		a.at = Vector3(9.5 + i * 0.3, 2.0, 27.5) * WorldData.CELL
+		s.balls.step(0.05, s.players)
+	host.flush(net)
+	var kicks: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.BALL)
+	_check(kicks.size() == 1 and kicks[0][1][0] == lay and kicks[0][1][1] == placed.ball_rest(lay) and kicks[0][1][2].x > 3.0,
+		"run into, it rolls off, told once: %s" % str(kicks))
+	_check(not events.any(func(e: Array) -> bool: return e[0] in [Protocol.PROP, Protocol.PROP_GONE]) and copy.at(lay).get("item", "") != "",
+		"nothing else is told while it rolls")
+	a.at = was
+	for i in 200:
+		s.balls.step(0.05, s.players)
+	host.flush(net)
+	var now: Array = placed.balls.keys()
+	_check(now.size() == 1 and now[0].x > lay.x and copy.at(lay).is_empty() and copy.at(now[0]).get("item", "") == "tools:rubber_ball"
+		and events.filter(func(e: Array) -> bool: return e[0] in [Protocol.PROP, Protocol.PROP_GONE]).size() == 2,
+		"then that it is gone from there and lies where it stopped: %s" % str(now))
+	placed._remove(placed.balls[now[0]])
+	host.flush(net)
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = false
 
 
 func _test_requests_respawn() -> void:
@@ -727,17 +1239,19 @@ func _feed(kind: String, args: Variant, copy: RemotePlaced, clock: RemoteClock, 
 		Protocol.PROP:
 			copy.take_prop(args[0])
 		Protocol.PROP_GONE:
-			copy.take_gone(args[0])
+			copy.take_gone(args[0], args[1])
 		Protocol.PROP_LIT:
 			copy.take_lit(args[0], args[1])
 		Protocol.PROP_OPENED:
 			copy.take_open(args[0], args[1])
 		Protocol.PROP_FUEL:
-			copy.take_fuel(args[0], args[1])
+			copy.take_fuel.callv(args)
 		Protocol.CHEST:
 			copy.take_chest(args[0], args[1])
 		Protocol.CLOCK:
 			clock.from_snapshot(args[0])
+		Protocol.PHENOMENA:
+			clock.calendar.take(args[0])
 		Protocol.ANIMAL:
 			wild.take_born(args)
 		Protocol.ANIMAL_GONE:
@@ -746,3 +1260,5 @@ func _feed(kind: String, args: Variant, copy: RemotePlaced, clock: RemoteClock, 
 			wild.take_snap(args)
 		Protocol.STEP:
 			wild.take_step(args)
+		Protocol.TAME:
+			wild.take_tame(args)

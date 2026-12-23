@@ -71,7 +71,8 @@ const GROW := 2.0
 
 ## The material of this look, made on first use.
 func material() -> ShaderMaterial:
-	var key := "%d:%d:%d:%d:%s" % [kind, int(radius), int(pressed), int(inside), tint.to_html(false) if kind == AMBER else ""]
+	var key := "%d:%d:%d:%d:%s:%s" % [kind, int(radius), int(pressed), int(inside), tint.to_html(false) if kind == AMBER else "",
+		notch if notch != Vector2.ZERO else ""]
 	var m: ShaderMaterial = _materials.get(key)
 	if m == null:
 		m = ShaderMaterial.new()
@@ -81,6 +82,7 @@ func material() -> ShaderMaterial:
 		m.set_shader_parameter("pressed", pressed)
 		m.set_shader_parameter("inside", inside)
 		m.set_shader_parameter("tint_color", tint)
+		m.set_shader_parameter("notch", notch)
 		_set_world(m)
 		_materials[key] = m
 	return m

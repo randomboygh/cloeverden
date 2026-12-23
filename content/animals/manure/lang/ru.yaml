@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/manure/bundle.yaml
+"[animals.manure.bundle]": "Помёт"
+
+# content/animals/manure/data/guide.yaml
+"[animals.guide.manure]": "Помёт"
+"[animals.guide.manure.about]": "Сытые куры ночью оставляют помёт: он копится кучкой возле курятника, а к яйцам не попадает. Положите его на грядку, и урожай до сбора растёт на четверть быстрее. Ещё лучше сложить его со скошенной травой в компостный ящик: компост ускоряет рост в полтора раза, и его можно внести на грядку поверх помёта. Неубранный помёт пропадает через восемь суток."
+
+# content/animals/manure/data/items.yaml
+"[animals.items.manure]": "Помёт"
+"[animals.items.manure.about]": "Копится ночью возле курятника, где спят куры. Внесённый в грядку, ускоряет рост урожая на четверть до сбора. Компостный ящик превращает его в компост, а тот сильнее."
+
+# content/animals/manure/data/recipes.yaml
+"[animals.recipes.compost_from_manure]": "Компост из помёта"

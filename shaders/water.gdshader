@@ -36,6 +36,7 @@ render_mode world_vertex_coords, blend_mix, cull_back, depth_draw_opaque;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 #include "res://shaders/ice.gdshaderinc"
+#include "res://shaders/trample.gdshaderinc"
 
 uniform float ice_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 shallow SRGB = vec3(0.36, 0.62, 0.6);
@@ -46,6 +47,10 @@ uniform vec3 swamp_shallow SRGB = vec3(0.37, 0.43, 0.25);
 uniform vec3 swamp_deep SRGB = vec3(0.2, 0.26, 0.16);
 uniform vec3 bog_color SRGB = vec3(0.33, 0.31, 0.19);
 uniform vec3 swamp_foam SRGB = vec3(0.62, 0.65, 0.5);
+// The leaves of the duckweed, a tone each.
+uniform vec3 weed_dark SRGB = vec3(0.29, 0.38, 0.19);
+uniform vec3 weed_green SRGB = vec3(0.41, 0.5, 0.24);
+uniform vec3 weed_light SRGB = vec3(0.5, 0.58, 0.31);
 // How bright the foam is without clear sun (overcast, rain, dusk, night), of its colour in it.
 const float FOAM_DULL = 0.72;
 // 0 by day, up to 1 on the rare warm nights it glows (sky.gd glowing_night): how much the
@@ -160,8 +165,8 @@ vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole, float 
 		c = mix(c, vec3(0.14, 0.23, 0.32), 0.55 + 0.35 * thin);
 		// Long cracks along the contours of two slow noises, a texel wide; the second set
 		// only nearer the edge.
-		float a = texture(cloud_noise, xz / 4.5 + 0.41).r;
-		float b = texture(cloud_noise, xz / 2.6 + 0.13).r;
+		float a = noise_at(xz / 4.5 + 0.41);
+		float b = noise_at(xz / 2.6 + 0.13);
 		float web = step(abs(a - 0.5), 0.018) + step(abs(b - 0.47), 0.014) * step(0.4, thin);
 		c = mix(c, crack_c, clamp(web, 0.0, 1.0) * (0.7 + 0.3 * thin) * mix(0.3, 1.0, day));
 		return c;
@@ -182,8 +187,8 @@ vec3 ice_color(vec2 tex, float depth, bool side, float clear, float hole, float 
 	float frost = ground_patch(xz, 17.0);
 	c = frost > 0.6 ? mix(c, vec3(0.68, 0.78, 0.84), 0.55) : (frost < 0.36 ? c * vec3(0.92, 0.96, 1.0) : c);
 	// Cracks: thin bands of two still noises, on a texel grid.
-	float n = texture(cloud_noise, xz / 5.0 + 0.3).r;
-	float n2 = texture(cloud_noise, xz / 3.0 + 0.7).r;
+	float n = noise_at(xz / 5.0 + 0.3);
+	float n2 = noise_at(xz / 3.0 + 0.7);
 	float crack = step(abs(n - 0.5), 0.008) + step(abs(n2 - 0.52), 0.006) * step(0.55, frost);
 	c = mix(c, crack_c, clamp(crack, 0.0, 1.0) * 0.85 * mix(0.5, 1.0, day));
 	float h = hash12(tex + 61.0);
@@ -206,7 +211,7 @@ vec3 frozen_fall(vec3 p, vec3 n, float lip, float foot) {
 	float tx = floor(dot(p, across) * TEXELS);
 	float ty = floor(p.y * TEXELS);
 	// Columns: a slow noise across the fall with a texel's jitter.
-	float band = texture(cloud_noise, vec2(tx / 11.0 + 0.37, 0.21)).r + (hash12(vec2(tx, 5.0)) - 0.5) * 0.25;
+	float band = noise_at(vec2(tx / 11.0 + 0.37, 0.21)) + (hash12(vec2(tx, 5.0)) - 0.5) * 0.25;
 	vec3 c = band > 0.58 ? vec3(0.62, 0.78, 0.86) : (band < 0.42 ? vec3(0.3, 0.47, 0.6) : vec3(0.45, 0.63, 0.74));
 	// Frozen ripples: a lighter row now and then, at its own height in each column.
 	float row = fract((ty + floor(hash12(vec2(tx, 17.0)) * 9.0)) / 9.0);
@@ -278,7 +283,7 @@ float ice_here(vec2 tex, vec2 xz, float depth_cells) {
 	float shore = t * ICE_REACH - depth_cells + (ice_value_noise(p / 3.0, 3571) - 0.5) * ICE_RAG;
 	float spot = (n - 1.0 + t * ICE_SPOTS.x) * ICE_SPOTS.y;
 	// The ragged edge: a small noise of a cell or two and a dither of single texels.
-	float rag = (texture(cloud_noise, xz / 1.3 + 0.17).r - 0.5) * 0.8 + (hash12(tex + 71.0) - 0.5) * 0.08;
+	float rag = (noise_at(xz / 1.3 + 0.17) - 0.5) * 0.8 + (hash12(tex + 71.0) - 0.5) * 0.08;
 	rag *= 0.6;
 	return max(shore, spot) + rag;
 }
@@ -297,6 +302,38 @@ vec3 murky_color(vec2 tex, float depth, float murk) {
 		c = mix(c, m, b);
 	}
 	return c;
+}
+
+// Duckweed: pale round leaves a texel each, lying together in rafts with ragged edges and single ones strewn round them,
+// on the pools of swamps and, thinner, of bogs alone (`murk`: 0.5 a swamp's, 1 a bog's). How much of it grows is by chance
+// for each stretch of water (none on many), it comes with the trees' leaves in spring and thins out in autumn. A raft lies a
+// texel to and fro, each at its own time, as the water lilies do, and parts before a swimmer or a boat (Trample.part). 0 no
+// leaf at world texel `tex` of water with its top at `y`, else its tone, 1 dark to 3 light.
+const float WEED_WINTER = 0.55;
+int duckweed(vec2 tex, float murk, float y) {
+	float season = clamp((leaf_amount - WEED_WINTER) / (1.0 - WEED_WINTER), 0.0, 1.0);
+	float much = smoothstep(0.42, 0.72, ground_patch(tex / TEXELS / 2.2, 61.0));
+	float grown = season * much * (murk < 0.5 ? murk * 2.0 : mix(1.0, 0.6, murk * 2.0 - 1.0));
+	if (grown <= 0.02) {
+		return 0;
+	}
+	vec2 at = tex;
+	float own = floor(noise_at(tex / TEXELS / 13.0 + 0.43) * 5.0) / 5.0;
+	at.x += round(sin(game_time * 0.35 + own * 31.4) * 0.7);
+	at.y += round(sin(game_time * 0.23 + own * 57.1) * 0.6);
+	float big = noise_at(at / TEXELS / 5.3 + 0.21);
+	float fine = noise_at(at / TEXELS / 1.4 + 0.67);
+	float own_leaf = hash12(at + 7.0);
+	float over = big * 0.7 + fine * 0.3 + (own_leaf - 0.5) * 0.05 - mix(0.74, 0.46, grown);
+	// Pushed apart, the raft opens over the path, its rim ragged, and closes as the stamps age.
+	over -= length(trodden(vec3(tex.x + 0.5, y * TEXELS, tex.y + 0.5) / TEXELS, true)) * 0.6;
+	if (over < 0.0) {
+		// Single leaves off the raft's edge.
+		return over > -0.08 && own_leaf > 0.94 ? 2 : 0;
+	}
+	// Darker along its rim, light leaves here and there.
+	float tone = hash12(at + 29.0);
+	return over < 0.022 || tone < 0.16 ? 1 : (tone > 0.8 ? 3 : 2);
 }
 
 // The wind on open water at world texel `tex`, `rough` 0..1 (wind_rough), `sea` true on
@@ -320,12 +357,12 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 	float speed = sea ? 12.0 : 8.0;
 	// Ripples: patches of the gusts' noise sweeping downwind, lines a texel thin and a
 	// few long in them.
-	float paw = texture(cloud_noise, tex / TEXELS / 8.0 - d / dl * game_time * 0.12).r;
+	float paw = noise_at(tex / TEXELS / 8.0 - d / dl * game_time * 0.12);
 	float ruffled = step(0.6 - 0.35 * rough, paw) * min(rough * 5.0, 1.0);
 	float ru = u - game_time * speed * 0.5;
 	ripple = ruffled * step(mod(ru, 2.0), 1.0) * step(0.78, hash12(vec2(floor(v / 3.0), floor(ru / 2.0))));
 	// The rows of waves, bent a little along their length by a slow noise.
-	float bend = texture(cloud_noise, vec2(v / 400.0, u / 800.0) + 0.31).r;
+	float bend = noise_at(vec2(v / 400.0, u / 800.0) + 0.31);
 	float ph = (u - game_time * speed) / len + bend * 1.5;
 	float k = floor(ph);
 	float f = fract(ph) * len;
@@ -373,7 +410,7 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 	float storm = clamp((rough - 0.85) * 6.67, 0.0, 1.0);
 	if (storm > 0.0) {
 		float su = u - game_time * speed;
-		float sn = texture(cloud_noise, vec2(v / 70.0, su / 1400.0) + 0.7).r;
+		float sn = noise_at(vec2(v / 70.0, su / 1400.0) + 0.7);
 		float dash = step(fract(su / 40.0 + hash12(vec2(floor(v / 6.0), 5.3))), 0.3);
 		streak = step(abs(sn - 0.5), 0.006) * dash * step(hash12(vec2(floor(v), floor(su / 3.0))), 0.35 + 0.3 * storm);
 	}
@@ -406,8 +443,8 @@ float steam_wisps(vec2 tex, float bayer) {
 	d /= length(d);
 	float u = dot(tex, d) - game_time * 3.0;
 	float v = dot(tex, vec2(-d.y, d.x));
-	float a = texture(cloud_noise, vec2(u / 220.0, v / 36.0)).r;
-	float b = texture(cloud_noise, vec2((u - game_time * 2.0) / 70.0, v / 14.0) + 0.43).r;
+	float a = noise_at(vec2(u / 220.0, v / 36.0));
+	float b = noise_at(vec2((u - game_time * 2.0) / 70.0, v / 14.0) + 0.43);
 	float n = a * 0.75 + b * 0.25;
 	float k = smoothstep(0.56 - 0.12 * steam_haze, 0.78 - 0.1 * steam_haze, n);
 	return floor(k * 2.0 + bayer * 0.99) / 2.0 * (0.18 + 0.2 * steam_haze);
@@ -487,7 +524,7 @@ varying vec2 light_xz;
 vec3 water_tint(vec2 xz) {
 	vec2 t = floor(xz * TEXELS);
 	vec2 off = vec2(hash12(t + 5.3), hash12(t + 11.7)) - 0.5;
-	vec3 f = texture(ground_low, ((t + 0.5) / TEXELS + off * CELL) / wrap_size).gba;
+	vec3 f = low_land((t + 0.5) / TEXELS + off * CELL).gba;
 	// Nothing filled there yet (a texture not set reads black): the colour as it is.
 	return f.r + f.g + f.b > 0.0 ? f * 2.0 : vec3(1.0);
 }
@@ -732,7 +769,7 @@ void fragment() {
 			drop = drop || q.y == floor(top * 4.0 * ph * (1.0 - ph));
 		}
 		float bayer_s = float(bayer16(int(mod(q.y, 4.0)) * 4 + int(mod(q.x, 4.0)))) / 16.0;
-		float n = texture(cloud_noise, vec2(q.x / 20.0 + data.y * 0.37, q.y / 20.0 - game_time * 0.18)).r;
+		float n = noise_at(vec2(q.x / 20.0 + data.y * 0.37, q.y / 20.0 - game_time * 0.18));
 		float mist = (1.0 - up) * side * smoothstep(0.2, 0.65, n);
 		if (drop && up < 0.85) {
 			col = foam_w;
@@ -818,7 +855,7 @@ void fragment() {
 		if ((spill & 2) != 0) {
 			edge = min(edge, 1.0 + FOAM_SIDE - q.y);
 		}
-		float churn = texture(cloud_noise, tex / TEXELS / 1.5 + vec2(game_time * 0.06, -game_time * 0.045)).r;
+		float churn = noise_at(tex / TEXELS / 1.5 + vec2(game_time * 0.06, -game_time * 0.045));
 		float boil = hash12(tex + floor(game_time * 5.0) * 13.0);
 		float f = clamp(edge / 0.7, 0.0, 1.0) + (churn - 0.5) * 1.4 + (hash12(tex + 71.0) - 0.5) * 0.3;
 		if (f > 0.32) {
@@ -843,8 +880,8 @@ void fragment() {
 		alpha = 0.55;
 	} else {
 		// Drifting ripple lines: thin bands of a slowly moving noise.
-		float n = texture(cloud_noise, (tex / TEXELS + vec2(game_time * 0.05, game_time * 0.02)) / 6.0).r;
-		float n2 = texture(cloud_noise, (tex / TEXELS - vec2(game_time * 0.03, -game_time * 0.04)) / 9.0 + 0.5).r;
+		float n = noise_at((tex / TEXELS + vec2(game_time * 0.05, game_time * 0.02)) / 6.0);
+		float n2 = noise_at((tex / TEXELS - vec2(game_time * 0.03, -game_time * 0.04)) / 9.0 + 0.5);
 		// The wind's ripples and waves take their place as it gets up (wind_waves; none
 		// under ice, few on a bog), the crests catching the sun's path like the lines.
 		float rough = waves.w > 0.5 && ice <= 0.0 && murk < 0.9 ? wind_rough() : 0.0;
@@ -997,6 +1034,14 @@ void fragment() {
 			float r = length(floor(fract(world_pos.xz) * TEXELS) + 0.5 - c);
 			float ring = step(abs(r - phase * 3.0), 0.5) * step(phase, 0.7) * step(hash12(cell + floor(game_time * 0.8 + hash12(cell) * 7.0)), wetness * 0.45);
 			col = mix(col, col * 1.4 + 0.08, ring);
+		}
+		if (murk_here > 0.0 && ice <= 0.0) {
+			int leaf = duckweed(tex, murk_here, world_pos.y);
+			if (leaf > 0) {
+				col = leaf == 1 ? weed_dark : (leaf == 2 ? weed_green : weed_light);
+				alpha = 1.0;
+				shine = vec3(0.0);
+			}
 		}
 	}
 	float plankton = 0.0;

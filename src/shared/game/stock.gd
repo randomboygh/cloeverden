@@ -3,7 +3,8 @@ extends RefCounted
 ## near (Placed.chests_near), read and spent as one bag. Materials are counted in all of
 ## them and taken from the bag first, then from the chests, nearest first; tools are
 ## only the bag's (`slots`: they wear in the hand that holds them, Tools.held_of). The build
-## mode builds its blueprint's blocks from one too (Plans.stock_of).
+## mode builds its blueprint's blocks from one too (Plans.stock_of), and a fire is lit and fed
+## from one (Placed.light, feed).
 
 ## How far from the character the chests it takes from may stand, in world units: as far
 ## as one opens (WorldActions.within_hand: HAND_REACH 5 and REACH_SLACK 1.5).
@@ -22,6 +23,12 @@ var slots: Array:
 func _init(with_bag, with_chests := []) -> void:
 	bag = with_bag
 	chests = with_chests
+
+
+## What character `who` takes from now: its bag and the chests near it may open, of the things
+## placed `placed` (Placed; null: the bag alone).
+static func of(who, placed):
+	return new(who.inventory, placed.chests_near(who.position + Vector3(0.0, 0.5, 0.0), REACH, who) if placed != null else [])
 
 
 ## How many of item `id` the bag and the chests hold.

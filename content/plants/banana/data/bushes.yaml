@@ -14,3 +14,20 @@
   twigs: 1
   twig: resources:branch
   item: banana_bush
+# Cocoa: a low tree under the great ones of the jungle, its golden pods right on the trunk (fields as for the banana). It
+# lives in the banana's bundle, which every world begun has: a bundle new to one never brings it bushes.
+- id: cocoa
+  title: "[plants.bushes.cocoa]"
+  book: bush_cocoa/book.png
+  tint: "#3d7a34"
+  berries: "#e8872a"
+  berry_cards: 0.3
+  cards: 11
+  rise: 0.5
+  spread: [0.34, 0.46, 0.22]
+  volume: bush_cocoa/volume.yaml
+  fruit: cocoa_pod
+  fruit_count: [2, 4]
+  twigs: 1
+  twig: resources:branch
+  item: cocoa_bush

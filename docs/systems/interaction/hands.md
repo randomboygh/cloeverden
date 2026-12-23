@@ -6,7 +6,46 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   seeds lie along the line of the fall (`Felling.fell`, called by `chop`), and of a fruit tree some of the ripe
   fruit it still had (`FRUIT_FALLS`). A piece of wood lying in the woods
   (`Growth.piece_look`) is chopped up in half its species' blows: its log cell goes, the logs and twigs its kind
-  gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`).
+  gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`). A species with `hardness` (mahogany 5)
+  falls only to an axe of that power (`Tools.can_fell`, `ActionsGather.too_hard`): a weaker blow says the least axe that
+  does, `[needs_this_or_better]`, the pointer `[too_hard_n2]`; its young trees fall to any.
+- `src/shared/game/finds.gd` — what is found now and then, without the long unlucky runs (decision 240): for each such
+  thing the character remembers how much is left until the next one, in averages (`Character.finds`, `Finds.left`). A
+  try takes its chance off the number; at zero the thing is found and a new number from 0 to `MOST` (2) is drawn. So the
+  average is what the chance says, and no wait is longer than two averages: flint in dirt (0.15) by the 14th cell,
+  lodestone (0.01) by the 200th. It decides a material's `bonus` and `finds` (`dig`), the `finds` of wild plants
+  (`mow`, `Plants.harvest`'s `found`), the seeds under a felled tree (`seed_chance`, `Felling.fell`'s `found`) and what a
+  pan washes out (`pan_wash`; one the bag has no room for comes with the next wash, `lost`). The number goes with the
+  item, whatever it is looked for in; a try where it cannot come (`found_here`, a stretch of river that gave its gold)
+  does not count, and a chance raised by a skill just counts for more. A new thing of this kind is rolled by
+  `who.finds.found(id, chance)`, never by `Dice.unit()`. Rolled as ever: bites and hunting, treasure, illnesses, the
+  insect net, a skill's extra piece, a plant's own `gives`, a tree a storm blew over. Saved in the player's record as
+  `finds`, not told the client; a record without a number draws it at the first try.
+- Deposits — what lies open on the ground of volcanic land and of the cold lands ("Resources" `volcanic/`, `snow/`) and
+  is broken off with a tool (decision 239): a custom plant with `breaks_to` (item → how many), lying where its `on`, `cover`, `clumps` and
+  `near_water` or its groups say (`fresh_water`: by hot springs and lakes, not by the sea), in its `biomes`, on rock too (`Grass.rock_ground`: basalt
+  the world grew; bare stone has none, no plant grows on it). `deposit_at` tells the one on a cell, looked for only on the
+  grounds of the lands that have one (`Grass.deposit_ground`); one with `winter` off (golden root) is not there in winter,
+  neither to the eye nor to the shovel (`in_season`). Its `dig` and `hardness` are a cell's, the class of tool and the
+  least power that takes it (`Tools.can_break`; `works` and `dug_record` answer for a cell with one or without); any
+  other tool takes neither it nor the ground under it and is told the weakest that does (`Tools.lacking`, `least_of`).
+  Broken off it gives its things (`_deposit_gives`, now and then one more by the digging skill) and the ground stays,
+  its turf "" until spring (`WorldCells.spring_reset`), when it lies there again; levelled by a blueprint the two go
+  together. Grass round one is cut and the deposit stays (`can_mow`); the ground under one is not tilled, sown or planted (`can_till`, `bare_spot`, `can_root`) nor trodden into a path (`wear`). Ground opened from above has none until spring (`_lay_bare`: a pit in basalt would turn up another every few
+  cells), a block somebody laid never. The action button goes for one in reach before the ground round it
+  (`dig_targets` with `n`). The tools (the user's ask, 2026-12-22: high-level ones): basalt and sulphur an iron
+  pickaxe, ash and pumice an iron shovel (ground of a shovel harder than `Tools.SOFT` comes to no hand and no pickaxe),
+  obsidian a steel pickaxe, in the walls of a lava cave too; a mammoth's tusks and soapstone an iron pickaxe (the tusk in
+  a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. Tests: `volcanic_test.gd`,
+  `northern_test.gd`.
+- What the jungle gives (backlog 2х item 3; the trees in "Plants" `ceiba/`, the cocoa in `banana/`, bundles older worlds have, so
+  they grow there in the land not walked yet; what is made of it in `content/plants/cocoa/`, `content/tools/rubber/`, `content/tools/kapok/`,
+  `content/tools/mahogany/`): cocoa pods off a bush with a trunk (`Bushes`, ripe in summer and autumn, dug up with a shovel to plant at home),
+  kapok shelled out of the ceiba's pods, mahogany's own logs, and the sap of a hevea. `src/shared/game/taps.gd` — a cup (an
+  item's `taps`) hung on the trunk of a grown tree whose species has `sap`, one a tree, by who has a knife: `tap_days` of the
+  game fill it, near or far (the clock's days, looked at every `EVERY` 2 s), a tap takes the whole portions out
+  (`Placed.take_sap`, the request `prop_pluck`, the land's right «harvest»), the tree is not hurt; the cup of a tree felled or
+  walled in falls to the ground. How it hangs: [crafting/placed.md](../crafting/placed.md). Tests: `jungle_test.gd`.
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
   and trees (bare hands shake a tree, backlog 2г.2: its species' `shake` [least, most] things fall off the
@@ -32,7 +71,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `Warmth.frosty`: winter or the second half of autumn with the biome's clear dawn under `FROST`, the same for
   cranberries picked from under the snow in `mow`, backlog 2д.4 —, picking up from the
   ground (a beast's body before the feet by the action button: `body_ahead`, `take_body`), the signals `looks_changed`, `grass_changed` (one grass cell cut short: the client redraws only it, first), `spores` (a puffball's puff), `drops_changed`, `taken`) ← `actions_fight.gd` (`swing_air`, `strike`,
-  `shoot`) ← `actions_water.gd` (`drink`, `fish`, `water_ahead`; once all the water is frozen (`WorldCells.water_frozen`) it is not drunk or filled at (winter queue 2д item 3, pick «3Б»: while it still freezes, thin ice by open water is): `water_first`, `salty_ahead` and the tap's `water_tapped` pass over frozen columns (`frozen_at`; an open hole in the ice is water), and facing only ice (`frozen_ahead`) or tapping it (`ice_tapped`) with a hand that would drink or fill only says `[the_water_is_frozen]`: snow melts into a waterskin in a pot on a campfire (`tools/snow_water`); `pan_wash` — a gold pan held (a tool of class `pan`, role `dig`) facing a river's open unfrozen water within 2 cells (`pan_water`, `river_water`: the layout's RIVER, not a lake, swamp or the sea) washes for its `swing` seconds (anim `dig`, `wash` in the reply: the client splashes again at `Controls.WASH_SPLASHES`), front kind `pan`, `[wash_sand]`; each of its `pans` by its chance × (1 + Digging's `extra_chance`), its `pan_lode` also × 0.5 at the sea's level up to × 2 `pan_rise` cells over it and no more than `pan_spot` a day per 8×8 stretch (`_pan_found`, not saved; with no river only `[pan_in_a_river]`); `catch_fireflies` — an empty jar held (`catches_to`) where the fireflies fly (`fireflies_near`: `Clock.fireflies_out`, a calm spring or summer night, and grass, a bush or a crown within 2 cells, `WorldData.firefly_ground`, where the client draws them) swings after them, front kind `catch`, `[catch_fireflies]`, and `catch_chance` of the swings it becomes the full jar) ← `actions_dig.gd` (`dig_at`, `dig` — a dug cell also gives the `root` of a plant on it (madder) and its material's `finds` (only from a cell the world grew, `WorldData.is_natural`, kept in the save), a find with `found_in` only in those biomes and one with `found_below` (the fossils) only that many levels deep, under the sea's level or under the ground the world grew above (`found_here`, `depth`, `WorldData.wild_top`); a cell of natural sand that breathes bubbles today gives its shellfish too (`Shellfish.at`, read before the cell is cleared: `src/shared/game/shellfish.gd` — the wet sand within `WET` cells of the water at its level or a level below, never a cell `water_holds`; an item's `burrows` is the chance a day such a cell breathes with it, `burrows_by` the water, sea or fresh, `burrows_count` how many it gives; the roll is an integer hash of the cell and `Clock.day`, the same on the client, whose `src/client/game/clam_bubbles.gd`, owned by `Props`, looks over the sand round the player a few rows a frame and draws the pore and the bubbles of each breathing cell); a cell dug within `Treasure.NEAR` columns of a chest buried by an opened bottle (`WorldData.buried`, saved as "buried" of world.json), no deeper than `DEEP` under its column's top, brings it up full for whoever digs, map or not, and spends a map of that spot in their bag (`Treasure.dug`, `fill`: `loot_count` things by the `loot` shares, into the bag, or laid with its things beside it); `leave_ashes` — what a burnt-down fire leaves; `mow` (a plant's find whose item has `found_in` comes only in those biomes, `found_here`: the seeds of white and red flowers); `in_season(ids, cell)` — the plants there now: none with `winter` off in winter, none with `after_rain` where `Clock.shroom_size` is 0, none with `autumn` where autumn's wave (`Clock.autumn_wave`) has not come; `tread(who)`, called by `Session.step_players` — a plant with `crush` on the grass cell a player steps onto is crushed: spores, `crush` seconds of visions, the hint `[spores_in_the_eyes]`, and the step wears the ground (`wear`: natural grass or moss open to the sky whose material has a `tread` counts the steps in `WorldData.wear`, fading over the path's `overgrow_days`; at half its `tread_steps` the grass is cut short, turf "", at all of them the top becomes the path material, `resources:path`, which remembers what it was; a walked path keeps fresh; sown cells and cells the player laid are not trodden; a body walks a material's `pace` quicker on it, `Body.ground_pace`); `flood_cells`, `_flood`: a cell dug next to water or under it opens a hollow that water fills at once to that water's top level (decision 214; no flowing water: every open cell joined to the dug one at that level or lower, the level raised to any higher water the hollow meets, lakes, rivers and the sea never sinking, the cells sent as any dug cell; things set down, bushes and ladders stay dry; what such a cell gives falls at the digger's feet; the flooded water is made water, and `fresh_water` reads its kind from the natural water it joins, `_made_fresh`: the sea's is salty, a lake's or a river's fresh, a pond poured alone fresh, so drinking a dug ditch works and old saves are right too); `water_holds`: a cell whose hollow would take more than `FLOOD_MOST` (256) cells, or spill over other water lower down or off the kept world, is not dug, by hand, the button or a blueprint, with the hint `[water_would_flood_too_far]`) ←
+  `shoot`) ← `actions_water.gd` (`drink`, `fish`, `water_ahead`; once all the water is frozen (`WorldCells.water_frozen`) it is not drunk or filled at (winter queue 2д item 3, pick «3Б»: while it still freezes, thin ice by open water is): `water_first`, `salty_ahead` and the tap's `water_tapped` pass over frozen columns (`frozen_at`; an open hole in the ice is water), and facing only ice (`frozen_ahead`) or tapping it (`ice_tapped`) with a hand that would drink or fill only says `[the_water_is_frozen]`: snow melts into a waterskin in a pot on a campfire (`tools/snow_water`); `pan_wash` — a gold pan held (a tool of class `pan`, role `dig`) facing a river's open unfrozen water within 2 cells (`pan_water`, `river_water`: the layout's RIVER, not a lake, swamp or the sea) washes for its `swing` seconds (anim `dig`, `wash` in the reply: the client splashes again at `Controls.WASH_SPLASHES`), front kind `pan`, `[wash_sand]`; each of its `pans` by its chance × (1 + Digging's `extra_chance`), its `pan_lode` also × 0.5 at the sea's level up to × 2 `pan_rise` cells over it and no more than `pan_spot` a day per 8×8 stretch (`_pan_found`, not saved; with no river only `[pan_in_a_river]`); `catch_fireflies` — an empty jar held (`catches_to`) where the fireflies fly (`fireflies_near`: `Clock.fireflies_out`, a calm spring or summer night, and grass, a bush or a crown within 2 cells, `WorldData.firefly_ground`, where the client draws them) swings after them, front kind `catch`, `[catch_fireflies]`, and `catch_chance` of the swings it becomes the full jar) ← `actions_dig.gd` (`dig_at`, `dig` — what lies on a volcano's ground, see «Deposits» below; a dug cell also gives the `root` of a plant on it (madder) and its material's `finds` (only from a cell the world grew, `WorldData.is_natural`, kept in the save), a find with `found_in` only in those biomes (a kind of cave, `biomes:lava_cave`: in the rock round its halls, asked of the generator `actions.gen`, which only the server has), one with `found_below` (the fossils) only that many levels deep, under the sea's level or under the ground the world grew above, and one with `found_power` (obsidian) only under a tool of that power (`found_here`, `depth`, `WorldData.wild_top`); a cell of natural sand that breathes bubbles today gives its shellfish too (`Shellfish.at`, read before the cell is cleared: `src/shared/game/shellfish.gd` — the wet sand within `WET` cells of the water at its level or a level below, never a cell `water_holds`; an item's `burrows` is the chance a day such a cell breathes with it, `burrows_by` the water, sea or fresh, `burrows_count` how many it gives; the roll is an integer hash of the cell and `Clock.day`, the same on the client, whose `src/client/game/clam_bubbles.gd`, owned by `Props`, looks over the sand round the player a few rows a frame and draws the pore and the bubbles of each breathing cell); a cell dug within `Treasure.NEAR` columns of a chest buried by an opened bottle (`WorldData.buried`, saved as "buried" of world.json), no deeper than `DEEP` under its column's top, brings it up full for whoever digs, map or not, and spends a map of that spot in their bag (`Treasure.dug`, `fill`: `loot_count` things by the `loot` shares, into the bag, or laid with its things beside it); `leave_ashes` — what a burnt-down fire leaves; `mow` (a plant's find whose item has `found_in` comes only in those biomes, `found_here`: the seeds of white and red flowers); `in_season(ids, cell)` — the plants there now: none with `winter` off in winter, none with `after_rain` where `Clock.shroom_size` is 0, none with `autumn` where autumn's wave (`Clock.autumn_wave`) has not come; `tread(who)`, called by `Session.step_players` — a plant with `crush` on the grass cell a player steps onto is crushed: spores, `crush` seconds of visions, the hint `[spores_in_the_eyes]`, and the step wears the ground (`wear`: natural grass or moss open to the sky whose material has a `tread` counts the steps in `WorldData.wear`, fading over the path's `overgrow_days`; at half its `tread_steps` the grass is cut short, turf "", at all of them the top becomes the path material, `resources:path`, which remembers what it was; a walked path keeps fresh; sown cells and cells the player laid are not trodden; a body walks a material's `pace` quicker on it, `Body.ground_pace`); `flood_cells`, `_flood`: a cell dug next to water or under it opens a hollow that water fills at once to that water's top level (decision 214; no flowing water: every open cell joined to the dug one at that level or lower, the level raised to any higher water the hollow meets, lakes, rivers and the sea never sinking, the cells sent as any dug cell; things set down, bushes and ladders stay dry; what such a cell gives falls at the digger's feet; the flooded water is made water, and `fresh_water` reads its kind from the natural water it joins, `_made_fresh`: the sea's is salty, a lake's or a river's fresh, a pond poured alone fresh, so drinking a dug ditch works and old saves are right too); `water_holds`: a cell whose hollow would take more than `FLOOD_MOST` (256) cells, or spill over other water lower down or off the kept world, is not dug, by hand, the button or a blueprint, with the hint `[water_would_flood_too_far]`) ←
   `actions_build.gd` (`place_at`, `can_place`, `plant`; roads, decision 210: a block whose material is `laid` — paving `materials:paving`, pace 1.25, building level 2, and a boardwalk `materials:boardwalk`, pace 1.2, building level 1, two of each from a block of cut stone or a plank at the workbench — is laid into the top of natural loose ground in place of it, not set on it, and only by the build mode's blueprint (the user's picks of 2026-12-16: a block of the palette, flat with no height; `place_at` and `can_place` refuse it): `lay_spot` takes a stroke's cell, the one under it (the stroke's cell is the air over the ground), the one over it or two under it (`reach` off for a blueprint: the builder walks), `can_lay` wants natural ground that lies in slopes (`Mat.can_slope`: grass, earth, a path, sand), not a road or a bed, open to the air, with no bush, tree, crop or thing; `lay_cell` keeps it natural (`WorldData.set_material`), so it keeps its slope and is never trodden into a path; dug, `dig` leaves earth in its place and gives the item back; `Tools.lays` tells a road item, see [plans.md](plans.md); a boardwalk nobody tends rots into earth, `Decay._rot_road`) ← `actions_farm.gd` (farming: `farm_at` — a touch with
   a hoe turns grass or earth into a bed `Mat.BED`, a touch with a full watering can waters the bed
   (`Mat.BED_WET` for `WET_DAYS`; the can is a tool of the class `can`, its waterings are its `durability`,
@@ -52,10 +91,17 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the crowns or at their edge (`Grass.shaded`; spores of mushrooms and moss); `field` (the rest) anywhere; the
   marks to sow never till before a `dry_crop`; Foliage draws a crop whose frame is wider than a card as one plant in the
   middle of its cell, and one sown on water flat on it; a wild water lily is picked off the water like a plant off
-  the grass (`can_mow`, `Grass.floating`, the turf of the water cell says it was picked); an item with `fertilises` (compost, "Plants" `compost/`) is held like seeds and
-  `plant_at` puts it on a bed not fertilised yet, in any season (`can_feed`, `fertilise`): the record's sixth field is
+  the grass (`can_mow`, `Grass.floating`, the turf of the water cell says it was picked); an item with `fertilises` (compost, "Plants" `compost/`, ×1.5; droppings as they are, "Animals" `manure/`, ×1.25) is held like seeds and
+  `plant_at` puts it on a bed not fertilised yet, or fertilised till the harvest by a weaker one, in any season (`can_feed`, `fertilise`): the record's sixth field is
   the pace (`fed_of`), the crop grows that many times faster until it is reaped (sowing keeps it, reaping takes it
-  off, except after a crop with `leaves_fed` (peas: the bed stays fertilised at that pace); the nag on a green crop says «fertilised»; the client shows crumbs on such a bed, the fertiliser's model `<model>_bed`, Props.show_fed); birds that peck (a creature's `pecks`, crows; Wildlife `_pecks`) come down on a ripe crop no scarecrow keeps (an item's `scares_birds` cells: "Tools" `scarecrow/`, the pumpkin scarecrow of "Plants" `pumpkin/`), `bird_bed` / `peckable`, and `peck` marks the record's eighth field, the share of the harvest gone (`pecked_of`; padding the fourth to seventh), which `reap` takes off what it gives; a bed within the reach of a settled beehive gives its `hive_crop` share more (`pollen_at`, `docs/systems/crafting/placed.md`); giant crops (ideas 2г item 20): when a bed's
+  off, except after a crop with `leaves_fed` (peas: the bed stays fertilised at that pace); one with `feeds_for` (volcanic
+  ash, "Resources" `volcanic/`) lasts that many harvests, the record's tenth field how many are left, the crop on it
+  counted (`lasts_of`, `_left_by`), a giant one harvest of each of its beds; the nag on a green crop says «fertilised»);
+  an item with `keeps_wet` (pumice) is put in a bed the same way (`feeds` tells either) and stays there for good: the
+  bed keeps its water that many times longer, whatever wets it (`keeps_of`, the eleventh field; `wet_days`), ash or
+  compost beside it; the client shows on such a bed the crumbs of each, the model `<model>_bed` of the item of
+  its kind whose number is the bed's (`Props.show_fed`, `_crumbs_of`, `fed_item`: droppings light brown with straw, compost dark); the record's fields past the third are set by `_put`, which fills in those
+  between as a bed nothing was done to has them (`PLAIN`) and leaves out the last ones that say only that; birds that peck (a creature's `pecks`, crows; Wildlife `_pecks`) come down on a ripe crop no scarecrow keeps (an item's `scares_birds` cells: "Tools" `scarecrow/`, the pumpkin scarecrow of "Plants" `pumpkin/`), `bird_bed` / `peckable`, and `peck` marks the record's eighth field, the share of the harvest gone (`pecked_of`), which `reap` takes off what it gives; a bed within the reach of a settled beehive gives its `hive_crop` share more (`pollen_at`, `docs/systems/crafting/placed.md`); giant crops (ideas 2г item 20): when a bed's
   crop ripens, each square of four ripe beds of it round it (2×2 in one chunk, one level, `_giant_fits`) rolls the
   crop's `giant_chance` (by the square and the day, `try_giant`) and the first that wins becomes its `giant` (a plant
   of kind `giant`): the four records get a seventh field, their part (`WorldData.GIANT_PARTS`, `giant_root` checks the
@@ -65,13 +111,13 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   its `greenhouse` share of the pace in winter (sowing there is allowed), its `greenhouse_warm` in the warm seasons, and
   rain does not wet those beds; weeds (ideas 2г item 33, the plant of kind `weed`, `Plants.WEED`, "Plants" `weeds/`) come up by
   themselves on a bed, sown or not, at their `sprouts` a day in the warm seasons (`under_glass` of it under a greenhouse;
-  the rule `Rules.weeds` turns it off), the record's ninth field the days they have grown (`weeds_of`, `_set_weeds`,
+  the rule `Rules.weeds` turns it off), the record's ninth field the days they have grown (`weeds_of`,
   `_grow_weeds`), and slow its crop by their stage down to their `slows` (`weed_pace`); winter takes them, sowing and
   reaping leave them; bare hands or a hoe weed them (`can_weed`, `weed`, the action button's «weed», `weeds_with`; a ripe
   crop is reaped first): the grown ones give their `gives` (pulled weeds: compost at the bin, fibre by hand), the young ones
   nothing; beds water themselves (`auto_water`, thread «Придумать автополив грядок», 2026-12-18): a dry bed or wild crop
   (not one that needs no water) within `DITCH_REACH` (3) cells each way of fresh water whose top is at most `DITCH_BELOW` (2)
-  levels under it is wet for `WET_DAYS` (`by_ditch`: a ditch dug to a lake or a river fills by itself, `actions_dig.gd`;
+  levels under it is wet for `WET_DAYS` (longer with pumice in it; `by_ditch`: a ditch dug to a lake or a river fills by itself, `actions_dig.gd`;
   `_fresh_cell` counts water at the sea's level that is no river's as the sea's, so a ditch from the sea waters nothing),
   else a drip barrel (a rain catcher whose item has `drips`, "Tools" `drip_barrel/`) within its `drips` cells, its
   ground's level or one up or down, gives a sown bed not ripe yet its `drip_water` (`_drip`, `water_changed`); a bed
@@ -90,7 +136,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   has a field, `_fields_round`: the button's label asks four times a second); `step_fields` / `grow_fields` — a step of the session once per
   `FIELD_TICK` (the chunks of beds within `NEAR_FIELDS` chunks of a player every time, the others a share at a
   time through `Sweep`, all of them once in `FAR_FIELDS` s, each catching up the days since its last look and
-  wet by a rain that fell since: GAME-10; `grow_fields` looks at every bed at once, for tests): rain `Clock.rain` ≥ `RAIN_WETS` wets beds under the open sky, a wet one dries after `WET_DAYS` (2 days), a
+  wet by a rain that fell since: GAME-10; `grow_fields` looks at every bed at once, for tests): rain `Clock.rain` ≥ `RAIN_WETS` wets beds under the open sky, a wet one dries after `WET_DAYS` (2 days; 4 with pumice in it), a
   crop on a wet bed grows in the warm seasons (`grow_days` days to ripe), in winter (unripe: a ripe one waits
   out the winter for the harvest, 2и item 5) and under a block it dies; in the last `Clock.FROST_WARN_DAYS` of autumn
   (`Clock.frost_soon`) `warn_frost` tells each player by day once a day `[frost_soon_reap]`; the stage is the picture's frame, its change sends `looks_changed`; the experience goes to the skill
@@ -129,7 +175,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   about (they live only near players), so there `step_far_traps` catches by chance over the clock's days since
   the last look (sleep and time away included): a kind its bait lures, on the ground of one of its biomes, is
   caught with the chance `1 − exp(−days / trap_days)` (rabbit: once a day on average; `trap_days` 0 never),
-  eating one bait (`_put_in`). The biome under the trap comes from the layout (`trap_biome`, `WorldGen.biome_of`), since a far trap's chunk is mostly forgotten (things set down do not keep one). A live item (`alive`, `released_kind`) in the hand is
+  eating one bait (`_put_in`). The biome under the trap comes from the layout (`trap_biome`, `WorldGen.biome_of`; for a trap in fresh water that of the land round it, `Wildlife.water_biome`), since a far trap's chunk is mostly forgotten (things set down do not keep one). A live item (`alive`, `released_kind`) in the hand is
   `tend_kind` «release», `release` lets it out a cell ahead, tame and its own (`Wildlife.release`). A fish trap
   (backlog 2б.13, item `fish_trap`, set down `in_water`: `Placed.IN_WATER`, on the bottom of water a cell deep with
   air over it, `_wet`) is looked at in the same step (`step_fish_traps`): with its `fish_bait` in it `FISH_LURE`,
@@ -155,11 +201,15 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`net_swing`, a swing's stamina, `NET_LEARN` of its time to Hunting): the nearest creature within `NET_REACH`
   in a cone in front (`_netted`) that some item with `insect` is caught off (`insect_of`, its `insect_tint`) goes
   into the bag as that item and leaves the world (`Wildlife.take`) not at the swing's start but as the net reaches it,
-  `NET_REACHES` (half) of the swing later (`step_nets`, a session step; the bag is checked then); with none, a sweep over what is in front
+  `NET_REACHES` (half) of the swing later (`step_nets`, stepped with the animals; the bag is checked then); with none, a sweep over what is in front
   (`_sweep_place`: open water within `DRINK_REACH`, else a flower, else tall grass) rolls each insect living there
   (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
   a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`; hanging a trophy fish on a trophy board, `Placed.tap_trophy`)
+  ← `actions_leister.gd` (a fish spear, late game, item 6 of 2х, bundle `tools/leister`: with a tool of class `leister` in the hand the
+  action button, or a tap on the water (`dig_at`), thrusts it at a fish in the shallows or in a leap (`thrust`), taken as its points
+  come down, `step_thrusts`; the client outlines the fish it would go for, `src/client/input/fish_aim.gd`; the rules
+  are in [wildlife/rules.md](../wildlife/rules.md) «A leister»)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the first half-cell spot ahead within `LAUNCH_REACH` past the
   hull's half length where the whole hull (the item's `hull`, `Vessels.hull_of`, pointing the way the player faces) is on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on
@@ -195,7 +245,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   currents, answer 5А: `_feel_flow` in `step_boats` gives a body in water or on a vessel the river's current
   there (the water looked up where the player is, `Body.depth_at`: the host's own body is never stepped on the server; `Character.flow`, `Body.flow`, `currents` — the session's `Currents`; to the client by the event
   `flow`); `step_drift` once per `DRIFT_EVERY`, within `DRIFT_CHUNKS` chunks of the players, sinks what lies over
-  open water to the bottom (left on the ice before the thaw, a sack too) and carries piles on a river's bed
+  open water to the bottom (left on the ice before the thaw; a death's sack goes ashore, `sacks.gd`) and carries piles on a river's bed
   while the water ahead is of the same level, ice holds; cargo, backlog 2к item 3: a vessel of `cargo` slots (raft 2,
   boat 6) holds an `Inventory` in its record (`Vessels._hold`, saved with it in `to_list` when laden, told to every
   client as `vessel_cargo` by `Vessels.loaded`, spoiling as in the open by `Vessels.spoil`, a step of the session);
@@ -206,7 +256,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`Character.cargo_slow`: the item's `cargo_slow` at `cargo_full` kg, `cargo_kg` kept by `step_boats` and by Main
   from the client's copy); on the client `Boats` keeps a chest-like entry (`store`, `stores_near`), the bag window lists
   it among the chests near under the icon `boat`, a tap on a vessel with cargo slots opens it (`HudMenus.open_store`; the head's «take»
-  button takes it up), and a sack lies at its bow while it carries anything (`Boats._show_cargo`, `CARGO_AHEAD`))
+  button takes it up), and a sack lies at its bow while it carries anything (`Boats._show_cargo`, `CARGO_AHEAD`); everything
+  on a vessel is culled by boxes fitted to the view, again only when it turned, rose, its oars swung or the view turned (`Boats._fit`))
   ← `world_actions.gd` (the action button `act_in_front` / `front_kind` / `front_choice`, `on_season`; a beast's
   body lying before the feet is taken, «take», «Pick up», after an animal to strike and before a shot; a touch
   or click on a cell — `dig_at` in the same order as the button, only at the cell and not in front of the
@@ -228,7 +279,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`gathering.target_at`) goes the same way: `controls.tap` sends `DIG` to the bush's cell). A new rule of
   the hands goes into the part of its topic; if it calls a later part — into that part or lower down the
   chain.
-- `src/shared/game/vessels.gd` — rafts and boats on water (decision 178, 4Б): a record `{id, item, at, turn}`,
+- `src/shared/game/vessels.gd` — rafts and boats on water (decision 178, 4Б): a record `{id, item, at, turn, by}` (`by`:
+  who rowed it last, `take_oars`; `NOBODY` in a world saved before: whose map shows it from afar,
+  [server.md](../network/server.md) «The far land»),
   `launch`, `move` (the signal `changed` when it moved by `TELL_MOVE` or turned by `TELL_TURN`), `remove`
   (`gone`), `near`, `record` for the client, `to_list` / `from_list` — in the world's save (`vessels` in the
   meta); who sits where is with the characters. On the client `src/client/view/boats.gd`: the item's model on
@@ -245,7 +298,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   goes that much faster through `Character.crew_pace` (`Workshop._haste`, the client's copy too). Each helper
   needs an axe to fell, a shovel or a pickaxe to dig (nothing to build or at a station; else the hint
   `[you_need_the_tool_of_this_work]`), pays its stamina and the tool's wear at each of the lead's swings and
-  learns the work's skill (at a station: the craft by the second); `helped` → `Protocol.CREW_SWING` swings its
+  learns the work's skill (at a station: the craft by the second; at a build: the points the lead's block taught, the
+  swing's `taught`); `helped` → `Protocol.CREW_SWING` swings its
   figure along (`reach` at a station); the others see a helper's moves with the flag `Protocol.HELPING`, so its
   axe's blows shake the tree but leave the way it falls on screen to the lead's (`TreeHits.hit` `leads`), as the
   server fells it away from the lead and drops its logs that way. The help ends by the same button (`join` again, `Protocol.CREW_JOIN`, in
@@ -263,7 +317,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`release`, `Protocol.SHOOT` with the point aimed at); the server times the draw by the item's `draw` seconds
   (`ActionsFight.draw`, `draw_share`, not saved: `Character.draw_from`). A press locks on the beast or the other
   player the way the player looks (`lock_ahead`, `LOCK_CONE`), the one under the finger, or the point pressed; the
-  one locked is outlined (`AimMarks.outline`, `sprite_outline.gdshader`: a twin of its sprite). While drawn the
+  one locked is outlined (`AimMarks.outline`, `SpriteOutline`: a twin of its sprite). While drawn the
   wedge the shot flies within lies on the ground (`AimMarks.show_wedge`, `aim_wedge.gdshader`: as long as
   `shot_reach`, as wide as `spread`, red → yellow → pale blue as it narrows, a wide shade outside its edges),
   eight notches tick with a rising pitch and buzz (`draw_tick`, `Vibration` "notch", "drawn"), and the figure holds

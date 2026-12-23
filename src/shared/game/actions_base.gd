@@ -7,14 +7,16 @@ extends RefCounted
 ##
 ## The rules are one script split by topic (decision 168, as decision 145): actions_base.gd
 ## <- actions_gather.gd <- actions_fight.gd <- actions_water.gd <- actions_dig.gd <-
-## actions_build.gd <- actions_farm.gd <- world_actions.gd; each part extends the one before and calls only
-## what it or an earlier part defines, and callers know only world_actions.gd.
+## actions_build.gd <- actions_farm.gd <- actions_nature.gd <- actions_tame.gd <- actions_catch.gd <-
+## actions_leister.gd <- actions_pond.gd <- actions_boat.gd <- world_actions.gd; each part extends the one before and
+## calls only what it or an earlier part defines, and callers know only world_actions.gd.
 
 const Tools := preload("res://src/shared/content/tools.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 const CELL := WorldData.CELL
 ## How far from the body a thing on the ground or a placed thing is taken or used, in
 ## world units (ten cells, as Tools.PLACE_REACH; Gathering.REACH), and what the rules
@@ -37,6 +39,9 @@ signal cells_set(cells: Array[Vector3i])
 ## One of the people, `who`, met an animal or a plant (`kind` "creatures" or "plants", its
 ## id) by `fact` (Knowledge.CREATURE_FACTS, PLANT_FACTS): the session notes it (Notice.met).
 signal met(who, kind: String, id: String, fact: String)
+## One of the people, `who`, did `deed` with `id`: a word of the ways of collectible cards ("harvest", "giant",
+## "crossing", "found", "caught", "training"; Cards). The session gives the parts of its cards (CardDeeds).
+signal did(who, deed: String, id: String)
 var world
 ## The clock: `season` (0 spring .. 3 winter) and `day`.
 var clock
@@ -49,6 +54,9 @@ var territory
 ## The players in the world (Session.players): blows and shots at them (ActionsFight), the
 ## owner of a sack another takes whole (ActionsGather._take); none in a copy.
 var people: Array = []
+## Players fighting players (Fights): for blows and shots at them (ActionsFight), and for a stranger's sack taken
+## (ActionsGather._take); none in a copy.
+var fights
 ## The cells players built, and those of them dug out again: digging a block a player
 ## built teaches nothing, nor building again where one was dug (the same block put and
 ## dug over and over is no useful work). Not kept in the save; past BUILT_KEPT cells the
@@ -124,6 +132,11 @@ func build_cell(cell: Vector3i, block: int, form := 0) -> bool:
 	world.set_cell(cell.x, cell.y, cell.z, block)
 	world.set_form(cell.x, cell.y, cell.z, form)
 	_changed(cell)
+	return _is_new(cell)
+
+
+## Remembers that a player built in `cell` (_built): whether it is new work, no block a player built dug out there.
+func _is_new(cell: Vector3i) -> bool:
 	_built[cell] = true
 	_bound(_built)
 	return not _undone.has(cell)
@@ -147,6 +160,21 @@ func skilled(who, role: String, seconds: float, learn := 1.0) -> float:
 		return seconds
 	sk.gain(role, seconds * learn)
 	return seconds * sk.pace(role)
+
+
+## The points of the skill of building `fresh` new blocks, roads, fences or things teach: its `each` for one, however long
+## the swing was (decision 255).
+static func building_points(fresh: int) -> float:
+	return fresh * float(Skills.of_role("build").get("each", 0.0))
+
+
+## The seconds a swing of building by `who` takes that would take `seconds` with no skill (skilled); it teaches the points
+## of the `fresh` blocks, roads, fences or things it set where none stood before.
+func building(who, seconds: float, fresh: int) -> float:
+	var sk = who.get("skills")
+	if sk != null:
+		sk.gain("build", building_points(fresh))
+	return skilled(who, "build", seconds, 0.0)
 
 
 ## What the hands did (_work), for the rules of other modules.

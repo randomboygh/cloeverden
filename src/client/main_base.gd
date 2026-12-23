@@ -21,6 +21,8 @@ const Bot := preload("res://src/client/input/bot.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const CameraRig := preload("res://src/client/view/camera_rig.gd")
+const UiFit := preload("res://src/client/common/ui_fit.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 const Props := preload("res://src/client/game/props.gd")
 const CharacterScript := preload("res://src/client/game/character.gd")
 const Trip := preload("res://src/client/game/trip.gd")
@@ -42,6 +44,7 @@ const RemoteWorkshop := preload("res://src/client/net/remote_workshop.gd")
 const RemotePlaced := preload("res://src/client/net/remote_placed.gd")
 const RemoteClock := preload("res://src/client/net/remote_clock.gd")
 const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
+const RemoteActions := preload("res://src/client/net/remote_actions.gd")
 const HandsScript := preload("res://src/client/view/hands.gd")
 const CursorScript := preload("res://src/client/input/cursor.gd")
 const AimMarks := preload("res://src/client/view/aim_marks.gd")
@@ -80,26 +83,32 @@ const TracksScript := preload("res://src/client/world/tracks.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const MainMenu := preload("res://src/client/ui/main_menu.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
+const KitScreen := preload("res://src/client/ui/kit/screen.gd")
 const DeathFx := preload("res://src/client/view/death_fx.gd")
 const ButtonTips := preload("res://src/client/ui/button_tips.gd")
 const SaveGame := preload("res://src/client/save_game.gd")
+const MapKeeper := preload("res://src/client/map_keeper.gd")
 const OldSaves := preload("res://src/client/old_saves.gd")
 const Away := preload("res://src/client/away.gd")
 const PresenceWatch := preload("res://src/client/presence_watch.gd")
 const SoundScript := preload("res://src/client/audio/sound.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
+const Seen := preload("res://src/client/game/seen.gd")
 const Team := preload("res://src/client/game/team.gd")
 const Crew := preload("res://src/client/game/crew.gd")
 const Trade := preload("res://src/client/game/trade.gd")
 const Duel := preload("res://src/client/game/duel.gd")
+const Hidden := preload("res://src/client/game/hidden.gd")
 const Land := preload("res://src/client/game/land.gd")
 const LandView := preload("res://src/client/view/land_view.gd")
+const PeaceView := preload("res://src/client/view/peace_view.gd")
 const PlanView := preload("res://src/client/view/plan_view.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const DrawCensus := preload("res://src/client/view/draw_census.gd")
 const Benchmark := preload("res://src/client/ui/benchmark.gd")
 const RenderToggles := preload("res://src/client/view/render_toggles.gd")
+const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const LoadTrace := preload("res://src/client/common/load_trace.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
@@ -107,8 +116,10 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
+const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")
 const WorldShader := preload("res://shaders/world.gdshader")
 const WaterShader := preload("res://shaders/water.gdshader")
@@ -174,6 +185,8 @@ var gathering: Gathering
 var markers: Markers
 ## The way the player walked lately, drawn on the maps.
 var trail: Trail
+## What the player saw of others on earlier visits of a server's world, for the maps.
+var seen: Seen
 ## The player's team and the invitations to one, as the server tells them.
 var team: Team
 ## Work in a group: what the player may join and whom they help, as the server tells it.
@@ -182,6 +195,8 @@ var crew: Crew
 var trade: Trade
 ## The player's duel with another player, as the server tells it (Protocol.DUEL).
 var duel: Duel
+## The players this one hid: their chat, gestures and asks are not shown.
+var hidden: Hidden
 ## The land claimed and the painting of it, as the server tells them.
 var land: Land
 ## The rules of play the playtest page sets (free building, tool wear, instant crafting).
@@ -216,6 +231,8 @@ var workshop: RemoteWorkshop
 var placed: RemotePlaced
 ## The client's copy of the blueprint's ghost cells (the server's is `session.plans`).
 var plans := Plans.new()
+## The peaceful circle round a server's start drawn over the ground (Land.peace).
+var peace_view: PeaceView
 ## The blueprint drawn (PlanView): the build mode carries its ghost things (PlanView.things).
 var plan_view: PlanView
 var wildlife: RemoteWildlife
@@ -233,6 +250,8 @@ var sound: SoundScript
 ## The players' music heard (decision 210): melodies, live notes, the player's own melodies.
 var instruments: InstrumentsScript
 var save: SaveGame
+## The player's map kept on their device: with the save, or for a server's world by itself.
+var map_keeper: MapKeeper
 ## The game in the background: muted, a game here paused.
 var away: Away
 ## Tells the server whether the player looks at the game (Presence).
@@ -271,7 +290,7 @@ const BUILT_BY := {
 	Phase.UI: ["hud", "death_screen", "draw_census", "render_toggles", "freeze_log"],
 	Phase.WORLD: ["gen", "world", "world_maker", "roof", "actions", "player", "drifts_root", "tracks",
 		"creatures", "ice_view", "ai_debug", "others", "sign_labels", "wall_mirrors", "boats", "effects", "fire_shadows",
-		"sun_rays", "cursor", "plan_view"],
+		"sun_rays", "cursor", "peace_view", "plan_view"],
 	Phase.PLAY: ["shaders"],
 }
 ## The phase the game has reached.
@@ -279,6 +298,11 @@ var phase := Phase.NONE
 ## The game reached phase `p` (Phase): a module waiting for the world can connect here
 ## instead of asking every frame whether it is there.
 signal phase_reached(p: int)
+## The main menu's own scene (start.gd) while this one is built behind it, a step a frame (rest.gd); null once Main has
+## taken its menu over (take_over), or for a scene that starts by itself.
+var behind: Node = null
+## What goes on loading the scripts the menu's windows need, until a world is asked for (rest.gd); null for none.
+var rest = null
 ## Tests and tools start the world from the saved settings without the main menu,
 ## and nothing is saved unless they give a `save_root` (see WorldStore.root).
 var skip_setup := false

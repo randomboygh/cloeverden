@@ -112,7 +112,7 @@ uniform float view_margin = 0.0;
 // the leftover fraction the view glides by): the drops and the snow on the screen are
 // placed by this, so they stay put on the glass while the world glides under them.
 uniform vec2 screen_shift = vec2(0.0);
-global uniform sampler2D cloud_noise : filter_linear, repeat_enable;
+#include "res://shaders/noise.gdshaderinc"
 global uniform vec2 cloud_offset;
 
 // The pixel of the screen's own grid (in pixels of the picture) under `uv` of the picture.
@@ -345,17 +345,17 @@ vec4 aurora_at(vec2 p, vec2 size) {
 		float xs = x * (1.0 + k * 0.35) + salt * (3.1 + k * 1.7);
 		// The hem: a slow wave with folds on it, lower on the nearer curtain.
 		float hem = 0.165 + k * 0.09 + 0.045 * sin(xs * 2.3 + t * 0.07) + 0.025 * sin(xs * 6.1 - t * 0.13)
-			+ 0.05 * (texture(cloud_noise, vec2(xs * 0.35 + t * 0.004, 0.31 + k * 0.4)).r - 0.5);
+			+ 0.05 * (noise_at(vec2(xs * 0.35 + t * 0.004, 0.31 + k * 0.4)) - 0.5);
 		float d = hem - y;
 		if (d < -0.012 || d > 0.32) {
 			continue;
 		}
 		// Rays: the noise read along the hem only, so it streaks upward; they crawl along slowly.
-		float ray = texture(cloud_noise, vec2(xs * 7.0 + t * 0.02, 0.7 + k * 0.23)).r * 0.6
-			+ texture(cloud_noise, vec2(xs * 19.0 - t * 0.03, 0.2 + k * 0.31)).r * 0.4;
+		float ray = noise_at(vec2(xs * 7.0 + t * 0.02, 0.7 + k * 0.23)) * 0.6
+			+ noise_at(vec2(xs * 19.0 - t * 0.03, 0.2 + k * 0.31)) * 0.4;
 		ray = smoothstep(0.3, 0.75, ray);
 		// Where along it the curtain is bright and where it thins out to nothing.
-		float lit = smoothstep(0.36, 0.6, texture(cloud_noise, vec2(xs * 0.22 - t * 0.003, 0.13 + k * 0.5)).r);
+		float lit = smoothstep(0.36, 0.6, noise_at(vec2(xs * 0.22 - t * 0.003, 0.13 + k * 0.5)));
 		// The taller the ray, the brighter: they shoot up from the hem.
 		float tall = 0.03 + 0.13 * ray;
 		float f = d < 0.0 ? 1.0 + d / 0.012 : exp(-d / tall) * (0.3 + 0.7 * ray);
@@ -426,11 +426,11 @@ vec4 screen_snow(vec2 p, vec2 size) {
 		float corner = 1.0 - smoothstep(0.0, 60.0, max(near2.x, near2.y));
 		float reach = frost_state.z * (16.0 + 44.0 * corner);
 		vec2 q = p / 64.0;
-		float n = texture(cloud_noise, q).r * 0.6 + texture(cloud_noise, q * 3.1 + 0.37).r * 0.4;
+		float n = noise_at(q) * 0.6 + noise_at(q * 3.1 + 0.37) * 0.4;
 		float in_k = near - reach * (0.55 + n);
 		if (in_k < 0.0) {
 			// Feathers: thin ridges of the noise, a solid rim along the edge itself.
-			float ridge = abs(fract(n * 7.0 + texture(cloud_noise, q * 9.0).r * 0.6) - 0.5);
+			float ridge = abs(fract(n * 7.0 + noise_at(q * 9.0) * 0.6) - 0.5);
 			float rim = step(near, frost_state.z * 2.5);
 			float a = max(rim * 0.75, step(ridge, 0.2) * 0.6 + 0.2);
 			a *= clamp(-in_k / 4.0, 0.0, 1.0);
@@ -771,7 +771,7 @@ void fragment() {
 		// Their light on the land: a green glow over what is light already (snow, ice), in
 		// broad bands drifting across the ground, and the curtains over the sky.
 		vec2 q = px / 16.0;
-		float band = texture(cloud_noise, q / 60.0 + vec2(aurora.y * 0.002, aurora.w)).r;
+		float band = noise_at(q / 60.0 + vec2(aurora.y * 0.002, aurora.w));
 		band = floor(clamp((band - 0.3) * 2.5 + dither * 0.3, 0.0, 1.0) * 4.0 + 0.5) / 4.0;
 		float light = max(c.r, max(c.g, c.b));
 		c += vec3(-0.03, 0.3, 0.16) * light * aurora.x * (0.4 + 0.6 * band) + vec3(0.0, 0.02, 0.015) * aurora.x * band;
@@ -781,7 +781,7 @@ void fragment() {
 	if (haze_amount > 0.0) {
 		// Banks from two layers of noise, in whole pixels, with a dithered edge.
 		vec2 p = px / 16.0 + haze_offset;
-		float n = texture(cloud_noise, p / 40.0).r * 0.65 + texture(cloud_noise, p / 13.0 + 0.37).r * 0.35;
+		float n = noise_at(p / 40.0) * 0.65 + noise_at(p / 13.0 + 0.37) * 0.35;
 		float bank = clamp((n - 0.35) * 3.0 + dither * 0.25, 0.0, 1.0);
 		float k = haze_amount * mix(1.0, floor(bank * 4.0 + 0.5) / 4.0, haze_patchy);
 		c = mix(c, haze_color, k);

@@ -4,19 +4,23 @@ extends "res://src/client/ui/menu_backdrop.gd"
 ## start with their times (StartTimes), the tips, the cancel button, and the wait for the
 ## first calm frames of the world before the menu goes.
 
-const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
-const Minimap := preload("res://src/client/ui/minimap.gd")
+const MapFrame := preload("res://src/client/ui/map_frame.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WIDTH := 216
 const BUTTON_H := 30
 ## The loading screen's map: the sides tried in turn until the card fits the screen (as
 ## wide as the card, then smaller, then none: the tips and the strip alone), and UI px
-## a map pixel. A new tip comes every TIP_TIME seconds.
-const MAP_SIZES := [WIDTH - 2 * Minimap.FRAME, 128, 96, 64, 0]
+## a map pixel.
+const MAP_SIZES := [WIDTH - 2 * MapFrame.FRAME, 128, 96, 64, 0]
 const MAP_ZOOM := 2.0
+## A new tip comes every TIP_TIME seconds, a long one stays TIP_LETTER a letter. Their well is as
+## tall as the tallest of the TIPS_MEASURED longest; none is written longer than TIP_LINES (ui_test).
 const TIP_TIME := 6.0
+const TIP_LETTER := 0.06
+const TIPS_MEASURED := 12
+const TIP_LINES := 8
 ## The strip keeps a caption this long at least, so a short part does not flash by
 ## unread (seconds).
 const PHASE_HOLD := 1.2
@@ -30,74 +34,16 @@ const STRIP_PAD := 5
 const CALM_FRAME := 0.05
 const CALM_FRAMES := 12
 const SETTLE_MAX := 5.0
-## The parts of the loading in order (Main.loading_part, then the first frames) and the
+## The parts of the loading in order (the rest of the game's scripts, asked for in the menu's own scene, start.gd;
+## Main.loading_part; then the first frames) and the
 ## captions of the last two.
-const PARTS := ["setup", "build", "warm", "settle"]
+const PARTS := ["rest", "setup", "build", "warm", "settle"]
 const WARM_CAPTION := "[warming_up_shaders]"
 const SETTLE_CAPTION := "[first_frames_of_the_world]"
-## Tips on the loading screen, each shown once a load in a shuffled order (see _next_tip).
-const TIPS := [
-	"[fiber_comes_from_tall_grass]",
-	"[flint_turns_up_when_you]",
-	"[a_campfire_is_made_of]",
-	"[a_recipe_becomes_known_once]",
-	"[a_workbench_of_eight_branches]",
-	"[a_kiln_is_built_of]",
-	"[ears_give_grain_and_grain]",
-	"[bandages_are_made_of_moss]",
-	"[the_map_remembers_everything_you]",
-	"[the_level_buttons_by_the]",
-	"[walking_against_the_wind_is]",
-	"[a_torch_of_a_branch]",
-	"[planks_are_made_from_a]",
-	"[copper_ore_is_mined_with]",
-	"[charcoal_is_burned_from_logs]",
-	"[a_chest_of_six_planks]",
-	"[jumping_swimming_and_work_use]",
-	"[a_hungry_body_cant_fully]",
-	"[with_a_heavy_bag_you]",
-	"[without_strength_you_start_to]",
-	"[a_burning_campfire_scorches_and]",
-	"[after_death_your_things_stay]",
-	"[you_come_back_to_life]",
-	"[acorns_cones_and_seeds_can]",
-	"[grass_is_cut_by_hand]",
-	"[the_camera_can_be_turned]",
-	"[in_the_settings_the_time]",
-	"[a_fishing_rod_is_made]",
-	"[a_small_animals_carcass_is]",
-	"[leather_is_made_from_hide]",
-	"[bows_and_arrows_are_made]",
-	"[bronze_is_smelted_in_a]",
-	"[iron_ore_is_smelted_into]",
-	"[iron_and_steel_tools_are]",
-	"[thread_is_spun_from_flax]",
-	"[tar_is_drawn_from_logs]",
-	"[silver_gold_and_platinum_are]",
-	"[in_build_mode_a_tap_sets]",
-	"[stairs_and_slopes_of_a]",
-	"[the_build_button_raises_the]",
-	"[a_hoe_turns_grass_into]",
-	"[in_garden_mode_you_mark]",
-	"[fish_swim_at_different_depths]",
-	"[in_winter_cut_a_hole]",
-	"[a_boat_is_made_of]",
-	"[a_woven_pouch_a_leather]",
-	"[a_boundary_post_claims_land]",
-	"[to_play_with_friends_choose]",
-	"[the_testing_tab_sets_the]",
-	"[white_fog_at_the_edge]",
-	"[a_bed_of_planks_and]",
-	"[rain_and_snow_make_you]",
-	"[a_fall_from_higher_than]",
-	"[a_poultice_of_moss_and]",
-	"[hold_the_food_an_animal]",
-	"[a_clay_pot_fired_in]",
-	"[fur_and_leather_clothes_made]",
-	"[invite_a_player_to_your]",
-	"[steel_is_made_of_an]",
-	"[when_cold_you_dont_heal]",
-]
+## In place of the tips while the shaders are built anew (StartTimes.shaders_anew), so the strip standing still for a
+## second or two is not taken for a game that hung: on the first start of all, and on the first after an update.
+const ANEW_FIRST := "[first_start_shaders]"
+const ANEW_UPDATED := "[first_start_after_an_update]"
 ## The seed written over the map.
 var _map_seed: Label
 var _strip: Control
@@ -110,8 +56,8 @@ var _strip_right := ""
 var _cancel: Button
 ## The loading card: the map, the tip and the strip (see MAP_SIZES).
 var _loading: PanelContainer
-var _map_ground: Minimap.Layer
-var _map_top: Minimap.Layer
+var _map_ground: MapFrame.Layer
+var _map_top: MapFrame.Layer
 var _tip: Label
 ## The caption shown on the strip and for how long.
 var _phase_shown := ""
@@ -129,11 +75,13 @@ var _ready_at := -1
 var _load_at := -1
 var _part_at := {}
 var _shares := {}
+## This loading builds the shaders anew.
+var _anew := false
 ## The progress shown: it only goes forward, easing to the measured one.
 var _progress := 0.0
 ## A shot holds the strip at this progress (0..1), -1 for the loading's own.
 var shown_progress := -1.0
-## The tips not shown yet, by index, in the order they come (see _next_tip).
+## The tips not shown yet, in the order they come (see _next_tip).
 var _tips_left: Array = []
 var _tip_clock := 0.0
 var _map_well: Control
@@ -154,15 +102,15 @@ func _build_loading() -> void:
 	_map_well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_well.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_map_well.draw.connect(func() -> void:
-		var inner := Rect2(Minimap.FRAME, Minimap.FRAME, _map_side, _map_side)
-		Minimap.round_rect(_map_well, inner.grow(1), UiStyle.EDGE, Minimap.CORNER + 1)
-		Minimap.round_rect(_map_well, inner, Minimap.UNSEEN, Minimap.CORNER))
+		var inner := Rect2(MapFrame.FRAME, MapFrame.FRAME, _map_side, _map_side)
+		MapFrame.round_rect(_map_well, inner.grow(1), UiStyle.EDGE, MapFrame.CORNER + 1)
+		MapFrame.round_rect(_map_well, inner, MapFrame.UNSEEN, MapFrame.CORNER))
 	box.add_child(_map_well)
-	_map_ground = Minimap.ground_layer(_draw_map, Minimap.CORNER)
+	_map_ground = MapFrame.ground_layer(_draw_map, MapFrame.CORNER)
 	_map_well.add_child(_map_ground)
-	_map_top = Minimap.Layer.new(_draw_map_top)
+	_map_top = MapFrame.Layer.new(_draw_map_top)
 	_map_well.add_child(_map_top)
-	_map_top.position = Vector2(Minimap.FRAME, Minimap.FRAME)
+	_map_top.position = Vector2(MapFrame.FRAME, MapFrame.FRAME)
 	_map_seed = UiStyle.label("", UiStyle.INK)
 	_map_seed.add_theme_color_override("font_outline_color", UiStyle.EDGE)
 	_map_seed.add_theme_constant_override("outline_size", 4)
@@ -170,7 +118,7 @@ func _build_loading() -> void:
 	# A server's address may be longer than the map is wide (a tunnel's name): it wraps,
 	# breaking the name where it must.
 	_map_seed.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_map_seed.position = Vector2(0, Minimap.FRAME + 5)
+	_map_seed.position = Vector2(0, MapFrame.FRAME + 5)
 	_map_well.add_child(_map_seed)
 	_set_map_side(MAP_SIZES[0])
 	var well := PanelContainer.new()
@@ -190,7 +138,12 @@ func _build_loading() -> void:
 	probe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(probe)
 	probe.size = Vector2(width, 0)
-	for tip: String in TIPS:
+	var letters := {}
+	for tip: String in tips():
+		letters[tip] = Lang.t(tip).length()
+	var longest: Array = letters.keys()
+	longest.sort_custom(func(a: String, b: String) -> bool: return letters[a] > letters[b])
+	for tip: String in longest.slice(0, TIPS_MEASURED) + [ANEW_FIRST, ANEW_UPDATED]:
 		probe.text = tip
 		tall = maxi(tall, ceili(probe.get_minimum_size().y))
 	probe.free()
@@ -209,10 +162,10 @@ func _build_loading() -> void:
 func _set_map_side(side: int) -> void:
 	_map_side = side
 	_map_well.visible = side > 0
-	_map_well.custom_minimum_size = Vector2.ONE * (side + 2 * Minimap.FRAME)
-	Minimap.place_ground(_map_ground, Rect2(Minimap.FRAME, Minimap.FRAME, side, side))
+	_map_well.custom_minimum_size = Vector2.ONE * (side + 2 * MapFrame.FRAME)
+	MapFrame.place_ground(_map_ground, Rect2(MapFrame.FRAME, MapFrame.FRAME, side, side))
 	_map_top.size = Vector2(side, side)
-	_map_seed.size = Vector2(side + 2 * Minimap.FRAME, 0)
+	_map_seed.size = Vector2(side + 2 * MapFrame.FRAME, 0)
 	_map_well.queue_redraw()
 
 
@@ -240,7 +193,7 @@ func _build_strip(row: Control) -> void:
 			_strip_words(_strip, UiStyle.INK)
 			return
 		_strip.draw_rect(r, UiStyle.EDGE)
-		_strip.draw_rect(r.grow(-1), Minimap.UNSEEN)
+		_strip.draw_rect(r.grow(-1), MapFrame.UNSEEN)
 		_strip.draw_rect(Rect2(1, 1, _strip.size.x - 2, 1), UiStyle.WELL_SHADE)
 		_strip_words(_strip, UiStyle.INK))
 	row.add_child(_strip)
@@ -329,7 +282,7 @@ func _update_strip(delta: float) -> void:
 			phase = WARM_CAPTION
 		"settle":
 			phase = SETTLE_CAPTION
-		"setup", "build":
+		"rest", "setup", "build":
 			phase = game.loading_phase()
 	if phase != _phase_shown and (_phase_clock >= PHASE_HOLD or _phase_shown == "" or settled):
 		_phase_shown = phase
@@ -364,8 +317,8 @@ func _draw_map_top(l: Control) -> void:
 	if game.player != null:
 		l.draw_rect(Rect2(p - Vector2(3, 3), Vector2(7, 7)), UiStyle.DARK_INK)
 		l.draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), UiStyle.ACCENT)
-	l.draw_rect(Rect2(Minimap.CORNER, 0, l.size.x - 2 * Minimap.CORNER, 1), UiStyle.WELL_SHADE)
-	l.draw_rect(Rect2(0, Minimap.CORNER, 1, l.size.y - 2 * Minimap.CORNER), UiStyle.WELL_SHADE)
+	l.draw_rect(Rect2(MapFrame.CORNER, 0, l.size.x - 2 * MapFrame.CORNER, 1), UiStyle.WELL_SHADE)
+	l.draw_rect(Rect2(0, MapFrame.CORNER, 1, l.size.y - 2 * MapFrame.CORNER), UiStyle.WELL_SHADE)
 
 
 ## While the loading screen is up: the map drawn again as the minimap paints chunks
@@ -378,10 +331,21 @@ func _update_loading(delta: float) -> void:
 		map.painted.connect(_on_painted)
 		_on_painted()
 	_update_strip(delta)
+	if _anew and _part() == "warm":
+		_say_anew()
+		return
 	_tip_clock -= delta
 	if _tip_clock <= 0.0:
-		_tip_clock = TIP_TIME
 		_next_tip()
+		_tip_clock = maxf(TIP_TIME, TIP_LETTER * Lang.t(_tip.text).length())
+
+
+func _say_anew() -> void:
+	var line := ANEW_FIRST if StartTimes.before().is_empty() else ANEW_UPDATED
+	if _tip.text != line:
+		_tip.text = line
+		Lang.seen(line)
+		_tip_clock = 0.0
 
 
 func _on_painted() -> void:
@@ -389,14 +353,24 @@ func _on_painted() -> void:
 	_map_top.queue_redraw()
 
 
+## The tips: those of the knowledge book's articles (the `tips` of the `guide` records), which keeps
+## them by topics (knowledge_book.gd).
+static func tips() -> Array:
+	var out := []
+	for r: Dictionary in Content.records("guide"):
+		for t: Dictionary in r.tips:
+			out.append(t.description)
+	return out
+
+
 ## Shows the next tip of the shuffled deck; once every tip has been shown the last one
 ## stays, so none comes twice in a load.
 func _next_tip() -> void:
 	if _tips_left.is_empty() and _tip.text == "":
-		_tips_left = range(TIPS.size())
+		_tips_left = tips()
 		_tips_left.shuffle()
 	if not _tips_left.is_empty():
-		_tip.text = TIPS[_tips_left.pop_back()]
+		_tip.text = _tips_left.pop_back()
 		Lang.seen(_tip.text)
 
 
@@ -444,4 +418,7 @@ func _keep_part_times() -> void:
 				end = _part_at[PARTS[q]]
 				break
 		times[p] = end - _part_at[p]
-	StartTimes.keep_parts(times)
+	if times.has("rest"):
+		# Some of it was done behind the menu, before it was waited for.
+		times.rest = StartTimes.rest_ms
+	StartTimes.keep_parts(times, _anew)

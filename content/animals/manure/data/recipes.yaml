@@ -1,0 +1,12 @@
+# Recipes of the "Manure" bundle: droppings and cut grass rot down into compost in the compost bin (the "Compost" bundle
+# of "Plants"), as its own recipes do; it is the cheapest compost there is for one who keeps animals.
+- id: compost_from_manure
+  title: "[animals.recipes.compost_from_manure]"
+  makes: plants:compost
+  count: 2
+  skill: farm
+  level: 2
+  needs: {manure: 2, resources:fiber: 4}
+  at: plants:compost_bin
+  process: refine
+  time: 30

@@ -6,11 +6,14 @@ extends "res://src/shared/game/placed_kinds.gd"
 
 const Content := preload("res://src/shared/content/content.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
+const Peace := preload("res://src/shared/game/peace.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 ## How far (cells) from its own spot a thing of the start's camp is set down when that
 ## spot is taken, and how many levels above or below the spawn it may stand (see camp_spot).
 const CAMP_REACH := 12
+## How far (cells, east or south) from its campfire a thing may be of the start's camp (of_start_camp).
+const CAMP_ACROSS := 32
 const CAMP_RISE := 3
 ## How many levels over the camp's spot must be open (_open_above).
 const CAMP_SKY := 24
@@ -18,6 +21,9 @@ const CAMP_SKY := 24
 ## south, west, as Placed.turn_voxels turns the north rail of its model.
 const SIDES: Array[Vector3i] = [Vector3i(0, 0, -1), Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0)]
 var world
+## The land claimed (Territory): what it lets a player do with a thing (lets); a thing that
+## `claims` set down from a bag is a claim's centre; null where nobody claims (a client's copy).
+var territory
 ## The world's clock (Session): a desert feels its own dry weather (Clock.dry_in), so no
 ## rain falls on its fires and catchers; null: the rain falls everywhere.
 var clock
@@ -29,7 +35,8 @@ var lights: Array = []
 ## Each thing placed: {"item": id, "cell": Vector3i (the north-west of its square of
 ## cells), "turn": quarters it is turned (see sizes), "items": what a thing that stores holds (an Inventory, else null), "lit": false
 ## for a fire put out, and for a fire "fuel": the seconds it has left to burn, "wet": the
-## seconds it has stood in the rain}, for a rain catcher "water": what it holds, and "by": the number of the player who put it
+## seconds it has stood in the rain, "lit_at" and "out_at": when it was last lit and when it went out, by the
+## seconds the world has run (Clock.ran; see burned)}, for a rain catcher "water": what it holds, and "by": the number of the player who put it
 ## from their bag (Player.id, 0 in a single game; none for the start's camp), "text": what a
 ## sign says (see write), for an opening (is_opening) "cut": the blocks it took out (offset
 ## from "cell" -> material id, see cut_of); a fire is a
@@ -40,6 +47,9 @@ var things: Array = []
 ## it burns (its `scares`; Wildlife._find_fires) and the scarecrows (`scares_birds`), kept
 ## as they come and go, so the animals' look for fires does not go over every thing set down.
 var scarers: Array = []
+## The lights of `lights` that warm a little (their item's `heats`: Warmth.lamp_heat), kept the same way: a body's
+## warmth is asked several times a second, and a home has a hundred lights.
+var heaters: Array = []
 ## What the chest by the spawn holds (the first thing that stores placed).
 var chest_items = null
 ## The solid boxes of a thing of a prop kind, not turned, in each of its cells (see
@@ -55,6 +65,9 @@ var turned := {}
 ## items they were worked out of (Items.BY_ID, a new dictionary when the items are read anew).
 static var _shapes: Array = []
 static var _shapes_of: Dictionary = {}
+## The shapes while they are worked out a part at a time (read_shapes): the items they are of, the next of them and what
+## came of those before it; {} for none.
+static var _reading := {}
 ## The boxes of a door open, for each turn: kind -> [turn 0, 1, 2, 3]: none, an open door
 ## is drawn swung back (open_voxels) but bodies pass it.
 var opened_boxes := {}
@@ -72,11 +85,12 @@ static var sit_spots := {}
 ## point look only there and not over every thing of the world each tick (GAME-2): the
 ## north-west cell of a thing -> the things there, in the order of `things` (`_at`), the
 ## same for the lights (`_light_cells`), and the chunk of INDEX_CHUNK by INDEX_CHUNK cells
-## a thing's north-west cell is in -> its things (`_chunks`, see near).
+## a thing's north-west cell is in -> its things (`_chunks`, see near), its lights (`_light_chunks`, in_chunk).
 const INDEX_CHUNK := 8
 var _at := {}
 var _light_cells := {}
 var _chunks := {}
+var _light_chunks := {}
 ## The fires (is_fire), beds (is_bed) and seats (is_seat) set down, in the order of `things`;
 ## the same for the things that store (`items`), the rain catchers (is_catcher) and the
 ## things of snow (`melt`), which the session's steps go over (GAME-10).
@@ -91,20 +105,30 @@ var snows: Array = []
 var traps: Array = []
 ## The beehives set down (an item's `hive`, Hives), which the hives' step goes over.
 var hives: Array = []
+## The feeders of the yards (an item's `feeder`), out of which the kept animals eat (Yard).
+var feeders: Array = []
+## The nests and the coops of the yards (an item's `nest` or `coop`), in which the kept animals lay (Yard).
+var nests: Array = []
 ## The tables that bear things (an item's `tabletop`), which Placed.wilt goes over.
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
 var ropes: Array = []
-## The same chunks as `_chunks` for the fires, beds, seats and traps alone: role -> chunk
+## The cups for sap hung on trunks (an item's `taps`), which their step goes over (Taps).
+var cups: Array = []
+## The balls (an item's `ball`) by their cells: those a walker comes upon are looked up there (Balls).
+var balls := {}
+## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses and tables alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
-var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
+var _role_chunks := {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
 ## The widest square (cells a side, see sizes) a kind of thing takes: how far west and north
 ## of a cell the north-west cell of a thing filling it may lie (near).
 static var widest := 2
 ## How far from a station's centre the centre of bellows blowing into it stands, in world units
 ## (blower_of): beside it, a side or a corner touching, or a cell between.
 const BLOW_REACH := 1.6
+## What a station at work goes before one gone cold by among those with a slot free (alone_station), in slots.
+const WARM_FIRST := 1000
 ## The boxes of a kind whose item has no model: the plain crate VoxelProps draws for
 ## it, its walls a voxel in from the edges of its cells.
 ## What a thing drawn as a picture (an item's `picture`) takes of its one cell.
@@ -114,6 +138,7 @@ const SHELTER_FLOOR := 3
 ## eaves, not its roof over the beds, so bodies walk in at its doorway and farm inside. Only
 ## the voxels over the ground's of the same column count: the lintel over the doorway, standing
 ## on nothing, filled the doorway's cells as a wall from the ground (a cell's box starts there).
+## An arch (an item's `arch`: two tusks tied over a way) is walked under the same way.
 const GREENHOUSE_SOLID := 16
 const SPRITE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 2.0, 0.75))
 const CRATE_BOX := AABB(Vector3(0.125, 0.0, 0.125), Vector3(0.75, 1.0, 0.75))
@@ -137,102 +162,131 @@ const FIRE_BOXES := [
 ## of the game until the items are read anew (the client's copy and the server's each
 ## worked them out, 0.3 s in a browser each at 0 % of the loading, 2026-12-10).
 func read_footprints(anew := false) -> void:
-	# The items read anew may scare otherwise.
+	# The items read anew may scare or warm otherwise.
 	scarers = []
+	heaters = []
 	for e: Dictionary in things + lights:
 		_note_scarer(e)
-	if not anew and not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
-		footprints = _shapes[0]
-		turned = _shapes[1]
-		opened_boxes = _shapes[2]
-		_reindex()
-		return
-	footprints = {}
-	turned = {}
-	opened_boxes = {}
-	sizes = {}
-	middles = {}
-	seats = {}
-	sit_spots = {}
-	for id in Items.IDS:
-		var rec := Items.get_item(id)
-		var kind: String = rec.get("prop", "none")
-		if rec.get("seat", 1.0) > 1.0:
-			seats[id] = rec.seat
-		if kind == "none" or footprints.has(kind):
-			continue
-		if rec.get("fire", false) and rec.get("model", "") == "":
-			footprints[kind] = FIRE_BOXES
-			turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
-			sizes[kind] = 2
-			continue
-		if rec.get("picture", "") != "":
-			# Drawn as a picture standing on one cell (Props._add_sprite): solid as a post.
-			footprints[kind] = [SPRITE_BOX]
-			turned[kind] = [[SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX]]
-			sizes[kind] = 1
-			middles[kind] = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
-			continue
-		var name: String = rec.get("placed_model", "") if rec.get("placed_model", "") != "" else rec.get("model", "")
-		var path := Content.asset(rec, "models/%s.png" % name) if name != "" else ""
-		var img: Image = Content.picture(path) if path != "" else null
-		if img != null:
-			var n := maxi(1, ceili(img.get_height() / 8.0))
-			var voxels := shut_voxels(rec, voxels_of_image(img))
-			if rec.get("shelter", false):
-				# A tent is walked into: only its floor (the hay, the pegs) is solid, lain on.
-				var floor_only: Array[Vector3i] = []
-				for v: Vector3i in voxels:
-					if v.y < SHELTER_FLOOR:
-						floor_only.append(v)
-				voxels = floor_only
-			elif rec.get("greenhouse", 0.0) > 0.0:
-				var grounded := {}
-				for v: Vector3i in voxels:
-					if v.y == 0:
-						grounded[Vector2i(v.x, v.z)] = true
-				var walls: Array[Vector3i] = []
-				for v: Vector3i in voxels:
-					if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
-						walls.append(v)
-				voxels = walls
-			sizes[kind] = n
-			var all := []
-			var spots := []
-			for t in 4:
-				var turned_voxels := turn_voxels(voxels, n * 8, t)
-				var boxes := footprint(turned_voxels, n, rec.get("steps", false))
-				if rec.get("fence", false):
-					boxes = _fenced(boxes)
-				if rec.get("seat", 1.0) > 1.0:
-					spots.append(seat_spots(turned_voxels, n))
-					boxes = _seat_boxes(boxes, spots[-1])
-				all.append(boxes)
-			if not spots.is_empty():
-				sit_spots[kind] = spots
-			footprints[kind] = all[0]
-			turned[kind] = all
-			var mids := []
-			for t in 4:
-				mids.append(_middle(all[t], n))
-			middles[kind] = mids
-			if rec.get("door", false):
-				# An open door is solid nowhere: its leaf, swung back, would take a quarter of
-				# a doorway a body only just fits through, and swing into the body opening it.
-				var none := []
-				for i in n * n:
-					none.append(AABB())
-				opened_boxes[kind] = [none, none, none, none]
-		else:
-			footprints[kind] = [CRATE_BOX, CRATE_BOX, CRATE_BOX, CRATE_BOX]
-			turned[kind] = [footprints[kind], footprints[kind], footprints[kind], footprints[kind]]
-			sizes[kind] = 2
+	if anew:
+		_shapes = []
+		_reading = {}
+	read_shapes()
+	footprints = _shapes[0]
+	turned = _shapes[1]
+	opened_boxes = _shapes[2]
+	_reindex()
+
+
+## Works out the shapes of every kind of thing placed (read_footprints): for `us` microseconds, an item at least, going
+## on from where the last call stopped, or all that is left (0). Whether they are all there now. Behind the main menu
+## they are made ready a little a frame (Main.build_step): half a second of a browser's time.
+static func read_shapes(us := 0) -> bool:
+	if not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
+		return true
+	if _reading.is_empty() or not is_same(_reading.items, Items.BY_ID):
+		_reading = {"items": Items.BY_ID, "next": 0, "footprints": {}, "turned": {}, "opened": {}, "sizes": {},
+			"middles": {}, "seats": {}, "spots": {}}
+	var from := Time.get_ticks_usec()
+	while _reading.next < Items.IDS.size():
+		_read_shape(Items.IDS[_reading.next], _reading)
+		_reading.next += 1
+		if us > 0 and Time.get_ticks_usec() - from >= us:
+			return false
+	sizes = _reading.sizes
+	middles = _reading.middles
+	seats = _reading.seats
+	sit_spots = _reading.spots
 	widest = 2
 	for n: int in sizes.values():
 		widest = maxi(widest, n)
-	_shapes = [footprints, turned, opened_boxes]
+	_shapes = [_reading.footprints, _reading.turned, _reading.opened]
 	_shapes_of = Items.BY_ID
-	_reindex()
+	_reading = {}
+	return true
+
+
+## The shapes of the kind item `id` stands as go into `to` (read_shapes), unless an item before it brought them.
+static func _read_shape(id: String, to: Dictionary) -> void:
+	var rec := Items.get_item(id)
+	var kind: String = rec.get("prop", "none")
+	if rec.get("seat", 1.0) > 1.0:
+		to.seats[id] = rec.seat
+	if kind == "none" or to.footprints.has(kind):
+		return
+	if rec.get("fire", false) and rec.get("model", "") == "":
+		to.footprints[kind] = FIRE_BOXES
+		to.turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
+		to.sizes[kind] = 2
+		return
+	if is_soft(rec):
+		# It takes its cell and stops nothing (is_soft); a cup's middle is by the trunk at its back.
+		var by: float = 0.2 if rest_of(id) == ON_TRUNK else 0.0
+		to.footprints[kind] = [[]]
+		to.turned[kind] = [[[]], [[]], [[]], [[]]]
+		to.sizes[kind] = 1
+		to.middles[kind] = SIDES.map(func(d: Vector3i) -> Vector2: return Vector2(0.5 + d.x * by, 0.5 + d.z * by))
+		return
+	if rec.get("picture", "") != "":
+		# Drawn as a picture standing on one cell (Props._add_sprite): solid as a post.
+		to.footprints[kind] = [SPRITE_BOX]
+		to.turned[kind] = [[SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX]]
+		to.sizes[kind] = 1
+		to.middles[kind] = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
+		return
+	var name: String = rec.get("placed_model", "") if rec.get("placed_model", "") != "" else rec.get("model", "")
+	var path := Content.asset(rec, "models/%s.png" % name) if name != "" else ""
+	var img: Image = Content.picture(path) if path != "" else null
+	if img == null:
+		to.footprints[kind] = [CRATE_BOX, CRATE_BOX, CRATE_BOX, CRATE_BOX]
+		to.turned[kind] = [to.footprints[kind], to.footprints[kind], to.footprints[kind], to.footprints[kind]]
+		to.sizes[kind] = 2
+		return
+	var n := maxi(1, ceili(img.get_height() / 8.0))
+	var voxels := shut_voxels(rec, voxels_of_image(img))
+	if rec.get("shelter", false):
+		# A tent is walked into: only its floor (the hay, the pegs) is solid, lain on.
+		var floor_only: Array[Vector3i] = []
+		for v: Vector3i in voxels:
+			if v.y < SHELTER_FLOOR:
+				floor_only.append(v)
+		voxels = floor_only
+	elif rec.get("greenhouse", 0.0) > 0.0 or rec.get("arch", false):
+		var grounded := {}
+		for v: Vector3i in voxels:
+			if v.y == 0:
+				grounded[Vector2i(v.x, v.z)] = true
+		var walls: Array[Vector3i] = []
+		for v: Vector3i in voxels:
+			if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
+				walls.append(v)
+		voxels = walls
+	to.sizes[kind] = n
+	var all := []
+	var spots := []
+	for t in 4:
+		var turned_voxels := turn_voxels(voxels, n * 8, t)
+		var boxes := footprint(turned_voxels, n, rec.get("steps", false))
+		if rec.get("fence", false):
+			boxes = _fenced(boxes)
+		if rec.get("seat", 1.0) > 1.0:
+			spots.append(seat_spots(turned_voxels, n))
+			boxes = _seat_boxes(boxes, spots[-1])
+		all.append(boxes)
+	if not spots.is_empty():
+		to.spots[kind] = spots
+	to.footprints[kind] = all[0]
+	to.turned[kind] = all
+	var mids := []
+	for t in 4:
+		mids.append(_middle(all[t], n))
+	to.middles[kind] = mids
+	if rec.get("door", false):
+		# An open door is solid nowhere: its leaf, swung back, would take a quarter of
+		# a doorway a body only just fits through, and swing into the body opening it.
+		var none := []
+		for i in n * n:
+			none.append(AABB())
+		to.opened[kind] = [none, none, none, none]
 
 
 ## The boxes of a seat `boxes` (footprint) as high as its seat in each cell (`spots`, as
@@ -327,6 +381,49 @@ func cells_of(e: Dictionary) -> Array[Vector3i]:
 	return out
 
 
+## The cells by which the land is asked about thing `e` (Territory.cell_of): those it fills, a door as when shut,
+## then its north-west corner. Not the corner alone: a thing wider than deep (a door, a window, a bench) stands on
+## the east or the south side of its square in two of its turns, so one in a wall on the west or the north border
+## of a claim had its corner outside, and anyone opened it and took it away (request_fuzz_test, 2026-12-22).
+func stands_on(e: Dictionary) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	if not is_light(e) and not is_rope(e) and size_of(e.item) > 1:
+		out = cells_of({"item": e.item, "cell": e.cell, "turn": e.get("turn", 0)})
+	out.append(e.cell)
+	return out
+
+
+## Whether the land lets `who` do `action` (Territory.ACTIONS) with thing `e`: every rule of a thing set down asks
+## it here. A word to them if not, none when `silent`. The camp of a server's start is everyone's, so nobody takes it
+## away, moves it or puts its fire out (Peace.is_camp); what a player set down by it before is still theirs to take.
+func lets(who, e: Dictionary, action: String, silent := false) -> bool:
+	if territory == null:
+		return true
+	if action == "build" and territory.peace != null and territory.peace.is_camp(e):
+		if not silent:
+			who.nag("claim", "[the_start_camp_is_everyones]")
+		return false
+	if territory.squares.is_empty():
+		return true
+	var cell: Vector3i = territory.cell_of(stands_on(e), e.get("by", 0))
+	if not silent:
+		return territory.owner_lets(who, cell, action)
+	var id: Variant = who.get("id")
+	return territory.allowed(territory.claim_at(cell), id if id is int else 0, action)
+
+
+## Whether thing `e` is another's (`by`, neither `who` nor their team) on land nobody claimed: whoever comes up to it
+## may take it, the eraser from afar may not (Requests._take_things_in).
+func strangers(who, e: Dictionary) -> bool:
+	var by: int = int(e.get("by", 0))
+	var id: Variant = who.get("id")
+	if territory == null or by == 0 or not id is int or by == id:
+		return false
+	if territory.teams != null and territory.teams.together(by, id):
+		return false
+	return territory.claim_at(territory.cell_of(stands_on(e), by)).is_empty()
+
+
 ## Where a body stands beside thing `e` (world units): the first cell of `beside` with air
 ## for a body two cells tall on solid ground, else the first of them (the body climbs out).
 func stand_by(e: Dictionary) -> Vector3:
@@ -352,9 +449,32 @@ func stand_by(e: Dictionary) -> Vector3:
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
-## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `melt` how far snow has melted,
-## `honey` and `bloom` a beehive's (Hives).
+## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `sap` the
+## portions run into a cup hung on a trunk (Taps), `melt` how far snow has melted, `honey` and `bloom` a beehive's (Hives), `set_day` the game day it was set down on, by which it grows old
+## (WorldData.wear_step_of, as a built cell): today when left out, -1 not known (a save from before it was kept).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
+	var rec := Items.get_item(item)
+	var e := _made(item, cell, more)
+	if not more.has("set_day") and world != null and world.build_day >= 0:
+		e.set_day = world.build_day
+	_block(e)
+	if chest_items == null and Items.is_chest(item):
+		chest_items = e.items
+	things.append(e)
+	_index(e)
+	_note_scarer(e)
+	if rec.get("fence", false):
+		for c: Vector3i in cells_of(e):
+			_fences[c] = e
+		_rejoin_around(e.cell)
+		for c: Vector3i in cells_of(e):
+			_rejoin_around(c)
+	added.emit(e)
+	return e
+
+
+## The record of thing `item` standing at `cell` with `more` (see put), not in the world yet.
+func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
 	var e := {"item": item, "cell": cell, "items": null, "lit": more.get("lit", true) != false or not rec.fire,
 		"turn": posmod(int(more.get("turn", 0)), 4)}
@@ -365,11 +485,17 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not rec.get("book_spots", []).is_empty():
 		e.books = _book_list(more.get("books", []), book_room(item))
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
-	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) or rec.get("note", false):
+	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
+			or rec.get("note", false) or rec.get("card", false):
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":
 		e.mark = mark
+	if Marks.marked(item):
+		# What carries its maker's name keeps how good it came out as well (Mastery), a plain one says nothing.
+		var quality := clampi(int(more.get("quality", Inventory.NORMAL)), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY)
+		if quality != Inventory.NORMAL:
+			e.quality = quality
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})
 	if rec.get("door", false):
@@ -384,8 +510,12 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.cut = cut.duplicate()
 	if more.get("by") is int:
 		e.by = more.by
+	if more.get("set_day") is int and more.set_day >= 0:
+		e.set_day = more.set_day
 	if rec.get("rain_water", 0.0) > 0.0:
 		e.water = clampf(float(more.get("water", 0.0)), 0.0, rec.rain_water)
+	if int(rec.get("taps", 0)) > 0:
+		e.sap = clampf(float(more.get("sap", 0.0)), 0.0, rec.taps)
 	if rec.get("hive", 0.0) > 0.0:
 		# A beehive's honey not yet a comb and the bloom round it (Hives).
 		e.honey = clampf(float(more.get("honey", 0.0)), 0.0, 1.0)
@@ -402,25 +532,23 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		# One with nothing to burn (a fireplace set down, its `fuel_start` 0) stands cold.
 		if e.fuel <= 0.0 and rec.fuel_max > 0.0:
 			e.lit = false
-	_block(e)
+		# When it burned last (burned), never later than now; a client's copy, which has no clock, keeps none.
+		if clock != null:
+			for k: String in FIRE_TIMES:
+				if more.has(k):
+					e[k] = clampf(float(more[k]), 0.0, _ran())
+			if e.lit:
+				e.erase("out_at")
+				e.get_or_add("lit_at", _ran())
+		if rec.get("keeps_heat", 0.0) > 0.0:
+			# The seconds its stone would warm on with no fire (stone_warmth).
+			e.warm = clampf(float(more.get("warm", 0.0)), 0.0, rec.keeps_heat)
 	if rec.storage > 0:
 		e.items = Inventory.new(rec.storage)
 		e.items.nests = false
 		e.items.brews = rec.get("brews", false)
 		if more.get("items") is Dictionary:
 			e.items.from_dict(more.items)
-		if chest_items == null:
-			chest_items = e.items
-	things.append(e)
-	_index(e)
-	_note_scarer(e)
-	if rec.get("fence", false):
-		for c: Vector3i in cells_of(e):
-			_fences[c] = e
-		_rejoin_around(e.cell)
-		for c: Vector3i in cells_of(e):
-			_rejoin_around(c)
-	added.emit(e)
 	return e
 
 
@@ -486,7 +614,7 @@ func put_plan(t: Array) -> void:
 		return
 	var turn: int = t[2] if t.size() > 2 else 0
 	if Items.get_item(t[0]).get("wall", false):
-		turn = wall_turn(t[1], turn)
+		turn = wall_turn(t[0], t[1], turn)
 	var more: Dictionary = t[4] if t.size() > 4 and t[4] is Dictionary else {}
 	# A canvas or a woven rug comes painted as the workbench makes it (Picture.made).
 	var text := str(more.get("text", ""))
@@ -524,13 +652,16 @@ func from_list(list: Array) -> void:
 			put(id, Vector3i(int(d.cell[0]), int(d.cell[1]), int(d.cell[2])), more_of(d))
 
 
-## What saved thing record `d` (record) is put back with (see put): its fields of the
+## What saved thing record `d` (saved) is put back with (see put): its fields of the
 ## types they ought to be, the others left out (a save is read as JSON: numbers are floats).
 static func more_of(d: Dictionary) -> Dictionary:
 	var more := {}
 	for k: String in SAVED_NUMBERS:
 		if d.get(k) is float or d.get(k) is int:
 			more[k] = int(d[k]) if SAVED_NUMBERS[k] == 0.0 else float(d[k])
+	for k: String in FIRE_TIMES:
+		if d.get(k) is float or d.get(k) is int:
+			more[k] = float(d[k])
 	for k: String in ["text", "wreath", "mark"]:
 		if d.get(k) is String:
 			more[k] = d[k]
@@ -551,6 +682,8 @@ static func more_of(d: Dictionary) -> Dictionary:
 		more.books = d.books
 	# An opening of a save from before it remembered its blocks has no `cut` (cut_of).
 	more.cut = cut_from_list(d.cut) if d.get("cut") is Array else null
+	if not more.has("set_day"):
+		more.set_day = -1
 	return more
 
 
@@ -558,10 +691,23 @@ static func more_of(d: Dictionary) -> Dictionary:
 func to_list() -> Array:
 	var out := []
 	for e in things:
-		out.append(record(e))
+		out.append(saved(e))
 	for e in lights:
-		out.append(record(e))
+		out.append(saved(e))
 	return out
+
+
+## Thing `e` as the players whose client holds its chunk are told of it: its record, but what it holds as told_items says.
+static func told(e: Dictionary) -> Dictionary:
+	var d := record(e)
+	if d.has("items"):
+		Inventory.nameless(d.items)
+	return d
+
+
+## What thing `e` holds as those players are told it: not whose the works in a station are (Inventory.nameless).
+static func told_items(e: Dictionary) -> Dictionary:
+	return Inventory.nameless(e.items.to_dict())
 
 
 ## Puts the camp of the start (Starts.START: the campfire, the chest when its bundle is
@@ -576,6 +722,27 @@ func start_camp(at: Vector3) -> void:
 		var spot := camp_spot(home, Vector2i(home.x + int(e.at[0]), home.z + int(e.at[1])))
 		if spot.y >= 0:
 			put(e.item, spot)
+
+
+## Whether thing `e` is of the camp of the start (start_camp), which nobody set down, by `home` (world units): where
+## every player comes back to beside its campfire (Character.find_home), at most `across` cells east or south of it.
+static func of_start_camp(e: Dictionary, home: Vector3, across := CAMP_ACROSS) -> bool:
+	return not e.has("by") and home.is_finite() \
+		and maxf(absf(e.cell.x - home.x / CELL), absf(e.cell.z - home.z / CELL)) <= across \
+		and Starts.START.camp.any(func(c: Dictionary) -> bool: return c.item == e.item)
+
+
+## The things of the camp of the start still standing round column `at` (cells), where newcomers come in: no farther than
+## start_camp puts them, so another fire nobody set down (a travellers' camp) is none of it.
+func camp_things(at: Vector2) -> Array[Dictionary]:
+	var far := 0
+	for c: Dictionary in Starts.START.camp:
+		far = maxi(far, maxi(absi(int(c.at[0])), absi(int(c.at[1]))))
+	var out: Array[Dictionary] = []
+	for e: Dictionary in things:
+		if of_start_camp(e, Vector3(at.x, 0.0, at.y) * CELL, far + CAMP_REACH + 1):
+			out.append(e)
+	return out
 
 
 ## The north-west cell of the free level two by two cells nearest to column `want`
@@ -627,53 +794,65 @@ func at(cell: Vector3i) -> Dictionary:
 	return light_at(cell)
 
 
-## The stations (things that store nothing but a station that works by itself, Items.alone, or
-## a store a recipe lays things into, Crafting.put_store; a fire while it burns) within `reach` world
-## units of world point `p`, and those they serve: item id -> true. With `who`, only
-## those it may use: a station in a claim serves those with the right to its chests
-## (Territory "chests"; the owner's pick, 2026-12-03 audit GAME-114).
+## The thing or the light of item `item` with its north-west cell at `cell`, or {}: two things may share one (a mat by a
+## door).
+func named(item: String, cell: Vector3i) -> Dictionary:
+	for index: Dictionary in [_at, _light_cells]:
+		for e: Dictionary in index.get(cell, []):
+			if e.item == item:
+				return e
+	return {}
+
+
+## Whether thing `e` set down is worked at as a station where it stands: it stores nothing, or only what is
+## laid in to be made by itself (Items.alone), or what a recipe lays into it (Crafting.put_store); a
+## fire only while it burns.
+static func works_at(e: Dictionary) -> bool:
+	return e.lit and _is_station(e)
+
+
+static func _is_station(e: Dictionary) -> bool:
+	return e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)
+
+
+## The stations (works_at) within `reach` world units of world point `p`, and those they
+## serve: item id -> true. With `who`, only those it may use: a station in a claim serves
+## those with the right to its chests (Territory "chests"; the owner's pick, 2026-12-03
+## audit GAME-114).
 func stations_near(p: Vector3, reach: float, who = null) -> Dictionary:
 	var out := {}
 	var c := p / CELL
 	var r := reach / CELL
 	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
 	var hi := Vector2i(floori(c.x + r), floori(c.z + r))
-	# The land is Placed's (placed_build.gd, a later part of the chain).
-	var land = get("territory") if who != null else null
-	var id: Variant = who.get("id") if who != null else 0
 	for e: Dictionary in near(lo, hi):
-		if (e.items == null or Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and e.lit and center(e).distance_to(p) <= reach \
-				and (land == null or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
+		if works_at(e) and center(e).distance_to(p) <= reach and (who == null or lets(who, e, "chests", true)):
 			out[e.item] = true
 			for s: String in Items.get_item(e.item).serves:
 				out[s] = true
 	return out
 
 
-## The station that works by itself (Items.alone), or the store a recipe lays things into
-## (Crafting.put_store), within `reach` world units of world point `p` that `who` may use,
-## working what station `id` works (`id` or one serving it), with the most free slots,
-## nearest first among those; {} for none.
+## The stations that work by themselves (Items.alone) and the stores a recipe lays things into
+## (Crafting.put_store) within `reach` world units of world point `p` that `who` may use, working what
+## station `id` works (`id` or one serving it), nearest first; a fire cold or burning.
+func left_at(p: Vector3, reach: float, id: String, who = null) -> Array:
+	return stores_near(p, reach, who).filter(func(e: Dictionary) -> bool:
+		return (Items.alone(e.item) > 0.0 or Crafting.put_store(e.item)) and (e.item == id or id in Items.get_item(e.item).serves))
+
+
+## The one of them (left_at) that work is left at now: with a slot free, at work (a fire burning) before
+## one gone cold, then with the most free slots, nearest first among those; {} for none.
 func alone_station(p: Vector3, reach: float, id: String, who = null) -> Dictionary:
-	var c := p / CELL
-	var r := reach / CELL
-	var land = get("territory") if who != null else null
-	var by: Variant = who.get("id") if who != null else 0
 	var best := {}
 	var best_free := -1
-	var best_d := INF
-	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
-		if e.items == null or Items.alone(e.item) <= 0.0 and not Crafting.put_store(e.item) or not e.lit \
-				or not (e.item == id or id in Items.get_item(e.item).serves):
-			continue
-		var d := center(e).distance_to(p)
-		if d > reach or land != null and not land.allowed(land.claim_at(e.cell), by if by is int else 0, "chests"):
-			continue
+	for e: Dictionary in left_at(p, reach, id, who):
 		var free: int = e.items.slots.count(null)
-		if free > best_free or free == best_free and d < best_d:
+		if free > 0 and e.lit:
+			free += WARM_FIRST
+		if free > best_free:
 			best = e
 			best_free = free
-			best_d = d
 	return best
 
 
@@ -693,60 +872,107 @@ func blower_of(e: Dictionary) -> Dictionary:
 	return best
 
 
-## How many times faster what is made at station `id` goes for `who` at world point `p`: the
-## best of the stations within `reach` that do its work (as stations_near finds them) with
-## bellows blowing into them (blower_of); 1 for none.
-func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
+## The stations within `reach` world units of world point `p` that do the work of station `id` for `who` (as
+## stations_near finds them), their fires cold or burning.
+func stations_of(p: Vector3, reach: float, id: String, who = null) -> Array:
 	var c := p / CELL
 	var r := reach / CELL
-	var land = get("territory") if who != null else null
-	var by: Variant = who.get("id") if who != null else 0
+	return near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))).filter(
+		func(e: Dictionary) -> bool:
+			return _is_station(e) and (e.item == id or id in Items.get_item(e.item).serves) \
+				and center(e).distance_to(p) <= reach and (who == null or lets(who, e, "chests", true)))
+
+
+## How many times faster what is made at station `id` goes for `who` at world point `p`: the
+## best of the stations within `reach` that do its work (stations_of) with
+## bellows blowing into them (blower_of); 1 for none.
+func blow_pace(p: Vector3, reach: float, id: String, who = null) -> float:
 	var best := 1.0
-	for e: Dictionary in near(Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1), Vector2i(floori(c.x + r), floori(c.z + r))):
-		if e.items != null or not e.lit or not (e.item == id or id in Items.get_item(e.item).serves) \
-				or center(e).distance_to(p) > reach:
-			continue
-		if land != null and not land.allowed(land.claim_at(e.cell), by if by is int else 0, "chests"):
-			continue
-		var b := blower_of(e)
-		if not b.is_empty():
-			best = maxf(best, float(b.blow_pace))
+	for e: Dictionary in stations_of(p, reach, id, who):
+		if e.lit:
+			best = maxf(best, blown(e))
 	return best
 
 
-## What the things that store (chests, baskets) within `reach` world units of world point
-## `p` hold, nearest first (their Inventory each). With `who`, only those it may open: a
-## claim's with the right to its chests (Territory "chests", as Requests open one) or one
-## anyone may open (its item's `open_to_all`, see Placed.may_open).
-func chests_near(p: Vector3, reach: float, who = null) -> Array:
+## When thing `e` could last be worked at, by the seconds the world has run (Clock.ran): [from, till]. A fire from when
+## it was last lit till it went out, INF while it burns ([0, 0] for one never lit); any other all along. What a fire
+## burned before that is not kept.
+static func burned(e: Dictionary) -> Array:
+	if not is_fire(e):
+		return [0.0, INF]
+	return [e.get("lit_at", 0.0), INF if e.lit else e.get("out_at", 0.0)]
+
+
+## The seconds the world has run (Clock.ran); none without a clock.
+func _ran() -> float:
+	return clock.ran if clock != null else 0.0
+
+
+## How many times faster what is made at placed thing `e` goes for the bellows blowing into it
+## (blower_of); 1 for none.
+func blown(e: Dictionary) -> float:
+	var b := blower_of(e)
+	return 1.0 if b.is_empty() else float(b.blow_pace)
+
+
+## The things that store (chests, baskets) within `reach` world units of world point `p`,
+## nearest first. With `who`, only those it may open: a claim's with the right to its chests
+## (Territory "chests", as Requests open one) or one anyone may open (its item's
+## `open_to_all`, see Placed.may_open). With `plain` only the ordinary chests among them
+## (Items.is_chest).
+func stores_near(p: Vector3, reach: float, who = null, plain := false) -> Array:
 	var c := p / CELL
 	var r := reach / CELL
 	var lo := Vector2i(floori(c.x - r) - 1, floori(c.z - r) - 1)
 	var hi := Vector2i(floori(c.x + r), floori(c.z + r))
-	var land = get("territory") if who != null else null
-	var id: Variant = who.get("id") if who != null else 0
 	var found := []
 	for e: Dictionary in near(lo, hi):
-		if e.items == null:
+		if e.items == null or plain and not Items.is_chest(e.item):
 			continue
 		var d := center(e).distance_to(p)
-		if d <= reach and (land == null or Items.get_item(e.item).open_to_all
-				or land.allowed(land.claim_at(e.cell), id if id is int else 0, "chests")):
-			found.append([d, e.items])
+		if d <= reach and (who == null or Items.get_item(e.item).open_to_all or lets(who, e, "chests", true)):
+			found.append([d, e])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	return found.map(func(f: Array) -> Variant: return f[1])
+	return found.map(func(f: Array) -> Dictionary: return f[1])
 
 
-## The turn of a thing hung on a wall at `cell` (ON_WALL): `turn` (facing who set it down)
-## when the cell behind it is solid, else the first turn with a solid cell behind (SIDES,
-## the back of turn `t` toward SIDES[t]: its front faces away from the wall).
-func wall_turn(cell: Vector3i, turn: int) -> int:
+## What the things that store near hold (stores_near), nearest first (their Inventory each).
+func chests_near(p: Vector3, reach: float, who = null) -> Array:
+	return stores_near(p, reach, who).map(func(e: Dictionary) -> Variant: return e.items)
+
+
+## The turn of thing `id` hung on a wall with its north-west cell at `cell` (ON_WALL): `turn`
+## (facing who set it down) when a cell behind it is solid, else the first turn with a solid
+## cell behind (SIDES, the back of turn `t` toward SIDES[t]: its front faces away from the
+## wall); of a cup on a trunk (ON_TRUNK) the first with a trunk that gives sap behind.
+func wall_turn(id: String, cell: Vector3i, turn: int) -> int:
+	var on_trunk := rest_of(id) == ON_TRUNK
 	for k in 4:
-		var t := (turn + k) % 4
-		var back: Vector3i = cell + SIDES[t]
-		if world.is_solid(back.x, back.y, back.z):
+		var t := posmod(turn + k, 4)
+		if on_trunk:
+			if sap_beside(cell, t) != "":
+				return t
+		elif _behind(id, cell, t).any(func(c: Vector3i) -> bool: return world.is_solid(c.x, c.y, c.z)):
 			return t
 	return turn
+
+
+## The sap of the trunk beside cell `c` on side `side` (PlacedSpots.sap_beside); none in this part.
+func sap_beside(_c: Vector3i, _side: int) -> String:
+	return ""
+
+
+## The cells right behind the back of thing `id` turned `turn` with its north-west cell at
+## `cell`: behind the cells it fills, as one wider than deep turned east or south stands
+## along the far side of its square, off `cell` (a painting in a corner went over to the
+## wall behind `cell`).
+func _behind(id: String, cell: Vector3i, turn: int) -> Array[Vector3i]:
+	var own := cells_of({"item": id, "cell": cell, "turn": turn})
+	var out: Array[Vector3i] = []
+	for c in own:
+		if not own.has(c + SIDES[turn]):
+			out.append(c + SIDES[turn])
+	return out
 
 
 ## Thing `e` falls apart of neglect (building decay, Decay): gone, nothing left of it.
@@ -769,6 +995,7 @@ func _remove(e: Dictionary) -> void:
 ## Lets go of thing `e`: its cells are free again, it is told gone (removed).
 func _forget(e: Dictionary) -> void:
 	scarers.erase(e)
+	heaters.erase(e)
 	_unindex(e)
 	if is_light(e):
 		lights.erase(e)
@@ -876,6 +1103,8 @@ func _note_scarer(e: Dictionary) -> void:
 	var item := Items.get_item(e.item)
 	if item.get("scares", 0.0) > 0.0 or item.get("scares_birds", 0.0) > 0.0:
 		scarers.append(e)
+	if item.get("heats", 0.0) > 0.0 and is_light(e):
+		heaters.append(e)
 
 
 ## The light standing in `cell`, {} for none.
@@ -901,7 +1130,7 @@ func near(lo: Vector2i, hi: Vector2i) -> Array:
 	return out
 
 
-## The things of `role` ("fires", "beds", "seated", "traps") whose north-west cell lies
+## The things of `role` ("fires", "beds", "seated", "traps", "greenhouses", "tables") whose north-west cell lies
 ## from `widest` cells west and north of `lo` to `hi` (as near, by the role's own chunks).
 func near_role(role: String, lo: Vector2i, hi: Vector2i) -> Array:
 	var chunks: Dictionary = _role_chunks[role]
@@ -927,6 +1156,31 @@ func role_round(role: String, c: Vector3, reach: float) -> Array:
 		Vector2i(ceili(c.x + reach), ceili(c.z + reach)))
 
 
+## The lights set down in the chunks of the index that reach within `reach` cells of cell point `c`, each way.
+func lights_round(c: Vector3, reach: float) -> Array:
+	var out := []
+	if _light_chunks.is_empty():
+		return out
+	var lo := _chunk_of(floori(c.x - reach), floori(c.z - reach))
+	var hi := _chunk_of(floori(c.x + reach), floori(c.z + reach))
+	for cz in range(lo.y, hi.y + 1):
+		for cx in range(lo.x, hi.x + 1):
+			out.append_array(_light_chunks.get(Vector2i(cx, cz), []))
+	return out
+
+
+## The things and the lights whose north-west cell lies in chunk `key` of the world (WorldData.chunk_key): told to a
+## client with the chunk (PlayerLink), let go with it (RemotePlaced).
+func in_chunk(key: Vector2i) -> Array:
+	var side := WorldData.CHUNK / INDEX_CHUNK
+	var out := []
+	for index: Dictionary in [_chunks, _light_chunks]:
+		for z in side:
+			for x in side:
+				out.append_array(index.get(key * side + Vector2i(x, z), []))
+	return out
+
+
 ## The chunk of the index (INDEX_CHUNK cells a side) cell column `x`, `z` is in.
 static func _chunk_of(x: int, z: int) -> Vector2i:
 	return Vector2i(floori(x / float(INDEX_CHUNK)), floori(z / float(INDEX_CHUNK)))
@@ -936,6 +1190,7 @@ static func _chunk_of(x: int, z: int) -> Vector2i:
 func _index(e: Dictionary) -> void:
 	if is_light(e):
 		_add_to(_light_cells, e.cell, e)
+		_add_to(_light_chunks, _chunk_of(e.cell.x, e.cell.z), e)
 		return
 	_add_to(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
@@ -959,26 +1214,38 @@ func _index(e: Dictionary) -> void:
 		stores.append(e)
 		if float(Items.get_item(e.item).get("hive", 0.0)) > 0.0:
 			hives.append(e)
+		if rec.get("feeder", false):
+			feeders.append(e)
+		if rec.get("nest", false) or int(rec.get("coop", 0)) > 0:
+			nests.append(e)
 	if is_catcher(e):
 		catchers.append(e)
 	if e.has("top"):
 		tables.append(e)
+		_add_to(_role_chunks.tables, chunk, e)
 	if e.has("melt"):
 		snows.append(e)
 	if e.has("rope"):
 		ropes.append(e)
+	if is_cup(e):
+		cups.append(e)
+	if is_ball(e):
+		balls[e.cell] = e
 
 
 ## Takes thing or light `e` out of the index.
 func _unindex(e: Dictionary) -> void:
 	if is_light(e):
 		_take_from(_light_cells, e.cell, e)
+		_take_from(_light_chunks, _chunk_of(e.cell.x, e.cell.z), e)
 		return
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, tables, ropes]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups]:
 		_drop(list, e)
+	if is_same(balls.get(e.cell), e):
+		balls.erase(e.cell)
 	for role: String in _role_chunks:
 		if _role_chunks[role].has(chunk):
 			_take_from(_role_chunks[role], chunk, e)
@@ -990,6 +1257,7 @@ func _reindex() -> void:
 	_at = {}
 	_light_cells = {}
 	_chunks = {}
+	_light_chunks = {}
 	fires = []
 	beds = []
 	seated = []
@@ -998,9 +1266,13 @@ func _reindex() -> void:
 	snows = []
 	traps = []
 	hives = []
+	feeders = []
+	nests = []
 	tables = []
 	ropes = []
-	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}}
+	cups = []
+	balls = {}
+	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
 	for e: Dictionary in things + lights:
 		_index(e)
 

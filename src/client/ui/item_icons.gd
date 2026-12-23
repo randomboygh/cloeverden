@@ -11,9 +11,13 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Books := preload("res://src/shared/game/books.gd")
+const CardThings := preload("res://src/shared/game/card_things.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
+const Quality := preload("res://src/shared/game/quality.gd")
+const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 
 ## The interface's own pictures (see picture), among them the bare hands (`hand` the right one,
 ## `hand_left`) and the empty slots of the character (`slot_<place>`, Inventory's places).
@@ -69,6 +73,7 @@ static func forget() -> void:
 	_paths = {}
 	_images = {}
 	_blocks = {}
+	CardMini.forget()
 	UiStyle.forget()
 
 
@@ -77,10 +82,20 @@ static func picture(name: String) -> Texture2D:
 	return _read(ui_path(name))
 
 
-## The picture of the first loaded item used as a tool of `kind` (an axe, a pickaxe),
+## The picture of the simplest item used as a tool of `kind` (an axe, a pickaxe: Items.with_tool),
 ## null when no mod has one.
 static func of_tool(kind: String) -> Texture2D:
 	return of_item(Items.with_tool(kind))
+
+
+## The pictures of the music window's tracks: each instrument's, the first item playing it.
+static func of_instruments() -> Dictionary:
+	var pics := {}
+	for id: String in Items.IDS:
+		var t: String = Items.get_item(id).get("instrument", "")
+		if t != "" and not pics.has(t):
+			pics[t] = of_item(id)
+	return pics
 
 
 ## The picture of group `g` of items (fish, berries): its item bag `inv` holds most of (null: none
@@ -136,12 +151,60 @@ static func of_item(id: String) -> Texture2D:
 
 
 ## The picture of stack `s` (a bag slot's array, Inventory.slots; null: none): its item's,
-## in the colours of its dye when it is dyed (dyed; a written book's cover, Books.cover_of).
+## in the colours of its dye when it is dyed (dyed; a written book's cover, Books.cover_of), of its breed for a live
+## animal (of_breed), a collectible card's own (of_card).
 static func of_stack(s) -> Texture2D:
 	if s == null:
 		return null
+	if CardThings.is_card(s[0]):
+		return of_card(s[0], Inventory.text_of(s))
+	var breed := Inventory.breed_of(s)
+	if breed != "":
+		return of_breed(s[0], breed)
 	var dye := Books.cover_of(s) if Books.is_book(s[0]) else Inventory.dye_of(s)
 	return dyed(s[0], dye) if dye != "" else of_item(s[0])
+
+
+## The picture of live animal `id` of breed `breed` (its species' `breeds`): the one drawn for it, `<icon>_<breed>`, else
+## the item's own (the first breed's, the wild one's; a chick is yellow whatever it grows into).
+static func of_breed(id: String, breed: String) -> Texture2D:
+	var key := "breed:%s:%s" % [id, breed]
+	if not _cache.has(key):
+		var item := Items.get_item(id)
+		var path := breed_path(item, breed) if item.get("icon", "") != "" else ""
+		_cache[key] = _read(path) if path != "" and Content.exists(path) else of_item(id)
+	return _cache[key]
+
+
+## Where live animal `item` keeps the picture of its breed `breed`, `<icon>_<breed>`.
+static func breed_path(item: Dictionary, breed: String) -> String:
+	return icon_path({"bundle": item.get("bundle", ""), "mod": item.get("mod", ""), "icon": "%s_%s" % [item.icon, breed]})
+
+
+## The glow of a cell with stack `s` in it (HotbarSlot.grade): the grade of its quality, a collectible card's its own;
+## -1 for none.
+static func glow_of(s) -> int:
+	if s == null:
+		return -1
+	if CardThings.is_card(s[0]):
+		var c := CardThings.read(Inventory.text_of(s))
+		return HotbarSlot.CARD_TINTS + c[1] if not c.is_empty() else -1
+	return Quality.grade(Inventory.quality(s))
+
+
+## The collectible card that text `text` of item `item` tells of, in its grade (CardThings, CardMini), made once.
+static func of_card(item: String, text: String) -> Texture2D:
+	var key := "card:" + text
+	if _cache.has(key):
+		return _cache[key]
+	var c := CardThings.read(text)
+	if c.is_empty():
+		return of_item(item)
+	var img := CardMini.icon(c[0], c[1])
+	var tex := UiStyle.UiAtlas.add(img, key)
+	UiStyle.remember(tex, img)
+	_cache[key] = tex
+	return tex
 
 
 ## The picture of item `id` dyed with dye `dye` (Items.cloth, Items.dye_shades): the
@@ -207,15 +270,22 @@ static func block(m: int) -> Texture2D:
 ## items' metal bars lie: 12x12, its front a square of its side tile, shaded towards the
 ## bottom, under a lid of two rows of its top tile going back up to the right, lit, with
 ## a pixel of shine, and its right side two columns of the side tile in shade; an outline
-## round it in a dark tone of its colour. Made once from the atlas, null without it.
+## round it in a dark tone of its colour. Made once from the atlas, or, before a world is
+## built (the main menu), from the material's own texture; null when it has none.
 static func block_image(m: int) -> Image:
 	if _blocks.has(m):
 		return _blocks[m]
+	var atlas_img: Image
+	var top := Vector2i.ZERO
+	var side := Vector2i(_tile, 0)
 	if _atlas == null:
+		atlas_img = PixelTextures.texture_of(m)
+	else:
+		atlas_img = PixelTextures.atlas_image if PixelTextures.atlas_image != null else _atlas.get_image()
+		top = _tile_at(m * 3)
+		side = _tile_at(m * 3 + 1)
+	if atlas_img == null:
 		return null
-	var atlas_img: Image = PixelTextures.atlas_image if PixelTextures.atlas_image != null else _atlas.get_image()
-	var top := _tile_at(m * 3)
-	var side := _tile_at(m * 3 + 1)
 	# The pieces are cut from the middle of the tiles.
 	var o := int((_tile - 8) / 2.0)
 	var img := Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)

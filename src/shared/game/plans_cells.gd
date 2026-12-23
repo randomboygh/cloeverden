@@ -152,7 +152,8 @@ func take(list: Array, item: String, of := []) -> void:
 			else:
 				cells[c] = item
 				var f: Variant = of[k] if k < of.size() else 0
-				if f is int and WorldData.form_kind(f) != WorldData.FORM_CUBE:
-					forms[c] = f & (15 | WorldData.FORM_NOTCH)
+				var kept := form_kept(f) if f is int else 0
+				if kept != 0:
+					forms[c] = kept
 			got.append(c)
 	changed.emit(got, item)

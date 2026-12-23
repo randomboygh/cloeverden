@@ -89,7 +89,7 @@ const PADDLE_SIDE := 0.7
 const PADDLE_AHEAD := 0.2
 
 var game
-## By vessel id: {"node": MeshInstance3D, "item", "at", "turn"} as last told, and "store":
+## By vessel id: {"node": MeshInstance3D, "item", "at", "turn", "by"} as last told, and "store":
 ## what the bag window shows of its cargo (as a chest's entry: {"item", "items" (an
 ## Inventory of its `cargo` slots, filled by take_cargo; null for none), "cell" (how a
 ## request names it: the id as a String, Protocol.BAG_PUT), "vessel": id}).
@@ -177,9 +177,9 @@ func take_all(list: Array) -> void:
 			take(r)
 
 
-## Takes one vessel launched or moved: [id, item, position, turn].
+## Takes one vessel launched, moved or rowed by another: [id, item, position, turn, whose] (Vessels.record).
 func take(r: Array) -> void:
-	if r.size() != 4 or not r[0] is int or not r[1] is String or not r[2] is Vector3 or not (r[3] is float or r[3] is int):
+	if r.size() != 5 or not r[0] is int or not r[1] is String or not r[2] is Vector3 or not (r[3] is float or r[3] is int) or not r[4] is int:
 		return
 	var one: Dictionary = vessels.get(r[0], {})
 	if one.is_empty():
@@ -208,6 +208,7 @@ func take(r: Array) -> void:
 	one.item = r[1]
 	one.at = r[2]
 	one.turn = float(r[3])
+	one.by = r[4]
 
 
 ## Takes what a vessel carries: [id, Inventory.to_dict()] (Protocol.VESSEL_CARGO).
@@ -225,6 +226,30 @@ func take_cargo(r: Array) -> void:
 var _cargo_meshes := {}
 
 
+func _cargo_mesh(wide: bool) -> Mesh:
+	if not _cargo_meshes.has(wide):
+		_cargo_meshes[wide] = (VoxelProps.sack() if wide else VoxelProps.bundle()).build_mesh()
+	return _cargo_meshes[wide]
+
+
+## The contour switched on or off (VoxelContour.on): the vessels, their oars and cargo take meshes with it or without.
+func recontour() -> void:
+	_hulls = {}
+	_cargo_meshes = {}
+	_oar_mesh = null
+	for one: Dictionary in vessels.values():
+		one.hull = _hull(one.item)
+		one.erase("working")
+		one.shade = -2
+		one.faces = PackedInt32Array()
+		one.node.mesh = one.hull.mesh
+		_shade(one, one.node)
+		for pivot: Node3D in one.oars:
+			(pivot.get_child(0) as MeshInstance3D).mesh = _oar_shape()
+		if one.has("sack"):
+			one.sack.mesh = _cargo_mesh(one.sack.get_meta("wide"))
+
+
 ## A sack (a bundle on a narrow vessel) lies in vessel `one` toward its bow while it carries
 ## anything (CARGO_AHEAD), on its floor there (the top of its model's middle column at that row).
 func _show_cargo(one: Dictionary) -> void:
@@ -237,8 +262,6 @@ func _show_cargo(one: Dictionary) -> void:
 	if sack == null:
 		var box: AABB = one.node.mesh.get_aabb()
 		var wide := box.size.x >= CARGO_SACK_WIDE
-		if not _cargo_meshes.has(wide):
-			_cargo_meshes[wide] = (VoxelProps.sack() if wide else VoxelProps.bundle()).build_mesh()
 		var model = VoxelProps.drop(Items.get_item(one.item)) if Items.has(one.item) else null
 		var row := floori(box.end.z * CARGO_AHEAD)
 		var floor_y := 0
@@ -247,7 +270,8 @@ func _show_cargo(one: Dictionary) -> void:
 				if p.z == row and p.x >= -1 and p.x <= 0:
 					floor_y = maxi(floor_y, p.y + 1)
 		sack = MeshInstance3D.new()
-		sack.mesh = _cargo_meshes[wide]
+		sack.mesh = _cargo_mesh(wide)
+		sack.set_meta("wide", wide)
 		sack.material_override = game.low_mat
 		sack.layers = PixelView.LAYER_MOVING
 		# Its shadow on the floor would flicker as the hull's did (HullShade): none.
@@ -255,6 +279,7 @@ func _show_cargo(one: Dictionary) -> void:
 		sack.position = Vector3(0.0, floor_y, row)
 		one.node.add_child(sack)
 		one.sack = sack
+		_fit(one)
 	sack.visible = true
 
 
@@ -355,7 +380,6 @@ func _process(delta: float) -> void:
 		node.position = PixelView.snap(one.pos)
 		node.rotation.y = lerp_angle(node.rotation.y, turn, k)
 		_shade(one, node)
-		_fit(one)
 		var going: bool = (one.pos - was).length() > GOING * delta
 		if id == mine:
 			going = game.player.glide_speed() > GOING
@@ -376,12 +400,14 @@ func _process(delta: float) -> void:
 				if rowed and h < one.stroke:
 					_dip_paddle(node, paddle_stroke(one.phase) < 0.5)
 				one.stroke = h
-				continue
-			_swing(one.oars, rowed, one.phase)
-			var t := stroke(one.phase)
-			if rowed and t < one.stroke:
-				_dip(one, node)
-			one.stroke = t
+			else:
+				_swing(one.oars, rowed, one.phase)
+				var t := stroke(one.phase)
+				if rowed and t < one.stroke:
+					_dip(one, node)
+				one.stroke = t
+		# Last: the oars are where this frame shows them.
+		_fit(one)
 	_wakes()
 
 
@@ -477,25 +503,27 @@ static func _drawn_west(turn: float) -> bool:
 	return SpriteSheet.direction_of(way) in ["sw", "w", "nw"]
 
 
+func _oar_shape() -> Mesh:
+	if _oar_mesh == null:
+		_oar_mesh = _oar().build_mesh()
+	return _oar_mesh
+
+
 ## The two oars of a vessel of `item` of `oars` 2, at its oarlocks (the ends of its
 ## widest row, a voxel under its top, a voxel and a half before its middle), children of
 ## its `node`: [right pivot, left pivot], or [] for a vessel without.
 func _oars(node: MeshInstance3D, item: String) -> Array:
 	if oars_of(item) != 2:
 		return []
-	if _oar_mesh == null:
-		_oar_mesh = _oar().build_mesh()
 	var box := node.mesh.get_aabb()
 	var out := []
 	for side in 2:
 		var pivot := Node3D.new()
 		pivot.position = Vector3(box.end.x - 0.5 if side == 0 else box.position.x + 0.5, box.end.y - 0.5, box.get_center().z + 1.5)
 		var oar := MeshInstance3D.new()
-		oar.mesh = _oar_mesh
+		oar.mesh = _oar_shape()
 		oar.material_override = game.low_mat
 		oar.layers = PixelView.LAYER_MOVING
-		# Turned about the oarlock, the shear moves it out of its box (see _fit).
-		oar.extra_cull_margin = 16.0 * 4.0
 		oar.position = -Vector3(0.5, 0.5, 0.5)
 		pivot.add_child(oar)
 		node.add_child(pivot)
@@ -606,14 +634,25 @@ func _shaded(one: Dictionary, node: MeshInstance3D, faces: PackedInt32Array) -> 
 	node.mesh = own
 
 
-## Sets the boxes the camera and the sun's shadow cull vessel `one`'s model and the copies casting its shadow by to
-## where the shaders draw them (the shear moves them far from their own boxes, see PixelView.sheared_box).
+## Sets the boxes the camera, the lights and the sun's shadow cull vessel `one` by to where the shaders draw it: its
+## model's and those of all there is on it (the copies casting its shadow, its oars, its cargo). The shear moves each
+## as far up the picture as it is high (PixelView.sheared_box), so on a lake, 10 world units up, a part left with its
+## own box was culled wherever the picture shows less than that under the vessel. A box moves with its mesh over the
+## water; it is fitted again only when the vessel turned, rose or sank, something on it did, or the view turned: every
+## vessel of the world is here, most of them moored.
 func _fit(one: Dictionary) -> void:
 	var node: MeshInstance3D = one.node
-	_fit_box(node, node.transform)
-	for c: MeshInstance3D in [one.keel, one.cast]:
-		_fit_box(c, node.transform * c.transform)
+	var now := [node.basis, node.position.y, node.get_child_count(), one.cast.position.y < 0.0,
+		one.oars[0].basis if not one.oars.is_empty() else null, PixelView.box_views]
+	if now == one.get("fitted"):
+		return
+	one.fitted = now
+	_fit_boxes(node, node.transform)
 
 
-func _fit_box(m: MeshInstance3D, to_world: Transform3D) -> void:
-	m.custom_aabb = to_world.affine_inverse() * PixelView.sheared_box(to_world * m.mesh.get_aabb(), FIT_MARGIN)
+func _fit_boxes(part: Node3D, to_world: Transform3D) -> void:
+	var m := part as MeshInstance3D
+	if m != null:
+		m.custom_aabb = to_world.affine_inverse() * PixelView.sheared_box(to_world * m.mesh.get_aabb(), FIT_MARGIN)
+	for c: Node3D in part.get_children():
+		_fit_boxes(c, to_world * c.transform)

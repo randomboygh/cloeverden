@@ -11,6 +11,7 @@ extends RefCounted
 ## `game` is the Main node.
 
 const Relocation := preload("res://src/shared/game/relocation.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -22,8 +23,8 @@ const FILE := "moving.json"
 const LAST := "moving_last.json"
 ## The time the search for a place may take a frame, in microseconds.
 const BUDGET_US := 4000
-## The player's parts that do not go along: the markers are on this world's map.
-const LEFT := ["markers"]
+## The player's parts that do not go along: the place and what a server of this world wrote of them.
+const LEFT := ["position", "name", "saved"]
 ## What of the character stays behind: sacks, the place of a fall, a boat, the fire on them.
 const CHARACTER_LEFT := ["sacks", "sack_ends", "fell_at", "riding", "vessel", "seat", "burning"]
 
@@ -65,7 +66,7 @@ func start() -> String:
 	if game.host == null or game.link.join_url != "" or game.session == null or not game.ready_to_play:
 		return "[moving_only_in_single_player]"
 	if not game.settings.may_cheat():
-		return "[turn_on_cheats_on_the]"
+		return "[cheats_you_may_not]"
 	var dest := {"fresh": to == 0}
 	if to == 0:
 		dest.seed = randi_range(1, 999999999)
@@ -83,6 +84,7 @@ func start() -> String:
 	var origin := Vector3(b.origin[0], b.origin[1], b.origin[2])
 	var off: Vector3 = game.player.position / WorldData.CELL - origin
 	b.player = carried(game.save.player_parts())
+	b.by = game.host.player_id()
 	b.stood = [off.x, off.y, off.z]
 	b.to = dest
 	b.from = {"seed": game.world_seed, "settings": game.world_options}
@@ -103,19 +105,23 @@ func start() -> String:
 	return ""
 
 
-## The player's parts `parts` (SaveGame.player_parts) as they go to the other world: without the place, the markers,
-## the places discovered and what of the character is of this world (CHARACTER_LEFT).
+## The player's parts `parts` (SaveGame.player_parts) as they go to the other world: without what stays (LEFT), whose this
+## world is (OwnPlayer), the places discovered, the lands come to and what of the character is of this world
+## (CHARACTER_LEFT). The map with its markers stays with this world (MapKeeper).
 static func carried(parts: Dictionary) -> Dictionary:
 	var out := parts.duplicate(true)
-	out.erase("position")
-	for k: String in LEFT:
+	for k: String in LEFT + OwnPlayer.MARKS:
 		out.erase(k)
 	if out.get("character") is Dictionary:
 		for k: String in CHARACTER_LEFT:
 			out.character.erase(k)
-	# The places discovered (Knowledge.places) are this world's too.
+	# The places discovered and the lands come to (Knowledge.places, lands) are this world's too, and so are the
+	# seconds the queue goes by (Workshop.up_to).
 	if out.get("knowledge") is Dictionary:
 		out.knowledge.erase("places")
+		out.knowledge.erase("lands")
+	if out.get("crafting") is Dictionary:
+		out.crafting.erase("up_to")
 	return out
 
 
@@ -132,9 +138,9 @@ static func typed_column(x: String, z: String) -> Variant:
 	return Vector2i(found[0], found[1])
 
 
-## Reads the move coming into the world chosen (SaveGame.choose_world has run): its bundle when FILE is for this
+## Reads the move coming into the world chosen (SaveGame.read_player has run): its bundle when FILE is for this
 ## world, the player's record then made of the parts it carries over the ones of here (the place: the columns typed,
-## else the one saved here, else the spawn).
+## else the one saved here, else the spawn). What is the player's goes by their number here (OwnPlayer).
 func read() -> void:
 	if not FileAccess.file_exists(_path(FILE)):
 		return
@@ -146,6 +152,9 @@ func read() -> void:
 	if WorldStore.world_dir(int(dest.seed), WorldStore.settings_of(dest)) != WorldStore.world_dir(game.world_seed, game.world_options):
 		return
 	coming = b
+	var was := [int(b.get("by", 0))]
+	OwnPlayer.renumber({"placed": b.things}, was, game.save.own_id)
+	OwnPlayer.renumber_player(b.player, was, game.save.own_id)
 	var here: Dictionary = game.save.player_record
 	var record := here.duplicate()
 	for k: String in b.player:

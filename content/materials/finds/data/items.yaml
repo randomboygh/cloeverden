@@ -25,6 +25,7 @@
   model: fossil_bone
   icon: fossil_bone
   prop: fossil_bone
+  weathers: []
   furniture: true
   fossil: true
   found_below: 8
@@ -36,6 +37,7 @@
   model: leaf_fossil
   icon: leaf_fossil
   prop: leaf_fossil
+  weathers: []
   furniture: true
   fossil: true
   found_below: 6
@@ -64,6 +66,7 @@
   model: amber
   icon: amber
   prop: amber
+  weathers: []
   furniture: true
   washes_up: 0.015
   washed_days: 6

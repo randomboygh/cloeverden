@@ -1,10 +1,12 @@
 # Recipes of the "Smoking" bundle: the smokehouse of stones and clay ("Resources") under planks tied with cord
-# ("Materials"), at the workbench ("Tools and crafting"), crafting level 2 opens it; at the lit smokehouse two pieces of
-# raw meat or two fish of any kinds (`any: {fish: 2}`) are smoked, cooking level 3 opens them (decision 202). Fields — docs/DATA_MODEL.md.
+# ("Materials"), at the workbench ("Tools and crafting"); at the lit smokehouse two pieces of raw meat or two fish of
+# any kinds (`any: {fish: 2}`) are smoked. Cooking level 3 opens the smoking (decision 202) and the smokehouse with it:
+# a station opens together with its first recipe (decision 247). Fields — docs/DATA_MODEL.md.
 - id: smokehouse
   title: "[animals.recipes.smokehouse]"
   makes: smokehouse
-  level: 2
+  skill: cook
+  level: 3
   needs: {resources:stone: 10, resources:clay: 4, materials:planks: 6, materials:cord: 2}
   at: tools:workbench
   time: 12

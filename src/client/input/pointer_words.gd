@@ -7,6 +7,7 @@ extends RefCounted
 ## held. `game` is the Main node.
 
 const Mat := preload("res://src/shared/content/materials.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -61,6 +62,9 @@ func hand_word(hand: int, pos: Vector2) -> Array:
 
 func _word(pos: Vector2) -> Array:
 	var c = game.controls
+	var tended: Variant = c.tended_at(pos)
+	if tended != null:
+		return ["[feed]" if c.by_hand(tended) == "feed" else "[shear]", true, AiRules.SPECIES[tended.kind].title]
 	if c.shot_at(pos) != null:
 		return ["[shoot]", true, ""]
 	var target: Dictionary = game.gathering.target_at(pos)
@@ -105,7 +109,7 @@ func cell_word_anywhere(hand: int, cell: Vector3i) -> Array:
 	return out
 
 
-## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a drink or a
+## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a fish struck, a drink or a
 ## vessel filled from the water there, a tree chopped or its branches broken off, grass cut, digging; [its word,
 ## whether it can be done], with why not when not.
 func _cell_word(cell: Vector3i) -> Array:
@@ -120,6 +124,8 @@ func _cell_word(cell: Vector3i) -> Array:
 		return ["[reel_in]" if game.character.line_cast() else "[cast]", true]
 	if Tools.cuts_ice(t):
 		return ["[cut_ice]", true]
+	if Tools.spears_fish(t):
+		return ["[hit]", true]
 	var water: Vector3 = actions.water_tapped(who, cell)
 	if water.is_finite():
 		var fills: bool = not actions.vessel_to_fill(who, actions.fresh_water(water)).is_empty()
@@ -133,7 +139,7 @@ func _cell_word(cell: Vector3i) -> Array:
 	if not _anywhere and actions.too_far(who, near, t.reach):
 		return ["[too_far_n3]", false]
 	if tree != null and t.tool == "axe":
-		return ["[chop_n2]", true]
+		return ["[too_hard_n2]", false] if actions.too_hard(near, int(t.power)) else ["[chop_n2]", true]
 	if tree != null and t.tool == "hand":
 		return ["[break_off_branches]", true]
 	if m == Mat.LOG and tree != null:
@@ -143,10 +149,12 @@ func _cell_word(cell: Vector3i) -> Array:
 		if t.tool == "hand" and picked != "":
 			return [Lang.f("[gather_n2]", [Lang.t(picked).to_lower()]), true]
 		return ["[mow_n2]" if t.tool == "scythe" else ("[cut_grass]" if t.tool == "sword" else "[pull_grass]"), true]
-	if Tools.can_dig(t, m):
+	if actions.works(t, cell):
+		if actions.deposit_at(cell) != "":
+			return ["[mine_n2]", true]
 		var slow: bool = t.tool == "hand" and Mat.RECORDS[m].dig == "shovel"
 		return [slow_dig_word() if slow else Lang.f("[dig_n2]", [""]), true]
-	return [_why_not(t, m), false]
+	return [_why_not(t, actions.dug_record(cell)), false]
 
 
 ## The word of bare hands digging soft ground, slowly (AutoTool takes a shovel for them).
@@ -154,16 +162,16 @@ static func slow_dig_word() -> String:
 	return Lang.f("[dig_n2]", ["[slowly_by_hand]"])
 
 
-## Why tool `t` digs no cell of material `m`, in a few words (Tools.why_not names the material and every tool: too
-## long for the hotbar's line, the user's ask 2026-12-17).
-static func _why_not(t: Dictionary, m: int) -> String:
-	match Mat.RECORDS[m].dig:
+## Why tool `t` does not take what `rec` is the record of (WorldActions.dug_record), in a few words (Tools.lacking names
+## it and the tool: too long for the hotbar's line, the user's ask 2026-12-17).
+static func _why_not(t: Dictionary, rec: Dictionary) -> String:
+	match rec.dig:
 		"pickaxe":
 			return "[too_hard_n2]" if t.tool == "pickaxe" else "[needs_a_pickaxe_n2]"
 		"axe":
 			return "[needs_an_axe_n2]"
 		"shovel":
-			return "[needs_a_shovel_n2]"
+			return "[needs_a_better_shovel_n2]" if t.tool == "shovel" else "[needs_a_shovel_n2]"
 	return "[cant_dig_n2]"
 
 
