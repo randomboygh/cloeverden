@@ -1049,6 +1049,9 @@ func _stop_server() -> void:
 
 ## Has a server of this version of the game take over from the one that runs (ServerLink.renew_apart).
 func _start_again() -> void:
+	if not running():
+		# It has just gone: the window closes by itself (_process).
+		return
 	_stop.disabled = true
 	_again.disabled = true
 	_again.text = "[the_server_is_starting]"

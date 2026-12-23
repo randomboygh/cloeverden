@@ -106,6 +106,8 @@ var _rules_told := false
 var returned := false
 ## The server made here goes over to one apart from the game (hand_over).
 var _handing := false
+## The server joined is the one of this computer that runs apart from the game.
+var _joined_apart := false
 ## The server's mods' files being taken before the game is let in (_take_mods), null
 ## when none are.
 var mod_fetch: ModFetch
@@ -237,13 +239,19 @@ func host_apart(values: Dictionary) -> void:
 ## Has a server of this game's version take over from the one apart, which runs another (ApartServer.same: the game was
 ## updated meanwhile) and lets it not in: its world and its settings stay.
 func renew_apart() -> void:
-	var values: Dictionary = ApartServer.one.config.shown()
-	values.world = ApartServer.one.world_dir()
+	var values := _settings_of(ApartServer.one)
 	# As in _ready_to_host: the start scripts may have started that one, on a device that has no key yet.
 	PlayerKey.mine()
 	await stop_apart()
 	if game.is_inside_tree():
 		_start_apart(values, _host_name())
+
+
+## The settings of the server `node` made here, with the world it plays, for one that takes its place.
+func _settings_of(node: Node) -> Dictionary:
+	var values: Dictionary = node.config.shown()
+	values.world = node.store.dir
+	return values
 
 
 func _start_apart(values: Dictionary, player: String) -> void:
@@ -299,7 +307,7 @@ func hand_over() -> bool:
 		return false
 	_handing = true
 	give_own_parts()
-	var values := {"world": node.store.dir}
+	var values := _settings_of(node)
 	node.leave_to_another()
 	await node.stopped
 	node.queue_free()
@@ -392,11 +400,11 @@ func _on_apart_stopped() -> void:
 		game.restart(false)
 
 
-## The server made here is stopping: its connections closing are not a failure.
-static func server_stopping() -> bool:
+## The server made here, which the game is on, is stopping: its connections closing are not a failure.
+func server_stopping() -> bool:
 	if hosted != null:
 		return hosted.server != null and hosted.server.stopping
-	return ApartServer.one != null and ApartServer.one.stopping
+	return _joined_apart and ApartServer.one.stopping
 
 
 ## The bundles the world of a server plays with: those of the server made here (which a
@@ -434,7 +442,8 @@ func use_mods() -> void:
 func open() -> void:
 	socket = Socket.new()
 	socket.closed.connect(_on_socket_closed)
-	if _on_apart():
+	_joined_apart = _on_apart()
+	if _joined_apart:
 		ApartServer.one.stopped.connect(_on_apart_stopped)
 	if socket.open(join_url) != OK:
 		join_error = "[invalid_server_address]"

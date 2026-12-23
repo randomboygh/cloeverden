@@ -30,6 +30,7 @@ func run() -> void:
 	_test_host_door()
 	_test_note()
 	_test_settings()
+	_test_settings_kept()
 	_test_apart()
 	WorldStore.erase_dir(DIR)
 	DirAccess.remove_absolute(SETTINGS)
@@ -368,6 +369,23 @@ func _test_settings() -> void:
 
 
 # --- The server as the game sees it -----------------------------------------------------------------
+
+## What is changed while a server runs goes into the file it was started with, and nothing of the arguments of that run.
+func _test_settings_kept() -> void:
+	var file := FileAccess.open(SETTINGS, FileAccess.WRITE)
+	file.store_string("[server]\ntitle=\"Дача\"\nport=7001\nplayers=5\n[rules]\npvp=\"all\"\n")
+	file.close()
+	var c := Config.new()
+	c.take_args(PackedStringArray(["--config", SETTINGS, "--port", "9000", "--password", "x"]))
+	c.max_players = 3
+	c.wait_empty = true
+	c.rules.death_loss = "bag"
+	_check(c.port == 9000 and c.keep_all(["max_players", "wait_empty", "rules"]), "settings changed on a server from the terminal are kept")
+	var again := Config.new()
+	again.read(SETTINGS)
+	_check(again.title == "Дача" and again.port == 7001 and again.password == "" and again.max_players == 3 and again.wait_empty
+		and again.pvp == "all" and again.death_loss == "bag", "with what the file said, and without that run's arguments: %s" % [again.shown()])
+
 
 func _test_apart() -> void:
 	var a := ApartServer.new()

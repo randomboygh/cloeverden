@@ -1536,7 +1536,7 @@ func _apart(own: String) -> void:
 	var pid := apart.pid
 	main.link.stop_server()
 	main = await _scene_after(main.get_instance_id(), false)
-	_check(not apart.up() and main.link.join_url == "", "stopped, the game is back in its menu, on no server")
+	_check(not apart.up() and main.link.join_url == "" and not main.link.server_stopping(), "stopped, the game is back in its menu, on no server")
 	_check(not FileAccess.file_exists(own.path_join(RunMark.FILE)) and not WorldHold.taken(own) and ServerNote.read().is_empty()
 		and await _until(func() -> bool: return not OS.is_process_running(pid)), "the world is let go, the note and the process are gone")
 	var home := WorldStore.read_json_at(own + "/" + OwnPlayer.FILE)

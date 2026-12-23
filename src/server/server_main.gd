@@ -262,7 +262,8 @@ func apply_settings(values: Dictionary) -> void:
 		_start_weather()
 	elif real_weather != null:
 		real_weather.enabled = config.real_weather
-	config.write()
+	# What was changed and no more: a server from the terminal has arguments of this run too.
+	config.keep_all(values.keys().filter(func(k: Variant) -> bool: return k is String and k in config))
 	say("settings changed: %d players, autosave %ds, day %d min, season %d days, real weather %s, pvp %s, a death takes %s" % [
 		config.max_players, roundi(config.autosave), roundi(config.day_minutes), roundi(config.season_days),
 		"on" if config.real_weather else "off", config.pvp, config.death_loss])
@@ -292,7 +293,7 @@ func know_owner(keys: Array) -> void:
 		return
 	own_keys = keys.duplicate()
 	config.owner.assign(keys)
-	config.write()
+	config.keep("owner")
 
 
 ## Holds the world of folder `dir` (WorldHold), so nobody else on this computer opens it while it is played here; false

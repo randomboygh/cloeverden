@@ -193,12 +193,22 @@ func write(path := "") -> bool:
 ## of it left as it stands: what a command changed while the server runs (Server.keep_setting),
 ## without the arguments it was started with.
 func keep(key: String) -> bool:
-	var path := _read_from if _read_from != "" else file
+	return keep_all([key])
+
+
+## As `keep`, every one of `keys` (ServerMain.apply_settings).
+func keep_all(keys: Array) -> bool:
+	var path := read_from()
 	var cfg := ConfigFile.new()
 	# A file that cannot be read is left as it is.
 	if FileAccess.file_exists(path) and cfg.load(path) != OK:
 		return false
-	cfg.set_value("server", key, get(key))
+	for key: String in keys:
+		if key == "rules":
+			for k: String in rules:
+				cfg.set_value("rules", k, rules[k])
+		else:
+			cfg.set_value("server", "players" if key == "max_players" else key, get(key))
 	return cfg.save(path) == OK
 
 
