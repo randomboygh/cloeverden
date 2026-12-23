@@ -206,7 +206,7 @@ setting's hint names the services the server's address goes to (audit NET-20). A
 only after `NEWCOMER_KEPT` 120 s in the world, or once they are in a team or claimed land (`Server.keeps`, audit
 NET-17).
 
-## The door of a world (`src/shared/net/door.gd`, `src/server/host_door.gd`)
+## The door of a world (`src/shared/world/door.gd`, `src/server/host_door.gd`)
 
 On a computer whoever plays a world listens on a port of `127.0.0.1`, and the game does the host's work on its server apart
 through it ([apart.md](../systems/network/apart.md)). It cannot be reached from the network, a tunnel included (that leads

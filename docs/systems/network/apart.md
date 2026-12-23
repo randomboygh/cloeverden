@@ -20,8 +20,8 @@ closes a process without a window. There `ApartServer.one` and `WorldHold.door` 
 | Part | What |
 |---|---|
 | `src/shared/world/run_mark.gd` | the mark `running.json` in the world's folder: `started`, `build`, `pid`, and of a door `who`, `port`, `word`; for this account alone (mode 0600). It goes when the run ends as it should; one that is left means a crash, which a server says in its log |
-| `src/shared/net/door.gd` | the door: a `TCPServer` on `127.0.0.1` at a port the system picks. A guest says the word (32 letters from `Crypto`) first and is put out when it is another; then dictionaries go both ways, `var_to_bytes` without objects, at most 1 MB an ask and 4 MB an answer; 8 guests at once, 5 s to say the word |
-| `src/shared/net/knock.gd` | asks at the door a mark names: `poll` every frame, or `wait` while all else stands |
+| `src/shared/world/door.gd` | the door: a `TCPServer` on `127.0.0.1` at a port the system picks. A guest says the word (32 letters from `Crypto`) first and is put out when it is another; then dictionaries go both ways, `var_to_bytes` without objects, at most 1 MB an ask and 4 MB an answer; 8 guests at once, 5 s to say the word |
+| `src/shared/world/knock.gd` | asks at the door a mark names: `poll` every frame, or `wait` while all else stands |
 | `src/shared/world/world_hold.gd` | the mark and the door together, a node under the tree's root: made as the world is opened, freed (`release`) once the last of it is written |
 
 What a knock finds:
@@ -56,9 +56,10 @@ whoever read that is gone (a launcher, a pipe). `exec` keeps the number of the p
 lose; the engine itself gives a process it starts a session of its own, so a closed terminal does not end it. Here it
 listens ~4 s after the start and takes 350 MB of memory and 1 % of a core with nobody in.
 
-`src/shared/net/server_note.gd` is the note `user://server_run.json` beside the settings file: which world the server
+`src/shared/world/server_note.gd` is the note `user://server_run.json` beside the settings file: which world the server
 plays, or why it did not start. A server started by the release's scripts leaves it as well, so the game finds that one
 too. One started with a settings file outside the game's folder leaves none and is found at the door of its world.
+A note whose server is no more (killed, crashed) the game takes away.
 
 `src/client/net/apart_server.gd` is that server as the game sees it, one a run of the game (`ApartServer.one`, under the
 tree's root, over the scenes; the menu's own scene has it too):

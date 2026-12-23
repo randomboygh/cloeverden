@@ -3,11 +3,11 @@ extends "res://tests/unit/test_case.gd"
 ## what a server of its own answers the game there (HostDoor), and how the game sees that server (ApartServer). The two ends
 ## of a door are of one process here, polled by turns; a server started as a process of its own: server_test.gd.
 
-const Door := preload("res://src/shared/net/door.gd")
-const Knock := preload("res://src/shared/net/knock.gd")
+const Door := preload("res://src/shared/world/door.gd")
+const Knock := preload("res://src/shared/world/knock.gd")
 const RunMark := preload("res://src/shared/world/run_mark.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
-const ServerNote := preload("res://src/shared/net/server_note.gd")
+const ServerNote := preload("res://src/shared/world/server_note.gd")
 const HostDoor := preload("res://src/server/host_door.gd")
 const Config := preload("res://src/server/config.gd")
 const FightLog := preload("res://src/shared/game/fight_log.gd")

@@ -4,7 +4,7 @@ extends RefCounted
 ## other settings, whom to take for the host, the hands and the bars of the host's own character, which the game alone
 ## knows. Whoever has the door's word is the one whose computer it is: there are no roles here. `node` is ServerMain.
 
-const Door := preload("res://src/shared/net/door.gd")
+const Door := preload("res://src/shared/world/door.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 
 var node

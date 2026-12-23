@@ -25,7 +25,7 @@ const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const RunMark := preload("res://src/shared/world/run_mark.gd")
-const Knock := preload("res://src/shared/net/knock.gd")
+const Knock := preload("res://src/shared/world/knock.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 

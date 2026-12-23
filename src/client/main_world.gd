@@ -7,7 +7,7 @@ const SPAWN_BUDGET_US := 25000
 const Teams := preload("res://src/shared/game/teams.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
-const Knock := preload("res://src/shared/net/knock.gd")
+const Knock := preload("res://src/shared/world/knock.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 
 ## Set before a restart for another world: the scene that comes up goes straight in.

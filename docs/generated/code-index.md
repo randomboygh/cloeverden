@@ -702,15 +702,12 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## src/shared/net
 
-- `src/shared/net/door.gd`: The door of a world that is being played on this computer (2ю item 5, decision 245).
-- `src/shared/net/knock.gd`: Asks at the door of a world of this computer (Door) whether somebody plays it: a server without a window, the server made in another window of the game, single player there.
 - `src/shared/net/lan.gd`: Servers found by themselves in the home network (queue 2ж item 6; docs/systems/network/ lan.md): what the server (src/server/lan_beacon.gd) and the game's «Присоединиться»…
 - `src/shared/net/motd.gd`: The server's message of the day: the host's own words to everyone who comes in (Config.motd, set in the server's window, in `server.cfg` or by the command `motd`), told to the players by…
 - `src/shared/net/old_keys.gd`: The keys servers gave players before a player was known by their device's key pair (Seal; games before protocol 16): 32 hex digits each, which the game keeps by the server's address (ServerList), and…
 - `src/shared/net/protocol.gd`: What the client and the server say to each other (plan/architecture/server.md): the kinds of request the client makes of the rules and the shape of a message on the wire.
 - `src/shared/net/seal.gd`: The seal of a connection to a server (decision 245, docs/systems/network/identity.md).
 - `src/shared/net/server_facts.gd`: What a server tells of itself to a game that has not joined it: its name, the players in it, whether it asks a password, where players may fight and how long a newcomer is safe there.
-- `src/shared/net/server_note.gd`: The note a server of its own leaves for the games of this computer, beside the settings file it was started with: which world it plays, whose door is asked then (Knock), or why it could not start.
 
 ## src/shared/world
 
@@ -719,9 +716,11 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/demo_build.gd`: The demo world's buildings, part 2 (see demo_land.gd): the walls of the town and the castle with their towers and gates, and the buildings of the plan, laid in the cells of each column as its chunk…
 - `src/shared/world/demo_land.gd`: The demo world (the «Демо-мир» row of the worlds' list, seed SEED): an island the generator makes from a seed of its own (the plan's `seed` and `settings`), with a walled town on its plain and a…
 - `src/shared/world/demo_world.gd`: The demo world's things, part 3 and the last (see demo_land.gd; callers preload this one): what the plan sets down in its town (Placed.put_plan, a new world only): the doors and gates, the windows,…
+- `src/shared/world/door.gd`: The door of a world that is being played on this computer (2ю item 5, decision 245).
 - `src/shared/world/drifts.gd`: Snowdrifts: where they lie and how high (shared by the server and the client).
 - `src/shared/world/grass.gd`: What grows on the top of a ground cell: the plants drawn there (Foliage) are the ones cutting the grass gives (WorldActions), so both read them from here, from a hash of the cell and slow noises over…
 - `src/shared/world/growth.gd`: Trees and bushes growing in the world: the shape a tree of a species takes (Trees has the species) and the cells it fills.
+- `src/shared/world/knock.gd`: Asks at the door of a world of this computer (Door) whether somebody plays it: a server without a window, the server made in another window of the game, single player there.
 - `src/shared/world/land_base.gd`: The land's layout, part 1 (see land_layout.gd): the world settings' tables and the constants, the fields, the noises made from the seed and the hashes.
 - `src/shared/world/land_caves.gd`: The land's layout, part 5 (see land_layout.gd): hollows filled, cave mouths and banks over a whole window.
 - `src/shared/world/land_cover.gd`: The land's layout, part 4 (see land_layout.gd): a row laid out, and what covers it (ravines, bare rock, swamps, the climate's biome, woods, sheer tops).
@@ -732,6 +731,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/run_mark.gd`: The mark «a run is going» in a world's save folder (backlog 2п item 2): written by whoever plays the world, removed when they stop as they should (the terminal's `stop`, the window's «Остановить»,…
 - `src/shared/world/save_migrations.gd`: The one place where saves of older formats are made into the format of now (audit DATA-11, GAME-15; docs/systems/saving.md «Formats and migrations»).
 - `src/shared/world/save_writer.gd`: The files of one save of a world (WorldStore), written off the frame (optimization row 17, audit CPU-4 C, NETSAVE-3 B, NETSAVE-4 C).
+- `src/shared/world/server_note.gd`: The note a server of its own leaves for the games of this computer, beside the settings file it was started with: which world it plays, whose door is asked then (Knock), or why it could not start.
 - `src/shared/world/start_finder.gd`: Looks for the start of a world in the biome its host chose («Старт» of «New world», the world setting `start`: Biomes.start_of), a little at a time (`step`).
 - `src/shared/world/start_look.gd`: What lies near a start of a world: the way on foot to fresh water, clay, woods and food, and how many trees and plants with food stand round it.
 - `src/shared/world/start_sieve.gd`: Tells from the slow noises of a world alone (its zones, warmth and moisture: a twentieth of a layout's time) whether a row of columns may have climate biomes a start is looked for in, so that the…
@@ -1064,5 +1064,5 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 | `src/shared/content` | `src/shared/log` |
 | `src/shared/game` | `src/shared/content`, `src/shared/log`, `src/shared/net`, `src/shared/world` |
 | `src/shared/log` | `src/shared/content` |
-| `src/shared/net` | `src/shared/content`, `src/shared/world` |
-| `src/shared/world` | `src/shared/content`, `src/shared/log`, `src/shared/net` |
+| `src/shared/net` | `src/shared/content` |
+| `src/shared/world` | `src/shared/content`, `src/shared/log` |

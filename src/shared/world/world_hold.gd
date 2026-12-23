@@ -5,8 +5,8 @@ extends Node
 ## the door is answered every frame, the game paused or not.
 
 const RunMark := preload("res://src/shared/world/run_mark.gd")
-const Door := preload("res://src/shared/net/door.gd")
-const Knock := preload("res://src/shared/net/knock.gd")
+const Door := preload("res://src/shared/world/door.gd")
+const Knock := preload("res://src/shared/world/knock.gd")
 
 ## Who holds it (Door.card): a server of its own, the server made in the game, the game itself.
 const SERVER := "server"

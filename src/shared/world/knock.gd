@@ -8,7 +8,7 @@ extends RefCounted
 ## another program's now. One who lets in and says nothing is busy when their mark is new (a server making its world), else
 ## a stranger too.
 
-const Door := preload("res://src/shared/net/door.gd")
+const Door := preload("res://src/shared/world/door.gd")
 const RunMark := preload("res://src/shared/world/run_mark.gd")
 
 enum {ASKING, FREE, TAKEN}

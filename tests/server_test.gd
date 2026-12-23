@@ -50,7 +50,7 @@ const MapKeeper := preload("res://src/client/map_keeper.gd")
 const HostScreen := preload("res://src/client/ui/host_screen.gd")
 const LeaveServer := preload("res://src/client/ui/leave_server.gd")
 const ApartServer := preload("res://src/client/net/apart_server.gd")
-const ServerNote := preload("res://src/shared/net/server_note.gd")
+const ServerNote := preload("res://src/shared/world/server_note.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 
 const ROOT := "user://test_saves/server"
@@ -1609,7 +1609,7 @@ func _apart_falls(own: String) -> void:
 	var port := TCPServer.new()
 	port.listen(HOME)
 	apart.launch({"title": "Дача", "port": HOME, "password": "", "world": own, "lan": false}, [])
-	_check(await _until(func() -> bool: return not apart.starting, 60.0) and not apart.up() and Lang.t(apart.failed) == "Port %d is taken" % HOME,
+	_check(await _until(func() -> bool: return not apart.starting, 60.0) and not apart.up() and apart.failed == Lang.line("[port_is_taken]", [HOME]),
 		"a server whose port is taken says so: %s" % apart.failed)
 	port.stop()
 	_check(not WorldHold.taken(own), "and lets the world go")
@@ -1618,6 +1618,7 @@ func _apart_falls(own: String) -> void:
 	OS.kill(apart.pid)
 	_check(await _until(func() -> bool: return not apart.up()) and not apart.stopping, "killed, it is gone")
 	_check(FileAccess.file_exists(own.path_join(RunMark.FILE)) and not WorldHold.taken(own), "its mark is left, and the world is free")
+	_check(await _until(func() -> bool: return ServerNote.read().is_empty()) and not apart.up(), "the game takes its note away")
 	root.remove_child(apart)
 	apart.free()
 	ApartServer.one = null

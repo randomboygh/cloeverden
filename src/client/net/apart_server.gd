@@ -10,10 +10,10 @@ extends Node
 ## There is one of it a run of the game (`one`), under the tree's root over the game's scenes, on a computer alone. Nothing
 ## heavy is loaded with this script: the menu's own scene has it there too.
 
-const Door := preload("res://src/shared/net/door.gd")
-const Knock := preload("res://src/shared/net/knock.gd")
+const Door := preload("res://src/shared/world/door.gd")
+const Knock := preload("res://src/shared/world/knock.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const ServerNote := preload("res://src/shared/net/server_note.gd")
+const ServerNote := preload("res://src/shared/world/server_note.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -77,6 +77,8 @@ var store := Folder.new()
 ## Not null while it saves its world (ServerMain.saves).
 var saves: Variant = null
 var _knock: Knock = null
+## The note it was looked for by (ServerNote).
+var _note := {}
 ## What is done with the answers that are on their way, in the order they were asked for.
 var _asked: Array[Callable] = []
 var _next := 0.0
@@ -257,6 +259,9 @@ func _process(_delta: float) -> void:
 				stopping = false
 				_look(now)
 			elif _knock.state != Knock.ASKING:
+				if not _knock.card.get("busy", false) and not _note.is_empty() and ServerNote.read() == _note:
+					# Whoever left the note is no more: it is not asked after again.
+					ServerNote.clear()
 				_forget()
 		UP:
 			_talk(now)
@@ -266,6 +271,7 @@ func _process(_delta: float) -> void:
 func _find() -> void:
 	var note := ServerNote.read()
 	if note.get("world") is String:
+		_note = note
 		_knock = Knock.new(note.world)
 		state = ASKING
 	elif starting and (note.has("failed") or pid <= 0 or not OS.is_process_running(pid)):
@@ -321,6 +327,7 @@ func _forget() -> void:
 		_knock.close()
 		_knock = null
 	state = NONE
+	_note = {}
 	told = {}
 	_asked.clear()
 	_own_told = 0
