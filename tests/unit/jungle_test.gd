@@ -10,6 +10,7 @@ const Taps := preload("res://src/shared/game/taps.gd")
 const Balls := preload("res://src/shared/game/balls.gd")
 const BallRoll := preload("res://src/shared/game/ball_roll.gd")
 const Gathering := preload("res://src/client/game/gathering.gd")
+const WayWords := preload("res://src/client/ui/way_words.gd")
 
 const CUP := "tools:latex_cup"
 const LATEX := "plants:latex"
@@ -20,6 +21,7 @@ const CELL := WorldData.CELL
 func run() -> void:
 	_test_grow()
 	_test_pods()
+	_test_told()
 	_test_cocoa()
 	_test_boots()
 	_test_vest()
@@ -97,6 +99,17 @@ static func _lying(w: WorldData, id: String) -> int:
 			if d[0] == id:
 				n += WorldActions.count(d)
 	return n
+
+
+## The knowledge book sends one who lacks them to the jungle, and to its trees by the way each gives (WayWords.hint).
+func _test_told() -> void:
+	var k := Knowledge.new()
+	k.from_dict({"seen": ["resources:branch"]})
+	var jungle := Lang.t(Content.find("biomes", "biomes:jungle").title)
+	for told: Array in [["plants:cocoa_pod", "[way_gather_s]"], [LATEX, "[way_tap_s]"], ["plants:ceiba_pod", "[way_gather_s]"],
+			["plants:mahogany_log", "[way_fell_s]"]]:
+		var said := WayWords.hint(told[0], k)
+		_check(said.begins_with(Lang.t(told[1]).get_slice("%", 0)) and said.ends_with("(%s)" % jungle), "%s: %s" % [told[0], said])
 
 
 ## Hot cocoa warms longer than any other drink or dish; chocolate feeds nearly as roast meat, never spoils and drives a

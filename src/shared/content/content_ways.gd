@@ -142,6 +142,29 @@ func to_item(id: String) -> Array:
 		return not w.via in ["recipe", "craft", "is", "special", "start"])
 
 
+## Whether the world gives item `id` of itself, by whatever way: out of a cell it lays, off a plant or a tree that grows
+## in it, from a beast that lives there, washed up by the sea.
+func given(id: String) -> bool:
+	return to_item(id).any(func(w: Dictionary) -> bool: return in_world(w.from) if w.from != "" else true)
+
+
+## Whether the record of key `key` is in the world as the generator makes it, not only set down or sown by a player.
+func in_world(key: String) -> bool:
+	return (sources.get(key, []) as Array).any(func(w: Dictionary) -> bool: return w.via in ["world", "spawns", "lives"])
+
+
+## The biomes the record of key `key` is found in, their keys; [] for anywhere (or nowhere: see in_world).
+func lands(key: String) -> Array:
+	var out := []
+	for w: Dictionary in sources.get(key, []):
+		# (Every plant of a picture of its own is told to be in the world, its lands besides.)
+		if w.via == "world" and not key.begins_with("plants/"):
+			return []
+		if w.via in ["spawns", "lives"] and w.from.begins_with("biomes/") and not w.from in out:
+			out.append(w.from)
+	return out
+
+
 ## The ways from item `id` to other items (juice ferments into cider, a waterskin is filled, a lamp burns
 ## empty, a bottle opened), rotting (`rots_to`), which every food does, left out.
 func item_leads(id: String) -> Array:
