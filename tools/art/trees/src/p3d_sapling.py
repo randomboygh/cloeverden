@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from multiprocessing import Pool
 
 BROADLEAF = ('oak', 'linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry', 'bird_cherry', 'rowan',
-             'acacia', 'ceiba', 'mangrove', 'pear', 'plum')
+             'acacia', 'ceiba', 'mangrove', 'pear', 'plum', 'hevea', 'mahogany')
 # a stage: the stem's height and radii (px; the bottom, the top), its twigs (height on the stem as a part, way round
 # in degrees from the variant's, length px), its leaves: (on: -1 the stem's top, 0.. a twig's end, or a height on the
 # stem as a part 'h'; way round the stem in degrees; rise: the way's height over the ground as a part)

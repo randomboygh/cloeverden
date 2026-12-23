@@ -104,6 +104,7 @@ func run() -> void:
 	_test_strip_blinks()
 	_test_narrow_digits()
 	_test_vitals()
+	_test_fact_chips()
 	_test_quick_choice()
 	_test_hand_tools()
 	_test_hold_list()
@@ -1797,6 +1798,28 @@ func _test_notch_panel() -> void:
 			for j in i:
 				apart = apart and not parts[i].intersects(parts[j])
 		_check(apart and is_equal_approx(filled, size.x * size.y - 66 * 36), "a frame of %s is filled but for its cut, no part over another" % size)
+
+
+## The chips of a thing's card (FactChips.item_groups) of every item loaded: each has a picture, and words or a number
+## beside it or in its tip. What a thing is made for is told: how a bed and a seat rest one, how fast a boat goes and what
+## it carries.
+func _test_fact_chips() -> void:
+	var bare := []
+	for id: String in Items.IDS:
+		for group: Array in FactChips.item_groups(id, 1):
+			for chip: Array in group[1]:
+				if not chip[0] is Texture2D or chip[3] == "":
+					bare.append([id, group[0], chip[1]])
+	_check(bare.is_empty(), "every chip has its picture and its tip: %s" % str(bare.slice(0, 5)))
+	var told := func(id: String, title: String) -> Array:
+		for group: Array in FactChips.item_groups(id, 1):
+			if group[0] == title:
+				return group[1].map(func(chip: Array) -> String: return chip[1])
+		return []
+	for of: Array in [["tools:canopy_bed", "[field.items.bedding]", ["×3.5"]], ["tools:rocking_chair", "[field.items.seat]", ["×3"]],
+			["tools:canoe", "[field.items.vessel]", [Lang.f("[m_s]", ["4.2"]), "3"]], ["tools:latex_cup", "[field.items.taps]", ["2", Lang.f("[d]", ["1.0"])]],
+			["tools:stone_axe", "[field.items.bedding]", []], ["tools:stone_axe", "[field.items.seat]", []]]:
+		_check(told.call(of[0], of[1]) == of[2], "%s, %s: %s" % [of[0], of[1], str(told.call(of[0], of[1]))])
 
 
 ## The state panel: what hinders the body, and the panel widening for its column.

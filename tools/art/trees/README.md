@@ -2,7 +2,8 @@
 
 The program the trees were redrawn with (rounds 3 to 25 of the redraw begun in the thread «Перерисовать деревья по
 референсам», 2026-11) and the export that lays its approved drawing out in 3D for the game:
-`content/plants/<species>/tree/volume.yaml` (below). Each round of the redraw added modules on top of the earlier
+`content/plants/<species>/tree/volume.yaml` (below; a tree that lives in another's bundle has its folder there,
+`tree_<species>/`: `src/where.py` finds it). Each round of the redraw added modules on top of the earlier
 ones; `src/` holds the latest version of every module the export reaches (moved here from the library 2026-11-27),
 `ref/` the user's references and the data cut from them. The review sheets of each round stay in the library
 (`cloeverden-builds/trees-redraw/`, its HANDOFF.md has the user's picks round by round). The labels in Russian in the

@@ -531,6 +531,40 @@ func pluck(who, e: Dictionary) -> bool:
 	return true
 
 
+## `who` takes the whole portions of sap in cup `e` (is_cup, Taps) into the bag: what does not fit stays in it, and it
+## fills up again. False, with a word, while none has run in yet; the land lets them as it lets them gather.
+func take_sap(who, e: Dictionary) -> bool:
+	if not lets(who, e, "harvest"):
+		return false
+	var sap := sap_beside(e.cell, e.turn)
+	if sap == "" or sap_in(e) < 1:
+		who.nag("sap", Lang.line("[the_sap_is_still_running]", [Items.title(e.item)]))
+		return false
+	var got: int = who.give(sap, sap_in(e))
+	if got < 1:
+		who.nag("full", "[the_bag_is_full]")
+		return false
+	e.sap -= got
+	water_changed.emit(e)
+	return true
+
+
+## Where the ball in `cell` lies: the middle of its cell on the ground, which may slope there (world units).
+func ball_rest(cell: Vector3i) -> Vector3:
+	var y: float = world.ground_height(cell.x + 0.5, cell.z + 0.5, cell.y)
+	return Vector3(cell.x + 0.5, y if y > cell.y - 2.0 else float(cell.y), cell.z + 0.5) * CELL
+
+
+## Ball `e` came to rest in `cell` (Balls.resting): its record goes there, told as a thing taken up and set down.
+func roll_to(e: Dictionary, cell: Vector3i) -> void:
+	if cell == e.cell:
+		return
+	var more := more_of(record(e))
+	_remove(e)
+	put(e.item, cell, more)
+	world.note_edit(cell.x, cell.z)
+
+
 ## Sets thing `e` down anew where it stands as its record says (a save's: what it holds, says and burns, who made it and
 ## how good it is), but for what `changed` says otherwise (see put). The thing as it stands now.
 func _renew(e: Dictionary, changed := {}) -> Dictionary:
