@@ -347,3 +347,10 @@ static func processor() -> String:
 ## The browser as it names itself (its user agent).
 static func browser() -> String:
 	return str(JavaScriptBridge.eval("navigator.userAgent", true))
+
+
+## What keeps the device's screen on in the browser, as the page tells it (tools/web_patch.py AWAKE): "Screen kept on by:
+## lock, asked 2", or a film and why the browser gave no lock, or nothing.
+static func screen_kept() -> String:
+	return str(JavaScriptBridge.eval(
+		"window.cloeverden_awake ? window.cloeverden_awake.line() : 'Screen kept on by: nothing (the page is not patched)'", true))

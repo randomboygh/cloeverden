@@ -164,6 +164,18 @@ async function debug(page, log) {
   };
 }
 
+// The device's screen is kept on by `want`: the browser's 'lock', a 'film' or '' for nothing (tools/web_patch.py AWAKE).
+async function keptOn(name, page, want, when) {
+  const deadline = Date.now() + 30000;
+  const told = () => page.evaluate(() => [window.cloeverden_awake.by(), window.cloeverden_awake.line()]);
+  let [by, line] = await told();
+  while (by !== want && Date.now() < deadline) {
+    await page.waitForTimeout(500);
+    [by, line] = await told();
+  }
+  if (by !== want) errors.push(`${name}: ${when} the screen should be kept on by «${want || 'nothing'}»: ${line}`);
+}
+
 async function screenshot(name, page) {
   // A software-WebGL winter frame takes over 3 s, and the screenshot waits behind the
   // frames already queued: the default 30 s is not always enough.
@@ -173,7 +185,14 @@ async function screenshot(name, page) {
 
 // --- Desktop: keyboard and mouse -------------------------------------------------
 if (runs('desktop')) {
-  const { context, page, log, readCard } = await open('desktop', { viewport: { width: 1280, height: 720 } });
+  const { context, page, log, readCard } = await open('desktop', { viewport: { width: 1280, height: 720 } },
+    // The lock the browser gave last, for the test to let go of as the browser does of a hidden tab's.
+    () => {
+      const request = WakeLock.prototype.request;
+      WakeLock.prototype.request = function (type) {
+        return request.call(this, type).then((lock) => { window.smokeLock = lock; return lock; });
+      };
+    });
   // The walk and the dig fall into the dozen frames before the controls card comes, so waiting for it costs little.
   for (const key of ['KeyD', 'KeyS']) {
     await page.keyboard.down(key);
@@ -188,14 +207,21 @@ if (runs('desktop')) {
   await page.waitForTimeout(1000);
   await screenshot('desktop', page);
   // The tab hidden: the game goes quiet and stops under its pause menu (src/client/away.gd);
-  // shown again, the sound comes back.
+  // shown again, the sound comes back. The browser lets go of the screen with the tab, and the
+  // page asks it to keep it on again (tools/web_patch.py AWAKE).
   const seen = (state) => page.evaluate((s) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
     document.dispatchEvent(new Event('visibilitychange'));
+    if (s === 'hidden') window.smokeLock?.release();
   }, state);
+  await keptOn('desktop', page, 'lock', 'in the game');
   await seen('hidden');
+  await keptOn('desktop', page, '', 'in a hidden tab');
+  // Longer than the page waits to ask again for a lock let go of while it is looked at (a second).
+  await page.waitForTimeout(1500);
   await seen('visible');
   await page.waitForTimeout(1000);
+  await keptOn('desktop', page, 'lock', 'back in the game');
   for (const line of ['sent to the background: muted', 'the game paused while in the background', 'back from the background: sound on']) {
     if (!log.some((t) => t.includes(line))) errors.push(`desktop: a hidden tab did not log «${line}»`);
   }
@@ -209,13 +235,16 @@ if (runs('phone')) {
     'phone',
     { viewport: { width: 844, height: 390 }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true },
     // The page believes it is TOOLBAR px taller than what is visible, as some mobile
-    // browsers report while their toolbar is shown.
+    // browsers report while their toolbar is shown; and its browser cannot be asked to keep the
+    // screen on, so a film behind the game does (tools/web_patch.py AWAKE).
     `Object.defineProperty(window, 'innerHeight', { configurable: true,
-      get: () => document.documentElement.clientHeight + ${TOOLBAR} });`,
+      get: () => document.documentElement.clientHeight + ${TOOLBAR} });
+    delete Navigator.prototype.wakeLock;`,
     dpr,
     LIGHT,
   );
   await readCard();
+  await keptOn('phone', page, 'film', 'with no lock in the browser');
   const d0 = await debug(page, log);
   console.log(`phone layout: ${d0.line}`);
   const visibleBottom = (390 * dpr);

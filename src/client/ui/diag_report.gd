@@ -355,6 +355,7 @@ func _system() -> Array:
 	if OS.has_feature("web"):
 		out.append("Browser: %s; draws with %s%s" % [RunReport.browser(), GlWatch.renderer(),
 			" (software, no graphics card)" if GlWatch.software() else ""])
+		out.append(RunReport.screen_kept())
 	var memory: String = game.perf.memory_line()
 	if memory != "":
 		out.append(memory)
