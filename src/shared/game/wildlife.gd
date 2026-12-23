@@ -118,6 +118,8 @@ func update(delta: float) -> void:
 		if a.think <= 0.0:
 			a.think = (0.4 + rng.randf() * 0.3) * (1.0 if a.near else FAR_THINK)
 			_decide(a, spec)
+			if a.flock != null and not a.flying:
+				_keep_off(a, spec)
 		if a.foe != null or a.bite > 0.0 or a.warn > 0.0 or a.calm > 0.0:
 			_fight_step(a, spec, dt)
 		if a.state == "eat":
@@ -418,6 +420,19 @@ func notice(a: Animal, sight: float, who) -> float:
 		var skill: float = who.skills.stealth("hunt") if "skills" in who else 1.0
 		return sight * WARY * (FISH_NOTICE if dives(AiRules.SPECIES[a.kind]) else QUIET_NOTICE) * skill
 	return sight * WARY
+
+
+## A bird of a flock come down to rest (WildlifeFlight) does not walk or swim up to a person who frightens it: it stays
+## where it is a while instead.
+func _keep_off(a: Animal, spec: Dictionary) -> void:
+	if a.state != "wander" or a.pos.distance_to(a.target) < 0.3:
+		return
+	for who in people:
+		var d: float = a.target.distance_to(who.position)
+		if d < notice(a, spec.sight, who) + DOWN_OFF and d < a.pos.distance_to(who.position):
+			a.target = a.pos
+			a.idle = rng.randf_range(LINGER.x, LINGER.y)
+			return
 
 
 ## What animal `a` has in mind, for the AI's debug (Protocol.MINDS, decision 184):

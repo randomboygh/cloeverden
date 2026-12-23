@@ -370,10 +370,9 @@ func call_flock(who, reach: float) -> String:
 func _down_spot(spec: Dictionary, over: Vector2, near := false) -> Vector3:
 	var best := Vector3.INF
 	var best_room := DOWN_ROOM - 1.0
-	var off: float = spec.sight * WARY + DOWN_OFF
 	for i in 40:
 		var p := over + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * DOWN_NEAR
-		if not _can_rest(spec, p) or people.any(func(who) -> bool: return Vector2(who.position.x, who.position.z).distance_to(p) < off):
+		if not _can_rest(spec, p) or _by_people(spec, p, DOWN_OFF):
 			continue
 		var y := _floor(spec, p.x, p.y)
 		var room := 0.0
@@ -386,6 +385,12 @@ func _down_spot(spec: Dictionary, over: Vector2, near := false) -> Vector3:
 			best_room = room
 			best = Vector3(p.x, _floor(spec, p.x, p.y), p.y)
 	return best
+
+
+## Whether `p` is where one of species `spec` would take fright of a person who walks up, or so many world units `more` off.
+func _by_people(spec: Dictionary, p: Vector2, more: float) -> bool:
+	var off: float = spec.sight * WARY + more
+	return people.any(func(who) -> bool: return Vector2(who.position.x, who.position.z).distance_to(p) < off)
 
 
 ## Whether a bird of species `spec` can come down at `p`: water with room under it for one that swims, else open ground.
@@ -401,8 +406,8 @@ func _can_rest(spec: Dictionary, p: Vector2) -> bool:
 	return y > 0 and world.leaf_col(x, z) >> y == 0 and world.wild_top(x, z) == y - 1
 
 
-## Flock `f` breaks its wedge to come down: each bird is given a place of its own on the water round the flock's, nearer
-## it than in the wedge.
+## Flock `f` breaks its wedge to come down: each bird is given a place of its own round the flock's, nearer it than in the
+## wedge, and none by a person.
 func _bring_down(f: Flock) -> void:
 	f.state = "down"
 	var spec: Dictionary = AiRules.SPECIES[f.kind]
@@ -412,7 +417,7 @@ func _bring_down(f: Flock) -> void:
 		var want := Vector2(f.to.x, f.to.z) + Vector2(-f.way.y, f.way.x) * place.x - f.way * place.y
 		var spot := want
 		for k in 24:
-			if _can_rest(spec, spot):
+			if _can_rest(spec, spot) and not _by_people(spec, spot, DOWN_OFF * 0.5):
 				break
 			spot = want.lerp(Vector2(f.to.x, f.to.z), minf(1.0, k / 12.0)) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.3, 2.2)
 		a.target = Vector3(spot.x, _floor(spec, spot.x, spot.y), spot.y)
