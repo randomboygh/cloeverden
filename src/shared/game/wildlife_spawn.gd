@@ -8,6 +8,8 @@ extends "res://src/shared/game/wildlife_herds.gd"
 ## stay it wanders, in world units.
 const TAME_FOLLOW := 1.2
 const TAME_ROAM := 2.5
+## Seconds between two looks of one on a way with corners (WayIn) at where it goes: often, so it does not stop at each.
+const WAY_THINK := 0.15
 ## How many times one called from out of sight looks for a place (come): the first cell not in memory ends a try.
 const COME_TRIES := 4
 ## The longest owner's name kept with a tame one.
@@ -275,9 +277,16 @@ func _keep_by_owner(a: Animal) -> void:
 	a.state = "wander"
 	a.cause = "owner"
 	if a.going.is_finite():
-		# To its feeder, its water, its nest or its coop (Yard).
+		# To its feeder, its water, its nest, its coop or its fold (Yard).
 		a.cause = "yard"
-		a.target = Vector3(a.going.x, a.pos.y, a.going.z)
+		var to: Vector3 = a.going
+		if a.home_way != null and a.home_way.place == a.going:
+			a.think = WAY_THINK
+			to = a.home_way.next(a.pos, a.going)
+			if not a.home_way.place.is_finite():
+				# Something stands in the way now: another one is looked for.
+				a.going = Vector3.INF
+		a.target = Vector3(to.x, a.pos.y, to.z)
 		return
 	if a.idle > 0.0:
 		return

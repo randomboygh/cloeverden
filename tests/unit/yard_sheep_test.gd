@@ -16,6 +16,8 @@ const RAM := "test:ram"
 const LAMB := "test:lamb"
 const WOOL := "animals:sheep_wool"
 
+var _ticks := 0
+
 
 func run() -> void:
 	var sheep: Dictionary = AiRules.SPECIES["animals:sheep"].merged({"id": SHEEP, "title": "Sheep", "mass": 45.0, "eats": 1.0, "grazes": 0.0,
@@ -33,6 +35,9 @@ func run() -> void:
 	_test_lambs_by_season()
 	_test_bears_saved()
 	_test_fold()
+	_test_barn()
+	_test_way_shut()
+	_test_lamp()
 	_test_walks_in()
 	_test_room()
 	_test_shut_pen()
@@ -85,15 +90,21 @@ func _wolf(prey: Wildlife.Animal, x: float, z: float) -> Wildlife.Animal:
 	return wolf
 
 
+## A tick of the server (ServerRunner): the animals and their ways every one, the yard's days twice a second.
+func _tick() -> void:
+	life.update(0.05)
+	yard.look_for_ways()
+	_ticks += 1
+	if _ticks % 10 == 0:
+		yard.step(0.5)
+
+
 ## The night goes by for `seconds`, or till `prey` is gone; how long it took.
 func _wait_for_it(prey: Wildlife.Animal, seconds: float) -> float:
 	var t := 0.0
 	while not prey.gone and t < seconds:
 		life.update(0.05)
-		for owner: int in yard._out:
-			var way = yard._out[owner].beast.raid_way
-			if way != null:
-				way.look(Yard.RAID_LOOKS)
+		yard.look_for_ways()
 		t += 0.05
 	return t
 
@@ -283,28 +294,125 @@ func _test_fold() -> void:
 		flock.append(_bird(SHEEP, 46.5 + i * 0.6, 47.5 + (i % 2) * 1.5))
 	flock[0].near = true
 	yard.step(Yard.EVERY)
-	_check(flock.all(func(a: Wildlife.Animal) -> bool: return not a.still and not a.bed_at.is_finite()), "by day they are about")
+	_check(flock.all(func(a: Wildlife.Animal) -> bool: return not a.still and a.home_way == null), "by day they are about")
 	_go(0.4)
 	var steps := 0
 	while not flock[0].still and steps < 200:
 		for i in 20:
-			life.update(0.05)
-		yard._look(flock[0])
+			_tick()
 		steps += 1
-	_check(flock.all(func(a: Wildlife.Animal) -> bool: return a.still and yard.roofed(a.pos)), "at dusk each is under the roof (%d looks)" % steps)
+	_check(flock.all(func(a: Wildlife.Animal) -> bool: return a.still and yard.roofed(a.pos)), "at dusk each is under the roof (%d s)" % steps)
 	var room := INF
 	for a: Wildlife.Animal in flock:
 		for b: Wildlife.Animal in flock:
 			if a != b:
 				room = minf(room, a.pos.distance_to(b.pos))
-	_check(room >= Yard.BED_ROOM - 0.36, "on a place of its own (%.2f apart)" % room)
+	_check(room >= flock[0].radius * 2.0 - 0.05, "on a place of its own (%.2f apart)" % room)
 	_go(0.2)
 	_check(flock.all(func(a: Wildlife.Animal) -> bool: return not a.rough and not yard.exposed(a)), "and so not in the open")
 	_go(0.4)
-	_check(flock.all(func(a: Wildlife.Animal) -> bool: return not a.still and not a.bed_at.is_finite()), "up in the morning")
+	_check(flock.all(func(a: Wildlife.Animal) -> bool: return not a.still and a.home_way == null and not yard.roofed(a.pos)), "up and out in the morning")
 	flock[1].stay = Vector3.INF
 	_go(0.6)
 	_check(not flock[1].still and flock[2].still, "one that follows its owner does not lie down")
+
+
+## A barn in the yard, walled round under its roof, with a doorway on its far side.
+func _barn() -> void:
+	_roof(50, 42, 58, 54)
+	for z in range(42, 55):
+		for x in range(50, 59):
+			if (x in [50, 58] or z in [42, 54]) and Vector2i(x, z) != Vector2i(58, 48):
+				for y in range(2, 6):
+					w.set_cell(x, y, z, Mat.STONE)
+
+
+## The night or the morning goes by for one a player sees, for `seconds` or till it is on no way: whether it kept out of
+## the walls all the while.
+func _walk(a: Wildlife.Animal, seconds: float) -> bool:
+	a.near = true
+	var clean := true
+	for i in ceili(seconds / 0.05):
+		_tick()
+		clean = clean and w.get_cell(floori(a.pos.x / CELL), 2, floori(a.pos.z / CELL)) == Mat.AIR
+		if i > 50 and a.home_way == null:
+			break
+	a.near = false
+	return clean
+
+
+## Round a barn and in by its doorway to sleep, and out again in the morning to where it was told to stay; with the
+## doorway walled up it lies down where it is.
+func _test_barn() -> void:
+	_yard()
+	_barn()
+	var ewe := _bird(SHEEP, 46.5, 48.5)
+	_check(life.walks_to(ewe, Vector3(54.5, 2.0, 48.5) * CELL) == 0.0, "a wall is between it and the barn's floor")
+	clock.time_of_day = 0.85
+	var clean := _walk(ewe, 40.0)
+	_check(ewe.still and yard.roofed(ewe.pos) and ewe.pos.x < 58.0 * CELL, "at dusk it goes round the barn and in by the doorway (%s)" % (ewe.pos / CELL))
+	_check(clean and life.has_room(ewe, ewe.pos), "through no wall, and lies clear of them")
+	_check(ewe.pos.x < 57.6 * CELL, "not in the doorway")
+	clock.time_of_day = 0.4
+	clean = _walk(ewe, 40.0)
+	_check(not ewe.still and not yard.roofed(ewe.pos) and ewe.pos.distance_to(ewe.stay) <= Wildlife.TAME_ROAM + 0.1 and clean,
+			"in the morning out by it to where it stays (%s)" % (ewe.pos / CELL))
+	for y in range(2, 6):
+		w.set_cell(58, y, 48, Mat.STONE)
+	clock.time_of_day = 0.85
+	_walk(ewe, 20.0)
+	_check(ewe.still and not yard.roofed(ewe.pos), "with the doorway walled up it lies down in the open")
+	ewe.still = false
+	ewe.pos = Vector3(54.5, 2.0, 48.5) * CELL
+	ewe.stay = ewe.pos
+	_walk(ewe, 5.0)
+	clock.time_of_day = 0.4
+	_walk(ewe, 5.0)
+	_check(not ewe.still and ewe.home_way == null and yard.roofed(ewe.pos), "one told to stay indoors stays there")
+
+
+## What comes to stand in the way sends it round by another, or leaves it in the open; a hay stack is walked round.
+func _test_way_shut() -> void:
+	_yard()
+	_barn()
+	for y in range(2, 6):
+		w.set_cell(54, y, 42, Mat.AIR)
+	var ewe := _bird(SHEEP, 46.5, 48.5)
+	clock.time_of_day = 0.85
+	ewe.near = true
+	var seen := false
+	for i in 1200:
+		_tick()
+		if not seen and ewe.pos.z < 42.0 * CELL and ewe.pos.distance_to(Vector3(54.5, 2.0, 42.5) * CELL) < 1.0:
+			# The near doorway is walled up before its nose.
+			seen = true
+			for y in range(2, 6):
+				w.set_cell(54, y, 42, Mat.STONE)
+		if ewe.still:
+			break
+	_check(seen and ewe.still and yard.roofed(ewe.pos), "a doorway shut before its nose sends it round to the other (%s)" % (ewe.pos / CELL))
+	_yard()
+	_roof(50, 46, 56, 51)
+	placed.put("animals:haystack", Vector3i(48, 2, 48))
+	ewe = _bird(SHEEP, 46.9, 49.0)
+	_check(life.walks_to(ewe, Vector3(51.5, 2.0, 49.0) * CELL) == 0.0, "a hay stack is in the way")
+	clock.time_of_day = 0.85
+	_walk(ewe, 20.0)
+	_check(ewe.still and yard.roofed(ewe.pos), "it is walked round")
+
+
+## A light does not frighten a tame one, in its shed or in its owner's hand; a wild one keeps off.
+func _test_lamp() -> void:
+	_yard()
+	var lamp: Dictionary = placed.put("tools:lantern", Vector3i(49, 2, 48))
+	lamp.lit = true
+	life._find_fires()
+	var ewe := _bird(SHEEP)
+	var spec: Dictionary = AiRules.SPECIES[SHEEP]
+	_check(life._fire_near(ewe, spec) == null, "a tame one is used to a lamp")
+	ewe.owner = -1
+	_check(life._fire_near(ewe, spec) != null, "a wild one is not")
+	ewe.owner = OWNER
 
 
 ## A tame one walks in under a roof with room over its head, on its own level; a wild one keeps out, and none goes through
@@ -360,7 +468,9 @@ func _test_room() -> void:
 		for y in [2, 3]:
 			w.set_cell(55, y, z, Mat.STONE)
 	ewe = _bird(SHEEP, 47.5, 48.5)
-	var bed: Vector3 = yard._bed_for(ewe)
+	yard._seek(ewe, false)
+	_find_ways()
+	var bed: Vector3 = ewe.home_way.place
 	_check(bed.is_finite() and yard.roofed(bed) and life.has_room(ewe, bed), "it lies down clear of the wall and of the roof's edge (%s)" % (bed / CELL))
 
 
@@ -496,7 +606,7 @@ func _test_wolf_seldom() -> void:
 	wolf.near = true
 	for i in 200:
 		life.update(0.05)
-		wolf.raid_way.look(Yard.RAID_LOOKS)
+		yard.look_for_ways()
 	yard._step_beasts(0.0)
 	_check(wolf.raid == null and not ewe.gone, "someone on its way frightens it off")
 

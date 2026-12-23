@@ -17,8 +17,10 @@ extends "res://src/shared/game/yard_flock.gd"
 ## leaves the droppings of its days (its species' `dung`): those of a coop in one heap beside it, never among the eggs,
 ## else where it lies; on land not in memory they wait till someone comes.
 ##
-## One whose `roost` is `fold` (a sheep) lies down under a roof near where it stays, each on a place of its own, or where
-## it is: the open does it no harm, but it bears young out of spring only after a night under a roof (yard_flock.gd).
+## One whose `roost` is `fold` (a sheep) goes at dusk to the nearest place under a roof it can walk to, round what stands in
+## the way and in by a doorway (WayHome), and lies down there, each on a place of its own; with no such place, where it is:
+## the open does it no harm, but it bears young out of spring only after a night under a roof (yard_flock.gd). In the
+## morning it goes out again to where it was told to stay.
 ##
 ## The beast of the night: while a player near is awake, a wild one of a species that `raids`, hunts such animals (alone
 ## or in a pack) and lives in that land comes for one asleep in the open, on average once in RAID_DAYS days of
@@ -31,6 +33,7 @@ extends "res://src/shared/game/yard_flock.gd"
 ## A rule of the server: it tells what changed by its signals.
 
 const WayIn := preload("res://src/shared/game/way_in.gd")
+const WayHome := preload("res://src/shared/game/way_home.gd")
 
 ## Of the days of darkness, how many go by on average between two visits of a beast.
 const RAID_DAYS := 1.0
@@ -38,19 +41,15 @@ const RAID_DAYS := 1.0
 ## (world units; it is Wildlife.NEAR from the players at least, as all that come later).
 const RAID_NEAR := 24.0
 const RAID_FROM := 32.0
-## Seconds it has to get at the animal, and to be gone out of sight after; how many cells of its way in are looked at in
-## a step (WayIn).
+## Seconds it has to get at the animal, and to be gone out of sight after.
 const RAID_TIME := 45.0
 const RAID_LEAVES := 30.0
-const RAID_LOOKS := 12
+## How many cells of a way are looked at in a tick (look_for_ways).
+const WAY_LOOKS := 12
 ## How many of what the animal sheds it leaves.
 const RAID_SHEDS := 3
-## The least room (world units) between two asleep under one roof, and the most places the way to which one looks at.
-const BED_ROOM := 0.7
-const BED_LOOKS := 12
-## How far (cells) from where it stays one looks for a roof to lie down under, every second cell.
-const BED_CELLS := 16
-const BED_STEP := 2
+## How near (world units) the place under a roof it goes to a sheep lies down: at the roof's edge not a step short of it.
+const BED_NEAR := 0.1
 ## The sides of a coop its heap of droppings lies on, the first free one: by its front corners, seen and out of the
 ## birds' way, then any other; how far from its wall (world units); and how many pieces a heap holds at most: what lies
 ## under more of them is soil again.
@@ -63,7 +62,10 @@ const DUNG_HEAP := 60
 ## back, "made": it was not about before}; the night (_night) the last came to each owner's.
 var _out := {}
 var _raided := {}
-static var _bed_spots: Array[Vector2i] = []
+## Those a way home or out is looked for (WayHome), one after another, and the floors looked up for them (a cell -> its
+## height), for all of them till the last has its way.
+var _seeking := []
+var floors := {}
 ## The night the world was opened in.
 var _quiet := -1
 ## The round now (step): the animals still to be looked at, the seconds it lasts yet, all there were as it began (by
@@ -85,10 +87,6 @@ var _new_beds := false
 func step(seconds: float) -> void:
 	if wildlife == null or clock == null:
 		return
-	for owner: int in _out:
-		var way = _out[owner].beast.raid_way
-		if way != null:
-			way.look(RAID_LOOKS)
 	if _left <= 0.0:
 		_begin()
 	var n := _turn.size()
@@ -99,6 +97,17 @@ func step(seconds: float) -> void:
 		_look(_turn.pop_back())
 	if _left <= 0.0:
 		_end()
+
+
+## The ways are looked for a little farther (WAY_LOOKS): that of each beast out tonight and that of one sheep. With every
+## tick of the animals (Session.step_wildlife), not with the yard's steps, two a second: a wolf has RAID_TIME.
+func look_for_ways() -> void:
+	for owner: int in _out:
+		var way = _out[owner].beast.raid_way
+		if way != null:
+			way.look(WAY_LOOKS)
+	if not _seeking.is_empty():
+		_find_way(_seeking[0])
 
 
 func _begin() -> void:
@@ -215,62 +224,77 @@ func _sleep(a, midnight: bool, walks: bool) -> void:
 func _fold(a, midnight: bool, walks: bool) -> void:
 	if midnight and _known(a.pos):
 		a.rough = not roofed(a.pos)
-	if AiRules.is_active(a.kind, clock.daylight()) or not a.stay.is_finite() or a.hurt > 0.0:
+	var up: bool = AiRules.is_active(a.kind, clock.daylight()) or not a.stay.is_finite() or a.hurt > 0.0
+	if a.home_way != null and a.home_way.out != up:
+		# The morning came, or it was woken, before it was home; or the night before it was out.
+		a.home_way = null
+		a.going = Vector3.INF
+	if up:
+		if a.still and a.stay.is_finite() and a.hurt <= 0.0 and roofed(a.pos) and not roofed(a.stay):
+			_seek(a, true)
 		a.still = false
-		a.bed_at = Vector3.INF
+		if a.home_way != null and _arrives(a, walks):
+			a.home_way = null
 		return
 	if a.still:
 		return
-	if not a.bed_at.is_finite():
-		a.bed_at = a.pos if roofed(a.pos) else _bed_for(a)
-	if a.bed_at.is_finite() and a.bed_at != a.pos:
-		if walks and not _comes_to(a, a.bed_at, Vector3i((a.bed_at / CELL).floor())):
-			return
-		if not walks:
-			a.pos = a.bed_at
+	if a.home_way == null and not roofed(a.pos):
+		_seek(a, false)
+	if a.home_way != null and not _arrives(a, walks):
+		return
+	a.home_way = null
 	a.still = true
 	a.going = Vector3.INF
 	a.target = a.pos
 
 
-## The place under a roof nearest to where animal `a` stays that it can walk straight to and none lies on yet, with room
-## for its body if there is one (Wildlife.has_room), INF for none (of the first BED_LOOKS it could lie on).
-func _bed_for(a) -> Vector3:
-	if not _known(a.stay):
-		return Vector3.INF
-	var c := Vector3i((a.stay / CELL + Vector3(0.0, 0.01, 0.0)).floor())
-	var taken: Variant = null
-	var looks := BED_LOOKS
-	var tight := Vector3.INF
-	for off: Vector2i in _spots():
-		if world.roof_level(c.x + off.x, c.z + off.y) <= c.y or world.get_cell(c.x + off.x, c.y, c.z + off.y) != Mat.AIR:
-			continue
-		var at := Vector3((c.x + off.x + 0.5) * CELL, a.stay.y, (c.z + off.y + 0.5) * CELL)
-		if taken == null:
-			taken = wildlife.animals.filter(func(o) -> bool: return o != a and o.owner >= 0 and (o.still or o.bed_at.is_finite())) \
-					.map(func(o) -> Vector3: return o.bed_at if o.bed_at.is_finite() else o.pos)
-		if taken.any(func(p: Vector3) -> bool: return p.distance_to(at) < BED_ROOM):
-			continue
-		at.y = wildlife.walks_to(a, at)
-		if at.y > 0.0 and roofed(at):
-			if wildlife.has_room(a, at):
-				return at
-			if not tight.is_finite():
-				tight = at
-		looks -= 1
-		if looks <= 0:
-			break
-	return tight
+## Its way home at dusk, or `out` in the morning, is looked for for animal `a` from now on (step).
+func _seek(a, out: bool) -> void:
+	a.home_way = WayHome.new(self, a, out)
+	_seeking.append(a)
 
 
-## The cells looked at for a bed (_bed_for), from the one it stays on outwards.
-static func _spots() -> Array[Vector2i]:
-	if _bed_spots.is_empty():
-		for z in range(-BED_CELLS, BED_CELLS + 1, BED_STEP):
-			for x in range(-BED_CELLS, BED_CELLS + 1, BED_STEP):
-				_bed_spots.append(Vector2i(x, z))
-		_bed_spots.sort_custom(func(m: Vector2i, n: Vector2i) -> bool: return m.length_squared() < n.length_squared())
-	return _bed_spots
+## Looks on for the way of animal `a`, the first of those it is looked for: found, it sets off.
+func _find_way(a) -> void:
+	var way = a.home_way
+	if way != null and way.state == WayIn.LOOKING:
+		way.look(WAY_LOOKS)
+		if way.state == WayIn.LOOKING:
+			return
+	_seeking.pop_front()
+	if _seeking.is_empty():
+		floors = {}
+	if way != null:
+		_arrives(a, true)
+
+
+## Whether animal `a` is at the end of its way (home_way), or there is none for it; one no one sees is there at once.
+func _arrives(a, walks: bool) -> bool:
+	var way = a.home_way
+	if way.state == WayIn.LOOKING:
+		if not a in _seeking:
+			_seeking.append(a)
+		return false
+	if way.state != WayIn.OPEN:
+		return true
+	if not walks:
+		a.pos = way.place
+		a.target = a.pos
+		return true
+	var walk: float = way.length() / (AiRules.SPECIES[a.kind].speed * Wildlife.STROLL)
+	return _comes_to(a, way.place, Vector3i((way.place / CELL).floor()), COMES + walk, BED_NEAR)
+
+
+## Whether animal `a` has the place under a roof at world point `at` to itself: none lies so near that their bodies would push
+## each other apart, or is on its way there.
+func is_free(a, at: Vector3) -> bool:
+	for o in wildlife.animals:
+		if o == a or o.owner < 0:
+			continue
+		var bed: Vector3 = o.pos if o.still else (o.home_way.place if o.home_way != null and not o.home_way.out else Vector3.INF)
+		if bed.is_finite() and bed.distance_to(at) < a.radius + o.radius:
+			return false
+	return true
 
 
 ## Whether animal `a` sleeps this night with a roof over it: in a coop, or where it lies; as last seen where the

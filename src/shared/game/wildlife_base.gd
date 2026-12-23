@@ -32,6 +32,8 @@ const RESPAWN_EVERY := 15.0
 const CELL := WorldData.CELL
 ## Animals walk slopes and hop up a sheer step of one cell, not of two.
 const MAX_STEP := 0.55
+## The share of its species' `speed` an animal walks at when nothing hurries it.
+const STROLL := 0.3
 ## How near (cells) to a fence or a shut gate an animal comes (see _fenced): about half its
 ## body, so a fast one does not slip through the rails between two steps.
 const FENCE_GAP := 0.25
@@ -321,12 +323,12 @@ class Animal:
 	var brooded := 0.0
 	var coop: Variant = null
 	## The days it carried its next young one (Yard, its species' `bears_days`), whether it has its mate and room for one more
-	## there, as last looked at (days of the clock); where it lies down tonight under a roof (its species' `roost: fold`;
-	## INF: nowhere yet).
+	## there, as last looked at (days of the clock); its way to where it lies down tonight or out in the morning (its
+	## species' `roost: fold`): WayHome, null when it is on none.
 	var bears := 0.0
 	var mated := false
 	var mate_at := -INF
-	var bed_at := Vector3.INF
+	var home_way = null
 	## Its droppings not left yet, in pieces, and whether it left them since the last midnight (Yard, its species' `dung`).
 	var dung := 0.0
 	var fouled := false
@@ -620,6 +622,11 @@ func _floor(spec: Dictionary, x: float, z: float) -> float:
 ## ground where a fence is (_fenced): the floor its way is looked for on (WayIn).
 func walked(spec: Dictionary, x: float, z: float) -> float:
 	return _floor(spec, x, z)
+
+
+## As walked, for tame animal `a` come there from height `from` (_floor_for): the floor of its way home (WayHome).
+func stands(a: Animal, x: float, z: float, from: float) -> float:
+	return _floor_for(a, AiRules.SPECIES[a.kind], x, z, from)
 
 
 ## The height (world units) animal `a` comes to `to` at, walking there straight over the ground from where it is; 0 when a

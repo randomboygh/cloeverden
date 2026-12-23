@@ -192,17 +192,17 @@ func _comes(a, e: Dictionary) -> bool:
 	return _comes_to(a, _beside(e, a.pos, a.radius), e.cell)
 
 
-## As _comes, to the point `at` (world units) of the place at `cell`.
-func _comes_to(a, at: Vector3, cell: Vector3i) -> bool:
+## As _comes, to the point `at` (world units) of the place at `cell`, or as `near` it as that, in `seconds` at most.
+func _comes_to(a, at: Vector3, cell: Vector3i, seconds := COMES, near := THERE) -> bool:
 	if a.going.is_finite() and a.going_to != cell and a.going_left > 0.0:
 		return false
 	if not a.going.is_finite() or a.going_to != cell:
 		a.going = at
 		a.going_to = cell
-		a.going_left = COMES
+		a.going_left = seconds
 		a.idle = 0.0
 		return false
-	if a.going_left > 0.0 and Vector2(a.pos.x - a.going.x, a.pos.z - a.going.z).length() > THERE:
+	if a.going_left > 0.0 and Vector2(a.pos.x - a.going.x, a.pos.z - a.going.z).length() > near:
 		return false
 	a.going = Vector3.INF
 	a.idle = 2.0

@@ -706,8 +706,8 @@ func look_at_sacks() -> void:
 
 
 ## The animals: those on a player's screen move every step, the rest now and then
-## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal); the
-## players notice those and the plants near them (Notice.step, once a second).
+## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal), and the ways in the yards are looked
+## for (Yard.look_for_ways); the players notice those and the plants near them (Notice.step, once a second).
 func step_wildlife(delta: float) -> void:
 	if _wild:
 		_look_wait -= delta
@@ -718,6 +718,7 @@ func step_wildlife(delta: float) -> void:
 				around.append([who.position, who.view_right, who.view_half])
 			wildlife.look_from(around)
 		wildlife.update(delta)
+		yard.look_for_ways()
 		notice.step(delta, self)
 
 

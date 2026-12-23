@@ -51,10 +51,10 @@ func _find_fires() -> void:
 
 ## The fire that keeps animal `a` (of species `spec`) off at `at` (its own place by
 ## default), null for none: the nearest whose reach `at` is within (farther once it
-## flees, FIRE_WARY), when it fears fire (`fire_wariness` 0.5 or more). A hungry flock of
-## meat eaters in winter comes near a light in a hand (BOLD_HUNGER).
+## flees, FIRE_WARY), when it fears fire (`fire_wariness` 0.5 or more; a tame one is used to it: a lamp hangs in its
+## shed, its owner carries a torch). A hungry flock of meat eaters in winter comes near a light in a hand (BOLD_HUNGER).
 func _fire_near(a: Animal, spec: Dictionary, at: Variant = null) -> Variant:
-	if _fires.is_empty() or spec.get("fire_wariness", 1.0) < 0.5:
+	if _fires.is_empty() or a.owner >= 0 or spec.get("fire_wariness", 1.0) < 0.5:
 		return null
 	var p: Vector3 = a.pos if at == null else at
 	var bold: bool = a.hunger > BOLD_HUNGER and spec.flock[1] > 1 and "meat" in spec.diet \
@@ -305,7 +305,7 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 			speed = speed * 0.3 if a.climb else 0.0
 		"wander":
 			# Flyers only hop about on the ground, or paddle about on the water.
-			speed *= (0.15 if spec.ashore else 0.1) if spec.flies else 0.3
+			speed *= (0.15 if spec.ashore else 0.1) if spec.flies else STROLL
 		"bait":
 			speed *= 0.4
 		"warn", "bite":

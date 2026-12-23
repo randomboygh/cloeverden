@@ -4,7 +4,7 @@ extends RefCounted
 ## toward where the beast stands; the beast waits meanwhile, out of everyone's sight. Found, it is walked by its corners
 ## (next): in by the gap in the fence or the open gate; a gate shut before its nose makes it look anew. With no way in the
 ## fence holds: the beast goes round outside it till it gives up (Yard.RAID_TIME). Too far round (MOST cells), it has
-## nowhere to go (LOST).
+## nowhere to go (LOST). A sheep's way to its bed is another such (way_home.gd).
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const CELL := WorldData.CELL
@@ -90,7 +90,7 @@ func _stands_on(from: Vector3) -> Vector2i:
 	for way: Vector2i in [Vector2i.ZERO] + WAYS:
 		var c := own + way
 		var off := Vector2(from.x, from.z).distance_squared_to((Vector2(c) + Vector2(0.5, 0.5)) * CELL)
-		if off < least and absf(_floor(c) - from.y) <= STEP:
+		if off < least and absf(_floor(c, from.y) - from.y) <= STEP:
 			least = off
 			best = c
 	return best
@@ -112,8 +112,9 @@ func look(cells: int) -> void:
 		if _done.has(c):
 			continue
 		_done[c] = true
-		if c == _goal:
-			_found()
+		var end: Variant = _end(c)
+		if end != null:
+			_found(end)
 			return
 		if _done.size() > MOST:
 			state = LOST
@@ -123,7 +124,7 @@ func look(cells: int) -> void:
 
 ## Where the beast at `pos` goes now, `prey` being where the animal lies.
 func next(pos: Vector3, prey: Vector3) -> Vector3:
-	_still = _still + 1 if pos == _last and state != LOOKING else 0
+	_still = _still + 1 if pos == _last and state != LOOKING and _flat(pos, prey) > THERE else 0
 	_last = pos
 	match state:
 		OPEN:
@@ -151,6 +152,11 @@ func inside() -> bool:
 	return state == OPEN and _at >= _path.size() - 1
 
 
+## The cell the way ends on, now that `c` was come to; null: it is looked for on.
+func _end(c: Vector2i) -> Variant:
+	return c if c == _goal else null
+
+
 func _spread(c: Vector2i) -> void:
 	var y: float = _floors[c]
 	var free := 0
@@ -160,7 +166,7 @@ func _spread(c: Vector2i) -> void:
 		if i >= 4 and (free & (1 if way.x > 0 else 2) == 0 or free & (4 if way.y > 0 else 8) == 0):
 			continue
 		var n := c + way
-		var ny := _floor(n)
+		var ny := _floor(n, y)
 		if ny <= 0.0 or absf(ny - y) > STEP:
 			continue
 		if i < 4:
@@ -188,21 +194,36 @@ func _ahead(c: Vector2i) -> int:
 	return 2 * maxi(d.x, d.y) + mini(d.x, d.y)
 
 
-func _floor(c: Vector2i) -> float:
+## The floor of cell `c`, come to from height `from`.
+func _floor(c: Vector2i, from: float) -> float:
 	if not _floors.has(c):
-		_floors[c] = _wildlife.walked(_spec, (c.x + 0.5) * CELL, (c.y + 0.5) * CELL)
+		_floors[c] = _level(c, from)
 	return _floors[c]
 
 
-func _found() -> void:
+func _level(c: Vector2i, _from: float) -> float:
+	return _wildlife.walked(_spec, (c.x + 0.5) * CELL, (c.y + 0.5) * CELL)
+
+
+func _found(c: Vector2i) -> void:
 	state = OPEN
-	var c := _goal
-	while _came.has(c):
-		_path.append(Vector3((c.x + 0.5) * CELL, _floors[c], (c.y + 0.5) * CELL))
-		c = _came[c]
+	_path = _chain(c)
 	_path.append(_prey)
 	_at = 0
 	_forget()
+
+
+## The cells from `c` back to the one the way was looked for from, that one left out.
+func _chain(c: Vector2i) -> Array[Vector3]:
+	var cells: Array[Vector3] = []
+	while _came.has(c):
+		cells.append(_middle(c))
+		c = _came[c]
+	return cells
+
+
+func _middle(c: Vector2i) -> Vector3:
+	return Vector3((c.x + 0.5) * CELL, _floors[c], (c.y + 0.5) * CELL)
 
 
 ## Whether the beast at `pos` leaves the corner it goes to for the next one (_then).
@@ -246,13 +267,13 @@ func _clear(a: Vector3, b: Vector3) -> bool:
 		if cells == was and i > 0:
 			continue
 		was = cells
-		var y := _floor(Vector2i(p.floor()))
+		var y := _floor(Vector2i(p.floor()), on)
 		if absf(y - on) > STEP:
 			return false
 		on = y
 		for z in range(cells.position.y, cells.end.y + 1):
 			for x in range(cells.position.x, cells.end.x + 1):
-				var beside := _floor(Vector2i(x, z))
+				var beside := _floor(Vector2i(x, z), y)
 				if beside <= 0.0 or absf(beside - y) > STEP:
 					return false
 	return true

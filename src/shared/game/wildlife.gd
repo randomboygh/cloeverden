@@ -42,9 +42,6 @@ const FAR_MOST := 16
 const LONGEST_STEP := 0.5
 ## How near (world units) its prey a beast of the night breaks into a run (_raids).
 const RAID_RUSH := 4.0
-## Seconds between two looks of one on its way in past a fence at where it goes: often, so it does not stop at each
-## corner of the way.
-const RAID_THINK := 0.15
 
 ## Where in the list the steps of those no one looks at begin in the next update: the
 ## ones the last one left out (see FAR_MOST).
@@ -393,7 +390,7 @@ func _raids(a: Animal) -> bool:
 		a.raid = null
 		return false
 	if a.raid_way != null:
-		a.think = RAID_THINK
+		a.think = WAY_THINK
 	a.target = a.raid.pos if a.raid_way == null else a.raid_way.next(a.pos, a.raid.pos)
 	var free: bool = a.raid_way == null or a.raid_way.inside()
 	a.state = "hunt" if free and a.pos.distance_to(a.raid.pos) < RAID_RUSH else "wander"

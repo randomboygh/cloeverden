@@ -1078,6 +1078,19 @@ func roof_level(x: int, z: int) -> int:
 	return top_level(solid)
 
 
+## The levels of the column with a floor, two cells of air over it and something farther up that keeps the rain off: the
+## floors of its rooms, sheds and caves, as bits (bit 0 is level 0).
+func roofed_floors(x: int, z: int) -> int:
+	var c := chunk_at(x, z)
+	if c == null:
+		return 0
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	var air: int = c.air[col]
+	var solid := ~(air | c.water[col] | c.leaf[col]) & all_bits
+	var top := top_level(solid)
+	return 0 if top < 2 else (solid << 1) & air & (air >> 1) & ((1 << top) - 1)
+
+
 ## Level of the highest set bit, -1 for none.
 static func top_level(bits: int) -> int:
 	if bits == 0:

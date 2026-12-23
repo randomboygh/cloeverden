@@ -327,6 +327,13 @@ func _test_marks_told() -> void:
 	ewe.gives = 0
 	life.tended.emit(ewe)
 	_check(marks.says(ewe) == "", "shorn she laid no egg")
+	ewe.gives = 9
+	life.tended.emit(ewe)
+	ewe.gives = 10
+	life.tended.emit(ewe)
+	ewe.gives = 0
+	life.tended.emit(ewe)
+	_check(marks.says(ewe) == "", "shorn at once, the sign goes at once")
 	a.waits = false
 	life.tended.emit(a)
 	_check(marks.says(a) == "note", "called, it answers with a note")

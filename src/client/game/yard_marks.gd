@@ -138,6 +138,10 @@ func _on_tended(a) -> void:
 	elif was[0] >= 0 and was[0] < WHOLE and a.gives >= WHOLE and AiRules.SPECIES[a.kind].wool != "":
 		_shown[a.id] = ["wool", _time + WOOL_TIME]
 		_look_at = 0.0
+	elif a.gives < WHOLE and _shown.get(a.id, [""])[0] == "wool":
+		# Shorn while the sign was over it.
+		_shown.erase(a.id)
+		_look_at = 0.0
 
 
 func _on_gone(a) -> void:
