@@ -17,7 +17,7 @@ const BEFORE := Vector2(0.45, 0.5)
 const BEFORE_LOW := Vector2(0.45, 0.15)
 
 var game
-## The fires watched, by cell: {e, node (null for nothing seen), seen (CookingModel.foods as drawn)}.
+## The fires watched, by cell: {e, node (null for nothing seen), seen (CookingModel.foods as drawn), turn (as drawn)}.
 var _fires := {}
 
 
@@ -34,7 +34,7 @@ func add(e: Dictionary) -> void:
 	if not shows(e):
 		return
 	remove(e.cell)
-	_fires[e.cell] = {"e": e, "node": null, "seen": []}
+	_fires[e.cell] = {"e": e, "node": null, "seen": [], "turn": int(e.get("turn", 0))}
 	var tell := _on_changed.bind(e.cell)
 	if not e.items.changed.is_connected(tell):
 		e.items.changed.connect(tell)
@@ -48,10 +48,18 @@ func remove(cell: Vector3i) -> void:
 		_fires.erase(cell)
 
 
-## Carries what cooks at the fire of `cell` by `by` from where it stands, with the fire dragged about (BuildMode).
-func shift(cell: Vector3i, by: Vector3) -> void:
-	if _fires.has(cell) and _fires[cell].node != null:
-		_fires[cell].node.position = Vector3(cell) * WorldData.CELL + by
+## Carries what cooks at the fire of `cell` by `by` from where it stands, turned `turn`, with the fire dragged about
+## (Props.hold_at).
+func shift(cell: Vector3i, by: Vector3, turn: int) -> void:
+	var f: Dictionary = _fires.get(cell, {})
+	if f.is_empty():
+		return
+	var turned: bool = f.turn != turn
+	f.turn = turn
+	if f.node != null:
+		f.node.position = Vector3(cell) * WorldData.CELL + by
+		if turned:
+			f.node.mesh = _mesh(f)
 
 
 ## The fire of `cell` was lit again: its new light falls on what hangs there as the one before did.
@@ -75,7 +83,7 @@ func recontour() -> void:
 
 
 func _mesh(f: Dictionary) -> ArrayMesh:
-	return CookingModel.mesh(f.seen, Placed.is_hearth(f.e), int(f.e.get("turn", 0)))
+	return CookingModel.mesh(f.seen, Placed.is_hearth(f.e), f.turn)
 
 
 func _on_changed(cell: Vector3i) -> void:

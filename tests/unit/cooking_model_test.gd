@@ -21,6 +21,7 @@ func run() -> void:
 	_test_places()
 	_test_kept()
 	_test_hearth()
+	_test_dragged()
 	_test_light()
 
 
@@ -95,6 +96,34 @@ func _test_hearth() -> void:
 		var from := [Vector2(0, 0), Vector2(8, 0), Vector2(0, 8), Vector2(0, 0)][turn] as Vector2
 		_check(Rect2(from, side).grow(1.1).encloses(Rect2(box.position.x, box.position.z, box.size.x, box.size.z)),
 			"turned %d the food is in the hearth: %s in %s" % [turn, box, Rect2(from, side)])
+
+
+## What Cooking asks the game: where to draw, and the flames of a fire (none here).
+class Scene:
+	var world_mat = null
+	var world_root := Node3D.new()
+	var props = self
+
+	func fire_at(_cell: Vector3i) -> Dictionary:
+		return {}
+
+
+## A fireplace dragged about in the build mode takes what cooks in it along, turned as it is; let go, it stands as before.
+func _test_dragged() -> void:
+	var game := Scene.new()
+	var cooking := Cooking.new(game)
+	var e := _fire(HEARTH, ROAST, 0.0)
+	cooking.add(e)
+	var node: MeshInstance3D = game.world_root.get_child(0)
+	var stood := node.position
+	var box := node.mesh.get_aabb()
+	cooking.shift(e.cell, Vector3(1.0, 0.25, 0.0), 1)
+	_check(node.position == stood + Vector3(1.0, 0.25, 0.0) and node.mesh.get_aabb() == CookingModel.mesh(CookingModel.foods(e), true, 1).get_aabb()
+		and node.mesh.get_aabb() != box, "the food goes with the hearth and turns with it: %s, it was %s" % [node.mesh.get_aabb(), box])
+	cooking.shift(e.cell, Vector3.ZERO, 0)
+	_check(node.position == stood and node.mesh.get_aabb() == box, "let go it is where it was: %s" % node.mesh.get_aabb())
+	game.world_root.free()
+	game.props = null
 
 
 ## The lamp of a fire with food round it stands on the eye's side of its place whichever way the view is turned, over the
