@@ -8,6 +8,7 @@ const Skills := preload("res://src/shared/content/skills.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Steps := preload("res://tools/balance_steps.gd")
+const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
 ## The tiers of a class are told apart by their power or, at the same power, by their swing:
 ## a later tier is never slower, weaker or frailer than an earlier one (section 6: each
@@ -393,14 +394,16 @@ func _test_steps() -> void:
 		who.inventory.add(id, bar.needs[id] * 12)
 		road._put(id, bar.needs[id] * 12)
 	var shop := Workshop.new(who, placed, Rules.new())
-	# The level the smelting itself brings makes the next bars quicker.
-	took = 0.0
-	for i in shop.start(bar, 12):
-		var each := shop.time_of(bar)
-		took += each
-		shop.update(each + 0.0001)
-	road.make(bar, 12)
-	_agree(who, road, "smith", took, road.spent.fire, "twelve copper bars smelted in a row")
+	# Laid into the forge a bar takes its share of a full slot, and teaches once it is done.
+	took = shop.left_days(bar) * Clock.DAY_LENGTH * Steps.CLOCK / Workshop.times_a_slot(bar)
+	_check(shop.start(bar, 12) == 12 and shop.queue.jobs.is_empty(), "twelve copper bars are laid into the forge")
+	forge.items.work(1.0)
+	for f: Array in forge.items.finished:
+		StationLoads.reward(shop, f[1], f[2])
+	road.make(bar, 1)
+	var one: float = road.spent.alone
+	road.make(bar, 11)
+	_agree(who, road, "smith", took, one, "a copper bar of twelve smelted at once")
 	var plans := Plans.new()
 	actions.plans = plans
 	who.at = Vector3(30.5, 2.0, 30.5) * WorldData.CELL

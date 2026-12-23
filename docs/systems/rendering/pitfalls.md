@@ -338,6 +338,25 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   with the uniform's value and no error says so: `veil(…, float fade)` took `sprite.gdshader`'s `fade`, so on
   Android the figure of a player gone from the game, which only thins out, went dark as well. `tools/lint.py`
   (`shader_name_clashes`) finds both kinds in the functions a shader calls.
+- No branch inside a texture call. `texelFetch(atlas, at + ivec2(half ? size - 1 - q.x : q.x, q.y), 0)`: for Android
+  (Vulkan) the compiler takes the texture before the branch and reads it after, which the rules of its programs
+  (SPIR-V) forbid, so a phone's driver may draw anything, and neither Godot nor Mesa says a word. The same with an `&&`
+  or an `||`; a choice between two names or numbers (`half ? a : b`) needs no branch. Work the place out in a line of
+  its own before the call. `tools/lint.py` (`shader_branches`) finds it, and `shaders_android` looks over the programs of
+  every shader by Vulkan's own rules (`spirv-val`).
+- `world.gdshader` is the longest shader and stands near the limit of a phone's chip: an Adreno keeps 48 registers of
+  four numbers for a pixel (it draws 64 pixels at a time, a wave), and what is held beyond them goes through memory.
+  With the marks and the layers of the ground (#1696) the land and the chests flickered on an Adreno 840, in a view
+  standing still: each frame other groups of exactly 64 pixels, so whole waves, took the sun's shadow for 0, while the
+  trees, the plants and the player beside them stood still; no picture made here showed it. That version broke the rule
+  above and held 56 registers instead of 50 (counted by Mesa's compiler for the Adreno, its driver `freedreno`: a measure
+  to compare versions by, not the phone's own count). Both were put right at once; the registers are the likelier cause, as
+  a chest never runs the line that broke the rule, and the trees, whose program had the same, stood still. It holds 43
+  now. What keeps it there: work a value out where it is used, not at the top of `fragment()`; no
+  local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
+  function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
+  one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
+  marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each.
 - To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
   mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
   --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:

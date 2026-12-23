@@ -232,7 +232,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   for the lit edges, which bump `version`. `Hud.catch_light` redraws the shown parts of the game's layers when `version`
   changes (~50 controls, ~0.15 ms on a PC, a few times a game hour and at a camera turn) and a few frames after a HUD part
   is shown or hidden.
-- Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the drawings of the icons, `ICONS`; panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
+- Shared: `src/client/common/ui_style.gd` (it extends `common/ui_icons.gd`, the icons the menu's own scene draws, and reads all others from `common/ui_icons_later.gd` (`LATER`); panels, frames, buttons, the font; `accent(b)` — the amber «press» button, `arm` /
   `succeed` — red and green, `well()` — the shared sunken frame of text), `item_icons.gd` (item pictures
   `icons/<icon>.png` 12×12 and the icons of `assets/ui/`, among them the bare hands, `hand` (the right one) and
   `hand_left`, and the grey pictures of the character's empty slots, `slot_<place>`, shown faint; the path of an item's picture is looked up on disk

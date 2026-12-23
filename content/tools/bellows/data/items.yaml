@@ -9,6 +9,7 @@
   icon: bellows
   model: bellows
   prop: bellows
+  weathers: []
   # Beside a forge or a bloomery (a side or a corner touching): what is made there goes blow_pace times
   # faster, and its charcoal burns at blow_fuel of its pace.
   blows: [forge, bloomery]

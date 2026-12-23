@@ -9,7 +9,7 @@
   veins: 0.5
   priority: 2
   side_fray: 5
-  marks: rock
+  marks: tin
   item: tin_ore
   glint: "#e4ecf4"
   hardness: 3

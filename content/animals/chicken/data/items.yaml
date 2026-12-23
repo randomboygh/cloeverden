@@ -89,6 +89,7 @@
   icon: nest
   model: nest
   prop: nest
+  weathers: []
   storage: 1
   category: stations
   nest: true
@@ -101,6 +102,7 @@
   icon: coop_hut
   model: coop_hut
   prop: coop_hut
+  weathers: []
   storage: 2
   category: stations
   coop: 4

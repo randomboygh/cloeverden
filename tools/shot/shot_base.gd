@@ -18,6 +18,8 @@ const Shots := preload("res://tools/shot/shots.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const SkillSet := preload("res://src/shared/game/skill_set.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
@@ -26,6 +28,9 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Places := preload("res://tools/shot/places.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
+const WorldStore := preload("res://src/shared/world/world_store.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 
 
@@ -55,6 +60,8 @@ const SERVERS := [["ws://192.168.1.20:7777", "Дача", 2, 8, false, "land", 12
 	["wss://north-pines-water.trycloudflare.com", "Cloeverden", 12, 32, true, "all", 0]]
 ## The works kept on the device as the shots of the editors have them: the presets, none of the player's.
 const SHOT_WORKS := "user://shot_works.json"
+## The biomes the player has been in as the shots of «Новая игра» have them (_know_biomes).
+const SHOT_BIOMES := "user://shot_biomes.json"
 
 var main: Node
 ## What stops a body, drawn for the shot (`collide`, _draw_collision).
@@ -112,6 +119,53 @@ func _fake_saves() -> void:
 			store.write_json("players/local.json", w[4])
 	# One world starred (WorldList: it goes first).
 	main.settings.values.favorite_worlds = main.WorldStore.world_dir(777, worlds[2][1]).get_file()
+
+
+## Number `n` a shot names a player by: 0 is the one played, in the world by a number of their own (OwnPlayer).
+func _number(n: int) -> int:
+	return main.link.my_id(0) if n == 0 else n
+
+
+## The world played now with a character of the player's own in its folder (OwnPlayer): single player's; with `two` a
+## server's of it as well, found by a key a server gave once.
+func _fake_own(two: bool) -> void:
+	_fake_saves()
+	var list = main.link.ServerList
+	list.path = "user://shot_servers.cfg"
+	list.set_player_name("Аня")
+	var cfg := ConfigFile.new()
+	cfg.load(list.path)
+	cfg.set_value("keys", "ws://127.0.0.1:7777", "0".repeat(32))
+	cfg.save(list.path)
+	var store = main.WorldStore.new(main.WorldStore.world_dir(main.world_seed, main.world_options))
+	store.write_json("players/local.json", _fake_record({"hair": "ponytail", "hair_colour": 4, "skin": 1, "face": "freckles"},
+		{"head": "tools:hood", "body": "tools:linen_shirt", "legs": "tools:linen_trousers", "feet": "tools:fur_boots"},
+		38, 1.3, 13, _ago(40 * 60)))
+	var file := "players/%s.json" % "0".repeat(32).sha256_text().left(32)
+	DirAccess.remove_absolute(store.dir + "/" + file)
+	if two:
+		var server := _fake_record({"hair": "short", "hair_colour": 2, "skin": 1}, {"legs": "tools:linen_trousers"}, 9, 9.6, 5,
+			_ago(16 * 86400))
+		server.id = 1
+		server.name = "Аня"
+		store.write_json(file, server)
+
+
+## A character's record made up: its looks, clothes ({slot: item}), the levels its skills have together, the world's time it
+## was born at, the cells of its bag taken and when it was saved.
+func _fake_record(looks: Dictionary, gear: Dictionary, levels: int, born: float, things: int, saved: String) -> Dictionary:
+	var skills := SkillSet.new()
+	while skills.total() < levels:
+		for role: String in ["gather", "chop", "dig", "craft"]:
+			if skills.total() < levels:
+				skills.gain(role, 40.0)
+	var filled := Inventory.new()
+	for i in things:
+		filled.add(Items.IDS[i * 7], 1)
+	var bag := filled.to_dict()
+	bag.gear = gear
+	return {"format": main.WorldStore.FORMAT, "position": [212.0, 20.0, -96.0], "saved": saved, "inventory": bag,
+		"skills": skills.to_dict(), "character": {"born": born, "looks": looks}}
 
 
 ## The servers of SERVERS joined lately, for «Присоединиться», in a file of their own.

@@ -41,6 +41,7 @@ const Clock := preload("res://src/shared/game/clock.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Numbering := preload("res://src/shared/world/numbering.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
@@ -100,6 +101,10 @@ var had_save := false
 var quit_on_stop := true
 ## Made in the game from the menu (see the top).
 var hosted := false
+## Who the player who made it in the game is to a server (ServerLink.own_keys), none of a server of its own; whose the
+## world played is by them (OwnPlayer.settle).
+var own_keys: Array = []
+var _own := {}
 ## Why it could not start, "" when it did (or has not tried).
 var failed := ""
 ## The last lines of the log, the newest last.
@@ -244,7 +249,7 @@ func _open_saves() -> void:
 	if not config.save:
 		say("the world is not saved (--no-save)")
 		return
-	saves = ServerStore.new(store, session, {"seed": seed_value, "settings": settings, "mods": mods}, _meta)
+	saves = ServerStore.new(store, session, {"seed": seed_value, "settings": settings, "mods": mods}, _meta, _own)
 	saves.every = config.autosave
 	_mark_run()
 	var left := saves.clean()
@@ -428,6 +433,10 @@ func _open_world() -> bool:
 	mods = Mods.of_world(meta) if had_save else Mods.resolve(config.mods if not config.mods.is_empty() else Mods.all()).order
 	for problem in Mods.activate(mods):
 		say("content: " + str(problem))
+	# Whose world it is, by the content just laid out: what is theirs goes by one number (OwnPlayer).
+	_own = OwnPlayer.settle(store.dir, own_keys, meta) if config.save else {}
+	if _own.get("ask", false):
+		say("two characters of the host's are in this world and the game has not asked who goes on: they play on as the server's")
 	var t0 := Time.get_ticks_msec()
 	var maker: GDScript = WorldGen
 	if seed_value == WorldStore.TEST_SEED:
@@ -467,7 +476,7 @@ func _open_world() -> bool:
 	spawn = (Vector3(cell) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
 	# What the save holds, the same code as single player's (Session.from_saved); a new
 	# world gets the camp of the start at the spawn.
-	session.from_saved(meta if had_save else {}, spawn, true)
+	session.from_saved(meta if had_save else {}, spawn, true, int(_own.get("id", 0)))
 	runner = Runner.new(session)
 	runner.pausable = false
 	runner.playing = true

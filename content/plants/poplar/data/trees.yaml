@@ -8,6 +8,7 @@
   taper: 0.3
   crook: 0
   roots: [0, 2]
+  bark_marks: [0.35, 0.5, 0, 0.15]
   crown: [1.2, 3.2, 1.1]
   tints: ["#4d8a46", "#56914a", "#478242"]
   picture: tree/look.yaml

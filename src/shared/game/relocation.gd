@@ -136,6 +136,8 @@ static func gather(world, placed, center: Vector3i, radius: int, me: int) -> Dic
 		"things": [], "lights": [], "fields": [], "turf": [], "counts": counts}
 	for e: Dictionary in things:
 		var d := _moved(Placed.record(e), -origin)
+		# The day it was set down is one of this world's.
+		d.erase("set_day")
 		out.things.append(d)
 		counts.items += _items_in(d)
 	for e: Dictionary in lights:

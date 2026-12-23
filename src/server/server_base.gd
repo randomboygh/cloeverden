@@ -141,9 +141,8 @@ const RESERVED_NAMES := ["сервер", "server", "admin", "админ", "си�
 ## How the keys of the server's own bots begin (add_bot); a player's begins with KEPT, so none
 ## can come as a bot.
 const BOT_KEY := "bot:"
-## What begins a player's key (Account.key): the hash of their device's public key follows it (Seal.name_of),
-## or in the lists of `access` the hash of a key servers gave before there were such (kept, OldKeys).
-const KEPT := "h:"
+## What begins a player's key (Account.key), and the old ones in the lists of `access` (kept).
+const KEPT := Seal.KEPT
 ## Why one was not let in (Protocol.WHY_*), as the hosts are told it (_note).
 const WHY_NOTES := {Protocol.WHY_VERSION: "[another_version_of_the_game]", Protocol.WHY_PASSWORD: "[wrong_password]",
 	Protocol.WHY_FULL: "[server_is_full]", Protocol.WHY_NAME: "[a_name_is_required]",

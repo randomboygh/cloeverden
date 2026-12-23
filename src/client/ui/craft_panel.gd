@@ -140,15 +140,15 @@ var _make_one: Button
 var _make_parts: Button
 var _make_five: Button
 var _make_most: Button
-## «×N» in the place of «×5» for what a kiln, a forge or a bloomery makes (Workshop.takes_batch; the
-## owner's pick, 2026-12-22): leaves a batch, a slot's worth, a stack, at the station to go on by itself.
+## «×N» in the place of «×5» for what is made in a station that works by itself (Workshop.works_alone; the
+## owner's pick, 2026-12-22): lays in a slot's worth, a full stack.
 var _batch: Button
 ## The stations near the recipe's work is left at and what lies in them.
 var _work_panel: PanelContainer
 var _work: StationWork
 ## «Повторить последнее» by the pin: the last recipe asked for, chosen and asked once more
 ## (the queue let go if paused), its picture beside the arrow; shown once something was
-## asked for (_last: [recipe, dye, whether as a batch]).
+## asked for (_last: [recipe, dye, how many times]).
 var _again: Button
 var _again_icon: TextureRect
 var _last := []
@@ -384,7 +384,7 @@ func _ready() -> void:
 	# stations on the left (hands first, then those near, then the far ones dimmed);
 	# «сделать» (amber, as wide as the inventory's action button) on the right, joined after
 	# «MAX» when more than one can be made and «×5» when five can (then «сделать» takes two
-	# thirds of its width and each of them a third); what a furnace takes a batch of has «×N»
+	# thirds of its width and each of them a third); what is laid into a station has «×N»
 	# of a full stack for «×5». A thing whose parts are short but can be made gets «>|» (a
 	# third, amber) after a faded «сделать».
 	_make = HBoxContainer.new()
@@ -942,20 +942,13 @@ func _dye_chosen() -> String:
 	return _dye if _dye != "" and not r.is_empty() and Items.dyeable(r.makes) else ""
 
 
-## «×N» at a furnace: as much of the chosen recipe as one slot of it holds, left there.
+## «×N» at a station that works by itself: as much of the chosen recipe as one slot of it holds.
 func _start_batch() -> void:
-	_leave(_chosen, _dye_chosen())
+	_start(Workshop.times_a_slot(Crafting.get_recipe(_chosen)))
 
 
-## Asks the server to leave a slot's worth of recipe `id` (in dye `dye`, "" for its own colours) at
-## its station as a batch (Workshop.AS_BATCH), remembered for «Повторить последнее».
-func _leave(id: String, dye: String) -> void:
-	game.net.request(Protocol.CRAFT, [id, Workshop.times_a_slot(Crafting.get_recipe(id)), dye, Workshop.AS_BATCH])
-	_remember(id, dye, true)
-
-
-## Asks the server to queue recipe `id` `n` times (in dye `dye`, "" for its own colours),
-## remembered for «Повторить последнее».
+## Asks the server to queue recipe `id` `n` times (in dye `dye`, "" for its own colours), or to lay so
+## much of it into its station (Workshop.works_alone), remembered for «Повторить последнее».
 func _ask_for(id: String, n: int, dye: String) -> void:
 	if bool(game.settings.value("craft_parts", false)):
 		# The parts it lacks queued first where what is there makes them (Workshop.start).
@@ -964,26 +957,21 @@ func _ask_for(id: String, n: int, dye: String) -> void:
 		game.net.request(Protocol.CRAFT, [id, n, dye])
 	else:
 		game.net.request(Protocol.CRAFT, [id, n])
-	_remember(id, dye, false)
-
-
-func _remember(id: String, dye: String, batch: bool) -> void:
-	_last = [id, dye, batch]
+	# A full slot laid into a station is repeated so.
+	var r := Crafting.get_recipe(id)
+	_last = [id, dye, n if Workshop.works_alone(r) and n == Workshop.times_a_slot(r) else 1]
 	_show_again()
 	_fit_title()
 
 
 ## «Повторить последнее»: the last recipe chosen and asked once more (the user's pick, 2026-12-19:
-## always one), the queue let go if it was paused; one more batch of what was left as a batch.
+## always one; a full slot of what was laid into a station so), the queue let go if it was paused.
 func _repeat() -> void:
 	if _last.is_empty():
 		return
 	var id: String = _last[0]
 	choose_recipe(id)
-	if _last[2]:
-		_leave(id, _last[1])
-		return
-	_ask_for(id, 1, _last[1])
+	_ask_for(id, _last[2], _last[1])
 	if game.workshop.paused:
 		game.net.request(Protocol.CRAFT_PAUSE, [false]).then(func(_v: Variant) -> void: refresh_now())
 
@@ -996,7 +984,7 @@ func _show_again() -> void:
 	_again_icon.texture = ItemIcons.of_item(Crafting.shows(r))
 	_again.tooltip_text = Lang.f("[repeat_s]", [Lang.t(r.title)])
 	_again.disabled = not Crafting.can_make(r, game.workshop.stock(), game.workshop.stations(), game.workshop.season()) \
-		or _last[2] and game.workshop.why_not(r, true) != ""
+		or Workshop.works_alone(r) and game.workshop.why_not(r) != ""
 
 
 ## The pin by «?»: the recipe chosen pinned in the corner, or unpinned when it was.
@@ -1299,7 +1287,7 @@ func _show_details(near: Dictionary) -> void:
 	if r.is_empty():
 		# No recipe to show its slots under: what others left in the station it is opened at is there to take all the same.
 		var left: Array = []
-		if not _station.is_empty() and Items.batch(_station.item) > 0.0:
+		if not _station.is_empty() and Items.alone(_station.item) > 0.0:
 			left = game.workshop.alone_stations({"at": _station.item}).filter(func(e: Dictionary) -> bool: return not e.items.is_empty())
 		_work_panel.visible = not left.is_empty()
 		_work.show_stations(left, 0.0)
@@ -1347,7 +1335,7 @@ func _show_details(near: Dictionary) -> void:
 				Lang.f("[turns_into_s_in_d_days]", [Lang.t(Items.title(r.makes)), days, Lang.t(Items.title(into))])]]
 	elif game.workshop.works_alone(r):
 		# Left at a station that works by itself: game hours, and the character is free meanwhile.
-		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.alone_days(r) * 24.0))]), false,
+		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.left_days(r, {}, 1) * 24.0))]), false,
 			tr("[makes_itself_hint]")]]
 	var also := []
 	for e: Dictionary in r.also:
@@ -1375,8 +1363,10 @@ func _show_details(near: Dictionary) -> void:
 			parts.append([ItemIcons.of_item(id), "×%d" % once[id], false, Lang.t(Items.title(id))])
 		if with_parts:
 			# Planned up to a row's worth only: the panel plans it again at each change.
-			times = CraftPlan.times_in(r, game.workshop.parts_plan(r, CraftQueue.MAX_JOBS, inv))
-			can = times > 0
+			var chain: Array = game.workshop.parts_plan(r, CraftQueue.MAX_JOBS, inv)
+			times = CraftPlan.times_in(r, chain)
+			# What a station near is making for it is waited for.
+			can = times > 0 and not game.workshop.parts_coming(chain)
 		else:
 			parts_only = true
 	# Closed by a level (opened at its station): the skill it needs and has, and in words instead of «сделать».
@@ -1411,25 +1401,27 @@ func _show_details(near: Dictionary) -> void:
 		_make_one.custom_minimum_size.x = TabRow.WIDE
 
 
-## The batch of recipe `r`, made `times` times at most now: «×N», N a full stack of what it makes
-## (less when there is less to make it of; no word on it, the owner's pick of 2026-12-22), and the
-## stations near its work is left at with what lies in them. Gives the facts of a batch: the game
-## hours one takes, shown under the button's own «×N».
+## A full slot of recipe `r`, made `times` times at most now, for a station that works by itself: «×N», N a
+## full stack of what it makes (less when there is less to make it of; no word on it, the owner's pick of
+## 2026-12-22), and the stations near it is laid into with what lies in them. Gives the facts of it: the
+## game hours it takes, shown under the button's own «×N».
 func _show_batch(r: Dictionary, times: int) -> Array:
 	var shop = game.workshop
-	var near: Array = shop.alone_stations(r) if Items.batch(r.at) > 0.0 else []
+	var near: Array = shop.alone_stations(r) if Items.alone(r.at) > 0.0 else []
 	_work_panel.visible = not near.is_empty()
 	_work.show_stations(near, shop.alone_days(r))
-	_batch.visible = Workshop.takes_batch(r)
+	_batch.visible = Items.alone(r.at) > 0.0 and Workshop.times_a_slot(r) > 1
 	if not _batch.visible:
 		return []
 	NewsMarks.watch(_batch, "craft/batch")
 	var stack := Workshop.times_a_slot(r)
-	_batch.text = "×%d" % ((mini(times, stack) if times > 0 else stack) * int(r.count))
-	_batch.disabled = shop.why_not(r, true) != ""
-	var hours := maxi(1, ceili(shop.left_days(r) * 24.0))
-	_batch.tooltip_text = Lang.f("[leave_a_batch]", [hours])
-	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]")]]
+	var n := mini(times, stack) if times > 0 else stack
+	_batch.text = "×%d" % (n * int(r.count))
+	_batch.disabled = shop.why_not(r) != ""
+	var hours := maxi(1, ceili(shop.left_days(r, {}, n) * 24.0))
+	var burns: bool = Items.get_item(r.at).fire
+	_batch.tooltip_text = Lang.f("[leave_a_batch]" if burns else "[fill_a_slot]", [hours])
+	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]" if burns else "[makes_itself_hint]")]]
 
 
 ## How many times recipe `r` can be made from what bag `inv` holds (its materials), MOST

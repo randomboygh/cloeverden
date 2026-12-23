@@ -2,13 +2,15 @@ extends VBoxContainer
 ## «Старт» of «New world» (WorldSetup): the biomes a world may start in (the biomes' `start`), as pictures of their
 ## land three in a row, under a strip for each kind of start (Biomes.STARTS: how hard it is on a newcomer), and a
 ## button that picks one at random. The one chosen is lit. A biome where beasts hunt people has a paw on its
-## picture. The biomes are those of the mods chosen for the world.
+## picture. The biomes are those of the mods chosen for the world, and of them only the usual start and the ones the
+## player has been in (KnownBiomes): a line under them says how many there are.
 
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -35,15 +37,18 @@ var tiles: Array[Array] = []
 var chosen := 0
 
 
-## Shows the biomes of records `biomes`, [record, start number, hunters' names] each, `number` lit.
-func fill(biomes: Array, number: int) -> void:
+## Shows those of `biomes` ([record, start number, hunters' names] each: biomes_of) the player may pick, `number` lit.
+## `looking`: more of them may come, the maps of the worlds played before are being looked through (MapBiomes).
+func fill(biomes: Array, number: int, looking := false) -> void:
 	add_theme_constant_override("separation", GAP)
-	var any := Kit.button("[start_random]", rolled.emit, 0, Kit.BUTTON_H)
-	any.icon = UiStyle.icon("dice")
-	any.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(any)
+	var open := opened(biomes)
+	if open.size() > 1:
+		var any := Kit.button("[start_random]", rolled.emit, 0, Kit.BUTTON_H)
+		any.icon = UiStyle.icon("dice")
+		any.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		add_child(any)
 	for kind: String in Biomes.STARTS:
-		var of_kind := biomes.filter(func(e: Array) -> bool: return e[0].start == kind)
+		var of_kind := open.filter(func(e: Array) -> bool: return e[0].start == kind)
 		if of_kind.is_empty():
 			continue
 		add_child(Kit.section(picture(KINDS[kind][0]), "", KINDS[kind][1]))
@@ -57,6 +62,12 @@ func fill(biomes: Array, number: int) -> void:
 			tile.pressed.connect(pick.bind(e[1]))
 			grid.add_child(tile)
 			tiles.append([tile, e[1]])
+	if open.size() < biomes.size():
+		var under := MarginContainer.new()
+		under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		under.add_theme_constant_override("margin_top", GAP)
+		under.add_child(Kit.note("[start_maps_are_read]" if looking else Lang.f("[start_explored]", [open.size(), biomes.size()]), Kit.ROW))
+		add_child(under)
 	light(number)
 
 
@@ -164,6 +175,11 @@ static func biomes_of(bundles: Array) -> Array:
 	return out
 
 
+## Those of `biomes` (biomes_of) the player may pick: the usual start and the ones they have been in.
+static func opened(biomes: Array) -> Array:
+	return biomes.filter(func(e: Array) -> bool: return KnownBiomes.opens(e[1]))
+
+
 ## The biome of start number `number` among those of bundles `bundles`, [] for none.
 static func find(bundles: Array, number: int) -> Array:
 	for e: Array in biomes_of(bundles):
@@ -222,6 +238,6 @@ static func land(rec: Dictionary) -> Texture2D:
 	return ImageTexture.create_from_image(plain)
 
 
-## The picture `name` of the interface: of UiStyle.ICONS, else one of its files.
+## The picture `name` of the interface: an icon of UiStyle, else one of its files.
 static func picture(name: String) -> Texture2D:
-	return UiStyle.icon(name) if UiStyle.ICONS.has(name) else ItemIcons.picture(name)
+	return UiStyle.icon(name) if UiStyle.has_icon(name) else ItemIcons.picture(name)

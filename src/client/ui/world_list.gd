@@ -26,9 +26,8 @@ const Mods := preload("res://src/shared/content/mods.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldKinds := preload("res://src/client/ui/world_kinds.gd")
 const LandLayout := preload("res://src/shared/world/land_layout.gd")
-const Looks := preload("res://src/shared/content/looks.gd")
-const Inventory := preload("res://src/shared/game/inventory.gd")
-const Figure := preload("res://src/client/view/figure.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const SavedCharacter := preload("res://src/client/ui/saved_character.gd")
 const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
@@ -46,8 +45,6 @@ const VISIBLE_ROWS := 5
 const FIGURE_PIXELS := 4
 ## Cells of the world a pixel of the map: closer than «Новая игра»'s, the land round one place.
 const MAP_STEP := 8
-## The single player's record in a world's folder (SaveGame.PLAYER).
-const PLAYER := "players/local.json"
 
 signal chosen(seed_value: int, options: Dictionary)
 signal cancelled
@@ -266,19 +263,9 @@ func _pick(i: int) -> void:
 		land.clear()
 		return
 	var w: Dictionary = worlds[i]
-	var record := WorldStore.read_json_at(w.dir + "/" + PLAYER) if w.dir != "" else {}
-	# Its looks and clothes as saved (the world's own items: one a mod switched off since
-	# has gone, Inventory.from_dict).
-	var character: Variant = record.get("character")
-	var looks: Dictionary = {}
-	if character is Dictionary and character.get("looks") is Dictionary:
-		looks = Looks.clean(character.looks)
-	var inv := Inventory.new()
-	if record.get("inventory") is Dictionary:
-		inv.from_dict(record.inventory)
+	var record := WorldStore.read_json_at(w.dir + "/" + OwnPlayer.FILE) if w.dir != "" else {}
 	stage.visible = true
-	stage.preview.dress(Figure.dressed(inv.gear, looks))
-	stage.preview.paint(looks, inv.gear, inv.gear_dye)
+	SavedCharacter.dress(stage.preview, record)
 	# The land round where it stood; a world never entered (the test world not made) round
 	# its start, looked for; the demo world's land is its plan's seed's, round its start.
 	var p: Variant = record.get("position")

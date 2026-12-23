@@ -14,6 +14,7 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 
 
@@ -26,12 +27,13 @@ static func forget_materials() -> void:
 	TableLock.end_change()
 
 
-## What the player has seen (the dots of the interface), read of this device's files: a scene may start after those were
-## wiped (Settings.wipe_all) or brought from another device (SavesFile).
+## What the player has seen (the dots of the interface, the biomes they were in), read of this device's files: a scene may
+## start after those were wiped (Settings.wipe_all) or brought from another device (SavesFile).
 static func forget_marks() -> void:
 	Updates.forget()
 	NewsMarks.forget()
 	BookMarks.forget()
+	KnownBiomes.forget()
 
 
 ## What was read of the mods' files (the server's instead of the game's own, or back; a reload):

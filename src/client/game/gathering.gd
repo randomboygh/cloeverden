@@ -24,6 +24,8 @@ const CELL := WorldData.CELL
 ## How far from the player a thing on the ground or a placed thing can be taken or used,
 ## in world units (the rules' own, which the server checks with a slack).
 const REACH := WorldActions.HAND_REACH
+## How far from the player the middle of a store is for the bag's window to show it, and its pin too (ChestMarks).
+const STORES_REACH := REACH + 1.0
 ## How near the point on the screen a thing must be, in pixels of the world image: a
 ## finger is wider than a mouse pointer.
 const FINGER := 14.0
@@ -227,7 +229,7 @@ func act_of(target: Dictionary) -> Array:
 			return [title, "[close_n2]" if e.get("open", false) else "[open]", true]
 		if Placed.is_bell(e):
 			return [title, "[ring_n2]", true]
-		if e.items != null and not Items.takes_batch(e.item):
+		if e.items != null:
 			return [title, "[open]", true]
 		if Placed.is_vane(e):
 			return [title, "[read_the_weather_n2]", true]

@@ -6,7 +6,9 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `placed_kinds.gd` (constants, signals, what a kind is: `is_fire`, `is_door`, `is_opening`…, the models'
   shapes, the saved record: `record`, `SAVED_NUMBERS`) ← `placed_store.gd` (the things and lights set down and the
   cells they block; `put(item, cell, more)` takes the rest by the record's own field names, and `more_of` turns a
-  saved record into that `more`, audit GAME-9;
+  saved record into that `more`, audit GAME-9; `set_day` is the game day it was set down on, today's where `more` does not
+  say, −1 for none known (an old save): what sets a thing down anew where it stands or moves it must hand it on, or it grows
+  young again;
   the index, saving, the start's camp, free ground) ← `placed_spots.gd` (where a thing fits: `put_spot`,
   walls, ghosts of the blueprint, a light's cell) ← `placed_build.gd` (set down, take up, move, openings cut
   into walls) ← `placed_fires.gd` (fires and fuel, rain, rain catchers, melting, spoiling, `step`) ←
@@ -61,7 +63,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   warming while they run down (`_cool_stone`, `stone_warmth`, `Warmth.strength`): saved, told with the fuel (`fuel_changed`),
   shown dim on the button's strip and in its hint. The furnaces (kiln, forge, bloomery) are such fires in a hearth of their
   own (`is_hearth`), set down cold (`fuel_start` 0): only while one burns is anything made at it
-  (`works_at`, which `stations_near` asks, wants it `lit`), standing by it or left there as a batch (`left_at`, [workshop.md](workshop.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
+  (`works_at`, which `stations_near` asks, wants it `lit`), of what is laid into it (`left_at`, [station-loads.md](station-loads.md)); its flames and light are at its item's `flame` (voxels of its model, turned with it;
   the light `light_lift` over them, `Props._add_fire`), and its model's voxels marked glowing (`GLOW_ALPHA` in the
   PNG, `VoxelModel.glowing`) are cold soot while it is out (`VoxelModel.cold`, `Props._model_of`); solid through `WorldData.blockers`; a new world starts with the start
   camp at the spawn (`start_camp` by `Starts.START.camp`: a campfire, a chest — the patch of the chest's
@@ -74,8 +76,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   The button «Give tools» («Testing») gives `Items.best_kit`: the best tool of each class, light and the
   biggest bag for the back, put on at once. The signals `added`, `removed`, `lit_changed`, `fuel_changed`,
   `cell_changed`; on a client's copy also `renewed` (a thing known from afar told in full, or found to be of the player's
-  team). `record` is all of a thing (the save, a client that holds its chunk), `far_record` what the map shows of it (a
-  client that does not, [client.md](../network/client.md)); `in_chunk` the things and lights of a chunk (`_chunks`,
+  team). `record` is all of a thing (the save, a client that holds its chunk), `far_record` what the map shows of it and its
+  `set_day` (a client that does not, [client.md](../network/client.md)); `in_chunk` the things and lights of a chunk (`_chunks`,
   `_light_chunks`). Light (an item with `light` without `prop`: a torch, a candle, an oil lamp, a lantern) is placed on one
   cell before oneself (`lights`, `put_light_from_bag`, `light_spot`, `take_light`; the
   request `light_put` [id, top]), or in the build mode's tab «Light» where it is carried, within reach (`put_light_at`,
@@ -113,7 +115,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   `Protocol.clean_text` and cuts to `sign_lines` lines by `sign_width` characters; a line that is a whole key, up to `SIGN_KEY_MOST`, stays whole, or the test world's long keys showed broken), `write` and `turn_sign` (a
   quarter turn; a board on a wall is not turned) — by the right «build», the requests `sign_write`,
   `sign_turn`; a changed sign is placed anew (`_renew`: `removed`, `added`), so the copies and the save get it
-  as an ordinary thing. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the
+  as an ordinary thing. Whatever changes a thing where it stands (dyed, hung with a wreath, a thing set on it) goes
+  through `_renew`, by the thing's own record (`record`, `more_of`), so what it holds, says and who made it stay. A board (`wall`) is placed only at a wall (`ON_WALL`: a solid cell next to it at the
   same level) with its back to it (`wall_turn`: the wall behind the cells it fills, not behind its north-west cell,
   so in a corner a wide one keeps to the wall it is put to). A taken sign carries the inscription away: `Placed.take_up`
   puts it into a bag cell as the sixth field (`Inventory.text_of`, `[id, n, worn, null, q, text]`), such a

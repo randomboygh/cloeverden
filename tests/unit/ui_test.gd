@@ -168,9 +168,9 @@ func run() -> void:
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
+## The most lines the menu's own scene may compile (some 24 700 of the game's 210 000): each thousand is 0.05 s of a
 ## computer's start and several times that of a phone's.
-const START_LINES := 27000
+const START_LINES := 25500
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -190,6 +190,16 @@ func _test_start_alone() -> void:
 			ways.append(m.get_string(1))
 	_check(loaded.size() > 60 and lines < START_LINES, "the menu's own scene compiles %d scripts, %d lines: under %d" % [
 		loaded.size(), lines, START_LINES])
+	# An icon of the other table would have the menu read all of them.
+	var drawn := RegEx.create_from_string("(?:UiStyle\\.icon|Kit\\.icon_button|Kit\\.section|Kit\\.picture)\\(\"([a-z0-9_]+)\"")
+	var other := {}
+	var icons := 0
+	for path: String in loaded:
+		for m in drawn.search_all(loaded[path]):
+			icons += 1
+			if not UiStyle.ICONS.has(m.get_string(1)):
+				other["%s: %s" % [path.get_file(), m.get_string(1)]] = true
+	_check(icons >= 2 and other.is_empty(), "the menu's own scene draws the icons of ui_icons.gd alone: %d, but %s" % [icons, other.keys()])
 	for heavy: String in ["client/main_base", "client/ui/hud", "client/ui/settings_menu", "shared/game/session",
 			"shared/world/world_gen", "server/server"]:
 		_check(FileAccess.file_exists("res://src/%s.gd" % heavy) and not loaded.has("res://src/%s.gd" % heavy),
@@ -978,7 +988,7 @@ func _test_tips() -> void:
 	var blind := []
 	for r: Dictionary in Content.records("guide"):
 		for t: Dictionary in [r] + r.tips:
-			if not (Items.has(str(t.item)) or UiStyle.ICONS.has(t.icon) or t.icon in ItemIcons.UI):
+			if not (Items.has(str(t.item)) or UiStyle.has_icon(t.icon) or t.icon in ItemIcons.UI):
 				blind.append(t.description if t.description != "" else r.id)
 	_check(blind.is_empty(), "every article and tip has a picture: %s" % [blind])
 	var long := []

@@ -10,6 +10,7 @@
   icon: spruce_wreath
   model: spruce_wreath
   prop: spruce_wreath
+  weathers: []
   furniture: true
   wall: true
   category: decor
@@ -21,6 +22,7 @@
   icon: spruce_garland
   model: spruce_garland
   prop: spruce_garland
+  weathers: []
   furniture: true
   wall: true
   category: decor

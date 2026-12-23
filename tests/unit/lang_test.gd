@@ -3,6 +3,8 @@ extends "res://tests/unit/test_case.gd"
 ## values put together in the reader's language, the languages read from the lang files,
 ## English with no language set, every key of the game in English and Russian.
 
+const LandPage := preload("res://src/client/ui/land_page.gd")
+
 
 func run() -> void:
 	var was := Lang.code
@@ -70,6 +72,20 @@ func _test_keys() -> void:
 	Lang.use("ru")
 	_check(Lang.t("[block_1]") == "блок" and Lang.t("[block_2]") == "блока" and Lang.t("[block_5]") == "блоков",
 		"Russian counts in three forms")
+	var forms := ["one", "two", "five"]
+	var said := func(code: String) -> Array:
+		Lang.use(code)
+		return [1, 2, 4, 5, 0, 11, 12, 14, 21, 22, 25, 101, 111, 112].map(func(n: int) -> String: return Lang.counted(n, forms))
+	_check(said.call("ru") == ["one", "two", "two", "five", "five", "five", "five", "five", "one", "two", "five", "one", "five", "five"]
+		and said.call("uk") == said.call("ru") and said.call("pl") == said.call("ru"), "the number picks the form: %s" % [said.call("ru")])
+	var english: Array = said.call("en")
+	_check(english[0] == "one" and english.count("five") == english.size() - 1 and said.call("de") == english,
+		"other languages have one and many: %s" % [english])
+	# How long a land is guarded (LandPage), in days of the clock on the wall or in hours.
+	Lang.use("ru")
+	var words := [24.0, 72.0, 120.0, 336.0, 504.0, 100.0, 6.0].map(LandPage.time_words)
+	_check(words == ["1 реальный день", "3 реальных дня", "5 реальных дней", "14 реальных дней", "21 реальный день", "100 ч", "6 ч"],
+		"how long a land is guarded, in words: %s" % [words])
 	Lang.drop()
 
 
