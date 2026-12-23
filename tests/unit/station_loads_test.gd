@@ -31,6 +31,7 @@ func run() -> void:
 	_test_done()
 	_test_closed()
 	_test_saved()
+	_test_told()
 	_test_parts()
 	_test_deep_parts()
 
@@ -365,6 +366,29 @@ func _test_saved() -> void:
 		"finished": [[1, 2, 3], "x", [1, "tools:brick", 1e18]], "last_made": {"nothing:here": "x", CLAY: 5}})
 	_check(junk.works.is_empty() and junk.finished.size() == 1 and junk.finished[0][2] == 1000 and junk.last_made.is_empty(),
 		"nonsense in a save is left out: %s %s" % [junk.works, junk.finished])
+
+
+## A station with no slot free, one's own work in it not full yet, takes more of the same. The game's copy of it is not told
+## whose the works are and says the same (the craft tab), though the character there has their number too; another's
+## work the server tells apart.
+func _test_told() -> void:
+	var who := Skilled.new()
+	who.skills = null
+	var by := _by("tools:kiln", who)
+	var kiln: Dictionary = by[1]
+	var shop: Workshop = by[2]
+	var brick := Crafting.get_recipe("tools:brick")
+	_lay(shop, kiln, CLAY, 5)
+	for i in kiln.items.slots.size():
+		if kiln.items.slots[i] == null:
+			kiln.items.slots[i] = [BRICK, 1]
+	_check(kiln.items.works.size() == 1 and kiln.items.works[0].by == 7 and StationLoads.has_room(shop, kiln, brick, CLAY),
+		"a full kiln takes more clay to one's own")
+	var told := Inventory.new(kiln.items.slots.size())
+	told.from_dict(Inventory.nameless(kiln.items.to_dict()))
+	_check(told.works[0].by == -1 and StationLoads.has_room(shop, {"item": kiln.item, "items": told}, brick, CLAY), "the game's copy of it does too")
+	kiln.items.works[0].by = 8
+	_check(not StationLoads.has_room(shop, kiln, brick, CLAY), "to another's clay it takes none")
 
 
 ## One by a burning kiln, a burning forge and a workbench who knows every recipe: [placed, the kiln, the forge, the workshop].

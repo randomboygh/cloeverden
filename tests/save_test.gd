@@ -4891,6 +4891,54 @@ func _kiln_by_hand(main: Node) -> void:
 	await _frames(3)
 
 
+## In a world of one's own the game asks the world's rules themselves about its copy of the character: they take it for the
+## one the server plays, whose the land and the animals are. With no number of its own (v0.6.1737) it was a stranger there:
+## a blueprint led over one's own land was red, and before one's own hen the button said «Hit».
+func _own_number(main: Node) -> void:
+	var c = main.controls
+	var me: int = main.host.player.id
+	_check(me > 0 and main.character.get("id") == me, "the game's copy of the character has the number of the server's: %s, %d" % [main.character.get("id"), me])
+	var feet := _bare_ground(main)
+	var land = main.session.territory
+	var post: Dictionary = main.session.placed.put("tools:boundary_post", feet + Vector3i(-3, 0, 1), {"by": me})
+	var claim: int = land.add_claim(me, post)
+	var squares := {}
+	for x in range(feet.x - 5, feet.x + 6):
+		for z in range(feet.z - 2, feet.z + 3):
+			squares[land.square_of(Vector3i(x, feet.y, z))] = true
+	land._assign(squares.keys(), claim)
+	main.build.enter("materials:planks")
+	# Along the edge of the ground laid bare; a thing of the parts before may stand in some of the cells.
+	var cells: Array[Vector3i] = []
+	for x in range(feet.x - 5, feet.x + 6):
+		cells.append(Vector3i(x, feet.y, feet.z - 2))
+	var line := {"plan": "line", "first": cells[0], "last": cells[-1]}
+	main.character._nagged.erase("claim")
+	var drawn: Dictionary = main.build._sorted(line, cells)
+	_check(not drawn.fit.is_empty() and not main.character._nagged.has("claim"),
+		"a blueprint led over one's own land is not red, and nothing is said against it: %s" % [drawn])
+	land.claims[claim].by = me + 98
+	drawn = main.build._sorted(line, cells)
+	_check(drawn.fit.is_empty() and drawn.blocked.size() == cells.size() and main.character._nagged.has("claim"), "over another's it is: %s" % [drawn])
+	main.build.leave()
+	main.session.placed._remove(post)
+	var was: Array = c.hands.duplicate()
+	var way: String = main.player.facing
+	c.put_in_hand("", 0, false)
+	main.player.facing = "e"
+	var hen = main.session.wildlife._add("animals:hen", (Vector3(feet) + Vector3(1.6, 0.0, 0.5)) * main.CELL, 2)
+	hen.think = 1000.0
+	hen.food = 1.0
+	hen.owner = me + 98
+	_check(c.action_name() != "[stroke]", "another's hen is not stroked: %s" % c.action_name())
+	hen.owner = me
+	_check(c.action_name() == "[stroke]", "one's own hen is: %s" % c.action_name())
+	main.session.wildlife._remove(hen)
+	c.hands.assign(was)
+	main.player.facing = way
+	await _frames(2)
+
+
 ## The full slot's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
 ## of what is made, a tap lays that many into the kiln with nothing queued, the line of the kiln under the recipe shows them on
 ## the way and takes them once ready, «Повторить последнее» lays one more in. At a dye vat the line is put away.
@@ -6738,6 +6786,7 @@ func _run_clear_data() -> void:
 	await _yard_by_tap(main)
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
+	await _own_number(main)
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)
