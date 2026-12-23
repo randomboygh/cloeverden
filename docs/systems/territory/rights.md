@@ -14,7 +14,7 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   (`place_at`), planting (`plant_at`) — «build»; chopping a tree (`chop`), gathering from a tree and a shrub
   (`gather`), mowing (`mow`) — «harvest»; a blow and a shot at a beast (`_wound`) — «hit beasts». `Placed`:
   placing and taking a thing, placing a light — «build»; `Requests`: taking a campfire apart — «build»,
-  opening a chest (`_bag`, `Placed.may_open`) — «chests», but a thing whose item is `open_to_all` (the box for travellers, `tools:travel_box`, queue 2о item 1) anyone opens and crafts from (`Placed.chests_near`), whatever the owner allows; a station in a claim crafts only for those with «chests»
+  opening a chest (`_bag`, `Placed.may_open`; the client asks `Land.may_open`) — «chests», but a thing whose item is `open_to_all` (the box for travellers, `tools:travel_box`, queue 2о item 1) anyone opens and crafts from (`Placed.chests_near`), whatever the owner allows; a station in a claim crafts only for those with «chests»
   (`Placed.stations_near` with `who`, `Workshop.stations`; the owner's pick, audit GAME-114); a door opened by a
   tap (`Placed.swing`) or by walking into it (`Placed.walk_open`) — «doors»; the sleep button, a bed and a seat
   put a body only where it may open the doors and no wall stands between (`Placed.reaches`). Walking: `Territory.step_walk` from `Session.step_players` returns the
@@ -24,7 +24,8 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   claim's western or northern border has its corner in the neighbour's land (`Placed.lets(who, e, action)`, `stands_on`,
   `Territory.cell_of`: the first of those cells in another's claim). Setting one down or moving it takes the right at each
   cell it will fill and at its corner (`_may_stand`), so nothing of it hangs over a border. For a ghost thing of a
-  blueprint the same is `Plans.lets_thing`; the client asks `Land.may_build_on`.
+  blueprint the same is `Plans.lets_thing`; the client asks `Land.may_build_on` (by `Land.allowed`, which counts the claims
+  of the player's team as the team's: the client's copy of the land knows no teams).
 - On a server the land by the start is built on and dug by nobody and its camp taken by nobody, whoever holds a claim
   there (`Territory.may`, `Placed.lets`; the owners' rights alone are `Territory.owner_lets`):
   [respawn-pvp.md](respawn-pvp.md), the peaceful circle.
@@ -52,7 +53,12 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   (`UiStyle.tint`).
 - The rights are the tab «Land» of the inventory window (`src/client/ui/land_page.gd`,
   `InventoryWindow`), seen only while the player stands on marked land (`Land.changed`). On one's own (no
-  title): a row per action with «can» / «cannot» for the team and the others, at the bottom a row of colours;
+  title): the land's state (`_state`, decision 245: «Your home» or «Your land», for how many real days it is guarded
+  without its owners, the posts and the plots held of those allowed, who of the team lives there, and in amber what
+  a bed set down here would give); a row per action with «can» / «cannot» for the team and the others, at the bottom a
+  row of colours. On a wide screen the state and the colours stand left of the rights (`set_side`, the user's pick
+  2026-12-23). The captions that lead to it: marking finished with no home yet says that a bed makes one, and a bed
+  that did tells how long the home stands (`HudMenus._on_painting_toggled`, `_on_settled`);
   «Take the post» — a button in the window's head by the cross (`head_buttons`, as at a chest; `prop_take` of
   the centre, one must stand near). For a member of the owner's team — the same rows with no pressing; on
   another's — the land's name and what may be done there. The rows of the tabs «Land» and «Team» keep off the

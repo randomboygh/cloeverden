@@ -103,7 +103,7 @@ func refresh(searching: bool, picture: Callable, lit: Dictionary) -> void:
 			for e: Dictionary in h.stores:
 				done += ready_in(e).size()
 				var icon: String = picture.call(e)
-				pictures[icon] = is_same(e, lit) or pictures.get(icon, false)
+				pictures[icon] = e == lit or pictures.get(icon, false)
 			h.line.show_open(on)
 			h.line.tell(str(h.stores.size()))
 			h.line.show_folded({} if on else pictures)

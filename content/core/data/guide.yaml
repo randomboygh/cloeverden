@@ -327,6 +327,8 @@
       icon: parts
     - description: "[core.tips.right_tool]"
       item: tools:stone_axe
+    - description: "[core.tips.whetstone]"
+      item: tools:whetstone
     - description: "[core.tips.skills]"
       icon: star
 - id: tips_metal
@@ -687,6 +689,8 @@
       icon: hand
     - description: "[core.tips.spread]"
       icon: spread
+    - description: "[core.tips.chest_pins]"
+      item: tools:chest
     - description: "[core.tips.search]"
       icon: next_down
     - description: "[core.tips.no_pickup]"

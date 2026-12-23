@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/whetstone/bundle.yaml
+"[tools.whetstone.bundle]": "Whetstone"
+
+# content/tools/whetstone/data/items.yaml
+"[tools.items.whetstone]": "Whetstone"
+"[tools.items.whetstone.about]": "Sharpens blades and points anywhere, with no workbench. A little of the tool is ground away each time; only a workbench makes it whole again."
+
+# content/tools/whetstone/data/recipes.yaml
+"[tools.recipes.whetstone]": "Whetstone"

@@ -23,6 +23,7 @@ const HOST_SCREEN := "res://src/client/ui/host_screen.gd"
 const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
 const CONSENT_WINDOW := "res://src/client/ui/consent_window.gd"
+const CONTINUE_AS := "res://src/client/ui/continue_as.gd"
 ## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
 ## Each is a window with a signal `closed`, opened over the menu.
 const EDITORS := [
@@ -415,7 +416,7 @@ func _play_single() -> void:
 
 ## Into the world: at once when it is ready, else the loading screen until it is (the
 ## world loaded first if it was not asked for yet); cancelling goes back to the page
-## `from` (see back_to).
+## `from` (see back_to). One with two characters of the player's asks first who goes on.
 func play(from := "single") -> void:
 	if settled:
 		close()
@@ -423,6 +424,10 @@ func play(from := "single") -> void:
 	if game.save.refused() and game.link.join_url == "":
 		# Not opened: the page says why.
 		fill_page("single")
+		return
+	var two: Dictionary = game.save.two_characters()
+	if not two.is_empty():
+		load(CONTINUE_AS).ask(self, two, from)
 		return
 	back_to = from
 	asked = []

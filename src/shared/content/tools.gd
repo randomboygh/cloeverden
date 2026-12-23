@@ -109,8 +109,8 @@ static func best_of(inv, kind: String, skip := "") -> String:
 
 ## What item `id` in a hand is used for: "tool" (dig, chop, mow with it), "place" (a
 ## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground), "eat"
-## (food), "heal" (a bandage), "play" (a musical instrument, Music), else "hand" (the hand
-## works as bare hands).
+## (food), "heal" (a bandage), "play" (a musical instrument, Music), "sharpen" (a whetstone,
+## Whetstone), else "hand" (the hand works as bare hands).
 static func use_of(id: String) -> String:
 	if id == "":
 		return "hand"
@@ -137,6 +137,8 @@ static func use_of(id: String) -> String:
 		return "eat"
 	if item.heal > 0.0:
 		return "heal"
+	if not item.get("sharpens", []).is_empty():
+		return "sharpen"
 	return "hand"
 
 

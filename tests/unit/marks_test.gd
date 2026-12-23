@@ -69,6 +69,24 @@ func _test_bag() -> void:
 	_check(data is Dictionary and Marks.maker(str(data.get("text", ""))) == "Лёва", "and the ground")
 	var chest := Inventory.new(4)
 	_check(inv.move_slot(1, chest) == 1 and Inventory.maker_of(chest.slots[0]) == "Лёва", "and a chest")
+	# At work a tool keeps its maker, the last stroke of one of a stack too.
+	var axe := "tools:stone_axe"
+	var tools := Inventory.new()
+	tools.add(axe, 1, 0, null, Inventory.NORMAL, Marks.join(axe, "", "Аня"))
+	tools.wear_tool(axe, Items.get_item(axe).durability)
+	_check(tools.worn(0) == 1 and Inventory.maker_of(tools.slots[0]) == "Аня" and tools.tool_maker(axe) == "Аня", "an axe at work keeps its maker: %s" % [tools.slots[0]])
+	# A bag looked into where it lies keeps its maker and its dye, whether something was put in or not.
+	var basket := "tools:wicker_bag"
+	var held := Inventory.new()
+	held.add(basket, 1, 0, null, 70, Marks.join(basket, "plants:dye_red" if Items.dyeable(basket) else "", "Аня"))
+	var was: Array = held.slots[0].duplicate()
+	var inside = held.open(0)
+	held.close(0, inside)
+	_check(held.slots[0] == was, "a bag opened and closed is the same bag: %s" % [held.slots[0]])
+	inside.add("resources:stone", 2)
+	held.close(0, inside)
+	_check(Inventory.maker_of(held.slots[0]) == "Аня" and Inventory.text_of(held.slots[0]) == Inventory.text_of(was) and held.contents(0) != null,
+		"and with stones put into it: %s" % [held.slots[0]])
 	var odd := Inventory.new()
 	odd.from_dict({"slots": [["resources:stone", 3, 0, null, 50, "\u001cАня"]]})
 	_check(Inventory.text_of(odd.slots[0]) == "" and odd.slots[0].size() == 2, "a stone of a save never keeps a mark: %s" % [odd.slots])

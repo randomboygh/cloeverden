@@ -20,6 +20,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
 const RunMark := preload("res://src/server/run_mark.gd")
@@ -51,6 +52,8 @@ const ROOT := "user://test_saves/server"
 const PORT := 7791
 ## The port the saved world is opened at again: another address, as a tunnel's is at each start.
 const MOVED := PORT + 2
+## The port of the server a game makes of its own world. The unit tests, which play beside this one, open 7795 to 7799.
+const HOME := PORT - 1
 const PASSWORD := "пароль"
 ## Seconds to wait for a reply or an event.
 const WAIT := 15.0
@@ -1034,6 +1037,7 @@ func _run_goodbye() -> void:
 	server.free()
 	await _restart(ground, dug_at, things, dir)
 	await _hosted()
+	await _own_world(dir)
 	await _game_takes_mods()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
 	_finish()
@@ -1111,9 +1115,9 @@ func _restart(ground: Vector3i, dug_at: int, things: int, dir: String) -> void:
 	var newcomer := _bot("Новый", null, PASSWORD, MOVED)
 	_check(await _until(func() -> bool: return newcomer.reply.done) and newcomer.reply.value.get("id") == 5,
 		"a new player gets the next number, past every player saved even when the world lost it (%s)" % [newcomer.reply.value.get("id")])
-	_check(server.session.owners.is_empty(), "nobody made this server in the game")
+	_check(net.role_of(anya.key) == Server.ROLE_PLAYER, "nobody made this server in the game")
 	net.make_host(1)
-	_check(server.session.owners.has(1), "whoever did has what single player left there on their map")
+	_check(net.role_of(anya.key) == Server.ROLE_OWNER, "whoever did is its owner")
 	await _crafts_away(again, who)
 	await _map_back()
 	server.command("stop")
@@ -1177,12 +1181,68 @@ func _copied(dir: String) -> void:
 		and server.session.players[0].inventory.count("resources:branch") >= 3,
 		"in a copy of the world Аня comes in to her own character: %s" % [again.reply.value])
 	_check(again.reply.value.get("map") == w.map, "and her game finds its map of the world there")
-	_check(server.session.owners.has(1), "and as its owner")
+	_check(server.server.role_of(anya.key) == Server.ROLE_OWNER, "and as its owner")
 	var net = server.server
 	server.command("stop")
 	await _until(func() -> bool: return net.done())
 	root.remove_child(server)
 	server.free()
+
+
+## A copy of the world's folder `dir` with two characters of this game's player, of before a world had one (decision 245,
+## OwnPlayer): the one played alone, whose record says nothing of whose it is, and the one the server kept. Once it is
+## said who goes on, the game makes a server of the world and comes in as that one, by one number for the land of both
+## and with the hands it had alone; what the game did with them there goes home with the character.
+func _own_world(dir: String) -> void:
+	var own := dir + "-own"
+	_copy_dir(dir, own)
+	var me := Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))
+	var kept := WorldStore.read_json_at(own + "/" + ServerStore.player_file(anya.key))
+	kept.merge({"id": 3, "name": "Клиент"}, true)
+	WorldStore.write_json_at(own + "/" + ServerStore.player_file(me), kept)
+	var alone := kept.duplicate(true)
+	for part: String in ["id", "name", "saved"]:
+		alone.erase(part)
+	alone.inventory.slots = [["tools:stone_axe", 1], ["resources:branch", 7]]
+	alone.hands = {"hands": ["tools:stone_axe", ""], "active": 0}
+	WorldStore.write_json_at(own + "/" + OwnPlayer.FILE, alone)
+	var world := WorldStore.read_json_at(own + "/" + WorldStore.WORLD)
+	var at: Array = alone.position.map(func(v: float) -> int: return floori(v / WorldData.CELL))
+	world.territory = {"claims": [{"id": 1, "center": at, "by": 0, "name": ""}, {"id": 2, "center": [at[0] + 40, at[1], at[2]], "by": 3, "name": "Клиент"}], "next": 3}
+	WorldStore.write_json_at(own + "/" + WorldStore.WORLD, world)
+	_check(OwnPlayer.look(own, [me]).ask and OwnPlayer.choose(own, [me], "single"), "of two characters the one played alone goes on")
+	ServerLink.host_ask = {"title": "Дача", "port": HOME, "max_players": 4, "password": "", "world": own, "player": "Вика", "lan": false}
+	main = load("res://scenes/main.tscn").instantiate()
+	main.skip_setup = true
+	root.add_child(main)
+	_check(await _until(func() -> bool: return main.ready_to_play or main.link.join_error != "", 180.0) and main.link.join_error == "",
+		"the game makes a server of the world and comes in: %s %s" % [main.link.host_error, main.link.join_error])
+	var node: Node = ServerLink.hosted
+	if node == null or not main.ready_to_play:
+		return
+	_check(main.link.my_id() == 3 and node.server.next_id > 5 and node.server.is_host(me), "as the world's own character, by the number met there: %d" % main.link.my_id())
+	_check(main.character.count("resources:branch") == 7 and main.controls.held() == "tools:stone_axe",
+		"with the bag and the hands they had alone (%s)" % [main.controls.to_dict()])
+	var claims: Array = main.land.copy.claims.values()
+	_check(claims.size() == 2 and claims.all(func(c: Dictionary) -> bool: return main.land.own(c) and c.name == "Вика"),
+		"the land of both characters is theirs, under their name: %s" % [claims])
+	main.controls.hands[0] = "resources:branch"
+	root.remove_child(main)
+	main.free()
+	var said := [false]
+	node.stopped.connect(func() -> void: said[0] = true)
+	node.command("stop")
+	await _until(func() -> bool: return said[0])
+	root.remove_child(node)
+	node.free()
+	ServerLink.hosted = null
+	ServerLink.join = {}
+	ServerLink.show_host = false
+	var home := WorldStore.read_json_at(own + "/" + OwnPlayer.FILE)
+	_check(home.get("key") == me and home.get("id") == 3 and home.get("name") == "Вика" and home.get("hands", {}).get("hands") == ["resources:branch", ""],
+		"their record goes home with the name and the hands of the server: %s" % [home.keys()])
+	_check(FileAccess.file_exists(own + "/players/aside_1.json") and not FileAccess.file_exists(own + "/" + ServerStore.player_file(me)),
+		"the other character stays in the folder, and the server kept no second one")
 
 
 ## The server the menu makes on a computer (С5.2, LocalHost.host): started at once with
