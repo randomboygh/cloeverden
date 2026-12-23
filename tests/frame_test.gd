@@ -67,6 +67,20 @@ const NIGHT_SHARE := 16.0
 ## and an idle frame is ~1.35 ms in CI, so a real growth of a third still fails.
 const IDLE_FLOOR := 1.8
 const NIGHT_FLOOR := 2.0
+## A light frame goes through a little of everything the game holds, so it waits for the memory more than it counts. On a
+## shared machine the memory comes nearer and farther by turns, for seconds or for minutes, and then the same frame costs
+## 1.5 to 1.8 times as much while a chunk, whose arrays stay in the core's own cache, costs the same: so in 2 of CI's 154
+## runs of 2026-12-22 (#1746 failed on 2.58 and 2.55 ms of 2.35 and 1.87) and in half the minutes of a cloud container
+## (1.30 and 2.05 ms a frame, a chunk 28.5 in both). So such a frame may also take this share of a walk over things strewn
+## about the memory (_light_cost), which grows with it: it took 0.25 to 0.29 of the walk there, near or far. But no more
+## than SLOW_MEMORY times its limit, whatever the machine. A frame grown by a half fails near and far; one grown by a
+## quarter fails the job `perf`, which sets it against main's on the same machine.
+const LIGHT_SHARE := {IDLE: 0.36, NIGHT: 0.4}
+const SLOW_MEMORY := 2.0
+## The things that walk goes over, made one after another; how many it meets, and how far on the next one is.
+const STREWN := 40000
+const STREWN_MET := 10000
+const STREWN_STEP := 7919
 const NIGHT := "idle at night by the campfire"
 const LANDING := "landing in a cave"
 const BACK := "back to the surface"
@@ -105,10 +119,24 @@ var clock := 0.0
 var runs: Array = []
 ## The chunk cost measured just before each idle scenario, by its name (see _chunk_cost).
 var unit := {}
+## The dearer of the walks just before and just after each idle scenario, by its name (see _light_cost).
+var light := {}
+## The things _light_cost goes over (made once), and the one it comes to next.
+var strewn: Array[Strewn] = []
+var strewn_at := 0
+## The game's parts of the frame just over, microseconds: the statistics hand them over and let them go
+## before a test awaiting the next frame goes on (PerfPanel.on_frame).
+var work := {}
 ## The game's parts of the idle scenarios' frames, microseconds in all, by scenario and part.
 var parts_us := {}
 ## The patch of the test world _chunk_cost builds (made once, see REFERENCE).
 var reference: WorldData
+
+
+## A thing _light_cost goes over.
+class Strewn:
+	var a := 1
+	var b := 2.0
 
 
 func _initialize() -> void:
@@ -200,6 +228,7 @@ func _run() -> void:
 	menu = null
 	hud = null
 	log_page = null
+	strewn.clear()
 
 
 func _run_loading() -> void:
@@ -308,9 +337,7 @@ func _run_standing() -> void:
 	while (not streamer.keep_queue.is_empty() or (streamer.job != null and streamer.job.keep)) and Time.get_ticks_msec() - kept_from < 20000:
 		await process_frame
 	_check(streamer.keep_queue.is_empty() and not (streamer.job != null and streamer.job.keep), "the chunks around the player keep their jobs once the map is built")
-	unit[IDLE] = _chunk_cost()
-	await _settle()
-	await _scenario(IDLE, 120, func(_i: int) -> bool: return false)
+	await _light_scenario(IDLE)
 
 
 func _run_digging() -> void:
@@ -800,9 +827,7 @@ func _run_medium_shadows() -> void:
 	var kept_at := Time.get_ticks_msec()
 	while (not streamer.keep_queue.is_empty() or (streamer.job != null and streamer.job.keep)) and Time.get_ticks_msec() - kept_at < 20000:
 		await process_frame
-	unit[NIGHT] = _chunk_cost()
-	await _settle()
-	await _scenario(NIGHT, 120, func(_i: int) -> bool: return false)
+	await _light_scenario(NIGHT)
 	main.settings.values.shadow_quality = shadows_setting
 	main.settings.apply()
 
@@ -1345,9 +1370,10 @@ func _run_idle() -> void:
 			var share: float = IDLE_SHARE if r[0] == IDLE else NIGHT_SHARE
 			var outside: float = _median_outside(r[1], r[2])
 			var limit: float = maxf(unit[r[0]] / share, IDLE_FLOOR if r[0] == IDLE else NIGHT_FLOOR)
-			print("%s: %.2f ms a frame past the budgets (limit %.2f, a chunk %.1f ms just before); the game's parts: %s" % [
-				r[0], outside, limit, unit[r[0]], _parts_text(parts_us.get(r[0], {}), r[1].size())])
-			_check(outside < limit, "%s: a frame takes under 1/%d of a chunk (or the floor) past the budgets (%.2f ms of %.2f)" % [
+			limit = clampf(light[r[0]] * LIGHT_SHARE[r[0]], limit, limit * SLOW_MEMORY)
+			print("%s: %.2f ms a frame past the budgets (limit %.2f, a chunk %.1f ms and a walk over the memory %.1f just then); the game's parts: %s" % [
+				r[0], outside, limit, unit[r[0]], light[r[0]], _parts_text(parts_us.get(r[0], {}), r[1].size())])
+			_check(outside < limit, "%s: a frame takes under 1/%d of a chunk (or the floor, or its share of a walk over the memory) past the budgets (%.2f ms of %.2f)" % [
 				r[0], share, outside, limit])
 	for r in runs:
 		var frames: PackedFloat32Array = r[1]
@@ -1386,6 +1412,16 @@ func _run_idle() -> void:
 	_finish()
 
 
+## A scenario of frames with nothing to do, and beside it what it is judged by: the machine changes over the minutes of
+## the test, and in the middle of a scenario too, so the walk is taken on both sides of it.
+func _light_scenario(what: String) -> void:
+	unit[what] = _chunk_cost()
+	var before := _light_cost()
+	await _settle()
+	await _scenario(what, 120, func(_i: int) -> bool: return false)
+	light[what] = maxf(before, _light_cost())
+
+
 ## Runs up to `frames` frames calling `act(i)` before each, until it returns true,
 ## and keeps the time of each frame and its budgeted part for the verdict at the end.
 ## `events` is how many frames of it may carry one-off work past the limits (a thing made), or SLOW_SPELL.
@@ -1397,6 +1433,7 @@ func _scenario(what: String, frames: int, act: Callable, events := 0) -> void:
 	var steps := PackedFloat32Array()
 	var jumped := PackedByteArray()
 	clock = 0.0
+	main.hud.perf.on_frame = _keep_work
 	for i in frames:
 		if act.call(i):
 			break
@@ -1413,15 +1450,20 @@ func _scenario(what: String, frames: int, act: Callable, events := 0) -> void:
 		steps.append((main.chunks.budget_us - b) / 1000.0)
 		jumped.append(1 if jump_before or _jump_budget() else 0)
 		if times[-1] - steps[-1] > 4.0:
-			long[times.size() - 1] = _parts_text(main.hud.perf.work, 1)
+			long[times.size() - 1] = _parts_text(work, 1)
 		if what == IDLE or what == NIGHT:
 			# What the game's parts took in the frame (the statistics' parts, see
 			# PerfPanel.note), for the idle checks' message.
 			var parts: Dictionary = parts_us.get_or_add(what, {})
-			var work: Dictionary = main.hud.perf.work
 			for part: String in work:
 				parts[part] = parts.get(part, 0) + work[part]
+	main.hud.perf.on_frame = Callable()
 	runs.append([what, times, steps, events, long, jumped])
+
+
+## Keeps what the game's parts took in the frame just over, for the scenario (see work).
+func _keep_work(_ms: float, _six: PackedFloat32Array, took: Dictionary) -> void:
+	work = took.duplicate()
 
 
 ## Whether the streamer may take JUMP_BUDGET_US of a frame now (ChunkStreamer.lag_budget):
@@ -1485,6 +1527,25 @@ func _chunk_cost() -> float:
 		passes.append((Time.get_ticks_usec() - t) / 9000.0)
 	passes.sort()
 	return passes[1] * REFERENCE_SCALE
+
+
+## What a walk over things strewn about the memory costs on this machine now, milliseconds (see LIGHT_SHARE): the middle
+## one of five, each over things the one before did not meet.
+func _light_cost() -> float:
+	if strewn.is_empty():
+		for i in STREWN:
+			strewn.append(Strewn.new())
+	var passes: Array[float] = []
+	for pass_i in 5:
+		var sum := 0.0
+		var t := Time.get_ticks_usec()
+		for i in STREWN_MET:
+			var o := strewn[strewn_at]
+			sum += o.a + o.b
+			strewn_at = (strewn_at + STREWN_STEP) % STREWN
+		passes.append((Time.get_ticks_usec() - t) / 1000.0)
+	passes.sort()
+	return passes[2]
 
 
 ## The game's parts of a scenario's frames as "игрок 0.21, небо 0.10 …", ms a frame, the
