@@ -168,6 +168,7 @@ func run() -> void:
 	_test_others_safe()
 	_test_names_hidden()
 	_test_global_textures()
+	_test_noise_texels()
 	_test_shadow_decoy()
 	_test_ever_light()
 	_test_night_mixes_later()
@@ -1052,6 +1053,23 @@ func _test_global_textures() -> void:
 		PixelTextures.forget()
 	_check(not PixelTextures._replaced.any(func(r: Array) -> bool: return r[0] == a),
 		"and goes %d scenes later" % (PixelTextures.HOLD_SCENES + 1))
+
+
+## The shaders' noise holds the four values they blend between in one texel (noise_at in noise.gdshaderinc, worked out
+## here the same way), and gives what the scripts read of it, also over the picture's edges and far off either way.
+func _test_noise_texels() -> void:
+	var img := PixelTextures.build_cloud_noise().get_image()
+	var worst := 0.0
+	for i in 400:
+		var uv := Vector2(sin(i * 12.9898), cos(i * 78.233)) * (1.0 if i < 200 else 90.0)
+		if i < 8:
+			uv = Vector2(i & 1, (i >> 1) & 1) + Vector2(0.001, -0.001) * (i - 4)
+		var p := uv * 128.0 - Vector2(0.5, 0.5)
+		var v := img.get_pixel(int(floor(p.x)) & 127, int(floor(p.y)) & 127)
+		p -= p.floor()
+		worst = maxf(worst, absf(lerpf(lerpf(v.r, v.g, p.x), lerpf(v.b, v.a, p.x), p.y) - Grass.cloud_sample(uv)))
+	_check(img.get_size() == Vector2i(128, 128) and worst < 0.004,
+		"a texel of the noise holds its neighbours' values too: %.4f off at most" % worst)
 
 
 ## The sun's decoy on the GPU renderers (Sky._decoy): a shadowed directional light that casts

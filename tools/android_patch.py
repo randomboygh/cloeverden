@@ -7,12 +7,13 @@ the phone builds them anew by itself.
 
 What is changed is how the Mobile renderer reads a shadow map. The engine asks a sampler that compares (sampler2DShadow):
 the chip reads the four texels round the place, compares each with the depth and gives how much of them is lit. On the
-phones of Adreno 8xx with Qualcomm's own driver that answer comes out 0 for whole groups of 64 pixels at once, others each
-frame, in a big shader as the ground's: sunlit ground and chests flickered into shadow. Here the four texels are read one
-by one, each at its middle by a plain sampler, and the shader compares them itself: the same picture, four reads in place
-of one. What an Adreno 840 made of each way in one still scene (2026-12-23), in % of the picture's points that changed: 64
-as the engine asks, 64 the same with the level of detail given, 7 with texelFetch, 3 with the plain sampler, 3 with the
-map not read at all.
+phones of Adreno 8xx with Qualcomm's own driver some groups of 64 or 128 pixels, others each frame, are read through
+another picture's sampler; one that does not compare answers 0, and sunlit ground and chests flickered into shadow. Here
+the four texels are read one by one, each at its middle by a plain sampler, and the shader compares them itself: the same
+picture, four reads in place of one. What an Adreno 840 made of each way in one still scene (2026-12-23), in % of the
+picture's points that changed: 64 as the engine asks, 64 the same with the level of detail given, 7 with texelFetch, 3 with
+the plain sampler, 3 with the map not read at all. The rest was the noise of the clouds and the ground's patches, read
+without its repeat: the game's own shaders see to that (shaders/noise.gdshaderinc, docs/systems/rendering/pitfalls.md).
 
 It fails when the text is not the one it knows, so an engine upgrade is noticed.
 

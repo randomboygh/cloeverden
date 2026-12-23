@@ -50,9 +50,6 @@ stencil_mode write, compare_always, 1;
 #include "res://shaders/ground.gdshaderinc"
 
 global uniform sampler2D terrain_atlas : filter_nearest SRGB_HINT;
-// The roof map (common.gdshaderinc) filtered between the columns' centres, for what
-// changes smoothly over the land (the leaves fallen under the crowns).
-global uniform sampler2D roof_map_soft : filter_linear, repeat_enable;
 // Corner shape of each material (Mat.corner_shape): 0 a straight cut, 1 a little
 // rounded, 2 a quarter circle; the exponent p of the curve is 1, 1.5 or 2.
 uniform int corner_shapes[63];
@@ -241,11 +238,11 @@ const vec2 LAVA_DRIFT = vec2(0.8, 0.55);
 
 // The plates' noise and the heat's of the melt at `p` (see molten_color).
 vec2 lava_fields(vec2 p, float salt) {
-	vec2 warp = vec2(texture(cloud_noise, p / 15.0 + salt).r,
-		texture(cloud_noise, p / 15.0 + vec2(0.37, 0.61) + salt).r) - 0.5;
+	vec2 warp = vec2(noise_at(p / 15.0 + salt),
+		noise_at(p / 15.0 + vec2(0.37, 0.61) + salt)) - 0.5;
 	vec2 w = p + warp * 2.2;
-	return vec2(texture(cloud_noise, w / 7.0 + salt * 1.7).r,
-		texture(cloud_noise, w / 5.5 + vec2(0.53, 0.19) - salt).r);
+	return vec2(noise_at(w / 7.0 + salt * 1.7),
+		noise_at(w / 5.5 + vec2(0.53, 0.19) - salt));
 }
 
 // The colour of molten rock at `q` (world units on its plane, whole texels; on a wall x
@@ -508,7 +505,7 @@ vec3 deeper(vec3 f, float g) {
 
 // How far the lime has come off at texel `f` of a face, above 0 where the stone shows.
 float lime_off(vec2 f, float salt, float age) {
-	return texture(cloud_noise, f / (TEXELS * 2.7) + salt * 0.53).r + 0.9 * texture(cloud_noise, f / (TEXELS * 7.3) + salt * 0.29 + 0.4).r
+	return noise_at(f / (TEXELS * 2.7) + salt * 0.53) + 0.9 * noise_at(f / (TEXELS * 7.3) + salt * 0.29 + 0.4)
 		+ 0.04 * hash12(floor(f / 2.0) + salt) - 1.34 + 0.12 * age;
 }
 
@@ -520,8 +517,8 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_j
 	k *= s < 0.03 + 0.05 * age ? 0.93 : (s > 0.98 ? 1.05 : 1.0);
 	float dither = (bayer4(f) - 0.5) * 0.06;
 	vec2 at = f / (TEXELS * 4.0) + salt * 0.37;
-	float stain = texture(cloud_noise, at).r + dither;
-	float worn = texture(cloud_noise, at * 1.7 + vec2(0.43, 0.19)).r + dither;
+	float stain = noise_at(at) + dither;
+	float worn = noise_at(at * 1.7 + vec2(0.43, 0.19)) + dither;
 	if (kind == WEAR_WOOD) {
 		// Dark wet or weathered patches, greyed sun-bleached ones; streaks of grain along the
 		// boards, now and then a knot.
@@ -582,7 +579,7 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_j
 		// Damp dark patches, worn pale spots, moss in the joints.
 		k *= stain > 0.76 - 0.2 * age ? deeper(vec3(0.92, 0.93, 0.95), g) : vec3(1.0);
 		k *= worn > 0.77 - 0.14 * age ? deeper(vec3(1.05), g) : vec3(1.0);
-		if (joint && texture(cloud_noise, at * 2.3 + 0.7).r + dither > 0.7 - 0.14 * age) {
+		if (joint && noise_at(at * 2.3 + 0.7) + dither > 0.7 - 0.14 * age) {
 			k *= vec3(0.86, 1.0, 0.72);
 		}
 	}
@@ -731,6 +728,15 @@ void vertex() {
 	}
 }
 
+// How much of the land round `xz` lies under crowns, 0..1: the roof map's g blended between the columns' middles, for the
+// leaves fallen there.
+float crown_cover(vec2 xz) {
+	vec2 q = xz / CELL - 0.5;
+	vec2 a = floor(q);
+	q -= a;
+	return mix(mix(column(a).g, column(a + vec2(1.0, 0.0)).g, q.x), mix(column(a + vec2(0.0, 1.0)).g, column(a + 1.0).g, q.x), q.y);
+}
+
 vec3 tile_texel(int tile, ivec2 t) {
 	return texture(terrain_atlas, atlas_uv(tile, vec2(t))).rgb;
 }
@@ -767,7 +773,7 @@ vec3 ground_variety(int mat, vec2 xz, vec2 wt) {
 // sides of a valley, and the tile with them; one tile in two is mirrored. `p` is the texel's place in the world, `face`
 // that on the face in texels.
 vec3 wall_layer(int kind, vec3 p, vec2 face, inout ivec2 tm) {
-	float bend = floor((texture(cloud_noise, vec2(floor((p.x + p.z) * TEXELS) / (TEXELS * 30.0), 0.37)).r - 0.5) * 20.0);
+	float bend = floor((noise_at(vec2(floor((p.x + p.z) * TEXELS) / (TEXELS * 30.0), 0.37)) - 0.5) * 20.0);
 	if (kind == MARKS_BASALT) {
 		// Each of the tile's three columns (joints at 4, 9 and 14) is moved by its own.
 		float x = face.x + 2.0;
@@ -842,7 +848,7 @@ vec4 ground_marks(int kind, bool wall, vec2 w, vec3 p, vec3 n) {
 			many = 8;
 		} else if (!wall && (kind == MARKS_TURF || kind == MARKS_MOSS) && fract(m.z * 57.0) <= LAND_SHARE) {
 			// One of the land's own, by the biome at its middle, if that has any.
-			int b = int(texture(biome_map, (floor(m.xy / CELL_TEXELS) + 0.5) * CELL / wrap_size).r * 255.0 + 0.5);
+			int b = int(land_of(floor(m.xy / CELL_TEXELS)).r * 255.0 + 0.5);
 			int land = int(texelFetch(biome_tints, ivec2(GRASS, b), 0).a * 255.0 + 0.5);
 			if (land > 0) {
 				at.y = MARKS_LANDS + (land - 1) * MARKS_TALL;
@@ -1728,7 +1734,7 @@ void fragment() {
 	float peak = built ? 0.0 : clamp((world_pos.y - snow_line) / (2.0 * CELL), 0.0, 1.0);
 	if (peak > 0.0) {
 		// None in a hot land, thinning out towards it (Chunk.frost).
-		peak *= texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).g;
+		peak *= land_of(floor(world_pos.xz / CELL)).g;
 	}
 	// No snow on the top of a trunk inside its crown (a dark cap, see TrunkMesher).
 	bool crowned = cap && (material_bits[tile / 3] & TRUNK) != 0;
@@ -1738,7 +1744,7 @@ void fragment() {
 	// Looked up only where snow or hoarfrost could lie at all.
 	bool hot = tile != NONE && ((material_bits[tile / 3] >> GLOW_SHIFT) & 15) != 0;
 	if (!hot && (peak > 0.0 || snow_amount > 0.0 || hoarfrost > 0.0)) {
-		float hot_near = texture(biome_map, (floor(world_pos.xz / CELL) + 0.5) * CELL / wrap_size).b;
+		float hot_near = land_of(floor(world_pos.xz / CELL)).b;
 		hot = hot_near > 0.0 && hash12(floor(tp.xz * TEXELS) + 83.0) * 0.9 + 0.05 < hot_near;
 	}
 	// Snow stops at the edge of a roof in a dithered rim (roof_rim), not along the
@@ -1795,7 +1801,7 @@ void fragment() {
 	if (top && !cap && !roof && tile != NONE && leaf_litter > 0.0) {
 		float l = hash12(texel.xz + 41.0);
 		float heap = ground_patch(gp.xz, 11.0);
-		float cover = texture(roof_map_soft, (texel.xz + 0.5) / TEXELS / wrap_size).g;
+		float cover = crown_cover((texel.xz + 0.5) / TEXELS);
 		float edge = smoothstep(0.2, 0.7, cover + (hash12(texel.xz + 59.0) - 0.5) * 0.35 + (heap - 0.5) * 0.4);
 		if (l < leaf_litter * (0.15 + 0.5 * heap) * edge) {
 			float tone = fract(l * 37.1);
