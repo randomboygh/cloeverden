@@ -1131,6 +1131,32 @@ const ICONS := {
 		"mmmmmmmmmmm",
 		".mmmmmmmmm.",
 	],
+	# A flame over two crossed logs.
+	"campfire": [
+		".....m.....",
+		"....mm.....",
+		"...mmm.m...",
+		"...mmmmmm..",
+		"..mmm.mmm..",
+		"...m...m...",
+		"mm.......mm",
+		".mmm...mmm.",
+		"...mmmmm...",
+		".mmm...mmm.",
+		"mm.......mm",
+	],
+	# A stone hearth under a mantel, a flame in its mouth.
+	"fireplace": [
+		"mmmmmmmmmmm",
+		".mmmmmmmmm.",
+		".mm.....mm.",
+		".m...m...m.",
+		".m..mm...m.",
+		".m..mmm..m.",
+		".m.mmmmm.m.",
+		".m..mmm..m.",
+		"mmmmmmmmmmm",
+	],
 	# A tall clay stack, narrow at its top, its mouth low.
 	"bloomery": [
 		"...mmm...",

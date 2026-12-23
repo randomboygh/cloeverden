@@ -1290,6 +1290,9 @@ const SCHEMAS := {
 		# Used up as `needs` is, but of any items of a group (an item's `groups`): {fish: 2} takes two fish of
 		# any kind, mixed too (Crafting.take); one recipe for all instead of one for each kind.
 		"any": {"type": "amounts", "of": "word", "default": {}},
+		# The group of `any` it is made of above all, where that is not the first of `needs`: what is laid into a
+		# station that works by itself (Crafting.main_need): the fish of a roasted one, not the branch it is roasted on.
+		"main": {"type": "word", "default": ""},
 		# A vessel of water made from vessels of water (Items.holds: sea water boiled into
 		# fresh) holds what they held less this share, boiled off (Crafting.water_out).
 		"boils_off": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},

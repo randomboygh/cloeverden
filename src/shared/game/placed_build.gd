@@ -324,7 +324,9 @@ func take_up(who, e: Dictionary) -> bool:
 		who.nag("take", Lang.line("[1_is_melting_it_cant_be_taken]", [Items.title(e.item)]))
 		return false
 	var inv = who.inventory
-	var full: bool = e.items != null and not e.items.is_empty()
+	# What cooks at a fireplace is not carried off in it: it lies beside, as at a campfire destroyed (decision 279).
+	var cooks: bool = e.items != null and Items.quick(e.item)
+	var full: bool = e.items != null and not cooks and not e.items.is_empty()
 	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them. A trophy board gives
 	# its fish back apart (below). A rug hung on a wall is a rug again (taken_down_as), its pattern kept.
 	var trophy := trophy_of(e)
@@ -336,6 +338,8 @@ func take_up(who, e: Dictionary) -> bool:
 		return false
 	if full:
 		who.say(Lang.line("[1_with_things]", [Items.title(e.item)]))
+	if cooks:
+		lay_beside(e, e.items.take_all())
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
 	if not trophy.is_empty():
@@ -549,11 +553,21 @@ func _leave_ghosts(hole: Dictionary) -> void:
 	plans.put_ghosts(ghosts)
 
 
+## Stacks `stacks` (slot arrays) lie on the ground beside thing `e`.
+func lay_beside(e: Dictionary, stacks: Array) -> void:
+	for s: Array in stacks:
+		var spot := stand_by(e)
+		world.add_drop(s[0], spot, Dice.angle(), Inventory.drop_data(s))
+		drops_changed.emit(WorldData.chunk_key(floori(spot.x / CELL), floori(spot.z / CELL)))
+
+
 ## Destroys campfire `e` that has been put out: nothing is left of it (a fireplace is
-## taken up instead, see take_up).
+## taken up instead, see take_up) but what lay in its slots, on the ground beside it.
 func destroy(e: Dictionary) -> bool:
 	if not is_fire(e) or e.lit or is_hearth(e):
 		return false
+	if e.items != null:
+		lay_beside(e, e.items.take_all())
 	_remove(e)
 	return true
 

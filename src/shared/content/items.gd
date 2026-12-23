@@ -247,6 +247,16 @@ static func alone(id: String) -> float:
 	return float(get_item(id).get("alone", 0.0)) if int(get_item(id).get("storage", 0)) > 0 else 0.0
 
 
+## The most `alone` of a quick station.
+const QUICK := 3.0
+
+
+## Whether station `id` works by itself quickly (`alone` QUICK at most): what is laid into a campfire or a fireplace is
+## done while one waits by it, so it goes on each second and its time is told in seconds of play, not in game hours.
+static func quick(id: String) -> bool:
+	return alone(id) > 0.0 and alone(id) <= QUICK
+
+
 ## The fields of an item that make a thing that stores more than a chest: a station that works by itself
 ## (`alone`), a barrel that ferments, a hive, a trap or a snare, a trap in the water, a box
 ## anyone opens, a feeder, a nest or a coop of the yard.

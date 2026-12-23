@@ -35,20 +35,20 @@ static func takes(e: Dictionary) -> bool:
 ## The recipes made of item `id` above all in station `e` that the character's skills open and the season allows, in the
 ## order of the data files.
 static func made_of(shop, e: Dictionary, id: String) -> Array:
-	return Crafting.made_at(e.item).filter(func(r: Dictionary) -> bool: return Crafting.is_main(r, id) and _open(shop, r))
+	return Crafting.using_at(e.item, id).filter(func(r: Dictionary) -> bool: return Crafting.is_main(r, id) and _open(shop, r))
 
 
-## The same (made_of), the likeliest first: one whose other things and tools are at hand, then the one made here last of
-## the same thing (Inventory.last_made), then the plainest: of fewer things, of a lower level, of the station's own
-## bundle, first in the data files.
+## The same (made_of), the likeliest first: one whose other things and tools are at hand, then the one that boils least
+## water off (sea water in a pot), then the one made here last of the same thing (Inventory.last_made), then the plainest:
+## of fewer things, of a lower level, of the station's own bundle, first in the data files.
 static func picks(shop, e: Dictionary, id: String) -> Array:
 	var from = shop.stock()
 	var last: String = e.items.last_made.get(id, "")
 	var bundle: String = Items.get_item(e.item).get("bundle", "")
 	var found := []
 	for r: Dictionary in made_of(shop, e, id):
-		found.append([[int(not others_at_hand(shop, r, from)), int(r.id != last), r.needs.size() + r.get("any", {}).size(),
-			int(r.get("level", 0)), int(r.get("bundle", "") != bundle), found.size()], r])
+		found.append([[int(not others_at_hand(shop, r, from)), float(r.get("boils_off", 0.0)), int(r.id != last),
+			r.needs.size() + r.get("any", {}).size(), int(r.get("level", 0)), int(r.get("bundle", "") != bundle), found.size()], r])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return found.map(func(f: Array) -> Dictionary: return f[1])
 
@@ -57,8 +57,8 @@ static func picks(shop, e: Dictionary, id: String) -> Array:
 ## is open to the character and lacks nothing else at hand; {} for none.
 static func beside(shop, e: Dictionary, id: String) -> Dictionary:
 	var from = shop.stock()
-	for r: Dictionary in Crafting.made_at(e.item):
-		if Crafting.uses(r, id) > 0 and not Crafting.is_main(r, id) and _open(shop, r) \
+	for r: Dictionary in Crafting.using_at(e.item, id):
+		if not Crafting.is_main(r, id) and _open(shop, r) \
 				and Crafting.lacks_tool(r, shop.who.inventory) == "" and Crafting.missing(r, from).is_empty():
 			return r
 	return {}
@@ -69,14 +69,14 @@ static func beside(shop, e: Dictionary, id: String) -> Dictionary:
 static func fits(shop, e: Dictionary, id: String) -> bool:
 	if shop.placed.is_fire(e) and Items.feeds(id, e.item):
 		return true
-	return Crafting.made_at(e.item).any(func(r: Dictionary) -> bool: return Crafting.uses(r, id) > 0 and _open(shop, r))
+	return Crafting.using_at(e.item, id).any(func(r: Dictionary) -> bool: return _open(shop, r))
 
 
 ## Why nothing comes of item `id` in station `e`, for the player: the skill the first recipe of it asks for, or that
 ## nothing is made of it there.
 static func why_nothing(shop, e: Dictionary, id: String) -> String:
-	for r: Dictionary in Crafting.made_at(e.item):
-		if Crafting.uses(r, id) < 1 or not Crafting.possible(r):
+	for r: Dictionary in Crafting.using_at(e.item, id):
+		if not Crafting.possible(r):
 			continue
 		if not Crafting.level_reached(r, shop.knowledge.skills):
 			return Lang.line("[needs_skill]", [Skills.of_role(Crafting.skill_role(r)).title, int(r.level)])
@@ -106,6 +106,29 @@ static func _open(shop, r: Dictionary) -> bool:
 	return Crafting.possible(r) and Crafting.level_reached(r, shop.knowledge.skills) and Crafting.in_season(r, shop.season())
 
 
+## The vessels recipe `r` empties and gives back (a flask of water for a stew), item id -> how many each time: what is in
+## them goes into the pot as they are laid in, and the empty ones are the maker's again at once (_put), so that what lies at
+## the fire is food alone. Taken back, the water is not: it is boiling.
+static func poured(r: Dictionary) -> Dictionary:
+	var out := {}
+	for id: String in r.needs:
+		var empty: String = Items.get_item(id).get("empties_to", "")
+		if empty != "" and _given_back(r, empty):
+			out[id] = int(r.needs[id])
+	return out
+
+
+## Whether item `id` is a by-product recipe `r` gives each time.
+static func _given_back(r: Dictionary, id: String) -> bool:
+	return r.also.any(func(a: Dictionary) -> bool: return a.item == id and float(a.chance) >= 1.0)
+
+
+## Whether item `id` laid into station `e` goes on its fire: the fire burns it and nothing is made of it there now (`made`:
+## picks of it), as a dye is boiled of charcoal only with the rest of it at hand.
+static func is_fuel(shop, e: Dictionary, id: String, made: Array) -> bool:
+	return shop.placed.is_fire(e) and Items.feeds(id, e.item) and (made.is_empty() or not others_at_hand(shop, made[0], shop.stock()))
+
+
 ## Whether what recipe `r` takes besides what it is made of above all is in `from` (a Stock), and its tools in the bag.
 static func others_at_hand(shop, r: Dictionary, from) -> bool:
 	var short := Crafting.missing(r, from)
@@ -131,8 +154,8 @@ static func days_of(shop, r: Dictionary, times: int) -> float:
 ## Lays what lies in slot `i` of bag `from` into station `e`, slot `to` first (-1: wherever it goes): as much of it as
 ## makes whole times of the best of its recipes (picks), what lies there too little of one time filled up from the bag
 ## and the chests near; what the recipe takes besides comes from there too. What nothing is made of but the fire burns
-## goes on the fire (Placed.feed_from), what goes in beside another thing (tin for bronze) with that thing. Returns how
-## many left the slot; 0 with a word to the player why not.
+## goes on the fire (is_fuel, Placed.feed_from), what goes in beside another thing (tin for bronze) with that thing. Returns
+## how many left the slot; 0 with a word to the player why not.
 static func lay(shop, e: Dictionary, from, i: int, to := -1) -> int:
 	var s = from.slots[i]
 	if s == null or from.works.has(i) or Inventory.held(s) != null:
@@ -140,7 +163,7 @@ static func lay(shop, e: Dictionary, from, i: int, to := -1) -> int:
 	var id: String = s[0]
 	var had: int = s[1]
 	var made := picks(shop, e, id)
-	if made.is_empty() and shop.placed.is_fire(e) and Items.feeds(id, e.item):
+	if is_fuel(shop, e, id, made):
 		return shop.placed.feed_from(shop.who, e, from, i)
 	var r: Dictionary = made[0] if not made.is_empty() else beside(shop, e, id)
 	if r.is_empty():
@@ -159,7 +182,9 @@ static func lay(shop, e: Dictionary, from, i: int, to := -1) -> int:
 		var why := why_short(shop, r)
 		_say_no(shop, why if why != "" else Lang.line("[station_full]", [Items.title(e.item)]))
 		return 0
-	return maxi(1, had - Inventory.count_of(from.slots[i]))
+	var went := maxi(1, had - Inventory.count_of(from.slots[i]))
+	hand_empties(shop, r, n)
+	return went
 
 
 ## Lays all that slots `first` and on of bag `from` hold and station `e` makes something of at once (never what only
@@ -184,7 +209,8 @@ static func _say_no(shop, why: String) -> void:
 
 ## Makes recipe `r` up to `times` times in station `e` of what `source` (a Stock) holds, `main` the item it is made of
 ## above all (main_of), dyed with `dye` ("" none), in slot `to` first (-1: wherever it goes): the materials are taken
-## now, a slot takes as many times as make a full stack (Workshop.times_a_slot). Returns how many times.
+## now, a slot takes as many times as make a full stack (Workshop.times_a_slot). Returns how many times; the vessels emptied
+## are then the caller's to give back (hand_empties).
 static func fill(shop, e: Dictionary, r: Dictionary, times: int, source, main: String, dye := "", to := -1) -> int:
 	var by := number_of(shop.who)
 	var text := Marks.join(r.makes, dye, Mastery.signature(shop.who, r.makes))
@@ -250,24 +276,40 @@ static func _slot_for(inv, r: Dictionary, main: String, by: int, text: String, m
 	return inv.slots.find(null)
 
 
+## The vessels emptied by recipe `r` laid in `n` times (fill, poured) go back to the maker, but `had` of them, item id ->
+## how many, whose water was in the pot already (turn).
+static func hand_empties(shop, r: Dictionary, n: int, had := {}) -> void:
+	var vessels := poured(r)
+	for id: String in vessels:
+		var back: int = vessels[id] * n - int(had.get(id, 0))
+		if back > 0:
+			shop.hand_back(Items.get_item(id).empties_to, back)
+
+
 ## Lays recipe `r` made `n` times of the stacks `took` ([id, count, worn, quality] each) into slot `k` of station `e`,
 ## onto the same work when one is there: what is under way and what comes to it are then as far as both together.
 static func _put(shop, e: Dictionary, k: int, r: Dictionary, n: int, took: Array, main: String, text: String, by: int) -> void:
 	var inv = e.items
 	var w: Dictionary = inv.works.get(k, {})
-	var q: int = shop.by_hand(r, r.makes, Quality.made(r, took, shop.quality_cap(r)))
+	var q: int = shop.by_hand(r, r.makes, Quality.made(r, took, shop.quality_cap(r, [e.item])))
 	var had: int = w.get("times", 0)
 	var done: float = inv.brewing(k) * had / (had + n) if had > 0 else 0.0
 	var all: Array = [[main, inv.slots[k][1], int(w.was), Inventory.quality(inv.slots[k])]] + w.with if had > 0 else []
 	all = all.duplicate(true)
+	var vessels := poured(r)
 	# A work keeps no text of what went into it (Inventory.took_text).
 	for t: Array in took:
-		_join(all, t.slice(0, 4))
+		if not vessels.has(t[0]):
+			_join(all, t.slice(0, 4))
 	var raw: Array = all.filter(func(t: Array) -> bool: return t[0] == main)[0]
 	all.erase(raw)
+	var gives := _gives(shop, r, took, n)
+	# A vessel's water: as much in each as all of them hold together.
+	if had > 0 and gives[0].size() > 3 and w.gives[0].size() > 3:
+		gives[0][3] = Inventory.blend(int(w.gives[0][3]), had, gives[0][3], n)
 	inv.lay_work(k, Inventory.stack(main, raw[1], 0, null, raw[3]), {"days": days_of(shop, r, had + n), "recipe": r.id,
-		"times": had + n, "gives": _gives(shop, r), "with": all, "was": raw[2], "q": Inventory.blend(int(w.get("q", q)), had, q, n),
-		"text": text, "by": maxi(by, 0)}, done)
+		"times": had + n, "gives": gives, "with": all, "was": raw[2],
+		"q": Inventory.blend(int(w.get("q", q)), had, q, n), "text": text, "by": maxi(by, 0)}, done)
 	_remember(e, r, main)
 
 
@@ -282,12 +324,18 @@ static func _join(all: Array, t: Array) -> void:
 	all.append(t.duplicate())
 
 
-## What recipe `r` gives each time it is made by the character, as a work keeps it (Inventory.works): what it makes, its
-## by-products by their chance, and one more of what it makes as often as the skill gives it (SkillSet.extra_chance).
-static func _gives(shop, r: Dictionary) -> Array:
+## What recipe `r` gives each time it is made by the character, as a work keeps it (Inventory.works): what it makes (a vessel
+## with as little water as is left of what was in the stacks `took` of its `n` times, Crafting.water_out), its by-products by
+## their chance but the vessels given back already (poured), and one more of what it makes as often as the skill gives it
+## (SkillSet.extra_chance).
+static func _gives(shop, r: Dictionary, took: Array, n: int) -> Array:
 	var out := [[r.makes, int(r.count), 1.0]]
+	if Items.holds(r.makes) > 0:
+		out[0].append(clampi(Items.holds(r.makes) - Crafting.water_out(r, took, n) / (int(r.count) * n), 0, Items.holds(r.makes)))
+	var back := poured(r).keys().map(func(id: String) -> String: return Items.get_item(id).empties_to)
 	for a: Dictionary in r.also:
-		out.append([a.item, int(a.count), float(a.chance)])
+		if not (a.item in back and float(a.chance) >= 1.0):
+			out.append([a.item, int(a.count), float(a.chance)])
 	var sk = shop.who.get("skills")
 	var role: String = shop.yield_role(r)
 	if role != "" and sk != null and sk.extra_chance(role) > 0.0:
@@ -297,7 +345,7 @@ static func _gives(shop, r: Dictionary) -> Array:
 
 ## Station `e` made recipe `r` of item `main` last, when it can make another thing of it too (Inventory.last_made).
 static func _remember(e: Dictionary, r: Dictionary, main: String) -> void:
-	if Crafting.made_at(e.item).filter(func(k: Dictionary) -> bool: return Crafting.is_main(k, main)).size() > 1:
+	if Crafting.using_at(e.item, main).filter(func(k: Dictionary) -> bool: return Crafting.is_main(k, main)).size() > 1:
 		e.items.last_made[main] = r.id
 
 
@@ -360,10 +408,16 @@ static func turn(shop, e: Dictionary, i: int, r: Dictionary) -> bool:
 	if not Crafting.is_made_at(r, e.item) or not Crafting.is_main(r, main) or not _open(shop, r):
 		return false
 	var had := {"slot": inv.slots[i], "done": inv.brewing(i)}
-	# What went in is spent first, laid out in a bag of its own.
+	# What went in is spent first, laid out in a bag of its own; the water in the pot serves the new dish too.
 	var hand = Inventory.new(inv.slots.size() + 64)
 	for s: Array in inv.take_work(i):
 		hand.add_stack(s)
+	var water := {}
+	var old := Crafting.get_recipe(Crafting.canon(w.recipe))
+	var before := poured(old) if not old.is_empty() else {}
+	for id: String in before:
+		if w.with.all(func(t: Array) -> bool: return t[0] != id):
+			water[id] = hand.add(id, before[id] * int(w.times))
 	var source = _source(shop, [hand])
 	var n := 0
 	if Crafting.lacks_tool(r, shop.who.inventory) == "":
@@ -378,8 +432,9 @@ static func turn(shop, e: Dictionary, i: int, r: Dictionary) -> bool:
 	if float(now.days) > 0.0:
 		inv.lay_work(i, inv.slots[i], now, minf(1.0, float(had.done) * float(w.days) / float(now.days)))
 	for s in hand.slots:
-		if s != null:
+		if s != null and not water.has(s[0]):
 			Inventory.give_or_lay(shop.who, s[0], s[1], Inventory.worn_of(s), Inventory.quality(s), Inventory.text_of(s), true)
+	hand_empties(shop, r, n, water)
 	return true
 
 

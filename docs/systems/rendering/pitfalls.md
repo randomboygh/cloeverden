@@ -80,7 +80,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   view may be a light set down with a model of its own (`Effects.pick_shadow_fires`; a candle on a table never):
   its flame burns just over the model's top, which threw a dark ring metres round it and drew black in its own
   shadow, so the models of the lights set down stand on `PixelView.LAYER_LAMP`, left out of a lamp's casters
-  (`Effects.LAMP_CASTERS`) and lit by the twin. The fire's shadows from trunks
+  (`Effects.LAMP_CASTERS`) and lit by the twin. What cooks at a fire (`CookingModel`) stands on `PixelView.LAYER_COOKING`,
+  left out of every fire's casters: a pot on its bar right under the lamp laid the whole camp in its shadow. The fire's shadows from trunks
   are remembered by chunk and dropped when a trunk is felled: a felled tree stays in `WorldData.trees` (a
   stump), so the key includes the log columns of trees too (`_fire_trunks`, `_standing`). A drawn trunk shadow is
   as wide as the trunk's bark drawn in 3D half the fire's height up (`FireShadows._girth`, `TRUNK_AT`; the tree's

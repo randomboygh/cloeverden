@@ -4,6 +4,7 @@
   makes: roasted_fish
   needs: {resources:branch: 1}
   any: {fish: 1}
+  main: fish
   at: core:campfire
   process: cook
   time: 3
