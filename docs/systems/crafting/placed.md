@@ -52,8 +52,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   keeps the wind off); a forge or a bloomery with bellows beside it (`blower_of`: an item whose `blows` names
   it, within `BLOW_REACH`) burns its fuel at the bellows' `blow_fuel` of the pace; the client leans its flames, sparks and smoke downwind and brightens it
   (`Effects.fan_fires`, `FAN_LEAN`, `FAN_BRIGHT`). The copies learn the remainder by the signal `fuel_changed` (the request `prop_fire` with `true`
-  lights or adds, the event `prop_fuel` once per `FUEL_TELL` seconds of burning). A tap on a campfire opens it
-  as a station; how much is left is seen by the fire itself: `Effects.fire_strength` by `fuel_share` (by the
+  lights or adds, the event `prop_fuel` once per `FUEL_TELL` seconds of burning). A tap on a campfire opens
+  its slots, where food cooks by itself ([station-loads.md](station-loads.md), «A campfire and a fireplace»); how much is left is seen by the fire itself: `Effects.fire_strength` by `fuel_share` (by the
   root of the share: one just lit is already lively) — a full one burns wide, high and very bright, with
   sparks and far light, one burning down — low dim tongues and short light (`Props` by `fuel_changed`); the
   «Craft» tab at a campfire — the button «Add fuel» beside «Put out»/«Light», with a strip of the reserve

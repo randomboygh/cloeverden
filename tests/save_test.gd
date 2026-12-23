@@ -2096,49 +2096,6 @@ func _home_land(main: Node) -> void:
 	_check(land.claims.is_empty() and main.land.home == 0, "the post taken away, the land is nobody's")
 
 
-## In a world of one's own the game asks the world's rules themselves about its copy of the character: they take it for the
-## one the server plays, whose the land and the animals are. With no number of its own (v0.6.1737) it was a stranger there:
-## a blueprint led over one's own land was red, and before one's own hen the button said «Hit».
-func _own_number(main: Node) -> void:
-	var c = main.controls
-	var me: int = main.host.player.id
-	_check(me > 0 and main.character.get("id") == me, "the game's copy of the character has the number of the server's: %s, %d" % [main.character.get("id"), me])
-	var feet := _bare_ground(main)
-	var land = main.session.territory
-	var post: Dictionary = main.session.placed.put("tools:boundary_post", feet + Vector3i(-3, 0, 1), {"by": me})
-	var claim: int = land.add_claim(me, post)
-	var squares := {}
-	for x in range(feet.x - 5, feet.x + 6):
-		for z in range(feet.z - 2, feet.z + 3):
-			squares[land.square_of(Vector3i(x, feet.y, z))] = true
-	land._assign(squares.keys(), claim)
-	main.build.enter("materials:planks")
-	var cells: Array[Vector3i] = [feet + Vector3i(2, 0, -1), feet + Vector3i(3, 0, -1), feet + Vector3i(4, 0, -1)]
-	var line := {"plan": "line", "first": cells[0], "last": cells[2]}
-	main.character._nagged.erase("claim")
-	var drawn: Dictionary = main.build._sorted(line, cells)
-	_check(drawn.fit.size() == 3 and drawn.blocked.is_empty() and not main.character._nagged.has("claim"),
-		"a blueprint led over one's own land is not red, and nothing is said against it: %s" % [drawn])
-	land.claims[claim].by = me + 98
-	drawn = main.build._sorted(line, cells)
-	_check(drawn.fit.is_empty() and drawn.blocked.size() == 3 and main.character._nagged.has("claim"), "over another's it is: %s" % [drawn])
-	main.build.leave()
-	main.session.placed._remove(post)
-	var was: Array = c.hands.duplicate()
-	c.put_in_hand("", 0, false)
-	main.player.facing = "e"
-	var hen = main.session.wildlife._add("animals:hen", (Vector3(feet) + Vector3(1.6, 0.0, 0.5)) * main.CELL, 2)
-	hen.think = 1000.0
-	hen.food = 1.0
-	hen.owner = me + 98
-	_check(c.action_name() != "[stroke]", "another's hen is not stroked: %s" % c.action_name())
-	hen.owner = me
-	_check(c.action_name() == "[stroke]", "one's own hen is: %s" % c.action_name())
-	main.session.wildlife._remove(hen)
-	c.hands.assign(was)
-	await _frames(2)
-
-
 ## The build mode's bar on a phone, upright and lying down, at each size of the interface: whatever buttons it shows (the
 ## shapes, the copy tool's, a ready blueprint's own) it stands whole on the screen and on the clock, upright in the middle.
 ## It was laid out only on entering the mode, so with a ready blueprint of many parts it went off past the right edge and
@@ -4138,6 +4095,9 @@ func _station_recipes(main: Node) -> void:
 	who.inventory.remove(brick, 3)
 	open_at.call(set_down[2])
 	await _frames(4)
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == set_down[2].cell, "a fireplace opens its slots as well")
+	recipes_of.call(set_down[2])
+	await _frames(4)
 	_check(craft._tabs.chosen == "@tools:fireplace" and craft._chosen != ""
 		and Crafting.get_recipe(craft._chosen).at == Placed.CAMPFIRE and not craft._empty.visible,
 		"a fireplace shows what is made at a campfire: «%s»" % craft._chosen)
@@ -4150,7 +4110,7 @@ func _station_recipes(main: Node) -> void:
 	await _frames(3)
 
 
-## «Подкинуть топливо» in a fire's craft tab counts what the chests near hold (decision 236): with no fuel in the bag
+## «Подкинуть топливо» over a fire's slots counts what the chests near hold (decision 236): with no fuel in the bag
 ## it is off and its tip says so in words, a branch laid into the chest near turns it on, and it feeds the fire that branch.
 func _feed_from_chest(main: Node) -> void:
 	var hud = main.hud
@@ -4163,11 +4123,11 @@ func _feed_from_chest(main: Node) -> void:
 	await _frames(4)
 	hud.open_prop(main.placed.at(fire.cell))
 	await _frames(4)
-	var feed: Button = hud.bag.craft._feed
+	_check(hud.bag._tab == "bag" and hud.bag._station().get("cell") == fire.cell, "a campfire opens its slots over the bag's")
+	var feed: Button = hud.bag.chest_grids[hud.bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == fire.cell)].fire.feed
 	_check(feed.is_visible_in_tree() and feed.disabled and feed.tooltip_text.ends_with(Lang.t("[no_fuel_in_the_bag]"))
 		and not feed.tooltip_text.contains("["), "with no fuel in the bag or the chest a fire is not fed, and the tip says why: %s" % feed.tooltip_text)
 	chest.items.add("resources:branch", 1)
-	# The tab looks at the chests near now and then (CraftPanel.STATIONS_EVERY).
 	await _until(func() -> bool: return not feed.disabled)
 	_check(not feed.disabled, "a branch in the chest near is fuel for it")
 	feed.pressed.emit()
@@ -4947,6 +4907,54 @@ func _kiln_by_hand(main: Node) -> void:
 	await _frames(3)
 
 
+## In a world of one's own the game asks the world's rules themselves about its copy of the character: they take it for the
+## one the server plays, whose the land and the animals are. With no number of its own (v0.6.1737) it was a stranger there:
+## a blueprint led over one's own land was red, and before one's own hen the button said «Hit».
+func _own_number(main: Node) -> void:
+	var c = main.controls
+	var me: int = main.host.player.id
+	_check(me > 0 and main.character.get("id") == me, "the game's copy of the character has the number of the server's: %s, %d" % [main.character.get("id"), me])
+	var feet := _bare_ground(main)
+	var land = main.session.territory
+	var post: Dictionary = main.session.placed.put("tools:boundary_post", feet + Vector3i(-3, 0, 1), {"by": me})
+	var claim: int = land.add_claim(me, post)
+	var squares := {}
+	for x in range(feet.x - 5, feet.x + 6):
+		for z in range(feet.z - 2, feet.z + 3):
+			squares[land.square_of(Vector3i(x, feet.y, z))] = true
+	land._assign(squares.keys(), claim)
+	main.build.enter("materials:planks")
+	# Along the edge of the ground laid bare; a thing of the parts before may stand in some of the cells.
+	var cells: Array[Vector3i] = []
+	for x in range(feet.x - 5, feet.x + 6):
+		cells.append(Vector3i(x, feet.y, feet.z - 2))
+	var line := {"plan": "line", "first": cells[0], "last": cells[-1]}
+	main.character._nagged.erase("claim")
+	var drawn: Dictionary = main.build._sorted(line, cells)
+	_check(not drawn.fit.is_empty() and not main.character._nagged.has("claim"),
+		"a blueprint led over one's own land is not red, and nothing is said against it: %s" % [drawn])
+	land.claims[claim].by = me + 98
+	drawn = main.build._sorted(line, cells)
+	_check(drawn.fit.is_empty() and drawn.blocked.size() == cells.size() and main.character._nagged.has("claim"), "over another's it is: %s" % [drawn])
+	main.build.leave()
+	main.session.placed._remove(post)
+	var was: Array = c.hands.duplicate()
+	var way: String = main.player.facing
+	c.put_in_hand("", 0, false)
+	main.player.facing = "e"
+	var hen = main.session.wildlife._add("animals:hen", (Vector3(feet) + Vector3(1.6, 0.0, 0.5)) * main.CELL, 2)
+	hen.think = 1000.0
+	hen.food = 1.0
+	hen.owner = me + 98
+	_check(c.action_name() != "[stroke]", "another's hen is not stroked: %s" % c.action_name())
+	hen.owner = me
+	_check(c.action_name() == "[stroke]", "one's own hen is: %s" % c.action_name())
+	main.session.wildlife._remove(hen)
+	c.hands.assign(was)
+	main.player.facing = way
+	await _frames(2)
+
+
 ## The full slot's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
 ## of what is made, a tap lays that many into the kiln with nothing queued, the line of the kiln under the recipe shows them on
 ## the way and takes them once ready, «Повторить последнее» lays one more in. At a dye vat the line is put away.
@@ -4985,7 +4993,8 @@ func _batch_by_button(main: Node) -> void:
 	await _frames(2)
 	_check(craft._batch.is_visible_in_tree() and not craft._batch.disabled and craft._batch.text == "×%d" % stack
 		and not craft._make_five.visible and craft._make_most.visible, "a kiln's recipe has a batch of a full stack in the place of «×5»: %s" % craft._batch.text)
-	_check(craft._work.is_visible_in_tree() and craft._work._lines.size() == 1 and craft._work._lines[0].take.disabled, "and a line for the kiln, empty yet")
+	var lines: Array = craft._work._lines.filter(func(l: Dictionary) -> bool: return l.row.is_visible_in_tree())
+	_check(lines.size() == 1 and is_same(lines[0].e, main.placed.at(kiln.cell)) and lines[0].take.disabled, "and a line for the kiln, empty yet")
 	craft._batch.pressed.emit()
 	await _frames(4)
 	_check(kiln.items.works.size() == 1 and kiln.items.slots[0][1] == stack and main.host.workshop.queue.jobs.is_empty(),
@@ -6771,7 +6780,6 @@ func _run_clear_data() -> void:
 		await _every_window(main)
 	await _large_interface(main)
 	await _home_land(main)
-	await _own_number(main)
 	await _mode_bar(main)
 	await _notices_aside(main)
 	await _left_corner(main)
@@ -6796,6 +6804,7 @@ func _run_clear_data() -> void:
 	await _yard_by_tap(main)
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
+	await _own_number(main)
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)

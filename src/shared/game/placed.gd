@@ -7,7 +7,7 @@ extends "res://src/shared/game/placed_fires.gd"
 ## tool it is set down with). They are solid (WorldData.blockers): bodies go round them
 ## or jump on them, and a burning fire burns a body that touches it (see burns). A thing
 ## that stores is taken up with what it holds; a fire cannot be carried, but it can be put
-## out, lit again for a branch, and destroyed without a trace. A fire burns on fuel (its
+## out, lit again for a branch, and destroyed, what cooked at it left beside. A fire burns on fuel (its
 ## item's `fuel_max`, see step): fed with branches, logs and the like, it goes out once
 ## they have burned, or in a downpour under the open sky; put out, it keeps what it has
 ## left. The rules take the one acting as `who` (see WorldActions) and tell what changed through signals: the

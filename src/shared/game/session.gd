@@ -699,6 +699,7 @@ func step_things(delta: float) -> void:
 	ice.step_thin(d, players)
 	territory.step(clock.days(d), players, d, placed)
 	decay.step(clock.days(d), players, d)
+	placed.step_quick(clock.days(d), d, players)
 	_slow_wait += d
 	_slow_days += clock.days(d)
 	if _slow_wait >= SLOW_THINGS:

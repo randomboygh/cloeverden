@@ -59,6 +59,14 @@ var _spoil_days := 0.0
 var _spoil_step := 0.0
 var _spoiled := {}
 var _spoil_walk := Sweep.new(SPOIL_FAR)
+## What is laid into a quick station (Items.quick: a campfire) within QUICK_NEAR cells of a player goes on every
+## QUICK_STEP seconds, not with the chests' spoiling only: a roast is done in twenty. The game days it had so since its
+## chest's last turn of the spoiling (_spoil_since), by its Inventory.
+const QUICK_STEP := 1.0
+const QUICK_NEAR := 16
+var _quick_wait := 0.0
+var _quick_days := 0.0
+var _ahead := {}
 
 
 ## True when a body with its feet at `p` (world units) touches a burning campfire (see
@@ -339,6 +347,26 @@ func step_spoil(days: float, winter: bool, seconds: float, players: Array) -> vo
 			_spoil_since(e, days, rate)
 
 
+## The session's step of the quick stations near `players` over `seconds` of play, `days` of game time (QUICK_STEP).
+func step_quick(days: float, seconds: float, players: Array) -> void:
+	_quick_wait += seconds
+	_quick_days += days
+	if _quick_wait < QUICK_STEP:
+		return
+	var done := {}
+	var reach := Vector2i(QUICK_NEAR, QUICK_NEAR)
+	for who in players:
+		var at := Vector3i((who.position / CELL).floor())
+		for e: Dictionary in near(Vector2i(at.x, at.z) - reach, Vector2i(at.x, at.z) + reach):
+			# An empty one too: what is laid into it next has had none of the time before.
+			if e.items != null and not done.has(e.items) and Items.quick(e.item):
+				done[e.items] = true
+				_ahead[e.items] = float(_ahead.get(e.items, 0.0)) + _quick_days
+				_work_in(e, _quick_days)
+	_quick_wait = 0.0
+	_quick_days = 0.0
+
+
 ## The chests for a walk of the far ones (_spoil_walk): those that have not spoiled yet
 ## count from the step before this one (the chests of a world just read, from its start);
 ## those gone are forgotten.
@@ -347,6 +375,8 @@ func _spoil_list() -> Array:
 	for e: Dictionary in stores:
 		kept[e.items] = _spoiled.get(e.items, _spoil_days - _spoil_step)
 	_spoiled = kept
+	for gone in _ahead.keys().filter(func(items) -> bool: return not kept.has(items)):
+		_ahead.erase(gone)
 	return stores.duplicate()
 
 
@@ -364,15 +394,18 @@ func _spoil_since(e: Dictionary, step: float, rate: float) -> void:
 ## same days whatever the season (as what ferments does), a fire's only while it burns, faster with
 ## bellows blowing into it (Inventory.work); what it makes that no slot is free for lies beside it.
 func _spoil_chest(e: Dictionary, days: float, rate: float) -> void:
+	_work_in(e, maxf(0.0, days - float(_ahead.get(e.items, 0.0))))
+	_ahead.erase(e.items)
+	e.items.spoil(days, rate * keep_rate(e))
+
+
+## The work laid into station `e` goes on `days` of game time (_spoil_chest, step_quick).
+func _work_in(e: Dictionary, days: float) -> void:
 	if not e.items.works.is_empty() and (e.lit or not is_fire(e)):
 		e.items.work(days * blown(e))
-		for s: Array in e.items.take_spilt():
-			var spot := stand_by(e)
-			world.add_drop(s[0], spot, Dice.angle(), Inventory.drop_data(s))
-			drops_changed.emit(WorldData.chunk_key(floori(spot.x / CELL), floori(spot.z / CELL)))
+		lay_beside(e, e.items.take_spilt())
 	if not e.items.finished.is_empty():
 		worked.emit(e)
-	e.items.spoil(days, rate * keep_rate(e))
 
 
 ## The pace what chest `e` holds spoils at, as a share of the full pace of the season:
