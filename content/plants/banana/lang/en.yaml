@@ -2,11 +2,15 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/plants/banana/bundle.yaml
-"[plants.banana.bundle]": "Banana"
+"[plants.banana.bundle]": "Banana and cocoa"
 
 # content/plants/banana/data/bushes.yaml
 "[plants.bushes.banana]": "Banana"
+"[plants.bushes.cocoa]": "Cocoa tree"
 
 # content/plants/banana/data/items.yaml
 "[plants.items.banana]": "Banana"
-"[plants.items.banana_bush]": "Banana plant"
+"[plants.items.banana_bush]": "Banana bush"
+"[plants.items.cocoa_pod]": "Cocoa pod"
+"[plants.items.cocoa_pod.about]": "It grows right on the trunk of a little jungle tree and ripens in summer and autumn. Open it by hand for the beans inside."
+"[plants.items.cocoa_bush]": "Cocoa tree"

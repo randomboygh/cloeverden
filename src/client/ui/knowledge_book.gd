@@ -139,7 +139,7 @@ const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season
 ## Where a thing is found: the kinds of records and the fields that give it (as the
 ## content graph's `gives` links of the world; animals come with their own tab).
 const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
-	"trees": ["seed", "log", "twig", "fruit"], "bushes": ["fruit", "twig", "item"],
+	"trees": ["seed", "log", "twig", "fruit", "sap"], "bushes": ["fruit", "twig", "item"],
 	"plants": ["gives", "finds", "root", "breaks_to"]}
 
 ## How each way from an item to another is told on its card (ContentWays.item_leads), with the name of what

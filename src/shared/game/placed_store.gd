@@ -110,6 +110,10 @@ var nests: Array = []
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
 var ropes: Array = []
+## The cups for sap hung on trunks (an item's `taps`), which their step goes over (Taps).
+var cups: Array = []
+## The balls (an item's `ball`) by their cells: those a walker comes upon are looked up there (Balls).
+var balls := {}
 ## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses and tables alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
@@ -184,6 +188,14 @@ func read_footprints(anew := false) -> void:
 			footprints[kind] = FIRE_BOXES
 			turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
 			sizes[kind] = 2
+			continue
+		if is_soft(rec):
+			# It takes its cell and stops nothing (is_soft); a cup's middle is by the trunk at its back.
+			var by: float = 0.2 if rest_of(id) == ON_TRUNK else 0.0
+			footprints[kind] = [[]]
+			turned[kind] = [[[]], [[]], [[]], [[]]]
+			sizes[kind] = 1
+			middles[kind] = SIDES.map(func(d: Vector3i) -> Vector2: return Vector2(0.5 + d.x * by, 0.5 + d.z * by))
 			continue
 		if rec.get("picture", "") != "":
 			# Drawn as a picture standing on one cell (Props._add_sprite): solid as a post.
@@ -414,8 +426,8 @@ func stand_by(e: Dictionary) -> Vector3:
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
-## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `melt` how far snow has melted,
-## `honey` and `bloom` a beehive's (Hives), `set_day` the game day it was set down on, by which it grows old
+## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `sap` the
+## portions run into a cup hung on a trunk (Taps), `melt` how far snow has melted, `honey` and `bloom` a beehive's (Hives), `set_day` the game day it was set down on, by which it grows old
 ## (WorldData.wear_step_of, as a built cell): today when left out, -1 not known (a save from before it was kept).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
@@ -479,6 +491,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.set_day = more.set_day
 	if rec.get("rain_water", 0.0) > 0.0:
 		e.water = clampf(float(more.get("water", 0.0)), 0.0, rec.rain_water)
+	if int(rec.get("taps", 0)) > 0:
+		e.sap = clampf(float(more.get("sap", 0.0)), 0.0, rec.taps)
 	if rec.get("hive", 0.0) > 0.0:
 		# A beehive's honey not yet a comb and the bloom round it (Hives).
 		e.honey = clampf(float(more.get("honey", 0.0)), 0.0, 1.0)
@@ -907,13 +921,22 @@ func chests_near(p: Vector3, reach: float, who = null) -> Array:
 ## The turn of thing `id` hung on a wall with its north-west cell at `cell` (ON_WALL): `turn`
 ## (facing who set it down) when a cell behind it is solid, else the first turn with a solid
 ## cell behind (SIDES, the back of turn `t` toward SIDES[t]: its front faces away from the
-## wall).
+## wall); of a cup on a trunk (ON_TRUNK) the first with a trunk that gives sap behind.
 func wall_turn(id: String, cell: Vector3i, turn: int) -> int:
+	var on_trunk := rest_of(id) == ON_TRUNK
 	for k in 4:
 		var t := posmod(turn + k, 4)
-		if _behind(id, cell, t).any(func(c: Vector3i) -> bool: return world.is_solid(c.x, c.y, c.z)):
+		if on_trunk:
+			if sap_beside(cell, t) != "":
+				return t
+		elif _behind(id, cell, t).any(func(c: Vector3i) -> bool: return world.is_solid(c.x, c.y, c.z)):
 			return t
 	return turn
+
+
+## The sap of the trunk beside cell `c` on side `side` (PlacedSpots.sap_beside); none in this part.
+func sap_beside(_c: Vector3i, _side: int) -> String:
+	return ""
 
 
 ## The cells right behind the back of thing `id` turned `turn` with its north-west cell at
@@ -1181,6 +1204,10 @@ func _index(e: Dictionary) -> void:
 		snows.append(e)
 	if e.has("rope"):
 		ropes.append(e)
+	if is_cup(e):
+		cups.append(e)
+	if is_ball(e):
+		balls[e.cell] = e
 
 
 ## Takes thing or light `e` out of the index.
@@ -1192,8 +1219,10 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups]:
 		_drop(list, e)
+	if is_same(balls.get(e.cell), e):
+		balls.erase(e.cell)
 	for role: String in _role_chunks:
 		if _role_chunks[role].has(chunk):
 			_take_from(_role_chunks[role], chunk, e)
@@ -1218,6 +1247,8 @@ func _reindex() -> void:
 	nests = []
 	tables = []
 	ropes = []
+	cups = []
+	balls = {}
 	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
 	for e: Dictionary in things + lights:
 		_index(e)

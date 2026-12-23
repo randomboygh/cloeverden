@@ -17,8 +17,10 @@ plan/optimization_audit.md, queue row 5): each look of a volume.yaml (export_p3d
 Run from the repo root after export_p3d.py and export_bush.py (which write volume.yaml without it):
     python3 tools/art/trees/src/order_crowns.py [key,...]       (all trees and bushes by default)
 Run again it changes nothing; view_trees_test checks every look is so (_test_crowns_ordered)."""
-import sys, re, glob, base64
+import sys, os, re, base64
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import where
 
 FIELDS = ('pos', 'nrm', 'uv', 'custom')
 WIDTHS = (3, 3, 2, 4)
@@ -133,7 +135,7 @@ def order(f, mods, bush):
 def run(path):
     """Lays out every look of volume.yaml `path`; how many looks changed."""
     lines = open(path).read().split('\n')
-    bush = '/bush/' in path
+    bush = '/bush' in path
     head = {}
     for ln in lines:
         m = HEAD.match(ln)
@@ -179,10 +181,7 @@ def run(path):
 
 def main():
     keys = sys.argv[1].split(',') if len(sys.argv) > 1 else None
-    for path in sorted(glob.glob('content/plants/*/tree/volume.yaml') + glob.glob('content/plants/*/bush/volume.yaml')):
-        key = path.split('/')[2]
-        if keys and key not in keys:
-            continue
+    for _, path in where.volumes(keys):
         print('%s: %d fields laid out anew' % (path, run(path)))
 
 

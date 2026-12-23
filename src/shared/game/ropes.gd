@@ -167,3 +167,4 @@ static func fall_loose(placed) -> void:
 		while y > 1 and y > c.y - 64 and not w.is_solid(c.x, y - 1, c.z):
 			y -= 1
 		w.add_drop(e.item, Vector3(c.x + 0.5, y, c.z + 0.5) * CELL, 0.0)
+		placed.drops_changed.emit(WorldData.chunk_key(c.x, c.z))

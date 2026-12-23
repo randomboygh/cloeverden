@@ -2,10 +2,24 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/plants/ceiba/bundle.yaml
-"[plants.ceiba.bundle]": "Ceiba"
+"[plants.ceiba.bundle]": "Jungle trees"
 
 # content/plants/ceiba/data/items.yaml
 "[plants.items.ceiba_pod]": "Ceiba pod"
+"[plants.items.ceiba_pod.about]": "Opened by hand, it gives white fluff for feather beds, pillows and vests. Planted, it grows into a ceiba."
+"[plants.items.hevea_seed]": "Rubber tree seed"
+"[plants.items.mahogany_seed]": "Mahogany seed"
+"[plants.items.kapok]": "Kapok"
+"[plants.items.kapok.about]": "Light white fluff from the pod of a ceiba. It does not soak up water, and it floats: feather beds, pillows and swimming vests are stuffed with it."
+"[plants.items.latex]": "Rubber tree sap"
+"[plants.items.latex.about]": "Thick and white. Smoke it over a fire, and it turns into rubber."
+"[plants.items.mahogany_log]": "Mahogany log"
+"[plants.items.mahogany_log.about]": "A heavy log of red wood. At the workbench it is sawn into red planks."
+
+# content/plants/ceiba/data/recipes.yaml
+"[plants.recipes.kapok]": "Kapok"
 
 # content/plants/ceiba/data/trees.yaml
 "[plants.trees.ceiba]": "Ceiba"
+"[plants.trees.hevea]": "Rubber tree"
+"[plants.trees.mahogany]": "Mahogany"
