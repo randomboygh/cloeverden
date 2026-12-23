@@ -246,7 +246,7 @@ var _card: CardViewer
 var _fire_lit := false
 ## The figure a case has walking round the player (BenchWalker, `walker`), null when none.
 var _walker: RefCounted = null
-## The birds of the yard a case has round the player (BenchFlock, `flock`), null when none.
+## The animals of the yard a case has round the player (BenchFlock, `flock`), null when none.
 var _flock: RefCounted = null
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
@@ -825,7 +825,7 @@ func _apply(c: Dictionary) -> bool:
 	if c.get("walker", false):
 		_walker = BenchWalker.make(game)
 	if c.has("flock"):
-		_flock = BenchFlock.make(game, c.flock)
+		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", "lays"))
 	if c.get("moving_lit", false):
 		PixelView.moving_lit = true
 		_relight()

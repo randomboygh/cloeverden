@@ -165,9 +165,9 @@ func run() -> void:
 	_test_bench_freezes()
 
 
-## The most lines the menu's own scene may compile (some 24 600 of the game's 170 000): each thousand is 0.05 s of a
-## computer's start and several times that of a phone's.
-const START_LINES := 27000
+## The most lines the menu's own scene may compile (some 27 000 of the game's 215 000): each thousand is 0.05 s of a
+## computer's start and several times that of a phone's. The schema of the content grows with each new field.
+const START_LINES := 28000
 
 
 ## The menu's own scene (start.gd) is up before the rest of the game's scripts are compiled: what it loads stays small, a
@@ -546,7 +546,9 @@ func _test_bench_kinds() -> void:
 		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
-	_check(nn.has("novelties, day: a yard of 24 hens"), "and a yard of hens among them")
+	_check(nn.has("novelties, day: a yard of 24 hens") and nn.has("novelties, day: a yard of 24 sheep"), "and a yard of hens and one of sheep among them")
+	var listed: Array = Benchmark.BenchLand.plan().novelties.things
+	_check(kinds_of.size() == listed.size(), "every thing of the novelties' list has a place in their rows: %d of %d" % [kinds_of.size(), listed.size()])
 	# The base timed again every few cases set against it, at its place by day.
 	var agains := all.filter(func(c: Dictionary) -> bool: return c.group == "base")
 	var longest := 0

@@ -4469,6 +4469,10 @@ func _yard_by_tap(main: Node) -> void:
 	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
 	if flock != null:
 		flock.drop()
+	flock = BenchFlock.make(main, 24, "bears_days")
+	_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == "animals:sheep", "24 sheep for it too")
+	if flock != null:
+		flock.drop()
 	_check(life.animals.size() == before, "and none of them left after it")
 	bag.from_dict(kept)
 	bag.changed.emit()

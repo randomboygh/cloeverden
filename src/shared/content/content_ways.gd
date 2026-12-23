@@ -89,8 +89,8 @@ var leads := {}
 ## The one kept for the game while the loaded set is the same (see shared).
 static var _shared: RefCounted = null
 static var _shared_of: Dictionary = {}
-## Item key -> [link, key of the record that uses it] for each link of USED_BY and an
-## animal's food (`feeds_on`).
+## Item key -> [link, key of the record that uses it] for each link of USED_BY, a group of a recipe's `any` it is one
+## of, and an animal's food (`feeds_on`).
 var uses := {}
 ## Records of the set by key ("items/resources:log"), "placed/" keys by their item's.
 var records := {}
@@ -254,6 +254,13 @@ func _item_ways() -> void:
 	for id: String in Items.IDS:
 		if int(Items.get_item(id).get("pins", 0)) > 0:
 			cases.append("placed/" + id)
+	# Each item of a group a recipe takes any of (`any`) is of use to it.
+	for r: Dictionary in Content.records("recipes"):
+		for g: String in r.any:
+			for id: String in Items.in_group(g):
+				if not uses.has("items/" + id):
+					uses["items/" + id] = []
+				uses["items/" + id].append(["consumes", "recipes/" + r.id])
 	for id: String in Items.IDS:
 		var item := Items.get_item(id)
 		# Its use: pinned in a case on a wall (an item with `pins`, Placed.tap_pin).
