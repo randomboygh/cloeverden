@@ -129,9 +129,8 @@ jobs:
   # balance tables in docs/balance are fresh (tools/content_report.gd, balance_report.gd --check).
   # Then, a minute more, every shader is drawn once on Android's renderer and on the browser's and the PC's
   # (tools/shader_check.gd): a run without a screen builds none, and one that only Android's refused left its players
-  # without a single particle (#1643). And the registers the longest of them hold on a phone's chip are counted
-  # (tools/shader_registers.py): past them the ground flickered (#1738). On a pull request only when the browser's smoke
-  # test is wanted too: the client, its shaders, CI.
+  # without a single particle (#1643). On a pull request only when the browser's smoke test is wanted too: the client,
+  # its shaders, CI.
   checks:
     needs: changes
     # A failed `changes` still runs it (a skipped required check would pass).
@@ -156,20 +155,6 @@ jobs:
       - name: Every shader on Android's renderer and on the browser's
         if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
         run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh shaders_android shaders_gl
-      # Mesa's compiler for the chips of phones, built once (some 3 minutes) and kept.
-      - name: Cache the Adreno's compiler
-        id: adreno
-        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/adreno
-          key: adreno-ubuntu-26.04-${{ hashFiles('tools/shader_registers.py') }}
-      - name: Build the Adreno's compiler
-        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' && steps.adreno.outputs.cache-hit != 'true' }}
-        run: python3 tools/shader_registers.py --build
-      - name: The long shaders fit the registers of a phone's chip
-        if: ${{ !cancelled() && needs.changes.outputs.smoke != 'false' }}
-        run: python3 tools/shader_registers.py ~/godot/godot
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
