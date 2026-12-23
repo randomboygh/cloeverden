@@ -118,6 +118,8 @@ const RAMPS := {
 	"fur": ["#2a2018", "#584838", "#80705c", "#a89880", "#d4c6ac"],
 	"hide": ["#3a2014", "#7a4c2c", "#a8744a", "#cc9e6c", "#ecd0a0"],
 	"wool": ["#3e3628", "#857a64", "#b5aa92", "#d9cfba", "#f4eee0"],
+	# What is knitted of it: greyer and a shade deeper, as on the figure the sun would melt the wool's own tones into the skin.
+	"knit": ["#38322a", "#6f665c", "#a0968a", "#d0c8ba", "#f0eae0"],
 	# River sand washed in a gold pan (tools/gold_pan): wet, grey-ochre.
 	"riversand": ["#3a3224", "#6a5c44", "#93836a", "#b8a988", "#dcd0b0"],
 	"soil": ["#2e1c12", "#4a3020", "#6a4a30", "#8c6a46", "#b08e64"],

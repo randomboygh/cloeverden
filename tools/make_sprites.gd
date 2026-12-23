@@ -81,11 +81,11 @@ const WORN := {
 	"fur_coat": ["coat", "b48a5a", "9a7448", "6b4a2f"],
 	"leather_trousers": ["trousers", "e09a5a", "c0703a", "8a4e28"],
 	"fur_boots": ["tall_boots", "b48a5a", "9a7448", "6b4a2f"],
-	"wool_sweater": ["sweater", "e6dcc6", "c4b69a", "92836a", "8a573a", "64392a"],
-	"wool_sweater_sleeves": ["sleeves", "e6dcc6", "c4b69a", "92836a", "8a573a", "64392a"],
-	"wool_hat": ["knit_hat", "e6dcc6", "c4b69a", "92836a", "8a573a", "64392a"],
-	"wool_scarf": ["scarf", "e6dcc6", "c4b69a", "92836a", "8a573a", "64392a"],
-	"felt_boots": ["felt_boots", "b9b2a6", "928b80", "6a645c"],
+	"wool_sweater": ["sweater", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_sweater_sleeves": ["sleeves", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_hat": ["knit_hat", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_scarf": ["scarf", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"felt_boots": ["felt_boots", "b4b4b8", "8a8a92", "5c5c66"],
 }
 
 ## Tools and their work.

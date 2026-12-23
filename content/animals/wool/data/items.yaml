@@ -48,7 +48,7 @@
   icon: wool_sweater
   wear_on: body
   look: wool_sweater
-  cloth: ["#e6dcc6", "#c4b69a", "#92836a"]
+  cloth: ["#d0c8ba", "#a0968a", "#6f665c"]
   warmth: 9
 - id: wool_hat
   title: "[animals.items.wool_hat]"
@@ -59,7 +59,7 @@
   icon: wool_hat
   wear_on: head
   look: wool_hat
-  cloth: ["#e6dcc6", "#c4b69a", "#92836a"]
+  cloth: ["#d0c8ba", "#a0968a", "#6f665c"]
   warmth: 5
 - id: wool_scarf
   title: "[animals.items.wool_scarf]"
@@ -70,7 +70,7 @@
   icon: wool_scarf
   wear_on: neck
   look: wool_scarf
-  cloth: ["#e6dcc6", "#c4b69a", "#92836a"]
+  cloth: ["#d0c8ba", "#a0968a", "#6f665c"]
   warmth: 3
 - id: felt_boots
   title: "[animals.items.felt_boots]"
@@ -81,5 +81,5 @@
   icon: felt_boots
   wear_on: feet
   look: felt_boots
-  cloth: ["#b9b2a6", "#928b80", "#6a645c"]
+  cloth: ["#b4b4b8", "#8a8a92", "#5c5c66"]
   warmth: 7

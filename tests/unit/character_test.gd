@@ -2205,6 +2205,20 @@ func _test_dyed() -> void:
 	var old := Inventory.new(2)
 	old.from_dict({"slots": [[shirt, 1, 0, null, 0, "plants:no_such_dye"], ["resources:branch", 1, 0, null, 0, dye]]})
 	_check(Inventory.dye_of(old.slots[0]) == "" and Inventory.dye_of(old.slots[1]) == "", "a dye there is not, or a thing not dyed, shows no dye")
+	# The picture in the bag takes the dye by the cloth's own tones (ItemIcons.dyed).
+	var plain: Array[String] = []
+	for id: String in Items.BY_ID:
+		if not Items.dyeable(id):
+			continue
+		var item := Items.get_item(id)
+		var img := Image.load_from_file(ProjectSettings.globalize_path(Content.asset(item, "icons/%s.png" % item.icon)))
+		var shown := {}
+		for y in img.get_height():
+			for x in img.get_width():
+				shown[img.get_pixel(x, y).to_html(false)] = true
+		if not Items.cloth(id).all(func(c: Color) -> bool: return shown.has(c.to_html(false))):
+			plain.append(id)
+	_check(plain.is_empty(), "the icon of a thing that can be dyed is drawn in the tones of its cloth: %s" % [plain])
 
 
 ## The tests' light fake of the one acting (test_case.gd's Who) follows the real character:
