@@ -51,6 +51,8 @@ func _init(s, tree_root: Node = null) -> void:
 		# The rules step 20 times a second whatever the frame rate (optimization row 22).
 		runner.tick = Runner.LOCAL_TICK
 		tree_root.add_child(runner)
+		# Nobody to keep the land from: as many claims as the player likes (Territory.most_claims).
+		s.rules.territory_claims = 0
 		real_weather = RealWeather.new()
 		real_weather.clock = s.clock
 		runner.add_child(real_weather)

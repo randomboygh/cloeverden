@@ -62,6 +62,10 @@ const MARKS := {
 	"host/settings/what_is_lost": ["new", "2026-12-22"],
 	"settings/game/what_is_lost": ["new", "2026-12-22"],
 	"station/lay": ["changed", "2026-12-23"],
+	"land/state": ["new", "2026-12-23"],
+	"host/settings/home_lasts": ["new", "2026-12-23"],
+	"host/settings/posts_at_first": ["new", "2026-12-23"],
+	"host/settings/post_per_levels": ["new", "2026-12-23"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

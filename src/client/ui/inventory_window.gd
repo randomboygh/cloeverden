@@ -966,6 +966,7 @@ func shape(screen: Vector2) -> void:
 	# and every page fills it.
 	box.custom_minimum_size.x = craft.custom_minimum_size.x
 	land_page.custom_minimum_size.x = craft.custom_minimum_size.x
+	land_page.set_side(side)
 	team_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	_body.vertical = not side
 	_details_width = side_w if side else _width(slot)
@@ -1595,6 +1596,8 @@ func _refresh_now() -> void:
 	refresh_state()
 	Kit.dot(_craft_tab, craft.any_new())
 	NewsMarks.paint(_bag_tab, "bag", "dot")
+	# Another's land shows nothing of what is new about one's own.
+	NewsMarks.paint(_land_tab, "land" if game.land.own(game.land.here()) else "nothing", "dot")
 	# The craft tab refreshes itself (see CraftPanel.refresh).
 	if not _bottom.visible:
 		return
@@ -2128,12 +2131,12 @@ func _make_chest_grids() -> void:
 func _chest_line(e: Dictionary) -> Dictionary:
 	var rec: Dictionary = Items.get_item(e.item)
 	var kind: String = rec.get("prop", "none")
-	if not UiStyle.ICONS.has(kind):
+	if not UiStyle.has_icon(kind):
 		kind = rec.get("icon", "none")
 	# A raft's or boat's cargo (or one in the bag): a boat under sail.
 	if e.has("vessel") or int(rec.get("cargo", 0)) > 0:
 		kind = "boat"
-	if not UiStyle.ICONS.has(kind):
+	if not UiStyle.has_icon(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
 	# A chest made by hand names its maker (Marks).
 	var title := Lang.t(Items.title(e.item))

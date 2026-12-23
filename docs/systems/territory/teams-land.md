@@ -119,8 +119,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,
   `prop: post`); campfires and stations — no. `Placed.put_from_bag` asks `Territory.can_claim` (not on
-  another's land, not in a server's peaceful circle round the start, [respawn-pvp.md](respawn-pvp.md), there is a free
-  plot) and after placing — `add_claim`. Such a thing is not a station
+  another's land, not in a server's peaceful circle round the start, [respawn-pvp.md](respawn-pvp.md), one more claim
+  is allowed, there is a free plot) and after placing — `add_claim`. Such a thing is not a station
   (`Items.is_station`). A thin post casts no shadow from the sun (`Props.THIN_PROPS`): it is thinner than a
   texel of the shadow map, it gave a wide slab.
 - `src/shared/game/territory.gd` (`Session.territory`) — claims (`claims`: the centre — the post's cell, who
@@ -131,7 +131,11 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   central one, if the rest stay connected with the centre. The budget (`budget`): `territory_start` (64) +
   `territory_per_level` (8) for each level of all the player's skills (decision 39; `skilled` —
   `SkillSet.total`, updated by `step` from `Session.step_things`; the days lived `played` are only counted);
-  for a team — the budget of the biggest member and half of each other. The post removed (`Placed.removed`) —
+  for a team — the budget of the biggest member and half of each other. How many claims one may hold
+  (`most_claims`, `claims_of`; decision 245: a newcomer could scatter 64 posts over the land): `Rules.territory_claims`
+  (3) + one for each `territory_claim_levels` (10) levels of their skills, each player their own, a team adds nothing;
+  a post on land already painted counts too. Those over the limit in a world older than it stay. A rule of 0 is no
+  limit; in single player there is none (`LocalHost._init`). The post removed (`Placed.removed`) —
   the claim goes with all its plots. The numbers are in `Rules`. Stored in the server's `world.json` and in
   the single-player save (`to_dict` / `from_dict`). `from_dict` sends `claims_changed` and `squares_changed`
   again: in single player the player enters before the save is read (`SaveGame.restore_world`), and without this their
@@ -140,10 +144,14 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   post's plot stays.
 - The protocol: the request `land_paint` [plot, paint?]; the events `claims` [[[number, centre, who, name]…]]
   (the name — of the team, otherwise of the placer), `squares` [[[plot, claim (0 — nobody's)]…], all?] and
-  `land` [taken, can] (`PlayerLink` sends at login and on a change; over a socket a stranger's land only with its chunk,
-  `src/server/known_land.gd`).
-- The client: `src/client/game/land.gd` (`game.land`: a copy of `Territory`, the count, the marking mode
-  `painting`, the signal `entered` on moving into another claim). `src/client/view/land_view.gd` with
+  `land` [taken, can, claims set, claims allowed (0: no limit), the hours a home of theirs is guarded, [[claim, the
+  hours it is guarded, the numbers of those whose home it is]…] of their own and the team's claims]
+  (`Territory.view_for`, protocol 30; the home — [respawn-pvp.md](respawn-pvp.md); nobody else is told how long a claim
+  is left to itself). `PlayerLink` sends them at login and on a change; over a socket a stranger's land only with its
+  chunk, `src/server/known_land.gd`.
+- The client: `src/client/game/land.gd` (`game.land`: a copy of `Territory`, the counts, the guard of each claim
+  (`hours_of`, `dwellers`) and the player's `home`, the marking mode `painting`, the signals `entered` on moving into
+  another claim and `settled` when a bed just set down has made the land underfoot their home). `src/client/view/land_view.gd` with
   `shaders/land.gdshader` draws the border lines along the plots' edges around the player (one's own land —
   `UiStyle.TEAM`, another's — red; in marking also the grid of one's own plots). Marking is turned on and off
   by a tap on one's own boundary post or its first square (`Land.tap_post`, `toggle_painting`; a post just

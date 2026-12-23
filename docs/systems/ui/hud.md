@@ -164,7 +164,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
   grid under a strip (`FoldStrip`, [kit.md](kit.md); `_chest_line`, insets `CHEST_GAP`) with a schematic picture of
-  the storage: the `UiStyle.ICONS` entry named by its `prop` (a cupboard, a hive,
+  the storage: the interface's icon (`UiStyle.has_icon`) named by its `prop` (a cupboard, a hive,
   a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
   a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it (`_folded`, while the
   game runs; the bag's own slots have such a strip too once a storage is under them; a search looks into the folded

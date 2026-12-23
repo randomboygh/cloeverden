@@ -16,8 +16,6 @@ extends "res://src/client/ui/kit/window.gd"
 ## HUD at its place and scale (KitScreen), and its panels leave the place of death in
 ## sight (`place`). `game` is the Main node.
 
-## The languages whose nouns go with numbers in three forms, as Russian's do.
-const SLAVIC := ["ru", "uk", "pl"]
 ## The languages that write a decimal comma.
 const COMMA := ["ru", "uk", "pl", "de", "fr", "es", "pt", "it", "tr"]
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -296,7 +294,7 @@ static func _grave_cause(cause: String) -> String:
 ## «2 суток», «1 сутки», «5 суток» for `days` game days.
 static func _days_text(days: float) -> String:
 	var n := maxi(1, roundi(days))
-	return "%d %s" % [n, _plural(n, ["[day_1]", "[day_2]", "[day_5]"])]
+	return "%d %s" % [n, Lang.t(Lang.counted(n, ["[day_1]", "[day_2]", "[day_5]"]))]
 
 
 ## Puts the death of the character on the screen.
@@ -404,20 +402,7 @@ static func _value(name: String, v: float, forms: Array) -> String:
 			var km := Lang.f("[km]", [v / 1000.0])
 			return (km.replace(".", ",") if Lang.code in COMMA else km) if v >= 1000.0 else Lang.f("[m]", [roundi(v)])
 	var n := roundi(v)
-	return "%d %s" % [n, _plural(n, forms)]
-
-
-## The form of a noun in `forms` (one, two, five, written in Russian) that goes with the
-## number `n`, in the language in use: three forms as in Russian where the language
-## counts that way (SLAVIC), else one and many (the first and the last).
-static func _plural(n: int, forms: Array) -> String:
-	if not Lang.code in SLAVIC and Lang.code != "":
-		return Lang.t(forms[0] if n == 1 else forms[2])
-	if n % 10 == 1 and n % 100 != 11:
-		return Lang.t(forms[0])
-	if n % 10 >= 2 and n % 10 <= 4 and (n % 100 < 10 or n % 100 >= 20):
-		return Lang.t(forms[1])
-	return Lang.t(forms[2])
+	return "%d %s" % [n, Lang.t(Lang.counted(n, forms))]
 
 
 ## `d` game days as "2 дн 5 ч", "5 ч 20 мин" or "40 мин".

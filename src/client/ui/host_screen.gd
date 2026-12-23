@@ -97,6 +97,11 @@ const TERRITORY_RADIUS := [8, 12, 16, 24, 32, 48]
 const TERRITORY_LEVELS := [2, 4, 8, 16]
 const ABANDON_HOURS := [24.0, 48.0, 72.0, 120.0, 168.0]
 const DECAY_HOURS := [6.0, 12.0, 24.0, 48.0]
+## The most days a home is guarded for (0: as any land), the claims a newcomer may set (0: no limit) and the skill
+## levels that give one more (0: none).
+const HOME_DAYS := [0, 7, 14, 30, 60]
+const CLAIMS := [0, 1, 2, 3, 5, 10]
+const CLAIM_LEVELS := [0, 5, 10, 20, 30]
 ## Game days a stage of building decay takes (Rules.building_decay_days).
 const BUILDING_DECAY_DAYS := [3.0, 5.0, 10.0, 20.0, 40.0]
 const DECAY_MODES := ["rights", "radius", "both"]
@@ -105,8 +110,8 @@ const DAY_LENGTH := Clock.DAY_LENGTH
 ## The rules (Rules.to_dict keys) the tab «Настройки» sets.
 const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newcomer_minutes", "fight_tag",
 	"peace_radius", "revive_shield", "duels", "territory_start", "territory_per_level", "territory_radius", "territory_levels",
-	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "building_decay", "building_decay_days",
-	"death_loss"]
+	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "territory_home_days", "territory_claims",
+	"territory_claim_levels", "building_decay", "building_decay_days", "death_loss"]
 
 ## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
@@ -403,6 +408,10 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_pick(page, rows, "[decay_step]", "territory_decay_hours", DECAY_HOURS, _hours)
 	_pick(page, rows, "[decay]", "territory_decay", DECAY_MODES, func(m: String) -> String: return DECAY_TITLES[DECAY_MODES.find(m)])
 	page.add_child(Kit.note("[starting_land_is_a_new]"))
+	_pick(page, rows, "[home_lasts]", "territory_home_days", HOME_DAYS, _or_none.bind("[up_to_real_days]", "[as_any_land]"))
+	_pick(page, rows, "[posts_at_first]", "territory_claims", CLAIMS, _or_none.bind("[n_for_a_newcomer]", "[without_limit]"))
+	_pick(page, rows, "[post_per_levels]", "territory_claim_levels", CLAIM_LEVELS, _or_none.bind("[per_skill_levels]", "[no_n2]"))
+	page.add_child(Kit.note("[home_and_posts_about]"))
 	_check(page, "[building_decay]", "building_decay", "[buildings_nobody_tends_crack]")
 	_pick(page, rows, "[building_decay_stage]", "building_decay_days", BUILDING_DECAY_DAYS, _days)
 	var defaults := Kit.button("[defaults]", Callable(), WIDTH, ROW_H + 4)
@@ -544,8 +553,9 @@ func _pick(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String, 
 		list.append(now)
 		if not now is String:
 			list.sort()
-	rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
+	var row := rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
 		func(i: int) -> void: _put(key, list[i]), {"stop": true})
+	row.set_meta("news_id", "host/settings/" + caption.trim_prefix("[").trim_suffix("]"))
 
 
 ## Where `v` is in `list`, numbers compared as numbers (the file gives 40.0 for 40).
@@ -662,6 +672,11 @@ static func _days(n: Variant) -> String:
 static func _hours(n: Variant) -> String:
 	var h := roundi(float(n))
 	return Lang.f("[h]", [h])
+
+
+## `n` in the words of `line` (a line with a number), `none` for 0.
+static func _or_none(n: Variant, line: String, none: String) -> String:
+	return Lang.f(line, [int(n)]) if int(n) > 0 else none
 
 
 ## A row with `caption` on its left, on `page`.
