@@ -189,10 +189,11 @@ func going() -> bool:
 	return not _rest
 
 
-## A tap: on to the burst, then to the card at rest.
+## A tap: on to the burst, then to the card at rest. Either comes with the very next frame, however short (the engine
+## counts one as a microsecond at least).
 func hurry() -> void:
 	if _t < _burst_at:
-		_t = _burst_at - 1e-4
+		_t = _burst_at - 1e-7
 	else:
 		stage.arrive()
 
