@@ -526,8 +526,9 @@ func _rays(n: int, far: float, at: float, wide: float, bright: float, tone: int)
 		var w := wide * (1.0 + 0.6 * sin(i * 1.9 + _t * 1.1))
 		var long := far * (0.8 + 0.2 * sin(i * 5.3 + _t * 0.7))
 		var c := _hue(i, tone)
-		_behind.canvas.draw_polygon(PackedVector2Array([m, m + Vector2.from_angle(a - w) * long, m + Vector2.from_angle(a + w) * long]),
-			PackedColorArray([Color(c, minf(bright, 1.0)), Color(c, 0.0), Color(c, 0.0)]))
+		# (A triangle as it is: as a polygon the engine cuts it up first, and tells of an error when it is hardly a pixel long.)
+		_behind.canvas.draw_primitive(PackedVector2Array([m, m + Vector2.from_angle(a - w) * long, m + Vector2.from_angle(a + w) * long]),
+			PackedColorArray([Color(c, minf(bright, 1.0)), Color(c, 0.0), Color(c, 0.0)]), PackedVector2Array())
 
 
 ## A round light in the middle, `r` large, in steps.

@@ -2788,6 +2788,15 @@ func _album_by_hand(main: Node) -> void:
 	var show: Control = hud.card_window
 	_check(show != null and show.visible and show._making != null and show._making.going(), "and how it is put together, on the whole screen")
 	if show != null:
+		# Its first moments, held one by one: the rays behind the card are hardly a pixel long yet.
+		var errors := _errors.engine
+		show._making.set_process(false)
+		for ms in 16:
+			show._making._t = 0.001 * ms
+			show._making._behind.paint()
+			await _frames(1)
+		show._making.set_process(true)
+		_check(_errors.engine == errors, "the engine draws how it begins without an error (%d)" % [_errors.engine - errors])
 		show._making.hurry()
 		await _frames(2)
 		show._making.hurry()
