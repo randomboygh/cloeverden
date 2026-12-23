@@ -101,9 +101,16 @@ var _night_at := -1.0
 func tended(who, dir := Vector2.ZERO):
 	if wildlife == null:
 		return null
-	var a = wildlife.in_front(who.position, Vector2(who.facing_step()) if dir == Vector2.ZERO else dir, TEND_REACH)
+	var way := Vector2(who.facing_step()) if dir == Vector2.ZERO else dir
+	var a = wildlife.in_front(who.position, way, TEND_REACH)
 	if a == null:
 		return null
+	if by_hand(who, a) == "":
+		# In a flock the one what is held is for goes before a nearer one.
+		var other = wildlife.in_front(who.position, way, TEND_REACH, wildlife.STRIKE_CONE, false, func(b) -> bool:
+			return by_hand(who, b) != "" and (b.owner < 0 or keeps(who, b) or _let_tend(who, b)))
+		if other != null:
+			return other
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if spec.tame_food.is_empty():
 		return null
@@ -131,16 +138,22 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 	var a = tended(who, dir)
 	if a == null:
 		return ""
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	if who.held() in spec.tame_food:
-		return "feed"
-	if Tools.shears(Items.get_item(who.held())) and wool_ready(a):
-		return "shear"
+	var kind := by_hand(who, a)
+	if kind != "":
+		return kind
 	if Tools.weapon(who.held()).is_empty():
 		if _to_stroke(a):
 			return "stroke"
 		return ("follow" if _waits(a) else "stay") if keeps(who, a) else ""
 	return ""
+
+
+## What the thing in the hand of `who` does to animal `a`: "feed" (its food), "shear" (shears or a knife at the wool it has
+## grown), "" for nothing.
+func by_hand(who, a) -> String:
+	if who.held() in AiRules.SPECIES[a.kind].tame_food:
+		return "feed"
+	return "shear" if Tools.shears(Items.get_item(who.held())) and wool_ready(a) else ""
 
 
 ## Whether tame animal `a` stays where it was told to (else it follows).
@@ -165,9 +178,11 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 	var kind := tend_kind(who, dir)
 	if kind == "release":
 		return release(who)
-	if kind == "":
-		return {}
-	var a = tended(who, dir)
+	return _tend(who, tended(who, dir), kind) if kind != "" else {}
+
+
+## `who` does `kind` (see tend_kind) to animal `a`: the swing done, {} for nothing.
+func _tend(who, a, kind: String) -> Dictionary:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	# One's own is one's own on any land; a wild one on another's is fed only as they let.
 	if a.owner < 0 and not _may(who, _cell_at(a.pos), "animals"):
@@ -220,9 +235,9 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 
 
 ## What may be asked of a tame animal by its number (ask; the card over a tap on it, Protocol.TEND), and how
-## near (world units over the ground, past its body) it must be: stroked or taken up by the hand, called or
-## told to stay by the voice.
-const ASKS := {"stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH}
+## near (world units over the ground, past its body) it must be: given what the hand holds or shorn with it (by_hand;
+## a tap on it, a wild one too), stroked or taken up by the hand, called or told to stay by the voice.
+const ASKS := {"hand": TEND_REACH, "stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH}
 const TOUCH_REACH := 2.0
 const VOICE_REACH := 12.0
 ## How near its owner (world units over the ground) an animal that follows is with them: a second whistle leaves it
@@ -230,22 +245,25 @@ const VOICE_REACH := 12.0
 const HERE := 6.0
 
 
-## `who` asks `what` (one of ASKS) of tame animal `id`: to be stroked (whoever may look after it, once in
-## Yard.STROKED_DAYS), to stay or to follow, to go into the bag alive as its species' `trapped` item (its
-## owner's team). The swing done, {} for nothing, said why.
+## `who` asks `what` (one of ASKS) of tame animal `id`: to be stroked or tended with what they hold (whoever may look
+## after it; stroked once in Yard.STROKED_DAYS), to stay or to follow, to go into the bag alive as its species' `trapped`
+## item (its owner's team). The swing done, {} for nothing, said why.
 func ask(who, id: int, what: String) -> Dictionary:
 	var a = wildlife.by_id(id) if wildlife != null else null
-	if a == null or not ASKS.has(what) or who.is_dead() or not Yard.tended(a):
+	if a == null or not ASKS.has(what) or who.is_dead() or not (Yard.tended(a) or what == "hand" and a.owner < 0 and not a.aloft()):
 		return {}
 	var off: float = Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length() - a.radius
 	if off > ASKS[what] or absf(a.pos.y - who.position.y) > maxf(1.5, off):
 		who.nag("tend", "[too_far]")
 		return {}
-	if not keeps(who, a) and not (what == "stroke" and _let_tend(who, a)):
+	if a.owner >= 0 and not keeps(who, a) and not (what in ["stroke", "hand"] and _let_tend(who, a)):
 		who.nag("tend", "[another_players_animal]")
 		return {}
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	match what:
+		"hand":
+			var kind := by_hand(who, a)
+			return _tend(who, a, kind) if kind != "" else {}
 		"stroke":
 			if not _to_stroke(a):
 				return {}

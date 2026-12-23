@@ -232,12 +232,13 @@ func take_step(args: Array) -> void:
 ## the reach of a blow, the one ahead; no layout of the land, as before the copy was asked.
 const STRIKE_REACH := Wildlife.STRIKE_REACH
 const STRIKE_CLOSE := Wildlife.STRIKE_CLOSE
+const STRIKE_CONE := Wildlife.STRIKE_CONE
 var gen = null
 
 
 ## The animal in front of `at` toward `dir` (Wildlife.in_front), or null.
-func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := Wildlife.STRIKE_CONE, shot := false) -> Animal:
-	return Wildlife.ahead(animals, at, dir, reach, cone, shot)
+func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_CONE, shot := false, only := Callable()) -> Animal:
+	return Wildlife.ahead(animals, at, dir, reach, cone, shot, only)
 
 
 ## The animal numbered `id`, or null.

@@ -930,9 +930,12 @@ func _test_requests_tame() -> void:
 	hare.rough = true
 	hare.brood = Vector3i(1, 2, 3)
 	hare.brooded = 1.0
+	var roost: String = AiRules.SPECIES["animals:rabbit"].roost
+	AiRules.SPECIES["animals:rabbit"].roost = "coop"
 	s.yard.tell(hare)
 	host.link._tames_sent = -1.0
 	host.flush(net)
+	AiRules.SPECIES["animals:rabbit"].roost = roost
 	_check(mine.wants == "roof" and mine.broods == 5, "that it slept in the open, and how far its eggs are")
 	wild.take_tame([hare.id, 5, "x", true, [1, 2, 3, 4, 5, 6, 7]])
 	wild.take_tame([hare.id, 5, "x", true, [1, 2, "", true, 5, -1]])
@@ -950,6 +953,16 @@ func _test_requests_tend() -> void:
 	hare.food = 0.4
 	_check(net.request(Protocol.TEND, [hare.id, "stroke"]).value.has("swing") and s.yard.pace_of(hare) > 1.0, "stroked through the server")
 	_check(net.request(Protocol.TEND, [hare.id, "stroke"]).value == {}, "once a day")
+	var food: String = AiRules.SPECIES["animals:rabbit"].tame_food[0]
+	var held: Array = a.hands.duplicate()
+	a.inventory.add(food, 1)
+	a.hands = [food, ""]
+	a.active = 0
+	_check(net.request(Protocol.TEND, [hare.id, "hand"]).value.has("swing") and hare.food > 0.4 and a.inventory.count(food) == 0, "fed with what the hand holds")
+	a.hands = ["", ""]
+	_check(net.request(Protocol.TEND, [hare.id, "hand"]).value == {}, "with nothing in it nothing is given")
+	a.hands = held
+	hare.food = 0.4
 	hare.pos = at + Vector3(6.0, 0.0, 0.0)
 	_check(net.request(Protocol.TEND, [hare.id, "stay"]).value.has("swing") and hare.stay == hare.pos, "told to stay from afar")
 	_check(net.request(Protocol.TEND, [hare.id, "follow"]).value.has("swing") and not hare.stay.is_finite(), "and called")

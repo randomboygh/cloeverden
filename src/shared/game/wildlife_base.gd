@@ -637,6 +637,41 @@ func walks_to(a: Animal, to: Vector3) -> float:
 	return y
 
 
+## As far toward `to` as animal `a` walks straight with room for its body there (has_room): a sheep by a fence does not
+## stand with its head through it. Where it stands when no place on the way has the room.
+func roomy(a: Animal, to: Vector3) -> Vector3:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var n := maxi(1, ceili(Vector2(to.x - a.pos.x, to.z - a.pos.z).length() / (CELL * 0.5)))
+	var way: Array[Vector3] = []
+	var y := a.pos.y
+	for i in range(1, n + 1):
+		var at := a.pos.lerp(to, float(i) / n)
+		var on := _floor_for(a, spec, at.x, at.z, y)
+		if on <= 0.0 or absf(on - y) > MAX_STEP:
+			break
+		y = on
+		way.append(Vector3(at.x, y, at.z))
+	for i in range(way.size() - 1, -1, -1):
+		if has_room(a, way[i]):
+			return way[i]
+	return a.pos
+
+
+## Whether the body of animal `a` standing at `at` (its feet) has room on all sides, its `radius` round it: no fence, no
+## wall, no edge.
+func has_room(a: Animal, at: Vector3) -> bool:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	# Looked at often enough for a thin fence not to stand between two looks (FENCE_GAP to each side of one).
+	var n := ceili(a.radius / (2.0 * FENCE_GAP * CELL))
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		for i in range(1, n + 1):
+			var off := side * a.radius * i / n
+			var on := _floor_for(a, spec, at.x + off.x, at.z + off.y, at.y)
+			if on <= 0.0 or absf(on - at.y) > MAX_STEP:
+				return false
+	return true
+
+
 ## Where animal `a` stands at a world point, in world units, come there from height `from`: as _floor, and for a tame
 ## walker also the floor under a roof or a storey over it, on its own level, where it has HEAD_ROOM (a shed, its owner's
 ## house); a wild one keeps out.

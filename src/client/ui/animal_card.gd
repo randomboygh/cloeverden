@@ -63,8 +63,17 @@ func _fill() -> void:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	card = AskCard.new(picture_of(a), Lang.t(spec.title), " · ".join(facts(a, game.land.mine(a.owner))))
 	add_child(card)
+	var words: Array[Label] = []
 	for b: Array in bars(a):
-		card.box.add_child(UiStyle.inset(_bar(b)))
+		var line := _bar(b)
+		card.box.add_child(UiStyle.inset(line))
+		words.append(line.get_child(1))
+	# The words of the bars are one column, as wide as the longest: the bars begin on one line.
+	var wide := float(WORD)
+	for l in words:
+		wide = maxf(wide, l.get_minimum_size().x)
+	for l in words:
+		l.custom_minimum_size.x = wide
 	var word := wanting(a) if game.land.mine(a.owner) else ""
 	if word != "":
 		var l := UiStyle.label(word, UiStyle.DANGER if a.dies >= 0 else UiStyle.ACCENT)

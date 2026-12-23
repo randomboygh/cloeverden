@@ -27,12 +27,14 @@ func run() -> void:
 	AiRules.SPECIES[LAMB] = sheep.merged({"id": LAMB, "title": "Lamb", "mass": 10.0, "wool": "", "wool_looks": 1, "mate": "", "young": "",
 		"bears_days": 0.0, "grows_to": [SHEEP, SHEEP, RAM], "grows_days": 4.0}, true)
 	_test_shearing()
+	_test_in_a_flock()
 	_test_fleece()
 	_test_lambs()
 	_test_lambs_by_season()
 	_test_bears_saved()
 	_test_fold()
 	_test_walks_in()
+	_test_room()
 	_test_shut_pen()
 	_test_gap()
 	_test_gate()
@@ -128,6 +130,40 @@ func _test_shearing() -> void:
 			bag.slots[i] = ["resources:stone", Items.stack_size("resources:stone")]
 	made[1].tend(made[0], Vector2(0.0, -1.0))
 	_check(bag.count(WOOL) == 0 and _lying(WOOL) == 4, "with no room in the bag it lies at the feet (%d)" % _lying(WOOL))
+
+
+## In a flock what the hand holds goes to the one it is for, not to the lamb nearer by; the one tapped is asked for by its
+## number, whoever stands before it.
+func _test_in_a_flock() -> void:
+	_yard()
+	var ewe := _bird(SHEEP, 48.5, 47.0)
+	ewe.shorn_at = clock.now() - 3.0
+	var made := _shearer("tools:iron_shears", ewe)
+	var who: Keeper = made[0]
+	var actions: WorldActions = made[1]
+	var lamb := _bird(LAMB, 48.5, 48.2)
+	var north := Vector2(0.0, -1.0)
+	_check(life.in_front(who.position, north, WorldActions.TEND_REACH) == lamb and actions.tended(who, north) == ewe,
+		"with shears in the hand the ewe behind the lamb is the one meant")
+	who.item = FOOD
+	who.inventory.add(FOOD, 3)
+	_check(actions.tended(who, north) == lamb, "with its food the nearest")
+	ewe.food = 0.1
+	_check(actions.ask(who, ewe.id, "hand").has("swing") and ewe.food > 0.1 and who.inventory.count(FOOD) == 2, "asked for by its number, the ewe is fed (%.1f)" % ewe.food)
+	who.item = "tools:iron_shears"
+	_check(actions.ask(who, lamb.id, "hand") == {} and not lamb.gone, "a lamb has no wool to shear")
+	_check(actions.ask(who, ewe.id, "hand").has("swing") and who.inventory.count(WOOL) == 4, "and shorn")
+	_check(actions.ask(who, ewe.id, "hand") == {} and who.inventory.count(WOOL) == 4, "once")
+	_check(actions.tended(who, north) == lamb and actions.tend_kind(who, north) == "stroke", "with no wool left the nearest is stroked")
+	ewe.shorn_at = clock.now() - 3.0
+	who.position.z += 2.0
+	_check(actions.ask(who, ewe.id, "hand") == {} and actions.wool_ready(ewe), "from too far nothing is done")
+	who.position.z -= 2.0
+	ewe.owner = OWNER + 1
+	_check(actions.ask(who, ewe.id, "hand") == {} and actions.wool_ready(ewe), "nor to another's")
+	ewe.owner = -1
+	who.item = FOOD
+	_check(actions.ask(who, ewe.id, "hand").has("swing") and ewe.fed == 1, "a wild one eats from the hand")
 
 
 ## Its wool is seen in three looks; one just tamed, a wild one and a body have the one they had alive.
@@ -293,6 +329,39 @@ func _test_walks_in() -> void:
 	_check(life.walks_to(ewe, inside) > 0.0, "but by the doorway")
 	w.set_cell(51, 3, 48, Mat.STONE)
 	_check(life.walks_to(ewe, inside) == 0.0, "one too low for it is none")
+
+
+## A sheep wandering in a pen keeps its body clear of the fence, and in one too narrow for that stands where it is; under a
+## roof it lies clear of the wall where it can.
+func _test_room() -> void:
+	_yard()
+	_pen(44, 44, 53, 53)
+	var ewe := _bird(SHEEP)
+	var near := INF
+	var far := 0.0
+	for i in 400:
+		ewe.idle = 0.0
+		ewe.target = ewe.pos
+		life._keep_by_owner(ewe)
+		# A fence stands in the middle of its cells.
+		for side: float in [ewe.target.x - 44.5 * CELL, 53.5 * CELL - ewe.target.x, ewe.target.z - 44.5 * CELL, 53.5 * CELL - ewe.target.z]:
+			near = minf(near, side)
+		far = maxf(far, ewe.target.distance_to(ewe.stay))
+	_check(near >= ewe.radius - 0.01 and far > 1.0, "it never goes nearer the fence than its body is long (%.2f of %.2f, as far as %.2f)" % [near, ewe.radius, far])
+	life._remove(ewe)
+	_yard()
+	_pen(47, 44, 49, 53)
+	ewe = _bird(SHEEP, 48.5, 47.0)
+	_check(not life.has_room(ewe, ewe.pos) and life.roomy(ewe, ewe.pos + Vector3(0.0, 0.0, 1.5)) == ewe.pos, "in a pen a cell wide it has no room to turn")
+	life._remove(ewe)
+	_yard()
+	_roof(50, 44, 55, 52)
+	for z in range(44, 53):
+		for y in [2, 3]:
+			w.set_cell(55, y, z, Mat.STONE)
+	ewe = _bird(SHEEP, 47.5, 48.5)
+	var bed: Vector3 = yard._bed_for(ewe)
+	_check(bed.is_finite() and yard.roofed(bed) and life.has_room(ewe, bed), "it lies down clear of the wall and of the roof's edge (%s)" % (bed / CELL))
 
 
 ## A whole fence keeps the wolf out: it goes round it, and the sheep lives.

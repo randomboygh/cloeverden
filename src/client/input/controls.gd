@@ -424,7 +424,7 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		return
 	var tended: Variant = tended_at(pos)
 	if tended != null:
-		_tend_with(hand, tended, pos, button)
+		tend(tended, "hand")
 		return
 	if game.land.has_own() and _on_post_square(pos, pick(pos)):
 		# One's own post or anything in its first square starts painting.
@@ -1192,15 +1192,12 @@ func _on_plane(screen_pos: Vector2, ref: Vector3i, normal: Vector3i) -> Variant:
 
 
 ## A stroke of the hand with mouse `button` from screen point `pos`: digging (and all a tap
-## on a cell does, `dig`) or placing; a digging one keeps to cell `at` when given (a bush), or is done once to animal
-## `at` where it stands (_tend_with).
+## on a cell does, `dig`) or placing; a digging one keeps to cell `at` when given (a bush).
 func _start_stroke(button: int, pos: Vector2, dig: bool, at: Variant = null) -> void:
 	stroke = {"button": button, "dig": dig, "pos": pos, "held": true, "pending": true, "normal": null,
 		"first": Vector3i.ZERO, "last": Vector3i.ZERO, "axis": -1}
 	if at is Vector3i:
 		stroke.at = at
-	elif at != null:
-		stroke.beast = at
 	if cooldown <= 0.0:
 		_run_stroke()
 
@@ -1250,16 +1247,16 @@ func _run_stroke() -> void:
 				game.land.paint(sq, stroke.paint)
 		return
 	if stroke.dig:
-		# A rod casts or pulls once a tap, however long it is held, and an animal is tended once.
+		# A rod casts or pulls once a tap, however long it is held.
 		if stroke.get("once", false):
 			return
 		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick(stroke.pos)
-		var beast: Variant = Vector3i((stroke.beast.pos / CELL).floor()) if stroke.has("beast") else shot_at(stroke.pos)
+		var beast: Variant = shot_at(stroke.pos)
 		if beast != null:
 			hit = {"cell": beast, "normal": Vector3i.UP}
 		if not hit.is_empty():
 			dig_at(hit.cell, hit.normal)
-			stroke.once = stroke.has("beast") or Tools.can_fish(tool_record())
+			stroke.once = Tools.can_fish(tool_record())
 		return
 	if stroke.normal == null:
 		var hit := pick(stroke.pos)
@@ -1640,7 +1637,7 @@ func _beast_at(pos: Vector2, may: Callable):
 	var best: Variant = null
 	var best_d: float = BEAST_FINGER if touch else BEAST_POINTER
 	for a in game.wildlife.animals:
-		if a.gone or a.flying or not may.call(a):
+		if a.gone or a.flying:
 			continue
 		var body: Vector2 = game.creatures.looks[a.kind].body
 		var low: Vector2 = view.image_of(a.pos + Vector3(0.0, a.lift + BEAST_MIDDLE, 0.0))
@@ -1649,7 +1646,7 @@ func _beast_at(pos: Vector2, may: Callable):
 		# Of two bodies under the finger the one whose middle is nearer.
 		var d := vp_pos.distance_to(Vector2(clampf(vp_pos.x, low.x - half, low.x + half), clampf(vp_pos.y, top.y, low.y))) \
 				+ 0.01 * vp_pos.distance_to((low + top) * 0.5)
-		if d < best_d:
+		if d < best_d and may.call(a):
 			best_d = d
 			best = a
 	if best == null:
@@ -1666,53 +1663,32 @@ func tame_at(pos: Vector2):
 	if not Tools.weapon(held()).is_empty():
 		return null
 	var a: Variant = _beast_at(pos, func(b) -> bool: return b.owner >= 0)
-	return a if a != null and not _acts_on(a) else null
+	return a if a != null and by_hand(a) == "" else null
 
 
-## The animal under screen point `pos` a tap there tends with what the hand in use holds (WorldActions.tend), null
-## for none: its food, or shears for its grown wool. A wild one only within the hand's reach: walked up to, it runs.
+## The animal under screen point `pos` a tap there tends with what the hand in use holds (by_hand), null for none. A wild
+## one only within the hand's reach: walked up to, it runs.
 func tended_at(pos: Vector2):
-	return _beast_at(pos, func(b) -> bool: return _acts_on(b) and (b.owner >= 0 or _within_tending(b)))
+	return _beast_at(pos, func(b) -> bool: return by_hand(b) != "" and (b.owner >= 0 or not _beyond(b, WorldActions.ASKS.hand)))
 
 
-## Whether what the hand in use holds is food for animal `a`, or shears for the wool it has grown.
-func _acts_on(a) -> bool:
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	return held() in spec.tame_food or (a.owner >= 0 and spec.wool != "" and a.gives >= 10 and Tools.shears(Items.get_item(held())))
+## What the hand in use does to animal `a` of the client's (WorldActions.by_hand): "feed", "shear" or "". The rules are
+## asked of their own animal of that number, in one's own world the server's.
+func by_hand(a) -> String:
+	var known = game.actions.wildlife.by_id(a.id) if game.actions != null and game.actions.wildlife != null else null
+	return game.actions.by_hand(game.character, known) if known != null else ""
 
 
-## How near its middle the hand reaches animal `a`, world units over the ground (WorldActions.tended).
-func _tend_reach(a) -> float:
-	return WorldActions.TEND_REACH + a.radius
+## Whether animal `a` stands farther from the player than `reach` (world units over the ground, past its body).
+func _beyond(a, reach: float) -> bool:
+	return Vector2(a.pos.x - game.player.position.x, a.pos.z - game.player.position.z).length() - a.radius > reach
 
 
-func _within_tending(a) -> bool:
-	return Vector2(a.pos.x - game.player.position.x, a.pos.z - game.player.position.z).length() <= _tend_reach(a)
-
-
-## Tends animal `a`, tapped at `pos` with hand `hand`, with what it holds, once a tap (tended_at): beyond its reach
-## the body walks up to it first (TapWalk).
-func _tend_with(hand: int, a, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
-	if not _within_tending(a) and tap_walk.worth(a.pos, _tend_reach(a)):
-		tap_walk.start(a.pos, _tend_reach(a), Vector3i((a.pos / CELL).floor()), _tend_again.bind(hand, a.id))
-		return
-	_start_stroke(button, pos, true, a)
-
-
-func _tend_again(hand: int, id: int) -> void:
-	var a = game.wildlife.by_id(id)
-	if a == null or a.gone:
-		return
-	if hand != active:
-		set_active(hand)
-	_start_stroke(MOUSE_BUTTON_LEFT, game.view.screen_of(a.pos), true, a)
-
-
-## Asks `what` (WorldActions.ASKS) of tame animal `a`: a hand wanted (stroked, taken up) beyond its reach, the
-## body walks up to it first (TapWalk).
+## Asks `what` (WorldActions.ASKS) of animal `a`: a hand wanted (stroked, taken up, given what it holds) beyond its
+## reach, the body walks up to it first (TapWalk).
 func tend(a, what: String) -> void:
 	var reach: float = WorldActions.ASKS[what]
-	if reach <= WorldActions.TOUCH_REACH and tap_walk.worth(a.pos, reach):
+	if reach <= WorldActions.TOUCH_REACH and _beyond(a, reach) and tap_walk.worth(a.pos, reach):
 		tap_walk.start(a.pos, reach, Vector3i((a.pos / CELL).floor()), _tend_now.bind(a.id, what))
 		return
 	_tend_now(a.id, what)

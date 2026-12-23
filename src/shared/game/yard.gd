@@ -48,6 +48,9 @@ const RAID_SHEDS := 3
 ## The least room (world units) between two asleep under one roof, and the most places the way to which one looks at.
 const BED_ROOM := 0.7
 const BED_LOOKS := 12
+## How far (cells) from where it stays one looks for a roof to lie down under, every second cell.
+const BED_CELLS := 16
+const BED_STEP := 2
 ## The sides of a coop its heap of droppings lies on, the first free one: by its front corners, seen and out of the
 ## birds' way, then any other; how far from its wall (world units); and how many pieces a heap holds at most: what lies
 ## under more of them is soil again.
@@ -230,14 +233,15 @@ func _fold(a, midnight: bool, walks: bool) -> void:
 	a.target = a.pos
 
 
-## The place under a roof nearest to where animal `a` stays that it can walk straight to and none lies on yet, INF for
-## none (of the first BED_LOOKS it could lie on).
+## The place under a roof nearest to where animal `a` stays that it can walk straight to and none lies on yet, with room
+## for its body if there is one (Wildlife.has_room), INF for none (of the first BED_LOOKS it could lie on).
 func _bed_for(a) -> Vector3:
 	if not _known(a.stay):
 		return Vector3.INF
 	var c := Vector3i((a.stay / CELL + Vector3(0.0, 0.01, 0.0)).floor())
 	var taken: Variant = null
 	var looks := BED_LOOKS
+	var tight := Vector3.INF
 	for off: Vector2i in _spots():
 		if world.roof_level(c.x + off.x, c.z + off.y) <= c.y or world.get_cell(c.x + off.x, c.y, c.z + off.y) != Mat.AIR:
 			continue
@@ -249,18 +253,21 @@ func _bed_for(a) -> Vector3:
 			continue
 		at.y = wildlife.walks_to(a, at)
 		if at.y > 0.0 and roofed(at):
-			return at
+			if wildlife.has_room(a, at):
+				return at
+			if not tight.is_finite():
+				tight = at
 		looks -= 1
 		if looks <= 0:
 			break
-	return Vector3.INF
+	return tight
 
 
 ## The cells looked at for a bed (_bed_for), from the one it stays on outwards.
 static func _spots() -> Array[Vector2i]:
 	if _bed_spots.is_empty():
-		for z in range(-LAND_CELLS, LAND_CELLS + 1, LAND_STEP):
-			for x in range(-LAND_CELLS, LAND_CELLS + 1, LAND_STEP):
+		for z in range(-BED_CELLS, BED_CELLS + 1, BED_STEP):
+			for x in range(-BED_CELLS, BED_CELLS + 1, BED_STEP):
 				_bed_spots.append(Vector2i(x, z))
 		_bed_spots.sort_custom(func(m: Vector2i, n: Vector2i) -> bool: return m.length_squared() < n.length_squared())
 	return _bed_spots

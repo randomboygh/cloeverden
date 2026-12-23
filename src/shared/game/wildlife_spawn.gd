@@ -286,7 +286,7 @@ func _keep_by_owner(a: Animal) -> void:
 			if rng.randf() < 0.4:
 				a.idle = rng.randf_range(LINGER.x, LINGER.y)
 				return
-			a.target = a.stay + Vector3(rng.randf_range(-TAME_ROAM, TAME_ROAM), 0.0, rng.randf_range(-TAME_ROAM, TAME_ROAM))
+			a.target = roomy(a, a.stay + Vector3(rng.randf_range(-TAME_ROAM, TAME_ROAM), 0.0, rng.randf_range(-TAME_ROAM, TAME_ROAM)))
 		return
 	var owner: Variant = owner_of(a)
 	if owner == null:

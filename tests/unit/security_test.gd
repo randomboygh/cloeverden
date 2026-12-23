@@ -1291,8 +1291,13 @@ func _test_requests_tend() -> void:
 		"one there is not is asked nothing")
 	var life = host.session.wildlife
 	var hare = life.release("animals:rabbit", a.position + Vector3(0.6, 0.0, 0.0), a.id + 1)
+	var hands: Array = a.hands.duplicate()
+	var food: String = AiRules.SPECIES["animals:rabbit"].tame_food[0]
+	a.inventory.add(food, 2)
+	a.hands = [food, ""]
+	a.active = 0
 	var bag: Dictionary = a.inventory.to_dict()
-	for what: String in ["stroke", "stay", "follow", "take"]:
+	for what: String in ["hand", "stroke", "stay", "follow", "take"]:
 		_check(req._rule(Protocol.TEND, [hare.id, what]) == {}, "another's animal does not «%s»" % what)
 	hare.owner = -1
 	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stay"]) == {},
@@ -1300,12 +1305,20 @@ func _test_requests_tend() -> void:
 	hare.owner = a.id
 	_check(req._rule(Protocol.TEND, [hare.id, "kill"]) == {} and req._rule(Protocol.TEND, [hare.id, ""]) == {}, "a word unknown does nothing")
 	hare.pos = a.position + Vector3(6.0, 0.0, 0.0)
-	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stroke"]) == {},
-		"one's own is not taken or stroked out of the hand's reach")
+	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stroke"]) == {}
+		and req._rule(Protocol.TEND, [hare.id, "hand"]) == {}, "one's own is not taken, stroked or fed out of the hand's reach")
 	hare.pos = a.position + Vector3(40.0, 0.0, 0.0)
 	_check(req._rule(Protocol.TEND, [hare.id, "stay"]) == {}, "nor called out of the voice's")
 	_check(not hare.gone and hare.owner == a.id and not hare.stay.is_finite() and a.inventory.to_dict() == bag,
 		"and nothing came of any of it")
+	hare.pos = a.position + Vector3(0.6, 0.0, 0.0)
+	a.hands = ["", ""]
+	_check(req._rule(Protocol.TEND, [hare.id, "hand"]) == {}, "an empty hand has nothing to give")
+	# What the hand names must be in the bag (Character.held).
+	a.inventory.remove(food, 2)
+	a.hands = [food, ""]
+	_check(req._rule(Protocol.TEND, [hare.id, "hand"]) == {} and a.inventory.count(food) == 0, "nor one that names food it does not hold")
+	a.hands = hands
 	_check(req.PACED.has(Protocol.TEND) and not req.WHILE_DEAD.has(Protocol.TEND), "it takes the hands' time, and the dead ask nothing")
 	life._remove(hare)
 
