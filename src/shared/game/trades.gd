@@ -27,6 +27,8 @@ const DECLINE_WAIT := 20.0
 
 ## The trade or the askings of players `ids` changed: their TRADE event is due.
 signal changed(ids: Array)
+## Players `ids` traded.
+signal swapped(ids: Array)
 
 ## The askings waiting: asked id → {asker id: [asker's name, until (session seconds)]}.
 var asks := {}
@@ -246,6 +248,7 @@ func swap(t: Dictionary, players: Array) -> bool:
 	for p in [a, b]:
 		p.say("[the_trade_is_done]")
 	changed.emit(t.ids)
+	swapped.emit(t.ids)
 	return true
 
 

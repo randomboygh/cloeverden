@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/shears/bundle.yaml
+"[tools.shears.bundle]": "Shears"
+
+# content/tools/shears/data/items.yaml
+"[tools.items.bronze_shears]": "Bronze shears"
+"[tools.items.shears.about]": "Shear a tame sheep or hare whose wool has grown: twice as much wool as a knife takes, and faster."
+"[tools.items.iron_shears]": "Iron shears"
+"[tools.items.steel_shears]": "Steel shears"
+
+# content/tools/shears/data/recipes.yaml
+"[tools.recipes.bronze_shears]": "Bronze shears"
+"[tools.recipes.iron_shears]": "Iron shears"
+"[tools.recipes.steel_shears]": "Steel shears"

@@ -1,7 +1,8 @@
-// The view in layers' section through the rock (solid_at, layer_fills): which cells round
-// the player are solid (solid_map). Split off common.gdshaderinc (REND-7) so a shader that
-// draws no rock face does not pay for the sampler (MAX_SAMPLERS in tools/lint.py): include
-// it after common.gdshaderinc. layer_hides, layer_alpha and cut_hides stay there.
+// The view in layers' section through the rock (solid_at, layer_fills) and the things of the
+// player's room it leaves whole (layer_keeps): which cells round the player are solid
+// (solid_map). Split off common.gdshaderinc (REND-7) so a shader that draws neither does not
+// pay for the sampler (MAX_SAMPLERS in tools/lint.py): include it after common.gdshaderinc.
+// layer_hides, layer_alpha and cut_hides stay there.
 
 // The cells round the player that are solid (see SolidMap): one texel per column of a
 // SolidMap.SIZE square from solid_origin.xz, 32 bits for the levels from solid_origin.y,
@@ -75,4 +76,45 @@ bool layer_fills(vec3 p, vec2 texel) {
 		}
 	}
 	return true;
+}
+
+// The most levels a thing's column is looked down for a floor (layer_room).
+const int LAYER_ROOM_STEPS = 24;
+
+// Whether the cell `c` (whole cells) is over the player's own floor in the view in layers: nothing solid under it
+// down to the line the layers start at. A storey up has its floor there.
+bool layer_room(vec3 c) {
+	float line = layer_view.z + layer_line;
+	for (int i = 0; i < LAYER_ROOM_STEPS; i++) {
+		c.y -= 1.0;
+		if (c.y < line - 0.5) {
+			return true;
+		}
+		if (solid_at((c + 0.5) * CELL)) {
+			return false;
+		}
+	}
+	return false;
+}
+
+// Whether a thing (what is set down or hung, no part of the rock or a building) at `p` is drawn whole where the
+// layers thin out its cell. The layers count a wall's face as the wall's own cell, but what hangs on it as the open
+// cell before it, a slice nearer: a mirror or a lamp lost its top while the wall behind it stayed. So a thing in the
+// player's room that is not in front of them stays; one on a storey up goes with its floor. A light (`is_light`)
+// stays in front of them too, hung from a ceiling the layers left out: drawn in part it was scraps. Higher than an
+// ordinary room it must be under a roof, and not over a storey above the player (a torch outside an upper storey's
+// wall). Never call it `light`: particle.gdshader has a uniform of that name, which Android's renderer reads in a
+// parameter's place (docs/systems/rendering/pitfalls.md), and no particle was drawn there (v0.6.1643 to v0.6.1652).
+bool layer_keeps(vec3 p, bool is_light) {
+	vec3 c = floor(p / CELL);
+	if (!layer_room(c)) {
+		return false;
+	}
+	if (layer_front(c) < 0.5) {
+		return true;
+	}
+	if (!is_light || c.y < layer_view.z + layer_line + 1.5) {
+		return is_light;
+	}
+	return roofed(p.xz, p.y) && (!roofed((layer_view.yw + 0.5) * CELL, p.y) || layer_room(vec3(layer_view.y, c.y, layer_view.w)));
 }

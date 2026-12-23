@@ -113,7 +113,7 @@ func _drag_new(s: Dictionary) -> void:
 		s.led = true
 	# Into the blueprint (_by_blueprint) it is seen and looked for as a ghost thing.
 	var ghost := _by_blueprint(s.put)
-	var hit: Dictionary = _aimed(s.pos, ghost) if s.get("led", false) and game.get_viewport().get_visible_rect().has_point(s.pos) else {}
+	var hit: Dictionary = _aimed(s.pos, ghost, s.put) if s.get("led", false) and game.get_viewport().get_visible_rect().has_point(s.pos) else {}
 	if not hit.is_empty():
 		s.aim = _aim(hit, Items.get_item(s.put))
 		s.face = face_of(hit)

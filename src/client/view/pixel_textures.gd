@@ -14,6 +14,12 @@ const TILE := 16
 ## common.gdshaderinc), three tiles a material.
 const TILES := 16
 const ROWS := 12
+## Under the tiles the marks that keep them from repeating (MARKS_PICTURE, drawn by tools/art/ground_marks), in the order of
+## Mat.MARKS: a row of texels a kind for the layers of its walls, then the grounds' pictures, 48 rows a kind; the ores' faces;
+## the season's snow and the beds, tops only; the boards of things; what the lands strew (MARKS_* and BOARD_* in
+## world.gdshader). MARKS_ROWS rows of TILE px (ATLAS_MARKS in common.gdshaderinc).
+const MARKS_PICTURE := "res://content/core/textures/ground_marks.png"
+const MARKS_ROWS := 89
 const TUFT := 8
 ## Ground plants: PLANTS variants, each PLANT_W x PLANT_H px (see build_plants); the
 ## halo (Grass.HALO) is drawn without the texture and stays blank, the moss carpets
@@ -21,6 +27,9 @@ const TUFT := 8
 const PLANT_W := 8
 const PLANT_H := 24
 const PLANTS := 34
+## The plants of a row of their texture (2048 px: the widest one every phone's and browser's GPU takes, WebGL2's least;
+## in one row the mods' plants came to 4096 on 2026-12-22): plant `v` stands at plant_at(v), its looks' texels under it.
+const PLANT_ROW := 256
 ## The flowers of spring and of autumn (season_flowers), four of each after the mods' plants; summer's are the
 ## engine's own (Grass.FLOWER).
 const SEASON_FLOWERS := 8
@@ -109,8 +118,11 @@ static func forget() -> void:
 ## m * 3 + kind; magenta where a texture is missing or of another size (the validator
 ## reports it).
 static func build_atlas() -> ImageTexture:
-	var img := Image.create_empty(TILE * TILES, TILE * ROWS, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(TILE * TILES, TILE * (ROWS + MARKS_ROWS), false, Image.FORMAT_RGBA8)
 	img.fill(Color.MAGENTA)
+	var marks := Content.picture(MARKS_PICTURE)
+	marks.convert(Image.FORMAT_RGBA8)
+	img.blit_rect(marks, Rect2i(0, 0, TILE * TILES, TILE * MARKS_ROWS), Vector2i(0, TILE * ROWS))
 	tints = []
 	tints.resize(Mat.COUNT)
 	for m in Mat.COUNT:
@@ -191,17 +203,19 @@ static func tint(m: int) -> Color:
 	return tints[m] if m >= 0 and m < tints.size() else Color(0.55, 0.5, 0.45)
 
 
-## Ground plants side by side, each PLANT_W x PLANT_H px, drawn from the bottom row up
+## Ground plants side by side in rows of PLANT_ROW (plant_at), each PLANT_W x PLANT_H px, drawn from the bottom row up
 ## (see grass.gdshader for the kinds): grass tufts 0..3, whose alpha is the blade mask
 ## and red the height along the blade (0 at the root, 1 at the tip), coloured from the
 ## ground; then plants in their own colours: flowers 4..7 (white, yellow, violet,
 ## pink), ears of dry grass 8..9, reeds with cattails 10..11, low herbs 12..13, low grass
 ## 14..17 and tall grass 18..21 (both masks like the tufts), cushions of moss 22..23,
 ## groups of mushrooms 24..25 and of glowing mushrooms 26..27, a spore 28 (see Grass).
-## A row under them all (PLANT_H) tells grass.gdshader how each column of a custom plant
-## that `looks` some other way at times changes, or comes up only after rain (see looks_texel).
+## A row of texels under each row of them (PLANT_H) tells grass.gdshader how each column of a custom plant
+## that `looks` some other way at times changes, or comes up only after rain (see looks_texel), how it sways
+## (sway_texel), whether it floats, is never mirrored or is a crop, and how a crop's plants differ (crop_texel).
 static func build_plants() -> ImageTexture:
-	var img := Image.create_empty(PLANT_W * (PLANTS + Plants.custom_frames() + SEASON_FLOWERS), PLANT_H + 1, false, Image.FORMAT_RGBA8)
+	var all := PLANTS + Plants.custom_frames() + SEASON_FLOWERS
+	var img := Image.create_empty(PLANT_W * mini(all, PLANT_ROW), plant_at(all - 1).y + PLANT_H + 1, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	# The mods' own plants after the engine's (Plants.CUSTOM, Grass.CUSTOM): each a
 	# row of frames of its picture, blank where the picture is missing or of another
@@ -212,21 +226,26 @@ static func build_plants() -> ImageTexture:
 		if pic == null or pic.get_width() != PLANT_W * Plants.columns(c) or pic.get_height() != PLANT_H:
 			continue
 		pic.convert(Image.FORMAT_RGBA8)
-		img.blit_rect(pic, Rect2i(0, 0, pic.get_width(), PLANT_H), Vector2i(PLANT_W * (PLANTS + c.first), 0))
+		for k in Plants.columns(c):
+			img.blit_rect(pic, Rect2i(k * PLANT_W, 0, PLANT_W, PLANT_H), plant_at(PLANTS + c.first + k))
 		var shift := Plants.looks_shift(c)
 		var after_rain: bool = c.get("after_rain", false)
 		var autumn: bool = c.get("autumn", false) and c.kind == Plants.KINDS.CUSTOM
-		for k in (shift if shift > 0 else (Plants.columns(c) if after_rain or autumn else 0)):
-			img.set_pixel(PLANT_W * (PLANTS + c.first + k), PLANT_H, looks_texel(c.get("looks", ""), shift, after_rain, autumn))
+		var phenomenon: bool = c.get("phenomenon", false) and c.kind == Plants.KINDS.CUSTOM
+		for k in (shift if shift > 0 else (Plants.columns(c) if after_rain or autumn or phenomenon else 0)):
+			var under := plant_at(PLANTS + c.first + k) + Vector2i(0, PLANT_H)
+			img.set_pixelv(under, looks_texel(c.get("looks", ""), shift, after_rain, autumn, phenomenon))
 		for k in Plants.columns(c):
-			img.set_pixel(PLANT_W * (PLANTS + c.first + k) + 1, PLANT_H, sway_texel(c.get("sway", 1.0), c.get("tint", "") == "grass",
-				not c.get("winter", true)))
+			var under := plant_at(PLANTS + c.first + k) + Vector2i(0, PLANT_H)
+			img.set_pixelv(under + Vector2i(1, 0), sway_texel(c.get("sway", 1.0), c.get("tint", "") == "grass", not c.get("winter", true)))
 			# The third: red 1 for a plant lying flat on the water (`grows: water`), green 1 for one never drawn
 			# mirrored (`mirror: false`), blue 1 for a crop, which stands out of the snow (a ripe one waits out
 			# the winter on its bed, ActionsFarm) where the wild plants sink under it, blue 0.5 for one whose
 			# berries show over the snow (`snow_berries`: cranberries; grass.gdshader).
-			img.set_pixel(PLANT_W * (PLANTS + c.first + k) + 2, PLANT_H, Color(1.0 if c.get("grows", "") == "water" else 0.0,
+			img.set_pixelv(under + Vector2i(2, 0), Color(1.0 if c.get("grows", "") == "water" else 0.0,
 				0.0 if c.get("mirror", true) else 1.0, 1.0 if c.kind == Plants.KINDS.CROP else (0.5 if c.get("snow_berries", false) else 0.0), 1))
+			if c.kind == Plants.KINDS.CROP and c.get("across", 1) == 1:
+				img.set_pixelv(under + Vector2i(3, 0), crop_texel(pic.get_region(Rect2i(k * PLANT_W, 0, PLANT_W, PLANT_H)), k, c.frames, c.get("mown", false)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for v in 4:
@@ -527,10 +546,11 @@ static func _tall_grass(img: Image) -> void:
 ## times: red for shy (it folds as someone passes), green for night (it opens at dusk),
 ## blue the columns past it its other look is (`shift`, at most 255); alpha 1 for a plant
 ## that comes up only after rain (Plants `after_rain`, Clock.shroom_size), 0.25 for one that comes
-## up in autumn's wave (Plants `autumn`, Clock.autumn_wave), else 0.5.
-static func looks_texel(looks: String, shift: int, after_rain := false, autumn := false) -> Color:
+## up in autumn's wave (Plants `autumn`, Clock.autumn_wave), 16 of 255 for one of a rare phenomenon
+## (Plants `phenomenon`, Calendar.bloom), else 0.5.
+static func looks_texel(looks: String, shift: int, after_rain := false, autumn := false, phenomenon := false) -> Color:
 	return Color(1.0 if looks == "shy" else 0.0, 1.0 if looks == "night" else 0.0, mini(shift, 255) / 255.0,
-		1.0 if after_rain else (0.25 if autumn else 0.5))
+		1.0 if after_rain else (0.25 if autumn else (16.0 / 255.0 if phenomenon else 0.5)))
 
 
 ## The second texel of a custom plant's looks row: in red how far its tips sway in the
@@ -541,12 +561,36 @@ static func sway_texel(sway: float, grass_tint := false, no_winter := false) -> 
 	return Color(clampf(sway, 0.0, 2.0) / 2.0, 1.0 if grass_tint else 0.0, 1.0 if no_winter else 0.0, 1.0)
 
 
+## The fourth texel of the looks row of a crop drawn as a card a plant: in red how tall its picture `frame` (stage
+## `stage` of `stages`) is, as a share of the card, so that one plant stands lower than the next; green 1 for grown
+## straw (`mown`: wheat, flax), which wind and rain lay flat in places; blue 1 for a growing stage, some of whose
+## plants are a stage behind; read by grass.gdshader.
+static func crop_texel(frame: Image, stage: int, stages: int, straw: bool) -> Color:
+	var drawn := frame.get_used_rect()
+	return Color(float(PLANT_H - drawn.position.y) / PLANT_H if drawn.has_area() else 0.0,
+		1.0 if straw and stage >= stages - 2 else 0.0, 1.0 if stage > 0 and stage < stages - 1 else 0.0, 1.0)
+
+
 ## Sets texel (x, row) of plant `v`, rows counted from the bottom; off the plant it is
 ## dropped.
 static func _plant_px(img: Image, v: int, x: int, row: int, c: Color) -> void:
 	if x < 0 or x >= PLANT_W or row < 0 or row >= PLANT_H:
 		return
-	img.set_pixel(v * PLANT_W + x, PLANT_H - 1 - row, c)
+	img.set_pixelv(plant_at(v) + Vector2i(x, PLANT_H - 1 - row), c)
+
+
+## The corner of plant `v` (a column: Grass's kinds, the mods' frames from Grass.CUSTOM on) in the plants' texture
+## (build_plants); grass.gdshader has the same.
+static func plant_at(v: int) -> Vector2i:
+	return Vector2i(v % PLANT_ROW * PLANT_W, v / PLANT_ROW * (PLANT_H + 1))
+
+
+## Plants `v` to `v` + `across` - 1 cut out of the plants' texture `img`, side by side.
+static func plant_cut(img: Image, v: int, across := 1) -> Image:
+	var out := Image.create_empty(PLANT_W * across, PLANT_H, false, Image.FORMAT_RGBA8)
+	for k in across:
+		out.blit_rect(img, Rect2i(plant_at(v + k), Vector2i(PLANT_W, PLANT_H)), Vector2i(k * PLANT_W, 0))
+	return out
 
 
 ## Leaf cluster cards: one row per size in `sizes`, four variants in each, every
@@ -994,9 +1038,30 @@ static func _mark_edges(img: Image, origin: Vector2i, cell: int) -> void:
 
 
 ## Tileable noise for cloud shadows, water ripples and the ground patches (see
-## Grass.cloud_noise, which scripts read the same patches from).
+## Grass.cloud_noise, which scripts read the same patches from), each texel with the values of its neighbours beside it:
+## r its own, g the next one's across, b the next one's down, a the one's across and down. The shaders blend between the
+## four with one look (noise_at in noise.gdshaderinc).
 static func build_cloud_noise() -> ImageTexture:
-	return ImageTexture.create_from_image(Grass.cloud_noise())
+	var pairs := _paired(Grass.cloud_noise(), Image.FORMAT_RG8)
+	# Down the picture the same way: on its side its columns are rows.
+	pairs.rotate_90(COUNTERCLOCKWISE)
+	var fours := _paired(pairs, Image.FORMAT_RGBA8)
+	fours.rotate_90(CLOCKWISE)
+	return ImageTexture.create_from_image(fours)
+
+
+## `img` with each pixel joined with the next one of its row (the last with the first) into one of `format`, which holds
+## twice as many channels.
+static func _paired(img: Image, format: Image.Format) -> Image:
+	var w := img.get_width()
+	var h := img.get_height()
+	# Each pixel twice, then all one to the left: a a b b c c -> a b b c c a.
+	var twice: Image = img.duplicate()
+	twice.resize(w * 2, h, Image.INTERPOLATE_NEAREST)
+	var row := Image.create_empty(w * 2, h, false, img.get_format())
+	row.blit_rect(twice, Rect2i(1, 0, w * 2 - 1, h), Vector2i.ZERO)
+	row.blit_rect(twice, Rect2i(0, 0, 1, h), Vector2i(w * 2 - 1, 0))
+	return Image.create_from_data(w, h, false, format, row.get_data())
 
 
 ## Sets the shaders' global texture `param` to `texture`, keeping the one it replaces

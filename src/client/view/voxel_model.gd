@@ -4,6 +4,8 @@ extends RefCounted
 
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
+const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
 
 const RES := 16
 
@@ -21,6 +23,18 @@ var glass := {}
 ## Vector3i -> true for voxels whose top is a dark cap of the build mode's cut of the floors
 ## (cut_below): a cross-section, shaded as the walls' caps (ChunkMesher.CAP_SHADE).
 var capped := {}
+## Flag bits every face of the mesh carries besides its voxel's own: how the view in layers takes the thing as a
+## whole (ChunkMesher.ROOM_VOXEL, LIGHT_VOXEL), 0 for a part of a building or of the rock. Set on a model of one's own
+## (`marked`): those VoxelProps reads are shared by the things standing, lying and held.
+var marks := 0
+## Where the thing goes on past its cells, so has no end there and no contour (VoxelContour): bits 0 to 3 to the
+## north, east, south, west (a fence's rails), 4 down (a window over the wall it is set in). Set, as `marks`, on a
+## model of one's own.
+var goes_on := 0
+## Its colours that are wood and iron (VoxelBoards.colours), when it is a thing set down whose wood is drawn board by board, each
+## such thing unlike the next: in its merged mesh and, in the heat, in the unmerged one (VoxelContour.EACH). Set, as `marks`,
+## on a model of one's own.
+var boards := {}
 
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
@@ -31,6 +45,8 @@ const GLOW_ALPHA := 200
 const GLASS_ALPHA := 160
 ## The colour a glowing voxel takes while its fire is out: cold soot.
 const COLD := Color(0.17, 0.15, 0.14)
+## A merged face's board (VoxelBoards) is counted over its flag, from here on (more than every flag of MeshFaces together).
+const BOARD_OVER := 1024
 
 
 func set_voxel(p: Vector3i, c: Color, is_foliage := false, is_glow := false, is_glass := false) -> void:
@@ -48,13 +64,13 @@ func set_like(p: Vector3i, m, from: Vector3i) -> void:
 	set_voxel(p, m.voxels[from], m.foliage.has(from), m.glowing.has(from), m.glass.has(from))
 
 
-## The flag of voxel `p`'s faces (ChunkMesher.FOLIAGE_VOXEL, GLOW_VOXEL, GLASS_VOXEL).
+## The flag of voxel `p`'s faces (ChunkMesher.FOLIAGE_VOXEL, GLOW_VOXEL, GLASS_VOXEL) with the model's own `marks`.
 func _flag(p: Vector3i) -> int:
 	if foliage.has(p):
-		return ChunkMesher.FOLIAGE_VOXEL
+		return marks | ChunkMesher.FOLIAGE_VOXEL
 	if glowing.has(p):
-		return ChunkMesher.GLOW_VOXEL
-	return ChunkMesher.GLASS_VOXEL if glass.has(p) else 0
+		return marks | ChunkMesher.GLOW_VOXEL
+	return marks | (ChunkMesher.GLASS_VOXEL if glass.has(p) else 0)
 
 
 ## Whether voxel `p`'s face toward `p + dir` is hidden: by a voxel there, but one of glass
@@ -166,11 +182,28 @@ func top() -> int:
 	return out
 
 
+## The same model (its voxels shared, not copied) whose mesh carries `bits` on every face (`marks`).
+func marked(bits: int):
+	var out = get_script().new()
+	out.voxels = voxels
+	out.foliage = foliage
+	out.glowing = glowing
+	out.glass = glass
+	out.capped = capped
+	out.marks = bits
+	out.goes_on = goes_on
+	out.boards = boards
+	return out
+
+
 ## The model cut at voxel level `rows` (the build mode's cut of the floors, Props): its voxels
 ## below it, those cut over closed by a dark cap (`capped`), not left hollow (user
 ## 2026-11-27: a door cut by the floors' cut showed its inside).
 func cut_below(rows: int):
 	var out = get_script().new()
+	out.marks = marks
+	out.goes_on = goes_on
+	out.boards = boards
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue
@@ -181,12 +214,19 @@ func cut_below(rows: int):
 
 
 ## The mesh of the model, a quad a voxel's open face. `faces`, when given, gets each quad's voxel and side (the
-## ChunkMesher.DIRS index in w) in the mesh's order: quad k is vertices 4k to 4k + 3 (HullShade).
-func build_mesh(faces = null) -> ArrayMesh:
+## ChunkMesher.DIRS index in w) in the mesh's order: quad k is vertices 4k to 4k + 3 (HullShade). After them comes the
+## contour as `contour` says (VoxelContour.NONE, LONG or EACH); `sunk` of the model's lowest rows stand in the water.
+func build_mesh(faces = null, contour := VoxelContour.LONG, sunk := 0) -> ArrayMesh:
+	return whole_faces(faces, contour, sunk).to_mesh()
+
+
+## The faces of build_mesh, not a mesh yet.
+func whole_faces(faces = null, contour := VoxelContour.LONG, sunk := 0) -> MeshBuffers:
 	var table := ChunkMesher.face_table()
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 	var no_tiles := float(ChunkMesher.NO_TILES)
+	var on_board := _faces_on_boards() if contour == VoxelContour.EACH else {}
 	for key in voxels:
 		var p: Vector3i = key
 		var base := Vector3(p.x, p.y, p.z)
@@ -206,9 +246,39 @@ func build_mesh(faces = null) -> ArrayMesh:
 			var col: Color = voxels[p]
 			if dir == Vector3i.UP and capped.has(p):
 				col = Color(col.r * ChunkMesher.CAP_SHADE.r, col.g * ChunkMesher.CAP_SHADE.g, col.b * ChunkMesher.CAP_SHADE.b)
-			col.a = 0.5
+			col.a = VoxelBoards.alpha(on_board.get(Vector4i(p.x, p.y, p.z, d), 0))
 			buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
-	return buf.to_mesh()
+	VoxelContour.add(self, buf, contour, sunk)
+	return buf
+
+
+## The board of every open face of wood and iron, for build_mesh: Vector4i(its voxel, its side of ChunkMesher.DIRS) -> its byte
+## (VoxelBoards.of), as merged_faces has it.
+func _faces_on_boards() -> Dictionary:
+	var out := {}
+	if boards.is_empty():
+		return out
+	for d in 6:
+		var dir: Vector3i = ChunkMesher.DIRS[d]
+		var a := d / 2
+		var u := 1 if a == 0 else 0
+		var v := 1 if a == 2 else 2
+		var layers := {}
+		for p: Vector3i in voxels:
+			if _hidden(p, dir) or dir == Vector3i.UP and capped.has(p):
+				continue
+			if not layers.has(p[a]):
+				layers[p[a]] = {}
+			layers[p[a]][Vector2i(p[u], p[v])] = voxels[p]
+		for layer: int in layers:
+			var on_board := VoxelBoards.of(layers[layer], boards)
+			for at: Vector2i in on_board:
+				var p := Vector3i.ZERO
+				p[a] = layer
+				p[u] = at.x
+				p[v] = at.y
+				out[Vector4i(p.x, p.y, p.z, d)] = on_board[at]
+	return out
 
 
 ## `build_mesh` with the equal faces merged (optimization row 16, DRAW-6A): the open faces of
@@ -217,8 +287,15 @@ func build_mesh(faces = null) -> ArrayMesh:
 ## colours, a fraction of the triangles (a wall panel 1,280 → ~300). `shape_only` merges
 ## every open face whatever its colour and flag: a caster for the sun's shadow (DRAW-6C),
 ## which draws no colour. The world shader's heat sway moves each corner by its own row, so
-## in the heat Props draws the unmerged mesh (PropMeshes).
-func build_merged_mesh(shape_only := false) -> ArrayMesh:
+## in the heat Props draws the unmerged mesh (PropMeshes). The contour comes after the faces, as `contour` says (see
+## build_mesh); a caster has none.
+func build_merged_mesh(shape_only := false, contour := VoxelContour.LONG) -> ArrayMesh:
+	return merged_faces(shape_only, contour).to_mesh()
+
+
+## The faces of build_merged_mesh, not a mesh yet: a worker thread may lay them out (PropMeshes.ready), as it reads
+## only this model, which nobody changes once it is drawn, and ChunkMesher.face_table, made before.
+func merged_faces(shape_only := false, contour := VoxelContour.LONG) -> MeshBuffers:
 	var faces := ChunkMesher.face_table()
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -250,6 +327,11 @@ func build_merged_mesh(shape_only := false) -> ArrayMesh:
 		var face: Dictionary = faces[d]
 		for layer: int in layers:
 			var cells: Dictionary = layers[layer]
+			if not boards.is_empty() and not shape_only:
+				var on_board := VoxelBoards.of(cells, boards)
+				for at: Vector2i in on_board:
+					# (Faces merge by their board too: it goes over the flag.)
+					cells[at].a += BOARD_OVER * on_board[at]
 			var order: Array = cells.keys()
 			# Rows by v, then along u: each quad starts at its lowest corner.
 			order.sort_custom(func(m: Vector2i, n: Vector2i) -> bool: return m.y < n.y or (m.y == n.y and m.x < n.x))
@@ -282,8 +364,10 @@ func build_merged_mesh(shape_only := false) -> ArrayMesh:
 				var pts := []
 				for c: Vector3 in face.corners:
 					pts.append(base + c * size)
-				var flag := int(col.a)
-				col.a = 0.5
+				var flag := int(col.a) % BOARD_OVER
+				col.a = VoxelBoards.alpha(int(col.a) / BOARD_OVER)
 				buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
-	return buf.to_mesh()
+	if not shape_only:
+		VoxelContour.add(self, buf, contour)
+	return buf
 

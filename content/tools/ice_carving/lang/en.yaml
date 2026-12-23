@@ -1,0 +1,26 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/ice_carving/bundle.yaml
+"[tools.ice_carving.bundle]": "Ice carving"
+
+# content/tools/ice_carving/data/items.yaml
+"[tools.items.ice_lantern]": "Ice lantern"
+"[tools.items.ice_lantern.about]": "A candle inside a block of blue ice: the wind does not reach it, and it burns twice as long. The ice does not melt; only the candle is changed."
+"[tools.items.ice_lantern_empty]": "Empty ice lantern"
+"[tools.items.ice_lantern_empty.about]": "The candle in it has burnt out. Put in a tallow candle and it shines again."
+"[tools.items.ice_swan]": "Ice swan"
+"[tools.items.ice_swan.about]": "A swan of blue ice for the yard. It does not melt even in summer."
+"[tools.items.ice_mammoth]": "Ice mammoth"
+"[tools.items.ice_mammoth.about]": "A mammoth of blue ice for the yard, tusks and all. It does not melt even in summer."
+"[tools.items.ice_deer]": "Ice deer"
+"[tools.items.ice_deer.about]": "A deer of blue ice for the yard, its antlers spread. It does not melt even in summer."
+"[tools.items.berry_ice]": "Berry ice"
+"[tools.items.berry_ice.about]": "Berries frozen in a piece of ice: food and drink at once, and relief in the heat of a desert. Never spoils. In the cold better left alone."
+
+# content/tools/ice_carving/data/recipes.yaml
+"[tools.recipes.ice_lantern]": "Ice lantern"
+"[tools.recipes.ice_swan]": "Ice swan"
+"[tools.recipes.ice_deer]": "Ice deer"
+"[tools.recipes.ice_mammoth]": "Ice mammoth"
+"[tools.recipes.berry_ice]": "Berry ice"

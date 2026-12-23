@@ -1,0 +1,103 @@
+"""Makes the pictures of the collectible cards (docs/systems/cards.md):
+
+    python3 tools/art/cards/make_cards.py frames              assets/ui/card_frame_1..5.png, assets/ui/card_palette.png
+    python3 tools/art/cards/make_cards.py pictures <shots> [id ...]    content/core/cards/<id>.png from the shots there
+    python3 tools/art/cards/make_cards.py minis               the `mini` of each card in content/core/data/cards.yaml
+"""
+import os, sys
+from multiprocessing import Pool
+import numpy as np
+from PIL import Image
+import frames, gem, kit, looks, pictures
+
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
+FRAMES = [frames.sketch, frames.copper, frames.silver, frames.gold, gem.gem]
+SIGNS_AT = [(40, 270), (112, 32), (112, 27), (112, 33), (112, 34)]      # the middle of each frame's sign
+BOX = 26
+
+
+def frame(grade):
+    """A grade's frame without a sign and, under it, the box of the sign as each category has it."""
+    h, w = kit.SIZE
+    base = FRAMES[grade](None).pack()
+    out = np.zeros((h + BOX * 2, w * 4, 3), np.uint8)
+    out[:h] = base
+    x0, y0 = kit.ROOM + SIGNS_AT[grade][0] - BOX // 2, SIGNS_AT[grade][1] - BOX // 2
+    for i, cat in enumerate(kit.CAT):
+        a = FRAMES[grade](cat).pack()
+        changed = (a != base).any(2)
+        for p in range(4):
+            changed[y0:y0 + BOX, p * w + x0:p * w + x0 + BOX] = False
+            x, y = p * w + i % 5 * BOX, h + i // 5 * BOX
+            out[y:y + BOX, x:x + BOX] = a[y0:y0 + BOX, p * w + x0:p * w + x0 + BOX]
+        assert not changed.any(), 'the sign of %s sticks out of its box' % cat
+    path = os.path.join(ROOT, 'assets', 'ui', 'card_frame_%d.png' % (grade + 1))
+    Image.fromarray(out).save(path, compress_level=9)
+    return path
+
+
+def make_frames():
+    with Pool(2) as p:
+        for path in p.imap(frame, range(5)):
+            print(os.path.relpath(path, ROOT), os.path.getsize(path))
+    path = os.path.join(ROOT, 'assets', 'ui', 'card_palette.png')
+    Image.fromarray(np.vstack([kit.palette(c) for c in kit.CAT])).save(path, compress_level=9)
+    print(os.path.relpath(path, ROOT), os.path.getsize(path))
+
+
+def fish(name):
+    for bundle in (name, 'fish'):
+        path = os.path.join(ROOT, 'content', 'animals', bundle, 'sprites', 'creatures', name + '.png')
+        if os.path.exists(path):
+            return path
+
+
+def card(job):
+    folder, id = job
+    l = dict(looks.LOOKS[id])
+    name = l.pop('shot')
+    need = [name + '-shown.png', name + '-depth.png'] + ([name + '-back-shown.png'] if l['how'] == 'back' else [])
+    if not all(os.path.exists(os.path.join(folder, n)) for n in need):
+        return id, 0
+    if l.get('fish'):
+        l['fish'] = fish(l['fish'])
+    if l.get('find'):
+        # One thing alone lies in the middle.
+        things = [(l['find'], .5, .49, 4, 8)] if isinstance(l['find'], str) else l['find']
+        l['find'] = [(os.path.join(ROOT, 'content', t[0] + '.png'), *t[1:]) for t in things]
+    path = os.path.join(ROOT, 'content', 'core', 'cards', id + '.png')
+    pictures.save(pictures.picture(folder, name, **l), path)
+    return id, os.path.getsize(path)
+
+
+def make_pictures(folder, ids):
+    os.makedirs(os.path.join(ROOT, 'content', 'core', 'cards'), exist_ok=True)
+    with Pool(2) as p:
+        done = p.map(card, [(folder, id) for id in ids or looks.LOOKS], chunksize=1)
+    print('no shot:', ' '.join(id for id, n in done if not n) or 'none')
+    print(sum(1 for d in done if d[1]), 'pictures,', sum(d[1] for d in done) // 1024, 'KB')
+
+
+def make_minis():
+    """Writes the `mini` of each card that has a picture after its `picture` in data/cards.yaml."""
+    path = os.path.join(ROOT, 'content', 'core', 'data', 'cards.yaml')
+    lines = [l for l in open(path, encoding='utf8').read().split('\n') if not l.startswith('  mini: ')]
+    pics = {i: os.path.join(ROOT, 'content', 'core', l.split(': ')[1]) for i, l in enumerate(lines) if l.startswith('  picture: ')}
+    pics = {i: p for i, p in pics.items() if os.path.exists(p)}
+    with Pool(2) as p:
+        made = dict(zip(pics, p.map(pictures.mini, pics.values())))
+    with open(path, 'w', encoding='utf8', newline='\n') as f:
+        f.write('\n'.join(l + ('\n  mini: "%s"' % made[i] if i in made else '') for i, l in enumerate(lines)))
+    print(len(made), 'minis')
+
+
+if __name__ == '__main__':
+    what = sys.argv[1] if len(sys.argv) > 1 else ''
+    if what == 'frames':
+        make_frames()
+    elif what == 'pictures' and len(sys.argv) > 2:
+        make_pictures(sys.argv[2], sys.argv[3:])
+    elif what == 'minis':
+        make_minis()
+    else:
+        sys.exit(__doc__)

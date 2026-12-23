@@ -97,6 +97,9 @@ const CRACK_STEPS := 3
 var built := {}
 ## The game day of now for the cells set (`built`), -1 not known: no day is kept.
 var build_day := -1
+## The rare phenomena that run and bring plants (the steppe in bloom), as places in Phenomena.ALL (Calendar.planted):
+## their plants grow among the others (Grass._bloom). Replaced whole at a change, never written to.
+var phenomena := PackedInt32Array()
 ## The game days a block takes to be fully worn (decision 2В), its wear in WEAR_STEPS steps
 ## (the mesher draws a step, so a chunk is drawn again only when a step goes by).
 const WEAR_DAYS := 60.0
@@ -182,6 +185,10 @@ var tree_cut := {}
 ## "" for grass cut short (its tall plants gone until spring, see Gathering.mow), or the
 ## id of the crop sown there (see Plants; Foliage draws it). Saved with the chunk.
 var turf := {}
+## The columns (Vector2i) whose grass is drawn low though nobody cut it (true), or not at all (false): round and under
+## the stones of a server's peaceful circle (PeaceView), so they are seen in a meadow. Replaced whole, never written to:
+## a snapshot shares it.
+var low_grass := {}
 ## The beds (tilled ground, Mat.BED and Mat.BED_WET) by chunk (Vector2i) and then by
 ## the bed's cell: [crop, grown, wet_until]: the id of the crop growing on it (Plants of
 ## kind crop, "" for none), the days it has grown, and the time (Clock.now) until which
@@ -189,8 +196,9 @@ var turf := {}
 ## other than the normal a fifth, the quality of its seed ("" in the fourth), and a
 ## fertilised one a sixth, how many times faster it grows (ActionsFarm.fed_of), and a bed
 ## of a giant crop a seventh, its part of the giant (giant_root), an eighth the share the birds pecked off
-## (ActionsFarm.pecked_of) and a ninth the days its weeds have grown, 0 none (ActionsFarm.weeds_of). Saved with the chunk; a bed
-## dug or filled loses its record (set_cell).
+## (ActionsFarm.pecked_of) and a ninth the days its weeds have grown, 0 none (ActionsFarm.weeds_of), a tenth the harvests a
+## lasting fertiliser has left (ActionsFarm.lasts_of) and an eleventh how many times longer it stays wet with pumice in it
+## (ActionsFarm.keeps_of). Saved with the chunk; a bed dug or filled loses its record (set_cell).
 var fields := {}
 ## A world laid out by hand can set what grows on its grass in place of the noises: a
 ## static func (x, z) -> one of Grass.GROW_* or 0 (the noises decide), see TestGround.
@@ -617,6 +625,20 @@ func air_col(x: int, z: int) -> int:
 func water_col(x: int, z: int) -> int:
 	var c := chunk_at(x, z)
 	return 0 if c == null else c.water[((z & MASK) << SHIFT) | (x & MASK)]
+
+
+## Whether the water of column (x, z) lies open to a body whose feet are in level `feet`: air over it up to them, not the
+## roof of a cave under the ground in front (the user's report 2026-11-20: the button drank "sea water" in a forest over a
+## cave lake). False with no water there.
+func water_open(x: int, z: int, feet: int) -> bool:
+	var bits := water_col(x, z)
+	if bits == 0:
+		return false
+	var top := top_level(bits)
+	for y in range(top + 1, maxi(top + 2, feet + 1)):
+		if get_cell(x, y, z) != Mat.AIR:
+			return false
+	return true
 
 
 ## Whether fireflies fly over column (x, z) on a warm night: grass on top, a bush or a tree's crown over it; not
@@ -1070,6 +1092,19 @@ func roof_level(x: int, z: int) -> int:
 	return top_level(solid)
 
 
+## The levels of the column with a floor, two cells of air over it and something farther up that keeps the rain off: the
+## floors of its rooms, sheds and caves, as bits (bit 0 is level 0).
+func roofed_floors(x: int, z: int) -> int:
+	var c := chunk_at(x, z)
+	if c == null:
+		return 0
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	var air: int = c.air[col]
+	var solid := ~(air | c.water[col] | c.leaf[col]) & all_bits
+	var top := top_level(solid)
+	return 0 if top < 2 else (solid << 1) & air & (air >> 1) & ((1 << top) - 1)
+
+
 ## Level of the highest set bit, -1 for none.
 static func top_level(bits: int) -> int:
 	if bits == 0:
@@ -1427,9 +1462,10 @@ func unpack_chunk(d: Dictionary) -> bool:
 		for cell in beds:
 			var f: Variant = beds[cell]
 			if cell is Vector3i and chunk_key(cell.x, cell.z) == key and f is Array and (f.size() == 3 or f.size() >= 4 and f[3] is String) \
-					and (f.size() < 5 or f.size() <= 9 and (f[4] is int or f[4] is float)) \
+					and (f.size() < 5 or f.size() <= 11 and (f[4] is int or f[4] is float)) \
 					and (f.size() < 6 or f[5] is int or f[5] is float) and (f.size() < 7 or f[6] is int or f[6] is float) \
 					and (f.size() < 8 or f[7] is int or f[7] is float) and (f.size() < 9 or f[8] is int or f[8] is float) \
+					and (f.size() < 10 or f[9] is int or f[9] is float) and (f.size() < 11 or f[10] is int or f[10] is float) \
 					and f[0] is String:
 				kept[cell] = [Content.canon("plants", f[0]) if f[0] != "" else "", float(f[1]), float(f[2])]
 				if f.size() >= 4:
@@ -1448,6 +1484,12 @@ func unpack_chunk(d: Dictionary) -> bool:
 				if f.size() >= 9:
 					# The days its weeds have grown, 0 none (ActionsFarm.weeds_of).
 					kept[cell].append(clampf(float(f[8]), 0.0, 1000.0))
+				if f.size() >= 10:
+					# The harvests a lasting fertiliser has left (ActionsFarm.lasts_of).
+					kept[cell].append(clampi(int(f[9]), 0, 100))
+				if f.size() >= 11:
+					# How many times longer it stays wet, pumice in it (ActionsFarm.keeps_of).
+					kept[cell].append(clampf(float(f[10]), 1.0, 10.0))
 		if not kept.is_empty():
 			fields[key] = kept
 	var on_ground: Array = d.get("drops", [])
@@ -1725,7 +1767,7 @@ static func _plain_data(v: Variant) -> Variant:
 		return int(v)
 	var out := {}
 	for k: String in v:
-		out[k] = int(v[k]) if k in ["n", "q", "tint", "worn"] and not v[k] is String else v[k]
+		out[k] = int(v[k]) if k in ["n", "q", "tint", "wool", "worn"] and not v[k] is String else v[k]
 	return out
 
 

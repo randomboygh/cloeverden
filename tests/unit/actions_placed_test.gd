@@ -9,24 +9,6 @@ class Walker extends Who:
 	var body
 
 
-## Land that keeps its doors from everyone (Placed.walk_open asks Territory.may).
-class NoDoors:
-	func may(_who, _c: Vector3i, action: String) -> bool:
-		return action != "doors"
-
-
-## Land whose chests in its claim (cells with x of 30 and more) are someone else's.
-class ChestsKept:
-	func claim_at(c: Vector3i) -> Dictionary:
-		return {"by": 9} if c.x >= 30 else {}
-
-	func allowed(claim: Dictionary, _id: int, action: String) -> bool:
-		return claim.is_empty() or action != "chests"
-
-	func may(_who, c: Vector3i, action: String) -> bool:
-		return allowed(claim_at(c), 0, action)
-
-
 func run() -> void:
 	_test_placed()
 	_test_stairs_placed()
@@ -40,10 +22,15 @@ func run() -> void:
 	_test_recipe_fields()
 	_test_furniture()
 	_test_spoil_walk()
+	_test_winter_work()
 	_test_cellar()
 	_test_craft_from_chests()
+	_test_craft_into_chests()
+	_test_fuel_from_chests()
 	_test_alone_station()
+	_test_laid_into_furnaces()
 	_test_put_in()
+	_test_set_down_anew()
 
 
 ## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
@@ -198,7 +185,7 @@ func _test_stairs_placed() -> void:
 		at = walker.body.step(at, 1.0 / 60.0, false)
 	walker.position = at
 	_check(walker.body.bumped.is_finite() and not door.open, "walking north, the body stops short at the shut door")
-	placed.territory = NoDoors.new()
+	placed.territory = _held(9, Vector2i(28, 18), Vector2i(33, 23))
 	_check(not placed.walk_open(walker) and not door.open, "where the land keeps its doors from the walker, it stays shut")
 	placed.territory = null
 	walker.position = at + Vector3(0.0, 0.0, 4.0) * WorldData.CELL
@@ -432,6 +419,8 @@ func _test_hung_lights() -> void:
 			w.chunk_at(x, z).final = true
 	w.set_cell(11, 3, 9, Mat.AIR)
 	w.set_cell(12, 5, 10, Mat.AIR)
+	var told := []
+	placed.drops_changed.connect(func(key: Vector2i) -> void: told.append(key))
 	placed.step(1.0)
 	var lying := []
 	for key: Vector2i in w.drops:
@@ -439,6 +428,7 @@ func _test_hung_lights() -> void:
 			lying.append(d[0])
 	_check(placed.lights.is_empty() and lying.count(torch) == 1 and lying.count(lantern) == 1,
 		"its wall and ceiling dug, both fall to the ground as things to pick up")
+	_check(told.size() == 2 and told[0] == WorldData.chunk_key(11, 10), "each is told of, so it is seen lying at once")
 
 
 ## What a thing set down does goes by its item's flags, its class an open word (a mod of
@@ -826,6 +816,29 @@ func _test_spoil_walk() -> void:
 		"the far chests catch up the days gone by when their turn comes")
 
 
+## Winter slows only what spoils (Inventory.WINTER_RATE): the work left at a station and what
+## ferments go on at the full pace, by a player and far from everyone (Placed.step_spoil).
+func _test_winter_work() -> void:
+	var food := "animals:raw_meat"
+	for by in [true, false]:
+		var placed := _placed(_flat(48))
+		var smoke := placed.put("animals:smokehouse", Vector3i(20, 1, 20), {"fuel": 1000.0})
+		var barrel := placed.put("plants:fermenting_barrel", Vector3i(24, 1, 20))
+		var chest := placed.put("tools:chest", Vector3i(20, 1, 24))
+		var who := Who.new()
+		who.position = Placed.center(smoke)
+		smoke.items.lay_work(smoke.items.slots.find(null), ["animals:smoked_meat", 1], {"days": 2.0})
+		barrel.items.add("plants:apple_juice", 1)
+		chest.items.add(food, 1)
+		var near: Array = [who] if by else []
+		for i in 10:
+			placed.step_spoil(0.1, true, Placed.SPOIL_FAR, near)
+		_check(absf(smoke.items.brewing(0) - 0.5) < 0.02, "a day in winter, the smokehouse has done half of two: %.2f" % smoke.items.brewing(0))
+		_check(absf(barrel.items.brewing(0) - 1.0 / Items.ferments("plants:apple_juice")) < 0.02, "and the barrel a day's share: %.2f" % barrel.items.brewing(0))
+		var age := float(chest.items.slots[0][2]) / Inventory.ROTTEN
+		_check(absf(age - Inventory.WINTER_RATE / Items.spoils(food)) < 0.02, "while meat in a chest spoils slower: %.2f" % age)
+
+
 ## A cellar (backlog 2g item 8): a chest in the open spoils at the full pace, under a roof at
 ## Inventory.ROOF_RATE, at the bottom of a pit covered by a hatch the colder the deeper
 ## (Placed.cellar_depth, keep_rate); a pit open to the sky keeps nothing; a cliff on one side
@@ -929,6 +942,53 @@ func _test_table_things(w: WorldData, placed: Placed) -> void:
 	_test_table_wilt(placed)
 
 
+## What is done to a thing where it stands (dyed, written on, something set on it) sets it down anew (Placed._renew) and
+## leaves the rest of it as it was: each thing there is, full, keeps its whole record; a chest dyed keeps what lies in
+## it, a table its maker.
+func _test_set_down_anew() -> void:
+	var placed := _placed(_flat(48))
+	var lost := []
+	var full := 0
+	for id: String in Items.IDS:
+		var it := Items.get_item(id)
+		if it.id != id or it.get("prop", "none") == "none" or Placed.is_light_item(id):
+			continue
+		var e := placed.put(id, Vector3i(20, 1, 20), {"by": 7, "turn": 1, "mark": "Аня", "quality": 90, "text": "plants:dye_red", "lit": false, "open": true,
+			"fuel": 30.0, "water": 3.0, "honey": 0.5, "bloom": 0.5, "warm": 20.0, "wreath": "plants:spruce_wreath", "guest": 1,
+			"top": ["tools:table_jug", "", "", "tools:table_candle"], "top_lit": 8, "stuck": ["tools:arrow"], "books": ["a", "b"],
+			"cut": {Vector3i.ZERO: "core:stone"}})
+		if e.items != null:
+			e.items.add("resources:stone", 7)
+			full += 1
+		var was := JSON.stringify(Placed.record(e))
+		placed.call("_renew", e)
+		var now := JSON.stringify(Placed.record(placed.at(Vector3i(20, 1, 20))))
+		if now != was:
+			lost.append([id, was, now])
+		placed.call("_forget", placed.at(Vector3i(20, 1, 20)))
+	_check(full > 10 and lost.is_empty(), "set down anew, no thing forgets anything (%d that store): %s" % [full, lost.slice(0, 3)])
+	var who := Who.new()
+	who.position = Vector3(12.5, 1.0, 21.5) * WorldData.CELL
+	for id: String in Items.IDS:
+		if not Items.dyeable(id) or int(Items.get_item(id).get("storage", 0)) <= 0 or Items.get_item(id).id != id:
+			continue
+		var store := placed.put(id, Vector3i(14, 1, 21))
+		store.items.add("resources:stone", 7)
+		_check(placed.dye(who, store, "plants:dye_blue"), "%s is dyed where it stands" % id)
+		store = placed.at(Vector3i(14, 1, 21))
+		_check(store.items.count("resources:stone") == 7 and store.get("text", "") == "plants:dye_blue", "and keeps what lies in it: %s" % [Placed.record(store)])
+		placed.call("_forget", store)
+	var table := placed.put("tools:table", Vector3i(10, 1, 20), {"mark": "Аня", "by": 7, "text": "plants:dye_red"})
+	who.inventory.add("tools:table_vase", 1)
+	who.item = "tools:table_vase"
+	_check(placed.tap_top(who, table, Vector3i(11, 1, 21)), "a vase is set on a table")
+	placed.wilt(1.0)
+	_check(placed.wilt(1000.0).size() == 1, "and wilts there")
+	table = placed.at(Vector3i(10, 1, 20))
+	_check("tools:wilted_vase" in table.top and table.get("mark", "") == "Аня" and table.get("by", 0) == 7 and table.get("text", "") == "plants:dye_red",
+		"the table keeps its maker and its dye: %s" % [table])
+
+
 ## A vase of flowers wilts on a table by itself (Placed.wilt, its `wilts` and `wilts_to`): stamped when first seen,
 ## turned once its days are up, the day kept in the save; a jug never wilts.
 func _test_table_wilt(placed: Placed) -> void:
@@ -1001,7 +1061,7 @@ func _test_craft_from_chests() -> void:
 			w.set_cell(x, 1, z, Mat.DIRT)
 	var placed := Placed.new()
 	placed.world = w
-	placed.territory = ChestsKept.new()
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
 	var who := Who.new()
 	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
 	placed.put("tools:workbench", Vector3i(19, 2, 21))
@@ -1034,6 +1094,119 @@ func _test_craft_from_chests() -> void:
 	_check(not placed.may_open(who, kept) and placed.may_open(who, box)
 		and shop.stock().chests.has(box.items) and not shop.stock().chests.has(kept.items),
 		"a stranger opens and crafts from the box for travellers in another's claim, not from the chest beside it")
+
+
+## What is made goes into the bag, and with the bag full into a chest near (Workshop._receive, decision 236): the
+## nearest where such a thing lies first, then the nearest with room, only an ordinary chest (Items.is_chest) that may
+## be opened; on the ground only when none has room. So do the materials of a craft cancelled.
+func _test_craft_into_chests() -> void:
+	var placed := _placed(_flat())
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
+	var who := Who.new()
+	who.position = Vector3(26.5, 1.0, 20.5) * WorldData.CELL
+	var chest := placed.put("tools:chest", Vector3i(26, 1, 23))
+	var cupboard := placed.put("tools:cupboard", Vector3i(22, 1, 16))
+	var others := [placed.put("tools:drying_rack", Vector3i(28, 1, 20)), placed.put("tools:travel_box", Vector3i(24, 1, 20)),
+		placed.put("tools:trap", Vector3i(26, 1, 18)), placed.put("tools:chest", Vector3i(31, 1, 20))]
+	var near := placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0), Workshop.CHEST_REACH, who)
+	_check(near.has(chest) and near.has(cupboard) and near.has(others[0]) and near.has(others[1]) and near.has(others[2]) and not near.has(others[3])
+		and placed.stores_near(who.position + Vector3(0.0, 0.5, 0.0), Workshop.CHEST_REACH, who, true) == [chest, cupboard],
+		"of all that stores near only the chest and the cupboard are ordinary chests, the nearest first")
+	_check(["tools:chest", "tools:big_chest", "tools:cupboard", "tools:barrel", "tools:iron_safe", "tools:cellar_bin", "tools:brine_tub"].all(Items.is_chest)
+		and not ["tools:drying_rack", "animals:smokehouse", "plants:compost_bin", "plants:fermenting_barrel", "plants:log_hive", "tools:trap",
+			"tools:snare", "tools:fish_trap", "tools:crayfish_trap", "tools:travel_box", "tools:workbench", "tools:wicker_bag"].any(Items.is_chest),
+		"a rack, a hive, a trap or the travellers' box is none, nor what stores nothing or is not set down")
+	var shop := Workshop.new(who, placed, Rules.of({"instant_craft": true}))
+	var cord := "materials:cord"
+	var recipe := Crafting.get_recipe(cord)
+	var size := Items.stack_size(cord)
+	# A full bag: one stack of fibre to make cords of, stone in every other slot.
+	who.inventory.add("resources:fiber", 30)
+	while who.inventory.add("resources:stone", 1) == 1:
+		pass
+	var mat := Crafting.get_recipe("tools:grass_mat")
+	_check(who.inventory.room_for(cord) == 0 and not shop.knowledge.knows(mat), "the bag has no room for a cord, and none was ever in it")
+	who.said.clear()
+	_check(shop.start(recipe) == 1, "a cord is queued")
+	shop.update(0.1)
+	_check(chest.items.count(cord) == 1 and who.laid.is_empty() and who.inventory.count(cord) == 0
+		and who.said.has("Laid in: Cord ×1 → Chest") and not who.said.has("The bag is full"),
+		"with the bag full the cord goes into the nearest chest, and the player is told: %s" % [who.said])
+	_check(shop.knowledge.knows(mat) and who.said.any(func(t: String) -> bool: return t.begins_with("New recipe")),
+		"it counts as had: the recipes a cord opens are learned as from the bag")
+	chest.items.remove(cord, 1)
+	cupboard.items.add(cord, 1)
+	shop.start(recipe)
+	shop.update(0.1)
+	_check(cupboard.items.count(cord) == 2 and chest.items.count(cord) == 0, "where such a thing lies it goes first, though farther")
+	# The cupboard full, its stack of cords and its every other slot.
+	cupboard.items.add(cord, size - 2)
+	while cupboard.items.add("resources:stone", 1) == 1:
+		pass
+	shop.start(recipe)
+	shop.update(0.1)
+	_check(cupboard.items.count(cord) == size and chest.items.count(cord) == 1, "with no room there it goes into the nearest that has it")
+	chest.items.remove(cord, 1)
+	while chest.items.add("resources:stone", 1) == 1:
+		pass
+	who.said.clear()
+	shop.start(recipe)
+	_check(who.laid.is_empty(), "nothing lies on the ground yet")
+	shop.update(0.1)
+	_check(who.laid.size() == 1 and who.laid[0][0] == cord and who.said.has("The bag is full")
+		and others.all(func(e: Dictionary) -> bool: return e.items.count(cord) == 0),
+		"on the ground only when no chest has room; a rack, a trap, the travellers' box and another's chest get nothing: %s" % [who.laid])
+	# The materials of a craft cancelled: the slot they came from was filled meanwhile.
+	who.laid.clear()
+	who.said.clear()
+	chest.items.slots.fill(null)
+	who.inventory.remove("resources:fiber", who.inventory.count("resources:fiber") - 3)
+	_check(shop.start(recipe) == 1 and who.inventory.count("resources:fiber") == 0, "the last fibre is taken for a cord")
+	while who.inventory.add("resources:stone", 1) == 1:
+		pass
+	shop.cancel(0)
+	_check(chest.items.count("resources:fiber") == 3 and who.laid.is_empty() and who.said == ["Laid in: Fiber ×3 → Chest"],
+		"the materials of a craft cancelled go the same way: %s %s" % [who.said, who.laid])
+
+
+## A fire is lit and fed from the bag, and when it holds no fuel from the chests near that may be opened, as crafting
+## takes (Placed.light, feed; decision 236): the shortest burning there, for a forge only charcoal.
+func _test_fuel_from_chests() -> void:
+	var placed := _placed(_flat())
+	placed.territory = _held(9, Vector2i(30, 0), Vector2i(47, 47))
+	var who := Who.new()
+	who.position = Vector3(20.5, 1.0, 20.5) * WorldData.CELL
+	var fire := placed.put(Placed.CAMPFIRE, Vector3i(18, 1, 20))
+	var forge := placed.put("tools:forge", Vector3i(18, 1, 23))
+	var near := placed.put("tools:chest", Vector3i(22, 1, 20))
+	var far := placed.put("tools:chest", Vector3i(20, 1, 40))
+	var kept := placed.put("tools:chest", Vector3i(31, 1, 20))
+	var branch := "resources:branch"
+	var trunk := "resources:log"
+	placed.put_out(fire)
+	far.items.add(branch, 1)
+	kept.items.add(branch, 1)
+	_check(not placed.light(who, fire) and far.items.count(branch) == 1 and kept.items.count(branch) == 1,
+		"a chest far away or in someone's claim lights no fire")
+	near.items.add(trunk, 1)
+	near.items.add(branch, 2)
+	_check(placed.light(who, fire) and fire.lit and near.items.count(branch) == 1 and near.items.count(trunk) == 1,
+		"with no fuel in the bag a fire is lit for a branch from the chest near")
+	fire.fuel = 100.0
+	who.inventory.add(trunk, 1)
+	_check(placed.feed(who, fire) and who.inventory.count(trunk) == 0 and near.items.count(branch) == 1
+		and is_equal_approx(fire.fuel, 100.0 + Items.fuel_time(trunk)), "the bag's own fuel burns first, a log before the chest's branch")
+	fire.fuel = 100.0
+	_check(placed.feed(who, fire) and near.items.count(branch) == 0 and near.items.count(trunk) == 1
+		and is_equal_approx(fire.fuel, 100.0 + Items.fuel_time(branch)), "then the chest's, a branch before a log")
+	_check(not placed.light(who, forge) and near.items.count(trunk) == 1, "a forge is not lit for the chest's log")
+	near.items.add("materials:charcoal", 2)
+	_check(placed.light(who, forge) and near.items.count("materials:charcoal") == 1 and placed.feed(who, forge)
+		and near.items.count("materials:charcoal") == 0 and is_equal_approx(forge.fuel, 2.0 * Items.fuel_time("materials:charcoal")),
+		"but for its charcoal, and is fed it")
+	near.items.remove(trunk, 1)
+	who.said.clear()
+	_check(not placed.feed(who, fire) and who.said == ["Nothing to add: needs a branch, a log or other fuel"], "with none anywhere it is told: %s" % [who.said])
 
 
 ## A station that works by itself (Items.alone, Workshop.leave; decision of 2026-12-19): the
@@ -1069,8 +1242,8 @@ func _test_alone_station() -> void:
 		"what is not ready is not taken out")
 	rack.items.add("animals:jerky", 2)
 	_check(rack.items.slots[at][1] == 3 and rack.items.count("animals:jerky") == 2, "a jerky put in by hand does not join the work")
-	var days := shop.alone_days(jerky)
-	_check(days > 0.05 and days < 1.0, "the work takes some game hours: %.2f days" % days)
+	var days := shop.left_days(jerky, {}, 3)
+	_check(days > 0.05 and days < shop.alone_days(jerky), "the work takes some game hours, less than a full slot's: %.2f days" % days)
 	# The character walks far away: the work goes on.
 	who.position = Vector3(5.5, 2.0, 5.5) * WorldData.CELL
 	placed.spoil(days * 0.5, false)
@@ -1086,17 +1259,97 @@ func _test_alone_station() -> void:
 	who.position = Vector3(20.5, 2.0, 20.5) * WorldData.CELL
 	for i in rack.items.slots.size():
 		if rack.items.slots[i] == null:
-			rack.items.add_work("animals:raw_meat", 1, 1.0)
+			rack.items.lay_work(i, ["animals:raw_meat", 1], {"days": 1.0})
 	_check(shop.why_not(jerky) != "" and shop.start(jerky) == 0, "a rack with no slot free takes no work: %s" % Lang.t(shop.why_not(jerky)))
 	# A smokehouse smokes only while it burns.
 	var smoke := placed.put("animals:smokehouse", Vector3i(22, 2, 19))
-	smoke.items.add_work("animals:smoked_meat", 2, 0.1)
+	smoke.items.lay_work(0, ["animals:smoked_meat", 2], {"days": 0.1})
 	smoke.lit = false
 	placed.spoil(0.2, false)
 	_check(smoke.items.works.size() == 1 and smoke.items.count("animals:smoked_meat") == 0, "a cold smokehouse smokes nothing")
 	smoke.lit = true
 	placed.spoil(0.2, false)
 	_check(smoke.items.works.is_empty() and smoke.items.count("animals:smoked_meat") == 2, "lit, it smokes")
+
+
+## A kiln, a forge and a bloomery work by themselves as a drying rack does (an item's `alone`; decision 273): what is
+## asked for in the craft tab is laid into their slots and goes on while they burn, whatever the season, faster with
+## bellows, and nobody stands by it.
+func _test_laid_into_furnaces() -> void:
+	var w := _flat(48)
+	var placed := _placed(w)
+	var who := Who.new()
+	var brick := Crafting.get_recipe("tools:brick")
+	_check(["tools:kiln", "tools:forge", "tools:bloomery"].all(func(id: String) -> bool:
+			return Items.is_station(id) and not Items.is_chest(id) and Items.alone(id) > 0.0)
+		and Items.alone("tools:workbench") == 0.0 and Items.alone("tools:chest") == 0.0, "a kiln, a forge and a bloomery work by themselves, and are stations, no chests")
+	_check(Workshop.works_alone(brick) and Workshop.works_alone(Crafting.get_recipe("animals:jerky")) and not Workshop.works_alone(Crafting.get_recipe("tools:stone_axe")),
+		"bricks and jerky are made by themselves, an axe only by hand")
+	var kiln := placed.put("tools:kiln", Vector3i(20, 1, 20), {"fuel": 3000.0})
+	who.position = Placed.center(kiln) + Vector3(0.0, 0.0, 1.0)
+	var shop := Workshop.new(who, placed, Rules.new())
+	var need: int = brick.needs.values()[0]
+	var clay: String = brick.needs.keys()[0]
+	who.inventory.add(clay, 58 * need)
+	# The materials are taken now, the queue stays free.
+	var had: int = who.inventory.count(clay)
+	_check(shop.stations().has("tools:kiln") and shop.start(brick, 30) == 30 and shop.queue.jobs.is_empty() and who.inventory.count(clay) == had - 30 * need,
+		"thirty bricks asked for take their clay at once and queue nothing")
+	var size: int = Items.stack_size(brick.makes)
+	_check(kiln.items.works.size() == ceili(30.0 * int(brick.count) / size) and kiln.items.count(brick.makes) == 0
+		and shop.stock().count(brick.makes) == who.inventory.count(brick.makes), "they lie in the kiln's slots, not ready, not counted")
+	_check(shop.getting_ready() == {brick.makes: 30 * int(brick.count)} and shop.getting_ready(true) == shop.getting_ready() and shop.queued_any({brick.makes: 1}),
+		"but known to be getting ready: %s" % [shop.getting_ready()])
+	var days := shop.alone_days(brick)
+	_check(is_equal_approx(days, float(brick.time) * Items.alone("tools:kiln") / Clock.DAY_LENGTH) and is_equal_approx(shop.left_days(brick), days),
+		"a full slot takes the recipe's time so many times over: %.3f days" % days)
+	who.position = Vector3(2.5, 1.0, 2.5) * WorldData.CELL
+	placed.spoil(days * 0.5, true)
+	_check(kiln.items.works.size() > 0 and absf(kiln.items.brewing(0) - 0.5) < 0.05, "with nobody by, in winter too, half the time on it is half done: %.2f" % kiln.items.brewing(0))
+	placed.put_out(kiln)
+	placed.spoil(days, false)
+	_check(kiln.items.works.size() > 0 and absf(kiln.items.brewing(0) - 0.5) < 0.05, "a kiln gone out fires nothing: the clay waits for its fire")
+	who.position = Placed.center(kiln) + Vector3(0.0, 0.0, 1.0)
+	_check(shop.getting_ready(true).is_empty() and not shop.getting_ready().is_empty(), "nothing gets ready in it now, though it lies there")
+	who.position = Vector3(2.5, 1.0, 2.5) * WorldData.CELL
+	kiln.lit = true
+	placed.spoil(days * 0.6, false)
+	_check(kiln.items.works.is_empty() and kiln.items.count(brick.makes) == 30 * int(brick.count), "lit again, it is done")
+	# What waits there is a chest's things: crafted from, taken; nothing else is put into it by itself.
+	who.position = Placed.center(kiln) + Vector3(0.0, 0.0, 1.0)
+	_check(shop.stock().count(brick.makes) == who.inventory.count(brick.makes) + 30 * int(brick.count)
+		and placed.stores_near(who.position, Workshop.CHEST_REACH, who, true).is_empty(), "the bricks ready there are built and crafted from, and it is no ordinary chest")
+	# No more than its slots hold.
+	who.inventory.grow(200)
+	who.inventory.add(clay, 400 * need)
+	var free: int = kiln.items.slots.count(null)
+	_check(shop.start(brick, 1000) == free * size / int(brick.count) and kiln.items.slots.count(null) == 0
+		and shop.why_not(brick) != "" and shop.start(brick, 1) == 0 and shop.queue.jobs.is_empty(), "a full kiln takes no more: %s" % Lang.t(shop.why_not(brick)))
+	# Bellows: what lies in a forge goes on faster too, and the hours told say so.
+	var forge := placed.put("tools:forge", Vector3i(30, 1, 20), {"fuel": 2000.0})
+	who.position = Placed.center(forge) + Vector3(0.0, 0.0, 1.5)
+	var bar := Crafting.get_recipe("tools:copper_bar")
+	var plain := shop.left_days(bar)
+	placed.put("tools:bellows", Vector3i(32, 1, 20))
+	var pace: float = Items.get_item("tools:bellows").blow_pace
+	_check(is_equal_approx(shop.left_days(bar) * pace, plain), "bellows by the forge cut the time")
+	for id: String in bar.needs:
+		who.inventory.add(id, bar.needs[id])
+	_check(shop.start(bar, 1) == 1 and shop.queue.jobs.is_empty(), "a copper bar is laid into the forge")
+	var one := shop.left_days(bar, {}, 1)
+	placed.spoil(one * 0.5, false)
+	_check(one < plain / pace and absf(forge.items.brewing(0) - 0.5) < 0.06, "and half its time on it is half smelted, one bar sooner than a full slot: %.2f" % forge.items.brewing(0))
+	# A kiln of a world saved before it had slots gets them; what lies in one keeps through a save.
+	placed.spoil(one * 0.1, false)
+	var rec: Dictionary = JSON.parse_string(JSON.stringify(Placed.record(forge)))
+	_check(rec.items.has("works"), "a save keeps what is on its way: %s" % [rec.items.keys()])
+	# A job of a save from when one stood by a furnace is still worked off so.
+	who.inventory.add("materials:copper_ore", 2)
+	who.inventory.add("materials:charcoal", 1)
+	_check(shop.queue.add(bar, who.inventory), "a bar queued in an older save")
+	var bars: int = who.inventory.count(bar.makes)
+	shop.update(shop.time_of(bar) + 0.1)
+	_check(shop.queue.jobs.is_empty() and who.inventory.count(bar.makes) == bars + 1, "is made standing by the forge")
 
 
 ## Recipes that lay a thing into a store (Crafting.put_ins, Workshop.put_in; decision 230,

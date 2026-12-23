@@ -4,12 +4,17 @@ extends "res://src/client/input/build_palette.gd"
 ## the blueprint by itself (`auto`), making what it lacks on the way (make_lacking).
 
 const Workshop := preload("res://src/shared/game/workshop.gd")
+const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 
 ## The requests of make_lacking not answered yet (no more asked meanwhile).
 var _lacking_asked := 0
 ## When make_lacking last asked (Time.get_ticks_msec), so that a queue that takes less than
 ## the blueprint lacks (full, or the materials short) is not asked again each check.
 var _lacking_at := -100000
+## The parts of what make_lacking asked for last, item id -> how many: a station near that works by itself makes some of
+## them first (glass for a window, Workshop.parts_coming), and the auto build waits for those too.
+var _lacking_parts := {}
 ## make_lacking asks at most this often, in ms.
 const LACKING_EVERY_MS := 3000
 
@@ -34,21 +39,24 @@ func makes_lacking() -> bool:
 	return bool(game.settings.value("build_make_lacking", false))
 
 ## What the blueprint near lacks, item id -> how many: what it needs (need) less what the
-## bag and the chests near have (have) and the craft queue already makes.
+## bag and the chests near have (have), the craft queue already makes and the stations near
+## have under way (Workshop.getting_ready: clay in a kiln).
 func lacking() -> Dictionary:
 	var out := {}
+	var coming: Dictionary = game.workshop.getting_ready()
 	for id: String in _need:
 		if not short_of(id):
 			continue
-		var n: int = int(_need[id]) - int(_have.get(id, have(id))) - int(game.workshop.queued_count(id))
+		var n: int = int(_need[id]) - int(_have.get(id, have(id))) - int(game.workshop.queued_count(id)) - int(coming.get(id, 0))
 		if n > 0:
 			out[id] = n
 	return out
 
-## Queues what makes the blocks and things the blueprint near lacks (Workshop.lacking_jobs),
-## each with the parts it lacks made first (Workshop.PARTS_WITH, as «Делать вместе с
-## заготовками»), the most short first; the server takes what fits the queue. Says how many
-## were queued when the replies are back; false when nothing could be asked for.
+## Queues what makes the blocks and things the blueprint near lacks (Workshop.lacking_jobs), or
+## lays it into a station near that makes it by itself, each with the parts it lacks made first
+## (Workshop.PARTS_WITH, as «Делать вместе с заготовками»), the most short first; the server takes
+## what fits the queue. Says how many were queued when the replies are back; false when nothing
+## could be asked for.
 func make_lacking() -> bool:
 	var short := lacking()
 	if short.is_empty() or _lacking_asked > 0 or Time.get_ticks_msec() - _lacking_at < LACKING_EVERY_MS:
@@ -58,6 +66,10 @@ func make_lacking() -> bool:
 		return false
 	_lacking_asked = jobs.size()
 	_lacking_at = Time.get_ticks_msec()
+	_lacking_parts = {}
+	for job: Array in jobs:
+		var r := Crafting.get_recipe(job[0])
+		_lacking_parts.merge(CraftPlan.parts_of(r, game.workshop.parts_plan(r, 1)))
 	var made := [0]
 	for job: Array in jobs:
 		game.net.request(Protocol.CRAFT, [job[0], job[1], "", Workshop.PARTS_WITH]).then(func(n: Variant) -> void:
@@ -67,19 +79,20 @@ func make_lacking() -> bool:
 				game.character.say(Lang.line("[queued_for_the_blueprint]", [made[0]])))
 	return true
 
-## Whether the craft queue makes something the blueprint near needs (Workshop.queued_count)
+## Whether something the blueprint near needs, or a part asked for it, is being made: a station
+## near at work makes it (Workshop.getting_ready), or the craft queue does (Workshop.queued_count)
 ## and can go on with it (its station near: not Workshop.waiting).
 func _making_need() -> bool:
-	if game.workshop.waiting() or game.workshop.paused:
-		return false
-	for id: String in _need:
-		if game.workshop.queued_count(id) > 0:
-			return true
-	return false
+	var shop = game.workshop
+	var ids := _need.duplicate()
+	ids.merge(_lacking_parts)
+	if shop.getting_ready(true).keys().any(func(id: String) -> bool: return ids.has(id)):
+		return true
+	return not shop.waiting() and not shop.paused and ids.keys().any(func(id: String) -> bool: return shop.queued_count(id) > 0)
 
 ## Whether the auto build goes on without blocks to build from now: with «Создавать
-## недостающие блоки» on, while the craft queue makes what the blueprint needs or what it
-## lacks has just been queued.
+## недостающие блоки» on, while what the blueprint needs is being made or what it lacks has
+## just been asked for.
 func _waits_for_lacking() -> bool:
 	if not makes_lacking():
 		return false

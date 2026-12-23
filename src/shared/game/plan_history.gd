@@ -117,7 +117,7 @@ func _apply(actions, who, from: Array, to: Array, forward: bool) -> int:
 	# The things of the state left go first, so the cells they filled are free.
 	for rec: Dictionary in step.came if not forward else step.gone:
 		var t := _live(rec)
-		if not t.is_empty() and _may(actions, who, t.cell):
+		if not t.is_empty() and Plans.within_reach(who, t.cell) and Plans.lets_thing(actions, who, t):
 			plans.drop_thing(t)
 			count += 1
 	var put := {}

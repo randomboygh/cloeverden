@@ -2,7 +2,8 @@
 # (burns - seconds in the hand or set down), you can hold it over water while swimming, like a torch. Without a sheet
 # in the hands (sprite) it is held like an icon; the fire is at the brightest point of the icon. It is not used up:
 # burnt down it becomes an empty lantern (burns_to), which one tar or fat from the bag refills (refills_to,
-# lamp_oil; the bag's button or a tap on one set down). Fields are as for the core items (content/core/data/items.yaml).
+# lamp_oil; the bag's button or a tap on one set down). Set down or hung, its fire burns behind the glass (glow_inside), which
+# shines by itself (the model's glowing voxels). Fields are as for the core items (content/core/data/items.yaml).
 - id: lantern
   title: "[tools.items.lantern]"
   description: "[tools.items.lantern.about]"
@@ -12,6 +13,7 @@
   model: lantern
   icon: lantern
   light: 7.0
+  glow_inside: true
   scares: 2.5
   burns: 3600
   burns_to: lantern_empty

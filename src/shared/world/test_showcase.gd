@@ -451,7 +451,8 @@ func plan_things() -> Array:
 	return out.filter(func(t: Array) -> bool: return Items.has(t[0]))
 
 
-## The tamed animals of the zoo (Wildlife.add_tamed), each staying in the middle of its pen.
+## The tamed animals of the zoo (Wildlife.add_tamed; whose they are, Session.from_saved says), each staying in the middle
+## of its pen.
 func plan_animals() -> Array:
 	var out := []
 	var pens := listed("zoo")
@@ -461,5 +462,5 @@ func plan_animals() -> Array:
 			continue
 		var m := zoo_middle(i)
 		var at := [(m.x + 0.5) * WorldData.CELL, (ground + 1) * WorldData.CELL, (m.y + 0.5) * WorldData.CELL]
-		out.append({"kind": kind, "at": at, "owner": 0, "stay": at})
+		out.append({"kind": kind, "at": at, "stay": at})
 	return out

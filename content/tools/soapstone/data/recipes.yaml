@@ -1,0 +1,17 @@
+# Recipes of the "Soapstone" bundle: a soft stone of the stony tundra ("Resources", the "Snow" bundle) cut into a stove at
+# the workbench, and by hand with a knife (class knife) in the bag into a lamp filled with fat ("Animals", the "Game
+# animals" bundle). The recipe fields are in docs/DATA_MODEL.md.
+- id: soapstone_lamp
+  title: "[tools.recipes.soapstone_lamp]"
+  makes: soapstone_lamp
+  level: 2
+  needs: {resources:soapstone: 3, animals:fat: 1}
+  tools: [knife]
+  time: 5
+- id: soapstone_stove
+  title: "[tools.recipes.soapstone_stove]"
+  makes: soapstone_stove
+  level: 5
+  needs: {resources:soapstone: 24}
+  at: workbench
+  time: 14

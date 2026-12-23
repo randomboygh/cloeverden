@@ -5,7 +5,9 @@ extends RefCounted
 ## it), the other is carried (seat 1). Who sits where is the characters' (Character.vessel,
 ## seat), not kept here. A record: {"id", "item" (the vessel's item), "at" (world units,
 ## the middle of the hull on the water), "turn" (radians, the way it last went: 0 south),
-## "items" (its cargo: an Inventory of its item's `cargo` slots, null for none)}.
+## "by" (the id of the one who rowed it last, NOBODY in a world of before that was kept: whose
+## map marks it wherever it is, PlayerLink), "items" (its cargo: an Inventory of its item's
+## `cargo` slots, null for none)}.
 ## Kept in the world's save (to_list); told to the clients by `changed`, `gone` and `loaded`.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -23,15 +25,19 @@ signal loaded(id: int)
 ## How far (world units) and how much (radians) a vessel moves before it is told again.
 const TELL_MOVE := 0.1
 const TELL_TURN := 0.3
+const NOBODY := -1
+## Whose a stranger's vessel is, as a client is told (PlayerLink): not theirs, and no more.
+const ANOTHER := -2
 
 ## The vessels by id.
 var list := {}
 var _next := 1
 
 
-## A new vessel of item `item` floating at `at`, turned `turn`.
-func launch(item: String, at: Vector3, turn: float) -> Dictionary:
-	var v := {"id": _next, "item": item, "at": at, "turn": turn, "told": at, "told_turn": turn}
+## A new vessel of item `item` floating at `at`, turned `turn`, launched by player `by`: one of NOBODY is told of to
+## everybody in the world.
+func launch(item: String, at: Vector3, turn: float, by: int) -> Dictionary:
+	var v := {"id": _next, "item": item, "at": at, "turn": turn, "told": at, "told_turn": turn, "by": by}
 	_next += 1
 	list[v.id] = v
 	_hold(v)
@@ -50,6 +56,13 @@ func move(v: Dictionary, at: Vector3, turn: float) -> void:
 	if at.distance_to(v.told) >= TELL_MOVE or absf(angle_difference(turn, v.told_turn)) >= TELL_TURN:
 		v.told = at
 		v.told_turn = turn
+		changed.emit(v)
+
+
+## Player `by` took the oars of vessel `v`: it is theirs now.
+func take_oars(v: Dictionary, by: int) -> void:
+	if v.by != by:
+		v.by = by
 		changed.emit(v)
 
 
@@ -122,9 +135,9 @@ static func far_to(v: Dictionary, at: Vector3) -> float:
 	return (off.length() + Body.HULL if off != Vector2.ZERO else minf(d.length(), Body.HULL)) * WorldData.CELL
 
 
-## What a client is told of vessel `v`: [id, item, at, turn].
+## What a client is told of vessel `v`: [id, item, at, turn, by].
 static func record(v: Dictionary) -> Array:
-	return [v.id, v.item, v.at, v.turn]
+	return [v.id, v.item, v.at, v.turn, v.by]
 
 
 func records() -> Array:
@@ -140,6 +153,8 @@ static func cargo_record(v: Dictionary) -> Array:
 func to_list() -> Array:
 	return list.values().map(func(v: Dictionary) -> Dictionary:
 		var d := {"id": v.id, "item": v.item, "at": [v.at.x, v.at.y, v.at.z], "turn": v.turn}
+		if v.by != NOBODY:
+			d["by"] = v.by
 		if laden(v):
 			d["items"] = v.items.to_dict()
 		return d)
@@ -160,7 +175,7 @@ func from_list(saved: Array) -> void:
 		var at := Vector3(float(d.at[0]), float(d.at[1]), float(d.at[2]))
 		var turn := float(d.get("turn", 0.0))
 		var id := int(d.get("id", _next))
-		var v := {"id": id, "item": item, "at": at, "turn": turn, "told": at, "told_turn": turn}
+		var v := {"id": id, "item": item, "at": at, "turn": turn, "told": at, "told_turn": turn, "by": int(d.get("by", NOBODY))}
 		list[id] = v
 		_hold(v)
 		if v.items != null and d.get("items") is Dictionary:

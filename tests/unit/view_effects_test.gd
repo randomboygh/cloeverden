@@ -13,12 +13,15 @@ const GlowLights := preload("res://src/client/view/glow_lights.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const SunRays := preload("res://src/client/view/sun_rays.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const BushBrush := preload("res://src/client/view/bush_brush.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
+const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const Props := preload("res://src/client/game/props.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -93,8 +96,9 @@ class WindSky:
 class IcyLake:
 	var ice_holes := {}
 
+	# As WorldCells.frozen_at: a hole crusted over (-1) is ice again.
 	func frozen_at(x: int, z: int) -> bool:
-		return x < 10 and not ice_holes.has(Vector2i(x, z))
+		return x < 10 and ice_holes.get(Vector2i(x, z), -1.0) < 0.0
 
 	func water_col(x: int, _z: int) -> int:
 		return 0b1111 if x < 20 else 0
@@ -117,12 +121,12 @@ class LakeGame:
 
 
 ## A pond (x < `bank`, columns) open to the sky with a wood round it, for WaterLeaves; `sea`
-## makes it the sea's, `frozen` frozen over.
+## makes it the sea's, `frozen` frozen over; `trees` the blossoming ones by it (column -> species).
 class Pond:
 	var bank := 24
 	var sea_water := false
 	var frozen := false
-	var trees := true
+	var trees := {}
 
 	func surface_y(x: int, _z: int) -> int:
 		return -1 if x < bank else 12
@@ -131,7 +135,7 @@ class Pond:
 		return sea_water
 
 	func leaf_col(_x: int, _z: int) -> int:
-		return 1 if trees else 0
+		return 1
 
 	func frozen_at(_x: int, _z: int) -> bool:
 		return frozen
@@ -154,16 +158,32 @@ class LeafView:
 	var image_size := Vector2i(180, 390)
 
 
+## The blossoming trees round the view, as Effects tells them.
+class Orchards:
+	var game
+
+	func _init(g) -> void:
+		game = weakref(g)
+
+	func blossoming() -> Array:
+		return game.get_ref().world.trees.keys()
+
+
 class LeafGame:
 	var world := Pond.new()
 	var view := LeafView.new()
 	var player := Node3D.new()
 	var gen = null
+	var effects := Orchards.new(self)
 
 
 class LeafClock:
 	var season := Clock.AUTUMN
+	var part := 0.0
 	var snow := 0.0
+
+	func season_part() -> float:
+		return part
 
 	func ice() -> float:
 		return 0.0
@@ -242,6 +262,7 @@ func run() -> void:
 	_test_shadow_lights()
 	_test_shadow_refresh()
 	_test_light_ranges()
+	_test_flames_indoors()
 	_test_moving_layer()
 	_test_near_lamps()
 	_test_sheltered()
@@ -250,6 +271,8 @@ func run() -> void:
 	_test_glow_lights()
 	_test_window_glow()
 	_test_two_faced_and_cut()
+	_test_layer_marks()
+	_test_lights_inside()
 	_test_merged_things()
 	_test_small_effects()
 	_test_water_leaves()
@@ -460,6 +483,24 @@ func _test_light_ranges() -> void:
 	_check(carries.call(light, 4.0 * PixelView.reach_of(1.5)) and carries.call(twin, 4.0 * PixelView.reach_of(1.5)),
 		"with the camera lower the range is longer, and so is what the specular carries")
 	PixelView.set_view(0.0, 0.0)
+	e.free()
+
+
+## A fire burns under a roof as in the open: the flames and sparks of a hearth and of a campfire, and a torch's flame, are
+## not the weather's (particle.gdshader `sky_only`, an emitter's default), and the cut takes a flame by its foot. The
+## smoke stays out of a room.
+func _test_flames_indoors() -> void:
+	var e = Effects.new()
+	var param := func(p: CPUParticles3D, name: String) -> float:
+		return ((p.mesh as QuadMesh).material as ShaderMaterial).get_shader_parameter(name)
+	var campfire: Dictionary = e.add_campfire(Vector3.ZERO, null)
+	var hearth: Dictionary = e.add_campfire(Vector3.ZERO, null, Vector3(0.5, 0.15, 0.5))
+	var hidden := []
+	for p: CPUParticles3D in [campfire.flames, campfire.sparks, hearth.flames, hearth.sparks, e.torch_flame()]:
+		if param.call(p, "sky_only") > 0.5 or param.call(p, "foot_cut") < 0.5:
+			hidden.append(p)
+	_check(hidden.is_empty(), "flames and sparks burn under a roof too (%d hidden)" % hidden.size())
+	_check(param.call(campfire.smoke, "sky_only") > 0.5, "a campfire's smoke shows under the open sky only")
 	e.free()
 
 
@@ -818,8 +859,8 @@ func _test_merged_things() -> void:
 		for model in models:
 			if model.voxels.is_empty():
 				continue
-			var whole: ArrayMesh = model.build_mesh()
-			var merged: ArrayMesh = model.build_merged_mesh()
+			var whole: ArrayMesh = model.build_mesh(null, VoxelContour.NONE)
+			var merged: ArrayMesh = model.build_merged_mesh(false, VoxelContour.NONE)
 			var shape: ArrayMesh = model.build_merged_mesh(true)
 			var faces: Variant = _unit_faces(whole, false)
 			if _unit_faces(merged, false) != faces:
@@ -829,7 +870,7 @@ func _test_merged_things() -> void:
 			for p: Vector3i in model.voxels:
 				if not model.glass.has(p):
 					opaque.set_like(p, model, p)
-			if _unit_faces(shape, true) != _unit_faces(opaque.build_mesh(), true):
+			if _unit_faces(shape, true) != _unit_faces(opaque.build_mesh(null, VoxelContour.NONE), true):
 				bad.append(kind + " (caster)")
 			tris[0] += whole.surface_get_array_index_len(0) / 3
 			tris[1] += merged.surface_get_array_index_len(0) / 3
@@ -909,6 +950,87 @@ func _test_two_faced_and_cut() -> void:
 		if v.r < 0.2 and v.g < 0.2:
 			dark += 1
 	_check(dark > 0, "the caps are darker than the wood")
+
+
+## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,
+## layer_keeps in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
+## from the wall): a light has a light's, standing, hung or turned; a thing of a room a room's, cut by the build mode's
+## cut too; a door, a window, a hatch or a ladder, which goes with its building, none. The models read are left
+## without: what lies on the ground or is held is drawn from them.
+func _test_layer_marks() -> void:
+	var props = Props.new({})
+	var wrong := []
+	var parts := []
+	var things := 0
+	var lights := 0
+	for id: String in Items.IDS:
+		var item := Items.get_item(id)
+		var kind: String = item.get("prop", "none")
+		if kind != "none" and Items.with_prop(kind) == id and not Props._campfire(id):
+			var part := Items.prop_category(item) == "building"
+			if part:
+				parts.append(kind)
+			things += 1
+			if props._model(kind).marks != (0 if part else ChunkMesher.ROOM_VOXEL) or VoxelProps.prop(kind).marks != 0:
+				wrong.append(id)
+		if not Placed.is_light_item(id):
+			continue
+		lights += 1
+		var drawn := [props._standing_turned(id, 0), props._standing_turned(id, 1)]
+		for hang: int in [1, 2, Placed.HANG_CEILING]:
+			if Placed.hangs_on(id, hang):
+				drawn.append(props._hung(id, hang, 0, false).mesh)
+		if drawn.any(func(mesh: ArrayMesh) -> bool: return _marks_of(mesh) != [ChunkMesher.LIGHT_VOXEL]) \
+				or VoxelProps.standing(item).marks != 0 or VoxelProps.drop(item) != null and VoxelProps.drop(item).marks != 0:
+			wrong.append(id)
+	_check(wrong.is_empty(), "each thing and light is marked for the view in layers, the models read are not: %s" % [wrong])
+	_check(things > 50 and lights > 10 and ["door", "window_1x2", "hatch", "ladder"].all(func(k: String) -> bool: return k in parts),
+		"the things looked over: %d, lights %d, parts of a building %s" % [things, lights, parts])
+	var chest = props._model("chest", 1)
+	_check(_marks_of(chest.build_mesh()) == [ChunkMesher.ROOM_VOXEL] and _marks_of(chest.build_merged_mesh()) == [ChunkMesher.ROOM_VOXEL]
+		and _marks_of(chest.cut_below(4).build_mesh()) == [ChunkMesher.ROOM_VOXEL]
+		and _marks_of(props._model("door").build_mesh()) == [0], "every face of its mesh has the mark, merged or cut")
+	# The two hold each other: let go, or its meshes stay past the end.
+	props.decor = null
+	var bits := [ChunkMesher.FOLIAGE_VOXEL, ChunkMesher.GLOW_VOXEL, ChunkMesher.GLASS_VOXEL, ChunkMesher.ROOM_VOXEL,
+		ChunkMesher.SHADED_VOXEL, ChunkMesher.LIGHT_VOXEL]
+	var all := 0
+	for bit: int in bits:
+		_check(bit & all == 0, "a voxel's flag %d is a bit of its own" % bit)
+		all |= bit
+
+
+## The marks (ROOM_VOXEL, LIGHT_VOXEL) the faces of voxel mesh `mesh` carry, each found once.
+static func _marks_of(mesh: ArrayMesh) -> Array:
+	var out := {}
+	for uv2: Vector2 in mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
+		out[(int(uv2.x) / 16384) & (ChunkMesher.ROOM_VOXEL | ChunkMesher.LIGHT_VOXEL)] = true
+	return out.keys()
+
+
+## A light that burns inside its model (`glow_inside`: a lantern, a pumpkin lantern) shines through voxels of its own
+## that glow, for a light set down does not light its own model (user 2026-12-22: a burning lantern's glass was dark
+## blue); burnt out it has none. From a ceiling a light hangs on a chain alone, up to the top of its cell: seen from
+## above, the ceiling cut away, a plate there was a black square over it.
+func _test_lights_inside() -> void:
+	var wrong := []
+	var inside := 0
+	for id: String in Items.IDS:
+		var item := Items.get_item(id)
+		if not item.get("glow_inside", false):
+			continue
+		inside += 1
+		var burnt := Items.get_item(item.get("burns_to", ""))
+		if VoxelProps.standing(item).glowing.is_empty() or not burnt.is_empty() and not VoxelProps.standing(burnt).glowing.is_empty():
+			wrong.append(id)
+	_check(inside >= 3 and wrong.is_empty() and Items.get_item("tools:lantern").glow_inside,
+		"what burns inside shines through its glass, burnt out it does not (%d): %s" % [inside, wrong])
+	var over := []
+	for p: Vector3i in VoxelProps.hung(Items.get_item("tools:lantern"), true, false).model.voxels:
+		if p.y > VoxelProps.CELL_VOXELS / 2:
+			over.append(p)
+	over.sort()
+	_check(over == [Vector3i(0, 5, 0), Vector3i(0, 6, 0), Vector3i(0, 7, 0)], "a chain alone holds a light under the ceiling: %s" % [over])
 
 
 ## A window glows at night with a light lit under the roof of its room, from the side
@@ -1010,7 +1132,7 @@ func _test_aurora() -> void:
 	var air = AirEffects.new({"view": null}, null)
 	var night := 0
 	for n in range(1, 40):
-		if AirEffects._night_roll(n) > 0.0:
+		if Clock.northern_lights(n) > 0.0:
 			night = n
 			break
 	var sky := {"aurora_land": 1.0, "sun_light": 0.0, "moon": 0.0}
@@ -1040,7 +1162,7 @@ func _test_aurora() -> void:
 	_check(after.call({"moon": 1.0}) < after.call({}), "aurora: a full moon dims it")
 	var none := false
 	for n in range(1, 60):
-		none = none or AirEffects._night_roll(n) == 0.0
+		none = none or Clock.northern_lights(n) == 0.0
 	_check(none, "aurora: some nights have none")
 	air.free()
 
@@ -1104,8 +1226,8 @@ func _test_water_leaves() -> void:
 	var clock := LeafClock.new()
 	var sky := LeafSky.new()
 	_check(WaterLeaves.share(clock, sky) > 0.5, "autumn: leaves on the water (%s)" % WaterLeaves.share(clock, sky))
-	clock.season = Clock.SPRING
-	_check(WaterLeaves.share(clock, sky) == 0.0, "spring: none")
+	clock.season = Clock.SPRING + 1
+	_check(WaterLeaves.share(clock, sky) == 0.0, "summer: none")
 	clock.season = Clock.AUTUMN
 	var game := LeafGame.new()
 	game.view.camera.size = 22.0
@@ -1158,9 +1280,41 @@ func _test_water_leaves() -> void:
 	game.world.frozen = true
 	leaves.step(0.1, true, clock, sky, 1.0)
 	_check(leaves._centre.is_empty(), "frozen over: gone")
+	game.world.frozen = false
+	leaves.free()
+	_test_water_petals(game, clock, sky)
 	game.view.camera.free()
 	game.player.free()
-	leaves.free()
+
+
+## In spring the petals of the blossoming trees lie on the water by them (`game`'s pond), as many as on the ground.
+func _test_water_petals(game: LeafGame, clock: LeafClock, sky: LeafSky) -> void:
+	clock.season = Clock.SPRING
+	_check(WaterLeaves.share(clock, sky) == 0.0, "the first day of spring: no petals yet")
+	clock.part = WaterLeaves.SkyView.BLOSSOM_END
+	_check(WaterLeaves.share(clock, sky) > 0.95, "the blossom gone: all its petals on the water")
+	var petals = WaterLeaves.new(game, game.world)
+	petals.currents = Flow.new()
+	for i in 100:
+		petals.step(0.1, true, clock, sky, 1.0)
+	_check(petals._centre.is_empty(), "none where no tree blossoms")
+	var pink := -1
+	for i in Trees.SPECIES.size():
+		if pink < 0 and Trees.SPECIES[i].blossom != null:
+			pink = i
+	var tree := Vector2i(game.world.bank, 10)
+	game.world.trees[tree] = pink
+	for i in 200:
+		petals.step(0.1, true, clock, sky, 1.0)
+	var foot := (Vector2(tree) + Vector2(0.5, 0.5)) * WorldData.CELL
+	var by_it := true
+	for i in petals._centre.size():
+		by_it = by_it and petals._centre[i].distance_to(foot) <= WaterLeaves.PETALS_ROUND + 0.5 \
+			and petals._centre[i].x < game.world.bank * WorldData.CELL and petals._frame[i] * (WaterLeaves.FLAT.size() + WaterLeaves.PETAL_SHAPES.size()) > WaterLeaves.FLAT.size()
+	_check(petals._centre.size() == ceili(WaterLeaves.MOST * WaterLeaves.share(clock, sky)) and by_it,
+		"handfuls of petals lie on the water by the blossoming tree alone (%d)" % petals._centre.size())
+	petals.free()
+	game.world.trees.clear()
 
 
 ## The small effects (AirEffects, WaterEffects, NatureEffects): each part can be hidden

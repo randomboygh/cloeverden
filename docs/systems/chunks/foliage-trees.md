@@ -6,7 +6,10 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the column masks round its columns once as it starts (`Job.near`, `Grass.around`: water, leaves, logs, biome, as far
   as the plants look) and `Grass.kinds` reads them as arrays, the same plants as from the world's own lookups
   (optimization row 11, WORLD-3A; the server's `plants_on` asks without them; the mods' rules for a top of grass
-  are listed apart in the open and in the shade, `_rules_grass`). Along
+  are listed apart in the open and in the shade, `_rules_grass`). A column of `WorldData.low_grass` has its tall grass
+  drawn low (true) or no grass at all (false; `Grass.lower`): round and under the stones of a server's peaceful circle
+  (`PeaceView._lower_grass`), else a meadow hides them. Only what this game draws, never saved nor sent; the dictionary is
+  replaced whole and never written to, as the workers' snapshots share it. Along
   the foot of a grown tree, a stump or a broken trunk standing on grass (`_foot_grass`) a ring of tufts covers where it
   meets the ground: `FOOT_OUT` out of its bark (its ring at the ground, `WorldData.trunk_look`, grown its own height)
   and up to `FOOT_SPREAD` further, `FOOT_STEP` pixels apart round it, each at its own place in the world, so a camera
@@ -17,7 +20,7 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   The mushrooms at a trunk are real ones (the user, 2026-12-04: the ones the row drew were only a picture): the ground
   cells beside a trunk grow them on the mushrooms' `trunks` share (`Grass.at_trunk`, the cell's last kind), picked as
   the others, and `_trunk_mushroom` stands them against the bark (`FOOT_MUSHROOM_OUT` out of it, `FOOT_MUSHROOM_LEAST`
-  from the axis at least, so in the cell that grows them). A custom plant with `trunks` or `stumps` (honey fungus, in autumn) comes up so too (`Plants.AT_TRUNKS`, `Grass._by_trunk`: its own share by a standing trunk or by a one-cell stump or lying trunk, `Grass.trunk_way`; in its biomes), after the mushrooms among the cell's last kinds, each a little aside. A thick stump (holding more than `Grass.THICK_STUMP` cells) grows them two cells off too, its bark covering the cells beside it (user 2026-12-17), and honey fungus stands up to a cell past the bark. A custom plant with `over_ore` (copperwort over copper, rustwort over iron, in the ores' own bundles) grows only on grass with a cell of one of its ores at most `ore_depth` cells under the top, on its `cover` of such cells by the cell's own hash, not the cell's `rng` (`Plants.OVER_ORE`, `Grass._over_ore`; kept out of the other custom plants' rules, so loading them moves no other plant): the cells as they are now, so a dug-out vein stops showing. On still water with air above, what floats there (`Grass.on_water`, water lilies,
+  from the axis at least, so in the cell that grows them). A custom plant with `trunks` or `stumps` (honey fungus, in autumn) comes up so too (`Plants.AT_TRUNKS`, `Grass._by_trunk`: its own share by a standing trunk or by a one-cell stump or lying trunk, `Grass.trunk_way`; in its biomes), after the mushrooms among the cell's last kinds, each a little aside. A thick stump (holding more than `Grass.THICK_STUMP` cells) grows them two cells off too, its bark covering the cells beside it (user 2026-12-17), and honey fungus stands up to a cell past the bark. A custom plant with `over_ore` (copperwort over copper, rustwort over iron, in the ores' own bundles) grows only on grass with a cell of one of its ores at most `ore_depth` cells under the top, on its `cover` of such cells by the cell's own hash, not the cell's `rng` (`Plants.OVER_ORE`, `Grass._over_ore`; kept out of the other custom plants' rules, so loading them moves no other plant): the cells as they are now, so a dug-out vein stops showing. A custom plant with `phenomenon` (the tulips of the steppe in bloom) grows only while its rare phenomenon runs (`WorldData.phenomena`, `Grass._bloom`), rolled by a hash of its own too ([phenomena.md](../phenomena.md)). On still water with air above, what floats there (`Grass.on_water`, water lilies,
   `_float`): its cards side by side as a wide plant's; `grass.gdshader` lays a plant whose third looks texel is red
   (`PixelTextures.build_plants`, `grows: water`) flat on the water (`lying`: the lower `FLAT_ROWS` rows of its
   picture as deep, a hair over the surface, a texel's drift, yellowing with `wither`; `winter: false` thins it out).
@@ -28,7 +31,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the light drawn on one side (the autumn mushrooms, morels, puffballs, cacti, pumpkins, turnips, the giant crops,
   water lilies; user 2026-12-17: only the flowers and what has no plain light on one side). A crop (Plants kind
   `crop`, the third looks texel's blue) sinks under snow only as a reed does and is never hidden by it: a ripe one
-  waits out the winter on its bed for the harvest (backlog 2и item 5).
+  waits out the winter on its bed for the harvest (backlog 2и item 5). No two plants of a crop are quite alike (how tall, a
+  stage behind, laid over; [marks.md](../rendering/marks.md), «Beds and fields»).
 - Stumps and the fall (trees PR 5): a felled tree always leaves its foot's log and only that, wherever on the trunk it was struck
   (`Felling.fell`: a taller stump is neither a stump nor a tree to `Growth.stump_look`/`standing_look`, so it never fell
   on screen; struck again,
@@ -50,7 +54,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   wood alone, the willow and the two palms; every species must have one, `Trees.check`) is drawn as its tree laid
   out in 3D (its stumps, pieces and fall too, below). The files are read
   at the game's start (`use_materials`); the build keeps them parsed with their base64 bytes decoded
-  (`TreeVolumes.baked`, `tools/content_cache.gd`: setup ~600 → ~210 ms on a PC). Each look's mesh comes ready (its corners in the tree's
+  (`TreeVolumes.baked`, `tools/content_cache.gd`: setup ~600 → ~210 ms on a PC), each squeezed apart and unpacked for
+  its reader alone ([content.md](../content.md), «What it costs»). Each look's mesh comes ready (its corners in the tree's
   own frame, 4 a quad, its crown's quads before its wood's): a chunk's trees are those turned by their turn and moved to
   their feet, appended into one mesh of two surfaces, the crowns' and the wood's, with no loop over the corners in
   GDScript (`build`), as a step of its own after the chunk's other parts (the paint queue's item 3,
@@ -76,8 +81,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   a fifth of the acacia's leaves and an eighth of the maple's and the ceiba's a step darker than the mockup, with the
   maps the one-lump crowns' leaves are within half a step of it and 94 % of the maple's and the ceiba's (the rest where
   two lumps meet); the modules are a leaf style's, dots, round, blades, maple or
-  the oak's own, one set shared by the species of the style, up to `DRAWINGS` sets and `BARKS` bark maps in the codes
-  atlas, its drawings side by side in rows at most `ATLAS_W` wide, the tallest first: in the species' order it passed
+  the oak's own, one set shared by the species of the style, up to `DRAWINGS` sets, `BARKS` bark maps of species and
+  `BUSH_BARKS` of bushes behind them in the codes atlas, its drawings side by side in rows at most `ATLAS_W` wide, the tallest first: in the species' order it passed
   a phone's 2048), a frond (a conifer's one frond
   drawing laid along its branch, `FROND_LIFT` nearer the camera along the view's ray than its place, as the mockup's
   fronds hide the wood up to 2 px of height + depth behind them, or a thin trunk's top and a pine's twigs peep through;
@@ -91,7 +96,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   sample: 89–91 % of the mockup's pixels within half a step), the dark core inside the crown (the export leaves out the
   stretch of a cone's trunk inside it, which the core hides in the mockup; the willow's dark mass one flat step down to
   the void lines, a palm's heart a flat dark ball that keeps its colour through the seasons), a tube (the trunk, a
-  limb, a root, its bark read from the species' bark map round and along it, its rim and halftones as the pictures'
+  limb, a root, its bark read from the species' bark map round and along it, with the moss, lichens, knots and hollows of the
+  tree's own over it (`bark_life`, [marks.md](../rendering/marks.md)), its rim and halftones as the pictures'
   bark; lit and laid as the round tube under each pixel, not as its faces (`round_normal`: the vertex hands over its
   normal times its corner's distance from the middle line and that distance, `nrm` and `src.x`, so a pixel's place
   across the tube is exact however a face tapers), its bark (`round_bark`, from the tree's own random) a strip round
@@ -210,7 +216,7 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   spheroid, never smaller), while
   a leaf keeps its pixels; `crown_rings` gives the sun's shafts the look's rings grown as much. The crown's cells
   and the trunk's rings the server grows and holds a body off by are the 3D look's (look.yaml, fitted by
-  `tools/tree_fit.gd`) grown as much (`Growth._offsets`, `Body.trunk_of`), its stump's too. The shots that set the 3D trees against their mockups (`young-`,
+  `tools/tree_fit.gd`) grown as much (`Growth._offsets`, `rings_at`), its stump's too. The shots that set the 3D trees against their mockups (`young-`,
   `young-…-p<stage>` for the saplings, `pics-`, `wood-…-x`) leave the own heights out (`TreeVolumes.own_heights`).
   The 3D trees go through the year as their pictures (`shaders/tree_seasons.gdshaderinc`, approved by the
   user 2026-11-29; the library's `plan/design/trees-requirements.md`, «Сезоны»): a tree does what the pictures'
@@ -356,7 +362,7 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   (up to `PART_TEXELS` in `grass.gdshader`), gliding out over `PART_IN` and back by `LIFE`, easing at both ends (`Trample.parted`); a pad passed again goes on from where it is (its stamp set back, the clock counts `TICKS` a second). A floating lantern reads the same map at its place (`Trample.parted_at`, the CPU twin of `trodden(p, true)`) and glides aside with its flame as far as a lily (`GardenDecor.FLOAT_PART`). Both maps go to the renderer the frame a new print or trodden patch is laid (at most every
   `Tracks.SOON` seconds), so a print never lags the foot; clearing old ones waits for `FLUSH`; `roof_map.gd` — the roof map for shaders (wrapped through `RoofMap.WRAP`; g is `CROWN` under a crown plus `NO_PUDDLE` on a top that drains or slopes and `SLOPED` on a sloping top, `top_bits`) and beside it the map of
   the columns' biomes (`biome_map`: r the biome, g the column's `Chunk.frost`, the snow of the heights it lets lie) with the multipliers of the materials' colour by biomes (`biome_tints`,
-  from the biomes' `tints`), and a coarse map of the land's height for the ground fog (`ground_low`: a texel per
+  from the biomes' `tints`; its alpha at grass the kind of the land's marks), and a coarse map of the land's height for the ground fog (`ground_low`: a texel per
   `RoofMap.LOW`² columns, the top three quarters of the way up their tops, so a pit or a trunk does not move it;
   `fog_at` in `common.gdshaderinc` measures low places by it and lays the fog's layer over the higher of it and the
   ground, so pits fill with fog and a hill's edge draws no straight seams). The same texture's g, b, a hold the colour

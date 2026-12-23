@@ -21,6 +21,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Share := preload("res://src/client/common/share.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const KitScreen := preload("res://src/client/ui/kit/screen.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const PhotoStrip := preload("res://src/client/ui/photo_strip.gd")
@@ -130,6 +131,8 @@ const PALETTES := ["[photo_filter_none]", "[fx_nes]", "[fx_1bit]", "[fx_cga]"]
 const PIXEL_NAMES := ["1×", "2×", "4×"]
 ## UI pixels a side of the small pictures of the filters and the sky: as big as the buttons (Kit.framed_button).
 const TILE_SIDE := 40.0
+## Their side where the screen is too low for the open list with the larger ones (a phone on its side).
+const LOW_SIDE := 34.0
 ## The strips' sections (Kit.section): an icon and the title its line names the chosen picture by.
 const FILTER_SECTION := ["photo_filter", "[photo_filter]"]
 const SKY_SECTIONS := [["clock", "[time_of_day]"], ["season", "[season]"], ["cloud", "[weather]"],
@@ -141,6 +144,8 @@ const FLASH_TIME := 0.35
 ## UI pixels the line over the picture wraps at, and the choices' list.
 const NOTE_WIDTH := 300.0
 const LIST_WIDTH := 330.0
+## The room between the buttons and the screen's edges.
+const EDGE := 8.0
 
 signal closed
 
@@ -173,8 +178,8 @@ var _tilt_before := 0
 var crop := Rect2()
 var _frame_rect: ColorRect
 var _frame_mat: ShaderMaterial
-## The buttons' layer, scaled as the HUD.
-var _ui: Control
+## The buttons' layer, at the HUD's place and scale.
+var _ui: KitScreen
 var _bar: VBoxContainer
 ## The choices of a frame or proportions, over the buttons; which is open ("" none, else
 ## "frame", "filter", "aspect", "sky", "screen"), and the buttons that open each (lit while open).
@@ -238,14 +243,9 @@ func _init(g) -> void:
 	_caption.add_theme_color_override("font_color", Color(0.25, 0.23, 0.2))
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_caption)
-	# The interface's theme (its pixel font, buttons, panels): the HUD has it, but this
-	# layer stands beside the HUD, not in it.
+	# The interface's pixel font for the polaroid's caption: this layer stands beside the HUD, not in it.
 	theme = UiStyle.theme()
-	_ui = Control.new()
-	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Scaled as the HUD (often by a fraction on a phone): its pixel font and pictures sharp
-	# as the HUD's (hud.gd), not smeared by the default linear filter.
-	_ui.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ui = KitScreen.new(game.hud)
 	add_child(_ui)
 	_can_share = Share.images_available()
 	_build_bar()
@@ -261,44 +261,23 @@ func _build_bar() -> void:
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# At the top, off the polaroid's caption and the buttons.
 	_ui.add_child(_note)
-	_bar = VBoxContainer.new()
-	_bar.add_theme_constant_override("separation", 4)
+	_bar = Kit.column(4)
 	_ui.add_child(_bar)
-	_list = PanelContainer.new()
-	_list.add_theme_stylebox_override("panel", UiStyle.panel())
-	_list.visible = false
-	_list_box = VBoxContainer.new()
-	_list_box.add_theme_constant_override("separation", 4)
-	_list.add_child(_list_box)
-	_bar.add_child(_list)
-	_strip_panel = PanelContainer.new()
-	_strip_panel.add_theme_stylebox_override("panel", UiStyle.panel())
-	_strip_panel.visible = false
-	var filters := VBoxContainer.new()
-	filters.add_theme_constant_override("separation", 2)
-	_strip_panel.add_child(filters)
+	_list_box = _list_panel(4)
+	_list = _list_box.get_parent()
+	var filters := _list_panel(2)
+	_strip_panel = filters.get_parent()
 	_strip = _strip_in(filters, FILTER_SECTION, _set_filter)
-	_bar.add_child(_strip_panel)
-	_sky_panel = PanelContainer.new()
-	_sky_panel.add_theme_stylebox_override("panel", UiStyle.panel())
-	_sky_panel.visible = false
-	var strips := VBoxContainer.new()
-	strips.add_theme_constant_override("separation", 2)
-	_sky_panel.add_child(strips)
+	var strips := _list_panel(2)
+	_sky_panel = strips.get_parent()
 	var sky_picks: Array[Callable] = [_set_sun, _set_season, _set_weather, _set_moon, _set_glass]
 	for i in sky_picks.size():
 		_sky_strips.append(_strip_in(strips, SKY_SECTIONS[i], sky_picks[i]))
-	_bar.add_child(_sky_panel)
-	_screen_panel = PanelContainer.new()
-	_screen_panel.add_theme_stylebox_override("panel", UiStyle.panel())
-	_screen_panel.visible = false
-	var screen_strips := VBoxContainer.new()
-	screen_strips.add_theme_constant_override("separation", 2)
-	_screen_panel.add_child(screen_strips)
+	var screen_strips := _list_panel(2)
+	_screen_panel = screen_strips.get_parent()
 	var screen_picks: Array[Callable] = [_set_crt_look, _set_palette, _set_pixel]
 	for i in screen_picks.size():
 		_screen_strips.append(_strip_in(screen_strips, SCREEN_SECTIONS[i], screen_picks[i]))
-	_bar.add_child(_screen_panel)
 	var view := _row()
 	var turn_left := _button(view, "turn_right", "[turn_the_world_left_hold]", Callable())
 	var turn_right := _button(view, "turn_left", "[turn_the_world_right_hold]", Callable())
@@ -324,10 +303,19 @@ func _build_bar() -> void:
 	take.add_child(shutter)
 
 
+## The column of a list's panel over the buttons, its parts `gap` apart; shut until its button opens it (_toggle_list).
+func _list_panel(gap: int) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.visible = false
+	_bar.add_child(p)
+	var column := Kit.column(gap)
+	p.add_child(column)
+	return column
+
+
 func _row() -> HBoxContainer:
-	var r := HBoxContainer.new()
+	var r := Kit.row(4)
 	r.alignment = BoxContainer.ALIGNMENT_CENTER
-	r.add_theme_constant_override("separation", 4)
 	_bar.add_child(r)
 	return r
 
@@ -451,7 +439,7 @@ func leave() -> void:
 ## Whether the world is this device's alone (no other players): only then may it stand still
 ## (as DeathFx slows it).
 func alone() -> bool:
-	return game.host != null and game.link.join_url == "" and game.host.player_count() <= 1
+	return game.link.alone()
 
 
 ## «Замереть»: the world stands still (its clock, the animals, the water, the wind) or goes on.
@@ -612,9 +600,7 @@ func _fill_sky() -> void:
 ## The frames' or the proportions' list: a section strip, then the choices as rows of joined tabs
 ## (TabRow.tabs, as many in a row as the room takes), the chosen one lit.
 func _fill_list() -> void:
-	for c in _list_box.get_children():
-		_list_box.remove_child(c)
-		c.queue_free()
+	Kit.clear(_list_box)
 	var frames := _list_of == "frame"
 	var names: Array = FRAMES if frames else ASPECT_NAMES
 	var chosen: int = frame if frames else aspect
@@ -876,10 +862,7 @@ func _fit() -> void:
 	_frame_mat.set_shader_parameter("size", screen)
 	_frame_mat.set_shader_parameter("px", px)
 	_frame_mat.set_shader_parameter("crop", Vector4(crop.position.x, crop.position.y, crop.size.x, crop.size.y))
-	var hud: Control = game.hud
-	_ui.position = hud.position
-	_ui.scale = hud.scale
-	_ui.size = hud.size
+	_ui.follow()
 	var room := _list_room()
 	_list_box.custom_minimum_size.x = room
 	_strip.custom_minimum_size.x = room
@@ -893,14 +876,15 @@ func _fit() -> void:
 		_strip.set_region(region)
 		for strip in _sky_strips:
 			strip.set_region(region)
-	_bar.size = Vector2.ZERO
-	var bar := _bar.get_combined_minimum_size()
-	_bar.size = bar
-	_bar.position = Vector2(floorf((hud.size.x - bar.x) * 0.5), hud.size.y - bar.y - 8.0)
-	var width := minf(NOTE_WIDTH, hud.size.x - 16.0)
+	var space := _ui.size - 2.0 * Vector2(EDGE, EDGE)
+	_size_tiles(space.y)
+	# Drawn smaller where a large interface leaves the buttons or an open list less room than they take.
+	var bar := Kit.fit_panel(_bar, space)
+	_bar.position = Vector2(floorf((_ui.size.x - bar.x) * 0.5), _ui.size.y - bar.y - EDGE)
+	var width := minf(NOTE_WIDTH, _ui.size.x - 2.0 * EDGE)
 	_note.custom_minimum_size.x = width
 	_note.size = Vector2(width, 0.0)
-	_note.position = Vector2(floorf((hud.size.x - width) * 0.5), 8.0)
+	_note.position = Vector2(floorf((_ui.size.x - width) * 0.5), EDGE)
 	if frame == POLAROID:
 		# The polaroid's caption in the middle of its wide strip below (photo_frame.gdshader).
 		var cells := (crop.size / px).floor()
@@ -910,6 +894,20 @@ func _fit() -> void:
 		_caption.add_theme_font_size_override("font_size", maxi(8, int(strip * 0.3 / 8.0) * 8))
 		_caption.position = Vector2(crop.position.x, crop.end.y - strip)
 		_caption.size = Vector2(crop.size.x, strip)
+
+
+## The open list's pictures as large as `tall` UI pixels have room for with the buttons under them.
+func _size_tiles(tall: float) -> void:
+	var strips: Array[PhotoStrip] = []
+	if _sky_panel.visible:
+		strips = _sky_strips
+	elif _screen_panel.visible:
+		strips = _screen_strips
+	if strips.is_empty():
+		return
+	var whole := _bar.get_combined_minimum_size().y + strips.size() * (TILE_SIDE - strips[0].side)
+	for strip in strips:
+		strip.set_side(TILE_SIDE if whole <= tall else LOW_SIDE)
 
 
 ## Moves the free camera to `at`, no farther than REACH from the player.

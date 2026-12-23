@@ -32,6 +32,7 @@ signal ran_out
 
 var box: VBoxContainer
 var _head: Label
+var _sub: Label
 var _bar: Control
 var _until := 0
 var _seconds := 0.0
@@ -60,16 +61,21 @@ func _init(icon: Variant, text: String, sub := "") -> void:
 	_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_head)
 	if sub != "":
-		var l := UiStyle.label(sub, UiStyle.MUTED)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		Kit.text_room(l)
-		box.add_child(l)
+		_sub = UiStyle.label(sub, UiStyle.MUTED)
+		_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		Kit.text_room(_sub)
+		box.add_child(_sub)
 	set_process(false)
 
 
 ## The line of the head (a player's name in the team's colour: PersonCard).
 func head() -> Label:
 	return _head
+
+
+## The paler line under it, null with none.
+func sub() -> Label:
+	return _sub
 
 
 ## Adds the row of two answers: `no` on the left, `yes` on the right, amber, or in the colour of the

@@ -1,0 +1,15 @@
+# The roll baked with the poppy seeds that only the steppe in bloom gives (biomes/steppe, decision 239). Items and recipes
+# alone, so the bundle joins worlds made before it (Mods.ADDITIVE). Fields as for the core's items.
+- id: poppy_bun
+  title: "[plants.items.poppy_bun]"
+  description: "[plants.items.poppy_bun.about]"
+  weight: 0.15
+  stack: 20
+  food: 22
+  dish: true
+  heal: 2
+  spoils: 12
+  rots_to: core:rot
+  model: poppy_bun
+  icon: poppy_bun
+  anim: eat

@@ -44,6 +44,7 @@ var p
 
 func _test_sprite_sheet() -> void:
 	_test_sprite_sheet_layers()
+	_test_sprite_sheet_pictures_kept()
 	_test_sprite_sheet_standing_only()
 	_test_sprite_sheet_deaths()
 	_test_sprite_sheet_soles()
@@ -51,6 +52,7 @@ func _test_sprite_sheet() -> void:
 	_test_sprite_sheet_hands()
 	_test_sprite_sheet_rowing()
 	_test_sprite_sheet_held()
+	_test_sprite_sheet_thrown()
 	_test_sprite_sheet_icon_and_light()
 	_test_sprite_sheet_blade_trail()
 	_test_sprite_sheet_scythe()
@@ -79,6 +81,43 @@ func _test_sprite_sheet_layers() -> void:
 	_check(cols == 86 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures, eight of paddling, six of playing, twelve of the deaths' falls; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	img = s.texture.get_image()
+
+
+## Of the layers' pictures, 4 MB each, their cells are kept, squeezed (Figure._cell), and the sheet made of them is the
+## one made of the pictures. The first sheet of a look reads a picture a step, the next ones none; with the pictures
+## forgotten while a sheet is built (a server's mods, Figure.forget) it goes on.
+func _test_sprite_sheet_pictures_kept() -> void:
+	var whole := Image.create_empty(img.get_width(), fh, false, Image.FORMAT_RGBA8)
+	for name: String in look + [Figure.data().fists]:
+		whole.blend_rect(Figure.layer(name), Rect2i(0, 0, img.get_width(), fh), Vector2i.ZERO)
+	var naked := func(of: Image, frame: int) -> PackedByteArray:
+		# Inside the outline: the pixels the layers themselves draw.
+		var out := of.get_region(Rect2i(frame * fw, 0, fw, fh))
+		for y in fh:
+			for x in fw:
+				if whole.get_pixel(frame * fw + x, y).a == 0.0:
+					out.set_pixel(x, y, Color(0, 0, 0, 0))
+		return out.get_data()
+	_check([0, 9, 10, 23].all(func(frame: int) -> bool: return naked.call(img, frame) == naked.call(whole, frame)),
+		"the sheet shows its layers, one over another")
+	Figure.forget()
+	var steps := []
+	for i in 3:
+		var f = Figure.new(look, {})
+		f.keep_image = true
+		steps.append(1)
+		while not f.step():
+			steps[i] += 1
+			if i == 2 and steps[i] == 30:
+				Figure.forget()
+		_check(f.image.get_data() == img.get_data(), "the sheet is the same with its pictures %s" % ["read anew", "kept", "forgotten on the way"][i])
+	# The look's five pictures, the fists, the oar before and behind the body, and the marks of the hands.
+	_check(steps[0] == steps[1] + 9 and steps[2] == steps[1], "a picture is read in a step of its own, once: %s steps" % [steps])
+	var bytes := 0
+	for cells: Dictionary in Figure._layers.values():
+		for pixels: PackedByteArray in cells.values():
+			bytes += pixels.size()
+	_check(bytes < 200000, "eight pictures are kept in %d KB" % (bytes / 1024))
 
 
 ## The bag's figure (FigurePreview) builds the standing frames alone (Figure.only): the whole sheet's
@@ -339,6 +378,40 @@ func _test_sprite_sheet_held() -> void:
 	_check(Figure.icon_turns("test:nothing", null)[0].get_used_rect().has_area(), "a thing without a picture is a lump")
 
 
+## A thing thrown (Player.throw): the sheet of the throw's columns alone (Figure.first) is drawn as they are in the
+## whole one and its frames are found by the same numbers; the thing is in the hand until the strike (`until`), then
+## the hand is as empty as in a swing with nothing in it.
+func _test_sprite_sheet_thrown() -> void:
+	var bottle := {"sprite": "res://content/resources/bottle/sprites/held/message_bottle.png", "anim": PlayerScript.THROW,
+		"until": PlayerScript.LOOSE}
+	var hands := {"left": {}, "right": bottle, "active": "right"}
+	var columns: Array = works[PlayerScript.THROW].columns
+	var f = Figure.new(look, hands)
+	f.first = columns[0]
+	f.only = columns.size()
+	f.keep_image = true
+	var steps := 1
+	while not f.step():
+		steps += 1
+	var part: Image = f.image
+	var whole := Figure.sheet(look, hands).texture.get_image()
+	var of := Rect2i(columns[0] * fw, 0, columns.size() * fw, 8 * fh)
+	_check(part.get_size() == of.size and part.get_data() == whole.get_region(of).get_data(),
+		"the throw's frames alone are drawn as in the whole sheet")
+	_check(steps <= 10, "in a step a direction (%d steps)" % steps)
+	var uv: Vector4 = f.target.frame_uv("e", PlayerScript.THROW, 2.5)
+	_check(uv.is_equal_approx(Vector4(0.5, 2.0 / 8.0, 0.25, 1.0 / 8.0)), "a sheet of a few columns finds its frames by their numbers in the whole one (%s)" % uv)
+	var held := []
+	for c: int in columns:
+		var r := Rect2i(c * fw, 0, fw, 8 * fh)
+		held.append(whole.get_region(r).get_data() != img.get_region(r).get_data())
+	_check(held == [true, true, false, false], "the bottle is in the hand until the strike, then the hand is empty: %s" % [held])
+	var right := Figure.hand_in(look, {"active": "right"}, "w", PlayerScript.THROW, 1)
+	var left := Figure.hand_in(look, {"active": "left"}, "e", PlayerScript.THROW, 1)
+	_check(left == Vector2i(fw - 1 - right.x, right.y) and right != Vector2i(fw, fh) / 2,
+		"the hand that throws is found, the left one as the right one mirrored (%s, %s)" % [left, right])
+
+
 func _test_sprite_sheet_icon_and_light() -> void:
 	# A thing without a sheet is its icon, made small and turned with the hand.
 	var icon := Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)
@@ -573,6 +646,17 @@ func _test_sprite_sheet_work_once() -> void:
 	_check(p.work_kind == "chop", "an axe chops")
 	p.held.right = bow
 	_check(p.work_kind_for("") == "aim" and p.work_kind_for("dig") == "dig", "a bow shoots (its arrow leaves on the third frame, Controls)")
+	_check(p.work_kind_for("juggle") == "reach", "a work unknown here (told by another player's newer game) is a reach")
+	# A throw's last frame stays while what is left in the hands is being drawn, until the player walks off.
+	p.whole = s
+	p.work_kind = ""
+	p.work(PlayerScript.THROW, 0.7)
+	p._build = Figure.new(look, {})
+	p.animate(Vector2.ZERO, 0.0, 5.0)
+	_check(p.anim == PlayerScript.THROW and p.work_kind == PlayerScript.THROW, "a throw past its end waits for the hands' new sheet")
+	p.animate(Vector2.RIGHT, Body.SPEED, 0.05)
+	_check(p.anim == "walk" and p.work_kind == "", "but not once the player walks")
+	p._build = null
 	p.held.right = axe
 	p.held.active = "left"
 	p.held.left = {}

@@ -17,6 +17,7 @@ const Boats := preload("res://src/client/view/boats.gd")
 const HullShade := preload("res://src/client/view/hull_shade.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 
 func run() -> void:
@@ -36,6 +37,7 @@ func run() -> void:
 	_test_land_rights()
 	_test_cargo()
 	_test_hull_shade()
+	_test_cull_boxes()
 
 
 ## A character who looks where it is told and is put where a rule puts it.
@@ -406,7 +408,7 @@ func _test_oars_and_save() -> void:
 	again.from_list(JSON.parse_string(JSON.stringify(actions.vessels.to_list())))
 	var v: Dictionary = again.of(ch.vessel)
 	_check(not v.is_empty() and v.item == BOAT and v.at.distance_to(ch.at) < 0.001, "the world's save keeps where the boats float")
-	_check(again.launch(RAFT, Vector3.ZERO, 0.0).id > ch.vessel, "a new one gets a new number")
+	_check(again.launch(RAFT, Vector3.ZERO, 0.0, 1).id > ch.vessel, "a new one gets a new number")
 
 
 ## The jump button afloat (answer 3 of plan/backlog.md): by the shore onto it, in open
@@ -631,7 +633,7 @@ func _test_currents() -> void:
 				still = d[1] / WorldData.CELL
 	_check(is_equal_approx(still.x, 9.5), "ice holds them")
 	# At the thaw what was left lying on the ice sinks to the bottom (the owner's pick,
-	# 2026-12-03 audit SIM-112), a sack too; on the bank nothing moves.
+	# 2026-12-03 audit SIM-112), but a death's sack, which goes ashore (Sacks); on the bank nothing moves.
 	w.add_drop("resources:stone", Vector3(9.5, 2.5, 8.5) * WorldData.CELL, 0.0, 4)
 	w.add_drop(Items.SACK, Vector3(10.5, 2.5, 8.5) * WorldData.CELL, 0.0, [["resources:stone", 1]], 5.0)
 	actions.currents = null
@@ -649,9 +651,9 @@ func _test_currents() -> void:
 	for key: Vector2i in w.drops:
 		for d: Array in w.drops[key]:
 			y[d[0] + str(d[3])] = d[1].y / WorldData.CELL
-	_check(y.get("resources:stone4", 9.0) < 2.0 and y.get(Items.SACK + str([["resources:stone", 1]]), 9.0) < 2.0
+	_check(y.get("resources:stone4", 9.0) < 2.0 and is_equal_approx(y.get(Items.SACK + str([["resources:stone", 1]]), 9.0), 2.5)
 		and is_equal_approx(y.get("resources:stone1", -1.0), 3.0) and not told.is_empty(),
-		"thawed, they sink to the bottom and the clients are told: %s" % [y])
+		"thawed, they sink to the bottom, the sack does not, and the clients are told: %s" % [y])
 
 
 ## Land where only `owner` may build (Territory.may for the rules).
@@ -728,7 +730,7 @@ func _test_cargo() -> void:
 	var again := Vessels.new()
 	again.from_list(JSON.parse_string(JSON.stringify(actions.vessels.to_list())))
 	_check(again.of(v.id).items.count("materials:planks") == 5, "the world's save keeps what a boat carries")
-	var raft := again.launch(RAFT, Vector3.ZERO, 0.0)
+	var raft := again.launch(RAFT, Vector3.ZERO, 0.0, 1)
 	_check(raft.items.slots.size() == 2 and not again.to_list().back().has("items"), "an empty raft is saved without cargo")
 	# A load slows it (user 2026-12-20): planks weigh, the pace is lower, never below the share.
 	ch.cargo_kg = hold.weight()
@@ -833,3 +835,76 @@ func _test_hull_shade() -> void:
 	var flag := int(uv2[shaded[0] * 4].x) / 16384
 	_check((flag & ChunkMesher.SHADED_VOXEL) != 0, "a shaded face carries the flag the world shader reads")
 
+
+## What Boats reads of the game: no vessel of the player's own, the sun in the south-east.
+class BoatsGame extends RefCounted:
+	var low_mat: Material = null
+	var sky := {"to_sun": Vector3(0.4, 0.8, 0.4).normalized()}
+	var character := {"vessel": 0}
+	var player := {"position": Vector3.ZERO}
+	var effects = self
+
+	func boat_wakes(_list: Array) -> void:
+		pass
+
+
+## Every mesh of a vessel (the hull, the copies casting its shadow, the oars, the sack or the bundle of its cargo) is
+## culled by a box round where the shaders draw it, on a lake 10 world units up, in the default view and in a turned
+## and a low one: moored, rowed straight and turning a quarter, moored again as the sun sets, borne up. The boxes of one
+## lying still are not fitted again. The sack at the bow and the oars were culled on a phone held across, whose picture
+## shows less than the lake's height under the vessel (2026-12-22).
+func _test_cull_boxes() -> void:
+	var hold := Inventory.new(6)
+	hold.add("materials:planks", 2)
+	var game := BoatsGame.new()
+	var boats = Boats.new(game)
+	for item: String in [BOAT, RAFT]:
+		var at := Vector3(4.0, 10.44, 6.0)
+		var turn := 0.0
+		boats.take([1, item, at, turn, 1])
+		boats.take_cargo([1, hold.to_dict()])
+		var one: Dictionary = boats.vessels[1]
+		_check(one.sack.visible and _out_of_box(one.node).is_empty(), "%s: the cargo has its box as soon as it is told" % item)
+		for view: Vector2 in [Vector2.ZERO, Vector2(PI * 0.75, 0.25), Vector2(-PI / 4.0, -1.0)]:
+			PixelView.set_view(view.x, view.y)
+			PixelView.box_views = [PixelView.view_of(view.x, view.y)]
+			var out := {}
+			# Under a stroke long: the oars' splash at the next one needs the scene.
+			one.phase = 0.0
+			one.stroke = 0.0
+			for i in 90:
+				if i in range(1, 7):
+					at += Vector3(0.1, 0.0, 0.05)
+					turn += PI / 6.0 if i >= 4 else 0.0
+				elif i == 80:
+					at.y += 2.0
+				boats.take([1, item, at, turn, 1])
+				game.sky.to_sun = Vector3(0.4, 0.8 - 0.013 * clampi(i - 6, 0, 65), 0.4).normalized()
+				boats._process(0.05)
+				out.merge(_out_of_box(one.node))
+			_check(one.phase > 0.0 and out.is_empty(), "%s, view %s: drawn outside their cull boxes: %s" % [item, view, out.keys()])
+			var fitted: Array = one.fitted
+			boats._process(0.05)
+			_check(is_same(fitted, one.fitted), "%s, view %s: lying still its boxes are kept" % [item, view])
+		boats.take_gone(1)
+	PixelView.set_view(0.0, 0.0)
+	PixelView.box_views = [PixelView.view_of(0.0, 0.0)]
+	game.effects = null
+	boats.free()
+
+
+## The meshes of `part` (lying at `parent`) and under it that the shaders draw, sheared, outside the box they are
+## culled by: {their name: their box}.
+func _out_of_box(part: Node3D, parent := Transform3D.IDENTITY) -> Dictionary:
+	var out := {}
+	var to_world := parent * part.transform
+	var m := part as MeshInstance3D
+	if m != null:
+		var own := m.mesh.get_aabb()
+		var box := (to_world * (m.custom_aabb if m.custom_aabb.has_volume() else own).grow(m.extra_cull_margin)).grow(0.001)
+		for i in 8:
+			if not box.has_point(PixelView.shear(to_world * own.get_endpoint(i))):
+				out[str(part.name)] = own
+	for c: Node3D in part.get_children():
+		out.merge(_out_of_box(c, to_world))
+	return out

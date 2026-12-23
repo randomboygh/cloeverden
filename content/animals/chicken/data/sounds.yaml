@@ -1,0 +1,17 @@
+# Voices: sounds/<id>_N.wav of this bundle (tools/make_sounds.gd); calls and alarm of the species in creatures.yaml.
+- id: hen
+  title: "[animals.sounds.hen]"
+  variants: 4
+  volume: 0.45
+- id: hen_alarm
+  title: "[animals.sounds.hen_alarm]"
+  variants: 2
+  volume: 0.6
+- id: rooster
+  title: "[animals.sounds.rooster]"
+  variants: 2
+  volume: 0.7
+- id: chick
+  title: "[animals.sounds.chick]"
+  variants: 3
+  volume: 0.4

@@ -10,6 +10,10 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 	if shot.get("setup", false):
 		# The bundles switched off for new worlds, for this shot only (not saved).
 		main.settings.values.world_mods_off = shot.get("mods_off", mods_off)
+		# The biome the new world starts in (`start`, its id), and the biomes the player has been in (`known`, their ids;
+		# every one there is without it).
+		main.settings.values.world_start = Biomes.number_of(shot.start) if shot.has("start") else 0
+		_know_biomes(shot.get("known", Array(Biomes.IDS)))
 		setup = load("res://src/client/ui/world_setup.gd").new(main)
 		main.hud.add_child(setup)
 		# «Мир» unless the shot is of «Персонаж»; a page of it other than the first ("mods").
@@ -58,6 +62,10 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			var caption: Variant = shot.get("caption", main.menu.WARM_CAPTION)
 			main.menu._phase_shown = Lang.line(caption[0], caption.slice(1)) if caption is Array else caption
 			main.menu._update_strip(0.0)
+			if shot.get("anew", false):
+				# The line for a start that builds the shaders anew, in place of the tips.
+				main.menu._say_anew()
+				main.menu._tip_clock = INF
 			for i in 3:
 				await process_frame
 		if shot.main_menu == "setup":
@@ -108,6 +116,8 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.menu.settings_menu().show_section("other")
 			for i in 3:
 				await process_frame
+		if shot.main_menu == "editors":
+			await _open_editors(shot)
 		if shot.get("egg", false):
 			# The easter egg caught a moment after the sparrow blew up.
 			main.menu._explode()
@@ -128,15 +138,26 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			if shot.get("press_host", false):
 				main.menu.buttons.host.pressed.emit()
 			await process_frame
+		if shot.main_menu == "continue":
+			# «Кем продолжать?» about the world played now, two characters of it made up.
+			_fake_own(true)
+			main.menu.fill_page("single")
+			var two: Dictionary = OwnPlayer.look(main.WorldStore.world_dir(main.world_seed, main.world_options), main.link.own_keys())
+			two.now = 24.4
+			load(main.menu.CONTINUE_AS).ask(main.menu, two, "single")
+			for i in 60:
+				await process_frame
 		if shot.main_menu in ["host", "host-running"]:
+			if shot.has("own"):
+				# The world played now with a character of the host's: "one", or "two" to choose from.
+				_fake_own(shot.own == "two")
 			if shot.main_menu == "host-running":
 				# A server for real, on a port of its own, stopped after the shot.
 				main.link.hosted = main.LocalHost.host({"title": "Дача", "port": 7799, "max_players": 8,
 					"password": "", "world": "", "seed_value": main.world_seed, "settings": main.world_options}, root)
 				for i in 3:
 					await process_frame
-				for line: String in shot.get("host_commands", []):
-					main.link.hosted.command(line)
+				_people_of_host(shot)
 			main.menu.fill_page("multi")
 			main.menu.open_host()
 			if shot.has("host_tab"):
@@ -162,6 +183,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			_fake_servers()
 			main.menu.fill_page("multi")
 			main.menu.open_join("", shot.get("error", ""))
+			_servers_answer(main.menu.setup_screen, shot.get("join_silent", []))
 			if shot.has("join_tab"):
 				main.menu.setup_screen.show_tab(shot.join_tab)
 			if shot.has("join_lan") and main.menu.setup_screen._lan != null:
@@ -178,6 +200,8 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			for i in 30:
 				await process_frame
 		await process_frame
+	if shot.get("works", false):
+		await _open_works()
 	# The kinds the maps leave out (MapLayers.KINDS, backlog 2к item 6), on the minimap too.
 	if shot.has("map_hidden"):
 		main.hud.minimap.set_hidden(shot.map_hidden)
@@ -318,3 +342,110 @@ func _cave_seen(shot: Dictionary) -> void:
 	mm.caves._looked = Vector3i(0, -1000, 0)
 	mm.set_level(w, Vector2i(start.x, start.z), start.y)
 	mm.flush()
+
+
+## An editor of the main menu's page «Редакторы» (`main_menu` "editors"): `editor`, the content editor on that kind of
+## records, record `record` open when given (`editor_mod`: an own mod made in a folder of the shots, nothing of the
+## player's); `desk`, another of them by its name (MenuPages.EDITORS), on the kind of canvases `desk_group`, with
+## `desk_open` the first work of its list open, with `desk_tab` its tab shown.
+func _open_editors(shot: Dictionary) -> void:
+	main.menu.fill_page("editors")
+	if shot.has("desk"):
+		_own_works()
+		var desk: Control = main.menu.open_editor(shot.desk)
+		await process_frame
+		if shot.has("desk_group"):
+			desk.show_group(shot.desk_group)
+		if shot.get("desk_open", false):
+			desk.pick(desk._tiles.keys()[0])
+			desk.open_picked()
+			await process_frame
+			desk = desk.get_parent().get_child(-1)
+		if shot.has("desk_tab"):
+			desk.show_tab(shot.desk_tab)
+		# The tiles' pictures and the character's sheet are drawn a little a frame.
+		for i in 40:
+			await process_frame
+	if shot.has("editor"):
+		if shot.has("editor_mod"):
+			ModFiles.extra_dir = "user://shot_content"
+			_remove_dir(ModFiles.extra_dir.path_join(shot.editor_mod))
+			OwnMods.make(shot.editor_mod)
+		var editor: Control = main.menu.open_editor("game")
+		await process_frame
+		editor._set_kind(editor.KINDS.map(func(k: Array) -> String: return k[0]).find(shot.editor))
+		# `zips`: «Export zip» and «Import zip» shown, as where the system has a file dialog.
+		if shot.get("zips", false):
+			for b: Control in editor._export.get_parent().get_children():
+				b.visible = true
+		if shot.has("record"):
+			editor.open(shot.record)
+		# `copy`: the id typed into «Copy»'s row; `copy_make`: the copy made (and opened).
+		if shot.has("copy"):
+			editor._toggle_copy()
+			editor._copy_field.text = shot.copy
+			if shot.get("copy_make", false):
+				editor.copy_record()
+		# `texts`: the title or description typed in the game's language.
+		for field: String in shot.get("texts", {}):
+			(editor.form.texts[field][1] as LineEdit).text = shot.texts[field]
+			(editor.form.texts[field][1] as LineEdit).text_changed.emit(shot.texts[field])
+		# `edit`: field -> text typed into the form.
+		for field: String in shot.get("edit", {}):
+			var f: Array = editor.form.fields[field]
+			(f[2] as LineEdit).text = shot.edit[field]
+			editor.form._mark(field)
+		if shot.get("edit_check", false):
+			editor.save()
+		# `picture`: [field, a PNG of the game] taken in as if picked on the device.
+		if shot.has("picture"):
+			editor.set_picture(FileAccess.get_file_as_bytes(shot.picture[1]), shot.picture[1].get_file(), shot.picture[0])
+		# `voxel`: the voxel editor opened on that model field, on level `voxel_level`,
+		# with `voxel_paint` ([x, z] each) painted there in amber, turned `voxel_turn`.
+		if shot.has("voxel"):
+			await process_frame
+			var v: Control = editor.edit_model(shot.voxel)
+			await process_frame
+			v._set_level(shot.get("voxel_level", 0))
+			v.set_colour(Color("#e9b44c"))
+			for at: Array in shot.get("voxel_paint", []):
+				v.grid.use(Vector2i(at[0], at[1]), at == shot.voxel_paint[0])
+			v._changed()
+			v.preview.turn_to(shot.get("voxel_turn", 0.6))
+			v.preview._rest = 1000.0
+			# `voxel_save`: «Save» tapped (the model written into the shots' own mod).
+			if shot.get("voxel_save", false):
+				v.save()
+		# `close_ask`: the cross tapped once (with a change not saved it asks a second tap).
+		if shot.get("close_ask", false):
+			editor._close_asked()
+		# `scroll_to`: the form scrolled to that field.
+		if shot.has("scroll_to"):
+			await process_frame
+			await process_frame
+			editor._scroll.ensure_control_visible(editor.form.fields[shot.scroll_to][2])
+		await process_frame
+
+
+## «Мои работы на устройстве» (WorksWindow) over the painter's, the book's or the music window the shot opened
+## (`works`).
+func _open_works() -> void:
+	_own_works()
+	var over = main.hud.sign_window
+	if over == null:
+		over = main.hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_works") and c.visible)[-1]
+	over.open_works()
+	for i in 40:
+		await process_frame
+
+
+func _own_works() -> void:
+	Works.path = SHOT_WORKS
+	DirAccess.remove_absolute(SHOT_WORKS)
+
+
+## The player has been in biomes `ids` and no others, and no world of the tool is looked through for more (MapBiomes).
+func _know_biomes(ids: Array) -> void:
+	KnownBiomes.path = SHOT_BIOMES
+	WorldStore.write_json_at(SHOT_BIOMES, {"been": ids, "old": []})
+	KnownBiomes.forget()

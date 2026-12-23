@@ -102,7 +102,9 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 	if afloat:
 		return _sail(p, delta) * CELL
 	_let_go = maxf(0.0, _let_go - delta)
-	var rung := ladder_turn(at) if _let_go <= 0.0 else -1
+	if _risen != NO_COLUMN and _risen != Vector2i(floori(p.x), floori(p.z)):
+		_risen = NO_COLUMN
+	var rung := ladder_turn(at, FLOOR_OVER if on_ground else CLIMB_OVER) if _let_go <= 0.0 else -1
 	climbing = false
 	_in_plant = Vector3.INF
 	if not Plants.SOLID.is_empty():
@@ -328,6 +330,9 @@ func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3
 	elif _pull_up > 0.0 and velocity_y <= 0.0:
 		velocity_y = sqrt(2.0 * GRAVITY * (_pull_up + 0.2))
 	var float_y := surface - SWIM_DEPTH
+	# A swimming vest lifts the body higher where the water is too deep to stand in.
+	if floats_up > 0.0 and water_depth > 0.0 and not _collides(Vector3(p.x, float_y, p.z)):
+		float_y += floats_up
 	swimming = velocity_y <= 0.0 and p.y <= float_y + 0.01
 	if swimming:
 		# Deep water holds the body up with its head above the surface.

@@ -29,7 +29,7 @@ static var SHOTS := {
 		"acts": [[2, 2, "go", "animals:boar", 6.5, 1.0], [20, 110, "hold", 2.6], [58, 58, "provoke", "animals:boar"]], "frames_every": 110}),
 	# #1499: a pickaxe on stone, then on a birch: the axe comes to the hand by itself.
 	"hunt-tool": CLIP.merged({"time": 0.42, "season": 0, "season_part": 0.6, "weather": "clear", "place": "mountain",
-		"clear_trees": [-9, -7, 10, 20], "clear_leaves": true, "plant_in": [["plants:birch", 5, -1]], "mow": [-2, 0, 8, 2],
+		"clear_trees": [-9, -7, 10, 20], "clear_leaves": true, "plant": [["plants:birch", 5, -1]], "mow": [-2, 0, 8, 2],
 		"looks": {"build": "normal", "figure": "straight", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 1, "face": "freckles"},
 		"wear": ["tools:linen_shirt", "tools:apron", "tools:linen_trousers", "tools:moccasins"],
 		"hands": {"tool": "tools:copper_pickaxe", "other": "", "facing": "e", "stay": true},

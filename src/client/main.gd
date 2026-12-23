@@ -39,6 +39,11 @@ static var _compiled_ms := Time.get_ticks_msec()
 
 
 func _ready() -> void:
+	if behind != null:
+		# The menu's own scene has the frame and the input until take_over; its rest.gd builds this one (build_step).
+		menu = behind.menu
+		_wake(false)
+		return
 	# The saves of the game's former name, moved before anything reads user:// (OldSaves).
 	var moved := OldSaves.move()
 	if "--server" in OS.get_cmdline_user_args():
@@ -50,16 +55,8 @@ func _ready() -> void:
 	_begin_logs()
 	if moved > 0:
 		Journal.info("save", "moved %d files and folders of the saves from the game's former folder" % moved)
-	# The build order (Phase, docs/ARCHITECTURE.md «The build order»): each step may use what
-	# the steps before it made, nothing after it.
-	_make_input_and_settings()
-	_open_world_or_server()
-	_make_game_modules()
-	_reach(Phase.MODULES)
-	_build_ui()
-	_reach(Phase.UI)
-	get_viewport().size_changed.connect(view.on_screen_resized)
-	view.on_screen_resized()
+	while build_step():
+		pass
 	StartTimes.mark("modules")
 	# A server's world comes over the socket opened above: it loads at once.
 	if skip_setup or link.join_url != "":
@@ -68,14 +65,41 @@ func _ready() -> void:
 		_build_menu()
 
 
+## The steps of build_step done.
+var _built := 0
+
+
+## Makes the next part of the game before any world, in the build order (Phase, docs/ARCHITECTURE.md «The build order»):
+## each may use what those before it made, nothing after it. False once none is left. `us`: the microseconds a part that
+## can stop halfway may take (0: all of it); behind the menu's own scene a part is a frame's.
+func build_step(us := 0) -> bool:
+	match _built:
+		0:
+			_make_input_and_settings()
+		1:
+			_open_world_or_server()
+		2:
+			if not Placed.read_shapes(us):
+				return true
+		3:
+			_make_game_modules()
+			_reach(Phase.MODULES)
+		4:
+			_build_ui()
+			hud.visible = behind == null
+			_reach(Phase.UI)
+		5:
+			get_viewport().size_changed.connect(view.on_screen_resized)
+			view.on_screen_resized()
+		_:
+			return false
+	_built += 1
+	return true
+
+
 ## The start of the logs and of the load's times.
 func _begin_logs() -> void:
-	start_ms = Time.get_ticks_msec()
-	# The unshaded things out of the fires' light, so fewer shaders are built (PixelView.unlit).
-	if not get_tree().node_added.is_connected(PixelView.unlit):
-		get_tree().node_added.connect(PixelView.unlit)
-	StartTimes.begin()
-	StartTimes.compiled_ms = _compiled_ms
+	StartTimes.begin(_compiled_ms)
 	LastLog.begin()
 	LoadTrace.read_previous()
 	var info := Protocol.build_info()
@@ -85,12 +109,19 @@ func _begin_logs() -> void:
 ## The links (the server's, the team's, the land's), input, the build and farm modes and the
 ## settings read, with the page's quality and the language.
 func _make_input_and_settings() -> void:
+	start_ms = Time.get_ticks_msec()
+	# The unshaded things out of the fires' light, so fewer shaders are built (PixelView.unlit).
+	if not get_tree().node_added.is_connected(PixelView.unlit):
+		get_tree().node_added.connect(PixelView.unlit)
+	# Before anything in 3D is drawn: a PC's engine then builds only the programs it draws with.
+	ShaderEntries.lay()
 	perf = PerfPanel.new()
 	perf.visible = false
 	team = Team.new(self)
 	crew = Crew.new(self)
 	trade = Trade.new(self)
 	duel = Duel.new(self)
+	hidden = Hidden.new(self)
 	land = Land.new(self)
 	team.changed.connect(land._changed)
 	link.start_hosting()
@@ -104,9 +135,13 @@ func _make_input_and_settings() -> void:
 		Engine.max_fps = Bot.FPS
 	build = BuildMode.new(self)
 	farm = FarmMode.new(self)
-	settings = SettingsScript.new(self)
 	auto_quality = AutoQuality.new(self)
 	mod_reload = ModReload.new(self)
+	if behind != null:
+		# Read there, and in use: the same ones, so what is changed in that menu yet is changed here.
+		settings = behind.settings
+		return
+	settings = SettingsScript.new(self)
 	settings.load()
 	settings.use_page_quality()
 	settings.use_language()
@@ -125,17 +160,25 @@ func _open_world_or_server() -> void:
 	save.enabled = (not skip_setup or save_root != "") and link.join_url == ""
 	if save_root != "":
 		WorldStore.root = save_root
+		MapKeeper.root = save_root + "_maps"
 	moving = Moving.new(self)
 	if link.join_url == "":
 		save.choose_world()
-		# A move to this world from another (a playtest action) brings the player's parts.
-		moving.read()
 	else:
 		world_mods = link.world_mods()
 	link.use_mods()
+	if link.join_url == "":
+		save.read_player()
+		# A move to this world from another (a playtest action) brings the player's parts.
+		moving.read()
+	else:
+		# In a world of one's own hosted here the character has the hands and the bars it has alone.
+		save.player_record = link.own_record()
 	# What the last scene worked out of its materials goes with them: this world's bundles
 	# may number them otherwise.
 	Caches.forget_materials()
+	if behind == null:
+		Caches.forget_marks()
 	if link.join_url != "":
 		link.open()
 
@@ -146,6 +189,8 @@ func _make_game_modules() -> void:
 	rules = Rules.new()
 	view = CameraRig.new(self)
 	chunks = ChunkStreamer.new(self)
+	# In this order: what a paused frame builds is noted once the frame before it is counted.
+	get_tree().process_frame.connect(_count_frame)
 	get_tree().process_frame.connect(_build_while_paused)
 	sky = SkyScript.new(self)
 	clock = RemoteClock.new()
@@ -174,19 +219,27 @@ func _make_game_modules() -> void:
 	save.track("build", build)
 	save.track("farm", farm)
 	markers = Markers.new()
-	save.track("markers", markers)
 	markers.changed.connect(team.markers_changed)
 	trail = Trail.new()
-	save.track("trail", trail)
+	seen = Seen.new(self)
+	map_keeper = MapKeeper.new(self)
+	map_keeper.enabled = (not skip_setup or save_root != "") and bot == null
 	view.build(self)
 	world_root = view.world_root
 	death_fx = DeathFx.new(self)
 	add_child(death_fx)
 
 
-## The server's loop is stopped with the scene.
+## The server's loop is stopped with the scene; the map of a server's world is written.
 func _exit_tree() -> void:
-	Lang.drop()
+	if map_keeper != null:
+		map_keeper.close()
+	# A loading left on its way goes with its scene: none hung.
+	LoadTrace.finish()
+	if rest != null:
+		rest.let_go()
+	if behind == null:
+		Lang.drop()
 	# The things' meshes are held by a cycle (Props <-> main) that outlives the scene: freed by hand,
 	# else the renderer reports them leaked at exit.
 	if props != null:
@@ -194,21 +247,25 @@ func _exit_tree() -> void:
 	if host != null and host.runner != null:
 		host.stop()
 	if link.socket != null:
+		var saves = link.own_saves()
+		if saves != null:
+			saves.take_own_parts()
 		link.socket.leave()
 		link.socket.poll()
 
 
 func _process(delta: float) -> void:
-	# The frame before is over: the statistics take its time and what its parts took.
-	perf.add_frame(delta)
 	# Taken before the poll, so the part «сеть» holds what the copies took of it.
 	var t := Time.get_ticks_usec()
 	if link.socket != null:
 		# What the server sent since the last frame: the copies take it first.
 		link.socket.poll()
 	if world == null:
-		# On the menu, before the world is asked for: the safe rect still follows the screen.
+		# On the menu, before the world is asked for: the safe rect still follows the screen, and the scripts of the
+		# menu's windows come one by one (rest.gd).
 		view.poll_safe_rect(delta)
+		if rest != null and not world_started:
+			rest.behind()
 		return
 	_note_slack()
 	if host != null:
@@ -227,15 +284,15 @@ func _process(delta: float) -> void:
 		# Behind the loading screen the chunks are built a step at a time (run_jobs below),
 		# so its strip and its cancel button do not stutter; else whole, as fast as it goes.
 		chunks.load_steps = menu != null and menu.is_open
-		if chunks.near_pending == 0 if chunks.load_steps else chunks.build_near(40):
+		if chunks.near_left() == 0 if chunks.load_steps else chunks.build_near(40):
 			hud.set_loading("")
 			perf.world_ms = Time.get_ticks_msec() - start_ms
 			# Freezes while the world was being built are not the game's.
 			perf.reset()
 			perf.chunks = chunks.near_total
 			if not save.player_placed:
-				# The ground is known now: the exact spawn, on level grass.
-				var spawn: Vector3i = WorldGen.find_spawn(world, Vector3i((player.position / CELL).floor()))
+				# The ground is known now: the exact spawn, on level grass (on any ground in a chosen biome).
+				var spawn: Vector3i = WorldGen.find_spawn(world, Vector3i((player.position / CELL).floor()), gen.settings.start != 0)
 				player.position = (Vector3(spawn) + Vector3(0.5, 0.0, 0.5)) * CELL
 			view.look_at_player()
 			if session != null:
@@ -244,10 +301,12 @@ func _process(delta: float) -> void:
 			Journal.trace("ready: place the things")
 			props.place()
 			creatures.watch(wildlife)
+			props.yard_marks.watch(wildlife)
+			hud.watch(wildlife)
 			if host != null:
 				Journal.trace("ready: the player into the server")
 				host.place(player.position)
-				if not save.has_save and not moving.arriving():
+				if OwnPlayer.is_new(save.player_record) and not moving.arriving():
 					host.player.start_bag()
 				host.player.find_home(session.placed)
 				Journal.trace("ready: start the wildlife")
@@ -258,13 +317,14 @@ func _process(delta: float) -> void:
 			ready_to_play = true
 			Journal.trace("ready: start the shader warm-up")
 			shaders = ShaderWarmup.new(self)
-			shaders.start(GlWatch.software())
+			# Without a menu (tests, tools) there is no loading screen to build the night's shaders behind too.
+			shaders.start(GlWatch.software(), menu != null and StartTimes.shaders_anew())
 			warmup = shaders
 			_reach(Phase.PLAY)
 			StartTimes.chunks_ms = world_maker.gen_us / 1000
 			StartTimes.mesh_ms = chunks.mesh_us / 1000
 			StartTimes.mark("world")
-			StartTimes.keep()
+			StartTimes.keep_world("benchmark's world" if world_seed == WorldStore.BENCH_SEED else "world")
 			Journal.info("start", StartTimes.line())
 			Journal.info("start", "near chunks generated in %d ms, meshed in %d ms" % [world_maker.gen_us / 1000, chunks.mesh_us / 1000])
 			Journal.info("start", "world ready in %d ms" % (Time.get_ticks_msec() - start_ms))
@@ -294,7 +354,7 @@ func _process(delta: float) -> void:
 		character.jump_off(controls.jump() and playing)
 		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor()
 		player.body.swim_scale = character.skills.boost("swim")
-		character.fit_feet(player.body)
+		character.fit_worn(player.body)
 		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
 		character.cargo_kg = cargo.items.weight() if not cargo.is_empty() else 0.0
 		player.body.vessel = character.vessel_pace()
@@ -342,6 +402,7 @@ func _process(delta: float) -> void:
 		_leave_footprints()
 		t = perf.note("wind and tracks", t)
 		save.update(delta)
+		map_keeper.update(delta)
 		t = perf.note("save", t)
 		# Apart from the saves: on a PC most of what was «save» (the optimization audit, CPU-1).
 		mod_reload.update()
@@ -387,7 +448,8 @@ func _process(delta: float) -> void:
 		if warmup.step():
 			warmup = null
 			perf.warmed_up()
-			StartTimes.add_to_kept(ShaderWarmup.short)
+			StartTimes.add_to_kept("warm-up", ShaderWarmup.short)
+			Leftovers.clear(StartTimes.keep_shaders())
 			hud.set_loading("")
 		elif menu == null:
 			# Only without a menu (tests, tools): the loading screen says it itself.
@@ -410,16 +472,20 @@ func _process(delta: float) -> void:
 	perf.note("hud", t)
 
 
-## The game is saved when the window closes or loses focus (a phone app sent to the
+## The game (on a server the player's map) is saved when the window closes or loses focus (a phone app sent to the
 ## background, a hidden browser tab); sent to the background it is muted and paused (Away). Android's back button is the Escape key: it closes
 ## what is open or, given twice, opens the menu (Hud; application/config/quit_on_go_back
 ## is off, so it never quits the game by itself).
 func _notification(what: int) -> void:
+	if behind != null:
+		return
 	if away != null:
 		away.notify(what)
 	if save != null and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,
 			NOTIFICATION_APPLICATION_PAUSED]:
 		save.flush()
+		if map_keeper != null:
+			map_keeper.flush()
 	# Only coming back: the frames right after it carry the time away. Leaving is no gap (a PC
 	# window left for another goes on drawing), and the frame a freeze ended in, during which
 	# the player left the window (Windows: «not responding»), is still counted (29 s, 2026-12-11).
@@ -436,16 +502,8 @@ func _notification(what: int) -> void:
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		LastLog.running(true)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		# Marked: in the world with nothing open the menu waits for a second back (Hud),
-		# an edge swipe of a thumb on the stick is no ask for it (2026-11-20).
 		Journal.info("input", "back: the system's back gesture or button")
-		for down in [true, false]:
-			var key := InputEventKey.new()
-			key.keycode = KEY_ESCAPE
-			key.physical_keycode = KEY_ESCAPE
-			key.pressed = down
-			key.set_meta("back", true)
-			Input.parse_input_event(key)
+		Keys.press_back()
 
 
 func _input(event: InputEvent) -> void:
@@ -462,12 +520,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		controls.unhandled_input(event)
 
 
-## F3: prints the view and UI layout and the player state to the log (the player's place:
-## an entry about the player, Journal's detail).
+## F3: prints the view and UI layout, the player state and what the engine holds to the log (the player's place:
+## an entry about the player, Journal's detail). The browser's scripts read it (tools/browser_game.mjs).
 func print_debug() -> void:
 	var r: Dictionary = hud.debug_rects()
 	var p: Vector3 = player.position if player != null else Vector3.ZERO
-	Journal.info("ui", "debug: screen %s, density %.2f, image %s x%.2f, ui %s, ui scale %.2f, stick %s, buttons %s, jump %s, hotbar %s, menu %s, test %s, season %s, player (%.2f, %.2f, %.2f), season now %s, touch %s, stick value (%.2f, %.2f)" % [
+	Journal.info("ui", "debug: screen %s, density %.2f, image %s x%.2f, ui %s, ui scale %.2f, stick %s, buttons %s, jump %s, hotbar %s, menu %s, test %s, season %s, player (%.2f, %.2f, %.2f), season now %s, touch %s, stick value (%.2f, %.2f), %s" % [
 		get_viewport().get_visible_rect().size, DisplayServer.screen_get_scale(), view.viewport.size,
 		view.view_scale, view.safe_rect, hud.scale.x, r.stick, r.buttons, r.jump, r.hotbar, r.menu, r.test, r.season,
-		p.x, p.y, p.z, Clock.SEASON_IDS[clock.season], controls.touch, hud.stick.value.x, hud.stick.value.y], true)
+		p.x, p.y, p.z, Clock.SEASON_IDS[clock.season], controls.touch, hud.stick.value.x, hud.stick.value.y, perf.held()], true)

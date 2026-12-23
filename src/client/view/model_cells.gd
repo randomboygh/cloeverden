@@ -5,20 +5,30 @@ extends RefCounted
 ## (build_merged_mesh) and laid out in cell units the eight ways ChunkMesher puts one down:
 ## four quarter turns standing on a floor, four hanging upside down from a roof. Built on the
 ## main thread into MeshFaces.model_cells, which the meshers' workers only read
-## (Caches.forget_materials, forget_files).
+## (Caches.forget_materials, forget_files). Part of the rock, they have no contour (VoxelContour).
 
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
+const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 
 ## Voxels a cell (16 a world unit, a cell half of one).
 const PER_CELL := 8.0
 
 
-## Fills MeshFaces.model_cells: material -> its models' meshes, eight each (see `ways`).
+## The meshes prepare made last, and the load of the mods' data (Content.generation) they were made of.
+static var _table := {}
+static var _made_of := -1
+
+
+## Fills MeshFaces.model_cells: material -> its models' meshes, eight each (see `ways`). Made once a load of the mods'
+## data: every start of the scene asks for them (Caches.forget_materials).
 static func prepare() -> void:
+	if _made_of == Content.generation:
+		MeshFaces.model_cells = _table
+		return
 	var table := {}
 	for m in Mat.RECORDS.size():
 		var rec: Dictionary = Mat.RECORDS[m]
@@ -30,10 +40,12 @@ static func prepare() -> void:
 				continue
 			var model = VoxelModel.from_image(img, true)
 			if not model.voxels.is_empty():
-				meshes.append_array(ways(model.build_merged_mesh()))
+				meshes.append_array(ways(model.build_merged_mesh(false, VoxelContour.NONE)))
 		if not meshes.is_empty():
 			table[m] = meshes
 	MeshFaces.model_cells = table
+	_table = table
+	_made_of = Content.generation
 
 
 ## The mesh of a centred model (voxels, the floor at 0) in cell units, the eight ways: the

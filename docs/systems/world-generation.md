@@ -24,6 +24,10 @@ same.
   `LOOK` cells up and down the river falls). The way is kept by squares of `BLOCK` cells along the line, and a
   trace that comes to a kept square takes its way, so a river never turns back. The search runs `BUDGET_US`
   a frame, one river at a time; till it ends the river stands still (`budget_us` — more in tests and tools).
+  Where the river's noise is nearly flat (`delta_slope`: wide bends, where rivers meet) `side` is not told, so no current is and the
+  water stands; the middle line there is still told by `middle` (from the noise's own value and slope,
+  `LandLayout.river_slope`) and the way up by `rises` (from where the sea is nearer), for the fish that go up a river
+  ([wildlife/rules.md](wildlife/rules.md) «Runs up a river»).
 - `src/shared/world/land_layout.gd` — a chain of parts (each calls only itself and the parts before it;
   callers preload `land_layout.gd`, `WorldGen` extends it): `land_base.gd` (the settings' tables, the
   constants, the fields, the noises and hashes) ← `land_relief.gd` (`_window`, the lattice, `_relief`, ranges
@@ -89,10 +93,11 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   stands with the chance `cones` where the region noise at its middle is `CONE_INSIDE` higher (`_cone_at`, cached in
   `cones`): `cone_rise` levels over the land at its rim, `cone_reach` cells round (shrinking within `CONE_COAST` of
   the coast), its slope a power `CONE_POWER` of the distance, its crater (`crater_share` of the reach) `CRATER_DEPTH`
-  under the rim and floored with `crater` (lava: drawn flowing, with sparks and smoke over it and no snow on or round it, see
-  [rendering/camera-effects.md](rendering/camera-effects.md) `lava_vents.gd`); the cuts `CONE` and `CRATER` keep rivers, lakes and cave mouths off
+  under the rim and floored with `crater` (lava: drawn flowing, with sparks and smoke over it, no snow on or round it and blue fires round it by night, see
+  [rendering/camera-effects.md](rendering/camera-effects.md) `lava_vents.gd`, `crater_fires.gd`); the cuts `CONE` and `CRATER` keep rivers, lakes and cave mouths off
   it. Hot springs lie in the deepest hollows of the low patches, where the soil noise is under `springs_below`: a pool
-  a level or two into the ground, on black sand, its water tinted by the record. With the setting `shores` 1 (new worlds; 0 — old ones) the low land by the coast lies `SHORE_LOW` levels lower, down to the sea's level, fading out `SHORE_FADE_FROM`..`SHORE_FADE_TO` cells inland, so it lies level with the water for tens of cells (the surf washes over it, see [chunks.md](chunks.md)); the shallows off it run `SHALLOWS_WIDE` cells, and a lake's shore rises a level every `LAKE_SHORE_RUN` cells. `SETTING_KEYS` lists the settings for the saves and menus. `DEFAULT_SETTINGS` — the settings of the «New world» screen. Ground by the
+  a level or two into the ground, on black sand, its water tinted by the record. What the land gives, and the tools it
+  takes: [interaction/hands.md](interaction/hands.md) «Deposits». With the setting `shores` 1 (new worlds; 0 — old ones) the low land by the coast lies `SHORE_LOW` levels lower, down to the sea's level, fading out `SHORE_FADE_FROM`..`SHORE_FADE_TO` cells inland, so it lies level with the water for tens of cells (the surf washes over it, see [chunks.md](chunks.md)); the shallows off it run `SHALLOWS_WIDE` cells, and a lake's shore rises a level every `LAKE_SHORE_RUN` cells. `SETTING_KEYS` lists the settings for the saves and menus. `DEFAULT_SETTINGS` — the settings of the «New world» screen. Ground by the
   water above the sea rises to its level (`_banks`), and farther goes down a level per column, up to
   `BANK_SLOPE` columns: the bank of a river above a rapid, going past land laid out lower, is a slope, not a
   wall of one column. Beyond its banks a river digs the land into a valley that rises a level a column; a
@@ -189,9 +194,9 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   2026-12-10: ~15 → ~10 ms a chunk on a PC, the loading of a new world in a browser −20 %. A new chunk's cells start
   as a copy of `_stone` (all stone, made with the generator) up to its columns' lowest dirt, and the columns write
   from there up, below it only their ores (optimization row 11, WORLD-6B; ~5 % of the rows' writing).
-  **The terrain in a worker thread** (optimization row 12b, WORLD-1B): where the build has threads (`can_thread`: a
-  PC, the Android app, a server on them; not the browser, not the worlds laid out by plan nor a client's copy of a
-  server's world) `start(key, TERRAIN, true)` sends a new chunk's terrain to a task of the engine's
+  **The terrain in a worker thread** (optimization row 12b, WORLD-1B): where the build has threads (`can_thread`, by
+  `TableLock.threads`: a PC, the Android app, a server on them; not the browser, not the worlds laid out by plan nor a
+  client's copy of a server's world) `start(key, TERRAIN, true)` sends a new chunk's terrain to a task of the engine's
   `WorkerThreadPool` (`Away`, one at a time: `has_room`). The task runs the same terrain job on a twin generator
   (`_make_twin`: the same seed, settings, terrain numbers and grounds as this one took them, with noises, caches,
   `_laid` and a world of its own), `AWAY_BATCH` steps between two looks at `TableLock` (slot `GEN_SLOT`), and
@@ -262,8 +267,8 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   tree record, saved with the chunk); `Growth.piece_look` tells it (a stump's look is none there).
 - `src/shared/world/test_ground.gd` — the test world, two of them (the world setting `slopes` 0 and 1, folders `test` and `test-o1`), listed last on «Load a world» in the developer mode (`WorldList.test_worlds`): sites of relief,
   biomes, plants (a garden — pens of trees of 15 cells, east of it fields of ears), «Camp», «Star cave»
-  (`TestGround.STAR_*`), a two-storey brick «House» (`HOUSE_*`: walls and floors — cells from `extras`, the
-  door, windows, the ladder, furniture and lanterns — `plan_things`, put by `Placed.put_plan` only in a new
+  (`TestGround.STAR_*`), a two-storey brick «House» (`HOUSE_*`: walls, floors and the stairs of block steps — cells from `extras`, the
+  door, windows, furniture and lanterns — `plan_things`, put by `Placed.put_plan` only in a new
   test world), «Descent» and «Descent at 45°» (`DESCENT*`: steps 5×1 to the world's bottom, an entrance
   10×10×10) and «Beach» (`BEACH*`: gentle sand into a sea as deep as the bottom); it replaces `WorldGen` at
   `TestGround.SEED`.
@@ -286,7 +291,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 - `content/core/test_world.yaml` — the test world's plan (audit DATA-10): what stands, lies, grows and lives on
   the grounds (the houses' furniture, doors and windows, the camp's drops and things, the curiosities, the
   workshop row, the zoo's pens, the manor's rooms, tables, stores, yard, crops, flowers and trees), the ids the
-  code puts by a role of its own (`things`: fence, gate, signpost, stairs…) and the cells of the buildings
+  code puts by a role of its own (`things`: fence, gate, signpost…) and the cells of the buildings
   (`blocks`). It is a file of the core mod, not a kind of record: `TestGround.plan()` reads it once through
   `Content.parsed`, whatever bundles the world has (an old test world too), and `listed(key)`, `thing(role)`,
   `block_or_none(name)` ask it; a thing of a bundle the world is without is left out where it would stand. The
@@ -307,14 +312,20 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   `towers` with merlons or a slate cone, `gates`) and the `buildings` as `extras` rows: each its `use` (`uses`:
   storeys, roof gable, pyramid or flat, a door and windows by bays, `windows` 2 in every other, a chimney, a
   belfry, stalls on posts) in its `style` (`styles`: the blocks of the walls, the frame, the roof, the floors),
-  stairs up the storeys. `DemoWorld` sets down what stands in them (`plan_things`, put by `Placed.put_plan` in a
-  new world): the doors and windows, the stairs, the hearth before the chimney (cold but where the use is `lit`:
+  stairs up the storeys, blocks of steps of the use's `steps` (logs in the houses, cut stone in the towers). `DemoWorld`
+  sets down what stands in them (`plan_things`, put by `Placed.put_plan` in a
+  new world): the doors and windows, the hearth before the chimney (cold but where the use is `lit`:
   every fire burning is a light the phone pays for), the furniture by the `furnish` list of the use, its depth
-  and storeys (`furnish_key`), the `things` of the streets and yards, `graves`, `fences`, and the tamed
+  and storeys (`furnish_key`; the other way round, left for right, in a building whose stairs go up on the right,
+  `stairs_right`), the `things` of the streets and yards, `graves`, `fences`, and the tamed
   `animals` (`plan_animals`). The town never falls into ruin (`DemoLand.decays`, `Session.from_saved`). A
   client of a server's demo world lays the land out from the plan's seed and settings (`main_world._join_world`).
   `content_test` `_test_demo_world_plan` checks the ids; `generation_test` `_test_demo_world` builds the town
-  and checks where each thing and animal stands and that no tree grows into a building, a wall or a tower.
+  and checks where each thing and animal stands, that no tree grows into a building, a wall or a tower and that a
+  body gets up all the stairs past the furniture; `graph_test` `_test_full_set` that neither this world nor the test
+  world sets down a thing no one can make or find, `plans_test` `_test_copy_of_demo` that its houses copied are built to
+  the end. Till 2026-12-22 the stairs of both worlds were things (`tools:stairs`, the plans' `old_stairs`): a world
+  saved then loses them (`Session.still_set`, [saving.md](saving.md) «Conversions of old saves»).
 - `src/shared/world/bench_land.gd` — the benchmark's world (seed `WorldStore.BENCH_SEED` -3, folder `bench`, never
   listed nor saved: `SaveGame.bench_next`, see [logs.md](logs.md) «Benchmark»): `BenchLand` extends `WorldGen` with
   the `seed` and `settings` of `content/core/bench_world.yaml` (the new world's defaults pinned) and leaves the land
@@ -335,12 +346,44 @@ ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread
 `column_color(lay, j)` (maps), `start(key, stage)` / `step(job, n)`, `stage_of(key)`, `missing(key, reach,
 stage)`, `needed(key)` (what else is needed for a chunk to be built: the terrain within 2, trees within 1,
 SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `generate_area(from, to)`
-(tests, tools), `WorldGen.find_spawn(world, around)`. The spawn guess (`spawn_guess`) is the first good column of rings 16 cells apart out to `SPAWN_RINGS` (a biome a player may start in, any when no climate biome is loaded, a few levels over the sea, out of woods, rivers and rough land), found in `_init` or, with `spawn` false, a little at a time by `seek_spawn(budget_us)` (the map of «New world», the
-loading of a new world: `SPAWN_BUDGET_US` a frame). The rings are laid out a part of a side at a time (`SEEK_PART`
-columns, `lay_out_apart`: the same spawn as a window a column, two or three times faster); a spawn found is kept for the
-run by what it depends on (`_found_spawns`: generator, seed, settings, terrain numbers, biomes), so the world made from
-the map of «New world» starts without looking again. A save that keeps the player's place, and a server's world joined
-(`RemoteGen`), look for none. The biomes decide only where the start is, never the relief: switching a biome bundle off moves the start to the nearest meadow left, the land stays.
+(tests, tools), `WorldGen.find_spawn(world, around)`, `seek_spawn(budget_us)` and `look_round(budget_us)` (below).
+
+**The start of a world** is the cell `spawn_guess`, found in `_init` or, with `spawn` false, a little at a time by
+`seek_spawn` (the map of «New world», the loading of a new world: `SPAWN_BUDGET_US` a frame).
+
+- Without a choice (the setting `start` 0) it is the first good column of rings 16 cells apart out to `SPAWN_RINGS`: of a
+  biome a player may start in (the biomes' `spawn`, the meadow; any when no climate biome is loaded), 3 to 8 levels over
+  the sea, out of woods, rivers and rough land; else the first land met. The rings are laid out a part of a side at a time
+  (`SEEK_PART` columns, `lay_out_apart`), and only the parts whose climate may hold such a biome: `start_sieve.gd`
+  (`StartSieve`) tells it from the slow noises alone, as nearly every column on the way to a meadow is of another biome.
+  The start is the very one a window a column finds (`generation_test` `_test_spawn_search`), three to seven times sooner.
+- With `start` a biome its host chose («Start» of «New world», `[world] start` of `server.cfg`): the number of the biome
+  made of its id (`Biomes.start_number`, `start_of`), so it means the same whatever mods are loaded. Which biomes may be
+  chosen, and how hard each is on a newcomer (`Biomes.STARTS`: mild, cold, hot, frost), is their field `start`: a mod's biome with it
+  joins the page. `start_finder.gd` (`StartFinder`) goes in rings 64 cells apart out to `seek_reach`, reads the climate first,
+  picks by each column of the biome the calm dry spot with the most of the biome round it (less than `near_share` waits
+  until a few such are met) and takes the first that has fresh water within `near_water` cells on foot and `near_trees`
+  trees and `near_food` plants with food within 128 cells (all fields of the start's record, `content/core/data/starts.yaml`;
+  the usual start is not judged by them). No such place: `start_missed`, the usual start. The setting changes no land. The
+  body then stands on natural ground of the biome (`find_spawn(world, around, true)`), not only on grass.
+- «Start» of «New world» offers those the player has been in, and the usual start always. `src/client/game/known_biomes.gd`
+  (`KnownBiomes`) keeps them on the device in `user://biomes.json`, apart from the worlds, so that deleting a world closes
+  nothing: the HUD tells it the biome the player stands in (`visit`: on the surface, on a server too, not in the test
+  worlds); seen from afar is not enough. The worlds saved before it was kept (`old` in the file) say nothing of the kind, so
+  `src/client/ui/map_biomes.gd` (`MapBiomes`) looks through their maps, once, `BUDGET_US` a frame while «New world» is
+  open: the biome in the middle of every chunk the player saw themselves, as that world's generator and bundles lay it.
+  `KnownBiomes.start(settings)` is the start chosen, 0 while its biome is not known or its mod is off. The host's
+  `server.cfg` is not asked for any of this.
+- `start_look.gd` (`StartLook`, `look_round` → `start_look`) reads from the layout alone what lies near a start: the ways on foot
+  to fresh water, clay, woods and food, the trees and the plants with food. The finder judges by it, «New world» shows it
+  under its map, and `tools/start_check.gd` measures by it the starts of many seeds, kinds of world and biomes (a table;
+  run it after a change of the biomes, the climate or the start's numbers).
+- A start found is kept for the run by what it depends on (`_found_spawns`: generator, seed, settings, the numbers of the terrain and
+  the start, biomes), so the world made from the map of «New world» starts without looking again. A world keeps its start in
+  `world.json` (`spawn`: `start_to_saved`, `take_start`; since 2026-12-22), so a later build's numbers do not move where
+  newcomers to a server come. A save that keeps the player's place, and a server's world joined (`RemoteGen`), look for
+  none. The biomes decide only where the start is, never the relief: switching a biome bundle off moves the start to the
+  nearest meadow left, the land stays.
 
 **Who uses it.** `session.gd` (orders the stages around the players within a budget, forgets the far ones —
 [session.md](session.md)), `chunk_streamer.gd` (`needed`, `made`), the maps (`minimap.gd`, `map_view.gd`,
@@ -370,7 +413,8 @@ record's warmth window. A column's moisture is never below 0.2 (`m` in `_cover_r
 0.4–1.0, nearness of water takes it down to 0.2), so windows drier than 0.2 are empty; the shares of biomes
 on the world's map — by a script over `gen.lay_out` with a step (like `tools/map.gd`). With `climate` 1 the
 mountain zone is relief biomes: the rocks of mountains in the warmth window of the biome `glacier` — a glacier
-(snow on slopes, ice in walls), open slopes up to `ALPINE_BELOW` levels under the line of rocks without a
+(snow on slopes, ice in walls, a mammoth's tusk in it now and then; what the tundras and the ice waste give:
+[interaction/hands.md](interaction/hands.md) «Deposits»), open slopes up to `ALPINE_BELOW` levels under the line of rocks without a
 forest in the window `alpine` — an alpine meadow; a dry channel in a land under snow (an icy waste) — snow,
 not sand. A relief record (`beach`, `swamp`…) with its own warmth or moisture window is its variant
 (`Biomes.VARIANTS`, `Biomes.relief`): with `climate` 1 a shore and a swamp in this window take it (a tropical

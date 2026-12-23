@@ -406,6 +406,7 @@ func _apply_volumes(key: Vector2i, budget_us := 1 << 30) -> bool:
 	for i in 3:
 		nodes[PARTS.size() + i].mesh = vol[i]
 		_fit_box(nodes[PARTS.size() + i])
+	trees_drawn.emit(key)
 	return true
 
 

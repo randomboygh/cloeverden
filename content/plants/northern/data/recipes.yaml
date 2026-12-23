@@ -1,0 +1,26 @@
+# Recipes of the "Northern fare" bundle: a golden root of the stony tundra ("Resources", the "Snow" bundle) brewed as the
+# herbal teas are, two cups at a time, with a full waterskin ("Tools", given back empty) in a clay pot (it stays in the
+# bag) on the core's campfire; cloudberries of the tundra boiled with honey as the other jams. The recipe fields are in
+# docs/DATA_MODEL.md.
+- id: golden_root_tea
+  title: "[plants.recipes.golden_root_tea]"
+  makes: golden_root_tea
+  skill: heal
+  level: 3
+  count: 2
+  needs: {resources:golden_root: 1, tools:waterskin_full: 1}
+  tools: [pot]
+  also: [{item: tools:waterskin, count: 1}]
+  at: core:campfire
+  process: cook
+  time: 4
+- id: cloudberry_jam
+  title: "[plants.recipes.cloudberry_jam]"
+  makes: cloudberry_jam
+  skill: cook
+  level: 5
+  needs: {resources:cloudberry: 3, honey: 1}
+  tools: [pot]
+  at: core:campfire
+  process: cook
+  time: 4

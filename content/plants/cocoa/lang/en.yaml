@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/cocoa/bundle.yaml
+"[plants.cocoa.bundle]": "Cocoa and chocolate"
+
+# content/plants/cocoa/data/items.yaml
+"[plants.items.cocoa_beans]": "Cocoa beans"
+"[plants.items.cocoa_beans.about]": "Hot cocoa and chocolate are made from them."
+"[plants.items.hot_cocoa]": "Hot cocoa"
+"[plants.items.hot_cocoa.about]": "A mug of thick cocoa. It warms you longer than any tea or soup and feeds you a little. It can stand on a table."
+"[plants.items.chocolate]": "Chocolate"
+"[plants.items.chocolate.about]": "A bar wrapped in cloth. Filling, it weighs next to nothing, never spoils and drives a little sleep away. It can lie on a table."
+
+# content/plants/cocoa/data/recipes.yaml
+"[plants.recipes.cocoa_beans]": "Cocoa beans"
+"[plants.recipes.hot_cocoa]": "Hot cocoa"
+"[plants.recipes.chocolate]": "Chocolate"
