@@ -768,6 +768,9 @@
 "[mod_data_reloaded_new_block]": "Данные модов перечитаны; новые материалы клеток — только в новом мире"
 "[mod_data_reloaded]": "Данные модов перечитаны"
 
+# src/client/net/apart_server.gd
+"[server_did_not_start]": "Сервер не запустился"
+
 # src/client/net/mod_fetch.gd
 "[the_server_does_not_respond]": "Сервер не отвечает"
 "[the_server_answered_in_an]": "Сервер ответил не по-нашему"
@@ -4698,6 +4701,7 @@
 # src/server/server_main.gd
 "[the_world_could_not_be_opened]": "Мир не открыть: %s"
 "[port_is_taken]": "Порт %d занят"
+"[world_played_already]": "Этот мир уже открыт на этом компьютере: в другом окне игры или на сервере, который работает отдельно от неё"
 "[last_run_cut_short]": "Прошлый запуск этого мира (начат %s) оборвался без остановки: сбой, или программу закрыли или убили"
 "[world_as_of_save]": "Мир такой, каким сохранён в %s"
 "[the_server_moves_to_another_world]": "Сервер переходит в другой мир"

@@ -16,6 +16,8 @@ const Seal := preload("res://src/shared/net/seal.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
+const ApartServer := preload("res://src/client/net/apart_server.gd")
+const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const ModFetch := preload("res://src/client/net/mod_fetch.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -193,16 +195,7 @@ func start_hosting() -> void:
 	var values := host_ask
 	host_ask = {}
 	show_host = true
-	var player := str(values.get("player", "[host]"))
-	values.erase("player")
-	# The day lasts on the server made here as its window says, else as in the host's
-	# own game («Длина суток»).
-	if game.settings != null and not values.has("day_minutes"):
-		values["day_minutes"] = Clock.DAY_LENGTH / game.settings.time_speed() / 60.0
-	if game.settings != null and not values.has("season_days"):
-		values["season_days"] = game.settings.season_days()
-	# The key first, if this device has none yet: the host goes in as the world's own character, known by it.
-	PlayerKey.mine()
+	var player := _ready_to_host(values)
 	var node := LocalHost.host(values, game.get_tree().root, own_keys())
 	if node.failed != "":
 		host_error = node.failed
@@ -215,14 +208,98 @@ func start_hosting() -> void:
 	Journal.info("server", "hosting: port %d, world %s" % [node.config.port, node.store.dir], true)
 
 
+## The settings `values` of a server about to be made here made whole; the name its host goes in under.
+func _ready_to_host(values: Dictionary) -> String:
+	var player := str(values.get("player", "[host]"))
+	values.erase("player")
+	# The day lasts on the server made here as its window says, else as in the host's
+	# own game («Длина суток»).
+	if game.settings != null and not values.has("day_minutes"):
+		values["day_minutes"] = Clock.DAY_LENGTH / game.settings.time_speed() / 60.0
+	if game.settings != null and not values.has("season_days"):
+		values["season_days"] = game.settings.season_days()
+	# The key first, if this device has none yet: the host goes in as the world's own character, known by it.
+	PlayerKey.mine()
+	return player
+
+
+## Starts a server with the settings `values` (host_server's) apart from the game, as a process without a window that
+## goes on when the game is closed (ApartServer.launch): the world this scene plays is saved and let go first. The game
+## starts again once the server listens, joined to it, or once it did not start (`host_error`), and the menu opens on its
+## window.
+func host_apart(values: Dictionary) -> void:
+	values = values.duplicate()
+	var player := _ready_to_host(values)
+	game.save.flush()
+	game.save.let_go()
+	var server: ApartServer = ApartServer.one
+	server.launch(values, own_keys())
+	while server.starting:
+		await game.get_tree().process_frame
+		if not game.is_inside_tree():
+			return
+	show_host = true
+	host_error = server.failed
+	if server.up():
+		_join_apart(player)
+	game.restart(false)
+
+
+## Starts the game again joined to the server apart from it, as its host, under the player's own name.
+func join_apart() -> void:
+	_join_apart(ServerList.player_name() if ServerList.player_name() != "" else "[host]")
+	# After the tap that asked it is over (join_server).
+	game.restart.call_deferred()
+
+
+func _join_apart(player: String) -> void:
+	var told: Dictionary = ApartServer.one.told
+	join = {"url": ApartServer.one.url(), "name": player, "password": str(told.get("password", ""))}
+	pending_mods = Array(told.get("mods", []))
+	mods_tries = 0
+
+
+## The server made here, in the game or apart from it, null for none: the one whose window the menu has (HostScreen).
+static func made_here() -> Node:
+	if hosted != null:
+		return hosted
+	return ApartServer.one if ApartServer.one != null and ApartServer.one.up() else null
+
+
+## The server made here when this game is on it, its player its host; null on a server of another's and in a world of this
+## device alone.
+func mine() -> Node:
+	if hosted != null:
+		return hosted
+	return ApartServer.one if _on_apart() else null
+
+
+## Whether this game is on the server of its own that runs apart from it.
+func _on_apart() -> bool:
+	return hosted == null and made_here() != null and join_url != "" and join_url == ApartServer.one.url()
+
+
 ## Stops the server made here: it saves the world and closes the connections, then the
-## game starts again in a world of this device.
+## game, if it was on it, starts again in a world of this device.
 func stop_server() -> void:
-	if hosted == null:
+	if hosted != null:
+		if not hosted.stopped.is_connected(_on_server_stopped):
+			hosted.stopped.connect(_on_server_stopped)
+		hosted.command("stop")
+	elif made_here() != null:
+		made_here().stop()
+
+
+## Stops the server of its own, if one is up, and waits till it is gone (ApartServer.GONE_WITHIN at most): what it plays is
+## about to be wiped.
+func stop_apart() -> void:
+	var node: ApartServer = ApartServer.one
+	if node == null or not node.up():
 		return
-	if not hosted.stopped.is_connected(_on_server_stopped):
-		hosted.stopped.connect(_on_server_stopped)
-	hosted.command("stop")
+	node.stop()
+	var since := Time.get_ticks_msec()
+	while node.up() and Time.get_ticks_msec() - since < ApartServer.GONE_WITHIN * 1000.0 and game.is_inside_tree():
+		await game.get_tree().process_frame
 
 
 func _on_server_stopped() -> void:
@@ -233,9 +310,19 @@ func _on_server_stopped() -> void:
 	game.restart(false)
 
 
+## The server apart from the game, which was on it (open), is gone and its world let go: at the word of its host, else the
+## connection tells (_on_socket_closed).
+func _on_apart_stopped() -> void:
+	if ApartServer.one.stopping:
+		join = {}
+		game.restart(false)
+
+
 ## The server made here is stopping: its connections closing are not a failure.
 static func server_stopping() -> bool:
-	return hosted != null and hosted.server != null and hosted.server.stopping
+	if hosted != null:
+		return hosted.server != null and hosted.server.stopping
+	return ApartServer.one != null and ApartServer.one.stopping
 
 
 ## The bundles the world of a server plays with: those of the server made here (which a
@@ -273,6 +360,8 @@ func use_mods() -> void:
 func open() -> void:
 	socket = Socket.new()
 	socket.closed.connect(_on_socket_closed)
+	if _on_apart():
+		ApartServer.one.stopped.connect(_on_apart_stopped)
 	if socket.open(join_url) != OK:
 		join_error = "[invalid_server_address]"
 		return
@@ -303,7 +392,7 @@ func _say_hello() -> void:
 	if game.bot == null:
 		old = ServerList.old_keys(join_url)
 	var who := Seal.name_of(Seal.public_of(key))
-	socket.hello(key, sent_name(player_name, who, hosted != null), join_password, mods, looks, old).then(_on_welcome)
+	socket.hello(key, sent_name(player_name, who, mine() != null), join_password, mods, looks, old).then(_on_welcome)
 
 
 ## Who the player of this device is to a server, as it says so (Account.key): by the device's key ("" while it has
@@ -326,7 +415,26 @@ func own_saves():
 ## alone keeps of it comes from there.
 func own_record() -> Dictionary:
 	var saves = own_saves()
-	return saves.own.record if saves != null else {}
+	if saves != null:
+		return saves.own.record
+	return WorldStore.new(mine().store.dir).read_player(OwnPlayer.FILE) if _own_apart() else {}
+
+
+## Whether the game is on the server apart from it, which knows this player for the one whose world it is.
+func _own_apart() -> bool:
+	var whose := str(ApartServer.one.told.get("own", "")) if _on_apart() else ""
+	return whose != "" and whose in own_keys()
+
+
+## The game leaves the server made here: what it alone keeps of the character of the one whose world it is goes to it as
+## it is now.
+func give_own_parts() -> void:
+	var saves = own_saves()
+	if saves != null:
+		saves.take_own_parts()
+	elif ApartServer.one != null:
+		ApartServer.one.tell_own()
+		ApartServer.one.own_parts = Callable()
 
 
 ## The name the hello carries for `name`: a player's own as it is; one the game gave
@@ -374,9 +482,13 @@ func _on_welcome(v: Variant) -> void:
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:
 		hosted.server.make_host(my_id())
+	elif _on_apart():
+		ApartServer.one.make_host(my_id(), own_keys())
 	var saves = own_saves()
 	if saves != null:
 		saves.own_parts = game.save.own_parts
+	elif _own_apart():
+		ApartServer.one.own_parts = game.save.own_parts
 
 
 ## The server's message of the day is `text` (Protocol.MOTD): made safe here too, the server is someone else's.
@@ -637,17 +749,19 @@ func take_cheats(may: bool, who_may: String, pace: float) -> void:
 
 ## Runs the command `line` on the server made here, told in its log with what it answers.
 func host_command(line: String) -> void:
-	if hosted == null:
+	var node := made_here()
+	if node == null:
 		return
-	hosted.say("> " + line)
-	for out: String in hosted.command(line).split("\n", false):
-		hosted.say(out)
+	node.say("> " + line)
+	for out: String in node.command(line).split("\n", false):
+		node.say(out)
 
 
 ## Whom the server made here lets cheat (Config.cheats; the command «cheats» changes it), else
 ## what the server joined told.
 func host_cheats() -> String:
-	return hosted.config.cheats if hosted != null else cheats
+	var node := made_here()
+	return node.config.cheats if node != null and node.config != null else cheats
 
 
 ## The players the server made here lets cheat or may, while its setting is "listed", but its
@@ -655,9 +769,10 @@ func host_cheats() -> String:
 ## them, let, here] each, those here first, then the ones let who are away.
 func cheat_players() -> Array:
 	var out := []
-	if hosted == null or hosted.server == null:
+	var node := made_here()
+	if node == null or node.server == null:
 		return out
-	var net = hosted.server
+	var net = node.server
 	var here := {}
 	for a in net.players():
 		here[a.key] = true
@@ -672,8 +787,9 @@ func cheat_players() -> Array:
 
 ## «Настройки» of the server made here, changed while it runs (ServerMain.apply_settings).
 func apply_host_settings(values: Dictionary) -> void:
-	if hosted != null and hosted.has_method("apply_settings"):
-		hosted.apply_settings(values)
+	var node := made_here()
+	if node != null and node.has_method("apply_settings"):
+		node.apply_settings(values)
 
 
 ## The server made here reads the mods again with this game (Server.mods_reread).

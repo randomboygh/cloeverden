@@ -60,8 +60,9 @@ var _play: Button
 var worlds: Array = []
 var _picks: Array[Button] = []
 var picked := -1
-## The trash buttons: two taps each.
+## The trash buttons: two taps each; why a world was not deleted.
 var _bins := TwoTap.new()
+var _error: Label
 
 
 func _init(g) -> void:
@@ -89,6 +90,9 @@ func _ready() -> void:
 	_scroll = Kit.scroll(_rows, false)
 	_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_body.add_child(_scroll)
+	_error = Kit.note("[world_played_already]", 0.0, UiStyle.DANGER)
+	_error.visible = false
+	box.add_child(_error)
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
 	buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
@@ -297,10 +301,12 @@ func _star(dir: String, on: bool) -> void:
 	_fill()
 
 
-## Deletes the world (on the trash's second tap).
+## Deletes the world (on the trash's second tap); one played in another window of the game or by a server stays.
 func _delete(dir: String) -> void:
-	WorldStore.new(dir).erase()
-	Journal.info("save", "world deleted: %s" % dir, true)
+	_error.visible = game.save.taken(dir)
+	if not _error.visible:
+		WorldStore.new(dir).erase()
+		Journal.info("save", "world deleted: %s" % dir, true)
 	_fill()
 	fit.call_deferred()
 
@@ -308,7 +314,7 @@ func _delete(dir: String) -> void:
 ## Forgets the test or demo world's save (Settings.reset_test_world), on the second tap.
 func _reset(options: Dictionary, seed_value: int) -> void:
 	Journal.info("save", "%s world reset" % ("demo" if seed_value == WorldStore.DEMO_SEED else "test"))
-	game.settings.reset_test_world(options, seed_value)
+	_error.visible = not game.settings.reset_test_world(options, seed_value)
 	_fill()
 	fit.call_deferred()
 

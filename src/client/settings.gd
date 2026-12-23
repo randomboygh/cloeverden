@@ -125,25 +125,32 @@ func in_test_world() -> bool:
 ## Forgets the save of the test world with the world settings `options` (of them only
 ## the slopes count), so it is laid out anew from TestGround, or of the demo world
 ## (`seed_value` WorldStore.DEMO_SEED), built anew from its plan; when it is the world being
-## played, goes into it again at once without saving it first.
-func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void:
+## played, goes into it again at once without saving it first. False when another window of the
+## game or a server plays it: it stays.
+func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> bool:
 	var same := int(options.get("slopes", 0)) == int(game.world_options.get("slopes", 0))
 	if game.world_seed == seed_value and same and game.save.store != null:
 		game.save.active = false
 		game.save.erase_world()
 		WorldStore.write_current(seed_value, game.world_options)
 		game.restart()
-	else:
-		WorldStore.new(WorldStore.world_dir(seed_value, options)).erase()
+		return true
+	var dir := WorldStore.world_dir(seed_value, options)
+	if game.save.taken(dir):
+		return false
+	WorldStore.new(dir).erase()
+	return true
 
 
 ## Forgets everything the game keeps on this device (the worlds with their maps and
 ## markers, the settings) and starts again as on the first start, from the main menu,
 ## without saving the world being played first: the saves under way end before their folders go, and none comes after.
+## A server of one's own that runs apart from the game is stopped for it.
 func wipe_all() -> void:
 	game.save.settle()
 	game.save.active = false
 	game.map_keeper.stop()
+	await game.link.stop_apart()
 	wipe_data()
 	game.restart(false)
 

@@ -842,7 +842,11 @@ func _ask_who(two: Dictionary, s: Dictionary) -> void:
 func _make(s: Dictionary) -> void:
 	if not worlds.is_empty() and worlds[world].get("fresh", false):
 		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
-		game.save.replace_world(s.seed_value, s.settings)
+		if not game.save.replace_world(s.seed_value, s.settings):
+			_error.text = "[world_played_already]"
+			_error.visible = true
+			fit.call_deferred()
+			return
 	# The journal never keeps the password; the rest names the host and the world (detail).
 	var told := s.duplicate()
 	told.password = "(set)" if str(s.password) != "" else ""
@@ -857,7 +861,7 @@ func _build_running() -> void:
 	_make_tabs(["[server_name]", "[settings]", "[access]", "[fights]"])
 	_rows = [_choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW), ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW),
 		ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
-	_set = game.LocalHost.settings_of(node.config)
+	_set = node.config.shown()
 	var p := _pages[0]
 	_into = p
 	_state = Kit.note("", 0.0, UiStyle.INK)

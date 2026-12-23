@@ -231,42 +231,36 @@ func _caption(text: String) -> void:
 ## here (SaveGame.missing), or its save cannot be read (SaveGame.broken), under «Продолжить».
 func _missing_bundles() -> void:
 	var missing: Array = game.save.missing
-	var text := Lang.f("[world_bundles_missing]", [", ".join(missing)]) if not missing.is_empty() \
-		else Lang.t("[world_save_unreadable]")
-	note = UiStyle.label(text, UiStyle.DANGER)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(note)
+	_note(Lang.f("[world_bundles_missing]", [", ".join(missing)]) if not missing.is_empty() \
+		else Lang.t("[world_save_unreadable]"), UiStyle.DANGER)
 
 
 ## The browser draws without the graphics card: why the game is slow, and how to turn
 ## the card on, under the buttons.
 func _slow_drawing() -> void:
-	note = UiStyle.label(Lang.f("[the_browser_draws_without_the]", [GlWatch.renderer()]), UiStyle.ACCENT)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(note)
+	_note(Lang.f("[the_browser_draws_without_the]", [GlWatch.renderer()]), UiStyle.ACCENT)
 
 
 ## The browser runs the game's code uncompiled (StartTimes.slow_code): how to fix it,
 ## under the buttons.
 func _slow_code() -> void:
-	note = UiStyle.label(Lang.f("[the_browser_runs_the_code_uncompiled]",
-		[roundi(StartTimes.scripts_ms() / 1000.0)]), UiStyle.ACCENT)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(note)
+	_note(Lang.f("[the_browser_runs_the_code_uncompiled]", [roundi(StartTimes.scripts_ms() / 1000.0)]), UiStyle.ACCENT)
 
 
 ## «Создать сервер» away from a computer: where it is, under the buttons.
 func _host_elsewhere() -> void:
 	if note != null:
 		return
-	note = UiStyle.label(Lang.f("[a_server_is_run_on]", [Protocol.game_name()]), UiStyle.MUTED)
+	_note(Lang.f("[a_server_is_run_on]", [Protocol.game_name()]), UiStyle.MUTED)
+	_fit()
+
+
+## The words `text` under the page's buttons.
+func _note(text: String, color: Color) -> void:
+	note = UiStyle.label(text, color)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(WIDTH, 0)
 	_box.add_child(note)
-	_fit()
 
 
 func _add_button(parent: Node, key: String, text: String, action: Callable, tag := "") -> Button:
@@ -504,10 +498,11 @@ func _go_to(seed_value: int, options: Dictionary, from: String, fresh := false) 
 		play(from)
 	else:
 		back_to = from
-		if fresh:
-			game.save.replace_world(seed_value, options)
-		else:
+		if not fresh:
 			game.save.switch_world(seed_value, options)
+		elif not game.save.replace_world(seed_value, options):
+			world_taken()
+			return
 		game.link.leave_server()
 		game.restart.call_deferred()
 
@@ -553,6 +548,16 @@ func join_failed(why: String) -> void:
 	open()
 	fill_page("multi")
 	open_join(game.link.join_url, why)
+
+
+## The world asked for is played by somebody else on this computer (Main._world_taken): the menu is back and says so.
+func world_taken() -> void:
+	LoadTrace.finish()
+	open()
+	back_to = ""
+	fill_page("single")
+	_note("[world_played_already]", UiStyle.DANGER)
+	_fit()
 
 
 ## Puts the screen of script `path`, made with `args`, over the menu in place of the

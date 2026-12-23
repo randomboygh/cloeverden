@@ -768,6 +768,9 @@
 "[mod_data_reloaded_new_block]": "Mod data reloaded; new block materials only in a new world"
 "[mod_data_reloaded]": "Mod data reloaded"
 
+# src/client/net/apart_server.gd
+"[server_did_not_start]": "The server did not start"
+
 # src/client/net/mod_fetch.gd
 "[the_server_does_not_respond]": "The server does not respond"
 "[the_server_answered_in_an]": "The server answered in an unknown way"
@@ -4698,6 +4701,7 @@
 # src/server/server_main.gd
 "[the_world_could_not_be_opened]": "The world could not be opened: %s"
 "[port_is_taken]": "Port %d is taken"
+"[world_played_already]": "This world is open on this computer already: in another window of the game or on a server that runs apart from it"
 "[last_run_cut_short]": "The last run of this world (started %s) ended without a stop: a crash, or the program was closed or killed"
 "[world_as_of_save]": "The world is as it was saved at %s"
 "[the_server_moves_to_another_world]": "The server is moving to another world"

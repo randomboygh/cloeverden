@@ -36,6 +36,8 @@ const KEPT := {
 	"res://src/client/map_keeper.gd": ["root"],
 	"res://src/client/game/known_biomes.gd": ["path"],
 	"res://src/shared/world/world_store.gd": ["root"],
+	"res://src/shared/net/server_note.gd": ["path"],
+	"res://src/client/net/apart_server.gd": ["one"],
 }
 ## Where the unit tests write their temporary mods: folders starting with `_`.
 const TEMP_MODS := "res://content"

@@ -26,6 +26,8 @@ const Rest := preload("res://src/client/rest.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const MAIN := "res://scenes/main.tscn"
 const SERVER := "res://scenes/server.tscn"
+## Looks for a server of one's own left running apart from the game: on a computer, loaded there alone.
+const APART_SERVER := "res://src/client/net/apart_server.gd"
 ## Frames the loading screen is shown before the first group of scripts holds the frame, and between two groups.
 const SHOW_FRAMES := 3
 const STEP_FRAMES := 2
@@ -148,6 +150,8 @@ func _ready() -> void:
 	if save_root != "":
 		WorldStore.root = save_root
 	save.choose_world()
+	if save_root == "" and OS.has_feature("pc"):
+		load(APART_SERVER).watch(get_tree().root)
 	_build()
 	StartTimes.mark("modules")
 

@@ -23,6 +23,10 @@ const Music := preload("res://src/shared/game/music.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
+const RunMark := preload("res://src/shared/world/run_mark.gd")
+const Knock := preload("res://src/shared/net/knock.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 
 ## Seconds between saves while playing.
@@ -65,6 +69,11 @@ const STORE_NOW := "if (window.cloeverden_fs_sync) { window.cloeverden_fs_sync()
 var player_record := {}
 var own_id := OwnPlayer.FIRST
 var asks := false
+## The world held while this scene plays it (`take`), null before, and where no other process can open it: on a phone, in a
+## browser.
+var hold: WorldHold = null
+## When the files of the world were written last, as it was read (_written_at).
+var _read_at := []
 ## No camp of the start in a new world: a move to another world brings the player's own (Moving).
 var no_camp := false
 ## The player was put back where the save had them (else they start at the spawn).
@@ -131,6 +140,46 @@ func read_player() -> void:
 	player_record = own.record
 	own_id = own.id
 	asks = own.ask
+	_read_at = _written_at()
+
+
+## Asks whether somebody else on this computer plays the world chosen: before it is loaded, since only one may write it. Null
+## where nobody can (a world that is not saved, too).
+func knock() -> Knock:
+	return Knock.new(store.dir) if enabled and store != null and OS.has_feature("pc") else null
+
+
+## The world, which nobody else plays (`knock`), is this scene's from now on, till it lets it go. False when somebody has
+## played it since it was read: what was read is not the world any more.
+func take() -> bool:
+	if not enabled or store == null or not OS.has_feature("pc"):
+		return true
+	var same := _written_at() == _read_at
+	hold = WorldHold.new(store.dir, WorldHold.GAME, Protocol.build_version())
+	# Over the scene: it lets the world go itself, once the last of it is written.
+	game.get_tree().root.add_child.call_deferred(hold)
+	return same
+
+
+## Whether somebody else on this computer plays the world of folder `dir`: it is not to be deleted nor made anew then.
+func taken(dir: String) -> bool:
+	return WorldHold.taken(dir) and not (hold != null and hold.dir == dir)
+
+
+## The world is let go, the save under way ended: nothing more of this scene is written into it, and others may play it.
+func let_go() -> void:
+	active = false
+	if hold != null:
+		hold.release()
+		hold.queue_free()
+		hold = null
+
+
+## When each part of the world's folder that a game or a server writes was written last (unix seconds, 0 for one not
+## there): the mark of who plays it is written with a server's start and every little while after.
+func _written_at() -> Array:
+	return [WorldStore.WORLD, WorldStore.PLAYERS, "chunks", RunMark.FILE].map(func(part: String) -> int:
+		return FileAccess.get_modified_time(store.dir + "/" + part))
 
 
 ## The two characters of the player's in the world when it is to be asked which goes on (OwnPlayer.look, with the time
@@ -166,12 +215,15 @@ func switch_world(seed_value: int, options: Dictionary) -> void:
 ## Makes `seed_value` and `options` the world to start next time, made anew: its save
 ## is deleted (the world being played is not saved over it again), so it starts with the
 ## bundles chosen on «Новый мир», not the ones it was saved with; a server's access list
-## stays.
-func replace_world(seed_value: int, options: Dictionary) -> void:
+## stays. False, with nothing done, when somebody else on this computer plays it (taken).
+func replace_world(seed_value: int, options: Dictionary) -> bool:
 	var dir := WorldStore.world_dir(seed_value, options)
 	if store != null and store.dir == dir:
 		active = false
 		has_save = false
+	elif taken(dir):
+		Journal.warn("save", "world %s is not made anew: it is played" % dir, true)
+		return false
 	else:
 		flush()
 	# A world hosted here keeps who may come in (bans, hosts, the list): the host's, not
@@ -184,6 +236,7 @@ func replace_world(seed_value: int, options: Dictionary) -> void:
 	if enabled or game.link.join_url != "":
 		WorldStore.write_current(seed_value, options)
 		_current_kept = true
+	return true
 
 
 ## Whether the save keeps where the player stood (restore_player puts them there).

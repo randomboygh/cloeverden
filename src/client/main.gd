@@ -48,6 +48,8 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/server.tscn")
 		return
 	_begin_logs()
+	if not skip_setup:
+		ServerLink.ApartServer.watch(get_tree().root)
 	if moved > 0:
 		Journal.info("save", "moved %d files and folders of the saves from the game's former folder" % moved)
 	# The build order (Phase, docs/ARCHITECTURE.md «The build order»): each step may use what
@@ -210,11 +212,11 @@ func _exit_tree() -> void:
 	if host != null and host.runner != null:
 		host.stop()
 	if link.socket != null:
-		var saves = link.own_saves()
-		if saves != null:
-			saves.take_own_parts()
+		link.give_own_parts()
 		link.socket.leave()
 		link.socket.poll()
+	if save != null:
+		save.let_go()
 
 
 func _process(delta: float) -> void:
