@@ -173,6 +173,9 @@ func start_world() -> void:
 ## again to read it anew.
 func _take_world() -> bool:
 	var knock: Knock = save.knock()
+	if knock != null:
+		# Nothing is laid out yet while the door is asked: the loading screens name what comes first (loading_phase).
+		loading_stage = "[continents_and_rivers]"
 	while knock != null and knock.poll() == Knock.ASKING:
 		await get_tree().process_frame
 		if not is_inside_tree():
@@ -181,6 +184,7 @@ func _take_world() -> bool:
 	if knock != null and knock.state == Knock.TAKEN:
 		await _world_taken(knock)
 		return false
+	loading_stage = ""
 	if not save.take():
 		Journal.info("save", "the world was played since it was read: read anew")
 		restart()
@@ -193,9 +197,12 @@ func _take_world() -> bool:
 ## again.
 func _world_taken(knock: Knock) -> void:
 	Journal.info("save", "the world %s is played already on this computer: %s" % [knock.dir, knock.card], true)
-	if knock.card.get("who") == WorldHold.SERVER and await link.join_through(knock):
-		return
+	if knock.card.get("who") == WorldHold.SERVER:
+		loading_stage = "[connecting_to_the_server]"
+		if await link.join_through(knock):
+			return
 	knock.close()
+	loading_stage = ""
 	world_started = false
 	if menu != null:
 		menu.world_taken()
