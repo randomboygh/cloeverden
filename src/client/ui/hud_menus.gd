@@ -1095,10 +1095,10 @@ func paint_news() -> void:
 	if menu_button != null:
 		NewsMarks.paint(_bag_button, "bag" + ("|team" if game.link.welcomed() else "") \
 			+ ("|land" if game.land.own(game.land.here()) else ""), "dot")
-		NewsMarks.paint(menu_button, "settings" + ("|host" if game.link.hosted != null else ""), "dot")
+		NewsMarks.paint(menu_button, "settings" + ("|host|running" if game.link.hosted != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")
-	var ways := {"settings": "settings", "server": "host"}
+	var ways := {"settings": "settings", "server": "host|running"}
 	if menu_panel != null:
 		for k: String in ways:
 			NewsMarks.paint(menu_panel.buttons[k], ways[k], "dot")
