@@ -62,6 +62,8 @@ var _sent := 0.0
 ## The stamps not yet expired, oldest first: [when it expires (elapsed), the clock's
 ## byte when it was laid, its texels (x, z in the map, packed)].
 var _living: Array = []
+## The lanes' texels, kept (_pattern).
+var _patterns := {}
 
 
 func _init() -> void:
@@ -228,11 +230,8 @@ func lift(at: Vector3, radius: float, at_once: bool) -> void:
 	_dirty = true
 
 
-## The texels of a lane `radius` wide each way going the way `dir` (of DIRS), kept: [x, z off its middle, their g: the
-## way the grass is pushed there and DIRS times how hard].
-var _patterns := {}
-
-
+## The texels of a lane `radius` wide each way going the way `dir` (of DIRS): [x, z off its middle, their g: the way the
+## grass is pushed there and DIRS times how hard].
 func _pattern(radius: float, dir: int) -> Array:
 	var key := Vector2(radius, dir)
 	if _patterns.has(key):
