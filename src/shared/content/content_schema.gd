@@ -258,16 +258,12 @@ const SCHEMAS := {
 		# A thing that stores anyone may open, in any claim, whatever its owner lets the others do
 		# with the chests there (a box «для путников», backlog 2о item 1; Placed.may_open).
 		"open_to_all": {"type": "bool", "default": false},
-		# A station that works by itself (a drying rack, a smokehouse, a compost bin): a recipe
-		# started at it leaves its work there and goes on in game time without the one who
-		# started it, `alone` times its `time` (Workshop.leave); what is made waits in the
-		# station's `storage` slots, filling up as it gets ready (Inventory.add_work). A fire
-		# works only while it burns.
+		# A station that works by itself (a kiln, a forge, a bloomery, a drying rack, a smokehouse, a
+		# compost bin), as a barrel does: what a recipe at it is made of is laid into its `storage`
+		# slots (StationLoads) and turns there into what the recipe makes in game time, with nobody by
+		# it: a full slot in `alone` times the recipe's `time`, a little one sooner. A fire works only
+		# while it burns.
 		"alone": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
-		# A station worked at standing by it that also takes a batch (a kiln, a forge, a bloomery):
-		# the recipe is left there the same way, for `batch` times its `time`, when the player
-		# asks for it (Workshop.AS_BATCH); not beside `alone`, whose recipes are always left.
-		"batch": {"type": "float", "min": 0.0, "max": 100.0, "default": 0.0},
 		"fire": {"type": "bool", "default": false},
 		"repairs": {"type": "bool", "default": false},
 		# The best quality (1..100) a thing made at this station can be (Quality.made).
