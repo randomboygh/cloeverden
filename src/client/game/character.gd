@@ -15,6 +15,11 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const FELT := {"[the_bag_is_full]": "full", "[the_bag_is_full_the]": "full", "[broke]": "broke"}
 
 var game
+## The number the world knows the player by (ServerLink.my_id), 0 before one is told: by it the rules read here tell whose
+## animal, land or thing is in front, as the server does of its own.
+var id: int:
+	get:
+		return game.link.my_id(0) if game != null and game.link != null else 0
 ## The column the player was taken to, held there until its chunk is made; else null.
 var arriving: Variant = null
 ## When the jump button last asked to leap off the vessel (Protocol.VESSEL_JUMP, msec, -1
