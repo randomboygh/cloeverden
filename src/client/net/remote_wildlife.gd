@@ -45,8 +45,8 @@ class Animal:
 	## Whose it is and how it is kept (Protocol.TAME, Yard.shown): its owner's number (-1 wild) and
 	## name, whether it stays where it was told to, its food and its water in tenths (-1: it needs
 	## none), what it wants ("food", "water", a "roof", "" nothing), whether it was stroked lately, how
-	## far what it gives has grown in tenths (-1: it gives nothing) and the eggs it sits on are brooded
-	## (-1: it broods none), and in how many days it dies of hunger (-1: it is not starving).
+	## far what it gives has grown in tenths (-1: it gives nothing) and the eggs it sits on are brooded or its next
+	## young one is carried (-1: neither), and in how many days it dies of hunger (-1: it is not starving).
 	var owner := -1
 	var owner_name := ""
 	var waits := false
@@ -57,6 +57,8 @@ class Animal:
 	var gives := -1
 	var broods := -1
 	var dies := -1
+	## The look of its wool (AiRules.wool_look; 0: its whole fleece, or no wool to see).
+	var wool := 0
 	## The frame of its picture drawn (Creatures).
 	var frame := 0
 	## The server moved it since it was last drawn (Creatures puts its picture again).
@@ -70,6 +72,10 @@ class Animal:
 	var since := 0.0
 	var span := 0.0
 	var gliding := false
+
+	## Whether it sits on eggs now (not one that carries its young).
+	func on_eggs() -> bool:
+		return broods >= 0 and int(AiRules.SPECIES[kind].clutch) > 0
 
 	## Off the ground, out of reach of those that walk.
 	func aloft() -> bool:
@@ -138,7 +144,7 @@ func take_gone(args: Array) -> void:
 
 
 ## Whose a tame animal is and how it is kept (Protocol.TAME): [id, owner's number, their name, whether
-## it stays, [food, water, what it wants, stroked, what it gives, what it broods, when it dies of hunger]].
+## it stays, [food, water, what it wants, stroked, what it gives, what it broods or bears, when it dies of hunger]].
 func take_tame(args: Array) -> void:
 	if args.size() != 5 or not _by_id.has(args[0]) or not (args[1] is int) or not (args[2] is String) \
 			or not (args[3] is bool) or not (args[4] is Array):
@@ -158,6 +164,12 @@ func take_tame(args: Array) -> void:
 	a.gives = clampi(how[4], -1, 10)
 	a.broods = clampi(how[5], -1, 10)
 	a.dies = maxi(how[6], -1)
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var wool := AiRules.wool_look(spec, a.gives / 10.0) if spec.wool != "" and a.gives >= 0 else 0
+	if wool != a.wool:
+		# Shorn, or its wool grew: its picture is another at once.
+		a.wool = wool
+		a.fresh = true
 	tended.emit(a)
 
 
@@ -220,12 +232,13 @@ func take_step(args: Array) -> void:
 ## the reach of a blow, the one ahead; no layout of the land, as before the copy was asked.
 const STRIKE_REACH := Wildlife.STRIKE_REACH
 const STRIKE_CLOSE := Wildlife.STRIKE_CLOSE
+const STRIKE_CONE := Wildlife.STRIKE_CONE
 var gen = null
 
 
 ## The animal in front of `at` toward `dir` (Wildlife.in_front), or null.
-func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := Wildlife.STRIKE_CONE, shot := false) -> Animal:
-	return Wildlife.ahead(animals, at, dir, reach, cone, shot)
+func in_front(at: Vector3, dir: Vector2, reach := STRIKE_REACH, cone := STRIKE_CONE, shot := false, only := Callable()) -> Animal:
+	return Wildlife.ahead(animals, at, dir, reach, cone, shot, only)
 
 
 ## The animal numbered `id`, or null.

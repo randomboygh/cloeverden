@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/spinning_wheel/bundle.yaml
+"[tools.spinning_wheel.bundle]": "Прялка"
+
+# content/tools/spinning_wheel/data/items.yaml
+"[tools.items.spinning_wheel]": "Прялка"
+"[tools.items.spinning_wheel.about]": "Прядёт шерсть в пряжу, а лён в нить быстрее рук, и из той же шерсти выходит больше."
+
+# content/tools/spinning_wheel/data/recipes.yaml
+"[tools.recipes.spinning_wheel]": "Прялка"

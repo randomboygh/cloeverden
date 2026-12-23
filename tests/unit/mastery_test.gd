@@ -34,8 +34,8 @@ func run() -> void:
 
 func _test_kinds() -> void:
 	for t: Array in [["tools", AXE], ["tools", "tools:bone_needle"], ["tools", "tools:fishing_rod"], ["arms", "tools:stone_sword"],
-			["arms", "tools:wooden_bow"], ["clothes", HAT], ["clothes", "tools:leather_bag"], ["ornaments", "tools:gold_ring"],
-			["ornaments", "tools:hair_feather"], ["furniture", STOOL], ["furniture", "tools:chest"], ["furniture", "tools:pipe"]]:
+			["arms", "tools:wooden_bow"], ["clothes", HAT], ["clothes", "tools:leather_bag"], ["clothes", "animals:wool_scarf"],
+			["ornaments", "tools:gold_ring"], ["ornaments", "tools:hair_feather"], ["furniture", STOOL], ["furniture", "tools:chest"], ["furniture", "tools:pipe"]]:
 		_check(Mastery.kind_of(t[1]) == t[0], "%s is of the %s" % [t[1], t[0]])
 	for id: String in ["resources:stone", "tools:pot", "materials:crucible", "tools:torch", "animals:roasted_meat", "tools:sign", ""]:
 		_check(Mastery.kind_of(id) == "", "no hand masters %s" % id)

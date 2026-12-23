@@ -445,8 +445,14 @@ func _test_escorts(w: WorldData) -> void:
 		a.near = false
 	life._plan_refill()
 	life._refills = life._refills.filter(func(job: Array) -> bool: return job[0] == kinds[1])
+	# (More of them than flocks are wanted may have come by chance: those go, as of any kind.)
+	var want: float = life.wanted(kinds[1]) * life._refills[0][1]
+	for a in life.animals.duplicate():
+		if a.kind == kinds[1] and life.count(kinds[1]) > want:
+			life._remove(a)
+	var were := life.count(kinds[1])
 	life._refill_some(1 << 30)
-	_check(life.count(kinds[1]) == all[1], "a rooster is neither let in nor taken out by itself (%d of %d)" % [life.count(kinds[1]), all[1]])
+	_check(were > 5 and life.count(kinds[1]) == were, "a rooster is neither let in nor taken out by itself (%d of %d)" % [life.count(kinds[1]), were])
 
 
 ## A species is met now and then in the biomes it `strays_to` too: the share `strays` of its number there, and of a far

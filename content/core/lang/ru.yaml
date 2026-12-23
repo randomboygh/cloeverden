@@ -440,6 +440,7 @@
 
 # content/animals/insects/data/items.yaml
 "[tool.net]": "сачок"
+"[tool.shears]": "ножницы"
 "[tool.pan]": "лоток"
 
 # content/tools/hoe/data/items.yaml
@@ -498,6 +499,9 @@
 # content/plants/mushrooms/data/items.yaml
 "[group.mushrooms]": "Грибы (любые)"
 
+# content/animals/wool/data/items.yaml
+"[group.wool]": "Шерсть (любая)"
+
 # content/animals/chicken/data/creatures.yaml (breeds)
 "[breed.wild]": "дикая"
 "[breed.red]": "рыжая"
@@ -506,6 +510,9 @@
 "[breed.speckled]": "рябая"
 "[breed.grey]": "серая"
 "[breed.brown]": "бурая"
+
+# content/animals/sheep/data/creatures.yaml (breeds)
+"[breed.faced]": "черномордая"
 
 # src/client/game/gathering.gd
 "[lmb_take_drag_double_turn]": "%s\nЛКМ забрать, тянуть — переставить, двойной клик — повернуть"
@@ -1579,8 +1586,8 @@
 "[field.items.writes_to.about]": "Пустая книга: во что она превращается, когда в ней напишут"
 "[field.items.placed_model]": "Модель, когда поставлен"
 "[field.items.placed_model.about]": "Модель предмета, когда он поставлен, если не своя (записка висит плоско, а лежит свёрнутой)"
-"[field.items.fill_models]": "Модели с яйцами"
-"[field.items.fill_models.about]": "Сколько у гнезда ещё моделей, на которых видны яйца: имя его модели с _1 для одного яйца, _2 для двух и так далее, последняя для большего числа"
+"[field.items.fill_models]": "Модели по содержимому"
+"[field.items.fill_models.about]": "Сколько у хранилища ещё моделей, на которых видно содержимое: имя его модели с _1, _2 и так далее. Гнездо показывает, сколько в нём яиц, стог показывает, насколько он полон"
 "[field.items.heap_models]": "Модели кучи"
 "[field.items.heap_models.about]": "Со скольких лежащих вместе штук куча выглядит больше: имя модели с _2 от первого числа, с _3 от второго и так далее"
 "[field.items.note_to]": "Написанная становится запиской"
@@ -2058,7 +2065,7 @@
 "[field.creatures.attack]": "Кадры атаки"
 "[field.creatures.attack.about]": "Кадры нападения"
 "[field.creatures.call]": "Кадры крика"
-"[field.creatures.call.about]": "Кадры крика (петух кукарекает, волк воет), показываются, когда слышен его голос"
+"[field.creatures.call.about]": "Кадры крика (петух кукарекает, овца блеет, волк воет), показываются, когда слышен его голос"
 "[field.creatures.call_aside]": "Кричит боком"
 "[field.creatures.call_aside.about]": "Крик нарисован только сбоку: чтобы закричать, он поворачивается"
 "[field.creatures.sit]": "Кадры лёжа"
@@ -2073,6 +2080,8 @@
 "[field.creatures.leap.about]": "Кадры прыжка из воды у рыбы на нересте"
 "[field.creatures.idle_anim]": "Покой одной анимацией"
 "[field.creatures.idle_anim.about]": "Кадры покоя время от времени проигрываются по порядку, а не по одному наугад"
+"[field.creatures.shade]": "Тень картинки"
+"[field.creatures.shade.about]": "Насколько картинка темнее, чем зверь выглядит под солнцем: светлый слился бы в белое пятно; в книге и на карточке она на столько же светлее"
 "[field.creatures.flies]": "Летает"
 "[field.creatures.flies.about]": "Умеет летать"
 "[field.creatures.menu]": "В меню"
@@ -2112,7 +2121,7 @@
 "[field.creatures.flock]": "Стая"
 "[field.creatures.flock.about]": "Наименьшая и наибольшая группа"
 "[field.creatures.roost]": "Ночлег"
-"[field.creatures.roost.about]": "Где отдыхает: земля, деревья, курятник (ручное; дикое на земле)"
+"[field.creatures.roost.about]": "Где отдыхает: земля, деревья, курятник (ручное; дикое на земле), загон (ручное уходит под крышу)"
 "[field.creatures.likes]": "Любит"
 "[field.creatures.likes.about]": "Какими растениями питается"
 "[field.creatures.loves]": "Обожает"
@@ -2129,6 +2138,8 @@
 "[field.creatures.strays.about]": "Какая часть от числа живёт в них"
 "[field.creatures.calls]": "Голос"
 "[field.creatures.calls.about]": "Звук время от времени"
+"[field.creatures.crows]": "Кукарекает"
+"[field.creatures.crows.about]": "Кричит редко и громко, чаще всего на рассвете (нужны кадры крика)"
 "[field.creatures.alarm]": "Тревога"
 "[field.creatures.alarm.about]": "Звук при испуге"
 "[field.creatures.health]": "Здоровье"
@@ -2151,6 +2162,10 @@
 "[field.creatures.wool.about]": "Что даёт стрижка ручного"
 "[field.creatures.wool_days]": "Дней до стрижки"
 "[field.creatures.wool_days.about]": "Дней между стрижками"
+"[field.creatures.wool_most]": "Шерсти за стрижку"
+"[field.creatures.wool_most.about]": "Сколько выходит ножницами; ножом вдвое меньше"
+"[field.creatures.wool_looks]": "Видов шерсти"
+"[field.creatures.wool_looks.about]": "Сколько раз его ряды нарисованы на картинке, от полной шерсти до только что стриженного (1: всегда одинаков)"
 "[field.creatures.breed_days]": "Дней до приплода"
 "[field.creatures.breed_days.about]": "Дней между детёнышами ручной пары (0: никогда)"
 "[field.creatures.herd]": "Стадо"
@@ -2179,16 +2194,24 @@
 "[field.creatures.clutch.about]": "Сколько яиц в гнезде, чтобы сесть на них (0: не высиживает)"
 "[field.creatures.broods_days]": "Дней на яйцах"
 "[field.creatures.broods_days.about]": "Сколько тёплых дней сидит на яйцах"
+"[field.creatures.bears_days]": "Дней до потомства"
+"[field.creatures.bears_days.about]": "За сколько сытых дней ручная приносит детёныша, если во дворе есть пара (0: не приносит)"
 "[field.creatures.mate]": "Пара"
-"[field.creatures.mate.about]": "Кто нужен во дворе, чтобы были птенцы"
+"[field.creatures.mate.about]": "Кто нужен во дворе, чтобы было потомство"
 "[field.creatures.young]": "Детёныш"
-"[field.creatures.young.about]": "Кто вылупляется (пусто: такой же)"
+"[field.creatures.young.about]": "Кто вылупляется или рождается (пусто: такой же)"
 "[field.creatures.grows_to]": "Вырастает в"
 "[field.creatures.grows_to.about]": "В кого вырастает детёныш, в одного наугад"
 "[field.creatures.grows_days]": "Дней до взрослого"
 "[field.creatures.grows_days.about]": "Сколько сытых дней растёт"
 "[field.creatures.raids]": "Ходит во двор"
 "[field.creatures.raids.about]": "Приходит ночью за ручным, что спит под открытым небом, если охотится на таких"
+"[field.creatures.raid_days]": "Дней между набегами"
+"[field.creatures.raid_days.about]": "Во столько раз реже лисы он приходит"
+"[field.creatures.raid_least]": "Добыча набега"
+"[field.creatures.raid_least.about]": "Приходит только за ручным такой массы и больше"
+"[field.creatures.raid_fenced]": "Не проходит забор"
+"[field.creatures.raid_fenced.about]": "Целый забор его не пускает: ему нужна дыра или открытая калитка"
 "[field.creatures.trapped]": "Пойман"
 "[field.creatures.trapped.about]": "Какое живое животное даёт ловушка"
 "[field.creatures.trap_days]": "Дней в ловушке"
@@ -4003,6 +4026,7 @@
 "[animal_follows_you]": "Идёт за вами"
 "[animal_follows]": "Идёт за хозяином"
 "[sits_on_eggs]": "Насиживает"
+"[carries_young]": "Ждёт потомство"
 "[grows_up]": "Растёт"
 "[next_egg]": "Яйцо"
 "[animal_dies_in]": "Давно без еды: погибнет через %d дн. Насыпьте корм в кормушку рядом или покормите с руки"
@@ -4893,6 +4917,8 @@
 
 # src/shared/game/yard.gd
 "[carried_off_by_night]": "Ночной гость (%s) унёс: %s"
+"[killed_by_night]": "Ночной гость (%s) загрыз: %s"
+"[born_in_the_yard]": "У вас во дворе прибавление: %s"
 "[starving_in_the_yard]": "%s: давно без еды, скоро умрёт от голода. Насыпьте корма в кормушку"
 "[starved_in_the_yard]": "Смерть от голода у вас во дворе: %s"
 
@@ -5357,6 +5383,7 @@
 "[book_lives_in_s]": "Где живёт: %s"
 "[book_lives_everywhere]": "Живёт везде."
 "[book_hatches_in_a_yard]": "Выводится из яйца во дворе."
+"[book_born_in_a_yard]": "Рождается во дворе."
 "[book_strays_to_s]": "Изредка и здесь: %s"
 "[book_about_by_day]": "Бодрствует днём."
 "[book_about_by_night]": "Бодрствует ночью."

@@ -134,7 +134,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   or the tool comes out whole and unsigned.
 - `src/shared/game/mastery.gd` — mastery of a kind of thing (backlog 2х item 9): the more things of a kind a character has made,
   the better the next ones come out. Only what carries its maker's name counts, in five kinds (`kind_of`): tools that wear,
-  weapons, clothes with bags, ornaments (worn on the neck, the wrists or as an ornament), furniture with musical instruments. Each is a record
+  weapons, clothes with bags, ornaments (worn on the neck, the wrists or as an ornament; what warms there, a scarf, is clothes), furniture with musical instruments. Each is a record
   of `skills` (group `hand`, `content/core/data/skills.yaml`; [character/skills.md](../character/skills.md)) of five levels,
   each a hallmark: copper, bronze, iron, steel, gold. A thing made gives a point and `PER_LEVEL` (0.25) more for each level of
   its recipe, by the share the same recipe made again leaves (`SkillSet.gain_recipe`): `Workshop.learn`, where the work's skill

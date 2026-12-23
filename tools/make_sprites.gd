@@ -83,6 +83,11 @@ const WORN := {
 	"fur_coat": ["coat", "b48a5a", "9a7448", "6b4a2f"],
 	"leather_trousers": ["trousers", "e09a5a", "c0703a", "8a4e28"],
 	"fur_boots": ["tall_boots", "b48a5a", "9a7448", "6b4a2f"],
+	"wool_sweater": ["sweater", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_sweater_sleeves": ["sleeves", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_hat": ["knit_hat", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_scarf": ["scarf", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"felt_boots": ["felt_boots", "b4b4b8", "8a8a92", "5c5c66"],
 }
 
 ## Tools and their work.
@@ -230,10 +235,10 @@ func _forms(pictures: Dictionary) -> void:
 
 
 ## Where the picture of clothes `look` goes: sprites/worn/ of the bundle of the item
-## with that look.
+## with that look (its sleeves beside it).
 func _worn_path(look: String) -> String:
 	for item in Items.BY_ID.values():
-		if item.get("look", "") == look:
+		if item.get("look", "") == look.trim_suffix(Figure.SLEEVES):
 			return Content.asset(item, "sprites/worn/%s.png" % look)
 	push_error("no item looks %s" % look)
 	return "res://%s.png" % look
@@ -247,7 +252,7 @@ func _tones(look: String) -> Array:
 	var w: Array = WORN[look]
 	var tones: Array = w.slice(1)
 	for item in Items.BY_ID.values():
-		if item.get("look", "") != look or not Items.dyeable(item.id):
+		if item.get("look", "") != look.trim_suffix(Figure.SLEEVES) or not Items.dyeable(item.id):
 			continue
 		for i in 3:
 			if (item.cloth[i] as Color).to_html(false) != tones[i]:

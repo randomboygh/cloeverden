@@ -4749,6 +4749,13 @@ func _until(done: Callable, ms := 3000) -> void:
 		await process_frame
 
 
+## Whether the game was told how tame animal `a` of the session is kept (the news of the tame ones, Protocol.TAME, come
+## at most every PlayerLink.TAMES_EVERY).
+func _knows_tame(main: Node, a) -> bool:
+	var seen = main.wildlife.by_id(a.id)
+	return seen != null and seen.owner == a.owner and seen.food >= 0
+
+
 ## The yard by a finger: a tap on one's own hen opens its card (AnimalCard), whose buttons stroke it, call it and take
 ## it into the bag; a nest and a feeder are drawn with what is put into them.
 func _yard_by_tap(main: Node) -> void:
@@ -4775,7 +4782,7 @@ func _yard_by_tap(main: Node) -> void:
 	hen.food = 1.0
 	hen.drink = 0.5
 	main.session.yard.tell(hen)
-	await _frames(4)
+	await _until(func() -> bool: return _knows_tame(main, hen))
 	var seen = main.wildlife.by_id(hen.id)
 	_check(seen != null and seen.owner == hen.owner and seen.food >= 0, "one's own hen is told to the game")
 	var card = main.hud.animal
@@ -4796,7 +4803,8 @@ func _yard_by_tap(main: Node) -> void:
 	_check(card.visible and _button_in(card, "[stroke]").disabled, "stroked today, its card waits for tomorrow")
 	hen.food = 0.2
 	main.session.yard.tell(hen)
-	await _frames(3)
+	await _until(func() -> bool: return seen.food < 5)
+	await _frames(2)
 	_check(card.visible and seen.food < 5, "the open card follows how it is kept (%d)" % seen.food)
 	_button_in(card, "[call]").pressed.emit()
 	until = Time.get_ticks_msec() + 6000
@@ -4851,7 +4859,87 @@ func _yard_by_tap(main: Node) -> void:
 	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
 	if flock != null:
 		flock.drop()
+	flock = BenchFlock.make(main, 24, "bears_days")
+	_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == "animals:sheep", "24 sheep for it too")
+	if flock != null:
+		flock.drop()
 	_check(life.animals.size() == before, "and none of them left after it")
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
+
+
+## A sheep in front shorn with the action button: with shears in the hand it says so, all four pieces of its wool go into
+## the bag, and the sheep is seen shorn at once. A tap anywhere on so big a beast is a tap on it: it opens its card, with
+## the shears in the hand it shears the wool grown again, walked up to first from afar, with hay in the hand it feeds.
+func _shear_by_button(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.add("tools:iron_shears", 1)
+	c.active = 0
+	c.put_in_hand("tools:iron_shears", 0, false)
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 3, feet.x + 11):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 4):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	main.player.facing = "e"
+	var ewe = life._add("animals:sheep", (Vector3(feet) + Vector3(2.3, 0.0, 0.5)) * main.CELL, 1)
+	ewe.think = 1000.0
+	ewe.owner = main.session.actions.owner_id(main.host.player)
+	ewe.stay = ewe.pos
+	ewe.food = 1.0
+	ewe.drink = 1.0
+	ewe.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(ewe)
+	await _until(func() -> bool: return _knows_tame(main, ewe))
+	var seen = main.wildlife.by_id(ewe.id)
+	_check(seen != null and seen.wool == 0 and seen.gives == 10, "a sheep in its whole fleece")
+	_check(c.action_name() == "[shear]", "with shears in the hand the button shears it: %s" % c.action_name())
+	c.act_in_front()
+	await _until(func() -> bool: return bag.count("animals:sheep_wool") >= 4 and seen.gives == 0, 6000)
+	_check(bag.count("animals:sheep_wool") == 4 and seen.wool == 2 and seen.gives == 0,
+		"four pieces of wool in the bag, and it stands there shorn (%d, look %d, %d grown)" % [bag.count("animals:sheep_wool"), seen.wool, seen.gives])
+	_check(c.action_name() != "[shear]", "shorn, there is nothing to shear: %s" % c.action_name())
+	c.put_in_hand("", 0, false)
+	_check(c.action_name() == "[stroke]", "with nothing in the hand the button strokes it, one's own: %s" % c.action_name())
+	c.put_in_hand("tools:iron_shears", 0, false)
+	var card = main.hud.animal
+	# Its back, well over the point a small one is tapped at.
+	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[ewe.kind].body.y, 0.0))
+	_check(c.tame_at(back) == seen, "a tap on its back is a tap on it")
+	c.tap(0, back)
+	await _frames(2)
+	_check(card.visible and card.animal == seen and _button_in(card, "[stroke]") != null and _button_in(card, "[take_into_the_bag]") == null,
+		"a tap opens its card, which takes no sheep into the bag")
+	card.close()
+	# Hay in the hand: the same tap feeds it, once however long the finger is held.
+	bag.add("resources:fiber", 3)
+	c.put_in_hand("resources:fiber", 0, false)
+	ewe.food = 0.2
+	c.cooldown = 0.0
+	c.tap(0, back)
+	await _until(func() -> bool: return bag.count("resources:fiber") <= 2, 6000)
+	_check(bag.count("resources:fiber") == 2 and ewe.food > 0.2 and not card.visible and not main.farm.on,
+		"a tap with hay in the hand feeds it (%d left, %.2f)" % [bag.count("resources:fiber"), ewe.food])
+	# Its wool grown again and farther than the hand reaches: a tap with the shears walks up to it and shears it.
+	c.put_in_hand("tools:iron_shears", 0, false)
+	ewe.shorn_at = main.session.clock.now() - 10.0
+	ewe.pos += Vector3(6.0, 0.0, 0.0) * main.CELL
+	ewe.stay = ewe.pos
+	main.session.yard.tell(ewe)
+	await _until(func() -> bool: return seen.gives == 10 and seen.pos.distance_to(ewe.pos) < 0.1, 6000)
+	c.cooldown = 0.0
+	c.tap(0, main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[ewe.kind].body.y, 0.0)))
+	_check(c.tap_walk.walking(), "a tap with the shears on its back from afar walks up to it")
+	await _until(func() -> bool: return bag.count("animals:sheep_wool") >= 8 and seen.gives == 0, 12000)
+	_check(bag.count("animals:sheep_wool") == 8 and seen.wool == 2 and not card.visible,
+		"and shears the wool it has grown again (%d)" % bag.count("animals:sheep_wool"))
+	life._remove(ewe)
 	bag.from_dict(kept)
 	bag.changed.emit()
 	await _frames(2)
@@ -6867,6 +6955,7 @@ func _run_clear_data() -> void:
 	await _feed_from_chest(main)
 	await _bag_panel(main)
 	await _yard_by_tap(main)
+	await _shear_by_button(main)
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
 	await _own_number(main)
