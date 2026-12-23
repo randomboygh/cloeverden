@@ -13,7 +13,7 @@ run the same locally — [TESTING_GUIDE.md](TESTING_GUIDE.md). A Russian copy:
 | A push to `main` (a PR's merge) | everything, always: `main` is the safety net for what a PR skipped and for two PRs green apart that break together (#513 + #514); if all jobs succeed — publishing. The one exception: when every file changed since the release marked Latest is docs (`docs/`, a Markdown file at the root, the PR template: none goes into a build, `tools/docs_only.py`; a week's video under `docs/media/` is not docs, the site carries it), the job `changes` says `build=false` and only `lint` runs — no tests, builds, release or deploy (the PR's run checked the docs; #949 alone took 13 minutes and made a 169 MB release) |
 | By hand: Actions → Test and build → Run workflow | everything, as in `main`, with no publishing (it is only for `main`) |
 | By hand: Actions → Playtest server → Run workflow | not a check: `.github/workflows/playtest.yml` runs the game's server from `main` behind a Cloudflare tunnel for the given minutes (up to 300) with bots (`--join … --bot`, `src/client/input/bot.gd`; by default the test world, 3 bots, 120 minutes, free items), the link for a phone is in the step «Link for the phone: open this step» and in the status `playtest-link`, the game finds it itself («Testing» → «Join the test server»); the world is not saved |
-| Every night at 03:43 in Moscow; by hand: Actions → Nightly → Run workflow (any branch's newest web build, for as many minutes as asked) | `.github/workflows/nightly.yml`: half an hour of the game in a browser, for what grows with the time played ([The nightly run](#the-nightly-run)). A PR that changes the check itself (the workflow, `tools/long_session.mjs`, `tools/browser_game.mjs`) plays it too, on its own newest web build (not a required check) |
+| Once a day, by the first build of `main` to reach `deploy` after 03:43 in Moscow; by hand: Actions → Nightly → Run workflow (any branch's newest web build, for as many minutes as asked) | `.github/workflows/nightly.yml`: half an hour of the game in a browser, for what grows with the time played ([The nightly run](#the-nightly-run)). A PR that changes the check itself (the workflow, `tools/long_session.mjs`, `tools/browser_game.mjs`) plays it too, on its own newest web build (not a required check) |
 
 A new push to the same PR cancels its previous run. On `main` runs are not cancelled, and each push has a
 concurrency group of its own (one group keeps only one pending run, so a third merge in a burst cancelled the
@@ -41,7 +41,7 @@ publishing, which waits for everything). The fast ones fail first.
 | `android` | the Android APK (arm64), signed by the key from the secrets ([../systems/android.md](../systems/android.md)); the artifact `cloeverden-android` | ~2 min | yes (for publishing) |
 | `smoke (desktop / phone / upright)` | the web build in headless Chrome (`tests/browser_smoke.mjs`); the phones draw the lightest preset (`?quality=0`, `Settings.use_page_quality`), the desktop the default picture | 1–4 min | yes, when it runs |
 | `release` | only `main`: the GitHub release `v<stage>.<PR>` with the notes of `tools/release_notes.py` (the «What's new» lines since the last release) and the APK and PC builds; no release for docs only; deletes all but the 50 newest and each stage's last ([Releases](#releases)) | seconds | — |
-| `deploy` | only `main`: the web build to GitHub Pages, one deploy at a time (`concurrency: pages`) and only of `main`'s newest build: its newest commit, or one followed only by docs merges (they build nothing); an older run finishing late or rerun leaves Pages alone | seconds | — |
+| `deploy` | only `main`: the web build to GitHub Pages, one deploy at a time (`concurrency: pages`) and only of `main`'s newest build: its newest commit, or one followed only by docs merges (they build nothing); an older run finishing late or rerun leaves Pages alone. Its last step starts the nightly run once a day | seconds | — |
 
 «Blocks» here means: `release` and `deploy` wait for its success, and by the project's rule a PR is merged
 only on green CI. So that GitHub itself does not let a red PR be merged, in the repository's settings
@@ -53,10 +53,14 @@ no client changes it is skipped; nor are `perf` and `phone`, which measure (`pho
 ## The nightly run
 
 What only a long game shows: the memory and the frames that get worse with the time played (the user's pick 2026-12-22,
-decision 241). The job `browser` of `.github/workflows/nightly.yml` takes the web build of main's newest run that has one
-(the artifact `cloeverden-web`; none in the last 7 days: nothing new to play, green) and plays it for 32 minutes in
+decision 241). The job `browser` of `.github/workflows/nightly.yml` takes the web build of main's newest run that has
+one (the artifact `cloeverden-web`; none in the last 7 days: nothing new to play, green) and plays it for 32 minutes in
 headless Chrome (`tools/long_session.mjs`):
 
+- **When.** Once a day: the last step of `deploy` (`build.yml`) starts it when the time is past 03:43 in Moscow and it
+  has not been started since, so it plays the first build of `main` to go to the site after that. A day with no such
+  build has nothing new to play. GitHub's own schedule is not used: the first night had not come five hours after its
+  time (2026-12-23), and others tell of 8 to 14 hours and of days with none at all, in young repositories most of all.
 - **How.** Laps of four minutes, each a whole game day, all the same: round a square of land in two minutes, a stop of
   most of a minute on its last side, and the last minute standing at the start. The land on the way is made and built
   anew every lap; the stop is for the land that stays built round the start, which a faster machine would have more of.
@@ -83,10 +87,9 @@ headless Chrome (`tools/long_session.mjs`):
   [TESTING_GUIDE.md](TESTING_GUIDE.md), «Diagnostics».
 - **What it does not see.** What grows only with new land, in windows, in crafting and building, in a storm's wind, with
   other players: it walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
-- **Who sees red.** GitHub writes to the one who last changed the schedule (their account's notification settings), and
-  the weekly performance check reads the week's runs. It blocks nothing.
-- GitHub starts a schedule late when it is busy, most of all at the full hours, and turns it off after 60 days without a
-  commit.
+- **Who sees red.** The author of the commit played, whom GitHub writes of a comment on it (the job `tell`; of a red run
+  itself it writes to the one who started it, and that is a workflow here), and the weekly performance check, which
+  reads the week's runs. It blocks nothing.
 
 ## Releases
 
@@ -138,8 +141,10 @@ Every build of `main` that passed every job is a release on GitHub (Releases), m
 ## Security
 
 - The token's default rights are read only (`contents: read`); `changes`, `export`, `pc` also read the PR
-  (`pull-requests: read`), `phone` and the nightly run take main's web build out of its run (`actions: read`), `release` writes a release
-  and its tag (`contents: write`), `deploy` — Pages (`pages: write`, `id-token: write`). A PR's code gets no write rights.
+  (`pull-requests: read`), `phone` and the nightly run take main's web build out of its run (`actions: read`), `release`
+  writes a release and its tag (`contents: write`), `deploy` — Pages (`pages: write`, `id-token: write`) and starts the
+  nightly run (`actions: write`), whose job `tell` leaves a comment on a commit (`contents: write`). A PR's code gets no
+  write rights.
 - The secrets: the built-in `GITHUB_TOKEN` and the Android signing key `ANDROID_KEYSTORE`,
   `ANDROID_KEYSTORE_PASSWORD` (only the `android` job reads them, and only in a build of `main`: a PR's APK is
   signed by a key made for its run; the keystore file is deleted after the export); none is printed. A PR runs
