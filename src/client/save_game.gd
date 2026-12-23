@@ -163,7 +163,7 @@ func take() -> bool:
 
 ## Whether somebody else on this computer plays the world of folder `dir`: it is not to be deleted nor made anew then.
 func taken(dir: String) -> bool:
-	return WorldHold.taken(dir) and not (hold != null and hold.dir == dir)
+	return not (hold != null and hold.dir == dir) and WorldHold.taken(dir)
 
 
 ## The world is let go, the save under way ended: nothing more of this scene is written into it, and others may play it.
@@ -218,12 +218,12 @@ func switch_world(seed_value: int, options: Dictionary) -> void:
 ## stays. False, with nothing done, when somebody else on this computer plays it (taken).
 func replace_world(seed_value: int, options: Dictionary) -> bool:
 	var dir := WorldStore.world_dir(seed_value, options)
+	if taken(dir):
+		Journal.warn("save", "world %s is not made anew: it is played" % dir, true)
+		return false
 	if store != null and store.dir == dir:
 		active = false
 		has_save = false
-	elif taken(dir):
-		Journal.warn("save", "world %s is not made anew: it is played" % dir, true)
-		return false
 	else:
 		flush()
 	# A world hosted here keeps who may come in (bans, hosts, the list): the host's, not
