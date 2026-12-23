@@ -5436,7 +5436,7 @@ func _tap_walk(main: Node) -> void:
 	var pos: Vector2 = main.view.screen_of(center)
 	_check(c.pick(pos).get("cell") == cell, "a finger on the far cell picks it (%s, wanted %s)" % [c.pick(pos), cell])
 	c.tap(0, pos)
-	_check(c.tap_walk.walking(), "a tap on ground beyond the reach walks there")
+	_check(c.tap_walk.walking() and not main.player.thinking(), "a tap on ground beyond the reach walks there, with no thought over the head")
 	var until := Time.get_ticks_msec() + 8000
 	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
 		await process_frame
@@ -5534,7 +5534,8 @@ func _tap_walk_follow(main: Node, feet: Vector3i) -> void:
 
 
 ## «Идти сюда» on the map (MarkerWalk, backlog 2к item 8): the body walks to a column more than a leg off (two legs),
-## the HUD's panel shown meanwhile; the stick stops it; deep water across the way stops it before the water.
+## the HUD's panel shown meanwhile, a thought over the head as the way of each is looked for; the stick stops it; deep water
+## across the way stops it before the water.
 func _marker_walk(main: Node) -> void:
 	var c = main.controls
 	var walk = c.tap_walk
@@ -5552,9 +5553,18 @@ func _marker_walk(main: Node) -> void:
 	var goal := Vector2i(feet.x + far, feet.z)
 	_check(walk.go_to(goal, "Test"), "«Идти сюда» starts a walk")
 	_check(walk.walking_far() and main.hud.walk_panel.visible, "the walk to a marker shows its panel")
+	_check(main.player.thinking(), "and a thought over the head: the way is looked for")
+	var thoughts := 1
+	var thinks := true
+	var told := false
 	var until := Time.get_ticks_msec() + 25000
 	while walk.walking_far() and Time.get_ticks_msec() < until:
 		await process_frame
+		if main.player.thinking() != thinks:
+			thinks = not thinks
+			thoughts += 1 if thinks else 0
+		told = told or main.host.player.gesture == "think"
+	_check(thoughts >= 2 and told, "another at the next leg, and the server is told for those near (%d thoughts, told %s)" % [thoughts, told])
 	var at: Vector3i = c.feet()
 	_check(not walk.walking_far() and not main.hud.walk_panel.visible
 		and Vector2(at.x, at.z).distance_to(Vector2(goal)) <= walk.ARRIVE + 1.0,

@@ -1065,7 +1065,23 @@ func _test_requests_gesture() -> void:
 	_check(Gestures.now_of(a, now + 1000.0) == "sit", "one sits until they move")
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
+	# A thought (Gestures.THINK): the walk by itself looks for its way, seen by those near as any gesture.
+	_check(req._rule(Protocol.GESTURE, ["think"]) == true and Gestures.now_of(a, now) == "think", "a thought goes on while the body walks")
+	var over: float = a.gesture_until
+	_check(Gestures.make(a, "think", now + 0.5) and a.gesture_until > over and Gestures.now_of(a, over) == "think",
+		"told again while it goes on it lasts longer")
+	_check(Gestures.now_of(a, a.gesture_until) == "", "and is over after its time")
+	_check(req._rule(Protocol.GESTURE, ["whistle"]) == true and req._rule(Protocol.GESTURE, ["think"]) == false and Gestures.now_of(a, now) == "whistle",
+		"it does not cut short another gesture")
+	a.gesture = ""
+	_check(Gestures.make(a, "think", now) and Gestures.make(a, "whistle", now) and Gestures.now_of(a, now) == "whistle", "but gives way to one")
+	a.gesture = ""
+	_check(Gestures.make(a, "think", now) and Gestures.sneeze(a, now) and Gestures.now_of(a, now) == "sneeze", "and to a sneeze")
 	a.is_moving = false
+	a.gesture = ""
+	a.vitals.asleep = true
+	_check(req._rule(Protocol.GESTURE, ["think"]) == false and a.gesture == "", "one asleep thinks nothing over")
+	a.vitals.asleep = false
 
 
 ## The pickup's «Не подбирать» list (Protocol.PICKUP's third value): only strings, only so many, none too long.
