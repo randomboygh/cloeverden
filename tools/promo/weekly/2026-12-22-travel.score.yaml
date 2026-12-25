@@ -1,0 +1,126 @@
+# The music of the video «Travel» (2026-12-22-travel.json), written out note by note and played with the
+# game's own notes by tools/music_preview.gd --score. A wayfarer's tune in G major, 4/4, a step a sixteenth
+# (3.5 frames of the 24 a second, 103 beats a minute): two bars a scene, three for the surf, three and a half
+# under the waterfall with the end card. The tune: «so DO re MI do | SO fa mi RE», its answer «so RE mi FA re |
+# MI re ti DO».
+#  1 the rope: the hook flies up on the kalimba, the flute climbs a step at a time to the cliff's top
+#  2 the boat: the pipe sings the tune over a rocking gusli, a drop off the oars on the kalimba
+#  3 the canal: a dig on every beat, the flute answers, the water runs down the kalimba
+#  4 the spring: drops on the kalimba, the flute far off in the wood
+#  5 the ore at night: E minor, a blow of the pickaxe, then a star on the bell
+#  6 the surf: the tune twice as slow, a wave runs up the kalimba and back
+#  7 the waterfall: the tune by the whole band with the choir, the logo's sparkle, home
+step: 0.1458333
+key: -5
+lead: 0.0
+tail: 3.0
+echo: [0.29, 0.2]
+sections: [32, 32, 32, 32, 32, 48, 56]
+tracks:
+  - sound: note_flute
+    cut: true
+    loud: 0.5
+    notes:
+      - "-:8 4:2 5:2 6:2 7:2 8:2 9:2 10:2 11!:10"
+      - "-:32"
+      - "4:2 8:4 9:2 10:6 8:2 9:4 8:2 6:2 7:8"
+      - "-:16 9?:4 8?:2 7?:2 8?:8"
+      - "-:32"
+      - "-:32 9?:6 8?:2 11?:8"
+      - "2:2 4:4 6:2 7:6 4:2 9:4 8:2 7:2 6:8 7:4 7:2 6:2 4:16"
+  - sound: pipe_note
+    octave: -1
+    cut: true
+    loud: 0.5
+    notes:
+      - "-:32"
+      - "4:2 7:4 8:2 9:6 7:2 11:4 10:2 9:2 8:8"
+      - "-:32"
+      - "-:32"
+      - "5?:6 7?:2 9?:8 8?:4 7?:4 5?:8"
+      - "4:4 7:8 8:4 9:12 7:4 8:16"
+      - "4!:2 7!:4 8!:2 9!:6 7!:2 11!:4 10!:2 9!:2 8!:8 10!:4 9!:2 8!:2 7!:16"
+  - sound: note_kalimba
+    loud: 0.5
+    notes:
+      - "-:7 7:1 9:1 11:1 14:1 -:13 14:1 11:1 9:1 11:1 14:4"
+      - "-:6 14?:2 -:6 14?:2 -:6 16?:2 -:6 13?:2"
+      - "8:1 6:1 10:1 6:1 8:1 6:1 10:1 6:1 8:1 6:1 11:1 6:1 10:1 6:1 8:1 6:1 9:1 7:1 11:1 7:1 9:1 7:1 8:1 6:1 14:1 13:1 12:1 11:1 10:1 9:1 8:1 7:1"
+      - "14:3 12:3 11:2 9:3 11:3 12:2 14:3 16:3 14:2 12:8"
+      - "-:32"
+      - "-:6 0:1 2:1 4:1 7:1 9:1 11:1 14:2 14?:2 11?:2 9?:2 7?:2 5?:2 2?:2 -:12 1:1 4:1 6:1 8:1 11:1 13:1 15:4"
+      - "7:2 11:2 9:2 11:2 7:2 11:2 9:2 11:2 7:2 12:2 9:2 12:2 6:2 8:2 11:2 8:2 7:2 10:2 9:2 8:2 7:2 9:2 11:2 14:10"
+  - sound: note_bell
+    loud: 0.5
+    notes:
+      - "-:24 18?:8"
+      - "-:32"
+      - "-:32"
+      - "-:20 16?:6 18?:6"
+      - "-:8 16:8 19:8 14:8"
+      - "-:48"
+      - "-:28 14:1 16:1 18:1 21:9 -:16"
+  - sound: gusli_note
+    loud: 0.36
+    notes:
+      - "0+4+7:8 4+6+8:8 3+5+7:8 0+4+9:8"
+      - "0:2 4:2 7:2 4:2 0:2 4:2 9:2 4:2 -2:2 2:2 5:2 2:2 -3:2 1:2 4:2 1:2"
+      - "4+6+10:4 4+6+8:4 4+6+10:4 4+6+8:4 0+4+9:4 4+6+8:4 0+4+7:8"
+      - "-2?+5?+9?:16 3?+7?+12?:16"
+      - "-:4 5?+9?:8 5?+9?:8 3?+7?:8 5?+9?:4"
+      - "0+4+7:16 -2+2+7:16 -3+4+8:16"
+      - "0+4+7:8 0+4+9:8 -2+2+7:8 -3+4+8:8 3+5+10:4 0+4+9:2 -3+4+8:2 0+4+7:16"
+  - sound: note_pluck
+    octave: -1
+    loud: 0.45
+    notes:
+      - "7:4 4:4 4:4 8:4 3:4 10:4 7:8"
+      - "7:6 7:2 7:6 4:2 5:6 5:2 4:6 4:2"
+      - "4:2 4:2 4:2 4:2 4:2 4:2 4:2 4:2 7:2 7:2 7:2 7:2 4:2 4:2 7:4"
+      - "-:32"
+      - "-:4 5!:8 5!:8 3!:8 5!:4"
+      - "7:16 5:16 4:16"
+      - "7:4 4:4 7:4 4:4 5:4 5:4 4:4 4:4 3:4 7:2 4:2 7:16"
+  - sound: note_choir
+    loud: 0.3
+    notes:
+      - "-:32"
+      - "-:32"
+      - "-:32"
+      - "-:32"
+      - "-:32"
+      - "0?+4?:16 2?+5?:16 4?+8?:16"
+      - "0+2+4:16 2+5+7:8 1+4+6:8 3+5+7:4 0+2+4:2 1+4+6:2 0+2+4+7:16"
+  - sound: pad
+    held: true
+    loud: 0.22
+    notes:
+      - "0:8 4:8 3:8 0:8"
+      - "0:16 5:8 4:8"
+      - "4:16 0:8 4:4 0:4"
+      - "5:16 3:16"
+      - "5:20 3:8 5:4"
+      - "0:16 5:16 4:16"
+      - "0:16 5:8 4:8 3:4 0:2 4:2 0:16"
+  - sound: drum_tap
+    bend: 0.333
+    loud: 0.33
+    notes:
+      - "-:4 0:4 -:4 0:4 -:4 0:4 -:4 0:4"
+      - "-:4 0?:4 -:4 0?:4 -:4 0?:4 -:4 0?:4"
+      - "0:2 0?:2 0:2 0?:2 0:2 0?:2 0:2 0?:2 0:2 0?:2 0:2 0?:2 0:2 0?:2 0:4"
+      - "-:32"
+      - "-:4 0!:8 0!:8 0!:8 0!:4"
+      - "-:48"
+      - "-:4 0:4 -:4 0:4 -:4 0:4 -:4 0:4 -:4 0:2 0:2 0:16"
+  - sound: drum_boom
+    bend: 0.333
+    loud: 0.5
+    notes:
+      - "0!:8 0:8 0:8 0!:8"
+      - "0:8 0:8 0:8 0:8"
+      - "0:8 0:8 0:8 0:8"
+      - "-:32"
+      - "-:4 0?:8 0?:8 0?:8 0?:4"
+      - "0?:16 0?:16 0?:16"
+      - "0!:8 0:8 0!:8 0:8 0!:8 0!:16"
