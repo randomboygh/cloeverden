@@ -87,6 +87,8 @@ const OAR_PLASH := 0.35
 ## of it (cells).
 const PADDLE_SIDE := 0.7
 const PADDLE_AHEAD := 0.2
+## The hulls farther than this from the player (world units) are left out of `keels`.
+const KEELS_NEAR := 40.0
 
 var game
 ## By vessel id: {"node": MeshInstance3D, "item", "at", "turn", "by"} as last told, and "store":
@@ -309,6 +311,34 @@ func stores_near(at: Vector3, reach: float, sat: int) -> Array:
 		if id == sat or d <= reach and absf(one.at.y - at.y) < 2.0:
 			out.append([0.0 if id == sat else d, e])
 	return out
+
+
+## The hulls drawn by the player, for `covers`: [middle, the way the bow points, how far the keel goes to each side of the
+## middle, half the width round it] (world x and z).
+func keels() -> Array:
+	var out := []
+	var by: Vector3 = game.player.position
+	for one: Dictionary in vessels.values():
+		var p: Vector3 = one.node.position
+		if absf(p.x - by.x) < KEELS_NEAR and absf(p.z - by.z) < KEELS_NEAR:
+			var hull: Vector3 = Vessels.hull_of(one.item) * CELL
+			var turn: float = one.node.rotation.y
+			out.append([Vector2(p.x, p.z), Vector2(sin(turn), cos(turn)), maxf(0.0, hull.y - hull.x), hull.x])
+	return out
+
+
+## Whether what is drawn at `at`, standing `tall` up the screen from there, comes within `past` of one of the hulls `by`
+## (keels; world units).
+static func covers(by: Array, at: Vector3, past: float, tall := 0.0) -> bool:
+	for k: Array in by:
+		var d: Vector2 = Vector2(at.x, at.z) - k[0]
+		if absf(d.x) + absf(d.y) > (k[2] + k[3] + past + tall) * 1.5:
+			continue
+		for i in 3:
+			var p: Vector2 = d + PixelView.up * (tall * i / 2.0)
+			if (p - k[1] * clampf(p.dot(k[1]), -k[2], k[2])).length() < k[3] + past:
+				return true
+	return false
 
 
 func take_gone(id: int) -> void:

@@ -128,13 +128,16 @@ func _step_cells(at: Vector3, p: Vector3, delta: float, jump: bool) -> Vector3:
 		surface = -INF
 	water_depth = maxf(0.0, surface - p.y)
 	water_level = surface if water_depth > 0.0 else -INF
-	murk = world.murk(floori(p.x), floori(p.y + 0.001), floori(p.z)) if water_depth > 0.0 else 0
+	murk = 0
+	if water_depth > 0.0:
+		var wet := _water_cell(p)
+		murk = world.murk(wet.x, wet.y, wet.z)
 	in_bog = murk == 2
 	var dir := move_input.limit_length(1.0)
 	weather_scale = weather_pace(p, dir)
 	var speed := _pace(water_depth, in_bog) * (ground_pace(p) if water_depth <= 0.0 and on_ground else 1.0)
 	# In water the body gets out onto ground up to one level above the water's cell.
-	var reach := ceilf(surface) + 1.0 if surface > -INF else -INF
+	var reach := ceilf(surface) + 1.0 if surface > -INF and not _ankle_deep() else -INF
 	_pull_up = 0.0
 	bumped = Vector3.INF
 	if skate > 0.0 and not on_ground and water_depth <= 0.0:
@@ -302,7 +305,7 @@ func _move_flat(p: Vector3, delta: float, jump: bool, reach: float) -> Vector3:
 	p = _try_move(p, Vector3(glide.x * delta, 0.0, 0.0), reach)
 	p = _try_move(p, Vector3(0.0, 0.0, glide.y * delta), reach)
 	var drift := air_drift(p)
-	if flow != Vector2.ZERO and water_depth > 0.0:
+	if flow != Vector2.ZERO and water_depth > 0.0 and not _ankle_deep():
 		drift += flow * clampf(water_depth / SWIM_DEPTH, 0.0, 1.0)
 	if drift != Vector2.ZERO:
 		p = _try_move(p, Vector3(drift.x * delta, 0.0, 0.0), reach)
@@ -354,10 +357,11 @@ func _rise_fall(p: Vector3, surface: float, delta: float, jump: bool) -> Vector3
 	elif _pull_up > 0.0 and velocity_y <= 0.0:
 		velocity_y = sqrt(2.0 * GRAVITY * (_pull_up + 0.2))
 	var float_y := surface - SWIM_DEPTH
+	var stand_y := surface - STAND_DEPTH
 	# A swimming vest lifts the body higher where the water is too deep to stand in.
-	if floats_up > 0.0 and water_depth > 0.0 and not _collides(Vector3(p.x, float_y, p.z)):
+	if floats_up > 0.0 and water_depth > 0.0 and not _collides(Vector3(p.x, stand_y, p.z)):
 		float_y += floats_up
-	swimming = velocity_y <= 0.0 and p.y <= float_y + 0.01
+	swimming = velocity_y <= 0.0 and p.y <= maxf(float_y, stand_y) + 0.01
 	if swimming:
 		# Deep water holds the body up with its head above the surface.
 		velocity_y = 0.0

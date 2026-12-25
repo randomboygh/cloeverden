@@ -175,9 +175,9 @@ func update(delta: float) -> void:
 		var a = m[0]
 		if a.gone:
 			continue
-		var up: float = a.lift + game.creatures.looks[a.kind].body.y + (OVER + _shape.get_height() * 0.5) * PX
-		up += PixelMarks.bob(_time, fposmod(a.id * 0.37, 1.0))
-		list.append([PixelView.snap(a.pos + Vector3(0.0, up, 0.0)), m[1], glow])
+		var high: float = game.creatures.looks[a.kind].body.y + (OVER + _shape.get_height() * 0.5) * PX
+		high += PixelMarks.bob(_time, fposmod(a.id * 0.37, 1.0))
+		list.append([PixelView.snap(a.pos + Vector3(0.0, a.lift, 0.0)), m[1], glow, high])
 	_drawn.draw(list)
 
 

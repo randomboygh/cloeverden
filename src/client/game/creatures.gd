@@ -39,7 +39,14 @@ const SpriteShader := preload("res://shaders/sprite.gdshader")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Boats := preload("res://src/client/view/boats.gd")
 const CELL := WorldData.CELL
+## Past this scale along y a fish's picture is drawn behind the vessel over it (sprite_water.gdshader BY_HULL; no fish swims as
+## deep, Wildlife.DEEPEST): one that comes this near a hull (its oars and half a fish), standing so far up the screen from where
+## the fish swims (world units).
+const BY_HULL := 4.0
+const HULL_PAST := 1.3
+const FISH_TALL := 1.0
 
 ## Frames of a wing beat a second.
 const FLAP_RATE := 12.0
@@ -275,6 +282,8 @@ class Look:
 	## A fish: how deep under the surface it was last drawn (world units, see _sink;
 	## -1 for the others).
 	var depth := -1.0
+	## A fish whose picture comes under a vessel (_under_hulls).
+	var under := false
 	## A fish out of the water in a leap, and when (Time.get_ticks_msec) it may turn round after one.
 	var leaping := false
 	var turns_at := 0
@@ -331,6 +340,8 @@ var tracks
 var perf
 ## The particle effects (Effects): tufts of fur or feathers off an animal struck.
 var effects
+## The rafts and boats drawn (Boats): the fish are drawn under them.
+var boats
 ## kind -> its Kind: the picture, frames and materials of each species.
 var looks := {}
 var _sprites := {}
@@ -347,6 +358,8 @@ var _rng := RandomNumberGenerator.new()
 ## flinching now (walked every frame while there are any).
 var _blows := []
 var _flinching: Array[Look] = []
+## Whether some fish was drawn under a vessel last (_under_hulls).
+var _some_under := false
 ## chunk -> {[species, where] -> Body}: the bodies lying in the chunks drawn (show_bodies).
 var _bodies := {}
 ## The bodies dying or waiting for their beasts now (walked every frame while there are
@@ -496,6 +509,7 @@ func _process(delta: float) -> void:
 		if sx != look.flip:
 			look.flip = sx
 			look.sprite.scale.x = sx
+	_under_hulls()
 	if not _blows.is_empty() or not _flinching.is_empty():
 		_flinch_step(delta)
 	if not _dying.is_empty() or not _fallen.is_empty():
@@ -786,19 +800,20 @@ func depth_of(a) -> float:
 
 
 ## Where animal `a` breathes out (AirEffects): [its muzzle (world units, unsheared), the
-## way it faces (world xz)], high in its body and ahead of its middle the way it is drawn
-## facing; empty while it is not drawn or shows its back.
+## way it faces (world xz), how high over its feet the muzzle is], high in its body and ahead of
+## its middle the way it is drawn facing; empty while it is not drawn or shows its back.
 func muzzle(a) -> Array:
 	var look: Look = _looks.get(a)
 	if look == null or look.view == BACK:
 		return []
 	var body: Vector2 = looks[a.kind].body
-	var at := look.sprite.position + Vector3(0.0, body.y * 0.7, 0.0)
+	var high := body.y * 0.7
+	var at := look.sprite.position + Vector3(0.0, high, 0.0)
 	if look.view == FRONT:
 		var toward := Vector2(-PixelView.up.x, -PixelView.up.y)
-		return [at + Vector3(toward.x, 0.0, toward.y) * 0.05, toward]
+		return [at + Vector3(toward.x, 0.0, toward.y) * 0.05, toward, high]
 	var ahead := PixelView.right * look.side
-	return [at + Vector3(ahead.x, 0.0, ahead.y) * body.x * 0.45, ahead]
+	return [at + Vector3(ahead.x, 0.0, ahead.y) * body.x * 0.45, ahead, high]
 
 
 ## Whether animal `a` is drawn leaping out of the water (its picture has the frames of it).
@@ -1009,7 +1024,30 @@ func _sink(a, look: Look) -> void:
 			under = maxf(0.0, surface * CELL - a.pos.y)
 	if absf(under - look.depth) * PixelView.PIXELS_PER_UNIT >= 0.5 or look.depth == 0.0:
 		look.depth = maxf(under, 0.001)
-		look.sprite.scale.y = 1.0 + look.depth
+		_tell_depth(look)
+
+
+## The sprite's scale along y of the fish drawn by `look`: how deep it swims past 1, BY_HULL more under a vessel.
+func _tell_depth(look: Look) -> void:
+	look.sprite.scale.y = 1.0 + look.depth + (BY_HULL if look.under else 0.0)
+
+
+## The fish whose pictures come under a vessel are drawn behind all of it: a picture stands up from where the fish swims, so
+## one beneath the hull showed over its seats. Every frame, as a boat comes over a fish that stands still too.
+func _under_hulls() -> void:
+	var by: Array = boats.keels() if boats != null else []
+	if by.is_empty() and not _some_under:
+		return
+	_some_under = false
+	for look in _shown:
+		if look.depth < 0.0:
+			continue
+		var under := not look.leaping and Boats.covers(by, look.sprite.position, HULL_PAST, FISH_TALL)
+		_some_under = _some_under or under
+		if under != look.under:
+			look.under = under
+			if not look.leaping:
+				_tell_depth(look)
 
 
 func _on_gone(a) -> void:

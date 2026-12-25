@@ -1,7 +1,8 @@
 extends RefCounted
 ## Small upright pictures hanging in the world: the marks over the beds (BedMarks) and over the animals of
 ## the yard (YardMarks). One MultiMesh on the particle shader, its `shape` the pictures (frames) side by side,
-## drawn nearer the camera in depth alone than what they hang over, so it does not hide them.
+## drawn nearer the camera in depth alone than what they hang over, so it does not hide them. Each stands where its thing
+## does: as many pixels over it at any tilt of the camera, and left out by the cut of the levels only with it.
 
 const ParticleShader := preload("res://shaders/particle.gdshader")
 
@@ -11,6 +12,8 @@ const NEAR := 3.0
 ## How far marks bob (pixels) and how fast (bobs a second).
 const BOB_PX := 1.0
 const BOB_SPEED := 0.9
+## The middle of a mark's quad on the quad's own axes: off along the third, which lifts it (place).
+const MIDDLE := Vector3(0.0, 0.0, 1.0)
 
 var game
 var _shape: Texture2D
@@ -25,7 +28,8 @@ func _init(g, shape: Texture2D, frames: int) -> void:
 	_frames = frames
 
 
-## Draws `list`, each mark [the world point of its middle, frame, how bright (1 as drawn)]; none hides them.
+## Draws `list`, each mark [the world point its thing stands at, frame, how bright (1 as drawn), how high over that point
+## its middle hangs (world units up the picture)]; none hides them.
 func draw(list: Array) -> void:
 	if list.is_empty():
 		if _node != null:
@@ -38,12 +42,19 @@ func draw(list: Array) -> void:
 	for i in list.size():
 		var m: Array = list[i]
 		var glow: float = m[2]
-		mm.set_instance_transform(i, Transform3D(Basis(), m[0]))
+		mm.set_instance_transform(i, place(m))
 		mm.set_instance_color(i, Color(glow, glow, glow))
 		# The frame by the custom data's z (particle.gdshader: z × frames).
 		mm.set_instance_custom_data(i, Color(0.0, 0.0, (float(m[1]) + 0.5) / _frames, 0.0))
 	mm.visible_instance_count = list.size()
 	_node.visible = true
+
+
+## Where the quad of mark `m` (draw) stands: at its thing's own point, its middle as high over it as the rows of a beast's
+## picture are over its feet. So the shader draws it as many pixels up at any tilt (stand_tall), and the cut of the levels
+## takes it by that point (`foot_cut`), whole or not at all.
+static func place(m: Array) -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3(0.0, m[3], 0.0)), m[0])
 
 
 ## How high a mark bobs at `time` (seconds), `phase` (0..1) its own: whole pixels, in world units.
@@ -61,12 +72,14 @@ func _ensure() -> void:
 	mm.use_custom_data = true
 	var quad := QuadMesh.new()
 	quad.size = Vector2(_shape.get_width() / float(_frames), _shape.get_height()) * PX
+	quad.center_offset = MIDDLE
 	var mat := ShaderMaterial.new()
 	mat.shader = ParticleShader
 	mat.set_shader_parameter("brightness", 1.0)
 	mat.set_shader_parameter("shape", _shape)
 	mat.set_shader_parameter("frames", _frames)
 	mat.set_shader_parameter("behind", -NEAR)
+	mat.set_shader_parameter("foot_cut", 1.0)
 	quad.material = mat
 	mm.mesh = quad
 	mm.instance_count = 16

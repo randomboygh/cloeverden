@@ -2577,6 +2577,16 @@ const ICONS := {
 		"w.....w......",
 		".wwwww..ww...",
 	],
+	# In none of them: things lie as they were put.
+	"sort_off": [
+		"nn..nn.wwwwww",
+		".nnnn........",
+		"..nn.........",
+		"..nn...wwww..",
+		".nnnn........",
+		"nn..nn.......",
+		".......ww....",
+	],
 	"drop_one": [
 		"...wwwwww...",
 		"..wwwwwwwww.",
