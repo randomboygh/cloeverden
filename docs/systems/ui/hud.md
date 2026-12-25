@@ -396,7 +396,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   «Character»; backlog 2м item 9, user's picks 2026-12-20, 2026-12-25): on the hotbar from its left edge over it, the
   first choice nearest the finger; two sections side by side: the tools (`tools`: the best one for what the body faces
   (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites,
-  at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
+  a bird call, at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
   sling shoots is in the bag at the row's end, faint without it); a bag without weapons has the tools alone, with no
   strip; the hand's own thing in gold even when not the best; picked, it goes into that hand (`Controls.put_in_hand`);
   the action button is not touched), `wear_list.gd` (what a slot of the body on the tab «Character» may wear, the

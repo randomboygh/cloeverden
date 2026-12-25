@@ -10,8 +10,7 @@ Updated on December 25, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 ## Now
 
 - 🐎 **Farm animals.** After the hens, the sheep and the cows, a horse to ride comes to the yard.
-- 🌋 **A reason to go far.** Rare sights once a year in the game: flocks overhead, a meteorite.
-- 🏕️ **One world with friends.** A world can be handed over to a friend.
+- 🌋 **A reason to go far.** A rare sight once a year in the game: a meteorite.
 - ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers.
 
 ## Next

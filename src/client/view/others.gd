@@ -623,7 +623,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 		f.think(game.clock.daylight())
 		made = ""
 	if made != f.gesture and game.sound != null:
-		game.sound.gesture(made, at)
+		game.sound.gesture(made, at, str(e[4][0 if e[5] == 0 else 1]))
 	f.set_gesture(made)
 	# Afloat they sit on the bench of their vessel (Player.sit_high).
 	f.sit_high = game.boats.bench_high(f.riding, 0 if f.rowing else 1) if f.riding != "" else 0.0

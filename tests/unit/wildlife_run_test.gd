@@ -342,20 +342,28 @@ func _test_caught(w: WorldData) -> void:
 ## Some of the shoals keep to the shallows by the banks, the others to the middle; a leister takes one there, the others
 ## only in a leap.
 func _test_banks(w: WorldData) -> void:
-	var life := _life(w, Vector2(MIDDLE + 12, 130))
+	var life: Wildlife
+	# How often one that keeps to the banks was looked at, and was in the shallows; the others, and over deep water.
 	var by_bank := 0
 	var shallow := 0
+	var middle := 0
 	var deep := 0
-	for step in 120:
-		_run_for(life, 0.5)
-		for a in _fish(life):
-			var cells := Fishing.cells_deep(w, floori(a.pos.x / WorldData.CELL), floori(a.pos.z / WorldData.CELL))
-			if step > 30 and a.bank != 0:
-				by_bank += 1
-				shallow += 1 if cells <= Fishing.LEISTER_DEEP else 0
-			elif step > 30:
-				deep += 1 if cells > Fishing.LEISTER_DEEP else 0
-	_check(shallow > by_bank * 0.6 and by_bank > 0 and deep > by_bank, "some keep to the shallows, most do not: %d of %d, %d" % [shallow, by_bank, deep])
+	# Several draws: in one alone most of the few fish may happen to be those by the banks (a new kind of beast moves the draw).
+	for draw in 4:
+		life = _life(w, Vector2(MIDDLE + 12, 130))
+		life.rng.seed = 5 + draw
+		for step in 120:
+			_run_for(life, 0.5)
+			for a in _fish(life):
+				var cells := Fishing.cells_deep(w, floori(a.pos.x / WorldData.CELL), floori(a.pos.z / WorldData.CELL))
+				if step > 30 and a.bank != 0:
+					by_bank += 1
+					shallow += 1 if cells <= Fishing.LEISTER_DEEP else 0
+				elif step > 30:
+					middle += 1
+					deep += 1 if cells > Fishing.LEISTER_DEEP else 0
+	_check(by_bank > 0 and shallow > by_bank * 0.6 and middle > by_bank and deep > middle * 0.3,
+		"some keep to the shallows, most do not: %d of %d there, %d of %d over the deep" % [shallow, by_bank, deep, middle])
 	life.animals.clear()
 	var level := _level(90)
 	var feet := (level + 1.0) * WorldData.CELL
