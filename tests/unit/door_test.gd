@@ -277,6 +277,7 @@ class Main extends RefCounted:
 
 	func know_owner(keys: Array) -> void:
 		owner = keys
+		saves.own.key = keys[0]
 
 
 class Saves extends RefCounted:
@@ -320,15 +321,16 @@ func _test_host_door() -> void:
 	_check(door.answer({"ask": Door.RUN, "line": "say hi"}).done and m.ran == ["say hi"]
 		and m.log_lines == ["one", "> say hi", "first", "second"], "a command goes into the log with its answer: %s" % [m.log_lines])
 	_check(door.answer({"ask": Door.SET, "values": {"motd": "привет"}}).done and m.set_to == {"motd": "привет"}, "settings are changed")
-	_check(door.answer({"ask": Door.HOST, "id": 4, "keys": ["h:new", "h:old"]}).done and m.server.hosts == [4]
-		and m.owner == ["h:new", "h:old"], "the player of this computer is its host, whose worlds it plays")
+	_check(door.answer({"ask": Door.KEYS, "keys": ["h:new", "h:old"]}) == {"done": true, "own": "h:new"} and m.owner == ["h:new", "h:old"],
+		"it hears by which keys the player of this computer goes, and says whose the world's own character is then")
+	_check(door.answer({"ask": Door.HOST, "id": 4}).done and m.server.hosts == [4], "and which of the players they are: its host")
 	_check(door.answer({"ask": Door.OWN, "parts": {"hands": {"left": 1}}}).done and m.saves.own_parts.call() == {"hands": {"left": 1}},
 		"what the game alone keeps of the host's character")
 	for bad: Dictionary in [{}, {"ask": 5}, {"ask": "none"}, {"ask": Door.RUN}, {"ask": Door.RUN, "line": 5}, {"ask": Door.SET, "values": []},
-			{"ask": Door.HOST, "id": "4"}, {"ask": Door.OWN, "parts": 1}]:
+			{"ask": Door.HOST, "id": "4"}, {"ask": Door.KEYS}, {"ask": Door.KEYS, "keys": []}, {"ask": Door.KEYS, "keys": [1, 2]},
+			{"ask": Door.OWN, "parts": 1}]:
 		_check(door.answer(bad) == {}, "nothing is done for %s" % [bad])
-	door.answer({"ask": Door.HOST, "id": 5, "keys": [1, 2]})
-	_check(m.owner == ["h:new", "h:old"], "nor are keys that are no words taken")
+	_check(m.owner == ["h:new", "h:old"] and m.server.hosts == [4], "nobody else is the host for it")
 	m.saves = null
 	_check(door.answer({"ask": Door.OWN, "parts": {}}) == {} and not door.answer({"ask": Door.LOOK}).saved, "a server that does not save")
 	m.server = null

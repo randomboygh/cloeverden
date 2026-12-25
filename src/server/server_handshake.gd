@@ -376,6 +376,23 @@ func _give_way(a: Account, why: String) -> void:
 		a.peer.close_after(CLOSE_ELSEWHERE, why)
 	_forget(a)
 
+## The player whose computer this server is on goes by `keys` from now on, by `were` until now (ServerMain.know_owner): the
+## world's own character that was theirs stays theirs, and nobody's becomes theirs, as in single player (OwnPlayer.settle).
+## Not when they have a character of their own here or gave the first of `keys` up, nor while it is played.
+func owned_by(keys: Array, were: Array) -> void:
+	var was := str(store.own.get("key", "")) if store != null else ""
+	if store == null or int(store.own.get("id", 0)) == 0 or was != "" and not was in were:
+		return
+	if keys[0] == "" or keys.any(_here) or access.retired.has(ServerStore.player_name(keys[0])):
+		return
+	var a: Account = accounts.get(was)
+	if a != null:
+		if a.peer != null:
+			return
+		_forget(a)
+	store.give_own(keys[0])
+	_say("the world's own character is from now on that of this computer's player")
+
 ## Whether the player of `key` has a character in this world, or it is theirs (OwnPlayer; a new one has no record of them yet).
 func _here(key: String) -> bool:
 	return accounts.has(key) or store != null and (store.is_own(key) or store.has_player(key))

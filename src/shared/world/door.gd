@@ -16,6 +16,7 @@ const WHO := "who"
 const LOOK := "look"
 const RUN := "run"
 const SET := "set"
+const KEYS := "keys"
 const HOST := "host"
 const OWN := "own"
 

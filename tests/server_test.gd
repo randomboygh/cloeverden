@@ -1583,7 +1583,8 @@ func _apart(own: String) -> void:
 	ServerNote.path = ServerNote.beside(Config.file)
 	var world := WorldStore.read_json_at(own + "/" + WorldStore.WORLD)
 	WorldStore.write_current(int(world.seed), world.settings)
-	var me := Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))
+	PlayerCode.mine()
+	var me: String = PlayerCode.names()[0]
 	main = _in_menu()
 	_check(main.save.world_dir() == own and not main.save.asks, "the world is the one chosen in the menu: %s" % main.save.world_dir())
 	main.link.host_apart({"title": "Дача", "port": HOME, "max_players": 4, "password": "", "world": own, "player": "Вика", "lan": false})
@@ -1651,6 +1652,22 @@ func _apart(own: String) -> void:
 	main = await _scene_after(start.get_instance_id(), true)
 	_check(main.ready_to_play and main.link.mine() == apart and main.link.my_id() == 3 and main.save.hold == null,
 		"«Продолжить» leads into it through the server, as the same character: %s" % main.link.join_error)
+	# The code of the player's character is another now, then the one of a character from another device: the world's own is theirs.
+	for change: Callable in [PlayerCode.change, PlayerCode.take.bind(CharacterCode.make(), "")]:
+		main.link.leave_server()
+		main.restart(false)
+		main = await _scene_after(main.get_instance_id(), false)
+		change.call()
+		me = PlayerCode.names()[0]
+		main.menu.buttons.play.pressed.emit()
+		main = await _scene_after(main.get_instance_id(), true)
+		var cfg := ConfigFile.new()
+		cfg.load(Config.file)
+		_check(main.ready_to_play and main.link.my_id() == 3 and apart.told.own == me and main.link._own_apart() and cfg.get_value("server", "owner") == main.link.own_keys()
+			and await _until(func() -> bool: return apart.server.is_host(me)),
+			"by another code (%s) they are the world's own character and the host still, and the settings say so for the next start: %s" % [
+			change.get_method(), [main.link.my_id(), main.link.join_error]])
+	_check(PlayerCode.entered() and main.link.own_keys().size() == 1, "of the other character no older key is said")
 	main.controls.hands[0] = "tools:stone_axe"
 	main.link.stop_server()
 	main = await _scene_after(main.get_instance_id(), false)
@@ -1660,6 +1677,7 @@ func _apart(own: String) -> void:
 	var home := WorldStore.read_json_at(own + "/" + OwnPlayer.FILE)
 	_check(home.get("key") == me and home.get("id") == 3 and home.get("hands", {}).get("hands", [""])[0] == "tools:stone_axe",
 		"the host's character is saved with the hands they had last: %s" % [home.get("hands")])
+	_check(PlayerCode.go_back(0, "") and not PlayerCode.entered(), "the character of this device is back")
 
 
 ## The word at the right end of the menu's button `b`, "" for none.

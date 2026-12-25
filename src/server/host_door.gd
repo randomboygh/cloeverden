@@ -1,8 +1,8 @@
 extends RefCounted
 ## What a server of its own answers the game of this computer at the door of its world (Door, WorldHold; 2ю item 5): how it
 ## stands, for the window «Сервер работает» (ApartServer), and what that window asks it to do: a command of the host's,
-## other settings, whom to take for the host, the hands and the bars of the host's own character, which the game alone
-## knows. Whoever has the door's word is the one whose computer it is: there are no roles here. `node` is ServerMain.
+## other settings, by which keys the player of this computer goes and which of the players they are, the hands and the bars
+## of their own character, which the game alone knows. Whoever has the door's word is the one whose computer it is: there are no roles here. `node` is ServerMain.
 
 const Door := preload("res://src/shared/world/door.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -33,13 +33,16 @@ func answer(asked: Dictionary) -> Dictionary:
 			if not asked.get("values") is Dictionary:
 				return {}
 			node.apply_settings(asked.values)
+		Door.KEYS:
+			var keys: Variant = asked.get("keys")
+			if not keys is Array or keys.is_empty() or not keys.all(func(k: Variant) -> bool: return k is String):
+				return {}
+			node.know_owner(keys)
+			return {"done": true, "own": _own_key()}
 		Door.HOST:
 			if not asked.get("id") is int:
 				return {}
 			node.server.make_host(asked.id)
-			var keys: Variant = asked.get("keys")
-			if keys is Array and keys.all(func(k: Variant) -> bool: return k is String):
-				node.know_owner(keys)
 		Door.OWN:
 			if not asked.get("parts") is Dictionary or node.saves == null:
 				return {}
@@ -50,6 +53,11 @@ func answer(asked: Dictionary) -> Dictionary:
 	return {"done": true}
 
 
+## Which player the world's own character is of (OwnPlayer), "" for one not known.
+func _own_key() -> String:
+	return str(node.saves.own.get("key", "")) if node.saves != null else ""
+
+
 ## How the server stands: in short, for the menu, or with `all` its window shows. The journal of the fights only when it is
 ## another than that of `stamp`, which the game has.
 func _look(all: bool, stamp: Variant) -> Dictionary:
@@ -58,7 +66,7 @@ func _look(all: bool, stamp: Variant) -> Dictionary:
 	var out := {"title": config.title, "world": node.store.dir, "seed": node.seed_value, "mods": node.mods,
 		"build": Protocol.build_version(), "code": Protocol.code_version(), "merged": Protocol.build_merged(),
 		"protocol": Protocol.VERSION, "port": config.port, "bind": config.bind, "password": config.password,
-		"saved": node.saves != null, "own": str(node.saves.own.get("key", "")) if node.saves != null else "", "online": server.online(),
+		"saved": node.saves != null, "own": _own_key(), "online": server.online(),
 		"max_players": config.max_players, "up": (Time.get_ticks_msec() - node.started_ms) / 1000.0, "waits": node.runner.waiting,
 		"stopping": server.stopping}
 	if not all:

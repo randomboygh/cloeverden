@@ -465,6 +465,9 @@ func _say_hello() -> void:
 	var key: CryptoKey = Seal.make_key() if game.bot != null else PlayerKey.mine()
 	if key == null:
 		return
+	if _joined_apart and game.bot == null and not ApartServer.one.knows(own_keys()):
+		# Asked again meanwhile too.
+		return
 	_said = true
 	var character := {}
 	if game.bot == null:
@@ -600,7 +603,7 @@ func _on_welcome(v: Variant) -> void:
 		hosted.server.make_host(my_id())
 	elif _on_apart():
 		ApartServer.one.joined = true
-		ApartServer.one.make_host(my_id(), own_keys())
+		ApartServer.one.make_host(my_id())
 	var saves = own_saves()
 	if saves != null:
 		saves.own_parts = game.save.own_parts

@@ -84,6 +84,9 @@ var _asked: Array[Callable] = []
 var _next := 0.0
 var _own_at := 0.0
 var _own_told := 0
+## The keys it was told its host goes by, and whether it has answered (knows).
+var _keys := []
+var _known := false
 
 
 ## The world it plays: its folder (WorldStore.dir).
@@ -235,9 +238,26 @@ func apply_settings(values: Dictionary) -> void:
 	_next = 0.0
 
 
-## Player `id` on it, whom it knows by `keys` (ServerLink.own_keys), is its host: the one of this computer.
-func make_host(id: int, keys: Array) -> void:
-	_ask({"ask": Door.HOST, "id": id, "keys": keys})
+## Whether it knows that the player of this computer goes by `keys` (ServerLink.own_keys): it is told the first time. The game
+## waits for that before it says hello there: whose the world's own character is follows from it (Server.owned_by).
+func knows(keys: Array) -> bool:
+	if not up():
+		return true
+	if keys != _keys:
+		_keys = keys.duplicate()
+		_known = false
+		_ask({"ask": Door.KEYS, "keys": keys}, _on_known)
+	return _known
+
+
+func _on_known(said: Dictionary) -> void:
+	_known = true
+	told.own = said.get("own", "")
+
+
+## Player `id` on it is its host: the one of this computer.
+func make_host(id: int) -> void:
+	_ask({"ask": Door.HOST, "id": id})
 
 
 func _ask(what: Dictionary, done := Callable()) -> void:
@@ -331,6 +351,8 @@ func _forget() -> void:
 	told = {}
 	_asked.clear()
 	_own_told = 0
+	_keys = []
+	_known = false
 	config = null
 	server = Players.new()
 	session = Fights.new()

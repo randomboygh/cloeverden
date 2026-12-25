@@ -136,7 +136,10 @@ func has_player(key: String) -> bool:
 ## The record of the player of `key`, {} for one who never came: as they left when
 ## that is not saved yet, else from the save.
 func read_player(key: String) -> Dictionary:
-	var file := file_of(key)
+	return _read(file_of(key))
+
+
+func _read(file: String) -> Dictionary:
 	if _leaving.has(file):
 		# As it would come back from the file (JSON numbers are floats).
 		return JSON.parse_string(JSON.stringify(_leaving[file]))
@@ -174,16 +177,24 @@ func longest(keys: Array, played: Dictionary) -> String:
 func come_over(from: String, key: String) -> bool:
 	settle()
 	set_aside(key)
+	if is_own(from):
+		give_own(key)
+		return true
 	_soon = true
-	if not is_own(from):
-		return _rename(file_of(from), file_of(key))
-	var record := read_player(from)
+	return _rename(file_of(from), file_of(key))
+
+
+## The world's own character is that of the player of `key` from now on, whoever's it was.
+func give_own(key: String) -> void:
+	settle()
+	_soon = true
+	# While it is nobody's yet, nobody has been in the world as it since the world was opened (OwnPlayer.settle).
+	var record: Dictionary = _read(OwnPlayer.FILE) if str(own.get("key", "")) != "" else own.record.duplicate()
 	own.key = key
 	own.record.key = key
-	if not record.is_empty():
+	if not OwnPlayer.is_new(record):
 		record.key = key
 		_leaving[OwnPlayer.FILE] = record
-	return true
 
 
 ## The character of the player of `key` stays in the folder under a name nobody comes in by, if they have one here.

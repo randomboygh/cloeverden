@@ -286,9 +286,10 @@ func _open_saves() -> void:
 	server.next_id = saves.next_player()
 
 
-## The player of this computer, whose worlds are played here, is known by `keys` now (Config.owner): the settings say so
-## from the next start on, whichever key of theirs is new.
+## The player of this computer, whose worlds are played here, goes by `keys` now (ServerLink.own_keys): this world's own
+## character is theirs (Server.owned_by), and the settings say so from the next start on (Config.owner).
 func know_owner(keys: Array) -> void:
+	server.owned_by(keys, config.owner)
 	if keys == config.owner:
 		return
 	own_keys = keys.duplicate()

@@ -141,7 +141,9 @@ is theirs alone too, and no other server gets it. Besides the parts of a player 
   (`ServerStore.own_parts`), and one apart from the game is told of it as it changes ([apart.md](apart.md)), so the
   character comes home with the same hands.
 - **A folder copied to another device** goes on as before: who plays it there takes the world's own character over. On a
-  server started from a terminal the character is its owner's, whoever runs the server.
+  server started from a terminal the character is its owner's, whoever runs the server. The same goes for one who enters
+  another character's code on the device: in its worlds they go on as the world's own, but are asked where that other
+  character has been too (below).
 
 Before that single player went by number 0 and a server took the host for a new player, so an older world may hold two
 characters of one player. `OwnPlayer.look` finds them by any of `own_keys`, `settle` opens the world:

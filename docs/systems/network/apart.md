@@ -79,15 +79,21 @@ tree's root, over the scenes; the menu's own scene has it too):
 | `look` (`all`, `stamp`) | how the server stands; the journal of the fights only when its stamp is another |
 | `run` (`line`) | a command of the host's, as in the terminal, written into the log with its answer |
 | `set` (`values`) | other settings while it runs (`ServerMain.apply_settings`) |
-| `host` (`id`, `keys`) | who of the players is the host; `keys` go into `owner` of the settings |
+| `keys` (`keys`) | by which keys the player of this computer goes: whose the world's own character is (below); they go into `owner` of the settings |
+| `host` (`id`) | who of the players is the host |
 | `own` (`parts`) | the hands and the bars of the host's own character, which the game alone knows ([identity.md](identity.md)) |
 
 Whoever has the word is the host: it stands in a file only this account of the computer can read, as the saves do. The
 door cannot be reached from the network, and nothing it does can be asked for through the game's protocol.
 
 **The world's own character.** `owner` in the settings file holds the whole of `ServerLink.own_keys()`: the server settles
-whose the world is before it starts (`OwnPlayer.settle`), with no game to ask. The list is told again at every join, as
-its first key can change while the server runs.
+whose the world is before it starts (`OwnPlayer.settle`), with no game to ask. The keys can change while it runs («Character
+code»: a new code, or the one of a character from another device), so the game tells them again before every hello and
+waits for the answer (`ApartServer.knows`). The world's own character then goes to the player as it would in single
+player (`Server.owned_by`): when it was theirs by the keys of before (`owner`), or nobody's yet (a world played alone by
+one who had no key, opened by the start scripts). It stays where it is when it is of another player (a folder copied
+here, its server started from a terminal), when somebody plays it at that moment, and when the player has a character of
+their own in this world: they go on as that one.
 
 **A game left while a server made in it runs** (`leave_server.gd`, from «Quit» or the window's cross;
 `SceneTree.auto_accept_quit` is off while it runs): «Leave it and quit» has one apart take the world over at the same port
@@ -114,7 +120,8 @@ the host is always there.
 
 `tests/unit/door_test.gd`: the word, strangers, a door that is silent, marks of every kind, what the server answers and
 what it refuses. `tests/server_test.gd`, with a real process: `_apart` (started, joined, its window, found again, left,
-joined through «Continue», stopped), `_handed_over` (the game closed while its server runs; a server of another version),
+joined through «Continue», by a new code and by another character's, stopped), `_handed_over` (the game closed while its server runs; a server of another version),
 `_apart_falls` (the port taken, the process killed). `tests/save_test.gd` `_held_world`: a world held is not opened,
-deleted or replaced, and is read anew when it was played meanwhile. A test points `ServerNote.path` away from the
+deleted or replaced, and is read anew when it was played meanwhile. `tests/unit/security_test.gd` `_test_owned_by`: to whom
+the world's own character goes. A test points `ServerNote.path` away from the
 player's note.
