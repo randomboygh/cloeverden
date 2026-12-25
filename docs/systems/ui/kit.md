@@ -168,9 +168,17 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   (`set_counts`), the strip holds the first shown (`first`), arrows and a finger drag over a cell, and sends
   `scrolled`. `fitting` — how many cells fit.
 - `hold_list.gd` — `HoldList`, the list a held button opens (the owner's ask 2026-12-21: one look for all of them):
-  the hand's tools of the hotbar (`hand_tools.gd`) and the food and drinks of the quick buttons (`quick_needs.gd`).
+  the hands' tools and weapons (`hand_tools.gd`), what a slot of the character may wear (`wear_list.gd`) and the food
+  and drinks of the quick buttons (`quick_needs.gd`).
   A panel's frame round rows `ROW_HEIGHT` 28 tall, each a picture in a square of its own (`ICON` 24, an item's icon
-  twice, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber. **The row
+  twice, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber, what is of no
+  use now (`off`: a bow without arrows) is faint. At the row's right end stand its `facts`, small pictures with a number
+  each (the warmth of clothes, a bow's arrows, red when there are none), the last ones one under another. Things of
+  several kinds stand in sections, each under a strip with its picture and name (`add_section`; the owner's pick
+  2026-12-25): side by side in frames of their own, or one over the other in one frame where they do not fit across.
+  `stand(button, room, sides)` puts the list at the first of the `sides` of its button (`OVER`, `UNDER`, `RIGHT`,
+  `LEFT`) where it fits whole; where it fits at none, it takes long names in two lines, then the sections one over the
+  other, then a smaller scale. Beside its button, or `solid` (over a window), nothing shows through it. **The row
   under the finger is lit** by a slot's amber frame: while the finger that opened the list, still down, slides over
   it, under the mouse, and while a tap presses it. The list follows that finger itself (`follow`, in `_input`, before
   the GUI: on the APK the rows were never lit while the slide went through the opening button's `gui_input`): let go

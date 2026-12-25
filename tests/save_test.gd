@@ -3421,6 +3421,188 @@ func _tip_by_hold(main: Node) -> void:
 	main.hud.touch = false
 
 
+## The lists the slots of the character open when held (SlotList; the owner's asks 2026-12-23 and 24), by a finger on a phone
+## held upright: a hand of the hotbar its tools and weapons (HandTools), a slot of the body on the tab «Персонаж» the things
+## of the bag for it (WearList). The finger slides to a row, lit under it, and lets go to take it; let go on the cell, the
+## list stays for a tap; a press elsewhere, a tap on the cell and the window closed close it. The tab does not scroll
+## under the finger that slides over the list.
+func _slot_lists(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	main.controls.set_touch(true)
+	hud.touch = true
+	if bag.visible:
+		hud.toggle_bag()
+	var given = main.host.player.inventory
+	var kept: Dictionary = given.to_dict()
+	var hands: Array = main.controls.hands.duplicate()
+	given.strip()
+	given.put_on(Inventory.stack("tools:linen_shirt", 1))
+	await _in_bag(main, {0: ["tools:stone_axe", 1], 1: ["tools:iron_axe", 1], 2: ["tools:bronze_spear", 1], 3: ["tools:wooden_bow", 1],
+		4: ["animals:wool_sweater", 1], 5: ["tools:fur_coat", 1], 6: ["tools:linen_shirt", 1], 7: ["tools:leather_hat", 1],
+		8: ["tools:canvas_backpack", 1], 9: ["tools:leather_bag", 1]})
+	main.controls.put_in_hand("tools:iron_axe", 0, false)
+	await _frames(5)
+	var middle := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var slide := func(to: Vector2) -> void:
+		var d := InputEventScreenDrag.new()
+		d.position = to
+		Input.parse_input_event(d)
+	var row_of := func(list, value: Callable) -> Control:
+		for r: Array in list.rows:
+			if value.call(r[1]):
+				return r[0]
+		return null
+	# A hand of the hotbar.
+	var tools = hud.hand_tools
+	var hand: Control = hud._hand_left
+	_touch(middle.call(hand), true)
+	await _wait_ms(tools.HOLD_MS + 100)
+	await _frames(2)
+	_check(tools.is_open() and tools.list._sections.size() == 2, "a hand held opens its list, the tools and the weapons apart")
+	if tools.is_open():
+		var screen := Rect2(Vector2.ZERO, hud.size).grow(1)
+		_check(screen.encloses(Rect2(tools.list.position, tools.list.size * tools.list.scale)) and not tools.list.has(hand.get_global_rect().get_center()),
+			"the list stands on the screen and off the hand: %s in %s" % [tools.list.get_rect(), hud.size])
+		var spear: Control = row_of.call(tools.list, func(v: Variant) -> bool: return v == "tools:bronze_spear")
+		slide.call(middle.call(spear))
+		await _frames(2)
+		_check(tools.list.lit >= 0 and tools.list.rows[tools.list.lit][0] == spear, "the row under the finger is lit")
+		_touch(middle.call(spear), false)
+		await _frames(2)
+	_check(not tools.is_open() and main.controls.hands[0] == "tools:bronze_spear", "let go on the spear, the hand holds it: %s" % [main.controls.hands])
+	# A slot of the body; the slots are lit while the lists are new, and dots lead to them.
+	_news({"figure/slots": "new"})
+	hud.paint_news()
+	_check(Dot.shown(hud._bag_button) == ["new"], "the bag's button has a dot for the new lists: %s" % [Dot.shown(hud._bag_button)])
+	hud.toggle_bag()
+	await _frames(2)
+	_check(Dot.shown(bag._person_tab) == ["new"], "and so has the tab «Персонаж»: %s" % [Dot.shown(bag._person_tab)])
+	bag.show_tab("person")
+	await _frames(5)
+	var wear = bag.wear
+	var body: Control = bag.person.cell("body")
+	_check(Dot.lit_in(body) == "new" and Dot.lit_in(bag.person.cell("hand1")) == "new", "the figure's slots are lit")
+	bag.show_tab("bag")
+	await _frames(2)
+	bag.show_tab("person")
+	await _frames(5)
+	_check(Dot.lit_in(body) == "" and Dot.shown(bag._person_tab).is_empty(), "seen once the tab is left, they are lit no more")
+	_news({})
+	var gear := func() -> String: return main.character.inventory.gear.get("body", "")
+	_touch(middle.call(body), true)
+	await _wait_ms(wear.HOLD_MS + 100)
+	await _frames(2)
+	_check(wear.is_open() and wear.list.rows.size() == 4 and bag._worn == "body",
+		"the body's slot held is chosen and lists the coat, the sweater, the shirt worn (once) and «Снять»: %s" % [wear.list.rows if wear.is_open() else []])
+	if wear.is_open():
+		var at: float = bag._person_scroll.scroll_vertical
+		var coat: Control = row_of.call(wear.list, func(v: Variant) -> bool: return v is Array and v[0] == "tools:fur_coat")
+		slide.call(middle.call(coat) + Vector2(0, 300))
+		await _frames(2)
+		slide.call(middle.call(coat))
+		await _frames(2)
+		_check(bag._person_scroll.scroll_vertical == at and wear.list.rows[wear.list.lit][0] == coat, "the tab stands still under the finger on the list")
+		_touch(middle.call(coat), false)
+		await _until(func() -> bool: return gear.call() == "tools:fur_coat")
+	_check(not wear.is_open() and gear.call() == "tools:fur_coat", "let go on the coat, it is worn: %s" % [gear.call()])
+	_check(main.character.inventory.count("tools:linen_shirt") == 2, "the shirt it takes the place of lies in the bag")
+	# Let go on the slot, the list stays for a tap: «Снять».
+	await _frames(3)
+	_touch(middle.call(body), true)
+	await _wait_ms(wear.HOLD_MS + 100)
+	await _frames(2)
+	_touch(middle.call(body), false)
+	await _frames(2)
+	_check(wear.is_open() and gear.call() == "tools:fur_coat", "let go on the slot, the list stays open and nothing changes")
+	if wear.is_open():
+		var off: Vector2 = middle.call(wear.list.rows[-1][0])
+		_touch(off, true)
+		await _frames(2)
+		_touch(off, false)
+		await _until(func() -> bool: return gear.call() == "")
+	_check(not wear.is_open() and gear.call() == "", "a tap on «Снять» takes the coat off")
+	# A tap on the slot with its list open, and a press elsewhere, only close it.
+	for elsewhere in [false, true]:
+		await _frames(3)
+		wear.open_by(body, "body")
+		await _frames(2)
+		var to: Vector2 = middle.call(bag.person.effects) if elsewhere else middle.call(body)
+		_touch(to, true)
+		await _frames(2)
+		_touch(to, false)
+		await _frames(2)
+		_check(not wear.is_open() and gear.call() == "", "%s closes the list and puts nothing on" % ["a press elsewhere" if elsewhere else "a tap on the slot"])
+	# Nothing for the neck: no list. The hand's cell on the tab opens the hand's.
+	wear.open_by(bag.person.cell("neck"), "neck")
+	_check(not wear.is_open(), "a slot with nothing on it and nothing for it opens no list")
+	var cell: Control = bag.person.cell("hand0")
+	_touch(middle.call(cell), true)
+	await _wait_ms(tools.HOLD_MS + 100)
+	await _frames(2)
+	_check(tools.is_open() and tools.cell == cell and not tools.list.has(cell.get_global_rect().get_center()),
+		"the hand on the tab opens the same list, off its cell")
+	if tools.is_open():
+		var axe: Control = row_of.call(tools.list, func(v: Variant) -> bool: return v == "tools:iron_axe")
+		slide.call(middle.call(axe))
+		await _frames(1)
+		_touch(middle.call(axe), false)
+		await _frames(2)
+	_check(main.controls.hands[0] == "tools:iron_axe", "and puts what is picked in that hand: %s" % [main.controls.hands])
+	# Every list at the default size and at the largest ones, the phone upright and on its side.
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+			root.size = px
+			await _frames(3)
+			for h in 2:
+				await _list_clear(tools, bag.person.cell("hand%d" % h), h, "size %d at %s" % [size, px])
+			for k: String in ["body", "head", "back"]:
+				await _list_clear(wear, bag.person.cell(k), k, "size %d at %s" % [size, px])
+	main.settings.set_value("ui_size", 2)
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	wear.open_by(body, "body")
+	await _frames(2)
+	bag.close()
+	await _frames(2)
+	_check(not wear.is_open(), "the window closed takes its list with it")
+	main.controls.set_touch(false)
+	hud.touch = false
+	main.view.turning = turns
+	root.size = was
+	given.from_dict(kept)
+	given.changed.emit()
+	for h in 2:
+		main.controls.put_in_hand(hands[h], h, false)
+	await _until(func() -> bool: return main.character.inventory.slots == given.slots)
+	await _frames(3)
+
+
+## The list `lists` (SlotList) opens by `cell` for `key` stands whole on the screen and off the cell, its rows' names not
+## cut.
+func _list_clear(lists, cell: Control, key: Variant, at: String) -> void:
+	lists.open_by(cell, key)
+	await _frames(2)
+	_check(lists.is_open(), "%s opens a list, %s" % [key, at])
+	if not lists.is_open():
+		return
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
+	var by := cell.get_global_rect().grow(-1.0)
+	for section: Dictionary in lists.list._sections:
+		var frame: Rect2 = section.frame.get_global_rect()
+		_check(not section.frame.visible or screen.encloses(frame) and not frame.intersects(by),
+			"the list of %s whole on the screen and off its cell, %s: %s by %s" % [key, at, frame, by])
+	for row: Array in lists.list.rows:
+		_check(row[0].size.x + 0.5 >= row[0].get_combined_minimum_size().x, "the row %s has room for its words, %s" % [row[1], at])
+	lists.close()
+	await _frames(1)
+
+
 ## A mouse's hint naming a key goes when that key is pressed, as on a click: what the key opened may stand over the
 ## button, the pointer not having moved (K: the knowledge book).
 func _tip_by_key(main: Node) -> void:
@@ -7585,6 +7767,7 @@ func _run_clear_data() -> void:
 	await _book_by_double_tap(main)
 	await _album_by_hand(main)
 	await _tip_by_hold(main)
+	await _slot_lists(main)
 	await _tip_by_key(main)
 	await _book_marks(main)
 	await _book_beside_bag(main)

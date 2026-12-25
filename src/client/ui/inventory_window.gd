@@ -49,6 +49,7 @@ const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
+const WearList := preload("res://src/client/ui/wear_list.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
@@ -158,6 +159,8 @@ var _bag_page: VBoxContainer
 ## The tab «Персонаж», in a list that scrolls only where the window is short of room for
 ## it (a short screen on its side, a large interface), and the drag that scrolls it.
 var person: PersonPanel
+## The lists the body's slots there open when held (WearList); the hands' is the HUD's (HandTools).
+var wear: WearList
 var _person_scroll: ScrollContainer
 var _person_drag: DragScroll
 ## The panel at the bottom (the chosen stack or slot of the figure), under the bag and
@@ -340,10 +343,32 @@ func _ready() -> void:
 	head.add_child(shut)
 	_build_bag()
 	_build_details()
+	_build_wear()
 	game.character.state_changed.connect(_refresh_later)
 	game.placed.lit_changed.connect(_on_fire)
 	game.placed.fuel_changed.connect(_on_fire)
 	show_tab("bag")
+
+
+## The lists of the figure's slots (WearList), in the HUD over the window.
+func _build_wear() -> void:
+	wear = WearList.new(game)
+	wear.titles = PersonPanel.TITLES
+	wear.right = PersonPanel.RIGHT.map(person.cell)
+	add_child(wear)
+	for k: String in PersonPanel.TITLES:
+		# Before the list is put by the cell: the panel at the bottom may take other room with the slot chosen.
+		person.cell(k).held.connect(_on_person_held.bind(k))
+		if not k.begins_with("hand"):
+			wear.attach(person.cell(k), k)
+
+
+## Slot `k` of the figure held: it is chosen, as by a tap, and its list opens (WearList, HandTools).
+func _on_person_held(k: String) -> void:
+	let_go()
+	_worn = k
+	_wear_from = -1
+	refresh()
 
 
 ## The head: the tabs joined, what can be done with the chest shown; the station's and
@@ -720,6 +745,10 @@ func _tap_person_now(k: String) -> void:
 	# A touch that scrolled the tab picks nothing.
 	if not _person_drag.take_tap():
 		return
+	# With the slot's list open, a tap on it only closes that (a hand's: Hud.tap_hand).
+	if wear.is_open():
+		wear.close()
+		return
 	var inv = game.character.inventory
 	var chosen: int = _at if taken_from == inv and taken_from.slots[_at] != null and Items.wear_on(taken_from.slots[_at][0]) == k else -1
 	var again := _worn == k
@@ -770,9 +799,7 @@ static func _next_wear(inv, k: String, from := -1) -> int:
 static func _to_wear(inv, k: String) -> int:
 	var best := -1
 	for i in inv.slots.size():
-		var s = inv.slots[i]
-		if s != null and Items.wear_on(s[0]) == k and not (k == "back" and i >= inv.base) \
-				and (best < 0 or Items.bag_slots(s[0]) > Items.bag_slots(inv.slots[best][0])):
+		if WearList.goes(inv, i, k) and (best < 0 or Items.bag_slots(inv.slots[i][0]) > Items.bag_slots(inv.slots[best][0])):
 			best = i
 	return best
 
@@ -796,6 +823,8 @@ func show_tab(tab: String) -> void:
 		tab = "bag"
 	if tab != "bag":
 		switches.left()
+	if tab != "person":
+		_left_person()
 	_tab = tab
 	_bag_page.visible = tab == "bag"
 	_person_scroll.visible = tab == "person"
@@ -817,6 +846,13 @@ func show_tab(tab: String) -> void:
 	refresh_team()
 	refresh()
 	craft.refresh_now()
+
+
+## The tab «Персонаж» is left (another one shown, the window closed): its slots, lit while their lists are new
+## (PersonPanel.refresh), were seen.
+func _left_person() -> void:
+	if visible and _tab == "person":
+		NewsMarks.see("figure/slots")
 
 
 ## The tab «Команда» shown, or the asks of other players changed (Hud.asks): it lists them anew, and carries a
@@ -871,6 +907,7 @@ func open() -> void:
 
 func close() -> void:
 	switches.left()
+	_left_person()
 	visible = false
 	_glide_to = null
 	heads.forget()
@@ -1762,6 +1799,7 @@ func _refresh_now() -> void:
 	_refresh_due = false
 	Kit.dot(_craft_tab, craft.any_new())
 	NewsMarks.paint(_bag_tab, "bag", "dot")
+	NewsMarks.paint(_person_tab, "figure", "dot")
 	# Another's land shows nothing of what is new about one's own.
 	NewsMarks.paint(_land_tab, "land" if game.land.own(game.land.here()) else "nothing", "dot")
 	# The craft tab refreshes itself (see CraftPanel.refresh).
