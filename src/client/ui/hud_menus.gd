@@ -818,8 +818,8 @@ func book_open() -> bool:
 	return book_window != null and is_instance_valid(book_window) and book_window.visible
 
 
-## Opens «Книга знаний» over the bag on the card of `what` ("recipe" or "item") `id`: the name of what is chosen in the
-## bag, on the figure or on the craft tab (ThingLink), a thing of the bag tapped twice.
+## Opens «Книга знаний» over the bag on the card of `what` (KnowledgeBook.open_card) `id`: the name of what is chosen in
+## the bag, on the figure or on the craft tab (ThingLink), a thing of the bag tapped twice, an article the hint tells of.
 func open_book_at(what: String, id: String) -> Control:
 	return _show_book([what, id])
 
