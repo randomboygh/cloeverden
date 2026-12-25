@@ -375,12 +375,11 @@ func _draw_bag_meter() -> void:
 			taken += 1
 	var n: int = maxi(inv.slots.size(), 1)
 	var inner := Rect2(Vector2(5, 4), c.size - Vector2(10, 8))
-	c.draw_rect(inner, UiStyle.well_ink())
+	c.draw_rect(inner, UiStyle.WELL)
 	# From the left end, a pixel apart (_fit_bag_meter makes the tab as wide as they are).
 	for i in n:
 		var x0 := inner.position.x + i * (BAG_DIVISION + 1.0)
-		var free := Color(1, 1, 1, 0.14) if UiStyle.glass else FREE_DIVISION
-		var fill: Color = bar_shade(float(i + 1) / n) if i < taken else free
+		var fill: Color = bar_shade(float(i + 1) / n) if i < taken else FREE_DIVISION
 		c.draw_rect(Rect2(x0, inner.position.y, BAG_DIVISION, inner.size.y), fill)
 	UiStyle.draw_weight(c, inner.grow_individual(-3, 0, -3, 0), inv.weight(), inv.weight_limit)
 	c.tooltip_text = Lang.f("[bag_of_slots_taken_of]", [taken, inv.slots.size(), inv.weight(), inv.weight_limit])

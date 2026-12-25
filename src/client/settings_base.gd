@@ -14,7 +14,6 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 const CaveLayers := preload("res://src/client/view/cave_layers.gd")
@@ -201,9 +200,6 @@ const DEFAULTS := {
 	# Where the asks of other players stand (AskList.PLACES; the owner's pick 2026-12-22): 0 at the top
 	# in the middle, 1 with the toasts on the left, 2 over the hotbar.
 	"asks_place": 0,
-	# The whole interface as pixel glass over the world (HudGlass, UiStyle.set_glass; the user's liquid-glass ask,
-	# 2026-12-21, off by default: the wooden style).
-	"glass_hud": false,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
 	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
 	"low_windows": 0,

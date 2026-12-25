@@ -129,8 +129,7 @@ static var _boxes := {}
 
 
 static func _box(state: String, on: bool, danger := false, pad := PAD) -> StyleBox:
-	# Glass and wooden ones apart: the interface's style can change (UiStyle.glass).
-	var key := "%s:%s:%s:%s:%s" % [state, on, danger, pad, UiStyle.glass]
+	var key := "%s:%s:%s:%s" % [state, on, danger, pad]
 	if not _boxes.has(key):
 		var box := UiStyle.button(state, on and not danger, danger)
 		box.content_margin_left = pad
