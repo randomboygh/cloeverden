@@ -98,7 +98,7 @@ class Kept extends Placed:
 
 
 class Cursor:
-	func show_cells(_cells: Array, _frame: bool) -> void:
+	func show_cells(_cells: Array, _frame: bool, _tops := false) -> void:
 		pass
 
 

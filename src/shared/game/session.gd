@@ -80,7 +80,7 @@ const PAUSE_ZONE := ZONE + 2
 ## longer than the client waits for it (Trip.MOST_MS).
 const GOING_MS := 40000
 ## Beyond this many chunks from every player the generator forgets chunks nobody
-## changed. A chunk ZONE away needs the terrain of chunks two farther, which must stay.
+## changed. A chunk ZONE away needs the trees of the chunks round it, which must stay.
 ## A screen wider than a phone's moves it out with its zone (drop).
 const DROP := ZONE + 4
 ## Seconds of a player's way ahead the chunks are made for first (see _next_needed):
@@ -204,9 +204,10 @@ var _ways := {}
 const WAY_FROM := 4.0
 const WAY_TURN := 0.94
 ## Chunks a client in this process waits for to draw its screen, the most wanted first
-## (ChunkStreamer.wanted): made before the rings round the zones. With `wanted_only` (the
-## client's screen has a hole: the player outran the building) only they are made, so
-## the frame's time goes to the screen, not to the sides of the zone behind it.
+## (ChunkStreamer.wanted): made before the rings round the zones. With `wanted_only` only they are
+## made: while the client's screen has a hole (the player outran the building), so the frame's time
+## goes to the screen, not to the sides of the zone behind it, and in a browser, whose one thread
+## makes the world and draws it too, while any of them is left (Main._budget_server).
 var wanted: Array[Vector2i] = []
 var wanted_only := false
 ## Chunks beyond DROP of every zone, listed when the zones move (see forget_far).
@@ -968,7 +969,7 @@ func _next_needed(reach: int, kind := NEED_ALL) -> Array:
 		# The rings round the zone's edge, of each the chunks nearest to a point far
 		# along the player's way first (WorldGen.missing).
 		var aim := z + Vector2i((Vector2(_ways.get(z, Vector2.ZERO)) * 4.0 * reach).round())
-		var m: Variant = gen.missing(z, reach + 2, WorldGen.TERRAIN, aim, ready)
+		var m: Variant = gen.missing(z, reach + 1, WorldGen.TERRAIN, aim, ready)
 		if m != null:
 			return [m, WorldGen.TERRAIN]
 		if kind == NEED_AWAY:
@@ -991,7 +992,7 @@ func _need(key: Vector2i, toward: Vector2i, kind: int) -> Array:
 		return gen.needed(key, toward)
 	if kind == NEED_HERE:
 		return gen.work(key, toward)
-	var m: Variant = gen.missing(key, 2, WorldGen.TERRAIN, toward, WorldGen.READY_AWAY)
+	var m: Variant = gen.missing(key, 1, WorldGen.TERRAIN, toward, WorldGen.READY_AWAY)
 	return [] if m == null else [m, WorldGen.TERRAIN]
 
 
@@ -1000,7 +1001,7 @@ func _need(key: Vector2i, toward: Vector2i, kind: int) -> Array:
 ## the way first (_way_score); empty when they are made or no player went anywhere.
 func _ahead_needed(reach: int, kind := NEED_ALL) -> Array:
 	var far := reach + AHEAD
-	# Their terrain lies two farther, which must stay (DROP): not past a paused game's zone.
+	# What they need round them must stay (DROP): not past a paused game's zone.
 	if far + 2 > drop():
 		return []
 	for z in _zones:
@@ -1059,8 +1060,11 @@ func _wanted_needed(reach: int, kind := NEED_ALL) -> Array:
 
 ## Generates the chunks within `reach` of the zones a step at a time: `near_us`
 ## microseconds when the chunk being made is within NEAR of a zone, else `far_us`.
-## At least one step is taken, so a job always ends. Returns the time spent.
+## At least one step is taken, so a job always ends; none with `near_us` below zero (the benchmark
+## holds the world as it is, ChunkStreamer.hold). Returns the time spent.
 func make_chunks(near_us: int, far_us: int, reach := ZONE) -> int:
+	if near_us < 0:
+		return 0
 	var t0 := Time.get_ticks_usec()
 	_look(reach)
 	_update_leads()
@@ -1222,13 +1226,13 @@ func stages_left(reach := ZONE) -> int:
 	var seen := {}
 	var left := 0
 	for z in zones():
-		for dz in range(-reach - 2, reach + 3):
-			for dx in range(-reach - 2, reach + 3):
+		for dz in range(-reach - 1, reach + 2):
+			for dx in range(-reach - 1, reach + 2):
 				var key := Vector2i(z.x + dx, z.y + dz)
 				if seen.has(key):
 					continue
 				seen[key] = true
 				var d := maxi(absi(dx), absi(dz))
-				var want := WorldGen.SHAPED if d <= reach else (WorldGen.PLANTED if d <= reach + 1 else WorldGen.TERRAIN)
+				var want := WorldGen.SHAPED if d <= reach else WorldGen.PLANTED
 				left += maxi(0, want - gen.stage_of(key))
 	return left

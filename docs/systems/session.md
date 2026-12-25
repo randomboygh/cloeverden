@@ -54,7 +54,7 @@ that the rules read as is.
   ahead before behind, then the rows beside it, one further each time; standing, ring by ring (the map
   shows the land coming in the same order, never from a corner of the square) (before the
   rings, the chunks a client in this process builds next, `wanted`, in its order; with
-  `wanted_only`, set while that client lags or, in a browser, still builds what play starts with, nothing else; of the chunks a chunk needs made first, those
+  `wanted_only`, set while that client lags or, in a browser, while a chunk within its reach is not made yet, nothing else; of the chunks a chunk needs made first, those
   nearest to the player's chunk first, `WorldGen.needed(key, toward)`), — then the
   terrain and trees at the edge, ring by ring from the player, of each the chunks nearest to a point far along its
   way first (`WorldGen.missing(..., toward)`), then `AHEAD` (1) ring more past the zone's edge on the side its
