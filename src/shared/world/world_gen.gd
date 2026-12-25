@@ -1039,24 +1039,16 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 		# The rock of a far island: its ores more often, the rarer ones more (see _isle_vein).
 		var isle_rock: bool = isle_bytes[j] >= ISLE_ROCK
 		var vein_t := ore_t - ISLAND_ORE_EASE if isle_rock else ore_t
-		if want and isle_rock:
-			for y in dirt:
-				if y >= stone_below or ores[(y >> 1) * CHUNK + lx] > vein_t:
-					cells[i] = _isle_vein(x_first + lx, y, z) if ores[(y >> 1) * CHUNK + lx] > vein_t else Mat.STONE
-				i += layer
-		elif want:
-			for y in stone_below:
-				if ores[(y >> 1) * CHUNK + lx] > ore_t:
-					cells[i] = _vein(x_first + lx, y, z)
-				i += layer
-			for y in range(stone_below, dirt):
-				cells[i] = _vein(x_first + lx, y, z) if ores[(y >> 1) * CHUNK + lx] > ore_t else Mat.STONE
-				i += layer
-		else:
-			i += stone_below * layer
-			for y in range(stone_below, dirt):
-				cells[i] = Mat.STONE
-				i += layer
+		i += stone_below * layer
+		for y in range(stone_below, dirt):
+			cells[i] = Mat.STONE
+			i += layer
+		if want:
+			# The slice of noise holds every other level: a look a pair.
+			for pair in (dirt + 1) >> 1:
+				if ores[pair * CHUNK + lx] > vein_t:
+					for y in range(pair * 2, mini(pair * 2 + 2, dirt)):
+						cells[y * layer + col] = _isle_vein(x_first + lx, y, z) if isle_rock else _vein(x_first + lx, y, z)
 		for y in range(dirt, bed):
 			cells[i] = Mat.DIRT
 			i += layer
@@ -1142,32 +1134,23 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 ## ground and a hall it passes is filled up to it and to the rubble beside it.
 func _halls(cells: PackedByteArray, col: int, x: int, z: int, height: int, lay: Dictionary, j: int) -> int:
 	var layer := WorldData.LAYER
-	# Three cells of ground over a hall, and beside it too where the ground beside is
-	# lower (a cliff's foot): a hall open to the side drops whoever walks in.
-	var heights: PackedInt32Array = lay.heights
-	var low := height
-	for dz in range(-1, 2):
-		var base := j + dz * WINDOW
-		low = mini(low, mini(heights[base - 1], mini(heights[base], heights[base + 1])))
-	var cap := low - 4
-	# Three cells of rock under a grotto's floor too.
-	if lay.grotto[j] > 0:
-		cap = mini(cap, lay.grotto[j] - 5)
 	var bits := 0
-	var mid := sea - HALL_MID + n_mid.get_noise_2d(x, z) * HALL_WANDER
+	# How high a hall may go and the middle level, worked out where there is one or its walls.
+	var placed := false
+	var cap := 0
+	var mid := 0.0
 	var entrance: bool = lay.flags[j] & ENTRANCE != 0
 	var t: float = HALL_FROM[settings.caves] - (0.25 if entrance else 0.0)
 	var way: int = lay.descent[j] - 1
+	var gw := GALLERY_WIDTH + 0.02 * n_mid.get_noise_2d(z, x)
 	_hall_water = 0
 	for tier in 2:
 		var v := (n_hall if tier == 0 else n_hall2).get_noise_2d(x, z)
-		var m := mid - tier * TIER_GAP
 		var half := 0.0
 		var tt := t + tier * 0.12
 		if v > tt:
 			half = 1.8 + HALL_RISE * sqrt(clampf((v - tt) / 0.3, 0.0, 1.0))
 		var g := absf(n_gallery.get_noise_2d(x + tier * 977, z))
-		var gw := GALLERY_WIDTH + 0.02 * n_mid.get_noise_2d(z, x)
 		if g < gw:
 			half = maxf(half, 1.6 + 0.6 * (1.0 - g / gw))
 		# The rock round a hall or a gallery of the tier, a little past their edge, is its
@@ -1178,6 +1161,21 @@ func _halls(cells: PackedByteArray, col: int, x: int, z: int, height: int, lay: 
 		if not (half > 0.0 or near > 0.0):
 			# Neither a hall nor its walls: the kind is not asked for (most columns).
 			continue
+		if not placed:
+			placed = true
+			# Three cells of ground over a hall, and beside it too where the ground beside is
+			# lower (a cliff's foot): a hall open to the side drops whoever walks in.
+			var heights: PackedInt32Array = lay.heights
+			var low := height
+			for dz in range(-1, 2):
+				var base := j + dz * WINDOW
+				low = mini(low, mini(heights[base - 1], mini(heights[base], heights[base + 1])))
+			cap = low - 4
+			# Three cells of rock under a grotto's floor too.
+			if lay.grotto[j] > 0:
+				cap = mini(cap, lay.grotto[j] - 5)
+			mid = sea - HALL_MID + n_mid.get_noise_2d(x, z) * HALL_WANDER
+		var m := mid - tier * TIER_GAP
 		var kind := cave_kind(x, z, tier)
 		var rec: Dictionary = Biomes.of(kind)
 		var walls := _cave_mat(rec, "cave_walls")

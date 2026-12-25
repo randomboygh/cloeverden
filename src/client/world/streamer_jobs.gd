@@ -37,6 +37,12 @@ const UNSEEN_BUDGET_US := 60000
 const PAUSE_BUDGET_US := 8000
 ## The far chunks' budget on a phone; a frame with room to spare raises it (stream_budget).
 const STREAM_BUDGET_US := StreamSlack.BASE_US
+## What a frame of a walk gives, where one thread both draws and builds (the browser), to the chunks the player's way never
+## shows (ASIDE): they fill the reach once the player stands, and come first as soon as the way turns to them. At the
+## stream budget they were a third of all the building of a walk (2026-12-25).
+const ASIDE_BUDGET_US := 1000
+## The player walks while the way of LOOK_AHEAD seconds (lead) is longer than this, world units.
+const WALKING := 1.0
 ## While a chunk on screen has no ground yet (the player outran the building: running,
 ## a fast playtest speed, a boat down a river), building it and making it may take this
 ## much of a frame: the frame rate drops a while, and less of the world is missing.
@@ -259,7 +265,7 @@ func take_work() -> Dictionary:
 ## While edits wait, the far chunks take a step a frame: the edits get the frame.
 ## Where one thread both makes the world and builds it (the browser), what the screen waits for comes first in both:
 ## the session makes at the near budget only what is due there soon, and takes a step a frame while a chunk made
-## already comes before it (wanted_far, made_first). It took the whole near budget of every frame of a walk for the
+## already comes before it (wanted_due, made_first). It took the whole near budget of every frame of a walk for the
 ## columns round the player that a phone's narrow screen never showed, half of all the building (2026-12-25).
 func gen_budgets() -> Vector2i:
 	if hold:
@@ -272,17 +278,27 @@ func gen_budgets() -> Vector2i:
 		# of the rest of the screen took it all and the first ground came after the last
 		# (2 s after a teleport, 2026-11-16).
 		near /= 2
+	var far := stream_budget()
 	if not gen.threads and not lagging and not focus.is_finite():
 		if made_first:
 			return Vector2i.ZERO
-		if wanted_far:
-			near = stream_budget()
-	return Vector2i(near, 0 if not dirty_chunks.is_empty() else stream_budget())
+		if wanted_due != SOON:
+			far = _far_budget(wanted_due)
+			near = far
+	return Vector2i(near, 0 if not dirty_chunks.is_empty() else far)
 
 
 ## The far chunks' budget a frame: STREAM_BUDGET_US, more where the frame has room (slack).
 func stream_budget() -> int:
 	return slack.budget_us
+
+
+## The budget a frame of a chunk not due on the screen soon, by `due` (_due): in a walk, where one thread both draws and
+## builds, less for those the way never shows.
+func _far_budget(due: int) -> int:
+	if due == ASIDE and not threads and lead.length() > WALKING:
+		return ASIDE_BUDGET_US
+	return stream_budget()
 
 
 ## Whether another finishing part fits in what is left of `job_budget` since `t0`: only with
@@ -603,11 +619,13 @@ func run_jobs(spent := 0) -> void:
 	elif job != null and not job.edit and game.ready_to_play and not paused:
 		# A chunk goes on at this frame's budget: the near one once the player's way is about to bring it onto the
 		# screen, or another waiting behind it (at a step a frame it held that one for seconds), else a far one's (see slack).
+		var due := BY_THE_WAY
 		if not focus.is_finite():
-			job.far = (job.keep or not _soon(job.key)) and not _soon_waits()
+			due = maxi(ASIDE if job.keep else _due(job.key), _due_waiting())
+			job.far = due != SOON
 			job_budget = EDIT_BUDGET_US
 		if job.far:
-			job_budget = stream_budget()
+			job_budget = _far_budget(due)
 	if not dirty_chunks.is_empty() and game.ready_to_play and not paused:
 		# Edits wait: the frame has their budget, whatever was built before (a far chunk
 		# at the stream budget, which the making of the world could use up before a
@@ -662,8 +680,9 @@ func run_jobs(spent := 0) -> void:
 					target = next_chunk()
 					has_target = true
 				key = target
-				far = not _soon(key)
-				job_budget = stream_budget() if far else EDIT_BUDGET_US
+				var due := _due(key)
+				far = due != SOON
+				job_budget = _far_budget(due) if far else EDIT_BUDGET_US
 				if lagging and _screen_score(key, _at(), _screen_half()) <= 0.0:
 					job_budget = lag_budget()
 					far = false
@@ -698,7 +717,7 @@ func run_jobs(spent := 0) -> void:
 				if not chunk_nodes.has(key) or kept.has(key):
 					continue
 				keep = true
-				job_budget = stream_budget()
+				job_budget = _far_budget(ASIDE)
 				far = true
 			else:
 				break
