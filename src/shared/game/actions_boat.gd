@@ -394,6 +394,11 @@ static func _set_off(who, v: Dictionary) -> void:
 		who.body.glide = Vector2.ZERO
 
 
+## Vessel `v` where `who` has rowed it, pointing the way they row it (Body.heading).
+func _rowed(who, v: Dictionary) -> void:
+	vessels.move(v, who.position, who.body.heading if who.body != null else v.turn)
+
+
 ## Tells the client of `who` at once that the vessel they sit in changed (Character.riding,
 ## vessel and seat come in their state): else they would row on over the ground.
 static func _told(who) -> void:
@@ -415,7 +420,7 @@ func leave_boat(who, at: Vector3) -> void:
 	var v: Dictionary = vessels.of(id)
 	var rowed: bool = who.seat == 0
 	if rowed and not v.is_empty():
-		vessels.move(v, who.position, v.turn)
+		_rowed(who, v)
 	who.riding = ""
 	who.vessel = 0
 	who.seat = 0
@@ -485,11 +490,10 @@ func step_boats(seconds: float, players: Array) -> void:
 	for v: Dictionary in vessels.list.values():
 		var aboard := riders(v.id)
 		if not aboard.is_empty() and aboard[0].seat == 0:
-			# It goes where its rower goes, pointing the way they row it (Body.heading),
-			# slower by what it carries (Character.vessel_pace).
+			# It goes where its rower goes, slower by what it carries (Character.vessel_pace).
 			var rower = aboard[0]
 			rower.cargo_kg = v.items.carried() if VesselsScript.laden(v) else 0.0
-			vessels.move(v, rower.position, rower.body.heading if rower.body != null else v.turn)
+			_rowed(rower, v)
 	_boats_wait -= seconds
 	if _boats_wait > 0.0:
 		return

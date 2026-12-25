@@ -36,16 +36,21 @@ static func layer_share(i: int, first: int, stretch: int, density: float) -> flo
 	return density * clampf(1.0 - float(i - first) / maxf(stretch, 1.0), 0.0, 1.0)
 
 
+## How many slices in front of the player's own (feet in cell `base`) `cell` is, toward the camera; 0 or less, not in
+## front of them (as layer_front in common.gdshaderinc).
+static func front_of(cell: Vector3i, base: Vector3i) -> int:
+	var up := PixelView.up
+	var way := -up / maxf(maxf(absf(up.x), absf(up.y)), 0.001)
+	return roundi((cell.x - base.x) * way.x + (cell.z - base.z) * way.y)
+
+
 ## How much of `cell` is drawn with the player's feet in cell `base`, by `fade`
 ## (front first, front stretch, above first, above stretch) and `density`.
 ## The quarter starts `line` levels over the feet (CaveLayers.LINES) and `back` slices
 ## behind the player (CaveLayers.BACKS).
 static func share(cell: Vector3i, base: Vector3i, fade: Vector4i, density: float, line := 0, back := 0) -> float:
-	var d := cell - base
-	var up := PixelView.up
-	var way := -up / maxf(maxf(absf(up.x), absf(up.y)), 0.001)
-	var front := roundi(d.x * way.x + d.z * way.y) + back
-	var above := d.y - line + 1
+	var front := front_of(cell, base) + back
+	var above := cell.y - base.y - line + 1
 	# Only the quarter in front of the cut and at or above the line thins out.
 	if front < 1 or above < 1:
 		return 1.0

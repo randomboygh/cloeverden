@@ -79,47 +79,22 @@ func _ready() -> void:
 
 func _draw() -> void:
 	var r := track_rect()
+	# The track: a pill in whole pixels in a dark edge, amber inside while on.
+	_pill(r, UiStyle.EDGE)
 	var side := r.size.y - 2 * KNOB_GAP
-	if UiStyle.glass:
-		# In the «Стекло» style the track is a capsule of glass on the window: sunken off, amber on.
-		_glass_track(_at > 0.5).draw(get_canvas_item(), r)
-	else:
-		# The track: a pill in whole pixels in a dark edge, amber inside while on.
-		_pill(r, UiStyle.EDGE)
-		# Inside the edge the track's ends follow the knob's steps, so the room between them
-		# is as wide all round.
-		_pill(r.grow(-EDGE_W), UiStyle.WELL_SHADE.lerp(UiStyle.ACCENT_DARK, _at),
-			_round_around(int(r.size.y) - 2 * EDGE_W, int(side)))
+	# Inside the edge the track's ends follow the knob's steps, so the room between them
+	# is as wide all round.
+	_pill(r.grow(-EDGE_W), UiStyle.WELL_SHADE.lerp(UiStyle.ACCENT_DARK, _at),
+		_round_around(int(r.size.y) - 2 * EDGE_W, int(side)))
 	# The knob: a round one in a thick dark edge, amber on and pale off, a gleam on top.
 	var fill := UiStyle.ACCENT if button_pressed else UiStyle.MUTED
 	if is_hovered() and not disabled:
 		fill = fill.lightened(0.15)
 	var knob := Rect2(Vector2(roundf(lerpf(r.position.x + KNOB_GAP, r.end.x - KNOB_GAP - side, _at)),
 		r.position.y + KNOB_GAP), Vector2(side, side))
-	if UiStyle.glass:
-		# The knob a round drop of milky glass over the track (its second glass, drawn after the track's).
-		_glass_track(false, true).draw_layer(get_canvas_item(), knob, Color.WHITE, 1)
-		return
 	_pill(knob, UiStyle.EDGE)
 	_pill(knob.grow(-KNOB_EDGE), fill)
 	_pill(Rect2(knob.position + Vector2(side * 0.5 - 4, KNOB_EDGE + 1), Vector2(8, 3)), fill.lightened(0.3))
-
-
-## The glass tracks, off and on (_glass_track), made once.
-static var _tracks := []
-
-
-## The glass of the track, off or `lit`, or of the knob (`knob`), made once.
-static func _glass_track(lit: bool, knob := false) -> UiStyle.GlassBox:
-	if _tracks.is_empty():
-		for kind: int in [UiStyle.GlassBox.SUNK, UiStyle.GlassBox.AMBER, UiStyle.GlassBox.MILKY]:
-			var g := UiStyle.GlassBox.new()
-			g.kind = kind
-			g.tint = UiStyle.ACCENT
-			g.radius = 99.0
-			g.inside = true
-			_tracks.append(g)
-	return _tracks[2 if knob else (1 if lit else 0)]
 
 
 ## The rows' insets of a pixel circle, by its diameter (see _round).

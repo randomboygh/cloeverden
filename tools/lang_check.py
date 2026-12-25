@@ -31,9 +31,9 @@ RUSSIAN = re.compile(r"[А-Яа-яЁё]")
 KEY = re.compile(r"^\[[a-z0-9_.]+\]$")
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 FORMAT = re.compile(r"%[-+ 0#]*\d*(?:\.\d+)?[sdifxXc%]")
-# The languages' own names (Lang.LANGS), and the names no player may take (Server.RESERVED_NAMES):
-# the Russian text the code may hold.
-OWN_NAMES = {"src/shared/content/lang.gd"}
+# The languages' own names (Lang.LANGS), the Russian letters typed for a code's (CharacterCode.ALIKE), and the names no
+# player may take (Server.RESERVED_NAMES): the Russian text the code may hold.
+OWN_NAMES = {"src/shared/content/lang.gd", "src/shared/net/character_code.gd"}
 RESERVED = {"сервер", "админ", "система"}
 LOG_CALLS = ("print(", "printerr(", "push_error(", "push_warning(", "assert(", "print_debug(")
 # Files where a phrase may be glued to values with `%` or `+` (see glued): the server's

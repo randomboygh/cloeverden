@@ -1083,9 +1083,21 @@ func _test_client_land() -> void:
 	# The same of a chest: whose things the bag's window spreads into it and its pin tells (Placed.lets "chests").
 	var chest: Dictionary = land.game.placed.put("tools:chest", Vector3i(9, 6, 10), {"turn": 0, "by": 7})
 	_check(not land.may_open(chest), "nor is a chest there another's to open")
+	# The post set down from an odd cell: half of it stands out of its first square, and is the post all the same.
+	land.game.link.welcome = {"id": 7}
+	var odd: Dictionary = land.game.placed.put("tools:boundary_post", Vector3i(15, 5, 15), {"by": 7})
+	land.take_claims([[1, odd.cell, 7, "Аня"]])
+	_check(land.hits_post_square(Vector3(16.5, 20.0, 16.5), down, INF) and land.hits_post_square(Vector3(14.5, 20.0, 14.5), down, INF)
+		and not land.hits_post_square(Vector3(17.5, 20.0, 16.5), down, INF), "a tap on the far half of a post on an odd cell is the post's")
+	land.game.link.welcome = {"id": 8}
 	land.game.team.view = {"members": [[7], [8]]}
 	_check(land.may_open(chest), "but a teammate's is")
 	land.game.team.view = {}
+	# A box for travellers is anyone's (Placed.may_open), a boat's cargo goes by the land the boat lies at (ActionsBoat.cargo).
+	_check(land.may_open(land.game.placed.put("tools:travel_box", Vector3i(10, 7, 10), {"turn": 0, "by": 7})), "a box for travellers is anyone's to open")
+	land.game.boats = {"vessels": {3: {"at": Vector3(10.5, 5.2, 11.0) * WorldData.CELL}, 4: {"at": Vector3(20.5, 5.2, 11.0) * WorldData.CELL}}}
+	var cargo := [3, 4].map(func(id: int) -> bool: return land.may_open({"item": "tools:boat", "cell": "boat %d" % id, "vessel": id}))
+	_check(cargo == [false, true], "a boat's cargo there is its owner's, off it anyone's: %s" % [cargo])
 	land.game.link.welcome = {"id": 7}
 	_check(land.may_open(chest), "and its owner's")
 	_check(land.may_build_on(canvas.cell) and land.may_build_on(Vector3i(20, 5, 20)), "but its owner's, and free land is anyone's")
@@ -1117,6 +1129,8 @@ class _Game:
 	var team := _Team.new()
 	var rules := Rules.new()
 	var placed = null
+	## What Boats knows of the vessels: where each is.
+	var boats := {}
 
 
 class _Team:

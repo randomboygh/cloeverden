@@ -8,7 +8,7 @@
 // the shape of each of those four corners' curves (2 bits each, see corner_distance;
 // 3, a straight diagonal half a cell further toward the land, see the foam loop);
 // UV2.y: depth of the water column in cells (half a world unit each); below 0 on the
-// strips of foam along a bank a level up going on down under the water
+// strips of foam along a bank rising from under the water to a level up or two
 // (WaterMesher.bank_faces): -1 less how high over the water's surface the contour of
 // the bank they start from lies, in cells, COLOR.g how far out from it, in cells.
 // COLOR.r: depth of the water over the ground at the vertex, in cells / 8, blended
@@ -100,9 +100,10 @@ const float FOAM_SIDE = 0.5;
 // How far back over the upper water a fall's tongue runs from its lip, in cells
 // (WaterMesher.FALL_TONGUE).
 const float FALL_TONGUE = 1.5;
-// How far over the water's surface the strips of foam along a bank lie (see the top):
-// over the water's own top, under any land.
-const float BANK_LIFT = 0.004;
+// How far under the water's surface the strips of foam along a bank lie (see the top):
+// drawn over the water all the same, which writes no depth, but under any land, also land
+// flush with it (a hair over the surface, they ran across that land).
+const float BANK_SINK = 0.004;
 // The stretches of a crest that hold one whitecap or none, in texels (3.25 cells).
 const float CAP_RUN = 26.0;
 // Steps of the depth's shading, and the 4x4 ordered dither between them.
@@ -326,7 +327,7 @@ int duckweed(vec2 tex, float murk, float y) {
 	float own_leaf = hash12(at + 7.0);
 	float over = big * 0.7 + fine * 0.3 + (own_leaf - 0.5) * 0.05 - mix(0.74, 0.46, grown);
 	// Pushed apart, the raft opens over the path, its rim ragged, and closes as the stamps age.
-	over -= length(trodden(vec3(tex.x + 0.5, y * TEXELS, tex.y + 0.5) / TEXELS, true)) * 0.6;
+	over -= length(trodden(vec3(tex.x + 0.5, y * TEXELS, tex.y + 0.5) / TEXELS, true).xy) * 0.6;
 	if (over < 0.0) {
 		// Single leaves off the raft's edge.
 		return over > -0.08 && own_leaf > 0.94 ? 2 : 0;
@@ -549,7 +550,7 @@ void vertex() {
 		// land in front hides it but where it shows past the land's edge.
 		float over = (-UV2.y - 1.0) * CELL;
 		VERTEX.xz += view_up * (view_slope * over / view_squash);
-		VERTEX.y -= over - BANK_LIFT;
+		VERTEX.y -= over + BANK_SINK;
 		world_pos = VERTEX;
 	}
 	if (falls > 2.5) {
@@ -562,6 +563,19 @@ void vertex() {
 	}
 	VERTEX = shear(VERTEX);
 	light_xz = VERTEX.xz;
+}
+
+// How wide the foam of a shore is, in texels, by the texel `along` it: washing in and out
+// by a texel or two, and `blown` more in a strong wind.
+float foam_width(float along, float blown) {
+	return 1.0 + blown + step(0.0, sin(game_time * 1.7 + along * 0.6)) + step(0.75, hash12(vec2(along, floor(game_time * 1.5))));
+}
+
+// The texel along a shore that may run any of the eight ways: never one number all along
+// it (x + y was, from north-east to south-west: the foam there blinked in whole lines, now
+// and then two with the water between).
+float any_way(vec2 tex) {
+	return tex.x + tex.y * 0.5;
 }
 
 // Whether the low sun (or moon) reaches the water at `p`: no cloud's shadow on it, and
@@ -751,8 +765,7 @@ void fragment() {
 		// foam of every shore, washing in and out by a texel or two from the land's edge as
 		// drawn, a couple more in a strong wind; the water under it is drawn already.
 		float shore_wind = floor(wind_rough() * 2.5 + bayer * 0.99);
-		float wash = 1.0 + shore_wind + step(0.0, sin(game_time * 1.7 + (tex.x + tex.y) * 0.6))
-			+ step(0.75, hash12(vec2(tex.x + tex.y, floor(game_time * 1.5))));
+		float wash = foam_width(any_way(tex), shore_wind);
 		if (ice > 0.0 || shore_under * CELL_TEXELS >= wash) {
 			discard;
 		}
@@ -1019,8 +1032,7 @@ void fragment() {
 				if (((foam >> (2 * e + half)) & 1) == 0) {
 					continue;
 				}
-				float along = e < 2 ? tex.x : tex.y;
-				float wash = 1.0 + shore_wind + step(0.0, sin(game_time * 1.7 + along * 0.6)) + step(0.75, hash12(vec2(along, floor(game_time * 1.5))));
+				float wash = foam_width(e < 2 ? tex.x : tex.y, shore_wind);
 				if (float(dist[e]) < wash) {
 					col = foam_c;
 					alpha = 0.95;
@@ -1033,8 +1045,7 @@ void fragment() {
 			// Over the slope of a shore: foam where the ground comes up to the surface, a
 			// texel of shore for each eighth of a cell it lies under it.
 			if (shore_under < 1.0 && sw < 1.5) {
-				float wash = 1.0 + shore_wind + step(0.0, sin(game_time * 1.7 + (tex.x + tex.y) * 0.6))
-					+ step(0.75, hash12(vec2(tex.x + tex.y, floor(game_time * 1.5))));
+				float wash = foam_width(any_way(tex), shore_wind);
 				float d = shore_under * CELL_TEXELS;
 				if (d < wash) {
 					col = foam_c;
@@ -1059,7 +1070,7 @@ void fragment() {
 				int shape = (foam >> (16 + 2 * k)) & 3;
 				int sd = shape == 3 ? corner_distance(t, k, 0) + (filled ? mid : -mid) : corner_distance(t, k, shape);
 				float d = float(filled ? sd : -sd);
-				float wash = 1.0 + shore_wind + step(0.0, sin(game_time * 1.7 + tex.x * 0.6)) + step(0.75, hash12(vec2(tex.x, floor(game_time * 1.5))));
+				float wash = foam_width(tex.x, shore_wind);
 				if (d < wash) {
 					col = foam_c;
 					alpha = 0.95;
