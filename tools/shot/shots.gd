@@ -2274,6 +2274,13 @@ const SHOTS := {
 		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
 		"effects": {"eat": ["animals:roasted_meat", "plants:thyme_tea", "plants:mint_tea"], "wet": 0.6, "satiety": 15.0, "fire": true},
 		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 1, "hunt": 2, "fish": 1, "swim": 3}},
+	# The panel at the bottom telling of a skill tapped, then of a state, the tea's warmth (decision 311).
+	"bag-person-skill": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:fiber_hat", "tools:grass_cape", "tools:leg_wraps", "tools:bast_shoes"], "hold": ["", "tools:stone_axe"],
+		"skills": {"gather": 4, "chop": 3, "dig": 6, "craft": 2, "build": 5, "cook": 1, "hunt": 2, "fish": 1, "swim": 3}, "told": "skill:chop"},
+	"bag-person-told": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"effects": {"eat": ["animals:roasted_meat", "plants:thyme_tea", "plants:mint_tea"], "wet": 0.6, "satiety": 15.0, "fire": true},
+		"told": "state:warm"},
 	# Sitting by the campfire (backlog 2н item 3): wet and hungry, the state shows «by the fire ×2»
 	# and golden health growing; "fireside" is the same without the bag, the figure sitting.
 	"bag-person-fireside": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",

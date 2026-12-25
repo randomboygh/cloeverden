@@ -171,7 +171,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   drops out; `table_dishes` counts them): stamina comes back `TABLE_REST` times as fast, and as it begins `TABLE_GOLD`
   golden health more (up to `EXTRA_MAX`, lasting as long as the table; `[hearty_table]`). No penalty for one food. The
   dishes are in the save; `EFFECTS` carries `table` and `table_dishes` as its 15th and 16th fields; the HUD shows the
-  steaming bowl `hearty` by the bars, the person tab `[fx_table]` or, with fewer dishes, «2/3» (`[fx_table_count]`), a
+  steaming bowl `hearty` by the bars, the person tab `[fx_table]` or, with fewer dishes, «2/3» (`[fx_dishes]`), a
   dish's card the bowl (`[a_dish_for_a_hearty_table]`). Water `water` falls by `THIRST_PER_DAY` per game day (in heat `THIRST_HOT` times faster); below
   `THIRSTY` — like hunger (no healing, rest twice as slow, stamina up to `HUNGRY_CAP`), at zero it wounds
   (`hurt_by` "thirst", «You died of thirst»). `drink(amount)`; `thirst` off — the test switch «Thirst». One

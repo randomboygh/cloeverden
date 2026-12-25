@@ -4,7 +4,7 @@ extends HFlowContainer
 ## well (plan/design/ui.md, section 5): the craft tab's recipe (the materials, have /
 ## need, the station, the tools, the time, what it makes, by-products) and the stack
 ## chosen in the bag (item_groups: weight, food, the tool's work, how long it lasts).
-## Short ones read red.
+## Short ones read red. A finger held on a well shows its tooltip (TapWell).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -22,6 +22,7 @@ const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Body := preload("res://src/shared/game/body.gd")
+const TapWell := preload("res://src/client/ui/kit/tap_well.gd")
 
 const GAP := 4
 ## The space between groups.
@@ -55,6 +56,35 @@ func keep_lines(n: int) -> void:
 	custom_minimum_size.y = n * _line_height + (n - 1) * GAP
 
 
+## The height of a line of groups.
+func line_height() -> float:
+	return _line_height
+
+
+## How many lines the groups shown take `wide` UI pixels across.
+func lines_at(wide: float) -> int:
+	var out := 1
+	var x := 0.0
+	for group: Control in get_children():
+		if not group.visible:
+			continue
+		var need := minf(_need(group), wide)
+		if x > 0.0 and x + GROUP_GAP + need > wide:
+			out += 1
+			x = 0.0
+		x += need + (GROUP_GAP if x > 0.0 else 0)
+	return out
+
+
+## The width group `group` asks for with its wells in one line.
+static func _need(group: VBoxContainer) -> float:
+	var need := 0.0
+	for well: Control in group.get_child(1).get_children():
+		if well.visible:
+			need += well.get_combined_minimum_size().x + GAP
+	return maxf(maxf(need - GAP, 0.0), group.get_child(0).get_combined_minimum_size().x)
+
+
 ## Shows `groups`: [caption, wells] each, a well being [picture, letters, short, tooltip];
 ## a group without wells is left out.
 func show_groups(groups: Array) -> void:
@@ -75,13 +105,7 @@ func _fit() -> void:
 	for group: VBoxContainer in get_children():
 		if not group.visible:
 			continue
-		var row: HFlowContainer = group.get_child(1)
-		var need := 0.0
-		for well: Control in row.get_children():
-			if well.visible:
-				need += well.get_combined_minimum_size().x + GAP
-		need = maxf(maxf(need - GAP, 0.0), group.get_child(0).get_combined_minimum_size().x)
-		var want := minf(need, size.x) if size.x > 0.0 else 0.0
+		var want := minf(_need(group), size.x) if size.x > 0.0 else 0.0
 		if absf(group.custom_minimum_size.x - want) > 0.5:
 			group.custom_minimum_size.x = want
 
@@ -136,8 +160,8 @@ static func _group() -> VBoxContainer:
 
 
 ## A small well with a picture and a few letters.
-static func _well() -> PanelContainer:
-	var p := PanelContainer.new()
+static func _well() -> TapWell:
+	var p := TapWell.new()
 	var box := UiStyle.slot()
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		box.set_content_margin(side, 4)
