@@ -88,8 +88,9 @@ const SPRITE_BACK := 1
 const SPRITE_LEFT := 2
 const SPRITE_RIGHT := 3
 const SPRITE_VIEWS := 4
-## Seconds a thing taken from the ground takes to fly to the player.
+## Seconds a thing taken from the ground takes to fly to the player, and how far behind the figure it goes (world units).
 const FLY_TIME := 0.2
+const FLY_BEHIND := 0.5
 ## A thing set down drops into place from this many cells up, in DROP_TIME seconds,
 ## and lands with dust and a thud (plan: item 23 of the 2026-11-13 list); one turned
 ## where it stands hops HOP of that.
@@ -2283,7 +2284,8 @@ func fly(kind: String, from: Vector3, _by: Object = null) -> void:
 	node.material_override = game.world_mat
 	node.scale = Vector3.ONE / 16.0
 	node.position = from
-	var to: Vector3 = game.player.position + Vector3(0.0, 0.5, 0.0)
+	# Behind the figure's waist, not before it: what covers the figure shows it through, blue, as a wall does (xray).
+	var to: Vector3 = game.player.position + Vector3(PixelView.up.x, 0.0, PixelView.up.y) * FLY_BEHIND
 	_fit_way(node, from, to)
 	game.world_root.add_child(node)
 	var tw := node.create_tween()

@@ -498,6 +498,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		_plant(shot.plant_after)
 	if shot.has("bushes_after"):
 		_plant_bushes(shot.bushes_after)
+	if shot.has("mow_after"):
+		# The tall plants a tree of `plant_after` brings with its shade: they go in one frame as it is felled in a clip.
+		_mow(shot.mow_after)
 	if shot.get("remesh", false):
 		# Every chunk round the view built again from what the world holds now (a crown of a tree the cabin
 		# took away stayed drawn over the yard).

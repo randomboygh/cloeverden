@@ -46,6 +46,7 @@ static var SHOTS := {
 		"hands": {"tool": "tools:stone_axe", "facing": "n"},
 		"bag": true, "close_bag": true, "fill": BAG,
 		"clear_trees": [-12, -17, 14, 24], "level": [-8, -2, 12, 8], "plant_after": [["plants:apple", 0, -13]],
+		"mow_after": [-14, -20, 14, 6],
 		"garden": {"fence": [-6, -9, 4, -3], "wicket": [-1, -3], "cut": [-14, -18, 12, 6]},
 		"ripe_beds": [[-4, -8, 7, 1, "plants:carrot_seeds"], [-4, -6, 7, 2, "plants:pumpkin_seeds"]],
 		"frames_every": 166}.merged(CLIP),
@@ -89,7 +90,7 @@ static var SHOTS := {
 
 ## A recipe pinned in the corner: on the way home the player picks up what it lacks, and its lines turn green one by one,
 ## the workbench's as they come up to it.
-static func _pin(f: Film, i: int) -> void:
+static func _pin(f: Film, _i: int) -> void:
 	if f.first:
 		_stage(f)
 		f.main.settings.set_value("pickup", 0)
@@ -97,9 +98,6 @@ static func _pin(f: Film, i: int) -> void:
 		f.main.hud.pinned._show("tools:stone_axe")
 		f.main.hud.toasts.visible = false
 	f.stick(Vector2(0.54 * (f.ease_in_out(-6, 12) - f.ease_in_out(118, 134)), 0.0))
-	if f.main.hud.pinned._seen != f.memo.get("seen", ""):
-		f.memo.seen = f.main.hud.pinned._seen
-		print("PIN %d changed" % i)
 	f.main.hud.pinned.look()
 
 
