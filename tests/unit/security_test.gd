@@ -1082,6 +1082,9 @@ func _test_requests_gesture() -> void:
 	a.vitals.asleep = true
 	_check(req._rule(Protocol.GESTURE, ["think"]) == false and a.gesture == "", "one asleep thinks nothing over")
 	a.vitals.asleep = false
+	# A bird call (Gestures.BIRD_CALL) is blown only with one in the hand.
+	var blown: float = a.whistling_until
+	_check(req._rule(Protocol.GESTURE, ["bird_call"]) == false and a.gesture == "" and a.whistling_until == blown, "no bird call is blown out of an empty hand")
 
 
 ## The pickup's «Не подбирать» list (Protocol.PICKUP's third value): only strings, only so many, none too long.

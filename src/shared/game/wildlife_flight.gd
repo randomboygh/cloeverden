@@ -1,11 +1,15 @@
 extends "res://src/shared/game/wildlife_run.gd"
 ## Wildlife, the flight of the flocks: the birds a rare phenomenon brings overhead (its record's `flocks`, Phenomena; geese,
 ## cranes and swans going north in spring and south in autumn). While it runs, a wedge of them comes over the people nought
-## to two times a day (its `flocks_a_day`, the same times for everyone) from beyond their screens, goes over by a line that
-## is no one's but its own and is gone; of the kinds one of those whose land it is (a creature's `biomes`). Some come down: onto water near the way (a kind that swims) or onto open grass, rest there a while as any bird of their kind, and
-## rise together, when they have rested or when one of them takes fright, to go on their way. One that hears a bird call blown
-## (call_flock) turns round and comes down near the one who blew it. Where a flock rested lies what its kind sheds (a
-## creature's `sheds`: down). They are beside the numbers of the land, as the fish of a run.
+## to two times a day (its `flocks_a_day`, the same times for everyone) from beyond their screens, goes over by a line of
+## its own and is gone; of the kinds one of those whose land it is (a creature's `biomes`). Some come down: onto water near
+## the way (a kind that swims) or onto open grass, rest there a while as any bird of their kind, and rise together, when
+## they have rested or when one of them takes fright, to go on their way. One that hears a bird call blown (call_flock)
+## turns round and comes down near the one who blew it. Where a flock rested lies what its kind sheds (a creature's
+## `sheds`: down). They are beside the numbers of the land, as the fish of a run.
+
+## What a flock left lies in chunk `key`.
+signal strewn(key: Vector2i)
 
 const Gestures := preload("res://src/shared/game/gestures.gd")
 
@@ -65,6 +69,8 @@ const DOWN_OFF := 0.8
 const DOWN_TRIES := 40
 const DOWN_INSIDE := 5.0
 const FLOCK_SPOTS := 12
+## It rests this long (seconds), by night till the morning.
+const FLOCK_REST := Vector2(150.0, 320.0)
 ## A flock a bird call called turns no faster than this (radians a second) and takes to a turn so fast (a second more); it comes
 ## down once it flies at its place, no more than CALL_STRAIGHT off it (radians) and no nearer to it than this share of DOWN_LEN:
 ## one too near flies on and comes round.
@@ -77,11 +83,6 @@ const CALL_NEAR := 0.7
 const SHED_REST := 60.0
 const SHED_CHANCE := 0.5
 const SHED_FAR := 12.0
-
-## What a flock left lies in chunk `key`.
-signal strewn(key: Vector2i)
-## It rests this long (seconds), by night till the morning.
-const FLOCK_REST := Vector2(150.0, 320.0)
 ## Over the water a bird that brakes or runs to rise goes so high (its middle, world units): its feet are in it.
 const FEET_HIGH := 0.34
 ## Rising: the birds start one after another within so many seconds, run so long on the water (a step or two on the

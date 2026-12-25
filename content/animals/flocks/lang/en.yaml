@@ -33,7 +33,7 @@
 
 # content/animals/flocks/data/recipes.yaml
 "[animals.recipes.bird_call]": "Bird call"
-"[animals.recipes.raw_meat_from_goose]": "Raw meat (butcher a goose)"
+"[animals.recipes.raw_meat_from_goose_carcass]": "Raw meat (butcher a goose)"
 "[animals.recipes.goose_with_apples]": "Goose with apples"
 "[animals.recipes.down_jacket]": "Down jacket"
 

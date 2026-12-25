@@ -7,8 +7,8 @@
   needs: {resources:branch: 1, materials:cord: 1}
   tools: [knife]
   time: 4
-- id: raw_meat_from_goose
-  title: "[animals.recipes.raw_meat_from_goose]"
+- id: raw_meat_from_goose_carcass
+  title: "[animals.recipes.raw_meat_from_goose_carcass]"
   makes: raw_meat
   count: 3
   needs: {goose_carcass: 1}

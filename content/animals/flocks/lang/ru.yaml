@@ -33,7 +33,7 @@
 
 # content/animals/flocks/data/recipes.yaml
 "[animals.recipes.bird_call]": "Манок"
-"[animals.recipes.raw_meat_from_goose]": "Сырое мясо (разделать гуся)"
+"[animals.recipes.raw_meat_from_goose_carcass]": "Сырое мясо (разделать гуся)"
 "[animals.recipes.goose_with_apples]": "Гусь с яблоками"
 "[animals.recipes.down_jacket]": "Пуховая куртка"
 
