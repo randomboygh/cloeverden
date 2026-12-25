@@ -130,10 +130,10 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: trails of 12 beasts", {"trails": 12}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
+	# The glow round the storages the search in the bag finds (FoundGlow), with their pins: round every model of voxels here.
+	["novelties, day: storages found glow", {"glow": true}],
 	# The pins telling what the chests hold (ChestMarks): looked for, looked into and drawn, one over each thing here.
 	["novelties, day: pins over the chests", {"pins": true}],
-	# The glow round the storages the search in the bag finds (FoundGlow), with their pins: round every model of voxels here.
-	["novelties, day: storages found glow", {"pins": true, "glow": true}],
 	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
 	["novelties, day: a gem card on the screen", {"card": true}],
 	# How a gem card is put together (CardMaking): three cards going round, the burst, the new one coming out of it.
