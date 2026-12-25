@@ -82,6 +82,9 @@ CI runs everything all the same; the table is so as not to wait for the extra lo
   what broke.
 - **A scenario in the game** (`save_test`, `progress_test`, `frame_test`, `server_test`) — wait by
   `Time.get_ticks_msec()` *and* by the number of frames: on a busy machine a frame can take seconds.
+  Check what a wait says (`_check(await _until(…), …)`): one that always runs out costs its whole time in every run and
+  tells nobody. A player `server_test` moves over a socket walks (`_walks`): a place told farther off than a body gets in
+  that time is refused.
   It reaches the HUD, the windows and the input through their public members (`hud.hotbar_strip`,
   `controls.stroke`, `bag.tap_slot(i)`, `log_page.copy_tab`; audit UI-9): when a test needs a part of a
   window that is private, make that member public (without the `_`) under a name no local in its chain uses,

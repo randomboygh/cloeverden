@@ -68,6 +68,7 @@ func _test_teams() -> void:
 		and t.accept(7, "Жора", 5, 10.0) and t.leave(5) and t.view(6).lead == 6 and t.view(7).members.size() == 2,
 		"when the lead leaves, the member longest there leads")
 	_check(t.invite(6, "Ева", 8, 11.0) and t.decline(8, 6, 11.0) and not t.accept(8, "Зоя", 6, 11.0), "an invitation turned down is gone")
+	_check(told[-1].has(6) and told[-1].has(8), "and both are told, the one who turned it down too: %s" % [told[-1]])
 	_check(not t.invite(6, "Ева", 8, 11.0 + Teams.DECLINE_WAIT - 1.0) and t.invite(6, "Ева", 8, 11.0 + Teams.DECLINE_WAIT),
 		"who turned it down is asked again only DECLINE_WAIT seconds later")
 	t.gone(6, 1000.0)
