@@ -354,7 +354,7 @@ func _lay_thing() -> void:
 	var u := _gathered()
 	f.size = stage.size * maxf(lerpf(0.12, 0.94, x), 0.05) * (1.0 + 0.06 * sin(minf(u * 1.6, 1.0) * PI) - 0.3 * pow(u, 5.0))
 	f.position = _middle() + Vector2(0.0, size.y * 0.09 * (1.0 - x)) - f.size * 0.5
-	f.turn = Vector3(0.10 * sin(_t * 2.3) + 0.35 * (1.0 - x), CardStage.two_faced(0.24 * sin(_t * 1.9) + _gone() - 1.1 * (1.0 - x)),
+	f.turn = Vector3(0.10 * sin(_t * 2.3) + 0.35 * (1.0 - x), 0.24 * sin(_t * 1.9) + _gone() - 1.1 * (1.0 - x),
 		0.05 * sin(_t * 1.6) - 0.5 * (1.0 - x))
 	f.moment = _t
 	f.lit = Color(_hue(0, 0), smoothstep(0.55, 0.97, u))

@@ -75,6 +75,8 @@ var card := {}
 var grade := 0
 ## Nothing of the card shown is higher.
 var high := 0.0
+## The thing of a collection is shown alone (show_thing).
+var whole := false
 ## A card that moves (CardStage, CardMaking): the control holds its BODY, and it is drawn as far past that as it reaches
 ## in its turn, never cut by its own rect.
 var moving := false
@@ -102,7 +104,7 @@ func reach() -> Rect2:
 	var out := Rect2()
 	for i in 8:
 		var p := way * Vector3(own.position.x if i & 1 else own.end.x, own.position.y if i & 2 else own.end.y,
-			high if i & 4 else -FOOT) + lift
+			high if i & 4 else -high if whole else -FOOT) + lift
 		var at := Vector2(p.x, p.y) * EYE / maxf(EYE - p.z, 1.0)
 		out = Rect2(at, Vector2.ZERO) if i == 0 else out.expand(at)
 	return Rect2(out.position * zoom() + size * 0.5, out.size * zoom()).grow(2.0)
@@ -112,16 +114,22 @@ func _basis() -> Basis:
 	return Basis(Vector3.BACK, turn.z) * Basis(Vector3.RIGHT, turn.x) * Basis(Vector3.UP, turn.y)
 
 
-## Shows the thing of a collection alone, as it stands out of the picture of its card `c`: no frame, nothing behind it.
+## Shows the thing of a collection alone, as it stands out of the picture of its card `c`: no frame, nothing behind it, a
+## body as thick to the back as to the front, so that it turns all the way round.
 func show_thing(c: Dictionary, names: CardNames) -> void:
 	show_card(c, LOOKS.size() - 1, names)
-	_tell("parts", 0)
+	whole = true
+	high = 0.75 + TALL * 0.75
+	_tell("whole", true)
+	_tell("high", high)
 
 
 ## Shows card `c` (a record) in grade `g` (0..4); `names` holds its name in row `row`. Of a sketch not whole yet only
 ## its `parts` got (1..3) are there, from part `from` on.
 func show_card(c: Dictionary, g: int, names: CardNames, row := 0, parts := 4, from := 0) -> void:
 	card = c
+	whole = false
+	_tell("whole", false)
 	grade = clampi(g, 0, LOOKS.size() - 1)
 	var look: Dictionary = LOOKS[grade]
 	for k: String in look:

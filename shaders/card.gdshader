@@ -43,6 +43,7 @@ uniform bool thing = false;
 uniform float thick = 0.0;    // how much of its relief it keeps before the frame
 uniform float gloss = 0.0;    // how it shines: a beetle's shell, a crystal
 uniform float sheen = 0.0;    // how its colours change with the light: a wing, a scale, a pearl
+uniform bool whole = false;    // the thing alone, without the card: a body with two sides alike, `high` its half, seen from all round
 varying vec2 at;
 
 const ivec2 ORIGIN = ivec2(20, 30);    // the part of the canvas a picture covers
@@ -164,13 +165,22 @@ float tall(ivec2 c) {
 	return g > 60 ? float(g % 61 - 30) : 0.0;
 }
 
+// Half of how thick the thing alone is at a cell, 0 past its edge: thin at a wing, round at a body.
+float half_of(ivec2 c) {
+	float t = tall(c);
+	return inside(c) && stands(c) > 0 ? 0.75 + t * mix(0.2, 0.75, smoothstep(5.0, 16.0, t)) : 0.0;
+}
+
 // The thing's colour `col` as it is seen along `V`: painted lit from the lamp, it keeps to it as it turns, and shines.
-vec3 lively(ivec2 c, vec3 col, vec3 V) {
-	vec3 n = normalize(vec3(tall(c - ivec2(2, 0)) - tall(c + ivec2(2, 0)), tall(c - ivec2(0, 2)) - tall(c + ivec2(0, 2)), 5.0));
-	vec3 Nv = normalize(turn * n);
+// `far` -1: it is its back that is seen.
+vec3 lively(ivec2 c, vec3 col, vec3 V, float far) {
+	int by = whole ? 4 : 2;
+	vec3 n = normalize(vec3(tall(c - ivec2(by, 0)) - tall(c + ivec2(by, 0)), tall(c - ivec2(0, by)) - tall(c + ivec2(0, by)), 2.5 * float(by)));
+	vec3 Nv = normalize(turn * vec3(n.xy, n.z * far));
 	vec3 Hh = normalize(LAMP + turn * V);
 	float near = max(dot(Nv, Hh), 0.0);
-	col *= 1.0 + 0.9 * (dot(Nv, LAMP) - dot(n, LAMP));
+	float light = 1.0 + 0.9 * (dot(Nv, LAMP) - dot(n, LAMP));
+	col *= whole ? clamp(light, 0.55, 1.4) : light;
 	if (sheen > 0.0) {
 		vec2 way = (LAMP + turn * V).xy + Nv.xy * 1.1;
 		float ph = dot(way, vec2(0.8, 0.6)) * 1.6 + float(c.x + c.y) / 190.0;
@@ -347,13 +357,20 @@ int part_of(ivec2 c, out float edge) {
 vec4 trace(vec2 px) {
 	vec3 ro = (vec3(0.0, 0.0, EYE) - lift) * turn;    // the eye and the ray as the card sees them
 	vec3 rd = vec3(px, -EYE) * turn;
+	float back = 1.0;
+	if (whole) {
+		// Its two sides are alike: a ray that comes from behind is one from before it, the other way round.
+		back = rd.z > 0.0 ? -1.0 : 1.0;
+		ro.z *= back;
+		rd.z = -max(abs(rd.z), 0.5);
+	}
 	if (rd.z > -1e-4) {
 		return vec4(0.0);
 	}
 	vec2 slope = rd.xy / -rd.z;    // how far aside for a unit of depth
 	vec2 p = ro.xy + slope * (ro.z - high) + HALF;
 	// Past the card on the same side at its top and at its foot: it is not met.
-	vec2 low = p + slope * (high + FOOT);
+	vec2 low = p + slope * (high + (whole ? high : FOOT));
 	vec2 sides = vec2(float(ROOM), 0.0);
 	if (any(lessThan(max(p, low), -sides)) || any(greaterThan(min(p, low), HALF * 2.0 + sides))) {
 		return vec4(0.0);
@@ -375,7 +392,17 @@ vec4 trace(vec2 px) {
 	bool into = false;    // through the window: what is met no more is the dark in there
 	for (int i = 0; i < 300; i++) {
 		float zout = top - min(tm.x, tm.y);
-		if (!inside(c)) {
+		if (whole) {
+			h = half_of(c);
+			if (h > 0.0 && zin > -h && zout <= h) {
+				kind = 3;
+				side = zin > h ? 0 : side;
+				break;
+			}
+			if (zout < -high || any(greaterThan((vec2(c) + 0.5 - HALF) * sg, HALF + sides))) {
+				return vec4(0.0);
+			}
+		} else if (!inside(c)) {
 			if (zout < -8.0) {
 				return into ? vec4(tone(9, 0.05), 1.0) : vec4(0.0);
 			}
@@ -460,6 +487,7 @@ vec4 trace(vec2 px) {
 	}
 	float z = side == 0 ? h : zin;
 	vec3 V = normalize(ro - vec3(vec2(c) + 0.5 - HALF, z));
+	V.z *= back;
 	vec3 Lc = LAMP * turn;
 	vec3 col;
 	if (kind == 1) {
@@ -503,10 +531,16 @@ vec4 trace(vec2 px) {
 			col = metalish(own, normalize(wn), V, -0.10, 0.0, 0.0, 0.0) * (0.80 - 0.42 * clamp((h - z) / 14.0, 0.0, 1.0)) * (1.0 - 0.45 * ring);
 		}
 	} else {
+		if (whole && (side != 0 || dot(slope, slope) > 1.0)) {
+			// Its edge has the colour of the body behind the dark outline.
+			vec2 on = normalize(slope);
+			ivec2 e = c + ivec2(floor(on * 6.0 + 0.5));
+			c = half_of(c - ivec2(floor(on * 3.0 + 0.5))) == 0.0 && half_of(e) > 0.0 ? e : c;
+		}
 		col = grade < 3 ? by_hand(c) : graded(colour(c, kind == 2 && pop > -90.0));
 		bool its = thing && grade >= 3 && out_of(spot(c)) > 0;
-		col = its ? lively(c, pressed(col), V) : min(col, 1.0);
-		if (side != 0 && h - z > (its ? 4.0 : 1.0)) {
+		col = its ? lively(c, pressed(col), V, whole && z < 0.0 ? -back : back) : min(col, 1.0);
+		if (side != 0 && !whole && h - z > (its ? 4.0 : 1.0)) {
 			col *= side == 1 ? (sg.x > 0.0 ? 0.74 : 0.58) : (sg.y > 0.0 ? 0.80 : 0.52);
 		}
 		if (kind == 2) {
