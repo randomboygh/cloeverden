@@ -590,6 +590,8 @@ func _build_windows() -> void:
 	add_child(person)
 	animal = AnimalCard.new(game)
 	add_child(animal)
+	thing = ThingCard.new(game)
+	add_child(thing)
 	sack = SackCard.new(game)
 	sack.way = sack_way
 	add_child(sack)
@@ -1082,9 +1084,12 @@ func hold_pins(on: bool, glow := false) -> void:
 	chest_marks.held = on
 
 
-## The lock drawn shut on the action button, for the benchmark to time it (LockMark.held_shut).
+## The lock drawn shut on the action button and the edge of a quarry round the body, for the benchmark to time them
+## (LockMark.held_shut, WorkDig.hold_rim).
 func hold_lock(on: bool) -> void:
 	lock_mark.held_shut = on
+	var lock = game.controls.work_lock
+	lock.hold_rim(on)
 
 
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.
@@ -1120,9 +1125,10 @@ func show_sack(i: int, screen_pos: Vector2) -> void:
 	sack.show_sack(i, screen_pos)
 
 
-## Closes that card: something else was tapped.
-func close_animal() -> void:
-	animal.close()
+## The card of thing `target` (Gathering.target_at) a finger was held on, at a screen point (ThingCard.show_thing).
+func show_thing(target: Dictionary, screen_pos: Vector2) -> void:
+	close_cards()
+	thing.show_thing(target, screen_pos)
 
 
 ## Whether the chat's field or a sign's has the keys.

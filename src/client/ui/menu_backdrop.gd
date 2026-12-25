@@ -97,6 +97,11 @@ var _flock_from := 0.0
 ## The colours of the sky for the hour shown (see _sky_at) and that hour.
 var _sky: Array = NIGHT
 var _sky_hour := -100.0
+## The painted sky as one list of triangles, and what it was made for: [the screen in UI px, the hour].
+var _sky_points := PackedVector2Array()
+var _sky_colors := PackedColorArray()
+var _sky_indices := PackedInt32Array()
+var _sky_made := []
 var _title: Label
 ## The sparrow hopping along the top of the name: where it stands (UI px from the
 ## name's left), which way it faces, what it does ("sit", "peck", "hop") and for how
@@ -178,27 +183,37 @@ func _update_sky() -> void:
 	_backdrop.queue_redraw()
 
 
-## The painted landscape until the world is ready: bands down to the horizon with a row
-## of dithered pixels between them, then two ranges of hills, in the colours of the hour
-## (see sky_at). It covers the whole window, past the safe rect.
+## The painted landscape until the world is ready, over the whole window, past the safe rect. Its rectangles, thousands of
+## them on a wide screen, go to the renderer as one thing (docs/CONTRIBUTOR_RULES.md, `item_buffer_size`).
 func _draw_sky() -> void:
 	if _sky_hour < -50.0:
 		_update_sky()
+	var full := Rect2(-position / scale.x, get_viewport_rect().size / scale.x).grow(2)
+	if _sky_made != [full, _sky_hour]:
+		_sky_made = [full, _sky_hour]
+		_make_sky(full)
+	RenderingServer.canvas_item_add_triangle_array(_backdrop.get_canvas_item(), _sky_indices, _sky_points, _sky_colors)
+
+
+## The landscape in `full`: bands down to the horizon with a row of dithered pixels between them, then two ranges of
+## hills, in the colours of the hour (see sky_at).
+func _make_sky(full: Rect2) -> void:
+	_sky_points.clear()
+	_sky_colors.clear()
+	_sky_indices.clear()
 	var bands: Array = _sky[0]
 	var hills: Array = _sky[1]
-	var s: float = scale.x
-	var full := Rect2(-position / s, get_viewport_rect().size / s).grow(2)
 	var top := full.position.y
 	var horizon := top + full.size.y * 0.62
 	var band := (horizon - top) / bands.size()
 	for i in bands.size():
 		var y0 := floorf(top + i * band)
-		_backdrop.draw_rect(Rect2(full.position.x, y0, full.size.x, ceilf(band) + 1), bands[i])
+		_sky_rect(Rect2(full.position.x, y0, full.size.x, ceilf(band) + 1), bands[i])
 		if i > 0:
 			# Every other pixel of the band above, along the seam.
 			for x in range(int(full.position.x), int(full.end.x), 2):
-				_backdrop.draw_rect(Rect2(x, y0, 1, 1), bands[i - 1])
-	_backdrop.draw_rect(Rect2(full.position.x, horizon, full.size.x, full.end.y - horizon), bands[bands.size() - 1])
+				_sky_rect(Rect2(x, y0, 1, 1), bands[i - 1])
+	_sky_rect(Rect2(full.position.x, horizon, full.size.x, full.end.y - horizon), bands[bands.size() - 1])
 	_draw_light(full, horizon)
 	for h in hills.size():
 		var base := horizon + (h + 1) * full.size.y * 0.1
@@ -206,7 +221,7 @@ func _draw_sky() -> void:
 		while x < int(full.end.x):
 			var t := float(x) * (0.012 + h * 0.008) + h * 2.0
 			var y := floorf(base - (sin(t) * 0.6 + sin(t * 2.3 + 1.0) * 0.3 + 1.0) * full.size.y * (0.06 - h * 0.015))
-			_backdrop.draw_rect(Rect2(x, y, 2, full.end.y - y), hills[h])
+			_sky_rect(Rect2(x, y, 2, full.end.y - y), hills[h])
 			x += 2
 
 
@@ -235,7 +250,17 @@ func _pixel_disc(at: Vector2, r: float, color: Color) -> void:
 	for dy in range(-int(r), int(r) + 1):
 		var w := floorf(sqrt(maxf(r * r - (dy + 0.5) * (dy + 0.5), 0.0)) + 0.5)
 		if w > 0.0:
-			_backdrop.draw_rect(Rect2(at.x - w, at.y + dy, 2.0 * w, 1.0), color)
+			_sky_rect(Rect2(at.x - w, at.y + dy, 2.0 * w, 1.0), color)
+
+
+## A rectangle of the painted sky, over those before it.
+func _sky_rect(r: Rect2, color: Color) -> void:
+	var at := _sky_points.size()
+	for p: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		_sky_points.append(p)
+		_sky_colors.append(color)
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		_sky_indices.append(at + i)
 
 
 ## Takes the sparrow's picture from `spec` (a record of AiRules.SPECIES, empty when the

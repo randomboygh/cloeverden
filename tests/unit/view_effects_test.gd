@@ -10,6 +10,7 @@ const NatureEffects := preload("res://src/client/view/nature_effects.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const GlowLights := preload("res://src/client/view/glow_lights.gd")
+const SkyScript := preload("res://src/client/view/sky.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const SunRays := preload("res://src/client/view/sun_rays.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -114,6 +115,20 @@ class ShoreClock:
 
 	func daylight() -> float:
 		return 1.0
+
+
+## WaveGame looking at the world's middle, for WaterEffects._glints, and a clear day of open water for
+## AirEffects._sun_path.
+class GlintGame extends WaveGame:
+	var view := {"cam_target": Vector2.ZERO}
+
+
+class ClearClock:
+	var clouds := 0.0
+	var rain := 0.0
+
+	func ice() -> float:
+		return 0.0
 
 
 ## A lake of water 4 levels deep (x < 20, columns) frozen over west of x = 10, with the holes cut
@@ -617,7 +632,7 @@ func _test_sheltered() -> void:
 
 
 ## A fire burning in a room warms the roof over it (b of the heat map: the bare spots the
-## world shader draws there, roof_thaw); one in the open yard warms only the ground round it.
+## world shader draws there, fire_warmth); one in the open yard warms only the ground round it.
 func _test_roof_warmth() -> void:
 	var e = Effects.new()
 	var w := RoofWorld.new()
@@ -993,7 +1008,7 @@ func _test_two_faced_and_cut() -> void:
 
 
 ## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,
-## layer_keeps in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
+## layer_keeps_thing in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
 ## from the wall): a light has a light's, standing, hung or turned; a thing of a room a room's, cut by the build mode's
 ## cut too; a door, a window, a hatch or a ladder, which goes with its building, none. The models read are left
 ## without: what lies on the ground or is held is drawn from them.
@@ -1229,6 +1244,12 @@ func _test_wave_ways() -> void:
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")
 	_check(v.y == 1.0 and v.z == 1.0, "a wind nearer south but not well off keeps them (%s)" % v)
+	# The gust is over and a lull blows the other way: the waves still there run on as they ran.
+	sky.wind_now = Vector2(-0.1, -0.1)
+	for i in 40:
+		water._waves(0.1, sky)
+	v = water.game.water_mat.get_shader_parameter("waves")
+	_check(v.y == 1.0 and v.z == 1.0, "a lull never turns the waves a gust left (%s)" % v)
 	water.hidden[WaterEffects.WAVES_PART] = true
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")
@@ -1256,6 +1277,55 @@ func _test_boat_wakes() -> void:
 	p = mat.get_shader_parameter("boat_wake")
 	_check(p[0].w < -999.0, "hidden, none is drawn (%s)" % p[0])
 	water.free()
+
+
+## The trails of lights on the water (WaterEffects._glints) are each of its light's colour: a campfire's and a torch's
+## the common flame's, sulphur's blue, mushrooms' teal, and the one in the hand another as the light there changes.
+func _test_glint_colors() -> void:
+	var e = Effects.new()
+	var water = WaterEffects.new(GlintGame.new(), e)
+	var held: CPUParticles3D = e.torch_flame()
+	held.emitting = true
+	e.torch_flames.append(held)
+	e.add_lamp(Vector3(1.0, 0.0, 0.0), 6.0, {}, "tools:sulfur_lantern").light.visible = true
+	e.add_lamp(Vector3(2.0, 0.0, 0.0), 6.0, {}, "tools:glow_lamp").light.visible = true
+	e.add_campfire(Vector3.ZERO, null, Vector3(3.0, 0.0, 0.0))
+	var trails := func() -> PackedVector3Array:
+		water._glints({"sun_light": 0.0})
+		return water.game.water_mat.get_shader_parameter("fire_glint_colors")
+	var c: PackedVector3Array = trails.call()
+	var common: Color = WaterEffects.FLAME_GLINT
+	_check(c.size() == WaterEffects.GLINTS and c[0] == Vector3(common.r, common.g, common.b) and c[3] == c[0],
+		"a torch and a campfire glitter in a common flame's colour: %s" % [c])
+	_check(c[1].z > c[1].y and c[1].y > c[1].x and c[2].y > c[2].z and c[2].z > c[2].x, "burning sulphur in blue, mushrooms in teal: %s" % [c])
+	e.flame_style(held, "tools:firefly_jar")
+	var jar: PackedVector3Array = trails.call()
+	_check(jar[0] == WaterEffects.glint_color(Items.light_tint("tools:firefly_jar")) and jar[0] != c[0] and jar[3] == c[3],
+		"a jar of fireflies taken in the hand for the torch glitters in theirs: %s" % [jar])
+	var bad := []
+	for id: String in Items.IDS:
+		var tint: Variant = Items.light_tint(id)
+		if tint is Color:
+			var g := WaterEffects.glint_color(tint)
+			if absf(Color(g.x, g.y, g.z).h - tint.h) > 0.01 or not is_equal_approx(maxf(g.x, maxf(g.y, g.z)), 1.0):
+				bad.append([id, tint, g])
+	_check(bad.is_empty(), "every light's own colour keeps its hue on the water, as bright as a common flame's: %s" % [bad])
+	water.free()
+	e.free()
+
+
+## The sun's path on the water (AirEffects._sun_path) is golden, and goes red with the sun itself on the evening before a
+## storm (Sky.sun_red).
+func _test_sun_path_color() -> void:
+	var air = AirEffects.new(WaveGame.new(), null)
+	var path := func(red: float) -> Vector3:
+		air._sun_path(true, {"sun_height": 0.12, "to_sun": Vector3(0.3, 0.3, 0.9), "moon": 0.0, "sun_red": red, "RED_SUN": SkyScript.RED_SUN},
+			ClearClock.new(), false)
+		return air.game.water_mat.get_shader_parameter("sun_path_color")
+	var plain: Vector3 = path.call(0.0)
+	var red: Vector3 = path.call(0.6)
+	_check(plain.y > 0.5 and red.y < plain.y - 0.1 and red.z < plain.z, "the sun's path is redder under a red sun: %s, %s" % [plain, red])
+	air.free()
 
 
 ## Leaves on the water (WaterLeaves): only in autumn, by the leaf fall; they come on open
@@ -1381,6 +1451,8 @@ func _test_small_effects() -> void:
 	_test_aurora()
 	_test_wave_ways()
 	_test_boat_wakes()
+	_test_glint_colors()
+	_test_sun_path_color()
 	var low: Dictionary = SettingsScript.QUALITIES[0]
 	var medium: Dictionary = SettingsScript.QUALITIES[1]
 	_check(low.water_fx == 0 and not low.nature_fx and not low.body_fx and not low.heat_fx and not low.drops_fx,

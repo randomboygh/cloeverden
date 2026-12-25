@@ -7,11 +7,14 @@ extends Control
 ## one child "Dot", made with its first reason, draws them all:
 ## - red on top, something of the game not seen (an entry of the book, a recipe, an ask missed, a newer build);
 ## - under it one for each kind of novelty of the interface somewhere behind, in the kind's colour (KINDS);
-## - a light, not a dot: a frame in its kind's colour round a control that is itself a new part of the interface.
+## - a light, not a dot: a frame in its kind's colour round a control that is itself a new part of the interface;
+## - a throbber (throbber.gd) in the red one's place while it is not known yet what there is behind (`busy`: the newer
+##   build asked for).
 ## An open door has no dots (a tab lit as the one shown, TabRow.light; a button whose window is on the screen,
 ## `opened`): what is new stands inside, with dots of its own.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
+const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 
 ## A dot is a berry of the bag in small: lit and shaded as the items' pictures are (tools/art/icon_art.gd: the light
 ## from the upper left with a few pixels of shine, the shade at the lower right, an outline in the darkest tone of its
@@ -63,10 +66,14 @@ static var _beads := {}
 
 ## Something of the game behind it is not seen.
 var unread := false
+## What there is behind it is still being asked for or loaded.
+var waits := false
 ## The kinds (KINDS) of the new parts of the interface behind it.
 var news: Array = []
 ## The kind of the control itself, a new part of the interface, "" for none.
 var lit := ""
+## Its throbber, made with its first wait.
+var _throbber: Control
 
 
 ## The mark of `c`, made when it has none and `needed`; else null.
@@ -97,6 +104,14 @@ static func mark(c: Control, on: bool) -> void:
 	var d := of(c, on)
 	if d != null and d.unread != on:
 		d.unread = on
+		renew(c)
+
+
+## What there is behind `c` is still being asked for or loaded (`on`): a throbber in the red dot's place (Kit.busy).
+static func busy(c: Control, on: bool) -> void:
+	var d := of(c, on)
+	if d != null and d.waits != on:
+		d.waits = on
 		renew(c)
 
 
@@ -134,7 +149,7 @@ static func opened(c: Control, on: bool) -> void:
 	renew(c)
 
 
-## The dots on `c` now, from the top one down: "unread", kinds of KINDS; [] for none.
+## The dots on `c` now, from the top one down: "busy" (the throbber) or "unread", kinds of KINDS; [] for none.
 static func shown(c: Control) -> Array:
 	var d := of(c, false)
 	return d.reasons() if d != null and enabled else []
@@ -160,26 +175,35 @@ static func renew(c: Control) -> void:
 
 
 func update() -> void:
-	visible = enabled and (lit != "" or not reasons().is_empty())
+	var why := reasons()
+	visible = enabled and (lit != "" or not why.is_empty())
+	if waits and _throbber == null:
+		_throbber = Throbber.new()
+		_throbber.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT, PRESET_MODE_MINSIZE, INSET)
+		_throbber.grow_horizontal = GROW_DIRECTION_BEGIN
+		add_child(_throbber)
+	if _throbber != null:
+		_throbber.visible = "busy" in why
 	queue_redraw()
 
 
-## Why there are dots here, a name each, the more important first: "unread", kinds of KINDS; [] on an open door.
+## Why there are dots here, a name each, the more important first: "busy" or "unread", kinds of KINDS; [] on an open door.
 func reasons() -> Array:
 	if get_parent() != null and get_parent().get_meta(OPEN, false):
 		return []
-	return (["unread"] if unread else []) + news
+	return (["busy"] if waits else ["unread"] if unread else []) + news
 
 
 func _draw() -> void:
 	if lit != "":
 		draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)).abs(), KINDS[lit], false, 1.0)
-	# From the lowest up: the first reason's dot lies on top, in the corner.
+	# From the lowest up: the first reason's dot lies on top, in the corner; a throbber there draws itself.
 	var all := reasons()
 	var step := step_of(all.size(), size.x)
 	var right := floorf(size.x) - INSET - SIDE
 	for i in range(all.size() - 1, -1, -1):
-		draw_texture(bead(all[i]), Vector2(right - i * step, INSET))
+		if all[i] != "busy":
+			draw_texture(bead(all[i]), Vector2(right - i * step, INSET))
 
 
 ## How far each of `count` dots on a control `width` wide looks out from under the one above it, to the left (along

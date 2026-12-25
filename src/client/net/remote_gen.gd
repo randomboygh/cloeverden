@@ -188,8 +188,10 @@ func _finish(key: Vector2i) -> void:
 
 
 ## Restores the chunks in, nearest `home` first, a step at a time within `near_us`
-## microseconds (`far_us` beyond Session.NEAR); the time spent.
+## microseconds (`far_us` beyond Session.NEAR), none with `near_us` below zero (as Session.make_chunks); the time spent.
 func make_chunks(near_us: int, far_us: int, _reach := 0) -> int:
+	if near_us < 0:
+		return 0
 	var t0 := Time.get_ticks_usec()
 	var worked := false
 	while true:

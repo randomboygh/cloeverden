@@ -284,6 +284,12 @@ class Around extends RefCounted:
 	var biome := PackedByteArray()
 	## near_water reach -> the index steps of its probes (see _near_water), in the order the world's lookups take.
 	var probes := {}
+	## 1 on the columns a trunk stands beside, one or two columns off along x or z: only there trunk_way looks.
+	var by_logs := PackedByteArray()
+	## The fairy rings (fairy_ring) of the squares the job's columns lie in.
+	var rings: Array[Vector3] = []
+	## The ores the plants over ore ask for (_veins) in each chunk they were asked in, by its key.
+	var veins := {}
 
 	## Index of column x, z, or -1 when it lies outside.
 	func at(x: int, z: int) -> int:
@@ -335,6 +341,17 @@ static func around(w, x0: int, z0: int, x1: int, z1: int) -> Around:
 				for d: Vector2i in NEAR_WAYS:
 					steps.append(d.y * k * a.wide + d.x * k)
 			a.probes[reach] = steps
+	a.by_logs.resize(a.logs.size())
+	for i in a.logs.size():
+		if a.logs[i] != 0:
+			for step: int in [-2 * a.wide, -a.wide, -2, -1, 1, 2, a.wide, 2 * a.wide]:
+				if i + step >= 0 and i + step < a.by_logs.size():
+					a.by_logs[i + step] = 1
+	for gz in range(floori(float(z0) / RING_GRID), floori(float(z1 - 1) / RING_GRID) + 1):
+		for gx in range(floori(float(x0) / RING_GRID), floori(float(x1 - 1) / RING_GRID) + 1):
+			var ring := fairy_ring(gx * RING_GRID, gz * RING_GRID)
+			if ring.z > 0.0:
+				a.rings.append(ring)
 	return a
 
 
@@ -361,10 +378,11 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 			for k in STONE_CARPET_CARDS:
 				out.append(STONE_CARPET + rng.randi_range(0, 1))
 		return loaded(out)
+	var shaded := _leaf(w, near, x, z) != 0
 	if m == Mat.MOSS_GROUND and m >= 0:
 		for k in CARPET_CARDS:
 			out.append(CARPET + rng.randi_range(0, 1))
-		if _leaf(w, near, x, z) != 0:
+		if shaded:
 			_forest_floor(x, z, out, rng)
 		_by_trunk(w, x, y, z, out, near)
 		return loaded(out)
@@ -403,15 +421,15 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 					out.append(FLOWER + rng.randi_range(0, 3))
 			elif extra < flowers + herbs:
 				out.append(HERB + rng.randi_range(0, 1))
-		if tier != TALL_TIER and flat and ear_field_at(w, x, y, z, near):
+		if tier != TALL_TIER and flat and not shaded and ear_field_at(w, x, y, z, near):
 			# A field of ears, with a lone ear here and there outside it.
 			for k in rng.randi_range(1, 2):
 				out.append(EAR + rng.randi_range(0, 1))
 		elif tier == MID_TIER and flat and rng.randf() < 0.01:
 			out.append(EAR + rng.randi_range(0, 1))
-		if Plants.RING_INDEX >= 0 and _on_ring(x, z):
+		if Plants.RING_INDEX >= 0 and _on_ring(x, z, near):
 			_one_plant(Plants.RING_INDEX, out, rng)
-		elif _leaf(w, near, x, z) != 0:
+		elif shaded:
 			_forest_floor(x, z, out, rng)
 	# Reeds line grassy and muddy banks, not the sand of a beach.
 	var by_water: bool = m != Mat.BEACH and _by_water(w, x, y, z, near)
@@ -419,7 +437,7 @@ static func kinds(w, x: int, y: int, z: int, m: int, flat: bool, rng: RandomNumb
 		for k in rng.randi_range(1, 2):
 			out.append(REED + rng.randi_range(0, 1))
 	if not Plants.CUSTOM.is_empty():
-		_custom(w, x, y, z, m, tier, by_water, out, rng, near)
+		_custom(w, x, y, z, m, tier, shaded, by_water, out, rng, near)
 	if m == Mat.GRASS:
 		if not Plants.OVER_ORE.is_empty():
 			_over_ore(w, x, y, z, out, near)
@@ -439,19 +457,55 @@ static func _over_ore(w, x: int, y: int, z: int, out: Array[int], near: Around) 
 	var c = w.chunk_at(x, z)
 	if c == null:
 		return
-	var cells: PackedByteArray = c.cells
 	var col := ((z & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)
+	var under := (1 << y) - 1
+	var veins: Array[PackedInt64Array] = []
+	if near != null:
+		# A chunk's veins are looked for once a job, not cell by cell under each of its tops.
+		if not near.veins.has(c.key):
+			near.veins[c.key] = _veins(c)
+		veins = near.veins[c.key]
+		if veins[-1][col] & under == 0:
+			return
 	for i in _ore_rules.size():
 		var r: Array = _ore_rules[i]
-		var h := hash(Vector3i(x, y, z) + ORE_SALT * (i + 1))
-		if float(h % 10007) / 10007.0 >= r[2] or not _in_biomes(w, x, z, r[5], near):
+		var deepest := maxi(0, y - r[4])
+		var levels: int = veins[i][col] if near != null else _vein_under(c.cells, col, r[3], deepest, y)
+		if levels & under & ~((1 << deepest) - 1) == 0:
 			continue
-		var ores: PackedByteArray = r[3]
-		for k in range(maxi(0, y - r[4]), y):
-			var m: int = cells[(k << WorldData.LAYER_SHIFT) | col]
-			if m < ores.size() and ores[m] != 0:
-				out.append(CUSTOM + r[0] + (h >> 16) % r[1])
-				break
+		var h := hash(Vector3i(x, y, z) + ORE_SALT * (i + 1))
+		if float(h % 10007) / 10007.0 < r[2] and _in_biomes(w, x, z, r[5], near):
+			out.append(CUSTOM + r[0] + (h >> 16) % r[1])
+
+
+## The veins of chunk `c`: for each of _ore_rules the levels (a bit each) of its ores in every column, and last those of
+## all of them together.
+static func _veins(c) -> Array[PackedInt64Array]:
+	var out: Array[PackedInt64Array] = []
+	var all := PackedInt64Array()
+	all.resize(WorldData.LAYER)
+	var cells: PackedByteArray = c.cells
+	for r: Array in _ore_rules:
+		var cols := PackedInt64Array()
+		cols.resize(WorldData.LAYER)
+		for m: int in r[3]:
+			var i := cells.find(m)
+			while i >= 0:
+				var bit := 1 << (i >> WorldData.LAYER_SHIFT)
+				cols[i & (WorldData.LAYER - 1)] |= bit
+				all[i & (WorldData.LAYER - 1)] |= bit
+				i = cells.find(m, i + 1)
+		out.append(cols)
+	out.append(all)
+	return out
+
+
+## The highest level from `from` up to `to` (exclusive) of column `col` holding one of `ores`, as its bit, 0 for none.
+static func _vein_under(cells: PackedByteArray, col: int, ores: PackedByteArray, from: int, to: int) -> int:
+	for k in range(to - 1, from - 1, -1):
+		if ores.has(cells[(k << WorldData.LAYER_SHIFT) | col]):
+			return 1 << k
+	return 0
 
 
 ## The plants of the rare phenomena that run (WorldData.phenomena: the steppe in bloom), added to `out` on the open
@@ -554,10 +608,8 @@ static func at_trunk(w, x: int, y: int, z: int, near: Around = null) -> Vector2i
 static func trunk_way(w, x: int, y: int, z: int, near: Around = null) -> Vector3i:
 	if w.trees.is_empty():
 		return Vector3i.ZERO
-	var i := near.at(x, z) if near != null else -1
-	var inside := i >= 0 and x > near.x0 + 1 and x + 2 < near.x1 and z > near.z0 + 1 and z + 2 < near.z1
-	if inside and (near.logs[i - 1] | near.logs[i + 1] | near.logs[i - near.wide] | near.logs[i + near.wide]
-			| near.logs[i - 2] | near.logs[i + 2] | near.logs[i - 2 * near.wide] | near.logs[i + 2 * near.wide]) == 0:
+	if near != null and x > near.x0 + 1 and x + 2 < near.x1 and z > near.z0 + 1 and z + 2 < near.z1 \
+			and near.by_logs[(z - near.z0) * near.wide + x - near.x0] == 0:
 		return Vector3i.ZERO
 	for d: Vector2i in SIDE_WAYS:
 		var col := Vector2i(x + d.x, z + d.y)
@@ -586,19 +638,20 @@ static func trunk_way(w, x: int, y: int, z: int, near: Around = null) -> Vector3
 ## and only in clumps `clump_size` cells wide where its own noise is above `clumps` when
 ## that is set, or only on the spots of its groups when it has `group_grid` (in_group;
 ## its `cover` and `near_water` unused then), and only in its `biomes` when it names some. A frame `across` cards wide
-## is one kind, its first column (Foliage draws the rest beside it). `tier` and
+## is one kind, its first column (Foliage draws the rest beside it). `tier`, `shaded` (a crown over it) and
 ## `by_water` are the cell's, as kinds found them.
-static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool, out: Array[int], rng: RandomNumberGenerator,
-		near: Around = null) -> void:
+static func _custom(w, x: int, y: int, z: int, m: int, tier: int, shaded: bool, by_water: bool, out: Array[int],
+		rng: RandomNumberGenerator, near: Around = null) -> void:
 	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
 		_compile_custom()
 	var i := near.at(x, z) if near != null else -1
-	var shaded: bool = (near.leaf[i] if i >= 0 else w.leaf_col(x, z)) != 0
 	var grass := m == Mat.GRASS
 	var b: int = near.biome[i] if i >= 0 else w.biome_at(x, z)
 	var rules: Array
-	if grass and tier != BARE_TIER:
-		rules = (_rules_grass[b] if b >= 0 and b < _rules_grass.size() else _rules_grass_anywhere)[1 if shaded else 0]
+	# On a top of grass that is not bare the lists hold only what may grow there: nothing of the ground to check.
+	var sorted := grass and tier != BARE_TIER
+	if sorted:
+		rules = (_rules_grass[b] if b >= 0 and b < _rules_grass.size() else _rules_grass_anywhere)[int(shaded) + 2 * int(by_water)]
 	else:
 		rules = _rules_in[b] if b >= 0 and b < _rules_in.size() else _rules_anywhere
 	for r: Array in rules:
@@ -606,9 +659,11 @@ static func _custom(w, x: int, y: int, z: int, m: int, tier: int, by_water: bool
 		# ground of a bank (clay, mud), on the sand of a river or a lake above the sea's
 		# beaches and on the bare spots of the grass, as sedge does.
 		var bank_only := false
-		var ground: PackedByteArray = r[12]
-		if not ground.is_empty():
+		if sorted:
+			pass
+		elif not (r[12] as PackedByteArray).is_empty():
 			# Only on its own ground (`on`: a burn), open or shaded.
+			var ground: PackedByteArray = r[12]
 			if m < 0 or m >= ground.size() or ground[m] == 0:
 				continue
 		else:
@@ -846,9 +901,9 @@ static var _rules: Array[Array] = []
 ## with no biomes, for a column of none.
 static var _rules_in: Array[Array] = []
 static var _rules_anywhere: Array[Array] = []
-## The same lists for a top of grass that is not bare (most tops), each as two lists, in the open and in the shade
-## of a crown: only the rules that may grow there, in their order, the others turning such a top down before they
-## roll (see _custom), so the plants are the same.
+## The same lists for a top of grass that is not bare (most tops), each as four lists, in the open and in the shade
+## of a crown (+ 1), away from water and beside it (+ 2): only the rules that may grow there, in their order, the others
+## turning such a top down before they roll (see _custom), so the plants are the same.
 static var _rules_grass: Array = []
 static var _rules_grass_anywhere: Array = []
 static var _rules_of: Array = []
@@ -870,6 +925,8 @@ static var _most_reach := 0
 ## Plants.OVER_ORE as _over_ore reads it: each [first frame, frames, cover, a byte per material index (1 for its
 ## ores), ore_depth, its biomes].
 static var _ore_rules: Array[Array] = []
+## By kind: 1 when a loaded plant is of it (`loaded`; plant_of asked once).
+static var _is_loaded := PackedByteArray()
 ## The phenomena's drifts as _bloom reads them, by their place in Phenomena.ALL: each [a byte per biome (1 for its
 ## own), its `cover`, `twos`, `tall`, its drifts: each [which noise (BLOOM_SIZES), over, under, pure, the first frame and
 ## the frames (0: not loaded) of its plant, and of its mixed one (the plant itself when it has none)]].
@@ -880,6 +937,10 @@ static func _compile_custom() -> void:
 	_rules = []
 	_rules_of = Plants.CUSTOM
 	_rules_biomes = Biomes.RECORDS
+	_is_loaded = PackedByteArray()
+	_is_loaded.resize(CUSTOM + Plants.custom_frames())
+	for kind in _is_loaded.size():
+		_is_loaded[kind] = 1 if plant_of(kind) != "" else 0
 	_water_plants = false
 	_floor_plants = false
 	_floor_grounds = PackedByteArray()
@@ -895,11 +956,10 @@ static func _compile_custom() -> void:
 	_ore_rules = []
 	for t: Array in Plants.OVER_ORE:
 		var ores := PackedByteArray()
-		ores.resize(Mat.RECORDS.size())
 		for id: String in t[3]:
 			var m := Mat.index(id)
 			if m >= 0:
-				ores[m] = 1
+				ores.append(m)
 		_ore_rules.append([t[0], t[1], t[2], ores, t[4], t[5]])
 	_bloom_rules = []
 	for p: Dictionary in Phenomena.ALL:
@@ -966,8 +1026,8 @@ static func _compile_custom() -> void:
 			_rules_anywhere.append(r)
 	_rules_grass = []
 	for list: Array in _rules_in:
-		_rules_grass.append([_on_grass(list, false), _on_grass(list, true)])
-	_rules_grass_anywhere = [_on_grass(_rules_anywhere, false), _on_grass(_rules_anywhere, true)]
+		_rules_grass.append(_on_grass_lists(list))
+	_rules_grass_anywhere = _on_grass_lists(_rules_anywhere)
 
 
 ## The first frame (among all custom frames) and the frames of custom plant `id`: [first, frames], [0, 0] when it is
@@ -977,15 +1037,20 @@ static func _frames_of(id: String) -> Array:
 	return [0, 0] if c.is_empty() else [int(c.first), int(c.frames)]
 
 
-## The rules of `list` that may grow on a top of grass that is not bare, in the open or in the shade (see _rules_grass).
-static func _on_grass(list: Array, shaded: bool) -> Array:
+static func _on_grass_lists(list: Array) -> Array:
+	return [_on_grass(list, false, false), _on_grass(list, true, false), _on_grass(list, false, true), _on_grass(list, true, true)]
+
+
+## The rules of `list` that may grow on a top of grass that is not bare, in the open or in the shade, beside water or not
+## (see _rules_grass).
+static func _on_grass(list: Array, shaded: bool, by_water: bool) -> Array:
 	var out: Array[Array] = []
 	for r: Array in list:
 		var ground: PackedByteArray = r[12]
 		if not ground.is_empty():
 			if Mat.GRASS < ground.size() and ground[Mat.GRASS] != 0:
 				out.append(r)
-		elif r[0] == WOODS or r[0] == BANK or r[0] == (SHADE if shaded else MEADOW):
+		elif r[0] == WOODS or r[0] == BANK and by_water or r[0] == (SHADE if shaded else MEADOW):
 			out.append(r)
 	return out
 
@@ -1197,8 +1262,14 @@ static func in_ring(x: int, z: int) -> float:
 	return Vector2(x + 0.5 - ring.x, z + 0.5 - ring.y).length() / ring.z
 
 
-## True on the line of the fairy ring of column x, z's square (see fairy_ring).
-static func _on_ring(x: int, z: int) -> bool:
+## True on the line of the fairy ring of column x, z's square (see fairy_ring): a ring lies well inside its square, so
+## among the ones of a job (`near`) no other square's can hold the column.
+static func _on_ring(x: int, z: int, near: Around = null) -> bool:
+	if near != null:
+		for ring in near.rings:
+			if absf(Vector2(x + 0.5 - ring.x, z + 0.5 - ring.y).length() - ring.z) < 0.55:
+				return true
+		return false
 	var ring := fairy_ring(x, z)
 	return ring.z > 0.0 and absf(Vector2(x + 0.5 - ring.x, z + 0.5 - ring.y).length() - ring.z) < 0.55
 
@@ -1342,8 +1413,10 @@ static func plants_on(w, x: int, y: int, z: int) -> Array:
 ## the world's mods neither grows nor is drawn. Usually every one is, and `kinds` itself
 ## comes back (each grass cell of a chunk's plants asks).
 static func loaded(kinds: Array[int]) -> Array[int]:
+	if not is_same(_rules_of, Plants.CUSTOM) or not is_same(_rules_biomes, Biomes.RECORDS):
+		_compile_custom()
 	for kind in kinds:
-		if plant_of(kind) == "":
+		if kind >= _is_loaded.size() or _is_loaded[kind] == 0:
 			var out: Array[int] = []
 			for k in kinds:
 				if plant_of(k) != "":

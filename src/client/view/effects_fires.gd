@@ -151,6 +151,12 @@ static func _flame_look(id: String) -> Array:
 	return [Items.cold_light(id), Items.blinks(id), Items.candle_flame(id), Items.flame_tint(id)]
 
 
+## The colour `flame` (a torch_flame) burns or glows in as the light it burns as (flame_style) shines (Items.light_tint:
+## burning sulphur, glowing mushrooms, fireflies), null for a common flame's.
+static func flame_color(flame: CPUParticles3D) -> Variant:
+	return Items.light_tint(flame.get_meta(&"burns", ""))
+
+
 ## Makes `flame` (a torch_flame) burn as light `id` does ("": as a torch): tongues of flame, of its own colour for one
 ## with a `flame_tint` (burning sulphur's blue); a candle's teardrop (`hand`: of one held); of a cold light (an item's
 ## `cold_light`: glowing mushrooms in a jar) a few slow motes of its glow drifting up round it, those of live things
@@ -670,7 +676,7 @@ func remove_campfire(rec: Dictionary) -> void:
 ## texel per world unit, r = heat falling off over HEAT_RADIUS units, g = the height of
 ## the fire's unit. Snow melts and rain dries there. b = the same heat of a fire that
 ## burns under a roof (sheltered: a hearth or a stove in a house): the roof over it shows
-## small bare spots instead (roof_fire, roof_thaw). Like the roof map it repeats every
+## small bare spots instead (fire_warmth). Like the roof map it repeats every
 ## `size` units (see RoofMap.WRAP). The same texture each time, drawn anew.
 func heat_map(size: int) -> ImageTexture:
 	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)

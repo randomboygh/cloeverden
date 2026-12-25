@@ -72,6 +72,7 @@ static func take(job) -> void:
 		var wood := _wood_at(job.w, job.wood_cols.pop_back())
 		if wood == null:
 			continue
+		job.own_wood[wood.col] = true
 		_open(job, wood)
 		job.woods.append(wood)
 		if wood.lines.is_empty():
