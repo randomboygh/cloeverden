@@ -60,14 +60,9 @@ void vertex() {
 		&& dot(seen, to_eye) > 0.02 && dot(unseen, to_eye) < 0.02;
 	shown = shown && ((word & CONTOUR_STEPPED) == 0 || (foot ? view_slope < 1.01 : view_slope > 0.99));
 	vec3 along = cross(seen, unseen);
+	vec2 o = contour_way(along, unseen, right);
 	vec3 end = along * UV.y;
-	bool on = dot(end, to_eye) > 0.02;
-	vec2 o = vec2(0.0);
-	vec2 next = vec2(0.0);
-	for (int k = 0; k < 2; k++) {
-		o = next;
-		next = contour_way(k == 0 ? along : (on ? seen : unseen), k == 0 || on ? unseen : end, right);
-	}
+	vec2 next = dot(end, to_eye) > 0.02 ? contour_way(seen, unseen, right) : contour_way(unseen, end, right);
 	// COLOR.g 1: a corner's triangle, with COLOR.r 1 on its vertex past the edge's end.
 	bool corner = COLOR.g > 0.5;
 	if (!shown || corner && next == o) {

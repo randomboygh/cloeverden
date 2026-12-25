@@ -685,8 +685,9 @@ const SCHEMAS := {
 		"skate": {"type": "float", "min": 0.0, "max": 4.0, "default": 0.0},
 		"skate_land": {"type": "float", "min": 0.1, "max": 1.0, "default": 1.0},
 		# Worn: the share of the wetting of rain and snow it keeps off (a tarred cloak; the best
-		# of what is worn counts, Character._warm); none in water.
-		"rain_guard": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# of what is worn counts, Character._warm); none in water. Below 0: it soaks them up, the
+		# body gets so much wetter (a down jacket).
+		"rain_guard": {"type": "float", "min": -1.0, "max": 1.0, "default": 0.0},
 		# Worn: it holds the body up in the water (a swimming vest), so it floats higher (Body.BUOYED),
 		# swimming takes this share less of the stamina, and with none left it does not drown.
 		"buoys": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -875,6 +876,11 @@ const SCHEMAS := {
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},
 		"kite_high": {"type": "float", "min": 0.0, "default": 65.0},
 		"kite_trim": {"type": "color", "default": null},
+		# A bird call, blown from the hand (Gestures.BIRD_CALL) in `bird_call_sound`: the nearest flock on its way (a phenomenon's
+		# `flocks`) that hears it, so many cells off, turns and comes down near the one who blew it
+		# (WildlifeFlight.call_flock); 0: not a bird call.
+		"bird_call": {"type": "int", "min": 0, "max": 128, "default": 0},
+		"bird_call_sound": {"type": "sound", "default": ""},
 		# A sundial set down: its shadow turns with the sun, a tap tells the hour (Placed.is_sundial); never turned.
 		"sundial": {"type": "bool", "default": false},
 		# A clock set down: a tap tells the hour by night and under clouds too, and it strikes every hour,
@@ -976,6 +982,17 @@ const SCHEMAS := {
 		"eager": {"type": "float", "min": 0.1, "max": 5.0, "default": 1.0},
 		"speared": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		"flight": {"type": "float", "min": 1.0, "default": 28.0},
+		# A bird of the flocks (`flocks` of `phenomena`): the picture it is drawn by in the air, sprites/creatures/<aloft>.png:
+		# rows for the way it goes on the screen (right, down right, down, up right, up; the others mirrored), then as many of
+		# its shadow from above; in each its `beats` wing beats, a glide and `brakes` beats of coming down with its feet out.
+		# `flap`: frames a second; `glides`: the share of the time it glides between its beats; `rank`: how far apart they
+		# keep in a wedge (world units).
+		"aloft": {"type": "string", "default": ""},
+		"beats": {"type": "int", "min": 1, "max": 32, "default": 8},
+		"brakes": {"type": "int", "min": 0, "max": 16, "default": 4},
+		"flap": {"type": "float", "min": 1.0, "max": 60.0, "default": 14.0},
+		"glides": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"rank": {"type": "float", "min": 0.2, "max": 8.0, "default": 1.1},
 		"tints": {"type": "list", "of": "color", "default": []},
 		# Its breeds by name, the wild one first: its picture has the views' rows once for each, one under
 		# another, and its live item (`trapped`) a picture for each, `<icon>_<breed>`. A tame one's young
@@ -1073,7 +1090,8 @@ const SCHEMAS := {
 		"starves_days": {"type": "float", "min": 0.0, "default": 0.0},
 		# What a kept one gives by itself, by the days it was well kept (Yard): its egg (`lays`) every
 		# `lays_days` of them, into a nest or a coop near where it stays (an item's `nest`, `coop`), on the
-		# ground where none stands; what it sheds (`sheds`, a feather) every `sheds_days`, where it goes.
+		# ground where none stands; what it sheds (`sheds`, a feather) every `sheds_days`, where it goes. A flock of
+		# a phenomenon leaves its `sheds` where it rested (WildlifeFlight).
 		"lays": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "lay"},
 		"lays_days": {"type": "float", "min": 0.25, "default": 1.0},
 		"sheds": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "shed"},
@@ -1471,6 +1489,8 @@ const SCHEMAS := {
 	# It may bring a run (WildlifeRun): the swimmers `runs` come up the rivers of its biomes, each kind up those of its own
 	# (a creature's `biomes`), from where no one looks, in shoals of `shoal`[0]..[1], `run_most` of them by a player at its
 	# height, over and above the numbers of the land (a kind that is about only so has `count` 0).
+	# Or a flight (WildlifeFlight): `flocks_a_day`[0]..[1] times a day a flock of one of `flocks`, a kind whose land it is
+	# (a creature's `biomes`), goes over the people, `flies` north or south; this share of them (`flock_lands`) comes down.
 	"phenomena": {
 		"order": {"type": "int", "min": 0, "default": 0},
 		"season": {"type": "enum", "values": ["spring", "summer", "autumn", "winter"]},
@@ -1488,6 +1508,10 @@ const SCHEMAS := {
 		"runs": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "brings"},
 		"run_most": {"type": "int", "min": 0, "max": 64, "default": 24},
 		"shoal": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [5, 8]},
+		"flocks": {"type": "list", "of": "ref:creatures", "soft": true, "default": [], "rel": "brings"},
+		"flies": {"type": "enum", "values": ["north", "south"], "default": "south"},
+		"flocks_a_day": {"type": "list", "of": "int", "len": 2, "min": 0, "max": 24, "default": [0, 2]},
+		"flock_lands": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
 		"cover": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.1, 0.97]},
 		"twos": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},
 		"tall": {"type": "bool", "default": false},

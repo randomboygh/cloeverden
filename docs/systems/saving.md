@@ -55,6 +55,8 @@ saved world and to convert the saves of old versions.
   more written (`Settings.frozen`), and the game then starts again from the menu (`Main.restart`). So the saves
   go to another device, are kept aside, or come over from the Android app of the game's former name
   ([android.md](android.md)).
+- `src/client/ui/world_file.gd` — one world as a file for another player (`WorldFile`, «A world given to another player»
+  below): never the saves' file above, which has the keys to every server in it.
 - `src/client/ui/android_files.gd` — the phone's shared storage through Android's own classes (`AndroidFiles`:
   `JavaClassWrapper` and Godot's `AndroidRuntime` plugin, Android 10 and later): Godot 4.5.1's file dialogs on
   Android give a path made from the address of the file chosen (`FilePicker.kt`), its save dialog deletes the
@@ -148,6 +150,39 @@ saved world and to convert the saves of old versions.
 - `src/shared/content/mods.gd` — `of_world(meta)`: the bundles of a saved world by its `world.json` (shared
   code: the server opens worlds by the same); `missing(meta)`: the mods and bundles it lists that are not here.
 
+**A world given to another player** (decision 245, queue 2ю item 6; `src/client/ui/world_file.gd`, `WorldFile`; its windows
+in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a zip of one world, «From a file…» there and on
+«Create a server» → «World» takes it in.
+- What is in it: `saves.json` with `kind` `world` (so the saves' import refuses it by name), under `world/` the
+  `world.json`, the changed chunks, the record of everyone who played there and of `access.json` only who may come in
+  (`WorldFile.LISTS`: the bans, the list of one's own, the codes given up); under `content/` the mods of the world that the
+  game does not bring itself (`own_mods`). The files are named one by one, so whatever else lies in the folder stays: the
+  map explored, the markers, a character set aside, the backup. **Nothing in it lets anybody in anywhere**: no `player.code`,
+  `player.key`, `servers.cfg` or `server.cfg`, no key in the giver's record, no owner, host, author or cheater.
+- Whose who is ([network/identity.md](network/identity.md) «The world's own character»): the giver's character goes as any
+  other player's, by the hash of their key (`OwnPlayer.handed`), and the world is nobody's (`own` 0). The one who takes it
+  goes on as the character they had there on its server, found by their key (`OwnPlayer.settle`), or as a new player; the
+  others, the giver among them, find theirs by their keys once a server is made of it. The map the one who takes it drew on its
+  former server is the world's own from then on (`_bring_map`: of that one and the one of the same world here, the later).
+- What stays here is told as given away until it is played again (`handed.json`: `saved` of `world.json` as it was,
+  `WorldStore.mark_handed`, `was_handed`; for a world saved before there were numbers it keeps the number it went by). The
+  world played behind the menu is written before it is packed and no more once it is given; the scene starts again then.
+- One that another process of this computer plays (`SaveGame.taken`: a server apart from the game, another window of it,
+  [network/apart.md](network/apart.md)) is neither packed nor replaced: the list of worlds says so before a window is opened, the
+  window before it begins.
+- Taking one in: nothing the file says is trusted. `open` reads the zip's own list first (a file not in it, or named twice, is
+  refused, each kind has its most bytes), names are taken by their shape (`_place`), `world.json` must be all a list of worlds
+  reads (`_listable`) and of no testing world; the lists are read again by name and `own` is 0 whatever it says. A chunk is left
+  out, and its ground made as it was at first, when its file names a size over 8 MB (the engine makes room for what is named
+  before it reads: `WorldFile._chunk_of`) or holds what the game would never be done with there: a number no material has, a
+  level over the top, a tree that is none (`_chunk_fits`). The world is laid out in `user://world_import`, read back as the game
+  will (1e999 comes in as infinity and goes out as no JSON) and takes its folder's place in one move (`_swap`: the one there stands in
+  `saves_aside` meanwhile, and `mend` puts it back at the next start if the game was stopped between the two,
+  `SaveChoice.choose_world`). A folder is named by its seed and settings, so a world of the same ones stands there: it gives its
+  place unasked only when it is this very world, given away, not played since and no later (`asks`).
+- A mod comes whole and only where there is none of its name; the game's own are never written over. `mod.yaml` is written
+  last, so one that came in part is none and comes again. Bundles that are neither here nor in the file are named in the window.
+
 **Moving house to another world** (a playtest action, «Testing» → «World» → «Moving house», single player, where
 the cheats work). `src/client/game/moving.gd` (`Moving`): where to (a new world with the generator settings of this
 one, or another saved world: `Moving.others`), the columns there (typed, may be left empty: then where the player was
@@ -177,7 +212,7 @@ the median of the columns'), only where the chunks are made and no thing stands;
 change `GOOD` or less ends it, else the best. `apply` takes away the trees on and round the footprint (their trunks,
 the leaves nearer them than any tree kept), writes each profile (built cells as they were, ground only where there is
 none, air where there was air), clears the column over it and fills it under it down to the ground, then sets the
-beds, the sown grass, the things (`Placed.put` with `Placed.more_of` of their records) and the lights.
+beds, the sown grass, the things (`Placed.put` with `Placed.more_of` of their records) and the lights, the hung ones as they hung.
 Test `relocation_test.gd`.
 
 **A world whose bundle is missing is not opened** (audit DATA-3, the owner's pick): its cells, trees and

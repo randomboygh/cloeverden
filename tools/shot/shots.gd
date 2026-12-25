@@ -167,6 +167,19 @@ const SHOTS := {
 		["animals:salmon_roe", 6], ["animals:salted_roe", 5], ["animals:roe_flatbread", 2], ["animals:salmon", 2], ["plants:flatbread", 3]]},
 	"salmon-run-article": {"time": 0.42, "season": 2, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch",
 		"resources:stone"], "events": ["animals:salmon_run"], "tab": "world", "card": ["guide", "animals:salmon_run"]}},
+	# The flight of the birds (decision 239): geese over a lake on their way south, cranes going north over a meadow, the things the
+	# flight gives in the bag, the knowledge book's article and a goose's page. `wedge`: one sent over the player.
+	"flight-south": {"time": 0.42, "season": 2, "weather": "clear", "at": [1150, -492], "phenomenon": "animals:flight_south",
+		"wedge": ["animals:goose", 7, -5], "hide": ["chunks: grass"], "hands": {"tool": "animals:bird_call", "facing": "s", "stay": true}},
+	"flight-north": {"time": 0.36, "season": 0, "weather": "clear", "at": [836, -1107], "phenomenon": "animals:flight_north",
+		"wedge": ["animals:crane", 6, 9], "hide": ["chunks: grass"]},
+	"flight-bag": {"time": 0.42, "season": 2, "touch": true, "bag": true, "fill": [["animals:down_jacket", 1], ["animals:bird_call", 1],
+		["animals:goose_down", 9], ["animals:goose_with_apples", 4], ["animals:goose_carcass", 1]]},
+	"flight-article": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["animals:flight_south"], "tab": "world", "card": ["guide", "animals:flight"]}},
+	"flight-goose": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "animals:goose_down"],
+		"creatures": {"animals:goose": ["seen", "fled", "killed"], "animals:crane": ["seen"], "animals:swan": ["seen"]}, "tab": "creatures",
+		"card": ["creature", "animals:goose"]}},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},
@@ -1274,7 +1287,7 @@ const SHOTS := {
 	"clouds-cliffs": {"time": 0.36, "season": 1, "place": "cliffs", "clouds": 0.5},
 	"peak": {"time": 0.42, "season": 1, "place": "peak"},
 	# A fireplace burning in the log cabin in deep snow and in a morning's hoarfrost: small bare spots
-	# on the roof over it (fire_warmth), the snow's ragged rim at the roof's edge (roof_rim).
+	# on the roof over it (roof_thaw), the snow's ragged rim at the roof's edge (roof_rim).
 	"roof-warm": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"roof-warm-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hud": false, "settings": {"pixel_scale": 4}},
 	# A hut and a stone tower on a peak (places.peak_hut): bare built tops in summer, snow on them

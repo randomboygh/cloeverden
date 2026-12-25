@@ -1,0 +1,9 @@
+# The knowledge book's article on the flight of the birds (phenomena.yaml): it opens when the character first sees a flock
+# (Notice._animals; fields as for the core's guide.yaml).
+- id: flight
+  title: "[animals.guide.flight]"
+  description: "[animals.guide.flight.about]"
+  order: 60
+  opens: phenomenon
+  phenomena: [flight_north, flight_south]
+  item: goose_carcass

@@ -406,16 +406,20 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 	if not who.act("place"):
 		return false
 	var items: Variant = e.items.to_dict() if e.items != null else null
+	var more := {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
+		"text": e.get("text", ""), "mark": e.get("mark", ""), "quality": e.get("quality", Inventory.NORMAL), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "sap": e.get("sap", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0),
+		"set_day": e.get("set_day", -1)}
+	for k: String in FIRE_TIMES + ["warm", "melt"]:
+		if e.has(k):
+			more[k] = e[k]
 	_remove(e)
 	for o: Vector3i in _shape_of(e.item, turn).offsets:
 		var c: Vector3i = spot + o
 		if not is_soft(Items.get_item(e.item)) and world.is_solid(c.x, c.y - 1, c.z):
 			_level_ground(c + Vector3i.DOWN)
 		_remove_bush(c)
-	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
-		"text": e.get("text", ""), "mark": e.get("mark", ""), "quality": e.get("quality", Inventory.NORMAL), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "sap": e.get("sap", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0),
-		"set_day": e.get("set_day", -1)})
+	put(e.item, spot, more)
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
 	world.note_edit(spot.x, spot.z)

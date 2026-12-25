@@ -1580,10 +1580,12 @@ func _take_saves(error: String) -> void:
 	game.settings.frozen = true
 	var job := SavesFile.new()
 	if not job.take(SavesFile.COPY):
+		# One world, given by another player, has a place of its own.
+		var why: String = "[a_file_of_one_world]" if SavesFile.kind_of(SavesFile.COPY) == SavesFile.ONE_WORLD else job.out.error
 		DirAccess.remove_absolute(SavesFile.COPY)
 		game.save.active = was
 		game.settings.frozen = false
-		saves_told("import_saves", job.out.error, false)
+		saves_told("import_saves", why, false)
 		return
 	_saves_job = job
 	while not job.step(SAVES_STEP_MS):

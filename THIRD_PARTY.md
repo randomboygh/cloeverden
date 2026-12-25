@@ -13,7 +13,9 @@ them by `Engine.get_license_text()` and `Engine.get_license_info()`).
 | Android template libraries (AndroidX, Kotlin, ...) | those of the Godot 4.5.1 template | Apache 2.0 | Come with the template |
 
 Everything else in the builds (pictures, sounds, music notes, models) is made by the project's own scripts in
-`tools/` from noise, tones and drawn pixels.
+`tools/` from noise, tones and drawn pixels. The thunder and the voices of the geese, the cranes and the swans follow
+measurements of recordings (`tools/sound/thunder_bands.gd`, `tools/sound/bird_voices.gd`); the recordings themselves are not
+in the repository or the builds, the birds' are named with their authors and terms in `tools/sound/bird_voices.py`.
 
 ## Build and development only (not in the game)
 
@@ -24,7 +26,7 @@ Everything else in the builds (pictures, sounds, music notes, models) is made by
 | GitHub Actions (checkout, upload-artifact, download-artifact, upload-pages-artifact) | MIT | CI |
 | Python 3 | PSF | `tools/*.py` |
 | Pillow | HPND | Drawing tools (`tools/make_*.py`) |
-| NumPy | BSD-3-Clause | `tools/sound/thunder_bands.py` |
+| NumPy | BSD-3-Clause | `tools/sound/thunder_bands.py`, `tools/sound/bird_voices.py` |
 | Node.js and playwright-core 1.64.1 | Apache 2.0 | Browser smoke test in CI |
 | Chromium | BSD-3-Clause and others | Browser for that test |
 | cloudflared (Cloudflare) | Apache 2.0 | Server tunnel; not shipped, the host downloads it; the Cloudflare service has its own terms |

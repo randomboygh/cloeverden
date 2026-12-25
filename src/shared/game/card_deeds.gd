@@ -224,15 +224,15 @@ func _sky(who, clock, world, biome: int, now: float, at: Vector3i, fires: Dictio
 		if clock.calendar.wave(r[0], clock) < COME:
 			continue
 		var record := Phenomena.get_record(r[0])
-		if not record.get("runs", []).is_empty():
-			# Met by seeing one of those it brings up the rivers (_beasts), not by standing in its woods.
+		if not Phenomena.kinds_of(record).is_empty():
+			# Met by seeing one of those it brings (_beasts), not by being where they come.
 			continue
 		var lands := Phenomena.lands_of(record)
 		if lands.is_empty() or lands.has(biome):
 			deed(who, "phenomenon", r[0], now)
 
 
-## The wild beasts near `who` that do not flee; one of a run (Phenomena.RUNS) is that phenomenon met too.
+## The wild beasts near `who` that do not flee; one that a rare phenomenon brought (Phenomena.BROUGHT) is that one met too.
 func _beasts(who, wildlife, now: float) -> void:
 	if wildlife == null:
 		return
@@ -243,8 +243,8 @@ func _beasts(who, wildlife, now: float) -> void:
 			continue
 		kinds[a.kind] = true
 		deed(who, "near", a.kind, now)
-		if Phenomena.RUNS.has(a.kind):
-			deed(who, "phenomenon", Phenomena.RUNS[a.kind], now)
+		for id: String in Phenomena.bringing(a.kind, wildlife.clock):
+			deed(who, "phenomenon", id, now)
 
 
 ## The way `who` went since the last look, by how it went, and the blocks laid.

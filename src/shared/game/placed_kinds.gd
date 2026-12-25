@@ -818,6 +818,12 @@ static func movable(e: Dictionary) -> bool:
 	return true
 
 
+## True for a thing set down that goes into the bag as it is (take_up): not a campfire, only taken apart where it burned, nor
+## a cross, which nobody keeps.
+static func goes_into_bag(e: Dictionary) -> bool:
+	return not e.is_empty() and not is_grave(e) and (not is_fire(e) or is_hearth(e))
+
+
 ## True for thing `id` set down facing the camera when the client names the view's turn
 ## (put_from_bag, put_at; the user, 2026-11-13): a station, a chest, furniture, a sign;
 ## not what is set into a building or against a wall by where the player stands (a door,

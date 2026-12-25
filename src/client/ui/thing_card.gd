@@ -3,9 +3,10 @@ extends "res://src/client/ui/tap_card.gd"
 ## one set down, a raft or a boat, or what lies on the ground. In its head its picture and name (with its maker's), under it how
 ## full it is, then a button across the card for everything that can be done with it (`rows`): first what a tap does
 ## (Gathering.act_of); then of a chest the bag spread over the chests near, of a fire its fuel and putting it out, of a boat
-## its cargo and taking it into the bag, of one's own post the page of its land; and last, for a thing set down, moving it in
-## the build mode, or, for one that stands only where it was built (a fence, a ladder), taking it into the bag. What the land
-## keeps from the player is not offered. A thing far off is walked up to first (Controls.do_at).
+## its cargo, of one's own post the page of its land, of a case or a trophy board taking off the insect or the fish under the
+## finger; then, for a thing set down, moving it in the build mode; and last, for all that goes there (Placed.goes_into_bag;
+## the user's ask of 2026-12-25), taking it into the bag. One's own post there frees its land, so its button asks for a second
+## press. What the land keeps from the player is not offered. A thing far off is walked up to first (Controls.do_at).
 ## It is written anew as the thing changes, and closes by itself after SHOW_TIME seconds, by its buttons, by the next tap on
 ## the world, as a mode or a window opens, or when the thing is gone.
 
@@ -14,11 +15,15 @@ const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const StationSlots := preload("res://src/client/ui/station_slots.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
+const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## Seconds the card shows, and how often the thing is looked at again, ms.
 const SHOW_TIME := 10.0
 const LOOK_EVERY := 500
+## How long a button that asks first waits for its second press, seconds.
+const ASK_WAIT := 4.0
 
 ## The thing whose card it is (Gathering.target_at), {} while closed, and its item.
 var target := {}
@@ -27,6 +32,7 @@ var _looked_at := 0
 ## What the card is made for: its buttons (the first word of each of `rows`), and whether there is a line over them.
 var _made_for := []
 var _buttons: Array[Button] = []
+var _asks := TwoTap.new(ASK_WAIT)
 
 
 ## Opens the card of `thing` over `screen_pos` (screen pixels).
@@ -34,6 +40,7 @@ func show_thing(thing: Dictionary, screen_pos: Vector2) -> void:
 	target = thing
 	_item = game.gathering.item_of(thing)
 	_made_for = []
+	_asks.disarm()
 	_write()
 	_open(screen_pos, SHOW_TIME)
 
@@ -97,7 +104,7 @@ func picture() -> Texture2D:
 
 
 ## The line under the name: how many slots of a store or a cargo are taken, how long a fire burns on, whose a boundary post
-## is; "" with nothing to say.
+## is, that a thing of snow melts and is not taken any more; "" with nothing to say.
 func facts() -> String:
 	if target.has("vessel"):
 		var store: Dictionary = game.boats.store_of(target.vessel)
@@ -111,6 +118,8 @@ func facts() -> String:
 		return "" if claim.is_empty() or land.is_own_post(e) else Lang.f("[owner_s]", [claim.get("name", "")])
 	if Placed.is_fire(e):
 		return _fire_words(e)
+	if Placed.melt_stage(e) > 0:
+		return Lang.f("[1_is_melting_it_cant_be_taken]", [Lang.t(Items.title(e.item))])
 	return _full("[taken_n_of_n]", e.items) if e.items != null and not StationSlots.is_station(e) and land.may_open(e) else ""
 
 
@@ -143,6 +152,10 @@ func rows() -> Array:
 	# A straw dummy is struck by a press of its own (Controls.tap).
 	if act[1] != "" and not (target.has("prop") and Placed.trains(target.prop) and not Placed.is_target(target.prop)):
 		var word := Lang.capital(act[1])
+		if act[1] == "[take_n2]" and target.has("prop") and not target.has("top"):
+			# A rope and a ball go into the bag by a tap; of a straw target it takes what stuck in it, the target goes by a button
+			# of its own.
+			word = Lang.t("[take_what_stuck]" if Placed.is_target(target.prop) else "[take_into_the_bag]")
 		# On a table it is done to what stands there: a candle, a jug.
 		out.append(["tap", Lang.f("%s: %s", [word, act[0]]) if act[0] != title() else word, act[2]])
 	if target.has("vessel"):
@@ -151,6 +164,9 @@ func rows() -> Array:
 		out.append(["take", "[take_the_vessel_into_the_bag]", game.others.riding_near(target.at, WorldData.CELL) == 0])
 	elif target.has("prop"):
 		_rows_of(target.prop, out)
+	elif Notes.is_note(_item):
+		# One lying there is read by a tap.
+		out.append(["take", "[take_into_the_bag]", true])
 	return out
 
 
@@ -161,8 +177,14 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 	# Not of the start's camp either, which is everyone's.
 	var builds: bool = land.may_build_on(e.cell)
 	if item.get("claims", false):
-		if land.is_own_post(e):
+		var claim: Dictionary = land.claim_of_post(e)
+		if land.own(claim):
 			out.append(["land", "[rights_and_colour]", true])
+		# A land's post is taken by its owner alone, as on that land's page, one that marks no land by whoever builds there.
+		if builds and claim.is_empty():
+			out.append(["take", "[take_into_the_bag]", true])
+		elif builds and claim.by == land.me():
+			out.append(["unclaim", "[take_the_post_frees_the_land]", true])
 		return
 	if Items.is_chest(e.item) and land.may_open(e):
 		out.append(["spread", "[spread_the_bag]", game.hud.may_spread()])
@@ -173,26 +195,27 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 			out.append(["feed", "[add_fuel]", _has_fuel(e) and item.fuel_max - e.fuel >= Placed.FUEL_ROOM])
 		if e.lit and builds:
 			out.append(["put_out", "[put_out_the_fire]", true])
-	if not builds:
-		return
-	if target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
+	if builds and target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
 		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) else "[unpin_insect_n2]"), true])
-	if Placed.movable(e):
+	if builds and Placed.movable(e):
 		out.append(["move", "[move_the_thing]", true])
-	elif Placed.is_fire(e):
-		# A campfire goes into no bag.
-		if not e.lit:
+	if not Placed.goes_into_bag(e):
+		if builds and Placed.is_fire(e) and not e.lit:
 			out.append(["apart", "[take_the_campfire_apart]", true])
-	elif not (Placed.is_rope(e) or Placed.is_ball(e) or Placed.is_grave(e)):
-		# A rope and a ball a tap takes, a cross nobody.
-		out.append(["take", "[take_into_the_bag]", true])
+	elif not (Placed.is_rope(e) or Placed.is_ball(e)) and (builds or Placed.is_note(e) and Notes.read(e.get("text", "")).by == land.me()):
+		# (A rope and a ball a tap takes; one's own note comes down wherever it hangs.) Not a hearth while it burns, nor a
+		# thing of snow that melts.
+		out.append(["take", "[take_into_the_bag]", not (Placed.is_fire(e) and e.lit) and Placed.melt_stage(e) == 0])
 
 
 # --- What its buttons do --------------------------------------------------------------------
 
 
-## Button `what` (rows) pressed. The card stays only for the fire's fuel, given a piece at a time.
+## Button `what` (rows) pressed. The card stays only for the fire's fuel, given a piece at a time, and for a second press.
 func _press(what: String) -> void:
+	if what == "unclaim" and not _asks.ask(_buttons[_made_for.find(what)]):
+		_until = maxi(_until, Time.get_ticks_msec() + int(ASK_WAIT * 1000.0))
+		return
 	var thing := target
 	var id := _item
 	if what != "feed":
@@ -216,11 +239,13 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 			game.hud.open_land(thing.prop)
 		"move":
 			game.build.arrange(thing.prop)
-		"take":
+		"take", "unclaim":
 			if thing.has("vessel"):
 				game.net.request(Protocol.VESSEL_TAKE, [thing.vessel])
+			elif thing.has("drop"):
+				game.net.request(Protocol.GATHER, [{"drop": thing.drop}])
 			else:
-				game.net.request(Protocol.PROP_TAKE, [thing.prop.cell])
+				game.net.request(Protocol.PROP_TAKE, [thing.prop.cell, id])
 		"off":
 			game.net.request(Protocol.PIN_TAP, [thing.prop.cell, thing.pin])
 		"feed", "light", "put_out":
