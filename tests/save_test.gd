@@ -3026,7 +3026,12 @@ func _album_by_hand(main: Node) -> void:
 	var hud = main.hud
 	var mine = main.host.player.album
 	var id: String = Cards.ALL[0].id
-	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	# Only what is put in here is in the album and new: the world brings cards of its own (the morning's fog, a beast that
+	# comes by), so its deeds are not looked for meanwhile.
+	main.host.session.deeds._wait = INF
+	mine.from_dict({})
+	main.character.album.from_dict({})
+	mine.add_parts(id, Cards.PARTS, 1)
 	var other: String = Cards.CATEGORIES[1]
 	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
@@ -3121,6 +3126,7 @@ func _album_by_hand(main: Node) -> void:
 	_check(mine.count(id, 0) == 1 and bag.count(CardThings.item()) == 0, "and the bag's button puts it into the album again")
 	hud.toggle_bag()
 	mine.from_dict({})
+	main.host.session.deeds._wait = 0.0
 	await _frames(2)
 
 
@@ -3132,7 +3138,7 @@ func _flies_to(show: Control, place: Rect2) -> bool:
 	show.close()
 	if not show.leaving() or hud.card_window != show:
 		return false
-	await _until(func() -> bool: return hud.card_window == null)
+	await _until(func() -> bool: return hud.card_window == null, 10000)
 	return came[0]
 
 
@@ -3146,7 +3152,7 @@ func _lies_in(show: Control, place: Rect2) -> bool:
 ## Waits till node `n` is freed; whether it is.
 func _is_freed(n: Node) -> bool:
 	var it := n.get_instance_id()
-	await _until(func() -> bool: return not is_instance_id_valid(it))
+	await _until(func() -> bool: return not is_instance_id_valid(it), 10000)
 	return not is_instance_id_valid(it)
 
 
