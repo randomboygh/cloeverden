@@ -179,6 +179,18 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			# The character's sheet is built a little a frame (FigurePreview).
 			for i in 30:
 				await process_frame
+		if shot.main_menu == "code":
+			# With `code_shown` another device's code is typed in too, and a character of before waits below.
+			_fake_code(shot.get("code_shown", false))
+			main.menu.fill_page("multi")
+			main.menu.open_code()
+			if shot.get("code_shown", false):
+				var cw: Control = main.menu.setup_screen
+				cw._reveal(true)
+				cw._field.text = CharacterCode.shown(CharacterCode.make())
+				cw._tell()
+			for i in 5:
+				await process_frame
 		if shot.main_menu == "join":
 			_fake_servers()
 			main.menu.fill_page("multi")
