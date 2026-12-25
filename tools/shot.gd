@@ -941,8 +941,8 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 			# [n]: the n-th nearest fish of a run leaps at that frame: up the fall it waits under, or out of flat water.
 			if first:
 				var life = main.session.wildlife
-				var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
-				var near: Array = life.animals.filter(func(a) -> bool: return runs.has(a.kind) and a.hop <= 0.0)
+				var brought: Dictionary = load("res://src/shared/content/phenomena.gd").BROUGHT
+				var near: Array = life.animals.filter(func(a) -> bool: return brought.has(a.kind) and a.hop <= 0.0)
 				near.sort_custom(func(a, b) -> bool:
 					return a.pos.distance_squared_to(main.player.position) < b.pos.distance_squared_to(main.player.position))
 				if int(act[3]) < near.size():
@@ -953,15 +953,15 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 					else:
 						life._spring(a, a.course, 0.0)
 		"spear":
-			# [dx, dz]: the nearest fish of a run (Phenomena.RUNS) swims to that many cells off the player, and the leister in the hand
+			# [dx, dz]: the nearest fish of a run (Phenomena.BROUGHT) swims to that many cells off the player, and the leister in the hand
 			# is thrust at the first in reach, a thrust at a time through those frames, till one is taken.
 			if first:
 				_speared = false
 			if _speared:
 				return
 			var hp = main.host.player
-			var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
-			var near: Array = main.session.wildlife.animals.filter(func(a) -> bool: return runs.has(a.kind))
+			var brought: Dictionary = load("res://src/shared/content/phenomena.gd").BROUGHT
+			var near: Array = main.session.wildlife.animals.filter(func(a) -> bool: return brought.has(a.kind))
 			near.sort_custom(func(a, b) -> bool: return a.pos.distance_squared_to(hp.position) < b.pos.distance_squared_to(hp.position))
 			if act.size() > 4 and not near.is_empty() and near[0].lift <= 0.0:
 				near[0].think = 1.0
