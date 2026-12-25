@@ -27,6 +27,7 @@ const WORLD := "res://shaders/world.gdshader"
 const FLOOR_SHADE := "res://shaders/floor_shade.gdshader"
 const GRASS := "res://shaders/grass.gdshader"
 const WATER := "res://shaders/water.gdshader"
+const FOUND := "res://shaders/found_glow.gdshader"
 const TRODDEN := "res://shaders/trample.gdshaderinc"
 
 
@@ -58,6 +59,7 @@ func run() -> void:
 	_pair(land, "CONTOUR_DOWN", VoxelContour.DOWN, "a strip's way down")
 	_pair(land, "CONTOUR_LOOKS", VoxelContour.LOOKS, "the first bit of the views a strip is shown in")
 	_pair(land, "CONTOUR_STEPPED", VoxelContour.STEPPED, "a strip over another a step out")
+	_found_glow(land)
 	_pair(land, "SHADE_SHAPE", ChunkMesher.SHADE_SHAPE, "the bits of a contact shadow's shape")
 	# The shade of what is set down falls off as the walls' own, so that a chest's and a wall's meet without a seam.
 	var laid := FileAccess.get_file_as_string(FLOOR_SHADE)
@@ -115,6 +117,22 @@ func _marks(common: String, land: String) -> void:
 	_pair(land, "BOARD_ROWS", VoxelBoards.FIRST_ROWS, "the rows a board is told by")
 	_pair(land, "THING_NUMBER", 1.0 / Props.WEAR_SCALE, "how a thing's age is told by its scale")
 	_pair(land, "WEAR_STEPS", WorldData.WEAR_STEPS, "the steps a thing wears in")
+
+
+## The glow round a storage found (FoundGlow, found_glow.gdshader) goes out of the thing by the strips of its contour, as
+## the ground's shader takes them (`land`).
+func _found_glow(land: String) -> void:
+	var glow := FileAccess.get_file_as_string(FOUND)
+	_pair(glow, "CONTOUR_DOWN", VoxelContour.DOWN, "a strip's way down in the glow")
+	_pair(glow, "CONTOUR_LOOKS", VoxelContour.LOOKS, "the first bit of the views in the glow")
+	_pair(glow, "CONTOUR_STEPPED", VoxelContour.STEPPED, "a strip over another in the glow")
+	var way := "vec2 contour_way("
+	_check(_body(glow, way) != "" and _body(glow, way) == _body(land, way), "the glow goes out of a thing the way its contour does")
+	var from := glow.find("	int word")
+	var lines := Array(glow.substr(from, glow.find("	// COLOR.g 1") - from).split("\n", false))
+	var theirs := land.replace("!IN_SHADOW_PASS && ", "")
+	var apart := lines.filter(func(line: String) -> bool: return not theirs.contains(line.strip_edges()))
+	_check(lines.size() > 12 and apart.is_empty(), "and is shown where its contour is: %s" % [apart])
 
 
 ## The text of the function of `code` whose head begins with `head`, up to its first empty line.

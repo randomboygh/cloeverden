@@ -45,6 +45,7 @@ const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const MarkerWalk := preload("res://src/client/input/marker_walk.gd")
 const WeaponAim := preload("res://src/client/input/weapon_aim.gd")
 const FishAim := preload("res://src/client/input/fish_aim.gd")
+const WorkLock := preload("res://src/client/input/work_lock.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -64,6 +65,10 @@ const TREE_DOWN := 0.35
 const STAND_ON := 0.75
 ## How often the ground under a finger held after such a tap is looked at again, seconds (follow).
 const FOLLOW_EVERY := 0.2
+## How many of the hands' last works are kept (last_works).
+const WORKS_KEPT := 8
+## The keys or the stick let go this long ago still count as pushing (steered), ms.
+const STEERED_MS := 150
 
 var game
 var touch := false
@@ -145,6 +150,15 @@ var gestures: CameraGestures
 var aim: WeaponAim
 ## The fish a leister in the hand would be thrust at, outlined (FishAim).
 var fish_aim: FishAim
+## The lock on the action button: the work it was at goes on by itself (WorkLock).
+var work_lock: WorkLock
+## What the hands did last, newest first, WORKS_KEPT of it: {"at" (world units), "stuff" (the material struck), "by" (the
+## thing in the hand), "ms"}; and how many works they have done: one asked for that does not count was done in vain
+## (WorkLock).
+var last_works: Array[Dictionary] = []
+var works := 0
+## When the keys or the stick last pushed the body, ms (steered).
+var _steered_ms := -100000
 ## The interface gave a control the keys while it had the press being handled: set between
 ## `input` (before the interface) and `unhandled_input` (after it), see unhandled_input.
 var _gui_took_keys := false
@@ -159,6 +173,7 @@ func _init(g) -> void:
 	tap_walk = MarkerWalk.new(g)
 	aim = WeaponAim.new(g)
 	fish_aim = FishAim.new(g)
+	work_lock = WorkLock.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -285,6 +300,8 @@ func unhandled_input(event: InputEvent) -> void:
 				game.hud.toggle_bag()
 			"tool":
 				cycle_tool()
+			"work_lock":
+				work_lock.toggle()
 			"leave_mode":
 				mode().leave()
 			"build_turn":
@@ -625,6 +642,8 @@ func _work_again(hand: int, cell: Vector3i) -> void:
 ## played, unless the hands still wait for the last one.
 func _gather(target: Dictionary) -> void:
 	if cooldown <= 0.0 and game.gathering.gather(target):
+		if target.has("bush") or target.has("tree"):
+			_worked(target.at, Mat.LEAVES)
 		cooldown = _hasted(tool_record().swing)
 		game.player.work("", cooldown, target.at)
 		if target.has("bush") or target.has("tree"):
@@ -682,6 +701,8 @@ func update(delta: float) -> void:
 	if not acts():
 		_hold_off = false
 	var act_down: bool = acts() and not _hold_off
+	if work_lock.on and not covered and stroke.is_empty() and thing_press.is_empty():
+		act_down = work_lock.step(act_down, delta)
 	aim.update(act_down and not covered)
 	fish_aim.update(delta)
 	if _thing_stroke(stroke):
@@ -715,7 +736,7 @@ func update(delta: float) -> void:
 			mode().toggle_auto()
 		_action_was = down
 		held_on = down
-	elif not covered and act_down and game.crew != null and game.crew.offered():
+	elif not covered and act_down and not work_lock.on and game.crew != null and game.crew.offered():
 		# The action button joins the work near or leaves it (Crew), once a press.
 		game.crew.press()
 		_hold_off = true
@@ -1001,6 +1022,8 @@ func brush_record() -> Dictionary:
 ## front of the player now (WorldActions.front_kind: drink at the water, gather berries
 ## with a torch in hand, dig once all round is gathered), else what the hand's tool is for.
 func action_name() -> String:
+	if work_lock.on:
+		return "[stop]"
 	if game.build.on:
 		if game.build.auto:
 			return "[stop]"
@@ -1180,6 +1203,19 @@ func hold_off_action() -> void:
 	_hold_off = true
 
 
+## Whether the player's own keys or stick push the body now.
+func steered() -> bool:
+	return Time.get_ticks_msec() - _steered_ms < STEERED_MS
+
+
+## The hands struck bits of `stuff` off at `at` (world units; last_works).
+func _worked(at: Vector3, stuff: int) -> void:
+	last_works.push_front({"at": at, "stuff": stuff, "by": held(), "ms": Time.get_ticks_msec()})
+	if last_works.size() > WORKS_KEPT:
+		last_works.pop_back()
+	works += 1
+
+
 ## A text field has the keys, the chat's, a sign's or a search over a window's list: they do not walk, jump or work.
 ## (Hud.typing is of the first two alone: the others are told by it that someone writes, PresenceWatch.)
 func _typing() -> bool:
@@ -1211,6 +1247,7 @@ func read_move() -> Vector2:
 	v += bench_move
 	# The keys and the stick stop a walk to a tap (TapWalk); without them it walks.
 	if v != Vector2.ZERO:
+		_steered_ms = Time.get_ticks_msec()
 		follow = {}
 		if tap_walk.walking():
 			tap_walk.stop()
@@ -1642,6 +1679,8 @@ func _did(done: Variant, drawn := false) -> bool:
 			# Gone already: the blow killed it, and its body falls as the blow lands.
 			game.creatures.felled(int(done.animal), lands, game.player.position)
 	if done.has("work"):
+		if done.at.is_finite():
+			_worked(done.at, int(done.stuff))
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)

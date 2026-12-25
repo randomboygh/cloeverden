@@ -383,7 +383,7 @@ func cards_top(from: float, to: float) -> float:
 ## The parts of the interface that stand over the game now: a mark at the screen's edge keeps off them (SackMarks).
 func standing_parts() -> Array[Control]:
 	var out: Array[Control] = []
-	for c: Control in [vitals, quick, pinned, walk_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
+	for c: Control in [vitals, quick, pinned, walk_panel, work_panel, next_step, top_row, minimap, level_shown(), cross_shown(),
 			photo_side, _shown_bar(), _bag_meter, clock_panel, stick, action_button, _jump]:
 		if c != null and c.is_visible_in_tree():
 			out.append(c)
@@ -1019,10 +1019,12 @@ func _tint_action() -> void:
 		box.content_margin_right = 4
 
 
-## Whether the action button stays pressed down: the fishing line is in the water, or
-## the build or the farming mode works.
+## Whether the action button stays pressed down: the fishing line is in the water, the build or the farming mode works, or
+## the button is locked (WorkLock).
 func _action_latched() -> bool:
-	return game.character.line_cast() or game.build.auto or game.farm.auto or game.crew != null and game.crew.helping != 0
+	var lock = game.controls.work_lock
+	return game.character.line_cast() or game.build.auto or game.farm.auto or game.crew != null and game.crew.helping != 0 \
+		or lock.on
 
 
 ## The hands and the hotbar anew: a step «hotbar» of a tap timed (PerfPanel.step_in).

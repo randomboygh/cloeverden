@@ -20,6 +20,8 @@ const MapShare := preload("res://src/client/ui/map_share.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/walk_panel.gd")
+const LockMark := preload("res://src/client/ui/lock_mark.gd")
+const WorkPanel := preload("res://src/client/ui/work_panel.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
 const BookHint := preload("res://src/client/ui/book_hint.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
@@ -117,6 +119,7 @@ var vitals: VitalsPanel
 var pinned: PinnedRecipe
 ## The walk to a marker far off, under the state (WalkPanel, MarkerWalk).
 var walk_panel: WalkPanel
+var work_panel: WorkPanel
 ## The newcomer's next step in the first game day, under the state (NextStep).
 var next_step: NextStep
 ## The quiet line of the article needed now, over the hotbar (BookHint).
@@ -132,6 +135,8 @@ const METER_HEIGHT := 18
 ## The red frame and the numbers over the player when the body is hurt, healed or fed.
 var feedback: BodyFeedback
 var bag: InventoryWindow
+## What the chests round the player hold, on pins over them, and where what the search in the bag looks for is (ChestMarks).
+var chest_marks: Control
 ## The chat on a server (hidden in single player), and its button.
 var chat: ChatBox
 ## The window of a sign tapped (SignWindow), of a canvas (PaintWindow), of a bookcase (BookshelfWindow) or of
@@ -245,6 +250,8 @@ var _bar_sep: Control
 var hotbar_strip
 var stick
 var action_button: Button
+## The lock on it: its work goes on by itself (WorkLock).
+var lock_mark: LockMark
 var _jump: Button
 var _keys: PanelContainer
 var _tip: PanelContainer

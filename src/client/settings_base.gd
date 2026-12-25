@@ -194,6 +194,9 @@ const DEFAULTS := {
 	# A tap beyond the reach on a tree, a bush, a thing or a cell walks the body there and does what the tap
 	# does (TapWalk; backlog 2м item 7, on by default).
 	"tap_walk": true,
+	# The action button held and pulled down is locked, and the work it was at goes on by itself: tree after tree,
+	# ore level by level, bush after bush (WorkLock).
+	"work_lock": true,
 	# Left alone, the buttons fade after 30 s (1), and the always-on screen comes after a minute (2)
 	# (HudFade; backlog 2м item 8, off by default).
 	"fade_hud": 0,

@@ -28,16 +28,21 @@ const ROOM := 2
 const TICK_SIDE := 1
 const TICK_TOP := 2
 
-## The headings shown: type -> {"line" (HeadStrip), "gap" the room over it, "stores" the storages under it, "take" its
-## button (null for a type that gives nothing)}.
+## The headings shown: type -> {"line" (HeadStrip), "gap" the room over it, "stores" the storages under it, "shown" those
+## of them a search shows (all with none), "take" its button (null for a type that gives nothing)}.
 var heads := {}
-## Whether the player may take things out of a storage (InventoryWindow._may_take).
+## Whether the player may take things out of a storage (InventoryWindow._may_take), and whether it holds what is searched
+## for in the bag (_found; none given: any does).
 var may_take := Callable()
+var found := Callable()
 var _game
 var _own: FoldStrip
 var _ways := {}
 ## The folded types shown till the window shuts (`show_type`).
 var _peeked := {}
+## Whether something is searched for in the bag (`refresh`), and the types folded (false) by a tap since (`search_anew`).
+var _searching := false
+var _turned := {}
 
 
 ## `own`: the strip over the bag's own slots, which gets the ways.
@@ -75,7 +80,7 @@ func make(stores: Array) -> void:
 		line.turned.connect(_turn.bind(type))
 		var gap := Control.new()
 		gap.custom_minimum_size.y = ROOM
-		heads[type] = {"line": line, "gap": gap, "stores": by_type[type], "take": null}
+		heads[type] = {"line": line, "gap": gap, "stores": by_type[type], "shown": by_type[type], "take": null}
 		if type in StoreTypes.GIVING:
 			heads[type].take = line.add_button("from_chest_all", "[take_what_is_ready]", _take.bind(type))
 
@@ -86,14 +91,21 @@ func over(e: Dictionary) -> Array:
 	return [h.gap, h.line] if not h.is_empty() and is_same(h.stores[0], e) else []
 
 
-## Whether the heading of type `type` shows, and with it the way to it at the end of the bag's strip.
+## Whether the heading of type `type` shows, and with it the way to it at the end of the bag's strip: not while a search
+## shows none of its storages.
 func head_shows(type: String) -> bool:
-	return heads.has(type)
+	return heads.has(type) and not heads[type].shown.is_empty()
 
 
-## Whether storage `e` shows, not folded with its type; a search (`searching`) looks into every one.
+## Whether storage `e` shows, not folded with its type; a search (`searching`) looks into the folded types too and shows
+## the storages that hold what it looks for.
 func shows(e: Dictionary, searching: bool) -> bool:
-	return searching or is_open(StoreTypes.of(e))
+	var type := StoreTypes.of(e)
+	return _turned.get(type, true) and _is_found(e) if searching else is_open(type)
+
+
+func _is_found(e: Dictionary) -> bool:
+	return not found.is_valid() or found.call(e)
 
 
 func is_open(type: String) -> bool:
@@ -103,21 +115,24 @@ func is_open(type: String) -> bool:
 ## The headings and the ways as the storages are now; `picture` gives the picture of a storage (UiStyle.icon), `lit` is the
 ## one the window's buttons work with ({} for none): folded, its picture is lit in place of its strip.
 func refresh(searching: bool, picture: Callable, lit: Dictionary) -> void:
+	_searching = searching
+	for h: Dictionary in heads.values():
+		h.shown = h.stores.filter(_is_found) if searching else h.stores
 	for type: String in _ways:
 		_own.show_button(_ways[type], head_shows(type))
 	for type: String in heads:
 		var h: Dictionary = heads[type]
 		h.gap.visible = head_shows(type)
 		h.line.visible = h.gap.visible
-		var on := searching or is_open(type)
+		var on: bool = _turned.get(type, true) if searching else is_open(type)
 		var done := 0
 		var pictures := {}
-		for e: Dictionary in h.stores:
+		for e: Dictionary in h.shown:
 			done += ready_in(e).size()
 			var icon: String = picture.call(e)
 			pictures[icon] = e == lit or pictures.get(icon, false)
 		h.line.show_open(on)
-		h.line.tell(str(h.stores.size()))
+		h.line.tell(str(h.shown.size()))
 		h.line.show_folded({} if on else pictures)
 		h.line.show_done(done)
 		if h.take != null:
@@ -141,6 +156,11 @@ func show_type(type: String) -> void:
 	_peeked[type] = true
 
 
+## Something else is searched for in the bag, or nothing any more: what a tap folded meanwhile is as it was.
+func search_anew() -> void:
+	_turned.clear()
+
+
 ## The window shut: the types folded are folded again, and that there are types is no news any more.
 func forget() -> void:
 	_peeked.clear()
@@ -149,15 +169,19 @@ func forget() -> void:
 
 
 func _turn(on: bool, type: String) -> void:
-	_peeked.erase(type)
-	_game.settings.set_folded(type, not on)
+	if _searching:
+		_turned[type] = on
+	else:
+		_peeked.erase(type)
+		_game.settings.set_folded(type, not on)
 	turned.emit()
 
 
 func _lead(type: String) -> void:
+	_turned.erase(type)
 	show_type(type)
 	led.emit(type)
 
 
 func _take(type: String) -> void:
-	taken.emit(heads[type].stores)
+	taken.emit(heads[type].shown)
