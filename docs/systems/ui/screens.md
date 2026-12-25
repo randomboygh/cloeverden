@@ -46,13 +46,13 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   «Multiplayer», «Editors», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
   newer build is out whose changes were not looked at, `_update_dot`, `Updates.unseen`, shot `ui-main-menu-update`),
   after a crash «Send a report» ([../logs.md](../logs.md)), «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
-  Create a server — PC only, on a phone a touch explains; on a server first «Back to the server»,
+  Create a server — PC only, on a phone a touch explains, «Character code»; on a server first «Back to the server»,
   «Disconnect»; while one's own server runs, «Single player», «Join» and «Disconnect» are closed: other
   bundles would load under the server), «Editors» (every editor of the game, below); the buttons that open a page have
   the kit's arrow, `Kit.leads`; the pale word at a button's right end, what it waits for or where it works, goes under the
   name where the two have no room on a line; `main.restart()` reloads the scene; the world of a server one has
   joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — the row of the server in the address field (a tap
-  goes to it), `character_page.gd`, the name, opened first while no name is kept, Enter in the name goes on to «Server»; «Server» — address, under it what that server tells of itself
+  goes to it), `character_page.gd`, the name, under it «Character code» («Have a character already? Enter the code» on a device that has none), opened first while no name is kept, Enter in the name goes on to «Server»; «Server» — address, under it what that server tells of itself
   (`ServerAbout`), password, the servers of the home network and the recent ones from
   `src/client/net/server_list.gd` with their PvP and a newcomer's protection in each row (`ServerRow`; what is asked and
   when: [server-facts.md](../network/server-facts.md)), each group under a section strip with an icon (`Kit.section`); in
@@ -138,6 +138,17 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   opens with its record. «Back» changes nothing. Upright a card's figure stands over its words, on a wide screen beside them.
   A world asked for in the menu's own scene asks once the rest of the game is loaded. A folder that came from another device
   may hold somebody else's character: the note says so.
+- «Character code» (`code_window.gd`, `CodeWindow`; decision 245, [../network/identity.md](../network/identity.md)): from
+  «Multiplayer», from «Character» of «Join» and from the card that reminds of it. Two halves, one over the other upright, side
+  by side where the window is double. «Your code»: dots until «Show», hidden again each time the window opens and as the
+  game is left for another app; «Copy» without showing it (`Clipboard`: on a phone's browser the next tap copies); «Change
+  the code» in two taps, the first tells what comes of it; the servers that have not met the player by it yet
+  (`PlayerCode.not_met`). «A code of another device»: the line over the field says how many symbols are left, which one is no
+  symbol of a code, that the check is wrong, or that the code is this device's or one given up; «Play this character» goes on
+  as it, and the characters set aside stand below with «Bring back». Neither can be done while the player is on a server.
+  Save_test `_character_code`, shots of it are in the library only: the tools' settings have no code to show.
+- «Two characters» (`file_character.gd`, `FileCharacter`): a file of saves brought another character than the one who plays
+  here on servers ([../saving.md](../saving.md)): asked before the game starts again, with no way round it.
 - What a window shows of a character without its world is `saved_character.gd` (`SavedCharacter`: the figure dressed by the
   record, the rows): «Who goes on?», «Load a game» and «Character» of «Create a server», which shows the character the chosen
   world keeps for the host and what it has in place of the looks (`CharacterPage.show_saved`), or that the game will ask. The

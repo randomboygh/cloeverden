@@ -54,6 +54,7 @@ const MARKS := {
 	"book/album": ["new", "2026-12-22"],
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
+	"code": ["new", "2026-12-23"],
 	"bag/lock": ["changed", "2026-12-22"],
 	"bag/manual": ["changed", "2026-12-22"],
 	"bag/order": ["changed", "2026-12-25"],
