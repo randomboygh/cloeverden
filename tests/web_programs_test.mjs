@@ -238,6 +238,19 @@ const waits = (page) => page.log.filter((line) => line.includes('WAITS'));
     'the pass before the picture leaves the colour out');
 }
 
+// The curves of the tonemappers the game does not use are not built, put off or not.
+{
+  const page = open();
+  const text = 'vec3 c = vec3(1.0);\n#ifdef APPLY_TONEMAPPING\nc = apply_tonemapping(c, 1.0);\n#endif';
+  const defines = '#define BASE_PASS\n#define APPLY_TONEMAPPING\n#define USE_RADIANCE';
+  const now = make(page, 'now', { defines, text });
+  page.ahead.on = true;
+  const late = make(page, 'late', { defines, text });
+  finish(page);
+  check([now, late].every((prog) => prog.shaders.every((sh) => !sh.text.includes('#define APPLY_TONEMAPPING')
+    && sh.text.includes('#define BASE_PASS\n#define USE_RADIANCE\n'))), 'no program holds the curves of the tonemappers the game does not use');
+}
+
 // Drawn with in play before it is built, a program is waited for, as every one is without this.
 {
   const page = open({ turns: 100 });
