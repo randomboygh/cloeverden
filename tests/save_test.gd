@@ -2803,6 +2803,7 @@ func _chest_by_touch(main: Node) -> void:
 		_check(false, "the chest set down to be tapped is in the client's copy")
 		return
 	await _pin_over_chest(main, e)
+	await _search_lights(main, e)
 	var view = main.view
 	var at: Vector2 = view.container.global_position + view.image_of(main.placed.center(e)) * view.view_scale
 	_check(is_same(main.gathering.target_at(at).get("prop"), e), "a finger on the chest's place points at the chest")
@@ -2874,6 +2875,59 @@ func _pin_over_chest(main: Node, e: Dictionary) -> void:
 	held.take_all()
 	await _until(gone)
 	_check(gone.call(), "emptied, the chest loses its pin")
+
+
+## The search in the bag lights up, in the world, the storages that hold what it looks for (StoreSeek, decision 236): chest
+## `e` has a pin with how much is in it and a glow, and in the bag's list the storages found show alone. With the bag shut
+## it glows on for a while and opens with the same search; a storage that holds none of it opens with none.
+func _search_lights(main: Node, e: Dictionary) -> void:
+	var bag = main.hud.bag
+	var marks = main.hud.chest_marks
+	var near := Vector3i(e.cell.x, e.cell.y, e.cell.z + (2 if main.player.position.z < main.placed.center(e).z else -2))
+	var other: Dictionary = main.session.placed.put("tools:chest", near, {"turn": 0})
+	var held = main.session.placed.at(e.cell).items
+	held.add("resources:log", 3)
+	# Words of its name's key ([resources.items.log]), which no other thing has.
+	var typed := "items LOG"
+	main.hud.toggle_bag()
+	await _until(func() -> bool: return bag.chests.any(func(c: Dictionary) -> bool: return c.cell == near) and not e.items.is_empty())
+	var strip := func(cell: Vector3i) -> Dictionary:
+		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.cell == cell)]
+	bag.look_for(typed)
+	var lit := func() -> bool: return marks.glow != null and marks.glow.has(e.cell) and marks._pins.get(e.cell, {}).get("alpha", 0.0) >= 1.0
+	await _until(lit)
+	_check(lit.call() and marks._pins[e.cell].many == 3 and marks.glow._shown > 0.0 and not marks.glow.has(near),
+		"a search in the bag lights the chest that holds it, not the one beside it")
+	_check(strip.call(e.cell).line.visible and strip.call(e.cell).grid.visible and not strip.call(near).line.visible and bag.chest_entry == e,
+		"the bag's list shows it alone, and the buttons put things into it")
+	_check(bag._grid.visible == (main.character.inventory.slots.any(func(s: Variant) -> bool: return s != null and bag._seek.finds(s[0]))),
+		"the bag's own slots are folded while none of it is there")
+	main.hud.toggle_bag()
+	await _frames(4)
+	_check(not bag.visible and bag._search.text == "" and lit.call(), "the bag shut empties its search, and the chest glows on")
+	main.hud.open_prop(e)
+	await _frames(4)
+	_check(bag.visible and bag._search.text == typed and bag._search.open and strip.call(e.cell).grid.visible and not strip.call(near).line.visible,
+		"opened, it opens with the same search: «%s»" % bag._search.text)
+	main.hud.open_prop(main.placed.at(near))
+	await _frames(4)
+	_check(bag._search.text == "" and strip.call(near).line.visible, "a chest that holds none of it ends the search")
+	main.hud.toggle_bag()
+	main.hud.toggle_bag()
+	bag.look_for(typed)
+	await _until(lit)
+	main.hud.toggle_bag()
+	await _frames(2)
+	marks.seek._until = 1
+	await _until(func() -> bool: return marks.glow._all.is_empty())
+	_check(marks.glow._all.is_empty() and not marks.seek.on() and marks.sought_in(e) == "", "after a while it is over")
+	main.hud.open_prop(e)
+	await _frames(4)
+	_check(bag.visible and bag._search.text == "" and strip.call(near).line.visible, "and the chest opens with no search")
+	main.hud.toggle_bag()
+	held.take_all()
+	main.session.placed.take_away(other)
+	await _until(func() -> bool: return main.placed.at(near).is_empty())
 
 
 ## Every window keeps where its lists were scrolled while another stands over it or in its place,

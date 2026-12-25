@@ -101,7 +101,7 @@ func step(delta: float, on: bool) -> void:
 		_breath = 0.0
 	_shown = move_toward(_shown, 1.0 if on else 0.0, delta * FADE)
 	if _shown <= 0.0:
-		if not _all.is_empty():
+		if not _all.is_empty() or not _meshes.is_empty():
 			_clear()
 		return
 	_breath = fmod(_breath + delta, BREATH)

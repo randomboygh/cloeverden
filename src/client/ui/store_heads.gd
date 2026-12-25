@@ -178,6 +178,7 @@ func _turn(on: bool, type: String) -> void:
 
 
 func _lead(type: String) -> void:
+	_turned.erase(type)
 	show_type(type)
 	led.emit(type)
 

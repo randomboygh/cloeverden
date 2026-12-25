@@ -1086,6 +1086,11 @@ func _test_client_land() -> void:
 	land.game.team.view = {"members": [[7], [8]]}
 	_check(land.may_open(chest), "but a teammate's is")
 	land.game.team.view = {}
+	# A box for travellers is anyone's (Placed.may_open), a boat's cargo goes by the land the boat lies at (ActionsBoat.cargo).
+	_check(land.may_open(land.game.placed.put("tools:travel_box", Vector3i(10, 7, 10), {"turn": 0, "by": 7})), "a box for travellers is anyone's to open")
+	land.game.boats = {"vessels": {3: {"at": Vector3(10.5, 5.2, 11.0) * WorldData.CELL}, 4: {"at": Vector3(20.5, 5.2, 11.0) * WorldData.CELL}}}
+	var cargo := [3, 4].map(func(id: int) -> bool: return land.may_open({"item": "tools:boat", "cell": "boat %d" % id, "vessel": id}))
+	_check(cargo == [false, true], "a boat's cargo there is its owner's, off it anyone's: %s" % [cargo])
 	land.game.link.welcome = {"id": 7}
 	_check(land.may_open(chest), "and its owner's")
 	_check(land.may_build_on(canvas.cell) and land.may_build_on(Vector3i(20, 5, 20)), "but its owner's, and free land is anyone's")
@@ -1117,6 +1122,8 @@ class _Game:
 	var team := _Team.new()
 	var rules := Rules.new()
 	var placed = null
+	## What Boats knows of the vessels: where each is.
+	var boats := {}
 
 
 class _Team:
