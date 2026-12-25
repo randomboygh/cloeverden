@@ -56,6 +56,10 @@ const OLD_MATERIALS: PackedStringArray = ["core:air", "core:grass", "core:dirt",
 ## The key of world.json a world's own number is under (id_of), and its length.
 const ID := "id"
 const ID_LENGTH := 32
+## The most a chunk's record unpacks to when its file is somebody else's (chunk_of), as a server's (RemoteGen.CHUNK_MOST), and
+## the pieces the engine packs a file in.
+const CHUNK_MOST := 8 << 20
+const BLOCK := 4096
 ## Where the worlds are kept (tests keep theirs apart).
 static var root := "user://saves"
 
@@ -326,6 +330,30 @@ func read_chunk(key: Vector2i) -> Dictionary:
 	if f == null:
 		return {}
 	var d: Variant = f.get_var()
+	return d if d is Dictionary else {}
+
+
+## The record in `bytes`, a chunk's file (write_chunk) somebody else gave, {} when it is none. The engine makes the room such a
+## file names before it reads on, so what the file says of its sizes is weighed here first.
+static func chunk_of(bytes: PackedByteArray) -> Dictionary:
+	if bytes.size() < 20 or bytes.slice(0, 4).get_string_from_ascii() != "GCPF" or bytes.decode_u32(4) != FileAccess.COMPRESSION_ZSTD \
+			or bytes.decode_u32(8) != BLOCK or bytes.decode_u32(12) > CHUNK_MOST:
+		return {}
+	var size := bytes.decode_u32(12)
+	var blocks := size / BLOCK + 1
+	var at := 16 + blocks * 4
+	var raw := PackedByteArray()
+	for i in blocks if at <= bytes.size() else 0:
+		var packed := bytes.decode_u32(16 + i * 4)
+		var holds := mini(BLOCK, size - i * BLOCK)
+		if packed > bytes.size() - at:
+			return {}
+		if holds > 0:
+			raw.append_array(bytes.slice(at, at + packed).decompress(holds, FileAccess.COMPRESSION_ZSTD))
+		at += packed
+	if raw.size() != size or size < 8 or raw.decode_u32(0) != size - 4:
+		return {}
+	var d: Variant = bytes_to_var(raw.slice(4))
 	return d if d is Dictionary else {}
 
 

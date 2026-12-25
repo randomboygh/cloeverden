@@ -54,6 +54,7 @@ func run() -> void:
 	_test_in_place()
 	_test_refused()
 	_test_left_out()
+	_test_chunks()
 	_test_mods()
 	_test_map()
 	WorldStore.erase_dir(TOP)
@@ -75,14 +76,37 @@ func _dir() -> String:
 func _world(files: Dictionary) -> void:
 	WorldStore.erase_dir(_dir())
 	for f: String in files:
-		_write_file(_dir() + "/" + f, files[f] if files[f] is String else JSON.stringify(files[f]))
+		if files[f] is PackedByteArray:
+			DirAccess.make_dir_recursive_absolute((_dir() + "/" + f).get_base_dir())
+			SavesFile._write(_dir() + "/" + f, files[f])
+		else:
+			_write_file(_dir() + "/" + f, files[f] if files[f] is String else JSON.stringify(files[f]))
 
 
 func _meta(more := {}) -> Dictionary:
 	return {"format": WorldStore.FORMAT, "content": WorldStore.CONTENT, "seed": SEED, "settings": WorldStore.settings_of({}),
-		"mods": ["core"], WorldStore.ID: ID, "saved": "2026-12-20T10:00:00", "played": 3600.0, "sky": {"day": 40}, "own": 1,
+		"mods": ["core"], "materials": ["core:air", "core:stone"], WorldStore.ID: ID, "saved": "2026-12-20T10:00:00", "played": 3600.0, "sky": {"day": 40}, "own": 1,
 		"next_player": 4, "placed": [{"item": "tools:chest", "cell": [1, 2, 3], "by": 1}, {"item": "tools:chest", "cell": [5, 2, 3], "by": 2},
 		{"item": "tools:chest", "cell": [9, 2, 3], "by": 0}]}.merged(more, true)
+
+
+## The file of chunk x, z as the game writes one, of two levels: the lower stone, the upper air.
+func _chunk(x: int, z: int, more := {}) -> PackedByteArray:
+	var cells := PackedByteArray()
+	cells.resize(512)
+	for i in 256:
+		cells[i] = 1
+	var d := {"key": Vector2i(x, z), "levels": 2, "cells": cells, "natural": cells, "shapes": cells, "trees": [], "planted": [[1, 2, 0, 3]], "order": 0}
+	for name: String in ["air", "water", "leaf", "logs", "wild", "sloped", "corner"]:
+		d[name] = PackedInt64Array()
+		d[name].resize(256)
+	d.air.fill(2)
+	var path := TOP + "/chunk.bin"
+	DirAccess.make_dir_recursive_absolute(TOP)
+	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	f.store_var(d.merged(more, true))
+	f.close()
+	return FileAccess.get_file_as_bytes(path)
 
 
 func _record(branches: int, id: int, more := {}) -> Dictionary:
@@ -115,7 +139,7 @@ func _full(more := {}) -> Dictionary:
 		OwnPlayer.FILE: _record(7, 1, {"key": ME, "name": "Ann", "saved": "2026-12-20T10:00:00", "markers": {"list": ["the notes of another world"]}}),
 		_file(FRIEND): _record(5, 2, {"name": "Bob", "saved": "2026-12-19T10:00:00"}),
 		_file(GUEST): _record(3, 3, {"name": "Eve", "saved": "2026-12-18T10:00:00"}),
-		OwnPlayer.file_of("aside_1"): _record(1, 1), "chunks/0_0.bin": "a chunk", "chunks/-3_12.bin": "another", "chunks/1_1.bin.tmp": "half",
+		OwnPlayer.file_of("aside_1"): _record(1, 1), "chunks/0_0.bin": _chunk(0, 0), "chunks/-3_12.bin": _chunk(-3, 12), "chunks/1_1.bin.tmp": "half",
 		"map/0_0.bin": "the giver's map", "map/marks.json": {"saved": 1.0}, "player.code": "ABCD-EFGH-JKLM-NPQR", "server.cfg": "the password"}
 
 
@@ -233,7 +257,7 @@ func _test_taken() -> void:
 	var access := _read(WorldStore.ACCESS)
 	_check(access.banned_keys.has(GUEST) and not access.has("owners") and not access.has("hosts") and not access.has("cheaters"),
 		"nobody rules there but who makes the server: %s" % [access.keys()])
-	_check(FileAccess.get_file_as_string(_dir() + "/chunks/-3_12.bin") == "another" and not DirAccess.dir_exists_absolute(_dir() + "/map"),
+	_check(FileAccess.get_file_as_bytes(_dir() + "/chunks/-3_12.bin") == _chunk(-3, 12) and not DirAccess.dir_exists_absolute(_dir() + "/map"),
 		"the land came, no map of the giver's")
 	var listed := WorldStore.list_worlds()
 	_check(listed.size() == 1 and listed[0].day == 40 and listed[0].id == ID and not listed[0].handed, "it is among the worlds here: %s" % [listed])
@@ -376,7 +400,7 @@ func _test_left_out() -> void:
 		"world/chunks/a_b.bin", "world/chunks/0_0.bin.tmp", "world/chunks/00_1.bin", "world/chunks/x/0_0.bin", "user/player.key", "user/saves/current.json",
 		"content/core/data/items.yaml", "content/../x.yaml", "content/mine/data/items.yaml", "x.txt"]
 	_zip([["world/world.json", JSON.stringify(_meta({"own": 3}))], ["world/access.json", JSON.stringify({"owners": {ME: "Eve"}, "owner_named": true,
-		"hosts": [], "banned_keys": [], "banned_names": ["bob"], "listed_only": "yes"})], ["world/chunks/0_0.bin", "a chunk"]]
+		"hosts": [], "banned_keys": [], "banned_names": ["bob"], "listed_only": "yes"})], ["world/chunks/0_0.bin", _chunk(0, 0)]]
 		+ bad.map(func(n: String) -> Array: return [n, "evil"]))
 	var job := _take([FRIEND])
 	var here := []
@@ -400,6 +424,46 @@ func _test_left_out() -> void:
 	var none := Inventory.new()
 	none.from_dict({"slots": 5})
 	_check(bag.count("resources:branch") == 2 and none.count("resources:branch") == 0, "a bag broken by hand is read as far as it can be")
+
+
+## The land in a file made by hand: a chunk the game would never be done with, or that asks for all the memory there is, is
+## left out, and the rest of the world comes.
+func _test_chunks() -> void:
+	_device("g")
+	var good := _chunk(4, 4)
+	var said := func(at: int, number: int) -> PackedByteArray:
+		var bytes := good.duplicate()
+		bytes.encode_u32(at, number)
+		return bytes
+	var cells := PackedByteArray()
+	cells.resize(512)
+	cells[300] = 2
+	var high := PackedInt64Array()
+	high.resize(256)
+	high[9] = 4
+	var bad := {"no file of a chunk": "a chunk".to_utf8_buffer(), "none at all": PackedByteArray(), "cut short": good.slice(0, good.size() / 2),
+		"the ground of another place": _chunk(4, 5), "a material there is none of": _chunk(4, 4, {"cells": cells}),
+		"cells of no level": _chunk(4, 4, {"cells": cells.slice(0, 40)}), "a level over the top": _chunk(4, 4, {"wild": high}),
+		"no levels": _chunk(4, 4, {"levels": 0}), "a level that is none": _chunk(4, 4, {"levels": true}), "a tree that is none": _chunk(4, 4, {"planted": [null]}),
+		"trees that are none": _chunk(4, 4, {"planted": 1e300}), "the size of all memory": said.call(12, 0xffffffff), "pieces of a byte": said.call(8, 1),
+		"pieces of all memory": said.call(8, 0xffffffff), "none of any size": said.call(8, 0), "a piece longer than the file": said.call(16, 0xfffffff0),
+		"packed in another way": said.call(4, 0)}
+	var taken := []
+	for why: String in bad:
+		_zip([["world/world.json", JSON.stringify(_meta())], ["world/chunks/4_4.bin", bad[why]], ["world/chunks/0_0.bin", _chunk(0, 0)]])
+		WorldStore.erase_dir(_dir())
+		var job := _take([ME])
+		if job.out.error != "" or job.out.skipped != 1 or WorldStore.new(_dir()).chunk_count() != 1:
+			taken.append(why)
+	_check(taken.is_empty(), "of a chunk made by hand nothing comes, of the rest all: %s" % [taken])
+	# The number of a material is looked for in the order the chunk was written in (Numbering).
+	var orders := {"numberings": [{"materials": ["core:air", "core:stone"]}, {"materials": ["core:air", "core:stone", "core:dirt"]}]}
+	_zip([["world/world.json", JSON.stringify(_meta(orders))], ["world/chunks/4_4.bin", _chunk(4, 4, {"cells": cells, "order": 1})],
+		["world/chunks/5_4.bin", _chunk(5, 4, {"cells": cells})]])
+	var job := _take([ME])
+	var store := WorldStore.new(_dir())
+	_check(job.out.skipped == 1 and store.has_chunk(Vector2i(4, 4)) and not store.has_chunk(Vector2i(5, 4)) and store.read_chunk(Vector2i(4, 4)).cells == cells,
+		"each chunk by the materials it was written with: %s" % job.out)
 
 
 ## The mods of the world that the game has not come with it, whole; the game's own are never written over.
@@ -448,7 +512,7 @@ func _test_map() -> void:
 	PlayerKey.prepare()
 	var who := Seal.name_of(Seal.public_of(PlayerKey.mine()))
 	var kept := "%s/%s/map/" % [MapKeeper.root, WorldStore.map_name(ID, who)]
-	_zip([["world/world.json", JSON.stringify(_meta())], ["world/chunks/0_0.bin", "a chunk"]])
+	_zip([["world/world.json", JSON.stringify(_meta())], ["world/chunks/0_0.bin", _chunk(0, 0)]])
 	_take([FRIEND])
 	_check(not DirAccess.dir_exists_absolute(_dir() + "/map"), "no map where the player has none of it")
 	_write_file(kept + "0_0.bin", "of the server")

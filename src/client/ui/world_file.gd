@@ -31,7 +31,6 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
-const MapKeeper := preload("res://src/client/map_keeper.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
 
@@ -39,6 +38,7 @@ const KIND := SavesFile.ONE_WORLD
 const FORMAT := 1
 ## The world's folder in the zip, and that of the mods that come with it.
 const WORLD := "world/"
+const CHUNKS := WORLD + "chunks/"
 const MODS := "content/"
 ## What makes a folder a mod: written last of its files, so one that came in part is none and comes again.
 const MOD := "/mod.yaml"
@@ -53,6 +53,8 @@ const WORLD_MAX := 64 << 20
 const ACCESS_MAX := 4 << 20
 const PLAYER_MAX := 4 << 20
 const CHUNK_MAX := 4 << 20
+## The columns of a chunk (WorldData.LAYER).
+const COLUMNS := 256
 const FILES_MAX := 65000
 ## Characters read to be shown (people), at most, and the letters of a name.
 const SHOWN := 64
@@ -355,6 +357,36 @@ static func _is_chunk(file: String) -> bool:
 	return file.ends_with(".bin") and at.size() == 2 and str(at[0].to_int()) == at[0] and str(at[1].to_int()) == at[1]
 
 
+## Whether `bytes`, the file `file` of a chunk, hold one the game can lay out at that place: a number no material has, a level over
+## the world's top or no tree among those it planted would hold it there for good. A chunk left out is made as it was at first.
+func _chunk_fits(file: String, bytes: PackedByteArray) -> bool:
+	var d := WorldStore.chunk_of(bytes)
+	var at := file.trim_suffix(".bin").split("_")
+	if not d.get("key") is Vector2i or d.key != Vector2i(at[0].to_int(), at[1].to_int()) or not d.get("levels") is int \
+			or d.levels < 1 or d.levels > 62:
+		return false
+	for name: String in ["cells", "natural", "shapes"]:
+		if not d.get(name) is PackedByteArray or d[name].size() != COLUMNS * d.levels:
+			return false
+	for name: String in ["air", "water", "leaf", "logs", "wild", "sloped", "corner"]:
+		if not d.get(name) is PackedInt64Array or d[name].size() != COLUMNS:
+			return false
+		for levels: int in d[name]:
+			if levels >> d.levels != 0:
+				return false
+	var planted: Variant = d.get("planted", [])
+	return Array(d.cells).max() < _materials(d.get("order", 0)) and planted is Array and planted.all(func(t: Variant) -> bool: return t is Array)
+
+
+## How many materials the cells of a chunk are numbered in that names `order` of the world's `numberings` (Numbering.of_world).
+func _materials(order: Variant) -> int:
+	var orders: Variant = _meta.get("numberings")
+	if not orders is Array or orders.is_empty():
+		return WorldStore.materials_of(_meta).size()
+	var of: Variant = orders[order if order is int and order >= 0 and order < orders.size() else 0]
+	return of.materials.size() if of is Dictionary and of.get("materials") is Array else 0
+
+
 ## Does the next files for at most `budget_ms`; true once all are done: then the zip is packed, or the world stands in its
 ## place (`out.error` says when it does not).
 func step(budget_ms: int) -> bool:
@@ -368,7 +400,9 @@ func step(budget_ms: int) -> bool:
 			_count(not (bytes.is_empty() and f[1] is String and FileAccess.get_open_error() != OK) and _put(f[0], bytes))
 		else:
 			var is_mod: bool = f[0].begins_with(MODS)
-			var ok := (not is_mod or ModFiles.may_be(bytes, f[0].get_extension())) and SavesFile._write(f[1], bytes)
+			var fits: bool = ModFiles.may_be(bytes, f[0].get_extension()) if is_mod \
+				else not f[0].begins_with(CHUNKS) or _chunk_fits(f[0].get_file(), bytes)
+			var ok := fits and SavesFile._write(f[1], bytes)
 			_count(ok)
 			if is_mod and ok:
 				out.mods += 1
@@ -443,9 +477,10 @@ func _bring_map() -> void:
 	if not world.here.is_empty() and not other():
 		places.append(_dir + "/map")
 	if PlayerKey.known() != null:
-		places.append("%s/%s/map" % [MapKeeper.root, WorldStore.map_name(world.id, Seal.name_of(Seal.public_of(PlayerKey.known())))])
+		places.append("%s/%s/map" % [WorldStore.root.get_base_dir().path_join(SavesFile.MAPS),
+			WorldStore.map_name(world.id, Seal.name_of(Seal.public_of(PlayerKey.known())))])
 	for at: String in places:
-		var said: Variant = WorldStore.read_json_at(at + "/" + MapKeeper.MARKS.get_file()).get("saved", 0.0)
+		var said: Variant = WorldStore.read_json_at(at + "/" + SavesFile.MAP_SAVED.get_file()).get("saved", 0.0)
 		if DirAccess.dir_exists_absolute(at) and (said is float or said is int) and float(said) > latest:
 			from = at
 			latest = float(said)
