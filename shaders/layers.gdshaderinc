@@ -2,7 +2,7 @@
 // player's room it leaves whole (layer_keeps_thing, layer_keeps_light): which cells round the player are solid
 // (solid_map). Split off common.gdshaderinc (REND-7) so a shader that draws neither does not
 // pay for the sampler (MAX_SAMPLERS in tools/lint.py): include it after common.gdshaderinc.
-// layer_hides, layer_alpha and cut_hides stay there.
+// layer_alpha and cut_hides stay there.
 
 // The cells round the player that are solid (see SolidMap): one texel per column of a
 // SolidMap.SIZE square from solid_origin.xz, 32 bits for the levels from solid_origin.y,
