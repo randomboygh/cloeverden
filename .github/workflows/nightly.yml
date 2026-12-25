@@ -6,7 +6,7 @@ name: Nightly
 # minutes, on a script error, a crash or a game that stops answering. The run's summary has the table and the
 # curves, the artifact `long-session` every minute's row, the game's console and a picture of the end.
 # Beside it, on main's newest commit, hands at random on the game's screen (tests/hands_test.gd, the job `hands`), for what
-# no test has thought of: red on a script's error, which is a crash without a word in a build for players.
+# no test has thought of: red on a script's error, which is often a crash without a word in a build for players.
 # Who sees red: the author of the commit played, by the job `tell`, and the weekly performance check, which reads the
 # week's runs.
 # The first build of main to go to the site after 03:43 in Moscow starts it (the last step of `deploy`, build.yml).
@@ -135,6 +135,6 @@ jobs:
         run: |
           body=
           [ "$LONG" = failure ] && body="The nightly half hour of the game on this build is red. What grew is told in [the run]($RUN)."
-          [ "$HANDS" = failure ] && body="$body"$'\n\n'"The night's hands at random met a script's error, a crash in a build for players, maybe an old one. The acts before it are told in [the run]($RUN)."
+          [ "$HANDS" = failure ] && body="$body"$'\n\n'"The night's hands at random met a script's error, often a crash in a build for players, maybe an old one. The acts before it are told in [the run]($RUN)."
           [ -n "$body" ] || body="[The nightly run]($RUN) of this build is red."
           gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$SHA/comments" --silent -f body="$body"

@@ -18,6 +18,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Keys := preload("res://src/client/input/keys.gd")
+const ApartServer := preload("res://src/client/net/apart_server.gd")
 const ROOT := "user://test_saves/hands"
 ## A phone held sideways.
 const SCREEN := Vector2i(2244, 1080)
@@ -97,7 +98,15 @@ func _run() -> void:
 		checks += 1
 		_tell()
 	_sum_up()
+	_stop_server()
 	_finish("hands (%s)" % part)
+
+
+## A server they started from the menu is a process of its own, which goes on when the game is closed.
+func _stop_server() -> void:
+	var apart: Node = ApartServer.one
+	if apart != null and apart.pid > 0 and OS.is_process_running(apart.pid):
+		OS.kill(apart.pid)
 
 
 ## The demo world: a town with every station and store, a player who knows everything and has every card.

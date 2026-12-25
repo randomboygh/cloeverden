@@ -42,8 +42,8 @@ an entry is `[ms from the start, level, category, text, detail]`.
   while the game runs in front: found at the next start, that run crashed (`LastLog.crashed`); what it told last is at the
   end of the engine's log of it. It also holds the last six presses and lifts of a finger or the mouse (`LastLog.pressed`,
   `LastLog.presses` of the run before), each written before it does its work and named as a freeze's `tap` is (the
-  button's key or its class, nothing a player wrote): a script's error in a build for players ends the game with no word
-  in any log, and the button is all there is to go by.
+  button's key or its class, nothing a player wrote): a script's call on nothing in a build for players ends the game with
+  no word in any log, and the button is all there is to go by.
   A browser keeps no such log, and what kills a page there leaves no word: its part of the code (`LastLog.PAGE`,
   `window.cloeverden_last`) keeps in `localStorage` that the page is in front (`cloeverden_running`, taken away as it is
   hidden, left or closed), the journal's first line and its last 40 (`cloeverden_lines`, by `line_sink`), the presses

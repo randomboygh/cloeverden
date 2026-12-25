@@ -92,8 +92,8 @@ headless Chrome (`tools/long_session.mjs`):
   reads the week's runs. It blocks nothing.
 - **Hands at random.** The job `hands` beside it plays main's newest commit without a screen, five minutes in the demo
   world and five from the main menu on (`tests/hands_test.gd`, `hands_world` and `hands_menu` of `tests/run_all.sh`), with
-  that night's number as its seed: every button, list, key and window by chance. Red on a script's error, which is a
-  crash with no word in any log in a build for players: such a one took the game off a phone's screen in 0.6.1767, and
+  that night's number as its seed: every button, list, key and window by chance. Red on a script's error, which is often
+  a crash with no word in any log in a build for players: such a one took the game off a phone's screen in 0.6.1767, and
   on that version these hands met it in three runs of five, two or three minutes in. Its log is the artifact
   `logs-hands` (30 days); red is told the same way. Not among the checks of a pull request: what it finds is seldom of
   that request, and the next seed finds another.
