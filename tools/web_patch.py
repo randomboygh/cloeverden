@@ -135,8 +135,9 @@ binds one of them twice before the menu without drawing with it.)
 Those the game does draw with are 60 and more, 16 s of a phone's graphics process (Adreno 840, 2026-12-23), and it
 waited for each before the world showed or, the night's, in play. Behind the loading screen the same script has them
 built while the world is made: the engine goes on at once, and what it would ask and set of such a program is kept till
-the program is there (web_programs.js tells how; `ShaderQueue` asks for them). `?nostub` in the address turns both off,
-`?noahead` the second.
+the program is there (web_programs.js tells how; `ShaderQueue` asks for them). Their texts stay in the browser's store
+(web_texts.js), and the page of the next start has them built before the engine is there. `?nostub` in the address turns
+all of it off, `?noahead` all but the first.
 """
 
 import sys
@@ -410,9 +411,9 @@ IDB_SYNC_DIRTY = (
     "else if(populate&&dirty){mount.cloeverden_dirty=new Set()}callback(err)})})})},")
 
 
-# The page's part in what shader programs the browser builds and when (see above, and the file), before the engine's script.
+# The page's part in what shader programs the browser builds and when (see above, and the files), before the engine's script.
 HEAD = "\t</head>"
-PROGRAMS = "<script>%s</script>\n" % Path(__file__).with_name("web_programs.js").read_text()
+PROGRAMS = "".join("<script>%s</script>\n" % Path(__file__).with_name(name).read_text() for name in ("web_texts.js", "web_programs.js"))
 
 # The engine's own calls where the page puts a program off (web_programs.js, Late): where its uniforms are is not known
 # yet, so the engine is given numbers of the page's own, and what it sets of them is kept.
@@ -423,6 +424,12 @@ SET_LATE = SET + "var late=GLctx.currentProgram;if(late&&late.cloeverden_late){l
 SETS = "var _glUniform1iv=(location,count,value)=>{"
 SETS_LATE = SETS + ("var late=GLctx.currentProgram;if(late&&late.cloeverden_late){"
     "if(count){late.cloeverden_late.set(location,HEAP32.slice(value>>2,(value>>2)+count))}return}")
+# The engine's number of a program it is about to link goes to the one the page built with the same texts, if it did.
+LINK = "var _glLinkProgram=program=>{program=GL.programs[program];"
+LINK_TWIN = ("var _glLinkProgram=program=>{var id=program;program=GL.programs[id];"
+    "var twin=window.cloeverden_ahead&&window.cloeverden_ahead.twin(program);if(twin){twin.name=id;"
+    "twin.maxUniformLength=twin.maxAttributeLength=twin.maxUniformBlockNameLength=0;twin.uniformIdCounter=1;"
+    "GL.programs[id]=program=twin}")
 # The engine's loop goes by a timer while the browser builds programs ahead (web_programs.js, loop).
 LOOP = "requestAnimationFrame(func){if(typeof requestAnimationFrame==\"function\"){"
 LOOP_AHEAD = ("requestAnimationFrame(func){if(window.cloeverden_ahead&&window.cloeverden_ahead.loop(func)){return}"
@@ -507,6 +514,7 @@ def main() -> None:
     patch(out / "index.js", UNIFORM, UNIFORM_LATE, "the uniforms of a program put off numbered by the page")
     patch(out / "index.js", SET, SET_LATE, "a value set of a program put off kept")
     patch(out / "index.js", SETS, SETS_LATE, "values set of a program put off kept")
+    patch(out / "index.js", LINK, LINK_TWIN, "a program the page built with the same texts is the engine's")
     patch(out / "index.js", LOOP, LOOP_AHEAD, "the engine's loop by a timer while programs are built ahead")
     patch(out / "index.js", WASM, WASM_SHOWN, "the engine's memory shown to the page")
     patch(out / "index.js", FENCE, FENCE_REUSED, "a GL fence takes the number of one gone")

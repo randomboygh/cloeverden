@@ -120,7 +120,8 @@ const SCRIPT := """
 			if (build) {
 				ctx = this;
 				build_ms += t;
-				if (link) {
+				// One the page had built before the engine asked for it (tools/web_programs.js) is not built now.
+				if (link && !a.cloeverden_twin) {
 					programs++;
 					if (started && late.length < 8) late.push(describe(this, a));
 				}

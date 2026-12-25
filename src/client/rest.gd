@@ -13,6 +13,9 @@ extends RefCounted
 ## has the engine read that one, and all it read stays as long as ours is there: some 70 MB in a browser, let go of when a
 ## world needs the room (let_go).
 ## A game run from its folder has no list: there the rest comes in GROUPS and only when asked for.
+##
+## The browser builds the last start's shaders meanwhile (tools/web_programs.js): behind the menu gently, by how long it is
+## let be (Calm.patience), behind the loading screen as many as it takes.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Calm := preload("res://src/client/common/calm.gd")
@@ -30,6 +33,8 @@ const MAIN := "res://scenes/main.tscn"
 ## Microseconds a frame of the menu gives this, and one of the loading screen: a script or a step at least. Where drawing
 ## that screen is slow (a browser without a video card) it gives four times what the drawing took, up to HURRY_MOST_US.
 const BEHIND_US := 8000
+## One of the menu that the browser will not show, as a phone's builds a shader meanwhile (the page's `unseen`).
+const UNSEEN_US := 40000
 const HURRY_US := 100000
 const HURRY_MOST_US := 500000
 ## The menu is in use this long after a tap, a key or the pointer moved (msec): what a frame took is followed by twice as
@@ -58,6 +63,10 @@ var main: Node = null
 var built := false
 ## What all of it took so far, in microseconds, the waits left out.
 var took_us := 0
+## The page's part in the shaders (window.cloeverden_ahead), null off the web, and the ms it was last told one may take: -1
+## for as many as it takes, -2 before it was told anything.
+var page = JavaScriptBridge.get_interface("cloeverden_ahead") if OS.has_feature("web") else null
+var _may_take := -2
 ## The menu's own scene, null once Main has the menu.
 var _start: Node
 var _free_at := 0
@@ -97,6 +106,15 @@ static func by_one() -> bool:
 ## A frame of the menu with nothing asked for: a script or a step, several where they are small, none while something is
 ## pressed.
 func behind() -> void:
+	var takes := Calm.patience(_calm())
+	if page != null and takes != _may_take:
+		_may_take = takes
+		page.behind(takes, true)
+	var unseen: bool = page != null and page.unseen
+	if unseen:
+		# Drawn, it would only lengthen what the browser's graphics process has to do.
+		RenderingServer.render_loop_enabled = false
+		(Engine.get_main_loop() as SceneTree).process_frame.connect(RenderingServer.set_render_loop_enabled.bind(true), CONNECT_ONE_SHOT)
 	if not by_one() or built and (_start != null or not left()):
 		return
 	var from := Time.get_ticks_usec()
@@ -105,13 +123,16 @@ func behind() -> void:
 	if done():
 		let_go()
 		return
-	_go(BEHIND_US)
+	_go(UNSEEN_US if unseen else BEHIND_US)
 	var now := Time.get_ticks_usec()
 	_free_at = now + 2 * (now - from)
 
 
 ## A frame of the loading screen.
 func hurry() -> void:
+	if page != null and _may_take != -1:
+		_may_take = -1
+		page.begin()
 	var drawn := Time.get_ticks_usec() - _hurried_at if _hurried_at > 0 else 0
 	_go(clampi(4 * drawn, HURRY_US, HURRY_MOST_US))
 	_hurried_at = Time.get_ticks_usec()
@@ -119,7 +140,11 @@ func hurry() -> void:
 
 ## Whether the menu is in use (CALM_MS).
 func in_use() -> bool:
-	return Calm.ms((_start if _start != null else main).get_viewport()) < CALM_MS
+	return _calm() < CALM_MS
+
+
+func _calm() -> int:
+	return Calm.ms((_start if _start != null else main).get_viewport())
 
 
 ## How far it has gone, 0 to 1 once Main is made.

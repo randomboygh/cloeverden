@@ -123,7 +123,8 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
 - `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
 - `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
-  making of the world begins and built beside it (the page's part: `tools/web_programs.js`); `world_ahead.gd` — the materials
+  making of the world begins and built beside it (the page's part: `tools/web_programs.js`; `tools/web_texts.js` keeps
+  them for the next start, whose page builds them before the engine is there); `world_ahead.gd` — the materials
   and, in the browser, the shaders they bring made behind the main menu; `shader_entries.gd` — the entries without programs laid into
   the engine's shader cache on a PC, so that a first start builds only the programs drawn with ([pitfalls.md](pitfalls.md);
   their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/leftovers.gd`;
