@@ -168,8 +168,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   the storage: the interface's icon (`UiStyle.has_icon`) named by its `prop` (a cupboard, a hive,
   a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
   a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it (`_folded`, while the
-  game runs; the bag's own slots have such a strip too once a storage is under them; a search looks into the folded
-  parts, and the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
+  game runs; the bag's own slots have such a strip too once a storage is under them; a search opens the folded
+  parts and shows only the storages that hold what it looks for, which glow in the world meanwhile, see «What is searched
+  for in the bag, in the world» below; the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
   ask, 2026-12-22): its recipes (a station that works by itself), sort it, put into it what the switch «into storage»
   below says, take everything out of it, take it into the bag; what works by itself, catches or is of the yard has no
   «sort» (`StoreTypes.GIVING`: there is nothing to put in order).
@@ -622,13 +623,36 @@ its slots (`most_in`: in as many slots, what there are more of) and a tip on the
   (`ChunkStreamer.covered`: under a roof, behind a hill; above the level cut), nor in the first-person view.
 - Drawn on the screen, so it stands upright at any turn of the camera, in whole screen pixels, as wide as a chest. A plate
   that would cover another stands higher or aside on a longer stem (`_spread`, `PLACES`).
-- It asks nothing of the server: what the chests near hold is told already (the event `chest`), and the pin changes with
+- It asks nothing of the server: what the storages near hold is told already (the event `chest`), and the pin changes with
   it. To spare a phone's frame the chests are looked for every `LOOK_MSEC`, `LOOKS` of those found are looked into a frame,
   whether one is in sight (the dear part) is asked as the view turns or after `SIGHT_MSEC`, and nothing is drawn anew while
   nothing moved.
 
 Tested in `chest_marks_test.gd` and `save_test.gd` (`_pin_over_chest`); review shots `chest-pins`, `chest-pins-bag`; the
 benchmark's case «novelties, day: pins over the chests» (`Hud.hold_pins`: a pin over every thing of the place).
+
+**What is searched for in the bag, in the world** (decision 236, backlog 2у item 6; the user's picks of 2026-12-25): while
+something is typed into the bag's «Search», every storage on the screen that holds it glows and has a pin of its own, the
+other pins gone (`StoreSeek`, `store_seek.gd`: what is looked for and for how long; `ChestMarks` finds and tells).
+- Any storage the player may open counts, not only the ordinary chests: a kiln, a barrel, a campfire, a boat's cargo, also
+  farther than the bag's 12 cells. The kind of things chosen over the bag narrows it. The pin is amber, with the thing found
+  that takes most slots there and how many of it there are.
+- The glow (`FoundGlow`, [shadows-shaders.md](../rendering/shadows-shaders.md)) is a soft light on the picture that begins
+  outside the thing's dark contour and breathes slowly.
+- A storage of the player's own or their team's (`Land.mine`) is told of through walls and floors too: a paler glow and
+  pin, with an arrow up or down for one `FLOOR` cells or more over or under the player's feet. Another's, or nobody's, only
+  in sight.
+- With the bag shut it goes on for `LASTS` (10 s; not under another window, as the pins), and as long as the player walks by
+  themselves to one of the storages found (`TapWalk`). One of them tapped meanwhile opens with the same search
+  (`HudMenus.open_prop`, `open_store`, `ChestMarks.sought_in`, `InventoryWindow.look_for`); any other opens with none.
+- In the bag's list only the storages that hold it show, and of the headings only those over them, with their count and
+  their button; the bag's own slots are folded while none of it is there (`InventoryWindow._follow_search`). The buttons
+  put things into the nearest of those shown. What was found stays till the words change, so nothing goes from under the
+  finger as things are taken out.
+
+Tested in `chest_marks_test.gd`, `store_types_test.gd` and `save_test.gd` (`_search_lights`); review shots `chest-search`,
+`chest-search-list`, `chest-search-walls`; the benchmark's case «novelties, day: storages found glow» (`Hud.hold_pins` with
+`glow`: round every thing of the place).
 
 **The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
 button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:

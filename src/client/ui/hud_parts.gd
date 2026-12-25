@@ -135,6 +135,8 @@ const METER_HEIGHT := 18
 ## The red frame and the numbers over the player when the body is hurt, healed or fed.
 var feedback: BodyFeedback
 var bag: InventoryWindow
+## What the chests round the player hold, on pins over them, and where what the search in the bag looks for is (ChestMarks).
+var chest_marks: Control
 ## The chat on a server (hidden in single player), and its button.
 var chat: ChatBox
 ## The window of a sign tapped (SignWindow), of a canvas (PaintWindow), of a bookcase (BookshelfWindow) or of

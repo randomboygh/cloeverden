@@ -41,7 +41,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `settle` | the land round the view built at once before the picture and the frames |
 | `track` N | the camera N cells off the player the way they walk (east when they do not; less than 0 behind them): the player stands on one spot of the picture as they go, the same in every scene, so the walk goes on across the cuts |
 | `drift` [from, to, seconds] | as `track`, but on the teaser's clock (`walk_clock` at the clip's first frame): from `from` cells at the teaser's start to `to` at `seconds`, so the camera overtakes the walker over the whole teaser (on the right at the start, on the left at the end) and they stand on the same spot at each cut |
-| `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, `track` off the player halfway; the camera is at its start for `run_up` frames (45) before the first, so the shadows and the land have caught up |
+| `pan` [x, z] or N | the camera glides that many cells (x east, z south), or N cells the way the player walks, over the frames, `track` off the player halfway ([x, z, east, south]: those cells off them halfway); the camera is at its start for `run_up` frames (45) before the first, so the shadows and the land have caught up |
 | `ease` N, `stop` N | the glide (or a turn, `spin_step`) slows from frame `ease` to a stop at frame `stop` (the last when left out), and stays (the closing scene, under the end card) |
 | `tall` {keys} | keys that replace the shot's own in a picture taller than wide (the 9:16 render): the view is narrower (1080×1920 at `pixel_scale` 4 is ×7, 56 px a cell, some 19 cells across against 48), so `drift`, the boat's glide and the spring's deer are set for it apart |
 | `shadows_all` | «high» shadows: the plants cast theirs too (`shadow_quality` 0–4 names any step of «Shadow quality») |
@@ -127,13 +127,13 @@ Shot keys the weekly shots added:
 | `redye` [[frame, dx, dz, dye], ...] | the thing set down nearest that many cells off the player dyed at that frame as a vat near dyes it (Placed.dye) |
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
 | `clear_glass` | no flakes and no frost over the screen, however hard the frost (as the photo mode clears it) |
-| `garden` {fence, wicket, open, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown |
+| `garden` {fence, wicket, open, yard, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown; with `yard` true what stands inside the fence (a house) stays |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
 | `clear_leaves` true or [x0, z0, x1, z1] | with `clear_trees`: the cells of leaves left in its box (or this one) taken away |
 | `remesh` | every chunk round the view built again from what the world holds after the staging |
 | `giants` [[x, z], ...] | with `ripe_beds`: the four ripe beds from that cell grown into their crop's giant by the rules |
 | `drops` [[item, x, z], ...] | things lying on the ground that many cells off the player (an item id alone: in a row before them) |
-| `away` [[why, ago, [x, z], gear, looks, name, state, facing], ...] | with `team` "away": the others where it says, dressed, in looks of their own, sitting (`state` "sit") or standing, not looking at the game for `why` ("menu", "typing", "hidden", "idle"; "" looks) since `ago` seconds |
+| `away` [[why, ago, [x, z], gear, looks, name, state, facing, hands, dyes, line], ...] | with `team` "away": the others where it says, dressed, in looks of their own, sitting (`state` "sit") or standing, not looking at the game for `why` ("menu", "typing", "hidden", "idle"; "" looks) since `ago` seconds, `hands` [right, left] in them, the clothes of `dyes` {slot: dye} dyed, a rod's `line` in the water that many cells off the player |
 | `crew` {..., "fell", "name", "dress"} | the crew's lead named and dressed ([gear, looks]) fells the tree after `fell` swings, away from him (the logs with it) |
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
@@ -149,6 +149,9 @@ Shot keys the weekly shots added:
 | `note_on_tree` [by, author, words, up] | a note hung on the south side of the nearest trunk (`up` cells higher), the player set three cells south of it |
 | `frames_only` [frame, ...] | a look at a clip's staging: only these of its frames are drawn and saved (`shot.gd --look`: a clip whole but quick, nothing drawn till its first picture) |
 | `wear` [[item, dye], ...] | a garment dyed as at a vat |
+| `day_lapse` [from, to, first, last] | the day goes by through the clip: the sun's time (as `time`) from `from` to `to` between those frames, eased in and out, the shadows (`sun_steps` 0: without the game's steps) and the light's colour with it, the faces lit as halfway (else all the flat ground steps to the next band of light in one frame); a hoarfrost pinned by `hoar` melts as the morning takes it |
+| `on_ice` [[x, z], ...] | the player stands on a lake's ice, open holes cut in it that many cells off them (`[]`: none); with `at` on the lake and its ice's level `y` |
+| `acts` "gesture" [name, who] | a gesture ("sit", a cold's "sneeze"...) made through those frames by the player, or by the one of number `who` of `away` |
 
 A journey video (`weekly/2026-12-19-world.json`) ends on a map: `python3 tools/promo/world_map.py <date> <frames dir>`
 after `shoot` draws the json's `map` scene, the land from above (`tools/map.gd`) with the way from `home` through every

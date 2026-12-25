@@ -44,6 +44,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
+const FoundGlow := preload("res://src/client/view/found_glow.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
@@ -428,6 +429,13 @@ func _build(early := false) -> void:
 		line.material_override = line_mat
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		kinds[_key(line)] = line
+	# The glow round the storages that hold what the search in the bag looks for (FoundGlow), there only with one.
+	var glow := MultiMeshInstance3D.new()
+	glow.multimesh = FoundGlow.rings_of(face_mesh())
+	glow.material_override = FoundGlow.glow_material()
+	glow.layers = PixelView.LAYER_UNLIT
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kinds["found glow"] = glow
 	# The names over the others and the letters "z" over a sleeper, shown only later.
 	var label := Label3D.new()
 	label.font = UiStyle.font()

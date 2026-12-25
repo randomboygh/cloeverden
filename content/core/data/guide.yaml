@@ -710,6 +710,8 @@
       item: tools:chest
     - description: "[core.tips.search]"
       icon: next_down
+    - description: "[core.tips.search_lights]"
+      item: tools:barrel
     - description: "[core.tips.no_pickup]"
       icon: no_pickup
     - description: "[core.tips.simple]"

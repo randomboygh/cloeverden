@@ -4054,6 +4054,7 @@
 "[core.tips.spread]": "The switch “Into storage” in the bag can spread everything over the chests near: to the same things, to things of the same kind or into the nearest."
 "[core.tips.chest_pins]": "A pin over a chest shows what it holds most of: open the bag or stand near the chest for a couple of seconds."
 "[core.tips.search]": "Pull down the list in the bag, in crafting or in the knowledge book: a search opens above it."
+"[core.tips.search_lights]": "Search for a thing in the bag, and the storages that hold it light up in the world. Tap one, and it opens with the same search."
 "[core.tips.no_pickup]": "You need not gather the earth and stone of a pit: pick them in the bag and set their mark to “not picked up”."
 "[core.tips.simple]": "Simple mode in the game's settings turns on every automatic action at once."
 "[core.tips.hand_side]": "In the interface settings the buttons move for the left hand, and the stick can come under your finger."

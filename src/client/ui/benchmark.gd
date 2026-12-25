@@ -912,6 +912,9 @@ func _apply(c: Dictionary) -> bool:
 		# in silence.
 		_card = CardViewer.new(Cards.ALL[0].id, Cards.GRADES.size() - 1, 1 if c.get("made", false) else 0)
 		game.hud.add_child(_card)
+	if c.get("glow", false):
+		# The glow of the storages a search finds (FoundGlow) round every thing of the place, their pins over them.
+		game.hud.hold_pins(true, true)
 	if c.get("pins", false):
 		# The pins over the chests (ChestMarks) over every thing of the place.
 		game.hud.hold_pins(true)
@@ -1105,7 +1108,7 @@ func _undo(c: Dictionary) -> void:
 	if _card != null:
 		_card.close(true)
 		_card = null
-	if c.get("pins", false):
+	if c.get("pins", false) or c.get("glow", false):
 		game.hud.hold_pins(false)
 	if c.get("lock", false):
 		game.hud.hold_lock(false)

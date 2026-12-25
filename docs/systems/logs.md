@@ -268,7 +268,7 @@ together now). The runs:
   (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
   their taps in the grade) and with the things drawn without their contour («Object outlines» off: what the case gains
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
-  `Land.take_start`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
+  `Land.take_start`) and with the glow round the storages a search finds, their pins over them (case key `glow`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
   every pixel) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,
   `Hud.hold_pins`), with the lock drawn shut on the action button and a quarry's edge on the ground (case key `lock`, `Hud.hold_lock`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
   `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then

@@ -699,6 +699,8 @@ func _settle(shot: Dictionary) -> void:
 		added_fires.append_array(_place_ice_holes())
 	if shot.get("by_hole", false):
 		_by_open_hole()
+	if shot.has("on_ice"):
+		_on_ice(shot.on_ice)
 	if shot.has("thin_ice"):
 		_to_thin_ice(shot.thin_ice == "broken", int(shot.get("ice_deep", 0)))
 		if shot.get("ice_from") is Array:
@@ -817,7 +819,9 @@ func _settle(shot: Dictionary) -> void:
 				"text": places.Picture.made(Placed.taken_down_as(put[0])) if str(more.get("text", "")) == "made" else str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
 					return Books.make("tools:book", b[0], _number(0), "Randomboy", b[1], "", "") if b.size() < 3 else Books.make_parts("tools:book",
 						b[0], _number(b[2][0][0]), b[2][0][1], b[1], (b[2] as Array).map(func(q: Array) -> Dictionary: return {"by": _number(q[0]), "author": q[1], "text": q[2]}), "")),
-				"guest": int(more.get("guest", 0)), "mark": str(more.get("mark", ""))})
+				"guest": int(more.get("guest", 0)), "mark": str(more.get("mark", "")),
+				# {mine}: set down by the player.
+				"by": main.land.me() if more.get("mine", false) else 0})
 			# {water}: what a rain catcher holds, a share of its most.
 			if more.has("water") and Placed.is_catcher(e):
 				e.water = float(more.water) * Items.get_item(put[0]).get("rain_water", 0.0)
@@ -1306,8 +1310,9 @@ func _garden(g: Dictionary) -> void:
 	if not g.has("fence"):
 		return
 	var f: Array = g.fence
-	# Nothing standing up out of the ground inside the fence (a rock's pillar would rise among the beds).
-	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
+	# Nothing standing up out of the ground inside the fence (a rock's pillar would rise among the beds), but round a
+	# house (`yard`): its walls and roof stay.
+	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1) if not g.get("yard", false) else []:
 		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
 			for y in range(c.y, mini(c.y + 10, w.size_y)):
 				if w.get_cell(x, y, z) != Mat.AIR:
