@@ -1015,28 +1015,28 @@ vec3 snow_color(vec2 wt, vec2 spots, vec2 eye, bool shines, out float gleam) {
 	bool pale = false;
 	float arms = 0.0;
 	gleam = 0.0;
+	float turn = atan(view_up.x, view_up.y) * 2.5;
+	// What the numbers of the pale specks are told from those of the glints by, and the point and the pace they go by.
+	vec3 seeds = vec3(101.0, 113.0, 127.0);
+	vec2 seed = vec2(37.0, 139.0);
+	vec2 from = player_pos.xz;
+	float pace = GLINT_PACE * 0.5;
 	for (int k = 0; k < 6; k++) {
-		vec2 at = wt + edge_out((k + 2) & 3) * (k < 2 ? 0.0 : 1.0);
-		vec3 seeds = k == 0 ? vec3(101.0, 113.0, 127.0) : vec3(11.0, 29.0, 67.0);
+		vec2 at = k < 2 ? wt : wt + edge_out((k + 2) & 3);
 		// Three random numbers of the texel say when it flares and by which way of the camera, and one more of it and of that
 		// time whether it does.
-		vec3 dice = vec3(0.0);
-		float t = 0.0;
-		float n = 0.0;
-		for (int i = 0; i < 4; i++) {
-			n = hash12(at + (i < 3 ? seeds.x : floor(t) * (k == 0 ? 37.0 : 31.0) + (k == 0 ? 139.0 : 53.0)));
-			if (i < 3) {
-				seeds = seeds.yzx;
-				dice = vec3(dice.yz, n);
-				t = game_time * GLINT_PACE * (k == 0 ? 0.5 : 1.0) + dice.z * 9.0 + dot(k == 0 ? player_pos.xz : eye, dice.xy * 2.4 - 1.2)
-					+ atan(view_up.x, view_up.y) * 2.5;
-			}
-		}
+		vec2 along = vec2(hash12(at + seeds.x), hash12(at + seeds.y)) * 2.4 - 1.2;
+		float t = game_time * pace + hash12(at + seeds.z) * 9.0 + dot(from, along) + turn;
+		float n = hash12(at + floor(t) * seed.x + seed.y);
 		if (k == 0) {
 			pale = n > 0.985;
 			if (!shines) {
 				break;
 			}
+			seeds = vec3(11.0, 29.0, 67.0);
+			seed = vec2(31.0, 53.0);
+			from = eye;
+			pace = GLINT_PACE;
 			continue;
 		}
 		float flare = n > 1.0 - GLINT_SHARE ? sin(fract(t) * 3.14159) * (n > 1.0 - GLINT_SHARE * GLINT_STARS ? 2.0 : 1.0) : 0.0;
@@ -1465,31 +1465,32 @@ void fragment() {
 	bool wintry = !snowless && (cold || peak > 0.0);
 	// (On a slope the specks go by the texels of its patterns (gp) and its level.)
 	vec3 texel = slanted ? vec3(wt.x, level, wt.y) : floor(tp * TEXELS - world_normal * 0.5);
-	// Random numbers of the texel. Where snow could lie: for the rim round what glows (x), for that along the edge of a roof
-	// (y), of the texel above on a wall (z). Everywhere: for the rim round a fire (w), and the one most specks go by (h).
-	vec4 dice = vec4(0.0);
-	float h = 0.0;
-	for (int k = wintry ? 0 : 3; k < 5; k++) {
-		dice = vec4(dice.yzw, h);
-		h = hash12(k == 0 ? wt + 83.0 : (k == 1 ? floor(probe.xz * TEXELS) + 67.0 : (k == 3 ? wt + 41.0 : texel.xz + (texel.y + (k == 2 ? 1.0 : 0.0)) * 17.0)));
-	}
+	// The random number of the texel that most specks go by.
+	float h = hash12(texel.xz + texel.y * 17.0);
 	if (wintry) {
 		vec4 land = land_of(floor(world_pos.xz / CELL));
 		// None on the heights of a hot land, thinning out towards it (Chunk.frost).
 		peak *= land.g;
-		snowless = land.b > 0.0 && dice.x * 0.9 + 0.05 < land.b;
+		if (land.b > 0.0) {
+			snowless = hash12(wt + 83.0) * 0.9 + 0.05 < land.b;
+		}
 	}
 	// The roof over a fire burning under it shows small bare spots where its warmth comes
 	// through (fire_warmth), the snow and the hoarfrost gone, instead of the circle a fire
 	// melts round it.
-	vec2 warmth = fire_warmth(world_pos, world_normal, dice.w, built && top && cold);
+	vec2 warmth = fire_warmth(world_pos, world_normal, wt, built && top && cold);
 	float warm = warmth.x;
 	bool melted = warmth.y > 0.5 ? warmth.y > 1.5 : warm > 0.5;
 	// Snow stops at the edge of a roof in a dithered rim (roof_rim), not along the
 	// straight line between its columns.
 	float snow_here = 0.0;
 	bool swept = false;
-	if ((snow_amount > 0.0 || peak > 0.0) && !roof && !snowless && !melted && (!top || !roof_rim(probe.xz, probe.y, dice.y))) {
+	bool lies = (snow_amount > 0.0 || peak > 0.0) && !roof && !snowless && !melted;
+	if (lies && top) {
+		float eave = roof_cover(probe.xz, probe.y);
+		lies = eave <= 0.05 || eave <= 0.05 + 0.45 * hash12(floor(probe.xz * TEXELS) + 67.0);
+	}
+	if (lies) {
 		// The season's snow lies in patches that grow with the cover (snow_cover); the wind sweeps a few spots of a top bare.
 		snow_here = peak;
 		for (int k = snow_amount > 0.0 ? 0 : 1; k < (top ? 2 : 1); k++) {
@@ -1507,8 +1508,9 @@ void fragment() {
 	} else if (!top && (flag & 2) != 0 && snow_here >= 0.3) {
 		float above = world_pos.y + CELL / CELL_TEXELS;
 		snowed = fract(world_pos.y / CELL) >= 1.0 - snow_here * (0.24 + 0.24 * h);
-		under_snow = !snowed && floor(above / CELL) == floor(world_pos.y / CELL)
-			&& fract(above / CELL) > 1.0 - snow_here * (0.24 + 0.24 * dice.z);
+		if (!snowed && floor(above / CELL) == floor(world_pos.y / CELL)) {
+			under_snow = fract(above / CELL) > 1.0 - snow_here * (0.24 + 0.24 * hash12(texel.xz + (texel.y + 1.0) * 17.0));
+		}
 	}
 	// The material drawn here, this face's or a neighbour's spilling over the edge, and which of its textures: 0 its top's,
 	// 1 its sides', 2 its underside's.
@@ -1539,11 +1541,12 @@ void fragment() {
 		// fill a slope between two edges or three, instead of running a band round
 		// the cell as if it were a block.
 		bool slope = (flag & 4) != 0;
-		for (int e = 0; e < 4; e++) {
+		// (Most faces have their own material all round, and a wall often none beside: nothing to do.)
+		for (int e = n == code * 0x41041 || (aside && (n & 0xffffff) == 0) ? 4 : 0; e < 4; e++) {
 			int nc = (n >> (6 * e)) & 63;
 			// (Air is never a neighbour's top.)
-			bool other = nc != code && nc != 0;
-			if (nc == NO_MATERIAL || (aside && !other)) {
+			bool other = nc != 0;
+			if (nc == NO_MATERIAL || nc == code || (aside && !other)) {
 				continue;
 			}
 			int there = material_bits[nc];
@@ -1741,22 +1744,19 @@ void fragment() {
 	bool leafy = top && !cap && !roof && tile != NONE && leaf_litter > 0.0;
 	// The patches of ground (ground_patch) the look goes by, all looked up here: for snow its drifts, its ripples and how
 	// deep it lies on a laid pattern; for the ground two of its kind, then the moss's and the leaves'.
+	// From the last one asked for down to the first, so that nothing is done for those after it.
 	vec4 spots = vec4(0.5);
-	for (int k = 0; k < 4; k++) {
+	for (int k = snowy ? (lined ? 2 : 1) : (leafy ? 3 : (mossy ? 2 : (plain ? 1 : -1))); k >= 0; k--) {
 		vec2 at = gp.xz;
 		float salt = -1.0;
 		if (snowy) {
-			if (k == 1) {
-				at = vec2(gp.x * 1.5, gp.z * 6.0) + 50.0;
-			} else if (k == 2) {
-				at += texel.y * 2.3;
-			}
-			salt = k == 0 ? 9.0 : (k == 1 ? 13.0 : (k == 2 && lined ? 17.0 : -1.0));
+			at = k == 1 ? vec2(gp.x * 1.5, gp.z * 6.0) + 50.0 : (k == 2 ? at + texel.y * 2.3 : at);
+			salt = k == 0 ? 9.0 : (k == 1 ? 13.0 : 17.0);
+		} else if (k == 3) {
+			salt = 11.0;
 		} else if (k == 2) {
 			at += 7.0;
 			salt = mossy ? 21.0 : -1.0;
-		} else if (k == 3) {
-			salt = leafy ? 11.0 : -1.0;
 		} else if (plain && (!turf || k > 0 || lush < 0.0)) {
 			salt = turf ? float(3 * k) : float(mat + 7 * k);
 		}
@@ -1764,7 +1764,7 @@ void fragment() {
 		if (salt >= 0.0) {
 			spot = ground_patch(at, salt);
 		}
-		spots = vec4(spots.yzw, spot);
+		spots = vec4(spot, spots.xyz);
 	}
 	if (snowed) {
 		// Nothing of what is under it shows.
@@ -1838,19 +1838,16 @@ void fragment() {
 	// beyond), light or dark the same way.
 	// Texture x runs east on north and south walls, south on east and west ones, and to
 	// the right seen from outside on slanted ones (ChunkMesher._bark).
-	vec2 nh = world_normal.xz;
-	bool square = abs(nh.x) > 0.9 || abs(nh.y) > 0.9;
-	vec2 east = square ? (abs(nh.y) > 0.9 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) : vec2(nh.y, -nh.x);
 	int line = 0;
 	int under = -1;
 	// How far in from an open edge, in texels (for the hoarfrost along it).
 	int open_edge = 99;
-	// The four edges, then the diagonal across a cut corner (flag 8).
-	for (int e = 0; e < 5; e++) {
+	// The four edges, where one of them has a line, then the diagonal across a cut corner (flag 8).
+	for (int e = edges != 0 ? 0 : 4; e < ((flag & 8) != 0 ? 5 : 4); e++) {
 		int edge = (edges >> (2 * e)) & 3;
 		int dist = edge_distance(t, e);
 		vec2 beyond = edge_out(e & 3);
-		if (e == 4 && (flag & 8) != 0) {
+		if (e == 4) {
 			// Texel distance to the diagonal across corner k (see MeshFaces.corner_curve),
 			// counted on the face, positive away from the corner.
 			// Flag 512: straight whatever the material (a diagonal going on, see
@@ -1866,6 +1863,9 @@ void fragment() {
 		}
 		bool wall_side = !top && edge == 2 && (e == 2 || e == 3);
 		if (wall_side) {
+			vec2 nh = world_normal.xz;
+			bool square = abs(nh.x) > 0.9 || abs(nh.y) > 0.9;
+			vec2 east = square ? (abs(nh.y) > 0.9 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) : vec2(nh.y, -nh.x);
 			beyond = e == 3 ? east : -east;
 			beyond = square ? beyond : normalize(nh + beyond);
 		}
@@ -1920,6 +1920,7 @@ void fragment() {
 	// More random numbers of the texel: whether a leaf lies here (x), how far the leaves go (y), whether it is frosted (z); on a
 	// laid pattern under snow whether its line sags and shows (x, z, w by pieces of four texels, y).
 	// (By the texel's level too: a slope's patterns (gp) repeat from level to level.)
+	vec4 dice = vec4(0.0);
 	if (lined || (!snowed && (leafy || hoarfrost > 0.0))) {
 		vec2 rt = wt + texel.y * 37.0;
 		for (int k = 0; k < 4; k++) {

@@ -361,7 +361,16 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   not calls, and what two places need is worked out once (`dither`, `light_at`). Such a loop keeps its answers in a
   vector turned round (`r = vec4(r.yzw, x)`): neither an array of the function's own nor a part of a vector is reached by
   a number that changes, as an Adreno holds few values at once. By that measure the ground's five lit programs came from
-  5.3 to 3.3 s, the picture the same.
+  5.3 to 3.4 s, the picture the same.
+- What such a loop saves once at the build it may take back from every frame: its turns run at every point, with the
+  choosing of their arguments. The first text of the above built a third faster and ran 7 % more instructions a point by
+  day, 13 % more in snow and in caves, and no timer here showed it for certain (software drawing, ±10 %). So a loop goes
+  only as far as there is something to do (`for (int e = edges != 0 ? 0 : 4; …)`, the ground's patches from the last one
+  asked for down to the first), what every turn would work out alike stands before it, a random number is asked for
+  inside the branch that needs it (`fire_warmth`), and where most points pass (the glints of snow, `biome_tint`) a few
+  calls of `hash12` stay written out. With that it is 2 % fewer by day, 8 % in a cave and 16 % in snow than before all
+  this. Counted by the bench (`dyn/` in `cloeverden-builds/performance/shader-warmup/src/bench/` of the library): each
+  program is made to paint how many instructions it ran at a point, whole, by function or by line.
 - Two texts of one shader that should draw the same may still differ in a handful of points: a hash blows up the last
   digit, and the compiler works out a constant argument more exactly than the card does, so a pebble or a glint is
   another. To tell that from a real change compare them inside one frozen frame with the number the hashes multiply by

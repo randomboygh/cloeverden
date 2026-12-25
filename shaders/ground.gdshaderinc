@@ -55,19 +55,19 @@ float warm_spot(vec3 p, float jitter) {
 // a roof's slope is as round as on a flat top, not drawn twice as tall.
 const float ROOF_SPOT_GRID = 1.5;
 
-// How a fire warms the point p of a face with normal n: x is 1 in its warm circle (warm_rim), y tells of a roof
-// (`on_roof`) over a fire: 0 no fire burns under it here, 1 one does, 2 and its warmth has thawed this texel.
-vec2 fire_warmth(vec3 p, vec3 n, float jitter, bool on_roof) {
+// How a fire warms the point p (texel `wt` of the ground) of a face with normal n: x is 1 in its warm circle (warm_rim),
+// y tells of a roof (`on_roof`) over a fire: 0 no fire burns under it here, 1 one does, 2 and its warmth has thawed this
+// texel.
+vec2 fire_warmth(vec3 p, vec3 n, vec2 wt, bool on_roof) {
 	float warm = 0.0;
-	vec2 g = floor(p.xz / ROOF_SPOT_GRID);
 	// The point itself (-1), then the middle of the spot of each square round it.
 	for (int k = -1; k < 9; k++) {
-		vec2 q = g + vec2(float((k + 3) % 3), float((k + 3) / 3)) - vec2(1.0, 2.0);
 		vec2 mid = p.xz;
 		// Random numbers of a square: where its spot is (xy), whether it is there (z) and how wide; one of the texel.
 		vec4 dice = vec4(0.0);
 		float jit = 0.0;
 		if (k >= 0) {
+			vec2 q = floor(p.xz / ROOF_SPOT_GRID) + vec2(float(k % 3), float(k / 3)) - 1.0;
 			for (int i = 0; i < 5; i++) {
 				float r = hash12(i == 0 ? floor(p.xz * TEXELS) + 47.0 : q + (i < 3 ? 219.0 + 4.0 * float(i) : (i == 3 ? 211.0 : 229.0)));
 				jit = i == 0 ? r - 0.5 : jit;
@@ -77,13 +77,21 @@ vec2 fire_warmth(vec3 p, vec3 n, float jitter, bool on_roof) {
 		}
 		vec4 h = heat_texel(mid);
 		float above = p.y - h.g * 64.0;
+		if (k < 0) {
+			float heat = heat_of(h, above);
+			if (heat > 0.0) {
+				warm = warm_rim(heat, hash12(wt + 41.0));
+			}
+			if (!on_roof) {
+				return vec2(warm, 0.0);
+			}
+		}
 		// How warm the roof over a fire burning under it is there: from 1 over the fire down to 0 a cell further out than
 		// the circle of warm_rim on the ground (heat 0.45, and half a unit further is 1/6 less). 0 at the fire's own room
 		// (under its unit + 1) and over 6 units above it.
 		float warmth = above < 1.0 || above > 6.0 ? 0.0 : clamp((h.b - (0.45 - 1.0 / 6.0)) / (1.0 - (0.45 - 1.0 / 6.0)), 0.0, 1.0);
 		if (k < 0) {
-			warm = warm_rim(heat_of(h, above), jitter);
-			if (!on_roof || warmth <= 0.0) {
+			if (warmth <= 0.0) {
 				return vec2(warm, 0.0);
 			}
 		} else if (warmth > 0.0 && dice.z <= 0.3 + 0.5 * warmth) {
@@ -108,10 +116,8 @@ vec2 fire_warmth(vec3 p, vec3 n, float jitter, bool on_roof) {
 // way up to most of a cell off, so the colours of two biomes are dithered into each
 // other along their border instead of meeting in a straight line.
 vec3 biome_tint(int mat, vec2 xz) {
-	vec2 off = vec2(0.0);
-	for (int k = 0; k < 2; k++) {
-		off = vec2(off.y, hash12(floor(xz * TEXELS) + (k == 0 ? 3.7 : 19.1)) - 0.5);
-	}
+	vec2 t = floor(xz * TEXELS);
+	vec2 off = vec2(hash12(t + 3.7), hash12(t + 19.1)) - 0.5;
 	vec2 col = floor(xz / CELL + off * 1.5);
 	int b = int(land_of(col).r * 255.0 + 0.5);
 	vec3 f = texelFetch(biome_tints, ivec2(mat, b), 0).rgb;
