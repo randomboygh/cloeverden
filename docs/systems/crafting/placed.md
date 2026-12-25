@@ -39,7 +39,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   shortest — a twig before a log; the seconds — the fuel's `fuel_time`; a fire with `hot_fuel` — the forge, the
   bloomery — burns only `hot` fuel, charcoal, `Items.feeds`, any while no loaded item is hot); a light set down burns
   `burnt` up to its `burns` and is gone, a lantern or an oil lamp (`burns_to`) stands empty in its place and `refuel_light` fills it
-  there with one `lamp_oil` (tar, fat) from the bag, or with its `refill_with` (a candle into an empty pumpkin lantern); a light
+  there, hanging as it hung, with one `lamp_oil` (tar, fat) from the bag, or with its `refill_with` (a candle into an empty pumpkin lantern); a light
   that `floats` (a floating lantern) is set down only on the top cell of open water (`stands_light`, `light_spot`) and goes
   out when that water freezes or is gone (drawn bobbing and drifting apart before a boat like the water lilies, `GardenDecor._bob`); `step(delta, rain)` in the session's
   step burns it and puts out a burnt-down one (the signal `burnt_down`: the session's `WorldActions.leave_ashes` drops the fire item's `ashes` on the cell south of it, ash for the grey dye; a fire put out by rain or a hand leaves none), and under the open sky (`WorldData.roof_level`) — after
@@ -47,7 +47,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   remainder. A fire keeps when it was last lit and when it went out (`lit_at`, `out_at`, by `Clock.ran`; `burned(e)` gives
   both), so the queue of a crafter out of the world knows how long it served (`AwayWork`, [workshop.md](workshop.md);
   `stations_of` finds the stations near with their fires cold or burning). Only the save holds the two (`saved(e)`, the
-  record and `FIRE_TIMES`): a client is not told them, a fire moved to another world begins anew. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
+  record and `FIRE_TIMES`): a client is not told them, a fire moved in the build mode keeps them, one moved to another world begins anew. A campfire in the open in a wind (`step(delta, rain, wind)`, `Clock.storm_wind` from `Body.WIND_FELT`,
   fully at `Body.WIND_FULL`) burns up to `WIND_BURN` faster and a downpour wets it up to `WIND_WET` faster (a hearth
   keeps the wind off); a forge or a bloomery with bellows beside it (`blower_of`: an item whose `blows` names
   it, within `BLOW_REACH`) burns its fuel at the bellows' `blow_fuel` of the pace; the client leans its flames, sparks and smoke downwind and brightens it

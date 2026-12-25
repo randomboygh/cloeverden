@@ -495,7 +495,8 @@ static func apply(world, placed, bundle: Dictionary, at: Vector3i) -> Array:
 	for d: Dictionary in bundle.lights:
 		var id := Items.canon(str(d.item))
 		if Items.has(id):
-			placed.put_light(Items.get_item(id).id, _cell_of(d) + at, float(d.get("burnt", 0.0)), posmod(int(d.get("turn", 0)), 4))
+			placed.put_light(Items.get_item(id).id, _cell_of(d) + at, float(d.get("burnt", 0.0)), posmod(int(d.get("turn", 0)), 4),
+				int(d.get("hang", Placed.HANG_NONE)))
 	return changed
 
 
