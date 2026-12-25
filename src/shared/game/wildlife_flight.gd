@@ -64,11 +64,14 @@ const DOWN_NEAR := 14.0
 const DOWN_ROOM := 9
 const DOWN_LEVEL := 1.0
 const DOWN_OFF := 0.8
-## So many places are tried for it; one that a bird call brings is taken for on the screen this far inside the edge told
-## (world units), which the client tells 4 farther out than it is (Mirror.SEEN_MARGIN).
+## So many places are tried for it, and so many for one that a bird call brings; there a place is taken for on the screen this
+## far inside the edge told (world units), which the client tells 4 farther out than it is (Mirror.SEEN_MARGIN).
 const DOWN_TRIES := 40
+const CALL_TRIES := 160
 const DOWN_INSIDE := 5.0
 const FLOCK_SPOTS := 12
+## The angle from each place looked at for a flock that was called to the next, as the seeds of a sunflower lie: evenly all round.
+const SEEDS_APART := PI * (3.0 - sqrt(5.0))
 ## It rests this long (seconds), by night till the morning.
 const FLOCK_REST := Vector2(150.0, 320.0)
 ## A flock a bird call called turns no faster than this (radians a second) and takes to a turn so fast (a second more); it comes
@@ -384,7 +387,7 @@ func call_flock(who, reach: float) -> String:
 			best = f
 	if best == null:
 		return heard if heard != "" else "[none_hears_the_bird_call]"
-	var to := _down_spot(AiRules.SPECIES[best.kind], here, true)
+	var to := _call_spot(AiRules.SPECIES[best.kind], here)
 	if not to.is_finite():
 		return "[nowhere_to_come_down]"
 	best.to = to
@@ -392,32 +395,55 @@ func call_flock(who, reach: float) -> String:
 	return "[the_flock_is_coming]"
 
 
-## Open water, or open grass for a kind that does not swim, near `over` where a flock of species `spec` can come down: the
-## place with the most room, or with `near` the nearest with enough, one that is on the screen first; INF where there is none.
-func _down_spot(spec: Dictionary, over: Vector2, near := false) -> Vector3:
+## Open water, or open grass for a kind that does not swim, near `over` where a flock of species `spec` can come down: of
+## DOWN_TRIES places the one with the most room; INF where there is none.
+func _down_spot(spec: Dictionary, over: Vector2) -> Vector3:
 	var best := Vector3.INF
-	var best_room := DOWN_ROOM - 1.0
-	for i in DOWN_TRIES * (4 if near else 1):
+	var best_room := 0
+	for i in DOWN_TRIES:
 		var p := over + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * DOWN_NEAR
-		var seen := near and _on_screen(Vector3(p.x, 0.0, p.y), -DOWN_INSIDE)
-		# How good it is if it has room: no search round one that would be no better than the best yet.
-		var good := float(FLOCK_SPOTS)
-		if near:
-			good += DOWN_NEAR * (2.0 if seen else 1.0) - p.distance_to(over)
-		# On the screen of who called it, most of the tries: a phone held upright shows little to its sides.
-		if good <= best_room or near and i < DOWN_TRIES * 3 and not seen or _by_people(spec, p, DOWN_OFF) or not _can_rest(spec, p):
-			continue
-		var y := _floor(spec, p.x, p.y)
-		var room := 0.0
-		for k in FLOCK_SPOTS:
-			var q := p + Vector2.from_angle(TAU * k / FLOCK_SPOTS) * (1.4 if k % 2 == 0 else 2.8)
-			room += 1.0 if _can_rest(spec, q) and absf(_floor(spec, q.x, q.y) - y) <= DOWN_LEVEL else 0.0
-		if near and room >= DOWN_ROOM:
-			room = good
+		var room := 0 if _by_people(spec, p, DOWN_OFF) else _room_at(spec, p)
 		if room > best_room:
 			best_room = room
 			best = Vector3(p.x, _floor(spec, p.x, p.y), p.y)
+			if room == FLOCK_SPOTS:
+				break
 	return best
+
+
+## As _down_spot for a flock called to `over`: the nearest place with room enough, one on the screen first (a phone held
+## upright shows little to its sides).
+func _call_spot(spec: Dictionary, over: Vector2) -> Vector3:
+	var from := rng.randf() * TAU
+	var unseen: Array[Vector2] = []
+	for i in CALL_TRIES:
+		var p := over + Vector2.from_angle(from + i * SEEDS_APART) * DOWN_NEAR * sqrt((i + 0.5) / CALL_TRIES)
+		if _by_people(spec, p, DOWN_OFF):
+			continue
+		if not _on_screen(Vector3(p.x, 0.0, p.y), -DOWN_INSIDE):
+			unseen.append(p)
+		elif _room_at(spec, p) > 0:
+			return Vector3(p.x, _floor(spec, p.x, p.y), p.y)
+	for p in unseen:
+		if _room_at(spec, p) > 0:
+			return Vector3(p.x, _floor(spec, p.x, p.y), p.y)
+	return Vector3.INF
+
+
+## How many of FLOCK_SPOTS round `p` a flock of species `spec` that comes down there has room at, all about as high as it;
+## 0 for fewer than DOWN_ROOM.
+func _room_at(spec: Dictionary, p: Vector2) -> int:
+	if not _can_rest(spec, p):
+		return 0
+	var y := _floor(spec, p.x, p.y)
+	var none := 0
+	for k in FLOCK_SPOTS:
+		var q := p + Vector2.from_angle(TAU * k / FLOCK_SPOTS) * (1.4 if k % 2 == 0 else 2.8)
+		if not _can_rest(spec, q) or absf(_floor(spec, q.x, q.y) - y) > DOWN_LEVEL:
+			none += 1
+			if none > FLOCK_SPOTS - DOWN_ROOM:
+				return 0
+	return FLOCK_SPOTS - none
 
 
 ## Whether `p` is where one of species `spec` would take fright of a person who walks up, or so many world units `more` off.

@@ -329,14 +329,22 @@ func _test_call_on_screen(w: WorldData) -> void:
 	life.look_from([[life.people[0].position, Vector2.RIGHT, phone]])
 	var off := 0
 	for i in 12:
-		var to: Vector3 = life._down_spot(spec, here, true)
+		var to: Vector3 = life._call_spot(spec, here)
 		off += 0 if to.is_finite() and absf(to.x - here.x) < phone.x - 4.0 and absf(to.z - here.y) < phone.y - 4.0 else 1
 	_check(off == 0, "a lake up the screen: the flock comes down on it in sight: %d of 12 off the screen" % off)
 	life = _life(w, Vector2(LAKE.x - LAKE_HALF - 4, LAKE.y))
 	here = _xz(life.people[0].position)
 	life.look_from([[life.people[0].position, Vector2.RIGHT, phone]])
-	var to: Vector3 = life._down_spot(spec, here, true)
+	var to: Vector3 = life._call_spot(spec, here)
 	_check(to.is_finite() and _xz(to).distance_to(here) < Wildlife.DOWN_NEAR + 0.1, "a lake beside the screen will do as well")
+	# Only the edge of the lake within reach: a place there is found each time, not now and then.
+	life = _life(w, Vector2(LAKE.x - LAKE_HALF - 8, LAKE.y))
+	here = _xz(life.people[0].position)
+	life.look_from([[life.people[0].position, Vector2.RIGHT, phone]])
+	var found := 0
+	for i in 12:
+		found += 1 if life._call_spot(spec, here).is_finite() else 0
+	_check(found == 12, "nor is a small one far off missed: %d of 12" % found)
 
 
 ## The birds in the air are looked at (Animal.near) by where they are drawn, high over the ground under them.

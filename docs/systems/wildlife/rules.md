@@ -298,8 +298,9 @@ feet out), `patter` (running over the water to rise).
   the sooner it was frightened off (`_shed_flock`, the signal `strewn` tells the chunk); it lies as long as nature's things do.
 - **The bird call** (an item with `bird_call`: how many cells off it is heard; `Gestures.BIRD_CALL`, [hands.md](../interaction/hands.md)): `blow_bird_call`
   asks the nearest flock on its way within that, each flock once: it turns no faster than `CALL_TURN`, comes round when it is too near,
-  and comes down at the nearest fit place, one on the screen of who blew first (`DOWN_INSIDE`: the client tells its screen 4 units
-  wider than it is). Who blew is told whether it comes, goes on, has nowhere to come down, or that none hears.
+  and comes down at the nearest fit place of `CALL_TRIES` that lie evenly round who blew (`_call_spot`), one on their screen first
+  (`DOWN_INSIDE`: the client tells its screen 4 units wider than it is). Who blew is told whether it comes, goes on, has nowhere to
+  come down, or that none hears.
 - Held by the playtest page (`Calendar.PINNED`) a flock comes every `FLOCK_PINNED` 20 seconds, and comes down only while none rests.
 - Test `tests/unit/wildlife_flight_test.gd`: a meadow with a lake of its own.
 
