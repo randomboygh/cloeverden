@@ -1750,6 +1750,7 @@ func _every_window(main: Node) -> void:
 	mm.open_join("")
 	await _sweep("joining a server")
 	await _menu_dots(mm)
+	await _updates_awaited(mm)
 	mm.show_world_setup()
 	await _sweep("a new world")
 	await _start_biome(mm.setup_screen)
@@ -1804,6 +1805,73 @@ func _menu_dots(mm: Control) -> void:
 	Updates.path = kept[0]
 	Updates.latest = kept[1]
 	Updates.seen = kept[2]
+
+
+## While a newer build is asked for, a throbber turns in the red dot's place on «Что нового» and before the page's line
+## «Проверяем обновления…». The answer changes the page where it stands, the window as large as before; a player who
+## reads on further down is left alone, and has the red dot once the page is closed.
+func _updates_awaited(mm: Control) -> void:
+	var kept := [Updates.path, Updates.latest, Updates.seen, Protocol._build_info]
+	var change := func(pr: int) -> Dictionary:
+		var day := "2026-%02d-%02d" % [1 + pr / 28, 1 + pr % 28]
+		return {"pr": pr, "date": day, "merged": day + "T12:00:00Z", "kind": "new", "text": "Change %d" % pr}
+	# More than fit, so that the page scrolls.
+	var mine := range(60, 0, -1).map(change)
+	Protocol._build_info = {"version": "0.6.60", "commit": "abc1234", "date": mine[0].date, "merged": mine[0].merged, "changes": mine, "weeks": []}
+	var newer := {"version": "0.6.62", "merged": change.call(62).merged, "changes": [change.call(62), change.call(61)] + mine}
+	Updates.path = "user://test_versions.cfg"
+	Updates.latest = {}
+	Updates.seen = ""
+	var asker := Node.new()
+	Updates._asker = asker
+	mm.fill_page("top")
+	await _frames(2)
+	var b: Button = mm.buttons["changes"]
+	var ring: Control = b.get_node(Dot.NODE).get_child(0)
+	var corner := Vector2(b.size.x - Dot.INSET - Dot.SIDE, Dot.INSET)
+	_check(Dot.shown(b) == ["busy"] and ring.is_processing() and ring.get_global_rect().position.is_equal_approx(b.get_global_transform() * corner),
+		"a newer build asked for: a throbber where the red dot would lie: %s, %s" % [ring.get_global_rect(), b.get_global_rect()])
+	var page: Control = mm.settings_menu()
+	page.sections.changes = "all"
+	mm._open_changes()
+	await _frames(3)
+	var stood: Rect2 = page.panel.get_global_rect()
+	_check(page._version.text == "[checking_for_updates]" and page._throbber.is_processing() and not page._update.visible,
+		"«Что нового» opened meanwhile says that it asks")
+	_check(not ring.is_processing(), "the menu's throbber rests behind it")
+	Updates.latest = newer
+	Updates._asker = null
+	await _frames(3)
+	_check(page._version.text.contains("0.6.60") and not page._throbber.visible and page._update.visible and not page._update.disabled,
+		"the answer: the build's line and «Обновить»")
+	_check(not Updates.unseen() and page.panel.get_global_rect() == stood, "what the newer build brings is on the page, the window as it stood: %s, %s" % [
+		stood, page.panel.get_global_rect()])
+	page.close()
+	_check(Dot.shown(b).is_empty(), "seen there, no dot leads to it")
+	Updates.latest = {}
+	Updates.seen = ""
+	Updates._asker = asker
+	mm._open_changes()
+	await _frames(3)
+	page.scroll.scroll_vertical = 40
+	await _frames(1)
+	var rows: Array = page.list.get_children()
+	var down: int = page.scroll.scroll_vertical
+	Updates.latest = newer
+	Updates._asker = null
+	await _frames(3)
+	_check(down > 0 and page.scroll.scroll_vertical == down and page.list.get_children() == rows and page._update.visible and not page._throbber.visible,
+		"the answer to one who reads on further down: «Обновить», the lines as they were (%d)" % down)
+	page.close()
+	_check(Dot.shown(b) == ["unread"], "and the red dot once the page is closed")
+	asker.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Updates.path))
+	page.sections.changes = "week"
+	Updates.path = kept[0]
+	Updates.latest = kept[1]
+	Updates.seen = kept[2]
+	Protocol._build_info = kept[3]
+	mm.fill_page("top")
 
 
 ## The demo world is the developer mode's alone (the user's ask, 2026-12-23): there it is last on «Загрузить игру» and a
