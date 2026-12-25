@@ -23,11 +23,12 @@ const NorthArt := preload("res://tools/art/icon_north_art.gd")
 const WoolArt := preload("res://tools/art/icon_wool_art.gd")
 const MilkArt := preload("res://tools/art/icon_milk_art.gd")
 const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
+const GemArt := preload("res://tools/art/icon_gem_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, JungleArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, JungleArt, GemArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -172,6 +173,12 @@ const RAMPS := {
 	"mussel": ["#16121a", "#2e2a2e", "#4a4440", "#6e6656", "#a89c80"],
 	"pearl": ["#5a5060", "#b0a4b4", "#dcd4dc", "#f6f0f2", "#ffffff"],
 	# A piece of coral from a far island's reef (materials/coral): a warm pinkish red.
+	# The gems, the shades of their druses (voxel_gem_art.gd).
+	"amethyst": ["#352a5e", "#7b4fad", "#b569d8", "#ffb3d5", "#ffe8e0"],
+	"emerald": ["#12373a", "#296b7e", "#3da17f", "#65d79f", "#e7ffed"],
+	"topaz": ["#5e2a50", "#aa6a54", "#d5a753", "#eccb6a", "#ffffc2"],
+	"ruby": ["#4a1444", "#ac2787", "#e04faf", "#ff91b4", "#ffe8f8"],
+	"turquoise": ["#3c3468", "#4588b8", "#3eb8c0", "#7de8de", "#fffffc"],
 	"coral": ["#4a1622", "#a8384e", "#e06478", "#f49aa4", "#ffe0e4"],
 	"ochre": ["#4a3018", "#8a5f2f", "#c08d46", "#e0b360", "#f8db93"],
 	"tarcloth": ["#16100a", "#342a1a", "#4e4028", "#6e5c3c", "#9a8660"],

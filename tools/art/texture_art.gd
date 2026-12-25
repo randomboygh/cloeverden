@@ -17,7 +17,7 @@ const GRASS := Color(0.4, 0.54, 0.25)
 static func picture(name: String) -> Image:
 	if not name in ["grass", "dirt", "stone", "sand", "water", "log", "leaves", "planks", "clay", "copper_ore", "tin_ore", "iron_ore", "scree", "brick", "snow", "peat", "salt", "ice",
 			"silver_ore", "gold_ore", "platinum_ore", "silver_block", "gold_block", "platinum_block",
-			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "crystal", "deepstone", "lava",
+			"log_wall", "wattle", "cut_stone", "bed", "bed_wet", "mycelium", "deepstone", "lava",
 			"basalt", "black_sand", "ash", "roof_tiles", "roof_slate", "roof_green", "moss_ground", "path", "scorched", "old_burn", "green_burn",
 			"paving", "boardwalk", "reef", "whitewash", "cut_basalt"]:
 		return null
@@ -220,13 +220,6 @@ static func _texel(name: String, kind: int, px: int, py: int, rng: RandomNumberG
 			if thread and (kind == 0 or py < 5) and rng.randf() < 0.8:
 				return _vary(Color(0.78, 0.76, 0.7), rng, 0.05)
 			return _vary(Color(0.3, 0.24, 0.22) * (0.9 if rng.randf() < 0.2 else 1.0), rng, 0.04)
-		"crystal":
-			# Rock crystal: pale, almost white facets in bands running aslant, a white glint here and there
-			# (the cells themselves are drawn as druses, ModelCells; this shows on a cut and on the icon).
-			var band := ((px + py * 2) / 3) % 3
-			if rng.randf() < 0.04:
-				return _vary(Color(0.98, 0.98, 1.0), rng, 0.01)
-			return _vary(Color(0.78, 0.77, 0.86) * [1.18, 0.98, 0.78][band], rng, 0.02)
 		"deepstone":
 			# Dark blue-grey stone with faint pale specks.
 			if rng.randf() < 0.04:

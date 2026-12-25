@@ -161,10 +161,12 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   - a light set down or hung (`ChunkMesher.LIGHT_VOXEL`, `Props._light_mesh`) stays in front of them too (higher than a
     room only under a roof), all of it at once: `vertex()` asks for its cell and takes the flag off one that does not. Its
     flame goes with it (`particle.gdshader`, `foot_cut`);
+  - a druse (both flags, `ModelCells`) stays as a light does, all of it at once: cut across, its crystals showed hollow. It
+    is a part of its chunk's mesh, so `vertex()` finds the middle of its cell by its UV;
   - both only over the player's own floor (`layer_room`: nothing solid under them down to the line); on a storey up they
     go with its floor;
   - with no flag, cell by cell as the walls: a part of a building (a door, a window, a hatch, a ladder, steps, a fence, a
-    claim's post), a crystal, what lies on the ground.
+    claim's post), what lies on the ground.
   No voxel shows the section of rock: it is for faces of solid cells alone. The flag goes onto a copy of the model
   (`VoxelModel.marked`): those `VoxelProps` reads are drawn lying on the ground and in the hands too.
 

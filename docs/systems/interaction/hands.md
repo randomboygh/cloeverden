@@ -38,6 +38,12 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   obsidian a steel pickaxe, in the walls of a lava cave too; a mammoth's tusks and soapstone an iron pickaxe (the tusk in
   a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. Tests: `volcanic_test.gd`,
   `northern_test.gd`.
+- What the gem caves give (backlog 2х item 4; which cave lies where:
+  [world-generation.md](../world-generation.md)): the druses on their floors, broken with an iron pickaxe, the ruby's
+  with a steel one (the materials' `hardness` 5 and 6), each a stone that is set down again as a glowing druse. The
+  stones and their caves are in bundles older worlds have (`content/resources/caves/`, `content/biomes/crystal_cave/`), what
+  is made of them, ornaments alone, in `content/tools/gems/`: each glows faintly round the one wearing it in its stone's
+  colour, as the crystal pendant does (`worn_light`, `cold_light`). Tests: `gem_caves_test.gd`.
 - What the jungle gives (backlog 2х item 3; the trees in "Plants" `ceiba/`, the cocoa in `banana/`, bundles older worlds have, so
   they grow there in the land not walked yet; what is made of it in `content/plants/cocoa/`, `content/tools/rubber/`, `content/tools/kapok/`,
   `content/tools/mahogany/`): cocoa pods off a bush with a trunk (`Bushes`, ripe in summer and autumn, dug up with a shovel to plant at home),

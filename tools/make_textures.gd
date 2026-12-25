@@ -1,6 +1,7 @@
 extends SceneTree
 ## Draws the textures of the cell materials (tools/art/texture_art.gd) and saves each in
-## the mod of its material, content/<mod>/textures/<texture>.png (see Mat.texture_path).
+## the mod of its material, content/<mod>/textures/<texture>.png (see Mat.texture_path); one
+## drawn as models of voxels has none (Mat.TILED, tools/make_models.gd).
 ## A texture made or finished by hand is named in its bundle's `hand` list and left as it is
 ## (tools/hand_art.gd); name the materials to make or make them all:
 ## godot --headless --path . --script res://tools/make_textures.gd -- <material ...> | --all
@@ -20,7 +21,7 @@ func _init() -> void:
 		return
 	if only == PackedStringArray(["--all"]):
 		only = PackedStringArray()
-	for m in range(1, Mat.COUNT):
+	for m in range(1, Mat.TILED):
 		var name: String = Mat.IDS[m].get_slice(":", 1)
 		if not only.is_empty() and not name in only:
 			continue

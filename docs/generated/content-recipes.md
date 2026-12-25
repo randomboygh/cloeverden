@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 333 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 338 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 81 | Campfire, Smokehouse, Kiln |
@@ -120,6 +120,11 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Platinum block `materials:platinum_block` | Platinum block ×1 | Platinum ingot ×3 | Anvil | — | 5 s | Smithing 10 | 14 | 5. Iron | — |
 | Silver block `materials:silver_block` | Silver block ×1 | Silver ingot ×3 | Anvil | — | 5 s | Smithing 8 | 14 | 5. Iron | — |
 | Bellows `tools:bellows` | Bellows ×1 | Leather ×2, Planks ×4, Cord ×1 | Workbench | — | 10 s | Smithing 4 | 5 | 2. Wood, bone and leather | — |
+| Turquoise beads `tools:turquoise_beads` | Turquoise beads ×1 | Turquoise ×2, Cord ×1 | hands | knife | 6 s | — | 15 | 5. Iron | — |
+| Amethyst pendant `tools:amethyst_pendant` | Amethyst pendant ×1 | Amethyst ×1, Silver ingot ×1, Cord ×1 | Anvil | — | 8 s | Smithing 8 | 15 | 5. Iron | — |
+| Topaz bracelet `tools:topaz_bracelet` | Topaz bracelet ×1 | Topaz ×1, Gold ingot ×1 | Anvil | — | 8 s | Smithing 9 | 15 | 5. Iron | — |
+| Emerald ring `tools:emerald_ring` | Emerald ring ×1 | Emerald ×1, Gold ingot ×1 | Anvil | — | 8 s | Smithing 9 | 15 | 5. Iron | — |
+| Ruby diadem `tools:ruby_diadem` | Ruby diadem ×1 | Ruby ×2, Gold ingot ×2 | Anvil | — | 10 s | Smithing 10 | 15 | 6. Steel | — |
 | Glass jar `tools:glow_lamp_empty` | Glass jar ×1 | Glass ×2, Cord ×1 | Workbench | — | 6 s | Craftsmanship 4 | 7 | 3. Pottery and early metalworking | — |
 | Mushroom lamp `tools:glow_lamp` | Mushroom lamp ×1 | Glass jar ×1, Glowing mushroom ×4 | hands | — | 2 s | Craftsmanship 4 | 8 | 3. Pottery and early metalworking | — |
 | Gold pan `tools:gold_pan` | Gold pan ×1 | Log ×1 | hands | knife | 8 s | Craftsmanship 1 | 4 | 1. Primitive tools | Gold pan of planks `tools:gold_pan_from_planks` |

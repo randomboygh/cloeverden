@@ -1298,6 +1298,11 @@ const SCHEMAS := {
 		# column now and then (`crystal_chance`) is a block of `crystals`.
 		"tier": {"type": "enum", "values": ["upper", "lower"], "default": "upper"},
 		"cave_share": {"type": "float", "min": 0.0, "default": 1.0},
+		# A kind of cave that takes the place of another of its tier: of the regions that are `instead_of`'s
+		# (the plain cave's), where the land over the middle is one of `under` (empty: any land), the share
+		# `cave_share` (0..1) are its own. The regions of the other kinds stay as they were without it.
+		"instead_of": {"type": "ref:biomes", "soft": true, "default": "", "rel": "lives_in"},
+		"under": {"type": "list", "of": "ref:biomes", "soft": true, "default": [], "rel": "lives_in"},
 		"cave_floor": {"type": "ref:materials", "soft": true, "default": "", "rel": "spawns"},
 		"cave_walls": {"type": "ref:materials", "soft": true, "default": "", "rel": "spawns"},
 		"flood": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},

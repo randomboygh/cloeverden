@@ -82,6 +82,14 @@ novelties:
     - [materials:tin_ore, 0, 8, 3, 12]
     - [materials:silver_ore, 6, 8, 9, 12]
     - [materials:gold_ore, 12, 8, 15, 12]
+  # Druses standing on the grass between the rows and the veins, three of each gem (the same columns' way): models of
+  # voxels in the ground's own mesh, shining by night.
+  druses:
+    - [resources:turquoise, -14, 6, -12, 6]
+    - [resources:emerald, -9, 6, -7, 6]
+    - [resources:amethyst, -4, 6, -2, 6]
+    - [resources:topaz, 2, 6, 4, 6]
+    - [resources:ruby, 7, 6, 9, 6]
   things:
     - [plants:frame_hive, {items: [[plants:bee_colony, 1]]}]
     - tools:wind_chime
