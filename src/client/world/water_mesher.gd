@@ -12,7 +12,7 @@ const Slopes := preload("res://src/client/world/slope_mesher.gd")
 static func cut_water(w: WorldData, water, c: PackedByteArray, i: int, dy: int, base: Vector3, cuts: int, shapes := 0) -> void:
 	for k in 4:
 		var o: Vector2i = CORNER_DIRS[k]
-		if cuts & (1 << k) and c[i + o.x] == WATER and c[i + o.x + dy] == AIR:
+		if cuts & (1 << k) and c[i + o.x] == WATER and (c[i + o.x + dy] == AIR or c[i + o.x + dy] == LEAVES):
 			var shape := shapes >> (2 * k) & 3
 			var depth := 1
 			while depth < 8 and w.get_cell(int(base.x) + o.x, int(base.y) - depth, int(base.z)) == WATER:
@@ -61,7 +61,7 @@ static func foam(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, 
 	var shores := 0
 	for e in 4:
 		var n: int = i + (-dz if e == 0 else (dz if e == 1 else (-1 if e == 2 else 1)))
-		if cov[c[n]] and sh[n] & 15 != 0 and not cov[c[n + dy]] and shore(c, cov, n, dy, dz):
+		if cov[c[n]] and sh[n] & 15 != 0 and not cov[c[n + dy]] and shore(c, sh, cov, n, dy, dz):
 			shores |= 1 << e
 		# A slope a level up going on down under this water (see deep_shore): its water goes
 		# on over it, with the foam where its ground comes up through the surface
@@ -546,37 +546,38 @@ static func murk_corners(w: WorldData, c: PackedByteArray, i: int, dz: int, base
 
 
 ## True when the sloping top of padded cell `i` lies at the shore of water standing
-## beside it on its level: water with open air above beside it, and nothing else open
-## around it (the slope goes down into the water, not to dry ground). A body on the slope
-## is in that water by the same rule (WorldData.water_over).
-static func shore(c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> bool:
-	var wet := false
-	for o: int in [1, -1, dz, -dz, dz + 1, dz - 1, 1 - dz, -1 - dz]:
-		var n := c[i + o]
-		if n == WATER:
-			wet = wet or c[i + o + dy] == AIR
-		elif not cov[n]:
-			return false
-	return wet
+## beside it on its level (see SlopeMesher.shore_top). A body on the slope is in that water
+## by the same rule (WorldData.water_over).
+static func shore(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> bool:
+	return Slopes.shore_top(c, sh, cov, i, 0, dy, dz)
 
 
 ## True when the sloping top of padded cell `i` goes on down (its corners into the cell
-## below, see WorldData._update_deep) under water a level lower: open air beside it over
-## that water, and nothing else open around it (see SlopeMesher.shore_top). The water's
-## surface lies over the slope there (shore_water, `deep`); without it the slope showed
-## bare under the water's level, and the water's edge went round the cells in stairs.
+## below, see WorldData._update_deep) under water a level lower. The water's surface lies
+## over the slope there (shore_water, `deep`); without it the slope showed bare under the
+## water's level, and the water's edge went round the cells in stairs.
 static func deep_shore(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int,
 		dz: int) -> bool:
-	if sh[i - dy] & 15 == 0 or not cov[c[i - dy]]:
-		return false
-	var wet := false
-	for o: int in [1, -1, dz, -dz, dz + 1, dz - 1, 1 - dz, -1 - dz]:
-		var n := c[i + o]
-		if n == AIR and c[i + o - dy] == WATER:
-			wet = true
-		elif not cov[n]:
-			return false
-	return wet
+	return sh[i - dy] & 15 != 0 and cov[c[i - dy]] and Slopes.shore_top(c, sh, cov, i, dy, dy, dz)
+
+
+## How many levels over the water the sloping top of padded cell `i` lies when its low corners meet a bank
+## going down under it (see deep_shore): 1 on the bank's level, 2 on the one above, 0 where none does or
+## where they go down to lower ground too (the crest between a pool and the land under it).
+static func bank_over(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> int:
+	for over in [1, 2]:
+		var bank := false
+		for a in WorldData.LOW_AROUND:
+			if sh[i] & a.z == 0:
+				continue
+			var j: int = i + a.x + a.y * dz - (over - 1) * dy
+			if not cov[c[j - dy]] and c[j - dy] != WATER:
+				bank = false
+				break
+			bank = bank or sh[j] & 15 != 0 and cov[c[j]] and not cov[c[j + dy]] and deep_shore(c, sh, cov, j, dy, dz)
+		if bank:
+			return over
+	return 0
 
 
 ## The water over the sloping top of shore cell `i` (see shore): a level surface over
@@ -674,15 +675,29 @@ static func shore_water(buf: MeshBuffers, w: WorldData, c: PackedByteArray, sh: 
 ## a few heights (BANK_LEVELS), each standing where its contour is drawn but sunk to the
 ## water's surface (water.gdshader moves it along the view, UV2.y below 0): the land in
 ## front hides the strips behind its image, so what shows is the foam of whichever
-## contour stands out farthest, a band along the water's edge as drawn from any side.
+## contour stands out farthest, a band along the water's edge as drawn from any side. The
+## level above the bank draws its strips too (bank_over): where it rises a level a column
+## its crest stands out past the bank's by a texel or two, and the line broke into dashes.
 const BANK_FOAM := 0.75
 ## Contours of the ground per bank cell, from where it comes up through the surface to
-## just under its top, as shares of the height between.
+## just under its top, as shares of the height between (a level above: from its foot).
 const BANK_LEVELS: Array[float] = [0.0, 0.34, 0.67, 0.97]
 ## A key of `keys` for the foam along the bank at cell (x, y, z) of the chunk at x0, z0
-## (bank_faces).
-static func bank_key(x: int, y: int, z: int, x0: int, z0: int) -> int:
-	return (y << 12) | ((z - z0) << 6) | (x - x0)
+## (bank_faces), `over` levels over the water (bank_over), which is `murk` murky
+## (WorldData.murk): a swamp's foam is dimmer.
+static func bank_key(x: int, y: int, z: int, x0: int, z0: int, over: int, murk: int) -> int:
+	return (murk << 20) | (over << 18) | (y << 12) | ((z - z0) << 6) | (x - x0)
+
+
+## How murky the water by a bank at cell (x, y, z), padded cell `i`, on the water's level,
+## is: the murkiest of it in the two columns round (WorldData.murk).
+static func murk_beside(w: WorldData, c: PackedByteArray, i: int, dz: int, x: int, y: int, z: int) -> int:
+	var murk := 0
+	for oz in range(-2, 3):
+		for ox in range(-2, 3):
+			if c[i + ox + oz * dz] == WATER:
+				murk = maxi(murk, w.murk(x + ox, y, z + oz))
+	return murk
 
 
 ## The strips of foam along the banks of `keys` (bank_key) from `from` on, `runs` of them
@@ -699,13 +714,15 @@ static func bank_faces(buf: MeshBuffers, keys: PackedInt32Array, patches: Dictio
 		j += 1
 		var x := x0 + (key & 63)
 		var z := z0 + (key >> 6 & 63)
-		var y := key >> 12
+		var y := key >> 12 & 63
+		var over := key >> 18 & 3
+		var tint := kind(true, (key >> 20) / 2.0)
 		var p: PackedFloat32Array = patches[key]
 		var grid := Slopes.patch_grid(p, 0.0, steps)
 		var hs: PackedFloat32Array = grid[0]
 		var ns: PackedVector3Array = grid[1]
 		# The water's surface under this level (see shore_water, `deep`), and the top.
-		var s := water_top(y - 1) - 1.0
+		var s := water_top(y - over) - over
 		var top := -INF
 		for h in hs:
 			top = maxf(top, h)
@@ -714,8 +731,10 @@ static func bank_faces(buf: MeshBuffers, keys: PackedInt32Array, patches: Dictio
 		var tris := PackedInt32Array([0, 1, nu, 1, nu + 1, nu]) if Slopes.crease_flip(p) \
 			else PackedInt32Array([0, 1, nu + 1, 0, nu + 1, nu])
 		var levels := PackedFloat32Array()
-		for share in BANK_LEVELS:
-			levels.append(s + (top - s) * share)
+		# (A level up from the bank its foot is the bank's top contour.)
+		var foot := s if over == 1 else 0.0
+		for k in range(over - 1, BANK_LEVELS.size()):
+			levels.append(foot + (top - foot) * BANK_LEVELS[k])
 		for b in steps.y:
 			for a in steps.x:
 				var q := b * nu + a
@@ -727,7 +746,7 @@ static func bank_faces(buf: MeshBuffers, keys: PackedInt32Array, patches: Dictio
 					var hi := maxf(h0, maxf(h1, h2))
 					for level in levels:
 						if level >= lo and level < hi:
-							_bank_strip(buf, hs, ns, q, tris, 3 * t, nu, steps, level, s, Vector3(x, y, z))
+							_bank_strip(buf, hs, ns, q, tris, 3 * t, nu, steps, level, s, Vector3(x, y, z), tint)
 	return j
 
 
@@ -737,9 +756,10 @@ static func bank_faces(buf: MeshBuffers, keys: PackedInt32Array, patches: Dictio
 ## the ground's slope there, from the normals of the grid points it lies between, the
 ## same for the pieces on either side of a point (in the next cell too), so the strips of
 ## a contour join without notches where it turns (run on past their ends along the
-## contour, they stood out over the water where it curved: a second line).
+## contour, they stood out over the water where it curved: a second line). `tint`: the
+## water's kind (see kind), whose foam it is.
 static func _bank_strip(buf: MeshBuffers, hs: PackedFloat32Array, ns: PackedVector3Array, q: int, tris: PackedInt32Array,
-		t: int, nu: int, steps: Vector2i, level: float, s: float, base: Vector3) -> void:
+		t: int, nu: int, steps: Vector2i, level: float, s: float, base: Vector3, tint: float) -> void:
 	var ends := PackedVector2Array()
 	var outs := PackedVector2Array()
 	var dry := Vector2.ZERO
@@ -778,7 +798,7 @@ static func _bank_strip(buf: MeshBuffers, hs: PackedFloat32Array, ns: PackedVect
 		buf.normals.append(Vector3.UP)
 		buf.uvs.append(Vector2.ZERO)
 		buf.uv2s.append(sunk)
-		buf.colors.append(Color(0.0, BANK_FOAM if k >= 2 else 0.0, SHORE_WATER, DEEP_ALPHA))
+		buf.colors.append(Color(0.0, BANK_FOAM if k >= 2 else 0.0, tint, DEEP_ALPHA))
 	# Facing up whichever way the contour runs (cull_back).
 	buf.indices.append_array(PackedInt32Array([start, start + 1, start + 2, start, start + 2, start + 3])
 		if (b - a).cross(across) > 0.0 else PackedInt32Array([start, start + 2, start + 1, start, start + 3, start + 2]))

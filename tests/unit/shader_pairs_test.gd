@@ -17,11 +17,14 @@ const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
 const Props := preload("res://src/client/game/props.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
+const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
+const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
 
 const COMMON := "res://shaders/common.gdshaderinc"
 const GROUND := "res://shaders/ground.gdshaderinc"
 const TREE := "res://shaders/tree_volume.gdshader"
 const WORLD := "res://shaders/world.gdshader"
+const FLOOR_SHADE := "res://shaders/floor_shade.gdshader"
 const GRASS := "res://shaders/grass.gdshader"
 const WATER := "res://shaders/water.gdshader"
 const TRODDEN := "res://shaders/trample.gdshaderinc"
@@ -56,6 +59,12 @@ func run() -> void:
 	_pair(land, "CONTOUR_LOOKS", VoxelContour.LOOKS, "the first bit of the views a strip is shown in")
 	_pair(land, "CONTOUR_STEPPED", VoxelContour.STEPPED, "a strip over another a step out")
 	_pair(land, "SHADE_SHAPE", ChunkMesher.SHADE_SHAPE, "the bits of a contact shadow's shape")
+	# The shade of what is set down falls off as the walls' own, so that a chest's and a wall's meet without a seam.
+	var laid := FileAccess.get_file_as_string(FLOOR_SHADE)
+	_pair(laid, "CONTACT_REACH", VoxelShade.STEPS, "the steps of the shade on the floor")
+	for name: String in ["CONTACT_REACH", "CONTACT_DARK", "CONTACT_SKY"]:
+		_pair(laid, name, _number(land, name), "the walls' contact shadow (world.gdshader)")
+	_pair(laid, "WILD_UV", FloorShadeMesh.WILD_UV, "the mark of natural ground")
 	var water := FileAccess.get_file_as_string(WATER)
 	_pair(water, "WEED_WINTER", SkyView.LEAF_AMOUNT[Clock.WINTER], "the trees' leaves with no duckweed left")
 	var grass := FileAccess.get_file_as_string(GRASS)
@@ -69,6 +78,7 @@ func run() -> void:
 	var shown := _numbers(_body(grass, "float bloom_place("))
 	var ruled := _numbers(_body(FileAccess.get_file_as_string("res://src/shared/game/clock.gd"), "static func bloom_place("))
 	_check(shown.size() == 7 and shown.all(func(n: String) -> bool: return n in ruled), "the bloom's hash: the shader's %s, the clock's %s" % [shown, ruled])
+	_pair(grass, "SUN_VIEWS", Plants.SUN_VIEWS, "the ways round a sunflower's head is drawn")
 
 
 ## The marks of the ground, of ores, beds, winter's snow, lands and a thing's boards, and those of wear on what is laid: the

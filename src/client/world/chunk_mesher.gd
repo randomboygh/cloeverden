@@ -58,11 +58,14 @@ class Job extends RefCounted:
 	var water_plain: PackedInt32Array
 	## The waterfalls, drawn after all the other water (WaterMesher.falls).
 	var water_falls: PackedInt32Array
-	## The banks a level over water going on down under it, whose foam is drawn after
-	## all the other water (WaterMesher.bank_faces).
+	## The banks a level over water going on down under it, and the level above them, whose
+	## foam is drawn after all the other water (WaterMesher.bank_faces).
 	var water_banks: PackedInt32Array
 	## Their ground's patches (Slopes.patch), by key: kept for `patch`.
 	var bank_patches := {}
+	## The levels with water in the copy, each as the bit two up: bits y and y + 1 tell of water
+	## two levels and one under a cell at y (WaterMesher.bank_over).
+	var wet := 0
 	## How many of the plain tops are drawn (see _plain_rows).
 	var plain_j := 0
 	var water_j := 0
@@ -225,6 +228,11 @@ static func _prepare(job: Job, i: int) -> void:
 			_open_holes(job, job.sh, 0)
 		1:
 			_candidates(job)
+			var at := job.c.find(WATER)
+			while at >= 0:
+				var level := at / job.dy
+				job.wet |= 2 << level
+				at = job.c.find(WATER, (level + 1) * job.dy)
 			job.lean = job.sh.duplicate()
 			_take_forms(job)
 			_take_models(job)
@@ -292,6 +300,8 @@ static func step(job: Job, columns: int) -> bool:
 			if job.z >= job.z1:
 				job.plain.sort()
 				job.water_plain.sort()
+				# (As `patch` leaves them.)
+				job.water_banks.sort()
 	# Then the plain tops, PLAIN_RUNS merged quads per column (a chunk of open ground
 	# has over a thousand).
 	if job.part:
@@ -313,6 +323,15 @@ static func step(job: Job, columns: int) -> bool:
 
 ## Banks whose foam is drawn in one step (WaterMesher.bank_faces).
 const BANK_RUNS := 4
+
+
+## Keeps the bank at padded cell `i` (x, y, z), `over` levels over the water, for its foam
+## (WaterMesher.bank_faces).
+static func _add_bank(job: Job, i: int, x: int, y: int, z: int, over: int) -> void:
+	var murk := Water.murk_beside(job.w, job.c, i - over * job.dy, job.dz, x, y - over, z)
+	var key := Water.bank_key(x, y, z, job.x0, job.z0, over, murk)
+	job.water_banks.append(key)
+	job.bank_patches[key] = Slopes.patch(job.c, job.sh, i, job.dy, job.dz)
 
 
 ## Cells of a column built in one step: most columns show a few, but the ten cells of
@@ -447,6 +466,10 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			continue
 		var by_form := not forms.is_empty() and _by_form(forms, job.offsets, i)
 		if m == WATER:
+			# A crown's leaves over the water leave it open: they are drawn apart
+			# (TreeVolumes), and the water under them showed its bed bare in squares.
+			if nb[2] == LEAVES:
+				nb[2] = AIR
 			var water: MeshBuffers = job.water
 			var fills := sh[i] >> 4
 			var foam := fills << 8
@@ -519,15 +542,17 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				shade >> 8)
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
-			elif Water.shore(c, cov, i, dy, dz):
+			elif Water.shore(c, sh, cov, i, dy, dz):
 				Water.shore_water(job.water, w, c, sh, i, dy, dz, base, Water.foam(c, sh, cov, i, dy, dz))
 			elif Water.deep_shore(c, sh, cov, i, dy, dz):
 				Water.shore_water(job.water, w, c, sh, i, dy, dz, base, 0, true)
-				var key := Water.bank_key(x, y, z, x0, z0)
-				job.water_banks.append(key)
-				job.bank_patches[key] = Slopes.patch(c, sh, i, dy, dz)
-			elif cuts:
-				Water.cut_water(w, job.water, c, i, dy, base, cuts)
+				_add_bank(job, i, x, y, z, 1)
+			else:
+				if cuts:
+					Water.cut_water(w, job.water, c, i, dy, base, cuts)
+				var over := Water.bank_over(c, sh, cov, i, dy, dz) if job.wet >> y & 3 != 0 else 0
+				if over != 0:
+					_add_bank(job, i, x, y, z, over)
 		elif sh[i] & 15 != 0 and sh[i] < 16:
 			# A covered cell that the slope above goes on down into.
 			Slopes.deep_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m, _trunk_sides(w, nb, x, y, z))
@@ -705,7 +730,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				var edges := _top_edges(open, lean, cov, i, dy, dz, y == sea_level)
 				# Under a bank's corner on the diagonal in the water, the bed's material
 				# as its level part's (Slopes.level_bed_material).
-				var bed := Slopes.level_bed_under(c, sh, i, dy, dz)
+				var bed := Slopes.level_bed_under(c, sh, cov, i, dy, dz)
 				_exposed_tops(solid, c, lean, cov, i, dz, base, m, exposed, edges, _covered_halves(c, sh, cov, i, dz),
 					sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed,
 					_diag_shapes(c, sh, cov, i + dy, dz, exposed, Mat.corner_shape[c[i + dy]]))
@@ -1031,7 +1056,8 @@ static func _candidates(job: Job) -> void:
 				| log_cols[col - 1] | log_cols[col + 1] | log_cols[col - sx] | log_cols[col + sx] \
 				| open_w | open_e | open_n | open_s \
 				| leans[col - 1] | leans[col + 1] | leans[col - sx] | leans[col + sx]
-			var air_near := (air >> 1) | top_bit | air_cols[col - 1] | air_cols[col + 1] | air_cols[col - sx] | air_cols[col + sx]
+			# Leaves over water leave its top open (see _column).
+			var air_near := ((air | leaf_cols[col]) >> 1) | top_bit | air_cols[col - 1] | air_cols[col + 1] | air_cols[col - sx] | air_cols[col + sx]
 			# Air beside water on its level: the lip of a step, whose corners water may fill
 			# (WaterMesher.lip_fills).
 			var wet_near := water_cols[col - 1] | water_cols[col + 1] | water_cols[col - sx] | water_cols[col + sx]

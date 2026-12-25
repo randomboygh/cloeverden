@@ -68,6 +68,8 @@ func _word(pos: Vector2) -> Array:
 	if c.shot_at(pos) != null:
 		return ["[shoot]", true, ""]
 	var target: Dictionary = game.gathering.target_at(pos)
+	if c.marks_land(pos, target):
+		return ["[mark_the_land]", true, ""]
 	if c.training_aim(target) != null:
 		var act: Array = game.gathering.act_of(target)
 		return [act[1], true, act[0]]
