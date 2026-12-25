@@ -152,8 +152,6 @@ const BLUR_MOST := 2.6
 const OVER_EASE := 5.0
 ## Its feet touch the water every so many world units of its way while it brakes over it or runs on it to rise.
 const FEET_STEP := 0.4
-## Half the width of the player's figure and its height (world units): one flying over it hides its silhouette.
-const FIGURE := Vector2(0.4, 2.0)
 ## How far behind its middle a fish's tail beats (tail), the share of its length.
 const TAIL_AT := 0.45
 const STRIKE_REACH := 1.4
@@ -407,8 +405,6 @@ var tracks
 var perf
 ## The particle effects (Effects): tufts of fur or feathers off an animal struck.
 var effects
-## The player's figure (Player): a bird flying over it hides its silhouette (Player.flown_over).
-var player
 ## The sky (Sky): the light the shadows of the birds high in the air fall by.
 var sky
 ## The kinds with a picture of their flight (Wings), and whether their shadows were begun this frame.
@@ -425,8 +421,6 @@ var _shown: Array[Look] = []
 ## sprite -> the height its culling box was fitted at, and the views it was fitted for.
 var _fitted := {}
 var _views: Array = []
-## Whether a bird in the air is drawn over the player's figure in this frame.
-var _flown_over := false
 var _rng := RandomNumberGenerator.new()
 ## [seconds left, Look, the striker's position] of blows not yet landed, and the Looks
 ## flinching now (walked every frame while there are any).
@@ -607,9 +601,6 @@ func _show_aloft(a, look: Look, w: Wings, now: float, delta: float) -> void:
 	if sx != look.flip:
 		look.flip = sx
 		look.sprite.scale.x = sx
-	if player != null and not _flown_over:
-		var by: Vector2 = PixelView.screen_plane(a.pos) - PixelView.screen_plane(player.position)
-		_flown_over = absf(by.x) < w.half + FIGURE.x and by.y < w.half and by.y > -w.half - FIGURE.y
 
 
 ## Bird `a` high over the ground is drawn out of focus, the more the higher, and casts no sharp shadow (FlockShades).
@@ -668,7 +659,6 @@ func _process(delta: float) -> void:
 				_put(look.animal, look)
 			_fit(look.animal, look.sprite)
 		_turn_bodies(now)
-	_flown_over = false
 	for look in _shown:
 		var a = look.animal
 		if a.fresh:
@@ -702,8 +692,6 @@ func _process(delta: float) -> void:
 		if sx != look.flip:
 			look.flip = sx
 			look.sprite.scale.x = sx
-	if player != null:
-		player.flown_over = _flown_over
 	for w in _winged:
 		if _shading or w.shades.visible:
 			w.shades.finish()

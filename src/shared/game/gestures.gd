@@ -32,6 +32,11 @@ const SNEEZE := {"name": "sneeze", "title": "", "anim": "sneeze", "time": 1.5, "
 ## without such a thing in the hand; its sound is the item's (`sound_of`), and a flock that hears it comes down
 ## (`lures`, WildlifeFlight.call_flock).
 const BIRD_CALL := {"name": "bird_call", "title": "", "anim": "blow", "time": 2.0, "icon": false, "moves": true, "lures": true}
+## A thought: the walk by itself to a point far off looks for its way (the client's MarkerWalk), and those near see a cloud
+## over the head (Player.think). Nothing of the body's: no animation, no icon, it goes on while the body walks, and gives way
+## to every other gesture. Asked for by the game of the one who walks, told again while the way is looked for; no button of
+## the wheel (not in LIST). Its time is a little under a round of the cloud, so that one told once is seen once.
+const THINK := {"name": "think", "title": "", "anim": "", "time": 1.0, "icon": false, "moves": true}
 ## Seconds the icon of a gesture shows over the head.
 const ICON_TIME := 2.5
 
@@ -42,10 +47,9 @@ static func of(name: String) -> Dictionary:
 	for g: Dictionary in LIST:
 		if g.name == name:
 			return g
-	if name == SNEEZE.name:
-		return SNEEZE
-	if name == BIRD_CALL.name:
-		return BIRD_CALL
+	for g: Dictionary in [SNEEZE, BIRD_CALL, THINK]:
+		if g.name == name:
+			return g
 	if name.begins_with("play_"):
 		return {"name": name, "title": "", "anim": name, "time": 0.0, "icon": false}
 	return {}
@@ -57,6 +61,8 @@ static func make(who, name: String, now: float) -> bool:
 	if name == "":
 		who.gesture = ""
 		return true
+	if name == THINK.name:
+		return _of_itself(who, THINK, now)
 	var g := of(name)
 	if g.is_empty() or not g in LIST and not (g.get("lures", false) and bird_call_of(who) > 0):
 		return false
@@ -75,19 +81,24 @@ static func sound_of(name: String, held := "") -> String:
 	return Items.get_item(held).get("bird_call_sound", "") if name == BIRD_CALL.name else of(name).get("sound", "")
 
 
-## `who` (a Character) sneezes at `now` (SNEEZE), unless asleep, swimming or making another
-## gesture (sitting by the fire is not broken off); false then.
+## `who` (a Character) sneezes at `now` (SNEEZE); false when it cannot (_of_itself).
 static func sneeze(who, now: float) -> bool:
+	return _of_itself(who, SNEEZE, now)
+
+
+## `who` does `g` of itself at `now` (a sneeze, a thought), unless asleep, swimming or making another
+## gesture (sitting by the fire is not broken off; a thought is); false then.
+static func _of_itself(who, g: Dictionary, now: float) -> bool:
 	var body = who.get("body")
-	if now_of(who, now) != "" or who.vitals.asleep or body != null and body.swimming:
+	if not now_of(who, now) in ["", THINK.name] or who.vitals.asleep or body != null and body.swimming:
 		return false
-	who.gesture = SNEEZE.name
-	who.gesture_until = now + SNEEZE.time
+	who.gesture = g.name
+	who.gesture_until = now + g.time
 	return true
 
 
 ## The gesture `who` is making at `now`, "" for none: none once they move (but for one that `moves`: a whistle, a
-## sneeze), swim, ride, sleep or work, or its time is up (and then it is over).
+## sneeze, a thought), swim, ride, sleep or work, or its time is up (and then it is over).
 static func now_of(who, now: float) -> String:
 	if who.gesture == "":
 		return ""

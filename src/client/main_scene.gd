@@ -193,7 +193,6 @@ func _build_scene() -> void:
 	creatures.tracks = tracks
 	creatures.world = world
 	creatures.perf = perf
-	creatures.player = player
 	world_root.add_child(creatures)
 	ice_view = IceViewScript.new(self)
 	world_root.add_child(ice_view)
