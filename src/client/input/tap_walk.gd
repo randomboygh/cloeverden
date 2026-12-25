@@ -9,6 +9,8 @@ extends RefCounted
 ## it (Main sets its move_input from Controls.read_move). `game` is the Main node.
 
 const Body := preload("res://src/shared/game/body.gd")
+const Placed := preload("res://src/shared/game/placed.gd")
+const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 
@@ -18,6 +20,10 @@ const CELL := WorldData.CELL
 const MOST := 48
 ## The way is looked for this many cells round the straight line's box, past MOST.
 const ROOM := 6
+## The same for a long way (to a chest far from the work, WorkLock), which may have to go round a hill or a pond, and the
+## most columns looked at for it.
+const WIDE := 24
+const MOST_WIDE := 12000
 ## The most columns looked at for one way, and the time a frame spends on it, µs (the phone is ~10×
 ## slower: its search takes a few frames).
 const MOST_NODES := 4000
@@ -27,19 +33,37 @@ const CLIMB := 1.2
 const DROP := 3.0
 ## A step up higher than this is jumped (Body.STEP_UP: lower ones are walked up).
 const STEP_UP := Body.STEP_UP
+## Water deeper than this many cells at the feet is not walked into on the way up to a thing (walk_up) and to a marker
+## (MarkerWalk).
+const WADE := 1.0
 ## The goal counts as near at this part of the reach (the body stops a little inside it).
 const NEAR := 0.85
 ## A point of the way is passed this near, in cells (across the ground).
 const PASS := 0.35
+## The body stands at a point of the way this near, in cells: it walks no nearer.
+const AT := 0.05
 ## Seconds without coming nearer by GAIN cells before the way is looked for again, and how often.
 const STUCK_TIME := 1.5
 const GAIN := 0.3
 const TRIES := 2
+## A point of the way left counts as more cells than there are to any point.
+const POINT := 1000.0
 ## The straight distance left weighs this much more than the way walked (a greedier search: far fewer columns
-## looked at, a way a little longer at times).
-const GREED := 1.5
+## looked at, a way a little longer at times); of a long way (WIDE) this much.
+const GREED := 2.0
+const GREED_WIDE := 3.0
+## How near the next point, a step up, the body jumps, cells; held up by what stands there from farther (a thick stump is
+## wider than its column), once it moves slower than this, cells a second.
+const HOP := 1.2
+const HOP_HELD := 1.7
+const HELD := 1.0
+## The body slows down this near the way's last point, cells.
+const EASE := 0.5
 ## The farthest point of a found way a straight line is tried to (_line_on).
 const STRAIGHT := 10
+## The steps from a column: to its sides first, then across its corners.
+const STEPS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 ## What a line tried comes to (_open_line): something is in the way, the body walks it, or the frame's time is up.
 enum { SHUT, OPEN, LATER }
 
@@ -68,9 +92,29 @@ var _since := 0.0
 var _tries := 0
 ## Whether a way not found ends the walk without a word (a finger followed, Controls.follow: it looks again soon).
 var _quiet := false
+## A walk up to what is not stood on (walk_up): what says that the feet at a world point are near enough to it, what is
+## done at the place nearest it when there is no way that near, and whether it keeps out of deep water (not when it began in
+## it). `_top`: the cursor goes round the top of the cell alone.
+var _nearby := Callable()
+var _as_near := Callable()
+var _dry := false
+var _top := false
+## A careful walk (the locked button's round ore, WorkLock) steps down no deeper than it climbs back and stands till the way
+## is known: straight on meanwhile it would drop off the steps of its pit.
+var _careful := false
+## The way may go far round (WIDE).
+var _wide := false
+## The way found last, from column to column (world points of the feet), to be walked again or back (start's `along`).
+var trod: Array[Vector3] = []
+## A way to the goal known already, and where in it each of its columns is: the search ends where it comes to it.
+var _along: Array[Vector3] = []
+var _along_at := {}
 ## The cursor frames the goal's cell while walking, and the body walks straight at it while the way is looked
 ## for (a walk to a marker far off, MarkerWalk, does neither: it waits for the way, which keeps out of deep water).
 var frame_goal := true
+## Where the body was a frame ago, and whether something holds it up: it walks and hardly moves.
+var _last := Vector3.INF
+var _held := false
 
 
 func _init(g) -> void:
@@ -89,7 +133,7 @@ func walking() -> bool:
 ## Whether `at` (world units) is beyond `reach` (world units) of the player but no farther than MOST cells:
 ## worth walking to. False when the setting is off or the body cannot walk now (a vessel, a horse, the
 ## first-person view).
-func worth(at: Vector3, reach: float) -> bool:
+func worth(at: Vector3, reach := 0.0) -> bool:
 	if not on() or game.world == null or game.view.first_person or game.character.vessel != 0 \
 			or game.character.riding != "":
 		return false
@@ -98,11 +142,18 @@ func worth(at: Vector3, reach: float) -> bool:
 	return d > reach and d <= MOST * CELL
 
 
-## Walks to `at` (world units) until within `reach` (world units), the cursor on `cell`, then calls `then`; `quiet`,
-## a way not found says nothing.
-func start(at: Vector3, reach: float, cell: Vector3i, then: Callable, quiet := false) -> void:
+## Walks to `at` (world units) until within `reach` (world units), the cursor on `cell`, then calls `then` (may be none);
+## `quiet`, a way not found says nothing; `careful` and `wide`, see _careful and _wide; `along`, a way there known already (trod).
+func start(at: Vector3, reach: float, cell: Vector3i, then: Callable, quiet := false, careful := false, wide := false,
+		along: Array[Vector3] = []) -> void:
 	stop()
+	trod = []
 	_quiet = quiet
+	_careful = careful
+	_wide = wide
+	_along = along
+	for i in along.size():
+		_along_at[_column(along[i])] = i
 	goal = at
 	_reach = reach * NEAR
 	_cell = cell
@@ -111,12 +162,50 @@ func start(at: Vector3, reach: float, cell: Vector3i, then: Callable, quiet := f
 	_find()
 
 
+## Walks up to `at` (world units), a thing the body does not stand on (a wall, the water, a lake's bed), the cursor on `cell`
+## (round its top alone with `top`): until `near` says of the feet's place (a world point) that it is near enough, then
+## calls `then`. With no way that near it goes as near as it can and calls `as_near` there.
+func walk_up(at: Vector3, cell: Vector3i, near: Callable, then: Callable, as_near: Callable, top := false) -> void:
+	stop()
+	_quiet = false
+	goal = at
+	_cell = cell
+	_top = top
+	_then = then
+	_nearby = near
+	_as_near = as_near
+	_tries = 0
+	_dry = _asked().depth_at(game.player.position) <= WADE
+	_find()
+
+
+## The body asked where it would stand (`_probe`).
+func _asked() -> Body:
+	if _probe == null:
+		_probe = Body.new()
+	_probe.world = game.world
+	return _probe
+
+
+## Whether there is room for the body on top of `cell`: no bush, no fence, no thing standing there.
+func room_on(cell: Vector3i) -> bool:
+	return not _asked().blocked((Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
+
+
 ## Stops walking, the goal forgotten.
 func stop() -> void:
 	if walking():
 		game.cursor.show_cells([], true)
 	goal = Vector3.INF
 	_then = Callable()
+	_nearby = Callable()
+	_as_near = Callable()
+	_dry = false
+	_top = false
+	_careful = false
+	_wide = false
+	_along = []
+	_along_at = {}
 	_way.clear()
 	_search = {}
 	_seen = {}
@@ -131,24 +220,33 @@ func move(delta: float) -> Vector2:
 		stop()
 		return Vector2.ZERO
 	var p: Vector3 = game.player.position
-	if _near(p):
+	if _near(p) or _at_end(p):
 		var then := _then
 		_reached()
-		then.call()
+		if then.is_valid():
+			then.call()
 		return Vector2.ZERO
 	if frame_goal:
-		game.cursor.show_cells([_cell], true)
+		game.cursor.show_cells([_cell], true, _top)
 	if not _search.is_empty():
 		_run_search()
 	if not _search.is_empty() or _way.is_empty():
-		# Straight on while the way is looked for (a phone takes a few frames).
-		if not frame_goal:
+		# Straight on while the way is looked for (a phone takes a few frames; a long way far longer), as far as the line to the
+		# goal is known to be open (_walk_line): not off a ledge, nor into deep water. It stands while the way on from its place
+		# is looked at.
+		if not frame_goal or _careful or _wide or _search.has("join"):
 			return Vector2.ZERO
-		var ahead := Vector2(goal.x - p.x, goal.z - p.z)
-		return ahead.normalized() if ahead.length() > 0.05 * CELL else Vector2.ZERO
+		var to: Vector3 = _search.get("open", p)
+		var ahead := Vector2(to.x - p.x, to.z - p.z)
+		return ahead.normalized() if ahead.length() > PASS * CELL else Vector2.ZERO
 	_straighten()
-	# Stuck (a beast in the way, a door shut): the way is looked for again, a few times.
-	var left := Vector2(goal.x - p.x, goal.z - p.z).length() / CELL
+	_held = _flat(p, _last) < HELD * CELL * delta
+	_last = p
+	while _next < _way.size() - 1 and _flat(_way[_next], p) < PASS * CELL:
+		_next += 1
+	# Stuck (a beast in the way, a door shut): the way is looked for again, a few times. (Told by the points of the way
+	# left and how far the next one is: round a house or a hill the body walks away from the goal for a while.)
+	var left := (_way.size() - _next) * POINT + _flat(_way[_next], p) / CELL
 	_since += delta
 	if left < _best - GAIN:
 		_best = left
@@ -160,13 +258,18 @@ func move(delta: float) -> Vector2:
 		_tries += 1
 		_find()
 		return Vector2.ZERO
-	while _next < _way.size() - 1 and _flat(_way[_next], p) < PASS * CELL:
-		_next += 1
 	var to := _way[_next]
 	var d := Vector2(to.x - p.x, to.z - p.z)
-	if d.length() < 0.05 * CELL:
+	if d.length() < AT * CELL:
 		return Vector2.ZERO
-	return d.normalized()
+	# The last point is come to slower and slower: a whole frame's step on a phone goes past it and back again, and at the
+	# brink of a pit the body never fell in.
+	return d.normalized() * (clampf(d.length() / (EASE * CELL), 0.2, 1.0) if _next == _way.size() - 1 else 1.0)
+
+
+## Whether the way is still being looked for.
+func looking() -> bool:
+	return not _search.is_empty()
 
 
 ## Whether the body jumps this frame: the next point of the way stands a step higher than the feet, near.
@@ -175,7 +278,7 @@ func jump() -> bool:
 		return false
 	var p: Vector3 = game.player.position
 	var to := _way[_next]
-	return to.y - p.y > STEP_UP * CELL and _flat(to, p) < 1.2 * CELL
+	return to.y - p.y > STEP_UP * CELL and _flat(to, p) < (HOP_HELD if _held else HOP) * CELL
 
 
 ## The goal is reached, before its deed is done: the walk ends.
@@ -184,7 +287,15 @@ func _reached() -> void:
 
 
 func _near(p: Vector3) -> bool:
+	if _nearby.is_valid():
+		return _nearby.call(p)
 	return (p + Vector3(0.0, 0.5, 0.0)).distance_to(goal) <= _reach
+
+
+## Whether a walk up to a thing (walk_up) is at the end of its way: the search took the middle of that column for near, and
+## the body stops a hair short of it.
+func _at_end(p: Vector3) -> bool:
+	return _nearby.is_valid() and _search.is_empty() and not _way.is_empty() and _flat(_way[-1], p) <= 2.0 * AT * CELL
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:
@@ -193,11 +304,27 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 
 ## How many cells round the straight line's box the way is looked for.
 func _room() -> int:
-	return ROOM
+	return WIDE if _wide else ROOM
 
 
-## No way was found (the search's columns, `_search`, still there while it ends).
+## No way was found (the search's columns, `_search`, still there while it ends): a walk up to a thing goes on to the
+## column found nearest it.
 func _fail() -> void:
+	if _as_near.is_valid():
+		var then := _as_near
+		var s := _search
+		if s.has("nearest") and s.nearest != s.start:
+			var c: Vector3i = s.nearest
+			goal = Vector3((c.x + 0.5) * CELL, s.feet[c] + 0.5, (c.z + 0.5) * CELL)
+			_reach = PASS * CELL
+			_then = then
+			_nearby = Callable()
+			_as_near = Callable()
+			_found(c)
+			return
+		stop()
+		then.call()
+		return
 	stop()
 	if not _quiet:
 		game.hud.toast("[cant_get_there]")
@@ -205,17 +332,15 @@ func _fail() -> void:
 
 ## Starts looking for the way from the player's feet to a column within reach of the goal.
 func _find() -> void:
-	if _probe == null:
-		_probe = Body.new()
-	_probe.world = game.world
+	_asked()
 	var p: Vector3 = game.player.position
-	var start := Vector3i(floori(p.x / CELL), floori(p.y / CELL + 0.001), floori(p.z / CELL))
+	var start := _column(p)
 	var g := Vector2(goal.x / CELL, goal.z / CELL)
 	var room := _room()
 	var lo := Vector2i(mini(start.x, floori(g.x)), mini(start.z, floori(g.y))) - Vector2i(room, room)
 	var hi := Vector2i(maxi(start.x, floori(g.x)), maxi(start.z, floori(g.y))) + Vector2i(room, room)
-	_search = {"heap": [[0.0, start]], "cost": {start: 0.0}, "from": {}, "feet": {start: p.y}, "lo": lo, "hi": hi,
-		"nodes": 0, "start": start, "line": _line(start, g), "on_line": 0, "line_feet": p.y,
+	_search = {"heap": [[0.0, start, 0.0]], "cost": {start: 0.0}, "from": {}, "feet": {start: p.y}, "lo": lo, "hi": hi,
+		"nodes": 0, "start": start, "line": columns_to(start, g), "on_line": 0, "line_feet": p.y,
 		"nearest": start, "nearest_left": _flat(p, goal)}
 	_way.clear()
 	_next = 0
@@ -242,9 +367,12 @@ func _run_search() -> void:
 			return
 		var top: Array = _pop(heap)
 		var c: Vector3i = top[1]
+		if top[2] > s.cost[c]:
+			# (Come to by a shorter way since, and looked at then.)
+			continue
 		var feet: float = s.feet[c]
 		var here := Vector3((c.x + 0.5) * CELL, feet, (c.z + 0.5) * CELL)
-		if _near(here):
+		if _near(here) or _along_at.has(c):
 			_found(c)
 			_first_line(until)
 			return
@@ -253,39 +381,52 @@ func _run_search() -> void:
 			s.nearest_left = left
 			s.nearest = c
 		s.nodes += 1
-		if s.nodes > MOST_NODES:
+		if s.nodes > (MOST_WIDE if _wide else MOST_NODES):
 			break
 		var open := {}
-		for dz in range(-1, 2):
-			for dx in range(-1, 2):
-				if dx == 0 and dz == 0:
+		for step in STEPS:
+			var nx := c.x + step.x
+			var nz := c.z + step.y
+			if nx < s.lo.x or nz < s.lo.y or nx > s.hi.x or nz > s.hi.y:
+				continue
+			var top_y := _stand(here, nx, nz)
+			if top_y == -INF:
+				continue
+			var to := Vector3((nx + 0.5) * CELL, top_y, (nz + 0.5) * CELL)
+			var across := step.x != 0 and step.y != 0
+			if not across:
+				open[step] = top_y
+			else:
+				# Past what is at the sides of the corner, unless it stands over both its ends (the body, wider than the
+				# corner, is on it then) and leaves no room between (_slips, asked last: it is the dear part).
+				var over := maxf(feet, top_y) + STEP_UP * CELL
+				if maxf(open.get(Vector2i(step.x, 0), INF), open.get(Vector2i(0, step.y), INF)) > over and not _slips(here, to):
 					continue
-				if dx != 0 and dz != 0 and not (open.has(Vector2i(dx, 0)) and open.has(Vector2i(0, dz))):
-					continue
-				var nx := c.x + dx
-				var nz := c.z + dz
-				if nx < s.lo.x or nz < s.lo.y or nx > s.hi.x or nz > s.hi.y:
-					continue
-				var top_y := _stand(here, nx, nz)
-				if top_y == -INF:
-					continue
-				if dx == 0 or dz == 0:
-					open[Vector2i(dx, dz)] = true
-				var n := Vector3i(nx, floori(top_y / CELL + 0.001), nz)
-				var cost: float = s.cost[c] + (1.0 if dx == 0 or dz == 0 else 1.414) \
-					+ (0.5 if top_y - feet > STEP_UP * CELL else 0.0)
-				if cost < s.cost.get(n, INF):
-					s.cost[n] = cost
-					s.feet[n] = top_y
-					s["from"][n] = c
-					var to := Vector3((nx + 0.5) * CELL, top_y, (nz + 0.5) * CELL)
-					_push(heap, [cost + to.distance_to(goal) / CELL * GREED, n])
+			var n := Vector3i(nx, floori(top_y / CELL + 0.001), nz)
+			var cost: float = s.cost[c] + (1.414 if across else 1.0) + (0.5 if top_y - feet > STEP_UP * CELL else 0.0)
+			if cost < s.cost.get(n, INF):
+				s.cost[n] = cost
+				s.feet[n] = top_y
+				s["from"][n] = c
+				_push(heap, [cost + to.distance_to(goal) / CELL * (GREED_WIDE if _wide else GREED), n, cost])
 	Journal.debug("input", "tap walk: no way, %d columns" % s.nodes)
 	_fail()
 
 
+## Whether the body slips from `a` to `b` (world units, the feet), a step across a corner with something at a side of it:
+## between two trunks, round and narrower than their columns, there is room, past the corner of a wall there is none.
+func _slips(a: Vector3, b: Vector3) -> bool:
+	if absf(b.y - a.y) > STEP_UP * CELL:
+		return false
+	for part in [0.25, 0.5, 0.75]:
+		var q := a.lerp(b, part)
+		if _probe.blocked(Vector3(q.x, maxf(a.y, b.y) + STEP_UP * CELL, q.z)):
+			return false
+	return true
+
+
 ## The columns of the straight line from column `from` to point `to` (cells, x and z), one step at a time.
-static func _line(from: Vector3i, to: Vector2) -> Array[Vector2i]:
+static func columns_to(from: Vector3i, to: Vector2) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var a := Vector2(from.x + 0.5, from.z + 0.5)
 	var n := ceili(a.distance_to(to) * 2.0)
@@ -314,6 +455,8 @@ func _walk_line(s: Dictionary, until: int) -> bool:
 			for i in s.on_line:
 				_way.append(Vector3((line[i].x + 0.5) * CELL, s.line_feet_at[i], (line[i].y + 0.5) * CELL))
 			_straight = maxi(0, _way.size() - 1)
+			trod = [Vector3((s.start.x + 0.5) * CELL, s.feet[s.start], (s.start.z + 0.5) * CELL)]
+			trod.append_array(_way)
 			_set_out()
 			return true
 		if s.on_line >= line.size() or Time.get_ticks_usec() > until:
@@ -335,6 +478,7 @@ func _walk_line(s: Dictionary, until: int) -> bool:
 		s.line_feet_at.append(top)
 		s.line_feet = top
 		s.on_line += 1
+		s["open"] = Vector3((c.x + 0.5) * CELL, top, (c.y + 0.5) * CELL)
 		at = Vector3i(c.x, 0, c.y)
 	return false
 
@@ -357,10 +501,30 @@ func _stand(here: Vector3, x: int, z: int) -> float:
 
 func _stand_new(here: Vector3, x: int, z: int) -> float:
 	var at := Vector3((x + 0.5) * CELL, here.y, (z + 0.5) * CELL)
-	var top: float = _probe.ground_between(at, here.y - DROP * CELL, here.y + CLIMB * CELL)
+	var top: float = _probe.ground_between(at, here.y - (CLIMB if _careful else DROP) * CELL, here.y + CLIMB * CELL)
 	if top == -INF or _probe.blocked(Vector3(at.x, top, at.z)):
-		return -INF
+		return _doorway(here, x, z)
 	return top
+
+
+## The foot of a shut door in column (`x`, `z`) that opens by itself as the body walks into it (Placed.walk_open), a step
+## up or down at most: the way goes through it as through an open one. -INF for none.
+func _doorway(here: Vector3, x: int, z: int) -> float:
+	var things = game.get("placed")
+	if things == null:
+		return -INF
+	var y := floori(here.y / CELL + 0.001)
+	for e: Dictionary in things.near(Vector2i(x, z), Vector2i(x, z)):
+		if absi(e.cell.y - y) <= 1 and Placed.is_door(e) and not e.get("open", true) \
+				and Placed.is_wall_door(Items.get_item(e.item)) and things.lets(game.character, e, "doors", true) \
+				and things.cells_of(e).any(func(c: Vector3i) -> bool: return c.x == x and c.z == z):
+			return e.cell.y * CELL
+	return -INF
+
+
+## The column point `at` (world units, the feet) stands in, as the search counts them.
+static func _column(at: Vector3) -> Vector3i:
+	return Vector3i(floori(at.x / CELL), floori(at.y / CELL + 0.001), floori(at.z / CELL))
 
 
 ## The way to column `c` is there, from column to column, the one the body stood in first: walked once its first
@@ -374,19 +538,34 @@ func _found(c: Vector3i) -> void:
 			break
 		c = s["from"][c]
 	_way.reverse()
+	if not _near(_way[-1]):
+		# On along the way known already.
+		_way.append_array(_along.slice(_along_at[_column(_way[-1])] + 1))
+	trod = _way.duplicate()
 	s["found"] = true
 
 
-## Looks for the first straight line of the way found, till `until`; the body then sets out along it, and the lines past
-## it are looked for as it walks (_straighten).
+## Looks for the first straight line of the way found, till `until`, and then whether the body, which walked on toward the
+## goal meanwhile, goes straight to the end of that line from where it is now (`join`). With something between it goes back by
+## the column it stood in first, as it came: set out from the point of the way nearest it, it pushed at a fence whose other
+## side the way led to. The lines past the first one are looked for as it walks (_straighten).
 func _first_line(until: int) -> void:
-	if not _line_on(until):
+	var s := _search
+	if not s.has("join"):
+		if not _line_on(until):
+			return
+		if _way.size() < 2:
+			_set_out()
+			return
+		s["join"] = _line_from(game.player.position, _way[1])
+	var open := _open_line(s.join, until)
+	if open == LATER:
 		return
-	# The first point is the column the body stood in.
-	if _way.size() > 1:
+	if open == OPEN:
 		_way.pop_front()
 		_straight -= 1
-	_set_out()
+	_search = {}
+	_next = 0
 
 
 ## Goes on for FRAME_USEC with leaving out of the way the points straight lines can skip: the body walks across, on a
@@ -423,18 +602,22 @@ func _line_on(until: int) -> bool:
 	return true
 
 
-## Begins to try the straight line from the point `_straight` of the way to the point `ahead`: the columns it crosses, how
+## Begins to try the straight line from the point `_straight` of the way to the point `ahead`.
+func _try_line(ahead: int) -> void:
+	_tried = _line_from(_way[_straight], _way[ahead])
+	_tried["ahead"] = ahead
+
+
+## The straight line from the feet's place `a` to `b` (world units), to be tried (_open_line): the columns it crosses, how
 ## many of them are walked and where the feet are then, the feet's height over each, and the next of the places along it
 ## the body's width is checked at.
-func _try_line(ahead: int) -> void:
-	var a := _way[_straight]
-	var b := _way[ahead]
+func _line_from(a: Vector3, b: Vector3) -> Dictionary:
 	var from := Vector3i(floori(a.x / CELL), 0, floori(a.z / CELL))
-	_tried = {"ahead": ahead, "a": a, "b": b, "columns": _line(from, Vector2(b.x / CELL, b.z / CELL)), "walked": 0,
+	return {"a": a, "b": b, "columns": columns_to(from, Vector2(b.x / CELL, b.z / CELL)), "walked": 0,
 		"feet": a, "tops": {Vector2i(from.x, from.z): a.y}, "place": 1}
 
 
-## Whether the body walks line `l` (_try_line), looked at from where it stopped last till `until` (a step at least): every
+## Whether the body walks line `l` (_line_from), looked at from where it stopped last till `until` (a step at least): every
 ## column the line crosses stood on, both sides of a corner open, the feet coming to its end's height; and, the body being
 ## wider than the line, its sides catching no corner along it (a step's height over the ground).
 func _open_line(l: Dictionary, until: int) -> int:
@@ -445,7 +628,9 @@ func _open_line(l: Dictionary, until: int) -> int:
 		if c.x != at.x and c.y != at.y and (_stand(here, c.x, at.y) == -INF or _stand(here, at.x, c.y) == -INF):
 			return SHUT
 		var top := _stand(here, c.x, c.y)
-		if top == -INF:
+		# (A step up ends its line: the body jumps as it comes to the next point, `jump`, and would stand before a stump in
+		# the middle of one.)
+		if top == -INF or top - here.y > STEP_UP * CELL and l.walked < l.columns.size() - 1:
 			return SHUT
 		l.feet = Vector3((c.x + 0.5) * CELL, top, (c.y + 0.5) * CELL)
 		l.tops[c] = top
@@ -468,14 +653,15 @@ func _open_line(l: Dictionary, until: int) -> int:
 	return OPEN
 
 
-## The way is walked from its point nearest the body (it walked on straight while the way was looked for).
+## The way, one straight line, is walked from its point nearest the body (it walked on along it while it was looked for).
 func _set_out() -> void:
 	_search = {}
 	_next = 0
 	var p: Vector3 = game.player.position
 	var best := INF
 	for i in _way.size():
-		var d := _flat(_way[i], p)
+		# (Up and down counts too: a way winding up out of a pit goes over the body's head.)
+		var d := _way[i].distance_to(p)
 		if d < best:
 			best = d
 			_next = i
@@ -483,7 +669,7 @@ func _set_out() -> void:
 		_way = [goal]
 
 
-## A binary heap of [priority, column] (the lowest first).
+## A binary heap of [priority, column, the way walked to it] (the lowest priority first).
 static func _push(heap: Array, item: Array) -> void:
 	heap.append(item)
 	var i := heap.size() - 1

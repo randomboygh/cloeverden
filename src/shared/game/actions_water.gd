@@ -118,10 +118,10 @@ func _drinks_with(who) -> bool:
 
 
 ## Whether `who` holds something that drinks like an empty hand at fresh water (backlog 2н.2):
-## a tool or any other thing of the hand, not a vessel, a bow, food or what is set down.
-## Rods, gold pans, nets and ice picks never get here: their own work comes first.
+## a tool or any other thing of the hand, not a vessel, a bow, food or what is set down, nor a
+## gold pan, which washes there. Rods, nets and ice picks never get here: their own work comes first.
 func _drinks_bare(who) -> bool:
-	if not "vitals" in who:
+	if not "vitals" in who or pans(who):
 		return false
 	var held: String = who.held()
 	if held == "" or _fills(who) != "" or _fills_salty(who) != "" or Items.holds(held) > 0:
@@ -129,6 +129,37 @@ func _drinks_bare(who) -> bool:
 	if Tools.shoots(Tools.weapon(held)):
 		return false
 	return Tools.use_of(held) in ["tool", "hand"]
+
+
+## Whether `who` is thirsty enough to drink from the water with a tool in hand (water_first, wants_water): half a gulp
+## goes in at least.
+func thirsty(who) -> bool:
+	return who.vitals.water < who.vitals.MAX - DRINK * 0.5
+
+
+## Whether a tap on the water at world point `water` is for the water with the hand in use of `who` (decision 293, the
+## user's pick 2026-12-25): a vessel is filled, an empty hand and a light drink, or hear why not. With a tool one drinks
+## there only while thirsty and only fresh water, else it works the bed, as by the action button (water_first). A skin
+## that takes no more is drunk from instead.
+func wants_water(who, water: Vector3) -> bool:
+	if not _drinks_with(who):
+		return false
+	if _drinks_bare(who) and who.tool().tool != "hand":
+		return thirsty(who) and fresh_water(water)
+	return Tools.use_of(who.held()) != "eat" or _fillable(who, water)
+
+
+## Whether the hands of a body whose feet are at world point `from`, in level `feet`, reach the water whose top cell is
+## `met`: within `reach` cells, or that far across the ground and lower down where it lies open to the feet, as the action
+## button drinks off a high bank (WorldCells.open_water).
+func reaches_water(from: Vector3, feet: int, met: Vector3i, reach := DRINK_REACH + 1.0) -> bool:
+	var to := Vector3(met) + Vector3(0.5, -0.5, 0.5) - from / CELL
+	return to.length() <= reach or Vector2(to.x, to.z).length() <= reach and world.open_water(met.x, met.z, feet) == met.y
+
+
+## Whether the vessel in the hand in use of `who` takes the water at world point `water`.
+func _fillable(who, water: Vector3) -> bool:
+	return not vessel_to_fill(who, fresh_water(water)).is_empty()
 
 
 ## The vessel in the hand in use of `who` that takes water, fresh (`fresh`) or of the sea
@@ -415,8 +446,9 @@ func _landed(who, r: Dictionary) -> void:
 
 
 ## The top of the nearest open water from `at` along `dir` (x, z), from a cell out to
-## `reach` cells, as a world point; INF when there is none. Open is as WorldCells.water_open
-## says. `no_ice`: frozen columns are passed over (a rod is cast past the ice).
+## `reach` cells, as a world point; INF when there is none. Open is as WorldCells.open_water
+## says, and not from under a roof lower than it (WorldCells.roof_under_water: a tunnel beside
+## a lake). `no_ice`: frozen columns are passed over (a rod is cast past the ice).
 func water_ahead(at: Vector3, dir: Vector2, reach: int, no_ice := false) -> Vector3:
 	var from := Vector2(at.x, at.z) / CELL
 	var feet := floori(at.y / CELL)
@@ -424,8 +456,9 @@ func water_ahead(at: Vector3, dir: Vector2, reach: int, no_ice := false) -> Vect
 		var p := from + dir * (i * 0.5)
 		var x := floori(p.x)
 		var z := floori(p.y)
-		if world.water_open(x, z, feet) and not (no_ice and world.frozen_at(x, z)):
-			return Vector3(p.x, WorldData.top_level(world.water_col(x, z)) + 1.0, p.y) * CELL
+		var top: int = world.open_water(x, z, feet)
+		if top >= 0 and not (no_ice and world.frozen_at(x, z)) and not world.roof_under_water(floori(from.x), floori(from.y), feet, top):
+			return Vector3(p.x, top + 1.0, p.y) * CELL
 	return Vector3.INF
 
 
@@ -471,12 +504,14 @@ func river_water(water: Vector3) -> bool:
 	return w.feature[0] == gen.RIVER
 
 
-## A wash of the pan in the hand of `who` at the river in front (pan_water): a swing of the pan's
+## A wash of the pan in the hand of `who` at river's water `water` (a tap on it, pan_tapped), or at the
+## river in front when none is given (pan_water): a swing of the pan's
 ## `swing` seconds (quicker with Digging, which it teaches) that finds each of the pan's `pans` by
 ## its chance (pan_chance, Finds) into the bag; one the bag has no room for comes with the next wash.
 ## With no river in front only a word to say so.
-func pan_wash(who) -> Dictionary:
-	var water := pan_water(who)
+func pan_wash(who, water := Vector3.INF) -> Dictionary:
+	if not water.is_finite():
+		water = pan_water(who)
 	if not water.is_finite():
 		who.nag("pan", "[pan_in_a_river]")
 		return {"swing": IDLE_SWING}

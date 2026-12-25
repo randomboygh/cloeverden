@@ -9,6 +9,7 @@ const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const Drifts := preload("res://src/shared/world/drifts.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
+const MarkerWalk := preload("res://src/client/input/marker_walk.gd")
 
 
 func run() -> void:
@@ -21,6 +22,10 @@ func run() -> void:
 	_test_bog()
 	_test_slopes()
 	_test_deep_shore()
+	_test_sloping_bed()
+	_test_slope_waters()
+	_test_water_over_feet()
+	_test_far_walk_water()
 	_test_steps()
 	_test_corner_slide()
 	_test_long_step()
@@ -34,6 +39,8 @@ func run() -> void:
 	_test_drifts()
 	_test_noclip()
 	_test_way_in_steps()
+	_test_way_from_a_wall()
+	_test_walk_up()
 
 
 ## A walk to a tap (TapWalk) that tries the straight lines of its way a step a call, as a frame whose time is up does.
@@ -61,7 +68,7 @@ class Walker:
 
 
 class Cursor:
-	func show_cells(_cells: Array, _frame: bool) -> void:
+	func show_cells(_cells: Array, _frame: bool, _tops := false) -> void:
 		pass
 
 
@@ -395,6 +402,215 @@ func _test_deep_shore() -> void:
 	p = player.position / WorldData.CELL
 	_check(p.x - start.x > 3.0, "the body walks along the water's edge on a shore's steep slope: %s to %s" % [start, p])
 	player.free()
+
+
+## A pool in natural dirt, its water's top cell 4 (its surface at 4.5), whose bed goes down a level every two columns
+## east, by a slope each time: the bank's down to the water at x 3, one from half a cell deep to a cell and a half at x 5.
+func _sloping_pool() -> WorldData:
+	var w := WorldData.new(10, Vector2i(16, 8))
+	w.sea_level = 1
+	for z in 8:
+		for x in 16:
+			var top := clampi(5 - x / 2, 1, 4)
+			for y in 5:
+				w.set_cell(x, y, z, Mat.DIRT if y <= top else Mat.WATER)
+				w.set_natural(x, y, z, true)
+	w.refresh_shapes()
+	return w
+
+
+## Down a sloping bed the body wades till the water is at its chin and swims from there; out again it walks up the slope
+## without a hop. Its feet in the slope's own cell were taken for dry ground: it walked on along the bottom, the water
+## over its head (the user's report, 2026-12-23).
+func _test_sloping_bed() -> void:
+	var w := _sloping_pool()
+	for vest: float in [0.0, Body.BUOYED]:
+		var of := " in a swimming vest" if vest > 0.0 else ""
+		var player = PlayerScript.new()
+		var body: Body = player.body
+		body.world = w
+		body.floats_up = vest
+		body.on_ground = true
+		body.move_input = Vector2(1, 0)
+		player.position = Vector3(1.5, 5.0, 4.5) * WorldData.CELL
+		var deepest := 0.0
+		var stood := 0.0
+		var known := true
+		var turns := 0
+		var was := false
+		for i in 200:
+			player.step(1.0 / 60.0, false)
+			var depth: float = 4.5 - player.position.y / WorldData.CELL
+			deepest = maxf(deepest, depth)
+			stood = maxf(stood, depth if body.on_ground else 0.0)
+			known = known and absf(body.depth_at(player.position) - maxf(0.0, depth)) < 0.002
+			turns += int(body.swimming != was)
+			was = body.swimming
+		_check(deepest < Body.SWIM_DEPTH + 0.05 and stood < Body.STAND_DEPTH + 0.05 and body.swimming and turns == 1,
+			"down a sloping bed%s the body wades to its chin, then swims (%.2f deep at most, %.2f standing, %d turns)"
+			% [of, deepest, stood, turns])
+		_check(is_equal_approx(4.5 - player.position.y / WorldData.CELL, Body.SWIM_DEPTH - vest), "and floats as high as over any deep water" + of)
+		_check(known, "on a slope the body knows how deep it stands" + of)
+		body.move_input = Vector2(-1, 0)
+		var hop := 0.0
+		for i in 400:
+			player.step(1.0 / 60.0, false)
+			hop = maxf(hop, body.velocity_y)
+			turns += int(body.swimming != was)
+			was = body.swimming
+		var out: Vector3 = player.position / WorldData.CELL
+		_check(out.x < 3.0 and is_equal_approx(out.y, 5.0) and hop <= 0.0 and turns == 2,
+			"and walks out up the slope without a hop%s (at %s, hop %.1f, %d turns)" % [of, out, hop, turns])
+		player.free()
+
+
+## What the water does to a body in it does it on its slopes too: a bog slows, the current carries (not one with only its
+## ankles in the water), ice lifts, a fall into it hurts less.
+func _test_slope_waters() -> void:
+	var w := _sloping_pool()
+	var player = PlayerScript.new()
+	var body: Body = player.body
+	body.world = w
+	# Walks a body east from `x`, the feet at `y`, till the water is `deep` over them, and lets it stand there.
+	var wade := func(x: float, y: float, deep: float) -> void:
+		player.position = Vector3(x, y, 4.5) * WorldData.CELL
+		body.on_ground = true
+		body.velocity_y = 0.0
+		body.move_input = Vector2(0.4, 0.0)
+		for i in 120:
+			player.step(1.0 / 60.0, false)
+			if body.water_depth > deep:
+				break
+		body.move_input = Vector2.ZERO
+		player.step(1.0 / 60.0, false)
+	wade.call(4.5, 4.0, 0.55)
+	_check(body.on_ground and body.water_depth > 0.55 and body.water_depth < Body.STAND_DEPTH and body.water_level == 4.5,
+		"a body stands on a slope under the water (%.2f deep)" % body.water_depth)
+	_check(is_equal_approx(body.speed_at(player.position), Body.SPEED * Body.WADE), "and wades there")
+	_check(body.water_under(player.position) == 1 and body.water_under(Vector3(1.5, 5.0, 4.5) * WorldData.CELL) == 0,
+		"a fall onto it is a fall into water")
+	body.flow = Vector2(0.0, 2.0)
+	for i in 30:
+		player.step(1.0 / 60.0, false)
+	_check(player.position.z / WorldData.CELL > 4.8, "a river's current carries it there")
+	wade.call(2.5, 5.0, 0.15)
+	var ankles := body.water_depth
+	for i in 30:
+		player.step(1.0 / 60.0, false)
+	_check(ankles > 0.1 and ankles < Body.ANKLES and is_equal_approx(player.position.z / WorldData.CELL, 4.5),
+		"but not one with its ankles in the water on the bank's slope (%.2f deep)" % ankles)
+	body.flow = Vector2.ZERO
+	for z in 8:
+		for x in 16:
+			for y in range(2, 5):
+				if w.get_cell(x, y, z) == Mat.WATER:
+					var c: WorldData.Chunk = w.chunk_at(x, z)
+					c.natural[(y << WorldData.LAYER_SHIFT) | ((z & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)] |= WorldData.BOG
+	for from: Vector3 in [Vector3(2.5, 5.0, 0.15), Vector3(4.5, 4.0, 0.55)]:
+		wade.call(from.x, from.y, from.z)
+		_check(body.in_bog and body.speed_at(player.position) < Body.SPEED * Body.WADE,
+			"a bog's slopes are its mire too (%.2f deep)" % body.water_depth)
+	w.water_frozen = true
+	_check(w.water_over(3, 4, 4).y == -1, "ice beside a bank's slope is no water over it")
+	# (The body itself: a player at rest looks at the world only now and then, Player._resting.)
+	var up: Vector3 = body.step(body.step(player.position, 1.0 / 60.0, false), 1.0 / 60.0, false)
+	_check(is_equal_approx(up.y / WorldData.CELL, 4.5) and body.on_ground and body.water_depth == 0.0,
+		"a body on a slope under the water stands on the ice as it freezes (at %.2f)" % (up.y / WorldData.CELL))
+	player.free()
+
+
+## Wherever a body stands on shores of every form, over a lake, water flush with the land and the sea, the water it knows
+## of (Body.depth_at) is the water drawn there (WaterMesher.shore, deep_shore and the surf over a beach's slope).
+func _test_water_over_feet() -> void:
+	const SIDE := 22
+	const TOP := 4
+	for kind: String in ["lake", "flush", "sea"]:
+		var w := WorldData.new(12, Vector2i(SIDE, SIDE))
+		w.sea_level = 1 if kind == "lake" else TOP
+		var noise := FastNoiseLite.new()
+		noise.seed = kind.length()
+		noise.frequency = 0.14
+		for z in SIDE:
+			for x in SIDE:
+				var h := clampi(roundi(TOP - 0.4 + noise.get_noise_2d(x, z) * 7.0), 1, 8)
+				for y in maxi(h, TOP) + 1:
+					w.set_cell(x, y, z, Mat.DIRT if y <= h else Mat.WATER)
+					w.set_natural(x, y, z, true)
+					if y > h and kind == "sea":
+						var c: WorldData.Chunk = w.chunk_at(x, z)
+						c.natural[(y << WorldData.LAYER_SHIFT) | ((z & WorldData.MASK) << WorldData.SHIFT) | (x & WorldData.MASK)] |= WorldData.SEA_WATER
+		w.refresh_shapes()
+		var drawn := _water_drawn(ChunkMesher.build_chunk(w, 0, 0, 16)[1])
+		var body := Body.new()
+		body.world = w
+		var wet := 0
+		var on_slopes := 0
+		var apart := []
+		for z in range(3, 16):
+			for x in range(3, 16):
+				for q: Vector2 in [Vector2(0.2, 0.2), Vector2(0.8, 0.2), Vector2(0.2, 0.8), Vector2(0.8, 0.8), Vector2(0.55, 0.55)]:
+					var at := Vector3(x + q.x, 0.0, z + q.y)
+					at.y = body._ground_top(Vector3(at.x, 11.0, at.z), 0.0, 11.0)
+					if at.y == -INF or body._collides(at):
+						continue
+					var depth := maxf(0.0, drawn.get(Vector2i(floori(at.x * DRAWN_IN), floori(at.z * DRAWN_IN)), -INF) - at.y)
+					wet += int(depth > 0.0)
+					on_slopes += int(depth > 0.0 and w.get_cell(x, floori(at.y + 0.001), z) == Mat.DIRT)
+					# The surf's sheet lies a hair over the water.
+					if absf(depth - body.depth_at(at * WorldData.CELL)) > 0.05:
+						apart.append(at)
+		_check(on_slopes > 60 and wet > on_slopes and apart.is_empty(),
+			"a body knows the water drawn over its feet, %s: %d places in it, %d on slopes, apart at %s" % [kind, wet, on_slopes, apart.slice(0, 3)])
+
+
+## In how many parts a side _water_drawn looks at a cell.
+const DRAWN_IN := 8
+
+
+## How high (cells) the level water of mesh `m` is drawn over each DRAWN_IN-th of a cell.
+func _water_drawn(m: ArrayMesh) -> Dictionary:
+	var out := {}
+	var arrays := m.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	for t in range(0, indices.size(), 3):
+		# A bank's strip of foam is sunk down to the water by the shader (WaterMesher.bank_faces).
+		if uv2[indices[t]].y < 0.0 or uv2[indices[t + 1]].y < 0.0 or uv2[indices[t + 2]].y < 0.0:
+			continue
+		var a := verts[indices[t]] / WorldData.CELL
+		var b := verts[indices[t + 1]] / WorldData.CELL
+		var c := verts[indices[t + 2]] / WorldData.CELL
+		if absf(a.y - b.y) > 0.001 or absf(a.y - c.y) > 0.001:
+			continue
+		for z in range(floori(minf(a.z, minf(b.z, c.z)) * DRAWN_IN), ceili(maxf(a.z, maxf(b.z, c.z)) * DRAWN_IN)):
+			for x in range(floori(minf(a.x, minf(b.x, c.x)) * DRAWN_IN), ceili(maxf(a.x, maxf(b.x, c.x)) * DRAWN_IN)):
+				var p := Vector2(x + 0.5, z + 0.5) / DRAWN_IN
+				var u := Vector2(b.x - a.x, b.z - a.z).cross(p - Vector2(a.x, a.z))
+				var v := Vector2(c.x - b.x, c.z - b.z).cross(p - Vector2(b.x, b.z))
+				var s := Vector2(a.x - c.x, a.z - c.z).cross(p - Vector2(c.x, c.z))
+				if minf(u, minf(v, s)) >= 0.0 or maxf(u, maxf(v, s)) <= 0.0:
+					out[Vector2i(x, z)] = maxf(out.get(Vector2i(x, z), -INF), a.y)
+	return out
+
+
+## A far walk («walk here» on the map) keeps out of deep water over a sloping bed too, and says that water stopped it.
+func _test_far_walk_water() -> void:
+	var game := WalkGame.new()
+	game.world = _sloping_pool()
+	game.player.position = Vector3(2.5, 5.0, 4.5) * WorldData.CELL
+	var walk := MarkerWalk.new(game)
+	walk.far = Vector3(14.5, 5.0, 4.5) * WorldData.CELL
+	walk.goal = walk.far
+	walk._probe = Body.new()
+	walk._probe.world = game.world
+	var stands := {}
+	for x in range(2, 9):
+		stands[x] = walk._stand_new(Vector3(x - 0.5, 4.0, 4.5) * WorldData.CELL, x, 4) > -INF
+	_check(stands[3] and stands[4] and stands[5] and not stands[6] and not stands[7] and not stands[8],
+		"a far walk wades the shallows and keeps out of the deep, its slopes too: %s" % stands)
+	_check(walk._what_blocks() == "[walk_stopped_water]", "and says that it is water that stops it: %s" % walk._what_blocks())
+	game.player.free()
 
 
 ## Walks east from x = 2 toward a sheer step of `height` cells of stone at x >= 5,
@@ -1440,6 +1656,17 @@ func _test_shaft() -> void:
 	for i in 10:
 		p = body.step(p, 1.0 / 60.0, false)
 	_check(absf(p.x / WorldData.CELL - 5.0 - Body.HALF_WIDTH) < 0.01, "a body walking into a wall stops at it, not a step short: %s" % [p / WorldData.CELL])
+	# A trench a cell wide under a low roof, the body a hair in its wall: no room over the wall nor a quarter of a cell aside.
+	w = WorldData.new(6, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			for y in 6:
+				if x != 5 or y < 2 or y > 3:
+					w.set_cell(x, y, z, Mat.STONE)
+	body = Body.new()
+	body.world = w
+	p = _push(body, Vector3(5.41, 2.0, 7.4), Vector2.ZERO, 0.1)
+	_check(not body._collides(p) and is_equal_approx(p.x, 5.5), "a body caught in the wall of a low trench is put in its middle: %s" % p)
 
 
 ## People do not walk through each other (Body.parting): two in one place step apart each
@@ -1572,6 +1799,15 @@ func _test_drifts() -> void:
 	w.set_cell(34, ground - 1, 34, Mat.AIR)
 	_check(w.drift_state.stale.has(Vector2i(2, 2)) and Drifts.top_at(w, spot.x, spot.z, 1.0) == top,
 		"an edit marks the drifts round it stale, the old ones serving till they are made again")
+	# The block dug from under a drift takes it along at once: a body on it hung over the hole till the new grid was made,
+	# for seconds at rest (the user's report, 2026-12-23: stuck in the middle block, the one dug last).
+	b.clock.snow = 1.0
+	var over := Vector3i(floori(spot.x), ground - 1, floori(spot.z))
+	var stood := _push(b, Vector3(over) + Vector3(0.5, 2.0, 0.5), Vector2.ZERO, 1.0)
+	w.set_cell(over.x, over.y, over.z, Mat.AIR)
+	var fell := _push(b, stood, Vector2.ZERO, 0.5)
+	_check(stood.y > ground + 0.1 and is_equal_approx(fell.y, ground - 1.0),
+		"the block under a drift dug, the body on it falls (%.2f, then %.2f)" % [stood.y, fell.y])
 	w.remove_chunk(Vector2i(2, 2))
 	_check(not w.drift_state.grids.has(Vector2i(2, 2)) and not w.drift_state.mounds.has(Vector2i(2, 2)),
 		"a chunk forgotten takes its drifts along")
@@ -1658,4 +1894,93 @@ func _test_way_in_steps() -> void:
 					_check(not probe.blocked(q), "the body walks along its lines: %s to %s" % [at, to])
 				at = to
 	_check(ways[0] == ways[1], "the same way as all at once: %s and %s" % [ways[0], ways[1]])
+	g.player.free()
+
+
+## The body walks on toward the goal while the way is looked for (a slow phone takes a second over it) and stands at a wall by
+## then: it goes round it as the way does. Set out from the point of the way nearest it, it pushed at the wall, whose other
+## side the way led to, looked for the way three times and gave up (2026-12-25).
+func _test_way_from_a_wall() -> void:
+	var g := WalkGame.new()
+	g.world = WorldData.new(24, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			g.world.set_cell(x, 0, z, Mat.STONE)
+			g.world.set_cell(x, 1, z, Mat.STONE)
+			if x == 20 and z > 13 and z < 23:
+				g.world.set_cell(x, 2, z, Mat.STONE)
+				g.world.set_cell(x, 3, z, Mat.STONE)
+	var body := Body.new()
+	body.world = g.world
+	for from: float in [14.5, 19.1]:
+		var walk := StepWalk.new(g)
+		var done := []
+		g.player.position = Vector3(from, 2.0, 18.5) * WorldData.CELL
+		walk.start(Vector3(22.5, 2.0, 18.5) * WorldData.CELL, 0.6, Vector3i(22, 1, 18), func() -> void: done.append("there"), true)
+		var met := 0.0
+		var frames := 0
+		while walk.walking() and frames < 3000:
+			body.move_input = walk.move(1.0 / 60.0)
+			g.player.position = body.step(g.player.position, 1.0 / 60.0, false)
+			if not walk._search.is_empty():
+				met = maxf(met, g.player.position.x / WorldData.CELL)
+			frames += 1
+		_check(met > 19.0, "the body came to the wall before the way was known: %.2f" % met)
+		_check(done == ["there"] and walk._tries == 0, "and goes round it at once: %s, looked for %d times, %d frames, at %s" % [done, walk._tries + 1, frames,
+			g.player.position / WorldData.CELL])
+	g.player.free()
+
+
+## A walk up to what is not stood on (TapWalk.walk_up): it ends beside the wall, and does there what it came for; with deep
+## water between it goes as near as the shore and says so there. While the way is looked for the body goes no farther than
+## the straight line is known to be open: it walked off the ledge toward the goal.
+func _test_walk_up() -> void:
+	var g := WalkGame.new()
+	g.world = WorldData.new(24, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			var lake := x >= 22 and x < 30
+			g.world.set_cell(x, 0, z, Mat.STONE)
+			for y in range(1, 4):
+				g.world.set_cell(x, y, z, Mat.WATER if lake else Mat.STONE)
+			if x == 16 or x == 40:
+				g.world.set_cell(x, 4, z, Mat.STONE)
+				g.world.set_cell(x, 5, z, Mat.STONE)
+	var done := []
+	for wall: int in [16, 40]:
+		g.player.position = Vector3(8.5, 4.0, 20.5) * WorldData.CELL
+		if wall == 40:
+			g.player.position.x = 18.5 * WorldData.CELL
+		var walk := MarkerWalk.new(g)
+		done.clear()
+		var goal := Vector3(wall + 0.5, 5.5, 20.5) * WorldData.CELL
+		walk.walk_up(goal, Vector3i(wall, 5, 20), func(p: Vector3) -> bool: return absf(p.x - goal.x) <= 2.0 * WorldData.CELL,
+			func() -> void: done.append("there"), func() -> void: done.append("near"))
+		var frames := 0
+		while walk.walking() and frames < 3000:
+			var dir := walk.move(1.0 / 60.0)
+			g.player.position += Vector3(dir.x, 0.0, dir.y) * 3.0 / 60.0
+			frames += 1
+		var x: float = g.player.position.x / WorldData.CELL
+		if wall == 16:
+			_check(done == ["there"] and x > 14.0 and x < 15.5, "the walk ends beside the wall: %s at %.2f" % [done, x])
+		else:
+			_check(done == ["near"] and x > 20.5 and x < 22.0, "deep water stops it at the shore: %s at %.2f" % [done, x])
+	# A gorge deeper than one drops into, the way not known yet: straight on only to its edge.
+	for x in range(12, 15):
+		for z in 48:
+			for y in range(0, 4):
+				g.world.set_cell(x, y, z, Mat.AIR)
+	g.player.position = Vector3(8.5, 4.0, 20.5) * WorldData.CELL
+	var walk := MarkerWalk.new(g)
+	walk.walk_up(Vector3(16.5, 5.5, 20.5) * WorldData.CELL, Vector3i(16, 5, 20), func(_p: Vector3) -> bool: return false, Callable(),
+		func() -> void: done.append("edge"))
+	var most := 0.0
+	for i in 600:
+		if not walk.walking():
+			break
+		var dir := walk.move(1.0 / 60.0)
+		g.player.position += Vector3(dir.x, 0.0, dir.y) * 3.0 / 60.0
+		most = maxf(most, g.player.position.x / WorldData.CELL)
+	_check(most > 10.5 and most < 12.0 and done[-1] == "edge", "the body stops at the edge of a gorge: %.2f, %s" % [most, done])
 	g.player.free()

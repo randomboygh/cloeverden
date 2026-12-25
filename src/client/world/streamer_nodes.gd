@@ -190,6 +190,7 @@ func _chunk_nodes(key: Vector2i) -> void:
 		# What lies on the ground of a chunk from the save (a beast's body lay there before).
 		if world.drops.has(key) and not game.props.drops_shown(key):
 			game.props.show_drops(key, false, true)
+		chunk_shown.emit(key)
 
 
 ## A chunk's nodes with nothing to draw yet, in no scene.
@@ -212,7 +213,8 @@ func make_parts() -> Array:
 	shade.layers = PixelView.LAYER_SUN_CASTER
 	var bushes := Foliage.multimesh(game.bush_mesh, game.bush_mat, true, true)
 	bushes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var drifts := Foliage.multimesh(game.drift_mesh, game.low_mat, false, false)
+	var drifts := MeshInstance3D.new()
+	drifts.material_override = game.low_mat
 	# A fire's or a lamp's real shadow falls on the drifts as on the ground under them (lit by its shadowless twin,
 	# a drift showed lit over a tree's shadow on the ground).
 	drifts.layers = PixelView.LAYER_GROUND
@@ -288,6 +290,9 @@ func _apply_plants(key: Vector2i, plants: Dictionary) -> void:
 	var nodes: Array = chunk_nodes[key]
 	for i in range(2, PARTS.size()):
 		var part: Array = plants[PARTS[i]]
+		if i == DRIFTS:
+			nodes[i].mesh = Foliage.Drifts.mesh_of(part[0], part[1])
+			continue
 		var mm: MultiMesh = nodes[i].multimesh
 		mm.instance_count = part[0]
 		if part[0] > 0:
@@ -371,10 +376,8 @@ func _paint_drifts(key: Vector2i) -> void:
 		return
 	_drift_work.erase(key)
 	_no_drifts.erase(key)
-	var node: MultiMeshInstance3D = chunk_nodes[key][PARTS.find("drifts")]
-	node.multimesh.instance_count = work[1]
-	if work[1] > 0:
-		node.multimesh.buffer = work[2]
+	var node: MeshInstance3D = chunk_nodes[key][DRIFTS]
+	node.mesh = Foliage.Drifts.mesh_of(work[1], work[2])
 	_fit_box(node)
 
 

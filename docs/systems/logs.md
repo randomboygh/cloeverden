@@ -110,15 +110,21 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 | Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address over the net («System» tells a game's own loop) |
 | | Mods | the mods on, their versions and bundles, the files' hash |
 | | Settings | the settings changed from their defaults (`Settings.DEFAULTS`), a line each, the test settings changed |
-| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the shaders' summaries («System»: the warm-up's; in the browser how those built beside the world went, `ShaderQueue`) |
+| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the shaders' summaries («System»: the warm-up's; in the browser how those built beside the world went, `ShaderQueue`; what the menu made ahead, `WorldAhead`) |
 | | Marks | «Report a problem»: a field for a few words and the button; the mark is an `info` entry of `report` with the words, the cell and the usual frame (`DiagReport.mark`) |
 
 Under the tabs: «Copy tab» (the tab under the header and its heading, `DiagReport.tab_text`), «Copy all» (`DiagReport.page_text`: a header `# Cloeverden <version> ·
 <commit> · <date>: analytics|full report, <now> (started …)`, then each tab under `## <Heading>`; «Detailed data»
-copies the analytics' tabs too, so one paste tells everything), «Share» (the browser's `navigator.share`, in the Android app the system chooser: `Share`, `src/client/common/share.gd`). The
-copied text is in English (internal text) and reads whole in a chat with Claude or an issue; only the journal's
+copies the analytics' tabs too, so one paste tells everything), «Share» (that text as a file).
+The copied text is in English (internal text) and reads whole in a chat with Claude or an issue; only the journal's
 quotes of the messages shown (a key, or the line as the player read it) and the marks' words keep the player's
 language.
+
+«Share» (`Share.file`, `src/client/common/share.gd`) gives the text of «Copy all» as the file
+`cloeverden-<benchmark|analytics|full-report>-<version>-<date>-<time>.txt` (`DiagReport.file_name`): another app may keep
+only the beginning of a long message (a benchmark copied on a phone on 2026-12-24 came as its first 4096 bytes). In a
+browser it goes through `navigator.share`, and one that shares no files saves it; in the Android app through the
+system chooser, the file lent from the game's own folder ([android.md](android.md) «Files of the shared storage»).
 
 ### The report after a crash or a long freeze
 
@@ -259,18 +265,18 @@ together now). The runs:
   that finds the one that costs however many came at once): the place `novelties` of the benchmark's world, rows of
   the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`: the hives with their
   bees, a wind chime, a sundial, a greenhouse, a pumpkin lantern, a jar of fireflies, rugs, a scarecrow, the training
-  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
+  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a churn, a cheese press with young cheese in it, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
   «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
   costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
   its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
   and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`) and the diamond dust of a hard frost held
-  (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens, then of 24 sheep round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
+  (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
   their taps in the grade) and with the things drawn without their contour («Object outlines» off: what the case gains
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
-  `Land.take_start`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
+  `Land.take_start`) and with the glow round the storages a search finds, their pins over them (case key `glow`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
   every pixel) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,
-  `Hud.hold_pins`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
+  `Hud.hold_pins`), with the lock drawn shut on the action button (case key `lock`, `Hud.hold_lock`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
   `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then
   the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with
   the most plants, 3.4 a cell instead of 2.1); the place `river`, by its rapids: its day, then the salmon run held at its
@@ -289,7 +295,7 @@ together now). The runs:
   (`ChunkStreamer.lagging`), the time till the screen is whole after it (at most 20 s), the far chunks' budget.
   Then the windows (group «Windows», optimization row 18): a step every `SWITCH_MS` (`Benchmark._window_step`, two
   rounds of 13): the bag opened (grown to one of every thing by «Free items», `Protocol.GIVE_ALL`, where cheats are
-  taken, put back after), a thing given into it, closed, the settings opened, their five sections, closed, the
+  taken, put back after, the torch of the later cases given before it: the bag back to its own slots stays full), a thing given into it, closed, the settings opened, their five sections, closed, the
   knowledge book opened, its animals' tab, closed; the line after the case says what each step cost (`_after`). Then the
   same with every window built whole each time, as before (`InventoryWindow.whole`, `SettingsMenu.keep`,
   `Hud.keep_book`; the cells' setters still draw only what changed).
@@ -338,7 +344,10 @@ no trip to its world); there, without cheats (a server without them), the cases 
 left out. The report (internal English) has the base, the device's
 screen and settings, the screen's rate (the usual rate the pause menu's frames came near, as it draws next to
 nothing: a browser does not say its own, and the phone browser of 2026-12-13 ran at 90 where 60 had been taken;
-else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the biggest drops and gains against their bases
+else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the case from which on the screen showed
+fewer frames a second, where it did (a phone keeping cool or saving its battery: its browser went from 90 to 60 at case
+85 of 165, 2026-12-24; `Benchmark._rate_fell`: the cases since are set against the frames it then showed, not against a
+base timed at 90), the biggest drops and gains against their bases
 (where the base runs at the screen's rate and the GPU is timed, as a PC's at its vsync, also «By the GPU»: the cases by
 the GPU's ms against their bases', the most changed first, `Benchmark._by_gpu`, one 4 ms or more slower marked), the bases over the run, then each group of
 cases under `###`, a case whose game's code takes 0.2 ms or more longer than its base's followed by the parts of it
@@ -348,8 +357,9 @@ that grew, the most first (`Benchmark._work_change`); the run ends on its tab of
 ## Tests and shots
 
 `tests/unit/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
-the runs kept), `tests/unit/report_test.gd` (what an anonymous line must not name, the last run and the page's lines, the
-title and the link's length, a consent to an older policy), `tests/save_test.gd` (`_report_alone`: the menu's own scene
+the runs kept, the report shared as a file: its name, the whole text, the last one alone), `tests/unit/report_test.gd`
+(what an anonymous line must not name, the last run and the page's lines, the title and the link's length, a consent to
+an older policy), `tests/save_test.gd` (`_report_alone`: the menu's own scene
 after a crash; `_run_freeze`: the card, the line, the pause), `tests/browser_smoke.mjs` (`reportAfterCrash`: a page killed,
 the game opened again, the report sent, GitHub's page answered by the test), `tests/frame_test.gd` (no «Debug» without
 consent, the freezes' tab, the full report in English

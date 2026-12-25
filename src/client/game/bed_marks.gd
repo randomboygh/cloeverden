@@ -21,7 +21,7 @@ const REACH := 8
 const MOST := 64
 ## Seconds between looks over the beds round the player.
 const LOOK := 0.4
-## How high over the bed's top a mark hangs (world units).
+## How high over the bed's top a mark hangs (world units up the picture: a crop is as tall in it at any tilt of the camera).
 const HIGH := 0.8
 ## How long a twinkle of the sparkle lasts, the time between two (seconds) and how much brighter
 ## it shines then.
@@ -57,7 +57,7 @@ const INKS := {
 const EDGES := [Color(0.08, 0.14, 0.3), Color(0.32, 0.2, 0.04)]
 
 var game
-## The beds marked now: [world point of the mark's foot, frame (0 drop, 1 sparkle), phase 0..1].
+## The beds marked now: [the middle of the bed's top (world), frame (0 drop, 1 sparkle), phase 0..1].
 var marks: Array = []
 var _look_at := 0.0
 var _time := 0.0
@@ -110,7 +110,7 @@ func look(world, me: Vector3, now: float) -> void:
 	for i in mini(found.size(), MOST):
 		var c: Vector3i = found[i][1]
 		var phase := fposmod(float(c.x) * 0.37 + float(c.z) * 0.61, 1.0)
-		marks.append([Vector3((c.x + 0.5) * CELL, (c.y + 1) * CELL + HIGH, (c.z + 0.5) * CELL), found[i][2], phase])
+		marks.append([Vector3(c.x + 0.5, c.y + 1, c.z + 0.5) * CELL, found[i][2], phase])
 
 
 ## The mark bed record `f` (WorldData.fields) on ground of material `m` wants at time `now`: 1 the
@@ -142,7 +142,7 @@ func _draw() -> void:
 		var glow := 1.0
 		if m[1] == 1 and fposmod(_time / TWINKLE_EVERY + phase, 1.0) < TWINKLE / TWINKLE_EVERY:
 			glow = TWINKLE_GLOW
-		list.append([m[0] + Vector3(0.0, PixelMarks.bob(_time, phase), 0.0), m[1], glow])
+		list.append([m[0], m[1], glow, HIGH + PixelMarks.bob(_time, phase)])
 	_drawn.draw(list)
 
 

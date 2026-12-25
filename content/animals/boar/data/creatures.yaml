@@ -33,5 +33,6 @@
   alarm: boar
   health: 32
   coat: fur
+  track: boar
   carcass: carcass
   bite: 10

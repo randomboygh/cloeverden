@@ -4,7 +4,7 @@ extends "res://src/shared/game/world_actions.gd"
 ## animals they look at are the client's copies (RemoteGen, RemoteWildlife), so what those do not
 ## know is answered here from what the server told: whose a tame animal is (Protocol.TAME) and
 ## whether that is the player or one of their team (Land.mine), the rights of the land (Land.copy),
-## whether it was stroked lately and has wool to shear.
+## whether it was stroked lately and has wool to shear or milk to give.
 
 ## The land and the teams as the client knows them (Land).
 var land
@@ -21,7 +21,7 @@ func _let_tend(_who, a) -> bool:
 	return not claim.is_empty() and claim.by == a.owner and land.copy.allowed(claim, land.me(), "animals")
 
 
-func wool_ready(a) -> bool:
+func gives_now(a) -> bool:
 	return a.owner >= 0 and a.gives >= 10
 
 

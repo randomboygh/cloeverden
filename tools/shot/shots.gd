@@ -28,6 +28,18 @@ const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resource
 	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
 	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
 	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
+## Storages for the search in the bag to find iron in; and such inside a home seen from outside, all but one the player's own.
+const CHESTS_FOUND := [["tools:chest", [-6, -3], {"near": 2, "store": [["resources:log", 60], ["materials:iron_bar", 4]]}],
+	["tools:big_chest", [-3, -3], {"near": 2, "store": [["resources:stone", 90]]}], ["tools:cupboard", [-1, -3], {"near": 2, "store": [["materials:iron_bar", 40]]}],
+	["tools:barrel", [1, -3], {"near": 2, "store": [["plants:blueberry", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
+	["tools:kiln", [-4, 3], {"near": 2, "store": [["materials:iron_bar", 12]]}], ["tools:iron_safe", [5, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
+const CHESTS_INSIDE := [["tools:chest", [-3, -7], {"mine": true, "store": [["materials:iron_bar", 12]]}], ["tools:barrel", [1, -7], {"mine": true, "store": [["materials:iron_bar", 3]]}],
+	["tools:chest", [3, -7], {"mine": true, "store": [["resources:log", 20]]}], ["tools:chest", [-1, -5], {"store": [["materials:iron_bar", 5]]}]]
+## Storages of every type round the player (StoreTypes), with something ready in some.
+const HOMESTEAD := [["tools:chest", [-4, -3], {"near": 2, "store": [["resources:log", 60]]}], ["tools:cupboard", [-1, -3], {"near": 2, "store": [["materials:cord", 14]]}],
+	["tools:kiln", [3, -3], {"near": 2, "store": [["materials:brick", 20]]}], ["tools:drying_rack", [6, -2], {"near": 2, "store": [["animals:jerky", 6]]}],
+	["plants:fermenting_barrel", [-4, 2], {"near": 2, "store": [["plants:cider", 4]]}], ["tools:trap", [5, 3], {"near": 2, "store": [["plants:carrot", 2]]}],
+	["animals:nest", [2, 4], {"near": 2, "store": [["animals:egg", 1]]}], ["animals:feeder", [-2, 5], {"near": 2, "store": [["plants:grain", 14]]}]]
 ## Roasts and a stew for the campfire's pictures (`laid`): the raw thing, how many, its recipe ("" for the fire's own pick), the
 ## share of its time gone, and what lies in the bag for it.
 const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 5]]],
@@ -1262,7 +1274,7 @@ const SHOTS := {
 	"clouds-cliffs": {"time": 0.36, "season": 1, "place": "cliffs", "clouds": 0.5},
 	"peak": {"time": 0.42, "season": 1, "place": "peak"},
 	# A fireplace burning in the log cabin in deep snow and in a morning's hoarfrost: small bare spots
-	# on the roof over it (roof_thaw), the snow's ragged rim at the roof's edge (roof_rim).
+	# on the roof over it (fire_warmth), the snow's ragged rim at the roof's edge (roof_rim).
 	"roof-warm": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"roof-warm-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hud": false, "settings": {"pixel_scale": 4}},
 	# A hut and a stone tower on a peak (places.peak_hut): bare built tops in summer, snow on them
@@ -2019,13 +2031,27 @@ const SHOTS := {
 		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 40, "frames_ms": 100, "acts": [[0, 0, "tap_ground", 6, 14]]},
 	"hand-tools": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
-			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
-		"hands": {"tool": "tools:copper_pickaxe", "facing": "n"}, "trees": true, "hand_tools": 0, "hand_tools_lit": 1},
+			["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12], ["tools:iron_sword", 1],
+			["tools:flint_knife", 1], ["tools:composite_bow", 1], ["tools:arrow", 24], ["tools:leather_sling", 1]],
+		"hands": {"tool": "tools:copper_pickaxe", "facing": "n"}, "hand_tools": 0, "list_lit": "tools:iron_sword"},
 	"hand-tools-right": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
-			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
-		"hands": {"tool": "tools:copper_pickaxe", "other": "tools:torch", "facing": "n"}, "trees": true, "hand_tools": 1, "settings": {"second_hand": true},
-		"hand_tools_lit": 2},
+			["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
+		"hands": {"tool": "tools:copper_pickaxe", "other": "tools:torch", "facing": "n"}, "hand_tools": 1, "settings": {"second_hand": true},
+		"list_lit": "tools:iron_axe"},
+	# The lists the slots of the figure open when held (WearList, HandTools): the body's, the bag's, a hand's.
+	"slot-list-body": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:hood", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots", "tools:leather_bag"],
+		"fill": [["tools:fur_coat", 1], ["animals:wool_sweater", 1], ["tools:tarred_cloak", 1]],
+		"slot_list": "body", "list_lit": "tools:fur_coat"},
+	"slot-list-back": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:hood", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots", "tools:leather_bag"],
+		"fill": [["tools:canvas_backpack", 1], ["tools:wicker_bag", 1]], "slot_list": "back", "list_lit": "tools:canvas_backpack"},
+	"slot-list-hand": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:hood", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots", "tools:leather_bag"],
+		"fill": [["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:torch", 3], ["tools:iron_sword", 1],
+			["tools:composite_bow", 1], ["tools:arrow", 24]],
+		"hold": ["tools:iron_axe", ""], "slot_list": "hand0", "list_lit": "tools:iron_sword"},
 	# A phone held upright: the left hand only and one more cell of the bag (Hud.one_hand);
 	# with «Вторая рука в портрете» on, both hands and four cells.
 	"hands-one": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true},
@@ -2050,48 +2076,6 @@ const SHOTS := {
 	"hud-aod-forest": {"time": 0.42, "season": 1, "forest": true, "touch": true, "settings": {"fade_hud": 2}, "aod": true},
 	"hud-aod-home": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true,
 		"settings": {"fade_hud": 2}, "aod": true},
-	# The HUD's «Стекло» style (HudGlass, the liquid-glass pilot): day in a clearing, night, deep snow.
-	"glass-day": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
-		"settings": {"glass_hud": true}},
-	"glass-night": {"time": 0.95, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
-		"settings": {"glass_hud": true}},
-	"glass-morning": {"time": 0.3, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
-		"settings": {"glass_hud": true}},
-	"glass-noon": {"time": 0.5, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
-		"settings": {"glass_hud": true}},
-	"glass-evening": {"time": 0.7, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true,
-		"settings": {"glass_hud": true}},
-	"glass-turned": {"time": 0.5, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true, "turn": 2,
-		"settings": {"glass_hud": true}},
-	"glass-snow": {"time": 0.45, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow", "touch": true,
-		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "settings": {"glass_hud": true}},
-	# The whole interface in the «Стекло» style: the windows as sheets of denser glass.
-	"glass-bag": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true, "bag": true,
-		"settings": {"glass_hud": true}},
-	"glass-bag-person": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
-		"settings": {"glass_hud": true}},
-	"glass-menu": {"time": 0.45, "season": 1, "touch": true, "menu": true, "settings": {"glass_hud": true}},
-	"glass-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "settings": {"glass_hud": true}},
-	"glass-book": {"time": 0.45, "season": 1, "touch": true, "settings": {"glass_hud": true},
-		"book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire"], "tab": "items", "card": ["item", "tools:stone_axe"]}},
-	"glass-death": {"time": 0.42, "season": 1, "touch": true, "death": true, "settings": {"glass_hud": true}},
-	"glass-written": {"time": 0.42, "season": 1, "find": "meadow", "settings": {"glass_hud": true}, "book_window": {"cover": "plants:dye_blue", "title": "Клад у реки", "author": "Мира", "by": 7, "map": true, "parts": [[7, "Мира", "Если идти вдоль реки на юг, у кривой сосны свернуть к холму. Под тремя камнями закопан сундук."], [9, "Лёва", "Был там: сундук пустой!"]]}},
-	"glass-bag-snow": {"time": 0.45, "season": 3, "snow": 1.0, "weather": "clear", "place": "meadow", "touch": true, "bag": true,
-		"chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "settings": {"glass_hud": true}},
-	"glass-main-menu": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "settings": {"glass_hud": true}},
-	"glass-main-menu-night": {"time": 0.42, "season": 1, "touch": true, "main_menu": "sky", "menu_hour": 22.0, "settings": {"glass_hud": true}},
-	"glass-loading": {"time": 0.42, "season": 1, "touch": true, "main_menu": "loading", "menu_hour": 20.5, "settings": {"glass_hud": true}},
-	"glass-craft": {"time": 0.42, "season": 1, "touch": true, "craft": true, "settings": {"glass_hud": true}},
-	"glass-news": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "changes_tab": "all", "settings": {"glass_hud": true}},
-	"glass-map": {"time": 0.45, "season": 1, "touch": true, "map": true, "settings": {"glass_hud": true}},
-	"glass-chat": {"time": 0.45, "season": 1, "touch": true, "find": "meadow", "team": "chat", "toast": true, "chat_lines": true,
-		"settings": {"glass_hud": true}},
-	"glass-craft-queue": {"time": 0.42, "season": 1, "touch": true, "craft": true, "settings": {"glass_hud": true},
-		"queue_more": [[["resources:log", 30], ["tools:stone_axe", 1], ["resources:fiber", 40]], [["tools:planks", 25], ["materials:cord", 6], ["tools:planks", 3]]]},
-	"glass-settings-interface": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "interface",
-		"settings": {"glass_hud": true}},
-	"glass-bag-night": {"time": 0.95, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true, "bag": true,
-		"settings": {"glass_hud": true}},
 	"hud-home": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true,
 		"settings": {"fade_hud": 2}},
 	# A button's hint under a held finger on a touch screen (queue 2м item 6): the bag's tab, the level's
@@ -2100,6 +2084,13 @@ const SHOTS := {
 	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
 	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
 		"hold_tip": "build:_height"},
+	# The card of a thing a finger is held on (ThingCard, decision 293): a chest's, a boat's, a campfire's.
+	"hold-thing-chest": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "touch": true, "settle": true,
+		"hold_thing": ["tools:chest", 2, 0, {"items": [["resources:flint", 3], ["resources:branch", 8], ["resources:clay", 5]]}]},
+	"hold-thing-boat": {"time": 0.36, "season": 1, "weather": "clear", "place": "lake", "touch": true, "settle": true,
+		"hold_thing": ["tools:boat", 0, 0, {"items": [["resources:flint", 3]]}]},
+	"hold-thing-fire": {"time": 0.36, "season": 1, "weather": "clear", "clearing": true, "touch": true, "settle": true,
+		"hold_thing": ["core:campfire", 2, -1, {"fuel": 200.0}]},
 	# The controls card (ControlsCard, queue 2ш item 5): on a phone, for the left hand, at the two larger sizes of the
 	# interface, with two fingers turning the camera, and with a keyboard.
 	"controls-card": {"time": 0.45, "season": 1, "touch": true, "controls_card": true},
@@ -2591,6 +2582,20 @@ const SHOTS := {
 		"put": CHESTS_FULL, "pins": true},
 	"chest-pins-bag": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
 		"put": CHESTS_FULL, "bag": true, "pins": true, "settings": {"low_windows": 1}},
+	# What is searched for in the bag, in the world (StoreSeek, FoundGlow): the bag shut again, the storages that hold it
+	# glow; the bag's list with them alone; one's own in a home through its walls.
+	"chest-search": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FOUND, "bag": true, "bag_search": "iron", "searched": true, "pins": true},
+	"chest-search-list": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
+		"put": CHESTS_FOUND, "bag": true, "bag_search": "iron", "pins": true},
+	"chest-search-walls": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "home": [9, 7], "cabin_front": 3, "hide": ["chunks: grass"],
+		"put": CHESTS_INSIDE, "bag": true, "bag_search": "iron", "searched": true, "pins": true},
+	# The storages of a homestead by type (StoreHeads): a heading over each type, one led to by its way, all folded.
+	"bag-types": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true},
+	"bag-types-make": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true,
+		"store_types": {"to": "make"}},
+	"bag-types-folded": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true,
+		"store_types": {"fold": ["keep", "make", "catch", "yard"]}},
 	# A big chest (40 slots) set down by the spawn's chest: both under the bag.
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,
@@ -3644,8 +3649,10 @@ const SHOTS := {
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0},
 	"ui-main-menu-worlds-dev": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true},
-	# The demo world picked, the last row: its island round its start.
-	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": -1},
+	# The demo world picked, the last row in the developer mode: its island round its start.
+	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true, "world_pick": -1},
+	# No world saved yet.
+	"ui-main-menu-worlds-none": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "no_worlds": true},
 	# The pages «Одиночная игра» and «Мультиплеер» («Создать сервер» tapped on a phone),
 	# and «Присоединиться» over a few servers made up for it, then saying why joining failed.
 	# Opened from the pause over a running world: «Продолжить» first.
@@ -3661,6 +3668,9 @@ const SHOTS := {
 		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false,
 			"pvp": "", "newcomer": 0}]},
 	"ui-main-menu-join-character": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_tab": 0},
+	# «Код персонажа» as it opens, and with the code shown, that of another device typed in and one played here before.
+	"ui-main-menu-code": {"time": 0.42, "season": 1, "touch": true, "main_menu": "code"},
+	"ui-main-menu-code-shown": {"time": 0.42, "season": 1, "touch": true, "main_menu": "code", "code_shown": true},
 	# The card of a server at the first entry, where all is allowed and nobody is safe, and with a new message only.
 	"server-card": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land", "newcomer": 120,
 		"mine": true, "motd": "Добро пожаловать! Склад у моста общий: берите что нужно, инструменты возвращайте.\nПо субботам в восемь строим мельницу."}},

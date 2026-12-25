@@ -2,10 +2,11 @@ extends RefCounted
 ## What a skill does to its work at a level, in words: the lines of the character window's
 ## skill tooltip (person_panel.gd) and of the skill's card in the knowledge book
 ## (knowledge_book.gd), by the same formulas as SkillSet (pace, effort, extra, blow, aim,
-## quality, care, health_bonus, carry_bonus, mend_boost, cure_bonus, guard), from the skill's record alone.
+## quality, care, health_bonus, carry_bonus, mend_boost, cure_bonus, guard, trail_cells), from the skill's record alone.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
+const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
 
@@ -33,6 +34,9 @@ static func lines(sk: Dictionary, level: int) -> String:
 	var nearer := roundi(float(sk.get("stealth", 0.0)) * share * 100.0)
 	if nearer > 0:
 		text += Lang.f("[stalks_nearer]", [nearer])
+	var trail := roundi(SkillSet.trail_cells(sk, level))
+	if trail > 0:
+		text += Lang.f("[shows_trails]", [trail])
 	var most := float(sk.get("quality", 0.0))
 	var better := roundi(most * share)
 	if sk.role in Quality.GETS and better > 0:

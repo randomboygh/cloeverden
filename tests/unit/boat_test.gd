@@ -18,6 +18,7 @@ const HullShade := preload("res://src/client/view/hull_shade.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const LocalHost := preload("res://src/client/net/local_host.gd")
 
 
 func run() -> void:
@@ -30,6 +31,7 @@ func run() -> void:
 	_test_stroke_pace()
 	_test_wind_and_bump()
 	_test_two_aboard()
+	_test_board_by_tap()
 	_test_oars_and_save()
 	_test_jump_off()
 	_test_ice_and_death()
@@ -38,6 +40,8 @@ func run() -> void:
 	_test_cargo()
 	_test_hull_shade()
 	_test_cull_boxes()
+	_test_left_as_rowed()
+	_test_covers()
 
 
 ## A character who looks where it is told and is put where a rule puts it.
@@ -389,6 +393,35 @@ func _test_two_aboard() -> void:
 	_check(not actions.take_vessel(a, v.id), "a vessel someone sits in is not taken up")
 
 
+## A tap on a vessel sits in it (ActionsBoat.board_vessel, decision 293), whichever way the body faces: a step off its hull,
+## with a seat free, afloat; the first aboard rows, the next is carried. A long boat is as near from its bow as from its side.
+func _test_board_by_tap() -> void:
+	var w := _lake()
+	var a := _rower(w, "")
+	var b := _rower(w, "", 9.5)
+	var c := _rower(w, "", 7.5)
+	var actions := _actions(w, [a, b, c])
+	a.facing = Vector2i(-1, 0)
+	var v: Dictionary = actions.vessels.launch(BOAT, Vector3(8.0, 2.875, 8.5) * WorldData.CELL, PI * 0.5, 0)
+	_check(actions.boat_kind(a) == "" and WorldActions.in_step(v, a.at), "a boat four cells off, its bow to the bank, is a step from the feet: %.2f" % actions.VesselsScript.far_to(v, a.at))
+	_check(not actions.board_vessel(a, v.id + 7), "no vessel of that number, no seat")
+	a.at.x = 0.5 * WorldData.CELL
+	_check(not actions.board_vessel(a, v.id) and a.vessel == 0, "nor in one farther off")
+	a.at = Vector3(2.5, 8.0, 8.5) * WorldData.CELL
+	_check(not actions.board_vessel(a, v.id), "nor off a high cliff over it")
+	a.at.y = 3.0 * WorldData.CELL
+	_check(actions.board_vessel(a, v.id) and a.vessel == v.id and a.seat == 0 and a.riding == BOAT and a.at == v.at, "the first aboard rows")
+	_check(not actions.board_vessel(a, v.id), "one aboard sits already")
+	_check(actions.board_vessel(b, v.id) and b.vessel == v.id and b.seat == 1, "the next is carried")
+	_check(not actions.board_vessel(c, v.id) and c.vessel == 0, "a third finds no seat")
+	actions.leave_boat(b, Vector3(2.5, 3.0, 9.5) * WorldData.CELL)
+	actions.leave_boat(a, Vector3(2.5, 3.0, 8.5) * WorldData.CELL)
+	b.die()
+	_check(b.is_dead() and not actions.board_vessel(b, v.id), "nor do the dead")
+	w.water_frozen = true
+	_check(not actions.board_vessel(a, v.id) and a.vessel == 0, "nor anyone in one held by the ice")
+
+
 func _test_oars_and_save() -> void:
 	var w := _lake()
 	var ch := _rower(w, BOAT)
@@ -686,7 +719,7 @@ func _test_land_rights() -> void:
 	a.at = Vector3(5.0, 2.5, a.at.z / WorldData.CELL) * WorldData.CELL
 	actions.boat(a)
 	b.at = Vector3(3.0, 3.0, v.at.z / WorldData.CELL) * WorldData.CELL
-	_check(a.vessel == 0 and actions.boat_kind(b) == "board" and actions.boat(b).is_empty() and b.vessel == 0,
+	_check(a.vessel == 0 and actions.boat_kind(b) == "board" and actions.boat(b).is_empty() and not actions.board_vessel(b, v.id) and b.vessel == 0,
 		"a vessel moored on another's land is not rowed off by a stranger")
 	_check(not actions.take_vessel(b, v.id) and actions.vessels.list.size() == 1, "nor taken up")
 	a.facing = Vector2i(1, 0)
@@ -908,3 +941,47 @@ func _out_of_box(part: Node3D, parent := Transform3D.IDENTITY) -> Dictionary:
 	for c: Node3D in part.get_children():
 		out.merge(_out_of_box(c, to_world))
 	return out
+
+
+## A boat stays the way it was last rowed when its rower leaves it, though its record follows them but twice a second; in
+## one's own world too, where the server takes the body told as it is and is told the way it is turned (LocalHost.steer).
+func _test_left_as_rowed() -> void:
+	var w := _lake()
+	var ch := _rower(w, BOAT)
+	var actions := _actions(w, [ch])
+	actions.boat(ch)
+	var v: Dictionary = actions.vessels.of(ch.vessel)
+	ch.at = Vector3(11.0, ch.at.y / WorldData.CELL, 8.5) * WorldData.CELL
+	ch.body.heading = 2.0
+	_check(absf(v.turn - 2.0) > 0.1, "rowed on, its record is behind: %.2f" % v.turn)
+	var at := ch.at
+	actions.leave_boat(ch, Vector3(2.5, 3.0, 8.5) * WorldData.CELL)
+	_check(is_equal_approx(v.turn, 2.0) and v.at == at, "left, it lies the way it was rowed: %.2f" % v.turn)
+	var host := LocalHost.new(Session.new(w, null, Clock.new(), Rules.new(), Placed.new()))
+	host.join()
+	host.check_own_moves(false)
+	host.steer(1.2)
+	_check(is_equal_approx(host.player.body.heading, 1.2), "a body told is turned as the client's is")
+	host.check_own_moves(true)
+	host.steer(0.3)
+	_check(is_equal_approx(host.player.body.heading, 1.2), "one walked again on the server is turned there")
+
+
+## What lies by a hull (Boats.keels, covers): as far past its side as asked, whichever way it points, and what stands up the
+## screen into it from below.
+func _test_covers() -> void:
+	var game := BoatsGame.new()
+	var boats = Boats.new(game)
+	boats.take([1, BOAT, Vector3(4.0, 1.0, 4.0), PI * 0.5, 0])
+	boats.take([2, RAFT, Vector3(200.0, 1.0, 4.0), 0.0, 0])
+	var by: Array = boats.keels()
+	_check(by.size() == 1, "the hulls near the player: %d" % by.size())
+	var hull := Vessels.hull_of(BOAT) * WorldData.CELL
+	var up := Vector3(PixelView.up.x, 0.0, PixelView.up.y)
+	var mid := Vector3(4.0, 0.5, 4.0)
+	for r: Array in [[Vector3.ZERO, 0.0, 0.0, true], [Vector3(hull.y - 0.05, 0.0, 0.0), 0.0, 0.0, true], [Vector3(hull.y + 0.1, 0.0, 0.0), 0.0, 0.0, false],
+			[Vector3(hull.y + 0.1, 0.0, 0.0), 0.2, 0.0, true], [-up * (hull.x + 0.5), 0.0, 0.0, false], [-up * (hull.x + 0.5), 0.0, 1.0, true],
+			[up * (hull.x + 0.5), 0.0, 1.0, false], [-up * (hull.x + 1.5), 0.0, 1.0, false]]:
+		_check(Boats.covers(by, mid + r[0], r[1], r[2]) == r[3], "%s off its middle, %.1f past it, %.1f tall: %s" % r)
+	_check(not Boats.covers([], mid, 1.0), "no hull covers nothing")
+	boats.free()

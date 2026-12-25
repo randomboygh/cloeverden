@@ -75,6 +75,7 @@ func _company_end(shot: Dictionary) -> void:
 	for n in _company.size():
 		main.others.take_gone(COMPANY_ID + n)
 	_company.clear()
+	main.player.look_way = Vector2.ZERO
 	main.instruments._pose_until = -1.0
 	if shot.get("does", []).any(func(d: Array) -> bool: return str(d[1]) == "take"):
 		main.settings.set_value("pickup", WorldActions.PICKUP_ALL)
@@ -144,6 +145,10 @@ func _company_step(shot: Dictionary, i: int) -> void:
 		var to := _clip_from + _way_at(Vector2.ZERO, shot.walks, i + 1) - p
 		var most := Body.SPEED * root.get_process_delta_time()
 		main.bot.way = Vector2.ZERO if to.length() < 0.02 else (to / most).limit_length(1.0)
+	if shot.has("aurora_rise") and main.effects.air != null:
+		# `aurora_rise` [first, last, from, to]: the northern lights come up through those frames.
+		var ar: Array = shot.aurora_rise
+		main.effects.air.held["aurora"] = lerpf(float(ar[2]), float(ar[3]), smoothstep(float(ar[0]), float(ar[1]), float(i)))
 	if shot.has("eye"):
 		var at := _clip_from + _way_at(Vector2(shot.eye.at[0], shot.eye.at[1]), shot.eye.get("walks", []), i)
 		main.view.free_at = Vector3(at.x * CELL, _clip_ground + 0.5, at.y * CELL)
@@ -170,16 +175,19 @@ func _step_one(who: Dictionary, n: int, i: int) -> void:
 	var start := Vector2(who.at[0], who.at[1])
 	var at := _way_at(start, who.get("walks", []), i)
 	var next := _way_at(start, who.get("walks", []), i + 1)
+	if who.has("strides"):
+		# `strides` [frames, of them a push]: the stick pushed through the push, then let go: the body glides on (Others._draw).
+		now.pushes = at.distance_to(next) > 0.005 and posmod(i + n * 7, int(who.strides[0])) < int(who.strides[1])
 	if at.distance_to(next) > 0.005:
 		now.face = Vector2i(((next - at).normalized() * 1.3).round())
 	for d: Array in who.get("does", []):
 		if int(d[0]) == i:
 			_does(n, i, d)
 	var cell := _clip_from + at
-	var floor_at: float = main.world.surface_y(floori(cell.x), floori(cell.y)) * CELL
+	var floor_at: float = _floor(cell) * CELL
 	now.high = floor_at if is_nan(now.high) else move_toward(now.high, floor_at, 4.0 * CELL * root.get_process_delta_time())
 	var entry := [COMPANY_ID + n, str(who.get("name", "")), Vector3(cell.x * CELL, now.high, cell.y * CELL), now.face, now.hands, 1,
-		false, false, true, now.work[0], now.work[1], now.work[2], now.work[3], now.gear, who.get("mate", false),
+		now.get("pushes", false), false, true, now.work[0], now.work[1], now.work[2], now.work[3], now.gear, who.get("mate", false),
 		Vector3.INF, "", now.gesture, who.get("looks", {}), now.dyes]
 	if not main.others.people.has(COMPANY_ID + n):
 		main.others.take_people([entry])
@@ -213,10 +221,41 @@ func _does(n: int, i: int, d: Array) -> void:
 		"say":
 			main.others.speak(COMPANY_ID + n, str(d[2]))
 			_said[n] = i + int(d[3] if d.size() > 3 else SAY_FRAMES)
+		"set", "hang", "light", "snow":
+			_set_in_clip(d)
 		"call":
 			var c := Vector2i((_clip_from + Vector2(d[2][0], d[2][1])).floor())
 			main.team.take_call(COMPANY_ID + n, main.others.name_of(COMPANY_ID + n), c, 30.0)
 			_called.append([c, i])
+
+
+## What appears in the world at frame `d[0]`, as the server sets it: "set" item [x, z] {more} (a thing or a light stands
+## there), "hang" item [x, z] (on the wall by that cell), "light" item [x0, z0, x1, z1] item (the lights of that kind in
+## the box give way to the other: a lantern lit), "snow" [x, z] (snow flying up there, as from hands that gather it).
+func _set_in_clip(d: Array) -> void:
+	var placed = main.session.placed
+	match str(d[1]):
+		"set":
+			var c := Vector3i((_spot(d[3]) / CELL).floor())
+			if Placed.is_light_item(str(d[2])):
+				placed.put_light(str(d[2]), c)
+			else:
+				placed.put(str(d[2]), c, d[4] if d.size() > 4 else {})
+		"hang":
+			var c := Vector3i((_spot(d[3]) / CELL).floor())
+			if Placed.is_light_item(str(d[2])):
+				placed.put_light(str(d[2]), c + Vector3i(0, 1, 0), 0.0, 0, 1)
+			else:
+				placed.put(str(d[2]), c, {"turn": placed.wall_turn(str(d[2]), c, 0)})
+		"light":
+			var from := (_clip_from + Vector2(d[3][0], d[3][1])).floor()
+			var to := (_clip_from + Vector2(d[3][2], d[3][3])).floor()
+			for e: Dictionary in placed.lights.duplicate():
+				if e.item == str(d[2]) and e.cell.x >= from.x and e.cell.x <= to.x and e.cell.z >= from.y and e.cell.z <= to.y:
+					placed._remove(e)
+					placed.put_light(str(d[4]), e.cell)
+		"snow":
+			main.effects.burst(_spot(d[2]), Mat.index("resources:snow"))
 
 
 ## The frames a gesture named at `d[at]` goes: the number after it, else its own time.
@@ -226,10 +265,19 @@ func _gesture_frames(d: Array, at: int) -> int:
 	return roundi(float(Gestures.of(str(d[at])).get("time", 3.0)) / root.get_process_delta_time())
 
 
+## The level one stands on at `cell` (x, z in cells): the ground's top, or in a house its floor, not the roof over it.
+func _floor(cell: Vector2) -> int:
+	var x := floori(cell.x)
+	var z := floori(cell.y)
+	var top: int = main.world.surface_y(x, z)
+	var here := roundi(_clip_ground / CELL)
+	return here if top > here + 2 and main.world.is_solid(x, here - 1, z) and not main.world.is_solid(x, here, z) else top
+
+
 ## The point `off` cells off the clip's start, on the ground.
 func _spot(off: Array) -> Vector3:
 	var c := _clip_from + Vector2(off[0], off[1])
-	return Vector3(c.x, main.world.surface_y(floori(c.x), floori(c.y)) + 0.5, c.y) * CELL
+	return Vector3(c.x, _floor(c) + 0.5, c.y) * CELL
 
 
 ## What the game times by the real clock kept on the clip's: the words over heads, the gestures and their icons, the
@@ -267,6 +315,8 @@ func _keep_clocks(i: int) -> void:
 ## out of the bag), "trade" [] (it is over).
 func _player_does(i: int, d: Array) -> void:
 	match str(d[1]):
+		"face":
+			main.player.look_way = Vector2(d[2][0], d[2][1])
 		"hold":
 			main.controls.put_in_hand(str(d[2]), 1, false)
 			main.controls.set_active(1)
@@ -292,6 +342,8 @@ func _player_does(i: int, d: Array) -> void:
 		"say":
 			main.others.speak(-1 if main.link == null else main.link.my_id(-1), str(d[2]))
 			_said[-1] = i + int(d[3] if d.size() > 3 else SAY_FRAMES)
+		"set", "hang", "light", "snow":
+			_set_in_clip(d)
 		"lay":
 			var at := _spot(d[3])
 			at.y -= 0.5 * CELL

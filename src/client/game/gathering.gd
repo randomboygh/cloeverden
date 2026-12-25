@@ -14,10 +14,13 @@ const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Vessels := preload("res://src/shared/game/vessels.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
@@ -35,6 +38,9 @@ const POINTER := 7.0
 ## its feet, and BODY_GROW px farther than the radius (a lying boar is some 23 px wide).
 const BODY_UP := 0.4
 const BODY_GROW := 6.0
+## A thing set down whose own cell is farther than this from the finger on the picture (px, along either side) is not under
+## it: the widest are four cells across, one hung on a trunk is drawn a little off its cells.
+const THING_ROUND := 72.0
 ## How often the things lying near the player are taken by themselves, in seconds.
 const PICKUP_INTERVAL := 0.15
 
@@ -48,9 +54,9 @@ func _init(g) -> void:
 
 ## The thing to gather nearest the screen point, or {}: {"drop": [chunk key, index]},
 ## {"bush": cell}, {"prop": a record of Props.placed} or {"vessel": id} (a raft or a boat
-## no one sits in, Boats), with "at" its position in world units. Bushes are within the
-## reach of the tool in hand, things on the ground, placed things and vessels within
-## REACH (ActionsBoat.TAKE_REACH). With `most` (world units) every kind is looked for that far instead (a tap
+## with a seat free, Boats), with "at" its position in world units. Bushes are within the
+## reach of the tool in hand, things on the ground and placed things within
+## REACH, vessels a step off (ActionsBoat.in_step). With `most` (world units) every kind is looked for that far instead (a tap
 ## beyond the reach walks there, TapWalk).
 func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 	if not game.ready_to_play:
@@ -64,10 +70,21 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 	var world = game.world
 	var bush_reach: float = most if most > 0.0 else game.controls.tool_record().reach * CELL
 	var reach: float = most if most > 0.0 else REACH
-	var take_reach: float = most if most > 0.0 else WorldActions.TAKE_REACH
+	# Where on the picture a step along each axis leads from the body (CameraRig.image_of adds up, but in the first person): with
+	# hundreds of things and bushes round, asking it of each took a millisecond, ten times a second for the mouse.
+	var o: Vector2 = view.image_of(player_pos) - vp_pos
+	var sx: Vector2 = view.image_of(player_pos + Vector3.RIGHT) - vp_pos - o
+	var sy: Vector2 = view.image_of(player_pos + Vector3.UP) - vp_pos - o
+	var sz: Vector2 = view.image_of(player_pos + Vector3.BACK) - vp_pos - o
+	var flat: bool = not view.perspective
 	# A placed thing is big: it is hit 6 px farther than the radius, and the nearest wins.
 	var prop_d := radius + 6.0
 	for e: Dictionary in game.placed.things + game.placed.lights:
+		if flat:
+			var step: Vector3 = Vector3(e.cell) * CELL - player_pos
+			var off := o + sx * step.x + sy * step.y + sz * step.z
+			if absf(off.x) > THING_ROUND or absf(off.y) > THING_ROUND:
+				continue
 		var at: Vector3 = game.placed.center(e)
 		if at.distance_to(player_pos) <= reach:
 			# One hung on a trunk is drawn out of its bark, off its cells.
@@ -79,12 +96,15 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 				best = {"prop": e, "at": at}
 				if Placed.is_tabletop(e):
 					best.top = _top_cell(e, vp_pos)
-	# A vessel is big too; one being sat in is not taken.
+	# A vessel is big too, and long: the finger's distance is to the line from its stern to its bow.
 	if game.character.vessel == 0:
 		for id in game.boats.vessels:
-			var at: Vector3 = game.boats.vessels[id].at
-			if at.distance_to(game.player.position) <= take_reach and not _sat_in(id):
-				var d := _screen_distance(at, vp_pos)
+			var v: Dictionary = game.boats.vessels[id]
+			var at: Vector3 = v.at
+			if (at.distance_to(player_pos) <= most if most > 0.0 else WorldActions.in_step(v, game.player.position)) and not _full(v):
+				var hull := Vessels.hull_of(v.item)
+				var along := Vector3(sin(v.turn), 0.0, cos(v.turn)) * maxf(0.0, hull.y - hull.x) * CELL
+				var d := vp_pos.distance_to(Geometry2D.get_closest_point_to_segment(vp_pos, view.image_of(at - along), view.image_of(at + along)))
 				if d < prop_d:
 					prop_d = d
 					best_d = d
@@ -108,17 +128,17 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 			var z0: int = key.y << WorldData.SHIFT
 			for cell in world.bushes_in(x0, z0):
 				var at := (Vector3(cell) + Vector3(0.5, 0.4, 0.5)) * CELL
-				var d := _screen_distance(at, vp_pos)
-				if d < best_d and at.distance_to(player_pos) <= bush_reach:
+				var step := at - player_pos
+				var d := (o + sx * step.x + sy * step.y + sz * step.z).length() if flat else _screen_distance(at, vp_pos)
+				if d < best_d and step.length() <= bush_reach:
 					best_d = d
 					best = {"bush": cell, "at": at}
 	return best
 
 
-## True when someone (another player, as their PEOPLE entry says) sits near vessel `id`.
-func _sat_in(id: int) -> bool:
-	var at: Vector3 = game.boats.vessels[id].at
-	return game.others.riding_near(at, CELL)
+## Whether every seat of vessel `v` (Boats.vessels) is taken by other players.
+func _full(v: Dictionary) -> bool:
+	return game.others.riding_near(v.at, CELL) >= Vessels.seats(v)
 
 
 ## Distance on the world image between world point `p` and image point `vp_pos`.
@@ -222,7 +242,7 @@ func act_of(target: Dictionary) -> Array:
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]", true]
 				"take":
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[take_n2]", true]
-		if Placed.is_part(e):
+		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):
 			return [title, "[take_n2]", true]
@@ -260,11 +280,14 @@ func act_of(target: Dictionary) -> Array:
 			elif held != "" and not bag.vessel_for(held, true).is_empty():
 				word = "[fill_n2]"
 			return [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]), word, true]
-		return [title, "[craft_n2]", true]
+		if _claims(e):
+			# One's own post and its square mark the land (Controls.marks_land), another's tells whose it is.
+			return [title, "[mark_the_land]" if game.land.is_own_post(e) else "[see_whose_land]", true]
+		# A scarecrow, bellows, a wind chime only stand: nothing is made at them.
+		return [title, "[craft_n2]" if Crafting.works_at(e.item) else "", true]
 	if target.has("vessel"):
-		# One that carries things opens like a chest (its cargo beside the bag).
-		var word := "[open]" if not game.boats.store_of(target.vessel).is_empty() else "[pick_up_into_bag_n2]"
-		return [Lang.t(Items.title(game.boats.vessels[target.vessel].item)), word, true]
+		# Its cargo is in the bag's window, among the chests near.
+		return [Lang.t(Items.title(game.boats.vessels[target.vessel].item)), "[sit_down_n2]", true]
 	if target.has("drop"):
 		var d: Array = game.world.drops[target.drop[0]][target.drop[1]]
 		if d[0] == Items.SACK:
@@ -288,6 +311,72 @@ func act_of(target: Dictionary) -> Array:
 	return [Lang.t(b.title), "[empty_until_spring_n2]", false]
 
 
+## Whether a tap on `target` (target_at) does something of its own, so that it goes before the land round it (Controls.marks_land):
+## not what only stands (a wall, a lamp), nor a boundary post, whose tap is the land's, nor a bush with nothing on it.
+func answers(target: Dictionary) -> bool:
+	if target.is_empty() or target.has("prop") and _claims(target.prop):
+		return false
+	var act := act_of(target)
+	return act[1] != "" and (act[2] or not target.has("bush"))
+
+
+## Whether a tap finds nothing to do at `target` (target_at): there is none, or it only stands there (a fence, a lamp, a part
+## of a house). Such a thing does not come before the land and the water by it.
+func idle(target: Dictionary) -> bool:
+	return target.is_empty() or act_of(target)[1] == ""
+
+
+## Whether screen point `screen_pos` is on `target` (target_at) itself, not only within a finger's width of it.
+func is_on(target: Dictionary, screen_pos: Vector2) -> bool:
+	var view = game.view
+	return _screen_distance(target.at, (screen_pos - view.container.global_position) / view.view_scale) <= POINTER
+
+
+## Whether `a` and `b` (target_at) are one thing, looked for at two moments (a press and its lift, ThingPress). What lies on the
+## ground is known by its place: the server's word of a chunk lays its list anew (Mirror), and a river carries it on.
+func same(a: Dictionary, b: Dictionary) -> bool:
+	if a.has("prop"):
+		return b.has("prop") and is_same(a.prop, b.prop)
+	if a.has("vessel"):
+		return a.vessel == b.get("vessel")
+	return a.has("drop") and b.has("drop") and a.at.distance_to(b.at) < CELL
+
+
+## The item of `target` (target_at): what is set down, floats or lies there; "" for a bush.
+func item_of(target: Dictionary) -> String:
+	if target.has("prop"):
+		return target.prop.item
+	if target.has("vessel"):
+		return game.boats.vessels[target.vessel].item
+	return str(game.world.drops[target.drop[0]][target.drop[1]][0]) if target.has("drop") else ""
+
+
+## `target` (target_at) of item `id` as it is a while later (its card, ThingCard): where a boat floats by now, where in its chunk's
+## list a thing lies; {} once it is gone.
+func still(target: Dictionary, id: String) -> Dictionary:
+	if target.has("prop"):
+		return target if is_same(game.placed.named(id, target.prop.cell), target.prop) else {}
+	if target.has("vessel"):
+		var vessels: Dictionary = game.boats.vessels
+		return {"vessel": target.vessel, "at": vessels[target.vessel].at} if vessels.has(target.vessel) else {}
+	var best := {}
+	var best_d := CELL
+	var key := WorldData.chunk_key(floori(target.at.x / CELL), floori(target.at.z / CELL))
+	var drops: Dictionary = game.world.drops
+	var list: Array = drops.get(key, [])
+	for i in list.size():
+		var d: float = target.at.distance_to(list[i][1])
+		if list[i][0] == id and d < best_d:
+			best_d = d
+			best = {"drop": [key, i], "at": list[i][1]}
+	return best
+
+
+## Whether placed thing `e` claims land (a boundary post).
+static func _claims(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("claims", false)
+
+
 ## Gathers `target` (see target_at) with what is in the hand in use: a placed thing
 ## opens (a door swings, a bell rings: Protocol.PROP_RING, a sign shows its text, a light is taken up, a bed is lain in to sleep: Protocol.LIE_IN; a stool is sat on: Protocol.SIT_ON; a rain catcher is drunk from or a vessel filled there, a well drawn from: Protocol.PROP_DRINK; parts of a house are taken up only in the build mode, BuildMode), the rest is WorldActions.gather through the server. True if anything was done
 ## (over the loop the reply is in at once; over a socket it is false until then).
@@ -309,8 +398,8 @@ func gather(target: Dictionary) -> bool:
 		game.hud.open_own_note(target.prop.cell)
 		return true
 	if target.has("prop") and Placed.is_card(target.prop):
-		# A collectible card hung: looked at on the whole screen.
-		return game.hud.show_card_of(target.prop.get("text", ""))
+		# A collectible card hung: looked at on the whole screen, then back to where it hangs.
+		return game.hud.show_card_of(target.prop.get("text", ""), _hung_at.bind(target.prop))
 	if target.has("drop") and _note_drop(target.drop):
 		game.hud.open_own_note(target.drop.duplicate())
 		return true
@@ -344,8 +433,8 @@ func gather(target: Dictionary) -> bool:
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.cell, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
-	if target.has("prop") and Placed.is_part(target.prop):
-		# Parts of a house are taken up only in the build mode: a tap does nothing.
+	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop):
+		# Parts of a house are taken up only in the build mode: a tap does nothing (but tells the time on a tall clock).
 		return false
 	if target.has("prop") and Placed.is_light(target.prop) and Items.refills_to(target.prop.item) != "":
 		# An empty lantern set down is refilled where it stands with lamp oil from the bag.
@@ -379,17 +468,27 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_catcher(target.prop):
 		var drawn = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
 		return drawn.done and drawn.value is bool and drawn.value
+	if target.has("prop") and target.prop.items == null and not _claims(target.prop) and not Crafting.works_at(target.prop.item):
+		# A scarecrow, bellows, a wind chime only stand: the craft tab would open with nothing in it.
+		return false
 	if target.has("prop"):
 		game.hud.open_prop(target.prop)
 		return true
-	if target.has("vessel") and not game.boats.store_of(target.vessel).is_empty():
-		game.hud.open_store(game.boats.store_of(target.vessel))
-		return true
 	if target.has("vessel"):
-		var lifted = game.net.request(Protocol.VESSEL_TAKE, [target.vessel])
-		return lifted.done and lifted.value is bool and lifted.value
+		var aboard = game.net.request(Protocol.VESSEL_BOARD, [target.vessel])
+		return aboard.done and aboard.value is bool and aboard.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## Where card `e`, hung on a wall, is seen: a rectangle of the screen (CardViewer.home).
+func _hung_at(e: Dictionary) -> Rect2:
+	var cells: Array[Vector3i] = game.placed.volume_of(e.item, e.cell, int(e.get("turn", 0)))
+	var middle: Vector3 = game.props.off_of(e)
+	for c in cells:
+		middle += (Vector3(c) + Vector3.ONE * 0.5) * CELL / cells.size()
+	var s: Vector2 = CardMini.SIZE * game.view.view_scale
+	return Rect2(game.view.screen_of(middle) - s * 0.5, s)
 
 
 ## Whether drop `at` ([chunk key, its place]) is a player's note (Notes), read before it is taken.

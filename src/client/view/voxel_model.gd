@@ -6,6 +6,7 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
+const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
 
 const RES := 16
 
@@ -37,6 +38,9 @@ var goes_on := 0
 ## such thing unlike the next: in its merged mesh and, in the heat, in the unmerged one (VoxelContour.EACH). Set, as `marks`,
 ## on a model of one's own.
 var boards := {}
+## Whether its faces are darker toward its creases (VoxelShade: NONE, HUNG, STANDS), a thing set down or hung up. Set, as
+## `marks`, on a model of one's own.
+var creases := VoxelShade.NONE
 
 
 ## In a model's PNG a voxel tinted by the season has this alpha (opaque voxels 255).
@@ -80,6 +84,16 @@ func _flag(p: Vector3i) -> int:
 func _hidden(p: Vector3i, dir: Vector3i) -> bool:
 	var q := p + dir
 	return voxels.has(q) and (not glass.has(q) or glass.has(p))
+
+
+## Colour `c` of side `d` of voxel `p` as deep in a crease as it is there (VoxelShade.depth); a voxel that shines by itself
+## keeps its own.
+func _in_crease(c: Color, shade: VoxelShade, p: Vector3i, d: int) -> Color:
+	var deep := shade.depth(p, d)
+	if deep == 0 or glowing.has(p):
+		return c
+	var tone: float = VoxelShade.TONES[deep]
+	return Color(c.r * tone, c.g * tone, c.b * tone, c.a)
 
 
 ## A copy of the model with its fire out: its glowing voxels cold soot (COLD), a little
@@ -196,6 +210,7 @@ func marked(bits: int):
 	out.marks = bits
 	out.goes_on = goes_on
 	out.boards = boards
+	out.creases = creases
 	return out
 
 
@@ -207,6 +222,7 @@ func cut_below(rows: int):
 	out.marks = marks
 	out.goes_on = goes_on
 	out.boards = boards
+	out.creases = creases
 	for p: Vector3i in voxels:
 		if p.y >= rows:
 			continue
@@ -230,6 +246,7 @@ func whole_faces(faces = null, contour := VoxelContour.LONG, sunk := 0) -> MeshB
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 	var no_tiles := float(ChunkMesher.NO_TILES)
 	var on_board := _faces_on_boards() if contour == VoxelContour.EACH else {}
+	var shade := VoxelShade.new(self) if creases != VoxelShade.NONE else null
 	for key in voxels:
 		var p: Vector3i = key
 		var base := Vector3(p.x, p.y, p.z)
@@ -249,6 +266,8 @@ func whole_faces(faces = null, contour := VoxelContour.LONG, sunk := 0) -> MeshB
 			var col: Color = voxels[p]
 			if dir == Vector3i.UP and capped.has(p):
 				col = Color(col.r * ChunkMesher.CAP_SHADE.r, col.g * ChunkMesher.CAP_SHADE.g, col.b * ChunkMesher.CAP_SHADE.b)
+			if shade != null:
+				col = _in_crease(col, shade, p, d)
 			col.a = VoxelBoards.alpha(on_board.get(Vector4i(p.x, p.y, p.z, d), 0))
 			buf.quad(pts, face.normal, zero_uv, col, Vector2(ChunkMesher.pack(ChunkMesher.NO_TILE, 0, flag), no_tiles))
 	VoxelContour.add(self, buf, contour, sunk)
@@ -303,6 +322,7 @@ func merged_faces(shape_only := false, contour := VoxelContour.LONG) -> MeshBuff
 	var buf := MeshBuffers.new()
 	var zero_uv := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 	var no_tiles := float(ChunkMesher.NO_TILES)
+	var shade := VoxelShade.new(self) if creases != VoxelShade.NONE and not shape_only else null
 	for d in 6:
 		var dir: Vector3i = ChunkMesher.DIRS[d]
 		var a := d / 2
@@ -335,6 +355,9 @@ func merged_faces(shape_only := false, contour := VoxelContour.LONG) -> MeshBuff
 				for at: Vector2i in on_board:
 					# (Faces merge by their board too: it goes over the flag.)
 					cells[at].a += BOARD_OVER * on_board[at]
+			if shade != null:
+				# (After the boards, which go by the wood's own colours.)
+				shade.darken(cells, d, layer, glowing)
 			var order: Array = cells.keys()
 			# Rows by v, then along u: each quad starts at its lowest corner.
 			order.sort_custom(func(m: Vector2i, n: Vector2i) -> bool: return m.y < n.y or (m.y == n.y and m.x < n.x))

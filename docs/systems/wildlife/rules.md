@@ -2,7 +2,7 @@
 
 Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
 
-- `src/shared/game/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_herds.gd` (how many live in each district, see «Numbers by districts» below), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife_feed.gd` (the bodies of beasts and who eats them; the birds that peck the ripe beds, `_pecks`, and the scarecrows that keep them off, `_kept`, `_scarecrow_near`), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
+- `src/shared/game/wildlife.gd` — the rules, a chain of parts (decision 168; each extends the one before, callers preload `wildlife.gd`): `wildlife_base.gd` (the numbers, `Animal`, the floor and the water under a point, the list), `wildlife_herds.gd` (how many live in each district, see «Numbers by districts» below), `wildlife_spawn.gd` (the chunks' animals, the refill, the tamed), `wildlife_hulls.gd` (round the boats, see «Round a hull» below), `wildlife_run.gd` (see «Runs up a river» below), `wildlife_move.gd` (fires, senses, flocks, walking, flying, trees, the jostle), `wildlife_fight.gd` (the blow that lands, the attacks on people), `wildlife_feed.gd` (the bodies of beasts and who eats them; the birds that peck the ripe beds, `_pecks`, and the scarecrows that keep them off, `_kept`, `_scarecrow_near`), `wildlife.gd` (`update`, `_decide`, the AI's debug): `start(seed)`, `update(delta)`, `count(kind)`, `wanted(kind)`;
   `people` — all the players. Beasts belong to the ground: each chunk made to the end (`_made`: the stage
   `SHAPED`) in the square `SPAWN_REACH` of 80 cells around a player gets its own (`_settle_new` once per
   `SETTLE_EVERY` 1 s → `_populate_chunk`, nearest first, at most `SETTLE_MOST` 2 chunks a frame (6 until WA-034: some 15 ms a frame on a phone): after a
@@ -158,7 +158,10 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   does not fear people (`human_wariness` < 0.5) holds its place: to one who came nearer than `CLOSE` of its
   sight it stands and growls (`warn`, `WARN` s, the cry `alarm`, the attack frame, to the player «… threatens:
   step back»), if they did not leave — it charges (`charge`); one hit by it fights back (`_fights_back`, while
-  health is above half), otherwise it flees. A meat-eater hunts a person (`hunting`) when awake and very hungry
+  health is above half), otherwise it flees. A `patient` one (a wild bull) lets people come up and stand by it: a blow alone
+  rouses it, once the blow has landed (`lands`), and even then it first warns (`_warn_off`: it paws the ground and snorts for
+  `WARN` s) and only then charges.
+  A meat-eater hunts a person (`hunting`) when awake and very hungry
   (`BOLD_HUNGER`), and its pack in sight is stronger than the person (`_strong_enough`: the pack's masses, in
   winter ×`WINTER_BOLD`, as prey — `AiRules.PREY_RATIO`, against the person's mass ×`PERSON_WITS`, less by
   wounds, ×`ARMED` with a weapon in the hand): three wolves in winter go at a wounded person, not at a
@@ -239,7 +242,7 @@ chunks). Only districts short of full (`herds`) or frightened (`fear`) are kept;
 
 ## Runs up a river
 
-`wildlife_run.gd` (a part of the chain between the spawning and the moving): the animals a rare phenomenon brings up the
+`wildlife_run.gd` (a part of the chain between the hulls and the moving): the animals a rare phenomenon brings up the
 rivers, now the salmon run ([phenomena.md](../phenomena.md), its record's `runs`, `run_most`, `shoal`, `biomes`). One of a run is
 an ordinary `Animal` with `run` (the phenomenon's id); it is beside the numbers by districts, so `take` of it takes nothing off them
 and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents; without them (a unit test's world) no run comes.
@@ -253,7 +256,7 @@ and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents
   where it begins), one is asked for round them (`RUN_ROUND`). Without these no run came to 11 banks of rivers in a hundred, now to one
   in 400 (world 20261018).
 - **Shoals** (`_bring`, once a `RUN_LOOK`): while fewer than `run_most` × the phenomenon's wave are within `RUN_KEEP` of a player,
-  a shoal comes at a point of the way out of everyone's sight (`_on_screen`), down the river of the player if there is one. Of the
+  a shoal comes at a point of the way out of everyone's sight (`_on_screen`; wide as it is, none of it on a screen's edge), down the river of the player if there is one. Of the
   run's kinds it is of those that live in the land by the river there (`_runs_there`: the land of the record's `biomes` nearest
   the river in rings of `RUN_SHORE`, the kinds whose own `biomes` name it), by a land of none of them of those of the way's
   nearest point that has some (`_runs_by`). The sockeye, the Atlantic and the pink salmon have about a quarter of the rivers each, by the
@@ -268,6 +271,25 @@ and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents
   asks `run_kinds(cell)`. `speared`: how surely a leister takes it, 0.75 (an ordinary fish 0.4): see below.
 - Test `tests/unit/wildlife_run_test.gd`: a river of its own in a taiga, its currents given (`River`), standing water of it, and the
   middle of rivers of the real land.
+
+## Round a hull
+
+`wildlife_hulls.gd` (a part of the chain between the spawning and the runs): what swims keeps clear of the rafts and boats by the
+people (`Wildlife.vessels`, the session's `Vessels`), moored or under way: fish, ducks, frogs.
+- **Where a hull is** (`Hull`): the line of its keel and the half width round it, out of the item's `hull`. Those near are looked for as
+  often as the fires (`_find_hulls`); a rowed one is where its rower is, whom its record follows but twice a second (`_step_hulls`,
+  `vel`: how fast it goes).
+- **Round it** (`_round_hulls`, called by `_move`): one whose way would meet a hull within `HULL_AHEAD` s turns along its side, to the
+  end it would pass by; right before the middle to the side its number says, so a shoal parts in two. Before a hull coming at it it
+  goes `HULL_DART` times as fast as the hull, as far as it can (`speed`). It comes no nearer than `HULL_CLEAR`. It turns no more
+  than it must: once its way leads past the hull, and from the start where it does, it swims on as it went, close by the side
+  (the user's pick: a shoal that gave way from afar left a bare ring of water round the boat).
+- **Beneath it** (`Animal.beneath`, `HULL_BENEATH` s): where the land stops one on its way round (a boat by the bank, or across a brook)
+  it goes straight on under the hull, and so does one on its way to a float or a trap (`bait`). It is drawn under the whole vessel
+  ([client.md](client.md)).
+- No leap of a run is made that would come over a hull (`_over_hull`).
+- Test `tests/unit/wildlife_hulls_test.gd`: a raft, a boat and a canoe rowed into a shoal, a boat moored across a river and one that
+  takes the whole of it, a way that leads past a hull, ducks, frogs and roach on a lake.
 
 ## A leister
 

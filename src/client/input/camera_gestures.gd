@@ -124,9 +124,8 @@ func _start() -> void:
 	_twisting = false
 	# The first finger's waiting press never acts.
 	_held = {}
+	# Nor does a thing under the first finger act as it lifts.
 	game.controls.cancel_stroke()
-	# Nor does a thing set on the ground under the first finger act as it lifts.
-	game.controls.prop_press = {}
 
 
 func _move() -> void:

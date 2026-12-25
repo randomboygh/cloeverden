@@ -79,6 +79,12 @@ const LET_GO := 0.4
 ## A swimmer floats with the feet this deep under the surface, so water up to one
 ## cell deep is waded and deeper water is swum.
 const SWIM_DEPTH := 0.9
+## On a slope going down into deep water the body swims from where the water stands this
+## high on it (to the chin of the figure), its feet still along the slope.
+const STAND_DEPTH := 0.7
+## Standing in water shallower than this (on a shore's slope: over a level bed it is half a
+## cell deep at least) the body goes as on dry land (_ankle_deep).
+const ANKLES := 0.49
 ## Speed in water up to the knees and deeper, while swimming and wading a bog,
 ## against walking.
 const WADE := 0.65
@@ -367,7 +373,8 @@ func _pace(depth: float, mire := false) -> float:
 
 ## True when the water the body at `p` (in cells) stands in is a bog's.
 func _bog(p: Vector3) -> bool:
-	return world.is_bog(floori(p.x), floori(p.y + 0.001), floori(p.z))
+	var c := _water_cell(p)
+	return world.is_bog(c.x, c.y, c.z)
 
 
 ## How deep the feet of a body at `at` (world units) are under the water, 0 out of it:
@@ -380,17 +387,37 @@ func depth_at(at: Vector3) -> float:
 
 
 ## Height of the water surface in the column under the middle of the body when the
-## feet are in water there, -INF otherwise. The surface is where it is drawn: below
-## the top of its cell under open air, at the top under a ceiling.
+## feet are in water there (_water_cell), -INF otherwise. The surface is where it is drawn:
+## below the top of its cell under open air, at the top under a ceiling.
 func _water_surface(p: Vector3) -> float:
-	var x := floori(p.x)
-	var y := floori(p.y + 0.001)
-	var z := floori(p.z)
-	if world.get_cell(x, y, z) != Mat.WATER:
-		return -INF
-	while world.get_cell(x, y + 1, z) == Mat.WATER:
-		y += 1
-	return y + (world.water_top(y) if world.get_cell(x, y + 1, z) == Mat.AIR else 1.0)
+	var c := _water_cell(p)
+	return world.water_surface(c) if c.y >= 0 else -INF
+
+
+## The top cell of the water the feet of the body at `p` (in cells) are in, its y -1 out of
+## water. On a slope the feet are in the ground's own cell: they are in the water it is the
+## bed of, or that lies on over a shore's slope (WorldData.water_over), where that stands
+## over them. Taken for dry ground there, the body walked on down a sloping bed until the
+## water closed over its head (the user's report, 2026-12-23).
+func _water_cell(p: Vector3) -> Vector3i:
+	var c := Vector3i(floori(p.x), floori(p.y + 0.001), floori(p.z))
+	var m: int = world.get_cell(c.x, c.y, c.z)
+	if m == Mat.WATER:
+		while world.get_cell(c.x, c.y + 1, c.z) == Mat.WATER:
+			c.y += 1
+		return c
+	if m != Mat.AIR:
+		c = world.water_over(c.x, c.y, c.z)
+		if c.y >= 0 and world.water_surface(c) > p.y + 0.001:
+			return c
+	c.y = -1
+	return c
+
+
+## Whether the body stands with only its ankles in the water, on a shore's slope: there it
+## does not pull itself up onto the ground beside, nor does the current carry it.
+func _ankle_deep() -> bool:
+	return on_ground and water_depth < ANKLES
 
 
 ## How many cells of water are at and under the feet at `at` (world units): 0 out of
@@ -402,7 +429,8 @@ func water_under(at: Vector3, most := 2) -> int:
 	var n := 0
 	while n < most and world.get_cell(x, y - n, z) == Mat.WATER:
 		n += 1
-	return n
+	# On a slope under the water the feet are in the ground's own cell (_water_cell).
+	return n if n > 0 or _water_cell(at / CELL).y < 0 else 1
 
 
 ## How far from where a step began (cells) the trunks found then are the ones it may meet (_trunks_round): a step

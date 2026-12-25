@@ -20,8 +20,12 @@ extends "res://tools/shot/shot_company.gd"
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
 var _chop_from := Vector2i.ZERO
 var _walk_way := Vector2.RIGHT
+## The sun as the drawn faces see it (Sky._light_view), held through a `day_lapse`.
+var _lapse_light := Vector3.ZERO
 ## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
 var extra := {}
+## `--look`: a quick look, nothing drawn till the picture is taken, no wait for the shaders' warm-up.
+var look := false
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
 var map_side := 0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
@@ -43,6 +47,10 @@ func _initialize() -> void:
 		map_side = int(args[map_at + 1])
 		args.remove_at(map_at + 1)
 		args.remove_at(map_at)
+	look = "--look" in args
+	args.erase("--look")
+	if look:
+		RenderingServer.render_loop_enabled = false
 	keys_only = "--keys" in args
 	args.erase("--keys")
 	# `--old-slopes` is taken and ignored: every world has those slopes now.
@@ -160,6 +168,7 @@ func _run() -> void:
 		await _gesture_and_death(shot)
 		await _open_setup_and_menus(shot)
 		await _hold_tip(shot)
+		await _hold_thing(shot)
 		await _entry_card(shot)
 		await _take_pictures(shot_name, shot)
 		_clear_after(shot)
@@ -169,6 +178,8 @@ func _run() -> void:
 ## The pictures saved: the shot itself, its sweep and its frames.
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	var company := _has_company(shot) and not keys_only
+	# `clear_glass`: no flakes and no frost over the screen, however hard the frost (as the photo mode clears it).
+	main.effects.clear_screen(shot.get("clear_glass", false))
 	_company_begin(shot)
 	if company:
 		_company_step(shot, -int(shot.get("run_up", 45)))
@@ -188,6 +199,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		Journal.info("shot", "settled after " + str(guard) + " frames")
 		for i in 30:
 			await process_frame
+	if look and main.warmup != null:
+		main.warmup.queue_free()
+		main.warmup = null
 	if shot.get("warm", false):
 		# The shaders warmed first (their note covers the middle of the screen).
 		while main.warmup != null:
@@ -213,6 +227,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		RenderingServer.global_shader_parameter_set("player_pos", Vector3(0.0, -1000.0, 0.0))
 	if not shot.get("xray", true):
 		RenderingServer.frame_pre_draw.connect(no_xray)
+		if look:
+			RenderingServer.render_loop_enabled = true
+			for i in 6:
+				await process_frame
 		await process_frame
 		await process_frame
 	if keys_only:
@@ -335,6 +353,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			if int(g[0]) == i:
 				main.session.clock.real_wind = float(g[1])
 				main.session.clock.storm_wind = float(g[1])
+		if shot.has("day_lapse"):
+			_lapse_day(shot, i)
 		# `redye`: [[frame, dx, dz, dye], ...], the thing set down nearest that many cells off the player dyed at that
 		# frame as a vat near dyes it (Placed.dye, Workshop.redye_placed): furniture dyed where it stands.
 		for rd: Array in shot.get("redye", []):
@@ -410,7 +430,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		for act: Array in shot.get("acts", []):
 			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
 			if i >= int(act[0]) and i <= int(act[1]):
-				_clip_act(act, i == int(act[0]), shot.get("hud", true))
+				_clip_act(act, i, shot.get("hud", true))
 		if company:
 			_company_step(shot, i)
 		if shot.has("duel_film"):
@@ -515,10 +535,16 @@ func _clear_after(shot: Dictionary) -> void:
 		main.link.may_cheat = false
 		main.settings.testing_unlocked = false
 		main.hud.show_testing()
-	if shot.get("bag", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
+	if shot.get("searched", false):
+		main.hud.chest_marks.seek.follow(["", "", ""])
+	if shot.get("bag", false) and not shot.get("searched", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):
 		main.hud.toggle_bag()
+	for type: String in shot.get("store_types", {}).get("fold", []):
+		main.settings.set_folded(type, false)
+	# Things laid out in the bag to be looked at turned its sorting off (ShotBag).
+	main.settings.set_bag_switch("auto", 1)
 	if main.hud.sign_window != null:
 		main.hud.sign_window.close()
 	if main.hud.gesture_wheel != null:
@@ -561,7 +587,8 @@ func _clear_after(shot: Dictionary) -> void:
 ## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building);
 ## "swing" swings the hand's tool; "dig" strikes the wet sand the `shellfish` key found with it until it is dug; "drink" [mugs]
 ## drinks; "train" [dx, dz] shoots at the straw target or strikes the straw dummy that many cells off.
-func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
+func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
+	var first := i == int(act[0])
 	match str(act[2]):
 		"dig":
 			if main.controls.cooldown > 0.0 or main.world.get_cell(shell_cell.x, shell_cell.y, shell_cell.z) == Mat.AIR:
@@ -655,6 +682,18 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 						"s": Vector2i(0, 1)}.get(str(act[3]), Vector2i(0, 1))
 				main.controls.cooldown = 0.0
 				main.controls.act_in_front()
+		"gesture":
+			# The gesture [3] (Gestures, a cold's "sneeze" too) made through these frames by the player, or by the one
+			# of number [4] among the others (`away`); its icon and its end go by the clip's clock, a frame taking
+			# longer to draw than it lasts.
+			var made := str(act[3]) if i < int(act[1]) else ""
+			var fig = main.player
+			if act.size() > 4:
+				var one: Dictionary = main.others.people[10 + int(act[4])]
+				one.snaps[-1][1][17] = made
+				fig = one.figure
+			fig.set_gesture(made)
+			fig._gesture_from = Time.get_ticks_msec() / 1000.0 - (i - int(act[0])) * root.get_process_delta_time()
 		"shake":
 			# The tree the shot stood the player by (`shake_tree`) shaken with bare hands at this frame.
 			if first:
@@ -687,6 +726,36 @@ func _come(n: int) -> void:
 	RenderingServer.render_loop_enabled = true
 
 
+## The day goes by through the clip (`day_lapse` [sun's time from, to, first frame, last frame]), easing in and out, its
+## light and shadows worked out every frame; a hoarfrost pinned by `hoar` melts as the morning sun takes it (Sky.HOAR_MELT).
+func _lapse_day(shot: Dictionary, i: int) -> void:
+	var la: Array = shot.day_lapse
+	if i == 0:
+		# The faces' light goes by bands (toon_light in common.gdshaderinc): as the sun climbs, all the flat ground steps
+		# to the next one in a single frame, a flash in a clip of seconds. So the faces are lit through the whole clip as
+		# halfway; the shadows and the light's colour go with the sun.
+		_set_sun((float(la[0]) + float(la[1])) * 0.5)
+		main.sky._update_light(0.0)
+		_lapse_light = main.sky._light_view
+	RenderingServer.frame_pre_draw.connect(_hold_lapse_light, CONNECT_ONE_SHOT)
+	var sun := lerpf(float(la[0]), float(la[1]), smoothstep(float(la[2]), float(la[3]), float(i)))
+	_set_sun(sun)
+	main.sky.slow_now = true
+	if shot.has("hoar"):
+		main.sky.hoar_pin = float(shot.hoar) * (1.0 - smoothstep(main.sky.HOAR_MELT.x, main.sky.HOAR_MELT.y, sun))
+
+
+## The sun's time set in the server's clock and at once in the client's copy the sky goes by: that hears of the
+## server's 20 times a second, and the shadows of a passing day went on by jerks.
+func _set_sun(sun: float) -> void:
+	main.session.clock.time_of_day = main.session.clock.time_at_sun(sun)
+	main.clock.time_of_day = main.session.clock.time_of_day
+
+
+func _hold_lapse_light() -> void:
+	RenderingServer.global_shader_parameter_set(&"sun_view", _lapse_light)
+
+
 func _aim_pan(shot: Dictionary, i: int) -> void:
 	var cells := _walk_way * float(shot.get("track", 0.0))
 	if shot.has("drift"):
@@ -699,6 +768,9 @@ func _aim_pan(shot: Dictionary, i: int) -> void:
 	if shot.has("pan"):
 		var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
 		cells += pan * (_along(shot, i) - 0.5)
+		# `pan` [x, z, east, south]: that many cells off the player halfway.
+		if shot.pan is Array and shot.pan.size() > 3:
+			cells += Vector2(shot.pan[2], shot.pan[3])
 	var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
 	var off := PixelView.screen_plane(at + Vector3(cells.x, 0.0, cells.y) * CELL) - PixelView.screen_plane(at)
 	var pull := minf(1.0, root.get_process_delta_time() * 6.0)

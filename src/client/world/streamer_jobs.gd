@@ -838,10 +838,8 @@ func left_to_build() -> int:
 	return left
 
 
-## Lets go of the meshes of the chunks within reach beyond URGENT_CHUNKS of the player, to be
-## built again (the benchmark times their building, Benchmark «far chunks built again»): how many.
-## The land stays made, so only the meshes are timed.
-func unbuild_far() -> int:
+## The chunks drawn within reach beyond URGENT_CHUNKS of the player: those unbuild_far lets go of.
+func far_drawn() -> Array[Vector2i]:
 	var home := _load_chunk()
 	var far := reach()
 	var keys: Array[Vector2i] = []
@@ -849,6 +847,14 @@ func unbuild_far() -> int:
 		var d := maxi(absi(key.x - home.x), absi(key.y - home.y))
 		if d > URGENT_CHUNKS and d <= far:
 			keys.append(key)
+	return keys
+
+
+## Lets go of the meshes of the chunks within reach beyond URGENT_CHUNKS of the player, to be
+## built again (the benchmark times their building, Benchmark «far chunks built again»): how many.
+## The land stays made, so only the meshes are timed.
+func unbuild_far() -> int:
+	var keys := far_drawn()
 	for key in keys:
 		unload_chunk(key)
 	# Listed again next frame (see _list_pending).

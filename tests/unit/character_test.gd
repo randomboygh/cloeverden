@@ -15,6 +15,7 @@ const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 
 func run() -> void:
 	_test_inventory()
+	_test_carried()
 	_test_bag_orders()
 	_test_bag_going()
 	_test_bag_spread()
@@ -156,6 +157,45 @@ func _test_inventory() -> void:
 	var into := Inventory.new(4)
 	_check(spread.move_all(into, 1) == 6 and spread.slots[0] == ["resources:fiber", 3] and spread.slots[1] == null
 		and into.count("resources:fiber") == 4 and into.count("resources:stone") == 2, "«all into the chest» leaves the first slots be")
+
+
+## The weight carried (Inventory.carried: the pace, the sweat and the bars ask it every frame) is summed only when the bag
+## changes, and is what the bag weighs whatever was done to it.
+func _test_carried() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261224
+	var inv := Inventory.new()
+	var chest := Inventory.new(12)
+	var wrong := {}
+	var weights := {}
+	for n in 600:
+		var id: String = ["resources:stone", "resources:branch", "plants:rowan", "tools:straw_hat", "tools:canvas_backpack"][rng.randi_range(0, 4)]
+		var i := rng.randi_range(0, inv.slots.size() - 1)
+		var act := rng.randi_range(0, 9)
+		match act:
+			0, 1, 2:
+				inv.add(id, rng.randi_range(1, 9))
+			3:
+				inv.remove(id, rng.randi_range(1, 5))
+			4:
+				inv.move_slot(i, chest)
+			5:
+				chest.move_slot(rng.randi_range(0, 11), inv)
+			6:
+				inv.wear(i)
+			7:
+				inv.take_slot(i, 2)
+			8:
+				inv.spoil(Items.spoils("plants:rowan") * 0.3)
+			9:
+				if n % 5 == 0:
+					inv.strip()
+				else:
+					inv.sort("name")
+		weights[snappedf(inv.carried(), 0.01)] = true
+		if not is_equal_approx(inv.carried(), inv.weight()) or not is_equal_approx(chest.carried(), chest.weight()):
+			wrong[act] = wrong.get(act, 0) + 1
+	_check(wrong.is_empty() and weights.size() > 50, "the weight kept is the bag's after every change: %s, %d weights" % [wrong, weights.size()])
 
 
 ## The orders a bag is sorted in (Inventory.SORTS): by kind, weight, quality, how many and how little is left of what
@@ -1932,7 +1972,7 @@ func _test_fermenting() -> void:
 	var days := Items.ferments(wort)
 	_check(days > 0.0 and kvass == "plants:kvass" and Items.get_item("plants:fermenting_barrel").get("brews", false), "a wort ferments into kvass in a barrel")
 	var barrel := Inventory.new(8)
-	barrel.brews = true
+	barrel.brews = "plants:fermenting_barrel"
 	barrel.slots[0] = Inventory.stack(wort, 2, 0, null, 70)
 	barrel.spoil(days * 0.5, 0.3)
 	_check(barrel.slots[0][0] == wort and is_equal_approx(barrel.brewing(0), 0.5) and barrel.freshness(0) > 0.49,
@@ -1949,6 +1989,29 @@ func _test_fermenting() -> void:
 	barrel.slots[1] = Inventory.stack("plants:cider", 1)
 	barrel.spoil(Items.ferments("plants:cider") * 1.01)
 	_check(barrel.slots[1][0] == "plants:vinegar", "cider left on turns into vinegar")
+	# A store with goods of its own (a cheese press): they ripen there and in no other, and nothing else does there.
+	var press := Inventory.new(4)
+	press.brews = "animals:cheese_press"
+	var young := "animals:young_cheese"
+	press.slots[0] = Inventory.stack(young, 2)
+	press.slots[1] = Inventory.stack(wort, 1)
+	barrel.slots[3] = Inventory.stack(young, 1)
+	press.spoil(Items.ferments(young) * 0.5)
+	_check(is_equal_approx(press.brewing(0), 0.5) and press.freshness(0) > 0.49 and press.brewing(1) < 0.0, "a young cheese ripens in a press, a wort does not ferment there")
+	press.spoil(Items.ferments(young) * 0.51)
+	barrel.spoil(Items.ferments(young) * 1.01)
+	_check(press.slots[0][0] == "animals:cheese" and press.slots[0][1] == 2 and barrel.slots[3][0] == young and barrel.brewing(3) < 0.0,
+		"in two days it is a cheese, and in a barrel it is as young as it was: %s, %s" % [press.slots[0], barrel.slots[3]])
+	press.spoil(Items.ferments("animals:cheese") * 1.01)
+	_check(press.slots[0][0] == "animals:aged_cheese" and press.brewing(0) < 0.0 and Items.spoils("animals:aged_cheese") == 0.0, "left there it ages into one that never spoils")
+	barrel.spoil(Items.spoils(young) * 1.01)
+	_check(barrel.slots[3] == null or barrel.slots[3][0] != young, "and out of a press a young one spoils")
+	barrel.slots[3] = null
+	# Milk left alone turns sour, which is food too.
+	var jug := Inventory.new(4)
+	jug.slots[0] = Inventory.stack("animals:milk", 3)
+	jug.spoil(Items.spoils("animals:milk") * 1.01)
+	_check(jug.slots[0][0] == "animals:sour_milk" and jug.slots[0][1] == 3 and Items.get_item("animals:sour_milk").food > 0, "milk turns sour in two days: %s" % [jug.slots[0]])
 	# Kept in the save: the age stays.
 	var copy := Inventory.new(8)
 	barrel.slots[2] = Inventory.stack(wort, 1, 3000)

@@ -50,7 +50,8 @@ extends RefCounted
 ## 27: what is laid into a station lies raw in its slot till it is done (Inventory.works in PROP), and WORK_TURN.
 ## 30: how many claims the player holds and may hold, how long each is guarded and whose home it is (LAND).
 ## 31: a ball kicked (BALL), the sap in a cup hung on a trunk (PROP_WATER).
-const VERSION := 31
+## 32: a player is known by the code of their character (ENTER, CharacterCode), so they may come in from another device.
+const VERSION := 32
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -87,7 +88,7 @@ const HELLO_FIRST := "hello first"
 
 ## The first request over a socket, said in plain: [VERSION, the version of the code a client
 ## and a server share (code_version), the player's name, the public half of their device's key
-## (Seal.PUBLIC bytes: who they are), Seal.SALT random bytes]. The first two keep their places from
+## (Seal.PUBLIC bytes), Seal.SALT random bytes]. The first two keep their places from
 ## version to version, so a game and a server of different ones tell each other so. The reply is
 ## {"ok": true, "secret": the connection's secret hidden in that public half}, and from it on both
 ## seal every message; or the refusal WHY_VERSION (below), after which the server closes.
@@ -95,7 +96,8 @@ const HELLO := "hello"
 ## The first request sealed, right after: [what shows that the player knows the server's password
 ## (Seal.proof), the hash that names the mods' files the game plays with (Content.playing), the
 ## looks a new character takes (Looks; one the server knows keeps its own), the keys servers gave
-## this player before protocol 16 (OldKeys.hide)]. The reply is the welcome: {"ok": true, "id",
+## this player before protocol 16 (OldKeys.hide), who they are: that they hold the code of their
+## character (CharacterCode.show)]. The reply is the welcome: {"ok": true, "id",
 ## "name" (as the server took it), "title" (the server's name), "seed",
 ## "settings", "mods" (the bundles of the world, in order), "materials" (the ids in the
 ## order the cells are numbered), "spawn", "start" (the columns the peaceful circle and its kept land go round,
@@ -118,6 +120,12 @@ const WHY_LIST := "list"
 const WHY_TAKEN := "taken"
 ## Too many tries in a short while (a wrong password, new players): come back later.
 const WHY_WAIT := "wait"
+## The code the player holds was given up for another one: the character goes on by that.
+const WHY_CHANGED := "changed"
+## The code was entered on this device lately, and the server has not met its character: it may know them by their
+## other device alone (a game of before protocol 32), and learns the code as they come in from it. Asked again without
+## CharacterCode.show's `asks` they begin anew.
+const WHY_NEW := "new"
 ## The game plays with other mods' files than the server (decision 189): the refusal also
 ## has "mods" (the server's bundles, in order), "content" (the hash that names its files,
 ## ModFiles.digest) and "size" (their bytes), and the server does not close: the game asks
@@ -144,6 +152,8 @@ const GATHER := "gather"
 const PICKUP := "pickup"
 ## Takes a raft or a boat no one sits in back up into the bag: [vessel id] (take_vessel).
 const VESSEL_TAKE := "vessel_take"
+## Sits in the raft or boat tapped, a seat of it free: [vessel id] (board_vessel).
+const VESSEL_BOARD := "vessel_board"
 ## Leaps off the raft or boat sat in, onto the shore near or into the water: [] (jump_off;
 ## the jump button afloat).
 const VESSEL_JUMP := "vessel_jump"
@@ -634,6 +644,11 @@ const SNAP := "snap"
 const MINDS := "minds"
 ## A paw of an animal came down: [id, at, dir, left, size] (Wildlife.stepped).
 const STEP := "step"
+## The way a wild beast near came by, as far back as the player's skill shows its trail (SkillSet.trail_reach): [id, the
+## number of the first of the points told, the points (PackedVector3Array, BeastWay)]: from that number on its way is
+## these, what came before stays. After its ANIMAL and as it walks on, a few times a second; the whole of it again
+## when the skill shows more.
+const TRAIL := "trail"
 ## Who the other players in the zone are whom the player sees (Sight), when that changed or they came into sight (before
 ## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
 ## looks (Character.looks: {} the default's, Looks), the dyes of what is worn

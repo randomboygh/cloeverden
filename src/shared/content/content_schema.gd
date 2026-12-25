@@ -179,11 +179,15 @@ const SCHEMAS := {
 		# A drink that makes one a little drunk: each one drunk adds this much (Vitals.drink_strong;
 		# past a few the walk sways for a while). Fermenting (the "Fermenting" bundle): set in a
 		# store with `brews` (a fermenting barrel), it turns into `ferments_to` after `ferments`
-		# game days there (Inventory.ferment); elsewhere it waits, and spoils as food.
+		# game days there (Inventory.ferment); elsewhere it waits, and spoils as food. One that names
+		# its store in `ferments_in` (a young cheese its press) ripens there alone, and a store that is
+		# `brews_picky` works on nothing but what names it (Items.ferments_at), as a snare is picky.
 		"strong": {"type": "float", "min": 0.0, "max": 5.0, "default": 0.0},
 		"ferments": {"type": "float", "min": 0.0, "default": 0.0},
 		"ferments_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		"ferments_in": {"type": "ref:items", "soft": true, "default": "", "rel": "requires_station"},
 		"brews": {"type": "bool", "default": false},
+		"brews_picky": {"type": "bool", "default": false},
 		"place": {"type": "ref:materials", "default": "", "rel": "builds", "via": "place"},
 		"model": {"type": "string", "default": ""},
 		"icon": {"type": "string", "default": ""},
@@ -463,6 +467,8 @@ const SCHEMAS := {
 		"drink": {"type": "float", "min": 0.0, "default": 0.0},
 		"empties_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		"fills_to": {"type": "ref:items", "default": "", "rel": "becomes"},
+		# Held in the hand, it milks a tame animal that gives `milk` (ActionsTame.by_hand): a pail.
+		"milks": {"type": "bool", "default": false},
 		"fills_salty_to": {"type": "ref:items", "default": "", "rel": "becomes"},
 		# A full vessel that fills a dug pit with water (a fish pond, backlog 2г item 18, ActionsPond.pour): the
 		# action button pours it into the pit in front, and a pit's level fills once as many are poured as it has
@@ -930,11 +936,13 @@ const SCHEMAS := {
 		# Creatures.show_bodies), then `leap` ones of its leap out of the water (rising, over, falling:
 		# WildlifeRun). Rows of the picture: 1 the side alone, 3 the side, the front (coming at the
 		# camera) and the back; one with `breeds` has them for each breed, one with `wool_looks` all
-		# those for each look of its wool.
+		# those for each look of its wool or its udder. While it warns a person off it holds the first of its `attack`
+		# frames, or goes through the first `warns` of them over and over (a bull paws the ground).
 		"walk": {"type": "int", "min": -1, "default": -1},
 		"views": {"type": "int", "min": 1, "max": 3, "default": 1},
 		"hop": {"type": "int", "min": 0, "default": 0},
 		"attack": {"type": "int", "min": 0, "default": 0},
+		"warns": {"type": "int", "min": 1, "default": 1},
 		"call": {"type": "int", "min": 0, "default": 0},
 		"call_aside": {"type": "bool", "default": false},
 		"sit": {"type": "int", "min": 0, "default": 0},
@@ -985,7 +993,12 @@ const SCHEMAS := {
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
+		# The shape of the prints of the trail a wild one leaves for those who read trails (a skill's `trail_from`,
+		# BeastWays, Trails.SHAPES); "" for none (what flies or swims, the small fry).
+		"track": {"type": "enum", "values": ["", "hoof", "boar", "paw", "small_paw", "bear", "hare", "bird"], "default": ""},
 		"flock": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [1, 1]},
+		# The share of a wild flock that is its `young` (calves among the cows); 0: its young are born in a yard alone.
+		"wild_young": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		# Where it sleeps: on the ground, up in a tree, or (`coop`) a wild one on the ground and a tame one in
 		# a coop near where it stays (an item's `coop`) or under a roof (Yard): in the open it gives half as
 		# much, and a beast may come by night and take it. `fold`: a tame one lies down under a roof near where it
@@ -1013,8 +1026,10 @@ const SCHEMAS := {
 		"carcass": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "hunt"},
 		# Attacks (Wildlife._fights): the health a bite takes from a person (0: it never goes
 		# for the people). One that does not fear people keeps its ground and fights back
-		# when hit; a meat eater hunts a person when hungry and its flock is strong enough.
+		# when hit; a meat eater hunts a person when hungry and its flock is strong enough. A `patient` one lets those
+		# who come near be: it goes for no one but who hit it, and warns them first (a bull).
 		"bite": {"type": "float", "min": 0.0, "default": 0.0},
+		"patient": {"type": "bool", "default": false},
 		# Seconds of a hard run (fleeing or hunting) before it tires and slows (Wildlife.STAMINA,
 		# TIRED; 0: the engine's): a wolf's or a fox's long chase runs a deer or a rabbit down.
 		"stamina": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1035,9 +1050,14 @@ const SCHEMAS := {
 		"wool_days": {"type": "float", "min": 0.1, "default": 2.0},
 		# How many pieces of it a shearing gives with shears (an item's `tool: shears`); a knife gives half, one at least.
 		"wool_most": {"type": "int", "min": 1, "default": 1},
-		# How many looks of its wool its picture has, from the whole fleece down to just shorn: all the rows of its views
-		# and breeds once for each, shown by how far a tame one's wool has grown (AiRules.wool_look); a wild one, and
-		# one tamed just now, has its whole fleece on.
+		# The milk a person takes off a tame one with an empty pail in the hand (an item's `milks`): `milk_most` of it at a time,
+		# once it has come in again, in `milk_days` days. One kind gives wool or milk, not both (AiRules.check).
+		"milk": {"type": "ref:items", "soft": true, "default": "", "rel": "drops", "via": "milk"},
+		"milk_days": {"type": "float", "min": 0.1, "default": 1.0},
+		"milk_most": {"type": "int", "min": 1, "default": 1},
+		# How many looks of what grows on it its picture has, from the whole fleece (a full udder) down to just shorn (milked):
+		# all the rows of its views and breeds once for each, shown by how far a tame one's wool or milk has grown
+		# (AiRules.wool_look); a wild one, and one tamed just now, has it whole.
 		"wool_looks": {"type": "int", "min": 1, "max": 10, "default": 1},
 		"breed_days": {"type": "float", "min": 0.0, "default": 4.0},
 		"herd": {"type": "int", "min": 2, "default": 8},
@@ -1045,7 +1065,7 @@ const SCHEMAS := {
 		# `tame_food` a game day out of a feeder near where it stays (an item's `feeder`), of which it
 		# finds the share `grazes` itself outside winter where grass grows round it, and drinks `drinks`
 		# of water a day (as much as `rain_water` counts) out of a rain catcher or open fresh water near.
-		# Hungry or thirsty it gives nothing (its `wool` stops growing). 0 eats: a tame one that needs no care.
+		# Hungry or thirsty it gives nothing (its `wool` and `milk` stop growing). 0 eats: a tame one that needs no care.
 		"eats": {"type": "float", "min": 0.0, "default": 0.0},
 		"grazes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"drinks": {"type": "float", "min": 0.0, "default": 0.0},
@@ -1813,6 +1833,12 @@ const SCHEMAS := {
 		"sense_from": {"type": "int", "min": 0, "max": 20, "default": 0},
 		"sense_reach": {"type": "int", "min": 1, "max": 4, "default": 1},
 		"sense_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Reading trails (hunting; SkillSet.trail_reach, BeastWays): from level `trail_from` (0 never) the trails of
+		# the wild beasts that leave a `track` show, `trail_first` cells back along the way each came at that level,
+		# up to `trail_reach` at the last one (at most as long as BeastWay.MOST keeps).
+		"trail_from": {"type": "int", "min": 0, "max": 20, "default": 0},
+		"trail_first": {"type": "int", "min": 1, "max": 160, "default": 30},
+		"trail_reach": {"type": "int", "min": 1, "max": 160, "default": 30},
 		# Fading (decision 202, SkillSet.rest): after `fade_after` game days unused the skill
 		# loses its `fade` share of points a game day, never below `fade_floor` of its best.
 		"fade_after": {"type": "float", "min": 0.0, "default": 3.0},
@@ -1866,11 +1892,13 @@ const SCHEMAS := {
 		# on, when it grows there more often than its `cover` (sedge by the water); with it
 		# set, `near_water` no longer keeps the plant from the rest of its ground. -1 unset.
 		"water_cover": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
-		# How a custom plant changes as it stands (grass.gdshader): shy — it folds as someone
+		# How a plant drawn from its own picture changes as it stands (grass.gdshader): shy — it folds as someone
 		# passes, night — it opens at dusk; the second half of its frames is the plant so
-		# (the folded, the open one). Texels of its picture with an alpha of 200..240 glint
-		# in the sun (dew).
-		"looks": {"type": "enum", "values": ["", "shy", "night"], "default": ""},
+		# (the folded, the open one). sun — its head turns after the sun and back to the east by night (a sunflower): all
+		# its frames sixteen times over (Plants.SUN_VIEWS), its head facing the viewer first, then turned a sixteenth of a
+		# circle farther to the right each time (the ninth looks away), all in the same light. Texels of its picture with an
+		# alpha of 200..240 glint in the sun (dew).
+		"looks": {"type": "enum", "values": ["", "shy", "night", "sun"], "default": ""},
 		# Picking it breathes out a puff of spores (a puffball; the client's Effects.puff).
 		"puff": {"type": "bool", "default": false},
 		# It comes up only after rain (Clock.shrooms; a puffball): grows on a soaked ground
@@ -2004,7 +2032,7 @@ const RELATIONS := {
 }
 ## The actions a link comes about by (`via`): the rules of the hands
 ## (src/shared/game/world_actions.gd, tools.gd) decide what each one takes.
-const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "trap", "tread", "eat", "open", "cast", "lay", "shed", "leave", "hatch", "grow", "tap"]
+const ACTIONS := ["dig", "mow", "fell", "gather", "dig_out", "burn", "melt", "place", "plant", "sow", "repair", "hunt", "fish", "shear", "milk", "trap", "tread", "eat", "open", "cast", "lay", "shed", "leave", "hatch", "grow", "tap"]
 ## Fields every record may have besides its kind's: a text for the player, tags for
 ## reports and search (they decide nothing in the engine), which of the record's numbers
 ## are provisional, still to be balanced, and the ids it had before (`was`), so a save

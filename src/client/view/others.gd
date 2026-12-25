@@ -19,8 +19,8 @@ extends Node3D
 ## OTHER_LIGHTS of them nearest the player, its light round them as the player's own
 ## torch lights (Sky), with shadows as its: drawn (FireShadows) and from «высокое» real
 ## (Effects.pick_shadow_fires), of all but the other players. Walking on the ground they leave boot prints
-## (Tracks, as the player's own) and, in deep snow, the trail that eases walking
-## (WorldData.tread), so everyone sees and walks everyone's tracks. `game` is the Main
+## (Tracks, as the player's own), on skates lines in the ice, gliding between two pushes, and, in deep snow, the trail
+## that eases walking (WorldData.tread), so everyone sees and walks everyone's tracks. `game` is the Main
 ## node (its `hands` gives the looks of the things held, `tracks`, `world`, `clock`).
 
 const PlayerScript := preload("res://src/client/view/player.gd")
@@ -37,6 +37,7 @@ const SkyView := preload("res://src/client/view/sky.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
+const Tracks := preload("res://src/client/world/tracks.gd")
 
 const CELL := WorldData.CELL
 ## Seconds behind the server's snapshots the figures are drawn.
@@ -107,7 +108,7 @@ var perf
 ## "worn": the glowing thing they wear (Items.worn_light, "" none), shown when no light is held,
 ## "two": a light in each hand, "flames": the flames of the lights in their hands,
 ## made the first time they hold one, "flicker": their light's flicker now,
-## "print_at": where their last boot print is, "left": the foot that made it,
+## "print_at": where their last boot print is, "left": the foot that made it, "gait": their skating stride (Tracks.skate),
 ## "col": the column their feet were last in (for the snow's trail),
 ## "born": the second they came into sight, "gone": the second they went out of it (INF: they are in it), by which the
 ## figure shows (_shown),
@@ -357,7 +358,7 @@ func _make(at: Vector3) -> Dictionary:
 	var out := _make_line()
 	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "shield": shield, "hush": hush, "minutes": -1, "head": at,
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
-		"flames": [], "flicker": 1.0, "print_at": at, "left": false,
+		"flames": [], "flicker": 1.0, "print_at": at, "left": false, "gait": [0.0, false],
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL)), "born": -INF, "gone": INF, "told": ["", 0.0],
 		"mate": false, "safe": false, "hushed": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0})
 	return out
@@ -416,7 +417,7 @@ func _place_labels() -> void:
 		_place_label(one, (game.view.screen_of(one.head) - t.origin) / t.get_scale(), now, passed)
 	# The player's own, over their head where a name would stand.
 	if not _own.is_empty() and _own.line.visible and game.player != null:
-		var head: Vector3 = game.player.position + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
+		var head: Vector3 = game.player.position + PixelView.up_drawn(Body.HEIGHT * CELL + NAME_OVER)
 		var at: Vector2 = (game.view.screen_of(head) - t.origin) / t.get_scale()
 		_place_line(_own, at.x, floorf(at.y), now)
 
@@ -594,6 +595,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	if e.size() > 13 and e[13] is Dictionary and str(e[13]) + str(looks) + str(dyes) != one.gear:
 		one.gear = str(e[13]) + str(looks) + str(dyes)
 		one.worn = Items.worn_glow(e[13])
+		f.body.skate = float(Items.get_item(str(e[13].get("feet", ""))).get("skate", 0.0))
 		f.dress(Figure.dressed(e[13], looks))
 		f.paint(looks, e[13], dyes)
 	# Their fishing line in the water, its float where the server says.
@@ -657,15 +659,19 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 		dir = Vector2(e[3]) * 0.2
 	elif dir.length() < 0.1:
 		f.facing = SpriteSheet.direction_of(Vector2(e[3]))
-	f.animate(dir.limit_length(1.0), dir.length(), delta)
-	var head := Body.HEIGHT * CELL + NAME_OVER
+	# On skates between two pushes the figure stands, turned the way it glides, as one's own does.
+	var glides: bool = dir.length() >= 0.1 and not bool(e[6]) and f.skating()
+	if glides:
+		f.facing = SpriteSheet.direction_of(dir)
+	f.animate(Vector2.ZERO if glides else dir.limit_length(1.0), dir.length(), delta)
+	var head := PixelView.height_drawn(Body.HEIGHT * CELL + NAME_OVER)
 	# The name, a line higher over the time away.
 	var lines := 2 if one.time.visible else 1
 	f.name_top = head + PixelView.height_drawn(float(NAME_SIZE * lines) / PixelView.PIXELS_PER_UNIT) if one.known else 0.0
 	f.place_sprite()
 	_draw_contour(one, now)
 	if one.gone == INF:
-		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "")
+		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "", bool(e[6]))
 	one.head = at + Vector3(0.0, head, 0.0)
 
 
@@ -696,14 +702,20 @@ func _walked_on(one: Dictionary, at: Vector3, past: float) -> Vector3:
 
 
 ## Boot prints of `one` now at `at` every STRIDE on the ground (`walking`), left and
-## right in turn, and its trail in deep snow: walking off a column (Body._leave_trail).
-func _leave_prints(one: Dictionary, at: Vector3, walking: bool) -> void:
+## right in turn, on skates the blades' lines in the ice (`pushing` with a foot or coasting: Tracks.skate), and its
+## trail in deep snow: walking off a column (Body._leave_trail).
+func _leave_prints(one: Dictionary, at: Vector3, walking: bool, pushing: bool) -> void:
 	var moved := Vector2(at.x - one.print_at.x, at.z - one.print_at.z)
 	if not walking or moved.length() > LEAP:
 		one.print_at = at
 		one.col = Vector2i(floori(at.x / CELL), floori(at.z / CELL))
 		return
-	if moved.length() >= STRIDE:
+	if one.figure.skating():
+		if moved.length() >= Tracks.SCRATCH_STEP:
+			if game.tracks != null:
+				game.tracks.skate(one.print_at, at, pushing, one.gait)
+			one.print_at = at
+	elif moved.length() >= STRIDE:
 		one.left = not one.left
 		if game.tracks != null:
 			game.tracks.leave(at, moved, one.left, true, 1.0)
@@ -852,9 +864,10 @@ func position_of(id: int) -> Vector3:
 	return one.figure.global_position if not one.is_empty() and one.figure.is_inside_tree() else Vector3.INF
 
 
-## Whether another player rides something within `within` of `at`.
-func riding_near(at: Vector3, within: float) -> bool:
+## How many other players ride something within `within` of `at`: the seats taken of the vessel there.
+func riding_near(at: Vector3, within: float) -> int:
+	var n := 0
 	for one in people.values():
 		if one.figure.riding != "" and one.figure.position.distance_to(at) < within:
-			return true
-	return false
+			n += 1
+	return n
