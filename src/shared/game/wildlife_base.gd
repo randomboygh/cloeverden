@@ -125,7 +125,8 @@ const DIP := 0.35
 ## A fish (see dives) swims at a depth of its own, between DIP and DEEPEST cells under
 ## the surface and at least BED_GAP cells over the bed; it goes up or down at DIVE_SPEED
 ## world units a second. With a new way it takes a new depth DIVE_CHANCE of the times;
-## it dives to the deepest from a threat and comes up to the float of a line.
+## it dives to the deepest from a threat, and to the bait on a line, HOOK cells under the float (so the
+## float is seen over the fish that bites).
 const DEEPEST := 3.0
 const HOOK := 1.5
 const BED_GAP := 0.3

@@ -327,7 +327,7 @@ const HEAD_DOWN := 1.0
 ## The float of the figure's fishing line on the water (Character.line; INF none):
 ## while it is out, the figure stands turned to it with the rod held out (a frame of its
 ## `slash`, ROD_OUT) and the line is drawn (FishingLine); `line_bite` while a fish
-## bites, the float pulled under.
+## bites, the float pulled under; `line_float` which float it is (Character.line_float).
 var line_at := Vector3.INF
 ## The weapon in the hand in use drawn (WeaponAim; another's by Protocol.DRAWING): the share of its draw (0..1;
 ## below 0 not drawn) and the point it is aimed at (INF: the way the body faces). The figure holds the pose of its
@@ -335,6 +335,7 @@ var line_at := Vector3.INF
 var draw_pose := -1.0
 var draw_at := Vector3.INF
 var line_bite := false
+var line_float := 1
 var fishing_line: MeshInstance3D
 ## The wind the kite in the hand in use feels (Clock.storm_wind where the figure stands, 0
 ## under a roof), and where it blows to (Clock.wind_dir), set by Main and Others; the kite
@@ -1159,10 +1160,9 @@ func torch_offset() -> Vector3:
 ## The fishing line from the tip of the rod held out to the float (see line_at).
 func _show_line() -> void:
 	if not line_at.is_finite():
-		if fishing_line.visible:
-			fishing_line.show_line(Vector3.ZERO, Vector3.INF, false)
+		fishing_line.visible = false
 		return
-	fishing_line.show_line(_rod_tip(), line_at, line_bite)
+	fishing_line.show_line(_rod_tip(), line_at, line_bite, line_float)
 
 
 ## Feels the wind for the kite in the hand in use (kite_air, kite_to) on `clock` where the

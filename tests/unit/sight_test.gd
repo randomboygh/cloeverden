@@ -361,7 +361,7 @@ func _test_told() -> void:
 func _test_known() -> void:
 	var m := Mirror.new(null)
 	var alias := PlayerLink.ALIAS + 1
-	var move := [alias, Vector3.ONE, Vector2i(0, 1), ["", ""], 0, Protocol.ON_GROUND, "", 0.0, 5, Vector3.INF, Vector3.INF, "", "", ""]
+	var move := [alias, Vector3.ONE, Vector2i(0, 1), ["", ""], 0, Protocol.ON_GROUND, "", 0.0, 5, Vector3.INF, Vector3.INF, "", "", "", 1]
 	m.take_persons([[alias, "", {}, false, {}, {}, "", 0.0, 0]])
 	var shape: Array = m.take_moves([move])
 	_check(shape.size() == 1 and shape[0][0] == alias and shape[0][1] == "", "a shape comes as one with no name")

@@ -138,7 +138,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = ""
 		a.idle = 0.0
 		a.target = Vector3(a.bait.x, a.pos.y, a.bait.z)
-		# To the hook, HOOK under the float.
+		# To the hook under the float.
 		a.dip_to = HOOK * CELL
 		return
 	if a.state == "bite":

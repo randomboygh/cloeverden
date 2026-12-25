@@ -53,5 +53,15 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   splash and the plunge back, a small dip where a common fish jumps (`leaps(a)`: one with no `leap` of its own), where one flees
   (`state` `flee`) and where a leister's points go in, and a small wake behind the tail (`Creatures.tail`) of one swimming no deeper
   than `WAKE_DEEP` near the view's middle: a piece of it every `WAKE_STEP` of its way, none within `WAKE_CLEAR` of a hull.
+- The line and its float, one's own and another player's: `src/client/view/fishing_line.gd` (`FishingLine`, held by the figure) draws the line
+  (white, with a one-sided translucent dark edge so it shows over any water, `shaders/fishing_line.gdshader`) from the rod's tip
+  (`SpriteSheet.tips`) to the top of the float, tighter at a bite (`SAG_BITE`), taut with the float pulled under (`SAG_TAUT`); it is laid
+  anew only when an end of it, its sag or the view changes. The float is its child `bob` (`src/client/view/fishing_float.gd`,
+  `FishingFloat`): it lies quite still (the user's word), and while a fish bites goes by the poses of `BITE`, 12 a second for the 2.5 s of
+  `Fishing.BITE`: bobs, is pulled under and aside, comes up leaning, is pulled under again; let go, it bobs once more (`SETTLE`). A pose is
+  a cell of `assets/fishing_float.png` (`tools/art/animals/fishing_float.py`, a row for each of the four floats): how far it leans, how many
+  rows deeper it is; what is over the water and what is under it are cells of their own, the one under drawn dim. Both are one MultiMesh
+  with `particle.gdshader`, as the fish's splashes, so the first cast builds no shader. The rings and the splashes round it are
+  `WaterEffects`' own (`_watch_float`: `FishingFloat.made`), and it is lit as they are, never below `DARKEST`.
 - A leister thrust, one's own and another player's, is the figure's work `thrust` with the tool in its hands as any other's
   ([figure.md](../character/figure.md)); its splash comes where the server says the points come down (`WaterEffects.thrust`).

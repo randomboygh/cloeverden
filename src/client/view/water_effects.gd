@@ -28,6 +28,7 @@ const RoofMap := preload("res://src/client/world/roof_map.gd")
 const WaterLeaves := preload("res://src/client/view/water_leaves.gd")
 const SpringEffects := preload("res://src/client/view/spring_effects.gd")
 const FishSplashes := preload("res://src/client/view/fish_splashes.gd")
+const FishingFloat := preload("res://src/client/view/fishing_float.gd")
 
 const PX := 1.0 / 16.0
 const CELL := WorldData.CELL
@@ -429,8 +430,20 @@ func _light() -> float:
 	return 1.0 if sky == null else clampf(maxf(sky.sky_light, sky.flash), 0.25, 1.0)
 
 
+## The float of the line figure `fig` has in the water: lit as the water's own rings are, a ring round it as it bobs at a
+## bite and a splash as it is pulled under (FishingFloat.made).
+func _watch_float(fig) -> void:
+	var bob = fig.fishing_line.bob
+	bob.light = _light()
+	if bob.made == FishingFloat.PLUNGE:
+		fish.add(FishSplashes.DIP, fig.line_at)
+	elif bob.made == FishingFloat.RING:
+		splash(fig.line_at, RING)
+	bob.made = FishingFloat.NONE
+
+
 ## The player and the other players: a splash where one falls or jumps into the water,
-## rings as one wades or swims.
+## rings as one wades or swims, those their floats make.
 func _watch_bodies(delta: float) -> void:
 	var figures := [["me", game.player]]
 	if game.others != null:
@@ -443,15 +456,8 @@ func _watch_bodies(delta: float) -> void:
 			continue
 		var key = f[0]
 		seen[key] = true
-		var bob = fig.fishing_line.bob
-		if bob.visible:
-			bob.light = _light()
-			for made: int in bob.splashes:
-				if made == 2:
-					fish.add(FishSplashes.DIP, fig.line_at)
-				else:
-					splash(fig.line_at, RING)
-		bob.splashes.clear()
+		if fig.fishing_line.visible:
+			_watch_float(fig)
 		var b = fig.body
 		var at: Vector3 = fig.position
 		var st: Dictionary = _bodies[key] if _bodies.has(key) else {"was": false, "walked": 0.0, "last": at, "fall": 0.0}

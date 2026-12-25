@@ -119,10 +119,14 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   float. The line is reeled in by itself if the angler moved away (`WANDER`), put the rod away, fell asleep,
   died or the water froze over its float. A rod's `lure` (items, 1 by default) multiplies the chance of a fish
   coming (`Line.lure`; the winter rod of the bundle `tools/ice_fishing` has 2), as do fish that are `eager` (those of a run, below). A fish comes only in its hours (`bites`, the parts of the day of `Clock.day_part`: dawn and dusk `DAWN_DUSK` of sun time each side of sunrise and sunset; out of them its `off_hours`, 0.2 by default: `Fishing.hours_chance`, the nearest one in its hours comes); a fish trap lures the same way, and far from every player it catches only kinds in their `seasons`. The knowledge book's fish card tells the hours and seasons once the fish is caught and marks the fish biting now in the list (`Fishing.bites_now`); the article `animals:fish_hours` opens with the first catch (the event `fish`, `AiRules.CATCHES`). A fish pulled out weighs what `Fishing.roll_weight` gives (its item's `catch_weight` [lightest, heaviest] kg at a roll raised to `WEIGHT_POW` 3, the power lowered by up to `SKILL_LIFT` of it by the fishing skill's share); the weight is said to the angler, and one of its item's `trophy` kg or more (about the heaviest tenth) comes out apart as a trophy: its slot's text is `Fishing.trophy_text` ("<grams>|<angler>", the player's name), so it stacks only with itself; the angler's heaviest of each kind goes to `Knowledge.records` (the `met` fact `records`, shown on the book's fish card). Trophies hang on a trophy board (`Placed.tap_trophy`, [crafting/placed.md](../crafting/placed.md)); in the bag they weigh what they were caught at (`Inventory.stack_weight`, `Inventory.is_trophy`) and their cells show a small gold cup (`HotbarSlot.star`; backlog 2г item 16, the user's picks 2026-12-17). The server tells the client about its line by
-  the event `LINE`, the others — in `PEOPLE`; the action button stays pressed («Reel in», at a bite «Hook»),
-  the figure holds the rod stretched out (the blow frame `slash`), `src/client/view/fishing_line.gd` draws the
-  line (white, with a one-sided translucent dark edge so it shows over any water) from the rod's tip (`SpriteSheet.tips`) and the float, diving at a bite
-  (`shaders/fishing_line.gdshader`).
+  the event `LINE`, the others — in `PEOPLE` (the flag `BITING`, the float's number last); the action button stays pressed («Reel in», at a bite «Hook»),
+  the figure holds the rod stretched out (the blow frame `slash`), the line and its float are drawn by the client
+  ([client.md](client.md), «The line and its float»).
+- The float (the user's asks of 2026-12-23 and 2026-12-26): every rod has one of its own, one of `Fishing.FLOATS` 4 by chance, from its
+  first cast on (`Fishing._float_for`). Its number, "1"…"4", is the text of the rod's slot (`Marks.own`, `Fishing.float_of`), so it goes
+  with the rod by itself into a chest, a trade, the ground, a save; the maker's name and what a whetstone has ground off stand beside it
+  (`Inventory.set_own`). Of several rods the one that wears next is cast (`Inventory.next_of`). `Character.line_float` says which one lies on
+  the water. It says nothing of the catch.
 - Fish ponds (`src/shared/game/actions_pond.gd`, a part of the hands' chain; backlog 2г item 18, the user's picks
   2026-12-17): a full vessel with `fills_ponds` (the well's bucket) held, the action button pours it into the pit in
   front (`pit_cells`: the lowest open level of the column ahead and the air cells joined to it, on ground or water,
@@ -180,7 +184,7 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   under the surface (or the ice), from `DIP` to `DEEPEST` cells and `BED_GAP` cells over the bed at least
   (`water_room`, kept as `Animal.room` by `_look_floor`); it goes toward `dip_to` at `DIVE_SPEED` (`_dive`, a step
   of `_move`). A new way takes a new depth `DIVE_CHANCE` of the times, a school keeps its lead's, a fright sends it
-  down to the deepest, the float of a line brings it up. Only `pos.y` changes: the client works the depth out from
+  down to the deepest, a line brings it to its bait, `HOOK` 1.5 cells under the float, so the float is seen over the fish that bites. Only `pos.y` changes: the client works the depth out from
   the water over the fish (`Creatures._sink`) and gives it to the shaders as the sprite's scale along y past 1. The
   fish is drawn after the water by `sprite_water.gdshader` (`whole`, the sprite's `material_overlay`), in up to three
   steps more of the water's colour the deeper it is; its `sprite.gdshader` picture (`shadow_only`) only casts the
