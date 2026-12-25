@@ -4977,10 +4977,11 @@ func _yard_by_tap(main: Node) -> void:
 	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
 	if flock != null:
 		flock.drop()
-	flock = BenchFlock.make(main, 24, "bears_days")
-	_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == "animals:sheep", "24 sheep for it too")
-	if flock != null:
-		flock.drop()
+	for of: Array in [[["wool", "bears_days"], "animals:sheep"], [["milk"], "animals:cow"]]:
+		flock = BenchFlock.make(main, 24, of[0])
+		_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == of[1], "24 of %s for it too" % of[1])
+		if flock != null:
+			flock.drop()
 	_check(life.animals.size() == before, "and none of them left after it")
 	bag.from_dict(kept)
 	bag.changed.emit()
@@ -5058,6 +5059,67 @@ func _shear_by_button(main: Node) -> void:
 	_check(bag.count("animals:sheep_wool") == 8 and seen.wool == 2 and not card.visible,
 		"and shears the wool it has grown again (%d)" % bag.count("animals:sheep_wool"))
 	life._remove(ewe)
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
+
+
+## A cow in front milked with the action button and with a tap: with an empty bucket in the hand it says so, all her jugs go
+## into the bag, the bucket stays as it was and her udder is seen milked at once; until it fills again the button strokes her
+## and a tap opens her card. A bucket of water milks nobody.
+func _milk_by_button(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.add("tools:bucket", 1)
+	bag.add("tools:bucket_full", 1)
+	c.active = 0
+	c.put_in_hand("tools:bucket", 0, false)
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 3, feet.x + 11):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 5):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	main.player.facing = "e"
+	var cow = life._add("animals:cow", (Vector3(feet) + Vector3(2.8, 0.0, 0.5)) * main.CELL, 1)
+	cow.think = 1000.0
+	cow.owner = main.session.actions.owner_id(main.host.player)
+	cow.stay = cow.pos
+	cow.food = 1.0
+	cow.drink = 1.0
+	cow.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(cow)
+	await _until(func() -> bool: return _knows_tame(main, cow))
+	var seen = main.wildlife.by_id(cow.id)
+	_check(seen != null and seen.wool == 0 and seen.gives == 10, "a cow with her udder full")
+	_check(c.action_name() == "[to_milk]", "with an empty bucket in the hand the button milks her: %s" % c.action_name())
+	c.put_in_hand("tools:bucket_full", 0, false)
+	_check(c.action_name() != "[to_milk]", "with a full one it does not: %s" % c.action_name())
+	c.put_in_hand("tools:bucket", 0, false)
+	c.act_in_front()
+	await _until(func() -> bool: return bag.count("animals:milk") >= 4 and seen.gives == 0, 6000)
+	_check(bag.count("animals:milk") == 4 and bag.count("tools:bucket") == 1 and seen.wool == 1 and seen.gives == 0,
+		"four jugs of milk in the bag and the bucket empty as it was (%d and %d, look %d, %d grown)" % [bag.count("animals:milk"), bag.count("tools:bucket"), seen.wool, seen.gives])
+	_check(c.action_name() == "[stroke]", "milked, she is stroked: %s" % c.action_name())
+	var card = main.hud.animal
+	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[cow.kind].body.y, 0.0))
+	c.tap(0, back)
+	await _frames(2)
+	_check(card.visible and card.animal == seen and _button_in(card, "[stroke]") != null and _button_in(card, "[take_into_the_bag]") == null,
+		"a tap with the bucket on one just milked opens her card, which takes no cow into the bag")
+	card.close()
+	# Her udder full again; the hands are done with the four jugs first.
+	cow.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(cow)
+	await _until(func() -> bool: return seen.gives == 10 and c.cooldown <= 0.0, 8000)
+	c.tap(0, back)
+	await _until(func() -> bool: return bag.count("animals:milk") >= 8 and seen.gives == 0, 6000)
+	_check(bag.count("animals:milk") == 8 and seen.wool == 1 and not card.visible,
+		"with her udder full again the same tap milks her (%d)" % bag.count("animals:milk"))
+	life._remove(cow)
 	bag.from_dict(kept)
 	bag.changed.emit()
 	await _frames(2)
@@ -7089,6 +7151,7 @@ func _run_clear_data() -> void:
 	await _trade_stands_still(main)
 	await _yard_by_tap(main)
 	await _shear_by_button(main)
+	await _milk_by_button(main)
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
 	await _own_number(main)

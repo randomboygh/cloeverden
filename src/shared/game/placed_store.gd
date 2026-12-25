@@ -546,7 +546,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if rec.storage > 0:
 		e.items = Inventory.new(rec.storage)
 		e.items.nests = false
-		e.items.brews = rec.get("brews", false)
+		e.items.brews = rec.id if rec.get("brews", false) else ""
 		if more.get("items") is Dictionary:
 			e.items.from_dict(more.items)
 	return e
