@@ -94,8 +94,8 @@ def _run(cfg: dict, frames: str, names: list, tag: str) -> None:
     env = dict(os.environ, XDG_DATA_HOME=os.path.join(frames, ".xdg-" + tag))
     cmd = ["timeout", "5400", "xvfb-run", "-a", "-s", f"-screen 0 {W}x{H}x24", *clip_clock(cfg, frames, tag),
            godot, "--path", promo.ROOT, "--rendering-driver", "opengl3", "--resolution", f"{W}x{H}", "--fixed-fps", str(cfg["fps"]),
-           "--script", "res://tools/shot.gd", "--", frames, *names, "--lang", "en", "--no-warm",
-           "--shots", f"res://tools/promo/weekly/{cfg['date']}.gd"]
+           "--script", "res://tools/shot.gd", "--", frames, *names, "--lang", "en",
+           "--shots", f"res://tools/promo/weekly/{cfg['date']}.gd", "--no-warm"]
     with open(os.path.join(frames, f"godot-{tag}.log"), "w") as log:
         subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, check=False)
 
@@ -220,10 +220,10 @@ def frame_at(cfg: dict, scenes: list, layers: dict, f: int, cache: dict) -> Imag
     img = img.convert("RGBA")
     last = scenes[-1]
     for s0, dur, _, scene in scenes:
+        # A caption may go sooner (`caption_to`): what comes into its place then is not covered.
+        dur = min(dur, scene.get("caption_to", dur) + fade)
         # The last scene's caption gives way to the end card.
         b = s0 + dur - fade if scene is not last[3] else min(s0 + dur, end_from(cfg, scenes)) - 0.2
-        # Or sooner (`caption_to`): what comes into its place then is not covered.
-        b = min(b, s0 + scene.get("caption_to", dur))
         y = scene.get("caption_y", cfg.get("caption_y", CAPTION_Y))
         promo.put(img, layers[id(scene)], W / 2, H * y, promo.ease(t, s0 + 0.25, b))
     t_end = end_from(cfg, scenes)

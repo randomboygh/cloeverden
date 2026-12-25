@@ -65,6 +65,8 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	super()
+	if game.link.apart() != null:
+		game.link.apart().changed.connect(_on_own_server_changed)
 	_backdrop = Control.new()
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.draw.connect(_draw_sky)
@@ -122,10 +124,11 @@ func _ready() -> void:
 	_scroll = Kit.scroll(_room, false)
 	panel.add_child(_scroll)
 	fill_page("top")
-	# Asks for a newer build a while after the menu shows; the dot comes when one is found.
+	# Asks for a newer build a while after the menu shows: a throbber till the answer, then the dot if there is one.
 	var updates := Updates.new()
 	add_child(updates)
-	updates.found.connect(_update_dot)
+	updates.answered.connect(_update_dot)
+	_update_dot()
 
 	_build_loading()
 	_fx = Control.new()

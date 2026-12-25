@@ -80,6 +80,10 @@ func play(i: int) -> void:
 	main.view.wake()
 	shot.film.call(self, i)
 	first = false
+	if _fog.x >= 0.0 and Engine.time_scale > 0.0:
+		# The ring of fog at the screen's edges closes in at its own pace (Sky._update_fog), the frame drawn or not.
+		var ring := smoothstep(main.sky.FOG_RING_FROM, main.sky.FOG_RING_FULL, _fog.x)
+		_ring = move_toward(_ring, ring, step * main.sky.FOG_RING_EASE)
 	# The sparks along the frames (UiLight) run on the machine's clock: held to the clip's.
 	if UiLight.spark_ms != _spark_ms:
 		_spark_from = i
@@ -279,15 +283,13 @@ func _hold_faces() -> void:
 	sky.sun.light_energy *= lerpf(0.7, 1.0, smoothstep(0.4, 0.7, to.z))
 
 
-## The game's step has eased the fog towards its weather's: set as the clip has it, the ring at the screen's edges
-## closing at its own pace (Sky._update_fog), else both twitch.
+## The game's step has eased the fog towards its weather's: set as the clip has it, and the ring at the screen's edges
+## too, else both twitch.
 func _hold_fog() -> void:
 	var sky = main.sky
 	var clock = main.session.clock
 	clock.fog = _fog.x
 	clock.fog_depth = _fog.y
-	if Engine.time_scale > 0.0:
-		_ring = move_toward(_ring, smoothstep(sky.FOG_RING_FROM, sky.FOG_RING_FULL, _fog.x), step * sky.FOG_RING_EASE)
 	sky.fog_ring = _ring
 	sky.update(0.0)
 

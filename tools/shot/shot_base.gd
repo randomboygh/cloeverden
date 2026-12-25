@@ -479,8 +479,9 @@ func _fake_land(main: Node, painting: bool) -> void:
 	main.land.set_painting(painting)
 
 
-## A build of main with a few changes, a newer one out and a build run before (src/client/net/updates.gd).
-func _fake_updates() -> void:
+## A build of main with a few changes, a newer one out (still asked for with `asks`) and a build run before
+## (src/client/net/updates.gd).
+func _fake_updates(asks := false) -> void:
 	var Protocol := load("res://src/shared/net/protocol.gd")
 	var Updates := load("res://src/client/net/updates.gd")
 	var line := func(pr: int, day: int, kind: String, en: String, ru: String) -> Dictionary:
@@ -500,6 +501,9 @@ func _fake_updates() -> void:
 	Updates.before_version = "0.3.749"
 	Updates._noted = true
 	Updates._asked = true
+	Updates._asker = root if asks else null
+	if asks:
+		Updates.latest = {}
 
 
 ## The weeks of docs/WEEKLY_NEWS.md as tools/build_info.py puts them into a build ("weeks").

@@ -73,7 +73,18 @@ const SEEN_MARGIN := 4.0
 ## How far (world units) the player, or where it is going, may move before the kept
 ## build scores are worked out anew (see _score_of): a chunk is 8 across.
 const SCORE_DRIFT := 1.0
-## What the order of building (see _build_score) adds to a chunk off the screen.
+## And how far the camera may turn (the cosine, about 6°).
+const SCORE_TURN := 0.995
+## How soon a chunk is due on the screen (_due): the player's way never shows it, brings it there, has it there within
+## LOOK_AHEAD seconds.
+enum { ASIDE, BY_THE_WAY, SOON }
+## What the order of building (see _build_score) counts a world unit of the way for, before it brings a chunk onto the
+## screen; the chunks beside the player's row come as if AHEAD_OF_SIDES units later for each row, so where the building
+## cannot keep up the hole is at the screen's side, not in front of the player.
+const COMING_UNIT := 10.0
+const AHEAD_OF_SIDES := 4.0
+## What it adds to a chunk that is there later than in LOOK_AHEAD seconds, and to one the way never brings there.
+const COMING := 50000.0
 const OFF_SCREEN := 100000.0
 ## How many chunks the session is told to make first at most (see wanted).
 const WANTED_MOST := 4
@@ -147,6 +158,15 @@ var lagging := false
 ## and nothing else (Session.wanted_only). By rings round the player it made the whole zone first, twice as much on a
 ## phone, whose screen shows some 15 chunks of it (2026-12-23).
 var near_first := false
+## Where one thread makes the world and builds it (_one_by_one): how soon the first chunk the session is to make (wanted)
+## is due on the screen (_due), and whether the building goes before the making: the screen waits for a chunk made already
+## or for the one being built; else the land of the whole reach comes before the meshes, for the small map shows it.
+## Worked out by wanted() for the budgets of both (gen_budgets, run_jobs).
+var wanted_due := ASIDE
+var made_first := false
+## How soon the first of all the chunks that wait to be built is due, and the frame wanted() found it in (_due_waiting).
+var _first_due := ASIDE
+var _first_frame := -2
 ## The chunks play starts with, and the place and the screen they were picked for (_near_chunks).
 var _near: Array[Vector2i] = []
 var _near_ctx: Array = []
@@ -275,6 +295,8 @@ func _list_pending() -> void:
 ## when the player stops.
 func wanted() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	wanted_due = ASIDE
+	made_first = false
 	# In the browser alone: elsewhere the terrain has a thread of its own.
 	near_first = not game.ready_to_play and not gen.threads and game.player != null and near_left() > 0
 	if near_first:
@@ -286,12 +308,23 @@ func wanted() -> Array[Vector2i]:
 	var shaped := WorldGen.SHAPED
 	var keys: Array[Vector2i] = []
 	var scores := PackedFloat32Array()
-	var ctx := _score_context()
+	var known := _scores_by(_score_context())
+	var first := Vector2i.ZERO
+	var first_score := INF
 	for k in pending_chunks:
+		var score := _score_of(k, known)
+		if lagging and plants_wait.has(k):
+			# As next_chunk takes them.
+			score += OFF_SCREEN * 10.0
 		# A chunk made to the end needs nothing more (gen.needed looks at its neighbours).
 		if gen.stages.get(k, 0) < shaped:
 			keys.append(k)
-			scores.append(_score_of(k, ctx))
+			scores.append(score)
+		if score < first_score:
+			first = k
+			first_score = score
+	_first_due = ASIDE if first_score >= OFF_SCREEN else _due(first)
+	_first_frame = Engine.get_process_frames()
 	# The best few, a pass for each (a sort of all of them every frame costs more).
 	var tries := 0
 	while out.size() < WANTED_MOST and tries < WANTED_MOST * 3 and not keys.is_empty():
@@ -305,6 +338,18 @@ func wanted() -> Array[Vector2i]:
 		scores.remove_at(best)
 		if not gen.needed(k).is_empty():
 			out.append(k)
+	var ready := first_score < INF and gen.needed(first).is_empty()
+	if first_score < INF and not ready and not out.has(first):
+		# Made once, but what lies round it was forgotten since.
+		out.push_front(first)
+	if out.is_empty():
+		made_first = has_target or ready
+		return out
+	wanted_due = _due(out[0])
+	if has_target:
+		made_first = maxi(_first_due, _due(target)) == SOON
+	else:
+		made_first = ready and _first_due == SOON
 	return out
 
 
@@ -394,7 +439,7 @@ func next_chunk() -> Vector2i:
 		if not waiting.has(k):
 			all_wait = false
 			break
-	var ctx := _score_context()
+	var known := _scores_by(_score_context())
 	var best := 0
 	var best_d := INF
 	var sort := frame == _picked_frame and not all_wait
@@ -408,7 +453,7 @@ func next_chunk() -> Vector2i:
 		if focus.is_finite():
 			d = maxi(absi(k.x - at.x), absi(k.y - at.y))
 		else:
-			d = _score_of(k, ctx)
+			d = _score_of(k, known)
 			if lagging and plants_wait.has(k):
 				# The holes on the screen first (see plants_wait).
 				d += OFF_SCREEN * 10.0
@@ -430,55 +475,118 @@ func next_chunk() -> Vector2i:
 
 
 ## What _build_score looks from: the middle of the player's chunk, the player, where it is
-## going, the screen's half and the way.
+## going, the screen's half, the way, whether the game is played and the camera's turn.
 func _score_context() -> Array:
 	if game.player == null:
 		return []
 	var size := CHUNK * CELL
 	var c := _player_chunk()
 	var mid := (Vector2(c) + Vector2(0.5, 0.5)) * size
-	return [mid, _at(), _at() + lead, _screen_half(), way, game.view != null and game.ready_to_play]
+	return [mid, _at(), _at() + lead, _screen_half(), way, game.view != null and game.ready_to_play, PixelView.right]
 
 
-## _build_score of chunk `key` in context `ctx` (_score_context), kept while the context
-## stays as it was when the kept scores were worked out: the same chunk of the player's,
-## way and screen, and the player and where it is going within SCORE_DRIFT world units
-## of where they were. Standing or walking a little the order stays; a step into another
-## chunk or a turn of the way scores them anew.
-func _score_of(key: Vector2i, ctx: Array) -> float:
-	if not _same_context(ctx):
+## The scores of the chunks (_build_score) in context `ctx` (_score_context) worked out so far, by key: kept while the
+## context stays as it was when they were worked out: the same chunk of the player's,
+## way and screen, the camera turned no more than SCORE_TURN, and the player and where it is
+## going within SCORE_DRIFT world units of where they were. Standing or walking a little the
+## order stays; a step into another chunk or a turn of the way or of the camera scores them anew.
+func _scores_by(ctx: Array) -> Dictionary:
+	if not _contexts_match(_scores_ctx, ctx):
 		_scores.clear()
 		_scores_ctx = ctx
-	var s: Variant = _scores.get(key)
+	return _scores
+
+
+## The score of chunk `key` among `known` (_scores_by), worked out where it is not there yet.
+func _score_of(key: Vector2i, known: Dictionary) -> float:
+	var s: Variant = known.get(key)
 	if s == null:
-		s = _build_score(key, ctx)
-		_scores[key] = s
+		s = _build_score(key, _scores_ctx)
+		known[key] = s
 	return s
-
-
-func _same_context(ctx: Array) -> bool:
-	return _contexts_match(_scores_ctx, ctx)
 
 
 static func _contexts_match(was: Array, ctx: Array) -> bool:
 	if was.size() != ctx.size() or ctx.is_empty():
 		return was.size() == ctx.size()
 	return was[0] == ctx[0] and was[3] == ctx[3] and was[4] == ctx[4] and was[5] == ctx[5] \
-			and Vector2(was[1]).distance_to(ctx[1]) <= SCORE_DRIFT and Vector2(was[2]).distance_to(ctx[2]) <= SCORE_DRIFT
+			and Vector2(was[1]).distance_to(ctx[1]) <= SCORE_DRIFT and Vector2(was[2]).distance_to(ctx[2]) <= SCORE_DRIFT \
+			and Vector2(was[6]).dot(ctx[6]) >= SCORE_TURN
 
 
-## Where chunk `key` comes in the order of building (lower first), user 2026-11-15: what
-## the screen shows (seen from the player or from where it is going) before the rest
-## (OFF_SCREEN), each in the order of the way (see _way_score) from the player's chunk.
+## Where chunk `key` comes in the order of building (lower first), user 2026-11-15: what the player's way has on the
+## screen within LOOK_AHEAD seconds, then what it brings there later (COMING), in both the sooner the earlier (_seen_after)
+## and the rows beside the player's later (AHEAD_OF_SIDES); then the rest (OFF_SCREEN), in the order of the way (see
+## _way_score). With all of the screen before the ground in front of it, a phone too slow for a walk built the screen's
+## far sides while the land the player walked onto waited (2026-12-25).
 static func _build_score(key: Vector2i, ctx: Array) -> float:
 	if ctx.is_empty():
 		return 0.0
 	var score := _way_score(key, ctx[0], ctx[4])
-	if ctx[5]:
-		var half: Vector2 = ctx[3]
-		if minf(_screen_score(key, ctx[1], half), _screen_score(key, ctx[2], half)) > 0.0:
-			score += OFF_SCREEN
-	return score
+	if not ctx[5]:
+		return score
+	var after := _seen_after(key, ctx[1], ctx[4], ctx[3])
+	if after == INF:
+		return OFF_SCREEN + score
+	var row := floorf(score / 1000.0)
+	var order := (after + row * AHEAD_OF_SIDES) * COMING_UNIT + score - row * 1000.0
+	return order if after <= Vector2(ctx[1]).distance_to(ctx[2]) else COMING + order
+
+
+## How far (world units) the player at `from`, going `dir`, is from having some of chunk `key` on the screen (`half`, and
+## SEEN_MARGIN past its edges: the crowns of the trees below it reach up into it): 0 where it is there now, INF where
+## that way never brings it there. The chunk's own square against the screen's rectangle, however the camera is turned.
+static func _seen_after(key: Vector2i, from: Vector2, dir: Vector2, half: Vector2) -> float:
+	var d := (Vector2(key) + Vector2(0.5, 0.5)) * (CHUNK * CELL) - from
+	var enter := 0.0
+	var leave := INF
+	for axis in 2:
+		var side := PixelView.right if axis == 0 else PixelView.up
+		var most := half[axis] + SEEN_MARGIN + CHUNK * CELL * 0.5 * (absf(side.x) + absf(side.y))
+		var off := d.dot(side)
+		var pace := dir.dot(side)
+		if absf(pace) < 0.001:
+			if absf(off) >= most:
+				return INF
+			continue
+		enter = maxf(enter, minf((off - most) / pace, (off + most) / pace))
+		leave = minf(leave, maxf((off - most) / pace, (off + most) / pace))
+	return enter if enter < leave else INF
+
+
+## How soon chunk `key` is due on the screen (ASIDE, BY_THE_WAY, SOON): by `lead`, LOOK_AHEAD seconds of the player's way.
+## Round the focus the chunks near it are due.
+func _due(key: Vector2i) -> int:
+	if focus.is_finite():
+		var at := _load_chunk()
+		return SOON if maxi(absi(key.x - at.x), absi(key.y - at.y)) <= Session.NEAR else BY_THE_WAY
+	var after := _seen_after(key, _at(), way, _screen_half())
+	return SOON if after <= lead.length() else (ASIDE if after == INF else BY_THE_WAY)
+
+
+## Whether one thread makes this game's land and builds it (the browser): a chunk at a time then, the most needed first,
+## its land made with the whole budget of the frame and then built with it. While the two went on side by side, the making
+## of the chunks to come left the one being built a step a frame, and where a phone could not keep up with a walk one left
+## behind held up the ground beside the player for seconds (2026-12-25). A client over a socket asks its session for no
+## chunks (wanted): what came is restored beside the building.
+func _one_by_one() -> bool:
+	return not gen.threads and not focus.is_finite() and _first_frame >= Engine.get_process_frames() - 1
+
+
+## The same of the first of the chunks that wait to be built, the one being built aside: as wanted() found it at the
+## end of the frame before, where it was asked (a client over a socket does not).
+func _due_waiting() -> int:
+	if _first_frame >= Engine.get_process_frames() - 1:
+		return _first_due
+	var known := _scores_by(_score_context())
+	var best := INF
+	var first := Vector2i.ZERO
+	for k in pending_chunks:
+		var score := _score_of(k, known)
+		if score < best:
+			best = score
+			first = k
+	return ASIDE if best >= OFF_SCREEN else _due(first)
 
 
 ## Where chunk `key` comes along the way, seen from `from` (world units x, z: the middle
@@ -562,10 +670,14 @@ func _check_lag() -> void:
 			and _screen_score(stashed.key, here, half) <= 0.0:
 		lagging = true
 		return
-	for k in pending_chunks:
-		if not chunk_nodes.has(k) and _screen_score(k, here, half) <= 0.0:
-			lagging = true
-			return
+	# So near lie only the player's chunk and those round it (_screen_score).
+	var home := _player_chunk()
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := home + Vector2i(dx, dz)
+			if not chunk_nodes.has(k) and _screen_score(k, here, half) <= 0.0 and pending_chunks.has(k):
+				lagging = true
+				return
 
 
 ## Whether chunk `key` is shown (has its nodes).
