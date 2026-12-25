@@ -6,14 +6,12 @@
   ],
   "scenes": [
     {
-      "shot": "if-glass",
+      "shot": "if-pin",
       "seconds": 6.5,
       "kind": "new",
-      "title": "Try the glass interface",
-      "caption_to": 4.1,
+      "title": "Pin a recipe and gather",
       "prs": [
-        1580,
-        1598
+        1501
       ]
     },
     {

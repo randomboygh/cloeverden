@@ -445,7 +445,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		if i % every != 0:
 			taken.append(null)
 			continue
-		var frame: Image = await film.picture() if film != null else root.get_texture().get_image()
+		var frame := root.get_texture().get_image()
 		if shot.get("frames_crop") is Array:
 			# Only this part of each frame [x, y, w, h] (a long clip of the interface).
 			var c: Array = shot.frames_crop

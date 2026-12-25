@@ -16,6 +16,10 @@ const BAG := [["tools:stone_axe", 1], ["tools:flint_knife", 1], ["plants:raspber
 	["tools:torch", 3], ["tools:waterskin_full", 1], ["animals:roasted_meat", 3], ["tools:fishing_rod", 1],
 	["plants:carrot", 6], ["plants:mushroom", 4], ["resources:fiber", 8], ["tools:lantern", 1], ["materials:cord", 6],
 	["plants:grain", 5], ["resources:flint", 4], ["tools:drum", 1]]
+## The bag of the pinned recipe's scene: of the stone axe's things only the cord is there.
+const PIN_BAG := [["tools:flint_knife", 1], ["plants:raspberry", 12], ["plants:apple", 5], ["tools:torch", 3],
+	["tools:waterskin_full", 1], ["animals:roasted_meat", 3], ["tools:fishing_rod", 1], ["plants:carrot", 6],
+	["materials:cord", 3], ["plants:mushroom", 4], ["tools:lantern", 1]]
 ## The bag of the dyes' scene: its first row stays as it is when the bag is sorted; eight dyes among other things.
 const DYE_BAG := [["tools:stone_axe", 1], ["tools:flint_knife", 1], ["plants:raspberry", 12], ["plants:apple", 5],
 	["tools:torch", 3], ["tools:waterskin_full", 1], ["resources:fiber", 30], ["materials:cord", 6],
@@ -25,11 +29,14 @@ const DYE_BAG := [["tools:stone_axe", 1], ["tools:flint_knife", 1], ["plants:ras
 	["plants:carrot_seeds", 9], ["plants:dye_teal", 3], ["resources:stone", 2]]
 
 static var SHOTS := {
-	"if-glass": {"settings": {"pixel_scale": 4, "low_windows": 2}, "film": _glass,
-		"time": 0.40, "season": 1, "weather": "clear", "place": "meadow", "find": "lawn", "find_margin": 6,
+	"if-pin": {"film": _pin,
+		"time": 0.34, "season": 0, "weather": "clear", "place": "meadow", "find": "lawn", "find_margin": 6,
 		"looks": {"build": "normal", "figure": "bust", "skin": 2, "hair": "long", "hair_colour": 5, "eyes": 3, "face": "freckles"},
 		"wear": ["plants:flower_wreath", ["tools:fiber_tunic", "plants:dye_white"], ["tools:kilt", "plants:dye_blue"], "tools:sandals"],
-		"bag": true, "close_bag": true, "fill": BAG, "clear_path": [4, 60, 3], "mow": [-14, -1, 28, 4],
+		"bag": true, "close_bag": true, "fill": PIN_BAG, "clear_trees": [-9, -6, 34, 14], "mow": [-14, -3, 32, 5],
+		"plant_after": [["plants:cherry", 4, -7], ["plants:apple", 13, -6], ["plants:plum", 24, -6]],
+		"drops": [["resources:flint", 8.4, 0.5], ["resources:branch", 12.4, -0.5], ["resources:branch", 16.7, 0.6]],
+		"put": [["tools:workbench", [26.0, -2.0]], ["tools:chest", [29.0, -2.0]], ["tools:barrel", [24.0, -3.0]]],
 		"frames_every": 166}.merged(CLIP),
 	"if-walk": {"film": _walk,
 		"time": 0.42, "season": 1, "weather": "clear", "place": "birch_grove", "forest": true, "cabin": true, "no_lights": true,
@@ -80,15 +87,20 @@ static var SHOTS := {
 }
 
 
-## The interface in wood, then the same moment in glass behind a line of light; the bag opened, a sheet of glass.
-static func _glass(f: Film, _i: int) -> void:
+## A recipe pinned in the corner: on the way home the player picks up what it lacks, and its lines turn green one by one,
+## the workbench's as they come up to it.
+static func _pin(f: Film, i: int) -> void:
 	if f.first:
 		_stage(f)
-	f.stick(Vector2(0.35, 0.0))
-	var wood := func() -> void: f.main.settings.set_value("glass_hud", false)
-	var glass := func() -> void: f.main.settings.set_value("glass_hud", true)
-	f.wipe(26, 56, wood, glass)
-	f.tap(100, f.middle(f.main.hud._bag_button))
+		f.main.settings.set_value("pickup", 0)
+		f.main.hud.pinned._restored = true
+		f.main.hud.pinned._show("tools:stone_axe")
+		f.main.hud.toasts.visible = false
+	f.stick(Vector2(0.54 * (f.ease_in_out(-6, 12) - f.ease_in_out(118, 134)), 0.0))
+	if f.main.hud.pinned._seen != f.memo.get("seen", ""):
+		f.memo.seen = f.main.hud.pinned._seen
+		print("PIN %d changed" % i)
+	f.main.hud.pinned.look()
 
 
 ## A tap on a tree behind the garden: the player goes round the fence to it and fells it.
@@ -145,8 +157,8 @@ static func _dyes(f: Film, _i: int) -> void:
 	var bag = f.main.hud.bag
 	if f.first:
 		_stage(f)
-		# Arranged by hand so far: the bag does not sort itself as it opens.
-		f.main.settings.set_bag_switch("manual", 1)
+		# The bag keeps no order so far: a tap on the switch brings it.
+		f.main.settings.set_bag_switch("auto", 0)
 		f.main.host.workshop.knowledge._known["tools:fiber_tunic"] = true
 		f.main.workshop.knowledge._known["tools:fiber_tunic"] = true
 		bag.show_tab("craft")
@@ -154,7 +166,7 @@ static func _dyes(f: Film, _i: int) -> void:
 		bag.craft._marks.read_all(PackedStringArray(bag.craft._cells.keys().map(func(id: String) -> String: return "r:" + id)))
 		bag.craft.choose_recipe("tools:fiber_tunic")
 		bag.show_tab("bag")
-	f.tap(16, f.middle(bag.switches.buttons.manual))
+	f.tap(16, f.middle(bag.switches.buttons.sort))
 	f.tap(52, f.middle(bag._craft_tab))
 	var cells: Array = bag.craft._dye_cells.get_children()
 	for k in 4:
