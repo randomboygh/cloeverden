@@ -17,8 +17,11 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Body := preload("res://src/shared/game/body.gd")
 
 const GAP := 4
 ## The space between groups.
@@ -93,17 +96,29 @@ static func _fill(group: VBoxContainer, g: Array) -> void:
 	while row.get_child_count() < wells.size():
 		row.add_child(_well())
 	for j in row.get_child_count():
-		var well: PanelContainer = row.get_child(j)
-		well.visible = j < wells.size()
-		if well.visible:
-			var w: Array = wells[j]
-			var line := well.get_child(0)
-			line.get_child(0).texture = w[0]
-			var label: Label = line.get_child(1)
-			label.text = w[1]
-			label.visible = w[1] != ""
-			label.add_theme_color_override("font_color", UiStyle.DANGER if w[2] else UiStyle.INK)
-			well.tooltip_text = w[3]
+		row.get_child(j).visible = j < wells.size()
+		if j < wells.size():
+			_show(row.get_child(j), wells[j])
+
+
+## Well `well` (see _well) showing `w`: [picture, letters, short, tooltip].
+static func _show(well: PanelContainer, w: Array) -> void:
+	var line := well.get_child(0)
+	line.get_child(0).texture = w[0]
+	# A thing not known yet has no picture: its «?» stands alone.
+	line.get_child(0).visible = w[1] != "?"
+	var label: Label = line.get_child(1)
+	label.text = w[1]
+	label.visible = w[1] != ""
+	label.add_theme_color_override("font_color", UiStyle.DANGER if w[2] else UiStyle.INK)
+	well.tooltip_text = w[3]
+
+
+## One well by itself showing `w` (see show_groups): it stands beside words about it.
+static func well(w: Array) -> PanelContainer:
+	var out := _well()
+	_show(out, w)
+	return out
 
 
 ## A group: its caption over wells that wrap into lines.
@@ -157,16 +172,21 @@ const NEW := -(1 << 30)
 ## how long food keeps and how fresh a stack is (`fresh` 0..1, below 0 for one made new).
 ## What a weapon shoots, with `ammo` of it in the bag (-1: not counted, a recipe).
 ## The stack's quality `q` (below 0 for a recipe: not shown; a collectible card has its grade instead) and what it does
-## to food, warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks).
-static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1, maker := "") -> Array:
+## to food, warmth, a tool's swing and its swings (Quality); beside it who made it, `maker` ("" none, Marks); `ground`
+## strokes of it a whetstone has ground off (Inventory.ground_of).
+static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, burn_left := 1.0, fresh := -1.0, ammo := -1, q := -1, maker := "", ground := 0) -> Array:
 	var it := Items.get_item(id)
 	var k := Quality.lasts(q) if q >= 0 else 1.0
 	var groups := [["[weight]", [[ItemIcons.picture("weight"), Lang.f("[kg]", [(weight if weight >= 0.0 else Items.weight(id) * count)]), false, "[weight]"]]]]
 	if q >= 0 and not it.get("card", false):
-		groups.append(["[quality]", [[UiStyle.icon("star"), "%d" % q, q < Quality.GRADES[0][0],
-			Lang.f("[quality_of_affects_a_tools]", [Quality.grade_name(q), q, Quality.MAX])]]])
+		groups.append(["[a_masterpiece]" if q > Quality.MAX else "[quality]", [[UiStyle.icon("star"), "%d" % q, q < Quality.GRADES[0][0],
+			Lang.f("[quality_of_affects_a_tools]", [Quality.grade_name(q), q, Quality.BEST if q > Quality.MAX else Quality.MAX])]]])
 	if maker != "":
-		groups.append(["[maker]", [[UiStyle.icon("hammer"), maker, false, Lang.f("[made_by_s]", [maker])]]])
+		# The maker's name beside the hallmark of their hand (Marks, Mastery).
+		var name := Marks.name_in(maker)
+		var hallmark := Marks.hallmark_in(maker)
+		groups.append(["[maker]", [[UiStyle.icon("hammer") if hallmark == 0 else Hallmarks.icon(hallmark), name, false,
+			Lang.f("[made_by_s]", [name]) if hallmark == 0 else Lang.f("[made_by_s_hallmark]", [name, Hallmarks.title(hallmark)])]]])
 	if Items.food(id) > 0.0:
 		var food := [[ItemIcons.picture("food"), "+%d" % roundi(Items.food(id) * k), false, "[satiety]"]]
 		var keeps := Items.spoils(id)
@@ -187,6 +207,9 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		# A jam that eases an illness (Vitals.cure), as the teas below.
 		if Items.cures(id) > 0.0 and Items.drink(id) <= 0.0:
 			food.append([ItemIcons.picture("sick"), "-%d%%" % roundi(Items.cures(id) * 100.0), false, "[eases_an_illness]"])
+		# Chocolate drives a little sleep off, as a tea below.
+		if Items.wakes(id) > 0.0 and Items.food(id) >= Items.drink(id):
+			food.append([ItemIcons.picture("sleep"), "+%d" % roundi(Items.wakes(id) * k), false, "[energy_at_once]"])
 		# A dish counts for a varied table (Vitals.eat_dish).
 		if Items.dish(id):
 			food.append([ItemIcons.picture("hearty"), "", false, Lang.f("[a_dish_for_a_hearty_table]", [Vitals.TABLE_DISHES])])
@@ -204,7 +227,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 			drink.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(Items.vigor(id) * 100.0), false,
 				Lang.f("[work_tires_less_for_min]", [roundi(Items.vigor_time(id) * k / 60.0)])])
 		# A tea that drives sleep off: the energy it gives back (Vitals.wake_up).
-		if Items.wakes(id) > 0.0:
+		if Items.wakes(id) > 0.0 and Items.food(id) < Items.drink(id):
 			drink.append([ItemIcons.picture("sleep"), "+%d" % roundi(Items.wakes(id) * k), false, "[energy_at_once]"])
 		# A herbal tea that eases an illness (Vitals.cure).
 		if Items.cures(id) > 0.0:
@@ -212,8 +235,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.food(id) <= 0.0:
 			_risk(id, fresh, drink)
 		groups.append(["[drinking]", drink])
-	if it.get("warmth", 0.0) > 0.0 or it.get("snow_walk", 0.0) > 0.0 or it.get("skate", 0.0) > 0.0 or it.get("rain_guard", 0.0) > 0.0 \
-			or it.get("sun_guard", 0.0) > 0.0:
+	if ["warmth", "snow_walk", "skate", "wade_walk", "buoys", "rain_guard", "sun_guard"].any(func(f: String) -> bool: return it.get(f, 0.0) > 0.0):
 		var clothing := []
 		if it.get("warmth", 0.0) > 0.0:
 			clothing.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.warmth * k), false, "[warmer_by_this_many_degrees]"])
@@ -223,6 +245,12 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		# Skates: how much faster on ice (Body.skate).
 		if it.get("skate", 0.0) > 0.0:
 			clothing.append([UiStyle.icon("skate"), "+%d%%" % roundi((it.skate - 1.0) * 100.0), false, "[faster_on_ice]"])
+		# Rubber boots: how much less shallow water and a bog slow (Body.wade_grip).
+		if it.get("wade_walk", 0.0) > 0.0:
+			clothing.append([ItemIcons.picture("drop"), "-%d%%" % roundi(it.wade_walk * 100.0), false, "[shallow_water_and_bog_slow_less]"])
+		# A swimming vest: how much less swimming tires; with no strength left it holds one up (Vitals.floats).
+		if it.get("buoys", 0.0) > 0.0:
+			clothing.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(it.buoys * 100.0), false, "[swimming_tires_less_never_drown]"])
 		# A tarred cloak: how much less rain and snow wet the body (Character.rain_guard).
 		if it.get("rain_guard", 0.0) > 0.0:
 			clothing.append([UiStyle.icon("rain"), "-%d%%" % roundi(it.rain_guard * 100.0), false, "[rain_wets_less]"])
@@ -239,6 +267,27 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 	if it.get("bell_reach", 0.0) > 0.0:
 		groups.append(["[peal]", [[UiStyle.icon("speaker"), Lang.f("[m]", [roundi(it.bell_reach * WorldData.CELL)]), false, "[heard_this_far_metres]"],
 			[UiStyle.icon("team"), Lang.f("[s]", [roundi(it.get("bell_call", 0.0))]), false, "[your_team_sees_where_it_rang]"]]])
+	# What one lies or sits on: how many times faster sleep and strength come back.
+	if it.get("bedding", 1.0) > 1.0:
+		groups.append(["[field.items.bedding]", [[ItemIcons.picture("sleep"), "×%s" % _short(it.bedding), false, "[field.items.bedding.about]"]]])
+	if it.get("seat", 1.0) > 1.0:
+		groups.append(["[field.items.seat]", [[ItemIcons.picture("bolt"), "×%s" % _short(it.seat), false, "[field.items.seat.about]"]]])
+	# A raft, a boat, a canoe: how fast it is rowed empty and how many cells of things it carries.
+	if it.get("vessel", 0.0) > 0.0:
+		var vessel := [[UiStyle.icon("go"), Lang.f("[m_s]", [_short(it.vessel * Body.SPEED * WorldData.CELL)]), false, "[rowed_empty_m_s]"]]
+		if int(it.get("cargo", 0)) > 0:
+			vessel.append([UiStyle.icon("bag"), str(int(it.cargo)), false, "[field.items.cargo.about]"])
+		groups.append(["[field.items.vessel]", vessel])
+	# A cup for the sap of a tree (Taps): how many portions it holds and in how long they run in.
+	if int(it.get("taps", 0)) > 0:
+		groups.append(["[field.items.taps]", [[ItemIcons.picture("water"), str(int(it.taps)), false, "[portions_of_sap_it_holds]"],
+			[UiStyle.icon("clock"), Lang.f("[d]", [str(snappedf(it.tap_days, 0.1))]), false, "[the_sap_fills_it_in]"]]])
+	# A clock: how far its strikes are heard (GardenDecor).
+	if it.get("strikes", 0.0) > 0.0:
+		groups.append(["[field.items.strikes]", [[UiStyle.icon("speaker"), Lang.f("[m]", [roundi(it.strikes * WorldData.CELL)]), false, "[strikes_heard_this_far_metres]"]]])
+	# A ball: the fastest it is kicked (Balls).
+	if it.get("ball", 0.0) > 0.0:
+		groups.append(["[field.items.ball]", [[UiStyle.icon("go"), Lang.f("[m_s]", [_short(it.ball)]), false, "[fastest_kick_m_s]"]]])
 	if Items.bag_slots(id) > 0:
 		groups.append(["[bag]", [[UiStyle.icon("bag"), "+%d" % Items.bag_slots(id), false, "[slots_worn_on_the_back]"]]])
 	if it.get("tool", "none") != "none":
@@ -279,15 +328,18 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		groups.append(["[light]", [[UiStyle.icon("sun"), str(snappedf(it.worn_light, 0.1)), false, "[glows_worn_cells]"]]])
 	var d: int = Quality.durability(it.get("durability", 0), q) if q >= 0 else it.get("durability", 0)
 	if d > 0:
+		# A whetstone lasts so many sharpenings, not strokes.
+		var tip := Lang.t("[durability_strokes_until_it_breaks]" if it.get("sharpens", []).is_empty() else "[durability_sharpenings_until_it_breaks]")
 		if worn == NEW:
-			groups.append(["[durability]", [[UiStyle.icon("shield"), str(d), false, "[durability_strokes_until_it_breaks]"]]])
+			groups.append(["[durability]", [[UiStyle.icon("shield"), str(d), false, tip]]])
 		else:
-			var left := maxi(0, d - worn)
-			var tip := Lang.t("[durability_strokes_until_it_breaks]")
+			var left := maxi(0, d - ground - worn)
 			if worn < 0:
 				tip += Lang.f("[strokes_held_back_by_a]", [-worn])
-			groups.append(["[durability]", [[UiStyle.icon("shield"), "%d/%d" % [left, d], float(left) / d < 0.25,
-				tip]]])
+			var chips := [[UiStyle.icon("shield"), "%d/%d" % [left, d - ground], float(left) / d < 0.25, tip]]
+			if ground > 0:
+				chips.append([UiStyle.icon("act_sharpen"), "-%d" % ground, false, Lang.f("[strokes_ground_off]", [ground, d])])
+			groups.append(["[durability]", chips])
 	return groups
 
 
@@ -330,6 +382,11 @@ static func unarmed(inv, id: String) -> bool:
 	var shoots: String = it.get("ammo", "")
 	# A rod casts without bait too (the fish only bite seldom).
 	return shoots != "" and it.get("tool", "") != "rod" and inv.count(shoots) == 0
+
+
+## Number `x` with one digit after the point, none for a whole one: "2.5", "3".
+static func _short(x: float) -> String:
+	return str(snappedf(x, 0.1)).trim_suffix(".0")
 
 
 ## Seconds `t` as minutes and seconds, "6:00".

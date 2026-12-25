@@ -149,8 +149,8 @@ func stealth(role: String) -> float:
 	return 1.0 if s.is_empty() else 1.0 - s.stealth * share_of(role)
 
 
-## What the chance a shot misses is multiplied by (ActionsFight.miss_chance): 1 at no skill,
-## 1 - `aim` at the last level of the skill of work `role` (hunting).
+## What the chance to miss is multiplied by (a shot's, ActionsFight.miss_chance; a leister's, Fishing.leister_chance): 1 at
+## no skill, 1 - `aim` at the last level of the skill of work `role` (hunting, fishing).
 func aim(role: String) -> float:
 	var s := Skills.of_role(role)
 	return 1.0 if s.is_empty() else 1.0 - s.aim * share_of(role)
@@ -235,11 +235,13 @@ func ore_sense() -> Vector2:
 	return Vector2(reach, float(s.get("sense_chance", 0.0)) * (0.5 + 0.5 * share))
 
 
-## The sum of the levels of every skill (the land a player may hold, Territory.budget).
+## The sum of the levels of every skill (the land a player may hold, Territory.budget); a mastery of a kind of
+## thing (Mastery) is no skill of a work and adds nothing.
 func total() -> int:
 	var n := 0
 	for id: String in _levels:
-		n += _levels[id]
+		if not Skills.is_hand(Skills.BY_ID.get(id, {})):
+			n += _levels[id]
 	return n
 
 
@@ -267,14 +269,17 @@ func gain_each(role: String) -> void:
 
 
 ## Adds the points of recipe `id` of `seconds` to the skill of work `role`: less for each
-## one made again while it is among the last REPEAT_MEMORY recipes made.
-func gain_recipe(role: String, id: String, seconds: float) -> void:
+## one made again while it is among the last REPEAT_MEMORY recipes made. Returns the share of them
+## given, 1..REPEAT_LEAST (the hand learns the kind of thing by the same share, Mastery.learn).
+func gain_recipe(role: String, id: String, seconds: float) -> float:
 	var times: int = _recent.get(id, 0)
 	_recent.erase(id)
 	_recent[id] = times + 1
 	while _recent.size() > REPEAT_MEMORY:
 		_recent.erase(_recent.keys()[0])
-	gain(role, seconds * maxf(REPEAT_LEAST, pow(REPEAT_FADE, times)))
+	var share := maxf(REPEAT_LEAST, pow(REPEAT_FADE, times))
+	gain(role, seconds * share)
+	return share
 
 
 ## `days` game days passed while the character was in the world: each skill not grown for

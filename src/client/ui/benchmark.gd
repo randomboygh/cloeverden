@@ -50,6 +50,7 @@ extends "res://src/client/ui/bench_plans.gd"
 signal changed
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
@@ -84,6 +85,8 @@ const TRIP_MOST_MS := 40000
 const BUILT_STEADY_FRAMES := 3
 ## How long a case settles again when the settling brought something to build (_run).
 const SETTLE_AGAIN_MS := 1000
+## The longest a case waits for the creatures of the run it holds to come up the river (_come).
+const COME_MOST_MS := 30000
 ## Fewer chunks than this left to build on arriving: the building is not timed.
 const STREAM_LEAST := 4
 ## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
@@ -246,7 +249,7 @@ var _card: CardViewer
 var _fire_lit := false
 ## The figure a case has walking round the player (BenchWalker, `walker`), null when none.
 var _walker: RefCounted = null
-## The birds of the yard a case has round the player (BenchFlock, `flock`), null when none.
+## The animals of the yard a case has round the player (BenchFlock, `flock`), null when none.
 var _flock: RefCounted = null
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
@@ -502,6 +505,8 @@ func _run() -> void:
 		# long to rise in full (it lives 3.5 s).
 		var longer: bool = hour_changed or c.has("recode") or c.has("wildfire")
 		await _wait(settle_ms * HOUR_SETTLE_MS / SETTLE_MS if longer else settle_ms)
+		if c.has("comes"):
+			await _come(c.phenomenon, c.comes)
 		if not c.get("stream", false) and _left_to_build() > 0 and _in_world():
 			# What the settling brought to build (the weather's ground, the trees painted again, an edit) is built
 			# before the case is timed, not left out of the picture by the world held.
@@ -752,6 +757,23 @@ func _away() -> bool:
 	return a != null and a.away
 
 
+## Waits till `n` of the creatures phenomenon `id` brings up the rivers (its `runs`) are about, COME_MOST_MS at the longest.
+func _come(id: String, n: int) -> void:
+	var kinds: Array = Phenomena.get_record(id).get("runs", [])
+	var from := Time.get_ticks_msec()
+	while _in_world() and Time.get_ticks_msec() - from < COME_MOST_MS and _about(kinds) < n:
+		await _wait(250)
+
+
+## How many creatures of `kinds` are about.
+func _about(kinds: Array) -> int:
+	var n := 0
+	for a in game.wildlife.animals:
+		if a.kind in kinds:
+			n += 1
+	return n
+
+
 ## The time the game has spent in the background so far, ms (Away.time_away): left out of the cases' and the waits'
 ## clocks.
 func _time_away() -> int:
@@ -825,7 +847,7 @@ func _apply(c: Dictionary) -> bool:
 	if c.get("walker", false):
 		_walker = BenchWalker.make(game)
 	if c.has("flock"):
-		_flock = BenchFlock.make(game, c.flock)
+		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", "lays"))
 	if c.get("moving_lit", false):
 		PixelView.moving_lit = true
 		_relight()
@@ -848,6 +870,9 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("crater"):
 		# The blue fires of a crater's rim burning round the player (Effects.hold_crater).
 		game.effects.hold_crater(game.player.position)
+	if c.has("way_back"):
+		# The light and the sparks of the first minutes after a death held on (Sky.hold_way_back), the sack off to the north-east.
+		game.sky.hold_way_back(game.player.position + Vector3(40.0, 0.0, -30.0))
 	if c.has("dust"):
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
@@ -1036,6 +1061,8 @@ func _undo(c: Dictionary) -> void:
 		game.effects.hold_steam(-1.0)
 	if c.has("crater"):
 		game.effects.hold_crater(Vector3.INF)
+	if c.has("way_back"):
+		game.sky.hold_way_back(Vector3.INF)
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true

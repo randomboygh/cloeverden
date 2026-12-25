@@ -182,6 +182,7 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 	if not digs:
 		# A sword digs nothing: at the ground it swings all the same, as at the air.
 		if t.tool == "sword":
+			miss(who)
 			return swing_air(who, (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
 		who.nag("tool", Tools.lacking(t, dug_record(cell)))
 		return {}

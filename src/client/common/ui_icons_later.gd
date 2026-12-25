@@ -383,6 +383,18 @@ const ICONS := {
 		"......ww.",
 		".......w.",
 	],
+	# One the player hid (Hidden): a line of chat crossed out.
+	"hidden": [
+		"........nn",
+		".wwwww.nn.",
+		"w.....nn.w",
+		"w.w.wnn.ww",
+		"w...nn...w",
+		".ww.n.www.",
+		"...nn.....",
+		".wnn......",
+		"..n.......",
+	],
 	# Music: two notes under one beam (the settings' «Звук» tab).
 	"music": [
 		"...wwwwww",
@@ -1118,6 +1130,32 @@ const ICONS := {
 		"mmm.....mmm",
 		"mmmmmmmmmmm",
 		".mmmmmmmmm.",
+	],
+	# A flame over two crossed logs.
+	"campfire": [
+		".....m.....",
+		"....mm.....",
+		"...mmm.m...",
+		"...mmmmmm..",
+		"..mmm.mmm..",
+		"...m...m...",
+		"mm.......mm",
+		".mmm...mmm.",
+		"...mmmmm...",
+		".mmm...mmm.",
+		"mm.......mm",
+	],
+	# A stone hearth under a mantel, a flame in its mouth.
+	"fireplace": [
+		"mmmmmmmmmmm",
+		".mmmmmmmmm.",
+		".mm.....mm.",
+		".m...m...m.",
+		".m..mm...m.",
+		".m..mmm..m.",
+		".m.mmmmm.m.",
+		".m..mmm..m.",
+		"mmmmmmmmmmm",
 	],
 	# A tall clay stack, narrow at its top, its mouth low.
 	"bloomery": [
@@ -2566,6 +2604,20 @@ const ICONS := {
 		"......aa....",
 		"......aa....",
 		".wwwwwwwwww.",
+	],
+	# Sharpen with a whetstone: a knife over a slab of stone.
+	"act_sharpen": [
+		"........rr",
+		".....w.rr.",
+		"....wwwr..",
+		"...wwww...",
+		"..wwww....",
+		".wwww.....",
+		".www......",
+		"..........",
+		"gggggggggg",
+		"gggggggggg",
+		"dddddddddd",
 	],
 	# The forms of the blocks (BuildBar): a whole block, a ramp, an upturned ramp,
 	# stairs, seen from the side, rising to the right.

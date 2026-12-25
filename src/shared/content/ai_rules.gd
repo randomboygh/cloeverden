@@ -10,7 +10,7 @@ const HUMAN := "core:human"
 
 ## id -> record from `content/*/data/creatures.yaml` (see Content): title, mass,
 ## diet, speed, sight, human_wariness, active, count, sprite, frames, walk, hop, attack, call, sit, run,
-## hurt, death, idle_anim, views, breeds, flies, swims, flock, roost, likes, biomes.
+## hurt, death, idle_anim, views, breeds, wild_breeds, flies, swims, flock, roost, likes, biomes.
 static var SPECIES := {}
 ## The items some species leaves as its carcass when killed (id -> true): what cutting up
 ## a beast takes (Workshop.yield_role).
@@ -65,6 +65,13 @@ static func breed_of(spec: Dictionary, tint: int) -> String:
 	return "" if breeds.is_empty() else breeds[posmod(tint, breeds.size())]
 
 
+## Which of the looks of its wool (its `wool_looks`, 0 the whole fleece, the last just shorn) an animal of species `spec`
+## has whose wool has grown `share` (0..1).
+static func wool_look(spec: Dictionary, share: float) -> int:
+	var n: int = spec.get("wool_looks", 1)
+	return clampi(n - 1 - floori(share * (n - 1) + 0.001), 0, n - 1)
+
+
 ## What is wrong with the loaded creatures for the engine, if anything.
 static func check() -> PackedStringArray:
 	var out: PackedStringArray = []
@@ -85,6 +92,9 @@ static func check() -> PackedStringArray:
 				% [id, tail, SPECIES[id].frames])
 		if SPECIES[id].flock[0] > SPECIES[id].flock[1]:
 			out.append("creatures: `%s`: flock [from, to] has from above to" % id)
+		for w: Dictionary in SPECIES[id].wild_breeds:
+			if not w.breed in SPECIES[id].breeds:
+				out.append("creatures: `%s`: wild_breeds names `%s`, none of its breeds" % [id, w.breed])
 	return out
 
 

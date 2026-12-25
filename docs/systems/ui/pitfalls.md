@@ -18,6 +18,9 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   refresh the whole tab each frame for 2 new cells, 20–30 ms a frame on a phone for seconds), and the bag reads its
   things' pictures while shut (`InventoryWindow.warm_icons`, called by the HUD each frame), not in the tap that
   opens it.
+- The strips of the storages near (`InventoryWindow.chest_grids`) are made only under the bag's own tab (`_strips_due`):
+  each is 1–2 ms of a PC, and walking up to a campfire with the crafting tab open made them, unseen, in the very frame that
+  tab is made anew.
 - A wrapping label of the crafting tab gets its panel's width in `CraftPanel.fit_width` before it is shown: with none it
   is measured a word a line, and `InventoryWindow._place` shortens the list of recipes to one row for it.
 - A JS snippet run from GDScript must be strict and must not touch `arguments` in a wrapper with named

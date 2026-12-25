@@ -1,0 +1,52 @@
+# Items of the "Rubber" bundle of the "Tools and crafting" mod (backlog 2х item 3): the hevea of the jungle ("Plants", the
+# "Jungle trees" bundle) gives its sap into a cup, smoked it is rubber. Fields are as for the core items
+# (content/core/data/items.yaml).
+# The cup hangs on the trunk of a tree with `sap` (`taps`: how many portions it holds, filled in `tap_days` of the game;
+# src/shared/game/taps.gd), under a cut made with a knife (`place_tool`), a cup a tree; a tap takes the sap out of it.
+- id: latex_cup
+  title: "[tools.items.latex_cup]"
+  description: "[tools.items.latex_cup.about]"
+  weight: 0.3
+  stack: 8
+  icon: latex_cup
+  model: latex_cup
+  placed_model: latex_cup_hung
+  fill_models: 2
+  prop: latex_cup
+  category: stations
+  place_tool: knife
+  taps: 2
+  tap_days: 1.0
+- id: rubber
+  title: "[tools.items.rubber]"
+  description: "[tools.items.rubber.about]"
+  weight: 0.3
+  stack: 20
+  model: rubber
+  icon: rubber
+# Rubber boots: the shallows and a bog hardly slow the feet (`wade_walk`), and rain wets one a little slower.
+- id: rubber_boots
+  title: "[tools.items.rubber_boots]"
+  description: "[tools.items.rubber_boots.about]"
+  weight: 0.8
+  stack: 1
+  icon: rubber_boots
+  wear_on: feet
+  look: rubber_boots
+  warmth: 1
+  wade_walk: 0.85
+  rain_guard: 0.3
+# A ball (`ball`, how fast a kick sends it, world units a second): it lies on the ground, who walks into it kicks it, and
+# it rolls and bounces off the walls (src/shared/game/balls.gd); a tap takes it back into the bag.
+- id: rubber_ball
+  title: "[tools.items.rubber_ball]"
+  description: "[tools.items.rubber_ball.about]"
+  weight: 0.5
+  stack: 1
+  icon: rubber_ball
+  model: rubber_ball
+  placed_model: rubber_ball_round
+  prop: rubber_ball
+  weathers: []
+  category: decor
+  ball: 6.0

@@ -21,7 +21,7 @@ const Starts := preload("res://src/shared/content/starts.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## The classes of tools whose work in the world the engine knows (see can_dig and the rest).
-const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "hoe", "sickle", "can", "ice", "net", "pan"]
+const WORLD_KINDS := ["axe", "pickaxe", "shovel", "sword", "scythe", "rod", "leister", "hoe", "sickle", "can", "ice", "net", "pan"]
 ## The `hardness` of ground to dig with a shovel that bare hands and a pickaxe dig too; harder ground (volcanic ash)
 ## takes a shovel of that power.
 const SOFT := 1
@@ -108,9 +108,10 @@ static func best_of(inv, kind: String, skip := "") -> String:
 
 
 ## What item `id` in a hand is used for: "tool" (dig, chop, mow with it), "place" (a
-## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground), "eat"
-## (food), "heal" (a bandage), "play" (a musical instrument, Music), else "hand" (the hand
-## works as bare hands).
+## block), "plant" (a bush), "sow" (seeds), "prop" (a thing set on the ground, in the build mode), "set"
+## (a thing set down with no build mode, straight from the hand: a cup on a trunk, a ball), "eat"
+## (food), "heal" (a bandage), "play" (a musical instrument, Music), "sharpen" (a whetstone,
+## Whetstone), else "hand" (the hand works as bare hands).
 static func use_of(id: String) -> String:
 	if id == "":
 		return "hand"
@@ -131,12 +132,16 @@ static func use_of(id: String) -> String:
 		return "plant"
 	if item.sow != "" or item.crop != "" or item.get("fertilises", 0.0) > 0.0 or item.get("keeps_wet", 0.0) > 1.0:
 		return "sow"
+	if int(item.get("taps", 0)) > 0 or float(item.get("ball", 0.0)) > 0.0:
+		return "set"
 	if item.prop != "none":
 		return "prop"
 	if item.food > 0.0 or item.drink > 0.0:
 		return "eat"
 	if item.heal > 0.0:
 		return "heal"
+	if not item.get("sharpens", []).is_empty():
+		return "sharpen"
 	return "hand"
 
 
@@ -188,9 +193,19 @@ static func can_chop(t: Dictionary) -> bool:
 	return t.tool == "axe"
 
 
+## Whether tool `t` takes the wood of tree species `s` (a Trees record): an axe with the power of its `hardness`.
+static func can_fell(t: Dictionary, s: Dictionary) -> bool:
+	return can_chop(t) and int(t.get("power", 0)) >= int(s.get("hardness", 0))
+
+
 ## Whether tool `t` casts a line into water for the fish there to bite (Fishing): a rod.
 static func can_fish(t: Dictionary) -> bool:
 	return t.get("tool", "") == "rod"
+
+
+## Whether tool `t` is thrust into shallow water at the fish there (WorldActions.thrust): a leister, a fish spear.
+static func spears_fish(t: Dictionary) -> bool:
+	return t.get("tool", "") == "leister"
 
 
 ## Whether tool `t` cuts holes in the ice of frozen water (Ice): an ice pick, an auger.
@@ -226,9 +241,15 @@ static func strong(t: Dictionary) -> bool:
 
 
 ## Whether item record `t` (the item held, not Tools.of: a knife is no tool of the world)
-## shears a tame animal's wool (ActionsTame): a knife.
+## shears a tame animal's wool (ActionsTame): shears or a knife.
 static func shears(t: Dictionary) -> bool:
-	return t.get("tool", "") == "knife"
+	return t.get("tool", "") in ["shears", "knife"]
+
+
+## How many pieces of its wool an animal of species `spec` gives sheared with item record `t`: all of its `wool_most`
+## with shears, half of them with a knife.
+static func wool_off(t: Dictionary, spec: Dictionary) -> int:
+	return spec.wool_most if t.get("tool", "") == "shears" else maxi(1, spec.wool_most / 2)
 
 
 ## Whether item record `t` shoots or is thrown (it has a `range`): a spear, a sling, a bow.
@@ -328,7 +349,7 @@ static func hits_to(toughness: float, power: int) -> int:
 ## interface, so what the skill does and what the player is told agree.
 const ROLE_OF := {
 	"hand": "", "axe": "chop", "pickaxe": "dig", "shovel": "dig", "scythe": "gather", "knife": "hunt",
-	"needle": "craft", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish",
+	"needle": "craft", "sword": "hunt", "spear": "hunt", "bow": "hunt", "sling": "hunt", "rod": "fish", "leister": "fish",
 	"ice": "fish", "hoe": "farm", "sickle": "farm", "can": "farm", "pan": "dig",
 }
 

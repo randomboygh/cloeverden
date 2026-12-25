@@ -59,7 +59,7 @@ const GAP := 2
 const LINE_H := 12
 
 var game
-## The lines heard: {"text", "color", "at" (seconds), "n" (its number)}, the newest last.
+## The lines heard: {"id" (who said it), "text", "color", "at" (seconds), "n" (its number)}, the newest last.
 var lines: Array[Dictionary] = []
 var _list: FadingList
 ## The holders of the lines shown (FadingList.add), by the line's number.
@@ -95,6 +95,8 @@ func _ready() -> void:
 	# Runs only while lines show with the field closed (hear and close start it, _refresh
 	# stops it).
 	set_process(false)
+	if game != null and game.get("hidden") != null:
+		game.hidden.changed.connect(_on_hidden)
 	add_theme_constant_override("separation", GAP)
 	_list = FadingList.new(GAP)
 	add_child(_list)
@@ -259,12 +261,19 @@ func hear(id: int, who: String, text: String, team := false) -> void:
 	if id != 0 and not own and _now() - _felt > FELT_AGAIN:
 		_felt = _now()
 		Vibration.play(game, "call")
-	lines.append({"text": line, "color": color, "at": _now(), "n": _heard})
+	lines.append({"id": id, "text": line, "color": color, "at": _now(), "n": _heard})
 	_heard += 1
 	while lines.size() > KEPT:
 		lines.pop_front()
 	Journal.info("net", "chat: a line came, %d letters" % line.length(), true)
 	_refresh()
+
+
+## Player `id` was hidden or shown again (Hidden.changed): the lines of a hidden one go.
+func _on_hidden(id: int) -> void:
+	if game.hidden.has(id):
+		lines = lines.filter(func(l: Dictionary) -> bool: return l.id != id)
+		_refresh()
 
 
 ## Puts the box's bottom left corner at `corner` (HUD units), `room` wide at most; open, it reaches no

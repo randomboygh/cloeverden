@@ -23,9 +23,46 @@ static func picture_path(spec: Dictionary) -> String:
 ## How many frames of species `spec`'s picture are its walk (or wing beat).
 static func walk_frames(spec: Dictionary) -> int:
 	var walk: int = spec.get("walk", -1)
-	return spec.frames - 1 if walk < 0 else mini(walk, spec.frames - 1)
+	var most: int = spec.frames - 1 - spec.get("leap", 0)
+	return most if walk < 0 else mini(walk, most)
 
 
-## How many rows species `spec`'s picture has: one for each of its `views`, over again for each of its `breeds`.
+## How many rows species `spec`'s picture has: one for each of its `views`, over again for each of its `breeds`, and all
+## those once for each look of its wool (`wool_looks`).
 static func rows_of(spec: Dictionary) -> int:
-	return maxi(1, int(spec.get("views", 1))) * maxi(1, spec.get("breeds", []).size())
+	return maxi(1, int(spec.get("views", 1))) * maxi(1, spec.get("breeds", []).size()) * int(spec.get("wool_looks", 1))
+
+
+## Species `spec` as the book and its card show it: the first frame of view `view` (0 its side, 1 its front) of its breed
+## (or tint) `tint`, its wool in look `wool` (AiRules.wool_look), cut to what is drawn and lighter by its `shade`; null
+## without a picture.
+static func portrait(spec: Dictionary, tint := 0, wool := 0, view := 0) -> Image:
+	var tex: Texture2D = picture(spec) if str(spec.get("sprite", "")) != "" else null
+	var img: Image = tex.get_image() if tex != null else null
+	if img == null:
+		return null
+	if img.is_compressed():
+		img.decompress()
+	var rows := rows_of(spec)
+	var size := Vector2i(img.get_width() / maxi(1, int(spec.get("frames", 1))), img.get_height() / rows)
+	var views := maxi(1, int(spec.get("views", 1)))
+	var breeds := maxi(1, spec.get("breeds", []).size())
+	var row := (wool * breeds + tint % breeds) * views + mini(view, views - 1)
+	var frame := img.get_region(Rect2i(Vector2i(0, mini(row, rows - 1) * size.y), size))
+	var used := frame.get_used_rect()
+	if used.has_area():
+		frame = frame.get_region(used)
+	var shade: float = spec.get("shade", 1.0)
+	if shade < 1.0:
+		_lighten(frame, 1.0 / shade)
+	return frame
+
+
+## The colours of `img` as the sun of the game shows them, up to `by` times lighter; the dark lines stay as they are.
+static func _lighten(img: Image, by: float) -> void:
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				var k := lerpf(1.0, by, minf(1.0, c.v * 1.7))
+				img.set_pixel(x, y, Color(minf(1.0, c.r * k), minf(1.0, c.g * k), minf(1.0, c.b * k), c.a))

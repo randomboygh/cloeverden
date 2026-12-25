@@ -477,6 +477,11 @@ func splash(at: Vector3, kind: int, top := -INF) -> void:
 	water.splash(at, kind, top)
 
 
+## A leister coming down on the water (WaterEffects.thrust).
+func thrust(at: Vector3, delay: float, caught := false) -> void:
+	water.thrust(at, delay, caught)
+
+
 ## The boats' wakes this frame (WaterEffects.boat_wakes).
 func boat_wakes(list: Array) -> void:
 	water.boat_wakes(list)

@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_spawn.gd"
+extends "res://src/shared/game/wildlife_run.gd"
 ## Wildlife, what an animal senses and how its body goes: the fires that keep it off,
 ## whom it sees and cares about, its kin and the lead of its flock; walking, leaping,
 ## flying, climbing a tree and settling there, catching its prey, and the bodies pushing
@@ -33,10 +33,11 @@ func _find_fires() -> void:
 	if placed != null:
 		# Only those that can scare (Placed.scarers), not every thing set down.
 		for e: Dictionary in placed.scarers:
-			var reach: float = Items.get_item(e.item).get("scares", 0.0)
+			var item := Items.get_item(e.item)
+			var reach: float = item.get("scares", 0.0)
 			if reach > 0.0 and e.get("lit", false):
-				_fires.append([Placed.center(e), reach, false])
-			var birds: float = Items.get_item(e.item).get("scares_birds", 0.0)
+				_fires.append([Placed.center(e), reach, false, item.fire])
+			var birds: float = item.get("scares_birds", 0.0)
 			if birds > 0.0:
 				_scarecrows.append([Placed.center(e), birds * CELL])
 	for who in people:
@@ -46,15 +47,15 @@ func _find_fires() -> void:
 		for id: String in who.lights_held():
 			reach = maxf(reach, Items.get_item(id).get("scares", 0.0))
 		if reach > 0.0:
-			_fires.append([who.position + Vector3(0.0, Body.HEIGHT * CELL * 0.5, 0.0), reach, true])
+			_fires.append([who.position + Vector3(0.0, Body.HEIGHT * CELL * 0.5, 0.0), reach, true, false])
 
 
 ## The fire that keeps animal `a` (of species `spec`) off at `at` (its own place by
 ## default), null for none: the nearest whose reach `at` is within (farther once it
-## flees, FIRE_WARY), when it fears fire (`fire_wariness` 0.5 or more). A hungry flock of
-## meat eaters in winter comes near a light in a hand (BOLD_HUNGER).
+## flees, FIRE_WARY), when it fears fire (`fire_wariness` 0.5 or more; a tame one is used to it: a lamp hangs in its
+## shed, its owner carries a torch; it only keeps out of the flames, _in_flames). A hungry flock of meat eaters in winter comes near a light in a hand (BOLD_HUNGER).
 func _fire_near(a: Animal, spec: Dictionary, at: Variant = null) -> Variant:
-	if _fires.is_empty() or spec.get("fire_wariness", 1.0) < 0.5:
+	if _fires.is_empty() or a.owner >= 0 or spec.get("fire_wariness", 1.0) < 0.5:
 		return null
 	var p: Vector3 = a.pos if at == null else at
 	var bold: bool = a.hunger > BOLD_HUNGER and spec.flock[1] > 1 and "meat" in spec.diet \
@@ -297,15 +298,28 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		return
 	var diver := dives(spec)
 	if diver:
+		if a.leap_time > 0.0 and a.hop > 0.0:
+			_vault(a, spec, delta)
+			return
 		_dive(a, delta)
+		if a.run != "":
+			var rested := a.leap_rest > 0.0 and a.leap_rest <= delta
+			a.leap_rest -= delta
+			if a.state == "run" and (rested or a.pos.distance_squared_to(a.ahead_from) > RUN_LOOK_EACH * RUN_LOOK_EACH):
+				_swim_on(a)
+				if a.hop > 0.0:
+					# It leaps from here on.
+					return
 	var speed: float = spec.speed
 	match a.state:
+		"run":
+			speed *= a.pace
 		"rest":
 			# A climber on its way up to sleep.
 			speed = speed * 0.3 if a.climb else 0.0
 		"wander":
 			# Flyers only hop about on the ground, or paddle about on the water.
-			speed *= (0.15 if spec.ashore else 0.1) if spec.flies else 0.3
+			speed *= (0.15 if spec.ashore else 0.1) if spec.flies else STROLL
 		"bait":
 			speed *= 0.4
 		"warn", "bite":
@@ -374,6 +388,9 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 			# over the spot (the target's height follows its own).
 			a.target.y = a.pos.y
 		a.moving = v.length() > speed * delta * 0.2 or a.hop > 0.0
+		if a.run != "" and a.under and a.leap_rest > 0.0:
+			# Holding its place under a fall it is not on its way, however the water of its last stroke carries it.
+			a.moving = false
 		# Turns round only when it really goes the other way, not on a wobble.
 		if absf(a.vel.x) > 0.15 * spec.speed + 0.05 and signf(a.vel.x) != a.facing:
 			a.facing = signf(a.vel.x)
@@ -547,7 +564,7 @@ func _jostle() -> void:
 	pushes.fill(Vector3.ZERO)
 	var low: Array[Animal] = []
 	for a in animals:
-		if a.near and not a.aloft() and not a.gone and not sits_still(AiRules.SPECIES[a.kind]):
+		if a.near and not a.aloft() and not a.gone and not (a.run != "" and a.hop > 0.0) and not sits_still(AiRules.SPECIES[a.kind]):
 			low.append(a)
 	if low.is_empty():
 		return
@@ -615,6 +632,11 @@ func _shove(a: Animal, spec: Dictionary, by: Vector2) -> bool:
 		y = _look_floor(a, spec, Vector3(x, a.pos.y, z))
 	if y <= 0.0 or (not (spec.swims and not spec.ashore) and absf(y - a.pos.y) > MAX_STEP):
 		return false
+	if dives(spec):
+		# At its own depth; one of a run is not pushed up or down a step of the water.
+		y -= a.dip - DIP * CELL
+		if a.run != "" and absf(y - a.pos.y) > LEAP_STEP:
+			return false
 	a.pos = Vector3(x, y, z)
 	return true
 

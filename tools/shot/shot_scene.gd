@@ -946,6 +946,11 @@ func _settle(shot: Dictionary) -> void:
 			PixelView.twin_follow(f.light, f.light.light_energy / main.effects.shadow_energy)
 	for at: Array in shot.get("sacks", []):
 		main.host.player.sacks.append(main.player.position + Vector3(at[0], 0.0, at[1]) * main.CELL)
+	if shot.has("sacks"):
+		main.host.player.state_changed.emit()
+	# The light and the sparks of the first minutes after a death (shot key `way_back`: [east, south] cells to the sack).
+	if shot.has("way_back"):
+		main.sky.hold_way_back(main.player.position + Vector3(shot.way_back[0], 0.0, shot.way_back[1]) * main.CELL)
 	# A stranger's death's sack (shot key `death_sack`: [east, south] cells, name, cause), telling who died
 	# there while it lies (SignLabels.near_sack, 2о item 6).
 	if shot.has("death_sack"):

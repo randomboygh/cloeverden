@@ -39,6 +39,11 @@ static var _compiled_ms := Time.get_ticks_msec()
 
 
 func _ready() -> void:
+	if behind != null:
+		# The menu's own scene has the frame and the input until take_over; its rest.gd builds this one (build_step).
+		menu = behind.menu
+		_wake(false)
+		return
 	# The saves of the game's former name, moved before anything reads user:// (OldSaves).
 	var moved := OldSaves.move()
 	if "--server" in OS.get_cmdline_user_args():
@@ -50,16 +55,8 @@ func _ready() -> void:
 	_begin_logs()
 	if moved > 0:
 		Journal.info("save", "moved %d files and folders of the saves from the game's former folder" % moved)
-	# The build order (Phase, docs/ARCHITECTURE.md «The build order»): each step may use what
-	# the steps before it made, nothing after it.
-	_make_input_and_settings()
-	_open_world_or_server()
-	_make_game_modules()
-	_reach(Phase.MODULES)
-	_build_ui()
-	_reach(Phase.UI)
-	get_viewport().size_changed.connect(view.on_screen_resized)
-	view.on_screen_resized()
+	while build_step():
+		pass
 	StartTimes.mark("modules")
 	# A server's world comes over the socket opened above: it loads at once.
 	if skip_setup or link.join_url != "":
@@ -68,30 +65,63 @@ func _ready() -> void:
 		_build_menu()
 
 
+## The steps of build_step done.
+var _built := 0
+
+
+## Makes the next part of the game before any world, in the build order (Phase, docs/ARCHITECTURE.md «The build order»):
+## each may use what those before it made, nothing after it. False once none is left. `us`: the microseconds a part that
+## can stop halfway may take (0: all of it); behind the menu's own scene a part is a frame's.
+func build_step(us := 0) -> bool:
+	match _built:
+		0:
+			_make_input_and_settings()
+		1:
+			_open_world_or_server()
+		2:
+			if not Placed.read_shapes(us):
+				return true
+		3:
+			_make_game_modules()
+			_reach(Phase.MODULES)
+		4:
+			_build_ui()
+			hud.visible = behind == null
+			_reach(Phase.UI)
+		5:
+			get_viewport().size_changed.connect(view.on_screen_resized)
+			view.on_screen_resized()
+		_:
+			return false
+	_built += 1
+	return true
+
+
 ## The start of the logs and of the load's times.
 func _begin_logs() -> void:
-	start_ms = Time.get_ticks_msec()
-	# The unshaded things out of the fires' light, so fewer shaders are built (PixelView.unlit).
-	if not get_tree().node_added.is_connected(PixelView.unlit):
-		get_tree().node_added.connect(PixelView.unlit)
 	StartTimes.begin(_compiled_ms)
 	LastLog.begin()
 	LoadTrace.read_previous()
 	var info := Protocol.build_info()
 	Journal.begin("client", "%s %s · %s" % [Protocol.game_name(), info.get("version", "dev"), info.get("commit", "?")])
-	# Before anything in 3D is drawn: a PC's engine then builds only the programs it draws with.
-	ShaderEntries.lay()
 
 
 ## The links (the server's, the team's, the land's), input, the build and farm modes and the
 ## settings read, with the page's quality and the language.
 func _make_input_and_settings() -> void:
+	start_ms = Time.get_ticks_msec()
+	# The unshaded things out of the fires' light, so fewer shaders are built (PixelView.unlit).
+	if not get_tree().node_added.is_connected(PixelView.unlit):
+		get_tree().node_added.connect(PixelView.unlit)
+	# Before anything in 3D is drawn: a PC's engine then builds only the programs it draws with.
+	ShaderEntries.lay()
 	perf = PerfPanel.new()
 	perf.visible = false
 	team = Team.new(self)
 	crew = Crew.new(self)
 	trade = Trade.new(self)
 	duel = Duel.new(self)
+	hidden = Hidden.new(self)
 	land = Land.new(self)
 	team.changed.connect(land._changed)
 	link.start_hosting()
@@ -105,9 +135,13 @@ func _make_input_and_settings() -> void:
 		Engine.max_fps = Bot.FPS
 	build = BuildMode.new(self)
 	farm = FarmMode.new(self)
-	settings = SettingsScript.new(self)
 	auto_quality = AutoQuality.new(self)
 	mod_reload = ModReload.new(self)
+	if behind != null:
+		# Read there, and in use: the same ones, so what is changed in that menu yet is changed here.
+		settings = behind.settings
+		return
+	settings = SettingsScript.new(self)
 	settings.load()
 	settings.use_page_quality()
 	settings.use_language()
@@ -143,7 +177,8 @@ func _open_world_or_server() -> void:
 	# What the last scene worked out of its materials goes with them: this world's bundles
 	# may number them otherwise.
 	Caches.forget_materials()
-	Caches.forget_marks()
+	if behind == null:
+		Caches.forget_marks()
 	if link.join_url != "":
 		link.open()
 
@@ -201,7 +236,12 @@ func _exit_tree() -> void:
 		map_keeper.close()
 	# A loading left on its way goes with its scene: none hung.
 	LoadTrace.finish()
-	Lang.drop()
+	if shader_queue != null:
+		shader_queue.close()
+	if rest != null:
+		rest.let_go()
+	if behind == null:
+		Lang.drop()
 	# The things' meshes are held by a cycle (Props <-> main) that outlives the scene: freed by hand,
 	# else the renderer reports them leaked at exit.
 	if props != null:
@@ -223,9 +263,14 @@ func _process(delta: float) -> void:
 		# What the server sent since the last frame: the copies take it first.
 		link.socket.poll()
 	if world == null:
-		# On the menu, before the world is asked for: the safe rect still follows the screen.
+		# On the menu, before the world is asked for: the safe rect still follows the screen, and the scripts of the
+		# menu's windows come one by one (rest.gd).
 		view.poll_safe_rect(delta)
+		if rest != null and not world_started:
+			rest.behind()
 		return
+	if shader_queue != null:
+		shader_queue.step()
 	_note_slack()
 	if host != null:
 		# The server's loop ran before this frame: its steps go to the statistics as parts.
@@ -243,7 +288,7 @@ func _process(delta: float) -> void:
 		# Behind the loading screen the chunks are built a step at a time (run_jobs below),
 		# so its strip and its cancel button do not stutter; else whole, as fast as it goes.
 		chunks.load_steps = menu != null and menu.is_open
-		if chunks.near_left() == 0 if chunks.load_steps else chunks.build_near(40):
+		if (chunks.near_left() == 0 if chunks.load_steps else chunks.build_near(40)) and (shader_queue == null or shader_queue.done()):
 			hud.set_loading("")
 			perf.world_ms = Time.get_ticks_msec() - start_ms
 			# Freezes while the world was being built are not the game's.
@@ -276,8 +321,11 @@ func _process(delta: float) -> void:
 			ready_to_play = true
 			Journal.trace("ready: start the shader warm-up")
 			shaders = ShaderWarmup.new(self)
-			# Without a menu (tests, tools) there is no loading screen to build the night's shaders behind too.
-			shaders.start(GlWatch.software(), menu != null and StartTimes.shaders_anew())
+			if shader_queue != null:
+				shader_queue.warm(shaders, GlWatch.software())
+			else:
+				# Without a menu (tests, tools) there is no loading screen to build the night's shaders behind too.
+				shaders.start(GlWatch.software(), menu != null and StartTimes.shaders_anew())
 			warmup = shaders
 			_reach(Phase.PLAY)
 			StartTimes.chunks_ms = world_maker.gen_us / 1000
@@ -313,7 +361,7 @@ func _process(delta: float) -> void:
 		character.jump_off(controls.jump() and playing)
 		player.body.load_scale = character.inventory.speed_factor() * character.vitals.speed_factor()
 		player.body.swim_scale = character.skills.boost("swim")
-		character.fit_feet(player.body)
+		character.fit_worn(player.body)
 		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
 		character.cargo_kg = cargo.items.weight() if not cargo.is_empty() else 0.0
 		player.body.vessel = character.vessel_pace()
@@ -404,7 +452,10 @@ func _process(delta: float) -> void:
 	view.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if unseen else SubViewport.UPDATE_WHEN_VISIBLE
 	if warmup != null:
 		Journal.trace("frame: shader warm-up step")
-		if warmup.step():
+		if warmup.step() if shader_queue == null else shader_queue.warmed():
+			if shader_queue != null:
+				shader_queue.close()
+				shader_queue = null
 			warmup = null
 			perf.warmed_up()
 			StartTimes.add_to_kept("warm-up", ShaderWarmup.short)
@@ -436,6 +487,8 @@ func _process(delta: float) -> void:
 ## what is open or, given twice, opens the menu (Hud; application/config/quit_on_go_back
 ## is off, so it never quits the game by itself).
 func _notification(what: int) -> void:
+	if behind != null:
+		return
 	if away != null:
 		away.notify(what)
 	if save != null and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,

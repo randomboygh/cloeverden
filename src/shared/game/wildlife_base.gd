@@ -32,9 +32,13 @@ const RESPAWN_EVERY := 15.0
 const CELL := WorldData.CELL
 ## Animals walk slopes and hop up a sheer step of one cell, not of two.
 const MAX_STEP := 0.55
+## The share of its species' `speed` an animal walks at when nothing hurries it.
+const STROLL := 0.3
 ## How near (cells) to a fence or a shut gate an animal comes (see _fenced): about half its
 ## body, so a fast one does not slip through the rails between two steps.
 const FENCE_GAP := 0.25
+## The cells of air a tame one needs over the floor to walk in under a roof (_floor_for).
+const HEAD_ROOM := 2
 ## The square around each of the people where the eaten are made up for, in cells each
 ## way, and in world units (ROAM); the chunks within it are looked at for new ones made.
 ## A kind's `count` lives on each such square (ROAM_CHUNKS chunks).
@@ -145,9 +149,11 @@ const RISE := 0.6
 const LINGER := Vector2(1.5, 5.0)
 ## The share of its sight within which a person startles one that fears people, and the
 ## share of that for a person stepping quietly (Character.quiet: stalking, the user's pick
-## 2026-12-02; see Wildlife.notice).
+## 2026-12-02; see Wildlife.notice); a fish's, to which one standing in the water is a post:
+## nearer than a leister reaches, else none but the run's could be struck.
 const WARY := 0.6
 const QUIET_NOTICE := 0.5
+const FISH_NOTICE := 0.2
 ## A swimmer that comes ashore keeps within this many world units of the water it was
 ## last in, and wanders this far at a time.
 const SHORE := 4.0
@@ -318,13 +324,22 @@ class Animal:
 	var brood: Variant = null
 	var brooded := 0.0
 	var coop: Variant = null
+	## The days it carried its next young one (Yard, its species' `bears_days`), whether it has its mate and room for one more
+	## there, as last looked at (days of the clock); its way to where it lies down tonight or out in the morning (its
+	## species' `roost: fold`): WayHome, null when it is on none.
+	var bears := 0.0
+	var mated := false
+	var mate_at := -INF
+	var home_way = null
 	## Its droppings not left yet, in pieces, and whether it left them since the last midnight (Yard, its species' `dung`).
 	var dung := 0.0
 	var fouled := false
-	## A beast that came by night for a bird asleep in the open (Yard): that bird, null for none; no
+	## A beast that came by night for a tame one asleep in the open (Yard): that one, null for none; whether no
 	## fence stops it on the way there and back.
 	var raid: Animal = null
 	var over_fences := false
+	## The way of one a fence does stop (its species' `raid_fenced`): WayIn, null for the others.
+	var raid_way = null
 	## Attacks (see _fights): the one of the people it goes for (null: none), whether it
 	## hunts them (else it defends itself or its ground), the seconds its fury lasts yet,
 	## the seconds it leaves the people be after a fight, the seconds of its warning left,
@@ -345,6 +360,29 @@ class Animal:
 	var meal := []
 	## The ripe bed a bird that pecks (its species' `pecks`) comes down on or pecks (a cell), null for none.
 	var bed: Variant = null
+	## On a run (WildlifeRun): the phenomenon that brought it ("" for one that lives here), its way over the ground, the
+	## share of its speed it goes at, whether it waits under a step of the water, whether it stays where the river begins,
+	## whether it goes down the river again, and by which bank it keeps (1 or -1, 0 by none).
+	var run := ""
+	var course := Vector2.ZERO
+	var pace := 1.0
+	var under := false
+	var at_top := false
+	var down := false
+	var bank := 0
+	## A leap out of the water (`hop` is how far into it it is): from where, the way, how far along it, how much higher the
+	## water is there, how high over the line between the two it goes, its seconds, and whether it falls back; the seconds
+	## before it may leap again, or before it goes down from where the river begins.
+	var leap_from := Vector3.ZERO
+	var leap_way := Vector3.ZERO
+	var leap_far := 0.0
+	var leap_rise := 0.0
+	var leap_high := 0.0
+	var leap_time := 0.0
+	var leap_back := false
+	var leap_rest := 0.0
+	## Where it last looked at the water ahead of it.
+	var ahead_from := Vector3.INF
 
 	## Off the ground, out of reach of those that walk.
 	func aloft() -> bool:
@@ -395,8 +433,8 @@ var moved: Array[Animal] = []
 var _turn: Array[Animal] = []
 ## The number the last animal got (Animal.id).
 var _next_id := 0
-## What keeps the animals off now (see _find_fires): [middle, reach in world units,
-## true for a light in a hand], and the seconds until it is looked for again.
+## What keeps the animals off now (see _find_fires): [middle, reach in world units, true for
+## a light in a hand, true for flames on the ground], and the seconds until it is looked for again.
 var _fires: Array = []
 var _fire_timer := 0.0
 ## The scarecrows set down (an item's `scares_birds`), looked for with the fires: [middle, reach in world units].
@@ -605,6 +643,97 @@ func _floor(spec: Dictionary, x: float, z: float) -> float:
 	return _fenced(ground(x, z), x, z)
 
 
+## Where a beast of species `spec` stands at a world point, in world units, 0 or below where it cannot be; far over the
+## ground where a fence is (_fenced): the floor its way is looked for on (WayIn).
+func walked(spec: Dictionary, x: float, z: float) -> float:
+	return _floor(spec, x, z)
+
+
+## As walked, for tame animal `a` come there from height `from` (_floor_for): the floor of its way home (WayHome).
+func stands(a: Animal, x: float, z: float, from: float) -> float:
+	return _floor_for(a, AiRules.SPECIES[a.kind], x, z, from)
+
+
+## The height (world units) animal `a` comes to `to` at, walking there straight over the ground from where it is; 0 when a
+## step, a wall, a fence or water is in the way.
+func walks_to(a: Animal, to: Vector3) -> float:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var n := maxi(1, ceili(Vector2(to.x - a.pos.x, to.z - a.pos.z).length() / (CELL * 0.5)))
+	var y := a.pos.y
+	for i in range(1, n + 1):
+		var at := a.pos.lerp(to, float(i) / n)
+		var on := _floor_for(a, spec, at.x, at.z, y)
+		if on <= 0.0 or absf(on - y) > MAX_STEP:
+			return 0.0
+		y = on
+	return y
+
+
+## As far toward `to` as animal `a` walks straight with room for its body there (has_room): a sheep by a fence does not
+## stand with its head through it. Where it stands when no place on the way has the room. It stops short of a fire
+## burning on the way.
+func roomy(a: Animal, to: Vector3) -> Vector3:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var n := maxi(1, ceili(Vector2(to.x - a.pos.x, to.z - a.pos.z).length() / (CELL * 0.5)))
+	var way: Array[Vector3] = []
+	var y := a.pos.y
+	for i in range(1, n + 1):
+		var at := a.pos.lerp(to, float(i) / n)
+		var on := _floor_for(a, spec, at.x, at.z, y)
+		if on <= 0.0 or absf(on - y) > MAX_STEP or _in_flames(at, a.radius):
+			break
+		y = on
+		way.append(Vector3(at.x, y, at.z))
+	for i in range(way.size() - 1, -1, -1):
+		if has_room(a, way[i]):
+			return way[i]
+	return a.pos
+
+
+## Whether a body of `radius` at `at` stands in a fire that burns on the ground.
+func _in_flames(at: Vector3, radius: float) -> bool:
+	return _fires.any(func(f: Array) -> bool: return f[3] and at.distance_to(f[0]) < radius + CELL)
+
+
+## Whether the body of animal `a` standing at `at` (its feet) has room on all sides, its `radius` round it: no fence, no
+## wall, no edge.
+func has_room(a: Animal, at: Vector3) -> bool:
+	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	# Looked at often enough for a thin fence not to stand between two looks (FENCE_GAP to each side of one).
+	var n := ceili(a.radius / (2.0 * FENCE_GAP * CELL))
+	for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		for i in range(1, n + 1):
+			var off := side * a.radius * i / n
+			var on := _floor_for(a, spec, at.x + off.x, at.z + off.y, at.y)
+			if on <= 0.0 or absf(on - at.y) > MAX_STEP:
+				return false
+	return true
+
+
+## Where animal `a` stands at a world point, in world units, come there from height `from`: as _floor, and for a tame
+## walker also the floor under a roof or a storey over it, on its own level, where it has HEAD_ROOM (a shed, its owner's
+## house); a wild one keeps out.
+func _floor_for(a: Animal, spec: Dictionary, x: float, z: float, from: float) -> float:
+	var y := _floor(spec, x, z)
+	if a.owner < 0 or spec.swims or y - from <= MAX_STEP:
+		return y
+	var under := _under_roof(x, z, from)
+	return y if under <= 0.0 else _fenced(under, x, z)
+
+
+## The floor (world units) of the room under a roof at world point x, z on the level of one standing at height `y`; 0 for
+## none: a wall there, or no HEAD_ROOM.
+func _under_roof(x: float, z: float, y: float) -> float:
+	var h: float = world.ground_height(x / CELL, z / CELL, floori(y / CELL + 0.01))
+	if h <= 0.0 or absf(h * CELL - y) > MAX_STEP:
+		return 0.0
+	for up in HEAD_ROOM:
+		var m: int = world.get_cell(floori(x / CELL), floori(h + 0.01) + up, floori(z / CELL))
+		if m != Mat.AIR and m != Mat.LEAVES:
+			return 0.0
+	return h * CELL
+
+
 ## The floor `y` (world units) at world point x, z, or one far over it where a thing
 ## over a cell and a half high stands there (a fence, a gate shut, a door: Placed, WorldData.blockers),
 ## within FENCE_GAP cells of the point: no step goes up it, so a fence keeps the animals in
@@ -654,14 +783,54 @@ func _near_people(pos: Vector3, away: float) -> bool:
 	return false
 
 
+## How far the wool of animal `a` has grown, 0..1: a wild one has its whole fleece on, a tame one's is as old as its last
+## shearing.
+func wool_of(a: Animal) -> float:
+	if a.owner < 0 or clock == null:
+		return 1.0
+	return clampf((clock.now() - a.shorn_at) / float(AiRules.SPECIES[a.kind].wool_days), 0.0, 1.0)
+
+
+## What the body of animal `a` is on the ground, the data of its drop (WorldData.add_drop): its species, and when not the
+## plain ones its look (`tint`) and that of its wool (`wool`, AiRules.wool_look).
+func body_data(a: Animal) -> Dictionary:
+	var data := {"n": 1, "body": a.kind}
+	if a.tint != 0:
+		data.tint = a.tint
+	var wool := AiRules.wool_look(AiRules.SPECIES[a.kind], wool_of(a))
+	if wool != 0:
+		data.wool = wool
+	return data
+
+
 ## How many looks animals of species `spec` have, numbered from 0 (Animal.tint): its `breeds` (the first the
 ## wild one's), or its `tints`; 1 for one look.
 static func looks(spec: Dictionary) -> int:
 	return maxi(1, maxi(spec.tints.size(), spec.get("breeds", []).size()))
 
 
-## A new animal of `kind` at `pos` of look `tint` (looks; -1: one of its species' `tints` by chance, of its
-## `breeds` the wild one), told by `born`.
+## The look of a wild one of species `spec` that comes at `pos`: one of its `tints` by chance; of its `breeds` the
+## first, or another by the shares its `wild_breeds` say for the land there.
+func _wild_look(spec: Dictionary, pos: Vector3) -> int:
+	if spec.tints.size() > 1:
+		return rng.randi() % spec.tints.size()
+	if spec.wild_breeds.is_empty():
+		return 0
+	var here := ""
+	if gen != null:
+		var b: int = gen.biome_of(floori(pos.x / CELL), floori(pos.z / CELL))
+		here = Biomes.IDS[b] if b != Biomes.NONE else ""
+	var roll := rng.randf()
+	for w: Dictionary in spec.wild_breeds:
+		if w.biome != "" and w.biome != here:
+			continue
+		roll -= w.share
+		if roll < 0.0:
+			return maxi(0, spec.breeds.find(w.breed))
+	return 0
+
+
+## A new animal of `kind` at `pos` of look `tint` (looks; -1: a wild one's, _wild_look), told by `born`.
 func _add(kind: String, pos: Vector3, tint := -1) -> Animal:
 	var a := _new(kind, pos, tint)
 	animals.append(a)
@@ -685,11 +854,7 @@ func _new(kind: String, pos: Vector3, tint: int) -> Animal:
 	a.radius = radius(AiRules.SPECIES[kind])
 	a.health = AiRules.SPECIES[kind].health
 	a.wind = stamina(AiRules.SPECIES[kind])
-	var tints: Array = AiRules.SPECIES[kind].tints
-	if tint >= 0:
-		a.tint = mini(tint, looks(AiRules.SPECIES[kind]) - 1)
-	elif tints.size() > 1:
-		a.tint = rng.randi() % tints.size()
+	a.tint = mini(tint, looks(AiRules.SPECIES[kind]) - 1) if tint >= 0 else _wild_look(AiRules.SPECIES[kind], pos)
 	# Those far away take their steps in different frames.
 	a.away = rng.randf() * FAR_STEP
 	return a
@@ -790,7 +955,7 @@ static func _wester(a: Animal, b: Animal) -> bool:
 ## Looks up the floor of animal `a` at `at` (world units, its height unused) and keeps
 ## it: the level, whether it is water to swim in, and where an ashore swimmer last swam.
 func _look_floor(a: Animal, spec: Dictionary, at: Vector3) -> float:
-	var y := ground(at.x, at.z) if a.over_fences else _floor(spec, at.x, at.z)
+	var y := ground(at.x, at.z) if a.over_fences else _floor_for(a, spec, at.x, at.z, a.pos.y)
 	a.looked = at
 	a.floor_y = y
 	a.floor_wet = spec.swims and (not spec.ashore or water_top(at.x, at.z) > -INF)

@@ -32,6 +32,7 @@
   count: 2
   needs: {tools:waterskin_full: 1}
   any: {cranberries: 3}
+  main: cranberries
   tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire

@@ -23,9 +23,9 @@ that the rules read as is.
   frame up to `CATCH_UP` 1 s is counted whole, the body — in steps of 0.05 s; longer — the rest is lost; the sack of one who
   died in it is looked after at once, `Sacks.fell`; the same seconds are added to `Clock.ran`, the seconds of play the
   world has run in all, with nobody in it too, saved in `sky`: the craft queues of those away and the fires are told
-  the time by it, `AwayWork`) →
+  the time by it, `AwayWork`; the balls roll and are kicked, `Balls.step`) →
   `step_things` (a placed light burns down, the fires, rain catchers and things of snow from their own lists,
-  `Placed.step`, `melt`; the beds and the chests near the players every time, the far ones a share at a time
+  `Placed.step`, `melt`; the sap runs into the cups on the trunks, `Taps.step`; the beds and the chests near the players every time, the far ones a share at a time
   with catch-up, `sweep.gd`, GAME-10; every `SACK_CHECK` 2 s `look_at_sacks`: the deaths' sacks whose day is up are gone, those
   nobody gets to go to dry ground, `sacks.gd`, [character/rules.md](character/rules.md)) → `step_wildlife` (the beasts on the players'
   screens are looked at — `look_from` by `Character.view_right` / `view_half`, a circle `Wildlife.NEAR`
@@ -52,7 +52,7 @@ that the rules read as is.
   ahead before behind, then the rows beside it, one further each time; standing, ring by ring (the map
   shows the land coming in the same order, never from a corner of the square) (before the
   rings, the chunks a client in this process builds next, `wanted`, in its order; with
-  `wanted_only`, set while that client lags, nothing else; of the chunks a chunk needs made first, those
+  `wanted_only`, set while that client lags or, in a browser, still builds what play starts with, nothing else; of the chunks a chunk needs made first, those
   nearest to the player's chunk first, `WorldGen.needed(key, toward)`), — then the
   terrain and trees at the edge, ring by ring from the player, of each the chunks nearest to a point far along its
   way first (`WorldGen.missing(..., toward)`), then `AHEAD` (1) ring more past the zone's edge on the side its
@@ -62,7 +62,7 @@ that the rules read as is.
   the current job (the loading screen, tools); `forget_far(n)` — up to `n` chunks farther than `drop()`
   (`reach()` + 4) from all zones (`WorldGen.forget`, the changed ones stay), the queue is built when a zone
   moves; `gen_us`, `work_us` / `take_work()` by kinds («terrain», «saved», «trees», «shapes»);
-  `stages_left(reach)` — how many stages are still to do (the loading progress).
+  `stages_left(reach)` — how many stages are still to do.
 - `src/shared/game/rules.gd` — the rules of play: `free_build`, `tool_wear`, `instant_craft`, `free_items`;
   `of(dict)`, `to_dict` / `from_dict`. The «Testing» page sets them through `Protocol.CHEATS`
   (`Settings.send_cheats`, `src/server/cheats.gd`), in one's own world as on a server; a server reads them from its config.
@@ -97,7 +97,7 @@ the server inside the game ([network.md](network.md)). The «Testing» page writ
 reads its own part of `world.json`, single player (`save_game.gd`) and the server (`server_store.gd`,
 `server_main.gd`) call it. `to_saved(info, created, played, server)` gives the whole file (the world's seed,
 settings, bundles, numberings, the clock, things, land, plans, tamed animals, boats, ice holes, decay; on a
-server also `SERVER_PARTS`: teams, fights and the start); a caller adds only its own keys (the server's `next_player`,
+server also `SERVER_PARTS`: teams, fights, the journal of who killed whom with the players' numbers in fights, and the start); a caller adds only its own keys (the server's `next_player`,
 both `own`, the number of the one whose world it is).
 `read_clock(clock, meta)` puts the clock back before the session is made (the first chunks show the saved
 season); `from_saved(meta, camp_at, server, own)` puts back the rest in the order the parts need (teams, which single

@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/kapok/bundle.yaml
+"[tools.kapok.bundle]": "Вещи из пуха сейбы"
+
+# content/tools/kapok/data/items.yaml
+"[tools.items.feather_bed]": "Перина"
+"[tools.items.feather_bed.about]": "Толстая стёганая перина, набитая пухом сейбы. Стелется на пол, и спится на ней лучше, чем на деревянной кровати. В чане для краски её можно перекрасить."
+"[tools.items.swim_vest]": "Плавательный жилет"
+"[tools.items.swim_vest.about]": "Набит пухом сейбы, который не тонет. В нём держишься выше на воде, плывёшь почти без усталости и не тонешь, когда силы кончились."
+
+# content/tools/kapok/data/recipes.yaml
+"[tools.recipes.feather_bed]": "Перина"
+"[tools.recipes.pillow_from_kapok]": "Подушка с пухом сейбы"
+"[tools.recipes.swim_vest]": "Плавательный жилет"

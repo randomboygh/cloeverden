@@ -44,7 +44,9 @@ const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
+const Cooking := preload("res://src/client/game/cooking.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
+const BallView := preload("res://src/client/game/ball_view.gd")
 const BedMarks := preload("res://src/client/game/bed_marks.gd")
 const YardMarks := preload("res://src/client/game/yard_marks.gd")
 const RopeModel := preload("res://src/client/view/rope_model.gd")
@@ -217,10 +219,14 @@ var glints
 var ore_sense
 ## The wasps of the nests shaken off trees (WaspSwarms).
 var wasps
-## The wind chimes and the sundials set down (GardenDecor).
+## The wind chimes, the sundials, the banners and the clocks set down (GardenDecor).
 var decor
+## The balls lying about and rolling (BallView).
+var balls
 ## The drops over dry beds and sparkles over ripe ones in the farming mode (BedMarks).
 var bed_marks
+## What cooks at the fires set down, drawn at them (Cooking).
+var cooking
 ## The marks over the player's animals of the yard near them: what they want, an egg laid, a stroke (YardMarks).
 var yard_marks
 
@@ -233,8 +239,15 @@ func _init(g) -> void:
 	ore_sense = OreSense.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
+	balls = BallView.new(g)
+	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
 	yard_marks = YardMarks.new(g)
+
+
+## The ball lying in `cell` was kicked at world point `at` (Protocol.BALL): it rolls (BallView.kicked).
+func ball_kicked(cell: Vector3i, at: Vector3, way: Vector2) -> void:
+	balls.kicked(cell, at, way)
 
 
 ## Draws the things of `placed` (the client's copy, RemotePlaced) as they come and go
@@ -345,6 +358,7 @@ func recontour() -> void:
 			node.mesh = _light_shape(e, int(node.get_meta("turn", 0)))
 	for rec: Dictionary in _fires.values():
 		game.effects.lay_logs(rec)
+	cooking.recontour()
 	if _held_new != null and is_instance_valid(_held_new):
 		_held_new.set_meta("key", "")
 	for key: Vector2i in drop_nodes.keys():
@@ -477,6 +491,7 @@ func _on_added(e: Dictionary, still := false) -> void:
 		if not e.lit:
 			game.effects.put_out(_fires[e.cell])
 		_heat_later()
+		cooking.add(e)
 		if not Placed.is_hearth(e):
 			if not still:
 				_arrive(e, null)
@@ -508,13 +523,16 @@ func _on_added(e: Dictionary, still := false) -> void:
 		_add_vane(e, node)
 	if Hives.is_hive(e):
 		bees.add(e)
-	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e):
+	if Placed.is_chime(e) or Placed.is_sundial(e) or Placed.is_banner(e) or Placed.is_clock(e):
 		decor.add(e, node)
 	if Placed.lets_light(e):
 		game.effects.add_window(e.cell, node, model)
 	if Placed.is_greenhouse(e):
 		_roof_over(e, model.top() / float(CELL_VOXELS))
 	_cut_model(node, e, model)
+	if Placed.is_ball(e) and balls.add(e, node):
+		# It rolled here: it goes on, it does not drop.
+		return
 	if not still:
 		_arrive(e, node)
 
@@ -524,6 +542,12 @@ func _worn_scale(e: Dictionary) -> Vector3:
 	var today: int = game.world.build_day if game.world != null else -1
 	var step := WorldData.wear_step_of(int(e.get("set_day", -1)), today)
 	return (Vector3.ONE + Vector3(0.0, 1 + step, int(e.cell.y) & 7) * WEAR_SCALE) / 16.0
+
+
+## Thing `e` shows on its `node` how old it has grown (_worn_scale). A ball keeps the form BallView gives it.
+func _show_age(e: Dictionary, node: Node3D) -> void:
+	if not Placed.is_ball(e):
+		node.scale = _worn_scale(e)
 
 
 ## The things standing grow a day older as the game day passes, WEAR_LOOKS of them a frame.
@@ -536,7 +560,7 @@ func _follow_days() -> void:
 		var e: Dictionary = _wear_queue.pop_back()
 		var node: Node = _nodes.get(e.cell)
 		if node != null and node.has_meta("cut_model") and node.get_meta("thing", "") == e.item:
-			node.scale = _worn_scale(e)
+			_show_age(e, node)
 
 
 ## Whether thing `e` casts a shadow of the sun. A pole two voxels thin is under a texel of its map: its shadow came
@@ -701,7 +725,7 @@ func _renew(e: Dictionary, till: int) -> bool:
 		var model = _model_of(e, int(e.get("turn", 0)))
 		if not first and node.get_meta("cut_model") == model and node.get_meta("text", "") == e.get("text", "") \
 				and node.get_meta("contour", VoxelContour.on) == VoxelContour.on:
-			node.scale = _worn_scale(e)
+			_show_age(e, node)
 			if e.has("top"):
 				_add_top_lamps(e)
 			return true
@@ -789,27 +813,36 @@ var _held_looks := {}
 
 
 ## What store `e` is drawn with in it (_model): [how much, what]. A nest by the eggs in it: as many as it has models
-## for (`fill_models`), "". A feeder by the first food in it an animal of the yard eats: 1 a little, 2 full, that food.
-## [] for nothing to be seen.
+## for (`fill_models`), "". A haystack, a feeder with such models, by the share of its room filled with feed: the first
+## model for a little, the last for a full one. A feeder without them by the first food in it an animal of the yard eats:
+## 1 a little, 2 full, that food. A cup on a trunk by the whole portions of sap in it, as a nest by its eggs. [] for nothing to
+## be seen.
 static func _held_look(e: Dictionary) -> Array:
+	var forms := int(Items.get_item(e.item).get("fill_models", 0))
+	if Placed.is_cup(e):
+		return [mini(Placed.sap_in(e), forms), ""] if mini(Placed.sap_in(e), forms) > 0 else []
 	if e.get("items") == null:
 		return []
-	var forms := int(Items.get_item(e.item).get("fill_models", 0))
-	if forms <= 0 and not Yard.is_feeder(e):
+	var feeds := Yard.is_feeder(e)
+	if forms <= 0 and not feeds:
 		return []
 	var n := 0
 	var food := ""
+	var filled := 0.0
 	for s in e.items.slots:
 		if s == null:
 			continue
-		if forms > 0:
+		if not feeds:
 			n += Inventory.count_of(s) if AiRules.is_laid(s[0]) else 0
-		elif (food == "" or food == s[0]) and AiRules.is_feed(s[0]):
+		elif (forms > 0 or food == "" or food == s[0]) and AiRules.is_feed(s[0]):
 			food = s[0]
 			n += Inventory.count_of(s)
+			filled += float(Inventory.count_of(s)) / Items.stack_size(s[0])
 	if n <= 0:
 		return []
-	return [mini(n, forms), ""] if forms > 0 else [1 if n <= FEED_LOW else 2, food]
+	if forms > 0:
+		return [mini(n if not feeds else ceili(filled / e.items.slots.size() * forms), forms), ""]
+	return [1 if n <= FEED_LOW else 2, food]
 
 
 ## Listens to what is in store `e` drawn with what it holds, to draw it anew when that is seen to change.
@@ -1024,6 +1057,7 @@ func update() -> void:
 	ore_sense.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	wasps.update()
 	decor.update()
+	balls.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	yard_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
@@ -1077,8 +1111,13 @@ func _water_step(e: Dictionary) -> int:
 	return step
 
 
-## Rain catcher `e` holds more or less water: drawn anew when the step it shows changed.
+## Rain catcher `e` holds more or less water: drawn anew when the step it shows changed; a cup on a trunk with each
+## portion of sap run in or taken.
 func _on_water_changed(e: Dictionary) -> void:
+	if Placed.is_cup(e):
+		if _nodes.has(e.cell):
+			_on_opened(e)
+		return
 	if _nodes.has(e.cell) and _water_steps.get(e.cell, 0) != ceili(Placed.water_share(e) * WATER_STEPS):
 		_on_opened(e)
 
@@ -1187,6 +1226,8 @@ func _on_removed(e: Dictionary) -> void:
 	_vanes.erase(e.cell)
 	bees.remove(e.cell)
 	decor.remove(e.cell)
+	balls.remove(e.cell, e.item)
+	cooking.remove(e.cell)
 	if not game.placed.still:
 		var now := Time.get_ticks_msec()
 		if _gone.size() > 32:
@@ -1360,10 +1401,12 @@ func _light_shape(e: Dictionary, turn: int) -> Mesh:
 
 
 ## Where the model of thing `e` stands: its north-west cell's corner, a light's in the middle
-## of its cell; one hung on a trunk out of its bark (off_of).
+## of its cell; one hung on a trunk out of its bark (off_of); a ball on the ground, which may slope there.
 func _rest(e: Dictionary) -> Vector3:
 	if Placed.is_light(e):
 		return _lamp_rest(e)
+	if Placed.is_ball(e):
+		return game.placed.ball_rest(e.cell) - Vector3(0.5, 0.0, 0.5) * CELL
 	return Vector3(e.cell) * CELL + off_of(e)
 
 
@@ -1434,7 +1477,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	_stop_fall(node)
 	var light := Placed.is_light(e)
 	turn = int(e.get("turn", 0)) if turn < 0 else turn
-	if Placed.rest_of(e.item) == Placed.ON_WALL:
+	if Placed.hangs_back(e.item):
 		# Its back to the wall there, as the server will hang it (Placed.move).
 		turn = game.placed.wall_turn(e.item, corner, turn)
 	if light:
@@ -1449,6 +1492,7 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	# Its flames go with it, as far as it is carried from where it stands.
 	if _fires.has(e.cell):
 		game.effects.shift_fire(_fires[e.cell], node.position - _rest(e))
+		cooking.shift(e.cell, node.position - _rest(e), turn)
 	if _lamps.has(e.cell):
 		game.effects.shift_lamp(_lamps[e.cell], node.position - _rest(e))
 	_shift_top_lamps(e, node.position - _rest(e))
@@ -1558,6 +1602,7 @@ func holding_new() -> bool:
 func settle(e: Dictionary) -> void:
 	if _fires.has(e.cell):
 		game.effects.shift_fire(_fires[e.cell], Vector3.ZERO)
+		cooking.shift(e.cell, Vector3.ZERO, int(e.get("turn", 0)))
 	if _lamps.has(e.cell):
 		game.effects.shift_lamp(_lamps[e.cell], Vector3.ZERO)
 	_shift_top_lamps(e, Vector3.ZERO)
@@ -1677,6 +1722,7 @@ func _on_lit_changed(e: Dictionary) -> void:
 	if e.lit:
 		game.effects.remove_campfire(_fires[e.cell])
 		_add_fire(e)
+		cooking.relit(e.cell)
 	else:
 		game.effects.put_out(_fires[e.cell])
 	_heat_later()
@@ -1691,10 +1737,10 @@ func _on_lit_changed(e: Dictionary) -> void:
 
 ## The flames of fire `e` (Effects.add_campfire): a campfire with its ring of stones, a
 ## fireplace's in the middle of its hearth, low over its floor; a furnace's where its item's
-## `flame` is in its model, turned with it, the light `light_lift` voxels over them.
+## `flame` is in its model, turned with it, the light `light_lift` voxels over them and `light_out` before them.
 func _add_fire(e: Dictionary) -> void:
 	var hearth := Vector3.INF
-	var lift := 0.6
+	var light_off := Vector3(0.0, 0.6, 0.0)
 	var smoke := Vector3.INF
 	if Placed.is_hearth(e):
 		var item := Items.get_item(e.item)
@@ -1703,12 +1749,17 @@ func _add_fire(e: Dictionary) -> void:
 			hearth = Placed.center(e) + Vector3(0.0, 0.15 - 0.5 * CELL, 0.0)
 		else:
 			hearth = _in_model(e, flame)
-			lift = item.get("light_lift", 9.6) / 16.0
+			light_off = _in_model(e, flame + Vector3(0.0, item.get("light_lift", 9.6), item.get("light_out", 0.0))) - hearth
 		var out: Vector3 = item.get("smoke", Vector3.ZERO)
 		if out != Vector3.ZERO:
 			smoke = _in_model(e, out)
-	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, lift, smoke)
+	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, light_off, smoke)
 	game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
+
+
+## The fire drawn at cell `cell` (Effects.add_campfire), empty where there is none.
+func fire_at(cell: Vector3i) -> Dictionary:
+	return _fires.get(cell, {})
 
 
 ## Point `p` of placed thing `e`'s model (voxels from its north-west corner before it is turned) in the world.
@@ -2220,27 +2271,9 @@ func _drop_model(look: String):
 		var heap := "_" + look.get_slice("#", 1) if look.contains("#") else ""
 		var item := Items.get_item(kind)
 		var m := Mat.index(item.get("place", "")) if item.get("model", "") == "" and kind != Items.SACK else -1
-		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(_tile_colour(m)) if m >= 0 else VoxelProps.of_item(item, true, heap))
+		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(PixelTextures.tint(m)) if m >= 0 else VoxelProps.of_item(item, true, heap))
 		_drop_models[look] = model if model != null else _drop_models.get_or_add("", VoxelProps.bundle())
 	return _drop_models[look]
-
-
-## The average colour of material `m`'s tile in the terrain atlas.
-func _tile_colour(m: int) -> Color:
-	var atlas: Texture2D = game.atlas
-	if atlas == null:
-		return Color(0.5, 0.4, 0.3)
-	# Read back from the texture only when the image is not kept (slow in the browser).
-	var img: Image = PixelTextures.atlas_image if PixelTextures.atlas_image != null else atlas.get_image()
-	var tile: int = PixelTextures.TILE
-	var t := m * 3
-	var x0: int = (t % PixelTextures.TILES) * tile
-	var y0: int = floori(t / float(PixelTextures.TILES)) * tile
-	var sum := Color(0, 0, 0, 0)
-	for y in tile:
-		for x in tile:
-			sum += img.get_pixel(x0 + x, y0 + y)
-	return sum / float(tile * tile)
 
 
 ## A thing taken from the ground at `from` flies to the player and is gone.
@@ -2263,6 +2296,7 @@ func fly(kind: String, from: Vector3, _by: Object = null) -> void:
 ## the fires' warmth is drawn again for the roofs (b of Effects.heat_map).
 func on_cell_changed(cell: Vector3i) -> void:
 	WorldActions.bushes_lose_ground(game.world, cell)
+	cooking.on_cell_changed(cell)
 	var reach: int = game.effects.SHELTER_REACH + 2
 	for at: Vector3i in _fires:
 		if cell.y > at.y and absi(cell.x - at.x) <= reach and absi(cell.z - at.z) <= reach:

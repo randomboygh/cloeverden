@@ -7,7 +7,7 @@ Part of [Protocol and server](../network.md). The purpose, the protocol and the 
 client says where its body is and what is in its hands (`input`), the server says what became of the character
 (`you`, `vitals`, `knowledge`, `skills`, `shop`, `say`, `made`, `drops`, `teleport`, `knock`, `push`, `line`,
 `flow` — the river's current under the body), of the things on cells (`props`, `prop`, `prop_gone`, `prop_lit`,
-`prop_fuel`, `chest`), of the clock (`clock`) and of the animals (`animal`, `animal_gone`, `snap`, `step`). The
+`prop_fuel`, `prop_water`, `chest`, `ball`), of the clock (`clock`) and of the animals (`animal`, `animal_gone`, `snap`, `step`). The
 bytes are `var_to_bytes` with no objects. The player's character and workshop live on the server
 (`src/server/player.gd`), the things, the clock and the animals — in the server's session; on the client are
 their copies (`game.character`, `game.workshop`, `game.placed`, `game.clock`, `game.wildlife`), which `Mirror`
@@ -44,7 +44,8 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
 [phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
-[cards.md](../cards.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
+[cards.md](../cards.md); a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
+[crafting/workshop.md](../crafting/workshop.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a
 store in `prop`), and `work_turn` [cell, slot, recipe id]: version 27, [crafting/station-loads.md](../crafting/station-loads.md); who another player is in the dark, `person` [[number, name, what is worn, in my team, looks,
 dyes, why they do not look at the game, since when, the number they were told under till now], …] with no name and a number
 made up for a shape, and where the music of one not seen plays, `music_at` [number, place]: version 20,
@@ -66,7 +67,7 @@ length up to `CHAT_MAX` 160.
 
 - `src/shared/net/protocol.gd` — the protocol version, the kinds of requests with their args (dig, place,
   the action in front, gather, pick up, plant, eat, drop, place/take/put out/destroy a thing, crafting and its
-  queue, repair, dyeing anew at a vat (`REDYE`; a thing set down near it, `REDYE_THING`), move/pour/sort/destroy in the bag and chests, revive), `request`, `reply`, `encode`, `decode`.
+  queue, repair, sharpening with a whetstone, dyeing anew at a vat (`REDYE`; a thing set down near it, `REDYE_THING`), move/pour/sort/destroy in the bag and chests, revive), `request`, `reply`, `encode`, `decode`.
   Loads only `content/`. Through a socket each message is one binary frame; the first request on it is
   `hello` ([protocol version, the version of the shared code `code_version()` — the hash of `src/shared/` and
   `src/server/` that `tools/build_info.py` writes into `build_info.json`, «dev» without it, so builds that differ

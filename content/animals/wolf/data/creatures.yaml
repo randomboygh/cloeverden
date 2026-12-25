@@ -1,7 +1,12 @@
 # The fields are the same as for all creatures (content/core/data/creatures.yaml): who is food or a threat to whom
 # is derived from mass and diet by general rules, not written down. The species' picture —
-# sprites/creatures/<sprite>.png of this bundle, three frames (standing and two steps); biomes — where it lives
-# (soft references to "Biomes"; without them — everywhere); voices (calls, alarm) — its sounds.yaml.
+# sprites/creatures/<sprite>.png of this bundle, drawn by tools/art/animals/write_wolf.py from frames as letters: rows for
+# the side, the front and the back, once for each of the `breeds` in their order; in each the wolf standing, the walk's six
+# frames, the idle's six (one animation: it sniffs at the ground, then looks about), the bite's five (the first also as it
+# warns one off), the howl's six (`call`), asleep (`sit`), the gallop's six, the blow's three, the death's five; killed, it
+# lies on the last till its carcass is taken. Its coats (`breeds`): grey, now and then black or brown, in the tundra white
+# (`wild_breeds`: the share of each, the land it is met on). Biomes — where it lives (soft references to "Biomes"; without
+# them — everywhere); voices (calls, alarm) — its sounds.yaml.
 # Fears people, but a hungry pack, stronger than a human (wounded, unarmed, in winter), hunts him (bite).
 - id: wolf
   title: "[animals.creatures.wolf]"
@@ -15,15 +20,32 @@
   count: 4
   brood: 2
   sprite: wolf
-  frames: 10
-  walk: 4
-  attack: 3
+  frames: 39
+  walk: 6
+  attack: 5
+  call: 6
+  sit: 1
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
   views: 3
+  breeds: [grey, black, brown, white]
+  wild_breeds:
+    - {breed: white, biome: biomes:tundra}
+    - {breed: black, share: 0.1}
+    - {breed: brown, share: 0.1}
   flock: [2, 3]
   biomes: [biomes:taiga, biomes:forest, biomes:tundra]
   calls: wolf_howl
   alarm: wolf_growl
   health: 22
   coat: fur
+  # Comes by night, seldom, for a sheep or a lamb asleep in the open, never for a hen; a fence stops it, it gets in only by
+  # a gap or an open gate (Yard).
+  raids: true
+  raid_days: 4
+  raid_least: 5
+  raid_fenced: true
   carcass: carcass
   bite: 7

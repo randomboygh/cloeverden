@@ -74,6 +74,8 @@ func _ready() -> void:
 		game.trade.changed.connect(_on_trade)
 	if game.duel != null:
 		game.duel.changed.connect(_on_duel)
+	if game.get("hidden") != null:
+		game.hidden.changed.connect(_on_hidden)
 
 
 ## Where the setting puts the list (one of PLACES).
@@ -113,15 +115,31 @@ func saw() -> void:
 func waiting() -> Array:
 	var out := []
 	if game.team != null:
-		for e: Array in game.team.invites:
+		for e: Array in _seen(game.team.invites):
 			out.append(["team", e[0], str(e[1])])
 	if game.trade != null:
-		for e: Array in game.trade.asks:
+		for e: Array in _seen(game.trade.asks):
 			out.append(["trade", e[0], str(e[1])])
 	if game.duel != null:
-		for e: Array in game.duel.asks:
+		for e: Array in _seen(game.duel.asks):
 			out.append(["duel", e[0], str(e[1])])
 	return out
+
+
+## The asks of `list` ([[id, name]…]) but those of the players hidden (Hidden).
+func _seen(list: Array) -> Array:
+	var hidden = game.get("hidden")
+	return hidden.seen_of(list) if hidden != null else list
+
+
+## A player was hidden (their asks go) or shown again (those the server still holds come back).
+func _on_hidden(_id: int) -> void:
+	if game.team != null:
+		_on_team()
+	if game.trade != null:
+		_on_trade()
+	if game.duel != null:
+		_on_duel()
 
 
 ## A card for ask `kind` (one of KINDS) from player `id` named `who`, with its answers; a challenge to a
@@ -171,11 +189,11 @@ func answer(yes: bool, kind: String, id: int) -> void:
 
 
 func _on_team() -> void:
-	_sync("team", game.team.invites, INVITE_TIME)
+	_sync("team", _seen(game.team.invites), INVITE_TIME)
 
 
 func _on_trade() -> void:
-	_sync("trade", game.trade.asks, TRADE_TIME)
+	_sync("trade", _seen(game.trade.asks), TRADE_TIME)
 
 
 ## A duel begun has the whole screen: the cards over it step aside, the asks wait in the tab.
@@ -185,7 +203,7 @@ func _on_duel() -> void:
 			if not _asks[key].offer:
 				_missed[key] = true
 			_drop(key)
-	_sync("duel", game.duel.asks, DUEL_TIME)
+	_sync("duel", _seen(game.duel.asks), DUEL_TIME)
 
 
 func _fighting() -> bool:

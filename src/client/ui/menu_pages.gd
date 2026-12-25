@@ -48,11 +48,10 @@ signal closed
 ## the restart that loads another world): "single" (the page «Одиночная игра»),
 ## "worlds" (the list of worlds), "multi" (the page «Мультиплеер»), "" (the first page).
 static var back_to := ""
-## The button pressed in the menu's own scene (start.gd) that needs the rest of the game: [its page, its name], for Main's
-## menu to go on from (press_asked); [] for none, or for the world itself.
-static var asked := []
-## This menu is in its own scene, the rest of the game not loaded yet: its buttons but those of the pages ask for it.
+## This menu is in its own scene (start.gd), the rest of the game not there yet: what needs it waits for Main (go_over).
 var alone := false
+## The button of this page that waits so, "" for none, or for the world itself.
+var asked := ""
 ## What each button does, by name.
 var _actions := {}
 ## True while the menu or the loading screen takes the screen (the landscape may still
@@ -274,7 +273,7 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_actions[key] = action
 	if action.is_valid():
-		b.pressed.connect(_ask_for.bind(key) if alone and not (key in ON_ITS_OWN or action == _host_elsewhere) else action)
+		b.pressed.connect(_press.bind(key))
 		b.mouse_entered.connect(func() -> void: _set_focus(_order.find(key)))
 		_order.append(key)
 	else:
@@ -305,12 +304,14 @@ func _update_dot() -> void:
 
 
 ## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on
-## the way to «Новая игра» and, where a server can be made, on the way to its window (NewsMarks); «Редакторы» lit itself.
+## the way to «Новая игра» and, where a server can be made, on the way to its window, with what it has only while the
+## server runs («running/…») then (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
 	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new"}
 	if host_here:
-		ways.merge({"multi": "host", "host": "host"})
+		var host := "host|running" if game.link.hosted != null else "host"
+		ways.merge({"multi": host, "host": host})
 	for k: String in ways:
 		var b: Button = buttons.get(k)
 		if b != null and is_instance_valid(b):
@@ -323,29 +324,39 @@ func _exit_tree() -> void:
 	NewsMarks.in_world = true
 
 
-## The button `key` of this page needs more than the menu's own scene has: the rest of the game is loaded behind the
-## loading screen, then Main's menu does what the button does (press_asked).
-func _ask_for(key: String) -> void:
-	asked = [page_now, key]
-	_show_loading(true)
-	game.begin_world()
+## Button `key` of this page is pressed. In the menu's own scene what needs more than it has waits behind the loading
+## screen until the rest of the game is there.
+func _press(key: String) -> void:
+	if alone and not (key in ON_ITS_OWN or _actions[key] == _host_elsewhere):
+		asked = key
+		_show_loading(true)
+		game.begin_world()
+	else:
+		_actions[key].call()
 
 
-## Main's menu goes on from the one in its own scene: does what the button pressed there does.
-func press_asked() -> void:
-	var at := asked
-	asked = []
-	handed = {}
+## Main has this menu from here on, as it stands (Main.take_over): what waited for it goes on, a world or a button.
+func go_over(main) -> void:
+	game = main
+	hud = main.hud
+	alone = false
+	# Said by _exit_tree on the way.
+	NewsMarks.in_world = false
+	if not loading:
+		return
+	if asked == "":
+		play(back_to)
+		return
+	var action: Callable = _actions[asked]
+	asked = ""
 	LoadTrace.finish()
-	fill_page(at[0])
-	var action: Callable = _actions.get(at[1], Callable())
-	if action.is_valid():
-		action.call()
+	_show_loading(false)
+	action.call()
 
 
 ## The loading asked for in the menu's own scene was left: its page is back.
 func back_from_loading() -> void:
-	asked = []
+	asked = ""
 	_want_play = false
 	_show_loading(false)
 	fill_page(page_now)
@@ -430,7 +441,7 @@ func play(from := "single") -> void:
 		load(CONTINUE_AS).ask(self, two, from)
 		return
 	back_to = from
-	asked = []
+	asked = ""
 	_want_play = true
 	_show_loading(true)
 	game.begin_world()
@@ -443,14 +454,13 @@ func _show_loading(on: bool) -> void:
 		_part_at.clear()
 		_anew = StartTimes.shaders_anew()
 		# The menu's own scene loads the rest of the scripts first: for a window asked for there is nothing more.
-		var parts: Array = PARTS.slice(1) if not alone else (PARTS if asked.is_empty() else ["rest"])
+		var parts: Array = PARTS.slice(1) if not alone else (PARTS if asked == "" else ["rest"])
 		_shares = StartTimes.part_shares(parts, _anew)
 		_progress = 0.0
 		_phase_shown = ""
 		_tip_clock = 0.0
 		_tip.text = ""
 		_tips_left.clear()
-		_take_over()
 		if setup_screen != null:
 			setup_screen.queue_free()
 			setup_screen = null
@@ -703,7 +713,7 @@ func _fit() -> void:
 	_fit_wide = _column.get_combined_minimum_size().x
 	if loading:
 		# No world behind it, no map (a window asked for in the menu's own scene).
-		for side: int in MAP_SIZES if asked.is_empty() else [0]:
+		for side: int in MAP_SIZES if asked == "" else [0]:
 			_set_map_side(side)
 			_loading.reset_size()
 			if _loading.get_combined_minimum_size().y <= size.y - 2 * MARGIN:

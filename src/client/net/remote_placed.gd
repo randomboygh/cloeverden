@@ -71,7 +71,7 @@ func _fill(e: Dictionary, d: Dictionary) -> void:
 	for k: String in now:
 		if not e.has(k) or e[k] != now[k]:
 			differs.append(k)
-	for k: String in ["by", "mark", "wreath", "cut", "set_day"]:
+	for k: String in ["by", "mark", "quality", "wreath", "cut", "set_day"]:
 		if e.has(k) and not now.has(k):
 			differs.append(k)
 	if differs.is_empty():
@@ -145,11 +145,11 @@ func take_melt(cell: Vector3i, melt: float) -> void:
 		melt_changed.emit(e)
 
 
-## The rain catcher at `cell` holds `water`.
+## The rain catcher at `cell` holds `water`; a cup on a trunk so many portions of sap.
 func take_water(cell: Vector3i, water: float) -> void:
 	var e := at(cell)
-	if not e.is_empty() and e.has("water"):
-		e.water = water
+	if not e.is_empty() and (e.has("water") or is_cup(e)):
+		e["sap" if is_cup(e) else "water"] = water
 		water_changed.emit(e)
 
 

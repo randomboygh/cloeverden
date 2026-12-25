@@ -36,6 +36,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 
 const CELL := WorldData.CELL
 ## Seconds behind the server's snapshots the figures are drawn.
@@ -70,8 +71,8 @@ const STEP_LATELY := 0.25
 const FASTEST := 6.0
 ## UI pixels between the clock and the time under a name (Presence).
 const CLOCK_GAP := 2.0
-## Between the shield and the name after it (Protocol.SAFE).
-const SHIELD_GAP := 2.0
+## Between the marks before a name (the shield, Protocol.SAFE; the sign of a hidden player, Hidden) and the name.
+const MARK_GAP := 2.0
 ## Seconds a line said shows over the head, and how wide its balloon wraps (UI px).
 const SAY_TIME := 6.0
 const SAY_WIDTH := 150
@@ -79,6 +80,8 @@ const SAY_WIDTH := 150
 ## dark panels of the notices and the signs, drawn in whole pixels as they are
 ## (UiStyle.balloon).
 const BALLOON := Color("#f3e7cc")
+## The name of one the player hid.
+const HUSHED := Color("#b4b0a8")
 const BALLOON_INK := Color("#2a1d12")
 ## How many of the others' lights in hand light the world at once, the nearest the
 ## player's: each is one more omni light on the meshes round it (at most 32 in all).
@@ -111,6 +114,7 @@ var perf
 ## "told": why they do not look at the game and since when, as last told,
 ## "mate": of the player's own team, "safe": nobody may hit them now (Protocol.SAFE), told by "shield" before the name and
 ## by "contour", the blue line round the figure (null while there is none),
+## "hushed": the player hid them (Hidden), told by a paler name and "hush", the sign before it,
 ## "known": the player knows their name now (not a shape in the dark),
 ## "behind": how many looks in a row found something hiding them, "look_at": the second of the next one,
 ## "name": how much of the name shows, 0..1}
@@ -232,6 +236,7 @@ static func _free(one: Dictionary) -> void:
 	one.time.queue_free()
 	one.clock.queue_free()
 	one.shield.queue_free()
+	one.hush.queue_free()
 	one.line.queue_free()
 	for flame: CPUParticles3D in one.flames:
 		flame.queue_free()
@@ -343,12 +348,18 @@ func _make(at: Vector3) -> Dictionary:
 	shield.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shield.visible = false
 	_layer_made().add_child(shield)
+	# So is a crossed-out line of chat: the player hid them.
+	var hush := TextureRect.new()
+	hush.texture = UiStyle.outlined(UiStyle.icon("hidden"))
+	hush.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hush.visible = false
+	_layer_made().add_child(hush)
 	var out := _make_line()
-	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "shield": shield, "minutes": -1, "head": at,
+	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "shield": shield, "hush": hush, "minutes": -1, "head": at,
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
 		"flames": [], "flicker": 1.0, "print_at": at, "left": false,
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL)), "born": -INF, "gone": INF, "told": ["", 0.0],
-		"mate": false, "safe": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0})
+		"mate": false, "safe": false, "hushed": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0})
 	return out
 
 
@@ -429,12 +440,13 @@ func _place_label(one: Dictionary, at: Vector2, now: float, passed: float) -> vo
 	var share := float(one.name) * _shown(one, now)
 	var label: Label = one.label
 	label.visible = share > 0.0
-	var ink := Color(UiStyle.TEAM if one.mate else Color.WHITE, share)
-	for part: CanvasItem in [label, one.time, one.clock, one.shield, one.line]:
+	var ink := Color(UiStyle.TEAM if one.mate else (HUSHED if one.hushed else Color.WHITE), share)
+	for part: CanvasItem in [label, one.time, one.clock, one.shield, one.hush, one.line]:
 		var tint := ink if part == label else Color(1.0, 1.0, 1.0, share)
 		if part.modulate != tint:
 			part.modulate = tint
 	one.shield.visible = one.safe and share > 0.0
+	one.hush.visible = one.hushed and share > 0.0
 	if share <= 0.0:
 		one.time.visible = false
 		one.clock.visible = false
@@ -452,13 +464,18 @@ func _place_label(one: Dictionary, at: Vector2, now: float, passed: float) -> vo
 		time.position = (at - Vector2(wide * 0.5 - clock.size.x - CLOCK_GAP, time.size.y)).floor()
 		clock.position = Vector2(floorf(at.x - wide * 0.5), floorf(at.y - time.size.y * 0.5 - clock.size.y * 0.5))
 		label.position.y -= time.size.y
-	if one.safe:
-		# The shield and the name in a row, its middle over the head.
-		var shield: TextureRect = one.shield
-		shield.reset_size()
-		label.position.x += floorf((shield.size.x + SHIELD_GAP) * 0.5)
-		shield.position = Vector2(label.position.x - SHIELD_GAP - shield.size.x,
-			floorf(label.position.y + (label.size.y - shield.size.y) * 0.5))
+	# The marks and the name in a row, its middle over the head.
+	var left := 0.0
+	for mark: TextureRect in [one.shield, one.hush]:
+		if mark.visible:
+			mark.reset_size()
+			label.position.x += floorf((mark.size.x + MARK_GAP) * 0.5)
+			left += mark.size.x + MARK_GAP
+	left = label.position.x - left
+	for mark: TextureRect in [one.shield, one.hush]:
+		if mark.visible:
+			mark.position = Vector2(left, floorf(label.position.y + (label.size.y - mark.size.y) * 0.5))
+			left += mark.size.x + MARK_GAP
 	_place_line(one, at.x, label.position.y, now)
 
 
@@ -591,8 +608,18 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.riding = str(e[16]) if e.size() > 16 and e[16] is String else ""
 	f.rowing = f.riding != "" and game.boats.rower_at(at)
 	f.row_phase = game.boats.phase_at(at) if f.rowing else 0.0
-	# The gesture they make, its icon over them, heard as it begins (a whistle).
+	# The gesture they make, its icon over them, heard as it begins (a whistle); one the player hid makes none at them, and
+	# what they said goes.
 	var made: String = e[17] if e.size() > 17 and e[17] is String else ""
+	var hidden = game.get("hidden")
+	one.hushed = hidden != null and hidden.has(e[0])
+	if one.hushed:
+		made = hidden.gesture(e[0], made)
+		one.until = 0.0
+	if made == Gestures.THINK.name:
+		# Their walk by itself looks for its way: a cloud over the name, nothing of the body's.
+		f.think(game.clock.daylight())
+		made = ""
 	if made != f.gesture and game.sound != null:
 		game.sound.gesture(made, at)
 	f.set_gesture(made)
@@ -613,6 +640,9 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 			# Their hands at a tree's trunk: it sways and drops what it had (backlog 2г.2).
 			if str(e[9]) == "reach" and e[12] is Vector3 and game.effects != null and game.effects.trees != null:
 				game.effects.tree_shaken(e[12], float(e[10]) * TreeHits.STRIKE, at)
+			# Their leister coming down on the water.
+			if str(e[9]) == "thrust" and e[12] is Vector3 and game.effects != null:
+				game.effects.thrust(e[12], float(e[10]) * TreeHits.STRIKE)
 			# Their blow at an animal: it flinches as the weapon meets it.
 			if e[12] is Vector3 and game.creatures != null:
 				game.creatures.struck_at(e[12], float(e[10]) * TreeHits.STRIKE, at)
@@ -628,11 +658,15 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	elif dir.length() < 0.1:
 		f.facing = SpriteSheet.direction_of(Vector2(e[3]))
 	f.animate(dir.limit_length(1.0), dir.length(), delta)
+	var head := Body.HEIGHT * CELL + NAME_OVER
+	# The name, a line higher over the time away.
+	var lines := 2 if one.time.visible else 1
+	f.name_top = head + PixelView.height_drawn(float(NAME_SIZE * lines) / PixelView.PIXELS_PER_UNIT) if one.known else 0.0
 	f.place_sprite()
 	_draw_contour(one, now)
 	if one.gone == INF:
 		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "")
-	one.head = at + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
+	one.head = at + Vector3(0.0, head, 0.0)
 
 
 ## Keeps the blue line round the figure of `one` while nobody may hit them.

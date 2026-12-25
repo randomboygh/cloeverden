@@ -186,6 +186,11 @@ func play(id: String, pos := Vector3.INF, volume := 1.0, pitch := 1.0, bus := "S
 	return {"variant": variant, "pitch": p_scale, "from": from}
 
 
+## How many seconds sound `id` sounds as `play` just answered (`played`), 0 when it did not.
+func lasts(id: String, played: Dictionary) -> float:
+	return 0.0 if played.is_empty() else (streams(id)[played.variant].get_length() - played.from) / played.pitch
+
+
 ## A voice of `pool` that is not playing, or the one that has played longest.
 static func free_voice(pool: Array) -> Variant:
 	var best: Variant = pool[0]
@@ -201,8 +206,10 @@ static func free_voice(pool: Array) -> Variant:
 
 
 func _on_node_added(node: Node) -> void:
-	# A button moved to another parent enters the tree again: connect it once.
-	if node is BaseButton and not node is TouchButton and not node.pressed.is_connected(_on_button):
+	# A button moved to another parent enters the tree again: connect it once. Only a button of this scene: Main is made
+	# beside the main menu's own (rest.gd), each has its sound.
+	if node is BaseButton and not node is TouchButton and get_parent().is_ancestor_of(node) \
+			and not node.pressed.is_connected(_on_button):
 		node.pressed.connect(_on_button.bind(node))
 
 

@@ -230,11 +230,12 @@ static func group_title(g: String) -> String:
 
 ## Whether item `id` is a station: set down in the world (a `prop`), storing nothing (but
 ## what is laid into it to be made by itself, `alone`), claiming no land, no bed
-## (`bedding`, slept in), no stairs (`steps`), door, window, fence or ladder.
+## (`bedding`, slept in), no stairs (`steps`), door, window, fence or ladder, no cup on a
+## trunk (`taps`) and no `ball`.
 static func is_station(id: String) -> bool:
 	var item := get_item(id)
 	return item.get("prop", "none") != "none" and (item.get("storage", 0) == 0 or alone(id) > 0.0) \
-		and not item.get("claims", false) \
+		and not item.get("claims", false) and int(item.get("taps", 0)) == 0 and item.get("ball", 0.0) <= 0.0 \
 		and item.get("bedding", 1.0) <= 1.0 and not item.get("steps", false) \
 		and not item.get("door", false) and not item.get("window", false) and not item.get("furniture", false) \
 		and not item.get("fence", false) and not item.get("ladder", false)
@@ -245,6 +246,16 @@ static func is_station(id: String) -> bool:
 ## worked at by the one making, standing by it.
 static func alone(id: String) -> float:
 	return float(get_item(id).get("alone", 0.0)) if int(get_item(id).get("storage", 0)) > 0 else 0.0
+
+
+## The most `alone` of a quick station.
+const QUICK := 3.0
+
+
+## Whether station `id` works by itself quickly (`alone` QUICK at most): what is laid into a campfire or a fireplace is
+## done while one waits by it, so it goes on each second and its time is told in seconds of play, not in game hours.
+static func quick(id: String) -> bool:
+	return alone(id) > 0.0 and alone(id) <= QUICK
 
 
 ## The fields of an item that make a thing that stores more than a chest: a station that works by itself
@@ -676,8 +687,8 @@ static func check() -> PackedStringArray:
 				out.append("items: `%s`.serves: `%s` is no other station" % [id, s])
 		if item.bag_slots > 0 and item.wear_on != "back":
 			out.append("items: `%s`.bag_slots: only a bag worn on the back (`wear_on: back`) has slots" % id)
-		if item.warmth > 0.0 and not item.wear_on in ["head", "body", "legs", "feet"]:
-			out.append("items: `%s`.warmth: only clothes (`wear_on` head, body, legs, feet) warm" % id)
+		if item.warmth > 0.0 and not item.wear_on in ["head", "neck", "body", "legs", "feet"]:
+			out.append("items: `%s`.warmth: only clothes (`wear_on` head, neck, body, legs, feet) warm" % id)
 		if item.alone > 0.0 and item.storage <= 0:
 			out.append("items: `%s`.alone: a station that works by itself keeps what it makes in its `storage`" % id)
 		if item.hot_fuel and not item.fire:

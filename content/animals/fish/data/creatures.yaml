@@ -164,3 +164,135 @@
   bites: [dawn, dusk]
   seasons: [summer]
   biomes: [biomes:birch_grove, biomes:floodplain, biomes:forest, biomes:forest_steppe, biomes:maple_wood, biomes:meadow, biomes:peat_bog, biomes:swamp]
+# The salmon of the run (phenomena.yaml, `runs`), each in the rivers of its own lands (biomes): the sockeye in the mountains,
+# the Atlantic salmon in the taiga and the pines, the pink one in the tundra, the bogs and the birch groves (rivers hardly run
+# through the tundra: alone it would leave the pink one a five-hundredth of them). They come up the river with the run and are
+# beside the numbers of the land (count 0). They bite at any hour, `eager` times oftener than others, and a leister takes them
+# in shallow water and in a leap nearly twice as surely as other fish (speared: 0.75, 0.4 for one that names none); leap — the
+# frames of it. The male in his spawning dress is one for a trophy board, the female is full of roe.
+- id: spawning_sockeye
+  title: "[animals.creatures.spawning_sockeye]"
+  mass: 2.4
+  diet: [plants]
+  speed: 3.5
+  sight: 5
+  human_wariness: 0.2
+  fire_wariness: 0.0
+  active: any
+  count: 0
+  sprite: spawning_sockeye
+  frames: 8
+  walk: 4
+  leap: 3
+  views: 3
+  swims: true
+  catch: spawning_sockeye
+  eager: 2.0
+  speared: 0.75
+  seasons: [autumn]
+  biomes: [biomes:alpine_meadow, biomes:glacier, biomes:plateau, biomes:rock]
+- id: roe_sockeye
+  title: "[animals.creatures.roe_sockeye]"
+  mass: 2.0
+  diet: [plants]
+  speed: 3.5
+  sight: 5
+  human_wariness: 0.2
+  fire_wariness: 0.0
+  active: any
+  count: 0
+  sprite: roe_sockeye
+  frames: 8
+  walk: 4
+  leap: 3
+  views: 3
+  swims: true
+  catch: roe_sockeye
+  eager: 2.0
+  speared: 0.75
+  seasons: [autumn]
+  biomes: [biomes:alpine_meadow, biomes:glacier, biomes:plateau, biomes:rock]
+- id: spawning_atlantic
+  title: "[animals.creatures.spawning_atlantic]"
+  mass: 3.4
+  diet: [plants]
+  speed: 3.5
+  sight: 5
+  human_wariness: 0.2
+  fire_wariness: 0.0
+  active: any
+  count: 0
+  sprite: spawning_atlantic
+  frames: 8
+  walk: 4
+  leap: 3
+  views: 3
+  swims: true
+  catch: spawning_atlantic
+  eager: 2.0
+  speared: 0.75
+  seasons: [autumn]
+  biomes: [biomes:pine_wood, biomes:taiga]
+- id: roe_atlantic
+  title: "[animals.creatures.roe_atlantic]"
+  mass: 2.8
+  diet: [plants]
+  speed: 3.5
+  sight: 5
+  human_wariness: 0.2
+  fire_wariness: 0.0
+  active: any
+  count: 0
+  sprite: roe_atlantic
+  frames: 8
+  walk: 4
+  leap: 3
+  views: 3
+  swims: true
+  catch: roe_atlantic
+  eager: 2.0
+  speared: 0.75
+  seasons: [autumn]
+  biomes: [biomes:pine_wood, biomes:taiga]
+- id: spawning_pink
+  title: "[animals.creatures.spawning_pink]"
+  mass: 2.0
+  diet: [plants]
+  speed: 3.5
+  sight: 5
+  human_wariness: 0.2
+  fire_wariness: 0.0
+  active: any
+  count: 0
+  sprite: spawning_pink
+  frames: 8
+  walk: 4
+  leap: 3
+  views: 3
+  swims: true
+  catch: spawning_pink
+  eager: 2.0
+  speared: 0.75
+  seasons: [autumn]
+  biomes: [biomes:birch_grove, biomes:ice_waste, biomes:peat_bog, biomes:stony_tundra, biomes:tundra]
+- id: roe_pink
+  title: "[animals.creatures.roe_pink]"
+  mass: 1.7
+  diet: [plants]
+  speed: 3.5
+  sight: 5
+  human_wariness: 0.2
+  fire_wariness: 0.0
+  active: any
+  count: 0
+  sprite: roe_pink
+  frames: 8
+  walk: 4
+  leap: 3
+  views: 3
+  swims: true
+  catch: roe_pink
+  eager: 2.0
+  speared: 0.75
+  seasons: [autumn]
+  biomes: [biomes:birch_grove, biomes:ice_waste, biomes:peat_bog, biomes:stony_tundra, biomes:tundra]

@@ -1,0 +1,36 @@
+# Recipes of the "Gem jewellery" bundle: turquoise bored with a knife and strung on a cord by hand; the other gems set in
+# silver or gold on the anvil, from the Smithing levels of the older jewellery on (tools/precious).
+- id: turquoise_beads
+  title: "[tools.recipes.turquoise_beads]"
+  makes: turquoise_beads
+  needs: {resources:turquoise: 2, materials:cord: 1}
+  tools: [knife]
+  time: 6
+- id: amethyst_pendant
+  title: "[tools.recipes.amethyst_pendant]"
+  makes: amethyst_pendant
+  level: 8
+  needs: {resources:amethyst: 1, materials:silver_bar: 1, materials:cord: 1}
+  at: anvil
+  time: 8
+- id: topaz_bracelet
+  title: "[tools.recipes.topaz_bracelet]"
+  makes: topaz_bracelet
+  level: 9
+  needs: {resources:topaz: 1, materials:gold_bar: 1}
+  at: anvil
+  time: 8
+- id: emerald_ring
+  title: "[tools.recipes.emerald_ring]"
+  makes: emerald_ring
+  level: 9
+  needs: {resources:emerald: 1, materials:gold_bar: 1}
+  at: anvil
+  time: 8
+- id: ruby_diadem
+  title: "[tools.recipes.ruby_diadem]"
+  makes: ruby_diadem
+  level: 10
+  needs: {resources:ruby: 2, materials:gold_bar: 2}
+  at: anvil
+  time: 10

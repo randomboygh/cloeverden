@@ -6,7 +6,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   seeds lie along the line of the fall (`Felling.fell`, called by `chop`), and of a fruit tree some of the ripe
   fruit it still had (`FRUIT_FALLS`). A piece of wood lying in the woods
   (`Growth.piece_look`) is chopped up in half its species' blows: its log cell goes, the logs and twigs its kind
-  gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`).
+  gives (TreeLooks `pieces`: `logs`, `twigs`) lie along it (`Felling.cut_piece`). A species with `hardness` (mahogany 5)
+  falls only to an axe of that power (`Tools.can_fell`, `ActionsGather.too_hard`): a weaker blow says the least axe that
+  does, `[needs_this_or_better]`, the pointer `[too_hard_n2]`; its young trees fall to any.
 - `src/shared/game/finds.gd` — what is found now and then, without the long unlucky runs (decision 240): for each such
   thing the character remembers how much is left until the next one, in averages (`Character.finds`, `Finds.left`). A
   try takes its chance off the number; at zero the thing is found and a new number from 0 to `MOST` (2) is drawn. So the
@@ -36,6 +38,20 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   obsidian a steel pickaxe, in the walls of a lava cave too; a mammoth's tusks and soapstone an iron pickaxe (the tusk in
   a glacier's ice a steel one: the ice's `finds`, `found_power`), golden root an iron shovel. Tests: `volcanic_test.gd`,
   `northern_test.gd`.
+- What the gem caves give (backlog 2х item 4; which cave lies where:
+  [world-generation.md](../world-generation.md)): the druses on their floors, broken with an iron pickaxe, the ruby's
+  with a steel one (the materials' `hardness` 5 and 6), each a stone that is set down again as a glowing druse. The
+  stones and their caves are in bundles older worlds have (`content/resources/caves/`, `content/biomes/crystal_cave/`), what
+  is made of them, ornaments alone, in `content/tools/gems/`: each glows faintly round the one wearing it in its stone's
+  colour, as the crystal pendant does (`worn_light`, `cold_light`). Tests: `gem_caves_test.gd`.
+- What the jungle gives (backlog 2х item 3; the trees in "Plants" `ceiba/`, the cocoa in `banana/`, bundles older worlds have, so
+  they grow there in the land not walked yet; what is made of it in `content/plants/cocoa/`, `content/tools/rubber/`, `content/tools/kapok/`,
+  `content/tools/mahogany/`): cocoa pods off a bush with a trunk (`Bushes`, ripe in summer and autumn, dug up with a shovel to plant at home),
+  kapok shelled out of the ceiba's pods, mahogany's own logs, and the sap of a hevea. `src/shared/game/taps.gd` — a cup (an
+  item's `taps`) hung on the trunk of a grown tree whose species has `sap`, one a tree, by who has a knife: `tap_days` of the
+  game fill it, near or far (the clock's days, looked at every `EVERY` 2 s), a tap takes the whole portions out
+  (`Placed.take_sap`, the request `prop_pluck`, the land's right «harvest»), the tree is not hurt; the cup of a tree felled or
+  walled in falls to the ground. How it hangs: [crafting/placed.md](../crafting/placed.md). Tests: `jungle_test.gd`.
 - `src/shared/game/world_actions.gd` — the rules of the hands: `dig` / `dig_at`, `place_at` / `can_place`,
   `chop`, `fell`, `mow` / `mow_swing`, `act_in_front`, `place_in_front`, `swing_air`, gathering from bushes
   and trees (bare hands shake a tree, backlog 2г.2: its species' `shake` [least, most] things fall off the
@@ -191,11 +207,15 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`net_swing`, a swing's stamina, `NET_LEARN` of its time to Hunting): the nearest creature within `NET_REACH`
   in a cone in front (`_netted`) that some item with `insect` is caught off (`insect_of`, its `insect_tint`) goes
   into the bag as that item and leaves the world (`Wildlife.take`) not at the swing's start but as the net reaches it,
-  `NET_REACHES` (half) of the swing later (`step_nets`, a session step; the bag is checked then); with none, a sweep over what is in front
+  `NET_REACHES` (half) of the swing later (`step_nets`, stepped with the animals; the bag is checked then); with none, a sweep over what is in front
   (`_sweep_place`: open water within `DRINK_REACH`, else a flower, else tall grass) rolls each insect living there
   (`insect_in`) in its `insect_seasons` and `insect_time` (day: daylight over `DAY_LIGHT`) by its
   `insect_chance`. An insect held lets go at the action button (`let_go`): one caught off a creature flies off as
   a wild one of its tint (`Wildlife.release`, no owner). Pinning them in a case is `Placed.tap_pin`; hanging a trophy fish on a trophy board, `Placed.tap_trophy`)
+  ← `actions_leister.gd` (a fish spear, late game, item 6 of 2х, bundle `tools/leister`: with a tool of class `leister` in the hand the
+  action button, or a tap on the water (`dig_at`), thrusts it at a fish in the shallows or in a leap (`thrust`), taken as its points
+  come down, `step_thrusts`; the client outlines the fish it would go for, `src/client/input/fish_aim.gd`; the rules
+  are in [wildlife/rules.md](../wildlife/rules.md) «A leister»)
   ← `actions_boat.gd` (a raft and a boat, decision 178, answer 4Б: an item with `vessel` in the hand, with the
   action button facing open water (`launch_spot`: the first half-cell spot ahead within `LAUNCH_REACH` past the
   hull's half length where the whole hull (the item's `hull`, `Vessels.hull_of`, pointing the way the player faces) is on water of one level, found just under the surface so the sea's water, flush with its cell's top, counts too, the surface no farther than `LAUNCH_DROP` from the feet) is put on

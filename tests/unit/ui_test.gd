@@ -16,6 +16,8 @@ const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const FactChips := preload("res://src/client/ui/fact_chips.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const NarrowDigits := preload("res://src/client/common/narrow_digits.gd")
 const FadingList := preload("res://src/client/ui/kit/fading_list.gd")
 const ChatBox := preload("res://src/client/ui/chat_box.gd")
@@ -60,6 +62,7 @@ const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
+const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
@@ -97,9 +100,11 @@ func run() -> void:
 	_test_strip()
 	_test_scroll_row()
 	_test_cell_strips()
+	_test_ground_chips()
 	_test_strip_blinks()
 	_test_narrow_digits()
 	_test_vitals()
+	_test_fact_chips()
 	_test_quick_choice()
 	_test_hand_tools()
 	_test_hold_list()
@@ -146,6 +151,7 @@ func run() -> void:
 	_test_last_log_errors()
 	_test_start_kept()
 	_test_start_alone()
+	_test_script_order()
 	_test_leftovers()
 	_test_touch_guard()
 	_test_field_on_lift()
@@ -212,6 +218,29 @@ func _test_start_alone() -> void:
 	_check(missing.is_empty(), "the menu's own scene has every field of Main its scripts name: %s" % [missing.keys()])
 	_start_objects(start, loaded)
 	start.free()
+
+
+## The list the rest of the scripts is loaded by behind the menu (tools/script_order.gd, rest.gd): each after all it
+## names, Main with all of its own before the scripts of the menu's windows, and those are all there.
+func _test_script_order() -> void:
+	var order := ScriptOrder.made()
+	var at := {}
+	for row: Array in order.list:
+		at[row[0]] = at.size()
+	var early := {}
+	for path: String in at:
+		for other: String in ScriptOrder._links(path).needs:
+			# One of the menu's own the rest does not name is left out: it is there.
+			if at.get(other, at.size() if at[path] >= order.own else -1) >= at[path]:
+				early["%s before %s" % [path, other]] = true
+	_check(at.size() == order.list.size() and early.is_empty(), "every script comes once, after all it names: %s" % [early.keys()])
+	_check(at.get(ScriptOrder.MAIN, -1) == order.main - 1 and order.own < order.main and order.own > 30,
+		"Main is there after %d scripts, %d of them the menu's own" % [order.main, order.own])
+	var menu: Dictionary = load(ScriptOrder.MENU).get_script_constant_map()
+	var windows: Array = [menu.WORLD_SETUP, menu.SETTINGS_MENU, menu.WORLD_LIST, menu.JOIN_SCREEN, menu.HOST_SCREEN,
+		menu.REPORT_WINDOW, menu.CONSENT_WINDOW] + menu.EDITORS.map(func(e: Array) -> String: return e[2])
+	_check(windows.all(func(path: String) -> bool: return at.has(path)), "the windows and the editors of the menu are in the list: %s" % [
+		windows.filter(func(path: String) -> bool: return not at.has(path))])
 
 
 ## What the menu asks of the save, the link and the rest of the stand-in's own objects is there too: «Quit» asked the
@@ -332,10 +361,12 @@ func _test_start_kept() -> void:
 		"a world of a second scene and its warm-up are added to the start's line, once each: %s" % line)
 	_check(StartTimes.before()[0] == line, "and a scene started again tells the line among the starts")
 	StartTimes.rest_ms = 4000
+	StartTimes.waited_ms = 2000
 	var inside := StartTimes.line()
-	StartTimes.rest_apart = true
-	_check("world 3.0 (rest of the scripts 4.0, spawn" in inside and "rest of the scripts 4.0, world 3.0 (spawn" in StartTimes.line(),
-		"the rest of the scripts is a part of the world that asked for it, and apart where a window did: %s" % inside)
+	StartTimes.waited_apart = true
+	_check("the rest behind the menu 4.0, world 3.0 (wait for the rest 2.0, spawn" in inside
+		and "wait for the rest 2.0, world 3.0 (spawn" in StartTimes.line(),
+		"the wait for the rest of the game is a part of the world that asked for it, and apart where a window did: %s" % inside)
 	StartTimes.begin(-1)
 	StartTimes.marks = was[0]
 	StartTimes.compiled_ms = was[1]
@@ -551,12 +582,15 @@ func _test_bench_kinds() -> void:
 	var one_out := new.filter(func(c: Dictionary) -> bool: return c.get("leave_out", []).size() == 1 and not c.has("hour"))
 	_check(nn.has("novelties, day") and nn.has("novelties, night") and nn.has("novelties, day: all left out")
 		and one_out.size() == kinds_of.size() and kinds_of.size() >= 10
-		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe"])
+		and new.filter(func(c: Dictionary) -> bool: return c.of == "new").all(func(c: Dictionary) -> bool: return c.place in ["novelties", "reef", "water", "steppe", "river"])
 		and nn.has("coral reef, day") and nn.has("coral reef, day: grass and corals hidden")
 		and nn.has("lake shore, day: frost steam held") and nn.has("steppe, day") and nn.has("steppe, day: in bloom")
+		and nn.has("river, day") and nn.has("river, day: salmon run")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
-	_check(nn.has("novelties, day: a yard of 24 hens"), "and a yard of hens among them")
+	_check(nn.has("novelties, day: a yard of 24 hens") and nn.has("novelties, day: a yard of 24 sheep"), "and a yard of hens and one of sheep among them")
+	var listed: Array = Benchmark.BenchLand.plan().novelties.things
+	_check(kinds_of.size() == listed.size(), "every thing of the novelties' list has a place in their rows: %d of %d" % [kinds_of.size(), listed.size()])
 	# The base timed again every few cases set against it, at its place by day.
 	var agains := all.filter(func(c: Dictionary) -> bool: return c.group == "base")
 	var longest := 0
@@ -827,6 +861,12 @@ func _test_bench_switches() -> void:
 	perf._marks.clear()
 	_check(split == {"engine redraws": "12.0 of 14.0 ms"} and scripts == {"engine scripts": "11.0 of 14.0 ms"}
 		and short.is_empty(), "a long engine's part says where it went, a usual one nothing: %s %s %s" % [split, scripts, short])
+	# A long wait between two callbacks of the page says whether its thread was at work, or the browser asked for no frame,
+	# and what the GPU did then: a phone's «browser 120 ms» told nothing of it (2026-12-23).
+	_check(PerfPanel._waited(120.4, 100.0, 30.0) == "the page busy 100 of 120 ms"
+		and PerfPanel._waited(120.4, 8.0, 95.0) == "the page waited 112 of 120 ms, the GPU done after 95 ms"
+		and PerfPanel._waited(120.4, 0.0, -1.0) == "the page waited 120 of 120 ms, the GPU done later"
+		and PerfPanel._waited(40.0, 0.0, 0.0) == "the page waited 40 of 40 ms", "a long wait of the page's says what it was")
 	# The memory once a minute: kept MEMORY_KEPT, through resets, in one line (off the web without the page's).
 	for i in PerfPanel.MEMORY_KEPT + 2:
 		perf._note_memory(60000 * (i + 1))
@@ -933,6 +973,9 @@ func _test_freezes_kept() -> void:
 	var room := PerfPanel.WIDTH - theme.get_stylebox("panel", "PanelContainer").get_minimum_size().x
 	_check(line == "Freeze 123 ms: drawing 86 · mesh, pause" and longest <= room,
 		"a freeze's marks end where the panel's line does: %s, %.0f px of %.0f" % [line, longest, room])
+	line = PerfPanel.freeze_text([123.0, [["drawing", 86.0]], ["mesh", "video +512 KB", "between frames the page waited 90 of 99 ms"]], 1, 0)
+	_check(line == "123 ms: drawing 86 · mesh, video +512 KB, between frames the page waited 90 of 99 ms",
+		"the log's line has them all: %s" % line)
 
 
 ## The saved-worlds list says when a world was played in words.
@@ -1469,11 +1512,38 @@ func _test_cell_strips() -> void:
 	_check(cell.fill < 0.0, "a stone has no strip")
 	cell.strip_of(inv, 0)
 	_check(cell.fill < 0.0, "nor does a new tool")
+	# What a whetstone has ground off stays at the strip's end, the rest is what is left; on a tool worn no more too.
+	inv.slots[6] = Inventory.stack(axe, 1, roundi(lasts * 0.25), null, Inventory.NORMAL, Marks.join(axe, "", "", roundi(lasts * 0.5)))
+	cell.strip_of(inv, 6)
+	_check(is_equal_approx(cell.fill, 0.25) and is_equal_approx(cell.ground, 0.5), "half ground off, a quarter worn: %.2f, %.2f" % [cell.fill, cell.ground])
+	inv.mend(6)
+	cell.strip_of(inv, 6)
+	_check(cell.fill < 0.0 and cell.ground == 0.0, "mended at a workbench, it shows none")
+	inv.slots[6] = Inventory.stack(axe, 1, 0, null, Inventory.NORMAL, Marks.join(axe, "", "", roundi(lasts * 0.5)))
+	cell.strip_of(inv, 6)
+	_check(is_equal_approx(cell.fill, 0.5) and is_equal_approx(cell.ground, 0.5), "just sharpened, it shows a strip all the same")
+	cell.strip_of(inv, 3)
+	_check(cell.ground == 0.0, "the next thing in the cell has none of it")
 	for k in HotbarSlot.STRIPS.size():
 		var c: Array = HotbarSlot.STRIPS[k]
 		_check(HotbarSlot.strip_color(k, 1.0) == c[0] and HotbarSlot.strip_color(k, 0.5) == c[1]
 			and HotbarSlot.strip_color(k, 0.0) == c[2], "kind %d runs from its full colour by the half's to the empty one" % k)
 	cell.free()
+
+
+## The facts of a tool sharpened with a whetstone: the strokes left of those it has now, and beside them what is ground off;
+## the whetstone's own wear is told in sharpenings.
+func _test_ground_chips() -> void:
+	var axe := "tools:stone_axe"
+	var d: int = Items.get_item(axe).durability
+	var chips := func(id: String, worn: int, ground: int) -> Array:
+		return FactChips.item_groups(id, 1, worn, -1.0, 1.0, -1.0, -1, Inventory.NORMAL, "", ground).filter(
+			func(g: Array) -> bool: return g[0] == "[durability]")[0][1]
+	var shown: Array = chips.call(axe, 100, 60)
+	_check(shown.size() == 2 and shown[0][1] == "%d/%d" % [d - 160, d - 60] and shown[1][1] == "-60", "a ground axe: %s" % [shown.map(func(c: Array) -> String: return c[1])])
+	shown = chips.call(axe, 100, 0)
+	_check(shown.size() == 1 and shown[0][1] == "%d/%d" % [d - 100, d], "one never sharpened: %s" % [shown.map(func(c: Array) -> String: return c[1])])
+	_check(chips.call("tools:whetstone", 3, 0)[0][3] != shown[0][3], "a whetstone's uses are not called strokes")
 
 
 ## The craft queue's counts, in narrow digits, stay inside their small cells' frames, whatever a recipe makes at once and
@@ -1739,6 +1809,28 @@ func _test_notch_panel() -> void:
 			for j in i:
 				apart = apart and not parts[i].intersects(parts[j])
 		_check(apart and is_equal_approx(filled, size.x * size.y - 66 * 36), "a frame of %s is filled but for its cut, no part over another" % size)
+
+
+## The chips of a thing's card (FactChips.item_groups) of every item loaded: each has a picture, and words or a number
+## beside it or in its tip. What a thing is made for is told: how a bed and a seat rest one, how fast a boat goes and what
+## it carries.
+func _test_fact_chips() -> void:
+	var bare := []
+	for id: String in Items.IDS:
+		for group: Array in FactChips.item_groups(id, 1):
+			for chip: Array in group[1]:
+				if not chip[0] is Texture2D or chip[3] == "":
+					bare.append([id, group[0], chip[1]])
+	_check(bare.is_empty(), "every chip has its picture and its tip: %s" % str(bare.slice(0, 5)))
+	var told := func(id: String, title: String) -> Array:
+		for group: Array in FactChips.item_groups(id, 1):
+			if group[0] == title:
+				return group[1].map(func(chip: Array) -> String: return chip[1])
+		return []
+	for of: Array in [["tools:canopy_bed", "[field.items.bedding]", ["×3.5"]], ["tools:rocking_chair", "[field.items.seat]", ["×3"]],
+			["tools:canoe", "[field.items.vessel]", [Lang.f("[m_s]", ["4.2"]), "3"]], ["tools:latex_cup", "[field.items.taps]", ["2", Lang.f("[d]", ["1.0"])]],
+			["tools:stone_axe", "[field.items.bedding]", []], ["tools:stone_axe", "[field.items.seat]", []]]:
+		_check(told.call(of[0], of[1]) == of[2], "%s, %s: %s" % [of[0], of[1], str(told.call(of[0], of[1]))])
 
 
 ## The state panel: what hinders the body, and the panel widening for its column.
@@ -3947,6 +4039,7 @@ class _FadeHud extends Control:
 	var _keys
 	var chat
 	var here_marks
+	var sack_marks
 	var book_hint
 	var toasts
 	var _server_notes

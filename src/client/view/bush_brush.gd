@@ -112,7 +112,7 @@ func _brush(cell: Vector3i, type: int, foot: Vector3, heading: Vector2, scale: f
 	elif clock.rain >= RAIN_FROM or clock.wet >= WET_FROM:
 		_specks_off(top, DROP_COLOUR, rng.randi_range(6, 10), false)
 	else:
-		_leaf_off(top, b, TreeVolumes.bush_years.get(type, TreeVolumes.YEAR_BARE) == TreeVolumes.YEAR_EVERGREEN)
+		_leaf_off(top, b, TreeVolumes.bush_years.get(type, TreeVolumes.YEAR_BARE) != TreeVolumes.YEAR_BARE)
 
 
 ## Two leaves (now and then three) off the bush `b` whose top is at `top`, of its colour by the

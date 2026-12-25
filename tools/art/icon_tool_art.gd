@@ -217,6 +217,21 @@ const ART := {
 		".ki.........",
 		"............",
 	]],
+	# A knife lying across a slab of sandstone.
+	"whetstone": [["riversand", "iron", "wood"], [
+		"............",
+		"............",
+		"..........kk",
+		"........gkji",
+		"......hhhji.",
+		"..cchhhhgcc.",
+		".cdhhhggdddc",
+		".cdggfddddcb",
+		".bcccccccccb",
+		".bbbbbbbbbba",
+		"..aaaaaaaaa.",
+		"............",
+	]],
 	"flint_spear": [["flint", "wood", "cord"], [
 		"............",
 		".........dc.",
@@ -258,6 +273,21 @@ const ART := {
 		"......ba,o,.",
 		".......gf,..",
 		"............",
+	]],
+	# A fish spear (tools/leister): three bone points tied to a wooden shaft.
+	"bone_leister": [["bone", "wood", "cord"], [
+		"......d..,d.",
+		".....c.,,c..",
+		"....c.,,c...",
+		"....b.,c.,,d",
+		"....b.b.,,c.",
+		"....akj.,c..",
+		".....jibb...",
+		"....fi......",
+		"...fe.......",
+		"..fe........",
+		".fe.........",
+		".e..........",
 	]],
 	"fishing_rod": [["iron", "wood", "red", "linen"], [
 		"............",

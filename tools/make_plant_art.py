@@ -662,7 +662,8 @@ def fruits():
 # and maple and larch keep the log's own.
 NEW_BARKS = [
     ("common", (92, 90, 84), (156, 152, 142), {"marks": ((64, 60, 54), 6), "seed": 9, "file": "grey_bark"}),
-    ("cherry", (88, 44, 40), (150, 86, 74), {"marks": ((178, 128, 110), 10), "seed": 13}),
+    # The cherry's, the mahogany's too.
+    ("common", (88, 44, 40), (150, 86, 74), {"marks": ((178, 128, 110), 10), "seed": 13, "file": "cherry_bark"}),
     ("deadwood", (104, 100, 92), (192, 186, 172), {"marks": ((60, 54, 48), 10), "seed": 15}),
     # The plum's (2и.8): the cherry's kin, darker and greyer, its lenticels paler.
     ("plum", (70, 44, 46), (128, 92, 88), {"marks": ((156, 124, 112), 8), "seed": 17}),

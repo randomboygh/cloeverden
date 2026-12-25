@@ -99,6 +99,7 @@ const Team := preload("res://src/client/game/team.gd")
 const Crew := preload("res://src/client/game/crew.gd")
 const Trade := preload("res://src/client/game/trade.gd")
 const Duel := preload("res://src/client/game/duel.gd")
+const Hidden := preload("res://src/client/game/hidden.gd")
 const Land := preload("res://src/client/game/land.gd")
 const LandView := preload("res://src/client/view/land_view.gd")
 const PeaceView := preload("res://src/client/view/peace_view.gd")
@@ -109,6 +110,7 @@ const Benchmark := preload("res://src/client/ui/benchmark.gd")
 const RenderToggles := preload("res://src/client/view/render_toggles.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const LoadTrace := preload("res://src/client/common/load_trace.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -161,6 +163,8 @@ var perf
 ## loading screen.
 var shaders: ShaderWarmup
 var warmup: ShaderWarmup
+## The shaders the browser builds while the world is made (ShaderQueue), null off the web and once the loading is over.
+var shader_queue: ShaderQueue
 var chunks: ChunkStreamer
 var sky: SkyScript
 ## The client's copy of the clock (the server's is `session.clock`).
@@ -194,6 +198,8 @@ var crew: Crew
 var trade: Trade
 ## The player's duel with another player, as the server tells it (Protocol.DUEL).
 var duel: Duel
+## The players this one hid: their chat, gestures and asks are not shown.
+var hidden: Hidden
 ## The land claimed and the painting of it, as the server tells them.
 var land: Land
 ## The rules of play the playtest page sets (free building, tool wear, instant crafting).
@@ -295,6 +301,11 @@ var phase := Phase.NONE
 ## The game reached phase `p` (Phase): a module waiting for the world can connect here
 ## instead of asking every frame whether it is there.
 signal phase_reached(p: int)
+## The main menu's own scene (start.gd) while this one is built behind it, a step a frame (rest.gd); null once Main has
+## taken its menu over (take_over), or for a scene that starts by itself.
+var behind: Node = null
+## What goes on loading the scripts the menu's windows need, until a world is asked for (rest.gd); null for none.
+var rest = null
 ## Tests and tools start the world from the saved settings without the main menu,
 ## and nothing is saved unless they give a `save_root` (see WorldStore.root).
 var skip_setup := false

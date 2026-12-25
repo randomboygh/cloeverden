@@ -20,18 +20,21 @@ volume.yaml as a tree's (export_p3d.py's docstring) but:
   ramp    the bush's colours: its leaves' 7 steps, its bark's 4, its berries, its autumn (AUTUMN; the shader's ramp
           rows of the bushes)
   frond   the juniper's: as a conifer's (export_p3d.frond_codes)
+  evergreen  true for a bush of the hot zones (EVERGREEN): it never goes bare and has no `winter_*`
   winter  a leafy bush's balls of snow on its bare twigs (snow_balls), as a tree's `winter_*` (export_p3d.py): drawn
           with its wood while its leaves are going or gone, once the snow comes
   looks   2 variants (size 1.0); a clump's bits LEAF_BIT x (1 + its drawing's row) + its place in the row
           + BERRY_BIT on a clump with berries (shown while they are ripe: berry_amount); its word its lump's map x 4096
           + its distance from the lump's middle in 1/16 px, its normal the way from there (export_p3d.broadleaf_look)
 Run from tools/art/trees/src:  python3 export_bush.py [repo root] [raspberry,currant,...,juniper]
-Writes content/plants/<key>/bush/volume.yaml (the bush's bushes.yaml record names it: `volume`)."""
+Writes content/plants/<key>/bush/volume.yaml (where.py; the bush's bushes.yaml record names it: `volume`)."""
 import sys, os, math, random
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import where
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-LEAFY = ('raspberry', 'currant', 'rosehip', 'blueberry', 'shrub', 'viburnum')
+LEAFY = ('raspberry', 'currant', 'rosehip', 'blueberry', 'shrub', 'viburnum', 'cocoa')
 VARIANTS = 2
 LEAF_BIT = 256              # a clump drawn from a row of drawings (tree_volume.gdshader's LEAF_BIT)
 BERRY_BIT = 128             # a clump with berries: its drawing POOL further on while they are ripe
@@ -48,6 +51,8 @@ BUSH_BALLS = dict(along=(0.45, 0.7, 0.95), r=(2.2, 3.2), gap=0.6, keep=0.8, high
 # none: the season's shared tint)
 AUTUMN = {'raspberry': '#6e2a1c', 'currant': '#6e4a1c', 'rosehip': '#722418', 'blueberry': '#5e1c28',
           'shrub': '#6a521e', 'viburnum': '#7a1c2c'}
+EVERGREEN = ('cocoa',)      # the jungle's: keeps its leaves all year, no snow on it (as its trees: look.yaml's evergreen)
+POD_DIST = 8.0              # px a cocoa's pod counts from its lump's middle (its light turns no faster than the crown's)
 FROND_HATCH = 4             # the juniper's frond: the spruce's (p3d_sapling.FROND_SRC) with needle strokes this far apart
 FROND_DROOP = 0.3           # the frond's length laid in 3D as the mockup's (p3d_bush.juniper: Lc)
 TUFT_GROW = 4.0             # px round the fronds' rachises the spheroid holds (their half widths)
@@ -58,12 +63,12 @@ def cuts(key):
     import p3d_bush as PB, export_p3d as E, module5 as M
     spec = PB.BUSHES[key]
     S, C = M.S, M.C
-    cr = PB.CLUMP_R[spec['small']]
+    cr = PB.clump_r(spec)
     style = spec['style']
     base = E.oak_codes()[0] if style == '122' else E.style_codes(style)[0]
     import render7 as R, module123 as MM, module_maple  # noqa: F401
     mods = R.MODS if style == '122' else MM.modules(style)
-    pool = PB.clumps_of(style, cr, PB.POOL)
+    pool = PB.clumps_of(style, cr, PB.leaf_pool(spec))
     rows = PB.POOL // 8
     berried = spec['berries'] is not None
     out = np.zeros(((2 if berried else 1) * rows * S, 8 * S, 4), np.uint8)
@@ -89,8 +94,20 @@ def cuts(key):
         out[r * S + Y[ok], k * S + X[ok]] = px[ok]
         if berried:
             bp = px.copy()
-            berry_codes(bp, X, Y, ok, spec.get('hips', False), rng, spec.get('bunch', False))
+            if 'pods' not in spec:
+                berry_codes(bp, X, Y, ok, spec.get('hips', False), rng, spec.get('bunch', False))
             out[(rows + r) * S + Y[ok], k * S + X[ok]] = bp[ok]
+    if 'pods' in spec:
+        # A cocoa's pods, drawings of their own: nothing on the plain ones (picked or not ripe yet).
+        for i, pod in enumerate(PB.PODS):
+            r, k = divmod(PB.leaf_pool(spec) + i, 8)
+            x0 = (C[0] if k < 4 else S - 1 - C[0]) - len(pod[1]) // 2
+            y0 = C[1] - len(pod) // 2
+            for y, line in enumerate(pod):
+                for x, ch in enumerate(line):
+                    if ch != '.':
+                        out[(rows + r) * S + y0 + y, k * S + x0 + x] = \
+                            (128, 128, 0, 128 | 16 | 3 | {'1': 4, '0': 0, '2': 8}[ch])
     return out, [0, 0, S, C[0], C[1], (2 if berried else 1) * PB.POOL]
 
 
@@ -139,14 +156,14 @@ def leafy_look(key, v):
     import p3d_bush as PB, export_p3d as E
     spec = PB.BUSHES[key]
     seed = 11 + 7 * v + sum(map(ord, key))
-    cr = PB.CLUMP_R[spec['small']]
+    cr = PB.clump_r(spec)
     body, places = PB.sized(spec, seed, cr, cr * PB.CLUMP_GAP)
     rngb = random.Random(seed * 7 + 1)
     berried = set(i for i in range(len(places)) if rngb.random() < spec['share']) if spec['berries'] else set()
     nl = len(body.lumps)
     cards = []
     for j, (p, n) in enumerate(places):
-        i = random.Random(seed * 100003 + j).randrange(PB.POOL)
+        i = random.Random(seed * 100003 + j).randrange(PB.leaf_pool(spec))
         r, k = divmod(i, 8)
         own = int(np.argmin([float(l.level(p[None, :])[0]) for l in body.lumps]))
         d = p - body.lumps[own].mid
@@ -160,16 +177,19 @@ def leafy_look(key, v):
         core += E.lump_core(body, l, nu, nv, lambda q: q)
     tubes = []
     wood = PB.wood_of(spec, body, places, seed)
+    reach = E.tight_spheroid(np.array([c[:3] for c in cards]), grow=cr + 2.0)
+    for j, (p, way) in enumerate(PB.pods_of(spec, wood, seed) if 'pods' in spec else []):
+        r, k = divmod(PB.leaf_pool(spec) + j % len(PB.PODS), 8)
+        cards.append([*p, *way, LEAF_BIT * (1 + r) + k + BERRY_BIT, v * nl * 4096 + round(POD_DIST * E.MAP_DIST)])
     for k, tb in enumerate(wood):
-        idx = E.rings(tb.C, tb.r, *E.RING_STEP['limb'])
+        idx = E.rings(tb.C, tb.r, *E.RING_STEP[tb.kind])
         idx = idx[tb.r[idx] >= TUBE_MIN_R]
         if len(idx) < 2: continue
         along0 = float(tb.v[idx[0]]) + random.Random(int(tb.seed) * 7919 + k).randrange(E.BARK_ROWS)
-        tubes += E.tube_quads(tb.C[idx], tb.r[idx], E.sides_of(float(tb.r[idx].max()), 'limb'), along0=along0,
+        tubes += E.tube_quads(tb.C[idx], tb.r[idx], E.sides_of(float(tb.r[idx].max()), tb.kind), along0=along0,
                               wide=True)
-    reach = E.tight_spheroid(np.array([c[:3] for c in cards]), grow=cr + 2.0)
     maps, heights = common_maps(body)
-    winter = dict(balls=snow_balls(wood, *body.yrange(), seed + 3), tubes=[])
+    winter = dict(balls=[] if key in EVERGREEN else snow_balls(wood, *body.yrange(), seed + 3), tubes=[])
     return dict(size=1.0, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=maps, heights=heights,
                 winter=winter)
 
@@ -311,7 +331,7 @@ def write(repo, key, looks):
     ramp = leaves + [PB.hexc(c) for c in SP.bark_ramp(spec['bark'])][:4] + [PB.hexc(spec['berries'] or spec['tint'])]
     if key in AUTUMN:
         ramp.append(PB.hexc(AUTUMN[key]))
-    cr = PB.CLUMP_R[spec['small']]
+    cr = PB.clump_r(spec)
     import p3d_ball as PBALL
     L = ['# The %s drawn in 3D (pseudo-3D trees, step 5: the bushes), generated by tools/art/trees/src/export_bush.py'
          % key, '# from the approved mockup (p3d_bush.py); do not edit by hand. The format is in export_bush.py.',
@@ -323,6 +343,8 @@ def write(repo, key, looks):
                                                   *(round(k, 4) for k in looks[0]['heights']))]
     else:
         L += ['frond: [%s]' % ', '.join('%g' % round(float(x), 4) for x in frond), 'light: %g' % spec.get('light', 0.0)]
+    if key in EVERGREEN:
+        L.append('evergreen: true')
     L += ['bark: [%s]' % ', '.join('%d' % x for x in bark), 'ramp: %s' % hexes(ramp), 'looks:']
     for i, lk in enumerate(looks):
         pos, nrm, uv, cu = vertices(lk, 1000 * i + 7)
@@ -343,7 +365,7 @@ def write(repo, key, looks):
         print(key, lk['variant'], 'cards', len(lk['cards']), 'core', len(lk['core']), 'tubes', len(lk['tubes']),
               'reach', [round(float(x), 1) for x in lk['reach']],
               'snow balls', len((lk.get('winter') or {}).get('balls', [])), flush=True)
-    d = os.path.join(repo, 'content', 'plants', key, 'bush')
+    d = where.folder(repo, key, 'bush')
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, 'volume.yaml'), 'w') as fh:
         fh.write('\n'.join(L) + '\n')

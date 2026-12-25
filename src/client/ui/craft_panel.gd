@@ -50,6 +50,9 @@ const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const StationWork := preload("res://src/client/ui/station_work.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
+const Quality := preload("res://src/shared/game/quality.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 ## Loaded when wanted: the book's keys start the marks of a world (BookMarks.start).
 const KNOWLEDGE_BOOK := "res://src/client/ui/knowledge_book.gd"
 
@@ -905,7 +908,9 @@ func _mark_new() -> void:
 func _start_marks() -> void:
 	if not _marks_started and game.workshop != null and game.workshop.get("knowledge_in"):
 		_marks_started = true
-		_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
+		# The keys are looked up over every recipe and every way things come about: only for a world never marked.
+		if not _marks.opened:
+			_marks.start(load(KNOWLEDGE_BOOK).all_keys(game))
 
 
 ## Whether a recipe known has not been seen yet (the dot on the tab «Крафт»).
@@ -1335,8 +1340,8 @@ func _show_details(near: Dictionary) -> void:
 				Lang.f("[turns_into_s_in_d_days]", [Lang.t(Items.title(r.makes)), days, Lang.t(Items.title(into))])]]
 	elif game.workshop.works_alone(r):
 		# Left at a station that works by itself: game hours, and the character is free meanwhile.
-		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.left_days(r, {}, 1) * 24.0))]), false,
-			tr("[makes_itself_hint]")]]
+		time = [[UiStyle.icon("clock"), StationWork.wait(game, r.at, game.workshop.left_days(r, {}, 1)), false,
+			tr("[cooks_itself_hint]" if Items.quick(r.at) else "[makes_itself_hint]")]]
 	var also := []
 	for e: Dictionary in r.also:
 		var share := roundi(e.chance * 100.0)
@@ -1345,6 +1350,13 @@ func _show_details(near: Dictionary) -> void:
 	var made := []
 	for g: Array in FactChips.item_groups(Crafting.shows(r), r.count):
 		made.append_array(g[1])
+	# What the maker's hand at this kind of thing adds to it (Mastery), with the hallmark it will carry; nothing to one
+	# its recipe keeps poor (Quality.mastered).
+	var better := Mastery.bonus(game.character.skills, r.makes)
+	if better > 0 and int(r.quality_cap) >= Quality.MAX:
+		var hallmark := Mastery.hallmark(game.character.skills, r.makes)
+		made.append([Hallmarks.icon(hallmark), "+%d" % better, false, Lang.f("[the_hand_makes_better]",
+			[Skills.of_role(Mastery.kind_of(r.makes)).title, Hallmarks.title(hallmark), better])])
 	_show_dyes(r)
 	if _dye != "" and _dye_row.visible:
 		needs.append(_dye_chip(1))
@@ -1418,10 +1430,14 @@ func _show_batch(r: Dictionary, times: int) -> Array:
 	var n := mini(times, stack) if times > 0 else stack
 	_batch.text = "×%d" % (n * int(r.count))
 	_batch.disabled = shop.why_not(r) != ""
-	var hours := maxi(1, ceili(shop.left_days(r, {}, n) * 24.0))
+	var days: float = shop.left_days(r, {}, n)
+	var wait := StationWork.wait(game, r.at, days)
 	var burns: bool = Items.get_item(r.at).fire
-	_batch.tooltip_text = Lang.f("[leave_a_batch]" if burns else "[fill_a_slot]", [hours])
-	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]" if burns else "[makes_itself_hint]")]]
+	if Items.quick(r.at):
+		_batch.tooltip_text = Lang.f("[lay_a_slot_on_the_fire]", [wait])
+		return [[UiStyle.icon("clock"), wait, false, Lang.t("[cooks_itself_hint]")]]
+	_batch.tooltip_text = Lang.f("[leave_a_batch]" if burns else "[fill_a_slot]", [maxi(1, ceili(days * 24.0))])
+	return [[UiStyle.icon("clock"), wait, false, Lang.t("[a_batch_makes_itself]" if burns else "[makes_itself_hint]")]]
 
 
 ## How many times recipe `r` can be made from what bag `inv` holds (its materials), MOST

@@ -104,7 +104,7 @@ static var SHOTS := {
 		"hide": ["player", "chunks: grass"]}),
 	"crow": beasts(LAWN, "crow", [[0, 0, "stand"], [2, 1, "eat"], [-2, 2, "eat"]], {"season": 2}),
 	"sparrow": beasts(LAWN, "sparrow", [[0, 0, "stand"], [1, 1, "eat"], [-1, 1, "eat"], [0, 2, "stand"]]),
-	"wolf": beasts(LAWN, "wolf", [[0, 0, "stand"], [3, 2, "stand"]], COLD.merged({"time": 0.36, "season": 3, "snow": 0.8})),
+	"wolf": beasts(LAWN, "wolf", [[0, 0, "stand"], [3, 2, "stand"]], COLD.merged({"time": 0.36, "season": 3, "snow": 0.8, "coats": [0, 0]})),
 	"duck": shot(LAND, {"place": "lake", "water": 2, "beasts": [["animals:duck", 0, 0, "stand"], ["animals:duck", 2, 1, "stand"], ["animals:duck", -2, 2, "stand"]], "hero": ["animals"]}),
 	"lake_water": shot(LAND, {"place": "lake", "water": 5, "time": 0.45}),
 	# Crafts.
@@ -123,12 +123,12 @@ static var SHOTS := {
 		"hands": {"tool": "tools:stone_axe", "facing": "n"}, "moor": ["tools:boat", 1.0, -3.0, 1.3], "hero": ["player", "boats"]}),
 	# Fights.
 	"against_bear": shot(LAWN, {"beasts": [["animals:bear", 4, 0, "attack"]], "beasts_held": true, "hands": {"tool": "tools:flint_spear", "facing": "e", "work": "", "strike": true}, "looks": MAN, "wear": MILD, "hero": ["animals", "player"]}),
-	"against_wolf": shot(LAWN, COLD.merged({"time": 0.36, "season": 3, "snow": 0.8, "beasts": [["animals:wolf", 3, -1, "attack"], ["animals:wolf", 4, 2, "stand"]], "beasts_held": true,
+	"against_wolf": shot(LAWN, COLD.merged({"time": 0.36, "season": 3, "snow": 0.8, "beasts": [["animals:wolf", 3, -1, "warn"], ["animals:wolf", 4, 2, "stand"]], "coats": [0, 0], "beasts_held": true,
 		"hands": {"tool": "tools:torch", "facing": "e", "in_right": true}, "looks": MAN, "wear": FUR, "hero": ["animals", "player"]})),
 	"against_boar": shot(LAWN, {"season": 2, "beasts": [["animals:boar", 3, 0, "attack"]], "beasts_held": true, "hands": {"tool": "tools:stone_axe", "facing": "e", "work": "", "strike": true}, "looks": WOMAN, "wear": MILD, "hero": ["animals", "player"]}),
 	"archer": shot(LAWN, {"season": 2, "hands": {"tool": "tools:wooden_bow", "facing": "e"}, "put": [["tools:straw_target", [5.0, 0.0]]], "looks": WOMAN, "wear": MILD, "hero": ["player"]}),
 	"swordsman": shot(LAWN, {"hands": {"tool": "tools:wooden_sword", "facing": "e", "work": "slash", "strike": true}, "put": [["tools:straw_dummy", [2.0, 0.0]]], "looks": MAN, "wear": WORK, "hero": ["player"]}),
-	"spearman": shot(LAWN, {"season": 2, "beasts": [["animals:wolf", 3, 0, "attack"]], "beasts_held": true, "hands": {"tool": "tools:iron_spear", "facing": "e", "work": "", "strike": true}, "looks": MAN, "wear": MILD, "hero": ["animals", "player"]}),
+	"spearman": shot(LAWN, {"season": 2, "beasts": [["animals:wolf", 3, 0, "warn"]], "coats": [0], "beasts_held": true, "hands": {"tool": "tools:iron_spear", "facing": "e", "work": "", "strike": true}, "looks": MAN, "wear": MILD, "hero": ["animals", "player"]}),
 	"duel": shot(LAWN, {"time": 0.7, "team": "away", "away": [["", 0.0, [2.3, 0.0], GEAR, WOMAN, "", "", [-1, 0], ["tools:bronze_sword", ""]]],
 		"hands": {"tool": "tools:iron_sword", "facing": "e"}, "looks": MAN, "wear": WORK, "hero": ["player", "others"]}),
 	# Ways.

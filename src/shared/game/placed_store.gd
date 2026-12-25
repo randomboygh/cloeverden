@@ -65,6 +65,9 @@ var turned := {}
 ## items they were worked out of (Items.BY_ID, a new dictionary when the items are read anew).
 static var _shapes: Array = []
 static var _shapes_of: Dictionary = {}
+## The shapes while they are worked out a part at a time (read_shapes): the items they are of, the next of them and what
+## came of those before it; {} for none.
+static var _reading := {}
 ## The boxes of a door open, for each turn: kind -> [turn 0, 1, 2, 3]: none, an open door
 ## is drawn swung back (open_voxels) but bodies pass it.
 var opened_boxes := {}
@@ -110,6 +113,10 @@ var nests: Array = []
 var tables: Array = []
 ## The ropes left hanging (Ropes), whose hooks may lose their edge.
 var ropes: Array = []
+## The cups for sap hung on trunks (an item's `taps`), which their step goes over (Taps).
+var cups: Array = []
+## The balls (an item's `ball`) by their cells: those a walker comes upon are looked up there (Balls).
+var balls := {}
 ## The same chunks as `_chunks` for the fires, beds, seats, traps, greenhouses and tables alone: role -> chunk
 ## -> its things of that role, so the per-frame looks round a body (bed_under, seat_near,
 ## burning) go over the few near it and not over every one of the world (audit GAME-103).
@@ -160,98 +167,126 @@ func read_footprints(anew := false) -> void:
 	heaters = []
 	for e: Dictionary in things + lights:
 		_note_scarer(e)
-	if not anew and not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
-		footprints = _shapes[0]
-		turned = _shapes[1]
-		opened_boxes = _shapes[2]
-		_reindex()
-		return
-	footprints = {}
-	turned = {}
-	opened_boxes = {}
-	sizes = {}
-	middles = {}
-	seats = {}
-	sit_spots = {}
-	for id in Items.IDS:
-		var rec := Items.get_item(id)
-		var kind: String = rec.get("prop", "none")
-		if rec.get("seat", 1.0) > 1.0:
-			seats[id] = rec.seat
-		if kind == "none" or footprints.has(kind):
-			continue
-		if rec.get("fire", false) and rec.get("model", "") == "":
-			footprints[kind] = FIRE_BOXES
-			turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
-			sizes[kind] = 2
-			continue
-		if rec.get("picture", "") != "":
-			# Drawn as a picture standing on one cell (Props._add_sprite): solid as a post.
-			footprints[kind] = [SPRITE_BOX]
-			turned[kind] = [[SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX]]
-			sizes[kind] = 1
-			middles[kind] = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
-			continue
-		var name: String = rec.get("placed_model", "") if rec.get("placed_model", "") != "" else rec.get("model", "")
-		var path := Content.asset(rec, "models/%s.png" % name) if name != "" else ""
-		var img: Image = Content.picture(path) if path != "" else null
-		if img != null:
-			var n := maxi(1, ceili(img.get_height() / 8.0))
-			var voxels := shut_voxels(rec, voxels_of_image(img))
-			if rec.get("shelter", false):
-				# A tent is walked into: only its floor (the hay, the pegs) is solid, lain on.
-				var floor_only: Array[Vector3i] = []
-				for v: Vector3i in voxels:
-					if v.y < SHELTER_FLOOR:
-						floor_only.append(v)
-				voxels = floor_only
-			elif rec.get("greenhouse", 0.0) > 0.0 or rec.get("arch", false):
-				var grounded := {}
-				for v: Vector3i in voxels:
-					if v.y == 0:
-						grounded[Vector2i(v.x, v.z)] = true
-				var walls: Array[Vector3i] = []
-				for v: Vector3i in voxels:
-					if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
-						walls.append(v)
-				voxels = walls
-			sizes[kind] = n
-			var all := []
-			var spots := []
-			for t in 4:
-				var turned_voxels := turn_voxels(voxels, n * 8, t)
-				var boxes := footprint(turned_voxels, n, rec.get("steps", false))
-				if rec.get("fence", false):
-					boxes = _fenced(boxes)
-				if rec.get("seat", 1.0) > 1.0:
-					spots.append(seat_spots(turned_voxels, n))
-					boxes = _seat_boxes(boxes, spots[-1])
-				all.append(boxes)
-			if not spots.is_empty():
-				sit_spots[kind] = spots
-			footprints[kind] = all[0]
-			turned[kind] = all
-			var mids := []
-			for t in 4:
-				mids.append(_middle(all[t], n))
-			middles[kind] = mids
-			if rec.get("door", false):
-				# An open door is solid nowhere: its leaf, swung back, would take a quarter of
-				# a doorway a body only just fits through, and swing into the body opening it.
-				var none := []
-				for i in n * n:
-					none.append(AABB())
-				opened_boxes[kind] = [none, none, none, none]
-		else:
-			footprints[kind] = [CRATE_BOX, CRATE_BOX, CRATE_BOX, CRATE_BOX]
-			turned[kind] = [footprints[kind], footprints[kind], footprints[kind], footprints[kind]]
-			sizes[kind] = 2
+	if anew:
+		_shapes = []
+		_reading = {}
+	read_shapes()
+	footprints = _shapes[0]
+	turned = _shapes[1]
+	opened_boxes = _shapes[2]
+	_reindex()
+
+
+## Works out the shapes of every kind of thing placed (read_footprints): for `us` microseconds, an item at least, going
+## on from where the last call stopped, or all that is left (0). Whether they are all there now. Behind the main menu
+## they are made ready a little a frame (Main.build_step): half a second of a browser's time.
+static func read_shapes(us := 0) -> bool:
+	if not _shapes.is_empty() and is_same(_shapes_of, Items.BY_ID):
+		return true
+	if _reading.is_empty() or not is_same(_reading.items, Items.BY_ID):
+		_reading = {"items": Items.BY_ID, "next": 0, "footprints": {}, "turned": {}, "opened": {}, "sizes": {},
+			"middles": {}, "seats": {}, "spots": {}}
+	var from := Time.get_ticks_usec()
+	while _reading.next < Items.IDS.size():
+		_read_shape(Items.IDS[_reading.next], _reading)
+		_reading.next += 1
+		if us > 0 and Time.get_ticks_usec() - from >= us:
+			return false
+	sizes = _reading.sizes
+	middles = _reading.middles
+	seats = _reading.seats
+	sit_spots = _reading.spots
 	widest = 2
 	for n: int in sizes.values():
 		widest = maxi(widest, n)
-	_shapes = [footprints, turned, opened_boxes]
+	_shapes = [_reading.footprints, _reading.turned, _reading.opened]
 	_shapes_of = Items.BY_ID
-	_reindex()
+	_reading = {}
+	return true
+
+
+## The shapes of the kind item `id` stands as go into `to` (read_shapes), unless an item before it brought them.
+static func _read_shape(id: String, to: Dictionary) -> void:
+	var rec := Items.get_item(id)
+	var kind: String = rec.get("prop", "none")
+	if rec.get("seat", 1.0) > 1.0:
+		to.seats[id] = rec.seat
+	if kind == "none" or to.footprints.has(kind):
+		return
+	if rec.get("fire", false) and rec.get("model", "") == "":
+		to.footprints[kind] = FIRE_BOXES
+		to.turned[kind] = [FIRE_BOXES, FIRE_BOXES, FIRE_BOXES, FIRE_BOXES]
+		to.sizes[kind] = 2
+		return
+	if is_soft(rec):
+		# It takes its cell and stops nothing (is_soft); a cup's middle is by the trunk at its back.
+		var by: float = 0.2 if rest_of(id) == ON_TRUNK else 0.0
+		to.footprints[kind] = [[]]
+		to.turned[kind] = [[[]], [[]], [[]], [[]]]
+		to.sizes[kind] = 1
+		to.middles[kind] = SIDES.map(func(d: Vector3i) -> Vector2: return Vector2(0.5 + d.x * by, 0.5 + d.z * by))
+		return
+	if rec.get("picture", "") != "":
+		# Drawn as a picture standing on one cell (Props._add_sprite): solid as a post.
+		to.footprints[kind] = [SPRITE_BOX]
+		to.turned[kind] = [[SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX], [SPRITE_BOX]]
+		to.sizes[kind] = 1
+		to.middles[kind] = [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
+		return
+	var name: String = rec.get("placed_model", "") if rec.get("placed_model", "") != "" else rec.get("model", "")
+	var path := Content.asset(rec, "models/%s.png" % name) if name != "" else ""
+	var img: Image = Content.picture(path) if path != "" else null
+	if img == null:
+		to.footprints[kind] = [CRATE_BOX, CRATE_BOX, CRATE_BOX, CRATE_BOX]
+		to.turned[kind] = [to.footprints[kind], to.footprints[kind], to.footprints[kind], to.footprints[kind]]
+		to.sizes[kind] = 2
+		return
+	var n := maxi(1, ceili(img.get_height() / 8.0))
+	var voxels := shut_voxels(rec, voxels_of_image(img))
+	if rec.get("shelter", false):
+		# A tent is walked into: only its floor (the hay, the pegs) is solid, lain on.
+		var floor_only: Array[Vector3i] = []
+		for v: Vector3i in voxels:
+			if v.y < SHELTER_FLOOR:
+				floor_only.append(v)
+		voxels = floor_only
+	elif rec.get("greenhouse", 0.0) > 0.0 or rec.get("arch", false):
+		var grounded := {}
+		for v: Vector3i in voxels:
+			if v.y == 0:
+				grounded[Vector2i(v.x, v.z)] = true
+		var walls: Array[Vector3i] = []
+		for v: Vector3i in voxels:
+			if v.y < GREENHOUSE_SOLID and grounded.has(Vector2i(v.x, v.z)):
+				walls.append(v)
+		voxels = walls
+	to.sizes[kind] = n
+	var all := []
+	var spots := []
+	for t in 4:
+		var turned_voxels := turn_voxels(voxels, n * 8, t)
+		var boxes := footprint(turned_voxels, n, rec.get("steps", false))
+		if rec.get("fence", false):
+			boxes = _fenced(boxes)
+		if rec.get("seat", 1.0) > 1.0:
+			spots.append(seat_spots(turned_voxels, n))
+			boxes = _seat_boxes(boxes, spots[-1])
+		all.append(boxes)
+	if not spots.is_empty():
+		to.spots[kind] = spots
+	to.footprints[kind] = all[0]
+	to.turned[kind] = all
+	var mids := []
+	for t in 4:
+		mids.append(_middle(all[t], n))
+	to.middles[kind] = mids
+	if rec.get("door", false):
+		# An open door is solid nowhere: its leaf, swung back, would take a quarter of
+		# a doorway a body only just fits through, and swing into the body opening it.
+		var none := []
+		for i in n * n:
+			none.append(AABB())
+		to.opened[kind] = [none, none, none, none]
 
 
 ## The boxes of a seat `boxes` (footprint) as high as its seat in each cell (`spots`, as
@@ -414,8 +449,8 @@ func stand_by(e: Dictionary) -> Vector3:
 ## an opening took out of a wall (offset -> material id, see cut_of; null: not known, an
 ## old save's), `top` and `top_lit` the things a table bears and which of them are lit
 ## (see Placed.tap_top), `stuck` the arrows or stones stuck in a target (Placed.stick), `books` the
-## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `melt` how far snow has melted,
-## `honey` and `bloom` a beehive's (Hives), `set_day` the game day it was set down on, by which it grows old
+## books' texts on a bookcase (Placed.shelve), `guest` which of them are guest books (Placed.guest_book), `water` a rain catcher holds, `sap` the
+## portions run into a cup hung on a trunk (Taps), `melt` how far snow has melted, `honey` and `bloom` a beehive's (Hives), `set_day` the game day it was set down on, by which it grows old
 ## (WorldData.wear_step_of, as a built cell): today when left out, -1 not known (a save from before it was kept).
 func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var rec := Items.get_item(item)
@@ -423,7 +458,7 @@ func put(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	if not more.has("set_day") and world != null and world.build_day >= 0:
 		e.set_day = world.build_day
 	_block(e)
-	if e.items != null and chest_items == null:
+	if chest_items == null and Items.is_chest(item):
 		chest_items = e.items
 	things.append(e)
 	_index(e)
@@ -456,6 +491,11 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":
 		e.mark = mark
+	if Marks.marked(item):
+		# What carries its maker's name keeps how good it came out as well (Mastery), a plain one says nothing.
+		var quality := clampi(int(more.get("quality", Inventory.NORMAL)), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY)
+		if quality != Inventory.NORMAL:
+			e.quality = quality
 	if rec.get("grave", false):
 		e.grave = grave_record(more.get("grave") if more.get("grave") is Dictionary else {})
 	if rec.get("door", false):
@@ -474,6 +514,8 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.set_day = more.set_day
 	if rec.get("rain_water", 0.0) > 0.0:
 		e.water = clampf(float(more.get("water", 0.0)), 0.0, rec.rain_water)
+	if int(rec.get("taps", 0)) > 0:
+		e.sap = clampf(float(more.get("sap", 0.0)), 0.0, rec.taps)
 	if rec.get("hive", 0.0) > 0.0:
 		# A beehive's honey not yet a comb and the bloom round it (Hives).
 		e.honey = clampf(float(more.get("honey", 0.0)), 0.0, 1.0)
@@ -902,13 +944,22 @@ func chests_near(p: Vector3, reach: float, who = null) -> Array:
 ## The turn of thing `id` hung on a wall with its north-west cell at `cell` (ON_WALL): `turn`
 ## (facing who set it down) when a cell behind it is solid, else the first turn with a solid
 ## cell behind (SIDES, the back of turn `t` toward SIDES[t]: its front faces away from the
-## wall).
+## wall); of a cup on a trunk (ON_TRUNK) the first with a trunk that gives sap behind.
 func wall_turn(id: String, cell: Vector3i, turn: int) -> int:
+	var on_trunk := rest_of(id) == ON_TRUNK
 	for k in 4:
 		var t := posmod(turn + k, 4)
-		if _behind(id, cell, t).any(func(c: Vector3i) -> bool: return world.is_solid(c.x, c.y, c.z)):
+		if on_trunk:
+			if sap_beside(cell, t) != "":
+				return t
+		elif _behind(id, cell, t).any(func(c: Vector3i) -> bool: return world.is_solid(c.x, c.y, c.z)):
 			return t
 	return turn
+
+
+## The sap of the trunk beside cell `c` on side `side` (PlacedSpots.sap_beside); none in this part.
+func sap_beside(_c: Vector3i, _side: int) -> String:
+	return ""
 
 
 ## The cells right behind the back of thing `id` turned `turn` with its north-west cell at
@@ -1176,6 +1227,10 @@ func _index(e: Dictionary) -> void:
 		snows.append(e)
 	if e.has("rope"):
 		ropes.append(e)
+	if is_cup(e):
+		cups.append(e)
+	if is_ball(e):
+		balls[e.cell] = e
 
 
 ## Takes thing or light `e` out of the index.
@@ -1187,8 +1242,10 @@ func _unindex(e: Dictionary) -> void:
 	_take_from(_at, e.cell, e)
 	var chunk := _chunk_of(e.cell.x, e.cell.z)
 	_take_from(_chunks, chunk, e)
-	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes]:
+	for list: Array in [fires, beds, seated, stores, catchers, snows, traps, hives, feeders, nests, tables, ropes, cups]:
 		_drop(list, e)
+	if is_same(balls.get(e.cell), e):
+		balls.erase(e.cell)
 	for role: String in _role_chunks:
 		if _role_chunks[role].has(chunk):
 			_take_from(_role_chunks[role], chunk, e)
@@ -1213,6 +1270,8 @@ func _reindex() -> void:
 	nests = []
 	tables = []
 	ropes = []
+	cups = []
+	balls = {}
 	_role_chunks = {"fires": {}, "beds": {}, "seated": {}, "traps": {}, "greenhouses": {}, "tables": {}}
 	for e: Dictionary in things + lights:
 		_index(e)

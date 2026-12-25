@@ -62,7 +62,7 @@ counted by a number has three keys, for one, two and five: `[block_1]`, `[block_
 3. Fill the empty values. Keep every `%s`, `%d`, `%.1f` of the English, in the same order (Godot's `%` is
    positional only); `%%` (a percent sign) may move. Use the language's own quotes («», “”, „“), never ASCII
    `"` inside a value.
-4. Check: `python3 tools/lang_check.py` (exit 1 on a broken file or a wrong `%`). See it in the game:
+4. Check: `python3 tools/lang_check.py` (exit 1 on a broken file, a key given twice or a wrong `%`). See it in the game:
    `tools/shot.gd -- --lang de` takes screenshots in that language.
    `python3 tools/lang_check.py --unused` lists English keys nothing asks for any more (`--write` drops them).
 

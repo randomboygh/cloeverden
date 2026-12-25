@@ -124,6 +124,7 @@ func _test_wildlife() -> void:
 	_test_trophy_fish(w)
 	_test_climbers(w, person)
 	_test_biomes(w)
+	_test_coats(w)
 	_test_strays(w)
 	_test_escorts(w)
 	_test_shore(w)
@@ -375,6 +376,34 @@ func _test_biomes(w: WorldData) -> void:
 		"wolves come to a forest and not a meadow, rabbits to a meadow (%d, %d)" % [wolves, life.count("animals:wolf")])
 
 
+## A wild one is of the first of its species' `breeds`, but for the shares of others its `wild_breeds` give the land it
+## comes to: wolves are white in the tundra, elsewhere grey, now and then black or brown; a wild hen is of the first.
+func _test_coats(w: WorldData) -> void:
+	var life := Wildlife.new()
+	life.world = w
+	life.clock = Clock.new()
+	life.rng.seed = 5
+	var lay := OneBiome.new()
+	# The coats of 400 of `kind` come to the biome `b`, by name.
+	var coats := func(kind: String, b: String) -> Dictionary:
+		lay.biome = Biomes.index(b)
+		var met := {}
+		for i in 400:
+			var coat: String = AiRules.SPECIES[kind].breeds[life._add(kind, Vector3(44.0, 3.0, 44.0)).tint]
+			met[coat] = met.get(coat, 0) + 1
+		life.animals.clear()
+		return met
+	_check(coats.call("animals:wolf", "biomes:tundra").get("white", 0) == 0, "with no layout of the land told a wolf is not white")
+	life.gen = lay
+	_check(coats.call("animals:wolf", "biomes:tundra") == {"white": 400}, "in the tundra every wolf is white")
+	var forest: Dictionary = coats.call("animals:wolf", "biomes:forest")
+	_check(forest.get("grey", 0) > 280 and forest.get("black", 0) > 20 and forest.get("brown", 0) > 20 and not forest.has("white"),
+		"in a forest most are grey, a few black or brown: %s" % [forest])
+	_check(coats.call("animals:hen", "biomes:jungle") == {"wild": 400}, "a wild hen is of the first of its breeds")
+	var white: Wildlife.Animal = life._add("animals:wolf", Vector3(44.0, 3.0, 44.0), 3)
+	_check(white.tint == 3, "one told its coat has it")
+
+
 ## A kind with no number of its own that is another's mate goes with that one's wild flocks (AiRules.ESCORTS: a rooster
 ## among the hens), one to a flock, following the same lead; none comes by itself, and none is thinned out for being there.
 func _test_escorts(w: WorldData) -> void:
@@ -416,8 +445,14 @@ func _test_escorts(w: WorldData) -> void:
 		a.near = false
 	life._plan_refill()
 	life._refills = life._refills.filter(func(job: Array) -> bool: return job[0] == kinds[1])
+	# (More of them than flocks are wanted may have come by chance: those go, as of any kind.)
+	var want: float = life.wanted(kinds[1]) * life._refills[0][1]
+	for a in life.animals.duplicate():
+		if a.kind == kinds[1] and life.count(kinds[1]) > want:
+			life._remove(a)
+	var were := life.count(kinds[1])
 	life._refill_some(1 << 30)
-	_check(life.count(kinds[1]) == all[1], "a rooster is neither let in nor taken out by itself (%d of %d)" % [life.count(kinds[1]), all[1]])
+	_check(were > 5 and life.count(kinds[1]) == were, "a rooster is neither let in nor taken out by itself (%d of %d)" % [life.count(kinds[1]), were])
 
 
 ## A species is met now and then in the biomes it `strays_to` too: the share `strays` of its number there, and of a far
@@ -574,29 +609,33 @@ func _test_swimmers(w: WorldData) -> void:
 		life.update(0.05)
 	_check(is_equal_approx(fish.pos.y, top - Wildlife.DIP * WorldData.CELL) and fish.pos.x < at.x + side * WorldData.CELL - 1.0,
 		"a perch comes up again under the surface (%v)" % fish.pos)
-	life.animals.clear()
 	life.people = [Who.new()]
 	# In the middle of the world, so all the square they come on is made.
 	life.people[0].position = Vector3(88.0, 6.0, 88.0) * WorldData.CELL
 	# The fish's count lives on the water (FISH_WATER_CHUNKS), not thinned by DENSITY: a
 	# pond of 40 × 40 units has some tens of them, every one in the water (the user's four
-	# waters had none, 2026-11-27, when the count of the square went to its land).
-	life._settled.clear()
+	# waters had none, 2026-11-27, when the count of the square went to its land). Drawn
+	# DRAWS times over: a kind that comes in schools may miss the pond in one draw (1 of 75
+	# such draws has less than half of the fish, whichever species there are).
+	const DRAWS := 5
 	life.density = Wildlife.DENSITY
-	life.start(5)
 	var fishes := 0
 	var wet := true
 	var want := 0.0
-	for key: Vector2i in life._settled:
-		for kind: String in life._settled[key]:
-			if Wildlife.under_ice_swimmer(AiRules.SPECIES[kind]):
-				want += life._settled[key][kind] * life.wanted(kind)
-	for a in life.animals:
-		if Wildlife.under_ice_swimmer(AiRules.SPECIES[a.kind]):
-			fishes += 1
-			wet = wet and w.get_cell(floori(a.pos.x / WorldData.CELL), 5, floori(a.pos.z / WorldData.CELL)) == Mat.WATER
-	_check(want > 30.0 and fishes > want * 0.5 and fishes < want * 1.6 and wet,
-		"fish come into the pond, as many as its water holds, all in it (%d of about %d)" % [fishes, roundi(want)])
+	for draw in DRAWS:
+		life.animals.clear()
+		life._settled.clear()
+		life.start(5 + draw)
+		for key: Vector2i in life._settled:
+			for kind: String in life._settled[key]:
+				if Wildlife.under_ice_swimmer(AiRules.SPECIES[kind]):
+					want += life._settled[key][kind] * life.wanted(kind)
+		for a in life.animals:
+			if Wildlife.under_ice_swimmer(AiRules.SPECIES[a.kind]):
+				fishes += 1
+				wet = wet and w.get_cell(floori(a.pos.x / WorldData.CELL), 5, floori(a.pos.z / WorldData.CELL)) == Mat.WATER
+	_check(want > 30.0 * DRAWS and fishes > want * 0.5 and fishes < want * 1.6 and wet,
+		"fish come into the pond, as many as its water holds, all in it (%d of about %d in %d draws)" % [fishes, roundi(want), DRAWS])
 	for z in range(pz, pz + side):
 		for x in range(px, px + side):
 			w.set_cell(x, 3, z, Mat.AIR)
