@@ -2735,6 +2735,10 @@ const SHOTS := {
 	# Logs and branches lying on the ground, as a felled tree leaves them.
 	# Fruit fallen off a felled apple and cherry, beside an acorn and a branch for their size.
 	"fruit-drops": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "zoom": 3.0, "drops": ["plants:apple", "plants:cherry", "plants:acorn", "plants:apple", "plants:cherry", "resources:branch", "plants:cherry"]},
+	# The gems and what is made of them, lying on the ground.
+	"gem-drops": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "zoom": 3.0,
+		"drops": ["resources:turquoise", "resources:emerald", "resources:amethyst", "resources:topaz", "resources:ruby", "resources:crystal",
+			"tools:turquoise_beads", "tools:emerald_ring", "tools:amethyst_pendant", "tools:topaz_bracelet", "tools:ruby_diadem", "tools:crystal_pendant"]},
 	"logs": {"time": 0.42, "season": 1, "clearing": true, "drops": ["resources:log", "resources:log", "resources:branch", "resources:log", "resources:branch", "resources:log"]},
 	# A copper pickaxe at its strike, and copper tools lying on the ground.
 	"hands-copper": {"time": 0.42, "season": 1, "hands": {"tool": "tools:copper_pickaxe", "facing": "e", "work": "chop", "strike": true},
