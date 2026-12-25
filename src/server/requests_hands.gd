@@ -82,8 +82,11 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 			if _fit(args, [TYPE_STRING]):
 				if not Gestures.make(who, args[0], _now()):
 					return false
-				if Gestures.of(args[0]).get("calls", false):
+				var made := Gestures.of(args[0])
+				if made.get("calls", false):
 					actions.whistle(who, _now())
+				elif made.get("lures", false):
+					session.wildlife.blow_bird_call(who, _now())
 				return true
 		Protocol.MEND:
 			if _fit(args, [TYPE_VECTOR3I]):

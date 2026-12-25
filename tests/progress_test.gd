@@ -1012,14 +1012,18 @@ func _gather(id: String) -> bool:
 ## action button, the strongest sword or knife in the bag in hand, until it falls (the
 ## player carried up to it after each blow, as it flees), and its carcass taken. One is
 ## let into the world by the player when none of them lives near: how animals come is
-## not what is tested here.
+## not what is tested here. What only a bird leaves (a goose) comes off one let in with so
+## little health left that it falls at the first blow: struck, a bird is gone into the air.
 func _hunt(id: String) -> bool:
 	var life = main.session.wildlife
 	var kinds: Array = AiRules.SPECIES.keys().filter(func(k: String) -> bool:
 		var spec: Dictionary = AiRules.SPECIES[k]
-		return k != AiRules.HUMAN and spec.carcass == id and spec.health > 0 and not spec.flies and not spec.swims)
+		return k != AiRules.HUMAN and spec.carcass == id and spec.health > 0)
+	var walk := kinds.filter(func(k: String) -> bool: return not AiRules.SPECIES[k].flies and not AiRules.SPECIES[k].swims)
 	if kinds.is_empty():
-		return _fail("no animal that walks leaves %s" % Items.title(id))
+		return _fail("no animal leaves %s" % Items.title(id))
+	if not walk.is_empty():
+		kinds = walk
 	var inv = main.host.player.inventory
 	var before: int = inv.count(id)
 	var weapon := ""
@@ -1047,6 +1051,8 @@ func _hunt(id: String) -> bool:
 					if AiRules.SPECIES[k].health < AiRules.SPECIES[weakest].health:
 						weakest = k
 				prey = life._add(weakest, at)
+				if walk.is_empty():
+					prey.health = 1
 		# Close by, it is struck whichever way the player faces.
 		await _go(prey.pos + Vector3(0.0, 0.0, 0.15))
 		_rest()
