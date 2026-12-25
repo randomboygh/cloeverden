@@ -6,7 +6,8 @@ extends "res://tests/unit/test_case.gd"
 ## - no rule broke off half way (a script error);
 ## - nothing of the neighbour's and their teammate's changed (_theirs), but what is open to all by design (OPEN), and in
 ##   a world with a server's start (_try's `start`, Peace) nothing of its camp and of the land kept round it;
-## - there are no more things in the world (_census), but for the requests that make some (MAKES);
+## - there are no more things in the world (_census), but for the requests that make some (MAKES), and no fewer, but for
+##   those that spend some (SPENDS): what only moves things loses none of them;
 ## - the requests of the playtest and of the server's owner (FORBIDDEN) did nothing.
 ## And a stranger to them all who stands far off (`away`), so holds none of the land here, is told of no place here
 ## (docs/security/NETWORK_SECURITY.md, «What the client sees»); and one who stands near, in every other yard on a night
@@ -201,18 +202,46 @@ const OPEN := {
 }
 ## The requests that may leave more of some thing than there was: request -> the field such a thing has ("" any thing).
 const MAKES := {
-	# Dug, cut, gathered.
-	Protocol.DIG: "", Protocol.FRONT: "", Protocol.GATHER: "",
+	# Dug, cut, gathered, reaped.
+	Protocol.DIG: "", Protocol.FRONT: "", Protocol.GATHER: "", Protocol.FARM_WORK: "",
 	# The blocks a door or a window is cut out of.
 	Protocol.PROP_PUT: "place", Protocol.PROP_PUT_AT: "place", Protocol.PROP_MOVE: "place", Protocol.BUILD: "place",
 	# Left to be made at a station that works by itself.
 	Protocol.CRAFT: "",
 	# One thing made of another: a bottle opened or filled, a lamp refilled, a plum eaten to its stone, a book or a note
 	# written or copied.
-	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.EAT: "", Protocol.BOOK_WRITE: "book",
-	Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note",
+	Protocol.OPEN: "", Protocol.PROP_DRINK: "", Protocol.REFUEL: "light", Protocol.PROP_FIRE: "light", Protocol.EAT: "",
+	Protocol.BOOK_WRITE: "book", Protocol.BOOK_COPY: "book", Protocol.BOOK_COPY_SHELF: "book", Protocol.NOTE_WRITE: "note",
 	# A collectible card out of the album.
 	Protocol.ALBUM_TAKE: "card",
+}
+## The requests that may leave less of some thing than there was: request -> the fields such a thing has ("" any thing). One
+## that only moves things (puts them on, trades them, throws them down) is not among them: a cloak put on out of a backpack
+## vanished on the way (2026-12-24).
+const SPENDS := {
+	# What the hands work with: a block, a seed, an insect let go, a tool that breaks; a spear or an arrow shot over the edge
+	# of this small world.
+	Protocol.FRONT: "", Protocol.TEND: "", Protocol.DIG: "durability range ammo treasure_map", Protocol.SHOOT: "range ammo",
+	Protocol.GATHER: "durability crop", Protocol.FARM_WORK: "durability crop plant tree sow fertilises",
+	Protocol.PLANT: "crop plant tree sow fertilises", Protocol.PLANT_AT: "crop plant tree sow fertilises",
+	Protocol.PLACE: "place", Protocol.BUILD: "place durability",
+	# The wall's block that fills the hole a door or a window is moved out of.
+	Protocol.PROP_MOVE: "place",
+	# Eaten, drunk, burnt; a vessel or a lamp filled or emptied is another thing. A fire put out leaves nothing, nor does a
+	# grave.
+	Protocol.EAT: "", Protocol.PROP_DRINK: "fills_to empties_to", Protocol.REFUEL: "refills_to lamp_oil @refill_with",
+	Protocol.PROP_FIRE: "fuel refills_to lamp_oil @refill_with", Protocol.PROP_DESTROY: "fire", Protocol.PROP_TAKE: "grave",
+	# What things are made, mended and dyed of. A thing laid into a station that works by itself may go on its fire, take the
+	# water out of a vessel with it and break the tool it takes.
+	Protocol.CRAFT: "", Protocol.REPAIR: "", Protocol.SHARPEN: "sharpens", Protocol.REDYE: "dye @washes",
+	Protocol.REDYE_THING: "dye @washes", Protocol.PAINT: "dye", Protocol.MIRROR_LOOKS: "dye",
+	Protocol.BAG_PUT: "fuel empties_to durability", Protocol.BAG_MOVE: "fuel empties_to durability",
+	Protocol.BAG_ALL: "empties_to durability", Protocol.WORK_TURN: "empties_to durability",
+	# One thing made of another: a bottle opened, a book or a note written, a card put into the album.
+	Protocol.OPEN: "opens_to loot treasure_map sea_post", Protocol.BOOK_WRITE: "writes_to dye", Protocol.BOOK_COPY: "writes_to",
+	Protocol.BOOK_COPY_SHELF: "writes_to", Protocol.NOTE_WRITE: "note_to", Protocol.ALBUM_PUT: "card",
+	# Sent off by sea with what is in it, thrown away for good.
+	Protocol.SEA_CAST: "", Protocol.BAG_DESTROY: "",
 }
 
 var s: Session
@@ -257,7 +286,7 @@ func run() -> void:
 	kinds = _signatures()
 	_check(kinds.size() > 100 and kinds.get(Protocol.DIG) == [[TYPE_VECTOR3I, TYPE_VECTOR3I]] and kinds.has(Protocol.BAG_MOVE),
 		"the requests are read from the server's code (%d)" % kinds.size())
-	for kind: String in MEANT.keys() + WHERE.keys() + FORBIDDEN + OPEN.keys() + MAKES.keys():
+	for kind: String in MEANT.keys() + WHERE.keys() + FORBIDDEN + OPEN.keys() + MAKES.keys() + SPENDS.keys():
 		_check(kinds.has(kind), "%s is a request still" % kind)
 	# With the neighbour's land open to everyone the same requests do change it: what is closed below is closed by the
 	# rights, and this test does see it. Of some kinds only one in thirty or forty does, so sixty of a kind can all miss, and
@@ -325,6 +354,8 @@ func _try(requests: int, from: int, names: Array, open: bool, start := -1) -> vo
 			rng.seed = from * 100000 + i / YARD_EVERY
 			reseed("request_fuzz %d %d" % [from, i / YARD_EVERY])
 			_yard(i / YARD_EVERY % 2 == 1)
+			# In two yards of four the thief's bag has little room or none.
+			_stuff([0, 0, 1, 2][i / YARD_EVERY % 4])
 			if open:
 				s.territory.set_rights(OWNER, 255, 255)
 			if start >= 0:
@@ -361,6 +392,9 @@ func _try(requests: int, from: int, names: Array, open: bool, start := -1) -> vo
 		for id: String in count:
 			if count[id] > all.get(id, 0) and not (MAKES.has(kind) and (MAKES[kind] == "" or _ids_with(MAKES[kind]).has(id))):
 				_note("%s makes %s" % [kind, id], "%s: +%d" % [asked, count[id] - all.get(id, 0)])
+		for id: String in all:
+			if count.get(id, 0) < all[id] and not (SPENDS.has(kind) and (SPENDS[kind] == "" or _ids_with(SPENDS[kind]).has(id))):
+				_note("%s loses %s" % [kind, id], "%s: -%d" % [asked, all[id] - count.get(id, 0)])
 		all = count
 		var n: Array = did.get_or_add(kind, [0, 0])
 		n[0] += 1
@@ -705,10 +739,11 @@ func _ids_with(any: String) -> Dictionary:
 
 
 ## The items with a value in `field` of their record ("bed", "seat", "dyeable": those the rules take for one; "laid":
-## what stations that work by themselves make things of).
+## what stations that work by themselves make things of); with "@" before it those the field names ("@washes": what a vat
+## washes with).
 func _items_with(field: String) -> Array:
 	if not fields.has(field):
-		fields[field] = Array(Items.IDS).filter(func(id: String) -> bool:
+		fields[field] = _named_by(field.trim_prefix("@")) if field.begins_with("@") else Array(Items.IDS).filter(func(id: String) -> bool:
 			var rec: Dictionary = Items.get_item(id)
 			if rec.id != id:
 				return false
@@ -725,6 +760,12 @@ func _items_with(field: String) -> Array:
 			return (true if v else false) and not (v is String and v == "none"))
 		_check(not fields[field].is_empty(), "there are items with «%s»" % field)
 	return fields[field]
+
+
+## The items that `field` of some item names.
+static func _named_by(field: String) -> Array:
+	return Array(Items.IDS).map(func(id: String) -> String: return str(Items.get_item(id).get(field, ""))).filter(Items.has) \
+		.map(func(id: String) -> String: return Items.get_item(id).id)
 
 
 ## A picture for canvas `item`, of the first two dyes.
@@ -864,8 +905,10 @@ func _person(id: int, called: String, at: Vector3i) -> PlayerLink:
 	return l
 
 
-## Puts `who` on cell `c`, looking somewhere, as their client would tell it; out of a boat first.
+## Puts `who` on cell `c`, or on the nearest of the world, looking somewhere, as their client would tell it; out of a boat
+## first.
 func _put_at(who, c: Vector3i) -> void:
+	c = Vector3i(clampi(c.x, 0, SIZE - 1), c.y, clampi(c.z, 0, SIZE - 1))
 	if who.riding != "":
 		s.actions.leave_boat(who, _mid(c))
 	who.teleport(_mid(c))
@@ -962,6 +1005,19 @@ func _give(who, id: String) -> void:
 				var inside: String = _items_with("note")[0] if rec.get("casts_to", "") != "" else _one(Array(Items.IDS))
 				bag.add(inside, 1, 0, null, Inventory.NORMAL, _text_of(inside, who.id))
 			who.inventory.close(i, bag)
+
+
+## Puts a backpack on the thief and fills with `how` 1 the slots they always have, the backpack's left free, with 2 every
+## slot (0: nothing): what has nowhere to go must stay where it was (Inventory.wear).
+func _stuff(how: int) -> void:
+	if how == 0:
+		return
+	var inv: Inventory = a.inventory
+	inv.put_on([_items_with("bag_slots")[0], 1])
+	for i in inv.base if how == 1 else inv.slots.size():
+		if inv.slots[i] == null:
+			var id: String = _one(Array(Items.IDS))
+			inv.slots[i] = Inventory.stack(id, rng.randi_range(1, Items.stack_size(id)), 0, null, Inventory.NORMAL, _text_of(id, THIEF))
 
 
 ## What the others do meanwhile: the friend and the neighbour work, the friend plays, offers to trade and to duel; the thief
@@ -1221,10 +1277,14 @@ func _count_bag(out: Dictionary, bag) -> void:
 	bag.slots.map(_count_slot.bind(out))
 	for on: String in bag.gear:
 		_count(out, bag.gear[on], 1)
-	# What went into a station's work besides what lies in its slot comes back with it (Inventory.take_work).
 	for work: Dictionary in bag.works.values():
-		for t: Array in work.get("with", []):
-			_count(out, t[0], t[1])
+		_count_work(work, out)
+
+
+## Counts what went into a station's work besides what lies in its slot: it comes back with it (Inventory.take_work).
+func _count_work(work: Dictionary, out: Dictionary) -> void:
+	for t: Array in work.get("with", []):
+		_count(out, t[0], t[1])
 
 
 ## Counts slot array `x` (null: an empty one) and what the bag in it holds.
@@ -1235,3 +1295,5 @@ func _count_slot(x: Variant, out: Dictionary) -> void:
 	if x.size() > 3 and x[3] is Dictionary:
 		for inside: Variant in x[3].get("slots", []):
 			_count_slot(inside, out)
+		for work: Dictionary in x[3].get("works", []).map(Inventory._work_in):
+			_count_work(work, out)
