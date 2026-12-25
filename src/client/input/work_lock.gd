@@ -23,6 +23,7 @@ const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Phrases := preload("res://src/client/common/phrases.gd")
+const Body := preload("res://src/shared/game/body.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const WorkSearch := preload("res://src/client/input/work_search.gd")
 
@@ -116,11 +117,11 @@ var _claim := {}
 var _had := {}
 ## The things lying by the work with no room for them in the bag (_fallen), as a set of ids.
 var _over := {}
-## The bag is being emptied (_carry): where the body left the work for it, a chest with no room was met, the server was
-## asked.
+## The bag is being emptied (_carry): where the body left the work for it, why the last chest tried did not take it, the
+## server was asked.
 var _carrying := false
 var _left_at := Vector3.ZERO
-var _crammed := false
+var _why_not := ""
 var _asked := false
 ## The way walked to a chest last (TapWalk.trod) and the chest's cell: back by it, and on to it the next time.
 var _trail: Array[Vector3] = []
@@ -392,12 +393,25 @@ func _stands_at() -> int:
 	return floori(game.player.position.y / CELL + 0.01)
 
 
+## The cell the body stands in: of those under it the nearest that holds it up, as at the brink of a pit its middle is over
+## the pit; in the air the one under its middle.
+func _foothold() -> Vector3i:
+	var p: Vector3 = game.player.position / CELL
+	var y := _stands_at()
+	for aside in [0.0, Body.HALF_WIDTH - 0.01]:
+		for s in TapWalk.STEPS:
+			var c := Vector3i(floori(p.x + s.x * aside), y, floori(p.z + s.y * aside))
+			if WorkSearch.floor_under(game.world, c.x, y, c.z, []) == y:
+				return c
+	return game.character.feet()
+
+
 ## The way up out of the pit the vein left, to the nearest place as high as the body stood before it, {} when it is there
 ## already or no way leads higher.
 func _way_out() -> Dictionary:
 	if _stands_at() >= _top:
 		return {}
-	var out := WorkSearch.climbs_to(game.world, game.character.feet(), _top, [])
+	var out := WorkSearch.climbs_to(game.world, _foothold(), _top, [])
 	if out.y <= _stands_at() or _skip.has(out):
 		return {}
 	# The body's middle as it stands there (TapWalk measures from it).
@@ -525,11 +539,11 @@ func _carry() -> void:
 	var begins := not _carrying
 	if begins:
 		_carrying = true
-		_crammed = false
+		_why_not = "[lock_bag_full]"
 		_left_at = game.player.position
 	var e := _chest()
 	if e.is_empty():
-		open("[lock_chests_full]" if _crammed else "[lock_bag_full]")
+		open(_why_not)
 		return
 	if begins:
 		game.hud.toast("[lock_to_chest]")
@@ -583,11 +597,12 @@ func _emptied(v: Variant, cell: Vector3i) -> void:
 	_job = {}
 	if not v is Array or v[0].is_empty():
 		_skip[cell] = true
-		_crammed = true
+		_why_not = "[lock_chests_full]"
 		return
 	game.hud.toast(Phrases.naming(["[put_away]", "[put_away_two]", "[put_away_and_more]"],
 		v[0].keys().map(func(id: String) -> Array: return [Items.title(id), v[0][id]])))
 	_carrying = false
+	_over = {}
 	_job = {"what": "back", "cell": _cell_of(_left_at), "at": _left_at + BODY_MIDDLE}
 	changed.emit()
 
@@ -614,22 +629,24 @@ func _there() -> bool:
 	return w.drops_at(WorldData.chunk_key(c.x, c.z)).any(func(d: Array) -> bool: return d[1] == _job.at)
 
 
-## The thing worked is felled, dug out, picked or taken.
+## The thing worked is felled, dug out, picked or taken, or the body is where it was to be.
 func _done() -> void:
-	if _job.what == "trunk":
-		_felled = Vector2i(_job.cell.x, _job.cell.z)
-		_looting = true
-		_wait = FALLS
-	if _job.what == "ore":
-		search.dug_out(_job.cell)
-		_looked = false
-		_fallen()
-	if _job.what in ["trunk", "ore", "bush"]:
+	var job := _job
+	_job = {}
+	match job.what:
+		"trunk":
+			_felled = Vector2i(job.cell.x, job.cell.z)
+			_looting = true
+			_wait = FALLS
+		"ore":
+			search.dug_out(job.cell)
+			_looked = false
+			_fallen()
+			if not _over.is_empty():
+				_carry()
+	if job.what in ["trunk", "ore", "bush"]:
 		count += 1
 		changed.emit()
-	_job = {}
-	if kind == ORE and not _over.is_empty():
-		_carry()
 
 
 ## The way to the chest from its end, [] where it goes down deeper than the body climbs.
@@ -698,6 +715,8 @@ func _not_reached() -> void:
 	if _job.what == "back":
 		open("[cant_get_there]")
 		return
+	if _job.what == "chest":
+		_why_not = "[lock_no_way_to_chest]"
 	_skip[_job.cell] = true
 	_job = {}
 
@@ -764,13 +783,16 @@ func _takes(cell: Vector3i, what: String) -> bool:
 	return c.tool_record().tool == what
 
 
-## Whether the body could still climb out of the pit with ore `cell` dug through `face`, or as high as it can now: else
-## the ore is left as a step.
+## Whether the pit can still be climbed out of with ore `cell` dug through `face`, or as high as it can now, both from where
+## the body stands and from where the ore is (the body goes there for what it gave): else the ore is left as a step.
 func _leaves_a_way(cell: Vector3i, face: Vector3i) -> bool:
-	var gone: Array = Tools.area_cells(cell, face).slice(0, int(game.controls.tool_record().area))
-	var feet: Vector3i = game.character.feet()
-	var then := WorkSearch.climbs_to(game.world, feet, _top, gone).y
-	return then >= _top or then >= WorkSearch.climbs_to(game.world, feet, _top, []).y
+	# (The cells the server digs with this blow: of those round `cell` as many as the tool takes and can dig.)
+	var gone: Array = game.actions.dig_targets(game.character, Tools.area_cells(cell, face), game.controls.tool_record())
+	for from: Vector3i in [_foothold(), cell + Vector3i.UP]:
+		var then := WorkSearch.climbs_to(game.world, from, _top, gone).y
+		if then < _top and then < WorkSearch.climbs_to(game.world, from, _top, []).y:
+			return false
+	return true
 
 
 ## The face of ore `cell` to strike: the one across which the tool takes the most ore with it (Tools.area_cells).

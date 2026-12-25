@@ -323,9 +323,13 @@ func _run_search() -> void:
 			var to := Vector3((nx + 0.5) * CELL, top_y, (nz + 0.5) * CELL)
 			var across := step.x != 0 and step.y != 0
 			if not across:
-				open[step] = true
-			elif not (open.has(Vector2i(step.x, 0)) and open.has(Vector2i(0, step.y)) or _slips(here, to)):
-				continue
+				open[step] = top_y
+			elif not _slips(here, to):
+				# Past what is at the sides of the corner, unless it stands over both its ends: the body, wider than the
+				# corner, is on it then.
+				var over := maxf(feet, top_y) + STEP_UP * CELL
+				if maxf(open.get(Vector2i(step.x, 0), INF), open.get(Vector2i(0, step.y), INF)) > over:
+					continue
 			var n := Vector3i(nx, floori(top_y / CELL + 0.001), nz)
 			var cost: float = s.cost[c] + (1.414 if across else 1.0) + (0.5 if top_y - feet > STEP_UP * CELL else 0.0)
 			if cost < s.cost.get(n, INF):

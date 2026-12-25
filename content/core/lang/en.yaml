@@ -4303,6 +4303,7 @@
 "[key_work_lock]": "Keep working by itself"
 "[lock_bag_full]": "The bag is full, and no chest of yours is near: stopped"
 "[lock_chests_full]": "The bag is full, and so are the chests near: stopped"
+"[lock_no_way_to_chest]": "The bag is full, and there is no way to a chest: stopped"
 "[lock_to_chest]": "The bag is full: carrying it to a chest"
 "[work_carries]": "Carrying to a chest"
 "[lock_no_trees]": "No more trees near: stopped"
