@@ -31,6 +31,8 @@ const WADE := 1.0
 const BEAST_NEAR := 8.0
 const BEAST_MASS := 4.0
 const LOOK_EVERY := 0.3
+## What a beast that means to bite is at (Wildlife.Animal.state).
+const ANGRY := ["hunt", "warn", "charge", "bite"]
 ## Night falling (the day's light dropping under DUSK) stops a walk begun by day (the user's pick 2026-12-21); one
 ## begun at night goes on.
 const DUSK := 0.3
@@ -91,10 +93,7 @@ func go_to(cell: Vector2i, name: String, pin: Texture2D = null) -> bool:
 	far_name = name
 	far_pin = pin
 	frame_goal = false
-	_health = health_now()
-	_beasts = beasts_near()
-	_light = daylight()
-	_look_clock = 0.0
+	_watch()
 	if far_left() <= ARRIVE:
 		_arrived()
 		return true
@@ -120,24 +119,8 @@ func move(delta: float) -> Vector2:
 	if not can_walk():
 		stop()
 		return Vector2.ZERO
-	if health_now() < _health - 0.01:
-		_stop_saying("[walk_stopped_hurt]")
+	if _alarmed(delta):
 		return Vector2.ZERO
-	_health = health_now()
-	_look_clock -= delta
-	if _look_clock <= 0.0:
-		_look_clock = LOOK_EVERY
-		var near := beasts_near()
-		for id in near:
-			if not _beasts.has(id):
-				_stop_saying("[walk_stopped_beast]")
-				return Vector2.ZERO
-		_beasts = near
-		var light := daylight()
-		if light < DUSK and _light >= DUSK:
-			_stop_saying("[walk_stopped_night]")
-			return Vector2.ZERO
-		_light = light
 	if _waited_from > 0:
 		# The land ahead is being built: the body waits, then looks for the way again.
 		if Time.get_ticks_msec() - _waited_from > WAIT_MS:
@@ -151,6 +134,47 @@ func move(delta: float) -> Vector2:
 	if not _search.is_empty():
 		_think()
 	return super.move(delta)
+
+
+## Notes what _alarmed goes by as the body sets out: its health, the beasts near and the light there are already.
+func _watch() -> void:
+	_health = health_now()
+	_beasts = _beasts_minded()
+	_light = daylight()
+	_look_clock = 0.0
+
+
+## A wound, a beast come near or night falling stops the walk, saying why. True when it did.
+func _alarmed(delta: float) -> bool:
+	if health_now() < _health - 0.01:
+		_stop_saying("[walk_stopped_hurt]")
+		return true
+	_health = health_now()
+	_look_clock -= delta
+	if _look_clock > 0.0:
+		return false
+	_look_clock = LOOK_EVERY
+	var near := _beasts_minded()
+	for id in near:
+		if not _beasts.has(id):
+			_stop_saying("[walk_stopped_beast]")
+			return true
+	_beasts = near
+	var light := daylight()
+	if light < DUSK and _light >= DUSK and _minds_night():
+		_stop_saying("[walk_stopped_night]")
+		return true
+	_light = light
+	return false
+
+
+## The beasts near that a far walk stops at (_alarmed), and whether nightfall stops it.
+func _beasts_minded() -> Dictionary:
+	return beasts_near()
+
+
+func _minds_night() -> bool:
+	return true
 
 
 ## Starts the next leg: to the far goal when within a leg, else to the point LEG cells on toward it.
@@ -241,10 +265,15 @@ func _what_blocks() -> String:
 	return "[cant_get_there]"
 
 
+## Whether the walk keeps out of water deeper than WADE: a far one does.
+func _keeps_dry() -> bool:
+	return walking_far()
+
+
 ## Deeper water than WADE is not a column to stand in on a far walk.
 func _stand_new(here: Vector3, x: int, z: int) -> float:
 	var top := super._stand_new(here, x, z)
-	if top != -INF and walking_far() and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
+	if top != -INF and _keeps_dry() and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
 		return -INF
 	return top
 
@@ -272,16 +301,19 @@ func _built(at: Vector3) -> bool:
 	return game.world.chunk_at(floori(at.x / CELL), floori(at.z / CELL)) != null
 
 
-## The ids of the beasts on the ground heavier than BEAST_MASS within BEAST_NEAR cells.
-func beasts_near() -> Dictionary:
+## The ids of the beasts on the ground heavier than BEAST_MASS within `within` cells; `angry`, only of the wild ones that
+## bite and are about to (ANGRY).
+func beasts_near(angry := false, within := BEAST_NEAR) -> Dictionary:
 	var out := {}
 	if game.wildlife == null:
 		return out
 	var p: Vector3 = game.player.position
 	for a in game.wildlife.animals:
-		if a.gone or a.aloft() or _flat(a.pos, p) > BEAST_NEAR * CELL:
+		if a.gone or a.aloft() or _flat(a.pos, p) > within * CELL:
 			continue
 		var spec: Dictionary = AiRules.SPECIES.get(a.kind, {})
+		if angry and (a.owner >= 0 or not a.state in ANGRY or float(spec.get("bite", 0.0)) <= 0.0):
+			continue
 		if float(spec.get("mass", 0.0)) >= BEAST_MASS and not spec.get("dives", false):
 			out[a.id] = true
 	return out

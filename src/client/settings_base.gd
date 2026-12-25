@@ -197,6 +197,19 @@ const DEFAULTS := {
 	# The action button held and pulled down is locked, and the work it was at goes on by itself: tree after tree,
 	# ore level by level, bush after bush (WorkLock).
 	"work_lock": true,
+	# What it goes on with past trees, ore and berries (WorkBase.SWITCHES): a quarry level by level, plants and mowing, a
+	# seed where a tree was felled, fishing and panning.
+	"work_quarry": true,
+	"work_plants": true,
+	"work_seeds": true,
+	"work_fish": true,
+	# What the body sees to by itself (SelfCare): a worn tool sharpened with a whetstone of the bag, a light in the dark, a
+	# wound bound up. Each uses up what is in the bag, so they are off by default, as `auto_eat` is.
+	"auto_sharpen": false,
+	"auto_torch": false,
+	"auto_bandage": false,
+	# «Идти следом» on the card of another player (PersonCard, FollowWalk).
+	"follow_player": true,
 	# Left alone, the buttons fade after 30 s (1), and the always-on screen comes after a minute (2)
 	# (HudFade; backlog 2м item 8, off by default).
 	"fade_hud": 0,

@@ -7,6 +7,7 @@ extends "res://tests/unit/test_case.gd"
 
 const WorkSearch := preload("res://src/client/input/work_search.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
+const FollowWalk := preload("res://src/client/input/follow_walk.gd")
 const WorkLock := preload("res://src/client/input/work_lock.gd")
 const TouchButton := preload("res://src/client/input/touch_button.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
@@ -16,23 +17,25 @@ const CELL := WorldData.CELL
 const TOP := 10
 
 
-## What the search and the walk ask a game for.
+## What the search and the walk ask a game for (work_field_test.gd has one with the real rules).
 class LockGame:
 	var world: WorldData
 	var player := Node3D.new()
-	var character := Walker.new()
+	var character = Walker.new()
 	var cursor := Cursor.new()
 	var placed: Placed = null
 	var settings := Likes.new()
-	var controls := Hands.new()
+	var controls = Hands.new()
 	var hud := Words.new()
-	var actions := Does.new()
+	var actions = Does.new()
+	var view := {"first_person": false}
 
 
 class Walker:
 	var id := 1
 	var position := Vector3.ZERO
 	var riding := ""
+	var vessel := 0
 	var body = null
 	var inventory := Inventory.new()
 
@@ -51,8 +54,8 @@ class Likes:
 	func bag_liked() -> Array:
 		return liked
 
-	func value(key: String, _by_default: Variant = null) -> Variant:
-		return values[key]
+	func value(key: String, by_default: Variant = null) -> Variant:
+		return values.get(key, by_default)
 
 
 class Hands:
@@ -83,9 +86,13 @@ class Does:
 	func front_kind(_who) -> String:
 		return kind
 
+	func front_choice(_who) -> Dictionary:
+		return {}
+
 
 class Words:
 	var said: Array = []
+	var action_button := {"pull": 0.0}
 
 	func toast(text: String) -> void:
 		said.append(text)
@@ -417,7 +424,7 @@ func _test_chest() -> void:
 	g.placed.world = g.world
 	g.placed.read_footprints()
 	g.player.position = Vector3(20.5, TOP, 20.5) * CELL
-	var inv := g.character.inventory
+	var inv: Inventory = g.character.inventory
 	inv.add("tools:stone_axe", 1)
 	inv.add("resources:branch", 3)
 	var lock := WorkLock.new(g)
@@ -449,16 +456,16 @@ func _test_late_fall() -> void:
 	g.placed = Placed.new()
 	g.placed.world = g.world
 	g.placed.read_footprints()
-	g.controls.tap_walk = TapWalk.new(g)
+	g.controls.tap_walk = FollowWalk.new(g)
 	var chest: Dictionary = g.placed.put("tools:chest", Vector3i(28, TOP, 20))
-	var inv := g.character.inventory
+	var inv: Inventory = g.character.inventory
 	inv.heavy = true
 	inv.add("materials:tin_ore", 2)
 	inv.weight_limit = inv.weight() + 0.5
 	var lock := WorkLock.new(g)
 	lock.on = true
 	lock.kind = lock.ORE
-	lock._vein = Vector3i(22, TOP - 1, 20)
+	lock._begin_vein(Vector3i(22, TOP - 1, 20))
 	g.world.add_drop("materials:tin_ore", Vector3(22.5, TOP, 20.5) * CELL, 0.0)
 	lock._next_ore()
 	_check(lock.on and lock._job.get("what", "") == "chest" and lock._job.cell == chest.cell,
@@ -488,6 +495,9 @@ func _test_at_work() -> void:
 	var g := _stone()
 	var walks := Walks.new()
 	g.controls.tap_walk = walks
+	# (With their switches on the ground is a quarry, and water a rod's work: work_field_test.gd.)
+	g.settings.values.work_quarry = false
+	g.settings.values.work_fish = false
 	var lock := WorkLock.new(g)
 	_check(lock.at_work().is_empty(), "nothing before the body, nothing done: no work")
 	g.actions.kind = "dig"

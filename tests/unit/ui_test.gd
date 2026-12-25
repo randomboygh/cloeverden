@@ -2522,6 +2522,15 @@ func _test_simple_mode() -> void:
 	_check(s.simple_mode() == -1, "the pickup on alone: not all off")
 	_check(Settings.AUTOMATIONS.all(func(k: String) -> bool: return Settings.DEFAULTS.has(k)),
 		"every automation is a saved setting")
+	# «Автоматическая работа» has a switch over its own (WORKS), and leaves the other automations be.
+	s.set_works(true)
+	_check(s.works_on() and Settings.WORKS.all(func(k: String) -> bool: return s.values[k] == true) and s.values.resow == false,
+		"the switch over the works turns on every one of them alone")
+	s.values.work_seeds = false
+	_check(not s.works_on(), "one turned off by hand: it is no longer lit")
+	s.set_works(false)
+	_check(Settings.WORKS.all(func(k: String) -> bool: return s.values[k] == false) and Settings.WORKS.all(
+		func(k: String) -> bool: return Settings.AUTOMATIONS.has(k)), "off: every one off; the simple mode is over them too")
 
 ## «Сохранить» of «Тестирование» keeps the playtest switches for the next start, in their own
 ## section of the settings' file; a value the page does not offer is not taken back.

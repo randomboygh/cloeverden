@@ -1,4 +1,4 @@
-extends "res://src/client/input/work_haul.gd"
+extends "res://src/client/input/work_field.gd"
 ## The lock on the action button (the setting «Продолжать действие», `work_lock`, on by default): held and pulled down
 ## (TouchButton.pulled; a PC's key `work_lock`), the button stays pressed with a lock on it (LockMark) and the work it
 ## was at goes on by itself till the lock is opened. A tree felled, the body walks along what fell off it (the pickup
@@ -9,9 +9,6 @@ extends "res://src/client/input/work_haul.gd"
 ## while it is pushed the work waits, then goes on from where the body is. It ends by itself, saying why: nothing left
 ## near, no tool for it, a full bag with no chest near, or what work_base watches. `game` is the Main node.
 
-const Mat := preload("res://src/shared/content/materials.gd")
-const Body := preload("res://src/shared/game/body.gd")
-
 ## What the button does (WorldActions.front_kind) that goes on as under a finger held down, in HOLD: works of the land, not
 ## a blow, a shot, a cast of the rod, a drink, a thing set down, a boat, a beast tended.
 const HOLDS := ["chop", "dig", "mow", "gather", "reap", "weed", "till", "water", "plant", "pan", "catch"]
@@ -19,21 +16,21 @@ const HOLDS := ["chop", "dig", "mow", "gather", "reap", "weed", "till", "water",
 const JUST_MS := 4000
 ## The tool in the hand tells the work by what is this near the body, cells.
 const BESIDE := 4.0
-## How near the middle of a trunk, an ore or a bush the body comes to work it, cells.
+## How near the middle of a trunk, an ore, a bush or a cell of ground the body comes to work it, cells.
 const BY_TRUNK := 2.4
 const BY_ORE := 3.6
 const BY_BUSH := 2.6
+const BY_GROUND := 3.0
 ## How near the middle of the body comes to where it would be, out of the pit, and to where it left its work, cells.
 const BY_EDGE := 1.0
 const BY_WORK := 2.0
 ## How near a chest's middle the body comes to put things into it, cells past half its width: it stands right by it, never
 ## behind the wall it stands at.
 const BY_CHEST := 1.5
-## Things lying about are walked to this near (world units, inside the pickup's reach), what fell off a tree this many
-## cells round its trunk, and what lies this many cells round a vein.
+## Things lying about are walked to this near (world units, inside the pickup's reach), and what fell off a tree this many
+## cells round its trunk.
 const BY_THING := 1.1
 const FELL_FAR := 16.0
-const VEIN_FAR := float(WorkSearch.VEIN) + 3.0
 ## Seconds after the last blow before the body goes for what fell (the tree lies down first), and how long a thing it
 ## stands by may stay lying before it is left.
 const FALLS := 1.1
@@ -50,21 +47,16 @@ const IDLE := 2.0
 var _vain := 0
 var _wait := 0.0
 var _way_time := 0.0
+## The walk begun last came to where it was to (the body may have dropped a step from there since).
+var _came := false
 var _by := 0.0
 var _idle := 0.0
 ## The button was held a frame ago: the press that shut the lock goes on, the next one opens it.
 var _down := false
-## The column of the tree felled last, whose things are walked along.
-var _felled := Vector2i.ZERO
+## The column of the tree felled last is walked along for what fell off it.
 var _looting := false
-## The vein worked: its first cell, the level dug now, the level the body stood at beside it (it must be able to climb back
-## there), the ore whose digging would have shut it in the pit (tried once more at the end of its level), and whether
-## the ore round the body was looked over since the last one was dug.
-var _vein := Vector3i.ZERO
-var _level := 0
-var _top := 0
-var _steps := {}
-var _looked := false
+## The work the button was found to be at during this press (offers), {} for none: a quarry is laid where that was.
+var _offer := {}
 
 
 ## Shuts the lock on the work the button is at (at_work). False when there is none to go on with.
@@ -75,6 +67,13 @@ func shut() -> bool:
 	var work := at_work()
 	if work.is_empty():
 		return false
+	if work.kind == QUARRY and _offer.get("kind", "") == QUARRY:
+		# The one the finger saw round it as it pulled the lock down.
+		work = _offer
+		_begin_quarry(work.cell)
+	# A walk to a marker or after a player ends where the work begins.
+	var walk = game.controls.tap_walk
+	walk.stop()
 	on = true
 	kind = work.kind
 	count = 0
@@ -89,9 +88,14 @@ func shut() -> bool:
 	_claim = _claim_at(work.cell)
 	_home = game.player.position
 	_begin_bag()
-	if kind == ORE:
-		_begin_vein(work.cell)
-		_look_round()
+	match kind:
+		ORE:
+			_begin_vein(work.cell)
+			_look_round()
+		PLANTS:
+			_begin_plants(work.plant)
+		FISH:
+			_begin_fishing()
 	_watch()
 	Vibration.play(game, "lock")
 	changed.emit()
@@ -106,33 +110,84 @@ func toggle() -> void:
 		game.hud.toast("[lock_no_work]")
 
 
-## The work the button is at, {"kind", "cell"}: the last tree, ore or bush the thing in the hand worked at, a moment ago;
-## else the one it is for, close by (the button may have struck the stone beside the ore first); else whatever work of the
-## land is before the body now, as anything is where the body cannot walk by itself (on a horse, in a boat, seeing with its
-## own eyes). {} when it would only swing at the air, or do what is no such work.
+## Whether there is work for the lock to go on with while the button is held (LockMark asks); the quarry begun where that
+## was found is the one the lock takes.
+func offers() -> bool:
+	_skip = {}
+	_offer = at_work()
+	return not _offer.is_empty()
+
+
+## The button was let go: what was found for that press is forgotten.
+func let_go() -> void:
+	_offer = {}
+
+
+## The edge of the ground dug (WorkDig.rim) to be marked: of the quarry the lock digs, or of the one it would, while the
+## finger pulls it down. [] for none.
+func marks() -> Array:
+	var button = game.hud.action_button
+	var digs: bool = kind == QUARRY if on else _offer.get("kind", "") == QUARRY and button.pull > 0.0
+	return rim if digs else []
+
+
+## The work the button is at, {"kind", "cell"}: what the thing in the hand worked at a moment ago, a tree, ore or a bush
+## before the ground they stand in; ore close by before the stone beside it, struck first; with nothing worked yet, what
+## that thing is for, close by, or lies before the body; else whatever work of the land is before it now, as anything is
+## where the body cannot walk by itself (on a horse, in a boat, seeing with its own eyes). {} when it would only swing at
+## the air, or do what is no such work.
 func at_work() -> Dictionary:
 	var does: String = game.actions.front_kind(game.character)
-	if does != "" and not does in HOLDS:
+	if does == "fish" and _goes_on(FISH) and _can_fish():
+		return {"kind": FISH, "cell": game.character.feet()}
+	if does != "" and not does in HOLDS or does == "pan" and not _goes_on(FISH):
 		return {}
 	var walk = game.controls.tap_walk
 	if walk.can_walk():
-		for work: Dictionary in game.controls.last_works:
-			if Time.get_ticks_msec() - int(work.ms) > JUST_MS or work.by != game.controls.held():
-				break
-			var cell := _cell_of(work.at)
-			var what := kind_of(int(work.stuff), cell)
-			if what != HOLD:
-				return {"kind": what, "cell": cell}
-		var beside := _beside()
-		if not beside.is_empty():
-			return beside
+		_home = game.player.position
+		_claim = _claim_at(game.character.feet())
+		var work := _struck()
+		if work.is_empty() or work.kind == QUARRY and game.controls.tool_record().tool == "pickaxe":
+			var beside := _beside()
+			if not beside.is_empty():
+				return beside
+		if work.is_empty():
+			work = _before(does)
+		if not work.is_empty() and (work.kind != QUARRY or _begin_quarry(work.cell)):
+			return work
 	return {} if does == "" else {"kind": HOLD, "cell": game.character.feet()}
+
+
+## What the thing in the hand worked at last, JUST_MS ago at the most, as at_work; {} for none that goes on by itself.
+func _struck() -> Dictionary:
+	var ground := {}
+	for work: Dictionary in game.controls.last_works:
+		if Time.get_ticks_msec() - int(work.ms) > JUST_MS or work.by != game.controls.held():
+			break
+		var cell := _cell_of(work.at)
+		# (What is dug out is told of by its middle, what is cut on the ground by the top of it.)
+		var what := kind_of(int(work.stuff), cell, absf(fposmod(work.at.y / CELL, 1.0) - 0.5) < 0.1)
+		if what == QUARRY:
+			if ground.is_empty():
+				ground = {"kind": what, "cell": cell}
+		elif what != HOLD:
+			return {"kind": what, "cell": cell}
+		else:
+			var under := cell + Vector3i.DOWN
+			var cut := _cut_there(under, _grew(under)) if int(work.stuff) in [Mat.GRASS, Mat.LEAVES] else {}
+			if not cut.is_empty():
+				return cut
+	return ground
+
+
+## The plant gathered on ground `cell`, `grew` what was on it, as at_work; {} for none that goes on by itself.
+func _cut_there(cell: Vector3i, grew: Array) -> Dictionary:
+	var plant := _plant_of(cell, grew) if _goes_on(PLANTS) and Tools.mows(game.controls.tool_record()) else ""
+	return {} if plant == "" else {"kind": PLANTS, "cell": cell, "plant": plant}
 
 
 ## The nearest tree, ore or bush within BESIDE of the body that the tool in the hand is for, as at_work; {} for none.
 func _beside() -> Dictionary:
-	_home = game.player.position
-	_claim = _claim_at(game.character.feet())
 	var t: Dictionary = game.controls.tool_record()
 	var found: Variant = null
 	match t.tool:
@@ -147,8 +202,26 @@ func _beside() -> Dictionary:
 	return {} if found == null else {"kind": {"axe": TREES, "pickaxe": ORE, "hand": BERRIES}[t.tool], "cell": found}
 
 
-## The work done with a blow that struck bits of `stuff` off at `cell`.
-func kind_of(stuff: int, cell: Vector3i) -> String:
+## The ground the button would dig or the plant it would cut now (`does`, WorldActions.front_kind), as at_work; {} for
+## anything else.
+func _before(does: String) -> Dictionary:
+	if not does in ["dig", "mow"]:
+		return {}
+	var ahead: Dictionary = game.actions.front_choice(game.character)
+	if ahead.has("mow") and not ahead.mow.is_empty():
+		var top: Vector3i = ahead.mow[0]
+		if game.actions.snow_gathered(top, game.controls.tool_record()) != "":
+			return {}
+		return _cut_there(top, Grass.plants_on(game.world, top.x, top.y, top.z))
+	if not ahead.has("dig"):
+		return {}
+	var cell: Vector3i = ahead.dig[0]
+	var what := kind_of(game.world.get_cell(cell.x, cell.y, cell.z), cell, true)
+	return {"kind": what, "cell": cell} if what != HOLD else {}
+
+
+## The work done with a blow that struck bits of `stuff` off at `cell` (`dug`: dug it out).
+func kind_of(stuff: int, cell: Vector3i, dug := false) -> String:
 	if stuff == Mat.LOG:
 		return TREES
 	if stuff > 0 and stuff < Mat.RECORDS.size() and Mat.RECORDS[stuff].get("role", "none") == "ore":
@@ -156,6 +229,9 @@ func kind_of(stuff: int, cell: Vector3i) -> String:
 	var w = game.world
 	if stuff == Mat.LEAVES and w.bushes.has(cell) and _bears(cell):
 		return BERRIES
+	# (What the ground is made of has marks strewn over it, a bed those of its own.)
+	if dug and _goes_on(QUARRY) and not Mat.RECORDS[stuff].marks in ["none", "bed"]:
+		return QUARRY
 	return HOLD
 
 
@@ -169,7 +245,8 @@ func step(down: bool, delta: float) -> bool:
 		return false
 	_down = down
 	var walk = game.controls.tap_walk
-	if game.character.is_dead() or game.controls.mode().on or not allowed() or kind != HOLD and not walk.can_walk():
+	if game.character.is_dead() or game.controls.mode().on or not allowed() or walk.following() \
+			or kind != HOLD and not _goes_on(kind) or not kind in [HOLD, FISH] and not walk.can_walk():
 		open()
 		return false
 	if _alarm(delta):
@@ -179,6 +256,7 @@ func step(down: bool, delta: float) -> bool:
 	if game.controls.steered():
 		_leave()
 		return false
+	_look_ahead()
 	if _walking and not walk.walking():
 		_walking = false
 		if not _near():
@@ -199,7 +277,7 @@ func step(down: bool, delta: float) -> bool:
 	if _wait > 0.0 or _rests():
 		return false
 	if _job.is_empty():
-		_next()
+		_next(delta)
 	elif not _there():
 		_done()
 	elif not _near():
@@ -213,7 +291,7 @@ func step(down: bool, delta: float) -> bool:
 
 
 ## Finds the next thing to work; with none left near, opens the lock.
-func _next() -> void:
+func _next(delta: float) -> void:
 	_vain = 0
 	_by = 0.0
 	_from_afar = false
@@ -223,14 +301,20 @@ func _next() -> void:
 	match kind:
 		TREES:
 			if _looting:
-				if _takes_up():
+				# (A seed of its kind the bag has goes in while the body stands by the stump, one that fell off it after that.)
+				_job = _seed_by(_litter, true)
+				if not _job.is_empty() or _takes_up():
 					return
 				_looting = false
+				_job = _seed_by(_litter)
+				if not _job.is_empty():
+					return
 			var col: Variant = search.tree(_tree_fits)
 			if col == null:
 				open("[lock_no_trees]")
 				return
 			var cell: Vector3i = game.actions.trunk_cell(game.character, col)
+			_felled = game.world.trees[col]
 			_job = {"what": "trunk", "cell": cell, "at": _middle(cell)}
 		BERRIES:
 			var cell: Variant = search.bush(_bush_fits)
@@ -240,106 +324,12 @@ func _next() -> void:
 			_job = {"what": "bush", "cell": cell, "at": (Vector3(cell) + Vector3(0.5, 0.4, 0.5)) * CELL}
 		ORE:
 			_next_ore()
-
-
-## What fell off the tree felled last, or lies about the vein (_fallen).
-func _lying_about() -> Dictionary:
-	return _fallen(Vector2i(_vein.x, _vein.z), VEIN_FAR) if kind == ORE else _fallen(_felled, FELL_FAR)
-
-
-## On to what lies about, or, when the bag takes no more of it, to a chest. False with nothing left lying.
-func _takes_up() -> bool:
-	_job = _lying_about()
-	if _job.is_empty() and not _over.is_empty():
-		_carry()
-	return not _job.is_empty() or not on
-
-
-## The next ore of the vein, level by level; between two levels what lies about is picked up. The vein dug out, the body
-## climbs out of the pit and goes to the nearest other ore that shows.
-func _next_ore() -> void:
-	if search.looking():
-		search.step()
-		return
-	var cell: Variant = search.next_ore(_vein, _level, _skip, _steps)
-	while cell != null and not _ore_fits(cell):
-		_skip[cell] = true
-		cell = search.next_ore(_vein, _level, _skip, _steps)
-	if (cell == null or cell.y != _level) and _takes_up():
-		return
-	if cell == null:
-		_job = _way_out()
-		if not _job.is_empty():
-			return
-		cell = search.nearest_ore(_skip)
-		if cell == null:
-			if _looked:
-				open("[lock_no_ore]")
-			else:
-				_look_round()
-			return
-		_begin_vein(cell)
-	_level = cell.y
-	_job = {"what": "ore", "cell": cell, "at": _middle(cell)}
-
-
-func _begin_vein(cell: Vector3i) -> void:
-	_vein = cell
-	_level = cell.y
-	_top = _foothold().y
-	_steps = {}
-
-
-func _look_round() -> void:
-	_looked = true
-	search.look_for_ore()
-
-
-# --- The way out of a pit -----------------------------------------------------------------
-
-
-## The level the body's feet are at.
-func _stands_at() -> int:
-	return floori(game.player.position.y / CELL + 0.01)
-
-
-## The cell the body stands in: of those under it the nearest that holds it up, as at the brink of a pit its middle is over
-## the pit; in the air (a jump) the one it comes down to.
-func _foothold() -> Vector3i:
-	var p: Vector3 = game.player.position / CELL
-	var y := _stands_at()
-	for aside in [0.0, Body.HALF_WIDTH - 0.01]:
-		for s in TapWalk.STEPS:
-			var c := Vector3i(floori(p.x + s.x * aside), y, floori(p.z + s.y * aside))
-			if WorkSearch.floor_under(game.world, c.x, y, c.z, []) == y:
-				return c
-	var feet: Vector3i = game.character.feet()
-	var under := WorkSearch.floor_under(game.world, feet.x, feet.y, feet.z, [])
-	return Vector3i(feet.x, under, feet.z) if under >= 0 else feet
-
-
-## The way up out of the pit the vein left, to the nearest place as high as the body stood before it, {} when it is there
-## already or no way leads higher.
-func _way_out() -> Dictionary:
-	if _stands_at() >= _top:
-		return {}
-	var out := WorkSearch.climbs_to(game.world, _foothold(), _top, [])
-	if out.y <= _stands_at() or _skip.has(out):
-		return {}
-	# The body's middle as it stands there (TapWalk measures from it).
-	return {"what": "out", "cell": out, "at": (Vector3(out) + Vector3(0.5, 0.0, 0.5)) * CELL + BODY_MIDDLE}
-
-
-## Whether the pit can still be climbed out of with ore `cell` dug through `face`, or as high as it can now, both from where
-## the body stands and from where the ore is (the body goes there for what it gave): else the ore is left as a step.
-func _leaves_a_way(cell: Vector3i, face: Vector3i) -> bool:
-	# (The cells the server digs with this blow: of those round `cell` as many as the tool takes and can dig.)
-	var gone: Array = game.actions.dig_targets(game.character, Tools.area_cells(cell, face), game.controls.tool_record())
-	for from: Vector3i in [_foothold(), cell + Vector3i.UP]:
-		var then := WorkSearch.climbs_to(game.world, from, _top, gone).y
-		if then < _top and then < WorkSearch.climbs_to(game.world, from, _top, []).y:
-			return false
-	return true
+		QUARRY:
+			_next_ground()
+		PLANTS:
+			_next_plant()
+		FISH:
+			_fish(delta)
 
 
 # --- The work -----------------------------------------------------------------------------
@@ -355,8 +345,15 @@ func _there() -> bool:
 				and w.log_col(c.x, c.z) != 0
 		"ore":
 			return WorkSearch.is_ore(w, c)
+		"ground":
+			return _stands(w.get_cell(c.x, c.y, c.z))
 		"bush":
 			return w.bushes.has(c) and game.actions.ripe(c, Bushes.TYPES[w.bushes[c]])
+		"plant":
+			return _grows(c)
+		"seed":
+			var inv = game.character.inventory
+			return inv.count(_job.item) > 0 and game.actions.can_sow(Items.get_item(_job.item), c)
 		"chest":
 			return not game.placed.at(c).is_empty()
 		"out", "back":
@@ -370,16 +367,21 @@ func _done() -> void:
 	_job = {}
 	match job.what:
 		"trunk":
-			_felled = Vector2i(job.cell.x, job.cell.z)
+			_litter = Vector2i(job.cell.x, job.cell.z)
+			_litter_far = FELL_FAR
 			_looting = true
+			_sown = false
 			_wait = FALLS
-		"ore":
-			search.dug_out(job.cell)
-			_looked = false
+		"seed":
+			_sown = true
+		"ore", "ground":
+			if job.what == "ore":
+				search.dug_out(job.cell)
+				_looked = false
 			_lying_about()
 			if not _over.is_empty():
 				_carry()
-	if job.what in ["trunk", "ore", "bush"]:
+	if job.what in ["trunk", "ore", "bush", "ground", "plant"]:
 		count += 1
 		changed.emit()
 
@@ -401,6 +403,10 @@ func _reach() -> float:
 			return BY_TRUNK
 		"ore":
 			return float(_tool("pickaxe").reach) if _from_afar else BY_ORE
+		"ground":
+			return float(game.controls.tool_record().reach) if _from_afar else BY_GROUND
+		"plant":
+			return BY_PLANT
 		"out":
 			return BY_EDGE
 		"back":
@@ -419,15 +425,22 @@ func _go() -> void:
 		along = _way_back()
 	elif _job.what == "chest" and _job.cell == _trail_to:
 		along = _trail
-	walk.start(_job.at, BY_THING if _job.what == "lying" else _reach() * CELL, _job.cell, Callable(), true,
-		kind == ORE and _job.what != "chest", _job.what in ["chest", "back"], along)
+	_came = false
+	walk.start(_job.at, BY_THING if _job.what == "lying" else _reach() * CELL, _job.cell, _on_came, true,
+		kind in [ORE, QUARRY] and _job.what != "chest", _job.what in ["chest", "back"], along)
 
 
-## No way as near as the work is best done: ore is dug, and a chest filled, from the whole reach then; with none there
-## either the thing is left alone. With no way back to the work, it is over.
+func _on_came() -> void:
+	_came = true
+
+
+## No way as near as the work is best done: ore and ground are dug, and a chest filled, from the whole reach then; with
+## none there either the thing is left alone. With no way back to the work, it is over.
 func _not_reached() -> void:
-	if not _from_afar and _job.what in ["ore", "chest"]:
+	if not _from_afar and _job.what in ["ore", "ground", "chest"]:
 		_from_afar = true
+		if _job.what == "ground" and not _came:
+			_afar = mini(_afar, _job.cell.y)
 		return
 	if _job.what == "back":
 		open("[cant_get_there]")
@@ -470,12 +483,12 @@ func _work(delta: float) -> void:
 			if not _takes(cell, "pickaxe"):
 				open("[lock_no_pickaxe]")
 				return
-			var face := _face(cell)
-			if not _leaves_a_way(cell, face):
-				(_skip if _steps.has(cell) else _steps)[cell] = true
-				_job = {}
+			_dig(cell, _face(cell))
+		"ground":
+			if not _digs(cell):
+				open("[lock_no_pickaxe]" if _with == "pickaxe" else "[lock_no_shovel]")
 				return
-			c.dig_at(cell, face)
+			_dig(cell, _bare_side(cell))
 		"bush":
 			if not Tools.can_gather(c.tool_record()):
 				open("[lock_no_hands]")
@@ -486,23 +499,14 @@ func _work(delta: float) -> void:
 				_carry()
 				return
 			c._gather({"bush": cell, "at": _job.at})
+		"plant":
+			if not Tools.mows(c.tool_record()):
+				open("[lock_no_hands]")
+				return
+			c.dig_at(cell, Vector3i.UP)
+		"seed":
+			_plant_seed()
 	_vain = _vain + 1 if c.works == struck else 0
-
-
-## The face of ore `cell` to strike: the one across which the tool takes the most ore with it (Tools.area_cells).
-func _face(cell: Vector3i) -> Vector3i:
-	var w = game.world
-	var area: int = int(game.controls.tool_record().area)
-	var best := Vector3i.UP
-	var best_n := -1
-	for normal in [Vector3i.UP, Vector3i(1, 0, 0), Vector3i(0, 0, 1)]:
-		var n := 0
-		for c in Tools.area_cells(cell, normal).slice(0, area):
-			n += int(WorkSearch.is_ore(w, c))
-		if n > best_n:
-			best_n = n
-			best = normal
-	return best
 
 
 ## Any other work: the button counts as held while there is something of the land before the body for the hand to do.

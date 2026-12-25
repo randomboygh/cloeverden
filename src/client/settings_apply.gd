@@ -332,8 +332,14 @@ func set_value(key: String, v: Variant) -> void:
 ## eating and drinking from the bag (QuickNeeds), a tap beyond the reach walked to (TapWalk), the parts a
 ## thing lacks queued before it (craft), the door's ghost in a room drawn
 ## and what a blueprint lacks made (build mode).
-const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "work_lock", "craft_parts", "build_room_door",
-	"build_make_lacking"]
+const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "craft_parts", "build_room_door", "build_make_lacking",
+	"work_lock", "work_quarry", "work_plants", "work_seeds", "work_fish", "auto_sharpen", "auto_torch", "auto_bandage",
+	"follow_player"]
+## Those of them in «Автоматическая работа», which has a switch over them all of its own (the user's pick 2026-12-25): the
+## lock on the action button with what it goes on with (WorkLock), what the body sees to by itself (SelfCare), following a
+## player (FollowWalk).
+const WORKS := ["work_lock", "work_quarry", "work_plants", "work_seeds", "work_fish", "auto_sharpen", "auto_torch",
+	"auto_bandage", "follow_player"]
 ## The pickup's modes the simple mode sets (ActionsGather.PICKUP_ALL and PICKUP_NONE).
 const SIMPLE_PICKUP_ON := 0
 const SIMPLE_PICKUP_OFF := 3
@@ -357,6 +363,19 @@ func set_simple_mode(on: bool) -> void:
 	for k: String in AUTOMATIONS:
 		values[k] = on
 	values.pickup = SIMPLE_PICKUP_ON if on else SIMPLE_PICKUP_OFF
+	apply()
+	save()
+
+
+## Whether every one of WORKS is on.
+func works_on() -> bool:
+	return WORKS.all(func(k: String) -> bool: return bool(values[k]))
+
+
+## Turns every one of WORKS on or off, applied and saved once.
+func set_works(on: bool) -> void:
+	for k: String in WORKS:
+		values[k] = on
 	apply()
 	save()
 
