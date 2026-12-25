@@ -270,7 +270,7 @@ together now). The runs:
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
   `Land.take_start`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
   every pixel) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,
-  `Hud.hold_pins`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
+  `Hud.hold_pins`), with the lock drawn shut on the action button (case key `lock`, `Hud.hold_lock`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
   `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then
   the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with
   the most plants, 3.4 a cell instead of 2.1); the place `river`, by its rapids: its day, then the salmon run held at its
