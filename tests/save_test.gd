@@ -1618,6 +1618,8 @@ func _every_window(main: Node) -> void:
 		_check(book._laid_of["items"].size() == items.size(), "«Все» shows every thing again")
 	book.back()
 	book.close()
+	# The world stands still till the book is open again: a plant or an animal noticed meanwhile would have it made anew.
+	paused = true
 	await _frames(2)
 	# Closed, the book is kept hidden and shown again as built (optimization row 18): its first tab, no search, nothing
 	# to go back to; made anew once what it lists changed.
@@ -1626,6 +1628,7 @@ func _every_window(main: Node) -> void:
 	var again: Control = hud.open_book()
 	_check(is_same(again, book) and again.visible and again.tab == "items" and again._history.is_empty()
 		and again._search.words() == "", "opened again, the same book shows its first tab, nothing to go back to")
+	paused = false
 	again.close()
 	await _frames(1)
 	var more: Array = book_species().filter(func(id: String) -> bool: return not knows.creature_ids().has(id))
@@ -8793,6 +8796,9 @@ func _start_settled() -> Node:
 	_check(fire >= 0, "a new world begins with a campfire")
 	main.player.position = (Vector3(main.placed.things[fire].cell) + Vector3(2.5, 0.0, 0.5)) * main.CELL
 	main.host.place(main.player.position)
+	# What grows there is no news to them either: noticed in the middle of a scene, it would change the book's lists.
+	for i in 2:
+		main.session.notice.step(main.session.notice.EVERY, main.session)
 	await _frames(10)
 	return main
 
