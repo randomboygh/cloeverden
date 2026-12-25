@@ -4,7 +4,7 @@ extends RefCounted
 ## to the client's copies: of the player's own state (Protocol.YOU, VITALS, KNOWLEDGE,
 ## SKILLS, SHOP, SAY, MADE, DROPS, TELEPORT, KNOCK, PUSH, LINE, FLOW; HEARD, the chat; NOTED, the server's notices to a host; TEAM and INVITES, the
 ## team, MATES, where its members are; TRADE, a trade with another player; DUEL, a duel; ROSTER, every player in the world; CLAIMS, SQUARES and LAND, the territory), of the things placed (PROPS, PROP,
-## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
+## PROP_GONE, PROP_LIT, PROP_OPENED, PROP_FUEL, PROP_WATER, PROP_MELT, CHEST; RANG, a bell heard, BALL, a ball kicked), of the blueprint (PLANS, PLAN_CELLS, GHOST_THING, GHOST_THING_GONE), of the rafts and boats
 ## (VESSELS, VESSEL, VESSEL_GONE), of the clock (CLOCK, PHENOMENA) and of the animals (ANIMAL,
 ## ANIMAL_GONE, SNAP, STEP, TAME). What changed is noted from the rules' signals and sent
 ## once per flush: after a request, so the client sees the state before the reply, and
@@ -196,7 +196,7 @@ var _claims := true
 var _squares_all := true
 var _squares: Array = []
 ## The numbers of those whose things, boats and land the client is told of wherever they are (_look_whose): the player and
-## their team; number 0 too, single player's, when one of them owns the server (Session.owners).
+## their team.
 var _whose := {}
 ## Over a socket: what the client knows of the land, and the claims last told (null: none yet).
 var _known_land: KnownLand
@@ -317,6 +317,7 @@ func _init(s) -> void:
 	placed.melt_changed.connect(_on_melt)
 	placed.opened.connect(_on_opened)
 	placed.rang.connect(_on_rang)
+	placed.kicked.connect(_on_kicked)
 	session.music.saved.connect(_on_melody_saved)
 	session.music.noted.connect(_on_music_note)
 	session.crews.helped.connect(_on_helped)
@@ -348,7 +349,6 @@ func _init(s) -> void:
 	actions.vessels.gone.connect(_on_vessel_gone)
 	actions.vessels.loaded.connect(_on_vessel_cargo)
 	session.teams.changed.connect(_on_team)
-	session.owned.connect(_tell_ours)
 	session.teams.invited.connect(_on_invited)
 	session.trades.changed.connect(_on_trade)
 	session.duels.changed.connect(_on_duel)
@@ -375,6 +375,7 @@ func leave() -> void:
 	placed.melt_changed.disconnect(_on_melt)
 	placed.opened.disconnect(_on_opened)
 	placed.rang.disconnect(_on_rang)
+	placed.kicked.disconnect(_on_kicked)
 	session.music.saved.disconnect(_on_melody_saved)
 	session.music.noted.disconnect(_on_music_note)
 	session.crews.helped.disconnect(_on_helped)
@@ -397,7 +398,6 @@ func leave() -> void:
 	actions.vessels.gone.disconnect(_on_vessel_gone)
 	actions.vessels.loaded.disconnect(_on_vessel_cargo)
 	session.teams.changed.disconnect(_on_team)
-	session.owned.disconnect(_tell_ours)
 	session.teams.invited.disconnect(_on_invited)
 	session.trades.changed.disconnect(_on_trade)
 	session.duels.changed.disconnect(_on_duel)
@@ -628,7 +628,7 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _land_due or _land_sent < 0.0 or now_land - _land_sent >= LAND_EVERY:
 		_land_due = false
 		_land_sent = now_land
-		var land := [session.territory.used(who.id), session.territory.budget(who.id)]
+		var land: Array = session.territory.view_for(who.id)
 		if land != _land:
 			_land = land
 			out.append(_event(Protocol.LAND, land))
@@ -1112,9 +1112,6 @@ func _look_whose() -> void:
 	_whose[who.id] = true
 	for id: int in session.teams.members(session.teams.team_of(who.id)):
 		_whose[id] = true
-	for id: int in session.owners:
-		if _whose.has(id):
-			_whose[0] = true
 
 
 ## Who is the player's own changed (_whose): what those new among them set down, claimed and rowed is told of wherever it is
@@ -1948,6 +1945,12 @@ func _on_rang(e: Dictionary, by: int) -> void:
 	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0])
 
 
+## A ball rolls (Placed.kicked): seen where the client holds the chunk it lay in; only what is drawn, its record stays.
+func _on_kicked(e: Dictionary, at: Vector3, way: Vector2) -> void:
+	if not send_world or _sent.has(_chunk_of(e)):
+		_push(Protocol.BALL, [e.cell, at, way])
+
+
 ## Whether a change of thing `e` is told as it happens: over the loop, or in a chunk the client holds; else the thing
 ## is told in full again with that chunk (_known, _near_events).
 func _near_thing(e: Dictionary) -> bool:
@@ -1995,7 +1998,7 @@ func _on_fuel(e: Dictionary) -> void:
 
 func _on_water(e: Dictionary) -> void:
 	if _near_thing(e):
-		_push(Protocol.PROP_WATER, [e.cell, e.water])
+		_push(Protocol.PROP_WATER, [e.cell, e.sap if Placed.is_cup(e) else e.water])
 
 
 func _on_melt(e: Dictionary) -> void:

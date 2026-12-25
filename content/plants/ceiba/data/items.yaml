@@ -2,8 +2,47 @@
 # (`tree`): planted on open ground, it grows into a sapling of this species (ActionsFarm.sow).
 - id: ceiba_pod
   title: "[plants.items.ceiba_pod]"
+  description: "[plants.items.ceiba_pod.about]"
   weight: 0.02
   stack: 50
   model: ceiba_pod
   icon: ceiba_pod
   tree: ceiba
+- id: hevea_seed
+  title: "[plants.items.hevea_seed]"
+  weight: 0.02
+  stack: 50
+  model: hevea_seed
+  icon: hevea_seed
+  tree: hevea
+- id: mahogany_seed
+  title: "[plants.items.mahogany_seed]"
+  weight: 0.02
+  stack: 50
+  model: mahogany_seed
+  icon: mahogany_seed
+  tree: mahogany
+# The fluff out of a ceiba's pod: beds, pillows and a swimming vest are stuffed with it ("Tools", the "Kapok" bundle).
+- id: kapok
+  title: "[plants.items.kapok]"
+  description: "[plants.items.kapok.about]"
+  weight: 0.02
+  stack: 50
+  model: kapok
+  icon: kapok
+# The hevea's sap, white as milk: smoked over a fire it is rubber ("Tools", the "Rubber" bundle).
+- id: latex
+  title: "[plants.items.latex]"
+  description: "[plants.items.latex.about]"
+  weight: 0.2
+  stack: 20
+  model: latex
+  icon: latex
+# A log of mahogany: it is sawn into red planks ("Tools", the "Mahogany" bundle), no fuel.
+- id: mahogany_log
+  title: "[plants.items.mahogany_log]"
+  description: "[plants.items.mahogany_log.about]"
+  weight: 6.0
+  stack: 4
+  model: mahogany_log
+  icon: mahogany_log

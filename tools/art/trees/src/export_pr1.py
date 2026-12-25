@@ -23,7 +23,7 @@ from multiprocessing import Pool
 SIZES = (0.42, 0.68, 1.0)
 VARIANTS = 2
 BROADLEAF = ['oak', 'linden', 'birch', 'acacia', 'mangrove', 'apple', 'cherry', 'poplar', 'ceiba', 'maple',
-             'red_maple', 'bird_cherry', 'rowan', 'deadwood', 'pear', 'plum']
+             'red_maple', 'bird_cherry', 'rowan', 'deadwood', 'pear', 'plum', 'hevea', 'mahogany']
 # the game's day path (Sky: az = (t - 0.5) 180 - 25, el = lerp(14, 55, -cos 2 pi t)), 8 times from dawn to dusk
 SUN_T = [0.22 + k * 0.56 / 7 for k in range(8)]
 
@@ -45,6 +45,7 @@ SEEN = {
     'cherry': ((55, 3), (70, 9), (86, 13)), 'poplar': ((87, 9), (118, 15), (150, 26)),
     'ceiba': ((108, 33), (148, 56), (182, 76)), 'maple': ((78, 12), (102, 21), (126, 31)),
     'red_maple': ((67, 8), (89, 19), (112, 28)), 'bird_cherry': ((60, 2), (73, 9), (92, 17)),
+    'hevea': ((86, 28), (116, 42), (144, 58)), 'mahogany': ((112, 34), (152, 54), (188, 74)),
     'pear': ((70, 16), (94, 24), (118, 32)), 'plum': ((58, 8), (74, 14), (92, 20)),
     'rowan': ((63, 14), (84, 26), (104, 39)), 'deadwood': ((47, None), (65, None), (84, None)),
 }

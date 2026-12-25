@@ -190,7 +190,9 @@ The item `chips` does not exist, it is here as an example.
   the phrase `[group.<word>]` (core's, or the mod's own, as `[tool.<class>]`); the kinds may be mixed, the one the bag
   holds most of is taken first (`Crafting.take`); the recipe is known once some item of the group has been in the bag;
   in the content graph the group is the node `group/<word>`, reached by any of its items (as `tool/<class>`); a
-  recipe with no item of its group loaded is not possible (`Crafting.possible`). `needs` may then be left out. The
+  recipe with no item of its group loaded is not possible (`Crafting.possible`). `needs` may then be left out. Made at a
+  station that works by itself, a recipe with both names the group in `main` when that is what is laid in (the fish of a
+  roasted one, not its branch); the validator warns of a `main` that is no group of its `any`. The
   recipes of each kind that were before are the group's recipe's `was`, so a queued job and a known recipe of an
   old save carry on.
 - An alternative station is the station's own field `serves`: an improved workbench with `serves: [workbench]`
@@ -228,7 +230,7 @@ not by names:
 | Flag | What it means | Now on |
 |---|---|---|
 | `storage: 16` | stores things; such a thing is not a station | a chest, a big chest, cupboards, a barrel |
-| `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 273) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin |
+| `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, or the group its `main` names; what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 273). With `alone` of 3 or less it is quick (`Items.quick`, decision 279): done while one waits by it, its time told in seconds, and what lies on a quick `fire` is seen at it (`CookingModel`) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin; quick: a campfire, a fireplace |
 | `fire: true` | burns, is put out, is lit with fuel (`fuel_max`, `fuel_start`), burns | a campfire, a fireplace (a hearth — with no burn) |
 | `repairs: true` | tools are repaired at it | a workbench |
 | `serves: [stations]` | replaces these stations (references to items): their recipes are made at it too, and repaired if repaired at them | a fireplace (a campfire) |
@@ -251,7 +253,8 @@ An item's `tool` is an open class (the field type `word`). The engine knows the 
 world: `axe` chops trees and bushes and digs wooden cells, `pickaxe` — stone and ore by hardness, `shovel` —
 soil and digs bushes out, `sword` — knocks berries down and cuts tall grass, `scythe` — mows in an arc, `rod` —
 fishes (decision 154). Ranged weapons (a spear, a sling, a bow) are items with `range` and `ammo`, they hit
-animals ([systems/wildlife.md](../systems/wildlife.md)). An unknown class (`knife`, `hammer`, `saw`, `needle`)
+animals ([systems/wildlife.md](../systems/wildlife.md)). `shears` and a `knife` shear a tame animal
+([systems/wildlife/yard.md](../systems/wildlife/yard.md)). An unknown class (`knife`, `shears`, `hammer`, `saw`, `needle`)
 works in the world as hands (`Tools.of` gives hands, `Tools.WORLD_KINDS` — the nine known) and does not wear
 there, and in recipes and at stations (`place_tool`) it is a requirement. A new action in the world is code
 together with its mechanics; the class is already ready for it. The class's name in the hint «A tool is needed:
@@ -260,7 +263,8 @@ a mod's class in the `lang/` of that mod (decision 186); `Crafting.TOOL_NAMES` i
 
 Strength is how much durability a blow takes (a tree's `hits`, an animal's `health`); for cells `hardness` is a
 gate (strength not less), `toughness` is the durability by which a weak tool's blow lasts longer
-(`Tools.swing_time`); the swing speed, durability and repair are the item's fields; a skill changes the hand,
+(`Tools.swing_time`); the swing speed, durability and repair are the item's fields (a whetstone names the classes it
+makes keen again in `sharpens`, and a tool that takes none is `brittle`); a skill changes the hand,
 not the tool (`docs/balance/GAME_BALANCE_DESIGN.md`). The matrix «tool × object → what it gives» (result 7 of
 the spec) is built by a report by the same rules, the tables of time and blows — `tools/balance_report.gd`.
 
@@ -326,7 +330,7 @@ approves them. The marking can be corrected by one line `era` on an item.
 | animal husbandry | — | — | mechanics later |
 | cooking | a recipe at a campfire or furnace | `process: cook` | exists |
 | research | — | — | none (decision 2В) |
-| repair | `workshop.repair` | `repair`, the flag `repairs` | exists |
+| repair | `workshop.repair`; away from a station `src/shared/game/whetstone.gd` | `repair`, the flag `repairs`; `sharpens`, `sharpen_loss`, `brittle` | exists |
 
 Each process is its own rule in `src/shared/game/` with its own fields; the only thing they share is the graph.
 If a plant and an animal come to have a common mechanic (for example, «gather a product once a season»), it is
@@ -371,7 +375,9 @@ every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or
 graph: `ContentWays.shared()` keeps one for the set loaded now (~50 ms on a PC to build, a part at a time by `begun().step()`), `to_item(id)` — the ways to
 an item but its recipes (the knowledge book's «Where to get it»), `item_leads`/`from_item` — what an item turns into
 («What it turns into», the craft window's search), `takes`/`can_do`/`by_hand` — what a way takes and which tool does its
-action, for the book's nearest steps (`NearestSteps`). `progress_test` gives what such a way alone brings and its run
+action, for the book's nearest steps (`NearestSteps`), `given`/`in_world`/`lands` — whether the world gives a thing of
+itself and in which biomes, for the recipes nearly known (`Knowledge.almost`) and the words on what they lack (`WayWords`).
+`progress_test` gives what such a way alone brings and its run
 does not play out. A new way of the world is a `LINKS` line or a field's `way`, and the graph, the book, the search
 and the progress test all see it.
 

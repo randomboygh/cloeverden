@@ -66,24 +66,19 @@ func _left() -> void:
 	pass
 
 
-## The items of the bag the mode works with that pass the filter, in the bag's order,
-## each once.
+## The items of the bag the mode works with that pass the filter, each once: the player's
+## favourites first (liked_first), the rest in the bag's order.
 func palette() -> Array[String]:
 	var out: Array[String] = []
 	for s in game.character.slots():
 		if s != null and _in_palette(s[0]) and not out.has(s[0]):
 			out.append(s[0])
-	return out
+	return liked_first(out)
 
 
-## Whether the palette takes the player's favourites («Избранное», the star of the bag's item menu, Settings.favourite;
-## backlog 2з item 10): they go first in it (liked_first) with a star on their cells, and a cell held marks its item a
-## favourite or takes the mark off (Hud.toggle_favourite).
-func favours() -> bool:
-	return false
-
-
-## Items `ids` of the palette with the favourites first, in the order they were marked, the rest as they stand.
+## Items `ids` of the palette with the player's favourites first («Избранное», Settings.favourite; backlog 2з items 10
+## and 12), in the order they were marked, the rest as they stand. Their cells have a star. They are marked in the bag
+## alone (BagSwitches; the user's pick, 2026-12-23).
 func liked_first(ids: Array[String]) -> Array[String]:
 	var out: Array[String] = []
 	for id: Variant in game.settings.favourite_list():

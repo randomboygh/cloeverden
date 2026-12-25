@@ -57,6 +57,8 @@ const WORN := {
 	"skates": ["skates", "f0e2c2", "d2bc96", "3a2414", "8a5a30", "6a4424"],
 	"iron_skates": ["skates", "e0f6ff", "98c6e4", "1e2e4c", "5e3c20", "3a2414"],
 	"high_boots": ["high_boots", "8a5a30", "6a4424", "5e3c20", "a07040", "6a4424"],
+	"rubber_boots": ["high_boots", "5a7062", "384a40", "22302a", "8aa494", "384a40"],
+	"swim_vest": ["vest", "f8b265", "e08243", "a4512e", "f4ecd8", "c8bca0"],
 	"shell_beads": ["beads", "f4ece0", "d8c9a8", "a89880", "8a6a40", "5a4428"],
 	"tooth_necklace": ["fangs", "e8e0cc", "c8bca0", "4a3020", "f0ead8", "c8bca0"],
 	"bone_amulet": ["amulet", "e8dcc0", "b8a888", "4a3020"],
@@ -71,6 +73,11 @@ const WORN := {
 	"gold_circlet": ["circlet", "fad86c", "e4ae4a", "b07035", "f4f4fa", "b0acc8"],
 	"amber_pendant": ["amulet", "f0b656", "c8823b", "7e5a26"],
 	"crystal_pendant": ["amulet", "f4f4fa", "b0acc8", "a3a9bf"],
+	"amethyst_pendant": ["amulet", "ffb3d5", "b569d8", "7b4fad"],
+	"emerald_ring": ["ring", "fad86c", "e4ae4a", "b07035", "65d79f", "296b7e"],
+	"topaz_bracelet": ["bracelet", "f2a832", "c97a24", "8e4c20"],
+	"ruby_diadem": ["diadem", "fad86c", "e4ae4a", "b07035", "ff91b4", "e04faf"],
+	"turquoise_beads": ["beads", "7de8de", "3eb8c0", "4588b8", "8a6a40", "5a4428"],
 	"hair_feather": ["feather", "f0f0f0", "a0a8b0", "606870", "c8b890", "8a7a50"],
 	"poncho": ["poncho", "d9cfba", "b5aa92", "857a64", "7a5a3a", "4a3422"],
 	"tarred_cloak": ["cloak", "6e5c3c", "4e4028", "342a1a", "c8a868", "1a140c"],
@@ -81,6 +88,11 @@ const WORN := {
 	"fur_coat": ["coat", "b48a5a", "9a7448", "6b4a2f"],
 	"leather_trousers": ["trousers", "e09a5a", "c0703a", "8a4e28"],
 	"fur_boots": ["tall_boots", "b48a5a", "9a7448", "6b4a2f"],
+	"wool_sweater": ["sweater", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_sweater_sleeves": ["sleeves", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_hat": ["knit_hat", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"wool_scarf": ["scarf", "d0c8ba", "a0968a", "6f665c", "8a573a", "64392a"],
+	"felt_boots": ["felt_boots", "b4b4b8", "8a8a92", "5c5c66"],
 }
 
 ## Tools and their work.
@@ -133,6 +145,7 @@ const HELD := {
 	"iron_spear": "slash",
 	"cord_sling": "slash",
 	"fishing_rod": "slash",
+	"bone_leister": "thrust",
 	"net": "slash",
 	"winter_rod": "slash",
 	"ice_pick": "dig",
@@ -227,10 +240,10 @@ func _forms(pictures: Dictionary) -> void:
 
 
 ## Where the picture of clothes `look` goes: sprites/worn/ of the bundle of the item
-## with that look.
+## with that look (its sleeves beside it).
 func _worn_path(look: String) -> String:
 	for item in Items.BY_ID.values():
-		if item.get("look", "") == look:
+		if item.get("look", "") == look.trim_suffix(Figure.SLEEVES):
 			return Content.asset(item, "sprites/worn/%s.png" % look)
 	push_error("no item looks %s" % look)
 	return "res://%s.png" % look
@@ -244,7 +257,7 @@ func _tones(look: String) -> Array:
 	var w: Array = WORN[look]
 	var tones: Array = w.slice(1)
 	for item in Items.BY_ID.values():
-		if item.get("look", "") != look or not Items.dyeable(item.id):
+		if item.get("look", "") != look.trim_suffix(Figure.SLEEVES) or not Items.dyeable(item.id):
 			continue
 		for i in 3:
 			if (item.cloth[i] as Color).to_html(false) != tones[i]:

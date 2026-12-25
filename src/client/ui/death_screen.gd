@@ -16,8 +16,6 @@ extends "res://src/client/ui/kit/window.gd"
 ## HUD at its place and scale (KitScreen), and its panels leave the place of death in
 ## sight (`place`). `game` is the Main node.
 
-## The languages whose nouns go with numbers in three forms, as Russian's do.
-const SLAVIC := ["ru", "uk", "pl"]
 ## The languages that write a decimal comma.
 const COMMA := ["ru", "uk", "pl", "de", "fr", "es", "pt", "it", "tr"]
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -262,7 +260,7 @@ static func grave_text(g: Dictionary) -> String:
 	if int(g.get("day", 0)) <= 0 and called == "":
 		return lines[0]
 	lines.append(Lang.f("[day_lived]", [int(g.get("day", 0)), _days(float(g.get("days", 0.0)))]))
-	lines.append(Lang.f("[cause]", [_grave_cause(str(g.get("cause", "")))]))
+	lines.append(Lang.f("[cause]", [cause_word(str(g.get("cause", "")))]))
 	var life: Dictionary = g.get("life", {})
 	var counts: Array = []
 	for st: Array in STATS:
@@ -279,9 +277,9 @@ static func grave_text(g: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## The cause of a death (Vitals.hurt_by) as a cross says it, a noun: «голод», «волк»,
+## The cause of a death (Vitals.hurt_by) as a cross and the host's journal (FightsPage) say it, a noun: «голод», «волк»,
 ## «игрок «Имя»».
-static func _grave_cause(cause: String) -> String:
+static func cause_word(cause: String) -> String:
 	if cause.begins_with("player:"):
 		var by := cause.substr(7)
 		return Lang.f("[player]", [by]) if by != "" else Lang.t("[another_player]")
@@ -296,7 +294,7 @@ static func _grave_cause(cause: String) -> String:
 ## «2 суток», «1 сутки», «5 суток» for `days` game days.
 static func _days_text(days: float) -> String:
 	var n := maxi(1, roundi(days))
-	return "%d %s" % [n, _plural(n, ["[day_1]", "[day_2]", "[day_5]"])]
+	return "%d %s" % [n, Lang.t(Lang.counted(n, ["[day_1]", "[day_2]", "[day_5]"]))]
 
 
 ## Puts the death of the character on the screen.
@@ -404,20 +402,7 @@ static func _value(name: String, v: float, forms: Array) -> String:
 			var km := Lang.f("[km]", [v / 1000.0])
 			return (km.replace(".", ",") if Lang.code in COMMA else km) if v >= 1000.0 else Lang.f("[m]", [roundi(v)])
 	var n := roundi(v)
-	return "%d %s" % [n, _plural(n, forms)]
-
-
-## The form of a noun in `forms` (one, two, five, written in Russian) that goes with the
-## number `n`, in the language in use: three forms as in Russian where the language
-## counts that way (SLAVIC), else one and many (the first and the last).
-static func _plural(n: int, forms: Array) -> String:
-	if not Lang.code in SLAVIC and Lang.code != "":
-		return Lang.t(forms[0] if n == 1 else forms[2])
-	if n % 10 == 1 and n % 100 != 11:
-		return Lang.t(forms[0])
-	if n % 10 >= 2 and n % 10 <= 4 and (n % 100 < 10 or n % 100 >= 20):
-		return Lang.t(forms[1])
-	return Lang.t(forms[2])
+	return "%d %s" % [n, Lang.t(Lang.counted(n, forms))]
 
 
 ## `d` game days as "2 дн 5 ч", "5 ч 20 мин" or "40 мин".
@@ -428,6 +413,16 @@ static func _days(d: float) -> String:
 	if minutes >= 60:
 		return Lang.f("[h_min]", [minutes / 60, minutes % 60])
 	return Lang.f("[min]", [minutes])
+
+
+## `d` game days as this screen writes them, for others: «4 дн 20 ч», «3 ч 5 мин» (SackWay).
+static func lasts(d: float) -> String:
+	return _days(d)
+
+
+## `metres` as it does: «103 м», «1,2 км».
+static func distance(metres: float) -> String:
+	return _value("walked", metres, [])
 
 
 ## "в 40 м к северо-востоку от точки «У своего костра»", from respawn point `point` ([title,

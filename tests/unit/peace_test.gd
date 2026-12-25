@@ -275,7 +275,7 @@ func _test_kept_figure() -> void:
 func _test_camp() -> void:
 	_begin()
 	var fire: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return e.item == Placed.CAMPFIRE)[0]
-	var chest: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return e.items != null)[0]
+	var chest: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return Items.is_chest(e.item))[0]
 	_check(s.peace.spots.size() == 3 and s.peace.is_camp(fire) and s.peace.is_camp(chest), "the start knows its campfire and its chest")
 	for radius: int in [RADIUS, 0]:
 		rules.peace_radius = radius
@@ -520,7 +520,7 @@ func _test_told() -> void:
 	land.take_start([Vector2(1.0, 2.0), "north", null, Vector2(INF, 0.0), 7])
 	_check(land.peace.spots == ([Vector2(1.0, 2.0)] as Array[Vector2]), "and nonsense in it is left out")
 	land.take_start(s.peace.spots)
-	var chest: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return e.items != null)[0]
+	var chest: Dictionary = s.placed.things.filter(func(e: Dictionary) -> bool: return Items.is_chest(e.item))[0]
 	_check(land.everyones(chest) and not land.may_build_on(chest.cell) and not land.everyones({}), "the start's chest is known for everyone's")
 	var crossed: Array = []
 	land.peace_crossed.connect(func(inside: bool) -> void: crossed.append(inside))

@@ -4,15 +4,28 @@ extends "res://tests/unit/test_case.gd"
 ## to the nearest dry cell a way leads to, or onto the land over the walls round them; floating where no
 ## land is near. The search goes a share of a frame at a time, behind the death screen too, and the marks
 ## of the owner follow the sack.
+## Then the way back to one's own (item 5): what is said of a sack (SackWay: metres and kilometres, lower or higher, how
+## long it lies), which sacks have a mark and which the player put away (Markers.put_sack_off, kept in the save), where a
+## mark stands at the screen's edge and which way its tip looks (SackMarks), the light and the sparks of the first
+## minutes after a death (WayBack, Effects.lead). In the game itself: save_test, _sack_way.
 
 const Sacks := preload("res://src/shared/game/sacks.gd")
 const Runner := preload("res://src/server/runner.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
+const SackWay := preload("res://src/client/ui/sack_way.gd")
+const SackMarks := preload("res://src/client/ui/sack_marks.gd")
+const WayBack := preload("res://src/client/view/way_back.gd")
+const Markers := preload("res://src/client/game/markers.gd")
+const Effects := preload("res://src/client/view/effects.gd")
 const CELL := WorldData.CELL
 const LOOT := "resources:branch"
 ## The level of the feet on the ground of `_stone`: its top cell is one lower.
 const TOP := 10
+## A screen and the room a mark takes round its middle (the way back).
+const SCREEN := Vector2(400, 800)
+const LO := Vector2(-18, -30)
+const HI := Vector2(18, 30)
 
 
 func run() -> void:
@@ -30,6 +43,15 @@ func run() -> void:
 	_test_taken()
 	_test_unmade()
 	_test_void()
+	_test_way_words()
+	_test_way_marked()
+	_test_way_put_off()
+	_test_way_edge()
+	_test_way_parts()
+	_test_way_tip()
+	_test_way_light()
+	_test_way_sparks()
+	_test_way_in_the_world()
 
 
 ## Ground of stone `size` cells square, one stands on it at level TOP, all of it made (Chunk.final).
@@ -463,3 +485,248 @@ func _test_void() -> void:
 	p[0].step_players(0.05)
 	_check(who.is_dead() and _lies(w, who, Vector3(40.5, TOP, 8.5)), "made, it takes the sack: %s" % [_lying(w)])
 	p[1].leave()
+
+
+## What the way back reads of the game; the walk and the sparks only write down what they were asked.
+class Game extends RefCounted:
+	var character := Owner.new()
+	var player := {"position": Vector3(10, 5, 10)}
+	var clock := Clock.new()
+	var markers := Markers.new()
+	var effects := Sparks.new()
+	var controls := {"tap_walk": Walk.new()}
+
+
+class Owner extends RefCounted:
+	var sacks: Array[Vector3] = []
+	var sack_ends: Array = []
+	var deaths := 0
+	var born := 0.0
+	var dead := false
+
+	func is_dead() -> bool:
+		return dead
+
+	func leave(at: Vector3, ends: float) -> void:
+		sacks.append(at)
+		sack_ends.append(ends)
+
+
+class Sparks extends RefCounted:
+	var to := Vector3.INF
+	var share := 0.0
+
+	func lead(_from: Vector3, there: Vector3, much: float, _delta: float) -> void:
+		to = there
+		share = much
+
+
+class Walk extends RefCounted:
+	var asked := []
+
+	func go_to(cell: Vector2i, name: String) -> bool:
+		asked = [cell, name]
+		return true
+
+
+func _game(day := 3, time := 0.5) -> Game:
+	var g := Game.new()
+	g.clock.day = day
+	g.clock.time_of_day = time
+	return g
+
+
+func _test_way_words() -> void:
+	var g := _game()
+	var way := SackWay.new(g)
+	var was := Lang.code
+	Lang.use("ru")
+	g.character.leave(Vector3(113, 5, 10), 8.35)
+	g.character.leave(Vector3(10, -15, 14), 3.75)
+	g.character.leave(Vector3(10, 45, 1240), INF)
+	g.character.leave(Vector3(10, 9, 110), 3.0)
+	_check(way.facts(0) == "103 м · пролежит ещё 4 дн 20 ч", "how far a sack is and for how long it lies: " + way.facts(0))
+	_check(way.facts(1) == "4 м · 20 м ниже · пролежит ещё 6 ч 0 мин", "one in a cave underfoot is told lower: " + way.facts(1))
+	_check(way.facts(2) == "1,2 км", "a sack of an old save has no end, a hill on a long way is no «higher»: " + way.facts(2))
+	_check(way.facts(3) == "100 м · пролежит ещё 0 мин", "one about to go lies no less than nothing: " + way.facts(3))
+	Lang.use("en")
+	_check(way.far(2) == "1.2 km" and way.level(1) == "20 m lower", "the same in English: %s, %s" % [way.far(2), way.level(1)])
+	_check(way.walk(0) and g.controls.tap_walk.asked == [Vector2i(226, 20), "Your sack"],
+		"«walk to the sack» walks to its column: %s" % [g.controls.tap_walk.asked])
+	if was != "":
+		Lang.use(was)
+		return
+	TranslationServer.remove_translation(Lang._table)
+	Lang._table = null
+	Lang.code = ""
+
+
+func _test_way_marked() -> void:
+	var g := _game()
+	var way := SackWay.new(g)
+	_check(way.lying().is_empty() and way.marked().is_empty(), "no sack, no mark")
+	for i in 5:
+		g.character.leave(Vector3(100 + i, 5, 10), 5.0 + i)
+	_check(way.lying() == [4, 3, 2, 1, 0] and way.marked() == [4, 3, 2], "the newest three sacks have a mark: %s" % [way.marked()])
+	way.put_off(3)
+	_check(way.marked() == [4, 2, 1] and way.is_off(3) and not way.is_off(4), "one put away gives its place to an older one")
+	# The oldest is gone: the others move up the list, and the one put away stays so.
+	g.character.sacks.remove_at(0)
+	g.character.sack_ends.remove_at(0)
+	_check(way.is_off(2) and way.marked() == [3, 1, 0] and way.of_day(8.0) == 2 and way.of_day(5.0) == -1,
+		"a sack is known by its last day, not by its place in the list: %s" % [way.marked()])
+	way.put_off(2, false)
+	_check(way.marked() == [3, 2, 1], "brought back, it has its mark again")
+	g.player.position = g.character.sacks[3] + Vector3(0, 0, SackWay.FOUND - 0.5)
+	_check(way.found(3) and not way.found(0), "by the sack it is found")
+	g.player.position.y += SackWay.FOUND
+	_check(not way.found(3), "over it, a floor higher, it is not")
+
+
+func _test_way_put_off() -> void:
+	var m := Markers.new()
+	var told := [0]
+	m.changed.connect(func() -> void: told[0] += 1)
+	m.hidden["tomb 4 5"] = true
+	m.put_sack_off(7.123456, true, [7.123456, 9.5])
+	m.put_sack_off(7.123456, true, [7.123456, 9.5])
+	_check(told[0] == 1 and m.sack_off(7.123456) and not m.sack_off(9.5), "a sack put away is told of once")
+	var read := Markers.new()
+	read.from_dict(JSON.parse_string(JSON.stringify(m.to_dict())))
+	_check(read.sack_off(7.123456) and read.hidden.has("tomb 4 5"), "it is kept in the save beside the places taken off the map")
+	read.put_sack_off(9.5, true, [9.5])
+	_check(read.sack_off(9.5) and read.hidden.size() == 2, "of a sack that lies no more nothing is kept: %s" % [read.hidden.keys()])
+	read.put_sack_off(9.5, false, [9.5])
+	_check(read.hidden.keys() == ["tomb 4 5"], "one brought back leaves nothing either")
+
+
+## Where the way out of the screen ends for a mark LO..HI round its middle.
+func _out(dir: Vector2, parts: Array[Rect2] = [], from := SCREEN * 0.5) -> Vector2:
+	dir = dir.normalized()
+	return from + dir * SackMarks.free_way(from, dir, LO, HI, SCREEN, parts)
+
+
+func _test_way_edge() -> void:
+	var whole := Rect2(Vector2.ZERO, SCREEN).grow(-SackMarks.INSET + 0.01)
+	for i in 32:
+		var p := _out(Vector2.from_angle(TAU * i / 32.0))
+		var box := Rect2(p + LO, HI - LO)
+		_check(whole.encloses(box) and not whole.grow(-0.1).encloses(box), "a mark stands at the edge, whole on the screen: %s" % box)
+	_check(_out(Vector2.RIGHT).is_equal_approx(Vector2(SCREEN.x - SackMarks.INSET - HI.x, 400.0)), "straight to the right")
+	_check(_out(Vector2.RIGHT, [], Vector2(395, 400)).is_equal_approx(Vector2(395, 400)), "from the edge itself it goes nowhere")
+
+
+func _test_way_parts() -> void:
+	var map: Array[Rect2] = [Rect2(300, 60, 90, 90)]
+	var free := _out(Vector2(0.5, -1.0))
+	var kept := _out(Vector2(0.5, -1.0), map)
+	_check(map[0].grow(-1.0).intersects(Rect2(free + LO, HI - LO)) or free.y < kept.y, "the way there runs over the map: %s" % free)
+	for i in 64:
+		var p := _out(Vector2.from_angle(TAU * i / 64.0), map)
+		_check(not map[0].grow(SackMarks.KEEP - 0.1).intersects(Rect2(p + LO, HI - LO)), "a mark keeps off a part of the HUD: %s" % p)
+	_check(_out(Vector2.DOWN, map) == _out(Vector2.DOWN), "a part out of the way changes nothing")
+	var under: Array[Rect2] = [Rect2(100, 300, 200, 200)]
+	_check(_out(Vector2.DOWN, under) == _out(Vector2.DOWN), "a part over the player themselves holds nothing")
+
+
+func _test_way_tip() -> void:
+	for t: Array in [[Vector2.UP, 0], [Vector2.RIGHT, 16], [Vector2.DOWN, 32], [Vector2.LEFT, 48], [Vector2(1, -1), 8],
+			[Vector2(-0.001, -1), 0]]:
+		_check(SackMarks.turn_of(t[0]) == t[1], "the tip along %s is turn %d" % [t[0], SackMarks.turn_of(t[0])])
+	_check(SackMarks.direction(Vector3(0, 50, 0)) == Vector2.DOWN, "a sack right under the feet is shown below")
+	_check(SackMarks.direction(Vector3(9, -40, 3)) == SackMarks.direction(Vector3(9, 0, 3)), "how deep it lies does not turn the mark")
+	var sheet: Texture2D = SackMarks.PICTURE
+	_check(sheet.get_size() == Vector2(SackMarks.ROW, SackMarks.TURNS / SackMarks.ROW) * SackMarks.SIDE, "the picture holds every turn")
+
+
+func _test_way_light() -> void:
+	var g := _game()
+	var back := WayBack.new(g)
+	_check(back.step(0.1, 1.0) == 0.0, "one who never died has no light of their own")
+	g.character.deaths = 1
+	g.character.dead = true
+	g.character.born = 3.5
+	_check(back.step(0.1, 1.0) == 0.0, "nor has the dead one")
+	g.character.dead = false
+	_check(back.step(0.1, 1.0) == 1.0 and absf(back.left - WayBack.TIME) < 1.0, "come back, they have it: %s s" % back.left)
+	back.step(WayBack.TIME - WayBack.FADE * 0.5, 1.0)
+	_check(absf(back.step(0.0, 1.0) - 0.5) < 0.05, "it goes out over the last seconds: %s" % back.step(0.0, 1.0))
+	back.step(WayBack.FADE, 1.0)
+	_check(back.step(0.1, 1.0) == 0.0 and back.left == 0.0, "and is gone")
+	# A game entered two minutes of play after a death goes on with what is left.
+	g.clock.time_speed = 0.1
+	var later := _game()
+	later.clock.time_speed = 0.1
+	later.character.deaths = 2
+	later.character.born = 3.5 - later.clock.days(120.0)
+	var entered := WayBack.new(later)
+	entered.step(0.0, 1.0)
+	_check(absf(entered.left - (WayBack.TIME - 120.0)) < 1.0, "a game entered later has the rest of it: %s s" % entered.left)
+	later.character.born = 0.5
+	entered.step(0.0, 1.0)
+	_check(entered.left == 0.0, "and nothing of a death of days ago")
+
+
+func _test_way_sparks() -> void:
+	var g := _game()
+	g.character.deaths = 1
+	g.character.born = 3.5
+	var back := WayBack.new(g)
+	var lead: Sparks = g.effects
+	back.step(0.1, 1.0)
+	_check(lead.to == Vector3.INF, "no sack, no sparks")
+	g.character.leave(Vector3(60, 5, 10), 7.0)
+	g.character.leave(Vector3(10, 5, 90), 8.0)
+	back.step(0.1, 1.0)
+	_check(lead.to == Vector3(10, 5, 90) and lead.share == 1.0, "the sparks fly to the newest sack: %s" % lead.to)
+	g.markers.put_sack_off(8.0, true, g.character.sack_ends)
+	back.step(0.1, 1.0)
+	_check(lead.to == Vector3(60, 5, 10), "to the one before it when its mark is put away")
+	back.step(0.1, WayBack.DARK * 0.5)
+	_check(lead.to == Vector3.INF, "none by day")
+	g.player.position = Vector3(58, 5, 10)
+	back.step(0.1, 1.0)
+	_check(lead.to == Vector3.INF, "none by the sack")
+	g.player.position = Vector3(10, 5, 10)
+	g.clock.day = 5
+	back.left = 0.0
+	back.pin = Vector3(9, 9, 9)
+	_check(back.step(0.1, 0.0) == 1.0 and lead.to == back.pin, "held on for the benchmark whatever the hour")
+	back.pin = Vector3.INF
+	back.step(0.1, 1.0)
+	_check(lead.to == Vector3.INF, "and let go of")
+
+
+## The sparks stay in the world where they were lit, not on the player (the user's word 2026-12-23): round one who
+## stands, at the back of one who walks, who leaves them behind as a tail; all of them are drawn towards the sack.
+func _test_way_in_the_world() -> void:
+	var e = Effects.new()
+	var at := Vector3(10, 5, 10)
+	var sack := at + Vector3(0, 0, -50)
+	e.lead(at, Vector3.INF, 1.0, 0.1)
+	_check(e._lead.is_empty(), "none are made before they lead anywhere")
+	e.lead(at, sack, 1.0, 0.1)
+	var p: CPUParticles3D = e._lead[0]
+	_check(e._lead.all(func(l: CPUParticles3D) -> bool: return l.emitting and not l.local_coords and l.gravity.z < -0.5),
+		"the sparks stay in the world and are drawn towards the sack")
+	_check(p.position.distance_to(at) < 1.0 and is_equal_approx(p.emission_sphere_radius, Effects.LEAD_RING)
+		and e._shares[p] == Effects.LEAD_STILL, "one who stands has a ring of them: %s" % (p.position - at))
+	for i in 20:
+		at.x += 0.4
+		e.lead(at, sack, 1.0, 0.1)
+	var back := at.x - p.position.x
+	_check(absf(back - Effects.LEAD_BACK) < 0.05 and p.position.x + p.emission_sphere_radius < at.x + 0.05 and e._shares[p] == 1.0,
+		"one who walks has more of them, lit at the back: %s" % back)
+	var pull := Vector3(p.gravity.x, 0.0, p.gravity.z)
+	_check(pull.normalized().dot((sack - at).normalized()) > 0.99 and absf(pull.length() - 2.0 * Effects.LEAD_PULL) < 0.05,
+		"and drawn to the sack still, not after the walker, twice as hard: %s" % pull)
+	for i in 20:
+		e.lead(at, sack, 1.0, 0.1)
+	_check(p.position.distance_to(at) < 1.0 and is_equal_approx(p.emission_sphere_radius, Effects.LEAD_RING)
+		and e._shares[p] == Effects.LEAD_STILL, "one who stops has the ring again: %s" % (p.position - at))
+	at.x += 300.0
+	e.lead(at, sack, 1.0, 0.1)
+	_check(at.x - p.position.x < 1.0, "one put elsewhere has them there: %s" % (at.x - p.position.x))
+	e.lead(at, Vector3.INF, 1.0, 0.1)
+	_check(not p.emitting, "the last of them fly out")
+	e.free()

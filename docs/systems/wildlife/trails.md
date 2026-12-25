@@ -32,7 +32,7 @@ the session's beasts, `Session.ways`), `src/server/player_link.gd` (`_trail_even
 
 `PlayerLink` holds for each player how many points of a way their skill shows (`_trail_points`) and which beasts' ways
 changed since they were told and from which point on (`_trails`); every `TRAILS_EVERY` 0.25 s it sends those of beasts in
-the player's zone: `trail` [id, the number of the first point told, the points] (protocol version 28). One without the skill
+the player's zone: `trail` [id, the number of the first point told, the points] (protocol version 32). One without the skill
 is told nothing, so no client can show more than its player's skill does. A level gained tells them all anew.
 
 ## The drawing

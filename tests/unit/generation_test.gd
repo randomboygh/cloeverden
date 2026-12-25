@@ -2094,7 +2094,8 @@ func _test_bench_world() -> void:
 				corals += int(_bench_wet(w, x, z) and Grass.sea_floor_under(w, x, _bench_top(w, x, z), z) >= 0)
 		var dry := not _bench_wet(w, p.x, p.y)
 		var ok: bool = dry and (name != "forest" or crowns > n * 0.8) and (name != "meadow" or crowns < n * 0.3) \
-			and (not name in ["water", "sea", "reef"] or water > n * 0.2) and (name in ["water", "sea", "reef"] or water == 0) \
+			and (not name in ["water", "sea", "reef", "river"] or water > n * 0.2) \
+			and (name in ["water", "sea", "reef", "river"] or water == 0) \
 			and (name != "field" or ears > n * 0.4) and (name != "reef" or corals > n * 0.1) \
 			and (name != "steppe" or (crowns == 0 and w.biome_at(p.x, p.y) == Biomes.index("biomes:steppe")))
 		if not ok:
@@ -2118,19 +2119,24 @@ func _test_bench_world() -> void:
 	_check(wrong.is_empty() and things.size() == 4 + 96 + novelties and novelties >= 10 and not gen.decays(),
 		"the benchmark's world has its places (%s), its campfires, lights, town and novelties on firm ground: %s %s" % [BenchLand.place_names(),
 		wrong, things.size()])
-	# The novelties' veins (`veins`) grow a patch of each plant over ore over them.
+	# The novelties' veins (`veins`) grow a patch of each plant over ore over them; their druses stand on the ground.
 	var veins: Array = BenchLand.veins()
+	var druses: Array = veins.filter(func(v: Array) -> bool: return v[2] < 0)
+	veins = veins.filter(func(v: Array) -> bool: return v[2] > 0)
 	var grown := {}
-	for v: Array in veins:
+	var stood := 0
+	for v: Array in veins + druses:
 		var box: Rect2i = v[1]
 		gen.generate_area(Vector2i(box.position.x >> 4, box.position.y >> 4), Vector2i(box.end.x >> 4, box.end.y >> 4) + Vector2i.ONE)
 		for z in range(box.position.y, box.end.y):
 			for x in range(box.position.x, box.end.x):
+				stood += int(w.get_cell(x, _bench_top(w, x, z), z) == v[0] and not Mat.RECORDS[v[0]].models.is_empty())
 				for id: String in Grass.plants_on(w, x, _bench_top(w, x, z), z):
 					if not Plants.BY_ID.get(id, {}).get("over_ore", []).is_empty():
 						grown[id] = int(grown.get(id, 0)) + 1
 	_check(veins.size() == 5 and grown.size() == 5 and grown.values().all(func(n: int) -> bool: return n >= 3),
 		"the novelties' veins grow a patch of each plant over ore: %s" % [grown])
+	_check(druses.size() == 5 and stood == 15, "three druses of each gem stand among the novelties: %d" % [stood])
 
 
 ## The level of the top cell of column x, z that is not air, leaves or a trunk.

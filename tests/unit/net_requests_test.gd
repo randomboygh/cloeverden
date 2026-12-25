@@ -83,6 +83,7 @@ func _test_requests() -> void:
 	_test_requests_tend()
 	_test_requests_whistle()
 	_test_requests_throw()
+	_test_requests_ball()
 	_test_requests_respawn()
 	_test_requests_nag()
 	_test_requests_repeat()
@@ -771,7 +772,8 @@ func _test_requests_fire() -> void:
 	placed.put_out(fire)
 	host.flush(net)
 	var start: float = Items.get_item(Placed.CAMPFIRE).fuel_start
-	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start, "set_day": fire.set_day}]])
+	_check(events.has([Protocol.PROP, [{"item": Placed.CAMPFIRE, "cell": [12, 2, 12], "fuel": start, "set_day": fire.set_day,
+			"items": fire.items.to_dict()}]])
 		and events.has([Protocol.PROP_LIT, [fire_cell, false]]) and not copy.at(fire_cell).lit,
 		"a fire put out is told to the copy")
 	events.clear()
@@ -1058,9 +1060,12 @@ func _test_requests_tame() -> void:
 	hare.rough = true
 	hare.brood = Vector3i(1, 2, 3)
 	hare.brooded = 1.0
+	var roost: String = AiRules.SPECIES["animals:rabbit"].roost
+	AiRules.SPECIES["animals:rabbit"].roost = "coop"
 	s.yard.tell(hare)
 	host.link._tames_sent = -1.0
 	host.flush(net)
+	AiRules.SPECIES["animals:rabbit"].roost = roost
 	_check(mine.wants == "roof" and mine.broods == 5, "that it slept in the open, and how far its eggs are")
 	wild.take_tame([hare.id, 5, "x", true, [1, 2, 3, 4, 5, 6, 7]])
 	wild.take_tame([hare.id, 5, "x", true, [1, 2, "", true, 5, -1]])
@@ -1078,6 +1083,16 @@ func _test_requests_tend() -> void:
 	hare.food = 0.4
 	_check(net.request(Protocol.TEND, [hare.id, "stroke"]).value.has("swing") and s.yard.pace_of(hare) > 1.0, "stroked through the server")
 	_check(net.request(Protocol.TEND, [hare.id, "stroke"]).value == {}, "once a day")
+	var food: String = AiRules.SPECIES["animals:rabbit"].tame_food[0]
+	var held: Array = a.hands.duplicate()
+	a.inventory.add(food, 1)
+	a.hands = [food, ""]
+	a.active = 0
+	_check(net.request(Protocol.TEND, [hare.id, "hand"]).value.has("swing") and hare.food > 0.4 and a.inventory.count(food) == 0, "fed with what the hand holds")
+	a.hands = ["", ""]
+	_check(net.request(Protocol.TEND, [hare.id, "hand"]).value == {}, "with nothing in it nothing is given")
+	a.hands = held
+	hare.food = 0.4
 	hare.pos = at + Vector3(6.0, 0.0, 0.0)
 	_check(net.request(Protocol.TEND, [hare.id, "stay"]).value.has("swing") and hare.stay == hare.pos, "told to stay from afar")
 	_check(net.request(Protocol.TEND, [hare.id, "follow"]).value.has("swing") and not hare.stay.is_finite(), "and called")
@@ -1150,6 +1165,41 @@ func _test_requests_throw() -> void:
 	_check(a.inventory.count("resources:stone") == 0 and events.any(func(e: Array) -> bool: return e[0] == Protocol.DROPS and e[1] == [Vector2i(0, 0)])
 		and events.any(func(e: Array) -> bool: return e[0] == Protocol.YOU and e[1].held_back == [at]),
 		"a thing thrown away lies in the chunk the event names, and the bag holds back from it")
+
+
+## Whoever runs into a ball kicks it (Balls, a step of the session): the client is told once where it lay and how it goes
+## off, rolls it by itself (BallView), and once it lies still is told where.
+func _test_requests_ball() -> void:
+	var was: Vector3 = a.at
+	var lay := Vector3i(12, 2, 27)
+	# A ball rolls only over land made whole.
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = true
+	placed.put("tools:rubber_ball", lay)
+	host.flush(net)
+	_check(copy.at(lay).get("item", "") == "tools:rubber_ball", "a ball lies there for the client too")
+	events.clear()
+	for i in 12:
+		a.at = Vector3(9.5 + i * 0.3, 2.0, 27.5) * WorldData.CELL
+		s.balls.step(0.05, s.players)
+	host.flush(net)
+	var kicks: Array = events.filter(func(e: Array) -> bool: return e[0] == Protocol.BALL)
+	_check(kicks.size() == 1 and kicks[0][1][0] == lay and kicks[0][1][1] == placed.ball_rest(lay) and kicks[0][1][2].x > 3.0,
+		"run into, it rolls off, told once: %s" % str(kicks))
+	_check(not events.any(func(e: Array) -> bool: return e[0] in [Protocol.PROP, Protocol.PROP_GONE]) and copy.at(lay).get("item", "") != "",
+		"nothing else is told while it rolls")
+	a.at = was
+	for i in 200:
+		s.balls.step(0.05, s.players)
+	host.flush(net)
+	var now: Array = placed.balls.keys()
+	_check(now.size() == 1 and now[0].x > lay.x and copy.at(lay).is_empty() and copy.at(now[0]).get("item", "") == "tools:rubber_ball"
+		and events.filter(func(e: Array) -> bool: return e[0] in [Protocol.PROP, Protocol.PROP_GONE]).size() == 2,
+		"then that it is gone from there and lies where it stopped: %s" % str(now))
+	placed._remove(placed.balls[now[0]])
+	host.flush(net)
+	for key: Vector2i in w.chunks:
+		w.chunks[key].final = false
 
 
 func _test_requests_respawn() -> void:

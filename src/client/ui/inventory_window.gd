@@ -42,6 +42,7 @@ const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
+const Whetstone := preload("res://src/shared/game/whetstone.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
@@ -124,7 +125,7 @@ const USES := {
 	"open": ["act_open", "[open_it]"], "read": ["act_read", "[read_it]"],
 	"write_book": ["act_read", "[write_in_the_book]"], "write_note": ["act_read", "[write_the_note]"],
 	"hang_note": ["act_place", "[hang_the_note]"],
-	"album": ["cards", "[album_put]"],
+	"album": ["cards", "[album_put]"], "sharpen": ["act_sharpen", "[sharpen_the_most_worn_tool]"],
 	"cast": ["act_cast", "[throw_into_the_sea]"], "out": ["from_chest", "[take_from_the_chest]"],
 	"back": ["from_chest", "[take_back_unfinished]"], "lay": ["to_chest", "[lay_into_the_station]"],
 }
@@ -220,6 +221,10 @@ var _warm_us := 0
 var _warm_frames := 0
 var _warm_told := false
 var _repair: Button
+## What the button that mends does now: true sharpens with a whetstone of the bag, false repairs at a station (_show_mend);
+## and when that was last looked at, -1 while the button is hidden.
+var _whets := false
+var _mend_look := -1
 ## Sets a light (a torch, a candle) down in front; the wide button takes it in hand.
 var _set_down: Button
 ## The panel's line of buttons (_build_actions), and the main one with repair and «поставить» joined to it.
@@ -276,6 +281,8 @@ var chest_entry := {}
 ## The player chose chest_entry (a tap in it or on it in the world); else it is the nearest chest.
 var _chest_chosen := false
 var _chests_seen := ""
+## The storages near are others than those chest_grids shows: their strips are made as the bag's tab shows (refresh_state).
+var _strips_due := false
 ## The head (tabs, the chest's or station's buttons, the cross) and its row of tabs,
 ## whose text takes less room when the head would be wider than the window (_fit_head).
 var _head: HBoxContainer
@@ -502,9 +509,11 @@ func _build_actions(info: VBoxContainer) -> void:
 	_use_side = HBoxContainer.new()
 	_use_side.add_theme_constant_override("separation", -2)
 	line.add_child(_use_side)
-	# Repair a worn tool (at a station that mends, with what it is mended with).
+	# Mend a worn tool: at a station that mends, with what it is mended with, or with a whetstone of the bag (_show_mend).
 	_repair = TabRow.icon_button(UiStyle.icon("act_repair"), "[repair_at_a_repair_station]", func() -> void:
-		game.net.request(Protocol.REPAIR, [_at]))
+		if _whets:
+			NewsMarks.see("mend/whetstone")
+		game.net.request(Protocol.SHARPEN if _whets else Protocol.REPAIR, [_at]))
 	_repair.custom_minimum_size = Vector2(30, 30)
 	_use_side.add_child(_repair)
 	# A light (a torch, a candle) is taken into the hand by the wide part, and set down in the
@@ -565,6 +574,10 @@ func _build_use() -> void:
 			game.net.request(Protocol.REFUEL, [_at])
 		elif SeaPost.casts(id):
 			_cast(_at)
+		elif Whetstone.is_stone(id):
+			var worst := Whetstone.worst(game.character.inventory, id)
+			if worst >= 0:
+				game.net.request(Protocol.SHARPEN, [worst])
 		elif Treasure.opens(id):
 			game.net.request(Protocol.OPEN, [_at])
 		elif Treasure.reads(id):
@@ -895,6 +908,12 @@ func _glide_to_chest() -> void:
 		_glide_chest = {}
 
 
+## The storage lit among those shown, the one the buttons put things into; {} with one shown alone or while they put
+## each thing to its like.
+func lit_chest() -> Dictionary:
+	return chest_entry if chests.size() > 1 and switches.state("put") != BagSwitches.PUT_SPREAD else {}
+
+
 ## The storage the buttons put things into is `e` now, chosen by the player (`by_hand`) or the nearest.
 func _show_chest(e: Dictionary, by_hand := true) -> void:
 	chest_entry = e
@@ -966,6 +985,7 @@ func shape(screen: Vector2) -> void:
 	# and every page fills it.
 	box.custom_minimum_size.x = craft.custom_minimum_size.x
 	land_page.custom_minimum_size.x = craft.custom_minimum_size.x
+	land_page.set_side(side)
 	team_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	_body.vertical = not side
 	_details_width = side_w if side else _width(slot)
@@ -1393,7 +1413,7 @@ func _plain_chests() -> Array:
 	var land = game.land
 	return chests.filter(func(e: Dictionary) -> bool:
 		return not e.has("packed") and Items.is_chest(e.item) and (land == null \
-			or land.copy.allowed(land.copy.claim_at(e.cell), land.me(), "chests")))
+			or land.allowed(land.copy.claim_at(e.cell), "chests")))
 
 
 ## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none
@@ -1460,6 +1480,18 @@ func _take_up(e: Dictionary) -> void:
 	let_go()
 	var asked = game.net.request(Protocol.VESSEL_TAKE, [e.vessel]) if e.has("vessel") else game.net.request(Protocol.PROP_TAKE, [e.cell])
 	asked.then(func(_v: Variant) -> void: refresh())
+
+
+## The strip's button `b` takes the fire `e`, out by now, away at its second tap: a fireplace into the bag, what lies in it
+## too; of a campfire nothing is left, what lay in it is on the ground beside.
+func _fire_away(b: Button, e: Dictionary) -> void:
+	if not _asks.ask(b):
+		refresh()
+	elif Placed.is_hearth(e):
+		_take_up(e)
+	else:
+		let_go()
+		game.net.request(Protocol.PROP_DESTROY, [e.cell]).then(func(_v: Variant) -> void: refresh())
 
 
 func let_go() -> void:
@@ -1595,6 +1627,8 @@ func _refresh_now() -> void:
 	refresh_state()
 	Kit.dot(_craft_tab, craft.any_new())
 	NewsMarks.paint(_bag_tab, "bag", "dot")
+	# Another's land shows nothing of what is new about one's own.
+	NewsMarks.paint(_land_tab, "land" if game.land.own(game.land.here()) else "nothing", "dot")
 	# The craft tab refreshes itself (see CraftPanel.refresh).
 	if not _bottom.visible:
 		return
@@ -1670,11 +1704,11 @@ func _show_bag(inv) -> void:
 		if _show_part(g.line, g.grid, e.items, _fold_key(e)):
 			_show_slots(e.items, g.cells)
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(e.item)), e.items.weight()])
-		g.line.light(chests.size() > 1 and e == chest_entry and switches.state("put") != BagSwitches.PUT_SPREAD)
+		g.line.light(e == lit_chest())
 		var empty: bool = e.items.is_empty()
 		g.out.disabled = not StationSlots.has_ready(e)
 		if g.sort == null:
-			StationSlots.show_strip(game, g.fire, e)
+			StationSlots.show_strip(game, g.fire, e, g.fire.get("douse") != null and _asks.armed == g.fire.douse)
 			continue
 		g.sort.disabled = empty
 		g.sort.icon = UiStyle.centred(UiStyle.icon("sort_" + switches.by()))
@@ -1852,11 +1886,11 @@ func _show_info(inv) -> void:
 		_facts.show_groups((StationSlots.becomes_groups(game, station, s) if not station.is_empty() and taken_from != station.items else [])
 			+ FactChips.item_groups(id, s[1], taken_from.worn(_at), Inventory.stack_weight(s),
 			game.character.burn_left(id) if mine else 1.0, taken_from.freshness(_at), inv.count(shoots) if shoots != "" else -1,
-			taken_from.quality_at(_at), Inventory.maker_of(s)))
+			taken_from.quality_at(_at), Inventory.maker_of(s), Inventory.ground_of(s)))
 	_info.add_theme_color_override("font_color", UiStyle.INK if s != null else UiStyle.MUTED)
 	_icon.texture = ItemIcons.of_stack(s)
 	_icon.visible = _icon.texture != null
-	_repair.visible = mine and inv.worn(_at) > 0
+	_show_mend(inv if mine else null)
 	var card: bool = s != null and CardThings.is_card(s[0])
 	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]) or card)
 	var down := "hang_note" if card or s != null and Notes.is_note(s[0]) else "build"
@@ -1889,6 +1923,10 @@ func _show_info(inv) -> void:
 	elif s != null and SeaPost.casts(s[0]):
 		# A bottle of one's own goes into the sea, only by it (SeaPost): looked for as a raft's water is.
 		_show_use("cast")
+	elif s != null and Whetstone.is_stone(s[0]):
+		# A whetstone sharpens the tool of the bag nearest to breaking (Whetstone.worst).
+		_show_use("sharpen")
+		_use.disabled = not mine or Whetstone.worst(inv, s[0]) < 0
 	elif s != null and (Treasure.opens(s[0]) or Treasure.reads(s[0])):
 		# A bottle is opened, a note or a piece of a map read (Treasure).
 		_show_use("open" if Treasure.opens(s[0]) else "read")
@@ -1956,8 +1994,10 @@ func _show_worn(inv) -> void:
 		var k := 1 if hand and h == 1 and game.controls.hands[0] == id and inv.count(id) > 1 else 0
 		var q: int = inv.tool_quality(id) if hand else inv.gear_quality().get(_worn, Inventory.NORMAL)
 		var by: String = inv.tool_maker(id) if hand else inv.gear_by.get(_worn, "")
-		_facts.show_groups(FactChips.item_groups(id, 1, 0, Items.weight(id), game.character.burn_left(id, k) if hand else 1.0,
-			-1.0, -1, q, by))
+		# A tool in the hand as worn as the one of the bag that wears next.
+		var at: int = inv.next_of(id) if hand else -1
+		_facts.show_groups(FactChips.item_groups(id, 1, inv.worn(at) if at >= 0 else 0, Items.weight(id),
+			game.character.burn_left(id, k) if hand else 1.0, -1.0, -1, q, by, Inventory.ground_of(inv.slots[at]) if at >= 0 else 0))
 	elif _worn == "back":
 		_info.text = Lang.f("[bag_slots_always_with_you]", [inv.base])
 		_facts.show_groups([])
@@ -1967,10 +2007,26 @@ func _show_worn(inv) -> void:
 	_info.add_theme_color_override("font_color", UiStyle.INK if id != "" else UiStyle.MUTED)
 	_icon.texture = ItemIcons.of_item(id) if id != "" else null
 	_icon.visible = _icon.texture != null
-	_repair.visible = false
+	_show_mend(null)
 	_set_down.visible = false
 	_show_use("free" if hand else "off")
 	_use.disabled = id == ""
+
+
+## The button that mends the tool chosen in bag `inv` (null: none of it is chosen), one for both ways, its picture
+## saying which: the wrench where a station can repair it now and where no whetstone would do, else the whetstone of the
+## bag (Whetstone), lit while that is new. One and not two: beside a chest with things in it the row has no room for
+## another on a phone.
+func _show_mend(inv) -> void:
+	var s = inv.slots[_at] if inv != null else null
+	_repair.visible = s != null and (inv.worn(_at) > 0 or Inventory.ground_of(s) > 0)
+	_mend_look = Time.get_ticks_msec() if _repair.visible else -1
+	if not _repair.visible:
+		return
+	_whets = inv.worn(_at) > 0 and Whetstone.stone_for(inv, s[0]) != "" and game.workshop.why_not_repair(_at) != ""
+	_repair.icon = UiStyle.centred(UiStyle.icon("act_sharpen" if _whets else "act_repair"))
+	_repair.tooltip_text = "[sharpen_with_a_whetstone]" if _whets else "[repair_at_a_repair_station]"
+	Dot.light(_repair, NewsMarks.kind("mend/whetstone") if _whets else "")
 
 
 ## The wide button doing `what` (see USES): its picture and tooltip; laying into a station it is lit while that is new.
@@ -2039,15 +2095,19 @@ func refresh_state() -> void:
 	# window (a few times a second: looking for the water is not free).
 	if _launch_look >= 0 and _worn == "" and _use_side.visible and Time.get_ticks_msec() - _launch_look >= LAUNCH_LOOK_MSEC:
 		_check_launch()
+	# So does the button that mends, walking up to a workbench.
+	if _mend_look >= 0 and _worn == "" and Time.get_ticks_msec() - _mend_look >= LAUNCH_LOOK_MSEC:
+		var own = game.character.inventory
+		_show_mend(own if taken_from == own and _at >= 0 and _at < own.slots.size() else null)
 	var found := []
 	var here: Vector3 = game.player.position
 	for e: Dictionary in game.placed.things:
 		if e.items != null:
 			var d: float = game.placed.center(e).distance_to(here)
-			if d <= game.gathering.REACH + 1.0:
+			if d <= game.gathering.STORES_REACH:
 				found.append([d, e])
 	# The cargo of the rafts and boats within reach, and of the one sat in.
-	found.append_array(game.boats.stores_near(here, game.gathering.REACH + 1.0, game.character.vessel))
+	found.append_array(game.boats.stores_near(here, game.gathering.STORES_REACH, game.character.vessel))
 	# The nearest storage first (the order is part of `seen`, so walking re-lays the list).
 	found.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var near := found.map(func(f: Array) -> Dictionary: return f[1])
@@ -2095,8 +2155,13 @@ func refresh_state() -> void:
 			# The nearest ordinary chest, else the nearest storage of another kind (a fire, a barrel).
 			var plain := _plain_chests()
 			_show_chest(plain[0] if not plain.is_empty() else (chests[0] if not chests.is_empty() else {}), false)
-		_make_chest_grids()
+		_strips_due = true
 		refresh.call_deferred()
+	# Not under another tab, where nobody sees them: a strip with its buttons and slots is 1-2 ms of a PC, and walking up to
+	# a station the craft tab is made anew in the same frame.
+	if _strips_due and _bag_page.visible:
+		_strips_due = false
+		_make_chest_grids()
 	craft.refresh_progress()
 
 
@@ -2128,16 +2193,16 @@ func _make_chest_grids() -> void:
 func _chest_line(e: Dictionary) -> Dictionary:
 	var rec: Dictionary = Items.get_item(e.item)
 	var kind: String = rec.get("prop", "none")
-	if not UiStyle.ICONS.has(kind):
+	if not UiStyle.has_icon(kind):
 		kind = rec.get("icon", "none")
 	# A raft's or boat's cargo (or one in the bag): a boat under sail.
 	if e.has("vessel") or int(rec.get("cargo", 0)) > 0:
 		kind = "boat"
-	if not UiStyle.ICONS.has(kind):
+	if not UiStyle.has_icon(kind):
 		kind = "chest" if Items.bag_slots(e.item) <= 0 else "sack"
 	# A chest made by hand names its maker (Marks).
 	var title := Lang.t(Items.title(e.item))
-	var by: String = e.get("mark", "")
+	var by := Marks.name_in(e.get("mark", ""))
 	var line := FoldStrip.new(kind, Lang.f("[thing_by_s]", [title, by]) if by != "" else title)
 	line.turned.connect(_fold.bind(_fold_key(e)))
 	var longer := _keeps_longer(e)
@@ -2162,7 +2227,7 @@ func _chest_line(e: Dictionary) -> Dictionary:
 			tag.add_child(n)
 		line.add_tag(tag)
 	var station := StationSlots.is_station(e)
-	var g := {"line": line, "lift": null, "sort": null, "put": null, "fire": StationSlots.fit_strip(game, line, e) if station else {}}
+	var g := {"line": line, "lift": null, "sort": null, "put": null, "fire": StationSlots.fit_strip(game, line, e, _fire_away.bind(e)) if station else {}}
 	# A station that works by itself, or a store a recipe lays things into, set down: a button opens its recipes (what
 	# to lay in it).
 	if station or e.has("cell") and not e.has("vessel") and Crafting.put_store(e.item):
@@ -2172,9 +2237,9 @@ func _chest_line(e: Dictionary) -> Dictionary:
 		g.put = line.add_button("to_chest", "", put_in.bind(e))
 	g.out = line.add_button("from_chest_all", "[take_what_is_ready]" if station else "[take_everything_from_the_chest]",
 		func() -> void: take_all([e]))
-	# A chest set down is taken up; one in the bag is there already, the boat sat in stays, and a server's start has one
-	# that is everyone's.
-	if not e.has("packed") and (not e.has("vessel") or e.vessel != game.character.vessel) \
+	# A chest set down is taken up; one in the bag is there already, the boat sat in stays, a campfire's own button does it
+	# (fit_strip), and a server's start has one that is everyone's.
+	if not e.has("packed") and g.fire.get("douse") == null and (not e.has("vessel") or e.vessel != game.character.vessel) \
 			and (game.land == null or not game.land.everyones(e)):
 		g.lift = line.add_button("take", "[take_the_vessel_into_the_bag]" if e.has("vessel") else "[take_the_chest_into_the]", _take_up.bind(e))
 	return g

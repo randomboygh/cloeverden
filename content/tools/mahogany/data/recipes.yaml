@@ -1,0 +1,40 @@
+# Recipes of the "Mahogany" bundle: a log of mahogany sawn into planks as any other ("Axe"), furniture and a canoe of
+# them at the workbench; the clock with a glass and bronze works, the canoe tarred ("Materials"). The recipe fields are
+# in docs/DATA_MODEL.md.
+- id: mahogany_planks
+  title: "[tools.recipes.mahogany_planks]"
+  makes: mahogany_planks
+  count: 2
+  needs: {plants:mahogany_log: 1}
+  at: workbench
+  tools: [axe]
+  process: refine
+  time: 3
+- id: rocking_chair
+  title: "[tools.recipes.rocking_chair]"
+  makes: rocking_chair
+  level: 6
+  needs: {mahogany_planks: 6}
+  at: workbench
+  time: 10
+- id: canopy_bed
+  title: "[tools.recipes.canopy_bed]"
+  makes: canopy_bed
+  level: 7
+  needs: {mahogany_planks: 12, materials:cloth: 6, feather_bed: 1}
+  at: workbench
+  time: 16
+- id: tall_clock
+  title: "[tools.recipes.tall_clock]"
+  makes: tall_clock
+  level: 8
+  needs: {mahogany_planks: 8, materials:glass: 1, materials:bronze_bar: 2}
+  at: workbench
+  time: 16
+- id: canoe
+  title: "[tools.recipes.canoe]"
+  makes: canoe
+  level: 7
+  needs: {mahogany_planks: 14, materials:tar: 2}
+  at: workbench
+  time: 20

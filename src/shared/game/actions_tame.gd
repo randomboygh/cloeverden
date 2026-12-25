@@ -4,10 +4,11 @@ extends "res://src/shared/game/actions_nature.gd"
 ## the action button with that food in hand feeds the animal in front, and after its
 ## species' `tame_feeds` feedings it is tame, the feeder's (Animal.owner): it follows them
 ## (Wildlife._keep_by_owner). Its owner's action button with anything else in hand tells
-## it to stay where it is or to follow again; a knife shears its `wool` every `wool_days`
-## days. Two tame ones of a kind that stay near each other and both ate from a hand within
-## a day have a young one every `breed_days` days (0: never; a hen broods, Yard), while fewer than `herd`
-## live there (step_herds). A knife with no wool to shear strikes it, as a weapon does.
+## it to stay where it is or to follow again; a knife or shears take off its `wool` every `wool_days`
+## days (Tools.wool_off: shears all of it and faster, a knife half). Two tame ones of a kind that stay near
+## each other and both ate from a hand within a day have a young one every `breed_days` days (0: never; a hen
+## broods, a ewe bears, Yard), while fewer than `herd` live there (step_herds). A knife with no wool to shear
+## strikes it, as a weapon does.
 ## One whose species `eats` is kept in a yard (Yard): it eats and drinks by itself out of what is
 ## set down near where it stays, and with a free hand it is stroked first (once in
 ## Yard.STROKED_DAYS), then told to stay or to follow.
@@ -44,11 +45,14 @@ extends "res://src/shared/game/actions_nature.gd"
 
 const Marks := preload("res://src/shared/game/marks.gd")
 const PlacedScript := preload("res://src/shared/game/placed.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 
 ## How far in front the animal fed or tended may be, in world units.
 const TEND_REACH := 1.4
+## Shearing takes the species' `tend_swing` for each piece of wool that comes off with a knife, this share of it with shears.
+const SHEARS_PACE := 1.0 / 3.0
 ## A tame one counts as fed for breeding this many days after it last ate from a hand.
 const FED_DAYS := 1.0
 ## Tame ones this near each other (world units) are a pair, and count in one herd.
@@ -98,9 +102,16 @@ var _night_at := -1.0
 func tended(who, dir := Vector2.ZERO):
 	if wildlife == null:
 		return null
-	var a = wildlife.in_front(who.position, Vector2(who.facing_step()) if dir == Vector2.ZERO else dir, TEND_REACH)
+	var way := Vector2(who.facing_step()) if dir == Vector2.ZERO else dir
+	var a = wildlife.in_front(who.position, way, TEND_REACH)
 	if a == null:
 		return null
+	if by_hand(who, a) == "":
+		# In a flock the one what is held is for goes before a nearer one.
+		var other = wildlife.in_front(who.position, way, TEND_REACH, wildlife.STRIKE_CONE, false, func(b) -> bool:
+			return by_hand(who, b) != "" and (b.owner < 0 or keeps(who, b) or _let_tend(who, b)))
+		if other != null:
+			return other
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if spec.tame_food.is_empty():
 		return null
@@ -128,16 +139,25 @@ func tend_kind(who, dir := Vector2.ZERO) -> String:
 	var a = tended(who, dir)
 	if a == null:
 		return ""
-	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	if who.held() in spec.tame_food:
-		return "feed"
-	if Tools.shears(Items.get_item(who.held())) and wool_ready(a):
-		return "shear"
+	var kind := by_hand(who, a)
+	if kind != "":
+		return kind
 	if Tools.weapon(who.held()).is_empty():
 		if _to_stroke(a):
 			return "stroke"
 		return ("follow" if _waits(a) else "stay") if keeps(who, a) else ""
 	return ""
+
+
+## What the thing in the hand of `who` does to animal `seen`: "feed" (its food), "shear" (shears or a knife at the wool it
+## has grown), "" for nothing. `seen` may be the client's copy: in one's own world the rules have their own by its number.
+func by_hand(who, seen) -> String:
+	var a = wildlife.by_id(seen.id) if wildlife != null else null
+	if a == null:
+		return ""
+	if who.held() in AiRules.SPECIES[a.kind].tame_food:
+		return "feed"
+	return "shear" if Tools.shears(Items.get_item(who.held())) and wool_ready(a) else ""
 
 
 ## Whether tame animal `a` stays where it was told to (else it follows).
@@ -162,13 +182,16 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 	var kind := tend_kind(who, dir)
 	if kind == "release":
 		return release(who)
-	if kind == "":
-		return {}
-	var a = tended(who, dir)
+	return _tend(who, tended(who, dir), kind) if kind != "" else {}
+
+
+## `who` does `kind` (see tend_kind) to animal `a`: the swing done, {} for nothing.
+func _tend(who, a, kind: String) -> Dictionary:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	# One's own is one's own on any land; a wild one on another's is fed only as they let.
 	if a.owner < 0 and not _may(who, _cell_at(a.pos), "animals"):
 		return {"swing": IDLE_SWING}
+	var swing: float = spec.tend_swing
 	match kind:
 		"feed":
 			if not who.act("gather", "hunt"):
@@ -186,7 +209,8 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 					wildlife.leave_flock(a)
 					met.emit(who, "creatures", a.kind, "tamed")
 					a.stay = Vector3.INF
-					a.shorn_at = clock.now()
+					# One whose wool is seen has its whole fleece on.
+					a.shorn_at = clock.now() - (float(spec.wool_days) if spec.wool_looks > 1 else 0.0)
 					who.say(Lang.line("[is_yours_now_and_follows]", [spec.title]))
 				else:
 					who.say(Lang.line("[eats_from_your_hand_of]", [spec.title, a.fed, spec.tame_feeds]))
@@ -194,12 +218,16 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 			if not who.act("gather", "hunt"):
 				return {}
 			a.shorn_at = clock.now()
+			a.idle = 1.5
+			var with := Items.get_item(who.held())
+			var off := Tools.wool_off(with, spec)
 			var q := _got(who, "hunt")
-			var n: int = who.give(spec.wool, 1, 0, q)
-			if n < 1:
-				world.heap_drop(spec.wool, who.position, 1, 0.0, q)
+			var n: int = off - who.give(spec.wool, off, 0, q)
+			if n > 0:
+				world.heap_drop(spec.wool, who.position, n, 0.0, q)
 				drops_changed.emit(WorldData.chunk_key(floori(who.position.x / CELL), floori(who.position.z / CELL)))
 			who.use_tool()
+			swing *= off * (SHEARS_PACE if with.tool == "shears" else 1.0)
 		"stroke":
 			yard.stroke(a)
 			a.idle = 1.5
@@ -207,13 +235,13 @@ func tend(who, dir := Vector2.ZERO) -> Dictionary:
 			_tell_to(who, a, kind)
 	if yard != null and a.owner >= 0:
 		yard.tell(a)
-	return _work(spec.tend_swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
+	return _work(swing, "", a.pos + Vector3(0.0, 0.2, 0.0))
 
 
 ## What may be asked of a tame animal by its number (ask; the card over a tap on it, Protocol.TEND), and how
-## near (world units over the ground, past its body) it must be: stroked or taken up by the hand, called or
-## told to stay by the voice.
-const ASKS := {"stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH}
+## near (world units over the ground, past its body) it must be: given what the hand holds or shorn with it (by_hand;
+## a tap on it, a wild one too), stroked or taken up by the hand, called or told to stay by the voice.
+const ASKS := {"hand": TEND_REACH, "stroke": TOUCH_REACH, "take": TOUCH_REACH, "stay": VOICE_REACH, "follow": VOICE_REACH}
 const TOUCH_REACH := 2.0
 const VOICE_REACH := 12.0
 ## How near its owner (world units over the ground) an animal that follows is with them: a second whistle leaves it
@@ -221,22 +249,25 @@ const VOICE_REACH := 12.0
 const HERE := 6.0
 
 
-## `who` asks `what` (one of ASKS) of tame animal `id`: to be stroked (whoever may look after it, once in
-## Yard.STROKED_DAYS), to stay or to follow, to go into the bag alive as its species' `trapped` item (its
-## owner's team). The swing done, {} for nothing, said why.
+## `who` asks `what` (one of ASKS) of tame animal `id`: to be stroked or tended with what they hold (whoever may look
+## after it; stroked once in Yard.STROKED_DAYS), to stay or to follow, to go into the bag alive as its species' `trapped`
+## item (its owner's team). The swing done, {} for nothing, said why.
 func ask(who, id: int, what: String) -> Dictionary:
 	var a = wildlife.by_id(id) if wildlife != null else null
-	if a == null or not ASKS.has(what) or who.is_dead() or not Yard.tended(a):
+	if a == null or not ASKS.has(what) or who.is_dead() or not (Yard.tended(a) or what == "hand" and a.owner < 0 and not a.aloft()):
 		return {}
 	var off: float = Vector2(a.pos.x - who.position.x, a.pos.z - who.position.z).length() - a.radius
 	if off > ASKS[what] or absf(a.pos.y - who.position.y) > maxf(1.5, off):
 		who.nag("tend", "[too_far]")
 		return {}
-	if not keeps(who, a) and not (what == "stroke" and _let_tend(who, a)):
+	if a.owner >= 0 and not keeps(who, a) and not (what in ["stroke", "hand"] and _let_tend(who, a)):
 		who.nag("tend", "[another_players_animal]")
 		return {}
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	match what:
+		"hand":
+			var kind := by_hand(who, a)
+			return _tend(who, a, kind) if kind != "" else {}
 		"stroke":
 			if not _to_stroke(a):
 				return {}
@@ -602,9 +633,10 @@ func step_fish_traps(traps: Dictionary) -> void:
 		var e: Dictionary = traps[cell]
 		if _lured.has(cell) or _fish_trap_shut(e):
 			continue
-		if _trap_rng.randf() >= (FISH_LURE if _fish_baited(e) else FISH_BARE):
-			continue
 		var mid := PlacedScript.center(e)
+		var eager := FishingScript.eagerness(fishing.fish_around(mid, float(Items.get_item(e.item).fish_trap) * CELL)) if fishing != null else 1.0
+		if _trap_rng.randf() >= (FISH_LURE if _fish_baited(e) else FISH_BARE) * eager:
+			continue
 		var best = null
 		var best_d: float = float(Items.get_item(e.item).fish_trap) * CELL
 		for a in wildlife.animals:
@@ -642,8 +674,11 @@ func step_far_fish(traps: Dictionary) -> void:
 			continue
 		var mean: float = float(Items.get_item(e.item).get("fish_days", 1.0)) * (1.0 if _fish_baited(e) else FISH_BARE_DAYS)
 		var kind := _pick_fish(kinds)
-		var about: float = wildlife.present(kind, wildlife.district_of(PlacedScript.center(e)))
-		if _trap_rng.randf() < 1.0 - exp(-days * about / mean) and _fish_put_in(e, AiRules.SPECIES[kind].catch):
+		var spec: Dictionary = AiRules.SPECIES[kind]
+		# Those of a run are beside the numbers of the land (WildlifeRun), and come the oftener.
+		var run := Phenomena.on_run(kind, clock)
+		var about: float = 1.0 if run else wildlife.present(kind, wildlife.district_of(PlacedScript.center(e)))
+		if _trap_rng.randf() < 1.0 - exp(-days * about * float(spec.get("eager", 1.0)) / mean) and _fish_put_in(e, spec.catch) and not run:
 			wildlife.lose(kind, PlacedScript.center(e), false)
 
 
@@ -656,13 +691,14 @@ func _fish_days_since() -> float:
 
 
 ## The kinds of fish living in the water of fish trap `e` (swimmers with a `catch` whose
-## biomes hold the biome under it, any with none; in its `seasons`), by kind: how many live in a school.
+## biomes hold the biome under it, any with none; in its `seasons`), by kind: how many live in a school. In a river a run
+## goes up (Phenomena, Wildlife.run_kinds) those of the run too, by how many come.
 func far_fish_kinds(e: Dictionary) -> Dictionary:
-	var out := {}
+	var out: Dictionary = wildlife.run_kinds(e.cell)
 	var b := trap_biome(e)
 	for kind in AiRules.SPECIES:
 		var spec: Dictionary = AiRules.SPECIES[kind]
-		if not spec.get("swims", false) or spec.get("catch", "") == "" or not Items.has(spec.catch):
+		if not spec.get("swims", false) or spec.get("catch", "") == "" or not Items.has(spec.catch) or int(spec.get("count", 1)) <= 0:
 			continue
 		var biomes: Array = spec.get("biomes", [])
 		if not biomes.is_empty() and (b == BiomesData.NONE or not BiomesData.IDS[b] in biomes):

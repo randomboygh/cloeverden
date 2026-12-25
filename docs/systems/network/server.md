@@ -38,7 +38,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `vessel_gone` when taken up, `vessel_cargo` for each laden one and at each change of what one carries) and `animal` for each animal
   (all this whole through the loop; through a socket far less, see «The far land» below), then the accumulated `say`, `made`, `drops` (a
   chunk), `teleport`, `knock`, `prop` (a thing placed, the record as in `to_list`), `prop_gone` (a cell and the item),
-  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `chest` (a cell, `Inventory.to_dict` — the
+  `prop_lit` (a cell, lit), `prop_fuel` (a cell, seconds of fuel, for a stove with `keeps_heat` those its stone warms on), `prop_water` (a cell, the water in a rain catcher or the sap in a cup), `chest` (a cell, `Inventory.to_dict` — the
   chest's signal `changed` is connected with the cell in `bind`, not with the record), `animal` (number, kind,
   tint, place), `animal_gone`, `step` (a paw's track); at the end `snap` — the animals that stepped since the
   last `flush` and stand not where they were named (`_snapped` by number; looks only at `Wildlife.moved` and
@@ -58,7 +58,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `flush` (`_world_events`) — `cells` by edits (`actions.cell_changed`, `actions.cells_set` — all cells of a
   felled tree, `placed.cell_changed`) in the client's chunks, the chunks whose look changed (`looks_changed`:
   berries, a bush — the chunk is sent anew whole, the record carries `turf`, bushes, trees), `grass` — grass cells cut short (`grass_changed`), `spores` where the client holds the world, `fires` — the forest fire's columns caught or gone out (`fire_changed`), `strike` — lightning within the screen's reach (`struck`; over the loop too: `rang` — a bell within its `bell_reach`, its
-  minimap time `bell_call` only for the ringer and their team, `Placed.rang`, `_on_rang`), then the
+  minimap time `bell_call` only for the ringer and their team, `Placed.rang`, `_on_rang`; `ball` — a ball kicked, to who
+  holds the chunk it lay in: its cell, from where and how fast it goes, `Placed.kicked`, `_on_kicked`; it rolls by itself on
+  each side, and where it came to rest goes as `prop_gone` and `prop`), then the
   missing chunks of the zone around the body by its screen (`Session.reach_for(who.view_half)`, not less than
   `Session.ZONE`; each ring walked by its border only, audit NET-3; once every chunk of the zone is sent the
   rings and the `_sent` sweep wait till the homes or the reach change, `_zone`/`_zone_full`, audit NET-107),
@@ -77,9 +79,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   nobody's, where everybody comes back to life, is told of like one's own (`Placed.of_start_camp`). Once all that is in a
   chunk is told, `seen` [key…] says so, a flush later (`_full_left` ends each chunk with its key, `_whole`; protocol version
   21): what the player's map remembered there of earlier visits gives way (`Seen`, [client.md](client.md)). Whose they are is their
-  `by`, looked up in `_whose` (`_look_whose`): the player's number and their team's, and 0, single player's, when one of them
-  owns the server (`Session.owners`, `Server.make_host`), so the base the host built alone is on their map; `_tell_ours`
-  tells what belongs to those new among them (a teammate, the owner known only after joining):
+  `by`, looked up in `_whose` (`_look_whose`): the player's number and their team's; `_tell_ours` tells what belongs to a
+  teammate new among them. What the host built alone is by their number as well ([identity.md](identity.md) «The world's own
+  character»), so it is on their map:
   - Things. On entry and when one is set down far off, the player's own and their team's (`_ours`): `Placed.far_record` —
     the item, its cell and turn, a sign's words, a dye, `by` for the compass; a cross is its dead player's (`put_grave`). One
     made anew there (`placed.removed`, then `placed.added`: a book taken off a shelf, a table laid) is told only if its far
@@ -196,7 +198,9 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   [testing.md](testing.md)); a player named by a number is the one of that number, never one who took it for a
   name (`_find`);
   С6: `op <who>`, `deop <name>`, `hosts` — who may give commands in the chat; `security [kind or name]` — the
-  security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `reload` —
+  security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `kills [who]`,
+  `stats [who]` — who killed whom and each player's numbers in fights (`FightLog`, its counts of steps refused and of the
+  server's time noted by `_note_fighters`, [../territory/respawn-pvp.md](../territory/respawn-pvp.md)); `reload` —
   reread the mods' data from disk (`reload_mods`, hot reload, decision 184: `Mods.rescan(true)` and
   `Session.reread`, to the players the line «The server reread the mods' data»; `mods_reread` reads the list
   of the files again and, when they changed, sends every player's game the event `mods`, decision 189). The rights are one table
@@ -254,8 +258,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   («from the internet», «link for friends») or «tunnel: <why not>»; `close_tunnel()` in `_quit` and
   `_exit_tree`.
 - `src/server/server_store.gd` — the server's saving (С4) in the world's folder, like the game's (`WorldStore`:
-  a single-player world is opened by the server and vice versa; the game's `players/local.json` the server does
-  not read). Every `every` seconds (`Config.autosave`, 10 s), soon after a leave (`leave`, `SOON`), on `stop`
+  a single-player world is opened by the server and vice versa; `players/local.json` is the record of the one whose world
+  it is in both, `own`, [identity.md](identity.md) «The world's own character»). Every `every` seconds (`Config.autosave`, 10 s), soon after a leave (`leave`, `SOON`), on `stop`
   and in `save()`: a snapshot in one frame of what changed — the changed chunks (`WorldData.unsaved`), `world.json`
   (only when a part of it but the clock — `CLOCK_PARTS` — changed, or `WORLD_EVERY` 60 s after it was last
   written, or on stop, `save(server, true)`; without indents; joined from the JSON text of its parts, each part

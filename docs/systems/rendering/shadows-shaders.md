@@ -89,7 +89,8 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   (2026-12-22).
 - `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
-- `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_entries.gd` — the entries without programs laid into
+- `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
+  making of the world begins and built beside it (the page's part: `tools/web_programs.js`); `shader_entries.gd` — the entries without programs laid into
   the engine's shader cache on a PC, so that a first start builds only the programs drawn with ([pitfalls.md](pitfalls.md);
   their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/leftovers.gd`;
   `draw_census.gd` — the count of draw calls; `render_toggles.gd` — «Testing» → «Debug» → «What is drawn»: hides a part of the picture (a census group, everything drawn with one shader, the lights, the sun's shadow, fog, glow) until shown again or the world is left, to find which part draws a fault on a device (parts that come later, new chunks, are hidden as they come); its row «environment: background magenta» draws the background magenta (`Sky.magenta`) so a hole in the ground shows bright, also `tools/shot.gd --magenta`.
@@ -100,7 +101,8 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
 - `shaders/` — `common.gdshaderinc` (the shear, light, the roof, the slice, layers, shared functions), with the
   parts only a few shaders read in includes of their own (`ground.gdshaderinc`: fire warmth, biome tints, prints;
   `lamp_shadows.gdshaderinc`: what keeps a lamp's light off; `layers.gdshaderinc`: the layers' rock section and
-  the things of a room they leave whole),
+  the things of a room they leave whole), and `noise.gdshaderinc` (`noise_at`: the clouds' and the ground's noise, for
+  `common` and `grade`),
   `world`, `water`, `grass` (from «high» of «Shadow quality», Settings `shadow_quality`, the default since 2026-12-10, plants cast their own through a shadows-only twin of their chunk part, `ChunkStreamer._caster_twin`: the grass's only from a fire, the torch or a lamp with a real shadow, never into the sun's and the moon's map (`Sky.SUN_CASTERS`), and only the tall grass and the ears, the rest folded to a point in the shadow pass (user 2026-12-10: a meadow lay in its own shade by day); every other texel in a checker so it is lighter than a tree's; the crowns' and bushes' twins cast from the sun and the moon only), `leaves`, `leaf_shadow` (the discs of crowns' shadow lie flat, a shrub's disc
   stands, turned to the light, like a sprite's shadow, so that its shadow at sunset begins at the shrub; a
   shrub drops its leaves and the shadow whole, by the world's column, and its back tufts are not moved back

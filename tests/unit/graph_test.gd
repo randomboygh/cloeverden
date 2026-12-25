@@ -311,7 +311,10 @@ func _test_dead_ends() -> void:
 	_remove(mod)
 	Content.refresh()
 	Mods.rescan()
-	_check(Content.problems.is_empty() and ContentGraph.new().errors.is_empty(), "the full set loads clean again")
+	g = ContentGraph.new()
+	_check(Content.problems.is_empty() and g.errors.is_empty(), "the full set loads clean again")
+	_check(not Array(g.warnings).any(func(e: String) -> bool: return "`animals:rabbit_fluff` is a dead end" in e),
+		"a thing only a recipe of any of its group takes (yarn of any wool) is no dead end")
 
 
 ## The graph's errors with core and `bundle` loaded, but those about core's campfire.

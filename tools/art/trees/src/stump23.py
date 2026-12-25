@@ -75,6 +75,8 @@ SPECIES_WOOD = {
     'red_maple':   (-8, 0.82, 1.05, False, 1, 1.0),
     'bird_cherry': (0, 0.90, 1.02, False, 1, 1.0),
     'rowan':       (-5, 1.00, 1.00, False, 1, 1.0),
+    'hevea':       (10, 0.6, 1.08, False, 1, 1.1),
+    'mahogany':    (-24, 1.25, 0.86, False, 1, 1.3),
     'pear':        (4, 0.85, 1.04, False, 1, 1.1),
     'plum':        (-18, 1.05, 0.94, True, 1, 1.0),
     'willow':      (-4, 0.72, 1.06, False, 1, 1.2),
@@ -323,7 +325,7 @@ class Stump:
 # clipped to the face (a pixel over its front edge, a pixel or two over its back edge where a lump rises), and one or
 # two smaller lumps on top so the cushion's top is uneven. The hot-zone trees (palms, acacia, ceiba, mangrove) keep
 # no snow, as their trees (user 2026-11-24 15:20 MSK «1. А»).
-HOT = ('palm', 'fan_palm', 'acacia', 'ceiba', 'mangrove')
+HOT = ('palm', 'fan_palm', 'acacia', 'ceiba', 'mangrove', 'hevea', 'mahogany')
 SNOWCAP = dict(flat=0.85, lift=0.5, over=1.0, rise=2.0, top=2, top_k=0.55, lit=0.25, tau=1.5, jit=0.12)
 
 def snow_cap(st, P=None):

@@ -36,7 +36,8 @@ static func prop(kind: String) -> VoxelModel:
 ## The model of a thing of prop `kind` with `n` things seen in it (its item's `fill_models`: a nest with its eggs,
 ## `<model>_<n>`), its plain one when there is none.
 static func filled(kind: String, n: int) -> VoxelModel:
-	var m := of_item(Items.get_item(Items.with_prop(kind)), false, "_%d" % n)
+	var item := Items.get_item(Items.with_prop(kind))
+	var m := of_item(item, false, "_%d" % n, item.get("placed_model", ""))
 	return m if m != null else prop(kind)
 
 

@@ -14,8 +14,9 @@ extends RefCounted
 ## writes them all beside first and moves them only when every write went well,
 ## world.json last. On the web user:// is kept in IndexedDB, on
 ## Android and the desktop it is a folder; the server keeps its worlds the same way
-## (src/server/server_store.gd: players/<hash of the key>.json). current.json in the
-## root names the world the game starts with.
+## (src/server/server_store.gd: players/<hash of the key>.json, and players/local.json as
+## the game does: the world's own character, OwnPlayer). current.json in the root names the
+## world the game starts with.
 
 ## The test world's seed (TestGround.SEED), the demo world's (DemoLand.SEED) and the
 ## benchmark's (BenchLand.SEED): named here, so what only asks whether a world is one of
@@ -634,7 +635,7 @@ static func _replace(path: String) -> bool:
 
 
 ## Whether the world in folder `dir` was hosted as a server: it has a list of who may
-## come in, or a player's record beside single player's own (players/local.json).
+## come in, or a player's record beside the world's own character's (players/local.json).
 static func was_hosted(dir: String) -> bool:
 	if FileAccess.file_exists(dir + "/" + ACCESS):
 		return true

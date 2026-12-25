@@ -17,6 +17,9 @@ const SALT := 16
 const SECRET := 32
 ## Bytes of the tag at the end of each message.
 const TAG := 16
+## What begins the key a server keeps a player by (Account.key), before the hash that tells who they are: name_of of
+## their device's, or the hash of a key servers gave before there were such (OldKeys).
+const KEPT := "h:"
 
 ## The bytes round the modulus in the public half's file (DER): written here, not read from what a socket sent.
 static var _head := "30820122300d06092a864886f70d01010105000382010f003082010a0282010100".hex_decode()

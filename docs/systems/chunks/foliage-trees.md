@@ -81,8 +81,8 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   a fifth of the acacia's leaves and an eighth of the maple's and the ceiba's a step darker than the mockup, with the
   maps the one-lump crowns' leaves are within half a step of it and 94 % of the maple's and the ceiba's (the rest where
   two lumps meet); the modules are a leaf style's, dots, round, blades, maple or
-  the oak's own, one set shared by the species of the style, up to `DRAWINGS` sets and `BARKS` bark maps in the codes
-  atlas, its drawings side by side in rows at most `ATLAS_W` wide, the tallest first: in the species' order it passed
+  the oak's own, one set shared by the species of the style, up to `DRAWINGS` sets, `BARKS` bark maps of species and
+  `BUSH_BARKS` of bushes behind them in the codes atlas, its drawings side by side in rows at most `ATLAS_W` wide, the tallest first: in the species' order it passed
   a phone's 2048), a frond (a conifer's one frond
   drawing laid along its branch, `FROND_LIFT` nearer the camera along the view's ray than its place, as the mockup's
   fronds hide the wood up to 2 px of height + depth behind them, or a thin trunk's top and a pine's twigs peep through;

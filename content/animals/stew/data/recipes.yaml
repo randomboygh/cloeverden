@@ -32,6 +32,7 @@
   count: 2
   needs: {plants:carrot: 1, tools:waterskin_full: 1}
   any: {fish: 2}
+  main: fish
   tools: [pot]
   also: [{item: tools:waterskin, count: 1}]
   at: core:campfire

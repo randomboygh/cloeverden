@@ -21,8 +21,7 @@ const VEIN_DEPTH := 6
 static var _plan := {}
 ## The clearings round the blocks of things (_box), kept clear of the wild trees.
 var _clearings: Array[Rect2i] = []
-## The veins laid under the novelties' grass (their `veins`, _fill_row): [ore's material, columns], for the plants
-## over ore (Grass._over_ore) to come up over them.
+## What is laid in the novelties' ground (veins()): [material, columns, how far under their top].
 var _veins: Array = []
 ## The patches of another land laid over this one (`lands`, _cover_row): [biome, its middle, how far it reaches].
 var _lands: Array = []
@@ -102,18 +101,21 @@ func plan_things() -> Array:
 	return out
 
 
-## The veins of the novelties (`veins`: [ore, x0, z0, x1, z1], the columns east and south of their place, both ends
-## in): [the ore's material, the columns], an ore no mod has left out.
+## The veins under the novelties' grass (`veins`: [ore, x0, z0, x1, z1], the columns east and south of their place, both
+## ends in), for the plants over ore (Grass._over_ore) to come up over them, and the druses standing on it (`druses`, the
+## same way): [material, the columns, how many cells under their top], a material no mod has left out.
 static func veins() -> Array:
 	var out := []
 	var rows: Variant = plan().get("novelties")
-	var list: Variant = rows.get("veins") if rows is Dictionary else null
 	var at := place("novelties")
-	for v: Variant in list if list is Array else []:
-		if not v is Array or v.size() != 5 or Mat.index(str(v[0])) < 0:
-			continue
-		var from := at + Vector2i(int(v[1]), int(v[2]))
-		out.append([Mat.index(str(v[0])), Rect2i(from, at + Vector2i(int(v[3]), int(v[4])) - from + Vector2i.ONE)])
+	for key: String in ["veins", "druses"]:
+		var list: Variant = rows.get(key) if rows is Dictionary else null
+		for v: Variant in list if list is Array else []:
+			if not v is Array or v.size() != 5 or Mat.index(str(v[0])) < 0:
+				continue
+			var from := at + Vector2i(int(v[1]), int(v[2]))
+			out.append([Mat.index(str(v[0])), Rect2i(from, at + Vector2i(int(v[3]), int(v[4])) - from + Vector2i.ONE),
+				VEIN_DEPTH if key == "veins" else -1])
 	return out
 
 
@@ -145,7 +147,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 
 
 ## A row of the chunk as WorldGen fills it, then the novelties' veins laid VEIN_DEPTH cells under the top of their
-## columns (in stone: under the grass there are a few cells of dirt).
+## columns (in stone: under the grass there are a few cells of dirt) and their druses on it.
 func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 	super(key, lay, row)
 	var z := key.y * CHUNK + row
@@ -158,9 +160,10 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 			var x := key.x * CHUNK + lx
 			if x < box.position.x or x >= box.end.x:
 				continue
-			var y: int = lay.heights[(row + MARGIN) * WINDOW + lx + MARGIN] - VEIN_DEPTH
+			var y: int = lay.heights[(row + MARGIN) * WINDOW + lx + MARGIN] - int(v[2])
 			if y > 0:
 				c.cells[(y << WorldData.LAYER_SHIFT) | (row << WorldData.SHIFT) | lx] = v[0]
+				c.air[(row << WorldData.SHIFT) | lx] &= ~(1 << y)
 
 
 ## The things of block `block` (`town` or `novelties`: rows of things round the place of that name): [item,

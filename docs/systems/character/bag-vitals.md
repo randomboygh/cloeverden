@@ -5,15 +5,17 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - `src/shared/game/inventory.gd` — the bag: `SLOTS` 16 (`base`), the first `HOTBAR` 8 — the bar below;
   stacks, weight (40 kg with no slowing, more with strength), sorting (`sort(by, from, first)`: the stacks of the
   ids in `first` go before the rest — the player's «Избранное», a list kept on the device (`Settings.favourites`, at
-  most `FAVOURITES_MAX`), marked by the star button of the bag's item menu, or by a hold on the build mode's palette, where they go first
-  ([../interaction/build-mode.md](../interaction/build-mode.md)), and drawn as a gold star on the cell,
-  `HotbarSlot.liked`; the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`;
+  most `FAVOURITES_MAX`), marked by the bag's switch of marks (`BagSwitches`) and nowhere else, drawn as a gold star on
+  the cell (`HotbarSlot.liked`), first in the palettes of the build and the farming modes too ([../interaction/build-mode.md](../interaction/build-mode.md));
+  the `SORT` request carries it), moving into a chest, wear (`wear_tool`, `mend`, `sharpen`;
   `durability_left(i)` — what is left of a used tool, the strip on its cell; `durability_left_of(id)` — of the one
-  that wears next, the hand's strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
+  that wears next (`next_of(id)`), the hand's strip; `ground_of(s)` — the strokes a whetstone has ground off it for good
+  ([../crafting/workshop.md](../crafting/workshop.md)), `whole_of(s)` — those it was made with, `ground_share` — the
+  grey right end of the strip); spending (`remove`, `use_slot` for a slot eaten, drunk, thrown or put down,
   `take_slot` for one moved or thrown away; with `endless`, the playtest «Endless resources», what is spent stays); the signal
   `changed`. A rule giving something it must not lose (a craft's result, a door's wreath, dug ground, bait, a catch,
   an emptied vessel) calls `Inventory.give_or_lay(who, …)`: what does not fit is laid at the feet; berries, fruit,
-  seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —
+  seeds and twigs gathered go by `WorldActions._give_gathered` (none fitting — not gathered, a part — the rest laid). Quality (decision 181): a stack has a number 1–100, a masterpiece up to 120 (`quality(s)`, `quality_at(i)`; `NORMAL` 50 —
   what was before quality and at old saves), the cell's fifth field `[id, n, wear, things or null, quality]`
   only when it is not 50 (`stack` builds the cell, `held(s)` — the chest's things); stacks of one thing merge
   with the mean by number (`blend`, in `add`, `put_into`, `sort`), `remove` writes the quality of what was
@@ -44,8 +46,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   ornament: a feather in the hair; `gear_dye` its dye, `gear_q` its quality when not normal) has left the bag's cells
   for its body slot (user's pick 2026-12-13, decision 157 changed): `wear(i)` takes one of cell `i` out of the bag, and
   what was worn in that slot comes off into cell `i` when it is left empty, else into the first free cell
-  (`"full"` when there is none, for a stack of more than one); `take_off(slot)` puts it into the first free cell of
-  the `base` ones, `"full"` (the character's nag «No free slot in the bag») when there is none. The tools in the
+  (`"full"` when there is none, for a stack of more than one: both things stay where they were); `take_off(slot)` puts
+  it into the first free cell, those of the bag on the back too, `"full"` (the character's nag «No free slot in the
+  bag») when there is none. Only the bag on the back itself needs one of the `base` cells, as its own go with it (a
+  nag that says so). Until 2026-12-24 everything taken off needed one of those, and `wear` did not look at the refusal:
+  a cloak put on out of a backpack with the character's own cells full was gone, the shirt stayed on. The tools in the
   hands still stay in their cells. What is worn weighs with the bag (`weight`), is not counted by `count` nor
   taken by `remove` (recipes), `gear_stack(slot)` gives it as a cell would hold it. A bag on the back (`wear_on:
   back`, `bag_slots`) adds cells after `base` (`grow(n)` makes `base` `n` wider for the playtest's free items,
@@ -87,11 +92,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   small letters «z» rise, grow and melt in turn (`player.gd` `snore`, `_snore`); one wakes up by oneself
   when rested by day, from a wound or in water. While all sleep, the night
   goes `Session.SLEEP_SPEED` times faster. `fatigue` off — the test switch «Fatigue»: energy does not fall,
-  work and swimming spend no strength (`spend`, `can`), one cannot drown. A poultice (`heal` with `heal_time`,
+  work and swimming spend no strength (`spend`, `can`), one cannot drown. A swimming vest worn (`buoys`, `Character.buoyed`)
+  takes its share of what swimming costs off, and with no strength left one floats and does not drown (`Vitals.floats`).
+  A poultice (`heal` with `heal_time`,
   the «Plants» bundle `plants/moss`: moss and a bandage by a campfire): `Vitals.mend` returns its health
   little by little over `heal_time` seconds (`mending`, `mend_rate`, in the save) — to the hungry and the
   frozen too; a second is not laid while the first is healing (nettle salve, the healing balm alike). A bandage
-  (`heal` without `heal_time`; puffball powder) heals at once. Herbalism makes every medicine heal more and a cure
+  (`heal` without `heal_time`; puffball powder) heals at once. A body whose health a blow or a bite took to nothing heals no
+  more, neither by itself nor from a poultice (`Vitals.step`): the next `Character.update` is its death, however well fed. Herbalism makes every medicine heal more and a cure
   take more off (`SkillSet.mend_boost`, `cure_bonus`, `skills.md`). Illnesses (decision 210, kind `illnesses`, `content/core/data/illnesses.yaml`, `Illnesses`): food eaten
   past `stale_below` of its freshness (`Inventory.freshness`) or with `sickens` (raw), and a gulp of raw water by
   hand (`ActionsWater.drink`: a lake or a river `water_chance`, a swamp `marsh_chance`, `marsh_water`; a vessel, a
@@ -125,12 +133,12 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `[fx_drunk]`). Calm (`calm` of an item, the
   primrose tea of `plants/evening_primrose`, drunk thirsty or not): `Vitals.calm_down` adds its seconds (up to
   `CALM_MAX`, in the save); asleep in it, sleep rests `CALM_SLEEP` times faster. The herbal teas of
-  `plants/herbal_tea`, drunk thirsty or not: thyme tea and hot food (stews, soups, roasts, fried and baked dishes: `warms`, `warms_time`, eaten like the tea) → `Vitals.tea_warm`: while
+  `plants/herbal_tea`, drunk thirsty or not: thyme tea and hot food (stews, soups, roasts, fried and baked dishes: `warms`, `warms_time`, eaten like the tea; hot cocoa of `plants/cocoa` the longest, 20 minutes) → `Vitals.tea_warm`: while
   `tea_heat_time` lasts, `warm` feels the air `tea_heat` degrees warmer, never past `COMFY_HIGH`; mint tea
   (`vigor`, `vigor_time`) → `Vitals.invigorate`: stamina fills to its most, and while `vigor_time` lasts work,
   jumps and swimming cost `vigor` less (`spend`, `can`, `step`) and `_weak` (hungry, thirsty, cold, sleepy)
   neither slows stamina nor lowers its most; a tea of golden root (`plants/northern`, `wakes`) → `Vitals.wake_up`: that much
-  energy at once, drunk by one tired thirsty or not. Thyme's and mint's do not add up (a second cup tops up), both are in the save and
+  energy at once, drunk by one tired thirsty or not; chocolate (`plants/cocoa`) wakes up a little too, as a food: eaten hungry. Thyme's and mint's do not add up (a second cup tops up), both are in the save and
   end with death; the item card shows them as chips (`FactChips.item_groups`). Something cold (`chills` of an item, a handful of
   snow of `resources/snow`, `drink` 4; berries in ice of `tools/ice_carving`, food too) quenches as a drink does and, when it quenched or fed or the
   body is over `HOT` (then neither thirst nor hunger is asked), `Vitals.chill` takes that much

@@ -30,6 +30,8 @@ const Haptics := preload("res://src/client/ui/haptics.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const HereMarks := preload("res://src/client/ui/here_marks.gd")
+const ChestMarks := preload("res://src/client/ui/chest_marks.gd")
+const SackMarks := preload("res://src/client/ui/sack_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
@@ -45,6 +47,10 @@ const DPAD_MIDDLE := Vector2(38, 30)
 
 ## The team's calls «Сюда» drawn over the world (HereMarks).
 var here_marks: Control
+## What the chests round the player hold, on pins over them (ChestMarks).
+var chest_marks: Control
+## The marks of one's own sacks on the way to them (SackMarks).
+var sack_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
 ## The HUD's «Стекло» style (the setting `glass_hud`, HudGlass).
@@ -186,6 +192,7 @@ func _build_top() -> void:
 	_gesture_button.visible = _chat_button.visible
 	game.land.changed.connect(_show_land)
 	game.land.entered.connect(_on_land_entered)
+	game.land.settled.connect(_on_settled)
 	game.land.painting_toggled.connect(_on_painting_toggled)
 	game.land.peace_crossed.connect(_on_peace_crossed)
 	game.team.shield_changed.connect(_on_shield_changed)
@@ -342,6 +349,11 @@ func _build_map() -> void:
 	here_marks = HereMarks.new(game)
 	add_child(here_marks)
 	move_child(here_marks, 1)
+	sack_way = SackWay.new(game)
+	map_view.sack_way = sack_way
+	sack_marks = SackMarks.new(game, sack_way)
+	add_child(sack_marks)
+	move_child(sack_marks, 1)
 	game.land.changed.connect(map_view.redraw)
 	minimap.painted.connect(map_view.redraw)
 	if game.markers != null:
@@ -569,6 +581,9 @@ func _build_windows() -> void:
 	add_child(person)
 	animal = AnimalCard.new(game)
 	add_child(animal)
+	sack = SackCard.new(game)
+	sack.way = sack_way
+	add_child(sack)
 	# Under the bag and the other windows: a window opened stands over the asks.
 	asks = AskList.new(game)
 	add_child(asks)
@@ -582,6 +597,11 @@ func _build_windows() -> void:
 	bag.visibility_changed.connect(_on_bag_shown)
 	# A window at the bottom moves the view up while it covers the character (lift_view).
 	bag.visibility_changed.connect(lift_view)
+	chest_marks = ChestMarks.new(game, bag)
+	chest_marks.waits = _pins_wait
+	add_child(chest_marks)
+	move_child(chest_marks, 1)
+	bag.visibility_changed.connect(chest_marks.look_again)
 	bag.panel.item_rect_changed.connect(lift_view)
 	# An article of «Книга знаний» opened by an event lights the dot on its button (mark_book).
 	if game.workshop != null:
@@ -734,14 +754,13 @@ func _update_marks() -> void:
 		if map_view.visible:
 			map_view.redraw()
 	var sacks: Array[Vector3] = game.character.sacks
-	# The rafts and boats on the water, but the one the player sits in; a stranger's is not kept at the edge (one rowed
-	# last in single player, by number 0, is).
+	# The rafts and boats on the water, but the one the player sits in; a stranger's is not kept at the edge.
 	var vessels := []
 	if game.boats != null:
 		for id: int in game.boats.vessels:
 			if id != game.character.vessel:
 				var v: Dictionary = game.boats.vessels[id]
-				vessels.append([v.item, v.at, game.host != null or v.by in [Vessels.NOBODY, 0] or game.land.mine(v.by)])
+				vessels.append([v.item, v.at, v.by == Vessels.NOBODY or game.land.mine(v.by)])
 		if minimap.seen != null:
 			for b: Array in minimap.seen.boats_left(game.boats.vessels):
 				vessels.append([b[0], b[1], false])
@@ -1034,6 +1053,20 @@ func _hint_waits() -> bool:
 	return cards.busy() or game.settings.value("controls_due") or asks.any_shown() or not cards.free_now()
 
 
+## Whether the pins over the chests wait (ChestMarks): with the bag open under any other window (the pause, the book);
+## with it shut while anything at all is over the game (EntryCards.free_now), in the build and the farming mode (the
+## hotbar is away) and with the interface, left alone, faded (HudFade).
+func _pins_wait() -> bool:
+	if bag.visible:
+		return window_open(bag)
+	return not hotbar.visible or fader.shown < 1.0 or not cards.free_now()
+
+
+## The pins held over every thing set down near, for the benchmark to time them (ChestMarks.held).
+func hold_pins(on: bool) -> void:
+	chest_marks.held = on
+
+
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.
 func _put_hints_off() -> void:
 	game.settings.set_value("first_steps", false)
@@ -1059,6 +1092,12 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 ## The card of tame animal `a` at a screen point (AnimalCard.show_animal).
 func show_animal(a, screen_pos: Vector2) -> void:
 	animal.show_animal(a, screen_pos)
+
+
+## The card of one's own sack `i` (an index of Character.sacks) at a screen point (SackCard.show_sack).
+func show_sack(i: int, screen_pos: Vector2) -> void:
+	close_cards()
+	sack.show_sack(i, screen_pos)
 
 
 ## Closes that card: something else was tapped.

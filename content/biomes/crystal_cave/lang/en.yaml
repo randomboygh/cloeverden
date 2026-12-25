@@ -6,3 +6,8 @@
 
 # content/biomes/crystal_cave/data/biomes.yaml
 "[biomes.biomes.crystal_cave]": "Crystal cave"
+"[biomes.biomes.turquoise_cave]": "Turquoise cave"
+"[biomes.biomes.emerald_cave]": "Emerald cave"
+"[biomes.biomes.amethyst_cave]": "Amethyst cave"
+"[biomes.biomes.topaz_cave]": "Topaz cave"
+"[biomes.biomes.ruby_cave]": "Ruby cave"

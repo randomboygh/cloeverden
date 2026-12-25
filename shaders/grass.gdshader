@@ -259,7 +259,7 @@ void vertex() {
 			if (sown.g > 0.5) {
 				UV.y *= 1.0 - low;
 				// All of a patch lies one way, turning a little across it.
-				float way = TAU * 2.0 * texture(cloud_noise, floor(root.xz) / 90.0 + 0.31).r;
+				float way = TAU * 2.0 * noise_at(floor(root.xz) / 90.0 + 0.31);
 				float flat_here = smoothstep(LAID.x, LAID.y, ground_patch(root.xz, 47.0));
 				laid = vec2(cos(way), sin(way)) * flat_here * (0.7 + 0.3 * own);
 				VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - LAID_DOWN * round(flat_here * 4.0) / 4.0);

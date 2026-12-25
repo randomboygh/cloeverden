@@ -25,6 +25,7 @@ func run() -> void:
 	_test_straw_hat()
 	_test_worn_glow()
 	_test_gear()
+	_test_worn_from_back()
 	_test_grow()
 	_test_parts()
 	_test_lacking()
@@ -565,6 +566,43 @@ func _test_gear() -> void:
 	_check(w.inventory.gear.back == "tools:canvas_backpack" and w.inventory.gear.body == "tools:grass_cape"
 		and lost.size() == 2 and w.inventory.count("resources:stone") == 0 and w.inventory.is_empty(),
 		"what is worn stays on through a death")
+
+
+## Clothes put on and taken off with the character's own slots full and free ones in the backpack: a player's cloak was
+## gone so, the shirt over which it went would not come off (2026-12-24). What comes off goes into any free slot, but the
+## backpack itself only into one of the character's own.
+func _test_worn_from_back() -> void:
+	var w := Survivor.new()
+	var inv := w.inventory
+	inv.add("tools:canvas_backpack", 1)
+	inv.wear(0)
+	inv.add("tools:linen_shirt", 1)
+	inv.wear(0)
+	for i in inv.base:
+		inv.slots[i] = ["resources:stone", 1]
+	var at := inv.base + 3
+	inv.slots[at] = ["tools:tarred_cloak", 1, 0, null, 70]
+	var told := [0]
+	inv.changed.connect(func() -> void: told[0] += 1)
+	_check(w.wear(at) and inv.gear.body == "tools:tarred_cloak" and inv.gear_quality().body == 70
+		and inv.slots[at] == ["tools:linen_shirt", 1] and told[0] > 0 and w.said.is_empty(),
+		"a cloak out of the backpack goes on with the character's own slots full, the shirt comes off into its slot")
+	_check(w.take_off("body") and not inv.gear.has("body") and inv.slots[inv.base] == ["tools:tarred_cloak", 1, 0, null, 70],
+		"taken off, it goes into the backpack's first free slot")
+	_check(not w.take_off("back") and inv.gear.has("back") and inv.count("tools:tarred_cloak") == 1
+		and w.said.map(Lang.t) == ["Nowhere to put the bag you take off: free one of the first 16 slots"],
+		"the backpack itself does not come off into its own slots, and says where a slot is needed (%s)" % [w.said])
+	inv.slots[5] = null
+	_check(w.take_off("back") and inv.slots.size() == inv.base and inv.slots[5][0] == "tools:canvas_backpack"
+		and inv.contents(5).slots[0][0] == "tools:tarred_cloak" and inv.contents(5).slots[3][0] == "tools:linen_shirt",
+		"with one of the first slots free it does, both in it")
+	w.said.clear()
+	_check(w.wear(5) and w.wear(inv.base), "both go on again")
+	for i in inv.slots.size():
+		inv.slots[i] = ["resources:stone", 1]
+	told[0] = 0
+	_check(not w.take_off("body") and inv.gear.body == "tools:tarred_cloak" and told[0] == 0
+		and w.said == ["[no_free_slot_in_the]"], "with every slot full nothing comes off (%s)" % [w.said])
 
 
 ## The playtest's «Бесплатные предметы»: a bag made wider for one of every thing, kept in a
@@ -1246,6 +1284,15 @@ func _test_death() -> void:
 	_check(not ch.is_dead() and is_equal_approx(ch.vitals.health, Vitals.MAX * Survivor.REVIVE_HEALTH) and ch.back_at.x > 0.0,
 		"and they come back with half their health at the respawn point")
 	_check(ch.life.is_empty() and ch.deaths == 1, "a new life counts from nothing")
+	# Between two steps a blow takes the last of the health: well fed, by a fire or with a poultice on, they die of it.
+	var struck := Survivor.new()
+	struck.clock = ch.clock
+	struck.body = Body.new()
+	struck.vitals.health = 10.0
+	struck.vitals.mend(30.0, 10.0)
+	struck.vitals.wound(20.0, "player:x")
+	struck.update(0.05)
+	_check(struck.is_dead() and struck.death.cause == "player:x", "a blow that takes the last of the health kills the well fed too")
 	_check(ch.fell_at.is_finite(), "and the place of the last death is not forgotten")
 	ch.at = sack[1]
 	WorldActions.new(w, ch.clock, Rules.new()).pick_up_near(ch)
@@ -2205,6 +2252,20 @@ func _test_dyed() -> void:
 	var old := Inventory.new(2)
 	old.from_dict({"slots": [[shirt, 1, 0, null, 0, "plants:no_such_dye"], ["resources:branch", 1, 0, null, 0, dye]]})
 	_check(Inventory.dye_of(old.slots[0]) == "" and Inventory.dye_of(old.slots[1]) == "", "a dye there is not, or a thing not dyed, shows no dye")
+	# The picture in the bag takes the dye by the cloth's own tones (ItemIcons.dyed): a small one may do with two of the three.
+	var plain: Array[String] = []
+	for id: String in Items.BY_ID:
+		if not Items.dyeable(id):
+			continue
+		var item := Items.get_item(id)
+		var img := Image.load_from_file(ProjectSettings.globalize_path(Content.asset(item, "icons/%s.png" % item.icon)))
+		var shown := {}
+		for y in img.get_height():
+			for x in img.get_width():
+				shown[img.get_pixel(x, y).to_html(false)] = true
+		if Items.cloth(id).filter(func(c: Color) -> bool: return shown.has(c.to_html(false))).size() < 2:
+			plain.append(id)
+	_check(plain.is_empty(), "the icon of a thing that can be dyed is drawn in the tones of its cloth: %s" % [plain])
 
 
 ## The tests' light fake of the one acting (test_case.gd's Who) follows the real character:

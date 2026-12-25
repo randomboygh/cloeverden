@@ -1,0 +1,18 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/plants/cocoa/bundle.yaml
+"[plants.cocoa.bundle]": "Какао и шоколад"
+
+# content/plants/cocoa/data/items.yaml
+"[plants.items.cocoa_beans]": "Какао-бобы"
+"[plants.items.cocoa_beans.about]": "Из них варят горячее какао и шоколад."
+"[plants.items.hot_cocoa]": "Горячее какао"
+"[plants.items.hot_cocoa.about]": "Кружка густого какао. Греет дольше любого чая и супа и немного кормит. Можно поставить на стол."
+"[plants.items.chocolate]": "Шоколад"
+"[plants.items.chocolate.about]": "Плитка в тканевой обёртке. Сытная, почти ничего не весит, не портится и чуть прогоняет сон. Можно положить на стол."
+
+# content/plants/cocoa/data/recipes.yaml
+"[plants.recipes.cocoa_beans]": "Какао-бобы"
+"[plants.recipes.hot_cocoa]": "Горячее какао"
+"[plants.recipes.chocolate]": "Шоколад"

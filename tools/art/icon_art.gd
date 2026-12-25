@@ -20,11 +20,14 @@ const WearArt := preload("res://tools/art/icon_wear_art.gd")
 const BuildArt := preload("res://tools/art/icon_build_art.gd")
 const YardArt := preload("res://tools/art/icon_yard_art.gd")
 const NorthArt := preload("res://tools/art/icon_north_art.gd")
+const WoolArt := preload("res://tools/art/icon_wool_art.gd")
+const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
+const GemArt := preload("res://tools/art/icon_gem_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, JungleArt, GemArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -87,6 +90,12 @@ const RAMPS := {
 	"ice": ["#1c3a62", "#4484ba", "#84c4e6", "#c4ebf9", "#ffffff"],
 	"soapstone": ["#2a3632", "#5a7066", "#8ba695", "#b8ceb8", "#e4eedd"],
 	"cloudberry": ["#6a2c0e", "#c0641c", "#ee9c38", "#ffc868", "#fff2c0"],
+	# A cocoa pod, chocolate, smoked rubber, polished mahogany (tools/art/icon_jungle_art.gd).
+	"cocoapod": ["#5a2210", "#a84a18", "#dc7c26", "#f6b04a", "#ffe09a"],
+	"chocolate": ["#24100a", "#40200f", "#603520", "#85502f", "#b07e54"],
+	"rubber": ["#1c1610", "#382a1c", "#584430", "#7e6648", "#b09a78"],
+	"rubberboot": ["#101814", "#22302a", "#384a40", "#5a7062", "#9ab4a2"],
+	"mahogany": ["#2c0e0a", "#5c2216", "#8c3c28", "#ba6242", "#e49c74"],
 	"pea": ["#1c3c10", "#3a6a1c", "#5c9a2c", "#8cc848", "#c8f088"],
 	# A cabbage head's pale whitish green (plants/cabbage).
 	"cabbage": ["#2a4420", "#6e9a58", "#a4c886", "#d0e8b4", "#f2fae4"],
@@ -114,9 +123,29 @@ const RAMPS := {
 	"catfish": ["#1a1614", "#3a322c", "#5c5048", "#847466", "#b0a08c"],
 	"burbot": ["#1e170c", "#463a24", "#7c6a44", "#a89464", "#d8c898"],
 	"tench": ["#1c200c", "#3e4a1e", "#6e7434", "#a4a050", "#e0d88c"],
+	# The salmon of the run in their spawning dress (animals/fish), the sockeye, the Atlantic and the pink one: the male's
+	# coat and head, the roe one's with the roe shining through her belly, each head's outline its eye and its shine the
+	# pale jaw; the spots of the two spotted ones (the Atlantic male's, the female's, the pink's); and the red roe, a
+	# bead's shine to each.
+	"sockeye": ["#3a1012", "#a3241f", "#cf3a30", "#e0685a", "#f4a08c"],
+	"sockeyehead": ["#101010", "#4c6430", "#7a9a4c", "#a8b878", "#d2d8a8"],
+	"sockeyeroe": ["#38161a", "#96392f", "#c25a48", "#dd9480", "#f0a070"],
+	"sockeyeroehead": ["#101010", "#5a6a3c", "#8a9a62", "#b0b888", "#d2d8a8"],
+	"atlantic": ["#2c1810", "#7a5230", "#b56c38", "#dd9c58", "#f0c890"],
+	"atlantichead": ["#101010", "#6a5028", "#8a6a38", "#b89458", "#e0c284"],
+	"atlanticroe": ["#26201a", "#6e6250", "#a08c70", "#d8c8a4", "#f0a070"],
+	"atlanticroehead": ["#101010", "#6a5c40", "#8c7a58", "#b0a07c", "#d8cba8"],
+	"pinksalmon": ["#23281e", "#6d7660", "#b98a92", "#dcb0b4", "#e8e2d2"],
+	"pinkhead": ["#101010", "#566042", "#76825e", "#a0ac84", "#dcdcc6"],
+	"pinkroe": ["#23281e", "#707c66", "#a9b0a0", "#ecead8", "#f0a070"],
+	"pinkroehead": ["#101010", "#5c664a", "#7f8a68", "#a8b090", "#dcdcc6"],
+	"salmonspots": ["#2c1810", "#4a1c16", "#3c3228", "#454c3c", "#5a6250"],
+	"roe": ["#5e1410", "#a82a18", "#d9481f", "#f2743a", "#ffd9b0"],
 	"fur": ["#2a2018", "#584838", "#80705c", "#a89880", "#d4c6ac"],
 	"hide": ["#3a2014", "#7a4c2c", "#a8744a", "#cc9e6c", "#ecd0a0"],
 	"wool": ["#3e3628", "#857a64", "#b5aa92", "#d9cfba", "#f4eee0"],
+	# What is knitted of it: greyer and a shade deeper, as on the figure the sun would melt the wool's own tones into the skin.
+	"knit": ["#38322a", "#6f665c", "#a0968a", "#d0c8ba", "#f0eae0"],
 	# River sand washed in a gold pan (tools/gold_pan): wet, grey-ochre.
 	"riversand": ["#3a3224", "#6a5c44", "#93836a", "#b8a988", "#dcd0b0"],
 	"soil": ["#2e1c12", "#4a3020", "#6a4a30", "#8c6a46", "#b08e64"],
@@ -143,6 +172,12 @@ const RAMPS := {
 	"mussel": ["#16121a", "#2e2a2e", "#4a4440", "#6e6656", "#a89c80"],
 	"pearl": ["#5a5060", "#b0a4b4", "#dcd4dc", "#f6f0f2", "#ffffff"],
 	# A piece of coral from a far island's reef (materials/coral): a warm pinkish red.
+	# The gems, the shades of their druses (voxel_gem_art.gd).
+	"amethyst": ["#352a5e", "#7b4fad", "#b569d8", "#ffb3d5", "#ffe8e0"],
+	"emerald": ["#12373a", "#296b7e", "#3da17f", "#65d79f", "#e7ffed"],
+	"topaz": ["#5e2a50", "#aa6a54", "#d5a753", "#eccb6a", "#ffffc2"],
+	"ruby": ["#4a1444", "#ac2787", "#e04faf", "#ff91b4", "#ffe8f8"],
+	"turquoise": ["#3c3468", "#4588b8", "#3eb8c0", "#7de8de", "#fffffc"],
 	"coral": ["#4a1622", "#a8384e", "#e06478", "#f49aa4", "#ffe0e4"],
 	"ochre": ["#4a3018", "#8a5f2f", "#c08d46", "#e0b360", "#f8db93"],
 	"tarcloth": ["#16100a", "#342a1a", "#4e4028", "#6e5c3c", "#9a8660"],

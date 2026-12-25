@@ -1,5 +1,6 @@
-# Recipes of the "Yard" bundle: both by hand with an axe, so a yard starts before the workbench. The feeder, a trough
-# of planks on legs of branches ("Materials", "Resources"); the waterer, a hollowed log.
+# Recipes of the "Yard" bundle: all by hand with an axe, so a yard starts before the workbench. The feeder, a trough
+# of planks on legs of branches ("Materials", "Resources"); the waterer, a hollowed log; the haystack, a pole over a bed of
+# branches, empty yet.
 - id: feeder
   title: "[animals.recipes.feeder]"
   makes: feeder
@@ -15,3 +16,10 @@
   tools: [axe]
   wear: 2
   time: 10
+- id: haystack
+  title: "[animals.recipes.haystack]"
+  makes: haystack
+  skill: build
+  needs: {resources:branch: 8, materials:cord: 1}
+  tools: [axe]
+  time: 8

@@ -5,8 +5,9 @@
 // (GitHub's page is answered here, nothing leaves the machine), prints the browser console and a
 // screenshot of each as base64, and fails on
 // script, shader or WebGL errors or touch controls outside the visible screen. Software WebGL
-// draws a frame in a second or more and every input event waits for one, so the test sends
-// as few events as it can.
+// draws a frame in a second or more and the page is free meanwhile (tools/web_patch.py
+// OWN_PICTURE), so what a key or a tap brings is waited for (`answer`), never taken for there
+// after a time, and the test sends as few events as it can.
 // Run from the repo root after exporting to build/web and serving it on port 8060:
 //     node tests/browser_smoke.mjs [desktop] [phone] [upright]     (all when none is named)
 import { chromium } from 'playwright-core';
@@ -101,6 +102,8 @@ async function open(name, options, init, tapDpr, url = URL) {
     const setup = await waitFor('world setup shown', 'the world setup screen');
     if (setup) await tap(setup);
   } else if (menu) {
+    // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
+    await waitFor('the rest of the game is here', 'the rest of the game behind the menu');
     await page.keyboard.press('Enter');
     if (await waitFor('menu page single', 'the page «Одиночная игра»')) await page.keyboard.press('Enter');
   }
@@ -125,6 +128,9 @@ async function open(name, options, init, tapDpr, url = URL) {
     const settled = Date.now() + 120000;
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
+    // The shaders were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
+    const ahead = await page.evaluate(() => window.cloeverden_ahead && { ...window.cloeverden_ahead, left: window.cloeverden_ahead.left(), begin: undefined, loop: undefined });
+    if (!ahead || ahead.asked < 20 || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world: ${JSON.stringify(ahead)}`);
   }
   // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
   // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a
@@ -141,12 +147,19 @@ async function open(name, options, init, tapDpr, url = URL) {
   return { context, page, log, readCard };
 }
 
+// The first line of the console after the `from`th that starts so, '' when none came in `seconds`.
+async function answer(page, log, from, prefix, seconds = 40) {
+  const line = () => log.slice(from).find((t) => t.startsWith(prefix));
+  const deadline = Date.now() + seconds * 1000;
+  while (!line() && Date.now() < deadline) await page.waitForTimeout(100);
+  return line() || '';
+}
+
 // F3 prints the layout and player state; returns the parsed line.
 async function debug(page, log) {
   const before = log.length;
   await page.keyboard.press('F3');
-  for (let i = 0; i < 20 && !log.slice(before).some((t) => t.startsWith('debug:')); i++) await page.waitForTimeout(250);
-  const line = log.slice(before).find((t) => t.startsWith('debug:')) || '';
+  const line = await answer(page, log, before, 'debug:');
   const nums = (s) => (s || '').match(/-?[\d.]+/g)?.map(Number) || [];
   const field = (re) => nums(line.match(re)?.[1]);
   return {
@@ -164,6 +177,29 @@ async function debug(page, log) {
   };
 }
 
+// `debug` once the control `key` stands where it stood a frame before: a page just opened is laid out a frame later.
+async function settled(page, log, key) {
+  let was = await debug(page, log);
+  for (let i = 0; i < 5; i += 1) {
+    const now = await debug(page, log);
+    if (now[key][2] > 0 && now[key].join() === was[key].join()) return now;
+    was = now;
+  }
+  return was;
+}
+
+// The device's screen is kept on by `want`: the browser's 'lock', a 'film' or '' for nothing (tools/web_patch.py AWAKE).
+async function keptOn(name, page, want, when) {
+  const deadline = Date.now() + 30000;
+  const told = () => page.evaluate(() => [window.cloeverden_awake.by(), window.cloeverden_awake.line()]);
+  let [by, line] = await told();
+  while (by !== want && Date.now() < deadline) {
+    await page.waitForTimeout(500);
+    [by, line] = await told();
+  }
+  if (by !== want) errors.push(`${name}: ${when} the screen should be kept on by «${want || 'nothing'}»: ${line}`);
+}
+
 async function screenshot(name, page) {
   // A software-WebGL winter frame takes over 3 s, and the screenshot waits behind the
   // frames already queued: the default 30 s is not always enough.
@@ -173,7 +209,14 @@ async function screenshot(name, page) {
 
 // --- Desktop: keyboard and mouse -------------------------------------------------
 if (runs('desktop')) {
-  const { context, page, log, readCard } = await open('desktop', { viewport: { width: 1280, height: 720 } });
+  const { context, page, log, readCard } = await open('desktop', { viewport: { width: 1280, height: 720 } },
+    // The lock the browser gave last, for the test to let go of as the browser does of a hidden tab's.
+    () => {
+      const request = WakeLock.prototype.request;
+      WakeLock.prototype.request = function (type) {
+        return request.call(this, type).then((lock) => { window.smokeLock = lock; return lock; });
+      };
+    });
   // The walk and the dig fall into the dozen frames before the controls card comes, so waiting for it costs little.
   for (const key of ['KeyD', 'KeyS']) {
     await page.keyboard.down(key);
@@ -188,14 +231,21 @@ if (runs('desktop')) {
   await page.waitForTimeout(1000);
   await screenshot('desktop', page);
   // The tab hidden: the game goes quiet and stops under its pause menu (src/client/away.gd);
-  // shown again, the sound comes back.
+  // shown again, the sound comes back. The browser lets go of the screen with the tab, and the
+  // page asks it to keep it on again (tools/web_patch.py AWAKE).
   const seen = (state) => page.evaluate((s) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
     document.dispatchEvent(new Event('visibilitychange'));
+    if (s === 'hidden') window.smokeLock?.release();
   }, state);
+  await keptOn('desktop', page, 'lock', 'in the game');
   await seen('hidden');
+  await keptOn('desktop', page, '', 'in a hidden tab');
+  // Longer than the page waits to ask again for a lock let go of while it is looked at (a second).
+  await page.waitForTimeout(1500);
   await seen('visible');
   await page.waitForTimeout(1000);
+  await keptOn('desktop', page, 'lock', 'back in the game');
   for (const line of ['sent to the background: muted', 'the game paused while in the background', 'back from the background: sound on']) {
     if (!log.some((t) => t.includes(line))) errors.push(`desktop: a hidden tab did not log «${line}»`);
   }
@@ -209,13 +259,16 @@ if (runs('phone')) {
     'phone',
     { viewport: { width: 844, height: 390 }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true },
     // The page believes it is TOOLBAR px taller than what is visible, as some mobile
-    // browsers report while their toolbar is shown.
+    // browsers report while their toolbar is shown; and its browser cannot be asked to keep the
+    // screen on, so a film behind the game does (tools/web_patch.py AWAKE).
     `Object.defineProperty(window, 'innerHeight', { configurable: true,
-      get: () => document.documentElement.clientHeight + ${TOOLBAR} });`,
+      get: () => document.documentElement.clientHeight + ${TOOLBAR} });
+    delete Navigator.prototype.wakeLock;`,
     dpr,
     LIGHT,
   );
   await readCard();
+  await keptOn('phone', page, 'film', 'with no lock in the browser');
   const d0 = await debug(page, log);
   console.log(`phone layout: ${d0.line}`);
   const visibleBottom = (390 * dpr);
@@ -261,13 +314,11 @@ if (runs('phone')) {
     // Open the playtest page with the flask button and tap the season's "next" arrow.
     const center = (r) => [(r[0] + r[2] / 2) / dpr, (r[1] + r[3] / 2) / dpr];
     await page.touchscreen.tap(...center(d0.test));
-    await page.waitForTimeout(500);
-    const d2 = await debug(page, log);
+    const d2 = await settled(page, log, 'season');
     if (d2.season.length === 4 && d2.season[2] > 0) {
       const before = log.length;
       await page.touchscreen.tap(...center(d2.season));
-      await page.waitForTimeout(1000);
-      if (!log.slice(before).some((t) => t.startsWith('season:'))) errors.push('phone: the season arrow on the playtest page did not react to a tap');
+      if (!(await answer(page, log, before, 'season:'))) errors.push('phone: the season arrow on the playtest page did not react to a tap');
     } else {
       errors.push(`phone: the playtest page did not open: ${d2.line}`);
     }
@@ -288,6 +339,18 @@ if (runs('phone')) {
   await context.close();
 }
 
+// What a page that stays silent tells of itself, for the log: how far it has loaded, what stands on it (the engine's page says
+// there what the browser lacks), whether it is given WebGL, what it has fetched and when.
+const stateOf = (page) => Promise.race([
+  page.evaluate(() => JSON.stringify({
+    ready: document.readyState,
+    says: document.body.innerText.slice(0, 300),
+    webgl: !!document.createElement('canvas').getContext('webgl2'),
+    fetched: performance.getEntriesByType('resource').map((r) => `${r.name.split('/').pop()} ${Math.round(r.startTime)}+${Math.round(r.duration)} ms`),
+  })).catch((e) => e.message),
+  new Promise((done) => { setTimeout(done, 10000, 'it does not answer'); }),
+]);
+
 // The page killed, as a phone kills one that takes too much memory, and the game opened again in its browser: the menu
 // offers the report of it (docs/systems/logs.md). What the keyboard writes stands in the report shown; «Отправить» copies
 // the whole of it and opens GitHub's page from the tap itself, which is answered here. The name and the server's address
@@ -299,10 +362,12 @@ async function reportAfterCrash(context, page, dpr) {
     sent.push(route.request().url());
     return route.fulfill({ contentType: 'text/html', body: 'GitHub' });
   });
+  const from = Date.now();
   const died = page.waitForEvent('crash', { timeout: 20000 }).catch(() => null);
   (await context.newCDPSession(page)).send('Page.crash').catch(() => {});
   if (!(await died)) errors.push('report: the page was not killed');
   await page.close().catch(() => {});
+  const closed = Date.now();
   const again = await context.newPage();
   const log = [];
   again.on('console', (m) => {
@@ -312,11 +377,12 @@ async function reportAfterCrash(context, page, dpr) {
   });
   again.on('pageerror', (e) => errors.push(`report: ${e.message}`));
   await again.goto(LIGHT);
+  console.log(`[report] the page was killed and closed in ${closed - from} ms, opened again in ${Date.now() - closed} ms`);
   const waitFor = async (prefix, what) => {
     const deadline = Date.now() + 120000;
     const line = () => log.find((t) => t.startsWith(prefix));
     while (!line() && Date.now() < deadline) await again.waitForTimeout(500);
-    if (!line()) errors.push(`report: ${what} did not show within 120 s`);
+    if (!line()) errors.push(`report: ${what} did not show within 120 s; the page: ${await stateOf(again)}`);
     return line() || '';
   };
   const box = (line, key) => {

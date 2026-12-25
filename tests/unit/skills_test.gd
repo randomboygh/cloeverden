@@ -88,9 +88,10 @@ func _test_hardiness() -> void:
 
 
 func _test_levels() -> void:
-	_check(Skills.ALL.size() == 13 and Skills.ALL[0].role == "gather" and Skills.ALL[4].role == "smith" and Lang.t(Skills.of_role("swim").title) == "Swim"
+	var works := Skills.ALL.filter(func(s: Dictionary) -> bool: return not Skills.is_hand(s))
+	_check(works.size() == 13 and Skills.ALL.slice(0, 13) == works and Skills.ALL[0].role == "gather" and Skills.ALL[4].role == "smith" and Lang.t(Skills.of_role("swim").title) == "Swim"
 		and Lang.t(Skills.of_role("farm").title) == "Farm" and Lang.t(Skills.of_role("endure").title) == "Physique" and Skills.of_role("carry") == Skills.of_role("endure"),
-		"thirteen skills in their order, each found by its work")
+		"thirteen skills in their order, each found by its work, the masteries (Mastery) after them")
 	var dig := Skills.of_role("dig")
 	_check(Skills.level_at(dig, 0.0) == 0 and Skills.level_at(dig, dig.first) == 1
 		and Skills.level_at(dig, Skills.need(dig, 10) * 2.0) == dig.levels, "points make levels, no more than the last")

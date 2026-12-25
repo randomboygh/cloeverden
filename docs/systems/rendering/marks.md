@@ -73,8 +73,9 @@ A wall of logs gives each log a tone of its own.
   greyer, under the open sky far more than under a roof, and damp at its foot; iron rusts.
 - The age goes to the shader in the scale of the thing's node (`Props._worn_scale`, `WEAR_SCALE`): Compatibility on the web has
   no per-instance uniforms, and a colour would mean a mesh a thing. A node at the bare sixteenth (held, dropped, a ghost of the
-  blueprint) is drawn as its model is, so whatever sets the scale of a placed thing's node must keep it. `Props._follow_days`
-  goes over them once a game day, `WEAR_LOOKS` a frame. `decay_test`.
+  blueprint) is drawn as its model is, so whatever sets the scale of a placed thing's node must keep it (a ball alone, turned and
+  pressed by `BallView`, shows no age: `Props._show_age`). `Props._follow_days` goes over them once a game day, `WEAR_LOOKS` a
+  frame. `decay_test`.
 
 **Trunks, stumps and logs** (`bark_life` in `tree_volume.gdshader`): each tree has a tone of its own; moss climbs from its foot,
 higher on one side, and lies along the top of a fallen trunk; lichens; knots, resin running from some; a hollow in a thick

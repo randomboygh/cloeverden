@@ -44,6 +44,18 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   «Game», `invites_near_only`, which `Team.sync_near_only` tells the server on joining and when it changes), in single
   player it is absent. The names of one's own above their heads and their lines in the chat — in the colour
   `UiStyle.TEAM`; in the chat the button «Nearby» / «Team».
+- A player hidden (queue 2щ item 5, decision 243; the user's pick 2026-12-23): the button «Hide» on their card
+  (`PersonCard`) or the small one at the end of their row on the tab «Team» (`TeamPage._with_hide`, `toggle_hidden`) →
+  `src/client/game/hidden.gd` (`game.hidden`, `Hidden`). Not shown any more: their lines of the chat, to the team too
+  (`Mirror`, the event `heard`; those already in the box go), and the balloon over their head, the gestures they make at
+  others with the whistle's sound (`Hidden.gesture`; what the body does for itself shows: sitting, sneezing, thinking, playing), their
+  calls «Сюда» (`called`) and what they ask: invitations, trades, duels (`AskList._seen`), which wait unanswered until
+  their time is up. Their figure, name, blows and marks on the map show as ever, so hiding gives nobody an edge; the name
+  is paler with a crossed-out line of chat before it (`Others.HUSHED`, the icon `hidden`). All of it is done by the player's
+  own game: the server and the one hidden are told nothing. Kept in `user://servers.cfg`, section `hidden`, by the world
+  (`ServerLink.map_name`: whatever the server's address) and the player's number, the last `ServerList.HIDDEN` 100 of a
+  world. The hidden ones who are not in the world stand after the others on the tab, to be shown again. Tests
+  `hidden_test`, `server_test` `_run_hidden`; shot `team-person-hidden`.
 - Teammates on the map: the event `mates` [[[number, name, column]…], [[number, name, column]…]] — all live members of the player's team
   in the world, however far they are (`PlayerLink.mates_now`; at login and when someone moved to another
   column, over a socket no more often than `Server.MATES_EVERY` 0.5 s; outside a team — []). The client holds
@@ -112,15 +124,18 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   the asks over the game with «Отказаться» / «Принять» (`AskList`); `src/client/ui/trade_window.gd` (opened and
   closed by `Hud._on_trade`): «Вы даёте» and «Боря даёт» rows of 8 cells with «согласен» in green on the strip,
   the bag under them (a tap offers the whole stack and picks it, an offered stack shows faint), the row «− 2 из 4
-  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). Tests:
-  `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`; shots `trade-window`, `trade-agree`,
-  `trade-ask`.
+  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). It stands
+  still while the trade goes on, and so does all there is to tap in it: the row stays, dim, while no stack is picked, the
+  hint under the bag keeps the room of the longest of its four (`_hints`), a long name is cut, and on a low screen the
+  bag scrolls in what is left (`layout`). A stack tapped stays picked until the server has told of it (`_offering`).
+  Tests: `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`, `save_test.gd`
+  `_trade_stands_still`; shots `trade-window`, `trade-agree`, `trade-ask`.
 
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,
   `prop: post`); campfires and stations — no. `Placed.put_from_bag` asks `Territory.can_claim` (not on
-  another's land, not in a server's peaceful circle round the start, [respawn-pvp.md](respawn-pvp.md), there is a free
-  plot) and after placing — `add_claim`. Such a thing is not a station
+  another's land, not in a server's peaceful circle round the start, [respawn-pvp.md](respawn-pvp.md), one more claim
+  is allowed, there is a free plot) and after placing — `add_claim`. Such a thing is not a station
   (`Items.is_station`). A thin post casts no shadow from the sun (`Props.THIN_PROPS`): it is thinner than a
   texel of the shadow map, it gave a wide slab.
 - `src/shared/game/territory.gd` (`Session.territory`) — claims (`claims`: the centre — the post's cell, who
@@ -131,7 +146,11 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   central one, if the rest stay connected with the centre. The budget (`budget`): `territory_start` (64) +
   `territory_per_level` (8) for each level of all the player's skills (decision 39; `skilled` —
   `SkillSet.total`, updated by `step` from `Session.step_things`; the days lived `played` are only counted);
-  for a team — the budget of the biggest member and half of each other. The post removed (`Placed.removed`) —
+  for a team — the budget of the biggest member and half of each other. How many claims one may hold
+  (`most_claims`, `claims_of`; decision 245: a newcomer could scatter 64 posts over the land): `Rules.territory_claims`
+  (3) + one for each `territory_claim_levels` (10) levels of their skills, each player their own, a team adds nothing;
+  a post on land already painted counts too. Those over the limit in a world older than it stay. A rule of 0 is no
+  limit; in single player there is none (`LocalHost._init`). The post removed (`Placed.removed`) —
   the claim goes with all its plots. The numbers are in `Rules`. Stored in the server's `world.json` and in
   the single-player save (`to_dict` / `from_dict`). `from_dict` sends `claims_changed` and `squares_changed`
   again: in single player the player enters before the save is read (`SaveGame.restore_world`), and without this their
@@ -140,10 +159,14 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   post's plot stays.
 - The protocol: the request `land_paint` [plot, paint?]; the events `claims` [[[number, centre, who, name]…]]
   (the name — of the team, otherwise of the placer), `squares` [[[plot, claim (0 — nobody's)]…], all?] and
-  `land` [taken, can] (`PlayerLink` sends at login and on a change; over a socket a stranger's land only with its chunk,
-  `src/server/known_land.gd`).
-- The client: `src/client/game/land.gd` (`game.land`: a copy of `Territory`, the count, the marking mode
-  `painting`, the signal `entered` on moving into another claim). `src/client/view/land_view.gd` with
+  `land` [taken, can, claims set, claims allowed (0: no limit), the hours a home of theirs is guarded, [[claim, the
+  hours it is guarded, the numbers of those whose home it is]…] of their own and the team's claims]
+  (`Territory.view_for`, protocol 30; the home — [respawn-pvp.md](respawn-pvp.md); nobody else is told how long a claim
+  is left to itself). `PlayerLink` sends them at login and on a change; over a socket a stranger's land only with its
+  chunk, `src/server/known_land.gd`.
+- The client: `src/client/game/land.gd` (`game.land`: a copy of `Territory`, the counts, the guard of each claim
+  (`hours_of`, `dwellers`) and the player's `home`, the marking mode `painting`, the signals `entered` on moving into
+  another claim and `settled` when a bed just set down has made the land underfoot their home). `src/client/view/land_view.gd` with
   `shaders/land.gdshader` draws the border lines along the plots' edges around the player (one's own land —
   `UiStyle.TEAM`, another's — red; in marking also the grid of one's own plots). Marking is turned on and off
   by a tap on one's own boundary post or its first square (`Land.tap_post`, `toggle_painting`; a post just

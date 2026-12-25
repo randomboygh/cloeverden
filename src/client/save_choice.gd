@@ -7,16 +7,13 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 
-const PLAYER := "players/local.json"
-
 var game
 var enabled := true
 ## The next world chosen is the benchmark's (Benchmark.start): made anew and never saved,
 ## the world to start next time (current.json) left as it was; once.
 static var bench_next := false
 var store: WorldStore
-## The world has a save (read at the start or written since): its world.json and
-## the player's record.
+## The world has a save (read at the start or written since): its world.json.
 var has_save := false
 var meta := {}
 ## The mods and bundles the save was made with that are not here (Mods.missing): the
@@ -27,7 +24,6 @@ var missing: Array = []
 ## be read, WorldStore.read_world), "" when it can: it is not opened and nothing is
 ## written into its folder, the same as missing bundles (audit DATA-4).
 var broken := ""
-var player_record := {}
 ## Seconds played in this world, over all runs.
 var played := 0.0
 
@@ -83,7 +79,6 @@ func choose_world() -> void:
 	# bundles new to it that only add things to make (Mods.of_world); its items and cells
 	# are renamed as they load (Items.canon, Mat.remap: the records' `was`).
 	game.world_mods = Mods.of_world(meta)
-	player_record = store.read_player(PLAYER)
 	played = meta.get("played", 0.0)
 	Journal.info("save", "save %s: %d chunks, %.0f s played" % [store.dir, store.chunk_count(), played], true)
 
@@ -102,6 +97,12 @@ func world_dir() -> String:
 ## What the world's save said of `key` (its meta: "sky", ...), null for nothing.
 func meta_of(key: String) -> Variant:
 	return meta.get(key)
+
+
+## The two characters of the player's in the world when it is to be asked which of them goes on: known once the rest of
+## the game is here (SaveGame.two_characters).
+func two_characters() -> Dictionary:
+	return {}
 
 
 ## Everything written now, as the game is left: nothing was played yet (SaveGame.flush).

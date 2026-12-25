@@ -15,7 +15,7 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   cells at the edges; the visibility zone through a socket — `ZONE` − 1); what the session does through the
   loop (`Main.world_maker`): `make_chunk` (at once, the loading screen), `make_chunks(near_us, far_us)` (the
   nearest to `home` first within the frame's budget), `forget_far` is empty (the server forgets: `forget` →
-  `forget` + `ChunkStreamer.unload_chunk`), `take_work` («restore»), `gen_us`, `stages_left`; a chunk sent
+  `forget` + `ChunkStreamer.unload_chunk`), `take_work` («restore»), `gen_us`; a chunk sent
   anew is restored in place and the signal `changed` rebuilds its mesh (`remesh_chunk`). The cells `cells`
   are set by `Mirror` straight into the world's copy, giving `actions.cell_changed` once per column, from its
   lowest cell (as the server does at its side after a felling); `taken` → `actions.taken`; `drops` with a list
@@ -53,7 +53,7 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `src/server/`; `LocalHost.new(session, get_tree().root)` puts the server node `src/server/runner.gd` under the
   tree's root and under it `real_weather` (`src/server/real_weather.gd` on the session's clock, switched on by
   `Settings.apply` by the setting «Weather»; without a root — tests — there are no nodes, the test steps the
-  session), `stop()` takes it off the tree and frees it (Main calls it in `_exit_tree`); `join()` makes a
+  session), `stop()` takes it off the tree and frees it (Main calls it in `_exit_tree`); `join(id)` makes a
   `PlayerLink` in the session and gives a `Connection`; `deliver(bytes)` passes a message through the link and
   returns the events and the reply; `flush(net)` after the tick; `player` and `workshop` — the server objects
   which, before С4/С5, saving and the «Testing» page go to directly. The server node — [session.md](../session.md).
@@ -114,11 +114,14 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
 - `src/client/game/character.gd` — the copy of the player's character: it does not run the rules (`update`
   only sets the player after `go_to_column`), takes the bag, strength, death and home from `you`/`vitals`,
   death hides the player (`_fell`) and resets the save; it remains `who` for what the client reads from the
-  rules itself (the cursor preview, `useful`, `front_choice`). `src/client/net/remote_workshop.gd` — the
+  rules itself (the cursor preview, `useful`, `front_choice`). In a world of one's own those are the session's own rules,
+  so it has the player's number too (`id`, `ServerLink.my_id`): by it they tell whose the land and the animals are
+  (`save_test` `_own_number`). `src/client/net/remote_workshop.gd` — the
   workshop's copy: the queue and pause from `shop`, knowledge from `knowledge`, it learns and does nothing
   itself.
-- One's own server from the PC menu (С5.2): `LocalHost.host(values, root)` makes the same node as a server from
-  the terminal (`server_main.gd` with `hosted`: the settings are given, not read; `start()` at once — the
+- One's own server from the PC menu (С5.2): `LocalHost.host(values, root, own_keys)` makes the same node as a server from
+  the terminal (`server_main.gd` with `hosted`: the settings are given, not read, and who the player of this game is to a
+  server, `ServerLink.own_keys`, so that they come in to the world's own character, [identity.md](identity.md); `start()` at once — the
   world is open, the bundles on, the port listened to; the node under the tree's root survives scene restarts,
   `PROCESS_MODE_ALWAYS`, with no frame limit and no terminal, `log_lines` for the window, the signal
   `stopped`; `failed` — why it did not start, «Port N is busy»), writes the settings to `user://server.cfg`.

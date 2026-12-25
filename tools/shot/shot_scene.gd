@@ -722,7 +722,7 @@ func _settle(shot: Dictionary) -> void:
 		var at := feet + Vector3i(hang[1], 0, hang[2])
 		var said := ""
 		if hang.size() > 3:
-			said = Notes.make(hang[0], hang[3][0], hang[3][1], hang[3][2]) if Notes.is_note(hang[0]) else str(hang[3])
+			said = Notes.make(hang[0], _number(hang[3][0]), hang[3][1], hang[3][2]) if Notes.is_note(hang[0]) else str(hang[3])
 		main.session.placed.put(hang[0], at, {"turn": main.session.placed.wall_turn(hang[0], at, 0), "text": said})
 	# A note hung on the south side of the nearest tree trunk at the player's level ([by, author, words]).
 	if shot.has("note_on_tree"):
@@ -744,7 +744,7 @@ func _settle(shot: Dictionary) -> void:
 		if found:
 			var n: Array = shot.note_on_tree
 			main.session.placed.put("tools:note", best, {"turn": main.session.placed.wall_turn("tools:note", best, 0),
-				"text": Notes.make("tools:note", n[0], n[1], n[2])})
+				"text": Notes.make("tools:note", _number(n[0]), n[1], n[2])})
 			# The player three cells south of it, so the trunk's foot is seen under the crown.
 			main.player.position = (Vector3(best) + Vector3(0.5, 0.0, 3.5)) * main.CELL
 			main.player.position.y = main.world.surface_y(best.x, best.z + 3) * main.CELL
@@ -800,8 +800,8 @@ func _settle(shot: Dictionary) -> void:
 			var e: Dictionary = main.session.placed.put(put[0], spot, {"top": more.get("top", []), "top_lit": int(more.get("top_lit", 0)),
 				"fuel": float(more.get("fuel", -1.0)), "stuck": more.get("stuck", []), "turn": int(more.get("turn", 0)),
 				"text": places.Picture.made(Placed.taken_down_as(put[0])) if str(more.get("text", "")) == "made" else str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
-					return Books.make("tools:book", b[0], 0, "Randomboy", b[1], "", "") if b.size() < 3 else Books.make_parts("tools:book",
-						b[0], b[2][0][0], b[2][0][1], b[1], (b[2] as Array).map(func(q: Array) -> Dictionary: return {"by": q[0], "author": q[1], "text": q[2]}), "")),
+					return Books.make("tools:book", b[0], _number(0), "Randomboy", b[1], "", "") if b.size() < 3 else Books.make_parts("tools:book",
+						b[0], _number(b[2][0][0]), b[2][0][1], b[1], (b[2] as Array).map(func(q: Array) -> Dictionary: return {"by": _number(q[0]), "author": q[1], "text": q[2]}), "")),
 				"guest": int(more.get("guest", 0)), "mark": str(more.get("mark", ""))})
 			# {water}: what a rain catcher holds, a share of its most.
 			if more.has("water") and Placed.is_catcher(e):
@@ -946,6 +946,11 @@ func _settle(shot: Dictionary) -> void:
 			PixelView.twin_follow(f.light, f.light.light_energy / main.effects.shadow_energy)
 	for at: Array in shot.get("sacks", []):
 		main.host.player.sacks.append(main.player.position + Vector3(at[0], 0.0, at[1]) * main.CELL)
+	if shot.has("sacks"):
+		main.host.player.state_changed.emit()
+	# The light and the sparks of the first minutes after a death (shot key `way_back`: [east, south] cells to the sack).
+	if shot.has("way_back"):
+		main.sky.hold_way_back(main.player.position + Vector3(shot.way_back[0], 0.0, shot.way_back[1]) * main.CELL)
 	# A stranger's death's sack (shot key `death_sack`: [east, south] cells, name, cause), telling who died
 	# there while it lies (SignLabels.near_sack, 2о item 6).
 	if shot.has("death_sack"):
@@ -986,8 +991,7 @@ func _settle(shot: Dictionary) -> void:
 			for k in ceili(a.distance_to(b)):
 				main.trail.walk(dt, Vector2i((here + a.lerp(b, k / a.distance_to(b))).floor()))
 		main.trail.walk(dt, Vector2i(here.floor()))
-	var me: Variant = main.host.player.get("id")
-	var by: int = me if me is int else 0
+	var by := _number(0)
 	for m: Array in shot.get("mine", []):
 		var at := Vector3i((main.player.position / main.CELL + Vector3(m[1][0], 0.0, m[1][1])).floor())
 		main.session.placed.put(m[0], at, {"by": by})

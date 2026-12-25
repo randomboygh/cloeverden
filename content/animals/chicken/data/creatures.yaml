@@ -6,8 +6,9 @@
 # live trap baited with it (`trapped`, `trap_days`).
 # The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_hens.py from frames as letters: rows
 # for the side, the front and the back, once for each of the `breeds` in their order; in each the bird standing, the walk's
-# four, the idle's other three (one animation), the rooster's crow (`call`), sitting (`sit`: a hen awake on her eggs, then
-# asleep; the others asleep), the run's four, lying dead. No hurt frames: a struck one flashes red.
+# four, the idle's other three (one animation), the rooster's crow (`call`, from the side alone: `call_aside`), sitting
+# (`sit`: a hen awake on her eggs, then asleep; the others asleep), the run's four, lying dead. No hurt frames: a struck
+# one flashes red.
 # What one lives off: `eats` grains a day out of a feeder, of which it finds the share `grazes` itself where grass grows,
 # `drinks` of water; after `starves_days` with nothing to eat it dies. What it gives, by the days it was well kept: an egg
 # (`lays`) every `lays_days`, a feather (`sheds`) every `sheds_days`, droppings (`dung`, the "Manure" bundle) every
@@ -77,6 +78,7 @@
   frames: 15
   walk: 4
   call: 1
+  call_aside: true
   sit: 1
   run: 4
   death: 1
@@ -88,6 +90,7 @@
   strays_to: [biomes:meadow]
   strays: 0.1
   calls: rooster
+  crows: true
   alarm: hen_alarm
   health: 3
   coat: feathers

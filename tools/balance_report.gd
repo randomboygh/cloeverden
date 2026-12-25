@@ -35,12 +35,14 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Quality := preload("res://src/shared/game/quality.gd")
+const Mastery := preload("res://src/shared/game/mastery.gd")
 const Steps := preload("res://tools/balance_steps.gd")
 
 const OUT := "res://docs/balance/GAME_BALANCE_TABLES.md"
 ## The classes of tools the tables go through, in this order, and what they are called.
 const CLASSES := {"axe": "Axes", "pickaxe": "Pickaxes", "shovel": "Shovels", "scythe": "Scythes", "sickle": "Sickles",
-	"hoe": "Hoes", "sword": "Swords", "knife": "Knives", "spear": "Spears", "sling": "Slings", "bow": "Bows", "rod": "Fishing rods"}
+	"hoe": "Hoes", "sword": "Swords", "knife": "Knives", "spear": "Spears", "sling": "Slings", "bow": "Bows", "rod": "Fishing rods", "leister": "Fish spears"}
 ## What the hands do at each stamina cost (Vitals.COSTS) in the tables of stamina.
 const WORK_OF := {"chop": ["chop", "axe"], "dig": ["dig", "pickaxe"], "swing": ["hunt", "sword"]}
 ## The steps of progress priced (_steps), each from the one before it: a set of tools of what it is named by.
@@ -97,6 +99,7 @@ func _report() -> String:
 	out.append_array(_hunting())
 	out.append_array(_pvp())
 	out.append_array(_skills())
+	out.append_array(_mastery())
 	out.append_array(_stamina())
 	out.append_array(_economy())
 	out.append_array(_steps())
@@ -334,6 +337,8 @@ func _skills() -> Array:
 	out.append("| Skill | Work | Levels | first | growth | each | Points to 1 / 5 / 10 | Hours of work to 5 / 10 | At the last: pace | stamina | one more | blow | quality | care |")
 	out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	for sk: Dictionary in Skills.ALL:
+		if Skills.is_hand(sk):
+			continue
 		out.append("| %s | %s | %d | %d | %s | %s | %d / %d / %d | %s / %s | ×%s | −%d%% | %d%% | +%d%% | +%d | %d%% |" % [Lang.t(sk.title), sk.role, sk.levels,
 			roundi(sk.first), _f(sk.growth, 2), _f(sk.each) if sk.each > 0.0 else "—", roundi(Skills.need(sk, 1)), roundi(Skills.need(sk, 5)), roundi(Skills.need(sk, sk.levels)),
 			_f(Steps.seconds_for(sk, Skills.need(sk, 5)) / 3600.0, 2), _f(Steps.seconds_for(sk, Skills.need(sk, sk.levels)) / 3600.0, 2), _f(1.0 + sk.speed, 2), roundi(sk.effort * 100.0),
@@ -348,6 +353,36 @@ func _skills() -> Array:
 		var s := _at(n)
 		out.append("| %d | %d | %s | ×%s | %d%% | %d%% | %d%% |" % [n, roundi(Skills.need(chop, n)), _f(Skills.need(chop, n) / 60.0, 0),
 			_f(s.boost("chop"), 2), roundi(s.effort("chop") * 100.0), roundi(s.extra_chance("chop") * 100.0), roundi(s.care_chance("chop") * 100.0)])
+	out.append("")
+	return out
+
+
+func _mastery() -> Array:
+	var out: Array = ["## Mastery of a kind of thing", "",
+		"A thing made gives its kind a point and %s more for each level its recipe asks for; the same thing again gives less, as it gives" % _f(Mastery.PER_LEVEL, 2),
+		"the skill of the work (down to %d%%). Counted here for things made in turn, none of the last %d again." % [roundi(SkillSet.REPEAT_LEAST * 100.0), SkillSet.REPEAT_MEMORY], ""]
+	out.append("| Kind | Role | Recipes | Their levels | Things to hallmarks 1 / 2 / 3 / 4 / 5: the simplest | the hardest |")
+	out.append("|---|---|---|---|---|---|")
+	for kind: String in Mastery.KINDS:
+		var sk := Skills.of_role(kind)
+		var recipes := Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return Mastery.kind_of(r.makes) == kind)
+		var levels := recipes.map(func(r: Dictionary) -> int: return int(r.get("level", 0)))
+		var counts := [levels.min(), levels.max()].map(func(level: int) -> String:
+			var row := []
+			for n in range(1, sk.levels + 1):
+				row.append(str(ceili(Skills.need(sk, n) / Mastery.points_of({"level": level}))))
+			return " / ".join(row))
+		out.append("| %s | %s | %d | %d–%d | %s | %s |" % [Lang.t(sk.title), kind, recipes.size(), levels.min(), levels.max(), counts[0], counts[1]])
+	out.append("")
+	out.append("What a hallmark gives a thing of the best materials at the last level of the work's skill (%d without a hallmark; past %d a masterpiece," % [Quality.MAX, Quality.MAX])
+	out.append("which swings no faster than one of %d, ×%s):" % [Quality.MAX, _f(Quality.faster(Quality.BEST), 2)])
+	out.append("")
+	out.append("| Hallmark | Better by | Quality | Lasts, warms |")
+	out.append("|---|---|---|---|")
+	var best := Skills.of_role(Mastery.KINDS[0])
+	for n in int(best.levels) + 1:
+		var q := Quality.MAX + roundi(best.quality * n / best.levels)
+		out.append("| %s | +%d | %d | ×%s |" % ["—" if n == 0 else str(n), q - Quality.MAX, q, _f(Quality.lasts(q), 2)])
 	out.append("")
 	return out
 

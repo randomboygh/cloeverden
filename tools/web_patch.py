@@ -15,6 +15,12 @@ seconds and each full collection stopped the phone for 45 ms (2026-10-24). An Au
 may feed any number of source nodes at once and is never written after it is filled, so
 the patch hands out the one buffer the sample was registered with.
 
+The engine's own mix goes to the page too, though none of the game's sounds is in it: the browser plays the samples
+itself, so what is mixed is silence. In a build without threads the worklet that plays it asked for more every 128
+frames, up to 375 times a second, and each answer was a view of the engine's buffer, sent with the whole of it: 16 KB
+copied for a kilobyte of silence (2026-12-23, seen in a trace of the page's thread between the game's frames). The
+patch has the worklet ask once half of its buffer is played and hands it a piece of its own, which is not copied.
+
 Nor did it loop a looping sound in Web Audio: it waited for the sound to end, and in the
 page's own time started it again from where it was first started. So a loop started in
 the middle (Sound._fade) played only its end over and over, and each time with a gap as
@@ -81,6 +87,25 @@ new number, and the page's tables of GL objects, which all kinds share the numbe
 ever: a million and a half an hour at 60 frames a second (2026-12-22). The patch gives a new
 fence the number of one that is gone.
 
+The engine asks for a drawing context whose frames it ends itself, and for that the page gave it a picture of its own to
+draw into, copied to the canvas as the frame ended; the canvas was to keep what it held, so the browser copied it once
+more for the screen. Before its copy the page asked WebGL whether the scissor is on, which Chrome does not answer from
+memory: at the end of every frame the page stood till the browser's graphics process had done all the frame's calls,
+instead of working beside it (2026-12-23: 1.3 ms of a 9.8 ms frame in headless Chrome, and a phone's report has 5 of 20 ms
+of waiting there). The patch leaves the picture out: the engine draws to the canvas itself, which it covers whole with the
+last thing it draws in a frame, so the canvas has nothing to keep and needs no depth.
+
+The engine keeps a phone's screen on in the Android app and a computer's on Windows and Linux (the project setting
+`display/window/energy_saving/keep_screen_on`, on by default), but in a browser that call of its does nothing: left alone
+for a minute, the phone went dark and locked in the middle of the game (the user, 2026-12-22). So the page asks the
+browser itself (AWAKE), from its loading on: for the Screen Wake Lock, which the browser lets go of as the page is
+hidden, so it is asked for again as the page is shown. An iPhone gives it only to a touch, so while there is none a
+touch or a key asks too. Where a browser has no such lock (a page not over https) or gives none, a film does it: a
+browser keeps the screen on while a film plays in sight, and a silent one of one still picture plays behind the game,
+as large as the page (Chromium leaves small silent ones out) and drawn nowhere. With sound a small one would do, but it
+would stop the music the player listens to in another app. `window.cloeverden_awake` tells what keeps the screen on
+(«Аналитика → Система», `RunReport.screen_kept`).
+
 It fails when the files are not the ones it knows, so an engine upgrade is noticed.
 
     python3 tools/web_patch.py [build/web]
@@ -90,10 +115,16 @@ Godot's Compatibility renderer builds, the first time a shader is drawn, its fou
 USE_RADIANCE_MAP, and then the specialization it really draws with. The radiance map is the
 sky's, and the game has no Sky (an environment of a plain colour, sky.gd), so those programs
 are never drawn: 112 of the 189 a world built in a browser (2026-12-04), at some 130 ms each
-in a phone's browser (Adreno 840). The page gives them a stub of a few lines instead of the
-engine's source; a draw call made with a stub program is told as a SHADER ERROR on the console
-(the smoke test fails on it) and counted in `window.cloeverden_stubs` (GlWatch). (The engine
-binds one of them twice before the menu without drawing with it.) `?nostub` in the address turns it off.
+in a phone's browser (Adreno 840). The page (web_programs.js, put into it here) never has them built:
+the engine hears that they are. A draw call made with one is left out, told as a SHADER ERROR on the
+console (the smoke test fails on it) and counted in `window.cloeverden_stubs` (GlWatch). (The engine
+binds one of them twice before the menu without drawing with it.)
+
+Those the game does draw with are 60 and more, 16 s of a phone's graphics process (Adreno 840, 2026-12-23), and it
+waited for each before the world showed or, the night's, in play. Behind the loading screen the same script has them
+built while the world is made: the engine goes on at once, and what it would ask and set of such a program is kept till
+the program is there (web_programs.js tells how; `ShaderQueue` asks for them). `?nostub` in the address turns both off,
+`?noahead` the second.
 """
 
 import sys
@@ -133,6 +164,24 @@ NEW = """		let report = false;
 			}
 		}""" % (REPORT, REPORT)
 
+
+# Where the worklet that plays the engine's own mix tells the page how much it has played, in a build without threads:
+# every 128 frames, and once half of what it holds is played (as the mix is asked for, so nothing is lost when a page
+# as slow as that lets it run dry).
+MIX_READ = """				if (!this.threads) {
+					this.port.postMessage({ 'cmd': 'read', 'data': chunk });
+				}"""
+MIX_READ_HALF = """				if (!this.threads) {
+					// Patched by tools/web_patch.py: told once half of the buffer is played, not every 128 frames.
+					this.untold = (this.untold || 0) + chunk;
+					if (this.untold * 2 >= this.output.buffer.length) {
+						this.port.postMessage({ 'cmd': 'read', 'data': this.untold });
+						this.untold = 0;
+					}
+				}"""
+# The page's answer: a view of the buffer, sent with the whole of it, and a piece of its own handed over.
+MIX_SENT = 'port.postMessage({cmd:"chunk",data:wbuf.subarray(0,tot_sent)});'
+MIX_HANDED = 'const sent=wbuf.slice(0,tot_sent);port.postMessage({cmd:"chunk",data:sent},[sent.buffer]);'
 
 # The sample's buffer handed to a new source node: a copy, and the one it has.
 COPY = "getAudioBuffer(){return this._duplicateAudioBuffer()}"
@@ -264,6 +313,12 @@ FENCE_REUSED = "if(sync){var id=GL.freeSyncs&&GL.freeSyncs.pop()||GL.getNewId(GL
 FENCE_GONE = "GLctx.deleteSync(sync);sync.name=0;GL.syncs[id]=null"
 FENCE_KEPT = FENCE_GONE + ";(GL.freeSyncs=GL.freeSyncs||[]).push(id)"
 
+# Where the page decides that an engine ending its frames itself draws into a picture, copied to the canvas after
+# (Emscripten's GL.blitOffscreenFramebuffer): the engine draws to the canvas, without a depth buffer of its own.
+OWN_PICTURE = ("if(contextAttributes.explicitSwapControl&&!contextAttributes.renderViaOffscreenBackBuffer)"
+    "{contextAttributes.renderViaOffscreenBackBuffer=true}")
+NO_PICTURE = "contextAttributes.depth=false;"
+
 
 # The engine's pass that writes its files to the browser's store: it waits SYNC_WAIT ms
 # first (and for a sync of the page's own under way), so the files written meanwhile go too.
@@ -334,34 +389,63 @@ IDB_SYNC_DIRTY = (
     "else if(populate&&dirty){mount.cloeverden_dirty=new Set()}callback(err)})})})},")
 
 
-# The page's stub for the programs no draw uses (see above), before the engine's script.
+# The page's part in what shader programs the browser builds and when (see above, and the file), before the engine's script.
 HEAD = "\t</head>"
-STUBS = """<script>(function(){'use strict';
-// Written by tools/web_patch.py: Godot's default-specialization programs, which need the sky's
-// radiance map the game never has, get a stub instead of the engine's source.
-if(typeof WebGL2RenderingContext==='undefined'||location.search.indexOf('nostub')>=0){return;}
-var st=window.cloeverden_stubs={programs:0,drawn:0};
-var p=WebGL2RenderingContext.prototype;
-var VS='#version 300 es\\nvoid main(){gl_Position=vec4(0.0);}';
-var FS='#version 300 es\\nprecision mediump float;\\nout vec4 c;\\nvoid main(){c=vec4(0.0);}';
-var source=p.shaderSource,attach=p.attachShader,use=p.useProgram,cur=null;
-p.shaderSource=function(sh,src){
-if(typeof src==='string'&&src.indexOf('\\n#define USE_RADIANCE_MAP\\n')>=0&&src.indexOf('SceneData')>=0){
-sh.cloeverden_stub=true;
-return source.call(this,sh,this.getShaderParameter(sh,this.SHADER_TYPE)===this.VERTEX_SHADER?VS:FS);}
-return source.call(this,sh,src);};
-p.attachShader=function(prog,sh){
-if(sh&&sh.cloeverden_stub&&prog&&!prog.cloeverden_stub){prog.cloeverden_stub=true;st.programs++;}
-return attach.call(this,prog,sh);};
-p.useProgram=function(prog){cur=prog;return use.call(this,prog);};
-function drawn(){st.drawn++;
-if(st.drawn===1){console.error('SHADER ERROR: a stub program (tools/web_patch.py STUBS) is drawn: the game draws with a sky radiance map now');}}
-var de=p.drawElements,da=p.drawArrays,dei=p.drawElementsInstanced,dai=p.drawArraysInstanced,dre=p.drawRangeElements;
-p.drawElements=function(a,b,c,d){if(cur&&cur.cloeverden_stub){drawn();}return de.call(this,a,b,c,d);};
-p.drawArrays=function(a,b,c){if(cur&&cur.cloeverden_stub){drawn();}return da.call(this,a,b,c);};
-p.drawElementsInstanced=function(a,b,c,d,e){if(cur&&cur.cloeverden_stub){drawn();}return dei.call(this,a,b,c,d,e);};
-p.drawArraysInstanced=function(a,b,c,d){if(cur&&cur.cloeverden_stub){drawn();}return dai.call(this,a,b,c,d);};
-p.drawRangeElements=function(a,b,c,d,e,f){if(cur&&cur.cloeverden_stub){drawn();}return dre.call(this,a,b,c,d,e,f);};
+PROGRAMS = "<script>%s</script>\n" % Path(__file__).with_name("web_programs.js").read_text()
+
+# The engine's own calls where the page puts a program off (web_programs.js, Late): where its uniforms are is not known
+# yet, so the engine is given numbers of the page's own, and what it sets of them is kept.
+UNIFORM = "var _glGetUniformLocation=(program,name)=>{name=UTF8ToString(name);if(program=GL.programs[program]){"
+UNIFORM_LATE = UNIFORM + "if(program.cloeverden_late){return program.cloeverden_late.uniform(name)}"
+SET = "var _glUniform1i=(location,v0)=>{"
+SET_LATE = SET + "var late=GLctx.currentProgram;if(late&&late.cloeverden_late){late.cloeverden_late.set(location,v0);return}"
+SETS = "var _glUniform1iv=(location,count,value)=>{"
+SETS_LATE = SETS + ("var late=GLctx.currentProgram;if(late&&late.cloeverden_late){"
+    "if(count){late.cloeverden_late.set(location,HEAP32.slice(value>>2,(value>>2)+count))}return}")
+# The engine's loop goes by a timer while the browser builds programs ahead (web_programs.js, loop).
+LOOP = "requestAnimationFrame(func){if(typeof requestAnimationFrame==\"function\"){"
+LOOP_AHEAD = ("requestAnimationFrame(func){if(window.cloeverden_ahead&&window.cloeverden_ahead.loop(func)){return}"
+    "if(typeof requestAnimationFrame==\"function\"){")
+
+# The page's ask to keep the device's screen on while it is looked at (see above).
+AWAKE = """<script>(function(){'use strict';
+// Written by tools/web_patch.py: the device's screen stays on while the page is looked at.
+var me=window.cloeverden_awake={by:by,line:line,asked:0,why:''};
+var lock=null,film=null,wait=0,touched=0;
+function seen(){return document.visibilityState==='visible';}
+// What keeps the screen on now: the browser's lock, a film, or nothing.
+function by(){return lock&&!lock.released?'lock':film&&!film.paused&&film.readyState>2?'film':'';}
+function line(){return 'Screen kept on by: '+(by()||'nothing')+(me.why?' ('+me.why+')':'')+', asked '+me.asked;}
+function ask(){
+if(!document.body||!seen()||wait||by()==='lock'){return;}
+me.asked++;
+if(!navigator.wakeLock){refused('no Wake Lock');return;}
+wait=setTimeout(refused,3000,'no answer');
+navigator.wakeLock.request('screen').then(function(got){
+clearTimeout(wait);wait=0;me.why='';lock=got;
+if(film){film.pause();film.srcObject=null;film.remove();film=null;}
+// Let go of while the page is looked at too, as Firefox does on a low battery.
+got.addEventListener('release',function(){setTimeout(ask,1000);});
+},function(e){refused(e.name+': '+e.message);});}
+function refused(why){
+clearTimeout(wait);wait=0;
+if(!seen()||by()==='lock'){return;}
+me.why=why;
+if(!film){
+var c=document.createElement('canvas'),g=c.getContext('2d');
+c.width=c.height=16;
+film=document.createElement('video');
+film.muted=film.playsInline=true;
+film.srcObject=c.captureStream(1);
+g.fillRect(0,0,16,16);
+film.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:-1';
+document.body.appendChild(film);}
+film.play().catch(function(e){me.why+='; film: '+e.name;});}
+document.addEventListener('DOMContentLoaded',ask);
+document.addEventListener('visibilitychange',function(){if(seen()){ask();}else if(film){film.pause();}});
+// A browser that never gives the lock is asked by touches every 5 s at most.
+['touchend','mouseup','keydown'].forEach(function(name){window.addEventListener(name,function(){
+if(by()!=='lock'&&Date.now()-touched>5000){touched=Date.now();ask();}},{capture:true,passive:true});});
 })();</script>
 """
 
@@ -379,6 +463,8 @@ def patch(path: Path, old: str, new: str, what: str, count: int = 1) -> None:
 def main() -> None:
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "build/web")
     patch(out / "index.audio.position.worklet.js", OLD, NEW, "a position report every %d frames" % REPORT)
+    patch(out / "index.audio.worklet.js", MIX_READ, MIX_READ_HALF, "the engine's mix asked for half a buffer at a time")
+    patch(out / "index.js", MIX_SENT, MIX_HANDED, "the engine's mix sent without the rest of its buffer")
     patch(out / "index.js", COPY, SHARED, "a sample's buffer shared by its source nodes, not copied at every play")
     patch(out / "index.js", SOURCE, LOOPED, "looping sounds loop in Web Audio", 2)
     patch(out / "index.js", CLOCK, CLOCK_HALVES, "the time written without a BigInt")
@@ -394,10 +480,15 @@ def main() -> None:
     patch(out / "index.js", FS, FS_SYNC, "the page can write the files to the browser's store at once")
     patch(out / "index.js", IDB_MOUNT, IDB_MOUNT_TRACKED, "the paths the game changes in the persistent folder noted")
     patch(out / "index.js", IDB_SYNC, IDB_SYNC_DIRTY, "a pass to the browser's store writes only the paths changed")
-    patch(out / "index.html", HEAD, STUBS + HEAD, "the programs the sky's radiance map needs get a stub")
+    patch(out / "index.html", HEAD, PROGRAMS + AWAKE + HEAD, "which shader programs the browser builds and when, the page keeps the screen on")
+    patch(out / "index.js", UNIFORM, UNIFORM_LATE, "the uniforms of a program put off numbered by the page")
+    patch(out / "index.js", SET, SET_LATE, "a value set of a program put off kept")
+    patch(out / "index.js", SETS, SETS_LATE, "values set of a program put off kept")
+    patch(out / "index.js", LOOP, LOOP_AHEAD, "the engine's loop by a timer while programs are built ahead")
     patch(out / "index.js", WASM, WASM_SHOWN, "the engine's memory shown to the page")
     patch(out / "index.js", FENCE, FENCE_REUSED, "a GL fence takes the number of one gone")
     patch(out / "index.js", FENCE_GONE, FENCE_KEPT, "a GL fence gone leaves its number")
+    patch(out / "index.js", OWN_PICTURE, NO_PICTURE, "a frame drawn to the canvas itself, without a copy or a wait")
     patch(out / "index.js", SYNC, SYNC_LATER, "the files go to the browser's store %d ms after the first written" % SYNC_WAIT)
 
 
