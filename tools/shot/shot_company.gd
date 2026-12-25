@@ -7,7 +7,6 @@ extends "res://tools/shot/shot_menus.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 
-const Body := preload("res://src/shared/game/body.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 

@@ -157,7 +157,7 @@ const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "motd": ROLE_HOST, "kick"
 	"tp": ROLE_HOST, "ban": ROLE_HOST, "unban": ROLE_HOST, "bans": ROLE_HOST, "whitelist": ROLE_HOST,
 	"hosts": ROLE_HOST, "help": ROLE_HOST, "?": ROLE_HOST, "security": ROLE_HOST, "reload": ROLE_HOST,
 	"kills": ROLE_HOST, "stats": ROLE_HOST,
-	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER,
+	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER, "owner": ROLE_OWNER,
 	# Who may put their own mods on the server from the editor (may_author).
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
 	# Who may use the switches of «Тестирование» (may_cheat).
@@ -320,8 +320,10 @@ var lines: Array[String] = []
 ## (with the name each had), the names blocked (lower case), whether only the names on
 ## the list are let in, the list (lower case), and the keys of the hosts (who may give
 ## commands in the chat) with the name each had.
-## The owners (keys → names) may also op and deop and stop the server (COMMANDS); the
-## names on the list come in with the key they first came with (`listed_keys`, name →
+## The owner (`owners`, key → name) may also op and deop and stop the server (COMMANDS) and hand
+## the role over (`owner`; `owner_named` from then on: whoever makes the server in the game
+## again does not get it back, make_host).
+## The names on the list come in with the key they first came with (`listed_keys`, name →
 ## key), so nobody else gets in by typing a name on it. The keys are Account.key: whoever
 ## reads the world's folder learns nothing to come in as somebody with.
 ## The authors (keys → names, `author` of the owner) may put their own mods on the server
@@ -329,7 +331,7 @@ var lines: Array[String] = []
 ## names, `cheats add` of the owner) may cheat while Config.cheats is "listed" (may_cheat).
 ## The retired are the codes given up for others (ServerStore.player_name of their keys).
 var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "listed": [], "hosts": {},
-	"owners": {}, "listed_keys": {}, "authors": {}, "cheaters": {}, "retired": []}
+	"owners": {}, "owner_named": false, "listed_keys": {}, "authors": {}, "cheaters": {}, "retired": []}
 ## What looked wrong, newest last ({"at", "id", "name", "what", "detail", "level"}), and
 ## when each kind about each player was last written (SECURITY_EVERY) with how many since.
 var security_log: Array = []
