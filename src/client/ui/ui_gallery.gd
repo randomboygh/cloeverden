@@ -468,8 +468,8 @@ func _slots_page() -> void:
 	row.add_child(TabRow.split([["-5", "", _add_weight.bind(-5.0)], ["+5", "", _add_weight.bind(5.0)]]))
 
 
-## The dots by their one rule (kit.md, «Dots»): the colours, several reasons at once, the way a dot leads (DotsWay) and
-## the light of a part itself new.
+## The dots by their one rule (kit.md, «Dots»): the colours, several reasons at once, the throbber before it is known
+## whether there is one, the way a dot leads (DotsWay) and the light of a part itself new.
 func _dots_page() -> void:
 	_caption("[dots_colours]")
 	var row := _flow()
@@ -480,6 +480,16 @@ func _dots_page() -> void:
 	row = _flow()
 	row.add_child(_dotted("[craft]", true, ["new"]))
 	row.add_child(_dotted("[whats_new]", true, NEWS.keys()))
+	_caption("[dots_while_asked]")
+	row = _flow()
+	var asked := Kit.button("[whats_new]")
+	Kit.busy(asked, true)
+	asked.pressed.connect(_answer.bind(asked))
+	row.add_child(asked)
+	var line := Kit.row(5)
+	line.add_child(Kit.throbber())
+	line.add_child(UiStyle.label("[checking_for_updates]", UiStyle.MUTED))
+	row.add_child(line)
 	_caption("[dots_lead_to_the_place]")
 	var way := DotsWay.new()
 	way.told.connect(say)
@@ -515,6 +525,15 @@ func _see_dot(b: Button, title: String, unread: bool, news: Array) -> void:
 	else:
 		Dot.lead(b, shown.slice(1))
 	say(title)
+
+
+## A tap on the button with the throbber: the answer comes and leaves the red dot, the next tap sees it, one more asks
+## again.
+func _answer(b: Button) -> void:
+	var shown := Dot.shown(b)
+	Kit.busy(b, shown.is_empty())
+	Kit.dot(b, shown == ["busy"])
+	say(b.text)
 
 
 func _fields_page() -> void:

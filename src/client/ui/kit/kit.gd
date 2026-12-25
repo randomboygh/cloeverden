@@ -18,6 +18,7 @@ const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const TextField := preload("res://src/client/ui/text_field.gd")
 const Switch := preload("res://src/client/ui/kit/switch.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 
 ## The height of a window's buttons and tabs, in UI pixels.
 const BUTTON_H := 30
@@ -452,6 +453,16 @@ static func _section_bar() -> ColorRect:
 ## the knowledge book, a recipe, an ask missed, a newer build). Every rule of the dots is Dot's (dot.gd).
 static func dot(c: Control, on: bool) -> void:
 	Dot.mark(c, on)
+
+
+## The throbber in the red dot's place on `c`: what there is behind it is still being asked for or loaded (Dot.busy).
+static func busy(c: Control, on: bool) -> void:
+	Dot.busy(c, on)
+
+
+## A throbber by itself, beside the words that say what is awaited; hidden, it takes no room.
+static func throbber() -> Control:
+	return Throbber.new()
 
 
 ## Empty room `height` tall in a column.

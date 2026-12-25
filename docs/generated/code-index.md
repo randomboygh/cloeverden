@@ -314,6 +314,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/ui/kit/slot_strip.gd`: A strip of the UI kit (kit.gd): a row of big cells between two arrows, as the hotbar, the build mode's and the farming mode's palettes have it.
 - `src/client/ui/kit/state_button.gd`: A button of several states (UI kit, the owner's ask 2026-12-22): a tap turns it to the next one round, a hold lists them all by name.
 - `src/client/ui/kit/switch.gd`: A switch of the UI kit (kit.gd `check`, and the rows «name ‹ value ›» whose values are only «выкл \| вкл», ChoiceRows), in pixels (the user's pick of five, 2026-11-12): a pill in a dark edge with a…
+- `src/client/ui/kit/throbber.gd`: The throbber: something is being asked for or loaded, and nobody can tell how far it is (what can be told has the loading cover's strip).
 - `src/client/ui/kit/two_tap.gd`: Buttons that ask first (part of the UI kit, kit.gd): the first tap on one turns it red (UiStyle.arm), the second does what it does; a tap on another of the same group asks with that one instead.
 - `src/client/ui/kit/window.gd`: A window of the UI kit (kit.gd): it covers the whole screen over a shade of what is behind, its panel in the middle, or at the top when the panel is taller than the screen (the phone's keyboard is…
 - `src/client/ui/knowledge_book.gd`: «Книга знаний» (plan/design/ui.md, «Книга знаний»; decision 200): what the character knows, opened by its button at the top of the screen and its key (HudMenus.open_book).
