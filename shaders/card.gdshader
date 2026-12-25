@@ -292,7 +292,13 @@ vec3 by_hand(ivec2 c) {
 
 vec3 graded(vec3 c) {
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, vivid);
-	return clamp((c - 0.43) * contrast + 0.43, 0.0, 1.0);
+	return max((c - 0.43) * contrast + 0.43, 0.0);
+}
+
+// A pale thing keeps its shades and room for its shine: its lights are pressed together instead of cut off at white.
+vec3 pressed(vec3 c) {
+	float most = max(c.r, max(c.g, c.b));
+	return most > 0.6 ? c * (0.6 + 0.3 * (1.0 - exp((0.6 - most) / 0.3))) / most : c;
 }
 
 float star(vec2 d, float a) {
@@ -499,9 +505,7 @@ vec4 trace(vec2 px) {
 	} else {
 		col = grade < 3 ? by_hand(c) : graded(colour(c, kind == 2 && pop > -90.0));
 		bool its = thing && grade >= 3 && out_of(spot(c)) > 0;
-		if (its) {
-			col = lively(c, col, V);
-		}
+		col = its ? lively(c, pressed(col), V) : min(col, 1.0);
 		if (side != 0 && h - z > (its ? 4.0 : 1.0)) {
 			col *= side == 1 ? (sg.x > 0.0 ? 0.74 : 0.58) : (sg.y > 0.0 ? 0.80 : 0.52);
 		}

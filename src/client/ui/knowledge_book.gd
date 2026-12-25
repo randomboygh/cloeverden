@@ -59,8 +59,10 @@ const Dot := preload("res://src/client/ui/kit/dot.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const AlbumGrid := preload("res://src/client/ui/album_grid.gd")
 const AlbumCard := preload("res://src/client/ui/album_card.gd")
+const ThingPage := preload("res://src/client/ui/thing_page.gd")
 const Album := preload("res://src/shared/game/album.gd")
 const WayWords := preload("res://src/client/ui/way_words.gd")
 
@@ -176,6 +178,7 @@ var _list_side: VBoxContainer
 var _list_row: HBoxContainer
 var _album: AlbumGrid
 var card_page: AlbumCard
+var thing_page: ThingPage
 var _search: PullSearch
 var rows_box: Control
 var _list: ScrollContainer
@@ -406,6 +409,7 @@ func layout(screen: Vector2) -> void:
 	if _album != null:
 		_album.fit_height(_tall)
 		card_page.layout(_side, _tall)
+		thing_page.layout(_side, _tall)
 	_light_tabs()
 	if not _portrait and card.is_empty():
 		_show_first()
@@ -419,7 +423,9 @@ func _show_sides() -> void:
 	_card_scroll.visible = tab != "album"
 	if _album != null:
 		_album.visible = tab == "album"
-		card_page.visible = tab == "album"
+		var thing: bool = card.size() > 1 and card[0] == "card" and Cards.OF.has(card[1])
+		card_page.visible = tab == "album" and not thing
+		thing_page.visible = tab == "album" and thing
 
 
 ## Back to the screen before (the tab, the card, where each was scrolled); from the first, closes.
@@ -909,7 +915,7 @@ func _cards() -> Album:
 func _show_album() -> void:
 	if _album == null:
 		var album := _cards()
-		_album = AlbumGrid.new(album)
+		_album = AlbumGrid.new(album, _knows)
 		_album.picked.connect(func(id: String) -> void: go_card("card", id))
 		_album.leaving.connect(_saw_rows)
 		# What is put together on a card's page is seen as it comes.
@@ -921,6 +927,9 @@ func _show_album() -> void:
 		card_page.looked.connect(_look_at_card)
 		card_page.made.connect(_look_at_card)
 		_card_side.add_child(card_page)
+		thing_page = ThingPage.new(_knows)
+		thing_page.looked.connect(_look_at_thing)
+		_card_side.add_child(thing_page)
 	_laid_of["album"] = []
 	_album.dots(_fresh.album)
 
@@ -931,6 +940,15 @@ func _look_at_card(id: String, grade: int, made := 0) -> void:
 	var viewer: Control = game.hud.show_card(id, grade, made, func() -> Rect2: return card_page.place_of(id))
 	card_page.lend()
 	viewer.closed.connect(func() -> void: card_page.take_back(viewer.stage, viewer.landed))
+
+
+## The same for the card of thing `id` of a collection: its record is told under it.
+func _look_at_thing(id: String, grade: int) -> void:
+	var record := int(_knows.records.get(id, 0))
+	var viewer: Control = game.hud.show_specimen(id, grade, Specimens.told(id, record) if record > 0 else "", 0,
+		func() -> Rect2: return thing_page.place_of(id))
+	thing_page.lend()
+	viewer.closed.connect(func() -> void: thing_page.take_back(viewer.stage, viewer.landed))
 
 
 ## The column of kinds: on the «Вещи» tab only, «Все» and the kinds its list has.
@@ -1528,6 +1546,10 @@ func _fill_card() -> void:
 		return
 	if card[0] == "card":
 		_album.choose(card[1] if not _portrait else "")
+		if Cards.OF.has(card[1]):
+			thing_page.show_card(card[1])
+			thing_page.layout(_side, _tall)
+			return
 		card_page.show_card(card[1])
 		card_page.layout(_side, _tall)
 		return

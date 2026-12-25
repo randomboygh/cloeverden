@@ -4,6 +4,8 @@ extends Control
 ## another ever faster, melt into one light, and it bursts; the new card comes out of it turning over (CardStage.come_out).
 ## Every step has its sound and its buzz. The richer the grade the longer it takes and the more there is of all (SHOWS).
 ## The light behind the card and what flies before it are drawn in the interface's own pixels (Layer). A tap hurries it on.
+## A thing of a collection just got (a card with `of`) comes itself in place of the parts: it grows out of the middle of
+## the screen, turns about ever faster and bursts into its card.
 
 const CardFace := preload("res://src/client/ui/card_face.gd")
 const CardNames := preload("res://src/client/ui/card_names.gd")
@@ -116,6 +118,8 @@ var stage: CardStage
 var _game
 var _card: Dictionary
 var _grade := 0
+## It is a thing of a collection.
+var _alone := false
 var _show: Dictionary
 var _names := CardNames.new()
 var _faces: Array[CardFace] = []
@@ -169,12 +173,17 @@ func _init(game, s: CardStage, card: Dictionary, grade: int) -> void:
 	_held.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_held.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_held)
-	var parts := _grade == 0
-	for i in PARTS.size() if parts else PLACES.size():
+	_alone = card.get("of", "") != ""
+	var parts := _grade == 0 and not _alone
+	for i in 1 if _alone else PARTS.size() if parts else PLACES.size():
 		var f := CardFace.new()
 		f.moving = true
 		f.visible = false
 		_held.add_child(f)
+		_faces.append(f)
+		if _alone:
+			f.show_thing(card, _names)
+			continue
 		f.show_card(card, maxi(_grade - 1, 0), _names, 0, i + 1 if parts else 4, i if parts else 0)
 		if parts:
 			# A quarter of the canvas and what its torn edge may take of the next one.
@@ -182,7 +191,6 @@ func _init(game, s: CardStage, card: Dictionary, grade: int) -> void:
 			var way: Vector2 = PARTS[i]
 			f.own = Rect2(Vector2(-half.x if way.x < 0.0 else -10.0, -half.y if way.y < 0.0 else -16.0),
 				Vector2(half.x + 10.0, half.y + 6.0 if way.y < 0.0 else half.y + 16.0))
-		_faces.append(f)
 	stage.visible = false
 	add_child(stage)
 	_before = Layer.new(_draw_before)
@@ -235,11 +243,13 @@ func _process(delta: float) -> void:
 			if was < there and _t >= there:
 				_landed(i)
 			_faces[i].visible = _t > BEFORE + NEXT * i
-			if _grade == 0:
+			if _alone:
+				_lay_thing()
+			elif _grade == 0:
 				_lay_part(i)
 			else:
 				_lay_card(i)
-		if _grade > 0:
+		if _grade > 0 and not _alone:
 			_sort()
 		if was < _go and _t >= _go:
 			_say("card_gather", 0, 0.45 if _grade == 0 else 0.8, 1.0, maxf(GATHER - _show.gather, 0.0))
@@ -337,6 +347,19 @@ func _lay_card(i: int) -> void:
 	f.lit = Color(0.02, 0.01, 0.03, dark) if light <= 0.0 else Color(_hue(i, 0), maxf(light, dark))
 
 
+## The thing itself: from where the player stands it grows into the middle, turns about its own height, ever faster, and is light.
+func _lay_thing() -> void:
+	var f := _faces[0]
+	var x := _in(0)
+	var u := _gathered()
+	f.size = stage.size * maxf(lerpf(0.12, 0.94, x), 0.05) * (1.0 + 0.06 * sin(minf(u * 1.6, 1.0) * PI) - 0.3 * pow(u, 5.0))
+	f.position = _middle() + Vector2(0.0, size.y * 0.09 * (1.0 - x)) - f.size * 0.5
+	f.turn = Vector3(0.10 * sin(_t * 2.3) + 0.35 * (1.0 - x), CardStage.two_faced(0.24 * sin(_t * 1.9) + _gone() - 1.1 * (1.0 - x)),
+		0.05 * sin(_t * 1.6) - 0.5 * (1.0 - x))
+	f.moment = _t
+	f.lit = Color(_hue(0, 0), smoothstep(0.55, 0.97, u))
+
+
 ## How far round they have gone (rad): ever faster.
 func _gone() -> float:
 	return _show.round * TAU * pow(_gathered(), 2.1)
@@ -367,7 +390,9 @@ func _landed(i: int) -> void:
 	# Each one stronger than the last, and the dearer it is the heavier.
 	_feel("card_lands", 0.6 + 0.2 * i + 0.1 * _grade)
 	var at := _middle()
-	if _grade == 0:
+	if _alone:
+		pass
+	elif _grade == 0:
 		at += PARTS[i] * Vector2(50.0, 71.0) * _faces[i].zoom()
 	else:
 		at += Vector2(sin(PLACES[i] * TAU) * _ring(), 0.0)

@@ -585,10 +585,14 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 	var lit := 0
 	for slot in (pins if pins > 0 else n * n * top_levels(e.item).size()):
 		var id := ""
-		if top is Array and slot < top.size() and top[slot] is String and Items.has(Items.canon(top[slot])):
-			var rec := Items.get_item(Items.canon(top[slot]))
+		# A fine insect is pinned with its text: "<item id>|<size>|<name>" (Specimens).
+		var asked: String = top[slot] if top is Array and slot < top.size() and top[slot] is String else ""
+		var insect := asked.get_slice(Specimens.SEP, 0) if pins > 0 else asked
+		if insect != "" and Items.has(Items.canon(insect)):
+			var rec := Items.get_item(Items.canon(insect))
 			if pins > 0:
-				id = rec.id if rec.get("insect", false) else ""
+				var text := Specimens.clean(rec.id, asked.substr(insect.length() + 1))
+				id = "" if not rec.get("insect", false) else rec.id if text == "" else rec.id + Specimens.SEP + text
 			elif rec.get("on_table", false):
 				id = rec.id
 				if top_lit & (1 << slot) != 0 and rec.get("top_light", 0.0) > 0.0:

@@ -112,6 +112,12 @@ func _basis() -> Basis:
 	return Basis(Vector3.BACK, turn.z) * Basis(Vector3.RIGHT, turn.x) * Basis(Vector3.UP, turn.y)
 
 
+## Shows the thing of a collection alone, as it stands out of the picture of its card `c`: no frame, nothing behind it.
+func show_thing(c: Dictionary, names: CardNames) -> void:
+	show_card(c, LOOKS.size() - 1, names)
+	_tell("parts", 0)
+
+
 ## Shows card `c` (a record) in grade `g` (0..4); `names` holds its name in row `row`. Of a sketch not whole yet only
 ## its `parts` got (1..3) are there, from part `from` on.
 func show_card(c: Dictionary, g: int, names: CardNames, row := 0, parts := 4, from := 0) -> void:

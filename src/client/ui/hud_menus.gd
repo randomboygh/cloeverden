@@ -838,12 +838,22 @@ func open_book() -> Control:
 ## many of it were put together just now, which is shown first (CardMaking); `home` gives the rectangle of the canvas
 ## where it lies (Rect2() while it is not in sight): put away, it flies there.
 func show_card(id: String, grade: int, made := 0, home := Callable()) -> Control:
+	return _show_card(Cards.get_record(id), grade, made, home)
+
+
+## The same for the thing `item` of a collection (Cards.OF): what it looks like as a card, `told` the line about this very one.
+## `made` 1: it was got just now.
+func show_specimen(item: String, grade: int, told := "", made := 0, home := Callable()) -> Control:
+	return _show_card(Cards.of_item(item), grade, made, home, told)
+
+
+func _show_card(card: Dictionary, grade: int, made: int, home: Callable, told := "") -> Control:
 	if card_window != null and is_instance_valid(card_window):
 		card_window.close(true)
 	if game.link.alone() and not get_tree().paused:
 		_card_holds = true
 		get_tree().paused = true
-	card_window = load(CARD_VIEWER).new(id, grade, made, game)
+	card_window = load(CARD_VIEWER).new(card, grade, made, game, told)
 	card_window.home = home
 	card_window.add_to_group(SYSTEM_MENU)
 	card_window.closed.connect(_card_closed)

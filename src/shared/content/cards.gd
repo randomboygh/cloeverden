@@ -10,7 +10,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const CATEGORIES := ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew"]
 ## The collections: what is caught and found is a card by itself, looked at as those of the album are. Their signs and colours
 ## follow the shelves' in the frames (`SIGNS`).
-const COLLECTIONS := ["insect", "trophy", "curio"]
+const COLLECTIONS := ["trophy", "insect", "curio"]
 const SIGNS := ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew", "trophy", "insect", "curio"]
 ## The grades of a card, from the one put together of parts to the richest.
 const GRADES := ["sketch", "copper", "silver", "gold", "gem"]
@@ -82,9 +82,9 @@ static func subject(w: Dictionary) -> String:
 	return w.get("word", "")
 
 
-## The record of card `id`, {} for none.
+## The record of card `id`, of the album or of a thing of a collection (its card has the thing's own id); {} for none.
 static func get_record(id: String) -> Dictionary:
-	return BY_ID.get(id, {})
+	return BY_ID.get(id, OF.get(id, {}))
 
 
 ## The card of the thing `item` of a collection, {} for any other thing.
@@ -92,6 +92,7 @@ static func of_item(item: String) -> Dictionary:
 	return OF.get(item, {})
 
 
+## Whether `id` is a card of the album.
 static func has(id: String) -> bool:
 	return BY_ID.has(id)
 

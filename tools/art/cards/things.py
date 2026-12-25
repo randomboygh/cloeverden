@@ -93,7 +93,7 @@ THINGS = {
     'murex': look(finds.murex, 'island', 232, 262, under=lambda f: (p.starfish(f, 154, 46, 19, 50, ('#7a2a5a', '#c65a9a', '#ffb4d8')), p.pebbles(f, 9, 8, (0, 184, 184, 216), (4, 9), ('#e8d8b4', '#c4a884', '#f4ead0')))),
     'pearl': look(finds.pearl, 'river', 200, 170, soft=1.2, wet=lambda a, t: p.ripples(a, 92, 118, [74, 92, 112], squash=.62), under=lambda f: (p.pebbles(f, 16, 12, (0, 164, 184, 214), (6, 13)), p.blade(f, (20, 226), (34, 60), 5, 12), p.blade(f, (30, 226), (10, 90), 4, -9), p.blade(f, (170, 226), (158, 110), 5, -10))),
     'feather': look(finds.feather, 'wood', 110, 100, under=lambda f: (p.flower(f, 146, 176, 27, WHITE, **DAISY), p.flower(f, 160, 118, 15, WHITE, seed=8, **DAISY), p.flower(f, 34, 48, 21, VIOLET, 9, .5, seed=3), p.blade(f, (110, 226), (150, 60), 5, -14), p.blade(f, (12, 226), (24, 90), 5, 9))),
-    'mammoth_tusk': look(finds.mammoth_tusk, 'snow_field', 240, 210, under=lambda f: (p.snow(f, 176, 5), p.pebbles(f, 6, 3, (4, 186, 180, 212), (5, 10), ('#8a93a8', '#a9b2c4')))),
+    'mammoth_tusk': look(finds.mammoth_tusk, 'snow_field', 240, 210, light=.74, under=lambda f: (p.snow(f, 176, 5), p.pebbles(f, 6, 3, (4, 186, 180, 212), (5, 10), ('#8a93a8', '#a9b2c4')))),
     # Gems.
     'crystal': cave('amethyst_cave', 266, 214, finds.crystal, (190, 214, 255)),
     'amethyst': cave('amethyst_cave', 236, 206, finds.amethyst, (190, 110, 255)),

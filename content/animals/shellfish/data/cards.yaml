@@ -6,6 +6,8 @@
   category: curio
   order: 90
   of: animals:pearl
+  size: [2.0, 14.0]
+  unit: mm
   picture: cards/pearl.png
   mini: "#dce3eb1f660d86a660b0b3af25312c50525b7e5e355a892693a490c9a569658972a3875471667ba2a5c8cbbbc6fcf2f0:66bbb9997114e99b6bb99bb18f096bbbb99b282388b9b999a88a3386b99b788a8dddd8662a3dd3e3edd52dddeff0ef0d8de3fff0cf0d3deeff035ff5d0ffd885cf8450fff8cde54774cdee3545827aa4445acca27a88888354527ca5accbba8225aaa545ca885aaac288b6a8"
   gloss: 0.45
