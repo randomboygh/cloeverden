@@ -87,6 +87,14 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   one mesh (`mesh_of`: four corners a face and an index), which casts its shadow itself. Sixty branches after a storm
   are 80 thousand vertices and 3.6 MB so; of unmerged faces, six corners each, they were 143 thousand and 5.6 MB
   (2026-12-22).
+- `src/client/view/voxel_shade.gd`, `src/client/game/floor_shade.gd`, `src/client/view/floor_shade_mesh.gd`
+  (`shaders/floor_shade.gdshader`): the contact shadow of what is set down, in its creases and on the floor at its feet
+  ([rules.md](rules.md), «What is set down»). The floor's: a
+  quad a cell whose corners carry the cell's 8 x 8 steps as eight numbers (`rows_of`: `CUSTOM0`, `CUSTOM1`; a row a number, 3
+  bits a texel), so no picture is kept and nothing is asked of the ground's shader. A chunk is laid anew when a thing on it or
+  beside it comes, goes or changes its look and when its ground changes, one a frame in play, all of them in its
+  first, behind the loading screen yet. A yard of 32 things and a fence has 4 % more triangles by the creases and a draw
+  call a chunk (2026-12-25).
 - `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
 - `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
@@ -117,7 +125,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   picture takes none of its own shadow (it no longer climbs a wall then); a fire's light still finds it
   turned to face the fire), `sprite_water`, `sprite_xray`,
   `particle`, `track`, `fire_shadow`, `sun_rays`, `grade` (colour correction), `map_ground` (the map),
-  `cursor` (and the blueprint's ghost), `land` (the plots' borders).
+  `cursor` (and the blueprint's ghost), `land` (the plots' borders), `floor_shade` (the shade on the floor round a thing).
 - `project.godot`, the section `[shader_globals]`: the global parameters the code changes (`cut_height`,
   `snow_amount`, `wind`, `view_up`, `view_slope`, `rest_view`, `view_squash`, `light_side`, `wrap_size` and
   others). A global texture is set by `PixelTextures.set_global`, which keeps the one it replaces while

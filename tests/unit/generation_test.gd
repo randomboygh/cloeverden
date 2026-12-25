@@ -1316,6 +1316,7 @@ func _test_curious_plants() -> void:
 	var under := tex.get_pixelv(PixelTextures.plant_at(PixelTextures.PLANTS + c.first) + Vector2i(0, PixelTextures.PLANT_H))
 	_check(tex.get_height() % (PixelTextures.PLANT_H + 1) == 0 and under.r > 0.5 and under.g < 0.5
 		and roundi(under.b * 255.0) == Plants.looks_shift(c), "the plant texture tells the shader a mimosa folds, and where to")
+	_sun_heads(tex)
 	_check(Plants.RING == Plants.MUSHROOMS and Plants.RING_SHARE > 0.0, "the mushrooms grow in fairy rings")
 	var ring := Vector3.ZERO
 	var at := Vector2i.ZERO
@@ -1329,6 +1330,40 @@ func _test_curious_plants() -> void:
 	var on := Vector2i(floori(ring.x + ring.z), floori(ring.y))
 	_check(Grass._on_ring(on.x, on.y) and Grass.in_ring(floori(ring.x), floori(ring.y)) < 0.5,
 		"its line is on the ring, its middle inside")
+
+
+## The plants whose head turns after the sun (`looks: sun`): their frames from SUN_VIEWS ways round, the grown ones' head
+## another from each but the stalk's foot the same; `tex` tells the shader of them.
+func _sun_heads(tex: Image) -> void:
+	var turning := []
+	for c in Plants.CUSTOM:
+		if c.looks != "sun":
+			continue
+		turning.append(c.id)
+		var wide: int = c.across
+		var shift := Plants.looks_shift(c)
+		_check(shift == c.frames * wide and Plants.columns(c) == Plants.SUN_VIEWS * shift, "%s is drawn from every side" % c.id)
+		var told := true
+		var heads := {}
+		var feet := {}
+		for view in Plants.SUN_VIEWS:
+			var head := PackedByteArray()
+			var foot := PackedByteArray()
+			for k in wide:
+				# The last frame of this view, column by column.
+				var from := PixelTextures.plant_at(PixelTextures.PLANTS + c.first + view * shift + (c.frames - 1) * wide + k)
+				if view == 0:
+					var under := tex.get_pixelv(from + Vector2i(0, PixelTextures.PLANT_H))
+					told = told and under.r > 0.2 and under.r < 0.3 and under.g < 0.5 and roundi(under.b * 255.0) == shift
+				head.append_array(tex.get_region(Rect2i(from, Vector2i(PixelTextures.PLANT_W, PixelTextures.PLANT_H - 3))).get_data())
+				foot.append_array(tex.get_region(Rect2i(from + Vector2i(0, PixelTextures.PLANT_H - 2), Vector2i(PixelTextures.PLANT_W, 2))).get_data())
+			heads[head] = true
+			feet[foot] = true
+		_check(told, "%s: the plant texture tells the shader it turns, and how far the next side is" % c.id)
+		_check(heads.size() >= Plants.SUN_VIEWS - 1 and feet.size() == 1, "%s: %d heads, %d feet" % [c.id, heads.size(), feet.size()])
+	_check(turning.size() == 3 and "plants:sunflower" in turning, "the sunflowers turn after the sun: %s" % [turning])
+	# A plant's column goes to the shader in a half float, which holds whole numbers up to 2048.
+	_check(PixelTextures.PLANTS + Plants.custom_frames() + PixelTextures.SEASON_FLOWERS < 2048, "every column of the plants has a number a half float holds")
 
 
 ## Cacti grow in groups (Grass.in_group): oases of 5 to 10 and twos, threes, never

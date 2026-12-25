@@ -138,17 +138,102 @@ PUMPKIN[2] = put(PUMPKIN[2], 1, 19, pumpkin(3, 3, False))
 PUMPKIN[2] = put(PUMPKIN[2], 11, 20, pumpkin(4, 3, False))
 PUMPKIN[3] = put(PUMPKIN[3], 3, 15, pumpkin(10, 8))
 
-SUNFLOWER_HEAD = [
-    "...*.*.*...",
-    "..*^***^*..",
-    ".*^*@@@*^*.",
-    "*^*@%@%@*^*",
-    ".**@@%@@**.",
-    "*^*@%@%@*^.",
-    ".*^*@@@*^*.",
-    "..*^***^*..",
-    "...^.^.^...",
+# The big head as it is seen turned to the right by a sixteenth of a circle after another: from the front (0), from its
+# side (4), from behind (8: the green cup with the neck in it). 13 px wide, its middle at column 6; what looks to the
+# left is the same mirrored (turned()).
+SUNFLOWER_HEADS = [
+    ["....*.*.*....",
+     "...*^***^*...",
+     "..*^*@@@*^*..",
+     ".*^*@%@%@*^*.",
+     "..**@@%@@**..",
+     ".*^*@%@%@*^..",
+     "..*^*@@@*^*..",
+     "...*^***^*...",
+     "....^.^.^...."],
+    ["...*.*.*.....",
+     "..*^**^*.....",
+     "..^**@@@*....",
+     ".*^*@%@@*....",
+     "..**@@%@@*...",
+     "..^*@%@%@*...",
+     "...^*@@@**...",
+     "...*^**^*....",
+     "....^.^.^...."],
+    ["...*.*.......",
+     "..*^**^......",
+     "...^*@@*.....",
+     "..*^*@%@*....",
+     "...*^@@%@*...",
+     "...^*%@@@*...",
+     "....*^@@**...",
+     "....*^**^....",
+     ".....^.^....."],
+    ["..*.*........",
+     "..*^*........",
+     "...^*@.......",
+     "..*^*@@......",
+     "...*^%@@.....",
+     "...^*@%@*....",
+     "....*^@@*....",
+     "....*^**.....",
+     "......^.*...."],
+    ["...*.........",
+     "...**.*......",
+     "...^**@......",
+     "...=^*@@.....",
+     "...=~^*%@....",
+     "....=^*@%....",
+     "....-~^*@....",
+     ".....-^**....",
+     ".......*.*..."],
+    ["...*.*.......",
+     "...*^**......",
+     "..=~^^*......",
+     "..=~~^**.....",
+     "...=~~^*@....",
+     "...=~-^^*....",
+     "....=-~^*....",
+     ".....-^**....",
+     "......*.*...."],
+    ["...*.*.*.....",
+     "..*^**^*.....",
+     "..^=~=^**....",
+     ".*=~~~=^*....",
+     "..^~~~~^**...",
+     "..*=~-~=^*...",
+     "...^=-=^**...",
+     "...*^-^^*....",
+     "....*-*.*...."],
+    ["...*.*.*.....",
+     "..*^***^*....",
+     ".*^=~=~=^*...",
+     "..^~~~~~=^*..",
+     ".*=~~--~~*...",
+     "..^=~--~=^*..",
+     "..*^=-~=^*...",
+     "...*^-**^*...",
+     "....*-*.*...."],
+    ["....*.*.*....",
+     "...*^***^*...",
+     "..*^=~=~=^*..",
+     ".*^=~~~~~=^*.",
+     "..*~~--~~~*..",
+     ".*^=~--~~=^*.",
+     "..*^=-~~=^*..",
+     "...*^-**^*...",
+     "....*-*.*...."],
 ]
+# How many ways round a head is drawn (Plants.SUN_VIEWS).
+VIEWS = 16
+
+
+def turned(k, heads):
+    """The head of `heads` (its views from the front to the back) turned `k` sixteenths of a circle to the right, and
+    how far aside it stands: a head hangs before its neck, so one that looks to the left stands a little left of it."""
+    if k <= VIEWS // 2:
+        return heads[k], 0
+    return [row[::-1] for row in heads[VIEWS - k]], -2 if abs(VIEWS - k - 4) <= 1 else -1
 
 
 def stalk(top, leaves):
@@ -173,37 +258,120 @@ def stalk(top, leaves):
     return ["".join(r) for r in rows]
 
 
-SUNFLOWER = [
-    # A sprout: two leaves on a short stem.
-    grid("......~~.~~.....",
-         ".....=~~-~~=....",
-         "......==-==.....",
-         "........-.......",
-         "........-......."),
-    # Young: a stalk knee high with two pairs of leaves.
-    stalk(12, [13, 18]),
-    # Tall, a green bud at the top.
-    put(stalk(4, [7, 11, 15, 19]), 6, 1, [".&&.", "&&&&", "&&&&", ".&&."]),
-    # Ripe: the big yellow head turned to the sun.
-    put(stalk(6, [9, 13, 17, 20]), 3, 0, SUNFLOWER_HEAD),
-]
+# The bud of the tall one, by the side it leans to: straight up, right, left.
+BUDS = {0: [".&&.", "&&&&", "&&&&", ".&&."], 1: [".&&.", "&&&~", "&&&~", ".&&."], -1: [".&&.", "~&&&", "~&&&", ".&&."]}
+
+
+def bud(k):
+    """The tall sunflower with its bud leaning a pixel to the side turned `k` sixteenths of a circle to the right."""
+    aside = math.sin(math.tau * k / VIEWS)
+    lean = 0 if abs(aside) < 0.3 else (1 if aside > 0 else -1)
+    frame = [list(row) for row in stalk(4, [7, 11, 15, 19])]
+    if lean:
+        for y in (4, 5):
+            frame[y][7], frame[y][7 + lean] = ".", "-"
+    return put(["".join(row) for row in frame], 6 + lean, 1, BUDS[lean])
+
+
+def sunflower(k):
+    """The sunflower's stages, its head turned `k` sixteenths of a circle to the right."""
+    head, aside = turned(k, SUNFLOWER_HEADS)
+    return [
+        # A sprout: two leaves on a short stem.
+        grid("......~~.~~.....",
+             ".....=~~-~~=....",
+             "......==-==.....",
+             "........-.......",
+             "........-......."),
+        # Young: a stalk knee high with two pairs of leaves.
+        stalk(12, [13, 18]),
+        # Tall, a green bud at the top.
+        bud(k),
+        # Ripe: the big yellow head turned to the sun.
+        put(stalk(6, [9, 13, 17, 20]), 2 + aside, 0, head),
+    ]
 
 
 # Wild sunflower (steppe): a lower stalk, a smaller head, two looks; wild pumpkin: a low vine with small striped
 # gourds, two looks.
-SMALL_HEAD = [
-    "..*.*.*..",
-    ".*^***^*.",
-    "*^*@@@*^*",
-    ".*@%@%@*.",
-    "*^*@@@*^*",
-    ".*^***^*.",
-    "..^.^.^..",
+# Its head from the front (0) round the right side to the back (8), 11 px wide, its middle at column 5.
+SMALL_HEADS = [
+    ["...*.*.*...",
+     "..*^***^*..",
+     ".*^*@@@*^*.",
+     "..*@%@%@*..",
+     ".*^*@@@*^*.",
+     "..*^***^*..",
+     "...^.^.^..."],
+    ["..*.*.*....",
+     ".*^***^*...",
+     "..^*@@@**..",
+     ".*^@%@%@*..",
+     "..**@@@@*..",
+     "..*^***^*..",
+     "...^.^.^..."],
+    ["..*.*......",
+     ".*^**^.....",
+     "..*@@@*....",
+     ".*^@%@@*...",
+     "..^*@@@*...",
+     "...*^**....",
+     "....^.^...."],
+    ["..*.*......",
+     "..*^*@.....",
+     "...*@@@....",
+     "..*^@%@*...",
+     "...^*@@*...",
+     "....*^*....",
+     ".....^.*..."],
+    ["..*........",
+     "..**.*.....",
+     "...^*@.....",
+     "..=~^*%@...",
+     "...=~^*@...",
+     "....-^**...",
+     "......*.*.."],
+    ["..*.*......",
+     "...*^*.....",
+     "..=~^^*....",
+     "..=~~^*@...",
+     "...=~-^*...",
+     "....=-^*...",
+     ".....-.*..."],
+    ["..*.*.*....",
+     ".*^**^*....",
+     "..=~=^**...",
+     ".*~~~~^*...",
+     "..=~--^*...",
+     "...^=-^**..",
+     "...*.-.*..."],
+    ["..*.*.*....",
+     ".*^***^*...",
+     "..^=~=~^*..",
+     ".*=~~-~=*..",
+     "..^=~-=^*..",
+     "...*^-*^*..",
+     "...*.-.*..."],
+    ["...*.*.*...",
+     "..*^***^*..",
+     ".*^=~=~=^*.",
+     "..*~~-~~*..",
+     ".*^=~-~=^*.",
+     "..*^*-*^*..",
+     "...*.-.*..."],
 ]
-WILD_SUNFLOWER = [
-    put(stalk(10, [12, 16, 20]), 3, 4, SMALL_HEAD),
-    put(put(stalk(12, [14, 19]), 4, 6, SMALL_HEAD), 2, 13, [".&&..", "&&&-.", ".&..-"]),
-]
+
+
+def wild_sunflower(k):
+    """The two looks of the wild sunflower, their heads turned `k` sixteenths of a circle to the right."""
+    head, aside = turned(k, SMALL_HEADS)
+    aside = min(0, aside + 1)
+    return [
+        put(stalk(10, [12, 16, 20]), 2 + aside, 4, head),
+        put(put(stalk(12, [14, 19]), 3 + aside, 6, head), 2, 13, [".&&..", "&&&-.", ".&..-"]),
+    ]
+
+
 WILD_PUMPKIN = [
     put(grid("................",
              "..33........33..",
@@ -313,15 +481,18 @@ def save(img, bundle, kind, name):
 
 
 def main():
-    for frames in (PUMPKIN, SUNFLOWER, WILD_PUMPKIN, WILD_SUNFLOWER):
+    # A sunflower's head turns after the sun (Plants `looks: sun`): all its frames for each of the ways round.
+    sunflowers = [rows for k in range(VIEWS) for rows in sunflower(k)]
+    wild_sunflowers = [rows for k in range(VIEWS) for rows in wild_sunflower(k)]
+    for frames in (PUMPKIN, sunflowers, WILD_PUMPKIN, wild_sunflowers):
         for rows in frames:
             assert len(rows) == 24
             for row in rows:
                 assert len(row) == 16, row
     art.sprite("pumpkin", PUMPKIN, "pumpkin", 2)
-    art.sprite("sunflower", SUNFLOWER, "sunflower", 2)
+    art.sprite("sunflower", sunflowers, "sunflower", 2)
     art.sprite("wild_pumpkin", WILD_PUMPKIN, "pumpkin", 2)
-    art.sprite("wild_sunflower", WILD_SUNFLOWER, "sunflower", 2)
+    art.sprite("wild_sunflower", wild_sunflowers, "sunflower", 2)
     save(pumpkin_model(), "pumpkin", "models", "pumpkin")
     save(baked_model(), "pumpkin", "models", "baked_pumpkin")
     save(seeds_model((222, 206, 160, 255), (246, 238, 206, 255)), "pumpkin", "models", "pumpkin_seeds")

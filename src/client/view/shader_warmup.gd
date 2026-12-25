@@ -41,6 +41,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlayerView := preload("res://src/client/view/player.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Effects := preload("res://src/client/view/effects.gd")
+const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
@@ -300,13 +301,15 @@ func _add_chunk_kinds(kinds: Dictionary) -> void:
 ## (9 ms a program on a phone, 2026-12-23). A boat or a fish trap has it on the things' layer: built ahead where one
 ## is around, else at its first drawing.
 ## The fog over the edge as EdgeHaze draws it: on the layer of the unlit, with no shadow. On a lit one, casting, it
-## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24).
+## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24). So the shade on
+## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of.
 func _add_faces(kinds: Dictionary) -> void:
 	var faces := [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
 		[game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_GROUND],
 		[WindowGlow.shared_material(), PixelView.LAYER_THINGS]]
 	if game.chunks != null and game.chunks.haze_material() != null:
 		faces.append([game.chunks.haze_material(), PixelView.LAYER_UNLIT])
+	var drawn: Array[MeshInstance3D] = []
 	for m: Array in faces:
 		var face := MeshInstance3D.new()
 		face.mesh = face_mesh()
@@ -314,6 +317,9 @@ func _add_faces(kinds: Dictionary) -> void:
 		face.layers = m[1]
 		if m[1] == PixelView.LAYER_UNLIT:
 			face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		drawn.append(face)
+	drawn.append(FloorShadeMesh.sample())
+	for face in drawn:
 		var key := _key(face)
 		if not kinds.has(key):
 			kinds[key] = face
