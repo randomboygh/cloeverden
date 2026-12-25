@@ -1,0 +1,16 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/shears/bundle.yaml
+"[tools.shears.bundle]": "Ножницы"
+
+# content/tools/shears/data/items.yaml
+"[tools.items.bronze_shears]": "Бронзовые ножницы"
+"[tools.items.shears.about]": "Ими стригут ручную овцу или зайца, когда шерсть отросла: вдвое больше шерсти, чем ножом, и быстрее."
+"[tools.items.iron_shears]": "Железные ножницы"
+"[tools.items.steel_shears]": "Стальные ножницы"
+
+# content/tools/shears/data/recipes.yaml
+"[tools.recipes.bronze_shears]": "Бронзовые ножницы"
+"[tools.recipes.iron_shears]": "Железные ножницы"
+"[tools.recipes.steel_shears]": "Стальные ножницы"

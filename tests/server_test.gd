@@ -591,6 +591,7 @@ func _run_game_joins() -> void:
 		_check(await _until(flies), "and flies into the sea from there")
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
+		await _run_thought()
 		await _run_dark(aside)
 		await _run_hidden()
 		# A leap across the land is refused: the server's body walks instead, and the
@@ -634,6 +635,16 @@ func _run_game_joins() -> void:
 		await _greeted()
 		await _told_in_full()
 		await _reload_reaches(main)
+
+
+## The walk by itself of Боря's game looks for its way (Gestures.THINK): on the game's screen a cloud comes over him and goes,
+## and his body makes no gesture.
+func _run_thought() -> void:
+	var his = main.others.people[2].figure
+	var asked = borya.socket.net.request(Protocol.GESTURE, ["think"])
+	_check(await _until(func() -> bool: return asked.done and his.thinking() and his.thought.visible) and asked.value == true and his.gesture == "",
+		"another player's walk looks for its way: a thought over him (%s)" % [asked.value])
+	_check(await _until(func() -> bool: return not his.thinking() and not his.thought.visible), "gone once it was thought over")
 
 
 ## A night with no moon (Sight): Боря, who stood at `aside`, is not shown far off; near he is a shape with no name, whom a tap
@@ -1294,7 +1305,7 @@ func _copied(dir: String) -> void:
 func _own_world(dir: String) -> void:
 	var own := dir + "-own"
 	_copy_dir(dir, own)
-	# The server of before protocol 31 kept them by this device's key, not by the code this game joined it with above.
+	# The server of before protocol 32 kept them by this device's key, not by the code this game joined it with above.
 	var before := Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))
 	var me: String = PlayerCode.names()[0]
 	DirAccess.remove_absolute(own + "/" + ServerStore.player_file(me))

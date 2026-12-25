@@ -28,6 +28,8 @@ SPEC = {
     'bird_cherry': ('черёмуха', 'lobed', 0.75, 1.10, 0.62, 'blades', ('#4c8540', '#538c44', '#477d3c'), 'grey_bark', False),
     'pear':        ('груша', 'egg', 0.80, 1.60, 0.70, 'round', ('#3f7a3a', '#46823c', '#3a7236'), 'grey_bark', False),
     'plum':        ('слива', 'lobed', 0.62, 1.20, 0.55, 'round', ('#4a7d42', '#52853f', '#45763d'), 'plum_bark', False),
+    'hevea':       ('гевея', 'egg', 0.78, 2.60, 0.62, 'blades', ('#5b8f3c', '#659a3e', '#548638'), 'grey_bark', False),
+    'mahogany':    ('красное дерево', 'hemi', 1.10, 3.00, 1.05, 'round', ('#38702c', '#407a30', '#336a30'), 'cherry_bark', False),
     'rowan':       ('рябина', 'lobed', 0.55, 1.55, 0.52, 'blades', ('#5c8f3c', '#649644', '#56893a'), 'rowan_bark', False),
     'willow':      ('ива', 'weeping', 0.92, 1.45, 0.80, 'blades', ('#4e8a3e', '#56903f', '#48823a'), 'willow_bark', False),
     'deadwood':    ('сухое дерево', 'lobed', 0.75, 1.20, 0.71, None, ('#6b6a55',), 'deadwood_bark', True),

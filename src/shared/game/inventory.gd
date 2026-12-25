@@ -90,10 +90,10 @@ var heavy := true
 var endless := false
 ## Game days of spoiling not yet put on the food (see spoil).
 var _spoil_carry := 0.0
-## Whether this is a store things ferment in (a fermenting barrel, Items `brews`): what
-## has Items.ferments in it does not spoil but goes on to its Items.ferments_to, its slot's
-## age counting the way there (ferment); out of it the same age counts as spoiling.
-var brews := false
+## The store item things ferment in when this is what it holds (a fermenting barrel, a cheese press: Items `brews`),
+## "" for any other: what ferments in it (Items.ferments_at) does not spoil but goes on to its Items.ferments_to,
+## its slot's age counting the way there (ferment); out of it the same age counts as spoiling.
+var brews := ""
 ## Game days of fermenting not yet put on what ferments (see ferment), and the slots
 ## that turned in the last of it (they start fresh: spoil passes them over once).
 var _brew_carry := 0.0
@@ -104,15 +104,18 @@ var _turned := {}
 ## into what the work makes, a stack like any other. A work is a dictionary:
 ##   days    the game days it takes in all
 ##   recipe  the id of its recipe, times: how many times it is made
-##   gives   what comes of it, [item id, how many each time, the chance of it] each, what the recipe makes first
+##   gives   what comes of it, [item id, how many each time, the chance of it] each, what the recipe makes first, a vessel
+##           with the water it lacks to be full as a fourth
 ##   with    what went in beside what lies in the slot, [id, count, worn, quality] stacks
 ##   was     the wear or the age what lies in the slot had, which it gets back taken out
 ##   q, text the quality and the slot text (its dye, its maker: Marks) of what it makes
 ##   by      the number of the player who laid it in
 ## One of an older save has its days alone: its slot holds what it makes already.
 var works := {}
-## Game days of work not yet put on the works (see work).
+## Game days of work not yet put on the works (see work): they go on once these are a WORK_PARTS-th of the quickest
+## one's time, or SPOIL_STEP.
 var _work_carry := 0.0
+const WORK_PARTS := 50.0
 ## The works done whose makers have not had their points yet, [player's number, recipe id, times] each
 ## (StationLoads.reward), and what came of them that found no slot free, stacks (take_spilt).
 var finished := []
@@ -237,9 +240,9 @@ const WEAR_SLOTS := ["head", "body", "legs", "feet", "back", "neck", "wrists", "
 ## Puts on what lies in slot `i` (an item with Items.wear_on): one of it leaves the bag
 ## for its body slot, and what was worn there comes off into slot `i` when that is left
 ## empty, else into a free slot (a bag on the back with what its slots held packed into
-## it). A bag put on brings back what it was taken off with. Returns "" or why not
-## ("empty", "not_worn", "inside": a bag from its own slots, "full": no slot for what
-## comes off).
+## it). A bag put on brings back what it was taken off with. Returns "" or why not, with
+## everything where it was ("empty", "not_worn", "inside": a bag from its own slots,
+## "full": no slot for what comes off).
 func wear(i: int) -> String:
 	var s = slots[i] if i >= 0 and i < slots.size() else null
 	if s == null:
@@ -250,13 +253,12 @@ func wear(i: int) -> String:
 	if on == "back" and i >= base:
 		# The bag's own slots go into it when it comes off.
 		return "inside"
-	if gear.has(on) and s[1] > 1 and slots.slice(0, base).find(null) < 0:
-		return "full"
-	var one := stack(s[0], 1, 0, contents(i), quality(s), text_of(s))
 	slots[i] = stack(s[0], s[1] - 1, _worn(s), null, quality(s), text_of(s)) if s[1] > 1 else null
-	if gear.has(on):
-		take_off(on, i)
-	put_on(one)
+	if gear.has(on) and take_off(on, i) != "":
+		# What is worn stays on, so this one goes back: it would be in neither place.
+		slots[i] = s
+		return "full"
+	put_on(stack(s[0], 1, 0, held(s), quality(s), text_of(s)))
 	return ""
 
 
@@ -277,16 +279,17 @@ func put_on(s: Array) -> bool:
 	return true
 
 
-## Takes off what is worn in body slot `on` into slot `at` of the bag when it is one of
-## the slots the character always has and empty, else into the first free one of them;
-## a bag on the back with what its slots hold packed into it. Returns "" or why not
-## ("none", "full": no free slot).
+## Takes off what is worn in body slot `on` into slot `at` of the bag when that is empty,
+## else into the first free one, those of a bag on the back too; the bag on the back itself,
+## with what its slots hold packed into it, only into one of the slots the character always
+## has, as its own go with it. Returns "" or why not ("none", "full": no free slot).
 func take_off(on: String, at := -1) -> String:
 	var id: String = gear.get(on, "")
 	if id == "":
 		return "none"
-	if at < 0 or at >= base or slots[at] != null:
-		at = slots.slice(0, base).find(null)
+	var room := base if on == "back" else slots.size()
+	if at < 0 or at >= room or slots[at] != null:
+		at = slots.slice(0, room).find(null)
 	if at < 0:
 		return "full"
 	var packed: Variant = _pack_back() if on == "back" else null
@@ -1043,7 +1046,7 @@ static func cellar_rate(depth: int) -> float:
 ## turns into its Items.rots_to (or is gone). What a chest in the bag holds keeps. True
 ## when anything was told (changed).
 func spoil(days: float, rate := 1.0) -> bool:
-	var turned := ferment(days) if brews else false
+	var turned := ferment(days) if brews != "" else false
 	_spoil_carry += days * rate
 	if _spoil_carry < SPOIL_STEP:
 		_turned.clear()
@@ -1054,7 +1057,7 @@ func spoil(days: float, rate := 1.0) -> bool:
 	var rotten := []
 	for i in slots.size():
 		var s = slots[i]
-		if s == null or held(s) != null or (brews and Items.ferments(s[0]) > 0.0) or _turned.has(i) or works.has(i):
+		if s == null or held(s) != null or (brews != "" and Items.ferments_at(brews, s[0]) > 0.0) or _turned.has(i) or works.has(i):
 			continue
 		var lasts := Items.spoils(s[0])
 		if lasts <= 0.0:
@@ -1082,7 +1085,7 @@ func spoil(days: float, rate := 1.0) -> bool:
 
 
 ## Lets `days` of game time go by on what ferments in this store (brews), at the same pace
-## whatever the season: each slot of an item with Items.ferments ages by its share of those
+## whatever the season: each slot of an item that does so here (Items.ferments_at) ages by its share of those
 ## days, and one at the end turns, as many of it and of its quality, into its
 ## Items.ferments_to, fresh (a wort into kvass; cider left on into vinegar). True when
 ## anything was told (changed).
@@ -1098,7 +1101,7 @@ func ferment(days: float) -> bool:
 		var s = slots[i]
 		if s == null or held(s) != null or works.has(i):
 			continue
-		var takes := Items.ferments(s[0])
+		var takes := Items.ferments_at(brews, s[0])
 		if takes <= 0.0:
 			continue
 		var was := _worn(s)
@@ -1121,8 +1124,8 @@ func ferment(days: float) -> bool:
 func brewing(i: int) -> float:
 	if works.has(i) and slots[i] != null:
 		return clampf(float(_worn(slots[i])) / ROTTEN, 0.0, 1.0)
-	var s = slots[i] if brews and i >= 0 and i < slots.size() else null
-	if s == null or Items.ferments(s[0]) <= 0.0:
+	var s = slots[i] if brews != "" and i >= 0 and i < slots.size() else null
+	if s == null or Items.ferments_at(brews, s[0]) <= 0.0:
 		return -1.0
 	return clampf(float(_worn(s)) / ROTTEN, 0.0, 1.0)
 
@@ -1207,7 +1210,10 @@ func work(days: float) -> bool:
 	if works.is_empty():
 		return false
 	_work_carry += days
-	if _work_carry < SPOIL_STEP:
+	var least := SPOIL_STEP
+	for w: Dictionary in works.values():
+		least = minf(least, float(w.days) / WORK_PARTS)
+	if _work_carry < least:
 		return false
 	var step := _work_carry
 	_work_carry = 0.0
@@ -1250,19 +1256,22 @@ func _done(i: int) -> void:
 			times = range(times).reduce(func(n: int, _k: int) -> int: return n + int(Dice.unit() < float(g[2])), 0)
 		got[g[0]] = int(got.get(g[0], 0)) + int(g[1]) * times
 	slots[i] = null
+	# A vessel comes with the water it was left (StationLoads._gives).
+	var worn: int = gives[0][3] if gives[0].size() > 3 else 0
 	for id: String in got:
 		var text: String = w.get("text", "") if id == gives[0][0] else ""
 		# Better than the best of materials only the thing itself comes out of a master's hand (Mastery).
 		var q := int(w.q) if id == gives[0][0] else mini(int(w.q), Quality.MAX)
+		var less := worn if id == gives[0][0] else 0
 		var n: int = got[id]
 		if slots[i] == null and id == gives[0][0]:
 			var k := mini(n, Items.stack_size(id))
-			slots[i] = stack(id, k, 0, null, q, text)
+			slots[i] = stack(id, k, less, null, q, text)
 			n -= k
 		if n > 0:
-			var left := n - add(id, n, 0, null, q, text)
+			var left := n - add(id, n, less, null, q, text)
 			if left > 0:
-				_spilt.append(stack(id, left, 0, null, q, text))
+				_spilt.append(stack(id, left, less, null, q, text))
 	if w.get("recipe", "") != "":
 		_owe(int(w.get("by", 0)), w.recipe, int(w.times))
 
@@ -1594,8 +1603,10 @@ static func _work_in(w: Array) -> Dictionary:
 		return {}
 	var gives := []
 	for g: Variant in w[4]:
-		if g is Array and g.size() == 3 and g[0] is String and Items.has(Items.canon(g[0])) and _number(g[1]) and _number(g[2]):
+		if g is Array and g.size() in [3, 4] and g[0] is String and Items.has(Items.canon(g[0])) and g.slice(1).all(_number):
 			gives.append([Items.get_item(Items.canon(g[0])).id, clampi(int(g[1]), 1, 1000), clampf(float(g[2]), 0.0, 1.0)])
+			if g.size() == 4:
+				gives[-1].append(clampi(int(g[3]), 0, ROTTEN))
 	var with := []
 	for t: Variant in w[5]:
 		if t is Array and t.size() == 4 and t[0] is String and Items.has(Items.canon(t[0])) and t.slice(1).all(_number):

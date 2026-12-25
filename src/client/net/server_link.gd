@@ -318,7 +318,7 @@ func _say_hello() -> void:
 
 ## Who the player of this device is to a server, as it says so (Account.key): by the code of their character ("" while
 ## the device has neither a code nor a key to work one out of) and by the codes given up for it (PlayerCode.names); the
-## device's own character by the device's key, as before protocol 31, and by the keys servers gave before protocol 16 too.
+## device's own character by the device's key, as before protocol 32, and by the keys servers gave before protocol 16 too.
 func own_keys() -> Array[String]:
 	var out := PlayerCode.names()
 	if out.is_empty():

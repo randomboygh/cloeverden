@@ -441,7 +441,7 @@ func _test_file_of_saves() -> void:
 	job = take.call(second, "alone")
 	_check(not job.asks() and PlayerCode.known() == newer and pair.call() == phone and PlayerCode._all().aside[0].code == alone,
 		"one who has been on no server goes on as the character of the file, unasked")
-	# A file of a game before protocol 31 has the pair alone; one of a device that entered the code before it had a pair, the code alone.
+	# A file of a game before protocol 32 has the pair alone; one of a device that entered the code before it had a pair, the code alone.
 	DirAccess.remove_absolute(top.path_join("phone/player.code"))
 	job = take.call(pack.call("phone"), "old")
 	_check(PlayerCode.known() == CharacterCode.of_device(PlayerKey.known()) and pair.call() == phone and not PlayerCode.entered(), "a file of before brings the first code")

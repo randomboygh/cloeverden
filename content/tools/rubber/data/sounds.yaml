@@ -1,0 +1,6 @@
+# The thump of a rubber ball kicked or striking a wall or the ground (sounds/ball_kick_1.wav …, tools/make_sounds.gd), in
+# variants; the code asks for it by the name ball_kick (BallView).
+- id: ball_kick
+  title: "[tools.sounds.ball_kick]"
+  variants: 3
+  volume: 0.7

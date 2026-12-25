@@ -41,24 +41,31 @@ static func has_ready(e: Dictionary) -> bool:
 # --- The strip over its slots ---------------------------------------------------------
 
 ## Puts the fire of station `e` on strip `line`: the hours it burns on after the words, and a button that feeds it, or
-## lights it when it is out, with the charge along its foot. What show_strip keeps up, {} for a station with no fire.
-static func fit_strip(game, line: FoldStrip, e: Dictionary) -> Dictionary:
+## lights it when it is out, with the charge along its foot; before it, for one that is put out and lit all the time
+## (Items.quick: a campfire), a button that puts it out, and once it is out takes it away (`away`, called with the
+## button): a burning one never is. What show_strip keeps up, {} for a station with no fire.
+static func fit_strip(game, line: FoldStrip, e: Dictionary, away: Callable) -> Dictionary:
 	if not Placed.is_fire(e):
 		return {}
-	var fire := StationWork.fact("light")
-	line.add_tag(fire)
-	var feed := line.add_button("feed", "", func() -> void:
+	var g := {"fire": StationWork.fact("light"), "feed": null, "bar": Control.new(), "douse": null}
+	line.add_tag(g.fire)
+	if Items.quick(e.item):
+		g.douse = line.add_button("put_out", "", func() -> void:
+			if e.lit:
+				game.net.request(Protocol.PROP_FIRE, [e.cell, false])
+			else:
+				away.call(g.douse))
+	g.feed = line.add_button("feed", "", func() -> void:
 		game.net.request(Protocol.PROP_FIRE, [e.cell, true]))
-	var bar := Control.new()
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bar.draw.connect(_draw_charge.bind(bar, e))
-	feed.add_child(bar)
-	return {"fire": fire, "feed": feed, "bar": bar}
+	g.bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	g.bar.draw.connect(_draw_charge.bind(g.bar, e))
+	g.feed.add_child(g.bar)
+	return g
 
 
-## The strip's parts `g` (fit_strip) as the fire of station `e` is now.
-static func show_strip(game, g: Dictionary, e: Dictionary) -> void:
+## The strip's parts `g` (fit_strip) as the fire of station `e` is now; `armed`: its first button waits for a second tap.
+static func show_strip(game, g: Dictionary, e: Dictionary, armed := false) -> void:
 	if g.is_empty():
 		return
 	StationWork.show_fire(g.fire, game, e, _last(game, e))
@@ -66,6 +73,13 @@ static func show_strip(game, g: Dictionary, e: Dictionary) -> void:
 	var most: float = item.fuel_max
 	var room: bool = most - float(e.get("fuel", 0.0)) >= Placed.FUEL_ROOM
 	var has: bool = Items.fuel_in(game.workshop.stock(), e.item) != ""
+	if g.douse != null:
+		var hearth := Placed.is_hearth(e)
+		# The start's own campfire is everyone's: lit and fed by all, put out or taken away by nobody.
+		g.douse.disabled = game.land != null and game.land.everyones(e)
+		g.douse.icon = UiStyle.centred(UiStyle.icon("put_out" if e.lit else "take" if hearth else "trash"))
+		g.douse.tooltip_text = Lang.t("[put_out_the_fire]") if e.lit else Lang.t("[press_again_to_take_it_away]") if armed \
+			else Lang.f("[take_into_the_bag_n2]", [Lang.t(Items.title(e.item))]) if hearth else Lang.t("[take_the_campfire_apart]")
 	g.feed.visible = most > 0.0 or not e.lit
 	g.feed.disabled = e.lit and not room or not has
 	g.feed.icon = UiStyle.centred(UiStyle.icon("feed" if e.lit else "light"))
@@ -111,7 +125,7 @@ static func work_groups(game, e: Dictionary, i: int) -> Array:
 	var w: Dictionary = e.items.works[i]
 	var there := is_station(e)
 	var pace: float = game.placed.blown(e) if there else 1.0
-	var wait := [[UiStyle.icon("clock"), StationWork.hours(e.items.work_left(i) / pace), false, "[game_hours_till_ready]"]]
+	var wait := [[UiStyle.icon("clock"), StationWork.wait(game, e.item, e.items.work_left(i) / pace), false, StationWork.wait_tip(e.item)]]
 	if there and Placed.is_fire(e) and not e.lit:
 		wait.append([UiStyle.icon("light"), Lang.t("[fire_is_out]"), true, "[the_batch_waits_for_the_fire]"])
 	var groups := [["[ready_in]", wait]]
@@ -129,8 +143,12 @@ static func show_others(game, row: HBoxContainer, e: Dictionary, i: int) -> void
 	var now: String = e.items.works[i].get("recipe", "")
 	var shown := {}
 	if now != "" and is_station(e):
-		for r: Dictionary in StationLoads.made_of(game.workshop, e, e.items.slots[i][0]):
-			if not shown.has(r.makes) or r.id == now:
+		# In the order of the data files, each the recipe of it that comes first now (a stew of the roots there are).
+		var id: String = e.items.slots[i][0]
+		for r: Dictionary in StationLoads.made_of(game.workshop, e, id):
+			shown[r.makes] = {}
+		for r: Dictionary in StationLoads.picks(game.workshop, e, id):
+			if shown[r.makes].is_empty() or r.id == now:
 				shown[r.makes] = r
 	row.visible = shown.size() > 1
 	for b in row.get_children():
@@ -173,24 +191,37 @@ static func hint(e: Dictionary) -> String:
 	return "[lay_in_what_is_bright_fire]" if e.lit else "[the_station_is_cold]"
 
 
-## What stack `s` of the bag would become in station `e`, for the facts of the chosen thing: how many of what, in how
-## many hours, and what goes in besides, red where it is short; [] for what nothing is made of there.
+## What stack `s` of the bag would become in station `e`, for the facts of the chosen thing: how many of what (as many as
+## the rest of it at hand allows, StationLoads.fill), in how many hours, and what goes in besides, red where it is short;
+## of fuel how much longer the fire burns; [] for what nothing is made of there.
 static func becomes_groups(game, e: Dictionary, s: Array) -> Array:
 	var shop = game.workshop
 	var made := StationLoads.picks(shop, e, s[0])
+	if StationLoads.is_fuel(shop, e, s[0], made):
+		var piece := Items.fuel_time(s[0])
+		var room: float = Items.get_item(e.item).fuel_max - (float(e.get("fuel", 0.0)) if e.lit else 0.0)
+		var secs := piece * clampi(floori(room / maxf(piece, 0.1)), 1, int(s[1]))
+		return [["[goes_on_the_fire]", [[UiStyle.icon("light"), "+" + Lang.f("[game_h]", [maxi(1, roundi(secs * game.clock.days(1.0) * 24.0))]),
+			false, "[the_fire_burns_on_hours]"]]]]
 	var r: Dictionary = made[0] if not made.is_empty() else StationLoads.beside(shop, e, s[0])
 	if r.is_empty():
 		return []
-	var times := maxi(1, int(s[1]) / Crafting.uses(r, s[0]))
-	var hours := StationWork.hours(StationLoads.days_of(shop, r, mini(times, shop.times_a_slot(r))) / game.placed.blown(e))
-	var makes := [[ItemIcons.of_item(r.makes), "×%d" % (times * int(r.count)), false, Items.title(r.makes)],
-		[UiStyle.icon("clock"), hours, false, "[game_hours_till_ready]"]]
 	var from = shop.stock()
-	var takes := []
+	# What goes in besides: [picture, how many each time, how many there are, name].
+	var others := []
 	for id: String in r.needs:
 		if id != s[0]:
-			var n: int = times * int(r.needs[id])
-			takes.append([ItemIcons.of_item(id), "×%d" % n, from.count(id) < n, Items.title(id)])
+			others.append([ItemIcons.of_item(id), int(r.needs[id]), from.count(id), Items.title(id)])
+	for g: String in r.any:
+		if not s[0] in Items.in_group(g):
+			others.append([ItemIcons.of_group(g, from.bag), int(r.any[g]), Crafting.group_count(r, g, from), Items.group_title(g)])
+	var times := maxi(1, int(s[1]) / Crafting.uses(r, s[0]))
+	for o: Array in others:
+		times = mini(times, maxi(1, o[2] / o[1]))
+	var wait := StationWork.wait(game, e.item, StationLoads.days_of(shop, r, mini(times, shop.times_a_slot(r))) / game.placed.blown(e))
+	var makes := [[ItemIcons.of_item(r.makes), "×%d" % (times * int(r.count)), false, Items.title(r.makes)],
+		[UiStyle.icon("clock"), wait, false, StationWork.wait_tip(e.item)]]
+	var takes := others.map(func(o: Array) -> Array: return [o[0], "×%d" % (times * o[1]), o[2] < times * o[1], o[3]])
 	for kind: String in r.tools:
 		takes.append([ItemIcons.of_tool(kind), "", not Crafting.lacks_tool(r, game.character.inventory) == "", Items.tool_title(kind)])
 	return [["[becomes_here]", makes], ["[takes_besides]", takes]]

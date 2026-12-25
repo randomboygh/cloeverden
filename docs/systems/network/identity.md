@@ -36,7 +36,7 @@ the one of this device, `src/client/ui/code_window.gd` the window ([../ui/screen
   codes against it, so a code becomes a key only through 1 MiB of hashing (`STRETCH`): about 80 bits of work, for one
   character.
 - **The device's first code** is worked out of its key pair (`of_device`: the signature of a fixed text), so the servers
-  that knew the player by the device alone, before protocol 31, meet the same player, and a file of saves of those days
+  that knew the player by the device alone, before protocol 32, meet the same player, and a file of saves of those days
   brings the same code wherever it is taken in.
 - **None of this may ever change**: players hold codes on paper. `character_code_test` keeps a code and a key pair with
   what each must give.
@@ -102,7 +102,7 @@ the roles, the rights, the place on the whitelist.
 | Known by | How the server is sure | Then |
 |---|---|---|
 | a code given up | the chain of `moves`: each code signed that the next one follows it | whoever is in by the old one is put out (`[code_was_changed]`), and it is remembered (`retired`): refused with `WHY_CHANGED` |
-| the device's key pair (games before protocol 31) | the seal: only that device reads the secret | nobody comes in by it any more. Not looked for when the code was `entered` on this device: the device was another character's |
+| the device's key pair (games before protocol 32) | the seal: only that device reads the secret | nobody comes in by it any more. Not looked for when the code was `entered` on this device: the device was another character's |
 | a key servers gave before protocol 16 | the key itself, below | it is nobody's |
 
 - **Several characters of one player** (`_one_of`). A code entered on a new device before the server has met it by the old
@@ -171,7 +171,7 @@ characters of one player. `OwnPlayer.look` finds them by any of `own_keys`, `set
 - Two servers can tell by the public halves that the same character, or the same device, comes to both.
 - Losing the device (a phone lost, the browser's data cleared) with no code written down and no file of saves makes a new
   player everywhere.
-- A code written down before the server was brought to protocol 31 works there only once the old device has come in to it:
+- A code written down before the server was brought to protocol 32 works there only once the old device has come in to it:
   until then the server knows the device alone.
 - Whoever opens a copy of the world's folder in their game takes its own character over, in that copy alone (a world to be
   given away: the queue's item 6).

@@ -49,7 +49,9 @@ timings are noisy on a busy machine, before blaming the code run it alone.
   mesh is one object, beyond the limit neighbouring chunks are lit by different fires.
 
 **Tests.** `tests/unit/mesher_test.gd` (`mesher`, `cap`, `patch`: trees in a forest, taiga and jungle felled
-one by one, a dug cell, a trunk laid and taken away — the glue equals a full rebuild), `tests/unit/contact_shadow_test.gd`
+one by one, a dug cell, a trunk laid and taken away — the glue equals a full rebuild; `closed`: small pieces of ground
+looked at along the view of the eight turns, where no line of sight may get in between two faces and see one's back or
+nothing at all: a new shape of ground gets a case there), `tests/unit/contact_shadow_test.gd`
 (what the faces carry of the contact shadow, by small worlds of heights), `tests/unit/wood_shade_test.gd`
 (the shadow round trunks, stumps, young trees and lying logs: the marks on the tops, read back as the shader reads them,
 against the bark), `tests/unit/view_test.gd` (`edge_haze`: the fog is whole

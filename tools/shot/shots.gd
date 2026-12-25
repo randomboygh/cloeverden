@@ -28,6 +28,16 @@ const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resource
 	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
 	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
 	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
+## Roasts and a stew for the campfire's pictures (`laid`): the raw thing, how many, its recipe ("" for the fire's own pick), the
+## share of its time gone, and what lies in the bag for it.
+const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 5]]],
+	["animals:raw_meat", 4, "animals:meat_stew", 0.7, [["resources:branch", 5], ["plants:turnip", 5], ["plants:carrot", 5], ["tools:waterskin_full", 5], ["tools:pot", 1]]],
+	["animals:perch", 3, "", 1.0, [["resources:branch", 5]]]]
+## A new world where the caves of all five coloured gems lie within a kilometre of the middle.
+const GEM_WORLD := [160866, {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 0, "relief": 1,
+	"climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1,
+	"islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1, "start": 0}]
+
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
 	# The photo mode (PhotoMode): its buttons, the lists of frames, filters and proportions, the
@@ -536,6 +546,12 @@ const SHOTS := {
 	"cave-flooded": {"time": 0.45, "season": 1, "cave_kind": "flooded_cave", "cave_mark": "water", "hands": {"tool": "tools:torch", "facing": "s", "stay": true}},
 	"cave-deep": {"time": 0.45, "season": 1, "cave_kind": "deep_cave", "cave_mark": "deepstone", "hands": {"tool": "tools:torch", "facing": "s", "stay": true}},
 	"cave-lava": {"time": 0.45, "season": 1, "cave_kind": "lava_cave", "cave_mark": "lava"},
+	# The caves of the coloured gems, their druses glowing.
+	"cave-turquoise": {"time": 0.45, "season": 1, "cave_kind": "turquoise_cave", "cave_mark": "turquoise", "world": GEM_WORLD},
+	"cave-emerald": {"time": 0.45, "season": 1, "cave_kind": "emerald_cave", "cave_mark": "emerald", "world": GEM_WORLD},
+	"cave-amethyst": {"time": 0.45, "season": 1, "cave_kind": "amethyst_cave", "cave_mark": "amethyst", "world": GEM_WORLD},
+	"cave-topaz": {"time": 0.45, "season": 1, "cave_kind": "topaz_cave", "cave_mark": "topaz", "world": GEM_WORLD},
+	"cave-ruby": {"time": 0.45, "season": 1, "cave_kind": "ruby_cave", "cave_mark": "ruby", "world": GEM_WORLD},
 	"underground-winter": {"time": 0.45, "season": 3, "rain": true, "underground": true},
 	# The deepest cave floor near the spawn of a world with many caves (world_caves 2 in
 	# settings.cfg) in the view in layers, dense, early, from the head.
@@ -2719,6 +2735,10 @@ const SHOTS := {
 	# Logs and branches lying on the ground, as a felled tree leaves them.
 	# Fruit fallen off a felled apple and cherry, beside an acorn and a branch for their size.
 	"fruit-drops": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "zoom": 3.0, "drops": ["plants:apple", "plants:cherry", "plants:acorn", "plants:apple", "plants:cherry", "resources:branch", "plants:cherry"]},
+	# The gems and what is made of them, lying on the ground.
+	"gem-drops": {"time": 0.42, "season": 1, "clearing": true, "hide": ["chunks: grass"], "zoom": 3.0,
+		"drops": ["resources:turquoise", "resources:emerald", "resources:amethyst", "resources:topaz", "resources:ruby", "resources:crystal",
+			"tools:turquoise_beads", "tools:emerald_ring", "tools:amethyst_pendant", "tools:topaz_bracelet", "tools:ruby_diadem", "tools:crystal_pendant"]},
 	"logs": {"time": 0.42, "season": 1, "clearing": true, "drops": ["resources:log", "resources:log", "resources:branch", "resources:log", "resources:branch", "resources:log"]},
 	# A copper pickaxe at its strike, and copper tools lying on the ground.
 	"hands-copper": {"time": 0.42, "season": 1, "hands": {"tool": "tools:copper_pickaxe", "facing": "e", "work": "chop", "strike": true},
@@ -2904,6 +2924,30 @@ const SHOTS := {
 		"put": [["tools:drying_rack", [-2.0, -3.0]], ["tools:chest", [3.0, -1.0]]],
 		"laid": {"at": "tools:drying_rack", "lay": [["animals:hide", 4, "", 0.6, [["animals:fat", 4]]], ["animals:raw_meat", 6, "", 0.2]],
 			"bag": [["animals:hide", 3], ["animals:fat", 2], ["animals:raw_meat", 3], ["plants:apple", 6], ["resources:stone", 4]], "choose": 0}},
+	# What is laid on a campfire and into a fireplace (decision 279): the window with roasts and a stew of the campfire, the
+	# fireplace's five slots; then the food as it is seen on the fire itself, by day and by night, from the back too, and in
+	# the hearth.
+	"laid-campfire": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD,
+			"bag": [["animals:raw_meat", 7], ["animals:perch", 3], ["plants:turnip", 2], ["plants:carrot", 3], ["tools:waterskin_full", 1], ["tools:pot", 1],
+				["resources:branch", 12], ["plants:mushroom", 5]], "choose": 1}},
+	"laid-fireplace": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["tools:fireplace", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "laid": {"at": "tools:fireplace", "lay": CAMPFIRE_FOOD,
+			"bag": [["animals:raw_meat", 7], ["resources:branch", 12]], "choose": 1}},
+	"craft-campfire": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [-2.0, -3.0], {"fuel": 1300.0}], ["tools:chest", [3.0, -1.0]]], "batch": ["core:campfire", "animals:roasted_meat"]},
+	"food-campfire": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-campfire-night": {"time": 0.93, "season": 1, "weather": "clear", "moon": 0.3, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-campfire-back": {"time": 0.42, "season": 1, "weather": "clear", "turn": 4, "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["core:campfire", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "core:campfire", "lay": CAMPFIRE_FOOD, "closed": true}},
+	"food-fireplace": {"time": 0.42, "season": 1, "weather": "clear", "find": "meadow", "hide": ["chunks: grass"], "skills": {"craft": 4, "cook": 3},
+		"put": [["tools:fireplace", [3.0, -6.0], {"fuel": 1300.0}]], "clear_trees": [-14, -14, 14, 14],
+		"laid": {"at": "tools:fireplace", "lay": CAMPFIRE_FOOD, "closed": true}},
 	# Laying things into a store by its recipes (decision 230, backlog 2с item 2): the craft tab at the fermenting
 	# barrel with «apple juice → barrel» chosen, and the barrel opened after juice and kvass wort were laid in.
 	"craft-put-barrel": {"time": 0.42, "season": 1, "touch": true, "craft": true, "barrel": true, "recipe": "plants:put_apple_juice"},
@@ -3668,6 +3712,11 @@ const SHOTS := {
 	"ground-show-cave-3": {"time": 0.42, "season": 1, "at": [-97, -65], "y": 23},
 	"ground-show-cave-4": {"time": 0.42, "season": 1, "at": [-81, -65], "y": 23},
 	"ground-show-cave-5": {"time": 0.42, "season": 1, "at": [-65, -65], "y": 23},
+	"ground-show-cave-6": {"time": 0.42, "season": 1, "at": [-49, -83], "y": 23},
+	"ground-show-cave-7": {"time": 0.42, "season": 1, "at": [-33, -83], "y": 23},
+	"ground-show-cave-8": {"time": 0.42, "season": 1, "at": [-17, -83], "y": 23},
+	"ground-show-cave-9": {"time": 0.42, "season": 1, "at": [-49, -65], "y": 23},
+	"ground-show-cave-10": {"time": 0.42, "season": 1, "at": [-33, -65], "y": 23},
 	"ground-show-volcano": {"time": 0.42, "season": 1, "at": [205, 82]},
 	"ground-show-oasis": {"time": 0.42, "season": 1, "at": [105, 122]},
 	"ground-show-curios": {"time": 0.42, "season": 1, "at": [120, -34]},
@@ -4095,7 +4144,7 @@ static func young(name: String) -> Dictionary:
 
 
 ## The bushes' row (bushes): every bush (tools/art/trees/src/p3d_bush.py KEYS and the banana).
-const BUSH_ROW := ["raspberry", "currant", "rosehip", "viburnum", "blueberry", "shrub", "juniper", "banana"]
+const BUSH_ROW := ["raspberry", "currant", "rosehip", "viburnum", "blueberry", "shrub", "juniper", "banana", "cocoa"]
 
 
 ## A shot of every bush (BUSH_ROW) in a row west to east on bare ground, the grass and the fluff hidden, no

@@ -1331,17 +1331,17 @@ func _show_details(near: Dictionary) -> void:
 		(Lang.f("[without_the_skill_s]", [roundi(r.time)]) if roundi(secs) < roundi(r.time) else "")]]
 	if Crafting.puts(r):
 		# Laid into a store at once (Workshop.put_in); what ferments there says what it turns into and when.
-		var into := Items.ferments_to(r.makes) if Items.get_item(r.at).get("brews", false) else ""
+		var into := Items.ferments_to(r.makes) if Items.ferments_at(r.at, r.makes) > 0.0 else ""
 		time = [[UiStyle.icon("clock"), "0", false, tr("[laid_in_at_once]")]]
 		if into != "":
-			# Called by what it turns into (Crafting.shows): the game days it takes in the barrel.
+			# Called by what it turns into (Crafting.shows): the game days it takes in the barrel or the press.
 			var days := maxi(1, roundi(Items.ferments(r.makes)))
 			time = [[UiStyle.icon("clock"), Lang.f("[game_d]", [days]), false,
 				Lang.f("[turns_into_s_in_d_days]", [Lang.t(Items.title(r.makes)), days, Lang.t(Items.title(into))])]]
 	elif game.workshop.works_alone(r):
 		# Left at a station that works by itself: game hours, and the character is free meanwhile.
-		time = [[UiStyle.icon("clock"), Lang.f("[game_h]", [maxi(1, ceili(game.workshop.left_days(r, {}, 1) * 24.0))]), false,
-			tr("[makes_itself_hint]")]]
+		time = [[UiStyle.icon("clock"), StationWork.wait(game, r.at, game.workshop.left_days(r, {}, 1)), false,
+			tr("[cooks_itself_hint]" if Items.quick(r.at) else "[makes_itself_hint]")]]
 	var also := []
 	for e: Dictionary in r.also:
 		var share := roundi(e.chance * 100.0)
@@ -1430,10 +1430,14 @@ func _show_batch(r: Dictionary, times: int) -> Array:
 	var n := mini(times, stack) if times > 0 else stack
 	_batch.text = "×%d" % (n * int(r.count))
 	_batch.disabled = shop.why_not(r) != ""
-	var hours := maxi(1, ceili(shop.left_days(r, {}, n) * 24.0))
+	var days: float = shop.left_days(r, {}, n)
+	var wait := StationWork.wait(game, r.at, days)
 	var burns: bool = Items.get_item(r.at).fire
-	_batch.tooltip_text = Lang.f("[leave_a_batch]" if burns else "[fill_a_slot]", [hours])
-	return [[UiStyle.icon("clock"), Lang.f("[game_h]", [hours]), false, Lang.t("[a_batch_makes_itself]" if burns else "[makes_itself_hint]")]]
+	if Items.quick(r.at):
+		_batch.tooltip_text = Lang.f("[lay_a_slot_on_the_fire]", [wait])
+		return [[UiStyle.icon("clock"), wait, false, Lang.t("[cooks_itself_hint]")]]
+	_batch.tooltip_text = Lang.f("[leave_a_batch]" if burns else "[fill_a_slot]", [maxi(1, ceili(days * 24.0))])
+	return [[UiStyle.icon("clock"), wait, false, Lang.t("[a_batch_makes_itself]" if burns else "[makes_itself_hint]")]]
 
 
 ## How many times recipe `r` can be made from what bag `inv` holds (its materials), MOST

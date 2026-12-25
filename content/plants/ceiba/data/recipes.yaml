@@ -1,0 +1,8 @@
+# Recipes of the "Jungle trees" bundle: a ceiba's pod opened by hand for the fluff in it. The recipe fields are in
+# docs/DATA_MODEL.md.
+- id: kapok
+  title: "[plants.recipes.kapok]"
+  makes: kapok
+  count: 3
+  needs: {ceiba_pod: 1}
+  time: 2

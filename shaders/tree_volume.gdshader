@@ -122,16 +122,17 @@ global uniform float night_glow;
 // how many; and a drawing's size (w, h) and anchor (x, y; an odd drawing is mirrored: its anchor's x is w - 1 - x).
 uniform vec4 bunch_cells[2];
 uniform vec4 bunch_sizes[2];
-// A bark map (TreeVolumes.bark): its cell in `codes` (x, y, its columns round a tube, its rows along it).
-uniform vec4 bark_cells[32];
-// How much grows on a species' bark, by its bark map's index (trees.yaml's `bark_marks`, 0..1): moss up from its foot,
-// lichens, drops of resin, hollows (bark_life).
-uniform vec4 bark_marks[32];
+// A bark map (TreeVolumes.bark; the bushes' from BUSH_BARKS on): its cell in `codes` (x, y, its columns round a tube,
+// its rows along it).
+uniform vec4 bark_cells[48];
+// How much grows on a species' bark, by its bark map's index (trees.yaml's `bark_marks`, 0..1; a bush's none): moss up
+// from its foot, lichens, drops of resin, hollows (bark_life).
+uniform vec4 bark_marks[48];
 // A broadleaf species' crown lumps' normal maps (by its bark map's index; export_p3d.lump_maps): where the first is
 // in `codes` (x, y), how many a row (0: none, the oak's rule) and how many; and its lumps' heights over their middles
 // and under them as parts of their radii (the maps are by the way from the middle in a lump's own frame).
-uniform vec4 map_cells[32];
-uniform vec2 map_heights[32];
+uniform vec4 map_cells[48];
+uniform vec2 map_heights[48];
 // Trees shaken, falling (TreeHits, as leaves.gdshader's shakes): a falling tree's foot (xz; y its pivot: the foot + its stump's
 // cut) and its turn, the way it falls (xz), the seconds since it began and its fade (0..1, once it lies).
 uniform vec4 shakes[8];
@@ -163,6 +164,8 @@ const float FALLING = 128.0;
 // of its own height), its high ones in COLOR.b over the bark map x TURN_HIGH (TreeVolumes.TURN_HIGH, BARKS).
 const float TURNS = 64.0;
 const float TURN_HIGH = 32.0;
+// Where the bushes' bark maps begin, behind the most a species has room for (TreeVolumes.BARKS).
+const float BUSH_BARKS = 32.0;
 // The fall (TreeHits.fall_at: keep the two alike): faster and faster to FALL_ANGLE in FALL_TIME,
 // a bounce of FALL_BOUNCE in BOUNCE_TIME; crown and wood together.
 const float FALL_TIME = 1.0;
@@ -533,10 +536,10 @@ void vertex() {
 	// The tree's turn's low 3 bits and the step of its own height (TreeVolumes.build: COLOR's alpha, them + 8 x the
 	// step, Growth.own_scale; its top bit left to other marks): its corners stand `own` times as far from its foot, so
 	// what CUSTOM keeps in the look's own sizes (heights, radii, a frond's scale) grows with them; a leaf keeps its
-	// pixels. COLOR's blue: its bark map, + TURN_HIGH x the turn's high bits.
+	// pixels. COLOR's blue: its bark map (a bush's counted from BUSH_BARKS), + TURN_HIGH x the turn's high bits.
 	float word = round(COLOR.a * 255.0);
 	float blue = round(COLOR.b * 255.0);
-	float bark_map = mod(blue, TURN_HIGH);
+	float bark_map = mod(blue, TURN_HIGH) + (bush ? BUSH_BARKS : 0.0);
 	float own = 1.0 - OWN_SPREAD + floor(mod(word, 128.0) / 8.0) * (2.0 * OWN_SPREAD / OWN_STEPS);
 	float high = cu.w * own;
 	// The drawing and what the tree does over the year (TreeVolumes: COLOR.g, the drawing + 16 x the year).

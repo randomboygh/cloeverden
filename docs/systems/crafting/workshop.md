@@ -23,7 +23,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   is full». A thing made into a chest counts as had (`Knowledge.had`), so its recipes open though it never lay in the
   bag. At a death nothing goes into the chests (`_on_dying`). What is gathered, felled or hunted still falls at the feet.
 - Stations that work by themselves (item field `alone` with `storage`: the kiln, the forge, the bloomery, the drying
-  rack, the smokehouse, the compost bin; decisions of 2026-12-19, «пассивные станки», and 273): `Workshop.start` of a
+  rack, the smokehouse, the compost bin, the campfire and the fireplace; decisions of 2026-12-19, «пассивные станки», 273
+  and 279): `Workshop.start` of a
   recipe made at one (`works_alone`) calls `leave` instead of queueing: its materials are laid into the slots of the
   station near with the most free ones, one at work first (`alone_station`), and turn there into what it makes. How it
   is laid in, how long it takes, when the points come and what the window shows: [station-loads.md](station-loads.md).
@@ -37,7 +38,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   still finish in the queue, standing by the station.
 - Recipes that lay a thing into a store (decision 230, backlog 2с item 2, «положить в станок»): made from the data
   by `Crafting.put_ins` (no file holds them), one for each thing that ferments (`ferments_to`) at a store that
-  `brews` (the fermenting barrel), for a fish trap's `fish_bait`, a crayfish trap's `night_bait`, a hive's
+  `brews` and takes it (`Items.ferments_at`: the fermenting barrel, for a young cheese the cheese press), for a fish trap's `fish_bait`, a crayfish trap's `night_bait`, a hive's
   `hive_bees` and the bait of the animals a trap catches (their `trap_bait`, else `tame_food`, as
   `ActionsTame.trap_takes` picks them), named `<mod>:put_<item>` (`_in_<store>` for a second store), with `puts`
   true. One at a store that brews is called and drawn as what the thing turns into (`shows`, `Crafting.shows`: «Сидр»
@@ -133,7 +134,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   or the tool comes out whole and unsigned.
 - `src/shared/game/mastery.gd` — mastery of a kind of thing (backlog 2х item 9): the more things of a kind a character has made,
   the better the next ones come out. Only what carries its maker's name counts, in five kinds (`kind_of`): tools that wear,
-  weapons, clothes with bags, ornaments (worn on the neck, the wrists or as an ornament), furniture with musical instruments. Each is a record
+  weapons, clothes with bags, ornaments (worn on the neck, the wrists or as an ornament; what warms there, a scarf, is clothes), furniture with musical instruments. Each is a record
   of `skills` (group `hand`, `content/core/data/skills.yaml`; [character/skills.md](../character/skills.md)) of five levels,
   each a hallmark: copper, bronze, iron, steel, gold. A thing made gives a point and `PER_LEVEL` (0.25) more for each level of
   its recipe, by the share the same recipe made again leaves (`SkillSet.gain_recipe`): `Workshop.learn`, where the work's skill

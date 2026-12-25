@@ -52,7 +52,7 @@ static func make() -> String:
 	return code + _check(code)
 
 
-## The code of the character that servers know by the key pair of a device alone (Seal; games before protocol 31): worked
+## The code of the character that servers know by the key pair of a device alone (Seal; games before protocol 32): worked
 ## out of the pair, so the device's own file of saves gives the same one again wherever it is taken in. The signature of a
 ## fixed text is the same each time (PKCS#1 v1.5), and only the private half makes it.
 static func of_device(pair: CryptoKey) -> String:

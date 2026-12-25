@@ -63,8 +63,8 @@ func _test_kinds_of_ways() -> void:
 		"a block dug back, a thing made and one that turns into another are not the world's")
 	var k := _who(["resources:branch"])
 	var hide := WayWords.hint("animals:hide", k)
-	_check(hide == Lang.f("[way_hunt_s]", [", ".join([_title("creatures", "animals:deer"), _title("creatures", "animals:boar"), _title("creatures", "animals:wolf"), "…"])]),
-		"a hide comes of the hunt, off the beasts whose carcass gives it, the commonest first: %s" % hide)
+	_check(hide == Lang.f("[way_hunt_s]", [", ".join([_title("creatures", "animals:deer"), _title("creatures", "animals:sheep"), _title("creatures", "animals:cow"), "…"])]),
+		"a hide comes of the hunt, off the beasts whose carcass gives it, the commonest first, those of many lands before those of the mountains: %s" % hide)
 	_check(WayWords.hint("plants:carrot", k) == Lang.f("[way_bed_s]", [Lang.t(Items.title("plants:carrot_seeds"))]),
 		"a crop is grown of its seeds: %s" % WayWords.hint("plants:carrot", k))
 	_check(WayWords.hint("animals:pearl", k) == Lang.f("[way_out_of_s]", [Lang.t(Items.title("animals:mussel"))]),

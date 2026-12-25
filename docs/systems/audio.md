@@ -20,11 +20,13 @@ voices, steps, quiet music from notes.
   the screen at once, at full loudness, from the peal's peak (`ThunderShape.peak`); either way it ducks the rain. A felt peal also shakes the camera (`Nature._quake`, `CameraRig.shake`, 1 to 2.5 low-res px over 0.9 s by how near it is; the setting «Screen shake» turns it off).
 - `src/client/audio/steps.gd` — steps by what the feet stand on, a splash, strokes, a jump; on skates on ice a blade's push (`skate`, bundle `tools/skates`) every `SKATE_STRIDE` while the stick pushes, quiet when coasting.
 - `src/client/audio/voices.gd` — the beasts' voices (`calls`) and fright (`alarm`). A species with frames of its cry
-  (`call`) is seen crying (`Creatures.cry`) for as long as the voice lasts (`Sound.lasts`). One up by day (a rooster)
+  (`call`: a rooster, a sheep, a cow, a wolf) is seen crying (`Creatures.cry`) for as long as the voice lasts (`Sound.lasts`), and
+  so calls on the screen only as it stands in peace (not in a state of `BUSY`). One that `crows` (a rooster)
   says its `calls` as an event: about every `CRY_EVERY` 150 s by day, every `DAWN_EVERY` 20 s at
   daybreak, standing, heard from `FAR_REACH` with no mark at the screen's edge; however many of them, no two within
-  `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak). Another (a wolf) calls as often as any beast, but on the screen only as
-  it stands in peace (not in a state of `BUSY`), so that its howl is always seen.
+  `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak). The others call as often as any beast; the voices of a yard's beasts that
+  graze (a bleat, a moo) come no nearer one another than `BLEAT_GAP` 30 s, each kind's by itself.
+- Milking is heard in the bucket: two jets a jug (`milk_jet`) spread over the time it takes (`Controls._did`).
 - A gesture with a `sound` (the whistle that calls one's animals, `Gestures.LIST`) is heard as it begins: one's own at once,
   the others' from their `people` record (`Sound.gesture`).
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an
@@ -92,7 +94,7 @@ shaders' warm-up waiting for the game's frames, 2026-12-16; it leaves the time a
 `Away.time_away`); a server game only goes quiet. The browser plays its samples by itself, without the engine's frames, so without the mute the
 loops went on sounding from a hidden tab. A canvas blur in the browser (the address bar, the keyboard's input)
 is no leaving. Both ways it tells the chunk streamer (`forget_gap`) that the time since its last
-frame was spent away: the paused first frame back would otherwise build the world over all of it (the loading
+frame was spent away: the first frame back would otherwise build the world over all of it (the loading
 budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black that long.
 
 **Pitfalls**
@@ -112,6 +114,9 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   changes by more than `VOLUME_STEP_DB`. `tools/web_patch.py` also writes the engine's time without BigInt
   and finds the names of voices and of the browser's functions among those read earlier, making no new
   strings.
+- The engine's own mix is silence in a browser (the page plays the samples itself), yet it is sent to the page's
+  worklet all the same: every 128 frames of sound, some 300 messages a second, until `tools/web_patch.py` had it sent
+  half a buffer at a time (36 a second, 2026-12-23). A sound that needs the mix (a generator's) still comes through it.
 
 
 ## Players' instruments (decision 210)
@@ -197,6 +202,8 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 - The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
   `drum_tap`; `ivory_note` at C5, the soft breathy voice of the ivory flute, `content/tools/ivory/`, an `instrument` that plays
   the pipe's part); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
+- The ball (`ball_kick`, three variants, louder the faster it goes: `BallView`) and the tall clock's stroke (`clock_strike`, `GardenDecor`) are
+  made there too.
 
 **Tests.** `tests/unit/sound_test.gd`, `music_test.gd` (instruments), `security_test.gd` (`_test_requests_music`), `save_test.gd` (`_run_away`), `tools/validate.gd` (every sound has files for all variants).
 

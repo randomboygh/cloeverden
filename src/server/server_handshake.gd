@@ -292,7 +292,7 @@ func _may_tell(address: String, now: float) -> bool:
 	return true
 
 ## What the server knew the player by until now goes over to the code they show (`shown`, CharacterCode.show; its signature
-## is right): the codes given up for it, the key pair of their device (games before protocol 31; not when the code was
+## is right): the codes given up for it, the key pair of their device (games before protocol 32; not when the code was
 ## entered there, the device was another's then), and the keys servers gave before protocol 16 (`hidden`, OldKeys). So do
 ## their character (_one_of) and all that `access` says of them, bans too.
 ## A code given up is remembered: whoever still holds it is told so (_refusal), and put out if they are here. Looked

@@ -80,6 +80,7 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 | `prop_move` | two cells and a turn 0..3; the thing within the hand's reach and `Placed.movable`, its new place within `Tools.PLACE_REACH` and free, land rights at both ends (at each cell it fills); a door, a window or a hatch only with the face's side −1..3 (`Placed.move_opening`; of three parts only its own cell and its turn + 2, a turn the other way round): land rights at its old cell and each new cell it cuts, the blocks it puts back paid by those it cut or the bag's, else ghost blocks (capped by `Plans.MAX_CELLS`); **pace** — `paced` |
 | `gesture` | the name is a string from `Gestures.LIST` or ""; changes nothing in the world |
 | `prop_ring` | the bell within the hand's reach, the right «doors»; not again while it sounds (`Placed.BELL_GAP` 2 s); at most `SPARING_TIMES` 6 per `SPARING_WINDOW` 2 s (`Requests.SPARING`) |
+| `prop_pluck` | an archery target (the arrows in it) or a cup of sap within the hand's reach; from a cup only the whole portions run into it, on another's land by the right «harvest»; **pace** — like the hands' work (`PACED`) |
 | `sign_write`, `sign_turn` | the sign within the hand's reach, the right «build»; the text is a string of no more than `Requests.SIGN_MAX` 600, the lines are cleaned by `Protocol.clean_text` and cut to the sign (`Placed.sign_text`); **pace** — like the hands' work (`PACED`) |
 | `mend` | a `Vector3i` cell that is cracked (`WorldData.is_cracked`), within `Tools.PLACE_REACH`, the right «build» (`Decay.mend`); free, nothing is taken or given; **pace** — like the hands' work (`PACED`) |
 | `prop_fire` | within reach; to put out — only by the right «build» on another's land |
@@ -220,7 +221,7 @@ the dark»).
 | The ground, trees, what lies on it, cracks | the chunks of the player's zone, `Session.reach_for` their screen |
 | What a chest holds, whether a fire burns, a door is open, what lies on a table or is written in a note, book or picture, who made it | with the thing's chunk |
 | Where a thing stands, its turn, a sign's words | the player's own (the host's from the time they played alone too, they have one number), their team's and the camp of the start everywhere; a stranger's with its chunk, and the map keeps it as it was seen last, from visit to visit (`Seen`) |
-| That somebody is about at a stranger's base: a thing set down or taken away, a chest opened, a book taken | with the thing's chunk |
+| That somebody is about at a stranger's base: a thing set down or taken away, a chest opened, a book taken, a ball kicked | with the thing's chunk |
 | The land claimed and whose it is | the player's own and their team's everywhere; a stranger's with its chunk, kept as it was seen last |
 | Lights set down, the blueprint, a forest fire, holes in the ice | with their chunk |
 | A raft's or boat's place / its cargo | the player's own and their team's everywhere (whoever rowed it last), a stranger's with its chunk, kept as it was seen last / with the chunk it is in |

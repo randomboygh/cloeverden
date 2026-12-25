@@ -190,7 +190,7 @@ static func go_back(i: int, name: String) -> bool:
 
 ## The character a file of saves brings (SavesFile), as `aside` keeps one, but with the characters set aside there: `pair` is the
 ## text of its key pair's file (PlayerKey), `code` that of this one (`path`), "" when the file has none: a game of before
-## protocol 31 wrote the pair alone. {} when it brings none.
+## protocol 32 wrote the pair alone. {} when it brings none.
 static func of_file(pair: String, code: String) -> Dictionary:
 	var key := PlayerKey.of_text(pair)
 	var json := JSON.new()

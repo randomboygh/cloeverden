@@ -139,12 +139,12 @@ const SEASON_WORDS := {"spring": "[book_season_spring]", "summer": "[book_season
 ## Where a thing is found: the kinds of records and the fields that give it (as the
 ## content graph's `gives` links of the world; animals come with their own tab).
 const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
-	"trees": ["seed", "log", "twig", "fruit"], "bushes": ["fruit", "twig", "item"],
+	"trees": ["seed", "log", "twig", "fruit", "sap"], "bushes": ["fruit", "twig", "item"],
 	"plants": ["gives", "finds", "root", "breaks_to"]}
 
 ## How each way from an item to another is told on its card (ContentWays.item_leads), with the name of what
 ## it becomes: a row of its own each.
-const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "fill": "[into_fill_s]", "empty": "[into_empty_s]",
+const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "ripen": "[into_ripen_s]", "fill": "[into_fill_s]", "empty": "[into_empty_s]",
 	"spoil": "[into_spoil_s]", "write": "[into_write_s]", "open": "[into_open_s]", "cast": "[into_cast_s]",
 	"treasure": "[into_treasure_s]", "melt": "[into_melt_s]", "burn": "[into_burn_s]", "eat": "[into_eat_s]",
 	"hive": "[into_hive_s]", "trap": "[into_trap_s]"}
@@ -1278,18 +1278,9 @@ static func creature_picture(id: String, most: int) -> Texture2D:
 	if _pictures.has(key):
 		return _pictures[key]
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
-	var tex: Texture2D = CreaturePictures.picture(spec) if str(spec.get("sprite", "")) != "" else null
-	var img: Image = tex.get_image() if tex != null else null
-	if img == null:
+	var frame := CreaturePictures.portrait(spec)
+	if frame == null:
 		return UiStyle.icon(GROUP_ICONS[group_of("creatures", id)])
-	if img.is_compressed():
-		img.decompress()
-	var w: int = img.get_width() / maxi(1, int(spec.get("frames", 1)))
-	var h: int = img.get_height() / CreaturePictures.rows_of(spec)
-	var frame := img.get_region(Rect2i(0, 0, w, h))
-	var used := frame.get_used_rect()
-	if used.size.x > 0 and used.size.y > 0:
-		frame = frame.get_region(used)
 	var side := maxi(frame.get_width(), frame.get_height())
 	if side <= most:
 		var times := maxi(1, most / side)
@@ -1846,15 +1837,23 @@ static func _lands_of(ids: Array) -> String:
 	return ", ".join(out)
 
 
+## Whether the young one of kind `id` is born, not hatched: its mother carries it (`bears_days`).
+static func _is_born(id: String) -> bool:
+	for kind: String in AiRules.SPECIES:
+		if AiRules.SPECIES[kind].young == id and AiRules.SPECIES[kind].bears_days > 0.0:
+			return true
+	return false
+
+
 ## The card of animal `id`: what each way it was met told (Knowledge.creature_facts).
 func _creature_card(id: String) -> void:
 	var spec: Dictionary = AiRules.SPECIES.get(id, {})
 	var facts: Dictionary = _knows.creature_facts(id)
 	_head_pic(creature_picture(id, PICTURE), Lang.t(spec.get("title", "")))
 	var lands := _lands_of(spec.get("biomes", []))
-	if not spec.get("grows_to", []).is_empty():
-		# A young one of the yard: none lives in the wild.
-		_note("[book_hatches_in_a_yard]")
+	if lands == "" and not spec.get("grows_to", []).is_empty():
+		# A young one of the yard: none lives in the wild (a calf does, in its herd).
+		_note("[book_born_in_a_yard]" if _is_born(id) else "[book_hatches_in_a_yard]")
 	else:
 		_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
 	var rare := _lands_of(spec.get("strays_to", []))
@@ -1863,15 +1862,15 @@ func _creature_card(id: String) -> void:
 	_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
 		"[book_about_day_and_night]"))
 	if facts.has("bit"):
-		_note("[book_it_bites]", UiStyle.DANGER)
+		_note("[book_it_butts]" if spec.get("patient", false) else "[book_it_bites]", UiStyle.DANGER)
 	if facts.has("fled"):
 		_note("[book_it_runs_from_people]")
 	var gives := []
 	if facts.has("killed") and Items.has(str(spec.get("carcass", ""))):
 		gives.append(spec.carcass)
 	if facts.has("tamed"):
-		# What it gives kept in a yard: eggs, feathers, wool, droppings.
-		for field: String in ["lays", "sheds", "wool", "dung"]:
+		# What it gives kept in a yard: eggs, feathers, wool, milk, droppings.
+		for field: String in ["lays", "sheds", "wool", "milk", "dung"]:
 			if Items.has(str(spec.get(field, ""))):
 				gives.append(spec[field])
 	_item_rows("[book_what_it_gives]", gives)
