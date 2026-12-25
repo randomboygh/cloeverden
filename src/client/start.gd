@@ -26,6 +26,8 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const MAIN := "res://scenes/main.tscn"
 const SERVER := "res://scenes/server.tscn"
 const REST := "res://src/client/rest.gd"
+## Looks for a server of one's own left running apart from the game: on a computer, loaded there alone.
+const APART_SERVER := "res://src/client/net/apart_server.gd"
 ## Frames the loading screen is shown before the rest of the game takes them.
 const SHOW_FRAMES := 3
 
@@ -54,16 +56,27 @@ class Place extends Control:
 		pass
 
 
-## No server is joined or made here (ServerLink's fields the menu asks).
+## No server is joined or made in the game (ServerLink's fields the menu asks); one's own apart from it may run (`own`,
+## ApartServer): it is joined from Main's menu.
 class NoServer extends RefCounted:
 	var join_url := ""
 	var join_error := ""
 	var hosted = null
+	var own: Node = null
 
 	func welcomed() -> bool:
 		return false
 
 	func leave_server() -> void:
+		pass
+
+	func apart() -> Node:
+		return own
+
+	func made_here() -> Node:
+		return own if own != null and own.up() else null
+
+	func join_apart() -> void:
 		pass
 
 
@@ -147,6 +160,9 @@ func _ready() -> void:
 	if save_root != "":
 		WorldStore.root = save_root
 	save.choose_world()
+	if save_root == "" and OS.has_feature("pc"):
+		load(APART_SERVER).watch(get_tree().root)
+		link.own = load(APART_SERVER).one
 	_build()
 	StartTimes.mark("modules")
 

@@ -12,6 +12,7 @@ const Body := preload("res://src/shared/game/body.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Mat := preload("res://src/shared/content/materials.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 
 const CELL := WorldData.CELL
@@ -501,10 +502,31 @@ func _stand(here: Vector3, x: int, z: int) -> float:
 
 func _stand_new(here: Vector3, x: int, z: int) -> float:
 	var at := Vector3((x + 0.5) * CELL, here.y, (z + 0.5) * CELL)
-	var top: float = _probe.ground_between(at, here.y - (CLIMB if _careful else DROP) * CELL, here.y + CLIMB * CELL)
+	var top: float = _probe.ground_between(at, here.y - DROP * CELL, here.y + CLIMB * CELL)
 	if top == -INF or _probe.blocked(Vector3(at.x, top, at.z)):
-		return _doorway(here, x, z)
+		top = _up_slope(here, at)
+		if top == -INF or _probe.blocked(Vector3(at.x, top, at.z)):
+			return _doorway(here, x, z)
+	elif _careful and here.y - top > CLIMB * CELL and _up_slope(Vector3(at.x, top, at.z), here) == -INF:
+		return -INF
 	return top
+
+
+## The ground at `to`, a column from `from` (world units), up a slope of wild ground steeper than CLIMB, as the steps of a
+## pit dug in it are: the body walks up it, STEP_UP at a time. -INF for none.
+func _up_slope(from: Vector3, to: Vector3) -> float:
+	var w = game.world
+	var c := _column(to)
+	var y := floori(from.y / CELL + 0.001) + 1
+	if not [y, y + 1].any(func(up: int) -> bool: return Mat.can_slope(w.get_cell(c.x, up, c.z)) and w.slope_mask(c.x, up, c.z) != WorldData.FULL):
+		return -INF
+	var feet := from.y
+	for part in [0.25, 0.5, 0.75, 1.0]:
+		var q := from.lerp(to, part)
+		feet = _probe.ground_between(Vector3(q.x, feet, q.z), feet - STEP_UP * CELL, feet + STEP_UP * CELL)
+		if feet == -INF:
+			break
+	return feet
 
 
 ## The foot of a shut door in column (`x`, `z`) that opens by itself as the body walks into it (Placed.walk_open), a step

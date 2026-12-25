@@ -283,10 +283,8 @@ func fog_color() -> Color:
 ## `middle` (PixelView.screen_plane) and half size `half`, or within FADE of it.
 static func on_screen(key: Vector2i, y: float, middle: Vector2, half: Vector2) -> bool:
 	var size := CHUNK * CELL
-	var lo := Vector2.INF
-	var hi := -Vector2.INF
-	for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-		var p := PixelView.screen_plane(Vector3((key.x + c.x) * size, y, (key.y + c.y) * size)) - middle
-		lo = lo.min(p)
-		hi = hi.max(p)
-	return lo.x - FADE <= half.x and hi.x + FADE >= -half.x and lo.y - FADE <= half.y and hi.y + FADE >= -half.y
+	# The square's middle and how far its corners reach from it along the screen's width and height (screen_plane).
+	var p := PixelView.screen_plane(Vector3((key.x + 0.5) * size, y, (key.y + 0.5) * size)) - middle
+	var wide := (absf(PixelView.right.x) + absf(PixelView.right.y)) * size * 0.5
+	var high := (absf(PixelView.up.x) + absf(PixelView.up.y)) * size * 0.5 * PixelView.squash
+	return absf(p.x) - wide - FADE <= half.x and absf(p.y) - high - FADE <= half.y

@@ -19,7 +19,8 @@
 //          diagonal wall (textured in screen texels so it is not stretched), 8 = an
 //          edge along the diagonal of corner k (bits 16..32: NW, NE, SE, SW), the face
 //          lying on the corner's side of it if bit 64, with the edge code in bits
-//          128..256, drawn straight whatever the material's corner shape if bit 512; on a voxel
+//          128..256, drawn straight whatever the material's corner shape if bit 512; without bit 8 bits 16..128 are the
+//          corners (NW, NE, SW, SE) its own material goes on across, where another lies beside (MeshFaces.OWN_CORNERS); on a voxel
 //          (material 63) bit 16 is a voxel that shines by itself (VoxelModel.glowing: a forge's coals, glowing mushrooms),
 //          bit 64 one of a thing in a room, bit 256 one of a light set down or hung (ROOM_VOXEL, LIGHT_VOXEL),
 //          both one of a druse: its UV is the vertex's place in its cell (ModelCells.ways)
@@ -82,9 +83,6 @@ const float SECTION_RIM = 6.0;
 // How bright that material is there: the section is unlit.
 const float SECTION_RIM_BRIGHT = 0.65;
 
-// How many texels into a top the grass beside it frays under snow (see the transitions).
-const float GRASS_FRAY = 5.0;
-
 // A face drawn in its vertex colour only (a voxel, a drift): material code NO_MATERIAL
 // in UV2, tile NONE.
 const int NO_MATERIAL = 63;
@@ -112,10 +110,25 @@ const int PRIORITY_MASK = 15;
 const int DRAINS = 16;
 const int GROUND_SHIFT = 5;
 const int TRUNK = 128;
-// Texels a boundary with a material that frays goes ragged over (3 bits, see Mat.FRAY_SHIFT).
-const int FRAY_SHIFT = 8;
-// Texels a material reaches into another on the sides of cells (3 bits, see
-// Mat.SIDE_FRAY_SHIFT): its texels go over the boundary in lumps, then specks.
+// The look of a ground's borders with the ground beside (Mat.BORDERS, border_way; four bits, the fourth apart). The looser
+// of two grounds, the later look, gives that of their border.
+const int BORDER_SHIFT = 8;
+const int BORDER_HIGH = 15;
+const int BORDER_WAVES = 7;
+const int BORDER_LAID = 8;
+// Of two grounds the one of the higher priority lies over the other, of two alike the later one (border_rank): a step of
+// priority is more than there are materials.
+const int BORDER_STEP = 64;
+// How far over the cells' edge the ground that lies over the other reaches by itself, and the most a border strays from it.
+const float BORDER_OVER = 0.9;
+const float BORDER_MOST = 3.7;
+// Along the diagonal it strays as much more, as a texel along the cells is less across it.
+const float BORDER_SLANT = 1.3;
+// The share of all that where the other ground lies on two sides across, and how many texels less it reaches in where it lies
+// all round: a cell on its own keeps its shape.
+const float BORDER_NARROW = 0.5;
+const float BORDER_LONE = 1.3;
+// The materials whose borders are ragged on the sides of cells too (3 bits, Mat.SIDE_FRAY_SHIFT: over 0).
 const int SIDE_FRAY_SHIFT = 11;
 // How brightly the material shines by itself, 0..15 (Mat.GLOW_SHIFT), and how much light
 // that is at full glow.
@@ -136,9 +149,6 @@ const float SPARKLE_SHARE = 0.05;
 const float SPARKLE_FEW = 0.03;
 const int SPARKLE_ARM = 2;
 const vec3 SPARKLE_COLOR = vec3(1.0, 1.0, 1.1);
-// The material's boundaries with the tops beside run in waves both ways (a trodden path,
-// Mat.WAVY): how far, in texels, and how wide the waves are (per world unit).
-const int WAVY = 262144;
 // Under snow the dark lines of its top's texture show through as the snow's shades (Mat.SNOW_RELIEF_SHIFT):
 // roof tiles keep their courses under snow. A texel of the texture darker than the material's
 // threshold (relief_deep) is a line; the snow breaks it in ragged gaps, now and then sags it a texel lower, and shades its
@@ -151,7 +161,6 @@ float relief_deep(int bits) {
 	int n = (bits >> SNOW_RELIEF_SHIFT) & 7;
 	return n == 0 ? 0.0 : 0.2 + 0.02 * float(n);
 }
-const float WAVY_REACH = 14.0;
 // A laid pattern (Mat.WEAR_SHIFT, `wear`: boards, roof tiles, setts, bricks, whitewash, metal) keeps its tiles
 // unmirrored, so its courses run on unbroken, and marks of wear lie over them (wear_mark). Its kind is in bits 23, 24 and 30.
 const int WEAR_SHIFT = 23;
@@ -217,7 +226,6 @@ const float WEAR_STEPS = 8.0;
 // many pictures as a kind of tops only has; this share of the marks there are its own.
 const int MARKS_LANDS = MARKS_BOARDS + 16;
 const float LAND_SHARE = 0.75;
-const float WAVY_SCALE = 5.0;
 // Molten rock (Mat.MOLTEN: lava) is drawn flowing instead of by its texture: plates of dark
 // crust drift and turn on it with glowing cracks round them, bright waves roll over the
 // melt as over water, now and then a bubble swells and bursts, and on a wall it all runs
@@ -932,6 +940,25 @@ int ore_kind(int bits) {
 	return k >= 0 && k < ORES ? k + 1 : 0;
 }
 
+// Which of two grounds lies over the other at their border: the one of the higher number.
+int border_rank(int m) {
+	return (material_bits[m] & PRIORITY_MASK) * BORDER_STEP + m;
+}
+
+// The look of the borders of ground `m`.
+int border_look(int m) {
+	return ((material_bits[m] >> BORDER_SHIFT) & 7) | ((material_bits[m] >> BORDER_HIGH) & 8);
+}
+
+// How a border of a look strays: how far, in texels, its waves stray in all, how many texels a side its lumps are, how far on
+// in the noise the next lump is looked up (little: long waves), and how far its single grains stray in all.
+vec4 border_way(int look) {
+	const vec4 BORDERS[9] = vec4[](vec4(14.0, 3.0, 10.0, 0.0), vec4(13.0, 1.0, 3.2, 0.4), vec4(14.0, 2.0, 8.8, 1.5),
+		vec4(14.0, 2.0, 14.0, 1.5), vec4(13.0, 1.0, 4.4, 3.5), vec4(12.0, 1.0, 6.0, 2.5), vec4(10.0, 1.0, 4.4, 8.0),
+		vec4(14.0, 1.0, 1.7, 3.5), vec4(2.0, 1.0, 9.0, 1.0));
+	return BORDERS[look];
+}
+
 // The metal of ore `kind` over the mark `c` of the rock (ground_marks). Its alpha is then ORE_METAL where the metal's own
 // colour shows, which no tint is for; where the ore only stains the rock 2 over a colour of its own, -1 over a factor. `w` is
 // the texel's place on its face in texels, `deep` how many texels in from the edge of its deposit it is (below 0 in the rock
@@ -1405,8 +1432,9 @@ void fragment() {
 	// face) keeps its tile's colours; its cracks are drawn over them (crack_mark).
 	bool cracked = tile != NONE && COLOR.r > 0.9 && COLOR.g > 0.2 && COLOR.g < 0.8;
 	vec3 col = tile == NONE ? COLOR.rgb : vec3(1.0);
-	// The steep middle of a curved slope still counts as its top.
-	bool top = world_normal.y > 0.5 || (flag == 4 && tile != NONE && way == 0);
+	// A curved slope, whose steep middle still counts as its top.
+	bool slanted = (flag & 14) == 4 && tile != NONE;
+	bool top = world_normal.y > 0.5 || (slanted && way == 0);
 	// The dark caps of the cut (see ChunkMesher.build_cap) are cross-sections, not
 	// ground: nothing grows on them.
 	bool cap = tile != NONE && COLOR.r < 0.5;
@@ -1421,7 +1449,6 @@ void fragment() {
 	// where the shade at the foot of the level (below) hides the seam. "Up the picture"
 	// is that of the view the camera rests at nearest (rest_view): by the view shown the
 	// patterns crawled over the slope while the camera turned.
-	bool slanted = (flag & ~1) == 4 && tile != NONE;
 	float level = floor(world_pos.y / CELL + 0.002);
 	vec3 gp = world_pos;
 	if (slanted) {
@@ -1517,12 +1544,11 @@ void fragment() {
 	// The ore here (ore_kind), and how far in from the edge of its deposit, in texels (below 0: that of the cell beside).
 	int ore = ore_kind(bits);
 	float ore_deep = 9.0;
-	// The cells beside: on a top the neighbour with the higher priority spills 1..3 texels over the edge. On a wall
-	// (`aside`) those on its plane (above, below, along) whose material differs reach over the boundary, each by its
-	// `side_fray`, in lumps of two near it and single specks farther in, so stone meets soil and ore sits in the rock in
-	// ragged patches instead of along the cells. A material that does not fray (a built block) keeps its boundaries
-	// straight both ways.
-	bool aside = !top && (flag & ~3) == 0 && world_normal.y > -0.5 && ((bits >> SIDE_FRAY_SHIFT) & 7) > 0;
+	// The cells beside: on a top the tops, on a wall (`aside`) those on its plane (above, below, along). Where the ground
+	// changes, its border strays from the cells' edge as the looser of the two grounds does (border_way), so that none runs
+	// along the cells. With a built block (no priority, no side_fray) it stays straight.
+	bool aside = !top && (flag & 12) == 0 && world_normal.y > -0.5 && ((bits >> SIDE_FRAY_SHIFT) & 7) > 0;
+	int hung = 0;
 	if (tile != NONE && (top || aside)) {
 		// The word runs up to 2^24, where a float holds whole numbers only: adding a
 		// half to an odd one rounds it up to the even one past it, which read the
@@ -1530,86 +1556,80 @@ void fragment() {
 		// spilled over clay in dashes). It is whole already: round() keeps it.
 		// (A wall's is ChunkMesher._side_tiles; NO_TILES rounds to 2^24, whose lanes read 0, air, never beside: skipped.)
 		int n = int(round(packed.y));
-		int own = bits & PRIORITY_MASK;
-		int best = own;
-		// On a slope the edges with the same neighbour add up, so it grows over the
-		// slope as a whole: round a corner between two edges along the diagonal,
-		// fill a slope between two edges or three, instead of running a band round
-		// the cell as if it were a block.
-		bool slope = (flag & 4) != 0;
+		// (An ore lies in the rock: its ground is the stone's.)
+		int ground = ore != 0 ? STONE : code;
+		int own = border_rank(ground);
+		int look = border_look(ground);
+		// Whether the ground goes on across the corner of the cell the texel is by (MeshFaces.OWN_CORNERS).
+		bool turns = (flag & 8) == 0 && ((flag >> (4 + (t.x > 3 ? 1 : 0) + (t.y > 3 ? 2 : 0))) & 1) != 0;
+		// How deep in the ground beside the texel lies, in texels: past half a one it is drawn as that ground.
+		float most = 0.5;
 		// (Most faces have their own material all round, and a wall often none beside: nothing to do.)
 		for (int e = n == code * 0x41041 || (aside && (n & 0xffffff) == 0) ? 4 : 0; e < 4; e++) {
-			int nc = (n >> (6 * e)) & 63;
 			// (Air is never a neighbour's top.)
-			bool other = nc != 0;
-			if (nc == NO_MATERIAL || nc == code || (aside && !other)) {
-				continue;
-			}
-			int there = material_bits[nc];
-			int pn = there & PRIORITY_MASK;
-			int dist = edge_distance(t, e);
-			// An ore thins out toward the edge of its deposit and past it into the rock beside (ore_over).
-			int near_ore = ore_kind(there);
-			if (ore != 0 && ore_deep >= 0.0 && (aside || near_ore != ore)) {
-				ore_deep = min(ore_deep, float(dist));
-			}
-			if (near_ore != 0) {
-				if ((aside || (own > 0 && own < pn)) && dist < ORE_REACH && (ore == 0 || ore_deep < -1.0 - float(dist))) {
+			int nc = (n >> (6 * e)) & 63;
+			if (nc != NO_MATERIAL && nc != 0 && nc != code) {
+				int there = material_bits[nc];
+				int dist = edge_distance(t, e);
+				// An ore thins out toward the edge of its deposit and past it into the rock beside (ore_over).
+				int near_ore = ore_kind(there);
+				if (ore != 0 && ore_deep >= 0.0 && (aside || near_ore != ore)) {
+					ore_deep = min(ore_deep, float(dist));
+				}
+				if (near_ore != 0 && (aside || (own >= BORDER_STEP && own / BORDER_STEP < (there & PRIORITY_MASK)))
+						&& dist < ORE_REACH && (ore == 0 || ore_deep < -1.0 - float(dist))) {
 					ore = near_ore;
 					ore_deep = -1.0 - float(dist);
 				}
-				continue;
-			}
-			// A boundary with a material that frays (salt) goes ragged both ways: the
-			// texels of the other side reach in up to `fray` texels, in lumps of two
-			// and single ones, thinner farther in, whoever lies over whom.
-			int fray = aside ? (there >> SIDE_FRAY_SHIFT) & 7 : max((bits >> FRAY_SHIFT) & 7, (there >> FRAY_SHIFT) & 7);
-			if (dist < fray && other && (aside || !cap)) {
-				vec2 at = aside ? face : wt;
-				vec2 seeds = aside ? vec2(307.0, 131.0) : vec2(211.0, 97.0);
-				float lump = hash12(floor(at * 0.5) + vec2(float(e) * 7.0, seeds.x)) * (aside ? 0.55 : 0.6)
-					+ hash12(at + vec2(seeds.y, float(e) * 5.0)) * (aside ? 0.45 : 0.4);
-				if (lump < (1.0 - float(dist) / float(fray)) * (aside ? 0.7 : 0.6)) {
-					mat = nc;
-					continue;
-				}
-			}
-			if (aside || own == 0) {
-				continue;
-			}
-			// A wavy boundary (a path in the grass): a smooth noise across it says how
-			// far, in texels, the higher of the two reaches into the lower (less than
-			// none: the lower into the higher), the same from both sides, dithered a
-			// texel, so it winds like the edge of bare ground, not in steps of the cells.
-			if (((bits | there) & WAVY) != 0 && other && !cap && !slope) {
-				float off = (ground_patch(gp.xz * WAVY_SCALE, 23.0) - 0.5) * WAVY_REACH + 1.0
-					+ (hash12(wt + vec2(31.0, 7.0)) - 0.5) * 1.2;
-				if (float(dist) < (own >= pn ? -off : off)) {
-					best = max(best, pn);
-					mat = nc;
-				}
-				continue;
-			}
-			if (pn <= best) {
-				continue;
-			}
-			float along = e < 2 ? wt.x : wt.y;
-			float reach = 1.0 + floor(hash12(vec2(along, float(e))) * 2.0) + floor(hash12(vec2(floor(along / 3.0), 9.0)) * 2.0);
-			float near = CELL_TEXELS - float(dist);
-			if (slope) {
-				for (int f = 0; f < 4; f++) {
-					if (f != e && ((n >> (6 * f)) & 63) == nc) {
-						near += CELL_TEXELS - float(edge_distance(t, f));
+				int beyond = near_ore != 0 ? STONE : nc;
+				int its = border_rank(beyond);
+				int kind = border_look(beyond);
+				// (Only from the middle of the cell on, 4 texels: a side farther off is no matter of this texel's.)
+				if (dist < 4 && beyond != ground && min(own, its) >= BORDER_STEP && min(look, kind) < BORDER_LAID
+						&& !cap && (top || ((there >> SIDE_FRAY_SHIFT) & 7) > 0)) {
+					kind = max(look, kind);
+					// The other side the texel is by, and whether the same ground lies there too. If so the border cuts the corner
+					// between the two; if not, and the cell's own ground goes on across it, it turns away round it: along the diagonal
+					// both, by what lies on either side together, so without steps. Else it runs on along the side. (Where both are
+					// so, the two grounds only touch at the corner.)
+					int other = e < 2 ? (t.x < 4 ? 2 : 3) : (t.y < 4 ? 0 : 1);
+					bool both = ((n >> (6 * other)) & 63) == nc;
+					bool slant = both != turns;
+					int in_by = slant ? 4 - edge_distance(t, other) : 0;
+					// How deep in the ground beside the texel lies before the border strays.
+					float deep = float(both == turns && both ? -4 : (both ? in_by : -in_by) - dist);
+					// Less where the same ground lies on two sides across, least where it lies all round.
+					bool facing = ((n >> (6 * (e ^ 1))) & 63) == nc;
+					bool round_it = both && ((n >> (6 * (other ^ 1))) & 63) == nc;
+					deep -= facing && round_it ? BORDER_LONE : 0.0;
+					float share = (its > own ? 1.0 : -1.0) * ((facing || round_it) && kind != BORDER_WAVES ? BORDER_NARROW : 1.0);
+					// The noise is looked up on the border itself, so that what strays over it stays in one piece: on the cells'
+					// edge or on that diagonal. (By the place, not `wt`: a slope's is moved up the picture, away from the cells beside.)
+					vec2 at = aside ? face : floor(world_pos.xz * TEXELS + 1.0 / 32.0);
+					vec2 lump = floor(at / CELL_TEXELS + 0.5) * CELL_TEXELS;
+					if (slant) {
+						vec2 from = at + 0.5 - lump;
+						float way_on = (from.x * from.y > 0.0) == turns ? 1.0 : -1.0;
+						lump += vec2(1.0, way_on) * (0.5 * (from.x + way_on * from.y));
+					} else {
+						lump = e < 2 ? vec2(at.x, lump.y) : vec2(lump.x, at.y);
+					}
+					// How far the ground that lies over the other strays over it here (below 0: the other over it): the same from
+					// both sides, with the other sign.
+					vec4 how = border_way(kind);
+					lump = floor(lump / how.y) * how.z;
+					float off = share * ((noise_at(vec2(lump.x + 0.33 * lump.y, lump.y - 0.33 * lump.x) / float(NOISE_SIZE)) - 0.5) * how.x
+						+ (hash12(at + 97.0) - 0.5) * how.w + (kind == BORDER_LAID ? 2.0 : BORDER_OVER));
+					// (What is past the most turns back: held at it, the border would run straight.)
+					off = (BORDER_MOST - abs(BORDER_MOST - off)) * (slant ? BORDER_SLANT : 1.0) + deep;
+					if (off > most) {
+						most = off;
+						mat = beyond;
+						// (What comes down a wall is drawn as the texels above the edge, mirrored: not with the turf or the snow that
+						// hangs from the top of that ground's tile.)
+						hung = aside && e == 0 ? 2 * t.y + 1 : 0;
 					}
 				}
-			}
-			// Under snow a patch of ground with its grass pulled up shows as a
-			// square of white amid the tufts: the turf beside frays into it in
-			// single texels, thinner farther in.
-			if (near > CELL_TEXELS - reach || (nc == GRASS && snow_amount > 0.05 && !slope
-					&& hash12(wt + vec2(float(e) * 13.0, 71.0)) < (near - CELL_TEXELS + GRASS_FRAY) / GRASS_FRAY * 0.85)) {
-				best = pn;
-				mat = nc;
 			}
 		}
 		side = mat == code ? side : (aside ? 1 : 0);
@@ -1707,6 +1727,7 @@ void fragment() {
 			vec3 layer = wall_layer(marks, tp, face, tm);
 			over.rgb *= over.a > 0.5 ? vec3(1.0) : layer;
 		}
+		tm.y = (tm.y - hung) & (int(TEXELS) - 1);
 		col = tile_texel(mat * 3 + side, tm);
 		tex_lum = dot(col, vec3(1.0 / 3.0));
 		// (Nothing over the turf hanging down a wall.)
@@ -2052,7 +2073,7 @@ void fragment() {
 	// Puddles after rain on level open ground, not on sand, not by a fire: in patches
 	// and in the low cells, shrinking from their edges as they dry, a damp rim round
 	// them, and rings of drops on them while it rains.
-	if (puddles.x > 0.0 && top && !cap && !roof && flag != 4 && world_normal.y > 0.95 && tile != NONE
+	if (puddles.x > 0.0 && top && !cap && !roof && !slanted && world_normal.y > 0.95 && tile != NONE
 			&& (bits & DRAINS) == 0 && !snowed && warm < 0.5) {
 		// How far the ground lies under the columns beside it.
 		float low = 0.0;

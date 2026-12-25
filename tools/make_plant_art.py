@@ -743,7 +743,7 @@ def main():
     if sys.argv[1:] == ["crops"]:
         crops()
         return
-    bark("birch", (210, 206, 196), (246, 244, 238), marks=((48, 40, 36), 14), seed=3)
+    bark("birch", (165, 160, 151), (198, 195, 186), marks=((48, 40, 36), 14), seed=3)
     bark("pine", (120, 66, 38), (196, 120, 70), seed=4)
     bark("willow", (86, 78, 66), (150, 140, 118), seed=5)
     bark("apple", (92, 82, 74), (150, 138, 124), seed=6)
