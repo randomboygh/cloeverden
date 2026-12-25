@@ -37,8 +37,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   after a tap on ground is followed (`Controls.follow`, `_follow`): every `FOLLOW_EVERY` the column under it is the
   goal anew (`start(..., quiet)`: no «[cant_get_there]»); let go, the walk ends where it was going; a second finger,
   the stick, a jump or a mode ends the following. Test: `save_test.gd` (`_tap_walk`, `_tap_walk_follow`); shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
-- `src/client/input/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd; the
-  instance `Controls.tap_walk` is its heir, `follow_walk.gd`): «Идти сюда» in the map's window of a marker, a place, a sign or a spot just tapped
+- `src/client/input/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd, the
+  instance `Controls.tap_walk`): «Идти сюда» in the map's window of a marker, a place, a sign or a spot just tapped
   (`MapView._walk_there`) calls `go_to(cell, name, pin)`. The body walks a leg at a time: TapWalk's way to the point
   `LEG` (32) cells on along the straight line, looked for in a wider box (`LEG_ROOM`), standing still while it is
   looked for (`frame_goal` false: no cursor, no walking straight); where none reaches the point, to the column found
@@ -54,7 +54,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`_marker_walk`); shots `walk-popup`, `walk-going`.
 - `src/client/input/work_lock.gd` (`WorkLock`) — the lock on the action button: the work it is at goes on by itself; with it
   `self_care.gd` (`SelfCare`: a tool sharpened, a light taken in the dark, a wound bound up by itself) and `follow_walk.gd`
-  (`FollowWalk`: after another player; the instance `Controls.tap_walk`): [work-lock.md](work-lock.md).
+  (`FollowWalk`: after another player; `extends` marker_walk.gd, and is what `Controls.tap_walk` holds):
+  [work-lock.md](work-lock.md).
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.

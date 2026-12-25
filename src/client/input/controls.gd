@@ -42,10 +42,11 @@ const Keys := preload("res://src/client/input/keys.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
 const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
-const FollowWalk := preload("res://src/client/input/follow_walk.gd")
+const MarkerWalk := preload("res://src/client/input/marker_walk.gd")
 const WeaponAim := preload("res://src/client/input/weapon_aim.gd")
 const FishAim := preload("res://src/client/input/fish_aim.gd")
 const WorkLock := preload("res://src/client/input/work_lock.gd")
+const FollowWalk := preload("res://src/client/input/follow_walk.gd")
 const SelfCare := preload("res://src/client/input/self_care.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
@@ -85,7 +86,7 @@ var action_hints := true
 var auto_tool: AutoTool
 ## Walking to what was tapped beyond the reach (TapWalk, the setting `tap_walk`), to a marker far off («Идти сюда» on the
 ## map, MarkerWalk) and after another player (FollowWalk), and its way this frame.
-var tap_walk: FollowWalk
+var tap_walk: MarkerWalk
 var _walk_dir := Vector2.ZERO
 ## A finger (or a button) held on after a tap on ground walked to (TapWalk): while it is held the body follows the
 ## ground under it (_follow), {"button", "pos", "cell", "clock"}; else {}.

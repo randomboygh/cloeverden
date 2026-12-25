@@ -272,8 +272,12 @@ func _room() -> int:
 	return LEG_ROOM if following() else super._room()
 
 
-func _keeps_dry() -> bool:
-	return following() or super._keeps_dry()
+## Their steps are gone after on foot: deeper water than WADE is no column to stand in here either.
+func _stand_new(here: Vector3, x: int, z: int) -> float:
+	var top := super._stand_new(here, x, z)
+	if top != -INF and following() and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
+		return -INF
+	return top
 
 
 func _beasts_minded() -> Dictionary:

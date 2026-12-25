@@ -70,6 +70,11 @@ func walking_far() -> bool:
 	return far.is_finite()
 
 
+## Whether the body goes after another player (FollowWalk, the walk the game has).
+func following() -> bool:
+	return false
+
+
 ## Cells left to the far goal across the ground.
 func far_left() -> float:
 	if not walking_far():
@@ -265,15 +270,10 @@ func _what_blocks() -> String:
 	return "[cant_get_there]"
 
 
-## Whether the walk keeps out of water deeper than WADE: a far one does.
-func _keeps_dry() -> bool:
-	return walking_far()
-
-
 ## Deeper water than WADE is not a column to stand in on a far walk.
 func _stand_new(here: Vector3, x: int, z: int) -> float:
 	var top := super._stand_new(here, x, z)
-	if top != -INF and _keeps_dry() and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
+	if top != -INF and walking_far() and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
 		return -INF
 	return top
 
