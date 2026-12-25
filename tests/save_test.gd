@@ -65,9 +65,14 @@ const Rest := preload("res://src/client/rest.gd")
 const ScriptOrder := preload("res://tools/script_order.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
+const CodeWindow := preload("res://src/client/ui/code_window.gd")
+const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -90,8 +95,15 @@ var _order_checked := false
 func _initialize() -> void:
 	_test_settings()
 	PlayerKey.path = "user://test_player.key"
-	DirAccess.remove_absolute(PlayerKey.path)
+	_forget_player()
 	_run()
+
+
+## This device is a new one: it has neither a key pair nor a code.
+func _forget_player() -> void:
+	for file: String in [PlayerKey.path, PlayerCode.path()]:
+		DirAccess.remove_absolute(file)
+	PlayerCode.forget()
 
 
 func _start() -> Node:
@@ -1726,6 +1738,8 @@ func _every_window(main: Node) -> void:
 	_check(not host.settings().has("mods"), "a saved world keeps its own mods")
 	main.settings.values.world_seed = seed_before
 	await _joining(main)
+	await _restless_window(main)
+	await _character_code(main)
 	mm.open_join("")
 	await _sweep("joining a server")
 	await _menu_dots(mm)
@@ -1979,6 +1993,189 @@ func _joining(main: Node) -> void:
 	main.settings.set_value("ui_size", size_was)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	list.path = path_was
+	await _frames(2)
+
+
+## A window whose parts ask for more room each time it is fitted.
+class Restless extends "res://src/client/ui/kit/window.gd":
+	var stood := 0
+
+	func _ready() -> void:
+		build()
+		box.custom_minimum_size = Vector2(100, 100)
+		show_fitted()
+
+	func stand() -> void:
+		super()
+		stood += 1
+		if stood < 5000:
+			box.custom_minimum_size.y += 1.0
+
+
+## Such a window, over the main menu, is left as it stands, and the game goes on.
+func _restless_window(main: Node) -> void:
+	var w := Restless.new()
+	main.menu._screen.add_child(w)
+	await _frames(3)
+	_check(w.stood > w.REFITS and w.stood < 5 * w.REFITS, "a window that never holds still is fitted %d times and let be" % w.stood)
+	w.queue_free()
+	await _frames(1)
+
+
+## The card that reminds of the code (CodeReminder): once, after an hour in the worlds of others, not to one who knows of it.
+func _code_reminder() -> void:
+	var was := [PlayerKey.path, ServerList.path, main.link.join_url, main.link.welcome]
+	PlayerKey.path = "user://test_reminder.key"
+	ServerList.path = "user://test_reminder_servers.cfg"
+	PlayerCode.forget()
+	for file: String in [PlayerKey.path, PlayerCode.path(), ServerList.path]:
+		DirAccess.remove_absolute(file)
+	var hud = main.hud
+	var made := func() -> CodeReminder:
+		var r := CodeReminder.new(hud)
+		r.autostart = false
+		hud.add_child(r)
+		return r
+	# Looks once, on a server of another or in a world of this device.
+	var look := func(r: CodeReminder, on_server: bool) -> void:
+		main.link.join_url = "ws://10.0.0.1:7777" if on_server else ""
+		main.link.welcome = {"ok": true} if on_server else {}
+		r._look()
+		main.link.join_url = was[2]
+		main.link.welcome = was[3]
+	var r: CodeReminder = made.call()
+	look.call(r, false)
+	_check(r._since == 0.0, "a world of this device does not count")
+	for i in int(CodeReminder.KEEP / CodeReminder.EVERY) + 1:
+		look.call(r, true)
+	_check(r._since == CodeReminder.EVERY and ServerList.time_on_servers() == CodeReminder.KEEP, "one of another does, and is written now and then")
+	r.queue_free()
+	await _frames(1)
+	_check(ServerList.time_on_servers() == CodeReminder.KEEP + CodeReminder.EVERY and not hud.asks._asks.has("code"), "the rest as the game is left")
+	ServerList.time_on_servers(CodeReminder.HOUR - ServerList.time_on_servers() - CodeReminder.EVERY)
+	r = made.call()
+	hud.toggle_menu()
+	look.call(r, true)
+	_check(not hud.asks._asks.has("code"), "the card waits under the pause")
+	hud.toggle_menu()
+	await _frames(2)
+	look.call(r, true)
+	await _frames(2)
+	_check(hud.asks._asks.has("code") and not is_instance_valid(r), "an hour played, it comes")
+	if hud.asks._asks.has("code"):
+		var card = hud.asks._asks["code"].card
+		_check(card.head().text == Lang.t("[save_your_code]") or card.head().text == "[save_your_code]", "it tells to save the code: %s" % card.head().text)
+		card.answered.emit(true)
+	await _frames(3)
+	var windows: Array = hud.get_children().filter(func(c: Node) -> bool: return c is CodeWindow)
+	_check(windows.size() == 1 and windows[0].is_visible_in_tree() and main.get_tree().paused and not hud.menu_panel.visible,
+		"its button opens the code over the paused game")
+	if windows.size() == 1:
+		windows[0].back()
+	await _frames(3)
+	_check(not main.get_tree().paused and not hud.menu_panel.visible and not hud.get_children().any(func(c: Node) -> bool: return c is CodeWindow),
+		"closed, the game goes on")
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "it comes once")
+	DirAccess.remove_absolute(ServerList.path)
+	ServerList.time_on_servers(CodeReminder.HOUR)
+	PlayerCode.mine()
+	var window := CodeWindow.new(main)
+	hud.add_child(window)
+	window.queue_free()
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "nor to one who opened the window of the code")
+	DirAccess.remove_absolute(ServerList.path)
+	ServerList.time_on_servers(CodeReminder.HOUR)
+	PlayerCode.take(CharacterCode.make(), "")
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "nor to one who came by a code")
+	for file: String in [PlayerKey.path, PlayerCode.path(), ServerList.path]:
+		DirAccess.remove_absolute(file)
+	PlayerKey.path = was[0]
+	ServerList.path = was[1]
+	PlayerCode.forget()
+
+
+## «Код персонажа» (CodeWindow, decision 245) at the same three sizes: a device that was on no server has none; else it is
+## hidden as the window opens and once the game is left, shown when asked; the line over the field tells what is wrong with a
+## code typed, a right one makes the player that character and this one is brought back; on a server neither.
+func _character_code(main: Node) -> void:
+	var list = main.link.ServerList
+	var was := [PlayerKey.path, list.path, main.settings.values.ui_size]
+	PlayerKey.path = "user://test_code.key"
+	list.path = "user://test_code.cfg"
+	for size: Variant in [was[2], 3, 4]:
+		_forget_player()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+		main.settings.set_value("ui_size", size)
+		main.menu.fill_page("multi")
+		await _frames(2)
+		main.menu.buttons.code.pressed.emit()
+		await _sweep("the code of a device with no character, size %s" % size)
+		var w = main.menu.setup_screen
+		_check(w._groups.is_empty() and PlayerCode.known() == "" and w._go.disabled, "one that was on no server has no code yet")
+		main.menu.close_setup()
+		list.set_player_name("Аня")
+		list.remember("ws://127.0.0.1:9", "Старый сервер с именем в сорок букв, не короче")
+		main.menu.open_code()
+		w = main.menu.setup_screen
+		await _sweep("the character's code, size %s" % size)
+		var code := PlayerCode.known()
+		var seen := func() -> String: return "".join(PackedStringArray(w._groups.map(func(l: Label) -> String: return l.text)))
+		var dots := "•".repeat(CharacterCode.LENGTH)
+		_check(code != "" and seen.call() == dots, "the code is there, hidden as the window opens")
+		w._show.pressed.emit()
+		var shown: String = seen.call()
+		await _sweep("the character's code shown, size %s" % size)
+		w.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+		_check(shown == code and seen.call() == dots, "shown when asked, hidden again as the game is left for another")
+		var other := CharacterCode.make()
+		var wrong := CharacterCode.SYMBOLS[(CharacterCode.SYMBOLS.find(other[0]) + 1) % CharacterCode.SYMBOLS.length()] + other.substr(1)
+		for typed: Array in [["", "[code_of_another_device_about]"], [other.left(6) + "-", Lang.f("[symbols_left]", [10])],
+				["Ы" + other.substr(1), Lang.f("[no_such_symbol]", ["Ы"])], [wrong, "[code_is_wrong]"], [CharacterCode.shown(code).to_lower(), "[code_is_yours]"]]:
+			w._field.text = typed[0]
+			w._field.text_changed.emit(typed[0])
+			_check(w._go.disabled and w._state.text == typed[1], "typed «%s»: %s" % [typed[0] if typed[1] != "[code_is_yours]" else "their own", Lang.t(w._state.text)])
+		w._take()
+		_check(PlayerCode.known() == code and PlayerCode.aside().is_empty(), "Enter in the field does nothing with such a one")
+		w._field.text = CharacterCode.shown(other).to_lower()
+		w._field.text_changed.emit(w._field.text)
+		var url_was: String = main.link.join_url
+		main.link.join_url = "ws://127.0.0.1:9"
+		main.link.welcome = {"ok": true}
+		w._tell()
+		var busy: bool = w._go.disabled
+		main.link.join_url = url_was
+		main.link.welcome = {}
+		w._tell()
+		_check(busy and not w._go.disabled, "a right one may be played by, but not while on a server")
+		w._go.pressed.emit()
+		await _sweep("another character goes on, size %s" % size)
+		_check(PlayerCode.known() == other and seen.call() == dots and w._field.text == "" and PlayerCode.aside().size() == 1 and PlayerCode.aside()[0].name == "Аня",
+			"the player is that character, theirs waits aside: %s" % [PlayerCode.aside()])
+		w._other.find_children("*", "Button", true, false)[-1].pressed.emit()
+		await _frames(2)
+		_check(PlayerCode.known() == code and PlayerCode.aside().size() == 1, "and is brought back")
+		w._change.pressed.emit()
+		_check(PlayerCode.known() == code and w._warning.text == "[change_code_about]", "«Сменить код» asks for a second tap")
+		w._change.pressed.emit()
+		await _sweep("a new code, size %s" % size)
+		_check(PlayerCode.known() != code and PlayerCode.given_up(code) and seen.call() == PlayerCode.known(), "and gives a new one, shown at once")
+		w._field.text = code
+		w._field.text_changed.emit(code)
+		_check(w._go.disabled and w._state.text == "[you_changed_this_code]", "the old one is not taken for another character's")
+		w._back.pressed.emit()
+		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "«Назад» goes back to the menu's page")
+	_forget_player()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+	PlayerKey.path = was[0]
+	PlayerCode.forget()
+	list.path = was[1]
+	main.settings.set_value("ui_size", was[2])
 	await _frames(2)
 
 
@@ -3080,7 +3277,12 @@ func _album_by_hand(main: Node) -> void:
 	var hud = main.hud
 	var mine = main.host.player.album
 	var id: String = Cards.ALL[0].id
-	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	# Only what is put in here is in the album and new: the world brings cards of its own (the morning's fog, a beast that
+	# comes by), so its deeds are not looked for meanwhile.
+	main.host.session.deeds._wait = INF
+	mine.from_dict({})
+	main.character.album.from_dict({})
+	mine.add_parts(id, Cards.PARTS, 1)
 	var other: String = Cards.CATEGORIES[1]
 	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
@@ -3175,6 +3377,7 @@ func _album_by_hand(main: Node) -> void:
 	_check(mine.count(id, 0) == 1 and bag.count(CardThings.item()) == 0, "and the bag's button puts it into the album again")
 	hud.toggle_bag()
 	mine.from_dict({})
+	main.host.session.deeds._wait = 0.0
 	await _frames(2)
 
 
@@ -3186,7 +3389,7 @@ func _flies_to(show: Control, place: Rect2) -> bool:
 	show.close()
 	if not show.leaving() or hud.card_window != show:
 		return false
-	await _until(func() -> bool: return hud.card_window == null)
+	await _until(func() -> bool: return hud.card_window == null, 10000)
 	return came[0]
 
 
@@ -3200,7 +3403,7 @@ func _lies_in(show: Control, place: Rect2) -> bool:
 ## Waits till node `n` is freed; whether it is.
 func _is_freed(n: Node) -> bool:
 	var it := n.get_instance_id()
-	await _until(func() -> bool: return not is_instance_id_valid(it))
+	await _until(func() -> bool: return not is_instance_id_valid(it), 10000)
 	return not is_instance_id_valid(it)
 
 
@@ -6200,6 +6403,7 @@ func _run() -> void:
 	await _run_stats_paused()
 	await _run_away()
 	await _run_freeze()
+	await _code_reminder()
 	await _run_duel_hud()
 	_run_marker()
 	await _run_pit()
@@ -6517,8 +6721,7 @@ func _who_goes_on() -> void:
 	await _leave(main)
 	WorldStore.new(ROOT).erase()
 	# The rest of the run starts with no key, as a new device.
-	DirAccess.remove_absolute(PlayerKey.path)
-	PlayerKey._made = null
+	_forget_player()
 
 
 ## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two

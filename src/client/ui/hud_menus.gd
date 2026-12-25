@@ -34,6 +34,7 @@ const LandPage := preload("res://src/client/ui/land_page.gd")
 const SYSTEM_MENU := "system_menu"
 ## «Отправить отчёт» after a long freeze, compiled when opened.
 const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
+const CODE_WINDOW := "res://src/client/ui/code_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
 ## Seconds the card of a long freeze waits for an answer.
 const STALL_CARD_TIME := 20.0
@@ -1001,6 +1002,24 @@ func open_report() -> void:
 	raise_system(window)
 	# The line that led here (offer_report) is still there: beside the window, not over its title.
 	_place_toasts()
+
+
+## «Код персонажа» in the place of the pause (`yes`: the answer to the card of CodeReminder); closed, the game goes on.
+func open_code(yes := true) -> void:
+	if not yes:
+		return
+	if not menu_panel.visible:
+		toggle_menu()
+	menu_panel.visible = false
+	var window: Control = load(CODE_WINDOW).new(game)
+	window.backdrop = Color.TRANSPARENT
+	window.add_to_group(SYSTEM_MENU)
+	window.closed.connect(func() -> void:
+		window.queue_free()
+		menu_panel.visible = true
+		toggle_menu())
+	add_child(window)
+	raise_system(window)
 
 
 ## System window `c` was opened now (the pause, the settings): it stands over the others shown

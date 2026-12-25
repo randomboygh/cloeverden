@@ -207,6 +207,7 @@ func _build_scene() -> void:
 	wall_mirrors.watch(placed)
 	boats = BoatsScript.new(self)
 	world_root.add_child(boats)
+	creatures.boats = boats
 	player.perf = perf
 
 	effects = EffectsScript.new()
