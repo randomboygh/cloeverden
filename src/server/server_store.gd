@@ -151,21 +151,68 @@ func take_own_parts() -> void:
 		own.record.merge(own_parts.call(), true)
 
 
-## The character of one of the `old` keys (the one saved last, when several have one) is the player's
-## of `key` from now on: their record takes the name of theirs. Whether there was one.
-func come_over(old: Array, key: String) -> bool:
-	var from := ""
+## Of the players of `keys` the one whose character has been in this world longest (`played`: number → days, Territory),
+## the one saved last of those alike; "" when none has one.
+func longest(keys: Array, played: Dictionary) -> String:
+	var out := ""
+	var days := 0.0
 	var saved := ""
-	for k: String in old:
-		var d := read_player(k)
-		if not d.is_empty() and (from == "" or str(d.get("saved", "")) > saved):
-			from = file_of(k)
+	for key: String in keys:
+		var d := read_player(key)
+		if d.is_empty():
+			continue
+		var lived := float(played.get(int(d.id), 0.0))
+		if out == "" or lived > days or lived == days and str(d.get("saved", "")) > saved:
+			out = key
+			days = lived
 			saved = str(d.get("saved", ""))
-	if from == "":
-		return false
-	var err := DirAccess.rename_absolute(store.dir + "/" + from, store.dir + "/" + file_of(key))
+	return out
+
+
+## The character of the player of `from` is that of the player of `key` from now on: their record takes the name of theirs;
+## one `key` had here is set aside. The one whose world it is stays that. Whether it is done.
+func come_over(from: String, key: String) -> bool:
+	settle()
+	set_aside(key)
+	_soon = true
+	if not is_own(from):
+		return _rename(file_of(from), file_of(key))
+	var record := read_player(from)
+	own.key = key
+	own.record.key = key
+	if not record.is_empty():
+		record.key = key
+		_leaving[OwnPlayer.FILE] = record
+	return true
+
+
+## The character of the player of `key` stays in the folder under a name nobody comes in by, if they have one here.
+func set_aside(key: String) -> void:
+	if is_own(key) or not has_player(key):
+		return
+	settle()
+	_soon = true
+	var n := 1
+	while _leaving.has(_aside(n)) or FileAccess.file_exists(store.dir + "/" + _aside(n)):
+		n += 1
+	_rename(file_of(key), _aside(n))
+
+
+static func _aside(n: int) -> String:
+	return OwnPlayer.file_of("aside_%d" % n)
+
+
+## The record of file `from` is that of file `to`: the one saved, and the one that waits for the next save.
+func _rename(from: String, to: String) -> bool:
+	if _leaving.has(from):
+		_leaving[to] = _leaving[from]
+		_leaving.erase(from)
+	_written.erase(from)
+	if not FileAccess.file_exists(store.dir + "/" + from):
+		return true
+	var err := DirAccess.rename_absolute(store.dir + "/" + from, store.dir + "/" + to)
 	if err != OK:
-		Journal.error("save", "a player's record could not take the name of their new key: %s" % error_string(err))
+		Journal.error("save", "a player's record could not take another name: %s" % error_string(err))
 	return err == OK
 
 
