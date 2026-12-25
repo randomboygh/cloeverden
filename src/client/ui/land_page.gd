@@ -1,6 +1,6 @@
 extends ScrollContainer
 ## The tab «Земля» of the inventory window (InventoryWindow), shown while the player
-## stands on land claimed (Land.here; the user's asks 2026-11-02). On their own land:
+## stands on land claimed (Land.here; the user's asks 2026-11-02), or opened from the card of its post (`asked`). On their own land:
 ## whether it is their home and how long it is guarded without its owners, the posts and the squares held out of
 ## those they may hold, and what makes it a home, the player's bed (`_state`; decision 245);
 ## what they let their team and the others do on all of it, a row for each of
@@ -39,6 +39,8 @@ var on_layout := Callable()
 ## The buttons for the window's head (InventoryWindow puts them by the cross): «Забрать
 ## столб» on one's own land.
 var head_buttons: HBoxContainer
+## The claim asked for by its post's card (InventoryWindow.show_land), 0 for none.
+var asked := 0
 ## The centre of the claim whose post «Забрать столб» takes.
 var _post := Vector3i.ZERO
 ## Whether the page stands in two columns (set_side).
@@ -78,13 +80,18 @@ func set_side(on: bool) -> void:
 		refresh()
 
 
-## Builds the page again for the land the player stands in (when it is shown and what
-## it shows changed).
+## The claim shown: the one asked for, else the one the player stands on; {} for none.
+func claim() -> Dictionary:
+	var land = game.land
+	return land.copy.claims[asked] if land.copy.claims.has(asked) else land.here()
+
+
+## Builds the page again for its land (`claim`; when it is shown and what it shows changed).
 func refresh() -> void:
 	if not is_visible_in_tree():
 		return
 	var land = game.land
-	var claim: Dictionary = land.here()
+	var claim := claim()
 	head_buttons.visible = not claim.is_empty() and claim.by == land.me()
 	_post = claim.get("center", Vector3i.ZERO)
 	var key := str([claim.get("id", 0), claim.get("name", ""), land.copy.rights_of(claim.get("by", 0)),

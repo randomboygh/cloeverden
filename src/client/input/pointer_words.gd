@@ -8,6 +8,7 @@ extends RefCounted
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const FarTap := preload("res://src/client/input/far_tap.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -39,8 +40,11 @@ func at(pos: Vector2) -> Dictionary:
 			continue
 		if title == "":
 			title = w[2]
-		rows.append(["lmb" if h == 0 else "rmb", _capital(w[0]), w[1]])
-	var front := _capital(c.action_name())
+		if h == 1 and w[0] == FarTap.WALK and not rows.is_empty() and rows[0][1] == Lang.capital(w[0]):
+			# Either button walks there: said once.
+			continue
+		rows.append(["lmb" if h == 0 else "rmb", Lang.capital(w[0]), w[1]])
+	var front := Lang.capital(c.action_name())
 	if front != "" and not rows.any(func(r: Array) -> bool: return r[1] == front):
 		rows.append(["act", front, true])
 	if rows.is_empty():
@@ -74,22 +78,30 @@ func _word(pos: Vector2) -> Array:
 		var act: Array = game.gathering.act_of(target)
 		return [act[1], true, act[0]]
 	var use: String = c.use_of()
-	if not target.is_empty() and (target.has("bush") and c.tool_record().tool in ["hand", "sword"]
+	var idle: bool = game.gathering.idle(target)
+	if not idle and (target.has("bush") and c.tool_record().tool in ["hand", "sword"]
 			or use in ["tool", "hand"] or not target.has("bush")):
 		var act: Array = game.gathering.act_of(target)
 		return [act[1], act[2], act[0]]
+	if idle and not c.aim.shoots() and c.fish_aim.cell_at(pos) == null:
+		var far: Dictionary = c.far_tap.plan(pos)
+		if not far.is_empty():
+			return far.word
 	match c.pond_at(pos):
 		"pour":
 			return ["[pour_water]", true, ""]
 		"release":
 			return ["[release]", true, ""]
-	var said: String = c.use_word()
-	if said != "":
-		return [said, true, ""]
 	var hit: Dictionary = c.pick_work(pos)
+	if not target.is_empty() and idle and not c.aim.shoots() and c.fish_aim.cell_at(pos) == null and not hit.has("water"):
+		# What only stands there: its name alone.
+		return ["", true, game.gathering.act_of(target)[0]]
+	var said: String = c.use_word()
+	if said != "" and not hit.has("water"):
+		return [said, true, ""]
 	if hit.is_empty():
 		return ["", true, ""]
-	var w := _cell_word(hit.cell, hit.normal)
+	var w := tap_word(hit.cell, hit.normal)
 	return [w[0], w[1], ""]
 
 
@@ -112,9 +124,34 @@ func cell_word_anywhere(hand: int, cell: Vector3i, normal := Vector3i.UP) -> Arr
 	return out
 
 
+## What a tap of the hand in use on `cell` (its face `normal`) does, with the tool of the bag that would go into the hand by
+## itself for it (AutoTool.finds); `anywhere`, once the body has walked up to it (FarTap): [its word, whether it can be done].
+func tap_word(cell: Vector3i, normal: Vector3i, anywhere := false) -> Array:
+	var c = game.controls
+	var asked: Callable = cell_word_anywhere if anywhere else cell_word
+	var found: Array = c.auto_tool.finds(cell, normal, anywhere)
+	if found.is_empty():
+		return asked.call(c.active, cell, normal)
+	return c.auto_tool.with_tool(found[0], found[1], asked.bind(found[0], cell, normal))
+
+
+## What the hand in use would do at the water at world point `water` once it reaches there (WaterAim): its word.
+func water_word(water: Vector3) -> String:
+	var actions = game.actions
+	var who = game.character
+	if actions.pans(who):
+		return "[wash_sand]"
+	return "[have_a_drink]" if actions.vessel_to_fill(who, actions.fresh_water(water)).is_empty() else "[fill_with_water]"
+
+
+## The words of the work on a field (ActionsFarm.farm_kind), as the action button's.
+const FARM := {"till": "[till]", "water": "[water_plants]", "weed": "[weed]", "reap": "[reap]"}
+
+
 ## The work of the hand in use at `cell` (its face `normal`; WorldActions.dig_at, in its order): shot, line cast, ice cut,
-## a fish struck, sand washed in a gold pan, a drink or a vessel filled from the water there, a tree chopped or its branches
-## broken off, grass cut, digging; [its word, whether it can be done], with why not when not.
+## a fish struck, sand washed in a gold pan, a drink or a vessel filled from the water there, a bed tilled, watered, weeded or
+## reaped, a tree chopped or its branches broken off, grass cut, digging; [its word, whether it can be done], with why not
+## when not.
 func _cell_word(cell: Vector3i, normal: Vector3i) -> Array:
 	var c = game.controls
 	var actions = game.actions
@@ -133,12 +170,14 @@ func _cell_word(cell: Vector3i, normal: Vector3i) -> Array:
 		return ["[wash_sand]", true]
 	var water: Vector3 = actions.water_tapped(who, cell, normal)
 	if water.is_finite():
-		var fills: bool = not actions.vessel_to_fill(who, actions.fresh_water(water)).is_empty()
-		return ["[fill_with_water]" if fills else "[have_a_drink]", true]
+		return [water_word(water), true]
 	if actions.ice_tapped(who, cell, normal):
 		return ["[the_water_is_frozen]", false]
 	if cell.y <= 0 or m == Mat.AIR:
 		return ["", true]
+	var farm: String = actions.farm_kind(t, cell)
+	if farm != "":
+		return ["[too_far_n3]", false] if not _anywhere and actions.too_far(who, cell, t.reach) else [FARM[farm], true]
 	var tree: Variant = actions.tree_of(cell)
 	var near: Vector3i = actions.trunk_cell(who, tree) if tree != null and Tools.can_chop(t) else cell
 	if not _anywhere and actions.too_far(who, near, t.reach):
@@ -179,8 +218,3 @@ static func _why_not(t: Dictionary, rec: Dictionary) -> String:
 			return "[needs_a_better_shovel_n2]" if t.tool == "shovel" else "[needs_a_shovel_n2]"
 	return "[cant_dig_n2]"
 
-
-## `word` translated, its first letter a capital ("" stays "").
-static func _capital(word: String) -> String:
-	var s := Lang.t(word).strip_edges()
-	return s.left(1).to_upper() + s.substr(1)

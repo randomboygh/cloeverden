@@ -185,9 +185,23 @@ func farm_in_front(who) -> Dictionary:
 	return done if done is Dictionary else {}
 
 
-## The farming work in front of `who` and its cell, [kind, cell], null for none: "till"
-## (a hoe, ground it tills), "water" (a can with water, a dry bed), "weed" (a bed with weeds,
-## bare hands or a hoe), "reap" (a ripe crop the hand in use reaps); in the order of Tools.sector, the ground under each column.
+## The farming work tool `t` has at `cell`, "" for none: "till" (a hoe, ground it tills), "water" (a can with water, a dry
+## bed), "weed" (a bed with weeds, bare hands or a hoe), "reap" (a ripe crop the tool reaps).
+func farm_kind(t: Dictionary, cell: Vector3i) -> String:
+	if Tools.can_till(t):
+		if can_till(cell):
+			return "till"
+		return "weed" if can_weed(cell) else ""
+	if Tools.can_water(t):
+		var dry: bool = world.get_cell(cell.x, cell.y, cell.z) == Mat.BED or wild_crop(cell) and not wet_at(cell)
+		return "water" if dry else ""
+	if can_reap(cell, t):
+		return "reap"
+	return "weed" if weeds_with(t) and can_weed(cell) else ""
+
+
+## The farming work in front of `who` and its cell, [kind (farm_kind), cell], null for none; in the order of Tools.sector,
+## the ground under each column.
 func front_farm(who) -> Variant:
 	var t: Dictionary = who.tool()
 	var till := Tools.can_till(t)
@@ -203,18 +217,9 @@ func front_farm(who) -> Variant:
 			var c: Vector3i = feet + Vector3i(o.x, dy, o.y)
 			if too_far(who, c, t.reach):
 				continue
-			if till:
-				if can_till(c):
-					return ["till", c]
-				if can_weed(c):
-					return ["weed", c]
-			elif waters:
-				if world.get_cell(c.x, c.y, c.z) == Mat.BED or wild_crop(c) and not wet_at(c):
-					return ["water", c]
-			elif can_reap(c, t):
-				return ["reap", c]
-			elif weeds_with(t) and can_weed(c):
-				return ["weed", c]
+			var kind := farm_kind(t, c)
+			if kind != "":
+				return [kind, c]
 	return null
 
 

@@ -360,7 +360,18 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
   (`Hud.cards_top`: the minimap, the buttons), closed as the bag, the book or the pause opens over it (`Hud.close_cards`);
-  their base is `tap_card.gd`, `TapCard`. Shots `asks-top`, `asks-left`, `asks-bottom`,
+  their base is `tap_card.gd`, `TapCard`. The card of a thing (`thing_card.gd`, `ThingCard`, `Hud.show_thing`; decision 293,
+  the owner's pick of 2026-12-25) is one more: a finger held for half a second on a thing set down, a boat or what lies on the
+  ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md); in the
+  build mode a press takes the thing and drags it). In its head the thing's picture and name, under it how full it is, how long a
+  fire burns on or whose a post is (`facts`), then a button for each thing that can be done with it (`rows`): first what a tap
+  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo and
+  taking it into the bag, of one's own post «Права и цвет земли» (the tab «Land», `open_land`); last «Переставить» (the build
+  mode with the thing's own tab open, `BuildPalette.arrange`) or, for what stands only where it was built, «Забрать в сумку».
+  What the land keeps from the player is not there. A far thing is walked up to first (`Controls.do_at`). It is looked at anew
+  twice a second (`Gathering.still`) and closes when the thing is gone, by its buttons (but for a fire's fuel), the next tap
+  on the world, a mode or a window. The tip `[core.tips.hold_thing]` tells of it; shots `hold-thing-chest`,
+  `hold-thing-boat`, `hold-thing-fire`; test `save_test.gd` `_thing_cards`. Shots `asks-top`, `asks-left`, `asks-bottom`,
   `duel-ask`, `team-person`. The way back to one's own sack after a death (backlog 2р item 5) is the client's alone:
   `sack_way.gd` (`SackWay`) knows each sack lying (`Character.sacks`, `sack_ends`) in words («103 м · 20 м ниже ·
   пролежит ещё 4 дн 20 ч»). `sack_marks.gd` (`SackMarks`, under the rest of the HUD) draws the marks of the newest
