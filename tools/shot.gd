@@ -125,6 +125,8 @@ func _run() -> void:
 		main.warmup = null
 		main.shaders = null
 		main.hud.set_loading("")
+	# A frame takes seconds without a graphics card: no card asks for a report of the freeze.
+	main.hud.perf.stalled.disconnect(main.hud.offer_report)
 	# Shots put the body anywhere at once (LocalHost.trust_client).
 	main.host.trust_client()
 	if phone:
