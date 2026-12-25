@@ -14,10 +14,10 @@ extends "res://src/shared/world/land_layout.gd"
 ## is made in three stages that each read only what the stages before left in place:
 ## 1. TERRAIN: the columns of the chunk and a margin around it are laid out (height,
 ##    water, top, biome), then the cells are written: stone with ore, dirt, the top,
-##    water, caves. The trees of planted neighbours that reach in are grown again.
-## 2. PLANTED: trees by biome, once the chunks around have their terrain (a crown may
-##    reach into the next chunk). Which column gets a tree is a hash of the column, so
-##    neighbours agree without looking at each other's cells.
+##    water, caves. The crowns of planted neighbours that reach in are grown into it.
+## 2. PLANTED: trees by biome. A crown may reach into the next chunk: into one not made
+##    yet it is grown with that chunk's terrain. Which column gets a tree is a hash of the
+##    column, so neighbours agree without looking at each other's cells.
 ## 3. SHAPED: slopes and corners (see WorldData.update_shapes) and bushes, once the
 ##    chunks around are planted, so nothing changes under them later.
 ## A chunk is meshed when it and its neighbours are SHAPED (see `needed`); the stages
@@ -177,8 +177,8 @@ const AT_ONCE := 1 << 20
 ## The steps of a terrain job before its trees (see _terrain_step), the cave squares apart.
 var _terrain_rows := 0
 ## `missing` asked only for what can start now: on the worker (terrain neither begun away
-## nor kept in the save), on the main thread (a chunk kept in the save; trees with the
-## terrain around them).
+## nor kept in the save), on the main thread (a chunk kept in the save; the trees of a
+## chunk with its terrain).
 const READY_AWAY := 1
 const READY_HERE := 2
 
@@ -478,7 +478,7 @@ func missing(key: Vector2i, reach: int, stage: int, toward: Variant = null, read
 						if stage == TERRAIN:
 							if _pending.has(k) or (kept != null and kept.has_chunk(k)) != (ready == READY_HERE):
 								continue
-						elif not around(k, 1, stage - 1):
+						elif stages.get(k, 0) < stage - 1:
 							continue
 					if toward == null:
 						return k
@@ -494,10 +494,11 @@ func missing(key: Vector2i, reach: int, stage: int, toward: Variant = null, read
 ## The next stage some chunk needs before `key` can be meshed: [chunk, stage], or
 ## empty when it can be (of the chunks around it the nearest to `toward` first, see
 ## missing). A chunk is meshed once it is SHAPED, which takes the chunks
-## around it PLANTED, which takes the chunks around those with terrain (a chunk from
-## the save, SHAPED at once, still waits for them: its meshes read their cells).
+## around it PLANTED (a chunk from the save, SHAPED at once, still waits for them: its
+## meshes read their cells). No terrain past those: until 2026-12-25 their trees waited
+## for it, two chunks out all round, in a walk two of the seven it made a row.
 func needed(key: Vector2i, toward: Variant = null) -> Array:
-	var m: Variant = missing(key, 2, TERRAIN, toward)
+	var m: Variant = missing(key, 1, TERRAIN, toward)
 	if m != null:
 		return [m, TERRAIN]
 	m = missing(key, 1, PLANTED, toward)
@@ -510,9 +511,9 @@ func needed(key: Vector2i, toward: Variant = null) -> Array:
 
 ## What the main thread can do now towards meshing `key` while the worker makes the terrain
 ## (`needed` less what waits for it): a chunk of the save brought back, the trees of a chunk
-## with its terrain around, the shapes of `key` with its trees around; empty for nothing.
+## with its terrain, the shapes of `key` with its trees around; empty for nothing.
 func work(key: Vector2i, toward: Variant = null) -> Array:
-	var m: Variant = missing(key, 2, TERRAIN, toward, READY_HERE)
+	var m: Variant = missing(key, 1, TERRAIN, toward, READY_HERE)
 	if m != null:
 		return [m, TERRAIN]
 	m = missing(key, 1, PLANTED, toward, READY_HERE)
@@ -586,8 +587,8 @@ func _translate(d: Dictionary) -> PackedInt32Array:
 # --- Jobs ------------------------------------------------------------------------
 
 
-## Begins `stage` of chunk `key`, which must have reached the stage before it (and its
-## neighbours the one before that, see the top of the file). With `away` a new chunk's
+## Begins `stage` of chunk `key`, which must have reached the stage before it (for SHAPED its
+## neighbours too, see the top of the file). With `away` a new chunk's
 ## terrain goes to the worker thread when it has room (has_room): `step` then does nothing
 ## till the worker is done (`landed`), takes the chunk and grows the neighbours' trees.
 func start(key: Vector2i, stage: int, away := false) -> Job:
@@ -631,6 +632,8 @@ func start(key: Vector2i, stage: int, away := false) -> Job:
 		PLANTED:
 			job.trees = _tree_candidates(key, layouts[key])
 			job.rows = job.trees.size()
+			# Known as they begin to grow: a neighbour whose terrain the worker brings meanwhile takes them (_regrown).
+			planted[key] = job.trees
 		SHAPED:
 			job.rows = 2 * SHAPE_BANDS
 	return job
@@ -716,7 +719,6 @@ func step(job: Job, n: int) -> bool:
 		if job.stage == TERRAIN:
 			layouts[job.key] = job.lay
 		elif job.stage == PLANTED:
-			planted[job.key] = job.trees
 			_reshape_edges(job.key)
 		elif job.stage == SHAPED:
 			_bushes(job.key, layouts[job.key])
@@ -1502,18 +1504,23 @@ func _tree_at(lay: Dictionary, lx: int, lz: int) -> int:
 ## Grows one candidate tree of the job: [x, z, species, ground height]; its crown is
 ## filled by the next steps. A fifth field lays a piece of wood of that kind instead
 ## (Growth.place_piece, see _pieces). Chunks already SHAPED take nothing (see
-## WorldData.Chunk.final). `again` grows a tree that was grown before, into a
-## neighbour made again, unless the player cut its trunk.
+## WorldData.Chunk.final). `again` grows only the crown of a tree grown before, into the job's
+## chunk made since (a chunk from the save: into those around it), unless the player cut its
+## trunk; a piece of wood lies in its own column alone.
 func _plant(job: Job, t: Array, again := false) -> void:
 	var x: int = t[0]
 	var z: int = t[1]
 	var species: int = t[2]
 	var hh: int = t[3]
-	var base := world.get_cell(x, hh + 1, z)
 	if again:
-		if base != Mat.LOG or not world.trees.has(Vector2i(x, z)):
-			return
-	elif base != Mat.AIR and base != Mat.LEAVES:
+		var fits := Growth.fit(species, size_y - 1 - hh) if t.size() == 4 and world.trees.has(Vector2i(x, z)) else 0.0
+		if fits > 0.0:
+			var into := Rect2i(job.key * CHUNK, Vector2i(CHUNK, CHUNK))
+			job.crown = Growth.crown_into(world, x, hh + 1, z, species, fits, into if job.restore.is_empty() else into.grow(CHUNK))
+			job.crown_at = 0
+		return
+	var base := world.get_cell(x, hh + 1, z)
+	if base != Mat.AIR and base != Mat.LEAVES:
 		return
 	if t.size() > 4:
 		Growth.place_piece(world, x, hh + 1, z, species, t[4])
@@ -1524,7 +1531,7 @@ func _plant(job: Job, t: Array, again := false) -> void:
 		job.crown_at = 0
 
 
-## The trees of the planted neighbours of a chunk made again that reach into it.
+## The trees of the planted neighbours of a chunk made now that may reach into it.
 func _regrown(key: Vector2i) -> Array:
 	var out := []
 	var x0 := key.x * CHUNK - TREE_REACH

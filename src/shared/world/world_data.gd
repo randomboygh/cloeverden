@@ -39,9 +39,6 @@ const CORNER_DIRS := [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2
 const AROUND: Array[Vector2i] = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0),
 	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
 
-## Level of a single-bit mask, by the bit's remainder modulo 67 (distinct for 2^0..2^63).
-static var _bit_levels := PackedByteArray()
-
 
 ## A copy of chunk `key` and the chunks round it with what their meshes and plants are built
 ## from (ChunkMesher.step, Foliage.step): the cells, shapes and column masks, the trees, the
@@ -241,15 +238,6 @@ func shape_now(x: int, y: int, z: int) -> int:
 	if c == null:
 		return 0
 	return c.shapes[(y << LAYER_SHIFT) | ((z & MASK) << SHIFT) | (x & MASK)]
-
-
-## Level of the single bit set in `bit`.
-static func level_of(bit: int) -> int:
-	if _bit_levels.is_empty():
-		_bit_levels.resize(67)
-		for k in 63:
-			_bit_levels[(1 << k) % 67] = k
-	return _bit_levels[bit % 67]
 
 
 ## Grows `seeds` through the cells of `cand` one level at a time, up (dir 1) or down (-1).

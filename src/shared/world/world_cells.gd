@@ -36,6 +36,8 @@ const MASK := CHUNK - 1
 const LAYER := CHUNK * CHUNK
 ## log2 of LAYER: the level `y` of a cell's index is `y << LAYER_SHIFT`, then the column `(z & MASK) << SHIFT | (x & MASK)`.
 const LAYER_SHIFT := SHIFT * 2
+## Level of a single-bit mask, by the bit's remainder modulo 67 (distinct for 2^0..2^63).
+static var _bit_levels := _levels_by_bit()
 ## A column's biome not known (Biomes.NONE; world/ loads no content but materials and
 ## trees, so the number is kept here too).
 const NO_BIOME := 255
@@ -460,6 +462,19 @@ func has_chunk(key: Vector2i) -> bool:
 	return chunks.has(key)
 
 
+## Level of the single bit set in `bit`.
+static func level_of(bit: int) -> int:
+	return _bit_levels[bit % 67]
+
+
+static func _levels_by_bit() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(67)
+	for k in 63:
+		out[(1 << k) % 67] = k
+	return out
+
+
 ## True when the cell is in a chunk that is kept, on a level of the world.
 func in_bounds(x: int, y: int, z: int) -> bool:
 	return y >= 0 and y < size_y and chunk_at(x, z) != null
@@ -509,6 +524,33 @@ func set_cell(x: int, y: int, z: int, m: int) -> void:
 		fields[c.key].erase(Vector3i(x, y, z))
 		if fields[c.key].is_empty():
 			fields.erase(c.key)
+	_touch(c, x, z)
+
+
+## Puts leaves into the cells of air of column x, z at `levels` (a bit each): what set_cell does with each of them, at
+## once. A cell of air has no crack, day, form, turf or bed to take away.
+func fill_leaves(x: int, z: int, levels: int) -> void:
+	var c := chunk_at(x, z)
+	if c == null or c.final and not track_edits:
+		return
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	var free := levels & c.air[col]
+	if free == 0:
+		return
+	c.air[col] ^= free
+	c.leaf[col] |= free
+	c.wild[col] &= ~free
+	var cells := c.cells
+	var natural := c.natural
+	var y := level_of(free & -free)
+	var i := (y << LAYER_SHIFT) | col
+	free >>= y
+	while free != 0:
+		if free & 1:
+			cells[i] = Mat.LEAVES
+			natural[i] = 0
+		free >>= 1
+		i += LAYER
 	_touch(c, x, z)
 
 

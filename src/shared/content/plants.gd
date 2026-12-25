@@ -47,6 +47,8 @@ static var CUSTOM: Array = []
 ## frame starting at that column (its plant's `across`), 0 for the other columns of a
 ## wide frame.
 static var ACROSS := PackedByteArray()
+## By custom frame column: the id of the plant it is of (custom_of; every plant of every cell asks).
+static var OWNER := PackedStringArray()
 ## The plant that grows in fairy rings (its `rings` above 0; the last loaded such), ""
 ## none, its index in BY_ID and the share of the places that hold a ring (Grass.fairy_ring).
 static var RING := ""
@@ -87,6 +89,7 @@ static func refresh() -> void:
 	BY_KIND = {}
 	CUSTOM = []
 	ACROSS = PackedByteArray()
+	OWNER = PackedStringArray()
 	RING = ""
 	RING_INDEX = -1
 	RING_SHARE = 0.0
@@ -130,6 +133,7 @@ static func refresh() -> void:
 			var across: int = r.get("across", 1)
 			for k in columns(r):
 				ACROSS.append(across if k % across == 0 else 0)
+				OWNER.append(r.id)
 	TUFT = of_kind(KINDS.TUFT)
 	TALL = of_kind(KINDS.TALL)
 	FLOWERS = of_kind(KINDS.FLOWERS)
@@ -175,10 +179,7 @@ static func looks_shift(c: Dictionary) -> int:
 
 ## The custom plant whose frame `frame` (among all custom frames) is, "" past the end.
 static func custom_of(frame: int) -> String:
-	for c in CUSTOM:
-		if frame < c.first + columns(c):
-			return c.id
-	return ""
+	return OWNER[frame] if frame < OWNER.size() else ""
 
 
 ## Whether plant `id` is a crop (sown on a bed, see WorldData.fields).

@@ -72,7 +72,15 @@ const SEEN_MARGIN := 4.0
 ## How far (world units) the player, or where it is going, may move before the kept
 ## build scores are worked out anew (see _score_of): a chunk is 8 across.
 const SCORE_DRIFT := 1.0
-## What the order of building (see _build_score) adds to a chunk off the screen.
+## And how far the camera may turn (the cosine, about 6°).
+const SCORE_TURN := 0.995
+## What the order of building (see _build_score) adds to a chunk the way brings onto the screen, then a world unit of
+## the way before it does; the chunks beside the player's row come as if AHEAD_OF_SIDES units later for each row, so
+## where the building cannot keep up the hole is at the screen's side, not under the player.
+const COMING := 50000.0
+const COMING_UNIT := 10.0
+const AHEAD_OF_SIDES := 4.0
+## And what it adds to a chunk the way does not bring onto the screen.
 const OFF_SCREEN := 100000.0
 ## How many chunks the session is told to make first at most (see wanted).
 const WANTED_MOST := 4
@@ -146,6 +154,10 @@ var lagging := false
 ## and nothing else (Session.wanted_only). By rings round the player it made the whole zone first, twice as much on a
 ## phone, whose screen shows some 15 chunks of it (2026-12-23).
 var near_first := false
+## No chunk the session is to make (wanted) is due on the screen soon (_soon), and one made already is to be built before
+## the first of them: worked out by wanted() for the session's budgets (gen_budgets).
+var wanted_far := false
+var made_first := false
 ## The chunks play starts with, and the place and the screen they were picked for (_near_chunks).
 var _near: Array[Vector2i] = []
 var _near_ctx: Array = []
@@ -274,6 +286,8 @@ func _list_pending() -> void:
 ## when the player stops.
 func wanted() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	wanted_far = false
+	made_first = false
 	# In the browser alone: elsewhere the terrain has a thread of its own.
 	near_first = not game.ready_to_play and not gen.threads and game.player != null and near_left() > 0
 	if near_first:
@@ -286,11 +300,16 @@ func wanted() -> Array[Vector2i]:
 	var keys: Array[Vector2i] = []
 	var scores := PackedFloat32Array()
 	var ctx := _score_context()
+	var made := Vector2i.ZERO
+	var made_score := INF
 	for k in pending_chunks:
 		# A chunk made to the end needs nothing more (gen.needed looks at its neighbours).
 		if gen.stages.get(k, 0) < shaped:
 			keys.append(k)
 			scores.append(_score_of(k, ctx))
+		elif not waiting.has(k) and _score_of(k, ctx) < made_score:
+			made = k
+			made_score = _score_of(k, ctx)
 	# The best few, a pass for each (a sort of all of them every frame costs more).
 	var tries := 0
 	while out.size() < WANTED_MOST and tries < WANTED_MOST * 3 and not keys.is_empty():
@@ -304,6 +323,11 @@ func wanted() -> Array[Vector2i]:
 		scores.remove_at(best)
 		if not gen.needed(k).is_empty():
 			out.append(k)
+	wanted_far = out.is_empty() or not _soon(out[0])
+	if has_target:
+		made = target
+		made_score = _score_of(target, ctx)
+	made_first = made_score < (INF if out.is_empty() else _score_of(out[0], ctx)) and gen.needed(made).is_empty()
 	return out
 
 
@@ -429,21 +453,21 @@ func next_chunk() -> Vector2i:
 
 
 ## What _build_score looks from: the middle of the player's chunk, the player, where it is
-## going, the screen's half and the way.
+## going, the screen's half, the way, whether the game is played and the camera's turn.
 func _score_context() -> Array:
 	if game.player == null:
 		return []
 	var size := CHUNK * CELL
 	var c := _player_chunk()
 	var mid := (Vector2(c) + Vector2(0.5, 0.5)) * size
-	return [mid, _at(), _at() + lead, _screen_half(), way, game.view != null and game.ready_to_play]
+	return [mid, _at(), _at() + lead, _screen_half(), way, game.view != null and game.ready_to_play, PixelView.right]
 
 
 ## _build_score of chunk `key` in context `ctx` (_score_context), kept while the context
 ## stays as it was when the kept scores were worked out: the same chunk of the player's,
-## way and screen, and the player and where it is going within SCORE_DRIFT world units
-## of where they were. Standing or walking a little the order stays; a step into another
-## chunk or a turn of the way scores them anew.
+## way and screen, the camera turned no more than SCORE_TURN, and the player and where it is
+## going within SCORE_DRIFT world units of where they were. Standing or walking a little the
+## order stays; a step into another chunk or a turn of the way or of the camera scores them anew.
 func _score_of(key: Vector2i, ctx: Array) -> float:
 	if not _same_context(ctx):
 		_scores.clear()
@@ -463,21 +487,68 @@ static func _contexts_match(was: Array, ctx: Array) -> bool:
 	if was.size() != ctx.size() or ctx.is_empty():
 		return was.size() == ctx.size()
 	return was[0] == ctx[0] and was[3] == ctx[3] and was[4] == ctx[4] and was[5] == ctx[5] \
-			and Vector2(was[1]).distance_to(ctx[1]) <= SCORE_DRIFT and Vector2(was[2]).distance_to(ctx[2]) <= SCORE_DRIFT
+			and Vector2(was[1]).distance_to(ctx[1]) <= SCORE_DRIFT and Vector2(was[2]).distance_to(ctx[2]) <= SCORE_DRIFT \
+			and Vector2(was[6]).dot(ctx[6]) >= SCORE_TURN
 
 
-## Where chunk `key` comes in the order of building (lower first), user 2026-11-15: what
-## the screen shows (seen from the player or from where it is going) before the rest
-## (OFF_SCREEN), each in the order of the way (see _way_score) from the player's chunk.
+## Where chunk `key` comes in the order of building (lower first), user 2026-11-15: what the screen shows, in the order
+## of the way (see _way_score) from the player's chunk; then what the way brings onto the screen, the sooner the earlier
+## (COMING, _seen_after); then the rest (OFF_SCREEN) in the order of the way again.
 static func _build_score(key: Vector2i, ctx: Array) -> float:
 	if ctx.is_empty():
 		return 0.0
 	var score := _way_score(key, ctx[0], ctx[4])
-	if ctx[5]:
-		var half: Vector2 = ctx[3]
-		if minf(_screen_score(key, ctx[1], half), _screen_score(key, ctx[2], half)) > 0.0:
-			score += OFF_SCREEN
+	if not ctx[5]:
+		return score
+	var after := _seen_after(key, ctx[1], ctx[4], ctx[3])
+	if after == INF:
+		return OFF_SCREEN + score
+	if after > 0.0:
+		return COMING + (after + floorf(score / 1000.0) * AHEAD_OF_SIDES) * COMING_UNIT
 	return score
+
+
+## How far (world units) the player at `from`, going `dir`, is from having some of chunk `key` on the screen (`half`, and
+## SEEN_MARGIN past its edges: the crowns of the trees below it reach up into it): 0 where it is there now, INF where
+## that way never brings it there. The chunk's own square against the screen's rectangle, however the camera is turned.
+static func _seen_after(key: Vector2i, from: Vector2, dir: Vector2, half: Vector2) -> float:
+	var d := (Vector2(key) + Vector2(0.5, 0.5)) * (CHUNK * CELL) - from
+	var enter := 0.0
+	var leave := INF
+	for axis in 2:
+		var side := PixelView.right if axis == 0 else PixelView.up
+		var most := half[axis] + SEEN_MARGIN + CHUNK * CELL * 0.5 * (absf(side.x) + absf(side.y))
+		var off := d.dot(side)
+		var pace := dir.dot(side)
+		if absf(pace) < 0.001:
+			if absf(off) >= most:
+				return INF
+			continue
+		enter = maxf(enter, minf((off - most) / pace, (off + most) / pace))
+		leave = minf(leave, maxf((off - most) / pace, (off + most) / pace))
+	return enter if enter < leave else INF
+
+
+## Whether chunk `key` is on the screen, or the player's way (`lead`, LOOK_AHEAD seconds of it) brings it there: it is
+## built with the frame's near budget, the others with the far chunks' (stream_budget). Round the focus the chunks near it.
+func _soon(key: Vector2i) -> bool:
+	if focus.is_finite():
+		var at := _load_chunk()
+		return maxi(absi(key.x - at.x), absi(key.y - at.y)) <= Session.NEAR
+	return _seen_after(key, _at(), way, _screen_half()) <= lead.length()
+
+
+## Whether a chunk due on the screen soon waits to be built, the one being built aside.
+func _soon_waits() -> bool:
+	var ctx := _score_context()
+	var best := INF
+	var first := Vector2i.ZERO
+	for k in pending_chunks:
+		var score := _score_of(k, ctx)
+		if score < best:
+			best = score
+			first = k
+	return best < OFF_SCREEN and _soon(first)
 
 
 ## Where chunk `key` comes along the way, seen from `from` (world units x, z: the middle

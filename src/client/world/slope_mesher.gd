@@ -249,10 +249,10 @@ static func _make_surface(p: PackedFloat32Array, hs: PackedFloat32Array, ns: Pac
 ## the surfaces themselves, made once at the origin by their shape and copied (`grids` &"surfaces",
 ## [patch, cuts, on a bed] -> Surface; row 11, WORLD-5C): a cut surface costs some 30
 ## triangles clipped one by one; the material, what lies round it and its contact shadow are set on the copy.
-## `edges` and `shade`: the contact shadow of the walls that rise beside the top (ChunkMesher._slope_shade).
+## `edges` and `shade`: the contact shadow of the walls that rise beside the top (ChunkMesher._slope_shade). Returns the patch.
 static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
 		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int,
-		trunks := 0, grids := {}, edges := 0, shade := 0) -> void:
+		trunks := 0, grids := {}, edges := 0, shade := 0) -> PackedFloat32Array:
 	var p := patch(c, sh, i, dy, side_offsets[4])
 	var steps := _patch_steps(p, cuts)
 	var known: Variant = grids.get(steps)
@@ -298,6 +298,7 @@ static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 					Vector2(pack(m * 3 + 2, 0, 0), float(NO_TILES)))
 			continue
 		_patch_side(buf, faces, c, sh, i, dy, side_offsets[d], d, base, m, hs, steps, own, cuts)
+	return p
 
 
 ## The material of the bed that the level part of an outer corner on the diagonal

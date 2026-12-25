@@ -103,6 +103,8 @@ class Job extends RefCounted:
 	var looked := Vector2i(1 << 30, 0)
 	## The grids of the slopes' patches built so far (Slopes.slope_faces), the job's own.
 	var grids := {}
+	## The patch under each sloping top drawn so far, by its cell: the chunk's plants stand on them (Foliage.Job.patches).
+	var patches := {}
 	var picked := {}
 	var cracked := {}
 	## The days the built cells of `looked` were set (WorldData.built), and which of its cells the generator left in place
@@ -514,7 +516,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			var cuts := sh[i] >> 4
 			var shade := _slope_shade(open, lean, cov, i, dy, dz) if risen & (bit | bit << 1) != 0 \
 				and _wall_beside(job.whole_cols, at_mask, sx, sh[i] & 15) & bit != 0 else 0
-			Slopes.slope_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m,
+			job.patches[Vector3i(x, y, z)] = Slopes.slope_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m,
 				float(_around_tiles(c, sh, cov, i, dy, dz)), cuts, _trunk_sides(w, nb, x, y, z), job.grids, shade & 255,
 				shade >> 8)
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
@@ -952,6 +954,7 @@ static func keep(job: Job) -> void:
 	job.whole_cols = PackedInt64Array()
 	job.forms = {}
 	job.grids = {}
+	job.patches = {}
 	job.picked = {}
 	job.cracked = {}
 	job.built = {}

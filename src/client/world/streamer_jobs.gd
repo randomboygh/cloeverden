@@ -7,9 +7,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const StreamSlack := preload("res://src/client/world/stream_slack.gd")
 const ChunkWorkers := preload("res://src/client/world/chunk_workers.gd")
 
-## Chunks this close to the player (in chunks) are built with the edit budget, so the
-## ground the player walks onto is there before the far chunks (the session makes them
-## with its near budget too).
+## The benchmark's far chunks lie beyond this many round the player's (built_far, unbuild_far).
 const URGENT_CHUNKS := Session.NEAR
 ## How much of a frame may go to remeshing edited chunks and to
 ## generating and building the far chunks of the map, in microseconds; a chunk is
@@ -259,6 +257,10 @@ func take_work() -> Dictionary:
 ## loading or paused, load_budget; playing, the edit budget for the chunks
 ## near the player and the stream budget for the rest, as for the meshes.
 ## While edits wait, the far chunks take a step a frame: the edits get the frame.
+## Where one thread both makes the world and builds it (the browser), what the screen waits for comes first in both:
+## the session makes at the near budget only what is due there soon, and takes a step a frame while a chunk made
+## already comes before it (wanted_far, made_first). It took the whole near budget of every frame of a walk for the
+## columns round the player that a phone's narrow screen never showed, half of all the building (2026-12-25).
 func gen_budgets() -> Vector2i:
 	if hold:
 		return Vector2i.ZERO
@@ -270,6 +272,11 @@ func gen_budgets() -> Vector2i:
 		# of the rest of the screen took it all and the first ground came after the last
 		# (2 s after a teleport, 2026-11-16).
 		near /= 2
+	if not gen.threads and not lagging and not focus.is_finite():
+		if made_first:
+			return Vector2i.ZERO
+		if wanted_far:
+			near = stream_budget()
 	return Vector2i(near, 0 if not dirty_chunks.is_empty() else stream_budget())
 
 
@@ -593,9 +600,14 @@ func run_jobs(spent := 0) -> void:
 		# budget from the frame the lag starts, not a step a frame.
 		job_budget = lag_budget()
 		job.far = false
-	elif job != null and job.far and game.ready_to_play and not paused:
-		# A far chunk goes on at this frame's budget (see slack).
-		job_budget = stream_budget()
+	elif job != null and not job.edit and game.ready_to_play and not paused:
+		# A chunk goes on at this frame's budget: the near one once the player's way is about to bring it onto the
+		# screen, or another waiting behind it (at a step a frame it held that one for seconds), else a far one's (see slack).
+		if not focus.is_finite():
+			job.far = (job.keep or not _soon(job.key)) and not _soon_waits()
+			job_budget = EDIT_BUDGET_US
+		if job.far:
+			job_budget = stream_budget()
 	if not dirty_chunks.is_empty() and game.ready_to_play and not paused:
 		# Edits wait: the frame has their budget, whatever was built before (a far chunk
 		# at the stream budget, which the making of the world could use up before a
@@ -650,10 +662,8 @@ func run_jobs(spent := 0) -> void:
 					target = next_chunk()
 					has_target = true
 				key = target
-				var at := _load_chunk()
-				var near := maxi(absi(key.x - at.x), absi(key.y - at.y)) <= URGENT_CHUNKS
-				job_budget = EDIT_BUDGET_US if near else stream_budget()
-				far = not near
+				far = not _soon(key)
+				job_budget = stream_budget() if far else EDIT_BUDGET_US
 				if lagging and _screen_score(key, _at(), _screen_half()) <= 0.0:
 					job_budget = lag_budget()
 					far = false
@@ -729,6 +739,8 @@ func run_jobs(spent := 0) -> void:
 				job.plants = Foliage.start(world, x, z, CHUNK)
 				# Not on screen yet: the ground first, the plants after.
 				job.ground = not edit and not keep and not chunk_nodes.has(key)
+			if job.mesh != null and not job.patching() and not threads:
+				job.plants.patches = job.mesh.patches
 		var done := false
 		if job.part < 0 and threads and not job.edit:
 			# Its columns are built in worker threads: the frame only starts them and takes
