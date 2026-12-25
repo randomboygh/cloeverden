@@ -1,0 +1,55 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/milk/bundle.yaml
+"[animals.milk.bundle]": "Молоко и сыр"
+
+# content/animals/milk/data/guide.yaml
+"[animals.guide.milk]": "Молоко и сыр"
+"[animals.guide.milk.about]": "Молоко можно пить, но хранится оно всего двое суток. Потом оно скисает, и это не потеря: простокваша, согретая в глиняном горшке на огне, становится творогом. Маслобойка сбивает из молока, свежего или скисшего, масло: оно хранится дольше, и на нём можно жарить яйца вместо жира. Для сыра согрейте в горшке молоко с солью, выйдет молодой сыр. Положите его в сырный пресс: через двое суток он станет сыром и будет храниться сорок дней. Оставьте его там ещё на шесть суток, и получится выдержанный сыр, который не портится. В бочке для брожения сыр не зреет. На молоке варят кашу и какао, пекут блины, а из творога жарят сырники."
+
+# content/animals/milk/data/items.yaml
+"[animals.items.milk]": "Молоко"
+"[animals.items.milk.about]": "Крынка коровьего молока. Можно пить; через двое суток скисает в простоквашу."
+"[animals.items.sour_milk]": "Простокваша"
+"[animals.items.sour_milk.about]": "Молоко, скисшее само. Её пьют, делают из неё творог и сбивают масло."
+"[animals.items.butter]": "Масло"
+"[animals.items.butter.about]": "Сбито из молока. Хранится двадцать дней; на нём жарят яйца."
+"[animals.items.cottage_cheese]": "Творог"
+"[animals.items.cottage_cheese.about]": "Простокваша, свернувшаяся на огне. Хранится три дня."
+"[animals.items.young_cheese]": "Молодой сыр"
+"[animals.items.young_cheese.about]": "Молоко, свернувшееся с солью. В сырном прессе за двое суток становится сыром, вне его портится за шесть."
+"[animals.items.cheese]": "Сыр"
+"[animals.items.cheese.about]": "Созрел в прессе. Хранится сорок дней; если оставить в прессе ещё на шесть суток, станет выдержанным."
+"[animals.items.aged_cheese]": "Выдержанный сыр"
+"[animals.items.aged_cheese.about]": "Сыр долгой выдержки в твёрдой корке. Не портится."
+"[animals.items.churn]": "Маслобойка"
+"[animals.items.churn.about]": "Высокая кадка с мутовкой. В ней сбивают масло из молока, свежего или скисшего."
+"[animals.items.cheese_press]": "Сырный пресс"
+"[animals.items.cheese_press.about]": "Пресс с формой для сыра. Положенный в него молодой сыр через двое суток становится сыром, а ещё через шесть выдержанным."
+"[animals.items.milk_porridge]": "Молочная каша"
+"[animals.items.milk_porridge.about]": "Зерно, сваренное на молоке. Сытная и согревает."
+"[animals.items.pancakes]": "Блины"
+"[animals.items.pancakes.about]": "Стопка тонких блинов на молоке и яйце."
+"[animals.items.syrniki]": "Сырники"
+"[animals.items.syrniki.about]": "Лепёшки из творога, обжаренные до корочки."
+"[animals.items.cheese_flatbread]": "Лепёшка с сыром"
+"[animals.items.cheese_flatbread.about]": "Лепёшка с расплавленным сыром. Очень сытная."
+"[animals.items.milk_cocoa]": "Какао с молоком"
+"[animals.items.milk_cocoa.about]": "Какао, сваренное на молоке. Надолго согревает."
+
+# content/animals/milk/data/recipes.yaml
+"[animals.recipes.churn]": "Маслобойка"
+"[animals.recipes.butter]": "Масло"
+"[animals.recipes.butter_from_sour_milk]": "Масло из простокваши"
+"[animals.recipes.cottage_cheese]": "Творог"
+"[animals.recipes.cheese_press]": "Сырный пресс"
+"[animals.recipes.young_cheese]": "Молодой сыр"
+"[animals.recipes.milk_porridge]": "Молочная каша"
+"[animals.recipes.pancakes]": "Блины"
+"[animals.recipes.syrniki]": "Сырники"
+"[animals.recipes.cheese_flatbread]": "Лепёшка с сыром"
+"[animals.recipes.milk_cocoa]": "Какао с молоком"
+
+# content/animals/milk/data/sounds.yaml
+"[animals.sounds.milk_jet]": "Дойка: струя в ведро"

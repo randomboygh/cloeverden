@@ -40,7 +40,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   on its chest): there what has `ferments` and `ferments_to` does not spoil, its age (the same third field) grows
   by `ferment(days)` at the full pace whatever the season and roof, and at `ROTTEN` the slot turns into as many
   `ferments_to` of its quality, fresh (`_turned`: the step's spoiling passes it over); out of the barrel the same
-  age counts as spoiling. `brewing(i)` — the amber strip on the barrel's cells (`HotbarSlot.STRIP_BREW`).
+  age counts as spoiling. `brews` holds which store it is, and `Items.ferments_at(store, id)` in how many days a thing turns
+  there: one with a store of its own (`ferments_in`: a young cheese the cheese press of `animals/milk`) in that one alone,
+  and a store that is `brews_picky` (the press) works on nothing else, so no kvass comes out of a press and no cheese out
+  of a barrel. What came of it may go on there (`Items.comes_of`: a cheese left in the press becomes an aged one). `brewing(i)` — the amber strip on the barrel's cells (`HotbarSlot.STRIP_BREW`).
   `freshness(i)` — the strip on a cell and «Freshness» in the description; `worn(i)` of food is 0 (it is not
   repaired). What is worn (`gear`: a body slot → an item, `WEAR_SLOTS` head, body, legs, feet, back, and for looks only neck, wrists and
   ornament: a feather in the hair; `gear_dye` its dye, `gear_q` its quality when not normal) has left the bag's cells

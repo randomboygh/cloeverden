@@ -17,10 +17,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 336 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 58 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern |
+| Crafting (`craft`) | 338 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 74 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 81 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -346,6 +346,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Smoker `plants:smoker` | Smoker ×1 | Clay pot ×1, Fiber ×3, Branch ×1 | hands | — | 4 s | Craftsmanship 1 | 8 | 3. Pottery and early metalworking | — |
 | Wax candle `plants:wax_candle` | Wax candle ×1 | Beeswax ×1, Fiber ×1 | hands | — | 3 s | Craftsmanship 1 | 7 | 1. Primitive tools | — |
 | Cocoa beans `plants:cocoa_beans` | Cocoa beans ×3 | Cocoa pod ×1 | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
+| Churn `animals:churn` | Churn ×1 | Planks ×4, Branch ×1, Cord ×2 | Workbench | — | 10 s | Cook 1 | 5 | 1. Primitive tools | — |
+| Cheese press `animals:cheese_press` | Cheese press ×1 | Planks ×6, Stone ×2, Cord ×1 | Workbench | — | 14 s | Cook 3 | 5 | 1. Primitive tools | — |
 | Dye vat `plants:dye_vat` | Dye vat ×1; by-product: Waterskin ×1 | Planks ×6, Cord ×2, Waterskin with water ×1 | Workbench | — | 8 s | Craftsmanship 3 | 6 | 2. Wood, bone and leather | — |
 | Fermenting barrel `plants:fermenting_barrel` | Fermenting barrel ×1 | Planks ×6, Branch ×4, Cord ×2 | Workbench | — | 12 s | Craftsmanship 2 | 5 | 1. Primitive tools | — |
 | Crayfish trap `tools:crayfish_trap` | Crayfish trap ×1 | Branch ×6, Cord ×3 | hands | — | 8 s | Fishing 3 | 2 | 1. Primitive tools | — |
@@ -412,6 +414,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Sunflower oil `plants:sunflower_oil` | Sunflower oil ×1 | Sunflower seeds ×10 | Hand quern | — | 4 s | Cook 2 | 6 | 1. Primitive tools | — |
 | Honey and wax `plants:honey_from_honeycomb` | Honey ×2; by-product: Beeswax ×1 | Honeycomb ×1 | hands | — | 3 s | Cook 1 | 6 | 1. Primitive tools | — |
 | Mead wort `plants:mead_wort` | Mead wort ×2; by-product: Waterskin ×1 | Honey ×2, Waterskin with water ×1 | hands | — | 3 s | Cook 5 | 7 | 2. Wood, bone and leather | — |
+| Butter `animals:butter` | Butter ×1 | Milk ×2 | Churn | — | 6 s | Cook 1 | 6 | 1. Primitive tools | Butter from sour milk `animals:butter_from_sour_milk` |
+| Butter from sour milk `animals:butter_from_sour_milk` | Butter ×1 | Sour milk ×2 | Churn | — | 6 s | Cook 1 | 6 | 1. Primitive tools | Butter `animals:butter` |
 | Slate `materials:roof_slate` | Slate ×1 | Stone ×1 | Workbench | pickaxe | 4 s | Digging 1 | 3 | 1. Primitive tools | — |
 | Kvass wort `plants:kvass_wort` | Kvass wort ×2; by-product: Waterskin ×1 | Flatbread ×2, Waterskin with water ×1 | hands | — | 4 s | Cook 1 | 6 | 3. Pottery and early metalworking | — |
 | Turnip in brine `plants:brined_turnip` | Turnip in brine ×3 | Turnip ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
@@ -474,7 +478,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Roasted seeds `plants:roasted_seeds` | Roasted seeds ×1 | Sunflower seeds ×8 | Campfire (or Fireplace) | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |
 | Waterskin with water (boil sea water) `tools:waterskin_full_from_waterskin_sea` | Waterskin with water ×1 | Waterskin with sea water ×1 | Campfire (or Fireplace) | — | 6 s | — | 6 | 2. Wood, bone and leather | Waterskin with water (boil sea water in a pot) `tools:waterskin_full_from_pot`, Waterskin with water (melt snow in a pot) `tools:waterskin_full_from_snow` |
 | Boiled egg `animals:boiled_egg` | Boiled egg ×3; by-product: Waterskin ×1 | Egg ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 4 s | — | 8 | 3. Pottery and early metalworking | — |
-| Fried eggs `animals:fried_eggs` | Fried eggs ×1 | Egg ×2, Fat ×1 | Campfire (or Fireplace) | clay pot | 3 s | — | 8 | 3. Pottery and early metalworking | — |
+| Fried eggs `animals:fried_eggs` | Fried eggs ×1 | Egg ×2, Fat or butter ×1 | Campfire (or Fireplace) | clay pot | 3 s | — | 8 | 3. Pottery and early metalworking | — |
 | Mushroom omelette `animals:omelette` | Mushroom omelette ×1 | Egg ×3, Mushrooms (any) ×2 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Baked shellfish (clams) `animals:baked_clams_from_clam` | Baked shellfish ×1 | Clam ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked shellfish (mussels) `animals:baked_clams_from_mussel` |
 | Baked shellfish (mussels) `animals:baked_clams_from_mussel` | Baked shellfish ×1; by-product: Pearl ×1 (12%) | Pearl mussel ×3, Branch ×1 | Campfire (or Fireplace) | — | 3 s | — | 1 | 0. Survival without tools | Baked shellfish (clams) `animals:baked_clams_from_clam` |
@@ -496,6 +500,13 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Honey gingerbread `plants:honey_gingerbread` | Honey gingerbread ×2 | Flour ×2, Honey ×1 | Kiln | — | 6 s | Cook 6 | 7 | 3. Pottery and early metalworking | — |
 | Hot cocoa `plants:hot_cocoa` | Hot cocoa ×2; by-product: Waterskin ×1 | Cocoa beans ×2, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 4 s | Cook 3 | 8 | 3. Pottery and early metalworking | — |
 | Chocolate `plants:chocolate` | Chocolate ×2 | Cocoa beans ×4, Honey ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 5 | 8 | 3. Pottery and early metalworking | — |
+| Cottage cheese `animals:cottage_cheese` | Cottage cheese ×1 | Sour milk ×2 | Campfire (or Fireplace) | clay pot | 4 s | — | 8 | 3. Pottery and early metalworking | — |
+| Young cheese `animals:young_cheese` | Young cheese ×2 | Milk ×4, Salt ×1 | Campfire (or Fireplace) | clay pot | 6 s | Cook 3 | 8 | 3. Pottery and early metalworking | — |
+| Milk porridge `animals:milk_porridge` | Milk porridge ×1 | Seed ×4, Milk ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 1 | 8 | 3. Pottery and early metalworking | — |
+| Pancakes `animals:pancakes` | Pancakes ×1 | Flour ×2, Milk ×1, Egg ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 3 | 8 | 3. Pottery and early metalworking | — |
+| Syrniki `animals:syrniki` | Syrniki ×1 | Cottage cheese ×1, Flour ×1, Egg ×1 | Campfire (or Fireplace) | clay pot | 5 s | Cook 3 | 9 | 3. Pottery and early metalworking | — |
+| Cheese flatbread `animals:cheese_flatbread` | Cheese flatbread ×1 | Flatbread ×1, Cheese ×1 | Campfire (or Fireplace) | — | 3 s | Cook 2 | 9 | 3. Pottery and early metalworking | — |
+| Cocoa with milk `animals:milk_cocoa` | Cocoa with milk ×2 | Cocoa beans ×2, Milk ×2 | Campfire (or Fireplace) | clay pot | 4 s | Cook 3 | 8 | 3. Pottery and early metalworking | — |
 | Black dye `plants:dye_black` | Black dye ×2; by-product: Waterskin ×1 | Charcoal ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | — |
 | Yellow dye `plants:dye_yellow` | Yellow dye ×2; by-product: Waterskin ×1 | Evening primrose flowers ×3, Waterskin with water ×1 | Campfire (or Fireplace) | clay pot | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | — |
 | Pink dye `plants:dye_pink` | Pink dye ×2; by-product: Waterskin ×1 | Waterskin with water ×1, Cranberries (any) ×3 | Campfire (or Fireplace) | clay pot | 6 s | Craftsmanship 3 | 8 | 3. Pottery and early metalworking | Pink dye of raspberries `plants:dye_pink_from_raspberry` |

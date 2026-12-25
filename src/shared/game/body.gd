@@ -253,23 +253,47 @@ const FREE_ASIDE := [0.25, 0.5]
 
 
 ## Where the body at `p` (in cells), caught in the ground, gets out: up onto the ground
-## it is in (a cell dug beside it reshaped the slopes) or, where that has no room either
-## (a narrow shaft, a corner), onto the ground or the place a hair aside within half a
-## cell; `p` where none is free (the body is held, as before).
+## it is in (a cell dug beside it reshaped the slopes, _up_onto) or, where that has no room
+## either (a narrow shaft, a corner), onto the ground or the place a hair aside within half a
+## cell, or in the middle of its column, where only that column is under it (a trench under a
+## low roof); `p` where none is free (the body is held, as before).
 func _free_spot(p: Vector3) -> Vector3:
-	var top := _ground_top(p, p.y, p.y + 1.0)
-	if top > -INF and not _collides(Vector3(p.x, top, p.z)):
-		return Vector3(p.x, top, p.z)
+	var up := _up_onto(p, true)
+	if up != p:
+		return up
+	var spots := []
 	for d: float in FREE_ASIDE:
 		for k in 8:
 			var a := k * TAU / 8.0
-			var q := Vector3(p.x + cos(a) * d, p.y, p.z + sin(a) * d)
-			if not _collides(q):
-				return q
-			top = _ground_top(q, p.y, p.y + 1.0)
-			if top > -INF and not _collides(Vector3(q.x, top, q.z)):
-				return Vector3(q.x, top, q.z)
+			spots.append(Vector3(p.x + cos(a) * d, p.y, p.z + sin(a) * d))
+	spots.append(Vector3(floorf(p.x) + 0.5, p.y, floorf(p.z) + 0.5))
+	for q: Vector3 in spots:
+		if not _collides(q):
+			return q
+		up = _up_onto(q, floori(q.x) == floori(p.x) and floori(q.z) == floori(p.z))
+		if up != q:
+			return up
 	return p
+
+
+## The body at `p` (in cells), in the ground there, put up onto it where it has room to stand: on the highest top within
+## a cell over the feet or, in its `own` column, on the loose ground its middle is in, up to two cells over them; `p` for
+## no room. A slope's low corner may go on down into the cell below (WorldData._deep_corner), and the block becomes a whole
+## cube once the last cells round it are dug: the one left for last, under the feet, then stood round the body with its
+## top out of reach and held it for good (the user's report, 2026-12-23).
+func _up_onto(p: Vector3, own: bool) -> Vector3:
+	var top := _ground_top(p, p.y, p.y + 1.0)
+	if top > -INF and not _collides(Vector3(p.x, top, p.z)):
+		return Vector3(p.x, top, p.z)
+	var x := floori(p.x)
+	var z := floori(p.z)
+	var y := floori(p.y + 0.001)
+	if not own or not Mat.can_slope(world.get_cell(x, y, z)):
+		return p
+	if Mat.can_slope(world.get_cell(x, y + 1, z)):
+		y += 1
+	top = y + _cell_top(x, y, z, p)
+	return Vector3(p.x, top, p.z) if top > p.y and not _collides(Vector3(p.x, top, p.z)) else p
 
 
 ## The body at `p` (in cells) moves over the ground for `delta` seconds: its glide, the
