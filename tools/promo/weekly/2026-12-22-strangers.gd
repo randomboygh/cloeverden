@@ -33,7 +33,7 @@ static var SHOTS := {
 			[124, "hold", "tools:pipe"], [130, "gesture", "play_pipe", 200]],
 		"hud_only": ["window"], "eye": {"at": [-3, 0], "walks": [[0, 56, [0, -6.5]]]}, "frames_every": 176}),
 	# A note hung on a tree (#1549), read by one who passes by: a path at the edge of an autumn wood.
-	"strangers-note": CLIP.merged({"time": 0.40, "season": 2, "season_part": 0.55, "weather": "clear", "place": "birch_grove", "edge": true,
+	"strangers-note": CLIP.merged({"time": 0.40, "season": 2, "season_part": 0.55, "weather": "clear", "at": [3244, -764],
 		"plant": [["plants:poplar", 1, -4], ["plants:birch", -5, -6], ["plants:birch", 6, -7], ["plants:rowan", -9, -9], ["plants:birch", 2, -12],
 			["plants:birch", 10, -11], ["plants:birch", -4, -14], ["plants:oak", 7, -17], ["plants:birch", -11, -17]],
 		"clear_trees": [-16, -2, 16, 30], "mow": [-12, -3, 12, 6],
