@@ -36,6 +36,74 @@
   light: "#cfd8ff"
   models: [crystal_druse_1, crystal_druse_2, crystal_druse_3]
   step: step_stone
+# Gems: druses of the coloured stones on the floors of their caves (biomes: the crystal cave's bundle), each glowing in its
+# own colour, drawn as one of its `models` (tools/art/voxel_gem_art.gd). Only a good pickaxe breaks them; the stone is set
+# down again as a glowing druse.
+- id: amethyst
+  title: "[resources.materials.amethyst]"
+  priority: 5
+  side_fray: 0
+  ground: rock
+  drains: true
+  item: amethyst
+  hardness: 5
+  toughness: 3
+  glow: 0.8
+  light: "#b98cff"
+  models: [amethyst_druse_1, amethyst_druse_2, amethyst_druse_3]
+  step: step_stone
+- id: emerald
+  title: "[resources.materials.emerald]"
+  priority: 5
+  side_fray: 0
+  ground: rock
+  drains: true
+  item: emerald
+  hardness: 5
+  toughness: 3
+  glow: 0.8
+  light: "#5fe3a4"
+  models: [emerald_druse_1, emerald_druse_2, emerald_druse_3]
+  step: step_stone
+- id: topaz
+  title: "[resources.materials.topaz]"
+  priority: 5
+  side_fray: 0
+  ground: rock
+  drains: true
+  item: topaz
+  hardness: 5
+  toughness: 3
+  glow: 0.8
+  light: "#ffc864"
+  models: [topaz_druse_1, topaz_druse_2, topaz_druse_3]
+  step: step_stone
+- id: ruby
+  title: "[resources.materials.ruby]"
+  priority: 5
+  side_fray: 0
+  ground: rock
+  drains: true
+  item: ruby
+  hardness: 6
+  toughness: 4
+  glow: 0.8
+  light: "#ff5fae"
+  models: [ruby_druse_1, ruby_druse_2, ruby_druse_3]
+  step: step_stone
+- id: turquoise
+  title: "[resources.materials.turquoise]"
+  priority: 5
+  side_fray: 0
+  ground: rock
+  drains: true
+  item: turquoise
+  hardness: 5
+  toughness: 3
+  glow: 0.8
+  light: "#66e2ea"
+  models: [turquoise_druse_1, turquoise_druse_2, turquoise_druse_3]
+  step: step_stone
 # Deep rock: dark blue-grey stone round the halls of the lower tier. Harder than stone; gives stone. Round a lava cave
 # there is obsidian in it now and then (the item's found_in, found_power: content/resources/volcanic).
 - id: deepstone

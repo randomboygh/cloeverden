@@ -40,7 +40,7 @@ const LINKS := {
 	"creatures.likes": "use", "creatures.loves": "use", "creatures.biomes": "lives", "creatures.strays_to": "lives", "creatures.wild_breeds.biome": "lives", "plants.biomes": "lives", "plants.on": "lives", "plants.over_ore": "lives", "creatures.carcass": "gives", "creatures.catch": "gives", "creatures.wool": "gives", "creatures.lays": "gives", "creatures.sheds": "gives", "creatures.dung": "gives", "creatures.mate": "use", "creatures.young": "makes", "creatures.grows_to": "makes", "creatures.trapped": "gives", "creatures.tame_food": "use", "creatures.trap_in": "use", "creatures.trap_bait": "use",
 	"trees.seed": "gives", "trees.log": "gives", "trees.twig": "gives", "trees.fruit": "gives", "trees.sap": "taps",
 	"bushes.fruit": "gives", "bushes.twig": "gives", "bushes.item": "gives",
-	"biomes.trees": "grows", "biomes.bushes": "grows", "biomes.cave_floor": "grows", "biomes.cave_walls": "grows", "biomes.pools": "grows", "biomes.crystals": "grows", "biomes.by_water": "grows", "biomes.ground": "grows", "biomes.ground_below": "grows", "biomes.ground_above": "grows", "biomes.moss": "grows", "biomes.crater": "grows",
+	"biomes.trees": "grows", "biomes.bushes": "grows", "biomes.cave_floor": "grows", "biomes.cave_walls": "grows", "biomes.pools": "grows", "biomes.crystals": "grows", "biomes.by_water": "grows", "biomes.ground": "grows", "biomes.ground_below": "grows", "biomes.ground_above": "grows", "biomes.moss": "grows", "biomes.crater": "grows", "biomes.instead_of": "lives", "biomes.under": "lives",
 	"recipes.makes": "made", "recipes.also.item": "also", "recipes.needs": "needs",
 	"recipes.at": "station",
 	"starts.bag": "start", "starts.camp.item": "camp",

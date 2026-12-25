@@ -121,7 +121,7 @@ const DARKER := {"S": "s", "s": "k", "k": "k"}
 ## hand itself, drawn over the fists (Figure.AFTER_FISTS, _wristwear); a feather stuck in
 ## the hair and a circlet round it (WearArt).
 const SHAPES := ["shirt", "coat", "hat", "trousers", "wraps", "boots", "tall_boots",
-	"tunic", "vest", "poncho", "cloak", "apron", "brim_hat", "sun_hat", "dome_hat", "wreath", "wild_wreath", "circlet", "bandana", "hood",
+	"tunic", "vest", "poncho", "cloak", "apron", "brim_hat", "sun_hat", "dome_hat", "wreath", "wild_wreath", "circlet", "diadem", "bandana", "hood",
 	"kilt", "sandals", "moccasins", "high_boots", "snowshoes", "skates", "beads", "fangs", "amulet", "bracelet", "ring", "feather",
 	"sweater", "sleeves", "scarf", "knit_hat", "felt_boots", "jacket", "jacket_sleeves"]
 ## The tone of each letter of the clothes in a shape.
