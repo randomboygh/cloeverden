@@ -4182,6 +4182,7 @@
 "[no_saves_here]": "Пока нечего выгружать"
 "[the_file_could_not_be_written]": "Не удалось записать файл"
 "[not_a_file_of_saves]": "Это не файл сохранений"
+"[a_file_of_one_world]": "Это один мир: «Загрузить игру» → «Из файла…»"
 
 # src/client/ui/scroll_column.gd
 "[higher]": "Выше"
@@ -4749,6 +4750,7 @@
 "[in_the_file]": "В файле"
 "[world_file_has_the_world]": "Земля, постройки, сундуки, животные, территории"
 "[world_file_has_characters]": "Персонажи всех, кто здесь играл"
+"[world_file_has_mods]": "Моды этого мира: %s"
 "[world_file_has_no_keys]": "Без кода персонажа, ключей и паролей"
 "[world_file_has_no_map]": "Без вашей карты и настроек сервера"
 "[hand_world_stays]": "Здесь мир останется с пометкой «передан»."
@@ -4765,6 +4767,8 @@
 "[world_from_a_file]": "Мир из файла"
 "[your_character_is_there]": "Ваш персонаж здесь, вы продолжите им."
 "[you_are_new_there]": "Вы здесь ещё не играли: начнёте новым персонажем."
+"[world_brings_mods]": "С миром придут моды: %s"
+"[world_needs_mods]": "Мир не откроется: в игре нет модов %s. Обновите игру или попросите эти моды у того, кто дал файл."
 "[take_the_world]": "Взять мир"
 "[this_world_is_here]": "Этот мир уже есть здесь"
 "[another_world_is_here]": "Место занято другим миром"

@@ -3,8 +3,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## anything of it is written: which one, its characters side by side with the player's own first, if there is one, and, where
 ## that world or another of the same seed stands here already, the two next to each other: the one here gives its place only
 ## on a second tap. «Взять мир» takes it in a few files a frame (the button says how far) and says `taken`; «Назад» or Escape
-## leaves it, `cancelled`. Opened from «Загрузить игру» (WorldList), «Создать сервер» → «Мир» (HostScreen) and the settings'
-## «Загрузить из файла» when the file picked there is a world's.
+## leaves it, `cancelled`. Opened from «Загрузить игру» (WorldList) and «Создать сервер» → «Мир» (HostScreen) by WorldFromFile.
 
 const Lang := preload("res://src/shared/content/lang.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -16,6 +15,9 @@ const SavedCharacter := preload("res://src/client/ui/saved_character.gd")
 
 const ROW_H := 36
 const STEP_MS := 12
+## Mods named at most, and the letters of one.
+const NAMED := 6
+const NAME_MOST := 32
 ## UI px between the two worlds told side by side.
 const CARDS_GAP := 8
 
@@ -58,8 +60,10 @@ func _ready() -> void:
 		_halves[0].add_child(people)
 	_halves[0].add_child(_note("[your_character_is_there]" if w.people.any(func(p: Dictionary) -> bool: return p.mine)
 		else "[you_are_new_there]"))
+	if not w.brings.is_empty():
+		_halves[0].add_child(_note(Lang.line("[world_brings_mods]", [_names(w.brings)])))
 	if not w.missing.is_empty():
-		_halves[0].add_child(_note(Lang.line("[world_bundles_missing]", [", ".join(w.missing)]), UiStyle.DANGER))
+		_halves[0].add_child(_note(Lang.line("[world_needs_mods]", [_names(w.missing)]), UiStyle.DANGER))
 	if file.asks():
 		_compare(_halves[1])
 	_error = Kit.note("", 0.0, UiStyle.DANGER)
@@ -114,24 +118,35 @@ func _compare(half: VBoxContainer) -> void:
 	half.add_child(_note("[another_world_gives_place]" if file.other() else "[this_world_gives_place]"))
 
 
-## Takes the world in.
+## Takes the world in. The world in play is not written meanwhile, and no more where it is the one that gives its place.
 func take() -> void:
 	if _busy:
 		return
 	_busy = true
 	_asks.disarm()
 	_take.disabled = true
+	var was: bool = game.save.active
+	game.save.active = false
 	file.take()
 	while not file.step(STEP_MS):
 		_take.text = Lang.line("[taking_saves_d]", [file.percent()])
 		await get_tree().process_frame
 	_busy = false
+	if file.out.mods > 0:
+		game.settings.reload_mods()
 	if file.out.error != "":
+		game.save.active = was
 		_take.text = "[take_the_world]"
 		_error.text = file.out.error
 		_error.visible = true
 		return
+	game.save.active = was and game.save.world_dir() != file.world.dir
 	taken.emit(file.world)
+
+
+## The first of the mods or bundles `list` in a line: a file may say any number of them.
+static func _names(list: Array) -> String:
+	return ", ".join(list.slice(0, NAMED).map(func(n: String) -> String: return n.left(NAME_MOST))) + ("…" if list.size() > NAMED else "")
 
 
 func _note(text: String, color := UiStyle.MUTED) -> Label:

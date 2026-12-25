@@ -7,15 +7,16 @@ extends RefCounted
 ## The zip: SavesFile.MANIFEST with `kind` KIND, which a game that knows no such file refuses as no file of saves, and
 ## under WORLD the folder of the world as a server keeps it (WorldStore): world.json, the chunks changed, the characters of
 ## all who played there by the hash of their key (the giver's too: OwnPlayer.handed), who is banned and who is on the list
-## (LISTS; no owner, host, author or cheater: whoever makes the server names their own). `content/<path>`: one's own mods'
-## files (ModFiles.extra) of the bundles the world is played with. Not in it: the map explored, the characters set aside,
+## (LISTS; no owner, host, author or cheater: whoever makes the server names their own). `content/<path>`: the files of the
+## mods it is played with that the game does not bring itself (own_mods). Not in it: the map explored, the characters set aside,
 ## the backup, what else lies in the folder.
 ##
 ## Taking it in: nothing the file says is trusted. Only names of the shapes above are read, each no larger than its kind
 ## may be by the zip's own list; the lists are read again by name; world.json is written anew with the number of the player
 ## who takes it (OwnPlayer.settle: their character is found by their key). It is laid out in STAGE and takes the place of
-## the folder in one move, so a run cut short leaves what was there. A mod's file goes only where there is none of that name.
-## The map the player drew of that world on its former server becomes the world's own (_bring_map).
+## the folder in one move, so a run cut short leaves what was there (_swap, mend). A mod comes whole and only where there is
+## none of its name, the game's own never (`brings`). The map the player drew of that world on its former server becomes the
+## world's own (_bring_map).
 ##
 ## An object packs one file or takes one, a few files a `step`, as SavesFile does. No interface in it: HandWorld, TakeWorld.
 
@@ -28,27 +29,31 @@ const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
+const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
 
-const KIND := "world"
+const KIND := SavesFile.ONE_WORLD
 const FORMAT := 1
-## The world's folder in the zip.
+## The world's folder in the zip, and that of the mods that come with it.
 const WORLD := "world/"
+const MODS := "content/"
+## What makes a folder a mod: written last of its files, so one that came in part is none and comes again.
+const MOD := "/mod.yaml"
 ## What of access.json goes along, by what it is: who may not come in and who may, and the names given up for others.
 const LISTS := {"banned_keys": TYPE_DICTIONARY, "banned_names": TYPE_ARRAY, "listed": TYPE_ARRAY,
 	"listed_keys": TYPE_DICTIONARY, "retired": TYPE_ARRAY, "listed_only": TYPE_BOOL}
-## Where a world taken in is laid out, and the one it takes the place of until it has.
+## Where a world taken in is laid out before it takes its place.
 const STAGE := "user://world_import"
-const BEFORE := "user://world_before"
-## The most a file of each kind may take, in bytes: world.json, access.json, a character, a chunk; and how many there are.
-const WORLD_MAX := 128 << 20
+## The most a file of each kind may take, in bytes: world.json, access.json (and the zip's own note), a character, a chunk; and
+## how many of them a zip may hold (its list counts no more, ModZip.sizes_at).
+const WORLD_MAX := 64 << 20
 const ACCESS_MAX := 4 << 20
 const PLAYER_MAX := 4 << 20
 const CHUNK_MAX := 4 << 20
-const FILES_MAX := 200000
+const FILES_MAX := 65000
 ## Characters read to be shown (people), at most, and the letters of a name.
 const SHOWN := 64
 const NAME_MOST := 24
@@ -57,7 +62,8 @@ const NAME_MOST := 24
 ## mods taken, "error" a key of what went wrong or "".
 var out := {"files": 0, "bytes": 0, "skipped": 0, "mods": 0, "error": ""}
 ## The world in the file `open`ed: a row as WorldStore.list_worlds gives one, `dir` where it goes, with `people` (of),
-## `here` the row of the world that stands there now ({} for none) and `missing` the bundles this game has not.
+## `here` the row of the world that stands there now ({} for none), `brings` the mods that come with it and `missing` the
+## bundles of it that this game has not and that do not come.
 var world := {}
 ## What is to do: [name in the zip, path or bytes] each, and how far it has gone.
 var _todo: Array = []
@@ -69,6 +75,8 @@ var _sizes := {}
 var _meta := {}
 var _dir := ""
 var _keys: Array = []
+## The folder the mods that come go into (OwnMods.root).
+var _mods := ""
 
 
 ## The name the file of world `w` (a row of WorldStore.list_worlds) is offered under.
@@ -107,9 +115,9 @@ static func _people(records: Dictionary, keys: Array) -> Array:
 
 # --- Giving it away -------------------------------------------------------------------------------
 
-## Starts packing the world of folder `dir` into the zip `to` for the player of `keys` (ServerLink.own_keys) to give away,
-## with the files of their own mods `mods` ({path inside content/: where it lies}); false (with `out.error`) when it cannot be.
-func pack(dir: String, keys: Array, to: String, mods := own_mods(dir)) -> bool:
+## Starts packing the world of folder `dir` into the zip `to` for the player of `keys` (ServerLink.own_keys) to give away; false
+## (with `out.error`) when it cannot be. Nothing may write into the folder till it is done.
+func pack(dir: String, keys: Array, to: String) -> bool:
 	_dir = dir
 	_zip = to
 	_meta = WorldStore.read_world(dir).meta
@@ -141,26 +149,36 @@ func pack(dir: String, keys: Array, to: String, mods := own_mods(dir)) -> bool:
 	for f in DirAccess.get_files_at(chunks) if DirAccess.dir_exists_absolute(chunks) else PackedStringArray():
 		if _is_chunk(f):
 			_todo.append([WORLD + "chunks/" + f, chunks + "/" + f])
-	for rel: String in mods:
-		_todo.append(["content/" + rel, mods[rel]])
+	for mod in own_mods(_meta.get("mods", [])):
+		var files: Array[String] = []
+		ModZip._files(OwnMods.root().path_join(mod), "", files)
+		for f in files:
+			if ModFiles.valid_path(mod.path_join(f)):
+				_todo.append([MODS + mod.path_join(f), OwnMods.root().path_join(mod).path_join(f)])
+	if _todo.size() > FILES_MAX:
+		_packer.close()
+		_packer = null
+		DirAccess.remove_absolute(to)
+		out.error = "[the_file_could_not_be_written]"
+		return false
 	return true
 
 
-## The files of one's own mods (ModFiles.extra) the world of folder `dir` is played with: {path inside content/: where it
-## lies}. Those of other mods stay: a list of what the player has is nobody's business.
-static func own_mods(dir: String) -> Dictionary:
-	var found := {}
-	var mine := ModFiles.extra()
-	if mine.is_empty():
-		return found
-	var bundles := Mods.of_world(WorldStore.read_world(dir).meta)
-	var mods := {}
-	for b: String in bundles:
-		mods[b.get_slice("/", 0)] = true
-	for rel: String in ModFiles.of_set(mine, bundles):
-		if mods.has(rel.get_slice("/", 0)):
-			found[rel] = ModFiles.extra_dir.path_join(rel)
+## The mods of a world's `bundles` (world.json's `mods`) that the game does not bring itself and that lie here: one's own, those
+## taken from others. The other player has none of them. What else lies there stays: a list of it is nobody's business.
+static func own_mods(bundles: Array) -> PackedStringArray:
+	var found := PackedStringArray()
+	for b: Variant in bundles:
+		var mod: String = b.get_slice("/", 0) if b is String else ""
+		if OwnMods.valid_id(mod) and not mod in found and not _built_in(mod) \
+				and FileAccess.file_exists(OwnMods.root().path_join(mod) + MOD):
+			found.append(mod)
 	return found
+
+
+## Whether mod `mod` is one the game itself brings.
+static func _built_in(mod: String) -> bool:
+	return DirAccess.dir_exists_absolute(ModFiles.BUILT_IN.path_join(mod))
 
 
 ## Of a server's lists `access` those that go along with its world (LISTS), as they may be; {} for none.
@@ -182,40 +200,75 @@ static func _id_of(dir: String, meta: Dictionary) -> String:
 # --- Taking it in ---------------------------------------------------------------------------------
 
 ## Reads what zip `zip` is for the player of `keys` (`world`); false (with `out.error`) when it is no file of a world this
-## game can take. Nothing is written yet.
-func open(zip: String, keys: Array) -> bool:
+## game can take. Nothing is written yet. The mods that come would go into the folder `mods`.
+func open(zip: String, keys: Array, mods := OwnMods.root()) -> bool:
+	# What stops halfway on something nobody thought of is none either.
+	out.error = "[not_a_file_of_a_world]"
 	_zip = zip
 	_keys = keys
+	_mods = mods
 	_reader = ZIPReader.new()
 	if _reader.open(zip) != OK:
 		_reader = null
 		return _refuse("[this_is_not_a_zip]")
 	_sizes = ModZip.sizes_at(zip)
-	var note := _json(SavesFile.MANIFEST, WORLD_MAX)
+	var note := _json(SavesFile.MANIFEST, ACCESS_MAX)
 	if note.get("kind") == SavesFile.KIND:
 		return _refuse("[a_file_of_all_saves]")
-	if note.get("kind") != KIND or _sizes.size() > FILES_MAX:
+	# Every file is weighed by the zip's list before it is read: one that is not in it, or twice, could be of any size.
+	var names := _reader.get_files()
+	if note.get("kind") != KIND or names.size() != _sizes.size() or names.size() > FILES_MAX \
+			or not Array(names).all(func(n: String) -> bool: return _sizes.has(n)):
 		return _refuse("[not_a_file_of_a_world]")
 	var read := _json(WORLD + WorldStore.WORLD, WORLD_MAX)
-	if int(note.get("format", 0)) > FORMAT or read.has("format") and not SaveMigrations.readable(read):
+	if _number(note.get("format")) > FORMAT or read.has("format") and not SaveMigrations.readable(read):
 		return _refuse("[file_of_a_newer_game]")
-	if not WorldStore.usable(read) or int(read.seed) < 0:
+	if not WorldStore.usable(read) or int(read.seed) < 0 or not _listable(read):
 		return _refuse("[not_a_file_of_a_world]")
 	_meta = SaveMigrations.world(read)
 	_meta[WorldStore.ID] = WorldStore.id_of(_meta)
 	var settings := WorldStore.settings_of(_meta)
 	_dir = WorldStore.world_dir(int(_meta.seed), settings)
 	var records := {}
+	var brings := []
 	for name: String in _sizes:
 		if name.begins_with(WORLD + WorldStore.PLAYERS + "/") and _place(name) != "" and records.size() < SHOWN:
 			records[name.trim_prefix(WORLD)] = _json(name, PLAYER_MAX)
-	var here := WorldStore.list_worlds().filter(func(w: Dictionary) -> bool: return w.dir == _dir)
-	var sky: Variant = _meta.get("sky")
-	world = {"dir": _dir, "seed": int(_meta.seed), "settings": settings, "mods": Array(_meta.get("mods", [])),
-		"day": int(sky.get("day", 1)) if sky is Dictionary else 1, "saved": str(_meta.get("saved", "")),
-		"played": float(_meta.get("played", 0.0)), "id": _meta[WorldStore.ID], "handed": false,
-		"people": _people(records, keys), "here": here[0] if not here.is_empty() else {}, "missing": Mods.missing(_meta)}
+		elif name == MODS + name.get_slice("/", 1) + MOD:
+			var mod := name.get_slice("/", 1)
+			if OwnMods.valid_id(mod) and not _built_in(mod) and not FileAccess.file_exists(mods.path_join(mod) + MOD):
+				brings.append(mod)
+	world = {"dir": _dir, "seed": int(_meta.seed), "settings": settings, "mods": _meta.get("mods", []).filter(func(m: Variant) -> bool: return m is String),
+		"day": int(_meta.get("sky", {}).get("day", 1)), "saved": _meta.get("saved", ""), "played": float(_meta.get("played", 0.0)),
+		"id": _meta[WorldStore.ID], "handed": false, "people": _people(records, keys), "here": _here(), "brings": brings,
+		"missing": Mods.missing(_meta).filter(func(b: String) -> bool: return not b.get_slice("/", 0) in brings)}
+	out.error = ""
 	return true
+
+
+## Whether what a list of worlds reads of world.json `meta` is all of the kind it takes it for (WorldStore.list_worlds): one
+## that is not would leave the player without the whole list.
+static func _listable(meta: Dictionary) -> bool:
+	var settings: Variant = meta.get("settings", {})
+	var sky: Variant = meta.get("sky", {})
+	return settings is Dictionary and settings.values().all(func(v: Variant) -> bool: return v is float) \
+		and sky is Dictionary and sky.get("day", 1.0) is float and meta.get("mods", []) is Array \
+		and meta.get("saved", "") is String and meta.get("played", 0.0) is float
+
+
+static func _number(v: Variant) -> float:
+	return v if v is float else 0.0
+
+
+## The row of the world that stands where the file's goes, {} for none. One given away before there were numbers says which
+## one it is beside it (WorldStore.mark_handed).
+func _here() -> Dictionary:
+	for w: Dictionary in WorldStore.list_worlds():
+		if w.dir == _dir:
+			if w.id == "":
+				w.id = str(WorldStore.read_json_at(_dir + "/" + WorldStore.HANDED).get(WorldStore.ID, ""))
+			return w
+	return {}
 
 
 ## Whether the world that stands where the file's goes is another one, of the same seed and settings.
@@ -224,9 +277,9 @@ func other() -> bool:
 
 
 ## Whether the player is to say that the file's world takes the place of the one here (`world.here`): not when that is the
-## same one, given away and not played since.
+## same one, given away, not played since and no later than the file's.
 func asks() -> bool:
-	return not world.here.is_empty() and (other() or not world.here.handed)
+	return not world.here.is_empty() and (other() or not world.here.handed or world.here.saved > world.saved)
 
 
 func _refuse(why: String) -> bool:
@@ -242,24 +295,30 @@ func close() -> void:
 		_reader = null
 
 
-## Starts taking the file `open`ed in, its own mods' files into `mods` ("" for nowhere): those of here stay.
-func take(mods := ModFiles.extra_dir) -> void:
+## Starts taking the file `open`ed in, with the mods it brings.
+func take() -> void:
 	WorldStore.erase_dir(STAGE)
 	_todo = []
 	_at = 0
+	var last := []
 	var total := 0
 	for name: String in _sizes:
+		if name == SavesFile.MANIFEST or name.ends_with("/"):
+			continue
 		var path := _place(name)
-		if path == "" and mods != "" and name.begins_with("content/") and _sizes[name] <= ModFiles.FILE_MAX:
-			var rel := name.trim_prefix("content/")
-			path = mods.path_join(rel) if ModFiles.valid_path(rel) and not FileAccess.file_exists(mods.path_join(rel)) else ""
+		if name.begins_with(MODS) and name.get_slice("/", 1) in world.brings and _sizes[name] <= ModFiles.FILE_MAX \
+				and ModFiles.valid_path(name.trim_prefix(MODS)):
+			path = _mods.path_join(name.trim_prefix(MODS))
 		if path == "" or total + _sizes[name] > SavesFile.ALL_MAX:
 			out.skipped += 1
 			continue
-		if name in [WORLD + WorldStore.WORLD, WORLD + WorldStore.ACCESS]:
-			continue
 		total += _sizes[name]
-		_todo.append([name, path])
+		if name == MODS + name.get_slice("/", 1) + MOD:
+			last.append([name, path])
+		elif not name in [WORLD + WorldStore.WORLD, WORLD + WorldStore.ACCESS]:
+			# Those two are written anew as the world lands (_land).
+			_todo.append([name, path])
+	_todo.append_array(last)
 
 
 ## Where file `name` of the zip is laid out, "" for one that is none of a world's or larger than its kind may be.
@@ -305,7 +364,7 @@ func step(budget_ms: int) -> bool:
 		if _packer != null:
 			_count(not (bytes.is_empty() and f[1] is String and FileAccess.get_open_error() != OK) and _put(f[0], bytes))
 		else:
-			var is_mod: bool = f[0].begins_with("content/")
+			var is_mod: bool = f[0].begins_with(MODS)
 			var ok := (not is_mod or ModFiles.may_be(bytes, f[0].get_extension())) and SavesFile._write(f[1], bytes)
 			_count(ok)
 			if is_mod and ok:
@@ -328,7 +387,7 @@ func percent() -> int:
 	return 100 if _todo.is_empty() else mini(100, roundi(100.0 * _at / _todo.size()))
 
 
-## The zip is whole: the world here is marked as given away.
+## The zip is whole, unless a file was left out.
 func _packed() -> void:
 	var ok: bool = _packer.close() == OK and out.skipped == 0
 	_packer = null
@@ -342,7 +401,7 @@ func _packed() -> void:
 
 ## The one who packed it has the file now: the world here says that it was given away (WorldStore.mark_handed).
 func mark() -> void:
-	WorldStore.mark_handed(_dir, _meta)
+	WorldStore.mark_handed(_dir, _meta[WorldStore.ID])
 
 
 ## All is laid out in STAGE: the player's own character is found among those there, world.json written, and the folder put
@@ -391,19 +450,34 @@ func _bring_map() -> void:
 			SavesFile._write(STAGE + "/map/" + f, FileAccess.get_file_as_bytes(from + "/" + f))
 
 
-## Puts STAGE in the place of the world's folder; the one there comes back when that fails.
+## Puts STAGE in the place of the world's folder, which stands aside till then: it is back when that fails.
 func _swap() -> bool:
-	WorldStore.erase_dir(BEFORE)
-	var was := DirAccess.dir_exists_absolute(_dir)
-	DirAccess.make_dir_recursive_absolute(_dir.get_base_dir())
-	if was and DirAccess.rename_absolute(_dir, BEFORE) != OK:
-		return false
-	if DirAccess.rename_absolute(STAGE, _dir) != OK:
-		if was:
-			DirAccess.rename_absolute(BEFORE, _dir)
-		return false
-	WorldStore.erase_dir(BEFORE)
-	return true
+	mend()
+	DirAccess.make_dir_recursive_absolute(WorldStore.root)
+	DirAccess.make_dir_recursive_absolute(_aside())
+	var ok := not DirAccess.dir_exists_absolute(_dir) or DirAccess.rename_absolute(_dir, _aside().path_join(_dir.get_file())) == OK
+	ok = ok and DirAccess.rename_absolute(STAGE, _dir) == OK
+	mend()
+	return ok
+
+
+## Where a world stands while the file's takes its place: beside the worlds, under its folder's name.
+static func _aside() -> String:
+	return WorldStore.root + WorldStore.ASIDE
+
+
+## A world set aside (_swap) whose place is empty goes back into it: the file's never came, the game was stopped midway
+## (SaveChoice.choose_world looks at the start). One whose place is taken has given it.
+static func mend() -> void:
+	if not DirAccess.dir_exists_absolute(_aside()):
+		return
+	for name in DirAccess.get_directories_at(_aside()):
+		var place := WorldStore.root.path_join(name)
+		if DirAccess.dir_exists_absolute(place):
+			WorldStore.erase_dir(_aside().path_join(name))
+		elif DirAccess.rename_absolute(_aside().path_join(name), place) == OK:
+			Journal.warn("save", "%s is back in its place: the world from a file did not take it" % place, true)
+	DirAccess.remove_absolute(_aside())
 
 
 ## The JSON object in file `name` of the zip, {} for none, one that cannot be read or one larger than `most`.

@@ -4182,6 +4182,7 @@
 "[no_saves_here]": "Nothing to export yet"
 "[the_file_could_not_be_written]": "The file could not be written"
 "[not_a_file_of_saves]": "This is not a file of saves"
+"[a_file_of_one_world]": "This is one world: “Load a game” → “From a file…”"
 
 # src/client/ui/scroll_column.gd
 "[higher]": "Higher"
@@ -4749,6 +4750,7 @@
 "[in_the_file]": "In the file"
 "[world_file_has_the_world]": "Land, buildings, chests, animals, territories"
 "[world_file_has_characters]": "The characters of all who played here"
+"[world_file_has_mods]": "The world's mods: %s"
 "[world_file_has_no_keys]": "Without your code, keys and passwords"
 "[world_file_has_no_map]": "Without your map and server settings"
 "[hand_world_stays]": "The world stays here too, marked “given away”."
@@ -4765,6 +4767,8 @@
 "[world_from_a_file]": "World from a file"
 "[your_character_is_there]": "Your character is here, you go on as them."
 "[you_are_new_there]": "You have not played there yet: you start as a new character."
+"[world_brings_mods]": "Mods come with the world: %s"
+"[world_needs_mods]": "The world will not open: this game has no %s. Update the game, or ask whoever gave you the file for these mods."
 "[take_the_world]": "Take the world"
 "[this_world_is_here]": "This world is here already"
 "[another_world_is_here]": "Another world is in its place"

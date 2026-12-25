@@ -33,9 +33,12 @@ const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
 const StartPage := preload("res://src/client/ui/start_page.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 ## The windows of a world's file, compiled when first opened.
 const HAND_WORLD := "res://src/client/ui/hand_world.gd"
 const WORLD_FROM_FILE := "res://src/client/ui/world_from_file.gd"
+const CONTINUE_AS := "res://src/client/ui/continue_as.gd"
 ## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 
@@ -124,6 +127,8 @@ func _file_buttons() -> HBoxContainer:
 	_hand.tooltip_text = "[hand_world_tip]"
 	var from := Kit.button("[from_a_file_dots]", from_file)
 	from.tooltip_text = "[from_a_file_tip]"
+	NewsMarks.watch(_hand, "worlds/hand")
+	NewsMarks.watch(from, "worlds/from_file")
 	for b: Button in [_hand, from]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_stretch_ratio = 1.0
@@ -131,14 +136,50 @@ func _file_buttons() -> HBoxContainer:
 	return row
 
 
-## «Передать мир» (HandWorld) of the world picked, over this window.
+## «Передать мир» (HandWorld) of the world picked, over this window. Where two characters of the player's are in it, the one
+## that goes along is asked first (ContinueAs).
 func hand() -> void:
-	var w: Control = load(HAND_WORLD).new(game, worlds[picked])
-	w.closed.connect(func(given: bool) -> void:
-		_uncover(w)
+	var w: Dictionary = worlds[picked]
+	_hand.disabled = true
+	# Which of the characters is theirs goes by their code: a browser may be making it still.
+	while PlayerCode.mine() == "":
+		await get_tree().process_frame
+	_hand.disabled = false
+	var two := OwnPlayer.look(w.dir, game.link.own_keys())
+	if not two.ask:
+		_hand_over(w)
+		return
+	two.now = float(w.day) + 0.999
+	var who: Control = load(CONTINUE_AS).new(two)
+	who.cancelled.connect(func() -> void: _uncover(who))
+	who.chosen.connect(func(which: String) -> void:
+		_uncover(who)
+		var plays: bool = game.save.world_dir() == w.dir
+		if plays:
+			game.save.flush()
+			game.save.active = false
+		OwnPlayer.choose(w.dir, game.link.own_keys(), which)
+		_hand_over(w, plays))
+	_cover(who)
+
+
+## The window of world `w`; `changed`: it is the one this scene began with, and it is another one in its folder already.
+func _hand_over(w: Dictionary, changed := false) -> void:
+	var window: Control = load(HAND_WORLD).new(game, w)
+	window.closed.connect(func(given: bool) -> void:
+		if changed or window.stopped:
+			start_again()
+			return
+		_uncover(window)
 		if given:
 			_fill())
-	_cover(w)
+	_cover(window)
+
+
+## The game starts again from the menu, with this window open: the world it had began with is not that any more.
+func start_again() -> void:
+	game.menu.back_to = "worlds"
+	game.restart(false)
 
 
 ## A world another player gave as a file: picked, looked at and taken in (WorldFromFile), it is the one picked here.

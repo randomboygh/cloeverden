@@ -59,6 +59,8 @@ const KEPT := [WORLDS, MAPS, "settings.cfg", SERVERS, KEY, CODE, "server.cfg", "
 const MANIFEST := "saves.json"
 const KIND := "saves"
 const FORMAT := 1
+## What the note says of a zip with one world for another player (WorldFile).
+const ONE_WORLD := "world"
 ## Where the zip is packed before it is handed over, and where one picked is copied to be read.
 const PACKED := "user://saves_export.zip"
 const COPY := "user://saves_import.zip"
@@ -258,6 +260,16 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	_todo.append_array(summaries)
 	_todo.append_array(settings)
 	return true
+
+
+## What the zip `zip` says it is (`kind` of its MANIFEST), "" where it says nothing.
+static func kind_of(zip: String) -> String:
+	var reader := ZIPReader.new()
+	if reader.open(zip) != OK:
+		return ""
+	var note: Variant = JSON.parse_string(reader.read_file(MANIFEST).get_string_from_utf8()) if reader.file_exists(MANIFEST) else null
+	reader.close()
+	return str(note.get("kind", "")) if note is Dictionary else ""
 
 
 ## Reads who the player is in the zip, whose files have `sizes`; whether the maps of the servers' worlds are to come: a map goes

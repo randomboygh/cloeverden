@@ -27,10 +27,10 @@ const SELF := "res://src/client/ui/leftovers.gd"
 const USER := "user://"
 const SHADERS := "shader_cache"
 const PIPELINES := "vulkan"
-## ModZip.COPY, PACKED and STAGE, SavesFile.COPY and PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR (ui_test holds them
-## together: to load those scripts here would make every start longer).
-const PASSING := ["mod_import.zip", "mod_export.zip", "mod_stage", "saves_import.zip", "saves_export.zip", "photo.png",
-	"bench_save"]
+## ModZip.COPY, PACKED and STAGE, SavesFile.COPY and PACKED, WorldFile.STAGE, PhotoFile.SHOT, Benchmark.SAVE_DIR (ui_test holds
+## them together: to load those scripts here would make every start longer).
+const PASSING := ["mod_import.zip", "mod_export.zip", "mod_stage", "saves_import.zip", "saves_export.zip", "world_import",
+	"photo.png", "bench_save"]
 ## Bytes a cache may grow to where the names of today's files are not known: the shaders' code (Mobile), and what a driver
 ## has built of it (Compatibility's programs, a phone's pipelines). Far above what one version leaves: past it an update
 ## costs two long starts instead of one. At 16 MB for the code a phone where a few versions were played in a day had 35

@@ -1,7 +1,8 @@
 extends RefCounted
 ## «Из файла…» of the windows that list worlds («Загрузить игру», WorldList; «Мир» of «Создать сервер», HostScreen): the
 ## system's picker for a zip (SavesFile.pick), the world in it looked at (TakeWorld over the window that asked) and taken in.
-## The one that asked hides its rows meanwhile (`_cover`, `_uncover`) and says what went wrong (`tell`). All static.
+## The one that asked hides its rows meanwhile (`_cover`, `_uncover`), says what went wrong (`tell`) and, where the file's took
+## the place of the world the scene began with, has the game start again (`start_again`). All static.
 
 const PlayerCode := preload("res://src/client/net/player_code.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
@@ -28,6 +29,8 @@ static func _picked(error: String, game, over, done: Callable) -> void:
 		# Which of the characters is the player's goes by their code: a browser may be making it still.
 		while PlayerCode.mine() == "":
 			await over.get_tree().process_frame
+		# The world in play is told from the file's as it is now.
+		game.save.flush()
 		var file := WorldFile.new()
 		if file.open(SavesFile.COPY, game.link.own_keys()):
 			show_file(game, over, file, done)
@@ -46,5 +49,8 @@ static func show_file(game, over, file: WorldFile, done: Callable) -> void:
 	w.cancelled.connect(leave)
 	w.taken.connect(func(world: Dictionary) -> void:
 		leave.call()
-		done.call(world))
+		if game.save.world_dir() == world.dir:
+			over.start_again()
+		else:
+			done.call(world))
 	over._cover(w)

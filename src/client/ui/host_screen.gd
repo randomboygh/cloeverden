@@ -199,6 +199,7 @@ var _shown_access = null
 var _fights: FightsPage
 var _bans := TwoTap.new(3.0)
 ## «Доступ»: who the owner is and who may become one (_fill_owner), as shown last.
+var _owner_strip: Control
 var _owner: Label
 var _heirs: VBoxContainer
 var _owns := TwoTap.new(4.0)
@@ -305,6 +306,7 @@ func _build_worlds(page: VBoxContainer) -> void:
 	if SavesFile.can_use():
 		var from := _button("[from_a_file_dots]", world_from_file, false, false)
 		from.tooltip_text = "[from_a_file_tip]"
+		NewsMarks.watch(from, "worlds/from_file")
 		ways.add_child(from)
 	for b: Button in ways.get_children():
 		b.custom_minimum_size.x = 0
@@ -386,6 +388,12 @@ func world_from_file() -> void:
 		worlds.push_front(w)
 		choose_world(0)
 		show_tab(1))
+
+
+## The game starts again from the menu, with this window open: the world it had began with is not that any more.
+func start_again() -> void:
+	game.link.show_host = true
+	game.restart(false)
 
 
 ## Says `text` over «Назад»: what became of a world's file.
@@ -710,13 +718,17 @@ func show_tab(i: int) -> void:
 	fit.call_deferred()
 
 
-## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit while it shows. Those the
+## The novelty marks (NewsMarks) of «Настройки» and of «Доступ»: a dot on the tab, its marked rows lit while it shows. Those the
 ## player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
 	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
 	if _tab == at:
 		NewsMarks.paint_page(_rows[at].boxes(), "host/settings", _sight)
+	if running():
+		NewsMarks.paint(_tabs.get_child(2), "running/access", "dot")
+		if _tab == 2:
+			NewsMarks.paint_page([_owner_strip], "running/access", _sight)
 
 
 static func _count(n: Variant) -> String:
@@ -977,7 +989,9 @@ func _build_access(p: VBoxContainer) -> void:
 	_banned = Kit.column(4)
 	p.add_child(_banned)
 	p.add_child(_name_field("[player_name_hint]", "[ban_name]", func(n: String) -> void: _run("ban " + n)))
-	p.add_child(Kit.section("key", "", "[server_owner]"))
+	_owner_strip = Kit.section("key", "", "[server_owner]")
+	_owner_strip.set_meta("news_id", "running/access/owner")
+	p.add_child(_owner_strip)
 	_owner = Kit.note("", 0.0, UiStyle.INK)
 	p.add_child(_owner)
 	p.add_child(Kit.note("[server_owner_note]"))

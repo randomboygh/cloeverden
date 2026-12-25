@@ -43,6 +43,8 @@ const PLAYERS := "players"
 const ACCESS := "access.json"
 ## Lies in the folder of a world its player gave away as a file (WorldFile): `saved` of world.json as it was then (mark_handed).
 const HANDED := "handed.json"
+## Added to `root`: the folder a world stands in while one from a file takes its place (WorldFile.mend).
+const ASIDE := "_aside"
 ## The version of the content a world is saved with (`content` in world.json), for the
 ## translations of older saves (materials_of, Mods.of_world).
 const CONTENT := 9
@@ -174,10 +176,10 @@ static func list_worlds() -> Array:
 	return out
 
 
-## Marks the world in folder `path`, whose world.json is `meta`, as given away to another player as it is saved now, and
-## keeps the number it went by (`id`: one saved before there were numbers has it nowhere else).
-static func mark_handed(path: String, meta: Dictionary) -> bool:
-	return write_json_at(path + "/" + HANDED, {"saved": str(meta.get("saved", "")), ID: str(meta.get(ID, "")),
+## Marks the world in folder `path` as given away to another player as it is saved now, and keeps the number `id` it went by:
+## one saved before there were numbers has it nowhere else.
+static func mark_handed(path: String, id: String) -> bool:
+	return write_json_at(path + "/" + HANDED, {"saved": str(_short_of(path).get("saved", "")), ID: id,
 		"at": Time.get_datetime_string_from_system()})
 
 

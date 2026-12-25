@@ -4,13 +4,18 @@ extends "res://src/client/ui/kit/window.gd"
 ## what is left here; «Сохранить файл» packs it a few files a frame (the button says how far) and hands it to the system,
 ## as the saves' file (SavesFile.hand_over). Then where the file is and what the other player does with it, step by step; on
 ## a phone «Отправить…» opens the system's own sharing with it. On a wide screen the two halves stand side by side.
+## The world played behind the menu is written before it is packed and no more once it is given: whoever opened this window
+## starts the scene again then (WorldList), so nobody plays on in what is another player's now without choosing it.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const Mods := preload("res://src/shared/content/mods.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
 const WorldFile := preload("res://src/client/ui/world_file.gd")
 const WorldPeople := preload("res://src/client/ui/world_people.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 
+## This script, for the callable the system's dialog keeps (it holds no window).
+const PATH := "res://src/client/ui/hand_world.gd"
 const ROW_H := 36
 ## Time a frame the packing may take.
 const STEP_MS := 12
@@ -27,6 +32,8 @@ var game
 ## The world given away: a row of WorldStore.list_worlds.
 var world := {}
 var given := false
+## It was played behind the menu and is not saved any more.
+var stopped := false
 var _body: BoxContainer
 var _halves: Array[VBoxContainer] = []
 var _buttons: HBoxContainer
@@ -74,7 +81,11 @@ func _ask() -> void:
 	_halves[0].add_child(people)
 	_halves[0].add_child(_note("[hand_world_characters]"))
 	_halves[1].add_child(Kit.section("sack", "", "[in_the_file]"))
-	for text: String in GOES:
+	var goes := GOES.duplicate()
+	var mods := Array(WorldFile.own_mods(world.mods))
+	if not mods.is_empty():
+		goes.append(Lang.line("[world_file_has_mods]", [", ".join(mods.map(func(m: String) -> String: return Lang.t(Mods.mod_title(m))))]))
+	for text: String in goes:
 		_halves[1].add_child(_line(Kit.picture("tick"), text))
 	for text: String in STAYS:
 		_halves[1].add_child(_line(Kit.picture("close"), text, UiStyle.MUTED))
@@ -85,33 +96,46 @@ func _ask() -> void:
 	_buttons.add_child(_save)
 
 
-## Packs the world and hands the file over.
+## Packs the world and hands the file over. The world in play is written first and not again till it is packed: the file is
+## of one moment.
 func save() -> void:
 	if _job != null:
 		return
-	game.save.flush()
 	var job := WorldFile.new()
-	if not job.pack(world.dir, game.link.own_keys(), SavesFile.PACKED):
-		_tell(job.out.error)
-		return
+	game.save.flush()
+	var was: bool = game.save.active
+	game.save.active = false
+	var ok := job.pack(world.dir, game.link.own_keys(), SavesFile.PACKED)
 	_job = job
 	_save.disabled = true
-	while not job.step(STEP_MS):
+	while ok and not job.step(STEP_MS):
 		_save.text = Lang.line("[packing_saves_d]", [job.percent()])
 		await get_tree().process_frame
 	_save.disabled = false
 	_save.text = "[save_the_file]"
 	_job = null
+	game.save.active = was
 	if job.out.error != "":
 		_tell(job.out.error)
 		return
-	SavesFile.hand_over(WorldFile.file_name(world), func(where: String) -> void:
-		if where == "":
-			_tell("[the_file_could_not_be_written]")
-			return
+	# The window may be left while the system's dialog asks where to.
+	SavesFile.hand_over(WorldFile.file_name(world), Callable(load(PATH), "_handed").bind(self, job), func() -> void: pass,
+		"[hand_world]")
+
+
+## The file went to `where` ("": nowhere) from `window`, there still or not.
+static func _handed(where: String, window, job: WorldFile) -> void:
+	if not is_instance_valid(window):
+		if where != "":
+			job.mark()
+	elif where == "":
+		window._tell("[the_file_could_not_be_written]")
+	else:
+		window.stopped = window.game.save.active and window.game.save.world_dir() == window.world.dir
+		if window.stopped:
+			window.game.save.active = false
 		job.mark()
-		show_given(job.out.bytes, SavesFile.phone_folder() if OS.has_feature("android") else "", SavesFile.can_share()),
-		func() -> void: pass, "[hand_world]")
+		window.show_given(job.out.bytes, SavesFile.phone_folder() if OS.has_feature("android") else "", SavesFile.can_share())
 
 
 func _tell(error: String) -> void:
