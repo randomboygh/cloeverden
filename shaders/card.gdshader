@@ -47,6 +47,11 @@ const int ROOM = 12;    // at the left and the right of the canvas, for the tips
 const float FOOT = 15.0;    // no frame is thicker
 const float EYE = 640.0;
 const vec3 LAMP = vec3(-0.4357, -0.5873, 0.6820);
+// The glitter, of copper and up: what part of the frame's cells is a grain of it, a grade; the flakes, which flash as small
+// stars, lie in SHEETS loose grids over the frame (one close grid would be seen) and hang in PLANES depths in the window.
+const float GRAINS = 0.12;
+const int SHEETS = 3;
+const int PLANES = 6;
 
 ivec4 fr(ivec2 c, int part) {
 	ivec2 q = c - sign_at;
@@ -266,6 +271,87 @@ float star(vec2 d, float a) {
 	return max(arm * (1.0 - 0.55 * max(d.x, d.y) / max(a, 1.0)), step(d.x + d.y, a * 0.45));
 }
 
+// The tone of a piece of glitter: warm on copper, icy on silver, golden on gold, any on a gem. `h` is the piece's own.
+vec3 glitter_tone(float h) {
+	if (grade == 2) {
+		return h < 0.8 ? mix(vec3(1.0, 0.66, 0.36), vec3(1.0, 0.92, 0.70), h * 1.25) : vec3(0.42, 0.92, 0.78);
+	}
+	if (grade == 3) {
+		return h < 0.4 ? vec3(0.94, 0.97, 1.0) : h < 0.7 ? vec3(0.50, 0.84, 1.0) : h < 0.88 ? vec3(0.86, 0.64, 1.0) : vec3(1.0, 0.72, 0.88);
+	}
+	if (grade == 4) {
+		return h < 0.78 ? mix(vec3(1.0, 0.74, 0.18), vec3(1.0, 0.95, 0.66), h * 1.28) : h < 0.9 ? vec3(1.0, 0.56, 0.42) : vec3(0.74, 1.0, 0.62);
+	}
+	return clamp(0.5 + 0.75 * cos(TAU * (h + vec3(0.0, 0.33, 0.67))), 0.0, 1.0) * 0.80 + 0.20;
+}
+
+// How brightly a piece flashes that lies at the slant `far` towards `way` (0..1 of a turn) where the light asks for the
+// slant `want`: 0..1, closely across the stripe of flashes, loosely along it.
+float flash(float way, float far, vec2 want, float wide) {
+	vec2 d = vec2(cos(way * TAU), sin(way * TAU)) * far - want;
+	return 1.0 - smoothstep(wide * 0.35, wide, length(vec2(dot(d, vec2(0.6, 0.8)), dot(d, vec2(-0.8, 0.6)) * 0.35)));
+}
+
+// A flake `d` from its middle, over `col`: by its flash `f` a dot, then a star that grows up to `size`.
+vec3 flake(vec3 col, vec2 d, float f, float size, float h, float much) {
+	float a = f * size;
+	if (a < 0.3) {
+		return col;
+	}
+	a = a < 0.8 ? 0.6 : floor(a + 0.25);
+	return mix(col, mix(glitter_tone(h), vec3(1.0), abs(d.x) + abs(d.y) < max(a * 0.45, 0.5) ? 0.8 : 0.0), star(d, a) * much);
+}
+
+// Where from the middle of the flake of its box a cell is; its box goes to `box`. A star never comes to its box's edge.
+vec2 flake_at(vec2 p, float wide, float own, out vec2 box) {
+	vec2 q = floor(p / wide);
+	box = q + own;
+	return floor(p - q * wide) - 3.0 - floor(vec2(hash(box + 3.5), hash(box + 5.5)) * (wide - 6.0));
+}
+
+// The glitter strewn over the frame at the cell `c`, whose face leans by `n`. Each piece lies at a slant of its own and
+// flashes at the turn that asks for it; the lamp and the eye are near, so most of them flash in a stripe that runs over
+// the card as it turns.
+vec3 strewn(vec3 col, ivec2 c, vec2 n, vec2 want) {
+	vec2 p = vec2(c);
+	want += vec2(0.22, 0.29) - (p - HALF) / HALF * 0.30 - n * 0.35;
+	if (hash(p + 0.5) < float(grade) * GRAINS) {
+		float h = hash(p + 41.5);
+		float f = floor(flash(hash(p + 17.5), h * h * 0.75, want, 0.10) * 3.0 + 0.5) / 3.0;
+		col = mix(col * (0.90 + 0.10 * f), glitter_tone(hash(p + 71.5)), f * 0.92);
+	}
+	for (int i = 0; i < SHEETS; i++) {
+		vec2 box;
+		vec2 d = flake_at(p + float(i) * vec2(41.0, 67.0) + 300.0, 19.0 - float(grade), float(i) * 31.0, box);
+		if (abs(d.x) + abs(d.y) < 3.5) {
+			float h = hash(box + 9.5);
+			col = flake(col, d, flash(hash(box + 7.5), h * h * 0.75, want, 0.17), 1.8 + 1.6 * hash(box + 21.5), hash(box + 13.5), 1.0);
+		}
+	}
+	return col;
+}
+
+// The glitter that hangs in the window before what is met at the height `z`: the ray goes from `ro` by `slope`. It sinks
+// slowly, turning over.
+vec3 hanging(vec3 col, vec3 ro, vec2 slope, float z, vec2 want) {
+	for (int i = 0; i < PLANES; i++) {
+		float far = float(i) / float(PLANES);
+		float to = -1.0 - deep * (0.08 + 0.80 * far);
+		if (to < z + 0.5) {
+			break;
+		}
+		vec2 p = ro.xy + slope * (ro.z - to) + HALF + float(i) * vec2(43.0, 71.0) + 300.0;
+		vec2 box;
+		vec2 d = flake_at(p - vec2(0.0, moment * (3.4 - 2.0 * far)), 31.0 - 2.0 * float(grade), float(i) * 57.0, box);
+		if (abs(d.x) + abs(d.y) < 3.5) {
+			float way = hash(box + 7.5) + moment * (0.10 + 0.14 * hash(box + 1.5));
+			float f = flash(way, 0.10 + 0.35 * hash(box + 9.5), want * 0.8, 0.30);
+			col = flake(col, d, f, 3.4 - 1.8 * far, hash(box + 13.5), 1.0 - 0.35 * far);
+		}
+	}
+	return col;
+}
+
 // Is there a letter at a pixel of the name's own box, 184 by 16? Its row 16 is a line as long as the name.
 bool written(ivec2 q, int lowest) {
 	return q.x >= 0 && q.x < 184 && q.y >= 0 && q.y <= lowest && texelFetch(words, q + ivec2(0, name_row * 17), 0).r > 0.5;
@@ -418,6 +504,7 @@ vec4 trace(vec2 px) {
 	float z = side == 0 ? h : zin;
 	vec3 V = normalize(ro - vec3(vec2(c) + 0.5 - HALF, z));
 	vec3 Lc = LAMP * turn;
+	vec2 want = (Lc + V).xy / (Lc + V).z;    // the slant that gives the lamp's light back to the eye
 	vec3 col;
 	if (kind == 1) {
 		ivec4 a = fr(c, 0);
@@ -450,6 +537,9 @@ vec4 trace(vec2 px) {
 				T = 0.0;
 			}
 			col = metalish(m, n, V, T, foil.x, foil.y, glow);
+			if (grade > 1 && l == 0) {
+				col = strewn(col, c, n.xy, want);
+			}
 		} else if (grade == 1) {
 			col = tone(10, side == 2 && sg.y > 0.0 ? 0.55 : 0.30);
 		} else {
@@ -498,6 +588,9 @@ vec4 trace(vec2 px) {
 		vec3 r = reflect(-(turn * V), turn * vec3(0.0, 0.0, 1.0));
 		float s = (g.x - 112.0) + (g.y - 140.0) * 0.55 + r.x * 260.0 + r.y * 120.0;
 		col += (smoothstep(15.0, 13.0, abs(s)) * 0.13 + smoothstep(4.0, 3.0, abs(s - 24.0)) * 0.10) * vec3(0.85, 0.95, 1.0);
+	}
+	if (grade > 2 && kind != 1) {
+		col = hanging(col, ro, slope, z, want);
 	}
 	if (shine > -5.0) {
 		// The sweep of light when a card is made.
