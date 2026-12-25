@@ -29,11 +29,13 @@ var game
 var page
 ## The ms the page was last told a program may take (`behind`), -1 before.
 var may_take := -1
+## The mixes of lights whose programs were asked for, once for the page's life: the shaders are the same in every scene
+## (Main._copy, TreeVolumes.variant).
+static var asked: Array = []
 ## The warm-up whose view asks, once the materials are there; what it is still to ask for, each [a mix, the first of KINDS
-## kinds]; the mixes it has asked for, and whether it is in the middle of that.
+## kinds], and whether it is in the middle of that.
 var asker
 var asks: Array = []
-var asked: Array = []
 var asking := false
 ## How long the materials took, in microseconds; when the first program was asked for (msec, 0 before).
 var materials_us := 0
@@ -104,19 +106,19 @@ func _can_ask() -> bool:
 ## pass one by one, which the engine builds itself, then a few kinds under a mix of lights, put off.
 func _ask() -> bool:
 	if not asking:
-		if asked_at == 0:
-			asked_at = Time.get_ticks_msec()
-			if game.sky.sun == null:
-				game.sky.build(game.world_root)
-				game.settings.apply()
-			if asker == null:
-				asker = ShaderWarmup.new(game)
-			page.begin()
-			page.behind(may_take)
+		if game.sky.sun == null:
+			game.sky.build(game.world_root)
+			game.settings.apply()
+		if asker == null:
+			asker = ShaderWarmup.new(game)
 		# Other shadows chosen in the menu's settings bring other mixes.
 		var left: Array = asker.wanted().filter(func(m: Array) -> bool: return not asked.has(m))
 		if left.is_empty():
 			return false
+		if asked_at == 0:
+			asked_at = Time.get_ticks_msec()
+			page.begin()
+			page.behind(may_take)
 		asking = true
 		made = false
 		asker.ask(true)
@@ -136,10 +138,12 @@ func _ask() -> bool:
 	return true
 
 
-## The hidden view goes. What it had still to ask for the loading asks for.
+## The hidden view goes. What it had still to ask for the loading asks for, or the next menu.
 func _leave() -> void:
 	_put_off(false)
 	asker.leave()
+	for a: Array in asks:
+		asked.erase(a[0])
 	asks.clear()
 	asking = false
 

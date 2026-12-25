@@ -275,7 +275,11 @@
     var t = performance.now();
     waiting = false;
     var all = queue.concat(flying, built);
-    if (!all.length) return;
+    if (!all.length) {
+      // The one under way was drawn with, or let go, before it was built.
+      mark(false);
+      return;
+    }
     var gl = all[0].cloeverden_late.gl;
     if (parallel === null) parallel = !!gl.getExtension('KHR_parallel_shader_compile');
     if (gl.isContextLost()) {

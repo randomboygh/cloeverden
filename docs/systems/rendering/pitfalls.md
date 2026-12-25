@@ -342,10 +342,19 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   A question to WebGL, or a program built outright, on the way waits for the programs given before (up to `HEAVY`): keep
   new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
   gives the engine a frame by a timer then, which is not drawn (`ahead.unseen`) and goes to the chunks
-  (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A kind of thing the loading does not know of is
+  (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A frame that only asks draws nothing, not even
+  with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. A kind of thing the loading does not know of is
   built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
   world» («Analytics» → «System») tells how it went, `tests/web_programs_test.mjs` plays the page's part with a stand-in
   for WebGL.
+- Behind the main menu let be, the same goes gently (`WorldAhead`, 2026-12-25): the ground's, the water's, the grass's, the
+  leaves' and the trees' programs, which need the materials alone and are 14 of those 16 s. The page builds one at a time
+  (`ahead.behind(ms)`: only one thought to take `ms` at most, by its weight and the time a unit of it took of late),
+  settles each at once and lets three frames of the menu pass between two. `ahead.begin()` gives a loading full speed, and
+  `ShaderWarmup.ask` finds the programs there: the same Shader object has the same programs, so nothing on the way may make
+  another copy of a shader. A page that died while one was built leaves a mark in the browser's store
+  (`cloeverden_menu_shaders`), and none are built behind the menu there for a week. The line «Behind the menu» («Analytics» →
+  «System») tells what was made.
 - A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
   shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
   `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the
@@ -488,7 +497,6 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   objects a frame makes.
 - A picture that holds data, not colours, is imported with `process/fix_alpha_border` on (every `.import`, not
   committed): in an RGBA8 picture each texel under alpha 20 gets the colour of the nearest texel with more
-  within 4 px, and the game (and an exported one) reads the import (`Content.picture`, `Content.live` off; the
-  items' icons excepted, decoded from their PNG bytes, `Content.ICONS`). The
+  within 4 px, and an exported game reads the import (`Content.picture`, `Pictures.imported`). The
   trees' old frames lost their bark steps by the leaves so (#881-#888; their codes under 128 were stored 64
   higher, `frame_code`, until the pictures were removed). Keep a data texel's alpha 20 or more, or use LA8, which the import leaves alone.
