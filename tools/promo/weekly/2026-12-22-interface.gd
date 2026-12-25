@@ -37,12 +37,6 @@ const CAVE_WAY := [Vector2(0, 0), Vector2(1, 2), Vector2(1, 7), Vector2(4, 10), 
 	Vector2(19, 10), Vector2(22, 10), Vector2(22, 7), Vector2(26, 2), Vector2(30, -2), Vector2(36, -5)]
 
 static var SHOTS := {
-	"if-cave": {"film": _cave, "world": [20261018, CAVE_WORLD], "at": [-537, 199], "y": 3,
-		"time": 0.42, "season": 1, "weather": "clear",
-		"looks": {"build": "thin", "figure": "curvy", "skin": 4, "hair": "braids", "hair_colour": 1, "eyes": 4, "face": "freckles"},
-		"wear": [["animals:wool_hat", "plants:dye_white"], ["animals:wool_sweater", "plants:dye_teal"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
-		"bag": true, "close_bag": true, "fill": BAG, "hold": ["tools:torch", ""],
-		"frames_every": 168}.merged(CLIP),
 	"if-pin": {"film": _pin,
 		"time": 0.34, "season": 0, "weather": "clear", "place": "meadow", "find": "lawn", "find_margin": 6,
 		"looks": {"build": "normal", "figure": "bust", "skin": 2, "hair": "long", "hair_colour": 5, "eyes": 3, "face": "freckles"},
@@ -52,6 +46,12 @@ static var SHOTS := {
 		"drops": [["resources:flint", 8.4, 0.5], ["resources:branch", 12.4, -0.5], ["resources:branch", 16.7, 0.6]],
 		"put": [["tools:workbench", [26.0, -2.0]], ["tools:chest", [29.0, -2.0]], ["tools:barrel", [24.0, -3.0]]],
 		"frames_every": 166}.merged(CLIP),
+	"if-cave": {"film": _cave, "world": [20261018, CAVE_WORLD], "at": [-537, 199], "y": 3,
+		"time": 0.42, "season": 1, "weather": "clear",
+		"looks": {"build": "thin", "figure": "curvy", "skin": 4, "hair": "braids", "hair_colour": 1, "eyes": 4, "face": "freckles"},
+		"wear": [["animals:wool_hat", "plants:dye_white"], ["animals:wool_sweater", "plants:dye_teal"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
+		"bag": true, "close_bag": true, "fill": BAG, "hold": ["tools:torch", ""],
+		"frames_every": 168}.merged(CLIP),
 	"if-walk": {"film": _walk,
 		"time": 0.42, "season": 1, "weather": "clear", "place": "birch_grove", "forest": true, "cabin": true, "no_lights": true,
 		"step": Vector3(8.5, 0.0, 0.0),
@@ -102,6 +102,19 @@ static var SHOTS := {
 }
 
 
+## A recipe pinned in the corner: on the way home the player picks up what it lacks, and its lines turn green one by one,
+## the workbench's as they come up to it.
+static func _pin(f: Film, _i: int) -> void:
+	if f.first:
+		_stage(f)
+		f.main.settings.set_value("pickup", 0)
+		f.main.hud.pinned._restored = true
+		f.main.hud.pinned._show("tools:stone_axe")
+		f.main.hud.toasts.visible = false
+	f.stick(Vector2(0.54 * (f.ease_in_out(-6, 12) - f.ease_in_out(118, 134)), 0.0))
+	f.main.hud.pinned.look()
+
+
 ## By torchlight through a cave: a tap on the small map opens the large one, and it draws the passage and the hall as the
 ## player walks on.
 static func _cave(f: Film, i: int) -> void:
@@ -147,19 +160,6 @@ static func _seen_before(f: Film, far: int) -> void:
 	mm.caves._looked = Vector3i(0, -1000, 0)
 	mm.set_level(w, Vector2i(start.x, start.z), start.y)
 	mm.flush()
-
-
-## A recipe pinned in the corner: on the way home the player picks up what it lacks, and its lines turn green one by one,
-## the workbench's as they come up to it.
-static func _pin(f: Film, _i: int) -> void:
-	if f.first:
-		_stage(f)
-		f.main.settings.set_value("pickup", 0)
-		f.main.hud.pinned._restored = true
-		f.main.hud.pinned._show("tools:stone_axe")
-		f.main.hud.toasts.visible = false
-	f.stick(Vector2(0.54 * (f.ease_in_out(-6, 12) - f.ease_in_out(118, 134)), 0.0))
-	f.main.hud.pinned.look()
 
 
 ## A tap on a tree behind the garden: the player goes round the fence to it and fells it.

@@ -15,6 +15,16 @@
       ]
     },
     {
+      "shot": "if-cave",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Caves appear on the map",
+      "caption_y": 0.63,
+      "prs": [
+        1594
+      ]
+    },
+    {
       "shot": "if-walk",
       "seconds": 6.5,
       "kind": "new",
