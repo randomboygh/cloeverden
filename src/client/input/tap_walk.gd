@@ -38,6 +38,13 @@ const TRIES := 2
 ## The straight distance left weighs this much more than the way walked (a greedier search: far fewer columns
 ## looked at, a way a little longer at times).
 const GREED := 1.5
+## How near the next point, a step up, the body jumps, cells; held up by what stands there from farther (a thick stump is
+## wider than its column), once it moves slower than this, cells a second.
+const HOP := 1.2
+const HOP_HELD := 1.7
+const HELD := 1.0
+## The body slows down this near the way's last point, cells.
+const EASE := 0.5
 ## The farthest point of a found way a straight line is tried to (_line_on).
 const STRAIGHT := 10
 ## What a line tried comes to (_open_line): something is in the way, the body walks it, or the frame's time is up.
@@ -74,6 +81,9 @@ var _careful := false
 ## The cursor frames the goal's cell while walking, and the body walks straight at it while the way is looked
 ## for (a walk to a marker far off, MarkerWalk, does neither: it waits for the way, which keeps out of deep water).
 var frame_goal := true
+## Where the body was a frame ago, and whether something holds it up: it walks and hardly moves.
+var _last := Vector3.INF
+var _held := false
 
 
 func _init(g) -> void:
@@ -152,6 +162,8 @@ func move(delta: float) -> Vector2:
 		var ahead := Vector2(goal.x - p.x, goal.z - p.z)
 		return ahead.normalized() if ahead.length() > 0.05 * CELL else Vector2.ZERO
 	_straighten()
+	_held = _flat(p, _last) < HELD * CELL * delta
+	_last = p
 	# Stuck (a beast in the way, a door shut): the way is looked for again, a few times.
 	var left := Vector2(goal.x - p.x, goal.z - p.z).length() / CELL
 	_since += delta
@@ -171,7 +183,9 @@ func move(delta: float) -> Vector2:
 	var d := Vector2(to.x - p.x, to.z - p.z)
 	if d.length() < 0.05 * CELL:
 		return Vector2.ZERO
-	return d.normalized()
+	# The last point is come to slower and slower: a whole frame's step on a phone goes past it and back again, and at the
+	# brink of a pit the body never fell in.
+	return d.normalized() * (clampf(d.length() / (EASE * CELL), 0.2, 1.0) if _next == _way.size() - 1 else 1.0)
 
 
 ## Whether the way is still being looked for.
@@ -185,7 +199,7 @@ func jump() -> bool:
 		return false
 	var p: Vector3 = game.player.position
 	var to := _way[_next]
-	return to.y - p.y > STEP_UP * CELL and _flat(to, p) < 1.2 * CELL
+	return to.y - p.y > STEP_UP * CELL and _flat(to, p) < (HOP_HELD if _held else HOP) * CELL
 
 
 ## The goal is reached, before its deed is done: the walk ends.
@@ -455,7 +469,9 @@ func _open_line(l: Dictionary, until: int) -> int:
 		if c.x != at.x and c.y != at.y and (_stand(here, c.x, at.y) == -INF or _stand(here, at.x, c.y) == -INF):
 			return SHUT
 		var top := _stand(here, c.x, c.y)
-		if top == -INF:
+		# (A step up ends its line: the body jumps as it comes to the next point, `jump`, and would stand before a stump in
+		# the middle of one.)
+		if top == -INF or top - here.y > STEP_UP * CELL and l.walked < l.columns.size() - 1:
 			return SHUT
 		l.feet = Vector3((c.x + 0.5) * CELL, top, (c.y + 0.5) * CELL)
 		l.tops[c] = top
@@ -485,7 +501,8 @@ func _set_out() -> void:
 	var p: Vector3 = game.player.position
 	var best := INF
 	for i in _way.size():
-		var d := _flat(_way[i], p)
+		# (Up and down counts too: a way winding up out of a pit goes over the body's head.)
+		var d := _way[i].distance_to(p)
 		if d < best:
 			best = d
 			_next = i

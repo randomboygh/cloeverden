@@ -268,15 +268,16 @@ func nearest_ore(but: Dictionary) -> Variant:
 # --- The way out of a pit -----------------------------------------------------------------
 
 
-## The highest level, `top` at the most, that a body standing in cell `feet` could walk up to with the cells `gone` dug
-## out: up a cell a step, as it jumps.
-static func climbs_to(w, feet: Vector3i, top: int, gone: Array) -> int:
-	var from := Vector3i(feet.x, _floor_under(w, feet.x, feet.y, feet.z, gone), feet.z)
-	var best := from.y
-	var known := {from: true}
-	var next: Array[Vector3i] = [from]
-	while best < top and not next.is_empty() and known.size() < PIT_MOST:
-		var at: Vector3i = next.pop_back()
+## The nearest place as high as level `top`, or the highest there is, that a body standing in cell `feet` could walk up to
+## with the cells `gone` dug out: up a cell a step, as it jumps.
+static func climbs_to(w, feet: Vector3i, top: int, gone: Array) -> Vector3i:
+	var best := Vector3i(feet.x, _floor_under(w, feet.x, feet.y, feet.z, gone), feet.z)
+	var known := {best: true}
+	var next: Array[Vector3i] = [best]
+	var i := 0
+	while i < next.size() and best.y < top and next.size() < PIT_MOST:
+		var at := next[i]
+		i += 1
 		for s in range(1, 5):
 			var c := at + SIDES[s]
 			var y := _floor_under(w, c.x, at.y + 1, c.z, gone)
@@ -284,11 +285,13 @@ static func climbs_to(w, feet: Vector3i, top: int, gone: Array) -> int:
 				# (No room over the head to jump up there, though there may be to walk under it.)
 				y = _floor_under(w, c.x, at.y, c.z, gone)
 			var to := Vector3i(c.x, y, c.z)
-			if y >= 0 and not known.has(to):
-				known[to] = true
-				next.append(to)
-				best = maxi(best, y)
-	return mini(best, top)
+			if y < 0 or known.has(to):
+				continue
+			known[to] = true
+			next.append(to)
+			if y > best.y:
+				best = to
+	return best
 
 
 ## The level a body stands at in column x, z, let down from level `y`; -1 where it has no room there.

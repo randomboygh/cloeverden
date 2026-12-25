@@ -31,7 +31,7 @@ func _init(g) -> void:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(icon)
 	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 0)
+	words.add_theme_constant_override("separation", 3)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(words)

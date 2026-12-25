@@ -17,7 +17,7 @@ const SNAP := 0.2
 ## hangs open.
 const BADGE := 26.0
 const SEAT := Vector2(9, 9)
-const HANGS := 30.0
+const HANGS := 27.0
 ## The lights: how many, how long each is and how fast they run, in the button's pixels.
 const LIGHTS := 3
 const LIGHT_LONG := 26.0
@@ -109,7 +109,7 @@ func _draw_slot(alpha: float, pull: float) -> void:
 	_plate(Rect2(top - Vector2.ONE * BADGE * 0.5, Vector2(BADGE, BADGE + HANGS)), alpha)
 	# The arrows run down one after the other, under the lock.
 	for i in 3:
-		var y := top.y + 15.0 + i * 8.0
+		var y := top.y + 14.0 + i * 7.0
 		if y < top.y + pull * HANGS + 11.0:
 			continue
 		var lit := 0.5 + 0.5 * maxf(0.0, sin(_held * 6.0 - i * 1.1))

@@ -33,6 +33,10 @@ const JUST_MS := 4000
 const BY_TRUNK := 2.4
 const BY_ORE := 3.6
 const BY_BUSH := 2.6
+## How near the middle of the body comes to where it would be, out of the pit, cells.
+const BY_EDGE := 1.0
+## The body's middle over its feet, world units (as WorldActions.too_far).
+const BODY_MIDDLE := Vector3(0.0, 0.5, 0.0)
 ## Things that fell off a tree are walked to this near (world units, inside the pickup's reach), as far from its trunk
 ## as this many cells.
 const BY_THING := 1.1
@@ -82,12 +86,12 @@ var _from_afar := false
 ## The column of the tree felled last, whose things are walked along.
 var _felled := Vector2i.ZERO
 var _looting := false
-## The vein worked: its first cell, the level dug now, where the body stood at its edge (the level it must be able to climb
-## back to), the ore whose digging would have shut it in the pit (tried once more at the end of its level), and whether
+## The vein worked: its first cell, the level dug now, the level the body stood at beside it (it must be able to climb back
+## there), the ore whose digging would have shut it in the pit (tried once more at the end of its level), and whether
 ## the ore round the body was looked over since the last one was dug.
 var _vein := Vector3i.ZERO
 var _level := 0
-var _edge := Vector3.ZERO
+var _top := 0
 var _steps := {}
 var _looked := false
 ## The claim the lock was shut in ({} for none): trees and ore of any other claim, one's own too, are left alone.
@@ -233,6 +237,10 @@ func step(down: bool, delta: float) -> bool:
 		if not _near():
 			_not_reached()
 			return false
+	if _walking and _job.what != "out" and _near():
+		# Near enough to work: the walk's own last steps are not waited for.
+		walk.stop()
+		_walking = false
 	if walk.walking():
 		_way_time = _way_time + delta if _walking and walk.looking() else 0.0
 		if _way_time > WAY_MOST:
@@ -312,8 +320,8 @@ func _next_ore() -> void:
 		if not _job.is_empty():
 			return
 	if cell == null:
-		if game.player.position.y < _edge.y - 0.5 * CELL and not _skip.has(_cell_of(_edge)):
-			_job = {"what": "edge", "cell": _cell_of(_edge), "at": _edge}
+		_job = _way_out()
+		if not _job.is_empty():
 			return
 		cell = search.nearest_ore(_skip)
 		if cell == null:
@@ -330,13 +338,30 @@ func _next_ore() -> void:
 func _begin_vein(cell: Vector3i) -> void:
 	_vein = cell
 	_level = cell.y
-	_edge = game.player.position
+	_top = _stands_at()
 	_steps = {}
 
 
 func _look_round() -> void:
 	_looked = true
 	search.look_for_ore()
+
+
+## The level the body's feet are at.
+func _stands_at() -> int:
+	return floori(game.player.position.y / CELL + 0.01)
+
+
+## The way up out of the pit the vein left, to the nearest place as high as the body stood before it, {} when it is there
+## already or no way leads higher.
+func _way_out() -> Dictionary:
+	if _stands_at() >= _top:
+		return {}
+	var out := WorkSearch.climbs_to(game.world, game.character.feet(), _top, [])
+	if out.y <= _stands_at() or _skip.has(out):
+		return {}
+	# The body's middle as it stands there (TapWalk measures from it).
+	return {"what": "out", "cell": out, "at": (Vector3(out) + Vector3(0.5, 0.0, 0.5)) * CELL + BODY_MIDDLE}
 
 
 static func _middle(cell: Vector3i) -> Vector3:
@@ -472,7 +497,7 @@ func _there() -> bool:
 			return WorkSearch.is_ore(w, c)
 		"bush":
 			return w.bushes.has(c) and game.actions.ripe(c, Bushes.TYPES[w.bushes[c]])
-		"edge":
+		"out":
 			return not _near()
 	return w.drops_at(WorldData.chunk_key(c.x, c.z)).any(func(d: Array) -> bool: return d[1] == _job.at)
 
@@ -500,14 +525,12 @@ func _near() -> bool:
 		return true
 	if _job.what == "lying":
 		return game.player.position.distance_to(_job.at) <= BY_THING + 0.1
-	if _job.what == "edge":
-		return game.player.position.distance_to(_job.at) <= BY_THING
 	return _away() <= _reach() * CELL
 
 
-## From the body's middle to the thing worked, world units (as WorldActions.too_far).
+## From the body's middle to the thing worked, world units.
 func _away() -> float:
-	return (game.player.position + Vector3(0.0, 0.5, 0.0)).distance_to(_job.at)
+	return (game.player.position + BODY_MIDDLE).distance_to(_job.at)
 
 
 ## How near the thing worked must be to work it, cells.
@@ -517,13 +540,15 @@ func _reach() -> float:
 			return float(_tool("axe").reach) if _from_afar else BY_TRUNK
 		"ore":
 			return float(_tool("pickaxe").reach) if _from_afar else BY_ORE
+		"out":
+			return BY_EDGE
 	return float(game.controls.tool_record().reach) if _from_afar else BY_BUSH
 
 
 func _go() -> void:
 	_walking = true
 	_way_time = 0.0
-	var reach: float = BY_THING if _job.what in ["lying", "edge"] else _reach() * CELL
+	var reach: float = BY_THING if _job.what == "lying" else _reach() * CELL
 	game.controls.tap_walk.start(_job.at, reach, _job.cell, _arrived, true, kind == ORE)
 
 
@@ -598,9 +623,8 @@ func _takes(cell: Vector3i, what: String) -> bool:
 func _leaves_a_way(cell: Vector3i, face: Vector3i) -> bool:
 	var gone: Array = Tools.area_cells(cell, face).slice(0, int(game.controls.tool_record().area))
 	var feet: Vector3i = game.character.feet()
-	var top := floori(_edge.y / CELL + 0.01)
-	var then := WorkSearch.climbs_to(game.world, feet, top, gone)
-	return then >= top or then >= WorkSearch.climbs_to(game.world, feet, top, [])
+	var then := WorkSearch.climbs_to(game.world, feet, _top, gone).y
+	return then >= _top or then >= WorkSearch.climbs_to(game.world, feet, _top, []).y
 
 
 ## The face of ore `cell` to strike: the one across which the tool takes the most ore with it (Tools.area_cells).
