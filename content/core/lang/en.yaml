@@ -4657,6 +4657,7 @@
 "[add_a_line]": "Add a line"
 "[a_list_a_hold_opens]": "The list a held button opens (a hand's tools, food, drinks): the row under the finger is lit"
 "[buttons_of_several_states]": "Buttons a hold opens a list of, and buttons of several states"
+"[a_heading_over_strips]": "A heading over several strips"
 "[a_strip_that_folds]": "A strip that folds what is under it"
 "[what_the_strip_folds]": "This part folds"
 "[text_colours]": "Text colours"
@@ -4832,6 +4833,10 @@
 # src/shared/content/items.gd
 "[tools]": "Tools"
 "[stations]": "Stations"
+"[stores_keep]": "Storage"
+"[stores_catch]": "Traps"
+"[stores_yard]": "Yard"
+"[stores_in_the_bag]": "In the bag"
 "[food]": "Food"
 "[healing]": "Healing"
 "[light]": "Light"

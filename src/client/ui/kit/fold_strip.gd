@@ -91,6 +91,12 @@ func add_button(icon: String, tip: String, action: Callable) -> Button:
 	return b
 
 
+## Shows button `b` of the strip (add_button) or not (`on`); with none of them shown the line runs on to the end.
+func show_button(b: Button, on: bool) -> void:
+	b.visible = on
+	_buttons.visible = _buttons.get_children().any(func(c: Control) -> bool: return c.visible)
+
+
 ## Puts control `c` (a tag) after the words.
 func add_tag(c: Control) -> void:
 	_row.add_child(c)
