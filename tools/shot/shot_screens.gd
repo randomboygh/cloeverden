@@ -287,10 +287,15 @@ func _open_screens(shot: Dictionary) -> void:
 		main.host.player.looks = shot.looks
 		main.character.looks = shot.looks
 	if shot.has("wear"):
-		for worn: String in (shot.wear if shot.wear is Array else [shot.wear]):
-			main.host.player.give(worn, 1)
+		for w: Variant in (shot.wear if shot.wear is Array else [shot.wear]):
+			# A thing to wear, or [thing, dye]: dyed as at a vat.
+			var worn: String = w[0] if w is Array else w
+			main.host.player.give(worn, 1, 0, main.host.player.inventory.NORMAL, w[1] if w is Array else "")
 			main.host.player.wear(main.host.player.inventory.slots.find_custom(
 				func(st) -> bool: return st != null and st[0] == worn))
+		for on: String in shot.get("wear_dyes", {}):
+			# What is worn in a slot of the body dyed (`wear_dyes` {slot: dye}).
+			main.host.player.inventory.gear_dye[on] = str(shot.wear_dyes[on])
 		main.host.player.inventory.add("resources:fiber", 30)
 		main.host.player.inventory.add("resources:stone", 40)
 		await process_frame

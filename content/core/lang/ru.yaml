@@ -583,6 +583,8 @@
 "[sundial_night]": "Тени нет: солнце зашло"
 "[sundial_cloudy]": "Тени нет: тучи закрыли солнце"
 "[clock_time]": "На часах %d:%02d"
+"[mark_the_land]": "разметить участок"
+"[see_whose_land]": "узнать, чей участок"
 "[shoot_it_n2]": "выстрелить"
 "[strike_it_n2]": "ударить"
 "[target_stuck]": "%s: застряло %d"

@@ -234,6 +234,7 @@ func run() -> void:
 	_test_crops_stand()
 	_test_tracks()
 	_test_tracks_wash()
+	_test_tracks_skates()
 	_test_chips()
 	_test_drifts()
 	_test_torn_ice()
@@ -514,6 +515,77 @@ func _test_tracks_wash() -> void:
 	_check(b >= Tracks.WASH and not Tracks._is_chip(t.image.get_pixel(texels[0] % Tracks.MAP, texels[0] / Tracks.MAP)) if not texels.is_empty() else false,
 		"a print left in the surf's sand is marked to be washed (%d)" % b)
 	t.free()
+
+
+## Skates on ice (Tracks.skate) leave lines a texel wide: coasting two side by side, pushing one a stride that runs out
+## to its foot's side, the feet in turn. The others' skates do as one's own (Others._leave_prints); boots leave prints.
+func _test_tracks_skates() -> void:
+	var w := WorldData.new(8, Vector2i(48, 16))
+	for z in 16:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.WATER)
+	w.water_frozen = true
+	var t := Tracks.new()
+	t.world = w
+	t._ready()
+	var at := Vector3(2.0, (1.0 + w.ice_top(4, 1, 8)) * WorldData.CELL, 4.0)
+	_check(t._kind(at) == Tracks.ICE, "the frozen water is ice (%d)" % t._kind(at))
+	# How far each line of the last bit lies from the way, in texels (north less than 0).
+	var aside := func() -> Array:
+		var rows := {}
+		for packed: int in (t._living_snow[-1][2] if not t._living_snow.is_empty() else PackedInt32Array()):
+			rows[packed / Tracks.MAP - floori(at.z * Tracks.TEXELS)] = true
+		return rows.keys()
+	var gait := [0.0, false]
+	var step := Vector3(Tracks.SCRATCH_STEP, 0.0, 0.0)
+	t.skate(at, at + step, false, gait)
+	var gap := Tracks.SKATE_GAP * Tracks.TEXELS
+	_check(t._living_snow.size() == 2 and aside.call().size() == 1 and absf(absf(aside.call()[0]) - gap) <= 1.0 and gait == [0.0, false],
+		"coasting draws two lines, one blade's each side (%s)" % [aside.call()])
+	var most := 0
+	var least := 0
+	for i in ceili(2.0 * Tracks.SKATE_STRIDE / Tracks.SCRATCH_STEP):
+		t.skate(at + step * i, at + step * (i + 1), true, gait)
+		for row: int in aside.call():
+			most = maxi(most, row)
+			least = mini(least, row)
+	var out := Tracks.SKATE_SPREAD * Tracks.TEXELS
+	_check(most >= out - 1.5 and most <= out + 1.0 and least <= 1.5 - out and least >= -out - 1.0,
+		"pushing, a line runs out to each foot's side in turn (%d..%d texels)" % [least, most])
+	# Another player over the same ice, on skates and in boots.
+	var others := Others.new()
+	others.game = OthersGame.new()
+	others.game.tracks = t
+	others.game.world = w
+	var one := {"figure": Skater.new(), "print_at": at, "left": false, "gait": [0.0, false], "col": Vector2i(4, 8)}
+	var laid: int = t._living_snow.size()
+	var on := at + step * 1.5
+	others._leave_prints(one, on, true, false)
+	_check(t._living_snow.size() == laid + 2 and one.print_at == on, "another player's skates leave their two lines (%d)" % (t._living_snow.size() - laid))
+	one.figure.on = false
+	others._leave_prints(one, on + step * 1.5, true, true)
+	_check(t._living_snow.size() == laid + 2, "in boots a step so short leaves nothing")
+	others._leave_prints(one, on + Vector3(Others.STRIDE * 1.1, 0.0, 0.0), true, true)
+	_check(t._living_snow.size() == laid + 3 and one.left, "and a stride one boot's print")
+	others.game.free()
+	others.free()
+	t.free()
+
+
+## What Others._leave_prints asks of the game and of a figure.
+class OthersGame:
+	extends Node
+	var tracks
+	var world
+	var clock = null
+
+
+class Skater:
+	var on := true
+
+	func skating() -> bool:
+		return on
 
 
 ## Footprints: stone takes them only under a roof (the dust of a cave floor); a print is
