@@ -667,8 +667,8 @@ void light_trails(vec2 tex, float film, float line, float murk, inout float alph
 		}
 	}
 	if (film > 0.0) {
-		// Laid over the wet sand, thinner as the film drains.
-		gleam *= min(film * 2.0, 1.0);
+		// Laid over the wet sand half clear (user 2026-12-25), thinner as the film drains.
+		gleam *= min(film, 0.5);
 		alpha = max(alpha, max(gleam.r, max(gleam.g, gleam.b)));
 		shine += gleam / max(alpha, 0.01);
 	}
