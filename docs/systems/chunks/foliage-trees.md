@@ -64,7 +64,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   stage changed, draws again only the chunks with something going bare, `changes_with_leaves`, and
   `refresh_trees("fruit")` those with a tree picked, `has_picked_fruit`; a chunk a step, REND-103). The species' colours are its ramp row (`RAMP_W`: its leaves' 7 steps, its bark's 4, its dry leaves'
   from `DRY_AT`, its blossom's from `BLOSSOM_AT`, its cut wood's from `WOOD_AT`; look.yaml's colours) in the drawings'
-  atlas under the drawings and the tops (`codes`, `ramps_y`, a row a species, `ramp_rows`), the bushes' after them. A corner
+  atlas under the drawings and the tops (`codes`, `ramps_y`, a row a species, `ramp_rows`), the bushes' after them. Keep a step no
+  lighter than about `#c6c6c6`: the day's light takes it 1.2 times brighter and a tree's own tone (`bark_life`) up to 1.08, past which it
+  clips to white and the trunk seems to glow (the birch's did, #1811). A corner
   is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid and the look's leaves (CUSTOM1; floats, see
   [pitfalls](../rendering/pitfalls.md)), the foot in UV2, the species' ramp row, drawing and bark map and the tree's
   turn in COLOR (one of `TreeLooks.TURNS` 64 ways, 5.6° apart, since 2026-11-30, eighths before: its low 3 bits in
