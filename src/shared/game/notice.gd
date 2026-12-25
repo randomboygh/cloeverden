@@ -1,9 +1,10 @@
 extends RefCounted
 ## What the people notice of the living world around them, for their knowledge (the
 ## knowledge book, decision 200; Knowledge.note): the animals near a player are seen, those
-## running from them fled; the trees, bushes and herbs near their feet are seen. Looked at
-## once every EVERY seconds, only around the players (a few hundred lookups a player), never
-## over the map. What is done to them (killed, bitten, tamed, gathered) the actions and the
+## running from them fled; the trees, bushes and herbs near their feet are seen. Each player
+## looks round every EVERY seconds from when they came, only near themselves, never over the
+## map, and at the plants, by far the dearest part, a few columns a step (Look, _look_on).
+## What is done to them (killed, bitten, tamed, gathered) the actions and the
 ## animals tell by their `met` and `bit` signals, which the session passes on here. The
 ## events of their lives that open the book's articles (Knowledge.EVENTS: the first night,
 ## hunger, thirst, cold, wet clothes, rain, snow, a wound, tiredness, a death, a campfire or a
@@ -41,8 +42,22 @@ const COME := 0.4
 ## How near a tree or a bush is seen, and a herb by the feet, in cells.
 const TREES_NEAR := 6
 const HERBS_NEAR := 2
+## The pieces a look at the plants goes in (_plants): each a column of the herbs, whose plants are dear to work out
+## (Grass.plants_on), and its share of the columns of the trees.
+const PIECES := (2 * HERBS_NEAR + 1) * (2 * HERBS_NEAR + 1)
 
-var _wait := 0.0
+
+## A player's look round: the seconds till they look again, the cell their feet were in as this one began, its pieces
+## (PIECES) not looked at yet, and the plants found so far (id -> true).
+class Look extends RefCounted:
+	var wait := 0.0
+	var foot := Vector3i.ZERO
+	var left := 0
+	var found := {}
+
+
+## Each player's Look, by the instance id of their Knowledge.
+var _looks := {}
 ## How many of a Knowledge's `seen` items (by its instance id) were looked at, and the last, for the
 ## events of the things seen (campfire, station, fossil): `seen` keeps the order items came
 ## in, so only the new ones are looked at, not every item once a second (audit GAME-110).
@@ -52,20 +67,20 @@ var _rot := {}
 var _rot_for = null
 
 
-## `seconds` passed: every EVERY the players look around (see the top). `session` gives
+## `seconds` passed: every EVERY a player looks around (see the top). `session` gives
 ## the players, their workshops (with their Knowledge), the world and the animals.
 func step(seconds: float, session) -> void:
-	_wait -= seconds
-	if _wait > 0.0:
-		return
-	_wait = EVERY
 	for i in session.players.size():
 		var who = session.players[i]
-		if who.is_dead():
-			continue
 		var knows = session.workshops[i].knowledge
+		if not _looks.has(knows.get_instance_id()):
+			_looks[knows.get_instance_id()] = Look.new()
+		var look: Look = _looks[knows.get_instance_id()]
+		if not _look_on(look, knows, session.world, seconds) or who.is_dead():
+			continue
+		look.foot = Vector3i((who.position / CELL).floor())
+		look.left = PIECES
 		_animals(who, knows, session.wildlife)
-		_plants(who, knows, session.world)
 		_events(who, knows, session.clock)
 		Places.look(who, knows, session.world, session.gen)
 		_phenomena(who, knows, session.world, session.clock)
@@ -227,31 +242,56 @@ func _rotten() -> Dictionary:
 	return _rot
 
 
-func _plants(who, knows, world) -> void:
+## Goes on with `look`, `seconds` later: its pieces go evenly over the steps before the next one's (that has all but the
+## plants to look at), round the cell it began in wherever the player is by now, so it sees what it would have seen at
+## once. True when the next one is due: then what this one found is noted, all in one step and with what the next one
+## notes at once, as the client is told the whole knowledge anew in every step that adds to it.
+static func _look_on(look: Look, knows, world, seconds: float) -> bool:
+	look.wait -= seconds
+	for i in (look.left if look.wait <= seconds else ceili(look.left * seconds / look.wait)):
+		look.left -= 1
+		_plants(look, world)
+	if look.wait > 0.0:
+		return false
+	for id: String in look.found:
+		knows.note("plants", id, "seen")
+	look.found.clear()
+	# Counted from when it was due, not from now: a long step, in which several players' looks fall due, would else leave
+	# them looking all in one step from then on.
+	look.wait = EVERY - fposmod(-look.wait, EVERY)
+	return true
+
+
+## Lets go of what is kept of the player of `knows`, who left.
+func forget(knows) -> void:
+	_looks.erase(knows.get_instance_id())
+	_looked.erase(knows.get_instance_id())
+
+
+## Piece `look.left` (see PIECES) of the plants round `look.foot`.
+static func _plants(look: Look, world) -> void:
 	if world == null:
 		return
-	var foot := Vector3i((who.position / CELL).floor())
-	for dz in range(-TREES_NEAR, TREES_NEAR + 1):
-		for dx in range(-TREES_NEAR, TREES_NEAR + 1):
-			var col := Vector2i(foot.x + dx, foot.z + dz)
-			var tree: int = world.trees.get(col, -1)
-			if tree >= 0 and tree < Trees.SPECIES.size():
-				knows.note("plants", Trees.SPECIES[tree].id, "seen")
-			for dy in range(-2, 2):
-				var bush: int = world.bushes.get(Vector3i(col.x, foot.y + dy, col.y), -1)
-				if bush >= 0 and bush < Bushes.TYPES.size():
-					knows.note("plants", Bushes.TYPES[bush].id, "seen")
-	for dz in range(-HERBS_NEAR, HERBS_NEAR + 1):
-		for dx in range(-HERBS_NEAR, HERBS_NEAR + 1):
-			# The herbs grow on the ground cell under the feet's level, or one lower on a slope.
-			for dy in [-1, -2]:
-				var on: Array = Grass.plants_on(world, foot.x + dx, foot.y + dy, foot.z + dz)
-				for id: String in on:
-					# A deposit (obsidian on basalt) is no plant of the book's.
-					if id != Plants.TUFT and Plants.BY_ID.has(id) and Plants.BY_ID[id].breaks_to.is_empty():
-						knows.note("plants", id, "seen")
-				if not on.is_empty():
-					break
+	var side := 2 * TREES_NEAR + 1
+	for k in range(look.left * side * side / PIECES, (look.left + 1) * side * side / PIECES):
+		var col := Vector2i(look.foot.x - TREES_NEAR + k % side, look.foot.z - TREES_NEAR + k / side)
+		var tree: int = world.trees.get(col, -1)
+		if tree >= 0 and tree < Trees.SPECIES.size():
+			look.found[Trees.SPECIES[tree].id] = true
+		for dy in range(-2, 2):
+			var bush: int = world.bushes.get(Vector3i(col.x, look.foot.y + dy, col.y), -1)
+			if bush >= 0 and bush < Bushes.TYPES.size():
+				look.found[Bushes.TYPES[bush].id] = true
+	side = 2 * HERBS_NEAR + 1
+	# The herbs grow on the ground cell under the feet's level, or one lower on a slope.
+	for dy in [-1, -2]:
+		var on: Array = Grass.plants_on(world, look.foot.x - HERBS_NEAR + look.left % side, look.foot.y + dy, look.foot.z - HERBS_NEAR + look.left / side)
+		for id: String in on:
+			# A deposit (obsidian on basalt) is no plant of the book's.
+			if id != Plants.TUFT and Plants.BY_ID.has(id) and Plants.BY_ID[id].breaks_to.is_empty():
+				look.found[id] = true
+		if not on.is_empty():
+			break
 
 
 ## One of the people, `who`, met `id` (kind "creatures" or "plants") by `fact` (the
