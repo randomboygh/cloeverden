@@ -1439,8 +1439,7 @@ func _plain_chests() -> Array:
 
 ## Whether the land storage `e` stands on lets the player take things out of it.
 func _may_take(e: Dictionary) -> bool:
-	var land = game.land
-	return land == null or land.allowed(land.copy.claim_at(e.cell), "chests")
+	return game.land == null or game.land.may_open(e)
 
 
 ## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none
