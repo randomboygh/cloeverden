@@ -36,7 +36,7 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   `strike-boar`, `tufts-boar`, `tufts-hare`, `tufts-grouse`.
 - A species with `breeds` (the hens, the wolf) has the views' rows of its picture once for each breed; `Animal.tint` is the
   breed's number, its body's too. In the row after the steps, the idle ones and the attack come its cry (`call` frames,
-  played by `cry` for as long as the voice sounds, `CRY_TIME` when it is not heard; cut short as it goes, warns one off or
+  played by `cry` for as long as the voice sounds, `CRY_TIME` when it is not heard; cut short as it goes, warns one off (turned to the one it warns, `_turn` by `Animal.facing`) or
   bites; with `call_aside` it turns to its side for it) and sitting (`sit`: awake on its eggs first, asleep last).
 - `src/client/audio/voices.gd` — the voices (`calls`), the cry of fright (`alarm`), the crow and the howl of a species with
   `call` frames ([audio.md](../audio.md)); what one sees of a kept animal: [yard.md](yard.md);

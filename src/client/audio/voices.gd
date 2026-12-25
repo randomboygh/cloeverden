@@ -28,7 +28,7 @@ const DANGER := 20.0
 const FAR_REACH := 60.0
 ## A beast warning one off nearer than this (world units) is felt (Vibration).
 const WARN_FELT := 10.0
-## At most one voice starts in this many seconds.
+## At most one voice starts in this many seconds, but a growl at someone whenever it comes.
 const GAP := 0.3
 ## Seconds between two cries of one that `crows`, about: by day, and at
 ## daybreak (_daybreak). It is heard from FAR_REACH, with no mark at the screen's edge.
@@ -107,6 +107,9 @@ func _listen(a, delta: float, daylight: float, dawn: bool, ear: Vector3) -> void
 		Vibration.play(game, "warn")
 	if a.state != was and a.state in ["flee", "hunt", "warn", "charge"] and spec.alarm != "" and _time >= float(_quiet.get(a, 0.0)):
 		_quiet[a] = _time + ALARM_AGAIN
+		if a.state in ["warn", "charge"]:
+			# A growl at someone is not lost to a voice that has only just started.
+			_gap = 0.0
 		_say(spec.alarm, a.pos, spec)
 		return
 	if crows or spec.calls == "" or a.state == "rest" or not _awake(spec, daylight):

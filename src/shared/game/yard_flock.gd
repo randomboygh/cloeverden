@@ -74,7 +74,7 @@ func live(a, days: float) -> void:
 		if float(spec.get("drinks", 0.0)) > 0.0:
 			a.drink = maxf(0.0, a.drink - d)
 		var pace := pace_of(a, clock.now() - left)
-		# What is shorn off it is counted from a moment (Animal.shorn_at), which the time badly kept
+		# What is shorn or milked off it is counted from a moment (Animal.shorn_at), which the time badly kept
 		# pushes on and the time well kept pulls back.
 		a.shorn_at += d * (1.0 - pace)
 		_give(a, spec, d * pace, walks)
