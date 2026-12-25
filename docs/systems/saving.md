@@ -174,7 +174,7 @@ in [ui/screens.md](ui/screens.md)). «Load a game» → «Give away…» makes a
   refused, each kind has its most bytes), names are taken by their shape (`_place`), `world.json` must be all a list of worlds
   reads (`_listable`) and of no testing world; the lists are read again by name and `own` is 0 whatever it says. A chunk is left
   out, and its ground made as it was at first, when its file names a size over 8 MB (the engine makes room for what is named
-  before it reads: `WorldStore.chunk_of`) or holds what the game would never be done with there: a number no material has, a
+  before it reads: `WorldFile._chunk_of`) or holds what the game would never be done with there: a number no material has, a
   level over the top, a tree that is none (`_chunk_fits`). The world is laid out in `user://world_import`, read back as the game
   will (1e999 comes in as infinity and goes out as no JSON) and takes its folder's place in one move (`_swap`: the one there stands in
   `saves_aside` meanwhile, and `mend` puts it back at the next start if the game was stopped between the two,
