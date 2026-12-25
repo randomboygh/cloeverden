@@ -86,9 +86,11 @@ func _hands(h: Dictionary) -> void:
 	if not h.get("stay", false):
 		main.player.position = places.flat_near(main.world, main.player.position)
 	var inv = main.host.player.inventory
+	# `other` "": that hand stays empty.
 	var other: String = h.get("other", "resources:stone")
 	inv.add(h.tool, 1)
-	inv.add(other, 10 if other == "resources:stone" else 1)
+	if other != "":
+		inv.add(other, 10 if other == "resources:stone" else 1)
 	# The client's copy of the bag has them a few frames later, and a hand takes the last one
 	# of a kind from the other hand (Controls.put_in_hand): two lanterns went into one hand.
 	var waited := 0
@@ -99,7 +101,8 @@ func _hands(h: Dictionary) -> void:
 	# unless the shot says the right one.
 	# `in_right`: the tool in the right hand instead (in front of the body as they walk east).
 	var tool_hand := 1 if h.get("in_right", false) else 0
-	main.controls.put_in_hand(other, 1 - tool_hand, false)
+	if other != "":
+		main.controls.put_in_hand(other, 1 - tool_hand, false)
 	main.controls.put_in_hand(h.tool, tool_hand, false)
 	if h.get("in_right", false):
 		main.controls.set_active(1)
@@ -173,11 +176,7 @@ func _ore_sense(level: int, strikes: int, slow: float) -> void:
 				places.wall_cells.append([c, w.get_cell(c.x, c.y, c.z), w.is_natural(c.x, c.y, c.z)])
 				w.set_cell(c.x, c.y, c.z, m if m > 0 else Mat.STONE)
 				main.actions.cell_changed.emit(c)
-	var reg = load("res://src/shared/content/skills.gd")
-	var sk: Dictionary = reg.of_role("dig")
-	for who in [main.host.player, main.character]:
-		who.skills.gain("dig", reg.need(sk, level) + 1.0)
-	main.props.ore_sense.always = true
+	_sense_ore(level)
 	main.render_toggles.set_hidden("chunks: grass", true)
 	# Long enough for the stars of the levels just learned to be gone (Effects.level_sparks).
 	for i in 120:
@@ -186,6 +185,44 @@ func _ore_sense(level: int, strikes: int, slow: float) -> void:
 	Engine.time_scale = slow
 	_dig_pump(spot, strikes)
 	await process_frame
+
+
+## The digging skill at level `level`, every strike near hidden ore glinting (OreSense.always).
+func _sense_ore(level: int) -> void:
+	var reg = load("res://src/shared/content/skills.gd")
+	var sk: Dictionary = reg.of_role("dig")
+	for who in [main.host.player, main.character]:
+		who.skills.gain("dig", reg.need(sk, level) + 1.0)
+	main.props.ore_sense.always = true
+
+
+## Shot key `vein` {"ores": [[item, dx, dy, dz], ...], "ledge", "level"}: ore put into the natural rock the player stands
+## before, in place of its solid cells that many cells off the feet's own, and the skill to sense it (_sense_ore). `ledge`
+## [x0, y0, z0, x1, y1, z1]: a box of the rock is away, corner to corner (a wall that steps back: ore behind the step's
+## front is seen whole from above once its blow lays it bare, none of it behind the hole's upper edge).
+func _vein(spec: Dictionary) -> void:
+	var feet := Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
+	if spec.has("ledge"):
+		var b: Array = spec.ledge
+		for y in range(int(b[4]), int(b[1]) - 1, -1):
+			for z in range(int(b[2]), int(b[5]) + 1):
+				for x in range(int(b[0]), int(b[3]) + 1):
+					var gone := feet + Vector3i(x, y, z)
+					if main.world.is_solid(gone.x, gone.y, gone.z):
+						main.world.set_cell(gone.x, gone.y, gone.z, 0)
+						main.actions.cell_changed.emit(gone)
+	for o: Array in spec.ores:
+		var c := feet + Vector3i(int(o[1]), int(o[2]), int(o[3]))
+		if main.world.is_solid(c.x, c.y, c.z):
+			main.world.set_cell(c.x, c.y, c.z, Mat.index(str(o[0])))
+			main.actions.cell_changed.emit(c)
+	_sense_ore(int(spec.get("level", 9)))
+	# Unhindered by the bag the shots fill (Inventory.heavy): the stone dug flies into it, or it lies before the ore.
+	main.character.inventory.heavy = false
+	main.host.player.inventory.heavy = false
+	# Long enough for the stars of the levels just learned to be gone (Effects.level_sparks).
+	for i in 120:
+		await process_frame
 
 
 ## Digs a cell deeper into the wall north of `spot` each swing, `strikes` times (_ore_sense).

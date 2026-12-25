@@ -261,8 +261,8 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   `make_cat.py`, `make_hedgehog.py`, `make_plant_art.py` (bark, plants, fruit of the new
   plants). What is drawn can be corrected by hand.
 - `build_info.py` — the version and «What's new» for the build (CI); `web_patch.py` — the patch of the web
-  build for sound, the phone's keyboard, its screen kept on and the shaders built beside the world (`web_programs.js`; CI,
-  after export); `android_patch.py` — the engine's
+  build for sound, the phone's keyboard, its screen kept on, a fault of the engine's 2D renderer and the shaders built
+  beside the world (`web_programs.js`; CI, after export); `android_patch.py` — the engine's
   shaders in the APK's template (CI, before the export, [android.md](../systems/android.md)); `web_cache.py` — after
   the web's patch: the
   engine's files get a name by content (`engine-<hash>.*`), and the page itself (its own `fetch`) keeps the wasm in the

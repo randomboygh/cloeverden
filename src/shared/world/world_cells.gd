@@ -36,6 +36,8 @@ const MASK := CHUNK - 1
 const LAYER := CHUNK * CHUNK
 ## log2 of LAYER: the level `y` of a cell's index is `y << LAYER_SHIFT`, then the column `(z & MASK) << SHIFT | (x & MASK)`.
 const LAYER_SHIFT := SHIFT * 2
+## Level of a single-bit mask, by the bit's remainder modulo 67 (distinct for 2^0..2^63).
+static var _bit_levels := _levels_by_bit()
 ## A column's biome not known (Biomes.NONE; world/ loads no content but materials and
 ## trees, so the number is kept here too).
 const NO_BIOME := 255
@@ -460,6 +462,19 @@ func has_chunk(key: Vector2i) -> bool:
 	return chunks.has(key)
 
 
+## Level of the single bit set in `bit`.
+static func level_of(bit: int) -> int:
+	return _bit_levels[bit % 67]
+
+
+static func _levels_by_bit() -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(67)
+	for k in 63:
+		out[(1 << k) % 67] = k
+	return out
+
+
 ## True when the cell is in a chunk that is kept, on a level of the world.
 func in_bounds(x: int, y: int, z: int) -> bool:
 	return y >= 0 and y < size_y and chunk_at(x, z) != null
@@ -509,6 +524,33 @@ func set_cell(x: int, y: int, z: int, m: int) -> void:
 		fields[c.key].erase(Vector3i(x, y, z))
 		if fields[c.key].is_empty():
 			fields.erase(c.key)
+	_touch(c, x, z)
+
+
+## Puts leaves into the cells of air of column x, z at `levels` (a bit each): what set_cell does with each of them, at
+## once. A cell of air has no crack, day, form, turf or bed to take away.
+func fill_leaves(x: int, z: int, levels: int) -> void:
+	var c := chunk_at(x, z)
+	if c == null or c.final and not track_edits:
+		return
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	var free := levels & c.air[col]
+	if free == 0:
+		return
+	c.air[col] ^= free
+	c.leaf[col] |= free
+	c.wild[col] &= ~free
+	var cells := c.cells
+	var natural := c.natural
+	var y := level_of(free & -free)
+	var i := (y << LAYER_SHIFT) | col
+	free >>= y
+	while free != 0:
+		if free & 1:
+			cells[i] = Mat.LEAVES
+			natural[i] = 0
+		free >>= 1
+		i += LAYER
 	_touch(c, x, z)
 
 
@@ -724,45 +766,30 @@ func column_masks(x0: int, z0: int, x1: int, z1: int) -> Dictionary:
 
 ## Copy of the cells (`shapes` false) or shapes of x0..x1, z0..z1 (exclusive ends) and
 ## levels -1..size_y, in that order (x fastest). Where no chunk is kept and above the
-## world the value is 0 (air, no shape), below it `below`. `y0`..`y1` (exclusive) gives
-## a part of the levels, so a copy can be made in parts and put together.
-func padded(shapes: bool, below: int, x0: int, z0: int, x1: int, z1: int, y0 := -1, y1 := -2) -> PackedByteArray:
-	if y1 == -2:
-		y1 = size_y + 1
+## world the value is 0 (air, no shape), below it `below`.
+func padded(shapes: bool, below: int, x0: int, z0: int, x1: int, z1: int) -> PackedByteArray:
 	var width := x1 - x0
-	var out := PackedByteArray()
-	var rows := z1 - z0
-	var below_rows := PackedByteArray()
-	below_rows.resize(width * rows)
-	below_rows.fill(below)
-	if y0 < 0:
-		out.append_array(below_rows)
-	var air := PackedByteArray()
-	air.resize(CHUNK)
-	# Each piece of a row that lies in one chunk: the chunk's array, its start and
-	# length, row by row.
-	var parts := []
+	var layer := width * (z1 - z0)
+	# Copied as pictures a pixel a cell, a level a row: the engine copies a run of cells at all its levels at once (a
+	# slice of an array for each level of each run took a sixth of a chunk's mesh, 2026-12-25).
+	var levels := Image.create_empty(layer, size_y, false, Image.FORMAT_R8)
+	var from := {}
 	for z in range(z0, z1):
 		var x := x0
 		while x < x1:
 			var c := chunk_at(x, z)
 			var b := mini(x1, (x | MASK) + 1)
-			parts.append([null if c == null else (c.shapes if shapes else c.cells),
-				((z & MASK) << SHIFT) | (x & MASK), b - x])
+			if c != null:
+				if not from.has(c.key):
+					from[c.key] = Image.create_from_data(LAYER, size_y, false, Image.FORMAT_R8, c.shapes if shapes else c.cells)
+				levels.blit_rect(from[c.key], Rect2i(((z & MASK) << SHIFT) | (x & MASK), 0, b - x, size_y),
+					Vector2i((z - z0) * width + x - x0, 0))
 			x = b
-	for y in range(maxi(y0, 0), mini(y1, size_y)):
-		var base := y << LAYER_SHIFT
-		for p: Array in parts:
-			var n: int = p[2]
-			if p[0] == null:
-				out.append_array(air.slice(0, n))
-			else:
-				var src: PackedByteArray = p[0]
-				var a: int = base + p[1]
-				out.append_array(src.slice(a, a + n))
-	if y1 > size_y:
-		below_rows.fill(0)
-		out.append_array(below_rows)
+	var out := PackedByteArray()
+	out.resize(layer)
+	out.fill(below)
+	out.append_array(levels.get_data())
+	out.resize(out.size() + layer)
 	return out
 
 
