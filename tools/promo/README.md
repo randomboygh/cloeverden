@@ -161,7 +161,7 @@ Shot keys the weekly shots added:
 | `hud_only` ["names", "calls", "window", "asks", "chat", "bag"] | only these parts of the interface are drawn in the frames |
 | `wear_dyes` {slot: dye} | what the player wears dyed |
 | `note_on_tree` [by, author, words, up] | a note hung on the south side of the nearest trunk (`up` cells higher), the player set three cells south of it |
-| `frames_only` [frame, ...] | a look at a clip's staging: only these of its frames are drawn and saved (`shot.gd --look`: a clip whole but quick, nothing drawn till its first picture; `--every N` the same with each Nth frame of any clip) |
+| `frames_only` [frame, ...] | a look at a clip's staging: only these of its frames are drawn and saved (`shot.gd --look`: a clip whole but quick, nothing drawn till its first picture) |
 | `wear` [[item, dye], ...] | a garment dyed as at a vat |
 | `day_lapse` [from, to, first, last] | the day goes by through the clip: the sun's time (as `time`) from `from` to `to` between those frames, eased in and out, the shadows (`sun_steps` 0: without the game's steps) and the light's colour with it, the faces lit as halfway (else all the flat ground steps to the next band of light in one frame); a hoarfrost pinned by `hoar` melts as the morning takes it |
 | `on_ice` [[x, z], ...] | the player stands on a lake's ice, open holes cut in it that many cells off them (`[]`: none); with `at` on the lake and its ice's level `y` |
