@@ -273,7 +273,10 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 	var side := 12.0
 	var next := Vector2(0.0, side + 2.0) if r.size.y > r.size.x else Vector2(side + 4.0, 0.0)
 	var at := ((r.size - next - Vector2(side, side)) * 0.5).floor()
-	cell.draw_texture_rect(ItemIcons.of_item(sk.item), Rect2(at, Vector2(side, side)), false)
+	# A world without the item's bundle has no picture of it.
+	var pic := ItemIcons.of_item(sk.item)
+	if pic != null:
+		cell.draw_texture_rect(pic, Rect2(at, Vector2(side, side)), false)
 	cell.draw_texture(Hallmarks.icon(level), at + next)
 	if level < sk.levels:
 		var w := roundf(inner.size.x * skills.progress(sk.id))

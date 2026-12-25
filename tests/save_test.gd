@@ -3209,7 +3209,7 @@ func _slot_lists(main: Node) -> void:
 	var hands: Array = main.controls.hands.duplicate()
 	given.strip()
 	given.put_on(Inventory.stack("tools:linen_shirt", 1))
-	await _in_bag(main, {0: ["tools:stone_axe", 1], 1: ["tools:iron_axe", 1], 2: ["tools:iron_sword", 1], 3: ["tools:wooden_bow", 1],
+	await _in_bag(main, {0: ["tools:stone_axe", 1], 1: ["tools:iron_axe", 1], 2: ["tools:bronze_spear", 1], 3: ["tools:wooden_bow", 1],
 		4: ["animals:wool_sweater", 1], 5: ["tools:fur_coat", 1], 6: ["tools:linen_shirt", 1], 7: ["tools:leather_hat", 1],
 		8: ["tools:canvas_backpack", 1], 9: ["tools:leather_bag", 1]})
 	main.controls.put_in_hand("tools:iron_axe", 0, false)
@@ -3235,13 +3235,13 @@ func _slot_lists(main: Node) -> void:
 		var screen := Rect2(Vector2.ZERO, hud.size).grow(1)
 		_check(screen.encloses(Rect2(tools.list.position, tools.list.size * tools.list.scale)) and not tools.list.has(hand.get_global_rect().get_center()),
 			"the list stands on the screen and off the hand: %s in %s" % [tools.list.get_rect(), hud.size])
-		var sword: Control = row_of.call(tools.list, func(v: Variant) -> bool: return v == "tools:iron_sword")
-		slide.call(middle.call(sword))
+		var spear: Control = row_of.call(tools.list, func(v: Variant) -> bool: return v == "tools:bronze_spear")
+		slide.call(middle.call(spear))
 		await _frames(2)
-		_check(tools.list.lit >= 0 and tools.list.rows[tools.list.lit][0] == sword, "the row under the finger is lit")
-		_touch(middle.call(sword), false)
+		_check(tools.list.lit >= 0 and tools.list.rows[tools.list.lit][0] == spear, "the row under the finger is lit")
+		_touch(middle.call(spear), false)
 		await _frames(2)
-	_check(not tools.is_open() and main.controls.hands[0] == "tools:iron_sword", "let go on the sword, the hand holds it: %s" % [main.controls.hands])
+	_check(not tools.is_open() and main.controls.hands[0] == "tools:bronze_spear", "let go on the spear, the hand holds it: %s" % [main.controls.hands])
 	# A slot of the body; the slots are lit while the lists are new, and dots lead to them.
 	_news({"figure/slots": "new"})
 	hud.paint_news()
