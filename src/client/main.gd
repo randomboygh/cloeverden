@@ -145,7 +145,6 @@ func _make_input_and_settings() -> void:
 	settings.load()
 	settings.use_page_quality()
 	settings.use_language()
-	settings.use_style()
 
 
 ## Sound, the save and the world chosen (or the server joined): its bundles activated and
