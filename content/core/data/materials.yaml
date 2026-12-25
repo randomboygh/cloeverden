@@ -28,14 +28,14 @@
 # stone), trunk (a tree trunk), crown (the crown); if no mod of the world has the role, earth or
 # stone is laid, and trees without trunk and crown do not grow. Of two records of one role the
 # last loaded is taken.
-# priority — who creeps onto whom with a ragged edge at the seam of two materials (0 — never,
-# larger goes over smaller); ground — which patches are drawn on open ground: soil (damp
+# priority — which of two grounds lies over the other where they meet: the larger one, of two alike the later one
+# (0 — a built block, whose seams stay straight). The seam is ragged as the looser of the two is, by its marks: steps
+# of rock, lobes of clay, crumbs of soil, grains of sand, tufts of turf (Mat.BORDER_OF); ground — which patches are drawn on open ground: soil (damp
 # and dry patches, pebbles), sand (dunes), rock (moss and lichen), none; drains — water
-# drains into the ground, no puddles after rain (sand); wavy — its boundaries with the ground beside wind in
-# waves both ways, like the edge of bare ground (a path); molten — drawn as flowing molten rock (lava); wear — a laid pattern (boards, roof tiles, setts, bricks) whose tiles are never mirrored, marks of wear drawn over them instead: wood, tile, stone, lime (whitewash), metal (plates) or none; marks — natural ground whose tiles must not repeat: the kind of stones, cracks, roots, lichens and layers strewn over them (soil, turf, moss, sand, clay, rock, basalt, ice, snow, salt, peat, ash, scree, mycelium, reef; copper, tin, iron, silver, gold, platinum — an ore: rock with that metal in it; bed — a tilled bed), none for what is laid by hand; fray — by how many texels (0–7) the seam with another material
-# tears in both directions in tufts (salt); side_fray — by how many texels (0–7) the material reaches
-# into another on the sides of cells, in lumps and specks (ore in stone; 0 keeps the sides straight, as
-# built blocks do); layers — how many cells of the same
+# drains into the ground, no puddles after rain (sand); wavy — its seams with other ground wind in
+# long waves (a path); molten — drawn as flowing molten rock (lava); wear — a laid pattern (boards, roof tiles, setts, bricks) whose tiles are never mirrored, marks of wear drawn over them instead: wood, tile, stone, lime (whitewash), metal (plates) or none; marks — natural ground whose tiles must not repeat: the kind of stones, cracks, roots, lichens and layers strewn over them (soil, turf, moss, sand, clay, rock, basalt, ice, snow, salt, peat, ash, scree, mycelium, reef; copper, tin, iron, silver, gold, platinum — an ore: rock with that metal in it; bed — a tilled bed), none for what is laid by hand; fray — over 0 (up to 7) its seams scatter
+# in single grains (salt); side_fray — over 0 (up to 7) its seams are ragged on the sides of cells too (ore in stone; 0 keeps
+# the sides straight, as built blocks do); layers — how many cells of the same
 # material the generator lays under it when it is the top of a column, instead of earth (sand). texture — the picture of the material,
 # textures/<texture>.png of this mod (no field — by id): three 16×16 tiles in a row — top,
 # sides, bottom; tools/make_textures.gd draws it, it can be redrawn by hand.
@@ -56,6 +56,7 @@
   corners: soft
   slope: true
   priority: 6
+  side_fray: 2
   marks: turf
   item: resources:dirt
   bonus: resources:fiber
