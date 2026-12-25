@@ -101,7 +101,9 @@ A wall of logs gives each log a tone of its own.
 higher on one side, and lies along the top of a fallen trunk; lichens; knots, resin running from some; a hollow in a thick
 trunk now and then; and each cut wood its own tone. How much of each a species has is its `bark_marks` (moss, lichen, resin,
 hollows, each 0 to 1). It is worked out in the bark's own texels round and along the wood, only on wood thick enough to show
-its bark.
+its bark: `BARK_THICK` px in radius, `RELIEF_LOW` for the pine's trunk and the birch's, its log and fallen trunk too (bit 1 of a
+tube), which plain were bare white strips. On wood that thin keep the moss low (the birch's 0.1): it lies on the bark in patches
+as wide as the trunk and breaks its outline up.
 
 **Water**
 - Duckweed (`duckweed` in `water.gdshader`) lies in rafts on the pools of swamps and, thinner, of bogs, much here and none there

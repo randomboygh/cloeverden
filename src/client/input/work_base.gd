@@ -1,8 +1,8 @@
 extends RefCounted
-## The first part of the lock on the action button (WorkLock: work_base ← work_haul ← work_lock): the state of the work
-## that goes on by itself, what of the land it takes (a tree to fell, a bush with ripe berries, ore: near where it began,
-## in no claim but the one it began in), the tools for it, and what stops it by itself: a wound, a beast come near, night
-## falling (the same as stops a walk to a marker, MarkerWalk). `game` is the Main node.
+## The first part of the lock on the action button (WorkLock: work_base ← work_haul ← work_dig ← work_field ← work_lock):
+## the state of the work that goes on by itself, what of the land it takes (a tree to fell, a bush with ripe berries, ore:
+## near where it began, in no claim but the one it began in), the tools for it, and what stops it by itself: a wound, a
+## beast come near, night falling (the same as stops a walk to a marker, MarkerWalk). `game` is the Main node.
 
 const Trees := preload("res://src/shared/content/trees.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
@@ -19,7 +19,12 @@ const CELL := WorldData.CELL
 const TREES := "trees"
 const ORE := "ore"
 const BERRIES := "berries"
+const QUARRY := "quarry"
+const PLANTS := "plants"
+const FISH := "fish"
 const HOLD := "hold"
+## The works with a switch of their own in the settings (the user's pick 2026-12-25); off, such a work goes on as HOLD.
+const SWITCHES := {QUARRY: "work_quarry", PLANTS: "work_plants", FISH: "work_fish"}
 ## The work keeps this near the place the lock was shut at, cells across the ground: the body does not wander off.
 const ROUND := 60.0
 ## Tired out, the body rests till it has this share of the most strength it can have now.
@@ -35,7 +40,8 @@ var count := 0
 signal changed
 
 ## What the body is about now: {"what": "trunk", "lying", "ore", "bush", "chest", or "out" and "back" (to be somewhere: out
-## of the pit, at the work again), "cell", "at" (world units)}, {} for nothing yet.
+## of the pit, at the work again), "ground" (of the quarry), "plant", "seed" (to be planted), "cell", "at" (world units)},
+## {} for nothing yet.
 var _job := {}
 ## Things not reached or not done, by cell, left alone till the lock is opened.
 var _skip := {}
@@ -60,7 +66,16 @@ func _init(g) -> void:
 
 ## Whether the setting is on.
 func allowed() -> bool:
-	return game.settings == null or bool(game.settings.value("work_lock", true))
+	return _wants("work_lock")
+
+
+func _wants(key: String) -> bool:
+	return game.settings == null or bool(game.settings.value(key, true))
+
+
+## Whether work `what` goes on to the next thing by itself (SWITCHES).
+func _goes_on(what: String) -> bool:
+	return what != HOLD and (not SWITCHES.has(what) or _wants(SWITCHES[what]))
 
 
 ## Opens the lock: the work ends. With `text`, by itself, saying why.
@@ -210,7 +225,8 @@ func _alarm(delta: float) -> bool:
 			return true
 	_beasts = near
 	var light: float = walk.daylight()
-	if light < walk.DUSK and _light >= walk.DUSK:
+	var care = game.controls.self_care
+	if light < walk.DUSK and _light >= walk.DUSK and not care.lights_up():
 		open("[walk_stopped_night]")
 		return true
 	_light = light
@@ -224,7 +240,7 @@ func _rests() -> bool:
 	if _resting:
 		_resting = v.stamina < v.stamina_cap() * REST_TO
 	else:
-		_resting = not v.can({TREES: "chop", BERRIES: "gather"}.get(kind, "dig"))
+		_resting = not v.can({TREES: "chop", BERRIES: "gather", PLANTS: "gather", FISH: "swing"}.get(kind, "dig"))
 	if _resting != was:
 		changed.emit()
 	return _resting

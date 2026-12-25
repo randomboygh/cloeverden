@@ -62,8 +62,9 @@ var _play: Button
 var worlds: Array = []
 var _picks: Array[Button] = []
 var picked := -1
-## The trash buttons: two taps each.
+## The trash buttons: two taps each; why a world was not deleted.
 var _bins := TwoTap.new()
+var _error: Label
 
 
 func _init(g) -> void:
@@ -91,6 +92,9 @@ func _ready() -> void:
 	_scroll = Kit.scroll(_rows, false)
 	_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_body.add_child(_scroll)
+	_error = Kit.note("[world_played_already]", 0.0, UiStyle.DANGER)
+	_error.visible = false
+	box.add_child(_error)
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
 	buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
@@ -156,7 +160,8 @@ func _fill() -> void:
 			fav.disabled = true
 			fav.icon = null
 		row.add_child(fav)
-		var when := ago(w.saved, Time.get_datetime_string_from_system())
+		var served := _on_server(w)
+		var when := "[on_the_server]" if served else ago(w.saved, Time.get_datetime_string_from_system())
 		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, start_or_kind(w.settings), w.day]) if when == ""
 			else Lang.f("[seed_day_ago]", [w.seed, when, start_or_kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
@@ -182,7 +187,7 @@ func _fill() -> void:
 				del.disabled = true
 			else:
 				_bins.guard(del, _reset.bind(w.settings, int(w.seed)))
-		elif current:
+		elif current or served:
 			# The world being played stays.
 			del.tooltip_text = "[this_world_is_being_played]"
 			del.disabled = true
@@ -249,6 +254,12 @@ func _is_current(w: Dictionary) -> bool:
 	return w.seed == game.world_seed and w.settings == game.world_options and game.link.join_url == ""
 
 
+## Whether world `w` is played by the server of one's own that runs apart from the game: it is entered through the server.
+func _on_server(w: Dictionary) -> bool:
+	var node: Node = game.link.apart()
+	return node != null and node.plays(w.dir)
+
+
 ## Picks world `i` (lit; -1: none): its character and its land shown. A second tap on the
 ## world picked plays it.
 func _pick(i: int) -> void:
@@ -262,6 +273,7 @@ func _pick(i: int) -> void:
 		else:
 			UiStyle.plain(_picks[j])
 	_play.disabled = i < 0
+	_play.text = "[play_on_the_server]" if i >= 0 and _on_server(worlds[i]) else "[play]"
 	_looks.visible = i >= 0
 	if i < 0:
 		land.clear()
@@ -300,10 +312,12 @@ func _star(dir: String, on: bool) -> void:
 	_fill()
 
 
-## Deletes the world (on the trash's second tap).
+## Deletes the world (on the trash's second tap); one played in another window of the game or by a server stays.
 func _delete(dir: String) -> void:
-	WorldStore.new(dir).erase()
-	Journal.info("save", "world deleted: %s" % dir, true)
+	_error.visible = game.save.taken(dir)
+	if not _error.visible:
+		WorldStore.new(dir).erase()
+		Journal.info("save", "world deleted: %s" % dir, true)
 	_fill()
 	fit.call_deferred()
 
@@ -311,7 +325,7 @@ func _delete(dir: String) -> void:
 ## Forgets the test or demo world's save (Settings.reset_test_world), on the second tap.
 func _reset(options: Dictionary, seed_value: int) -> void:
 	Journal.info("save", "%s world reset" % ("demo" if seed_value == WorldStore.DEMO_SEED else "test"))
-	game.settings.reset_test_world(options, seed_value)
+	_error.visible = not game.settings.reset_test_world(options, seed_value)
 	_fill()
 	fit.call_deferred()
 

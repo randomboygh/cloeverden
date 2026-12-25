@@ -1,7 +1,8 @@
 extends PanelContainer
 ## The walk to a marker far off (MarkerWalk, «Идти сюда» on the map; backlog 2к item 8), in the top left
 ## corner under the state while it goes on: the marker's pin (footprints for a place or a sign), where to
-## («К «Дом»»), how far is left (km), and a cross that stops it (as any touch of the stick does).
+## («К «Дом»»), how far is left (km), and a cross that stops it (as any touch of the stick does). Going after a player
+## (FollowWalk) shows here too: after whom.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -53,23 +54,27 @@ func _init(g) -> void:
 	head.add_child(cross)
 
 
-## Watches `walk` (MarkerWalk): shown while it walks far.
+## Watches `walk` (FollowWalk): shown while it walks far or goes after a player.
 func watch(walk) -> void:
 	walk.far_changed.connect(_on_changed.bind(walk))
 
 
 func _on_changed(walk) -> void:
-	visible = walk.walking_far()
+	visible = walk.walking_far() or walk.following()
 	# The dotted line to the goal on the maps (Minimap.draw_walk).
 	if game != null and game.get("hud") != null and game.hud.minimap != null:
 		var mm = game.hud.minimap
-		mm.walk_goal = Vector2(walk.far.x, walk.far.z) / WorldData.CELL - Vector2(0.5, 0.5) if visible else Vector2.INF
+		mm.walk_goal = Vector2(walk.far.x, walk.far.z) / WorldData.CELL - Vector2(0.5, 0.5) if walk.walking_far() else Vector2.INF
 		mm.redraw()
 	if not visible:
 		return
 	_icon.texture = walk.far_pin if walk.far_pin != null else UiStyle.icon("walk_to")
-	_title.text = Lang.f("[walking_to]", [walk.far_name]) if walk.far_name != "" else Lang.t("[walking_there]")
-	_write_left()
+	_left.visible = walk.walking_far()
+	if walk.following():
+		_title.text = Lang.f("[following_s]", [walk.far_name])
+	else:
+		_title.text = Lang.f("[walking_to]", [walk.far_name]) if walk.far_name != "" else Lang.t("[walking_there]")
+		_write_left()
 	reset_size()
 
 

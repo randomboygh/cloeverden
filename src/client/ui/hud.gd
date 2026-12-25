@@ -1084,9 +1084,12 @@ func hold_pins(on: bool, glow := false) -> void:
 	chest_marks.held = on
 
 
-## The lock drawn shut on the action button, for the benchmark to time it (LockMark.held_shut).
+## The lock drawn shut on the action button and the edge of a quarry round the body, for the benchmark to time them
+## (LockMark.held_shut, WorkDig.hold_rim).
 func hold_lock(on: bool) -> void:
 	lock_mark.held_shut = on
+	var lock = game.controls.work_lock
+	lock.hold_rim(on)
 
 
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.

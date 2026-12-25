@@ -124,6 +124,7 @@ global uniform float game_time;
 // began (it goes faster the rougher the sea), y how rough the sea is, 0 calm .. 1 a storm
 // (from the weather's wind, without its gusts, slowly).
 global uniform vec2 surf_sea;
+global uniform float wave_rough;
 global uniform vec2 cloud_offset;
 global uniform float cloud_cover;
 // How far a cloud's shadow moves across the land for each unit of height: along the
@@ -1028,11 +1029,11 @@ float heat_sway(vec3 p, vec3 foot, float h, float time) {
 	return floor(w * heat_ground * 1.1 * clamp(1.0 - h * 0.3, 0.25, 1.0) + 0.5);
 }
 
-// How rough the wind makes the water, 0 still .. 1 a gale (from the length of `wind`:
-// about 0.3 calm, gusting, past 2.5 in a storm): ripples in a breeze, waves breaking
-// white in a gale, the surf running up farther and its foam wider.
+// How rough the wind makes the water, 0 still .. 1 a gale: ripples in a breeze, waves breaking
+// white in a gale, the surf's foam wider. Not from the length of `wind`, whose gusts come and
+// go within a second or two, but the water's own (Sky.wave_rough), which goes down well after them.
 float wind_rough() {
-	return clamp((length(wind) - 0.45) / 1.6, 0.0, 1.0);
+	return wave_rough;
 }
 
 // The surf (WaterMesher.SWASH_REACH): the farthest a wave runs up from the waterline, in

@@ -35,8 +35,10 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   audit NET-14). The game itself plays through it (`game.link.join_url`) and the `server_test` bots enter by it.
 - `src/client/net/updates.gd` — a newer build for «What's new»: a build of main (not `dev`, not a PR's `+pr`)
   asks for `latest.json` beside the web build (`tools/build_info.py --latest`) `WAIT` 3 s after the menu shows,
-  once a run, quietly offline; a build whose PR merged later than this one's is newer (`latest`, signal `found`:
-  the menu's dot, until «What's new» is opened: `unseen`, `see`). `note_run` keeps this and the build run before in `user://versions.cfg` (`before`,
+  once a run, quietly offline; a build whose PR merged later than this one's is newer (`latest`: the menu's dot,
+  until «What's new» is opened: `unseen`, `see`). Till the answer, or till there is none (signal `answered`), it is
+  `asking`: a throbber in the dot's place and on the page (`busy`, also while `update` loads the new page); a menu gone
+  before that leaves the asking to the next one. `note_run` keeps this and the build run before in `user://versions.cfg` (`before`,
   `is_new`); `coming` — the changes the newer build brings; `update` reloads the web page past the browser's
   cache, else opens the latest release's APK, Windows or Linux file.
 - `src/client/net/mod_fetch.gd` — the game's side of the mods' files (decision 189): `begin(connection, hash,
@@ -130,6 +132,11 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   its bundles (`pending_mods`), the menu opens the server's window; `stop_server` — `stop` (saves the world),
   on `stopped` the node is freed and the scene is one's own world. While the server runs, the closing of the
   socket by it is not counted as a failed login (`ServerLink.server_stopping`).
+- One's own server apart from the game, a process without a window ([apart.md](apart.md)): `ServerLink.host_apart` has
+  `LocalHost.launch` start it and joins it once it listens, `join_apart` goes into it, `join_through` when a world asked
+  for in single player turns out to be on it, `hand_over` gives it the world of the server made in the game as the game
+  closes, `renew_apart` starts it again from this version of the game. `src/client/net/apart_server.gd` is the game's view
+  of it.
 - `src/client/net/server_link.gd` (`game.link`, made with the Main node) — the way onto a server through a socket, apart from the scene `main.gd` builds; what lives over a scene restart is static in it (`join_url` from the static `ServerLink.join` — set by the «Join» screen
   (`join_server`, a scene restart) or `--join <url>` with `--name`, `--password` at the first start; a test
   sets `join_url` itself; `leave_server` clears `join`, and the next start is one's own world; on the web
