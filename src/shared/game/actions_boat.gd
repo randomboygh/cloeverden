@@ -6,8 +6,9 @@ extends "res://src/shared/game/actions_pond.gd"
 ## walking pace, its oars come with it). The action button facing a vessel with a seat free boards it: the first aboard
 ## rows, a second is carried (seat 1) wherever the rower takes it. The action button
 ## facing the shore steps ashore and leaves the vessel moored where it floats (a rower
-## leaving hands the oars to the one carried); a tap on a moored vessel no one sits in
-## takes it back up into the bag (take_vessel), with what it carries as a chest with things
+## leaving hands the oars to the one carried). A tap on a vessel with a seat free sits in it
+## (board_vessel, decision 293: walked up to first, FarTap); one no one sits in is taken back
+## up into the bag from its card or the bag's window (take_vessel), with what it carries as a chest with things
 ## (its `cargo` slots, Vessels, put in and taken out like a chest's: cargo, the bag window),
 ## and launched again it carries them still. Water freezing under a vessel puts its
 ## riders on the nearest shore (step_boats); a death leaves the vessel where it floats.
@@ -26,7 +27,7 @@ const VesselsScript := preload("res://src/shared/game/vessels.gd")
 const LAUNCH_REACH := 2.0
 const LAUNCH_DROP := 1.6
 ## How far from the point a cell ahead of the body a vessel can be boarded (world units),
-## and how far from the body one can be taken up.
+## and how far from the body one can be taken up, and sat in by a tap (its hull, board_vessel).
 const BOARD_REACH := 0.9
 const TAKE_REACH := 2.0
 ## Where the one carried sits behind the rower, in cells along the vessel.
@@ -186,6 +187,31 @@ func boarded(who) -> Dictionary:
 	return v
 
 
+## Sits `who` on foot in vessel `id`, tapped (decision 293), its hull within TAKE_REACH of them; false when it does not float
+## or has no seat free.
+func board_vessel(who, id: int) -> bool:
+	var v: Dictionary = vessels.of(id)
+	if v.is_empty() or vessel_id(who) != 0 or who.is_dead() or not in_step(v, who.position):
+		return false
+	return riders(id).size() < VesselsScript.seats(v) and _afloat(v) and _take_seat(who, v)
+
+
+## Whether one whose feet are at `from` (world units) steps into vessel `v` from there.
+static func in_step(v: Dictionary, from: Vector3) -> bool:
+	return VesselsScript.far_to(v, from) <= TAKE_REACH and absf(v.at.y - from.y) <= 2.0
+
+
+## Sits `who` on the free seat of vessel `v`: the rower's, else behind them; false where they may not.
+func _take_seat(who, v: Dictionary) -> bool:
+	var seat := 0 if riders(v.id).is_empty() else 1
+	# Rowing a vessel off another's land is taking it: the rower's seat needs the
+	# right to build there; a passenger beside its rower needs none.
+	if seat == 0 and not _may(who, _cell_of(v.at), "build"):
+		return false
+	_sit(who, v, seat)
+	return true
+
+
 ## The ones sitting in vessel `id`, the rower first.
 func riders(id: int) -> Array:
 	var out := []
@@ -323,13 +349,7 @@ func boat(who) -> Dictionary:
 			return _work(board_swing(item), "", at)
 		"board":
 			var v := boarded(who)
-			var seat := 0 if riders(v.id).is_empty() else 1
-			# Rowing a vessel off another's land is taking it: the rower's seat needs the
-			# right to build there; a passenger beside its rower needs none.
-			if seat == 0 and not _may(who, _cell_of(v.at), "build"):
-				return {}
-			_sit(who, v, seat)
-			return _work(board_swing(v.item), "", v.at)
+			return _work(board_swing(v.item), "", v.at) if _take_seat(who, v) else {}
 		"ashore":
 			var at := ashore_spot(who)
 			var swing := board_swing(who.riding)
@@ -436,7 +456,7 @@ func leave_boat(who, at: Vector3) -> void:
 			break
 
 
-## Takes vessel `id` no one sits in, within TAKE_REACH of `who` on foot, back up into the
+## Takes vessel `id` no one sits in, a step off `who` on foot (in_step), back up into the
 ## bag (on the ground there when the bag is full), laden with what it carries as a chest
 ## with things (user 2026-12-20: «берётся как сундук»; not when the bag is full then);
 ## false when it cannot be.
@@ -445,7 +465,7 @@ func take_vessel(who, id: int) -> bool:
 	if v.is_empty() or vessel_id(who) != 0 or who.is_dead() or not riders(id).is_empty():
 		return false
 	var p: Vector3 = who.position
-	if Vector2(v.at.x - p.x, v.at.z - p.z).length() > TAKE_REACH or absf(v.at.y - p.y) > 2.0:
+	if not in_step(v, p):
 		return false
 	if not _may(who, _cell_of(v.at), "build"):
 		return false

@@ -781,6 +781,13 @@ func _test_requests_far_raft() -> void:
 	_check(req.handle(Protocol.request(Protocol.VESSEL_TAKE, 113, [far.id]))[1] == false and a.inventory.count("tools:raft") == 0,
 		"a raft out of reach is not taken up")
 	_check(req.handle(Protocol.request(Protocol.VESSEL_TAKE, 114, ["1"]))[1] == null, "nor one by a number that is no number")
+	_check(req._rule(Protocol.VESSEL_BOARD, [far.id]) == false and a.vessel == 0 and req.PACED.has(Protocol.VESSEL_BOARD),
+		"nor sat in; a seat taken takes the hands' time")
+	_check(req._rule(Protocol.VESSEL_BOARD, ["1"]) == null and req._rule(Protocol.VESSEL_BOARD, []) == null and req._rule(Protocol.VESSEL_BOARD, [far.id, 0]) == null
+		and req._rule(Protocol.VESSEL_BOARD, [-(1 << 62)]) == false and a.vessel == 0, "nor one by a number that is none")
+	far.at = a.position + Vector3(0.5, 0.0, 0.0)
+	_check(req._rule(Protocol.VESSEL_BOARD, [far.id]) == false and a.vessel == 0, "nor one that lies aground")
+	far.at = a.position + Vector3(40.0, 0.0, 0.0)
 	_check(req.handle(Protocol.request(Protocol.VESSEL_LAUNCH, 115, ["tools:raft"]))[1] == false and a.vessel == 0,
 		"no raft launched from a bag that has none")
 	_check(req.handle(Protocol.request(Protocol.VESSEL_JUMP, 116, []))[1] == false and a.vessel == 0,
@@ -1061,6 +1068,21 @@ func _test_requests_far_water() -> void:
 	a.give("tools:bucket", 1)
 	_check(not far_well.is_empty() and req._rule(Protocol.PROP_DRINK, [far_well.cell]) == false and a.vitals.water == 10.0,
 		"no drawing from a well out of reach")
+	# The water itself, asked for by a tap (decision 293): drunk only as far as the hands reach.
+	var world: WorldData = p[0].world
+	var held: Array = a.hands.duplicate()
+	a.hands = ["", ""]
+	for spec: Array in [[Vector3i(2, 0, 0), true], [Vector3i(4, 0, 0), false], [Vector3i(14, 0, 14), false]]:
+		var pool: Vector3i = a.feet() + spec[0] + Vector3i.DOWN
+		var was: int = world.get_cell(pool.x, pool.y, pool.z)
+		world.set_cell(pool.x, pool.y, pool.z, Mat.WATER)
+		a.vitals.water = 10.0
+		var done: Variant = req._rule(Protocol.DIG, [pool, Vector3i.UP])
+		_check(done is Dictionary and done.has("swing") == spec[1] and (a.vitals.water > 10.0) == spec[1]
+			and world.get_cell(pool.x, pool.y, pool.z) == Mat.WATER, "water %s off is %s, and stays water: %s" % [spec[0], "drunk" if spec[1] else "out of reach", done])
+		world.set_cell(pool.x, pool.y, pool.z, was)
+	a.hands = held
+	a.vitals.water = 10.0
 	_check(req._rule(Protocol.GESTURE, ["dance_forever"]) == false and a.gesture == "" and req._rule(Protocol.GESTURE, [3]) == null,
 		"no gesture of a name that is none, or of no name")
 	_check(req._rule(Protocol.GESTURE, ["sneeze"]) == false and a.gesture == "", "no sneeze asked for: only a cold makes one (Gestures.SNEEZE)")
