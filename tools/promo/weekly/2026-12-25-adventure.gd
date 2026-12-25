@@ -161,8 +161,9 @@ const BANK := -0.24
 ## The first deposit's middle and the way between two, cells east of where the player stood.
 const FIRST := 1.0
 const NEXT := 6.0
-## The blows of the pickaxe at the gold: {frame: [cells east of the miner, cells up]}.
-const DIGS := {141: [2, 1], 153: [1, 1], 165: [2, 0]}
+## The blows of the pickaxe at the gold: {frame: [cells east of the miner, cells up]}. The lowest first: the floor of a
+## hole higher up is the top of a wild rock, and that is green.
+const DIGS := {141: [2, 0], 153: [2, 1], 165: [1, 0]}
 
 
 ## A walk between a river and a crag with a deposit of each ore in it; at the gold the pickaxe comes down.
@@ -284,13 +285,14 @@ static func _client_thing(f: Film, item: String) -> Dictionary:
 
 # --- The card ---------------------------------------------------------------------------
 
-## The page of a card in the album with three gold ones: a tap puts them together into a gem one.
+## The page of a card in the album with three silver ones: a tap puts them together into a gold one. (Not into a gem
+## one: the best grade is for the player to find, the owner's word.)
 static func _card(f: Film, i: int) -> void:
 	var main = f.main
 	if f.first:
 		_stage(f)
 		for who in [main.host.player, main.character]:
-			who.album.from_dict({"cards": {"core:deer": [1, 0, 0, 1, 3, 0, 4, 1]}, "wild": 0})
+			who.album.from_dict({"cards": {"core:deer": [1, 0, 1, 3, 0, 0, 3, 1]}, "wild": 0})
 		_only(f, func() -> Array: return [main.hud.book_window, main.hud.card_window])
 	if i == -30:
 		var book: Control = main.hud.open_book()
@@ -298,7 +300,7 @@ static func _card(f: Film, i: int) -> void:
 		book.open_card("card", "core:deer")
 		f.memo.page = _of_script(book, "album_card.gd")
 	if i > -20 and is_instance_valid(f.memo.page) and f.memo.page.is_visible_in_tree():
-		f.tap(27, f.middle(f.memo.page._make))
+		f.tap(36, f.middle(f.memo.page._make))
 
 
 ## The first control under `n` whose script's file is `file`.
