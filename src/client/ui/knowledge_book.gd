@@ -471,7 +471,7 @@ func go_kind(k: String) -> void:
 	_filter()
 	_list.scroll_vertical = 0
 	if not _portrait and not _laid_of[tab].is_empty():
-		open_card(CARD_OF[tab], _laid_of[tab][0][1])
+		open_card(CARD_OF[tab], _laid_of[tab][0][1], false)
 
 
 ## A row tapped (in the list or on a card): the screen before is remembered.
@@ -575,7 +575,7 @@ func show_tab(k: String, under_card := false) -> void:
 	card = []
 	_fill_list()
 	_list.scroll_vertical = 0
-	if not _portrait:
+	if not _portrait and not under_card:
 		_show_first()
 	_show_sides()
 	_paint_news(under_card and _portrait)
@@ -586,14 +586,14 @@ func show_tab(k: String, under_card := false) -> void:
 ## Wide: the first row's card beside the list, so the card is never empty.
 func _show_first() -> void:
 	if tab == "album":
-		open_card("card", _album.first())
+		open_card("card", _album.first(), false)
 		return
 	var laid: Array = _laid_of.get(tab, [])
 	_fill_card()
 	if _steps_shown():
-		open_card("item", _steps[0].item)
+		open_card("item", _steps[0].item, false)
 	elif not laid.is_empty():
-		open_card(CARD_OF[tab], laid[0][1])
+		open_card(CARD_OF[tab], laid[0][1], false)
 
 
 # --- What the book holds -------------------------------------------------------
@@ -1456,12 +1456,12 @@ static func plant_gives(id: String) -> Array:
 # --- The card ----------------------------------------------------------------------
 
 ## Shows the card of `what` ("recipe", "item", "creature", "plant") `id`: in the list's
-## place when upright.
-func open_card(what: String, id: String) -> void:
+## place when upright. `picked` by the player, not the first one's, shown beside a list by itself.
+func open_card(what: String, id: String, picked := true) -> void:
 	card = card_of(what, id)
 	what = card[0]
 	id = card[1]
-	_read(what, id)
+	_read(what, id, picked)
 	_fill_card()
 	_card_scroll.scroll_vertical = 0
 	_show_sides()
@@ -1485,11 +1485,15 @@ func _to_next_step() -> void:
 		_card_scroll.scroll_vertical = floori(top / k)
 
 
-## The card of `what` `id` was opened: what it holds is no longer new.
-func _read(what: String, id: String) -> void:
+## The card of `what` `id` was opened: what it holds is no longer new, and a thing's, `picked` by the player, has no «?»
+## by its name elsewhere (BookMarks.visited).
+func _read(what: String, id: String, picked := true) -> void:
 	var keys := keys_of(tab_of(what, id), id)
-	if marks.any_new(keys):
-		marks.read_all(keys)
+	var fresh := marks.any_new(keys)
+	var thing := id if picked and what == "item" and not marks.visited(id) else ""
+	if fresh or thing != "":
+		marks.read_all(keys, thing)
+	if fresh:
 		_mark_new()
 
 

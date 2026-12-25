@@ -24,7 +24,9 @@ the settings the wide buttons that open one of the window's own pages (`SUB_PAGE
 («Continue», «Exit») or goes back. The arrow is drawn over the button's face in the colour of its words, paler
 (`LEAD_ALPHA`): the words, centred ones too, keep their place, and a dot keeps its corner. A square button of a row that
 opens a page (`choice_rows.gd`, `open`: the mods of «New game») has the same picture. Mark every new one. Shown in the
-gallery's «Buttons».
+gallery's «Buttons». One thing that opens a window has an arrow too, amber and right after its words: the name of the chosen thing
+in the bag and the craft tab (`ThingLink`, [hud.md](hud.md) «The name that opens the card»), as with no frame nothing else
+tells that it is a button (the user's pick, 2026-12-25).
 
 **One streak to a line** (the owner's rule, 2026-12-22). Every edge of a frame that faces the sun or the moon is lit
 ([maps-settings-debug.md](maps-settings-debug.md) «The sun's glint») and has a streak of light: the upper one, and the side
@@ -317,12 +319,12 @@ How it is made; nothing else draws a dot:
   as the meta `news_id`, each picked one from `_pick`), `running/<tab>` for what that window has only while the server runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
-  (`CraftPanel`), `bag/<what>` for a switch of the bag's panel or «?» in it (`BagSwitches`, `beside`; its way is the bag's button and
-  the tab «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
+  (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
+  «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host` and `running` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
-  for, the bag's button that mends while a whetstone does it, `mend/whetstone`) is lit where it stands and has no dots
+  for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world
   (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu. A mark shows
   while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it

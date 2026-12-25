@@ -26,6 +26,8 @@ extends "res://src/client/ui/kit/window.gd"
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
+const ThingLink := preload("res://src/client/ui/thing_link.gd")
+const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const LandPage := preload("res://src/client/ui/land_page.gd")
 const TeamPage := preload("res://src/client/ui/team_page.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
@@ -62,7 +64,6 @@ const DOUBLE_TAP_MS := 400
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
-const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const BagSwitches := preload("res://src/client/ui/bag_switches.gd")
@@ -211,7 +212,7 @@ var _seek := StoreSeek.new()
 var _found := {}
 var _open_now := {}
 ## Whether it finds nothing, in the bag nor in the storages near: with nothing chosen the panel says so, and where such a
-## thing comes from «Книга знаний» tells, if it lists one (`_in_book`): «?» opens the book with the same search.
+## thing comes from «Книга знаний» tells, if it lists one (`_in_book`): those words open the book with the same search.
 var _nowhere := false
 var _in_book := false
 ## The panel's switches, by the chosen stack's name.
@@ -267,10 +268,11 @@ var _all_out: Button
 var _asks := TwoTap.new(ASK_WAIT)
 ## Whether the main button takes the chosen stack out of a chest.
 var _takes_out := false
-## The chosen stack's picture by its name.
+## The chosen stack's picture by its name (_info): both are a button that opens its card in «Книга знаний», with «?» till
+## that was opened once (_marks).
+var _link: ThingLink
 var _icon: TextureRect
-## «?» at the end of the name's line, as in the craft tab's recipe: opens the card of what is chosen in «Книга знаний».
-var _ask: Button
+var _marks: BookMarks
 ## Dragging over the bag's slots scrolls them.
 var drag: DragScroll
 ## A finger (or the mouse) carries a stack to another cell of the bag or a chest (see _build_bag).
@@ -507,8 +509,6 @@ func _build_details() -> void:
 	_body.add_child(_bottom)
 	var info := _bottom.rows
 	_build_name_row(_bottom.head)
-	switches.beside = [_ask]
-	switches.sight = ListSight.new(_bottom)
 	_facts = FactChips.new()
 	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(_facts)
@@ -524,26 +524,13 @@ func _build_details() -> void:
 	_build_actions(info)
 
 
-## The chosen stack's picture and name, and «?», its card in «Книга знаний».
+## The chosen stack's picture and name, a button that opens its card in «Книга знаний».
 func _build_name_row(name_row: HBoxContainer) -> void:
-	_icon = TextureRect.new()
-	_icon.custom_minimum_size = Vector2(24, 24)
-	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	name_row.add_child(_icon)
-	_info = UiStyle.label("", UiStyle.MUTED)
-	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_info.custom_minimum_size.x = 120
-	name_row.add_child(_info)
-	_ask = TabRow.icon_button(UiStyle.icon("ask"), "[knowledge_book]", _ask_book)
-	_ask.custom_minimum_size = Vector2(30, 30)
-	_ask.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_ask.set_meta("news_id", "bag/ask")
-	name_row.add_child(_ask)
+	_marks = BookMarks.new(game)
+	_link = ThingLink.new("[knowledge_book]", _ask_book)
+	_icon = _link.picture
+	_info = _link.words
+	name_row.add_child(_link)
 
 
 ## The line of buttons at the panel's foot, each for one thing (the owner's layout, 2026-12-22): on the left destroy
@@ -1294,11 +1281,9 @@ func layout(screen: Vector2) -> void:
 		panel.reset_size()
 
 
-## «?» pressed: opens what a double tap on the chosen stack does, the card of what is worn or held in the slot of the
+## The name pressed: opens what a double tap on the chosen stack does, the card of what is worn or held in the slot of the
 ## figure chosen, or with nothing chosen the book's list with the bag's search that found nothing.
 func _ask_book() -> void:
-	NewsMarks.see("bag/ask")
-	_refresh_later()
 	if _worn != "":
 		game.hud.open_book_at("item", _worn_item())
 		return
@@ -1312,7 +1297,7 @@ func _ask_book() -> void:
 		_book(_at, chest)
 
 
-## A double tap on slot `i` of the bag (`chest` -1) or of a chest, or «?» with it chosen: the card of the thing
+## A double tap on slot `i` of the bag (`chest` -1) or of a chest, or one on its name once chosen: the card of the thing
 ## there in «Книга знаний», a collectible card itself on the whole screen.
 func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
@@ -2118,7 +2103,6 @@ func _show_line(inv) -> void:
 	_destroy.disabled = s == null or taken_from.works.has(_at)
 	_destroy.tooltip_text = "[press_again_to_destroy_it]" if _asks.armed == _destroy else "[destroy]"
 	_drop.disabled = s == null or taken_from != inv
-	_ask.disabled = s == null and (_worn == "" or _worn_item() == "") and not _in_book
 	_put_in.visible = bag
 	_all_out.visible = bag
 	if bag:
@@ -2176,7 +2160,6 @@ func _show_info(inv) -> void:
 			taken_from.quality_at(_at), Inventory.maker_of(s), Inventory.ground_of(s)))
 	_info.add_theme_color_override("font_color", UiStyle.INK if s != null else UiStyle.MUTED)
 	_icon.texture = ItemIcons.of_stack(s)
-	_icon.visible = _icon.texture != null
 	_show_mend(inv if mine else null)
 	var card: bool = s != null and CardThings.is_card(s[0])
 	_set_down.visible = mine and (Placed.is_light_item(s[0]) or Notes.is_note(s[0]) or card)
@@ -2256,7 +2239,6 @@ func _show_work() -> bool:
 	_info.add_theme_color_override("font_color", UiStyle.INK)
 	_facts.show_groups(StationSlots.work_groups(game, e, _at))
 	_icon.texture = ItemIcons.of_stack(taken_from.slots[_at])
-	_icon.visible = _icon.texture != null
 	_repair.visible = false
 	_set_down.visible = false
 	StationSlots.show_others(game, _others, e, _at)
@@ -2301,7 +2283,6 @@ func _show_worn(inv) -> void:
 		_facts.show_groups([])
 	_info.add_theme_color_override("font_color", UiStyle.INK if id != "" else UiStyle.MUTED)
 	_icon.texture = ItemIcons.of_item(id) if id != "" else null
-	_icon.visible = _icon.texture != null
 	_show_mend(null)
 	_set_down.visible = false
 	_show_use("free" if hand else "off")
@@ -2338,13 +2319,28 @@ func _keep_lines(n: int) -> void:
 	_state_words.custom_minimum_size.y = _facts.custom_minimum_size.y
 
 
-## The name wraps in what its picture, «?» and the cut for the switches leave of the panel, the switches' words in the
-## whole of it.
+## The thing the panel names, the one chosen: of a stack, or worn or held in the slot of the figure; "" for none.
+func _named() -> String:
+	if _worn != "":
+		return _worn_item()
+	var s = taken_from.slots[_at] if taken_from != null else null
+	return s[0] if s != null else ""
+
+
+## The name wraps in what its picture and the cut for the switches leave of the panel, the switches' words in the whole
+## of it. A collectible card has no page in «Книга знаний»: it opens itself.
 func _fit_name() -> void:
 	var room := _details_width - 2 * UiStyle.WELL_PAD
 	_state_words.custom_minimum_size.x = room
-	room -= int(_bottom.cut().x + _ask.custom_minimum_size.x) + NotchPanel.PARTS
-	_info.custom_minimum_size.x = maxi(room - (24 + NotchPanel.PARTS if _icon.visible else 0), 40)
+	var id := _named()
+	_link.fit(room - int(_bottom.cut().x), id != "" or _in_book, id == "" or not CardThings.is_card(id) and not _marks.visited(id))
+
+
+## «Книга знаний» over the window is closed (Hud._book_closed): what was opened in it loses its «?».
+func book_closed() -> void:
+	if visible:
+		_fit_name()
+		craft.fit_title()
 
 
 ## A raft or a boat goes on the water near, and only where there is some: the button
