@@ -765,6 +765,43 @@ func _hold_tip(shot: Dictionary) -> void:
 	await create_timer(0.8).timeout
 
 
+## `hold_thing` [item, east, south, {more}]: that thing set down so many cells off the player (Placed.put's `more`; a raft or a
+## boat on the nearest water as wide as it, `items` [[item, count]…] in it), and a finger held on it till its card opens
+## (ThingPress, ThingCard); last too, for the card as it stands.
+func _hold_thing(shot: Dictionary) -> void:
+	if not shot.has("hold_thing"):
+		return
+	var o: Array = shot.hold_thing
+	var more: Dictionary = o[3] if o.size() > 3 else {}
+	var f := Vector3i((main.player.position / CELL).floor())
+	var at := Vector3.INF
+	var store = null
+	if Items.get_item(o[0]).get("vessel", 0.0) > 0.0:
+		var wide: float = Items.get_item(o[0]).hull[1] + 1.0
+		var best := Vector2.INF
+		for x in range(-14, 15):
+			for z in range(-14, 15):
+				var off := Vector2(x, z)
+				if off.length() < best.length() and [Vector2.ZERO, Vector2(wide, 0), Vector2(-wide, 0), Vector2(0, wide), Vector2(0, -wide)].all(
+						func(by: Vector2) -> bool: return main.world.water_col(f.x + roundi(x + by.x), f.z + roundi(z + by.y)) != 0):
+					best = off
+		var level: int = main.world.top_level(main.world.water_col(f.x + int(best.x), f.z + int(best.y))) + 1
+		at = Vector3(f.x + best.x + 0.5, level, f.z + best.y + 0.5) * CELL
+		store = main.session.actions.vessels.launch(o[0], at, PI * 0.5, 0).items
+	else:
+		var e: Dictionary = main.session.placed.put(o[0], f + Vector3i(o[1], 0, o[2]), more)
+		at = main.session.placed.center(e)
+		store = e.items
+	for s: Array in more.get("items", []):
+		store.add(s[0], s[1])
+	for i in 10:
+		await process_frame
+	_finger(true, main.view.screen_of(at))
+	await create_timer(1.0).timeout
+	# Not closed by itself, however slowly the frames come.
+	main.hud.thing._until = 1 << 60
+
+
 ## A card over the game (EntryCards) come in whole; last too, for the screen as it stands. `controls_card` true: the
 ## controls card (ControlsCard). `server_card` {title, motd, pvp, newcomer, circle, loss}: the card of a server (ServerCard) as at the
 ## first entry, `mine` whether the player is still safe, `rules` false and `fresh` true as at a later one with another
