@@ -186,7 +186,7 @@ func _test_mods_closure() -> void:
 		and Content.mod_of("animals/wolf") == "animals" and Content.mod_of("music") == "music" and not "sounds" in all,
 		"a mod's bundles are its folders with a bundle.yaml, a mod without them is one bundle: %s" % [all])
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
-		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 30 and Mods.bundles("plants").size() == 80
+		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 32 and Mods.bundles("plants").size() == 80
 		and Mods.bundles("resources") == ["resources/bottle", "resources/caves", "resources/fiber", "resources/flotsam", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
 		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 105 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
@@ -205,7 +205,7 @@ func _test_mods_closure() -> void:
 		"a bundle's closure is it with what it cannot do without, in load order (a soft reference binds nothing, `requires` does): %s" % [ears])
 	_check(Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"]) == ["core", "animals/sparrow", "animals/wolf"] + Mods.bundles("plants"),
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
-	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 30), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
+	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 32), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
 		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 80)", "a set is summed up by mods")
 
 
@@ -360,7 +360,7 @@ func _test_old_worlds() -> void:
 		"a bundle of items, recipes, eras, starts and sounds only adds things to make; one with cells, trees or creatures does not")
 	# Bundles of things to make that came after world.json kept the bundles a world knew
 	# (the fish bundle has its fish swimming since, so it is no longer only things to make).
-	var since := ["animals/chicken", "animals/game", "animals/manure", "animals/sheep", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
+	var since := ["animals/chicken", "animals/cow", "animals/game", "animals/manure", "animals/milk", "animals/sheep", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
 		"plants/roasted_acorns", "tools/anvil", "tools/bloomery", "tools/bow", "tools/candle", "tools/composite_bow", "tools/drying_rack", "tools/fishing_rod", "tools/knife", "tools/leather_sling", "tools/needle", "tools/lantern", "tools/sling", "tools/spear", "tools/loom", "tools/potters_wheel", "tools/tar_torch",
 		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
 		"tools/hoe", "tools/sickle", "tools/watering_can", "tools/boats", "tools/trap", "tools/fence", "tools/hatch", "tools/ladder", "tools/signs", "tools/ice_fishing", "tools/boiled_water", "tools/rain_catcher", "tools/rain_barrel", "tools/well", "tools/cloth_clothes", "tools/jewellery", "tools/tableware", "plants/dyes", "plants/snowman",
@@ -396,8 +396,8 @@ func _test_old_worlds() -> void:
 		_check(not Mods.additive(b) and opened == old and lost.is_empty(),
 			"an old world without %s keeps every other bundle: left out %s" % [b, lost])
 	var bare := Mods.of_world({"content": 9, "mods": ["core", "animals/wolf"], "known": ["core"]})
-	# (the sheep say they `joins` and need nothing of any other mod).
-	_check(bare == ["core", "animals/sheep", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
+	# (the cows and the sheep say they `joins` and need nothing of any other mod).
+	_check(bare == ["core", "animals/cow", "animals/sheep", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
 	# A world of each mark had every mod there was then (bundles from 6 on, the torch from 9).
 	var fine := true
 	for content in range(1, 10):

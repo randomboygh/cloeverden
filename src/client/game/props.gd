@@ -804,8 +804,8 @@ var _held_looks := {}
 ## What store `e` is drawn with in it (_model): [how much, what]. A nest by the eggs in it: as many as it has models
 ## for (`fill_models`), "". A haystack, a feeder with such models, by the share of its room filled with feed: the first
 ## model for a little, the last for a full one. A feeder without them by the first food in it an animal of the yard eats:
-## 1 a little, 2 full, that food. A cup on a trunk by the whole portions of sap in it, as a nest by its eggs. [] for nothing to
-## be seen.
+## 1 a little, 2 full, that food. A cup on a trunk by the whole portions of sap in it, as a nest by its eggs. A cheese press
+## by what lies in it: 1 a young cheese, 2 a ripe one. [] for nothing to be seen.
 static func _held_look(e: Dictionary) -> Array:
 	var forms := int(Items.get_item(e.item).get("fill_models", 0))
 	if Placed.is_cup(e):
@@ -815,6 +815,12 @@ static func _held_look(e: Dictionary) -> Array:
 	var feeds := Yard.is_feeder(e)
 	if forms <= 0 and not feeds:
 		return []
+	if e.items.brews != "":
+		var ripe := 0
+		for s in e.items.slots:
+			if s != null:
+				ripe = maxi(ripe, 2 if Items.comes_of(e.item, s[0]) else (1 if Items.ferments_at(e.item, s[0]) > 0.0 else 0))
+		return [mini(ripe, forms), ""] if ripe > 0 else []
 	var n := 0
 	var food := ""
 	var filled := 0.0
