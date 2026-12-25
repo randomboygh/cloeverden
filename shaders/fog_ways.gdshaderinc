@@ -21,7 +21,7 @@ const float WAYS_LIFE = 9.0;
 // How far from the player, each way, the map reaches, in world units (a little less: past it another place's would show).
 const float WAYS_FAR = 31.0;
 // How much of the light its sides take.
-const float WAYS_LIT = 2.5;
+const float WAYS_LIT = 2.0;
 
 // The map's texel `t`.
 vec4 way_texel(ivec2 t) {
@@ -50,6 +50,6 @@ vec2 fog_parted(vec2 q, float y, float torn) {
 	by = clamp(min(by / WAYS_OPEN, (WAYS_LIFE - by) / (WAYS_LIFE - WAYS_OPEN - WAYS_HOLD)), 0.0, 1.0);
 	float open = dot(hard * by, f);
 	float above = y / CELL - max(max(c00.b, c10.b), max(c01.b, c11.b)) * 255.0;
-	open = smoothstep(0.0, 1.0, open * (0.75 + 0.50 * torn)) * clamp(min(above + 4.0, 5.0 - above) * 0.4, 0.0, 1.0);
+	open = smoothstep(0.0, 1.0, open * (0.80 + 0.40 * torn)) * clamp(min(above + 4.0, 5.0 - above) * 0.4, 0.0, 1.0);
 	return vec2(open, (dot(vec4(c00.a, c10.a, c01.a, c11.a), f) - 0.5) * WAYS_LIT * open * (1.0 - open));
 }

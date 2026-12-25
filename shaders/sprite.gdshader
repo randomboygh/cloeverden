@@ -69,6 +69,10 @@ const float FLASH_STEPS = 4.0;
 const vec3 FLASH_RED = vec3(1.0, 0.12, 0.08);
 const float FLASH_MIX = 0.6;
 const float FLASH_GLOW = 0.15;
+// The fog hides a figure as it hides all about it, but for where they would be lost altogether: this much of that for the
+// player in the dark, who are to find themselves, and for anyone where the fog glows round a torch or a fire.
+const float FOG_IN_THE_DARK = 0.75;
+const float FOG_IN_A_GLOW = 0.5;
 
 varying vec3 world_pos;
 varying float clouds;
@@ -260,7 +264,12 @@ void fragment() {
 	} else if (c.a < 0.5) {
 		discard;
 	}
-	vec4 veiled = veil(world_pos, depth_fade(world_pos.y)) * (me ? 0.5 : 1.0);
+	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
+	if (fog > 0.0) {
+		vec3 over = fog_glows > 0.0 ? veiled.rgb - fog_color * veiled.a : vec3(0.0);
+		float glow = clamp(max(over.r, max(over.g, over.b)) * 2.0, 0.0, 1.0);
+		veiled *= min(me ? mix(FOG_IN_THE_DARK, 1.0, smoothstep(0.3, 0.7, fog_color.g)) : 1.0, mix(1.0, FOG_IN_A_GLOW, glow));
+	}
 	// The cool light of the night is what a drawn shadow leaves (fire_shadow.gdshader).
 	// The share of the sun's and the sky's light that comes down this deep; light()
 	// undoes it for torches and fires (lamp_gain).

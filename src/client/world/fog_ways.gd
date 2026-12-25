@@ -22,16 +22,16 @@ const HOLD := 1.0
 const LIFE := 9.0
 ## How far each way the fog parts from the way of a person running through it, in world units: wholly in the middle and
 ## less and less towards the edge, so the way looks about half as wide.
-const RADIUS := 3.1
+const RADIUS := 3.8
 ## How far round the feet a landing blows the fog aside, in world units: of a jump on level ground, of a fall that hurts
 ## (LandingMark.JUMP, HIGHEST).
-const LAND := 5.4
-const LAND_HARD := 6.8
+const LAND := 6.2
+const LAND_HARD := 7.6
 ## Seconds of OPEN a landing is ahead: the fog bursts open under the feet.
 const BURST := 0.2
 ## The way is parted wholly this far back along it from the one going, in world units, and less and less from there to
 ## their feet: it begins softly behind them, and where they stop or jump nobody stands in a clear ring.
-const BEHIND := 2.5
+const BEHIND := 3.3
 ## How far off the player one `held` runs round them, in world units, and how far in a second.
 const ROUND := 5.0
 const PACE := 4.0
@@ -135,36 +135,42 @@ func _stamp(middle: Vector3, tip: Vector3, radius: float, full: float, ahead_by:
 	var from := Vector2(middle.x, middle.z) + drift
 	var way := Vector2(tip.x - middle.x, tip.z - middle.z)
 	var long := way.length()
-	var reach := Vector2(radius, radius)
-	var low := Vector2i(((from.min(from + way) - reach) * TEXELS).floor()).max(_window)
-	var high := Vector2i(((from.max(from + way) + reach) * TEXELS).floor()).min(_window + Vector2i(MAP - 1, MAP - 1))
+	var reach := Vector2.ONE * maxf(radius, long)
+	var low := Vector2i(((from - reach) * TEXELS).floor()).max(_window)
+	var high := Vector2i(((from + reach) * TEXELS).floor()).min(_window + Vector2i(MAP - 1, MAP - 1))
 	way = way.normalized()
 	var level := clampi(roundi(tip.y / WorldData.CELL), 0, 255)
 	var clock: float = _trample.elapsed * _trample.TICKS
+	var image: Image = _trample.image
 	var texels := PackedInt32Array()
+	# (Gone over some eleven times a second at a run, some 250 texels each: every call in here counts on a phone.)
 	for z in range(low.y, high.y + 1):
 		for x in range(low.x, high.x + 1):
 			# How far out of the middle, towards the tip as if it were no farther than the edge aside.
-			var out := (Vector2(x, z) + Vector2(0.5, 0.5)) / TEXELS - from
-			var ahead := maxf(out.dot(way), 0.0) / long if long > 0.0 else 0.0
-			out += way * ahead * (radius - long)
+			var out := Vector2(x + 0.5, z + 0.5) / TEXELS - from
+			var ahead := out.dot(way)
+			if ahead > 0.0:
+				out += way * (ahead * (radius / long - 1.0))
 			var s := full - out.length() / radius
 			if s <= 0.0:
 				continue
-			var t := Vector2i(posmod(x, MAP), posmod(z, MAP) + _row)
-			var was: Color = _trample.image.get_pixelv(t)
+			var i := x & (MAP - 1)
+			var j := z & (MAP - 1)
+			var was := image.get_pixel(i, _row + j)
 			var since := ahead_by
 			if was.g > 0.0:
 				var old: float = _trample._age(was)
-				var by_now := open(was.g, old)
-				if (was.g if old < OPEN + HOLD else by_now) >= s - 0.01:
+				if was.g >= s - 0.01 and old < OPEN + HOLD:
 					# As open already, or about to be.
+					continue
+				var by_now := open(was.g, old)
+				if by_now >= s - 0.01:
 					continue
 				# It goes on from how open it is (`open` the other way round), so nothing in it ever jumps.
 				since = maxf(since, OPEN * by_now / s)
 			var stamp := int(fposmod(minf(roundf(clock - since * _trample.TICKS), floorf(clock)), _trample.WRAP))
-			_trample.image.set_pixelv(t, Color8(stamp, ceili(s * 255.0), level, roundi(127.5 * (1.0 - out.dot(side) / radius))))
-			texels.append((t.y - _row) * MAP + t.x)
+			image.set_pixel(i, _row + j, Color8(stamp, ceili(s * 255.0), level, roundi(127.5 * (1.0 - out.dot(side) / radius))))
+			texels.append(j * MAP + i)
 	if texels.is_empty():
 		return false
 	_living.append([_trample.elapsed + LIFE + 1.0, texels])

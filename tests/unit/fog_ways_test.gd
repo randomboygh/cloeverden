@@ -139,7 +139,7 @@ func _test_feet() -> void:
 	var at := Vector3(12.25, WorldData.CELL, 4.25)
 	turner.rest(at)
 	var been := PackedVector3Array()
-	for i in 160:
+	for i in 180:
 		at += (Vector3.LEFT if i < 70 else Vector3.BACK) * FogWays.PACE * FRAME
 		t.trample.elapsed += FRAME
 		turner.go(at, true, false, true, FRAME)

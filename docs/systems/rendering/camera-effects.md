@@ -138,7 +138,10 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   `game.clock`; the ground fog (`_update_fog`: the weather's, the morning's, a swamp's mist; `fog_at` in
   `common.gdshaderinc`, the setting «Fog», an even haze in the grade without it) lies as thick round the player as
   anywhere, with no clear ring (the user, 2026-12-25): they see where they go by the way it parts behind them
-  (`fog_ways.gd`, below), and their own figure is veiled half as much as the rest (`sprite.gdshader`); `puddle_ice` — on a frosty night (the air round the player by `Warmth.air` below `PUDDLE_FREEZE`) a
+  (`fog_ways.gd`, below). It hides their own figure as all about it (the user, 2026-12-25: with half of it they stood
+  out of the fog), but a quarter less in the dark, so that they find themselves, and any figure by half where the fog
+  glows round a torch or a fire, or they would be lost in the glow (`FOG_IN_THE_DARK`, `FOG_IN_A_GLOW` in
+  `sprite.gdshader`); `puddle_ice` — on a frosty night (the air round the player by `Warmth.air` below `PUDDLE_FREEZE`) a
   crust of ice grows over the puddles from their shallow rims in `PUDDLE_ICE_DAYS` and melts back above
   `PUDDLE_THAW` (by about noon after a clear spring night): `puddles.z`, drawn by `world.gdshader` as pale milky ice
   with white rime and cracks up to `PUDDLE_ICE_REACH` into the puddle; no splash (`puddle_at`) and no mirror on it;

@@ -819,7 +819,7 @@ vec2 fog_at(vec3 p, vec2 own) {
 		vec2 way = fog_parted(own + fog_drift, p.y, fine.x);
 		vec2 off = abs(own - player_pos.xz);
 		way *= clamp((WAYS_FAR - max(off.x, off.y)) * 0.3, 0.0, 1.0);
-		m *= 1.0 - 0.72 * way.x;
+		m *= 1.0 - 0.62 * way.x;
 		lit = lit * (1.0 - way.x) + way.y;
 	}
 #endif
