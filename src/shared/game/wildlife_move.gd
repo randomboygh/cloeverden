@@ -354,9 +354,9 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 	# In the way of a hull, whose side it goes round instead: nothing stops it on its spot then.
 	var turned := false
 	if a.floor_wet and a.near and not _hulls.is_empty() and not a.bait.is_finite():
-		var round := _round_hulls(a, spec, want, delta)
-		turned = round != want
-		want = round
+		var way_round := _round_hulls(a, spec, want, delta)
+		turned = way_round != want
+		want = way_round
 	if spec.hops and not a.floor_wet:
 		_leap(a, spec, want, delta)
 	else:
