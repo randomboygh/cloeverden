@@ -131,7 +131,7 @@ Each in one line; the system's context doc has the detail.
   buffer (2048 things exactly, 4096, 6144): it is not drawn, the main menu was an empty grey screen, and the canvas after
   it can stop the engine («FATAL: Index p_index = 4 is out of bounds»; the releases of 2026-12-23 to 25). In a browser
   `tools/web_patch.py` mends that in the engine's own code (`NOTHING_LEFT`); a PC's engine is as it came, so nothing
-  there may come near 16 384. The fullest windows draw 4000 things (2026-12-25; `viewport_get_render_info`,
+  there may come near 16 384. The fullest windows draw 4000 to 6000 things (2026-12-25; `viewport_get_render_info`,
   `VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME` counts them), so a picture made of thousands of rectangles goes as one list of
   triangles, as the menu's sky does (`MenuBackdrop._make_sky`: it was 15 400 things on a 4K screen). Android's renderer
   has no such fault.
