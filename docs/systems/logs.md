@@ -40,13 +40,17 @@ an entry is `[ms from the start, level, category, text, detail]`.
   `# <role> · <build> · started <time> · <OS>`. `Journal.line_sink` hears that first line and each line the file gets.
 - How the last run ended (`LastLog`, `src/client/ui/last_log.gd`). On a computer and on Android `user://running` lies there
   while the game runs in front: found at the next start, that run crashed (`LastLog.crashed`); what it told last is at the
-  end of the engine's log of it. A browser keeps no such log, and what kills a page there leaves no word: its part of the
-  code (`LastLog.PAGE`, `window.cloeverden_last`) keeps in `localStorage` that the page is in front (`cloeverden_running`,
-  taken away as it is hidden, left or closed), the journal's first line and its last 40 (`cloeverden_lines`, by
-  `line_sink`) and the error that stopped it (`cloeverden_error`): one of the engine's code nobody caught, after which no
-  frame comes (a later line of the journal takes it back), or the graphics context lost (of a hidden page, only once the
-  player came back to it). Read and taken away by the next start. Two pages of the game at once share all of it, so the
-  second one tells of a crash that was none.
+  end of the engine's log of it. It also holds the last six presses and lifts of a finger or the mouse (`LastLog.pressed`,
+  `LastLog.presses` of the run before), each written before it does its work and named as a freeze's `tap` is (the
+  button's key or its class, nothing a player wrote): a script's error in a build for players ends the game with no word
+  in any log, and the button is all there is to go by.
+  A browser keeps no such log, and what kills a page there leaves no word: its part of the code (`LastLog.PAGE`,
+  `window.cloeverden_last`) keeps in `localStorage` that the page is in front (`cloeverden_running`, taken away as it is
+  hidden, left or closed), the journal's first line and its last 40 (`cloeverden_lines`, by `line_sink`), the presses
+  (`cloeverden_presses`) and the error that stopped it (`cloeverden_error`): one of the engine's code nobody caught, after
+  which no frame comes (a later line of the journal takes it back), or the graphics context lost (of a hidden page, only
+  once the player came back to it). Read and taken away by the next start. Two pages of the game at once share all of it,
+  so the second one tells of a crash that was none.
 - A load of a world in the browser leaves its steps where a hung page keeps them (`LoadTrace`,
   `src/client/common/load_trace.gd`): from `start_world` until the main menu closes, and in the menu's own scene
   (`start.gd`) from the rest of the scripts asked for until the world or the window they are for, every step about to begin
@@ -141,13 +145,14 @@ A report leaves the device only by the player's press, once they were shown the 
   card (the menu's own warning says it).
 - `ReportWindow` (`src/client/ui/report_window.gd`) says why, that GitHub shows it to everyone, what is not in it, has a
   field «What happened?» and the whole text (`RunReport.text`, `src/client/ui/run_report.gd`): the device, how the run
-  ended, its errors, its last lines, a freeze's longest ones; the anonymous part of the journal only. «Copy» copies it.
+  ended, its errors, its last lines, what was pressed last, a freeze's longest ones; the anonymous part of the journal
+  only. «Copy» copies it.
   «Send» copies it and opens GitHub's page of a new issue inside the same tap (a browser lets no other moment open one),
   then says what became of both and the steps left there; a browser that refused the page or the clipboard is told of in
   words.
 - The link (`RunReport.link`) carries the form `.github/ISSUE_TEMPLATE/crash.yml` (it puts the label `crash` on), a
   title in which the same crash reads the same for everyone (`RunReport.signature`: the error with `N` for its numbers
-  and its place), and as many of the last lines as fit: 4000 letters, 2000 on Windows (the way through GitHub's signing
+  and its place; with no error told, what was pressed last), and as many of the last lines as fit: 4000 letters, 2000 on Windows (the way through GitHub's signing
   in loses a link over about 4800, Windows opens none over 2048). On a phone the same goes into `body` as well: GitHub's
   app takes the link, knows no forms and drops the label. The form's fields are found by their ids (`short`, `report`):
   rename them in both places.
@@ -358,8 +363,8 @@ that grew, the most first (`Benchmark._work_change`); the run ends on its tab of
 
 `tests/unit/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
 the runs kept, the report shared as a file: its name, the whole text, the last one alone), `tests/unit/report_test.gd`
-(what an anonymous line must not name, the last run and the page's lines, the title and the link's length, a consent to
-an older policy), `tests/save_test.gd` (`_report_alone`: the menu's own scene
+(what an anonymous line must not name, the last run and the page's lines, what was pressed last, the title and the link's
+length, a consent to an older policy), `tests/save_test.gd` (`_report_alone`: the menu's own scene
 after a crash; `_run_freeze`: the card, the line, the pause), `tests/browser_smoke.mjs` (`reportAfterCrash`: a page killed,
 the game opened again, the report sent, GitHub's page answered by the test), `tests/frame_test.gd` (no «Debug» without
 consent, the freezes' tab, the full report in English

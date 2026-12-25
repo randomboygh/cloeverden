@@ -17,10 +17,12 @@ run for which system — [../testing/TESTING_GUIDE.md](../testing/TESTING_GUIDE.
 
 - Before every push: the five fast commands of `CLAUDE.md`; then only what the change reaches (the table in the guide).
 - Tests live in `tests/` (`run_tests.gd` + `unit/<topic>_test.gd`, the scene tests `save_test`, `progress_test`,
-  `frame_test`, `server_test`, `browser_smoke.mjs`); `tests/run_all.sh` runs them side by side.
+  `frame_test`, `server_test`, `browser_smoke.mjs`); `tests/run_all.sh` runs them side by side. `hands_test`, hands at
+  random on the game's screen, only every night.
 - Tools (lint, validate, reports, screenshots, generators of art) are in `tools/`; the list is in the guide.
 - CI is `.github/workflows/build.yml`; every green merge into `main` makes the release `v<stage>.<PR>`. Once a night
-  `nightly.yml` plays main's web build for half an hour, for what grows with the time played.
+  `nightly.yml` plays main's web build for half an hour, for what grows with the time played, and lets hands at random
+  loose on its newest commit, for a script's error no test has thought of.
 - Every PR has the lines `Что нового [вид]: …` and `What's new [kind]: …`.
 
 **In more detail.** `plan/architecture/testing-tools.md` (the idea; the section «What there is now» — the current).

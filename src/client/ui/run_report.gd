@@ -33,8 +33,9 @@ const LINE_MOST := 400
 const SIGNATURE := 80
 ## The first version whose anonymous lines name nothing of the player, its number after the stage (_nameless).
 const NAMELESS_SINCE := 1725
-## Before a run's last lines and before the steps of a loading that never ended.
+## Before a run's last lines, before what was pressed last and before the steps of a loading that never ended.
 const LAST_LINES_HEAD := "Its last lines:"
+const PRESSES_HEAD := "Pressed last (seconds from the start):"
 const TRACE_HEAD := "Its loading of a world did not end; its last steps (seconds from the start of the loading):"
 
 var game
@@ -131,10 +132,12 @@ func title() -> String:
 	return "%s %s %s: %s" % ["Freeze" if froze > 0 else "Crash", run.version, run.system, signature(run)]
 
 
-## The short part: the build, the device, `letters` of the error, the last `lines` lines.
+## The short part: the build, the device, `letters` of the error, what was pressed last, the last `lines` lines.
 func short(lines: int, letters := LINE_MOST) -> String:
 	var error := _last_error(run)
 	var out := [head().trim_prefix("# "), device()[0], "Error: %s" % (error.left(letters) if error != "" else "none told")]
+	if not run.presses.is_empty():
+		out.append("Pressed last: %s" % run.presses[-1])
 	if lines > 0:
 		out.append(LAST_LINES_HEAD)
 		out.append_array(run.tail.slice(-lines))
@@ -152,8 +155,8 @@ static func _last_error(run: Dictionary) -> String:
 
 
 ## What run `run` ended with, the same words for the same crash: its last error, SIGNATURE letters of it, "N" for every
-## number, and the first of its places: "Can't allocate a texture of N (texture_2d_initialize, texture_storage.cpp)". Of
-## one that goes on, what took the most time in its longest freeze: "drawing".
+## number, and the first of its places: "Can't allocate a texture of N (texture_2d_initialize, texture_storage.cpp)"; with
+## no error told, what was pressed last. Of one that goes on, what took the most time in its longest freeze: "drawing".
 static func signature(run: Dictionary) -> String:
 	if not run.over:
 		return str(run.freezes[0]).get_slice(" ms: ", 1).get_slice(",", 0).rstrip("0123456789 ") if not run.freezes.is_empty() else "?"
@@ -161,6 +164,10 @@ static func signature(run: Dictionary) -> String:
 	if line == "":
 		if not run.trace.is_empty():
 			return "stopped loading at %s" % _no_numbers(str(run.trace[-1]).get_slice(" s ", 1)).left(SIGNATURE)
+		if not run.presses.is_empty():
+			# "1516.101 lift Button «[cards]»" (LastLog.pressed) without its time.
+			var press := str(run.presses[-1])
+			return "no error told after %s" % press.substr(press.find(" ") + 1).left(SIGNATURE)
 		return "no error told"
 	# "<error> (at <function> <file>:<line> < <function> <file>:<line>)" (JournalLogger).
 	var at := line.rfind(" (at ")
@@ -179,12 +186,13 @@ static func _no_numbers(line: String) -> String:
 ## The run before this one as its journal's file, the page's own keeping and the engine's log tell it (Journal.previous,
 ## LastLog; none of them holds an entry about the player): {"kept": there is something of it, "over", "head": the build and
 ## when it started, "version", "system", "ended": by quitting, "died": the error that stopped the page, "serious": its
-## errors and warnings, the same one once, "tail": its last lines, the oldest first, "freezes" (this_run), "trace": the
-## last steps of a loading that never ended (LoadTrace), "engine": the engine's own lines}.
+## errors and warnings, the same one once, "tail": its last lines, the oldest first, "presses": what was pressed last
+## (LastLog.pressed), "freezes" (this_run), "trace": the last steps of a loading that never ended (LoadTrace), "engine":
+## the engine's own lines}.
 static func last_run() -> Dictionary:
 	var out := {"kept": false, "over": true, "head": "", "version": "?", "system": OS.get_name(), "ended": false,
 		"died": LastLog.page_error.get_slice("\n", 0).trim_prefix("Uncaught "), "serious": [], "tail": [], "freezes": [],
-		"trace": Array(LoadTrace.previous), "engine": ""}
+		"presses": Array(LastLog.presses), "trace": Array(LoadTrace.previous), "engine": ""}
 	var file := Journal.previous()
 	var lines := with_page(FileAccess.get_file_as_string(file).strip_edges().split("\n", false) if file != "" \
 		else PackedStringArray(), LastLog.page_lines)
@@ -246,7 +254,8 @@ static func with_page(file: PackedStringArray, page: PackedStringArray) -> Packe
 func this_run() -> Dictionary:
 	var info: Dictionary = Protocol.build_info()
 	var out := {"kept": true, "over": false, "head": "started %s" % Journal.started_at, "version": info.get("version", "dev"),
-		"system": OS.get_name(), "ended": false, "died": "", "serious": [], "tail": [], "freezes": [], "trace": [], "engine": ""}
+		"system": OS.get_name(), "ended": false, "died": "", "serious": [], "tail": [], "freezes": [],
+		"presses": Array(LastLog.pressed_now), "trace": [], "engine": ""}
 	var serious := {}
 	var anon := []
 	for e: Array in Journal.entries(false):
@@ -288,6 +297,9 @@ static func lines_of(run: Dictionary) -> Array:
 	if run.kept:
 		out.append(LAST_LINES_HEAD)
 		out.append_array(run.tail)
+	if not run.presses.is_empty():
+		out.append(PRESSES_HEAD)
+		out.append_array(run.presses)
 	if run.engine != "":
 		out.append("The engine's log of it%s, %s" % [" (it crashed)" if LastLog.crashed else "", run.engine])
 	return out

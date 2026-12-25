@@ -11,6 +11,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const LastLog := preload("res://src/client/ui/last_log.gd")
 
 ## Frames kept for the graph and the 1% low; the graph shows as many of the newest as
 ## it is pixels wide.
@@ -288,6 +289,7 @@ func _input(event: InputEvent) -> void:
 	var vp := get_viewport()
 	if vp != null:
 		_tap = [Time.get_ticks_msec(), ("press " if down else "lift ") + tap_text(vp.gui_get_hovered_control())]
+		LastLog.pressed(_tap[1])
 
 
 ## What a tap on `c` (the control under it, null for none) was on, for the log: its

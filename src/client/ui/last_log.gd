@@ -16,13 +16,15 @@ const FPS_LINE := "fps "
 ## Errors logged before the last LINES lines that are shown too (errors).
 const ERRORS := 12
 ## Kept while the game runs in front: found at the next start, the last run ended in a
-## crash, not by quitting or being sent away (main.gd _notification).
+## crash, not by quitting or being sent away (main.gd _notification). It holds what was pressed last (pressed).
 const RUNNING := "user://running"
+## The presses and lifts kept (pressed): three taps.
+const PRESSES := 6
 ## The journal's last lines a page keeps, its first one (the build, when the run started) besides.
 const PAGE_LINES := 40
 
-## The page's part (strict, no `arguments`: CLAUDE.md), `window.cloeverden_last`: `crashed`, `error` and `lines` are of the
-## page before, read and taken away at once. The page is in front from the start until it is hidden, left or closed. Two
+## The page's part (strict, no `arguments`: CLAUDE.md), `window.cloeverden_last`: `crashed`, `error`, `lines` and `presses`
+## are of the page before, read and taken away at once. The page is in front from the start until it is hidden, left or closed. Two
 ## things end the game for good while the page goes on. An error of the engine's code (WebAssembly) nobody caught: no
 ## frame comes after it; kept until a line of the journal comes, which tells that the engine lives. The graphics context
 ## lost: the engine draws nothing after it and asks to reload the page; a hidden page loses it often, which is told only
@@ -66,8 +68,9 @@ const PAGE := """
 	var RUNNING = 'cloeverden_running';
 	var ERROR = 'cloeverden_error';
 	var LINES = 'cloeverden_lines';
+	var PRESSES = 'cloeverden_presses';
 	var ran = take(RUNNING);
-	var me = { error: take(ERROR), lines: take(LINES), crashed: 0 };
+	var me = { error: take(ERROR), lines: take(LINES), presses: take(PRESSES), crashed: 0 };
 	me.crashed = ran || me.error ? 1 : 0;
 	var stopped = false;
 	var lost = false;
@@ -77,6 +80,9 @@ const PAGE := """
 			put(ERROR, '');
 		}
 		put(LINES, lines);
+	};
+	me.press = function (presses) {
+		put(PRESSES, presses);
 	};
 	function shown() {
 		return document.visibilityState !== 'hidden';
@@ -129,6 +135,12 @@ static var page_lines := PackedStringArray()
 ## The error that stopped it, "" for none told.
 static var page_error := ""
 static var _lines := PackedStringArray()
+## What was pressed and let go last before the last run crashed, the oldest first (pressed).
+static var presses := PackedStringArray()
+## The same of this run.
+static var pressed_now := PackedStringArray()
+## The game is in front (running).
+static var _front := false
 
 
 ## At the game's first start in this process (not again for another world): whether the last run crashed; the game runs
@@ -141,6 +153,8 @@ static func begin() -> void:
 		_begin_page()
 		return
 	crashed = FileAccess.file_exists(RUNNING) and tail() != ""
+	if crashed:
+		presses = _presses_in(FileAccess.get_file_as_string(RUNNING))
 	running(true)
 
 
@@ -152,6 +166,8 @@ static func _begin_page() -> void:
 	crashed = int(_page.crashed) == 1
 	page_error = Journal.scrub(str(_page.error))
 	page_lines = str(_page.lines).split("\n", false)
+	if crashed:
+		presses = str(_page.presses).split("\n", false)
 	Journal.line_sink = Callable(load("res://src/client/ui/last_log.gd"), "_keep")
 
 
@@ -168,12 +184,36 @@ static func _keep(line: String) -> void:
 static func running(on: bool) -> void:
 	if not _begun or OS.has_feature("web"):
 		return
+	_front = on
 	if on:
-		var f := FileAccess.open(RUNNING, FileAccess.WRITE)
-		if f != null:
-			f.store_string("1")
+		_write_running()
 	elif FileAccess.file_exists(RUNNING):
 		DirAccess.remove_absolute(RUNNING)
+
+
+static func _write_running() -> void:
+	var f := FileAccess.open(RUNNING, FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(PackedStringArray(["1"]) + pressed_now))
+
+
+## The presses in the text of RUNNING, under its first line.
+static func _presses_in(text: String) -> PackedStringArray:
+	return text.split("\n", false).slice(1)
+
+
+## Something was pressed or let go (`what`: PerfPanel.tap_text), kept at once, before it does its work: a script's error,
+## which a build for players does not check for, ends the game with no word in any log (the book's «Cards» opened over a
+## list scrolled down, 0.6.1767), and the report names the button then.
+static func pressed(what: String) -> void:
+	pressed_now.append("%.3f %s" % [Time.get_ticks_msec() / 1000.0, what])
+	if pressed_now.size() > PRESSES:
+		pressed_now.remove_at(0)
+	if _page != null:
+		_page.press("\n".join(pressed_now))
+	elif _front:
+		# Not once sent away: found at the next start, RUNNING would tell of a crash.
+		_write_running()
 
 
 ## The last LINES lines of the last run's log, "" when there is none, after the errors

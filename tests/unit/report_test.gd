@@ -1,7 +1,7 @@
 extends "res://tests/unit/test_case.gd"
-## «Отправить отчёт» (docs/systems/logs.md, docs/PRIVACY.md): what the last run leaves behind and how the report tells it
-## (LastLog, RunReport), the title and the link of the issue on GitHub, what of the player the journal's anonymous lines
-## hold back, and a consent given to an older version of the policy (Settings.asks_again).
+## «Отправить отчёт» (docs/systems/logs.md, docs/PRIVACY.md): what the last run leaves behind, what was pressed last in it
+## and how the report tells it (LastLog, RunReport), the title and the link of the issue on GitHub, what of the player the
+## journal's anonymous lines hold back, and a consent given to an older version of the policy (Settings.asks_again).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
@@ -16,6 +16,7 @@ func run() -> void:
 	_test_private_lines()
 	_test_last_run()
 	_test_page()
+	_test_presses()
 	_test_signature()
 	_test_link()
 	_test_consent_again()
@@ -133,6 +134,42 @@ func _test_page() -> void:
 	_check(heard.size() == 1 and heard[0].ends_with("view: for everyone"), "the page is told only the anonymous lines: %s" % [heard])
 
 
+## What was pressed last is on the disk before it does its work, while the game is in front only, and the report of a run
+## that crashed tells it: in its text, its short part and its title when no error was told.
+func _test_presses() -> void:
+	var was := [LastLog._begun, LastLog._front, LastLog.pressed_now, LastLog.presses, LastLog.crashed]
+	LastLog._begun = true
+	LastLog.pressed_now = PackedStringArray()
+	LastLog.running(true)
+	for i in LastLog.PRESSES:
+		LastLog.pressed("press Button «[things]»" if i % 2 == 0 else "lift Button «[things]»")
+	LastLog.pressed("lift Button «[cards]»")
+	var kept := LastLog._presses_in(FileAccess.get_file_as_string(LastLog.RUNNING))
+	_check(kept.size() == LastLog.PRESSES and kept[-1].ends_with(" lift Button «[cards]»") and kept[0].ends_with(" lift Button «[things]»"),
+		"the last presses are kept, the newest at the end: %s" % [kept])
+	LastLog.running(false)
+	LastLog.pressed("lift world")
+	_check(not FileAccess.file_exists(LastLog.RUNNING), "sent away, the game leaves no mark of a crash behind, whatever is let go then")
+	_check(LastLog._presses_in("1").is_empty() and LastLog._presses_in("").is_empty(), "a version that kept none tells none")
+	LastLog.presses = kept
+	var run := _run_of([])
+	run.presses = RunReport.last_run().presses
+	_check(run.presses == Array(kept) and RunReport.signature(run) == "no error told after lift Button «[cards]»",
+		"a crash with no error is known by what was pressed: %s" % RunReport.signature(run))
+	_check(RunReport.lines_of(run).slice(-LastLog.PRESSES - 1) == [RunReport.PRESSES_HEAD] + Array(kept), "the report ends with them")
+	var report := RunReport.new({"settings": _quiet().new(null)})
+	report.run = run
+	_check(report.short(0).ends_with("\nPressed last: " + kept[-1]), "its short part tells the last one: %s" % report.short(0))
+	run = _run_of([TOOK_TEXTURE])
+	run.presses = Array(kept)
+	_check(RunReport.signature(run).begins_with("Can't allocate"), "an error told goes before them")
+	LastLog._begun = was[0]
+	LastLog._front = was[1]
+	LastLog.pressed_now = was[2]
+	LastLog.presses = was[3]
+	LastLog.crashed = was[4]
+
+
 ## The same crash of two players has one title: its error without its numbers, where it happened.
 func _test_signature() -> void:
 	var run := _run_of([TOOK_TEXTURE])
@@ -184,7 +221,7 @@ func _test_link() -> void:
 ## A run of errors `serious` that ended without quitting.
 func _run_of(serious: Array) -> Dictionary:
 	return {"kept": true, "over": true, "head": "", "version": "0.6.1704", "system": "Android", "ended": false, "died": "",
-		"serious": serious, "tail": serious.duplicate(), "freezes": [], "trace": [], "engine": ""}
+		"serious": serious, "tail": serious.duplicate(), "freezes": [], "presses": [], "trace": [], "engine": ""}
 
 
 ## The settings that touch neither the picture nor the sound.

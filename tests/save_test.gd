@@ -1479,6 +1479,7 @@ func _every_window(main: Node) -> void:
 	hud.map_view.close()
 	hud.toggle_gestures()
 	await _sweep("the gestures")
+	_check(hud.gesture_wheel._drawn.all(func(r: Rect2) -> bool: return r.has_area()), "each gesture's picture is measured, to stand in the middle of its button")
 	hud.toggle_gestures()
 	hud.chat.open()
 	# A bot's line is a key: each reader's game puts it into its own language.
@@ -1994,6 +1995,17 @@ func _start_biome(setup: Control) -> void:
 	setup._pick_start(beach)
 	settings.values.world_mods_off = "biomes/beach"
 	_check(settings.world_options().start == 0 and settings.values.world_start == beach, "a biome of a mod switched off is no start")
+	# «Создать мир» stands under this page too, where the seed's field is not.
+	await _frames(2)
+	var made := []
+	var next: Callable = setup.done.get_connections()[0].callable
+	setup.done.disconnect(next)
+	var heard := func(fresh: bool) -> void: made.append(fresh)
+	setup.done.connect(heard)
+	setup._start_button.pressed.emit()
+	_check(made == [false], "a world is made from the page of its starts: %s" % [made])
+	setup.done.disconnect(heard)
+	setup.done.connect(next)
 	setup.back()
 	await _frames(2)
 	_check(setup._page == "world" and setup._starts == null, "back to the world's rows")
@@ -3365,7 +3377,13 @@ func _album_by_hand(main: Node) -> void:
 	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
 	var book: Control = hud.open_book()
-	book.show_tab("album")
+	# Its tab picked while the list before it stands scrolled down, which took the game off a phone's screen (0.6.1767).
+	book.show_tab("world")
+	await _wait_ms(200)
+	book._list.scroll_vertical = 10000
+	_check(book._list.scroll_vertical > 0, "the list of articles is longer than its window")
+	book.go_tab("album")
+	_check(book._list.scroll_vertical == 0 and book._album.visible, "the album opens over a list scrolled down")
 	await _wait_ms(400)
 	# The list whose place the album has taken is as large as the window lets it, turned too.
 	book._list.resized.emit()
