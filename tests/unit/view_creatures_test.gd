@@ -21,6 +21,7 @@ func run() -> void:
 	_test_squirrel_states()
 	_test_deer_states()
 	_test_salmon_leap()
+	_test_by_hull()
 
 
 ## An animal struck flinches as the blow lands, not before: its picture jerks up and away
@@ -670,4 +671,47 @@ func _test_salmon_leap() -> void:
 	var perch := RemoteWildlife.Animal.new()
 	perch.kind = "animals:perch"
 	_check(not c.leaps(perch), "a perch has no leap of its own")
+	c.free()
+
+
+## The hulls drawn (Boats.keels).
+class Hulls:
+	var by := []
+
+	func keels() -> Array:
+		return by
+
+
+## A fish by a hull is told to its picture so, past how deep it swims (sprite_water.gdshader BY_HULL), and no more once the
+## hull has gone on; one far from any is let be.
+func _test_by_hull() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	c.wildlife = RemoteWildlife.new()
+	c.boats = Hulls.new()
+	var looks := []
+	for x: float in [10.0, 30.0]:
+		var a := RemoteWildlife.Animal.new()
+		a.kind = "animals:spawning_sockeye"
+		a.pos = Vector3(x, 3.0, 10.0)
+		c.wildlife.animals.append(a)
+		c._on_born(a)
+		looks.append(c._looks[a])
+		looks[-1].depth = 0.25
+		c._tell_depth(looks[-1])
+	var told := func() -> Array:
+		c._under_hulls()
+		return looks.map(func(look) -> float: return look.sprite.scale.y)
+	_check(told.call() == [1.25, 1.25], "with no hull about a fish's picture is told how deep it swims: %s" % [told.call()])
+	c.boats.by = [[Vector2(10.5, 10.0), Vector2.RIGHT, 0.6, 0.45]]
+	_check(told.call() == [1.25 + CreaturesView.BY_HULL, 1.25], "and that a hull is by it: %s" % [told.call()])
+	looks[0].leaping = true
+	looks[0].sprite.scale.y = 1.0
+	_check(told.call()[0] == 1.0, "out of the water nothing of that")
+	looks[0].leaping = false
+	c._tell_depth(looks[0])
+	_check(told.call()[0] == 1.25 + CreaturesView.BY_HULL, "back in it by the hull it is told again")
+	c.boats.by = []
+	_check(told.call() == [1.25, 1.25], "the hull gone on, no more: %s" % [told.call()])
+	_check(CreaturesView.UnderwaterShader.code.contains("const float BY_HULL = %.1f;" % CreaturesView.BY_HULL), "the shader reads the same scale")
 	c.free()
