@@ -1,15 +1,16 @@
 extends "res://src/shared/game/wildlife_spawn.gd"
 ## Wildlife, the hulls on the water: what swims keeps clear of the rafts and boats by the people (Vessels), moored or under
-## way. One whose way leads into a hull goes round it by the shorter side; before a bow coming at it it darts ahead and
-## aside, so a shoal parts round a boat rowed into it; none leaps across one. A fish with no water to go round in (a bank by
-## the hull's side), and one on its way to a float or a trap, swims on beneath the hull, which hides it (Creatures).
+## way. One whose way leads into a hull turns late and no more than it must, round it by the shorter side, and passes close by
+## its side; before a bow coming at it it darts ahead and aside, so a shoal parts round a boat rowed into it; none leaps
+## across one. A fish with no water to go round in (a bank by the hull's side), and one on its way to a float or a trap, swims
+## on beneath the hull, which hides it (Creatures).
 
 const Vessels := preload("res://src/shared/game/vessels.gd")
 
 ## How near its flank it lets a hull (world units): within the reach of a leister from the boat (ActionsLeister).
 const HULL_CLEAR := 0.15
 ## How many seconds before they would meet it begins to give way, and how much of that time it takes to turn all aside.
-const HULL_AHEAD := 0.6
+const HULL_AHEAD := 0.35
 const HULL_TURN := 0.5
 ## Before a hull coming at it it goes this many times as fast as the hull, as far as it can; out from under one it swims
 ## so many world units a second for each world unit it lies under it.
@@ -108,10 +109,15 @@ func _round_hulls(a: Animal, spec: Dictionary, want: Vector2, delta: float) -> V
 		var closing := maxf(0.0, -past.dot(out))
 		if gap >= closing * HULL_AHEAD:
 			continue
+		# How far off the middle that way leads by: far enough, and it swims on close by the hull's side.
+		var across := Vector2(-past.y, past.x).normalized()
+		var by := across.dot(d)
+		if gap >= 0.0 and absf(by) >= h.keel * absf(h.ahead.dot(across)) + h.wide + a.radius + HULL_CLEAR:
+			continue
 		var near := 1.0 if gap <= 0.0 else minf(1.0, (1.0 - gap / (closing * HULL_AHEAD)) / HULL_TURN)
 		# Round it on the side of its middle it would pass by.
 		var along := Vector2(-out.y, out.x)
-		var by := along.dot(d - past * (d.dot(past) / maxf(past.length_squared(), 0.0001)))
+		by *= along.dot(across)
 		if absf(by) > 0.05:
 			side = signf(by)
 		if h.vel.dot(out) > 0.0:

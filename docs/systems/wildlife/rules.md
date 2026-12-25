@@ -278,13 +278,15 @@ people (`Wildlife.vessels`, the session's `Vessels`), moored or under way: fish,
   `vel`: how fast it goes).
 - **Round it** (`_round_hulls`, called by `_move`): one whose way would meet a hull within `HULL_AHEAD` s turns along its side, to the
   end it would pass by; right before the middle to the side its number says, so a shoal parts in two. Before a hull coming at it it
-  goes `HULL_DART` times as fast as the hull, as far as it can (`speed`). It comes no nearer than `HULL_CLEAR`.
+  goes `HULL_DART` times as fast as the hull, as far as it can (`speed`). It comes no nearer than `HULL_CLEAR`. It turns no more
+  than it must: once its way leads past the hull, and from the start where it does, it swims on as it went, close by the side
+  (the user's pick: a shoal that gave way from afar left a bare ring of water round the boat).
 - **Beneath it** (`Animal.beneath`, `HULL_BENEATH` s): where the land stops one on its way round (a boat by the bank, or across a brook)
   it goes straight on under the hull, and so does one on its way to a float or a trap (`bait`). It is drawn under the whole vessel
   ([client.md](client.md)).
 - No leap of a run is made that would come over a hull (`_over_hull`).
 - Test `tests/unit/wildlife_hulls_test.gd`: a raft, a boat and a canoe rowed into a shoal, a boat moored across a river and one that
-  takes the whole of it, ducks, frogs and roach on a lake.
+  takes the whole of it, a way that leads past a hull, ducks, frogs and roach on a lake.
 
 ## A leister
 

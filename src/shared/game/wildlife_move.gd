@@ -630,8 +630,10 @@ func _jostle() -> void:
 func _shove(a: Animal, spec: Dictionary, by: Vector2) -> bool:
 	if by.length_squared() < 1e-8:
 		return true
-	var x := a.pos.x + by.x
-	var z := a.pos.z + by.y
+	# The very place it would be kept at (a Vector3 rounds): one pressed to a bank's edge ended up a hair on it, stuck there.
+	var to := a.pos + Vector3(by.x, 0.0, by.y)
+	var x := to.x
+	var z := to.z
 	var y: float
 	if _looked(a, x, z):
 		y = a.floor_y

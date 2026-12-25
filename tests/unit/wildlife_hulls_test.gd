@@ -1,7 +1,7 @@
 extends "res://tests/unit/wildlife_run_test.gd"
 ## What swims keeps clear of the hulls (WildlifeHulls): a shoal parts round a boat rowed into it and goes round a moored one,
-## which stops none of them; where the boat takes the whole river they pass beneath it, and so does one on its way to a float;
-## ducks and frogs keep off it too; none leaps across one.
+## which stops none of them, close by its sides, and one whose way leads past keeps to it; where the boat takes the whole river
+## they pass beneath it, and so does one on its way to a float; ducks and frogs keep off it too; none leaps across one.
 
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const CELL := WorldData.CELL
@@ -29,6 +29,7 @@ func run() -> void:
 	var w := _valley()
 	_test_rowed(w)
 	_test_moored(w)
+	_test_past(w)
 	_test_blocked()
 	_test_lake()
 	_test_leap_over(w)
@@ -79,11 +80,15 @@ func _shoal(life: Wildlife, n: int, at: Vector2, half := 2.0) -> Array:
 
 
 ## Steps `life` for `seconds`, its vessel `v` rowed by `who` at `speed` (0: moored): {"inside": how many of `fish` were in the
-## hull, "beneath": how many swam beneath it, "dry": how often one was off the water}.
+## hull, "close": how many came past its middle, going up the river, with less than a cell between them and its side,
+## "beneath": how many swam beneath it, "dry": how often one was off the water}.
 func _play(life: Wildlife, who: Boatman, v: Dictionary, fish: Array, seconds: float, speed := 0.0) -> Dictionary:
+	var hull := Vessels.hull_of(v.item) * CELL
 	var inside := {}
+	var close := {}
 	var beneath := {}
 	var dry := 0
+	var south := {}
 	for i in int(seconds / STEP):
 		var turn: float = who.body.heading if speed > 0.0 else v.turn
 		var ahead := Vector2(sin(turn), cos(turn))
@@ -99,8 +104,12 @@ func _play(life: Wildlife, who: Boatman, v: Dictionary, fish: Array, seconds: fl
 				beneath[a.id] = true
 			if _in_hull(Vector2(a.pos.x, a.pos.z), Vector2(mid.x, mid.z), ahead, v.item):
 				inside[a.id] = true
+			var side: float = absf(ahead.x) * hull.y + absf(ahead.y) * hull.x + a.radius
+			if south.get(a.id, false) and a.pos.z <= mid.z and absf(a.pos.x - mid.x) < side + CELL:
+				close[a.id] = true
+			south[a.id] = a.pos.z > mid.z
 			dry += 1 if life.water_top(a.pos.x, a.pos.z) == -INF else 0
-	return {"inside": inside.size(), "beneath": beneath.size(), "dry": dry}
+	return {"inside": inside.size(), "close": close.size(), "beneath": beneath.size(), "dry": dry}
 
 
 ## Rowed down the river into a shoal coming up it, at each vessel's own pace: the record of the vessel stands still meanwhile,
@@ -113,8 +122,8 @@ func _test_rowed(w: WorldData) -> void:
 		var fish := _shoal(s[0], 24, shoal_at)
 		var got := _play(s[0], s[1], s[2], fish, 6.0, r[1])
 		var past := fish.filter(func(a) -> bool: return a.gone or a.pos.z < s[1].position.z - 1.5).size()
-		_check(got.inside == 0 and got.dry == 0 and past == fish.size(),
-			"%s rowed at %.1f, turned %.1f, into 24 salmon: none in the hull, none off the water, all past: %s, %d past" % [r[0], r[1], r[2], got, past])
+		_check(got.inside == 0 and got.dry == 0 and past == fish.size() and got.close > 8,
+			"%s rowed at %.1f, turned %.1f, into 24 salmon: none in the hull, many close by it, none off the water, all past: %s, %d past" % [r[0], r[1], r[2], got, past])
 	# Unknown to them, it went right through.
 	var s := _with_vessel(w, BOAT, Vector2(MIDDLE, 140), 0.0, true)
 	s[0].vessels = null
@@ -128,7 +137,30 @@ func _test_moored(w: WorldData) -> void:
 	var fish := _shoal(s[0], 24, Vector2(MIDDLE, 150))
 	var got := _play(s[0], s[1], s[2], fish, 20.0)
 	var past := fish.filter(func(a) -> bool: return a.gone or a.pos.z < s[2].at.z - 1.5).size()
-	_check(got.inside == 0 and got.dry == 0 and past == fish.size(), "a boat moored across the river: %s, %d of 24 past" % [got, past])
+	_check(got.inside == 0 and got.dry == 0 and past == fish.size() and got.close > 16, "a boat moored across the river: %s, %d of 24 past" % [got, past])
+
+
+## One whose way leads close past a hull, moored or coming at it, swims straight on; one whose way leads into it is turned, and
+## only once it is near.
+func _test_past(w: WorldData) -> void:
+	for speed: float in [0.0, 3.2]:
+		var s := _with_vessel(w, BOAT, Vector2(MIDDLE, 140), 0.0, false)
+		var life: Wildlife = s[0]
+		var a = _shoal(life, 1, Vector2(MIDDLE, 144.0), 0.0)[0]
+		life._find_hulls()
+		life._step_hulls(STEP)
+		var hull = life._hulls[0]
+		hull.vel = Vector2(0.0, speed)
+		hull.fast = speed
+		var want := Vector2(0.0, -1.0)
+		var way: float = hull.wide + a.radius + life.HULL_CLEAR
+		var turned := []
+		# A little before the bow: by its side, in its way; and far before it, in its way too.
+		for at: Vector2 in [Vector2(way + 0.02, 0.2), Vector2(way - 0.1, 0.2), Vector2(way - 0.1, 3.0)]:
+			a.pos.x = hull.at.x + at.x
+			a.pos.z = hull.at.y + hull.keel + hull.wide + at.y
+			turned.append(life._round_hulls(a, AiRules.SPECIES[SALMON], want, STEP) != want)
+		_check(turned == [false, true, false], "a boat at %.1f turns only what is in its way and near: %s" % [speed, turned])
 
 
 ## A river three cells wide, a boat across the whole of it: with no way round they pass beneath it.
@@ -144,6 +176,13 @@ func _test_blocked() -> void:
 	var got := _play(s[0], s[1], s[2], fish, 30.0)
 	var past := fish.filter(func(a) -> bool: return a.gone or a.pos.z < s[2].at.z - 1.5).size()
 	_check(got.beneath > 0 and got.dry == 0 and past == fish.size(), "a boat across the whole river stops none: %s, %d of 12 past" % [got, past])
+	# Pressed by the others to the very edge of the bank, as in the strip by a hull, it stays on the water: a hair further it
+	# stood on the bank and was stuck there.
+	var a = _shoal(s[0], 1, Vector2(MIDDLE, 158.0), 0.0)[0]
+	a.pos.x = (MIDDLE + 2) * CELL - 0.0000019
+	s[0]._look_floor(a, AiRules.SPECIES[SALMON], a.pos)
+	s[0]._shove(a, AiRules.SPECIES[SALMON], Vector2(0.000001, 0.01))
+	_check(s[0].water_top(a.pos.x, a.pos.z) > -INF, "a salmon pushed to the bank's edge is on the water: %.7f" % a.pos.x)
 
 
 ## A lake with a boat moored in its middle and ten of a kind about it, for a minute.
