@@ -82,6 +82,10 @@ python3 tools/promo/make_weekly.py music <date> <video.mp4> <out.mp4>    # the w
 python3 tools/promo/week_media.py <video.mp4> <name> "<title>" <second> [<second> ...]   # the finished video for the README
 ```
 
+`shoot` runs the game on a clock of its own (`clip_clock.c`, built with `cc` into the frames dir and preloaded): what asks
+the machine's time (a beast's fall, a float, a fire) goes at the clip's pace, however long a frame takes to draw. A quick
+proof of a clip: `tools/shot.gd` with `--every N` draws and saves only each Nth frame.
+
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
 final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn), and every shot has high-quality shadows (`"shadow_quality": 4` in the week's `CLIP`; the owner's rule since 2026-12-16).
@@ -135,6 +139,13 @@ Shot keys the weekly shots added:
 | `drops` [[item, x, z], ...] | things lying on the ground that many cells off the player (an item id alone: in a row before them) |
 | `away` [[why, ago, [x, z], gear, looks, name, state, facing, hands, dyes, line], ...] | with `team` "away": the others where it says, dressed, in looks of their own, sitting (`state` "sit") or standing, not looking at the game for `why` ("menu", "typing", "hidden", "idle"; "" looks) since `ago` seconds, `hands` [right, left] in them, the clothes of `dyes` {slot: dye} dyed, a rod's `line` in the water that many cells off the player |
 | `crew` {..., "fell", "name", "dress"} | the crew's lead named and dressed ([gear, looks]) fells the tree after `fell` swings, away from him (the logs with it) |
+| `acts` "hold" [near], "work" [dx, dy, dz], "take" [item], "turn" [facing] | the action button held through those frames and let go after the last, or as a beast comes within `near` cells (a bow drawn and shot, a strong blow, a rod cast or pulled); a finger held on the cell that many off the player's first place (the right tool comes to the hand by itself); an item taken from the bag into the hand; the player turned to that side ("s" the viewer) |
+| `acts` "go" [kind, dx, dz], "provoke" [kind], "lure" [kind, dx, dz] | the beasts of that kind walk to the spot that many cells off the player, or go for them; a fish that many cells off the float comes to the bait (each cell of its way under water at least two deep) |
+| `acts` "days" [days, satiety] | that many days fly by through those frames, eased at both ends and slower at each sunrise and sunset, the player kept that full; the nights are alike with `moon` |
+| `beasts` [[..., "free" or "", health], ...] | with a sixth number the beast has that much health left (one that falls to a single blow) |
+| `looks_life` {...} | how far the looks that follow the life lived have come (`LooksLife`: beardy, face_days, hair_days, face_seen, hair_seen): with "days" they change inside the clip |
+| `walk_pace` [[frame, share], ...] | the walker's pace, a share of `walk`, eased from each frame to the next: walk, stop, walk on |
+| `holes` [[x, z], ...] | open holes in the ice that many cells off the player, who is stood on the ice or its shore |
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
 | `acts` of building | "finger" [[frame, x, y, z], ...]: a finger down at the first frame, moved (eased) through those points off the player's first cell and lifted at the last (with `touch`): a stroke of the build mode, a copy's box, a copy or a blueprint carried and laid; "shape" kind, {roof 1 shed, 2 gable, 3 hipped, block, height}; "ready" id, {repeats, swaps, furnish}: a ready blueprint taken under the finger; "copy": the copy tool with nothing taken; "turn", "mirror", "repeats" n: what is held; "raise" n: n blocks and things of the blueprint near built a frame, the materials free (a time-lapse); "leave": out of the build mode |
