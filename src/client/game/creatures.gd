@@ -147,8 +147,8 @@ const GLIDE_ROUND := 5.0
 const OCTANT_KEEP := 0.62
 ## Higher than SHARP_UNDER over the ground (world units) it goes out of focus, BLUR_RISE pixels a unit, BLUR_MOST at most.
 const SHARP_UNDER := 0.8
-const BLUR_RISE := 0.75
-const BLUR_MOST := 2.6
+const BLUR_RISE := 1.3
+const BLUR_MOST := 4.4
 ## How fast the height over the ground it is drawn for follows its own (world units a second): over a tree or a wall it jumps.
 const OVER_EASE := 5.0
 ## Its feet touch the water every so many world units of its way while it brakes over it or runs on it to rise.

@@ -57,7 +57,7 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   touch the water every `FEET_STEP` (`touched` → `WaterEffects._on_feet`: drops, a splash as it sits down). It keeps the view it has till its
   way is `OCTANT_KEEP` of an eighth of a turn off it.
   - High over the ground it is out of focus, as what is close before the lens (the user's ask 2026-12-23): `_focus`, from `SHARP_UNDER`
-    0.8 units up by `BLUR_RISE` pixels a unit, `BLUR_MOST` 2.6 at most, by a material of its own (`sprite_soft.gdshader`); coming down it
+    0.8 units up by `BLUR_RISE` pixels a unit, `BLUR_MOST` 4.4 at most, by a material of its own (`sprite_soft.gdshader`); coming down it
     sharpens as it nears the ground. The height it is drawn for follows its own no faster than `OVER_EASE`: over a tree it would jump.
   - Its shadow then is not in the map of the sun's shadows but a soft one of `FlockShades` (`src/client/view/flock_shades.gd`;
     [shadows-shaders.md](../rendering/shadows-shaders.md)), softer than the bird.

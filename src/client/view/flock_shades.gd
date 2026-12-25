@@ -11,8 +11,8 @@ const ShadeShader := preload("res://shaders/flock_shade.gdshader")
 const CELL := WorldData.CELL
 const MOST := 48
 ## How blurred a shadow is: pixels a world unit of height, and at most.
-const BLUR_RISE := 0.9
-const BLUR_MOST := 4.5
+const BLUR_RISE := 1.5
+const BLUR_MOST := 7.7
 ## The energies of the sun and the moon their shadows are full at (Sky), and how dark the moon's are beside the sun's.
 const SUN_FULL := 0.85
 const MOON_FULL := 0.35

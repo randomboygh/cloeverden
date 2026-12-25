@@ -37,7 +37,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = soft_frame(sprite_texture, frame_uv, abs(frame_uv.zw) * vec2(textureSize(sprite_texture, 0)), UV, blur);
+	// On the always-on screen only a little: its outline would lose the wings.
+	vec4 c = soft_frame(sprite_texture, frame_uv, abs(frame_uv.zw) * vec2(textureSize(sprite_texture, 0)), UV,
+		aod_flat > 0.0 ? min(blur, 1.5) : blur);
 	if (c.a < 0.02 || above_cut(world_pos)) {
 		discard;
 	}

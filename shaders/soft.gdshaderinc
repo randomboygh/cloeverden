@@ -2,7 +2,7 @@
 // For what flies high over the ground (sprite_soft.gdshader, flock_shade.gdshader).
 
 // By how many pixels each side the quad is larger than the frame drawn on it: no blur goes farther.
-const float SOFT_REACH = 6.0;
+const float SOFT_REACH = 8.0;
 
 // The frame `frame` (its place in the picture `sheet` and its size there, the size negative along x for a mirrored one) of
 // `size` pixels at `at` (0..1 over the frame, past it on the quad's margin), out of focus by `by` pixels: the colour and how
