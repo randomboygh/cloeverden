@@ -94,20 +94,6 @@ class WindSky:
 	var wind_now := Vector2.ZERO
 
 
-## The same looking at the world's middle, for WaterEffects._glints, and a clear day of open water for
-## AirEffects._sun_path.
-class GlintGame extends WaveGame:
-	var view := {"cam_target": Vector2.ZERO}
-
-
-class ClearClock:
-	var clouds := 0.0
-	var rain := 0.0
-
-	func ice() -> float:
-		return 0.0
-
-
 ## A world that counts how many of its columns were asked for their top, and a game with only what ClamBubbles needs.
 class AskedWorld extends WorldData:
 	var asked := 0
@@ -129,6 +115,20 @@ class ShoreClock:
 
 	func daylight() -> float:
 		return 1.0
+
+
+## WaveGame looking at the world's middle, for WaterEffects._glints, and a clear day of open water for
+## AirEffects._sun_path.
+class GlintGame extends WaveGame:
+	var view := {"cam_target": Vector2.ZERO}
+
+
+class ClearClock:
+	var clouds := 0.0
+	var rain := 0.0
+
+	func ice() -> float:
+		return 0.0
 
 
 ## A lake of water 4 levels deep (x < 20, columns) frozen over west of x = 10, with the holes cut
