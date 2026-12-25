@@ -530,20 +530,14 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_j
 	bool lime = kind == WEAR_LIME;
 	bool metal = kind == WEAR_METAL;
 	float old = max(age, 0.0);
-	// Four random numbers: the texel's; that of the lime's run of rain, the metal's plate or the chip under a joint; and
-	// the wood's streak of grain along the board and its knot. Each by squares of texels (xy) with the salt times z and w.
-	vec4 r = vec4(0.0);
-	for (int i = 0; i < 4; i++) {
-		vec4 by = i == 0 ? vec4(1.0, 1.0, 13.0, 3.0) : (i == 2 ? vec4(5.0, 1.0, 1.0, 0.0) : (i == 3 ? vec4(1.0, 1.0, 1.0, 77.0)
-			: (lime ? vec4(7.0, 40.0, 3.0, 61.0) : (metal ? vec4(8.0, 8.0, 5.0, 19.0) : vec4(2.0, 1.0, 1.0, 41.0)))));
-		r = vec4(r.yzw, hash12(floor(f / by.xy) + salt * by.z + by.w));
-	}
-	vec3 k = vec3(r.x < 0.03 + 0.05 * age ? 0.93 : (r.x > 0.98 ? 1.05 : 1.0));
-	// Each plate of its own tone.
-	k *= metal ? mix(0.92, 1.05, r.y) : 1.0;
+	// A random number of the texel.
+	float r = hash12(f + salt * 13.0 + 3.0);
+	vec3 k = vec3(r < 0.03 + 0.05 * age ? 0.93 : (r > 0.98 ? 1.05 : 1.0));
 	// Broad patches, dithered at their edges: first dark ones, then pale or worn ones, and moss in the joints of stone; past
 	// how much of a noise they lie (w) and their colour. Past the age of a road (0) it goes farther from white as well.
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < (joint && kind == WEAR_STONE ? 3 : 2); i++) {
+		vec2 at = f / (TEXELS * 4.0) + salt * 0.37;
+		float spot = noise_at(at * (i == 0 ? 1.0 : (i == 1 ? 1.7 : 2.3)) + (i == 0 ? vec2(0.0) : (i == 1 ? vec2(0.43, 0.19) : vec2(0.7)))) + (bayer4(f) - 0.5) * 0.06;
 		vec4 patch = vec4(0.86, 1.0, 0.72, 0.7);
 		if (i == 0) {
 			// Dark wet or weathered wood; lichen in pale green-yellow patches; lime yellowed; tarnish; damp stone.
@@ -553,11 +547,7 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_j
 			// Greyed sun-bleached wood; faded tiles; lime greyed; tarnish; worn pale spots of stone.
 			patch = wood ? vec4(1.05, 1.04, 1.06, 0.76) : (roof_tile ? vec4(1.05, 1.04, 1.02, 0.77)
 				: (lime ? vec4(0.94, 0.95, 0.97, 0.72) : (metal ? vec4(0.94, 0.93, 0.95, 0.76) : vec4(1.05, 1.05, 1.05, 0.77))));
-		} else if (!joint || kind != WEAR_STONE) {
-			break;
 		}
-		vec2 at = f / (TEXELS * 4.0) + salt * 0.37;
-		float spot = noise_at(at * (i == 0 ? 1.0 : (i == 1 ? 1.7 : 2.3)) + (i == 0 ? vec2(0.0) : (i == 1 ? vec2(0.43, 0.19) : vec2(0.7)))) + (bayer4(f) - 0.5) * 0.06;
 		if (i == 1 && roof_tile && spot < 0.2 + 0.08 * old) {
 			// Soot-dark tiles.
 			patch = vec4(0.93, 0.93, 0.93, -9.0);
@@ -566,12 +556,14 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_j
 			k *= i == 2 ? patch.rgb : 1.0 - (1.0 - patch.rgb) * (1.0 + 0.9 * old);
 		}
 	}
+	// That of the lime's run of rain, the metal's plate or the chip under a joint.
+	float part = hash12(floor(f / (lime ? vec2(7.0, 40.0) : (metal ? vec2(8.0) : vec2(2.0, 1.0)))) + (lime ? salt * 3.0 + 61.0 : (metal ? salt * 5.0 + 19.0 : salt + 41.0)));
 	if (lime) {
 		// On a wall runs of rain, from a joint down, broken toward their ends.
 		vec2 grid = vec2(7.0, 40.0);
 		float share = 0.12 + 0.14 * age;
-		if (wall && r.y < share) {
-			float h = r.y / share;
+		if (wall && part < share) {
+			float h = part / share;
 			vec2 q = f - floor(f / grid) * grid - vec2(1.0 + floor(fract(h * 37.0) * 4.0), 8.0 * floor(fract(h * 91.0) * 2.0));
 			float long = 9.0 + floor(fract(h * 53.0) * 20.0);
 			if (q.y >= 0.0 && q.y < long && (q.x == 0.0 || (q.x == 1.0 && q.y < 0.6 * long)) && (q.y < 0.65 * long || mod(f.x + f.y, 2.0) < 0.5)) {
@@ -588,13 +580,14 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_j
 			off = fine ? vec2(off.y, n) : vec2(off.x, off.y + 0.9 * n + 0.04 * hash12(floor(at / 2.0) + salt) - 1.34 + 0.12 * age);
 		}
 		bool above = off.x > 0.0;
-		return off.y > 0.0 ? vec3(0.8, 0.79, 0.77) * (above ? 1.0 : 0.84) * (r.x > 0.8 ? 0.95 : 1.0) : k * (above ? 1.06 : 1.0);
+		return off.y > 0.0 ? vec3(0.8, 0.79, 0.77) * (above ? 1.0 : 0.84) * (r > 0.8 ? 0.95 : 1.0) : k * (above ? 1.06 : 1.0);
 	}
 	if (metal) {
-		// A dent or a scratch on some plates.
+		// Each plate of its own tone, a dent or a scratch on some.
+		k *= mix(0.92, 1.05, part);
 		vec2 q = f - floor(f / 8.0) * 8.0;
-		float n = fract(r.y * 113.0);
-		vec2 d = q - (vec2(3.0) + floor(2.0 * fract(r.y * vec2(37.0, 71.0))));
+		float n = fract(part * 113.0);
+		vec2 d = q - (vec2(3.0) + floor(2.0 * fract(part * vec2(37.0, 71.0))));
 		if (n < 0.1 + 0.08 * age) {
 			float lit = d.x + d.y;
 			return k * (dot(abs(d), vec2(1.0)) > 2.5 || max(abs(d.x), abs(d.y)) > 1.5 ? 1.0 : (lit < 0.0 ? 0.76 : (lit > 0.0 ? 1.13 : 0.92)));
@@ -604,10 +597,11 @@ vec3 wear_mark(int kind, vec2 f, float salt, bool wall, bool joint, bool below_j
 	}
 	if (wood && !joint) {
 		// Streaks of grain along the boards, now and then a knot.
-		k *= (r.z < 0.05 + 0.04 * old ? 0.94 : 1.0) * (r.w > 0.997 ? 0.7 : 1.0);
+		k *= hash12(vec2(floor(f.x / 5.0), f.y) + salt) < 0.05 + 0.04 * old ? 0.94 : 1.0;
+		k *= hash12(f + salt + 77.0) > 0.997 ? 0.7 : 1.0;
 	}
 	// Chips off an element's edge: a texel or two under a joint gone dark.
-	return below_joint && r.y < (roof_tile ? 0.03 : 0.04) + 0.14 * age ? k * 0.7 : k;
+	return below_joint && part < (roof_tile ? 0.03 : 0.04) + 0.14 * age ? k * 0.7 : k;
 }
 
 // The colour `col` of a wooden thing's voxel on board `board` of it (its colour's alpha in bytes, VoxelBoards), `m` its place
@@ -1728,6 +1722,62 @@ void fragment() {
 	// A cracked block's cracks (crack_mark), drawn over its edges' lines as well.
 	float cracks = 1.0;
 	bool own_color = over.a > 0.5;
+	bool molten = (look & MOLTEN) != 0 && !cap;
+	// The marks of wear are the longest work here, so what is only asked for after them is found out after them: a phone's
+	// chip holds all that is known through them, and has no more than 48 registers for it (docs/systems/rendering/pitfalls.md).
+	if (snowed) {
+		// Nothing of what is under it shows.
+	} else if (tile != NONE) {
+		vec3 own_tone = cracked ? vec3(1.0) : (bark ? COLOR.rgb : COLOR.rgg);
+		if (molten) {
+			// (In place of its texture and all that lies on other ground.)
+			col = own_tone * molten_color(face_texel(tp, world_normal) / TEXELS, game_time, !top);
+		} else {
+			col = own_tone * (own_color ? over.rgb : col * over.rgb);
+			// (Done with, so that it is not held either.)
+			over.rgb = vec3(1.0);
+			if (built && (look & TRUNK) != 0) {
+				col *= mix(0.89, 1.06, own);
+			}
+			if ((wear != 0 || cracked) && !cap) {
+				// A built block's wear, 0 new .. 1 fully worn (ChunkMesher.wear_alpha), and the age its marks
+				// of wear are drawn at (wear_mark): a crack's steps wear it more; a road laid into the
+				// ground (not built) keeps no day and the age of a third worn.
+				float worn = built ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 1.0 / 3.0;
+				int crack = cracked ? crack_level(COLOR.g) : 1;
+				float age = max(worn * 1.5 - 0.5, cracked ? 0.55 + 0.15 * float(crack) : -1.0);
+				// The face's plane: its normal's axis and how far along it, so each face of a
+				// house has marks of its own and they run on across its cells.
+				vec3 an = abs(world_normal);
+				float plane = floor((an.y > 0.5 ? world_pos.y : dot(world_pos, sign(world_normal) * step(0.5, an))) / CELL + 0.5);
+				float salt = plane * 1.37 + dot(sign(world_normal), vec3(3.1, 5.3, 7.7));
+				float deep = max(relief, 0.3);
+				bool joint = tex_lum < deep;
+				col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, !top, joint, !joint && tex_up < deep, age);
+				// An old block is weathered: greyer and a shade darker.
+				float weathered = built ? max(worn, cracked ? 1.0 : 0.0) : 0.0;
+				col = mix(col, vec3(dot(col, vec3(1.0 / 3.0))), 0.22 * weathered) * (1.0 - 0.07 * weathered);
+				// A cracked block's cracks (they go over its edges' lines as well); now and then a cell's face of a laid
+				// pattern has a crack of building decay's too (fewer in wood), more of them as it wears.
+				float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
+				if (cracked || wear != WEAR_METAL && split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (built ? worn : 1.0)) {
+					cracks = crack_mark(t, world_pos, world_normal, crack);
+					col *= cracked ? 1.0 : mix(cracks, 1.0, 0.3);
+				}
+			}
+		}
+	} else if ((flag & GLINT_VOXEL) == 1) {
+		col *= foliage_tint;
+	} else if (built) {
+		// A voxel of wood or iron of a thing set down (VoxelBoards): the half every other has is no board.
+		int board = int(COLOR.a * 255.0 + 0.5);
+		vec2 number = floor((vec2(length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) * TEXELS - 1.0) * THING_NUMBER + 0.5);
+		if ((board == 1 || board > 64 && board != 127 && board != 128) && number.x > 0.5) {
+			vec3 foot = MODEL_MATRIX[3].xyz;
+			col = board_look(col, board, (world_pos - foot) * TEXELS, normalize(world_normal), hash13(vec3(floor(foot.xz * 8.0 + 0.5), number.y) + 17.0),
+				min((number.x - 1.0) / WEAR_STEPS, 1.0), !covered);
+		}
+	}
 	bool metal = over.a > ORE_METAL - 0.5;
 	bool turf = mat == GRASS && side == 0;
 	bool snowy = snowed || under_snow;
@@ -1768,65 +1818,16 @@ void fragment() {
 		}
 		spots = vec4(spot, spots.xyz);
 	}
-	if (snowed) {
-		// Nothing of what is under it shows.
-	} else if (tile != NONE) {
-		vec3 own_tone = cracked ? vec3(1.0) : (bark ? COLOR.rgb : COLOR.rgg);
-		if ((look & MOLTEN) != 0 && !cap) {
-			// (In place of its texture and all that lies on other ground.)
-			col = own_tone * molten_color(face_texel(tp, world_normal) / TEXELS, game_time, !top);
-		} else {
-			col = own_tone * (own_color ? over.rgb : col * over.rgb);
-			if (built && (look & TRUNK) != 0) {
-				col *= mix(0.89, 1.06, own);
-			}
-			if ((wear != 0 || cracked) && !cap) {
-				// A built block's wear, 0 new .. 1 fully worn (ChunkMesher.wear_alpha), and the age its marks
-				// of wear are drawn at (wear_mark): a crack's steps wear it more; a road laid into the
-				// ground (not built) keeps no day and the age of a third worn.
-				float worn = built ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 1.0 / 3.0;
-				int crack = cracked ? crack_level(COLOR.g) : 1;
-				float age = max(worn * 1.5 - 0.5, cracked ? 0.55 + 0.15 * float(crack) : -1.0);
-				// The face's plane: its normal's axis and how far along it, so each face of a
-				// house has marks of its own and they run on across its cells.
-				vec3 an = abs(world_normal);
-				float plane = floor((an.y > 0.5 ? world_pos.y : dot(world_pos, sign(world_normal) * step(0.5, an))) / CELL + 0.5);
-				float salt = plane * 1.37 + dot(sign(world_normal), vec3(3.1, 5.3, 7.7));
-				float deep = max(relief, 0.3);
-				bool joint = tex_lum < deep;
-				col *= wear_mark(wear != 0 ? wear : WEAR_STONE, face, salt, !top, joint, !joint && tex_up < deep, age);
-				// An old block is weathered: greyer and a shade darker.
-				float weathered = built ? max(worn, cracked ? 1.0 : 0.0) : 0.0;
-				col = mix(col, vec3(dot(col, vec3(1.0 / 3.0))), 0.22 * weathered) * (1.0 - 0.07 * weathered);
-				// A cracked block's cracks (they go over its edges' lines as well); now and then a cell's face of a laid
-				// pattern has a crack of building decay's too (fewer in wood), more of them as it wears.
-				float split = hash13(floor(world_pos / CELL - world_normal * 0.1) + world_normal * 5.3 + 19.0);
-				if (cracked || wear != WEAR_METAL && split < (wear == WEAR_WOOD ? 0.03 : 0.06) * (built ? worn : 1.0)) {
-					cracks = crack_mark(t, world_pos, world_normal, crack);
-					col *= cracked ? 1.0 : mix(cracks, 1.0, 0.3);
-				}
-			}
-			// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
-			// the soil under it and keep their colour, and so does a stone lying on turf.
-			if ((side == 0 || mat != GRASS) && !(turf && own_color) && !metal) {
-				col *= biome_tint(mat, gp.xz);
-			}
-			if (plain && turf) {
-				col = wither(col * grass_tint * grass_tones(spots.x, spots.y));
-			} else if (plain) {
-				col *= ground_tones(kind, spots.xy, wt);
-			}
+	if (!snowed && tile != NONE && !molten) {
+		// The biome's colour of the ground (see biome_tint); the sides of turf are mostly
+		// the soil under it and keep their colour, and so does a stone lying on turf.
+		if ((side == 0 || mat != GRASS) && !(turf && own_color) && !metal) {
+			col *= biome_tint(mat, gp.xz);
 		}
-	} else if ((flag & GLINT_VOXEL) == 1) {
-		col *= foliage_tint;
-	} else if (built) {
-		// A voxel of wood or iron of a thing set down (VoxelBoards): the half every other has is no board.
-		int board = int(COLOR.a * 255.0 + 0.5);
-		vec2 number = floor((vec2(length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) * TEXELS - 1.0) * THING_NUMBER + 0.5);
-		if ((board == 1 || board > 64 && board != 127 && board != 128) && number.x > 0.5) {
-			vec3 foot = MODEL_MATRIX[3].xyz;
-			col = board_look(col, board, (world_pos - foot) * TEXELS, normalize(world_normal), hash13(vec3(floor(foot.xz * 8.0 + 0.5), number.y) + 17.0),
-				min((number.x - 1.0) / WEAR_STEPS, 1.0), !covered);
+		if (plain && turf) {
+			col = wither(col * grass_tint * grass_tones(spots.x, spots.y));
+		} else if (plain) {
+			col *= ground_tones(kind, spots.xy, wt);
 		}
 	}
 	// Edge shading: a light rim on convex edges, a dark outline where the face meets

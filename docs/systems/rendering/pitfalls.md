@@ -370,7 +370,7 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   not calls, and what two places need is worked out once (`dither`, `light_at`). Such a loop keeps its answers in a
   vector turned round (`r = vec4(r.yzw, x)`): neither an array of the function's own nor a part of a vector is reached by
   a number that changes, as an Adreno holds few values at once. By that measure the ground's five lit programs came from
-  5.3 to 3.4 s, the picture the same.
+  5.3 to 3.5 s, the picture the same.
 - What such a loop saves once at the build it may take back from every frame: its turns run at every point, with the
   choosing of their arguments. The first text of the above built a third faster and ran 7 % more instructions a point by
   day, 13 % more in snow and in caves, and no timer here showed it for certain (software drawing, ±10 %). So a loop goes
@@ -445,7 +445,13 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   local array read by a changing index (all of it is held: a function of the index instead, `edge_distance`); call a big
   function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
   one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
-  marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each.
+  marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each. A loop
+  that gathers several numbers for later holds them all till then (four random ones in `wear_mark`: 3 registers), so does
+  all that is found out before the longest work and asked for after it only (the flags and the patches of ground stand
+  after the marks of wear for that), and a noise is looked up before the colour it picks, not after. A text that builds
+  faster and runs fewer instructions a point may still hold more: that of #1794 held 50 at first, 45 before it, 44.5 now.
+  So count it before the merge, 8 seconds a shader by Mesa's compiler for the Adreno
+  (`cloeverden-builds/performance/shader-registers/` of the library); `where.sh` there names the place that holds the most.
 - To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
   mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
   --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:
