@@ -16,6 +16,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -222,7 +223,7 @@ func act_of(target: Dictionary) -> Array:
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]", true]
 				"take":
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[take_n2]", true]
-		if Placed.is_part(e):
+		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):
 			return [title, "[take_n2]", true]
@@ -309,8 +310,8 @@ func gather(target: Dictionary) -> bool:
 		game.hud.open_own_note(target.prop.cell)
 		return true
 	if target.has("prop") and Placed.is_card(target.prop):
-		# A collectible card hung: looked at on the whole screen.
-		return game.hud.show_card_of(target.prop.get("text", ""))
+		# A collectible card hung: looked at on the whole screen, then back to where it hangs.
+		return game.hud.show_card_of(target.prop.get("text", ""), _hung_at.bind(target.prop))
 	if target.has("drop") and _note_drop(target.drop):
 		game.hud.open_own_note(target.drop.duplicate())
 		return true
@@ -344,8 +345,8 @@ func gather(target: Dictionary) -> bool:
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.cell, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
-	if target.has("prop") and Placed.is_part(target.prop):
-		# Parts of a house are taken up only in the build mode: a tap does nothing.
+	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop):
+		# Parts of a house are taken up only in the build mode: a tap does nothing (but tells the time on a tall clock).
 		return false
 	if target.has("prop") and Placed.is_light(target.prop) and Items.refills_to(target.prop.item) != "":
 		# An empty lantern set down is refilled where it stands with lamp oil from the bag.
@@ -390,6 +391,16 @@ func gather(target: Dictionary) -> bool:
 		return lifted.done and lifted.value is bool and lifted.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## Where card `e`, hung on a wall, is seen: a rectangle of the screen (CardViewer.home).
+func _hung_at(e: Dictionary) -> Rect2:
+	var cells: Array[Vector3i] = game.placed.volume_of(e.item, e.cell, int(e.get("turn", 0)))
+	var middle: Vector3 = game.props.off_of(e)
+	for c in cells:
+		middle += (Vector3(c) + Vector3.ONE * 0.5) * CELL / cells.size()
+	var s: Vector2 = CardMini.SIZE * game.view.view_scale
+	return Rect2(game.view.screen_of(middle) - s * 0.5, s)
 
 
 ## Whether drop `at` ([chunk key, its place]) is a player's note (Notes), read before it is taken.

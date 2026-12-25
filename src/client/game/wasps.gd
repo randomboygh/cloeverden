@@ -8,7 +8,6 @@ extends RefCounted
 
 const Items := preload("res://src/shared/content/items.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 
 const PX := 1.0 / 16.0
@@ -150,7 +149,6 @@ func _ensure() -> void:
 	_node.multimesh = mm
 	_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_node.extra_cull_margin = 64.0
-	_node.layers = PixelView.LAYER_THINGS
 	game.world_root.add_child(_node)
 
 

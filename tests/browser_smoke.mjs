@@ -280,17 +280,18 @@ if (runs('phone')) {
   if (!inside(d0.menu)) errors.push(`phone: the menu button is outside the visible screen: ${d0.menu}`);
 
   if (d0.stick.length === 4) {
-    // Push the joystick to the right for a second.
+    // Push the joystick to the right till the player has walked for two frames at least (0.2 in each): drawn in software a
+    // frame takes seconds, and a push of a second may last one.
     const cdp = await context.newCDPSession(page);
     const cx = (d0.stick[0] + d0.stick[2] / 2) / dpr;
     const cy = (d0.stick[1] + d0.stick[3] / 2) / dpr;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + 40, y: cy }] });
-    await page.waitForTimeout(1000);
+    let d1 = d0;
+    const walked = () => d1.player[0] - d0.player[0] > 0.3;
+    for (let i = 0; i < 8 && !walked(); i++) d1 = await debug(page, log);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    const d1 = await debug(page, log);
-    // Few frames are drawn in software, so a short step shows the joystick works.
-    if (!(d1.player[0] - d0.player[0] > 0.2)) errors.push(`phone: joystick did not move the player: ${d0.player} -> ${d1.player}`);
+    if (!walked()) errors.push(`phone: joystick did not move the player: ${d0.player} -> ${d1.player}`);
 
     // Hold the joystick with one finger and jump with another: the second finger
     // must reach the jump button.

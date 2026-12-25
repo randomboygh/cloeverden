@@ -64,7 +64,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   character the host goes in as («Who goes on?» below); «World» — «New world…» (opens
   `world_setup.gd` over it without «Character» (`with_character` false, titled «New world»), its button «Choose this world»; the world set up comes first in
   the list and the server makes it with its mods on start, over a save of its seed only after the setup's
-  second tap) over the saved worlds, a button each; «Settings» —
+  second tap) over the saved worlds, a button each (the test world always among them, the demo world only in the developer
+  mode); «Settings» —
   everything else the server takes (`Config` and its `rules`): the port, players, how often to save, «Cheats» — whom
   the server lets use «Testing» (nobody, the host, chosen players, everyone; `_build_cheats`, [../network/testing.md](../network/testing.md)), the length
   of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», «Death» — what is lost: nothing, the bag or
@@ -103,8 +104,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   «Play», Enter or a second touch on the row picked plays it; upright the figure and map over the list, wide beside it;
   a star at a row's start puts the world first (`Settings.favorite_worlds`, folders' names) and greys its trash
   until taken off; a world has a square trash button:
-  the first touch paints it red, the second deletes, for the test world and the demo world (the last row, for
-  every player, `WorldList.demo_worlds`) — resets; recent servers on the «Join»
+  the first touch paints it red, the second deletes, for the test world and the demo world (the first row and the last,
+  `WorldList.test_worlds` and `demo_worlds`, both in the developer mode only, saved or not; without it a device with no
+  world saved is told so) — resets; recent servers on the «Join»
   screen have the same, `ServerList.forget`), `death_screen.gd`. `character_page.gd` («Character», stage 3 of plan/mvp.md: a character belongs
   to its world): `figure_stage.gd` (`FigureStage`, the same on the inventory's «Character»: the figure's frame,
   its size, 7 pixels a pixel upright and 5 on a wide screen, `set_wide`, and the arrows that turn it in the

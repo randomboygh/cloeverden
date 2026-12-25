@@ -120,16 +120,16 @@ func _floor_beside(cell: Vector3i, way: Vector2) -> float:
 	return q.y if q.y > -INF and not _collides(q) else -INF
 
 
-## Moves by `d` unless something is in the way. On the ground the body follows ground
-## rising a little (a slope, not a sheer step); in water, ground up to `reach` ahead
-## sets _pull_up for a climb out.
+## Moves by `d` unless something is in the way. On the ground and in water the body follows
+## ground rising a little (a slope, not a sheer step): a swimmer finds its feet on a bed
+## that rises. In water, ground up to `reach` ahead sets _pull_up for a climb out.
 func _try_move(p: Vector3, d: Vector3, reach: float) -> Vector3:
 	if d == Vector3.ZERO:
 		return p
 	var np := p + d
 	if not _collides(np):
 		return np
-	if on_ground:
+	if on_ground or reach > p.y and velocity_y <= 0.0:
 		var top := _ground_top(np, p.y, p.y + STEP_UP)
 		if top > p.y:
 			var up := Vector3(np.x, top, np.z)

@@ -46,6 +46,20 @@ const COME := 0.46
 const HANG := 0.14
 ## Seconds the light goes out in once the card is at rest.
 const AFTER := 2.4
+## What the card sheds as it flies off (CardViewer), of each kind about so many a second, and what flies as it lands: a row
+## a grade.
+const SHEDS := [{SCRAP: 14}, {SPARK: 60}, {SPARK: 40, STAR: 36}, {SPARK: 80, STAR: 24}, {SPARK: 70, STAR: 44, SHARD: 20}]
+const LANDS := [{SCRAP: 14}, {SPARK: 28}, {SPARK: 20, STAR: 12}, {SPARK: 36, STAR: 12}, {SPARK: 34, STAR: 18, SHARD: 14}]
+## The part of its pace that what it sheds has from it.
+const CARRIED := 0.4
+## A wave of light spreads from the edges of a card that has landed: in how many seconds, how far, and how bright it is
+## at its edge and behind it, a step of WAVE_STEP each.
+const WAVE := 0.46
+const SPREAD := 40.0
+const WAVE_STEP := 2.0
+const WAVE_LIGHT := [0.95, 0.6, 0.36, 0.2, 0.1, 0.05]
+## The seconds left to what still flies as the card leaves.
+const LAST := 0.45
 ## How long the sound of the gathering is (tools/make_sounds.gd): it ends as they burst.
 const GATHER := 1.75
 ## How dark it is behind while they gather, and in the end.
@@ -79,6 +93,13 @@ class Layer extends TextureRect:
 		add_child(_view)
 		canvas.draw.connect(what)
 		_view.add_child(canvas)
+		show_it(true)
+
+	## Shown or not, and drawn in just the same frames, before the screen is: left to itself the picture is drawn only
+	## when the frame before has shown it, so its first frame is what the memory held, on a phone rubbish all over.
+	func show_it(on: bool) -> void:
+		visible = on
+		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 
 	## Covers a control of `s` pixels.
 	func cover(s: Vector2) -> void:
@@ -117,6 +138,12 @@ var _beat_at := 0.0
 var _buzzing := 0.0
 var _rest := false
 var _glow := 0.0
+## How much is left of the light and the dark, 1..0 as the card leaves; when it landed, and where.
+var _left := 1.0
+var _landed_at := -INF
+var _landed_on := Rect2()
+## Where the card was when it last shed something.
+var _shed_at := Rect2()
 
 
 ## `s` the stage the new card stands on, a child of this from now on.
@@ -227,17 +254,19 @@ func _process(delta: float) -> void:
 		# White at first, then its own colour as it goes out: quickly, the round light behind the card outlives it.
 		var bright: float = _show.flash * exp(-maxf(since - 0.045, 0.0) * 11.0)
 		_flash.color = Color(_hue(0, 0).lerp(LIGHTS[_grade][1], clampf(since * 5.0, 0.0, 1.0)), bright if bright > 0.01 else 0.0)
-	_dark.color.a = DARK * clampf(_t / 0.35, 0.0, 1.0) if not _rest \
-		else lerpf(DARK, DARK_LEFT, clampf((_t - _rest_at) / AFTER, 0.0, 1.0))
+	_dark.color.a = _left * (DARK * clampf(_t / 0.35, 0.0, 1.0) if not _rest \
+		else lerpf(DARK, DARK_LEFT, clampf((_t - _rest_at) / AFTER, 0.0, 1.0)))
+	_behind.modulate = Color.WHITE * _left
+	_behind.show_it(_left > 0.0)
 	var shaken: float = _show.shake * exp(-since * 6.5) if since >= 0.0 else 0.6 * _show.shake * pow(_gathered(), 3.0)
 	if _game is Node and _game.get("settings") != null and not _game.settings.value("shake"):
 		shaken = 0.0
 	position = (Vector2(sin(_t * 71.0), sin(_t * 59.0 + 1.0)) * shaken).round()
 	_glow = move_toward(_glow, _glow_now(), dt * 6.0)
 	_behind.paint()
-	if not _bits.is_empty() or _before.visible:
+	_before.show_it(flying())
+	if _before.visible:
 		_before.paint()
-	_before.visible = not _bits.is_empty()
 
 
 ## How bright the light of the shelf behind the card is to be, 0..1.
@@ -395,6 +424,81 @@ func _on_rested() -> void:
 	rested.emit()
 
 
+# --- The card leaves ------------------------------------------------------------------
+
+
+## The card begins to leave: what still flies about it is soon over.
+func leave() -> void:
+	for b: Array in _bits:
+		b[4] = minf(b[4], maxf(b[3], 0.0) + LAST)
+	_due = 0.0
+
+
+## The card, `dt` seconds further on its way, is at `at`: it sheds what it is made of, the more the faster it goes, and
+## `left` (1..0) of the light is left.
+func shed(at: Rect2, dt: float, left: float) -> void:
+	var from := _shed_at if _shed_at.has_area() else at
+	_shed_at = at
+	_left = left
+	var was := _due
+	_due += dt * lerpf(0.3, 1.7, 1.0 - left)
+	for kind: int in SHEDS[_grade]:
+		var many: int = SHEDS[_grade][kind]
+		for i in floori(_due * many) - floori(was * many):
+			var on := _on_edge()
+			var here := at.get_center() + on * at.size
+			_throw(kind, here, (here - from.get_center() - on * from.size) / dt * CARRIED + on.normalized() * randf_range(5.0, 40.0), 0.6)
+
+
+## It is at the end of its way, `at`: sparks fly off, and where it lies there (`home`) a wave of light spreads from its
+## edges.
+func land(at: Rect2, home: bool) -> void:
+	_left = 0.0
+	for kind: int in LANDS[_grade]:
+		for i in LANDS[_grade][kind]:
+			var on := _on_edge() * randf_range(0.6, 1.05)
+			_throw(kind, at.get_center() + on * at.size, on.normalized() * randf_range(45.0, 230.0), 0.6)
+	if home:
+		_landed_at = _t
+		_landed_on = at
+
+
+## Does anything of it still fly or spread?
+func flying() -> bool:
+	return not _bits.is_empty() or _t - _landed_at < WAVE
+
+
+## A place on the card's edge, from its middle, as a share of its canvas (CardFace.BODY).
+func _on_edge() -> Vector2:
+	var half := CardFace.CARD / CardFace.BODY * 0.5
+	var way := Vector2.from_angle(randf() * TAU)
+	return way * minf(half.x / maxf(absf(way.x), 0.01), half.y / maxf(absf(way.y), 0.01))
+
+
+## One of `kind` flies from `from` at `pace`, for about `life` seconds.
+func _throw(kind: int, from: Vector2, pace: Vector2, life: float) -> void:
+	_bits.append([kind, from, pace, 0.0, life * randf_range(0.5, 1.1), _hue(randi() % 50, randi() % 3), randf() * TAU])
+
+
+## The wave of light round the landed card, rounder the farther it is, and a second one after it.
+func _draw_landed() -> void:
+	var half := _landed_on.size * 0.5 * CardFace.CARD / CardFace.BODY
+	for i in 2:
+		var x := (_t - _landed_at) / WAVE - i * 0.24
+		if x <= 0.0 or x >= 1.0:
+			continue
+		var far := SPREAD * (1.0 - pow(1.0 - x, 2.0))
+		for k in WAVE_LIGHT.size():
+			var line := PackedVector2Array()
+			for a in 41:
+				var way := Vector2.from_angle(TAU * (a + 0.5) / 40.0)
+				line.append(_landed_on.get_center() + half * way.sign() + way * (far - k * WAVE_STEP))
+			_before.canvas.draw_polyline(line, Color(_hue(i * 2 + 1, i), pow(1.0 - x, 1.5) * WAVE_LIGHT[k]), WAVE_STEP)
+
+
+# --- The colours ------------------------------------------------------------------------
+
+
 ## The colour of the `i`-th of something: tone `tone` of its grade's light, of a gem's one of all the colours.
 func _hue(i: int, tone: int) -> Color:
 	if _grade == SHOWS.size() - 1 and tone > 0:
@@ -428,6 +532,8 @@ func _fly(dt: float) -> void:
 func _draw_before() -> void:
 	var on := _before.canvas
 	var m := _middle()
+	if _t - _landed_at < WAVE:
+		_draw_landed()
 	for b: Array in _bits:
 		if b[3] < 0.0:
 			continue

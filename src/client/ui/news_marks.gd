@@ -57,7 +57,7 @@ const MARKS := {
 	"code": ["new", "2026-12-23"],
 	"bag/lock": ["changed", "2026-12-22"],
 	"bag/manual": ["changed", "2026-12-22"],
-	"bag/sort": ["changed", "2026-12-22"],
+	"bag/order": ["changed", "2026-12-25"],
 	"bag/put": ["new", "2026-12-22"],
 	"bag/mark": ["changed", "2026-12-22"],
 	"mend/whetstone": ["new", "2026-12-22"],
