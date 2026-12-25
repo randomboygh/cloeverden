@@ -136,6 +136,10 @@ const TOP := 12
 ## capped by it (_screen_rate).
 const USUAL_RATES := [30.0, 48.0, 50.0, 60.0, 72.0, 75.0, 90.0, 100.0, 120.0, 144.0, 165.0, 240.0]
 const NEAR_RATE := 0.05
+## A screen is taken to have gone down to fewer frames a second (_rate_fell) by this many times or more, and when this
+## many cases or more ran as fast as it then showed.
+const FELL_BY := 1.25
+const FELL_LEAST := 5
 ## The groups of the report, in its order: key, strip, the line under it ({at}: where the
 ## base was timed).
 const GROUPS := [["base", "Base over the run", "The base timed again every few cases, {at}, by day: the cases are set against the last one before them, so what changes as the run goes on (the device heating up, the world still changing round a place just reached) is not taken for a case's. Δ here is against the first."],
@@ -480,10 +484,7 @@ func _run() -> void:
 		var hour_changed := await _apply(c)
 		var held: String = c.get("hold", c.get("switch", ""))
 		if held != "" and not held in game.character.lights_held():
-			var note := "No %s could be put in the hand: its cases left out." % held
-			if not note in _notes:
-				_notes.append(note)
-			_undo(c)
+			_leave_out(c, "No %s could be put in the hand: its cases left out." % held)
 			continue
 		var left := 0
 		var rebuild: bool = c.get("rebuild", false)
@@ -493,8 +494,7 @@ func _run() -> void:
 			await get_tree().process_frame
 			left = game.chunks.left_to_build()
 			if left < STREAM_LEAST:
-				_notes.append("The world round the player was built already: its building not timed.")
-				_undo(c)
+				_leave_out(c, "The world round the player was built already: its building not timed.")
 				continue
 		else:
 			await _built(place_built_most_ms if _new_place else built_most_ms)
@@ -512,6 +512,10 @@ func _run() -> void:
 			# before the case is timed, not left out of the picture by the world held.
 			await _built(built_most_ms)
 			await _wait(SETTLE_AGAIN_MS)
+		if rebuild and game.chunks.far_drawn().is_empty():
+			# A small picture's reach ends with the chunks built first (a phone's browser, 2026-12-24: «0 of 0»).
+			_leave_out(c, "No chunk is drawn beyond those built first: far chunks built again not timed.")
+			continue
 		var slack = game.chunks.slack
 		var was_on: bool = slack.on
 		if c.get("base_budget", false):
@@ -566,11 +570,11 @@ func _run() -> void:
 			if c.get("autosave", false):
 				game.save.bench_start(SAVE_DIR, c.get("inline", false))
 			r = await _measure(c.get("switch", ""), c.get("tap", false))
+		var budget := " · budget %.1f ms" % (_budgets[0] / 1000.0 / maxi(1, _budgets[1]))
+		r.name = c.name
 		if c.get("autosave", false):
 			var saved: Dictionary = game.save.bench_stop()
 			r.name = "%s (%d saves, the slowest frame of a save's work %.1f ms)" % [c.name, saved.saves, saved.worst]
-		var budget := " · budget %.1f ms" % (_budgets[0] / 1000.0 / maxi(1, _budgets[1]))
-		r.name = c.name
 		if c.get("night_water", false):
 			r.name += _night_water()
 		if walk:
@@ -615,6 +619,13 @@ func _run() -> void:
 			# The shaders as they were built again before the next case settles (the next one changing them too
 			# settles longer itself).
 			await _wait(settle_ms)
+
+
+## Leaves case `c` out, the report saying why (`note`, once for all it is true of).
+func _leave_out(c: Dictionary, note: String) -> void:
+	if not note in _notes:
+		_notes.append(note)
+	_undo(c)
 
 
 ## What lights and glows at the lake at night, for the night's line: the moon's path on the water (how strong), the
@@ -926,10 +937,14 @@ func _apply(c: Dictionary) -> bool:
 
 ## The windows' case set up: the bag grown to one of every thing where the switches allow it (the playtest's
 ## «Бесплатные предметы», Protocol.GIVE_ALL), waited for; the settings made; with `whole` every window built whole each
-## time, as before optimization row 18.
+## time, as before optimization row 18. The light the cases after it hold goes into the bag first: the bag back to its own
+## slots (Workshop.take_back_all) keeps them full, so a torch asked for later found no room and its cases were left out (a
+## phone's browser, 2026-12-24).
 func _windows_ready(whole: bool) -> void:
 	var s = game.settings
 	if _cheats and not s.free_items:
+		if not stay and _give(HELD_LIGHT):
+			await _given(HELD_LIGHT)
 		_window_grew = true
 		s.set_free_items(true)
 		var from := Time.get_ticks_msec()
@@ -966,10 +981,15 @@ func _windows_undone() -> void:
 ## reach the bag's copy).
 func _hold(id: String) -> void:
 	if _give(id):
-		var from := Time.get_ticks_msec()
-		while game.character.count(id) < 1 and Time.get_ticks_msec() - from < GIVEN_MOST_MS and _in_world():
-			await get_tree().process_frame
+		await _given(id)
 	_take(id)
+
+
+## Waits for the `id` asked for (_give) to reach the bag's copy.
+func _given(id: String) -> void:
+	var from := Time.get_ticks_msec()
+	while game.character.count(id) < 1 and Time.get_ticks_msec() - from < GIVEN_MOST_MS and _in_world():
+		await get_tree().process_frame
 
 
 ## Asks the server for one `id` (a recipe's, Protocol.CRAFT_FREE) when the bag has none, «Бесплатные предметы»
@@ -1071,7 +1091,7 @@ func _undo(c: Dictionary) -> void:
 	if c.get("peace", false):
 		game.land.take_start([])
 	if _card != null:
-		_card.close()
+		_card.close(true)
 		_card = null
 	if c.get("pins", false):
 		game.hud.hold_pins(false)
@@ -1394,6 +1414,10 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	if cut:
 		_cut += 1
 	var r := _summed(_rows)
+	var hz := DisplayServer.screen_get_refresh_rate()
+	if hz > 0.0:
+		# The system says the screen's rate now (a browser does not).
+		r.quick = 1000.0 / hz
 	if not marks.is_empty():
 		r.switches = _after(_rows, marks)
 		r.switches.what = "taps" if tap else "switches"
@@ -1480,7 +1504,8 @@ static func _click(cell: Control, down: bool) -> void:
 ## The frames `rows` of a case (see _rows): {fps, all_fps (of every frame), low (the 1 % worst, as a rate), ms,
 ## parts (avg ms of each of PerfPanel's six), work (the game's code by part, avg ms), calls, objects, prims (avg a
 ## frame), draw_cpu, draw_gpu (the drawing timed on the CPU and the GPU, avg ms, 0 where not timed), freezes, freeze_ms, freeze_list ([ms, biggest part, marks] each), freeze_at, frames,
-## uneven (the share of frames off the median by more than a quarter)}. A frame over
+## uneven (the share of frames off the median by more than a quarter), quick (a tenth of the frames were no longer:
+## where frames wait for the screen, its own interval, however dear the case)}. A frame over
 ## freeze_at (FREEZE_MS, or FREEZE_TIMES the usual frame where that is longer) is a freeze, counted apart: the
 ## averages are of the other frames (a freeze of a second would swell the mean of 3 s of frames by ~20 ms,
 ## 2026-12-02), so at least half of them.
@@ -1545,7 +1570,7 @@ static func _summed(rows: Array) -> Dictionary:
 		"calls": counts[0] / n, "objects": counts[1] / n, "prims": counts[2] / n, "draw_cpu": drawn[0] / maxi(drawn[2], 1),
 		"draw_gpu": drawn[1] / maxi(drawn[2], 1), "freezes": freezes.size(),
 		"freeze_ms": freeze_total, "freeze_list": freezes, "freeze_at": freeze_at, "frames": sorted.size(),
-		"uneven": float(uneven) / maxi(sorted.size(), 1)}
+		"uneven": float(uneven) / maxi(sorted.size(), 1), "quick": sorted[sorted.size() / 10] if not sorted.is_empty() else 0.0}
 
 
 ## A frame from the statistics (PerfPanel.on_frame), while a case is timed.
@@ -1620,6 +1645,14 @@ func _make_report() -> void:
 			+ "and the slower cases count%s." % (" (By the GPU below sets them apart)" if _gpu_timed(base) else ""), "accent")
 	if not base.work.is_empty():
 		_add("The game's code at the base, ms a frame: " + _work_line(base), "muted")
+	var fell := _rate_fell()
+	if not fell.is_empty():
+		_against_fallen(fell)
+		_add(("From «%s» on (case %d of %d) none ran faster than %.0f frames a second, the run having begun at %.0f: the "
+			+ "screen went down to %.0f Hz (heat, saving power)%s. A case since is set against %.0f where its base ran "
+			+ "faster, and may cost less than it shows.") % [_results[fell.at].name, fell.at + 1, _results.size(),
+			1000.0 / fell.ms, fell.from, fell.to, ", or each takes %d of its frames" % roundi(fell.from / fell.to)
+			if fmod(fell.from, fell.to) == 0.0 else "", 1000.0 / fell.ms], "accent")
 	if not again.is_empty():
 		var slower: bool = again.fps < base.fps - 3.0
 		_add("Base timed last (%s): %.0f fps (%+.0f), %.1f ms (%+.1f), %d calls (%+d)%s" % [again.name, again.fps,
@@ -1627,8 +1660,8 @@ func _make_report() -> void:
 			": the device slowed down as it ran (heat?), the later cases are slower for it too" if slower else ""],
 			"accent" if slower else "muted")
 	# How much the base itself moves over the run: a case nearer its base than half of it
-	# is within the noise.
-	var bases := _results.filter(_is_base)
+	# is within the noise. One timed since the screen fell waited for it, whatever it cost.
+	var bases := _results.slice(0, fell.get("at", _results.size())).filter(_is_base)
 	var noise := 0.0
 	if bases.size() >= 2:
 		var lo := INF
@@ -1796,10 +1829,47 @@ func _screen_rate() -> float:
 			most = maxf(most, r.fps)
 	if most <= 0.0:
 		return maxf(DisplayServer.screen_get_refresh_rate(), 0.0)
+	return _usual_rate(most)
+
+
+## The usual screen's rate `fps` came near, 0 for none.
+static func _usual_rate(fps: float) -> float:
 	for usual: float in USUAL_RATES:
-		if absf(most - usual) <= usual * NEAR_RATE:
+		if absf(fps - usual) <= usual * NEAR_RATE:
 			return usual
 	return 0.0
+
+
+## The screen gone down to fewer frames a second as the run went, to its end: {at: the first case it slowed (its place in
+## _results), from, to: the rates, ms: the least frame of a case since}; {} where its rate held or nothing says it. A
+## phone does it to keep cool or to save its battery: its browser went from 90 to 60 at case 85 of 165 (2026-12-24), and
+## the water, the river and the campfire timed after it stood among the biggest drops, waiting for the screen. No case
+## since had frames as quick as the first rate's (`quick`: a dear case still has some), and the lightest of them ran at
+## another usual rate.
+func _rate_fell() -> Dictionary:
+	var from := _screen_rate()
+	if from <= 0.0:
+		return {}
+	var at := 0
+	for i in _results.size():
+		var quick: float = _results[i].quick
+		if quick > 0.0 and quick < 1000.0 / from * FELL_BY:
+			at = i + 1
+	var times := _results.slice(at).map(func(r: Dictionary) -> float: return r.ms).filter(func(ms: float) -> bool: return ms > 0.0)
+	if times.size() < FELL_LEAST:
+		return {}
+	times.sort()
+	var to := _usual_rate(1000.0 / times[0])
+	if to <= 0.0 or from < to * FELL_BY or times[FELL_LEAST - 1] > times[0] * (1.0 + NEAR_RATE):
+		return {}
+	return {"at": at, "from": from, "to": to, "ms": times[0]}
+
+
+## Sets the cases since the screen fell (`fell`: _rate_fell) against no more frames than it then showed.
+func _against_fallen(fell: Dictionary) -> void:
+	for r: Dictionary in _results.slice(fell.at):
+		if not r.ref.is_empty() and r.ref.ms < fell.ms:
+			r.ref = r.ref.merged({"ms": fell.ms, "fps": 1000.0 / fell.ms}, true)
 
 
 ## One case's numbers; with `base`, the change from it.

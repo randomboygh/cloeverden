@@ -7,11 +7,12 @@ extends Control
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TeamMarksDraw := preload("res://src/client/ui/team_marks_draw.gd")
 
-## UI pixels a pixel of the mark; how far over the spot it hangs (world units) and how much it
-## bobs (UI pixels) and how fast (a whole bob in seconds); the beam's width and how strong it is.
+## UI pixels a pixel of the mark; how far over the spot it hangs (world units up the picture, at any tilt of the camera) and
+## how much it bobs (UI pixels) and how fast (a whole bob in seconds); the beam's width and how strong it is.
 const PX := 2
 const RISE := 2.2
 const BOB := 2.0
@@ -67,7 +68,7 @@ func _draw() -> void:
 			continue
 		var foot := _local(ground)
 		var bob := sin((now - float(c[4])) / BOB_TIME * TAU) * BOB
-		var top := _local(ground + Vector3(0, RISE, 0)) + Vector2(0, bob)
+		var top := _local(ground + PixelView.up_drawn(RISE)) + Vector2(0, bob)
 		var inside := screen.grow(-INSET).has_point(top)
 		var mid := top
 		if not inside:

@@ -184,7 +184,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   them by name. Its picture is the state's, and the dots at its foot tell how many there are and which it is in, so it is
   not taken for a button that does something. In a state other than `off` it is lit amber; without an `off` (a choice of
   alike ones) it never is. `turned(k)` asks for a state, the owner shows it by `show_state`; `set_off` while there is
-  nothing to turn. The bag's switches (`BagSwitches`).
+  nothing to turn; `back` is the state a tap in the last one turns to, the first unless the owner says another (the bag's
+  sorting, turned off, comes back in the order it had). The bag's switches (`BagSwitches`).
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part

@@ -62,15 +62,16 @@ func framed() -> Array:
 	return _shown if visible else []
 
 
-## Frames `cells` (none hides the frame); `ok` false draws them red. A stroke's bodies
-## (show_boxes) go: the frame takes their place, as when both were the same lines (a
-## stroke let go ends with show_cells([]), user 2026-11-23).
-func show_cells(cells: Array, ok: bool) -> void:
+## Frames `cells` (none hides the frame); `ok` false draws them red, `tops` round their
+## tops though another cell stands on them (the dark slice over a tunnel's wall,
+## Controls.pick_work). A stroke's bodies (show_boxes) go: the frame takes their place, as
+## when both were the same lines (a stroke let go ends with show_cells([]), user 2026-11-23).
+func show_cells(cells: Array, ok: bool, tops := false) -> void:
 	show_boxes([], [])
 	var faces := []
 	for c: Vector3i in cells:
 		var side := _side()
-		faces.append([c, _face(c, side), side])
+		faces.append([c, TOP if tops else _face(c, side), side])
 	if faces == _shown and ok == _ok:
 		return
 	_shown = faces

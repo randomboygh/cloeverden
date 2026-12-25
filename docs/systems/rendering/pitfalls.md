@@ -127,8 +127,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (placed, what lies) stand on the layer `PixelView.LAYER_THINGS`: wherever there is a real
   shadow («Shadow quality» from medium, `PixelView.shadow_on_things`) light with a shadow lights them too, and
   the player's shadow falls on them; their shaders of the shadow pass are assembled by the warm-up at loading
-  (`ShaderWarmup`: a face of `world_mat` on this layer; the copy marked low, `low_mat`, has no face since
-  2026-12-15: it is built ahead only where a boat, a fish trap or the snowdrifts are around, else at its first
+  (`ShaderWarmup`: a face of `world_mat` on this layer; the copy marked low, `low_mat`, has one on the ground's
+  layer for the snowdrifts; on this one it is built ahead only where a boat or a fish trap is around, else at its first
   drawing).
 - What moves on its own (beasts and their carcasses, boats and oars, tumbleweeds, the thing held for placing) stands
   on `PixelView.LAYER_MOVING`, which only the twin lights, as the player's figure (optimization row 24, DRAW-5A): the
@@ -200,12 +200,15 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   first start since the shaders or the driver changed (`StartTimes.shaders_anew`, never in the browser) builds every
   combination ahead, the night's too, and the loading screen says so in place of its tips
   (`MenuLoading._say_anew`): left to the game they were a dozen stops of up to 5 s in its first minutes
-  (2026-12-22). The snowdrifts' kind (their MultiMesh with `low_mat`:
-  in a phone's browser 9 programs for the first combination, 4 more for the rest, 2-3 s of the loading) is left
-  out of the loading while no snow lies or falls (`drifts_held`, `_snowy`), when it would be built for an empty
-  MultiMesh; once snow comes `update` builds it under each combination already built, the drifts' copy alone
-  shown (`_drifts_step`, at the same pace): the first snow costs a few short stops instead of 2-3 s at every
-  loading out of winter (2026-12-15). A new kind of fire or a material that appears
+  (2026-12-22). The snowdrifts are one plain mesh a chunk (`Drifts.mesh_of`), not a
+  MultiMesh: instanced they took programs of their own, 2-3 s of a phone browser's loading, and left out of it till
+  snow came they stopped the game for 4 s at the first snow (2026-12-24). Now `low_mat` on the ground's layer
+  (`ShaderWarmup._add_faces`) is their one program, and it has the text of one the world's ground builds already. A copy
+  here must be drawn as the thing itself is, else its program is another one and the thing's own is built in the game
+  at its first sight: the same layer (a thing the light does not change on `LAYER_UNLIT`), its shadow cast or not, one
+  mesh or instanced (2026-12-25: the world's edge, the reflection in the water and the bees' specks were built so in
+  the browser). The check: the web build in headless Chrome with a wrapper of `linkProgram`, snow and the rare things
+  brought on; nothing is to be built after the loading. A new kind of fire or a material that appears
   later is added there (the HUD is hidden by the menu at that time, so the interface's elements are on the
   world's canvas; the shaders of its windows, `WINDOWS`, on a dot of it each, in a frame of the loading of their own:
   a knowledge card's stopped a phone's browser for 0.45 s as the book first opened, 2026-12-23). Without the menu (`skip_setup`) the world is drawn during loading, and the warm-up is
@@ -223,11 +226,14 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   what is over once a run, after the warm-up, by a task beside the game, never what was written within a day (two
   versions played by turns). On a PC those are the files not in `shader_names.txt`. Where the names are not known (the
   APK, a PC that draws through ANGLE) all of them go, only at the first start since the shaders changed and past
-  `CODE_MOST` (16 MB) or `PROGRAMS_MOST` (100 MB, the pipelines' limit too: far above what one version builds, else
-  every update would cost two long starts); the next start then builds them anew and says so
+  `MOST` (100 MB, the pipelines' limit too: far above what one version builds, 7 MB of the APK's shaders and as much of
+  pipelines, else every update costs two long starts, as 16 MB did a Huawei whose three versions of one day took 35 MB,
+  2026-12-24); the next start then builds them anew and says so
   (`StartTimes.forget_shaders`). Erasing `user://vulkan` in a run is safe: the engine, which would write the old
   pipelines again, finds no folder and writes nothing, and makes it as it next starts; so the shaders' own folders are
-  left in place, only their files go. The report tells how much there is and what went («Analytics» → «System»,
+  left in place, only their files go. The engine writes the pipelines at a clean exit or once they grew by
+  `rendering_device/pipeline_cache/save_chunk_size_mb` (0.5 MB in `project.godot`, 3 by default): a phone's system ends
+  the game in the background with no exit, and what a start built after the last write would be built again. The report tells how much there is and what went («Analytics» → «System»,
   «Disk»).
 - The unlit (unshaded: particles, the cursor, the fishing line, tracks, rays, captions) without a shadow of
   its own is moved by `PixelView.unlit` to the layer `LAYER_UNLIT` as soon as it enters the tree
