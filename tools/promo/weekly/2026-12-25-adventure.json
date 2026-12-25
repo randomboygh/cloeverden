@@ -1,0 +1,16 @@
+{
+  "about": "Themed video «Crafts and adventure» of 2026-12-25: novelties of #1635-#1744 about crafts, finds and the way back after a death (tools/promo/README.md, The weekly video). Shots in 2026-12-25-adventure.gd, the interface laid out as on a phone.",
+  "fps": 24,
+  "week": ["2026-12-18", "2026-12-25"],
+  "caption_y": 0.2,
+  "scenes": [
+    {"shot": "ad-duel", "seconds": 7.5, "kind": "new", "title": "Duel your friends", "caption_y": 0.235, "prs": [1635]},
+    {"shot": "ad-ores", "seconds": 7.5, "kind": "improved", "title": "Each ore, its own look", "prs": [1732]},
+    {"shot": "ad-furnace", "seconds": 7.5, "kind": "new", "title": "Furnaces run themselves", "caption_y": 0.385, "caption_to": 5.0, "prs": [1736]},
+    {"shot": "ad-card", "seconds": 7.5, "kind": "new", "title": "Merge cards into gold", "caption_y": 0.125, "caption_to": 3.8, "prs": [1711, 1735]},
+    {"shot": "ad-pins", "seconds": 5.5, "kind": "new", "title": "See what chests hold", "prs": [1731]},
+    {"shot": "ad-sparks", "seconds": 9.0, "kind": "new", "title": "Died? Follow the sparks", "prs": [1744]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-25-adventure.score.yaml"},
+  "end": {"seconds": 4.0, "subtitle": "Crafts and adventure", "line": "What's new: Dec 18 - 25"}
+}

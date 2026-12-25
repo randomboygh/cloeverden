@@ -30,7 +30,7 @@ over).
 
 `src/p3d_ball.py` (the oak's crown: one bumpy body, its leaf clumps, the dark core), `src/p3d_spruce.py` (the spruce:
 one frond drawing laid along every branch of the tiers), `src/p3d_tubes.py` (the trunk, the limbs and the roots as
-tubes with the bark round them), `src/p3d_conifers.py` (the fir and the larch in tiers as the spruce, the pine with
+tubes with the bark round them; the birch's pale bark with dark dashes of its own, `birch_wrap`, `PALE` of `export_p3d.py`), `src/p3d_conifers.py` (the fir and the larch in tiers as the spruce, the pine with
 tufts of the same frond at its twigs' ends, variant Б «пышнее») and `src/p3d_broadleaf.py` (the broadleaf species from
 the linden to the mangrove: the oak's rule on each one's own crown body with its leaf style's clumps; the dead tree's
 wood alone, its twigs outlined) are the mockups the user approved in the threads «Сделать деревья псевдотрёхмерными»,

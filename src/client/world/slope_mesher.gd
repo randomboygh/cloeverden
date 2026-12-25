@@ -15,11 +15,20 @@ static func patch(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: 
 	for k in 4:
 		var o: Vector2i = CORNER_DIRS[k]
 		var d := (k + 2) & 3
-		var diag := i + o.x + o.y * dz
-		far[2 * k] = WorldData.far_corner(_patch_far(c, sh, i + o.x, dy, k ^ 1, k, h[k]),
-			_patch_far(c, sh, diag, dy, d, 3 - k, h[k]), h[k])
-		far[2 * k + 1] = WorldData.far_corner(_patch_far(c, sh, i + o.y * dz, dy, 3 - k, k, h[k]),
-			_patch_far(c, sh, diag, dy, d, k ^ 1, h[k]), h[k])
+		var hv := h[k]
+		# The tops beside along x, along z and across the corner that meet it.
+		var by_x := _meeting(c, sh, i + o.x, dy, k ^ 1, hv)
+		var by_z := _meeting(c, sh, i + o.y * dz, dy, 3 - k, hv)
+		var across := _meeting(c, sh, i + o.x + o.y * dz, dy, d, hv)
+		var ax := WorldData.NO_CORNER
+		var az := WorldData.NO_CORNER
+		if across != NO_TOP:
+			ax = corner_height(sh, i + o.x + o.y * dz + across * dy, dy, 3 - k) + across
+			az = corner_height(sh, i + o.x + o.y * dz + across * dy, dy, k ^ 1) + across
+		far[2 * k] = WorldData.far_corner(WorldData.NO_CORNER if by_x == NO_TOP else corner_height(sh, i + o.x + by_x * dy, dy, k) + by_x,
+			ax, hv)
+		far[2 * k + 1] = WorldData.far_corner(WorldData.NO_CORNER if by_z == NO_TOP else corner_height(sh, i + o.y * dz + by_z * dy, dy, k) + by_z,
+			az, hv)
 	return WorldData.make_patch(h, far)
 
 
@@ -59,20 +68,32 @@ static func _corner_heights(sh: PackedByteArray, i: int, dy: int) -> PackedInt32
 	return h
 
 
-## Height of corner `far` of the top in the padded column of cell `j` (same level)
-## whose corner `near` meets one at `hv` (see WorldData._patch_far: the levels tried
-## are a level above, at and below the corner).
-static func _patch_far(c: PackedByteArray, sh: PackedByteArray, j: int, dy: int, near: int, far: int, hv: int) -> int:
-	for dl: int in [hv + 1, hv, hv - 1]:
+## No top beside meets the corner (_meeting).
+const NO_TOP := 99
+
+
+## The top of the padded column of cell `j` (same level) whose corner `near` meets one at `hv`, as levels over `j`
+## (see WorldData._patch_far: the levels tried are a level above, at and below the corner); NO_TOP where none does.
+static func _meeting(c: PackedByteArray, sh: PackedByteArray, j: int, dy: int, near: int, hv: int) -> int:
+	var bit := 1 << near
+	for down in 3:
+		# That corner of a top lies at -1, 0 or 1 over its level (corner_height): the top at hv + 1, hv or hv - 1.
+		var dl := hv + 1 - down
 		var l := j + dl * dy
 		if l - dy < 0 or l + dy >= c.size():
 			continue
 		var up := c[l + dy]
+		if up != AIR and up != WATER and up != LEAVES:
+			continue
 		var m := c[l]
-		if (up == AIR or up == WATER or up == LEAVES) and m != AIR and m != WATER and m != LEAVES and m != Mat.LOG:
-			if corner_height(sh, l, dy, near) + dl == hv:
-				return corner_height(sh, l, dy, far) + dl
-	return WorldData.NO_CORNER
+		if m == AIR or m == WATER or m == LEAVES or m == Mat.LOG:
+			continue
+		if down == 2:
+			if sh[l] & bit == 0:
+				return dl
+		elif sh[l] & bit != 0 and (sh[l - dy] & bit != 0) == (down == 0):
+			return dl
+	return NO_TOP
 
 
 ## Height of corner k of the top of padded ground cell `i` (see _corner_heights).
@@ -258,10 +279,11 @@ static func _make_surface(p: PackedFloat32Array, hs: PackedFloat32Array, ns: Pac
 ## the surfaces themselves, made once at the origin by their shape and copied (`grids` &"surfaces",
 ## [patch, cuts, on a bed] -> Surface; row 11, WORLD-5C): a cut surface costs some 30
 ## triangles clipped one by one; the material, what lies round it and its contact shadow are set on the copy.
-## `edges` and `shade`: the contact shadow of the walls that rise beside the top (ChunkMesher._slope_shade).
+## `edges` and `shade`: the contact shadow of the walls that rise beside the top (ChunkMesher._slope_shade), `corners` its
+## OWN_CORNERS. Returns the patch.
 static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
 		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int,
-		trunks := 0, grids := {}, edges := 0, shade := 0) -> void:
+		trunks := 0, grids := {}, edges := 0, shade := 0, corners := 0) -> PackedFloat32Array:
 	var p := patch(c, sh, i, dy, side_offsets[4])
 	var steps := _patch_steps(p, cuts)
 	var known: Variant = grids.get(steps)
@@ -285,7 +307,7 @@ static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 		surface = _make_surface(p, hs, grid[1], steps, cuts, bed >= 0)
 		made[key] = surface
 	var start := buf.uv2s.size()
-	buf.append_as(base, surface.mesh, Vector2(pack(m * 3, edges, SLOPE), around), shaded(white, shade))
+	buf.append_as(base, surface.mesh, Vector2(pack(m * 3, edges, SLOPE | corners), around), shaded(white, shade))
 	if not surface.walls.is_empty():
 		var wall := Vector2(pack(m * 3 + 1, 0, SLOPE), float(NO_TILES))
 		for k in surface.walls:
@@ -307,6 +329,7 @@ static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 					Vector2(pack(m * 3 + 2, 0, 0), float(NO_TILES)))
 			continue
 		_patch_side(buf, faces, c, sh, i, dy, side_offsets[d], d, base, m, hs, steps, own, cuts)
+	return p
 
 
 ## The material of the bed that the level part of an outer corner on the diagonal

@@ -66,11 +66,6 @@ class Frame:
 	var place := Place.new()
 
 
-	## All the pieces on it.
-	func lit() -> Array[Rect2]:
-		return across + upright
-
-
 	func edge(on_side: bool) -> Vector2:
 		return side if on_side else top
 
@@ -328,13 +323,13 @@ static func _put() -> void:
 static func _put_across(l: Line) -> void:
 	var streak := clampf(roundf(l.long * LONG), LONG_LEAST, LONG_MOST)
 	var run := streak + GAP + TAIL
-	var at := roundf((l.long - run) * UiLight.place) if run <= l.long else NOWHERE
+	var at := UiLight.whole((l.long - run) * UiLight.place) if run <= l.long else NOWHERE
 	if at == l.at:
 		return
 	l.at = at
-	# Mirrored when the light is on the right: the tail points away from it.
-	var bits := [] if at == NOWHERE else [Vector2(at, TAIL), Vector2(at + TAIL + GAP, streak)] if _right \
-		else [Vector2(at, streak), Vector2(at + streak + GAP, TAIL)]
+	# The tail points away from the light: it comes first when the light is on the right.
+	var first := UiLight.whole(lerpf(streak, TAIL, UiLight.turned()))
+	var bits := [] if at == NOWHERE else [Vector2(at, first), Vector2(at + first + GAP, streak + TAIL - first)]
 	var tip := at + run - 1.0 if _right else at
 	var passed := 0.0
 	for i in l.frames.size():
@@ -353,7 +348,7 @@ static func _put_across(l: Line) -> void:
 
 static func _put_upright(l: Line, far: bool) -> void:
 	var tall := clampf(roundf(l.long * TALL), TALL_LEAST, TALL_MOST)
-	var at := roundf((l.long - tall) * (1.0 - UiLight.rise)) if far and tall <= l.long else NOWHERE
+	var at := UiLight.whole((l.long - tall) * (1.0 - UiLight.rise)) if far and tall <= l.long else NOWHERE
 	if at == l.at:
 		return
 	l.at = at

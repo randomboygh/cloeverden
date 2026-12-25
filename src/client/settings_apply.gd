@@ -327,18 +327,6 @@ func set_value(key: String, v: Variant) -> void:
 	save()
 
 
-## «Упрощённый режим» (the settings' «Автоматические действия»): every switch of a thing the game does by
-## itself for the player, on or off at once: the right tool into the hand (AutoTool), resowing a bed reaped,
-## eating and drinking from the bag (QuickNeeds), a tap beyond the reach walked to (TapWalk), the parts a
-## thing lacks queued before it (craft), the door's ghost in a room drawn
-## and what a blueprint lacks made (build mode).
-const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "work_lock", "craft_parts", "build_room_door",
-	"build_make_lacking"]
-## The pickup's modes the simple mode sets (ActionsGather.PICKUP_ALL and PICKUP_NONE).
-const SIMPLE_PICKUP_ON := 0
-const SIMPLE_PICKUP_OFF := 3
-
-
 ## The simple mode as the settings stand: 1 every automation on (the pickup takes everything), 0 every one
 ## off (the pickup takes nothing), -1 some on and some off.
 func simple_mode() -> int:
@@ -357,6 +345,19 @@ func set_simple_mode(on: bool) -> void:
 	for k: String in AUTOMATIONS:
 		values[k] = on
 	values.pickup = SIMPLE_PICKUP_ON if on else SIMPLE_PICKUP_OFF
+	apply()
+	save()
+
+
+## Whether every one of WORKS is on.
+func works_on() -> bool:
+	return WORKS.all(func(k: String) -> bool: return bool(values[k]))
+
+
+## Turns every one of WORKS on or off, applied and saved once.
+func set_works(on: bool) -> void:
+	for k: String in WORKS:
+		values[k] = on
 	apply()
 	save()
 
