@@ -1118,7 +1118,8 @@ func covers(screen_pos: Vector2) -> bool:
 			return true
 	if book_hint != null and book_hint.takes_tap() and book_hint.get_global_rect().grow(room).has_point(screen_pos):
 		return true
-	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room)
+	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room) \
+		or bag != null and bag.wear.covers(screen_pos, room)
 
 
 ## Whether the mouse pointer is over some control other than the hotbar (a window, a

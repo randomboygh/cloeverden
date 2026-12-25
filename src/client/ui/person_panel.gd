@@ -281,7 +281,12 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 
 ## The figure's right hand (the benchmark's taps, Benchmark._click), null before it is built.
 func hand_cell() -> Control:
-	return _cells.get("hand1")
+	return cell("hand1")
+
+
+## The cell of slot `k` (of TITLES), null before it is built.
+func cell(k: String) -> Control:
+	return _cells.get(k)
 
 
 ## Lays the figure out for slots `side` UI pixels large.

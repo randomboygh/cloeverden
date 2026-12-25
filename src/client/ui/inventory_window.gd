@@ -49,6 +49,7 @@ const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
+const WearList := preload("res://src/client/ui/wear_list.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
@@ -156,6 +157,8 @@ var _bag_page: VBoxContainer
 ## The tab «Персонаж», in a list that scrolls only where the window is short of room for
 ## it (a short screen on its side, a large interface), and the drag that scrolls it.
 var person: PersonPanel
+## The lists the body's slots there open when held (WearList); the hands' is the HUD's (HandTools).
+var wear: WearList
 var _person_scroll: ScrollContainer
 var _person_drag: DragScroll
 ## The panel at the bottom (the chosen stack or slot of the figure), under the bag and
@@ -328,10 +331,32 @@ func _ready() -> void:
 	head.add_child(shut)
 	_build_bag()
 	_build_details()
+	_build_wear()
 	game.character.state_changed.connect(_refresh_later)
 	game.placed.lit_changed.connect(_on_fire)
 	game.placed.fuel_changed.connect(_on_fire)
 	show_tab("bag")
+
+
+## The lists of the figure's slots (WearList), in the HUD over the window.
+func _build_wear() -> void:
+	wear = WearList.new(game)
+	wear.titles = PersonPanel.TITLES
+	wear.right = PersonPanel.RIGHT.map(person.cell)
+	add_child(wear)
+	for k: String in PersonPanel.TITLES:
+		# Before the list is put by the cell: the panel at the bottom may take other room with the slot chosen.
+		person.cell(k).held.connect(_on_person_held.bind(k))
+		if not k.begins_with("hand"):
+			wear.attach(person.cell(k), k)
+
+
+## Slot `k` of the figure held: it is chosen, as by a tap, and its list opens (WearList, HandTools).
+func _on_person_held(k: String) -> void:
+	let_go()
+	_worn = k
+	_wear_from = -1
+	refresh()
 
 
 ## The head: the tabs joined, what can be done with the chest shown; the station's and
@@ -698,6 +723,10 @@ func _tap_person(k: String) -> void:
 func _tap_person_now(k: String) -> void:
 	# A touch that scrolled the tab picks nothing.
 	if not _person_drag.take_tap():
+		return
+	# With the slot's list open, a tap on it only closes that (a hand's: Hud.tap_hand).
+	if wear.is_open():
+		wear.close()
 		return
 	var inv = game.character.inventory
 	var chosen: int = _at if taken_from == inv and taken_from.slots[_at] != null and Items.wear_on(taken_from.slots[_at][0]) == k else -1

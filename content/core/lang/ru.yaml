@@ -4803,6 +4803,7 @@
 
 # src/shared/content/items.gd
 "[tools]": "Инструменты"
+"[weapons]": "Оружие"
 "[stations]": "Станки"
 "[food]": "Еда"
 "[healing]": "Лечение"
