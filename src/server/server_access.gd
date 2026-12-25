@@ -26,7 +26,7 @@ func take_access(d: Dictionary) -> bool:
 		for name in d.listed_keys:
 			old = old or not str(d.listed_keys[name]).begins_with(KEPT)
 			access.listed_keys[name] = _kept_once(str(d.listed_keys[name]))
-	for k in ["banned_names", "listed"]:
+	for k in ["banned_names", "listed", "retired"]:
 		if d.get(k) is Array:
 			access[k] = d[k]
 	access.listed_only = d.get("listed_only") == true

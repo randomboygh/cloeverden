@@ -416,7 +416,7 @@ func _place_labels() -> void:
 		_place_label(one, (game.view.screen_of(one.head) - t.origin) / t.get_scale(), now, passed)
 	# The player's own, over their head where a name would stand.
 	if not _own.is_empty() and _own.line.visible and game.player != null:
-		var head: Vector3 = game.player.position + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
+		var head: Vector3 = game.player.position + PixelView.up_drawn(Body.HEIGHT * CELL + NAME_OVER)
 		var at: Vector2 = (game.view.screen_of(head) - t.origin) / t.get_scale()
 		_place_line(_own, at.x, floorf(at.y), now)
 
@@ -658,7 +658,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	elif dir.length() < 0.1:
 		f.facing = SpriteSheet.direction_of(Vector2(e[3]))
 	f.animate(dir.limit_length(1.0), dir.length(), delta)
-	var head := Body.HEIGHT * CELL + NAME_OVER
+	var head := PixelView.height_drawn(Body.HEIGHT * CELL + NAME_OVER)
 	# The name, a line higher over the time away.
 	var lines := 2 if one.time.visible else 1
 	f.name_top = head + PixelView.height_drawn(float(NAME_SIZE * lines) / PixelView.PIXELS_PER_UNIT) if one.known else 0.0

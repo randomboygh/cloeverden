@@ -509,6 +509,51 @@ func ice_top(x: int, y: int, z: int) -> float:
 	return 1.0 if get_cell(x, y + 1, z) == Mat.WATER else water_top(y)
 
 
+## The height (cells) of the surface of the water whose top cell is `c`: where it is drawn under open air, the top of
+## the cell under a ceiling.
+func water_surface(c: Vector3i) -> float:
+	return c.y + (water_top(c.y) if get_cell(c.x, c.y + 1, c.z) == Mat.AIR else 1.0)
+
+
+## The top cell of the water over the ground of cell (x, y, z), for feet that stand in that cell itself, on its sloping
+## top or on a built ramp or slab: of the water it is the bed of, else of the water beside it that is drawn on over the
+## slope of a shore (WaterMesher.shore, on its level; deep_shore, a level lower). Its y is -1 for none. The slope may
+## rise out of that water: whoever asks compares its height with water_surface. Ice beside a shore's slope is none: it
+## holds nobody up there.
+func water_over(x: int, y: int, z: int) -> Vector3i:
+	var none := Vector3i(x, -1, z)
+	if not _ground(x, y, z):
+		return none
+	refresh_shapes()
+	if shape_now(x, y, z) & 15 != 0 and _ground(x, y + 1, z):
+		# The covered cell a slope goes on down into (_update_deep): the slope is the cell over it.
+		y += 1
+	if get_cell(x, y + 1, z) == Mat.WATER:
+		var c := Vector3i(x, y + 1, z)
+		while get_cell(x, c.y + 1, z) == Mat.WATER:
+			c.y += 1
+		return c
+	if shape_now(x, y, z) & 15 == 0 or frozen_at(x, z):
+		return none
+	var deep := shape_now(x, y - 1, z) & 15 != 0
+	var out := none
+	for o: Vector2i in AROUND:
+		var n := Vector3i(x + o.x, y, z + o.y)
+		var m := get_cell(n.x, y, n.z)
+		if m == Mat.AIR and deep and get_cell(n.x, y - 1, n.z) == Mat.WATER:
+			n.y = y - 1
+		elif m == Mat.AIR or m == Mat.LEAVES:
+			# Open to lower ground on that side: the water beside is not drawn over the slope.
+			return none
+		elif m != Mat.WATER or get_cell(n.x, y + 1, n.z) != Mat.AIR:
+			continue
+		if out.y >= 0 and out.y != n.y:
+			return none
+		if not frozen_at(n.x, n.z):
+			out = n
+	return out
+
+
 func _cell_blocks(x: int, y: int, z: int) -> bool:
 	var m := get_cell(x, y, z)
 	if m == Mat.WATER:

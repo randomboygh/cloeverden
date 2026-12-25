@@ -1,5 +1,5 @@
 extends "res://tests/unit/test_case.gd"
-## The hands and water: holding water, drinking, the sea's water, bushes by water, the rain
+## The hands and water: holding water, drinking, digging under it, the sea's water, bushes by water, the rain
 ## catcher and the well; frozen water, melted and eaten snow; water poured into a drip barrel; fireflies caught into a jar; gold washed out of a river with a pan.
 
 
@@ -7,6 +7,7 @@ func run() -> void:
 	_test_water_holds()
 	_test_dug_water_kind()
 	_test_drinking()
+	_test_under_the_water()
 	_test_sea_water()
 	_test_frozen_water()
 	_test_bush_by_water()
@@ -131,6 +132,97 @@ func _test_drinking() -> void:
 	_check(who.vitals.water == 30.0 + WorldActions.DRINK, "an axe in hand drinks at the water in front")
 	who.vitals.water = Vitals.MAX
 	_check(actions.front_kind(who) != "drink", "an axe in hand and no thirst: no drink")
+
+
+## Under a lake the hands dig, thirsty or not: every cell below it counted as water, so a tap over the head in a tunnel
+## drank and never dug up (the user's report 2026-12-23), and so did the action button. A dry tunnel, its last layer under
+## the bed, one flooded to its ceiling, one beside the lake; the lake is drunk from the bank as before, by a tap on its bed,
+## and a pool in the tunnel's floor is, whatever water lies over it.
+func _test_under_the_water() -> void:
+	# A lake two deep, one by its bank; the land south of it a hill from x 16 on.
+	var lake := func() -> WorldData:
+		var w := WorldData.new(40, Vector2i(24, 32))
+		for z in 32:
+			for x in 24:
+				w.set_cell(x, 0, z, Mat.STONE)
+				for y in range(1, 13 if z >= 16 and x >= 16 else 10):
+					w.set_cell(x, y, z, Mat.WATER if z < 16 and (y == 9 or y == 8 and z < 14) else Mat.DIRT)
+		return w
+	# Opens (or fills with `what`) a tunnel two cells high along z from `z0` to `z1` in column `x`, its floor under level `feet`.
+	var tunnel := func(w: WorldData, x: int, feet: int, z0: int, z1: int, what: int) -> void:
+		for z in range(z0, z1 + 1):
+			w.set_cell(x, feet, z, what)
+			w.set_cell(x, feet + 1, z, what)
+	var rules := {"season": 1, "day": 0}
+	var stand := func(w: WorldData, at: Vector3, held: String) -> Survivor:
+		var one := Survivor.new()
+		one.world = w
+		one.at = at * WorldData.CELL
+		one.vitals.water = 30.0
+		if held != "":
+			one.give(held, 1)
+		one.hands = [held, ""]
+		return one
+	for held: String in ["tools:wooden_shovel", ""]:
+		var by := "a shovel" if held != "" else "bare hands"
+		# Three cells of ground under the bed.
+		var w: WorldData = lake.call()
+		tunnel.call(w, 10, 3, 9, 11, Mat.AIR)
+		var actions := WorldActions.new(w, rules, Rules.new())
+		var who: Survivor = stand.call(w, Vector3(10.5, 3.0, 9.5), held)
+		_check(actions.front_kind(who) != "drink", "%s in a tunnel under a lake: the button does not drink through its roof, thirsty: %s" % [by, actions.front_kind(who)])
+		for spec: Array in [[Vector3i(10, 4, 8), Vector3i.UP], [Vector3i(9, 4, 9), Vector3i.RIGHT], [Vector3i(10, 5, 9), Vector3i.DOWN]]:
+			actions.dig_at(who, spec[0], spec[1])
+			_check(w.get_cell(spec[0].x, spec[0].y, spec[0].z) == Mat.AIR and who.vitals.water == 30.0,
+				"%s in a tunnel under a lake: a tap on %s digs it" % [by, spec[0]])
+		# One cell under the bed: the lake is right over what is tapped, and pours in.
+		w = lake.call()
+		tunnel.call(w, 10, 5, 9, 11, Mat.AIR)
+		actions = WorldActions.new(w, rules, Rules.new())
+		who = stand.call(w, Vector3(10.5, 5.0, 9.5), held)
+		actions.dig_at(who, Vector3i(10, 7, 9), Vector3i.UP)
+		_check(w.get_cell(10, 7, 9) == Mat.WATER and w.get_cell(10, 5, 10) == Mat.WATER and who.vitals.water == 30.0,
+			"%s: the bed over the head is dug, and the tunnel floods" % by)
+		# Flooded to its ceiling: the water of the passage lies before every face.
+		w = lake.call()
+		tunnel.call(w, 10, 3, 9, 11, Mat.WATER)
+		actions = WorldActions.new(w, rules, Rules.new())
+		who = stand.call(w, Vector3(10.5, 3.0, 9.5), held)
+		actions.dig_at(who, Vector3i(10, 4, 8), Vector3i(0, 0, 1))
+		_check(w.get_cell(10, 4, 8) != Mat.DIRT and who.vitals.water == 30.0, "%s in a passage flooded to its ceiling: a tap digs" % by)
+		w.water_frozen = true
+		_check(not actions.ice_tapped(who, Vector3i(9, 4, 9), Vector3i.RIGHT), "%s there under a frozen lake: no word of ice" % by)
+		# In a shaft open to the lake its water is met again, but not off a ceiling.
+		w.water_frozen = false
+		tunnel.call(w, 10, 4, 9, 9, Mat.WATER)
+		for y in range(5, 8):
+			w.set_cell(10, y, 9, Mat.WATER)
+		_check(actions.water_tapped(who, Vector3i(9, 4, 9), Vector3i.RIGHT).is_finite()
+			and not actions.water_tapped(who, Vector3i(10, 5, 10), Vector3i.DOWN).is_finite(), "%s in a shaft open to the lake: its wall drinks, a ceiling does not" % by)
+	# Beside the lake, in the hill: rock between, the water no lower than the head.
+	var w: WorldData = lake.call()
+	tunnel.call(w, 18, 8, 17, 19, Mat.AIR)
+	var actions := WorldActions.new(w, rules, Rules.new())
+	var who: Survivor = stand.call(w, Vector3(18.5, 8.0, 17.5), "tools:wooden_shovel")
+	_check(actions.front_kind(who) == "dig", "in a tunnel beside the lake the button digs, thirsty: %s" % actions.front_kind(who))
+	# On the bank: the bed tapped through the water drinks, a plank over the water is worked.
+	who = stand.call(w, Vector3(10.5, 10.0, 16.5), "tools:stone_axe")
+	_check(actions.front_kind(who) == "drink", "on the bank the button drinks")
+	var planks := Mat.index("materials:planks")
+	w.set_cell(11, 10, 15, planks)
+	actions.dig_at(who, Vector3i(11, 10, 15), Vector3i.UP)
+	_check(w.get_cell(11, 10, 15) == Mat.AIR and who.vitals.water == 30.0, "a tap on a plank over the water takes the plank")
+	actions.dig_at(who, Vector3i(10, 8, 15), Vector3i.UP)
+	_check(who.vitals.water > 30.0 and w.get_cell(10, 8, 15) == Mat.DIRT, "a tap on the water drinks, a tool in hand")
+	# A pool in the floor of a tunnel under the lake.
+	w = lake.call()
+	tunnel.call(w, 10, 3, 7, 11, Mat.AIR)
+	w.set_cell(10, 2, 8, Mat.WATER)
+	actions = WorldActions.new(w, rules, Rules.new())
+	who = stand.call(w, Vector3(10.5, 3.0, 9.5), "")
+	_check(w.open_water(10, 8, 3) == 2 and actions.front_kind(who) == "drink", "the button drinks from the pool, not told of the lake over it")
+	actions.dig_at(who, Vector3i(10, 1, 8), Vector3i.UP)
+	_check(who.vitals.water > 30.0, "so does a tap")
 
 
 ## Once all the water is ice it is not drunk or filled at, in front or by a tap, only
@@ -469,6 +561,13 @@ func _test_gold_pan() -> void:
 	var grains: int = who.inventory.count("tools:gold_grain")
 	_check(grains == int(pan.pan_spot) and who.inventory.count("resources:flint") > 0 and who.inventory.count("resources:clay") > 0,
 		"washes find flint and clay now and then, and the stretch's grains of gold for the day: %d grains" % grains)
+	# A tap on the river's bed, seen through its water, washes there too, thirsty or not; it drank (2026-12-25).
+	who.vitals.energy = Vitals.MAX
+	who.vitals.stamina = Vitals.MAX
+	who.vitals.water = 30.0
+	_check(actions.dig_at(who, Vector3i(10, 0, 11), Vector3i.UP).get("wash", false) and who.vitals.water <= 30.0,
+		"a pan tapped on a river's water washes and does not drink")
+	_check(actions.pan_tapped(who, Vector3i(10, 1, 13), Vector3i.UP) == null, "on the bank the pan meets no water")
 	clock.day += 1
 	wash.call(400)
 	_check(who.inventory.count("tools:gold_grain") == grains + int(pan.pan_spot), "the next day the stretch gives its grains again")

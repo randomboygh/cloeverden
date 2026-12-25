@@ -100,7 +100,10 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   stays in its place, dim (the window of a trade, 2026-12-25; save_test `_trade_stands_still`). A wrapped text
   no container has laid out yet asks for a letter a line, so before a window is drawn smaller for want of room its
   containers are laid out at once and it is measured again (`_sort_now`), its `layout` too: a list given what the screen
-  leaves under such a text got nothing (the report's window, 2026-12-22).
+  leaves under such a text got nothing (the report's window, 2026-12-22). The same is done for each layout but the first
+  of a fit: halves that go side by side have their texts measured at the width they had one over the other. A window
+  that went on fitting itself so within one frame filled the engine's queue of calls and took the game down (the code's
+  window on a PC, 2026-12-23): past `REFITS` in a frame it is left as it stands, with a line in the journal.
   A window that `fills` (set before `build`) is as large as the screen but the margins, upright too: the whole map, whose
   frame is `UiStyle.solid_panel`, as the whole interface is under it.
   A window stands in the middle of the screen, or at its top where it is taller (`place(screen, s)`); the death screen
@@ -184,7 +187,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   them by name. Its picture is the state's, and the dots at its foot tell how many there are and which it is in, so it is
   not taken for a button that does something. In a state other than `off` it is lit amber; without an `off` (a choice of
   alike ones) it never is. `turned(k)` asks for a state, the owner shows it by `show_state`; `set_off` while there is
-  nothing to turn. The bag's switches (`BagSwitches`).
+  nothing to turn; `back` is the state a tap in the last one turns to, the first unless the owner says another (the bag's
+  sorting, turned off, comes back in the order it had). The bag's switches (`BagSwitches`).
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
@@ -205,7 +209,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   it begins one) or a column of `action` buttons, all `Kit.BUTTON_H` tall; `timed(seconds, share)` draws a line of time left
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel) and the
-  game's own offer among them (`AskList.offer`: the report of a long freeze), the card
+  game's own offers among them (`AskList.offer`: the report of a long freeze, the character's code), the card
   of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`), of one's own sack (`SackCard`, which writes its paler line
   anew, `sub()`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the

@@ -47,6 +47,8 @@ const WAKE_STEP := 5.5 * PX
 const WAKE_PIECES := 8
 const WAKE_GAP := 2.2
 const LOOK := 0.1
+## A fish this near a hull (world units, Boats.covers) leaves none: it would lie over the floor of the boat.
+const WAKE_CLEAR := 0.4
 ## Seconds after a fish's fright before another one of its makes a DIP.
 const FRIGHT_GAP := 3.0
 
@@ -236,9 +238,11 @@ func _fish_by_the_surface() -> void:
 	if creatures == null or creatures.wildlife == null or game.view == null:
 		return
 	var view: Vector2 = game.view.cam_target
+	var hulls: Array = game.boats.keels() if game.boats != null else []
 	for a in creatures.wildlife.animals:
 		var deep: float = creatures.depth_of(a)
-		if deep <= 0.0 or deep > WAKE_DEEP or a.hop > 0.0 or not a.moving or PixelView.screen_plane(a.pos).distance_to(view) > WAKE_REACH:
+		if deep <= 0.0 or deep > WAKE_DEEP or a.hop > 0.0 or not a.moving or PixelView.screen_plane(a.pos).distance_to(view) > WAKE_REACH \
+				or not hulls.is_empty() and game.boats.covers(hulls, a.pos, WAKE_CLEAR):
 			_wakes.erase(a)
 		elif a.state == "flee":
 			_wakes.erase(a)

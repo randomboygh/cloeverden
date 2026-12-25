@@ -3644,8 +3644,10 @@ const SHOTS := {
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0},
 	"ui-main-menu-worlds-dev": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true},
-	# The demo world picked, the last row: its island round its start.
-	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": -1},
+	# The demo world picked, the last row in the developer mode: its island round its start.
+	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true, "world_pick": -1},
+	# No world saved yet.
+	"ui-main-menu-worlds-none": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "no_worlds": true},
 	# The pages «Одиночная игра» and «Мультиплеер» («Создать сервер» tapped on a phone),
 	# and «Присоединиться» over a few servers made up for it, then saying why joining failed.
 	# Opened from the pause over a running world: «Продолжить» first.
@@ -3661,6 +3663,9 @@ const SHOTS := {
 		{"url": "ws://192.168.1.71:7780", "title": "Старый мир", "online": 1, "most": 8, "password": false, "same": false,
 			"pvp": "", "newcomer": 0}]},
 	"ui-main-menu-join-character": {"time": 0.42, "season": 1, "touch": true, "main_menu": "join", "join_tab": 0},
+	# «Код персонажа» as it opens, and with the code shown, that of another device typed in and one played here before.
+	"ui-main-menu-code": {"time": 0.42, "season": 1, "touch": true, "main_menu": "code"},
+	"ui-main-menu-code-shown": {"time": 0.42, "season": 1, "touch": true, "main_menu": "code", "code_shown": true},
 	# The card of a server at the first entry, where all is allowed and nobody is safe, and with a new message only.
 	"server-card": {"time": 0.42, "season": 1, "touch": true, "lang": "ru", "server_card": {"circle": 32, "title": "Дача", "pvp": "land", "newcomer": 120,
 		"mine": true, "motd": "Добро пожаловать! Склад у моста общий: берите что нужно, инструменты возвращайте.\nПо субботам в восемь строим мельницу."}},
