@@ -105,10 +105,10 @@ in (`Protocol.code_version`). `ApartServer.same()` is false then: the menu leads
 it, and «Start it again» there stops it and starts one of this version with the same settings and world
 (`ServerLink.renew_apart`); not when the server is the newer one, whose world an older game may not read.
 
-**Nobody in the world.** With `wait_empty` («World waits for players») the session stands still from when the last
-character left the world till somebody comes (`Runner.waiting`): no time passes, nothing grows or spoils, no work goes on.
-Without it the world lives on. The window has the switch on a computer alone: a phone's server runs in its host's game, and
-the host is always there.
+**Nobody in the world.** The world waits, of every server (the user's pick, 2026-12-25; `Config.wait_empty`, on by default):
+from when the last character left it till somebody comes the session stands still (`Runner.waiting`), no time passes, nothing
+grows or spoils, no work goes on. With «World waits for players» off the world lives on. The window has the switch on a
+computer alone: a phone's server runs in its host's game and is alone only while the host is in the menu.
 
 ## What it does not guard against
 

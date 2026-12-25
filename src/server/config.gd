@@ -69,7 +69,7 @@ var day_minutes := 40.0
 ## Clock.season_days).
 var season_days := 14.0
 ## The world stands still while nobody is in it: its time, the plants, the food, the land wait for the players.
-var wait_empty := false
+var wait_empty := true
 ## Who the player of this computer is to a server (ServerLink.own_keys), as the game that made the server last says:
 ## whose the worlds here are (OwnPlayer.settle).
 var owner: Array[String] = []

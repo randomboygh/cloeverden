@@ -355,19 +355,22 @@ func _test_note() -> void:
 func _test_settings() -> void:
 	var c := Config.new()
 	c.file = SETTINGS
-	c.take({"title": "Дача", "wait_empty": true, "rules": {"pvp": "land"}, "password": "тайна"})
+	_check(c.wait_empty and not c.apart, "a world waits for its players unless told not to, the server is in the game")
+	c.take({"title": "Дача", "wait_empty": false, "rules": {"pvp": "land"}, "password": "тайна"})
 	c.owner.assign(["h:new", "h:old"])
-	_check(c.title == "Дача" and c.wait_empty and c.rules.pvp == "land", "the window's settings are taken")
+	_check(c.title == "Дача" and not c.wait_empty and c.rules.pvp == "land", "the window's settings are taken")
 	_check(c.write(SETTINGS), "and written")
 	var again := Config.new()
 	again.read(SETTINGS)
-	_check(again.wait_empty and again.owner == ["h:new", "h:old"] and again.read_from() == SETTINGS, "read back: %s" % [again.owner])
+	_check(not again.wait_empty and again.owner == ["h:new", "h:old"] and again.read_from() == SETTINGS, "read back: %s" % [again.owner])
 	var shown := again.shown()
-	_check(shown.title == "Дача" and shown.wait_empty and shown.rules.pvp == "land" and shown.rules.size() > 5 and shown.password == "тайна"
+	_check(shown.title == "Дача" and not shown.wait_empty and shown.rules.pvp == "land" and shown.rules.size() > 5 and shown.password == "тайна"
 		and not shown.has("owner"), "the window shows them, every rule too")
 	_check(LocalHost.config_of(shown).shown() == shown, "and the game reads them from a server's word")
-	again.take_args(PackedStringArray(["--server", "--no-wait-empty", "--no-console"]))
-	_check(not again.wait_empty and not again.console, "and from the words it is started with")
+	again.take_args(PackedStringArray(["--server", "--wait-empty", "--no-console"]))
+	_check(again.wait_empty and not again.console, "and from the words it is started with")
+	again.take_args(PackedStringArray(["--server", "--no-wait-empty"]))
+	_check(not again.wait_empty, "the other way too")
 
 
 # --- The server as the game sees it -----------------------------------------------------------------
@@ -380,12 +383,12 @@ func _test_settings_kept() -> void:
 	var c := Config.new()
 	c.take_args(PackedStringArray(["--config", SETTINGS, "--port", "9000", "--password", "x"]))
 	c.max_players = 3
-	c.wait_empty = true
+	c.wait_empty = false
 	c.rules.death_loss = "bag"
 	_check(c.port == 9000 and c.keep_all(["max_players", "wait_empty", "rules"]), "settings changed on a server from the terminal are kept")
 	var again := Config.new()
 	again.read(SETTINGS)
-	_check(again.title == "Дача" and again.port == 7001 and again.password == "" and again.max_players == 3 and again.wait_empty
+	_check(again.title == "Дача" and again.port == 7001 and again.password == "" and again.max_players == 3 and not again.wait_empty
 		and again.pvp == "all" and again.death_loss == "bag", "with what the file said, and without that run's arguments: %s" % [again.shown()])
 
 

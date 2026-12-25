@@ -304,7 +304,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   changed into the file read, without this run's arguments, `keep_all(keys)` those the server's window changed; `death_loss` — `--death nothing|bag|all`: what a death takes
   (`Rules.death_loss`, kept in `rules`; [../character/rules.md](../character/rules.md)); `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
-  `wait_empty` — `--wait-empty`, `--no-wait-empty`: the session stands still while nobody is in the world
+  `wait_empty` — `--no-wait-empty`, `--wait-empty`: the session stands still while nobody is in the world, by default
   (`Runner.waiting`; the window's «World waits for players»); `--no-console`: the terminal is not read (a server the game
   starts apart from itself); written by the game alone: `owner` — who its player is to a server, all of
   `ServerLink.own_keys` — and `apart`, the window's switch; `shown()` — the settings the window shows, `take(values)` puts
