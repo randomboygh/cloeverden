@@ -364,7 +364,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				pass
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
 	if shot.has("comes") and not keys_only:
-		await _come(int(shot.comes))
+		await _come(int(shot.comes), shot.get("at", []))
 	clip_feet = Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
 	# `no_marks`: nothing hangs over the player's head (a gesture's icon, the letters of sleep).
 	main.player.marks_off = shot.get("no_marks", false)
@@ -955,8 +955,8 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 
 
 ## Waits undrawn till `n` of those a rare phenomenon brings up the rivers (the shot's `phenomenon`, its `runs`) are by the
-## player, COME_FRAMES at the longest.
-func _come(n: int) -> void:
+## player, COME_FRAMES at the longest. The river's current carries whoever wades: with `at` they are kept on that cell till then.
+func _come(n: int, at: Array) -> void:
 	var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
 	RenderingServer.render_loop_enabled = false
 	for i in COME_FRAMES:
@@ -964,7 +964,10 @@ func _come(n: int) -> void:
 		for a in main.wildlife.animals:
 			if runs.has(a.kind) and Vector2(a.pos.x, a.pos.z).distance_to(Vector2(main.player.position.x, main.player.position.z)) < COME_NEAR:
 				here += 1
-		if here >= n:
+		if at.size() == 2:
+			main.player.position = Vector3((at[0] + 0.5) * CELL, main.player.position.y, (at[1] + 0.5) * CELL)
+			main.host.player.position = main.player.position
+		if here >= n and i > 0:
 			break
 		main.view.wake()
 		await process_frame
