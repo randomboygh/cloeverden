@@ -29,6 +29,11 @@ const ERRORS := 30
 const LINES := 40
 const FREEZES := 5
 const LINE_MOST := 400
+## From the engine's log of the last run (engine_tail): its last lines, and the errors told before them.
+const ENGINE_LINES := 30
+const ENGINE_ERRORS := 12
+## How the minute's line of frame statistics starts (MainFrame._report_fps).
+const FPS_LINE := "fps "
 ## How much of the error stands in the issue's title.
 const SIGNATURE := 80
 ## The first version whose anonymous lines name nothing of the player, its number after the stage (_nameless).
@@ -217,7 +222,7 @@ static func last_run() -> Dictionary:
 			_note(serious, l)
 	out.serious = serious.values().slice(-ERRORS)
 	out.tail = _without_fps(anon).slice(-LINES)
-	var engine := LastLog.tail()
+	var engine := engine_tail()
 	out.engine = not_in(Journal.scrub("\n".join(nameless(engine.split("\n"))) if before else engine), out.tail)
 	return out
 
@@ -305,15 +310,54 @@ static func lines_of(run: Dictionary) -> Array:
 	return out
 
 
-## `lines` with the minute's fps line (LastLog.FPS_LINE) only the last time.
-static func _without_fps(lines: Array) -> Array:
+## The end of the last run's log (LastLog.newest): its name, the errors told before its last ENGINE_LINES lines
+## (engine_errors) and those lines, "" when there is none; in a browser the error that stopped the page before.
+static func engine_tail() -> String:
+	if OS.has_feature("web"):
+		return "kept by the page:\n%s" % LastLog.page_error if LastLog.page_error != "" else ""
+	var newest := LastLog.newest()
+	if newest == "":
+		return ""
+	var text := FileAccess.get_file_as_string(LastLog.DIR.path_join(newest)).strip_edges()
+	var lines := _without_fps(text.split("\n"), true)
+	var start := maxi(0, lines.size() - ENGINE_LINES)
+	var earlier := engine_errors(lines.slice(0, start))
+	if earlier.is_empty():
+		return "%s:\n%s" % [newest, "\n".join(lines.slice(start))]
+	return "%s:\n%s\n...\n%s" % [newest, "\n".join(earlier), "\n".join(lines.slice(start))]
+
+
+## The errors among the engine's log lines `lines`, each once with the line under it where the engine
+## says where it was ("at: ..."), at most ENGINE_ERRORS: a graphics driver's refusal to build a
+## shader is logged as the world loads, long before a playtest's last ENGINE_LINES lines (the
+## trees gone on an Adreno 840, 2026-11-27, showed none of it).
+static func engine_errors(lines: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	var seen := {}
+	for i in lines.size():
+		var line := lines[i]
+		if not (line.begins_with("ERROR:") or line.begins_with("SHADER ERROR:") or line.begins_with("USER ERROR:")) \
+				or seen.has(line):
+			continue
+		if seen.size() >= ENGINE_ERRORS:
+			break
+		seen[line] = true
+		out.append(line)
+		if i + 1 < lines.size() and lines[i + 1].strip_edges().begins_with("at:"):
+			out.append(lines[i + 1])
+	return out
+
+
+## `lines` with the minute's fps line (FPS_LINE) only the last time: 22 of them stood in a row in a copied report
+## (2026-12-11). They are the journal's, or the engine's log's (`bare`), where only the text of one stands (text_of).
+static func _without_fps(lines: Array, bare := false) -> Array:
 	var last := -1
 	for i in lines.size():
-		if text_of(lines[i]).begins_with(LastLog.FPS_LINE):
+		if (lines[i] if bare else text_of(lines[i])).begins_with(FPS_LINE):
 			last = i
 	var out := []
 	for i in lines.size():
-		if i == last or not text_of(lines[i]).begins_with(LastLog.FPS_LINE):
+		if i == last or not (lines[i] if bare else text_of(lines[i])).begins_with(FPS_LINE):
 			out.append(lines[i])
 	return out
 
@@ -325,7 +369,7 @@ static func text_of(l: String) -> String:
 	return l.substr(at + 2) if at >= 0 else l
 
 
-## The engine's log `engine` (LastLog.tail: its name, then lines) without the lines the
+## The engine's log `engine` (engine_tail: its name, then lines) without the lines the
 ## journal's last lines `tail` hold too (Journal prints its entries into it).
 static func not_in(engine: String, tail: Array) -> String:
 	if engine == "" or tail.is_empty():

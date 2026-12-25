@@ -1,7 +1,7 @@
 extends RefCounted
-## How the game's last run on this device ended, and the end of its log: whether it crashed (`crashed`: the main menu
-## offers its report, MenuPages.open_report) and what was told last (`tail`), for that report (RunReport) and «Аналитика»
-## → «Прошлый запуск» (DiagReport). An app on a phone that crashes shows no message, but the
+## How the game's last run on this device ended: whether it crashed (`crashed`: the main menu offers its report,
+## MenuPages.open_report), what was pressed last (`presses`) and where its log is (`newest`), for that report (RunReport)
+## and «Аналитика» → «Прошлый запуск» (DiagReport). An app on a phone that crashes shows no message, but the
 ## engine's file log (user://logs, on a computer and on Android) tells after the next start what it was doing last. The
 ## engine renames the last run's godot.log to godot<date and time>.log at the start, so the newest of those is it.
 ## A browser keeps no such file: there the page itself (PAGE) keeps, in its localStorage, that the game runs in front,
@@ -10,11 +10,6 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 
 const DIR := "user://logs"
-const LINES := 30
-## How the minute's line of frame statistics starts (MainFrame._report_fps).
-const FPS_LINE := "fps "
-## Errors logged before the last LINES lines that are shown too (errors).
-const ERRORS := 12
 ## Kept while the game runs in front: found at the next start, the last run ended in a
 ## crash, not by quitting or being sent away (main.gd _notification). It holds what was pressed last (pressed).
 const RUNNING := "user://running"
@@ -152,7 +147,7 @@ static func begin() -> void:
 	if OS.has_feature("web"):
 		_begin_page()
 		return
-	crashed = FileAccess.file_exists(RUNNING) and tail() != ""
+	crashed = FileAccess.file_exists(RUNNING) and newest() != ""
 	if crashed:
 		presses = _presses_in(FileAccess.get_file_as_string(RUNNING))
 	running(true)
@@ -216,59 +211,11 @@ static func pressed(what: String) -> void:
 		_write_running()
 
 
-## The last LINES lines of the last run's log, "" when there is none, after the errors
-## logged before them (errors); in a browser the error that stopped the page before.
-static func tail() -> String:
-	if OS.has_feature("web"):
-		return "kept by the page:\n%s" % page_error if page_error != "" else ""
+## The name of the last run's log in DIR, "" when there is none.
+static func newest() -> String:
 	var dir := DirAccess.open(DIR)
-	if dir == null:
-		return ""
-	var newest := ""
-	for f in dir.get_files():
-		if f.begins_with("godot") and f.ends_with(".log") and f != "godot.log" and f > newest:
-			newest = f
-	if newest == "":
-		return ""
-	var text := FileAccess.get_file_as_string(DIR.path_join(newest)).strip_edges()
-	var lines := _without_repeats(text.split("\n"))
-	var start := maxi(0, lines.size() - LINES)
-	var earlier := errors(lines.slice(0, start))
-	if earlier.is_empty():
-		return "%s:\n%s" % [newest, "\n".join(lines.slice(start))]
-	return "%s:\n%s\n...\n%s" % [newest, "\n".join(earlier), "\n".join(lines.slice(start))]
-
-
-## Log lines `lines` without the minute's fps lines (MainFrame._report_fps) but the last:
-## 22 of them stood in a row in a copied report (2026-12-11).
-static func _without_repeats(lines: PackedStringArray) -> PackedStringArray:
-	var last := -1
-	for i in lines.size():
-		if lines[i].begins_with(FPS_LINE):
-			last = i
-	var out := PackedStringArray()
-	for i in lines.size():
-		if i == last or not lines[i].begins_with(FPS_LINE):
-			out.append(lines[i])
-	return out
-
-
-## The errors among log lines `lines`, each once with the line under it where the engine
-## says where it was ("at: ..."), at most ERRORS: a graphics driver's refusal to build a
-## shader is logged as the world loads, long before a playtest's last LINES lines (the
-## trees gone on an Adreno 840, 2026-11-27, showed none of it).
-static func errors(lines: PackedStringArray) -> PackedStringArray:
-	var out := PackedStringArray()
-	var seen := {}
-	for i in lines.size():
-		var line := lines[i]
-		if not (line.begins_with("ERROR:") or line.begins_with("SHADER ERROR:") or line.begins_with("USER ERROR:")) \
-				or seen.has(line):
-			continue
-		if seen.size() >= ERRORS:
-			break
-		seen[line] = true
-		out.append(line)
-		if i + 1 < lines.size() and lines[i + 1].strip_edges().begins_with("at:"):
-			out.append(lines[i + 1])
+	var out := ""
+	for f in dir.get_files() if dir != null else PackedStringArray():
+		if f.begins_with("godot") and f.ends_with(".log") and f != "godot.log" and f > out:
+			out = f
 	return out

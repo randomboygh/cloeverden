@@ -17,6 +17,7 @@ func run() -> void:
 	_test_last_run()
 	_test_page()
 	_test_presses()
+	_test_engine_tail()
 	_test_signature()
 	_test_link()
 	_test_consent_again()
@@ -168,6 +169,23 @@ func _test_presses() -> void:
 	LastLog.pressed_now = was[2]
 	LastLog.presses = was[3]
 	LastLog.crashed = was[4]
+
+
+## The end of the last run's log by the engine: of the newest file, the errors told before its last lines first.
+func _test_engine_tail() -> void:
+	DirAccess.make_dir_recursive_absolute(LastLog.DIR)
+	var files := ["godot2099-01-01T00.00.00.log", "godot2099-01-02T00.00.00.log"]
+	for file: String in files:
+		var lines := PackedStringArray(["ERROR: refused", "   at: compile (x.cpp:1)", "fps 40 | a"])
+		for i in RunReport.ENGINE_LINES:
+			lines.append("line %d of %s" % [i, file])
+		FileAccess.open(LastLog.DIR.path_join(file), FileAccess.WRITE).store_string("\n".join(lines))
+	_check(LastLog.newest() == files[1], "the newest log is the last run's: %s" % LastLog.newest())
+	var told := RunReport.engine_tail()
+	_check(told.begins_with("%s:\nERROR: refused\n   at: compile (x.cpp:1)\n...\nline 0 of %s\n" % [files[1], files[1]])
+		and told.ends_with("\nline %d of %s" % [RunReport.ENGINE_LINES - 1, files[1]]), "its end is told, the errors before it too: %s" % told)
+	for file: String in files:
+		DirAccess.remove_absolute(LastLog.DIR.path_join(file))
 
 
 ## The same crash of two players has one title: its error without its numbers, where it happened.
