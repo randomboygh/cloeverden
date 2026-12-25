@@ -101,7 +101,7 @@ the game's site, which gets it with main's next build. The name is the video's d
 | `week` | the first and the last day the video covers |
 | `scenes` | in order: `shot`, its `seconds` (scenes crossfade over `fade`, 0.5 s), `kind` (new, improved, fixed, optimized: the badge over the caption), `title` (the caption), `prs` (where it came from), `badge` (a text of its own over the caption instead of the kind's, such as the distance walked) |
 | `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's; or `score`: a piece written out note by note for this video (`tools/promo/weekly/<date>.score.yaml`, a section a scene, its format at `_score` in `tools/music_preview.gd`), played whole from the first frame with the game's notes |
-| `caption_y` | where the captions stand, a share of the height from the top (0.2; lower where a scene's subject is high in the picture) |
+| `caption_y` | where the captions stand, a share of the height from the top (0.2; lower where a scene's subject is high in the picture); a scene may have one of its own |
 | `end` | the end card over the last `seconds` of the last scene: the logo, `subtitle`, a `line` under it (the week) |
 
 Shot keys the weekly shots added:
@@ -145,6 +145,10 @@ Shot keys the weekly shots added:
 | `holes` [[x, z], ...] | open holes in the ice that many cells off the player, who is stood on the ice or its shore |
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
+| `cups` [[x, z], ...] | cups full of sap on the trunks that give it (the hevea, `plant`) nearest those cells off the player, on the side seen |
+| `acts` "leap" [n], "spear" [dx, dz] | the n-th nearest fish of a run leaps at that frame; the nearest one swims to that many cells off the player, and the leister in the hand is thrust at it till it is taken (by the game's own chance) |
+| `aside` [x, z] | the camera that many cells off the player all along, over `track` (a high bank over a boat in view) |
+| `acts` "cry" [kind, n, seconds] | the n-th beast of that kind cries out at that frame for so long (a wolf raises its muzzle and howls) |
 | `search_from` [x, z] | the searches for the spot (`place`, `cave_kind`...) start from that cell, not from the spawn: a biome's heart far off |
 
 A journey video (`weekly/2026-12-19-world.json`) ends on a map: `python3 tools/promo/world_map.py <date> <frames dir>`

@@ -33,6 +33,8 @@ var _clock_frame := 0
 var _work_from := Vector3i.ZERO
 ## The act "hold" let its button go as a beast came near (_clip_act).
 var _let_go := false
+## Whether the act "spear" has taken its fish.
+var _speared := false
 ## The hour the act "days" shows, in days of the world by the sun (_pass_days).
 var _hour_shown := 0.0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
@@ -709,6 +711,53 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 						a.state = "wander"
 						a.idle = 0.0
 						a.target = main.player.position + Vector3(float(act[4]), 0.0, float(act[5])) * CELL
+		"leap":
+			# [n]: the n-th nearest fish of a run leaps at that frame: up the fall it waits under, or out of flat water.
+			if first:
+				var life = main.session.wildlife
+				var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
+				var near: Array = life.animals.filter(func(a) -> bool: return runs.has(a.kind) and a.hop <= 0.0)
+				near.sort_custom(func(a, b) -> bool:
+					return a.pos.distance_squared_to(main.player.position) < b.pos.distance_squared_to(main.player.position))
+				if int(act[3]) < near.size():
+					var a = near[int(act[3])]
+					if a.under:
+						a.leap_rest = 0.0
+						a.think = 0.0
+					else:
+						life._spring(a, a.course, 0.0)
+		"spear":
+			# [dx, dz]: the nearest fish of a run (Phenomena.RUNS) swims to that many cells off the player, and the leister in the hand
+			# is thrust at the first in reach, a thrust at a time through those frames, till one is taken.
+			if first:
+				_speared = false
+			if _speared:
+				return
+			var hp = main.host.player
+			var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
+			var near: Array = main.session.wildlife.animals.filter(func(a) -> bool: return runs.has(a.kind))
+			near.sort_custom(func(a, b) -> bool: return a.pos.distance_squared_to(hp.position) < b.pos.distance_squared_to(hp.position))
+			if act.size() > 4 and not near.is_empty() and near[0].lift <= 0.0:
+				near[0].think = 1.0
+				near[0].idle = 0.0
+				near[0].state = "wander"
+				near[0].target = hp.position + Vector3(float(act[3]), 0.0, float(act[4])) * CELL
+			if main.controls.cooldown > 0.0:
+				return
+			var ways := {"e": Vector2i(1, 0), "s": Vector2i(0, 1), "w": Vector2i(-1, 0), "n": Vector2i(0, -1)}
+			var side := ""
+			for w: String in ways:
+				if side == "" and load("res://src/shared/game/fishing.gd").leister_fish(near, main.session.world, hp.position,
+						float(hp.tool().reach) * CELL, Vector2(ways[w])) != null:
+					side = w
+			if side == "":
+				return
+			main.player.facing = side
+			hp.facing = ways[side]
+			main.controls.act_in_front()
+			for n: Array in main.session.actions._thrusts:
+				_speared = _speared or n[0] == hp and n[3]
+			print("SPEAR at frame ", Engine.get_process_frames(), " ", side, " hit ", _speared)
 		"cry":
 			# [kind, n, seconds]: the n-th beast of that kind cries out (a wolf raises its muzzle and howls, Creatures.cry).
 			if first:
