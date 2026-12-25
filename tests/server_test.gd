@@ -15,6 +15,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -98,7 +99,8 @@ func _initialize() -> void:
 	ModCache.dir = "user://test_saves/mod_cache"
 	WorldStore.erase_dir(ModCache.dir)
 	PlayerKey.path = "user://test_player.key"
-	for file: String in [PlayerKey.path, PlayerCode.path()]:
+	ServerList.path = "user://test_servers.cfg"
+	for file: String in [PlayerKey.path, PlayerCode.path(), ServerList.path]:
 		DirAccess.remove_absolute(file)
 	_run()
 
