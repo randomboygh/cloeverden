@@ -8,13 +8,17 @@ const Content := preload("res://src/shared/content/content.gd")
 
 ## The shelves of the album, in its order (the `category` of a card).
 const CATEGORIES := ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew"]
+## The collections: what is caught and found is a card by itself, looked at as those of the album are. Their signs and colours
+## follow the shelves' in the frames (`SIGNS`).
+const COLLECTIONS := ["insect", "trophy", "curio"]
+const SIGNS := ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew", "trophy", "insect", "curio"]
 ## The grades of a card, from the one put together of parts to the richest.
 const GRADES := ["sketch", "copper", "silver", "gold", "gem"]
 ## What the grades and the shelves are called (keys).
 const GRADE_NAMES := ["[card_sketch]", "[card_copper]", "[card_silver]", "[card_gold]", "[card_gem]"]
 const CATEGORY_NAMES := {"place": "[card_places]", "sky": "[card_sky]", "beast": "[card_beasts]", "craft": "[card_craft]",
 	"fight": "[card_fights]", "road": "[card_roads]", "build": "[card_buildings]", "food": "[card_food]", "find": "[card_finds]",
-	"crew": "[card_company]"}
+	"crew": "[card_company]", "trophy": "[card_trophies]", "insect": "[card_insects]", "curio": "[card_curios]"}
 ## How many parts a card of the first grade is put together of, and how many equal cards of a grade the next one is.
 const PARTS := 4
 const SAME := 3
@@ -29,6 +33,9 @@ static var SHELVES := {}
 ## Which cards a deed gives parts of: event -> {what it was done with (a record's id, a word, "" for anything) ->
 ## [[card, parts], ...]}.
 static var WAYS := {}
+## The cards of the collections: an item's id -> its record, and collection -> records.
+static var OF := {}
+static var KEPT := {}
 
 
 static func _static_init() -> void:
@@ -36,14 +43,23 @@ static func _static_init() -> void:
 
 
 static func refresh() -> void:
-	ALL = Content.records("cards").filter(func(r: Dictionary) -> bool: return not r.get("ways", []).is_empty())
-	ALL.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var one := [CATEGORIES.find(a.category), int(a.get("order", 100)), a.id]
-		var two := [CATEGORIES.find(b.category), int(b.get("order", 100)), b.id]
+	var every: Array = Content.records("cards").duplicate()
+	every.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var one := [SIGNS.find(a.category), int(a.get("order", 100)), a.id]
+		var two := [SIGNS.find(b.category), int(b.get("order", 100)), b.id]
 		return one < two)
+	ALL = every.filter(func(r: Dictionary) -> bool: return not r.get("ways", []).is_empty())
 	BY_ID = {}
 	SHELVES = {}
 	WAYS = {}
+	OF = {}
+	KEPT = {}
+	for r: Dictionary in every:
+		if r.get("of", "") != "":
+			OF[r.of] = r
+			if not KEPT.has(r.category):
+				KEPT[r.category] = []
+			KEPT[r.category].append(r)
 	for r: Dictionary in ALL:
 		BY_ID[r.id] = r
 		if not SHELVES.has(r.category):
@@ -71,6 +87,11 @@ static func get_record(id: String) -> Dictionary:
 	return BY_ID.get(id, {})
 
 
+## The card of the thing `item` of a collection, {} for any other thing.
+static func of_item(item: String) -> Dictionary:
+	return OF.get(item, {})
+
+
 static func has(id: String) -> bool:
 	return BY_ID.has(id)
 
@@ -91,7 +112,7 @@ static func parts_of(grade: int) -> int:
 ## The problems of the records, for the validator and the tests: a way that names nothing where something is needed.
 static func check() -> PackedStringArray:
 	var out := PackedStringArray()
-	for r: Dictionary in ALL:
+	for r: Dictionary in ALL + OF.values():
 		if r.get("picture", "") != "" and not Content.exists(Content.asset(r, r.picture)):
 			out.append("card %s: no picture %s" % [r.id, r.picture])
 	return out

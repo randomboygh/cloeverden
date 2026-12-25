@@ -348,10 +348,10 @@ def shaded(a, mask, x, y, by, blur=1.2):
     return a * (1 - m[..., None] * (np.array((.44, .46, .36)) * by))
 
 
-def still(folder, name, at, k, thing, under=None, over=None, hides=None, soft=2.0, light=1.0, vivid=1.0, glow=None, wet=None, shade=(5, 9, .8), colours=176):
+def still(folder, name, at, k, thing, under=None, over=None, soft=2.0, light=1.0, vivid=1.0, glow=None, wet=None, shade=(5, 9, .8), colours=176):
     """The four panels of a card of a collection: `thing` (a Thing of model.py), as large as life, before the scene of a shot, which
     lies far behind it and out of focus (`soft` pixels). `under`, `over`: what draws the props that lie beneath it and before it
-    (props.py) into a Thing (`over` is told the thing); `hides`: the same for what covers a part of it and does not stand out with it; `wet`: what is done to the water under it; `glow`: [the colour of the light it gives, how far, how strongly]."""
+    (props.py) into a Thing (`over` is told the thing); `wet`: what is done to the water under it; `glow`: [the colour of the light it gives, how far, how strongly]."""
     a, d = cut(shot(folder, name), at, k).astype(float), relief(cut(depth(folder, name), at, k), k)
     if k > 1:
         a, d = twice(a) if k == 2 else a.repeat(k, 0).repeat(k, 1), d.repeat(k, 0).repeat(k, 1)
@@ -381,12 +381,6 @@ def still(folder, name, at, k, thing, under=None, over=None, hides=None, soft=2.
     back = shaded(a, m, x, y, by) if by else a
     front = laid(back, c, m, thing.soft)
     z = thing.z
-    if hides:
-        o = Thing()
-        hides(o)
-        c, n = o.seen()
-        front, back = laid(front, c, n), laid(back, c, n)
-        rel, m = np.where(n, np.clip(o.z * .6, 0, 16), rel), m & ~n
     if over:
         o = Thing()
         over(o, thing)

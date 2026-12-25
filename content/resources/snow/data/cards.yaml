@@ -1,0 +1,11 @@
+# The cards of this bundle's collection (Cards.COLLECTIONS, docs/systems/cards.md): what the thing `of` looks like on the
+# whole screen, on a wall and in the book. The pictures (cards/<id>.png) are drawn by tools/art/cards/make_cards.py things.
+- id: mammoth_tusk
+  title: "[resources.items.mammoth_tusk]"
+  description: "[resources.items.mammoth_tusk.about]"
+  category: curio
+  order: 110
+  of: resources:mammoth_tusk
+  picture: cards/mammoth_tusk.png
+  mini: "#a9bfd9241c3f9a692b565a81f7f9f8554553e6edf3d9c7a792abc98477734d2b15bba27fbed0e4a482587781a7d0ddea:fcc6ffcc6ff6fff66f77b746ff6677913596fff7b138ffec007d1ec4444cc7b9e6460888f753ff664ff6775e4664488f7b50444c88047750ffc8cfcf7798c00f64687bb840c66460fbbb6c4466f04bbb706fbd2960dbbbd2222a443dbd222a25ecfeaaaa133ee3ef8ee350cc"
+  gloss: 0.5

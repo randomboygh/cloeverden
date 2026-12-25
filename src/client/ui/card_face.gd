@@ -30,6 +30,10 @@ const LOOKS := [
 	{"deep": 36.0, "plate": 11.0, "high": 11.0, "room": 18.0, "raised": 0.85, "vivid": 1.22, "contrast": 1.12, "pop": -19.0, "sign": Vector2i(99, 20)},
 	{"deep": 48.0, "plate": 15.0, "high": 17.0, "room": 22.0, "raised": 1.0, "vivid": 1.32, "contrast": 1.16, "pop": 4.0, "sign": Vector2i(99, 21)},
 ]
+## A thing of a collection (a card with `of`) has a thickness of its own before the frame: how much of its relief a row a
+## grade, and how high that may be in all (tools/art/cards/pictures.py).
+const THICK := [0.0, 0.0, 0.0, 0.45, 0.5]
+const TALL := 30.0
 ## What a card without a picture (a mod's) shows, from its top to its foot.
 const DUSK := [Color("5b6f8f"), Color("2b2636")]
 
@@ -69,6 +73,8 @@ var lit := Color(0, 0, 0, 0):
 		_tell("lit", Vector4(v.r, v.g, v.b, v.a))
 var card := {}
 var grade := 0
+## Nothing of the card shown is higher.
+var high := 0.0
 ## A card that moves (CardStage, CardMaking): the control holds its BODY, and it is drawn as far past that as it reaches
 ## in its turn, never cut by its own rect.
 var moving := false
@@ -96,7 +102,7 @@ func reach() -> Rect2:
 	var out := Rect2()
 	for i in 8:
 		var p := way * Vector3(own.position.x if i & 1 else own.end.x, own.position.y if i & 2 else own.end.y,
-			LOOKS[grade].high if i & 4 else -FOOT) + lift
+			high if i & 4 else -FOOT) + lift
 		var at := Vector2(p.x, p.y) * EYE / maxf(EYE - p.z, 1.0)
 		out = Rect2(at, Vector2.ZERO) if i == 0 else out.expand(at)
 	return Rect2(out.position * zoom() + size * 0.5, out.size * zoom()).grow(2.0)
@@ -114,10 +120,18 @@ func show_card(c: Dictionary, g: int, names: CardNames, row := 0, parts := 4, fr
 	var look: Dictionary = LOOKS[grade]
 	for k: String in look:
 		_tell("sign_at" if k == "sign" else k, look[k])
+	var thing: bool = c.get("of", "") != ""
+	var thick: float = THICK[grade] if thing else 0.0
+	high = maxf(look.high, 11.0 + look.pop + TALL * thick)
+	_tell("high", high)
+	_tell("thing", thing)
+	_tell("thick", thick)
+	_tell("gloss", c.get("gloss", 0.0))
+	_tell("sheen", c.get("sheen", 0.0))
 	_tell("grade", grade + 1)
 	_tell("parts", clampi(parts, 1, 4) if grade == 0 else 4)
 	_tell("part_from", clampi(from, 0, 3) if grade == 0 else 0)
-	_tell("category", maxi(Cards.CATEGORIES.find(c.get("category", "")), 0))
+	_tell("category", maxi(Cards.SIGNS.find(c.get("category", "")), 0))
 	_tell("frame", load(FRAME % (grade + 1)))
 	_tell("palette", load(PALETTE))
 	_tell("words", names.get_texture())

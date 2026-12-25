@@ -1508,10 +1508,16 @@ const SCHEMAS := {
 	# points (CardMini), `description` a line under it. Every deed of `ways` gives `parts` of it: what happened (`event`,
 	# CardDeeds) and with what: one of the records or a `word` (a kind of weather, of place, of road; "" with no record is
 	# any). The first deed of a day gives all its parts, the next ones one each, no more than `most` a day. A card none of
-	# whose ways is left (the bundle of its beast is off) is not in the album.
+	# whose ways is left (the bundle of its beast is off) is not in the album. A card with `of` in place of `ways` is what
+	# that thing of a collection looks like (Cards.COLLECTIONS): nothing is put together, the thing itself is the card;
+	# `gloss` and `sheen` are how it shines and how its colours change as the card turns.
 	"cards": {
-		"category": {"type": "enum", "values": ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew"]},
+		"category": {"type": "enum", "values": ["place", "sky", "beast", "craft", "fight", "road", "build", "food", "find", "crew",
+			"trophy", "insect", "curio"]},
 		"order": {"type": "int", "min": 0, "default": 100},
+		"of": {"type": "ref:items", "soft": true, "default": ""},
+		"gloss": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"sheen": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
 		"picture": {"type": "string", "default": ""},
 		"mini": {"type": "string", "default": ""},
 		"most": {"type": "int", "min": 1, "max": 256, "default": 5},

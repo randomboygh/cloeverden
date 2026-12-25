@@ -38,6 +38,11 @@ uniform float raised = 0.0;    // how strongly the scene stands out
 uniform float vivid = 1.0;
 uniform float contrast = 1.0;
 uniform float pop = -99.0;    // how far what stands out of the scene is moved from its place before the frame; off below -90
+// A thing of a collection: what stands out of its picture has a relief of its own, light goes over it as the card turns.
+uniform bool thing = false;
+uniform float thick = 0.0;    // how much of its relief it keeps before the frame
+uniform float gloss = 0.0;    // how it shines: a beetle's shell, a crystal
+uniform float sheen = 0.0;    // how its colours change with the light: a wing, a scale, a pearl
 varying vec2 at;
 
 const ivec2 ORIGIN = ivec2(20, 30);    // the part of the canvas a picture covers
@@ -145,7 +150,37 @@ int stands(ivec2 c) {
 }
 
 float relief(ivec2 c) {
-	return -deep + (panels > 2 ? float(grey(spot(c), 2) % 61 - 30) * raised : 0.0);
+	if (panels < 3) {
+		return -deep;
+	}
+	int g = grey(spot(c), 2);
+	// Behind a thing that is not in its place but before the frame the ground is flat.
+	return -deep + (thing && g > 60 && pop > -90.0 ? 0.0 : float(g % 61 - 30) * raised);
+}
+
+// How high the thing itself is at a cell, 0 past its edge.
+float tall(ivec2 c) {
+	int g = grey(spot(c), 2);
+	return g > 60 ? float(g % 61 - 30) : 0.0;
+}
+
+// The thing's colour `col` as it is seen along `V`: painted lit from the lamp, it keeps to it as it turns, and shines.
+vec3 lively(ivec2 c, vec3 col, vec3 V) {
+	vec3 n = normalize(vec3(tall(c - ivec2(2, 0)) - tall(c + ivec2(2, 0)), tall(c - ivec2(0, 2)) - tall(c + ivec2(0, 2)), 5.0));
+	vec3 Nv = normalize(turn * n);
+	vec3 Hh = normalize(LAMP + turn * V);
+	float near = max(dot(Nv, Hh), 0.0);
+	col *= 1.0 + 0.9 * (dot(Nv, LAMP) - dot(n, LAMP));
+	if (sheen > 0.0) {
+		vec2 way = (LAMP + turn * V).xy + Nv.xy * 1.1;
+		float ph = dot(way, vec2(0.8, 0.6)) * 1.6 + float(c.x + c.y) / 190.0;
+		float bright = 0.5 + 0.5 * cos(TAU * ph);
+		vec3 f = rainbow(ph * 0.7);
+		float amount = floor(sheen * smoothstep(0.55, 0.98, near) * 6.0 + 0.5) / 6.0;
+		col = mix(col, col * (0.72 + 0.75 * bright) * (0.55 + 0.75 * f), amount) + f * amount * bright * 0.10;
+	}
+	float spot_of = floor(smoothstep(0.945, 0.998, near) * 4.0 + 0.5) / 4.0;
+	return clamp(col + (1.0 - col) * spot_of * gloss * vec3(1.0, 0.98, 0.92), 0.0, 1.0);
 }
 
 // The room the metal mirrors: a paler sky above, a long lamp across it and one small bright one.
@@ -347,11 +382,13 @@ vec4 trace(vec2 px) {
 					k = ivec4(0);
 				}
 			}
-			if (pop > -90.0 && zin > 8.0 + pop && zout <= 11.0 + pop) {
+			if (pop > -90.0 && zin > 8.0 + pop && zout <= 11.0 + pop + 30.0 * thick) {
 				int o = stands(c);
 				if (o > 0) {
-					h = 8.0 + float(o) + pop;
-					if (zin <= h && zin > h - 3.0) {
+					float foot = 5.0 + float(o) + pop;
+					// Where the frame lies over it, it does not come through the frame.
+					h = foot + 3.0 + (thing && (pop > 0.0 || k.g <= 200) ? tall(c) * thick : 0.0);
+					if (zin <= h && zin > foot) {
 						kind = 3;
 						break;
 					}
@@ -461,7 +498,11 @@ vec4 trace(vec2 px) {
 		}
 	} else {
 		col = grade < 3 ? by_hand(c) : graded(colour(c, kind == 2 && pop > -90.0));
-		if (side != 0 && h - z > 1.0) {
+		bool its = thing && grade >= 3 && out_of(spot(c)) > 0;
+		if (its) {
+			col = lively(c, col, V);
+		}
+		if (side != 0 && h - z > (its ? 4.0 : 1.0)) {
 			col *= side == 1 ? (sg.x > 0.0 ? 0.74 : 0.58) : (sg.y > 0.0 ? 0.80 : 0.52);
 		}
 		if (kind == 2) {

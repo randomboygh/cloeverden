@@ -6,11 +6,17 @@
 
 # content/resources/caves/data/items.yaml
 "[resources.items.crystal]": "Хрусталь"
+"[resources.items.crystal.about]": "Прозрачный горный хрусталь со стен хрустальной пещеры. Мягко светится в темноте."
 "[resources.items.amethyst]": "Аметист"
+"[resources.items.amethyst.about]": "Фиолетовый кварц: в аметистовых пещерах он растёт целыми щётками."
 "[resources.items.emerald]": "Изумруд"
+"[resources.items.emerald.about]": "Густо-зелёный камень: чем он чище, тем дороже."
 "[resources.items.topaz]": "Топаз"
+"[resources.items.topaz.about]": "Золотистый камень, в темноте пещеры тёплый, как свеча."
 "[resources.items.ruby]": "Рубин"
+"[resources.items.ruby.about]": "Алый камень, горит как уголёк."
 "[resources.items.turquoise]": "Бирюза"
+"[resources.items.turquoise.about]": "Небесно-голубой камень в сетке тёмных прожилок."
 
 # content/resources/caves/data/materials.yaml
 "[resources.materials.mycelium]": "Грибница"
