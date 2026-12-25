@@ -28,7 +28,21 @@ const DYE_BAG := [["tools:stone_axe", 1], ["tools:flint_knife", 1], ["plants:ras
 	["animals:roasted_meat", 3], ["plants:dye_green", 3], ["tools:lantern", 1], ["plants:dye_ochre", 3],
 	["plants:carrot_seeds", 9], ["plants:dye_teal", 3], ["resources:stone", 2]]
 
+## The world of the cave's scene (the options of a world, WorldOptions): many caves of the wide shape.
+const CAVE_WORLD := {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 2, "relief": 1,
+	"climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1,
+	"islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1, "start": 0}
+## The way through the ruby cave, cells off the start: down the first hall, by the passage and up into the second one.
+const CAVE_WAY := [Vector2(0, 0), Vector2(1, 2), Vector2(1, 7), Vector2(4, 10), Vector2(7, 12), Vector2(17, 12),
+	Vector2(19, 10), Vector2(22, 10), Vector2(22, 7), Vector2(26, 2), Vector2(30, -2), Vector2(36, -5)]
+
 static var SHOTS := {
+	"if-cave": {"film": _cave, "world": [20261018, CAVE_WORLD], "at": [-537, 199], "y": 3,
+		"time": 0.42, "season": 1, "weather": "clear",
+		"looks": {"build": "thin", "figure": "curvy", "skin": 4, "hair": "braids", "hair_colour": 1, "eyes": 4, "face": "freckles"},
+		"wear": [["animals:wool_hat", "plants:dye_white"], ["animals:wool_sweater", "plants:dye_teal"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
+		"bag": true, "close_bag": true, "fill": BAG, "hold": ["tools:torch", ""],
+		"frames_every": 168}.merged(CLIP),
 	"if-pin": {"film": _pin,
 		"time": 0.34, "season": 0, "weather": "clear", "place": "meadow", "find": "lawn", "find_margin": 6,
 		"looks": {"build": "normal", "figure": "bust", "skin": 2, "hair": "long", "hair_colour": 5, "eyes": 3, "face": "freckles"},
@@ -86,6 +100,53 @@ static var SHOTS := {
 		"bag": true, "close_bag": true, "fill": BAG,
 		"frames_every": 226}.merged(CLIP),
 }
+
+
+## By torchlight through a cave: a tap on the small map opens the large one, and it draws the passage and the hall as the
+## player walks on.
+static func _cave(f: Film, i: int) -> void:
+	var hud = f.main.hud
+	if f.first:
+		_stage(f)
+		f.main.settings.set_value("minimap_size", 2)
+		hud.toasts.visible = false
+		_seen_before(f, 40)
+		# The torch in the hand from the first frame on.
+		while f.main.player.dressing():
+			f.main.player.build_step()
+	f.stick(f.towards(CAVE_WAY, 1.6) * (0.66 + 0.2 * f.ease_in_out(62, 74)) * f.ease_in_out(-20, -4))
+	if i == 59:
+		hud.map_view.zoom_index = 7
+	f.tap(60, f.middle(hud.minimap))
+
+
+## Puts on the map the cave the player has come through: its cells up to `far` west of the start.
+static func _seen_before(f: Film, far: int) -> void:
+	var w = f.main.world
+	var mm = f.main.hud.minimap
+	var start := Vector3i(floori(f.home.x / 0.5), f.main.player.level(), floori(f.home.z / 0.5))
+	var todo: Array[Vector3i] = [start]
+	var seen := {start: true}
+	var next := 0
+	while next < todo.size():
+		var c := todo[next]
+		next += 1
+		if posmod(c.x, 3) == 0 and posmod(c.z, 3) == 0:
+			mm.caves._looked = Vector3i(0, -1000, 0)
+			mm.caves.look(w, c.x, c.y, c.z)
+			mm.caves.step(1 << 40)
+		for d: Vector2i in mm.CaveMap.SIDES:
+			for dy in [0, 1, -1]:
+				var n := Vector3i(c.x + d.x, c.y + dy, c.z + d.y)
+				if n.x > start.x or n.x < start.x - far or absi(n.z - start.z) > far or seen.has(n):
+					continue
+				if w.get_cell(n.x, n.y, n.z) == 0 and w.get_cell(n.x, n.y + 1, n.z) == 0 and w.get_cell(n.x, n.y - 1, n.z) != 0 \
+						and mm.CaveMap.in_cave(w, n.x, n.y, n.z):
+					seen[n] = true
+					todo.append(n)
+	mm.caves._looked = Vector3i(0, -1000, 0)
+	mm.set_level(w, Vector2i(start.x, start.z), start.y)
+	mm.flush()
 
 
 ## A recipe pinned in the corner: on the way home the player picks up what it lacks, and its lines turn green one by one,

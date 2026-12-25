@@ -122,6 +122,27 @@ func stick(way: Vector2) -> void:
 	s.queue_redraw()
 
 
+## Which way the stick goes to walk along `way`, a line of points in cells off the start: to the point `ahead` cells on
+## from the nearest one of the line.
+func towards(way: Array, ahead: float) -> Vector2:
+	var p := Vector2(main.player.position.x - home.x, main.player.position.z - home.z) / 0.5
+	var best := INF
+	var from := 0
+	var left := ahead
+	for k in way.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(p, way[k], way[k + 1])
+		if q.distance_to(p) < best - 0.01:
+			best = q.distance_to(p)
+			from = k
+			left = way[k].distance_to(q) + ahead
+	for k in range(from, way.size() - 1):
+		var long: float = way[k].distance_to(way[k + 1])
+		if left <= long:
+			return (way[k].lerp(way[k + 1], left / long) - p).normalized()
+		left -= long
+	return (way[-1] - p).limit_length(1.0)
+
+
 ## 0 before frame `a`, 1 from frame `b`, eased between.
 func ease_in_out(a: float, b: float) -> float:
 	return smoothstep(a, b, float(frame))
