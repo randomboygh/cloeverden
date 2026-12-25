@@ -44,7 +44,7 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.settings.set_value("ui_size", shot.ui_size)
 			await process_frame
 		if shot.get("updates", false):
-			_fake_updates()
+			_fake_updates(shot.get("asks", false))
 		main._build_menu()
 		# The landscape only for "sky" and "loading": the world is built already, so it
 		# would fade (the menu holds it while it is open and no world was asked for).

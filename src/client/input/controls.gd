@@ -49,6 +49,8 @@ const WeaponAim := preload("res://src/client/input/weapon_aim.gd")
 const FishAim := preload("res://src/client/input/fish_aim.gd")
 const WaterAim := preload("res://src/client/input/water_aim.gd")
 const WorkLock := preload("res://src/client/input/work_lock.gd")
+const FollowWalk := preload("res://src/client/input/follow_walk.gd")
+const SelfCare := preload("res://src/client/input/self_care.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -81,8 +83,8 @@ var mouse_pos := Vector2(-1, -1)
 var action_hints := true
 ## The right tool from the bag into the hand by itself (AutoTool, the setting `auto_tool`).
 var auto_tool: AutoTool
-## Walking to what was tapped beyond the reach (TapWalk, the setting `tap_walk`) and to a marker far off
-## («Идти сюда» on the map, MarkerWalk), and its way this frame.
+## Walking to what was tapped beyond the reach (TapWalk, the setting `tap_walk`), to a marker far off («Идти сюда» on the
+## map, MarkerWalk) and after another player (FollowWalk), and its way this frame.
 var tap_walk: MarkerWalk
 var _walk_dir := Vector2.ZERO
 ## What a tap on what is far leads to (FarTap).
@@ -149,6 +151,8 @@ var fish_aim: FishAim
 var water_aim: WaterAim
 ## The lock on the action button: the work it was at goes on by itself (WorkLock).
 var work_lock: WorkLock
+## Blunt tools, the dark and wounds seen to by themselves (SelfCare).
+var self_care: SelfCare
 ## What the hands did last, newest first, WORKS_KEPT of it: {"at" (world units), "stuff" (the material struck), "by" (the
 ## thing in the hand), "ms"}; and how many works they have done: one asked for that does not count was done in vain
 ## (WorkLock).
@@ -167,13 +171,14 @@ func _init(g) -> void:
 	gestures = CameraGestures.new(g)
 	words = PointerWords.new(g)
 	auto_tool = AutoTool.new(g)
-	tap_walk = MarkerWalk.new(g)
+	tap_walk = FollowWalk.new(g)
 	aim = WeaponAim.new(g)
 	fish_aim = FishAim.new(g)
 	water_aim = WaterAim.new(g)
 	far_tap = FarTap.new(g)
 	press = ThingPress.new(g)
 	work_lock = WorkLock.new(g)
+	self_care = SelfCare.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -621,6 +626,8 @@ func update(delta: float) -> void:
 	var act_down: bool = acts() and not _hold_off
 	if work_lock.on and not covered and stroke.is_empty() and press.target.is_empty():
 		act_down = work_lock.step(act_down, delta)
+	game.cursor.show_site(work_lock.marks())
+	self_care.step(delta)
 	aim.update(act_down and not covered)
 	fish_aim.update(delta)
 	if _thing_stroke(stroke):
@@ -1155,7 +1162,13 @@ func _typing() -> bool:
 func read_move() -> Vector2:
 	var v := Vector2.ZERO
 	if _typing():
-		return PixelView.world_dir(game.hud.stick_value() if touch else v)
+		var stick: Vector2 = game.hud.stick_value() if touch else v
+		if tap_walk.following():
+			# A player followed is gone after while one writes to them, till the stick is pushed.
+			if stick == Vector2.ZERO:
+				return _walk_dir
+			tap_walk.stop()
+		return PixelView.world_dir(stick)
 	if Keys.held("walk_left"):
 		v.x -= 1.0
 	if Keys.held("walk_right"):
@@ -1608,6 +1621,8 @@ func _did(done: Variant, drawn := false) -> bool:
 		loosed = done.time * STRIKE
 	if done.has("shot"):
 		game.props.fly_shot(done.shot, loosed)
+		if done.get("caught", false):
+			work_lock.caught(done.shot[0])
 		if drawn and done.shot.size() > 3:
 			_shot_sounds(done)
 		elif done.get("hit", false) and done.shot.size() > 3:

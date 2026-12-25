@@ -1886,6 +1886,7 @@ func _test_identity() -> void:
 	_test_claimed()
 	_test_come_over()
 	_test_own_character()
+	_test_owned_by()
 	_test_code()
 	_test_code_early()
 	# Without its folder: the flat world has no generator to be saved with.
@@ -2205,6 +2206,64 @@ func _test_own_character() -> void:
 		"the one whose world it is comes in by their own number and is kept, no newcomer: %s" % [first[1].value.get("id")])
 	_check(land.claims[1].name == "Новая" and land.claims[2].name == "Соседка", "their land goes by their name, no other's: %s" % [land.claims.values().map(func(c: Dictionary) -> String: return c.name)])
 	store.own = {}
+
+
+## The player whose computer a server is on says at its door by which keys they go (HostDoor, Server.owned_by): the world's
+## own character is theirs, but for one another plays now, one who has a character of their own here and one who gave the
+## code up.
+func _test_owned_by() -> void:
+	var store: ServerStore = door.store
+	var none: Array[String] = []
+	var ends := func(c: Array) -> bool:
+		c[0].leave()
+		return _talk(func() -> bool: return c[0].ended)
+	# Played alone by one who had no key yet, then by a server that nobody told whose computer it is on.
+	var record: Dictionary = ServerStore.record_of(door.accounts.values()[0]).merged({"id": 240, "name": "Вика", "hands": {"active": 1}}, true)
+	store.store.write_json(OwnPlayer.FILE, record)
+	store.own = OwnPlayer.settle(store.store.dir, [], {"own": 240})
+	_check(store.own.id == 240 and store.own.key == "", "a world whose player had no key says no key")
+	var settled := store.own
+	store.own = {"record": {"id": 240}, "id": 240, "key": "", "ask": false}
+	door.owned_by(["one"], [])
+	_check(store.own.key == "", "a number whose character is not here is no newcomer's")
+	store.own = settled
+	door.owned_by([""], [])
+	_check(store.own.key == "", "one who has no key yet gets nothing")
+	var pc := Seal.make_key()
+	var key := _key_of(pc)
+	door.owned_by([key, "an older one"], [])
+	var came := _comes("Вика", pc)
+	_check(_talk(func() -> bool: return came[1].done) and came[1].value.get("id") == 240 and store.is_own(key) and store.own.record.hands == {"active": 1.0},
+		"the player of the computer comes in as the world's own character: %s" % [came[1].value.get("id")])
+	door.accounts[key].link.who.inventory.add("materials:planks", 5)
+	# A character of another code is played on that computer from now on.
+	var code := CharacterCode.make()
+	var other := _key_of_code(code)
+	door.owned_by([other], [key])
+	_check(store.is_own(key) and not came[0].ended, "nobody is put out for it")
+	_check(ends.call(came), "the game is left")
+	door.owned_by([other], ["another's"])
+	_check(store.is_own(key), "a character of another player (a folder copied here) stays theirs")
+	door.owned_by([other], [key])
+	var again := _comes("Вика", pc, DOOR, "тайна", none, {"key": CharacterCode.key_of(code), "entered": true})
+	_check(_talk(func() -> bool: return again[1].done) and again[1].value.get("id") == 240 and store.is_own(other) and not door.accounts.has(key)
+		and door.accounts[other].link.who.inventory.count("materials:planks") == 5,
+		"it is the world's own as it was left, as a game alone would have it: %s" % [again[1].value.get("id")])
+	_check(ends.call(again), "the game is left again")
+	door.owned_by([key, other], [other])
+	_check(store.is_own(other), "one of the keys is the world's already: nothing changes hands")
+	var guest := Seal.make_key()
+	var met := _comes("Гостья", guest)
+	_check(_talk(func() -> bool: return met[1].done) and ends.call(met), "a guest was here")
+	door.owned_by([_key_of(guest)], [other])
+	_check(store.is_own(other), "who has a character of their own here goes on as it")
+	var gone := _key_of_code(CharacterCode.make())
+	door.access.retired.append(ServerStore.player_name(gone))
+	door.owned_by([gone], [other])
+	_check(store.is_own(other), "nothing is given to a code that was given up")
+	store.own = {}
+	store._leaving.clear()
+	DirAccess.remove_absolute(store.store.dir.path_join(OwnPlayer.FILE))
 
 
 ## A game that says of its character what `says` gives for the connection's seal (CharacterCode.show).

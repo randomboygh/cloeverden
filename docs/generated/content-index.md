@@ -131,7 +131,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:coral_pendant` | Coral pendant | Clothes and bags | A piece of coral on a cord. Worn for its looks. | `materials/coral` | 1. Primitive tools | 0 / 1 | ok |
 | `materials:table_coral` | Coral on a stand | Decor | A branch of coral on a wooden stand. Set on a table for its looks. | `materials/coral` | 1. Primitive tools | 0 / 1 | ok |
 | `plants:moss` | Moss | Materials |  | `plants/moss` | 0. Survival without tools | 0 / 5 | ok |
-| `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
+| `plants:bandage` | Bandage | Healing |  | `plants/moss` | 0. Survival without tools | 0 / 4 | ok |
 | `plants:poultice` | Poultice | Healing | Warm moss in a bandage. Heals not at once but bit by bit, twice as much as a bandage, even when hungry and frozen. | `plants/moss` | 0. Survival without tools | 0 / 3 | ok |
 | `plants:moss_seeds` | Moss spores | Planting | Fine dust. Sow it on a bed or on the ground in the shade of trees. | `plants/moss` | 0. Survival without tools | 1 / 2 | ok |
 | `resources:peat` | Peat | Blocks |  | `resources/peat` | 0. Survival without tools | 1 / 1 | ok |
@@ -565,7 +565,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:bronze_shears` | Bronze shears | Tools | Shear a tame sheep or hare whose wool has grown: twice as much wool as a knife takes, and faster. | `tools/shears` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_shears` | Iron shears | Tools | Shear a tame sheep or hare whose wool has grown: twice as much wool as a knife takes, and faster. | `tools/shears` | 5. Iron | 1 / 1 | ok |
 | `tools:steel_shears` | Steel shears | Tools | Shear a tame sheep or hare whose wool has grown: twice as much wool as a knife takes, and faster. | `tools/shears` | 6. Steel | 1 / 1 | ok |
-| `tools:wooden_shovel` | Wooden shovel | Tools |  | `tools/shovel` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:wooden_shovel` | Wooden shovel | Tools |  | `tools/shovel` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:copper_shovel` | Copper shovel | Tools |  | `tools/shovel` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_shovel` | Bronze shovel | Tools |  | `tools/shovel` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_shovel` | Iron shovel | Tools |  | `tools/shovel` | 5. Iron | 1 / 1 | ok |
@@ -1843,7 +1843,7 @@ What you never want, earth and stone from a pit, for one, mark in the bag: choos
 A practised hand sets its hallmark beside your name on the thing: copper, bronze, iron, steel, gold. Each adds 4 to the quality of new things of that kind. A thing better than 100 is a masterpiece: tools and weapons last longer than plain ones and clothes are warmer, by up to 70%. The cell of a masterpiece has golden corners.
 Harder recipes teach more, the same thing over and over teaches less. A hallmark never fades, however long you have made nothing. | `core` | 0 / 0 | ok |
 | `core:tips_first_steps` | First steps |  |  | `core` | 10 / 0 | ok |
-| `core:tips_craft` | Crafting |  |  | `core` | 12 / 0 | ok |
+| `core:tips_craft` | Crafting |  |  | `core` | 14 / 0 | ok |
 | `core:tips_metal` | Ore and metal |  |  | `core` | 12 / 0 | ok |
 | `core:tips_body` | Body and health |  |  | `core` | 4 / 0 | ok |
 | `core:tips_food` | Food and water |  |  | `core` | 7 / 0 | ok |

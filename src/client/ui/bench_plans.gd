@@ -134,7 +134,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: storages found glow", {"glow": true}],
 	# The pins telling what the chests hold (ChestMarks): looked for, looked into and drawn, one over each thing here.
 	["novelties, day: pins over the chests", {"pins": true}],
-	# The lock on the action button (LockMark), its lights running round the button, drawn anew every frame.
+	# The lock on the action button (LockMark), its lights running round the button, drawn anew every frame, and the edge of
+	# a quarry on the ground (Cursor.show_site).
 	["novelties, day: lock on the action button", {"lock": true}],
 	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
 	["novelties, day: a gem card on the screen", {"card": true}],
