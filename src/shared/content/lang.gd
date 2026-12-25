@@ -237,6 +237,13 @@ static func english() -> Table:
 	return _english
 
 
+## `s` (a phrase or a line) in the language in use, its first letter a capital: a word of the pointer's hint on a button.
+static func capital(s: String) -> String:
+	var said := t(s).strip_edges()
+	# A small i with its dot keeps it in Turkish.
+	return ("İ" if code == "tr" and said.begins_with("i") else said.left(1).to_upper()) + said.substr(1)
+
+
 ## A player's text as shown (a chat line, a sign's words): each line of it that is a
 ## whole key is put into the language in use, the rest stays as written. The bots of a
 ## playtest speak and write in keys, so each reader gets the words in their own language.

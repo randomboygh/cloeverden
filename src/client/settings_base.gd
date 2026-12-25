@@ -40,6 +40,22 @@ const TEST_SAVED := ["player_speed", "skill_rate", "air_jumps", "noclip", "reviv
 ## (set_survival turns them all at once).
 const SURVIVAL := {"no_hunger": false, "no_thirst": false, "no_illness": false, "no_fatigue": false, "no_cold": false,
 	"no_fall_damage": false, "invulnerable": false, "animal_attacks": true}
+## «Упрощённый режим» (the settings' «Автоматические действия»): every switch of a thing the game does by
+## itself for the player, on or off at once: the right tool into the hand (AutoTool), resowing a bed reaped,
+## eating and drinking from the bag (QuickNeeds), a tap beyond the reach walked to (TapWalk), the parts a
+## thing lacks queued before it (craft), the door's ghost in a room drawn
+## and what a blueprint lacks made (build mode).
+const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "craft_parts", "build_room_door", "build_make_lacking",
+	"work_lock", "work_quarry", "work_plants", "work_seeds", "work_fish", "auto_sharpen", "auto_torch", "auto_bandage",
+	"follow_player"]
+## Those of them in «Автоматическая работа», which has a switch over them all of its own (the user's pick 2026-12-25): the
+## lock on the action button with what it goes on with (WorkLock), what the body sees to by itself (SelfCare), following a
+## player (FollowWalk).
+const WORKS := ["work_lock", "work_quarry", "work_plants", "work_seeds", "work_fish", "auto_sharpen", "auto_torch",
+	"auto_bandage", "follow_player"]
+## The pickup's modes the simple mode sets (ActionsGather.PICKUP_ALL and PICKUP_NONE).
+const SIMPLE_PICKUP_ON := 0
+const SIMPLE_PICKUP_OFF := 3
 ## The language the tools and the scene tests play in, whatever the settings say ("" none):
 ## the tests read the Russian they are written in, the screenshots ask for one.
 static var language_override := ""
@@ -197,6 +213,19 @@ const DEFAULTS := {
 	# The action button held and pulled down is locked, and the work it was at goes on by itself: tree after tree,
 	# ore level by level, bush after bush (WorkLock).
 	"work_lock": true,
+	# What it goes on with past trees, ore and berries (WorkBase.SWITCHES): a quarry level by level, plants and mowing, a
+	# seed where a tree was felled, fishing and panning.
+	"work_quarry": true,
+	"work_plants": true,
+	"work_seeds": true,
+	"work_fish": true,
+	# What the body sees to by itself (SelfCare): a worn tool sharpened with a whetstone of the bag, a light in the dark, a
+	# wound bound up. Each uses up what is in the bag, so they are off by default, as `auto_eat` is.
+	"auto_sharpen": false,
+	"auto_torch": false,
+	"auto_bandage": false,
+	# «Идти следом» on the card of another player (PersonCard, FollowWalk).
+	"follow_player": true,
 	# Left alone, the buttons fade after 30 s (1), and the always-on screen comes after a minute (2)
 	# (HudFade; backlog 2м item 8, off by default).
 	"fade_hud": 0,

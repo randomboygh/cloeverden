@@ -477,8 +477,8 @@ func _sun_path(on: bool, sky, clock, indoor: bool) -> void:
 		var k := 0.0
 		if h > 0.0:
 			k = smoothstep(0.0, 0.05, h) * smoothstep(PATH_HIGH, PATH_HIGH * 0.5, h)
-			# Golden higher up, red as it touches the horizon.
-			c = Color(1.0, 0.45, 0.25).lerp(Color(1.0, 0.82, 0.5), clampf(h / PATH_HIGH, 0.0, 1.0))
+			# Golden higher up, red as it touches the horizon, redder yet with the sun itself before a storm.
+			c = Color(1.0, 0.45, 0.25).lerp(Color(1.0, 0.82, 0.5), clampf(h / PATH_HIGH, 0.0, 1.0)).lerp(sky.RED_SUN, sky.sun_red)
 		else:
 			k = smoothstep(-0.1, -0.3, h) * MOON_PATH * sky.moon
 			c = Color(0.72, 0.8, 1.0)

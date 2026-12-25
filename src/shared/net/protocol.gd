@@ -152,6 +152,8 @@ const GATHER := "gather"
 const PICKUP := "pickup"
 ## Takes a raft or a boat no one sits in back up into the bag: [vessel id] (take_vessel).
 const VESSEL_TAKE := "vessel_take"
+## Sits in the raft or boat tapped, a seat of it free: [vessel id] (board_vessel).
+const VESSEL_BOARD := "vessel_board"
 ## Leaps off the raft or boat sat in, onto the shore near or into the water: [] (jump_off;
 ## the jump button afloat).
 const VESSEL_JUMP := "vessel_jump"

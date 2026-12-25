@@ -6,7 +6,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the column masks round its columns once as it starts (`Job.near`, `Grass.around`: water, leaves, logs, biome, as far
   as the plants look) and `Grass.kinds` reads them as arrays, the same plants as from the world's own lookups
   (optimization row 11, WORLD-3A; the server's `plants_on` asks without them; the mods' rules for a top of grass
-  are listed apart in the open and in the shade, `_rules_grass`). A column of `WorldData.low_grass` has its tall grass
+  are listed apart in the open and in the shade, beside water and away from it, `_rules_grass`; the copy also knows
+  the columns beside a trunk, `by_logs`, the job's fairy rings and the veins of ore of each chunk asked, `_veins`, so a
+  cell does not look for them itself: 2026-12-25, ~14 → ~9 ms a chunk on a PC). A column of `WorldData.low_grass` has its tall grass
   drawn low (true) or no grass at all (false; `Grass.lower`): round and under the stones of a server's peaceful circle
   (`PeaceView._lower_grass`), else a meadow hides them. Only what this game draws, never saved nor sent; the dictionary is
   replaced whole and never written to, as the workers' snapshots share it. Along
