@@ -373,6 +373,7 @@ func _test_steep_shore() -> void:
 		var surface := 1.0 + w.water_top(1)
 		_check(w.surface_patch(7, 2, 6)[0] == -1.0 and _bare(w, water, tops, surface) == 0,
 			"the water lies over a bank rising a level a column on the diagonal wherever its ground is under it (%s)" % name)
+		_check(w.water_over(7, 2, 6).y == 1 and w.water_over(7, 1, 5).y == 1, "a body on such a bank is in that water (%s)" % name)
 		var arrays := water.surface_get_arrays(0)
 		var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
@@ -386,7 +387,8 @@ func _test_steep_shore() -> void:
 		_check(above and sunk, "the foam goes along the level above a steep bank too, all of it sunk to the water (%s)" % name)
 		w = _pools(bank, sea, Mat.LEAVES, WorldData.SWAMP)
 		water = ChunkMesher.build_chunk(w, 0, 0, 16)[1]
-		_check(_bare(w, water, tops, surface) == 0, "water under a crown's leaves is drawn (%s)" % name)
+		_check(_bare(w, water, tops, surface) == 0 and is_equal_approx(w.water_surface(Vector3i(4, 1, 4)), surface),
+			"water under a crown's leaves is drawn, as high as under the sky (%s)" % name)
 		arrays = water.surface_get_arrays(0)
 		uv2 = arrays[Mesh.ARRAY_TEX_UV2]
 		var cols: PackedColorArray = arrays[Mesh.ARRAY_COLOR]

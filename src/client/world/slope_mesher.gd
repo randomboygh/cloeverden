@@ -23,12 +23,6 @@ static func patch(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: 
 	return WorldData.make_patch(h, far)
 
 
-## The columns round a cell: the way to each, east and south, and the low corners (bits, CORNER_DIRS) of the
-## cell's slope that meet it.
-const AROUND: Array[Vector3i] = [Vector3i(1, 0, 6), Vector3i(-1, 0, 9), Vector3i(0, 1, 12), Vector3i(0, -1, 3),
-	Vector3i(-1, -1, 1), Vector3i(1, -1, 2), Vector3i(1, 1, 4), Vector3i(-1, 1, 8)]
-
-
 ## True when the sloping top of padded ground cell `i` goes down into water: on its own level (`down` 0), or on
 ## the one under it (`down` a level's stride), where the slope goes on down into the cell below. Such water is
 ## open above (a crown's leaves over it leave it open) and lies in a column that a low corner meets, and nothing
@@ -36,11 +30,11 @@ const AROUND: Array[Vector3i] = [Vector3i(1, 0, 6), Vector3i(-1, 0, 9), Vector3i
 ## too. What is open at the high corners lies behind the crest: a bank between two pools goes down into each.
 ## Ground level with water a level lower is its shore: a bank falling a level a column on the diagonal has a
 ## strip of it a column wide, all under the water; taken for something else open, it left the bank bare and
-## the water's edge in teeth (the user 2026-12-23).
+## the water's edge in teeth (the user 2026-12-23). WorldData.water_over holds a body to the same rule.
 static func shore_top(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, down: int, dy: int,
 		dz: int) -> bool:
 	var wet := false
-	for a in AROUND:
+	for a in WorldData.LOW_AROUND:
 		var j := i + a.x + a.y * dz
 		if sh[i] & a.z == 0 or cov[c[j]]:
 			continue

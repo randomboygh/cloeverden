@@ -784,19 +784,20 @@ func depth_of(a) -> float:
 
 
 ## Where animal `a` breathes out (AirEffects): [its muzzle (world units, unsheared), the
-## way it faces (world xz)], high in its body and ahead of its middle the way it is drawn
-## facing; empty while it is not drawn or shows its back.
+## way it faces (world xz), how high over its feet the muzzle is], high in its body and ahead of
+## its middle the way it is drawn facing; empty while it is not drawn or shows its back.
 func muzzle(a) -> Array:
 	var look: Look = _looks.get(a)
 	if look == null or look.view == BACK:
 		return []
 	var body: Vector2 = looks[a.kind].body
-	var at := look.sprite.position + Vector3(0.0, body.y * 0.7, 0.0)
+	var high := body.y * 0.7
+	var at := look.sprite.position + Vector3(0.0, high, 0.0)
 	if look.view == FRONT:
 		var toward := Vector2(-PixelView.up.x, -PixelView.up.y)
-		return [at + Vector3(toward.x, 0.0, toward.y) * 0.05, toward]
+		return [at + Vector3(toward.x, 0.0, toward.y) * 0.05, toward, high]
 	var ahead := PixelView.right * look.side
-	return [at + Vector3(ahead.x, 0.0, ahead.y) * body.x * 0.45, ahead]
+	return [at + Vector3(ahead.x, 0.0, ahead.y) * body.x * 0.45, ahead, high]
 
 
 ## Whether animal `a` is drawn leaping out of the water (its picture has the frames of it).

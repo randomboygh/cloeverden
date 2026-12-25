@@ -710,7 +710,43 @@ func _test_cave_layers() -> void:
 		"layers: the cut moved back thins the slices behind the player, not below the line")
 	PixelView.up = Vector2(-1.0, -1.0).normalized()
 	_check(at.call(1, 0, 0) == 0.5 and at.call(1, 0, 1) == 0.25, "layers: a diagonal view slices diagonally")
+	_test_ceiling_tapped()
 	PixelView.up = up
+
+
+## In the view in layers the dark slice over the wall at the back of a tunnel is the tunnel's ceiling to a finger, from
+## whichever side the camera looks: the rock over the first open cell toward the eye. Rock all the way, a hollow open to
+## the sky, a crown and one too high are none. (PixelView.up is put back by _test_cave_layers.)
+func _test_ceiling_tapped() -> void:
+	var w := WorldData.new(40, Vector2i(24, 24))
+	for z in 24:
+		for x in 24:
+			for y in 12:
+				w.set_cell(x, y, z, Mat.STONE)
+	# A tunnel along x at z 10, two high (its head's level 5), a wider hall three high at its end, a pit to the sky.
+	for x in range(4, 10):
+		w.set_cell(x, 4, 10, Mat.AIR)
+		w.set_cell(x, 5, 10, Mat.AIR)
+	for y in range(4, 7):
+		for z in range(8, 12):
+			w.set_cell(14, y, z, Mat.AIR)
+	for y in range(4, 12):
+		w.set_cell(19, y, 10, Mat.AIR)
+	PixelView.up = Vector2(0.0, -1.0)
+	_check(CaveLayers.ceiling_at(w, Vector3i(6, 5, 9), 3) == Vector3i(6, 6, 10), "the slice over the wall behind is the tunnel's ceiling")
+	_check(CaveLayers.ceiling_at(w, Vector3i(6, 5, 7), 3) == Vector3i(6, 6, 10) and CaveLayers.ceiling_at(w, Vector3i(6, 5, 6), 3) == null,
+		"so is the slice farther up, as far as the hand reaches")
+	_check(CaveLayers.ceiling_at(w, Vector3i(6, 5, 11), 3) == null and CaveLayers.ceiling_at(w, Vector3i(11, 5, 10), 3) == null,
+		"the wall before the player and the tunnel's end have none")
+	_check(CaveLayers.ceiling_at(w, Vector3i(14, 5, 7), 3) == Vector3i(14, 7, 8), "a hall's is as high as it goes")
+	_check(CaveLayers.ceiling_at(w, Vector3i(19, 5, 9), 3) == null and CaveLayers.ceiling_at(w, Vector3i(19, 5, 9), 9) == null,
+		"a pit under the sky has none")
+	w.set_cell(5, 6, 10, Mat.LEAVES)
+	_check(CaveLayers.ceiling_at(w, Vector3i(5, 5, 9), 3) == null, "a crown is no ceiling")
+	PixelView.up = Vector2(1.0, 0.0)
+	_check(CaveLayers.ceiling_at(w, Vector3i(10, 5, 10), 3) == Vector3i(9, 6, 10), "seen from the west the tunnel's east end has it")
+	PixelView.up = Vector2(-1.0, -1.0).normalized()
+	_check(CaveLayers.ceiling_at(w, Vector3i(6, 5, 9), 3) == Vector3i(7, 6, 10), "on a diagonal view it is a step along the diagonal")
 
 
 ## A world of other bundles after this one (the scene started again: static vars stay):

@@ -546,7 +546,8 @@ static func murk_corners(w: WorldData, c: PackedByteArray, i: int, dz: int, base
 
 
 ## True when the sloping top of padded cell `i` lies at the shore of water standing
-## beside it on its level (see SlopeMesher.shore_top).
+## beside it on its level (see SlopeMesher.shore_top). A body on the slope is in that water
+## by the same rule (WorldData.water_over).
 static func shore(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> bool:
 	return Slopes.shore_top(c, sh, cov, i, 0, dy, dz)
 
@@ -566,7 +567,7 @@ static func deep_shore(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteA
 static func bank_over(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> int:
 	for over in [1, 2]:
 		var bank := false
-		for a in Slopes.AROUND:
+		for a in WorldData.LOW_AROUND:
 			if sh[i] & a.z == 0:
 				continue
 			var j: int = i + a.x + a.y * dz - (over - 1) * dy
