@@ -213,14 +213,18 @@ func _test_bull() -> void:
 	life.people = [who]
 	var butted := []
 	life.bit.connect(func(a: Wildlife.Animal, _who) -> void: butted.append(a))
+	var seen := {}
 	bull.facing = -1.0
 	life.hurt(bull, 1, who.position, who, 0.3)
-	_check(bull.foe == who and not _watch(bull, 0.2).has("warn") and bull.facing == -1.0 and who.said.is_empty(), "till the blow lands on it a bull knows nothing of it")
+	life.hurt(bull, 1, who.position, who, 0.3)
+	seen = _watch(bull, 0.2)
+	_check(bull.foe == who and not seen.has("warn") and not seen.has("charge") and bull.facing == -1.0 and who.said.is_empty(),
+		"till the blow lands on it a bull knows nothing of it, be there two of them: %s" % [seen.keys()])
 	_watch(bull, 0.2)
 	_check(bull.state == "warn" and bull.facing == 1.0 and who.said.size() == 1 and who.said[0].begins_with("Bull is threatening"),
 		"a bull hit turns to the one who did it and warns them: %s %s" % [bull.state, who.said])
 	var at := bull.pos
-	var seen := _watch(bull, 0.7)
+	seen = _watch(bull, 0.7)
 	_check(seen.keys() == ["warn"] and bull.pos.is_equal_approx(at), "it stands and paws the ground: %s" % [seen.keys()])
 	var left := bull.warn
 	life.hurt(bull, 1, who.position, who)

@@ -29,6 +29,8 @@ static var TOOL_TITLES := {}
 static var GROUPS := {}
 ## The item that stands for each category (see of_category), found when first asked.
 static var _first_of := {}
+## The items that ferment into each item (a wort into kvass, a young cheese into a ripe one): its id -> their ids.
+static var _ferments_from := {}
 
 ## The kinds of items the bag and the craft tab sort and filter by, in their order,
 ## with their names; an item's kind follows from what it does (see category).
@@ -75,6 +77,11 @@ static func refresh() -> void:
 			if not GROUPS.has(g):
 				GROUPS[g] = []
 			GROUPS[g].append(id)
+	_ferments_from = {}
+	for id in IDS:
+		var into := ferments_to(id)
+		if into != "":
+			_ferments_from.get_or_add(into, []).append(id)
 
 
 ## Gives each tree's seed (an item with `tree`) without a `crop` the sapling plant it is planted as: the
@@ -464,7 +471,7 @@ static func ferments_to(id: String) -> String:
 
 ## Whether item `id` comes out of store item `store`: something ferments into it there (a cheese out of its press).
 static func comes_of(store: String, id: String) -> bool:
-	return BY_ID.keys().any(func(from: String) -> bool: return ferments_to(from) == id and ferments_at(store, from) > 0.0)
+	return _ferments_from.get(id, []).any(func(from: String) -> bool: return ferments_at(store, from) > 0.0)
 
 
 ## Seconds one of fuel `id` keeps a fire burning, 0 for what is no fuel.

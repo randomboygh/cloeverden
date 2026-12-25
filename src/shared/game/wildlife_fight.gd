@@ -130,7 +130,7 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 		return true
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if by != null and _fights_back(a, spec, by):
-		var roused: bool = a.foe == null and spec.get("patient", false)
+		var roused: bool = a.foe == null
 		if a.foe != by:
 			a.bites = 0
 		a.foe = by
@@ -138,12 +138,15 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 		a.calm = 0.0
 		a.hurt = 0.0
 		a.idle = 0.0
-		if roused:
-			# A patient one paws the ground first (see _fights), from when the blow meets it: its fury runs from the end of that.
+		if not spec.get("patient", false):
+			a.warn = 0.0
+			if a.state != "bite":
+				a.state = "charge"
+		elif roused:
+			# A patient one paws the ground first (see _fights), from when the blow meets it, whatever hits it by then: its
+			# fury runs from the end of that.
 			a.think = clampf(lands, 0.0, LANDS_MOST)
 			a.rage += a.think + WARN
-		elif a.warn <= 0.0 and a.state != "bite":
-			a.state = "charge"
 		return false
 	if a.foe != null:
 		# Too hurt to fight on: it runs, and lets the people be a while.

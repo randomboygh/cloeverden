@@ -2169,6 +2169,14 @@ func _test_attacks(w: WorldData) -> void:
 	_check(bitten.size() == 2, "and bites no more while calm")
 
 	life.animals.clear()
+	boar = _animal(life, "animals:boar", at)
+	boar.health = spec.health
+	life.update(0.05)
+	var growled: bool = boar.state == "warn"
+	life.hurt(boar, 1, who.position, who)
+	_check(growled and boar.state == "charge" and boar.foe == who and boar.warn == 0.0, "one hit while it growls goes for them at once (%s)" % boar.state)
+
+	life.animals.clear()
 	var bear := _animal(life, "animals:bear", who.position + Vector3(4.0, 0.0, 0.0))
 	bear.health = AiRules.SPECIES["animals:bear"].health
 	life.hurt(bear, 1, who.position, who)
