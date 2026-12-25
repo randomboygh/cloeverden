@@ -1,7 +1,7 @@
 # The yard: kept animals
 
 Part of [Beasts](../wildlife.md). How the tame animals that are kept live (decision 239, backlog 2х.10; the sheep: 2х.11,
-decision 271; the cows: 2х.12, decision 287).
+decision 271; the cows: 2х.12, decision 288).
 
 **Purpose.** A tame animal whose species `eats` is kept: it lives off what its owner sets down near the place where it
 was told to stay, gives something by itself for good keeping, has its young there and sleeps there. Badly kept it gives

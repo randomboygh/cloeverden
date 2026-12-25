@@ -1,4 +1,4 @@
-# Items of the "Milk" bundle (backlog 2х.12, decision 287): what a tame cow gives (the "Cow" bundle, its `milk`) and what
+# Items of the "Milk" bundle (backlog 2х.12, decision 288): what a tame cow gives (the "Cow" bundle, its `milk`) and what
 # is made of it. The milk goes into the bag by the jug; left for two days it turns sour (`rots_to`), and that is of use too.
 # Butter is churned (prop: churn), and it fries eggs as well as fat does (`groups`: frying). Cheese: milk curdled with salt on
 # a fire is a young cheese, the cheese press (prop: cheese_press) makes it a cheese in `ferments` game days, and left there

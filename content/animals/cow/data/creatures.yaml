@@ -1,4 +1,4 @@
-# The cows of the yard (backlog 2х.12, decision 287): the cow, the bull and the calf. The fields are the same as for all
+# The cows of the yard (backlog 2х.12, decision 288): the cow, the bull and the calf. The fields are the same as for all
 # creatures (content/core/data/creatures.yaml): who is food or a threat to whom is derived from mass and diet by general
 # rules, not written down. Kept, they live by the yard's rules (docs/systems/wildlife/yard.md), as the sheep do.
 # Wild ones graze the forest-steppe in herds, a bull (`mate`) and now and then a calf (`wild_young`) in each, and seldom
