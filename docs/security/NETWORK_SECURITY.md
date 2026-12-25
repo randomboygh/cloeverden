@@ -51,7 +51,8 @@ the way.
   which would be put into words where the name is shown) and not taken by another player in the world (`WHY_TAKEN`).
 - The password never goes over the wire: its proof (`Seal.proof`) is compared in constant time (`_same`).
 - A ban by key and by name (`WHY_BANNED`); the whitelist — a name bound to the key it came with first
-  (`access.listed_keys`, `WHY_LIST`). A ban by an old key goes over to the device that shows it.
+  (`access.listed_keys`, `WHY_LIST`). A ban by an old key goes over to the device that shows it. Neither stops the player
+  whose computer the server runs on: the lists may have come with a world given to them.
 - The key of a player (`Account.key`) is `h:` + the SHA-256 of the public half of their code: no secret, so neither
   `access.json` nor the names of the players' files give anybody a way in. A key a server gave before protocol 16 is
   kept as `h:` + its SHA-256 (`Server.kept`; an older file is hashed on loading).
@@ -76,7 +77,7 @@ sent in the moment of dying is no cheat), and `Player.take_input` keeps the dead
 | `bag_put`, `bag_move`, `bag_all`, `sort`, `bag_destroy` | cells within bounds (and in `Inventory`), the chest (or a raft's or boat's cargo, named by its id as a String) within the hand's reach and by the right «chests», an open bag is not put into itself; into a station only by its recipes the player's own skills open (`StationLoads`), one lying in the bag takes nothing in |
 | `work_turn` | the cell of a station within the hand's reach and by the right «chests», a slot of it with work of this version in it, a recipe of that station made of the thing lying there and open to the player |
 | `bag_spread` | a slot (one counted from the end is the first), a list, of which at most `Inventory.FAVOURITES_MAX` strings are read (`bag_all`'s and `sort`'s favourites the same), and a bool; with no store named only the ordinary chests within the hand's reach and by the right «chests» get anything, one named is checked as `bag_put`'s |
-| `prop_take`, `prop_open`, `prop_destroy`, `lie_in`, `sit_on` | the thing within the hand's reach, land rights where it stands (`Placed.lets`: at each cell it fills, not only at the corner it is named by) |
+| `prop_take`, `prop_open`, `prop_destroy`, `lie_in`, `sit_on` | the thing within the hand's reach, land rights where it stands (`Placed.lets`: at each cell it fills, not only at the corner it is named by); `prop_take` may name its item too, a string only compared with what stands there (`Placed.named`) |
 | `prop_move` | two cells and a turn 0..3; the thing within the hand's reach and `Placed.movable`, its new place within `Tools.PLACE_REACH` and free, land rights at both ends (at each cell it fills); a door, a window or a hatch only with the face's side −1..3 (`Placed.move_opening`; of three parts only its own cell and its turn + 2, a turn the other way round): land rights at its old cell and each new cell it cuts, the blocks it puts back paid by those it cut or the bag's, else ghost blocks (capped by `Plans.MAX_CELLS`); **pace** — `paced` |
 | `gesture` | the name is a string from `Gestures.LIST` or ""; changes nothing in the world |
 | `prop_ring` | the bell within the hand's reach, the right «doors»; not again while it sounds (`Placed.BELL_GAP` 2 s); at most `SPARING_TIMES` 6 per `SPARING_WINDOW` 2 s (`Requests.SPARING`) |
@@ -207,6 +208,19 @@ NET-8). `tp` goes no farther than `Cheats.MOST_FAR`; the real weather's answers 
 setting's hint names the services the server's address goes to (audit NET-20). A new player's record is written
 only after `NEWCOMER_KEPT` 120 s in the world, or once they are in a team or claimed land (`Server.keeps`, audit
 NET-17).
+
+## The door of a world (`src/shared/world/door.gd`, `src/server/host_door.gd`)
+
+On a computer whoever plays a world listens on a port of `127.0.0.1`, and the game does the host's work on its server apart
+through it ([apart.md](../systems/network/apart.md)). It cannot be reached from the network, a tunnel included (that leads
+to the game's port alone). A program of another account of the same computer can come to the port, so:
+
+- the first 32 bytes are the word of the world's mark, `running.json`, which only this account can read (0600); nothing
+  else is read before it, it is compared in constant time (`Door.Line.hear`), and whoever says another is put out;
+- at most 8 guests, 5 s to say the word, 1 MB a message; the bytes are read without objects, and every field's type is
+  looked at (`HostDoor.answer`);
+- the word goes on no command line and into no log; the server's password is told through the door, as it stands in
+  `server.cfg` beside the mark.
 
 ## What the client sees
 

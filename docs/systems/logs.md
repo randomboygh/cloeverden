@@ -153,7 +153,9 @@ A report leaves the device only by the player's press, once they were shown the 
   rename them in both places.
 
 The developer's tools live in «Testing» → «Debug»: «What is drawn», the draw calls, «Shader probe» (its page
-goes back to «Testing»), the interface's gallery, and under «Danger» the probe from its start and «Clear all data».
+goes back to «Testing»), the interface's gallery, «Try the report» (`PerfPanel.try_stall`: the windows close and the game
+really stands still for 6 s, so the card, the report and GitHub's page can be tried on a device; the report's title ends
+with «a test of the report»), and under «Danger» the probe from its start and «Clear all data».
 
 «Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
 `src/client/ui/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
@@ -276,11 +278,12 @@ together now). The runs:
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
   `Land.take_start`) and with the glow round the storages a search finds, their pins over them (case key `glow`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
   every pixel) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,
-  `Hud.hold_pins`), with the lock drawn shut on the action button (case key `lock`, `Hud.hold_lock`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
+  `Hud.hold_pins`), with the lock drawn shut on the action button and a quarry's edge on the ground (case key `lock`, `Hud.hold_lock`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
   `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then
   the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with
   the most plants, 3.4 a cell instead of 2.1); the place `river`, by its rapids: its day, then the salmon run held at its
-  height against it, timed once twenty of its fish have come (case key `comes`, `_come`); then the novelties'
+  height against it, timed once twenty of its fish have come (case key `comes`, `_come`), and by the lake's shore a wedge overhead with its
+  soft shadows, timed once three of its birds are near; then the novelties'
   night, against their day, each light
   left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
   (case key `crater`, `Effects.hold_crater`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`),

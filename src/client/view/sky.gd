@@ -44,6 +44,8 @@ var twilight := 0.0
 ## the low sun, its rays, the light and the grade go red. How red now, 0..1, easing over
 ## RED_SKY_EASE seconds; at most `golden` (only while the sun is low).
 var red_sky := 0.0
+## How red that makes the sun itself now, and its path on the water (AirEffects).
+var sun_red := 0.0
 const RED_SKY_EASE := 6.0
 const RED_SUN := Color(1.0, 0.36, 0.2)
 const RED_AMBIENT := Color(0.76, 0.42, 0.5)
@@ -159,6 +161,15 @@ const SURF_WRAP := 7000.0
 var sea_rough := 0.0
 var surf_clock := 0.0
 var _sea_known := false
+## How rough the wind's own waves make open water, 0 calm .. 1 a gale (common.gdshaderinc
+## wind_rough, global `wave_rough`), from the wind blowing now (wind_now's length: WAVE_WIND.x
+## raises none yet, WAVE_WIND.y a gale's). A gust raises them over some WAVE_RISE seconds and is
+## gone in a few; they go down over some WAVE_FALL, so they never go out with it (the user 2026-12-23).
+## -1 before the first look and after settle(): what the wind blowing raises, at once.
+const WAVE_WIND := Vector2(0.45, 2.05)
+const WAVE_RISE := 2.0
+const WAVE_FALL := 8.0
+var wave_rough := -1.0
 var game
 ## How far a cloud's shadow may move across the land per unit of height at most
 ## (cloud_slant): about a sun 20° up.
@@ -662,7 +673,7 @@ func _update_light(delta: float, slow := true) -> void:
 	var golden := clampf(1.0 - absf(h) * 3.0, 0.0, 1.0) if h > -0.25 else 0.0
 	var storm_eve: bool = time_of_day > 0.5 and clock.storm_coming()
 	red_sky = move_toward(red_sky, 1.0 if storm_eve else 0.0, delta / RED_SKY_EASE)
-	var red := red_sky * golden
+	sun_red = red_sky * golden
 	# The sun and the moon fade out towards the horizon, so the light swaps from one
 	# to the other while neither shines and the shadows never jump; the long shadows
 	# of a low sun come in faint and grow with the light.
@@ -675,10 +686,10 @@ func _update_light(delta: float, slow := true) -> void:
 		# The sun crosses the southern sky from east to west, a little off south at
 		# noon so shadows fall to the side and stay visible.
 		_aim_sun((sun_time - 0.5) * 180.0 - 25.0, lerpf(14.0, 55.0, -cos(sun_time * TAU)))
-		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, red)
+		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, sun_red)
 		# The sun keeps its light and long shadows till it is nearly down (SUN_SETS), so the evening's light has a source.
 		sun.light_energy = 0.85 * smoothstep(0.0, SUN_SETS, h)
-		_update_rays(rise, golden, red)
+		_update_rays(rise, golden, sun_red)
 	else:
 		_update_rays(0.0, 0.0)
 		_aim_sun((fmod(sun_time + 0.5, 1.0) - 0.5) * 180.0 - 25.0, lerpf(14.0, 50.0, cos(sun_time * TAU)))
@@ -687,7 +698,7 @@ func _update_light(delta: float, slow := true) -> void:
 	_yield_moon(h, delta)
 	# The interface's glint (UiLight): as bright as the sun's or the moon's light, dimmed by clouds.
 	if h > 0.0:
-		_ui_glow = Vector3(sun.light_energy / 0.85 * (1.0 - 0.8 * overcast), 0.0, 1.0 if golden > 0.4 or red > 0.3 else 0.0)
+		_ui_glow = Vector3(sun.light_energy / 0.85 * (1.0 - 0.8 * overcast), 0.0, 1.0 if golden > 0.4 or sun_red > 0.3 else 0.0)
 	else:
 		_ui_glow = Vector3(sun.light_energy / 0.35 * 0.75, 1.0, 0.0)
 	_aim_ui()
@@ -710,7 +721,7 @@ func _update_light(delta: float, slow := true) -> void:
 	twilight = (1.0 - smoothstep(0.0, TWILIGHT_SPAN, absf(h))) * clampf(1.0 - 0.75 * overcast, 0.0, 1.0)
 	# The environment's colours and light are written only when they change: each write goes to
 	# the renderer, and by day and by night they stay as they are.
-	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, red * 0.5)
+	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, sun_red * 0.5)
 	var ambient_energy := lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
 	if env.ambient_light_color != ambient_color:
 		env.ambient_light_color = ambient_color
@@ -1216,14 +1227,19 @@ func _update_wind(delta: float) -> void:
 		_global(&"fog_drift", fog_drift)
 	_global(&"cloud_offset", cloud_pos)
 	_global(&"wind", wind)
+	update_waves(delta)
+	_global(&"wave_rough", wave_rough)
 	update_surf(delta, storm_wind)
 	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
 
 
 ## The clock was set by hand (the photo mode's sky, PhotoMode): the season's colours, the leaves, the snow
-## and the wet ground take it at once, not over minutes, and the light is worked out on the next frame.
+## and the wet ground take it at once, not over minutes, and the light, the sea and the waves on the water
+## are worked out on the next frame.
 func settle() -> void:
 	red_sky = 0.0
+	wave_rough = -1.0
+	_sea_known = false
 	_slow_weather(1000.0)
 	after_rain = 1.0 if game.clock.rain > 0.2 else 0.0
 	slow_now = true
@@ -1298,6 +1314,14 @@ func _slow_weather(delta: float) -> void:
 	if game.drifts_root != null:
 		# The terrain shader shrinks them as the snow melts (drift_size).
 		game.drifts_root.visible = clock.snow > 0.3
+
+
+## Moves the roughness of the wind's waves `delta` seconds on towards what the wind blowing now raises (see WAVE_WIND).
+func update_waves(delta: float) -> void:
+	var rough := clampf(inverse_lerp(WAVE_WIND.x, WAVE_WIND.y, wind_now.length()), 0.0, 1.0)
+	if wave_rough < 0.0:
+		wave_rough = rough
+	wave_rough = lerpf(wave_rough, rough, minf(1.0, delta / (WAVE_RISE if rough > wave_rough else WAVE_FALL)))
 
 
 ## Moves the surf's clock and the sea's roughness `delta` seconds on, the weather's wind

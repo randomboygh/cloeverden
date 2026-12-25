@@ -114,7 +114,7 @@ const MEANT := {
 	Protocol.PROP_PUT_AT: [SET_DOWN, "id", "above", "turn", "yes?", "-1..3?"],
 	Protocol.LIGHT_PUT: ["light", "id", "above", "level", "turn?", "0..2?"],
 	Protocol.ROPE_THROW: ["rope", "cliff"],
-	Protocol.PROP_TAKE: ["", "thing"],
+	Protocol.PROP_TAKE: ["", "thing", "id?"],
 	Protocol.PROP_MOVE: ["", "thing", "above", "turn", "-1..3?"],
 	Protocol.PROP_FIRE: ["", "thing:fire light", "yes"],
 	Protocol.PROP_DRINK: ["fills_to empties_to rain_water", "thing:rain_water draws_with"],

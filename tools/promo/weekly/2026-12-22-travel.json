@@ -1,0 +1,84 @@
+{
+  "about": "The themed video «Travel» of 2026-12-22: the novelties for the way of #1464-#1622 (tools/promo/README.md, The weekly video). Shots in 2026-12-22-travel.gd; a scene is 124, 180 or 196 frames, the bars of the melody and the half second of the crossfade.",
+  "week": [
+    "2026-12-18",
+    "2026-12-22"
+  ],
+  "scenes": [
+    {
+      "shot": "travel-rope",
+      "seconds": 5.1667,
+      "kind": "new",
+      "title": "Climb cliffs with a grappling hook",
+      "prs": [
+        1605
+      ]
+    },
+    {
+      "shot": "travel-boat",
+      "seconds": 5.1667,
+      "kind": "new",
+      "title": "Haul cargo by boat",
+      "prs": [
+        1531
+      ]
+    },
+    {
+      "shot": "travel-canal",
+      "seconds": 5.1667,
+      "kind": "new",
+      "title": "Dig canals from lakes",
+      "prs": [
+        1464
+      ]
+    },
+    {
+      "shot": "travel-spring",
+      "seconds": 5.1667,
+      "kind": "new",
+      "title": "Drink from wild springs",
+      "prs": [
+        1611
+      ]
+    },
+    {
+      "shot": "travel-ore",
+      "seconds": 5.1667,
+      "kind": "new",
+      "title": "Sense ore through stone",
+      "prs": [
+        1545
+      ]
+    },
+    {
+      "shot": "travel-surf",
+      "seconds": 7.5,
+      "kind": "new",
+      "title": "Waves erase footprints",
+      "prs": [
+        1622
+      ]
+    },
+    {
+      "shot": "travel-falls",
+      "seconds": 8.1667,
+      "kind": "improved",
+      "title": "Mightier waterfalls",
+      "prs": [
+        1500
+      ]
+    }
+  ],
+  "music": {
+    "score": "tools/promo/weekly/2026-12-22-travel.score.yaml"
+  },
+  "caption_y": 0.2,
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "Travel",
+    "line": "New in December",
+    "y": 0.3
+  },
+  "fps": 24,
+  "fade": 0.5
+}

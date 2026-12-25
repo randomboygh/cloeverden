@@ -3,7 +3,7 @@
 
 Each species is shot in the game alone (tools/shot.gd, `Shots.pictured`: middle size, variant 0, its own turn 0,
 the camera as in the game (the user 2026-12-05), no sun shadows, the player, the ground and the water hidden, the background magenta); the
-largest shape not of the magenta, its holes filled, is the tree. The shot is
+shape not of the magenta in the middle of the shot, its holes filled, is the tree. The shot is
 taken at a pixel scale of 1 (SCALE), so its pixels are the game's own; a tree taller than MOST is halved again, each
 2x2 block taking its most common colour, so it fits the card's square (KnowledgeBook.HEAD less its frame, HEAD_PAD). A smaller tree keeps the game's own
 pixels and stands smaller in the square (the card scales by whole steps only).
@@ -61,10 +61,10 @@ def shoot(names: list, out: str) -> None:
     subprocess.run(cmd + names, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def cut(shot: Image.Image, empty: Image.Image = None, at: tuple = None) -> Image.Image:
-    """The tree of `shot`: the largest shape not of the background's magenta (other trees far off are small).
-    With `empty` (the same place without it, a bush's row): what differs from it, the shape nearest `at`
-    (where the bush stands on the screen; the trees round the row sway, so they differ too)."""
+def cut(shot: Image.Image, at: tuple, empty: Image.Image = None) -> Image.Image:
+    """The tree of `shot`: the shape not of the background's magenta nearest `at`, where it stands on the screen
+    (the fog over land not built yet lies along a side of some shots, larger than the tree). With `empty` (the
+    same place without it, a bush's row): what differs from it (the trees round the row sway, so they differ too)."""
     a = shot.convert("RGB")
     w, h = a.size
     pa = a.load()
@@ -76,20 +76,17 @@ def cut(shot: Image.Image, empty: Image.Image = None, at: tuple = None) -> Image
         and sum(abs(i - j) for i, j in zip(pa[x, y], MAGENTA)) > NEAR
         and min(pa[x, y][0], pa[x, y][2]) - pa[x, y][1] < PINK for x in range(w)] for y in range(h)]
     tried = [[False] * w for _ in range(h)]
+    least = BIG if empty is None else SMALL
     best = []
     far = 1 << 30
     for y in range(h):
         for x in range(w):
             if differs[y][x] and not tried[y][x]:
                 shape = _shape(differs, tried, (x, y))
-                if at is None:
-                    if len(shape) > len(best):
-                        best = shape
-                    continue
                 d = min((px - at[0]) ** 2 + (py - at[1]) ** 2 for px, py in shape)
-                if len(shape) >= SMALL and d < far:
+                if len(shape) >= least and d < far:
                     best, far = shape, d
-    if len(best) < (BIG if at is None else SMALL):
+    if not best:
         raise SystemExit("nothing in the shot")
     keep = [[False] * w for _ in range(h)]
     for px, py in best:
@@ -97,7 +94,7 @@ def cut(shot: Image.Image, empty: Image.Image = None, at: tuple = None) -> Image
     xs = [x for x, _ in best]
     ys = [y for _, y in best]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    if y1 >= h - 2 or y0 <= 1:
+    if y1 >= h - 2 or y0 <= 1 or x0 <= EDGE or x1 >= w - EDGE - 1:
         raise SystemExit("the tree runs off the shot")
     # What the outside does not reach within the box is the tree's (the background seen through it stays clear).
     bw, bh = x1 - x0 + 3, y1 - y0 + 3
@@ -207,11 +204,12 @@ def main() -> None:
         os.makedirs(shots, exist_ok=True)
         shoot([NAME.format(s) for _, s in trees] + [BUSH.format("none")] + [BUSH.format(s) for _, s in bushes], shots)
     for _, s in trees:
-        _save(cut(Image.open(os.path.join(shots, NAME.format(s) + ".png"))), "tree", s)
+        shot = Image.open(os.path.join(shots, NAME.format(s) + ".png"))
+        _save(cut(shot, (shot.width // 2, shot.height // 2)), "tree", s)
     for _, s in bushes:
         shot = Image.open(os.path.join(shots, BUSH.format(s) + ".png"))
         at = (int(shot.width * BUSH_AT[0]), int(shot.height * BUSH_AT[1] - BUSH_AT[2]))
-        _save(cut(shot, Image.open(os.path.join(shots, BUSH.format("none") + ".png")), at), "bush", s)
+        _save(cut(shot, at, Image.open(os.path.join(shots, BUSH.format("none") + ".png"))), "bush", s)
 
 
 def _save(pic: Image.Image, kind: str, s: str) -> None:

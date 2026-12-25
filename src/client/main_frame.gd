@@ -126,11 +126,13 @@ func _note_slack() -> void:
 func _budget_server() -> void:
 	if host == null:
 		return
+	var wanted := chunks.wanted()
 	var budgets := chunks.gen_budgets()
 	host.runner.near_us = budgets.x
 	host.runner.far_us = budgets.y
-	host.session.wanted = chunks.wanted()
-	host.session.wanted_only = chunks.lagging or chunks.near_first
+	host.session.wanted = wanted
+	# With no worker thread the rings round the player wait too, until what is within its reach is made.
+	host.session.wanted_only = chunks.lagging or chunks.near_first or not gen.threads and not wanted.is_empty()
 
 
 ## Microseconds the world's making took this frame, for the streamer's budget: the

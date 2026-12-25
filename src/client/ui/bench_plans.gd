@@ -134,7 +134,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: storages found glow", {"glow": true}],
 	# The pins telling what the chests hold (ChestMarks): looked for, looked into and drawn, one over each thing here.
 	["novelties, day: pins over the chests", {"pins": true}],
-	# The lock on the action button (LockMark), its lights running round the button, drawn anew every frame.
+	# The lock on the action button (LockMark), its lights running round the button, drawn anew every frame, and the edge of
+	# a quarry on the ground (Cursor.show_site).
 	["novelties, day: lock on the action button", {"lock": true}],
 	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
 	["novelties, day: a gem card on the screen", {"card": true}],
@@ -419,6 +420,8 @@ func _novelty_cases() -> Array:
 	# water run's own "water, day": a case is in one run only).
 	out.append(_case("new", "places", "lake shore, day", "water", {"ref": "first", "anchor": true}))
 	out.append(_case("new", "novelties", "lake shore, day: frost steam held", "water", {"steam": 1.0}))
+	# The flight of the birds (Phenomena, 2х.7) held on: a wedge out of focus with its shadows, timed as it goes over.
+	out.append(_case("new", "novelties", "lake shore, day: a wedge overhead", "water", {"phenomenon": "animals:flight_south", "comes": 3}))
 	# The steppe in bloom (Phenomena, 2х.5): the one of its three blooms with the most plants (3.4 a cell, the steppe
 	# without it 2.1) held at its height, against the steppe's own day.
 	out.append(_case("new", "places", "steppe, day", "steppe", {"ref": "first", "anchor": true}))

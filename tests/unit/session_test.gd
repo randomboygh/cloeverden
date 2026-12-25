@@ -10,6 +10,7 @@ const Peace := preload("res://src/shared/game/peace.gd")
 const Trades := preload("res://src/shared/game/trades.gd")
 const Duels := preload("res://src/shared/game/duels.gd")
 const Skills := preload("res://src/shared/content/skills.gd")
+const Runner := preload("res://src/server/runner.gd")
 ## The most a tick of _test_load may cost on average, ms: CI's machines are about 10×
 ## a phone, a server's tick runs 20 a second (50 ms) and must leave room for the sockets.
 const LOAD_TICK_MS := 15.0
@@ -20,6 +21,7 @@ func run() -> void:
 	_test_session()
 	_test_making()
 	_test_away()
+	_test_late_crowns()
 	_test_lead()
 	_test_ahead()
 	_test_wanted()
@@ -31,6 +33,7 @@ func run() -> void:
 	_test_crews()
 	_test_trades()
 	_test_duels()
+	_test_waiting()
 	_test_yard_ways()
 	_test_load()
 	_test_close()
@@ -95,19 +98,24 @@ func _test_session() -> void:
 	_check(a.born >= 0.0 and b.born >= 0.0, "a tick runs every character")
 	_check(a.inventory.count("materials:cord") == 1 and b.inventory.count("materials:cord") == 1,
 		"a tick runs every workshop")
-	s.start_wildlife(7)
-	s.tick(0.1)
 	var near_a := 0
 	var near_b := 0
 	var farthest := 0.0
-	for animal in s.wildlife.animals:
-		var da: float = animal.pos.distance_to(a.position)
-		var db: float = animal.pos.distance_to(b.position)
-		if da < db:
-			near_a += 1
-		else:
-			near_b += 1
-		farthest = maxf(farthest, minf(da, db) / WorldData.CELL)
+	# Five starts: by one of them alone one of the two has no animals once in six.
+	for seed_value in range(7, 12):
+		for animal in s.wildlife.animals.duplicate():
+			s.wildlife._remove(animal)
+		s.wildlife._settled.clear()
+		s.start_wildlife(seed_value)
+		s.tick(0.1)
+		for animal in s.wildlife.animals:
+			var da: float = animal.pos.distance_to(a.position)
+			var db: float = animal.pos.distance_to(b.position)
+			if da < db:
+				near_a += 1
+			else:
+				near_b += 1
+			farthest = maxf(farthest, minf(da, db) / WorldData.CELL)
 	_check(near_a > 0 and near_b > 0 and farthest < Wildlife.SPAWN_REACH * 1.5,
 		"the animals come around both players (%d and %d, the farthest %.0f cells from one)" % [near_a, near_b, farthest])
 	_check(s.push_on(a) == Vector3.ZERO and s.push_on(Who.new()) == Vector3.ZERO,
@@ -179,12 +187,14 @@ func _test_making() -> void:
 	gen.made.connect(func(key: Vector2i, stage: int) -> void: made.append([key, stage]))
 	var spent: int = s.make_chunks(1, 1, 1)
 	_check(spent > 0 and s._gen_job != null and made.is_empty(), "a step is taken on a tiny budget, and the job waits for the next call")
+	var row: int = s._gen_job.row
+	_check(s.make_chunks(-1, -1, 1) == 0 and s._gen_job.row == row, "none while the benchmark holds the world")
 	var calls := 1
 	while s.stages_left(1) > 0 and calls < 100000:
 		s.make_chunks(2000, 500, 1)
 		calls += 1
 	_check(s.stages_left(1) == 0 and gen.around(Vector2i.ZERO, 1, WorldGen.SHAPED) and gen.around(Vector2i.ZERO, 2, WorldGen.PLANTED)
-		and gen.around(Vector2i.ZERO, 3, WorldGen.TERRAIN), "within reach 1 the chunks are shaped, around them planted, around those terrain (%d calls)" % calls)
+		and gen.stages.size() == 25, "within reach 1 the chunks are shaped, around them planted, nothing past those (%d calls)" % calls)
 	_check(made[0][0] == Vector2i.ZERO and made[0][1] == WorldGen.TERRAIN
 		and made.any(func(m: Array) -> bool: return m[0] == Vector2i.ZERO and m[1] == WorldGen.SHAPED),
 		"the player's own chunk is made first, and every stage is told")
@@ -287,6 +297,62 @@ func _test_away() -> void:
 	gen = null
 
 
+## A chunk's trees grow before the land round it is made (WorldGen.needed): their crowns come into a chunk made later with
+## its terrain, wherever in their growing the worker brings it, and the two are as if all the land had been there first.
+func _test_late_crowns() -> void:
+	var plain := WorldGen.new(42, 40)
+	plain.threads = false
+	var from := WorldData.chunk_key(plain.spawn_guess.x, plain.spawn_guess.z) - Vector2i(2, 2)
+	# Of a few chunks the one whose trees reach farthest into the chunk east of it, and the steps they grow in.
+	var key := from
+	var most := 0
+	var steps := 0
+	for i in 8:
+		var k := from + Vector2i(2 * (i % 2), i / 2)
+		plain.run(k, WorldGen.TERRAIN)
+		plain.run(k + Vector2i(1, 0), WorldGen.TERRAIN)
+		var before := _leaf_columns(plain.world, k + Vector2i(1, 0))
+		var job: WorldGen.Job = plain.start(k, WorldGen.PLANTED)
+		var n := 1
+		while not plain.step(job, 1):
+			n += 1
+		if _leaf_columns(plain.world, k + Vector2i(1, 0)) - before > most:
+			most = _leaf_columns(plain.world, k + Vector2i(1, 0)) - before
+			key = k
+			steps = n
+	var east := key + Vector2i(1, 0)
+	var whole := WorldGen.new(42, 40)
+	whole.run(key, WorldGen.TERRAIN)
+	whole.run(east, WorldGen.TERRAIN)
+	whole.run(key, WorldGen.PLANTED)
+	if not whole.threads:
+		return
+	var differ: Array[int] = []
+	for part in 7:
+		var gen := WorldGen.new(42, 40)
+		gen.run(key, WorldGen.TERRAIN)
+		TableLock.pause()
+		var away: WorldGen.Job = gen.start(east, WorldGen.TERRAIN, true)
+		var trees: WorldGen.Job = gen.start(key, WorldGen.PLANTED)
+		var grown := false
+		for i in steps * part / 6:
+			grown = grown or gen.step(trees, 1)
+		TableLock.resume()
+		while not gen.step(away, WorldGen.AT_ONCE):
+			pass
+		while not grown:
+			grown = gen.step(trees, 1)
+		for k: Vector2i in [key, east]:
+			if _chunk_hash(gen.world.chunks[k]) != _chunk_hash(whole.world.chunks[k]) or gen.world.trees != whole.world.trees:
+				differ.append(steps * part / 6)
+	_check(most > 0 and differ.is_empty(), "crowns grown before the land beside was there reach into it all the same (%d columns; other when it came after %s of %d steps)" % [
+		most, differ, steps])
+
+
+static func _leaf_columns(w: WorldData, key: Vector2i) -> int:
+	return Array(w.chunks[key].leaf).filter(func(levels: int) -> bool: return levels != 0).size()
+
+
 ## A player on the move has the chunks ahead made first: the rings of chunks to make go
 ## round where they will be (Session._update_leads), still within reach of their own.
 func _test_lead() -> void:
@@ -371,7 +437,7 @@ func _test_wanted() -> void:
 	while not gen.needed(want).is_empty() and calls < 100000:
 		s.make_chunks(2000, 2000, 4)
 		calls += 1
-	_check(gen.stage_of(want) == WorldGen.SHAPED and made.all(func(k: Vector2i) -> bool: return maxi(absi(k.x - want.x), absi(k.y)) <= 2),
+	_check(gen.stage_of(want) == WorldGen.SHAPED and made.all(func(k: Vector2i) -> bool: return maxi(absi(k.x - want.x), absi(k.y)) <= 1),
 		"a wanted chunk is made first, with only what it needs (%d chunks)" % made.size())
 	made.clear()
 	s.make_chunks(2000, 2000, 4)
@@ -547,6 +613,29 @@ func _test_notice_seen() -> void:
 	knows.events = {}
 	s.notice._events(a, knows, null)
 	_check(knows.events.has("fossil"), "the knowledge read anew is looked at whole again")
+
+
+## A server's world that waits for its players while nobody is in it (Runner.waiting, Config.wait_empty): its time stands,
+## and goes on from there.
+func _test_waiting() -> void:
+	var w := WorldData.new(8, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 5, z, Mat.GRASS)
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var run := Runner.new(s)
+	run.pausable = false
+	run.playing = true
+	run.waiting = true
+	var at := [s.clock.now(), s.clock.ran]
+	for i in 60:
+		run._process(0.05)
+	_check([s.clock.now(), s.clock.ran] == at, "a world that waits stands still: %s" % [[s.clock.now(), s.clock.ran]])
+	run.waiting = false
+	for i in 60:
+		run._process(0.05)
+	_check(absf(s.clock.ran - at[1] - 3.0) < 0.06, "and goes on without the time it waited: %.2f s" % (s.clock.ran - at[1]))
+	run.free()
 
 
 class Way extends RefCounted:
@@ -943,6 +1032,26 @@ func _test_trades() -> void:
 	_check(tr.ready(a, true, s.players) and not tr.trading(a.id) and not tr.trading(b.id), "both agreeing end the trade")
 	_check(a.inventory.count("resources:stone") == 4 and a.inventory.count("tools:stone_axe") == 1
 		and b.inventory.count("resources:stone") == 6 and b.inventory.count("tools:stone_axe") == 0, "and swap the things whole")
+	# A chest offered with things in it: emptied in the bag after the other agreed, it is another offer.
+	var packed := Inventory.new(16)
+	packed.add("materials:iron_bar", 5)
+	packed.add("resources:stone", 1)
+	a.inventory.add("tools:chest", 1, 0, packed.to_dict())
+	tr.ask(a, b, now + 100.0)
+	tr.answer(b, a, a.id, true, now + 100.0)
+	var chest: int = a.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == "tools:chest")
+	var paid: int = b.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == "resources:stone")
+	_check(tr.put(a, chest, 1) and tr.put(b, paid, 6) and tr.ready(b, true, s.players), "a chest with iron in it is offered and agreed to")
+	a.inventory.close(chest, a.inventory.open(chest))
+	tr.step(s.players, now + 101.0)
+	_check(tr.view(a.id, s.players)[1][5], "looked into, it is the same offer")
+	var inside = a.inventory.open(chest)
+	inside.remove("materials:iron_bar", 5)
+	a.inventory.close(chest, inside)
+	_check(tr.ready(a, true, s.players) and tr.trading(a.id) and a.inventory.count("tools:chest") == 1
+		and b.inventory.count("resources:stone") == 6 and not tr.view(a.id, s.players)[1][5],
+		"the iron taken out of it, the other's agreement is taken back and nothing is swapped")
+	tr.cancel(a, s.players)
 	# Parted too far, the trade breaks off; leaving the world ends the next one.
 	tr.ask(a, b, now + 200.0)
 	tr.answer(b, a, a.id, true, now + 200.0)

@@ -8,6 +8,7 @@ const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const YardArt := preload("res://tools/art/voxel_yard_art.gd")
 const WoolArt := preload("res://tools/art/voxel_wool_art.gd")
 const MilkArt := preload("res://tools/art/voxel_milk_art.gd")
+const FlockArt := preload("res://tools/art/voxel_flock_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
@@ -240,6 +241,9 @@ static func drop(model: String) -> VoxelModel:
 	var dairy = MilkArt.drop(model)
 	if dairy != null:
 		return dairy
+	var flock = FlockArt.drop(model)
+	if flock != null:
+		return flock
 	var yard = YardArt.drop(model)
 	if yard != null:
 		return yard

@@ -15,5 +15,6 @@ changed later but for plain slips in form or links. The problems still open are 
 | 2026-12-04 | [WEEKLY_AUDIT_2026-12-04.md](WEEKLY_AUDIT_2026-12-04.md) | 0 | 0 | 0 | 0 | 0 | 5 | none | manual run, the shallow clone `4db745a..c8933da` + re-check; open 6 → 5 (WA-068 closed; nothing new) |
 | 2026-12-11 | [WEEKLY_AUDIT_2026-12-11.md](WEEKLY_AUDIT_2026-12-11.md) | 0 | 0 | 0 | 1 | 1 | 5 | none | manual run, `c8933da..33aa200` (123 commits) + re-check; open 5 → 5 (WA-069 found and fixed) |
 | 2026-12-18 | [WEEKLY_AUDIT_2026-12-18.md](WEEKLY_AUDIT_2026-12-18.md) | 0 | 0 | 0 | 3 | 0 | 8 | none | manual run, `33aa200..3cc4fa3` (194 commits) + re-check; open 5 → 8 (WA-070, WA-071, WA-072 new; WA-053 widened) |
+| 2026-12-25 | [WEEKLY_AUDIT_2026-12-25.md](WEEKLY_AUDIT_2026-12-25.md) | 0 | 0 | 4 | 10 | 11 | 9 | none | scheduled run, `3cc4fa3..3ed9881` (322 commits) + re-check; open 8 → 9 (WA-073…WA-082 found and fixed; WA-086 found, fixed by #1782; WA-083…WA-085 new; WA-067, WA-072 closed; WA-053 widened) |
 
 The counts are of the problems found by that audit (new and carried); «Fixed» are those fixed in it.

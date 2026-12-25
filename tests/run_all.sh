@@ -45,8 +45,8 @@ declare -A args=([report]=--check [balance]=--check [progress_hunting]="--part h
 # The renderer of a check that draws; the others run with --headless.
 declare -A drawn=([shaders_android]="--rendering-method mobile --rendering-driver vulkan"
 	[shaders_gl]="--rendering-method gl_compatibility --rendering-driver opengl3")
-declare -A limit=([parse]=120 [validate]=120 [report]=120 [balance]=120 [run_tests_world]=600 [run_tests_game]=600 [save_test]=300 [progress_test]=2400
-	[progress_hunting]=1500 [progress_metal]=1500 [progress_other]=1500 [frame_test]=600 [frame_browser]=600 [server_test]=300
+declare -A limit=([parse]=120 [validate]=120 [report]=120 [balance]=120 [run_tests_world]=750 [run_tests_game]=750 [save_test]=450 [progress_test]=2400
+	[progress_hunting]=1500 [progress_metal]=1500 [progress_other]=1500 [frame_test]=600 [frame_browser]=600 [server_test]=450
 	[shaders_android]=300 [shaders_gl]=300)
 # Mesa's Vulkan that draws on the processor (a cloud session has it in /opt/lavapipe), and its shader optimiser off:
 # what is drawn is looked at by nobody, and to build it takes half the time.

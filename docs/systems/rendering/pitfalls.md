@@ -246,15 +246,16 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   were built in the game, a 1.4 s stop at dusk, 2026-12-05).
 - `instance uniform` in the web build reads as 0.
 - `world.gdshader` reads `material_bits[]` and `corner_shapes[]` by material (`Mat.shader_bits`, set by
-  `main.gd`: priority, `DRAINS`, the kind of patches, `TRUNK`, from bit 8 — `fray`, by how many texels the
-  joint with a material tears into tatters in both directions, like salt; from bit 11 — `side_fray`, by how
-  many texels the material reaches into another on the sides of cells, in lumps and then specks: ore in the
-  rock, stone under soil; 0 for built blocks, whose sides stay straight both ways; from bit 14 — `glow` × 15, how
+  `main.gd`: priority, `DRAINS`, the kind of patches, `TRUNK`, from bit 8 — the look of its borders with other
+  ground (`Mat.BORDERS`, the fourth bit apart; [marks.md](marks.md)); from bit 11 — `side_fray`, over 0 where
+  those borders are ragged on the sides of cells too: ore in the rock, stone under soil; 0 for built blocks,
+  whose sides stay straight both ways; from bit 14 — `glow` × 15, how
   brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`; the rest are listed in
-  `materials.gd`, bits 29 and 30 are free); the size is a constant of the
+  `materials.gd`, only bit 31 is free); the size is a constant of the
   shader (63 = `PixelTextures.MOST_MATERIALS`), raise it together with the atlas.
 - In the mesh's UV2.x is the number of the material (6 bits, 63 — the vertex's colour), not of the tile: the
-  sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`); the
+  sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`), so a test
+  of the flag masks the bits it means (`(flag & 14) == 4`: a slope), never compares the whole of it; the
   neighbours in UV2.y are materials too: on a top the tops beside, on a wall the cells beside it on its
   plane whose own side shows (above, below, along: `ChunkMesher._side_tiles`). The atlas is 16×12 tiles (`ATLAS_COLUMNS`, `ATLAS_ROWS` in
   `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`), under them the marks of natural ground (`ATLAS_MARKS`,
@@ -361,29 +362,21 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   picture, which the engine does not tell apart): the driver drops what stands under a constant that is false. The
   constant stands in `fragment()`: outside of a function the shader's language does not know `IN_SHADOW_PASS`. What
   decides whether a point is there at all (the cut, the corners, the snow's shape) stays above it.
-- How long that code is, is counted in instructions with every function written out at its every call, not in lines: 80 of
-  the game's programs measured on an Adreno 840 (2026-12-25) fit 11 ms + 22 ms a thousand of them + 20 ms a thousand of
-  those left once the unused ones are dropped (R² 0.98); a loop's body counts once however many turns it makes. A
-  `hash12`, a `noise_at` or a `bayer4` asked for by one more line is 1 to 1.4 ms in each of the ground's five lit
-  programs, a `ground_patch` 3.5. So where several are needed, one line asks for them in a loop whose turn picks the
-  arguments (`contour_way`, `wear_mark`, the dice of the ground's marks and of the snow), branches pick arguments and
-  not calls, and what two places need is worked out once (`dither`, `light_at`). Such a loop keeps its answers in a
-  vector turned round (`r = vec4(r.yzw, x)`): neither an array of the function's own nor a part of a vector is reached by
-  a number that changes, as an Adreno holds few values at once. By that measure the ground's five lit programs came from
-  5.3 to 3.5 s, the picture the same.
-- What such a loop saves once at the build it may take back from every frame: its turns run at every point, with the
-  choosing of their arguments. The first text of the above built a third faster and ran 7 % more instructions a point by
-  day, 13 % more in snow and in caves, and no timer here showed it for certain (software drawing, ±10 %). So a loop goes
-  only as far as there is something to do (`for (int e = edges != 0 ? 0 : 4; …)`, the ground's patches from the last one
-  asked for down to the first; a turn that finds nothing to do still costs some 20: `contact_shadow`), what every turn
-  would work out alike stands before it, the next turn's arguments are set at the end of a turn and not chosen by its
-  number (`ask` in `fog_at`), a random number is asked for inside the branch that needs it (`fire_warmth`), and where most
-  points pass (`ground_patch`, `biome_tint`, the glints of snow) the calls stay written out. Round a look at a picture a
-  loop saves nothing at all: four written out, with what they share before them, are as short as its one turn
-  (`roof_cover`, the columns of `fog_at`). With that it is 4 % fewer by day, 8 % in a cave and 16 % in snow than before
-  all this. Counted by the bench (`dyn/` in `cloeverden-builds/performance/shader-warmup/src/bench/` of the library): each
-  program is made to paint how many instructions it ran at a point, whole, by function or by line. Count a scene of every
-  weather: in fog alone the text still ran 10 % more when all the others were down.
+- How long that code is, is counted in instructions with every function written out at its every call and every loop
+  turn by turn, not in lines: 97 of the game's programs measured on an Adreno 840 (2026-12-25) fit 9 ms + 13 ms a
+  thousand of the text's own instructions + 20 ms a thousand of those written out + 19 ms a thousand of those left
+  once the unused ones are dropped. A `hash12`, a `noise_at` or a `bayer4` asked for by one more line is about a
+  millisecond in each of the ground's five lit programs, a `ground_patch` 3.5. So branches pick arguments and not
+  calls, and what two places need is worked out once. A loop whose count is known ahead saves next to nothing of it:
+  by the phone's times the driver writes its turns out again. Counted by the bench in
+  `cloeverden-builds/performance/shader-warmup/src/bench/` of the library.
+- A shader rewritten for that is seen drawn on a phone before it goes into the game. The ground's shorter text (#1794:
+  5.2 s of building down to 4.25 on the owner's phone, the same picture on a PC, in Chrome and by Android's renderer
+  here) was taken back the same night. In the phone's browser 0.6.1800, the first release that phone drew with it,
+  showed the grey background where the land should be, while all its programs were built without a fault and as many
+  triangles were sent as before. That the text is to blame is a guess until that phone has shown the land again, and
+  which of its lines the driver takes wrongly is not known. The page that had measured it there only built the
+  programs and drew nothing with them.
 - Two texts of one shader that should draw the same may still differ in a handful of points: a hash blows up the last
   digit, and the compiler works out a constant argument more exactly than the card does, so a pebble or a glint is
   another. To tell that from a real change compare them inside one frozen frame with the number the hashes multiply by
@@ -446,12 +439,10 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
   one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
   marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each. A loop
-  that gathers several numbers for later holds them all till then (four random ones in `wear_mark`: 3 registers), so does
-  all that is found out before the longest work and asked for after it only (the flags and the patches of ground stand
-  after the marks of wear for that), and a noise is looked up before the colour it picks, not after. A text that builds
-  faster and runs fewer instructions a point may still hold more: that of #1794 held 50 at first, 45 before it, 44.5 now.
-  So count it before the merge, 8 seconds a shader by Mesa's compiler for the Adreno
-  (`cloeverden-builds/performance/shader-registers/` of the library); `where.sh` there names the place that holds the most.
+  that gathers several numbers for later holds them all till then, and so is held all that is found out before the
+  longest work and asked for after it only. Count it before the merge, 8 seconds a shader by Mesa's compiler for the
+  Adreno (`cloeverden-builds/performance/shader-registers/` of the library); `where.sh` there names the place that
+  holds the most.
 - To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
   mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
   --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:

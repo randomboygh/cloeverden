@@ -291,7 +291,7 @@ func reads(r: Dictionary) -> bool:
 ## recipes known then are not announced again.
 func from_dict(d: Dictionary) -> void:
 	seen = {}
-	for id in d.get("seen", []):
+	for id in d.seen if d.get("seen") is Array or d.get("seen") is PackedStringArray else []:
 		if id is String and Items.has(Items.canon(id)):
 			seen[Items.canon(id)] = true
 	_known = {}

@@ -365,9 +365,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md); in the
   build mode a press takes the thing and drags it). In its head the thing's picture and name, under it how full it is, how long a
   fire burns on or whose a post is (`facts`), then a button for each thing that can be done with it (`rows`): first what a tap
-  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo and
-  taking it into the bag, of one's own post «Права и цвет земли» (the tab «Land», `open_land`); last «Переставить» (the build
-  mode with the thing's own tab open, `BuildPalette.arrange`) or, for what stands only where it was built, «Забрать в сумку».
+  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
+  one's own post «Права и цвет земли» (the tab «Land», `open_land`); then «Переставить» (the build mode with the thing's own
+  tab open, `BuildPalette.arrange`); last «Забрать в сумку», of all that goes there (`Placed.goes_into_bag`: not a campfire nor
+  a cross; the owner's ask of 2026-12-25), a chest with what lies in it; it is off while a fireplace burns or a thing of snow
+  melts. A note on the ground, which a tap reads, has it too; a rope and a ball go there by their first button. One's own post
+  taken frees its land, so its button says that and asks for a second press (`unclaim`); a teammate's is not offered.
   What the land keeps from the player is not there. A far thing is walked up to first (`Controls.do_at`). It is looked at anew
   twice a second (`Gathering.still`) and closes when the thing is gone, by its buttons (but for a fire's fuel), the next tap
   on the world, a mode or a window. The tip `[core.tips.hold_thing]` tells of it; shots `hold-thing-chest`,
@@ -396,7 +399,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   «Character»; backlog 2м item 9, user's picks 2026-12-20, 2026-12-25): on the hotbar from its left edge over it, the
   first choice nearest the finger; two sections side by side: the tools (`tools`: the best one for what the body faces
   (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites,
-  at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
+  a bird call, at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
   sling shoots is in the bag at the row's end, faint without it); a bag without weapons has the tools alone, with no
   strip; the hand's own thing in gold even when not the best; picked, it goes into that hand (`Controls.put_in_hand`);
   the action button is not touched), `wear_list.gd` (what a slot of the body on the tab «Character» may wear, the
@@ -687,14 +690,15 @@ a PC, a second or two in a phone's browser) is made ahead a part a frame once th
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 
-**The lock on the action button** (`WorkLock`, [build-mode.md](../interaction/build-mode.md); the look is the user's pick
+**The lock on the action button** (`WorkLock`, [work-lock.md](../interaction/work-lock.md); the look is the user's pick
 of 2026-12-25): `src/client/ui/lock_mark.gd` (`LockMark`, a child of the button, drawn past its edges). While the button is
 held and there is work to go on with, a narrow slot stands at its upper corner (the one away from the thumb), an open lock
 in it and arrows running down; the finger pulling down (`TouchButton.pull`, `PULL` 30 pixels of the button) brings the
 lock down onto the corner, where it snaps shut and stays as a badge, and lights run round the button's edge till it is
 opened (they stand still while the body rests). The button stays pressed and says «Стоп» meanwhile. A tap shows nothing of
 it. A computer has no such button: `src/client/ui/work_panel.gd` (`WorkPanel`, under the state) says what is done and how
-much of it is, with a cross. The benchmark times the lock drawn shut (`Hud.hold_lock`).
+much of it is, with a cross. The benchmark times the lock drawn shut (`Hud.hold_lock`). Of a quarry the edge shows on the
+ground too, a dashed line of the cursor's (`Cursor.show_site`), while the finger pulls the lock down and as long as it is dug.
 
 **Left alone: the fading HUD and the always-on screen** (backlog 2м item 8, the setting «Interface → Left alone»
 `fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)

@@ -26,7 +26,7 @@ const PlayerLink := preload("res://src/server/player_link.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
-const RunMark := preload("res://src/server/run_mark.gd")
+const RunMark := preload("res://src/shared/world/run_mark.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const Config := preload("res://src/server/config.gd")
@@ -54,6 +54,10 @@ const OwnMods := preload("res://src/shared/content/own_mods.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const MapKeeper := preload("res://src/client/map_keeper.gd")
 const HostScreen := preload("res://src/client/ui/host_screen.gd")
+const LeaveServer := preload("res://src/client/ui/leave_server.gd")
+const ApartServer := preload("res://src/client/net/apart_server.gd")
+const ServerNote := preload("res://src/shared/world/server_note.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
 
 const ROOT := "user://test_saves/server"
 const PORT := 7791
@@ -187,6 +191,7 @@ func _run() -> void:
 	await _run_game_joins()
 	await _run_game_cheats()
 	await _run_fights_tab()
+	await _run_owner_tab()
 	await _run_map_kept()
 	await _run_game_leaves()
 	await _run_goodbye()
@@ -613,6 +618,7 @@ func _run_game_joins() -> void:
 		await _run_name_at_tilts()
 		await _run_dark(aside)
 		await _run_hidden()
+		await _run_follow(aside)
 		# A leap across the land is refused: the server's body walks instead, and the
 		# client is put where it is.
 		var leaps: int = borya.of(Protocol.TELEPORT).size()
@@ -776,6 +782,41 @@ func _run_hidden() -> void:
 	await _until(func() -> bool: return main.team.invites.is_empty())
 
 
+## «Идти следом» on the card of another player (FollowWalk): Боря goes off from `aside`, the game's body goes after him by
+## itself, the panel in the corner says after whom, and its cross ends it.
+func _run_follow(aside: Vector3) -> void:
+	var hud = main.hud
+	var walk = main.controls.tap_walk
+	hud.show_person(2, "Боря", Vector2(300, 300))
+	var found: Array = hud.person.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[follow_player]")
+	_check(found.size() == 1, "the card of a player has «Идти следом»")
+	if found.is_empty():
+		return
+	found[0].pressed.emit()
+	await _frames(2)
+	_check(walk.following() and hud.walk_panel.visible and hud.walk_panel._title.text == Lang.f("[following_s]", ["Боря"]),
+		"it is begun, and the panel says after whom: %s" % hud.walk_panel._title.text)
+	var from: Vector3 = main.player.position
+	var on := aside
+	for i in 6:
+		on += Vector3(1.5 * WorldData.CELL, 0.0, 0.0)
+		_input_at(borya, on)
+		var there := on
+		await _until(func() -> bool: return main.others.people[2].figure.position.distance_to(there) < 0.5 * WorldData.CELL, 5.0)
+	var behind := func() -> float: return Vector2(main.player.position.x - on.x, main.player.position.z - on.z).length() / WorldData.CELL
+	_check(await _until(func() -> bool: return behind.call() < walk.AWAY + 0.2) and main.player.position.distance_to(from) > 3.0 * WorldData.CELL,
+		"the body went after him by itself: %.1f cells behind, %.1f gone" % [behind.call(), main.player.position.distance_to(from) / WorldData.CELL])
+	hud.walk_panel._stop()
+	_check(not walk.following() and not hud.walk_panel.visible, "the cross ends it")
+	# Back to where they stood, for the parts after this one.
+	for i in range(5, -1, -1):
+		var there := aside + Vector3(1.5 * WorldData.CELL * i, 0.0, 0.0)
+		_input_at(borya, there)
+		await _until(func() -> bool: return main.others.people[2].figure.position.distance_to(there) < 0.5 * WorldData.CELL, 5.0)
+	walk.start(from + Vector3(0.0, 0.5 * WorldData.CELL, 0.0), 0.5 * WorldData.CELL, Vector3i((from / WorldData.CELL).floor()) + Vector3i.DOWN, Callable(), true)
+	await _until(func() -> bool: return not walk.walking(), 6.0)
+
+
 ## The window of a server made in the game (HostScreen), as if this one were: its tab «Бои» has the journal of the fights
 ## with the numbers the server counts for each player here (FightsPage).
 func _run_fights_tab() -> void:
@@ -804,6 +845,38 @@ func _run_fights_tab() -> void:
 		"the tab «Бои» shows it and the players: %s" % [texts])
 	window.queue_free()
 	main.link.hosted = null
+	await _frames(2)
+
+
+## «Доступ» of the same window: who owns the server, and with two taps whoever of those here owns it from then on (the
+## command `owner`).
+func _run_owner_tab() -> void:
+	if not main.ready_to_play:
+		return
+	var was: Dictionary = net.access.duplicate(true)
+	net.make_host(main.link.welcome.id)
+	main.link.hosted = server
+	var window = HostScreen.new(main)
+	main.hud.add_child(window)
+	window.show_tab(2)
+	await _frames(3)
+	# The names with a button beside them.
+	var heirs := func() -> Array: return window._heirs.get_children().map(func(r: Node) -> String: return r.get_child(0).text)
+	_check(window._owner.text == "Клиент (%s)" % Lang.t("[you]") and heirs.call().has("Боря") and not heirs.call().has("Клиент") and Lang.keys_shown(window).is_empty(),
+		"the tab «Доступ» tells who the owner is and who may be: %s, %s, %s" % [window._owner.text, heirs.call(), Lang.keys_shown(window)])
+	var give: Button = window._heirs.get_child(heirs.call().find("Боря")).get_child(1)
+	give.pressed.emit()
+	_check(net.role_of(borya.key) == Server.ROLE_PLAYER, "one tap gives nothing away")
+	give.pressed.emit()
+	_check(net.role_of(borya.key) == Server.ROLE_OWNER and net.access.owners.size() == 1, "the second gives the server to the one tapped")
+	_check(await _until(func() -> bool: return window._owner.text == "Боря" and heirs.call().has("Клиент") and not heirs.call().has("Боря")),
+		"the tab shows it: %s, %s" % [window._owner.text, heirs.call()])
+	_check(await _until(func() -> bool: return borya.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1].slice(0, 3) == [0, "", "[you_own_the_server_now]"])),
+		"and they are told")
+	window.queue_free()
+	main.link.hosted = null
+	net.access = was
+	net._save_access()
 	await _frames(2)
 
 
@@ -1251,6 +1324,12 @@ func _run_goodbye() -> void:
 	await _restart(ground, dug_at, things, dir)
 	await _hosted()
 	await _own_world(dir)
+	# That world is the one chosen in the menu from here on.
+	WorldStore.erase_dir(dir)
+	DirAccess.rename_absolute(dir + "-own", dir)
+	await _apart(dir)
+	await _handed_over(dir)
+	await _apart_falls(dir)
 	await _game_takes_mods()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
 	_finish()
@@ -1532,7 +1611,12 @@ func _hosted() -> void:
 	var twin_values := values.duplicate()
 	twin_values.tunnel = false
 	var twin: Node = LocalHost.host(twin_values, root)
-	_check(Lang.t(twin.failed) == "Port %d is taken" % (PORT + 1), "a second one on the same port says it is taken: %s" % twin.failed)
+	_check(twin.failed == "[world_played_already]", "a second server of the world played says it is: %s" % twin.failed)
+	twin.free()
+	# One that writes nothing does not mind who plays the world.
+	twin_values.save = false
+	twin = LocalHost.host(twin_values, root)
+	_check(Lang.t(twin.failed) == "Port %d is taken" % (PORT + 1), "on the same port, that it is taken: %s" % twin.failed)
 	twin.free()
 	var host := _bot("Host", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return host.reply.done) and host.reply.value.get("ok") == true
@@ -1555,6 +1639,235 @@ func _hosted() -> void:
 		_check(node.tunnel == null and not OS.is_process_running(cf_pid), "and the tunnel is closed with it")
 	root.remove_child(node)
 	node.free()
+
+
+## The game's scene in its menu, the world of the test's saves chosen.
+func _in_menu() -> Node:
+	var scene: Node = load("res://scenes/main.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	return scene
+
+
+## The scene that came after the one of number `last`: once it is in a world (`in_world`), or could not get there; else at once.
+func _scene_after(last: int, in_world: bool) -> Node:
+	await _until(func() -> bool:
+		var now := current_scene
+		if now == null or now.get_instance_id() == last or now.menu == null:
+			return false
+		return not in_world or now.ready_to_play or now.link.join_error != "" or now.link.host_error != "", 180.0)
+	return current_scene
+
+
+## The world chosen in the menu, in folder `own`, on a server of its own: a process apart from the game (2ю item 5,
+## LocalHost.launch). The game's menu starts it and comes in as the world's own character, with the hands the save has; its
+## window is told of it through the door of the world (ApartServer, HostDoor), which nobody else here opens meanwhile. The
+## game off it, the menu tells of it still, and «Продолжить» leads into the world through it. Stopped, it leaves nothing but
+## the world saved.
+func _apart(own: String) -> void:
+	ServerNote.path = ServerNote.beside(Config.file)
+	var world := WorldStore.read_json_at(own + "/" + WorldStore.WORLD)
+	WorldStore.write_current(int(world.seed), world.settings)
+	PlayerCode.mine()
+	var me: String = PlayerCode.names()[0]
+	main = _in_menu()
+	_check(main.save.world_dir() == own and not main.save.asks, "the world is the one chosen in the menu: %s" % main.save.world_dir())
+	main.link.host_apart({"title": "Дача", "port": HOME, "max_players": 4, "password": "", "world": own, "player": "Вика", "lan": false})
+	_check(ApartServer.one != null and ApartServer.one.starting and ApartServer.one.pid > 0, "the game starts a server as a process of its own")
+	main = await _scene_after(main.get_instance_id(), true)
+	_check(main.ready_to_play and main.link.join_error == "" and main.link.host_error == "",
+		"starts again once it listens and comes in: %s" % [[main.link.join_error, main.link.host_error]])
+	var apart: ApartServer = ApartServer.one
+	if not main.ready_to_play or not apart.up():
+		return
+	_check(apart.plays(own) and main.link.mine() == apart and main.link.made_here() == apart and ServerLink.hosted == null
+		and OS.is_process_running(apart.pid) and apart.pid != OS.get_process_id() and apart._knock.card.pid == apart.pid,
+		"it is the server made here, in another process: %d, %s" % [apart.pid, apart._knock.card])
+	_check(main.link.my_id() == 3 and apart.told.own == me and main.controls.hands[0] == "resources:branch",
+		"the host comes in as the world's own character, with the hands kept in the save: %d, %s" % [main.link.my_id(), main.controls.to_dict()])
+	var window = main.menu.setup_screen
+	_check(await _until(func() -> bool: return apart.server.is_host(me)) and window is HostScreen and apart.config.title == "Дача"
+		and apart.server.online() == 1 and apart.config.max_players == 4, "its window is open and knows its settings, its players and who the host is: %s" % [
+		apart.told.get("players")])
+	window._refresh()
+	_check(Lang.t("[runs_apart_for]").get_slice("%s", 0) in window._state.text and window._people.get_child_count() == 1 and not window._port.editable,
+		"it says that it runs apart from the game: %s" % window._state.text)
+	window.back()
+	_check(main.menu.page_now == "multi" and main.menu.buttons.has("server") and main.menu.buttons.has("leave")
+		and main.menu.buttons.host.text.begins_with("[server_running]"), "on its page the game may leave it: %s" % [main.menu.buttons.keys()])
+	main.link.host_command("motd Привет")
+	_check(await _until(func() -> bool: return main.link.motd == "Привет" and "> motd Привет" in "\n".join(apart.log_lines)),
+		"a command of the host's goes there and into its log")
+	_check(apart.config.wait_empty, "a world waits for its players unless told not to")
+	main.link.apply_host_settings({"max_players": 6, "wait_empty": false})
+	_check(await _until(func() -> bool: return apart.config.max_players == 6 and not apart.config.wait_empty), "so do settings")
+	# As the settings file has it for the next server (_handed_over).
+	main.link.apply_host_settings({"wait_empty": true})
+	# Nobody else on this computer opens the world, nor deletes it.
+	_check(WorldHold.taken(own) and main.save.taken(own), "the world is held")
+	var second: Node = LocalHost.host({"world": own, "port": PORT + 1}, root, [me])
+	_check(second.failed == "[world_played_already]" and second.session == null, "no second server opens it: %s" % second.failed)
+	second.free()
+	main.menu.buttons.leave.pressed.emit()
+	main = await _scene_after(main.get_instance_id(), false)
+	var menu = main.menu
+	_check(apart.up() and main.link.join_url == "" and main.link.mine() == null and Lang.f("[server_players]", [apart.server.online()]) in menu.buttons.multi.text
+		and _tag_of(menu.buttons.quit) == "[server_stays]", "the game off it, the menu tells of it: %s" % menu.buttons.multi.text)
+	menu.fill_page("multi")
+	_check(menu.buttons.server.text.contains("Дача") and not menu.buttons.join.disabled and not menu.buttons.has("leave"),
+		"it may be joined again, and so may others: %s" % menu.buttons.server.text)
+	menu.fill_page("single")
+	menu.open_worlds()
+	_check(_tag_of(menu.buttons.play) == "[on_the_server]" and menu.setup_screen._play.text == "[play_on_the_server]",
+		"the world chosen is said to be there, on the page and in the list of worlds")
+	menu.setup_screen.hand()
+	_check(menu.setup_screen.visible and menu.setup_screen._told.text == "[world_played_already]", "and is not given away from under its players")
+	menu.close_setup()
+	# The game started anew, its menu there before the rest of it (start.gd): it finds the server by the note that one left.
+	var pid := apart.pid
+	var at := apart.url()
+	current_scene = null
+	main.free()
+	apart.free()
+	ApartServer.one = null
+	var start: Node = load("res://scenes/start.tscn").instantiate()
+	root.add_child(start)
+	current_scene = start
+	apart = ApartServer.one
+	menu = start.menu
+	menu.fill_page("single")
+	_check(await _until(func() -> bool: return apart.up()) and apart.plays(own) and apart.url() == at and _tag_of(menu.buttons.play) == "[on_the_server]",
+		"a game started later finds it, and its menu tells of it at once")
+	menu.buttons.play.pressed.emit()
+	main = await _scene_after(start.get_instance_id(), true)
+	_check(main.ready_to_play and main.link.mine() == apart and main.link.my_id() == 3 and main.save.hold == null,
+		"«Продолжить» leads into it through the server, as the same character: %s" % main.link.join_error)
+	# The code of the player's character is another now, then the one of a character from another device: the world's own is theirs.
+	for change: Callable in [PlayerCode.change, PlayerCode.take.bind(CharacterCode.make(), "")]:
+		main.link.leave_server()
+		main.restart(false)
+		main = await _scene_after(main.get_instance_id(), false)
+		change.call()
+		me = PlayerCode.names()[0]
+		main.menu.buttons.play.pressed.emit()
+		main = await _scene_after(main.get_instance_id(), true)
+		var cfg := ConfigFile.new()
+		cfg.load(Config.file)
+		_check(main.ready_to_play and main.link.my_id() == 3 and apart.told.own == me and main.link._own_apart() and cfg.get_value("server", "owner") == main.link.own_keys()
+			and await _until(func() -> bool: return apart.server.is_host(me)),
+			"by another code (%s) they are the world's own character and the host still, and the settings say so for the next start: %s" % [
+			change.get_method(), [main.link.my_id(), main.link.join_error]])
+	_check(PlayerCode.entered() and main.link.own_keys().size() == 1, "of the other character no older key is said")
+	main.controls.hands[0] = "tools:stone_axe"
+	main.link.stop_server()
+	main = await _scene_after(main.get_instance_id(), false)
+	_check(not apart.up() and main.link.join_url == "" and not main.link.server_stopping(), "stopped, the game is back in its menu, on no server")
+	_check(not FileAccess.file_exists(own.path_join(RunMark.FILE)) and not WorldHold.taken(own) and ServerNote.read().is_empty()
+		and await _until(func() -> bool: return not OS.is_process_running(pid)), "the world is let go, the note and the process are gone")
+	var home := WorldStore.read_json_at(own + "/" + OwnPlayer.FILE)
+	_check(home.get("key") == me and home.get("id") == 3 and home.get("hands", {}).get("hands", [""])[0] == "tools:stone_axe",
+		"the host's character is saved with the hands they had last: %s" % [home.get("hands")])
+	_check(PlayerCode.go_back(0, "") and not PlayerCode.entered(), "the character of this device is back")
+
+
+## The word at the right end of the menu's button `b`, "" for none.
+func _tag_of(b: Button) -> String:
+	return b.get_child(-1).text if b.get_child_count() > 0 and b.get_child(-1) is Label else ""
+
+
+## The game is closed while the server made in it plays the world of folder `own`: asked whether it is to go on, it has one
+## apart from it take the world over at the same port, and a friend's game is told to come in again (ServerLink.hand_over).
+func _handed_over(own: String) -> void:
+	var node := LocalHost.host({"title": "Дача", "port": HOME, "password": "", "world": own, "lan": false}, root, main.link.own_keys())
+	ServerLink.hosted = node
+	# One who has only come is kept too (Server.keeps).
+	node.server.newcomer_kept = 0.0
+	var friend := _bot("Анна", null, "", HOME)
+	_check(await _until(func() -> bool: return friend.reply.done) and friend.reply.value.get("ok") == true, "a friend is on the server made in the game")
+	var menu = main.menu
+	menu.ask_to_quit()
+	var ask = menu.setup_screen
+	_check(ask is LeaveServer and ask._asked.text == Lang.f("[players_on_it_1]", ["Дача", 1]), "leaving, the game asks whether the server goes on")
+	ask.back()
+	_check(menu.setup_screen == null and menu.page_now == "top" and ServerLink.hosted == node and not node.server.stopping, "«Отмена» changes nothing")
+	var closed := []
+	friend.socket.closed.connect(func(code: int, why: String) -> void: closed.append_array([code, why]))
+	var done := [null]
+	(func() -> void: done[0] = await main.link.hand_over()).call()
+	_check(await _until(func() -> bool: return done[0] != null, 60.0) and done[0] and ServerLink.hosted == null and ApartServer.one.plays(own),
+		"one apart from the game takes the world over: %s" % ApartServer.one.failed)
+	_check(closed == [Protocol.CLOSE_RENEW, Protocol.STARTS_AGAIN], "the friend's game is told to come in again: %s" % [closed])
+	_check(await _until(func() -> bool: return ApartServer.one.told.get("waits") == true), "with nobody in, the world waits")
+	var again := _bot("Анна", friend.device, "", HOME)
+	_check(await _until(func() -> bool: return again.reply.done) and again.reply.value.get("ok") == true and again.reply.value.id == friend.reply.value.id
+		and await _until(func() -> bool: return ApartServer.one.told.get("waits") == false), "the friend comes in as before, and it goes on")
+	# The game is of another version from here on, as after an update.
+	Protocol._build_info = {"version": "0.0.2", "code": "another"}
+	menu.fill_page("multi")
+	menu.buttons.server.pressed.emit()
+	_check(await _until(func() -> bool: return menu.setup_screen is HostScreen) and menu.setup_screen._again != null and main.link.join_url == "",
+		"a server that another version of the game runs is not joined: its window tells and starts it again")
+	Protocol._build_info = null
+	var last: int = ApartServer.one.pid
+	menu.setup_screen._again.pressed.emit()
+	main = await _scene_after(main.get_instance_id(), true)
+	menu = main.menu
+	_check(main.ready_to_play and ApartServer.one.up() and ApartServer.one.pid != last and ApartServer.one.plays(own) and ApartServer.one.told.title == "Дача"
+		and main.link.my_id() == 3, "started again by this one, of the same name and world, it is joined: %s" % [[main.link.join_error, main.link.host_error]])
+	menu.close_setup()
+	menu.open_host()
+	_check(menu.setup_screen is HostScreen and menu.setup_screen._again == null, "its window opens from the menu")
+	await _give_apart(menu.setup_screen, friend.device)
+	menu.setup_screen._stop_server()
+	main = await _scene_after(main.get_instance_id(), false)
+	main.menu.fill_page("multi")
+	_check(not ApartServer.one.up() and main.link.join_url == "" and main.menu.buttons.host.text == "[create_a_server]", "stopped there, the game is off it")
+	_check(not WorldHold.taken(own), "and the world is let go")
+	current_scene = null
+	root.remove_child(main)
+	main.free()
+	ServerLink.join = {}
+	ServerLink.show_host = false
+
+
+## «Доступ» in the window `window` of a server apart from the game: the one of `device`, here as a guest, owns it after two
+## taps, and the player of this computer, its host till then, does no more, though they come in by the door again.
+func _give_apart(window: HostScreen, device: CryptoKey) -> void:
+	var apart: ApartServer = ApartServer.one
+	var me: String = PlayerCode.names()[0]
+	var owners := func() -> Array: return apart.server.access.owners.values()
+	_check(await _until(func() -> bool: return apart.server.access.owners.keys() == [me]), "whoever's computer it is owns it: %s" % [owners.call()])
+	var friend := _bot("Анна", device, "", HOME)
+	window.show_tab(2)
+	var give := func() -> Array: return window._heirs.get_children().filter(func(r: Node) -> bool: return r.get_child_count() > 1 and r.get_child(0).text == "Анна")
+	_check(await _until(func() -> bool: return friend.reply.done and give.call().size() == 1), "a guest may be made its owner: %s" % [friend.reply.value])
+	for i in 2:
+		give.call()[0].get_child(1).pressed.emit()
+	_check(await _until(func() -> bool: return owners.call() == ["Анна"]) and not apart.server.is_host(me), "and is, by its window: %s" % [owners.call()])
+	apart.make_host(main.link.my_id())
+	main.link.host_command("owner")
+	_check(await _until(func() -> bool: return "owner: Анна" in "\n".join(apart.log_lines)), "whoever comes in from this computer next does not take it back")
+
+
+## A server of its own that fails: it cannot listen, and says why; it is killed, and keeps nobody out of its world (`own`).
+func _apart_falls(own: String) -> void:
+	var apart: ApartServer = ApartServer.one
+	var port := TCPServer.new()
+	port.listen(HOME)
+	apart.launch({"title": "Дача", "port": HOME, "password": "", "world": own, "lan": false}, [])
+	_check(await _until(func() -> bool: return not apart.starting, 60.0) and not apart.up() and apart.failed == Lang.line("[port_is_taken]", [HOME]),
+		"a server whose port is taken says so: %s" % apart.failed)
+	port.stop()
+	_check(not WorldHold.taken(own), "and lets the world go")
+	apart.launch({"port": HOME}, [])
+	_check(await _until(func() -> bool: return apart.up(), 60.0) and WorldHold.taken(own), "started again it is up")
+	OS.kill(apart.pid)
+	_check(await _until(func() -> bool: return not apart.up()) and not apart.stopping, "killed, it is gone")
+	_check(FileAccess.file_exists(own.path_join(RunMark.FILE)) and not WorldHold.taken(own), "its mark is left, and the world is free")
+	_check(await _until(func() -> bool: return ServerNote.read().is_empty()) and not apart.up(), "the game takes its note away")
+	root.remove_child(apart)
+	apart.free()
+	ApartServer.one = null
 
 
 ## The mods copied to a folder of the test's with the wolf's mass changed to `mass`: a
