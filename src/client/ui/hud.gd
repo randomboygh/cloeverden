@@ -36,7 +36,6 @@ const Places := preload("res://src/shared/game/places.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
-const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
 const FirstDay := preload("res://src/client/game/first_day.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
@@ -48,14 +47,10 @@ const DPAD_MIDDLE := Vector2(38, 30)
 
 ## The team's calls «Сюда» drawn over the world (HereMarks).
 var here_marks: Control
-## What the chests round the player hold, on pins over them (ChestMarks).
-var chest_marks: Control
 ## The marks of one's own sacks on the way to them (SackMarks).
 var sack_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
-## The HUD's «Стекло» style (the setting `glass_hud`, HudGlass).
-var glass: HudGlass
 
 
 func _ready() -> void:
@@ -84,8 +79,6 @@ func _ready() -> void:
 	_update_hands()
 	fader = HudFade.new(self)
 	add_child(fader)
-	glass = HudGlass.new(self)
-	add_child(glass)
 	cards = EntryCards.new(self)
 	add_child(cards)
 	add_child(CodeReminder.new(self))
@@ -145,6 +138,8 @@ func _build_left() -> void:
 		part.visibility_changed.connect(_fit_state)
 	walk_panel = WalkPanel.new(game)
 	_left.add_child(walk_panel)
+	work_panel = WorkPanel.new(game)
+	_left.add_child(work_panel)
 	pinned = PinnedRecipe.new(game)
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
@@ -333,6 +328,9 @@ func _build_map() -> void:
 	minimap.open_map.connect(map_view.open)
 	if game.get("controls") != null:
 		walk_panel.watch(game.controls.tap_walk)
+		var lock = game.controls.work_lock
+		work_panel.watch(lock)
+		lock.changed.connect(refresh_action)
 	minimap.land = game.land
 	minimap.team = game.team
 	map_share = MapShare.new()
@@ -533,6 +531,9 @@ func _build_touch() -> void:
 		box.content_margin_left = 4
 		box.content_margin_right = 4
 	action_button.held.connect(func(on: bool) -> void: game.controls.action_held = on)
+	action_button.pulled.connect(_lock_work)
+	lock_mark = LockMark.new(game, action_button)
+	action_button.add_child(lock_mark)
 	add_child(action_button)
 	_jump = TouchButton.new()
 	_jump.text = "[jump]"
@@ -546,6 +547,12 @@ func _build_touch() -> void:
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
+
+
+## The action button was pulled down: it is locked, and the work it is at goes on by itself (WorkLock).
+func _lock_work() -> void:
+	var lock = game.controls.work_lock
+	lock.shut()
 
 
 ## The key hints, the hover hint, the loading line and the windows over the game: chat,
@@ -1068,9 +1075,16 @@ func _pins_wait() -> bool:
 	return not hotbar.visible or fader.shown < 1.0 or not cards.free_now()
 
 
-## The pins held over every thing set down near, for the benchmark to time them (ChestMarks.held).
-func hold_pins(on: bool) -> void:
+## The pins held over every thing set down near, for the benchmark to time them (ChestMarks.held); with `glow` each of
+## the things glows as one found by the search in the bag.
+func hold_pins(on: bool, glow := false) -> void:
+	chest_marks.held_glow = on and glow
 	chest_marks.held = on
+
+
+## The lock drawn shut on the action button, for the benchmark to time it (LockMark.held_shut).
+func hold_lock(on: bool) -> void:
+	lock_mark.held_shut = on
 
 
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.

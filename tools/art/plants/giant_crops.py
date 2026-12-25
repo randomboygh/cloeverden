@@ -4,8 +4,9 @@ together into one huge one (ActionsFarm, plants of kind `giant`). Each is one fr
 (across: 2; user pick 2026-12-17: half the first draft's size), standing over the middle of its 2x2 beds: a giant
 turnip (a purple and white bulb half out of the ground under a crown of big leaves), a giant carrot (a fat orange
 shoulder out of the ground under a feathery top), a giant pumpkin (a ribbed orange ball among vine leaves), a
-giant pea pod lying on the ground, and a giant sunflower (a head as wide as the frame on a short thick stalk). Lit from the upper left, in
-the colours of the crops' own sprites. Run from the repo:
+giant pea pod lying on the ground, and a giant sunflower (a head as wide as the frame on a short thick stalk; it turns
+after the sun, so it is drawn VIEWS ways round, frame by frame). Lit from the upper left, in the colours of the
+crops' own sprites. Run from the repo:
     python3 tools/art/plants/giant_crops.py
 Everything is written again; a picture named in the bundle's `hand` list is left as it is.
 """
@@ -28,6 +29,11 @@ LEAF_LIT = (118, 170, 76, 255)
 STALK = (92, 120, 46, 255)
 SOIL = (92, 66, 44, 255)
 SOIL_DARK = (66, 46, 32, 255)
+STEM, PETAL, PETAL_DARK = (68, 108, 42, 255), (242, 194, 46, 255), (204, 140, 30, 255)
+SEEDS, SEEDS_LIT = (70, 46, 26, 255), (122, 84, 42, 255)
+CUP, CUP_DARK = (100, 150, 64, 255), (54, 96, 44, 255)
+# How many ways round a sunflower's head is drawn (Plants.SUN_VIEWS).
+VIEWS = 16
 
 
 def blank():
@@ -178,23 +184,86 @@ def peas():
     return img
 
 
-def sunflower():
+def sunflower_face(dx, dy):
+    """The colour of the head's face at dx, dy (-1..1): seeds in the middle, petals light and dark round them."""
+    r = math.sqrt(dx * dx + dy * dy)
+    if r < 0.55:
+        return SEEDS_LIT if (int((dx + 1) * 6) + int((dy + 1) * 6)) % 2 == 0 and r < 0.4 else SEEDS
+    return PETAL_DARK if math.sin(math.atan2(dy, dx) * 8.0) < -0.3 or dx > 0.4 else PETAL
+
+
+# The head in slices along the way it looks: how far before the petals (px), how wide (a share of the head), what:
+# the seeds bulge out before the petals, the green cup narrows to the neck behind them.
+SLICES = [(1.7, 0.46, "seeds"), (0.9, 0.55, "rim"), (0.0, 1.0, "petals"), (-0.7, 0.97, "petals"),
+          (-1.4, 0.66, "sepals"), (-2.0, 0.5, "cup"), (-3.0, 0.34, "cup")]
+HEAD_RISE = math.radians(26.0)  # how far up it looks
+SIDEWAYS = {4: 3.6, 12: 12.4}  # quite from the side it would be a line: drawn a little short of that
+
+
+def sunflower_head(img, k, cx=8.0, cy=7.0, wide=7.8, fine=5):
+    """The head round cx, cy, turned `k` of VIEWS parts of a circle to the right: each pixel takes what most of its
+    `fine` x `fine` points show, the slice nearest to the eye."""
+    turn = math.tau * SIDEWAYS.get(k, k) / VIEWS
+    way = (math.cos(HEAD_RISE) * math.sin(turn), math.sin(HEAD_RISE), math.cos(HEAD_RISE) * math.cos(turn))
+    a = (math.cos(turn), 0.0, -math.sin(turn))
+    b = (way[1] * a[2] - way[2] * a[1], way[2] * a[0] - way[0] * a[2], way[0] * a[1] - way[1] * a[0])
+
+    def seen(px, py):
+        best, colour = None, None
+        for off, share, what in SLICES:
+            z = (off - way[0] * px - way[1] * py) / way[2]
+            q = (px - way[0] * off, py - way[1] * off, z - way[2] * off)
+            u = sum(q[i] * a[i] for i in range(3)) / wide
+            v = -sum(q[i] * b[i] for i in range(3)) / wide
+            if math.hypot(u, v) > share or (best is not None and z <= best):
+                continue
+            best = z
+            wave = math.sin(math.atan2(v, u) * 8.0)
+            if what == "seeds":
+                colour = sunflower_face(u, v)
+            elif what == "rim":
+                colour = SEEDS
+            elif what == "petals":
+                colour = sunflower_face(u, v) if way[2] > 0 else (PETAL if wave > 0.3 else PETAL_DARK)
+            else:
+                colour = CUP_DARK if what == "sepals" and wave > -0.2 else CUP
+        return colour
+
+    for y in range(H):
+        for x in range(W):
+            votes = {}
+            for i in range(fine * fine):
+                c = seen(x + (i % fine + 0.5) / fine - cx, cy - (y + (i // fine + 0.5) / fine))
+                votes[c] = votes.get(c, 0) + 1
+            if votes.pop(None, 0) <= fine * fine / 2:
+                put(img, x, y, max(votes, key=votes.get))
+
+
+def sunflower(k=0):
+    """The giant sunflower, its head turned `k` of VIEWS parts of a circle to the right (0: to the viewer, 8: away)."""
     img = blank()
-    stalk, petal, petal_dark = (68, 108, 42, 255), (242, 194, 46, 255), (204, 140, 30, 255)
-    seeds, seeds_lit = (70, 46, 26, 255), (122, 84, 42, 255)
-    for y in range(13, H):
-        put(img, 7, y, stalk)
-        put(img, 8, y, stalk)
+    away = VIEWS // 4 < k < VIEWS * 3 // 4
+    for y in range(8, H):
+        put(img, 7, y, STEM)
+        put(img, 8, y, STEM)
     broad_leaf(img, 7, 21, 6, -65, 0.5)
     broad_leaf(img, 8, 18, 6, 65, 0.5)
+    if k == 0:
+        ellipse(img, 8.0, 7.0, 7.8, 7.0, sunflower_face)
+    else:
+        sunflower_head(img, k)
+    # The neck goes into the back of a head that looks away.
+    for y in range(8, 14 if away else 8):
+        put(img, 7, y, STEM)
+        put(img, 8, y, STEM)
+    return img
 
-    def paint(dx, dy):
-        r = math.sqrt(dx * dx + dy * dy)
-        if r < 0.55:
-            return seeds_lit if (int((dx + 1) * 6) + int((dy + 1) * 6)) % 2 == 0 and r < 0.4 else seeds
-        ang = math.atan2(dy, dx)
-        return petal_dark if math.sin(ang * 8.0) < -0.3 or dx > 0.4 else petal
-    ellipse(img, 8.0, 7.0, 7.8, 7.0, paint)
+
+def side_by_side(frames):
+    """The frames as one picture, left to right."""
+    img = Image.new("RGBA", (W * len(frames), H), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        img.paste(frame, (i * W, 0))
     return img
 
 
@@ -206,9 +275,9 @@ def save(img, bundle, name):
 
 
 def main():
-    for bundle, draw in (("turnip", turnip), ("carrot", carrot), ("pumpkin", pumpkin), ("peas", peas),
-                         ("sunflower", sunflower)):
+    for bundle, draw in (("turnip", turnip), ("carrot", carrot), ("pumpkin", pumpkin), ("peas", peas)):
         save(draw(), bundle, "giant_" + bundle)
+    save(side_by_side([sunflower(k) for k in range(VIEWS)]), "sunflower", "giant_sunflower")
 
 
 if __name__ == "__main__":

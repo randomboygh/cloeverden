@@ -372,13 +372,14 @@ func _open_screens(shot: Dictionary) -> void:
 			await process_frame
 	if shot.has("tap_prop"):
 		# A thing of the furniture tapped out of the build mode (a stool sat on, a bed
-		# lain in, sleepy).
-		main.host.player.vitals.energy = 10.0
+		# lain in, sleepy; only a bed asks for that, and a sleepy one sees the picture swim).
 		var near := {}
 		for e in main.placed.things:
 			if e.item == shot.tap_prop and (near.is_empty() or main.player.position.distance_to(main.placed.center(e))
 					< main.player.position.distance_to(main.placed.center(near))):
 				near = e
+		if not near.is_empty() and main.placed.is_bed(near):
+			main.host.player.vitals.energy = 10.0
 		if not near.is_empty() and shot.has("prop_turn"):
 			# Turned first (a bed's head another way, a stool facing elsewhere).
 			var turned: Dictionary = main.session.placed.at(near.cell)

@@ -113,11 +113,12 @@ func open_chest() -> void:
 
 
 ## Opens the bag at placed thing `e` (see Props.placed): a chest beside the bag, the
-## craft tab at a station.
+## craft tab at a station. A storage lit by the search in the bag opens with that search.
 func open_prop(e: Dictionary) -> void:
 	if Items.get_item(e.item).get("claims", false):
 		tap_post(e)
 		return
+	var sought: String = chest_marks.sought_in(e)
 	if not bag.visible:
 		toggle_bag()
 	# A station that works by itself (StationLoads.takes: a kiln, a drying rack) opens its slots beside the bag, to lay
@@ -129,14 +130,19 @@ func open_prop(e: Dictionary) -> void:
 		bag.show_chest(e)
 	else:
 		bag.show_station(e)
+	if sought != "":
+		bag.look_for(sought)
 
 
 ## Opens the bag with the cargo of a raft or boat beside it (Boats.store_of: an entry
-## like a chest's), or with the slots of a station (StationWork).
+## like a chest's), or with the slots of a station (StationWork); with the search in the bag that lit it, as open_prop.
 func open_store(e: Dictionary) -> void:
+	var sought: String = chest_marks.sought_in(e)
 	if not bag.visible:
 		toggle_bag()
 	bag.show_chest(e)
+	if sought != "":
+		bag.look_for(sought)
 
 
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas

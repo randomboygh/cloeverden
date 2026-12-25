@@ -10,6 +10,7 @@ const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const Connection := preload("res://src/client/net/connection.gd")
+const Share := preload("res://src/client/common/share.gd")
 
 
 func run() -> void:
@@ -19,6 +20,7 @@ func run() -> void:
 	_test_file()
 	_test_runs()
 	_test_trimmed()
+	_test_shared()
 
 
 func _test_entries() -> void:
@@ -167,3 +169,34 @@ func _test_trimmed() -> void:
 		func(e: Array) -> String: return e[3])
 	_check(told.is_empty(),
 		"the pickup's requests are not told: %s" % [told])
+
+
+## «Поделиться» hands the report over as a text file: named after what is in it, whole, the last one alone in the
+## folder it is lent from; where there is nothing to share with it says so and leaves none.
+func _test_shared() -> void:
+	var game := _ReportGame.new()
+	var diag := DiagReport.new(game)
+	_check(diag.file_name("analytics").match("cloeverden-analytics-*-????-??-??-??????.txt")
+		and diag.file_name("details").match("cloeverden-full-report-*-????-??-??-??????.txt"),
+		"the report's file is named after its window, the version and the moment: %s" % diag.file_name("analytics"))
+	game.benchmark.lines.append(["Base", "strip", ""])
+	_check(diag.file_name("analytics").match("cloeverden-benchmark-*.txt") and diag.file_name("analytics").is_valid_filename(),
+		"and after the benchmark once its report is there: %s" % diag.file_name("analytics"))
+	Share.lay_out("the one before", "before.txt")
+	var told := "ночь · 41 мс\n".repeat(4000)
+	var path := Share.lay_out(told, "report.txt")
+	_check(FileAccess.get_file_as_string(path) == told and Array(DirAccess.get_files_at(Share.LENT)) == ["report.txt"],
+		"a long report is in the file whole, the one shared before is gone: %s" % [DirAccess.get_files_at(Share.LENT)])
+	DirAccess.remove_absolute(path)
+	_check(not Share.available() and not Share.file(told, "report.txt") and DirAccess.get_files_at(Share.LENT).is_empty(),
+		"a computer has nothing to share with and keeps no file")
+	DirAccess.remove_absolute(Share.LENT)
+
+
+## The game as the report's name asks it: whether a benchmark was run.
+class _ReportGame:
+	var benchmark := _Bench.new()
+
+
+class _Bench:
+	var lines := []
