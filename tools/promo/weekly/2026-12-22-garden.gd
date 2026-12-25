@@ -125,7 +125,7 @@ static var SHOTS := {
 		"wind": 0.8,
 		"looks": {"build": "thin", "figure": "curvy", "skin": 6, "hair": "ponytail", "hair_colour": 1, "eyes": 2, "on_face": "earrings"},
 		"wear": ["plants:wild_wreath", "tools:linen_shirt", "tools:kilt", "tools:sandals", "materials:coral_beads"],
-		"hands": {"tool": "", "facing": "n", "stay": true},
+		"hands": {"tool": "", "facing": "n", "stay": true}, "pickup": false, "dice": 4,
 		"clear_trees": [-14, -22, 14, 32], "clear_leaves": true, "level": [-12, -20, 12, 16], "houses": [["core:mud_hut", 0, -14]],
 		"garden": {"cut": [-9, -9, 9, 12]}, "pave": [["resources:path", 0, -9, 0, 14]],
 		"plant": [["plants:pear", -5, -3], ["plants:plum", 5, -4], ["plants:plum", -7, 11], ["plants:pear", 7, 13]],
@@ -142,6 +142,6 @@ static var SHOTS := {
 		"year": [[0, 8, 0.4], [10, 10, 0.4], [30, 28, 0.42], [49, 42, 0.45], [72, 56, 0.46], [90, 68, 0.47], [122, 84, 0.48],
 			[150, 89, 0.49], [226, 91, 0.5]],
 		"year_snow": [[42, 0.0], [49, 0.18], [60, 0.5], [63, 0.62], [66, 0.5], [77, 0.18], [82, 0.0]],
-		"run_up": 45, "acts": [[-30, -30, "gesture", "sit"], [74, 74, "sprout", "young"], [104, 104, "sprout", "grown"]],
+		"run_up": 45, "acts": [[-30, -30, "gesture", "sit"], [76, 76, "sprout", "young"], [106, 106, "sprout", "grown"]],
 		"frames_every": 226}),
 }

@@ -5,6 +5,7 @@ extends "res://tools/shot/shot_bag.gd"
 const PlansCopy := preload("res://src/shared/game/plans.gd")
 const Body := preload("res://src/shared/game/body_base.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
+const Dice := preload("res://src/shared/game/dice.gd")
 
 
 ## The build mode, the saplings and the farming mode.
@@ -1069,6 +1070,8 @@ const WAY_PULL := 3.0
 const YEAR_EASE := 0.6
 ## How near the winter's leaves (Sky.leaf_amount) the crowns of a season run go bare at once.
 const YEAR_BARE := 0.02
+## The share of the spring in which the trees of a season run leaf out again.
+const YEAR_BUDS := 0.4
 
 ## The player's first place in a clip (world units): `route`, `camera`, `mates` and the garden's acts count cells off it.
 var _film_home := Vector3.INF
@@ -1149,8 +1152,9 @@ func _film_start(stock: Array = []) -> void:
 	_mate_swings.clear()
 	main.host.player.vitals.fatigue = false
 	main.settings.values.auto_tool = false
-	# The feet take what lies near by themselves, as in play (the shots leave it lying): no earth dug out of a ditch by it.
-	main.settings.values.pickup = main.session.actions.PICKUP_ALL
+	# What changes is built by the clip itself (_film_frame): the game builds it over the frames that follow, and an edit
+	# finished late showed the ground as it had been, a cell of the ditch dug, filled in and dug again.
+	main.chunks.hold = true
 
 
 ## A clip's frame `i` (below 0: its run-up) set before it is drawn: the camera on its own way (`camera`), the mates on
@@ -1158,6 +1162,13 @@ func _film_start(stock: Array = []) -> void:
 func _film_frame(shot: Dictionary, i: int) -> void:
 	_film_start(shot.get("stock", []))
 	_film_at = i
+	if shot.has("dice"):
+		# The same luck in every take of the clip (where the shaken pears fall): another number, another luck.
+		Dice.reseed(hash([int(shot.dice), i]))
+	# The feet take what lies near by themselves, as in play (the other shots leave it lying): no earth heaped along a ditch.
+	# `pickup` false leaves it: the pears shaken off a tree.
+	var acts = main.session.actions
+	main.settings.values.pickup = acts.PICKUP_ALL if shot.get("pickup", true) else acts.PICKUP_NONE
 	if shot.has("camera"):
 		var c := _way_at(shot.camera, i)
 		main.view.free_at = _film_home + Vector3(c.x * CELL, 0.5, c.y * CELL)
@@ -1168,16 +1179,22 @@ func _film_frame(shot: Dictionary, i: int) -> void:
 			lies = _way_at(shot.year_snow.map(func(p: Array) -> Array: return [p[0], p[1], 0.0]), i).x
 		var days: Array = shot.year.map(func(p: Array) -> Array: return [p[0], p[1], p[2] if p.size() > 2 else shot.time])
 		_year_frame(_way_at(days, i), lies)
-	# A ditch filled in the clip stays clear of the lilies and cattails a pond's water has (they would stand in it full
-	# grown the moment it fills): marked as if they were picked off it.
+	# A ditch filled in the clip stays clear of the lilies a pond's water has and of the reeds of its banks (they would
+	# stand there full grown the moment it fills): marked as if they were picked off it.
 	for c: Vector3i in _film_dug.duplicate():
 		if main.world.get_cell(c.x, c.y, c.z) == Mat.WATER:
 			_film_dug.erase(c)
-			main.world.set_turf(c, "")
-			main.session.actions.looks_changed.emit(WorldData.chunk_key(c.x, c.z))
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					main.world.set_turf(c + Vector3i(dx, 0, dz), "")
+					main.session.actions.looks_changed.emit(WorldData.chunk_key(c.x + dx, c.z + dz))
 	# What the frame before changed is built now, all at once: the beds of two chunks grow in step.
+	main.chunks._check_drifts()
 	for key: Vector2i in main.chunks.dirty_chunks.keys():
 		main.chunks.build_chunk(key)
+	while not main.chunks.paint_queue.is_empty():
+		main.chunks._paint(main.chunks._next_paint())
+	main.props.drops_rebuilt()
 	var mates: Array = shot.get("mates", [])
 	for k in mates.size():
 		_mate_frame(mates[k], k + 2, i)
@@ -1210,8 +1227,12 @@ func _year_frame(now: Vector2, lies := -1.0) -> void:
 	if season == 3 and main.sky.leaf_amount < bare + YEAR_BARE:
 		main.sky.leaf_amount = bare
 	main.sky._slow_weather(YEAR_EASE)
-	while not main.chunks.paint_queue.is_empty():
-		main.chunks._paint(main.chunks._next_paint())
+	# By that ease half of the spring's leaves come in one frame, a flash: as many more each frame instead (a crown's
+	# share of leaves by leaf_amount: tree_seasons.gdshaderinc's year_leaves).
+	if season == 0 and at >= 4.0 and part < YEAR_BUDS:
+		var out := part / YEAR_BUDS
+		main.sky.leaf_amount = lerpf(bare, 0.7, out / 0.7) if out < 0.7 else out
+		main.sky._global(&"leaf_amount", main.sky.leaf_amount)
 
 
 ## The push of the walker at frame `i` of a `route` (a share of the walking pace, Body.SPEED): the way's own pace, and
@@ -1412,6 +1433,7 @@ func _film_end() -> void:
 	if not _film_home.is_finite():
 		return
 	_film_home = Vector3.INF
+	main.chunks.hold = false
 	main.view.free_at = Vector3.INF
 	main.clock.set_look({})
 	main.host.player.vitals.fatigue = true

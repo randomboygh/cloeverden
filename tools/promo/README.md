@@ -142,6 +142,8 @@ Shot keys the weekly shots added:
 | `beds` [[x, z, width, depth, seed, grown, wet], ...] | beds off the player sown with that seed, grown to that share, wet or dry |
 | `route` [[frame, x, z], ...] | the walker's way through the clip: at that frame that many cells off their first place, slowing down and speeding up between points; frames below 0 are the run-up |
 | `camera` [[frame, x, z], ...] | the camera on a way of its own, told the same way (the walker moves in the picture) |
+| `pickup` false | in a clip with a `route`, `camera` or `mates` the feet take what lies near by themselves, as in play; false leaves it lying (fruit shaken off a tree) |
+| `dice` N | the same luck in every take of such a clip (where shaken fruit falls); another number, another luck: try several with `--keep 7` side by side |
 | `mates` [{gear, looks, hands, route, water, face}, ...] | other players at work: each on a `route` of theirs, dressed, watering the beds at [frame, x, z] of `water` with the can in hand |
 | `year` [[frame, day, sun], ...] | the seasons sped up: the days since the start of the first spring and the sun's time at that frame; leaves, blossom, fruit and snow follow |
 | `year_snow` [[frame, 0..1], ...] | how much snow lies through a `year`, instead of the season's own (which comes and goes in 3 frames there): the ground whitens between 0.2 and 0.5 |
