@@ -42,6 +42,9 @@ func _rule_hands(kind: String, args: Array) -> Variant:
 		Protocol.VESSEL_TAKE:
 			if _fit(args, [TYPE_INT]):
 				return actions.take_vessel(who, args[0])
+		Protocol.VESSEL_BOARD:
+			if _fit(args, [TYPE_INT]):
+				return actions.board_vessel(who, args[0])
 		Protocol.VESSEL_JUMP:
 			if _fit(args, []):
 				return actions.jump_off(who)

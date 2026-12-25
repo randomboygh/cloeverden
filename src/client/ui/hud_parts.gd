@@ -50,6 +50,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const GestureWheel := preload("res://src/client/ui/gesture_wheel.gd")
 const PersonCard := preload("res://src/client/ui/person_card.gd")
 const AnimalCard := preload("res://src/client/ui/animal_card.gd")
+const ThingCard := preload("res://src/client/ui/thing_card.gd")
 const SackCard := preload("res://src/client/ui/sack_card.gd")
 const SackWay := preload("res://src/client/ui/sack_way.gd")
 const AskList := preload("res://src/client/ui/ask_list.gd")
@@ -153,9 +154,10 @@ var gesture_wheel: Control = null
 var _gesture_button: Button
 ## Whether the player was seen to have an animal of their own in this game (HudLayout.watch).
 var _own_animal := false
-## The card of another player tapped, and of a tame animal.
+## The card of another player tapped, of a tame animal, and of a thing a finger was held on.
 var person: PersonCard
 var animal: AnimalCard
+var thing: ThingCard
 ## The card of one's own sack, opened by a tap on its mark, and what it and the marks know of the sacks.
 var sack: SackCard
 var sack_way: SackWay

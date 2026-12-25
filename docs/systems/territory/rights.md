@@ -53,7 +53,9 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   of `claims`. The colours themselves are `UiStyle.LAND_COLORS`; the «can» buttons are painted by them too
   (`UiStyle.tint`).
 - The rights are the tab «Land» of the inventory window (`src/client/ui/land_page.gd`,
-  `InventoryWindow`), seen only while the player stands on marked land (`Land.changed`). On one's own (no
+  `InventoryWindow`), seen only while the player stands on marked land (`Land.changed`), or opened from the card of one's
+  own post («Права и цвет земли», `InventoryWindow.show_land`, `LandPage.asked` and `claim` until the window closes), then
+  of that post's land wherever the player stands. On one's own (no
   title): the land's state (`_state`, decision 245: «Your home» or «Your land», for how many real days it is guarded
   without its owners, the posts and the plots held of those allowed, who of the team lives there, and in amber what
   a bed set down here would give); a row per action with «can» / «cannot» for the team and the others, at the bottom a

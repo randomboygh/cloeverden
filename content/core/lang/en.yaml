@@ -4066,6 +4066,7 @@
 "[core.guide.tips_controls]": "Controls and settings"
 "[core.tips.walk]": "Tap a tree, a chest or a thing far off: you walk there and do it by yourself."
 "[core.tips.follow]": "Touch the ground and don't let go: you follow the finger or the mouse."
+"[core.tips.hold_thing]": "Hold a finger or the mouse on a thing, and a card opens with all that can be done with it."
 "[core.tips.camera]": "The button with degrees under the minimap opens the turning and tilting of the camera, to look behind trees."
 "[core.tips.hand_list]": "Hold a finger on a hand's slot: a list of the bag's tools slides out above it."
 "[core.tips.hint]": "Not sure what an icon means? Hold a finger on it or point the mouse at it, and its name shows."
@@ -4152,6 +4153,15 @@
 "[animal_wants_food]": "Hungry: put food in a feeder near it or feed it by hand"
 "[animal_wants_water]": "Thirsty: it needs a waterer or open water near it"
 "[animal_wants_roof]": "Spent the night in the open: it needs a coop or a roof"
+
+# src/client/ui/thing_card.gd
+"[cargo_n_of_n]": "Cargo: %d of %d"
+"[taken_n_of_n]": "%d of %d slots taken"
+"[open_the_cargo]": "Open the cargo"
+"[spread_the_bag]": "Put away what is in the bag"
+"[burns_on_for]": "Burns for %d:%02d more"
+"[rights_and_colour]": "Rights and colour of the land"
+"[move_the_thing]": "Move"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Remove from the team"
