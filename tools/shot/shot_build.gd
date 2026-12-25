@@ -3,6 +3,9 @@ extends "res://tools/shot/shot_bag.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 const PlansCopy := preload("res://src/shared/game/plans.gd")
+const Body := preload("res://src/shared/game/body.gd")
+const Tools := preload("res://src/shared/content/tools.gd")
+const Dice := preload("res://src/shared/game/dice.gd")
 
 
 ## The build mode, the saplings and the farming mode.
@@ -572,18 +575,13 @@ func _build_and_farm(shot: Dictionary) -> void:
 		for at: Array in shot.get("giants", []):
 			var cell := feet + Vector3i(at[0], 0, at[1])
 			cell.y = main.world.surface_y(cell.x, cell.z) - 1
-			var c: Dictionary = Plants.BY_ID.get(sa.crop_on(cell), {})
-			var chance: Variant = c.get("giant_chance")
-			c["giant_chance"] = 1.0
-			print("giants: %s at %s %s" % [c.get("id", "?"), cell, sa.try_giant(cell)])
-			if chance == null:
-				c.erase("giant_chance")
-			else:
-				c["giant_chance"] = chance
+			_grow_giant(cell)
 		for i in 30:
 			await process_frame
 	if shot.has("irrigation"):
 		await _irrigation(shot)
+	if shot.has("beds"):
+		await _lay_beds(shot.beds)
 
 
 ## Beds that water themselves (ActionsFarm.auto_water, thread «Придумать автополив грядок»), north of
@@ -1078,3 +1076,373 @@ func _show_copy_held(bc: Dictionary, feet: Vector3i) -> void:
 	if not main.plan_view.copy_held():
 		push_error("the copy is not held: is the press at %s over the interface?" % pos)
 	main.plan_view.finish_copy()
+
+
+# --- A garden in motion (the themed video «The garden», 2026-12-22) ------------------------
+
+## The frames each side of a frame its place on a way is the mean of (_on_route): starts, stops and corners eased.
+const WAY_EASE := 7
+## How fast the walker of a `route` is drawn back onto it, a share of the way off it a second.
+const WAY_PULL := 3.0
+## The seconds of the sky's slow looks a frame of a season run (`year`) counts as (_year_frame).
+const YEAR_EASE := 0.6
+## How near the winter's leaves (Sky.leaf_amount) the crowns of a season run go bare at once.
+const YEAR_BARE := 0.02
+## The share of the spring in which the trees of a season run leaf out again.
+const YEAR_BUDS := 0.4
+
+## The player's first place in a clip (world units): `route`, `camera`, `mates` and the garden's acts count cells off it.
+var _film_home := Vector3.INF
+## The clip's frame now (below 0: its run-up).
+var _film_at := 0
+## The garden's acts done by now (`acts` "tend": once each).
+var _film_done := {}
+## The ground cells dug in the clip that no water has filled yet.
+var _film_dug: Array[Vector3i] = []
+## The swings of each of the `mates` so far.
+var _mate_swings := {}
+
+
+## Beds round the player as they stand in the middle of the year (shot key `beds` [[x, z, width, depth, seed item, grown,
+## wet], ...], cells off the feet): tilled, sown with that item's crop ("" none) grown that share of its days (1 ripe),
+## watered or left dry.
+func _lay_beds(patches: Array) -> void:
+	var w = main.world
+	var sa = main.session.actions
+	var at := Vector3i((main.player.position / CELL).floor())
+	for i in 60:
+		if w.surface_y(at.x, at.z) > 0:
+			break
+		await process_frame
+	var keys := {}
+	for p: Array in patches:
+		var crop: String = Items.get_item(p[4]).get("crop", "") if str(p[4]) != "" else ""
+		var days: float = Plants.BY_ID.get(crop, {}).get("grow_days", 0.0) * float(p[5] if p.size() > 5 else 1.0)
+		var wet: bool = p[6] if p.size() > 6 else true
+		for z in range(at.z + int(p[1]), at.z + int(p[1]) + int(p[3])):
+			for x in range(at.x + int(p[0]), at.x + int(p[0]) + int(p[2])):
+				var cell := Vector3i(x, w.surface_y(x, z) - 1, z)
+				if w.get_cell(x, cell.y, z) == Mat.WATER:
+					continue
+				w.set_turf(cell, "")
+				w.set_material(x, cell.y, z, Mat.BED_WET if wet else Mat.BED)
+				w.set_field(cell, [crop, days, sa.clock.now() + 100.0 if wet else 0.0])
+				sa.cell_changed.emit(cell)
+				keys[WorldData.chunk_key(x, z)] = true
+	for key: Vector2i in keys:
+		sa.looks_changed.emit(key)
+	for i in 30:
+		await process_frame
+
+
+## Where a way told by points (`route`, `camera`, a mate's `route`: [[frame, x, z], ...], cells off the player's first
+## place) is at frame `i`: at an even pace from point to point, still before the first and after the last, its starts,
+## stops and corners eased (the mean of the way WAY_EASE frames each side).
+static func _on_route(way: Array, i: float) -> Vector2:
+	var sum := Vector2.ZERO
+	for k in range(-WAY_EASE, WAY_EASE + 1):
+		var f := i + k
+		var a: Array = way[0]
+		var b: Array = way[0]
+		for p: Array in way:
+			b = p
+			if float(p[0]) >= f:
+				break
+			a = p
+		var t := 0.0 if float(b[0]) <= float(a[0]) else clampf((f - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0)
+		sum += Vector2(a[1], a[2]).lerp(Vector2(b[1], b[2]), t)
+	return sum / (2 * WAY_EASE + 1)
+
+
+## A clip of the garden begins: the player's first place noted; nothing tires through it and no tool is swapped for them;
+## the bag holds only what the shot stocked it with, so what they gather comes in from the ground.
+func _film_start(stock: Array = []) -> void:
+	if _film_home.is_finite():
+		return
+	var inv = main.host.player.inventory
+	var kept := stock.map(func(st: Array) -> String: return str(st[0]))
+	for i in inv.slots.size():
+		if inv.slots[i] != null and not str(inv.slots[i][0]) in kept:
+			inv.take_slot(i, 9999)
+	_film_home = main.player.position
+	_film_done.clear()
+	_film_dug.clear()
+	_mate_swings.clear()
+	main.host.player.vitals.fatigue = false
+	main.settings.values.auto_tool = false
+	# What changes is built by the clip itself (_film_frame): the game builds it over the frames that follow, and an edit
+	# finished late showed the ground as it had been, a cell of the ditch dug, filled in and dug again.
+	main.chunks.hold = true
+
+
+## A clip's frame `i` (below 0: its run-up) set before it is drawn: the camera on its own way (`camera`), the mates on
+## theirs (`mates`).
+func _film_frame(shot: Dictionary, i: int) -> void:
+	_film_start(shot.get("stock", []))
+	_film_at = i
+	if shot.has("dice"):
+		# The same luck in every take of the clip (where the shaken pears fall): another number, another luck.
+		Dice.reseed(hash([int(shot.dice), i]))
+	# The feet take what lies near by themselves, as in play (the other shots leave it lying): no earth heaped along a ditch.
+	# `pickup` false leaves it: the pears shaken off a tree.
+	var acts = main.session.actions
+	main.settings.values.pickup = acts.PICKUP_ALL if shot.get("pickup", true) else acts.PICKUP_NONE
+	if shot.has("camera"):
+		var c := _on_route(shot.camera, i)
+		main.view.free_at = _film_home + Vector3(c.x * CELL, 0.5, c.y * CELL)
+		main.view.cam_target = PixelView.screen_plane(main.view.free_at)
+	if shot.has("year"):
+		var lies := -1.0
+		if shot.has("year_snow"):
+			lies = _on_route(shot.year_snow.map(func(p: Array) -> Array: return [p[0], p[1], 0.0]), i).x
+		var days: Array = shot.year.map(func(p: Array) -> Array: return [p[0], p[1], p[2] if p.size() > 2 else shot.time])
+		_year_frame(_on_route(days, i), lies)
+	# A ditch filled in the clip stays clear of the lilies a pond's water has and of the reeds of its banks (they would
+	# stand there full grown the moment it fills): marked as if they were picked off it.
+	for c: Vector3i in _film_dug.duplicate():
+		if main.world.get_cell(c.x, c.y, c.z) == Mat.WATER:
+			_film_dug.erase(c)
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					main.world.set_turf(c + Vector3i(dx, 0, dz), "")
+					main.session.actions.looks_changed.emit(WorldData.chunk_key(c.x + dx, c.z + dz))
+	# What the frame before changed is built now, all at once: the beds of two chunks grow in step.
+	main.chunks._check_drifts()
+	for key: Vector2i in main.chunks.dirty_chunks.keys():
+		main.chunks.build_chunk(key)
+	while not main.chunks.paint_queue.is_empty():
+		main.chunks._paint(main.chunks._next_paint())
+	main.props.drops_rebuilt()
+	var mates: Array = shot.get("mates", [])
+	for k in mates.size():
+		_mate_frame(mates[k], k + 2, i)
+
+
+## The seasons sped up through a clip (`year` [[frame, day, sun], ...]: the days since the start of the first spring, the
+## sun's time as a shot's `time`), at day `now.x`: laid over the client's clock as the photo mode lays its sky
+## (RemoteClock.set_look). Snow covers the winter's first half and melts in the first third of the
+## spring after it (or as much of it lies as `lies` says: `year_snow` [[frame, 0..1], ...]), the autumn's wind takes the
+## leaves in its second half; the sky's slow looks (Sky._slow_weather) follow within a few frames.
+func _year_frame(now: Vector2, lies := -1.0) -> void:
+	var clock = main.session.clock
+	var at: float = now.x / clock.season_days
+	var part := fposmod(at, 1.0)
+	var season := floori(at) % 4
+	var snow := maxf(lies, 0.0)
+	if lies < 0.0 and season == 3:
+		snow = smoothstep(0.05, 0.5, part)
+	elif lies < 0.0 and season == 0 and at >= 4.0:
+		snow = 1.0 - smoothstep(0.0, 0.35, part)
+	# The server's too: what the season gives (a tree's ripe fruit) is there to take.
+	clock.season = season
+	clock.season_clock = part * clock.season_days
+	main.clock.set_look({&"season": season, &"season_clock": part * clock.season_days, &"snow": snow,
+		&"leaf_fall": smoothstep(0.5, 1.0, part) if season == 2 else 1.0 if season == 3 else 0.0,
+		&"time_of_day": clock.time_at_sun(now.y)})
+	# The crowns count as bare, and the stumps wear their snow, only within a thousandth of the winter's leaves
+	# (TreeVolumes.GONE_UNDER): the last of the way there at once, else the ease comes to it a score of frames late.
+	var bare: float = main.sky.LEAF_AMOUNT[3]
+	if season == 3 and main.sky.leaf_amount < bare + YEAR_BARE:
+		main.sky.leaf_amount = bare
+	main.sky._slow_weather(YEAR_EASE)
+	# By that ease half of the spring's leaves come in one frame, a flash: as many more each frame instead (a crown's
+	# share of leaves by leaf_amount: tree_seasons.gdshaderinc's year_leaves).
+	if season == 0 and at >= 4.0 and part < YEAR_BUDS:
+		var out := part / YEAR_BUDS
+		main.sky.leaf_amount = lerpf(bare, 0.7, out / 0.7) if out < 0.7 else out
+		main.sky._global(&"leaf_amount", main.sky.leaf_amount)
+
+
+## The push of the walker at frame `i` of a `route` (a share of the walking pace, Body.SPEED): the way's own pace, and
+## gently back onto it where the body fell behind.
+func _route_push(way: Array, i: int) -> Vector2:
+	var dt := maxf(root.get_process_delta_time(), 0.001)
+	var home := Vector2(_film_home.x, _film_home.z) / CELL
+	var here := Vector2(main.player.position.x, main.player.position.z) / CELL - home
+	var from := _on_route(way, i)
+	var push := (_on_route(way, i + 1) - from) / dt + (from - here) * WAY_PULL
+	return (push / Body.SPEED).limit_length(1.0) if push.length() > 0.05 else Vector2.ZERO
+
+
+## Another player at the player's work through a clip (`mates` [{gear, looks, hands, route, water: [[frame, x, z], ...],
+## face}, ...]) at frame `i`: on their own way, facing `face` where they stand; at each frame of `water` one swing of the
+## can in their hand at the bed that many cells off the player's first place, the row of beds it takes watered by the
+## rules (ActionsFarm.row_cells).
+func _mate_frame(m: Dictionary, id: int, i: int) -> void:
+	var w = main.world
+	var sa = main.session.actions
+	var home := _film_home / CELL
+	var at := _on_route(m.route, i)
+	var went := _on_route(m.route, i + 1) - at
+	var col := Vector2i(floori(home.x + at.x), floori(home.z + at.y))
+	var pos := Vector3(home.x + at.x, w.surface_y(col.x, col.y), home.z + at.y) * CELL
+	var hands: Array = m.get("hands", ["", ""])
+	var facing: Vector2i = {"e": Vector2i(1, 0), "w": Vector2i(-1, 0), "n": Vector2i(0, -1)}.get(m.get("face", "s"), Vector2i(0, 1))
+	var n: int = _mate_swings.get(id, 0)
+	var work := ""
+	var swing := 0.0
+	var aim := Vector3.INF
+	for s: Array in m.get("water", []):
+		if int(s[0]) != i:
+			continue
+		var can: Dictionary = Items.get_item(str(hands[0]) if str(hands[0]) != "" else str(hands[1]))
+		var x := floori(home.x) + int(s[1])
+		var z := floori(home.z) + int(s[2])
+		var cell := Vector3i(x, w.surface_y(x, z) - 1, z)
+		var row := Vector2i(cell.x - col.x, cell.z - col.y)
+		var across := Vector2i(0, 1) if absi(row.x) >= absi(row.y) else Vector2i(1, 0)
+		var many := int(can.get("area", 1))
+		for k in range(-(many / 2), many - many / 2):
+			var c := cell + Vector3i(across.x * k, 0, across.y * k)
+			if sa.can_water(c):
+				sa.wet(c, sa.clock.now() + 100.0)
+		n += 1
+		work = str(can.get("anim", "dig"))
+		swing = float(can.get("water_swing", can.get("swing", 0.6)))
+		aim = (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL
+		main.effects.burst(aim, Mat.WATER, swing * 0.5)
+	_mate_swings[id] = n
+	if main.others.people.has(id):
+		# Drawn where they are told, not gliding between what the server last sent (Others._process).
+		main.others.people[id].snaps.clear()
+	main.others.take_people([[id, "", pos, facing, hands, 0 if str(hands[0]) != "" else 1, went.length() > 0.002, false, true,
+		work, swing, n, aim, m.get("gear", {}), false, Vector3.INF, "", "", m.get("looks", {})]])
+	# Dressed at once (in the game a new look's sheet is drawn over many frames).
+	var figure = main.others.people[id].figure
+	while figure.dressing():
+		figure.build_step()
+
+
+## A clip's act of the garden (`acts`, tools/shot.gd _clip_act), `first` at its first frame; cells off the player's
+## first place:
+## "tend" [x, z] the hand's tool worked once on the ground there as soon as the hands are free (a ditch's cell dug, a bed
+## watered, weeded or reaped, as a tap on it does); "sweep" [reach, x, z, every] that tool worked at the beds that need it
+## within so many cells of the player, every so many frames (as fast as the hands go when left out), the one farthest
+## behind on a way x, z first; "tree" [x, z] the hand's tool on the trunk there (bare hands shake the tree);
+## "farm" [work] the farming mode entered for that work, "" left; "grow" [days] every bed grows that many days a frame by
+## the rules, kept free of weeds, a dry one looks for a ditch at once; "weeds" [days, share] weeds come up on that share of
+## the beds and grow that many days a frame; "giant" [x, z] the four ripe beds from there grow into their crop's giant.
+func _garden_act(act: Array, first: bool) -> void:
+	_film_start()
+	var w = main.world
+	var sa = main.session.actions
+	var home := Vector3i((_film_home / CELL).floor())
+	match str(act[2]):
+		"tend":
+			var key := str(act)
+			if first:
+				_film_done.erase(key)
+			if _film_done.has(key) or main.controls.cooldown > 0.0:
+				return
+			_film_done[key] = true
+			var x := home.x + int(act[3])
+			var z := home.z + int(act[4])
+			var ground := Vector3i(x, w.surface_y(x, z) - 1, z)
+			main.controls.dig_at(ground, Vector3i.UP)
+			_film_dug.append(ground)
+		"sweep":
+			if main.controls.cooldown > 0.0 or act.size() > 6 and (_film_at - int(act[0])) % int(act[6]) != 0:
+				return
+			var t: Dictionary = main.host.player.tool()
+			var feet: Vector3 = main.player.position / CELL
+			var way := Vector2(act[4], act[5])
+			var best: Variant = null
+			var behind := INF
+			for key: Vector2i in w.fields:
+				for c: Vector3i in w.fields[key]:
+					var off := Vector2(c.x + 0.5 - feet.x, c.z + 0.5 - feet.z)
+					var place := off.dot(way) + off.length() * 0.1
+					if off.length() >= float(act[3]) or place >= behind:
+						continue
+					# The can waters what is dry, the sickle reaps what is ripe, the hoe takes the weeds.
+					var needs: bool = w.get_cell(c.x, c.y, c.z) == Mat.BED if Tools.can_water(t) \
+						else sa.can_reap(c, t) if t.tool == "sickle" else sa.can_weed(c)
+					if needs:
+						behind = place
+						best = c
+			if best != null:
+				main.controls.dig_at(best, Vector3i.UP)
+		"tree":
+			if first:
+				var x := (home.x + int(act[3])) | 1
+				var z := (home.z + int(act[4])) | 1
+				var logs: int = w.log_col(x, z)
+				if logs != 0:
+					main.controls.cooldown = 0.0
+					main.controls.dig_at(Vector3i(x, WorldData.level_of(logs & -logs) + 1, z), Vector3i(0, 0, 1))
+		"sprout":
+			# The stumps grow on: a stump into a young tree, that into its tree (ActionsNature.sprout_stumps).
+			if first:
+				for key: Vector2i in w.tree_chunks.keys():
+					for z in range(key.y * WorldData.CHUNK, (key.y + 1) * WorldData.CHUNK):
+						sa.sprout_stumps(key, z)
+				if str(act[3]) == "young":
+					sa.clock.warm_days += ceili(sa.warm_year()) + 1
+					for key: Vector2i in w.tree_chunks.keys():
+						for z in range(key.y * WorldData.CHUNK, (key.y + 1) * WorldData.CHUNK):
+							sa.sprout_stumps(key, z)
+				else:
+					sa.grow_fields(200.0, 0.0)
+					sa.grow_fields(0.0, 0.0)
+		"farm":
+			if first and str(act[3]) != "":
+				main.farm.enter("")
+				main.farm.set_work(str(act[3]))
+			elif first:
+				main.farm.leave()
+		"grow":
+			for key: Vector2i in w.fields:
+				for c: Vector3i in w.fields[key]:
+					if w.get_cell(c.x, c.y, c.z) == Mat.BED:
+						sa._auto_next[c] = -1.0
+			var weeds: bool = main.session.rules.weeds
+			main.session.rules.weeds = false
+			sa.grow_fields(float(act[3]), 0.0)
+			main.session.rules.weeds = weeds
+		"weeds":
+			for key: Vector2i in w.fields:
+				var changed := false
+				for c: Vector3i in w.fields[key]:
+					var f: Array = w.fields[key][c]
+					var roll := fposmod(sin(c.x * 12.9898 + c.z * 78.233) * 43758.5453, 1.0)
+					if roll > float(act[4]) or _film_done.has(c) or not Mat.is_bed(w.get_cell(c.x, c.y, c.z)):
+						continue
+					var had: float = sa.weeds_of(f)
+					sa._put(f, sa.F_WEEDS, had + float(act[3]) * (0.7 + 0.6 * roll))
+					changed = changed or had <= 0.0 or Plants.stage(Plants.WEED, had) != Plants.stage(Plants.WEED, sa.weeds_of(f))
+				if changed:
+					sa.looks_changed.emit(key)
+		"giant":
+			if first:
+				var x := home.x + int(act[3])
+				var z := home.z + int(act[4])
+				_grow_giant(Vector3i(x, w.surface_y(x, z) - 1, z))
+
+
+## The square of four ripe beds from `cell` grown into its crop's giant by the rules (ActionsFarm.try_giant), its chance
+## made sure.
+func _grow_giant(cell: Vector3i) -> void:
+	var sa = main.session.actions
+	var c: Dictionary = Plants.BY_ID.get(sa.crop_on(cell), {})
+	var chance: Variant = c.get("giant_chance")
+	c["giant_chance"] = 1.0
+	print("giants: %s at %s %s" % [c.get("id", "?"), cell, sa.try_giant(cell)])
+	if chance == null:
+		c.erase("giant_chance")
+	else:
+		c["giant_chance"] = chance
+
+
+## What a clip of the garden changed (_film_start), put back after it.
+func _film_end() -> void:
+	if not _film_home.is_finite():
+		return
+	_film_home = Vector3.INF
+	main.chunks.hold = false
+	main.view.free_at = Vector3.INF
+	main.clock.set_look({})
+	main.host.player.vitals.fatigue = true
+	main.settings.values.auto_tool = true
+	main.settings.values.pickup = main.session.actions.PICKUP_NONE
+	for id: int in _mate_swings:
+		main.others.take_gone(id)
