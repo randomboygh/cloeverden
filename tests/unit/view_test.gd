@@ -388,6 +388,29 @@ func _test_pixel_view() -> void:
 	calm.surf_clock = SkyScript.SURF_WRAP - 0.01
 	calm.update_surf(0.5, 0.0)
 	_check(calm.surf_clock >= 0.0 and calm.surf_clock < 0.1, "the surf's clock goes back round long before a float blurs it")
+	# The wind's own waves on the water: raised within seconds by a gust, still there well after it.
+	var water = SkyScript.new(null)
+	water.wind_now = Vector2(0.0, SkyScript.WAVE_WIND.y)
+	water.update_waves(0.0)
+	_check(water.wave_rough == 1.0, "the first look at the water has the waves of the wind blowing at once (%.2f)" % water.wave_rough)
+	water.wind_now = Vector2.ZERO
+	var most := 0.0
+	for i in 60:
+		was = water.wave_rough
+		water.update_waves(1.0 / 60.0)
+		most = maxf(most, was - water.wave_rough)
+	_check(water.wave_rough > 0.8 and most < 0.005,
+		"a second after the gust the water is still rough, no frame calms it much (%.2f, %.4f a frame)" % [water.wave_rough, most])
+	for i in 60 * 30:
+		water.update_waves(1.0 / 60.0)
+	_check(water.wave_rough < 0.03, "half a minute of calm smooths it (%.3f)" % water.wave_rough)
+	water.wind_now = Vector2(SkyScript.WAVE_WIND.y, 0.0)
+	for i in 60 * 4:
+		water.update_waves(1.0 / 60.0)
+	_check(water.wave_rough > 0.8 and water.wave_rough <= 1.0, "a gale raises the waves within seconds (%.2f)" % water.wave_rough)
+	water.wind_now = Vector2.ZERO
+	water.update_waves(100.0)
+	_check(water.wave_rough == 0.0, "a long step never takes them past the wind's (%.3f)" % water.wave_rough)
 
 
 ## Snowdrifts: banks along the open foot of a wall, the biggest on its lee (east), none

@@ -127,6 +127,9 @@ const WAVE_OFF := deg_to_rad(30.0)
 const WAVE_TURN := 3.0
 ## A wind weaker than this (Sky.wind_now's length) turns no waves.
 const WAVE_LULL := 0.2
+## How finely their roughness is given to the shader: a change too small to see is not worth a new
+## block of the material's numbers.
+const WAVE_STEP := 0.002
 
 ## The parts as «Что рисуется» names them (RenderToggles).
 const RINGS_PART := "effects: rings and splashes"
@@ -273,7 +276,8 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 
 
 ## Which way the wind's waves run on the water and how rough they are (water.gdshader
-## `waves`): the nearest of 8 ways to the wind's, turned to over WAVE_TURN seconds, dithered.
+## `waves`, below 0 with their part hidden): the nearest of 8 ways to the wind's, turned to
+## over WAVE_TURN seconds, dithered.
 func _waves(delta: float, sky) -> void:
 	var mat: ShaderMaterial = game.water_mat
 	if mat == null:
@@ -295,7 +299,8 @@ func _waves(delta: float, sky) -> void:
 	if _wave_turn >= 0.0:
 		_wave_turn = minf(1.0, _wave_turn + delta / WAVE_TURN)
 		turn = snappedf(_wave_turn, 0.05)
-	var v := Vector4(_wave_was, _wave_way, turn, snappedf(maxf(0.0, sky.wave_rough), 0.002) if _on(WAVES_PART) else 0.0)
+	var rough := snappedf(maxf(0.0, sky.wave_rough), WAVE_STEP)
+	var v := Vector4(_wave_was, _wave_way, turn, rough if _on(WAVES_PART) else -rough)
 	if _set.get("waves") != v:
 		_set["waves"] = v
 		mat.set_shader_parameter("waves", v)

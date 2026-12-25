@@ -1383,6 +1383,12 @@ func _photo_mode(main: Node) -> void:
 	if ph.alone():
 		ph.toggle_freeze()
 		_check(Engine.time_scale == 0.0 and view.real_time, "«Замереть» stops the world, the camera on the real time")
+		# The world stands still, so nothing would ever get rough or calm by itself.
+		ph.weather = ph.WEATHER_IDS.find("storm")
+		ph._apply_sky()
+		await _frames(3)
+		_check(main.sky.wave_rough > 0.5 and main.sky.sea_rough > 0.5,
+			"a storm picked for a still photo raises the water's waves and the surf at once (%.2f, %.2f)" % [main.sky.wave_rough, main.sky.sea_rough])
 	ph.leave()
 	await _frames(2)
 	_check(not hud.photo_on() and hud.visible and not view.free_at.is_finite(), "leaving the photo mode shows the HUD again")
