@@ -492,7 +492,7 @@ func _mean(word: String, slot: int, before: Array) -> Variant:
 		"cliff":
 			return _on_a_wall()
 		"gesture":
-			return _one(Gestures.LIST).name
+			return _one(Gestures.LIST + [Gestures.THINK]).name
 		"of the album":
 			return _one(a.album.have.keys() + ["core:owl", "core:none"])
 		"state":
