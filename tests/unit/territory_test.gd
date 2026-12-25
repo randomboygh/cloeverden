@@ -1089,6 +1089,7 @@ func _test_client_land() -> void:
 	land.take_claims([[1, odd.cell, 7, "Аня"]])
 	_check(land.hits_post_square(Vector3(16.5, 20.0, 16.5), down, INF) and land.hits_post_square(Vector3(14.5, 20.0, 14.5), down, INF)
 		and not land.hits_post_square(Vector3(17.5, 20.0, 16.5), down, INF), "a tap on the far half of a post on an odd cell is the post's")
+	land.game.link.welcome = {"id": 8}
 	land.game.team.view = {"members": [[7], [8]]}
 	_check(land.may_open(chest), "but a teammate's is")
 	land.game.team.view = {}

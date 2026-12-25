@@ -5263,11 +5263,13 @@ func _tap_answers(main: Node) -> void:
 		hud.toggle_bag()
 	var feet := _bare_ground(main)
 	await _frames(4)
-	# Where a thing stands on the screen; a finger pressed there and lifted.
+	# Where a thing stands on the screen; a finger pressed at `where` and lifted. The place is found once the hands are free:
+	# the view may ride on while they are not.
 	var on := func(e: Dictionary) -> Vector2: return main.view.screen_of(main.placed.center(e))
 	var rested := func() -> bool: return c.cooldown <= 0.0
-	var tap := func(pos: Vector2) -> void:
+	var tap := func(where: Callable) -> void:
 		await _until(rested)
+		var pos: Vector2 = where.call()
 		_touch(pos, true)
 		await _frames(2)
 		_touch(pos, false)
@@ -5278,7 +5280,7 @@ func _tap_answers(main: Node) -> void:
 		var target: Dictionary = main.gathering.target_at(on.call(e))
 		_check(is_same(target.get("prop"), main.placed.at(e.cell)) and (main.gathering.act_of(target)[1] == "[craft_n2]") == spec[1],
 			"the hint over %s names a craft: %s" % [spec[0], spec[1]])
-		await tap.call(on.call(e))
+		await tap.call(on.bind(e))
 		_check(hud.bag.visible == spec[1], "a tap on %s opens the craft tab: %s" % spec)
 		if hud.bag.visible:
 			hud.toggle_bag()
@@ -5292,7 +5294,7 @@ func _tap_answers(main: Node) -> void:
 	await _until(func() -> bool: return main.land.has_own())
 	await _frames(4)
 	_check(main.land.is_post_square(chest.cell), "the chest stands in the post's square")
-	await tap.call(on.call(chest))
+	await tap.call(on.bind(chest))
 	_check(hud.bag.visible and is_same(hud.bag.chest_entry, main.placed.at(chest.cell)) and not main.land.painting,
 		"a chest in the post's square opens, the marking does not start")
 	if hud.bag.visible:
@@ -5313,10 +5315,10 @@ func _tap_answers(main: Node) -> void:
 		open.call(at[1])
 		var word: Array = c.words.hand_word(0, at[1].call(post))
 		_check(word[0] == "[mark_the_land]", "the hint over %s says what a tap does: %s" % [at[0], word])
-		await tap.call(open.call(at[1]))
+		await tap.call(open.bind(at[1]))
 		_check(main.land.painting and not hud.bag.visible, "a tap on %s starts the marking" % at[0])
-		var again: Vector2 = open.call(at[1])
-		await tap.call(again)
+		await tap.call(open.bind(at[1]))
+		var again: Vector2 = at[1].call(post)
 		_check(not main.land.painting, "and another ends it: at %s, over %s, the interface there %s" % [again, c.pick(again), hud.covers(again)])
 	placed.take_away(post)
 	await _until(func() -> bool: return not main.land.has_own())
