@@ -1,12 +1,17 @@
 extends Button
 ## A button that works under any finger, not only the first one: Godot turns only the
 ## first touch into mouse clicks, which a plain Button needs, so jumping while the other
-## thumb holds the joystick would do nothing. `held` reports pressing and letting go.
+## thumb holds the joystick would do nothing. `held` reports pressing and letting go. One that
+## `pulls` (the action button) is pulled down too, held: past PULL it tells so once (`pulled`, WorkLock).
 
 signal held(on: bool)
+signal pulled
 
 const NONE := -1
 const MOUSE := -2
+## How far down the finger goes for `pulled`, in the button's own pixels, and how much of that it may wander aside.
+const PULL := 30.0
+const ASIDE := 1.0
 
 ## The touch index holding the button, MOUSE for a real mouse, or NONE.
 var _finger := NONE
@@ -14,6 +19,10 @@ var _touch_ms := -100000
 ## The button stays pressed down after it is let go (the action button while a fishing
 ## line is out: the second press pulls it).
 var latched := false
+## Whether the button may be pulled down now, how far the finger has pulled it (0 to 1), and where it was pressed.
+var pulls := false
+var pull := 0.0
+var _from := Vector2.ZERO
 
 
 func _init() -> void:
@@ -27,6 +36,7 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		_touch_ms = Time.get_ticks_msec()
 		if event.pressed and _finger == NONE:
+			_from = event.position
 			_set_held(event.index)
 		elif not event.pressed and event.index == _finger:
 			_set_held(NONE)
@@ -35,9 +45,12 @@ func _gui_input(event: InputEvent) -> void:
 		# their own after a tap; the touch above already counted it.
 		if event.device != InputEvent.DEVICE_ID_EMULATION and Time.get_ticks_msec() - _touch_ms > 1000:
 			if event.pressed and _finger == NONE:
+				_from = event.position
 				_set_held(MOUSE)
 			elif not event.pressed and _finger == MOUSE:
 				_set_held(NONE)
+	elif event is InputEventScreenDrag and event.index == _finger or event is InputEventMouseMotion and _finger == MOUSE:
+		_pull_to(event.position)
 	else:
 		return
 	accept_event()
@@ -48,8 +61,19 @@ func _notification(what: int) -> void:
 		_set_held(NONE)
 
 
+## The finger holding the button is at `at` now: how far down it has pulled.
+func _pull_to(at: Vector2) -> void:
+	if not pulls or pull >= 1.0:
+		return
+	var by := at - _from
+	pull = clampf((by.y - absf(by.x) * ASIDE) / PULL, 0.0, 1.0)
+	if pull >= 1.0:
+		pulled.emit()
+
+
 func _set_held(finger: int) -> void:
 	_finger = finger
+	pull = 0.0
 	set_pressed_no_signal(finger != NONE or latched)
 	held.emit(finger != NONE)
 

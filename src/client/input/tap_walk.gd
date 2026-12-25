@@ -68,6 +68,9 @@ var _since := 0.0
 var _tries := 0
 ## Whether a way not found ends the walk without a word (a finger followed, Controls.follow: it looks again soon).
 var _quiet := false
+## A careful walk (the locked button's round ore, WorkLock) steps down no deeper than it climbs back and stands till the way
+## is known: straight on meanwhile it would drop off the steps of its pit.
+var _careful := false
 ## The cursor frames the goal's cell while walking, and the body walks straight at it while the way is looked
 ## for (a walk to a marker far off, MarkerWalk, does neither: it waits for the way, which keeps out of deep water).
 var frame_goal := true
@@ -99,10 +102,11 @@ func worth(at: Vector3, reach: float) -> bool:
 
 
 ## Walks to `at` (world units) until within `reach` (world units), the cursor on `cell`, then calls `then`; `quiet`,
-## a way not found says nothing.
-func start(at: Vector3, reach: float, cell: Vector3i, then: Callable, quiet := false) -> void:
+## a way not found says nothing; `careful`, see _careful.
+func start(at: Vector3, reach: float, cell: Vector3i, then: Callable, quiet := false, careful := false) -> void:
 	stop()
 	_quiet = quiet
+	_careful = careful
 	goal = at
 	_reach = reach * NEAR
 	_cell = cell
@@ -117,6 +121,7 @@ func stop() -> void:
 		game.cursor.show_cells([], true)
 	goal = Vector3.INF
 	_then = Callable()
+	_careful = false
 	_way.clear()
 	_search = {}
 	_seen = {}
@@ -142,7 +147,7 @@ func move(delta: float) -> Vector2:
 		_run_search()
 	if not _search.is_empty() or _way.is_empty():
 		# Straight on while the way is looked for (a phone takes a few frames).
-		if not frame_goal:
+		if not frame_goal or _careful:
 			return Vector2.ZERO
 		var ahead := Vector2(goal.x - p.x, goal.z - p.z)
 		return ahead.normalized() if ahead.length() > 0.05 * CELL else Vector2.ZERO
@@ -167,6 +172,11 @@ func move(delta: float) -> Vector2:
 	if d.length() < 0.05 * CELL:
 		return Vector2.ZERO
 	return d.normalized()
+
+
+## Whether the way is still being looked for.
+func looking() -> bool:
+	return not _search.is_empty()
 
 
 ## Whether the body jumps this frame: the next point of the way stands a step higher than the feet, near.
@@ -357,7 +367,7 @@ func _stand(here: Vector3, x: int, z: int) -> float:
 
 func _stand_new(here: Vector3, x: int, z: int) -> float:
 	var at := Vector3((x + 0.5) * CELL, here.y, (z + 0.5) * CELL)
-	var top: float = _probe.ground_between(at, here.y - DROP * CELL, here.y + CLIMB * CELL)
+	var top: float = _probe.ground_between(at, here.y - (CLIMB if _careful else DROP) * CELL, here.y + CLIMB * CELL)
 	if top == -INF or _probe.blocked(Vector3(at.x, top, at.z)):
 		return -INF
 	return top

@@ -1161,6 +1161,10 @@ func _auto_rows() -> Array:
 		["[walk_to_a_tap]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.tap_walk),
 			func(i: int) -> void: s.set_value("tap_walk", i == 1)],
+		# The action button held and pulled down is locked: the work it was at goes on by itself (WorkLock).
+		["[work_lock]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.work_lock),
+			func(i: int) -> void: s.set_value("work_lock", i == 1)],
 		# A thing whose parts are short made with them: the parts queued before it where
 		# what is there makes them (decision 217; off by default, the user's pick 2026-12-19).
 		["[make_with_parts]", ["[off]", "[on]"],

@@ -143,6 +143,8 @@ func _build_left() -> void:
 		part.visibility_changed.connect(_fit_state)
 	walk_panel = WalkPanel.new(game)
 	_left.add_child(walk_panel)
+	work_panel = WorkPanel.new(game)
+	_left.add_child(work_panel)
 	pinned = PinnedRecipe.new(game)
 	_left.add_child(pinned)
 	pinned.opened.connect(open_craft_at)
@@ -331,6 +333,8 @@ func _build_map() -> void:
 	minimap.open_map.connect(map_view.open)
 	if game.get("controls") != null:
 		walk_panel.watch(game.controls.tap_walk)
+		work_panel.watch(game.controls.work_lock)
+		game.controls.work_lock.changed.connect(refresh_action)
 	minimap.land = game.land
 	minimap.team = game.team
 	map_share = MapShare.new()
@@ -531,6 +535,10 @@ func _build_touch() -> void:
 		box.content_margin_left = 4
 		box.content_margin_right = 4
 	action_button.held.connect(func(on: bool) -> void: game.controls.action_held = on)
+	# Pulled down, it is locked and its work goes on by itself (WorkLock).
+	action_button.pulled.connect(func() -> void: game.controls.work_lock.shut())
+	lock_mark = LockMark.new(game, action_button)
+	action_button.add_child(lock_mark)
 	add_child(action_button)
 	_jump = TouchButton.new()
 	_jump.text = "[jump]"

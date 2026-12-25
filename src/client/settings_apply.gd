@@ -329,7 +329,7 @@ func set_value(key: String, v: Variant) -> void:
 ## eating and drinking from the bag (QuickNeeds), a tap beyond the reach walked to (TapWalk), the parts a
 ## thing lacks queued before it (craft), the door's ghost in a room drawn
 ## and what a blueprint lacks made (build mode).
-const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "craft_parts", "build_room_door",
+const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "work_lock", "craft_parts", "build_room_door",
 	"build_make_lacking"]
 ## The pickup's modes the simple mode sets (ActionsGather.PICKUP_ALL and PICKUP_NONE).
 const SIMPLE_PICKUP_ON := 0
