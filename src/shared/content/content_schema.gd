@@ -1892,11 +1892,13 @@ const SCHEMAS := {
 		# on, when it grows there more often than its `cover` (sedge by the water); with it
 		# set, `near_water` no longer keeps the plant from the rest of its ground. -1 unset.
 		"water_cover": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
-		# How a custom plant changes as it stands (grass.gdshader): shy — it folds as someone
+		# How a plant drawn from its own picture changes as it stands (grass.gdshader): shy — it folds as someone
 		# passes, night — it opens at dusk; the second half of its frames is the plant so
-		# (the folded, the open one). Texels of its picture with an alpha of 200..240 glint
-		# in the sun (dew).
-		"looks": {"type": "enum", "values": ["", "shy", "night"], "default": ""},
+		# (the folded, the open one). sun — its head turns after the sun and back to the east by night (a sunflower): all
+		# its frames sixteen times over (Plants.SUN_VIEWS), its head facing the viewer first, then turned a sixteenth of a
+		# circle farther to the right each time (the ninth looks away), all in the same light. Texels of its picture with an
+		# alpha of 200..240 glint in the sun (dew).
+		"looks": {"type": "enum", "values": ["", "shy", "night", "sun"], "default": ""},
 		# Picking it breathes out a puff of spores (a puffball; the client's Effects.puff).
 		"puff": {"type": "bool", "default": false},
 		# It comes up only after rain (Clock.shrooms; a puffball): grows on a soaked ground

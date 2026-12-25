@@ -61,6 +61,12 @@ const BERRY_AMOUNT := Bushes.BERRY_AMOUNT
 ## Steps a day the sun and the moon move in: a step every 1/6 s of a 4-minute day,
 ## a quarter of a degree, about a texel at the tip of a tree's shadow.
 const SUN_STEPS := 1440
+## Which way the sunflowers' heads look as the sun rises and as it sets, in degrees west of the south (heads_way): with
+## the light of the morning, and farther round to the west than the light goes (_aim_sun), so the day's turn shows.
+const HEADS_FROM := -70.0
+const HEADS_TO := 50.0
+## The part of the night in which they turn back.
+const HEADS_BACK := 0.8
 ## How strong the sunlight among the trees is at most (see SunRays).
 const RAYS_BRIGHTNESS := 1.0
 ## Clouds (0..1) under which the sun's rays show at full, and over which none.
@@ -1282,6 +1288,7 @@ func _slow_weather(delta: float) -> void:
 	_global(&"shrooms", clock.shrooms)
 	_global(&"autumn_shrooms", Clock.autumn_wave(clock.season, clock.season_part()))
 	_global(&"phenomenon_bloom", clock.calendar.bloom(clock))
+	_global(&"sun_heads", heads_way(clock.sun_time()))
 	_global(&"sea_glow", smoothstep(0.5, 0.1, daylight) * warm_sea * (1.0 - clock.ice()))
 	_global(&"cloud_cover", clock.clouds)
 	give(game.water_mat, &"ice_amount", clock.ice())
@@ -1344,6 +1351,17 @@ func struck(at: Vector3) -> void:
 
 ## How far (world units) a lightning strike still flashes brightly (struck).
 const STRUCK_FAR := 30.0
+
+
+## The way over the ground (x east, y south) the heads of the plants that turn after the sun (Plants `looks: sun`,
+## sunflowers) face at sun time `t`, in steps of a degree: evenly from the sunrise to the sunset, then back through the
+## night.
+static func heads_way(t: float) -> Vector2:
+	var gone := clampf((t - 0.25) * 2.0, 0.0, 1.0)
+	if t < 0.25 or t >= 0.75:
+		gone = 1.0 - smoothstep(0.0, HEADS_BACK, fposmod(t - 0.75, 1.0) * 2.0)
+	var azimuth := deg_to_rad(roundf(lerpf(HEADS_FROM, HEADS_TO, gone)))
+	return Vector2(-sin(azimuth), cos(azimuth))
 
 
 ## Whether the night about day `day` at `time_of_day` (from the noon before to the noon

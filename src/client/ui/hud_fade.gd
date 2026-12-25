@@ -104,6 +104,7 @@ func parts() -> Array:
 	var list := [hud.top_row, hud.level_box, hud.minimap, hud.camera_box, hud.camera_fold, hud.photo_side,
 		hud.level_fold, hud.hotbar,
 		hud._bag_meter, hud.stick, hud.action_button, hud._jump, hud.clock_panel, hud.quick, hud.pinned, hud.next_step,
+		hud.work_panel,
 		hud.build_bar,
 		hud.farm_bar, hud._keys]
 	return list.filter(func(c) -> bool: return c != null)

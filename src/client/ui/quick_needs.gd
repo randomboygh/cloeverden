@@ -143,7 +143,7 @@ func _draw_button(n: Array, b: Button) -> void:
 	var v: float = _values.get(n[0], Vitals.MAX)
 	var r := Rect2(STRIP_PAD, b.size.y - STRIP_PAD - STRIP - 2, b.size.x - 2 * STRIP_PAD, STRIP)
 	var color: Color = UiStyle.DANGER if VitalsPanel.urgent(n[0], v) else n[2]
-	UiStyle.draw_bar(b, r, v / Vitals.MAX, color, false, true)
+	UiStyle.draw_bar(b, r, v / Vitals.MAX, color)
 
 
 ## A press, a slide and a let go on button `b` of need `what`: touches from any finger

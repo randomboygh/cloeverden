@@ -20,11 +20,14 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
+const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
 
 ## Model -> its merged mesh, its caster, its unmerged mesh.
 var _merged := {}
 var _casters := {}
 var _whole := {}
+## Model -> the shade it throws on the floor it stands on (VoxelShade.floor_of).
+var _floors := {}
 ## Model -> its faces for a thing lying (`lying`), and those for the heat; [model, eighths of a turn, hot] -> their UV2s
 ## for one lying turned (`lying_turned`).
 var _lying := {}
@@ -43,6 +46,7 @@ class Making extends RefCounted:
 	var model
 	var drawn: MeshBuffers
 	var cast: MeshBuffers
+	var floor_shade := {}
 	var id := -1
 
 	func _init(m) -> void:
@@ -51,6 +55,8 @@ class Making extends RefCounted:
 	func run() -> void:
 		drawn = model.merged_faces()
 		cast = model.merged_faces(true)
+		if model.creases == VoxelShade.STANDS:
+			floor_shade = VoxelShade.floor_of(model)
 
 
 ## The mesh things of model `model` are drawn with now.
@@ -69,6 +75,13 @@ func caster(model) -> Mesh:
 	if not _casters.has(model):
 		_casters[model] = model.build_merged_mesh(true)
 	return _casters[model]
+
+
+## The contact shadow model `model` throws on the floor it stands on, by cells (VoxelShade.floor_of).
+func floor_of(model) -> Dictionary:
+	if not _floors.has(model):
+		_floors[model] = VoxelShade.floor_of(model)
+	return _floors[model]
 
 
 func whole(model) -> Mesh:
@@ -145,7 +158,7 @@ func ready(model, casts: bool, till: int) -> bool:
 			_making[model] = m
 			return false
 		return WorkerThreadPool.is_task_completed(_making[model].id) and _take(model)
-	for part: Callable in [of, caster] if casts else [of]:
+	for part: Callable in [of] + ([caster] if casts else []) + ([floor_of] if model.creases == VoxelShade.STANDS else []):
 		if till >= 0 and Time.get_ticks_usec() > till:
 			return false
 		part.call(model)
@@ -159,6 +172,8 @@ func _take(model) -> bool:
 	_making.erase(model)
 	_merged[model] = m.drawn.to_mesh()
 	_casters[model] = m.cast.to_mesh()
+	if model.creases == VoxelShade.STANDS:
+		_floors[model] = m.floor_shade
 	return true
 
 
@@ -166,6 +181,7 @@ func _take(model) -> bool:
 func clear() -> void:
 	recontour()
 	_casters = {}
+	_floors = {}
 
 
 ## The contour switched (VoxelContour.on, Props.recontour): the meshes drawn are made again when asked for; the casters

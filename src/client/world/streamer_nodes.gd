@@ -190,6 +190,7 @@ func _chunk_nodes(key: Vector2i) -> void:
 		# What lies on the ground of a chunk from the save (a beast's body lay there before).
 		if world.drops.has(key) and not game.props.drops_shown(key):
 			game.props.show_drops(key, false, true)
+		chunk_shown.emit(key)
 
 
 ## A chunk's nodes with nothing to draw yet, in no scene.

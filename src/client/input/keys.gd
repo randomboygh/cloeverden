@@ -34,6 +34,7 @@ const ACTIONS := [
 	["jump", "move", "[key_jump]", [KEY_SPACE]],
 	["sneak", "move", "[key_sneak]", [KEY_SHIFT]],
 	["act", "hands", "[key_act]", [KEY_F]],
+	["work_lock", "hands", "[key_work_lock]", [KEY_L]],
 	["tool", "hands", "[key_tool]", [KEY_V]],
 	["whistle", "hands", "[key_whistle]", [KEY_J]],
 	["action_hint", "hands", "[key_action_hint]", [KEY_ALT]],
