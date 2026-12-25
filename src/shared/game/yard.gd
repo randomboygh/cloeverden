@@ -1,7 +1,7 @@
 extends "res://src/shared/game/yard_flock.gd"
 ## The yard (decision 239, backlog 2х.10): how the tame animals that are kept live. A kept one is a tame
 ## animal whose species `eats`; it eats and drinks what is set down round where it was told to stay
-## (yard_base.gd), gives wool, eggs and feathers by the days it was well kept and has its young
+## (yard_base.gd), gives wool, milk, eggs and feathers by the days it was well kept and has its young
 ## (yard_flock.gd), and sleeps the night here.
 ## With nothing to eat or drink it gives nothing; one whose species `starves_days` (a hen) dies after so many days
 ## with nothing to eat while its owner or one of their team is in the world.
@@ -17,25 +17,39 @@ extends "res://src/shared/game/yard_flock.gd"
 ## leaves the droppings of its days (its species' `dung`): those of a coop in one heap beside it, never among the eggs,
 ## else where it lies; on land not in memory they wait till someone comes.
 ##
-## The beast of the night (the fox): while a player near is awake, a wild one of a species that `raids`, hunts such
-## birds and lives in that land comes for one asleep in the open, on average once in RAID_DAYS days of
-## darkness, and once a night at most to one player's animals. It comes out of sight, trots up to the
-## bird (Animal.raid; no fence stops it), carries it off and leaves some of what the bird `sheds`. A person near, a
+## One whose `roost` is `fold` (a sheep) goes at dusk to the nearest place under a roof it can walk to, round what stands in
+## the way and in by a doorway (WayHome), and lies down there, each on a place of its own; with no such place, where it is:
+## the open does it no harm, but it bears young out of spring only after a night under a roof (yard_flock.gd). In the
+## morning it goes out again to where it was told to stay.
+##
+## The beast of the night: while a player near is awake, a wild one of a species that `raids`, hunts such animals (alone
+## or in a pack) and lives in that land comes for one asleep in the open, on average once in RAID_DAYS days of
+## darkness (its species' `raid_days`, when it comes seldomer), and once a night at most to one player's animals. It comes
+## out of sight, trots up to it (Animal.raid), carries it off and leaves some of what it `sheds`; prey too heavy to carry
+## it kills and eats there (WildlifeFeed.CARRIES). No fence stops a fox; a `raid_fenced` beast (a wolf) gets in only by a
+## gap in the fence or an open gate (WayIn), else it goes round outside a while. A person near, a
 ## fire, a light or a blow frightens it off as any wild one, and it does not come back that night; nor does it
 ## come in the night the world was opened in.
 ## A rule of the server: it tells what changed by its signals.
 
+const WayIn := preload("res://src/shared/game/way_in.gd")
+const WayHome := preload("res://src/shared/game/way_home.gd")
+
 ## Of the days of darkness, how many go by on average between two visits of a beast.
 const RAID_DAYS := 1.0
-## How near a player (awake) must be to a bird for one to come, and how far from the bird it comes from at most
+## How near a player (awake) must be to an animal for one to come, and how far from it the beast comes from at most
 ## (world units; it is Wildlife.NEAR from the players at least, as all that come later).
 const RAID_NEAR := 24.0
 const RAID_FROM := 32.0
-## Seconds it has to get at the bird, and to be gone out of sight after.
+## Seconds it has to get at the animal, and to be gone out of sight after.
 const RAID_TIME := 45.0
 const RAID_LEAVES := 30.0
-## How many of what the bird sheds it leaves.
+## How many cells of a way are looked at in a tick (look_for_ways).
+const WAY_LOOKS := 12
+## How many of what the animal sheds it leaves.
 const RAID_SHEDS := 3
+## How near (world units) the place under a roof it goes to a sheep lies down: at the roof's edge not a step short of it.
+const BED_NEAR := 0.1
 ## The sides of a coop its heap of droppings lies on, the first free one: by its front corners, seen and out of the
 ## birds' way, then any other; how far from its wall (world units); and how many pieces a heap holds at most: what lies
 ## under more of them is soil again.
@@ -44,10 +58,14 @@ const DUNG_SIDES: Array[Vector3] = [Vector3(1.0, 0.0, 0.6), Vector3(-1.0, 0.0, 0
 const DUNG_OFF := 0.4
 const DUNG_HEAP := 60
 
-## The beasts out now, by the owner of the bird each came for: {"beast", "left": seconds, "home": it is on its way
+## The beasts out now, by the owner of the animal each came for: {"beast", "left": seconds, "home": it is on its way
 ## back, "made": it was not about before}; the night (_night) the last came to each owner's.
 var _out := {}
 var _raided := {}
+## Those a way home or out is looked for (WayHome), one after another, and the floors looked up for them (a cell -> its
+## height), for all of them till the last has its way.
+var _seeking := []
+var floors := {}
 ## The night the world was opened in.
 var _quiet := -1
 ## The round now (step): the animals still to be looked at, the seconds it lasts yet, all there were as it began (by
@@ -79,6 +97,17 @@ func step(seconds: float) -> void:
 		_look(_turn.pop_back())
 	if _left <= 0.0:
 		_end()
+
+
+## The ways are looked for a little farther (WAY_LOOKS): that of each beast out tonight and that of one sheep. With every
+## tick of the animals (Session.step_wildlife), not with the yard's steps, two a second: a wolf has RAID_TIME.
+func look_for_ways() -> void:
+	for owner: int in _out:
+		var way = _out[owner].beast.raid_way
+		if way != null:
+			way.look(WAY_LOOKS)
+	if not _seeking.is_empty():
+		_find_way(_seeking[0])
 
 
 func _begin() -> void:
@@ -149,7 +178,10 @@ func _night() -> int:
 
 ## Kept animal `a` at this time of the day (see the top): to bed at dusk, out in the morning.
 func _sleep(a, midnight: bool, walks: bool) -> void:
-	if AiRules.SPECIES[a.kind].roost != "coop":
+	var roost: String = AiRules.SPECIES[a.kind].roost
+	if roost == "fold":
+		_fold(a, midnight, walks)
+	if roost != "coop":
 		return
 	if midnight and a.stay.is_finite():
 		a.rough = not _sheltered(a)
@@ -186,6 +218,83 @@ func _sleep(a, midnight: bool, walks: bool) -> void:
 	a.still = true
 	a.going = Vector3.INF
 	a.target = a.pos
+
+
+## Kept animal `a` of those that sleep in a fold at this time of the day (see the top): down at dusk, up in the morning.
+func _fold(a, midnight: bool, walks: bool) -> void:
+	if midnight and _known(a.pos):
+		a.rough = not roofed(a.pos)
+	var up: bool = AiRules.is_active(a.kind, clock.daylight()) or not a.stay.is_finite() or a.hurt > 0.0
+	if a.home_way != null and a.home_way.out != up:
+		# The morning came, or it was woken, before it was home; or the night before it was out.
+		a.home_way = null
+		a.going = Vector3.INF
+	if up:
+		if a.still and a.stay.is_finite() and a.hurt <= 0.0 and roofed(a.pos) and not roofed(a.stay):
+			_seek(a, true)
+		a.still = false
+		if a.home_way != null and _arrives(a, walks):
+			a.home_way = null
+		return
+	if a.still:
+		return
+	if a.home_way == null and not roofed(a.pos):
+		_seek(a, false)
+	if a.home_way != null and not _arrives(a, walks):
+		return
+	a.home_way = null
+	a.still = true
+	a.going = Vector3.INF
+	a.target = a.pos
+
+
+## Its way home at dusk, or `out` in the morning, is looked for for animal `a` from now on (step).
+func _seek(a, out: bool) -> void:
+	a.home_way = WayHome.new(self, a, out)
+	_seeking.append(a)
+
+
+## Looks on for the way of animal `a`, the first of those it is looked for: found, it sets off.
+func _find_way(a) -> void:
+	var way = a.home_way
+	if way != null and way.state == WayIn.LOOKING:
+		way.look(WAY_LOOKS)
+		if way.state == WayIn.LOOKING:
+			return
+	_seeking.pop_front()
+	if _seeking.is_empty():
+		floors = {}
+	if way != null:
+		_arrives(a, true)
+
+
+## Whether animal `a` is at the end of its way (home_way), or there is none for it; one no one sees is there at once.
+func _arrives(a, walks: bool) -> bool:
+	var way = a.home_way
+	if way.state == WayIn.LOOKING:
+		if not a in _seeking:
+			_seeking.append(a)
+		return false
+	if way.state != WayIn.OPEN:
+		return true
+	if not walks:
+		a.pos = way.place
+		a.target = a.pos
+		return true
+	var walk: float = way.length() / (AiRules.SPECIES[a.kind].speed * Wildlife.STROLL)
+	return _comes_to(a, way.place, Vector3i((way.place / CELL).floor()), COMES + walk, BED_NEAR)
+
+
+## Whether animal `a` has the place under a roof at world point `at` to itself: none lies so near that their bodies would push
+## each other apart, or is on its way there.
+func is_free(a, at: Vector3) -> bool:
+	for o in wildlife.animals:
+		if o == a or o.owner < 0:
+			continue
+		var bed: Vector3 = o.pos if o.still else (o.home_way.place if o.home_way != null and not o.home_way.out else Vector3.INF)
+		if bed.is_finite() and bed.distance_to(at) < a.radius + o.radius:
+			return false
+	return true
 
 
 ## Whether animal `a` sleeps this night with a roof over it: in a coop, or where it lies; as last seen where the
@@ -296,7 +405,7 @@ func _step_beasts(days: float) -> void:
 		if a.still and a.owner >= 0:
 			owners[a.owner] = true
 	for owner: int in owners:
-		# The chance first: whether a bird lies in the open is a dearer question.
+		# The chance first: whether one lies in the open is a dearer question.
 		if _out.has(owner) or _raided.get(owner, -1) == _night() or _rng.randf() >= 1.0 - exp(-days / RAID_DAYS):
 			continue
 		var open: Array = wildlife.animals.filter(func(a) -> bool: return a.owner == owner and kept(a) and exposed(a))
@@ -316,38 +425,44 @@ func exposed(a) -> bool:
 	return false
 
 
-## A beast comes for tame animal `bird`: one about there already that no one sees, else one made out of sight; null when
-## none that would lives there.
-func call_beast(bird) -> Variant:
+## A beast comes for tame animal `prey`: one about there already that no one sees, else one made out of sight; null when
+## none that would lives there, or it is not the night of one that comes seldom.
+func call_beast(prey) -> Variant:
 	var kinds := []
 	for kind: String in AiRules.SPECIES:
-		if comes_for(kind, bird.kind) and wildlife.wanted(kind) > 0.0:
-			kinds.append(kind)
+		if comes_for(kind, prey.kind) and wildlife.wanted(kind) > 0.0:
+			var every: float = AiRules.SPECIES[kind].raid_days
+			if every <= RAID_DAYS or _rng.randf() < RAID_DAYS / every:
+				kinds.append(kind)
 	var beast = null
 	for a in wildlife.animals:
-		if a.owner < 0 and a.kind in kinds and not a.near and a.raid == null and a.hurt <= 0.0 and a.pos.distance_to(bird.pos) <= RAID_FROM:
+		if a.owner < 0 and a.kind in kinds and not a.near and a.raid == null and a.hurt <= 0.0 and a.pos.distance_to(prey.pos) <= RAID_FROM:
 			beast = a
 			break
 	var made := beast == null
 	while beast == null and not kinds.is_empty():
-		beast = wildlife.come(kinds.pop_at(_rng.randi() % kinds.size()), bird.pos, RAID_FROM, Wildlife.NEAR)
+		beast = wildlife.come(kinds.pop_at(_rng.randi() % kinds.size()), prey.pos, RAID_FROM, Wildlife.NEAR)
 	if beast == null:
 		return null
-	beast.raid = bird
-	beast.over_fences = true
+	var spec: Dictionary = AiRules.SPECIES[beast.kind]
+	beast.raid = prey
+	beast.over_fences = not spec.raid_fenced
+	beast.raid_way = WayIn.new(wildlife, spec, beast.pos, prey.pos) if spec.raid_fenced else null
 	beast.think = 0.0
-	_out[bird.owner] = {"beast": beast, "left": RAID_TIME, "home": false, "made": made}
+	_out[prey.owner] = {"beast": beast, "left": RAID_TIME, "home": false, "made": made}
 	return beast
 
 
-## Whether wild beasts of `kind` come by night for tame ones of kind `bird` (a species that `raids`): such prey is
-## food to them, and they are abroad at this hour.
-func comes_for(kind: String, bird: String) -> bool:
-	return AiRules.SPECIES[kind].raids and AiRules.is_food(kind, bird) and AiRules.is_active(kind, clock.daylight())
+## Whether wild beasts of `kind` come by night for tame ones of kind `prey` (a species that `raids`): such are food to
+## them, alone or in a pack, and worth coming for (`raid_least`), and they are abroad at this hour.
+func comes_for(kind: String, prey: String) -> bool:
+	var spec: Dictionary = AiRules.SPECIES[kind]
+	return spec.raids and AiRules.SPECIES[prey].mass >= spec.raid_least and AiRules.is_active(kind, clock.daylight()) \
+			and (AiRules.is_food(kind, prey) or AiRules.is_pack_food(kind, prey))
 
 
-## The beast out for the birds of `owner` over a look: too slow, or its bird up and away, it goes home, as one with
-## its bird or frightened off does (Wildlife); one made for the visit is gone once no one sees it.
+## The beast out for the animals of `owner` over a look: too slow, or its prey up and away, or no way to it, it goes home,
+## as one that has it or was frightened off does (Wildlife); one made for the visit is gone once no one sees it.
 func _beast_goes(owner: int) -> void:
 	var r: Dictionary = _out[owner]
 	var beast = r.beast
@@ -355,10 +470,12 @@ func _beast_goes(owner: int) -> void:
 	if beast.gone:
 		_out.erase(owner)
 		return
-	if beast.raid != null and (r.left <= 0.0 or not exposed(beast.raid)):
+	if beast.raid != null and (r.left <= 0.0 or not exposed(beast.raid) \
+			or (beast.raid_way != null and beast.raid_way.state == WayIn.LOST)):
 		beast.raid = null
 	if beast.raid != null:
 		return
+	beast.raid_way = null
 	if not r.home:
 		r.home = true
 		r.left = RAID_LEAVES
@@ -369,10 +486,11 @@ func _beast_goes(owner: int) -> void:
 			wildlife.send_off(beast)
 
 
-## Beast `beast` carried tame animal `bird` off (Wildlife.carried_off): some of what it sheds is left there, and its
-## owner is told.
-func lost(beast, bird) -> void:
-	var spec: Dictionary = AiRules.SPECIES[bird.kind]
+## Beast `beast` took tame animal `prey` (Wildlife.carried_off): some of what it sheds is left there, and its owner is
+## told.
+func lost(beast, prey) -> void:
+	var spec: Dictionary = AiRules.SPECIES[prey.kind]
+	var by: Dictionary = AiRules.SPECIES[beast.kind]
 	if spec.sheds != "" and Items.has(spec.sheds):
-		_leave(bird.pos, spec.sheds, RAID_SHEDS)
-	_tell_owner(bird, Lang.line("[carried_off_by_night]", [AiRules.SPECIES[beast.kind].title, spec.title]))
+		_leave(prey.pos, spec.sheds, RAID_SHEDS)
+	_tell_owner(prey, Lang.line("[carried_off_by_night]" if Wildlife.carries_off(by, prey) else "[killed_by_night]", [by.title, spec.title]))

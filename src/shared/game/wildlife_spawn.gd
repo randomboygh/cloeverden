@@ -8,6 +8,8 @@ extends "res://src/shared/game/wildlife_herds.gd"
 ## stay it wanders, in world units.
 const TAME_FOLLOW := 1.2
 const TAME_ROAM := 2.5
+## Seconds between two looks of one on a way with corners (WayIn) at where it goes: often, so it does not stop at each.
+const WAY_THINK := 0.15
 ## How many times one called from out of sight looks for a place (come): the first cell not in memory ends a try.
 const COME_TRIES := 4
 ## The longest owner's name kept with a tame one.
@@ -240,11 +242,11 @@ func _refill_some(most: int) -> void:
 				break
 
 
-## The animals of `kind` within ROAM of `around` (on the ground: in cells, each way).
+## The animals of `kind` within ROAM of `around` (on the ground: in cells, each way), but those a run brought (step_runs).
 func _count_near(kind: String, around: Vector3) -> int:
 	var n := 0
 	for a in animals:
-		if a.kind == kind and a.owner < 0 and _within(a.pos, around, ROAM):
+		if a.kind == kind and a.owner < 0 and a.run == "" and _within(a.pos, around, ROAM):
 			n += 1
 	return n
 
@@ -258,12 +260,12 @@ func _leave() -> void:
 
 
 ## Takes up to `n` of `kind` within ROAM of `around` out of the world, those no one
-## looks at (they hid away).
+## looks at (they hid away); those of a run go by its own rule (_let_go).
 func _thin(kind: String, n: int, around: Vector3) -> void:
 	for a in animals.duplicate():
 		if n <= 0:
 			return
-		if a.kind == kind and not a.near and a.owner < 0 and _within(a.pos, around, ROAM):
+		if a.kind == kind and not a.near and a.owner < 0 and a.run == "" and _within(a.pos, around, ROAM):
 			_remove(a)
 			n -= 1
 
@@ -275,9 +277,16 @@ func _keep_by_owner(a: Animal) -> void:
 	a.state = "wander"
 	a.cause = "owner"
 	if a.going.is_finite():
-		# To its feeder, its water, its nest or its coop (Yard).
+		# To its feeder, its water, its nest, its coop or its fold (Yard).
 		a.cause = "yard"
-		a.target = Vector3(a.going.x, a.pos.y, a.going.z)
+		var to: Vector3 = a.going
+		if a.home_way != null and a.home_way.place == a.going:
+			a.think = WAY_THINK
+			to = a.home_way.next(a.pos, a.going)
+			if not a.home_way.place.is_finite():
+				# Something stands in the way now: another one is looked for.
+				a.going = Vector3.INF
+		a.target = Vector3(to.x, a.pos.y, to.z)
 		return
 	if a.idle > 0.0:
 		return
@@ -286,7 +295,7 @@ func _keep_by_owner(a: Animal) -> void:
 			if rng.randf() < 0.4:
 				a.idle = rng.randf_range(LINGER.x, LINGER.y)
 				return
-			a.target = a.stay + Vector3(rng.randf_range(-TAME_ROAM, TAME_ROAM), 0.0, rng.randf_range(-TAME_ROAM, TAME_ROAM))
+			a.target = roomy(a, a.stay + Vector3(rng.randf_range(-TAME_ROAM, TAME_ROAM), 0.0, rng.randf_range(-TAME_ROAM, TAME_ROAM)))
 		return
 	var owner: Variant = owner_of(a)
 	if owner == null:
@@ -303,11 +312,11 @@ func _keep_by_owner(a: Animal) -> void:
 
 ## The tamed animals as plain data for a save (JSON: numbers only): {kind, at: [x, y, z],
 ## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand or a feeder,
-## shorn: when it was last shorn, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
+## shorn: when it was last shorn or milked, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
 ## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
 ## it, open water there], good: the days it was well kept} and, when so, {hungry: the days it had nothing to eat, due: an
-## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, brood: [x, y, z, days] the nest it
-## broods in, coop: [x, y, z] the coop it is in}.
+## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, bears: the days it carried its next
+## young one, brood: [x, y, z, days] the nest it broods in, coop: [x, y, z] the coop it is in}.
 func tamed_list() -> Array:
 	var out := []
 	for a: Animal in animals + housed:
@@ -328,6 +337,8 @@ func tamed_list() -> Array:
 					t.rough = 1
 				if a.dung > 0.0:
 					t.dung = a.dung
+				if a.bears > 0.0:
+					t.bears = a.bears
 				if a.brood != null:
 					t.brood = [a.brood.x, a.brood.y, a.brood.z, a.brooded]
 				if a.coop != null:
@@ -374,6 +385,7 @@ func add_tamed(list: Array) -> void:
 		a.due = int(t.get("due", 0)) != 0
 		a.rough = int(t.get("rough", 0)) != 0
 		a.dung = clampf(float(t.get("dung", 0.0)), 0.0, 100.0)
+		a.bears = clampf(float(t.get("bears", 0.0)), 0.0, 100.0)
 		var nest: Variant = t.get("brood")
 		if nest is Array and nest.size() == 4:
 			a.brood = _cell_of(nest.slice(0, 3))
@@ -481,16 +493,19 @@ func _spawn_group(kind: String, most: int, cells: Rect2i, away: float) -> void:
 	if flock[1] <= 1:
 		return
 	var n := mini(rng.randi_range(flock[0], flock[1]), most)
-	# The last of them is one of the kind that goes with such flocks (a rooster with the hens).
+	# The last of them is one of the kind that goes with such flocks (a rooster with the hens), some are its young (calves).
 	var mate: String = AiRules.SPECIES[kind].get("mate", "")
 	var escort: bool = AiRules.ESCORTS.get(mate, "") == kind
+	var young: String = AiRules.SPECIES[kind].get("young", "")
+	var calves: float = AiRules.SPECIES[kind].wild_young if AiRules.ESCORTS.get(young, "") == kind else 0.0
 	for i in n - 1:
 		var spot := Vector3(rng.randf_range(-FLOCK_REACH, FLOCK_REACH), 0.0, rng.randf_range(-FLOCK_REACH, FLOCK_REACH))
 		var pos := lead.pos + spot
 		pos.y = _floor(AiRules.SPECIES[kind], pos.x, pos.z)
 		if pos.y <= 0.0:
 			pos = lead.pos
-		var a := _add(mate if escort and i == n - 2 else kind, pos)
+		var of := mate if escort and i == n - 2 else (young if calves > 0.0 and rng.randf() < calves else kind)
+		var a := _add(of, pos)
 		a.lead = lead
 		a.spot = spot
 

@@ -449,7 +449,7 @@ func _run_game_joins() -> void:
 		"the game joins the server and builds the world it sends: %s" % main.link.join_error)
 	if main.ready_to_play:
 		_check(main.host == null and main.session == null and main.link.socket != null and main.link.welcome.get("id") == 3
-			and main.world_seed == 5, "over a socket the game has no server inside, and the world is the server's")
+			and main.character.id == 3 and main.world_seed == 5, "over a socket the game has no server inside, and the world is the server's")
 		var recent: Array = main.link.ServerList.recent()
 		_check(not recent.is_empty() and recent[0].url == main.link.join_url and recent[0].title == server.config.title
 			and net.accounts.has(Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))) and FileAccess.file_exists(PlayerKey.path),
@@ -587,6 +587,7 @@ func _run_game_joins() -> void:
 		_check(await _until(flies), "and flies into the sea from there")
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
+		await _run_thought()
 		await _run_dark(aside)
 		await _run_hidden()
 		# A leap across the land is refused: the server's body walks instead, and the
@@ -630,6 +631,16 @@ func _run_game_joins() -> void:
 		await _greeted()
 		await _told_in_full()
 		await _reload_reaches(main)
+
+
+## The walk by itself of Боря's game looks for its way (Gestures.THINK): on the game's screen a cloud comes over him and goes,
+## and his body makes no gesture.
+func _run_thought() -> void:
+	var his = main.others.people[2].figure
+	var asked = borya.socket.net.request(Protocol.GESTURE, ["think"])
+	_check(await _until(func() -> bool: return asked.done and his.thinking() and his.thought.visible) and asked.value == true and his.gesture == "",
+		"another player's walk looks for its way: a thought over him (%s)" % [asked.value])
+	_check(await _until(func() -> bool: return not his.thinking() and not his.thought.visible), "gone once it was thought over")
 
 
 ## A night with no moon (Sight): Боря, who stood at `aside`, is not shown far off; near he is a shape with no name, whom a tap

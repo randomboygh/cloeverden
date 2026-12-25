@@ -40,7 +40,7 @@ const FIRE_EVERY := 0.5
 const FAR_MOST := 16
 ## The longest step, in seconds, of one that waited (see FAR_MOST, OUT_STEP).
 const LONGEST_STEP := 0.5
-## How near (world units) its bird a beast of the night breaks into a run (_raids).
+## How near (world units) its prey a beast of the night breaks into a run (_raids).
 const RAID_RUSH := 4.0
 
 ## Where in the list the steps of those no one looks at begin in the next update: the
@@ -58,6 +58,7 @@ func update(delta: float) -> void:
 		respawn_timer = 0.0
 		_plan_refill()
 	_refill_some(REFILL_MOST)
+	step_runs(delta)
 	_settle_timer += delta
 	if _settle_timer > SETTLE_EVERY:
 		_settle_timer = 0.0
@@ -146,6 +147,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = "yard"
 		a.target = a.pos
 		return
+	if a.run != "" and a.hurt <= 0.0 and _run_on(a):
+		return
 	var sight: float = spec.sight
 	var threat_pos: Variant = null
 	var threat_d := INF
@@ -229,7 +232,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = threat_what
 		a.idle = 0.0
 		a.fear = threat_pos
-		# Once frightened, one come for a bird by night gives it up.
+		# Once frightened, one come for a tame one by night gives it up.
 		a.raid = null
 		var away: Vector3 = a.pos - threat_pos
 		away.y = 0.0
@@ -380,33 +383,37 @@ static func _kept_one(o: Animal) -> bool:
 	return o.owner >= 0 and float(AiRules.SPECIES[o.kind].get("eats", 0.0)) > 0.0
 
 
-## A beast come by night for a bird asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the
-## way at a run; false for one that came for none, or whose bird is gone.
+## A beast come by night for a tame one asleep in the open (Yard, Animal.raid) goes up to it and takes the last of the
+## way at a run; one that a fence stops goes by its way in, or round the fence (WayIn). False for one that came for none,
+## or whose prey is gone.
 func _raids(a: Animal) -> bool:
 	if a.raid == null:
 		return false
 	if a.raid.gone:
 		a.raid = null
 		return false
-	a.state = "hunt" if a.pos.distance_to(a.raid.pos) < RAID_RUSH else "wander"
+	if a.raid_way != null:
+		a.think = WAY_THINK
+	a.target = a.raid.pos if a.raid_way == null else a.raid_way.next(a.pos, a.raid.pos)
+	var free: bool = a.raid_way == null or a.raid_way.inside()
+	a.state = "hunt" if free and a.pos.distance_to(a.raid.pos) < RAID_RUSH else "wander"
 	a.cause = "raid"
 	a.idle = 0.0
 	a.prey = a.raid
-	a.target = a.raid.pos
 	return true
 
 
 ## How near person `who` comes before animal `a` that fears people, of `sight`, takes
-## fright: WARY of its sight, QUIET_NOTICE of that while they step quietly (Character.quiet:
-## stalking, the user's pick 2026-12-02), less by their skill of hunting (SkillSet.stealth,
-## up to 30 % at its last level); its whole sight once it flees. `who` without
-## `quiet` (a test's stand-in) is never quiet.
+## fright: WARY of its sight, QUIET_NOTICE (FISH_NOTICE a fish) of that while they step
+## quietly (Character.quiet: stalking, the user's pick 2026-12-02), less by their skill of
+## hunting (SkillSet.stealth, up to 30 % at its last level); its whole sight once it flees.
+## `who` without `quiet` (a test's stand-in) is never quiet.
 func notice(a: Animal, sight: float, who) -> float:
 	if a.state == "flee":
 		return sight
 	if who.has_method("quiet") and who.quiet():
 		var skill: float = who.skills.stealth("hunt") if "skills" in who else 1.0
-		return sight * WARY * QUIET_NOTICE * skill
+		return sight * WARY * (FISH_NOTICE if dives(AiRules.SPECIES[a.kind]) else QUIET_NOTICE) * skill
 	return sight * WARY
 
 
@@ -416,7 +423,7 @@ func notice(a: Animal, sight: float, who) -> float:
 ## runs from or goes for (INF for nothing), the id of its flock's lead (-1 none, its own
 ## for the lead), its owner (-1 wild), seconds of rage, calm, idle and hurt left, its
 ## sight, how near a person frightens it (0: people do not), how near one makes it growl
-## (0: it does not), whether someone sees it (`near`: it thinks every tick, else in
+## (0: it does not, nor a `patient` one), whether someone sees it (`near`: it thinks every tick, else in
 ## FAR_STEP steps)]. Plain values, for the wire.
 func mind(a: Animal) -> Array:
 	var spec: Dictionary = AiRules.SPECIES.get(a.kind, {})
@@ -445,7 +452,7 @@ func mind(a: Animal) -> Array:
 			if d < near_d:
 				near_d = d
 				wary = notice(a, sight, who)
-	var close := sight * CLOSE if _fighter(a, spec) and spec.get("human_wariness", 1.0) < 0.5 else 0.0
+	var close := sight * CLOSE if _fighter(a, spec) and spec.get("human_wariness", 1.0) < 0.5 and not spec.get("patient", false) else 0.0
 	return [a.id, a.state, cause, a.hunger, a.health, int(spec.get("health", 0)), a.target, toward,
 		lead.id if lead != null else -1, a.owner, a.rage, a.calm, a.idle, a.hurt, sight, wary, close, a.near]
 

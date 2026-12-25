@@ -314,8 +314,13 @@ func _test_young_volumes() -> void:
 		and Growth.OWN_STEPS * 8 + 7 < 128, "the shader reads the own height as Growth gives it, under a byte's top bit")
 	_check(TreeVolumeShader.code.contains("const float TURNS = %d.0;" % TreeLooks.TURNS)
 		and TreeVolumeShader.code.contains("const float TURN_HIGH = %d.0;" % TreeVolumes.TURN_HIGH)
-		and TreeLooks.TURNS <= 8 * (256 / TreeVolumes.TURN_HIGH) and TreeVolumes.BARKS <= TreeVolumes.TURN_HIGH,
+		and TreeLooks.TURNS <= 8 * (256 / TreeVolumes.TURN_HIGH) and TreeVolumes.BARKS <= TreeVolumes.TURN_HIGH
+		and TreeVolumes.BUSH_BARKS <= TreeVolumes.TURN_HIGH,
 		"the shader reads a tree's turn as TreeLooks gives it, its high bits in blue over the bark maps")
+	_check(TreeVolumeShader.code.contains("const float BUSH_BARKS = %d.0;" % TreeVolumes.BARKS)
+		and TreeVolumeShader.code.contains("bark_cells[%d];" % (TreeVolumes.BARKS + TreeVolumes.BUSH_BARKS))
+		and TreeVolumeShader.code.contains("map_cells[%d];" % (TreeVolumes.BARKS + TreeVolumes.BUSH_BARKS)),
+		"the shader has room for the species' bark maps and the bushes' behind them")
 	var stem: float = Trunks.young_3d[oak]
 	_check(stem > 1.0 and stem < 4.0, "the young oak's stem has its thickness on the ground (%.2f texels)" % stem)
 	Trunks.young_3d.erase(oak)
@@ -562,6 +567,7 @@ func _test_broadleaf_volumes() -> void:
 	var styles := {"plants:linden": "dots", "plants:birch": "dots", "plants:acacia": "dots", "plants:mangrove": "dots",
 		"plants:poplar": "round", "plants:apple": "round", "plants:cherry": "round", "plants:ceiba": "round",
 		"plants:pear": "round", "plants:plum": "round",
+		"plants:hevea": "blades", "plants:mahogany": "round",
 		"plants:bird_cherry": "blades", "plants:rowan": "blades", "plants:maple": "maple", "plants:red_maple": "maple"}
 	var sets := {}
 	var oak: int = ids.get("plants:oak", -1)
@@ -806,7 +812,7 @@ func _test_bush_volumes() -> void:
 				bad.append("%s: no wood" % b.id)
 		if (berries > 0) != (b.berries != Color.BLACK):
 			bad.append("%s: %d berried cards" % [b.id, berries])
-	_check(types.size() >= 6 and bad.is_empty(), "every bush with a 3D look has its two looks as the mockup's: %s" % [bad])
+	_check(types.size() >= 8 and bad.is_empty(), "every bush with a 3D look has its two looks as the mockup's: %s" % [bad])
 	# A chunk with one of each: drawn in 3D (its corners' ramp rows 128 and on), its leaf cards and shadow disc left
 	# out of Foliage's; picked, its year + PICKED.
 	var w := WorldData.new(48, Vector2i(32, 32))
@@ -847,7 +853,7 @@ func _test_bush_volumes() -> void:
 		var mine: Array = TreeVolumes.bush_looks[types[j]]
 		var lk: Dictionary = mine[Growth.variant_of(Vector2i(cells[j].x, cells[j].z), mine.size())]
 		all += lk.quads
-		var evergreen: bool = TreeVolumes.bush_years[types[j]] == TreeVolumes.YEAR_EVERGREEN
+		var evergreen: bool = TreeVolumes.bush_years[types[j]] != TreeVolumes.YEAR_BARE
 		# (and the berries it keeps on its twigs in winter: winter_berries, backlog 2д.4)
 		bare += lk.quads if evergreen else lk.parts[1].quads + int(lk.get("winter_quads", 0)) \
 			+ (int(lk.winter_berries.quads) if lk.has("winter_berries") else 0)
@@ -861,7 +867,7 @@ func _test_bush_volumes() -> void:
 	TreeVolumes.set_leaves(0.0)
 	var winter: int = quads.call(TreeVolumes.build(w, 0, 0))
 	TreeVolumes.set_leaves(1.0)
-	_check(full == all and winter == bare, "the bushes' crowns go with their leaves, the juniper's stays: %d / %d, %d / %d"
+	_check(full == all and winter == bare, "the bushes' crowns go with their leaves, the juniper's and the cocoa's stay: %d / %d, %d / %d"
 		% [full, all, winter, bare])
 	TreeVolumes.use_materials([])
 

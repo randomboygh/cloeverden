@@ -85,6 +85,9 @@ static var MYCELIUM := -1
 ## A carpet of moss on the ground of the woods: a dense low carpet grows on it (Grass.kinds).
 static var MOSS_GROUND := -1
 static var COUNT := 0
+## How many of them have a place in the atlas of textures: those drawn as models of voxels (`models`: a crystal's druses)
+## have none and come after the rest (Content._put_models_last).
+static var TILED := 0
 ## What each material becomes mown (its `mow`, an index), -1 for none (Tools.mown).
 static var mow_to: PackedInt32Array = []
 ## What the top of each material becomes walked over often (its `tread`, an index: grass
@@ -166,6 +169,9 @@ static func refresh() -> void:
 	if left_out > 0:
 		RECORDS = RECORDS.slice(0, MOST)
 	COUNT = RECORDS.size()
+	TILED = RECORDS.find_custom(func(r: Dictionary) -> bool: return not r.models.is_empty())
+	if TILED < 0:
+		TILED = COUNT
 	IDS = []
 	NAMES = []
 	flags = []

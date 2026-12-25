@@ -64,6 +64,7 @@ func run() -> void:
 	_test_trunk_claims()
 	_test_door_walked_into()
 	_test_requests()
+	_test_cup()
 	_test_bags()
 	_test_craft_cancel()
 	_test_plans()
@@ -87,6 +88,7 @@ func run() -> void:
 	_test_revive_where_fell()
 	_test_dead_do_nothing()
 	_test_dying_fills_no_chest()
+	_test_leister()
 	_test_flood_bounded()
 	_test_lan()
 	_test_about()
@@ -94,10 +96,40 @@ func run() -> void:
 	_test_map_name()
 
 
+## A leister takes no fish out of its reach, whatever cell the request names, and the next thrust waits for the last (it is
+## paced as the hands' other work): the fish is the server's own choice, never the client's.
+func _test_leister() -> void:
+	var p := _socket_player()
+	var s: Session = p[0]
+	var a = p[2]
+	var req = p[1].link.requests
+	for z in range(8, 24):
+		for x in range(12, 32):
+			s.world.set_cell(x, 1, z, Mat.WATER)
+	s.world.sea_level = 0
+	var life := Wildlife.new()
+	life.world = s.world
+	s.actions.wildlife = life
+	a.teleport(Vector3(11.5, 2.0, 16.5) * WorldData.CELL)
+	a.give("tools:bone_leister", 1)
+	a.hands = ["tools:bone_leister", ""]
+	# One a little out of its reach, one far off, then one before the feet.
+	for x: float in [14.3, 24.5]:
+		life._add("animals:roach", Vector3(x, 1.6, 16.5) * WorldData.CELL).vel = Vector2.ZERO
+	for cell: Vector3i in [Vector3i(14, 1, 16), Vector3i(24, 1, 16), Vector3i(1 << 30, 1, -(1 << 30)), Vector3i(-2147483648, -2147483648, 2147483647)]:
+		var done: Variant = req._rule(Protocol.DIG, [cell, Vector3i.UP])
+		_check(done is Dictionary and not done.has("fish") and not done.has("work") and s.actions._thrusts.is_empty(), "no thrust at %s, out of reach: %s" % [cell, done])
+	var near = life._add("animals:roach", Vector3(13.2, 1.6, 16.5) * WorldData.CELL)
+	near.vel = Vector2.ZERO
+	var hit: Variant = req._rule(Protocol.DIG, [Vector3i(13, 1, 16), Vector3i.UP])
+	_check(hit is Dictionary and hit.get("fish", 0) == near.id and s.actions._thrusts.size() == 1, "one in reach is thrust at: %s" % [hit])
+	_check(Protocol.DIG in req.PACED and Protocol.FRONT in req.PACED, "both ways to thrust take the hands' time")
+
+
 ## A flat world of 32 by 32 cells with a player over the socket (check_moves, paced) and
 ## their requests.
-func _socket_player() -> Array:
-	var w := WorldData.new(8, Vector2i(32, 32))
+func _socket_player(high := 8) -> Array:
+	var w := WorldData.new(high, Vector2i(32, 32))
 	for z in 32:
 		for x in 32:
 			w.set_cell(x, 0, z, Mat.STONE)
@@ -111,6 +143,28 @@ func _socket_player() -> Array:
 	# A socket's player: the playtest switches only where the server allows (Server).
 	host.link.requests.may_cheat = false
 	return [s, host, a]
+
+
+## The sap out of a cup hung on a trunk (Placed.take_sap), by the request that plucks arrows out of a target: only out of
+## a cup in reach, only the whole portions run into it, on another's land only by who may gather there.
+func _test_cup() -> void:
+	var made := _socket_player(40)
+	var placed: Placed = made[0].placed
+	var rules = made[1].link.requests
+	var who = made[2]
+	who.teleport(Vector3(8.5, 2.0, 8.5) * WorldData.CELL)
+	var cups := []
+	for x in [8, 24]:
+		Growth.place(made[0].world, x, 2, 11, Trees.index("plants:hevea"))
+		cups.append(placed.put("tools:latex_cup", Vector3i(x, 2, 10), {"turn": Placed.SIDES.find(Vector3i(0, 0, 1)), "sap": 1.5}))
+	var held := func() -> int: return who.inventory.count("plants:latex")
+	_check(rules._rule(Protocol.PROP_PLUCK, [cups[1].cell]) == false and cups[1].sap == 1.5 and held.call() == 0, "no sap out of a cup out of reach")
+	placed.territory = _held(77, Vector2i(4, 4), Vector2i(13, 13))
+	_check(rules._rule(Protocol.PROP_PLUCK, [cups[0].cell]) == false and held.call() == 0, "nor on the land of another")
+	placed.territory = null
+	_check(rules._rule(Protocol.PROP_PLUCK, [cups[0].cell]) == true and held.call() == 1 and is_equal_approx(cups[0].sap, 0.5),
+		"a whole portion is taken")
+	_check(rules._rule(Protocol.PROP_PLUCK, [cups[0].cell]) == false and held.call() == 1, "and only once")
 
 
 static func _input(at: Vector3, feet: Vector3i, hands := ["", ""], air := false, facing := Vector2i(0, 1), stick := 1.0) -> Array:
@@ -1011,7 +1065,23 @@ func _test_requests_gesture() -> void:
 	_check(Gestures.now_of(a, now + 1000.0) == "sit", "one sits until they move")
 	a.is_moving = true
 	_check(Gestures.now_of(a, now) == "", "moving ends a gesture")
+	# A thought (Gestures.THINK): the walk by itself looks for its way, seen by those near as any gesture.
+	_check(req._rule(Protocol.GESTURE, ["think"]) == true and Gestures.now_of(a, now) == "think", "a thought goes on while the body walks")
+	var over: float = a.gesture_until
+	_check(Gestures.make(a, "think", now + 0.5) and a.gesture_until > over and Gestures.now_of(a, over) == "think",
+		"told again while it goes on it lasts longer")
+	_check(Gestures.now_of(a, a.gesture_until) == "", "and is over after its time")
+	_check(req._rule(Protocol.GESTURE, ["whistle"]) == true and req._rule(Protocol.GESTURE, ["think"]) == false and Gestures.now_of(a, now) == "whistle",
+		"it does not cut short another gesture")
+	a.gesture = ""
+	_check(Gestures.make(a, "think", now) and Gestures.make(a, "whistle", now) and Gestures.now_of(a, now) == "whistle", "but gives way to one")
+	a.gesture = ""
+	_check(Gestures.make(a, "think", now) and Gestures.sneeze(a, now) and Gestures.now_of(a, now) == "sneeze", "and to a sneeze")
 	a.is_moving = false
+	a.gesture = ""
+	a.vitals.asleep = true
+	_check(req._rule(Protocol.GESTURE, ["think"]) == false and a.gesture == "", "one asleep thinks nothing over")
+	a.vitals.asleep = false
 
 
 ## The pickup's «Не подбирать» list (Protocol.PICKUP's third value): only strings, only so many, none too long.
@@ -1331,8 +1401,13 @@ func _test_requests_tend() -> void:
 		"one there is not is asked nothing")
 	var life = host.session.wildlife
 	var hare = life.release("animals:rabbit", a.position + Vector3(0.6, 0.0, 0.0), a.id + 1)
+	var hands: Array = a.hands.duplicate()
+	var food: String = AiRules.SPECIES["animals:rabbit"].tame_food[0]
+	a.inventory.add(food, 2)
+	a.hands = [food, ""]
+	a.active = 0
 	var bag: Dictionary = a.inventory.to_dict()
-	for what: String in ["stroke", "stay", "follow", "take"]:
+	for what: String in ["hand", "stroke", "stay", "follow", "take"]:
 		_check(req._rule(Protocol.TEND, [hare.id, what]) == {}, "another's animal does not «%s»" % what)
 	hare.owner = -1
 	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stay"]) == {},
@@ -1340,12 +1415,20 @@ func _test_requests_tend() -> void:
 	hare.owner = a.id
 	_check(req._rule(Protocol.TEND, [hare.id, "kill"]) == {} and req._rule(Protocol.TEND, [hare.id, ""]) == {}, "a word unknown does nothing")
 	hare.pos = a.position + Vector3(6.0, 0.0, 0.0)
-	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stroke"]) == {},
-		"one's own is not taken or stroked out of the hand's reach")
+	_check(req._rule(Protocol.TEND, [hare.id, "take"]) == {} and req._rule(Protocol.TEND, [hare.id, "stroke"]) == {}
+		and req._rule(Protocol.TEND, [hare.id, "hand"]) == {}, "one's own is not taken, stroked or fed out of the hand's reach")
 	hare.pos = a.position + Vector3(40.0, 0.0, 0.0)
 	_check(req._rule(Protocol.TEND, [hare.id, "stay"]) == {}, "nor called out of the voice's")
 	_check(not hare.gone and hare.owner == a.id and not hare.stay.is_finite() and a.inventory.to_dict() == bag,
 		"and nothing came of any of it")
+	hare.pos = a.position + Vector3(0.6, 0.0, 0.0)
+	a.hands = ["", ""]
+	_check(req._rule(Protocol.TEND, [hare.id, "hand"]) == {}, "an empty hand has nothing to give")
+	# What the hand names must be in the bag (Character.held).
+	a.inventory.remove(food, 2)
+	a.hands = [food, ""]
+	_check(req._rule(Protocol.TEND, [hare.id, "hand"]) == {} and a.inventory.count(food) == 0, "nor one that names food it does not hold")
+	a.hands = hands
 	_check(req.PACED.has(Protocol.TEND) and not req.WHILE_DEAD.has(Protocol.TEND), "it takes the hands' time, and the dead ask nothing")
 	life._remove(hare)
 

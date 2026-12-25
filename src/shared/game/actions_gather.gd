@@ -123,14 +123,20 @@ func chop(who, cell: Vector3i, power := 0) -> Dictionary:
 	if power <= 0 and not Tools.can_chop(t):
 		who.nag("tool", "[trees_are_chopped_with_an]")
 		return {}
-	if not _is_trunk(cell) or not _may(who, cell, "harvest") or not who.act("chop", "chop"):
+	if not _is_trunk(cell):
 		return {}
-	who.use_tool()
+	var struck: int = power if power > 0 else t.power
 	var col := Vector2i(cell.x, cell.z)
 	var s: Dictionary = Trees.SPECIES[world.trees[col]]
+	if too_hard(cell, struck):
+		who.nag("tool", Lang.line("[needs_this_or_better]", [s.title, Items.title(Tools.least_of("axe", int(s.hardness)))]))
+		return {}
+	if not _may(who, cell, "harvest") or not who.act("chop", "chop"):
+		return {}
+	who.use_tool()
 	# The axe decides the blow (its power against the tree's `hits`); the skill of chopping
 	# paces the swing, spares the stamina and now and then leaves one log more (fell).
-	var blow := _blow(who, "chop", power if power > 0 else t.power)
+	var blow := _blow(who, "chop", struck)
 	if not chops.has(col) and chops.size() >= CHOPS_KEPT:
 		_forget_chops()
 	chops[col] = chops.get(col, 0) + blow
@@ -146,6 +152,13 @@ func chop(who, cell: Vector3i, power := 0) -> Dictionary:
 	# The client feels it hit the ground (Vibration "tree").
 	done.felled = fell(who, cell)
 	return done
+
+
+## Whether the tree whose trunk holds `cell` is too hard for a blow of `power` (its species' `hardness`: nothing under
+## an iron axe takes mahogany, its stump and its wood lying in the forest either); a young tree is soft to any axe.
+func too_hard(cell: Vector3i, power: int) -> bool:
+	var i: int = world.trees.get(Vector2i(cell.x, cell.z), -1)
+	return i >= 0 and power < int(Trees.SPECIES[i].hardness) and not young_tree(cell)
 
 
 ## Whether the trunk holding `cell` is a young tree (a planted sapling grown small, see

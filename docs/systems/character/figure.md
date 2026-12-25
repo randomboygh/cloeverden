@@ -7,7 +7,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   a part of a row per frame (`Figure.only`: just that many columns from `first` on, the standing frames the bag's
   figure shows, `FigurePreview`, or the four of a throw; the world's player steps its sheet in `Player.build_step`,
   which Main's frame calls before the camera places the figure, so the frames after a change of what is held show it
-  as the game's code part «figure»); `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
+  as the game's code part «figure»). A layer's picture is read in a step of its own, by the first sheet that takes it,
+  and kept as cells of ten frames, squeezed (`Figure._cell`: 15 KB, where the picture whole takes 4 MB and a figure has
+  nine); `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
   sheet of frames by data. The figure is a chibi (stage 3, the user's pick of 2026-11-19): 14×18 px with its
   outline in the 32×32 frame, a big head (rows 1–10, eyes 2×2: a pupil over the iris beside the eye's white),
   and under it the body in the proportions of the walk's reference (the stand redrawn to them, the user's
@@ -65,7 +67,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   where the hand holds the thing in front of the body, behind them (only where the frame is still empty)
   where the thing is behind it, as from behind; without it the tan wooden blade is lost over the skin. The slash strikes on its third frame as every
   work does (half the swing, `Controls`); a rod out fishing is held as in the last frame
-  (`Player.ROD_OUT`). A thing thrown out of the bag, the work `throw` (`Player.throw`; a bottle into the sea,
+  (`Player.ROD_OUT`). A leister thrust, the work `thrust`, borrows its bodies, the slash's held back and raised, then the
+  aim's with both hands out, and has ways of its own for the thing (`ToolArt.THRUST`): over the shoulder, down into the
+  water the way faced, about as far out as the rule reaches (two cells, 16 pixels from the body's middle), and lifted out.
+  A thing thrown out of the bag, the work `throw` (`Player.throw`; a bottle into the sea,
   `Props.cast`), is swung by the slash's four frames (the work names the same columns), in the hand in use in place of
   what that hand holds, which is put away meanwhile: a sheet of just those columns (`Figure.first`, `only`) is built in
   some five frames, the body standing turned to the throw (the whole sheet takes 72 steps), and shown while the work

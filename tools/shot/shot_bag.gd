@@ -794,7 +794,8 @@ func _batch(item: String, id: String) -> void:
 ## Station `l.at` of the shot's `put` with things laid into it (StationLoads), opened beside the bag as a tap on it opens
 ## it: `l.lay` is [item, how many, recipe ("" for the station's own pick), share of its work done] for a slot each; then
 ## `l.bag` and `l.chest`, [item, how many] each, lie in the bag and in the chest near; slot `l.choose` of the station is
-## chosen, or that of an item of the bag. The clock goes as in a game, for the hours the fire burns on.
+## chosen, or that of an item of the bag; with `l.closed` the window stays shut, with `l.out` the station's fire is put out.
+## The clock goes as in a game, for the hours the fire burns on.
 func _laid(l: Dictionary) -> void:
 	var shop = main.host.workshop
 	var inv = main.host.player.inventory
@@ -807,6 +808,8 @@ func _laid(l: Dictionary) -> void:
 		return e.item == what and Placed.center(e).distance_to(main.host.player.position) < 6.0
 	var near: Array = main.session.placed.things
 	var station: Dictionary = near[near.find_custom(here.bind(l.at))]
+	# How far each work is as the picture is taken: a roast is done while the window opens on a slow computer.
+	var gone := {}
 	for one: Array in l.lay:
 		for need: Array in one[4] if one.size() > 4 else []:
 			inv.add(need[0], need[1])
@@ -817,6 +820,8 @@ func _laid(l: Dictionary) -> void:
 		if one[2] != "":
 			StationLoads.turn(shop, station, to, Crafting.get_recipe(one[2]))
 		station.items.lay_work(to, station.items.slots[to], station.items.works[to], float(one[3]))
+		if float(one[3]) < 1.0:
+			gone[to] = float(one[3])
 		inv.take_all()
 	# What has had all its time is ready.
 	station.items.work(0.0001)
@@ -828,6 +833,11 @@ func _laid(l: Dictionary) -> void:
 				e.items.add(one[0], one[1])
 	for i in 10:
 		await process_frame
+	if l.get("out", false):
+		main.session.placed.put_out(station)
+	if l.get("closed", false):
+		# What lies there as it is seen at the station itself (Cooking).
+		return
 	var bag = main.hud.bag
 	for e: Dictionary in main.placed.things:
 		if here.call(e, l.at):
@@ -839,7 +849,12 @@ func _laid(l: Dictionary) -> void:
 			bag.tap_slot(l.choose, bag.chests.find_custom(here.bind(l.at)))
 		else:
 			bag.tap_slot(main.character.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == l.choose))
-	for i in 30:
+	for i in 20:
+		await process_frame
+	for k: int in gone:
+		if station.items.works.has(k):
+			station.items.lay_work(k, station.items.slots[k], station.items.works[k], gone[k])
+	for i in 10:
 		await process_frame
 
 

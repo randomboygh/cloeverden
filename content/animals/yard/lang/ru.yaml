@@ -13,7 +13,10 @@
 "[animals.items.feeder.about]": "Положите в неё корм, и ручные животные, которым велено ждать рядом, едят из неё сами."
 "[animals.items.waterer]": "Поилка"
 "[animals.items.waterer.about]": "Выдолбленное бревно, из которого пьют ваши животные. Набирает дождь, а ещё в него можно налить воды из ведра или бурдюка."
+"[animals.items.haystack]": "Стог сена"
+"[animals.items.haystack.about]": "Сюда складывают на зиму скошенную траву (волокно): овцы, которым велено ждать рядом, едят её сами. Вмещает вдвое больше кормушки."
 
 # content/animals/yard/data/recipes.yaml
 "[animals.recipes.feeder]": "Кормушка"
 "[animals.recipes.waterer]": "Поилка"
+"[animals.recipes.haystack]": "Стог сена"

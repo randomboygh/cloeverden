@@ -39,6 +39,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   the bark itself (`src/client/world/wood_shade.gd`, `wood_gap`); by a wall that shadow and the wall's multiply, as two
   walls' do. So does the ground under a player's pillar of logs, a texel narrower than its cell. Only a top may be marked so,
   never a face with material 63 or a trunk's cut, which read their `UV`.
+- A picture that repeats (the noise, the maps over the world) is read by its texels with `texelFetch`, never with
+  `texture()`, and declared without `repeat_enable` (`tools/lint.py` holds it; why: [pitfalls.md](pitfalls.md), «a picture is
+  read by another's settings»): `noise_at(uv)` for `cloud_noise`, `column(col)` and `roof_level(xz)` for `roof_map`,
+  `crown_cover(xz)` for its crowns blended, `land_of(col)` for `biome_map`, `heat_texel(xz)` for `heat_map`, `low_land(xz)`
+  for `ground_low`.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
   `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made
   again on the way back: the roof map remembers whose each slot is (`RoofMap.owns`), the streamer fills a chunk anew
@@ -156,10 +161,12 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   - a light set down or hung (`ChunkMesher.LIGHT_VOXEL`, `Props._light_mesh`) stays in front of them too (higher than a
     room only under a roof), all of it at once: `vertex()` asks for its cell and takes the flag off one that does not. Its
     flame goes with it (`particle.gdshader`, `foot_cut`);
+  - a druse (both flags, `ModelCells`) stays as a light does, all of it at once: cut across, its crystals showed hollow. It
+    is a part of its chunk's mesh, so `vertex()` finds the middle of its cell by its UV;
   - both only over the player's own floor (`layer_room`: nothing solid under them down to the line); on a storey up they
     go with its floor;
   - with no flag, cell by cell as the walls: a part of a building (a door, a window, a hatch, a ladder, steps, a fence, a
-    claim's post), a crystal, what lies on the ground.
+    claim's post), what lies on the ground.
   No voxel shows the section of rock: it is for faces of solid cells alone. The flag goes onto a copy of the model
   (`VoxelModel.marked`): those `VoxelProps` reads are drawn lying on the ground and in the hands too.
 

@@ -52,7 +52,7 @@ const ICONS := {
 		"..kkk....",
 	],
 	# The yard's things on the strips of the bag's storages, by their prop: two eggs in a nest, a coop of twigs and one of
-	# boards, a trough of grain.
+	# boards, a trough of grain, a stack of hay.
 	"nest": [
 		"...mm.mm...",
 		"..mmm.mmm..",
@@ -92,6 +92,17 @@ const ICONS := {
 		"mmmmmmmmmmm",
 		".m.......m.",
 		".m.......m.",
+	],
+	"haystack": [
+		".....m.....",
+		"....mmm....",
+		"...mm.mm...",
+		"..mmmmmmm..",
+		"..m.mmm.m..",
+		".mmmmmmmmm.",
+		".mm.mmm.mm.",
+		"mmmmmmmmmmm",
+		"m.mmm.mmm.m",
 	],
 	"sun": [
 		"....y....",
@@ -1066,6 +1077,19 @@ const ICONS := {
 		".........",
 		".mmmmmmm.",
 	],
+	# A cheese between two boards in a frame on legs, a screw with its handle over it.
+	"cheese_press": [
+		"...mmmmm...",
+		".....m.....",
+		"mmmmmmmmmmm",
+		".m...m...m.",
+		".m.mmmmm.m.",
+		".m.......m.",
+		".m.mmmmm.m.",
+		".m.mmmmm.m.",
+		"mmmmmmmmmmm",
+		".m.......m.",
+	],
 	# A low tub of staves, two of them standing up as handles, hoops round it.
 	"brine_tub": [
 		"m.........m",
@@ -1216,6 +1240,32 @@ const ICONS := {
 		"mmm.....mmm",
 		"mmmmmmmmmmm",
 		".mmmmmmmmm.",
+	],
+	# A flame over two crossed logs.
+	"campfire": [
+		".....m.....",
+		"....mm.....",
+		"...mmm.m...",
+		"...mmmmmm..",
+		"..mmm.mmm..",
+		"...m...m...",
+		"mm.......mm",
+		".mmm...mmm.",
+		"...mmmmm...",
+		".mmm...mmm.",
+		"mm.......mm",
+	],
+	# A stone hearth under a mantel, a flame in its mouth.
+	"fireplace": [
+		"mmmmmmmmmmm",
+		".mmmmmmmmm.",
+		".mm.....mm.",
+		".m...m...m.",
+		".m..mm...m.",
+		".m..mmm..m.",
+		".m.mmmmm.m.",
+		".m..mmm..m.",
+		"mmmmmmmmmmm",
 	],
 	# A tall clay stack, narrow at its top, its mouth low.
 	"bloomery": [

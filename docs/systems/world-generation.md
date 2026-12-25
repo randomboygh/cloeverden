@@ -24,6 +24,10 @@ same.
   `LOOK` cells up and down the river falls). The way is kept by squares of `BLOCK` cells along the line, and a
   trace that comes to a kept square takes its way, so a river never turns back. The search runs `BUDGET_US`
   a frame, one river at a time; till it ends the river stands still (`budget_us` — more in tests and tools).
+  Where the river's noise is nearly flat (`delta_slope`: wide bends, where rivers meet) `side` is not told, so no current is and the
+  water stands; the middle line there is still told by `middle` (from the noise's own value and slope,
+  `LandLayout.river_slope`) and the way up by `rises` (from where the sea is nearer), for the fish that go up a river
+  ([wildlife/rules.md](wildlife/rules.md) «Runs up a river»).
 - `src/shared/world/land_layout.gd` — a chain of parts (each calls only itself and the parts before it;
   callers preload `land_layout.gd`, `WorldGen` extends it): `land_base.gd` (the settings' tables, the
   constants, the fields, the noises and hashes) ← `land_relief.gd` (`_window`, the lattice, `_relief`, ranges
@@ -60,7 +64,13 @@ mycelium, on which `Grass._cave_floor` grows moss and mushrooms, glowing ones to
 dips deepest (lava; the hall's size over `pools_from` of `HALL_MOST`), still water to `flood` (at most
 `FLOOD_HEADROOM` under the ceiling, its bits in `_hall_water`), blocks of `crystals` on the floor (never under the
 ceiling since 2026-12-20) by `crystal_chance`, and `cave_walls` (deep rock) `CAVE_WALL` levels round its halls and in a thinning shell
-beside them; with no cave bundle the caves are bare stone as before). Lava (`burns`) burns a body that stands
+beside them; with no cave bundle the caves are bare stone as before). A kind with `instead_of` (the caves of the coloured
+gems, in the crystal cave's bundle, which old worlds have) has no share of its tier: it takes the place of that kind in
+`cave_share` (0..1) of its regions, those where the land over the region's middle is one of its `under` (none: any), by a
+roll of its own (`Biomes.CAVES_INSTEAD`, `cave_instead`; the region's kind is remembered in the generator). So the kinds of
+all other regions stay as they were, and a world begun before gets such caves where no chunk is made yet: turquoise under
+deserts and savanna, emerald under jungle and hot shores, amethyst under taiga and tundra, topaz under steppe, ruby in the
+lower tier under any land (`tests/unit/gem_caves_test.gd`). Lava (`burns`) burns a body that stands
 on it or walks into it and throws it back (`Character._touch_hot`), and a thing dropped on it burns up
 (`WorldCells.add_drop`, a death's sack stays); lava and crystals (`light`) light the cave round them
 (`GlowLights`, `Effects.lit`). Water is still, so nothing yet turns lava under water to stone; with the
@@ -271,7 +281,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 - `src/shared/world/test_showcase.gd` — a part of the test world: the grounds of what
   came with v0.3 and later — «Felling» (stumps and lying pieces: a plan tree's fifth field, `STUMP` or a
   `Growth.PIECE_*`), «Diagonal pond», «Lake by the sea», «Caves» (a hall per cave kind, dressed from its
-  record), «Volcano», «Oasis», «Meadow of curiosities», «Furniture» and «Workshop» (every `furniture` item,
+  record, the gems' east of the others), «Volcano», «Oasis», «Meadow of curiosities», «Furniture» and «Workshop» (every `furniture` item,
   the lights, the fires, the stations), «Ruins» (cracks laid in `_init`), «Zoo» (tamed animals of
   `plan_animals`, brought in by `Session.from_saved` in a new test world) — and the scree `PATHS` from the
   spawn to every ground, a board on a wall by the start camp and signposts (`BOARD`, `POSTS`: one key a line).
@@ -329,7 +339,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   grove, the field of ears: dry columns a few hundred cells apart, `BenchLand.place`) and its campfires burning by
   the places `fire` and `field` (`fires`, set down by `plan_things`), a town at the place `town`: 96 things in
   rows (`town`; optimization row 16), and the latest things of the game in rows at the place `novelties` (the
-  benchmark's run «Новинки»; a thing may hold what it holds, a hive its bees; its `veins`, laid `BenchLand.VEIN_DEPTH` cells under the grass by `_fill_row`, grow a patch of each plant over ore), each block in a clearing of the wood no
+  benchmark's run «Новинки»; a thing may hold what it holds, a hive its bees; its `veins`, laid `BenchLand.VEIN_DEPTH` cells under the grass by `_fill_row`, grow a patch of each plant over ore, its `druses` stand on the grass), each block in a clearing of the wood no
   wild tree takes (`BenchLand.ROWS`, `things_of`, `_tree_candidates` off each block's `_box`); no camp of the start (`starts_camp`, read by `Session.from_saved`). Nothing decays. `generation_test` `_test_bench_world` checks that each place is still what its name says (the forest under
   crowns, the meadow open, water by the shores and none elsewhere, ears round the field, no trunk among the town's
   things nor the novelties; a change of the generator

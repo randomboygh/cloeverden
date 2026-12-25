@@ -89,6 +89,7 @@
   strays_to: [biomes:meadow]
   strays: 0.1
   calls: rooster
+  crows: true
   alarm: hen_alarm
   health: 3
   coat: feathers

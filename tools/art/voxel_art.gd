@@ -6,17 +6,22 @@ extends RefCounted
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const YardArt := preload("res://tools/art/voxel_yard_art.gd")
+const WoolArt := preload("res://tools/art/voxel_wool_art.gd")
+const MilkArt := preload("res://tools/art/voxel_milk_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
 const InsectArt := preload("res://tools/art/voxel_insect_art.gd")
 const TrainingArt := preload("res://tools/art/voxel_training_art.gd")
 const FigurineArt := preload("res://tools/art/voxel_figurine_art.gd")
 const NorthArt := preload("res://tools/art/voxel_north_art.gd")
+const JungleArt := preload("res://tools/art/voxel_jungle_art.gd")
 const ScarecrowArt := preload("res://tools/art/voxel_scarecrow_art.gd")
 const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
 const CrystalArt := preload("res://tools/art/voxel_crystal_art.gd")
+const GemArt := preload("res://tools/art/voxel_gem_art.gd")
 const SteppeArt := preload("res://tools/art/voxel_steppe_art.gd")
+const RunArt := preload("res://tools/art/voxel_run_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 
@@ -138,6 +143,8 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 			return NorthArt.sculpture(kind)
 		"soapstone_stove":
 			return NorthArt.stove()
+		"rocking_chair", "canopy_bed", "tall_clock", "feather_bed", "latex_cup", "rubber_ball":
+			return JungleArt.prop(kind, model)
 		"scarecrow":
 			return ScarecrowArt.scarecrow()
 		"pumpkin_scarecrow":
@@ -206,13 +213,20 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 		yard = YardArt.prop(kind)
 	if yard != null:
 		return yard
+	var wool = WoolArt.prop(model)
+	if wool != null:
+		return wool
+	var dairy = MilkArt.prop(model)
+	if dairy != null:
+		return dairy
 	return FurnitureArt.prop(kind)
 
 
 ## The models a material's cells are drawn as in place of cubes (its `models`, ModelCells),
 ## centred on the middle of the cell, the floor at 0; null for a name not drawn here.
 static func cell_model(model: String) -> VoxelModel:
-	return CrystalArt.druse(model)
+	var gem := GemArt.druse(model)
+	return gem if gem != null else CrystalArt.druse(model)
 
 
 ## Things lying on the ground (see WorldData.drops), centred on the origin and lying
@@ -220,9 +234,17 @@ static func cell_model(model: String) -> VoxelModel:
 static func drop(model: String) -> VoxelModel:
 	if InsectArt.INSECTS.has(model):
 		return InsectArt.insect(model)
+	var wool = WoolArt.drop(model)
+	if wool != null:
+		return wool
+	var dairy = MilkArt.drop(model)
+	if dairy != null:
+		return dairy
 	var yard = YardArt.drop(model)
 	if yard != null:
 		return yard
+	if GemArt.PIECES.has(model):
+		return GemArt.piece(model)
 	match model:
 		"net":
 			return InsectArt.net()
@@ -255,6 +277,9 @@ static func drop(model: String) -> VoxelModel:
 		"feather_grass", "dry_bouquet", "tulip_bulb_red", "tulip_bulb_yellow", "tulip_bulb_white", "tulip_bulb_pink", "poppy_seeds", \
 				"poppy_bun":
 			return SteppeArt.thing(model)
+		"spawning_sockeye", "roe_sockeye", "spawning_atlantic", "roe_atlantic", "spawning_pink", "roe_pink", "salmon_roe", "salted_roe", \
+				"roe_flatbread":
+			return RunArt.thing(model)
 		"wild_flowers":
 			return _wild_flowers()
 		"weeds":
@@ -264,6 +289,13 @@ static func drop(model: String) -> VoxelModel:
 		"figurine_hare", "figurine_duck", "figurine_horse", "figurine_person", "figurine_fox", "figurine_deer", \
 				"figurine_bear":
 			return FigurineArt.figurine(model)
+		"canoe", "tall_clock_swing", "rubber_ball", "latex_cup", "latex", "hevea_seed", "mahogany_seed", "mahogany_planks", "cocoa_pod", \
+				"cocoa_beans", "hot_cocoa", "milk_cocoa", "chocolate", "rubber":
+			return JungleArt.drop(model)
+		"mahogany_log":
+			return _log(Color(0.3, 0.19, 0.15), Color(0.62, 0.28, 0.18))
+		"kapok":
+			return _fluff(Color(0.97, 0.95, 0.88))
 		"mammoth_tusk":
 			return NorthArt.tusk()
 		"ivory_axe", "ivory_pickaxe", "ivory_shovel", "ivory_knife", "ivory_sword":
@@ -503,6 +535,8 @@ static func drop(model: String) -> VoxelModel:
 		"salted_fish":
 			return _salted(_fish(Color(0.7, 0.66, 0.54), Color(0.86, 0.84, 0.76), Color(0.45, 0.32, 0.2)),
 				[Vector3i(-2, 0, -1), Vector3i(0, 0, 1), Vector3i(2, 0, 0), Vector3i(1, 0, -1), Vector3i(0, 1, 0)])
+		"bone_leister":
+			return _leister(Color(0.88, 0.82, 0.68))
 		"fishing_rod":
 			return _rod()
 		"winter_rod":
@@ -589,6 +623,14 @@ static func drop(model: String) -> VoxelModel:
 			return _jug(Color(0.42, 0.24, 0.14))
 		"apple_juice":
 			return _jug(Color(0.86, 0.68, 0.3))
+		"milk":
+			return _jug(Color(0.95, 0.94, 0.9))
+		"sour_milk":
+			return _stew(Color(0.95, 0.94, 0.9), Color(0.86, 0.84, 0.78), Color(0.9, 0.88, 0.82))
+		"cottage_cheese":
+			return _stew(Color(0.9, 0.88, 0.82), Color(0.97, 0.96, 0.92), Color(0.84, 0.82, 0.76))
+		"milk_porridge":
+			return _stew(Color(0.93, 0.88, 0.72), Color(0.86, 0.76, 0.52), Color(0.74, 0.26, 0.34))
 		"beer_wort":
 			return _jug(Color(0.8, 0.62, 0.3))
 		"brined_turnip":
@@ -2203,10 +2245,8 @@ static func greenhouse() -> VoxelModel:
 
 ## A log almost two cells long along x and thick (6 voxels across, rounded), its cut ends
 ## light with darker rings.
-static func _log() -> VoxelModel:
+static func _log(bark := Color(0.27, 0.19, 0.13), wood := Color(0.6, 0.46, 0.3)) -> VoxelModel:
 	var m := VoxelModel.new()
-	var bark := Color(0.27, 0.19, 0.13)
-	var wood := Color(0.6, 0.46, 0.3)
 	for x in range(-7, 7):
 		for y in range(0, 6):
 			for z in range(-3, 3):
@@ -2488,6 +2528,20 @@ static func _spear(tip: Color) -> VoxelModel:
 	m.set_voxel(Vector3i(7, 0, -1), tip)
 	m.set_voxel(Vector3i(7, 0, 1), tip)
 	m.set_voxel(Vector3i(6, 0, 0), Color(0.8, 0.74, 0.6))
+	return m
+
+
+## A fish spear lying flat: a long shaft along x, three points of `tip` side by side at the east end, tied with cord.
+static func _leister(tip: Color) -> VoxelModel:
+	var m := VoxelModel.new()
+	for x in range(-10, 5):
+		m.set_voxel(Vector3i(x, 0, 0), Color(0.5, 0.35, 0.2) * (0.9 if x % 3 == 0 else 1.0))
+	for z in range(-2, 3):
+		m.set_voxel(Vector3i(5, 0, z), tip * 0.8 if z != 0 else Color(0.66, 0.52, 0.28))
+	for z: int in [-2, 0, 2]:
+		for x in range(6, 10):
+			m.set_voxel(Vector3i(x, 0, z), tip * (0.86 if x == 6 else 1.0))
+	m.set_voxel(Vector3i(10, 0, 0), tip * 1.1)
 	return m
 
 

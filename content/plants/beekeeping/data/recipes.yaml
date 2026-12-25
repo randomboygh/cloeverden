@@ -79,6 +79,7 @@
   level: 5
   needs: {honey: 1}
   any: {cranberries: 3}
+  main: cranberries
   tools: [pot]
   at: core:campfire
   process: cook
@@ -90,6 +91,7 @@
   level: 5
   needs: {honey: 1}
   any: {rosehips: 3}
+  main: rosehips
   tools: [pot]
   at: core:campfire
   process: cook
@@ -101,6 +103,7 @@
   level: 5
   needs: {honey: 1}
   any: {rowan_berries: 3}
+  main: rowan_berries
   tools: [pot]
   at: core:campfire
   process: cook

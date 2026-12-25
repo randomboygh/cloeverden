@@ -11,6 +11,7 @@ const Skills := preload("res://src/shared/content/skills.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 
 ## The gold of the glow and how long it fades, seconds.
 const GOLD := Color("#f2c75c")
@@ -52,7 +53,12 @@ func _tell(id: String, level: int) -> void:
 		if not names.is_empty():
 			# Put into words here: a line (Lang.line) cannot be joined to another.
 			line = Lang.t(line) + "\n" + Lang.f("[blueprints_opened]", [", ".join(names)])
-	game.hud.notice(Lang.line("[a_new_level]", [s.title]), line)
+	if Skills.is_hand(s):
+		# A mastery: the hallmark the hand puts on its things from now on, and what it adds to them.
+		game.hud.notice(Lang.line("[hallmark_of]", [s.title, Hallmarks.title(level)]),
+			Lang.line("[new_things_better_by]", [roundi(float(s.quality) * level / s.levels)]))
+	else:
+		game.hud.notice(Lang.line("[a_new_level]", [s.title]), line)
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last < AGAIN:
 		return

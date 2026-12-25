@@ -627,6 +627,20 @@ func water_col(x: int, z: int) -> int:
 	return 0 if c == null else c.water[((z & MASK) << SHIFT) | (x & MASK)]
 
 
+## Whether the water of column (x, z) lies open to a body whose feet are in level `feet`: air over it up to them, not the
+## roof of a cave under the ground in front (the user's report 2026-11-20: the button drank "sea water" in a forest over a
+## cave lake). False with no water there.
+func water_open(x: int, z: int, feet: int) -> bool:
+	var bits := water_col(x, z)
+	if bits == 0:
+		return false
+	var top := top_level(bits)
+	for y in range(top + 1, maxi(top + 2, feet + 1)):
+		if get_cell(x, y, z) != Mat.AIR:
+			return false
+	return true
+
+
 ## Whether fireflies fly over column (x, z) on a warm night: grass on top, a bush or a tree's crown over it; not
 ## over water, sand or stone (Effects._place_fireflies draws them there, an empty jar catches them there:
 ## WorldActions.fireflies_near).
@@ -1076,6 +1090,19 @@ func roof_level(x: int, z: int) -> int:
 	var col := ((z & MASK) << SHIFT) | (x & MASK)
 	var solid := ~(c.air[col] | c.water[col] | c.leaf[col]) & all_bits
 	return top_level(solid)
+
+
+## The levels of the column with a floor, two cells of air over it and something farther up that keeps the rain off: the
+## floors of its rooms, sheds and caves, as bits (bit 0 is level 0).
+func roofed_floors(x: int, z: int) -> int:
+	var c := chunk_at(x, z)
+	if c == null:
+		return 0
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	var air: int = c.air[col]
+	var solid := ~(air | c.water[col] | c.leaf[col]) & all_bits
+	var top := top_level(solid)
+	return 0 if top < 2 else (solid << 1) & air & (air >> 1) & ((1 << top) - 1)
 
 
 ## Level of the highest set bit, -1 for none.
@@ -1740,7 +1767,7 @@ static func _plain_data(v: Variant) -> Variant:
 		return int(v)
 	var out := {}
 	for k: String in v:
-		out[k] = int(v[k]) if k in ["n", "q", "tint", "worn"] and not v[k] is String else v[k]
+		out[k] = int(v[k]) if k in ["n", "q", "tint", "wool", "worn"] and not v[k] is String else v[k]
 	return out
 
 

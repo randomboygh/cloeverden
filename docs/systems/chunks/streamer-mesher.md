@@ -48,7 +48,8 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   cache filled on the way, nothing of the real world read.
 - `src/client/world/chunk_streamer.gd` — the queue and the budgets: first those near the spawn (before the
   game: within `NEAR_CHUNKS` 3, on a phone only those of them on its screen with `SEEN_MARGIN`, `_is_near`, ~24
-  instead of 49, as the screen shows them at the moment (`near_left`: it may turn while the world loads), then the paints they queued, their trees in 3D among them, `build_near`; optimization row 25,
+  instead of 49, as the screen shows them at the moment (`near_left`: it may turn while the world loads; the strip goes by
+  `near_progress`, their stages and meshes), then the paints they queued, their trees in 3D among them, `build_near`; optimization row 25,
   WORLD-9A), then within `reach()` by the screen (no less than `LOAD_RANGE` = `Session.ZONE`, 5 chunks, on a phone
   (`phone`, `CameraRig.turns`) `PHONE_REACH` 4, the session still making and playing its zone of 5, WORLD-7A; a window
   wider than a phone's — farther, `Session.reach_for` from half the screen, up to `Session.ZONE_MOST` 10; the
@@ -89,7 +90,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   teleport); and the frame goes to the screen alone: a chunk off the screen is not
   started (`_ready_on_screen`), a chunk on it already started gets the lag budget at once, and the session
   makes only the first `WANTED_MOST` (4) pending chunks of the order it has not made (`wanted()` →
-  `Session.wanted`, `wanted_only`; at other times they go first); walking into new
+  `Session.wanted`, `wanted_only`; at other times they go first; so too in the browser behind the loading screen, till the
+  chunks play starts with are built, `near_first`: by its rings the session made the whole zone first, twice as much on a
+  phone); walking into new
   land a phone (4–5× slower than a PC here) needs about a second of building a second for the whole zone and
   has a third of it (2026-11-15), so the sides of the zone wait until the player stops; **the fog at the edge** (the setting «Fog at the edge», key `edge_mist`,
   on by default, `set_haze`; user 2026-11-16, before a haze of the sky's colour): `edge_haze.gd` covers the
@@ -133,9 +136,14 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   trees are counted anew; `remesh_chunk` builds the chunk whole. The result equals a full rebuild buffer to
   buffer (`mesher_test` `_test_patch`); farther than `reach() + UNLOAD_EXTRA` (3) the meshes are freed (the
   cells farther than `Session.drop()` are forgotten by the session). The session's generation goes before the
-  client's frame within the budgets given by `gen_budgets()` (loading and pause — `load_budget`, otherwise
-  `EDIT_BUDGET_US` near the player and `stream_budget()` farther), and `run_jobs(spent)` subtracts what was
-  spent from its budget (the frame's total price is the same) and counts it in `budget_us`. The far chunks'
+  client's frame within the budgets given by `gen_budgets()` (loading and pause — `load_budget`: loading (`_load_time`),
+  14 ms or as long as the rest of the frame took, up to `LOAD_MAX_US`, in the browser, whose one thread makes the world,
+  `LOAD_SHARE` (4) times that up to `LOAD_LONG_US`: with 14 ms of frames of 25 a phone took 17 s over 10 s of work,
+  2026-12-23; under the pause of a game being played `PAUSE_BUDGET_US`, 8 ms
+  whatever came before, else the frame after a window was made takes as long once more, 0.3–0.9 s in a phone's browser,
+  2026-12-23, `frame_test` `_run_paused`; otherwise `EDIT_BUDGET_US` near the player and `stream_budget()` farther), and
+  `run_jobs(spent)` subtracts what was spent from its budget (the frame's total price is the same) and counts it in
+  `budget_us`. The far chunks'
   budget `stream_budget()` is `STREAM_BUDGET_US` (3 ms) headless; elsewhere `slack`
   (`stream_slack.gd`) raises it up to `MOST_US` (12 ms; on a phone or a tablet `PHONE_MOST_US` 8 ms, keeping
   `PHONE_KEEP_SHARE` 35 % of the frame free: a slow phone's frame is mostly the CPU waiting on the GPU,
@@ -156,7 +164,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   the map or let go of, `left_to_build()` tells how many chunks within reach are not built yet and
   `drop_beyond_reach()` lets go of a chunk being built past it (behind the menu the reach is farther), which would
   come in a step a case; `steady` (set for the whole run) keeps a pause from building past the reach of play
-  and has it paint (`paint_queue`: the maps, the trees in 3D) while the loading budget lasts, not one a frame (at
+  and has it build and paint (`paint_queue`: the maps, the trees in 3D) while the loading budget lasts, not one a frame (at
   3 frames a second the cloud's forest base was timed with 474 paints waiting, 2026-12-13);
   `build_chunk` /
   `build_around` call `session.make_chunk` whole (`_whole`: the maps are painted at once; `build_around`
@@ -207,9 +215,12 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   of the shape is not whole, `covers_side`; the cells at the shapes are candidates, `_take_forms`; `Job.levels` leaves the cells of some
   levels only as neighbours, so a copy held in the build mode is meshed in two parts that meet as one,
   `src/client/view/copy_ghost.gd`), and the cells of a material with
-  `models` (a rock crystal's druses): `_model_cell` draws one of its voxel models in place of the cube, picked and
+  `models` (the druses of rock crystal and of the coloured gems): `_model_cell` draws one of its voxel models in place of the cube, picked and
   turned by the cell, standing on a floor or hanging under a roof with no floor, and, the cell covering its neighbours
   as a cube does, their faces toward it; the models' merged meshes in cell units, eight ways each, are made on the
   main thread by `src/client/view/model_cells.gd` into `MeshFaces.model_cells` (`Caches.forget_materials`,
   `forget_files`), which the job copies as it starts and its workers only read; such a cell is never marked built
-  (its colours are its voxels'). `world.gdshader` gives the crystal's glowing voxels rare glints (`sparkle`).
+  (its colours are its voxels'). Such materials are numbered after all others and have no tile in the atlas (`Mat.TILED`),
+  so no face may name one as its neighbour (`_side_tiles`, `_tile_beside`); a druse's faces carry in UV where in the cell
+  they lie (`ModelCells.ways`), for the view in layers. `world.gdshader` lets a druse shine by its own light (`GEM_LIT` of
+  what falls on it, `GEM_GLOW`; `MeshFaces.GLINT_VOXEL`, `VoxelModel.glints`) and gives it rare glints (`sparkle`).

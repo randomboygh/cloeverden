@@ -124,8 +124,10 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
-	# A yard of hens (BenchFlock): the animals drawn, their marks, the yard's rules.
+	# A yard of hens, of sheep, of cows (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
+	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],
+	["novelties, day: a yard of 24 cows", {"flock": 24, "flock_gives": ["milk"]}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
 	# The pins telling what the chests hold (ChestMarks): looked for, looked into and drawn, one over each thing here.
@@ -417,6 +419,9 @@ func _novelty_cases() -> Array:
 	# without it 2.1) held at its height, against the steppe's own day.
 	out.append(_case("new", "places", "steppe, day", "steppe", {"ref": "first", "anchor": true}))
 	out.append(_case("new", "novelties", "steppe, day: in bloom", "steppe", {"phenomenon": "biomes:feather_bloom"}))
+	# The salmon run (Phenomena, 2х.6) held at its height, its fish come up the rapids, against the river's own day.
+	out.append(_case("new", "places", "river, day", "river", {"ref": "first", "anchor": true}))
+	out.append(_case("new", "novelties", "river, day: salmon run", "river", {"phenomenon": "animals:salmon_run", "comes": 20}))
 	out.append(_case("new", "places", "novelties, night", "novelties", {"hour": 0.0, "anchor": true}))
 	for id: String in ids:
 		if float(Items.get_item(id).get("light", 0.0)) > 0.0:

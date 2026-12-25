@@ -43,6 +43,7 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const MarkerWalk := preload("res://src/client/input/marker_walk.gd")
 const WeaponAim := preload("res://src/client/input/weapon_aim.gd")
+const FishAim := preload("res://src/client/input/fish_aim.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -141,6 +142,8 @@ var look: LookSwipe
 var gestures: CameraGestures
 ## A weapon drawn and aimed, the one aimed at locked on and outlined (WeaponAim).
 var aim: WeaponAim
+## The fish a leister in the hand would be thrust at, outlined (FishAim).
+var fish_aim: FishAim
 ## The interface gave a control the keys while it had the press being handled: set between
 ## `input` (before the interface) and `unhandled_input` (after it), see unhandled_input.
 var _gui_took_keys := false
@@ -154,6 +157,7 @@ func _init(g) -> void:
 	auto_tool = AutoTool.new(g)
 	tap_walk = MarkerWalk.new(g)
 	aim = WeaponAim.new(g)
+	fish_aim = FishAim.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -423,6 +427,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		# Before the post: a hen in its square is the smaller thing under the finger.
 		game.hud.show_animal(tame, pos)
 		return
+	var tended: Variant = tended_at(pos)
+	if tended != null:
+		tend(tended, "hand")
+		return
 	if game.land.has_own() and _on_post_square(pos, pick(pos)):
 		# One's own post or anything in its first square starts painting.
 		game.land.toggle_painting(true)
@@ -448,6 +456,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		var hit := pick(pos)
 		if not hit.is_empty() and aim.begin(button, (Vector3(hit.cell) + Vector3(0.5, 1.6, 0.5)) * CELL):
 			return
+	if target.is_empty() and fish_aim.cell_at(pos) != null:
+		# A leister at the fish under the finger, or into the water there, as long as it is held (_run_stroke).
+		_start_stroke(button, pos, true)
+		return
 	if target.is_empty() and _walk_to_far(hand, pos, use, button):
 		return
 	if target.has("bush") and tool_record().tool in ["hand", "sword"]:
@@ -486,6 +498,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_fly_kite()
 		"rope":
 			_throw_rope(pos)
+		"set":
+			_set_held(pos)
 		_:
 			_start_stroke(button, pos, true)
 
@@ -510,6 +524,15 @@ func _walk_to_far(hand: int, pos: Vector2, use: String, button := MOUSE_BUTTON_L
 		if not tap_walk.worth(at, reach):
 			return false
 		tap_walk.start(at, reach, Vector3i((at / CELL).floor()), _tap_again.bind(hand, at))
+		return true
+	if use == "set":
+		var aimed: Variant = set_aim(pos)
+		if aimed == null or Placed.in_reach(game.character, aimed):
+			return false
+		var there := (Vector3(aimed) + Vector3(0.5, 0.5, 0.5)) * CELL
+		if not tap_walk.worth(there, Tools.PLACE_REACH * CELL):
+			return false
+		tap_walk.start(there, Tools.PLACE_REACH * CELL, aimed, _set_at.bind(aimed))
 		return true
 	if not use in ["tool", "hand"]:
 		return false
@@ -660,6 +683,7 @@ func update(delta: float) -> void:
 		_hold_off = false
 	var act_down: bool = acts() and not _hold_off
 	aim.update(act_down and not covered)
+	fish_aim.update(delta)
 	if _thing_stroke(stroke):
 		# A thing of the build mode dragged or held up (BuildMode.drag), or let go.
 		# On a touch screen it is let go with the last finger too (a lift the mouse's
@@ -881,7 +905,6 @@ func _play() -> void:
 		game.hud.open_music(held())
 
 
-## A kite in the hand (Kites): launches it, or reels it in when it is up.
 ## The rope with a hook in the hand thrown at the cliff under `pos` (Ropes.throw): the server finds its edge and
 ## where it hangs, or says why not.
 func _throw_rope(pos: Vector2) -> void:
@@ -897,6 +920,63 @@ func _throw_rope(pos: Vector2) -> void:
 	game.net.request(Protocol.ROPE_THROW, [cell])
 
 
+## A thing set down straight from the hand (Tools.use_of "set") at `pos`: a cup on the trunk of the tree tapped, its
+## crown tapped too; a ball on the cell tapped.
+func _set_held(pos: Vector2) -> void:
+	var cell: Variant = set_aim(pos)
+	if cell != null:
+		_set_at(cell)
+
+
+func _set_at(cell: Vector3i) -> void:
+	if cooldown > 0.0:
+		return
+	cooldown = 0.5
+	if game.player != null:
+		game.player.face_point((Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL)
+	game.net.request(Protocol.PROP_PUT_AT, [held(), cell, game.props.view_turn(), false, -1])
+
+
+## The cell a thing in the hand set down with no build mode is aimed at by a tap at `pos`, null for none: for a cup the
+## trunk of the tree tapped (its crown too), for a ball the open cell before the face tapped.
+func set_aim(pos: Vector2) -> Variant:
+	var on_trunk := Placed.rest_of(held()) == Placed.ON_TRUNK
+	var trunk: Variant = _sap_trunk_at(pos) if on_trunk else null
+	if trunk != null:
+		return trunk
+	var hit := pick(pos)
+	if hit.is_empty():
+		return null
+	var tree: Variant = game.actions.tree_of(hit.cell) if on_trunk else null
+	return game.actions.trunk_cell(game.character, tree) if tree != null else hit.cell + hit.normal
+
+
+## How near to a trunk's middle line (image pixels) a tap is on it, how high the trunk is tapped (cells), and how far
+## from the player it is looked for (cells).
+const TRUNK_TAP := 14.0
+const TRUNK_HIGH := 5.0
+const TRUNK_LOOK := 16
+
+
+## The cell of the trunk giving sap (Placed.sap_trunks) drawn under screen point `pos`, null for none: a trunk is thicker
+## than its cells, and its crown hangs before it.
+func _sap_trunk_at(pos: Vector2) -> Variant:
+	var view = game.view
+	var at: Vector2 = (pos - view.container.global_position) / view.view_scale
+	var best: Variant = null
+	var best_d := TRUNK_TAP
+	for col: Vector2i in game.placed.sap_trunks(Vector3i((game.player.position / CELL).floor()), TRUNK_LOOK):
+		var foot: Vector3i = game.actions.trunk_cell(game.character, col)
+		var low: Vector2 = view.image_of((Vector3(foot) + Vector3(0.5, 0.0, 0.5)) * CELL)
+		var high: Vector2 = view.image_of((Vector3(foot) + Vector3(0.5, TRUNK_HIGH, 0.5)) * CELL)
+		var d := Geometry2D.get_closest_point_to_segment(at, low, high).distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = foot
+	return best
+
+
+## A kite in the hand (Kites): launches it, or reels it in when it is up.
 func _fly_kite() -> void:
 	if cooldown > 0.0:
 		return
@@ -975,10 +1055,8 @@ func action_name() -> String:
 			return "[reap]"
 		"weed":
 			return "[weed]"
-		"feed":
-			return "[feed]"
-		"shear":
-			return "[shear]"
+		"feed", "shear", "milk":
+			return TENDED[kind]
 		"stroke":
 			return "[stroke]"
 		"stay":
@@ -1032,6 +1110,8 @@ func use_word() -> String:
 			return "[plant]"
 		"prop":
 			return "[place]"
+		"set":
+			return "[hang_it]" if Placed.rest_of(held()) == Placed.ON_TRUNK else "[place]"
 		"eat":
 			return "[drink]" if Items.food(held()) <= 0.0 else "[eat]"
 		"heal":
@@ -1266,6 +1346,8 @@ func _run_stroke() -> void:
 			return
 		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick(stroke.pos)
 		var beast: Variant = shot_at(stroke.pos)
+		if beast == null:
+			beast = fish_aim.cell_at(stroke.pos)
 		if beast != null:
 			hit = {"cell": beast, "normal": Vector3i.UP}
 		if not hit.is_empty():
@@ -1537,8 +1619,14 @@ func _did(done: Variant, drawn := false) -> bool:
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
+		# Milk drums into the pail, two jets a jug.
+		for k in 2 * int(done.get("milked", 0)):
+			game.sound.play_later(done.time * (k + 0.5) / (2.0 * done.milked), "milk_jet", done.at)
 		if done.stuff >= 0 and done.at.is_finite():
-			game.effects.burst(done.at, done.stuff, done.time * STRIKE)
+			if game.player.work_kind == "thrust" and done.stuff == Mat.WATER:
+				game.effects.thrust(done.at, done.time * STRIKE, done.get("caught", false))
+			else:
+				game.effects.burst(done.at, done.stuff, done.time * STRIKE)
 			if not done.has("placed"):
 				Vibration.hit(game, done.time * STRIKE)
 			else:
@@ -1632,34 +1720,38 @@ func animal_at(pos: Vector2):
 	return best
 
 
-## How near the point on the screen (pixels of the world image) a tame animal's middle must be drawn for a tap
-## to open its card, by a finger or a pointer: nearer than for a shot, so the ground of a yard full of hens is
-## still tapped.
-const CARD_FINGER := 12.0
-const CARD_POINTER := 8.0
+## How near the point on the screen (pixels of the world image) an animal's middle must be drawn for a tap to be a tap
+## on it (tame_at, tended_at), by a finger or a pointer: nearer than for a shot, so the ground of a yard full of hens
+## is still tapped. The middle of a small one is a point BEAST_MIDDLE (world units) over its feet, of a bigger one as
+## much of its body as is farther than that from its edges.
+const BEAST_FINGER := 12.0
+const BEAST_POINTER := 8.0
+const BEAST_MIDDLE := 0.3
 
 
-## The tame animal drawn nearest screen point `pos` whose card a tap there opens (AnimalCard), null for none. Not
-## with its food in the hand, shears for its grown wool or a weapon: those act on it (WorldActions.dig_at). And not
-## where a thing to take or open is drawn nearer the point.
-func tame_at(pos: Vector2):
-	if game.wildlife == null or game.player == null or not Tools.weapon(held()).is_empty():
+## The animal tapped at screen point `pos`, of those `may` (a call of one) lets through: the one whose middle is drawn
+## nearest, null for none and where a thing to take or open is drawn nearer the point.
+func _beast_at(pos: Vector2, may: Callable):
+	if game.wildlife == null or game.player == null:
 		return null
 	var view = game.view
 	var vp_pos: Vector2 = (pos - view.container.global_position) / view.view_scale
 	var best: Variant = null
-	var best_d: float = CARD_FINGER if touch else CARD_POINTER
+	var best_d: float = BEAST_FINGER if touch else BEAST_POINTER
 	for a in game.wildlife.animals:
-		if a.owner < 0 or a.gone:
+		if a.gone or a.flying:
 			continue
-		var d: float = view.image_of(a.pos + Vector3(0.0, a.lift + 0.3, 0.0)).distance_to(vp_pos)
-		if d < best_d:
+		var body: Vector2 = game.creatures.looks[a.kind].body
+		var low: Vector2 = view.image_of(a.pos + Vector3(0.0, a.lift + BEAST_MIDDLE, 0.0))
+		var top: Vector2 = view.image_of(a.pos + Vector3(0.0, a.lift + maxf(BEAST_MIDDLE, body.y - BEAST_MIDDLE), 0.0))
+		var half := maxf(0.0, body.x * 0.5 - BEAST_MIDDLE) * PixelView.PIXELS_PER_UNIT
+		# Of two bodies under the finger the one whose middle is nearer.
+		var d := vp_pos.distance_to(Vector2(clampf(vp_pos.x, low.x - half, low.x + half), clampf(vp_pos.y, top.y, low.y))) \
+				+ 0.01 * vp_pos.distance_to((low + top) * 0.5)
+		if d < best_d and may.call(a):
 			best_d = d
 			best = a
 	if best == null:
-		return null
-	var spec: Dictionary = AiRules.SPECIES[best.kind]
-	if held() in spec.tame_food or (spec.wool != "" and best.gives >= 10 and Tools.shears(Items.get_item(held()))):
 		return null
 	var thing: Dictionary = game.gathering.target_at(pos)
 	if thing.has("at") and view.image_of(thing.at).distance_to(vp_pos) < best_d:
@@ -1667,11 +1759,40 @@ func tame_at(pos: Vector2):
 	return best
 
 
-## Asks `what` (WorldActions.ASKS) of tame animal `a`: a hand wanted (stroked, taken up) beyond its reach, the
-## body walks up to it first (TapWalk).
+## The tame animal under screen point `pos` whose card a tap there opens (AnimalCard), null for none. Not with a
+## weapon in the hand or what acts on the animal (tended_at).
+func tame_at(pos: Vector2):
+	if not Tools.weapon(held()).is_empty():
+		return null
+	var a: Variant = _beast_at(pos, func(b) -> bool: return b.owner >= 0)
+	return a if a != null and by_hand(a) == "" else null
+
+
+## The animal under screen point `pos` a tap there tends with what the hand in use holds (by_hand), null for none. A wild
+## one only within the hand's reach: walked up to, it runs.
+func tended_at(pos: Vector2):
+	return _beast_at(pos, func(b) -> bool: return by_hand(b) != "" and (b.owner >= 0 or not _beyond(b, WorldActions.ASKS.hand)))
+
+
+## The words of what a hand does to an animal (by_hand).
+const TENDED := {"feed": "[feed]", "shear": "[shear]", "milk": "[to_milk]"}
+
+
+## What the hand in use does to animal `a` (WorldActions.by_hand): "feed", "shear", "milk" or "".
+func by_hand(a) -> String:
+	return game.actions.by_hand(game.character, a) if game.actions != null else ""
+
+
+## Whether animal `a` stands farther from the player than `reach` (world units over the ground, past its body).
+func _beyond(a, reach: float) -> bool:
+	return Vector2(a.pos.x - game.player.position.x, a.pos.z - game.player.position.z).length() - a.radius > reach
+
+
+## Asks `what` (WorldActions.ASKS) of animal `a`: a hand wanted (stroked, taken up, given what it holds) beyond its
+## reach, the body walks up to it first (TapWalk).
 func tend(a, what: String) -> void:
 	var reach: float = WorldActions.ASKS[what]
-	if reach <= WorldActions.TOUCH_REACH and tap_walk.worth(a.pos, reach):
+	if reach <= WorldActions.TOUCH_REACH and _beyond(a, reach) and tap_walk.worth(a.pos, reach):
 		tap_walk.start(a.pos, reach, Vector3i((a.pos / CELL).floor()), _tend_now.bind(a.id, what))
 		return
 	_tend_now(a.id, what)
@@ -1774,6 +1895,12 @@ func act_in_front() -> void:
 		"kite":
 			_fly_kite()
 			return
+		"set":
+			game.net.request(Protocol.PROP_PUT, [held(), -1, game.chunks.top_level(), game.props.view_turn()])
+			cooldown = 0.5
+			return
+	if fish_aim.thrust():
+		return
 	if aim.shoots() and front_body() != "lies" and aim.begin(WeaponAim.ACTION):
 		# A bow, a sling or a spear is drawn while the button is held and shoots as it is let go (WeaponAim).
 		return
@@ -1886,7 +2013,7 @@ func _front_preview() -> Array[Vector3i]:
 			if spot != null:
 				cells.append(spot)
 			return cells
-		"prop", "eat", "heal", "sharpen", "play":
+		"prop", "eat", "heal", "sharpen", "play", "set":
 			return []
 	if front_body() != "":
 		# A beast's body before the feet is taken up (WorldActions.take_body), no cell worked.
@@ -1924,6 +2051,13 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 	var actions = game.actions
 	var who = game.character
 	var cell: Vector3i = hit.cell
+	if use_of() == "set":
+		var aimed: Variant = set_aim(screen_pos)
+		if aimed != null:
+			var spot: Variant = game.placed.put_spot(who, held(), aimed, game.chunks.top_level(), game.props.view_turn())[0]
+			var there: Array[Vector3i] = [spot if spot != null else aimed]
+			game.cursor.show_cells(there, spot != null and Placed.in_reach(who, aimed))
+		return
 	if dig:
 		var t := tool_record()
 		var m: int = game.world.get_cell(cell.x, cell.y, cell.z)
@@ -1933,7 +2067,8 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 			var trunk: Vector3i = actions.trunk_cell(who, tree)
 			if Tools.can_chop(t):
 				near = not actions.too_far(who, trunk, t.reach)
-			var ok: bool = near and (t.tool == "axe" or t.tool == "hand" and actions.useful(who, {"tree": tree}))
+			var ok: bool = near and (t.tool == "axe" and not actions.too_hard(trunk, int(t.power))
+				or t.tool == "hand" and actions.useful(who, {"tree": tree}))
 			game.cursor.show_cells([trunk if t.tool == "axe" else cell], ok)
 			return
 		if Tools.mows(t) and actions.can_mow(cell, t):

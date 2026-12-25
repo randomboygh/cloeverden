@@ -2,10 +2,24 @@
 # tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
 
 # content/plants/ceiba/bundle.yaml
-"[plants.ceiba.bundle]": "Сейба"
+"[plants.ceiba.bundle]": "Деревья джунглей"
 
 # content/plants/ceiba/data/items.yaml
 "[plants.items.ceiba_pod]": "Плод сейбы"
+"[plants.items.ceiba_pod.about]": "Раскройте его руками: внутри белый пух для перин, подушек и жилетов. А посадите, и вырастет сейба."
+"[plants.items.hevea_seed]": "Семя гевеи"
+"[plants.items.mahogany_seed]": "Семя красного дерева"
+"[plants.items.kapok]": "Пух сейбы"
+"[plants.items.kapok.about]": "Лёгкий белый пух из плода сейбы. Не намокает и не тонет: им набивают перины, подушки и плавательные жилеты."
+"[plants.items.latex]": "Сок гевеи"
+"[plants.items.latex.about]": "Густой и белый. Закоптите его над костром, и он станет каучуком."
+"[plants.items.mahogany_log]": "Бревно красного дерева"
+"[plants.items.mahogany_log.about]": "Тяжёлое бревно с красной древесиной. На верстаке его распиливают на красные доски."
+
+# content/plants/ceiba/data/recipes.yaml
+"[plants.recipes.kapok]": "Пух сейбы"
 
 # content/plants/ceiba/data/trees.yaml
 "[plants.trees.ceiba]": "Сейба"
+"[plants.trees.hevea]": "Гевея"
+"[plants.trees.mahogany]": "Красное дерево"

@@ -142,8 +142,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   panel of the chosen thing stands right of the page, as the craft tab's recipe, the two as wide as a window of two
   parts (`Kit.WIDTH_DOUBLE`, `_side_width`, `CRAFT_SIDE` at least), `_body`, and
   «Land» and «Team» fill the width), a head still too wide brings the tabs' text closer
-  to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire «put out / light» and «add fuel» are one joined
-  double button (`CraftPanel._fire_pair`). All rows of tabs (window, settings, «Testing») are one
+  to their frames (`_fit_head`, `TabRow.set_pad`); at a campfire's recipes «put out / light» and «add fuel» are one joined
+  double button (`CraftPanel._fire_pair`; over its slots they stand on the strip, `StationSlots.fit_strip`). All rows of tabs (window, settings, «Testing») are one
   joined group one window button tall (`TabRow.tabs`, the chosen one amber, `light`); new tabs are made the
   same way. The scrolled rows of a window keep off the edges and the bar by `UiStyle.BAR_GAP` (`UiStyle.inset`:
   settings, «Testing», «Land», «Team»). The kit's rule: with no scroll the room on the right is the same as
@@ -189,7 +189,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
   `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
   (the amount only if more than one), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
-  weapon charges, light, a hearth's burning time, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
+  weapon charges, light, a hearth's burning time, how a bed and a seat rest one, a boat's pace and cargo, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
   **The owner's layout (2026-12-22): on top the switches, which say how the bag works, under them buttons that do one
   thing each.**
   - The switches (`BagSwitches`, `bag_switches.gd`: joined `StateButton`s, a tap turns one on, a hold lists its states
@@ -513,8 +513,9 @@ says how to come by it: «Pull up grass», «Dug from: Stone (Plateau, Rocks, Sh
 - of the ways, what the world gives of itself, never a block set down by a player or a melt; first what this character can do now,
   then what waits for a tool or a thing never had; a sure way before a chance find (`_rank`);
 - a crop is told by its seeds, a by-product by the hunt of the beast it comes off or by the thing it comes out of (`_ways_to`);
-- up to `NAMES` places, those met first, then the commonest; the lands beside them when they are no more than `LANDS`, or those
-  of a find that comes in some alone (the item's `found_in`).
+- up to `NAMES` places, those met first, then the commonest (a beast by its `count` in each of its lands: the deer of five before
+  the sheep of three); the lands beside them when they are no more than `LANDS`, or those of a find that comes in some alone
+  (the item's `found_in`).
 
 The row of a nearest step tells the same after its «?», as fully as it has room for (`_fit_way`: the lands go first, then the
 names past the first). A new way of the world needs its text in `WayWords.TEXTS` to be told here and on the cards. Tested in

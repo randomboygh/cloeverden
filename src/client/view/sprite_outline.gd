@@ -27,7 +27,11 @@ func follow(sprite: MeshInstance3D, color: Color) -> void:
 	var m := sprite.material_override as ShaderMaterial
 	if mesh != sprite.mesh:
 		mesh = sprite.mesh
-	global_transform = sprite.global_transform
+	var at := sprite.global_transform
+	if sprite.material_overlay != null:
+		# A fish in the water: its scale along y tells how deep it swims (Creatures._sink), its picture is as tall as ever.
+		at.basis.y = at.basis.y.normalized()
+	global_transform = at
 	PixelView.give(material_override, &"outline", color)
 	for what: StringName in [&"sprite_texture", &"frame_uv", &"depth_lift", &"water_line"]:
 		var value: Variant = m.get_shader_parameter(what)

@@ -13,12 +13,14 @@ func run() -> void:
 	_test_drawn_states("animals:fox", "the fox")
 	_test_drawn_states("animals:rabbit", "the hare")
 	_test_wolf_states()
+	_test_cattle_states()
 	_test_grouse_states()
 	for bird: Array in [["animals:sparrow", "the sparrow", false], ["animals:crow", "the crow", true],
 			["animals:duck", "the duck", true], ["animals:owl", "the owl", false]]:
 		_test_hand_bird_states(bird[0], bird[1], bird[2])
 	_test_squirrel_states()
 	_test_deer_states()
+	_test_salmon_leap()
 
 
 ## An animal struck flinches as the blow lands, not before: its picture jerks up and away
@@ -389,6 +391,44 @@ func _test_wolf_states() -> void:
 	c.free()
 
 
+## The cattle (tools/art/animals/write_cattle.py): a row for each view of each of five coats, the cow's twice, her udder full
+## and milked. A bull warning one off paws the ground, its two first attack frames to and fro, and its charge goes on from
+## the second of them.
+func _test_cattle_states() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	for one: Array in [["animals:cow", 32, 2], ["animals:bull", 37, 1], ["animals:calf", 32, 1]]:
+		var k = c.looks.get(one[0])
+		_check(k != null and k.frames == one[1] and k.walk == 6 and k.cry == 3 and k.sit == 2 and k.run == 6 and k.hurt == 3 and k.death == 5
+			and k.idle_anim and k.views == 3 and k.breeds == 5 and k.wools == one[2] and k.mats.size() == 5 and k.warns == (2 if one[1] == 37 else 1),
+			"%s: the walk, the idle and the run six frames each, the low and the flinch three, the fall five, in five coats" % one[0])
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = "animals:bull"
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	# It stood with its back to the one who struck it.
+	look.view = CreaturesView.BACK
+	look.side = 1.0
+	a.facing = -1.0
+	a.state = "warn"
+	var paws: Array[int] = []
+	for i in 5:
+		paws.append(c._frame(a, look, 0.0, 10.0 + (i + 0.5) * CreaturesView.WARN_FRAME))
+	_check(paws == [13, 14, 13, 14, 13], "it paws the ground (%s)" % [paws])
+	_check(look.view == CreaturesView.SIDE and look.side == signf(PixelView.screen_dir(Vector2(-1.0, 0.0)).x), "turned to the one it warns, not moving a step")
+	a.state = "bite"
+	var butt: Array[int] = []
+	look.bite_at = 20.0
+	for i in 4:
+		butt.append(c._frame(a, look, 0.0, 20.0 + (i + 0.5) * Wildlife.BITE_TIME / 4.0))
+	_check(butt == [14, 15, 16, 17], "and butts from there (%s)" % [butt])
+	c.free()
+
+
 ## The black grouse (tools/art/grouse_art.gd): a flyer whose wing beats are its walk frames and
 ## whose steps on the ground are its hop frames (`walks`), played by the path as a walker's.
 func _test_grouse_states() -> void:
@@ -585,4 +625,49 @@ func _test_deer_states() -> void:
 	_check(b.frame == 3 and c._dying.is_empty() and sprite.material_override == c.looks[kind].material(0, b.view * 20 + 19),
 		"and lies on its last")
 	c.hide_bodies(key)
+	c.free()
+
+
+## A salmon of the run seen from above: its back as it swims up the picture, its belly down it, its side across it; its
+## ripples rise at its tail, behind it whichever way it is drawn. In a leap it shows the leap's own frames, and one that
+## falls back from a fall drops tail first, not turned round.
+func _test_salmon_leap() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	for kind: String in ["animals:spawning_sockeye", "animals:roe_sockeye", "animals:spawning_atlantic", "animals:roe_atlantic",
+			"animals:spawning_pink", "animals:roe_pink"]:
+		var a := RemoteWildlife.Animal.new()
+		a.kind = kind
+		a.pos = Vector3(10.0, 3.0, 10.0)
+		_check(c.tail(a) == a.pos, "one not drawn yet has its tail where it is")
+		w.animals.append(a)
+		c._on_born(a)
+		var look = c._looks[a]
+		var k = c.looks[kind]
+		_check(c.leaps(a) and k.leap == 3 and k.views == 3, "%s leaps and is drawn from three sides" % kind)
+		for way: Array in [[PixelView.up, CreaturesView.BACK], [-PixelView.up, CreaturesView.FRONT], [PixelView.right, CreaturesView.SIDE], [-PixelView.right, CreaturesView.SIDE]]:
+			var d: Vector2 = way[0]
+			a.pos += Vector3(d.x, 0.0, d.y) * 0.1
+			c._went(a, look, 1.0)
+			var behind: Vector3 = c.tail(a) - a.pos
+			var off := Vector2(behind.x, behind.z)
+			_check(look.view == way[1] and off.normalized().dot(d) < -0.99 and off.length() > 0.1 and off.length() < k.body.x,
+				"%s going %s shows view %d, its tail %.2f behind" % [kind, d, look.view, off.length()])
+		a.pos += Vector3(PixelView.up.x, 0.0, PixelView.up.y) * 0.1
+		c._went(a, look, 1.0)
+		var row: int = k.frames - k.leap
+		var shown: Array[int] = []
+		for hop: float in [0.1, 0.5, 0.9]:
+			a.hop = hop
+			shown.append(c._frame(a, look, 0.0, 1.0))
+		_check(shown == [row, row + 1, row + 2], "%s rises, turns over and falls in its leap's frames: %s" % [kind, shown])
+		look.leaping = true
+		a.pos -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * 0.1
+		c._went(a, look, 1.0)
+		_check(look.view == CreaturesView.BACK, "falling back it is not turned round")
+	var perch := RemoteWildlife.Animal.new()
+	perch.kind = "animals:perch"
+	_check(not c.leaps(perch), "a perch has no leap of its own")
 	c.free()

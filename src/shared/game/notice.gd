@@ -86,7 +86,8 @@ func step(seconds: float, session) -> void:
 
 
 ## The rare phenomena that run (Calendar) and have come far enough are met by `who` in their biomes (anywhere for one
-## that names none), under the open sky: noted once each by their id, which opens the article that names them.
+## that names none), under the open sky; one that brings animals up the rivers (`runs`) by seeing one of them (_animals),
+## not by standing in its woods. Noted once each by their id, which opens the article that names them.
 static func _phenomena(who, knows, world, clock) -> void:
 	if clock == null or clock.calendar.running.is_empty():
 		return
@@ -95,7 +96,15 @@ static func _phenomena(who, knows, world, clock) -> void:
 	for r: Array in clock.calendar.running:
 		if knows.events.has(r[0]) or clock.calendar.wave(r[0], clock) < COME:
 			continue
-		var lands := Phenomena.lands_of(Phenomena.get_record(r[0]))
+		var rec := Phenomena.get_record(r[0])
+		var runs: Array = rec.get("runs", [])
+		if not runs.is_empty():
+			for kind: String in runs:
+				if knows.creatures.has(kind):
+					knows.note("events", r[0], "seen")
+					break
+			continue
+		var lands := Phenomena.lands_of(rec)
 		if (lands.is_empty() or lands.has(world.biome_at(at.x, at.z))) and not Places.roofed(world, at):
 			knows.note("events", r[0], "seen")
 
@@ -195,7 +204,7 @@ func _events(who, knows, clock) -> void:
 				knows.note("events", "weather_signs", "seen")
 			if item.get("insect", false):
 				knows.note("events", "insect", "seen")
-			# What spoilt food turns into (Items.rots_to) in the bag: the article on cellars.
+			# What spoilt food turns into (_rotten) in the bag: the article on cellars.
 			if _rotten().has(id):
 				knows.note("events", "spoiled", "seen")
 			if AiRules.CATCHES.has(id):
@@ -205,15 +214,15 @@ func _events(who, knows, clock) -> void:
 				knows.note("events", "crossing", "seen")
 
 
-## The items spoilt food turns into (Items.rots_to of any item) -> true, found again when
-## the content is read anew.
+## The items spoilt food turns into (Items.rots_to of any item) that are no food themselves (milk only turns sour)
+## -> true, found again when the content is read anew.
 func _rotten() -> Dictionary:
 	if not is_same(_rot_for, Items.BY_ID):
 		_rot_for = Items.BY_ID
 		_rot = {}
 		for id: String in Items.IDS:
 			var into := Items.rots_to(id)
-			if into != "":
+			if into != "" and Items.food(into) <= 0.0:
 				_rot[into] = true
 	return _rot
 

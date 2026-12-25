@@ -46,14 +46,15 @@ func _test_types() -> void:
 	var left := Items.MORE_THAN_CHEST.filter(func(field: String) -> bool: return not StoreTypes.BY_FIELD.has(field))
 	_check(left.is_empty() and StoreTypes.BY_FIELD.size() == Items.MORE_THAN_CHEST.size(), "each field that makes a storage more than a chest has a type: %s" % [left])
 	var types := {}
-	for id: String in ["tools:chest", "tools:cupboard", "tools:travel_box", "tools:kiln", "tools:drying_rack", "plants:compost_bin", "plants:fermenting_barrel",
-			"tools:trap", "tools:snare", "tools:fish_trap", "tools:crayfish_trap", "plants:log_hive", "animals:nest", "animals:feeder"]:
+	for id: String in ["tools:chest", "tools:cupboard", "tools:travel_box", "tools:kiln", "core:campfire", "tools:drying_rack", "plants:compost_bin",
+			"plants:fermenting_barrel", "animals:cheese_press", "tools:trap", "tools:snare", "tools:fish_trap", "tools:crayfish_trap", "plants:log_hive",
+			"animals:nest", "animals:feeder", "animals:haystack"]:
 		if not Items.has(id):
 			_check(false, "there is no %s" % id)
 			continue
 		types.get_or_add(StoreTypes.of({"item": id}), []).append(id.get_slice(":", 1))
-	_check(types == {"keep": ["chest", "cupboard", "travel_box"], "make": ["kiln", "drying_rack", "compost_bin", "fermenting_barrel"],
-		"catch": ["trap", "snare", "fish_trap", "crayfish_trap"], "yard": ["log_hive", "nest", "feeder"]}, "the storages by type: %s" % [types])
+	_check(types == {"keep": ["chest", "cupboard", "travel_box"], "make": ["kiln", "campfire", "drying_rack", "compost_bin", "fermenting_barrel", "cheese_press"],
+		"catch": ["trap", "snare", "fish_trap", "crayfish_trap"], "yard": ["log_hive", "nest", "feeder", "haystack"]}, "the storages by type: %s" % [types])
 	_check(StoreTypes.of({"item": "tools:kiln", "packed": true}) == "bag", "one lying in the bag is of the bag, whatever it is")
 	var chests := Array(Items.IDS).filter(func(id: String) -> bool: return Items.is_chest(id) and StoreTypes.of({"item": id}) != "keep")
 	_check(chests.is_empty(), "every ordinary chest keeps things: %s" % [chests])
@@ -75,10 +76,12 @@ func _test_ready() -> void:
 	_check(StoreTypes.ready(kiln) == [0], "of a kiln what is done, not what is still fired: %s" % [StoreTypes.ready(kiln)])
 	for one: Array in [
 			["plants:fermenting_barrel", ["plants:apple_juice", "plants:cider", "plants:vinegar", "plants:kvass_wort"], [1, 2]],
+			["animals:cheese_press", ["animals:young_cheese", "animals:cheese", "animals:aged_cheese"], [1, 2]],
 			["plants:log_hive", ["plants:bee_colony", "plants:honeycomb"], [1]],
 			["tools:trap", ["tools:live_rabbit"], [0]], ["tools:trap", ["plants:carrot"], []],
 			["tools:snare", ["plants:raspberry"], []], ["tools:snare", ["core:rot"], []],
-			["animals:nest", ["animals:egg"], [0]], ["animals:feeder", ["plants:grain"], []], ["tools:chest", ["animals:egg"], []]]:
+			["animals:nest", ["animals:egg"], [0]], ["animals:feeder", ["plants:grain"], []], ["animals:haystack", ["resources:fiber"], []],
+			["tools:chest", ["animals:egg"], []]]:
 		var got := StoreTypes.ready(_store(one[0], one[1]))
 		_check(got == one[2], "of %s in %s ready are %s: %s" % [one[1], one[0], one[2], got])
 

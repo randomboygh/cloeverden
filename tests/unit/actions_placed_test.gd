@@ -419,6 +419,8 @@ func _test_hung_lights() -> void:
 			w.chunk_at(x, z).final = true
 	w.set_cell(11, 3, 9, Mat.AIR)
 	w.set_cell(12, 5, 10, Mat.AIR)
+	var told := []
+	placed.drops_changed.connect(func(key: Vector2i) -> void: told.append(key))
 	placed.step(1.0)
 	var lying := []
 	for key: Vector2i in w.drops:
@@ -426,6 +428,7 @@ func _test_hung_lights() -> void:
 			lying.append(d[0])
 	_check(placed.lights.is_empty() and lying.count(torch) == 1 and lying.count(lantern) == 1,
 		"its wall and ceiling dug, both fall to the ground as things to pick up")
+	_check(told.size() == 2 and told[0] == WorldData.chunk_key(11, 10), "each is told of, so it is seen lying at once")
 
 
 ## What a thing set down does goes by its item's flags, its class an open word (a mod of
@@ -950,7 +953,7 @@ func _test_set_down_anew() -> void:
 		var it := Items.get_item(id)
 		if it.id != id or it.get("prop", "none") == "none" or Placed.is_light_item(id):
 			continue
-		var e := placed.put(id, Vector3i(20, 1, 20), {"by": 7, "turn": 1, "mark": "Аня", "text": "plants:dye_red", "lit": false, "open": true,
+		var e := placed.put(id, Vector3i(20, 1, 20), {"by": 7, "turn": 1, "mark": "Аня", "quality": 90, "text": "plants:dye_red", "lit": false, "open": true,
 			"fuel": 30.0, "water": 3.0, "honey": 0.5, "bloom": 0.5, "warm": 20.0, "wreath": "plants:spruce_wreath", "guest": 1,
 			"top": ["tools:table_jug", "", "", "tools:table_candle"], "top_lit": 8, "stuck": ["tools:arrow"], "books": ["a", "b"],
 			"cut": {Vector3i.ZERO: "core:stone"}})
@@ -1350,7 +1353,7 @@ func _test_laid_into_furnaces() -> void:
 
 
 ## Recipes that lay a thing into a store (Crafting.put_ins, Workshop.put_in; decision 230,
-## backlog 2с item 2): one for each thing that ferments at a fermenting barrel and for each
+## backlog 2с item 2): one for each thing that ferments at a fermenting barrel (a cheese at its press) and for each
 ## trap's bait, made from the data; the thing goes into the store at once as it was (its age,
 ## its quality), ferments there by its own rule, and the recipe makes nothing new.
 func _test_put_in() -> void:
@@ -1371,8 +1374,10 @@ func _test_put_in() -> void:
 	for id: String in Items.IDS:
 		if Items.ferments_to(id) != "" and Items.ferments(id) > 0.0:
 			var r := Crafting.get_recipe(id.get_slice(":", 0) + ":put_" + id.get_slice(":", 1))
-			all_ferment = all_ferment and Crafting.puts(r) and r.at == "plants:fermenting_barrel"
-	_check(all_ferment, "every thing that ferments has its recipe at the barrel")
+			var own: String = Items.get_item(id).ferments_in
+			all_ferment = all_ferment and Crafting.puts(r) and r.at == (own if own != "" else "plants:fermenting_barrel")
+	_check(all_ferment and Crafting.get_recipe("animals:put_young_cheese").at == "animals:cheese_press",
+		"every thing that ferments has its recipe at the barrel, a cheese at its press")
 	_check(Crafting.get_recipe("tools:put_bait").get("at", "") == "tools:fish_trap"
 		and Crafting.puts(Crafting.get_recipe("tools:put_bait_in_crayfish_trap"))
 		and Crafting.get_recipe("plants:put_carrot").get("at", "") == "tools:trap"
@@ -1404,3 +1409,12 @@ func _test_put_in() -> void:
 	var wort := Crafting.get_recipe("plants:put_kvass_wort")
 	_check(shop.why_not(wort) != "" and shop.start(wort) == 0 and who.inventory.count("plants:kvass_wort") == 1,
 		"a full barrel takes no more: %s" % Lang.t(shop.why_not(wort)))
+	# A young cheese goes into the press and into no barrel.
+	who.inventory.add("animals:young_cheese", 2)
+	var pressed := Crafting.get_recipe("animals:put_young_cheese")
+	_check(shop.why_not(pressed) != "", "with only a barrel near there is nothing to lay a cheese into")
+	var press := placed.put("animals:cheese_press", Vector3i(21, 2, 19))
+	_check(shop.why_not(pressed) == "" and shop.start(pressed, 2) == 2 and press.items.count("animals:young_cheese") == 2,
+		"a press near takes it: %s" % Lang.t(shop.why_not(pressed)))
+	placed.spoil(Items.ferments("animals:young_cheese") * 1.05, false)
+	_check(press.items.count("animals:cheese") == 2 and press.items.count("animals:young_cheese") == 0, "and in two days it is a cheese")

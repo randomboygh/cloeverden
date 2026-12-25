@@ -28,7 +28,7 @@ const MAX_REAL := 8
 const PLAYER_CASTERS := PixelView.LAYER_PLAYER
 ## What a fire's real shadow falls from: all but the shadow discs under crowns and
 ## bushes (see PixelView.LAYER_SUN_CASTER).
-const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
+const FIRE_CASTERS := 0xFFFFF & ~(PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_COOKING)
 ## What a light set down's real shadow falls from: not the lights set down (PixelView.LAYER_LAMP).
 const LAMP_CASTERS := FIRE_CASTERS & ~PixelView.LAYER_LAMP
 ## What a light in another player's hand throws a real shadow of (from «высокое»): all but the other players'
@@ -288,8 +288,8 @@ const SPARK_START := 0.4
 ## Placed.is_hearth): no stones nor logs of its own, low flames that stay inside, no
 ## smoke (it goes up the chimney), unless `smoke_at` (a world point) says where it comes out of
 ## its owner's model (a smokehouse's ridge).
-## `lift` is how high over its flames its light hangs.
-func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, lift := 0.6,
+## `light_off` is where its light hangs from its flames: over them, before the mouth of a hearth.
+func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, light_off := Vector3(0.0, 0.6, 0.0),
 		smoke_at := Vector3.INF) -> Dictionary:
 	var model: MeshInstance3D = null
 	var c := corner + Vector3(0.5, 0.15, 0.5)
@@ -374,8 +374,8 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 	light.omni_range = 8.0
 	light.shadow_caster_mask = FIRE_CASTERS
 	add_child(light)
-	anchor(light, c + Vector3(0.0, lift, 0.0))
-	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c, "lift": lift, "fan": 0.0,
+	anchor(light, c + light_off)
+	var fire := {"light": light, "base": FIRE_ENERGY, "unit": Vector3i(c.floor()), "at": c, "light_off": light_off, "fan": 0.0,
 		"blown": {flames: flames.gravity, sparks: sparks.gravity, smoke: smoke.gravity} if model != null else {}}
 	# A fire in the open (not a hearth's): moths come to it (see _moth_spots).
 	if model != null:
@@ -656,7 +656,7 @@ func shift_fire(rec: Dictionary, by: Vector3) -> void:
 	for part: Node in rec.home:
 		if is_instance_valid(part):
 			(part as Node3D).position = rec.home[part] + by
-	move_anchor(rec.fire.light, rec.fire.at + Vector3(0.0, rec.fire.get("lift", 0.6), 0.0) + by)
+	move_anchor(rec.fire.light, rec.fire.at + rec.fire.light_off + by)
 
 
 ## Takes campfire `rec` (see add_campfire) out of the world.
@@ -783,7 +783,7 @@ func torch_off(p: Vector3) -> float:
 	var off := 0.0
 	for f in fires:
 		var d := Vector2(p.x - f.at.x, p.z - f.at.z).length()
-		if absf(p.y - f.at.y) < 3.0 and d < TORCH_OFF_FAR and not walled(p + Vector3(0.0, TORCH_OFF_HAND, 0.0), f.at + Vector3(0.0, f.lift, 0.0)):
+		if absf(p.y - f.at.y) < 3.0 and d < TORCH_OFF_FAR and not walled(p + Vector3(0.0, TORCH_OFF_HAND, 0.0), f.at + f.light_off):
 			off = maxf(off, clampf((TORCH_OFF_FAR - d) / (TORCH_OFF_FAR - TORCH_OFF_NEAR), 0.0, 1.0))
 	return off
 

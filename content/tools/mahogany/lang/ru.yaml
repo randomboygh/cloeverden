@@ -1,0 +1,27 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/mahogany/bundle.yaml
+"[tools.mahogany.bundle]": "Вещи из красного дерева"
+
+# content/tools/mahogany/data/items.yaml
+"[tools.items.mahogany_planks]": "Красные доски"
+"[tools.items.mahogany_planks.about]": "Гладкие доски красного дерева на лучшую мебель и каноэ. Стены из них не строят."
+"[tools.items.rocking_chair]": "Кресло-качалка"
+"[tools.items.rocking_chair.about]": "Кресло на полозьях из красного дерева. Сядьте в него, и силы вернутся втрое быстрее."
+"[tools.items.canopy_bed]": "Кровать с балдахином"
+"[tools.items.canopy_bed.about]": "Высокие столбики, занавеси и перина. Лучше, чем на ней, нигде не выспаться. В чане для краски её можно перекрасить."
+"[tools.items.tall_clock]": "Напольные часы"
+"[tools.items.tall_clock.about]": "Высокие часы с маятником. Коснитесь, чтобы узнать время: они показывают его и ночью, и в тучу. Бьют каждый час, а в полдень и в полночь трижды."
+"[tools.items.canoe]": "Каноэ"
+"[tools.items.canoe.about]": "Лёгкая узкая лодка из красного дерева. На треть быстрее обычной лодки, но груза берёт вдвое меньше."
+
+# content/tools/mahogany/data/recipes.yaml
+"[tools.recipes.mahogany_planks]": "Красные доски"
+"[tools.recipes.rocking_chair]": "Кресло-качалка"
+"[tools.recipes.canopy_bed]": "Кровать с балдахином"
+"[tools.recipes.tall_clock]": "Напольные часы"
+"[tools.recipes.canoe]": "Каноэ"
+
+# content/tools/mahogany/data/sounds.yaml
+"[tools.sounds.clock_strike]": "Бой часов"

@@ -19,6 +19,10 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const SIDE := 24
 const PICTURE := 24
 const STRIP := 4
+## The seconds from which a wait at a quick station is told in minutes (wait), and the game days of a second of play at
+## the usual pace of the clock, for one that stands still.
+const MINUTES_FROM := 100
+const DAYS_A_SECOND := 1.0 / 2400.0
 
 signal opened(e: Dictionary)
 
@@ -158,13 +162,13 @@ func _fill(line: Dictionary, e: Dictionary, days: float) -> void:
 		if works:
 			next = minf(next, inv.work_left(i) / pace)
 			last = maxf(last, inv.work_left(i) / pace)
-			cell.slot.tooltip_text = "%s: %s" % [Lang.t(Items.title(s[0])), hours(inv.work_left(i) / pace)]
+			cell.slot.tooltip_text = "%s: %s" % [Lang.t(Items.title(s[0])), wait(game, e.item, inv.work_left(i) / pace)]
 		elif s != null:
 			ready = true
 	line.take.disabled = not ready
 	line.left.visible = is_finite(next)
-	line.left.get_child(1).text = hours(next) if is_finite(next) else ""
-	line.left.tooltip_text = "[game_hours_till_ready]"
+	line.left.get_child(1).text = wait(game, e.item, next) if is_finite(next) else ""
+	line.left.tooltip_text = wait_tip(e.item)
 	show_fire(line.fire, game, e, last)
 
 
@@ -182,6 +186,16 @@ static func show_fire(fire: HBoxContainer, game, e: Dictionary, last: float) -> 
 		fire.tooltip_text = "[the_fire_burns_on_hours]" if e.lit else "[the_batch_waits_for_the_fire]"
 
 
-## `days` of game time in whole game hours, one at the least.
-static func hours(days: float) -> String:
-	return Lang.f("[game_h]", [maxi(1, ceili(days * 24.0))])
+## How long `days` of game time at station item `at` are, for the player: whole game hours, one at the least; seconds or
+## minutes of play at a quick one (Items.quick: a campfire), whose works are done while one waits by it.
+static func wait(game, at: String, days: float) -> String:
+	if not Items.quick(at):
+		return Lang.f("[game_h]", [maxi(1, ceili(days * 24.0))])
+	var a_second: float = game.clock.days(1.0)
+	var secs := maxi(1, ceili(days / (a_second if a_second > 0.0 else DAYS_A_SECOND)))
+	return Lang.f("[s]", [secs]) if secs < MINUTES_FROM else Lang.f("[min]", [ceili(secs / 60.0)])
+
+
+## What the number of `wait` for station item `at` is, for its tip.
+static func wait_tip(at: String) -> String:
+	return "[time_till_ready]" if Items.quick(at) else "[game_hours_till_ready]"

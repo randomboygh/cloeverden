@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/gems/bundle.yaml
+"[tools.gems.bundle]": "Gem jewellery"
+
+# content/tools/gems/data/items.yaml
+"[tools.items.turquoise_beads]": "Turquoise beads"
+"[tools.items.turquoise_beads.about]": "Turquoise bored through and strung on a cord. In the dark they glow faintly round you."
+"[tools.items.amethyst_pendant]": "Amethyst pendant"
+"[tools.items.amethyst_pendant.about]": "A cave amethyst set in silver on a cord. In the dark it glows faintly round you."
+"[tools.items.topaz_bracelet]": "Topaz bracelet"
+"[tools.items.topaz_bracelet.about]": "A gold bracelet with a cave topaz. In the dark it glows faintly round you."
+"[tools.items.emerald_ring]": "Emerald ring"
+"[tools.items.emerald_ring.about]": "A gold ring with a large emerald. In the dark it glows faintly round you."
+"[tools.items.ruby_diadem]": "Ruby diadem"
+"[tools.items.ruby_diadem.about]": "A gold diadem with rubies, worn on the head. In the dark it glows faintly round you."
+
+# content/tools/gems/data/recipes.yaml
+"[tools.recipes.turquoise_beads]": "Turquoise beads"
+"[tools.recipes.amethyst_pendant]": "Amethyst pendant"
+"[tools.recipes.topaz_bracelet]": "Topaz bracelet"
+"[tools.recipes.emerald_ring]": "Emerald ring"
+"[tools.recipes.ruby_diadem]": "Ruby diadem"

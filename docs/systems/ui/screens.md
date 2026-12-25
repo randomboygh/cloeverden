@@ -5,8 +5,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
 **Files** (`src/client/ui/`, except where noted)
 - Screens: `main_menu.gd` (parts by topic, decision 168: `menu_backdrop.gd` — the landscape, sky, sparrow and
   the burst of feathers ← `menu_loading.gd` — the loading screen ← `menu_pages.gd` — pages, buttons, screens
-  over the menu, layout ← `main_menu.gd` — assembly, frame, keys; at the game's start it is in a scene of its own, before
-  the rest of the game's scripts are loaded ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-menus-own-scene)); the first screen over a landscape in the
+  over the menu, layout ← `main_menu.gd` — assembly, frame, keys; at the game's start it is in a scene of its own, while
+  the rest of the game loads behind it ([ARCHITECTURE.md](../../ARCHITECTURE.md#the-menus-own-scene)); the first screen over a landscape in the
   colours of the time of day by the device's clock — a sun by day, a moon and stars by night; the world behind
   the menu is not built: `Main.begin_world` starts loading only when the player has chosen a world —
   «Play/Continue», a world from «Worlds» or «New world»; another world — a restart of the scene, which at once
@@ -17,7 +17,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   opens on the page it came from (`MainMenu.back_to`). Only the first cancel counts (`Main.cancelled`) and the
   scene restarts once (`Main.restarting`): taps queued behind a long loading frame come together (save_test `_cancel_twice`). The bar goes evenly: the parts of loading (the steps of
   `start_world`, the near chunks, the shader warm-up, the first frames) take the share they took by time last
-  time (`StartTimes.part_shares`, `user://load_parts.cfg`). A loading that builds the shaders anew (the first on the
+  time (`StartTimes.part_shares`, `user://load_parts.cfg`); in the browser the shaders are built beside the near chunks
+  (`ShaderQueue`), and that part goes by whichever is behind. A loading that builds the shaders anew (the first on the
   device or after the shaders or the driver changed, `StartTimes.shaders_anew`; never in the browser, which keeps
   none) has shares of its own, and while its shaders warm up a line stands in the tip's place (`_say_anew`): it takes
   longer, the picture may freeze for a second or two, the game has not hung. While shaders warm up, the world is not drawn, and
@@ -144,8 +145,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   button for each editor that needs no world, each a full window over the menu (`src/client/ui/editor/`, compiled when first
   opened, a signal `closed`, `MenuPages.open_editor`), the page back when it closes. The menu opens over a running world
   too, so an author's mod still goes to the server from there. At the game's start the page turns in the menu's own scene
-  (`ON_ITS_OWN`), and an editor asked for there opens in Main's menu once the rest of the scripts are loaded, with no world
-  made (`press_asked`; save_test `_editors_alone`). A new editor adds its line to the list. What is built or written on the
+  (`ON_ITS_OWN`), and an editor asked for before the rest of the scripts are loaded opens as soon as they are, with no world
+  made (`go_over`; save_test `_editors_alone`). A new editor adds its line to the list. What is built or written on the
   spot, blueprints and signs, stays in the world.
   - «Game and mods» — `content_editor.gd` ([../content/loader.md](../content/loader.md)); «Models» — `model_desk.gd`
     (`ModelDesk`): the same with one list, the things that have a model, a tap opens it in the voxel editor.

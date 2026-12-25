@@ -15,6 +15,10 @@ extends "res://src/shared/game/yard_base.gd"
 ## meanwhile, and then as many `young` hatch as there were eggs, each of her breed or of the mate's, now and
 ## then (NEW_BREED) of any. The eggs taken, the nest gone or herself called away, she gets up. None sits
 ## down where the family of her species round the yard would grow past its `herd`.
+##
+## Young born alive (a species that `bears_days`, a sheep): well kept, with its `mate` in the yard and room for one more
+## (`herd`), such a one carries its next `young` (Animal.bears) in spring, and in any other season after a night under a
+## roof (Animal.rough); after `bears_days` of such days it is born beside its mother, of a breed as those hatched.
 
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 
@@ -26,6 +30,8 @@ const HEARTH := 4.0
 const NEST_HIGH := 3.0 / 16.0
 ## How often a young one is of neither parent's breed but of any.
 const NEW_BREED := 0.1
+## The days for which it holds that one that bears has its mate and room in the yard (looked at anew then).
+const MATE_DAYS := 0.1
 
 
 ## Whether thing `e` is a nest (its item's `nest`) or a coop (is_coop): a store the animals lay in.
@@ -68,7 +74,7 @@ func live(a, days: float) -> void:
 		if float(spec.get("drinks", 0.0)) > 0.0:
 			a.drink = maxf(0.0, a.drink - d)
 		var pace := pace_of(a, clock.now() - left)
-		# What is shorn off it is counted from a moment (Animal.shorn_at), which the time badly kept
+		# What is shorn or milked off it is counted from a moment (Animal.shorn_at), which the time badly kept
 		# pushes on and the time well kept pulls back.
 		a.shorn_at += d * (1.0 - pace)
 		_give(a, spec, d * pace, walks)
@@ -81,6 +87,8 @@ func live(a, days: float) -> void:
 			_starved(a, spec)
 			return
 	_brood(a, spec, days, walks)
+	if float(spec.bears_days) > 0.0:
+		_bear(a, spec, days)
 
 
 ## Animal `a` died of hunger: its body lies where it was (by the coop it was in), and its owner is told.
@@ -298,12 +306,40 @@ func _hatch(a, spec: Dictionary, e: Dictionary) -> void:
 	var at := _beside(e, a.stay, a.radius)
 	at.y = e.cell.y * CELL
 	for i in n:
-		var breed: int = a.tint if mate == null or _rng.randf() < 0.5 else mate.tint
-		if _rng.randf() < NEW_BREED:
-			breed = _rng.randi() % Wildlife.looks(AiRules.SPECIES[kind])
-		var young = wildlife.hatch(kind, a, at, breed)
-		young.food = full(AiRules.SPECIES[kind]) if kept(young) else young.food
-		tell(young)
+		_come_young(kind, a, mate, at)
 	get_up(a)
 	if n > 0:
 		_tell_owner(a, Lang.line("[hatched_in_the_yard]", [AiRules.SPECIES[kind].title, n]))
+
+
+## A young one of `kind` comes into the yard at `at`, of its mother `a`'s breed or of its father `mate`'s (null: none
+## known), now and then of any.
+func _come_young(kind: String, a, mate, at: Vector3) -> void:
+	var breed: int = a.tint if mate == null or _rng.randf() < 0.5 else mate.tint
+	if _rng.randf() < NEW_BREED:
+		breed = _rng.randi() % Wildlife.looks(AiRules.SPECIES[kind])
+	var young = wildlife.hatch(kind, a, at, breed)
+	young.food = full(AiRules.SPECIES[kind]) if kept(young) else young.food
+	tell(young)
+
+
+## Kept animal `a` carries its next young one over `days` days and bears it (see the top).
+func _bear(a, spec: Dictionary, days: float) -> void:
+	if not a.stay.is_finite() or not AiRules.SPECIES.has(spec.young) or (a.rough and clock.season != clock.SPRING):
+		return
+	var pace := pace_of(a)
+	if pace <= 0.0:
+		return
+	if clock.now() - a.mate_at >= MATE_DAYS:
+		a.mate_at = clock.now()
+		a.mated = family(a, _kin_of(a.kind, spec)).size() < int(spec.herd) and (spec.mate == "" or _mate_of(a, spec) != null)
+	if not a.mated:
+		return
+	a.bears += days * pace
+	if a.bears < float(spec.bears_days):
+		return
+	# One at a time: what is left of a long stretch counts for the next.
+	a.bears = fmod(a.bears, float(spec.bears_days))
+	a.mate_at = -INF
+	_come_young(spec.young, a, _mate_of(a, spec) if spec.mate != "" else null, a.pos)
+	_tell_owner(a, Lang.line("[born_in_the_yard]", [AiRules.SPECIES[spec.young].title]))

@@ -1,0 +1,161 @@
+# The cows of the yard (backlog 2х.12, decision 288): the cow, the bull and the calf. The fields are the same as for all
+# creatures (content/core/data/creatures.yaml): who is food or a threat to whom is derived from mass and diet by general
+# rules, not written down. Kept, they live by the yard's rules (docs/systems/wildlife/yard.md), as the sheep do.
+# Wild ones graze the forest-steppe in herds, a bull (`mate`) and now and then a calf (`wild_young`) in each, and seldom
+# the steppe (`strays_to`, `strays`); they grow tame from the hand (`tame_food`, `tame_feeds`) and are never carried in the
+# bag: a herd is led home, called by a whistle.
+# The pictures, sprites/creatures/<sprite>.png, are drawn by tools/art/animals/write_cattle.py from frames as letters: rows
+# for the side, the front and the back, once for each of the `breeds` in their order, and for the cow all that once for each
+# look of her udder (`wool_looks`: full, milked); in each the animal standing, the walk's six, the idle's six (one
+# animation: it grazes and flicks its tail), the bull's attack (`attack`: the first two of it, `warns`, paw the ground),
+# the low (`call`), lying awake and asleep (`sit`), the run's six, the flinch's and the fall's.
+# Drawn darker than it looks (`shade`): the sun of the game would make a white coat one white blot.
+# What one lives off: `eats` armfuls of grass a day, twice a sheep's, out of a feeder or a haystack, all of which it finds
+# itself (`grazes`) where grass grows, but not in winter; `drinks` of water; after `starves_days` with nothing to eat it dies.
+# What a cow gives: `milk` every `milk_days`, `milk_most` jugs of it into an empty pail (an item's `milks`), with or without
+# a calf; droppings (`dung`, the "Manure" bundle) every `dung_days`. With a bull in the yard a fed cow bears a calf every
+# `bears_days` days in spring, and in the other seasons if she sleeps under a roof (`roost: fold`), while there are fewer
+# than `herd` cows there; the calf is grown up in `grows_days`, two times out of three a cow (`grows_to`).
+# A wolf carries off a calf (its `mass` is a lone wolf's prey, lighter than a real one's) and leaves the grown ones be: they
+# are too heavy for its whole pack.
+- id: cow
+  title: "[animals.creatures.cow]"
+  mass: 400
+  diet: [plants]
+  speed: 4.6
+  sight: 10
+  human_wariness: 0.6
+  active: day
+  count: 8
+  brood: 0.8
+  sprite: cow
+  frames: 32
+  shade: 0.72
+  walk: 6
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  breeds: [wild, pied, red_pied, fawn, belted]
+  flock: [5, 7]
+  wild_young: 0.25
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:forest_steppe]
+  strays_to: [biomes:steppe]
+  strays: 0.1
+  calls: cow
+  alarm: cow
+  health: 40
+  coat: fur
+  carcass: carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 8
+  milk: milk
+  milk_days: 1
+  milk_most: 4
+  wool_looks: 2
+  breed_days: 0
+  herd: 8
+  eats: 8
+  grazes: 1
+  drinks: 10
+  starves_days: 10
+  dung: manure
+  dung_days: 0.5
+  mate: bull
+  young: calf
+  bears_days: 8
+# Does not fear people and lets them come up to it (`patient`): it goes only for the one who hit it, and paws the ground
+# first (`warns`). A tame one never fights.
+- id: bull
+  title: "[animals.creatures.bull]"
+  mass: 600
+  diet: [plants]
+  speed: 5.0
+  sight: 10
+  human_wariness: 0.4
+  patient: true
+  active: day
+  count: 0
+  sprite: bull
+  frames: 37
+  shade: 0.72
+  walk: 6
+  attack: 5
+  warns: 2
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  breeds: [wild, pied, red_pied, fawn, belted]
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:forest_steppe]
+  strays_to: [biomes:steppe]
+  strays: 0.1
+  calls: bull
+  alarm: bull_snort
+  health: 50
+  coat: fur
+  carcass: carcass
+  bite: 14
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 8
+  grazes: 1
+  drinks: 10
+  starves_days: 10
+  dung: manure
+  dung_days: 0.5
+- id: calf
+  title: "[animals.creatures.calf]"
+  mass: 18
+  diet: [plants]
+  speed: 4.6
+  sight: 9
+  human_wariness: 0.6
+  active: day
+  count: 0
+  sprite: calf
+  frames: 32
+  shade: 0.72
+  walk: 6
+  call: 3
+  sit: 2
+  run: 6
+  hurt: 3
+  death: 5
+  idle_anim: true
+  views: 3
+  breeds: [wild, pied, red_pied, fawn, belted]
+  roost: fold
+  likes: [plants:tuft, plants:tall_grass, plants:clover]
+  biomes: [biomes:forest_steppe]
+  strays_to: [biomes:steppe]
+  strays: 0.1
+  calls: calf
+  alarm: calf
+  health: 10
+  coat: fur
+  carcass: small_carcass
+  tame_food: [resources:fiber, plants:grain]
+  tame_feeds: 8
+  breed_days: 0
+  herd: 8
+  eats: 4
+  grazes: 1
+  drinks: 5
+  starves_days: 10
+  dung: manure
+  dung_days: 1
+  grows_to: [cow, cow, bull]
+  grows_days: 6

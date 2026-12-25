@@ -33,7 +33,8 @@ rule's `who` is `src/server/player.gd`, its bag and skills; the client gets a co
 |---|---|---|---|---|---|
 | `power` (strength) | how much durability one blow takes | durability points | hands 1; tools 1–8 | data | the chip «Strength» with a hint: how many blows on an oak / a stone / the biggest animal (`FactChips.power_hint`) |
 | `swing` (blow) | seconds per swing with no skill | s | 0.14–0.9 | data | the chip «Blow, s» |
-| a tree's `hits` | durability: how much strength must be collected by blows | points | 12–32 (soft 12, oak 24, ceiba 32) | `Trees` | «N blows left» — `Tools.hits_to(hits − collected, blow)` |
+| a tree's `hits` | durability: how much strength must be collected by blows | points | 12–40 (soft 12, oak 24, ceiba 32, mahogany 40) | `Trees` | «N blows left» — `Tools.hits_to(hits − collected, blow)` |
+| a tree's `hardness` | what strength an axe must have to fell it at all | points | 0, mahogany 5 | `Tools.can_fell` | the weakest axe that does |
 | a cell's `hardness` | what strength a pickaxe or axe must have to take it at all (a gate); a shovel too in ground harder than 1 (`Tools.SOFT`: volcanic ash 3), which comes to no hand | points | 1–6 | `Tools.can_dig`, a deposit's `Tools.can_break` | «A sturdier pickaxe is needed», or the weakest tool that takes it (`Tools.lacking`) |
 | a cell's `toughness` | durability: how many times longer a weaker blow takes | points (0 — as `hardness`) | stone 3, copper 4, tin 5, iron 8 | `Tools.swing_time` | the swing time |
 | an animal's `health` | blows of strength 1 | points | small 3–5, big 22–50 | `Wildlife.hurt` | — (the animal runs and falls) |
@@ -76,7 +77,9 @@ spares it likewise. A thing's quality (decision 181, `Quality`) changes its dura
 50)/100)` — 100 gives +50%, 10 — −40%; and the swing's pace: `× (1 + 0.003·(q − 50))`, 100 gives ×1.15. What is gathered: `35 +
 5·strength (up to 30) + (the tool's quality − 50)/5 + quality·share ± 5`; what is made: the average of the
 materials, not above `50 + quality·share` (Crafting, Cooking — 50) and the `quality_cap` of the station and the
-recipe. Wear is on by default (`Rules.tool_wear`; «Testing» switches it off); the durabilities: a stone axe 360
+recipe. A hand practised at the kind of thing (`Mastery`: tools, weapons, clothes, ornaments, furniture) adds 4 a hallmark on top, 20 at the
+fifth: up to 120, a masterpiece, which lasts ×1.7 but swings no faster than a thing of 100. The hallmarks come by the things made (5, 13, 25, 44, 73 of
+the simplest in turn, about a third of that of the hardest), so a master is made by what is made in a playthrough anyway. Wear is on by default (`Rules.tool_wear`; «Testing» switches it off); the durabilities: a stone axe 360
 blows ≈ 30 oaks, a steel one 3600 ≈ 900; repaired by `repair` at a workbench. Sharpened with a whetstone on the way
 (`Whetstone`, decision 235) a tool gets its blows back but for a fifth of them (`sharpen_loss`), ground off for good, so
 with no workbench it lives about five times its own durability, the last sharpenings ever shorter; a workbench gives it the whole back.
@@ -106,7 +109,7 @@ hunger».
 | 1 stone/wood | axe 2, pickaxe 2, sword 2, spear 4, bow 5 | stone, copper ore (durability 3–4), trees 6–16 blows | a wolf 11 blows with a sword, 6 with a spear, 5 with a bow |
 | 3 copper | 3 | tin (hardness 3) | an oak 8 blows |
 | 4 bronze | 4 | iron, gold, silver, platinum (hardness 4) | an oak 6 blows, a wolf 6 |
-| 5 iron | 5 | the same faster (0.36 s a blow, 0.58 on iron ore); volcanic land: basalt, sulphur, ash, pumice; the cold lands: a mammoth's tusks, soapstone, golden root | an oak 5 |
+| 5 iron | 5 | the same faster (0.36 s a blow, 0.58 on iron ore); volcanic land: basalt, sulphur, ash, pumice; the cold lands: a mammoth's tusks, soapstone, golden root; the jungle: mahogany (an iron axe the least) | an oak 5 |
 | 6 steel | 6 | the same faster (0.32; 0.43); obsidian, a tusk in a glacier's ice | an oak 4, a wolf 4, a bear 9 |
 
 Outside the eras: blades of obsidian (a knife 7, a sword 8) are stronger than steel and wear out fifteen times sooner
@@ -114,6 +117,10 @@ Outside the eras: blades of obsidian (a knife 7, a sword 8) are stronger than st
 land gives something special, never what progress needs; `balance_test.gd` `OFF_TIERS`).
 A steel tool or sword with a handle of a mammoth's ivory (the tusk in the place of the plank, the same steel, anvil and
 level) works as the steel one does and serves twice as long, 7200 blows (the user's pick 1А of the same day).
+What the jungle gives (backlog 2х item 3, the user's picks 1А–5А) is comfort, not a step either: hot cocoa warms 20 minutes,
+longer than any tea or dish; rubber boots take 85 % of the slowing of shallow water and a bog off; a swimming vest 75 % of
+what swimming costs; sleep on a feather bed rests 3 times as fast as on the ground, on the canopy bed 3.5 (a bed 2.5), a
+rocking chair 3 (a chair 2.5); the canoe goes 1.05 of the walking pace against the boat's 0.8 and carries half as much.
 
 Each step is noticeably faster than the previous on everything it took, and brings new kinds of cells; the old
 tools are not wholly devalued: a stone axe at the tenth level (3.6 s an oak) is faster than a steel one with no
@@ -168,7 +175,8 @@ and none in one; an oak: the last level cuts the time by ≥ 40 % with any axe, 
 faster than the weakest at the tenth, the best at the tenth — not less than half a second and three blows; each
 cell is dug by the first fitting tool in no more than 4 of its swings, each step of pickaxes is faster on the
 hardest; a big animal (mass ≥ 20) — ≥ 3 blows with the best weapon; the first level of any skill ≤ 5 min of
-work, the last 1–6 h (smithing and building, the end of a longer work, from half an hour), `speed` ≤ 1.5, `might` ≤ 1, a skill other than hunting does not change the blow; a steel
+work, the last 1–6 h (smithing and building, the end of a longer work, from half an hour), `speed` ≤ 1.5, `might` ≤ 1, a skill other than hunting does not change the blow; the first hallmark within 6 of the simplest things of a kind made in turn, the
+last after 20 of the hardest at least and 100 of the simplest at most; a steel
 axe tires, but not faster than 8 s, an oak at the tenth level costs ≤ 65 % of the strength of the zeroth; the
 best weapon kills a player in ≥ 4 blows, fists in ≥ 20; food as a single piece does not feed for a day, the
 best roast > 2× the raw; the rules do what the tables say (chopping, a pickaxe's blow time, a skill's blow); the

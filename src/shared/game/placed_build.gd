@@ -60,6 +60,14 @@ func put_from_bag(who, id: String, slot: int, top: int, view := -1) -> bool:
 	var shape := _shape_of(item.id, turn)
 	var n := size_of(item.id)
 	var rest := rest_of(item.id)
+	if rest == ON_TRUNK:
+		var step: Vector2i = who.facing_step()
+		var ahead: Vector3i = who.feet() + Vector3i(step.x, 0, step.y)
+		var found := _trunk_spot(who, item.id, ahead, top, turn)
+		if found[0] == null:
+			who.nag("put", why_no_trunk(item.id, ahead))
+			return false
+		return _by_hand(who, found[0], _set_down(who, item, slot, found[0], found[1], shape.offsets))
 	var spot: Variant = _spot_in_front(who, top, n, shape.offsets, rest, shape.high)
 	if spot == null:
 		who.nag("put", "[there_is_no_wall_in]" if rest == ON_WALL else "[needs_shallow_water_in]" if rest == IN_WATER \
@@ -103,9 +111,9 @@ func put_at(who, id: String, aim: Vector3i, top: int, view := -1, kept := false,
 	var shape := _shape_of(item.id, turn)
 	var cuts: bool = Items.cuts_wall(item)
 	if spot == null:
-		who.nag("put", Lang.line("[no_room_here]", [Items.title(id)]))
+		who.nag("put", why_no_trunk(item.id, aim) if rest == ON_TRUNK else Lang.line("[no_room_here]", [Items.title(id)]))
 		return false
-	if rest == ON_WALL:
+	if hangs_back(item.id):
 		turn = wall_turn(item.id, spot, turn)
 	var opening: Array[Vector3i] = []
 	if cuts:
@@ -204,7 +212,7 @@ func put_ghost(who, t: Dictionary) -> int:
 	_swap_fences = false
 	if not fits:
 		return 0
-	if rest_of(item.id) == ON_WALL:
+	if hangs_back(item.id):
 		turn = wall_turn(item.id, spot, turn)
 	var opening: Array[Vector3i] = []
 	if cuts:
@@ -276,13 +284,14 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 			cut[c - spot] = had[c - spot]
 	var taken: Array = inv.use_slot(slot, 1)
 	for o: Vector3i in offsets:
-		if world.is_solid(spot.x + o.x, spot.y - 1, spot.z + o.z):
+		# What only takes its cell (a cup on a trunk, a ball) needs no level ground.
+		if not is_soft(item) and world.is_solid(spot.x + o.x, spot.y - 1, spot.z + o.z):
 			_level_ground(spot + o + Vector3i(0, -1, 0))
 		_remove_bush(spot + o)
 	var by: Variant = who.get("id")
 	# A sign taken up with words on it says them again (Inventory.text_of); a thing keeps its maker's name apart (Marks).
 	var e := put(item.id, spot, {"items": taken[3] if taken.size() > 3 else null, "by": by if by is int else 0, "turn": turn,
-		"text": Marks.own(Inventory.text_of(taken)), "mark": Inventory.maker_of(taken), "cut": cut})
+		"text": Marks.own(Inventory.text_of(taken)), "mark": Inventory.maker_of(taken), "quality": Inventory.quality(taken), "cut": cut})
 	if plans != null:
 		# Set into a hole the blueprint was to wall up (one left by an opening taken out),
 		# it takes the ghost blocks' place; where ghost things stood it takes theirs.
@@ -303,8 +312,8 @@ func _set_down(who, item: Dictionary, slot: int, spot: Vector3i, turn: int, offs
 func take_up(who, e: Dictionary) -> bool:
 	# A note hung up is taken down by whoever may build there and by its writer (backlog 2о item 4, user's pick).
 	var writer := is_note(e) and Notes.is_writer(who, e.get("text", ""))
-	# A rope left hanging is taken back by its thrower too (Ropes).
-	writer = writer or is_rope(e) and who.get("id") is int and int(e.get("by", 0)) == who.id and who.id != 0
+	# A rope left hanging is taken back by its thrower too (Ropes), a ball by its owner wherever it rolled (Balls).
+	writer = writer or (is_rope(e) or is_ball(e)) and who.get("id") is int and int(e.get("by", 0)) == who.id and who.id != 0
 	if not writer and not lets(who, e, "build"):
 		return false
 	if is_light(e):
@@ -324,17 +333,22 @@ func take_up(who, e: Dictionary) -> bool:
 		who.nag("take", Lang.line("[1_is_melting_it_cant_be_taken]", [Items.title(e.item)]))
 		return false
 	var inv = who.inventory
-	var full: bool = e.items != null and not e.items.is_empty()
+	# What cooks at a fireplace is not carried off in it: it lies beside, as at a campfire destroyed (decision 279).
+	var cooks: bool = e.items != null and Items.quick(e.item)
+	var full: bool = e.items != null and not cooks and not e.items.is_empty()
 	# A sign keeps its words in the bag (Inventory.text_of): set down again, it says them. A trophy board gives
 	# its fish back apart (below). A rug hung on a wall is a rug again (taken_down_as), its pattern kept.
 	var trophy := trophy_of(e)
 	var back := taken_down_as(e.item)
 	var text: String = "" if is_trophy_board(e) else Marks.join(back, e.get("text", ""), e.get("mark", ""))
-	if (inv.add(back, 1, 0, e.items.to_dict(), Inventory.NORMAL, text) if full else who.give(back, 1, 0, Inventory.NORMAL, text)) < 1:
+	var quality: int = e.get("quality", Inventory.NORMAL)
+	if (inv.add(back, 1, 0, e.items.to_dict(), quality, text) if full else who.give(back, 1, 0, quality, text)) < 1:
 		who.nag("full", "[the_bag_is_full]")
 		return false
 	if full:
 		who.say(Lang.line("[1_with_things]", [Items.title(e.item)]))
+	if cooks:
+		lay_beside(e, e.items.take_all())
 	if e.get("wreath", "") != "":
 		Inventory.give_or_lay(who, e.wreath, 1)
 	if not trophy.is_empty():
@@ -342,6 +356,9 @@ func take_up(who, e: Dictionary) -> bool:
 	for id: String in e.get("top", []) + e.get("stuck", []):
 		if id != "":
 			Inventory.give_or_lay(who, taken_as(id), 1)
+	# What has run into a cup goes along (take_sap).
+	if sap_in(e) > 0 and sap_beside(e.cell, e.turn) != "":
+		Inventory.give_or_lay(who, sap_beside(e.cell, e.turn), sap_in(e))
 	# The books on a bookcase go into the bag with their words (Placed.shelve).
 	var book := Books.written_item()
 	for t: String in e.get("books", []):
@@ -380,7 +397,7 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 	if Vector2(to.x - p.x, to.z - p.z).length() > Tools.PLACE_REACH or absf(to.y - 0.5 - p.y) > Tools.PLACE_REACH:
 		who.nag("put", "[too_far]")
 		return false
-	if rest_of(e.item) == ON_WALL:
+	if hangs_back(e.item):
 		turn = wall_turn(e.item, spot, turn)
 	if not _may_stand(who, e.item, spot, turn):
 		return false
@@ -390,12 +407,12 @@ func move(who, e: Dictionary, corner: Vector3i, turn: int) -> bool:
 	_remove(e)
 	for o: Vector3i in _shape_of(e.item, turn).offsets:
 		var c: Vector3i = spot + o
-		if world.is_solid(c.x, c.y - 1, c.z):
+		if not is_soft(Items.get_item(e.item)) and world.is_solid(c.x, c.y - 1, c.z):
 			_level_ground(c + Vector3i.DOWN)
 		_remove_bush(c)
 	put(e.item, spot, {"items": items, "lit": e.lit, "fuel": e.get("fuel", -1.0), "by": e.get("by"), "turn": turn,
-		"text": e.get("text", ""), "mark": e.get("mark", ""), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
-		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0),
+		"text": e.get("text", ""), "mark": e.get("mark", ""), "quality": e.get("quality", Inventory.NORMAL), "grave": e.get("grave", {}), "top": e.get("top", []), "top_lit": e.get("top_lit", 0),
+		"top_since": e.get("top_since", []), "stuck": e.get("stuck", []), "books": e.get("books", []), "guest": e.get("guest", 0), "water": e.get("water", 0.0), "sap": e.get("sap", 0.0), "honey": e.get("honey", 0.0), "bloom": e.get("bloom", 0.0),
 		"set_day": e.get("set_day", -1)})
 	if plans != null:
 		plans.drop_things_in(_opening_at(e.item, spot, turn))
@@ -548,11 +565,21 @@ func _leave_ghosts(hole: Dictionary) -> void:
 	plans.put_ghosts(ghosts)
 
 
+## Stacks `stacks` (slot arrays) lie on the ground beside thing `e`.
+func lay_beside(e: Dictionary, stacks: Array) -> void:
+	for s: Array in stacks:
+		var spot := stand_by(e)
+		world.add_drop(s[0], spot, Dice.angle(), Inventory.drop_data(s))
+		drops_changed.emit(WorldData.chunk_key(floori(spot.x / CELL), floori(spot.z / CELL)))
+
+
 ## Destroys campfire `e` that has been put out: nothing is left of it (a fireplace is
-## taken up instead, see take_up).
+## taken up instead, see take_up) but what lay in its slots, on the ground beside it.
 func destroy(e: Dictionary) -> bool:
 	if not is_fire(e) or e.lit or is_hearth(e):
 		return false
+	if e.items != null:
+		lay_beside(e, e.items.take_all())
 	_remove(e)
 	return true
 

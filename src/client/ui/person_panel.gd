@@ -12,7 +12,8 @@ extends PanelContainer
 ## skills (Skills, the character's SkillSet), in three columns, each under a section strip; on a wide screen
 ## (`set_wide`) both beside it, the skills in one column, the figure a little smaller (the window's height is
 ## short there): bars of a division per level in a panel of their own, a thin line along
-## the bottom for the way to the next level. The bar shows the skill alone: what the tool
+## the bottom for the way to the next level. Under the skills of making stands a row of the masteries of the kinds of
+## things (Mastery), each a picture and the maker's hallmark. The bar shows the skill alone: what the tool
 ## in hand does is its own power (the item's chips, FactChips), not divisions of the
 ## skill, so the two are never mixed (docs/balance/GAME_BALANCE_DESIGN.md,
 ## «Отображение»); the tooltip tells what the level does to the work (faster, cheaper in
@@ -35,6 +36,7 @@ const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Quality := preload("res://src/shared/game/quality.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
+const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -69,8 +71,19 @@ const SEP := 6
 ## worn add, and of the line of the way to the next level.
 const BAR := 14
 const BAR_BESIDE := 12
+## A mastery's cell: its height, the picture and the hallmark side by side, and one over the other in a narrow column.
+const HAND_CELL := 18
+const HAND_CELL_TALL := 31
 const BAR_FILL := Color("#6b4a2f")
 const NEXT_FILL := Color("#d9b45a")
+
+## A skill's bar or a mastery's cell: does nothing by a tap, tells itself in words to a held finger (ButtonTips shows a
+## hint only over what can forget the press).
+class Bar extends Control:
+	func cancel_tap() -> void:
+		pass
+
+
 var game
 var slot := 40
 ## The slot chosen in the window ("" for none), lit.
@@ -91,6 +104,10 @@ var _side: VBoxContainer
 var _side_scroll: ScrollContainer
 var effects: PersonEffects
 var _grids := {}
+## The groups' parts (a section strip and a well of bars), by group, each shown once a skill stands in it.
+var _parts := {}
+## The masteries of the kinds of things (Mastery), a row of cells under the skills of making (_draw_hand).
+var _hands: HBoxContainer
 var _bars := []
 ## The tool held of each skill's work: role -> the thing's id (named in the tooltip).
 var _tool := {}
@@ -147,20 +164,30 @@ func _ready() -> void:
 		grid.add_theme_constant_override("h_separation", 2)
 		grid.add_theme_constant_override("v_separation", 2)
 		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(grid)
+		var rows := VBoxContainer.new()
+		rows.add_theme_constant_override("separation", 3)
+		rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(rows)
+		rows.add_child(grid)
+		if group[0] == "make":
+			_hands = HBoxContainer.new()
+			_hands.add_theme_constant_override("separation", 2)
+			_hands.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rows.add_child(_hands)
 		_grids[group[0]] = grid
+		_parts[group[0]] = part
 		part.visible = false
-	# The bars in the skills' order (so `_bars[i]` is `Skills.ALL[i]`), each in its group's grid.
+	# The bars and the masteries' cells in the skills' order (so `_bars[i]` is `Skills.ALL[i]`), each in its group.
 	for sk: Dictionary in Skills.ALL:
-		var bar := Control.new()
-		bar.custom_minimum_size = Vector2(0, BAR)
+		var hand := Skills.is_hand(sk)
+		var bar := Bar.new()
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.mouse_filter = Control.MOUSE_FILTER_PASS
-		bar.draw.connect(_draw_bar.bind(bar, sk))
-		var grid: GridContainer = _grids[sk.group]
-		grid.add_child(bar)
-		grid.get_parent().get_parent().visible = true
+		bar.draw.connect((_draw_hand if hand else _draw_bar).bind(bar, sk))
+		(_hands if hand else _grids[sk.group]).add_child(bar)
+		_parts["make" if hand else sk.group].visible = true
 		_bars.append(bar)
+	_hands.visible = _hands.get_child_count() > 0
 	var skills = game.character.skills
 	skills.changed.connect(_on_skills)
 	set_wide(false)
@@ -228,6 +255,30 @@ func _draw_bar(bar: Control, sk: Dictionary) -> void:
 	bar.draw_string(font, Vector2(4, y), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.INK)
 
 
+## Cell `cell` of mastery `sk` (Mastery): the picture of its kind of things beside the hallmark the hand puts on them, an
+## empty one while it has none; along the bottom a line of the way to the next.
+func _draw_hand(cell: Control, sk: Dictionary) -> void:
+	var skills = game.character.skills
+	var level: int = skills.level(sk.id)
+	var r := Rect2(Vector2.ZERO, cell.size)
+	var inner := r.grow(-1)
+	if UiStyle.glass:
+		cell.draw_rect(r.grow(-0.5), UiStyle.edge_ink(), false, 1.0)
+	else:
+		cell.draw_rect(r, UiStyle.EDGE)
+	cell.draw_rect(inner, UiStyle.well_ink())
+	# Side by side, or in a cell higher than wide one over the other.
+	var side := 12.0
+	var next := Vector2(0.0, side + 2.0) if r.size.y > r.size.x else Vector2(side + 4.0, 0.0)
+	var at := ((r.size - next - Vector2(side, side)) * 0.5).floor()
+	cell.draw_texture_rect(ItemIcons.of_item(sk.item), Rect2(at, Vector2(side, side)), false)
+	cell.draw_texture(Hallmarks.icon(level), at + next)
+	if level < sk.levels:
+		var w := roundf(inner.size.x * skills.progress(sk.id))
+		if w > 0.0:
+			cell.draw_rect(Rect2(inner.position.x, inner.end.y - 1.0, w, 1.0), NEXT_FILL)
+
+
 ## The figure's right hand (the benchmark's taps, Benchmark._click), null before it is built.
 func hand_cell() -> Control:
 	return _cells.get("hand1")
@@ -250,7 +301,10 @@ func set_wide(wide: bool) -> void:
 		grid.columns = COLUMNS_BESIDE if wide else COLUMNS_UNDER
 		grid.add_theme_constant_override("v_separation", 1 if wide else 2)
 	for bar: Control in _bars:
-		bar.custom_minimum_size.y = BAR_BESIDE if wide else BAR
+		if bar.get_parent() == _hands:
+			bar.custom_minimum_size.y = HAND_CELL_TALL if wide else HAND_CELL
+		else:
+			bar.custom_minimum_size.y = BAR_BESIDE if wide else BAR
 	# Wide, the column asks for no height of its own (it scrolls in the figure's); tall, it
 	# is as tall as what it holds.
 	_side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if wide else ScrollContainer.SCROLL_MODE_DISABLED
@@ -377,6 +431,9 @@ func _show_skills(inv) -> void:
 		var sk: Dictionary = Skills.ALL[i]
 		var level: int = skills.level(sk.id)
 		var text := Lang.f("[level_of_n2]", [sk.title, level, sk.levels])
+		if Skills.is_hand(sk):
+			# A mastery by the hallmark it gives, «Tools: bronze hallmark», then its level.
+			text = Lang.f("[hallmark_of]", [sk.title, Hallmarks.title(level)]) + "\n" + Lang.f("[level_of]", [level, sk.levels])
 		if level < sk.levels:
 			text += Lang.f("[to_the_next]", [floori(skills.progress(sk.id) * 100.0)])
 		text += SkillEffects.lines(sk, level)

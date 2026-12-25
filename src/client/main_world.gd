@@ -30,6 +30,9 @@ func begin_world() -> void:
 		return
 	world_started = true
 	StartTimes.mark("load")
+	if menu != null:
+		# The time in the menu is not the world's.
+		start_ms = Time.get_ticks_msec()
 	start_world()
 
 
@@ -160,6 +163,7 @@ func start_world() -> void:
 	mirror.send_input()
 	host.flush(net)
 	chunks.prepare(gen)
+	shader_queue = ShaderQueue.of(self)
 	loading_stage = ""
 	_stages_done = _stages_count
 
@@ -236,6 +240,7 @@ func _join_world() -> void:
 	mirror.send_input()
 	peace_view.look()
 	chunks.prepare(gen)
+	shader_queue = ShaderQueue.of(self)
 	loading_stage = ""
 	_stages_done = _stages_count
 
@@ -337,17 +342,11 @@ func _build_menu() -> void:
 	add_child(layer)
 	menu = MainMenu.new(self)
 	layer.add_child(menu)
-	menu.opened.connect(save.flush)
-	menu.opened.connect(map_keeper.flush)
-	menu.closed.connect(save.begin)
-	menu.closed.connect(hud.entered_world)
+	_watch_menu()
 	menu.open()
 	if play_at_once:
 		play_at_once = false
 		menu.play(MainMenu.back_to)
-	elif not MainMenu.asked.is_empty():
-		# A button of the menu's own scene that needed the rest of the game (start.gd).
-		menu.press_asked()
 	elif ServerLink.show_host:
 		# The server was made (or not) by the restart: its window.
 		ServerLink.show_host = false
@@ -359,3 +358,33 @@ func _build_menu() -> void:
 	elif MainMenu.back_to != "":
 		# The loading was cancelled: the page it was asked from.
 		menu.go_back()
+
+
+func _watch_menu() -> void:
+	menu.opened.connect(save.flush)
+	menu.opened.connect(map_keeper.flush)
+	menu.closed.connect(save.begin)
+	menu.closed.connect(hud.entered_world)
+
+
+## The main menu's own scene `start` (start.gd) gives way to this one, made behind it: its menu goes on here as it stands,
+## its page, its loading screen and what was asked for there with it.
+func take_over(start: Node) -> void:
+	behind = null
+	rest = start.rest
+	settings.game = self
+	sound.unlocked = start.sound.unlocked
+	controls.touch = start.controls.touch
+	hud.set_touch(controls.touch)
+	menu.get_parent().reparent(self)
+	_watch_menu()
+	get_tree().current_scene = self
+	_wake(true)
+	menu.go_over(self)
+
+
+## The frame, the input and what the engine tells go to this scene (`on`), or not while the menu's own scene has them.
+func _wake(on: bool) -> void:
+	set_process(on)
+	set_process_input(on)
+	set_process_unhandled_input(on)

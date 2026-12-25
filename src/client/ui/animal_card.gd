@@ -1,17 +1,19 @@
 extends "res://src/client/ui/tap_card.gd"
 ## The card of a tame animal tapped (the yard; plan/design/livestock.md), over the finger (TapCard): in its head
 ## its picture and name, under it its breed, whose it is and whether it stays or follows; for one kept in a yard
-## bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its growth, its wool)
-## and a line on what it wants or in how many days it dies of hunger; then what the player may ask of it
-## (WorldActions.ASKS): stroke it, leave it here or call it, take it into the bag; and, with more of the player's
-## animals about, one button for them all: the whistle (ActionsTame.whistle). It is drawn anew as the animal is
-## told otherwise (RemoteWildlife.tended), and closes by itself after SHOW_TIME seconds, by its buttons, by the next
+## bars of its food, its water and what it is busy with (its next egg, the eggs it sits on, its growth, its wool, the
+## young one it carries) and a line on what it wants or in how many days it dies of hunger; then what the player may
+## ask of it (WorldActions.ASKS): stroke it, leave it here or call it, take it into the bag; and, with more of the
+## player's animals about, one button for them all: the whistle (ActionsTame.whistle). It is drawn anew as the animal
+## is told otherwise (RemoteWildlife.tended), and closes by itself after SHOW_TIME seconds, by its buttons, by the next
 ## tap on the world, or when the animal is gone.
 
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
+const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 
 ## Seconds the card shows.
 const SHOW_TIME := 10.0
@@ -61,8 +63,17 @@ func _fill() -> void:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	card = AskCard.new(picture_of(a), Lang.t(spec.title), " · ".join(facts(a, game.land.mine(a.owner))))
 	add_child(card)
+	var words: Array[Label] = []
 	for b: Array in bars(a):
-		card.box.add_child(UiStyle.inset(_bar(b)))
+		var line := _bar(b)
+		card.box.add_child(UiStyle.inset(line))
+		words.append(line.get_child(1))
+	# The words of the bars are one column, as wide as the longest: the bars begin on one line.
+	var wide := float(WORD)
+	for l in words:
+		wide = maxf(wide, l.get_minimum_size().x)
+	for l in words:
+		l.custom_minimum_size.x = wide
 	var word := wanting(a) if game.land.mine(a.owner) else ""
 	if word != "":
 		var l := UiStyle.label(word, UiStyle.DANGER if a.dies >= 0 else UiStyle.ACCENT)
@@ -86,12 +97,20 @@ func _fill() -> void:
 		card.box.add_child(all)
 
 
-## The picture of animal `a`: its breed's, as it is carried in the bag (its species' `trapped` item); "" none.
+## The picture of animal `a`: its breed's, as it is carried in the bag (its species' `trapped` item), or, never carried
+## so, as it stands there, its wool grown as it is.
 static func picture_of(a) -> Variant:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	if not Items.has(spec.trapped):
-		return ""
+		return _drawn(spec, a.tint, a.wool, 0)
 	return ItemIcons.of_breed(spec.trapped, AiRules.breed_of(spec, a.tint))
+
+
+## The portrait of species `spec` in look `tint`, its wool in look `wool`, from the side (`view` 0) or the front (1: small
+## enough for a bar's row); null without a picture.
+static func _drawn(spec: Dictionary, tint: int, wool := 0, view := 1) -> Texture2D:
+	var img := CreaturePictures.portrait(spec, tint, wool, view)
+	return UiAtlas.add(img, "card:%s:%d:%d:%d" % [spec.id, tint, wool, view]) if img != null else null
 
 
 ## What is said under the name of animal `a`: its breed, whose it is when not the player's (`mine`), whether it
@@ -111,20 +130,33 @@ static func facts(a, mine: bool) -> Array:
 ## The bars of animal `a`: [picture, word, tenths, colour] each, none for one that needs no keeping.
 static func bars(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var grows := AiRules.grown(spec)
 	var out := []
 	if a.food >= 0:
 		out.append([ItemIcons.picture("food"), "[satiety]", a.food, UiStyle.ACCENT])
 	if a.water >= 0:
 		out.append([ItemIcons.picture("water"), "[water]", a.water, UiStyle.COLD])
-	if a.broods >= 0:
+	if a.on_eggs():
 		out.append([_icon(spec.lays), "[sits_on_eggs]", a.broods, UiStyle.INK])
-	elif a.gives >= 0 and spec.wool != "":
-		out.append([_icon(spec.wool), Items.title(spec.wool), a.gives, UiStyle.INK])
+	elif a.gives >= 0 and grows != "":
+		out.append([_icon(grows), Items.title(grows), a.gives, UiStyle.INK])
 	elif a.gives >= 0 and not spec.grows_to.is_empty():
-		out.append([_icon(AiRules.SPECIES[spec.grows_to[0]].trapped), "[grows_up]", a.gives, UiStyle.INK])
+		out.append([_grown(spec, a.tint), "[grows_up]", a.gives, UiStyle.INK])
 	elif a.gives >= 0:
 		out.append([_icon(spec.lays), "[next_egg]", a.gives, UiStyle.INK])
+	if a.broods >= 0 and not a.on_eggs():
+		var young: Dictionary = AiRules.SPECIES.get(spec.young, {})
+		if not young.is_empty():
+			out.append([_drawn(young, a.tint), "[carries_young]", a.broods, UiStyle.INK])
 	return out
+
+
+## The picture of what a young one of species `spec`, of look `tint`, grows up into.
+static func _grown(spec: Dictionary, tint: int) -> Texture2D:
+	var of: Dictionary = AiRules.SPECIES.get(spec.grows_to[0], {})
+	if of.is_empty():
+		return null
+	return _icon(of.trapped) if Items.has(of.trapped) else _drawn(of, tint)
 
 
 static func _icon(id: String) -> Texture2D:
@@ -168,7 +200,7 @@ func whistled(a) -> String:
 	var wait := false
 	var me: Vector3 = game.player.position
 	for o in game.wildlife.animals:
-		if o.owner == a.owner and not o.gone and o.broods < 0 and Vector2(o.pos.x - me.x, o.pos.z - me.z).length() \
+		if o.owner == a.owner and not o.gone and not o.on_eggs() and Vector2(o.pos.x - me.x, o.pos.z - me.z).length() \
 				<= AiRules.SPECIES[o.kind].whistle_reach * WorldData.CELL:
 			hear += 1
 			wait = wait or o.waits

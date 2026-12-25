@@ -106,7 +106,7 @@ a recipe of cooking or with a beast's carcass, `AiRules.CARCASSES`). A skill dec
 better by the skill's `quality` at the last level (`SkillSet.quality_most`, 30 by default), what is made is no
 better than the ceiling `Quality.skill_cap` (50 without a skill, for Crafting and Cooking up to 100). A reserve
 of blows of a skilled hand (negative wear) stays at the things of old saves, new ones do not get it. The sum
-of levels gives the reserve of territory cells (`Territory.skilled`, `docs/systems/territory.md`). It is stored
+of levels (`SkillSet.total`, the masteries below not counted) gives the reserve of territory cells (`Territory.skilled`, `docs/systems/territory.md`). It is stored
 as the part `skills` of the player's save; the server sends the client `Protocol.SKILLS` no more often than
 `PlayerLink.SKILLS_EVERY` and at once on a new level, the copy on the client (`SkillSet.take`) says `leveled`.
 The tab «Character» of the inventory window (`person_panel.gd`) draws a strip per skill: a division per level (only the skill: a
@@ -120,17 +120,28 @@ Chopping: a new level» with the level and the speedup (`Hud.notice`). The first
 server at login do not raise a level. The test setting «Skill growth» (×1, ×2, ×20, ×200, `Settings.skill_rate`)
 multiplies all points (`SkillSet.rate`).
 
+**Masteries** (backlog 2х item 9; the rules are in `src/shared/game/mastery.gd`, [workshop.md](../crafting/workshop.md)). Five more
+records of `skills`, of the group `hand` (`Skills.HAND`, `is_hand`): tools, weapons, clothes, ornaments, furniture. They have points
+and levels as the skills of the works have, so they are kept, sent and told with them and need nothing of their own on the
+wire or in the save; but their points are things made, not seconds (`first` 5, `growth` 1.55: 5, 13, 25, 44 and 73 of the simplest
+things in turn), their five levels are the hallmarks, and they do one thing, `quality`: 20 at the last level. They make no work faster, never fade, add no land
+and open no recipes. A save from before them starts with none: what was made then was not counted. On the tab
+«Character» they are a row of cells under the skills' bars (`PersonPanel._hands`, `_draw_hand`): the kind's picture, a strip to the next hallmark
+and the hallmark's coin, its name and what it gives in the hint (`SkillEffects`), by a held finger too (`PersonPanel.Bar.cancel_tap`: the hints
+show over what can be let go of, `ButtonTips`). A new hallmark is told as a new level is (`level_up.gd`), with its
+coin and by how much new things are better; the knowledge book has a card for each after the skills', and the article «Hallmarks and masterpieces».
+
 **Levels open recipes, skills fade** (decision 202). A recipe's `level` (and `skill`, else crafting or cooking by its
 `process`) is the level of that skill it opens at; the levels spread over all ten (the user's picks 2026-12-16).
 Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars (gold from six panned grains too), the copper gold pan, 3 the copper tools, 4 platinum and the bellows,
-5 the crucible, bronze and its tools, 6 the bloomery and the iron bloom, 7 iron, its tools, iron skates and the anvil, 8 rings (the pearl ring too), the crystal pendant, the gold and
-silver blocks, the iron bed and chair, the compass, 9 steel and its tools, with an ivory handle too, 10 the goblets, the circlet, the platinum block and the
+5 the crucible, bronze and its tools, 6 the bloomery and the iron bloom, 7 iron, its tools, iron skates and the anvil, 8 rings (the pearl ring too), the crystal and amethyst pendants, the gold and
+silver blocks, the iron bed and chair, the compass, 9 steel and its tools, with an ivory handle too, the topaz bracelet and the emerald ring, 10 the goblets, the circlet, the ruby diadem, the platinum block and the
 safe. Crafting: 1 the loom, the straw target and dummy, the pumpkin lantern (autumn), the wind chime of shells, the insect net, the carved hare and the figurine shelf, the gold pan (carved or of planks), leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 floating lanterns (summer), the sulphur torch, the copper wind chime, the kite, the cellar bin, the kiln and the potter's wheel, their pottery and bricks, the forge, the straw hat, the insect frame, bone skates, the carved duck, the soapstone lamp, 3
-the insect case, dyes, the carved horse, the fireplace, the tarred cloak, the pearl necklace, the ice lantern and swan, 4 the lantern, the sulphur lantern, glow lamps, the obsidian knife, sword and mirror, the ivory flute, the arch of tusks, the laid table, the carved figure, 5 the
-large canvas, the gusli, the carved fox, the ivory seal, the ice deer and the soapstone stove, 6 the copper ring, the carved deer and the ivory owl, 7 the boat, the carved bear, the ivory mammoth and the ice one, 8 the composite bow and the bone glue for it, 9 the brick stove, 10 the bell.
+the insect case, dyes, the carved horse, the fireplace, the tarred cloak, the pearl necklace, the ice lantern and swan, 4 the lantern, the sulphur lantern, glow lamps, the obsidian knife, sword and mirror, the ivory flute, the arch of tusks, the laid table, the carved figure, the rubber boots, the ball, the feather bed, 5 the
+large canvas, the gusli, the carved fox, the ivory seal, the ice deer, the soapstone stove and the swimming vest, 6 the copper ring, the carved deer, the ivory owl and the rocking chair, 7 the boat, the canoe, the canopy bed, the carved bear, the ivory mammoth and the ice one, 8 the composite bow and the bone glue for it, the tall clock, 9 the brick stove, 10 the bell.
 Herbalism: 0 the bandage, 1 the poultice and the dried herbs, 2 the four teas, 3 rosehip tea and the tea of golden root, 4 puffball powder, 6
-nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 0 jerky, 1 salting, drying (seaweed too), brining, honey from combs, baked pumpkin, roasted seeds, boiled crayfish, berries in ice, 2 stews and chowders, flatbread, pastila, sunflower oil, 3 the smokehouse and smoking, the marinade and crayfish soup, 4 beer wort,
-apple juice, pickled mushrooms, 5 jams and mead wort, 6 honey gingerbread. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows. Gathering: 1 the door wreath and
+nettle salve, 8 the herbal blend, 10 the healing balm. Cooking: 0 jerky, 1 salting, drying (seaweed too), brining, honey from combs, baked pumpkin, roasted seeds, boiled crayfish, berries in ice, 2 stews and chowders, flatbread, pastila, sunflower oil, 3 the smokehouse and smoking, the marinade and crayfish soup, hot cocoa, 4 beer wort,
+apple juice, pickled mushrooms, 5 jams, mead wort and chocolate, 6 honey gingerbread. Building: 1 boardwalk, big doors, the big hatch, 2 paving, roof tiles, the frame hive, 3 windows. Gathering: 1 the door wreath and
 the spruce wreath (winter), 2 the spruce garland (winter).
 Gathering: 0 the bouquet and the wreath of wild flowers, 1 the wicker bag, bracelet, door wreath, the vase with a bouquet, 2 the grass cape and
 bast shoes, 3 the vase and flower frame.

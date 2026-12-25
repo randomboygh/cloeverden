@@ -7,6 +7,7 @@ extends RefCounted
 ## held. `game` is the Main node.
 
 const Mat := preload("res://src/shared/content/materials.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -61,6 +62,9 @@ func hand_word(hand: int, pos: Vector2) -> Array:
 
 func _word(pos: Vector2) -> Array:
 	var c = game.controls
+	var tended: Variant = c.tended_at(pos)
+	if tended != null:
+		return [c.TENDED[c.by_hand(tended)], true, AiRules.SPECIES[tended.kind].title]
 	if c.shot_at(pos) != null:
 		return ["[shoot]", true, ""]
 	var target: Dictionary = game.gathering.target_at(pos)
@@ -105,7 +109,7 @@ func cell_word_anywhere(hand: int, cell: Vector3i) -> Array:
 	return out
 
 
-## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a drink or a
+## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a fish struck, a drink or a
 ## vessel filled from the water there, a tree chopped or its branches broken off, grass cut, digging; [its word,
 ## whether it can be done], with why not when not.
 func _cell_word(cell: Vector3i) -> Array:
@@ -120,6 +124,8 @@ func _cell_word(cell: Vector3i) -> Array:
 		return ["[reel_in]" if game.character.line_cast() else "[cast]", true]
 	if Tools.cuts_ice(t):
 		return ["[cut_ice]", true]
+	if Tools.spears_fish(t):
+		return ["[hit]", true]
 	var water: Vector3 = actions.water_tapped(who, cell)
 	if water.is_finite():
 		var fills: bool = not actions.vessel_to_fill(who, actions.fresh_water(water)).is_empty()
@@ -133,7 +139,7 @@ func _cell_word(cell: Vector3i) -> Array:
 	if not _anywhere and actions.too_far(who, near, t.reach):
 		return ["[too_far_n3]", false]
 	if tree != null and t.tool == "axe":
-		return ["[chop_n2]", true]
+		return ["[too_hard_n2]", false] if actions.too_hard(near, int(t.power)) else ["[chop_n2]", true]
 	if tree != null and t.tool == "hand":
 		return ["[break_off_branches]", true]
 	if m == Mat.LOG and tree != null:

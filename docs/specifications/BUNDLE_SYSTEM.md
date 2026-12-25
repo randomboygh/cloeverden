@@ -190,7 +190,9 @@ The item `chips` does not exist, it is here as an example.
   the phrase `[group.<word>]` (core's, or the mod's own, as `[tool.<class>]`); the kinds may be mixed, the one the bag
   holds most of is taken first (`Crafting.take`); the recipe is known once some item of the group has been in the bag;
   in the content graph the group is the node `group/<word>`, reached by any of its items (as `tool/<class>`); a
-  recipe with no item of its group loaded is not possible (`Crafting.possible`). `needs` may then be left out. The
+  recipe with no item of its group loaded is not possible (`Crafting.possible`). `needs` may then be left out. Made at a
+  station that works by itself, a recipe with both names the group in `main` when that is what is laid in (the fish of a
+  roasted one, not its branch); the validator warns of a `main` that is no group of its `any`. The
   recipes of each kind that were before are the group's recipe's `was`, so a queued job and a known recipe of an
   old save carry on.
 - An alternative station is the station's own field `serves`: an improved workbench with `serves: [workbench]`
@@ -228,7 +230,7 @@ not by names:
 | Flag | What it means | Now on |
 |---|---|---|
 | `storage: 16` | stores things; such a thing is not a station | a chest, a big chest, cupboards, a barrel |
-| `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 273) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin |
+| `alone: 6` (with `storage`) | a station that works by itself, as a barrel does: what a recipe at it is made of (the first of its `needs`, or the group its `main` names; what else it takes with it) is laid into its slots and turns there into what the recipe makes in game time, with nobody by it: a full slot in `alone` times the recipe's `time`, a little one sooner (a fire only while it burns, faster with bellows); what is made waits there to be taken (`StationLoads`, `Workshop.leave`; decisions of 2026-12-19 and 273). With `alone` of 3 or less it is quick (`Items.quick`, decision 279): done while one waits by it, its time told in seconds, and what lies on a quick `fire` is seen at it (`CookingModel`) | a kiln, a forge, a bloomery, a drying rack, a smokehouse, a compost bin; quick: a campfire, a fireplace |
 | `fire: true` | burns, is put out, is lit with fuel (`fuel_max`, `fuel_start`), burns | a campfire, a fireplace (a hearth — with no burn) |
 | `repairs: true` | tools are repaired at it | a workbench |
 | `serves: [stations]` | replaces these stations (references to items): their recipes are made at it too, and repaired if repaired at them | a fireplace (a campfire) |
@@ -251,7 +253,8 @@ An item's `tool` is an open class (the field type `word`). The engine knows the 
 world: `axe` chops trees and bushes and digs wooden cells, `pickaxe` — stone and ore by hardness, `shovel` —
 soil and digs bushes out, `sword` — knocks berries down and cuts tall grass, `scythe` — mows in an arc, `rod` —
 fishes (decision 154). Ranged weapons (a spear, a sling, a bow) are items with `range` and `ammo`, they hit
-animals ([systems/wildlife.md](../systems/wildlife.md)). An unknown class (`knife`, `hammer`, `saw`, `needle`)
+animals ([systems/wildlife.md](../systems/wildlife.md)). `shears` and a `knife` shear a tame animal,
+an item that `milks` (the empty bucket) milks one ([systems/wildlife/yard.md](../systems/wildlife/yard.md)). An unknown class (`knife`, `shears`, `hammer`, `saw`, `needle`)
 works in the world as hands (`Tools.of` gives hands, `Tools.WORLD_KINDS` — the nine known) and does not wear
 there, and in recipes and at stations (`place_tool`) it is a requirement. A new action in the world is code
 together with its mechanics; the class is already ready for it. The class's name in the hint «A tool is needed:

@@ -26,6 +26,9 @@ var extra := {}
 var map_side := 0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
 const WALK_LEAD := 20
+## How long a shot waits for the fish of a run (`comes`), in frames, and how near the player they count, in world units.
+const COME_FRAMES := 5400
+const COME_NEAR := 9.0
 
 
 func _initialize() -> void:
@@ -296,6 +299,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			while not fig.step():
 				pass
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
+	if shot.has("comes") and not keys_only:
+		await _come(int(shot.comes))
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
@@ -649,6 +654,23 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 				main.host.player.vitals.health = 0.0
 			# The death window kept off a clip without the interface (the world's own dimming stays).
 			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
+
+
+## Waits undrawn till `n` of those a rare phenomenon brings up the rivers (the shot's `phenomenon`, its `runs`) are by the
+## player, COME_FRAMES at the longest.
+func _come(n: int) -> void:
+	var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
+	RenderingServer.render_loop_enabled = false
+	for i in COME_FRAMES:
+		var here := 0
+		for a in main.wildlife.animals:
+			if runs.has(a.kind) and Vector2(a.pos.x, a.pos.z).distance_to(Vector2(main.player.position.x, main.player.position.z)) < COME_NEAR:
+				here += 1
+		if here >= n:
+			break
+		main.view.wake()
+		await process_frame
+	RenderingServer.render_loop_enabled = true
 
 
 func _aim_pan(shot: Dictionary, i: int) -> void:
