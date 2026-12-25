@@ -42,11 +42,16 @@ func _where() -> Vector3:
 
 ## Says `text` under the clock at once.
 func say(text: String) -> void:
-	game.hud.toast(text)
 	var key := text
 	if text.begins_with(Lang.LINE):
 		var parts: Variant = JSON.parse_string(text.substr(Lang.LINE.length()))
 		key = str(parts[0]) if parts is Array and not parts.is_empty() else ""
+	if game.get("controls") != null:
+		# A full bag is the locked button's own affair: it says where it takes it, or why it stops.
+		var lock = game.controls.get("work_lock")
+		if lock != null and lock.speaks_for(key):
+			return
+	game.hud.toast(text)
 	if FELT.has(key):
 		Vibration.play(game, FELT[key])
 	# A tool broken in the hand is heard too.

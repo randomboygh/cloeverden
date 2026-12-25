@@ -41,7 +41,7 @@ uniform float share = 1.0;
 // 1 for flames (Effects.torch_flame): the cut takes a flame whole or not at all by its foot, the particle's own point,
 // so a candle's flame on a table indoors, reaching up into the level the cut over the player's head thins, keeps
 // its middle (the cut's dither tore texels out of it). In the view in layers it stays where the light it burns on does
-// (layer_keeps): in the player's room, whatever is thinned out round it.
+// (layer_keeps_light): in the player's room, whatever is thinned out round it.
 uniform float foot_cut = 0.0;
 // World units over the feet of a figure or a beast this is (the breath at a mouth, the midges round a head): it is drawn
 // as far up the picture as theirs, which is as tall at any tilt of the camera, while the cut, the roofs and the fog take
@@ -58,7 +58,7 @@ void vertex() {
 	VERTEX.xz -= lean * (VERTEX.y - MODEL_MATRIX[3].y);
 	world_pos = VERTEX;
 	foot = MODEL_MATRIX[3].xyz;
-	if (foot_cut > 0.5 && layer_view.x > 0.5 && layer_keeps(foot, true)) {
+	if (foot_cut > 0.5 && layer_view.x > 0.5 && layer_keeps_light(foot)) {
 		// Under the line the layers start at, where nothing is thinned out.
 		foot.y = (layer_view.z + layer_line - 0.5) * CELL;
 	}

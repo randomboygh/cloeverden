@@ -4,7 +4,7 @@
 // samplers (MAX_SAMPLERS in tools/lint.py): include it after common.gdshaderinc.
 
 // Warmth around fires, one texel per world unit: r = heat 0..1, g = height of the
-// fire's unit / 64, b = the same heat of a fire burning under a roof (roof_fire,
+// fire's unit / 64, b = the same heat of a fire burning under a roof (fire_warmth,
 // Effects.heat_map).
 global uniform sampler2D heat_map : filter_nearest;
 // One texel per column like the roof map: r = the column's biome (an index of Biomes,
@@ -27,63 +27,88 @@ vec4 heat_texel(vec2 xz) {
 
 // biome_map of the column `col` (whole cells x, z).
 vec4 land_of(vec2 col) {
-	return texelFetch(biome_map, ivec2(mod(col, wrap_size / CELL)), 0);
+	return texelFetch(biome_map, ivec2(col) & ivec2(wrap_size / CELL) - 1, 0);
 }
 
-// Warmth of the nearest fire at p: 0 far away, up to 1 next to it.
-float heat_at(vec3 p) {
-	vec4 h = heat_texel(p.xz);
-	return h.r * step(abs(p.y - h.g * 64.0 - 0.5), 2.5);
+// Warmth of the nearest fire, 0 far away, up to 1 next to it, at a height `above` the fire's unit where heat_map holds `h`.
+float heat_of(vec4 h, float above) {
+	return h.r * step(abs(above - 0.5), 2.5);
 }
 
-// 1 in the warm circle around a fire where snow melts and rain dries, with a
+// 1 where a fire's warmth `heat` melts snow and dries rain: a circle around it with a
 // dithered rim (`jitter` is a per-texel random number).
+float warm_rim(float heat, float jitter) {
+	return step(0.45 + (jitter - 0.5) * 0.2, heat);
+}
+
+// 1 in the warm circle around a fire at p (warm_rim).
 float warm_spot(vec3 p, float jitter) {
-	return step(0.45 + (jitter - 0.5) * 0.2, heat_at(p));
-}
-
-// How warm the roof over a fire burning under it is at p (heat_map's b, Effects.heat_map),
-// 0..1: from 1 over the fire down to 0 a cell further out than the circle of warm_spot on
-// the ground (heat 0.45, and half a unit further is 1/6 less). 0 at the fire's own room
-// (under its unit + 1) and over 6 units above it.
-float roof_fire(vec3 p) {
 	vec4 h = heat_texel(p.xz);
-	float above = p.y - h.g * 64.0;
-	return above < 1.0 || above > 6.0 ? 0.0 : clamp((h.b - (0.45 - 1.0 / 6.0)) / (1.0 - (0.45 - 1.0 / 6.0)), 0.0, 1.0);
+	return warm_rim(heat_of(h, p.y - h.g * 64.0), jitter);
 }
 
-// Where the warmth of a fire under a roof comes through it (roof_fire): small bare spots,
+// Where the warmth of a fire under a roof comes through it (heat_map's b, Effects.heat_map): small bare spots,
 // one to two and a half cells across, with ragged edges, as the spots the wind sweeps bare; more of them
 // nearer the fire. One may lie in each square of ROOF_SPOT_GRID units, at a place of its own
-// in it, if its middle is warm (roof_fire there) and its die says so. Measured as the picture
+// in it, if its middle is warm and its die says so. Measured as the picture
 // shows the face (normal n) in the view the camera rests at nearest (rest_view), so a spot on
 // a roof's slope is as round as on a flat top, not drawn twice as tall.
 const float ROOF_SPOT_GRID = 1.5;
-bool roof_thaw(vec3 p, vec3 n) {
-	vec2 g = floor(p.xz / ROOF_SPOT_GRID);
-	vec2 up = rest_view.xy;
-	vec2 across = vec2(-up.y, up.x);
-	// How far up the picture a step over the face goes: up the view, and up the face's rise.
-	vec2 along = up + rest_view.z * (-n.xz / max(n.y, 0.3));
-	// The shape: a wobble of the edge over about a cell, and a ragged texel or two.
-	float wob = noise_at(p.xz / 1.3 + vec2(0.31, 0.77)) - 0.5;
-	float jit = hash12(floor(p.xz * TEXELS) + 47.0) - 0.5;
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 k = g + vec2(float(i), float(j));
-			vec2 mid = (k + 0.2 + 0.6 * vec2(hash12(k + 223.0), hash12(k + 227.0))) * ROOF_SPOT_GRID;
-			float warmth = roof_fire(vec3(mid.x, p.y, mid.y));
-			if (warmth <= 0.0 || hash12(k + 211.0) > 0.3 + 0.5 * warmth) {
-				continue;
+
+// How a fire warms the point p (texel `wt` of the ground) of a face with normal n: x is 1 in its warm circle (warm_rim),
+// y tells of a roof (`on_roof`) over a fire: 0 no fire burns under it here, 1 one does, 2 and its warmth has thawed this
+// texel.
+vec2 fire_warmth(vec3 p, vec3 n, vec2 wt, bool on_roof) {
+	float warm = 0.0;
+	// The point itself (-1), then the middle of the spot of each square round it.
+	for (int k = -1; k < 9; k++) {
+		vec2 mid = p.xz;
+		// Random numbers of a square: where its spot is (xy), whether it is there (z) and how wide; one of the texel.
+		vec4 dice = vec4(0.0);
+		float jit = 0.0;
+		if (k >= 0) {
+			vec2 q = floor(p.xz / ROOF_SPOT_GRID) + vec2(float(k % 3), float(k / 3)) - 1.0;
+			for (int i = 0; i < 5; i++) {
+				float r = hash12(i == 0 ? floor(p.xz * TEXELS) + 47.0 : q + (i < 3 ? 219.0 + 4.0 * float(i) : (i == 3 ? 211.0 : 229.0)));
+				jit = i == 0 ? r - 0.5 : jit;
+				dice = vec4(dice.yzw, r);
 			}
-			float r = (0.2 + 0.15 * hash12(k + 229.0)) * (0.75 + 0.25 * warmth) + 0.25;
+			mid = (q + 0.2 + 0.6 * dice.xy) * ROOF_SPOT_GRID;
+		}
+		vec4 h = heat_texel(mid);
+		float above = p.y - h.g * 64.0;
+		if (k < 0) {
+			float heat = heat_of(h, above);
+			if (heat > 0.0) {
+				warm = warm_rim(heat, hash12(wt + 41.0));
+			}
+			if (!on_roof) {
+				return vec2(warm, 0.0);
+			}
+		}
+		// How warm the roof over a fire burning under it is there: from 1 over the fire down to 0 a cell further out than
+		// the circle of warm_rim on the ground (heat 0.45, and half a unit further is 1/6 less). 0 at the fire's own room
+		// (under its unit + 1) and over 6 units above it.
+		float warmth = above < 1.0 || above > 6.0 ? 0.0 : clamp((h.b - (0.45 - 1.0 / 6.0)) / (1.0 - (0.45 - 1.0 / 6.0)), 0.0, 1.0);
+		if (k < 0) {
+			if (warmth <= 0.0) {
+				return vec2(warm, 0.0);
+			}
+		} else if (warmth > 0.0 && dice.z <= 0.3 + 0.5 * warmth) {
+			vec2 up = rest_view.xy;
+			// How far up the picture a step over the face goes: up the view, and up the face's rise.
+			n = normalize(n);
+			vec2 along = up + rest_view.z * (-n.xz / max(n.y, 0.3));
+			// The shape: a wobble of the edge over about a cell, and a ragged texel or two.
+			float wob = noise_at(p.xz / 1.3 + vec2(0.31, 0.77)) - 0.5;
+			float r = (0.2 + 0.15 * dice.w) * (0.75 + 0.25 * warmth) + 0.25;
 			vec2 d = p.xz - mid;
-			if (length(vec2(dot(d, across), dot(d, along))) + wob * 0.25 + jit * 0.1 < r) {
-				return true;
+			if (length(vec2(dot(d, vec2(-up.y, up.x)), dot(d, along))) + wob * 0.25 + jit * 0.1 < r) {
+				return vec2(warm, 2.0);
 			}
 		}
 	}
-	return false;
+	return vec2(warm, 1.0);
 }
 
 // The factor biome tints multiply material `mat` by at `xz` (white sand by a tropical
@@ -181,9 +206,10 @@ bool chipped(vec3 p) {
 float print_washed(float b, vec2 t, float age) {
 	float far = (b * 255.0 - PRINT_WASH) / PRINT_WASH_STEP;
 	vec2 xz = t / TEXELS;
-	float now = surf_sea.x + surf_offset(xz);
+	vec2 place = surf_place(xz, game_time);
+	float now = surf_sea.x + place.x;
 	float made = now - age / surf_period();
-	float base = surf_base(xz, game_time);
+	float base = place.y;
 	float keep = 1.0;
 	// A print lives at most 60 s, ten waves of the calm sea's: none older is looked at.
 	for (int k = 0; k < 14; k++) {

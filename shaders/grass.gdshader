@@ -34,6 +34,8 @@ global uniform float shrooms;
 global uniform float autumn_shrooms;
 // How far the plants of the rare phenomena that run have come, 0..1 (Calendar.bloom, sky.gd): the steppe in bloom.
 global uniform float phenomenon_bloom;
+// The way over the ground (x east, y south) the heads of the plants that turn after the sun face (Sky.heads_way).
+global uniform vec2 sun_heads;
 
 // The plants in a row of the plants' texture (PixelTextures.PLANT_ROW).
 const int PLANT_ROW = 256;
@@ -103,6 +105,10 @@ varying float clouds;
 varying vec3 lamp_gain;
 // Someone this close (world units) folds a shy plant (Plants `looks`).
 const float SHY_REACH = 0.9;
+// How many ways round a plant whose head turns after the sun is drawn (Plants.SUN_VIEWS), and how far apart in time the
+// plants of a field turn, as a share of the time from one way to the next.
+const float SUN_VIEWS = 16.0;
+const float SUN_APART = 0.9;
 
 // Gusts run over the plants in waves along the wind (wind_wave): crests GUST_LENGTH world
 // units apart, GUST_SPEED units a second; under a crest the tips lean downwind by
@@ -352,6 +358,13 @@ void vertex() {
 			if ((looks.r > 0.5 && near) || (looks.g > 0.5 && night_glow > 0.2 + 0.6 * custom.z)) {
 				plant_column += floor(looks.b * 255.0 + 0.5);
 			}
+			if (looks.r > 0.1 && looks.r < 0.4) {
+				// A head that turns after the sun (a sunflower): the way it is drawn that faces there as seen from here,
+				// each plant a little sooner or later than the next. A plant drawn mirrored shows the other side's.
+				float way = atan(dot(sun_heads, vec2(-view_up.y, view_up.x)), -dot(sun_heads, view_up));
+				float view = floor(way / TAU * SUN_VIEWS + 0.5 + (custom.z - 0.5) * SUN_APART);
+				plant_column += mod(flip ? -view : view, SUN_VIEWS) * floor(looks.b * 255.0 + 0.5);
+			}
 			if (looks.a > 0.75 || (looks.a > 0.03 && looks.a < 0.375)) {
 				// It comes up only after rain (or in autumn's wave: alpha 0.25; or with a rare phenomenon: 16 of 255),
 				// each column a little later than the next, and grows in four steps (the same sum as Clock.shroom_size;
@@ -440,7 +453,7 @@ void fragment() {
 		discard;
 	}
 	float patch = ground_patch(root.xz, 0.0);
-	bool bare = bare_ground(root.xz) > 0.5;
+	bool bare = bare_at(root.xz, patch);
 	vec3 col;
 	if (kind == GRASS || kind == LOW || kind == TALL) {
 		// No tufts on bare spots, except that a tall meadow grows over them. The

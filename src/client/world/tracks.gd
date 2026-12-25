@@ -93,6 +93,12 @@ const SHORT := 112
 const SHORT_LIFE := 2.5
 ## Patches of chips kept at most; the oldest goes first.
 const CHIPS_MOST := 48
+## The lines of skates (skate): drawn every SCRATCH_STEP world units; a push's stride, how far out to its side a pushing
+## blade's line ends, and how far to each side coasting blades run.
+const SCRATCH_STEP := 0.12
+const SKATE_STRIDE := 1.2
+const SKATE_SPREAD := 0.35
+const SKATE_GAP := 0.12
 ## A print in sand the surf runs up: b of its texels WASH and WASH_STEP more for each cell
 ## it lies up from the waterline (PRINT_WASH, PRINT_WASH_STEP in ground.gdshaderinc), so the
 ## shader can tell which waves ran over it; at most WASH_MOST (not a rim's: those are snow's).
@@ -306,6 +312,25 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	(_living_snow if snowy else _living).append([clock + life, stamp, texels])
 	_dirty = true
 	_fresh = true
+
+
+## Someone on skates (Player.skating) went over the ice from world point `a` to `b`, SCRATCH_STEP or more: the blades leave
+## lines instead of prints: `pushing`, one foot a stride, its line running out from under the body to its side
+## (SKATE_SPREAD); coasting, both blades side by side. `gait` is theirs, kept from call to call: [how far they went in
+## the stride now, whether the left foot pushes].
+func skate(a: Vector3, b: Vector3, pushing: bool, gait: Array) -> void:
+	if not pushing:
+		for side: float in [-1.0, 1.0]:
+			scratch(a, b, side * SKATE_GAP, side * SKATE_GAP)
+		return
+	var from: float = gait[0]
+	gait[0] = from + Vector2(b.x - a.x, b.z - a.z).length()
+	if gait[0] >= SKATE_STRIDE:
+		from = 0.0
+		gait[0] = 0.0
+		gait[1] = not gait[1]
+	var out := SKATE_SPREAD / SKATE_STRIDE * (-1.0 if gait[1] else 1.0)
+	scratch(a, b, out * from, out * float(gait[0]))
 
 
 ## A skate's blade drew a line on the ice from world point `a` to `b`, `off_a` and `off_b`
