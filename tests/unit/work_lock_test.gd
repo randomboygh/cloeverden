@@ -3,11 +3,12 @@ extends "res://tests/unit/test_case.gd"
 ## a vein level by level with the nearest first, what is laid bare as it is dug, the way out of the pit it leaves; the walk
 ## between two works (TapWalk) over a stump, up a winding way out of a pit and to the brink of one, between two trunks,
 ## through a door that opens by itself, round a house, along a way known already; and the chest a full bag is carried to.
-## In the game itself: save_test, _work_lock.
+## Which work the button is at, and the button pulled down. In the game itself: save_test, _work_lock.
 
 const WorkSearch := preload("res://src/client/input/work_search.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const WorkLock := preload("res://src/client/input/work_lock.gd")
+const TouchButton := preload("res://src/client/input/touch_button.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
 const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const CELL := WorldData.CELL
@@ -25,6 +26,7 @@ class LockGame:
 	var settings := Likes.new()
 	var controls := Hands.new()
 	var hud := Words.new()
+	var actions := Does.new()
 
 
 class Walker:
@@ -54,7 +56,32 @@ class Likes:
 
 
 class Hands:
-	var tap_walk: TapWalk = null
+	var tap_walk = null
+	var last_works: Array[Dictionary] = []
+	var in_hand := "tools:stone_shovel"
+
+	func held() -> String:
+		return in_hand
+
+	func tool_record() -> Dictionary:
+		return Tools.of(in_hand)
+
+
+## A body that walks by itself, or does not (a horse, a boat).
+class Walks:
+	var can := true
+
+	func can_walk() -> bool:
+		return can
+
+
+## What the action button would do now.
+class Does:
+	var kind := ""
+	var territory = null
+
+	func front_kind(_who) -> String:
+		return kind
 
 
 class Words:
@@ -88,6 +115,8 @@ func run() -> void:
 	_test_chest()
 	_test_late_fall()
 	_test_begun_in_a_jump()
+	_test_at_work()
+	_test_pulled()
 
 
 ## A flat piece of stone, its top level under the feet of TOP.
@@ -451,3 +480,54 @@ func _test_begun_in_a_jump() -> void:
 		lock._begin_vein(Vector3i(22, TOP - 1, 20))
 		_check(lock._top == TOP, "begun %.1f cells over the ground, back to the ground (%d)" % [up, lock._top])
 	g.player.free()
+
+
+## The work the lock goes on with: what the thing in the hand struck a moment ago, not what another did, else what of the
+## land is before the body; none with a bow drawn or a rod out, whatever was felled before.
+func _test_at_work() -> void:
+	var g := _stone()
+	var walks := Walks.new()
+	g.controls.tap_walk = walks
+	var lock := WorkLock.new(g)
+	_check(lock.at_work().is_empty(), "nothing before the body, nothing done: no work")
+	g.actions.kind = "dig"
+	_check(lock.at_work().get("kind", "") == lock.HOLD, "the ground before a shovel: dug on where the body stands")
+	var felled := {"at": Vector3(22.5, TOP + 0.5, 20.5) * CELL, "stuff": Mat.LOG, "by": "tools:stone_axe", "ms": Time.get_ticks_msec()}
+	g.controls.last_works = [felled] as Array[Dictionary]
+	_check(lock.at_work().get("kind", "") == lock.HOLD, "a tree felled by the axe is not the shovel's work")
+	g.controls.in_hand = "tools:stone_axe"
+	g.actions.kind = ""
+	_check(lock.at_work() == {"kind": lock.TREES, "cell": Vector3i(22, TOP, 20)}, "with the axe still in the hand it is: %s" % [lock.at_work()])
+	walks.can = false
+	_check(lock.at_work().is_empty(), "but not on a horse")
+	walks.can = true
+	for kind: String in ["shoot", "hit", "fish", "drink", "take", "board"]:
+		g.actions.kind = kind
+		_check(lock.at_work().is_empty(), "«%s» is no work to go on with" % kind)
+	g.player.free()
+
+
+## The button pulled down (TouchButton): only one that may be, by a finger going down and not aside; told once a press, at
+## once when it was pulled before it was known that it may.
+func _test_pulled() -> void:
+	var b := TouchButton.new()
+	var told := [0]
+	b.pulled.connect(func() -> void: told[0] += 1)
+	b._press_at(Vector2(20.0, 20.0))
+	b._set_held(1)
+	b._pull_to(Vector2(21.0, 20.0 + b.PULL * 1.5))
+	_check(told[0] == 0 and b.pull == 0.0, "a button that may not be pulled stays as it is")
+	b.pulls = true
+	_check(told[0] == 1, "pulled already as it is known that it may, it tells so then")
+	b._pull_to(Vector2(20.0, 20.0 + b.PULL * 2.0))
+	_check(told[0] == 1, "once a press")
+	b._set_held(b.NONE)
+	b._press_at(Vector2(20.0, 20.0))
+	b._set_held(1)
+	b._pull_to(Vector2(20.0 + b.PULL, 20.0 + b.PULL * 1.2))
+	_check(told[0] == 1 and b.pull < 0.3, "a finger gone aside does not pull it (%.2f)" % b.pull)
+	b._pull_to(Vector2(20.0, 20.0 + b.PULL * 0.5))
+	_check(is_equal_approx(b.pull, 0.5), "half the way down: %.2f" % b.pull)
+	b._pull_to(Vector2(20.0, 20.0 + b.PULL))
+	_check(told[0] == 2, "and all of it")
+	b.free()
