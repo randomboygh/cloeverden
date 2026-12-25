@@ -71,6 +71,16 @@ const MARKS := {
 	"host/settings/posts_at_first": ["new", "2026-12-23"],
 	"host/settings/post_per_levels": ["new", "2026-12-23"],
 	"settings/game/work_lock": ["new", "2026-12-25"],
+	"settings/game/all_of_these": ["new", "2026-12-25"],
+	"settings/game/quarry_by_levels": ["new", "2026-12-25"],
+	"settings/game/plants_and_mowing": ["new", "2026-12-25"],
+	"settings/game/seed_by_the_stump": ["new", "2026-12-25"],
+	"settings/game/fishing_and_panning": ["new", "2026-12-25"],
+	"settings/game/sharpen_by_itself": ["new", "2026-12-25"],
+	"settings/game/torch_in_the_dark": ["new", "2026-12-25"],
+	"settings/game/bandage_by_itself": ["new", "2026-12-25"],
+	"settings/game/follow_a_player": ["new", "2026-12-25"],
+	"person/follow": ["new", "2026-12-25"],
 	"figure/slots": ["new", "2026-12-25"],
 }
 
