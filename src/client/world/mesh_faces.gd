@@ -75,6 +75,9 @@ const EDGE_E := 6
 const FOLIAGE_VOXEL := 1
 ## A voxel of a model that shines by itself (VoxelModel.glowing: its EMISSION in world.gdshader); only with NO_TILE.
 const GLOW_VOXEL := 16
+## A glowing voxel that glints like a gem now and then (VoxelModel.glints): the bits of both, as no voxel that glows is
+## tinted by the season; only with NO_TILE.
+const GLINT_VOXEL := GLOW_VOXEL | FOLIAGE_VOXEL
 ## A voxel of glass (VoxelModel.glass): world.gdshader leaves out most of its texels in a fixed
 ## pattern of the screen and the whole of it from the sun's shadow; only with NO_TILE.
 const GLASS_VOXEL := 32
@@ -312,8 +315,13 @@ static func _blend(corners: PackedColorArray, pts: Array) -> Array:
 ## round one has the curve's own normals at its points, so the light runs smoothly
 ## around it. It stands EPS inside the solid side, so where it meets the ground below
 ## on the line the ground is in front and the pixels on the line are the ground's.
+## `foot`: the corner shape of the wall it stands on, where one goes on below (-1: none);
+## of another shape, its own foot goes along that curve (_joined_wall).
 static func _diag_wall(buf: MeshBuffers, base: Vector3, k: int, outward: bool, color: Color, packed: Vector2,
-		shape := 0) -> void:
+		shape := 0, foot := -1) -> void:
+	if foot >= 0 and foot != shape:
+		_joined_wall(buf, base, k, outward, color, packed, shape, foot)
+		return
 	var o := Vector2(CORNER_DIRS[k])
 	var curve := corner_curve(k, shape)
 	var inside := o * (-EPS if outward else EPS)
@@ -341,6 +349,45 @@ static func _diag_wall(buf: MeshBuffers, base: Vector3, k: int, outward: bool, c
 			ns.reverse()
 		buf.tri_n([vs[0], vs[1], vs[2]], [ns[0], ns[1], ns[2]], [uvs[0], uvs[1], uvs[2]], color, packed)
 		buf.tri_n([vs[0], vs[2], vs[3]], [ns[0], ns[2], ns[3]], [uvs[0], uvs[2], uvs[3]], color, packed)
+
+
+## The wall of _diag_wall on one of another corner shape: its top goes along the curve of `shape`, its foot along that of
+## `foot`. Each along its own, they left a slit up to a pixel wide where the lower one reaches out farther (round sand
+## under soft clay), and what lies behind the ground showed through it. A straight line stays one piece, as it is in the
+## wall it meets there: both have the same points.
+static func _joined_wall(buf: MeshBuffers, base: Vector3, k: int, outward: bool, color: Color, packed: Vector2,
+		shape: int, foot: int) -> void:
+	var o := Vector2(CORNER_DIRS[k])
+	var inside := o * (-EPS if outward else EPS)
+	var facing := 1.0 if outward else -1.0
+	var tops := corner_curve(k, shape)
+	var feet := corner_curve(k, foot)
+	var half := CURVE_STEPS / 2
+	for j in CURVE_STEPS:
+		# Each end of a straight line goes with its half of the curve.
+		var t0 := tops[j if shape != 0 else int(j >= half)] + inside
+		var t1 := tops[j + 1 if shape != 0 else int(j + 1 >= half)] + inside
+		var f0 := feet[j if foot != 0 else int(j > half)] + inside
+		var f1 := feet[j + 1 if foot != 0 else int(j + 1 > half)] + inside
+		# A triangle on a piece of the foot, and one hanging from a piece of the top.
+		for hung in 2:
+			var line: Array = [t1, t0, f1] if hung else [f0, f1, t0]
+			if line[0] == line[1]:
+				continue
+			var vs := []
+			var ns := []
+			var uvs := []
+			for i in 3:
+				var q: Vector2 = line[i]
+				var h := 1.0 if (hung == 1) == (i < 2) else 0.0
+				vs.append(base + Vector3(q.x, h, q.y))
+				ns.append(_curve_normal(q, o, shape if h > 0.0 else foot) * facing)
+				uvs.append(Vector2(q.x, 1.0 - h))
+			if (vs[1] - vs[0]).cross(vs[2] - vs[0]).dot(Vector3(o.x, 0.0, o.y) * facing) > 0.0:
+				vs.reverse()
+				ns.reverse()
+				uvs.reverse()
+			buf.tri_n(vs, ns, uvs, color, packed)
 
 
 ## Normal of the curve of a corner toward `o` with corner shape `shape` at point `q`,
@@ -405,10 +452,11 @@ static func _side_tiles(c: PackedByteArray, cov: PackedByteArray, i: int, dy: in
 	var b := c[i - dy]
 	var w := c[i - s]
 	var e := c[i + s]
-	var tn := a if a != m and cov[a] and not cov[c[i + dy + f]] else NO_MATERIAL
-	var ts := b if b != m and cov[b] and not cov[c[i - dy + f]] else NO_MATERIAL
-	var tw := w if w != m and cov[w] and not cov[c[i - s + f]] else NO_MATERIAL
-	var te := e if e != m and cov[e] and not cov[c[i + s + f]] else NO_MATERIAL
+	var most := Mat.TILED
+	var tn := a if a != m and a < most and cov[a] and not cov[c[i + dy + f]] else NO_MATERIAL
+	var ts := b if b != m and b < most and cov[b] and not cov[c[i - dy + f]] else NO_MATERIAL
+	var tw := w if w != m and w < most and cov[w] and not cov[c[i - s + f]] else NO_MATERIAL
+	var te := e if e != m and e < most and cov[e] and not cov[c[i + s + f]] else NO_MATERIAL
 	return tn | ts << 6 | tw << 12 | te << 18
 
 

@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_spawn.gd"
+extends "res://src/shared/game/wildlife_hulls.gd"
 ## Wildlife, the runs: the creatures a rare phenomenon brings up the rivers (its record's `runs`, Phenomena; the salmon
 ## going to spawn). While it runs, shoals of them come into the river near each of the people from where no one looks,
 ## swim against its current (Currents), leap out of the water now and then, gather under a rapid or a fall and leap up it,
@@ -431,8 +431,9 @@ func _bring_shoal(record: Dictionary, kinds: Array, q: Array, n: int) -> void:
 		for attempt in 6:
 			var off: Vector2 = up * rng.randf_range(-8.0, 8.0) + side * rng.randf_range(-6.0, 6.0)
 			var at: Vector2 = ((q[0] as Vector2) + off) * CELL
+			# The shoal is out of sight, but wide: none of it comes on a screen's edge.
 			if world.chunk_at(floori(at.x / CELL), floori(at.y / CELL)) == null or water_room(at.x, at.y) < CELL \
-					or water_top(at.x, at.y) == -INF:
+					or water_top(at.x, at.y) == -INF or _on_screen(Vector3(at.x, 0.0, at.y), RUN_MARGIN * 0.5):
 				continue
 			var kind: String = kinds[rng.randi() % kinds.size()]
 			var a := _add(kind, Vector3(at.x, _floor(AiRules.SPECIES[kind], at.x, at.y), at.y))
@@ -558,7 +559,7 @@ func _spring(a: Animal, way: Vector2, rise: float) -> void:
 				break
 	var to := a.pos + Vector3(way.x, 0.0, way.y) * far
 	var top := water_top(to.x, to.z)
-	if top == -INF or water_room(to.x, to.z) < CELL * 0.8:
+	if top == -INF or water_room(to.x, to.z) < CELL * 0.8 or _over_hull(a, way * far, LEAP_TIME + LEAP_CLIMB_TIME * rise):
 		return
 	a.leap_back = rise > LEAP_MOST or rise > 0.0 and rng.randf() > (FALL_LUCK if rise > 0.75 else RAPID_LUCK)
 	a.leap_from = a.pos

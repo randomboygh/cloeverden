@@ -522,6 +522,11 @@ func _build_and_farm(shot: Dictionary) -> void:
 				break
 			await process_frame
 		var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+		# In winter nothing is sown nor grows on open beds: sown and ripened in the autumn before it, the crops stand
+		# through it above the snow, as in the game.
+		var season: int = sa.clock.season
+		if season == sa.WINTER:
+			sa.clock.season = season - 1
 		var most := 0.0
 		for patch: Array in shot.ripe_beds:
 			var item: Dictionary = Items.get_item(patch[4])
@@ -539,8 +544,17 @@ func _build_and_farm(shot: Dictionary) -> void:
 				if sa.can_sow(item, cell):
 					sa.sow(who, item, cell)
 				sa.wet(cell, sa.clock.now() + 100.0)
+		# The grass's fibre that the tilling left on the beds picked up, as a player walking over them does.
+		for key: Vector2i in main.world.drops.keys():
+			var lying: Array = main.world.drops[key]
+			for i in range(lying.size() - 1, -1, -1):
+				var on := Vector3i((lying[i][1] / CELL + Vector3.UP * 0.1).floor()) + Vector3i.DOWN
+				if main.world.field_at(on) != null:
+					main.world.take_drop(key, i)
+			sa.drops_changed.emit(key)
 		for i in 4:
 			sa.grow_fields(most * 0.5, 0.0)
+		sa.clock.season = season
 		# A tended garden: the weeds that came up while the crops grew pulled (ActionsFarm.weed, without the swing).
 		for key: Vector2i in main.world.fields:
 			for cell: Vector3i in main.world.fields[key]:
@@ -909,6 +923,10 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# The window settles its height a frame after it opens (see InventoryWindow.refresh).
 		for i in 3:
 			await process_frame
+	if shot.get("searched", false):
+		# The bag shut after `bag_search`: the storages found glow on (StoreSeek), here as long as the picture takes.
+		main.hud.toggle_bag()
+		main.hud.chest_marks.seek.hold(Time.get_ticks_msec() + 600000)
 	if shot.get("pins", false):
 		# The pins over the chests (ChestMarks): there once the player has stood by one a while, or with the bag open.
 		var pins = main.hud.chest_marks

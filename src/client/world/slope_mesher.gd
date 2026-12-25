@@ -23,18 +23,27 @@ static func patch(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: 
 	return WorldData.make_patch(h, far)
 
 
-## True when the top of padded ground cell `i` lies at the shore of water on its level
-## (also the bank of water a level lower that its slope goes on down into; SlopeMesher.level_bed_material asks it).
-static func shore_top(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int) -> bool:
+## True when the sloping top of padded ground cell `i` goes down into water: on its own level (`down` 0), or on
+## the one under it (`down` a level's stride), where the slope goes on down into the cell below. Such water is
+## open above (a crown's leaves over it leave it open) and lies in a column that a low corner meets, and nothing
+## else is open there: no dry ground, no lower side of a river's step, but at a corner with the water beside it
+## too. What is open at the high corners lies behind the crest: a bank between two pools goes down into each.
+## Ground level with water a level lower is its shore: a bank falling a level a column on the diagonal has a
+## strip of it a column wide, all under the water; taken for something else open, it left the bank bare and
+## the water's edge in teeth (the user 2026-12-23). WorldData.water_over holds a body to the same rule.
+static func shore_top(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, down: int, dy: int,
+		dz: int) -> bool:
 	var wet := false
-	var deep := sh[i - dy] & 15 != 0 and c[i - dy] != AIR and c[i - dy] != WATER
-	for o: int in [1, -1, dz, -dz, dz + 1, dz - 1, 1 - dz, -1 - dz]:
-		var n := c[i + o]
-		if n == WATER:
-			wet = wet or c[i + o + dy] == AIR
-		elif n == AIR and deep and c[i + o - dy] == WATER:
-			wet = true
-		elif n == AIR or n == LEAVES:
+	for a in WorldData.LOW_AROUND:
+		var j := i + a.x + a.y * dz
+		if sh[i] & a.z == 0 or cov[c[j]]:
+			continue
+		if down != 0 and c[j] == WATER:
+			return false
+		var n := j - down
+		if c[n] == WATER:
+			wet = wet or c[n + dy] == AIR or c[n + dy] == LEAVES
+		elif not cov[c[n]] and (a.x == 0 or a.y == 0 or c[i - down + a.x] != WATER and c[i - down + a.y * dz] != WATER):
 			return false
 	return wet
 
@@ -318,7 +327,7 @@ static func level_bed_material(c: PackedByteArray, i: int, dy: int, dz: int, p: 
 ## in the bed's material, not the bank's. -1 where that top has none: only an outer
 ## corner (three corners low) beside water has one. Told from the corners' heights, not
 ## the whole patch: many cells lie under cut corners.
-static func level_bed_under(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int) -> int:
+static func level_bed_under(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> int:
 	var t := i + dy
 	var low := sh[t] & 15
 	if low != 7 and low != 11 and low != 13 and low != 14 \
@@ -326,7 +335,7 @@ static func level_bed_under(c: PackedByteArray, sh: PackedByteArray, i: int, dy:
 		return -1
 	var h := _corner_heights(sh, t, dy)
 	var code := WorldData.diag_corner(h)
-	if code < 0 or code >= 4 or not (c[t + dy] == WATER or shore_top(c, sh, t, dy, dz)):
+	if code < 0 or code >= 4 or not (c[t + dy] == WATER or shore_top(c, sh, cov, t, 0, dy, dz)):
 		return -1
 	return _bed_beside(c, t, dy, dz, code, h[(code + 2) & 3])
 
@@ -508,7 +517,7 @@ static func deep_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: P
 
 
 ## Side `d` of padded cell `i` up to the surface whose heights on a grid of `steps`
-## are `hs` (cut at 0 and 1), a piece per step of the grid along it; none where the
+## are `hs` (cut at 0 and 1), a piece or more per step of the grid along it; none where the
 ## column beside has a surface meeting this one at both ends of the side, halves next
 ## to cut corners left out.
 static func _patch_side(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, off: int,
@@ -532,21 +541,32 @@ static func _patch_side(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 	for s in count:
 		if cuts & (1 << ks[0 if 2 * s < count else 1]):
 			continue
-		var a := c0.lerp(c1, float(s) / count)
-		var b := c0.lerp(c1, float(s + 1) / count)
-		var ha := clampf(_grid_at(hs, steps, a), 0.0, 1.0)
-		var hb := clampf(_grid_at(hs, steps, b), 0.0, 1.0)
-		if ha < 0.001 and hb < 0.001:
-			continue
-		var vs := [base + Vector3(a.x, 0.0, a.y), base + Vector3(b.x, 0.0, b.y)]
-		var uvs := [face_uv(d, Vector3(a.x, 0.0, a.y)), face_uv(d, Vector3(b.x, 0.0, b.y))]
-		if hb >= 0.001:
-			vs.append(base + Vector3(b.x, hb, b.y))
-			uvs.append(face_uv(d, Vector3(b.x, hb, b.y)))
-		if ha >= 0.001:
-			vs.append(base + Vector3(a.x, ha, a.y))
-			uvs.append(face_uv(d, Vector3(a.x, ha, a.y)))
-		_wound(buf, vs, face.normal, uvs, white, packed)
+		var from := c0.lerp(c1, float(s) / count)
+		var to := c0.lerp(c1, float(s + 1) / count)
+		var h0 := _grid_at(hs, steps, from)
+		var h1 := _grid_at(hs, steps, to)
+		# Where the surface leaves the cell amid the piece the side bends with it, or a sliver beside it stayed open.
+		var bends := PackedFloat32Array([0.0, 1.0])
+		for level: float in [0.0, 1.0]:
+			if (h0 - level) * (h1 - level) < 0.0:
+				bends.append((level - h0) / (h1 - h0))
+		bends.sort()
+		for j in bends.size() - 1:
+			var a := from.lerp(to, bends[j])
+			var b := from.lerp(to, bends[j + 1])
+			var ha := clampf(lerpf(h0, h1, bends[j]), 0.0, 1.0)
+			var hb := clampf(lerpf(h0, h1, bends[j + 1]), 0.0, 1.0)
+			if ha < 0.001 and hb < 0.001:
+				continue
+			var vs := [base + Vector3(a.x, 0.0, a.y), base + Vector3(b.x, 0.0, b.y)]
+			var uvs := [face_uv(d, Vector3(a.x, 0.0, a.y)), face_uv(d, Vector3(b.x, 0.0, b.y))]
+			if hb >= 0.001:
+				vs.append(base + Vector3(b.x, hb, b.y))
+				uvs.append(face_uv(d, Vector3(b.x, hb, b.y)))
+			if ha >= 0.001:
+				vs.append(base + Vector3(a.x, ha, a.y))
+				uvs.append(face_uv(d, Vector3(a.x, ha, a.y)))
+			_wound(buf, vs, face.normal, uvs, white, packed)
 
 
 ## The grid height at a point of the cell's edge (on a grid point).

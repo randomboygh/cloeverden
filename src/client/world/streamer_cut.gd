@@ -468,6 +468,23 @@ func seen_through() -> Callable:
 	return Callable()
 
 
+## Whether a thing set down on cell `c` is drawn, or most of it: not above the cut of the view, nor thinned out by the
+## view in layers. That leaves whole what stands in the player's own room, no floor between it and the line the layers
+## start at, unless it is in front of them (layer_keeps in layers.gdshaderinc).
+func shows_thing(c: Vector3i) -> bool:
+	if c.y > top_level():
+		return false
+	var thin := seen_through()
+	if not thin.is_valid() or not thin.call(c):
+		return true
+	if CaveLayers.front_of(c, layer_base) > 0:
+		return false
+	for y in range(c.y - 1, layer_base.y + game.settings.layer_line() - 1, -1):
+		if world.is_solid(c.x, y, c.z):
+			return false
+	return true
+
+
 ## True when a drawn solid cell stands between world point `at` and the eye (a roof
 ## over a fire, the wall in front of it), with the cut of the view and the layers as
 ## they are drawn; not the leaves of a crown when not `leaves`. The cell `at` is in is not counted. Top-down view only.

@@ -87,6 +87,8 @@ async function open(name, options, init, tapDpr, url = URL) {
     await page.touchscreen.tap(x, y);
   };
   const menu = await waitFor('main menu shown', 'the main menu');
+  // The shaders built behind the menu, those a loading would else build.
+  let early = 0;
   if (menu && tapDpr) {
     // The easter egg: ten taps on the sparrow of the name blow it up and bring out the
     // «Тестирование» buttons (the flask is tapped in the game below).
@@ -104,6 +106,12 @@ async function open(name, options, init, tapDpr, url = URL) {
   } else if (menu) {
     // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
     await waitFor('the rest of the game is here', 'the rest of the game behind the menu');
+    // Then what every world needs is made there: the materials and their shaders (world_ahead.gd), 73 s on a usual
+    // runner (2026-12-25).
+    const made = await waitFor('Behind the menu: ', 'what every world needs, behind the menu', 300);
+    const [built, asked] = ((made || '').match(/(\d+) of (\d+) programs/) || []).slice(1).map(Number);
+    if (!(built >= 20 && built === asked)) errors.push(`${name}: the shaders built behind the menu: ${made}`);
+    early = built;
     await page.keyboard.press('Enter');
     if (await waitFor('menu page single', 'the page «Одиночная игра»')) await page.keyboard.press('Enter');
   }
@@ -128,9 +136,9 @@ async function open(name, options, init, tapDpr, url = URL) {
     const settled = Date.now() + 120000;
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
-    // The shaders were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
-    const ahead = await page.evaluate(() => window.cloeverden_ahead && { ...window.cloeverden_ahead, left: window.cloeverden_ahead.left(), begin: undefined, loop: undefined });
-    if (!ahead || ahead.asked < 20 || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world: ${JSON.stringify(ahead)}`);
+    // The others were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
+    const ahead = await page.evaluate(() => window.cloeverden_ahead && { ...window.cloeverden_ahead, left: window.cloeverden_ahead.left(), begin: undefined, behind: undefined, loop: undefined });
+    if (!ahead || ahead.asked < (early ? 5 : 20) || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world, ${early} there before: ${JSON.stringify(ahead)}`);
   }
   // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
   // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a
@@ -280,17 +288,18 @@ if (runs('phone')) {
   if (!inside(d0.menu)) errors.push(`phone: the menu button is outside the visible screen: ${d0.menu}`);
 
   if (d0.stick.length === 4) {
-    // Push the joystick to the right for a second.
+    // Push the joystick to the right till the player has walked for two frames at least (0.2 in each): drawn in software a
+    // frame takes seconds, and a push of a second may last one.
     const cdp = await context.newCDPSession(page);
     const cx = (d0.stick[0] + d0.stick[2] / 2) / dpr;
     const cy = (d0.stick[1] + d0.stick[3] / 2) / dpr;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + 40, y: cy }] });
-    await page.waitForTimeout(1000);
+    let d1 = d0;
+    const walked = () => d1.player[0] - d0.player[0] > 0.3;
+    for (let i = 0; i < 8 && !walked(); i++) d1 = await debug(page, log);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    const d1 = await debug(page, log);
-    // Few frames are drawn in software, so a short step shows the joystick works.
-    if (!(d1.player[0] - d0.player[0] > 0.2)) errors.push(`phone: joystick did not move the player: ${d0.player} -> ${d1.player}`);
+    if (!walked()) errors.push(`phone: joystick did not move the player: ${d0.player} -> ${d1.player}`);
 
     // Hold the joystick with one finger and jump with another: the second finger
     // must reach the jump button.

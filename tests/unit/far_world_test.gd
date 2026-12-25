@@ -37,7 +37,7 @@ const SIGN := "Mira's yard"
 const WORLD: Array[String] = [Protocol.PROPS, Protocol.PROP, Protocol.PROP_GONE, Protocol.PROP_LIT, Protocol.PROP_OPENED,
 	Protocol.PROP_FUEL, Protocol.PROP_WATER, Protocol.PROP_MELT, Protocol.CHEST, Protocol.BALL, Protocol.PLANS, Protocol.PLAN_CELLS,
 	Protocol.GHOST_THING, Protocol.GHOST_THING_GONE, Protocol.VESSELS, Protocol.VESSEL, Protocol.VESSEL_GONE,
-	Protocol.VESSEL_CARGO, Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.FIRES, Protocol.ICE_HOLES,
+	Protocol.VESSEL_CARGO, Protocol.ANIMAL, Protocol.ANIMAL_GONE, Protocol.SNAP, Protocol.TRAIL, Protocol.FIRES, Protocol.ICE_HOLES,
 	Protocol.CHUNK, Protocol.FORGET, Protocol.CLAIMS, Protocol.SQUARES, Protocol.SEEN]
 
 
@@ -47,6 +47,7 @@ func run() -> void:
 	_test_own()
 	_test_near()
 	_test_back()
+	_test_trails()
 	_test_boats()
 	_test_land()
 	_test_rejoin()
@@ -230,6 +231,8 @@ class Client extends RefCounted:
 			return v.x >= BASE or square and v.x * Territory.SQUARE >= BASE
 		if v is Vector3:
 			return v.x / WorldData.CELL >= BASE
+		if v is PackedVector3Array:
+			return Array(v).any(_past_base)
 		if v is Dictionary:
 			return v.keys().any(_past_base) or v.values().any(_past_base)
 		if v is Array:
@@ -562,6 +565,45 @@ func _test_back() -> void:
 		"the table taken away meanwhile is gone, a chest stands in its place: %s" % [c.of(Protocol.PROP_GONE)])
 	_check(things == ["core:campfire", "tools:big_chest", "tools:chest", "tools:sign", "tools:torch"] and again == ["tools:sign"],
 		"only what changed meanwhile and the lights are told again, only what looks otherwise is drawn anew: %s, %s" % [things, again])
+
+
+## Over a socket the trail of a beast goes with the beast: a hunter is told it near the base, whole again on the way back
+## and on a new connection, and nothing of it far off.
+func _test_trails() -> void:
+	var b := _base()
+	var s: Session = b.s
+	var c := Client.new(s, HERE, 1)
+	c.who.skills.gain("hunt", 1e6)
+	c.settle()
+	var hunt := func() -> void:
+		for i in 40:
+			s.ways.step()
+			c.link._trails_sent = -1.0
+			c.flush()
+	hunt.call()
+	_check(c.of(Protocol.TRAIL).is_empty() and s.ways._ways.is_empty(), "far from the base the trails there are not told, nor kept")
+	c.walk(NEAR)
+	hunt.call()
+	var way = s.ways.of(b.e.deer)
+	var deer = c.wildlife.by_id(b.e.deer.id)
+	_check(way != null and c.of(Protocol.TRAIL).size() == 1 and deer.way != null and deer.way.points == way.points.slice(-deer.way.points.size())
+		and deer.way.points.size() > 10, "near it a hunter is told the way the deer came by")
+	c.walk(HERE)
+	c.told.clear()
+	s.wildlife.stepped.emit(b.e.deer, b.e.deer.pos + Vector3(0.0, 0.0, 2.0), Vector2.DOWN, true, 1.0)
+	hunt.call()
+	_check(c.told.is_empty() or c.of(Protocol.TRAIL).is_empty() and c.placed_at_base().is_empty(), "walked off, nothing of where it goes on")
+	c.walk(NEAR)
+	hunt.call()
+	deer = c.wildlife.by_id(b.e.deer.id)
+	_check(c.of(Protocol.TRAIL).size() == 1 and deer.way.points == way.points.slice(-deer.way.points.size())
+		and deer.way.points[-1].z == b.e.deer.pos.z + 2.0, "back again, all of it, with where it went meanwhile")
+	c.link.rejoin()
+	c.forget()
+	c.settle()
+	hunt.call()
+	deer = c.wildlife.by_id(b.e.deer.id)
+	_check(deer.way != null and deer.way.end() == way.end(), "and so on a new connection")
 
 
 ## A boat belongs to whoever rowed it last: theirs and their team's are on the map wherever they go, a stranger's only

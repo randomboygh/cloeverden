@@ -14,6 +14,9 @@ const Looks := preload("res://src/shared/content/looks.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -96,7 +99,9 @@ func _initialize() -> void:
 	ModCache.dir = "user://test_saves/mod_cache"
 	WorldStore.erase_dir(ModCache.dir)
 	PlayerKey.path = "user://test_player.key"
-	DirAccess.remove_absolute(PlayerKey.path)
+	ServerList.path = "user://test_servers.cfg"
+	for file: String in [PlayerKey.path, PlayerCode.path(), ServerList.path]:
+		DirAccess.remove_absolute(file)
 	_run()
 
 
@@ -120,7 +125,7 @@ func _bot(name: String, device: CryptoKey = null, password := PASSWORD, port := 
 	sockets.append(s)
 	var b := Bot.new(s, name)
 	b.device = device if device != null else Seal.make_key()
-	b.key = Server.KEPT + Seal.name_of(Seal.public_of(b.device))
+	b.key = Server.KEPT + CharacterCode.name_of(CharacterCode.public_of(CharacterCode.key_of(CharacterCode.of_device(b.device))))
 	s.open("ws://127.0.0.1:%d" % port)
 	b.reply = s.hello(b.device, name, password, "", looks, old)
 	return b
@@ -244,12 +249,12 @@ func _run_hello() -> void:
 	_check(await _until(func() -> bool: return anya.reply.done), "the hello is answered over the socket")
 	w = anya.reply.value if anya.reply.value is Dictionary else {}
 	_check(w.get("ok") == true and w.get("id") == 1 and w.get("name") == "Аня" and not w.has("key") and net.accounts.has(anya.key),
-		"the welcome names the player, known by their device's key: %s" % [w.keys()])
+		"the welcome names the player, known by the code of their character: %s" % [w.keys()])
 	_check(w.get("seed") == 5 and w.get("settings") is Dictionary and w.get("mods") is Array and not w.mods.is_empty()
 		and w.get("materials") == Array(Mat.IDS) and w.get("spawn") is Vector3 and w.get("at") == w.get("spawn"),
 		"and tells the world: its seed, settings, bundles, materials and the spawn")
-	_check(w.get("map") == net.map_name(anya.key) and WorldStore.is_number(w.map) and w.map != net.map_name("another")
-		and not str(w).contains(server.saves.world_id()), "and what to keep its map under: this player's name for it, not the world's number")
+	_check(w.get("map") == net.map_name(Seal.name_of(Seal.public_of(anya.device))) and WorldStore.is_number(w.map) and w.map != net.map_name("another")
+		and not str(w).contains(server.saves.world_id()), "and what to keep its map under: this device's name for it, not the world's number")
 	_check(server.session.players.size() == 1 and server.session.players[0].position == w.spawn,
 		"the character stands at the spawn on the server")
 	_check(await _until(func() -> bool: return anya.kinds().has(Protocol.ANIMAL)), "the animals come with the first player")
@@ -452,8 +457,9 @@ func _run_game_joins() -> void:
 			and main.character.id == 3 and main.world_seed == 5, "over a socket the game has no server inside, and the world is the server's")
 		var recent: Array = main.link.ServerList.recent()
 		_check(not recent.is_empty() and recent[0].url == main.link.join_url and recent[0].title == server.config.title
-			and net.accounts.has(Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))) and FileAccess.file_exists(PlayerKey.path),
-			"the server joined goes first in the recent ones, under its name, and knows the player by this device's key: %s" % [recent])
+			and net.accounts.has(main.link.own_keys()[0]) and PlayerCode.known() != "" and FileAccess.file_exists(PlayerCode.path()) and FileAccess.file_exists(PlayerKey.path),
+			"the server joined goes first in the recent ones, under its name, and knows the player by the code of their character: %s" % [recent])
+		_check(PlayerCode.not_met().is_empty(), "a server that let the player in has met them by their code: %s" % [PlayerCode.not_met()])
 		_check(main.link.motd == server.config.motd, "the game is told the server's message of the day: %s" % main.link.motd)
 		var at: Vector3 = main.link.welcome.at
 		var spawn_key := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
@@ -588,6 +594,7 @@ func _run_game_joins() -> void:
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
 		await _run_thought()
+		await _run_name_at_tilts()
 		await _run_dark(aside)
 		await _run_hidden()
 		# A leap across the land is refused: the server's body walks instead, and the
@@ -629,6 +636,7 @@ func _run_game_joins() -> void:
 		_check(fixes.count(Protocol.TELEPORT) == 0, "the game's own body is not put back")
 	if main.ready_to_play:
 		await _greeted()
+		await _run_bag_order()
 		await _told_in_full()
 		await _reload_reaches(main)
 
@@ -641,6 +649,25 @@ func _run_thought() -> void:
 	_check(await _until(func() -> bool: return asked.done and his.thinking() and his.thought.visible) and asked.value == true and his.gesture == "",
 		"another player's walk looks for its way: a thought over him (%s)" % [asked.value])
 	_check(await _until(func() -> bool: return not his.thinking() and not his.thought.visible), "gone once it was thought over")
+
+
+## The name over Боря, and where a thought would hang over it, are as many pixels over his feet at every tilt of the camera
+## (PixelView.up_drawn): his picture is as tall at any of them.
+func _run_name_at_tilts() -> void:
+	var one: Dictionary = main.others.people[2]
+	var tilt: int = main.settings.values.camera_tilt
+	var gaps := []
+	for steps: int in [-4, 0, 3]:
+		main.settings.values.camera_tilt = steps
+		main.view.look_at_player()
+		await _frames(3)
+		var feet: Vector2 = main.view.screen_of(one.figure.position)
+		gaps.append([snappedf((feet.y - one.label.get_global_rect().end.y) / main.view.view_scale, 0.1),
+			snappedf(one.figure.name_top * main.view.PixelView.slope * main.view.PixelView.PIXELS_PER_UNIT, 0.1)])
+	_check(one.label.visible and gaps[0][0] > 10.0 and gaps.all(func(g: Array) -> bool: return absf(g[0] - gaps[0][0]) <= 1.0 and g[1] == gaps[0][1]),
+		"the name over him stands as high at every tilt of the camera (%s)" % [gaps])
+	main.settings.values.camera_tilt = tilt
+	main.view.look_at_player()
 
 
 ## A night with no moon (Sight): Боря, who stood at `aside`, is not shown far off; near he is a shape with no name, whom a tap
@@ -1021,13 +1048,81 @@ func _greeted() -> void:
 	NewsMarks.forget()
 
 
+## The bag keeps itself in order over a socket too (InventoryWindow.sort_bag): the game sorts its copy at once and names
+## the slots as the server has them by the time it hears of them. What the server told before it did the sort is put in
+## order as it comes, and the chosen stack is found in it.
+func _run_bag_order() -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var who = server.session.players.filter(func(p) -> bool: return p.id == main.character.id)[0]
+	var inv = who.inventory
+	var own = main.character.inventory
+	var had: Dictionary = inv.to_dict()
+	var row: int = inv.HOTBAR
+	var last: int = inv.slots.size() - 1
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var pick := "tools:stone_pickaxe"
+	hud.bag.show_tab("bag")
+	if not bag.visible:
+		hud.toggle_bag()
+	inv.slots.fill(null)
+	inv.slots[row + 2] = [stone, 9]
+	inv.changed.emit()
+	var same := func() -> bool: return own.slots == inv.slots and bag._sorts == 0
+	_check(await _until(func() -> bool: return same.call() and inv.slots[row] == [stone, 9]), "the server sorts the bag as the game asks: %s" % [inv.slots])
+	bag.tap_slot(row)
+	bag._picked_ms = -100000
+	# A tool comes, and as soon as the game has it in its place, another, told before the server hears of the sort.
+	inv.slots[last] = [axe, 1]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._sorts > 0)
+	_check(own.slots[row][0] == axe and own.slots[row + 1] == [stone, 9] and bag._at == row + 1 and inv.slots[row] == [stone, 9],
+		"the game has it in its place before the server does: %s, there %s" % [own.slots, inv.slots])
+	inv.slots[last - 1] = [pick, 1]
+	inv.changed.emit()
+	net.flush()
+	var told: Array = inv.slots.duplicate(true)
+	await _until(func() -> bool: return own.count(pick) == 1)
+	_check(told[row] == [stone, 9] and own.slots[row + 2] == [stone, 9] and bag._at == row + 2 and own.slots.slice(row, row + 2).has([pick, 1]),
+		"and what was told before the sort is put in order as it comes, the chosen stack found: %s, told as %s" % [own.slots, told])
+	_check(await _until(same) and bag._at == row + 2 and own.slots[row + 2] == [stone, 9], "the server's bag comes to the same: %s" % [inv.slots])
+	# Asked right behind a sort, a slot is the one the player sees.
+	inv.slots[last] = ["tools:chest", 1]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._sorts > 0)
+	bag._throw(2)
+	_check(await _until(func() -> bool: return inv.count(stone) == 7 and same.call()) and inv.count("tools:chest") == 1 and inv.count(axe) == 1 and inv.count(pick) == 1,
+		"two of the chosen stack go, asked right behind the sort: %s" % [inv.slots])
+	bag.let_go()
+	# What comes right behind the server's sort is told with it, out of its place.
+	inv.slots[last] = ["materials:cord", 2]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._sorts > 0)
+	inv.changed.connect(func() -> void: inv.slots[last] = ["resources:flint", 3], CONNECT_ONE_SHOT)
+	_check(await _until(func() -> bool: return inv.count("resources:flint") == 3 and same.call()) and inv.slots[last] == null,
+		"what comes with the sort is put in its place on both sides: %s, there %s" % [own.slots, inv.slots])
+	# Laid by hand right behind a sort, a stack is not sorted away again.
+	inv.slots[last] = ["resources:fiber", 5]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._sorts > 0)
+	var laid: Array = own.slots[row]
+	bag._put(own, row, own, last)
+	_check(await _until(func() -> bool: return inv.slots[last] == laid and same.call()) and not bag.switches.sorts() and inv.slots[row] == null,
+		"a stack laid by hand right behind a sort stays where it was laid: %s, there %s" % [own.slots, inv.slots])
+	main.settings.set_bag_switch("auto", 1)
+	hud.toggle_bag()
+	inv.from_dict(had)
+	await _until(same)
+
+
 ## The map of a server's world is kept on the player's device (MapKeeper; decision 245): on this first visit it is
 ## empty and fills as the land comes; what another set down in sight is told with its chunk, and the chunk is told whole.
 func _run_map_kept() -> void:
 	if not main.ready_to_play:
 		return
 	var keeper = main.map_keeper
-	_check(keeper.store != null and keeper.store.dir == ROOT + "_maps/" + net.map_name(Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))),
+	_check(keeper.store != null and keeper.store.dir == ROOT + "_maps/" + net.map_name(Seal.name_of(Seal.public_of(PlayerKey.mine()))),
 		"the game keeps its map under the name the server gave: %s" % (keeper.store.dir if keeper.store != null else ""))
 	their_chest = Vector3i((main.player.position / WorldData.CELL).floor()) + Vector3i(4, 3, 4)
 	their_chunk = WorldData.chunk_key(their_chest.x, their_chest.z)
@@ -1301,10 +1396,13 @@ func _copied(dir: String) -> void:
 func _own_world(dir: String) -> void:
 	var own := dir + "-own"
 	_copy_dir(dir, own)
-	var me := Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))
+	# The server of before protocol 32 kept them by this device's key, not by the code this game joined it with above.
+	var before := Server.KEPT + Seal.name_of(Seal.public_of(PlayerKey.mine()))
+	var me: String = PlayerCode.names()[0]
+	DirAccess.remove_absolute(own + "/" + ServerStore.player_file(me))
 	var kept := WorldStore.read_json_at(own + "/" + ServerStore.player_file(anya.key))
 	kept.merge({"id": 3, "name": "Клиент"}, true)
-	WorldStore.write_json_at(own + "/" + ServerStore.player_file(me), kept)
+	WorldStore.write_json_at(own + "/" + ServerStore.player_file(before), kept)
 	var alone := kept.duplicate(true)
 	for part: String in ["id", "name", "saved"]:
 		alone.erase(part)
@@ -1315,7 +1413,7 @@ func _own_world(dir: String) -> void:
 	var at: Array = alone.position.map(func(v: float) -> int: return floori(v / WorldData.CELL))
 	world.territory = {"claims": [{"id": 1, "center": at, "by": 0, "name": ""}, {"id": 2, "center": [at[0] + 40, at[1], at[2]], "by": 3, "name": "Клиент"}], "next": 3}
 	WorldStore.write_json_at(own + "/" + WorldStore.WORLD, world)
-	_check(OwnPlayer.look(own, [me]).ask and OwnPlayer.choose(own, [me], "single"), "of two characters the one played alone goes on")
+	_check(OwnPlayer.look(own, [me, before]).ask and OwnPlayer.choose(own, [me, before], "single"), "of two characters the one played alone goes on")
 	ServerLink.host_ask = {"title": "Дача", "port": HOME, "max_players": 4, "password": "", "world": own, "player": "Вика", "lan": false}
 	main = load("res://scenes/main.tscn").instantiate()
 	main.skip_setup = true
@@ -1346,7 +1444,8 @@ func _own_world(dir: String) -> void:
 	var home := WorldStore.read_json_at(own + "/" + OwnPlayer.FILE)
 	_check(home.get("key") == me and home.get("id") == 3 and home.get("name") == "Вика" and home.get("hands", {}).get("hands") == ["resources:branch", ""],
 		"their record goes home with the name and the hands of the server: %s" % [home.keys()])
-	_check(FileAccess.file_exists(own + "/players/aside_1.json") and not FileAccess.file_exists(own + "/" + ServerStore.player_file(me)),
+	_check(FileAccess.file_exists(own + "/players/aside_1.json")
+		and [me, before].all(func(k: String) -> bool: return not FileAccess.file_exists(own + "/" + ServerStore.player_file(k))),
 		"the other character stays in the folder, and the server kept no second one")
 
 

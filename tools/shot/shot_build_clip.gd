@@ -1,11 +1,10 @@
-extends "res://tools/shot/shot_menus.gd"
+extends "res://tools/shot/shot_company.gd"
 ## What the player builds through the frames of a clip (its `acts`, tools/shot.gd): a finger drawing on the world,
 ## the build mode's shapes, ready blueprints and copies chosen, turned and laid, the blueprint built several
 ## blocks a frame (a time-lapse), lights hung and put out, a new look at a mirror. All of it goes through the game's own
 ## input and requests, as a player's does. A part of tools/shot.gd (its chain of parts is told there).
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
-const Gestures := preload("res://src/shared/game/gestures.gd")
 
 ## The cell the player's feet were in at the clip's first frame: the acts' cells are told off it, so a walk
 ## does not move them.
@@ -25,8 +24,7 @@ var clip_feet := Vector3i.ZERO
 ## "look" {hair, hair_colour, face, on_face}: a new look at the mirror near (Protocol.MIRROR_LOOKS);
 ## "go" [[frame, x, z], ...]: the player walks (eased) through those points off `clip_feet` in cells, with the shot
 ## key `walk` 0; "face" [[frame, way], ...]: the player standing turns to those ways (SpriteSheet.COMPASS), a mirror's
-## picture with them; "gesture" name: a gesture (Gestures.LIST) to the clip's end, no icon over the head;
-## "leave": out of the build mode.
+## picture with them; "leave": out of the build mode.
 func _build_act(act: Array, i: int) -> bool:
 	var first := i == int(act[0])
 	var what := str(act[2])
@@ -61,9 +59,6 @@ func _build_act(act: Array, i: int) -> bool:
 				if thing.is_empty() or not main.gathering.gather({"prop": thing}):
 					print("nothing tapped: ", act)
 				_before_draw(_hold_view)
-			"gesture":
-				main.player.set_gesture(act[3])
-				main.player._gesture_from -= Gestures.ICON_TIME
 			"leave":
 				b.leave()
 			_:
@@ -85,7 +80,7 @@ func _build_act(act: Array, i: int) -> bool:
 			if first:
 				_change_look(act[3])
 			_before_draw(_finish_figure)
-		"shape", "ready", "copy", "turn", "mirror", "repeats", "light", "tap", "gesture", "leave":
+		"shape", "ready", "copy", "turn", "mirror", "repeats", "light", "tap", "leave":
 			pass
 		_:
 			return false

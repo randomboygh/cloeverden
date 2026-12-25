@@ -58,11 +58,14 @@ class Job extends RefCounted:
 	var water_plain: PackedInt32Array
 	## The waterfalls, drawn after all the other water (WaterMesher.falls).
 	var water_falls: PackedInt32Array
-	## The banks a level over water going on down under it, whose foam is drawn after
-	## all the other water (WaterMesher.bank_faces).
+	## The banks a level over water going on down under it, and the level above them, whose
+	## foam is drawn after all the other water (WaterMesher.bank_faces).
 	var water_banks: PackedInt32Array
 	## Their ground's patches (Slopes.patch), by key: kept for `patch`.
 	var bank_patches := {}
+	## The levels with water in the copy, each as the bit two up: bits y and y + 1 tell of water
+	## two levels and one under a cell at y (WaterMesher.bank_over).
+	var wet := 0
 	## How many of the plain tops are drawn (see _plain_rows).
 	var plain_j := 0
 	var water_j := 0
@@ -225,6 +228,11 @@ static func _prepare(job: Job, i: int) -> void:
 			_open_holes(job, job.sh, 0)
 		1:
 			_candidates(job)
+			var at := job.c.find(WATER)
+			while at >= 0:
+				var level := at / job.dy
+				job.wet |= 2 << level
+				at = job.c.find(WATER, (level + 1) * job.dy)
 			job.lean = job.sh.duplicate()
 			_take_forms(job)
 			_take_models(job)
@@ -292,6 +300,8 @@ static func step(job: Job, columns: int) -> bool:
 			if job.z >= job.z1:
 				job.plain.sort()
 				job.water_plain.sort()
+				# (As `patch` leaves them.)
+				job.water_banks.sort()
 	# Then the plain tops, PLAIN_RUNS merged quads per column (a chunk of open ground
 	# has over a thousand).
 	if job.part:
@@ -313,6 +323,15 @@ static func step(job: Job, columns: int) -> bool:
 
 ## Banks whose foam is drawn in one step (WaterMesher.bank_faces).
 const BANK_RUNS := 4
+
+
+## Keeps the bank at padded cell `i` (x, y, z), `over` levels over the water, for its foam
+## (WaterMesher.bank_faces).
+static func _add_bank(job: Job, i: int, x: int, y: int, z: int, over: int) -> void:
+	var murk := Water.murk_beside(job.w, job.c, i - over * job.dy, job.dz, x, y - over, z)
+	var key := Water.bank_key(x, y, z, job.x0, job.z0, over, murk)
+	job.water_banks.append(key)
+	job.bank_patches[key] = Slopes.patch(job.c, job.sh, i, job.dy, job.dz)
 
 
 ## Cells of a column built in one step: most columns show a few, but the ten cells of
@@ -447,6 +466,10 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			continue
 		var by_form := not forms.is_empty() and _by_form(forms, job.offsets, i)
 		if m == WATER:
+			# A crown's leaves over the water leave it open: they are drawn apart
+			# (TreeVolumes), and the water under them showed its bed bare in squares.
+			if nb[2] == LEAVES:
+				nb[2] = AIR
 			var water: MeshBuffers = job.water
 			var fills := sh[i] >> 4
 			var foam := fills << 8
@@ -519,15 +542,17 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				shade >> 8)
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
-			elif Water.shore(c, cov, i, dy, dz):
+			elif Water.shore(c, sh, cov, i, dy, dz):
 				Water.shore_water(job.water, w, c, sh, i, dy, dz, base, Water.foam(c, sh, cov, i, dy, dz))
 			elif Water.deep_shore(c, sh, cov, i, dy, dz):
 				Water.shore_water(job.water, w, c, sh, i, dy, dz, base, 0, true)
-				var key := Water.bank_key(x, y, z, x0, z0)
-				job.water_banks.append(key)
-				job.bank_patches[key] = Slopes.patch(c, sh, i, dy, dz)
-			elif cuts:
-				Water.cut_water(w, job.water, c, i, dy, base, cuts)
+				_add_bank(job, i, x, y, z, 1)
+			else:
+				if cuts:
+					Water.cut_water(w, job.water, c, i, dy, base, cuts)
+				var over := Water.bank_over(c, sh, cov, i, dy, dz) if job.wet >> y & 3 != 0 else 0
+				if over != 0:
+					_add_bank(job, i, x, y, z, over)
 		elif sh[i] & 15 != 0 and sh[i] < 16:
 			# A covered cell that the slope above goes on down into.
 			Slopes.deep_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m, _trunk_sides(w, nb, x, y, z))
@@ -705,7 +730,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 				var edges := _top_edges(open, lean, cov, i, dy, dz, y == sea_level)
 				# Under a bank's corner on the diagonal in the water, the bed's material
 				# as its level part's (Slopes.level_bed_material).
-				var bed := Slopes.level_bed_under(c, sh, i, dy, dz)
+				var bed := Slopes.level_bed_under(c, sh, cov, i, dy, dz)
 				_exposed_tops(solid, c, lean, cov, i, dz, base, m, exposed, edges, _covered_halves(c, sh, cov, i, dz),
 					sh[i + dy] & 15 == 0, c[i + dy] if bed < 0 else bed,
 					_diag_shapes(c, sh, cov, i + dy, dz, exposed, Mat.corner_shape[c[i + dy]]))
@@ -1001,10 +1026,15 @@ static func _candidates(job: Job) -> void:
 	open_cols.resize(air_cols.size())
 	var whole := PackedInt64Array()
 	whole.resize(air_cols.size())
+	# The slopes and the covered cells they go on down into (WorldData._update_deep): what stands beside shows over them.
+	var leans := PackedInt64Array()
+	leans.resize(air_cols.size())
 	for col in air_cols.size():
 		var open := air_cols[col] | water_cols[col] | leaf_cols[col]
+		var sloped := sloped_cols[col]
 		open_cols[col] = open
-		whole[col] = ~(open | sloped_cols[col]) & all
+		whole[col] = ~(open | sloped) & all
+		leans[col] = sloped | (corner_cols[col] & (sloped >> 1))
 	var out := PackedInt64Array()
 	out.resize((x1 - x0) * (z1 - z0))
 	var j := 0
@@ -1025,8 +1055,9 @@ static func _candidates(job: Job) -> void:
 				| (corners & cover) >> 1 | log_cols[col] >> 1 \
 				| log_cols[col - 1] | log_cols[col + 1] | log_cols[col - sx] | log_cols[col + sx] \
 				| open_w | open_e | open_n | open_s \
-				| sloped_cols[col - 1] | sloped_cols[col + 1] | sloped_cols[col - sx] | sloped_cols[col + sx]
-			var air_near := (air >> 1) | top_bit | air_cols[col - 1] | air_cols[col + 1] | air_cols[col - sx] | air_cols[col + sx]
+				| leans[col - 1] | leans[col + 1] | leans[col - sx] | leans[col + sx]
+			# Leaves over water leave its top open (see _column).
+			var air_near := ((air | leaf_cols[col]) >> 1) | top_bit | air_cols[col - 1] | air_cols[col + 1] | air_cols[col - sx] | air_cols[col + sx]
 			# Air beside water on its level: the lip of a step, whose corners water may fill
 			# (WaterMesher.lip_fills).
 			var wet_near := water_cols[col - 1] | water_cols[col + 1] | water_cols[col - sx] | water_cols[col + sx]
@@ -1061,7 +1092,7 @@ static func _tile_beside(c: PackedByteArray, cov: PackedByteArray, sh: PackedByt
 		sloped: bool) -> int:
 	if cov[c[j]]:
 		if not cov[c[j + dy]]:
-			return c[j]
+			return c[j] if c[j] < Mat.TILED else NO_MATERIAL
 		if j + 2 * dy < c.size() and sh[j + dy] & 15 != 0 and not cov[c[j + 2 * dy]]:
 			return c[j + dy]
 	elif sloped and j - dy >= 0 and cov[c[j - dy]]:
@@ -1450,6 +1481,9 @@ static func _cut_walls(w: WorldData, buf: MeshBuffers, water, c: PackedByteArray
 	# Over a slope going on down under the cut (WorldData._update_deep) the wall reaches a
 	# little into the ground below, so no crack shows between it and the slope.
 	var skirt := CUT_SKIRT if sh[i - dy] & 15 != 0 and cov[c[i - dy]] else 0.0
+	# A sloping top over it is cut along a straight line (Slopes.slope_faces): so are its own corners.
+	if cov[c[i + dy]] and sh[i + dy] & 15 != 0 and not cov[c[i + 2 * dy]]:
+		shapes = 0
 	for k in 4:
 		if cuts & (1 << k) == 0:
 			continue
@@ -1458,7 +1492,7 @@ static func _cut_walls(w: WorldData, buf: MeshBuffers, water, c: PackedByteArray
 		var foot := _foot(c, sh, cov, i - dy, k)
 		_diag_wall(buf, base - Vector3(0.0, skirt, 0.0), k, true,
 			shaded(white, FOOT_LEDGE) if foot == CONTACT << EDGE_S and _ledge(c, sh, cov, i - dy, dz, k) else white,
-			Vector2(pack(m * 3 + 1, foot, flag), no_tiles), shape)
+			Vector2(pack(m * 3 + 1, foot, flag), no_tiles), shape, _shape_below(c, sh, cov, i, dy, dz, k, shape))
 	Water.cut_water(w, water, c, i, dy, base, cuts, shapes)
 
 
@@ -1478,7 +1512,14 @@ static func _fill_faces(buf: MeshBuffers, c: PackedByteArray, open: PackedByteAr
 		var shape := _diag_shape(c, sh, cov, i, dz, k, _fill_shape(c, cov, i, dy, k))
 		var foot := _foot(c, sh, cov, i - dy, k) if cov[c[i - dy]] else 0
 		_diag_wall(buf, base, k, false, white, Vector2(pack(mf * 3 + 1, foot, SLOPE | (OPEN_TOP if open_top else 0)), no_tiles),
-			shape)
+			shape, _shape_below(c, sh, cov, i, dy, dz, k, shape))
+		# Where a slope above goes on down into a cell beside, the half of its side by the corner stands out over it.
+		if sh[i + o.x] & 15 != 0:
+			_add(buf, face_table()[0 if o.x > 0 else 1], 0 if o.x > 0 else 1, base, Vector3(1.0, 1.0, 0.5),
+				Vector3(0.0, 0.0, 0.5 if o.y > 0 else 0.0), white, Vector2(pack(mf * 3 + 1, 0, 0), no_tiles))
+		if sh[i + o.y * dz] & 15 != 0:
+			_add(buf, face_table()[4 if o.y > 0 else 5], 4 if o.y > 0 else 5, base, Vector3(0.5, 1.0, 1.0),
+				Vector3(0.5 if o.x > 0 else 0.0, 0.0, 0.0), white, Vector2(pack(mf * 3 + 1, 0, 0), no_tiles))
 		# The top continues the ground around it: under a slope beside, the slope's.
 		if cov[c[i + o.x + dy]]:
 			mf = c[i + o.x + dy]
@@ -1510,6 +1551,16 @@ static func _diag_shape(c: PackedByteArray, sh: PackedByteArray, cov: PackedByte
 	if sh[x] & bit and cov[c[x]] != cov[c[i]] or sh[z] & bit and cov[c[z]] != cov[c[i]]:
 		return 0
 	return shape
+
+
+## The corner shape of the diagonal wall that the one across corner k of padded cell `i` (a cut, or a fill of an open
+## cell) stands on, its own `shape` where none goes on below: the foot of the wall goes along that curve (_diag_wall).
+static func _shape_below(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int,
+		k: int, shape: int) -> int:
+	var n := i - dy
+	if sh[n] & 16 << k == 0 or cov[c[n]] != cov[c[i]]:
+		return shape
+	return _diag_shape(c, sh, cov, n, dz, k, Mat.corner_shape[c[n]] if cov[c[n]] else _fill_shape(c, cov, n, dy, k))
 
 
 ## The corner shapes (see _diag_shape) of the corners `corners` of padded cell `i` of
@@ -1656,8 +1707,10 @@ static func build_cap(w: WorldData, level: int, x0 := 0, z0 := 0, size := WorldD
 					if fills & (1 << k):
 						var o: Vector2i = CORNER_DIRS[k]
 						var mf: int = w.get_cell(x + o.x, level, z)
+						# Rounded as the wall under it (_fill_shape), or a slit is left between them.
+						var over: int = w.get_cell(x + o.x, level + 1, z)
 						_piece(buf, base, 1.0, k, CORNER, Vector3.UP, dark, Vector2(pack(mf * 3, 0, 0), no_tiles),
-							_cap_shape(w, x, level, z, k, Mat.corner_shape[mf]))
+							_cap_shape(w, x, level, z, k, Mat.corner_shape[over if _covers(over) else mf]))
 	if built:
 		_uncovered(buf, w, level, x0, z0, size, dark)
 	return null if buf.is_empty() else buf.to_mesh(CELL)
@@ -1725,16 +1778,13 @@ static func _uncovered(buf: MeshBuffers, w: WorldData, level: int, x0: int, z0: 
 
 
 ## The corner shape of a cap's cut or filled corner k at (x, level, z) as the cells are
-## drawn (see _diag_shape): straight where the cell beside on this level or the next has
-## the corner that goes on with the diagonal.
+## drawn (see _diag_shape): straight where a cell beside has the corner that goes on with
+## the diagonal.
 static func _cap_shape(w: WorldData, x: int, level: int, z: int, k: int, shape: int) -> int:
-	if shape == 0:
-		return 0
 	var bit := 16 << ((k + 2) & 3)
 	var o: Vector2i = CORNER_DIRS[k]
-	for y in [level, level + 1]:
-		if w.shape_now(x + o.x, y, z) & bit or w.shape_now(x, y, z + o.y) & bit:
-			return 0
+	if shape == 0 or w.shape_now(x + o.x, level, z) & bit or w.shape_now(x, level, z + o.y) & bit:
+		return 0
 	return shape
 
 

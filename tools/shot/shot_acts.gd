@@ -153,7 +153,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("pan_wash"):
 		await _pan_wash(float(shot.get("slow", 1.0)))
 	if shot.has("cast"):
-		await _cast(shot.cast == "bite")
+		await _cast(shot.cast == "bite", str(shot.get("hands", {}).get("facing", "")))
 	if shot.has("pit"):
 		places.pit_round(main.world, Vector3i((main.player.position / CELL).floor()), int(shot.pit))
 		for i in 30:
@@ -212,6 +212,9 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			var b: Array = shot.beasts[n]
 			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
 			at.y = life.ground(at.x, at.z)
+			if shot.has("home") and at.y > main.player.position.y + 2.0 * CELL:
+				# In a home on its floor, not on the roof over it.
+				at.y = main.player.position.y
 			if AiRules.SPECIES[b[0]].get("swims", false) and is_finite(life.water_top(at.x, at.z)):
 				# A swimmer on water floats on it (a duck), not at its bottom.
 				at.y = life.water_top(at.x, at.z)
@@ -473,7 +476,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	main.settings.set_value("ui_size", shot.get("ui_size", 2))
 	main.settings.set_value("control_size", shot.get("control_size", 2))
 	for k in ["minimap_size", "level_buttons", "camera_buttons", "layer_front_from",
-			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "chroma", "soft_glow", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "fade_hud", "glass_hud", "camera_gestures", "pixel_scale",
+			"layer_front_stretch", "layer_above_from", "layer_above_stretch", "layer_density", "layer_line", "layer_back", "cut_depth", "solo_social", "crt", "chroma", "soft_glow", "palette", "retro_pixel", "second_hand", "left_handed", "floating_stick", "low_windows", "fade_hud", "camera_gestures", "pixel_scale",
 			"camera_cross", "level_folded", "photo_button"]:
 		main.settings.set_value(k, shot.get("settings", {}).get(k, main.settings.DEFAULTS[k]))
 	# The switch «Делать вместе с заготовками» (craft-parts shots).

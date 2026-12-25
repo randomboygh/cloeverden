@@ -86,8 +86,8 @@ static var SHOTS := {
 			[48, 54, "look", {"hair": "bun", "hair_colour": 6, "on_face": "glasses"}], turn_round(57),
 			[72, 78, "look", {"hair": "mohawk", "hair_colour": 11, "on_face": "nose_ring"}], turn_round(81),
 			[96, 102, "look", {"hair": "curls", "hair_colour": 9, "on_face": "earrings"}],
-			[105, 108, "face", [[105, "ne"], [106, "e"], [107, "se"], [108, "s"]]], [112, 112, "gesture", "bow"]],
-		"frames_every": 160}.merged(CLIP),
+			[105, 108, "face", [[105, "ne"], [106, "e"], [107, "se"], [108, "s"]]], [112, 160, "gesture", "bow"]],
+		"no_marks": true, "frames_every": 160}.merged(CLIP),
 	# A bridge of the ready blueprints stretched across a river (#1623): held over the water its two ends do not reach
 	# the banks, its middle repeated they do; then it is built ahead of the player who walks over it, and the ducks by it
 	# swim off.
