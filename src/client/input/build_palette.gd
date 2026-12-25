@@ -242,6 +242,17 @@ func enter(id: String) -> void:
 	_begin()
 	choose(id)
 
+## Enters the mode to move or turn thing `e` set down (its card's «Переставить», ThingCard): on the tab of its kind, where a
+## press takes it and drags it, a double tap turns it and a tap takes it into the bag, as the player is told.
+func arrange(e: Dictionary) -> void:
+	if game.farm != null and game.farm.on:
+		game.farm.leave()
+	if not on:
+		turns = 0
+	_begin()
+	set_filter(tab_of(e.item))
+	game.hud.toast("[core.tips.things]")
+
 ## Item `id` of the palette into the hand in use.
 func choose(id: String) -> void:
 	if game.character.count(id) <= 0:

@@ -21,14 +21,13 @@ var gen = null
 
 
 ## The water surface a tap on `cell` (on its face `normal`) drinks from (or fills a vessel at)
-## with the hand in use of `who`, INF for none.
+## with the hand in use of `who` (wants_water), INF for none.
 func water_tapped(who, cell: Vector3i, normal := Vector3i.UP) -> Vector3:
-	if not _drinks_with(who):
-		return Vector3.INF
-	var met: Variant = _water_met(who, cell, normal)
+	var met: Variant = _water_met(who, cell, normal) if _drinks_with(who) else null
 	if met == null or world.water_frozen and world.frozen_at(met.x, met.z):
 		return Vector3.INF
-	return (Vector3(met) + Vector3(0.5, 1.0, 0.5)) * CELL
+	var water := (Vector3(met) + Vector3(0.5, 1.0, 0.5)) * CELL
+	return water if wants_water(who, water) else Vector3.INF
 
 
 ## Whether a tap on `cell` (on its face `normal`) with the hand in use of `who` meets ice
@@ -51,21 +50,26 @@ func pan_tapped(who, cell: Vector3i, normal: Vector3i) -> Variant:
 	return water if river_water(water) and not world.frozen_at(met.x, met.z) else Vector3.INF
 
 
-## The top cell of the water the finger of `who` went through to `cell` (to its face
-## `normal`), null for none: it met the bed under water (the cell before the face is
-## water), or the ice on it (the cell itself is), within the reach of a drink. The bank's
+## The top cell of the water the finger of `who` met at `cell` (on its face
+## `normal`), null for none: the water itself, or the bed under it or the ice on it (the cell before the face is
+## water, or the cell itself), its surface, not the bed, within the reach of a drink (reaches_water). The bank's
 ## side under water, in a column with none, is dug, and so is a ceiling (met from below).
-## So is all of a tunnel under a lake and of a passage flooded to its ceiling
-## (WorldCells.roof_under_water): any cell under water counted as water, and no tap over
-## the head dug up (the user's report 2026-12-23).
 func _water_met(who, cell: Vector3i, normal: Vector3i) -> Variant:
-	if world.water_col(cell.x, cell.z) == 0 or too_far(who, cell, DRINK_REACH + 1):
+	if world.water_col(cell.x, cell.z) == 0:
 		return null
 	var at := cell
 	if world.get_cell(cell.x, cell.y, cell.z) != Mat.WATER:
 		if normal == Vector3i.DOWN:
 			return null
 		at += normal
+	var met: Variant = _water_top(who, at)
+	return met if met != null and reaches_water(who.position, who.feet().y, met) else null
+
+
+## The top cell of the water that holds cell `at`, null for none and for a surface out of reach whatever the distance:
+## the one over a tunnel under a lake or a passage flooded to its ceiling, with `who` in it (WorldCells.roof_under_water).
+## Any cell under water counted as water there, and no tap over the head dug up (the user's report 2026-12-23).
+func _water_top(who, at: Vector3i) -> Variant:
 	var top := _water_level(at)
 	var feet: Vector3i = who.feet()
 	return null if top < 0 or world.roof_under_water(feet.x, feet.z, feet.y, top) else Vector3i(at.x, top, at.z)
@@ -184,6 +188,11 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 		return {"swing": IDLE_SWING}
 	var m: int = world.get_cell(cell.x, cell.y, cell.z)
 	if cell.y == 0 or m == Mat.AIR:
+		return {}
+	if m == Mat.WATER:
+		# Asked for only to drink or to fill at (water_tapped): too far for the hands, or the thirst is gone meanwhile.
+		if _water_met(who, cell, normal) == null:
+			who.nag("far", "[too_far]")
 		return {}
 	var t: Dictionary = who.tool()
 	var tree: Variant = tree_of(cell)
