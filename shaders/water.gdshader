@@ -602,21 +602,27 @@ float sun_reaches(vec3 p) {
 	return lit;
 }
 
+// The light lying on the film of water a wave of the surf leaves on the sand, `s` 0..1 how near
+// the middle of its trail: a soft sheen in dithered steps, and on it the fine ripples (the noise
+// `ripple`), closer together there, their ends fading.
+float film_light(float ripple, float s, float bayer) {
+	return floor(s * s * 1.92 + bayer) / 8.0 + 0.18 * floor(clamp((ripple - 0.78 + 0.32 * s) * 15.0, 0.0, 3.0) + 0.5);
+}
+
 // The trails the low sun or the moon (sun_path) and the fires, torches and lamps (fire_glints)
 // lay on the surface at `tex`, added to `shine` and `alpha`. On water they are texels flaring and
 // fading, as its ripples break the light up, and the lines and crests of its waves (`line`) catch
 // it. On the film of water a wave of the surf leaves on the sand (`film`, 0 on water, 1 just left)
-// they lie calm: the sun's in dashes across the picture, close together down the trail's middle,
-// farther apart to its sides and as the film drains; a light's in a streak with ragged edges.
-void light_trails(vec2 tex, float film, float line, float murk, inout float alpha, inout vec3 shine) {
+// they lie calm (film_light) and grow thinner as it drains.
+void light_trails(vec2 tex, float film, float line, float murk, float bayer, inout float alpha, inout vec3 shine) {
 	vec3 gleam = vec3(0.0);
-	// The film's rows across the picture, a texel or two high, and the noise breaking each into dashes.
-	float row = 0.0;
-	float dash = 0.0;
+	// The film's ripples lie level on the picture, a texel high and a few long: longer and thicker
+	// ones read as coarse stripes (user 2026-12-25).
+	float ripple = 0.0;
 	if (film > 0.0) {
 		vec2 q = floor(vec2(dot(tex, vec2(-glint_toward.y, glint_toward.x)), dot(tex, glint_toward)) + 0.5);
-		row = hash12(vec2(floor(q.y / 1.5), 7.0));
-		dash = noise_at(vec2(q.x / 70.0 + row * 9.0 + game_time * 0.03 * (row - 0.5), row));
+		float row = hash12(vec2(q.y, 7.0));
+		ripple = noise_at(vec2(q.x / 18.0 + row * 9.0 + game_time * 0.05 * (row - 0.5), row));
 	}
 	if (sun_path.z > 0.0 && murk < 0.75) {
 		vec2 off = world_pos.xz - player_pos.xz;
@@ -628,8 +634,7 @@ void light_trails(vec2 tex, float film, float line, float murk, inout float alph
 		if (path > 0.0) {
 			float lit = sun_path.z * sun_reaches(world_pos);
 			if (film > 0.0) {
-				gleam = mix(sun_path_color, vec3(1.0), 0.4) * 0.6 * sqrt(lit)
-					* smoothstep(0.0, 0.06, dash - 0.76 + 0.32 * path * film);
+				gleam = mix(sun_path_color, vec3(1.0), 0.3) * sqrt(lit) * film_light(ripple, path * film, bayer);
 			} else {
 				// Glints flaring and fading a texel at a time, each on a clock of its own
 				// so they come and go smoothly rather than all at once, thickest down the
@@ -654,20 +659,17 @@ void light_trails(vec2 tex, float film, float line, float murk, inout float alph
 			continue;
 		}
 		// Thicker near the light and down the middle, broken into texels that flicker.
-		float k = f.w * (1.0 - along / 5.0);
+		float k = f.w * (1.0 - along / 5.0) * (1.0 - abs(side));
 		if (film > 0.0) {
-			// Each row a little aside, now wider, now narrower, some of them dark, the more the farther off.
-			float h = hash12(vec2(row * 97.0, floor(game_time * 3.0 + row * 9.0)));
-			gleam += FIRE_GLINT * min(k * 1.4, 0.75) * step(abs(side + (row - 0.5) * 0.7), 0.2 + 0.8 * h * h) * step(along * 0.12, h);
+			gleam += FIRE_GLINT * (1.4 - along * 0.22) * film_light(ripple, min(k * 3.0, 1.0) * film, bayer);
 		} else {
-			k *= 1.0 - abs(side);
 			float g = step(1.0 - 0.6 * k, hash12(tex + floor(game_time * 7.0 + float(i) * 0.37) * 19.0));
 			shine += FIRE_GLINT * (g * 0.9 + line * 0.5 * k);
 			alpha = max(alpha, 0.9 * g);
 		}
 	}
 	if (film > 0.0) {
-		// Laid over the wet sand half clear (user 2026-12-25), thinner as the film drains.
+		// Laid over the wet sand half clear (user 2026-12-25).
 		gleam *= min(film, 0.5);
 		alpha = max(alpha, max(gleam.r, max(gleam.g, gleam.b)));
 		shine += gleam / max(alpha, 0.01);
@@ -1101,7 +1103,7 @@ void fragment() {
 		}
 	}
 	if (mirror != 0.0) {
-		light_trails(tex, max(-mirror, 0.0), line, murk, alpha, shine);
+		light_trails(tex, max(-mirror, 0.0), line, murk, bayer, alpha, shine);
 	}
 	float plankton = 0.0;
 	// Only in the sea (not lakes, ponds or rivers).
