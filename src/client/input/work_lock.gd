@@ -21,9 +21,8 @@ const BY_TRUNK := 2.4
 const BY_ORE := 3.6
 const BY_BUSH := 2.6
 const BY_GROUND := 3.0
-## How near the middle of the body comes to where it would be, out of the pit, and to where it left its work, cells.
+## How near the middle of the body comes to where it would be, out of the pit, cells.
 const BY_EDGE := 1.0
-const BY_WORK := 2.0
 ## How near a chest's middle the body comes to put things into it, cells past half its width: it stands right by it, never
 ## behind the wall it stands at.
 const BY_CHEST := 1.5

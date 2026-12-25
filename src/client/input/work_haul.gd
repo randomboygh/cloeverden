@@ -14,6 +14,8 @@ const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const CHEST_FAR := 96.0
 ## Seconds the server is waited for as the bag is emptied.
 const ANSWER := 5.0
+## How near the middle of the body comes back to where it left its work, cells.
+const BY_WORK := 2.0
 ## The body's middle over its feet, world units (as WorldActions.too_far).
 const BODY_MIDDLE := Vector3(0.0, 0.5, 0.0)
 ## What the server says of a full bag, left unsaid while the lock is shut: it says itself what it does about it (speaks_for).
@@ -188,8 +190,11 @@ func _emptied(v: Variant, cell: Vector3i) -> void:
 	changed.emit()
 
 
-## The way to the chest from its end, [] where it goes down deeper than the body climbs.
+## The way to the chest from its end, [] where it goes down deeper than the body climbs, or does not begin by the work: the
+## stick led the body off on the way, and it was looked for anew from there.
 func _way_back() -> Array[Vector3]:
+	if _trail.is_empty() or _trail[0].distance_to(_left_at) > BY_WORK * CELL:
+		return []
 	for i in range(1, _trail.size()):
 		if _trail[i - 1].y - _trail[i].y > TapWalk.CLIMB * CELL:
 			return []

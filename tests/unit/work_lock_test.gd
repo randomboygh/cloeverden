@@ -119,6 +119,7 @@ func run() -> void:
 	_test_between_trunks()
 	_test_doorway()
 	_test_known_way()
+	_test_way_back()
 	_test_chest()
 	_test_late_fall()
 	_test_begun_in_a_jump()
@@ -409,6 +410,25 @@ func _test_known_way() -> void:
 	_look(walk)
 	_check(walk.walking() and _near(walk.trod[-1], inside, 1.6) and walk._seen.size() < anew * 0.8,
 		"from beside it the search only comes to it: %d columns, %d without it" % [walk._seen.size(), anew])
+	g.player.free()
+
+
+## Back from a chest by the way walked to it, from its end; not when it began elsewhere (the stick led the body off in the
+## middle of it, or the first chest was full): by it the body came to that place and not to its work. Nor down a drop.
+func _test_way_back() -> void:
+	var g := _stone()
+	var lock := WorkLock.new(g)
+	lock._left_at = Vector3(20.3, TOP, 20.8) * CELL
+	_check(lock._way_back().is_empty(), "nothing walked yet, no way known")
+	for x in range(20, 32):
+		lock._trail.append(Vector3(x + 0.5, TOP, 20.5) * CELL)
+	var back := lock._way_back()
+	_check(back.size() == 12 and back[0] == lock._trail[-1] and back[-1].distance_to(lock._left_at) < CELL, "back by the way walked: %s" % [back])
+	lock._trail = lock._trail.slice(4)
+	_check(lock._way_back().is_empty(), "one begun four cells off the work is none back to it")
+	lock._left_at = lock._trail[0]
+	lock._trail[-1].y -= 2.0 * CELL
+	_check(lock._way_back().is_empty(), "nor is one down a drop of two cells")
 	g.player.free()
 
 
