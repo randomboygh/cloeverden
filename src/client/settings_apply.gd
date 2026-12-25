@@ -168,6 +168,11 @@ func use_marks() -> void:
 	Dot.show_all(int(values.news_marks) < 2)
 
 
+## Whether the nearest fire casts a real shadow (Effects.shadows), asked before there are any effects too.
+func fires_cast() -> bool:
+	return values.shadow_quality >= SHADOWS_MEDIUM
+
+
 ## Pushes every setting into the modules. Safe to call before the world is built: what
 ## is not there yet is set when it appears (the clock reads the speed every frame).
 func apply() -> void:
@@ -217,7 +222,7 @@ func apply() -> void:
 		if fx.nature != null:
 			fx.nature.on = values.nature_fx
 			fx.nature.dust_on = values.body_fx
-		game.effects.shadows = shadows >= SHADOWS_MEDIUM
+		game.effects.shadows = fires_cast()
 		game.effects.real_all = shadows >= SHADOWS_HIGH
 		game.effects.all_real = shadows >= SHADOWS_VERY_HIGH
 	# A real shadow falls on the things set down and the animals too, wherever there is one (from «среднее»: the row

@@ -31,6 +31,7 @@ extends Node3D
 ## up and away from the one who struck and shakes back, in whole pixels.
 
 const Content := preload("res://src/shared/content/content.gd")
+const Pictures := preload("res://src/shared/content/pictures.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -729,7 +730,7 @@ static func body_size(tex: Texture2D, frames: int, rows := 1, img: Image = null)
 
 ## Texture `tex` as an image to read pixels of, decompressed; null if it has none.
 static func image_of(tex: Texture2D) -> Image:
-	var img := tex.get_image() if tex != null else null
+	var img := Pictures.image_of(tex) if tex != null else null
 	if img != null and img.is_compressed():
 		img.decompress()
 	return img

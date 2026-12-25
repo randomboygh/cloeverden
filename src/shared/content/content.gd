@@ -44,6 +44,7 @@ extends "res://src/shared/content/content_mods.gd"
 ## `records(kind)` when their class loads, so the rest of the code keeps using
 ## `Mat.GRASS`, `Trees.SPECIES` or `AiRules.SPECIES` as before.
 
+const Pictures := preload("res://src/shared/content/pictures.gd")
 
 ## Names the last load found against the naming rules (see _check_names): reported by
 ## the validator, never failing it.
@@ -68,12 +69,6 @@ static var generation := 0
 ## what was drawn since shows. Only where the files are there (the game run from the
 ## project's folder); an exported game has only the imports and reads those.
 static var live := false
-## The items' icons as PNG bytes by path (res://content/…/icons/x.png), written by
-## tools/content_cache.gd before each export: an export holds the PNGs only as imported
-## textures, whose get_image() waits for the graphics card in a phone's browser, 10-25 ms an
-## icon (the bag's 300 icons read ahead stuttered for seconds). Read on the first icon.
-const ICONS := "res://content_icons.bin"
-static var _icon_bytes: Variant = null
 
 
 ## Records of `kind` from every bundle, checked and with defaults filled in.
@@ -175,23 +170,16 @@ static func picture(path: String) -> Image:
 		var img := Image.load_from_file(at)
 		if img != null and not img.is_empty():
 			return img
-	# A PNG is decoded here, not read back from an imported texture (see ICONS): the file
-	# itself where it is there (the editor, the tests), else the icon's bytes kept in ICONS.
+	# A PNG is decoded here, not read back from an imported texture (Pictures): the file
+	# itself where it is there (the editor, the tests), else what its import holds.
 	if at.ends_with(".png"):
-		var bytes := PackedByteArray()
+		var img: Image
 		if FileAccess.file_exists(at):
-			bytes = FileAccess.get_file_as_bytes(at)
+			img = Image.new()
+			img.load_png_from_buffer(FileAccess.get_file_as_bytes(at))
 		else:
-			if _icon_bytes == null:
-				_icon_bytes = {}
-				var f := FileAccess.open(ICONS, FileAccess.READ)
-				if f != null:
-					var v: Variant = f.get_var()
-					if v is Dictionary:
-						_icon_bytes = v
-			bytes = _icon_bytes.get(at, PackedByteArray())
-		var img := Image.new()
-		if not bytes.is_empty() and img.load_png_from_buffer(bytes) == OK and not img.is_empty():
+			img = Pictures.imported(at)
+		if img != null and not img.is_empty():
 			if img.get_format() != Image.FORMAT_RGBA8:
 				img.convert(Image.FORMAT_RGBA8)
 			return img

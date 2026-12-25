@@ -6,6 +6,7 @@ extends "res://src/client/common/ui_icons.gd"
 ## before this one (ui_icons.gd), all others in LATER.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const Pictures := preload("res://src/shared/content/pictures.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
 const GlassBox := preload("res://src/client/common/glass_box.gd")
@@ -142,10 +143,17 @@ static func icon_alone(name: String) -> ImageTexture:
 static var _icons_alone := {}
 
 
-## The image `texture` was made from (remember), else read back from the texture.
+## The image `texture` was made from, for the caller to change.
 static func image_of(texture: Texture2D) -> Image:
+	return _pixels(texture).duplicate()
+
+
+## The image `texture` was made from (remember), else the one its page or its file holds, else read back from it.
+static func _pixels(texture: Texture2D) -> Image:
 	var img: Image = _images.get(texture.get_instance_id())
-	return img.duplicate() if img != null else texture.get_image()
+	if img == null:
+		img = UiAtlas.image_of(texture)
+	return img if img != null else Pictures.image_of(texture)
 
 
 ## Picture `texture` with a dark edge a pixel wide round its drawn pixels (sides and
@@ -156,10 +164,7 @@ static func outlined(texture: Texture2D) -> Texture2D:
 		return null
 	var key := texture.get_instance_id()
 	if not _outlined.has(key):
-		var img: Image = _images.get(key)
-		if img == null:
-			img = texture.get_image()
-		img = img.duplicate()
+		var img := image_of(texture)
 		img.convert(Image.FORMAT_RGBA8)
 		var w := img.get_width()
 		var h := img.get_height()
@@ -191,9 +196,7 @@ static func centred(texture: Texture2D) -> Texture2D:
 		return null
 	var key := texture.get_instance_id()
 	if not _centred.has(key):
-		var img: Image = _images.get(key)
-		if img == null:
-			img = texture.get_image()
+		var img := _pixels(texture)
 		var used := img.get_used_rect()
 		if used.position == Vector2i.ZERO and used.size == img.get_size() and used.size.x % 2 == 0 and used.size.y % 2 == 0:
 			_centred[key] = texture
@@ -262,9 +265,7 @@ static func rim_of(texture: Texture2D) -> Texture2D:
 	var key := texture.get_instance_id()
 	if _rims.has(key):
 		return _rims[key]
-	var img: Image = UiAtlas.image_of(texture)
-	if img == null:
-		img = texture.get_image()
+	var img := _pixels(texture)
 	if img == null:
 		return null
 	var w := img.get_width()
@@ -506,7 +507,7 @@ static func text_balanced(text: String, lines: int, font_size := FONT_SIZE) -> S
 ## Read once into a texture of its own, as ItemIcons reads pictures.
 static func _weight_icon() -> Texture2D:
 	if _weight == null and ResourceLoader.exists("res://assets/ui/weight.png"):
-		var img: Image = load("res://assets/ui/weight.png").get_image()
+		var img := Pictures.image_of(load("res://assets/ui/weight.png"))
 		_weight = UiAtlas.add(img)
 		remember(_weight, img)
 	return _weight

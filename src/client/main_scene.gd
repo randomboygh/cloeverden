@@ -3,6 +3,7 @@ extends "res://src/client/main_base.gd"
 ## views draw with, and the 3D scene built around the world.
 
 const TableLock := preload("res://src/shared/content/table_lock.gd")
+const Content := preload("res://src/shared/content/content.gd")
 
 ## The 3D scene, inside the view's SubViewport, and the snowdrifts of every chunk,
 ## shown with the snow cover.
@@ -69,12 +70,41 @@ func _build_ui() -> void:
 	tips.add_child(ButtonTips.new(self))
 
 
+## How many of the parts of materials_step are made, and the load of the mods' data (Content.generation) they were made of.
+var _materials_made := 0
+var _materials_of := -1
+
+
+## The materials the world is drawn with, what the main menu has not made of them (WorldAhead).
 func _build_materials() -> void:
+	while materials_step():
+		pass
+
+
+## Makes the next part of the materials and of the meshes the views draw with; false once all are there. Behind the main menu
+## a part is a frame's. The mods read again since (one edited or brought in the menu), all are made anew.
+func materials_step() -> bool:
+	if _materials_of != Content.generation:
+		_materials_of = Content.generation
+		_materials_made = 0
+	var parts: Array[Callable] = [_make_atlas, _make_ground, _make_grass, _make_leaves, _make_trees, _dress_trees]
+	if _materials_made == parts.size():
+		return false
 	# What the chunk workers read (the barks' numbers, which young trees are drawn) is set here.
 	TableLock.begin_change()
+	parts[_materials_made].call()
+	TableLock.end_change()
+	_materials_made += 1
+	return true
+
+
+func _make_atlas() -> void:
 	atlas = PixelTextures.build_atlas()
 	PixelTextures.set_global("terrain_atlas", atlas)
 	hud.set_block_icons(atlas, PixelTextures.TILE, PixelTextures.TILES)
+
+
+func _make_ground() -> void:
 	PixelTextures.set_global("cloud_noise", PixelTextures.build_cloud_noise())
 	world_mat = _material(WorldShader)
 	var shapes := PackedInt32Array()
@@ -98,13 +128,20 @@ func _build_materials() -> void:
 	low_mat.set_shader_parameter("corner_shapes", shapes)
 	low_mat.set_shader_parameter("material_bits", bits)
 	water_mat = _material(WaterShader)
+
+
+func _make_grass() -> void:
 	grass_mat = _material(GrassShader)
 	grass_mat.set_shader_parameter("plant_texture", PixelTextures.build_plants())
 	grass_mat.set_shader_parameter("season_flowers", float(PixelTextures.PLANTS + Plants.custom_frames()))
+	grass_mesh = Foliage.plant_mesh(Foliage.PLANT_W, Foliage.PLANT_H)
+
+
+func _make_leaves() -> void:
 	leaves_mat = _material(LeavesShader)
 	var clumps := PixelTextures.build_clumps()
 	leaves_mat.set_shader_parameter("clump_texture", clumps)
-	leaves_mat.set_shader_parameter("row_reach", PixelTextures.row_reach(clumps.get_image(), PixelTextures.CLUMP))
+	leaves_mat.set_shader_parameter("row_reach", PixelTextures.row_reach(PixelTextures.image_of(clumps), PixelTextures.CLUMP))
 	leaves_mat.set_shader_parameter("clump_size", Foliage.CLUMP_SIZE)
 	leaves_mat.set_shader_parameter("clump_rows", PixelTextures.CLUMP_ROWS)
 	leaves_mat.set_shader_parameter("branch_row", PixelTextures.BRANCH_ROW)
@@ -126,37 +163,57 @@ func _build_materials() -> void:
 		var c: Color = b.berries
 		berry_colors.append(Vector3(c.r, c.g, c.b))
 	bush_mat.set_shader_parameter("berry_colors", berry_colors)
-	grass_mesh = Foliage.plant_mesh(Foliage.PLANT_W, Foliage.PLANT_H)
 	clump_mesh = Foliage.quad_mesh(Foliage.CLUMP_SIZE, true)
 	disc_mesh = Foliage.disc_mesh(Foliage.SHADOW_DISC)
 	bush_mesh = Foliage.quad_mesh(Foliage.BUSH_CLUMP / 16.0, true)
+
+
+func _make_trees() -> void:
 	volume_mat = _material(TreeVolumeShader)
 	volume_wood_mat = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES"]))
 	volume_wood_mat.next_pass = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES", "OUTLINE"]))
 	volume_caster_mat = _material(TreeVolumes.caster(TreeVolumeShader))
-	# Their drawings are read now.
+
+
+## Their drawings are read now.
+func _dress_trees() -> void:
 	TreeVolumes.use_materials([volume_mat, volume_wood_mat, volume_caster_mat])
-	TableLock.end_change()
+
+
+## The copies of the shaders made (_copy), by the shader and what the copy is.
+static var _copies := {}
 
 
 ## A copy of `shader` (world or leaves, which mark what they draw as solid or as a
 ## crown in the stencil buffer) that marks it low (2), so the player's silhouette
 ## (sprite_xray) does not show behind it.
 static func low_variant(shader: Shader) -> Shader:
-	var low := Shader.new()
-	low.code = shader.code.replace("stencil_mode write, compare_always, 1;", "stencil_mode write, compare_always, 2;") \
-		.replace("stencil_mode write, compare_always, 3;", "stencil_mode write, compare_always, 2;")
-	low.resource_name = shader.resource_path.get_file() + " low"
-	return low
+	return _copy(shader, "low", _low_code)
 
 
 ## The bushes' copy of `shader` (leaves), low (low_variant). They take the shade of their own shadow at their foot,
 ## which sets them on the ground; the crowns skip that pass (see leaves.gdshader).
 static func bush_variant(shader: Shader) -> Shader:
-	var bush := low_variant(shader)
-	bush.code = bush.code.replace(", shadows_disabled", "") \
-		.replace("const bool LOW_PLANT = false;", "const bool LOW_PLANT = true;")
-	return bush
+	return _copy(shader, "low, a bush's", func(code: String) -> String:
+		return _low_code(code).replace(", shadows_disabled", "") \
+			.replace("const bool LOW_PLANT = false;", "const bool LOW_PLANT = true;"))
+
+
+static func _low_code(code: String) -> String:
+	return code.replace("stencil_mode write, compare_always, 1;", "stencil_mode write, compare_always, 2;") \
+		.replace("stencil_mode write, compare_always, 3;", "stencil_mode write, compare_always, 2;")
+
+
+## The copy `what` of `shader`, its code as `changed` makes it. Kept, so that a scene started again draws with the same one
+## and the renderer builds nothing of it anew.
+static func _copy(shader: Shader, what: String, changed: Callable) -> Shader:
+	var key := [shader, what]
+	if not _copies.has(key):
+		var copy := Shader.new()
+		copy.code = changed.call(shader.code)
+		copy.resource_name = "%s %s" % [shader.resource_path.get_file(), what]
+		_copies[key] = copy
+	return _copies[key]
 
 
 func _material(shader: Shader) -> ShaderMaterial:
@@ -166,7 +223,8 @@ func _material(shader: Shader) -> ShaderMaterial:
 
 
 func _build_scene() -> void:
-	sky.build(world_root)
+	if sky.sun == null:
+		sky.build(world_root)
 	view.build_camera()
 	sound.build(world_root)
 	instruments = InstrumentsScript.new(self, world_root)

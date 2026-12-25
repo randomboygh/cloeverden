@@ -6,7 +6,6 @@ node_modules/
 build_info.json
 content_cache.bin
 content_files.bin
-content_icons.bin
 /rest_*.gd*
 shader_names.txt
 __pycache__/
