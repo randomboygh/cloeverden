@@ -279,10 +279,11 @@ static func _make_surface(p: PackedFloat32Array, hs: PackedFloat32Array, ns: Pac
 ## the surfaces themselves, made once at the origin by their shape and copied (`grids` &"surfaces",
 ## [patch, cuts, on a bed] -> Surface; row 11, WORLD-5C): a cut surface costs some 30
 ## triangles clipped one by one; the material, what lies round it and its contact shadow are set on the copy.
-## `edges` and `shade`: the contact shadow of the walls that rise beside the top (ChunkMesher._slope_shade). Returns the patch.
+## `edges` and `shade`: the contact shadow of the walls that rise beside the top (ChunkMesher._slope_shade), `corners` its
+## OWN_CORNERS. Returns the patch.
 static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, nb: PackedByteArray,
 		side_offsets: PackedInt32Array, i: int, dy: int, base: Vector3, m: int, around: float, cuts: int,
-		trunks := 0, grids := {}, edges := 0, shade := 0) -> PackedFloat32Array:
+		trunks := 0, grids := {}, edges := 0, shade := 0, corners := 0) -> PackedFloat32Array:
 	var p := patch(c, sh, i, dy, side_offsets[4])
 	var steps := _patch_steps(p, cuts)
 	var known: Variant = grids.get(steps)
@@ -306,7 +307,7 @@ static func slope_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 		surface = _make_surface(p, hs, grid[1], steps, cuts, bed >= 0)
 		made[key] = surface
 	var start := buf.uv2s.size()
-	buf.append_as(base, surface.mesh, Vector2(pack(m * 3, edges, SLOPE), around), shaded(white, shade))
+	buf.append_as(base, surface.mesh, Vector2(pack(m * 3, edges, SLOPE | corners), around), shaded(white, shade))
 	if not surface.walls.is_empty():
 		var wall := Vector2(pack(m * 3 + 1, 0, SLOPE), float(NO_TILES))
 		for k in surface.walls:

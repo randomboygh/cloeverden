@@ -542,9 +542,10 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			var cuts := sh[i] >> 4
 			var shade := _slope_shade(open, lean, cov, i, dy, dz) if risen & (bit | bit << 1) != 0 \
 				and _wall_beside(job.whole_cols, at_mask, sx, sh[i] & 15) & bit != 0 else 0
+			var a := _around_tiles(c, sh, cov, i, dy, dz)
 			job.patches[Vector3i(x, y, z)] = Slopes.slope_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m,
-				float(_around_tiles(c, sh, cov, i, dy, dz)), cuts, _trunk_sides(w, nb, x, y, z), job.grids, shade & 255,
-				shade >> 8)
+				float(a), cuts, _trunk_sides(w, nb, x, y, z), job.grids, shade & 255, shade >> 8,
+				_own_corners(c, sh, cov, i, dy, dz, a))
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
 			elif Water.shore(c, sh, cov, i, dy, dz):
@@ -623,7 +624,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 						corners = _top_corners(open, lean, cov, i + dy, dy, dz, edges) | ramps >> 8
 						shade = shade_code(corners) if corners != 0 else 0
 					if cuts != 0 or halves != 0 or shade < 0:
-						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes, corners, color)
+						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes, corners, color,
+							_own_corners(c, sh, cov, i, dy, dz, a))
 						continue
 					# Under a player's pillar of logs, which is a texel narrower than its cell all round.
 					var under_pillar: bool = n == Mat.LOG and not by_wood and not w.trees.has(Vector2i(x, z))
@@ -632,6 +634,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 						plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 						continue
 					around = float(a)
+					flag = _own_corners(c, sh, cov, i, dy, dz, a)
 					if bare:
 						# A stone top whose moss was picked (see Grass.stone_moss): drawn bare
 						# but for a ragged edge of moss along the tops beside not picked.
@@ -716,14 +719,16 @@ static func _column(job: Job, x: int, z: int) -> bool:
 							shade |= 4
 					if shade != 0:
 						color = shaded(color, shade)
-					around = float(_side_tiles(c, cov, i, dy, f, s))
+					var a := _side_tiles(c, cov, i, dy, f, s)
+					around = float(a)
+					flag |= _side_corners(c, cov, i, dy, f, s, a)
 				if cuts != 0:
 					# A half of the side inside a diagonal cliff is drawn as its wall across the corner cut (see _cut_side).
 					var inside := _filled_halves(c, sh, cov, i + side_offsets[d], d) if d != FACE_BOTTOM else 0
 					var wall := Vector2.ZERO
 					if inside != 0:
 						var k: int = SIDE_CORNERS[d][0 if cuts & 1 << SIDE_CORNERS[d][0] else 1]
-						wall = Vector2(pack(tile, _foot(open, lean, cov, i - dy, k), SLOPE | flag), no_tiles)
+						wall = Vector2(pack(tile, _foot(open, lean, cov, i - dy, k), SLOPE | flag & OPEN_TOP), no_tiles)
 					_cut_side(solid, job.faces, d, base, cuts, color, Vector2(pack(tile, edges, flag), around), shapes, inside, wall)
 				else:
 					_add_cell_face(solid, d, base, color, Vector2(pack(tile, edges, flag), around))
@@ -1093,6 +1098,22 @@ static func _around_tiles(c: PackedByteArray, sh: PackedByteArray, cov: PackedBy
 		| _tile_beside(c, cov, sh, i - 1, dy, sloped) << 12 | _tile_beside(c, cov, sh, i + 1, dy, sloped) << 18
 
 
+## The corners of the top of padded cell `i` across which its own material goes on (OWN_CORNERS), `a` being what lies beside
+## it (_around_tiles): of those with another material along a side.
+static func _own_corners(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int, a: int) -> int:
+	var m := c[i]
+	if a == m * ALL_ROUND:
+		return 0
+	var out := 0
+	for k in 4:
+		var row := a >> (6 if k > 1 else 0) & 63
+		var side := a >> (18 if k & 1 else 12) & 63
+		if (row != m and row != NO_MATERIAL or side != m and side != NO_MATERIAL) \
+				and _tile_beside(c, cov, sh, i + (dz if k > 1 else -dz) + (1 if k & 1 else -1), dy, sh[i] & 15 != 0) == m:
+			out |= OWN_CORNERS << k
+	return out
+
+
 ## The top material beside a top at padded cell `j` (see _around_tiles): its own when open
 ## above, the slope's over it, or for a `sloped` top the one under it it goes down to.
 static func _tile_beside(c: PackedByteArray, cov: PackedByteArray, sh: PackedByteArray, j: int, dy: int,
@@ -1399,14 +1420,15 @@ static func _quarter_edges(q: int, edges: int, halves: int) -> int:
 
 
 ## The top of a cell drawn in quarters: cut corners leave their diagonal, half edges where the ground goes on lose their
-## line, and corners of several shapes (`corners`, see _top_corners) cast their contact shadow each by its own.
+## line, and corners of several shapes (`corners`, see _top_corners) cast their contact shadow each by its own. `own`: its
+## OWN_CORNERS.
 static func _top_pieces(buf: MeshBuffers, base: Vector3, m: int, cuts: int, edges: int, halves: int, around: float,
-		shapes: int, corners: int, color: Color) -> void:
+		shapes: int, corners: int, color: Color, own: int) -> void:
 	for q in 4:
 		var e := _quarter_edges(q, edges, halves)
 		var cut := cuts & (1 << q) != 0
 		var shape := shapes >> (2 * q) & 3
-		var packed := Vector2(pack(m * 3, e, _diag(q, false, DARK, shape) if cut else 0), around)
+		var packed := Vector2(pack(m * 3, e, _diag(q, false, DARK, shape) if cut else own), around)
 		_piece(buf, base, 1.0, q, OLD_CUT if cut else QUARTER, Vector3.UP,
 			shaded(color, shade_code(corners, q)) if corners != 0 else color, packed, shape)
 
