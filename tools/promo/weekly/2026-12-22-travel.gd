@@ -13,12 +13,12 @@ static var SHOTS := {
 	"travel-rope": CLIP.merged({"time": 0.58, "season": 0, "season_part": 0.7, "at": [1442, -675],
 		"looks": {"build": "stocky", "skin": 2, "hair": "short", "hair_colour": 2, "eyes": 0, "face": "beard"},
 		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_red"], ["tools:leather_trousers", "plants:dye_slate"], "tools:high_boots"],
-		"hands": {"tool": "tools:grapple", "other": "", "facing": "n", "stay": true}, "mow": [-4, -11, 4, 4],
+		"hands": {"tool": "tools:grapple", "other": "", "facing": "n", "stay": true}, "mow": [-4, -11, 4, 4], "clear_trees": [0, -12, 4, -6],
 		"walk": 0.35, "walk_way": [0, -1], "walk_plan": [[14, 0, 0], [29, 0, -0.65], [76, 0, -0.35], [94, 0, 0], [102, 0, 0.18], [107, 0, 0]],
 		"acts": [[22, 22, "rope"]], "cam_off": [0, -1.5], "cam_soft": 6, "frames_every": 126}),
-	# A boat carrying a load (#1531), the sack at its bow, rowed up a river among autumn maples. The river takes it some
-	# ten cells west while the land settles, onto the stretch of the river the maples leave in the sun.
-	"travel-boat": CLIP.merged({"time": 0.42, "season": 2, "clouds": 0.0, "at": [-38, 10], "y": 21, "ride": "tools:boat", "ride_way": [1, -0.25],
+	# A boat carrying a load (#1531), the sack at its bow, rowed up a river among autumn maples, along the stretch they leave
+	# in the sun. Past the days of the salmon run (0.22-0.58 of this autumn): its fish swim through the boat.
+	"travel-boat": CLIP.merged({"time": 0.42, "season": 2, "season_part": 0.62, "clouds": 0.0, "at": [-38, 10], "y": 21, "ride": "tools:boat", "ride_way": [1, -0.25], "ride_from": [-50, 12.7],
 		"cargo": [["materials:planks", 10], ["resources:stone", 20], ["plants:flatbread", 3]], "clear_trees": [-18, 14, 7, 20],
 		"looks": {"build": "thin", "figure": "bust", "skin": 0, "hair": "braids", "hair_colour": 3, "eyes": 2},
 		"wear": [["tools:bandana", "plants:dye_yellow"], ["tools:linen_shirt", "plants:dye_violet"], ["tools:kilt", "plants:dye_white"], "tools:sandals", "tools:shell_beads"],
@@ -28,7 +28,7 @@ static var SHOTS := {
 		"looks": {"build": "normal", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 4, "face": "moustache"},
 		"wear": ["tools:straw_hat", ["tools:linen_shirt", "plants:dye_blue"], "tools:linen_trousers", "tools:bast_shoes"],
 		"hands": {"tool": "tools:iron_shovel", "other": "", "facing": "s", "stay": true}, "cam_off": [-2, 1],
-		"acts": [[8, 150, "cells", _canal(-6, 2, 13), 4]], "frames_every": 126}),
+		"acts": [[8, 150, "cells", _canal(-6, 2, 11), 4]], "frames_every": 126}),
 	# A spring under a rock in a birch wood (#1611), its water bubbling and glinting; the player comes down to it and drinks.
 	"travel-spring": CLIP.merged({"time": 0.52, "season": 0, "season_part": 0.7, "at": [518, -486], "mow": [-4, -3, 5, 14], "thirst": 30.0,
 		"looks": {"build": "normal", "skin": 8, "hair": "curls", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
@@ -36,19 +36,19 @@ static var SHOTS := {
 		"walk": 0.35, "walk_way": [0, 1], "walk_plan": [[30, 0.16, 0.31], [46, 0.05, 0], [54, 0, 0]], "cam_off": [0.7, 1.0],
 		"acts": [[58, 58, "tap", [1, -1, 0]], [82, 82, "tap", [1, -1, 0]], [106, 106, "tap", [1, -1, 0]]], "frames_every": 126}),
 	# The sense of ore (#1545) on a mountain ledge by night: after every blow the gold nearby glints as a star through the stone.
-	"travel-ore": CLIP.merged({"time": 0.93, "moon": 0.2, "season": 1, "at": [7, -1465], "clear_trees": [2, -1, 10, 6], "cam_off": [1, -2],
+	"travel-ore": CLIP.merged({"time": 0.93, "moon": 0.1, "season": 1, "at": [4, -1466], "clear_trees": [5, 0, 13, 7], "cam_off": [0.5, -4.5],
 		"looks": {"build": "stocky", "skin": 5, "hair": "short", "hair_colour": 4, "eyes": 4, "face": "long_beard"},
 		"wear": ["tools:fur_hat", ["tools:linen_shirt", "plants:dye_green"], ["tools:leather_trousers", "plants:dye_blue"], "tools:high_boots"],
-		"put": [["core:campfire", [3.0, 3.0], {"fuel": 2000.0, "near": 1}]],
+		"put": [["core:campfire", [2.0, 3.0], {"fuel": 2000.0, "near": 1}]],
 		"hands": {"tool": "tools:iron_pickaxe", "other": "tools:torch", "facing": "n", "stay": true, "in_right": true},
-		"vein": {"level": 9, "ores": [["materials:gold_ore", 3, 1, -2], ["materials:gold_ore", 3, 2, -2], ["materials:gold_ore", 2, 1, -2],
-			["materials:gold_ore", 4, 1, -3], ["materials:gold_ore", 3, 0, -2]]},
-		"acts": [[11, 150, "cells", [[2, 2, -1], [2, 1, -1], [3, 2, -1], [3, 1, -1], [3, 1, -2]], 28]], "frames_every": 126}),
+		"vein": {"level": 9, "ledge": [1, 3, -1, 3, 9, -1], "ores": [["materials:gold_ore", 2, 2, -2], ["materials:gold_ore", 1, 2, -2],
+			["materials:gold_ore", 1, 1, -2], ["materials:gold_ore", 2, 1, -2], ["materials:gold_ore", 2, 0, -2]]},
+		"acts": [[11, 150, "cells", [[2, 2, -1], [1, 2, -1], [1, 1, -1], [2, 1, -1], [2, 0, -1]], 28]], "frames_every": 126}),
 	# The surf (#1622) runs up over the footprints a walker leaves along a palm beach, and they are gone.
-	"travel-surf": CLIP.merged({"time": 0.31, "season": 1, "at": [-1351, -2793], "gust": 1.5, "wind": 1.57,
+	"travel-surf": CLIP.merged({"time": 0.31, "season": 1, "at": [-1355, -2801], "gust": 1.5, "wind": 1.57,
 		"looks": {"build": "normal", "figure": "curvy", "skin": 3, "hair": "long", "hair_colour": 6, "eyes": 3, "face": "freckles"},
 		"wear": [["tools:linen_shirt", "plants:dye_teal"], ["tools:kilt", "plants:dye_slate"], "tools:sandals", "animals:pearl_necklace"],
-		"walk": 0.35, "walk_way": [1, -0.14], "walk_lead": 70, "walk_plan": [[36, 0, 0]],
+		"walk": 0.35, "walk_way": [1, -0.14], "walk_lead": 134, "walk_plan": [[-134, 0.203, 0.284], [-60, 0.347, -0.049], [36, 0, 0]],
 		"track": -4, "surf": 2.8, "frames_every": 182}),
 	# A waterfall from above (#1500): the water streaking to the lip, white down the fall, mist at its foot; the end card's scene.
 	"travel-falls": CLIP.merged({"time": 0.42, "season": 1, "at": [-1212, -1691], "step": Vector3(0.13, 0.0, 0.0), "facing": "s",

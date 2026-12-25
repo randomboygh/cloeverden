@@ -135,14 +135,15 @@ Shot keys the weekly shots added:
 | `crew` {..., "fell", "name", "dress"} | the crew's lead named and dressed ([gear, looks]) fells the tree after `fell` swings, away from him (the logs with it) |
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
-| `walk_plan` [[frame, x, z], ...] | from each of those frames the walker pushes that way at that pace (the push's length; [frame, 0, 0] stands), each change eased over 8 frames |
+| `walk_plan` [[frame, x, z], ...] | from each of those frames the walker pushes that way at that pace (the push's length; [frame, 0, 0] stands), each change eased over 8 frames; frames below 0 are of the run-up (`walk_lead`) |
 | `cam_off` [x, z] | the camera that many cells off the player all through the clip, as they walk |
 | `cam_soft` N | the camera of `cam_off`, `pan`, `track` comes after the player over about N frames: a hop or a step of theirs is no jolt of the picture |
 | `ride_way` [x, z] | the way the vessel of `ride` lies at its launch: under way from the first frame, no turning on the spot |
+| `ride_from` [x, z] | the cell of the world the vessel of `ride` starts its run-up at: a river's flow carries it off while the land settles |
 | `surf` N | the surf's clock at the first frame (it waits there through the run-up), in waves: of every seven the fourth (from 3.0) is the biggest, and a wave runs up the sand in its first quarter |
-| `built` true | the chunks changed in a frame are built and drawn again before its picture is taken: without it a cell dug is a hole for one frame |
+| `built` true | the land changed in a frame is built, lit by the fires and drawn again before its picture is taken: without it a cell dug is a hole for one frame, by a fire a black one for three |
 | `walk_lead` N | the walker walks N frames before the first one instead of 20 (a trail of footprints behind them) |
-| `vein` {"ores": [[item, dx, dy, dz], ...], "level": 9} | ore in the natural stone cells that many off the player, the digging skill that high, the sense of ore answering every blow |
+| `vein` {"ores": [[item, dx, dy, dz], ...], "ledge": [x0, y0, z0, x1, y1, z1], "level": 9} | ore in the natural stone cells that many off the player, the digging skill that high, the sense of ore answering every blow, the stone dug flying into the bag; `ledge`: that box of the rock is away first (a step in the wall: ore behind it is seen whole from above once a blow lays it bare) |
 | `wear` [..., [item, dye], ...] | that piece dyed before it is put on |
 | `hands` {..., "other": ""} | nothing in the other hand |
 | `acts` "cells" [[[dx, dy, dz], ...], rest], "rope", "tap" [dx, dy, dz] | those cells off the feet's first cell (dy -1 the ground under them) dug one after another with the hand's tool, `rest` frames at least a blow; the rope with a hook thrown onto the cliff ahead; one tap on that cell (water with bare hands: a drink) |

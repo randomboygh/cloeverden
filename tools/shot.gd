@@ -290,11 +290,17 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
 		# and the walker in its stride for its last WALK_LEAD frames (a short way: what stands ahead is where it
 		# was put for the first frame), or for as many as `walk_lead` names (a trail of footprints behind them).
+		if shot.has("ride_from"):
+			# `ride_from` [x, z]: the vessel (`ride`) starts its run-up at this cell. A river's flow carries it off while the
+			# land settles, how far goes by how long that takes.
+			main.player.position = Vector3(shot.ride_from[0] * CELL, main.player.position.y, shot.ride_from[1] * CELL)
+			main.host.player.teleport(main.player.position)
 		var lead := int(shot.get("walk_lead", WALK_LEAD))
 		var run_up := maxi(int(shot.get("run_up", 45)), lead)
 		for k in run_up:
-			if walker != null and k == maxi(0, run_up - lead):
-				walker.way = _walk_way * float(shot.walk)
+			if walker != null and k >= run_up - lead:
+				# By `walk_plan` too, its frames below 0 (the way down a beach to the water).
+				walker.way = _planned_way(shot, k - run_up) if shot.has("walk_plan") else _walk_way * float(shot.walk)
 			if shot.has("surf"):
 				# The surf waits at its first frame's wave, so no wave washes the trail before the clip.
 				main.sky.surf_clock = float(shot.surf)
@@ -757,16 +763,27 @@ func _aim_pan(shot: Dictionary, i: int) -> void:
 	main.view.cam_target = PixelView.screen_plane(at) + off / maxf(0.05, 1.0 - pull)
 
 
-## Draws the chunks changed in this frame again before the picture is taken (`built`): a cell dug is out of the world a
-## frame before its chunk's new mesh, a hole for that frame, and at a clip's pace the hole is seen.
+## Draws the land changed in this frame whole before the picture is taken (`built`): a cell dug is out of the world a frame
+## before its chunk's new mesh, a hole for that frame, and three before the maps of what stands round a fire have it
+## (FireShadows, some rows of a map a frame), the rock laid bare black till then; at a clip's pace both are seen. The fires'
+## real shadows, kept for a tenth of a second (ShadowRefresh), are drawn again too.
 func _land_built() -> void:
 	var chunks = main.chunks
-	if chunks.dirty_chunks.is_empty() and (chunks.job == null or not chunks.job.edit):
+	var edited := func() -> bool: return not chunks.dirty_chunks.is_empty() or (chunks.job != null and chunks.job.edit)
+	var fires = main.fire_shadows
+	var behind := func(m: Dictionary) -> bool: return m.has("next") or m.get("stale", false)
+	if not edited.call() and not fires._maps.values().any(behind):
 		return
 	for k in 2000:
 		chunks.run_jobs()
-		if chunks.dirty_chunks.is_empty() and (chunks.job == null or not chunks.job.edit):
+		if not edited.call():
 			break
+	for k in 20:
+		if not fires._maps.values().any(behind):
+			break
+		fires._process(0.0)
+	for light: OmniLight3D in main.effects.shadow_refresh._due:
+		main.effects.shadow_refresh.redraw(light)
 	RenderingServer.force_draw(true, 0.0)
 
 
