@@ -44,6 +44,7 @@ const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Bees := preload("res://src/client/game/bees.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const DropGlints := preload("res://src/client/game/drop_glints.gd")
+const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
 const OreSense := preload("res://src/client/game/ore_sense.gd")
 const WaspSwarms := preload("res://src/client/game/wasps.gd")
 const Cooking := preload("res://src/client/game/cooking.gd")
@@ -219,6 +220,8 @@ var bees
 var bubbles
 ## The glints on the glass lying near the player (DropGlints).
 var glints
+## The bottles thrown into the sea, afloat a while (SeaBottles).
+var bottles
 ## The ore glinting through the stone the player strikes (OreSense, the miner's sense).
 var ore_sense
 ## The wasps of the nests shaken off trees (WaspSwarms).
@@ -240,6 +243,7 @@ func _init(g) -> void:
 	bees = Bees.new(g)
 	bubbles = ClamBubbles.new(g)
 	glints = DropGlints.new(g)
+	bottles = SeaBottles.new(g)
 	ore_sense = OreSense.new(g)
 	wasps = WaspSwarms.new(g)
 	decor = GardenDecor.new(g, self)
@@ -1062,7 +1066,7 @@ static func sprite_view(turn: int) -> int:
 
 ## Each frame: the things standing across the build mode's cut of the floors are cut there
 ## once it moves (_recut); the bees of the hives fly (Bees), the shellfish in the sand breathe
-## bubbles (ClamBubbles), a bottle lying near glints (DropGlints), ore behind the stone struck glints (OreSense); once the camera has turned, the things drawn as pictures show
+## bubbles (ClamBubbles), a bottle lying near glints (DropGlints), one thrown into the sea floats on (SeaBottles), ore behind the stone struck glints (OreSense); once the camera has turned, the things drawn as pictures show
 ## the view of them it looks at now; the wind chimes swing and the sundials' shadows turn (GardenDecor); in the
 ## farming mode drops hang over the dry beds and sparkles over the ripe (BedMarks); marks over the player's
 ## animals near (YardMarks).
@@ -1078,6 +1082,7 @@ func update() -> void:
 	bees.update()
 	bubbles.update()
 	glints.update()
+	bottles.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	ore_sense.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	wasps.update()
 	decor.update()
@@ -2193,7 +2198,8 @@ const CAST_FAR := 8.0
 
 ## `figure` (Player: the player's own, or another's, Others) throws bottle `kind` ("": the one the sea carries, as
 ## another player's game does not name it) into the sea over ground point `to` (world units): it turns to the water and
-## swings its arm, the bottle in its hand until the strike (Player.throw), then the bottle flies there (fly_shot).
+## swings its arm, the bottle in its hand until the strike (Player.throw), then the bottle flies there (fly_shot) and
+## floats on a while (SeaBottles).
 func cast(figure, to: Vector3, kind := "") -> void:
 	if kind == "":
 		for id: String in Items.IDS:
@@ -2211,6 +2217,7 @@ func _cast_off(from: Vector3, kind: String, to: Vector3) -> void:
 	if game.sound != null:
 		game.sound.play("swish", from)
 	fly_shot([kind, from, to, CAST_TIME, CAST_ARC * CELL])
+	bottles.add(meshes.of(_drop_model(kind)), from, to, CAST_TIME)
 
 
 ## Frees what was drawn lying in chunk `key`, as its chunk goes from the screen.
