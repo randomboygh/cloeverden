@@ -652,6 +652,15 @@ a PC, a second or two in a phone's browser) is made ahead a part a frame once th
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 
+**The lock on the action button** (`WorkLock`, [build-mode.md](../interaction/build-mode.md); the look is the user's pick
+of 2026-12-25): `src/client/ui/lock_mark.gd` (`LockMark`, a child of the button, drawn past its edges). While the button is
+held and there is work to go on with, a narrow slot stands at its upper corner (the one away from the thumb), an open lock
+in it and arrows running down; the finger pulling down (`TouchButton.pull`, `PULL` 30 pixels of the button) brings the
+lock down onto the corner, where it snaps shut and stays as a badge, and lights run round the button's edge till it is
+opened (they stand still while the body rests). The button stays pressed and says «Стоп» meanwhile. A tap shows nothing of
+it. A computer has no such button: `src/client/ui/work_panel.gd` (`WorkPanel`, under the state) says what is done and how
+much of it is, with a cross. The benchmark times the lock drawn shut (`Hud.hold_lock`).
+
 **Left alone: the fading HUD and the always-on screen** (backlog 2м item 8, the setting «Interface → Left alone»
 `fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)
 counts the time with no key, tap or stick (`CameraRig.idle`; 0 while the bag, the pause or a system window is open).

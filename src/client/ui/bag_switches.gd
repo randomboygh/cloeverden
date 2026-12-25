@@ -17,9 +17,8 @@ const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 ## Switch `what` was turned: "lock", "manual", "sort", "put" or "mark".
 signal turned(what: String)
 
-## What the lock keeps in the bag, as bits: the hotbar row, the favourites.
+## What the lock keeps in the bag, as bits: the hotbar row, the favourites (Settings.BAG_LOCK_LIKED).
 const LOCK_ROW := 1
-const LOCK_LIKED := 2
 ## What «в хранилище» puts there: the chosen stack, all the bag, each to where its like lies.
 enum { PUT_ONE, PUT_ALL, PUT_SPREAD }
 ## The marks a thing can have.
@@ -170,7 +169,7 @@ func first() -> int:
 
 ## The ids putting everything away leaves in the bag: the favourites while they are locked.
 func kept() -> Array:
-	return game.settings.favourite_list() if state("lock") & LOCK_LIKED else []
+	return game.settings.bag_liked()
 
 
 ## What the switches say in words, [picture, words] each, for the panel while nothing is chosen.
