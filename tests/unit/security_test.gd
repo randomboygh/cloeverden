@@ -60,6 +60,7 @@ func run() -> void:
 	_test_air_jumps_told()
 	_test_skate_claims()
 	_test_ladder_claims()
+	_test_grown_block_claims()
 	_test_content_limits()
 	_test_trunk_claims()
 	_test_door_walked_into()
@@ -389,6 +390,37 @@ func _test_ladder_claims() -> void:
 	_check(top == 5.0 and at.y == 2.0 * WorldData.CELL and a.refused_moves == refused_at and a.position == at and parted < 1.0,
 		"up through a hatch and down again, all claims taken (%d refused, %.2f cells apart at most, up to %.2f, then at %s)"
 		% [a.refused_moves - refused_at, parted, top, at / WorldData.CELL])
+
+
+## The block under a still player made whole by the ones dug beside it takes the client's body up onto it by more than a
+## cell at once (Body._up_onto): the server's body gets up with it and takes every claim, else the client was sent back
+## into the block.
+func _test_grown_block_claims() -> void:
+	var w := _steep_shore()
+	var host := LocalHost.new(Session.new(w, null, Clock.new(), Rules.new(), Placed.new()))
+	host.join()
+	var a = host.player
+	host.link.requests.may_cheat = false
+	w.set_cell(8, 10, 7, Mat.AIR)
+	var at := Vector3(8.75, 9.4, 8.4) * WorldData.CELL
+	a.teleport(at)
+	var body := BodyScript.new()
+	body.world = w
+	var dt := 1.0 / 60.0
+	var low := 0.0
+	var refused_at: int = a.refused_moves
+	for i in 60:
+		if i == 40:
+			low = at.y / WorldData.CELL
+			w.set_cell(8, 8, 7, Mat.WATER)
+		at = body.step(at, dt, false)
+		a._claim_at = Time.get_ticks_msec() / 1000.0 - dt
+		var ins := _input(at, Vector3i((at / WorldData.CELL).floor()))
+		ins[13] = body.on_ground
+		a.take_input(ins)
+	_check(low < 8.0 and at.y / WorldData.CELL > low + 1.0 and a.refused_moves == refused_at and a.position == at,
+		"up onto the block grown under it from %.2f to %.2f, the server's body with it (%d refused)"
+		% [low, at.y / WorldData.CELL, a.refused_moves - refused_at])
 
 
 ## Mods a server sends cannot break the cells or the reader: past 255 materials the rest

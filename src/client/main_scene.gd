@@ -27,7 +27,6 @@ var grass_mesh: ArrayMesh
 var clump_mesh: ArrayMesh
 var disc_mesh: ArrayMesh
 var bush_mesh: ArrayMesh
-var drift_mesh: ArrayMesh
 ## The trees drawn in 3D (TreeVolumes, tree_volume.gdshader): their crowns,
 ## their wood (its TUBES copy, its outline the next pass) and their shadows (its CASTER copy).
 var volume_mat: ShaderMaterial
@@ -131,7 +130,6 @@ func _build_materials() -> void:
 	clump_mesh = Foliage.quad_mesh(Foliage.CLUMP_SIZE, true)
 	disc_mesh = Foliage.disc_mesh(Foliage.SHADOW_DISC)
 	bush_mesh = Foliage.quad_mesh(Foliage.BUSH_CLUMP / 16.0, true)
-	drift_mesh = Drifts.mound_mesh()
 	volume_mat = _material(TreeVolumeShader)
 	volume_wood_mat = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES"]))
 	volume_wood_mat.next_pass = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES", "OUTLINE"]))

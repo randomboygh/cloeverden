@@ -124,9 +124,12 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   the asks over the game with «Отказаться» / «Принять» (`AskList`); `src/client/ui/trade_window.gd` (opened and
   closed by `Hud._on_trade`): «Вы даёте» and «Боря даёт» rows of 8 cells with «согласен» in green on the strip,
   the bag under them (a tap offers the whole stack and picks it, an offered stack shows faint), the row «− 2 из 4
-  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). Tests:
-  `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`; shots `trade-window`, `trade-agree`,
-  `trade-ask`.
+  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). It stands
+  still while the trade goes on, and so does all there is to tap in it: the row stays, dim, while no stack is picked, the
+  hint under the bag keeps the room of the longest of its four (`_hints`), a long name is cut, and on a low screen the
+  bag scrolls in what is left (`layout`). A stack tapped stays picked until the server has told of it (`_offering`).
+  Tests: `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`, `save_test.gd`
+  `_trade_stands_still`; shots `trade-window`, `trade-agree`, `trade-ask`.
 
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,

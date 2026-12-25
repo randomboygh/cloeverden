@@ -126,6 +126,16 @@ func _test_cry() -> void:
 	wolf.near = false
 	wolf.pos.x = 50.0
 	_check(listen.call([wolf], 0.0) > 0 and ears.heard[0][1] < 0.6, "off the screen it is heard on its way too, from far off quieter")
+	# A bull hit paws the ground and snorts, whoever has just mooed.
+	var bull := Beast.new("animals:bull", Vector3(12.0, 0.0, 0.0))
+	life.animals = [bull]
+	clock.time_of_day = 0.5
+	voices.update(0.1)
+	ears.heard.clear()
+	voices._gap = Voices.GAP
+	bull.state = "warn"
+	voices.update(0.01)
+	_check(ears.heard.size() == 1 and str(ears.heard[0][0]).ends_with("bull_snort"), "a warning is heard though another voice has only just started: %s" % [ears.heard])
 
 
 func _test_sound() -> void:

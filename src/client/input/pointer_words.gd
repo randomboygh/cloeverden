@@ -64,7 +64,7 @@ func _word(pos: Vector2) -> Array:
 	var c = game.controls
 	var tended: Variant = c.tended_at(pos)
 	if tended != null:
-		return ["[feed]" if c.by_hand(tended) == "feed" else "[shear]", true, AiRules.SPECIES[tended.kind].title]
+		return [c.TENDED[c.by_hand(tended)], true, AiRules.SPECIES[tended.kind].title]
 	if c.shot_at(pos) != null:
 		return ["[shoot]", true, ""]
 	var target: Dictionary = game.gathering.target_at(pos)

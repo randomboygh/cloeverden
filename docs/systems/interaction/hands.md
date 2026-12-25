@@ -170,7 +170,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   on occupied ground — as everywhere; `overgrow` at a chunk's first row: a trodden path nobody walked for its `overgrow_days` turns back into the ground it was, faded steps are forgotten)
   ← `actions_tame.gd` (taming from the hand, decision 178: `tended` — the animal in front within
   `TEND_REACH` whose kind has `tame_food`: a wild one if its food is in the hand, one's own tame one always;
-  `tend_kind` — «feed», «shear», «stay», «follow»; `tend` (the kind's `tend_swing` seconds) with the action button before a blow: feeds (after
+  `tend_kind` — «feed», «shear», «milk», «stay», «follow»; `tend` (the kind's `tend_swing` seconds) with the action button before a blow: feeds (after
   `tame_feeds` feedings the animal is the feeder's, `Animal.owner` = `Player.id`), shears with a knife
   (`Tools.shears`, once per `wool_days`, the item `wool`), with an empty hand or a non-weapon — «Stay» here
   (`Animal.stay`) or «Call»; a knife with no wool ready hits; someone else's tame animal is not hit

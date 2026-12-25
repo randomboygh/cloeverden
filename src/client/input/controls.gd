@@ -1056,10 +1056,8 @@ func action_name() -> String:
 			return "[reap]"
 		"weed":
 			return "[weed]"
-		"feed":
-			return "[feed]"
-		"shear":
-			return "[shear]"
+		"feed", "shear", "milk":
+			return TENDED[kind]
 		"stroke":
 			return "[stroke]"
 		"stay":
@@ -1641,6 +1639,9 @@ func _did(done: Variant, drawn := false) -> bool:
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
+		# Milk drums into the pail, two jets a jug.
+		for k in 2 * int(done.get("milked", 0)):
+			game.sound.play_later(done.time * (k + 0.5) / (2.0 * done.milked), "milk_jet", done.at)
 		if done.stuff >= 0 and done.at.is_finite():
 			if game.player.work_kind == "thrust" and done.stuff == Mat.WATER:
 				game.effects.thrust(done.at, done.time * STRIKE, done.get("caught", false))
@@ -1793,7 +1794,11 @@ func tended_at(pos: Vector2):
 	return _beast_at(pos, func(b) -> bool: return by_hand(b) != "" and (b.owner >= 0 or not _beyond(b, WorldActions.ASKS.hand)))
 
 
-## What the hand in use does to animal `a` (WorldActions.by_hand): "feed", "shear" or "".
+## The words of what a hand does to an animal (by_hand).
+const TENDED := {"feed": "[feed]", "shear": "[shear]", "milk": "[to_milk]"}
+
+
+## What the hand in use does to animal `a` (WorldActions.by_hand): "feed", "shear", "milk" or "".
 func by_hand(a) -> String:
 	return game.actions.by_hand(game.character, a) if game.actions != null else ""
 

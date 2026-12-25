@@ -59,8 +59,10 @@
   stack: 30
   model: bone
   icon: bone
-# Fat: candles are made of it, and it refills an empty lantern (lamp_oil), like tar.
+# Fat: candles are made of it, and it refills an empty lantern (lamp_oil), like tar. Eggs are fried in it or in butter
+# (`groups`: frying).
 - id: fat
+  groups: [frying]
   title: "[animals.items.fat]"
   weight: 0.2
   stack: 20

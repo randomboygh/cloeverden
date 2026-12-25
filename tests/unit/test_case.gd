@@ -291,6 +291,21 @@ func _flat(size := 48) -> WorldData:
 	return w
 
 
+## A shore of wild dirt going down into the sea steeper than a level a cell, east and south: the low corners of its
+## blocks go on down into the cells below (WorldData._deep_corner).
+func _steep_shore() -> WorldData:
+	var w := WorldData.new(16, Vector2i(16, 16))
+	w.sea_level = 8
+	for z in 16:
+		for x in 16:
+			var land := clampi(floori(9.5 - (x - 8) - 1.5 * (z - 8)), 1, 14)
+			for y in maxi(land, w.sea_level + 1):
+				w.set_cell(x, y, z, Mat.DIRT if y < land else Mat.WATER)
+				w.set_natural(x, y, z, y < land)
+	w.refresh_shapes()
+	return w
+
+
 ## The things set in world `w`, with the footprints read.
 func _placed(w: WorldData) -> Placed:
 	var placed := Placed.new()

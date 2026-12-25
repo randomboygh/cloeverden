@@ -182,11 +182,6 @@ class FakeAsker:
 		return left == 0
 
 
-class FakeSnowClock:
-	var snow := 0.0
-	var snowing := 0.0
-
-
 ## The client's clock as the warm-up reads it: the sun's time, and whether the server's first snapshot came.
 class FakeNightClock:
 	var t := 0.5
@@ -212,11 +207,18 @@ class FakeNightGame:
 	var view := FakeStill.new()
 
 
-class FakeDriftGame:
-	var sky := FakeWarmSky.new()
-	var effects := {"shadows": true}
-	var clock := FakeSnowClock.new()
-	var drift_mesh := ArrayMesh.new()
+class FakeFaceChunks:
+	var haze: Material = null
+
+	func haze_material() -> Material:
+		return haze
+
+
+class FakeFaceGame:
+	var world_mat := ShaderMaterial.new()
+	var low_mat := ShaderMaterial.new()
+	var water_mat := ShaderMaterial.new()
+	var chunks := FakeFaceChunks.new()
 
 
 class FakeHazeGame:
@@ -257,7 +259,8 @@ func run() -> void:
 	_test_shader_entries()
 	_test_shaders_anew()
 	_test_dark_sun()
-	_test_drift_warmup()
+	_test_drift_mesh()
+	_test_faces_as_drawn()
 	_test_moon_yields()
 	_test_plant_shadow_twins()
 	_test_moon_casters()
@@ -1606,43 +1609,59 @@ func _test_shaders_anew() -> void:
 		f.close()
 
 
-## The snowdrifts are left out of the warm-up while no snow lies or falls (ShaderWarmup.drifts_held, 2-3 s of a phone
-## browser's start in summer), and wanted under every mix built without them once it does.
-func _test_drift_warmup() -> void:
-	var g := FakeDriftGame.new()
+## A chunk's snowdrifts drawn as one mesh (Drifts.mesh_of), so that they need no program but the ground's: every mound
+## where its transform puts it, with the marks the terrain shader knows it by.
+func _test_drift_mesh() -> void:
+	_check(Drifts.mesh_of(0, PackedFloat32Array()) == null, "a chunk with no drifts has no mesh for them")
+	var places := [Transform3D(Basis.from_scale(Vector3(2.0, 0.25, 1.0)), Vector3(5.0, 3.0, -4.0)),
+		Transform3D(Basis(Vector3.UP, 0.7).scaled_local(Vector3(1.0, 0.5, 3.0)), Vector3(-1.0, 2.5, 8.0))]
+	var buffer := PackedFloat32Array()
+	for at: Transform3D in [Transform3D.IDENTITY] + places:
+		for row in 3:
+			buffer.append_array([at.basis.x[row], at.basis.y[row], at.basis.z[row], at.origin[row]])
+	var mound: Array = Drifts.mesh_of(1, buffer.slice(0, 12)).surface_get_arrays(0)
+	var both: Array = Drifts.mesh_of(2, buffer.slice(12)).surface_get_arrays(0)
+	var n: int = mound[Mesh.ARRAY_VERTEX].size()
+	var there: bool = n > 0 and both[Mesh.ARRAY_VERTEX].size() == n * 2
+	var marked := there
+	for i in (n * 2 if there else 0):
+		there = there and both[Mesh.ARRAY_VERTEX][i].is_equal_approx(places[i / n] * mound[Mesh.ARRAY_VERTEX][i % n])
+		for kind: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+			marked = marked and both[kind][i] == mound[kind][i % n]
+	_check(there, "the mounds joined lie where their transforms put them (%d corners)" % both[Mesh.ARRAY_VERTEX].size())
+	_check(marked, "each keeps the marks of a mound")
+
+
+## What the warm-up builds ahead on a face is what the game then draws: the fog over the world's edge on the layer of the
+## unlit and with no shadow (on a lit one another program was built and its own stopped the walk to the edge), the
+## snowdrifts' material on the ground's layer. What is drawn with the particles' shader leaves its layer to
+## PixelView.unlit: put on the things' layer by hand, the bees, the wasps, the clams' bubbles and the marks had a program
+## of their own, built as the first of them showed (0.25 s on a phone, 2026-12-24).
+func _test_faces_as_drawn() -> void:
+	var land := FakeHazeGame.new()
+	var haze = EdgeHaze.new(land)
+	PixelView.unlit(haze.node)
+	var g := FakeFaceGame.new()
+	g.chunks.haze = haze.material
 	var warm = ShaderWarmup.new(g)
-	var root := Node3D.new()
-	var drifts := MultiMeshInstance3D.new()
-	drifts.multimesh = MultiMesh.new()
-	drifts.multimesh.mesh = g.drift_mesh
-	root.add_child(drifts)
-	var tufts := MultiMeshInstance3D.new()
-	tufts.multimesh = MultiMesh.new()
-	tufts.multimesh.mesh = BoxMesh.new()
-	root.add_child(tufts)
-	warm.drifts_held = not warm._snowy()
 	var kinds := {}
-	warm._collect(root, kinds)
-	_check(warm.drifts_held and kinds.size() == 1 and not warm._is_drift(kinds.values()[0].multimesh),
-		"no snow: the snowdrifts are left out of the warm-up, the other instances kept")
-	for copy: Node in kinds.values():
-		copy.free()
-	for m: Array in warm.wanted():
-		warm.done[m] = true
-	_check(not warm.pending() and warm._drift_mix().is_empty(), "no snow: every mix built is all there is to build")
-	g.clock.snowing = 0.3
-	_check(warm.pending(), "snow falling: the snowdrifts are wanted under the mixes built without them")
-	warm.drifts_held = false
-	kinds = {}
-	warm._collect(root, kinds)
-	_check(kinds.size() == 2 and warm._drift_mix() == warm.wanted()[0], "then collected, under the first mix first")
-	for copy: Node in kinds.values():
-		copy.free()
-	for m: Array in warm.wanted():
-		warm.drifts_done[m] = true
-	g.clock.snowing = 0.0
-	_check(not warm.pending(), "built under every mix, nothing is left")
-	root.free()
+	warm._add_faces(kinds)
+	var fog: Array = kinds.values().filter(func(f: MeshInstance3D) -> bool: return f.material_override == haze.material)
+	_check(fog.size() == 1 and fog[0].layers == haze.node.layers and fog[0].cast_shadow == haze.node.cast_shadow
+		and fog[0].layers == PixelView.LAYER_UNLIT, "the edge's fog is built ahead as it is drawn")
+	_check(kinds.values().any(func(f: MeshInstance3D) -> bool:
+		return f.material_override == g.low_mat and f.layers == PixelView.LAYER_GROUND), "and the snowdrifts' material")
+	for face: Node in kinds.values():
+		face.free()
+	haze.free_node()
+	land.world_root.free()
+	var by_hand := []
+	for dir: String in ["res://src/client/game", "res://src/client/view"]:
+		for file in DirAccess.get_files_at(dir):
+			var text := FileAccess.get_file_as_string(dir.path_join(file)) if file.ends_with(".gd") else ""
+			if "particle.gdshader" in text and "layers = PixelView.LAYER_THINGS" in text:
+				by_hand.append(file)
+	_check(by_hand.is_empty(), "nothing drawn with particle.gdshader is put on the things' layer: %s" % [by_hand])
 
 
 ## On Compatibility, under «высокое», the moon gives up its shadow while a light casts a real one (Sky.moon_yields,
