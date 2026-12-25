@@ -113,7 +113,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   [network/server.md](../network/server.md) «Strangers in the dark»): no name hangs over it, and a tap finds nobody there;
   when its name comes (`known_as`: the figure told under a made-up number goes on under the player's own) it fades in over
   `NAME_TIME` 0.25 s. The name, the balloon and the marks over the head (`Player.marks_off`: notes, the letters of sleep, a
-  gesture's icon, `away`) are hidden too while something drawn stands between the eye and the player, a roof, a wall or
+  gesture's icon, a thought, `away`) are hidden too while something drawn stands between the eye and the player, a roof, a wall or
   the ground (`_hidden`: `ChunkStreamer.covered` for the head and both sides of the chest, so a post or a trunk does not
   count; looked at every `LOOK_EVERY` 0.2 s, only for those on the screen, and two looks in a row must agree), for they were
   a way to find people through walls; the leaves of a crown hide them only from `LEAVES_NEAR` 10 cells on. A member of the
@@ -144,7 +144,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   request `gesture`, the name is checked against the list, "" — stop), `now_of` (a gesture ends by time, on
   movement, in water, in a boat, in sleep). A sneeze (`SNEEZE`, a cold's; not in the list, so never asked for) is made by
   the server (`Gestures.sneeze`, not over another gesture, asleep or swimming), goes on while walking (`moves`: the
-  figure walks on, its icon `g_sneeze` shows) and ends by its time; animation `sneeze` of `player.yaml`. The character stores `gesture`, `gesture_until`; the server sends
+  figure walks on, its icon `g_sneeze` shows) and ends by its time; animation `sneeze` of `player.yaml`. A thought (`THINK`,
+  not in the list either) is asked for by the game of one walking to a marker as it looks for the way (`MarkerWalk`,
+  [build-mode.md](../interaction/build-mode.md)), under the sneeze's rules, and gives way to any other gesture; it is
+  nothing of the body's: `Others` hands it to `Player.think`, as the walk does for the player's own figure, and a cloud hangs
+  right of the head (`THOUGHT_SHAPE`: two puffs, the cloud, its three dots one by one; the user's pick of 2026-12-23, library
+  `cloeverden-builds/character/thought/`), over the name of another player. One round of the dots takes 1.44 s, `THINK.time` is
+  less, so a thought told once is seen once; asked again it goes on to the end of a round. It hangs as many pixels over the
+  head at any tilt of the camera (`PixelView.height_drawn`) and is dimmed a little at night. The character stores `gesture`, `gesture_until`; the server sends
   the gesture in the `people` record (field 17). A tap on a seat (`Placed.is_seat`, an item with `seat`: the
   stool, chairs, benches) is the request `sit_on` (`Character.sit_on`: the body put on the seat, `Placed.sit_spot`,
   over the middle of the seat in front of a chair's back, on a bench at the place nearest it, at the seat's height

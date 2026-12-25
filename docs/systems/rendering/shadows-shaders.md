@@ -89,7 +89,8 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   (2026-12-22).
 - `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
-- `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_entries.gd` — the entries without programs laid into
+- `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
+  making of the world begins and built beside it (the page's part: `tools/web_programs.js`); `shader_entries.gd` — the entries without programs laid into
   the engine's shader cache on a PC, so that a first start builds only the programs drawn with ([pitfalls.md](pitfalls.md);
   their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/leftovers.gd`;
   `draw_census.gd` — the count of draw calls; `render_toggles.gd` — «Testing» → «Debug» → «What is drawn»: hides a part of the picture (a census group, everything drawn with one shader, the lights, the sun's shadow, fog, glow) until shown again or the world is left, to find which part draws a fault on a device (parts that come later, new chunks, are hidden as they come); its row «environment: background magenta» draws the background magenta (`Sky.magenta`) so a hole in the ground shows bright, also `tools/shot.gd --magenta`.

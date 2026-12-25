@@ -99,4 +99,5 @@ the fire, a slot of twenty 80 (user's picks 2026-12-23: 1А, 2А).
   `PixelView.LAYER_COOKING`, which a fire's own light throws no shadow from (`Effects.FIRE_CASTERS`; the pot over the flames
   darkened the whole camp), while the lamp of a campfire with food round it shines from the eye's side and higher
   (`Effects.light_before`, `Cooking.before`: lower under a ceiling two cells up, which would shut it in), or the near side
-  of the pot was black.
+  of the pot was black. A fireplace's comes out of its hearth, before the mouth (the item's `light_lift` and `light_out`, the
+  user's pick of 2026-12-23): at night the coals and what hangs over them are lit, the shelf and all behind it are not.
