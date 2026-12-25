@@ -4194,6 +4194,8 @@
 "[burns_on_for]": "Горит ещё %d:%02d"
 "[rights_and_colour]": "Права и цвет земли"
 "[move_the_thing]": "Переставить"
+"[take_the_post_frees_the_land]": "Забрать в сумку: земля станет ничьей"
+"[take_what_stuck]": "Взять то, что застряло"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Исключить из команды"

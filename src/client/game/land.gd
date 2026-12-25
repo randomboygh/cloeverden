@@ -176,10 +176,15 @@ func set_color(i: int) -> void:
 
 ## Whether placed thing `e` is the boundary post of a claim of the player's (or their team's).
 func is_own_post(e: Dictionary) -> bool:
+	return own(claim_of_post(e))
+
+
+## The claim that placed thing `e` is the post of, {} for none: its land was freed, or it never marked any.
+func claim_of_post(e: Dictionary) -> Dictionary:
 	for claim: Dictionary in copy.claims.values():
-		if claim.center == e.cell and own(claim):
-			return true
-	return false
+		if claim.center == e.cell:
+			return claim
+	return {}
 
 
 ## A tap on placed thing `e` that claims land (a boundary post): the owner's (or their
