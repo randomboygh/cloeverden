@@ -189,8 +189,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   smoke fully and its flames and sparks (a torch's and a lamp's too) by half, `FLAME_FOG`, so their own light
   still shows through it (`fogged` in `particle.gdshader`, `Effects._fogged`); the weather's particles take none. Rain is carried by the wind (`Effects.rain_lean`: in a storm the drops fly
   sideways farther than they fall), and the strokes of drops are tilted along the fall (`lean` in
-  `particle.gdshader`). Under snow the grass at the joint with a torn-out cell spreads into it by separate
-  texels (`GRASS_FRAY` in `world.gdshader`), with no white squares.
+  `particle.gdshader`). Under snow a cell whose grass was torn out shows no white square: the turf round it
+  frays into it (`tufts`, [marks.md](marks.md) «Borders between grounds»).
 - `src/client/view/tree_hits.gd` (held by `Effects.trees`, made by `Main`) — a tree answers a blow of the axe:
   `hit(at, delay, from)` from `Controls._did` (one's own blow, a `Mat.LOG` hit) and from `Others` (another
   player's `chop` work with its point, so nothing new goes over the net); at `STRIKE` of the swing (frame 3 of

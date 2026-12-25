@@ -45,13 +45,12 @@ const SCHEMAS := {
 		"priority": {"type": "int", "min": 0, "max": 15, "default": 0},
 		"ground": {"type": "enum", "values": ["none", "soil", "sand", "rock"], "default": "none"},
 		"drains": {"type": "bool", "default": false},
-		# Texels the boundary of the material with another goes ragged over, both ways.
+		# Over 0 its borders with other ground scatter in single grains (dust, Mat.BORDERS).
 		"fray": {"type": "int", "min": 0, "max": 7, "default": 0},
-		# Texels the material reaches into another on the sides of cells, in lumps and
-		# specks (ore in the rock); 0 keeps its sides' boundaries straight (built blocks).
+		# Over 0 its borders are ragged on the sides of cells too (ore in the rock); 0 keeps
+		# them straight there (built blocks).
 		"side_fray": {"type": "int", "min": 0, "max": 7, "default": 0},
-		# Its boundaries with the tops beside wind in waves both ways, like the edge of bare
-		# ground, not along the cells (a trodden path; world.gdshader WAVY).
+		# Its borders with other ground wind in long waves (a trodden path; Mat.BORDERS).
 		"wavy": {"type": "bool", "default": false},
 		# Molten rock: its tops and sides are drawn flowing, plates of crust drifting on it,
 		# bright waves running over it and bubbles bursting (lava; world.gdshader MOLTEN).
