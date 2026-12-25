@@ -43,7 +43,7 @@ const ICONS := {
 	"ready_tick": [
 		"......kkk",
 		".....kkek",
-		"kkk.kkeek",
+		"kkkkkkeek",
 		"kekkkeeek",
 		"keekeeekk",
 		"keeeeekk.",
