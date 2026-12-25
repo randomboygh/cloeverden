@@ -753,7 +753,7 @@ func look_at_sacks() -> void:
 ## for (Yard.look_for_ways); one a net or a leister on its way reaches is taken (here and not with the things, which are
 ## stepped twice a second: it is taken as it is seen to be); the ways the wild ones came by before a hunter was near are
 ## made up a few points at a time (BeastWays.step); the players notice those and the plants near them (Notice.step: once a
-## second each, the plants a few columns a step).
+## second each, the herbs a few columns a step).
 func step_wildlife(delta: float) -> void:
 	if _wild:
 		_look_wait -= delta

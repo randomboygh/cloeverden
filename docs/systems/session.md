@@ -32,7 +32,8 @@ that the rules read as is.
   without a screen, every `LOOK_EVERY` 0.1 s; they walk every step, the others once per 0.1 s or 0.4 s, see
   `docs/systems/wildlife.md`; then `BeastWays.step` makes up a few points of the ways hunters read,
   [wildlife/trails.md](wildlife/trails.md), and `Notice.step`, `notice.gd`: once a second, each at a moment of their own, what a player sees of
-  the animals and plants near them (the plants, dear to work out, a few columns a step and told with the next look: `Notice._look_on`)
+  the animals and plants near them (the herbs, dear to work out, a few columns a step and told with the next look, `Notice._look_on`;
+  a column looked at is let be for the next `HERBS_AGAIN` looks)
   and the special places they see (`Places.look`, `places.gd`: grottos, sinkholes, springs, caves and lands with a
   biome `landmark`) go into their `Knowledge`, as do `WorldActions.met` and `Wildlife.bit`, the lands a rare phenomenon comes to and
   one met there, `Notice._phenomena`) → `step_storms` (the wind around the

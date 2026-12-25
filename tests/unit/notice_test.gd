@@ -1,5 +1,5 @@
 extends "res://tests/unit/test_case.gd"
-## What the players notice round them (Notice): each looks round once a second, and at the plants a few columns a
+## What the players notice round them (Notice): each looks round once a second, and at the herbs a few columns a
 ## step, which must tell them just what a look over all of those at once would have.
 
 const Notice := preload("res://src/shared/game/notice.gd")
@@ -26,13 +26,15 @@ func run() -> void:
 	var most := 0
 	for i in 36:
 		var at := Vector2(_from) + Vector2(12.5 + (i % 6) * 8.0, 12.5 + (i / 6) * 8.0)
-		var n := _at_once(Vector3i(floori(at.x), _w.surface_y(floori(at.x), floori(at.y)) + 1, floori(at.y))).size()
+		var foot := Vector3i(floori(at.x), _w.surface_y(floori(at.x), floori(at.y)) + 1, floori(at.y))
+		var n := _herbs_at_once(foot).size() + _trees_at_once(foot).size()
 		if n > most:
 			most = n
 			_rich = at
 	_check(most > 3, "the test's land has plants to be seen (%d in one place)" % most)
 	_test_same()
 	_test_reach()
+	_test_lately()
 	_test_long_steps()
 	_test_players()
 	_gen = null
@@ -58,9 +60,9 @@ func _stand(who: Survivor, at: Vector2) -> void:
 	who.at = Vector3(at.x, _w.surface_y(floori(at.x), floori(at.y)) + 1.0, at.y) * WorldData.CELL
 
 
-## The plants round the feet in cell `foot` by one look over every column, as the game took it in one step until
+## The trees and the bushes round the feet in cell `foot` by one look over every column, as the game took it until
 ## 2026-12-25 (id -> true).
-func _at_once(foot: Vector3i) -> Dictionary:
+func _trees_at_once(foot: Vector3i) -> Dictionary:
 	var out := {}
 	for dz in range(-Notice.TREES_NEAR, Notice.TREES_NEAR + 1):
 		for dx in range(-Notice.TREES_NEAR, Notice.TREES_NEAR + 1):
@@ -72,6 +74,12 @@ func _at_once(foot: Vector3i) -> Dictionary:
 				var bush: int = _w.bushes.get(Vector3i(col.x, foot.y + dy, col.y), -1)
 				if bush >= 0:
 					out[Bushes.TYPES[bush].id] = true
+	return out
+
+
+## The herbs round the feet in cell `foot` by the same look, which took all of its columns in one step.
+func _herbs_at_once(foot: Vector3i) -> Dictionary:
+	var out := {}
 	for dz in range(-Notice.HERBS_NEAR, Notice.HERBS_NEAR + 1):
 		for dx in range(-Notice.HERBS_NEAR, Notice.HERBS_NEAR + 1):
 			for dy in [-1, -2]:
@@ -84,15 +92,41 @@ func _at_once(foot: Vector3i) -> Dictionary:
 	return out
 
 
-## The pieces of the look at the plants that player `i` of `s` has left.
+## How many looks player `i` of `s` has begun, and how many columns of herbs the last one has left.
+func _looks(s: Session, i := 0) -> int:
+	var look = s.notice._looks.get(s.workshops[i].knowledge.get_instance_id())
+	return look.looks if look != null else 0
+
+
 func _left(s: Session, i := 0) -> int:
 	var look = s.notice._looks.get(s.workshops[i].knowledge.get_instance_id())
-	return look.left if look != null else 0
+	return look.herbs.size() if look != null else 0
 
 
-## A player runs across the land: with every look they know what the looks before it would have found at once, where
-## they were as each began; no step takes more of a look than its share, the one the next look begins in none of it, as
-## that has the rest to look at; and all of a look is told in one step.
+## A session on the bare land `w` with one player, and grass with a herb on it laid in the first column from `from` on
+## (along x) where one grows: [session, the herb's id, its column].
+func _with_herb(w: WorldData, from: Vector2i) -> Array:
+	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
+	var who := Survivor.new()
+	who.body = Body.new()
+	s.add_player(who, Workshop.new(who, s.placed, s.rules))
+	for x in range(from.x, from.x + 16):
+		w.set_cell(x, 0, from.y, Mat.GRASS)
+		for id: String in Grass.plants_on(w, x, 0, from.y):
+			if id != Plants.TUFT and Plants.BY_ID[id].breaks_to.is_empty():
+				return [s, id, Vector2i(x, from.y)]
+		w.set_cell(x, 0, from.y, Mat.STONE)
+	return [s, "", from]
+
+
+## The player of `s` stands in cell `foot`.
+func _stand_in(s: Session, foot: Vector3i) -> void:
+	s.players[0].at = (Vector3(foot) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+
+
+## A player runs across the land: with every look they know the trees round them and the herbs that the looks before it
+## would have found at once, where they were as each began; a step takes a few columns, the one the next look begins in
+## none, as that has the rest to look at; and all the herbs of a look are told in one step.
 func _test_same() -> void:
 	var kinds := {}
 	for seconds: float in STEPS:
@@ -115,18 +149,19 @@ func _test_same() -> void:
 			# There and back along the land's diagonal, clear of its edges.
 			var way := pingpong(t * PACE / sqrt(2.0), _side - 24.0)
 			_stand(who, Vector2(_from) + Vector2(12.0 + way, 12.0 + way * 0.8))
-			var before := _left(s)
+			var looks := _looks(s)
+			var left := _left(s)
 			told.clear()
 			s.notice.step(seconds, s)
-			var begun := _left(s) == Notice.PIECES
-			if not begun:
-				most = maxi(most, before - _left(s))
+			if _looks(s) == looks:
+				most = maxi(most, left - _left(s))
 				late += told.size()
 				continue
-			over += before
+			over += left
 			began.append(t)
 			seen.merge(last)
-			last = _at_once(who.feet())
+			seen.merge(_trees_at_once(who.feet()))
+			last = _herbs_at_once(who.feet())
 			if knows.plants.size() != seen.size() or not knows.plants.has_all(seen.keys()):
 				other.append("%.2f s: %s, not %s" % [t, knows.plants.keys(), seen.keys()])
 		kinds.merge(seen)
@@ -134,8 +169,8 @@ func _test_same() -> void:
 		_check(other.is_empty(), "%s: a player knows what the looks before would have found at once (%d plants): %s" % [steps, seen.size(), "; ".join(other)])
 		_check(began.size() in [14, 15] and began[0] == 0.0, "%s: they look at once as they come and then every second: %s" % [steps, began])
 		_check(late == 0, "%s: what a look found is told in the step the next one begins (%d told in others)" % [steps, late])
-		_check(most == ceili(Notice.PIECES * seconds / (Notice.EVERY - seconds)) and over == 0,
-			"%s: none looks at more than its share (%d of %d pieces), the one the next look begins in at none (%d)" % [steps, most, Notice.PIECES, over])
+		_check(most == Notice.HERBS_A_STEP and over == 0,
+			"%s: none looks at more than %d columns of herbs (%d), the one the next look begins in at none (%d)" % [steps, Notice.HERBS_A_STEP, most, over])
 		s.close()
 	var herbs := kinds.keys().filter(func(id: String) -> bool: return Plants.BY_ID.has(id))
 	var trees := kinds.keys().filter(func(id: String) -> bool: return not Content.find("trees", id).is_empty())
@@ -149,26 +184,16 @@ func _test_reach() -> void:
 	var w := _flat()
 	var tree := Vector2i(10, 10)
 	var bush := Vector3i(38, 5, 10)
-	w.trees[tree] = 0
-	w.bushes[bush] = 0
-	var herb := Vector2i(24, 38)
-	var on := ""
-	while on == "" and herb.x < 40:
-		herb.x += 1
-		w.set_cell(herb.x, 0, herb.y, Mat.GRASS)
-		var herbs := Grass.plants_on(w, herb.x, 0, herb.y).filter(func(id: String) -> bool: return id != Plants.TUFT and Plants.BY_ID[id].breaks_to.is_empty())
-		if herbs.is_empty():
-			w.set_cell(herb.x, 0, herb.y, Mat.STONE)
-		else:
-			on = herbs[0]
-	var s := Session.new(w, null, Clock.new(), Rules.new(), Placed.new())
-	var who := Survivor.new()
-	who.body = Body.new()
-	s.add_player(who, Workshop.new(who, s.placed, s.rules))
+	w.add_tree(tree.x, tree.y, 0)
+	w.add_bush(bush, 0)
+	var land := _with_herb(w, Vector2i(24, 38))
+	var s: Session = land[0]
+	var on: String = land[1]
+	var herb: Vector2i = land[2]
 	var knows = s.workshops[0].knowledge
 	# Whether `id` is noted by a look from cell `foot`, taken in steps of `seconds`.
 	var sees := func(foot: Vector3i, id: String, seconds: float) -> bool:
-		who.at = (Vector3(foot) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+		_stand_in(s, foot)
 		s.notice.forget(knows)
 		knows.plants.clear()
 		for i in ceili(Notice.EVERY / seconds) + 1:
@@ -189,6 +214,45 @@ func _test_reach() -> void:
 	s.close()
 
 
+## The columns looked at lately are let be: one who stands still looks at none of them till HERBS_AGAIN looks have gone
+## by, one who went a cell aside at the new ones only. What came up in them meanwhile is seen after that.
+func _test_lately() -> void:
+	var w := _flat()
+	var land := _with_herb(w, Vector2i(24, 38))
+	var s: Session = land[0]
+	var herb: Vector2i = land[2]
+	var knows = s.workshops[0].knowledge
+	w.set_cell(herb.x, 0, herb.y, Mat.STONE)
+	var foot := Vector3i(herb.x + 1, 1, herb.y - 1)
+	# The columns each of `n` looks takes.
+	var looks := func(n: int) -> Array:
+		var out := []
+		while out.size() < n:
+			var begun := _looks(s)
+			s.notice.step(0.05, s)
+			if _looks(s) > begun:
+				out.append(_left(s))
+		return out
+	_stand_in(s, foot)
+	var side := 2 * Notice.HERBS_NEAR + 1
+	var none := []
+	none.resize(Notice.HERBS_AGAIN - 1)
+	none.fill(0)
+	var still: Array = looks.call(2 * Notice.HERBS_AGAIN + 1)
+	_check(still == [side * side] + none + [side * side] + none + [side * side], "one who stands still looks at the same herbs once in %d looks: %s" % [
+		Notice.HERBS_AGAIN, still])
+	_stand_in(s, foot + Vector3i(1, 0, 0))
+	var aside: Array = looks.call(2)
+	_check(aside == [side, 0], "a cell aside they look at the columns new to them: %s" % [aside])
+	w.set_cell(herb.x, 0, herb.y, Mat.GRASS)
+	looks.call(2)
+	var early: bool = knows.plants.has(land[1])
+	looks.call(Notice.HERBS_AGAIN - 2)
+	_check(land[1] != "" and not early and knows.plants.has(land[1]), "a herb (%s) that came up by one who stays is seen within %d looks" % [
+		land[1], Notice.HERBS_AGAIN])
+	s.close()
+
+
 ## A step longer than a look (the nights slept through, a machine that stood still) takes all that is left of it, so
 ## no look is given up; and players whose looks fell due in it do not look in step from then on.
 func _test_long_steps() -> void:
@@ -196,10 +260,13 @@ func _test_long_steps() -> void:
 	var knows = s.workshops[0].knowledge
 	s.notice.step(0.05, s)
 	s.notice.step(0.4, s)
-	_check(knows.plants.is_empty() and _left(s) > 0 and _left(s) < Notice.PIECES, "in the middle of a look nothing is noted yet")
+	var all := _trees_at_once(s.players[0].feet())
+	_check(knows.plants.size() == all.size() and _left(s) > 0 and _left(s) < Notice.HERBS_A_STEP * Notice.HERBS_A_STEP,
+		"in the middle of a look no herb is noted yet (%s)" % [knows.plants.keys()])
 	s.notice.step(0.6, s)
-	var all := _at_once(s.players[0].feet())
-	_check(not all.is_empty() and knows.plants.size() == all.size() and knows.plants.has_all(all.keys()) and _left(s) == Notice.PIECES,
+	var herbs := _herbs_at_once(s.players[0].feet())
+	all.merge(herbs)
+	_check(not herbs.is_empty() and knows.plants.size() == all.size() and knows.plants.has_all(all.keys()) and _looks(s) == 2,
 		"a long step ends the look (%s of %s) and begins the next" % [knows.plants.keys(), all.keys()])
 	for i in 7:
 		s.notice.step(0.05, s)
@@ -208,8 +275,10 @@ func _test_long_steps() -> void:
 	var both := 0
 	var looks := 0
 	for i in 200:
+		var one := _looks(s, 0)
+		var other := _looks(s, 1)
 		s.notice.step(0.05, s)
-		var begun := int(_left(s, 0) == Notice.PIECES) + int(_left(s, 1) == Notice.PIECES)
+		var begun := int(_looks(s, 0) > one) + int(_looks(s, 1) > other)
 		looks += begun
 		both += int(begun == 2)
 	_check(looks in [19, 20, 21] and both == 0, "after a long stop two players still look in different steps (%d of %d looks at once)" % [both, looks])
