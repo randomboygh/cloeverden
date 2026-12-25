@@ -197,7 +197,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		var hp = main.host.player
 		# On the water's surface, not at the bottom where in_water found the spot, the
 		# nearest spot round it (6 cells) where the vessel's whole hull lies on the water.
-		var turn := 0.6
+		# `ride_way` [x, z]: the way it lies at its launch (the way it is to be rowed: launched across it, a boat spent
+		# the clip turning round on the spot).
+		var turn := 0.6 if not shot.has("ride_way") else atan2(float(shot.ride_way[0]), float(shot.ride_way[1]))
 		var body = main.player.body
 		body.hull = load("res://src/shared/game/vessels.gd").hull_of(shot.ride)
 		body.heading = turn
@@ -457,13 +459,13 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		main.player.position.y = main.world.surface_y(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) * CELL
 	if shot.has("pave"):
 		# `pave` [[material, x0, z0, x1, z1], ...]: boxes of cells off the player laid with that material
-		# into the ground (paving, boardwalk, a trodden path), as places.lay_roads lays them.
+		# into the ground (paving, boardwalk, a trodden path), as places.lay_roads lays them; under open water into its bed.
 		main.chunks.build_around()
 		var c := Vector3i((main.player.position / CELL).floor())
 		for r: Array in shot.pave:
 			for x in range(int(r[1]), int(r[3]) + 1):
 				for z in range(int(r[2]), int(r[4]) + 1):
-					places._lay(main.world, c.x + x, c.z + z, Mat.index(r[0]))
+					places._lay(main.world, c.x + x, c.z + z, Mat.index(r[0]), true)
 	if shot.has("garden"):
 		_garden(shot.garden)
 	if shot.get("no_lights", false):
