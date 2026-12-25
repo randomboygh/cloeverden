@@ -162,10 +162,10 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   has a hole. Side by side the making of the next chunks left the one being built a step a frame, and one left behind the
   player held up the ground beside it for seconds on a phone twice as slow as the owner's. A client over a socket, which
   asks its session for no chunks, restores what came beside the building, as before. With the trees, the plants and the
-  meshes made cheaper the same day a walk at a
-  phone's pace went from 53 to 62 frames a second northwards and from 44 to 48 sideways, where three frames of four
-  had a chunk without ground at the edge of the screen and none has now (a model of the owner's phone in its browser,
-  0.6.1767). The far chunks'
+  meshes made cheaper the same day a walk at a phone's pace went from 51 to 59 frames a second northwards and from 43 to
+  45 sideways, where three frames of four had a chunk without ground at the edge of the screen and none has now (a model
+  of the owner's phone in its browser, 0.6.1767); on one twice as slow the land straight ahead of the player, which
+  lacked in 28–44 % of the frames, is there in all of them. The far chunks'
   budget `stream_budget()` is `STREAM_BUDGET_US` (3 ms) headless; elsewhere `slack`
   (`stream_slack.gd`) raises it up to `MOST_US` (12 ms; on a phone or a tablet `PHONE_MOST_US` 8 ms, keeping
   `PHONE_KEEP_SHARE` 35 % of the frame free: a slow phone's frame is mostly the CPU waiting on the GPU,
