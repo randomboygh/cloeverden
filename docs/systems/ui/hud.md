@@ -204,8 +204,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     it by then. A bag told while a sort is on its way (`_sorts`) is sorted here as it comes, and asked for once more if it
     was out of order.
   - **Laid out by hand, it stops sorting itself** (`stop_sorting`, the owner's ask, 2026-12-25): a stack moved to another of
-    the slots the sorting takes, carried by a finger or by two taps, turns the order off, and a message says so. Not one
-    moved to or from the locked first row, into a chest or out of it, or onto a hand.
+    the slots the sorting takes, carried by a finger or by two taps, turns the order off. The switch's picture and the
+    panel's words tell it, no message (the owner's pick). A stack moved to or from the locked first row, into a chest or out
+    of it, or onto a hand turns nothing off.
   - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
     on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
     `HoldButton`), into storage as the switch says (pale while there is nothing to put or nowhere, `_show_put`),

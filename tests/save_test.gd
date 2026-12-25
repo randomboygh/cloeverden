@@ -4811,15 +4811,16 @@ func _bag_by_hand(main: Node) -> void:
 	# Within the locked row, and out of it: that is no order of the bag.
 	bag._drag_dropped(bag.slots[0], bag.slots[2])
 	await _until(func() -> bool: return main.character.inventory.slots[2] != null)
-	_check(inv.slots[2] == [axe, 1, 40] and bag.switches.sorts() and not hud._toasts_due.has("[sort_off_by_hand]"),
+	_check(inv.slots[2] == [axe, 1, 40] and bag.switches.sorts(),
 		"a stack carried within the locked row leaves the sorting on")
+	var due: int = hud._toasts_due.size()
 	bag._drag_dropped(bag.slots[row], bag.slots[row + 5])
-	var said: bool = hud._toasts_due.has("[sort_off_by_hand]")
+	var said: bool = hud._toasts_due.size() != due
 	await _wait_ms(250)
 	var kept := ConfigFile.new()
 	kept.load(main.settings.path)
-	_check(inv.slots[row + 5] == there and inv.slots[row] == null and sort.state == off and said and kept.get_value("game", "bag_auto") == false,
-		"one carried to another cell stays there: the sorting is off, and a message says so: %s" % [inv.slots])
+	_check(inv.slots[row + 5] == there and inv.slots[row] == null and sort.state == off and not said and kept.get_value("game", "bag_auto") == false,
+		"one carried to another cell stays there: the sorting is off, with no message: %s" % [inv.slots])
 	hud.toggle_bag()
 	hud.toggle_bag()
 	inv.add("resources:fiber", 1)
@@ -4836,7 +4837,7 @@ func _bag_by_hand(main: Node) -> void:
 	bag.tap_slot(row)
 	bag.tap_slot(row + 6)
 	await _until(func() -> bool: return main.character.inventory.slots[row + 6] != null)
-	_check(inv.slots[row + 6] == there and inv.slots[row] == null and bag.taken_from == null and sort.disabled and not hud._toasts_due.has("[sort_off_by_hand]"),
+	_check(inv.slots[row + 6] == there and inv.slots[row] == null and bag.taken_from == null and sort.disabled,
 		"by hand a tap on a stack, then on a free slot, moves it there: %s" % [inv.slots])
 	await _tap(bag.switches.buttons.manual)
 	await _wait_ms(250)

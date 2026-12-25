@@ -1338,8 +1338,8 @@ func _put(from, at: int, to, i: int) -> void:
 	if refused and not says:
 		game.character.nag("nest", "[a_chest_with_things_cant_n2]")
 	var inv = game.character.inventory
-	if not refused and from == inv and to == inv and mini(at, i) >= switches.first() and switches.stop_sorting():
-		game.hud.toast("[sort_off_by_hand]")
+	if not refused and from == inv and to == inv and mini(at, i) >= switches.first():
+		switches.stop_sorting()
 	let_go()
 	refresh()
 

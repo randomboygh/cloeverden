@@ -150,12 +150,11 @@ func sorts() -> bool:
 	return state("sort") < Inventory.SORTS.size() and not manual()
 
 
-## The player laid things of the bag out by hand: from now on they stay so. Returns whether the bag sorted itself till now.
-func stop_sorting() -> bool:
-	var did := sorts()
+## The player laid things of the bag out by hand: from now on they stay so. Only the switch's picture tells it (the owner's
+## pick, 2026-12-25: no message).
+func stop_sorting() -> void:
 	if state("sort") < Inventory.SORTS.size():
 		game.settings.set_bag_switch("auto", 0)
-	return did
 
 
 ## The way the bag is sorted (a key of Inventory.SORTS), and the chests by their own button though the bag's sorting is
