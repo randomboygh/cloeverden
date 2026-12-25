@@ -218,7 +218,9 @@ func _test_down(w: WorldData) -> void:
 	_check(f.state == "pass" and f.birds.all(func(a) -> bool: return a.flying), "rested, all of it rises into its wedge: %s" % f.state)
 	_check(f.way.dot(way) > 0.999 and is_finite(f.at.x), "and goes on the way it was going: %s, %s" % [f.way, f.at])
 	var lie := _lying(w, DOWN)
-	_check(lie.size() >= 1 and lie.size() <= 9 and strewn.size() == lie.size(), "it left down: %d" % lie.size())
+	# A piece let fall by another makes a heap with it (WorldCells.heap_drop).
+	var left := _pieces(w, DOWN)
+	_check(left >= 1 and left <= 9 and strewn.size() == left, "it left down: %d in %d places, told of %d" % [left, lie.size(), strewn.size()])
 	var by_shore := func(p: Vector3) -> bool:
 		return life._can_rest({"swims": false}, _xz(p)) and _xz(p).distance_to(Vector2(LAKE) * WorldData.CELL) < LAKE_HALF * WorldData.CELL * 1.6
 	_check(lie.all(by_shore), "on the dry shore of the lake: %s" % [lie])
@@ -235,6 +237,16 @@ func _lying(w: WorldData, id: String) -> Array:
 			if d[0] == id:
 				out.append(d[1])
 	return out
+
+
+## How many pieces of `id` lie about, those of a heap each.
+func _pieces(w: WorldData, id: String) -> int:
+	var n := 0
+	for key: Vector2i in w.drops:
+		for d: Array in w.drops[key]:
+			if d[0] == id:
+				n += d[3] if d[3] is int else d[3].n
+	return n
 
 
 ## Cranes do not swim: they come down on the grass, a lake or not, and leave nothing.
@@ -261,7 +273,7 @@ func _test_fright(w: WorldData) -> void:
 	_check(f.state == "up", "one who walks up to them frightens them off: %s" % f.state)
 	_run_for(life, 12.0, func() -> bool: return f.state == "pass")
 	_check(f.birds.size() == 7 and f.birds.all(func(a) -> bool: return a.flying), "all of them")
-	_check(_lying(w, DOWN).size() <= 2, "having hardly rested they leave next to nothing: %d" % _lying(w, DOWN).size())
+	_check(_pieces(w, DOWN) <= 2, "having hardly rested they leave next to nothing: %d" % _pieces(w, DOWN))
 	w.drops.clear()
 
 
