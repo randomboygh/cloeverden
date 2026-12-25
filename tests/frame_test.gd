@@ -1172,6 +1172,30 @@ func _run_benchmark() -> void:
 	bench.only = []
 	hud.close_windows()
 	await process_frame
+	await _bench_light(bench)
+
+
+## The light the later cases hold is in the bag before the windows' case fills it with one of every thing: the bag back to
+## its own slots stays full, and a torch asked for then found no room (a phone's browser, 2026-12-24: seven cases left out).
+func _bench_light(bench) -> void:
+	var inv = main.host.player.inventory
+	var slots: Array = inv.slots.duplicate(true)
+	var hands: Array = main.controls.hands.duplicate()
+	await bench._windows_ready(false)
+	var grown: int = main.character.inventory.slots.size()
+	bench._windows_undone()
+	var from := Time.get_ticks_msec()
+	while main.character.inventory.slots.size() == grown and Time.get_ticks_msec() - from < 3000:
+		await process_frame
+	var free: int = main.character.inventory.slots.count(null)
+	await bench._hold(bench.HELD_LIGHT)
+	_check(grown > slots.size() and free == 0 and bench.HELD_LIGHT in main.character.lights_held(),
+		"a torch is held after the windows' case: %d slots grown, %d free after, held %s" % [grown, free, main.character.lights_held()])
+	bench._undo({})
+	_check(main.controls.hands == hands, "and the hands are as they were: %s" % [main.controls.hands])
+	inv.slots.assign(slots)
+	inv.changed.emit()
+	await process_frame
 
 
 func _run_ui_size() -> void:

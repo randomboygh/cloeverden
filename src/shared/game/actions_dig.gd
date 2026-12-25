@@ -20,24 +20,55 @@ var _trod := {}
 var gen = null
 
 
-## The water surface a tap on `cell` drinks from (or fills a vessel at) with the hand in
-## use of `who`, INF for none.
-func water_tapped(who, cell: Vector3i) -> Vector3:
+## The water surface a tap on `cell` (on its face `normal`) drinks from (or fills a vessel at)
+## with the hand in use of `who`, INF for none.
+func water_tapped(who, cell: Vector3i, normal := Vector3i.UP) -> Vector3:
 	if not _drinks_with(who):
 		return Vector3.INF
-	var bits: int = world.water_col(cell.x, cell.z)
-	if bits != 0 and cell.y <= WorldData.top_level(bits) + 1 and not too_far(who, cell, DRINK_REACH + 1) and not (world.water_frozen and world.frozen_at(cell.x, cell.z)):
-		return Vector3(cell.x + 0.5, WorldData.top_level(bits) + 1.0, cell.z + 0.5) * CELL
-	return Vector3.INF
+	var met: Variant = _water_met(who, cell, normal)
+	if met == null or world.water_frozen and world.frozen_at(met.x, met.z):
+		return Vector3.INF
+	return (Vector3(met) + Vector3(0.5, 1.0, 0.5)) * CELL
 
 
-## Whether a tap on `cell` with the hand in use of `who` meets ice where it would drink or
-## fill (water_tapped): once all of it is frozen, water is not drunk (frozen_ahead).
-func ice_tapped(who, cell: Vector3i) -> bool:
+## Whether a tap on `cell` (on its face `normal`) with the hand in use of `who` meets ice
+## where it would drink or fill (water_tapped): once all of it is frozen, water is not
+## drunk (frozen_ahead).
+func ice_tapped(who, cell: Vector3i, normal := Vector3i.UP) -> bool:
 	if not world.water_frozen or not _drinks_with(who):
 		return false
-	var bits: int = world.water_col(cell.x, cell.z)
-	return bits != 0 and cell.y <= WorldData.top_level(bits) + 1 and not too_far(who, cell, DRINK_REACH + 1) and world.frozen_at(cell.x, cell.z)
+	var met: Variant = _water_met(who, cell, normal)
+	return met != null and world.frozen_at(met.x, met.z)
+
+
+## The water a tap on `cell` (on its face `normal`) with the pan in the hand of `who` washes at
+## (pan_wash), INF for a lake's, the sea's or ice, null where the finger met no water.
+func pan_tapped(who, cell: Vector3i, normal: Vector3i) -> Variant:
+	var met: Variant = _water_met(who, cell, normal) if pans(who) else null
+	if met == null:
+		return null
+	var water := (Vector3(met) + Vector3(0.5, 1.0, 0.5)) * CELL
+	return water if river_water(water) and not world.frozen_at(met.x, met.z) else Vector3.INF
+
+
+## The top cell of the water the finger of `who` went through to `cell` (to its face
+## `normal`), null for none: it met the bed under water (the cell before the face is
+## water), or the ice on it (the cell itself is), within the reach of a drink. The bank's
+## side under water, in a column with none, is dug, and so is a ceiling (met from below).
+## So is all of a tunnel under a lake and of a passage flooded to its ceiling
+## (WorldCells.roof_under_water): any cell under water counted as water, and no tap over
+## the head dug up (the user's report 2026-12-23).
+func _water_met(who, cell: Vector3i, normal: Vector3i) -> Variant:
+	if world.water_col(cell.x, cell.z) == 0 or too_far(who, cell, DRINK_REACH + 1):
+		return null
+	var at := cell
+	if world.get_cell(cell.x, cell.y, cell.z) != Mat.WATER:
+		if normal == Vector3i.DOWN:
+			return null
+		at += normal
+	var top := _water_level(at)
+	var feet: Vector3i = who.feet()
+	return null if top < 0 or world.roof_under_water(feet.x, feet.z, feet.y, top) else Vector3i(at.x, top, at.z)
 
 
 ## The most cells water fills at once when a pit or a trench is dug into it (decision 214,
@@ -145,10 +176,10 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 		return strike(who, true, Vector2(to.x, to.z))
 	if Tools.cuts_ice(who.tool()):
 		return cut_ice(who, (Vector3(cell) + Vector3(0.5, 1.0, 0.5)) * CELL)
-	var water := water_tapped(who, cell)
+	var water := water_tapped(who, cell, normal)
 	if water.is_finite():
 		return drink(who, water)
-	if ice_tapped(who, cell):
+	if ice_tapped(who, cell, normal):
 		who.nag("ice", "[the_water_is_frozen]")
 		return {"swing": IDLE_SWING}
 	var m: int = world.get_cell(cell.x, cell.y, cell.z)

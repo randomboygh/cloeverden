@@ -21,9 +21,10 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const BarkHang := preload("res://src/client/view/bark_hang.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 const CELL := WorldData.CELL
-## How far over the sign's top the panel's bottom stands (world units).
+## How far over the sign's top the panel's bottom stands (world units up the picture, as many at any tilt of the camera).
 const TEXT_OVER := 0.12
 ## How high a sack lying stands (world units): its panel stands over that.
 const SACK_TOP := 0.7 * CELL
@@ -44,7 +45,7 @@ var _clock := 0.0
 ## at each look).
 var show_deaths := true
 ## The panel over the nearest sack of a death within reach (made when first needed), the sack it
-## tells of ([] none) and where its bottom middle stands (world units).
+## tells of ([] none) and the middle of its top (world units).
 var _sack_panel: PanelContainer
 var _sack: Array = []
 var _sack_at := Vector3.ZERO
@@ -98,7 +99,7 @@ func _on_added(e: Dictionary) -> void:
 	panel.visible = false
 	_layer_made().add_child(panel)
 	var mid := Placed.center(e) + BarkHang.off_of(game.placed, e)
-	var at := Vector3(mid.x, (e.cell.y + _top(e)) * CELL + TEXT_OVER, mid.z)
+	var at := Vector3(mid.x, (e.cell.y + _top(e)) * CELL, mid.z)
 	signs[e.cell] = {"e": e, "panel": panel, "at": at, "mid": mid}
 
 
@@ -160,11 +161,11 @@ func _process(delta: float) -> void:
 		_place(_sack_panel, _sack_at, t)
 
 
-## Puts `panel`, when shown, with its bottom middle where world point `at` is on the screen.
+## Puts `panel`, when shown, with its bottom middle TEXT_OVER over where world point `at` is on the screen.
 func _place(panel: PanelContainer, at: Vector3, t: Transform2D) -> void:
 	if panel.visible:
 		panel.reset_size()
-		var on: Vector2 = (game.view.screen_of(at) - t.origin) / t.get_scale()
+		var on: Vector2 = (game.view.screen_of(at + PixelView.up_drawn(TEXT_OVER)) - t.origin) / t.get_scale()
 		panel.position = (on - Vector2(panel.size.x * 0.5, panel.size.y)).floor()
 
 
@@ -237,5 +238,5 @@ func _show_sack(d: Array) -> void:
 	if d != _sack:
 		_sack = d
 		(_sack_panel.get_child(0) as Label).text = DeathScreen.grave_text(d[5])
-		_sack_at = (d[1] as Vector3) + Vector3(0.0, SACK_TOP + TEXT_OVER, 0.0)
+		_sack_at = (d[1] as Vector3) + Vector3(0.0, SACK_TOP, 0.0)
 	_sack_panel.visible = true

@@ -176,7 +176,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `THIRSTY` — like hunger (no healing, rest twice as slow, stamina up to `HUNGRY_CAP`), at zero it wounds
   (`hurt_by` "thirst", «You died of thirst»). `drink(amount)`; `thirst` off — the test switch «Thirst». One
   drinks at fresh water with an empty hand or any tool or thing of the hand (not a vessel, bow, food, rod, pan or net; `_drinks_bare`, backlog 2н.2) (`WorldActions.drink`: the action button facing water within
-  `DRINK_REACH` with air over it up to the body's level, so not a cave lake under the ground, `water_ahead`, or a tap on water; `fresh_water` — a lake, a river, a swamp, not the sea; `water_first`: a tree or a
+  `DRINK_REACH` with air over it up to the body's level, so not a cave lake under the ground nor a lake over the tunnel one is in, `water_ahead`, or a tap on water, on its bed seen through it (`water_tapped`); `fresh_water` — a lake, a river, a swamp, not the sea; `water_first`: a tree or a
   bush to gather in front, no farther than the water, comes first, and the sea is only called salty, `salty_ahead`,
   once there is nothing to gather), an empty vessel in
   the hand (`fills_to`) is filled there too; a full one (`drink`, `empties_to`) is drunk as food

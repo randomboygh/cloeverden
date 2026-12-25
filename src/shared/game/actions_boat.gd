@@ -488,7 +488,7 @@ func step_boats(seconds: float, players: Array) -> void:
 			# It goes where its rower goes, pointing the way they row it (Body.heading),
 			# slower by what it carries (Character.vessel_pace).
 			var rower = aboard[0]
-			rower.cargo_kg = v.items.weight() if VesselsScript.laden(v) else 0.0
+			rower.cargo_kg = v.items.carried() if VesselsScript.laden(v) else 0.0
 			vessels.move(v, rower.position, rower.body.heading if rower.body != null else v.turn)
 	_boats_wait -= seconds
 	if _boats_wait > 0.0:
