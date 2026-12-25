@@ -48,6 +48,7 @@ func load() -> void:
 	values.pickup_skip = skip.slice(0, RuleChoices.PICKUP_SKIP_MAX)
 	var liked: Array = values.favourites.filter(func(id: Variant) -> bool: return id is String)
 	values.favourites = liked.slice(0, RuleChoices.FAVOURITES_MAX)
+	values.bag_types_folded = values.bag_types_folded.filter(func(type: Variant) -> bool: return type is String)
 	# Before the kinds of pickup it was on or off.
 	if not cfg.has_section_key("game", "pickup") and cfg.get_value("game", "auto_pickup", true) == false:
 		values.pickup = 3
