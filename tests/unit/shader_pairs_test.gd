@@ -17,6 +17,8 @@ const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
 const Props := preload("res://src/client/game/props.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
+const MainScene := preload("res://src/client/main_scene.gd")
+const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
 const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
 
@@ -26,6 +28,7 @@ const TREE := "res://shaders/tree_volume.gdshader"
 const WORLD := "res://shaders/world.gdshader"
 const FLOOR_SHADE := "res://shaders/floor_shade.gdshader"
 const GRASS := "res://shaders/grass.gdshader"
+const LEAVES := "res://shaders/leaves.gdshader"
 const WATER := "res://shaders/water.gdshader"
 const FOUND := "res://shaders/found_glow.gdshader"
 const TRODDEN := "res://shaders/trample.gdshaderinc"
@@ -81,6 +84,21 @@ func run() -> void:
 	var ruled := _numbers(_body(FileAccess.get_file_as_string("res://src/shared/game/clock.gd"), "static func bloom_place("))
 	_check(shown.size() == 7 and shown.all(func(n: String) -> bool: return n in ruled), "the bloom's hash: the shader's %s, the clock's %s" % [shown, ruled])
 	_pair(grass, "SUN_VIEWS", Plants.SUN_VIEWS, "the ways round a sunflower's head is drawn")
+	_copies(land)
+
+
+## The copies the game makes of the ground's and the leaves' shaders by changing lines of their text: each change finds its
+## place (the blueprint's ghost stood solid and untinted from #1758 on: the line it is laid before had another one after it).
+func _copies(land: String) -> void:
+	var ghost: String = PlanBlocks.ghost_shader().code
+	for put: String in ["cull_back, blend_mix, depth_draw_always;", "uniform vec4 ghost_tint;", "gt.rgb * 0.6, gt.a);", "\tALPHA = ghost_alpha;"]:
+		_check(ghost.contains(put), "the blueprint's ghost is drawn with `%s`" % put)
+	_check(land.contains("\nstencil_mode write") and not ghost.contains("\nstencil_mode write"), "the blueprint's ghost marks no stencil")
+	var low: String = MainScene.low_variant(load(WORLD)).code
+	_check(low.contains("\nstencil_mode write, compare_always, 2;"), "low things are marked low")
+	var bush: String = MainScene.bush_variant(load(LEAVES)).code
+	_check(bush.contains("\nstencil_mode write, compare_always, 2;") and bush.contains("const bool LOW_PLANT = true;")
+		and not bush.contains("shadows_disabled"), "bushes are marked low and take their shadow")
 
 
 ## The marks of the ground, of ores, beds, winter's snow, lands and a thing's boards, and those of wear on what is laid: the
