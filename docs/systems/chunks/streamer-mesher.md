@@ -182,7 +182,8 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   both ways and walks through new land both ways (group «World building»); while loading or paused
   the jobs get `load_budget` with no job started yet too (else the map's painting, a chunk a frame first, left no
   chunk started behind the menu until the maps were painted); while `hold` is set
-  (the benchmark times a case, `src/client/ui/benchmark.gd`) both give nothing: no chunk is made, built, painted on
+  (the benchmark times a case, `src/client/ui/benchmark.gd`) both give nothing: no chunk is made (`gen_budgets` below
+  zero: with zero the session took a step a frame at the rings ahead of the player, 2026-12-25), built, painted on
   the map or let go of, `left_to_build()` tells how many chunks within reach are not built yet and
   `drop_beyond_reach()` lets go of a chunk being built past it (behind the menu the reach is farther), which would
   come in a step a case; `steady` (set for the whole run) keeps a pause from building past the reach of play

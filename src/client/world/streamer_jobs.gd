@@ -269,7 +269,8 @@ func take_work() -> Dictionary:
 ## columns round the player that a phone's narrow screen never showed, half of all the building (2026-12-25).
 func gen_budgets() -> Vector2i:
 	if hold:
-		return Vector2i.ZERO
+		# No step either: one a frame made the rings ahead of the player through the frames the benchmark timed.
+		return Vector2i(-1, -1)
 	if not game.ready_to_play or paused:
 		return Vector2i(load_budget, load_budget)
 	var near := lag_budget() if lagging or focus.is_finite() else EDIT_BUDGET_US

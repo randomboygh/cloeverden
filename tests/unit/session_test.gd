@@ -180,6 +180,8 @@ func _test_making() -> void:
 	gen.made.connect(func(key: Vector2i, stage: int) -> void: made.append([key, stage]))
 	var spent: int = s.make_chunks(1, 1, 1)
 	_check(spent > 0 and s._gen_job != null and made.is_empty(), "a step is taken on a tiny budget, and the job waits for the next call")
+	var row: int = s._gen_job.row
+	_check(s.make_chunks(-1, -1, 1) == 0 and s._gen_job.row == row, "none while the benchmark holds the world")
 	var calls := 1
 	while s.stages_left(1) > 0 and calls < 100000:
 		s.make_chunks(2000, 500, 1)

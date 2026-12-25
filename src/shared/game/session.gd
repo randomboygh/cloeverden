@@ -1059,8 +1059,11 @@ func _wanted_needed(reach: int, kind := NEED_ALL) -> Array:
 
 ## Generates the chunks within `reach` of the zones a step at a time: `near_us`
 ## microseconds when the chunk being made is within NEAR of a zone, else `far_us`.
-## At least one step is taken, so a job always ends. Returns the time spent.
+## At least one step is taken, so a job always ends; none with `near_us` below zero (the benchmark
+## holds the world as it is, ChunkStreamer.hold). Returns the time spent.
 func make_chunks(near_us: int, far_us: int, reach := ZONE) -> int:
+	if near_us < 0:
+		return 0
 	var t0 := Time.get_ticks_usec()
 	_look(reach)
 	_update_leads()

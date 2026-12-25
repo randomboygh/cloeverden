@@ -395,6 +395,9 @@ func _test_due() -> void:
 	gen.threads = false
 	var both := Vector2i(s.EDIT_BUDGET_US, s.stream_budget())
 	_check(s.gen_budgets() == both, "a client over a socket asks for no chunks: those that came are restored at the budgets as they are")
+	s.hold = true
+	_check(s.gen_budgets().x < 0, "the world held for the benchmark: not a step of making")
+	s.hold = false
 	# A phone held upright, 10 world units across and 18 along, the player in the middle of `home` on its way north.
 	var image: Vector2 = game.view.image_size
 	var size: float = game.view.camera.size
