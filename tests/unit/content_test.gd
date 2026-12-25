@@ -826,6 +826,11 @@ func _test_tools() -> void:
 
 func _test_crafting() -> void:
 	_check(Crafting.check().is_empty(), "every recipe is made at a real station: %s" % Crafting.check())
+	var works := func(id: String) -> bool: return Crafting.works_at(id)
+	_check(["tools:workbench", "tools:fireplace", "plants:dye_vat"].all(works),
+		"the craft tab has something to show at a workbench, a fireplace (a campfire's recipes) and a dye vat")
+	_check(not ["tools:scarecrow", "plants:pumpkin_scarecrow", "tools:bellows", "tools:greenhouse", "tools:wind_chime"].any(works),
+		"and nothing at what only stands")
 	_check(Items.get_item(Mat.RECORDS[Mat.DIRT].bonus).id == "resources:flint", "digging soil now and then gives flint for the first tools")
 	var cord := Crafting.get_recipe("materials:cord")
 	var axe := Crafting.get_recipe("tools:stone_axe")

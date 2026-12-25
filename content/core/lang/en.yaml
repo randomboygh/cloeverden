@@ -583,6 +583,8 @@
 "[sundial_night]": "No shadow: the sun is down"
 "[sundial_cloudy]": "No shadow: the clouds hide the sun"
 "[clock_time]": "The clock shows %d:%02d"
+"[mark_the_land]": "mark the land"
+"[see_whose_land]": "see whose land it is"
 "[shoot_it_n2]": "shoot"
 "[strike_it_n2]": "strike"
 "[target_stuck]": "%s: %d stuck in it"

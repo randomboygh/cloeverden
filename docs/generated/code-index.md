@@ -1035,6 +1035,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/promo/weekly/2026-12-18-yard.gd`: The shots of the themed video «holidays and yard» of the big week 8-18 December: tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one Godot run each (tools/promo/README.md,…
 - `tools/promo/weekly/2026-12-19-world.gd`: The shots of the video «A world without an edge» (2026-12-19): one traveller across the biomes of the default world, a scene a place: tools/promo/make_weekly.py renders them through tools/shot.gd…
 - `tools/promo/weekly/2026-12-19-world.score.py`: (no description)
+- `tools/promo/weekly/2026-12-25-holidays.gd`: The shots of the holiday video of 2026-12-25 (Christmas and the New Year): tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one Godot run each (tools/promo/README.md, «The…
 
 ## tools/promo
 
@@ -1059,6 +1060,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/shot/shot_bag.gd`: The bag, chests, fires, vats and the craft window in a shot.
 - `tools/shot/shot_base.gd`: The shots' constants and state, made-up saves, servers, teams and land, animals and things round the player.
 - `tools/shot/shot_build.gd`: The build and farming modes, gestures and the death screen in a shot.
+- `tools/shot/shot_company.gd`: The company of a clip: other players who walk, hold things, gesture and talk through its frames (`company`), the player on a way and with doings of their own beside them (`walks`, `does`), the…
 - `tools/shot/shot_draw.gd`: What stops a body and the crowns' cells, drawn for a shot (`collide`, `crown_cells`).
 - `tools/shot/shot_hands.gd`: The player's hands in a shot: crafting, chopping, striking, fishing, working the ground and gathering.
 - `tools/shot/shot_menus.gd`: The world setup, the main menu, the map and the HUD in a shot.
