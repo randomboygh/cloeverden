@@ -21,6 +21,7 @@ func run() -> void:
 	_test_session()
 	_test_making()
 	_test_away()
+	_test_late_crowns()
 	_test_lead()
 	_test_ahead()
 	_test_wanted()
@@ -181,12 +182,14 @@ func _test_making() -> void:
 	gen.made.connect(func(key: Vector2i, stage: int) -> void: made.append([key, stage]))
 	var spent: int = s.make_chunks(1, 1, 1)
 	_check(spent > 0 and s._gen_job != null and made.is_empty(), "a step is taken on a tiny budget, and the job waits for the next call")
+	var row: int = s._gen_job.row
+	_check(s.make_chunks(-1, -1, 1) == 0 and s._gen_job.row == row, "none while the benchmark holds the world")
 	var calls := 1
 	while s.stages_left(1) > 0 and calls < 100000:
 		s.make_chunks(2000, 500, 1)
 		calls += 1
 	_check(s.stages_left(1) == 0 and gen.around(Vector2i.ZERO, 1, WorldGen.SHAPED) and gen.around(Vector2i.ZERO, 2, WorldGen.PLANTED)
-		and gen.around(Vector2i.ZERO, 3, WorldGen.TERRAIN), "within reach 1 the chunks are shaped, around them planted, around those terrain (%d calls)" % calls)
+		and gen.stages.size() == 25, "within reach 1 the chunks are shaped, around them planted, nothing past those (%d calls)" % calls)
 	_check(made[0][0] == Vector2i.ZERO and made[0][1] == WorldGen.TERRAIN
 		and made.any(func(m: Array) -> bool: return m[0] == Vector2i.ZERO and m[1] == WorldGen.SHAPED),
 		"the player's own chunk is made first, and every stage is told")
@@ -289,6 +292,62 @@ func _test_away() -> void:
 	gen = null
 
 
+## A chunk's trees grow before the land round it is made (WorldGen.needed): their crowns come into a chunk made later with
+## its terrain, wherever in their growing the worker brings it, and the two are as if all the land had been there first.
+func _test_late_crowns() -> void:
+	var plain := WorldGen.new(42, 40)
+	plain.threads = false
+	var from := WorldData.chunk_key(plain.spawn_guess.x, plain.spawn_guess.z) - Vector2i(2, 2)
+	# Of a few chunks the one whose trees reach farthest into the chunk east of it, and the steps they grow in.
+	var key := from
+	var most := 0
+	var steps := 0
+	for i in 8:
+		var k := from + Vector2i(2 * (i % 2), i / 2)
+		plain.run(k, WorldGen.TERRAIN)
+		plain.run(k + Vector2i(1, 0), WorldGen.TERRAIN)
+		var before := _leaf_columns(plain.world, k + Vector2i(1, 0))
+		var job: WorldGen.Job = plain.start(k, WorldGen.PLANTED)
+		var n := 1
+		while not plain.step(job, 1):
+			n += 1
+		if _leaf_columns(plain.world, k + Vector2i(1, 0)) - before > most:
+			most = _leaf_columns(plain.world, k + Vector2i(1, 0)) - before
+			key = k
+			steps = n
+	var east := key + Vector2i(1, 0)
+	var whole := WorldGen.new(42, 40)
+	whole.run(key, WorldGen.TERRAIN)
+	whole.run(east, WorldGen.TERRAIN)
+	whole.run(key, WorldGen.PLANTED)
+	if not whole.threads:
+		return
+	var differ: Array[int] = []
+	for part in 7:
+		var gen := WorldGen.new(42, 40)
+		gen.run(key, WorldGen.TERRAIN)
+		TableLock.pause()
+		var away: WorldGen.Job = gen.start(east, WorldGen.TERRAIN, true)
+		var trees: WorldGen.Job = gen.start(key, WorldGen.PLANTED)
+		var grown := false
+		for i in steps * part / 6:
+			grown = grown or gen.step(trees, 1)
+		TableLock.resume()
+		while not gen.step(away, WorldGen.AT_ONCE):
+			pass
+		while not grown:
+			grown = gen.step(trees, 1)
+		for k: Vector2i in [key, east]:
+			if _chunk_hash(gen.world.chunks[k]) != _chunk_hash(whole.world.chunks[k]) or gen.world.trees != whole.world.trees:
+				differ.append(steps * part / 6)
+	_check(most > 0 and differ.is_empty(), "crowns grown before the land beside was there reach into it all the same (%d columns; other when it came after %s of %d steps)" % [
+		most, differ, steps])
+
+
+static func _leaf_columns(w: WorldData, key: Vector2i) -> int:
+	return Array(w.chunks[key].leaf).filter(func(levels: int) -> bool: return levels != 0).size()
+
+
 ## A player on the move has the chunks ahead made first: the rings of chunks to make go
 ## round where they will be (Session._update_leads), still within reach of their own.
 func _test_lead() -> void:
@@ -373,7 +432,7 @@ func _test_wanted() -> void:
 	while not gen.needed(want).is_empty() and calls < 100000:
 		s.make_chunks(2000, 2000, 4)
 		calls += 1
-	_check(gen.stage_of(want) == WorldGen.SHAPED and made.all(func(k: Vector2i) -> bool: return maxi(absi(k.x - want.x), absi(k.y)) <= 2),
+	_check(gen.stage_of(want) == WorldGen.SHAPED and made.all(func(k: Vector2i) -> bool: return maxi(absi(k.x - want.x), absi(k.y)) <= 1),
 		"a wanted chunk is made first, with only what it needs (%d chunks)" % made.size())
 	made.clear()
 	s.make_chunks(2000, 2000, 4)

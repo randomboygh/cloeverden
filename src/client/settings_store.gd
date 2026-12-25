@@ -96,6 +96,11 @@ func load() -> void:
 	if not cfg.has_section_key("game", "auto_quality"):
 		values.auto_quality = false
 		values.auto_quality = quality() >= 0
+	# «Упрощённый режим» was on before «Автоматическая работа» had switches of its own: it stays on, and they come on too.
+	if not cfg.has_section_key("game", "auto_sharpen") and int(values.pickup) == SIMPLE_PICKUP_ON and AUTOMATIONS.all(
+			func(k: String) -> bool: return bool(values[k]) or k in WORKS and not cfg.has_section_key("game", k)):
+		for k: String in WORKS:
+			values[k] = true
 
 
 ## Values saved in place of the ones in play (the player's own while the benchmark plays with

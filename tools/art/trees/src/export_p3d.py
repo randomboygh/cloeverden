@@ -87,7 +87,7 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             + 4 a pine's tuft, lit as its umbrella's ball), 2 the oak's core (a broadleaf's; + 8 x 1 one flat step,
             its next number: the willow's dark mass), 3 the spruce's core (the
             fir's, the larch's; + 8 x 2 an evergreen's: the palm's heart), 4 a tube + 8 x (1 its bark's relief down to
-            RELIEF_LOW: the pine's trunk, + 2 in its own crown's shade: the pine's wood, the willow's and the palm's, + 4
+            RELIEF_LOW: the pine's trunk, the birch's (PALE) and its pieces, + 2 in its own crown's shade: the pine's wood, the willow's and the palm's, + 4
             a twig outlined thinner: the dead tree's and a piece's, with 16 a palm's spike or root nub, + 8 a root: a
             falling tree leaves it in the ground, + 16 a palm's wood: its scales, + 32 a piece's wood: no darker rim),
             5 a cut's face (p3d_wood: its radius, its drawing under the bark maps; + 8 x 1 a standing tree's cut,
@@ -170,6 +170,8 @@ BARK_SEED = {'oak': 7, 'spruce': 11, 'fir': 13, 'larch': 17, 'pine': 19, 'linden
              'maple': 37, 'red_maple': 41, 'apple': 43, 'cherry': 47, 'bird_cherry': 53, 'rowan': 59, 'acacia': 61,
              'ceiba': 67, 'mangrove': 71, 'deadwood': 73, 'willow': 79, 'pear': 83, 'plum': 89,
              'hevea': 97, 'mahogany': 101}
+PALE = ('birch',)           # a smooth pale bark with dark dashes (p3d_tubes.birch_wrap), shown on the thin trunks and the wood
+                            # lying about too (a tube's flag 1): plain, they were bare white strips (user 2026-12-25)
 KEYS = ('oak', 'spruce', 'fir', 'larch', 'pine', 'linden', 'birch', 'poplar', 'maple', 'red_maple', 'apple', 'cherry',
         'bird_cherry', 'rowan', 'acacia', 'ceiba', 'mangrove', 'deadwood', 'willow', 'palm', 'fan_palm', 'pear', 'plum',
         'hevea', 'mahogany')
@@ -276,7 +278,7 @@ def rings_fit(C, r, tol=0.25, rtol=0.25):
 def wood(t, limbs0, hidden=None, relief=False, fit=False, shade=False, min_r=None, flag=0, wide=False, stem=1.0):
     """The tree's trunk, limbs and roots as p3d_tubes.build_tubes lays them (the tree's true frame, x from the picture's
     origin), as quads in the tree's own frame (the axis at x = 0); twigs thinner than TUBE_MIN_R left out. relief: the
-    trunk shows the bark's relief down to the shader's RELIEF_LOW (the pine's, pine_pr2.RELIEF_R; a tube's flag 1).
+    trunk shows the bark's relief down to the shader's RELIEF_LOW (the pine's, pine_pr2.RELIEF_R; PALE's; a tube's flag 1).
     fit: the rings as few as the tube's shape needs (rings_fit: the pine's ~150 crooked limbs and twigs and its
     straight trunk had twice the spruce's quads), else every RING_STEP px. shade: the wood takes its own crown's shade
     (the shader's CROWN_SHADE, a tube's flag 2: the pine's limbs and twigs seen among its tufts). min_r: the thinnest
@@ -960,7 +962,7 @@ def broadleaf_look(s, v, key, cy0=None):
     def hidden(p, r):     # inside the dark core (a lump x 0.92) by more than its own radius
         q = np.array([p[0] + bx, p[1] - cy, p[2]])
         return any(float(l.level(q)) < 0.92 - (r + 1.0) / l.R for l in body.lumps)
-    tubes = wood(t, limbs0, hidden, **thin(s))
+    tubes = wood(t, limbs0, hidden, relief=key in PALE, **thin(s))
     reach = tight_spheroid(np.array([c[:3] for c in cards]), grow=leaf_r + 2.0)
     winter = None if key in EVERGREEN else PS3.bare_winter(key, t, limbs0, hidden, [c[:6] for c in cards], reach, s,
                                                              seed)
@@ -1599,8 +1601,8 @@ def with_faces(codes, bark, groups):
 
 
 def with_bark(codes, key):
-    """The species' drawing codes with its bark map under them (p3d_tubes.bark_wrap: the relief 0..4 in red, a row a px
-    along a tube, W_TEX columns round it): (codes, [x, y, w, h] of the map)."""
+    """The species' drawing codes with its bark map under them (p3d_tubes.bark_wrap, PALE's birch_wrap: the relief 0..4 in
+    red, a row a px along a tube, W_TEX columns round it): (codes, [x, y, w, h] of the map)."""
     import p3d_tubes as PT
     if key in PALMS:        # the palm's scales (palm_scales), one scale round and two rows along
         rel = palm_scales()
@@ -1609,7 +1611,7 @@ def with_bark(codes, key):
         out[:h, :w] = codes
         out[h:, :rel.shape[1]] = rel
         return out, [0, h, rel.shape[1], rel.shape[0]]
-    rel = PT.bark_wrap(BARK_ROWS, BARK_SEED[key])
+    rel = (PT.birch_wrap if key in PALE else PT.bark_wrap)(BARK_ROWS, BARK_SEED[key])
     h, w = codes.shape[:2]
     out = np.zeros((h + BARK_ROWS, max(w, PT.W_TEX), 4), np.uint8)
     out[:h, :w] = codes

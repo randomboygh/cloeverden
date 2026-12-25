@@ -6,8 +6,9 @@ extends Node
 ## Every merge into main deploys the web build with `latest.json` beside it (tools/build_info.py
 ## --latest: the version, when its PR was merged, its newest changes) and publishes the same
 ## build as the GitHub release marked latest (APK, Windows, Linux). A build of main asks for that
-## file once a run, WAIT s after the menu shows (the phone's cold start is not slowed); offline,
-## or for a build of a pull request or the editor, nothing is asked and nothing shows.
+## file once a run, WAIT s after the menu shows (the phone's cold start is not slowed); till the
+## answer, or till there is none (offline), a throbber turns on the way to «Что нового» (`busy`).
+## For a build of a pull request or the editor nothing is asked and nothing shows.
 ## A build is newer when its PR was merged later than this one's: the version's number is the
 ## PR's, which can go down when a smaller PR merges later.
 
@@ -32,8 +33,8 @@ const RELOAD_JS := "(function(){'use strict';var o={cache:'reload'};" \
 		+ "Promise.all([fetch('index.pck',o),fetch(location.href,o)])" \
 		+ ".catch(function(){}).then(function(){location.reload();});})();"
 
-## A newer build was found (`latest` holds it).
-signal found
+## The answer is here (`latest` holds the newer build, if there is one), or there is none.
+signal answered
 
 ## The tests' own file (scene tests keep the player's).
 static var path := PATH
@@ -45,6 +46,11 @@ static var before := ""
 static var before_version := ""
 ## When the PR of the newest build whose changes the player has seen in «Что нового» was merged; "" when none.
 static var seen := ""
+## The newer build is on its way into the browser (`update`); the page starts anew once it is here.
+static var loading := false
+## The menu's node waiting for the answer. A menu gone before that (a world asked for at once) waits no more, and the
+## next one asks again.
+static var _asker: Node
 static var _asked := false
 static var _noted := false
 
@@ -115,6 +121,16 @@ static func newer() -> bool:
 	return not latest.is_empty()
 
 
+## Whether there is a newer build is being asked: from the menu's showing till the answer.
+static func asking() -> bool:
+	return is_instance_valid(_asker)
+
+
+## What «Что нового» has to tell is being asked for, or the newer build loaded: the throbber on the way there.
+static func busy() -> bool:
+	return asking() or loading
+
+
 ## A newer build is known and the player has not opened «Что нового» since: the dot on the way there.
 static func unseen() -> bool:
 	return newer() and merged_of(latest) > seen
@@ -157,6 +173,7 @@ static func take(data: Variant, info := mine()) -> bool:
 ## release downloaded by the system's browser.
 static func update() -> void:
 	if OS.has_feature("web"):
+		loading = true
 		JavaScriptBridge.eval(RELOAD_JS, true)
 		return
 	var file := Protocol.game_name().to_lower().replace(" ", "-")
@@ -177,11 +194,9 @@ static func open_feedback() -> void:
 
 func _ready() -> void:
 	note_run()
-	if newer():
-		found.emit.call_deferred()
-	if _asked or not checks():
+	if _asked or asking() or not checks():
 		return
-	_asked = true
+	_asker = self
 	await get_tree().create_timer(WAIT).timeout
 	var req := HTTPRequest.new()
 	req.timeout = TIMEOUT
@@ -194,12 +209,19 @@ func _ready() -> void:
 	# The time in the address: past any cache between here and Pages.
 	if req.request("%s?t=%d" % [LATEST, int(Time.get_unix_time_from_system())]) != OK:
 		req.queue_free()
+		_end()
 
 
 func _on_answer(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		Journal.info("net", "updates: no answer from %s (result %d, code %d)" % [LATEST, result, code])
-		return
-	if take(JSON.parse_string(body.get_string_from_utf8())):
+	elif take(JSON.parse_string(body.get_string_from_utf8())):
 		Journal.info("net", "updates: a newer build %s" % latest.get("version", "?"))
-		found.emit()
+	_end()
+
+
+## What there is to know in this run is known.
+func _end() -> void:
+	_asker = null
+	_asked = true
+	answered.emit()

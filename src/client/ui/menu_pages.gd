@@ -9,7 +9,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const LoadTrace := preload("res://src/client/common/load_trace.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
-## A newer build: the dot on «Что нового» (_update_dot).
+## A newer build: the dot on «Что нового», the throbber while it is asked for (_update_dot).
 const Updates := preload("res://src/client/net/updates.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const WorldKinds := preload("res://src/client/ui/world_kinds.gd")
@@ -329,11 +329,13 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 	return b
 
 
-## The red dot of «Что нового» while a newer build is out that the player has not looked at (Updates.unseen).
+## The red dot of «Что нового» while a newer build is out that the player has not looked at (Updates.unseen); the
+## throbber in its place while one is asked for or loaded (Updates.busy).
 func _update_dot() -> void:
 	var b: Button = buttons.get("changes")
 	if b != null and is_instance_valid(b):
 		Kit.dot(b, Updates.unseen())
+		Kit.busy(b, Updates.busy())
 
 
 ## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on

@@ -304,6 +304,8 @@ func _test_generation() -> void:
 	# one with terrain only beyond that.
 	var first: Vector2i = keys[0]
 	var dropped: Array[Vector2i] = [first + Vector2i(1, 1), first + Vector2i(-1, 1), first + Vector2i(-2, 2)]
+	for g in [gen, a.gen]:
+		_ensure_stage(g, dropped[2], WorldGen.TERRAIN)
 	var stages: Array[int] = []
 	for k in dropped:
 		stages.append(gen.stage_of(k))

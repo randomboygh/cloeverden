@@ -2084,6 +2084,13 @@ const SHOTS := {
 	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
 	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
 		"hold_tip": "build:_height"},
+	# The card of a thing a finger is held on (ThingCard, decision 293): a chest's, a boat's, a campfire's.
+	"hold-thing-chest": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "touch": true, "settle": true,
+		"hold_thing": ["tools:chest", 2, 0, {"items": [["resources:flint", 3], ["resources:branch", 8], ["resources:clay", 5]]}]},
+	"hold-thing-boat": {"time": 0.36, "season": 1, "weather": "clear", "place": "lake", "touch": true, "settle": true,
+		"hold_thing": ["tools:boat", 0, 0, {"items": [["resources:flint", 3]]}]},
+	"hold-thing-fire": {"time": 0.36, "season": 1, "weather": "clear", "clearing": true, "touch": true, "settle": true,
+		"hold_thing": ["core:campfire", 2, -1, {"fuel": 200.0}]},
 	# The controls card (ControlsCard, queue 2ш item 5): on a phone, for the left hand, at the two larger sizes of the
 	# interface, with two fingers turning the camera, and with a keyboard.
 	"controls-card": {"time": 0.45, "season": 1, "touch": true, "controls_card": true},
@@ -3625,6 +3632,10 @@ const SHOTS := {
 	# the update's changes, those new since the build run before, «Обновить».
 	"ui-main-menu-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true},
 	"ui-main-menu-changes-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true,
+		"changes_tab": "all"},
+	# One still asked for (`asks`): a throbber in the dot's place, and before the page's «Проверяем обновления…».
+	"ui-main-menu-asks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true, "asks": true},
+	"ui-main-menu-changes-asks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true, "asks": true,
 		"changes_tab": "all"},
 	# «Итоги недели», the tab «Что нового» opens on: the weeks of docs/WEEKLY_NEWS.md.
 	"ui-main-menu-week": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true},
