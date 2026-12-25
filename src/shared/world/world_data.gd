@@ -38,6 +38,9 @@ const CORNER_DIRS := [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2
 ## The eight columns round one: beside it, then across its corners.
 const AROUND: Array[Vector2i] = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0),
 	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
+## The same columns (x and y the way to each), z the low corners (bits) of a cell's slope that meet each.
+const LOW_AROUND: Array[Vector3i] = [Vector3i(0, -1, NW | NE), Vector3i(0, 1, SW | SE), Vector3i(-1, 0, NW | SW),
+	Vector3i(1, 0, NE | SE), Vector3i(-1, -1, NW), Vector3i(1, -1, NE), Vector3i(1, 1, SE), Vector3i(-1, 1, SW)]
 
 
 ## A copy of chunk `key` and the chunks round it with what their meshes and plants are built
@@ -509,10 +512,15 @@ func ice_top(x: int, y: int, z: int) -> float:
 	return 1.0 if get_cell(x, y + 1, z) == Mat.WATER else water_top(y)
 
 
-## The height (cells) of the surface of the water whose top cell is `c`: where it is drawn under open air, the top of
-## the cell under a ceiling.
+## The height (cells) of the surface of the water whose top cell is `c`: where it is drawn under open air or a crown's
+## leaves, the top of the cell under a ceiling.
 func water_surface(c: Vector3i) -> float:
-	return c.y + (water_top(c.y) if get_cell(c.x, c.y + 1, c.z) == Mat.AIR else 1.0)
+	return c.y + (water_top(c.y) if _lies_open(get_cell(c.x, c.y + 1, c.z)) else 1.0)
+
+
+## Whether a cell of material `m` over water leaves it open: air or a crown's leaves.
+func _lies_open(m: int) -> bool:
+	return m == Mat.AIR or m == Mat.LEAVES
 
 
 ## The top cell of the water over the ground of cell (x, y, z), for feet that stand in that cell itself, on its sloping
@@ -535,22 +543,28 @@ func water_over(x: int, y: int, z: int) -> Vector3i:
 		return c
 	if shape_now(x, y, z) & 15 == 0 or frozen_at(x, z):
 		return none
-	var deep := shape_now(x, y - 1, z) & 15 != 0
-	var out := none
-	for o: Vector2i in AROUND:
-		var n := Vector3i(x + o.x, y, z + o.y)
-		var m := get_cell(n.x, y, n.z)
-		if m == Mat.AIR and deep and get_cell(n.x, y - 1, n.z) == Mat.WATER:
-			n.y = y - 1
-		elif m == Mat.AIR or m == Mat.LEAVES:
-			# Open to lower ground on that side: the water beside is not drawn over the slope.
-			return none
-		elif m != Mat.WATER or get_cell(n.x, y + 1, n.z) != Mat.AIR:
+	var c := _shore_water(x, y, z, 0)
+	return c if c.y >= 0 or shape_now(x, y - 1, z) & 15 == 0 else _shore_water(x, y, z, 1)
+
+
+## The water beside the sloping top of cell (x, y, z), `down` levels under it, that is drawn on over the slope: the rule
+## of SlopeMesher.shore_top, which tells why. Its y is -1 for none, and beside ice.
+func _shore_water(x: int, y: int, z: int, down: int) -> Vector3i:
+	var out := Vector3i(x, -1, z)
+	var low := shape_now(x, y, z)
+	for a in LOW_AROUND:
+		var beside := get_cell(x + a.x, y, z + a.y)
+		if low & a.z == 0 or beside != Mat.WATER and not _lies_open(beside):
 			continue
-		if out.y >= 0 and out.y != n.y:
-			return none
-		if not frozen_at(n.x, n.z):
-			out = n
+		var n := Vector3i(x + a.x, y - down, z + a.y)
+		var m := get_cell(n.x, n.y, n.z)
+		if down > 0 and beside == Mat.WATER:
+			return Vector3i(x, -1, z)
+		if m == Mat.WATER:
+			if _lies_open(get_cell(n.x, n.y + 1, n.z)) and not frozen_at(n.x, n.z):
+				out = n
+		elif _lies_open(m) and (a.x == 0 or a.y == 0 or get_cell(n.x, n.y, z) != Mat.WATER and get_cell(x, n.y, n.z) != Mat.WATER):
+			return Vector3i(x, -1, z)
 	return out
 
 
