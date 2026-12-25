@@ -93,6 +93,13 @@ class Layer extends TextureRect:
 		add_child(_view)
 		canvas.draw.connect(what)
 		_view.add_child(canvas)
+		show_it(true)
+
+	## Shown or not, and drawn in just the same frames, before the screen is: left to itself the picture is drawn only
+	## when the frame before has shown it, so its first frame is what the memory held, on a phone rubbish all over.
+	func show_it(on: bool) -> void:
+		visible = on
+		_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 
 	## Covers a control of `s` pixels.
 	func cover(s: Vector2) -> void:
@@ -250,16 +257,16 @@ func _process(delta: float) -> void:
 	_dark.color.a = _left * (DARK * clampf(_t / 0.35, 0.0, 1.0) if not _rest \
 		else lerpf(DARK, DARK_LEFT, clampf((_t - _rest_at) / AFTER, 0.0, 1.0)))
 	_behind.modulate = Color.WHITE * _left
-	_behind.visible = _left > 0.0
+	_behind.show_it(_left > 0.0)
 	var shaken: float = _show.shake * exp(-since * 6.5) if since >= 0.0 else 0.6 * _show.shake * pow(_gathered(), 3.0)
 	if _game is Node and _game.get("settings") != null and not _game.settings.value("shake"):
 		shaken = 0.0
 	position = (Vector2(sin(_t * 71.0), sin(_t * 59.0 + 1.0)) * shaken).round()
 	_glow = move_toward(_glow, _glow_now(), dt * 6.0)
 	_behind.paint()
-	if flying() or _before.visible:
+	_before.show_it(flying())
+	if _before.visible:
 		_before.paint()
-	_before.visible = flying()
 
 
 ## How bright the light of the shelf behind the card is to be, 0..1.
