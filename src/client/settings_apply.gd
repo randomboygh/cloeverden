@@ -402,7 +402,7 @@ func set_favourite(id: String, on: bool) -> void:
 	set_value("favourites", ids.slice(maxi(0, ids.size() - RuleChoices.FAVOURITES_MAX)))
 
 
-## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort" or "put", its state as a number.
+## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort", "auto" or "put", its state as a number.
 func bag_switch(what: String) -> int:
 	return int(values["bag_" + what])
 
@@ -410,7 +410,22 @@ func bag_switch(what: String) -> int:
 ## Turns switch `what` of the bag's panel to state `k` and saves: nothing of the game asks for it but the window, so
 ## nothing is applied.
 func set_bag_switch(what: String, k: int) -> void:
-	values["bag_" + what] = k > 0 if what == "manual" else k
+	values["bag_" + what] = k > 0 if DEFAULTS["bag_" + what] is bool else k
+	save()
+
+
+## Whether the storages of type `type` (StoreTypes) are folded under their heading in the bag.
+func folds(type: String) -> bool:
+	return (values.bag_types_folded as Array).has(type)
+
+
+## Folds the storages of type `type` in the bag (`on`) or opens them, and saves.
+func set_folded(type: String, on: bool) -> void:
+	var types: Array = (values.bag_types_folded as Array).duplicate()
+	types.erase(type)
+	if on:
+		types.append(type)
+	values.bag_types_folded = types
 	save()
 
 

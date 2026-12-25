@@ -93,7 +93,9 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			await process_frame
 		if shot.main_menu == "worlds":
 			_fake_saves()
-			# In the developer mode the test world shows too (WorldList.test_worlds).
+			if shot.get("no_worlds", false):
+				main.WorldStore.erase_dir(main.WorldStore.root)
+			# In the developer mode the test and the demo world show too (WorldList.test_worlds, demo_worlds).
 			main.settings.testing_unlocked = shot.get("dev", false)
 			main.menu.open_worlds()
 			await process_frame
@@ -178,6 +180,18 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				main.menu.setup_screen.open_new_world()
 			# The character's sheet is built a little a frame (FigurePreview).
 			for i in 30:
+				await process_frame
+		if shot.main_menu == "code":
+			# With `code_shown` another device's code is typed in too, and a character of before waits below.
+			_fake_code(shot.get("code_shown", false))
+			main.menu.fill_page("multi")
+			main.menu.open_code()
+			if shot.get("code_shown", false):
+				var cw: Control = main.menu.setup_screen
+				cw._reveal(true)
+				cw._field.text = CharacterCode.shown(CharacterCode.make())
+				cw._tell()
+			for i in 5:
 				await process_frame
 		if shot.main_menu == "join":
 			_fake_servers()

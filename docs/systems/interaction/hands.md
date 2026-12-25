@@ -227,7 +227,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `vessel`, `seat` 0; `front_kind` «launch»); facing a vessel with a free seat (the item's `seats`,
   `Vessels.seats`) — «board»: the first rows, the others ride (seat 1, `seat_at` — behind the rower); a launch,
   a boarding and a step ashore take the item's `board_swing` seconds; `step_boats` — a step of the session: the vessel
-  follows the rower; once per `BOATS_EVERY` the seats are put in order (the rower left — the second starts
+  follows the rower, pointing the way they row it (`Body.heading`; in one's own world, where the server takes the body told unchecked,
+  the client tells it each frame, `LocalHost.steer`); once per `BOATS_EVERY` the seats are put in order (the rower left — the second starts
   rowing, no vessel — into the water), and from frozen water — to the nearest shore within `ASHORE_ROUND`;
   facing the shore (`ashore_spot`: ground `ASHORE_PAST` beyond the hull's edge that way, `Body.hull_reach`) — «ashore», the vessel stays at the shore;
   a vessel is near (`Vessels.near`: boarding, a launch beside another) by the distance to its hull's edge; a touch of an empty vessel

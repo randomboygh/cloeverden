@@ -41,7 +41,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `LEG` (32) cells on along the straight line, looked for in a wider box (`LEG_ROOM`), standing still while it is
   looked for (`frame_goal` false: no cursor, no walking straight); where none reaches the point, to the column found
   nearest it (`_search.nearest`) when that is `MIN_GAIN` cells nearer. Columns with water deeper than `WADE` are not
-  stood in; land not built ahead is waited for (`WAIT_MS`). Each time the way is looked for (`_find`: a leg begins, the
+  stood in (`Body.depth_at` of the probe, so nor is a deep sloping bed; `body_test.gd` `_test_far_walk_water`); land not built ahead is waited for (`WAIT_MS`). Each time the way is looked for (`_find`: a leg begins, the
   body is stuck), and as long as that or the wait for the land lasts, a thought hangs over the head (`_think`: `Player.think`; the
   others near are told every `THINK_EVERY` ms, `Gestures.THINK`, [body.md](../character/body.md) «Gestures»); a tap's walk
   shows none. It stops there («[walk_arrived]»), at water, a drop or a

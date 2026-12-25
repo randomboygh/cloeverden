@@ -10,6 +10,7 @@ players' saves are not touched. A Russian copy: [SECURITY_TESTING_RU.md](SECURIT
 |---|---|---|
 | `tests/unit/security_test.gd` | `godot --headless --path . --script res://tests/run_tests.gd -- security` | the rules without a socket: the hands only from the bag, the feet and gaze from the body, frequent «jumps» of the place do not carry the body away, a place inside the ground is not taken, the pace of work, a huge and far blueprint, sorting and «all into the chest» from a cell «from the end», cells outside the bag, a craft's cancel returns the worn and is stored in the save, `clean_text`, the server's names, phrase keys and taken ones, the whitelist by key, password guessing, the commands' roles; over a socket (`_test_identity`): one who stands between a game and a server, one who says another's public key or an old hello, characters of before protocol 16 going over |
 | `tests/unit/seal_test.gd` | `run_tests -- seal` | the seal's tags, the password's proof, the old keys hidden, the device's key file |
+| `tests/unit/character_code_test.gd` | `run_tests -- character_code` | how a code is read and made a key of, what is shown of it, codes given up, the device's file; that no code is in the journal or the list of servers |
 | `tests/unit/request_fuzz_test.gd` | `run_tests -- request_fuzz` | the next hole, not a found one: thousands of requests of a hacked client standing by the neighbour's land, sensible ones and nonsense, of every kind the server's code knows; after each one no rule broke off half way, nothing of the neighbour's changed but what is open to all by design (`OPEN`), no thing came of nothing (`MAKES`) or vanished (`SPENDS`), nothing was done that takes a right the player has not (`FORBIDDEN`), a stranger far off is told of no place there (`away`), and one near by on a night with no moon is told the number of nobody they do not know by name (`dark`) |
 | `tests/server_test.gd` `_security` | `timeout 900 godot --headless --path . --script res://tests/server_test.gd` | by the socket: a taken name and the name «server», a flood of messages — disconnection 4003 and an entry in the log, a host by `op` cannot `stop`, a chat line without a line break and hidden characters; `_overload`: one bot's heavy requests wait for their turn while another is answered |
 | `tests/server_test.gd` (older) | the same | refusals of the greeting (version, password, a full server, a word before `hello`), a repeat of a request's number, two players take one stack, a cut link in the middle of a transfer, a chest out of reach, a body's jump far away is returned, a body's move at pace is taken, a ban by key and name, the whitelist, commands only for the host |
@@ -43,7 +44,8 @@ server reads the port and the world of the last run and the greeting is not answ
 | big messages | `INBOUND`; a long line (`_test_text`) |
 | incorrect data | a word before `hello`, an `input` of another form (`server_test`, `net_requests_test`); a `hello` and an `enter` of another form (`_test_hello_shapes`) |
 | a message changed, added, held back or repeated on the way | `_test_between`, `seal_test` |
-| a server that calls itself another's world | it gets the public half and proofs only (`_test_between`, `_test_claimed`) |
+| a server that calls itself another's world | it gets the public halves and proofs only (`_test_between`, `_test_claimed`) |
+| coming in as another without their code | their public half, what their game showed another server, a word that one's own code follows theirs, a code they gave up (`_test_code`) |
 | a flood of questions what the server is, junk for an answer | `_test_about`, `server_test` `_about` |
 | the host's message with links, keys, control characters | `_test_motd` |
 | a disconnection during an operation | `_trades`: a cut in the middle of a transfer |
@@ -90,4 +92,4 @@ nothing there is tried again in other yards (`CONTROL_TURNS`), as only one reque
 
 A rule without the network is a function in `security_test.gd` (a player «by socket» — `_socket_player`). A
 scenario through a socket goes in `_security` of `server_test.gd`, the bots `_bot(name, device, password,
-port)` (`device` the key pair of a player met before), or, without a world, in `_test_identity` (`Between` changes what passes). Every found vulnerability gets its own regression check.
+port)` (`device` the key pair of a player met before: they are its first character, `CharacterCode.of_device`), or, without a world, in `_test_identity` (`Between` changes what passes). Every found vulnerability gets its own regression check.

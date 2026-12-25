@@ -65,9 +65,14 @@ const Rest := preload("res://src/client/rest.gd")
 const ScriptOrder := preload("res://tools/script_order.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
+const CodeWindow := preload("res://src/client/ui/code_window.gd")
+const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 const ROOT := "user://test_saves/game"
 
 
@@ -90,8 +95,15 @@ var _order_checked := false
 func _initialize() -> void:
 	_test_settings()
 	PlayerKey.path = "user://test_player.key"
-	DirAccess.remove_absolute(PlayerKey.path)
+	_forget_player()
 	_run()
+
+
+## This device is a new one: it has neither a key pair nor a code.
+func _forget_player() -> void:
+	for file: String in [PlayerKey.path, PlayerCode.path()]:
+		DirAccess.remove_absolute(file)
+	PlayerCode.forget()
 
 
 func _start() -> Node:
@@ -1726,6 +1738,8 @@ func _every_window(main: Node) -> void:
 	_check(not host.settings().has("mods"), "a saved world keeps its own mods")
 	main.settings.values.world_seed = seed_before
 	await _joining(main)
+	await _restless_window(main)
+	await _character_code(main)
 	mm.open_join("")
 	await _sweep("joining a server")
 	await _menu_dots(mm)
@@ -1738,6 +1752,7 @@ func _every_window(main: Node) -> void:
 	mm.open_worlds()
 	await _sweep("the worlds saved")
 	mm.close_setup()
+	await _demo_world_offered(mm)
 	mm.open_settings()
 	await _sweep("the menu's settings")
 	main.menu.get_parent().queue_free()
@@ -1782,6 +1797,41 @@ func _menu_dots(mm: Control) -> void:
 	Updates.path = kept[0]
 	Updates.latest = kept[1]
 	Updates.seen = kept[2]
+
+
+## The demo world is the developer mode's alone (the user's ask, 2026-12-23): there it is last on «Загрузить игру» and a
+## server may be made of it, saved or not; outside it neither window names it, and a player with no world of their own is
+## told that there is nothing to load.
+func _demo_world_offered(mm: Control) -> void:
+	var was := [mm.game.settings.testing_unlocked, WorldStore.root]
+	WorldStore.root = ROOT + "_offered"
+	WorldStore.erase_dir(WorldStore.root)
+	for saved: bool in [false, true]:
+		if saved:
+			WorldStore.new(WorldStore.world_dir(WorldStore.DEMO_SEED, {})).write_json(WorldStore.WORLD,
+				{"format": WorldStore.FORMAT, "seed": WorldStore.DEMO_SEED, "settings": {}})
+		for dev: bool in [false, true]:
+			var at := "developer mode %s, its save %s" % ["on" if dev else "off", "there" if saved else "none"]
+			mm.game.settings.testing_unlocked = dev
+			mm.open_worlds()
+			await _sweep("the worlds to load, " + at)
+			var list: Control = mm.setup_screen
+			var seeds: Array = list.worlds.map(func(w: Dictionary) -> int: return w.seed)
+			_check(seeds == ([WorldStore.TEST_SEED, WorldStore.DEMO_SEED] if dev else []),
+				"the demo world is last on «Загрузить игру» in developer mode only: %s (%s)" % [seeds, at])
+			_check(_texts_of(list).has(Lang.t("[no_saved_worlds_yet]")) != dev and list._play.disabled != dev
+				and list.land.is_visible_in_tree() == dev and list.stage.is_visible_in_tree() == dev,
+				"with no world to load the window says so, without a figure and a map, «Играть» cannot be pressed (%s)" % at)
+			mm.close_setup()
+			mm.open_host()
+			await _frames(1)
+			seeds = mm.setup_screen.worlds.map(func(w: Dictionary) -> int: return w.seed)
+			_check(seeds.has(WorldStore.DEMO_SEED) == dev and seeds.has(WorldStore.TEST_SEED) and seeds[0] >= 0,
+				"a server is made of the demo world in developer mode only: %s (%s)" % [seeds, at])
+			mm.close_setup()
+	WorldStore.erase_dir(WorldStore.root)
+	WorldStore.root = was[1]
+	mm.game.settings.testing_unlocked = was[0]
 
 
 ## The words of the labels and buttons of `part`, as the player reads them.
@@ -1943,6 +1993,189 @@ func _joining(main: Node) -> void:
 	main.settings.set_value("ui_size", size_was)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	list.path = path_was
+	await _frames(2)
+
+
+## A window whose parts ask for more room each time it is fitted.
+class Restless extends "res://src/client/ui/kit/window.gd":
+	var stood := 0
+
+	func _ready() -> void:
+		build()
+		box.custom_minimum_size = Vector2(100, 100)
+		show_fitted()
+
+	func stand() -> void:
+		super()
+		stood += 1
+		if stood < 5000:
+			box.custom_minimum_size.y += 1.0
+
+
+## Such a window, over the main menu, is left as it stands, and the game goes on.
+func _restless_window(main: Node) -> void:
+	var w := Restless.new()
+	main.menu._screen.add_child(w)
+	await _frames(3)
+	_check(w.stood > w.REFITS and w.stood < 5 * w.REFITS, "a window that never holds still is fitted %d times and let be" % w.stood)
+	w.queue_free()
+	await _frames(1)
+
+
+## The card that reminds of the code (CodeReminder): once, after an hour in the worlds of others, not to one who knows of it.
+func _code_reminder() -> void:
+	var was := [PlayerKey.path, ServerList.path, main.link.join_url, main.link.welcome]
+	PlayerKey.path = "user://test_reminder.key"
+	ServerList.path = "user://test_reminder_servers.cfg"
+	PlayerCode.forget()
+	for file: String in [PlayerKey.path, PlayerCode.path(), ServerList.path]:
+		DirAccess.remove_absolute(file)
+	var hud = main.hud
+	var made := func() -> CodeReminder:
+		var r := CodeReminder.new(hud)
+		r.autostart = false
+		hud.add_child(r)
+		return r
+	# Looks once, on a server of another or in a world of this device.
+	var look := func(r: CodeReminder, on_server: bool) -> void:
+		main.link.join_url = "ws://10.0.0.1:7777" if on_server else ""
+		main.link.welcome = {"ok": true} if on_server else {}
+		r._look()
+		main.link.join_url = was[2]
+		main.link.welcome = was[3]
+	var r: CodeReminder = made.call()
+	look.call(r, false)
+	_check(r._since == 0.0, "a world of this device does not count")
+	for i in int(CodeReminder.KEEP / CodeReminder.EVERY) + 1:
+		look.call(r, true)
+	_check(r._since == CodeReminder.EVERY and ServerList.time_on_servers() == CodeReminder.KEEP, "one of another does, and is written now and then")
+	r.queue_free()
+	await _frames(1)
+	_check(ServerList.time_on_servers() == CodeReminder.KEEP + CodeReminder.EVERY and not hud.asks._asks.has("code"), "the rest as the game is left")
+	ServerList.time_on_servers(CodeReminder.HOUR - ServerList.time_on_servers() - CodeReminder.EVERY)
+	r = made.call()
+	hud.toggle_menu()
+	look.call(r, true)
+	_check(not hud.asks._asks.has("code"), "the card waits under the pause")
+	hud.toggle_menu()
+	await _frames(2)
+	look.call(r, true)
+	await _frames(2)
+	_check(hud.asks._asks.has("code") and not is_instance_valid(r), "an hour played, it comes")
+	if hud.asks._asks.has("code"):
+		var card = hud.asks._asks["code"].card
+		_check(card.head().text == Lang.t("[save_your_code]") or card.head().text == "[save_your_code]", "it tells to save the code: %s" % card.head().text)
+		card.answered.emit(true)
+	await _frames(3)
+	var windows: Array = hud.get_children().filter(func(c: Node) -> bool: return c is CodeWindow)
+	_check(windows.size() == 1 and windows[0].is_visible_in_tree() and main.get_tree().paused and not hud.menu_panel.visible,
+		"its button opens the code over the paused game")
+	if windows.size() == 1:
+		windows[0].back()
+	await _frames(3)
+	_check(not main.get_tree().paused and not hud.menu_panel.visible and not hud.get_children().any(func(c: Node) -> bool: return c is CodeWindow),
+		"closed, the game goes on")
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "it comes once")
+	DirAccess.remove_absolute(ServerList.path)
+	ServerList.time_on_servers(CodeReminder.HOUR)
+	PlayerCode.mine()
+	var window := CodeWindow.new(main)
+	hud.add_child(window)
+	window.queue_free()
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "nor to one who opened the window of the code")
+	DirAccess.remove_absolute(ServerList.path)
+	ServerList.time_on_servers(CodeReminder.HOUR)
+	PlayerCode.take(CharacterCode.make(), "")
+	r = made.call()
+	await _frames(1)
+	_check(not is_instance_valid(r), "nor to one who came by a code")
+	for file: String in [PlayerKey.path, PlayerCode.path(), ServerList.path]:
+		DirAccess.remove_absolute(file)
+	PlayerKey.path = was[0]
+	ServerList.path = was[1]
+	PlayerCode.forget()
+
+
+## «Код персонажа» (CodeWindow, decision 245) at the same three sizes: a device that was on no server has none; else it is
+## hidden as the window opens and once the game is left, shown when asked; the line over the field tells what is wrong with a
+## code typed, a right one makes the player that character and this one is brought back; on a server neither.
+func _character_code(main: Node) -> void:
+	var list = main.link.ServerList
+	var was := [PlayerKey.path, list.path, main.settings.values.ui_size]
+	PlayerKey.path = "user://test_code.key"
+	list.path = "user://test_code.cfg"
+	for size: Variant in [was[2], 3, 4]:
+		_forget_player()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+		main.settings.set_value("ui_size", size)
+		main.menu.fill_page("multi")
+		await _frames(2)
+		main.menu.buttons.code.pressed.emit()
+		await _sweep("the code of a device with no character, size %s" % size)
+		var w = main.menu.setup_screen
+		_check(w._groups.is_empty() and PlayerCode.known() == "" and w._go.disabled, "one that was on no server has no code yet")
+		main.menu.close_setup()
+		list.set_player_name("Аня")
+		list.remember("ws://127.0.0.1:9", "Старый сервер с именем в сорок букв, не короче")
+		main.menu.open_code()
+		w = main.menu.setup_screen
+		await _sweep("the character's code, size %s" % size)
+		var code := PlayerCode.known()
+		var seen := func() -> String: return "".join(PackedStringArray(w._groups.map(func(l: Label) -> String: return l.text)))
+		var dots := "•".repeat(CharacterCode.LENGTH)
+		_check(code != "" and seen.call() == dots, "the code is there, hidden as the window opens")
+		w._show.pressed.emit()
+		var shown: String = seen.call()
+		await _sweep("the character's code shown, size %s" % size)
+		w.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+		_check(shown == code and seen.call() == dots, "shown when asked, hidden again as the game is left for another")
+		var other := CharacterCode.make()
+		var wrong := CharacterCode.SYMBOLS[(CharacterCode.SYMBOLS.find(other[0]) + 1) % CharacterCode.SYMBOLS.length()] + other.substr(1)
+		for typed: Array in [["", "[code_of_another_device_about]"], [other.left(6) + "-", Lang.f("[symbols_left]", [10])],
+				["Ы" + other.substr(1), Lang.f("[no_such_symbol]", ["Ы"])], [wrong, "[code_is_wrong]"], [CharacterCode.shown(code).to_lower(), "[code_is_yours]"]]:
+			w._field.text = typed[0]
+			w._field.text_changed.emit(typed[0])
+			_check(w._go.disabled and w._state.text == typed[1], "typed «%s»: %s" % [typed[0] if typed[1] != "[code_is_yours]" else "their own", Lang.t(w._state.text)])
+		w._take()
+		_check(PlayerCode.known() == code and PlayerCode.aside().is_empty(), "Enter in the field does nothing with such a one")
+		w._field.text = CharacterCode.shown(other).to_lower()
+		w._field.text_changed.emit(w._field.text)
+		var url_was: String = main.link.join_url
+		main.link.join_url = "ws://127.0.0.1:9"
+		main.link.welcome = {"ok": true}
+		w._tell()
+		var busy: bool = w._go.disabled
+		main.link.join_url = url_was
+		main.link.welcome = {}
+		w._tell()
+		_check(busy and not w._go.disabled, "a right one may be played by, but not while on a server")
+		w._go.pressed.emit()
+		await _sweep("another character goes on, size %s" % size)
+		_check(PlayerCode.known() == other and seen.call() == dots and w._field.text == "" and PlayerCode.aside().size() == 1 and PlayerCode.aside()[0].name == "Аня",
+			"the player is that character, theirs waits aside: %s" % [PlayerCode.aside()])
+		w._other.find_children("*", "Button", true, false)[-1].pressed.emit()
+		await _frames(2)
+		_check(PlayerCode.known() == code and PlayerCode.aside().size() == 1, "and is brought back")
+		w._change.pressed.emit()
+		_check(PlayerCode.known() == code and w._warning.text == "[change_code_about]", "«Сменить код» asks for a second tap")
+		w._change.pressed.emit()
+		await _sweep("a new code, size %s" % size)
+		_check(PlayerCode.known() != code and PlayerCode.given_up(code) and seen.call() == PlayerCode.known(), "and gives a new one, shown at once")
+		w._field.text = code
+		w._field.text_changed.emit(code)
+		_check(w._go.disabled and w._state.text == "[you_changed_this_code]", "the old one is not taken for another character's")
+		w._back.pressed.emit()
+		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "«Назад» goes back to the menu's page")
+	_forget_player()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
+	PlayerKey.path = was[0]
+	PlayerCode.forget()
+	list.path = was[1]
+	main.settings.set_value("ui_size", was[2])
 	await _frames(2)
 
 
@@ -2990,7 +3223,12 @@ func _album_by_hand(main: Node) -> void:
 	var hud = main.hud
 	var mine = main.host.player.album
 	var id: String = Cards.ALL[0].id
-	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	# Only what is put in here is in the album and new: the world brings cards of its own (the morning's fog, a beast that
+	# comes by), so its deeds are not looked for meanwhile.
+	main.host.session.deeds._wait = INF
+	mine.from_dict({})
+	main.character.album.from_dict({})
+	mine.add_parts(id, Cards.PARTS, 1)
 	var other: String = Cards.CATEGORIES[1]
 	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
@@ -3085,6 +3323,7 @@ func _album_by_hand(main: Node) -> void:
 	_check(mine.count(id, 0) == 1 and bag.count(CardThings.item()) == 0, "and the bag's button puts it into the album again")
 	hud.toggle_bag()
 	mine.from_dict({})
+	main.host.session.deeds._wait = 0.0
 	await _frames(2)
 
 
@@ -3096,7 +3335,7 @@ func _flies_to(show: Control, place: Rect2) -> bool:
 	show.close()
 	if not show.leaving() or hud.card_window != show:
 		return false
-	await _until(func() -> bool: return hud.card_window == null)
+	await _until(func() -> bool: return hud.card_window == null, 10000)
 	return came[0]
 
 
@@ -3110,7 +3349,7 @@ func _lies_in(show: Control, place: Rect2) -> bool:
 ## Waits till node `n` is freed; whether it is.
 func _is_freed(n: Node) -> bool:
 	var it := n.get_instance_id()
-	await _until(func() -> bool: return not is_instance_id_valid(it))
+	await _until(func() -> bool: return not is_instance_id_valid(it), 10000)
 	return not is_instance_id_valid(it)
 
 
@@ -3186,6 +3425,188 @@ func _tip_by_hold(main: Node) -> void:
 		await _frames(2)
 	main.controls.set_touch(false)
 	main.hud.touch = false
+
+
+## The lists the slots of the character open when held (SlotList; the owner's asks 2026-12-23 and 24), by a finger on a phone
+## held upright: a hand of the hotbar its tools and weapons (HandTools), a slot of the body on the tab «Персонаж» the things
+## of the bag for it (WearList). The finger slides to a row, lit under it, and lets go to take it; let go on the cell, the
+## list stays for a tap; a press elsewhere, a tap on the cell and the window closed close it. The tab does not scroll
+## under the finger that slides over the list.
+func _slot_lists(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	main.controls.set_touch(true)
+	hud.touch = true
+	if bag.visible:
+		hud.toggle_bag()
+	var given = main.host.player.inventory
+	var kept: Dictionary = given.to_dict()
+	var hands: Array = main.controls.hands.duplicate()
+	given.strip()
+	given.put_on(Inventory.stack("tools:linen_shirt", 1))
+	await _in_bag(main, {0: ["tools:stone_axe", 1], 1: ["tools:iron_axe", 1], 2: ["tools:bronze_spear", 1], 3: ["tools:wooden_bow", 1],
+		4: ["animals:wool_sweater", 1], 5: ["tools:fur_coat", 1], 6: ["tools:linen_shirt", 1], 7: ["tools:leather_hat", 1],
+		8: ["tools:canvas_backpack", 1], 9: ["tools:leather_bag", 1]})
+	main.controls.put_in_hand("tools:iron_axe", 0, false)
+	await _frames(5)
+	var middle := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var slide := func(to: Vector2) -> void:
+		var d := InputEventScreenDrag.new()
+		d.position = to
+		Input.parse_input_event(d)
+	var row_of := func(list, value: Callable) -> Control:
+		for r: Array in list.rows:
+			if value.call(r[1]):
+				return r[0]
+		return null
+	# A hand of the hotbar.
+	var tools = hud.hand_tools
+	var hand: Control = hud._hand_left
+	_touch(middle.call(hand), true)
+	await _wait_ms(tools.HOLD_MS + 100)
+	await _frames(2)
+	_check(tools.is_open() and tools.list._sections.size() == 2, "a hand held opens its list, the tools and the weapons apart")
+	if tools.is_open():
+		var screen := Rect2(Vector2.ZERO, hud.size).grow(1)
+		_check(screen.encloses(Rect2(tools.list.position, tools.list.size * tools.list.scale)) and not tools.list.has(hand.get_global_rect().get_center()),
+			"the list stands on the screen and off the hand: %s in %s" % [tools.list.get_rect(), hud.size])
+		var spear: Control = row_of.call(tools.list, func(v: Variant) -> bool: return v == "tools:bronze_spear")
+		slide.call(middle.call(spear))
+		await _frames(2)
+		_check(tools.list.lit >= 0 and tools.list.rows[tools.list.lit][0] == spear, "the row under the finger is lit")
+		_touch(middle.call(spear), false)
+		await _frames(2)
+	_check(not tools.is_open() and main.controls.hands[0] == "tools:bronze_spear", "let go on the spear, the hand holds it: %s" % [main.controls.hands])
+	# A slot of the body; the slots are lit while the lists are new, and dots lead to them.
+	_news({"figure/slots": "new"})
+	hud.paint_news()
+	_check(Dot.shown(hud._bag_button) == ["new"], "the bag's button has a dot for the new lists: %s" % [Dot.shown(hud._bag_button)])
+	hud.toggle_bag()
+	await _frames(2)
+	_check(Dot.shown(bag._person_tab) == ["new"], "and so has the tab «Персонаж»: %s" % [Dot.shown(bag._person_tab)])
+	bag.show_tab("person")
+	await _frames(5)
+	var wear = bag.wear
+	var body: Control = bag.person.cell("body")
+	_check(Dot.lit_in(body) == "new" and Dot.lit_in(bag.person.cell("hand1")) == "new", "the figure's slots are lit")
+	bag.show_tab("bag")
+	await _frames(2)
+	bag.show_tab("person")
+	await _frames(5)
+	_check(Dot.lit_in(body) == "" and Dot.shown(bag._person_tab).is_empty(), "seen once the tab is left, they are lit no more")
+	_news({})
+	var gear := func() -> String: return main.character.inventory.gear.get("body", "")
+	_touch(middle.call(body), true)
+	await _wait_ms(wear.HOLD_MS + 100)
+	await _frames(2)
+	_check(wear.is_open() and wear.list.rows.size() == 4 and bag._worn == "body",
+		"the body's slot held is chosen and lists the coat, the sweater, the shirt worn (once) and «Снять»: %s" % [wear.list.rows if wear.is_open() else []])
+	if wear.is_open():
+		var at: float = bag._person_scroll.scroll_vertical
+		var coat: Control = row_of.call(wear.list, func(v: Variant) -> bool: return v is Array and v[0] == "tools:fur_coat")
+		slide.call(middle.call(coat) + Vector2(0, 300))
+		await _frames(2)
+		slide.call(middle.call(coat))
+		await _frames(2)
+		_check(bag._person_scroll.scroll_vertical == at and wear.list.rows[wear.list.lit][0] == coat, "the tab stands still under the finger on the list")
+		_touch(middle.call(coat), false)
+		await _until(func() -> bool: return gear.call() == "tools:fur_coat")
+	_check(not wear.is_open() and gear.call() == "tools:fur_coat", "let go on the coat, it is worn: %s" % [gear.call()])
+	_check(main.character.inventory.count("tools:linen_shirt") == 2, "the shirt it takes the place of lies in the bag")
+	# Let go on the slot, the list stays for a tap: «Снять».
+	await _frames(3)
+	_touch(middle.call(body), true)
+	await _wait_ms(wear.HOLD_MS + 100)
+	await _frames(2)
+	_touch(middle.call(body), false)
+	await _frames(2)
+	_check(wear.is_open() and gear.call() == "tools:fur_coat", "let go on the slot, the list stays open and nothing changes")
+	if wear.is_open():
+		var off: Vector2 = middle.call(wear.list.rows[-1][0])
+		_touch(off, true)
+		await _frames(2)
+		_touch(off, false)
+		await _until(func() -> bool: return gear.call() == "")
+	_check(not wear.is_open() and gear.call() == "", "a tap on «Снять» takes the coat off")
+	# A tap on the slot with its list open, and a press elsewhere, only close it.
+	for elsewhere in [false, true]:
+		await _frames(3)
+		wear.open_by(body, "body")
+		await _frames(2)
+		var to: Vector2 = middle.call(bag.person.effects) if elsewhere else middle.call(body)
+		_touch(to, true)
+		await _frames(2)
+		_touch(to, false)
+		await _frames(2)
+		_check(not wear.is_open() and gear.call() == "", "%s closes the list and puts nothing on" % ["a press elsewhere" if elsewhere else "a tap on the slot"])
+	# Nothing for the neck: no list. The hand's cell on the tab opens the hand's.
+	wear.open_by(bag.person.cell("neck"), "neck")
+	_check(not wear.is_open(), "a slot with nothing on it and nothing for it opens no list")
+	var cell: Control = bag.person.cell("hand0")
+	_touch(middle.call(cell), true)
+	await _wait_ms(tools.HOLD_MS + 100)
+	await _frames(2)
+	_check(tools.is_open() and tools.cell == cell and not tools.list.has(cell.get_global_rect().get_center()),
+		"the hand on the tab opens the same list, off its cell")
+	if tools.is_open():
+		var axe: Control = row_of.call(tools.list, func(v: Variant) -> bool: return v == "tools:iron_axe")
+		slide.call(middle.call(axe))
+		await _frames(1)
+		_touch(middle.call(axe), false)
+		await _frames(2)
+	_check(main.controls.hands[0] == "tools:iron_axe", "and puts what is picked in that hand: %s" % [main.controls.hands])
+	# Every list at the default size and at the largest ones, the phone upright and on its side.
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+			root.size = px
+			await _frames(3)
+			for h in 2:
+				await _list_clear(tools, bag.person.cell("hand%d" % h), h, "size %d at %s" % [size, px])
+			for k: String in ["body", "head", "back"]:
+				await _list_clear(wear, bag.person.cell(k), k, "size %d at %s" % [size, px])
+	main.settings.set_value("ui_size", 2)
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	wear.open_by(body, "body")
+	await _frames(2)
+	bag.close()
+	await _frames(2)
+	_check(not wear.is_open(), "the window closed takes its list with it")
+	main.controls.set_touch(false)
+	hud.touch = false
+	main.view.turning = turns
+	root.size = was
+	given.from_dict(kept)
+	given.changed.emit()
+	for h in 2:
+		main.controls.put_in_hand(hands[h], h, false)
+	await _until(func() -> bool: return main.character.inventory.slots == given.slots)
+	await _frames(3)
+
+
+## The list `lists` (SlotList) opens by `cell` for `key` stands whole on the screen and off the cell, its rows' names not
+## cut.
+func _list_clear(lists, cell: Control, key: Variant, at: String) -> void:
+	lists.open_by(cell, key)
+	await _frames(2)
+	_check(lists.is_open(), "%s opens a list, %s" % [key, at])
+	if not lists.is_open():
+		return
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
+	var by := cell.get_global_rect().grow(-1.0)
+	for section: Dictionary in lists.list._sections:
+		var frame: Rect2 = section.frame.get_global_rect()
+		_check(not section.frame.visible or screen.encloses(frame) and not frame.intersects(by),
+			"the list of %s whole on the screen and off its cell, %s: %s by %s" % [key, at, frame, by])
+	for row: Array in lists.list.rows:
+		_check(row[0].size.x + 0.5 >= row[0].get_combined_minimum_size().x, "the row %s has room for its words, %s" % [row[1], at])
+	lists.close()
+	await _frames(1)
 
 
 ## A mouse's hint naming a key goes when that key is pressed, as on a click: what the key opened may stand over the
@@ -4314,11 +4735,14 @@ func _bag_panel(main: Node) -> void:
 	await _bag_mark(main)
 	await _bag_mend(main, feet)
 	await _bag_strips(main, chest, feet)
+	await _bag_types(main, chest, feet)
 	await _bag_order(main)
+	await _bag_order_kept(main)
+	await _bag_by_hand(main)
 	await _bag_height(main)
 	await _bag_news(main)
-	for what: String in ["lock", "manual", "sort", "put"]:
-		main.settings.set_bag_switch(what, 3 if what == "lock" else 0)
+	for what: String in ["lock", "manual", "sort", "auto", "put"]:
+		main.settings.set_bag_switch(what, main.settings.DEFAULTS["bag_" + what])
 	if hud.bag.visible:
 		hud.toggle_bag()
 	root.size = was
@@ -4373,15 +4797,18 @@ func _bag_switches(main: Node) -> void:
 	for what: String in ["lock", "manual", "sort", "put"]:
 		var b: Button = bag.switches.buttons[what]
 		var n: int = b.states.size()
-		var was: int = main.settings.bag_switch(what)
+		var was: int = bag.switches.state(what)
 		var right := true
 		for i in range(1, n + 1):
 			var heard := await _tap(b)
 			var kept := ConfigFile.new()
 			kept.load(main.settings.path)
 			var k: int = (was + i) % n
-			right = right and heard and main.settings.bag_switch(what) == k and int(kept.get_value("game", "bag_" + what, -1)) == k \
-				and b.state == k and b.tooltip_text == b.states[k][2]
+			var said := int(kept.get_value("game", "bag_" + what, -1))
+			# The sorting's last state is off: that is kept apart, and the order comes round to the first.
+			var on: bool = kept.get_value("game", "bag_auto", true)
+			right = right and heard and bag.switches.state(what) == k and b.state == k and b.tooltip_text == b.states[k][2] \
+				and (said == k if what != "sort" else said == k % (n - 1) and on == (k < n - 1))
 		_check(right, "switch «%s» goes round its %d states by taps, and the device keeps each" % [what, n])
 	var put: Button = bag.switches.buttons.put
 	var names := []
@@ -4455,8 +4882,8 @@ func _bag_spread(main: Node, box: Dictionary, feet: Vector3i) -> void:
 	_check(await _tap(b), "the panel's hears a tap")
 	await _until(func() -> bool: return b.disabled)
 	var words := Lang.f("[put_away_two]", [Items.title(branch), 2, Items.title(stone), 4])
-	_check(chest.items.count(branch) == 5 and chest.items.count(stone) == 4 and inv.slots[0] == [branch, 3] and inv.slots[row] == null
-		and inv.slots[row + 1] == null and inv.count(axe) == 1 and box.items.count(branch) == 1 and b.disabled,
+	_check(chest.items.count(branch) == 5 and chest.items.count(stone) == 4 and inv.slots[0] == [branch, 3]
+		and inv.slots.slice(row).filter(func(s: Variant) -> bool: return s != null) == [[axe, 1]] and box.items.count(branch) == 1 and b.disabled,
 		"all past the first row goes into the chest, the stones with none in it too, but not the axe: %s" % [inv.slots])
 	_check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Lang.t(l.text) == words),
 		"a message names what went: %s" % words)
@@ -4740,51 +5167,238 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	await _until(func() -> bool: return bag.chests.size() == 1 or main.character.inventory.count("tools:chest") == 1)
 	await _frames(3)
 	_check(inv.count("tools:chest") == 1 and main.session.placed.at(second.cell).is_empty(), "the last one takes the chest itself into the bag")
-	await _tap(bag._own_line)
 	await _tap(g.call(chest).line)
+	await _tap(bag._own_line)
 	await _frames(2)
 	_check(bag._grid.visible and g.call(chest).grid.visible and bag._folded.size() == 1, "another tap on a strip opens its part")
 	bag._folded.clear()
 
 
+## Storages near of several types stand under a heading each (StoreHeads, the owner's ask 2026-12-23): the ways at the end
+## of the bag's strip lead to them, a button takes what is ready and leaves the bait, a tap folds them, and folded they
+## stay, but for the one opened in the world while the window is open.
+func _bag_types(main: Node, chest: Dictionary, feet: Vector3i) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var placed = main.session.placed
+	var brick: String = Crafting.get_recipe("tools:brick").makes
+	var bait := "plants:carrot"
+	await _in_bag(main, {})
+	_check(bag.heads.heads.is_empty() and not bag._own_line._buttons.visible, "beside a chest alone there is no heading")
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(4, 0, 0), {})
+	var trap: Dictionary = placed.put("tools:trap", feet + Vector3i(0, 0, 3), {})
+	kiln.items.add(brick, 3)
+	trap.items.add(bait, 1)
+	await _until(func() -> bool: return bag.chests.size() == 3 and not bag.chests[1].items.is_empty() and not bag.chests[2].items.is_empty())
+	await _frames(4)
+	var strip := func(e: Dictionary) -> Control:
+		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.cell == e.cell)].line
+	var heads: Dictionary = bag.heads.heads
+	var down := [bag._own_line, heads.keep.line, strip.call(chest), heads.make.line, strip.call(kiln), heads.catch.line, strip.call(trap)].map(
+		func(c: Control) -> float: return c.position.y)
+	_check(heads.size() == 3 and range(1, 7).all(func(i: int) -> bool: return down[i] > down[i - 1]), "each type stands under its heading: %s" % [down])
+	await _tap(bag.heads._ways.make)
+	var at_top := func() -> bool:
+		return absf(bag.scroll.scroll_vertical - heads.make.line.position.y) <= 1.0 and not bag.drag.moving()
+	await _until(at_top)
+	_check(at_top.call(), "the way to a type brings its heading to the top: %d" % bag.scroll.scroll_vertical)
+	await _tap(heads.make.take)
+	await _until(func() -> bool: return main.character.inventory.count(brick) == 3 and heads.make.take.disabled)
+	_check(inv.count(brick) == 3 and kiln.items.is_empty() and heads.make.take.disabled and heads.catch.take.disabled and trap.items.count(bait) == 1,
+		"its button takes what is ready there, and the bait is none of that")
+	await _tap(heads.make.line)
+	await _frames(2)
+	_check(not strip.call(kiln).visible and strip.call(chest).visible and main.settings.folds("make"), "a tap on the heading folds what stands under it")
+	main.settings.set_folded("catch", true)
+	hud.toggle_bag()
+	hud.toggle_bag()
+	await _frames(4)
+	_check(not strip.call(kiln).visible and not strip.call(trap).visible and strip.call(chest).visible, "opened anew, the window has them folded")
+	hud.open_prop(main.placed.at(trap.cell))
+	await _frames(4)
+	_check(strip.call(trap).visible and not strip.call(kiln).visible and main.settings.folds("catch"), "the trap opened in the world shows all the same")
+	bag.show_chest(main.placed.at(kiln.cell))
+	await _frames(4)
+	_check(strip.call(kiln).visible and strip.call(kiln).position.y < bag._own_line.position.y and bag.heads.heads.keys() == ["keep", "catch"]
+		and not bag.heads._peeked.has("make"), "and the kiln opened stands over the bag, under no heading, its type folded as it was")
+	for type: String in ["make", "catch"]:
+		main.settings.set_folded(type, false)
+	for e: Dictionary in [kiln, trap]:
+		placed.take_away(e)
+	inv.remove(brick, 3)
+	hud.toggle_bag()
+	hud.toggle_bag()
+	await _until(func() -> bool: return bag.chests.size() == 1)
+
+
+## Lays `stack` into the last slot of the player's bag, as something that comes with the slots before it taken.
+func _put_last(main: Node, stack: Array) -> void:
+	var inv = main.host.player.inventory
+	inv.slots[inv.slots.size() - 1] = stack
+	inv.changed.emit()
+
+
+## Whether the bag lies as the switch of its panel sorts it, the server's and the window's copy alike.
+func _neat(main: Node) -> bool:
+	var inv = main.host.player.inventory
+	var switches = main.hud.bag.switches
+	var neat := Inventory.new(inv.slots.size())
+	neat.slots = inv.slots.duplicate(true)
+	neat.sort(switches.by(), switches.first(), main.settings.favourite_list())
+	return neat.slots == inv.slots and main.character.inventory.slots == inv.slots
+
+
 ## The bag puts itself in order as its window opens (the owner's pick 2026-12-22), past the hotbar row while that is
-## locked, never while the player arranges it by hand or trades: then a tap on a stack and one on a slot move it.
+## locked, and keeps it whatever comes while its slots are on the screen (the user, 2026-12-25): what is chosen stays
+## chosen where it goes. What comes under another tab waits for the bag's.
 func _bag_order(main: Node) -> void:
 	var hud = main.hud
 	var bag = hud.bag
 	var inv = main.host.player.inventory
 	var row: int = inv.HOTBAR
-	var heap := {1: ["resources:stone", 1], row + 1: ["resources:stone", 4], row + 3: ["tools:stone_axe", 1], row + 5: ["resources:stone", 3]}
-	var strewn: Array = []
-	for by_hand in [1, 0]:
-		if bag.visible:
-			hud.toggle_bag()
-		main.settings.set_bag_switch("manual", by_hand)
-		await _in_bag(main, heap)
-		strewn = inv.slots.duplicate(true)
-		hud.toggle_bag()
-		await _frames(4)
-		if by_hand == 1:
-			_check(inv.slots == strewn, "arranged by hand the bag opens as it was left")
-			bag.tap_slot(row + 1)
-			bag.tap_slot(row + 6)
-			await _until(func() -> bool: return main.character.inventory.slots[row + 6] != null)
-			_check(inv.slots[row + 6] == ["resources:stone", 4] and inv.slots[row + 1] == null and bag.taken_from == null,
-				"and a tap on a stack, then on a free slot, moves it there: %s" % [inv.slots])
-			await _in_bag(main, heap)
-	_check(inv.slots[1] == ["resources:stone", 1] and inv.slots[row] != null and inv.slots[row + 1] != null
-		and inv.slots.slice(row + 2).count(null) == inv.slots.size() - row - 2 and inv.count("resources:stone") == 8,
-		"else it is in order as it opens, stacks joined, the locked row as it was: %s" % [inv.slots])
-	await _in_bag(main, heap)
-	main.trade.trade = {"mine": []}
-	bag.sort_bag()
-	main.trade.trade = {}
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	hud.toggle_bag()
+	await _in_bag(main, {1: [stone, 1], row + 1: [stone, 4], row + 3: [axe, 1], row + 5: [stone, 3]})
+	var strewn: Array = inv.slots.duplicate(true)
 	await _frames(4)
-	_check(inv.slots == strewn, "a trade's offers name the bag's slots, so nothing moves while it lasts")
+	_check(inv.slots == strewn, "shut, the bag lies as it is")
+	hud.toggle_bag()
+	await _frames(4)
+	_check(_neat(main) and inv.slots[1] == [stone, 1] and inv.slots.slice(row).has([stone, 7]) and inv.slots.slice(row).has([axe, 1])
+		and inv.slots.slice(row + 2).count(null) == inv.slots.size() - row - 2,
+		"it is in order as it opens, stacks joined, the locked row as it was: %s" % [inv.slots])
+	# The stones, last by kind, chosen: whatever comes takes a place before them or tops them up.
+	var chosen := func() -> Variant: return bag.taken_from.slots[bag._at] if bag.taken_from != null else null
+	bag.tap_slot(row + 1)
+	_put_last(main, ["tools:stone_pickaxe", 1])
+	await _until(func() -> bool: return main.character.inventory.count("tools:stone_pickaxe") == 1)
+	var waits: bool = not _neat(main)
+	await _until(_neat.bind(main))
+	await _frames(2)
+	_check(_neat(main) and chosen.call() == [stone, 7] and bag._at == row + 2 and bag.slots[row + 2].selected and not bag.slots[row + 1].selected,
+		"what comes while it is open takes its place at once, and the stack chosen stays chosen: %s of %s" % [bag._at, inv.slots])
+	_check(waits, "but not while a second tap on the stack just chosen may come")
+	_put_last(main, [stone, 5])
+	await _until(func() -> bool: return main.character.inventory.count(stone) == 13 and _neat(main))
+	await _frames(2)
+	_check(chosen.call() == [stone, 12], "nor is it lost as more of it comes: %s" % [chosen.call()])
+	bag.show_tab("craft")
+	await _frames(2)
+	_put_last(main, ["materials:cord", 2])
+	await _until(func() -> bool: return main.character.inventory.count("materials:cord") == 2)
+	await _wait_ms(250)
+	waits = not _neat(main)
+	bag.show_tab("bag")
+	_check(waits and _neat(main), "what was made on the craft tab lies in its place as the bag's shows")
+	bag.let_go()
+	bag.refresh()
 	await _tap(bag.switches.buttons.sort)
-	await _until(func() -> bool: return main.character.inventory.slots[row + 5] == null)
-	_check(main.settings.bag_switch("sort") == 1 and inv.slots[row + 5] == null and inv.slots[row] != null, "another order picked is made at once")
+	_check(bag.switches.by() == "weight" and _neat(main), "another order picked is made at once: %s" % [inv.slots])
 	main.settings.set_bag_switch("sort", 0)
+
+
+## Nothing moves in the bag while a finger is on a slot of it, nor in a trade, whose offers name its slots. A bag lying in
+## it keeps its strip and stays folded, wherever sorting takes it.
+func _bag_order_kept(main: Node) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var row: int = inv.HOTBAR
+	var stone := "resources:stone"
+	await _in_bag(main, {row: [stone, 4], row + 1: ["resources:branch", 2]})
+	await _until(_neat.bind(main))
+	var cell: Control = bag.slots[row]
+	bag.slot_drag.press(-2, cell.get_global_transform_with_canvas() * (cell.size * 0.5), false)
+	_put_last(main, ["tools:stone_axe", 1])
+	await _wait_ms(250)
+	var waits: bool = bag.slot_drag.pressed() and not _neat(main) and main.character.inventory.slots == inv.slots
+	bag.slot_drag.cancel()
+	await _until(_neat.bind(main))
+	_check(waits and _neat(main), "under a finger nothing moves, and all does as it lifts")
+	main.trade.trade = {"mine": []}
+	_put_last(main, ["tools:stone_pickaxe", 1])
+	await _wait_ms(250)
+	waits = not _neat(main) and main.character.inventory.slots == inv.slots
+	main.trade.trade = {}
+	await _until(_neat.bind(main))
+	_check(waits and _neat(main), "nor while a trade lasts")
+	var sack := "tools:leather_bag"
+	_put_last(main, [sack, 1, 0, {"slots": [["resources:flint", 6]]}])
+	var in_it := func(e: Dictionary) -> bool: return e.item == sack
+	await _until(func() -> bool: return bag.chests.any(in_it) and _neat(main))
+	await _frames(2)
+	var e: Dictionary = bag.chests.filter(in_it)[0]
+	var was: int = e.cell
+	bag._fold(false, bag._fold_key(e))
+	bag.tap_slot(was)
+	# By weight, a heavy thing goes before it.
+	main.settings.set_bag_switch("sort", Inventory.SORTS.keys().find("weight"))
+	_put_last(main, ["tools:chest", 1])
+	await _until(func() -> bool: return _neat(main) and e.cell != was)
+	await _frames(2)
+	_check(e.cell != was and inv.slots[e.cell][0] == sack and bag.taken_from == main.character.inventory and bag._at == e.cell
+		and bag._folded.has(bag._fold_key(e)) and bag.chests.any(func(c: Dictionary) -> bool: return is_same(c, e)),
+		"a bag in the bag keeps its strip, folded as it was: from %d to %d" % [was, e.cell])
+	bag._folded.clear()
+	main.settings.set_bag_switch("sort", 0)
+
+
+## Things moved about by hand stay where they are put: the bag stops sorting itself (the user, 2026-12-25), whether they
+## are carried by a finger or by taps with «by hand» on; the panel's switch says so and turns it on again.
+func _bag_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var row: int = inv.HOTBAR
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var sort: Button = bag.switches.buttons.sort
+	var off: int = Inventory.SORTS.size()
+	main.settings.set_bag_switch("sort", 1)
+	bag._folded.clear()
+	await _in_bag(main, {0: [axe, 1, 40], row: [stone, 4], row + 1: ["resources:branch", 2]})
+	await _until(_neat.bind(main))
+	var there: Array = inv.slots[row]
+	# Within the locked row, and out of it: that is no order of the bag.
+	bag._drag_dropped(bag.slots[0], bag.slots[2])
+	await _until(func() -> bool: return main.character.inventory.slots[2] != null)
+	_check(inv.slots[2] == [axe, 1, 40] and bag.switches.sorts(),
+		"a stack carried within the locked row leaves the sorting on")
+	var due: int = hud._toasts_due.size()
+	bag._drag_dropped(bag.slots[row], bag.slots[row + 5])
+	var said: bool = hud._toasts_due.size() != due
+	await _wait_ms(250)
+	var kept := ConfigFile.new()
+	kept.load(main.settings.path)
+	_check(inv.slots[row + 5] == there and inv.slots[row] == null and sort.state == off and not said and kept.get_value("game", "bag_auto") == false,
+		"one carried to another cell stays there: the sorting is off, with no message: %s" % [inv.slots])
+	hud.toggle_bag()
+	hud.toggle_bag()
+	inv.add("resources:fiber", 1)
+	await _until(func() -> bool: return main.character.inventory.count("resources:fiber") == 1)
+	await _wait_ms(250)
+	_check(inv.slots[row + 5] == there and inv.count("resources:fiber") == 1 and bag._state_words.text.contains(Lang.t("[sort_off]")),
+		"so it is as the bag is opened again and as things come: %s" % [inv.slots])
+	await _tap(sort)
+	_check(sort.state == 1 and _neat(main), "a tap on the switch puts the bag in the order it had: %s" % [inv.slots])
+	# By taps, with «by hand» on.
+	main.settings.set_bag_switch("manual", 1)
+	bag.refresh()
+	there = inv.slots[row]
+	bag.tap_slot(row)
+	bag.tap_slot(row + 6)
+	await _until(func() -> bool: return main.character.inventory.slots[row + 6] != null)
+	_check(inv.slots[row + 6] == there and inv.slots[row] == null and bag.taken_from == null and sort.disabled,
+		"by hand a tap on a stack, then on a free slot, moves it there: %s" % [inv.slots])
+	await _tap(bag.switches.buttons.manual)
+	await _wait_ms(250)
+	_check(inv.slots[row + 6] == there and not sort.disabled and sort.state == off, "and with that off again it lies as it was laid")
+	# A chest is still sorted by its own button, in the order the bag had.
+	_check(bag.switches.by() == "weight", "the chests keep their order: %s" % bag.switches.by())
+	main.settings.set_bag_switch("auto", 1)
+	main.settings.set_bag_switch("sort", 0)
+	bag.refresh()
 
 
 ## The window stays round what it shows and as tall whatever is chosen; the panel's frame goes round the switches, which
@@ -6040,6 +6654,7 @@ func _run() -> void:
 	await _run_stats_paused()
 	await _run_away()
 	await _run_freeze()
+	await _code_reminder()
 	await _run_duel_hud()
 	_run_marker()
 	await _run_pit()
@@ -6357,8 +6972,7 @@ func _who_goes_on() -> void:
 	await _leave(main)
 	WorldStore.new(ROOT).erase()
 	# The rest of the run starts with no key, as a new device.
-	DirAccess.remove_absolute(PlayerKey.path)
-	PlayerKey._made = null
+	_forget_player()
 
 
 ## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two
@@ -7282,6 +7896,7 @@ func _run_clear_data() -> void:
 	await _book_by_double_tap(main)
 	await _album_by_hand(main)
 	await _tip_by_hold(main)
+	await _slot_lists(main)
 	await _tip_by_key(main)
 	await _book_marks(main)
 	await _book_beside_bag(main)
