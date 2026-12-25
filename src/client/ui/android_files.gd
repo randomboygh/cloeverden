@@ -62,9 +62,10 @@ static func downloads(folder: String) -> String:
 
 
 ## Copies file `from` (user:// or another path of the game's own) into the shared Downloads,
-## folder `folder`, as `name`, through MediaStore; whether all of it was written.
-static func to_downloads(from: String, folder: String, name: String) -> bool:
-	return _to_shared(from, "android.provider.MediaStore$Downloads", "Download/%s/" % folder, name, MIME) != null
+## folder `folder`, as `name`, through MediaStore; its address (a Java Uri, to share it, Share.stored), null when
+## not all of it was written.
+static func to_downloads(from: String, folder: String, name: String) -> Variant:
+	return _to_shared(from, "android.provider.MediaStore$Downloads", "Download/%s/" % folder, name, MIME)
 
 
 ## Copies picture `from` (a PNG of the game's own, the photo mode's) into the phone's shared
