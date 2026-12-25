@@ -151,10 +151,13 @@ func _world_made() -> int:
 
 ## Points the player's body the way its vessel points when it takes the oars (boarded,
 ## launched or handed them), at rest (Body.heading, glide; the server does the same in
-## ActionsBoat._set_off); waits for the vessel to be told of.
+## ActionsBoat._set_off); waits for the vessel to be told of. From then on the server of one's
+## own world is told the way it is turned.
 func _set_off() -> void:
 	var seated := Vector2i(character.vessel, character.seat)
 	if seated == _seated:
+		if host != null and character.vessel != 0 and character.seat == 0:
+			host.steer(player.body.heading)
 		return
 	if character.vessel != 0 and character.seat == 0:
 		if not boats.vessels.has(character.vessel):
@@ -168,6 +171,8 @@ func _set_off() -> void:
 ## none in the water; in the water (swimming or in a vessel) the lilies part before the player instead.
 func _leave_footprints() -> void:
 	tracks.focus = player.position
+	tracks.trails.reach = character.skills.trail_reach() * CELL
+	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
 	if not player.body.on_ground or player.body.water_depth > 0.0:
 		last_print = player.position

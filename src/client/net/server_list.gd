@@ -1,9 +1,10 @@
 extends RefCounted
 ## What this device keeps of the servers it joined (plan/architecture/server.md, «Меню и
 ## экраны»), in `user://servers.cfg`: the servers joined lately with their names (the
-## «Присоединиться» screen lists them), what each last told of itself (facts) and what the cards of
-## servers last showed the player (seen), the players hidden in their worlds (hidden), the name the player goes by and the keys servers gave the player,
-## by address, before a player was known by their device's key (PlayerKey, OldKeys).
+## «Присоединиться» screen lists them), what each last told of itself (facts), by which code each met the player (met),
+## what the cards of servers last showed the player (seen), the players hidden in their worlds (hidden), the name the
+## player goes by, how long they have been on servers, and the keys servers gave the player, by address, before a player
+## was known by their device's key (PlayerKey, OldKeys). It is the character's: a file of saves brings it with them.
 ## Also how an address typed by hand is read: `normalize` and `problem`.
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
@@ -19,6 +20,8 @@ const SEEN := 32
 ## Players hidden in one world (Hidden), and worlds that have any, kept at most: those hidden last.
 const HIDDEN := 100
 const HIDDEN_WORLDS := 32
+## Letters kept of the name of the key a server met the player by (not_met).
+const MET := 16
 ## Letters of a name at most (the server cuts it there too).
 const NAME_MAX := 24
 
@@ -53,12 +56,16 @@ static func old_keys(url: String) -> Array[String]:
 static func remember(url: String, title: String) -> void:
 	var cfg := _read()
 	cfg.set_value("recent", url, [title, int(Time.get_unix_time_from_system())])
-	var all := recent_of(cfg)
-	for r: Dictionary in all.slice(RECENT):
-		cfg.erase_section_key("recent", r.url)
-		if cfg.has_section_key("facts", r.url):
-			cfg.erase_section_key("facts", r.url)
+	for r: Dictionary in recent_of(cfg).slice(RECENT):
+		_drop(cfg, r.url)
 	cfg.save(path)
+
+
+## Takes the server of `url` out of the recent ones, with what is kept of it as one of them.
+static func _drop(cfg: ConfigFile, url: String) -> void:
+	for part: String in ["recent", "facts", "met"]:
+		if cfg.has_section_key(part, url):
+			cfg.erase_section_key(part, url)
 
 
 ## The recent servers, the newest first: {url, title, at (unix seconds)} each.
@@ -82,9 +89,7 @@ static func recent_of(cfg: ConfigFile) -> Array[Dictionary]:
 static func forget(url: String) -> void:
 	var cfg := _read()
 	if cfg.has_section_key("recent", url):
-		cfg.erase_section_key("recent", url)
-		if cfg.has_section_key("facts", url):
-			cfg.erase_section_key("facts", url)
+		_drop(cfg, url)
 		cfg.save(path)
 
 
@@ -104,6 +109,21 @@ static func set_facts(url: String, pvp: String, newcomer: int) -> void:
 		return
 	cfg.set_value("facts", url, [pvp, newcomer])
 	cfg.save(path)
+
+
+## The recent servers that have not met the player by the key named `name` yet (CharacterCode.name_of), the newest first:
+## the code works there once the player has come in with it.
+static func not_met(name: String) -> Array[Dictionary]:
+	var cfg := _read()
+	return recent_of(cfg).filter(func(r: Dictionary) -> bool: return str(cfg.get_value("met", r.url, "")) != name.left(MET))
+
+
+## Keeps that the server of `url`, one of the recent ones, has met the player by the key named `name`.
+static func set_met(url: String, name: String) -> void:
+	var cfg := _read()
+	if cfg.has_section_key("recent", url) and cfg.get_value("met", url, "") != name.left(MET):
+		cfg.set_value("met", url, name.left(MET))
+		cfg.save(path)
 
 
 ## What the card of the server of `url` last showed the player (ServerCard.stamp), "" when it never did: the card comes
@@ -164,10 +184,37 @@ static func player_name() -> String:
 	return str(_read().get_value("player", "name", ""))
 
 
+## The name in the text of another device's such file (SavesFile), "" for none.
+static func name_in(text: String) -> String:
+	var cfg := ConfigFile.new()
+	return str(cfg.get_value("player", "name", "")).left(NAME_MAX) if text != "" and cfg.parse(text) == OK else ""
+
+
 static func set_player_name(name: String) -> void:
 	var cfg := _read()
 	cfg.set_value("player", "name", name)
 	cfg.save(path)
+
+
+## Seconds the player has been in the worlds of others by now, `more` of them since the last time (CodeReminder).
+static func time_on_servers(more := 0.0) -> float:
+	var cfg := _read()
+	var all := float(cfg.get_value("player", "on_servers", 0.0)) + more
+	if more > 0.0:
+		cfg.set_value("player", "on_servers", all)
+		cfg.save(path)
+	return all
+
+
+## Whether the player knows of the code of their character, for they opened its window (CodeWindow) or were reminded of it
+## (CodeReminder): from `now` on.
+static func knows_code(now := false) -> bool:
+	var cfg := _read()
+	var knows: bool = cfg.get_value("player", "knows_code", false) == true
+	if now and not knows:
+		cfg.set_value("player", "knows_code", true)
+		cfg.save(path)
+	return knows or now
 
 
 ## The looks picked last time on the «Персонаж» tab (Looks), {} before the first: a new

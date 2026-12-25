@@ -20,6 +20,8 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
@@ -177,6 +179,19 @@ func _fake_servers() -> void:
 	list.set_player_name("Аня")
 	for s: Array in SERVERS:
 		list.remember(s[0], s[1])
+
+
+## A device whose player has been on the servers made up, with a character's code of its own (PlayerCode), in files of the
+## shots; with `two` another character was played here before.
+func _fake_code(two: bool) -> void:
+	_fake_servers()
+	PlayerCode.PlayerKey.path = "user://shot_player.key"
+	for file: String in [PlayerCode.PlayerKey.path, PlayerCode.path()]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	PlayerCode.forget()
+	PlayerCode.mine()
+	if two:
+		PlayerCode.take(CharacterCode.make(), "Аня")
 
 
 ## The servers made up answer «Присоединиться» `join` what they are (ServerAsker), all but the ones in `silent`

@@ -538,6 +538,8 @@ func _clear_after(shot: Dictionary) -> void:
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):
 		main.hud.toggle_bag()
+	for type: String in shot.get("store_types", {}).get("fold", []):
+		main.settings.set_folded(type, false)
 	# Things laid out in the bag to be looked at turned its sorting off (ShotBag).
 	main.settings.set_bag_switch("auto", 1)
 	if main.hud.sign_window != null:

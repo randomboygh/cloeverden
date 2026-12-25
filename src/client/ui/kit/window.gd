@@ -9,6 +9,8 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Shade := preload("res://src/client/ui/kit/shade.gd")
+## By a name of its own: windows that write to the journal have a const `Journal`.
+const KitJournal := preload("res://src/shared/log/journal.gd")
 
 ## The shade over what is behind.
 const BACKDROP := Color(0.03, 0.03, 0.04, 0.55)
@@ -17,6 +19,9 @@ const BACKDROP := Color(0.03, 0.03, 0.04, 0.55)
 const BACKDROP_OVER_BLUR := Color(0.03, 0.03, 0.04, 0.0)
 ## The room kept round the panel.
 const MARGIN := 8
+## How often a window is fitted again in one frame, at most: one whose parts never agree is left as it stands, for the
+## engine's queue of calls would grow until the game went down.
+const REFITS := 16
 
 ## The shade this window puts over what is behind (set before `build`): a window that
 ## lies over a screen of its own (the content editor) takes none, so nothing behind it
@@ -45,6 +50,9 @@ var beside := Vector2.ZERO
 ## room after it (a wrapped text measured anew at its width, a row added) fits it again.
 var _fitted := Vector2(-1, -1)
 var _refit_asked := false
+## How often it was fitted again in frame `_refit_frame`.
+var _refits := 0
+var _refit_frame := -1
 
 
 ## Makes the panel with `heading` on top (none when empty), its parts `gap` apart, and
@@ -96,7 +104,16 @@ func _ask_refit() -> void:
 
 func _refit() -> void:
 	_refit_asked = false
+	if _refit_frame != Engine.get_process_frames():
+		_refit_frame = Engine.get_process_frames()
+		_refits = 0
 	if panel.get_combined_minimum_size() != _fitted or panel.size != _fitted:
+		_refits += 1
+		if _refits > REFITS:
+			if _refits == REFITS + 1:
+				KitJournal.warn("ui", "a window does not hold still: %s asks for %s, stands at %s" % [get_script().resource_path.get_file(),
+					panel.get_combined_minimum_size(), _fitted])
+			return
 		# A window opened over this one stays over it.
 		var at := get_index()
 		fit()
@@ -131,10 +148,11 @@ func shape(screen: Vector2) -> void:
 	for i in 3:
 		_lay_out(screen / drawn)
 		var k := _shrunk(screen.x, tall, up)
-		if k < drawn:
-			# A wrapped text no container has laid out yet asks for a letter a line: before the window is taken for
-			# too large, its parts are laid out and measured again (`layout` may have given a list what was left of
-			# the screen under such a text).
+		if k < drawn or i > 0:
+			# A wrapped text no container has laid out yet asks for a letter a line, and one of another layout (halves side
+			# by side that stood one over the other) for the lines it had there: before the window is taken for too large,
+			# or for one that fits, its parts are laid out and measured again (`layout` may have given a list what was left
+			# of the screen under such a text).
 			_sort_now(panel)
 			_lay_out(screen / drawn)
 			k = _shrunk(screen.x, tall, up)

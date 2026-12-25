@@ -163,6 +163,12 @@ static func made_at(id: String) -> Array:
 	return _made_at[id]
 
 
+## Whether the craft tab has something to show at a thing set down `id`: what is made at it (made_at) or dyed anew in it
+## (a dye vat, `washes`). A scarecrow, bellows or a greenhouse only stands.
+static func works_at(id: String) -> bool:
+	return Items.get_item(id).get("washes", "") != "" or not made_at(id).is_empty()
+
+
 ## The recipes made at station item `id` (made_at) that use up item `item`, by name or as one of a group. Not to be
 ## changed. Kept by the item: a campfire has seventy recipes, and the bag's window asks about each thing in the bag.
 static func using_at(id: String, item: String) -> Array:

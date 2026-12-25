@@ -58,7 +58,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   does the action button's pond work there (`Controls.pond_at`, `_pond_click`: the new facing goes to the server by
   `Mirror.send_input` before the FRONT request), so the mouse pours into a pit and lets fish out as F does.
 - `src/client/game/gathering.gd` — what a touch gathers and the hint for it (`act_of`: the name, the word, whether it can be done), picking up near the player (a
-  beast's body lying is hit round its middle, `BODY_UP`, `BODY_GROW` px farther).
+  beast's body lying is hit round its middle, `BODY_UP`, `BODY_GROW` px farther). What only stands (a wall, a lamp, and
+  where the craft tab has nothing to show, `Crafting.works_at`: a scarecrow, bellows, a greenhouse, a wind chime) has no
+  word, and a tap on it does nothing.
 - Auto pickup: every half second `gathering.gd` asks `Protocol.PICKUP` with the setting's mode (all / what the bag
   has / food / nothing), «over the load», and the ids marked «Не подбирать» (`Settings.pickup_skip`, one list for every
   world; backlog 2л.2). The server's `pick_up_near` leaves those ids lying in every mode (a tap still takes them) and

@@ -129,7 +129,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   hand the skill leads (`Tools.ROLE_OF`; in detail — [character.md](../character.md), «Skills», the model —
   `docs/balance/GAME_BALANCE_DESIGN.md`); a touch of a hand is like a touch of a hand on the panel
   (`Hud.tap_hand`: the active hand, then the next tool), a touch of a clothes or bag slot takes off what is
-  worn or puts on a fitting one from the bag (the one chosen on «Bag» first), `InventoryWindow._tap_person`;
+  worn or puts on a fitting one from the bag (the one chosen on «Bag» first), `InventoryWindow._tap_person`; any slot
+  held is chosen and opens its list (`slot_list.gd` below);
   the figure is shown anew only on its tab (`refresh`: under «Bag» a change cost ~3 ms on a PC); a bag cell that shows
   the same stack, choice, dimming and pictures as last time (`HotbarSlot.seen`) is left as it is, and a cell's setters
   draw only what changed (optimization row 18: ~350 cells took ~6 ms a change);
@@ -170,9 +171,22 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   game runs; the bag's own slots have such a strip too once a storage is under them; a search looks into the folded
   parts, and the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
   ask, 2026-12-22): its recipes (a station that works by itself), sort it, put into it what the switch «into storage»
-  below says, take everything out of it, take it into the bag. A bag or chest in a cell has a strip of
+  below says, take everything out of it, take it into the bag; what works by itself, catches or is of the yard has no
+  «sort» (`StoreTypes.GIVING`: there is nothing to put in order).
+  **The types of storages** (the owner's ask, 2026-12-23): where storages of two types or more are near, they stand type
+  by type, in each the nearest first, under a heading each (`StoreHeads`, `store_heads.gd`; the kit's `HeadStrip`):
+  storage, crafting, traps, the yard and what lies in the bag. The type goes by the field that makes a thing more than a chest
+  (`StoreTypes.BY_FIELD`, `store_types.gd`; `Items.MORE_THAN_CHEST`), so a mod's station or trap finds its place by
+  itself. A tap on a heading folds its storages (small pictures of them stay on it) and the device keeps it so
+  (`bag_types_folded`, `Settings.folds`); one of them opened in the world shows till the window shuts. A heading tells
+  how many stacks are ready under it, and its button takes them all, a stack at a time (`take_ready`): what was made,
+  caught or laid (`StoreTypes.ready`), never the bait, the bees, what is still worked on or what the land keeps from the
+  player, and no honey while the bees would sting for it (`StoreHeads.ready_in`). The ways at the end of the bag's strip,
+  a button a type, glide the list to its heading, with a green tick while something waits there. The station opened
+  stands over the bag, apart from the types.
+  A bag or chest in a cell has a strip of
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
-  the one where a thing is chosen, otherwise with the nearest. A station that works by itself opens so too, but its strip and slots stand over the bag's, with the hours its fire burns on and the pictures of what becomes of what lies in it (`StationSlots`, [crafting/station-loads.md](../crafting/station-loads.md)). A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide_to_chest`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
+  the one where a thing is chosen, otherwise with the nearest. A station that works by itself opens so too, but its strip and slots stand over the bag's, with the hours its fire burns on and the pictures of what becomes of what lies in it (`StationSlots`, [crafting/station-loads.md](../crafting/station-loads.md)). A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
   height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
   `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
   (the amount only if more than one), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
@@ -338,8 +352,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
   button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The
-  game's own offer stands among them (`AskList.offer`: the report of the first long freeze, [../logs.md](../logs.md)): no
-  sound, 20 s, gone for good when run out or in a duel. The asks of a player hidden (`Hidden`,
+  game's own offers stand among them (`AskList.offer`: the report of the first long freeze, 20 s, [../logs.md](../logs.md);
+  «Save your character's code», once, after an hour in the worlds of others, a minute, `code_reminder.gd`): no sound, gone for
+  good when run out or in a duel. The asks of a player hidden (`Hidden`,
   [teams-land.md](../territory/teams-land.md)) have no card, no sound and no dot. The card of a player tapped (`person_card.gd`) and of a tame animal
   (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
@@ -361,13 +376,22 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   them while it lasts (`VitalsPanel.shield`, [respawn-pvp.md](../territory/respawn-pvp.md)), warmth while too cold or hot (and while the bag is
   open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
   and a column of what acts on the body — sitting by a fire, a rested morning and a hearty table first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
-  the panel is as wide as what it shows), `hand_tools.gd` (the list of tools of a held hand, backlog 2м item 9,
-  user's picks 2026-12-20: a hand's cell of the hotbar held 0.35 s (`HotbarSlot.holds`, `hold_ms`) opens a column
-  on the hotbar's left edge over it, the first choice nearest the finger: the best tool for what the body faces
+  the panel is as wide as what it shows), `slot_list.gd` (`SlotList`, the list any slot of the character opens when
+  held 0.35 s (`HotbarSlot.holds`, `hold_ms`), the kit's `HoldList` by the slot: the finger slides to a row, lit by a
+  frame, and lets go to take it; let go on the slot, it stays for a tap; a press elsewhere, a tap on the slot, the slot
+  out of sight and the screen turned close it; the tab the slot stands in does not scroll with that finger; `attach` a
+  slot, give the rows in `fill`, do what was picked in `take`), `hand_tools.gd` (the hands' list, on the hotbar and on the tab
+  «Character»; backlog 2м item 9, user's picks 2026-12-20, 2026-12-25): on the hotbar from its left edge over it, the
+  first choice nearest the finger; two sections side by side: the tools (`tools`: the best one for what the body faces
   (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites,
-  at most 8, the hand's own thing in gold even when not the best; the list is the kit's `HoldList`; the finger slides to a row, lit by a frame, and lets
-  go to put it in that hand (`Controls.put_in_hand`); let go on the cell, it stays for a tap; a press elsewhere or a
-  tap on the cell closes it; the action button is not touched), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
+  at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
+  sling shoots is in the bag at the row's end, faint without it); a bag without weapons has the tools alone, with no
+  strip; the hand's own thing in gold even when not the best; picked, it goes into that hand (`Controls.put_in_hand`);
+  the action button is not touched), `wear_list.gd` (what a slot of the body on the tab «Character» may wear, the
+  owner's ask 2026-12-24: the things of the bag for it and the one worn, in gold, the warmest first (for the back the
+  bag with the most slots), alike ones once, with what each gives at the row's end (`FactChips.worn_wells`: warmth,
+  rain, wading, sun, a bag's slots), «Take off» last; it stands beside the slot, over the figure; with nothing worn and nothing
+  to wear it says so and does not open), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
   of the panel, user's pick 2026-12-19: a need under 10 (`VitalsPanel.urgent`) gives way from its bar to a
   button with its picture and strip, all three while the bag is open; a tap eats the food that spoils
   soonest (`best_food`), drinks from a vessel of water or a plain drink (`best_drink`), lies down to sleep

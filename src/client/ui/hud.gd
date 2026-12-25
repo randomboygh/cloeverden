@@ -37,6 +37,7 @@ const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
 const HudGlass := preload("res://src/client/ui/hud_glass.gd")
+const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
 const FirstDay := preload("res://src/client/game/first_day.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -87,6 +88,7 @@ func _ready() -> void:
 	add_child(glass)
 	cards = EntryCards.new(self)
 	add_child(cards)
+	add_child(CodeReminder.new(self))
 	late = LateNotices.new(self)
 	add_child(late)
 	GlintLines.set_screen([_left] + fader.parts(), fader.others())
@@ -452,13 +454,13 @@ func _build_hotbar() -> void:
 	_hand_left.tag = "[l]"
 	_hand_right = _slot(bar_row, tap_hand.bind(1))
 	_hand_right.tag = "[r]"
-	# Held, a hand opens the list of tools over it (HandTools).
+	# Held, a hand opens the list of its tools and weapons over it (HandTools).
 	hand_tools = HandTools.new(game)
 	hand_tools.host = self
 	hand_tools.edge = hotbar
 	add_child(hand_tools)
-	hand_tools.attach(_hand_left, 0)
-	hand_tools.attach(_hand_right, 1)
+	hand_tools.attach_bar(_hand_left, 0)
+	hand_tools.attach_bar(_hand_right, 1)
 	var sep := ColorRect.new()
 	sep.color = UiStyle.HIGHLIGHT
 	sep.custom_minimum_size = Vector2(4, 30)
@@ -593,6 +595,10 @@ func _build_windows() -> void:
 		game.trade.changed.connect(_on_trade)
 	bag = InventoryWindow.new(game)
 	add_child(bag)
+	# The hands on the tab «Персонаж» open the same list as the hotbar's, the body's slots theirs (WearList).
+	for h in 2:
+		hand_tools.attach(bag.person.cell("hand%d" % h), h)
+	bag.wear.host = self
 	# However the window closes (the button, its cross, a key), the button follows it.
 	bag.visibility_changed.connect(_on_bag_shown)
 	# A window at the bottom moves the view up while it covers the character (lift_view).
