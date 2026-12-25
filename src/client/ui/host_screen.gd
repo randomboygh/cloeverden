@@ -1133,9 +1133,11 @@ func _refresh() -> void:
 		_fill_names(_listed, acc.listed, "[take_off_list]", func(n: String) -> void: _run("whitelist remove " + n))
 		_fill_names(_banned, blocked, "[unban]", func(n: String) -> void: _run("unban " + n))
 		fit.call_deferred()
+	var mine: Array = game.link.own_keys()
 	var owned := [acc.owners.keys().map(func(key: String) -> String:
-			return "%s (%s)" % [acc.owners[key], Lang.t("[you]")] if key in game.link.own_keys() else str(acc.owners[key])), net.players().filter(func(a) -> bool: return a.peer != null and not a.bot and not acc.owners.has(a.key))
-		.map(func(a) -> Array: return [a.name, a.id])]
+			return "%s (%s)" % [acc.owners[key], Lang.t("[you]")] if key in mine else str(acc.owners[key])),
+		net.players().filter(func(a) -> bool: return a.peer != null and not a.bot and not acc.owners.has(a.key))
+			.map(func(a) -> Array: return [a.name, a.id])]
 	if owned != _shown_owner:
 		_shown_owner = owned
 		_fill_owner(owned[0], owned[1])

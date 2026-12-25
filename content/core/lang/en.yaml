@@ -4900,6 +4900,8 @@
 "[server_name]": "Server"
 "[the_host_disconnected_you]": "the host disconnected you"
 "[you_are_a_server_host]": "You are a server host: commands in the chat with “/”, /help — the list"
+"[you_own_the_server_now]": "You own this server now: commands in the chat with “/”, /help — the list"
+"[s_owns_the_server_now]": "%s owns the server now"
 "[you_may_put_your_mods]": "You may now put your own mods on this server from the editor"
 "[you_may_no_longer_put]": "You may no longer put your mods on this server"
 "[you_may_cheat_here]": "The server lets you cheat: the flask button at the top"

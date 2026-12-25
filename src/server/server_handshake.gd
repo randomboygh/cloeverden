@@ -415,13 +415,15 @@ func _refusal(key: String, name: String, right: bool, address := "", asks := fal
 		if local:
 			_wrong.get_or_add(where + "|" + low, []).append(now)
 		return Protocol.WHY_PASSWORD
-	if access.banned_keys.has(key) or access.banned_names.has(low):
+	# Whoever's computer this is comes in whatever the lists say: those may have come with a world given away.
+	var home: bool = store != null and key in store.own.get("keys", [])
+	if not home and (access.banned_keys.has(key) or access.banned_names.has(low)):
 		return Protocol.WHY_BANNED
 	if not known and access.retired.has(ServerStore.player_name(key)):
 		return Protocol.WHY_CHANGED
 	if not known and asks:
 		return Protocol.WHY_NEW
-	if access.listed_only and (not access.listed.has(low)
+	if not home and access.listed_only and (not access.listed.has(low)
 			or access.listed_keys.has(low) and access.listed_keys[low] != key):
 		return Protocol.WHY_LIST
 	# A name that is a key (`[bag_is_full]`) would be put into words where it is shown, as
