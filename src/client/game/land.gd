@@ -174,14 +174,21 @@ func set_color(i: int) -> void:
 	game.net.request(Protocol.LAND_COLOR, [i])
 
 
+## Whether placed thing `e` is the boundary post of a claim of the player's (or their team's).
+func is_own_post(e: Dictionary) -> bool:
+	for claim: Dictionary in copy.claims.values():
+		if claim.center == e.cell and own(claim):
+			return true
+	return false
+
+
 ## A tap on placed thing `e` that claims land (a boundary post): the owner's (or their
 ## team's) turns painting on or off; true when it was theirs.
 func tap_post(e: Dictionary) -> bool:
-	for claim: Dictionary in copy.claims.values():
-		if claim.center == e.cell and own(claim):
-			toggle_painting(not painting)
-			return true
-	return false
+	if not is_own_post(e):
+		return false
+	toggle_painting(not painting)
+	return true
 
 
 ## Whether cell `cell` lies in the square of the post of a claim of the player's (or
@@ -193,18 +200,21 @@ func is_post_square(cell: Vector3i) -> bool:
 
 
 ## Whether the ray from `o` along `d` (in cells) goes into the column of the square of
-## a post of the player's (or their team's) before `far` (how far along it the world's
+## a post of the player's (or their team's), or into the post, before `far` (how far along it the world's
 ## first cell is, INF for none): the post and the ground of its first square answer a
-## tap alike.
+## tap alike. The square is the one of the post's north-west cell: from an odd one the post stands partly out of it.
 func hits_post_square(o: Vector3, d: Vector3, far: float) -> bool:
 	for claim: Dictionary in copy.claims.values():
 		if not own(claim):
 			continue
 		var lo := Vector3(claim.sq.x * Territory.SQUARE, claim.center.y - 1, claim.sq.y * Territory.SQUARE)
 		var hi := lo + Vector3(Territory.SQUARE, 1 + POST_HEIGHT, Territory.SQUARE)
-		var t := _enter_box(o, d, lo, hi)
-		if t < INF and t <= far + 0.001:
-			return true
+		var post: Dictionary = game.placed.at(claim.center) if game.placed != null else {}
+		var wide: int = game.placed.size_of(post.item) if not post.is_empty() else 1
+		var at := Vector3(claim.center)
+		for t: float in [_enter_box(o, d, lo, hi), _enter_box(o, d, at, at + Vector3(wide, POST_HEIGHT, wide))]:
+			if t < INF and t <= far + 0.001:
+				return true
 	return false
 
 
@@ -320,7 +330,8 @@ func take_start(list: Variant) -> void:
 ## Whether thing `e` set down is of the camp of the server's start: everyone's, so nobody takes it, moves it or puts
 ## it out (Placed.lets).
 func everyones(e: Dictionary) -> bool:
-	return not e.is_empty() and peace.is_camp(e)
+	# A boat's cargo opens as a chest, but stands on no cell (Boats.store_of).
+	return e.get("cell") is Vector3i and peace.is_camp(e)
 
 
 ## Each frame: tells when the player's feet go into another claim.

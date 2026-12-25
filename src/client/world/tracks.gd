@@ -19,6 +19,9 @@ extends Node3D
 ## byte, print_chip_now), darkening as they age, and are gone in CHIP_DAYS; kept in
 ## `_chips` apart from the map, so they are laid again when the player comes back to them.
 ##
+## The trails a hunter reads lie there too (Trails, `trails`): their prints keep no clock (b KEPT), and nobody's feet
+## wipe them out.
+##
 ## The map repeats every MAP texels each way: the texel of world texel (x, z) is
 ## (x, z) modulo MAP. It covers REACH round the player; as the player moves on, the
 ## rows and columns left behind are cleared for the ground ahead.
@@ -28,6 +31,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Trample := preload("res://src/client/world/trample.gd")
+const Trails := preload("res://src/client/world/trails.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 
 ## Someone strode at the world point `feet` toward `heading` (x east, y south), `scale`
@@ -73,6 +77,12 @@ const CHIP_BARE := 16
 const CHIP_TONES := 4
 const CHIP_STEPS := 96.0
 const CHIP_DAYS := 2.0
+## A trail's print (Trails): b of its texels, over the chips' (PRINT_KEPT in ground.gdshaderinc), and one more for each
+## of the KEPT_PARTS a texel of it can be (Trails.FLOOR…). Their g is how plain it is.
+const KEPT := 97
+const KEPT_PARTS := 4
+## How deep the snow lies where prints are left in it, not in the ground under it.
+const SNOWY := 0.6
 ## Cells of the ground the generator left over the head that make a cave's roof
 ## (Places.ROOF): under fewer, a roof is built, a house's, and prints on its floor are
 ## dry (_dried) and short: b of their texels SHORT (PRINT_SHORT in ground.gdshaderinc,
@@ -83,6 +93,12 @@ const SHORT := 112
 const SHORT_LIFE := 2.5
 ## Patches of chips kept at most; the oldest goes first.
 const CHIPS_MOST := 48
+## The lines of skates (skate): drawn every SCRATCH_STEP world units; a push's stride, how far out to its side a pushing
+## blade's line ends, and how far to each side coasting blades run.
+const SCRATCH_STEP := 0.12
+const SKATE_STRIDE := 1.2
+const SKATE_SPREAD := 0.35
+const SKATE_GAP := 0.12
 ## A print in sand the surf runs up: b of its texels WASH and WASH_STEP more for each cell
 ## it lies up from the waterline (PRINT_WASH, PRINT_WASH_STEP in ground.gdshaderinc), so the
 ## shader can tell which waves ran over it; at most WASH_MOST (not a rim's: those are snow's).
@@ -121,6 +137,8 @@ var _living: Array = []
 var _living_snow: Array = []
 ## The grass trodden down by the same strides (trample.gd).
 var trample: Node
+## The trails of the beasts near, as far back as the player's skill shows them (trails.gd).
+var trails: Node
 ## The game's days (Clock.day + time_of_day), kept up to date by the game: the chips' clock.
 var days := 0.0
 ## The patches of chips, oldest first: [the day they go, their stamp (the byte of their
@@ -144,6 +162,9 @@ func _ready() -> void:
 	trample = Trample.new()
 	trample.start(focus)
 	add_child(trample)
+	trails = Trails.new()
+	trails.tracks = self
+	add_child(trails)
 
 
 func _process(delta: float) -> void:
@@ -221,20 +242,23 @@ func _expire_on(living: Array, now: float) -> void:
 			var x := packed % MAP
 			var z := packed / MAP
 			var was := image.get_pixel(x, z)
-			# Chips laid over the print since keep their texels.
-			if roundi(was.g * 255.0) == stamp and not _is_chip(was):
+			# Chips and a trail laid over the print since keep their texels.
+			if roundi(was.g * 255.0) == stamp and not _stays(was):
 				image.set_pixel(x, z, Color(0, 0, 0))
 				_dirty = true
 
 
 ## Leaves a print of a foot at the world point `feet` (the middle of the body on the
 ## ground), stepping toward `heading` (x east, y south); `left` picks the foot and its
-## side, `boot` the shape, `scale` the size against a person's print.
-func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float) -> void:
+## side, `boot` the shape, `scale` the size against a person's print. One whose trail shows (`on_trail`) only treads
+## the grass: its prints are the trail's (Trails).
+func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float, on_trail := false) -> void:
 	if absf(feet.x - focus.x) > REACH or absf(feet.z - focus.z) > REACH:
 		return
 	trample.tread(feet, heading, scale)
 	strode.emit(feet, heading, scale)
+	if on_trail:
+		return
 	var kind := _kind(feet)
 	if kind == NONE:
 		return
@@ -276,8 +300,8 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 			if not _on(floori(u * 4.0), floori(v * 4.0), boot, left):
 				continue
 			var at := Vector2i(posmod(t.x, MAP), posmod(t.y, MAP))
-			# A foot leaves the chips lying where they are.
-			if _is_chip(image.get_pixelv(at)):
+			# A foot leaves the chips lying where they are, and a trail as it was.
+			if _stays(image.get_pixelv(at)):
 				continue
 			image.set_pixelv(at, mark)
 			texels.append(at.y * MAP + at.x)
@@ -288,6 +312,25 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	(_living_snow if snowy else _living).append([clock + life, stamp, texels])
 	_dirty = true
 	_fresh = true
+
+
+## Someone on skates (Player.skating) went over the ice from world point `a` to `b`, SCRATCH_STEP or more: the blades leave
+## lines instead of prints: `pushing`, one foot a stride, its line running out from under the body to its side
+## (SKATE_SPREAD); coasting, both blades side by side. `gait` is theirs, kept from call to call: [how far they went in
+## the stride now, whether the left foot pushes].
+func skate(a: Vector3, b: Vector3, pushing: bool, gait: Array) -> void:
+	if not pushing:
+		for side: float in [-1.0, 1.0]:
+			scratch(a, b, side * SKATE_GAP, side * SKATE_GAP)
+		return
+	var from: float = gait[0]
+	gait[0] = from + Vector2(b.x - a.x, b.z - a.z).length()
+	if gait[0] >= SKATE_STRIDE:
+		from = 0.0
+		gait[0] = 0.0
+		gait[1] = not gait[1]
+	var out := SKATE_SPREAD / SKATE_STRIDE * (-1.0 if gait[1] else 1.0)
+	scratch(a, b, out * from, out * float(gait[0]))
 
 
 ## A skate's blade drew a line on the ice from world point `a` to `b`, `off_a` and `off_b`
@@ -313,7 +356,7 @@ func scratch(a: Vector3, b: Vector3, off_a: float, off_b: float) -> void:
 		if w.x < _window.x or w.y < _window.y or w.x >= _window.x + MAP or w.y >= _window.y + MAP:
 			continue
 		var at := Vector2i(posmod(w.x, MAP), posmod(w.y, MAP))
-		if _is_chip(image.get_pixelv(at)):
+		if _stays(image.get_pixelv(at)):
 			continue
 		image.set_pixelv(at, mark)
 		texels.append(at.y * MAP + at.x)
@@ -353,6 +396,35 @@ func _rim(texels: PackedInt32Array, r: int, stamp: int) -> void:
 static func _is_chip(c: Color) -> bool:
 	var b := roundi(c.b * 255.0)
 	return b > 0 and b < 96
+
+
+## Whether a texel of the map is a chip's or a trail's print's: other prints leave it as it is.
+static func _stays(c: Color) -> bool:
+	var b := roundi(c.b * 255.0)
+	return b > 0 and b < KEPT + KEPT_PARTS
+
+
+## The print of `texels` (map texels, packed; `mark`: its kind and level, r of the map; `parts`: what each is,
+## Trails.Print) is no part of a trail any more: it is an ordinary one from now on, flat but for its rim in snow, and
+## fades as those do.
+func let_go(mark: int, texels: PackedInt32Array, parts: PackedByteArray) -> void:
+	var kind := mark >> 5
+	var snowy := kind == SNOW or kind == ICE
+	var clock := snow_elapsed if snowy else elapsed
+	var stamp := int(fmod(clock, WRAP))
+	var own := PackedInt32Array()
+	for i in texels.size():
+		var at := Vector2i(texels[i] % MAP, texels[i] / MAP)
+		if roundi(image.get_pixelv(at).b * 255.0) != KEPT + parts[i]:
+			continue
+		if parts[i] >= Trails.LIP and kind != SNOW:
+			image.set_pixelv(at, Color(0, 0, 0))
+			continue
+		image.set_pixelv(at, Color8(mark, stamp, [0, 0, RIM_LIT, RIM_SHADE][parts[i]]))
+		own.append(texels[i])
+	_dirty = true
+	if not own.is_empty():
+		(_living_snow if snowy else _living).append([clock + LIFE[kind], stamp, own])
 
 
 ## Strews `count` wood chips over the ground round the world point `at` (on the ground),
@@ -521,7 +593,7 @@ func _kind(feet: Vector3) -> int:
 			cell.y = under
 			ground = world.get_cell(cell.x, cell.y, cell.z)
 	var roof: int = world.roof_level(cell.x, cell.z)
-	if maxf(snow, world.peak_snow(cell.y + 1, cell.x, cell.z)) > 0.6 and ground != Mat.WATER and roof == cell.y:
+	if maxf(snow, world.peak_snow(cell.y + 1, cell.x, cell.z)) > SNOWY and ground != Mat.WATER and roof == cell.y:
 		return SNOW
 	if ground == Mat.WATER and world.frozen_at(cell.x, cell.z):
 		return ICE

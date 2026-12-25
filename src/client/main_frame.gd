@@ -6,8 +6,8 @@ extends "res://src/client/main_world.gd"
 ## Where the player's last footprint was left, and which foot made it.
 var last_print := Vector3.ZERO
 var left_foot := false
-## How far the player went in the skating stride now (_skate_marks).
-var _stride := 0.0
+## The player's skating stride (Tracks.skate).
+var _gait := [0.0, false]
 ## Where the player last parted what floats on the water (Trample.part).
 var last_part := Vector3.ZERO
 var fps_clock := 0.0
@@ -16,12 +16,6 @@ var fps_clock := 0.0
 ## PART_AHEAD in front of the body (PART_BOW of a vessel), over a lane this wide each way
 ## swimming or in a vessel.
 const PART_STEP := 0.2
-## Skate lines (_skate_marks): drawn every SCRATCH_STEP world units; a push's stride, how far
-## out to its side a pushing blade's line ends, and how far apart coasting blades run.
-const SCRATCH_STEP := 0.12
-const SKATE_STRIDE := 1.2
-const SKATE_SPREAD := 0.35
-const SKATE_GAP := 0.12
 const PART_AHEAD := 0.2
 const PART_BOW := 0.4
 const PART_SWIM := 0.5
@@ -175,44 +169,26 @@ func _set_off() -> void:
 	_seated = seated
 
 
-## A boot print every stride on the ground, left and right in turn, none in the water;
-## in the water (swimming or in a vessel) the lilies part before the player instead.
+## A boot print every stride on the ground, left and right in turn, the lines of skates on ice (Tracks.skate),
+## none in the water; in the water (swimming or in a vessel) the lilies part before the player instead.
 func _leave_footprints() -> void:
 	tracks.focus = player.position
+	tracks.trails.reach = character.skills.trail_reach() * CELL
+	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
 	if not player.body.on_ground or player.body.water_depth > 0.0:
 		last_print = player.position
 		return
 	var moved := Vector2(player.position.x - last_print.x, player.position.z - last_print.z)
-	if player.body.skate > 0.0 and player.body.on_ice(player.position / CELL):
-		_skate_marks(moved)
+	if player.skating():
+		if moved.length() >= TracksScript.SCRATCH_STEP:
+			tracks.skate(last_print, player.position, player.body.move_input.length() > 0.1, _gait)
+			last_print = player.position
 		return
 	if moved.length() >= 0.55:
 		left_foot = not left_foot
 		tracks.leave(player.position, moved, left_foot, true, 1.0)
 		last_print = player.position
-
-
-## Skating on ice (Body.skate) the blades leave lines instead of prints (Tracks.scratch),
-## drawn each SCRATCH_STEP the player went: pushing, one foot a stride, its line running
-## out from under the body to its side (SKATE_SPREAD); coasting, both blades side by side.
-func _skate_marks(moved: Vector2) -> void:
-	if moved.length() < SCRATCH_STEP:
-		return
-	var pushing: bool = player.body.move_input.length() > 0.1
-	if pushing:
-		_stride += moved.length()
-		if _stride >= SKATE_STRIDE:
-			_stride = 0.0
-			left_foot = not left_foot
-		var side := -1.0 if left_foot else 1.0
-		var t0 := (_stride - moved.length()) / SKATE_STRIDE if _stride > 0.0 else 0.0
-		var t1 := _stride / SKATE_STRIDE
-		tracks.scratch(last_print, player.position, side * SKATE_SPREAD * maxf(t0, 0.0), side * SKATE_SPREAD * t1)
-	else:
-		for side: float in [-1.0, 1.0]:
-			tracks.scratch(last_print, player.position, side * SKATE_GAP, side * SKATE_GAP)
-	last_print = player.position
 
 
 ## Parts the water lilies round the player every PART_STEP moved on the water, a little

@@ -7,6 +7,7 @@ const ContentSchema := preload("res://src/shared/content/content_schema.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
+const Trample := preload("res://src/client/world/trample.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -23,6 +24,7 @@ const TREE := "res://shaders/tree_volume.gdshader"
 const WORLD := "res://shaders/world.gdshader"
 const GRASS := "res://shaders/grass.gdshader"
 const WATER := "res://shaders/water.gdshader"
+const TRODDEN := "res://shaders/trample.gdshaderinc"
 
 
 func run() -> void:
@@ -38,6 +40,7 @@ func run() -> void:
 	_pair(ground, "PRINT_MAP", Tracks.MAP, "the prints' map size")
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
 	_pair(ground, "PRINT_SHORT_LIFE", Tracks.SHORT_LIFE, "the life of a print on a house's floor")
+	_pair(ground, "PRINT_KEPT", Tracks.KEPT, "the b of a print of a trail")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
 	_pair(land, "WOOD_REACH", WoodShade.REACH, "the columns a trunk's shadow reaches")
 	_pair(land, "WOOD_LONG", WoodShade.LONG, "the first code of a lying log's mark")
@@ -57,6 +60,10 @@ func run() -> void:
 	_pair(water, "WEED_WINTER", SkyView.LEAF_AMOUNT[Clock.WINTER], "the trees' leaves with no duckweed left")
 	var grass := FileAccess.get_file_as_string(GRASS)
 	_pair(grass, "PLANT_ROW", PixelTextures.PLANT_ROW, "the plants in a row of their texture")
+	var trodden := FileAccess.get_file_as_string(TRODDEN)
+	_pair(trodden, "TRAMPLE_MAP", Trample.MAP, "the trodden grass's map size")
+	_pair(trodden, "TRAMPLE_DIRS", Trample.DIRS, "the ways trodden grass is pushed")
+	_pair(trodden, "TRAMPLE_LIFE", Trample.LIFE, "how long trodden grass takes to stand up")
 	# The turn of a column in a rare phenomenon's bloom (Clock.bloom_place): the numbers of the shader's hash are those
 	# of the clock's, or the flowers drawn are not the ones that can be picked.
 	var shown := _numbers(_body(grass, "float bloom_place("))

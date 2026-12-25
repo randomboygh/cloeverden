@@ -531,6 +531,8 @@
       item: tools:arrow
     - description: "[core.tips.sneak]"
       item: tools:moccasins
+    - description: "[core.tips.trails]"
+      icon: paw
     - description: "[core.tips.scared]"
       icon: target
     - description: "[core.tips.beasts]"
