@@ -111,14 +111,18 @@ const DARKER := {"S": "s", "s": "k", "k": "k"}
 ## legs filled across, pleated and hemmed; sandals the soles and straps over the skin,
 ## moccasins the shoes with a stitched edge, high boots the shoes and two rows of leg;
 ## snowshoes the feet bound in hide on a wide frame (_snowshoes); skates the shoes in leather
-## on a bone blade along the sole (_skates).
+## on a bone blade along the sole (_skates); felt boots the legs and shoes in one thick piece.
+## A sweater is the shirt and the waistband with a high neck and a row of pattern, the only thing with
+## sleeves: down to the hands, those of the arms in front in a picture of their own over the fists (`sleeves`,
+## Figure.SLEEVES); a scarf goes round the neck, an end of it hanging in front and one behind (_knitted).
 ## On the neck a string of beads, of teeth or with an amulet across the top of the chest
 ## (_neckwear); on the wrists a bracelet a pixel up the arm from each hand, a ring on the
 ## hand itself, drawn over the fists (Figure.AFTER_FISTS, _wristwear); a feather stuck in
 ## the hair and a circlet round it (WearArt).
 const SHAPES := ["shirt", "coat", "hat", "trousers", "wraps", "boots", "tall_boots",
-	"tunic", "vest", "poncho", "cloak", "apron", "brim_hat", "sun_hat", "dome_hat", "wreath", "wild_wreath", "circlet", "bandana", "hood",
-	"kilt", "sandals", "moccasins", "high_boots", "snowshoes", "skates", "beads", "fangs", "amulet", "bracelet", "ring", "feather"]
+	"tunic", "vest", "poncho", "cloak", "apron", "brim_hat", "sun_hat", "dome_hat", "wreath", "wild_wreath", "circlet", "diadem", "bandana", "hood",
+	"kilt", "sandals", "moccasins", "high_boots", "snowshoes", "skates", "beads", "fangs", "amulet", "bracelet", "ring", "feather",
+	"sweater", "sleeves", "scarf", "knit_hat", "felt_boots"]
 ## The tone of each letter of the clothes in a shape.
 const TONE := {"L": "1", "C": "2", "c": "3", "V": "3", "U": "2", "u": "3", "T": "1", "t": "2", "m": "3",
 	"K": "1", "B": "2", "b": "3",
@@ -448,22 +452,32 @@ static func _fall_column(col: int) -> bool:
 	return falls.has(col) or falls.has(str(col))
 
 
-## The image of layer `name` (player.yaml `layers`, `fists` or `trail`), drawn the first time.
+## The image of layer `name` (player.yaml `layers`, `fists` or `trail`; `shapes/<shape>`, `hair/<style>`, `face/<option>`).
 static func layer(name: String) -> Image:
-	if not _drawn.has(name):
-		var s := SpriteSheet.new(Figure.data())
-		var img := Image.create_empty(s.image_size().x, s.image_size().y, false, Image.FORMAT_RGBA8)
-		img.fill(Color(0, 0, 0, 0))
-		for row in s.directions.size():
-			var dir: String = s.directions[row]
-			var drawn: String = MIRROR.get(dir, dir)
-			var flipped := MIRROR.has(dir)
-			for col in s.columns:
-				# The deaths' columns are made by the figure from others (player.yaml `falls`): left clear.
-				if _fall_column(col):
+	if _drawn.is_empty():
+		_draw()
+	return _drawn[name]
+
+
+## Draws all the layers of the body's form at once: the letters of a frame are those of every one of them.
+static func _draw() -> void:
+	var s := SpriteSheet.new(Figure.data())
+	for row in s.directions.size():
+		var dir: String = s.directions[row]
+		var drawn: String = MIRROR.get(dir, dir)
+		var flipped := MIRROR.has(dir)
+		for col in s.columns:
+			# The deaths' columns are made by the figure from others (player.yaml `falls`): left clear.
+			if _fall_column(col):
+				continue
+			var frame := Rect2i(Vector2i(col * s.frame_size.x, row * s.frame_size.y), s.frame_size)
+			var all := frame_letters(drawn, "left" if flipped else "right", col, dir)
+			for name: String in all:
+				if name == "arms":
 					continue
-				var frame := Rect2i(Vector2i(col * s.frame_size.x, row * s.frame_size.y), s.frame_size)
-				var letters: Dictionary = frame_letters(drawn, "left" if flipped else "right", col, dir)[name]
+				if not _drawn.has(name):
+					_drawn[name] = Image.create_empty(s.image_size().x, s.image_size().y, false, Image.FORMAT_RGBA8)
+				var letters: Dictionary = all[name]
 				for p: Vector2i in letters:
 					var at := ORIGIN + p
 					if flipped:
@@ -471,9 +485,7 @@ static func layer(name: String) -> Image:
 					# The frame's top and sides stay clear for the outline; the feet stand
 					# on its bottom row.
 					if at.x > 0 and at.y > 0 and at.x < s.frame_size.x - 1 and at.y < s.frame_size.y:
-						img.set_pixelv(frame.position + at, Color.html(INK[letters[p]][0]))
-		_drawn[name] = img
-	return _drawn[name]
+						_drawn[name].set_pixelv(frame.position + at, Color.html(INK[letters[p]][0]))
 
 
 ## Where the hands are, by row and column of the sheet: {"right": hand, "left": hand},
@@ -941,8 +953,9 @@ static func _low(dir: String, kind: String, rows: Array, hips: int) -> Array:
 ## The letters of every layer in one frame: {layer: {pixel in the box: letter}}.
 static func frame_letters(dir: String, active: String, col: int, real := "") -> Dictionary:
 	var p := pose(dir, active, col)
+	# `arms`: the pixels of each arm and its hand, no layer of its own (_knitted's sleeves).
 	var out := {"body": {}, "shirt": {}, "trousers": {}, "boots": {}, "hair": {}, "fists": {}, "loincloth": {}, "trail": {},
-		"oar": {}, "oar_back": {}}
+		"oar": {}, "oar_back": {}, "arms": {"left": {}, "right": {}}}
 	var up := Vector2i(p.lean, p.bob)
 	var parts := []
 	var c := column(col)
@@ -1024,6 +1037,7 @@ static func frame_letters(dir: String, active: String, col: int, real := "") -> 
 				# A work's frame draws the hand holding the tool as the right one.
 				hand = active if hand == "right" else _other(active)
 			out["fists" if p[hand].front else "body"][e[0]] = h[1]
+			out.arms[hand][e[0]] = h[1]
 		else:
 			_put(out, e[0], e[1])
 	# The head is in front of the body: what the body wears does not show over it (the chin
@@ -1036,6 +1050,7 @@ static func frame_letters(dir: String, active: String, col: int, real := "") -> 
 			_arm(out, p[hand], dir, hand, solid, true)
 	_loincloth(out)
 	_shapes(out, up, dir)
+	_knitted(out, p, dir)
 	_wristwear(out, p)
 	_looks(out, turned, seen, up)
 	_wear(out, turned, seen, up)
@@ -1143,8 +1158,87 @@ static func _shapes(out: Dictionary, up: Vector2i, dir: String) -> void:
 	_skates(shapes, out, dir)
 	_neckwear(shapes, out, dir)
 	for name: String in SHAPES:
-		if not WearArt.SHAPES.has(name) and not name in WRISTS:
+		if not WearArt.SHAPES.has(name) and not name in WRISTS and not name in KNITTED:
 			out["shapes/" + name] = shapes[name]
+
+
+## What is knitted (_knitted).
+const KNITTED := ["sweater", "sleeves", "scarf"]
+
+
+## The sweater, its sleeves and the scarf of a frame (pose `p`, way `dir`).
+static func _knitted(out: Dictionary, p: Dictionary, dir: String) -> void:
+	var view: String = VIEW[dir]
+	var sweater := {}
+	var sleeves := {}
+	var scarf := {}
+	# Each row's ends and the torso's top one, the neck.
+	var rows := {}
+	var top := 1000
+	for at: Vector2i in out.shirt:
+		sweater[at] = TONE[out.shirt[at]]
+		var r: Vector2i = rows.get(at.y, Vector2i(at.x, at.x))
+		rows[at.y] = Vector2i(mini(r.x, at.x), maxi(r.y, at.x))
+		top = mini(top, at.y)
+	for at: Vector2i in out.trousers:
+		if out.trousers[at] in ["U", "u"]:
+			# The ribbed hem.
+			sweater[at] = "2" if at.x % 2 == 0 else "3"
+	if rows.is_empty():
+		out["shapes/sweater"] = sweater
+		out["shapes/sleeves"] = sleeves
+		out["shapes/scarf"] = scarf
+		return
+	# The high neck over the skin of the neck, and a row of pattern across the chest.
+	for x in range(rows[top].x, rows[top].y + 1):
+		var at := Vector2i(x, top)
+		if out.body.get(at, "") == "k":
+			sweater[at] = "1"
+	if rows.has(top + 1):
+		for x in range(rows[top + 1].x + 1, rows[top + 1].y):
+			var at := Vector2i(x, top + 1)
+			if sweater.has(at) and x % 2 == 0:
+				sweater[at] = "4"
+	# The sleeves, as far as the hands.
+	for hand: String in ["left", "right"]:
+		var front: bool = p[hand].front
+		for at: Vector2i in _sleeve(out.arms[hand], p[hand].get("at")):
+			var tone: String = {"S": "1", "s": "2"}.get(out.arms[hand][at], "3")
+			if front and out.fists.has(at):
+				sleeves[at] = tone
+			elif not front and not out.shirt.has(at) and not out.trousers.has(at) and not out.boots.has(at):
+				sweater[at] = tone
+	# The scarf: wound round the neck, an end of it down the chest (the far one from behind), its fringe dark.
+	var neck: Vector2i = rows[top]
+	for x in range(neck.x, neck.y + 1):
+		scarf[Vector2i(x, top)] = "1" if x <= neck.x + 1 else ("3" if x == neck.y else "2")
+	if rows.has(top + 1):
+		var r: Vector2i = rows[top + 1]
+		var mid := int(floor((r.x + r.y) / 2.0))
+		var end := {"front": [mid + 1, mid + 2], "side": [r.y], "back": [mid - 1, mid]}[view] as Array
+		for i in 3:
+			for k in end.size():
+				var at := Vector2i(end[k], top + 1 + i)
+				if out.shirt.has(at) or out.trousers.has(at):
+					scarf[at] = ["1" if k == 0 else "2", "4" if k == 0 else "2", "5" if k == 0 else "4"][i]
+	out["shapes/sweater"] = sweater
+	out["shapes/sleeves"] = sleeves
+	out["shapes/scarf"] = scarf
+
+
+## The pixels of an arm (`arm`: its pixels with the hand's) that a sleeve covers: all but the hand at `at`, the last row
+## of an arm hanging or raised, the last column of one held out.
+static func _sleeve(arm: Dictionary, at) -> Array:
+	if at == null or arm.is_empty():
+		return []
+	var middle := Vector2.ZERO
+	for q: Vector2i in arm:
+		middle += Vector2(q)
+	middle /= arm.size()
+	var way := Vector2(at) - middle
+	if absf(way.y) >= absf(way.x):
+		return arm.keys().filter(func(q: Vector2i) -> bool: return (q.y - at.y) * signf(way.y) < 0.0)
+	return arm.keys().filter(func(q: Vector2i) -> bool: return absi(q.x - at.x) > 1)
 
 
 ## What is worn on the wrists (_wristwear), drawn over the fists.
@@ -1250,11 +1344,13 @@ static func _legwear(shapes: Dictionary, out: Dictionary) -> void:
 			shapes.sandals[at] = "4"
 		shapes.moccasins[at] = "4" if top and at.x % 2 == 0 else TONE[b[at]]
 		shapes.high_boots[at] = TONE[b[at]]
+		shapes.felt_boots[at] = "3" if sole and TONE[b[at]] != "1" else "2"
 	for at: Vector2i in t:
 		if t[at] in ["T", "t", "m"] and (b.has(at + Vector2i.DOWN) or b.has(at + Vector2i(0, 2))):
 			# The cuff on the upper of the two rows.
 			var cuff := b.has(at + Vector2i(0, 2)) and not b.has(at + Vector2i.DOWN)
 			shapes.high_boots[at] = "4" if cuff else TONE[t[at]]
+			shapes.felt_boots[at] = "1" if TONE[t[at]] == "1" else "2"
 
 
 ## Snowshoes of a frame (way `dir`): each foot (the shoes' pixels touching) bound in hide,
@@ -1500,6 +1596,7 @@ static func _arm(out: Dictionary, h: Dictionary, dir: String, hand: String, soli
 	for at: Vector2i in arm:
 		if not front and solid.has(at):
 			continue
+		out.arms[hand][at] = arm[at]
 		if front:
 			out.fists[at] = arm[at]
 		else:

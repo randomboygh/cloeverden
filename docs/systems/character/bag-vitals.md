@@ -40,14 +40,20 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   on its chest): there what has `ferments` and `ferments_to` does not spoil, its age (the same third field) grows
   by `ferment(days)` at the full pace whatever the season and roof, and at `ROTTEN` the slot turns into as many
   `ferments_to` of its quality, fresh (`_turned`: the step's spoiling passes it over); out of the barrel the same
-  age counts as spoiling. `brewing(i)` — the amber strip on the barrel's cells (`HotbarSlot.STRIP_BREW`).
+  age counts as spoiling. `brews` holds which store it is, and `Items.ferments_at(store, id)` in how many days a thing turns
+  there: one with a store of its own (`ferments_in`: a young cheese the cheese press of `animals/milk`) in that one alone,
+  and a store that is `brews_picky` (the press) works on nothing else, so no kvass comes out of a press and no cheese out
+  of a barrel. What came of it may go on there (`Items.comes_of`: a cheese left in the press becomes an aged one). `brewing(i)` — the amber strip on the barrel's cells (`HotbarSlot.STRIP_BREW`).
   `freshness(i)` — the strip on a cell and «Freshness» in the description; `worn(i)` of food is 0 (it is not
   repaired). What is worn (`gear`: a body slot → an item, `WEAR_SLOTS` head, body, legs, feet, back, and for looks only neck, wrists and
   ornament: a feather in the hair; `gear_dye` its dye, `gear_q` its quality when not normal) has left the bag's cells
   for its body slot (user's pick 2026-12-13, decision 157 changed): `wear(i)` takes one of cell `i` out of the bag, and
   what was worn in that slot comes off into cell `i` when it is left empty, else into the first free cell
-  (`"full"` when there is none, for a stack of more than one); `take_off(slot)` puts it into the first free cell of
-  the `base` ones, `"full"` (the character's nag «No free slot in the bag») when there is none. The tools in the
+  (`"full"` when there is none, for a stack of more than one: both things stay where they were); `take_off(slot)` puts
+  it into the first free cell, those of the bag on the back too, `"full"` (the character's nag «No free slot in the
+  bag») when there is none. Only the bag on the back itself needs one of the `base` cells, as its own go with it (a
+  nag that says so). Until 2026-12-24 everything taken off needed one of those, and `wear` did not look at the refusal:
+  a cloak put on out of a backpack with the character's own cells full was gone, the shirt stayed on. The tools in the
   hands still stay in their cells. What is worn weighs with the bag (`weight`), is not counted by `count` nor
   taken by `remove` (recipes), `gear_stack(slot)` gives it as a cell would hold it. A bag on the back (`wear_on:
   back`, `bag_slots`) adds cells after `base` (`grow(n)` makes `base` `n` wider for the playtest's free items,
@@ -170,7 +176,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `THIRSTY` — like hunger (no healing, rest twice as slow, stamina up to `HUNGRY_CAP`), at zero it wounds
   (`hurt_by` "thirst", «You died of thirst»). `drink(amount)`; `thirst` off — the test switch «Thirst». One
   drinks at fresh water with an empty hand or any tool or thing of the hand (not a vessel, bow, food, rod, pan or net; `_drinks_bare`, backlog 2н.2) (`WorldActions.drink`: the action button facing water within
-  `DRINK_REACH` with air over it up to the body's level, so not a cave lake under the ground, `water_ahead`, or a tap on water; `fresh_water` — a lake, a river, a swamp, not the sea; `water_first`: a tree or a
+  `DRINK_REACH` with air over it up to the body's level, so not a cave lake under the ground nor a lake over the tunnel one is in, `water_ahead`, or a tap on water, on its bed seen through it (`water_tapped`); `fresh_water` — a lake, a river, a swamp, not the sea; `water_first`: a tree or a
   bush to gather in front, no farther than the water, comes first, and the sea is only called salty, `salty_ahead`,
   once there is nothing to gather), an empty vessel in
   the hand (`fills_to`) is filled there too; a full one (`drink`, `empties_to`) is drunk as food

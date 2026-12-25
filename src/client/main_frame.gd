@@ -141,7 +141,7 @@ func _budget_server() -> void:
 	host.runner.near_us = budgets.x
 	host.runner.far_us = budgets.y
 	host.session.wanted = chunks.wanted()
-	host.session.wanted_only = chunks.lagging
+	host.session.wanted_only = chunks.lagging or chunks.near_first
 
 
 ## Microseconds the world's making took this frame, for the streamer's budget: the

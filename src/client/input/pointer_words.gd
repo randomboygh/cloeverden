@@ -7,6 +7,7 @@ extends RefCounted
 ## held. `game` is the Main node.
 
 const Mat := preload("res://src/shared/content/materials.gd")
+const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -61,6 +62,9 @@ func hand_word(hand: int, pos: Vector2) -> Array:
 
 func _word(pos: Vector2) -> Array:
 	var c = game.controls
+	var tended: Variant = c.tended_at(pos)
+	if tended != null:
+		return [c.TENDED[c.by_hand(tended)], true, AiRules.SPECIES[tended.kind].title]
 	if c.shot_at(pos) != null:
 		return ["[shoot]", true, ""]
 	var target: Dictionary = game.gathering.target_at(pos)
@@ -80,35 +84,36 @@ func _word(pos: Vector2) -> Array:
 	var said: String = c.use_word()
 	if said != "":
 		return [said, true, ""]
-	var hit: Dictionary = c.pick(pos)
+	var hit: Dictionary = c.pick_work(pos)
 	if hit.is_empty():
 		return ["", true, ""]
-	var w := _cell_word(hit.cell)
+	var w := _cell_word(hit.cell, hit.normal)
 	return [w[0], w[1], ""]
 
 
-## What hand `hand` would do at `cell` with a tool or the bare hand: [its word, whether it can be done].
-func cell_word(hand: int, cell: Vector3i) -> Array:
+## What hand `hand` would do at `cell`, tapped on its face `normal`, with a tool or the bare hand: [its word, whether it
+## can be done].
+func cell_word(hand: int, cell: Vector3i, normal := Vector3i.UP) -> Array:
 	var c = game.controls
 	var was: int = c.active
 	c.active = hand
-	var out := _cell_word(cell)
+	var out := _cell_word(cell, normal)
 	c.active = was
 	return out
 
 
 ## As cell_word, wherever `cell` is (a tap beyond the reach walks there, TapWalk).
-func cell_word_anywhere(hand: int, cell: Vector3i) -> Array:
+func cell_word_anywhere(hand: int, cell: Vector3i, normal := Vector3i.UP) -> Array:
 	_anywhere = true
-	var out := cell_word(hand, cell)
+	var out := cell_word(hand, cell, normal)
 	_anywhere = false
 	return out
 
 
-## The work of the hand in use at `cell` (WorldActions.dig_at, in its order): shot, line cast, ice cut, a fish struck, a drink or a
-## vessel filled from the water there, a tree chopped or its branches broken off, grass cut, digging; [its word,
-## whether it can be done], with why not when not.
-func _cell_word(cell: Vector3i) -> Array:
+## The work of the hand in use at `cell` (its face `normal`; WorldActions.dig_at, in its order): shot, line cast, ice cut,
+## a fish struck, sand washed in a gold pan, a drink or a vessel filled from the water there, a tree chopped or its branches
+## broken off, grass cut, digging; [its word, whether it can be done], with why not when not.
+func _cell_word(cell: Vector3i, normal: Vector3i) -> Array:
 	var c = game.controls
 	var actions = game.actions
 	var who = game.character
@@ -122,11 +127,13 @@ func _cell_word(cell: Vector3i) -> Array:
 		return ["[cut_ice]", true]
 	if Tools.spears_fish(t):
 		return ["[hit]", true]
-	var water: Vector3 = actions.water_tapped(who, cell)
+	if actions.pan_tapped(who, cell, normal) != null:
+		return ["[wash_sand]", true]
+	var water: Vector3 = actions.water_tapped(who, cell, normal)
 	if water.is_finite():
 		var fills: bool = not actions.vessel_to_fill(who, actions.fresh_water(water)).is_empty()
 		return ["[fill_with_water]" if fills else "[have_a_drink]", true]
-	if actions.ice_tapped(who, cell):
+	if actions.ice_tapped(who, cell, normal):
 		return ["[the_water_is_frozen]", false]
 	if cell.y <= 0 or m == Mat.AIR:
 		return ["", true]

@@ -14,6 +14,8 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
 const ApartServer := preload("res://src/client/net/apart_server.gd")
@@ -64,6 +66,9 @@ static var mods_tries := 0
 ## The set (its hash) the player was told is large to take (ModFetch.ASK_ABOVE): joining
 ## again takes it.
 static var mods_allowed := ""
+## The server that has not met the character whose code was entered here (Protocol.WHY_NEW) and that character (_here_anew),
+## as the player was told: joining again begins anew there.
+static var new_allowed := ""
 ## The server to join, kept over a restart of the scene ({url, name, password}): set
 ## by the «Присоединиться» screen (join_server) or `--join`, emptied when the player goes
 ## back to a world of their own (leave_server).
@@ -456,11 +461,16 @@ func open() -> void:
 ## Says hello with this device's key, once it is there: a browser makes the first one in the
 ## background (PlayerKey), wait_welcome asks again meanwhile.
 func _say_hello() -> void:
-	# A bot comes in new each time: bots started side by side share this device's key.
+	# A bot comes in new each time, a character of its own: bots started side by side share this device's key.
 	var key: CryptoKey = Seal.make_key() if game.bot != null else PlayerKey.mine()
 	if key == null:
 		return
 	_said = true
+	var character := {}
+	if game.bot == null:
+		character = PlayerCode.who()
+		# Not the server made here: its world is this device's.
+		character.asks = character.asks and mine() == null and new_allowed != _here_anew()
 	# The hello names the mods' files the game plays with, set by now (use_mods); a
 	# server made here is told its own.
 	var mods := ""
@@ -473,25 +483,43 @@ func _say_hello() -> void:
 	var looks := ServerList.player_looks() if game.bot == null else Looks.random(RandomNumberGenerator.new())
 	var old: Array[String] = []
 	if game.bot == null:
-		old = ServerList.old_keys(join_url)
+		old = _old_keys()
 	var who := Seal.name_of(Seal.public_of(key))
-	socket.hello(key, sent_name(player_name, who, mine() != null), join_password, mods, looks, old).then(_on_welcome)
+	socket.hello(key, sent_name(player_name, who, mine() != null), join_password, mods, looks, old, character).then(_on_welcome)
 
 
-## Who the player of this device is to a server, as it says so (Account.key): by the device's key ("" while it has
-## none), then by the keys servers gave before (ServerList.old_keys).
+## Who the player of this device is to a server, as it says so (Account.key): by the code of their character ("" while
+## the device has neither a code nor a key to work one out of) and by the codes given up for it (PlayerCode.names); the
+## device's own character by the device's key, as before protocol 32, and by the keys servers gave before protocol 16 too.
 func own_keys() -> Array[String]:
-	var key := PlayerKey.known()
-	var out: Array[String] = [Seal.KEPT + Seal.name_of(Seal.public_of(key)) if key != null else ""]
-	for old: String in ServerList.old_keys(join_url):
+	var out := PlayerCode.names()
+	if out.is_empty():
+		out.append("")
+	var pair := PlayerKey.known()
+	if pair != null and not PlayerCode.entered():
+		out.append(Seal.KEPT + Seal.name_of(Seal.public_of(pair)))
+	for old in _old_keys():
 		out.append(Seal.KEPT + old.sha256_text())
 	return out
+
+
+## What `new_allowed` is for this server and the player's character of now.
+func _here_anew() -> String:
+	return "%s %s" % [join_url, own_keys()[0]]
+
+
+## The keys servers gave before protocol 16 (ServerList.old_keys): the device's own character's, none of one whose code was
+## entered here.
+func _old_keys() -> Array[String]:
+	var none: Array[String] = []
+	return none if PlayerCode.entered() else ServerList.old_keys(join_url)
 
 
 ## The saves of the server made here (ServerStore) when this player is the one whose world it is there (OwnPlayer), null
 ## else.
 func own_saves():
-	return hosted.saves if hosted != null and hosted.saves != null and hosted.saves.is_own(own_keys()[0]) else null
+	var saves = hosted.saves if hosted != null else null
+	return saves if saves != null and own_keys().any(saves.is_own) else null
 
 
 ## The record of the character this player goes in as when the server knows it for the world's own, {} else: what the game
@@ -545,10 +573,13 @@ func _on_welcome(v: Variant) -> void:
 		if why == Protocol.WHY_VERSION:
 			join_error = version_note(v)
 			return
+		if why == Protocol.WHY_NEW:
+			new_allowed = _here_anew()
 		join_error = {Protocol.WHY_PASSWORD: "[wrong_password]", Protocol.WHY_FULL: "[server_is_full]",
 			Protocol.WHY_NAME: "[a_name_is_required]", Protocol.WHY_BANNED: "[the_server_host_has_banned]",
 			Protocol.WHY_LIST: "[this_server_lets_in_only]",
-			Protocol.WHY_TAKEN: "[this_name_is_already_taken]",
+			Protocol.WHY_TAKEN: "[this_name_is_already_taken]", Protocol.WHY_CHANGED: "[code_was_changed]",
+			Protocol.WHY_NEW: "[character_is_new_here]",
 			Protocol.WHY_WAIT: "[too_many_attempts_wait_a]"}.get(why, "[the_server_did_not_let]")
 		return
 	if not v.get("seed") is int or not v.get("settings") is Dictionary or not v.get("mods") is Array \
@@ -562,6 +593,7 @@ func _on_welcome(v: Variant) -> void:
 	mods_tries = 0
 	if game.bot == null:
 		ServerList.remember(join_url, str(v.get("title", "")))
+		ServerList.set_met(join_url, own_keys()[0].trim_prefix(Seal.KEPT))
 	game.hidden.join()
 	# The player who made the server here is its host: commands in the chat are theirs.
 	if hosted != null and hosted.server != null:

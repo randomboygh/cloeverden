@@ -99,6 +99,9 @@ batch() {
 				else
 					echo "shaders_android: no spirv-val (apt-get install spirv-tools): the programs are not looked over"
 				fi
+				# The engine with the shaders the APK gets (tools/android_patch.py): what is built here is what the phone builds.
+				python3 tools/android_patch.py "$(command -v "$godot")" "$out/godot" >"$out/$n.log" 2>&1 && godot=$out/godot \
+					|| { echo "1 $((SECONDS - start))" >"$out/$n.code"; exit; }
 			fi
 			# shellcheck disable=SC2086 # the arguments are words
 			XDG_DATA_HOME="$out/$n.data" "${screen[@]}" timeout "${limit[$n]}" "$godot" ${drawn[$n]:---headless} --path . \

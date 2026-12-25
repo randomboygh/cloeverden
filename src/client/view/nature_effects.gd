@@ -30,6 +30,8 @@ const MIDGE_COUNT := 24
 const MIDGE_ALPHA := 0.55
 ## How far the middle of a cloud wanders from where it hangs (units).
 const MIDGE_WANDER := 0.5
+## How high over one's feet the middle of the cloud round one's head hangs (units).
+const MIDGE_HEAD := 1.7
 ## Dragonflies at once; how far from their spot over the water they go (world units),
 ## how long they hover between two darts (seconds) and how fast a dart is.
 const DRAGONFLIES := 3
@@ -114,6 +116,7 @@ func _ready() -> void:
 	# A smaller, thinner cloud round one's head.
 	head_midges.amount = MIDGE_COUNT / 2
 	head_midges.emission_sphere_radius = MIDGE_RADIUS * 0.6
+	(head_midges.mesh as QuadMesh).material.set_shader_parameter("over_feet", MIDGE_HEAD)
 	PixelView.blank_particles(head_midges)
 
 	tumbleweeds = Tumbleweeds.new(game)
@@ -243,7 +246,7 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	var idle: bool = evening and not hidden.has(MIDGES_PART) and game.view.idle > MIDGE_IDLE
 	var wander := _midge_drift()
 	midges.position = _midge_home + wander
-	head_midges.position = player.position + Vector3(0.0, 1.7, 0.0) + wander * 0.5
+	head_midges.position = player.position + Vector3(0.0, MIDGE_HEAD, 0.0) + wander * 0.5
 	_emit(head_midges, idle)
 	if midges.emitting:
 		PixelView.give((midges.mesh as QuadMesh).material, &"light", light)

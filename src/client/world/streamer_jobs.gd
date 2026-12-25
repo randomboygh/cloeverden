@@ -26,6 +26,17 @@ const EDIT_BUDGET_US := 9000
 ## failed again and again.
 const LOAD_BUDGET_US := 14000
 const LOAD_MAX_US := 1000000
+## In the browser one thread makes the world and the menu's frames: there the loading gets LOAD_SHARE times what the rest
+## of the frame takes, up to LOAD_LONG_US. With LOAD_BUDGET_US out of 25 ms a frame, a phone took 17 s over 10 s of work
+## (2026-12-23).
+const LOAD_SHARE := 4
+const LOAD_LONG_US := 250000
+## And this much in a frame nobody will see (`unseen`).
+const UNSEEN_BUDGET_US := 60000
+## Under the pause of a game being played the frames belong to the menu: building farther round takes this much of each,
+## however long the frame before was. Stretched like the loading's, the frame after a window was made took as long once
+## more for the world: the pause menu and the knowledge book froze 0.3-0.9 s in a phone's browser (2026-12-23).
+const PAUSE_BUDGET_US := 8000
 ## The far chunks' budget on a phone; a frame with room to spare raises it (stream_budget).
 const STREAM_BUDGET_US := StreamSlack.BASE_US
 ## While a chunk on screen has no ground yet (the player outran the building: running,
@@ -77,9 +88,11 @@ var load_steps := false
 ## The world held as it is while the benchmark times a case (Benchmark): nothing is built,
 ## made by the session, painted on the map or let go of, so each case draws the same chunks.
 var hold := false
-## When run_jobs ended last frame, and the budget for loading this frame (see LOAD_MAX_US).
+## When run_jobs ended last frame, and the budget for loading or for the pause this frame (LOAD_MAX_US, PAUSE_BUDGET_US).
 var _jobs_end := 0
 var load_budget := LOAD_BUDGET_US
+## The browser shows no frame now: its graphics process builds a shader (ShaderQueue).
+var unseen := false
 ## Chunks that changed since they were last meshed, to build again first (see run_jobs).
 var dirty_chunks := {}
 ## The chunks among them whose own cells changed (the column of a dug cell, of a felled
@@ -243,7 +256,7 @@ func take_work() -> Dictionary:
 
 
 ## The budgets for the session's generation next frame (Runner.near_us, far_us):
-## loading or paused, the loading budget; playing, the edit budget for the chunks
+## loading or paused, load_budget; playing, the edit budget for the chunks
 ## near the player and the stream budget for the rest, as for the meshes.
 ## While edits wait, the far chunks take a step a frame: the edits get the frame.
 func gen_budgets() -> Vector2i:
@@ -523,6 +536,15 @@ func _keep_around() -> void:
 					keep_queue.append(key)
 
 
+## How long this frame may build behind the loading screen, when the rest of it took `others` (usec).
+func _load_time(others: int) -> int:
+	if unseen:
+		return UNSEEN_BUDGET_US
+	if not threads:
+		others = maxi(others, mini(others * LOAD_SHARE, LOAD_LONG_US))
+	return clampi(others, LOAD_BUDGET_US, LOAD_MAX_US)
+
+
 ## Builds chunks a step at a time within the frame's budget: edited chunks first (the
 ## chunk of the edit before its neighbours), then the chunks nearest to the player,
 ## each once the session has made it; `spent` is what the session's generation took
@@ -532,9 +554,9 @@ func _keep_around() -> void:
 ## mesh or the plant buffers, handing them to the renderer) go one a frame, before
 ## anything else in it; an edit may do several while its budget lasts.
 ## The time since the last frame was spent away (the app or the page in the background),
-## not on a slow frame: the loading budget does not stretch over it. Coming back under the
-## pause menu, the first frame had the whole time away to build in, up to LOAD_MAX_US, and
-## an Android app stayed black a second before it showed (2026-12-07).
+## not on a slow frame: the loading budget does not stretch over it. Coming back, the first
+## frame had the whole time away to build in, up to LOAD_MAX_US, and an Android app stayed
+## black a second before it showed (2026-12-07).
 func forget_gap() -> void:
 	_jobs_end = 0
 
@@ -549,7 +571,11 @@ func run_jobs(spent := 0) -> void:
 	if game.ready_to_play and _ready_at < 0:
 		_ready_at = Time.get_ticks_msec()
 	if not game.ready_to_play or paused:
-		load_budget = clampi(t0 - _jobs_end, LOAD_BUDGET_US, LOAD_MAX_US) if _jobs_end > 0 else LOAD_BUDGET_US
+		if game.ready_to_play and not steady:
+			load_budget = PAUSE_BUDGET_US
+		else:
+			# The benchmark's building (`steady`) is waited for as the loading is.
+			load_budget = _load_time(t0 - _jobs_end if _jobs_end > 0 else 0)
 		# With no job yet too: the map's painting first (a chunk a frame) left no chunk
 		# started behind the menu while the maps were painted, with the budget of the last
 		# job (0 after a stash), some 10 s on a phone after a jump (the benchmark, 2026-12-02).
@@ -649,8 +675,8 @@ func run_jobs(spent := 0) -> void:
 					waiting[key] = true
 					continue
 			elif game.ready_to_play and _next_regrow():
-				# Behind a menu that stops the game (and before the benchmark times a case) on the loading budget, as the
-				# chunks not built yet are.
+				# Behind a menu that stops the game (and before the benchmark times a case) on load_budget, as the chunks
+				# not built yet are.
 				key = _regrow_next
 				keep = true
 				job_budget = load_budget if paused else stream_budget()
@@ -809,10 +835,8 @@ func left_to_build() -> int:
 	return left
 
 
-## Lets go of the meshes of the chunks within reach beyond URGENT_CHUNKS of the player, to be
-## built again (the benchmark times their building, Benchmark «far chunks built again»): how many.
-## The land stays made, so only the meshes are timed.
-func unbuild_far() -> int:
+## The chunks drawn within reach beyond URGENT_CHUNKS of the player: those unbuild_far lets go of.
+func far_drawn() -> Array[Vector2i]:
 	var home := _load_chunk()
 	var far := reach()
 	var keys: Array[Vector2i] = []
@@ -820,6 +844,14 @@ func unbuild_far() -> int:
 		var d := maxi(absi(key.x - home.x), absi(key.y - home.y))
 		if d > URGENT_CHUNKS and d <= far:
 			keys.append(key)
+	return keys
+
+
+## Lets go of the meshes of the chunks within reach beyond URGENT_CHUNKS of the player, to be
+## built again (the benchmark times their building, Benchmark «far chunks built again»): how many.
+## The land stays made, so only the meshes are timed.
+func unbuild_far() -> int:
+	var keys := far_drawn()
 	for key in keys:
 		unload_chunk(key)
 	# Listed again next frame (see _list_pending).

@@ -48,7 +48,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   (`PersonCard`) or the small one at the end of their row on the tab «Team» (`TeamPage._with_hide`, `toggle_hidden`) →
   `src/client/game/hidden.gd` (`game.hidden`, `Hidden`). Not shown any more: their lines of the chat, to the team too
   (`Mirror`, the event `heard`; those already in the box go), and the balloon over their head, the gestures they make at
-  others with the whistle's sound (`Hidden.gesture`; what the body does for itself shows: sitting, sneezing, playing), their
+  others with the whistle's sound (`Hidden.gesture`; what the body does for itself shows: sitting, sneezing, thinking, playing), their
   calls «Сюда» (`called`) and what they ask: invitations, trades, duels (`AskList._seen`), which wait unanswered until
   their time is up. Their figure, name, blows and marks on the map show as ever, so hiding gives nobody an edge; the name
   is paler with a crossed-out line of chat before it (`Others.HUSHED`, the icon `hidden`). All of it is done by the player's
@@ -124,9 +124,12 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   the asks over the game with «Отказаться» / «Принять» (`AskList`); `src/client/ui/trade_window.gd` (opened and
   closed by `Hud._on_trade`): «Вы даёте» and «Боря даёт» rows of 8 cells with «согласен» in green on the strip,
   the bag under them (a tap offers the whole stack and picks it, an offered stack shows faint), the row «− 2 из 4
-  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). Tests:
-  `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`; shots `trade-window`, `trade-agree`,
-  `trade-ask`.
+  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). It stands
+  still while the trade goes on, and so does all there is to tap in it: the row stays, dim, while no stack is picked, the
+  hint under the bag keeps the room of the longest of its four (`_hints`), a long name is cut, and on a low screen the
+  bag scrolls in what is left (`layout`). A stack tapped stays picked until the server has told of it (`_offering`).
+  Tests: `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`, `save_test.gd`
+  `_trade_stands_still`; shots `trade-window`, `trade-agree`, `trade-ask`.
 
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,

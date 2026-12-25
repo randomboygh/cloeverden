@@ -7,7 +7,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   a part of a row per frame (`Figure.only`: just that many columns from `first` on, the standing frames the bag's
   figure shows, `FigurePreview`, or the four of a throw; the world's player steps its sheet in `Player.build_step`,
   which Main's frame calls before the camera places the figure, so the frames after a change of what is held show it
-  as the game's code part «figure»); `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
+  as the game's code part «figure»). A layer's picture is read in a step of its own, by the first sheet that takes it,
+  and kept as cells of ten frames, squeezed (`Figure._cell`: 15 KB, where the picture whole takes 4 MB and a figure has
+  nine); `hands.gd` — what in the hands is seen on the sprite; `sprite_sheet.gd` — the
   sheet of frames by data. The figure is a chibi (stage 3, the user's pick of 2026-11-19): 14×18 px with its
   outline in the 32×32 frame, a big head (rows 1–10, eyes 2×2: a pupil over the iris beside the eye's white),
   and under it the body in the proportions of the walk's reference (the stand redrawn to them, the user's

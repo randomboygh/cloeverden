@@ -112,12 +112,15 @@ func _test_told() -> void:
 		_check(said.begins_with(Lang.t(told[1]).get_slice("%", 0)) and said.ends_with("(%s)" % jungle), "%s: %s" % [told[0], said])
 
 
-## Hot cocoa warms longer than any other drink or dish; chocolate feeds nearly as roast meat, never spoils and drives a
+## Hot cocoa, with milk or without, warms longer than any other drink or dish; chocolate feeds nearly as roast meat, never spoils and drives a
 ## little sleep off, more than none though the body is not sleepy.
 func _test_cocoa() -> void:
 	var cocoa := Items.warms_time("plants:hot_cocoa")
 	for id: String in Items.IDS:
-		_check(id == "plants:hot_cocoa" or Items.warms_time(id) < cocoa, "%s warms no longer than hot cocoa" % id)
+		if id in ["plants:hot_cocoa", "animals:milk_cocoa"]:
+			_check(Items.warms_time(id) == cocoa, "%s warms as long as any cocoa" % id)
+		else:
+			_check(Items.warms_time(id) < cocoa, "%s warms no longer than hot cocoa" % id)
 	_check(Items.spoils("plants:chocolate") <= 0.0, "chocolate never spoils")
 	var ch := _walker(_ground(), Vector3i(24, 3, 24))
 	ch.inventory.add("plants:chocolate", 3)

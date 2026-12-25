@@ -28,19 +28,19 @@ var _work_since := 0
 ## When each kind of work was last named (msec).
 var _work_named := {}
 
-## Stages of generation the near chunks needed when the loading began (see loading_progress).
-var _stages_total := 0
-
 
 ## The part of the loading going on, in a few words for the loading screens: what
 ## start_world does, then the work going on while the land around is built, each
 ## caption kept LOADING_HOLD at least so it can be read (see _next_work), then the
-## shaders built ahead (see ShaderWarmup) and the first frames.
+## shaders built ahead (see ShaderWarmup; in the browser beside the land, ShaderQueue)
+## and the first frames.
 func loading_phase() -> String:
 	if ready_to_play:
 		return "[warming_up_shaders]" if warmup != null else "[first_frames_of_the_world]"
 	if loading_stage != "":
 		return loading_stage
+	if shader_queue != null and chunks.near_left() == 0:
+		return "[warming_up_shaders]"
 	var now := Time.get_ticks_msec()
 	if _work_shown == "" or now - _work_since >= LOADING_HOLD:
 		var work := _next_work(chunks.take_work())
@@ -69,7 +69,8 @@ func _next_work(spent: Dictionary) -> String:
 
 
 ## The part of the loading going on: "wait" (not asked for yet), "setup" (start_world's
-## steps), "build" (the near chunks: the stages of their generation, then their meshes),
+## steps), "build" (the near chunks: the stages of their generation, then their meshes;
+## in the browser the shaders beside them, whichever is behind: ShaderQueue),
 ## "warm" (the shaders built ahead, see ShaderWarmup), "" once the world is ready.
 func loading_part() -> String:
 	if not world_started:
@@ -89,12 +90,8 @@ func loading_fraction() -> float:
 		"setup":
 			return clampf(float(_stages_done) / _stages_count, 0.0, 1.0)
 		"build":
-			var stages: int = world_maker.stages_left(ChunkStreamer.NEAR_CHUNKS)
-			if _stages_total == 0:
-				_stages_total = stages
-			var total: int = _stages_total + chunks.near_total
-			var left: int = mini(stages, _stages_total) + mini(chunks.near_left(), chunks.near_total)
-			return float(total - left) / total
+			var land := chunks.near_progress()
+			return land if shader_queue == null else minf(land, shader_queue.progress())
 		"warm":
 			return warmup.progress()
 	return 1.0

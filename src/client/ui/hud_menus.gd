@@ -34,6 +34,7 @@ const LandPage := preload("res://src/client/ui/land_page.gd")
 const SYSTEM_MENU := "system_menu"
 ## «Отправить отчёт» after a long freeze, compiled when opened.
 const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
+const CODE_WINDOW := "res://src/client/ui/code_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
 ## Seconds the card of a long freeze waits for an answer.
 const STALL_CARD_TIME := 20.0
@@ -507,7 +508,7 @@ func system_menu_open() -> bool:
 	if menu != null and menu.is_open:
 		return true
 	for n: Node in nodes:
-		if n is CanvasItem and n.is_visible_in_tree():
+		if n is CanvasItem and n.is_visible_in_tree() and not (n.has_method("leaving") and n.leaving()):
 			return true
 	return false
 
@@ -756,7 +757,7 @@ func close_windows() -> void:
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
 	if card_window != null:
-		card_window.close()
+		card_window.close(true)
 	if book_open():
 		book_window.close()
 	if bag.visible:
@@ -805,14 +806,16 @@ func open_book() -> Control:
 
 ## Shows collectible card `id` in grade `grade` on the whole screen, alive (CardViewer): from its page in the album, from
 ## a wall, from the bag. A system window, as the book: a world of this device alone stands still under it. `made`: how
-## many of it were put together just now, which is shown first (CardMaking).
-func show_card(id: String, grade: int, made := 0) -> Control:
+## many of it were put together just now, which is shown first (CardMaking); `home` gives the rectangle of the canvas
+## where it lies (Rect2() while it is not in sight): put away, it flies there.
+func show_card(id: String, grade: int, made := 0, home := Callable()) -> Control:
 	if card_window != null and is_instance_valid(card_window):
-		card_window.close()
+		card_window.close(true)
 	if game.link.alone() and not get_tree().paused:
 		_card_holds = true
 		get_tree().paused = true
 	card_window = load(CARD_VIEWER).new(id, grade, made, game)
+	card_window.home = home
 	card_window.add_to_group(SYSTEM_MENU)
 	card_window.closed.connect(_card_closed)
 	add_child(card_window)
@@ -820,10 +823,10 @@ func show_card(id: String, grade: int, made := 0) -> Control:
 
 
 ## The same for the card that text `text` of a thing tells of (CardThings); whether it tells of one.
-func show_card_of(text: String) -> bool:
+func show_card_of(text: String, home := Callable()) -> bool:
 	var c := CardThings.read(text)
 	if not c.is_empty():
-		show_card(c[0], c[1])
+		show_card(c[0], c[1], 0, home)
 	return not c.is_empty()
 
 
@@ -993,6 +996,24 @@ func open_report() -> void:
 	raise_system(window)
 	# The line that led here (offer_report) is still there: beside the window, not over its title.
 	_place_toasts()
+
+
+## «Код персонажа» in the place of the pause (`yes`: the answer to the card of CodeReminder); closed, the game goes on.
+func open_code(yes := true) -> void:
+	if not yes:
+		return
+	if not menu_panel.visible:
+		toggle_menu()
+	menu_panel.visible = false
+	var window: Control = load(CODE_WINDOW).new(game)
+	window.backdrop = Color.TRANSPARENT
+	window.add_to_group(SYSTEM_MENU)
+	window.closed.connect(func() -> void:
+		window.queue_free()
+		menu_panel.visible = true
+		toggle_menu())
+	add_child(window)
+	raise_system(window)
 
 
 ## System window `c` was opened now (the pause, the settings): it stands over the others shown

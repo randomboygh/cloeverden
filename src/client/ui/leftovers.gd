@@ -4,12 +4,12 @@ extends RefCounted
 ## are not looked at; the journal, the engine's logs and the mods of servers keep limits of their own (Journal, ModCache).
 ##
 ## - SHADERS, the engine's files of what it made of the shaders: their programs on a PC (Compatibility, 11-32 MB for all
-##   the 3D ones, 2026-12-22), their code on a phone (Mobile, 5 MB). It names a file by a hash of the shader's code and
+##   the 3D ones, 2026-12-22), their code on a phone (Mobile, 7 MB). It names a file by a hash of the shader's code and
 ##   never deletes one, so every update left the changed shaders' there again. A PC's build knows the names of today's
 ##   (ShaderEntries.listed): the others go at any start.
 ## - Where the names are not known (the APK; a PC without OpenGL, which draws through ANGLE) all of them go, but only at
-##   the first start since the shaders changed and once there is more than a few versions' worth (CODE_MOST,
-##   PROGRAMS_MOST): the next start makes those it needs anew, and says so (StartTimes.forget_shaders).
+##   the first start since the shaders changed and once there is more than many versions' worth (MOST): the next start
+##   makes those it needs anew, and says so (StartTimes.forget_shaders).
 ## - PIPELINES, the one file of what a phone's driver has built: the engine loads it whole at every start, adds to it
 ##   and writes it whole again, whatever is in it. It goes by the same rule. Without its folder the engine writes none
 ##   in this run (it would hold the old ones again); as it next starts it makes the folder.
@@ -32,9 +32,10 @@ const PIPELINES := "vulkan"
 const PASSING := ["mod_import.zip", "mod_export.zip", "mod_stage", "saves_import.zip", "saves_export.zip", "photo.png",
 	"bench_save"]
 ## Bytes a cache may grow to where the names of today's files are not known: the shaders' code (Mobile), and what a driver
-## has built of it (Compatibility's programs, a phone's pipelines), which takes the next start far longer to make anew.
-const CODE_MOST := 16 << 20
-const PROGRAMS_MOST := 100 << 20
+## has built of it (Compatibility's programs, a phone's pipelines). Far above what one version leaves: past it an update
+## costs two long starts instead of one. At 16 MB for the code a phone where a few versions were played in a day had 35
+## and paid so at every update (2026-12-24).
+const MOST := 100 << 20
 ## Seconds since a file was written before it goes: two versions of the game played by turns do not each build their
 ## shaders at every start, and a zip another window of the game is busy with stays.
 const DAY := 86400
@@ -51,8 +52,7 @@ static func clear(changed: bool) -> void:
 	if _begun:
 		return
 	_begun = true
-	var most := CODE_MOST if RenderingServer.get_current_rendering_method() == "mobile" else PROGRAMS_MOST
-	var run := Callable(load(SELF), "_run").bind(int(Time.get_unix_time_from_system()) - DAY, changed, most,
+	var run := Callable(load(SELF), "_run").bind(int(Time.get_unix_time_from_system()) - DAY, changed, MOST,
 			Callable(load(SELF), "_over"))
 	if TableLock.threads():
 		_task = WorkerThreadPool.add_task(run, false, "leftovers")
@@ -92,9 +92,10 @@ static func clear_in(root: String, list: Dictionary, before: int, changed: bool,
 		_erase_shaders(programs, list.names, before, gone)
 	elif changed and _size(shaders)[1] > most:
 		_erase_shaders(shaders, [], before, gone)
-		gone.anew = true
+		# None goes where all were written within a day: then the next start has nothing to make again.
+		gone.anew = gone.files > 0
 	var pipelines := root.path_join(PIPELINES)
-	if changed and _size(pipelines)[1] > PROGRAMS_MOST:
+	if changed and _size(pipelines)[1] > MOST:
 		_erase(pipelines, gone)
 		gone.anew = true
 	for name: String in PASSING:

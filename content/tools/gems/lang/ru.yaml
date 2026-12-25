@@ -1,0 +1,24 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/gems/bundle.yaml
+"[tools.gems.bundle]": "Украшения с самоцветами"
+
+# content/tools/gems/data/items.yaml
+"[tools.items.turquoise_beads]": "Бирюзовые бусы"
+"[tools.items.turquoise_beads.about]": "Просверлённая бирюза на шнурке. В темноте слабо светится вокруг тебя."
+"[tools.items.amethyst_pendant]": "Аметистовая подвеска"
+"[tools.items.amethyst_pendant.about]": "Пещерный аметист в серебряной оправе на шнурке. В темноте слабо светится вокруг тебя."
+"[tools.items.topaz_bracelet]": "Браслет с топазом"
+"[tools.items.topaz_bracelet.about]": "Золотой браслет с пещерным топазом. В темноте слабо светится вокруг тебя."
+"[tools.items.emerald_ring]": "Перстень с изумрудом"
+"[tools.items.emerald_ring.about]": "Золотой перстень с крупным изумрудом. В темноте слабо светится вокруг тебя."
+"[tools.items.ruby_diadem]": "Рубиновая диадема"
+"[tools.items.ruby_diadem.about]": "Золотая диадема с рубинами, носится на голове. В темноте слабо светится вокруг тебя."
+
+# content/tools/gems/data/recipes.yaml
+"[tools.recipes.turquoise_beads]": "Бирюзовые бусы"
+"[tools.recipes.amethyst_pendant]": "Аметистовая подвеска"
+"[tools.recipes.topaz_bracelet]": "Браслет с топазом"
+"[tools.recipes.emerald_ring]": "Перстень с изумрудом"
+"[tools.recipes.ruby_diadem]": "Рубиновая диадема"

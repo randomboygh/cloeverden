@@ -172,62 +172,72 @@ func _apply_chunk(key: Vector2i, meshes: Array, plants: Dictionary) -> void:
 	_apply_plants(key, plants)
 
 
+## The snowdrifts among a chunk's nodes (make_parts): under a parent of their own (Main.drifts_root).
+const DRIFTS := 6
+
+
 ## Makes the nodes of chunk `key` if it has none yet.
 func _chunk_nodes(key: Vector2i) -> void:
 	if not chunk_nodes.has(key):
-		var solid := MeshInstance3D.new()
-		solid.material_override = game.world_mat
-		# A fire's real shadow falls on the ground and the walls alone (PixelView.LAYER_GROUND).
-		solid.layers = PixelView.LAYER_GROUND
-		var water := MeshInstance3D.new()
-		water.material_override = game.water_mat
-		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var tufts := Foliage.multimesh(game.grass_mesh, game.grass_mat, false, true)
-		tufts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# The player's shadow from a fire lies over the grass too.
-		tufts.layers = PixelView.LAYER_GROUND
-		var crowns := Foliage.multimesh(game.clump_mesh, game.leaves_mat, true, true)
-		crowns.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var shade := Foliage.multimesh(game.disc_mesh, game.leaf_shadow_mat, false, true)
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shade.layers = PixelView.LAYER_SUN_CASTER
-		var bushes := Foliage.multimesh(game.bush_mesh, game.bush_mat, true, true)
-		bushes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var drifts := Foliage.multimesh(game.drift_mesh, game.low_mat, false, false)
-		# A fire's or a lamp's real shadow falls on the drifts as on the ground under them (lit by its shadowless twin,
-		# a drift showed lit over a tree's shadow on the ground).
-		drifts.layers = PixelView.LAYER_GROUND
-		# The trees drawn in 3D (TreeVolumes) and their shadows, after the parts of PARTS.
-		# Its surfaces' own materials (TreeVolumes.build: the crowns', the wood's).
-		var volumes := MeshInstance3D.new()
-		volumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		volumes.set_meta("volume", true)
-		# Their shadow from the sun and the moon, and from the lights with a real one (the fires, the torch, the lamps)
-		# its low part alone (TreeVolumes.LOW_CUT), the same CASTER material.
-		var volume_shade := MeshInstance3D.new()
-		volume_shade.material_override = game.volume_caster_mat
-		volume_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		volume_shade.layers = PixelView.LAYER_SUN_CASTER
-		volume_shade.set_meta("volume", true)
-		var volume_low := MeshInstance3D.new()
-		volume_low.material_override = game.volume_caster_mat
-		volume_low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		volume_low.layers = PixelView.LAYER_TREE_CASTER
-		volume_low.set_meta("volume", true)
-		var parts: Array = [solid, water, tufts, crowns, shade, bushes, drifts, volumes, volume_shade, volume_low]
-		_caster_twin(tufts, PixelView.LAYER_PLANT_CASTER)
-		_caster_twin(crowns, PixelView.LAYER_SUN_CASTER)
-		_caster_twin(bushes, PixelView.LAYER_SUN_CASTER)
-		for n in parts:
-			if n == drifts:
-				game.drifts_root.add_child(n)
+		var parts := make_parts()
+		for i in parts.size():
+			if i == DRIFTS:
+				game.drifts_root.add_child(parts[i])
 			else:
-				game.world_root.add_child(n)
+				game.world_root.add_child(parts[i])
 		chunk_nodes[key] = parts
 		nodes_changes += 1
 		# What lies on the ground of a chunk from the save (a beast's body lay there before).
 		if world.drops.has(key) and not game.props.drops_shown(key):
 			game.props.show_drops(key, false, true)
+
+
+## A chunk's nodes with nothing to draw yet, in no scene.
+func make_parts() -> Array:
+	var solid := MeshInstance3D.new()
+	solid.material_override = game.world_mat
+	# A fire's real shadow falls on the ground and the walls alone (PixelView.LAYER_GROUND).
+	solid.layers = PixelView.LAYER_GROUND
+	var water := MeshInstance3D.new()
+	water.material_override = game.water_mat
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var tufts := Foliage.multimesh(game.grass_mesh, game.grass_mat, false, true)
+	tufts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The player's shadow from a fire lies over the grass too.
+	tufts.layers = PixelView.LAYER_GROUND
+	var crowns := Foliage.multimesh(game.clump_mesh, game.leaves_mat, true, true)
+	crowns.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade := Foliage.multimesh(game.disc_mesh, game.leaf_shadow_mat, false, true)
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.layers = PixelView.LAYER_SUN_CASTER
+	var bushes := Foliage.multimesh(game.bush_mesh, game.bush_mat, true, true)
+	bushes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var drifts := MeshInstance3D.new()
+	drifts.material_override = game.low_mat
+	# A fire's or a lamp's real shadow falls on the drifts as on the ground under them (lit by its shadowless twin,
+	# a drift showed lit over a tree's shadow on the ground).
+	drifts.layers = PixelView.LAYER_GROUND
+	# The trees drawn in 3D (TreeVolumes) and their shadows, after the parts of PARTS.
+	# Its surfaces' own materials (TreeVolumes.build: the crowns', the wood's).
+	var volumes := MeshInstance3D.new()
+	volumes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	volumes.set_meta("volume", true)
+	# Their shadow from the sun and the moon, and from the lights with a real one (the fires, the torch, the lamps)
+	# its low part alone (TreeVolumes.LOW_CUT), the same CASTER material.
+	var volume_shade := MeshInstance3D.new()
+	volume_shade.material_override = game.volume_caster_mat
+	volume_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	volume_shade.layers = PixelView.LAYER_SUN_CASTER
+	volume_shade.set_meta("volume", true)
+	var volume_low := MeshInstance3D.new()
+	volume_low.material_override = game.volume_caster_mat
+	volume_low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	volume_low.layers = PixelView.LAYER_TREE_CASTER
+	volume_low.set_meta("volume", true)
+	_caster_twin(tufts, PixelView.LAYER_PLANT_CASTER)
+	_caster_twin(crowns, PixelView.LAYER_SUN_CASTER)
+	_caster_twin(bushes, PixelView.LAYER_SUN_CASTER)
+	return [solid, water, tufts, crowns, shade, bushes, drifts, volumes, volume_shade, volume_low]
 
 
 ## Gives plant part `n` a twin of the same instances that only casts shadows, on layer `layer`: the grass's
@@ -279,6 +289,9 @@ func _apply_plants(key: Vector2i, plants: Dictionary) -> void:
 	var nodes: Array = chunk_nodes[key]
 	for i in range(2, PARTS.size()):
 		var part: Array = plants[PARTS[i]]
+		if i == DRIFTS:
+			nodes[i].mesh = Foliage.Drifts.mesh_of(part[0], part[1])
+			continue
 		var mm: MultiMesh = nodes[i].multimesh
 		mm.instance_count = part[0]
 		if part[0] > 0:
@@ -362,10 +375,8 @@ func _paint_drifts(key: Vector2i) -> void:
 		return
 	_drift_work.erase(key)
 	_no_drifts.erase(key)
-	var node: MultiMeshInstance3D = chunk_nodes[key][PARTS.find("drifts")]
-	node.multimesh.instance_count = work[1]
-	if work[1] > 0:
-		node.multimesh.buffer = work[2]
+	var node: MeshInstance3D = chunk_nodes[key][DRIFTS]
+	node.mesh = Foliage.Drifts.mesh_of(work[1], work[2])
 	_fit_box(node)
 
 

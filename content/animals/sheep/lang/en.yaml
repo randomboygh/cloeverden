@@ -1,0 +1,20 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/sheep/bundle.yaml
+"[animals.sheep.bundle]": "Sheep"
+
+# content/animals/sheep/data/creatures.yaml
+"[animals.creatures.sheep]": "Sheep"
+"[animals.creatures.ram]": "Ram"
+"[animals.creatures.lamb]": "Lamb"
+
+# content/animals/sheep/data/guide.yaml
+"[animals.guide.sheep]": "Sheep"
+"[animals.guide.sheep.about]": "Wild sheep graze in flocks on alpine meadows and plateaus, and now and then on ordinary meadows. Feed one mown grass or grain from your hand five times, and it is yours. It does not go into the bag: lead it after you, and call the whole flock with a whistle. From spring to autumn sheep feed themselves wherever grass grows, and in winter they eat hay from a feeder or a haystack. They always need water, and after ten days without food a sheep dies. In three well-fed days its whole fleece grows back, and you can see it on the sheep. Shears are quick and take all the wool, a knife only half. Wool is spun into yarn, and a spinning wheel gets more out of it than bare hands."
+"[animals.guide.lambs]": "Lambs"
+"[animals.guide.lambs.about]": "With a ram in the flock a fed and watered ewe bears a lamb: every five days in spring, and in the other seasons only if she sleeps under a roof. At dusk sheep go under a roof near them or into a shed by themselves, if there is a way in. A lamb takes the breed of one of its parents, rarely a new one, and grows up in four well-fed days. With twelve sheep about they raise no more. A wolf comes now and then for a flock that sleeps in the open. A whole fence with its gate shut keeps it out, but it finds any gap or open gate. Come up to it or keep a fire close by, and it runs away."
+
+# content/animals/sheep/data/sounds.yaml
+"[animals.sounds.sheep]": "Sheep: a bleat"
+"[animals.sounds.lamb]": "Lamb: a bleat"

@@ -253,7 +253,8 @@ An item's `tool` is an open class (the field type `word`). The engine knows the 
 world: `axe` chops trees and bushes and digs wooden cells, `pickaxe` — stone and ore by hardness, `shovel` —
 soil and digs bushes out, `sword` — knocks berries down and cuts tall grass, `scythe` — mows in an arc, `rod` —
 fishes (decision 154). Ranged weapons (a spear, a sling, a bow) are items with `range` and `ammo`, they hit
-animals ([systems/wildlife.md](../systems/wildlife.md)). An unknown class (`knife`, `hammer`, `saw`, `needle`)
+animals ([systems/wildlife.md](../systems/wildlife.md)). `shears` and a `knife` shear a tame animal,
+an item that `milks` (the empty bucket) milks one ([systems/wildlife/yard.md](../systems/wildlife/yard.md)). An unknown class (`knife`, `shears`, `hammer`, `saw`, `needle`)
 works in the world as hands (`Tools.of` gives hands, `Tools.WORLD_KINDS` — the nine known) and does not wear
 there, and in recipes and at stations (`place_tool`) it is a requirement. A new action in the world is code
 together with its mechanics; the class is already ready for it. The class's name in the hint «A tool is needed:

@@ -6,7 +6,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## window, as in single play: the seed, the kind, the map, the mods; the world set up
 ## there comes first in the list, chosen, and is made when the server starts) over the
 ## saved worlds, a button each (the one played last first; the test world always among
-## them, a new one of the last seed when none of the player's own is saved), the chosen
+## them, the demo world in developer mode only, a new one of the last seed when none of the player's own is saved), the chosen
 ## one lit; up and down choose too. «Настройки»: everything else a server takes (Config and its rules, Rules): the port,
 ## how many players, how often the world is saved, whom it lets cheat («Читы», _build_cheats),
 ## how long a day lasts, «Погода с улицы» (RealWeather), animal attacks, tool wear, where players may fight players
@@ -270,8 +270,11 @@ func _build_setup() -> void:
 	if not worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.TEST_SEED):
 		# The test world may be a server too, laid out anew when it has no save.
 		worlds.append({"dir": "", "seed": WorldStore.TEST_SEED, "settings": {}, "day": 1})
-	if not worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.DEMO_SEED):
-		# So may the demo world, built from its plan when it has no save.
+	if not game.settings.testing_unlocked:
+		# The demo world is offered in developer mode only, saved or not (WorldList).
+		worlds = worlds.filter(func(w: Dictionary) -> bool: return w.seed != WorldStore.DEMO_SEED)
+	elif not worlds.any(func(w: Dictionary) -> bool: return w.seed == WorldStore.DEMO_SEED):
+		# There it may be a server too, built from its plan when it has no save.
 		worlds.append({"dir": "", "seed": WorldStore.DEMO_SEED, "settings": {}, "day": 1})
 	for i in worlds.size():
 		if worlds[i].seed == game.world_seed and worlds[i].settings == game.world_options:

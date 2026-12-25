@@ -18,6 +18,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
@@ -103,9 +104,82 @@ class FakeWarmGame:
 	var effects := {"shadows": true}
 
 
-class FakeSnowClock:
-	var snow := 0.0
-	var snowing := 0.0
+## The page's part of ShaderQueue (tools/web_programs.js): what is asked for while `on` is put off, `build` builds it.
+class FakePage:
+	var on := false
+	var idle := false
+	var unseen := false
+	var asked := 0
+	var built := 0
+	var failed := 0
+	var forced := 0
+	var skipped := 0
+	var began := 0.0
+	var ended := 0.0
+	var held := 0.0
+	var weight := 0.0
+	var done := 0.0
+
+	func begin() -> void:
+		idle = false
+
+	func left() -> int:
+		return asked - built
+
+	func ask(n: int) -> void:
+		asked += n if on else 0
+		weight = asked
+
+	func build(n: int) -> void:
+		built += n
+		done = built
+
+
+class FakeChunks:
+	var unseen := false
+	var near := 0
+
+	func near_left() -> int:
+		return near
+
+
+## A warm-up of 30 kinds under two mixes as ShaderQueue drives it; each frame of its own (step) asks for `brings` programs.
+class FakeAsker:
+	var page: FakePage
+	var copies := []
+	var drawn := []
+	var gone := false
+	var brings := 0
+	var started := []
+	var left := 0
+
+	func _init(p: FakePage) -> void:
+		page = p
+		copies.resize(30)
+
+	func ask() -> Array:
+		return [["day"], ["night"]]
+
+	func ask_for(mix: Array, from: int, count: int) -> void:
+		drawn.append([mix[0], from, count])
+		page.ask(5)
+
+	func leave() -> void:
+		gone = true
+
+	func start(software: bool, anew: bool, built: bool) -> void:
+		started.append([software, anew, built])
+		left = 2
+
+	func again() -> void:
+		started.append("again")
+		left = 2
+		brings = 0
+
+	func step() -> bool:
+		page.ask(brings)
+		left -= 1
+		return left == 0
 
 
 ## The client's clock as the warm-up reads it: the sun's time, and whether the server's first snapshot came.
@@ -133,11 +207,18 @@ class FakeNightGame:
 	var view := FakeStill.new()
 
 
-class FakeDriftGame:
-	var sky := FakeWarmSky.new()
-	var effects := {"shadows": true}
-	var clock := FakeSnowClock.new()
-	var drift_mesh := ArrayMesh.new()
+class FakeFaceChunks:
+	var haze: Material = null
+
+	func haze_material() -> Material:
+		return haze
+
+
+class FakeFaceGame:
+	var world_mat := ShaderMaterial.new()
+	var low_mat := ShaderMaterial.new()
+	var water_mat := ShaderMaterial.new()
+	var chunks := FakeFaceChunks.new()
 
 
 class FakeHazeGame:
@@ -168,15 +249,18 @@ func run() -> void:
 	_test_others_safe()
 	_test_names_hidden()
 	_test_global_textures()
+	_test_noise_texels()
 	_test_shadow_decoy()
 	_test_ever_light()
 	_test_night_mixes_later()
 	_test_warmup_frames()
 	_test_warmup_stages()
+	_test_shader_queue()
 	_test_shader_entries()
 	_test_shaders_anew()
 	_test_dark_sun()
-	_test_drift_warmup()
+	_test_drift_mesh()
+	_test_faces_as_drawn()
 	_test_moon_yields()
 	_test_plant_shadow_twins()
 	_test_moon_casters()
@@ -626,7 +710,43 @@ func _test_cave_layers() -> void:
 		"layers: the cut moved back thins the slices behind the player, not below the line")
 	PixelView.up = Vector2(-1.0, -1.0).normalized()
 	_check(at.call(1, 0, 0) == 0.5 and at.call(1, 0, 1) == 0.25, "layers: a diagonal view slices diagonally")
+	_test_ceiling_tapped()
 	PixelView.up = up
+
+
+## In the view in layers the dark slice over the wall at the back of a tunnel is the tunnel's ceiling to a finger, from
+## whichever side the camera looks: the rock over the first open cell toward the eye. Rock all the way, a hollow open to
+## the sky, a crown and one too high are none. (PixelView.up is put back by _test_cave_layers.)
+func _test_ceiling_tapped() -> void:
+	var w := WorldData.new(40, Vector2i(24, 24))
+	for z in 24:
+		for x in 24:
+			for y in 12:
+				w.set_cell(x, y, z, Mat.STONE)
+	# A tunnel along x at z 10, two high (its head's level 5), a wider hall three high at its end, a pit to the sky.
+	for x in range(4, 10):
+		w.set_cell(x, 4, 10, Mat.AIR)
+		w.set_cell(x, 5, 10, Mat.AIR)
+	for y in range(4, 7):
+		for z in range(8, 12):
+			w.set_cell(14, y, z, Mat.AIR)
+	for y in range(4, 12):
+		w.set_cell(19, y, 10, Mat.AIR)
+	PixelView.up = Vector2(0.0, -1.0)
+	_check(CaveLayers.ceiling_at(w, Vector3i(6, 5, 9), 3) == Vector3i(6, 6, 10), "the slice over the wall behind is the tunnel's ceiling")
+	_check(CaveLayers.ceiling_at(w, Vector3i(6, 5, 7), 3) == Vector3i(6, 6, 10) and CaveLayers.ceiling_at(w, Vector3i(6, 5, 6), 3) == null,
+		"so is the slice farther up, as far as the hand reaches")
+	_check(CaveLayers.ceiling_at(w, Vector3i(6, 5, 11), 3) == null and CaveLayers.ceiling_at(w, Vector3i(11, 5, 10), 3) == null,
+		"the wall before the player and the tunnel's end have none")
+	_check(CaveLayers.ceiling_at(w, Vector3i(14, 5, 7), 3) == Vector3i(14, 7, 8), "a hall's is as high as it goes")
+	_check(CaveLayers.ceiling_at(w, Vector3i(19, 5, 9), 3) == null and CaveLayers.ceiling_at(w, Vector3i(19, 5, 9), 9) == null,
+		"a pit under the sky has none")
+	w.set_cell(5, 6, 10, Mat.LEAVES)
+	_check(CaveLayers.ceiling_at(w, Vector3i(5, 5, 9), 3) == null, "a crown is no ceiling")
+	PixelView.up = Vector2(1.0, 0.0)
+	_check(CaveLayers.ceiling_at(w, Vector3i(10, 5, 10), 3) == Vector3i(9, 6, 10), "seen from the west the tunnel's east end has it")
+	PixelView.up = Vector2(-1.0, -1.0).normalized()
+	_check(CaveLayers.ceiling_at(w, Vector3i(6, 5, 9), 3) == Vector3i(7, 6, 10), "on a diagonal view it is a step along the diagonal")
 
 
 ## A world of other bundles after this one (the scene started again: static vars stay):
@@ -1054,6 +1174,23 @@ func _test_global_textures() -> void:
 		"and goes %d scenes later" % (PixelTextures.HOLD_SCENES + 1))
 
 
+## The shaders' noise holds the four values they blend between in one texel (noise_at in noise.gdshaderinc, worked out
+## here the same way), and gives what the scripts read of it, also over the picture's edges and far off either way.
+func _test_noise_texels() -> void:
+	var img := PixelTextures.build_cloud_noise().get_image()
+	var worst := 0.0
+	for i in 400:
+		var uv := Vector2(sin(i * 12.9898), cos(i * 78.233)) * (1.0 if i < 200 else 90.0)
+		if i < 8:
+			uv = Vector2(i & 1, (i >> 1) & 1) + Vector2(0.001, -0.001) * (i - 4)
+		var p := uv * 128.0 - Vector2(0.5, 0.5)
+		var v := img.get_pixel(int(floor(p.x)) & 127, int(floor(p.y)) & 127)
+		p -= p.floor()
+		worst = maxf(worst, absf(lerpf(lerpf(v.r, v.g, p.x), lerpf(v.b, v.a, p.x), p.y) - Grass.cloud_sample(uv)))
+	_check(img.get_size() == Vector2i(128, 128) and worst < 0.004,
+		"a texel of the noise holds its neighbours' values too: %.4f off at most" % worst)
+
+
 ## The sun's decoy on the GPU renderers (Sky._decoy): a shadowed directional light that casts
 ## and lights nothing, joined to the world before the sun so its empty shadow pass comes first;
 ## none in Compatibility.
@@ -1312,6 +1449,15 @@ func _test_warmup_frames() -> void:
 	_check(frames.call(ShaderWarmup.MOST_CODE) == [1, 6, 7, 8, 16, 18, 19, 20],
 		"a large shader alone, small ones together to the limit, at most MOST kinds: %s" % [frames.call(ShaderWarmup.MOST_CODE)])
 	_check(frames.call(0) == [1, 4, 5, 6, 7, 8, 16, 18, 19, 20], "after a slow frame one shader a frame: %s" % [frames.call(0)])
+	# With every program built before (ShaderQueue) by the time the frames take.
+	warm.copies.resize(40)
+	warm.batch = ShaderWarmup.FEW
+	var batches := []
+	for ms: int in [20, 20, 200, 20, 20, 20]:
+		warm.step_us = Time.get_ticks_usec() - ms * 1000
+		warm._time_frame()
+		batches.append(warm.batch)
+	_check(batches == [16, 32, 16, 32, 40, 40], "twice as many kinds after a quick frame, half after a long one: %s" % [batches])
 	warm.copies.clear()
 
 
@@ -1348,6 +1494,58 @@ func _test_warmup_stages() -> void:
 	_check(warm._stages(by_fire, ground) == [ShaderWarmup.WHOLE], "nor on Mobile, whose lights share one pass")
 	warm.fire.free()
 	ground.free()
+
+
+## In the browser the shaders are asked for as the making of the world begins and built beside it (ShaderQueue): a few kinds
+## a frame under every mix, then the loading waits for the last program; the warm-up asks for what the world brought.
+func _test_shader_queue() -> void:
+	var g := {"chunks": FakeChunks.new()}
+	var page := FakePage.new()
+	var asker := FakeAsker.new(page)
+	var queue = ShaderQueue.new(g, page, asker)
+	queue.step()
+	_check(asker.drawn.is_empty() and not page.on and queue.progress() == 0.0, "the first frame draws the windows' shaders, which are not put off")
+	queue.made_frame -= 1
+	for i in 6:
+		queue.step()
+		_check(page.on and not queue.done(), "what a frame asks for is put off")
+	_check(asker.drawn == [["day", 0, 12], ["day", 12, 12], ["day", 24, 12], ["night", 0, 12], ["night", 12, 12], ["night", 24, 12]],
+		"a few kinds a frame, every mix, the day's first: %s" % [asker.drawn])
+	page.build(15)
+	queue.step()
+	_check(not page.on and asker.gone and not queue.done() and is_equal_approx(queue.progress(), 0.5), "all asked for, half of them built")
+	page.unseen = true
+	queue.step()
+	page.build(15)
+	_check(g.chunks.unseen and not RenderingServer.render_loop_enabled and not queue.done(), "a frame nobody sees is not drawn, and nothing begins in it")
+	page.unseen = false
+	queue.step()
+	_check(queue.done() and queue.progress() == 1.0 and not g.chunks.unseen and RenderingServer.render_loop_enabled, "all built")
+	var warmup := FakeAsker.new(page)
+	warmup.brings = 3
+	queue.warm(warmup, false)
+	_check(page.on and warmup.started == [[false, true, true]], "then the warm-up draws every kind, under the night's mixes too")
+	_check(not queue.warmed() and not queue.warmed() and not page.on and queue.waits, "what the world brought by then is put off too")
+	_check(not queue.warmed() and warmup.started.size() == 1, "and waited for")
+	page.build(6)
+	_check(not queue.warmed() and warmup.started[-1] is String, "then it draws once more")
+	_check(not queue.warmed() and queue.warmed(), "and the loading is over")
+	queue.close()
+	_check(page.idle and not page.on and ShaderQueue.summary.begins_with("Shaders beside the world: 36 of 36 programs"), ShaderQueue.summary)
+	ShaderQueue.summary = ""
+	# A loading left on its way.
+	var other := FakePage.new()
+	asker = FakeAsker.new(other)
+	g.chunks.near = 5
+	queue = ShaderQueue.new(g, other, asker)
+	queue.made_frame -= 1
+	other.unseen = true
+	queue.step()
+	queue.close()
+	_check(asker.gone and other.idle and not other.on and RenderingServer.render_loop_enabled and not g.chunks.unseen,
+		"a loading left lets the view go and the menu be drawn")
+	_check(ShaderQueue.summary.contains("programs built, the loading was left after"), ShaderQueue.summary)
+	ShaderQueue.summary = ""
 
 
 ## A PC's engine finds a file of no programs for each of the game's 3D shaders, so it builds only those it draws with
@@ -1411,43 +1609,59 @@ func _test_shaders_anew() -> void:
 		f.close()
 
 
-## The snowdrifts are left out of the warm-up while no snow lies or falls (ShaderWarmup.drifts_held, 2-3 s of a phone
-## browser's start in summer), and wanted under every mix built without them once it does.
-func _test_drift_warmup() -> void:
-	var g := FakeDriftGame.new()
+## A chunk's snowdrifts drawn as one mesh (Drifts.mesh_of), so that they need no program but the ground's: every mound
+## where its transform puts it, with the marks the terrain shader knows it by.
+func _test_drift_mesh() -> void:
+	_check(Drifts.mesh_of(0, PackedFloat32Array()) == null, "a chunk with no drifts has no mesh for them")
+	var places := [Transform3D(Basis.from_scale(Vector3(2.0, 0.25, 1.0)), Vector3(5.0, 3.0, -4.0)),
+		Transform3D(Basis(Vector3.UP, 0.7).scaled_local(Vector3(1.0, 0.5, 3.0)), Vector3(-1.0, 2.5, 8.0))]
+	var buffer := PackedFloat32Array()
+	for at: Transform3D in [Transform3D.IDENTITY] + places:
+		for row in 3:
+			buffer.append_array([at.basis.x[row], at.basis.y[row], at.basis.z[row], at.origin[row]])
+	var mound: Array = Drifts.mesh_of(1, buffer.slice(0, 12)).surface_get_arrays(0)
+	var both: Array = Drifts.mesh_of(2, buffer.slice(12)).surface_get_arrays(0)
+	var n: int = mound[Mesh.ARRAY_VERTEX].size()
+	var there: bool = n > 0 and both[Mesh.ARRAY_VERTEX].size() == n * 2
+	var marked := there
+	for i in (n * 2 if there else 0):
+		there = there and both[Mesh.ARRAY_VERTEX][i].is_equal_approx(places[i / n] * mound[Mesh.ARRAY_VERTEX][i % n])
+		for kind: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+			marked = marked and both[kind][i] == mound[kind][i % n]
+	_check(there, "the mounds joined lie where their transforms put them (%d corners)" % both[Mesh.ARRAY_VERTEX].size())
+	_check(marked, "each keeps the marks of a mound")
+
+
+## What the warm-up builds ahead on a face is what the game then draws: the fog over the world's edge on the layer of the
+## unlit and with no shadow (on a lit one another program was built and its own stopped the walk to the edge), the
+## snowdrifts' material on the ground's layer. What is drawn with the particles' shader leaves its layer to
+## PixelView.unlit: put on the things' layer by hand, the bees, the wasps, the clams' bubbles and the marks had a program
+## of their own, built as the first of them showed (0.25 s on a phone, 2026-12-24).
+func _test_faces_as_drawn() -> void:
+	var land := FakeHazeGame.new()
+	var haze = EdgeHaze.new(land)
+	PixelView.unlit(haze.node)
+	var g := FakeFaceGame.new()
+	g.chunks.haze = haze.material
 	var warm = ShaderWarmup.new(g)
-	var root := Node3D.new()
-	var drifts := MultiMeshInstance3D.new()
-	drifts.multimesh = MultiMesh.new()
-	drifts.multimesh.mesh = g.drift_mesh
-	root.add_child(drifts)
-	var tufts := MultiMeshInstance3D.new()
-	tufts.multimesh = MultiMesh.new()
-	tufts.multimesh.mesh = BoxMesh.new()
-	root.add_child(tufts)
-	warm.drifts_held = not warm._snowy()
 	var kinds := {}
-	warm._collect(root, kinds)
-	_check(warm.drifts_held and kinds.size() == 1 and not warm._is_drift(kinds.values()[0].multimesh),
-		"no snow: the snowdrifts are left out of the warm-up, the other instances kept")
-	for copy: Node in kinds.values():
-		copy.free()
-	for m: Array in warm.wanted():
-		warm.done[m] = true
-	_check(not warm.pending() and warm._drift_mix().is_empty(), "no snow: every mix built is all there is to build")
-	g.clock.snowing = 0.3
-	_check(warm.pending(), "snow falling: the snowdrifts are wanted under the mixes built without them")
-	warm.drifts_held = false
-	kinds = {}
-	warm._collect(root, kinds)
-	_check(kinds.size() == 2 and warm._drift_mix() == warm.wanted()[0], "then collected, under the first mix first")
-	for copy: Node in kinds.values():
-		copy.free()
-	for m: Array in warm.wanted():
-		warm.drifts_done[m] = true
-	g.clock.snowing = 0.0
-	_check(not warm.pending(), "built under every mix, nothing is left")
-	root.free()
+	warm._add_faces(kinds)
+	var fog: Array = kinds.values().filter(func(f: MeshInstance3D) -> bool: return f.material_override == haze.material)
+	_check(fog.size() == 1 and fog[0].layers == haze.node.layers and fog[0].cast_shadow == haze.node.cast_shadow
+		and fog[0].layers == PixelView.LAYER_UNLIT, "the edge's fog is built ahead as it is drawn")
+	_check(kinds.values().any(func(f: MeshInstance3D) -> bool:
+		return f.material_override == g.low_mat and f.layers == PixelView.LAYER_GROUND), "and the snowdrifts' material")
+	for face: Node in kinds.values():
+		face.free()
+	haze.free_node()
+	land.world_root.free()
+	var by_hand := []
+	for dir: String in ["res://src/client/game", "res://src/client/view"]:
+		for file in DirAccess.get_files_at(dir):
+			var text := FileAccess.get_file_as_string(dir.path_join(file)) if file.ends_with(".gd") else ""
+			if "particle.gdshader" in text and "layers = PixelView.LAYER_THINGS" in text:
+				by_hand.append(file)
+	_check(by_hand.is_empty(), "nothing drawn with particle.gdshader is put on the things' layer: %s" % [by_hand])
 
 
 ## On Compatibility, under «высокое», the moon gives up its shadow while a light casts a real one (Sky.moon_yields,

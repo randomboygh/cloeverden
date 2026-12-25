@@ -36,6 +36,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 
 const CELL := WorldData.CELL
 ## Seconds behind the server's snapshots the figures are drawn.
@@ -415,7 +416,7 @@ func _place_labels() -> void:
 		_place_label(one, (game.view.screen_of(one.head) - t.origin) / t.get_scale(), now, passed)
 	# The player's own, over their head where a name would stand.
 	if not _own.is_empty() and _own.line.visible and game.player != null:
-		var head: Vector3 = game.player.position + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
+		var head: Vector3 = game.player.position + PixelView.up_drawn(Body.HEIGHT * CELL + NAME_OVER)
 		var at: Vector2 = (game.view.screen_of(head) - t.origin) / t.get_scale()
 		_place_line(_own, at.x, floorf(at.y), now)
 
@@ -615,6 +616,10 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	if one.hushed:
 		made = hidden.gesture(e[0], made)
 		one.until = 0.0
+	if made == Gestures.THINK.name:
+		# Their walk by itself looks for its way: a cloud over the name, nothing of the body's.
+		f.think(game.clock.daylight())
+		made = ""
 	if made != f.gesture and game.sound != null:
 		game.sound.gesture(made, at)
 	f.set_gesture(made)
@@ -653,11 +658,15 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	elif dir.length() < 0.1:
 		f.facing = SpriteSheet.direction_of(Vector2(e[3]))
 	f.animate(dir.limit_length(1.0), dir.length(), delta)
+	var head := PixelView.height_drawn(Body.HEIGHT * CELL + NAME_OVER)
+	# The name, a line higher over the time away.
+	var lines := 2 if one.time.visible else 1
+	f.name_top = head + PixelView.height_drawn(float(NAME_SIZE * lines) / PixelView.PIXELS_PER_UNIT) if one.known else 0.0
 	f.place_sprite()
 	_draw_contour(one, now)
 	if one.gone == INF:
 		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "")
-	one.head = at + Vector3(0.0, Body.HEIGHT * CELL + NAME_OVER, 0.0)
+	one.head = at + Vector3(0.0, head, 0.0)
 
 
 ## Keeps the blue line round the figure of `one` while nobody may hit them.

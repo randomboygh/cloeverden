@@ -13,10 +13,11 @@ extends RefCounted
 ## taking is an object of this script that does a few files a `step`, so the menu shows how
 ## far it is and the frame never stops long. Taking in: a world of here stays when it was saved
 ## later than the file's (else the file's takes its folder whole), and so does a map of a server's world; the mods' and
-## the settings' files of the zip take the place of those here, the settings last; the device's key by which
-## servers know the player (PlayerKey) comes only to a device that has none, so nobody turns into
-## another player by taking a file in, and the maps only with it (their names are that player's,
-## WorldStore.map_name); nothing else is written
+## the settings' files of the zip take the place of those here, the settings last. The player's character on servers (the
+## code and the device's key pair, PlayerCode) comes too: at once to a device whose player has been on no server yet; where
+## another one plays the player is asked who goes on (`asks`, FileCharacter, then `settle`), and the list of servers with
+## the player's name waits for the answer, for it is that character's. The maps come with a character new here (their names
+## are of its device, WorldStore.map_name); nothing else is written
 ## (the paths of KEPT, the mods' valid paths), and each file's size is read from the zip's
 ## own list before it is unpacked (ModZip.sizes_at). The caller then starts the game again
 ## from the menu (Main.restart), which reads them all anew.
@@ -34,22 +35,27 @@ const AndroidFiles := preload("res://src/client/ui/android_files.gd")
 const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+const PlayerKey := preload("res://src/client/net/player_key.gd")
+const ServerList := preload("res://src/client/net/server_list.gd")
 
 ## The folder of the worlds under user:// (WorldStore.root's name) and of the maps of the servers' worlds
 ## (MapKeeper.root's), a folder a world in each; and the file of a map that says when it was saved (MapKeeper.MARKS).
 const WORLDS := "saves"
 const MAPS := "maps"
 const MAP_SAVED := "map/marks.json"
-## The file of the device's key pair (PlayerKey.path's name), that of the editors' works (Works.PATH's) and that of the
-## biomes the player was in (KnownBiomes.path's).
+## The files of the device's key pair (PlayerKey.path's name), of the player's code (PlayerCode.path's), of the servers
+## joined (ServerList.path's), of the editors' works (Works.PATH's) and of the biomes the player was in (KnownBiomes.path's).
 const KEY := "player.key"
+const CODE := "player.code"
+const SERVERS := "servers.cfg"
 const WORKS := "works.json"
 const BIOMES := "biomes.json"
 ## What of user:// the zip holds: the worlds, the maps and the settings' files (Settings, ServerList,
-## the player's key, the server's config, BookMarks, Updates, NewsMarks), the works of the editors (Works) and the
-## biomes the player was in (KnownBiomes): these two are taken in beside those of here, none of which goes. A file the
+## who the player is to servers, the server's config, BookMarks, Updates, NewsMarks), the works of the editors (Works) and
+## the biomes the player was in (KnownBiomes): these two are taken in beside those of here, none of which goes. A file the
 ## game keeps for the player from now on goes here too; caches, logs and the journal stay out.
-const KEPT := [WORLDS, MAPS, "settings.cfg", "servers.cfg", KEY, "server.cfg", "book.cfg", "versions.cfg", "news.cfg", WORKS, BIOMES]
+const KEPT := [WORLDS, MAPS, "settings.cfg", SERVERS, KEY, CODE, "server.cfg", "book.cfg", "versions.cfg", "news.cfg", WORKS, BIOMES]
 ## The zip's own note, what it says it is, and the way its files are laid out.
 const MANIFEST := "saves.json"
 const KIND := "saves"
@@ -68,6 +74,8 @@ const OPEN_MS := 300000
 const PATH := "res://src/client/ui/saves_file.gd"
 ## Bytes of one file of the zip taken at most (by the zip's list), and of all of them.
 const FILE_MAX := 128 << 20
+## Bytes at most of a file that says who the player is (KEY, CODE, SERVERS).
+const WHO_MAX := 1 << 20
 const ALL_MAX := 2048 << 20
 ## Folders a world's file may lie in at most under its world's folder, and letters in a name.
 const DEPTH := 4
@@ -101,6 +109,13 @@ var _zip := ""
 ## Where the files of user:// are taken to, and the folders' names of the worlds taken in.
 var _root := ""
 var _came: Array = []
+## The player's character in the file (PlayerCode.of_file), what it is to this device (PlayerCode.meets), what the player is
+## called there and here, and the list of servers that waits for the answer who goes on.
+var _character := {}
+var _meets := ""
+var _there := ""
+var _here := ""
+var _servers := PackedByteArray()
 
 
 ## Whether the saves can be put into a file and taken from one here: in the browser, on an
@@ -197,9 +212,7 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 		out.error = "[not_a_file_of_saves]"
 		return false
 	var sizes := ModZip.sizes_at(zip)
-	var key := root.path_join(KEY)
-	var same_player := not FileAccess.file_exists(key) \
-		or "user/" + KEY in names and _reader.read_file("user/" + KEY) == FileAccess.get_file_as_bytes(key)
+	var maps := _meet(sizes)
 	var worlds := {}
 	var summaries := []
 	var settings := []
@@ -213,10 +226,10 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 				or (name.begins_with("content/") and size > ModFiles.FILE_MAX):
 			out.skipped += 1
 			continue
-		if name == "user/" + KEY and FileAccess.file_exists(path):
+		if name in ["user/" + KEY, "user/" + CODE] or name == "user/" + SERVERS and asks():
 			continue
 		var parts := name.split("/")
-		if parts[0] == "user" and parts[1] == MAPS and not same_player:
+		if parts[0] == "user" and parts[1] == MAPS and not maps:
 			continue
 		if parts[0] == "user" and parts[1] in [WORLDS, MAPS] and parts.size() > 3:
 			var w := parts[1] + "/" + parts[2]
@@ -244,6 +257,43 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	_todo.append_array(summaries)
 	_todo.append_array(settings)
 	return true
+
+
+## Reads who the player is in the zip, whose files have `sizes`; whether the maps of the servers' worlds are to come: a map goes
+## by the key pair of the device it was drawn on, which comes with a character new here.
+func _meet(sizes: Dictionary) -> bool:
+	var texts := {}
+	for file: String in [KEY, CODE, SERVERS]:
+		var size: int = sizes.get("user/" + file, -1)
+		texts[file] = _reader.read_file("user/" + file) if size > 0 and size <= WHO_MAX else PackedByteArray()
+	_character = PlayerCode.of_file(texts[KEY].get_string_from_utf8(), texts[CODE].get_string_from_utf8())
+	_meets = PlayerCode.meets(_character)
+	if _meets == PlayerCode.OTHER and ServerList.recent().is_empty():
+		_meets = PlayerCode.FIRST
+	_here = ServerList.player_name()
+	_there = ServerList.name_in(texts[SERVERS].get_string_from_utf8())
+	if asks():
+		_servers = texts[SERVERS]
+	var pair := PlayerKey.known()
+	return _meets in [PlayerCode.FIRST, PlayerCode.OTHER] or not _character.is_empty() and pair != null and _character.key == pair.save_to_string()
+
+
+## Whether the file brought another character than the one who plays here: the player says who goes on (settle).
+func asks() -> bool:
+	return _meets == PlayerCode.OTHER
+
+
+## What the player is called in the file and here.
+func called() -> PackedStringArray:
+	return PackedStringArray([_there, _here])
+
+
+## The character of the file goes on here (`from_file`), the servers it was on with it, or the one of here does; the other one
+## is set aside (PlayerCode).
+func settle(from_file: bool) -> void:
+	if from_file and not _servers.is_empty():
+		_write(_root.path_join(SERVERS), _servers)
+	PlayerCode.bring(_character, from_file, _there, _here)
 
 
 ## Where file `name` of a zip of saves goes: a path under `root` (user://) for one of KEPT, under
@@ -355,6 +405,8 @@ func _finish() -> void:
 			var path := _root.path_join(BIOMES)
 			_write(path, KnownBiomes.joined(path, _root.path_join(WORLDS), PackedByteArray(), _came))
 		KnownBiomes.forget()
+		if not asks():
+			settle(true)
 		_reader.close()
 		_reader = null
 		if out.mods > 0:

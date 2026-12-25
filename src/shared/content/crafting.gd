@@ -67,7 +67,7 @@ static func refresh() -> void:
 
 ## What is laid into a store set down for the store to work on by itself (decision 230, backlog
 ## 2с item 2: «положить в станок»), [store item, item] pairs in the order loaded: what
-## ferments (`ferments_to`) into a store that brews (a fermenting barrel); the bait of a fish
+## ferments (`ferments_to`) into a store it does so in (Items.ferments_at: a fermenting barrel, a cheese press); the bait of a fish
 ## trap (`fish_bait`) and of a crayfish trap (`night_bait`); a hive's colony (`hive_bees`, a
 ## colony carried to another hive); the bait of the animals a trap catches (`trap`: their
 ## `trap_bait`, else their `tame_food`; a snare, `trap_picky`, only those whose `trap_in`
@@ -84,7 +84,7 @@ static func put_ins() -> Array:
 			continue
 		var takes: Array = []
 		if s.get("brews", false):
-			takes.append_array(fermenting)
+			takes.append_array(fermenting.filter(func(id: String) -> bool: return Items.ferments_at(store, id) > 0.0))
 		takes.append(s.get("fish_bait", ""))
 		takes.append_array(s.get("night_bait", []))
 		takes.append(s.get("hive_bees", ""))
@@ -120,7 +120,7 @@ static func _put_recipe(store: String, id: String) -> Dictionary:
 	# What it turns into in a store that brews is what it is called and shown as (the user's
 	# pick, 2026-12-21: «Сидр», not «Яблочный сок → Бочка»); else a line «<thing> → <store>»,
 	# put into words where it is shown (Lang.t).
-	var into: String = item.get("ferments_to", "") if Items.get_item(store).get("brews", false) else ""
+	var into: String = item.get("ferments_to", "") if Items.ferments_at(store, id) > 0.0 else ""
 	return {"id": rid, "title": Items.title(into) if into != "" else Lang.line("[put_s_into_s]", [Items.title(id), Items.title(store)]),
 		"shows": into if into != "" else id, "makes": id, "count": 1, "also": [], "needs": {id: 1},
 		"any": {}, "boils_off": 0.0, "at": store, "tools": [], "wear": 0, "process": "craft", "seasons": [],
@@ -157,7 +157,9 @@ static func is_made_at(r: Dictionary, id: String) -> bool:
 ## The recipes made at station item `id` (is_made_at), in the order of the data files, without PUTS. Not to be changed.
 static func made_at(id: String) -> Array:
 	if not _made_at.has(id):
-		_made_at[id] = RECIPES.filter(func(r: Dictionary) -> bool: return is_made_at(r, id))
+		# The stations it serves looked up once, not for each of 500 recipes.
+		var of: Array = [id] + Items.get_item(id).get("serves", [])
+		_made_at[id] = RECIPES.filter(func(r: Dictionary) -> bool: return r.get("at", "") in of)
 	return _made_at[id]
 
 
@@ -171,10 +173,10 @@ static func using_at(id: String, item: String) -> Array:
 			for g: String in r.get("any", {}):
 				of.append_array(Items.in_group(g))
 			for k: String in of:
-				if not by.has(k):
-					by[k] = []
-				if not by[k].has(r):
-					by[k].append(r)
+				# Once each, though an item stands in `needs` and in a group of `any` too: they come recipe by recipe.
+				var those: Array = by.get_or_add(k, [])
+				if those.is_empty() or not is_same(those[-1], r):
+					those.append(r)
 		_using_at[id] = by
 	return _using_at[id].get(item, [])
 

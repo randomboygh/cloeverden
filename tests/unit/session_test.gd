@@ -33,6 +33,7 @@ func run() -> void:
 	_test_trades()
 	_test_duels()
 	_test_waiting()
+	_test_yard_ways()
 	_test_load()
 	_test_close()
 
@@ -571,6 +572,28 @@ func _test_waiting() -> void:
 		run._process(0.05)
 	_check(absf(s.clock.ran - at[1] - 3.0) < 0.06, "and goes on without the time it waited: %.2f s" % (s.clock.ran - at[1]))
 	run.free()
+
+
+class Way extends RefCounted:
+	var looked := 0
+
+	func look(cells: int) -> void:
+		looked += cells
+
+
+## A way in a yard (a wolf's in, a sheep's home) is looked for with every tick of the animals, not with the yard's own
+## steps, two a second: a beast of the night would not find its way in before it goes home.
+func _test_yard_ways() -> void:
+	var gen := WorldGen.new(42, 40)
+	var s := Session.new(gen.world, gen, Clock.new(), Rules.new(), Placed.new())
+	s.start_wildlife(5)
+	var way := Way.new()
+	s.yard._out[0] = {"beast": {"raid_way": way}}
+	for i in 10:
+		s.step_wildlife(0.05)
+	_check(way.looked == 10 * s.yard.WAY_LOOKS, "a yard's ways are looked for every tick (%d cells in 10)" % way.looked)
+	s.yard._out.clear()
+	s.close()
 
 
 ## The server's tick under a load (audit TEST-109): 8 players apart, 1,000 things set down

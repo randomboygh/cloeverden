@@ -7,6 +7,7 @@ extends RefCounted
 const Lang := preload("res://src/shared/content/lang.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
@@ -147,7 +148,7 @@ const KEPT := Seal.KEPT
 const WHY_NOTES := {Protocol.WHY_VERSION: "[another_version_of_the_game]", Protocol.WHY_PASSWORD: "[wrong_password]",
 	Protocol.WHY_FULL: "[server_is_full]", Protocol.WHY_NAME: "[a_name_is_required]",
 	Protocol.WHY_BANNED: "[on_the_ban_list]", Protocol.WHY_LIST: "[not_on_the_list_of]",
-	Protocol.WHY_TAKEN: "[the_name_is_taken]"}
+	Protocol.WHY_TAKEN: "[the_name_is_taken]", Protocol.WHY_CHANGED: "[by_a_code_given_up]"}
 ## What may give a command (command): a host (`op`), an owner (the player who made the
 ## server in the game) and the terminal or the host's window, each able to do all the
 ## one before can; and the commands each needs (COMMANDS, the one place they are named).
@@ -168,6 +169,8 @@ const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "motd": ROLE_HOST, "kick"
 const TEST_ROLES := {"world": ROLE_OWNER, "new": ROLE_OWNER, "mod": ROLE_OWNER, "stop": ROLE_OWNER}
 ## The lists of `access` that go by a player's key (key → name); `listed_keys` is name → key.
 const BY_KEY := ["banned_keys", "hosts", "owners", "authors", "cheaters"]
+## Codes given up that are remembered (`access.retired`), the last ones: whoever still holds one is told so.
+const RETIRED := 1000
 ## Lines the security log keeps (security), and seconds between two lines of one kind
 ## about one player (the others are counted into the next).
 const SECURITY_KEPT := 500
@@ -200,13 +203,15 @@ class Peer extends RefCounted:
 	var ws: WebSocketPeer
 	var since: float
 	var address := ""
-	## Its seal, null before the hello; who the hello says it is (Account.key, true once a sealed
-	## message came) and the name said there.
+	## Its seal, null before the hello; the device the hello says it is (Seal.name_of its key, true once a
+	## sealed message came) and the name said there; who the player is (Account.key), once ENTER showed that
+	## they hold the code of their character.
 	var seal: Seal
-	var key := ""
+	var device := ""
 	var name := "?"
-	## The old keys it showed were looked through (_come_over).
-	var old_seen := false
+	var key := ""
+	## What the server knew the player by before was looked through (_come_over).
+	var looked := false
 	var account: Account
 	## A close asked for (see close_after), in this many polls.
 	var close_code := 0
@@ -257,8 +262,8 @@ class Peer extends RefCounted:
 
 
 ## A player known to the server: their key, their character (the link) and the
-## connection they are on, if any. The key is no secret: KEPT and the hash of their device's
-## public key (Seal.name_of), the same on every server; a bot's is BOT_KEY and its number.
+## connection they are on, if any. The key is no secret: KEPT and the hash of the public half of
+## their character's code (CharacterCode.name_of), the same on every server; a bot's is BOT_KEY and its number.
 class Account extends RefCounted:
 	var id := 0
 	var name := ""
@@ -322,8 +327,9 @@ var lines: Array[String] = []
 ## The authors (keys → names, `author` of the owner) may put their own mods on the server
 ## from the content editor (may_author), with no command of a host. The cheaters (keys →
 ## names, `cheats add` of the owner) may cheat while Config.cheats is "listed" (may_cheat).
+## The retired are the codes given up for others (ServerStore.player_name of their keys).
 var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "listed": [], "hosts": {},
-	"owners": {}, "listed_keys": {}, "authors": {}, "cheaters": {}}
+	"owners": {}, "listed_keys": {}, "authors": {}, "cheaters": {}, "retired": []}
 ## What looked wrong, newest last ({"at", "id", "name", "what", "detail", "level"}), and
 ## when each kind about each player was last written (SECURITY_EVERY) with how many since.
 var security_log: Array = []
@@ -366,9 +372,9 @@ func _init(s, cfg: Config, info: Dictionary) -> void:
 	content = ContentHost.new(Content.ROOT, info.get("mods", []))
 	_motd_sent = cfg.motd
 
-## What the game of the player of `key` (Account.key) keeps their map of this world under (WorldStore.map_name).
-func map_name(key: String) -> String:
-	return WorldStore.map_name(store.world_id() if store != null else _run_id, key.trim_prefix(KEPT))
+## What the game on `device` (Peer.device) keeps its player's map of this world under (WorldStore.map_name).
+func map_name(device: String) -> String:
+	return WorldStore.map_name(store.world_id() if store != null else _run_id, device)
 
 ## The players in the world: their accounts, by id.
 func players() -> Array:

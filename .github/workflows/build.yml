@@ -69,7 +69,7 @@ jobs:
           # The smoke test: the client, its shaders, scenes and pictures, the web save store,
           # the export, the smoke test and CI itself. Rules, data and tests are covered by the
           # headless tests.
-          web='^(src/client/|src/shared/world/world_store\.gd|shaders/|scenes/|assets/|content/[^/]+/(sprites|models|icons|textures)/|project\.godot|export_presets\.cfg|icon\.png|tests/browser_smoke\.mjs|tools/web_patch\.py|tools/web_cache\.py|\.github/)'
+          web='^(src/client/|src/shared/world/world_store\.gd|shaders/|scenes/|assets/|content/[^/]+/(sprites|models|icons|textures)/|project\.godot|export_presets\.cfg|icon\.png|tests/browser_smoke\.mjs|tools/web_patch\.py|tools/web_programs\.js|tools/web_cache\.py|tools/android_patch\.py|\.github/)'
           # The way to every recipe: only when the PR touches the content or crafting — the
           # mods' data and bundle lists, the content registries, the hands' actions, stations,
           # the craft queue, the bag, felling, fishing, craft quality — the test itself or CI.
@@ -77,7 +77,7 @@ jobs:
           # (main runs everything and is never cancelled, so the first red run names the merge).
           # The Windows, Linux and Android packages: nothing on a PR uses them, so only when it
           # touches how they are made (audit TEST-12); main always builds them for the release.
-          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/content_cache\.gd|tools/script_order\.gd|tools/shader_names\.gd|src/client/view/shader_entries\.gd|\.github/)'
+          packages_re='^(export_presets\.cfg|project\.godot|icon\.png|assets/pc/|tools/build_info\.py|tools/android_patch\.py|tools/content_cache\.gd|tools/script_order\.gd|tools/shader_names\.gd|src/client/view/shader_entries\.gd|\.github/)'
           recipes='^(content/[^/]+/([^/]+/)?(data/|(bundle|mod)\.yaml$)|src/shared/content/|src/shared/game/(actions_[a-z_]+|world_actions|workshop|placed(_[a-z_]+)?|craft_queue|inventory|felling|fishing|quality|storms|vitals|character_needs)\.gd$|tests/progress_test\.gd$|tests/run_all\.sh$|\.github/)'
           if [ -z "$PR" ] || [ "$FULL" = true ]; then
             smoke=true
@@ -109,7 +109,8 @@ jobs:
 
   # Seconds, no Godot: the project's rules for scripts, text files, the Python, shell and
   # browser test scripts, the workflows (tools/lint.py); the docs name only files that
-  # exist and the code index is fresh (tools/doc_index.py).
+  # exist and the code index is fresh (tools/doc_index.py). Then the page's script that builds
+  # the shaders beside the world, with a stand-in for WebGL.
   lint:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -123,6 +124,8 @@ jobs:
         run: python3 tools/lang_check.py --strict en,ru
       - name: The server's start script
         run: sh tests/run_server_script_test.sh
+      - name: The page's shader programs
+        run: node tests/web_programs_test.mjs
 
   # A minute: every script compiles (tools/parse_check.gd), the mods' data with every
   # bundle by itself (tools/validate.gd), the content reports in docs/generated and the
@@ -455,6 +458,9 @@ jobs:
       - name: The mods' YAML parsed for the game's start (tools/content_cache.gd)
         run: ~/godot/godot --headless --path . --script res://tools/content_cache.gd
 
+      - name: The engine's shaders in the APK's template (tools/android_patch.py)
+        run: python3 tools/android_patch.py ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_release.apk
+
       - name: Export the APK
         id: apk
         env:
@@ -505,6 +511,7 @@ jobs:
           ~/godot/godot --headless --path . --export-release "Android" "build/android/$file-android.apk"
           rm -rf build/key
           test -s "build/android/$file-android.apk"
+          python3 tools/android_patch.py --check "build/android/$file-android.apk"
           ls -la build/android
           "$signer" verify --print-certs "build/android/$file-android.apk" | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -672,6 +679,8 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      # To start the nightly run.
+      actions: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -695,3 +704,16 @@ jobs:
       - id: deployment
         if: steps.head.outputs.newest == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # Half an hour of the game (nightly.yml), once a day: the first build of main to come here after 03:43 in Moscow
+      # starts it. GitHub's own schedules come hours late or not at all (docs/testing/CI_PIPELINE.md, «The nightly run»).
+      - name: Start the nightly run, unless it has been started
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NIGHTLY: repos/${{ github.repository }}/actions/workflows/nightly.yml
+        run: |
+          due=$(date -u +%F)T00:43:00Z
+          if [[ $(date -u +%FT%TZ) < $due ]]; then exit 0; fi
+          started=$(gh api -X GET "$NIGHTLY/runs" -f branch=main -f created=">=$due" --jq .total_count)
+          if [ "$started" = 0 ]; then gh api -X POST "$NIGHTLY/dispatches" -f ref=main; fi

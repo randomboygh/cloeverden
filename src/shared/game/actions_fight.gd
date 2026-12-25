@@ -159,9 +159,8 @@ func _wound(who, a, power: int, lands := 0.0) -> void:
 		var cell := _cell_at(down if aloft else where)
 		var q := _got(who, "hunt")
 		if int(spec.get("death", 0)) > 0:
-			var body := {"n": 1, "q": q, "body": a.kind}
-			if a.tint != 0:
-				body.tint = a.tint
+			var body: Dictionary = wildlife.body_data(a)
+			body.q = q
 			# The eaters find it there (Wildlife.bodies).
 			wildlife.note_body(WorldData.chunk_key(cell.x, cell.z),
 					world.add_drop(spec.carcass, down if aloft else where, way.angle(), body))

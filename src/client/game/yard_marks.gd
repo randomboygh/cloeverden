@@ -1,8 +1,8 @@
 extends RefCounted
 ## Marks over the player's own animals of the yard (and their team's) seen near, the user's pick 2026-12-22
 ## (decision 251, 8А): a small bubble with what one wants (RemoteWildlife.Animal.wants: a grain, a drop, a roof
-## over its head at night), an egg for a while after it laid one, a heart after it was stroked, a note after it was
-## called and comes. Drawn all at once
+## over its head at night), an egg for a while after it laid one, a curl of wool as its fleece is whole again, a pail of
+## milk as its udder is full, a heart after it was stroked, a note after it was called and comes. Drawn all at once
 ## (PixelMarks); the animals near are looked over every LOOK seconds, their marks go with them each frame.
 ## Owned by Props.
 
@@ -18,22 +18,25 @@ const REACH := 10.0 * WorldData.CELL
 const MOST := 32
 ## Seconds between looks over the animals.
 const LOOK := 0.3
-## Seconds a heart shows after a stroke, an egg after one was laid and a note after a call.
+## Seconds a heart shows after a stroke, an egg after one was laid, wool (milk) after it has grown and a note after a call.
 const HEART_TIME := 3.0
 const EGG_TIME := 8.0
+const WOOL_TIME := 8.0
 const NOTE_TIME := 2.5
 ## How far from the player (world units) an animal that answers a call is marked: as far as the screen shows.
 const CALL_REACH := 26.0 * WorldData.CELL
 ## What an animal gives fell from this many tenths grown to no more than that many: it laid (Yard.shown).
 const RIPE := 7
 const BARE := 2
+## As many tenths grown is a whole fleece, a full udder.
+const WHOLE := 10
 ## Pixels between the top of the body and the bubble's tail.
 const OVER := 1
 ## How bright the marks are in the dead of night (1 by day): paper white, they would glare in the dark.
 const NIGHT_GLOW := 0.86
 
-## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "heart", "note").
-const KINDS := ["food", "water", "roof", "egg", "heart", "note"]
+## The frames, by what they say (RemoteWildlife.Animal.wants, "egg", "wool", "milk", "heart", "note").
+const KINDS := ["food", "water", "roof", "egg", "wool", "milk", "heart", "note"]
 ## What stands in the bubble, 5×5 (the look the user approved 2026-12-22).
 const SIGNS := {
 	"food": [
@@ -64,6 +67,20 @@ const SIGNS := {
 		".EEF.",
 		"..F..",
 	],
+	"wool": [
+		".cCC.",
+		"CcCcC",
+		"cCcCD",
+		"CcCDD",
+		".CDD.",
+	],
+	"milk": [
+		".PPP.",
+		"PmmmP",
+		"pPPPp",
+		"pPpPp",
+		".pPp.",
+	],
 	"heart": [
 		".r.r.",
 		"rRrrr",
@@ -82,7 +99,8 @@ const SIGNS := {
 const INKS := {
 	"K": Color("#2a1c14"), "W": Color("#fbf3dc"), "g": Color("#e0a030"), "G": Color("#a86a1c"), "b": Color("#3f86c8"),
 	"B": Color("#8cc4ee"), "r": Color("#d63a3a"), "R": Color("#f58a7a"), "E": Color("#e9b98a"), "F": Color("#c98f60"),
-	"n": Color("#5b4a9e"), "N": Color("#8f7fd0"),
+	"n": Color("#5b4a9e"), "N": Color("#8f7fd0"), "c": Color("#e6d9b8"), "C": Color("#b39c74"), "D": Color("#7d6a4c"),
+	"m": Color("#ffffff"), "p": Color("#b07a48"), "P": Color("#7c5030"),
 }
 
 var game
@@ -102,7 +120,7 @@ func _init(g) -> void:
 	game = g
 
 
-## The animals of `wildlife` (RemoteWildlife) are watched for an egg laid, a stroke and a call.
+## The animals of `wildlife` (RemoteWildlife) are watched for an egg laid, a fleece grown, milk come in, a stroke and a call.
 func watch(wildlife) -> void:
 	for a in wildlife.animals:
 		_was[a.id] = [a.gives, a.stroked, a.waits]
@@ -110,7 +128,7 @@ func watch(wildlife) -> void:
 	wildlife.gone.connect(_on_gone)
 
 
-## How animal `a` is kept was told anew: stroked just now, called, or its egg is laid.
+## How animal `a` is kept was told anew: stroked just now, called, its egg is laid or its wool (its milk) has grown.
 func _on_tended(a) -> void:
 	var was: Array = _was.get(a.id, [])
 	_was[a.id] = [a.gives, a.stroked, a.waits]
@@ -124,6 +142,13 @@ func _on_tended(a) -> void:
 		_look_at = 0.0
 	elif was[0] >= RIPE and a.gives >= 0 and a.gives <= BARE and AiRules.SPECIES[a.kind].lays != "":
 		_shown[a.id] = ["egg", _time + EGG_TIME]
+		_look_at = 0.0
+	elif was[0] >= 0 and was[0] < WHOLE and a.gives >= WHOLE and AiRules.grown(AiRules.SPECIES[a.kind]) != "":
+		_shown[a.id] = ["wool" if AiRules.SPECIES[a.kind].wool != "" else "milk", _time + WOOL_TIME]
+		_look_at = 0.0
+	elif a.gives < WHOLE and _shown.get(a.id, [""])[0] in ["wool", "milk"]:
+		# Shorn or milked while the sign was over it.
+		_shown.erase(a.id)
 		_look_at = 0.0
 
 
@@ -150,9 +175,9 @@ func update(delta: float) -> void:
 		var a = m[0]
 		if a.gone:
 			continue
-		var up: float = a.lift + game.creatures.looks[a.kind].body.y + (OVER + _shape.get_height() * 0.5) * PX
-		up += PixelMarks.bob(_time, fposmod(a.id * 0.37, 1.0))
-		list.append([PixelView.snap(a.pos + Vector3(0.0, up, 0.0)), m[1], glow])
+		var high: float = game.creatures.looks[a.kind].body.y + (OVER + _shape.get_height() * 0.5) * PX
+		high += PixelMarks.bob(_time, fposmod(a.id * 0.37, 1.0))
+		list.append([PixelView.snap(a.pos + Vector3(0.0, a.lift, 0.0)), m[1], glow, high])
 	_drawn.draw(list)
 
 

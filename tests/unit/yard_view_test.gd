@@ -11,6 +11,7 @@ const Creatures := preload("res://src/client/game/creatures.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 const HEN := "animals:hen"
+const EWE := "animals:sheep"
 const EGG := "animals:egg"
 const GRAIN := "plants:grain"
 
@@ -49,6 +50,8 @@ class _Game:
 func run() -> void:
 	_test_card_words()
 	_test_card_bars()
+	_test_card_of_sheep()
+	_test_wool_looks()
 	_test_card_asks()
 	_test_card_whistle()
 	_test_marks()
@@ -119,6 +122,70 @@ func _test_card_bars() -> void:
 	_check(AnimalCard.bars(a).is_empty(), "one that needs no keeping has no bars")
 	for b: Array in AnimalCard.bars(_hen(3)):
 		_check(b[0] is Texture2D, "a bar has its picture: %s" % b[1])
+
+
+## A sheep's card: her wool and the lamb she carries, her picture with the fleece she has now; it is not taken in the bag.
+func _test_card_of_sheep() -> void:
+	var a := _hen(1)
+	a.kind = EWE
+	a.tint = 2
+	a.gives = 6
+	a.wool = AiRules.wool_look(AiRules.SPECIES[EWE], 0.6)
+	var words := func() -> Array: return AnimalCard.bars(a).map(func(b: Array) -> Array: return [b[1], b[2]])
+	var wool := Items.title(AiRules.SPECIES[EWE].wool)
+	_check(words.call() == [["[satiety]", 8], ["[water]", 9], [wool, 6]], "a ewe's bars: %s" % [words.call()])
+	a.broods = 2
+	_check(words.call() == [["[satiety]", 8], ["[water]", 9], [wool, 6], ["[carries_young]", 2]], "with a lamb on the way: %s" % [words.call()])
+	for b: Array in AnimalCard.bars(a):
+		_check(b[0] is Texture2D, "a ewe's bar has its picture: %s" % b[1])
+	_check(not a.on_eggs(), "she sits on no eggs")
+	var cow := _hen(2)
+	cow.kind = "animals:cow"
+	cow.gives = 10
+	var hers := AnimalCard.bars(cow)
+	_check(hers.size() == 3 and hers[2][0] is Texture2D and hers[2][1] == Items.title("animals:milk") and hers[2][2] == 10, "a cow's card tells how full her udder is: %s" % [hers])
+	var half = AnimalCard.picture_of(a)
+	a.wool = 0
+	var full = AnimalCard.picture_of(a)
+	_check(half is Texture2D and full is Texture2D and half.get_size() != full.get_size(), "her picture shows how much wool she has")
+	var game := _Game.new()
+	game.land.copy = game.land
+	var card := AnimalCard.new(game)
+	_check(card.asks(a).map(func(q: Array) -> String: return q[0]) == ["stroke", "follow"], "she goes into no bag: %s" % [card.asks(a)])
+	card.free()
+	game.land.copy = null
+
+
+## Told how far its wool has grown, a sheep's picture changes with it; a wild one's fleece is whole.
+func _test_wool_looks() -> void:
+	var life := RemoteWildlife.new()
+	var a := _hen(4)
+	a.kind = EWE
+	life.animals.append(a)
+	life._by_id[4] = a
+	var seen := []
+	for grown: int in [0, 3, 6, 10]:
+		a.fresh = false
+		life.take_tame([4, 1, "", true, [8, 9, "", false, grown, -1, -1]])
+		seen.append([a.wool, a.fresh])
+	_check(seen == [[2, true], [2, false], [1, true], [0, true]], "shorn, half grown, whole; drawn anew as it changes: %s" % [seen])
+	var spec: Dictionary = AiRules.SPECIES[EWE]
+	var k := Creatures.Kind.new()
+	k.frames = spec.frames
+	k.views = spec.views
+	k.breeds = spec.breeds.size()
+	k.wools = spec.wool_looks
+	var rows := {}
+	for wool in k.wools:
+		for tint in k.breeds:
+			for view in k.views:
+				var uv := k._uv(3, k.shown(wool, view, 3) / k.frames, tint)
+				rows[roundi(uv.y / uv.w)] = [wool, tint, view]
+				_check(is_equal_approx(uv.x, 3.0 / k.frames), "the frame's column")
+	var last := k.wools * k.breeds * k.views - 1
+	_check(rows.size() == last + 1 and rows[0] == [0, 0, 0] and rows[k.views] == [0, 1, 0] and rows[k.breeds * k.views] == [1, 0, 0]
+		and rows[last] == [k.wools - 1, k.breeds - 1, k.views - 1], "each fleece of each breed from each side has its row")
+	_check(Creatures.CreaturePictures.rows_of(spec) == last + 1, "as many as the picture has")
 
 
 ## What may be asked of it: one's own all, another's a stroke where they let their animals be looked after.
@@ -252,6 +319,39 @@ func _test_marks_told() -> void:
 	chick.gives = 0
 	life.tended.emit(chick)
 	_check(marks.says(chick) == "", "a chick grown is no egg laid")
+	var ewe := _hen(3)
+	ewe.kind = EWE
+	life.animals.append(ewe)
+	life.tended.emit(ewe)
+	ewe.gives = 10
+	life.tended.emit(ewe)
+	_check(marks.says(ewe) == "wool", "a fleece grown whole shows")
+	marks._time += YardMarks.WOOL_TIME + 0.1
+	life.tended.emit(ewe)
+	_check(marks.says(ewe) == "", "once")
+	ewe.gives = 0
+	life.tended.emit(ewe)
+	_check(marks.says(ewe) == "", "shorn she laid no egg")
+	ewe.gives = 9
+	life.tended.emit(ewe)
+	ewe.gives = 10
+	life.tended.emit(ewe)
+	ewe.gives = 0
+	life.tended.emit(ewe)
+	_check(marks.says(ewe) == "", "shorn at once, the sign goes at once")
+	# A cow's pail stands over her till she is milked: her milk comes again every day.
+	var cow := _hen(4)
+	cow.kind = "animals:cow"
+	cow.gives = 9
+	life.animals.append(cow)
+	life.tended.emit(cow)
+	_check(marks.says(cow) == "", "an udder not full is not told of")
+	cow.gives = 10
+	life.tended.emit(cow)
+	_check(marks.says(cow) == "milk", "a full one is")
+	cow.gives = 0
+	life.tended.emit(cow)
+	_check(marks.says(cow) == "", "milked, the pail goes, and it is no egg")
 	a.waits = false
 	life.tended.emit(a)
 	_check(marks.says(a) == "note", "called, it answers with a note")
@@ -272,6 +372,7 @@ func _test_marks_told() -> void:
 ## A store of item `item` as a thing set down, with `holds` ([item, count] each) in it.
 func _store(item: String, holds: Array) -> Dictionary:
 	var inv := Inventory.new()
+	inv.brews = item if Items.get_item(item).brews else ""
 	for h: Array in holds:
 		inv.add(h[0], h[1])
 	return {"item": item, "cell": Vector3i.ZERO, "items": inv}
@@ -291,6 +392,13 @@ func _test_held_looks() -> void:
 	_check(Props._held_look(_store(feeder, [["resources:flint", 5], ["plants:sunflower_seeds", 3], [GRAIN, 30]]))
 		== [1, "plants:sunflower_seeds"], "the first food in it is the one seen")
 	_check(Props._held_look(_store("tools:chest", [[EGG, 5]])) == [], "an ordinary chest is shut")
+	var press := "animals:cheese_press"
+	var held := []
+	for holds: Array in [[], ["animals:young_cheese"], ["animals:cheese"], ["animals:aged_cheese", "animals:young_cheese"], ["plants:kvass_wort", EGG]]:
+		held.append(Props._held_look(_store(press, holds.map(func(id: String) -> Array: return [id, 1]))))
+	_check(held == [[], [1, ""], [2, ""], [2, ""], []], "a press empty, with a young cheese, with a ripe one, with what is no cheese: %s" % [held])
+	_check(VoxelProps.filled("cheese_press", 1).voxels != VoxelProps.filled("cheese_press", 2).voxels
+		and VoxelProps.filled("cheese_press", 1).voxels != VoxelProps.prop("cheese_press").voxels, "each is drawn its own way")
 
 
 ## A heap of many droppings has a bigger model (an item's `heap_models`), another for each number, the bigger the more

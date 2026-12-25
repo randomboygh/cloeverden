@@ -252,6 +252,48 @@ var gesture_icon: Sprite3D
 ## How high over the body's height (Body.HEIGHT) the icon of a gesture hangs, world
 ## units: just over the head, over the name of another player (Others).
 var gesture_icon_high := 0.425
+## A thought over the head (think): the walk by itself to a point far off looks for its way (MarkerWalk; another player's is
+## told as Gestures.THINK). Two puffs rise from the head, then the cloud, a picture every THOUGHT_COME seconds; its dots come
+## one by one, THOUGHT_DOT seconds each, all three stay as long again, and so round after round while it is thought over,
+## one round at least; it fades over the last THOUGHT_FADE seconds. By the figure's own clock (_tune_clock): from when, till
+## when; how light the cloud is. Made the first time it is wanted.
+var thought: Sprite3D
+var _thought_from := -1.0
+var _thought_till := -1.0
+var _thought_glow := 1.0
+const THOUGHT_COME := 0.08
+const THOUGHT_DOT := 0.3
+const THOUGHT_FADE := 0.25
+## How light the cloud is in the dead of night (1 by day): paper white, it would glare in the dark (as YardMarks.NIGHT_GLOW).
+const THOUGHT_NIGHT := 0.86
+## Where the middle of the picture is, in pixels: right of the head's middle and up from the top of the hair (HAIR pixels
+## over the feet) or of the name (name_top), whichever is drawn higher.
+const THOUGHT_AT := Vector2(6.0, 7.0)
+const HAIR := 17.0
+## How high over the feet the top of the name is (world units, Others), 0 for none: one's own figure, a shape in the dark.
+var name_top := 0.0
+## The picture whole in the letters of _picture, 1 2 3 the dots; and the first of its rows that shows in each of the
+## pictures before the first dot: the lower puff, both, the cloud over them.
+const THOUGHT_SHAPE := [
+	"......kkkk......",
+	"..kkkkwwwwkkk...",
+	".kwwwwwwwwwwwk..",
+	"kwwwwwwwwwwwwwk.",
+	"kww11ww22ww33wwk",
+	"kww11ww22ww33wpk",
+	".kwwwwwwwwwwwpk.",
+	".kpppkppppkpppk.",
+	"..kkk.kkkk.kkk..",
+	"................",
+	"......kk........",
+	".....kwwk.......",
+	"......kk........",
+	"....k...........",
+	"...kwk..........",
+	"....k...........",
+]
+const THOUGHT_COMES := [13, 9, 0]
+static var _thought_textures: Array[Texture2D] = []
 ## Why the player this figure draws does not look at the game (Presence.STATES: "idle",
 ## "hidden", "menu", "typing"; "" looks; set_away), since when (ServerTime.now seconds):
 ## small clouds go round the head over a window ("menu"), three dots wave over the name
@@ -263,8 +305,8 @@ var away_since := 0.0
 var _away_parts: Array[Sprite3D] = []
 ## How much of the figure is left out as it comes into sight or goes out of it, 0 (none) to 1 (all of it) (Others).
 var unseen := 0.0
-## Whether what hangs over the head is left out: the notes, the letters of sleep, the icon of a gesture, the clouds and
-## the dots of `away`. They show through walls, and another player behind one is not to be found by them (Others).
+## Whether what hangs over the head is left out: the notes, the letters of sleep, the icon of a gesture, a thought, the
+## clouds and the dots of `away`. They show through walls, and another player behind one is not to be found by them (Others).
 var marks_off := false
 ## How much of the figure is left out now (sprite.gdshader `fade`, away_fade, unseen), as last set.
 var _fade_set := 0.0
@@ -348,7 +390,6 @@ func set_drawn(on: bool) -> void:
 
 
 func _ready() -> void:
-	Figure.prepare(look)
 	sheet = Figure.sheet(look, held)
 	whole = sheet
 	_sheets[str(look) + str(held)] = sheet
@@ -434,7 +475,6 @@ func dress(worn: Array) -> void:
 		return
 	look = worn
 	if sprite != null:
-		Figure.prepare(look)
 		_redraw()
 
 
@@ -908,6 +948,7 @@ func place_sprite() -> void:
 		gesture_icon.visible = false
 		for z: Sprite3D in snore + tunes:
 			z.visible = false
+	_show_thought(drawn_at)
 	_show_line()
 	_show_kite()
 
@@ -947,15 +988,15 @@ func _show_away(at: Vector3) -> void:
 	gesture_icon.visible = false
 	var t := Time.get_ticks_msec() / 1000.0
 	var px := 1.0 / PixelView.PIXELS_PER_UNIT
-	var over := at + Vector3(0.0, HEIGHT * CELL + gesture_icon_high, 0.0)
+	var over := at + PixelView.up_drawn(HEIGHT * CELL + gesture_icon_high)
 	match away:
 		"typing":
 			for i in 3:
 				var hop := 1.0 if fposmod(t / DOTS_WAVE - i / 6.0, 1.0) < 1.0 / 6.0 else 0.0
-				_away_parts[i].position = PixelView.shear(over + Vector3(0.0, hop * px, 0.0)
+				_away_parts[i].position = PixelView.shear(over + PixelView.up_drawn(hop * px)
 					+ Vector3(PixelView.right.x, 0.0, PixelView.right.y) * (i - 1) * 5.0 * px)
 		"menu":
-			var head := at + Vector3(0.0, HEIGHT * CELL - HEAD_DOWN * px, 0.0)
+			var head := at + PixelView.up_drawn(HEIGHT * CELL - HEAD_DOWN * px)
 			var right := Vector3(PixelView.right.x, 0.0, PixelView.right.y)
 			var back := Vector3(PixelView.up.x, 0.0, PixelView.up.y)
 			for i in 3:
@@ -965,9 +1006,9 @@ func _show_away(at: Vector3) -> void:
 				var behind := sin(a) < 0.0
 				z.no_depth_test = not behind
 				# Set back from the camera and as much down, it stays where it is drawn.
-				var set_back := (back + Vector3.DOWN) * CLOUD_BEHIND if behind else Vector3.ZERO
+				var set_back := back * CLOUD_BEHIND - PixelView.up_drawn(CLOUD_BEHIND) if behind else Vector3.ZERO
 				z.position = PixelView.shear(head + right * cos(a) * CLOUDS_WIDE * px
-					+ Vector3(0.0, -sin(a) * CLOUDS_HIGH * px, 0.0) + set_back)
+					- PixelView.up_drawn(sin(a) * CLOUDS_HIGH * px) + set_back)
 
 
 ## How much of the figure is left out, 0..1: none while the player looks, in a window or
@@ -997,10 +1038,27 @@ static var _cloud_texture: Texture2D
 static var _dot_texture: Texture2D
 
 
+## The pictures of a thought in the order they show, made once: THOUGHT_COMES, then the cloud with one, two and three dots.
+static func thought_textures() -> Array[Texture2D]:
+	if _thought_textures.is_empty():
+		for i in THOUGHT_COMES.size() + 3:
+			var rows := []
+			for y in THOUGHT_SHAPE.size():
+				var row: String = THOUGHT_SHAPE[y]
+				if y < THOUGHT_COMES[mini(i, THOUGHT_COMES.size() - 1)]:
+					row = ".".repeat(row.length())
+				for dot in range(1, 4):
+					row = row.replace(str(dot), "o" if dot <= i - THOUGHT_COMES.size() + 1 else "w")
+				rows.append(row)
+			_thought_textures.append(_picture(rows))
+	return _thought_textures
+
+
 ## A small picture from rows of letters: k the dark edge, w the interface's ink, c a
-## cloud's white, s its shade.
+## cloud's white, s its shade, p the shade of what is white as paper, o a dot on it.
 static func _picture(rows: Array) -> Texture2D:
-	var inks := {"k": UiStyle.DARK_INK, "w": UiStyle.INK, "c": Color("#e8eef2"), "s": Color("#b8c4cc")}
+	var inks := {"k": UiStyle.DARK_INK, "w": UiStyle.INK, "c": Color("#e8eef2"), "s": Color("#b8c4cc"), "p": Color("#d9c79c"),
+		"o": Color("#5a4632")}
 	var img := Image.create(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
 	for y in rows.size():
 		for x in rows[y].length():
@@ -1034,7 +1092,49 @@ func _show_gesture(at: Vector3) -> void:
 		return
 	gesture_icon.texture = UiStyle.icon_alone("g_" + gesture)
 	gesture_icon.modulate.a = clampf((Gestures.ICON_TIME - t) / 0.4, 0.0, 1.0)
-	gesture_icon.position = PixelView.shear(at + Vector3(0.0, HEIGHT * CELL + gesture_icon_high, 0.0))
+	gesture_icon.position = PixelView.shear(at + PixelView.up_drawn(HEIGHT * CELL + gesture_icon_high))
+
+
+## The figure thinks something over at this moment (`thought`), the day as light as `day` (Clock.daylight): asked again each
+## frame it goes on.
+func think(day := 1.0) -> void:
+	_thought_glow = lerpf(THOUGHT_NIGHT, 1.0, day)
+	if not thinking():
+		_thought_from = _tune_clock
+	# To the end of the round in which it would have faded by now.
+	var dots_from := _thought_from + THOUGHT_COMES.size() * THOUGHT_COME
+	var rounds := maxf(1.0, ceilf((_tune_clock + THOUGHT_FADE - dots_from) / (4.0 * THOUGHT_DOT)))
+	_thought_till = dots_from + rounds * 4.0 * THOUGHT_DOT
+
+
+## Whether a thought hangs over the head now.
+func thinking() -> bool:
+	return _tune_clock < _thought_till
+
+
+## The thought over the head of the body drawn at `at`; a gesture's icon, the dots and the clouds of `away` go before it.
+func _show_thought(at: Vector3) -> void:
+	var on := thinking() and not marks_off and unseen < 0.5 and drawn and not dead and not asleep and not gesture_icon.visible \
+		and not away in ["menu", "typing"]
+	if thought == null:
+		if not on:
+			return
+		thought = snore_letter()
+		add_child(thought)
+	thought.visible = on
+	if not on:
+		return
+	var t := _tune_clock - _thought_from
+	var picture := floori(t / THOUGHT_COME)
+	if picture >= THOUGHT_COMES.size():
+		# One dot, two, three, and the three once more.
+		var dots := floori((t - THOUGHT_COMES.size() * THOUGHT_COME) / THOUGHT_DOT) % 4
+		picture = THOUGHT_COMES.size() + mini(dots, 2)
+	thought.texture = thought_textures()[picture]
+	thought.modulate = Color(_thought_glow, _thought_glow, _thought_glow, clampf((_thought_till - _tune_clock) / THOUGHT_FADE, 0.0, 1.0))
+	var px := 1.0 / PixelView.PIXELS_PER_UNIT
+	var high := maxf(PixelView.height_drawn(HAIR * px), name_top) + PixelView.height_drawn(THOUGHT_AT.y * px)
+	thought.position = PixelView.shear(PixelView.snap(at) + Vector3(PixelView.right.x * THOUGHT_AT.x * px, high, PixelView.right.y * THOUGHT_AT.x * px))
 
 
 ## Brings the light towards the flame's side slowly (TORCH_STEADY): the hand swings with
@@ -1221,7 +1321,7 @@ func _snore(at: Vector3) -> void:
 		t = fposmod(t, 1.0)
 		z.texture = shapes[mini(int(t * shapes.size()), shapes.size() - 1)]
 		var aside := 0.4 + 2.0 * t + 0.2 * sin(t * TAU * 1.5)
-		z.position = PixelView.shear(at + side * aside * CELL + Vector3(0.0, (1.2 + 3.2 * t) * CELL, 0.0))
+		z.position = PixelView.shear(at + side * aside * CELL + PixelView.up_drawn((1.2 + 3.2 * t) * CELL))
 		z.modulate.a = clampf(t / 0.15, 0.0, 1.0) * clampf((1.0 - t) / 0.3, 0.0, 1.0)
 
 
@@ -1279,7 +1379,7 @@ func _show_tunes(at: Vector3) -> void:
 		if not n.visible:
 			continue
 		var aside := _tune_side[i] * (0.5 + 1.2 * t) + 0.3 * sin(t * TAU * 1.3)
-		n.position = PixelView.shear(at + side * aside * CELL + Vector3(0.0, HEIGHT * CELL + tune_high + (0.2 + 2.6 * t) * CELL, 0.0))
+		n.position = PixelView.shear(at + side * aside * CELL + PixelView.up_drawn(HEIGHT * CELL + tune_high + (0.2 + 2.6 * t) * CELL))
 		n.modulate.a = clampf(t / 0.12, 0.0, 1.0) * clampf((1.0 - t) / 0.35, 0.0, 1.0)
 
 

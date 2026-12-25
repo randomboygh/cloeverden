@@ -103,7 +103,7 @@ func _take(peer: Peer, bytes: PackedByteArray) -> void:
 		_put(peer, reply)
 
 ## The first message must be a HELLO request, `msg` made of `bytes`: the connection is sealed to
-## the key it names (Seal), so only the device that key is of can go on.
+## the key it names (Seal), so only the device that key is of can go on. Who the player is comes with ENTER.
 func _hello(peer: Peer, msg: Array, bytes: PackedByteArray) -> void:
 	if msg.size() != 3 or not msg[0] is String or msg[0] != Protocol.HELLO or not msg[1] is int or not msg[2] is Array:
 		peer.ws.close(CLOSE_REFUSED, Protocol.HELLO_FIRST)
@@ -117,7 +117,7 @@ func _hello(peer: Peer, msg: Array, bytes: PackedByteArray) -> void:
 	var secret := Seal.random(Seal.SECRET)
 	if _put(peer, Protocol.encode(Protocol.reply(msg[1], {"ok": true, "secret": Seal.hide(args[3], secret)}))):
 		peer.seal = Seal.new(secret, bytes, true)
-		peer.key = KEPT + Seal.name_of(args[3])
+		peer.device = Seal.name_of(args[3])
 
 ## Whether `args` are a HELLO of this version of the game.
 static func _speaks(args: Array) -> bool:
@@ -128,9 +128,9 @@ static func _speaks(args: Array) -> bool:
 ## Tells `peer`, whose request `seq` was a HELLO or an ENTER, that it is not let in, and closes.
 func _refuse(peer: Peer, seq: int, why: String) -> void:
 	_say("%s: refused (%s) from %s" % [peer.name, why, peer.address])
-	if why != Protocol.WHY_WAIT:
+	if not why in [Protocol.WHY_WAIT, Protocol.WHY_NEW]:
 		_note(0, "[not_let_in_s_s]", [peer.name, WHY_NOTES.get(why, "[the_server_did_not_let]")])
-	if why in [Protocol.WHY_PASSWORD, Protocol.WHY_WAIT, Protocol.WHY_BANNED, Protocol.WHY_LIST]:
+	if why in [Protocol.WHY_PASSWORD, Protocol.WHY_WAIT, Protocol.WHY_BANNED, Protocol.WHY_LIST, Protocol.WHY_CHANGED]:
 		flag(null, "login", "%s: refused (%s) from %s" % [peer.name, why, peer.address], 1)
 	var refusal := {"ok": false, "why": why}
 	if why == Protocol.WHY_VERSION:
@@ -139,21 +139,28 @@ func _refuse(peer: Peer, seq: int, why: String) -> void:
 	_put(peer, Protocol.encode(Protocol.reply(seq, refusal)))
 	peer.close_after(CLOSE_REFUSED, why)
 
-## The first sealed message must be an ENTER request: the player is let in or refused.
+## The first sealed message must be an ENTER request: the player shows that they hold the code of their character
+## (CharacterCode.holds) and is let in or refused.
 func _enter(peer: Peer, msg: Array) -> void:
 	if msg.size() != 3 or not msg[0] is String or msg[0] != Protocol.ENTER or not msg[1] is int or not msg[2] is Array:
 		peer.ws.close(CLOSE_REFUSED, "hello first")
 		return
 	var seq: int = msg[1]
 	var args: Array = msg[2]
-	if args.size() != 4 or not args[0] is PackedByteArray or not args[1] is String or not args[2] is Dictionary \
-			or not OldKeys.is_hidden(args[3]):
+	if args.size() != 5 or not args[0] is PackedByteArray or not args[1] is String or not args[2] is Dictionary \
+			or not OldKeys.is_hidden(args[3]) or not CharacterCode.is_shown(args[4]):
 		_refuse(peer, seq, Protocol.WHY_VERSION)
 		return
+	var shown: Array = args[4]
+	if not CharacterCode.holds(peer.seal, shown):
+		flag(null, "code", "%s names a character without its code, from %s: closed" % [peer.name, peer.address], 1)
+		peer.close_now(CLOSE_SEAL, "[connection_to_the_server_lost]")
+		return
+	peer.key = KEPT + CharacterCode.name_of(shown[0])
 	var right: bool = config.password == "" or _same(args[0].hex_encode(), peer.seal.proof(config.password).hex_encode())
 	if right:
-		_come_over(peer, args[3])
-	var why := _refusal(peer.key, peer.name, right, peer.address)
+		_come_over(peer, shown, args[3])
+	var why := _refusal(peer.key, peer.name, right, peer.address, shown[4])
 	if why != "":
 		_refuse(peer, seq, why)
 		return
@@ -253,7 +260,7 @@ func _enter(peer: Peer, msg: Array) -> void:
 		access.listed_keys[name.to_lower()] = a.key
 		_save_access()
 	var welcome := {"ok": true, "id": a.id, "name": a.name, "at": a.link.who.position,
-		"title": config.title, "playtest": config.playtest, "host": is_host(a.key), "map": map_name(a.key)}
+		"title": config.title, "playtest": config.playtest, "host": is_host(a.key), "map": map_name(peer.device)}
 	welcome.merge(world_info)
 	if session != null and session.rules != null:
 		a.link.rules(session.rules.to_dict())
@@ -284,15 +291,74 @@ func _may_tell(address: String, now: float) -> bool:
 	_asked.get_or_add(where, []).append(now)
 	return true
 
-## A player who was here before the devices' keys comes in with one for the first time: their
-## character, and what `access` says of them, go over to it from the old keys they show (`hidden`,
-## OldKeys; looked through once a connection). The one whose world it is has their character by now (OwnPlayer): the
-## lists alone go over.
-func _come_over(peer: Peer, hidden: PackedByteArray) -> void:
-	if store == null or hidden.is_empty() or peer.old_seen or accounts.has(peer.key) \
-			or store.has_player(peer.key) and not store.is_own(peer.key):
+## What the server knew the player by until now goes over to the code they show (`shown`, CharacterCode.show; its signature
+## is right): the codes given up for it, the key pair of their device (games before protocol 32; not when the code was
+## entered there, the device was another's then), and the keys servers gave before protocol 16 (`hidden`, OldKeys). So do
+## their character (_one_of) and all that `access` says of them, bans too.
+## A code given up is remembered: whoever still holds it is told so (_refusal), and put out if they are here. Looked
+## through once a connection; codes change no more often than new players come (_too_many_new).
+func _come_over(peer: Peer, shown: Array, hidden: PackedByteArray) -> void:
+	if store == null or peer.looked:
 		return
-	peer.old_seen = true
+	peer.looked = true
+	var given_up: Array = []
+	if not _too_many_new(peer.address):
+		given_up = CharacterCode.before(shown, func(name: String) -> bool: return _here(KEPT + name) or _listed(KEPT + name)) \
+			.map(func(name: String) -> String: return KEPT + name)
+	if not given_up.is_empty():
+		_new_at.get_or_add(_where(peer.address), []).append(_now())
+	var until_now: Array = given_up + ([] if shown[3] else [KEPT + peer.device])
+	var known: Array = [peer.key] + until_now
+	var older: Array = []
+	if not hidden.is_empty() and (known.any(store.is_own) or not known.any(_here)):
+		older = _of_old_keys(peer.seal, hidden)
+	# The lists first: cut off between the two, the next time finds the character still.
+	var told := not given_up.is_empty()
+	for key: String in until_now + older:
+		for k: String in BY_KEY:
+			if access[k].has(key):
+				access[k][peer.key] = access[k][key]
+				access[k].erase(key)
+				told = true
+		for name in access.listed_keys:
+			if access.listed_keys[name] == key:
+				access.listed_keys[name] = peer.key
+				told = true
+	access.retired.append_array(given_up.map(ServerStore.player_name))
+	access.retired = access.retired.slice(-RETIRED)
+	if told:
+		_save_access()
+	for key: String in given_up:
+		if accounts.has(key):
+			_give_way(accounts[key], "[code_was_changed]")
+	_one_of(peer, until_now, older)
+
+## The character of the player of `peer.key`, of those the server knew them by `until_now`: the world's own when it is
+## theirs (OwnPlayer), else the one who has been here longest, for a code entered on a new device before the server had met
+## it by the old one began a character anew. The others stay in the folder, set aside. With none of all these, the one of
+## the `older` keys saved last.
+func _one_of(peer: Peer, until_now: Array, older: Array) -> void:
+	if store.is_own(peer.key):
+		return
+	var from: String = ""
+	for key: String in until_now:
+		if store.is_own(key):
+			from = key
+	if until_now.any(store.has_player) and accounts.has(peer.key):
+		# Their record is compared as it is now.
+		_give_way(accounts[peer.key], "[you_logged_in_from_another]")
+	if from == "":
+		from = store.longest([peer.key] + until_now, session.territory.played)
+	if from == "":
+		from = store.longest(older, {})
+	if from != "" and from != peer.key and store.come_over(from, peer.key):
+		_say("%s: the character goes over to the player's code" % peer.name)
+	for key: String in until_now:
+		if key != from:
+			store.set_aside(key)
+
+## The keys of `hidden` (OldKeys) that a record or a list here is named after, as they are kept.
+func _of_old_keys(seal: Seal, hidden: PackedByteArray) -> Array:
 	var names := {}
 	for name: String in store.player_names():
 		names[name] = true
@@ -301,31 +367,36 @@ func _come_over(peer: Peer, hidden: PackedByteArray) -> void:
 			names[ServerStore.player_name(key)] = true
 	for key: String in access.listed_keys.values():
 		names[ServerStore.player_name(key)] = true
-	var old: Array = OldKeys.find(peer.seal, hidden, names.keys()).map(kept)
-	if old.is_empty():
-		return
-	# The lists first: cut off between the two, the next time finds the character still.
-	for k: String in BY_KEY:
-		for key: String in old:
-			if access[k].has(key):
-				access[k][peer.key] = access[k][key]
-				access[k].erase(key)
-	for name in access.listed_keys:
-		if access.listed_keys[name] in old:
-			access.listed_keys[name] = peer.key
-	_save_access()
-	if not store.has_player(peer.key) and store.come_over(old, peer.key):
-		_say("%s: the character goes over from an old key to the device's" % peer.name)
+	return OldKeys.find(seal, hidden, names.keys()).map(kept)
+
+## Takes the character of `a` out of the world, kept as it is, for the same character comes in by another way; the one on
+## it is told `why`.
+func _give_way(a: Account, why: String) -> void:
+	if a.peer != null:
+		a.peer.close_after(CLOSE_ELSEWHERE, why)
+	_forget(a)
+
+## Whether the player of `key` has a character in this world, or it is theirs (OwnPlayer; a new one has no record of them yet).
+func _here(key: String) -> bool:
+	return accounts.has(key) or store != null and (store.is_own(key) or store.has_player(key))
+
+## Whether a list of `access` names the player of `key`.
+func _listed(key: String) -> bool:
+	return BY_KEY.any(func(k: String) -> bool: return access[k].has(key)) or access.listed_keys.values().has(key)
+
+## Whether no more new players may come from `address` for now (NEW_PLAYERS).
+func _too_many_new(address: String) -> bool:
+	return _recent(_new_at, _where(address), _now(), NEW_WINDOW).size() >= (NEW_PLAYERS_LOCAL if _local(address) else NEW_PLAYERS)
 
 ## Why the player of `key` who goes by `name` is not let in from `address`, the password they gave
-## `right` or not; "" when they are.
-func _refusal(key: String, name: String, right: bool, address := "") -> String:
+## `right` or not; "" when they are. One who `asks` is told that they are new here (Protocol.WHY_NEW).
+func _refusal(key: String, name: String, right: bool, address := "", asks := false) -> String:
 	if name == "":
 		return Protocol.WHY_NAME
 	var now := _now()
 	# A player the server knows is never held up by others' tries: behind a tunnel
 	# everyone comes from this machine.
-	var known: bool = accounts.has(key) or moved_keys.has(key) or store != null and store.has_player(key)
+	var known: bool = _here(key) or moved_keys.has(key)
 	var was: Account = accounts.get(key)
 	if was != null and was.rejoins_now(now) < 1.0:
 		return Protocol.WHY_WAIT
@@ -346,6 +417,10 @@ func _refusal(key: String, name: String, right: bool, address := "") -> String:
 		return Protocol.WHY_PASSWORD
 	if access.banned_keys.has(key) or access.banned_names.has(low):
 		return Protocol.WHY_BANNED
+	if not known and access.retired.has(ServerStore.player_name(key)):
+		return Protocol.WHY_CHANGED
+	if not known and asks:
+		return Protocol.WHY_NEW
 	if access.listed_only and (not access.listed.has(low)
 			or access.listed_keys.has(low) and access.listed_keys[low] != key):
 		return Protocol.WHY_LIST
@@ -358,7 +433,7 @@ func _refusal(key: String, name: String, right: bool, address := "") -> String:
 			return Protocol.WHY_TAKEN
 	if not accounts.has(key) and accounts.size() >= config.max_players:
 		return Protocol.WHY_FULL
-	if not known and _recent(_new_at, where, now, NEW_WINDOW).size() >= (NEW_PLAYERS_LOCAL if local else NEW_PLAYERS):
+	if not known and _too_many_new(address):
 		return Protocol.WHY_WAIT
 	return ""
 

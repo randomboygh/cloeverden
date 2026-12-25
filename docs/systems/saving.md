@@ -31,7 +31,7 @@ saved world and to convert the saves of old versions.
 - `src/client/ui/saves_file.gd` — the saves as one file, «Settings» → «Other» → «Saves» (`SavesFile`):
   «Export to a file» packs a zip of `saves.json` (`{"kind": "saves", "format", the game, its version, the
   platform, when}`), `user/<path>` for what `KEPT` names of `user://` (the worlds' folder, the maps of the servers'
-  worlds and the settings' files: `settings.cfg`, `servers.cfg`, `player.key` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`, `news.cfg`,
+  worlds and the settings' files: `settings.cfg`, `servers.cfg`, `player.key` and `player.code` by which servers know the player, `server.cfg`, `book.cfg`, `versions.cfg`, `news.cfg`,
   the works of the main menu's editors, `works.json`, and the biomes the player has been in, `biomes.json`, both taken in
   beside those of here, `Works.joined`, `KnownBiomes.joined`: a zip from before the biomes were kept has the maps of its worlds
   looked through, [world-generation.md](world-generation.md) «The start of a world»;
@@ -41,9 +41,13 @@ saved world and to convert the saves of old versions.
   file» takes such a zip (the system's file picker, on Android one the game opens itself and reads by the address
   it answers with, `AndroidFiles` below; a file input of the page): a world of here saved later than
   the file's (`saved` of their `world.json`) stays, else the file's takes its folder whole; the mods' and the
-  settings' files take the place of those here (`player.key` only where the device has none: nobody turns into
-  another player, [network/identity.md](network/identity.md)); the maps of the servers' worlds come only with that key or to
-  a device that has the same one, each when it was saved later than the one here (`saved` of its `map/marks.json`); a
+  settings' files take the place of those here. The character of the file (`PlayerCode.of_file`,
+  [network/identity.md](network/identity.md)) goes on at once on a device whose player has been on no server; where another
+  one plays the player is asked which (`SavesFile.asks`, the window «Two characters», `settle`), nobody turns into another
+  player unasked, and `servers.cfg` waits for the answer: the servers and the name are that character's. The one not picked is
+  set aside with its key pair (`PlayerCode.bring`). The maps of the servers' worlds go by the key pair of the device they
+  were drawn on, so they come with a character new here or where the pair is the same, each when it was saved later than the
+  one here (`saved` of its `map/marks.json`); a
   world's `summary.json` after its `world.json`, the settings
   last. Only those paths are written (`target`: plain names, `KEPT`, `ModFiles.valid_path`), each file's size
   taken from the zip's own list first (`ModZip.sizes_at`). Both are an object that does a few files a `step`

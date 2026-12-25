@@ -10,13 +10,13 @@ extends "res://src/client/ui/kit/window.gd"
 ## star is taken off. The square trash button at a row's end turns red on the first tap and
 ## deletes the world from the device on the second. The world being played cannot be deleted
 ## (its button is greyed). In developer mode (Settings.testing_unlocked) the test world comes
-## first, saved or not (the one with slopes 1, shores 0); otherwise it is not shown. The demo
-## world (DemoLand: a walled town and a castle on an island) comes last for everyone, saved or
-## not, its map the island round its start. A test or demo world's trash button resets it
-## instead: two taps forget its save, so it is laid out anew (played, at once). "Назад" (or
-## Escape) leaves. It covers the whole screen over a shade of the world behind, the panel in
-## the middle: on an upright screen the figure and the map side by side over the list, on a
-## wide one beside it. `game` is the Main node.
+## first (the one with slopes 1, shores 0) and the demo world last (DemoLand: a walled town and
+## a castle on an island, its map the island round its start), saved or not; otherwise neither
+## is shown, and with no world saved the window only says so. A test or demo world's trash
+## button resets it instead: two taps forget its save, so it is laid out anew (played, at
+## once). "Назад" (or Escape) leaves. It covers the whole screen over a shade of the world
+## behind, the panel in the middle: on an upright screen the figure and the map side by side
+## over the list, on a wide one beside it. `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -51,6 +51,8 @@ signal cancelled
 
 var game
 var _body: BoxContainer
+## The figure and the map side by side, hidden with no world to show.
+var _looks: BoxContainer
 var _rows: VBoxContainer
 var _scroll: ScrollContainer
 var stage: FigureStage
@@ -74,17 +76,17 @@ func _ready() -> void:
 	_body = BoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
 	box.add_child(_body)
-	var looks := Kit.row(8)
-	looks.alignment = BoxContainer.ALIGNMENT_CENTER
-	_body.add_child(looks)
+	_looks = Kit.row(8)
+	_looks.alignment = BoxContainer.ALIGNMENT_CENTER
+	_body.add_child(_looks)
 	stage = FigureStage.new()
 	stage.preview.set_pixels(FIGURE_PIXELS)
-	looks.add_child(stage)
+	_looks.add_child(stage)
 	land = LandMap.new()
 	land.step = MAP_STEP
 	land.seek = false
 	land.tip = "[the_land_round_your_character]"
-	looks.add_child(land)
+	_looks.add_child(land)
 	_rows = Kit.column(4)
 	# A finger dragged over the world buttons scrolls them too.
 	_scroll = Kit.scroll(_rows, false)
@@ -123,7 +125,7 @@ func layout(screen: Vector2) -> void:
 
 
 ## One row per saved world: the test world first (developer mode), then the starred ones,
-## then the rest, each part the one saved last first, then the demo world.
+## then the rest, each part the one saved last first, then the demo world (developer mode).
 func _fill() -> void:
 	var was: Dictionary = worlds[picked] if picked >= 0 and picked < worlds.size() else {}
 	Kit.clear(_rows)
@@ -134,10 +136,12 @@ func _fill() -> void:
 		return w.seed != WorldStore.TEST_SEED and w.seed != WorldStore.DEMO_SEED)
 	var starred := saved.filter(func(w: Dictionary) -> bool: return w.dir.get_file() in stars)
 	var rest := saved.filter(func(w: Dictionary) -> bool: return not w.dir.get_file() in stars)
-	worlds = (test_worlds() if game.settings.testing_unlocked else []) + starred + rest + demo_worlds()
+	var dev: bool = game.settings.testing_unlocked
+	worlds = (test_worlds() if dev else []) + starred + rest + (demo_worlds() if dev else [])
 	if worlds.is_empty():
 		var none := Kit.caption("[no_saved_worlds_yet]")
 		none.custom_minimum_size = Vector2(ROW_WIDTH + 2 * (DELETE_WIDTH + 4), ROW_H)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		Kit.text_room(none)
 		_rows.add_child(none)
@@ -270,13 +274,12 @@ func _pick(i: int) -> void:
 			UiStyle.plain(_picks[j])
 	_play.disabled = i < 0
 	_play.text = "[play_on_the_server]" if i >= 0 and _on_server(worlds[i]) else "[play]"
+	_looks.visible = i >= 0
 	if i < 0:
-		stage.visible = false
 		land.clear()
 		return
 	var w: Dictionary = worlds[i]
 	var record := WorldStore.read_json_at(w.dir + "/" + OwnPlayer.FILE) if w.dir != "" else {}
-	stage.visible = true
 	SavedCharacter.dress(stage.preview, record)
 	# The land round where it stood; a world never entered (the test world not made) round
 	# its start, looked for; the demo world's land is its plan's seed's, round its start.

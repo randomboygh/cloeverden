@@ -27,7 +27,6 @@ var grass_mesh: ArrayMesh
 var clump_mesh: ArrayMesh
 var disc_mesh: ArrayMesh
 var bush_mesh: ArrayMesh
-var drift_mesh: ArrayMesh
 ## The trees drawn in 3D (TreeVolumes, tree_volume.gdshader): their crowns,
 ## their wood (its TUBES copy, its outline the next pass) and their shadows (its CASTER copy).
 var volume_mat: ShaderMaterial
@@ -83,14 +82,14 @@ func _build_materials() -> void:
 	var most := PixelTextures.MOST_MATERIALS
 	shapes.resize(most)
 	bits.resize(most)
-	for m in mini(Mat.COUNT, most):
+	for m in mini(Mat.TILED, most):
 		shapes[m] = Mat.corner_shape[m]
 		bits[m] = Mat.shader_bits[m]
 	# The barks of the trees are materials to the shader too, like the log; both clear
 	# round the player like crowns (TRUNK in world.gdshader).
 	if Mat.LOG >= 0 and Mat.LOG < most:
 		bits[Mat.LOG] |= Mat.TRUNK
-	for m in range(Mat.COUNT, mini(PixelTextures.material_count(), most)):
+	for m in range(Mat.TILED, mini(PixelTextures.material_count(), most)):
 		shapes[m] = Mat.corner_shape[Mat.LOG] if Mat.LOG >= 0 else 0
 		bits[m] = Mat.shader_bits[Mat.LOG] | Mat.TRUNK if Mat.LOG >= 0 else 0
 	world_mat.set_shader_parameter("corner_shapes", shapes)
@@ -131,7 +130,6 @@ func _build_materials() -> void:
 	clump_mesh = Foliage.quad_mesh(Foliage.CLUMP_SIZE, true)
 	disc_mesh = Foliage.disc_mesh(Foliage.SHADOW_DISC)
 	bush_mesh = Foliage.quad_mesh(Foliage.BUSH_CLUMP / 16.0, true)
-	drift_mesh = Drifts.mound_mesh()
 	volume_mat = _material(TreeVolumeShader)
 	volume_wood_mat = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES"]))
 	volume_wood_mat.next_pass = _material(TreeVolumes.variant(TreeVolumeShader, ["TUBES", "OUTLINE"]))

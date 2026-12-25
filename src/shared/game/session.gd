@@ -739,10 +739,10 @@ func look_at_sacks() -> void:
 
 
 ## The animals: those on a player's screen move every step, the rest now and then
-## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal); one a
-## net or a leister on its way reaches is taken (here and not with the things, which are
-## stepped twice a second: it is taken as it is seen to be); the players notice those and
-## the plants near them (Notice.step, once a second).
+## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal), and the ways in the yards are looked
+## for (Yard.look_for_ways); one a net or a leister on its way reaches is taken (here and not with the things, which are
+## stepped twice a second: it is taken as it is seen to be); the players notice those and the plants near them
+## (Notice.step, once a second).
 func step_wildlife(delta: float) -> void:
 	if _wild:
 		_look_wait -= delta
@@ -753,6 +753,7 @@ func step_wildlife(delta: float) -> void:
 				around.append([who.position, who.view_right, who.view_half])
 			wildlife.look_from(around)
 		wildlife.update(delta)
+		yard.look_for_ways()
 		actions.step_nets(delta)
 		actions.step_thrusts(delta)
 		notice.step(delta, self)
@@ -1203,8 +1204,7 @@ func take_work() -> Dictionary:
 	return spent
 
 
-## How many stages are still to be made for the chunks within `reach` of the zones
-## (the loading screens' progress).
+## How many stages are still to be made for the chunks within `reach` of the zones.
 func stages_left(reach := ZONE) -> int:
 	if gen == null:
 		return 0

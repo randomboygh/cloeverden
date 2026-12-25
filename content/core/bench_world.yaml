@@ -72,7 +72,7 @@ town:
 # books: {books: [cover dyes]}; the seconds a stove has to burn: {fuel: 7200}; what cooks at a campfire: both). A thing a feature thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
 # wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
 novelties:
-  rows: [-15, -14, 7, 4, 5]
+  rows: [-17, -14, 8, 4, 5]
   margin: 10
   # Veins laid 6 cells under the grass south of the rows, [ore, columns east and south of the place from, to], so the
   # plants over ore come up over them: copperwort, rustwort, tinwort, silverweed, goldbloom, west to east.
@@ -82,6 +82,14 @@ novelties:
     - [materials:tin_ore, 0, 8, 3, 12]
     - [materials:silver_ore, 6, 8, 9, 12]
     - [materials:gold_ore, 12, 8, 15, 12]
+  # Druses standing on the grass between the rows and the veins, three of each gem (the same columns' way): models of
+  # voxels in the ground's own mesh, shining by night.
+  druses:
+    - [resources:turquoise, -14, 6, -12, 6]
+    - [resources:emerald, -9, 6, -7, 6]
+    - [resources:amethyst, -4, 6, -2, 6]
+    - [resources:topaz, 2, 6, 4, 6]
+    - [resources:ruby, 7, 6, 9, 6]
   things:
     - [plants:frame_hive, {items: [[plants:bee_colony, 1]]}]
     - tools:wind_chime
@@ -105,6 +113,10 @@ novelties:
     - [animals:feeder, {items: [[plants:grain, 60]]}]
     - animals:waterer
     - [animals:nest, {items: [[animals:egg, 3]]}]
+    - [animals:haystack, {items: [[resources:fiber, 400]]}]
+    - tools:spinning_wheel
+    - animals:churn
+    - [animals:cheese_press, {items: [[animals:young_cheese, 2]]}]
     - tools:pillow
     - [tools:soapstone_stove, {fuel: 7200}]
     - tools:tusk_arch

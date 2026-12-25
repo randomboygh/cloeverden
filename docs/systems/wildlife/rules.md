@@ -145,7 +145,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   fire is indifferent. `Wildlife.placed` is given by the session.
 - Tame ones (`ActionsTame`, decision 178): an `Animal` has an owner `owner` (`Player.id`, −1 — wild), a place
   `stay` (INF — follows the owner), `fed`, `fed_at`, `shorn_at`. A kind with `tame_food` does not flee from a
-  person with this food in the hand. A tame one does not fear people, flees only from threat beasts and fire,
+  person with this food in the hand. A tame one does not fear people, flees only from threat beasts (lamps, torches and
+  campfires do not frighten it: it only strolls round the flames, `_in_flames`),
   otherwise `_keep_by_owner`: keeps within `TAME_FOLLOW` of the owner (`owner_of`) or roams within `TAME_ROAM`
   of a place; without an owner it stays in the game. It is not led away by `_leave`, `_thin`, not counted by
   `_count_near`; on forgotten ground it waits. `tamed_list` / `add_tamed` — saving (the world's field «tame»,
@@ -157,7 +158,10 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   does not fear people (`human_wariness` < 0.5) holds its place: to one who came nearer than `CLOSE` of its
   sight it stands and growls (`warn`, `WARN` s, the cry `alarm`, the attack frame, to the player «… threatens:
   step back»), if they did not leave — it charges (`charge`); one hit by it fights back (`_fights_back`, while
-  health is above half), otherwise it flees. A meat-eater hunts a person (`hunting`) when awake and very hungry
+  health is above half), otherwise it flees. A `patient` one (a wild bull) lets people come up and stand by it: a blow alone
+  rouses it, once the blow has landed (`lands`), and even then it first warns (`_warn_off`: it paws the ground and snorts for
+  `WARN` s) and only then charges.
+  A meat-eater hunts a person (`hunting`) when awake and very hungry
   (`BOLD_HUNGER`), and its pack in sight is stronger than the person (`_strong_enough`: the pack's masses, in
   winter ×`WINTER_BOLD`, as prey — `AiRules.PREY_RATIO`, against the person's mass ×`PERSON_WITS`, less by
   wounds, ×`ARMED` with a weapon in the hand): three wolves in winter go at a wounded person, not at a
@@ -252,7 +256,7 @@ and `_thin` lets it be. `Wildlife.currents` (Session) gives the rivers' currents
   where it begins), one is asked for round them (`RUN_ROUND`). Without these no run came to 11 banks of rivers in a hundred, now to one
   in 400 (world 20261018).
 - **Shoals** (`_bring`, once a `RUN_LOOK`): while fewer than `run_most` × the phenomenon's wave are within `RUN_KEEP` of a player,
-  a shoal comes at a point of the way out of everyone's sight (`_on_screen`), down the river of the player if there is one. Of the
+  a shoal comes at a point of the way out of everyone's sight (`_on_screen`; wide as it is, none of it on a screen's edge), down the river of the player if there is one. Of the
   run's kinds it is of those that live in the land by the river there (`_runs_there`: the land of the record's `biomes` nearest
   the river in rings of `RUN_SHORE`, the kinds whose own `biomes` name it), by a land of none of them of those of the way's
   nearest point that has some (`_runs_by`). The sockeye, the Atlantic and the pink salmon have about a quarter of the rivers each, by the

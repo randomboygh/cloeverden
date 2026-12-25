@@ -56,9 +56,11 @@ renderer/rendering_method.mobile="mobile"
 renderer/rendering_method.web="gl_compatibility"
 anti_aliasing/quality/msaa_3d=0
 driver/depth_prepass/enable=false
+rendering_device/pipeline_cache/save_chunk_size_mb=0.5
 limits/opengl/max_lights_per_object=32
 textures/vram_compression/import_etc2_astc=true
 limits/spatial_indexer/threaded_cull_minimum_instances.web=1000000
+gl_compatibility/item_buffer_size=2048
 
 [shader_globals]
 
@@ -283,10 +285,6 @@ light_spots={
 "value": ""
 }
 roof_map={
-"type": "sampler2D",
-"value": ""
-}
-roof_map_soft={
 "type": "sampler2D",
 "value": ""
 }

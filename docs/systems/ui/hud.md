@@ -183,18 +183,30 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
     by name) stand in a cut of the panel's top right corner, on the window itself, as they are the bag's and not the
     chosen thing's (`NotchPanel`): **the lock**, what putting everything away leaves in the bag, and sorting in its
     place: nothing, the first row, the favourites, both (as the game comes); **by hand**: a tap on a stack and one on a
-    slot move it (`tap_slot`), and the bag is never sorted by itself; **the order** it is sorted in (`Inventory.SORTS`:
-    by kind, weight, quality, how many, how little is left of what spoils or wears; off while by hand); **into
+    slot move it (`tap_slot`), and the bag is never sorted by itself; **the order** it keeps itself in (`Inventory.SORTS`:
+    by kind, weight, quality, how many, how little is left of what spoils or wears) or none (a red cross: a tap brings
+    back the order it had, `StateButton.back`; pale while by hand); **into
     storage**: the chosen stack, everything (what finds no room goes on into the chests near), or each thing to its like
     (decision 236, `spread_out`, `Protocol.BAG_SPREAD`: into the nearest ordinary chest that holds the same, what has no
     like near to things of its kind, else into the nearest with room; but the tools unless the lock is off; messages name
     what went and what found no room; the button of a storage's own strip puts there only what lies in it already);
     **the mark** of the chosen thing: none, a favourite, not picked up. The first four are the device's settings
-    (`bag_lock`, `bag_manual`, `bag_sort`, `bag_put`; `Settings.bag_switch`), the mark is in the lists of the favourites
-    and of what is not picked up.
-  - The bag **sorts itself** as the window opens (the owner's pick: not at each thing picked up, never under the finger),
-    as the order or «by hand» is turned and as a storage is emptied into it (`sort_bag`): the favourites first, the
-    locked first row left alone; never while by hand is on or a trade's offers name its slots.
+    (`bag_lock`, `bag_manual`, `bag_sort` and `bag_auto`, `bag_put`; `Settings.bag_switch`), the mark is in the lists of
+    the favourites and of what is not picked up.
+  - The bag **keeps itself in order** while its tab is on the screen (the owner's ask, 2026-12-25), whatever changed it: a
+    thing made, picked up or taken out of a chest, the order or a mark turned; what came under another tab or with the
+    window shut goes to its place as the tab shows (`_keep_order`, looked at by each `refresh_state`). The favourites go
+    first, the locked first row is left alone; a turn of the lock alone sorts nothing. It waits while something names
+    slots by where they are (`_held`): a finger on a cell, a second tap about to come, the list of what to eat or drink, a
+    trade's offers. The chosen stack stays chosen, and a bag lying in the bag keeps its strip, folded or not.
+  - The window sorts its own copy at once by the server's rule (`_tidy`, `Inventory.sort`) and asks the server for the same
+    only when that moved something (`_ask_order`, `Protocol.SORT`): what is asked of a slot next names it as the server has
+    it by then. A bag told while a sort is on its way (`_sorts`) is sorted here as it comes, and asked for once more if it
+    was out of order.
+  - **Laid out by hand, it stops sorting itself** (`stop_sorting`, the owner's ask, 2026-12-25): a stack moved to another of
+    the slots the sorting takes, carried by a finger or by two taps, turns the order off. The switch's picture and the
+    panel's words tell it, no message (the owner's pick). A stack moved to or from the locked first row, into a chest or out
+    of it, or onto a hand turns nothing off.
   - The buttons (`_build_actions`; each stands where it stood whatever is chosen, pale while there is nothing for it):
     on the left destroy (asks for a second tap, `TwoTap`), throw away (all of the stack; held, a list: one, half, all,
     `HoldButton`), into storage as the switch says (pale while there is nothing to put or nowhere, `_show_put`),
@@ -282,7 +294,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   first tap (the panel says what is there), the next changes what is worn for the next thing for that place
   from the bag, after the last takes it off (`_next_wear`). The clock: the season, the air temperature
   (`Hud.air`, `Warmth.air` without fires and clothes; the line is updated 4 times a second, `CLOCK_EVERY`), the
-  day and the time, its right edge on the hotbar's (`_align_clock`). Manual sorting does not drop the cell's choice and is switched off when the window closes.
+  day and the time, its right edge on the hotbar's (`_align_clock`).
   Build mode (`build_bar.gd`, [interaction.md](../interaction.md)): the hotbar is replaced by a palette of all
   the bag's blocks and things in one row, made as a hotbar without hands (the same cells, arrows, finger
   scrolling and width: up to 10 cells, in portrait up to 6; no filters yet; the same for farm mode), above it a
@@ -326,8 +338,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   column, the toasts moved down under them; over the hotbar; `Hud.place_asks`). One
   run out of time while the server holds it waits in the tab «Команда» («Запросы») and puts a dot on the bag's
   button and that tab till that tab is opened (`AskList.saw`); in a duel every ask waits so, no card over the fight. The
-  game's own offer stands among them (`AskList.offer`: the report of the first long freeze, [../logs.md](../logs.md)): no
-  sound, 20 s, gone for good when run out or in a duel. The asks of a player hidden (`Hidden`,
+  game's own offers stand among them (`AskList.offer`: the report of the first long freeze, 20 s, [../logs.md](../logs.md);
+  «Save your character's code», once, after an hour in the worlds of others, a minute, `code_reminder.gd`): no sound, gone for
+  good when run out or in a duel. The asks of a player hidden (`Hidden`,
   [teams-land.md](../territory/teams-land.md)) have no card, no sound and no dot. The card of a player tapped (`person_card.gd`) and of a tame animal
   (`animal_card.gd`, [the yard](../wildlife/yard.md)) is the same kit card, over the finger and
   kept off the controls at the bottom (`Hud.asks_bottom`), under the finger where it would cover those at the top
@@ -500,8 +513,9 @@ says how to come by it: «Pull up grass», «Dug from: Stone (Plateau, Rocks, Sh
 - of the ways, what the world gives of itself, never a block set down by a player or a melt; first what this character can do now,
   then what waits for a tool or a thing never had; a sure way before a chance find (`_rank`);
 - a crop is told by its seeds, a by-product by the hunt of the beast it comes off or by the thing it comes out of (`_ways_to`);
-- up to `NAMES` places, those met first, then the commonest; the lands beside them when they are no more than `LANDS`, or those
-  of a find that comes in some alone (the item's `found_in`).
+- up to `NAMES` places, those met first, then the commonest (a beast by its `count` in each of its lands: the deer of five before
+  the sheep of three); the lands beside them when they are no more than `LANDS`, or those of a find that comes in some alone
+  (the item's `found_in`).
 
 The row of a nearest step tells the same after its «?», as fully as it has room for (`_fit_way`: the lands go first, then the
 names past the first). A new way of the world needs its text in `WayWords.TEXTS` to be told here and on the cards. Tested in

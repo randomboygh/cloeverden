@@ -17,10 +17,10 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 ## How each way to an item (ContentWays, its `via`) is told, with the names of where it comes from. The last two are of
 ## `hint` alone: a crop with its seeds, a by-product with the thing it comes out of.
 const TEXTS := {"dig": "[way_dig_s]", "mow": "[way_mow_s]", "fell": "[way_fell_s]", "gather": "[way_gather_s]",
-	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "lay": "[way_lay_s]", "shed": "[way_shed_s]",
-	"leave": "[way_leave_s]",
+	"dig_out": "[way_dig_out_s]", "hunt": "[way_hunt_s]", "fish": "[way_fish_s]", "shear": "[way_shear_s]", "milk": "[way_milk_s]",
+	"lay": "[way_lay_s]", "shed": "[way_shed_s]", "leave": "[way_leave_s]",
 	"trap": "[way_trap_s]", "net": "[way_net_s]", "eat": "[way_eat_s]", "spoil": "[way_spoil_s]",
-	"ferment": "[way_ferment_s]", "hive": "[way_hive_s]", "tap": "[way_tap_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
+	"ferment": "[way_ferment_s]", "ripen": "[way_ripen_s]", "hive": "[way_hive_s]", "tap": "[way_tap_s]", "empty": "[way_empty_s]", "fill": "[way_fill_s]",
 	"write": "[way_write_s]", "open": "[way_open_s]", "cast": "[way_cast_s]", "treasure": "[way_treasure_s]",
 	"melt": "[way_melt_s]", "burn": "[way_burn_s]", "also": "[way_also_s]", "bed": "[way_bed_s]", "out_of": "[way_out_of_s]"}
 ## The ways told in a line of their own: where they come from tells nothing more (a storm's sand, a river's:
@@ -142,7 +142,8 @@ static func _places(list: Array, k) -> Dictionary:
 		var id := from.get_slice("/", 1)
 		var many: int = ways.lands(from).size()
 		if from.begins_with("creatures/"):
-			many = ways.records[from].count
+			# As many of a beast as there are where it lives, over all its lands: the deer of five before the sheep of three.
+			many = ways.records[from].count * maxi(1, many)
 		elif many == 0:
 			many = EVERYWHERE
 		order.append([int(not (k.creatures.has(id) or k.plants.has(id))), -many, i])

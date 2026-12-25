@@ -17,6 +17,13 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   vertical squares look into the camera through `face_view` (sprites and plants also through `stand_tall`);
   the open edges of cells are a light rim towards the sun or moon and an outline away from it (`light_side`);
   the texels on screen are counted through `screen_plane`.
+- What hangs over a figure, a beast or a crop (a name, a balloon, a gesture's icon, a mark, a number) goes as many pixels
+  over it at any tilt of the camera: `PixelView.up_drawn(far)`, never `Vector3(0, far, 0)`. The tilt draws a height of the
+  world 0.25 to 2 times as tall while a picture keeps its size, so a sign put so many units up slid onto the face or flew
+  off two bodies high. Over a thing of the world (a sign, a sack) it is the thing's true top and `up_drawn` of the room
+  over it. Small pictures in the world go through `PixelMarks`: each stands at its thing's own point, so the cut of the
+  levels takes it only with the thing. Particles at a figure's mouth or round its head (breath, midges) stand at their own
+  height and tell `particle.gdshader` it, `over_feet`. `over_heads_test` measures them all at every tilt.
 - Ambient occlusion (the contact shadow) is baked into the chunk mesh, never a screen pass (Compatibility and Mobile
   have no SSAO) nor a texture (`world.gdshader` is at 12 of 13 samplers). A face carries it in two places: the edge code
   `CONTACT` (`MeshFaces`, 2 bits an edge in `UV2.x`) along its straight creases, and a code of 6 bits in the blue of its
@@ -39,6 +46,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   the bark itself (`src/client/world/wood_shade.gd`, `wood_gap`); by a wall that shadow and the wall's multiply, as two
   walls' do. So does the ground under a player's pillar of logs, a texel narrower than its cell. Only a top may be marked so,
   never a face with material 63 or a trunk's cut, which read their `UV`.
+- A picture that repeats (the noise, the maps over the world) is read by its texels with `texelFetch`, never with
+  `texture()`, and declared without `repeat_enable` (`tools/lint.py` holds it; why: [pitfalls.md](pitfalls.md), «a picture is
+  read by another's settings»): `noise_at(uv)` for `cloud_noise`, `column(col)` and `roof_level(xz)` for `roof_map`,
+  `crown_cover(xz)` for its crowns blended, `land_of(col)` for `biome_map`, `heat_texel(xz)` for `heat_map`, `low_land(xz)`
+  for `ground_low`.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
   `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made
   again on the way back: the roof map remembers whose each slot is (`RoofMap.owns`), the streamer fills a chunk anew
@@ -144,7 +156,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   or a line of single pixels showed the background there. The background under any slice is black, as the slice of rock far from the player
   (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
-  `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
+  `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`). So the ceiling over
+  the head, cut away with the slices behind the player (#1465), is never met by the ray: the hand's own choice,
+  `Controls.pick_work`, takes a finger on the dark slice over the wall behind (the top of a cell with rock on it) for the
+  ceiling before that wall (`CaveLayers.ceiling_at`) while the hand reaches it, and the frame goes round the slice, where the
+  finger is (`seen`; `Cursor.show_cells` with `tops`). Without it nothing two cells over the feet could be dug by a tap.
 - What is set down or hung is no rock to the layers (user 2026-12-22: a step from the wall the lamps under a ceiling and
   a mirror's top turned to black scraps). A wall's face counts as the wall's own cell, but a thing hung on it as the open
   cell before it, a slice nearer: it was thinned out while its wall still stood, and the section of rock was painted
@@ -156,10 +172,12 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   - a light set down or hung (`ChunkMesher.LIGHT_VOXEL`, `Props._light_mesh`) stays in front of them too (higher than a
     room only under a roof), all of it at once: `vertex()` asks for its cell and takes the flag off one that does not. Its
     flame goes with it (`particle.gdshader`, `foot_cut`);
+  - a druse (both flags, `ModelCells`) stays as a light does, all of it at once: cut across, its crystals showed hollow. It
+    is a part of its chunk's mesh, so `vertex()` finds the middle of its cell by its UV;
   - both only over the player's own floor (`layer_room`: nothing solid under them down to the line); on a storey up they
     go with its floor;
   - with no flag, cell by cell as the walls: a part of a building (a door, a window, a hatch, a ladder, steps, a fence, a
-    claim's post), a crystal, what lies on the ground.
+    claim's post), what lies on the ground.
   No voxel shows the section of rock: it is for faces of solid cells alone. The flag goes onto a copy of the model
   (`VoxelModel.marked`): those `VoxelProps` reads are drawn lying on the ground and in the hands too.
 

@@ -167,6 +167,7 @@ func start_world() -> void:
 	mirror.send_input()
 	host.flush(net)
 	chunks.prepare(gen)
+	shader_queue = ShaderQueue.of(self)
 	loading_stage = ""
 	_stages_done = _stages_count
 
@@ -283,6 +284,7 @@ func _join_world() -> void:
 	mirror.send_input()
 	peace_view.look()
 	chunks.prepare(gen)
+	shader_queue = ShaderQueue.of(self)
 	loading_stage = ""
 	_stages_done = _stages_count
 

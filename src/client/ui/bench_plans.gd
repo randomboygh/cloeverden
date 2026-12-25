@@ -124,8 +124,10 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
-	# A yard of hens (BenchFlock): the animals drawn, their marks, the yard's rules.
+	# A yard of hens, of sheep, of cows (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
+	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],
+	["novelties, day: a yard of 24 cows", {"flock": 24, "flock_gives": ["milk"]}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
 	# The pins telling what the chests hold (ChestMarks): looked for, looked into and drawn, one over each thing here.
@@ -201,9 +203,11 @@ func _all() -> Array:
 	if own > 0:
 		out.append(_case("general", "hidden", "tree shadows", here, {"hide": ["chunks: tree shadows"]}))
 	# The light of no energy always there on Compatibility (Sky.ever_light) put out: what its turn of the engine's loop
-	# over the omni lights costs each lit pixel (with it the warm-up builds half the shaders, 2026-12-16).
+	# over the omni lights costs each lit pixel (with it the warm-up builds half the shaders, 2026-12-16). Not in a
+	# browser: that other half would be built there for this case alone, one at a time, and the light stays all the same.
 	var sky = game.get("sky")
-	if sky != null and sky.get("ever_light") != null:
+	var ever_light: bool = sky != null and sky.get("ever_light") != null and not OS.has_feature("web")
+	if ever_light:
 		out.append(_case("graphics", "drawing", "%s, day: light of no energy off" % here, here, {"no_ever_light": true}))
 	# The pause menu over the paused game, the world behind not drawn once its blur is whole (Hud.world_covered,
 	# optimization row 8), and drawn all the same as before it.
@@ -356,7 +360,7 @@ func _all() -> Array:
 	# the engine's loop in their first pass; with this light they have one, and the loop is in that pass's shader beside
 	# the shadowed light's own code. A PC's GTX 1650 drew the campfire's night 21.9 → 28.3 ms on the GPU from v0.5.1379
 	# to v0.5.1434, «среднее» and below about +0.7 (2026-12-17).
-	if sky != null and sky.get("ever_light") != null:
+	if ever_light:
 		out.append(_case("shadows", "shadows", "fire, night: light of no energy off", "fire",
 			{"hour": 0.0, "no_ever_light": true}))
 	# By the campfire at night with a figure walking round the player (BenchWalker): on the layer of what moves

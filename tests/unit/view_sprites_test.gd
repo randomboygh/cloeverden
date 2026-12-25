@@ -6,6 +6,8 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const Figure := preload("res://src/client/view/figure.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 ## Adds to `found` the colours of `keys` that `img` has in its first COLOURS_SEEN
 ## pixels across (the stand, the walk: every part of the figure shows there; the whole
 ## of a sheet is too slow to read here).
@@ -18,6 +20,7 @@ func run() -> void:
 	_test_eat()
 	_test_reach()
 	_test_gestures()
+	_test_thought()
 
 
 ## What the parts of _test_sprite_sheet() share, set as they run.
@@ -44,6 +47,7 @@ var p
 
 func _test_sprite_sheet() -> void:
 	_test_sprite_sheet_layers()
+	_test_sprite_sheet_pictures_kept()
 	_test_sprite_sheet_standing_only()
 	_test_sprite_sheet_deaths()
 	_test_sprite_sheet_soles()
@@ -80,6 +84,43 @@ func _test_sprite_sheet_layers() -> void:
 	_check(cols == 86 and fw == 32 and fh == 32, "player sheet: standing, six of walking, jumping, swimming, seven works of four, asleep, sitting, rowing, twelve of gestures, eight of paddling, six of playing, twelve of the deaths' falls; 32 by 32 frames")
 	_check(s.texture.get_width() == cols * fw and s.texture.get_height() == 8 * fh, "player sheet has eight directions")
 	img = s.texture.get_image()
+
+
+## Of the layers' pictures, 4 MB each, their cells are kept, squeezed (Figure._cell), and the sheet made of them is the
+## one made of the pictures. The first sheet of a look reads a picture a step, the next ones none; with the pictures
+## forgotten while a sheet is built (a server's mods, Figure.forget) it goes on.
+func _test_sprite_sheet_pictures_kept() -> void:
+	var whole := Image.create_empty(img.get_width(), fh, false, Image.FORMAT_RGBA8)
+	for name: String in look + [Figure.data().fists]:
+		whole.blend_rect(Figure.layer(name), Rect2i(0, 0, img.get_width(), fh), Vector2i.ZERO)
+	var naked := func(of: Image, frame: int) -> PackedByteArray:
+		# Inside the outline: the pixels the layers themselves draw.
+		var out := of.get_region(Rect2i(frame * fw, 0, fw, fh))
+		for y in fh:
+			for x in fw:
+				if whole.get_pixel(frame * fw + x, y).a == 0.0:
+					out.set_pixel(x, y, Color(0, 0, 0, 0))
+		return out.get_data()
+	_check([0, 9, 10, 23].all(func(frame: int) -> bool: return naked.call(img, frame) == naked.call(whole, frame)),
+		"the sheet shows its layers, one over another")
+	Figure.forget()
+	var steps := []
+	for i in 3:
+		var f = Figure.new(look, {})
+		f.keep_image = true
+		steps.append(1)
+		while not f.step():
+			steps[i] += 1
+			if i == 2 and steps[i] == 30:
+				Figure.forget()
+		_check(f.image.get_data() == img.get_data(), "the sheet is the same with its pictures %s" % ["read anew", "kept", "forgotten on the way"][i])
+	# The look's five pictures, the fists, the oar before and behind the body, and the marks of the hands.
+	_check(steps[0] == steps[1] + 9 and steps[2] == steps[1], "a picture is read in a step of its own, once: %s steps" % [steps])
+	var bytes := 0
+	for cells: Dictionary in Figure._layers.values():
+		for pixels: PackedByteArray in cells.values():
+			bytes += pixels.size()
+	_check(bytes < 200000, "eight pictures are kept in %d KB" % (bytes / 1024))
 
 
 ## The bag's figure (FigurePreview) builds the standing frames alone (Figure.only): the whole sheet's
@@ -1001,6 +1042,72 @@ func _test_reach() -> void:
 	_check(reached == 8, "the hand goes down with the crouch to a row over the ground, back up short, then to the shoulder: in %d directions of 8" % reached)
 	_check(apart == 0, "the reaching arm lies against the body, the legs alone stand apart: %d gaps more or fewer than standing" % apart)
 	_check(stepped == 0, "the legs stand as they stood while a hand reaches: they differ in %d frames" % stepped)
+
+
+## A thought over the head (Player.think): asked for once it plays its dots once; asked again while it goes on, to the end of
+## the round. The others hear of it as a gesture (Gestures.THINK) that is shorter than a round, so they see it once too. It is
+## as far over the head at any tilt of the camera, over the name of another player, and gives way to the icon of a gesture.
+func _test_thought() -> void:
+	var lasts := func(asked: float) -> float:
+		var f = PlayerScript.new()
+		f.think()
+		while f.thinking() and f._tune_clock < 10.0:
+			f._tune_clock += 1.0 / 60.0
+			if f._tune_clock < asked:
+				f.think()
+		var t: float = f._tune_clock
+		f.free()
+		return t
+	var once: float = lasts.call(0.0)
+	var dots := 4.0 * PlayerScript.THOUGHT_DOT
+	_check(once > dots and once < dots + 0.3, "a thought asked for once goes round once: %.2f s" % once)
+	_check(lasts.call(Gestures.THINK.time + 0.1) == once, "the others, told of it once, see it once")
+	_check(absf(lasts.call(once) - once - dots) < 0.05 and absf(lasts.call(3.0) - once - 2.0 * dots) < 0.05, "asked again it goes on round after round")
+	var pictures: Array = PlayerScript.thought_textures()
+	var drawn := pictures.map(func(t: Texture2D) -> int:
+		var left := 0
+		for y in t.get_height():
+			for x in t.get_width():
+				left += 1 if t.get_image().get_pixel(x, y).a > 0.5 else 0
+		return left)
+	_check(pictures.size() == 6 and pictures.all(func(t: Texture2D) -> bool: return t.get_size() == Vector2(16, 16)), "six pictures of 16 by 16 pixels")
+	_check(drawn[0] > 0 and drawn[0] < drawn[1] and drawn[1] < drawn[2] and drawn[2] == drawn[3] and drawn[3] == drawn[5], "the puffs come one by one, then the cloud: %s" % [drawn])
+	var paper := func(i: int) -> int: return pictures[i].get_image().get_data().count(pictures[2].get_image().get_pixel(4, 3).r8)
+	_check([3, 4, 5].all(func(i: int) -> bool: return paper.call(i) == paper.call(i - 1) - 4), "then its dots, one more in each: %s" % [range(6).map(paper)])
+	var f = PlayerScript.new()
+	f.gesture_icon = PlayerScript.snore_letter()
+	f.gesture_icon.visible = false
+	f.add_child(f.gesture_icon)
+	f._show_thought(Vector3.ZERO)
+	_check(f.thought == null, "nothing is made before the first thought")
+	f.think()
+	# How far up the picture from the feet it is drawn, in pixels, at every tilt; a name, as Others puts it, as far too.
+	var highs := func() -> Array:
+		return [0.25, 0.5, 1.0, 1.5, 2.0].map(func(slope: float) -> int:
+			PixelView.slope = slope
+			if f.name_top > 0.0:
+				f.name_top = PixelView.height_drawn(1.5)
+			f._show_thought(Vector3(2.0, 0.0, 3.0))
+			return roundi((3.0 - f.thought.position.z) * PixelView.PIXELS_PER_UNIT))
+	var up := roundi(PlayerScript.HAIR + PlayerScript.THOUGHT_AT.y)
+	var own: Array = highs.call()
+	_check(f.thought.visible and own == [up, up, up, up, up], "it hangs over the hair at every tilt of the camera: %s" % [own])
+	f.name_top = 1.0
+	var others: Array = highs.call()
+	_check(others == [31, 31, 31, 31, 31], "and over the name of another player: %s" % [others])
+	PixelView.slope = 1.0
+	f.gesture_icon.visible = true
+	f._show_thought(Vector3.ZERO)
+	_check(not f.thought.visible, "a gesture's icon goes before it")
+	f.gesture_icon.visible = false
+	f.marks_off = true
+	f._show_thought(Vector3.ZERO)
+	_check(not f.thought.visible, "nor does it show one hidden from the eye")
+	f.marks_off = false
+	f.think(0.0)
+	f._show_thought(Vector3.ZERO)
+	_check(f.thought.visible and is_equal_approx(f.thought.modulate.r, PlayerScript.THOUGHT_NIGHT), "at night it is dimmed")
+	f.free()
 
 
 # How many times the rows of frame `r` of `img` are broken: empty pixels or ones of the

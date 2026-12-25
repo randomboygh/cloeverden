@@ -59,7 +59,7 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 - Mushroom `plants:mushroom`, Honey fungus `plants:honey_fungus`
 - Coral beads `materials:coral_beads`, Shell beads `tools:shell_beads`, Amber pendant `tools:amber_pendant`
 - Caught hare `tools:live_rabbit`, Live rooster `animals:live_rooster`
-- Salmon `animals:salmon`, Sockeye with roe `animals:roe_sockeye`, Pink salmon in spawning dress `animals:spawning_pink`
+- Salmon `animals:salmon`, Pink salmon in spawning dress `animals:spawning_pink`
 - Cabbage white `animals:butterfly_white`, Brimstone `animals:butterfly_yellow`, Small tortoiseshell `animals:butterfly_orange`, Common blue `animals:butterfly_blue`, Purple emperor `animals:butterfly_purple`, Ladybird `animals:ladybird`, Stag beetle `animals:stag_beetle`, Rose chafer `animals:rose_chafer`, Grasshopper `animals:grasshopper`, Dragonfly `animals:dragonfly`
 - Bottle with a message `resources:message_bottle`, Bottle for a message `resources:post_bottle`, Bottle with a message `resources:sealed_bottle`
 - Traveller's note `resources:traveller_note`, Sheet of notes `resources:sea_tune`, Piece of a map `resources:treasure_map`
