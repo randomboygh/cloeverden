@@ -259,13 +259,13 @@ together now). The runs:
   that finds the one that costs however many came at once): the place `novelties` of the benchmark's world, rows of
   the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`: the hives with their
   bees, a wind chime, a sundial, a greenhouse, a pumpkin lantern, a jar of fireflies, rugs, a scarecrow, the training
-  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
+  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a churn, a cheese press with young cheese in it, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
   «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
   costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
   its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
   and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`) and the diamond dust of a hard frost held
-  (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens, then of 24 sheep round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
+  (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
   their taps in the grade) and with the things drawn without their contour («Object outlines» off: what the case gains
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
   `Land.take_start`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at

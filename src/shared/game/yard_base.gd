@@ -306,14 +306,14 @@ func _look_round(a) -> void:
 
 ## How tame animal `a` is shown (Protocol.TAME): [its food and its water, the shares of what it carries in
 ## tenths (-1: it needs none), what it wants (needs), whether it was stroked lately, how far what it gives
-## has grown in tenths: its wool, its next egg, a young one itself (-1 for one that gives nothing), how far
+## has grown in tenths: its wool or its milk, its next egg, a young one itself (-1 for one that gives nothing), how far
 ## the eggs it sits on are brooded or its next young one is carried in tenths (-1: neither), in how many days it dies of
 ## hunger (-1: it has something in it, or bears any hunger)].
 func shown(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
 	var gives := -1.0
-	if spec.wool != "":
-		gives = maxf(0.0, clock.now() - a.shorn_at) / float(spec.wool_days)
+	if AiRules.grown(spec) != "":
+		gives = maxf(0.0, clock.now() - a.shorn_at) / AiRules.grown_days(spec)
 	elif not spec.grows_to.is_empty():
 		gives = a.good / float(spec.grows_days)
 	elif spec.lays != "":

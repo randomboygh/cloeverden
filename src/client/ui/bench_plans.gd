@@ -124,9 +124,10 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
-	# A yard of hens, of sheep (BenchFlock): the animals drawn, their marks, the yard's rules.
+	# A yard of hens, of sheep, of cows (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
-	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": "bears_days"}],
+	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],
+	["novelties, day: a yard of 24 cows", {"flock": 24, "flock_gives": ["milk"]}],
 	# The trails a hunter reads (BenchTrails): beasts walking past, the prints and the trodden grass behind each.
 	["novelties, day: trails of 12 beasts", {"trails": 12}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.

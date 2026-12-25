@@ -11,7 +11,7 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), walls and blocks (a step is tried along x, then z; one stopped
   by a wall with the body's middle within `ASSIST` of its column's middle lines it up with a gap of one cell, `_line_up`,
   but not back against the way it goes across when that is at least `CROSS_KEEP` of the way ahead, so walking on a slant
-  into a block's corner slides round it, not stands at it; `_test_corner_slide`; a step a wall stops goes on up to the wall, `_up_to`, not left up to a step short of it, which under a narrow cave shaft's roof made a jump onto the ledge beside bump the head; a body caught in the ground gets out up onto it or a hair aside within half a cell, `_free_spot`; `_test_shaft`), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
+  into a block's corner slides round it, not stands at it; `_test_corner_slide`; a step a wall stops goes on up to the wall, `_up_to`, not left up to a step short of it, which under a narrow cave shaft's roof made a jump onto the ledge beside bump the head; a body caught in the ground gets out up onto it, a hair aside within half a cell or into the middle of its column, `_free_spot`; `_test_shaft`; up to a cell, in its own column up to two, `_up_onto`: a steep slope's block becomes a whole cube once the ones beside it are dug, and the body digging round itself was left standing in it, 2026-12-23, `actions_test._test_dig_on_a_shore`), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
   slope the body stands at the slope's height under its feet, `FEET` round its middle, not at its highest point under
   the whole body, and with the feet on a slope the ground round counts lower by how far it is from them, `_soft`,
   `_off_feet`, so it walks onto a ridge or a hill's flat top smoothly; 2026-11-30, it hung over a roof; three times as fast
@@ -86,7 +86,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   calls `Drifts.prepare`, which makes one piece a `PREPARE_GAP` (a band of a chunk's mounds or a band of
   `GRID_BANDS` of a grid, nearest first: the 3 by 3 grids round the body, each from the mounds of the 3 by 3 round it; a chunk's mounds only with
   the chunks round it made and final, so the server and the client place the same). An edit marks the mounds within
-  `WorldData.DRIFT_REACH` stale (`_drifts_stale`), the old ones serving until the new ones are made; a forgotten
+  `WorldData.DRIFT_REACH` stale (`_drifts_stale`), the old ones serving until the new ones are made, seconds for a body at rest,
+  but not over a block dug from under them (`top_at` asks the world: the body hung over the hole); a forgotten
   chunk takes its own along; at most `GRIDS_MOST` grids are kept. The bands of a chunk's mounds are built once
   for the bodies and the drawing (`shared_band`: the client's `Drifts.build_band` of a whole chunk takes them from
   the world). Measure (PC, 2026-12-04): a band of mounds up to 1.3 ms (what the drawing paid before), a band of a

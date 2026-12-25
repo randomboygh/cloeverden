@@ -852,7 +852,7 @@ func _apply(c: Dictionary) -> bool:
 	if c.get("walker", false):
 		_walker = BenchWalker.make(game)
 	if c.has("flock"):
-		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", "lays"))
+		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", ["lays"]))
 	if c.has("trails"):
 		_trails = BenchTrails.make(game, c.trails)
 	if c.get("moving_lit", false):

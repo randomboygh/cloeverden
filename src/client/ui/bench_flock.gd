@@ -15,12 +15,13 @@ var _life
 var _put := []
 
 
-## `count` animals round the player of `game`, of the first kind of the yard with a field `gives` of its data: a bird
-## that `lays`, a beast that `bears_days`; null where no bundle has one.
-static func make(game, count: int, gives := "lays") -> RefCounted:
+## `count` animals round the player of `game`, of the first kind of the yard with all the fields `gives` of its data: a bird
+## that `lays`, a beast that has `wool` and `bears_days` (a ewe), one with `milk`; null where no bundle has one.
+static func make(game, count: int, gives: Array = ["lays"]) -> RefCounted:
 	var kind := ""
 	for id: String in AiRules.SPECIES:
-		if AiRules.SPECIES[id].get(gives) and AiRules.SPECIES[id].eats > 0.0:
+		var spec: Dictionary = AiRules.SPECIES[id]
+		if spec.eats > 0.0 and gives.all(func(field: String) -> bool: return true if spec.get(field) else false):
 			kind = id
 			break
 	if kind == "" or game.session == null or game.session.wildlife == null:
