@@ -61,7 +61,7 @@ const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 ## A newer build, the changes it brings and those new since the build run before (changes page).
 const Updates := preload("res://src/client/net/updates.gd")
-const CaveLayers := preload("res://src/client/view/cave_layers.gd")
+const Choices := preload("res://src/client/common/choices.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## «Витрина интерфейса», loaded only when opened.
 const GALLERY := "res://src/client/ui/ui_gallery.gd"
@@ -905,26 +905,26 @@ func _player_rows() -> Array:
 ## layers (CaveLayers).
 func _cave_rows() -> Array:
 	var s = game.settings
-	var counts: Array = CaveLayers.FIRSTS.map(func(v: int) -> String: return str(v))
-	var stretches: Array = CaveLayers.STRETCHES.map(func(v: int) -> String: return str(v))
-	var lines: Array = CaveLayers.LINES.map(func(v: int) -> String: return "%+d" % v if v != 0 else "[0_feet]")
+	var counts: Array = Choices.LAYER_FIRSTS.map(func(v: int) -> String: return str(v))
+	var stretches: Array = Choices.LAYER_STRETCHES.map(func(v: int) -> String: return str(v))
+	var lines: Array = Choices.LAYER_LINES.map(func(v: int) -> String: return "%+d" % v if v != 0 else "[0_feet]")
 	var percents := func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
 	var rows := [
 		# For the whole world: how much darker each level under the sea gets.
 		_section("moon", "[depth]"),
-		["[darkening_per_level]", CaveLayers.DEPTH_STEPS.map(percents),
+		["[darkening_per_level]", Choices.DEPTH_STEPS.map(percents),
 			func() -> int: return s.values.cut_depth,
 			func(i: int) -> void: s.set_value("cut_depth", i)],
 		_section("cells", "[layers]"),
 	]
 	# The view in layers (CaveLayers).
 	var settings := [["[line_height]", "layer_line", lines],
-		["[cut_behind]", "layer_back", CaveLayers.BACKS.map(func(v: int) -> String: return str(v))],
+		["[cut_behind]", "layer_back", Choices.LAYER_BACKS.map(func(v: int) -> String: return str(v))],
 		["[ahead_first_layers]", "layer_front_from", counts],
 		["[ahead_stretch]", "layer_front_stretch", stretches],
 		["[above_first_layers]", "layer_above_from", counts],
 		["[above_stretch]", "layer_above_stretch", stretches],
-		["[density_of_the_first]", "layer_density", CaveLayers.DENSITIES.map(percents)]]
+		["[density_of_the_first]", "layer_density", Choices.LAYER_DENSITIES.map(percents)]]
 	var note := "[only_what_is_in_front]"
 	for r: Array in settings:
 		var setting: String = r[1]
