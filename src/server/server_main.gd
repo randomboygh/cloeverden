@@ -28,7 +28,11 @@ const Server := preload("res://src/server/server.gd")
 const Runner := preload("res://src/server/runner.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
-const RunMark := preload("res://src/server/run_mark.gd")
+const RunMark := preload("res://src/shared/world/run_mark.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
+const Knock := preload("res://src/shared/world/knock.gd")
+const HostDoor := preload("res://src/server/host_door.gd")
+const ServerNote := preload("res://src/shared/world/server_note.gd")
 const LanBeacon := preload("res://src/server/lan_beacon.gd")
 const Lan := preload("res://src/shared/net/lan.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
@@ -86,9 +90,16 @@ var console: Console
 var store: WorldStore
 ## The save, null with `--no-save`.
 var saves: ServerStore
+## The world held while it is played (WorldHold), null with `--no-save`: no other process of this computer opens it
+## meanwhile, and the game finds and looks after a server of its own through its door (HostDoor).
+var hold: WorldHold
+var _host_door := HostDoor.new(self)
 ## The mark «a run is going» in the save's folder (RunMark), null with `--no-save`; its
 ## `found` is not empty when the run before ended without a stop (a crash).
 var run_mark: RunMark
+## When it was started (msec of this process), and the note a server of its own leaves the games here (ServerNote), "" none.
+var started_ms := 0
+var _note := ""
 ## The world's seed and WorldGen settings, and where the players start, in world units.
 var seed_value := 0
 var settings := {}
@@ -101,8 +112,8 @@ var had_save := false
 var quit_on_stop := true
 ## Made in the game from the menu (see the top).
 var hosted := false
-## Who the player who made it in the game is to a server (ServerLink.own_keys), none of a server of its own; whose the
-## world played is by them (OwnPlayer.settle).
+## Who the player who made it in the game is to a server (ServerLink.own_keys); of a server of its own as the settings
+## say (Config.owner), none when it was never made in the game; whose the world played is by them (OwnPlayer.settle).
 var own_keys: Array = []
 var _own := {}
 ## Why it could not start, "" when it did (or has not tried).
@@ -147,11 +158,23 @@ func _ready() -> void:
 
 ## Opens the world and listens; false (and `failed` says why) when it cannot.
 func start() -> bool:
+	var ok := _start()
+	if not ok:
+		# The world is let go: the game may play it, or another server.
+		_unmark_run()
+	_write_note({"failed": failed} if not ok else ({"world": hold.dir} if hold != null else {}))
+	return ok
+
+
+func _start() -> bool:
 	_started = true
+	started_ms = Time.get_ticks_msec()
 	if not hosted:
 		Engine.max_fps = FPS
 		config.read()
 		config.take_args(OS.get_cmdline_user_args())
+		own_keys = config.owner.duplicate()
+		_note = ServerNote.beside(config.read_from())
 		# A server of its own keeps its journal (a game's server writes into the game's).
 		Journal.begin("server", "%s %s" % [Protocol.game_name(), Protocol.build_version()])
 	say("%s, build %s, protocol %d" % [Protocol.game_name(), Protocol.build_version(), Protocol.VERSION])
@@ -221,6 +244,8 @@ func apply_settings(values: Dictionary) -> void:
 		config.real_time = bool(values.real_time)
 	if values.has("real_season"):
 		config.real_season = bool(values.real_season)
+	if values.has("wait_empty"):
+		config.wait_empty = bool(values.wait_empty)
 	if values.has("motd"):
 		config.motd = str(values.motd)
 	if values.get("rules") is Dictionary:
@@ -237,7 +262,8 @@ func apply_settings(values: Dictionary) -> void:
 		_start_weather()
 	elif real_weather != null:
 		real_weather.enabled = config.real_weather
-	config.write()
+	# What was changed and no more: a server from the terminal has arguments of this run too.
+	config.keep_all(values.keys().filter(func(k: Variant) -> bool: return k is String and k in config))
 	say("settings changed: %d players, autosave %ds, day %d min, season %d days, real weather %s, pvp %s, a death takes %s" % [
 		config.max_players, roundi(config.autosave), roundi(config.day_minutes), roundi(config.season_days),
 		"on" if config.real_weather else "off", config.pvp, config.death_loss])
@@ -251,7 +277,7 @@ func _open_saves() -> void:
 		return
 	saves = ServerStore.new(store, session, {"seed": seed_value, "settings": settings, "mods": mods}, _meta, _own)
 	saves.every = config.autosave
-	_mark_run()
+	_tell_cut_short()
 	var left := saves.clean()
 	if left > 0:
 		say("a save was cut short: %d unfinished files removed, the world is as of the save before" % left)
@@ -260,11 +286,39 @@ func _open_saves() -> void:
 	server.next_id = saves.next_player()
 
 
-## Marks the world's run as going (RunMark) and says when the run before was cut short
-## (a crash: the start scripts start the server again).
-func _mark_run() -> void:
-	run_mark = RunMark.new(store.dir)
-	var last := run_mark.begin(Protocol.build_version())
+## The player of this computer, whose worlds are played here, goes by `keys` now (ServerLink.own_keys): this world's own
+## character is theirs (Server.owned_by), and the settings say so from the next start on (Config.owner).
+func know_owner(keys: Array) -> void:
+	server.owned_by(keys, config.owner)
+	if keys == config.owner:
+		return
+	own_keys = keys.duplicate()
+	config.owner.assign(keys)
+	config.keep("owner")
+
+
+## Holds the world of folder `dir` (WorldHold), so nobody else on this computer opens it while it is played here; false
+## when somebody plays it already: the game itself, the server made in another window of it, another server.
+func _hold_world(dir: String) -> bool:
+	if not config.save:
+		return true
+	var knock := Knock.new(dir)
+	if knock.wait():
+		knock.close()
+		say("the world %s is played already on this computer: %s" % [dir, knock.card])
+		_refusal = "[world_played_already]"
+		return false
+	hold = WorldHold.new(dir, WorldHold.HOSTED if hosted else WorldHold.SERVER, Protocol.build_version(),
+		_host_door.answer if not hosted else Callable())
+	add_child(hold)
+	run_mark = hold.mark
+	return true
+
+
+## Says when the run of the world before this one was cut short (RunMark.found; a crash: the start scripts start the
+## server again).
+func _tell_cut_short() -> void:
+	var last := run_mark.found if run_mark != null else {}
 	if last.is_empty():
 		return
 	say(Lang.t(Lang.line("[last_run_cut_short]", [last.started])))
@@ -273,11 +327,21 @@ func _mark_run() -> void:
 		say(Lang.t(Lang.line("[world_as_of_save]", [saved])))
 
 
-## The run ended as it should: its mark goes.
+## The world is let go, all of it written: its mark goes (the run ended as it should), the door is shut.
 func _unmark_run() -> void:
-	if run_mark != null:
-		run_mark.end()
+	if hold != null:
+		hold.release()
+		hold.queue_free()
+		hold = null
 		run_mark = null
+
+
+## Leaves the note `d` for the games of this computer (ServerNote), a server of its own; {} takes it away.
+func _write_note(d: Dictionary) -> void:
+	if d.is_empty():
+		ServerNote.clear(_note, false)
+	else:
+		ServerNote.write(_note, d)
 
 
 func _make_server() -> void:
@@ -304,6 +368,9 @@ func renew(new_seed: int, folder := "") -> bool:
 	var missing := Mods.missing(opened.meta)
 	if not missing.is_empty():
 		say("the world %s needs bundles that are not here: %s; this world stays" % [path, ", ".join(missing)])
+		return false
+	if config.save and (hold == null or path != hold.dir) and Knock.new(path).wait():
+		say("the world %s is played already on this computer; this world stays" % path)
 		return false
 	say("another world (%s): everyone leaves and comes in again" % (folder if folder != "" else str(new_seed)))
 	_renew_seed = new_seed
@@ -356,7 +423,15 @@ func _swap_world() -> void:
 		_quit()
 		return
 	say("listening on port %d again, world %d" % [config.port, seed_value])
+	if hold != null:
+		_write_note({"world": hold.dir})
 	renewed.emit()
+
+
+## Stops as by `stop`, but the players' games come in again by themselves (Protocol.CLOSE_RENEW): the game this server was
+## made in is being closed, and one apart from it takes the world over at the same port (ServerLink.hand_over).
+func leave_to_another() -> void:
+	server.stop(Protocol.STARTS_AGAIN, Protocol.CLOSE_RENEW)
 
 
 ## Starts the tunnel from the internet (Tunnel); its address comes a few seconds later.
@@ -399,7 +474,11 @@ func close_tunnel() -> void:
 
 ## Opens the save or makes the world; false when the save cannot be read.
 func _open_world() -> bool:
-	store = WorldStore.new(config.world_path())
+	var dir := config.world_path()
+	# Before anything of it is read: who plays it now is writing it.
+	if (config.world == "" or DirAccess.dir_exists_absolute(dir)) and not _hold_world(dir):
+		return false
+	store = WorldStore.new(dir)
 	var meta := {}
 	seed_value = config.seed_value
 	settings = config.settings.duplicate()
@@ -495,6 +574,7 @@ func _process(delta: float) -> void:
 				Journal.info("server", Lang.t(out), true)
 	server.poll()
 	server.flush()
+	_wait_for_players()
 	if beacon != null and not server.stopping:
 		beacon.poll(_lan_card, Time.get_ticks_msec() / 1000.0)
 	_note_load(delta)
@@ -530,6 +610,9 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	_unmark_run()
+	if failed == "":
+		# Why it could not start is for the game that started it to read.
+		_write_note({})
 	close_tunnel()
 	close_beacon()
 	if session != null:
@@ -542,6 +625,7 @@ func _quit() -> void:
 	close_tunnel()
 	close_beacon()
 	_unmark_run()
+	_write_note({})
 	say("server stopped")
 	set_process(false)
 	stopped.emit()
@@ -564,6 +648,15 @@ func say(text: String) -> void:
 	log_lines.append(line)
 	if log_lines.size() > LOG_LINES:
 		log_lines.pop_front()
+
+
+## Has the world stand still while nobody is in it (Config.wait_empty; Runner.waiting): the characters that wait for their
+## players a while (Server.LINGER) are in it still.
+func _wait_for_players() -> void:
+	var now := config.wait_empty and server.accounts.is_empty()
+	if now != runner.waiting and not server.stopping:
+		runner.waiting = now
+		say("nobody is in the world: it waits" if now else "the world goes on")
 
 
 ## Counts the frame of `delta` seconds; every LOAD_EVERY with players in, says how the

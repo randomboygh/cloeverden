@@ -31,7 +31,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   (`Server._on_team_chat`).
 - The client: `src/client/game/team.gd` (`game.team`: the team and invitations from the server, requests), a
   press on another player (`Others.person_at` by the gaze's ray, `Controls.tap`) opens the card
-  `src/client/ui/person_card.gd` («Invite to the team», for the senior — «Exclude from the team»); an arrived
+  `src/client/ui/person_card.gd` («Invite to the team», for the senior — «Exclude from the team»; «Follow»: the body walks after them, [../interaction/work-lock.md](../interaction/work-lock.md)); an arrived
   invitation comes as a card of the asks over the game (`src/client/ui/ask_list.gd`, [hud.md](../ui/hud.md)) with
   «Decline» / «Accept» in the team's green. On a server — the fourth tab «Team»
   of the inventory window: `src/client/ui/team_page.gd` (`Hud.open_team`, `InventoryWindow`; no title: the

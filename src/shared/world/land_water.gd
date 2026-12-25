@@ -94,11 +94,13 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var up: float = 1.0 if on_cone else r[3]
 		var flowing := smoothstep(river_from, river_from + 0.35, flow[j] / 127.5 - 1.0) * (1.0 - smoothstep(0.45, 0.9, up))
 		var d := river[j]
-		var mouth := 1.0 - smoothstep(0.0, mouth_reach, minf(coast[j], -lake[j]))
-		var wider := 1.0
-		if wide:
-			wider += (river_widest - 1.0) * smoothstep(river_dry, river_wet, moist[j] / 255.0 * 0.6 + 0.4)
-		var rw := 0.6 + (1.6 + 4.4 * mouth) * flowing * wider
+		var rw := 0.6
+		if flowing > 0.0:
+			var mouth := 1.0 - smoothstep(0.0, mouth_reach, minf(coast[j], -lake[j]))
+			var wider := 1.0
+			if wide:
+				wider += (river_widest - 1.0) * smoothstep(river_dry, river_wet, moist[j] / 255.0 * 0.6 + 0.4)
+			rw += (1.6 + 4.4 * mouth) * flowing * wider
 		var wet_bed := flowing > 0.2
 		var climb: float = r[2] * river_climb
 		climbs[j] = climb
@@ -123,10 +125,12 @@ func _water_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 				d = minf(d, rw + 0.5)
 		# The river's bed, also cut into the floor of the lake or the sea it flows
 		# into, so the channel runs on without a step until the floor is deeper.
-		var sink := (2 if d < rw - 1.0 else 1) if not wide else clampi(1 + int((rw - d) / river_sink), 1, river_deep)
-		if gentle:
-			sink = clampi(1 + int(maxf(0.0, rw - d - bank_shallow) / river_sink), 1, river_deep if wide else 2)
-		var channel := level - sink if wet_bed and d <= rw else size_y
+		var channel := size_y
+		if wet_bed and d <= rw:
+			var sink := (2 if d < rw - 1.0 else 1) if not wide else clampi(1 + int((rw - d) / river_sink), 1, river_deep)
+			if gentle:
+				sink = clampi(1 + int(maxf(0.0, rw - d - bank_shallow) / river_sink), 1, river_deep if wide else 2)
+			channel = level - sink
 		if height < sea:
 			wt = sea
 			watery = true

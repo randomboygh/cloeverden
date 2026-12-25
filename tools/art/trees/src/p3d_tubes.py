@@ -122,6 +122,53 @@ def bark_wrap(n, seed, width=W_TEX):
     return np.array(rows)
 
 
+def birch_wrap(n, seed, width=W_TEX):
+    """A birch's bark as bark_wrap's rows (export_p3d.PALE; approved 2026-12-25 in place of the crevices): smooth and pale,
+    with soft smudges, and over them, each clear of the others, eyes (a black dash over a dark one), short dark dashes
+    level round the trunk, one in five black, and faint ones. It meets itself at the seam and from the last row to the
+    first."""
+    rng = random.Random(seed * 7919 + 101)
+    rel = np.full((n, width), 3, int)
+
+    def part(y, x, h, w, gap=(0, 0)):
+        return np.ix_(np.arange(y - gap[0], y + h + gap[0]) % n, np.arange(x - gap[1], x + w + gap[1]) % width)
+
+    def lay(count, gap, taken, mark):
+        for _ in range(30000):
+            if count == 0:
+                return
+            w, h, rows = mark()
+            y, x = rng.randrange(n), rng.randrange(width)
+            if taken[part(y, x, h, w, gap)].any():
+                continue
+            for dy, (a, b, step) in enumerate(rows()):
+                at = part(y + dy, x + a, 1, b - a)
+                rel[at] = step
+                taken[at] = True
+            count -= 1
+
+    def smudge():
+        w, h = rng.randint(12, 26), rng.choice((2, 2, 3))
+        return w, h, lambda: [(rng.randint(0, 5), w - rng.randint(0, 5), 2) for _ in range(h)]
+
+    def eye():
+        w = rng.choice((9, 10, 12))
+        return w, 2, lambda: [(0, w, 0), (2, w - 2, 1)]
+
+    def dash():
+        w, step = rng.choice((4, 4, 5, 5, 6, 6, 7, 8, 9, 11)), 0 if rng.random() < 0.2 else 1
+        return w, 1, lambda: [(0, w, step)]
+
+    def faint():
+        w = rng.choice((8, 10, 12, 16))
+        return w, 1, lambda: [(0, w, 2)]
+    lay(14, (3, 3), np.zeros((n, width), bool), smudge)
+    dashes = np.zeros((n, width), bool)
+    for count, mark in ((6, eye), (90, dash), (40, faint)):
+        lay(count, (2, 4), dashes, mark)
+    return rel
+
+
 # ---------------------------------------------------------------------------------------------- tubes
 class Tube:
     """Spheres swept along a middle line, in the tree's own true frame (x right of the picture's origin, y up from the
