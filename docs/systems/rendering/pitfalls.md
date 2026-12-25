@@ -361,6 +361,9 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   picture, which the engine does not tell apart): the driver drops what stands under a constant that is false. The
   constant stands in `fragment()`: outside of a function the shader's language does not know `IN_SHADOW_PASS`. What
   decides whether a point is there at all (the cut, the corners, the snow's shape) stays above it.
+- The engine gives each lit program the curves of all its tonemappers, twice. The game's is the linear one, which gives a
+  colour back as it is, so the page takes `#define APPLY_TONEMAPPING` out of the text (6 % of these programs' build time,
+  2026-12-25). Whoever sets `Environment.tonemap_mode` puts it back (`TONEMAPPED` in `tools/web_programs.js`; `view_test` checks).
 - A new kind of light or a material shown only later goes into `shader_warmup.gd`, or its first draw
   compiles shaders mid-game (100 ms+ on a phone).
 - The material atlas holds 63 materials and barks together (`PixelTextures.MOST_MATERIALS`,

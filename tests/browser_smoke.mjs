@@ -106,8 +106,9 @@ async function open(name, options, init, tapDpr, url = URL) {
   } else if (menu) {
     // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
     await waitFor('the rest of the game is here', 'the rest of the game behind the menu');
-    // Then what every world needs is made there: the materials and their shaders (world_ahead.gd).
-    const made = await waitFor('Behind the menu: ', 'what every world needs, behind the menu');
+    // Then what every world needs is made there: the materials and their shaders (world_ahead.gd), 73 s on a usual
+    // runner (2026-12-25).
+    const made = await waitFor('Behind the menu: ', 'what every world needs, behind the menu', 300);
     const [built, asked] = ((made || '').match(/(\d+) of (\d+) programs/) || []).slice(1).map(Number);
     if (!(built >= 20 && built === asked)) errors.push(`${name}: the shaders built behind the menu: ${made}`);
     early = built;

@@ -15,7 +15,7 @@
   // textures' ones, the binding points of its blocks) is kept, and done once all are built. A program drawn with before
   // that is waited for, as each is without this.
   //
-  // Behind the menu (src/client/world_ahead.gd) the same goes gently (`behind`): the picture of a phone stands while its
+  // Behind the menu (src/client/view/world_ahead.gd) the same goes gently (`behind`): the picture of a phone stands while its
   // graphics process builds a program.
   //
   // `?nostub` in the page's address leaves all of it out, `?noahead` the putting off.
@@ -38,6 +38,9 @@
   // The pass before the picture asks only how deep each point lies, as the shadows' do, but nothing in the engine's text
   // tells it to a shader: a shader with this constant leaves its colour out there too (shaders/world.gdshader).
   var NO_PICTURE = /(\bm_no_picture\s*=\s*)IN_SHADOW_PASS\b/;
+  // The game's light goes to the picture as it is (a linear tonemapper, Sky.build), and the engine's function gives the
+  // colour back then. With this line each lit program holds the four curves of the other tonemappers, twice.
+  var TONEMAPPED = '\n#define APPLY_TONEMAPPING\n';
 
   var p = WebGL2RenderingContext.prototype;
   var gl_source = p.shaderSource, gl_compile = p.compileShader, gl_shader = p.getShaderParameter;
@@ -60,7 +63,7 @@
   // asked.
   var parallel = null;
 
-  // What the game's scripts see (ShaderQueue).
+  // What the game's scripts see (ShaderQueue, WorldAhead).
   var ahead = {
     // Whether the programs linked now are put off.
     on: false,
@@ -344,6 +347,7 @@
       sh.cloeverden_stub = true;
       return undefined;
     }
+    text = text.replace(TONEMAPPED, '\n');
     sh.cloeverden_depth = text.indexOf('\n#define MODE_RENDER_DEPTH') >= 0;
     if (sh.cloeverden_depth) text = text.replace(NO_PICTURE, '$1true');
     if (!ahead.on) return gl_source.call(this, sh, text);

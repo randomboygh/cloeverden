@@ -1372,6 +1372,8 @@ func _test_shadow_decoy() -> void:
 	sky = SkyScript.new(FakeSkyGame.new())
 	sky.build(holder, "gl_compatibility")
 	_check(sky._decoy == null and holder.get_child_count() == 3, "no decoy in Compatibility")
+	_check(sky.env.tonemap_mode == Environment.TONE_MAPPER_LINEAR,
+		"the light goes to the picture as it is: the browser's programs are built without the other curves (tools/web_programs.js)")
 	holder.free()
 
 
