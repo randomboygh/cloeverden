@@ -3,7 +3,7 @@ extends "res://tools/shot/shot_build_clip.gd"
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta]
-##     [--map 512] [name ...]
+##     [--map 512] [--look] [--every 12] [name ...]
 ## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning) and
 ## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
@@ -328,7 +328,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.view.shake(float(shot.quake), 0.9)
 		Engine.time_scale = 0.25
 	var walker: Walker = null
-	if (shot.has("walk") or shot.has("walks")) and not keys_only:
+	if (shot.has("walk") or shot.has("walks") or shot.has("route")) and not keys_only:
 		# The player walks through the frames (Main takes a bot's way as the body's input):
 		# `walk` of the walking pace (or on the way of `walks`, _company_step).
 		walker = Walker.new(main)
@@ -343,7 +343,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.host.player.inventory.heavy = false
 	var moves := shot.has("pan") or shot.has("track") or shot.has("drift")
 	_cam_at = Vector3.INF
-	if (moves or walker != null or company) and shot.has("frames_every") and not keys_only:
+	# A clip on ways told frame by frame (_film_frame): the player's (`route`), the camera's (`camera`), other players' (`mates`).
+	var film: bool = (shot.has("route") or shot.has("camera") or shot.has("mates")) and not keys_only
+	if (moves or film or walker != null or company) and shot.has("frames_every") and not keys_only:
 		# A run-up before the first frame: the camera already where it starts, the shadows and the land round the
 		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
 		# and the walker in its stride for its last WALK_LEAD frames (a short way: what stands ahead is where it
@@ -356,7 +358,15 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		var lead := int(shot.get("walk_lead", WALK_LEAD))
 		var run_up := maxi(int(shot.get("run_up", 45)), lead)
 		for k in run_up:
-			if walker != null and k >= run_up - lead:
+			if film:
+				_film_frame(shot, k - run_up)
+				for act: Array in shot.get("acts", []):
+					# What is done before the first frame (the frames of `acts` below 0).
+					if k - run_up >= int(act[0]) and k - run_up <= int(act[1]):
+						_clip_act(act, k - run_up, shot.get("hud", true))
+			if walker != null and shot.has("route"):
+				walker.way = _route_push(shot.route, k - run_up)
+			elif walker != null and k >= run_up - lead:
 				# By `walk_plan` too, its frames below 0 (the way down a beach to the water).
 				walker.way = _planned_way(shot, k - run_up) if shot.has("walk_plan") else \
 					_walk_way * float(shot.get("walk", 0.0))
@@ -448,6 +458,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.view._hold = 0
 		if moves:
 			_aim_pan(shot, i)
+		if film:
+			_film_frame(shot, i)
+		if walker != null and shot.has("route"):
+			walker.way = _route_push(shot.route, i)
 		if walker != null and shot.has("walk_clock"):
 			# The legs on the teaser's clock (`walk_clock`, its seconds at the first frame), at the walking pace's
 			# share: the steps of one scene go on in the next across the crossfade, the player standing on the
@@ -558,8 +572,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.view.player_pos_sent = Vector3.INF
 	if walker != null:
 		print("player end at ", main.player.position)
-	if shot.has("walk"):
+	if shot.has("walk") or shot.has("route"):
 		main.bot = null
+	_film_end()
 	if shot.has("quake"):
 		Engine.time_scale = 1.0
 	if shot.has("press"):
@@ -965,6 +980,9 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 				main.host.player.vitals.health = 0.0
 			# The death window kept off a clip without the interface (the world's own dimming stays).
 			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
+		_:
+			# The garden's: "tend", "sweep", "tree", "farm", "grow", "weeds", "giant", "sprout" (shot_build.gd _garden_act).
+			_garden_act(act, first)
 
 
 ## Waits undrawn till `n` of those a rare phenomenon brings up the rivers (the shot's `phenomenon`, its `runs`) are by the

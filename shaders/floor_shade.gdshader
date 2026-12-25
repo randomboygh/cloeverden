@@ -35,8 +35,7 @@ void vertex() {
 
 void fragment() {
 	// Left out with the floor it lies on, texel by texel, and with the thing over the build mode's cut.
-	vec2 pixel = floor(grid_plane(world_pos) * TEXELS);
-	if (cut_hides(world_pos - vec3(0.0, 0.01, 0.0), pixel, bayer4(pixel)) || above_build_cut(world_pos + vec3(0.0, 0.02, 0.0))) {
+	if (cut_hides(world_pos - vec3(0.0, 0.01, 0.0), floor(grid_plane(world_pos) * TEXELS)) || above_build_cut(world_pos + vec3(0.0, 0.02, 0.0))) {
 		discard;
 	}
 	bool wild = UV.x >= WILD_UV;

@@ -132,10 +132,22 @@ Shot keys the weekly shots added:
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
 | `clear_glass` | no flakes and no frost over the screen, however hard the frost (as the photo mode clears it) |
 | `garden` {fence, wicket, open, yard, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown; with `yard` true what stands inside the fence (a house) stays |
+| `garden` {..., "gaps": [[x, z], ...]} | no fence on those cells (a ditch or a path goes through) |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
 | `clear_leaves` true or [x0, z0, x1, z1] | with `clear_trees`: the cells of leaves left in its box (or this one) taken away |
 | `remesh` | every chunk round the view built again from what the world holds after the staging |
 | `giants` [[x, z], ...] | with `ripe_beds`: the four ripe beds from that cell grown into their crop's giant by the rules |
+| `level` [x0, z0, x1, z1, up] | the land in that box of cells off the player brought to the level they stand on (`up` levels over it), earth under turf, as a gardener levels a plot: a yard for a house; the player's own level as low as a river's water, and a ditch dug from it fills |
+| `houses` [[blueprint, x, z, opts], ...] | a blueprint of the game (`core:cabin`, `core:brick_house`...) standing finished, its middle that many cells off the player; opts `parts` {part: item} swaps its materials (`{"roof": "materials:planks"}`) |
+| `beds` [[x, z, width, depth, seed, grown, wet], ...] | beds off the player sown with that seed, grown to that share, wet or dry |
+| `route` [[frame, x, z], ...] | the walker's way through the clip: at that frame that many cells off their first place, slowing down and speeding up between points; frames below 0 are the run-up |
+| `camera` [[frame, x, z], ...] | the camera on a way of its own, told the same way (the walker moves in the picture) |
+| `pickup` false | in a clip with a `route`, `camera` or `mates` the feet take what lies near by themselves, as in play; false leaves it lying (fruit shaken off a tree) |
+| `dice` N | the same luck in every take of such a clip (where shaken fruit falls); another number, another luck: try several with `--every 7` side by side |
+| `mates` [{gear, looks, hands, route, water, face}, ...] | other players at work: each on a `route` of theirs, dressed, watering the beds at [frame, x, z] of `water` with the can in hand |
+| `year` [[frame, day, sun], ...] | the seasons sped up: the days since the start of the first spring and the sun's time at that frame; leaves, blossom, fruit and snow follow |
+| `year_snow` [[frame, 0..1], ...] | how much snow lies through a `year`, instead of the season's own (which comes and goes in 3 frames there): the ground whitens between 0.2 and 0.5 |
+| `acts` of the garden | "tend" [x, z] the tool in hand on that cell once (a ditch's cell dug, a bed watered), "sweep" [reach, x, z, every] it works the beds that need it, "tree" [x, z] the tool or bare hands on that tree, "farm" ["water", "reap" or ""] the farming mode, "grow" [days] the beds grow that many days a frame, "weeds" [days, share], "giant" [x, z], "sprout" ["young" or "grown"] the stump of `felled` grows back |
 | `drops` [[item, x, z], ...] | things lying on the ground that many cells off the player (an item id alone: in a row before them) |
 | `away` [[why, ago, [x, z], gear, looks, name, state, facing, hands, dyes, line], ...] | with `team` "away": the others where it says, dressed, in looks of their own, sitting (`state` "sit") or standing, not looking at the game for `why` ("menu", "typing", "hidden", "idle"; "" looks) since `ago` seconds, `hands` [right, left] in them, the clothes of `dyes` {slot: dye} dyed, a rod's `line` in the water that many cells off the player |
 | `crew` {..., "fell", "name", "dress"} | the crew's lead named and dressed ([gear, looks]) fells the tree after `fell` swings, away from him (the logs with it) |

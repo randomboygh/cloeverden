@@ -172,7 +172,7 @@ func from_dict(d: Dictionary) -> void:
 	jobs = []
 	lost = []
 	serial = int(d.get("serial", 0))
-	for j in d.get("jobs", []):
+	for j in d.jobs if d.get("jobs") is Array else []:
 		if j is Dictionary and j.get("recipe") is String and Crafting.get_recipe(Crafting.canon(j.recipe)).is_empty():
 			var gone: Variant = _stacks(j.get("took"))
 			if gone != null:
