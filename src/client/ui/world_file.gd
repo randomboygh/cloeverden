@@ -53,6 +53,10 @@ const WORLD_MAX := 64 << 20
 const ACCESS_MAX := 4 << 20
 const PLAYER_MAX := 4 << 20
 const CHUNK_MAX := 4 << 20
+## The most a chunk's record unpacks to (_chunk_of), as a server's (RemoteGen.CHUNK_MOST), and the pieces the engine packs a
+## file in.
+const CHUNK_MOST := 8 << 20
+const BLOCK := 4096
 ## The columns of a chunk (WorldData.LAYER).
 const COLUMNS := 256
 const FILES_MAX := 65000
@@ -357,10 +361,34 @@ static func _is_chunk(file: String) -> bool:
 	return file.ends_with(".bin") and at.size() == 2 and str(at[0].to_int()) == at[0] and str(at[1].to_int()) == at[1]
 
 
+## The record in `bytes`, a chunk's file (WorldStore.write_chunk), {} when it is none. The engine makes the room such a
+## file names before it reads on, so what the file says of its sizes is weighed here first.
+static func _chunk_of(bytes: PackedByteArray) -> Dictionary:
+	if bytes.size() < 20 or bytes.slice(0, 4).get_string_from_ascii() != "GCPF" or bytes.decode_u32(4) != FileAccess.COMPRESSION_ZSTD \
+			or bytes.decode_u32(8) != BLOCK or bytes.decode_u32(12) > CHUNK_MOST:
+		return {}
+	var size := bytes.decode_u32(12)
+	var blocks := size / BLOCK + 1
+	var at := 16 + blocks * 4
+	var raw := PackedByteArray()
+	for i in blocks if at <= bytes.size() else 0:
+		var packed := bytes.decode_u32(16 + i * 4)
+		var holds := mini(BLOCK, size - i * BLOCK)
+		if packed > bytes.size() - at:
+			return {}
+		if holds > 0:
+			raw.append_array(bytes.slice(at, at + packed).decompress(holds, FileAccess.COMPRESSION_ZSTD))
+		at += packed
+	if raw.size() != size or size < 8 or raw.decode_u32(0) != size - 4:
+		return {}
+	var d: Variant = bytes_to_var(raw.slice(4))
+	return d if d is Dictionary else {}
+
+
 ## Whether `bytes`, the file `file` of a chunk, hold one the game can lay out at that place: a number no material has, a level over
 ## the world's top or no tree among those it planted would hold it there for good. A chunk left out is made as it was at first.
 func _chunk_fits(file: String, bytes: PackedByteArray) -> bool:
-	var d := WorldStore.chunk_of(bytes)
+	var d := _chunk_of(bytes)
 	var at := file.trim_suffix(".bin").split("_")
 	if not d.get("key") is Vector2i or d.key != Vector2i(at[0].to_int(), at[1].to_int()) or not d.get("levels") is int \
 			or d.levels < 1 or d.levels > 62:
