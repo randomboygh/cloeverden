@@ -48,6 +48,7 @@ func load() -> void:
 	values.pickup_skip = skip.slice(0, RuleChoices.PICKUP_SKIP_MAX)
 	var liked: Array = values.favourites.filter(func(id: Variant) -> bool: return id is String)
 	values.favourites = liked.slice(0, RuleChoices.FAVOURITES_MAX)
+	values.bag_types_folded = values.bag_types_folded.filter(func(type: Variant) -> bool: return type is String)
 	# Before the kinds of pickup it was on or off.
 	if not cfg.has_section_key("game", "pickup") and cfg.get_value("game", "auto_pickup", true) == false:
 		values.pickup = 3
@@ -212,12 +213,6 @@ func test_changed() -> Dictionary:
 
 ## Puts the game into the language of the settings; on the first launch the device's,
 ## kept from then on.
-## The interface's style (the setting `glass_hud`, «Интерфейс → Стиль»): the frames made from now on
-## glass or wooden (UiStyle.set_glass), from the main menu on; in the game HudGlass turns the rest.
-func use_style() -> void:
-	UiStyle.set_glass(bool(values.glass_hud))
-
-
 func use_language() -> void:
 	if language_override != "":
 		Lang.use(language_override)

@@ -30,7 +30,8 @@ that the rules read as is.
   nobody gets to go to dry ground, `sacks.gd`, [character/rules.md](character/rules.md)) → `step_wildlife` (the beasts on the players'
   screens are looked at — `look_from` by `Character.view_right` / `view_half`, a circle `Wildlife.NEAR`
   without a screen, every `LOOK_EVERY` 0.1 s; they walk every step, the others once per 0.1 s or 0.4 s, see
-  `docs/systems/wildlife.md`; then `Notice.step`, `notice.gd`: once a second what each player sees of the animals and
+  `docs/systems/wildlife.md`; then `BeastWays.step` makes up a few points of the ways hunters read,
+  [wildlife/trails.md](wildlife/trails.md), and `Notice.step`, `notice.gd`: once a second what each player sees of the animals and
   plants near them and the special places they see (`Places.look`, `places.gd`: grottos, sinkholes, springs, caves and lands with a
   biome `landmark`) go into their `Knowledge`, as do `WorldActions.met` and `Wildlife.bit`, the lands a rare phenomenon comes to and
   one met there, `Notice._phenomena`) → `step_storms` (the wind around the

@@ -15,7 +15,7 @@ static var SHOTS := {
 		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_red"], ["tools:leather_trousers", "plants:dye_slate"], "tools:high_boots"],
 		"hands": {"tool": "tools:grapple", "other": "", "facing": "n", "stay": true}, "mow": [-4, -11, 4, 4], "clear_trees": [0, -12, 4, -6],
 		"walk": 0.35, "walk_way": [0, -1], "walk_plan": [[14, 0, 0], [29, 0, -0.65], [76, 0, -0.35], [94, 0, 0], [102, 0, 0.18], [107, 0, 0]],
-		"acts": [[22, 22, "rope"]], "cam_off": [0, -1.5], "cam_soft": 6, "frames_every": 126}),
+		"acts": [[22, 22, "rope"]], "pan": [0, 0, 0, -1.5], "cam_soft": 6, "frames_every": 126}),
 	# A boat carrying a load (#1531), the sack at its bow, rowed up a river among autumn maples, along the stretch they leave
 	# in the sun, at the height of the salmon run (0.22-0.58 of this autumn): the fish keep clear of it (#1782).
 	"travel-boat": CLIP.merged({"time": 0.42, "season": 2, "season_part": 0.4, "clouds": 0.0, "at": [-38, 10], "y": 21, "ride": "tools:boat", "ride_way": [1, -0.25], "ride_from": [-50, 12.7],
@@ -27,7 +27,7 @@ static var SHOTS := {
 	"travel-canal": CLIP.merged({"time": 0.5, "season": 1, "at": [705, -1266], "clear_trees": [-4, 9, 9, 24],
 		"looks": {"build": "normal", "skin": 4, "hair": "short", "hair_colour": 1, "eyes": 4, "face": "moustache"},
 		"wear": ["tools:straw_hat", ["tools:linen_shirt", "plants:dye_blue"], "tools:linen_trousers", "tools:bast_shoes"],
-		"hands": {"tool": "tools:iron_shovel", "other": "", "facing": "s", "stay": true}, "cam_off": [-2, 1],
+		"hands": {"tool": "tools:iron_shovel", "other": "", "facing": "s", "stay": true}, "pan": [0, 0, -2, 1],
 		"acts": [[8, 150, "cells", _canal(-6, 2, 11), 4]], "frames_every": 126}),
 	# A spring under a rock in a birch wood (#1611), its water bubbling and glinting; the player comes to it over an open
 	# glade, between two ledges (close by the eastern one it hid half of them), and drinks.
@@ -35,10 +35,10 @@ static var SHOTS := {
 		"clear_trees": [-4, 8, 4, 15], "mow": [-2, -4, 11, 13],
 		"looks": {"build": "normal", "skin": 8, "hair": "curls", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
 		"wear": ["plants:flower_wreath", ["tools:linen_shirt", "plants:dye_white"], ["tools:kilt", "plants:dye_pink"], "tools:moccasins", "tools:amber_pendant"],
-		"walk": 0.35, "walk_way": [0.77, 0.64], "walk_plan": [[26, 0.205, 0.285], [48, 0.14, 0.17], [57, 0, 0]], "cam_off": [0.7, 1.0],
+		"walk": 0.35, "walk_way": [0.77, 0.64], "walk_plan": [[26, 0.205, 0.285], [48, 0.14, 0.17], [57, 0, 0]], "pan": [0, 0, 0.7, 1.0],
 		"acts": [[58, 58, "tap", [1, -1, 0]], [82, 82, "tap", [1, -1, 0]], [106, 106, "tap", [1, -1, 0]]], "frames_every": 126}),
 	# The sense of ore (#1545) on a mountain ledge by night: after every blow the gold nearby glints as a star through the stone.
-	"travel-ore": CLIP.merged({"time": 0.93, "moon": 0.1, "season": 1, "at": [4, -1466], "clear_trees": [5, 0, 13, 7], "cam_off": [0.5, -4.5],
+	"travel-ore": CLIP.merged({"time": 0.93, "moon": 0.1, "season": 1, "at": [4, -1466], "clear_trees": [5, 0, 13, 7], "pan": [0, 0, 0.5, -4.5],
 		"looks": {"build": "stocky", "skin": 5, "hair": "short", "hair_colour": 4, "eyes": 4, "face": "long_beard"},
 		"wear": ["tools:fur_hat", ["tools:linen_shirt", "plants:dye_green"], ["tools:leather_trousers", "plants:dye_blue"], "tools:high_boots"],
 		"put": [["core:campfire", [2.0, 3.0], {"fuel": 2000.0, "near": 1}]],
@@ -58,7 +58,7 @@ static var SHOTS := {
 	"travel-falls": CLIP.merged({"time": 0.42, "season": 1, "at": [-1212, -1691], "step": Vector3(0.13, 0.0, 0.0), "facing": "s",
 		"looks": {"build": "normal", "figure": "curvy", "skin": 1, "hair": "bob", "hair_colour": 5, "eyes": 5, "on_face": "glasses"},
 		"wear": [["animals:poncho", "plants:dye_purple"], "tools:leather_trousers", "tools:high_boots", "tools:bone_amulet"],
-		"cam_off": [0, -6.5], "pan": [0, 4], "ease": 90, "stop": 150, "frames_every": 198}),
+		"pan": [0, 4, 0, -6.5], "ease": 90, "stop": 150, "frames_every": 198}),
 }
 
 

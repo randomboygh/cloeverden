@@ -14,6 +14,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const VoxelBoards := preload("res://src/client/view/voxel_boards.gd")
+const VoxelShade := preload("res://src/client/view/voxel_shade.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -26,6 +27,7 @@ const Tools := preload("res://src/shared/content/tools.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const Creatures := preload("res://src/client/game/creatures.gd")
 const PropMeshes := preload("res://src/client/game/prop_meshes.gd")
+const FloorShade := preload("res://src/client/game/floor_shade.gd")
 const TargetLook := preload("res://src/client/game/target_look.gd")
 const PaintingModel := preload("res://src/client/view/painting_model.gd")
 const InsectCase := preload("res://src/client/view/insect_case.gd")
@@ -120,6 +122,8 @@ var _fed_nodes := {}
 var _models := {}
 ## The meshes of the models, one of each per model (PropMeshes).
 var meshes = PropMeshes.new()
+## The shade the things throw on the floor round them (FloorShade).
+var floor_shade
 ## The things drawn anew for the heat coming or going (_follow_heat): their entries, a few a frame; and the chunks whose
 ## things lying are.
 var _redress_queue: Array[Dictionary] = []
@@ -243,6 +247,7 @@ func _init(g) -> void:
 	cooking = Cooking.new(g)
 	bed_marks = BedMarks.new(g)
 	yard_marks = YardMarks.new(g)
+	floor_shade = FloorShade.new(g)
 
 
 ## The ball lying in `cell` was kicked at world point `at` (Protocol.BALL): it rolls (BallView.kicked).
@@ -462,16 +467,18 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 			m = turned
 		# A thing of the room stays whole where the view in layers thins out the wall behind it; a door, a window, a
 		# hatch or a ladder goes with its building.
-		if Items.prop_category(Items.get_item(item)) != "building":
-			m = m.marked(ChunkMesher.ROOM_VOXEL)
+		m = m.marked(ChunkMesher.ROOM_VOXEL if Items.prop_category(Items.get_item(item)) != "building" else m.marks)
 		if not open and Items.in_wall(Items.get_item(item)):
 			# Shut in its wall: the wall goes on under it, so there is no line of its contour there.
-			m = m.marked(m.marks)
 			m.goes_on = 1 << 4
-		var boards := VoxelBoards.colours(VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
-		if not boards.is_empty():
-			m = m.marked(m.marks)
-			m.boards = boards
+		m.boards = VoxelBoards.colours(VoxelProps.prop(kind), Items.get_item(item).get("weathers", []))
+		if Picture.is_canvas(item) or pinned or CardThings.is_card(item):
+			# A picture keeps its own colours.
+			m.creases = VoxelShade.NONE
+		else:
+			# (Stairs, that may be laid on air too, have a floor to shade where there is one: FloorShade._keep_floors.)
+			var stands: bool = Placed.rest_of(item) in [Placed.ON_GROUND, Placed.ANYWHERE] and not Placed.is_soft(Items.get_item(item))
+			m.creases = VoxelShade.STANDS if stands else VoxelShade.HUNG
 		_models[key] = m
 	return _models[key]
 
@@ -530,11 +537,23 @@ func _on_added(e: Dictionary, still := false) -> void:
 	if Placed.is_greenhouse(e):
 		_roof_over(e, model.top() / float(CELL_VOXELS))
 	_cut_model(node, e, model)
+	floor_shade.changed(e)
 	if Placed.is_ball(e) and balls.add(e, node):
 		# It rolled here: it goes on, it does not drop.
 		return
 	if not still:
 		_arrive(e, node)
+
+
+## The contact shadow thing `e` throws on the floor by the model it is drawn with now (VoxelShade.floor_of); {} for one not
+## drawn, drawn otherwise or that stands on no floor.
+func shade_of(e: Dictionary) -> Dictionary:
+	var node: Node = _nodes.get(e.cell)
+	# Two things may share a north-west cell (a mat by a door): only its own node.
+	if node == null or node.get_meta("thing", "") != e.item or not node.has_meta("cut_model"):
+		return {}
+	var model = node.get_meta("cut_model")
+	return meshes.floor_of(model) if model.creases == VoxelShade.STANDS else {}
 
 
 ## The scale of the node of thing `e`: a sixteenth, and in it how old it is and at what level it stands (WEAR_SCALE).
@@ -745,6 +764,16 @@ func _renew(e: Dictionary, till: int) -> bool:
 ## Whether thing `e` is drawn as a model of its own: not a campfire (Effects) nor a flat picture (_add_sprite).
 static func _has_model(e: Dictionary) -> bool:
 	return (not Placed.is_fire(e) or Placed.is_hearth(e)) and Items.get_item(e.item).get("picture", "") == ""
+
+
+## What draws thing `e` as a model of voxels: [its MeshInstance3D, the VoxelModel]; [] for one drawn another way (a light,
+## a picture) or not drawn yet.
+func model_drawn(e: Dictionary) -> Array:
+	var node: Node = _nodes.get(e.cell)
+	if node != null and node.has_meta("cut_model") and node.get_meta("thing", "") == e.item:
+		return [node, node.get_meta("cut_model")]
+	var fire: Dictionary = _fires.get(e.cell, {})
+	return [fire.model, _model_of(e, 0)] if fire.get("model") != null else []
 
 
 ## Whether things are still being drawn anew: the heat coming or going (_follow_heat), the contour switched (recontour).
@@ -1055,6 +1084,7 @@ func update() -> void:
 	balls.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	bed_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
 	yard_marks.update((game as Node).get_process_delta_time() if game is Node else 0.0)
+	floor_shade.update()
 	if _sprite_things.is_empty() or PixelView.up == _sprite_up:
 		return
 	_sprite_up = PixelView.up
@@ -1240,6 +1270,7 @@ func _on_removed(e: Dictionary) -> void:
 	if _nodes.has(e.cell):
 		_nodes[e.cell].queue_free()
 		_nodes.erase(e.cell)
+		floor_shade.changed(e)
 	game.effects.remove_window(e.cell)
 	if Placed.is_greenhouse(e):
 		_roof_over(e, -1.0)
@@ -2256,6 +2287,7 @@ func refit_boxes() -> void:
 		for node: Node in nodes:
 			if node is MeshInstance3D:
 				fit(node)
+	floor_shade.refit()
 
 
 ## The model a thing lying on the ground is drawn with as `look` (heap_look): its item's own, or that of a heap of it, a
@@ -2292,6 +2324,7 @@ func fly(kind: String, from: Vector3, _by: Object = null) -> void:
 func on_cell_changed(cell: Vector3i) -> void:
 	WorldActions.bushes_lose_ground(game.world, cell)
 	cooking.on_cell_changed(cell)
+	floor_shade.on_cell_changed(cell)
 	var reach: int = game.effects.SHELTER_REACH + 2
 	for at: Vector3i in _fires:
 		if cell.y > at.y and absi(cell.x - at.x) <= reach and absi(cell.z - at.z) <= reach:

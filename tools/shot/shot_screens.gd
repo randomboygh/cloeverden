@@ -287,15 +287,15 @@ func _open_screens(shot: Dictionary) -> void:
 		main.host.player.looks = shot.looks
 		main.character.looks = shot.looks
 	if shot.has("wear"):
-		for piece: Variant in (shot.wear if shot.wear is Array else [shot.wear]):
-			# A piece's id, or [id, dye id]: dyed before it is put on.
-			var worn: String = piece[0] if piece is Array else piece
-			main.host.player.give(worn, 1)
-			var slot: int = main.host.player.inventory.slots.find_custom(
-				func(st) -> bool: return st != null and st[0] == worn)
-			if piece is Array:
-				main.host.player.inventory.set_dye(slot, piece[1])
-			main.host.player.wear(slot)
+		for w: Variant in (shot.wear if shot.wear is Array else [shot.wear]):
+			# A thing to wear, or [thing, dye]: dyed as at a vat.
+			var worn: String = w[0] if w is Array else w
+			main.host.player.give(worn, 1, 0, main.host.player.inventory.NORMAL, w[1] if w is Array else "")
+			main.host.player.wear(main.host.player.inventory.slots.find_custom(
+				func(st) -> bool: return st != null and st[0] == worn))
+		for on: String in shot.get("wear_dyes", {}):
+			# What is worn in a slot of the body dyed (`wear_dyes` {slot: dye}).
+			main.host.player.inventory.gear_dye[on] = str(shot.wear_dyes[on])
 		main.host.player.inventory.add("resources:fiber", 30)
 		main.host.player.inventory.add("resources:stone", 40)
 		await process_frame
@@ -372,13 +372,14 @@ func _open_screens(shot: Dictionary) -> void:
 			await process_frame
 	if shot.has("tap_prop"):
 		# A thing of the furniture tapped out of the build mode (a stool sat on, a bed
-		# lain in, sleepy).
-		main.host.player.vitals.energy = 10.0
+		# lain in, sleepy; only a bed asks for that, and a sleepy one sees the picture swim).
 		var near := {}
 		for e in main.placed.things:
 			if e.item == shot.tap_prop and (near.is_empty() or main.player.position.distance_to(main.placed.center(e))
 					< main.player.position.distance_to(main.placed.center(near))):
 				near = e
+		if not near.is_empty() and main.placed.is_bed(near):
+			main.host.player.vitals.energy = 10.0
 		if not near.is_empty() and shot.has("prop_turn"):
 			# Turned first (a bed's head another way, a stool facing elsewhere).
 			var turned: Dictionary = main.session.placed.at(near.cell)

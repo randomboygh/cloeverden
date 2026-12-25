@@ -14,7 +14,6 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
-const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 const Choices := preload("res://src/client/common/choices.gd")
 const CaveLayers := preload("res://src/client/view/cave_layers.gd")
@@ -195,15 +194,15 @@ const DEFAULTS := {
 	# A tap beyond the reach on a tree, a bush, a thing or a cell walks the body there and does what the tap
 	# does (TapWalk; backlog 2м item 7, on by default).
 	"tap_walk": true,
+	# The action button held and pulled down is locked, and the work it was at goes on by itself: tree after tree,
+	# ore level by level, bush after bush (WorkLock).
+	"work_lock": true,
 	# Left alone, the buttons fade after 30 s (1), and the always-on screen comes after a minute (2)
 	# (HudFade; backlog 2м item 8, off by default).
 	"fade_hud": 0,
 	# Where the asks of other players stand (AskList.PLACES; the owner's pick 2026-12-22): 0 at the top
 	# in the middle, 1 with the toasts on the left, 2 over the hotbar.
 	"asks_place": 0,
-	# The whole interface as pixel glass over the world (HudGlass, UiStyle.set_glass; the user's liquid-glass ask,
-	# 2026-12-21, off by default: the wooden style).
-	"glass_hud": false,
 	# Where the bag's window stands on a phone held upright (Hud.set_low_windows): 0 in the
 	# middle, 1 at the bottom over the hotbar, 2 at the bottom over the hotbar too.
 	"low_windows": 0,
@@ -281,6 +280,8 @@ const DEFAULTS := {
 	"bag_auto": true,
 	# What «в хранилище» puts there: the chosen stack, all the bag from the nearest chest on, or each to its like.
 	"bag_put": 0,
+	# The types of storages (StoreTypes) the bag shows folded under their headings. Never changed in place.
+	"bag_types_folded": [],
 	# The craft tab queues the parts a thing lacks before it, made from what is there
 	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
 	"craft_parts": false,

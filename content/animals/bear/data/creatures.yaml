@@ -32,5 +32,6 @@
   alarm: bear
   health: 50
   coat: fur
+  track: bear
   carcass: carcass
   bite: 18

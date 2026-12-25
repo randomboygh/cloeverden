@@ -450,16 +450,21 @@ func _strike(slow: float) -> void:
 	await process_frame
 
 
-## The rod in hand cast into the water nearest ahead of the player (the four ways tried),
-## a roach let into the water by the float: swimming up to it, or biting at it (`bite`).
-func _cast(bite: bool) -> void:
+## The rod in hand cast into the open water nearest ahead of the player (the four ways tried, `facing` first; on ice
+## a hole in it), a roach let into the water by the float: swimming up to it, or biting at it (`bite`).
+func _cast(bite: bool, facing := "") -> void:
 	var who = main.host.player
 	var actions = main.session.actions
 	var at: Vector3 = main.player.position
 	var water := Vector3.INF
 	var way := Vector2(0, 1)
-	for d: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1)]:
-		water = actions.water_ahead(at, d, 6)
+	var ways := [Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, -1)]
+	# The way the shot faces them first (`hands` "facing").
+	var named: int = ["s", "e", "w", "n"].find(facing)
+	if named > 0:
+		ways.push_front(ways.pop_at(named))
+	for d: Vector2 in ways:
+		water = actions.water_ahead(at, d, 6, true)
 		if water != Vector3.INF:
 			way = d
 			break
@@ -481,11 +486,16 @@ func _cast(bite: bool) -> void:
 		return
 	# Swimming up from farther out, or at the float.
 	var spot: Vector3 = line + Vector3(way.x, 0.0, way.y) * (0.0 if bite else 1.0) + Vector3(way.y, 0.0, way.x) * (0.0 if bite else 0.6)
+	# No other fish lured to the float meanwhile.
+	main.session.fishing.lines[who].wait = 1000.0
+	if life.water_top(spot.x, spot.z) == -INF:
+		# The ice round a hole: a fish coming up under it is not seen.
+		for i in 10:
+			await process_frame
+		return
 	spot.y = life.water_top(spot.x, spot.z) - life.DIP * CELL
 	var fish = life._add("animals:roach", spot)
 	fish.think = 1000.0
-	# No other fish lured to the float meanwhile.
-	main.session.fishing.lines[who].wait = 1000.0
 	if bite:
 		var l = main.session.fishing.lines[who]
 		l.fish = fish

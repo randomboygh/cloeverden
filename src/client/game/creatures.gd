@@ -31,6 +31,7 @@ extends Node3D
 ## up and away from the one who struck and shakes back, in whole pixels.
 
 const Content := preload("res://src/shared/content/content.gd")
+const Pictures := preload("res://src/shared/content/pictures.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -379,6 +380,8 @@ func watch(w) -> void:
 	w.born.connect(_on_born)
 	w.gone.connect(_on_gone)
 	w.stepped.connect(_on_stepped)
+	if tracks != null:
+		tracks.trails.watch(w)
 
 
 ## The species read anew (a hot reload, ModReload): their pictures, frames and tints
@@ -743,7 +746,7 @@ static func body_size(tex: Texture2D, frames: int, rows := 1, img: Image = null)
 
 ## Texture `tex` as an image to read pixels of, decompressed; null if it has none.
 static func image_of(tex: Texture2D) -> Image:
-	var img := tex.get_image() if tex != null else null
+	var img := Pictures.image_of(tex) if tex != null else null
 	if img != null and img.is_compressed():
 		img.decompress()
 	return img
@@ -1328,9 +1331,9 @@ func _lift(b: Body) -> void:
 		b.sprite = null
 
 
-func _on_stepped(_a, at: Vector3, dir: Vector2, left: bool, size: float) -> void:
+func _on_stepped(a, at: Vector3, dir: Vector2, left: bool, size: float) -> void:
 	if tracks != null:
-		tracks.leave(at, dir, left, false, size)
+		tracks.leave(at, dir, left, false, size, tracks.trails.shows(a.id))
 
 
 

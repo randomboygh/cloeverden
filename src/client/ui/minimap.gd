@@ -172,7 +172,7 @@ var sea := 0
 var top := 0
 ## The side of the map on screen (one of SIDES, see set_side).
 var side: int = SIDES[1]
-var _frame := UiStyle.wood_of(UiStyle.panel())
+var _frame := UiStyle.panel()
 ## The ground in the sunken map, through the shader, and the marks and the player over it.
 var _ground: MapFrame.Layer
 var _land: MapFrame.Layer
@@ -1341,13 +1341,6 @@ func _gui_input(event: InputEvent) -> void:
 ## In the frame of the panels and buttons beside it: the map sunk into it like a slot
 ## with rounded corners (the ground over it, see _ground), shaded along the top and
 ## left.
-## The frame in the HUD's «Стекло» style (HudGlass) or the wooden one again.
-func set_glass(on: bool) -> void:
-	var wood := UiStyle.wood_of(UiStyle.panel())
-	_frame = UiStyle.glass_of(wood) if on else wood
-	queue_redraw()
-
-
 func _draw() -> void:
 	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
 	var inner := Rect2(FRAME, FRAME, side, side)
