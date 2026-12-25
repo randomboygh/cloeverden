@@ -57,7 +57,9 @@ with (`AndroidFiles.open_picker`, `picker_answer`: the answer waits in the andro
 activity under a request code the game binds there, `src/client/ui/android_files.gd`). The mods' import and the
 editor's zip export (`ModImport`) and its picture picks (`PicturePick`) still use Godot's dialogs and the path only. The photo mode's
 pictures go into the shared Pictures/<the game> the same way (`AndroidFiles.to_pictures`, MediaStore's images), where
-the gallery shows them.
+the gallery shows them. A text shared as a file (`Share.file`: the report's «Share») is not left in the Downloads: it
+lies in `user://shared`, the last one alone, and Godot's own FileProvider (`<package>.fileprovider`, whose root
+`filesRoot` is user://) lends that one file to the app the player picks.
 
 **Local export.** Needs the Android SDK (`platform-tools`, `build-tools` with `apksigner`) and a JDK 17+, their
 paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`), and a key in

@@ -39,6 +39,8 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 
 signal picked(slot: String)
@@ -225,12 +227,8 @@ func _draw_bar(bar: Control, sk: Dictionary) -> void:
 	var segments: int = sk.levels
 	var r := Rect2(Vector2.ZERO, bar.size)
 	var inner := r.grow(-1)
-	if UiStyle.glass:
-		# On glass the well and its edge are see-through shades: the edge a line round it, not under it.
-		bar.draw_rect(r.grow(-0.5), UiStyle.edge_ink(), false, 1.0)
-	else:
-		bar.draw_rect(r, UiStyle.EDGE)
-	bar.draw_rect(inner, UiStyle.well_ink())
+	bar.draw_rect(r, UiStyle.EDGE)
+	bar.draw_rect(inner, UiStyle.WELL)
 	var step := inner.size.x / segments
 	for i in mini(level, segments):
 		# Each division apart by a pixel of the well.
@@ -262,16 +260,16 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 	var level: int = skills.level(sk.id)
 	var r := Rect2(Vector2.ZERO, cell.size)
 	var inner := r.grow(-1)
-	if UiStyle.glass:
-		cell.draw_rect(r.grow(-0.5), UiStyle.edge_ink(), false, 1.0)
-	else:
-		cell.draw_rect(r, UiStyle.EDGE)
-	cell.draw_rect(inner, UiStyle.well_ink())
+	cell.draw_rect(r, UiStyle.EDGE)
+	cell.draw_rect(inner, UiStyle.WELL)
 	# Side by side, or in a cell higher than wide one over the other.
 	var side := 12.0
 	var next := Vector2(0.0, side + 2.0) if r.size.y > r.size.x else Vector2(side + 4.0, 0.0)
 	var at := ((r.size - next - Vector2(side, side)) * 0.5).floor()
-	cell.draw_texture_rect(ItemIcons.of_item(sk.item), Rect2(at, Vector2(side, side)), false)
+	# A world without the item's bundle has no picture of it.
+	var pic := ItemIcons.of_item(sk.item)
+	if pic != null:
+		cell.draw_texture_rect(pic, Rect2(at, Vector2(side, side)), false)
 	cell.draw_texture(Hallmarks.icon(level), at + next)
 	if level < sk.levels:
 		var w := roundf(inner.size.x * skills.progress(sk.id))
@@ -281,7 +279,12 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 
 ## The figure's right hand (the benchmark's taps, Benchmark._click), null before it is built.
 func hand_cell() -> Control:
-	return _cells.get("hand1")
+	return cell("hand1")
+
+
+## The cell of slot `k` (of TITLES), null before it is built.
+func cell(k: String) -> Control:
+	return _cells.get(k)
 
 
 ## Lays the figure out for slots `side` UI pixels large.
@@ -362,8 +365,11 @@ func refresh() -> void:
 	preview.dress(Figure.dressed(inv.gear, looks))
 	_hold()
 	preview.paint(looks, inv.gear, inv.gear_dye)
+	# The slots are lit while the lists they open when held are new.
+	var news := NewsMarks.kind("figure/slots")
 	for k: String in TITLES:
 		var c = _cells[k]
+		Dot.light(c, news)
 		c.selected = k == chosen
 		c.icon_size = Vector2(24, 24)
 		c.number = ""

@@ -31,6 +31,9 @@ func begin_world() -> void:
 		push_warning("the world cannot be opened: bundles not here %s, save %s" % [", ".join(save.missing), save.broken])
 		return
 	world_started = true
+	if ahead != null:
+		ahead.close(true)
+		ahead = null
 	StartTimes.mark("load")
 	if menu != null:
 		# The time in the menu is not the world's.
@@ -387,6 +390,7 @@ func _build_menu() -> void:
 	menu = MainMenu.new(self)
 	layer.add_child(menu)
 	_watch_menu()
+	ahead = WorldAhead.of(self)
 	menu.open()
 	if play_at_once:
 		play_at_once = false
@@ -422,6 +426,7 @@ func take_over(start: Node) -> void:
 	hud.set_touch(controls.touch)
 	menu.get_parent().reparent(self)
 	_watch_menu()
+	ahead = WorldAhead.of(self)
 	get_tree().current_scene = self
 	_wake(true)
 	menu.go_over(self)

@@ -644,6 +644,11 @@ const SNAP := "snap"
 const MINDS := "minds"
 ## A paw of an animal came down: [id, at, dir, left, size] (Wildlife.stepped).
 const STEP := "step"
+## The way a wild beast near came by, as far back as the player's skill shows its trail (SkillSet.trail_reach): [id, the
+## number of the first of the points told, the points (PackedVector3Array, BeastWay)]: from that number on its way is
+## these, what came before stays. After its ANIMAL and as it walks on, a few times a second; the whole of it again
+## when the skill shows more.
+const TRAIL := "trail"
 ## Who the other players in the zone are whom the player sees (Sight), when that changed or they came into sight (before
 ## their PEOPLE): [[id, name, what is worn (Inventory.gear), in the player's team, their
 ## looks (Character.looks: {} the default's, Looks), the dyes of what is worn

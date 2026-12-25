@@ -16,6 +16,7 @@ func run() -> void:
 	_test_diagonal_ridge()
 	_test_diagonal_shore()
 	_test_deep_shore()
+	_test_steep_shore()
 	_test_roof_slots()
 	_test_underwater_bed()
 	_test_shapes()
@@ -350,6 +351,128 @@ func _test_deep_shore() -> void:
 		var edges: int = WaterMesher.foam(cp, sh, cov, 2 * dy + 8 * dz + 7, dy, dz) & 3 << 6 \
 			| WaterMesher.foam(cp, sh, cov, 2 * dy + 7 * dz + 8, dy, dz) & 3 << 2
 		_check(foot and on_ground and edges == 0, "the foam runs along a bank's contours on the diagonal (%s)" % name)
+
+
+## Shores whose water was left out, its edge standing in teeth or in whole bare cells (SlopeMesher.shore_top, the user
+## 2026-12-23): a bank on the diagonal that rises a level a column, a strip of it a column wide at the water's level;
+## a crown's leaves right over the water; the crest between two pools, the lower one open to it behind the crest. The
+## foam goes along the level above such a bank too (its crest hid the bank's own from behind), in the colour of the
+## water beside, but not where the ground goes down past the water to a dry hollow (WaterMesher.bank_over).
+func _test_steep_shore() -> void:
+	# (The level of a column's ground and of its water, 0 for none.)
+	var bank := func(x: int, z: int) -> Vector2i:
+		return Vector2i(0, 1) if x + z < 12 else Vector2i(mini(x + z - 11, 3), 0)
+	var tops := []
+	for z in range(2, 14):
+		for x in range(2, 14):
+			tops.append(Vector3i(x, bank.call(x, z).x, z))
+	for sea in [1, 0]:
+		var name := "flush" if sea == 1 else "half a cell lower"
+		var w := _pools(bank, sea)
+		var water: ArrayMesh = ChunkMesher.build_chunk(w, 0, 0, 16)[1]
+		var surface := 1.0 + w.water_top(1)
+		_check(w.surface_patch(7, 2, 6)[0] == -1.0 and _bare(w, water, tops, surface) == 0,
+			"the water lies over a bank rising a level a column on the diagonal wherever its ground is under it (%s)" % name)
+		_check(w.water_over(7, 2, 6).y == 1 and w.water_over(7, 1, 5).y == 1, "a body on such a bank is in that water (%s)" % name)
+		var arrays := water.surface_get_arrays(0)
+		var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		var above := false
+		var sunk := true
+		for n in vs.size():
+			if uv2[n].y < 0.0:
+				var h := vs[n].y / WorldData.CELL
+				above = above or h > 3.01
+				sunk = sunk and absf(h + uv2[n].y + 1.0 - surface) < 0.01
+		_check(above and sunk, "the foam goes along the level above a steep bank too, all of it sunk to the water (%s)" % name)
+		w = _pools(bank, sea, Mat.LEAVES, WorldData.SWAMP)
+		water = ChunkMesher.build_chunk(w, 0, 0, 16)[1]
+		_check(_bare(w, water, tops, surface) == 0 and is_equal_approx(w.water_surface(Vector3i(4, 1, 4)), surface),
+			"water under a crown's leaves is drawn, as high as under the sky (%s)" % name)
+		arrays = water.surface_get_arrays(0)
+		uv2 = arrays[Mesh.ARRAY_TEX_UV2]
+		var cols: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var murky := true
+		for n in uv2.size():
+			murky = murky and (uv2[n].y >= 0.0 or absf(cols[n].b - WaterMesher.kind(true, 0.5)) < 0.01)
+		_check(murky, "the foam along a swamp's bank has the colour of its water (%s)" % name)
+	# A pool on level 2 north of a dam two columns wide, one west of x 8, and a pool a level lower south of it: past
+	# (7, 8), whose slope goes up to the south, the lower pool is open on the diagonal.
+	var dam := func(x: int, z: int) -> Vector2i:
+		return Vector2i(0, 2) if z < 8 else (Vector2i(2, 0) if z < (10 if x < 8 else 9) else Vector2i(0, 1))
+	var pools := _pools(dam, 0)
+	var mesh: ArrayMesh = ChunkMesher.build_chunk(pools, 0, 0, 16)[1]
+	var north := range(2, 8).map(func(x: int) -> Vector3i: return Vector3i(x, 2, 8))
+	var south := range(2, 8).map(func(x: int) -> Vector3i: return Vector3i(x, 2, 9))
+	_check(_bare(pools, mesh, north, 2.0 + pools.water_top(2)) == 0 and _bare(pools, mesh, south, 1.0 + pools.water_top(1)) == 0,
+		"the crest between two pools goes down into each")
+	# A bank along z 8 and a level above it from z 9 on, water north of it up to x 6, a dry hollow from x 8.
+	var hollow := func(x: int, z: int) -> Vector2i:
+		return Vector2i(mini(z - 6, 3), 0) if z >= 8 else (Vector2i(0, 1) if x < 7 else Vector2i(1 if x == 7 else 0, 0))
+	var w := _pools(hollow, 1)
+	var c := w.padded(false, Mat.STONE, -2, -2, 18, 18)
+	var sh := w.padded(true, 0, -2, -2, 18, 18)
+	var dz := 16 + 4
+	var dy := dz * (16 + 4)
+	var over := []
+	for at: Vector3i in [Vector3i(5, 3, 9), Vector3i(6, 2, 8), Vector3i(7, 2, 8), Vector3i(10, 2, 8)]:
+		over.append(WaterMesher.bank_over(c, sh, WaterMesher.covers_table(), (at.y + 1) * dy + (at.z + 2) * dz + at.x + 2, dy, dz))
+	_check(over == [2, 1, 0, 0], "the foam of a bank goes a level up it, not along ground going down to a dry hollow")
+
+
+## Dirt up to the level x of `levels` (from a column's x and z) and water over it up to its y, `over` right over the
+## water, which is `kind` too (WorldData.SWAMP).
+func _pools(levels: Callable, sea: int, over := Mat.AIR, kind := 0) -> WorldData:
+	var w := WorldData.new(6, Vector2i(16, 16))
+	w.sea_level = sea
+	var c: WorldData.Chunk = w.chunks[Vector2i.ZERO]
+	c.natural.fill(WorldData.WILD)
+	for z in 16:
+		for x in 16:
+			var at: Vector2i = levels.call(x, z)
+			for y in maxi(at.x, at.y) + 1:
+				var i := (y * 16 + z) * 16 + x
+				c.cells[i] = Mat.DIRT if y <= at.x else Mat.WATER
+				if y > at.x:
+					c.natural[i] |= kind
+			if at.y > 0:
+				c.cells[((at.y + 1) * 16 + z) * 16 + x] = over
+	w.rebuild_columns()
+	w.refresh_shapes()
+	return w
+
+
+## How many of the points of the tops of `cells` (x, level, z) lying under the water's surface `surface` have none of
+## the level water of `mesh` over them.
+func _bare(w: WorldData, mesh: ArrayMesh, cells: Array, surface: float) -> int:
+	var arrays := mesh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var tris := {}
+	for i in range(0, idx.size(), 3):
+		var t := PackedVector2Array()
+		for n in 3:
+			var v: Vector3 = vs[idx[i + n]] / WorldData.CELL
+			# (Not the strips of foam, which start at the surface too.)
+			if absf(v.y - surface) < 0.01 and uv2[idx[i + n]].y >= 0.0:
+				t.append(Vector2(v.x, v.z))
+		if t.size() == 3:
+			var box := Rect2(t[0], Vector2.ZERO).expand(t[1]).expand(t[2])
+			for z in range(floori(box.position.y + 0.001), ceili(box.end.y - 0.001)):
+				for x in range(floori(box.position.x + 0.001), ceili(box.end.x - 0.001)):
+					tris.get_or_add(Vector2i(x, z), []).append(t)
+	var bare := 0
+	for cell: Vector3i in cells:
+		var p := w.surface_patch(cell.x, cell.y, cell.z)
+		var here: Array = tris.get(Vector2i(cell.x, cell.z), [])
+		for b in 7:
+			for a in 7:
+				var q := Vector2(a + 0.5, b + 0.5) / 7.0
+				if cell.y + WorldData.patch_height(p, q.x, q.y) < surface - 0.02 \
+						and not here.any(func(t: PackedVector2Array) -> bool: return _inside(Vector2(cell.x, cell.z) + q, t)):
+					bare += 1
+	return bare
 
 
 ## The diagonal of _test_diagonal_shore a level under water, on a stone bed: the bank's

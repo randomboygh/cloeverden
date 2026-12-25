@@ -204,6 +204,14 @@ func check_own_moves(on: bool) -> void:
 		player.check_moves = on
 
 
+## The way the vessel the player rows points, as the client's body turned it (Body.heading). A body told but not walked again
+## here (check_own_moves) turns nothing: the vessel went on pointing the way it was boarded for all that asks the server, and
+## turned back to it as its rower stepped off.
+func steer(way: float) -> void:
+	if player != null and not player.check_moves:
+		player.body.heading = way
+
+
 var _trusted := false
 
 

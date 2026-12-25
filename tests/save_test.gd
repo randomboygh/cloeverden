@@ -3016,7 +3016,7 @@ func _inside(what: String, parts: Array) -> void:
 
 
 ## A storage tapped in the world with a finger opens as the finger lifts, not as it lands (the
-## user's report of 2026-11-27, Controls.prop_press): opened at the press, the bag had the
+## user's report of 2026-11-27, Controls.thing_press): opened at the press, the bag had the
 ## rest of the touch, its list kept the finger and did not glide down to the storage (on every
 ## open but the first, slow one), and the slot under the finger was chosen on the lift.
 func _chest_by_touch(main: Node) -> void:
@@ -3039,6 +3039,7 @@ func _chest_by_touch(main: Node) -> void:
 		_check(false, "the chest set down to be tapped is in the client's copy")
 		return
 	await _pin_over_chest(main, e)
+	await _search_lights(main, e)
 	var view = main.view
 	var at: Vector2 = view.container.global_position + view.image_of(main.placed.center(e)) * view.view_scale
 	_check(is_same(main.gathering.target_at(at).get("prop"), e), "a finger on the chest's place points at the chest")
@@ -3110,6 +3111,59 @@ func _pin_over_chest(main: Node, e: Dictionary) -> void:
 	held.take_all()
 	await _until(gone)
 	_check(gone.call(), "emptied, the chest loses its pin")
+
+
+## The search in the bag lights up, in the world, the storages that hold what it looks for (StoreSeek, decision 236): chest
+## `e` has a pin with how much is in it and a glow, and in the bag's list the storages found show alone. With the bag shut
+## it glows on for a while and opens with the same search; a storage that holds none of it opens with none.
+func _search_lights(main: Node, e: Dictionary) -> void:
+	var bag = main.hud.bag
+	var marks = main.hud.chest_marks
+	var near := Vector3i(e.cell.x, e.cell.y, e.cell.z + (2 if main.player.position.z < main.placed.center(e).z else -2))
+	var other: Dictionary = main.session.placed.put("tools:chest", near, {"turn": 0})
+	var held = main.session.placed.at(e.cell).items
+	held.add("resources:log", 3)
+	# Words of its name's key ([resources.items.log]), which no other thing has.
+	var typed := "items LOG"
+	main.hud.toggle_bag()
+	await _until(func() -> bool: return bag.chests.any(func(c: Dictionary) -> bool: return c.cell == near) and not e.items.is_empty())
+	var strip := func(cell: Vector3i) -> Dictionary:
+		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.cell == cell)]
+	bag.look_for(typed)
+	var lit := func() -> bool: return marks.glow != null and marks.glow.has(e.cell) and marks._pins.get(e.cell, {}).get("alpha", 0.0) >= 1.0
+	await _until(lit)
+	_check(lit.call() and marks._pins[e.cell].many == 3 and marks.glow._shown > 0.0 and not marks.glow.has(near),
+		"a search in the bag lights the chest that holds it, not the one beside it")
+	_check(strip.call(e.cell).line.visible and strip.call(e.cell).grid.visible and not strip.call(near).line.visible and bag.chest_entry == e,
+		"the bag's list shows it alone, and the buttons put things into it")
+	_check(bag._grid.visible == (main.character.inventory.slots.any(func(s: Variant) -> bool: return s != null and bag._seek.finds(s[0]))),
+		"the bag's own slots are folded while none of it is there")
+	main.hud.toggle_bag()
+	await _frames(4)
+	_check(not bag.visible and bag._search.text == "" and lit.call(), "the bag shut empties its search, and the chest glows on")
+	main.hud.open_prop(e)
+	await _frames(4)
+	_check(bag.visible and bag._search.text == typed and bag._search.open and strip.call(e.cell).grid.visible and not strip.call(near).line.visible,
+		"opened, it opens with the same search: «%s»" % bag._search.text)
+	main.hud.open_prop(main.placed.at(near))
+	await _frames(4)
+	_check(bag._search.text == "" and strip.call(near).line.visible, "a chest that holds none of it ends the search")
+	main.hud.toggle_bag()
+	main.hud.toggle_bag()
+	bag.look_for(typed)
+	await _until(lit)
+	main.hud.toggle_bag()
+	await _frames(2)
+	marks.seek._until = 1
+	await _until(func() -> bool: return marks.glow._all.is_empty())
+	_check(marks.glow._all.is_empty() and not marks.seek.on() and marks.sought_in(e) == "", "after a while it is over")
+	main.hud.open_prop(e)
+	await _frames(4)
+	_check(bag.visible and bag._search.text == "" and strip.call(near).line.visible, "and the chest opens with no search")
+	main.hud.toggle_bag()
+	held.take_all()
+	main.session.placed.take_away(other)
+	await _until(func() -> bool: return main.placed.at(near).is_empty())
 
 
 ## Every window keeps where its lists were scrolled while another stands over it or in its place,
@@ -3226,7 +3280,12 @@ func _album_by_hand(main: Node) -> void:
 	var hud = main.hud
 	var mine = main.host.player.album
 	var id: String = Cards.ALL[0].id
-	mine.add_parts(id, Cards.PARTS - mine.parts(id), 1)
+	# Only what is put in here is in the album and new: the world brings cards of its own (the morning's fog, a beast that
+	# comes by), so its deeds are not looked for meanwhile.
+	main.host.session.deeds._wait = INF
+	mine.from_dict({})
+	main.character.album.from_dict({})
+	mine.add_parts(id, Cards.PARTS, 1)
 	var other: String = Cards.CATEGORIES[1]
 	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
@@ -3321,6 +3380,7 @@ func _album_by_hand(main: Node) -> void:
 	_check(mine.count(id, 0) == 1 and bag.count(CardThings.item()) == 0, "and the bag's button puts it into the album again")
 	hud.toggle_bag()
 	mine.from_dict({})
+	main.host.session.deeds._wait = 0.0
 	await _frames(2)
 
 
@@ -3332,7 +3392,7 @@ func _flies_to(show: Control, place: Rect2) -> bool:
 	show.close()
 	if not show.leaving() or hud.card_window != show:
 		return false
-	await _until(func() -> bool: return hud.card_window == null)
+	await _until(func() -> bool: return hud.card_window == null, 10000)
 	return came[0]
 
 
@@ -3346,7 +3406,7 @@ func _lies_in(show: Control, place: Rect2) -> bool:
 ## Waits till node `n` is freed; whether it is.
 func _is_freed(n: Node) -> bool:
 	var it := n.get_instance_id()
-	await _until(func() -> bool: return not is_instance_id_valid(it))
+	await _until(func() -> bool: return not is_instance_id_valid(it), 10000)
 	return not is_instance_id_valid(it)
 
 
@@ -3422,6 +3482,188 @@ func _tip_by_hold(main: Node) -> void:
 		await _frames(2)
 	main.controls.set_touch(false)
 	main.hud.touch = false
+
+
+## The lists the slots of the character open when held (SlotList; the owner's asks 2026-12-23 and 24), by a finger on a phone
+## held upright: a hand of the hotbar its tools and weapons (HandTools), a slot of the body on the tab «Персонаж» the things
+## of the bag for it (WearList). The finger slides to a row, lit under it, and lets go to take it; let go on the cell, the
+## list stays for a tap; a press elsewhere, a tap on the cell and the window closed close it. The tab does not scroll
+## under the finger that slides over the list.
+func _slot_lists(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var was: Vector2i = root.size
+	var turns: bool = main.view.turning
+	main.view.turning = true
+	root.size = Vector2i(1200, 2608)
+	main.controls.set_touch(true)
+	hud.touch = true
+	if bag.visible:
+		hud.toggle_bag()
+	var given = main.host.player.inventory
+	var kept: Dictionary = given.to_dict()
+	var hands: Array = main.controls.hands.duplicate()
+	given.strip()
+	given.put_on(Inventory.stack("tools:linen_shirt", 1))
+	await _in_bag(main, {0: ["tools:stone_axe", 1], 1: ["tools:iron_axe", 1], 2: ["tools:bronze_spear", 1], 3: ["tools:wooden_bow", 1],
+		4: ["animals:wool_sweater", 1], 5: ["tools:fur_coat", 1], 6: ["tools:linen_shirt", 1], 7: ["tools:leather_hat", 1],
+		8: ["tools:canvas_backpack", 1], 9: ["tools:leather_bag", 1]})
+	main.controls.put_in_hand("tools:iron_axe", 0, false)
+	await _frames(5)
+	var middle := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var slide := func(to: Vector2) -> void:
+		var d := InputEventScreenDrag.new()
+		d.position = to
+		Input.parse_input_event(d)
+	var row_of := func(list, value: Callable) -> Control:
+		for r: Array in list.rows:
+			if value.call(r[1]):
+				return r[0]
+		return null
+	# A hand of the hotbar.
+	var tools = hud.hand_tools
+	var hand: Control = hud._hand_left
+	_touch(middle.call(hand), true)
+	await _wait_ms(tools.HOLD_MS + 100)
+	await _frames(2)
+	_check(tools.is_open() and tools.list._sections.size() == 2, "a hand held opens its list, the tools and the weapons apart")
+	if tools.is_open():
+		var screen := Rect2(Vector2.ZERO, hud.size).grow(1)
+		_check(screen.encloses(Rect2(tools.list.position, tools.list.size * tools.list.scale)) and not tools.list.has(hand.get_global_rect().get_center()),
+			"the list stands on the screen and off the hand: %s in %s" % [tools.list.get_rect(), hud.size])
+		var spear: Control = row_of.call(tools.list, func(v: Variant) -> bool: return v == "tools:bronze_spear")
+		slide.call(middle.call(spear))
+		await _frames(2)
+		_check(tools.list.lit >= 0 and tools.list.rows[tools.list.lit][0] == spear, "the row under the finger is lit")
+		_touch(middle.call(spear), false)
+		await _frames(2)
+	_check(not tools.is_open() and main.controls.hands[0] == "tools:bronze_spear", "let go on the spear, the hand holds it: %s" % [main.controls.hands])
+	# A slot of the body; the slots are lit while the lists are new, and dots lead to them.
+	_news({"figure/slots": "new"})
+	hud.paint_news()
+	_check(Dot.shown(hud._bag_button) == ["new"], "the bag's button has a dot for the new lists: %s" % [Dot.shown(hud._bag_button)])
+	hud.toggle_bag()
+	await _frames(2)
+	_check(Dot.shown(bag._person_tab) == ["new"], "and so has the tab «Персонаж»: %s" % [Dot.shown(bag._person_tab)])
+	bag.show_tab("person")
+	await _frames(5)
+	var wear = bag.wear
+	var body: Control = bag.person.cell("body")
+	_check(Dot.lit_in(body) == "new" and Dot.lit_in(bag.person.cell("hand1")) == "new", "the figure's slots are lit")
+	bag.show_tab("bag")
+	await _frames(2)
+	bag.show_tab("person")
+	await _frames(5)
+	_check(Dot.lit_in(body) == "" and Dot.shown(bag._person_tab).is_empty(), "seen once the tab is left, they are lit no more")
+	_news({})
+	var gear := func() -> String: return main.character.inventory.gear.get("body", "")
+	_touch(middle.call(body), true)
+	await _wait_ms(wear.HOLD_MS + 100)
+	await _frames(2)
+	_check(wear.is_open() and wear.list.rows.size() == 4 and bag._worn == "body",
+		"the body's slot held is chosen and lists the coat, the sweater, the shirt worn (once) and «Снять»: %s" % [wear.list.rows if wear.is_open() else []])
+	if wear.is_open():
+		var at: float = bag._person_scroll.scroll_vertical
+		var coat: Control = row_of.call(wear.list, func(v: Variant) -> bool: return v is Array and v[0] == "tools:fur_coat")
+		slide.call(middle.call(coat) + Vector2(0, 300))
+		await _frames(2)
+		slide.call(middle.call(coat))
+		await _frames(2)
+		_check(bag._person_scroll.scroll_vertical == at and wear.list.rows[wear.list.lit][0] == coat, "the tab stands still under the finger on the list")
+		_touch(middle.call(coat), false)
+		await _until(func() -> bool: return gear.call() == "tools:fur_coat")
+	_check(not wear.is_open() and gear.call() == "tools:fur_coat", "let go on the coat, it is worn: %s" % [gear.call()])
+	_check(main.character.inventory.count("tools:linen_shirt") == 2, "the shirt it takes the place of lies in the bag")
+	# Let go on the slot, the list stays for a tap: «Снять».
+	await _frames(3)
+	_touch(middle.call(body), true)
+	await _wait_ms(wear.HOLD_MS + 100)
+	await _frames(2)
+	_touch(middle.call(body), false)
+	await _frames(2)
+	_check(wear.is_open() and gear.call() == "tools:fur_coat", "let go on the slot, the list stays open and nothing changes")
+	if wear.is_open():
+		var off: Vector2 = middle.call(wear.list.rows[-1][0])
+		_touch(off, true)
+		await _frames(2)
+		_touch(off, false)
+		await _until(func() -> bool: return gear.call() == "")
+	_check(not wear.is_open() and gear.call() == "", "a tap on «Снять» takes the coat off")
+	# A tap on the slot with its list open, and a press elsewhere, only close it.
+	for elsewhere in [false, true]:
+		await _frames(3)
+		wear.open_by(body, "body")
+		await _frames(2)
+		var to: Vector2 = middle.call(bag.person.effects) if elsewhere else middle.call(body)
+		_touch(to, true)
+		await _frames(2)
+		_touch(to, false)
+		await _frames(2)
+		_check(not wear.is_open() and gear.call() == "", "%s closes the list and puts nothing on" % ["a press elsewhere" if elsewhere else "a tap on the slot"])
+	# Nothing for the neck: no list. The hand's cell on the tab opens the hand's.
+	wear.open_by(bag.person.cell("neck"), "neck")
+	_check(not wear.is_open(), "a slot with nothing on it and nothing for it opens no list")
+	var cell: Control = bag.person.cell("hand0")
+	_touch(middle.call(cell), true)
+	await _wait_ms(tools.HOLD_MS + 100)
+	await _frames(2)
+	_check(tools.is_open() and tools.cell == cell and not tools.list.has(cell.get_global_rect().get_center()),
+		"the hand on the tab opens the same list, off its cell")
+	if tools.is_open():
+		var axe: Control = row_of.call(tools.list, func(v: Variant) -> bool: return v == "tools:iron_axe")
+		slide.call(middle.call(axe))
+		await _frames(1)
+		_touch(middle.call(axe), false)
+		await _frames(2)
+	_check(main.controls.hands[0] == "tools:iron_axe", "and puts what is picked in that hand: %s" % [main.controls.hands])
+	# Every list at the default size and at the largest ones, the phone upright and on its side.
+	for size: int in [2, 3, 4]:
+		main.settings.set_value("ui_size", size)
+		for px: Vector2i in [Vector2i(1200, 2608), Vector2i(2608, 1200)]:
+			root.size = px
+			await _frames(3)
+			for h in 2:
+				await _list_clear(tools, bag.person.cell("hand%d" % h), h, "size %d at %s" % [size, px])
+			for k: String in ["body", "head", "back"]:
+				await _list_clear(wear, bag.person.cell(k), k, "size %d at %s" % [size, px])
+	main.settings.set_value("ui_size", 2)
+	root.size = Vector2i(1200, 2608)
+	await _frames(3)
+	wear.open_by(body, "body")
+	await _frames(2)
+	bag.close()
+	await _frames(2)
+	_check(not wear.is_open(), "the window closed takes its list with it")
+	main.controls.set_touch(false)
+	hud.touch = false
+	main.view.turning = turns
+	root.size = was
+	given.from_dict(kept)
+	given.changed.emit()
+	for h in 2:
+		main.controls.put_in_hand(hands[h], h, false)
+	await _until(func() -> bool: return main.character.inventory.slots == given.slots)
+	await _frames(3)
+
+
+## The list `lists` (SlotList) opens by `cell` for `key` stands whole on the screen and off the cell, its rows' names not
+## cut.
+func _list_clear(lists, cell: Control, key: Variant, at: String) -> void:
+	lists.open_by(cell, key)
+	await _frames(2)
+	_check(lists.is_open(), "%s opens a list, %s" % [key, at])
+	if not lists.is_open():
+		return
+	var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
+	var by := cell.get_global_rect().grow(-1.0)
+	for section: Dictionary in lists.list._sections:
+		var frame: Rect2 = section.frame.get_global_rect()
+		_check(not section.frame.visible or screen.encloses(frame) and not frame.intersects(by),
+			"the list of %s whole on the screen and off its cell, %s: %s by %s" % [key, at, frame, by])
+	for row: Array in lists.list.rows:
+		_check(row[0].size.x + 0.5 >= row[0].get_combined_minimum_size().x, "the row %s has room for its words, %s" % [row[1], at])
+	lists.close()
+	await _frames(1)
 
 
 ## A mouse's hint naming a key goes when that key is pressed, as on a click: what the key opened may stand over the
@@ -4550,6 +4792,7 @@ func _bag_panel(main: Node) -> void:
 	await _bag_mark(main)
 	await _bag_mend(main, feet)
 	await _bag_strips(main, chest, feet)
+	await _bag_types(main, chest, feet)
 	await _bag_order(main)
 	await _bag_order_kept(main)
 	await _bag_by_hand(main)
@@ -4981,11 +5224,69 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	await _until(func() -> bool: return bag.chests.size() == 1 or main.character.inventory.count("tools:chest") == 1)
 	await _frames(3)
 	_check(inv.count("tools:chest") == 1 and main.session.placed.at(second.cell).is_empty(), "the last one takes the chest itself into the bag")
-	await _tap(bag._own_line)
 	await _tap(g.call(chest).line)
+	await _tap(bag._own_line)
 	await _frames(2)
 	_check(bag._grid.visible and g.call(chest).grid.visible and bag._folded.size() == 1, "another tap on a strip opens its part")
 	bag._folded.clear()
+
+
+## Storages near of several types stand under a heading each (StoreHeads, the owner's ask 2026-12-23): the ways at the end
+## of the bag's strip lead to them, a button takes what is ready and leaves the bait, a tap folds them, and folded they
+## stay, but for the one opened in the world while the window is open.
+func _bag_types(main: Node, chest: Dictionary, feet: Vector3i) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var placed = main.session.placed
+	var brick: String = Crafting.get_recipe("tools:brick").makes
+	var bait := "plants:carrot"
+	await _in_bag(main, {})
+	_check(bag.heads.heads.is_empty() and not bag._own_line._buttons.visible, "beside a chest alone there is no heading")
+	var kiln: Dictionary = placed.put("tools:kiln", feet + Vector3i(4, 0, 0), {})
+	var trap: Dictionary = placed.put("tools:trap", feet + Vector3i(0, 0, 3), {})
+	kiln.items.add(brick, 3)
+	trap.items.add(bait, 1)
+	await _until(func() -> bool: return bag.chests.size() == 3 and not bag.chests[1].items.is_empty() and not bag.chests[2].items.is_empty())
+	await _frames(4)
+	var strip := func(e: Dictionary) -> Control:
+		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.cell == e.cell)].line
+	var heads: Dictionary = bag.heads.heads
+	var down := [bag._own_line, heads.keep.line, strip.call(chest), heads.make.line, strip.call(kiln), heads.catch.line, strip.call(trap)].map(
+		func(c: Control) -> float: return c.position.y)
+	_check(heads.size() == 3 and range(1, 7).all(func(i: int) -> bool: return down[i] > down[i - 1]), "each type stands under its heading: %s" % [down])
+	await _tap(bag.heads._ways.make)
+	var at_top := func() -> bool:
+		return absf(bag.scroll.scroll_vertical - heads.make.line.position.y) <= 1.0 and not bag.drag.moving()
+	await _until(at_top)
+	_check(at_top.call(), "the way to a type brings its heading to the top: %d" % bag.scroll.scroll_vertical)
+	await _tap(heads.make.take)
+	await _until(func() -> bool: return main.character.inventory.count(brick) == 3 and heads.make.take.disabled)
+	_check(inv.count(brick) == 3 and kiln.items.is_empty() and heads.make.take.disabled and heads.catch.take.disabled and trap.items.count(bait) == 1,
+		"its button takes what is ready there, and the bait is none of that")
+	await _tap(heads.make.line)
+	await _frames(2)
+	_check(not strip.call(kiln).visible and strip.call(chest).visible and main.settings.folds("make"), "a tap on the heading folds what stands under it")
+	main.settings.set_folded("catch", true)
+	hud.toggle_bag()
+	hud.toggle_bag()
+	await _frames(4)
+	_check(not strip.call(kiln).visible and not strip.call(trap).visible and strip.call(chest).visible, "opened anew, the window has them folded")
+	hud.open_prop(main.placed.at(trap.cell))
+	await _frames(4)
+	_check(strip.call(trap).visible and not strip.call(kiln).visible and main.settings.folds("catch"), "the trap opened in the world shows all the same")
+	bag.show_chest(main.placed.at(kiln.cell))
+	await _frames(4)
+	_check(strip.call(kiln).visible and strip.call(kiln).position.y < bag._own_line.position.y and bag.heads.heads.keys() == ["keep", "catch"]
+		and not bag.heads._peeked.has("make"), "and the kiln opened stands over the bag, under no heading, its type folded as it was")
+	for type: String in ["make", "catch"]:
+		main.settings.set_folded(type, false)
+	for e: Dictionary in [kiln, trap]:
+		placed.take_away(e)
+	inv.remove(brick, 3)
+	hud.toggle_bag()
+	hud.toggle_bag()
+	await _until(func() -> bool: return bag.chests.size() == 1)
 
 
 ## Lays `stack` into the last slot of the player's bag, as something that comes with the slots before it taken.
@@ -5613,6 +5914,129 @@ func _own_number(main: Node) -> void:
 	await _frames(2)
 
 
+## A tap does what the thing under it is for, as the finger lifts from it: a scarecrow, where nothing is made, opens no empty
+## craft tab, a workbench its own; a chest in the first square of one's own post opens, the post and the bare ground of its
+## square start the marking; a thing on the ground and a raft wait for the lift too.
+func _tap_answers(main: Node) -> void:
+	var c = main.controls
+	var hud = main.hud
+	var placed = main.session.placed
+	var me: int = main.host.player.id
+	var size := root.size
+	root.size = Vector2i(920, 1600)
+	var pickup: int = main.settings.values.pickup
+	main.settings.values.pickup = 3
+	var touch: bool = c.touch
+	c.set_touch(true)
+	var was: Array = c.hands.duplicate()
+	c.put_in_hand("", 0, false)
+	if hud.bag.visible:
+		hud.toggle_bag()
+	var feet := _bare_ground(main)
+	await _frames(4)
+	# Where a thing stands on the screen; a finger pressed at `where` and lifted. The place is found once the hands are free:
+	# the view may ride on while they are not.
+	var on := func(e: Dictionary) -> Vector2: return main.view.screen_of(main.placed.center(e))
+	var rested := func() -> bool: return c.cooldown <= 0.0
+	var tap := func(where: Callable) -> void:
+		await _until(rested)
+		var pos: Vector2 = where.call()
+		_touch(pos, true)
+		await _frames(2)
+		_touch(pos, false)
+		await _frames(3)
+	for spec: Array in [["tools:scarecrow", false], ["tools:bellows", false], ["tools:workbench", true]]:
+		var e: Dictionary = placed.put(spec[0], feet + Vector3i(-3, 0, 0), {"by": me})
+		await _frames(4)
+		var target: Dictionary = main.gathering.target_at(on.call(e))
+		_check(is_same(target.get("prop"), main.placed.at(e.cell)) and (main.gathering.act_of(target)[1] == "[craft_n2]") == spec[1],
+			"the hint over %s names a craft: %s" % [spec[0], spec[1]])
+		await tap.call(on.bind(e))
+		_check(hud.bag.visible == spec[1], "a tap on %s opens the craft tab: %s" % spec)
+		if hud.bag.visible:
+			hud.toggle_bag()
+		placed.take_away(e)
+		await _frames(2)
+	# One's own post with a chest beside it in its square.
+	var land = main.session.territory
+	var post: Dictionary = placed.put("tools:boundary_post", feet + Vector3i(2, 0, 0), {"by": me})
+	land.add_claim(me, post)
+	var chest: Dictionary = placed.put("tools:chest", Vector3i(post.cell.x ^ 1, feet.y, post.cell.z), {"by": me})
+	await _until(func() -> bool: return main.land.has_own())
+	await _frames(4)
+	_check(main.land.is_post_square(chest.cell), "the chest stands in the post's square")
+	await tap.call(on.bind(chest))
+	_check(hud.bag.visible and is_same(hud.bag.chest_entry, main.placed.at(chest.cell)) and not main.land.painting,
+		"a chest in the post's square opens, the marking does not start")
+	if hud.bag.visible:
+		hud.toggle_bag()
+	placed.take_away(chest)
+	await _frames(3)
+	var ground := func(_e: Dictionary) -> Vector2: return main.view.screen_of(Vector3(chest.cell) * main.CELL + Vector3(0.25, 0.0, 0.25))
+	# Where to tap, with nothing left standing before it (a crown to the south; the view moves with the land's marking).
+	var open := func(where: Callable) -> Vector2:
+		for k in 60:
+			var at: Vector2 = where.call(post)
+			var before: Dictionary = c.pick(at)
+			if before.is_empty() or c._on_post_square(at, before):
+				break
+			main.world.set_cell(before.cell.x, before.cell.y, before.cell.z, Mat.AIR)
+		return where.call(post)
+	for at: Array in [["the post", on], ["the bare ground of its square", ground]]:
+		open.call(at[1])
+		var word: Array = c.words.hand_word(0, at[1].call(post))
+		_check(word[0] == "[mark_the_land]", "the hint over %s says what a tap does: %s" % [at[0], word])
+		await tap.call(open.bind(at[1]))
+		_check(main.land.painting and not hud.bag.visible, "a tap on %s starts the marking" % at[0])
+		await tap.call(open.bind(at[1]))
+		var again: Vector2 = at[1].call(post)
+		_check(not main.land.painting, "and another ends it: at %s, over %s, the interface there %s" % [again, c.pick(again), hud.covers(again)])
+	placed.take_away(post)
+	await _until(func() -> bool: return not main.land.has_own())
+	# A thing on the ground, then a raft on the water: neither answers the finger as it lands.
+	var inv = main.host.player.inventory
+	var lies: Vector3 = (Vector3(feet) + Vector3(-1.5, 0.0, 0.5)) * main.CELL
+	inv.remove("resources:flint", 99)
+	main.world.add_drop("resources:flint", lies, 0.0, 1)
+	await _frames(3)
+	var there: Vector2 = main.view.screen_of(lies + Vector3(0.0, 0.1, 0.0))
+	_touch(there, true)
+	await _frames(3)
+	_touch(there + Vector2(0.0, -400.0), false)
+	await _frames(3)
+	_check(inv.count("resources:flint") == 0, "a flint pressed and let go aside stays on the ground")
+	_touch(there, true)
+	await _frames(3)
+	_check(inv.count("resources:flint") == 0, "nor is it taken as the finger lands on it")
+	_touch(there, false)
+	await _frames(3)
+	_check(inv.count("resources:flint") == 1, "it is as the finger lifts from it")
+	inv.remove("resources:flint", 1)
+	for x in range(feet.x + 1, feet.x + 6):
+		for z in range(feet.z - 2, feet.z + 3):
+			main.world.set_cell(x, feet.y - 1, z, Mat.WATER)
+	var rafts = main.session.actions.vessels
+	var raft: int = rafts.launch("tools:raft", (Vector3(feet) + Vector3(3.0, 0.0, 0.5)) * main.CELL, 0.0, 0).id
+	await _until(func() -> bool: return main.boats.vessels.has(raft) and rested.call())
+	await _frames(3)
+	var deck: Vector2 = main.view.screen_of(main.boats.vessels[raft].at)
+	_touch(deck, true)
+	await _frames(3)
+	_check(not hud.bag.visible, "a raft's cargo does not open as the finger lands on it")
+	_touch(deck, false)
+	await _frames(3)
+	_check(hud.bag.visible, "it does as the finger lifts")
+	if hud.bag.visible:
+		hud.toggle_bag()
+	rafts.remove(raft)
+	_bare_ground(main)
+	c.hands.assign(was)
+	c.set_touch(touch)
+	main.settings.values.pickup = pickup
+	root.size = size
+	await _frames(2)
+
+
 ## The full slot's button «×N» of the craft tab (decision 237): at a kiln it stands in the place of «×5» with a full stack
 ## of what is made, a tap lays that many into the kiln with nothing queued, the line of the kiln under the recipe shows them on
 ## the way and takes them once ready, «Повторить последнее» lays one more in. At a dye vat the line is put away.
@@ -6133,6 +6557,82 @@ func _tap_walk_follow(main: Node, feet: Vector3i) -> void:
 	c.tap_walk.stop()
 	c.set_touch(true)
 	await _frames(2)
+
+
+## The action button held and pulled down goes on by itself (WorkLock): three pieces of ore lying about are dug and taken
+## one after another, the bag, with room for one more, emptied into one's own chest between them, and with none left the
+## lock opens; the stick only holds it up; a press opens it and does nothing else.
+func _work_lock(main: Node) -> void:
+	main.controls.set_touch(true)
+	var c = main.controls
+	var lock = c.work_lock
+	var button = main.hud.action_button
+	var bag = main.host.player.inventory
+	var kept := _bags_emptied(main)
+	var feet: Vector3i = c.feet()
+	var facing: String = main.player.facing
+	var saved := {}
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 1, feet.x + 12):
+			for y in range(feet.y - 1, feet.y + 5):
+				saved[Vector3i(x, y, z)] = main.world.get_cell(x, y, z)
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	var ore := "materials:tin_ore"
+	for at: Vector3i in [Vector3i(3, 0, 0), Vector3i(6, 0, -2), Vector3i(9, 0, 1)]:
+		main.world.set_cell(feet.x + at.x, feet.y, feet.z + at.z, Mat.index(ore))
+	# (The nearest of them all: parts before this one left theirs about.)
+	var chest: Dictionary = main.session.placed.put("tools:big_chest", feet + Vector3i(5, 0, 3))
+	bag.add("tools:steel_pickaxe", 1)
+	while bag.weight_limit - bag.weight() >= Items.weight(ore) + Items.weight("resources:clay"):
+		bag.add("resources:clay", 1)
+	var clay: int = bag.count("resources:clay")
+	c.active = 0
+	c.put_in_hand("tools:steel_pickaxe", 0, false)
+	main.player.facing = "e"
+	await _frames(4)
+	var finger := InputEventScreenTouch.new()
+	finger.index = 3
+	finger.position = Vector2(20.0, 20.0)
+	finger.pressed = true
+	button._gui_input(finger)
+	await _until(func() -> bool: return button.pulls)
+	var pull := InputEventScreenDrag.new()
+	pull.index = 3
+	pull.position = finger.position + Vector2(0.0, button.PULL)
+	button._gui_input(pull)
+	_check(lock.on and lock.kind == lock.ORE and c.action_name() == "[stop]",
+		"the action button held beside ore and pulled down is locked on it (%s, «%s»)" % [lock.kind, c.action_name()])
+	finger.pressed = false
+	button._gui_input(finger)
+	c.bench_move = Vector2(0.0, 0.4)
+	await _frames(3)
+	_check(lock.on and lock._job.is_empty(), "the stick holds the work up, the lock stays")
+	c.bench_move = Vector2.ZERO
+	await _until(func() -> bool: return not lock.on, 60000)
+	_check(not lock.on and lock.count == 3, "all three pieces of ore are dug, and the lock opens by itself (%d)" % lock.count)
+	_check(chest.items.count(ore) == 2 and bag.count(ore) == 1 and bag.count("resources:clay") == clay,
+		"the full bag was carried to the chest twice, what it held before stayed in it (%d in the chest, %d and %d clay in the bag)" % [
+		chest.items.count(ore), bag.count(ore), bag.count("resources:clay")])
+	# Back to where the body stood, for the next parts too.
+	c.tap_walk.start((Vector3(feet) + Vector3(0.5, 1.0, 0.5)) * main.CELL, 0.3 * main.CELL, feet, Callable())
+	await _until(func() -> bool: return not c.tap_walk.walking(), 8000)
+	main.world.set_cell(feet.x + 3, feet.y, feet.z, Mat.index(ore))
+	lock.toggle()
+	_check(lock.on, "the key shuts the lock too")
+	finger.pressed = true
+	button._gui_input(finger)
+	await _frames(2)
+	_check(not lock.on and main.world.get_cell(feet.x + 3, feet.y, feet.z) == Mat.index(ore), "a press opens the lock and strikes nothing")
+	finger.pressed = false
+	button._gui_input(finger)
+	main.player.facing = facing
+	main.session.placed.take_away(chest)
+	for k: Vector3i in saved:
+		main.world.set_cell(k.x, k.y, k.z, saved[k])
+	for b in kept:
+		b.from_dict(kept[b])
+	c.hands[0] = ""
+	await _frames(3)
 
 
 ## «Идти сюда» on the map (MarkerWalk, backlog 2к item 8): the body walks to a column more than a leg off (two legs),
@@ -6830,6 +7330,7 @@ func _run_start() -> void:
 	_check(main.hud.book_hint._newborn(), "and all that comes over them is news")
 	await _frames(2)
 	_check(KnownBiomes.has(Biomes.of(main.clock.biome).get("id", "no biome")), "the biome the player stands in is one a new world may start in")
+	_shades("in a new world")
 	var bag := Bag.new()
 	main.save.track("bag", bag)
 	bag.items = {"core:stick": 3.0}
@@ -7110,6 +7611,34 @@ func _run_craft() -> void:
 	main.session.placed.chest_items.add("resources:log", 2)
 
 
+## The things that stand on the land drawn throw their shade on the floor by them (FloorShade), `when`: they are known before
+## their chunks are drawn, or set down on those drawn already.
+func _shades(when: String) -> void:
+	var stand := 0
+	var bare := []
+	for e: Dictionary in main.placed.things:
+		var key := WorldData.chunk_key(e.cell.x, e.cell.z)
+		if main.props.shade_of(e).is_empty() or not main.chunks.is_shown(key):
+			continue
+		stand += 1
+		if main.props.floor_shade._nodes.get(key) == null:
+			bare.append([e.item, e.cell])
+	_check(stand > 0 and bare.is_empty(), "%s: %d things stand with their shade on the floor, without it %s" % [when, stand, bare])
+
+
+## A chunk let go of takes the shade of its things along; drawn again (a base come back to) it has it again.
+func _shade_with_chunk() -> void:
+	var stand: Array = main.placed.things.filter(func(e: Dictionary) -> bool: return not main.props.shade_of(e).is_empty())
+	if stand.is_empty():
+		return
+	var key := WorldData.chunk_key(stand[0].cell.x, stand[0].cell.z)
+	main.chunks.unload_chunk(key)
+	var gone: bool = not main.props.floor_shade._nodes.has(key)
+	main.chunks.build_chunk(key)
+	await _frames(2)
+	_check(gone and main.props.floor_shade._nodes.get(key) != null, "the shade of the things goes and comes with their chunk")
+
+
 func _run_marker() -> void:
 	# A marker, and a far region of the map as if explored, one pixel painted red.
 	main.markers.add(Vector2i(120, -40), 4, "cave", "Грот\tу реки, очень длинное имя")
@@ -7137,6 +7666,7 @@ func _run_pit() -> void:
 	main.session.clock.time_of_day = 0.6
 	for i in 10:
 		await process_frame
+	_shades("set down in play")
 
 
 func _run_save() -> void:
@@ -7283,6 +7813,9 @@ func _run_server_store() -> void:
 	_check(main.player.position.distance_to(stood) < 0.01, "the player stands where they stood: %s, %s" % [main.player.position, stood])
 	var back := ghost.all(func(c: Vector3i) -> bool: return main.session.plans.cells.get(c) == "materials:planks" and main.plans.cells.get(c) == "materials:planks")
 	_check(back, "a blueprint left unbuilt comes back, on the screen too (%d of %d)" % [main.plans.cells.size(), ghost.size()])
+	await _frames(2)
+	_shades("in a world loaded")
+	await _shade_with_chunk()
 	for c: Vector3i in ghost:
 		main.session.plans.cells.erase(c)
 	main.session.plans.changed.emit(ghost, "")
@@ -7573,6 +8106,7 @@ func _run_clear_data() -> void:
 	await _tap_walk(main)
 	await _tap_over_head(main)
 	await _marker_walk(main)
+	await _work_lock(main)
 	await _bag_under_windows(main)
 	await _walk_windows(main)
 	await _sign_window(main)
@@ -7584,6 +8118,7 @@ func _run_clear_data() -> void:
 	await _book_by_double_tap(main)
 	await _album_by_hand(main)
 	await _tip_by_hold(main)
+	await _slot_lists(main)
 	await _tip_by_key(main)
 	await _book_marks(main)
 	await _book_beside_bag(main)
@@ -7633,6 +8168,7 @@ func _run_clear_data() -> void:
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
 	await _own_number(main)
+	await _tap_answers(main)
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)

@@ -34,7 +34,6 @@ const WORLD := "world"
 const PC := "pc"
 ## The marked parts: id → [kind, date], and WORLD or PC.
 const MARKS := {
-	"settings/interface/interface_style": ["new", "2026-12-21"],
 	"settings/interface/news_marks": ["new", "2026-12-21"],
 	"settings/interface/fade_when_idle": ["new", "2026-12-21"],
 	"settings/game/walk_to_a_tap": ["new", "2026-12-21"],
@@ -70,11 +69,14 @@ const MARKS := {
 	"settings/game/what_is_lost": ["new", "2026-12-22"],
 	"station/lay": ["changed", "2026-12-23"],
 	"land/state": ["new", "2026-12-23"],
+	"stores/types": ["new", "2026-12-25"],
 	"host/settings/home_lasts": ["new", "2026-12-23"],
 	"host/settings/posts_at_first": ["new", "2026-12-23"],
 	"host/settings/post_per_levels": ["new", "2026-12-23"],
-	"host/settings/world_waits": ["new", "2026-12-23", PC],
-	"host/server/apart_from_the_game": ["new", "2026-12-23", PC],
+	"host/settings/world_waits": ["new", "2026-12-25", PC],
+	"host/server/apart_from_the_game": ["new", "2026-12-25", PC],
+	"settings/game/work_lock": ["new", "2026-12-25"],
+	"figure/slots": ["new", "2026-12-25"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

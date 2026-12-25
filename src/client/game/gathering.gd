@@ -19,6 +19,7 @@ const CardThings := preload("res://src/shared/game/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
@@ -261,7 +262,11 @@ func act_of(target: Dictionary) -> Array:
 			elif held != "" and not bag.vessel_for(held, true).is_empty():
 				word = "[fill_n2]"
 			return [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]), word, true]
-		return [title, "[craft_n2]", true]
+		if _claims(e):
+			# One's own post and its square mark the land (Controls.marks_land), another's tells whose it is.
+			return [title, "[mark_the_land]" if game.land.is_own_post(e) else "[see_whose_land]", true]
+		# A scarecrow, bellows, a wind chime only stand: nothing is made at them.
+		return [title, "[craft_n2]" if Crafting.works_at(e.item) else "", true]
 	if target.has("vessel"):
 		# One that carries things opens like a chest (its cargo beside the bag).
 		var word := "[open]" if not game.boats.store_of(target.vessel).is_empty() else "[pick_up_into_bag_n2]"
@@ -287,6 +292,30 @@ func act_of(target: Dictionary) -> Array:
 	if game.actions.twigs_left(cell, b) > 0 and tool == "hand":
 		return [Lang.t(b.title), "[break_off_branches]", true]
 	return [Lang.t(b.title), "[empty_until_spring_n2]", false]
+
+
+## Whether a tap on `target` (target_at) does something of its own, so that it goes before the land round it (Controls.marks_land):
+## not what only stands (a wall, a lamp), nor a boundary post, whose tap is the land's, nor a bush with nothing on it.
+func answers(target: Dictionary) -> bool:
+	if target.is_empty() or target.has("prop") and _claims(target.prop):
+		return false
+	var act := act_of(target)
+	return act[1] != "" and (act[2] or not target.has("bush"))
+
+
+## Whether `a` and `b` (target_at) are one thing, looked for at two moments (a press and its lift, Controls.thing_press). What lies on the
+## ground is known by its place: the server's word of a chunk lays its list anew (Mirror), and a river carries it on.
+func same(a: Dictionary, b: Dictionary) -> bool:
+	if a.has("prop"):
+		return b.has("prop") and is_same(a.prop, b.prop)
+	if a.has("vessel"):
+		return a.vessel == b.get("vessel")
+	return a.has("drop") and b.has("drop") and a.at.distance_to(b.at) < CELL
+
+
+## Whether placed thing `e` claims land (a boundary post).
+static func _claims(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("claims", false)
 
 
 ## Gathers `target` (see target_at) with what is in the hand in use: a placed thing
@@ -380,6 +409,9 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_catcher(target.prop):
 		var drawn = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
 		return drawn.done and drawn.value is bool and drawn.value
+	if target.has("prop") and target.prop.items == null and not _claims(target.prop) and not Crafting.works_at(target.prop.item):
+		# A scarecrow, bellows, a wind chime only stand: the craft tab would open with nothing in it.
+		return false
 	if target.has("prop"):
 		game.hud.open_prop(target.prop)
 		return true

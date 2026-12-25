@@ -153,7 +153,6 @@ func _ready() -> void:
 	settings.load()
 	settings.use_page_quality()
 	settings.use_language()
-	settings.use_style()
 	settings.use_marks()
 	sound = SoundBase.new(self)
 	add_child(sound)
