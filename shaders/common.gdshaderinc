@@ -828,7 +828,7 @@ vec2 fog_at(vec3 p, vec2 own) {
 #ifdef FOG_WAYS
 	if (fog_ways > 0.0 && m > 0.0) {
 		// (The finer banks' noise makes its edges uneven.)
-		vec2 way = fog_parted(own + fog_drift, p.y, n.x, light_side);
+		vec2 way = fog_parted(own + fog_drift, p.y, n.x);
 		vec2 far = abs(own - player_pos.xz);
 		way *= clamp((WAYS_FAR - max(far.x, far.y)) * 0.3, 0.0, 1.0);
 		m *= 1.0 - 0.75 * way.x;

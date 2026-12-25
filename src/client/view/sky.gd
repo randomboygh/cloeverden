@@ -1029,6 +1029,7 @@ func _update_fog(golden: float, moonlight: float, delta: float) -> void:
 	ground_fog = f.x
 	if game.tracks != null and game.tracks.trample != null:
 		game.tracks.trample.fog.fog = f.x
+		game.tracks.trample.fog.side = Vector2.DOWN.rotated(deg_to_rad(light_side * 45.0))
 	if f.x <= 0.0:
 		return
 	col = col.srgb_to_linear()
