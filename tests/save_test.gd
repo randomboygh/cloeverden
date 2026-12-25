@@ -7434,7 +7434,36 @@ func _run_freeze() -> void:
 	await _line_aside()
 	hud.toggle_menu()
 	hud.froze = 0
+	await _try_report()
+	hud.froze = 0
 	s.keep("freeze_quiet", kept)
+
+
+## «Try the report» of «Debug» (PerfPanel.try_stall): the settings and the pause close, the game really stands still, the
+## card tells of it as of any freeze, and the report's title says that it was a test.
+func _try_report() -> void:
+	var hud = main.hud
+	var unlocked: bool = main.settings.testing_unlocked
+	main.settings.testing_unlocked = true
+	main.settings.keep("freeze_quiet", false)
+	hud.toggle_menu()
+	hud.open_settings("test")
+	hud.settings_window.show_section("debug")
+	await _frames(2)
+	var button := _button_in(hud.settings_window, Lang.f("[try_the_report]", [6]))
+	main.settings.testing_unlocked = unlocked
+	_check(button != null, "«Debug» has the button that tries the report")
+	if button == null:
+		return
+	button.pressed.emit()
+	_check(not hud.settings_window.visible and not main.get_tree().paused, "the game goes on without the windows")
+	await _until(func() -> bool: return hud.asks._asks.has("stall"), 20000)
+	_check(hud.froze == 6 and hud.asks._asks.has("stall"), "it stands still for 6 s and the card tells of it: %d" % hud.froze)
+	var title: String = load("res://src/client/ui/run_report.gd").new(main, hud.froze).title()
+	_check(title.begins_with("Freeze ") and title.ends_with(": " + main.perf.TRY), "its title says that it was a test: %s" % title)
+	if hud.asks._asks.has("stall"):
+		hud.asks._asks["stall"].card.answered.emit(false)
+	await _frames(2)
 
 
 ## On a phone on its side the line that told of the freeze stands beside the report's window, not over its title, and is

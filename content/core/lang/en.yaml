@@ -4347,6 +4347,7 @@
 "[break_down_draw_calls]": "Break down draw calls"
 "[ui_gallery]": "UI gallery"
 "[reload_mod_data]": "Reload mod data"
+"[try_the_report]": "Try the report: freeze for %d s"
 "[danger]": "Danger"
 "[shader_probe_again]": "Check shaders anew"
 "[clear_all_data]": "Clear all data"
