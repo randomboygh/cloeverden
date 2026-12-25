@@ -806,7 +806,6 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 			main.controls.act_in_front()
 			for n: Array in main.session.actions._thrusts:
 				_speared = _speared or n[0] == hp and n[3]
-			print("SPEAR at frame ", Engine.get_process_frames(), " ", side, " hit ", _speared)
 		"cry":
 			# [kind, n, seconds]: the n-th beast of that kind cries out (a wolf raises its muzzle and howls, Creatures.cry).
 			if first:
