@@ -59,7 +59,9 @@ static func _corner_heights(sh: PackedByteArray, i: int, dy: int) -> PackedInt32
 	return h
 
 
+## No top beside meets the corner (_meeting).
 const NO_TOP := 99
+
 
 ## The top of the padded column of cell `j` (same level) whose corner `near` meets one at `hv`, as levels over `j`
 ## (see WorldData._patch_far: the levels tried are a level above, at and below the corner); NO_TOP where none does.

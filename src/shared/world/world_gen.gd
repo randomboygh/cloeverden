@@ -20,7 +20,7 @@ extends "res://src/shared/world/land_layout.gd"
 ##    column, so neighbours agree without looking at each other's cells.
 ## 3. SHAPED: slopes and corners (see WorldData.update_shapes) and bushes, once the
 ##    chunks around are planted, so nothing changes under them later.
-## A chunk is meshed when it and its neighbours are SHAPED (see `needed`); the stages
+## A chunk is meshed when it is SHAPED and its neighbours are planted (see `needed`); the stages
 ## are ordered by the session of the world (Session.make_chunks). Every generated cell is
 ## marked wild: loose ground lies as slopes wherever it steps down one cell, while
 ## stone, steep patches, cliffs and canyon walls keep sheer walls. Water above the sea
@@ -640,9 +640,9 @@ func start(key: Vector2i, stage: int, away := false) -> Job:
 
 
 ## Points of a crown filled in one step: a big oak has some 150, and a whole tree was
-## the longest step of the generator (2026-10-24). Each point looks at the 27 cells round
-## it: 8 points were up to ~1.1 ms on a PC, ~4× that on a slow phone (optimization row 12).
-const CROWN_STEP := 4
+## the longest step of the generator (2026-10-24). The points of a column go at once
+## (Growth.fill): 16 of them take some 0.1 ms on a PC, a slow phone four or five times that.
+const CROWN_STEP := 16
 ## The steps that finish the laid-out window, one each: the cave entrances, the pits
 ## filled, the banks raised, the hillsides cut. All in the last row's step took up to
 ## ~2.5 ms on a PC, ~10 ms on a slow phone (optimization row 12, WORLD-8C).

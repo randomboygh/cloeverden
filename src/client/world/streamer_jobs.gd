@@ -38,8 +38,8 @@ const PAUSE_BUDGET_US := 8000
 ## The far chunks' budget on a phone; a frame with room to spare raises it (stream_budget).
 const STREAM_BUDGET_US := StreamSlack.BASE_US
 ## What a frame of a walk gives, where one thread both draws and builds (the browser), to the chunks the player's way never
-## shows (ASIDE): they fill the reach once the player stands, and come first as soon as the way turns to them. At the
-## stream budget they were a third of all the building of a walk (2026-12-25).
+## shows (ASIDE): enough for their land on the small map. They are built once the player stands, and come first as soon as
+## the way turns to them. At the stream budget they were a third of all the building of a walk (2026-12-25).
 const ASIDE_BUDGET_US := 1000
 ## The player walks while the way of LOOK_AHEAD seconds (lead) is longer than this, world units.
 const WALKING := 1.0
@@ -265,7 +265,7 @@ func take_work() -> Dictionary:
 ## While edits wait, the far chunks take a step a frame: the edits get the frame.
 ## Where one thread both makes the world and builds it (the browser), what the screen waits for comes first in both:
 ## the session makes at the near budget only what is due there soon, and takes a step a frame while a chunk made
-## already comes before it (wanted_due, made_first). It took the whole near budget of every frame of a walk for the
+## already is due sooner (wanted_due, made_first). It took the whole near budget of every frame of a walk for the
 ## columns round the player that a phone's narrow screen never showed, half of all the building (2026-12-25).
 func gen_budgets() -> Vector2i:
 	if hold:

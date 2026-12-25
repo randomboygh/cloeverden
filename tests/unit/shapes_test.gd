@@ -12,6 +12,8 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 func run() -> void:
 	_check(WorldData.LAYER == 1 << WorldData.LAYER_SHIFT and WorldData.MASK == (1 << WorldData.SHIFT) - 1,
 		"the cell index layout (level << LAYER_SHIFT | z << SHIFT | x) matches the chunk size")
+	_test_padded()
+	_test_leaves_at_once()
 	_test_corners()
 	_test_diagonal_ridge()
 	_test_diagonal_shore()
@@ -36,6 +38,75 @@ func _corner_world() -> WorldData:
 					c.cells[(y * 16 + z) * 16 + x] = Mat.STONE
 	w.rebuild_columns()
 	return w
+
+
+## Two by two chunks from (-16, -16), one of them not kept, of random cells and shapes, half of them natural ground.
+func _patchy_world(rng: RandomNumberGenerator) -> WorldData:
+	var w := WorldData.new(9, Vector2i.ZERO)
+	for key: Vector2i in [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(-1, 0)]:
+		var c := w.add_chunk(key)
+		for i in c.cells.size():
+			c.cells[i] = [Mat.AIR, Mat.AIR, Mat.STONE, Mat.WATER, Mat.LEAVES, Mat.LOG][rng.randi() % 6]
+			c.shapes[i] = rng.randi() % 16
+			c.natural[i] = [0, WorldData.WILD][rng.randi() % 2]
+	w.rebuild_columns()
+	return w
+
+
+## The cells round a chunk are copied for its mesh whole columns of levels at a time (WorldCells.padded): the same as
+## asked one by one, over the borders of chunks, where none is kept, under the world and over it.
+func _test_padded() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var w := _patchy_world(rng)
+	var from := Vector2i(-11, -9)
+	var to := Vector2i(7, 5)
+	var cells := w.padded(false, Mat.STONE, from.x, from.y, to.x, to.y)
+	var shapes := w.padded(true, 3, from.x, from.y, to.x, to.y)
+	var i := 0
+	var differ := 0
+	for y in range(-1, w.size_y + 1):
+		for z in range(from.y, to.y):
+			for x in range(from.x, to.x):
+				var c := w.chunk_at(x, z)
+				var at := y * WorldData.LAYER + (z & WorldData.MASK) * WorldData.CHUNK + (x & WorldData.MASK)
+				var here := c != null and y >= 0 and y < w.size_y
+				differ += int(cells[i] != (c.cells[at] if here else (Mat.STONE if y < 0 else 0)))
+				differ += int(shapes[i] != (c.shapes[at] if here else (3 if y < 0 else 0)))
+				i += 1
+	_check(i == cells.size() and i == shapes.size() and differ == 0 and w.chunk_at(1, 1) == null,
+		"the copy round a chunk is its cells and shapes one by one (%d of %d differ)" % [differ, 2 * i])
+
+
+## A crown's leaves go into the air round its points a column at a time (Growth.fill, WorldCells.fill_leaves): the world
+## is the one they were set in cell by cell.
+func _test_leaves_at_once() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var at_once := _patchy_world(rng)
+	rng.seed = 11
+	var one_by_one := _patchy_world(rng)
+	var points: Array[Vector3i] = []
+	for n in 60:
+		var col := Vector2i(rng.randi_range(-15, 3), rng.randi_range(-15, 3))
+		for y in rng.randi_range(1, 4):
+			points.append(Vector3i(col.x, rng.randi_range(-1, at_once.size_y), col.y))
+	var next := 0
+	while next < points.size():
+		next = Growth.fill(at_once, points, next, 7)
+	for p in points:
+		for i in 27:
+			var c := p + Vector3i(i % 3, i / 3 % 3, i / 9) - Vector3i.ONE
+			if one_by_one.get_cell(c.x, c.y, c.z) == Mat.AIR:
+				one_by_one.set_cell(c.x, c.y, c.z, Mat.LEAVES)
+	var same := true
+	for key: Vector2i in one_by_one.chunks:
+		var a: WorldData.Chunk = at_once.chunks[key]
+		var b: WorldData.Chunk = one_by_one.chunks[key]
+		same = same and a.cells == b.cells and a.natural == b.natural and a.air == b.air and a.leaf == b.leaf and a.wild == b.wild \
+			and a.water == b.water and a.logs == b.logs
+	_check(same, "a crown filled a column at a time is the one filled cell by cell")
+	_check(Mat.ages[Mat.LEAVES] == 0, "leaves keep no day they were set, which filling them would pass over")
 
 
 func _test_corners() -> void:

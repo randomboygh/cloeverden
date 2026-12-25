@@ -158,12 +158,14 @@ var lagging := false
 ## phone, whose screen shows some 15 chunks of it (2026-12-23).
 var near_first := false
 ## How soon the first chunk the session is to make (wanted) is due on the screen (_due), and whether one made already is
-## to be built before it: worked out by wanted() for the session's budgets (gen_budgets).
-var wanted_due := ASIDE
+## to be built before it: only one the screen waits for, else the land of the whole reach comes before the meshes, for the
+## small map shows it. Worked out by wanted() for the session's budgets (gen_budgets); a client over a socket asks for
+## no chunks, those that came are restored at the budgets as they are.
+var wanted_due := SOON
 var made_first := false
 ## How soon the first of all the chunks that wait to be built is due, and the frame wanted() found it in (_due_waiting).
 var _first_due := ASIDE
-var _first_frame := -1
+var _first_frame := -2
 ## The chunks play starts with, and the place and the screen they were picked for (_near_chunks).
 var _near: Array[Vector2i] = []
 var _near_ctx: Array = []
@@ -337,11 +339,14 @@ func wanted() -> Array[Vector2i]:
 		scores.remove_at(best)
 		if not gen.needed(k).is_empty():
 			out.append(k)
-	wanted_due = ASIDE if out.is_empty() else _due(out[0])
 	if has_target:
 		made = target
 		made_score = _score_of(target, known)
-	made_first = made_score < (INF if out.is_empty() else _score_of(out[0], known)) and gen.needed(made).is_empty()
+	if out.is_empty():
+		made_first = made_score < INF and gen.needed(made).is_empty()
+		return out
+	wanted_due = _due(out[0])
+	made_first = made_score < _score_of(out[0], known) and _due(made) == SOON and gen.needed(made).is_empty()
 	return out
 
 
