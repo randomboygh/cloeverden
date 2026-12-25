@@ -12,6 +12,8 @@ extends Node3D
 ## stone in the open and open water take none; on a floor under a built roof (a house's) they are dry and
 ## short (SHORT_LIFE). In the sand of a beach the surf runs up (WaterMesher.swash) each wave that runs
 ## over a print washes some of it away, until it is gone (WASH; print_washed in ground.gdshaderinc).
+## Where someone jumped off or came down both feet leave a mark at once (`land`, LandingMark); what feet did is told by
+## Footfalls, one for each who walks.
 ##
 ## Wood chips lie in the same map (`chips`): a few round a trunk at each blow of the axe on
 ## it, a patch round the stump when it falls, the grass gone under them (grass.gdshader
@@ -32,6 +34,7 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const Trails := preload("res://src/client/world/trails.gd")
+const LandingMark := preload("res://src/client/world/landing_mark.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 
 ## Someone strode at the world point `feet` toward `heading` (x east, y south), `scale`
@@ -81,6 +84,9 @@ const CHIP_DAYS := 2.0
 ## of the KEPT_PARTS a texel of it can be (Trails.FLOOR…). Their g is how plain it is.
 const KEPT := 97
 const KEPT_PARTS := 4
+## A landing's mark (`land`): b of its texels that are not under a sole, one for each other part of LandingMark from WALL
+## on (PRINT_LAND in ground.gdshaderinc); in snow its lip and line are a rim's (RIM_LIT, RIM_SHADE).
+const LAND := 101
 ## How deep the snow lies where prints are left in it, not in the ground under it.
 const SNOWY := 0.6
 ## Cells of the ground the generator left over the head that make a cave's roof
@@ -314,6 +320,77 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	_fresh = true
 
 
+## Someone's feet pushed the ground at the world point `feet` (the middle of the body), both at once: they came down there
+## out of a jump or a fall of `fall` cells, or jump off (0). `way` (x east, y south) is where they are turned, `running`
+## with one foot ahead, the `left` or the right. The grass is laid aside all round; the ground takes the mark of
+## LandingMark, but of soles alone, flat, where nothing gives: on ice, in dust, on a house's floor, in the surf's sand.
+func land(feet: Vector3, way: Vector2, fall: float, running: bool, left: bool) -> void:
+	if absf(feet.x - focus.x) > REACH or absf(feet.z - focus.z) > REACH:
+		return
+	trample.press(feet, 1.0 + 0.1 * minf(fall, LandingMark.HIGHEST))
+	strode.emit(feet, way, 1.0)
+	var kind := _kind(feet)
+	if kind == NONE:
+		return
+	var p := PixelView.snap(feet)
+	var flat := 0
+	if _indoors(feet):
+		kind = _dried(kind)
+		flat = SHORT
+	elif kind == SOIL_DRY or kind == SOIL_WET:
+		flat = _wash(feet, p)
+	var ground := LandingMark.LOOSE
+	if flat > 0 or kind == ICE or kind == DUST:
+		ground = LandingMark.HARD
+	elif kind == SNOW:
+		ground = LandingMark.SNOW
+	elif kind == GRASS_DRY or kind == GRASS_WET:
+		ground = LandingMark.TURF
+	var parts := [flat, LAND, LAND + 1, LAND + 2, LAND + 3]
+	if kind == SNOW:
+		parts[LandingMark.LIP] = RIM_LIT
+		parts[LandingMark.EDGE] = RIM_SHADE
+	var snowy := kind == SNOW or kind == ICE
+	var clock := snow_elapsed if snowy else elapsed
+	var stamp := int(fmod(clock, WRAP))
+	var mark := Color8(kind << 5 | posmod(roundi(feet.y / CELL), 32), stamp, 0)
+	var texels := PackedInt32Array()
+	var middle := Vector2i(roundi(p.x * TEXELS), roundi(p.z * TEXELS))
+	var turn := posmod(roundi(atan2(way.x, way.y) / (PI / 4.0)), 8)
+	var shape := LandingMark.shape(fall, ground, turn, running, left, middle)
+	var takes := {}
+	for o: Vector2i in shape:
+		var t := middle + o
+		if t.x < _window.x or t.y < _window.y or t.x >= _window.x + MAP or t.y >= _window.y + MAP:
+			continue
+		var column := Vector2i(floori(t.x / (TEXELS * CELL)), floori(t.y / (TEXELS * CELL)))
+		if not takes.has(column):
+			takes[column] = _takes(column, feet.y, kind)
+		if not takes[column]:
+			continue
+		var at := Vector2i(posmod(t.x, MAP), posmod(t.y, MAP))
+		if _stays(image.get_pixelv(at)):
+			continue
+		mark.b8 = parts[shape[o]]
+		image.set_pixelv(at, mark)
+		texels.append(at.y * MAP + at.x)
+	if texels.is_empty():
+		return
+	(_living_snow if snowy else _living).append([clock + (SHORT_LIFE if flat == SHORT else LIFE[kind]), stamp, texels])
+	_dirty = true
+	_fresh = true
+
+
+## Whether a mark of `kind` left at the height `y` runs on over `column`: planks, stone and water beside it take none, nor
+## does bare ground by snow. The ground there may be a level higher, uphill.
+func _takes(column: Vector2i, y: float, kind: int) -> bool:
+	for up in 2:
+		var other := _kind(Vector3((column.x + 0.5) * CELL, y + up * CELL, (column.y + 0.5) * CELL))
+		if other != NONE and (other == SNOW) == (kind == SNOW) and (other == ICE) == (kind == ICE):
+			return true
+	return false
+
+
 ## Someone on skates (Player.skating) went over the ice from world point `a` to `b`, SCRATCH_STEP or more: the blades leave
 ## lines instead of prints: `pushing`, one foot a stride, its line running out from under the body to its side
 ## (SKATE_SPREAD); coasting, both blades side by side. `gait` is theirs, kept from call to call: [how far they went in
@@ -384,8 +461,8 @@ func _rim(texels: PackedInt32Array, r: int, stamp: int) -> void:
 			if own.has(key):
 				continue
 			var was := image.get_pixelv(at)
-			# A print laid before keeps its texels; an old rim gives way.
-			if was.r > 0.0 and was.b < 0.5:
+			# A print laid before keeps its texels; an old rim gives way, and the bowl of a landing.
+			if was.r > 0.0 and was.b < 0.5 and roundi(was.b * 255.0) != LAND - 1 + LandingMark.BOWL:
 				continue
 			own[key] = true
 			image.set_pixelv(at, Color8(r, stamp, RIM_LIT if d.y > 0 else RIM_SHADE))
@@ -581,8 +658,10 @@ static func _dried(kind: int) -> int:
 ## The kind of print the ground under `feet` takes, NONE where it takes none.
 func _kind(feet: Vector3) -> int:
 	var cell := Vector3i(floori(feet.x / CELL), floori(feet.y / CELL + 0.01) - 1, floori(feet.z / CELL))
-	# Ice lies at the water's surface, inside its cell (see WorldData.ice_top).
-	if world.frozen_at(cell.x, cell.z) and world.get_cell(cell.x, cell.y + 1, cell.z) == Mat.WATER:
+	if world.get_cell(cell.x, cell.y + 1, cell.z) == Mat.WATER:
+		if not world.frozen_at(cell.x, cell.z):
+			return NONE
+		# Ice lies at the water's surface, inside its cell (see WorldData.ice_top).
 		cell.y += 1
 	var ground: int = world.get_cell(cell.x, cell.y, cell.z)
 	# Feet up on a snowdrift a level or more high (Body._drift) are over the column's

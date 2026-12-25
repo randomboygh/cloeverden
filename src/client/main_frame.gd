@@ -3,11 +3,6 @@ extends "res://src/client/main_world.gd"
 ## paused and the server's budget, the body set off in a vessel, footprints, frame statistics.
 
 
-## Where the player's last footprint was left, and which foot made it.
-var last_print := Vector3.ZERO
-var left_foot := false
-## The player's skating stride (Tracks.skate).
-var _gait := [0.0, false]
 ## Where the player last parted what floats on the water (Trample.part).
 var last_part := Vector3.ZERO
 var fps_clock := 0.0
@@ -167,26 +162,17 @@ func _set_off() -> void:
 	_seated = seated
 
 
-## A boot print every stride on the ground, left and right in turn, the lines of skates on ice (Tracks.skate),
-## none in the water; in the water (swimming or in a vessel) the lilies part before the player instead.
-func _leave_footprints() -> void:
+## What the player's feet leave on the ground in the `delta` seconds the body moved for (Footfalls), nothing in the
+## water: there (swimming or in a vessel) the lilies part before the player instead.
+func _leave_footprints(delta: float) -> void:
 	tracks.focus = player.position
 	tracks.trails.reach = character.skills.trail_reach() * CELL
 	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
-	if not player.body.on_ground or player.body.water_depth > 0.0:
-		last_print = player.position
-		return
-	var moved := Vector2(player.position.x - last_print.x, player.position.z - last_print.z)
-	if player.skating():
-		if moved.length() >= TracksScript.SCRATCH_STEP:
-			tracks.skate(last_print, player.position, player.body.move_input.length() > 0.1, _gait)
-			last_print = player.position
-		return
-	if moved.length() >= 0.55:
-		left_foot = not left_foot
-		tracks.leave(player.position, moved, left_foot, true, 1.0)
-		last_print = player.position
+	if player.riding != "" or player.water_depth() > 0.0:
+		footfalls.rest(player.position)
+	else:
+		footfalls.go(player.feet(), player.body.on_ground and not player.leaping(), player.skating(), player.steering(), delta)
 
 
 ## Parts the water lilies round the player every PART_STEP moved on the water, a little

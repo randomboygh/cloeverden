@@ -24,6 +24,7 @@ const WorldAhead := preload("res://src/client/view/world_ahead.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
+const Footfalls := preload("res://src/client/world/footfalls.gd")
 const Drifts := preload("res://src/client/world/drifts.gd")
 const IceView := preload("res://src/client/view/ice_view.gd")
 const Placing := preload("res://src/shared/world/drifts.gd")
@@ -611,16 +612,17 @@ func _test_tracks_skates() -> void:
 	others.game = OthersGame.new()
 	others.game.tracks = t
 	others.game.world = w
-	var one := {"figure": Skater.new(), "print_at": at, "left": false, "gait": [0.0, false], "col": Vector2i(4, 8)}
+	var one := {"figure": Skater.new(), "feet": Footfalls.new(t), "col": Vector2i(4, 8)}
+	one.feet.rest(at)
 	var laid: int = t._living_snow.size()
 	var on := at + step * 1.5
-	others._leave_prints(one, on, true, false)
-	_check(t._living_snow.size() == laid + 2 and one.print_at == on, "another player's skates leave their two lines (%d)" % (t._living_snow.size() - laid))
+	others._leave_prints(one, on, true, true, false, 0.05)
+	_check(t._living_snow.size() == laid + 2 and one.feet.at == on, "another player's skates leave their two lines (%d)" % (t._living_snow.size() - laid))
 	one.figure.on = false
-	others._leave_prints(one, on + step * 1.5, true, true)
+	others._leave_prints(one, on + step * 1.5, true, true, true, 0.05)
 	_check(t._living_snow.size() == laid + 2, "in boots a step so short leaves nothing")
-	others._leave_prints(one, on + Vector3(Others.STRIDE * 1.1, 0.0, 0.0), true, true)
-	_check(t._living_snow.size() == laid + 3 and one.left, "and a stride one boot's print")
+	others._leave_prints(one, on + Vector3(Footfalls.STRIDE * 1.1, 0.0, 0.0), true, true, true, 0.05)
+	_check(t._living_snow.size() == laid + 3 and one.feet.left, "and a stride one boot's print")
 	others.game.free()
 	others.free()
 	t.free()
