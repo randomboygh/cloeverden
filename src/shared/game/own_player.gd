@@ -60,7 +60,7 @@ static func look(dir: String, keys: Array) -> Dictionary:
 			guest = d
 			file = f
 	return {"single": own, "server": guest, "file": file,
-		"ask": not own.is_empty() and not guest.is_empty() and (keys[0] == "" or not own.get("key") in keys),
+		"ask": not own.is_empty() and not guest.is_empty() and (keys[0] == "" or not str(own.get("key", "")) in keys),
 		"played": {"single": _saved(dir, FILE, own), "server": _saved(dir, file, guest)}}
 
 

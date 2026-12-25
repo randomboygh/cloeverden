@@ -194,7 +194,7 @@ func _note(text: String, color := UiStyle.MUTED) -> Label:
 	return l
 
 
-## Upright one half over the other; on a wide screen with room for both side by side.
+## Upright one half over the other; on a wide screen with room for both side by side, as wide as they ask: the box keeps the
+## width it is built with, by which the window is drawn after the screen turned (KitWindow.shape).
 func layout(screen: Vector2) -> void:
 	_body.vertical = not Kit.double_fits(screen, MARGIN)
-	box.custom_minimum_size.x = Kit.window_width(screen, true, MARGIN)

@@ -184,6 +184,7 @@ func _run() -> void:
 	await _run_game_joins()
 	await _run_game_cheats()
 	await _run_fights_tab()
+	await _run_owner_tab()
 	await _run_map_kept()
 	await _run_game_leaves()
 	await _run_goodbye()
@@ -788,6 +789,38 @@ func _run_fights_tab() -> void:
 		"the tab «Бои» shows it and the players: %s" % [texts])
 	window.queue_free()
 	main.link.hosted = null
+	await _frames(2)
+
+
+## «Доступ» of the same window: who owns the server, and with two taps whoever of those here owns it from then on (the
+## command `owner`).
+func _run_owner_tab() -> void:
+	if not main.ready_to_play:
+		return
+	var was: Dictionary = net.access.duplicate(true)
+	net.make_host(main.link.welcome.id)
+	main.link.hosted = server
+	var window = HostScreen.new(main)
+	main.hud.add_child(window)
+	window.show_tab(2)
+	await _frames(3)
+	# The names with a button beside them.
+	var heirs := func() -> Array: return window._heirs.get_children().map(func(r: Node) -> String: return r.get_child(0).text)
+	_check(window._owner.text == "Клиент (%s)" % Lang.t("[you]") and heirs.call().has("Боря") and not heirs.call().has("Клиент") and Lang.keys_shown(window).is_empty(),
+		"the tab «Доступ» tells who the owner is and who may be: %s, %s, %s" % [window._owner.text, heirs.call(), Lang.keys_shown(window)])
+	var give: Button = window._heirs.get_child(heirs.call().find("Боря")).get_child(1)
+	give.pressed.emit()
+	_check(net.role_of(borya.key) == Server.ROLE_PLAYER, "one tap gives nothing away")
+	give.pressed.emit()
+	_check(net.role_of(borya.key) == Server.ROLE_OWNER and net.access.owners.size() == 1, "the second gives the server to the one tapped")
+	_check(await _until(func() -> bool: return window._owner.text == "Боря" and heirs.call().has("Клиент") and not heirs.call().has("Боря")),
+		"the tab shows it: %s, %s" % [window._owner.text, heirs.call()])
+	_check(await _until(func() -> bool: return borya.of(Protocol.HEARD).any(func(e: Array) -> bool: return e[1].slice(0, 3) == [0, "", "[you_own_the_server_now]"])),
+		"and they are told")
+	window.queue_free()
+	main.link.hosted = null
+	net.access = was
+	net._save_access()
 	await _frames(2)
 
 

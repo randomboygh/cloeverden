@@ -153,7 +153,7 @@ func hand() -> void:
 	var who: Control = load(CONTINUE_AS).new(two)
 	who.cancelled.connect(func() -> void: _uncover(who))
 	who.chosen.connect(func(which: String) -> void:
-		_uncover(who)
+		who.queue_free()
 		var plays: bool = game.save.world_dir() == w.dir
 		if plays:
 			game.save.flush()
