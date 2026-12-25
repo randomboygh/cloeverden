@@ -365,9 +365,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md); in the
   build mode a press takes the thing and drags it). In its head the thing's picture and name, under it how full it is, how long a
   fire burns on or whose a post is (`facts`), then a button for each thing that can be done with it (`rows`): first what a tap
-  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo and
-  taking it into the bag, of one's own post «Права и цвет земли» (the tab «Land», `open_land`); last «Переставить» (the build
-  mode with the thing's own tab open, `BuildPalette.arrange`) or, for what stands only where it was built, «Забрать в сумку».
+  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
+  one's own post «Права и цвет земли» (the tab «Land», `open_land`); then «Переставить» (the build mode with the thing's own
+  tab open, `BuildPalette.arrange`); last «Забрать в сумку», of all that goes there (`Placed.goes_into_bag`: not a campfire nor
+  a cross; the owner's ask of 2026-12-25), a chest with what lies in it; it is off while a fireplace burns or a thing of snow
+  melts. A note on the ground, which a tap reads, has it too; a rope and a ball go there by their first button. One's own post
+  taken frees its land, so its button says that and asks for a second press (`unclaim`); a teammate's is not offered.
   What the land keeps from the player is not there. A far thing is walked up to first (`Controls.do_at`). It is looked at anew
   twice a second (`Gathering.still`) and closes when the thing is gone, by its buttons (but for a fire's fuel), the next tap
   on the world, a mode or a window. The tip `[core.tips.hold_thing]` tells of it; shots `hold-thing-chest`,

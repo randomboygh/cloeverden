@@ -22,6 +22,8 @@ const REGION_PX := REGION * WorldData.CHUNK
 ## Teams.MAP_PIECE_MOST, packed or not.
 const PIECE_PX := 64
 const PIECE_SHIFT := 6
+## How many regions the map holds before a teammate's piece opens no new one (take), as MapShare.REGIONS_MOST.
+const TAKEN_MOST := 1024
 ## Levels in a band of regions.
 const BAND := 8
 const BAND_SHIFT := 3
@@ -318,6 +320,8 @@ func take(p: Vector3i, raw: PackedByteArray) -> bool:
 		return false
 	var at := _piece_at(p)
 	var had := regions.has(at[0])
+	if not had and regions.size() >= TAKEN_MOST:
+		return false
 	var r := region(at[0])
 	var img: Image = r.image
 	var own := img.get_region(Rect2i(at[1], Vector2i(PIECE_PX, PIECE_PX))).get_data()

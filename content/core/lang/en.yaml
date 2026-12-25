@@ -4194,6 +4194,8 @@
 "[burns_on_for]": "Burns for %d:%02d more"
 "[rights_and_colour]": "Rights and colour of the land"
 "[move_the_thing]": "Move"
+"[take_the_post_frees_the_land]": "Take into the bag: the land will be nobody's"
+"[take_what_stuck]": "Take what stuck in it"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Remove from the team"

@@ -73,11 +73,12 @@ func remove(id: int) -> void:
 
 ## Gives vessel `v` the slots of its item's `cargo` (null for none), told by `loaded` as
 ## they change; the id is bound, not the record (an inventory holding a callable to the
-## record that holds it would never be freed).
+## record that holds it would never be freed). It takes a laden chest, but no laden raft or boat (Inventory.hulls).
 func _hold(v: Dictionary) -> void:
 	var n := cargo_of(v.item)
 	v["items"] = Inventory.new(n) if n > 0 else null
 	if v.items != null:
+		v.items.hulls = false
 		v.items.changed.connect(loaded.emit.bind(v.id))
 
 

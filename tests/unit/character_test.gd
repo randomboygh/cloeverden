@@ -748,6 +748,18 @@ func _test_parts() -> void:
 	_check(w.inventory.count("materials:cord") == 2 and shop.why_not(scythe) == "", "made, the scythe can be started by itself")
 	var crude := CraftPlan.plan(scythe, 1, w.inventory, shop.recipes(), func(_k: Dictionary) -> bool: return false, 20)
 	_check(crude.is_empty(), "a part that cannot be started (its station, tool or season) is not planned")
+	# What a part takes of a group (yarn is spun of any wool) has to be there too, whichever of the group it is.
+	var yarn := Crafting.get_recipe("animals:wool_yarn")
+	var cloth := Crafting.get_recipe("animals:cloth_from_wool_yarn")
+	var able := func(_k: Dictionary) -> bool: return true
+	var spun := ceili(float(cloth.needs[yarn.makes]) / float(yarn.count))
+	_check(CraftPlan.plan(cloth, 1, w.inventory, [yarn], able, 20).is_empty(), "no cloth is planned with no wool")
+	w.inventory.add("animals:sheep_wool", int(yarn.any.wool) * spun - 1)
+	_check(CraftPlan.plan(cloth, 1, w.inventory, [yarn], able, 20).is_empty(), "nor with a tuft too few")
+	w.inventory.add("animals:rabbit_fluff", 1)
+	var woven := CraftPlan.plan(cloth, 5, w.inventory, [yarn], able, 20)
+	_check(woven.size() == spun + 1 and woven[-1].id == cloth.id and woven[0].id == yarn.id,
+		"of just enough wool of two kinds one cloth is planned after its yarn: %s" % [ids.call(woven)])
 
 
 ## «Сделать недостающее» for a blueprint (backlog 2з item 5): what is short is asked of the
