@@ -22,6 +22,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -6874,7 +6875,7 @@ func _thing_cards(main: Node) -> void:
 	var took: int = await hold.call(on.bind(chest))
 	_check(took >= 400 and card.visible and not hud.bag.visible, "a chest held half a second opens its card, the lift no chest (%d ms)" % took)
 	_check(card.card.head().text == Lang.t(Items.title("tools:chest")) and card.card.sub().text == Lang.f("[taken_n_of_n]", [1, chest.items.slots.size()])
-		and does.call() == ["tap", "spread", "move"], "its name, how full it is and what can be done: %s, %s" % [card.card.sub().text, does.call()])
+		and does.call() == ["tap", "spread", "move", "take"], "its name, how full it is and what can be done: %s, %s" % [card.card.sub().text, does.call()])
 	await choose.call("spread")
 	await _until(func() -> bool: return chest.items.count("resources:flint") == 2)
 	_check(chest.items.count("resources:flint") == 2 and who.inventory.count("resources:flint") == 0 and not card.visible,
@@ -6932,7 +6933,15 @@ func _thing_cards(main: Node) -> void:
 	_mouse(aside, false)
 	await _frames(3)
 	_check(c.far_tap.follow.is_empty() and not card.visible, "until it lifts")
-	placed.take_away(far)
+	far.items.add("resources:flint", 3)
+	await ready.call("", [])
+	await hold.call(on.bind(far))
+	await choose.call("take")
+	_check(c.tap_walk.walking() and not placed.at(far.cell).is_empty(), "the button that takes it walks up to it as well")
+	await there.call()
+	await _until(func() -> bool: return placed.at(far.cell).is_empty())
+	var carried: Array = who.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:chest")
+	_check(placed.at(far.cell).is_empty() and carried.size() == 1 and "resources:flint" in str(carried[0]), "and it is in the bag with what lay in it: %s" % [carried])
 
 	# A boat: its cargo and the bag.
 	var vessels = main.session.actions.vessels
@@ -6974,13 +6983,29 @@ func _thing_cards(main: Node) -> void:
 	await _until(func() -> bool: return main.placed.at(fire.cell).is_empty())
 	_check(placed.at(fire.cell).is_empty(), "and taken apart by the last button")
 
-	# What only stands has a card too: a lantern is moved, a fence goes into the bag. On a table the candle is lit and put out.
+	# A fireplace goes into the bag, once it is out.
+	var hearth: Dictionary = placed.put("tools:fireplace", f + Vector3i(3, 0, -3), {"by": who.id, "fuel": 60.0})
+	await ready.call("", [])
+	await hold.call(on.bind(hearth))
+	_check(does.call() == ["tap", "feed", "put_out", "move", "take"] and card._buttons[4].disabled and not card._buttons[3].disabled,
+		"a fireplace burning is not taken: %s" % [does.call()])
+	await choose.call("put_out")
+	await _until(func() -> bool: return not hearth.lit)
+	await hold.call(on.bind(hearth))
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:fireplace") == 1)
+	_check(who.inventory.count("tools:fireplace") == 1 and placed.at(hearth.cell).is_empty(), "put out, it is")
+
+	# What only stands has a card too: a lantern is moved or taken, a fence only taken. On a table the candle is lit and put out.
 	var lamp: Dictionary = placed.put("tools:lantern", f + Vector3i(2, 0, -3), mine)
 	var fence: Dictionary = placed.put("tools:fence", f + Vector3i(-1, 0, -3), {"by": who.id, "turn": 1})
 	var table: Dictionary = placed.put("tools:table", f + Vector3i(-4, 0, 1), {"by": who.id, "top": ["tools:table_candle", "", "", ""], "top_lit": 1})
 	await ready.call("", [])
 	await hold.call(on.bind(lamp))
-	_check(card.visible and does.call() == ["move"], "a lantern held opens its card: %s" % [does.call()])
+	_check(card.visible and does.call() == ["move", "take"], "a lantern held opens its card: %s" % [does.call()])
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:lantern") == 1)
+	_check(who.inventory.count("tools:lantern") == 1 and placed.at(lamp.cell).is_empty(), "and goes into the bag by it")
 	await hold.call(func() -> Vector2: return main.view.screen_of(Placed.top_point(table, 0)))
 	_check(card.visible and card.card.head().text == Lang.t(Items.title("tools:table"))
 		and card._buttons[0].text == "%s: %s" % [Lang.capital("[put_out_n2]"), Lang.t(Items.title("tools:table_candle"))],
@@ -6990,8 +7015,21 @@ func _thing_cards(main: Node) -> void:
 	await choose.call("take")
 	await _until(func() -> bool: return who.inventory.count("tools:fence") == 1)
 	_check(who.inventory.count("tools:fence") == 1 and placed.at(fence.cell).is_empty(), "into the bag")
-	placed.take_away(lamp)
 	placed.take_away(table)
+
+	# A straw target: a tap takes the arrows in it, the last button itself.
+	var target: Dictionary = placed.put("tools:straw_target", f + Vector3i(-3, 0, -1), {"by": who.id, "stuck": ["tools:arrow", "tools:arrow"]})
+	await ready.call("", [])
+	await hold.call(on.bind(target))
+	_check(does.call() == ["tap", "move", "take"] and card._buttons[0].text == Lang.t("[take_what_stuck]"),
+		"a target's arrows and itself are taken apart: %s, %s" % [does.call(), card._buttons.map(func(b: Button) -> String: return b.text)])
+	await choose.call("tap")
+	await _until(func() -> bool: return who.inventory.count("tools:arrow") == 2)
+	_check(who.inventory.count("tools:arrow") == 2 and placed.at(target.cell).get("stuck") == [], "its arrows alone: %s" % [placed.at(target.cell)])
+	await hold.call(on.bind(target))
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:straw_target") == 1)
+	_check(who.inventory.count("tools:straw_target") == 1 and placed.at(target.cell).is_empty(), "and the target after them")
 
 	# One's own post: its land's page, though one stands beside that land.
 	var post: Dictionary = placed.put("tools:boundary_post", f + Vector3i(3, 0, 3), mine)
@@ -6999,7 +7037,7 @@ func _thing_cards(main: Node) -> void:
 	await _until(func() -> bool: return main.land.has_own())
 	await ready.call("", [])
 	await hold.call(on.bind(post))
-	_check(card.visible and does.call() == ["tap", "land"] and not main.land.painting, "one's own post held opens its card and marks no land: %s" % [does.call()])
+	_check(card.visible and does.call() == ["tap", "land", "unclaim"] and not main.land.painting, "one's own post held opens its card and marks no land: %s" % [does.call()])
 	await choose.call("land")
 	_check(hud.bag.visible and hud.bag._tab == "land" and hud.bag.land_page.claim().get("center") == post.cell and main.land.here().is_empty(),
 		"its land's page opens from beside the land")
@@ -7009,8 +7047,14 @@ func _thing_cards(main: Node) -> void:
 	await choose.call("tap")
 	_check(main.land.painting, "its first button marks the land")
 	main.land.toggle_painting(false)
-	placed.take_away(post)
+	await hold.call(on.bind(post))
+	await choose.call("unclaim")
+	await _wait_ms(300)
+	_check(card.visible and main.land.has_own() and is_same(placed.at(post.cell), post), "the button that frees the land asks for a second press")
+	await choose.call("unclaim")
 	await _until(func() -> bool: return not main.land.has_own())
+	_check(not card.visible and not main.land.has_own() and placed.at(post.cell).is_empty() and who.inventory.count("tools:boundary_post") == 1,
+		"which takes the post into the bag")
 
 	# What lies on the ground.
 	var lies: Vector3 = (Vector3(f) + Vector3(-1.5, 0.0, 2.5)) * main.CELL
@@ -7021,6 +7065,16 @@ func _thing_cards(main: Node) -> void:
 	await choose.call("tap")
 	await _until(func() -> bool: return who.inventory.count("resources:flint") == 2)
 	_check(who.inventory.count("resources:flint") == 2, "and is picked up by its button")
+	# A note there is read by a tap, so the bag has a button of its own.
+	var words := Notes.make("tools:note", who.id, "Аня", "Вода у ели")
+	main.world.add_drop("tools:note", lies, 0.0, Inventory.drop_data(Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, words)))
+	await ready.call("", [])
+	await hold.call(func() -> Vector2: return main.view.screen_of(lies + Vector3(0.0, 0.1, 0.0)))
+	_check(card.visible and does.call() == ["tap", "take"], "a note on the ground is read or taken: %s" % [does.call()])
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:note") == 1)
+	var got: Array = who.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:note")
+	_check(got.size() == 1 and Inventory.text_of(got[0]) == words, "taken, it keeps its words: %s" % [got])
 
 	main.settings.values.pickup = pickup
 	await _land_back(main, land)

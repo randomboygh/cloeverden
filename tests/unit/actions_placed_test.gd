@@ -31,6 +31,7 @@ func run() -> void:
 	_test_laid_into_furnaces()
 	_test_put_in()
 	_test_set_down_anew()
+	_test_goes_into_bag()
 
 
 ## The kiln, the forge and the bloomery burn on fuel like a campfire (backlog 11): set down cold
@@ -987,6 +988,36 @@ func _test_set_down_anew() -> void:
 	table = placed.at(Vector3i(10, 1, 20))
 	_check("tools:wilted_vase" in table.top and table.get("mark", "") == "Аня" and table.get("by", 0) == 7 and table.get("text", "") == "plants:dye_red",
 		"the table keeps its maker and its dye: %s" % [table])
+
+
+## Everything set down that goes into the bag (Placed.goes_into_bag, what the card of a thing held offers by that word: ThingCard)
+## is taken up into it (take_up), the rest is not.
+func _test_goes_into_bag() -> void:
+	var placed := _placed(_flat(48))
+	var goes := 0
+	var stays := []
+	var wrong := []
+	for id: String in Items.IDS:
+		var it := Items.get_item(id)
+		var light := Placed.is_light_item(id)
+		if it.id != id or it.get("prop", "none") == "none" and not light:
+			continue
+		var who := Who.new()
+		who.position = Vector3(18.5, 1.0, 21.5) * WorldData.CELL
+		var at := Vector3i(20, 1, 20)
+		var e: Dictionary = placed.put_light(id, at) if light else placed.put(id, at, {"by": 7, "lit": false})
+		var may := Placed.goes_into_bag(e)
+		var taken := placed.take_up(who, e) and who.inventory.count(Placed.taken_down_as(id)) == 1
+		if may != taken:
+			wrong.append(id)
+		if may:
+			goes += 1
+		else:
+			stays.append(id)
+		if not placed.at(at).is_empty():
+			placed.take_away(placed.at(at))
+	_check(goes > 100 and wrong.is_empty(), "what goes into the bag is taken into it (%d things), the rest is not: %s" % [goes, wrong])
+	_check("core:campfire" in stays and stays.size() < 6 and not Placed.goes_into_bag({}), "only a fire on the ground and a cross stay: %s" % [stays])
 
 
 ## A vase of flowers wilts on a table by itself (Placed.wilt, its `wilts` and `wilts_to`): stamped when first seen,

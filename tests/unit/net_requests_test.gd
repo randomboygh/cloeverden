@@ -692,6 +692,13 @@ func _test_requests_chat() -> void:
 		and net.request(Protocol.CHAT, ["   "]).value == false, "a long line is cut, an empty one not said")
 	_check(net.request(Protocol.PROP_FIRE, [cell, true]).value == false and net.request(Protocol.PROP_DESTROY, [cell]).value == false,
 		"a chest is not lit or destroyed")
+	# A mat by a door may have the same north-west cell: named, the one meant is taken.
+	placed.put("tools:rug_mat", cell)
+	_check(net.request(Protocol.PROP_TAKE, [cell, "tools:door"]).value == false and net.request(Protocol.PROP_TAKE, [cell, 3]).value == null
+		and placed.things.size() == 2, "a thing that is not there is not taken, whatever stands on its cell")
+	_check(net.request(Protocol.PROP_TAKE, [cell, "tools:rug_mat"]).value == true and a.inventory.count("tools:rug_mat") == 1
+		and placed.things.size() == 1 and a.inventory.count("tools:chest") == 0, "of two on one cell the one named is taken up")
+	a.inventory.remove("tools:rug_mat", 1)
 	_check(net.request(Protocol.PROP_TAKE, [cell]).value == true and placed.things.is_empty()
 		and a.inventory.count("tools:chest") == 1, "a thing placed is taken up by its cell")
 	_check(events.has([Protocol.PROP_GONE, [cell, "tools:chest"]]) and copy.things.is_empty() and copy.chest_items == null
