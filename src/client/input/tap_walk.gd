@@ -231,9 +231,6 @@ func move(delta: float) -> Vector2:
 		game.cursor.show_cells([_cell], true, _top)
 	if not _search.is_empty():
 		_run_search()
-		if not goal.is_finite():
-			# (No way there, and the walk is over.)
-			return Vector2.ZERO
 	if not _search.is_empty() or _way.is_empty():
 		# Straight on while the way is looked for (a phone takes a few frames; a long way far longer), as far as the line to the
 		# goal is known to be open (_walk_line): not off a ledge, nor into deep water. It stands while the way on from its place
