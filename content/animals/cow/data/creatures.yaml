@@ -51,6 +51,7 @@
   alarm: cow
   health: 40
   coat: fur
+  track: hoof
   carcass: carcass
   tame_food: [resources:fiber, plants:grain]
   tame_feeds: 8
@@ -104,6 +105,7 @@
   alarm: bull_snort
   health: 50
   coat: fur
+  track: hoof
   carcass: carcass
   bite: 14
   tame_food: [resources:fiber, plants:grain]
@@ -146,6 +148,7 @@
   alarm: calf
   health: 10
   coat: fur
+  track: hoof
   carcass: small_carcass
   tame_food: [resources:fiber, plants:grain]
   tame_feeds: 8

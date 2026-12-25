@@ -127,6 +127,11 @@ const float PRINT_WASH = 160.0;
 const float PRINT_WASH_STEP = 10.0;
 const float PRINT_WASH_BITE = 0.6;
 const float PRINT_WASH_TIME = 0.3;
+// A print of a trail a hunter reads (Trails, Tracks.KEPT): its b is PRINT_KEPT on the floor of the hollow, one more on its
+// far wall, which the sun in the south leaves in shade, two on the lit lip south of it, three on the soft line round the
+// rest of it (in snow alone, as a person's print has). It keeps no clock: its g is how plain it is (0..1), the paler the
+// farther back from the beast.
+const float PRINT_KEPT = 97.0;
 global uniform sampler2D print_map : filter_nearest;
 global uniform float print_now;
 global uniform float print_snow_now;
@@ -210,6 +215,15 @@ vec3 print_tint(vec4 v, vec4 at) {
 	int kind = int(at.w);
 	if (kind == 0 || (v.b > 0.0 && v.b * 255.0 < 96.0)) {
 		return vec3(1.0);
+	}
+	float part = round(v.b * 255.0) - PRINT_KEPT;
+	if (part >= 0.0 && part <= 3.0) {
+		bool in_snow = kind <= 2;
+		vec3 tone = part < 0.5 ? (in_snow ? vec3(0.7, 0.77, 0.92) : vec3(0.72, 0.68, 0.58))
+			: part < 1.5 ? (in_snow ? vec3(0.54, 0.62, 0.82) : vec3(0.55, 0.51, 0.43))
+			: part < 2.5 ? (in_snow ? vec3(1.14, 1.13, 1.1) : vec3(1.32, 1.28, 1.14))
+			: vec3(0.82, 0.88, 0.98);
+		return abs(at.z) > 0.6 ? vec3(1.0) : mix(vec3(1.0), tone, v.g);
 	}
 	bool short_print = abs(v.b * 255.0 - PRINT_SHORT) < 1.0;
 	bool washed = kind >= 5 && kind <= 6 && v.b * 255.0 > PRINT_WASH - 0.5;
