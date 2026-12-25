@@ -22,6 +22,8 @@ const Foliage := preload("res://src/client/world/foliage.gd")
 const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Props := preload("res://src/client/game/props.gd")
+const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
+const Shellfish := preload("res://src/shared/game/shellfish.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -89,6 +91,29 @@ class WaveGame:
 
 class WindSky:
 	var wind_now := Vector2.ZERO
+
+
+## A world that counts how many of its columns were asked for their top, and a game with only what ClamBubbles needs.
+class AskedWorld extends WorldData:
+	var asked := 0
+
+	func surface_y(x: int, z: int) -> int:
+		asked += 1
+		return super(x, z)
+
+
+class ShoreGame:
+	var world: WorldData
+	var clock := ShoreClock.new()
+	var player := Node3D.new()
+	var world_root := Node3D.new()
+
+
+class ShoreClock:
+	var day := 0
+
+	func daylight() -> float:
+		return 1.0
 
 
 ## A lake of water 4 levels deep (x < 20, columns) frozen over west of x = 10, with the holes cut
@@ -263,6 +288,7 @@ func run() -> void:
 	_test_shadow_refresh()
 	_test_light_ranges()
 	_test_flames_indoors()
+	_test_hearth_light()
 	_test_moving_layer()
 	_test_near_lamps()
 	_test_sheltered()
@@ -277,6 +303,7 @@ func run() -> void:
 	_test_small_effects()
 	_test_water_leaves()
 	_test_frost_steam()
+	_test_clam_bubbles()
 	_test_petals()
 	_test_wind_share()
 	_test_hot_ground()
@@ -501,6 +528,19 @@ func _test_flames_indoors() -> void:
 			hidden.append(p)
 	_check(hidden.is_empty(), "flames and sparks burn under a roof too (%d hidden)" % hidden.size())
 	_check(param.call(campfire.smoke, "sky_only") > 0.5, "a campfire's smoke shows under the open sky only")
+	e.free()
+
+
+## A hearth's light hangs where its owner says, off its flames (Props._add_fire, an item's `light_lift` and `light_out`),
+## and stays there as the hearth is dragged about.
+func _test_hearth_light() -> void:
+	var e = Effects.new()
+	var off := Vector3(0.2, 0.7, -0.1)
+	var hearth: Dictionary = e.add_campfire(Vector3.ZERO, null, Vector3(0.5, 0.15, 0.5), off)
+	var light: OmniLight3D = hearth.fire.light
+	_check(light.position.is_equal_approx(PixelView.shear(Vector3(0.5, 0.15, 0.5) + off)), "off its flames: %s" % light.position)
+	e.shift_fire(hearth, Vector3(3.0, 0.0, 1.0))
+	_check(light.position.is_equal_approx(PixelView.shear(Vector3(3.5, 0.15, 1.5) + off)), "carried with it: %s" % light.position)
 	e.free()
 
 
@@ -758,7 +798,7 @@ func _test_walls_any_setting() -> void:
 	# The torch gives way to a fire near (Effects.torch_off), not to one behind a wall.
 	var e = Effects.new()
 	e.world = w
-	e.fires = [{"at": at, "lift": 0.6}]
+	e.fires = [{"at": at, "light_off": Vector3(0.0, 0.6, 0.0)}]
 	var by := at + Vector3(-3.0, 0.0, 0.0)
 	_check(e.torch_off(by) > 0.9, "the torch gives way to a fire in the open")
 	for up in range(5, 8):
@@ -1641,3 +1681,58 @@ func _test_frost_steam() -> void:
 	fx.steam.free()
 	fx.wisps.free()
 	fx.free()
+
+
+## The bubbles over the shellfish: the cells of a shore that breathe are all found, and then the land is not looked over
+## again till the player goes on (a phone's frame lost 1 ms to it, 2026-12-23); land with no water is never looked over
+## column by column; over a cell dug out they stop at once.
+func _test_clam_bubbles() -> void:
+	var game := ShoreGame.new()
+	var w := AskedWorld.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+			w.set_cell(x, 1, z, Mat.BEACH if x < 24 else Mat.WATER)
+			w.set_natural(x, 1, z, true)
+	game.world = w
+	var middle := Vector2i(18, 24)
+	game.player.position = Vector3(middle.x + 0.5, 2.0, middle.y + 0.5) * WorldData.CELL
+	var there := {}
+	while there.size() < 2:
+		game.clock.day += 1
+		there.clear()
+		for z in range(middle.y - ClamBubbles.REACH, middle.y + ClamBubbles.REACH + 1):
+			for x in range(middle.x - ClamBubbles.REACH, middle.x + ClamBubbles.REACH + 1):
+				if Shellfish.at(w, x, 1, z, game.clock.day) != "":
+					there[Vector3i(x, 1, z)] = true
+	var fx := ClamBubbles.new(game)
+	var frames := ceili(float(2 * ClamBubbles.REACH + 1) / ClamBubbles.ROWS)
+	for i in frames:
+		fx.update()
+	var found := {}
+	for c: Vector3i in fx.spots:
+		found[c] = true
+	_check(found == there, "every cell of the shore that breathes today is found: %s of %s" % [found.keys(), there.keys()])
+	w.asked = 0
+	for i in 40:
+		fx.update()
+	_check(w.asked == 0, "standing there the land is not looked over again every frame: %d columns" % w.asked)
+	var drawn: int = fx._node.multimesh.visible_instance_count
+	w.set_cell(fx.spots[0].x, 1, fx.spots[0].z, Mat.AIR)
+	fx.update()
+	_check(fx._node.multimesh.visible_instance_count == drawn - ClamBubbles.BUBBLES - ClamBubbles.PORES.size(),
+		"a cell dug out bubbles no more: %d dots of %d" % [fx._node.multimesh.visible_instance_count, drawn])
+	game.player.position.z += ClamBubbles.STEP * WorldData.CELL
+	fx.update()
+	_check(w.asked > 0, "the player gone on, the shore round them is looked over anew")
+	# Inland: the same sand, and not a drop of water near.
+	for z in 48:
+		for x in range(24, 48):
+			w.set_cell(x, 1, z, Mat.BEACH)
+	var dry := ClamBubbles.new(game)
+	w.asked = 0
+	for i in 3 * frames:
+		dry.update()
+	_check(w.asked == 0 and dry.spots.is_empty(), "far from water no column is looked at: %d" % w.asked)
+	game.player.free()
+	game.world_root.free()

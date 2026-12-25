@@ -1204,8 +1204,7 @@ func take_work() -> Dictionary:
 	return spent
 
 
-## How many stages are still to be made for the chunks within `reach` of the zones
-## (the loading screens' progress).
+## How many stages are still to be made for the chunks within `reach` of the zones.
 func stages_left(reach := ZONE) -> int:
 	if gen == null:
 		return 0
