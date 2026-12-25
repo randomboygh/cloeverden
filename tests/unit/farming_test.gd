@@ -1481,6 +1481,14 @@ func _test_weeds() -> void:
 	who.position = (Vector3(bed) + Vector3(0.5, 1.0, 1.5)) * WorldData.CELL
 	who.facing = Vector2i(0, -1)
 	var kind := actions.front_kind(who)
+	# What work each tool has there, asked of a cell however far (the tap that walks to it, FarTap).
+	var dry := beds[3]
+	w.field_at(dry)[2] = 0.0
+	w.set_cell(dry.x, dry.y, dry.z, Mat.BED)
+	for spec: Array in [["", bed, "weed"], ["tools:stone_hoe", bed, "weed"], ["tools:watering_can_full", bed, ""], ["tools:watering_can_full", dry, "water"],
+			["tools:watering_can", dry, ""], ["tools:wooden_shovel", bed, ""], ["tools:stone_hoe", bed + Vector3i(0, 0, 6), "till"], ["", bed + Vector3i(0, 0, 6), ""]]:
+		_check(actions.farm_kind(Tools.of(spec[0]), spec[1]) == spec[2], "the work of %s at %s is «%s», found «%s»" % [
+			spec[0] if spec[0] != "" else "bare hands", spec[1], spec[2], actions.farm_kind(Tools.of(spec[0]), spec[1])])
 	w.drops.clear()
 	var done := actions.dig_at(who, bed, Vector3i.UP)
 	var got := 0
@@ -1503,7 +1511,7 @@ func _test_weeds() -> void:
 	actions.grow_fields(Plants.BY_ID[WHEAT].grow_days * 3.0, 0.0)
 	_check(actions.ripe_at(bed) and actions.can_weed(bed), "the wheat ripens among new weeds")
 	who.item = ""
-	_check(actions.front_kind(who) == "reap", "the action button reaps a ripe crop among weeds first")
+	_check(actions.front_kind(who) == "reap" and actions.farm_kind(Tools.of(""), bed) == "reap", "the action button reaps a ripe crop among weeds first")
 	actions.dig_at(who, bed, Vector3i.UP)
 	_check(actions.crop_on(bed) == "" and actions.can_weed(bed), "hands reap a ripe crop first and leave the weeds on the bed")
 	var copy := WorldData.new(16, Vector2i(32, 32))

@@ -17,26 +17,60 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   pickaxe and a shovel are swapped (`swappable`); a light in the hand in use stays, the tool goes into the other
   hand. The hands go to the server at once (`Mirror.send_input`) before the request; nothing new in the protocol.
   Test: `save_test.gd` (`_auto_tool`).
-- `src/client/input/tap_walk.gd` — walking to what was tapped (backlog 2м item 7, decision 223; setting «Дойти по
-  касанию», `tap_walk`, on by default): `Controls.tap` with nothing within reach under the finger asks
-  `_walk_to_far` — a thing to gather or open (`Gathering.target_at` with `most`, what `act_of` does something with),
-  a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a deposit, as
-  obsidian on basalt; a plant picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
-  first the straight line, then A* over columns in the box round it (a probe `Body`: `ground_between`, `blocked`; a
-  step up to `CLIMB` jumped, a drop to `DROP` walked off, across a corner where the body fits between what is at its
-  sides, `_slips`: between two trunks, not past a wall; a shut door that opens by itself as the body walks into it counts
-  as open, `_doorway`; `GREED` weights the distance left; `_line_on` leaves out the points a straight line skips, so the body walks on a
+- `src/client/input/far_tap.gd` — a tap on what is far (backlog 2м item 7, decisions 223 and 293; setting «Дойти по
+  касанию», `tap_walk`, on by default): it always leads there, and what the tap is for is done once the body is near.
+  `Controls.tap` with nothing under the finger the hands do something with from where they are (`Gathering.idle`) asks
+  `go`, which carries out what `plan` says of that point of the screen; the pointer's frame and words read the same
+  `plan` (`Controls._show_preview`, `PointerWords`), so they tell what the tap will do. Up to `TapWalk.MOST` (48)
+  cells off:
+  - a tree (chopped at its trunk, `trunk_cell`), a bush, a plant, a thing lying or set down: into the reach of the hands
+    or of the tool in them, then the same tap again (`Controls.tap_again`, `work_again`). With what only stands (a lamp, a
+    fence: no word in `Gathering.act_of`) the ground under the finger beside it is walked onto;
+  - a boat: up to its hull (`_by_hull`), then sat in; water: up to its edge, to drink or fill there (`water_aim.gd`);
+  - a wall, a ceiling, the bed under water, a deposit, a field's bed with work on it (`ActionsFarm.farm_kind`): to
+    within `BESIDE` (2) cells of it, then one stroke;
+  - ground: onto it (`STAND_ON`), and on after the finger while it stays down (`follow`: every `FOLLOW_EVERY` the column
+    under it is the goal anew, without a word where there is no way; let go, the walk ends where it was going; a second
+    finger, the stick, a jump or a mode ends the following);
+  - what players built, and everything with food, a block or seeds in the hand: only walked up to; a tap near then uses
+    the thing in the hand, or takes the wall down.
+
+  Within `NEAR` (3.5) cells a tap is done at once: a wall, a ceiling, a bed the tool works, and the ground too with a
+  shovel, a pickaxe or a hoe that works it. A net, a leister, a rod, an ice pick and a weapon that shoots go for what is
+  under the finger from where one stands (`_aims`). Tests: `save_test.gd` (`_far_taps`, `_far_works`, `_tap_walk_follow`,
+  `_tap_over_head`).
+- `src/client/input/water_aim.gd` — the water a tap is for (decision 293: a finger on the water means the water anywhere on
+  a lake, not only over its shallow edge): `at` asks the rules what the hand in use wants there
+  (`WorldActions.water_meant`, [bag-vitals.md](../character/bag-vitals.md)) and gives the top cell of the water the hands
+  go for: the one under the finger while they reach it, else the nearest to the body on the line to the finger
+  (`TapWalk.columns_to`).
+- `src/client/input/tap_walk.gd` — the walk itself: `start` to a point the body stands on or comes within a reach of,
+  `walk_up` to what it does not stand on, till a question about the feet's place says it is near enough; where there is
+  no way that near it goes as near as it can, and the caller settles whether the work can be done from there
+  (`_as_near`). The way: first the straight line, then A* over columns in the box round it (a probe `Body`:
+  `ground_between`, `blocked`; a step up to `CLIMB` jumped, a drop to `DROP` walked off, on the way up to a thing no
+  water deeper than `WADE`, across a corner where the body fits between what is at its sides, `_slips`: between two
+  trunks, not past a wall; a shut door that opens by itself as the body walks into it counts as open, `_doorway`;
+  `GREED` weights the distance left; `_line_on` leaves out the points a straight line skips, so the body walks on a
   slant, its width checked by the probe along the line), `FRAME_USEC` a frame, a line over several frames where it must
-  (`_open_line`; the whole way in one stopped a phone for 0.1 s, 2026-12-23; `body_test` `_test_way_in_steps`): the body
-  sets out once the first line is known, the farther ones are looked for as it walks (`_straighten`);
-  until then the body walks straight at the goal. `move` is the way for `Controls.read_move` (the stick or keys stop it,
-  as do a jump, a mode and another tap), `jump` jumps onto a higher column; near (`NEAR` of the reach) it calls the
-  deed: `_tap_again` taps the thing where it is on the screen now, `_work_again` strokes the cell once. Stuck (no nearer
-  along the way left) for `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]». The axe reaches only the cells beside the body
-  (`reach` 3, counted to the trunk wherever the crown was tapped: `ActionsDig.dig_at`). A finger (or button) held on
-  after a tap on ground is followed (`Controls.follow`, `_follow`): every `FOLLOW_EVERY` the column under it is the
-  goal anew (`start(..., quiet)`: no «[cant_get_there]»); let go, the walk ends where it was going; a second finger,
-  the stick, a jump or a mode ends the following. Test: `save_test.gd` (`_tap_walk`, `_tap_walk_follow`); shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
+  (`_open_line`; the whole way in one stopped a phone for 0.1 s, 2026-12-23; `body_test` `_test_way_in_steps`): the
+  body sets out once the first line is known, the farther ones are looked for as it walks (`_straighten`); until then
+  the body walks straight at the goal as far as that line is known to be open, and joins the way from where it is by
+  then, back by the column it began in when something stands between (`_first_line`). `move` is the way for
+  `Controls.read_move` (the stick or keys stop it, as do a jump, a mode and another tap), `jump` jumps onto a higher
+  column. Stuck (no nearer along the way left) for `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]».
+  The axe reaches only the cells beside the body (`reach` 3, counted to the trunk wherever the crown was tapped:
+  `ActionsDig.dig_at`). Tests: `save_test.gd` (`_tap_walk`), `body_test.gd` (`_test_way_from_a_wall`, `_test_walk_up`);
+  shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
+- `src/client/input/thing_press.gd` — a finger pressed on a thing (a chest, a station, a door, a sign, a bed, what lies on
+  the ground, a boat; `Gathering.target_at`), out of the modes only: what the tap does is done as the press lifts over it,
+  as a button does (`Gathering.same`: lifted away from it, or over the interface, it does nothing), a far one is walked to
+  then. Opened as the finger landed, the bag had the rest of the touch: its list kept the finger and did not glide to the
+  chest, and the slot under the finger was chosen as it lifted (the user's report of 2026-11-27). Held still for `HOLD`
+  (0.5 s) the press opens the thing's card instead (`Hud.show_thing`, `ThingCard`, [hud.md](../ui/hud.md)); slid off a far
+  thing, it goes on after the ground under the finger. A tree, a bush and an animal have none: a press on them is work that
+  goes on while it is held. A tap that comes as the press lifts (the first-person view's, `look_swipe.gd`) acts at once.
+  Tests: `save_test.gd` (`_tap_answers`, `_thing_cards`, `_chest_by_touch`).
 - `src/client/input/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd, the
   instance `Controls.tap_walk`): «Идти сюда» in the map's window of a marker, a place, a sign or a spot just tapped
   (`MapView._walk_there`) calls `go_to(cell, name, pin)`. The body walks a leg at a time: TapWalk's way to the point
@@ -86,13 +120,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `BUILD`, `farm_step` — `FARM_WORK`. Seeds and bushes too are planted only in farm mode. It calls the hands'
   rules not directly but by `game.net` requests (`Protocol.DIG`, `PLACE`, `PLAN`, `FRONT`, `PLANT_AT`, `EAT`),
   and by the answer plays the body's work (`_did`); so do `gathering.gd` (`GATHER`, `PICKUP`) and `props.gd`
-  (`PROP_PUT`) — [network.md](../network.md). A tap on a thing (a chest, a station, a door, a sign, a
-  bed, what lies on the ground, a boat) acts as the press lifts over it, as a button does (`thing_press`,
-  `_lift_on_thing`, `Gathering.same`: lifted away from it, or over the interface, it does nothing; `save_test`
-  `_tap_answers`); the rest of the world's taps act as they land. Opened as the
-  finger landed, the bag had the rest of the touch: its list kept the finger and did not glide to the chest,
-  and the slot under the finger was chosen as it lifted (the user's report of 2026-11-27; `save_test`
-  `_chest_by_touch`). A tap that comes as the press lifts (the first-person view's, `look_swipe.gd`) acts at once.
+  (`PROP_PUT`) — [network.md](../network.md). `tap` is the order in which a tap looks for what it is for: the
+  gesture «Point», another player, the painting of one's land, a mode's stroke, an animal (one's own: its card), one's
+  post, a training thing, a weapon's or a leister's aim, what is far (`far_tap.gd`), a bush by hand, a thing
+  (`thing_press.gd`), a pond's work, water, and at last what the hand in use is for.
 - The copy tool (backlog 2з item 7, decision 219; the user's picks of 2026-12-21: «1А» beside the drawing tools,
   «3Б» with a mirror, «5В» copies kept as a list for every world): the panel's button between the eyedropper and
   the pencil, `set_copying` / `copying` (`copy_on`; the eyedropper, the eraser and the roller turn it off and it turns

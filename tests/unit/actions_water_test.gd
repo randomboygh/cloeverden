@@ -8,6 +8,7 @@ func run() -> void:
 	_test_dug_water_kind()
 	_test_drinking()
 	_test_under_the_water()
+	_test_water_meant()
 	_test_sea_water()
 	_test_frozen_water()
 	_test_bush_by_water()
@@ -223,6 +224,52 @@ func _test_under_the_water() -> void:
 	_check(w.open_water(10, 8, 3) == 2 and actions.front_kind(who) == "drink", "the button drinks from the pool, not told of the lake over it")
 	actions.dig_at(who, Vector3i(10, 1, 8), Vector3i.UP)
 	_check(who.vitals.water > 30.0, "so does a tap")
+
+
+## A finger on the water means the water, wherever in a lake it is (decision 293): asked for from afar with an empty hand, a
+## vessel that takes some and, thirsty, with any tool that does not work at the water its own way; else the bed is meant.
+## The hands reach its surface within three cells, off a bank too, and a request for one farther is turned down and told.
+func _test_water_meant() -> void:
+	# Level land four cells over a bed, a lake two deep from z 12 north; a high bank over its east half.
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			var high := x >= 24 and z > 11
+			for y in range(0, 9 if high else 5):
+				w.set_cell(x, y, z, Mat.STONE if y == 0 else Mat.WATER if z <= 11 and (y == 3 or y == 4) else Mat.AIR if z <= 11 and y > 4 else Mat.DIRT)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(10.5, 5.0, 12.5) * WorldData.CELL
+	var far := Vector3i(12, 3, 2)
+	var meant := func(held: String, water: float) -> bool:
+		who.inventory.slots.fill(null)
+		if held != "":
+			who.give(held, 1)
+		who.hands = [held, ""]
+		who.vitals.water = water
+		return actions.water_meant(who, far) == Vector3i(12, 4, 2)
+	for spec: Array in [["", 30.0, true], ["", Vitals.MAX, true], ["tools:waterskin", Vitals.MAX, true], ["tools:wooden_shovel", 30.0, true],
+			["tools:wooden_shovel", Vitals.MAX, false], ["tools:stone_axe", Vitals.MAX, false], ["tools:fishing_rod", 30.0, false],
+			["tools:wooden_bow", 30.0, false], ["tools:ice_pick", 30.0, false]]:
+		_check(Items.BY_ID.has(spec[0]) or spec[0] == "", "%s is in the game" % spec[0])
+		_check(meant.call(spec[0], spec[1]) == spec[2], "a tap on a lake with %s, water %d: %s" % [spec[0] if spec[0] != "" else "an empty hand", spec[1],
+			"is for the water" if spec[2] else "is not for the water"])
+	w.water_frozen = true
+	_check(not meant.call("", 30.0) and not meant.call("tools:waterskin", 30.0), "ice is not water to walk to")
+	w.water_frozen = false
+	_check(actions.reaches_water(who.at, 5, Vector3i(10, 4, 10)) and not actions.reaches_water(who.at, 5, Vector3i(10, 4, 8)), "the surface is reached two cells off, not four")
+	var bank := Vector3(30.5, 9.0, 12.5) * WorldData.CELL
+	_check(actions.reaches_water(bank, 9, Vector3i(30, 4, 11)) and not actions.reaches_water(bank, 9, Vector3i(30, 4, 8)), "off a high bank too, straight down")
+	# What the tap asks of the server at a water cell: a drink, a word for one too far, nothing with a tool and no thirst.
+	meant.call("", 30.0)
+	_check(actions.dig_at(who, Vector3i(10, 4, 10), Vector3i.UP).has("swing") and who.vitals.water > 30.0, "a tap on the water itself drinks")
+	who.said.clear()
+	_check(actions.dig_at(who, far, Vector3i.UP).is_empty() and who.said == ["[too_far]"], "one too far is told: %s" % [who.said])
+	meant.call("tools:wooden_shovel", Vitals.MAX)
+	who.said.clear()
+	_check(actions.dig_at(who, Vector3i(10, 4, 10), Vector3i.UP).is_empty() and who.said.is_empty() and w.get_cell(10, 4, 10) == Mat.WATER, "not thirsty with a shovel nothing is done at the water cell")
+	_check(not actions.dig_at(who, Vector3i(10, 2, 11), Vector3i.UP).is_empty() and w.get_cell(10, 2, 11) == Mat.WATER, "and the bed under it is dug")
 
 
 ## Once all the water is ice it is not drunk or filled at, in front or by a tap, only
