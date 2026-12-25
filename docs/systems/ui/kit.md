@@ -322,17 +322,20 @@ How it is made; nothing else draws a dot:
   «What's new», `team/<what>` for a part of the tab «Team» of the bag (`TeamPage`; its way, the bag's button and the
   tab, shows on a server alone), `land/<what>` for a part of its tab «Land» (`LandPage`; the way shows on one's own land
   alone), `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
-  as the meta `news_id`, each picked one from `_pick`), `running/<tab>` for what that window has only while the server runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
+  as the meta `news_id`, each picked one from `_pick`, each switch from `_check`), `host/server/<row's key>` for a row of
+  its tab «Server», there only before the server runs, `running/<tab>` for what that window has only while the server
+  runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
   «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
-  `settings`, and `host` and `running` while a server made here runs). A part met only at
+  `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
   for, the bag's button that mends while a whetstone does it, `mend/whetstone`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world
-  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu. A mark shows
+  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu; one of a
+  computer alone has `PC`, and no dot leads to it on a phone or in a browser. A mark shows
   while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked).
   A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
