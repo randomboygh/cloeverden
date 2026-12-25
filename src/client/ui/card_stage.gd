@@ -39,8 +39,6 @@ const EDGE := 1.49
 ## Seconds between the sweeps of light over a card of metal, and how fast one goes.
 const GLINT_EVERY := 5.5
 const GLINT_PACE := 2.6
-## The flash of a knock: its seconds, how bright it is.
-const FLASH := Vector2(0.22, 0.6)
 ## How far a finger may move and still have tapped, in the control's pixels.
 const TAP := 8.0
 ## How far the phone's own turn turns the card, and in how many seconds the way it is held becomes its rest.
@@ -67,14 +65,6 @@ var _out_time := 1.0
 var _overs := 0
 var _light := Color.WHITE
 var _glint_at := 2.5
-## Turned aside (rad) and brought nearer (the card's own pixels) by what carries it somewhere (CardViewer), over all that.
-var aside := 0.0
-var nearer := 0.0
-## How near a knock has brought it (the card's own pixels, below 0 deeper), how fast it goes there, and how much of the
-## knock's flash is left.
-var _sprung := 0.0
-var _springing := 0.0
-var _flash := 0.0
 ## The way the phone was held when the card came, slowly following how it is held now; INF before it is known.
 var _rest := Vector3.INF
 var _lean := Vector2.ZERO
@@ -123,28 +113,6 @@ func coming() -> bool:
 func arrive() -> void:
 	if _out < 1.0:
 		_out = 1.0 - 1e-7
-
-
-## Takes the place of stage `s` in sight: rocks on from where that one is.
-func go_on(s: Control) -> void:
-	_time = s._time
-	_tilt = s._tilt
-	_pace = s._pace
-	_rest = s._rest
-	_glint_at = s._glint_at
-	_light = s._light
-	face.turn = s.face.turn
-	face.lift = s.face.lift
-	face.moment = s.face.moment
-
-
-## A knock: its springs answer, `by` nodding and aside (rad a second) and into the depth (the card's own pixels a second),
-## it flashes, and light sweeps over it.
-func knock(by: Vector3) -> void:
-	_pace += Vector2(by.x, by.y)
-	_springing -= by.z
-	_flash = 1.0
-	_glint_at = minf(_glint_at, _time + 0.12)
 
 
 func _put(card: Dictionary, grade: int, parts: int) -> void:
@@ -206,11 +174,6 @@ func _process(delta: float) -> void:
 	var spring := HELD if _held else FREE
 	_pace += ((_want + _lean - _tilt) * spring.x - _pace * spring.y) * dt
 	_tilt += _pace * dt
-	_springing -= (_sprung * FREE.x + _springing * FREE.y) * dt
-	_sprung += _springing * dt
-	if _flash > 0.0:
-		_flash = maxf(0.0, _flash - dt / FLASH.x)
-		face.lit = Color(_light, FLASH.y * _flash * _flash)
 	var over := 0.0
 	var near := 0.0
 	var shine := -9.0
@@ -249,8 +212,8 @@ func _process(delta: float) -> void:
 	var s: Dictionary = SWAY[face.grade]
 	var k := 0.25 if _held else 1.0
 	face.turn = Vector3(_wave(s.x, 1.3) * k + s.quick * sin(_time * 9.1) * sin(_time * 1.7) * k + _tilt.x,
-		two_faced(_wave(s.y, 0.0) * k + _tilt.y + over + aside), _wave(s.z, 0.7) * k)
-	face.lift = Vector3(0.0, _wave(s.up, 2.0) * k, near + nearer + _sprung)
+		two_faced(_wave(s.y, 0.0) * k + _tilt.y + over), _wave(s.z, 0.7) * k)
+	face.lift = Vector3(0.0, _wave(s.up, 2.0) * k, near)
 	face.moment = _time
 	face.shine = shine
 

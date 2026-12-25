@@ -34,8 +34,6 @@ const LOW := 330.0
 ## What the rest asks for under the card: the ladder, the row of buttons, a few lines of what the parts are got for.
 const REST := 200.0
 const STAGE := Vector2(150, 300)
-## The knock of the card as it comes back to its place (CardStage.knock).
-const LANDED := Vector3(2.4, -1.6, 620.0)
 
 var album: Album
 var stage := CardStage.new()
@@ -130,26 +128,6 @@ func show_card(card: String) -> void:
 	_fill()
 	_lay_ladder()
 	_scroll.scroll_vertical = 0
-
-
-## The card itself is elsewhere, on the whole screen: its place stays empty (not hidden, or its room would go).
-func lend() -> void:
-	stage.modulate.a = 0.0
-	stage.set_process(false)
-
-
-## It is back from stage `s`; `knocked`: it has flown in and rocks from that.
-func take_back(s: CardStage, knocked: bool) -> void:
-	stage.modulate.a = 1.0
-	stage.set_process(true)
-	if knocked:
-		stage.go_on(s)
-		stage.knock(LANDED)
-
-
-## Where card `card` lies on the page, a rectangle of the canvas; none while the page does not show it.
-func place_of(card: String) -> Rect2:
-	return Kit.place_of(stage) if id == card else Rect2()
 
 
 ## Lays the page out `wide` across and `tall` down.

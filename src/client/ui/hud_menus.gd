@@ -507,7 +507,7 @@ func system_menu_open() -> bool:
 	if menu != null and menu.is_open:
 		return true
 	for n: Node in nodes:
-		if n is CanvasItem and n.is_visible_in_tree() and not (n.has_method("leaving") and n.leaving()):
+		if n is CanvasItem and n.is_visible_in_tree():
 			return true
 	return false
 
@@ -756,7 +756,7 @@ func close_windows() -> void:
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
 	if card_window != null:
-		card_window.close(true)
+		card_window.close()
 	if book_open():
 		book_window.close()
 	if bag.visible:
@@ -805,16 +805,14 @@ func open_book() -> Control:
 
 ## Shows collectible card `id` in grade `grade` on the whole screen, alive (CardViewer): from its page in the album, from
 ## a wall, from the bag. A system window, as the book: a world of this device alone stands still under it. `made`: how
-## many of it were put together just now, which is shown first (CardMaking); `home` gives the rectangle of the canvas
-## where it lies (Rect2() while it is not in sight): put away, it flies there.
-func show_card(id: String, grade: int, made := 0, home := Callable()) -> Control:
+## many of it were put together just now, which is shown first (CardMaking).
+func show_card(id: String, grade: int, made := 0) -> Control:
 	if card_window != null and is_instance_valid(card_window):
-		card_window.close(true)
+		card_window.close()
 	if game.link.alone() and not get_tree().paused:
 		_card_holds = true
 		get_tree().paused = true
 	card_window = load(CARD_VIEWER).new(id, grade, made, game)
-	card_window.home = home
 	card_window.add_to_group(SYSTEM_MENU)
 	card_window.closed.connect(_card_closed)
 	add_child(card_window)
@@ -822,10 +820,10 @@ func show_card(id: String, grade: int, made := 0, home := Callable()) -> Control
 
 
 ## The same for the card that text `text` of a thing tells of (CardThings); whether it tells of one.
-func show_card_of(text: String, home := Callable()) -> bool:
+func show_card_of(text: String) -> bool:
 	var c := CardThings.read(text)
 	if not c.is_empty():
-		show_card(c[0], c[1], 0, home)
+		show_card(c[0], c[1])
 	return not c.is_empty()
 
 

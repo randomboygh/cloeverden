@@ -14,7 +14,6 @@ const PALETTE := "res://assets/ui/card_palette.png"
 ## BODY is the canvas without the room at its sides, which only the tips of the gem's crystals reach into.
 const CANVAS := Vector2(248, 312)
 const BODY := Vector2(224, 312)
-const CARD := Vector2(192, 272)
 ## How far down a card goes from its ground, how far from it the eye is (the shader's FOOT, EYE).
 const FOOT := 15.0
 const EYE := 640.0
