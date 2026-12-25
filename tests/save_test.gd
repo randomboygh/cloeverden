@@ -1641,6 +1641,9 @@ func _every_window(main: Node) -> void:
 			menu.show_section(sec[0])
 			await _sweep("%s, %s" % [page, sec[0]])
 			leads.append_array(_arrows(menu))
+			# What F3 asks of the window, whatever its rows are: one with a switch has no arrows.
+			var season: bool = menu.shown_rows.any(func(r: Dictionary) -> bool: return r.name.text == "[season]")
+			_check(hud.debug_rects().season.has_area() == season, "%s, %s: F3 tells where the season's arrow is, if it is there" % [page, sec[0]])
 		for key: String in (["[privacy_policy]"] if page == "settings" else ["[what_is_drawn]", "[shader_probe]", "[whats_new]"]):
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
