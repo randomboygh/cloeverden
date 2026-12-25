@@ -74,7 +74,8 @@ var out_dir := "user://shots"
 var names: Array = []
 ## The band's two others (shot key `band`): [their clothes {slot: item}, their looks], each; none for bare figures.
 var band_dress: Array = []
-## The others of `team` "away" when the shot names them (`away`): [[why, ago, [x, z], gear, looks, name, state, facing], ...].
+## The others of `team` "away" when the shot names them (`away`): [[why, ago, [x, z], gear, looks, name, state,
+## facing, hands, dyes, line], ...].
 var away_people: Array = []
 ## The others of `team` "looks" when the shot names them (`people_looks`): rows of looks, the
 ## first row nearest; none for the six of the looks' own shot.
@@ -294,14 +295,17 @@ func _fake_team(main: Node, what: String) -> void:
 	if what == "away" and not away_people.is_empty():
 		# The others the shot names (`away`), each where it says, dressed and in looks of their own, sitting or standing
 		# (`state`, "sit"), facing `facing` [x, z], not looking at the game for `why` since `ago` seconds ("" looks), with
-		# `hands` ([right, left]) in them.
+		# `hands` ([right, left]) in them, the clothes of `dyes` {slot: dye} dyed, a rod's `line` [x, z] in the water there.
 		for i in away_people.size():
 			var o: Array = away_people[i]
 			var face: Array = o[7] if o.size() > 7 else [0, 1]
+			var line := Vector3.INF
+			if o.size() > 10:
+				line = at + Vector3(float(o[10][0]), 0.0, float(o[10][1])) * CELL
+				line.y = main.session.wildlife.water_top(line.x, line.z)
 			people.append([10 + i, str(o[5]), at + Vector3(float(o[2][0]), 0.0, float(o[2][1])) * CELL,
 				Vector2i(int(face[0]), int(face[1])), o[8] if o.size() > 8 else ["", ""], 0, false, false, true, "", 0.0, 0,
-				Vector3.INF, o[3], false,
-				Vector3.INF, "", str(o[6]) if o.size() > 6 else "", o[4]])
+				Vector3.INF, o[3], false, line, "", str(o[6]) if o.size() > 6 else "", o[4], o[9] if o.size() > 9 else {}])
 		main.others.take_people(people)
 		for i in away_people.size():
 			main.others.people[10 + i].figure.set_away(str(away_people[i][0]),
@@ -711,6 +715,18 @@ func _by_open_hole() -> void:
 		w.ice_holes[best + k] = now
 	var y: int = w.surface_y(best.x, best.y - 3)
 	main.player.position = Vector3(best.x + 0.5, y, best.y - 3 + 0.5) * CELL
+	main.chunks.build_around()
+	main.session.ice.changed.emit()
+
+
+## The player set back on the ice over the column it was put on (a lake's column is open water until the shot's
+## winter has come), with open holes cut in the ice at `holes` [[x, z], ...] cells off it.
+func _on_ice(holes: Array) -> void:
+	var w = main.world
+	var col := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+	for h: Array in holes:
+		w.ice_holes[col + Vector2i(int(h[0]), int(h[1]))] = main.session.clock.now()
+	main.player.position.y = w.surface_y(col.x, col.y) * CELL
 	main.chunks.build_around()
 	main.session.ice.changed.emit()
 

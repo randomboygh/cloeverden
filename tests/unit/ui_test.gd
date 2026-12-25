@@ -68,6 +68,7 @@ const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
+const Share := preload("res://src/client/common/share.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
@@ -281,7 +282,7 @@ func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
 ## of today's shaders known (a PC) the other ones, without them (a phone) all, past a limit and after an update only.
 func _test_leftovers() -> void:
 	_check(Leftovers.PASSING.map(func(n: String) -> String: return Leftovers.USER + n) == [ModZip.COPY, ModZip.PACKED,
-		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR], "the files in passing are their owners'")
+		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
 	var root := "user://test_leftovers"
 	var list := {"version": 3, "variants": 4, "names": PackedStringArray(["today", "today2", "never_drawn"])}
 	var later := int(Time.get_unix_time_from_system()) + 60
