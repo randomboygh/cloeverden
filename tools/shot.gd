@@ -530,7 +530,9 @@ func _clear_after(shot: Dictionary) -> void:
 		main.link.may_cheat = false
 		main.settings.testing_unlocked = false
 		main.hud.show_testing()
-	if shot.get("bag", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
+	if shot.get("searched", false):
+		main.hud.chest_marks.seek.follow(["", "", ""])
+	if shot.get("bag", false) and not shot.get("searched", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):
 		main.hud.toggle_bag()
