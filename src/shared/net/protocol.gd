@@ -50,8 +50,7 @@ extends RefCounted
 ## 27: what is laid into a station lies raw in its slot till it is done (Inventory.works in PROP), and WORK_TURN.
 ## 30: how many claims the player holds and may hold, how long each is guarded and whose home it is (LAND).
 ## 31: a ball kicked (BALL), the sap in a cup hung on a trunk (PROP_WATER).
-## 32: the trails of the wild beasts, to those who read them (TRAIL).
-const VERSION := 32
+const VERSION := 31
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
