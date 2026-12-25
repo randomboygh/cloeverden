@@ -126,6 +126,15 @@ untouched for a quarter of a second. The pages of the menu turn meanwhile; a but
 (`MainMenu.asked`), and the world itself, wait for it behind the loading screen (the part `rest` of its strip), which gives
 the rest nearly the whole frame, and go on in Main. A world begun, nothing more is loaded ahead.
 
+With nothing left to load Main goes on to what every world needs (`WorldAhead`, `src/client/view/world_ahead.gd`), a part a
+frame and only while the menu is let be (`Calm`): the materials (`Main.materials_step`), then in the browser the shader
+programs they bring, built by the page one at a time, the lightest first and a heavy one only once the menu has stood
+untouched for 3 s or 10 s, as a phone's picture stands while it is built
+([pitfalls.md](systems/rendering/pitfalls.md)). A world asked for makes what is left behind its loading screen
+(`_build_materials`, `ShaderQueue`). The pictures made of the mods' and the changed copies of the shaders are static
+(`PixelTextures`, `main_scene.gd` `_copy`, `TreeVolumes.variant`): Main started again draws with the same ones, and makes the
+pictures anew only when the mods were read again (`Content.generation`).
+
 One by one the scripts would cost four times what they cost at once: the engine forgets what it parsed of a script when
 nothing being compiled names it any more, and parses it again for the next that does. So `tools/script_order.gd`, run
 with `tools/content_cache.gd` before every export, writes beside `project.godot` the list of the scripts, each after all

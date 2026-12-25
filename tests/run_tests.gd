@@ -10,7 +10,7 @@ const FILES := ["generation", "decay", "mesher", "wood_shade", "body", "shapes",
 ## its sounds. The part `game` is every other file, so a new one is in it until named here. The two
 ## are even by time (docs/testing/CI_PIPELINE.md, «Time»): each file prints its seconds, and
 ## run_all.sh warns of a part past 3/4 of its limit.
-const WORLD := ["generation", "decay", "mesher", "wood_shade", "body", "shapes", "store", "chunk_job", "contact_shadow", "shader_pairs", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "voxel_contour", "sound"]
+const WORLD := ["generation", "decay", "mesher", "wood_shade", "body", "shapes", "store", "chunk_job", "contact_shadow", "things_shade", "shader_pairs", "view", "view_trees", "view_build", "view_sprites", "view_camera", "view_effects", "view_creatures", "voxel_contour", "sound"]
 const PARTS := ["world", "game"]
 
 ## Counts the runtime errors of scripts as failures (audit TEST-8).

@@ -75,6 +75,7 @@ func step() -> void:
 		_stop_asking()
 		return
 	page.on = true
+	page.asking = true
 	var next: Array = asks.pop_front()
 	asker.ask_for(next[0], next[1], KINDS)
 
@@ -116,7 +117,7 @@ func warmed() -> bool:
 ## The loading is over, or was left: the programs not given to the browser yet then wait for the next one.
 func close() -> void:
 	_stop_asking()
-	page.idle = true
+	page.behind(0)
 	RenderingServer.render_loop_enabled = true
 	game.chunks.unseen = false
 	var all := (Time.get_ticks_msec() - began_ms) / 1000.0
@@ -131,6 +132,7 @@ func close() -> void:
 
 func _stop_asking() -> void:
 	page.on = false
+	page.asking = false
 	if asker != null:
 		asker.leave()
 		asker = null

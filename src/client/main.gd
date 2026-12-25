@@ -236,6 +236,8 @@ func _exit_tree() -> void:
 		map_keeper.close()
 	# A loading left on its way goes with its scene: none hung.
 	LoadTrace.finish()
+	if ahead != null:
+		ahead.close(false)
 	if shader_queue != null:
 		shader_queue.close()
 	if rest != null:
@@ -263,11 +265,15 @@ func _process(delta: float) -> void:
 		# What the server sent since the last frame: the copies take it first.
 		link.socket.poll()
 	if world == null:
-		# On the menu, before the world is asked for: the safe rect still follows the screen, and the scripts of the
-		# menu's windows come one by one (rest.gd).
+		# On the menu, before the world is asked for: the safe rect still follows the screen, the scripts of the menu's
+		# windows come one by one (rest.gd), then what every world needs (WorldAhead).
 		view.poll_safe_rect(delta)
-		if rest != null and not world_started:
+		if world_started:
+			return
+		if rest != null and rest.left():
 			rest.behind()
+		elif ahead != null:
+			ahead.behind()
 		return
 	if shader_queue != null:
 		shader_queue.step()
