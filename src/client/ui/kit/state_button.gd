@@ -19,6 +19,9 @@ var states: Array = []
 var state := 0
 ## The state in which the button is not lit, -1 none: it is never lit (a choice of alike ones).
 var off := -1
+## The state a tap in the last one turns to: the first, or another of the owner's (a sorting turned off comes back in the
+## order it had).
+var back := 0
 
 
 func _init(of: Array, unlit := -1) -> void:
@@ -36,7 +39,7 @@ func _rows() -> Array:
 
 
 func _next() -> void:
-	turned.emit((state + 1) % states.size())
+	turned.emit(state + 1 if state + 1 < states.size() else back)
 
 
 func _named(k: int) -> void:
