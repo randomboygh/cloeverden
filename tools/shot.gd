@@ -1,4 +1,4 @@
-extends "res://tools/shot/shot_company.gd"
+extends "res://tools/shot/shot_build_clip.gd"
 ## Renders the game and saves screenshots, for looking at visual changes without a
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
@@ -13,8 +13,8 @@ extends "res://tools/shot/shot_company.gd"
 ## searched in cells (half a world unit); the player stands in world units.
 ##
 ## A chain of parts in tools/shot/ (shot_base ← shot_draw ← shot_hands ← shot_touch ← shot_scene ←
-## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_company ← shot): this last one starts the
-## run and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
+## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_company ← shot_build_clip ← shot): this last one
+## starts the run and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
@@ -253,8 +253,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		await process_frame
 	# `xray` false: no window opens round the player in the crowns and trunks in front
 	# of them (the player taken far under the ground for the shaders, after the camera).
+	# Under a roof they stay where they are: the view in layers leaves the player whole by
+	# that place (sprite.gdshader), else one on a chair has the top of the head cut off.
 	var no_xray := func() -> void:
-		RenderingServer.global_shader_parameter_set("player_pos", Vector3(0.0, -1000.0, 0.0))
+		RenderingServer.global_shader_parameter_set("player_pos",
+			main.player.position if main.chunks.layers_on else Vector3(0.0, -1000.0, 0.0))
 	if not shot.get("xray", true):
 		RenderingServer.frame_pre_draw.connect(no_xray)
 		if look:
@@ -359,6 +362,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
 	if shot.has("comes") and not keys_only:
 		await _come(int(shot.comes))
+	clip_feet = Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
+	# `no_marks`: nothing hangs over the player's head (a gesture's icon, the letters of sleep).
+	main.player.marks_off = shot.get("no_marks", false)
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
@@ -471,7 +477,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.session.ice.changed.emit()
 		for act: Array in shot.get("acts", []):
 			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
-			if i >= int(act[0]) and i <= int(act[1]):
+			if i >= int(act[0]) and i <= int(act[1]) and not _build_act(act, i):
 				_clip_act(act, i, shot.get("hud", true))
 				if str(act[2]) == "days":
 					_pass_days(act, i)

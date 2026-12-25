@@ -197,9 +197,13 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("beasts"):
 		# Animals [kind, east, south, state] of the player, standing still in that state
 		# (a warning, a bite) and turned toward the player; `coats`: the look of each in turn
-		# (Animal.tint: a tint, a breed), where the land is not to choose it.
+		# (Animal.tint: a tint, a breed), where the land is not to choose it. The land's own animals are sent far
+		# away first; with `beasts_keep` only those the shot's own fear (standing still, they would be eaten).
 		var life = main.session.wildlife
 		for c in life.animals:
+			if shot.get("beasts_keep", false) \
+					and not shot.beasts.any(func(b: Array) -> bool: return AiRules.is_threat(b[0], c.kind)):
+				continue
 			c.pos = main.player.position + Vector3(60.0, 0.0, 60.0)
 			c.target = c.pos
 			c.think = 100.0
