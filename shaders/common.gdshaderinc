@@ -52,11 +52,9 @@ vec3 compat_sun(vec3 lit, vec3 albedo) {
 	}
 #endif
 	vec3 a = albedo * ambient_light;
-	vec3 sum = vec3(0.0);
-	for (int k = 0; k < 2; k++) {
-		sum += max(1.055 * pow(k == 0 ? a : albedo * lit, vec3(0.416666667)) - 0.055, vec3(0.0));
-	}
-	sum = min(sum, vec3(1.0));
+	vec3 s = albedo * lit;
+	vec3 sum = min(max(1.055 * pow(a, vec3(0.416666667)) - 0.055, vec3(0.0))
+		+ max(1.055 * pow(s, vec3(0.416666667)) - 0.055, vec3(0.0)), vec3(1.0));
 	vec3 t = sum * (sum * (sum * 0.305306011 + 0.682171111) + 0.012522878);
 	return mix(lit, max(t - a, vec3(0.0)) / max(albedo, vec3(1e-4)), step(vec3(1e-4), albedo));
 }
@@ -412,11 +410,12 @@ float cloud_light(vec3 p) {
 // an independent pattern. Sampled per world texel so patch edges are pixel steps.
 float ground_patch(vec2 xz, float salt) {
 	vec2 t = floor(xz * TEXELS) / TEXELS;
-	// A coarse noise and a finer one over it (in a loop: see hash12).
+	// A coarse noise and a finer one over it (in a loop: see hash12): where each is asked for, and how much it counts.
+	vec3 ask = vec3(t / 23.0 + vec2(salt * 0.37, salt * 0.61), 1.0);
 	float sum = 0.0;
 	for (int k = 0; k < 2; k++) {
-		sum += (noise_at(k == 0 ? t / 23.0 + vec2(salt * 0.37, salt * 0.61) : t / 7.0 + vec2(salt * 0.71, 0.5 + salt * 0.13)) - 0.5)
-			* (k == 0 ? 1.0 : 0.45);
+		sum += (noise_at(ask.xy) - 0.5) * ask.z;
+		ask = vec3(t / 7.0 + vec2(salt * 0.71, 0.5 + salt * 0.13), 0.45);
 	}
 	// Spread about 0.22 around 0.5: 0.2 and below is the lowest tenth.
 	return clamp(sum + 0.5, 0.0, 1.0);
@@ -512,10 +511,10 @@ float roof_cover(vec2 xz, float y) {
 	vec2 b = floor(c);
 	vec2 f = c - b;
 	// roofed() of the four at once.
-	vec4 tops = vec4(0.0);
-	for (int k = 0; k < 4; k++) {
-		tops = vec4(tops.yzw, column(b + vec2(float(k >> 1), float(k & 1))).r);
-	}
+	ivec2 a = ivec2(b);
+	ivec2 last = ivec2(wrap_size / CELL) - 1;
+	vec4 tops = vec4(texelFetch(roof_map, a & last, 0).r, texelFetch(roof_map, (a + ivec2(0, 1)) & last, 0).r,
+		texelFetch(roof_map, (a + ivec2(1, 0)) & last, 0).r, texelFetch(roof_map, (a + 1) & last, 0).r);
 	vec4 over = vec4(lessThan(vec4(y), (tops * 255.0 - 1.0) * CELL - 0.01));
 	vec2 r = mix(over.xy, over.zw, f.x);
 	return mix(r.x, r.y, f.y);
@@ -736,19 +735,6 @@ vec4 low_land(vec2 xz) {
 		mix(texelFetch(ground_low, (a + ivec2(0, 1)) & last, 0), texelFetch(ground_low, (a + 1) & last, 0), q.x), q.y);
 }
 
-// Its r alone, the height of the land in world units.
-float low_level(vec2 xz) {
-	vec2 q = xz / LOW_LAND - 0.5;
-	ivec2 a = ivec2(floor(q));
-	q = fract(q);
-	vec4 v = vec4(0.0);
-	for (int k = 0; k < 4; k++) {
-		v = vec4(v.yzw, texelFetch(ground_low, (a + ivec2(k & 1, k >> 1)) & (ivec2(wrap_size / LOW_LAND) - 1), 0).r);
-	}
-	vec2 ends = mix(v.xz, v.yw, q.x);
-	return mix(ends.x, ends.y, q.y) * 255.0 * CELL;
-}
-
 // How thick the fog is at `p`, 0..1. It lies on the ground and follows it, deep in the
 // low places and over water, a thin layer over the rest, its top rolling in banks that
 // drift with the wind. The ground under it is blended between the column centres round
@@ -763,14 +749,14 @@ float fog_at(vec3 p, float dither) {
 	vec2 c = p.xz / CELL - 0.5;
 	vec2 b = floor(c);
 	// The tops of the four columns about it, and which of them hold water.
-	vec4 tops = vec4(0.0);
-	vec4 wet = vec4(0.0);
-	for (int k = 0; k < 4; k++) {
-		vec4 c = column(b + vec2(float(k & 1), float(k >> 1)));
-		tops = vec4(tops.yzw, c.b);
-		wet = vec4(wet.yzw, c.a);
-	}
-	tops = floor(tops * 255.0 + 0.5) * CELL;
+	ivec2 a = ivec2(b);
+	ivec2 last = ivec2(wrap_size / CELL) - 1;
+	vec4 c00 = texelFetch(roof_map, a & last, 0);
+	vec4 c10 = texelFetch(roof_map, (a + ivec2(1, 0)) & last, 0);
+	vec4 c01 = texelFetch(roof_map, (a + ivec2(0, 1)) & last, 0);
+	vec4 c11 = texelFetch(roof_map, (a + 1) & last, 0);
+	vec4 tops = floor(vec4(c00.b, c10.b, c01.b, c11.b) * 255.0 + 0.5) * CELL;
+	vec4 wet = vec4(c00.a, c10.a, c01.a, c11.a);
 	vec4 f = vec4(1.0 - fract(c), fract(c));
 	vec4 w = f.xzxz * f.yyww;
 	// The lowest of the four columns, each counting less as `p` nears the line where it
@@ -796,33 +782,32 @@ float fog_at(vec3 p, float dither) {
 	// is the coarse mean of the land (ground_low) a few units round, each look held to
 	// a little over the ground here: a hill or a wall beside would otherwise make the fog
 	// thicker at once where a look passes its edge, in straight lines over flat land.
-	// Both sides are the coarse land, the place itself (`here`, looked at first) too:
+	// Both sides are the coarse land, the place itself (`here`, the last look) too:
 	// measured from the ground right here, the rim of a pit (whose blended ground dips
 	// into it) came out a low place, a bright ring of thick fog round the hole.
+	vec4 looks = vec4(0.0);
 	float here = 0.0;
-	float around = 0.0;
-	float land = 0.0;
+	vec2 off = vec2(3.0);
 	for (int k = 0; k < 5; k++) {
-		vec2 off = k == 0 ? vec2(0.0) : vec2((k & 1) != 0 ? 3.0 : -3.0, k == 1 || k == 4 ? 3.0 : -3.0);
-		float look = low_level(p.xz + off);
-		if (k == 0) {
-			here = look;
-			continue;
-		}
-		around += min(look, here + 1.5) * 0.25;
-		land += look * 0.25;
+		looks = vec4(looks.yzw, here);
+		here = low_land(p.xz + off).r * 255.0 * CELL;
+		// The corner across, the two others, then the place itself.
+		off = k == 3 ? vec2(0.0) : (k == 1 ? vec2(3.0, -3.0) : -off);
 	}
+	float around = dot(min(looks, vec4(here + 1.5)), vec4(0.25));
 	float low = clamp((around - here) / 1.5, 0.0, 1.0);
 	// The layer's floor: the ground here, or the land about where that is higher, so a
 	// pit or a narrow hollow fills with fog to the brim instead of keeping a clear
 	// bottom under a thin layer of its own.
-	float base = max(ground, land);
+	float base = max(ground, dot(looks, vec4(0.25)));
 	low = max(max(low, clamp(1.0 - (ground - fog_sea) / 4.0, 0.0, 1.0) * 0.8), water);
 	// Banks: two layers of drifting noise lift and lower the top and thin the fog.
 	vec2 q = p.xz + fog_drift;
+	vec3 ask = vec3(q / 40.0, 0.65);
 	float bank = 0.0;
 	for (int k = 0; k < 2; k++) {
-		bank += noise_at(k == 0 ? q / 40.0 : q / 13.0 + 0.37) * (k == 0 ? 0.65 : 0.35);
+		bank += noise_at(ask.xy) * ask.z;
+		ask = vec3(q / 13.0 + 0.37, 0.35);
 	}
 	bank = clamp((bank - 0.3) * 2.2, 0.0, 1.0);
 	// Over flat land the layer is still deep enough to hide a ledge or a stump a few
