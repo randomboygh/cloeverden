@@ -72,6 +72,8 @@ func update(delta: float) -> void:
 	if _fire_timer <= 0.0:
 		_fire_timer = FIRE_EVERY
 		_find_fires()
+		_find_hulls()
+	_step_hulls(delta)
 	moved.clear()
 	# The list as it was at the start of the frame (a step may add or take animals), in an
 	# array kept from frame to frame: no new one each frame (CPU-9).
