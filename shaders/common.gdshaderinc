@@ -733,16 +733,16 @@ vec4 low_land(vec2 xz) {
 
 #include "res://shaders/fog_ways.gdshaderinc"
 
-// How thick the fog is at `p`, 0..1. It lies on the ground and follows it, deep in the
-// low places and over water, a thin layer over the rest, its top rolling in banks that
-// drift with the wind. The ground under it is blended between the column centres round
-// `p`, a trunk or a wall standing no higher in it than a cell over the lowest of them,
-// so the fog goes up their sides; nothing under a roof or in a cave gets any. A little
-// thinner round the player, so they can see where they go, by the `dither` (bayer4) of the
-// texel of the screen's plane `p` is on.
 // How far over its depth the fog's layer thins out to nothing (see fog_at).
 const float FOG_TOP = 1.6;
 
+// How thick the fog is at `p`, 0..1 (x), and how much of the light its rolling top takes there (y, -1..1). It lies on
+// the ground and follows it, deep in the low places and over water, a thin layer over the rest, its top rolling in
+// banks that drift with the wind; a thick one (`fog` over 0.5) is about as thick everywhere and veils what stands out
+// of it too. The ground under it is blended between the column centres round `p`, a trunk or a wall standing no higher
+// in it than a cell over the lowest of them, so the fog goes up their sides; nothing under a roof or in a cave gets
+// any. The same round the player as anywhere: they see where they go by the way parted behind them (fog_parted), looked
+// up at `own`, where the thing itself stands (`p` may be taken in front of it, FOG_AHEAD).
 vec2 fog_at(vec3 p, vec2 own) {
 	vec2 c = p.xz / CELL - 0.5;
 	vec2 b = floor(c);
@@ -999,21 +999,24 @@ vec3 fog_glow(vec3 p) {
 // and the grass at the tree's foot, grass.gdshader).
 const float FOG_AHEAD = 0.75;
 
-// What veils the colour at `p`: the levels below fading away (`haze`, from
+// What veils the colour at `p` of a thing standing at `own`: the levels below fading away (`haze`, from
 // depth_fade) and the fog on the ground, so trunks, walls and the player stand out of
-// it and the crowns stay clear; the fog glows round torches and fires (fog_glow).
+// it and the crowns stay clear, in thick fog half veiled; the fog glows round torches and fires (fog_glow).
 // rgb is the colour given off in place, a how much of the thing's own colour gives way.
 vec4 veil_ahead(vec3 p, vec2 own, float haze) {
 	vec4 over = vec4(depth_haze * haze, haze);
 	if (fog > 0.0) {
 		vec2 lies = fog_at(p, own);
 		float m = min(lies.x, 0.85);
-		vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) * m : vec3(0.0);
-		over = vec4(over.rgb * (1.0 - m) + fog_color * (1.0 + 0.25 * lies.y) * m + glow, 1.0 - (1.0 - haze) * (1.0 - m));
+		vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) : vec3(0.0);
+		// (Near a fire the fog is as warm as its light, not the sky's blue under it.)
+		vec3 own_color = fog_color * (1.0 + 0.25 * lies.y) * (1.0 - 0.7 * min(glow.r, 1.0));
+		over = vec4(over.rgb * (1.0 - m) + (own_color + glow) * m, 1.0 - (1.0 - haze) * (1.0 - m));
 	}
 	return over;
 }
 
+// The same of a point in its own place.
 vec4 veil(vec3 p, float haze) {
 	return veil_ahead(p, p.xz, haze);
 }

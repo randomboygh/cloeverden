@@ -20,9 +20,9 @@ const float WAYS_HOLD = 1.0;
 const float WAYS_LIFE = 8.0;
 // How far from the player, each way, a parted way fades out before the map's end, in world units.
 const vec2 WAYS_FAR = vec2(16.0, 20.0);
-// How soft its edges are and how far a noise tears them, as shares of the way's half width.
+// How soft its edges are, as a share of the way's half width, and how far a noise tears them: open, and closing.
 const float WAYS_SOFT = 0.55;
-const float WAYS_TORN = 0.5;
+const vec2 WAYS_TORN = vec2(0.6, 1.8);
 
 // How far the fog at `q` (over the fog, so with fog_drift in it) has parted, 0..1 (x), for a point `y` high, and how
 // much of the light from `side` the sides of the parted way take (y, -1..1); `torn` (0..1) is a noise that tears its edges.
@@ -42,15 +42,15 @@ vec2 fog_parted(vec2 q, float y, float torn, vec2 side) {
 		return vec2(0.0);
 	}
 	vec4 age = mod(trample_now - vec4(c00.r, c10.r, c01.r, c11.r) * 255.0 + 256.0, 256.0) / TRAMPLE_TICKS;
-	// A stamp of the moments to come (the way just gone opens a little later nearer the walker) has not opened yet.
+	// A stamp of the moments to come (nearest the one going the way opens a little later) has not opened yet.
 	age *= step(age, vec4(14.0));
 	vec4 shut = max(1.0 - smoothstep(vec4(0.0), vec4(WAYS_OPEN), age), smoothstep(vec4(WAYS_OPEN + WAYS_HOLD), vec4(WAYS_LIFE), age));
-	float edge = dot(w, shut) / some;
-	vec4 h = vec4(c00.g, c10.g, c01.g, c11.g);
-	float level = dot(w, vec4(c00.b, c10.b, c01.b, c11.b)) / some * 255.0;
-	float above = mod(y / CELL - level + 128.0, 256.0) - 128.0;
-	float open = smoothstep(edge, edge + WAYS_SOFT, dot(w, h) + (torn - 0.5) * WAYS_TORN * (0.3 + edge))
-		* (1.0 - smoothstep(0.5, 0.95, edge)) * (1.0 - smoothstep(2.0, 5.0, above)) * smoothstep(-4.0, -2.0, above);
-	float lit = dot(vec2(mix(h.y - h.x, h.w - h.z, at.y), mix(h.z - h.x, h.w - h.y, at.x)), side);
-	return vec2(open, lit * open * (1.0 - open) * 12.0);
+	// How far inside the way's edge each of the four is by now, 1 where it is wholly open.
+	vec4 inside = max(vec4(c00.g, c10.g, c01.g, c11.g) - shut, 0.0) / WAYS_SOFT;
+	float open = dot(w, inside) * (1.0 + (torn - 0.5) * mix(WAYS_TORN.x, WAYS_TORN.y, dot(w, shut) / some));
+	float above = mod(y / CELL - dot(w, vec4(c00.b, c10.b, c01.b, c11.b)) / some * 255.0 + 128.0, 256.0) - 128.0;
+	open = smoothstep(0.0, 1.0, open) * (1.0 - smoothstep(2.0, 5.0, above)) * smoothstep(-4.0, -2.0, above);
+	inside = min(inside, 1.0) * vec4(c00.a, c10.a, c01.a, c11.a);
+	vec2 slope = vec2(mix(inside.y - inside.x, inside.w - inside.z, at.y), mix(inside.z - inside.x, inside.w - inside.y, at.x));
+	return vec2(open, clamp(dot(slope, side) * 7.0, -1.0, 1.0) * open * (1.0 - open));
 }

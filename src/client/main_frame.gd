@@ -10,7 +10,9 @@ var left_foot := false
 var _gait := [0.0, false]
 ## Where the player last parted what floats on the water (Trample.part).
 var last_part := Vector3.ZERO
-## How fast the body fell in the frame before, in cells a second (0 on the ground).
+## Where the player last parted the fog on the ground (Trample.part_fog), and how fast the body fell in the frame
+## before, in cells a second (0 on the ground).
+var _fog_from := Vector3.ZERO
 var _falling := 0.0
 var fps_clock := 0.0
 
@@ -22,7 +24,10 @@ const PART_AHEAD := 0.2
 const PART_BOW := 0.4
 const PART_SWIM := 0.5
 const PART_BOAT := 0.75
-## Coming down faster than this (cells a second; a jump on level ground does) blows the fog aside round the feet.
+## The fog on the ground parts behind the player every FOG_STEP world units, over a way this many times a walker's from
+## a vessel; coming down faster than LAND_BLOW (cells a second; a jump on level ground does) blows it aside.
+const FOG_STEP := 0.25
+const FOG_BOAT := 1.4
 const LAND_BLOW := 9.0
 
 ## The vessel and seat the player's body was last set off in (see _set_off).
@@ -178,7 +183,7 @@ func _leave_footprints() -> void:
 	tracks.trails.reach = character.skills.trail_reach() * CELL
 	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
-	_land_in_fog()
+	_part_fog()
 	if not player.body.on_ground or player.body.water_depth > 0.0:
 		last_print = player.position
 		return
@@ -194,12 +199,23 @@ func _leave_footprints() -> void:
 		last_print = player.position
 
 
-## The fog on the ground is blown aside round where the body comes down, the farther the harder the fall.
-func _land_in_fog() -> void:
+## The fog on the ground parts behind the player, on foot, on skates, swimming and in a vessel, and is blown aside round
+## where the body comes down, the farther the harder the fall. Nothing parts it in the air: the way breaks off there.
+func _part_fog() -> void:
 	var body = player.body
+	var at: Vector3 = player.position
 	if body.on_ground and _falling > LAND_BLOW:
-		tracks.trample.blow_fog(player.position, clampf((_falling - LAND_BLOW) / (body.MAX_FALL - LAND_BLOW), 0.0, 1.0))
+		tracks.trample.blow_fog(at, clampf((_falling - LAND_BLOW) / (body.MAX_FALL - LAND_BLOW), 0.0, 1.0))
 	_falling = -body.velocity_y if not body.on_ground else 0.0
+	var wet: bool = (body.afloat or body.water_depth > 0.0) and is_finite(body.water_level)
+	var moved := Vector2(at.x - _fog_from.x, at.z - _fog_from.z)
+	if (body.on_ground or wet) and moved.length() < FOG_STEP:
+		return
+	_fog_from = at
+	if wet:
+		at.y = maxf(at.y, body.water_level * CELL)
+	if body.on_ground or wet:
+		tracks.trample.part_fog(at, moved, FOG_BOAT if body.afloat else 1.0)
 
 
 ## Parts the water lilies round the player every PART_STEP moved on the water, a little
@@ -217,7 +233,6 @@ func _part_water() -> void:
 	var ahead := moved.normalized() * (PART_BOW if afloat else PART_AHEAD)
 	var at := Vector3(player.position.x + ahead.x, body.water_level * CELL, player.position.z + ahead.y)
 	tracks.trample.part(at, moved, PART_BOAT if afloat else PART_SWIM)
-	tracks.trample.part_fog(at, moved, 1.4 if afloat else 1.0)
 	last_part = player.position
 
 

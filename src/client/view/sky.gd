@@ -339,6 +339,9 @@ const EVER_DEPTH := 100000.0
 ## Where the first-person view's fog begins and is whole, in world units (see
 ## _first_person_sky).
 const FIRST_PERSON_FOG := Vector2(14.0, 30.0)
+## The same in thick fog, and the most of the fog on the ground the eyes in it see round them: near things stay clear.
+const THICK_FOG_SEEN := Vector2(2.0, 14.0)
+const FIRST_PERSON_GROUND_FOG := 0.45
 
 
 ## The last value of each global shader parameter this sky set: a global set dirties the global
@@ -1022,7 +1025,7 @@ func _update_fog(golden: float, moonlight: float, delta: float) -> void:
 	col = col * lerpf(lerpf(0.6, lerpf(0.47, 0.6, moonlight), smoothstep(0.5, 0.95, f.x)), 1.1, sky_light)
 	if not fog_on or not out:
 		f.x = 0.0
-	_global(&"fog", f.x)
+	_global(&"fog", minf(f.x, FIRST_PERSON_GROUND_FOG) if game.view != null and game.view.first_person else f.x)
 	ground_fog = f.x
 	if game.tracks != null and game.tracks.trample != null:
 		game.tracks.trample.fog.fog = f.x
@@ -1362,7 +1365,9 @@ func _first_person_sky(night: float, cut_on: bool, background: Color) -> Color:
 	var on: bool = game.view != null and game.view.perspective and not cut_on
 	# The perspective view (CameraRig.orbit_fov) begins its fog as far past the player as
 	# the first-person one past the eyes.
-	var depth := FIRST_PERSON_FOG
+	# (Thick fog on the ground hides them sooner, and the sky with them.)
+	var thick := smoothstep(0.5, 0.95, ground_fog)
+	var depth := FIRST_PERSON_FOG.lerp(THICK_FOG_SEEN, thick)
 	if on and not game.view.first_person:
 		depth += Vector2.ONE * game.view.orbit_distance()
 	if env.fog_enabled != on or (on and env.fog_depth_begin != depth.x):
@@ -1374,7 +1379,7 @@ func _first_person_sky(night: float, cut_on: bool, background: Color) -> Color:
 		env.fog_sky_affect = 0.0
 	if not on:
 		return background
-	background = Color(0.56, 0.72, 0.86).lerp(background, night)
+	background = Color(0.56, 0.72, 0.86).lerp(background, night).lerp(Color(0.72, 0.75, 0.77).lerp(Color(0.16, 0.19, 0.3), night), thick)
 	if env.fog_light_color != background:
 		env.fog_light_color = background
 	return background

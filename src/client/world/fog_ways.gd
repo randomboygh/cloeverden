@@ -28,9 +28,11 @@ const LAND_HARD := 4.2
 ## Seconds of OPEN a landing is ahead: the fog bursts open under the feet at once.
 const BURST := 0.18
 
-## How far behind the one going through the fog its parted way ends, in world units: round there, not cut off, where a
-## jump or a stop breaks it off.
-const BEHIND := 0.8
+## The way is parted to its whole width this far behind the one going, in world units, and narrows from there to their
+## feet: where a jump or a stop breaks it off it ends round behind them, and nobody stands in a clear ring.
+const BEHIND := 0.7
+## World units a second a person runs: the way is as old as the run back to it, whatever the pace.
+const PACE := 4.0
 
 ## The trodden grass, whose picture and clock this takes (Trample).
 var _trample
@@ -101,17 +103,17 @@ func part(at: Vector3, moved: Vector2, scale: float) -> bool:
 	var long := moved.length()
 	if fog <= 0.0 or long < 0.001 or long > LEAP:
 		return false
-	return _stamp(at, moved / long, long, RADIUS * scale, 1.0)
+	return _stamp(at, moved / long, long, RADIUS * scale, 0.0)
 
 
 ## Blows the fog aside round the feet `at` of someone who has just come down, the farther the harder (`hard` 0..1).
 func blow(at: Vector3, hard: float) -> bool:
-	return fog > 0.0 and _stamp(at, Vector2.ZERO, 0.0, lerpf(LAND, LAND_HARD, hard), 1.0, BURST)
+	return fog > 0.0 and _stamp(at, Vector2.ZERO, 0.0, lerpf(LAND, LAND_HARD, hard), BURST)
 
 
-## Marks the fog parted from now on round the way that ends at `at`, `long` world units along `way` (none: round the
-## point), none of it ahead of its end.
-func _stamp(at: Vector3, way: Vector2, long: float, radius: float, hard: float, ahead := 0.0) -> bool:
+## Marks the fog parted round the way that ends at `at`, `long` world units along `way` (none: round the point), as if
+## `age` seconds ago at its end.
+func _stamp(at: Vector3, way: Vector2, long: float, radius: float, age: float) -> bool:
 	if _living.is_empty():
 		_window = _texel(Vector2(_trample.focus.x, _trample.focus.z)) - Vector2i(MAP / 2, MAP / 2)
 	var end := Vector2(at.x, at.z) + drift
@@ -121,34 +123,35 @@ func _stamp(at: Vector3, way: Vector2, long: float, radius: float, hard: float, 
 	low = low.max(_window)
 	high = high.min(_window + Vector2i(MAP - 1, MAP - 1))
 	var level := posmod(roundi(at.y / WorldData.CELL), 256)
-	var behind := BEHIND if long > 0.0 else 0.0
+	var behind := BEHIND * radius / RADIUS
+	var whole := long - behind if long > 0.0 else 0.0
 	var clock: float = _trample.elapsed * _trample.TICKS
 	var texels := PackedInt32Array()
 	for z in range(low.y, high.y + 1):
 		for x in range(low.x, high.x + 1):
 			var off := (Vector2(x, z) + Vector2(0.5, 0.5)) / TEXELS - start
 			var along := off.dot(way)
-			# The way is parted to BEHIND short of the one going, round at both ends.
-			var from := off - way * clampf(along, minf(long - behind, 0.0), long - behind)
-			var s := hard * (1.0 - from.length() / radius)
+			var past := along - clampf(along, minf(whole, 0.0), whole)
+			if past > 0.0:
+				past *= radius / behind
+			var s := 1.0 - Vector2(past, (off - way * along).length()).length() / radius
 			if s <= 0.0:
 				continue
 			var t := Vector2i(posmod(x, MAP), posmod(z, MAP) + _row)
 			var was: Color = _trample.image.get_pixelv(t)
-			# The way nearest the walker opens last (at a run's pace, 4 world units a second).
-			var age := ahead - clampf(along, 0.0, long) / 4.0
+			var since := age + (long - maxf(along, -behind)) / PACE if long > 0.0 else age
 			if was.a > 0.5:
 				var old: float = _trample._age(was)
 				if old > 14.0:
 					old = 0.0
-				if was.g >= s and old < OPEN + HOLD:
-					# Opening or open already, and wider.
+				if was.g >= s - 0.01 and old < OPEN + HOLD:
+					# Opening or open already, and as wide.
 					continue
 				# It goes on from where it is, open or not yet, no narrower than it was.
 				var open := was.g - shut(old)
 				s = maxf(s, was.g)
-				age = maxf(age, OPEN * _undone(1.0 - s + open))
-			var stamp := int(fposmod(floorf(clock - age * _trample.TICKS), _trample.WRAP))
+				since = maxf(since, OPEN * _undone(1.0 - s + open))
+			var stamp := int(fposmod(floorf(clock - since * _trample.TICKS), _trample.WRAP))
 			_trample.image.set_pixelv(t, Color8(stamp, roundi(s * 255.0), level, 255))
 			texels.append((t.y - _row) * MAP + t.x)
 	if texels.is_empty():
