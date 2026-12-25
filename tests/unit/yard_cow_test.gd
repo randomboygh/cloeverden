@@ -213,16 +213,19 @@ func _test_bull() -> void:
 	life.people = [who]
 	var butted := []
 	life.bit.connect(func(a: Wildlife.Animal, _who) -> void: butted.append(a))
-	life.hurt(bull, 1, who.position, who)
-	_check(bull.state == "warn" and bull.foe == who and bull.facing == 1.0 and who.said.size() == 1 and who.said[0].begins_with("Bull is threatening"),
-		"a bull hit warns the one who did it: %s %s" % [bull.state, who.said])
+	bull.facing = -1.0
+	life.hurt(bull, 1, who.position, who, 0.3)
+	_check(bull.foe == who and not _watch(bull, 0.2).has("warn") and bull.facing == -1.0 and who.said.is_empty(), "till the blow lands on it a bull knows nothing of it")
+	_watch(bull, 0.2)
+	_check(bull.state == "warn" and bull.facing == 1.0 and who.said.size() == 1 and who.said[0].begins_with("Bull is threatening"),
+		"a bull hit turns to the one who did it and warns them: %s %s" % [bull.state, who.said])
 	var at := bull.pos
 	var seen := _watch(bull, 0.7)
 	_check(seen.keys() == ["warn"] and bull.pos.is_equal_approx(at), "it stands and paws the ground: %s" % [seen.keys()])
 	var left := bull.warn
 	life.hurt(bull, 1, who.position, who)
 	_check(bull.state == "warn" and is_equal_approx(bull.warn, left) and who.said.size() == 1, "a second blow changes nothing in it")
-	seen = _watch(bull, Wildlife.WARN - 0.7 - 0.1)
+	seen = _watch(bull, Wildlife.WARN - 0.7 - 0.2)
 	_check(not seen.has("charge") and butted.is_empty(), "for a second and a half in all, time to step away")
 	seen = _watch(bull, 12.0)
 	_check(seen.has("charge") and seen.has("bite") and butted.size() == 2 and is_equal_approx(who.vitals.health, Vitals.MAX - 2.0 * spec.bite),

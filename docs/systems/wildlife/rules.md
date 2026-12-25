@@ -159,7 +159,8 @@ Part of [Beasts](../wildlife.md). `wildlife.gd` and its chain of parts.
   sight it stands and growls (`warn`, `WARN` s, the cry `alarm`, the attack frame, to the player «… threatens:
   step back»), if they did not leave — it charges (`charge`); one hit by it fights back (`_fights_back`, while
   health is above half), otherwise it flees. A `patient` one (a wild bull) lets people come up and stand by it: a blow alone
-  rouses it, and even then it first warns (`_warn_off`: it paws the ground and snorts for `WARN` s) and only then charges.
+  rouses it, once the blow has landed (`lands`), and even then it first warns (`_warn_off`: it paws the ground and snorts for
+  `WARN` s) and only then charges.
   A meat-eater hunts a person (`hunting`) when awake and very hungry
   (`BOLD_HUNGER`), and its pack in sight is stronger than the person (`_strong_enough`: the pack's masses, in
   winter ×`WINTER_BOLD`, as prey — `AiRules.PREY_RATIO`, against the person's mass ×`PERSON_WITS`, less by

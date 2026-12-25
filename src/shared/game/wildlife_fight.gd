@@ -139,9 +139,9 @@ func hurt(a: Animal, power: int, from: Vector3, by = null, lands := 0.0) -> bool
 		a.hurt = 0.0
 		a.idle = 0.0
 		if roused:
-			# A patient one paws the ground first: its fury runs from the end of that.
-			a.rage += WARN
-			_warn_off(a, spec, by)
+			# A patient one paws the ground first (see _fights), from when the blow meets it: its fury runs from the end of that.
+			a.think = clampf(lands, 0.0, LANDS_MOST)
+			a.rage += a.think + WARN
 		elif a.warn <= 0.0 and a.state != "bite":
 			a.state = "charge"
 		return false
@@ -178,8 +178,11 @@ func _fights(a: Animal, spec: Dictionary, fire: Variant) -> bool:
 	if a.foe != null:
 		if a.rage > 0.0 and _reachable(a, a.foe):
 			a.idle = 0.0
+			if spec.get("patient", false) and not a.state in ["warn", "charge", "bite"]:
+				_warn_off(a, spec, a.foe)
+				return true
 			if a.warn > 0.0:
-				# Not yet: a patient one that was hit still warns (see hurt).
+				# Not yet: a patient one that was hit still warns.
 				_face_off(a, a.foe)
 				return true
 			a.state = "charge"
