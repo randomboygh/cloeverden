@@ -58,6 +58,8 @@ const PlayerKey := preload("res://src/client/net/player_key.gd")
 const FightsPage := preload("res://src/client/ui/fights_page.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const WORLD_FROM_FILE := "res://src/client/ui/world_from_file.gd"
 
 const WIDTH := Kit.ROW
 const NAME_WIDTH := 80
@@ -76,6 +78,7 @@ const PVP_TITLES := ["[off_pvp]", "[by_territories]", "[everywhere]"]
 ## The width of the button beside a name («Доступ»), of «Выгнать» and «В бан».
 const NAME_BUTTON := 124
 const PLAYER_BUTTON := 72
+const OWNER_BUTTON := 148
 ## Players a server may be set to take.
 const PLAYER_COUNTS := [2, 4, 8, 16, 32]
 ## «Настройки»: the rows' names and values narrower, more of them in a row's width.
@@ -168,6 +171,8 @@ var _motd: MotdField
 var _port: LineEdit
 var _password: LineEdit
 var _tunnel: Switch
+## «Отдельно от игры»: the server is made a process of its own (ServerLink.host_apart), on a computer.
+var _apart: Switch
 ## The tunnel's state and its link's button while the server runs.
 var _tunnel_label: Label
 var _tunnel_copy: Button
@@ -177,6 +182,8 @@ var _state: Label
 var _people: VBoxContainer
 var _log: Label
 var _stop: Button
+## «Перезапустить»: the server apart is of another version of the game.
+var _again: Button
 ## «Запустить сервер» before it runs, shown on «Сервер» only.
 var _start_button: Button = null
 ## «Остановить сервер» asks first.
@@ -195,6 +202,12 @@ var _shown_access = null
 ## «Бои»: the journal of the players' fights.
 var _fights: FightsPage
 var _bans := TwoTap.new(3.0)
+## «Доступ»: who the owner is and who may become one (_fill_owner), as shown last.
+var _owner_strip: Control
+var _owner: Label
+var _heirs: VBoxContainer
+var _owns := TwoTap.new(4.0)
+var _shown_owner = null
 ## «По умолчанию» of «Настройки» asks first (apart from «Остановить сервер»).
 var _resets := TwoTap.new(4.0)
 
@@ -232,11 +245,18 @@ func back() -> void:
 
 func _exit_tree() -> void:
 	NewsMarks.saw(_sight)
+	if game.link.apart() != null:
+		game.link.apart().watched = false
 
 
-## The server made here is running.
+## The server made here is running, in the game or apart from it.
 func running() -> bool:
-	return game.link.hosted != null
+	return game.link.made_here() != null
+
+
+## The server that runs is one apart from the game (ApartServer): what is shown of it is what it told last.
+func _runs_apart() -> bool:
+	return running() and game.link.made_here() == game.link.apart()
 
 
 # --- Before it runs --------------------------------------------------------------
@@ -291,7 +311,18 @@ func _build_setup() -> void:
 
 ## «Мир»: «Новый мир…» over the worlds to choose from.
 func _build_worlds(page: VBoxContainer) -> void:
-	page.add_child(_button("[new_world_dots]", open_new_world, false, false))
+	var ways := Kit.row(4)
+	page.add_child(ways)
+	ways.add_child(_button("[new_world_dots]", open_new_world, false, false))
+	if SavesFile.can_use():
+		var from := _button("[from_a_file_dots]", world_from_file, false, false)
+		from.tooltip_text = "[from_a_file_tip]"
+		NewsMarks.watch(from, "worlds/from_file")
+		ways.add_child(from)
+	for b: Button in ways.get_children():
+		b.custom_minimum_size.x = 0
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1.0
 	page.add_child(Kit.caption("[worlds_to_host]"))
 	_world_list = Kit.column(6)
 	page.add_child(_world_list)
@@ -361,6 +392,28 @@ func open_new_world() -> void:
 	_cover(new_world_entry)
 
 
+## «Из файла…»: a world another player gave (WorldFromFile), taken in and chosen.
+func world_from_file() -> void:
+	load(WORLD_FROM_FILE).ask(game, self, func(w: Dictionary) -> void:
+		worlds = worlds.filter(func(o: Dictionary) -> bool: return o.dir != w.dir or o.dir == "")
+		worlds.push_front(w)
+		choose_world(0)
+		show_tab(1))
+
+
+## The game starts again from the menu, with this window open: the world it had began with is not that any more.
+func start_again() -> void:
+	game.link.show_host = true
+	game.restart(false)
+
+
+## Says `text` over «Назад»: what became of a world's file.
+func tell(text: String, ok := true) -> void:
+	_error.text = text
+	_error.add_theme_color_override("font_color", UiStyle.GOOD if ok else UiStyle.DANGER)
+	_error.visible = text != ""
+
+
 func _close_new_world() -> void:
 	if new_world_entry != null:
 		_uncover(new_world_entry)
@@ -409,6 +462,13 @@ func _build_making(page: VBoxContainer, rows: ChoiceRows) -> void:
 	_tunnel.visible = not phone
 	page.add_child(_tunnel)
 	page.add_child(Kit.note("[players_from_the_home_network_phone]" if phone else "[players_from_the_home_network]"))
+	_apart = Kit.check("[apart_from_the_game]", bool(_set.apart), WIDTH, ROW_H)
+	_apart.visible = game.link.apart() != null
+	_apart.set_meta("news_id", "host/server/apart_from_the_game")
+	page.add_child(_apart)
+	if _apart.visible:
+		page.add_child(Kit.note("[apart_from_the_game_about]"))
+		page.add_child(Kit.gap(4))
 	page.add_child(Kit.note("[port_player_count_day_length]"))
 	rows.refresh()
 
@@ -428,6 +488,10 @@ func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
 	page.add_child(_strip("sun_cloud", "[world_n3]"))
 	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
 	_pick(page, rows, "[season_length]", "season_days", SEASON_DAYS, _days)
+	if game.link.apart() != null:
+		# In the game alone (a phone) the host is always there.
+		_check(page, "[world_waits]", "wait_empty", "")
+		page.add_child(Kit.note("[world_waits_about]"))
 	_check(page, "[real_time]", "real_time", "")
 	_check(page, "[real_season]", "real_season", "")
 	_check(page, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
@@ -599,7 +663,12 @@ func _pick(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String, 
 			list.sort()
 	var row := rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
 		func(i: int) -> void: _put(key, list[i]), {"stop": true})
-	row.set_meta("news_id", "host/settings/" + caption.trim_prefix("[").trim_suffix("]"))
+	row.set_meta("news_id", _news_id(caption))
+
+
+## The mark (NewsMarks) of the setting called `caption`.
+static func _news_id(caption: String) -> String:
+	return "host/settings/" + caption.trim_prefix("[").trim_suffix("]")
 
 
 ## Where `v` is in `list`, numbers compared as numbers (the file gives 40.0 for 40).
@@ -619,6 +688,7 @@ static func _has(list: Array, v: Variant) -> bool:
 ## A switch for setting `key`.
 func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> void:
 	var c := Kit.check(caption, bool(_value(key)), WIDTH, ROW_H)
+	c.set_meta("news_id", _news_id(caption))
 	c.tooltip_text = tip
 	c.toggled.connect(func(on: bool) -> void: _put(key, on))
 	page.add_child(c)
@@ -629,7 +699,7 @@ func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> v
 ## the world, the name, the password, the message of the day and the tunnel stay.
 func _defaults() -> void:
 	var d: Dictionary = game.LocalHost.server_settings(false)
-	for k in ["max_players", "autosave", "day_minutes", "season_days", "real_time", "real_season", "real_weather"]:
+	for k in ["max_players", "autosave", "day_minutes", "season_days", "wait_empty", "real_time", "real_season", "real_weather"]:
 		_set[k] = d[k]
 	_set.rules = d.rules
 	if not running():
@@ -676,13 +746,22 @@ func show_tab(i: int) -> void:
 	fit.call_deferred()
 
 
-## The novelty marks (NewsMarks) of «Настройки»: a dot on its tab, its marked rows lit while it shows. Those the
-## player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
+## The novelty marks (NewsMarks) of «Настройки», of «Сервер» before it runs and of «Доступ» while it does: a dot on the tab, its
+## marked rows lit while it shows. Those the player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
-	NewsMarks.paint(_tabs.get_child(at), "host/settings", "dot")
+	_paint_tab(at, "host/settings", _rows[at].boxes() + _checks.values())
+	if running():
+		_paint_tab(2, "running/access", [_owner_strip])
+	else:
+		_paint_tab(SETUP_SERVER, "host/server", [_apart])
+
+
+## The marks under `way` of tab `at`, whose rows are `parts`.
+func _paint_tab(at: int, way: String, parts: Array) -> void:
+	NewsMarks.paint(_tabs.get_child(at), way, "dot")
 	if _tab == at:
-		NewsMarks.paint_page(_rows[at].boxes(), "host/settings", _sight)
+		NewsMarks.paint_page(parts, way, _sight)
 
 
 static func _count(n: Variant) -> String:
@@ -760,7 +839,8 @@ func _world_title(w: Dictionary) -> String:
 	var kind := WorldList.start_or_kind(w.settings)
 	if w.get("new", false):
 		return Lang.f("[seed_kind_new]", [w.seed, kind])
-	return Lang.f("[seed_kind_day]", [w.seed, kind, w.day])
+	var said := Lang.f("[seed_kind_day]", [w.seed, kind, w.day])
+	return "%s · %s" % [said, Lang.t("[world_given_away]")] if w.get("handed", false) else said
 
 
 ## When world `w` was saved and how long it was played, and its mods.
@@ -779,7 +859,8 @@ func _world_tip(w: Dictionary) -> String:
 func settings() -> Dictionary:
 	var port := int(_port.text) if _port.text.is_valid_int() else 0
 	var out := {"title": _title.text.strip_edges(), "motd": _motd.text(), "port": port, "max_players": int(_set.max_players),
-		"password": _password.text, "tunnel": _tunnel.button_pressed, "real_weather": bool(_set.real_weather),
+		"password": _password.text, "tunnel": _tunnel.button_pressed, "apart": _apart.visible and _apart.button_pressed,
+		"wait_empty": bool(_set.wait_empty), "real_weather": bool(_set.real_weather),
 		"autosave": float(_set.autosave), "day_minutes": float(_set.day_minutes),
 		"season_days": float(_set.season_days), "real_time": bool(_set.real_time),
 		"real_season": bool(_set.real_season), "cheats": str(_set.cheats), "rules": _rules_shown(),
@@ -841,30 +922,46 @@ func _ask_who(two: Dictionary, s: Dictionary) -> void:
 	_cover(who_entry)
 
 
-## Has the server of settings `s` made and joined, by the scene started again.
+## Has the server of settings `s` made and joined, by the scene started again; one apart from the game starts first.
 func _make(s: Dictionary) -> void:
 	if not worlds.is_empty() and worlds[world].get("fresh", false):
 		# Set up anew over a save of its seed: that save goes (its hosts and bans stay).
-		game.save.replace_world(s.seed_value, s.settings)
+		if not game.save.replace_world(s.seed_value, s.settings):
+			_error.text = "[world_played_already]"
+			_error.visible = true
+			fit.call_deferred()
+			return
 	# The journal never keeps the password; the rest names the host and the world (detail).
 	var told := s.duplicate()
 	told.password = "(set)" if str(s.password) != "" else ""
 	Journal.info("server", "host: %s" % [told], true)
-	game.link.host_server(s)
+	if s.apart:
+		_start_button.disabled = true
+		_start_button.text = "[the_server_is_starting]"
+		game.link.host_apart(s)
+	else:
+		game.link.host_server(s)
 
 
 # --- While it runs ---------------------------------------------------------------
 
 func _build_running() -> void:
-	var node: Node = game.link.hosted
+	var node: Node = game.link.made_here()
 	_make_tabs(["[server_name]", "[settings]", "[access]", "[fights]"])
 	_rows = [_choices, ChoiceRows.new(SET_NAME, SET_VALUE, ARROW), ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW),
 		ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)]
-	_set = game.LocalHost.settings_of(node.config)
+	_set = node.config.shown()
 	var p := _pages[0]
 	_into = p
 	_state = Kit.note("", 0.0, UiStyle.INK)
 	p.add_child(_state)
+	# One apart from the game that another version of it runs lets this one not in: started again, it is of this version, but
+	# for a world a newer game has saved.
+	var other: bool = _runs_apart() and not node.same()
+	var newer: bool = other and game.link.version_age(node.told) > 0
+	if other:
+		p.add_child(Kit.note(game.link.version_note(node.told) if newer else Lang.f("[server_of_another_version]", [node.told.build]),
+			0.0, UiStyle.DANGER))
 	p.add_child(Kit.caption("[address_for_friends_on_the]"))
 	var addresses := addresses_of(node.config.port)
 	for a: String in addresses:
@@ -916,7 +1013,11 @@ func _build_running() -> void:
 	_fights = FightsPage.new()
 	_pages[3].add_child(_fights)
 	NewsMarks.watch(_tabs.get_child(3), "running/fights")
-	box.add_child(_button("[play]", play.emit, true, false))
+	if not other:
+		box.add_child(_button("[play]", play.emit, true, false))
+	elif not newer:
+		_again = _button("[start_it_again]", _start_again, true, false)
+		box.add_child(_again)
 	_stop = _button("[stop_the_server]", Callable(), false, false)
 	box.add_child(_stop)
 	_asks.paint = _paint_stop
@@ -942,6 +1043,34 @@ func _build_access(p: VBoxContainer) -> void:
 	_banned = Kit.column(4)
 	p.add_child(_banned)
 	p.add_child(_name_field("[player_name_hint]", "[ban_name]", func(n: String) -> void: _run("ban " + n)))
+	_owner_strip = Kit.section("key", "", "[server_owner]")
+	_owner_strip.set_meta("news_id", "running/access/owner")
+	p.add_child(_owner_strip)
+	_owner = Kit.note("", 0.0, UiStyle.INK)
+	p.add_child(_owner)
+	p.add_child(Kit.note("[server_owner_note]"))
+	_heirs = Kit.column(4)
+	p.add_child(_heirs)
+
+
+## «Владелец»: who the server's owner is (Server.access) and those here now who are not, each with «Сделать владельцем»
+## (two taps): the command `owner`.
+func _fill_owner(owners: Array, others: Array) -> void:
+	_owner.text = ", ".join(owners) if not owners.is_empty() else Lang.t("[nobody_listed]")
+	Kit.clear(_heirs)
+	if others.is_empty():
+		_heirs.add_child(Kit.caption("[no_one_to_own]"))
+	for o: Array in others:
+		var row := Kit.row(4)
+		var l := UiStyle.label(o[0])
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		l.custom_minimum_size = Vector2(WIDTH - OWNER_BUTTON - 4, ROW_H)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		row.add_child(l)
+		row.add_child(_owns.guard(Kit.button("[make_owner]", Callable(), OWNER_BUTTON, ROW_H), _run.bind("owner %d" % o[1])))
+		_heirs.add_child(row)
 
 
 ## A field for a player's name with a button that gives the name to `action`.
@@ -1010,8 +1139,25 @@ func _stop_server() -> void:
 	game.link.stop_server()
 
 
+## Has a server of this version of the game take over from the one that runs (ServerLink.renew_apart).
+func _start_again() -> void:
+	if not running():
+		# It has just gone: the window closes by itself (_process).
+		return
+	_stop.disabled = true
+	_again.disabled = true
+	_again.text = "[the_server_is_starting]"
+	# The server is gone for a while, which is no reason to close this window.
+	set_process(false)
+	game.link.renew_apart()
+
+
 func _process(delta: float) -> void:
-	if _state == null or not running():
+	if _state == null:
+		return
+	if not running():
+		# One apart from the game is gone: there is nothing to look after here.
+		back()
 		return
 	_clock -= delta
 	if _clock <= 0.0:
@@ -1021,12 +1167,15 @@ func _process(delta: float) -> void:
 
 ## The port, the players and the log as the server has them now.
 func _refresh() -> void:
-	var node: Node = game.link.hosted
-	if node == null or node.server == null:
+	var node: Node = game.link.made_here()
+	if node == null or node.server == null or node.config == null:
 		return
 	var net = node.server
 	_state.text = Lang.f("[port_players_of]", [node.config.port, net.online(), node.config.max_players,
 		"[password_n2]" if node.config.password != "" else ""])
+	if _runs_apart():
+		_state.text = Lang.f("%s\n%s%s", [Lang.f("[runs_apart_for]", [ServerWords.span(int(node.told.get("up", 0.0) / 60.0))]),
+			_state.text, "[world_is_waiting]" if node.told.get("waits", false) else ""])
 	# The command `motd` writes it too.
 	_motd.show_text(node.config.motd)
 	if _tunnel_label != null:
@@ -1071,6 +1220,15 @@ func _refresh() -> void:
 		_listed_only.show_value(acc.listed_only)
 		_fill_names(_listed, acc.listed, "[take_off_list]", func(n: String) -> void: _run("whitelist remove " + n))
 		_fill_names(_banned, blocked, "[unban]", func(n: String) -> void: _run("unban " + n))
+		fit.call_deferred()
+	var mine: Array = game.link.own_keys()
+	var owned := [acc.owners.keys().map(func(key: String) -> String:
+			return "%s (%s)" % [acc.owners[key], Lang.t("[you]")] if key in mine else str(acc.owners[key])),
+		net.players().filter(func(a) -> bool: return a.peer != null and not a.bot and not acc.owners.has(a.key))
+			.map(func(a) -> Array: return [a.name, a.id])]
+	if owned != _shown_owner:
+		_shown_owner = owned
+		_fill_owner(owned[0], owned[1])
 		fit.call_deferred()
 	_fights.show_log(node.session.fight_log, people.map(func(p: Array) -> int: return p[1]))
 	# Changed by a command or in «Тестирование» too.

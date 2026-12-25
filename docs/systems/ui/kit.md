@@ -284,6 +284,11 @@ kind, a row, a cell — there is something you have not seen yet. Shown alive in
 7. **Nothing is new to begin with:** a fresh install, a new world and a character of an old save start without a dot.
 8. **One setting for all,** «Interface» → «What's new marks» (`news_marks`): «all» (default), «unread» (the red dots
    alone), «off» (no dot at all).
+9. **Not known yet, a throbber** (the user's ask, 2026-12-23). While what is behind the door is still being asked for or
+   loaded (the newer build, `Updates.busy`), a ring turns in the red dot's place, over the novelties' dots: the same
+   bead hollowed out, a light running round it, in the cream of the texts, a colour no dot has. The answer puts the red
+   dot there, or nothing. The same ring stands by itself before the words that say what is awaited («Checking for
+   updates…» under the title of «What's new»), whatever the setting.
 
 How it is made; nothing else draws a dot:
 
@@ -294,6 +299,9 @@ How it is made; nothing else draws a dot:
   window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting (`Settings.use_marks`, called
   by the main menu's own scene too); `Dot.shown(c)` tells the tests the stack from the top down, `Dot.lit_in(c)` the
   light.
+- `throbber.gd` — `Throbber`, the ring of rule 9: its 16 steps in one strip of the small pictures' page, a turn in
+  0.96 s by the clock, so all of them turn in step; hidden, it does nothing. `Kit.busy(c, on)` (`Dot.busy`) puts it on
+  a control, `Kit.throbber()` gives one for a line of text, no taller than it.
 - `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
   cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
   not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what
@@ -316,17 +324,20 @@ How it is made; nothing else draws a dot:
   «What's new», `team/<what>` for a part of the tab «Team» of the bag (`TeamPage`; its way, the bag's button and the
   tab, shows on a server alone), `land/<what>` for a part of its tab «Land» (`LandPage`; the way shows on one's own land
   alone), `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
-  as the meta `news_id`, each picked one from `_pick`), `running/<tab>` for what that window has only while the server runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
+  as the meta `news_id`, each picked one from `_pick`, each switch from `_check`), `host/server/<row's key>` for a row of
+  its tab «Server», there only before the server runs, `running/<tab>` for what that window has only while the server
+  runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
   «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
-  `settings`, and `host` and `running` while a server made here runs). A part met only at
+  `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
   for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world
-  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu. A mark shows
+  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu; one of a
+  computer alone has `PC`, and no dot leads to it on a phone or in a browser. A mark shows
   while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked).
   A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark

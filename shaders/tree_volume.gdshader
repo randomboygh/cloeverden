@@ -32,8 +32,8 @@
 //     under its leaves, the willow's dark mass and the palm's heart (its bits 1) one flat step (its custom's), the
 //     spruce's one flat dark step behind all its fronds (its far side alone);
 //   a tube: the trunk, a limb, a root, its bark lying on it (p3d_tubes.py: the relief read from the species' bark
-//     map at its place round and along the tube, so it turns with the tree, the pine's trunk down to RELIEF_LOW
-//     thick (pine_pr2.RELIEF_R); the steps by its normal and the sun, a
+//     map at its place round and along the tube, so it turns with the tree, the pine's trunk (pine_pr2.RELIEF_R) and
+//     the birch's (export_p3d.PALE) down to RELIEF_LOW thick; the steps by its normal and the sun, a
 //     step darker in a shadow, never darker than its turned-away side; its rim a step darker, a halftone beside a
 //     darker step), and the wood's outline one even tone round the trunk, limbs and roots together (OUTLINE), the
 //     dead tree's down to its twigs (TWIG_OUTLINE_R: a twig a pixel or two wide all in the outline's tone); a palm's
@@ -317,7 +317,8 @@ const float OMNI_ROOF = 0.02;
 // within OUTLINE_RIM px of its silhouette (the stencil then keeps its last pixel); a side turned down on the screen
 // within OUTLINE_DOWN (the cosine) is the wood's bottom.
 const float BARK_THICK = 3.5;
-// The pine's trunk shows the bark map down to this radius (px; its rim then as a thick tube's: p3d_conifers.py).
+// The pine's trunk, the birch's and its log and fallen trunk show the bark map down to this radius (px; the rim then as
+// a thick tube's: p3d_conifers.py).
 const float RELIEF_LOW = 1.5;
 const float BARK_PLAIN = 1.6;
 const float BARK_SIDE = 0.8;
@@ -1198,7 +1199,7 @@ vec3 round_bark(vec3 n_p, vec2 s_p, vec3 a1, vec3 a2, vec4 b, float c) {
 }
 
 // A tube's step (0..3) where its normal is n and its bark's place uv (around 0..1, along px): the relief of bark map
-// `map` (a tube BARK_THICK px thick or more, or `relief` for the pine's trunk: as thick as BARK_THICK down to it) or
+// `map` (a tube BARK_THICK px thick or more, or `relief` for the pine's and the birch's: as thick as BARK_THICK down to it) or
 // a plain plate, plus the band of n . L, `dark` steps darker (a shadow: 1) but never under the turned-away side.
 float tube_step(vec3 n, vec2 uv, float r, float relief, vec3 L, vec3 toward, int map, float dark, bool rim) {
 	r = r >= relief ? max(r, BARK_THICK) : r;
@@ -1547,13 +1548,12 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 #else
 	vec2 texel = light_texel(light_xz);
-	float dither = bayer4(texel);
-	if (cut_hides(world_pos, texel, dither)) {
+	if (cut_hides(world_pos, texel)) {
 		discard;
 	}
 	// A felled tree lying fades out (fall_q's length: 1 + its fade), dithered.
 	float fq_len = length(fall_q);
-	if (fq_len > 1.001 && dither < fq_len - 1.0) {
+	if (fq_len > 1.001 && bayer4(texel) < fq_len - 1.0) {
 		discard;
 	}
 	vec4 fq = fall_q / max(fq_len, 1e-4);
@@ -1599,7 +1599,7 @@ void fragment() {
 		// enough). Its pixels with one of their four next ones outside it are its soft outline, which the OUTLINE
 		// pass draws only where neither the wood nor another ball is (the stencil): balls that touch are one patch
 		// with one outline round it (as bare23's merged patches).
-		if (dither < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
 			discard;
 		}
 		vec2 e = round(card);
@@ -1638,7 +1638,7 @@ void fragment() {
 		// A cushion of snow on a stump's cut (stump23.snow_layer): its pixel covered by the nearest of its columns
 		// (cushion_hit), lit by that one's normal; its pixels with one of their four next ones outside it its soft
 		// outline (all of it in this pass: the wood's outline pass does not ring it).
-		if (dither < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
 			discard;
 		}
 		float rc = kind.w;
@@ -1669,7 +1669,7 @@ void fragment() {
 #ifndef TUBES
 		discard;
 #else
-		if (dither < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
 			discard;
 		}
 		float r = kind.w;
@@ -1836,7 +1836,7 @@ void fragment() {
 #else
 		// A cut's face: its texel's role and facing (turned with its tree, falling too), the face a band darker by its
 		// turn from the sun (stump23's face light).
-		if (dither < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : trunk_through(texel, world_pos))) {
 			discard;
 		}
 		vec4 g = texelFetch(codes, ivec2(floor(src)), 0);
@@ -1898,7 +1898,7 @@ void fragment() {
 		// own random and its clump's facing to the sun): its pixel's part (fruit_card), as ripe as it is in FRUIT_STAGES
 		// (fruit_ripe.x, each by its own `early`; ripe all the time it hangs if it does not ripen on the tree), a step
 		// darker on the crown's side turned from the sun, not tinted by the season.
-		if (dither < see_through(texel, world_pos)) {
+		if (bayer4(texel) < see_through(texel, world_pos)) {
 			discard;
 		}
 		float fsize = mod(kind.w, 16.0);
@@ -1918,7 +1918,7 @@ void fragment() {
 #ifdef TUBES
 		discard;
 #else
-		if (dither < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
+		if (bayer4(texel) < (low ? low_through(texel, world_pos) : see_through(texel, world_pos))) {
 			discard;
 		}
 		float tone;

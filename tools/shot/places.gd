@@ -665,8 +665,15 @@ func lay_roads(w, spot: Vector3) -> void:
 			_lay(w, c.x - 6 + dx, c.z + dz, deck)
 
 
-func _lay(w, x: int, z: int, m: int) -> void:
+func _lay(w, x: int, z: int, m: int, bed := false) -> void:
 	var y: int = w.surface_y(x, z) - 1
+	if bed and y < -1:
+		# Open water (surface_y -1): down to it, a crown over it left out, then to what lies under it.
+		y = w.size_y - 1
+		while y > 0 and w.get_cell(x, y, z) != Mat.WATER:
+			y -= 1
+		while y > 0 and w.get_cell(x, y, z) == Mat.WATER:
+			y -= 1
 	if m < 0 or y < 0 or not w.is_natural(x, y, z) or not Mat.can_slope(w.get_cell(x, y, z)):
 		return
 	w.bushes.erase(Vector3i(x, y + 1, z))

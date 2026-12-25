@@ -1,7 +1,8 @@
 extends "res://tests/unit/test_case.gd"
 ## Whose world it is (OwnPlayer, decision 245): the one record of the world's own character for single player and a
 ## server, found in the folders of every kind there was before; two characters of one player asked about once, the
-## other kept; all that was theirs under another number, 0 above all, theirs by one; what a save says of it.
+## other kept; all that was theirs under another number, 0 above all, theirs by one; what a save says of it; what of it
+## a world given away has (handed).
 
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
@@ -39,6 +40,7 @@ func run() -> void:
 	_test_team_land()
 	_test_made_animals()
 	_test_moving()
+	_test_handed()
 	WorldStore.erase_dir(DIR)
 
 
@@ -515,3 +517,34 @@ func _test_moving() -> void:
 	var out := Moving.carried(_record(7, {"id": 3, "key": ME, "was": [1], "name": "Ann", "saved": "2026-12-01T10:00:00"}))
 	_check(_branches(out) == 7 and OwnPlayer.MARKS.all(func(k: String) -> bool: return not out.has(k)) and not out.has("position")
 		and not out.has("name") and not out.has("saved"), "a player moving house brings the character alone: %s" % [out.keys()])
+
+
+## A world given away: its own character goes among its players, under the key its owner is found by, and the world is
+## nobody's till somebody plays it. What is written in the folder stays as it is.
+func _test_handed() -> void:
+	# As single player of before the numbers saved it: what was set down by nobody is theirs.
+	var chests := {"placed": [{"item": "core:chest", "by": 0}, {"item": "core:chest", "by": 2}], "next_player": 3}
+	var meta := _world({OwnPlayer.FILE: _record(7, {"markers": {"list": []}, "trail": []}), _file(FRIEND): _record(5, {"id": 2})}, chests)
+	var out := OwnPlayer.handed(DIR, [ME, OLD], meta)
+	_check(out.file == _file(ME) and _branches(out.record) == 7 and int(out.record.id) == 3 and ["key", "markers", "trail"].all(func(k: String) -> bool: return not out.record.has(k)),
+		"the world's own goes under its owner's key, with a number and without its map: %s, %s" % [out.file, out.record.keys()])
+	_check(meta.own == 0 and _by(meta) == [3, 2], "what was theirs by no number is by that one: %s" % [_by(meta)])
+	_check(_files() == [_file(FRIEND).get_file(), "local.json"] and not WorldStore.read_json_at(DIR + "/" + OwnPlayer.FILE).has("id"), "nothing is written: %s" % [_files()])
+	# Whoever plays it next has nothing of nobody's: the 0 of a world given away is nobody's.
+	var given := _world({_file(ME): out.record, _file(FRIEND): _record(5, {"id": 2})}, {"placed": [{"item": "core:chest", "by": 0}, {"item": "core:chest", "by": 3}],
+		"own": 0, "next_player": 4})
+	var theirs := OwnPlayer.settle(DIR, [FRIEND], given)
+	_check(theirs.id == 2 and _branches(theirs.record) == 5 and _by(given) == [0, 3] and given.own == 2, "a friend goes on as who they were: %s, %s" % [theirs.id, _by(given)])
+	# Given on by the one it was given to, before they played it: there is nobody of its own.
+	given = _world({_file(ME): out.record}, {"placed": [{"item": "core:chest", "by": 0}], "own": 0, "next_player": 4})
+	var none := OwnPlayer.handed(DIR, ["h:44444444444444444444444444444444dddd"], given)
+	_check(none.record.is_empty() and none.file == "" and given.own == 0 and _by(given) == [0], "a world with nobody of its own has none to give: %s" % [none.file])
+	# A folder of another player's, copied here: its own is theirs still, not the giver's.
+	meta = _world({OwnPlayer.FILE: _record(4, {"id": 1, "key": FRIEND})}, {"own": 1, "next_player": 2})
+	out = OwnPlayer.handed(DIR, [ME], meta)
+	_check(out.file == _file(FRIEND) and int(out.record.id) == 1, "the one of another's folder goes under that one's key: %s" % out.file)
+
+
+## Whose each thing set down of the world `meta` is.
+func _by(meta: Dictionary) -> Array:
+	return meta.placed.map(func(e: Dictionary) -> int: return int(e.by))

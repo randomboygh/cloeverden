@@ -33,6 +33,8 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const StoreSeek := preload("res://src/client/ui/store_seek.gd")
+const ThingLink := preload("res://src/client/ui/thing_link.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
@@ -71,10 +73,15 @@ const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
+const RunMark := preload("res://src/shared/world/run_mark.gd")
+const WorldList := preload("res://src/client/ui/world_list.gd")
 const CodeWindow := preload("res://src/client/ui/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
-const StoreSeek := preload("res://src/client/ui/store_seek.gd")
-const ThingLink := preload("res://src/client/ui/thing_link.gd")
+const HandWorld := preload("res://src/client/ui/hand_world.gd")
+const TakeWorld := preload("res://src/client/ui/take_world.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const ROOT := "user://test_saves/game"
 
@@ -1386,6 +1393,12 @@ func _photo_mode(main: Node) -> void:
 	if ph.alone():
 		ph.toggle_freeze()
 		_check(Engine.time_scale == 0.0 and view.real_time, "«Замереть» stops the world, the camera on the real time")
+		# The world stands still, so nothing would ever get rough or calm by itself.
+		ph.weather = ph.WEATHER_IDS.find("storm")
+		ph._apply_sky()
+		await _frames(3)
+		_check(main.sky.wave_rough > 0.5 and main.sky.sea_rough > 0.5,
+			"a storm picked for a still photo raises the water's waves and the surf at once (%.2f, %.2f)" % [main.sky.wave_rough, main.sky.sea_rough])
 	ph.leave()
 	await _frames(2)
 	_check(not hud.photo_on() and hud.visible and not view.free_at.is_finite(), "leaving the photo mode shows the HUD again")
@@ -1746,6 +1759,7 @@ func _every_window(main: Node) -> void:
 	mm.open_join("")
 	await _sweep("joining a server")
 	await _menu_dots(mm)
+	await _updates_awaited(mm)
 	mm.show_world_setup()
 	await _sweep("a new world")
 	await _start_biome(mm.setup_screen)
@@ -1800,6 +1814,73 @@ func _menu_dots(mm: Control) -> void:
 	Updates.path = kept[0]
 	Updates.latest = kept[1]
 	Updates.seen = kept[2]
+
+
+## While a newer build is asked for, a throbber turns in the red dot's place on «Что нового» and before the page's line
+## «Проверяем обновления…». The answer changes the page where it stands, the window as large as before; a player who
+## reads on further down is left alone, and has the red dot once the page is closed.
+func _updates_awaited(mm: Control) -> void:
+	var kept := [Updates.path, Updates.latest, Updates.seen, Protocol._build_info]
+	var change := func(pr: int) -> Dictionary:
+		var day := "2026-%02d-%02d" % [1 + pr / 28, 1 + pr % 28]
+		return {"pr": pr, "date": day, "merged": day + "T12:00:00Z", "kind": "new", "text": "Change %d" % pr}
+	# More than fit, so that the page scrolls.
+	var mine := range(60, 0, -1).map(change)
+	Protocol._build_info = {"version": "0.6.60", "commit": "abc1234", "date": mine[0].date, "merged": mine[0].merged, "changes": mine, "weeks": []}
+	var newer := {"version": "0.6.62", "merged": change.call(62).merged, "changes": [change.call(62), change.call(61)] + mine}
+	Updates.path = "user://test_versions.cfg"
+	Updates.latest = {}
+	Updates.seen = ""
+	var asker := Node.new()
+	Updates._asker = asker
+	mm.fill_page("top")
+	await _frames(2)
+	var b: Button = mm.buttons["changes"]
+	var ring: Control = b.get_node(Dot.NODE).get_child(0)
+	var corner := Vector2(b.size.x - Dot.INSET - Dot.SIDE, Dot.INSET)
+	_check(Dot.shown(b) == ["busy"] and ring.is_processing() and ring.get_global_rect().position.is_equal_approx(b.get_global_transform() * corner),
+		"a newer build asked for: a throbber where the red dot would lie: %s, %s" % [ring.get_global_rect(), b.get_global_rect()])
+	var page: Control = mm.settings_menu()
+	page.sections.changes = "all"
+	mm._open_changes()
+	await _frames(3)
+	var stood: Rect2 = page.panel.get_global_rect()
+	_check(page._version.text == "[checking_for_updates]" and page._throbber.is_processing() and not page._update.visible,
+		"«Что нового» opened meanwhile says that it asks")
+	_check(not ring.is_processing(), "the menu's throbber rests behind it")
+	Updates.latest = newer
+	Updates._asker = null
+	await _frames(3)
+	_check(page._version.text.contains("0.6.60") and not page._throbber.visible and page._update.visible and not page._update.disabled,
+		"the answer: the build's line and «Обновить»")
+	_check(not Updates.unseen() and page.panel.get_global_rect() == stood, "what the newer build brings is on the page, the window as it stood: %s, %s" % [
+		stood, page.panel.get_global_rect()])
+	page.close()
+	_check(Dot.shown(b).is_empty(), "seen there, no dot leads to it")
+	Updates.latest = {}
+	Updates.seen = ""
+	Updates._asker = asker
+	mm._open_changes()
+	await _frames(3)
+	page.scroll.scroll_vertical = 40
+	await _frames(1)
+	var rows: Array = page.list.get_children()
+	var down: int = page.scroll.scroll_vertical
+	Updates.latest = newer
+	Updates._asker = null
+	await _frames(3)
+	_check(down > 0 and page.scroll.scroll_vertical == down and page.list.get_children() == rows and page._update.visible and not page._throbber.visible,
+		"the answer to one who reads on further down: «Обновить», the lines as they were (%d)" % down)
+	page.close()
+	_check(Dot.shown(b) == ["unread"], "and the red dot once the page is closed")
+	asker.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Updates.path))
+	page.sections.changes = "week"
+	Updates.path = kept[0]
+	Updates.latest = kept[1]
+	Updates.seen = kept[2]
+	Protocol._build_info = kept[3]
+	mm.fill_page("top")
 
 
 ## The demo world is the developer mode's alone (the user's ask, 2026-12-23): there it is last on «Загрузить игру» and a
@@ -7393,6 +7474,60 @@ func _work_lock(main: Node) -> void:
 	await _frames(3)
 
 
+## The other works that go on by themselves («Автоматическая работа»), in the game: a quarry begun by the lock's key takes the
+## earth round the cell before the shovel, its edge marked on the ground till the lock opens, and a worn tool is sharpened
+## with the bag's whetstone once that is switched on.
+func _work_by_itself(main: Node) -> void:
+	var c = main.controls
+	var lock = c.work_lock
+	var bag = main.host.player.inventory
+	var kept := _bags_emptied(main)
+	var feet: Vector3i = c.feet()
+	var facing: String = main.player.facing
+	var saved := {}
+	for z in range(feet.z - 7, feet.z + 8):
+		for x in range(feet.x - 6, feet.x + 9):
+			for y in range(feet.y - 2, feet.y + 5):
+				saved[Vector3i(x, y, z)] = [main.world.get_cell(x, y, z), main.world.is_natural(x, y, z)]
+				main.world.set_cell(x, y, z, Mat.STONE if y < feet.y - 1 else Mat.DIRT if y < feet.y else Mat.AIR)
+				main.world.set_natural(x, y, z, true)
+	bag.add("tools:steel_shovel", 1)
+	c.active = 0
+	c.put_in_hand("tools:steel_shovel", 0, false)
+	main.player.facing = "e"
+	await _frames(4)
+	lock.toggle()
+	_check(lock.on and lock.kind == lock.QUARRY and lock.site.has_area(), "earth before a shovel: the lock lays a quarry (%s)" % lock.kind)
+	await _until(func() -> bool: return lock.count >= 4 or not lock.on, 20000)
+	var dug: Array = saved.keys().filter(func(k: Vector3i) -> bool: return k.y == feet.y - 1 and main.world.get_cell(k.x, k.y, k.z) == Mat.AIR)
+	_check(lock.on and lock.count >= 4 and dug.size() >= 4 and dug.all(func(k: Vector3i) -> bool: return lock.site.has_point(Vector2i(k.x, k.z))),
+		"and digs inside it: %d cells" % dug.size())
+	_check(main.cursor._site_shown.size() == 4 * lock.site.size.x and main.cursor._site.visible, "its edge is marked on the ground: %d" % main.cursor._site_shown.size())
+	lock.open()
+	await _frames(3)
+	_check(not main.cursor._site.visible, "till the lock opens")
+	# The whetstone, off by default.
+	var axe := "tools:iron_axe"
+	bag.add("tools:whetstone", 1)
+	bag.add(axe, 1, int(Items.get_item(axe).durability * 0.9))
+	var worn := func() -> float: return bag.durability_left_of(axe)
+	await _until(func() -> bool: return worn.call() > 0.5, 1500)
+	_check(worn.call() < 0.2, "a worn tool is left as it is")
+	main.settings.set_value("auto_sharpen", true)
+	await _until(func() -> bool: return worn.call() > 0.5, 6000)
+	_check(worn.call() > 0.5, "with the switch on it is sharpened by itself: %.2f" % worn.call())
+	main.settings.set_value("auto_sharpen", false)
+	c.tap_walk.stop()
+	main.player.facing = facing
+	for k: Vector3i in saved:
+		main.world.set_cell(k.x, k.y, k.z, saved[k][0])
+		main.world.set_natural(k.x, k.y, k.z, saved[k][1])
+	for b in kept:
+		b.from_dict(kept[b])
+	c.hands[0] = ""
+	await _frames(3)
+
+
 ## «Идти сюда» on the map (MarkerWalk, backlog 2к item 8): the body walks to a column more than a leg off (two legs),
 ## the HUD's panel shown meanwhile, a thought over the head as the way of each is looked for; the stick stops it; deep water
 ## across the way stops it before the water.
@@ -7540,6 +7675,7 @@ func _run() -> void:
 	await _cancel_twice()
 	await _start_alone()
 	await _who_goes_on()
+	await _held_world()
 	await _run_start()
 	_run_craft()
 	await _run_stats_paused()
@@ -7864,6 +8000,216 @@ func _who_goes_on() -> void:
 	WorldStore.new(ROOT).erase()
 	# The rest of the run starts with no key, as a new device.
 	_forget_player()
+
+
+## A world is played by one at a time on a computer (WorldHold): asked for while somebody else plays it, the menu says so,
+## and it is neither made anew nor deleted; played since the scene read it, it is read anew before it is loaded. The game
+## holds it while it plays it, and lets it go with the scene.
+func _held_world() -> void:
+	WorldStore.new(ROOT).erase()
+	var main := await _main_after(await _asked_scene())
+	var dir := WorldStore.world_dir(main.world_seed, main.world_options)
+	var mark := dir + "/" + RunMark.FILE
+	await _until(func() -> bool: return main.save.hold != null)
+	_check(main.world_started and WorldHold.taken(dir) and not main.save.taken(dir)
+		and WorldStore.read_json_at(mark).get("who") == WorldHold.GAME, "the game holds the world it plays, against others alone")
+	await _leave(main)
+	_check(not FileAccess.file_exists(mark) and not WorldHold.taken(dir), "left, the world is let go")
+
+	WorldStore.new(ROOT).erase()
+	var other := WorldHold.new(dir, WorldHold.SERVER, "")
+	root.add_child(other)
+	main = await _main_after(await _asked_scene())
+	var menu = main.menu
+	await _until(func() -> bool: return not menu.loading)
+	_check(not main.world_started and main.world == null and main.save.hold == null and menu.is_open and menu.page_now == "single"
+		and Lang.t("[world_played_already]") in _texts_of(menu._column), "a world somebody else plays is not loaded, and the menu says why")
+	# As a server saves it meanwhile.
+	WorldStore.new(dir).write_json(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": main.world_seed, "settings": main.world_options,
+		"mods": main.world_mods, "sky": {"day": 12}})
+	_check(not main.save.replace_world(main.world_seed, main.world_options), "it is not made anew")
+	var list := WorldList.new(main)
+	main.hud.add_child(list)
+	await _frames(1)
+	list._delete(dir)
+	_check(list._told.visible and list.worlds.any(func(w: Dictionary) -> bool: return w.dir == dir) and FileAccess.file_exists(mark),
+		"nor deleted, which its window says")
+	root.remove_child(other)
+	other.free()
+	list._delete("%s/none" % ROOT)
+	_check(not list._told.visible, "until the next one is")
+	list.free()
+	menu.buttons.play.pressed.emit()
+	var next := await _main_after(main)
+	await _until(func() -> bool: return next.save.hold != null)
+	_check(next.world_started and next.save.has_save and int(next.save.meta.get("sky", {}).get("day", 0)) == 12,
+		"let go, it is read anew with what was saved in it, and goes on loading")
+	await _leave(next)
+	WorldStore.new(ROOT).erase()
+
+
+## The menu's own scene with its world asked for.
+func _asked_scene() -> Node:
+	var start := await _start_scene()
+	start.menu.fill_page("single")
+	start.menu.buttons.play.pressed.emit()
+	return start
+
+
+## «Загрузить игру» → «Передать мир…» and «Из файла…» (HandWorld, TakeWorld) with the world in play behind the menu: it is
+## written before it is packed and no more once it is given, and the game starts again with the list open, where the world is
+## told as given away; from its file it comes back with all the player had. One played since asks first, one with two
+## characters of theirs asks who goes along. The windows have room on every screen. `main` is gone after it.
+func _world_given(main: Node) -> void:
+	SavesFile.everywhere = true
+	current_scene = main
+	root.size = Vector2i(1280, 720)
+	var file := ROOT.get_base_dir().path_join("given.zip")
+	var dir: String = main.save.world_dir()
+	# A block over the player's head: the chunk it is in goes along as the save wrote it.
+	var over := Vector3i((main.player.position / WorldData.CELL).floor()) + Vector3i(2, 6, 0)
+	main.world.set_cell(over.x, over.y, over.z, Mat.STONE)
+	main.save.flush()
+	var land := DirAccess.get_files_at(dir + "/chunks")
+	main._build_menu()
+	main.menu.open_worlds()
+	await _frames(3)
+	var list = main.menu.setup_screen
+	_check(list.worlds[list.picked].dir == dir and not list._hand.disabled, "the world in play is the one picked")
+	main.host.player.inventory.add("resources:branch", 3)
+	var branches: int = main.host.player.inventory.count("resources:branch")
+	var number: int = main.host.player.id
+	list._hand.pressed.emit()
+	await _frames(3)
+	var window := _over_worlds(main)
+	_check(window is HandWorld and not list.visible and window.world.dir == dir, "«Передать мир» opens over the list")
+	await _sweep("a world to give")
+	await _has_room(main, window, "a world to give")
+	window._save.pressed.emit()
+	await _packed(window)
+	_check(main.save.active and window._error.text == "" and FileAccess.file_exists(SavesFile.PACKED), "packed, the world is saved on till it is given: %s" % window._error.text)
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	var handed := func() -> bool: return WorldStore.list_worlds().any(func(w: Dictionary) -> bool: return w.dir == dir and w.handed)
+	_check(SavesFile.kind_of(file) == SavesFile.ONE_WORLD and handed.call() and window.given and not main.save.active, "the file is where the player said, the world is another's now")
+	main.save._clock = main.save.INTERVAL
+	await _frames(20)
+	main.save.flush()
+	_check(handed.call(), "nothing is written over it any more")
+	await _sweep("a world given")
+	await _has_room(main, window, "a world given")
+	window._buttons.get_child(0).pressed.emit()
+	main = await _main_after(main)
+	list = main.menu.setup_screen
+	_check(list is WorldList and main.world == null and list._picks[list.picked].text.contains(Lang.t("[world_given_away]")),
+		"left, the game starts again with the list, the world told as given away")
+
+	# Back from its file.
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	await _frames(3)
+	window = _over_worlds(main)
+	_check(window is TakeWorld and not list.visible and not window.file.asks() and window.file.world.people.any(func(p: Dictionary) -> bool: return p.mine),
+		"«Из файла…» shows the world of the file")
+	await _sweep("a world from a file")
+	await _has_room(main, window, "a world from a file")
+	window._take.pressed.emit()
+	main = await _main_after(main)
+	list = main.menu.setup_screen
+	_check(list is WorldList and not handed.call() and main.save.has_save and main.save.own_id == number and _branches_of(main.save.player_record) == branches,
+		"taken, it is the one this scene begins with, the player's as it was: %s, %d of %d" % [main.save.own_id, _branches_of(main.save.player_record), branches])
+	var key := WorldData.chunk_key(over.x, over.z)
+	_check(not land.is_empty() and DirAccess.get_files_at(dir + "/chunks") == land and main.save.store.read_chunk(key).cells.has(Mat.STONE)
+		and main.save.store.has_chunk(key), "every chunk of it came: %d" % land.size())
+	var before := FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD)
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	await _frames(3)
+	window = _over_worlds(main)
+	_check(window.file.asks() and not window.file.other() and window._halves.size() == 2, "one that was not given away stands beside the file's")
+	await _sweep("two worlds")
+	await _has_room(main, window, "two worlds")
+	window._take.pressed.emit()
+	_check(not window._busy and window._take.text == "[replace_it_for_sure]", "and gives its place on a second tap alone")
+	window.back()
+	await _frames(2)
+	_check(list.visible and FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD) == before and not FileAccess.file_exists(SavesFile.COPY),
+		"left, everything is as it was")
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([ProjectSettings.globalize_path(dir + "/" + WorldStore.WORLD)]), 0)
+	_check(list.visible and list._told.text == "[this_is_not_a_zip]", "what is no world's file is told so: %s" % list._told.text)
+	await _played_elsewhere(main, dir, file)
+
+	# Another world, with two characters of theirs in it.
+	var two := WorldStore.world_dir(77, main.world_options)
+	_two_of_one(two, {"format": WorldStore.FORMAT, "seed": 77, "settings": main.world_options, "mods": main.world_mods, "sky": {"day": 3}, "next_player": 3})
+	list._fill()
+	list._pick(list.worlds.find_custom(func(w: Dictionary) -> bool: return w.dir == two))
+	list._hand.pressed.emit()
+	await _frames(2)
+	window = _over_worlds(main)
+	_check(window is ContinueAs and not list.visible, "one with two characters asks who goes along")
+	window.pick("server")
+	window._go()
+	await _frames(2)
+	window = _over_worlds(main)
+	_check(window is HandWorld and window.world.dir == two and _branches_of(WorldStore.read_json_at(two + "/" + OwnPlayer.FILE)) == 5, "and goes on with that one")
+	window._save.pressed.emit()
+	await _packed(window)
+	SystemFileDialog._closed(false, PackedStringArray(), 0)
+	_check(not window.given and not window.stopped and not FileAccess.file_exists(SavesFile.PACKED), "a dialog left gives nothing")
+	window.back()
+	await _frames(2)
+	_check(list.visible and current_scene == main and not main.restarting and not WorldStore.list_worlds().any(func(w: Dictionary) -> bool: return w.handed), "the list is back")
+	await _leave(main)
+	DirAccess.remove_absolute(file)
+	SavesFile.everywhere = false
+
+
+## The world of folder `dir` while another window of the game or a server on this computer plays it (WorldHold): it is not given
+## away nor does that of `file` take its place, whether they came before a window for it was opened or after.
+func _played_elsewhere(main: Node, dir: String, file: String) -> void:
+	var list = main.menu.setup_screen
+	var other: WorldHold
+	for way: Callable in [func() -> void: list._hand.pressed.emit(), func() -> void:
+			list.from_file()
+			SystemFileDialog._closed(true, PackedStringArray([file]), 0)]:
+		way.call()
+		await _frames(3)
+		var window := _over_worlds(main)
+		other = WorldHold.new(dir, WorldHold.SERVER, "")
+		root.add_child(other)
+		var does: Button = window._save if window is HandWorld else window._take
+		for i in 2:
+			does.pressed.emit()
+		_check(window._error.visible and window._error.text == "[world_played_already]" and not does.disabled and not FileAccess.file_exists(SavesFile.PACKED),
+			"played by somebody else by then, it stays: %s" % window._error.text)
+		window.back()
+		await _frames(2)
+		way.call()
+		await _frames(3)
+		_check(list.visible and _over_worlds(main) == list and list._told.text == "[world_played_already]" and not FileAccess.file_exists(SavesFile.COPY),
+			"and no window is opened for it again: %s" % list._told.text)
+		root.remove_child(other)
+		other.free()
+
+
+## What stands over «Загрузить игру» of `main`'s menu.
+func _over_worlds(main: Node) -> Control:
+	return main.menu.setup_screen.get_parent().get_child(-1)
+
+
+## Whether `window` stands whole on every screen, as large as it is drawn at the usual size.
+func _has_room(main: Node, window: Control, what: String) -> void:
+	await _on_screens(main, func(at: String) -> void:
+		_check(_whole(window.panel) and (window.drawn == 1.0 or at.begins_with("4")), "%s stands whole, size %s: %s" % [what, at, window.drawn]))
+
+
+## Waits till «Передать мир» has packed its world.
+func _packed(window: HandWorld) -> void:
+	for i in 2000:
+		if window._job == null:
+			return
+		await process_frame
 
 
 ## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two
@@ -8810,6 +9156,7 @@ func _run_clear_data() -> void:
 	await _tap_over_head(main)
 	await _marker_walk(main)
 	await _work_lock(main)
+	await _work_by_itself(main)
 	await _bag_under_windows(main)
 	await _walk_windows(main)
 	await _sign_window(main)
@@ -8878,8 +9225,7 @@ func _run_clear_data() -> void:
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)
-	main.queue_free()
-	await process_frame
+	await _world_given(main)
 	WorldStore.new(ROOT).erase()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
 	_finish()

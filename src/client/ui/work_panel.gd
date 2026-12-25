@@ -8,7 +8,8 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
-const WORKS := {"trees": "[work_trees]", "ore": "[work_ore]", "berries": "[work_berries]", "hold": "[work_hold]"}
+const WORKS := {"trees": "[work_trees]", "ore": "[work_ore]", "berries": "[work_berries]", "quarry": "[work_quarry]",
+	"plants": "[work_plants]", "fish": "[work_fish]", "hold": "[work_hold]"}
 
 var game
 var _title: Label

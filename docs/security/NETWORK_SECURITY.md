@@ -51,7 +51,8 @@ the way.
   which would be put into words where the name is shown) and not taken by another player in the world (`WHY_TAKEN`).
 - The password never goes over the wire: its proof (`Seal.proof`) is compared in constant time (`_same`).
 - A ban by key and by name (`WHY_BANNED`); the whitelist — a name bound to the key it came with first
-  (`access.listed_keys`, `WHY_LIST`). A ban by an old key goes over to the device that shows it.
+  (`access.listed_keys`, `WHY_LIST`). A ban by an old key goes over to the device that shows it. Neither stops the player
+  whose computer the server runs on: the lists may have come with a world given to them.
 - The key of a player (`Account.key`) is `h:` + the SHA-256 of the public half of their code: no secret, so neither
   `access.json` nor the names of the players' files give anybody a way in. A key a server gave before protocol 16 is
   kept as `h:` + its SHA-256 (`Server.kept`; an older file is hashed on loading).
@@ -207,6 +208,19 @@ NET-8). `tp` goes no farther than `Cheats.MOST_FAR`; the real weather's answers 
 setting's hint names the services the server's address goes to (audit NET-20). A new player's record is written
 only after `NEWCOMER_KEPT` 120 s in the world, or once they are in a team or claimed land (`Server.keeps`, audit
 NET-17).
+
+## The door of a world (`src/shared/world/door.gd`, `src/server/host_door.gd`)
+
+On a computer whoever plays a world listens on a port of `127.0.0.1`, and the game does the host's work on its server apart
+through it ([apart.md](../systems/network/apart.md)). It cannot be reached from the network, a tunnel included (that leads
+to the game's port alone). A program of another account of the same computer can come to the port, so:
+
+- the first 32 bytes are the word of the world's mark, `running.json`, which only this account can read (0600); nothing
+  else is read before it, it is compared in constant time (`Door.Line.hear`), and whoever says another is put out;
+- at most 8 guests, 5 s to say the word, 1 MB a message; the bytes are read without objects, and every field's type is
+  looked at (`HostDoor.answer`);
+- the word goes on no command line and into no log; the server's password is told through the door, as it stands in
+  `server.cfg` beside the mark.
 
 ## What the client sees
 

@@ -33,6 +33,9 @@ var pausable := true
 ## The tick is stopped as by the pause, the game going on behind (the death screen of a
 ## lone player, DeathScreen); the world is still made. No effect on a server.
 var held := false
+## Nobody is on the server and its world waits for the players (ServerMain, Config.wait_empty): the tick is stopped, its
+## clock too.
+var waiting := false
 ## The players are in the world: the characters, the animals and the wind step. Before
 ## that (the world being made ready) only the clock goes.
 var playing := false
@@ -62,7 +65,7 @@ func _init(s: Session) -> void:
 
 
 func _process(delta: float) -> void:
-	var paused := pausable and (held or (is_inside_tree() and get_tree().paused))
+	var paused := waiting or (pausable and (held or (is_inside_tree() and get_tree().paused)))
 	took_us.clear()
 	if not paused:
 		# While everyone sleeps the night goes by fast.
