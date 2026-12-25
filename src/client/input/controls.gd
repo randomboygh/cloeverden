@@ -115,12 +115,12 @@ var held_on := false
 ## stroke of the build mode's blueprint has "plan" (the shape's kind, BuildMode.start_stroke)
 ## and draws when it ends.
 var stroke := {}
-## A placed thing pressed on (a chest, a station, a door, a sign: see tap), {"prop", "button"}
-## while the button or finger is held, else {}. It acts as the press lifts over it, as a
-## button does (_lift_on_prop): opened at the press, the bag had the rest of the touch, its
-## list kept the finger (no glide to the chest, DragScroll.glide_to) and the slot under it
+## A thing pressed on (a chest, a station, a door, a sign, what lies on the ground, a boat: see tap),
+## {"target" (Gathering.target_at), "button"} while the button or finger is held, else {}. It acts as the
+## press lifts over it, as a button does (_lift_on_thing): opened at the press, the bag had the rest of the
+## touch, its list kept the finger (no glide to the chest, DragScroll.glide_to) and the slot under it
 ## picked on the lift (the user's report of 2026-11-27).
-var prop_press := {}
+var thing_press := {}
 ## The next tap on the world calls the team there instead of acting (the gesture «Указать» in a
 ## team, Hud._wheel_gesture; call_at).
 var pointing := false
@@ -220,12 +220,12 @@ func input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and not event.pressed and not stroke.is_empty() \
 			and event.button_index == stroke.button:
 		stroke.held = false
-	# A placed thing acts as the press on it lifts; a new press forgets one whose lift was lost.
-	if event is InputEventMouseButton and not prop_press.is_empty():
+	# A thing acts as the press on it lifts; a new press forgets one whose lift was lost.
+	if event is InputEventMouseButton and not thing_press.is_empty():
 		if event.pressed:
-			prop_press = {}
-		elif event.button_index == prop_press.button:
-			_lift_on_prop(event.position)
+			thing_press = {}
+		elif event.button_index == thing_press.button:
+			_lift_on_thing(event.position)
 
 
 ## The interface gave `_control` the keys (Viewport.gui_focus_changed).
@@ -380,10 +380,10 @@ func call_at(pos: Vector2) -> bool:
 
 
 ## A tap or a click at `pos` with hand `hand` (pressed with mouse `button`, which may
-## stay held): another player there opens their card (PersonCard), a tame animal its own (AnimalCard, tame_at), else something to take or open there first (a thing on the ground or set
-## on it with any hand, a bush with a tool that fells or digs it out; a thing set on it acts as the press lifts, prop_press), else what the hand's item is
-## for (see Tools.use_of): a tool or bare hands work the cell (or the bush) as the action
-## button works in front, in its order (WorldActions.dig_at).
+## stay held): another player there opens their card (PersonCard), a tame animal its own (AnimalCard, tame_at), else
+## something to take or open there first (a thing on the ground or set on it with any hand, as the press lifts, thing_press;
+## a bush with a tool that fells or digs it out), else what the hand's item is for (see Tools.use_of): a tool or bare hands
+## work the cell (or the bush) as the action button works in front, in its order (WorldActions.dig_at).
 func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	if pointing:
 		# After the gesture «Указать» in a team the tap calls the team there, the hands do nothing.
@@ -432,11 +432,6 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	if tended != null:
 		tend(tended, "hand")
 		return
-	if game.land.has_own() and _on_post_square(pos, pick(pos)):
-		# One's own post or anything in its first square starts painting.
-		game.land.toggle_painting(true)
-		return
-	var use := use_of()
 	var beast: Variant = animal_at(pos)
 	if beast != null:
 		# A bow, a sling or a spear at an animal under the finger is drawn at it, locked on, and shoots it as the
@@ -445,6 +440,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_start_stroke(button, pos, true)
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
+	if marks_land(pos, target):
+		game.land.toggle_painting(true)
+		return
+	var use := use_of()
 	var trains: Variant = training_aim(target)
 	if trains != null:
 		# A bow, a sling or a spear at a straw target is drawn at its middle; a weapon or the bare hand at a straw
@@ -469,10 +468,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		_start_stroke(button, pos, true, target.bush)
 		return
 	if not target.is_empty() and (use in ["tool", "hand"] or not target.has("bush")):
-		if target.has("prop") and Input.is_mouse_button_pressed(button):
-			# A placed thing acts as the press lifts over it (prop_press); a tap that came as
-			# the press lifted (the first-person view's, LookSwipe) acts at once.
-			prop_press = {"prop": target.prop, "button": button}
+		if not target.has("bush") and Input.is_mouse_button_pressed(button):
+			# A thing acts as the press lifts over it (thing_press); a tap that came as the press
+			# lifted (the first-person view's, LookSwipe) acts at once.
+			thing_press = {"target": target, "button": button}
 			return
 		_gather(target)
 		return
@@ -635,15 +634,15 @@ func _gather(target: Dictionary) -> void:
 		game.sound.play_later(0.0 if target.has("drop") else cooldown * STRIKE, _gather_sound(target), target.at)
 
 
-## The press on a placed thing (prop_press) lifted at `pos`: the thing acts if the lift is
-## over it still, not over the interface, and nothing has changed the hands' mode meanwhile.
-func _lift_on_prop(pos: Vector2) -> void:
-	var e: Dictionary = prop_press.prop
-	prop_press = {}
+## The press on a thing (thing_press) lifted at `pos`: the thing acts if the lift is over it
+## still, not over the interface, and nothing has changed the hands' mode meanwhile.
+func _lift_on_thing(pos: Vector2) -> void:
+	var pressed: Dictionary = thing_press.target
+	thing_press = {}
 	if game.world == null or game.character.is_dead() or mode().on or game.hud.covers(pos):
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
-	if is_same(target.get("prop"), e):
+	if game.gathering.same(pressed, target):
 		_gather(target)
 
 
@@ -1332,6 +1331,13 @@ func _start_paint(button: int, pos: Vector2) -> void:
 	stroke = {"button": button, "dig": false, "pos": pos, "held": true, "pending": false, "paint": not game.land.own(claim),
 		"square": sq}
 	game.land.paint(sq, stroke.paint)
+
+
+## Whether a tap at `pos`, on `target` (Gathering.target_at), starts marking the land: on one's own post or in its
+## first square, on the ground or on what only stands there (a wall, a lamp). A chest, a door, a thing lying there
+## answers its own tap.
+func marks_land(pos: Vector2, target: Dictionary) -> bool:
+	return game.land.has_own() and not game.gathering.answers(target) and _on_post_square(pos, pick(pos))
 
 
 ## Whether a tap at `pos` (`hit` the cell picked there) falls in the first square of a
@@ -2058,6 +2064,10 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 		return
 	if stroke.has("plan"):
 		mode().show_stroke(stroke)
+		return
+	if stroke.has("paint"):
+		# The land marked is seen by its own lines (LandView).
+		game.cursor.show_cells([], true)
 		return
 	var hit := pick_work(screen_pos) if dig and not mode().on else pick(screen_pos)
 	if hit.is_empty():
