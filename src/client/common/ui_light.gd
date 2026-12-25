@@ -1,7 +1,7 @@
 extends RefCounted
 ## Where the sun or the moon stands as the screen sees it, for whatever on the interface
-## catches its light: the glint on the wooden panels and buttons (PatchBox) now, the glass
-## HUD later. The sky (sky.gd) aims it each time it aims its light (`aim`); a reader takes
+## catches its light: the glint on the wooden panels and buttons (PatchBox). The sky (sky.gd)
+## aims it each time it aims its light (`aim`); a reader takes
 ## `side`, `color`, `strength`, which change only in whole steps (STEPS, the
 ## kinds of light, LEVELS), so the interface is drawn anew a few times a game hour and at a
 ## turn of the camera, never every frame. `version` grows at each change: whoever draws

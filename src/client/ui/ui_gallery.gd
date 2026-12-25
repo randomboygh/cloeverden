@@ -76,7 +76,7 @@ const VIBRATIONS := {
 	"land": "[vib_land]", "click": "[vib_click]", "broke": "[vib_broke]", "fire": "[vib_fire]",
 	"splash": "[vib_splash]", "shot": "[vib_shot]", "call": "[vib_call]", "wake": "[vib_wake]",
 	"season": "[vib_season]", "strike": "[vib_strike]", "catch": "[vib_catch]", "lay": "[vib_lay]",
-	"block": "[vib_block]", "notch": "[vib_notch]", "drawn": "[vib_drawn]",
+	"block": "[vib_block]", "notch": "[vib_notch]", "drawn": "[vib_drawn]", "lock": "[vib_lock]", "unlock": "[vib_unlock]",
 	"card_lands": "[vib_card_lands]", "card_turn": "[vib_card_turns]", "card_rest": "[vib_card_rests]",
 	"card_glitter": "[vib_card_glitters]", "card_made_1": "[vib_card_sketch]", "card_made_2": "[vib_card_copper]",
 	"card_made_3": "[vib_card_silver]", "card_made_4": "[vib_card_gold]", "card_made_5": "[vib_card_gem]",
