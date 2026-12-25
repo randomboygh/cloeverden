@@ -28,6 +28,11 @@ const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resource
 	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
 	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
 	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
+## Storages of every type round the player (StoreTypes), with something ready in some.
+const HOMESTEAD := [["tools:chest", [-4, -3], {"near": 2, "store": [["resources:log", 60]]}], ["tools:cupboard", [-1, -3], {"near": 2, "store": [["materials:cord", 14]]}],
+	["tools:kiln", [3, -3], {"near": 2, "store": [["materials:brick", 20]]}], ["tools:drying_rack", [6, -2], {"near": 2, "store": [["animals:jerky", 6]]}],
+	["plants:fermenting_barrel", [-4, 2], {"near": 2, "store": [["plants:cider", 4]]}], ["tools:trap", [5, 3], {"near": 2, "store": [["plants:carrot", 2]]}],
+	["animals:nest", [2, 4], {"near": 2, "store": [["animals:egg", 1]]}], ["animals:feeder", [-2, 5], {"near": 2, "store": [["plants:grain", 14]]}]]
 ## Roasts and a stew for the campfire's pictures (`laid`): the raw thing, how many, its recipe ("" for the fire's own pick), the
 ## share of its time gone, and what lies in the bag for it.
 const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 5]]],
@@ -2591,6 +2596,12 @@ const SHOTS := {
 		"put": CHESTS_FULL, "pins": true},
 	"chest-pins-bag": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
 		"put": CHESTS_FULL, "bag": true, "pins": true, "settings": {"low_windows": 1}},
+	# The storages of a homestead by type (StoreHeads): a heading over each type, one led to by its way, all folded.
+	"bag-types": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true},
+	"bag-types-make": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true,
+		"store_types": {"to": "make"}},
+	"bag-types-folded": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true,
+		"store_types": {"fold": ["keep", "make", "catch", "yard"]}},
 	# A big chest (40 slots) set down by the spawn's chest: both under the bag.
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,

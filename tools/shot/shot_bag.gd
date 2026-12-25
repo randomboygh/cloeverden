@@ -588,6 +588,16 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("bag_search"):
 		# The bag's slots pulled down: «Поиск» over them, with these words.
 		await _search(main.hud.bag._search, shot.bag_search)
+	if shot.has("store_types"):
+		# The storages near by type (StoreHeads): `fold` names the types folded, `to` the one whose way is tapped.
+		for type: String in shot.store_types.get("fold", []):
+			main.settings.set_folded(type, true)
+		main.hud.bag.refresh()
+		if shot.store_types.has("to"):
+			main.hud.bag.heads._ways[shot.store_types.to].pressed.emit()
+			var from := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - from < main.hud.bag.GLIDE_WAIT:
+				await process_frame
 	if shot.get("craft", false):
 		_craft(shot.get("forge", false), shot.get("weave", false), shot.get("smith", false), shot.get("dry", false), shot.get("barrel", false))
 		if shot.has("queue_more"):
