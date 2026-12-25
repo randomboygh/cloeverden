@@ -709,6 +709,12 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 						a.state = "wander"
 						a.idle = 0.0
 						a.target = main.player.position + Vector3(float(act[4]), 0.0, float(act[5])) * CELL
+		"cry":
+			# [kind, n, seconds]: the n-th beast of that kind cries out (a wolf raises its muzzle and howls, Creatures.cry).
+			if first:
+				var same: Array = main.wildlife.animals.filter(func(a) -> bool: return a.kind == str(act[3]) and not a.gone)
+				if int(act[4]) < same.size():
+					main.creatures.cry(same[int(act[4])], float(act[5]))
 		"provoke":
 			if first:
 				var life = main.session.wildlife
@@ -865,6 +871,9 @@ func _aim_pan(shot: Dictionary, i: int) -> void:
 		var d: Array = shot.drift
 		var t: float = float(shot.get("walk_clock", 0.0)) + i * root.get_process_delta_time()
 		cells = _walk_way * lerpf(float(d[0]), float(d[1]), clampf(t / float(d[2]), 0.0, 1.0))
+	if shot.has("aside"):
+		# `aside` [x, z]: the camera that many cells off the player all along, over `track` (what stands on a high bank in view).
+		cells += Vector2(shot.aside[0], shot.aside[1])
 	if shot.has("pan"):
 		var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
 		cells += pan * (_along(shot, i) - 0.5)

@@ -425,14 +425,6 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 					if main.world.get_cell(x, y, z) == Mat.GRASS:
 						main.world.set_cell(x, y - 6, z, ore)
 						main.actions.cell_changed.emit(Vector3i(x, y - 6, z))
-	if shot.has("bushes"):
-		# Bushes grown on the ground found: [species, cells east, cells south] of the player.
-		var at := Vector3i((main.player.position / CELL).floor())
-		for b: Array in shot.bushes:
-			var x: int = at.x + int(b[1])
-			var z: int = at.z + int(b[2])
-			Growth.place_bush(main.world, x, main.world.surface_y(x, z), z, Bushes.index(b[0]))
-			main.chunks.on_cell_changed(Vector3i(x, main.world.surface_y(x, z), z))
 	if shot.has("blocks"):
 		# Stone columns on the ground: [cells east, cells south, cells high] of the player (taken away after).
 		var at := Vector3i((main.player.position / CELL).floor())
@@ -499,6 +491,20 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			for dz in range(-8, 9, 8):
 				for dx in range(-8, 9, 8):
 					main.chunks.on_cell_changed(Vector3i(x + dx, h, z + dz))
+	if shot.has("bushes"):
+		# Bushes grown on the ground found: [species, cells east, cells south] of the player.
+		var at := Vector3i((main.player.position / CELL).floor())
+		for b: Array in shot.bushes:
+			var x: int = at.x + int(b[1])
+			var z: int = at.z + int(b[2])
+			Growth.place_bush(main.world, x, main.world.surface_y(x, z), z, Bushes.index(b[0]))
+			# (A cell over its foot: a change at the foot itself takes the bush away.)
+			main.chunks.on_cell_changed(Vector3i(x, main.world.surface_y(x, z) + 5, z))
+	if shot.has("cups"):
+		# Cups full of sap hung on the trunks of the trees that give it (the hevea) nearest those cells off the player,
+		# to the south of the trunk, a cell over its foot: [[x, z], ...].
+		for c: Array in shot.cups:
+			_hang_cup(Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) + Vector2i(int(c[0]), int(c[1])))
 	if shot.has("felled"):
 		# Stumps of felled trees (`felled` [[x, z], ...]) cells off the player, of `stump_of` (an oak), the plants round them grown
 		# again (honey fungus comes up by thick stumps in autumn).
@@ -525,6 +531,29 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				main.chunks.remesh_chunk(k + Vector2i(dx, dz))
 	if shot.has("trodden"):
 		_tread_path(shot.trodden)
+
+
+## A cup full of sap on the south side of the trunk nearest cell `aim` that gives sap (Placed.sap_beside).
+func _hang_cup(aim: Vector2i) -> void:
+	var placed = main.session.placed
+	var best := Vector3i(0, -1, 0)
+	var best_d := 1 << 30
+	for col: Vector2i in main.world.trees:
+		var d := (col - aim).length_squared()
+		var logs: int = main.world.log_col(col.x, col.y)
+		if d >= best_d or d > 36 or logs == 0:
+			continue
+		var foot := WorldData.level_of(logs & -logs)
+		for up in range(1, 4):
+			for out in range(1, 4):
+				var c := Vector3i(col.x, foot + up, col.y + out)
+				if d < best_d and main.world.get_cell(c.x, c.y, c.z) == Mat.AIR and placed.sap_beside(c, 0) != "":
+					best_d = d
+					best = c
+	if best.y >= 0:
+		placed.put("tools:latex_cup", best, {"turn": 0, "sap": 2.0})
+	else:
+		Journal.warn("shot", "no trunk with sap for a cup near " + str(aim))
 
 
 ## The camera, the view, the walls and what the player faces.
