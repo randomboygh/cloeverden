@@ -43,6 +43,7 @@ func run() -> void:
 	_pair(common, "ATLAS_COLUMNS", PixelTextures.TILES, "the terrain atlas's columns")
 	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
 	_marks(common, land)
+	_borders(land)
 	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
 	_pair(ground, "PRINT_MAP", Tracks.MAP, "the prints' map size")
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
@@ -151,6 +152,26 @@ func _found_glow(land: String) -> void:
 	var theirs := land.replace("!IN_SHADOW_PASS && ", "")
 	var apart := lines.filter(func(line: String) -> bool: return not theirs.contains(line.strip_edges()))
 	_check(lines.size() > 12 and apart.is_empty(), "and is shown where its contour is: %s" % [apart])
+
+
+## The looks of the borders between two grounds: by name in the data, by their place in the shader's table; every natural
+## ground has one of its own, so that no two of them meet along the cells.
+func _borders(land: String) -> void:
+	_pair(land, "BORDER_SHIFT", Mat.BORDER_SHIFT, "the bits of a ground's look of borders")
+	_pair(land, "BORDER_HIGH", Mat.BORDER_HIGH, "the fourth bit of its look of borders")
+	_pair(land, "BORDER_WAVES", Mat.BORDERS.find("waves"), "the borders of a path")
+	_pair(land, "BORDER_LAID", Mat.BORDERS.find("laid"), "the borders of what is laid by hand")
+	_check(land.contains("const vec4 BORDERS[%d] = " % Mat.BORDERS.size()), "the shader's table has every look of borders")
+	_check(_number(land, "BORDER_STEP") > _number(land, "NO_MATERIAL"), "a step of priority is over every material's number")
+	for look in Mat.BORDERS.size():
+		var bits := Mat._border_bits(look)
+		_check((bits >> Mat.BORDER_SHIFT & 7 | bits >> Mat.BORDER_HIGH & 8) == look and bits & ~(7 << Mat.BORDER_SHIFT | 1 << 18) == 0,
+			"the look %s is read as it was put" % Mat.BORDERS[look])
+	var straight := []
+	for r: Dictionary in Mat.RECORDS:
+		if r.marks != "none" and r.role != "ore" and Mat.border_of(r) == Mat.BORDERS.find("laid"):
+			straight.append(r.id)
+	_check(straight.is_empty(), "every natural ground's borders have a look of their own: %s" % [straight])
 
 
 ## The text of the function of `code` whose head begins with `head`, up to its first empty line.

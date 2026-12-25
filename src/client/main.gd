@@ -53,6 +53,8 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/server.tscn")
 		return
 	_begin_logs()
+	if not skip_setup:
+		ServerLink.ApartServer.watch(get_tree().root)
 	if moved > 0:
 		Journal.info("save", "moved %d files and folders of the saves from the game's former folder" % moved)
 	while build_step():
@@ -125,6 +127,7 @@ func _make_input_and_settings() -> void:
 	land = Land.new(self)
 	team.changed.connect(land._changed)
 	link.start_hosting()
+	get_tree().auto_accept_quit = ServerLink.hosted == null or ServerLink.apart() == null
 	link.read_join()
 	controls = Controls.new(self)
 	if link.join_url != "" and Bot.asked():
@@ -250,11 +253,11 @@ func _exit_tree() -> void:
 	if host != null and host.runner != null:
 		host.stop()
 	if link.socket != null:
-		var saves = link.own_saves()
-		if saves != null:
-			saves.take_own_parts()
+		link.give_own_parts()
 		link.socket.leave()
 		link.socket.poll()
+	if save != null:
+		save.let_go()
 
 
 func _process(delta: float) -> void:
@@ -494,6 +497,12 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if behind != null:
 		return
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not get_tree().auto_accept_quit:
+		# A server made in the game runs: whether it goes on is asked first.
+		if menu != null:
+			menu.ask_to_quit()
+			return
+		get_tree().quit()
 	if away != null:
 		away.notify(what)
 	if save != null and what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT,

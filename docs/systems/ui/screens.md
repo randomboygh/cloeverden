@@ -48,8 +48,10 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   throbber there while one is still asked for, `Updates.busy`, shot `ui-main-menu-asks`),
   after a crash «Send a report» ([../logs.md](../logs.md)), «Settings», «Exit» → «Single player» (Play/Continue, New game, Load a game, Back) and «Multiplayer» (Join,
   Create a server — PC only, on a phone a touch explains, «Character code»; on a server first «Back to the server»,
-  «Disconnect»; while one's own server runs, «Single player», «Join» and «Disconnect» are closed: other
-  bundles would load under the server), «Editors» (every editor of the game, below); the buttons that open a page have
+  «Disconnect»; while the server made in the game runs, «Single player», «Join» and «Disconnect» are closed: other
+  bundles would load under the server; one apart from the game closes nothing, is named under «Multiplayer» with its players,
+  puts «Join your own server» first there, and «Continue» says «on the server» when the chosen world is on it,
+  [../network/apart.md](../network/apart.md)), «Editors» (every editor of the game, below); the buttons that open a page have
   the kit's arrow, `Kit.leads`; the pale word at a button's right end, what it waits for or where it works, goes under the
   name where the two have no room on a line; `main.restart()` reloads the scene; the world of a server one has
   joined loads at once), `join_screen.gd` («Join», two tabs `TabRow.tabs`: «Character» — the row of the server in the address field (a tap
@@ -77,8 +79,8 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   more), «Defaults» (two touches); the values from `user://server.cfg`
   (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
-  lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel) and «Start the server» (on this tab only) →
-  `ServerLink.host_server`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
+  lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel), «Apart from the game» (a computer's only) and «Start the server» (on this tab only) →
+  `ServerLink.host_server`, or `host_apart`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
   «Server», «Settings», «Access» and «Fights»; «Server»: «Copy the address», «From the internet:» (the tunnel's address, «still
   starting…» or why not) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
@@ -91,7 +93,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   the newest first: the weapon's picture between the two names, the time, which in a row in the accent colour, with what, on
   whose land and where (X, Y); «Show more» adds rows; from the server's journal
   ([respawn-pvp.md](../territory/respawn-pvp.md)), looked at again with the rest of the window; under all
-  «Play», «Stop the server» (two touches), «Back»; the same window is the «Server» item in the pause menu;
+  «Play», «Stop the server» (two touches), «Back»; the same window is the «Server» item in the pause menu, and that of a server
+  apart from the game, whose first line says so and for how long it runs, and whether the world waits; one of another version of the
+  game has «Start it again» for «Play»;
   taller than the screen — it scrolls, the bar does not cover the rows, `UiStyle.bar_room`; the rows inset as the settings', `UiStyle.inset_room`), `world_setup.gd`
   («New game», two tabs: «Character» — `character_page.gd`, as large as «World», the figure where the map is: the map in the figure's frame
   (`UiStyle.stage`, as large as `FigureStage`; its pixels 2 screen pixels where the frame is 200 wide, else 1), both tabs as tall as the taller, on a short screen (a phone on its side) the rows of either

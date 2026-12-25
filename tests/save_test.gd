@@ -71,6 +71,9 @@ const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
 const ServerLink := preload("res://src/client/net/server_link.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
+const RunMark := preload("res://src/shared/world/run_mark.gd")
+const WorldList := preload("res://src/client/ui/world_list.gd")
 const CodeWindow := preload("res://src/client/ui/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
@@ -7441,6 +7444,7 @@ func _run() -> void:
 	await _cancel_twice()
 	await _start_alone()
 	await _who_goes_on()
+	await _held_world()
 	await _run_start()
 	_run_craft()
 	await _run_stats_paused()
@@ -7765,6 +7769,60 @@ func _who_goes_on() -> void:
 	WorldStore.new(ROOT).erase()
 	# The rest of the run starts with no key, as a new device.
 	_forget_player()
+
+
+## A world is played by one at a time on a computer (WorldHold): asked for while somebody else plays it, the menu says so,
+## and it is neither made anew nor deleted; played since the scene read it, it is read anew before it is loaded. The game
+## holds it while it plays it, and lets it go with the scene.
+func _held_world() -> void:
+	WorldStore.new(ROOT).erase()
+	var main := await _main_after(await _asked_scene())
+	var dir := WorldStore.world_dir(main.world_seed, main.world_options)
+	var mark := dir + "/" + RunMark.FILE
+	await _until(func() -> bool: return main.save.hold != null)
+	_check(main.world_started and WorldHold.taken(dir) and not main.save.taken(dir)
+		and WorldStore.read_json_at(mark).get("who") == WorldHold.GAME, "the game holds the world it plays, against others alone")
+	await _leave(main)
+	_check(not FileAccess.file_exists(mark) and not WorldHold.taken(dir), "left, the world is let go")
+
+	WorldStore.new(ROOT).erase()
+	var other := WorldHold.new(dir, WorldHold.SERVER, "")
+	root.add_child(other)
+	main = await _main_after(await _asked_scene())
+	var menu = main.menu
+	await _until(func() -> bool: return not menu.loading)
+	_check(not main.world_started and main.world == null and main.save.hold == null and menu.is_open and menu.page_now == "single"
+		and Lang.t("[world_played_already]") in _texts_of(menu._column), "a world somebody else plays is not loaded, and the menu says why")
+	# As a server saves it meanwhile.
+	WorldStore.new(dir).write_json(WorldStore.WORLD, {"format": WorldStore.FORMAT, "seed": main.world_seed, "settings": main.world_options,
+		"mods": main.world_mods, "sky": {"day": 12}})
+	_check(not main.save.replace_world(main.world_seed, main.world_options), "it is not made anew")
+	var list := WorldList.new(main)
+	main.hud.add_child(list)
+	await _frames(1)
+	list._delete(dir)
+	_check(list._error.visible and list.worlds.any(func(w: Dictionary) -> bool: return w.dir == dir) and FileAccess.file_exists(mark),
+		"nor deleted, which its window says")
+	root.remove_child(other)
+	other.free()
+	list._delete("%s/none" % ROOT)
+	_check(not list._error.visible, "until the next one is")
+	list.free()
+	menu.buttons.play.pressed.emit()
+	var next := await _main_after(main)
+	await _until(func() -> bool: return next.save.hold != null)
+	_check(next.world_started and next.save.has_save and int(next.save.meta.get("sky", {}).get("day", 0)) == 12,
+		"let go, it is read anew with what was saved in it, and goes on loading")
+	await _leave(next)
+	WorldStore.new(ROOT).erase()
+
+
+## The menu's own scene with its world asked for.
+func _asked_scene() -> Node:
+	var start := await _start_scene()
+	start.menu.fill_page("single")
+	start.menu.buttons.play.pressed.emit()
+	return start
 
 
 ## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two

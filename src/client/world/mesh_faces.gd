@@ -57,7 +57,9 @@ const NO_TILE := 255
 ## (NO_TILE), and the lanes of UV2.y with no neighbour's top (NO_TILES, see
 ## ChunkMesher._around_tiles).
 const NO_MATERIAL := 63
-const NO_TILES := NO_MATERIAL * 0x41041
+## A material times this is it in all four lanes of UV2.y.
+const ALL_ROUND := 0x41041
+const NO_TILES := NO_MATERIAL * ALL_ROUND
 ## Plain tops merged per step of a job once its columns are done: as costly as a column.
 const PLAIN_RUNS := 64
 ## Edge codes, 2 bits per edge in the order N, S, W, E (see world.gdshader).
@@ -100,6 +102,10 @@ const DIAG := 8
 const DIAG_CORNER := 64
 ## Its diagonal is straight whatever the material's corner shape (see _diag).
 const DIAG_STRAIGHT := 512
+## On a face without DIAG, the corners (this << 0..3: NW, NE, SW, SE; of a wall the upper W, upper E, lower W, lower E one)
+## across which its own material goes on, where another lies beside (ChunkMesher._own_corners, _side_corners): the border
+## with that other one turns there.
+const OWN_CORNERS := 16
 ## The contact shadow's code (0..63), which a face carries in its vertex colour's blue (shaded): what the creases round its
 ## cell look like beside the straight ones its CONTACT edges tell. Bits 0..3, the corners NW, NE, SE, SW (CORNER_DIRS; of
 ## a wall the upper W, upper E, lower E and lower W one): between two CONTACT edges the corner is filled (rounded), at the
@@ -458,6 +464,19 @@ static func _side_tiles(c: PackedByteArray, cov: PackedByteArray, i: int, dy: in
 	var tw := w if w != m and w < most and cov[w] and not cov[c[i - s + f]] else NO_MATERIAL
 	var te := e if e != m and e < most and cov[e] and not cov[c[i + s + f]] else NO_MATERIAL
 	return tn | ts << 6 | tw << 12 | te << 18
+
+
+## The corners of a wall across which its own material goes on in its plane (OWN_CORNERS), `a` being what lies beside it
+## (_side_tiles).
+static func _side_corners(c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, f: int, s: int, a: int) -> int:
+	if a == NO_TILES or a == c[i] * ALL_ROUND:
+		return 0
+	var out := 0
+	for k in 4:
+		var j := i + (-dy if k > 1 else dy) + (s if k & 1 else -s)
+		if c[j] == c[i] and not cov[c[j + f]]:
+			out |= OWN_CORNERS << k
+	return out
 
 
 ## How far up its cell water stands when level `y` is its top under open air:

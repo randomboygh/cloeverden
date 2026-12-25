@@ -23,6 +23,7 @@ time, a number not higher than the last is not done twice.
 | The full purpose, the messages, `hello`, `enter`/welcome, the requests the server does | [network/protocol.md](network/protocol.md) | `src/shared/net/protocol.gd`, `src/server/requests.gd` |
 | The server: the character, a player's link, the server node, saving, settings, tunnel, console | [network/server.md](network/server.md) | `src/server/*` |
 | Who a player is to a server: the code of their character, the device's key pair, the seal of a connection, old characters | [network/identity.md](network/identity.md) | `src/shared/net/seal.gd`, `character_code.gd`, `old_keys.gd`, `src/client/net/player_key.gd`, `player_code.gd` |
+| A server that runs apart from the game, who holds a world on a computer: the mark, the door, the knock | [network/apart.md](network/apart.md) | `src/shared/world/world_hold.gd`, `src/shared/world/door.gd`, `src/server/host_door.gd`, `src/client/net/apart_server.gd` |
 | The client side: connection, copies of the world, mod files, the server inside the game, the link | [network/client.md](network/client.md) | `src/client/net/*`, `src/client/game/character.gd` |
 | Who calls the protocol, what stays direct, pitfalls | [network/pitfalls.md](network/pitfalls.md) | `Reply`, `WorldActions` |
 | Servers found by themselves in the home network (UDP beside the WebSocket) | [network/lan.md](network/lan.md) | `src/shared/net/lan.gd`, `src/server/lan_beacon.gd`, `src/client/net/lan_finder.gd` |
