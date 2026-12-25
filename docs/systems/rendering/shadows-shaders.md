@@ -62,6 +62,14 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
 - `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
   pixel wider, behind it, that follows its mesh, place, frame, depth and water (`follow`); round the one a weapon is aimed
   at (`AimMarks`) and, in blue, round a player nobody may hit (`Others`).
+- `src/client/view/flock_shades.gd` (`shaders/flock_shade.gdshader`) — the soft shadows of the birds high in the air ([client.md](../wildlife/client.md)).
+  The map of the sun's shadows has sharp ones only, so a bird out of focus casts none there and is given to `FlockShades` each frame
+  (`begin`, `add`, `finish`): its picture from above laid flat where the sun or the moon throws it, blurred by `BLUR_RISE` pixels a unit
+  of its height (`BLUR_MOST` 4.5, more than the bird itself), multiplied into the ground, the water and what stands low there; fainter
+  under clouds, none with the light lower than `LOW` or with the shadows off. All of a kind are one MultiMesh, not drawn with none in the
+  air. The bird itself out of focus is `shaders/sprite_soft.gdshader`: `sprite.gdshader`'s light, see-through at its edges, no depth
+  written (so no silhouette of the player behind it). Both blur by `shaders/soft.gdshaderinc` (`soft_frame`: sixteen looks at the
+  picture round the point, the quad `SOFT_REACH` 6 pixels larger than the frame).
 - `src/client/view/hull_shade.gd` — the shadows a vessel's model throws on itself in the sun or the moon (`Boats`): a
   face turned to the light is in shade where a ray from its middle toward the light meets a voxel of the model
   (`_blocked`, cell by cell), worked out once per quantized way of the light in the model's own space (`key_of`,

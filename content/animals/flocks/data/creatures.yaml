@@ -1,5 +1,5 @@
 # The birds of the flight (phenomena.yaml): they come over in wedges in spring and autumn, some of them down onto water, and
-# live nowhere here, so their `count` is 0.
+# live nowhere here, so their `count` is 0. Drawn darker than they look (`shade`), as the sheep are: the game's sun makes them light.
 - id: goose
   title: "[animals.creatures.goose]"
   mass: 3.4
@@ -11,6 +11,7 @@
   count: 0
   sprite: goose
   frames: 12
+  shade: 0.8
   walk: 0
   hop: 4
   walks: true
@@ -47,6 +48,7 @@
   biomes: [biomes:meadow, biomes:steppe, biomes:forest_steppe, biomes:floodplain, biomes:swamp, biomes:peat_bog]
   sprite: crane
   frames: 12
+  shade: 0.8
   walk: 0
   hop: 4
   walks: true
@@ -81,6 +83,7 @@
   biomes: [biomes:forest, biomes:birch_grove, biomes:maple_wood, biomes:pine_wood, biomes:taiga, biomes:tundra, biomes:stony_tundra, biomes:alpine_meadow]
   sprite: swan
   frames: 12
+  shade: 0.8
   walk: 0
   hop: 4
   walks: true

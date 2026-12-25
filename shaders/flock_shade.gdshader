@@ -37,7 +37,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (above_cut(world_pos)) {
+	// On the always-on screen nothing has a shadow: only the outlines of things are drawn.
+	if (aod_flat > 0.0 || above_cut(world_pos)) {
 		discard;
 	}
 	float a = soft_frame(sprite_texture, frame, vec2(textureSize(sprite_texture, 0)) / frames, UV, soft.x).a;

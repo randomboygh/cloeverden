@@ -352,7 +352,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   the panel is as wide as what it shows), `hand_tools.gd` (the list of tools of a held hand, backlog 2м item 9,
   user's picks 2026-12-20: a hand's cell of the hotbar held 0.35 s (`HotbarSlot.holds`, `hold_ms`) opens a column
   on the hotbar's left edge over it, the first choice nearest the finger: the best tool for what the body faces
-  (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites,
+  (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites, a bird call,
   at most 8, the hand's own thing in gold even when not the best; the list is the kit's `HoldList`; the finger slides to a row, lit by a frame, and lets
   go to put it in that hand (`Controls.put_in_hand`); let go on the cell, it stays for a tap; a press elsewhere or a
   tap on the cell closes it; the action button is not touched), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right

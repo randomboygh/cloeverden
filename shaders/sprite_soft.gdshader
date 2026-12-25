@@ -49,6 +49,12 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(world_pos);
+	// The always-on screen: in one flat colour, its own (by its foot), with an edge to draw the outline of.
+	if (aod_flat > 0.0) {
+		ALBEDO = vec3(0.0);
+		EMISSION = aod_flat_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0));
+		ALPHA = step(0.5, c.a);
+	}
 	COMPAT_COLORS
 }
 

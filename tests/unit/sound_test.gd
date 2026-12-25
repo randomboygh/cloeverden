@@ -27,6 +27,9 @@ class Ears:
 		heard.append([id, volume])
 		return {"variant": 0, "pitch": 1.0, "from": 0.0}
 
+	func far(id: String, at: Vector3, reach: float, bus: String) -> Dictionary:
+		return play(id, at, 1.0 - at.length() / reach, 1.0, bus)
+
 	func lasts(_id: String, _played: Dictionary) -> float:
 		return LASTS
 
@@ -41,6 +44,7 @@ class Beast:
 	var state := "idle"
 	var pos := Vector3.ZERO
 	var moving := false
+	var flying := false
 	var gone := false
 	var near := true
 
@@ -126,6 +130,28 @@ func _test_cry() -> void:
 	wolf.near = false
 	wolf.pos.x = 50.0
 	_check(listen.call([wolf], 0.0) > 0 and ears.heard[0][1] < 0.6, "off the screen it is heard on its way too, from far off quieter")
+	# A flock on the wing (`aloft`) is heard before it is seen, by night too, the more birds the livelier; one that rests as any bird.
+	var goose := Beast.new("animals:goose", Vector3(50.0, 0.0, 0.0))
+	goose.state = "wedge"
+	goose.moving = true
+	goose.flying = true
+	var one: int = listen.call([goose], 0.5)
+	_check(one > 60 and one < 400 and ears.heard[0][0] == "goose" and ears.heard[0][1] < 0.5, "a goose on the wing calls every few seconds, heard from far off (%d in ten minutes)" % one)
+	_check(listen.call([goose], 0.0) > 60, "by night too")
+	var wedge := []
+	for i in 7:
+		var bird := Beast.new("animals:goose", Vector3(50.0 + i, 0.0, 0.0))
+		bird.flying = true
+		wedge.append(bird)
+	var seven: int = listen.call(wedge, 0.5)
+	_check(seven > one * 2 and seven <= 600.0 / Voices.GAP + 1.0, "seven of them are livelier, no two at once (%d)" % seven)
+	goose.pos.x = Voices.FLOCK_REACH + 5.0
+	_check(listen.call([goose], 0.5) == 0, "past its reach nothing is heard")
+	goose.pos.x = 50.0
+	goose.flying = false
+	goose.state = "idle"
+	goose.moving = false
+	_check(listen.call([goose], 0.5) == 0, "nor of one come down so far off")
 
 
 func _test_sound() -> void:

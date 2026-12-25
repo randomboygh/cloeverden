@@ -27,7 +27,9 @@ voices, steps, quiet music from notes.
   `CRY_GAP` 40 s (`DAWN_GAP` 4 s at daybreak). The others call as often as any beast; the bleats of a yard's sheep come no
   nearer one another than `BLEAT_GAP` 30 s.
 - A gesture with a `sound` (the whistle that calls one's animals, `Gestures.LIST`) is heard as it begins: one's own at once,
-  the others' from their `people` record (`Sound.gesture`).
+  the others' from their `people` record (`Sound.gesture`); a bird call sounds as the item in the hand does.
+- A flock on the wing (a species with `aloft`) is heard from `FLOCK_REACH` 60 units, before it is seen, by day and by night, on the bus
+  Nature: each of its birds calls about once in `FLOCK_CALLS` seconds, no two within `GAP`, so a longer wedge is livelier.
 - `src/client/audio/music_moments.gd` — the moments the music watches for (the first part of `music.gd`): an
   evening by a campfire (8 s by a lit fire at night), a clear night under the stars (a minute standing still), the
   northern lights (15 s of them at night), a rainbow, the first snow of a winter, the sky clearing after a storm, rain

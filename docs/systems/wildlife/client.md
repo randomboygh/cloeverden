@@ -50,5 +50,17 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   splash and the plunge back, a small dip where a common fish jumps (`leaps(a)`: one with no `leap` of its own), where one flees
   (`state` `flee`) and where a leister's points go in, and a small wake behind the tail (`Creatures.tail`) of one swimming no deeper
   than `WAKE_DEEP` near the view's middle: a piece of it every `WAKE_STEP` of its way.
+- **A bird of the flocks in the air** ([rules.md](rules.md) «The flight of the flocks»; a species with `aloft`, `Creatures.Wings`) has a picture
+  of its own there, `sprites/creatures/<aloft>.png`: a row for each of five ways it goes on the screen (the other three are those
+  mirrored), then as many of its shadow from above; in a row its beats, a glide, the beats of coming down with its feet out. By `state`:
+  `wedge` beats (each bird `WAVE` frames after the one before it, with `glides` a glide now and then), `glide` glides, `brake` and `patter`
+  touch the water every `FEET_STEP` (`touched` → `WaterEffects._on_feet`: drops, a splash as it sits down). It keeps the view it has till its
+  way is `OCTANT_KEEP` of an eighth of a turn off it.
+  - High over the ground it is out of focus, as what is close before the lens (the user's ask 2026-12-23): `_focus`, from `SHARP_UNDER`
+    0.8 units up by `BLUR_RISE` pixels a unit, `BLUR_MOST` 2.6 at most, by a material of its own (`sprite_soft.gdshader`); coming down it
+    sharpens as it nears the ground. The height it is drawn for follows its own no faster than `OVER_EASE`: over a tree it would jump.
+  - Its shadow then is not in the map of the sun's shadows but a soft one of `FlockShades` (`src/client/view/flock_shades.gd`;
+    [shadows-shaders.md](../rendering/shadows-shaders.md)), softer than the bird.
+  - Swimming it leaves a wake all its way (`floats`, `FishSplashes._wake_behind`). Shots `flight-*`.
 - A leister thrust, one's own and another player's, is the figure's work `thrust` with the tool in its hands as any other's
   ([figure.md](../character/figure.md)); its splash comes where the server says the points come down (`WaterEffects.thrust`).

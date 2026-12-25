@@ -52,6 +52,10 @@ content/animals/
   sheep/                          the "Sheep" bundle: the ewe, the ram and the lamb of five breeds, wild flocks on alpine meadows and plateaus,
                                   now and then on a meadow; sheared with a knife or with the shears of "Tools" (`wool_most`), the picture has
                                   three looks of the fleece (`wool_looks`); lambs are born alive (`bears_days`); `joins: true`
+  flocks/                         the "Migrating birds" bundle: the goose, the crane and the swan, which live nowhere here (`count: 0`) and pass overhead
+                                  in wedges in spring and autumn (`data/phenomena.yaml`, docs/systems/phenomena.md), a part of them down to rest; two
+                                  pictures each, on the ground and in the air (`aloft`); goose down, the bird call that calls a flock down,
+                                  the down jacket, goose with apples for four; `joins: true`
   roe/                            the "Red roe" bundle: the roe of the run's salmon salted (cooking level 1; it keeps forty days), spread on a
                                   flatbread of "Plants" and made into bait for the rod of "Tools"
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking
@@ -109,6 +113,7 @@ content/animals/
   its carcass is taken (5 frames: the wolf; 4: the bear, boar, deer, fox, rabbit and black grouse; 1: the crow, duck, owl, sparrow and
   squirrel); with one frame the beast is not animated.
   A fish's `leap` frames, out of the water, are the last of all (the run's salmon, drawn by `tools/art/animals/salmon_run.py`).
+  A bird of the flocks has a second picture for the air (`aloft`: goose, crane, swan, drawn by `tools/art/animals/write_flocks.py`).
   They can be redrawn in any editor; any size. The sparrow, the crow, the owl, the duck and the squirrel are drawn by hand by `tools/make_sprites.gd` (`tools/art/sparrow_art.gd`, `tools/art/crow_art.gd`, `tools/art/owl_art.gd`, `tools/art/duck_art.gd`, `tools/art/squirrel_art.gd`, in the style of the animals redrawn from the user's references),
   the frog by `tools/make_frog.py`, the fish by `tools/make_fish.py`
   (a dark outline around the whole beast), the boar, the fox, the black grouse, the deer, the hare (rabbit) and the bear by `tools/make_sprites.gd` (`tools/art/boar_art.gd`, `tools/art/fox_art.gd`, `tools/art/grouse_art.gd`, `tools/art/deer_art.gd`, `tools/art/rabbit_art.gd`, `tools/art/bear_art.gd`, their letters from the user's references), the wolf by `tools/art/animals/write_wolf.py`, the wildcat by `tools/make_cat.py`, the hedgehog by `tools/make_hedgehog.py`, the other beasts by

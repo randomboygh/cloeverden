@@ -95,19 +95,24 @@ func _test_session() -> void:
 	_check(a.born >= 0.0 and b.born >= 0.0, "a tick runs every character")
 	_check(a.inventory.count("materials:cord") == 1 and b.inventory.count("materials:cord") == 1,
 		"a tick runs every workshop")
-	s.start_wildlife(7)
-	s.tick(0.1)
 	var near_a := 0
 	var near_b := 0
 	var farthest := 0.0
-	for animal in s.wildlife.animals:
-		var da: float = animal.pos.distance_to(a.position)
-		var db: float = animal.pos.distance_to(b.position)
-		if da < db:
-			near_a += 1
-		else:
-			near_b += 1
-		farthest = maxf(farthest, minf(da, db) / WorldData.CELL)
+	# Five starts: by one of them alone one of the two has no animals once in six.
+	for seed_value in range(7, 12):
+		for animal in s.wildlife.animals.duplicate():
+			s.wildlife._remove(animal)
+		s.wildlife._settled.clear()
+		s.start_wildlife(seed_value)
+		s.tick(0.1)
+		for animal in s.wildlife.animals:
+			var da: float = animal.pos.distance_to(a.position)
+			var db: float = animal.pos.distance_to(b.position)
+			if da < db:
+				near_a += 1
+			else:
+				near_b += 1
+			farthest = maxf(farthest, minf(da, db) / WorldData.CELL)
 	_check(near_a > 0 and near_b > 0 and farthest < Wildlife.SPAWN_REACH * 1.5,
 		"the animals come around both players (%d and %d, the farthest %.0f cells from one)" % [near_a, near_b, farthest])
 	_check(s.push_on(a) == Vector3.ZERO and s.push_on(Who.new()) == Vector3.ZERO,

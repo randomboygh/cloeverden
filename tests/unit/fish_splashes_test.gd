@@ -41,6 +41,10 @@ class Creatures:
 	func tail(a) -> Vector3:
 		return a.pos - Vector3(0.5, 0.0, 0.0)
 
+	## A bird of a flock on the water.
+	func floats(a) -> bool:
+		return a.kind == "animals:goose"
+
 
 class Game:
 	var creatures = null
@@ -63,6 +67,7 @@ func run() -> void:
 	_test_many()
 	_test_ways()
 	_test_fish()
+	_test_bird()
 	_test_which()
 
 
@@ -230,6 +235,39 @@ func _test_fish() -> void:
 	fish.moving = false
 	s.step(FishSplashes.LOOK, true, 1.0)
 	_check(s._wakes.is_empty(), "nor of one gone")
+	s.free()
+
+
+## A bird of a flock that swims leaves its wake all the way it goes; at rest, out of the view or on the land none.
+func _test_bird() -> void:
+	var game := Game.new()
+	game.view = View.new()
+	game.creatures = Creatures.new()
+	var water := Water.new()
+	var s = FishSplashes.new(game, water)
+	var goose := Fish.new()
+	goose.kind = "animals:goose"
+	game.creatures.wildlife.animals.append(goose)
+	var goes := func(looks: int) -> int:
+		var laid := 0
+		for i in looks:
+			goose.pos.x = 4.0 + fposmod(goose.pos.x - 4.0 + FishSplashes.WAKE_STEP * 0.5, 8.0)
+			var was := _count(s, FishSplashes.WAKE)
+			s.step(FishSplashes.LOOK, true, 1.0)
+			laid += maxi(0, _count(s, FishSplashes.WAKE) - was)
+		return laid
+	var laid: int = goes.call(100)
+	_check(laid > 25, "a goose on the water leaves a wake all its way: %d pieces" % laid)
+	goose.moving = false
+	s.step(FishSplashes.LOOK, true, 1.0)
+	_check(s._wakes.is_empty(), "none at rest")
+	goose.moving = true
+	game.view.cam_target = Vector2(100.0, 0.0)
+	s.step(5.0, true, 1.0)
+	_check(goes.call(50) == 0, "nor out of the view")
+	game.view.cam_target = Vector2.ZERO
+	water.shore = 0
+	_check(goes.call(50) == 0, "nor on the land")
 	s.free()
 
 
