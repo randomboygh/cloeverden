@@ -143,6 +143,77 @@ const SCALES := ["[volume]", "[nature]", "[interface]", "[how_often]", "[interfa
 	"[skill_growth]", "[darkening_per_level]", "[line_height]", "[ahead_first_layers]", "[ahead_stretch]",
 	"[above_first_layers]", "[above_stretch]", "[density_of_the_first]", "[shadow_map]", "[building_decay_stage]"]
 
+## What an option does, said under its name (ChoiceRows, "about"): only where the name does not say it (the user's ask,
+## 2026-12-24), in a line of an upright phone's window, two at most. What changes with the value or the device is given
+## with its row (_about_of).
+const ABOUT := {
+	"[real_time]": "[real_time_about]",
+	"[real_season]": "[real_season_about]",
+	"[real_weather]": "[real_weather_about]",
+	"[simple_mode]": "[simple_mode_about]",
+	"[auto_pickup]": "[auto_pickup_about]",
+	"[over_the_load]": "[over_the_load_about]",
+	"[take_the_right_tool]": "[take_the_right_tool_about]",
+	"[resow_when_reaping]": "[resow_when_reaping_about]",
+	"[eat_and_drink_by_itself]": "[eat_and_drink_by_itself_about]",
+	"[walk_to_a_tap]": "[walk_to_a_tap_about]",
+	"[make_with_parts]": "[make_with_parts_about]",
+	"[door_in_a_room]": "[door_in_a_room_about]",
+	"[make_lacking_setting]": "[make_lacking_setting_about]",
+	"[all_of_these]": "[all_of_these_about]",
+	"[quarry_by_levels]": "[quarry_by_levels_about]",
+	"[plants_and_mowing]": "[plants_and_mowing_about]",
+	"[seed_by_the_stump]": "[seed_by_the_stump_about]",
+	"[fishing_and_panning]": "[fishing_and_panning_about]",
+	"[sharpen_by_itself]": "[sharpen_by_itself_about]",
+	"[torch_in_the_dark]": "[torch_in_the_dark_about]",
+	"[bandage_by_itself]": "[bandage_by_itself_about]",
+	"[follow_a_player]": "[follow_a_player_about]",
+	"[pause_when_away]": "[pause_when_away_about]",
+	"[things_from_the_bag]": "[things_from_the_bag_about]",
+	"[ground_under_a_figure]": "[ground_under_a_figure_about]",
+	"[controls_size]": "[controls_size_about]",
+	"[stick_kind]": "[stick_kind_about]",
+	"[windows]": "[windows_about]",
+	"[asks_place]": "[asks_place_about]",
+	"[fade_when_idle]": "[fade_when_idle_about]",
+	"[news_marks]": "[news_marks_about]",
+	"[newcomer_hints]": "[newcomer_hints_about]",
+	"[death_words]": "[death_words_about]",
+	"[map_shows_things]": "[map_shows_things_about]",
+	"[map_shows_sacks]": "[map_shows_sacks_about]",
+	"[map_shows_places]": "[map_shows_places_about]",
+	"[map_shows_trail]": "[map_shows_trail_about]",
+	"[map_shows_treasure]": "[map_shows_treasure_about]",
+	"[map_shows_bells]": "[map_shows_bells_about]",
+	"[map_shows_land]": "[map_shows_land_about]",
+	"[level_and_cut]": "[level_and_cut_about]",
+	"[stats_button]": "[stats_button_about]",
+	"[second_hand_upright]": "[second_hand_upright_about]",
+	"[two_finger_camera]": "[two_finger_camera_about]",
+	"[key_hints]": "[key_hints_about]",
+	"[action_hints]": "[action_hints_about]",
+	"[how_often]": "[how_often_about]",
+	"[quality]": "[quality_about]",
+	"[scale]": "[scale_about]",
+	"[fps_limit]": "[fps_limit_about]",
+	"[vsync]": "[vsync_about]",
+	"[trees_detail]": "[trees_detail_about]",
+	"[weather_and_fire]": "[weather_and_fire_about]",
+	"[life_in_the_air]": "[life_in_the_air_about]",
+	"[breath_and_dust]": "[breath_and_dust_about]",
+	"[heat_shimmer]": "[heat_shimmer_about]",
+	"[fog]": "[fog_about]",
+	"[haze_at_the_edge]": "[haze_at_the_edge_about]",
+	"[screen_effect]": "[screen_effect_about]",
+	"[chromatic_aberration]": "[chromatic_aberration_about]",
+	"[soft_glow]": "[soft_glow_about]",
+	"[palette]": "[palette_about]",
+	"[retro_pixel]": "[retro_pixel_about]",
+	"[analytics]": "[analytics_about]",
+	"[help_improve]": "[help_improve_about]",
+}
+
 signal closed
 
 var game
@@ -578,7 +649,7 @@ func _add_rows(rows: Array) -> void:
 				# Its novelty mark's id (NewsMarks): "settings/<tab>/<id>".
 				b.set_meta("news_id", "%s/%s" % [_filled, r.id])
 		else:
-			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
+			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable(), _about_of(r))
 
 
 ## The novelty marks (NewsMarks) of page `which`: a dot on a tab with a marked row under it (a frame on a marked tab
@@ -632,6 +703,8 @@ func build_ahead() -> bool:
 		var was := [list, choices, _actions, _noted]
 		_new_kept(key, shape)
 		_add_rows(rows)
+		# Its heights measured too (_cells), or the window would measure every section's as it opens.
+		_height(rows, 1)
 		list = was[0]
 		choices = was[1]
 		_actions = was[2]
@@ -671,7 +744,7 @@ func _shape(rows: Array) -> Array:
 				d.marker = game.markers.list[r.marker].duplicate(true)
 			out.append(d)
 		else:
-			out.append([r[0], r[1], r[4] if r.size() > 4 else ""])
+			out.append([r[0], r[1], r[4] if r.size() > 4 else "", _about_of(r)])
 	return out
 
 
@@ -1116,14 +1189,10 @@ func _game_rows() -> Array:
 ## that means; on a server its own rule, faded.
 func _death_rows() -> Array:
 	var s = game.settings
-	var means: Array = ServerWords.LOSSES_MEAN.values()
 	return [
 		_section("map_grave", "[death]"),
 		["[what_is_lost]", ServerWords.LOSSES.values(), _death_loss,
-			func(i: int) -> void:
-				s.set_value("death_loss", i)
-				_noted.death_loss.text = means[i], "", _solo],
-		{"note": means[_death_loss()], "id": "death_loss"},
+			func(i: int) -> void: s.set_value("death_loss", i), "", _solo, ServerWords.LOSSES_MEAN.values()],
 	] + ([] if _solo() else [{"note": "[death_set_by_the_server]"}])
 
 
@@ -1206,18 +1275,22 @@ func _work_rows() -> Array:
 			func(i: int) -> void:
 				s.set_works(i == 1)
 				refresh.call_deferred()],
-		row.call("[work_lock]", "work_lock"),
-		{"note": "[work_lock_note]"},
+		row.call("[work_lock]", "work_lock") + ["", Callable(), _lock_about()],
 		row.call("[quarry_by_levels]", "work_quarry", locks),
 		row.call("[plants_and_mowing]", "work_plants", locks),
 		row.call("[seed_by_the_stump]", "work_seeds", locks),
 		row.call("[fishing_and_panning]", "work_fish", locks),
-		{"note": "[self_care_note]"},
 		row.call("[sharpen_by_itself]", "auto_sharpen"),
 		row.call("[torch_in_the_dark]", "auto_torch"),
 		row.call("[bandage_by_itself]", "auto_bandage"),
 		row.call("[follow_a_player]", "follow_player"),
 	]
+
+
+## How the lock on the action button is shut: by a finger, or by its key, named as it is bound now.
+func _lock_about() -> String:
+	var keys := Keys.names("work_lock")
+	return "[work_lock_about]" if game.controls.touch or keys == "" else Lang.f("[work_lock_about_key]", [keys])
 
 
 ## The `other` tab: the saves put into a file and taken from one («Сохранения», _saves_rows),
@@ -1795,28 +1868,44 @@ func _volume_row(name: String, key: String) -> Array:
 
 
 ## How tall `rows` (see section_rows) stand in the list in `columns` columns: the rows
-## between gaps fill a grid.
-static func _height(rows: Array, columns: int) -> int:
+## between gaps fill a grid, a line of it as tall as its tallest cell.
+func _height(rows: Array, columns: int) -> int:
 	var h := 0
 	var children := 0
-	var n := 0
+	var cells: Array[int] = []
 	for r in rows + [null]:
 		if r != null and not _is_section(r):
-			n += 1
+			cells.append(_cell_height(r))
 			continue
-		if n > 0:
-			var k := ceili(float(n) / columns)
-			h += k * ARROW + (k - 1) * 4
+		if not cells.is_empty():
+			for i in range(0, cells.size(), columns):
+				h += cells.slice(i, i + columns).max() + (4 if i > 0 else 0)
 			children += 1
-			n = 0
+			cells.clear()
 	for r in rows:
 		if r == null:
 			h += GAP
 			children += 1
 		elif _is_section(r):
-			h += Kit.SECTION_H
+			h += maxi(Kit.SECTION_H, UiStyle.icon(r.section).get_height())
 			children += 1
 	return h + maxi(0, children - 1) * 4
+
+
+## How tall row `r` of section_rows stands: what is said under its name counted, and a note's lines (_note).
+func _cell_height(r: Variant) -> int:
+	var words: Variant = _about_of(r) if r is Array else r.get("note", "")
+	if words is String and words == "":
+		return ARROW
+	var key := [Lang.code, r is Array and ChoiceRows.switch_on(r[1]) >= 0, r is Array, words]
+	if not _cells.has(key):
+		_cells[key] = ceili(choices.tall(r[1], words) if r is Array else maxf(ARROW, UiStyle.text_tall([words], ROW_WIDTH)))
+	return _cells[key]
+
+
+## The heights worked out (_cell_height), by the language, the kind of the cell and its words: measuring them all takes a
+## while on a phone, and the window asks for them each time it is laid out.
+var _cells := {}
 
 
 static func _is_section(r: Variant) -> bool:
@@ -2297,8 +2386,7 @@ func _bench_rows() -> Array:
 				func() -> int: return int(bench.is_picked(k)),
 				func(on: int) -> void:
 					bench.pick(k, on == 1)
-					_bench_picked()])
-			rows.append({"note": bench.KIND_NOTES[i]})
+					_bench_picked(), "", Callable(), bench.KIND_NOTES[i]])
 		rows.append({"note": _bench_count(), "id": "bench_count"})
 		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(bench.picked), "confirm": true,
 			"works": bench.can_start() and not bench.picked.is_empty(), "id": "bench_run"})
@@ -2446,14 +2534,24 @@ func _paragraph(text: String, color: Color) -> Label:
 
 
 ## A row "name ‹ value ›"; `other` is shown when `getter` gives -1 (none of `values`);
-## while `works` (if given) says false the row is faded and its arrows do nothing.
+## while `works` (if given) says false the row is faded and its arrows do nothing; `about` stands
+## under its name (_about_of).
 ## A row of SCALES stops at its ends, the arrow towards the end it is at off.
-func _add_row(name: String, values: Array, getter: Callable, setter: Callable, other := "", works := Callable()) -> void:
-	var row := choices.add(_grid(), name, values, getter, setter, {"other": other, "works": works, "wrap": true,
-		"stop": name in SCALES})
+func _add_row(name: String, values: Array, getter: Callable, setter: Callable, other := "", works := Callable(),
+		about: Variant = "") -> void:
+	var opts := {"other": other, "works": works, "wrap": true, "stop": name in SCALES}
+	if about is Array or about != "":
+		opts.about = about
+	var row := choices.add(_grid(), name, values, getter, setter, opts)
 	if _filled.begins_with("settings/"):
 		# Its novelty mark's id (NewsMarks): "settings/<tab>/<name's key>".
 		row.set_meta("news_id", "%s/%s" % [_filled, name.trim_prefix("[").trim_suffix("]")])
+
+
+## What is said under the name of row `r` (section_rows): its own text, or texts, one for each value (its seventh
+## element), else the one ABOUT has; "" for none.
+static func _about_of(r: Array) -> Variant:
+	return r[6] if r.size() > 6 else ABOUT.get(r[0], "")
 
 
 ## A button as wide as a row that does `action` once (a way into the test world); with
