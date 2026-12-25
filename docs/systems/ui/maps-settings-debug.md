@@ -92,6 +92,10 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; the page has two tabs: «Week in brief» (opened first, `SettingsMenu._add_weeks`: one week's short story for players from [../../WEEKLY_NEWS.md](../../WEEKLY_NEWS.md) at a time, its days between arrows to the older and the newer week (`week_at`, the newest again each time the page opens), and under them the strip of its group as in «All changes» (`week_groups`: a week only the newer build's latest.json has comes with the update, a week ending after the build run before is new since it, the rest «Earlier», dimmed), parts under strips with their icons; written each Sunday by a scheduled thread, with the week's videos the README shows, which the game leaves out) and «All changes» (the list above, its legend of kinds); beside «Back» are
   «Ideas and feedback», which opens the players' talk, the repository's Discussions (`Updates.open_feedback`), and
   «Update», which reloads the web page or downloads the latest release's APK or PC archive (shot `ui-main-menu-changes-update`).
+  Opened while the newer build is still asked for (`Updates.asking`), the page has «Checking for updates…» with a
+  throbber in place of its version (`_tell_version`, shot `ui-main-menu-changes-asks`) and takes the answer in where it
+  stands (`_answered`): filled anew at its top, left as it is for a player who reads further down or an older week, who
+  gets «Update» alone. While the browser loads the new page «Update» says «Loading…» under a throbber (`_light_update`).
 - The sections of «Settings» and «Testing» are built once and kept (`SettingsMenu._kept`, a column and its
   `ChoiceRows` each, the others hidden in `_holder`): shown again while their rows' shape holds (`_shape`: the rows less
   their Callables, a marker as it is now, and the language), their values refreshed and the buttons that tell their

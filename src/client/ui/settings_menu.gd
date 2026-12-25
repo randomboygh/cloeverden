@@ -162,6 +162,11 @@ var _keys_page
 ## The page the tabs were made for.
 var _tabs_page := ""
 var _version: Label
+## Its row: before it, while «Что нового» is asked for (_tell_version), a throbber.
+var _version_row: HBoxContainer
+var _throbber: Control
+## The page «Что нового» shows and waits for the answer.
+var _awaits := false
 var _changes: Button
 ## «Очистить журнал» beside «Назад» on the freezes' page (two taps, TwoTap).
 var clear: Button
@@ -269,9 +274,13 @@ func _ready() -> void:
 	build("", 6, Kit.WIDTH)
 	_title = Kit.title("")
 	box.add_child(_title)
+	_version_row = Kit.row(5)
+	_version_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(_version_row)
+	_throbber = Kit.throbber()
+	_version_row.add_child(_throbber)
 	_version = UiStyle.label("", UiStyle.MUTED)
-	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_version)
+	_version_row.add_child(_version)
 	# The tabs joined as one, as tall as the window's buttons (TabRow.tabs).
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", -2)
@@ -429,14 +438,12 @@ func _fill() -> void:
 	_asks.disarm()
 	var which := page
 	var info := build_info()
-	_version.text = Lang.f("[version]", [info.version, info.commit, info.date])
-	_version.visible = which != "settings" and which != "keys"
+	_tell_version()
+	_version_row.visible = which != "settings" and which != "keys"
 	_changes.visible = which == "test"
 	_feedback.visible = which == "changes"
 	clear.visible = which in SHARED_TABS and sections[which] in DiagReport.CLEARS
-	_update.visible = which == "changes" and Updates.newer()
-	_update.disabled = false
-	_update.text = "[update]"
+	_light_update()
 	copy.visible = which == "probe"
 	copy_row.visible = which in SHARED_TABS
 	for b: Button in [copy, copy_tab, _copy_all]:
@@ -1888,7 +1895,11 @@ var _refresh_in := 0.0
 
 
 func _process(delta: float) -> void:
-	if not visible or shown_rows.is_empty():
+	if not visible:
+		return
+	if _awaits and not Updates.asking():
+		_answered()
+	if shown_rows.is_empty():
 		return
 	_refresh_in -= delta
 	if _refresh_in <= 0.0:
@@ -1923,8 +1934,8 @@ func layout(screen: Vector2) -> void:
 		return
 	_set_columns(n)
 	_legend_grid.columns = CHANGE_KINDS.size() if n > 1 else 2
-	if _version.visible:
-		room -= _version.size.y + 6
+	if _version_row.visible:
+		room -= _version_row.size.y + 6
 	if _legend.visible:
 		room -= _legend.get_combined_minimum_size().y + 6
 	if not _tabs.visible:
@@ -2140,9 +2151,35 @@ static func _group_strip(group: String) -> HBoxContainer:
 ## «Обновить»: the newer build (the web page reloads, the others download it).
 func _update_game() -> void:
 	Updates.update()
-	if OS.has_feature("web"):
-		_update.disabled = true
-		_update.text = "[loading]"
+	_light_update()
+
+
+## «Обновить», there while a newer build is out; while the browser takes that in, it says so, under a throbber.
+func _light_update() -> void:
+	_update.visible = page == "changes" and Updates.newer()
+	_update.disabled = Updates.loading
+	_update.text = "[loading]" if Updates.loading else "[update]"
+	Kit.busy(_update, Updates.loading)
+
+
+## The build's line under the title; on «Что нового», while a newer build is asked for, that it is.
+func _tell_version() -> void:
+	_awaits = page == "changes" and Updates.asking()
+	_throbber.visible = _awaits
+	var info := build_info()
+	_version.text = "[checking_for_updates]" if _awaits else Lang.f("[version]", [info.version, info.commit, info.date])
+
+
+## The answer «Что нового» waited for is here, or none came. What a newer build brings comes on top at once, unless the
+## player reads on already, further down or in an older week: then «Обновить» alone tells of it, and the red dot on the
+## way here once the window is closed.
+func _answered() -> void:
+	if Updates.newer() and scroll.scroll_vertical == 0 and week_at == 0:
+		_fill()
+		return
+	_tell_version()
+	_light_update()
+	fit()
 
 
 ## The text of a change in the game's language, else English, else the one `text` holds (Russian

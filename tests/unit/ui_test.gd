@@ -7,6 +7,7 @@ const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const UiGallery := preload("res://src/client/ui/ui_gallery.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -87,6 +88,7 @@ func run() -> void:
 	_test_cave_map()
 	_test_cave_share()
 	_test_dots()
+	_test_throbber()
 	_test_news_marks()
 	_test_tips()
 	_test_two_tap()
@@ -1167,6 +1169,57 @@ func _test_dots() -> void:
 	NewsMarks.marks = marks_were
 
 
+## The throbber (kit.md «Dots»): in the red dot's place on a door while what is behind it is still asked for, over the
+## dots of the novelties; none where there are no dots (an open door, «выкл»). Its light runs round clockwise, once in
+## all its steps.
+func _test_throbber() -> void:
+	var b := Button.new()
+	b.size = Vector2(60, 30)
+	Kit.busy(b, false)
+	_check(b.get_child_count() == 0, "nothing awaited: nothing added to a control")
+	Kit.busy(b, true)
+	var mark: Control = b.get_node(Dot.NODE)
+	var ring: Control = mark.get_child(0)
+	_check(Dot.shown(b) == ["busy"] and mark.visible and ring.visible, "asked for: a throbber")
+	Kit.dot(b, true)
+	Dot.lead(b, ["new"])
+	_check(Dot.shown(b) == ["busy", "new"] and ring.visible, "in the red dot's place, the novelties' under it: %s" % [Dot.shown(b)])
+	Dot.opened(b, true)
+	_check(Dot.shown(b).is_empty() and not mark.visible, "none on an open door")
+	Dot.opened(b, false)
+	Dot.enabled = false
+	Dot.renew(b)
+	_check(Dot.shown(b).is_empty() and not mark.visible, "nor with the dots off")
+	Dot.enabled = true
+	Kit.busy(b, false)
+	_check(Dot.shown(b) == ["unread", "new"] and mark.visible and not ring.visible, "the answer here, the red dot stands there: %s" % [Dot.shown(b)])
+	Kit.busy(b, true)
+	_check(ring.visible and mark.get_child_count() == 1, "asked for again: the same throbber")
+	b.free()
+	var alone := Kit.throbber()
+	_check(alone is Throbber and alone.get_combined_minimum_size() == Vector2(Dot.SIDE, Dot.SIDE), "beside words it is as large as a dot")
+	alone.free()
+	var img := UiStyle.UiAtlas.image_of(Throbber.strip())
+	var side := Throbber.SIDE
+	var steps := Throbber.TRAIL.length()
+	_check(side == Dot.SIDE and img.get_size() == Vector2i(side * steps, side), "its steps lie side by side in one picture")
+	var turned := 0.0
+	var least := PI
+	var was := 0.0
+	for i in steps + 1:
+		var head := Vector2.ZERO
+		for y in side:
+			for x in side:
+				if img.get_pixel(i % steps * side + x, y).is_equal_approx(Throbber.TONES.d):
+					head += Vector2(x + 0.5, y + 0.5) - Vector2.ONE * side * 0.5
+		if i > 0:
+			var by := wrapf(head.angle() - was, -PI, PI)
+			turned += by
+			least = minf(least, by)
+		was = head.angle()
+	_check(is_equal_approx(turned, TAU) and least > 0.0, "its light runs round once, clockwise, further at every step (%.2f, the least %.2f)" % [turned, least])
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
 ## AGE_DAYS old; the way to one has a dot in its kind's colour, the part itself a light;
 ## «Новинки» off hides them, and «выкл» the red dots too.
@@ -2120,6 +2173,12 @@ func _test_gallery() -> void:
 	_check(shown == range(all.size() + 1).map(func(i: int) -> Array: return all.slice(i)) + [all],
 		"every dot at once, a tap takes the top one off, after the last they are back: %s" % [shown])
 	_check(UiGallery.NEWS.keys() == Dot.KINDS.keys(), "the gallery has a name for each kind")
+	var asked: Button = gallery._list.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return Dot.shown(b) == ["busy"])[0]
+	shown = []
+	for i in 4:
+		shown.append(Dot.shown(asked))
+		asked.pressed.emit()
+	_check(shown == [["busy"], ["unread"], [], ["busy"]], "a throbber: a tap brings the answer, the next sees it, one more asks again: %s" % [shown])
 	var way: Control = gallery._list.get_children().filter(func(c: Node) -> bool: return c is UiGallery.DotsWay)[0]
 	var tab: Control = way._tabs.get_child(1)
 	_check(Dot.shown(tab) == ["unread"] and not way._body.visible, "the sample's closed tab has a dot")
@@ -3543,7 +3602,7 @@ func _test_fling() -> void:
 ## «Что нового»: the build run before this one is remembered, the changes since it are new, a
 ## build merged later is newer and brings the changes merged after this one.
 func _test_updates() -> void:
-	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen]
+	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen, Updates._asked]
 	Updates.path = "user://test_versions.cfg"
 	DirAccess.remove_absolute(Updates.path)
 	var c1 := {"pr": 1, "merged": "2026-11-01T10:00:00Z", "text": "a"}
@@ -3579,12 +3638,30 @@ func _test_updates() -> void:
 	_check(not Updates.unseen(), "in the next run too")
 	Updates.take({"version": "0.3.4", "merged": "2026-11-04T10:00:00Z", "changes": [c3]}, now)
 	_check(Updates.unseen(), "a build newer yet lights it again")
+	# Asked for till the answer, or till there is none: a menu gone first leaves the asking to the next one.
+	Updates._asked = false
+	var asks := Updates.new()
+	Updates._asker = asks
+	_check(Updates.asking() and Updates.busy(), "a newer build is asked for")
+	asks.free()
+	_check(not Updates.busy() and not Updates._asked, "the menu gone before the answer, none is awaited and the next one asks")
+	asks = Updates.new()
+	Updates._asker = asks
+	var told := [0]
+	asks.answered.connect(func() -> void: told[0] += 1)
+	asks._on_answer(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
+	_check(told[0] == 1 and not Updates.busy() and Updates._asked, "no answer is told too, and asked for no more in this run")
+	asks.free()
+	Updates.loading = true
+	_check(Updates.busy() and not Updates.asking(), "nor is all there while the newer build loads")
+	Updates.loading = false
 	DirAccess.remove_absolute(Updates.path)
 	Updates.path = keep[0]
 	Updates.latest = keep[1]
 	Updates.before = keep[2]
 	Updates.before_version = keep[3]
 	Updates.seen = keep[4]
+	Updates._asked = keep[5]
 	Updates._noted = false
 
 
