@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## and the hot reload.
 
 const ContentWatch := preload("res://src/shared/content/content_watch.gd")
+const Pictures := preload("res://src/shared/content/pictures.gd")
 const Music := preload("res://src/client/audio/music.gd")
 
 
@@ -12,6 +13,7 @@ func run() -> void:
 	_test_parsed_cache()
 	_test_parsed_packed()
 	_test_parsed_released()
+	_test_pictures_imported()
 	_test_schemas()
 	_test_mods()
 	_test_old_worlds()
@@ -526,6 +528,24 @@ func _test_parsed_released() -> void:
 	Content._keep_parsed = true
 	Content._parsed = kept
 	Content._shut = shut
+
+
+## An exported game has only the imports of its pictures: they are unpacked from the import's own file (Pictures), as a
+## texture has them, whatever the PNG was (colours with and without alpha, a palette, data in low alphas).
+func _test_pictures_imported() -> void:
+	var wrong := []
+	for path: String in ["res://content/core/sprites/held/lump.png", "res://content/biomes/beach/picture.png",
+			"res://assets/ui/card_palette.png", "res://content/core/textures/ground_marks.png"]:
+		var tex: Texture2D = load(path)
+		var img := Pictures.imported(path)
+		var same := img != null and img.get_format() == tex.get_image().get_format() and img.get_data() == tex.get_image().get_data()
+		if not same or Pictures.image_of(tex).get_data() != img.get_data():
+			wrong.append(path)
+	_check(wrong.is_empty(), "a picture unpacked from its import is the texture's to the byte: %s" % [wrong])
+	_check(Pictures.imported("res://content/no_such.png") == null and Pictures.imported("res://assets/fonts/none.ttf") == null, "none where there is no import")
+	var made := Image.create_empty(3, 2, false, Image.FORMAT_RGBA8)
+	made.fill(Color.RED)
+	_check(Pictures.image_of(ImageTexture.create_from_image(made)).get_data() == made.get_data(), "a texture made in the game gives its own")
 
 
 func _test_schemas() -> void:

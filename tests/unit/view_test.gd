@@ -1606,6 +1606,7 @@ func _test_shader_queue() -> void:
 func _test_world_ahead() -> void:
 	_check(WorldAhead.patience(100) == 0 and WorldAhead.patience(300) == 150 and WorldAhead.patience(5000) == 1500
 		and WorldAhead.patience(60000) >= 5000, "the longer the menu is let be, the more a program may take")
+	WorldAhead.asked.clear()
 	var g := FakeMenuGame.new()
 	g.parts = 3
 	var page := FakePage.new()
@@ -1646,6 +1647,14 @@ func _test_world_ahead() -> void:
 	ahead.close(true)
 	_check(asker.gone and page.most == -1 and not page.on and not page.asking and WorldAhead.summary.contains("150 of 160 programs"),
 		"a world asked for has the page build the rest at full speed: %s" % WorldAhead.summary)
+	# The menu again after that world (or a loading left): what was not asked for to the end is asked for, no more.
+	asker.drawn.clear()
+	ahead = WorldAhead.new(g, page, asker)
+	for i in 30:
+		ahead.behind(300)
+	_check(asker.drawn.size() == 15 and asker.drawn[-1] == ["shadows", 28, 2] and WorldAhead.asked == [["day"], ["night"], ["shadows"]],
+		"back in the menu only that mix is asked for again: %s" % [WorldAhead.asked])
+	WorldAhead.asked.clear()
 	WorldAhead.summary = ""
 	# A page that died over a program behind the menu, and no page at all (a PC, a phone's own game).
 	var weak := FakePage.new()
