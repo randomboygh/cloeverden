@@ -88,7 +88,8 @@ void fragment() {
 		discard;
 	}
 	float a = ring < inner ? 0.0 : color.a * pow(fall, ring - inner);
-	ALBEDO = color.rgb * a;
-	ALPHA = a;
+	ALBEDO = color.rgb;
 	COMPAT_ALBEDO
+	ALBEDO *= a;
+	ALPHA = a;
 }

@@ -320,7 +320,7 @@ func _follow_boats() -> void:
 		return
 	var px: float = PixelView.PIXELS_PER_UNIT * game.view.view_scale / _size()
 	for p: Dictionary in _order:
-		if not p.e.has("vessel") or not game.boats.vessels.has(p.e.vessel):
+		if not p.e.has("vessel") or not p.e.vessel in game.boats.vessels:
 			continue
 		var at := _lid_of(p.e)
 		if at != p.at:

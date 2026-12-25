@@ -751,7 +751,7 @@ static func _has_model(e: Dictionary) -> bool:
 ## a picture) or not drawn yet.
 func model_drawn(e: Dictionary) -> Array:
 	var node: Node = _nodes.get(e.cell)
-	if node != null and node.get_meta("cut_model", null) != null and node.get_meta("thing", "") == e.item:
+	if node != null and node.has_meta("cut_model") and node.get_meta("thing", "") == e.item:
 		return [node, node.get_meta("cut_model")]
 	var fire: Dictionary = _fires.get(e.cell, {})
 	return [fire.model, _model_of(e, 0)] if fire.get("model") != null else []

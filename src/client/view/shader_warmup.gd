@@ -407,12 +407,12 @@ func _build(early := false) -> void:
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		kinds[_key(line)] = line
 	# The glow round the storages that hold what the search in the bag looks for (FoundGlow), there only with one.
-	var glow := MeshInstance3D.new()
-	glow.mesh = face_mesh()
+	var glow := MultiMeshInstance3D.new()
+	glow.multimesh = FoundGlow.rings_of(face_mesh())
 	glow.material_override = FoundGlow.glow_material()
 	glow.layers = PixelView.LAYER_UNLIT
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	kinds[_key(glow)] = glow
+	kinds["found glow"] = glow
 	# The names over the others and the letters "z" over a sleeper, shown only later.
 	var label := Label3D.new()
 	label.font = UiStyle.font()

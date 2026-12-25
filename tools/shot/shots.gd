@@ -2608,7 +2608,7 @@ const SHOTS := {
 	"chest-search": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
 		"put": CHESTS_FOUND, "bag": true, "bag_search": "iron", "searched": true, "pins": true},
 	"chest-search-list": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
-		"put": CHESTS_FOUND, "bag": true, "bag_search": "iron", "pins": true, "settings": {"low_windows": 1}},
+		"put": CHESTS_FOUND, "bag": true, "bag_search": "iron", "pins": true},
 	"chest-search-walls": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "home": [9, 7], "cabin_front": 3, "hide": ["chunks: grass"],
 		"put": CHESTS_INSIDE, "bag": true, "bag_search": "iron", "searched": true, "pins": true},
 	# The storages of a homestead by type (StoreHeads): a heading over each type, one led to by its way, all folded.

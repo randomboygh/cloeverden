@@ -110,8 +110,9 @@ func step(delta: float, on: bool) -> void:
 		return
 	_breath = fmod(_breath + delta, BREATH)
 	var strength := _shown * (1.0 - DIM * (0.5 - 0.5 * cos(_breath / BREATH * TAU)))
-	PixelView.give(_seen, &"color", Color(COLOR, strength))
-	PixelView.give(_hidden, &"color", Color(COLOR, strength * HIDDEN))
+	# A Vector4: a Color is made linear on its way to the Mobile renderer's shaders, which make it so themselves (COMPAT_ALBEDO).
+	PixelView.give(_seen, &"color", Vector4(COLOR.r, COLOR.g, COLOR.b, strength))
+	PixelView.give(_hidden, &"color", Vector4(COLOR.r, COLOR.g, COLOR.b, strength * HIDDEN))
 	# With the contour off it begins at the thing itself.
 	for m: ShaderMaterial in [_seen, _hidden]:
 		PixelView.give(m, &"inner", 1.0 if VoxelContour.on else 0.0)

@@ -485,5 +485,12 @@ func _test_glow_mesh() -> void:
 		var c: Vector3 = arrays[Mesh.ARRAY_VERTEX][indices[i + 2]]
 		flat = flat and (b - a).cross(c - a).length() < 0.0001
 	_check(flat, "with no width of their own")
+	# Drawn once for each ring of the light, all in one place, and by a pixel's first ring alone: what makes a round thing's
+	# glow as even as a chest's (the draws of one call go in their order).
+	var rings := FoundGlow.rings_of(mesh)
+	var moved := range(rings.instance_count).filter(func(i: int) -> bool: return rings.get_instance_transform(i) != Transform3D.IDENTITY)
+	_check(rings.mesh == mesh and rings.instance_count == FoundGlow.WIDE and moved.is_empty()
+		and FoundGlow.glow_material().shader.code.contains("stencil_mode read, write, compare_not_equal, "),
+		"%d rings in one place, a pixel lit by the first that comes" % rings.instance_count)
 	var low := func(sunk: int) -> float: return FoundGlow.mesh_of(model, sunk).get_aabb().position.y
 	_check(is_zero_approx(low.call(0)) and is_equal_approx(low.call(3), 3.0), "round a thing in the water it begins at the water's face: %.1f" % low.call(3))
