@@ -588,6 +588,7 @@ func _run_game_joins() -> void:
 		_check(await _until(func() -> bool: return his.work_kind == "" and his.sheet == his.whole), "then he stands as before")
 		_input_at(borya, aside)
 		await _run_thought()
+		await _run_name_at_tilts()
 		await _run_dark(aside)
 		await _run_hidden()
 		# A leap across the land is refused: the server's body walks instead, and the
@@ -641,6 +642,25 @@ func _run_thought() -> void:
 	_check(await _until(func() -> bool: return asked.done and his.thinking() and his.thought.visible) and asked.value == true and his.gesture == "",
 		"another player's walk looks for its way: a thought over him (%s)" % [asked.value])
 	_check(await _until(func() -> bool: return not his.thinking() and not his.thought.visible), "gone once it was thought over")
+
+
+## The name over Боря, and where a thought would hang over it, are as many pixels over his feet at every tilt of the camera
+## (PixelView.up_drawn): his picture is as tall at any of them.
+func _run_name_at_tilts() -> void:
+	var one: Dictionary = main.others.people[2]
+	var tilt: int = main.settings.values.camera_tilt
+	var gaps := []
+	for steps: int in [-4, 0, 3]:
+		main.settings.values.camera_tilt = steps
+		main.view.look_at_player()
+		await _frames(3)
+		var feet: Vector2 = main.view.screen_of(one.figure.position)
+		gaps.append([snappedf((feet.y - one.label.get_global_rect().end.y) / main.view.view_scale, 0.1),
+			snappedf(one.figure.name_top * main.view.PixelView.slope * main.view.PixelView.PIXELS_PER_UNIT, 0.1)])
+	_check(one.label.visible and gaps[0][0] > 10.0 and gaps.all(func(g: Array) -> bool: return absf(g[0] - gaps[0][0]) <= 1.0 and g[1] == gaps[0][1]),
+		"the name over him stands as high at every tilt of the camera (%s)" % [gaps])
+	main.settings.values.camera_tilt = tilt
+	main.view.look_at_player()
 
 
 ## A night with no moon (Sight): Боря, who stood at `aside`, is not shown far off; near he is a shape with no name, whom a tap
