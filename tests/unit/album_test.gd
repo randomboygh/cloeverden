@@ -9,6 +9,7 @@ const CardThings := preload("res://src/shared/game/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const CardFace := preload("res://src/client/ui/card_face.gd")
 const CardMaking := preload("res://src/client/ui/card_making.gd")
+const CardSheet := preload("res://src/client/ui/card_sheet.gd")
 const CardStage := preload("res://src/client/ui/card_stage.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -31,6 +32,7 @@ func run() -> void:
 	_test_reach()
 	_test_flip()
 	_test_show()
+	_test_sheet()
 
 
 ## Every shelf has its cards, every card a way somebody can go.
@@ -352,6 +354,7 @@ func _test_show() -> void:
 			show.size = Vector2(300.0, 650.0)
 			var t := 0.0
 			var taps := 0
+			var drawn := _drawn_as_seen(show)
 			while show.going() and t < 9.0:
 				if tapped >= 0.0 and t >= tapped + taps * 0.1 and taps < 2:
 					show.hurry()
@@ -359,6 +362,8 @@ func _test_show() -> void:
 				show._process(STEP)
 				stage._process(STEP)
 				t += STEP
+				drawn = drawn and _drawn_as_seen(show)
+			_check(drawn, "card: no light of the show of grade %d is on the screen in a frame that does not draw it" % g)
 			_check(not show.going() and stage.face.grade == g and stage.visible, "card: the show of grade %d comes to its end" % g)
 			if tapped < 0.0:
 				var said: Array = ears.sound.said.map(func(s: Array) -> String: return s[0])
@@ -371,3 +376,27 @@ func _test_show() -> void:
 				_check(t < tapped + 0.35, "card: two taps from %.1f s on end the show of grade %d: %.2f s" % [tapped, g, t])
 			show.free()
 			ears.free()
+
+
+## Is each picture of light of the show drawn in this frame when it is shown? What is not holds what the memory did, on a
+## phone rubbish.
+func _drawn_as_seen(show: CardMaking) -> bool:
+	for l: CardMaking.Layer in [show._behind, show._before]:
+		if l.visible != (l._view.render_target_update_mode == SubViewport.UPDATE_ALWAYS):
+			return false
+	return true
+
+
+## A sheet of small cards laid anew is empty in that very frame, before any of them is drawn.
+func _test_sheet() -> void:
+	var sheet := CardSheet.new()
+	sheet.lay(6, Vector2(41.5, 52.2), [BEAR])
+	sheet.put(0, Cards.get_record(BEAR), 2)
+	sheet._process(0.0)
+	_check(sheet.done() and sheet._faces[0].visible, "card: a small card is drawn when its turn comes")
+	sheet.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	sheet.lay(6, Vector2(60.0, 75.0), [BEAR])
+	_check(sheet.render_target_update_mode == SubViewport.UPDATE_ONCE and sheet.render_target_clear_mode == SubViewport.CLEAR_MODE_ONCE,
+		"card: a sheet laid anew is wiped in the same frame")
+	_check(sheet._faces.all(func(f: CardFace) -> bool: return not f.visible), "card: and nothing of the old one is drawn on it")
+	sheet.free()

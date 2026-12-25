@@ -57,7 +57,8 @@ its name and how far the next one is. A card nothing was got of is dark, with th
 says how it is earned all the same. The dots follow the book's rule ([ui/kit.md](ui/kit.md) «Dots and novelty marks»): the
 marks are `k:<id>` (first got) and `k:<id>:<grade>` (can be put together in it), an arrow in the corner says the same without
 a dot. The page of a card and the viewer hold one `CardStage`; everything else is still pictures: `CardSheet` draws two small
-cards a frame by the same shader into one texture and draws each again only as it changes.
+cards a frame by the same shader into one texture and draws each again only as it changes; laid anew it is wiped in that
+very frame, before the first of them is drawn.
 
 **Putting together.** `AlbumCard.made` (id, grade, how many) opens the viewer with `CardMaking`: the four parts or the three
 equal cards fly in one by one, hang there, the cards go round one another ever faster, all of it turns into light and
@@ -68,7 +69,8 @@ and the more of everything.
   `card_turn` as a card goes by before the eye or the new one turns over, `card_made_<1..5>` at the burst, `card_rest`, for gold
   and gem `card_glitter`. A new buzz cuts the one before short, so a tick waits while a longer one goes on (`_feel`).
 - The light behind and what flies before the card are drawn in the interface's own pixels: `Layer`, a small picture shown one
-  to one, so a ray at any angle has steps, as all of the game's edges have. The setting «Screen shake» holds here as well.
+  to one, so a ray at any angle has steps, as all of the game's edges have. It is drawn in just the frames it is shown in
+  (`show_it`; [ui/pitfalls.md](ui/pitfalls.md) «A picture drawn apart»). The setting «Screen shake» holds here as well.
 - A part of a sketch is the sketch's face with one part of it alone (`part_from`), a card turning into light its `lit`.
 - «Testing → Debug → Screen effects» plays it for each grade with any card, the album stays as it is.
 
