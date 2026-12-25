@@ -8,6 +8,9 @@ extends "res://src/client/ui/kit/window.gd"
 ## again, the agreement is taken back); when both agree the server swaps the things. Any
 ## change of an offer takes both agreements back. «Отменить» or Escape breaks the trade off.
 ## The HUD opens it when a trade starts and closes it when it ends (Hud._on_trade).
+## The window stands still all that while, nothing in it moves from under a finger: with no stack
+## picked the row of how many stays, dim, the note under the bag keeps the room of the longest of its
+## hints (`_hints`), a long name is cut, and on a low screen the bag scrolls in what is left (`layout`).
 
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
@@ -22,8 +25,12 @@ const WIDTH := Kit.WIDTH
 const SLOT := 36
 const COLUMNS := 8
 const GAP := 4
-## The rows of the bag shown before it scrolls.
+## The rows of the bag shown before it scrolls, and the least of it a low screen leaves: a row and half the next.
 const ROWS := 4
+const LEAST_BAG := SLOT * 1.5 + GAP
+## The hints of the note under the bag (`_hints`): nothing is offered yet, the offers are to be looked at, the other
+## agrees, the player does and waits.
+enum Hint { OFFER, CHECK, THEY_AGREE, WAIT }
 
 signal closed
 
@@ -35,12 +42,17 @@ var _theirs_cells: Array = []
 var _bag_cells: Array = []
 var _bag_grid: GridContainer
 var _bag_scroll: ScrollContainer
-var _count_row: HBoxContainer
+var _fewer: Button
 var _count: Label
+var _more: Button
+var _all: Button
+var _back: Button
 var _note: Label
 var _agree: Button
 ## The bag slot picked in the offer (-1 none).
 var _chosen := -1
+## The bag slot just offered, till the server has told of it (-1 none): picked meanwhile.
+var _offering := -1
 
 
 func _init(g) -> void:
@@ -49,24 +61,31 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	var t: Dictionary = game.trade.trade
-	build(Lang.f("[trade_with]", [str(t.get("name", ""))]), 6, WIDTH)
+	build("", 6, WIDTH)
+	var title := Kit.title(Lang.f("[trade_with]", [str(t.get("name", ""))]))
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	box.add_child(title)
 	_mine_strip = Kit.section("gift", "", "[trade_you_give]")
 	box.add_child(_mine_strip)
 	box.add_child(_grid(_mine_cells, Trades.MOST, _tap_mine))
-	_count_row = Kit.row(4)
-	_count_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_count_row.add_child(Kit.icon_button("minus", "[trade_fewer]", func() -> void: _step(-1)))
+	var how_many := Kit.row(4)
+	how_many.alignment = BoxContainer.ALIGNMENT_CENTER
+	_fewer = Kit.icon_button("minus", "[trade_fewer]", func() -> void: _step(-1))
+	how_many.add_child(_fewer)
 	_count = UiStyle.label("", UiStyle.INK)
 	# On the shade of a choice row's value, between its arrows (ChoiceRows.value_shade).
 	_count.custom_minimum_size = Vector2(96, Kit.SQUARE)
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_count.add_theme_stylebox_override("normal", ChoiceRows.value_shade())
-	_count_row.add_child(_count)
-	_count_row.add_child(Kit.icon_button("plus", "[trade_more]", func() -> void: _step(1)))
-	_count_row.add_child(Kit.button("[trade_all]", func() -> void: _step(1 << 20), 64))
-	_count_row.add_child(Kit.button("[trade_take_back]", _take_back, 80))
-	box.add_child(_count_row)
+	how_many.add_child(_count)
+	_more = Kit.icon_button("plus", "[trade_more]", func() -> void: _step(1))
+	how_many.add_child(_more)
+	_all = Kit.button("[trade_all]", func() -> void: _step(1 << 20), 64)
+	how_many.add_child(_all)
+	_back = Kit.button("[trade_take_back]", _take_back, 80)
+	how_many.add_child(_back)
+	box.add_child(how_many)
 	_theirs_strip = Kit.section("swap", "", "")
 	box.add_child(_theirs_strip)
 	box.add_child(_grid(_theirs_cells, Trades.MOST, _tap_theirs))
@@ -86,6 +105,17 @@ func _ready() -> void:
 	game.character.state_changed.connect(refresh)
 	refresh()
 	show_fitted()
+
+
+func layout(screen: Vector2) -> void:
+	_note.custom_minimum_size.y = UiStyle.text_tall(_hints(), WIDTH - 2 * UiStyle.BAR_GAP)
+	# As tall as the bag's rows, at most ROWS and half the next (it scrolls then), less what the screen has no room for.
+	var rows := ceili(_bag_cells.size() / float(COLUMNS))
+	var tall: float = rows * (SLOT + GAP) - GAP if rows <= ROWS else ROWS * (SLOT + GAP) + SLOT * 0.5
+	_bag_scroll.custom_minimum_size.y = tall
+	panel.reset_size()
+	var over := maxf(panel.size.y + 2 * MARGIN - screen.y, 0.0)
+	_bag_scroll.custom_minimum_size.y = maxf(tall - over, minf(tall, LEAST_BAG))
 
 
 func _grid(cells: Array, n: int, tap: Callable) -> GridContainer:
@@ -129,7 +159,10 @@ func refresh() -> void:
 			var part: Array = s.duplicate(true)
 			part[1] = mine[k][1]
 			shown.slots[k] = part
-	if game.trade.offered(_chosen) == 0:
+	var n: int = game.trade.offered(_chosen)
+	if n > 0:
+		_offering = -1
+	elif _chosen != _offering:
 		_chosen = -1
 	for k in Trades.MOST:
 		_show(_mine_cells[k], shown, k, k < mine.size() and mine[k][0] == _chosen)
@@ -138,10 +171,11 @@ func refresh() -> void:
 		given.slots[k] = theirs[k]
 	for k in Trades.MOST:
 		_show(_theirs_cells[k], given, k, false)
-	_grow(_bag_grid, _bag_cells, bag.slots.size(), _tap_bag)
-	# As tall as the bag's rows, at most ROWS and half the next (it scrolls then).
-	var rows := ceili(bag.slots.size() / float(COLUMNS))
-	_bag_scroll.custom_minimum_size.y = rows * (SLOT + GAP) - GAP if rows <= ROWS else ROWS * (SLOT + GAP) + SLOT * 0.5
+	if _bag_cells.size() != bag.slots.size():
+		_grow(_bag_grid, _bag_cells, bag.slots.size(), _tap_bag)
+		if is_node_ready():
+			# Another bag put on the back: the window is laid out for its rows.
+			_lay()
 	for i in bag.slots.size():
 		_show(_bag_cells[i], bag, i, i == _chosen)
 		# What is offered whole shows faint in the bag.
@@ -150,22 +184,33 @@ func refresh() -> void:
 			_bag_cells[i].fade = 0.35
 	_strip(_mine_strip, "[trade_you_give]", t.ready)
 	_strip(_theirs_strip, Lang.f("[trade_gives]", [name]), t.their_ready)
-	_count_row.visible = _chosen >= 0
-	if _chosen >= 0:
-		var all := int(bag.slots[_chosen][1]) if bag.slots[_chosen] != null else 0
-		_count.text = Lang.f("[trade_n_of_m]", [game.trade.offered(_chosen), all])
+	var picked = bag.slots[_chosen] if _chosen >= 0 and _chosen < bag.slots.size() else null
+	var all := int(picked[1]) if picked != null else 0
+	_count.text = Lang.f("[trade_n_of_m]", [n, all]) if n > 0 else ""
+	_fewer.disabled = n <= 1
+	_more.disabled = n == 0 or n >= all
+	_all.disabled = _more.disabled
+	_back.disabled = n == 0
 	var empty: bool = mine.is_empty() and theirs.is_empty()
 	_agree.text = "[trade_unagree]" if t.ready else "[trade_agree]"
 	_agree.disabled = empty and not t.ready
+	var hint := Hint.CHECK
 	if t.ready:
-		_note.text = Lang.f("[trade_waiting_for]", [name])
+		hint = Hint.WAIT
 	elif t.their_ready:
-		_note.text = Lang.f("[trade_they_agree]", [name])
+		hint = Hint.THEY_AGREE
 	elif empty:
-		_note.text = "[trade_tap_to_offer]"
-	else:
-		_note.text = "[trade_check_and_agree]"
-	_note.add_theme_color_override("font_color", UiStyle.GOOD if t.their_ready and not t.ready else UiStyle.MUTED)
+		hint = Hint.OFFER
+	_note.text = _hints()[hint]
+	_note.add_theme_color_override("font_color", UiStyle.GOOD if hint == Hint.THEY_AGREE else UiStyle.MUTED)
+
+
+## What the note may say, by Hint.
+func _hints() -> Array[String]:
+	var t: Dictionary = game.trade.trade
+	var name := str(t.get("name", ""))
+	return ["[trade_tap_to_offer]", "[trade_check_and_agree]", Lang.line("[trade_they_agree]", [name]),
+		Lang.line("[trade_waiting_for]", [name])]
 
 
 func _show(cell, inv, i: int, chosen: bool) -> void:
@@ -181,7 +226,7 @@ func _show(cell, inv, i: int, chosen: bool) -> void:
 	cell.liked = s != null and game.settings.favourite(s[0])
 
 
-## A side's strip: its words, and «согласен» in green after them while that side agrees.
+## A side's strip: its words, and «согласен» in green after them while that side agrees; no wider than the window's column.
 func _strip(strip: HBoxContainer, text: String, agrees: bool) -> void:
 	var l: Label = strip.get_child(2) if strip.get_child_count() > 3 else null
 	if l == null:
@@ -189,7 +234,10 @@ func _strip(strip: HBoxContainer, text: String, agrees: bool) -> void:
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		strip.add_child(l)
 		strip.move_child(l, 2)
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.text = Lang.t(text) + (" · " + Lang.t("[trade_agrees]") if agrees else "")
+	var gaps := (strip.get_child_count() - 1) * strip.get_theme_constant("separation")
+	l.custom_minimum_size.x = ceilf(minf(UiStyle.text_width(l.text), WIDTH - gaps - strip.get_child(1).get_combined_minimum_size().x))
 	l.add_theme_color_override("font_color", UiStyle.GOOD if agrees else UiStyle.MUTED)
 
 
@@ -202,6 +250,7 @@ func _tap_bag(i: int) -> void:
 		if t.get("mine", []).size() >= Trades.MOST:
 			game.hud.toast(Lang.f("[trade_at_most]", [Trades.MOST]))
 			return
+		_offering = i
 		game.trade.put(i, int(bag.slots[i][1]))
 	_chosen = i
 	refresh()
@@ -220,7 +269,7 @@ func _tap_theirs(k: int) -> void:
 	var t: Dictionary = game.trade.trade
 	var theirs: Array = t.get("theirs", [])
 	if k < theirs.size() and CardThings.is_card(theirs[k][0]):
-		game.hud.show_card_of(Inventory.text_of(theirs[k]))
+		game.hud.show_card_of(Inventory.text_of(theirs[k]), Kit.place_of.bind(_theirs_cells[k]))
 
 
 ## How many of the stack picked go: `by` more (fewer below 0), at least one.

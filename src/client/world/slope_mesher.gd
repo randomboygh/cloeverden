@@ -508,7 +508,7 @@ static func deep_faces(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: P
 
 
 ## Side `d` of padded cell `i` up to the surface whose heights on a grid of `steps`
-## are `hs` (cut at 0 and 1), a piece per step of the grid along it; none where the
+## are `hs` (cut at 0 and 1), a piece or more per step of the grid along it; none where the
 ## column beside has a surface meeting this one at both ends of the side, halves next
 ## to cut corners left out.
 static func _patch_side(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, off: int,
@@ -532,21 +532,32 @@ static func _patch_side(buf: MeshBuffers, faces: Array, c: PackedByteArray, sh: 
 	for s in count:
 		if cuts & (1 << ks[0 if 2 * s < count else 1]):
 			continue
-		var a := c0.lerp(c1, float(s) / count)
-		var b := c0.lerp(c1, float(s + 1) / count)
-		var ha := clampf(_grid_at(hs, steps, a), 0.0, 1.0)
-		var hb := clampf(_grid_at(hs, steps, b), 0.0, 1.0)
-		if ha < 0.001 and hb < 0.001:
-			continue
-		var vs := [base + Vector3(a.x, 0.0, a.y), base + Vector3(b.x, 0.0, b.y)]
-		var uvs := [face_uv(d, Vector3(a.x, 0.0, a.y)), face_uv(d, Vector3(b.x, 0.0, b.y))]
-		if hb >= 0.001:
-			vs.append(base + Vector3(b.x, hb, b.y))
-			uvs.append(face_uv(d, Vector3(b.x, hb, b.y)))
-		if ha >= 0.001:
-			vs.append(base + Vector3(a.x, ha, a.y))
-			uvs.append(face_uv(d, Vector3(a.x, ha, a.y)))
-		_wound(buf, vs, face.normal, uvs, white, packed)
+		var from := c0.lerp(c1, float(s) / count)
+		var to := c0.lerp(c1, float(s + 1) / count)
+		var h0 := _grid_at(hs, steps, from)
+		var h1 := _grid_at(hs, steps, to)
+		# Where the surface leaves the cell amid the piece the side bends with it, or a sliver beside it stayed open.
+		var bends := PackedFloat32Array([0.0, 1.0])
+		for level: float in [0.0, 1.0]:
+			if (h0 - level) * (h1 - level) < 0.0:
+				bends.append((level - h0) / (h1 - h0))
+		bends.sort()
+		for j in bends.size() - 1:
+			var a := from.lerp(to, bends[j])
+			var b := from.lerp(to, bends[j + 1])
+			var ha := clampf(lerpf(h0, h1, bends[j]), 0.0, 1.0)
+			var hb := clampf(lerpf(h0, h1, bends[j + 1]), 0.0, 1.0)
+			if ha < 0.001 and hb < 0.001:
+				continue
+			var vs := [base + Vector3(a.x, 0.0, a.y), base + Vector3(b.x, 0.0, b.y)]
+			var uvs := [face_uv(d, Vector3(a.x, 0.0, a.y)), face_uv(d, Vector3(b.x, 0.0, b.y))]
+			if hb >= 0.001:
+				vs.append(base + Vector3(b.x, hb, b.y))
+				uvs.append(face_uv(d, Vector3(b.x, hb, b.y)))
+			if ha >= 0.001:
+				vs.append(base + Vector3(a.x, ha, a.y))
+				uvs.append(face_uv(d, Vector3(a.x, ha, a.y)))
+			_wound(buf, vs, face.normal, uvs, white, packed)
 
 
 ## The grid height at a point of the cell's edge (on a grid point).

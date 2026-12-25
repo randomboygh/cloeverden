@@ -29,8 +29,9 @@ extends "res://src/shared/game/wildlife_feed.gd"
 ## The script is a chain of parts (decision 168), each extending the one before:
 ## wildlife_base (the numbers, the Animal, the ground) ← wildlife_herds (how many live in
 ## each district: hunted out, born in spring, frightened away) ← wildlife_spawn (where they come
-## from, the tamed) ← wildlife_move (senses and bodies) ← wildlife_fight (hunting and
-## attacks) ← wildlife_feed (the bodies of beasts and who eats them) ← this one, which runs them (update) and decides what each does (_decide).
+## from, the tamed) ← wildlife_hulls (round the boats) ← wildlife_run (the runs up the rivers) ←
+## wildlife_move (senses and bodies) ← wildlife_fight (hunting and attacks) ← wildlife_feed (the bodies
+## of beasts and who eats them) ← this one, which runs them (update) and decides what each does (_decide).
 
 
 ## How often the fires that keep the animals off are looked for again, in seconds.
@@ -72,6 +73,8 @@ func update(delta: float) -> void:
 	if _fire_timer <= 0.0:
 		_fire_timer = FIRE_EVERY
 		_find_fires()
+		_find_hulls()
+	_step_hulls(delta)
 	moved.clear()
 	# The list as it was at the start of the frame (a step may add or take animals), in an
 	# array kept from frame to frame: no new one each frame (CPU-9).
@@ -423,7 +426,7 @@ func notice(a: Animal, sight: float, who) -> float:
 ## runs from or goes for (INF for nothing), the id of its flock's lead (-1 none, its own
 ## for the lead), its owner (-1 wild), seconds of rage, calm, idle and hurt left, its
 ## sight, how near a person frightens it (0: people do not), how near one makes it growl
-## (0: it does not), whether someone sees it (`near`: it thinks every tick, else in
+## (0: it does not, nor a `patient` one), whether someone sees it (`near`: it thinks every tick, else in
 ## FAR_STEP steps)]. Plain values, for the wire.
 func mind(a: Animal) -> Array:
 	var spec: Dictionary = AiRules.SPECIES.get(a.kind, {})
@@ -452,7 +455,7 @@ func mind(a: Animal) -> Array:
 			if d < near_d:
 				near_d = d
 				wary = notice(a, sight, who)
-	var close := sight * CLOSE if _fighter(a, spec) and spec.get("human_wariness", 1.0) < 0.5 else 0.0
+	var close := sight * CLOSE if _fighter(a, spec) and spec.get("human_wariness", 1.0) < 0.5 and not spec.get("patient", false) else 0.0
 	return [a.id, a.state, cause, a.hunger, a.health, int(spec.get("health", 0)), a.target, toward,
 		lead.id if lead != null else -1, a.owner, a.rage, a.calm, a.idle, a.hurt, sight, wary, close, a.near]
 

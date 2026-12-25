@@ -118,10 +118,10 @@ func _drinks_with(who) -> bool:
 
 
 ## Whether `who` holds something that drinks like an empty hand at fresh water (backlog 2н.2):
-## a tool or any other thing of the hand, not a vessel, a bow, food or what is set down.
-## Rods, gold pans, nets and ice picks never get here: their own work comes first.
+## a tool or any other thing of the hand, not a vessel, a bow, food or what is set down, nor a
+## gold pan, which washes there. Rods, nets and ice picks never get here: their own work comes first.
 func _drinks_bare(who) -> bool:
-	if not "vitals" in who:
+	if not "vitals" in who or pans(who):
 		return false
 	var held: String = who.held()
 	if held == "" or _fills(who) != "" or _fills_salty(who) != "" or Items.holds(held) > 0:
@@ -415,8 +415,9 @@ func _landed(who, r: Dictionary) -> void:
 
 
 ## The top of the nearest open water from `at` along `dir` (x, z), from a cell out to
-## `reach` cells, as a world point; INF when there is none. Open is as WorldCells.water_open
-## says. `no_ice`: frozen columns are passed over (a rod is cast past the ice).
+## `reach` cells, as a world point; INF when there is none. Open is as WorldCells.open_water
+## says, and not from under a roof lower than it (WorldCells.roof_under_water: a tunnel beside
+## a lake). `no_ice`: frozen columns are passed over (a rod is cast past the ice).
 func water_ahead(at: Vector3, dir: Vector2, reach: int, no_ice := false) -> Vector3:
 	var from := Vector2(at.x, at.z) / CELL
 	var feet := floori(at.y / CELL)
@@ -424,8 +425,9 @@ func water_ahead(at: Vector3, dir: Vector2, reach: int, no_ice := false) -> Vect
 		var p := from + dir * (i * 0.5)
 		var x := floori(p.x)
 		var z := floori(p.y)
-		if world.water_open(x, z, feet) and not (no_ice and world.frozen_at(x, z)):
-			return Vector3(p.x, WorldData.top_level(world.water_col(x, z)) + 1.0, p.y) * CELL
+		var top: int = world.open_water(x, z, feet)
+		if top >= 0 and not (no_ice and world.frozen_at(x, z)) and not world.roof_under_water(floori(from.x), floori(from.y), feet, top):
+			return Vector3(p.x, top + 1.0, p.y) * CELL
 	return Vector3.INF
 
 
@@ -471,12 +473,14 @@ func river_water(water: Vector3) -> bool:
 	return w.feature[0] == gen.RIVER
 
 
-## A wash of the pan in the hand of `who` at the river in front (pan_water): a swing of the pan's
+## A wash of the pan in the hand of `who` at river's water `water` (a tap on it, pan_tapped), or at the
+## river in front when none is given (pan_water): a swing of the pan's
 ## `swing` seconds (quicker with Digging, which it teaches) that finds each of the pan's `pans` by
 ## its chance (pan_chance, Finds) into the bag; one the bag has no room for comes with the next wash.
 ## With no river in front only a word to say so.
-func pan_wash(who) -> Dictionary:
-	var water := pan_water(who)
+func pan_wash(who, water := Vector3.INF) -> Dictionary:
+	if not water.is_finite():
+		water = pan_water(who)
 	if not water.is_finite():
 		who.nag("pan", "[pan_in_a_river]")
 		return {"swing": IDLE_SWING}

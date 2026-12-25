@@ -1081,12 +1081,12 @@ func _test_thought() -> void:
 	f._show_thought(Vector3.ZERO)
 	_check(f.thought == null, "nothing is made before the first thought")
 	f.think()
-	# How far up the picture from the feet it is drawn, in pixels, at every tilt.
+	# How far up the picture from the feet it is drawn, in pixels, at every tilt; a name, as Others puts it, as far too.
 	var highs := func() -> Array:
 		return [0.25, 0.5, 1.0, 1.5, 2.0].map(func(slope: float) -> int:
 			PixelView.slope = slope
 			if f.name_top > 0.0:
-				f.name_top = 1.0 + PixelView.height_drawn(0.5)
+				f.name_top = PixelView.height_drawn(1.5)
 			f._show_thought(Vector3(2.0, 0.0, 3.0))
 			return roundi((3.0 - f.thought.position.z) * PixelView.PIXELS_PER_UNIT))
 	var up := roundi(PlayerScript.HAIR + PlayerScript.THOUGHT_AT.y)
@@ -1094,7 +1094,7 @@ func _test_thought() -> void:
 	_check(f.thought.visible and own == [up, up, up, up, up], "it hangs over the hair at every tilt of the camera: %s" % [own])
 	f.name_top = 1.0
 	var others: Array = highs.call()
-	_check(others == [up, up, 31, 39, 47], "and over the name of another player, which goes with the tilt: %s" % [others])
+	_check(others == [31, 31, 31, 31, 31], "and over the name of another player: %s" % [others])
 	PixelView.slope = 1.0
 	f.gesture_icon.visible = true
 	f._show_thought(Vector3.ZERO)

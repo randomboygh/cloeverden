@@ -35,13 +35,13 @@ func on() -> bool:
 	return game.settings == null or bool(game.settings.value("auto_tool", true))
 
 
-## A tap on `cell`: the best tool of the bag that works it goes into the hand when the
-## hand's tool does not (or digs it slowly by hand). True when the hands changed.
-func for_cell(cell: Vector3i) -> bool:
+## A tap on `cell` (on its face `normal`): the best tool of the bag that works it goes into
+## the hand when the hand's tool does not (or digs it slowly by hand). True when the hands changed.
+func for_cell(cell: Vector3i, normal := Vector3i.UP) -> bool:
 	var c = game.controls
 	if not on() or game.world == null or not swappable(c.held()):
 		return false
-	var now: Array = c.words.cell_word(c.active, cell)
+	var now: Array = c.words.cell_word(c.active, cell, normal)
 	if now[1] and now[0] != PointerWords.slow_dig_word():
 		return false
 	var kinds: Array = ["axe"] if game.actions.tree_of(cell) != null \
@@ -49,7 +49,7 @@ func for_cell(cell: Vector3i) -> bool:
 	var h := _hand()
 	for kind in kinds:
 		var id := Tools.best_of(game.character.inventory, kind, c.hands[1 - h])
-		if id != "" and id != c.held(h) and _try(h, id, func() -> bool: return c.words.cell_word(h, cell)[1]):
+		if id != "" and id != c.held(h) and _try(h, id, func() -> bool: return c.words.cell_word(h, cell, normal)[1]):
 			return _take(h, id)
 	return false
 
@@ -66,9 +66,10 @@ func for_front() -> bool:
 	var s: Vector2i = who.facing_step()
 	# Bare hands have their own work round the body (berries, grass): they change only for nothing to do.
 	for dy in ([0, 1] if c.tool_record().tool != "hand" else []):
-		var cell := f + Vector3i(s.x, dy, s.y)
-		if game.world.get_cell(cell.x, cell.y, cell.z) != Mat.AIR and not c.words.cell_word(c.active, cell)[1] \
-				and for_cell(cell):
+		var ahead := Vector3i(s.x, 0, s.y)
+		var cell := f + ahead + Vector3i(0, dy, 0)
+		if game.world.get_cell(cell.x, cell.y, cell.z) != Mat.AIR and not c.words.cell_word(c.active, cell, -ahead)[1] \
+				and for_cell(cell, -ahead):
 			return true
 	if game.actions.front_kind(who) != "":
 		return false

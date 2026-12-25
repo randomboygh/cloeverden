@@ -66,7 +66,7 @@ static func mine() -> CryptoKey:
 		if said == "wait":
 			return null
 		if said != "none":
-			key = _of_text("-----BEGIN PRIVATE KEY-----\n%s\n-----END PRIVATE KEY-----\n" % said)
+			key = of_text("-----BEGIN PRIVATE KEY-----\n%s\n-----END PRIVATE KEY-----\n" % said)
 	if key == null and _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
@@ -101,10 +101,24 @@ static func prepare() -> bool:
 	return WorkerThreadPool.is_task_completed(_task) and mine() != null
 
 
+## Forgets the pair made while the game runs: its file was wiped (PlayerCode.forget).
+static func forget() -> void:
+	_made = null
+
+
+## Puts the pair written in `text` (PEM) in the place of this device's: the one a character set aside, or of a file of saves,
+## came with (PlayerCode).
+static func put(text: String) -> void:
+	var key := of_text(text)
+	if key != null:
+		_made = key
+		_write(key)
+
+
 static func _read() -> CryptoKey:
 	if not FileAccess.file_exists(path):
 		return null
-	var key := _of_text(FileAccess.get_file_as_string(path))
+	var key := of_text(FileAccess.get_file_as_string(path))
 	if key == null:
 		# Set aside, not written over: it may still be put right by hand.
 		Journal.error("net", "this device's key cannot be read: it is put aside as %s.bad and a new one is made" % path.get_file())
@@ -113,7 +127,7 @@ static func _read() -> CryptoKey:
 
 
 ## The key pair written in `text` (PEM), null when it is none.
-static func _of_text(text: String) -> CryptoKey:
+static func of_text(text: String) -> CryptoKey:
 	var key := CryptoKey.new()
 	if not text.contains("PRIVATE KEY") or key.load_from_string(text) != OK or Seal.public_of(key).is_empty():
 		return null

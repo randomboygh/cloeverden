@@ -15,7 +15,7 @@ run. The findings and fixes — [../audit/SECURITY_AUDIT.md](../audit/SECURITY_A
 | Crafting, skills, knowledge | `Workshop`, `CraftQueue`, `SkillSet` | things from nothing, levelling without playing |
 | Land, teams, PvP | `Territory`, `Teams`, `Fights` | bypassing the rights on others' land |
 | The host's rights | `Server.access` (`access.json` in the world's folder) | privilege escalation, bans, giving out things |
-| The player's key pair | the private half only on the device: `user://player.key` (and the saves' export); servers get the public half and keep its hash (`access.json`, the players' files, `key` in the record of the one whose world it is) | it is the only «identity», the same on every server ([../systems/network/identity.md](../systems/network/identity.md)) |
+| The code of the player's character and the device's key pair | only on the player's devices: `user://player.code`, `user://player.key` (and the saves' export); servers get the public halves and keep the hash of the code's (`access.json`, the players' files, `key` in the record of the one whose world it is) | it is the only «identity», the same on every server ([../systems/network/identity.md](../systems/network/identity.md)) |
 | The server's availability | the server process | one player must not hang or clog it |
 
 ## Who attacks
@@ -77,5 +77,5 @@ queue, repair, the bag and chests, clothes, sleep, revive, chat, commands, land,
 | Bypassing access | a name from the whitelist, guessing the password | `listed_keys`, `PASSWORD_TRIES` |
 | Impersonation | the name «Server», a friend's name, a line break in a name | `RESERVED_NAMES`, uniqueness, `Protocol.clean_text` |
 | Another world's map | a server that calls its world by another's name, to have the map and the markers of that one passed to its own people; a name that is a path | `WorldStore.map_name` (made of a number nobody is told), `ServerLink.map_name`; [NETWORK_SECURITY.md](NETWORK_SECURITY.md) «What a server cannot make the client do» |
-| Playing for another | a server that calls itself their world, one in the way, a copy of the world's folder, a hello heard before | the device's key pair, the seal's tags (`Seal`); what is left open: [identity.md](../systems/network/identity.md) «What it does not guard against» |
+| Playing for another | a server that calls itself their world, one in the way, a copy of the world's folder, a hello heard before, another's public half, a code tried by the thousand, a code given up | the device's key pair, the seal's tags (`Seal`), the code's signature of this very connection (`CharacterCode.holds`), the code's length and its slow key (`STRETCH`), `retired`; what is left open: [identity.md](../systems/network/identity.md) «What it does not guard against» |
 | Privilege escalation | a host by `op` stops the server or hands out `op` | `Server.COMMANDS` with roles |

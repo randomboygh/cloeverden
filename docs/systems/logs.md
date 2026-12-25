@@ -259,13 +259,13 @@ together now). The runs:
   that finds the one that costs however many came at once): the place `novelties` of the benchmark's world, rows of
   the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`: the hives with their
   bees, a wind chime, a sundial, a greenhouse, a pumpkin lantern, a jar of fireflies, rugs, a scarecrow, the training
-  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
+  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a churn, a cheese press with young cheese in it, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
   «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
   costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
   its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
   and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`) and the diamond dust of a hard frost held
-  (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens, then of 24 sheep round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
+  (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
   their taps in the grade) and with the things drawn without their contour («Object outlines» off: what the case gains
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
   `Land.take_start`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
@@ -289,7 +289,7 @@ together now). The runs:
   (`ChunkStreamer.lagging`), the time till the screen is whole after it (at most 20 s), the far chunks' budget.
   Then the windows (group «Windows», optimization row 18): a step every `SWITCH_MS` (`Benchmark._window_step`, two
   rounds of 13): the bag opened (grown to one of every thing by «Free items», `Protocol.GIVE_ALL`, where cheats are
-  taken, put back after), a thing given into it, closed, the settings opened, their five sections, closed, the
+  taken, put back after, the torch of the later cases given before it: the bag back to its own slots stays full), a thing given into it, closed, the settings opened, their five sections, closed, the
   knowledge book opened, its animals' tab, closed; the line after the case says what each step cost (`_after`). Then the
   same with every window built whole each time, as before (`InventoryWindow.whole`, `SettingsMenu.keep`,
   `Hud.keep_book`; the cells' setters still draw only what changed).
@@ -338,7 +338,10 @@ no trip to its world); there, without cheats (a server without them), the cases 
 left out. The report (internal English) has the base, the device's
 screen and settings, the screen's rate (the usual rate the pause menu's frames came near, as it draws next to
 nothing: a browser does not say its own, and the phone browser of 2026-12-13 ran at 90 where 60 had been taken;
-else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the biggest drops and gains against their bases
+else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the case from which on the screen showed
+fewer frames a second, where it did (a phone keeping cool or saving its battery: its browser went from 90 to 60 at case
+85 of 165, 2026-12-24; `Benchmark._rate_fell`: the cases since are set against the frames it then showed, not against a
+base timed at 90), the biggest drops and gains against their bases
 (where the base runs at the screen's rate and the GPU is timed, as a PC's at its vsync, also «By the GPU»: the cases by
 the GPU's ms against their bases', the most changed first, `Benchmark._by_gpu`, one 4 ms or more slower marked), the bases over the run, then each group of
 cases under `###`, a case whose game's code takes 0.2 ms or more longer than its base's followed by the parts of it

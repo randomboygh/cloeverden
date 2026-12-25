@@ -20,6 +20,7 @@ const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 const BarkHang := preload("res://src/client/view/bark_hang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -540,7 +541,7 @@ func _walk_to_far(hand: int, pos: Vector2, use: String, button := MOUSE_BUTTON_L
 	if hit.is_empty():
 		return false
 	var cell: Vector3i = hit.cell
-	if _far_work(hand, cell):
+	if _far_work(hand, cell, hit.normal):
 		# A tree is chopped at its trunk, the one cell of it the axe must be near (WorldActions.dig_at).
 		var tree: Variant = game.actions.tree_of(cell)
 		if tree != null and Tools.can_chop(t):
@@ -593,8 +594,8 @@ func _follow(delta: float) -> void:
 ## Whether a tap of hand `hand` at far cell `cell` is walked to for the work there, not only to stand on it: a tree
 ## (chopped, branches broken off), a deposit (obsidian on basalt), a plant picked, grass mowed with a scythe. Digging is
 ## not: a tap on far ground walks.
-func _far_work(hand: int, cell: Vector3i) -> bool:
-	if not words.cell_word_anywhere(hand, cell)[1]:
+func _far_work(hand: int, cell: Vector3i, normal := Vector3i.UP) -> bool:
+	if not words.cell_word_anywhere(hand, cell, normal)[1]:
 		return false
 	var t := tool_record()
 	if game.actions.tree_of(cell) != null or game.actions.deposit_at(cell) != "":
@@ -1055,10 +1056,8 @@ func action_name() -> String:
 			return "[reap]"
 		"weed":
 			return "[weed]"
-		"feed":
-			return "[feed]"
-		"shear":
-			return "[shear]"
+		"feed", "shear", "milk":
+			return TENDED[kind]
 		"stroke":
 			return "[stroke]"
 		"stay":
@@ -1268,6 +1267,25 @@ func pick(screen_pos: Vector2, past_leaves := false, water := false) -> Dictiona
 	return VoxelRaycast.cast(w, ray[0], ray[1], 500.0, max_level, skip, water)
 
 
+## The cell under a screen point the hand works (digs) there, as `pick`. In the view in layers the rock over a tunnel is cut
+## away, and a dark slice of it shows over the wall behind the player: there the finger is on the tunnel's ceiling
+## (CaveLayers.ceiling_at), met from below, when the hand reaches it, so a tap over the head digs up (the user's report
+## 2026-12-23: since the cut moved behind the player, #1465, it dug the wall under the slice). `seen` is then the cell of
+## that wall, whose top the frame goes round: the ceiling's own is cut away.
+func pick_work(screen_pos: Vector2) -> Dictionary:
+	var hit := pick(screen_pos)
+	if hit.is_empty() or not game.chunks.layers_on or hit.normal != Vector3i.UP:
+		return hit
+	var over: Vector3i = hit.cell + Vector3i.UP
+	if not Mat.is_roof(game.world.get_cell(over.x, over.y, over.z)):
+		return hit
+	var reach: int = tool_record().reach
+	var ceiling: Variant = CaveLayers.ceiling_at(game.world, hit.cell, reach)
+	if ceiling == null or game.actions.too_far(game.character, ceiling, reach):
+		return hit
+	return {"cell": ceiling, "normal": Vector3i.DOWN, "seen": hit.cell}
+
+
 ## The cell under a screen point in the layer of cells across `normal` that holds
 ## `ref`, or null when the view does not cross it.
 func on_plane(screen_pos: Vector2, ref: Vector3i, normal: Vector3i) -> Variant:
@@ -1346,7 +1364,7 @@ func _run_stroke() -> void:
 		# A rod casts or pulls once a tap, however long it is held.
 		if stroke.get("once", false):
 			return
-		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick(stroke.pos)
+		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick_work(stroke.pos)
 		var beast: Variant = shot_at(stroke.pos)
 		if beast == null:
 			beast = fish_aim.cell_at(stroke.pos)
@@ -1621,6 +1639,9 @@ func _did(done: Variant, drawn := false) -> bool:
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
+		# Milk drums into the pail, two jets a jug.
+		for k in 2 * int(done.get("milked", 0)):
+			game.sound.play_later(done.time * (k + 0.5) / (2.0 * done.milked), "milk_jet", done.at)
 		if done.stuff >= 0 and done.at.is_finite():
 			if game.player.work_kind == "thrust" and done.stuff == Mat.WATER:
 				game.effects.thrust(done.at, done.time * STRIKE, done.get("caught", false))
@@ -1773,7 +1794,11 @@ func tended_at(pos: Vector2):
 	return _beast_at(pos, func(b) -> bool: return by_hand(b) != "" and (b.owner >= 0 or not _beyond(b, WorldActions.ASKS.hand)))
 
 
-## What the hand in use does to animal `a` (WorldActions.by_hand): "feed", "shear" or "".
+## The words of what a hand does to an animal (by_hand).
+const TENDED := {"feed": "[feed]", "shear": "[shear]", "milk": "[to_milk]"}
+
+
+## What the hand in use does to animal `a` (WorldActions.by_hand): "feed", "shear", "milk" or "".
 func by_hand(a) -> String:
 	return game.actions.by_hand(game.character, a) if game.actions != null else ""
 
@@ -1814,7 +1839,7 @@ func training_aim(target: Dictionary) -> Variant:
 ## WorldActions.dig_at). True if anything was done.
 func dig_at(cell: Vector3i, normal: Vector3i) -> bool:
 	_wait_reply()
-	auto_tool.for_cell(cell)
+	auto_tool.for_cell(cell, normal)
 	var r = game.net.request(Protocol.DIG, [cell, normal]).then(_did)
 	return r.done and r.value is Dictionary and not r.value.is_empty()
 
@@ -2034,7 +2059,7 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 	if stroke.has("plan"):
 		mode().show_stroke(stroke)
 		return
-	var hit := pick(screen_pos)
+	var hit := pick_work(screen_pos) if dig and not mode().on else pick(screen_pos)
 	if hit.is_empty():
 		game.cursor.show_cells([], true)
 		return
@@ -2074,7 +2099,10 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 			return
 		var cells: Array[Vector3i] = actions.dig_targets(who, Tools.area_cells(cell, hit.normal), t)
 		var ok: bool = m != Mat.AIR and actions.works(t, cell) and near and cell.y > 0
-		game.cursor.show_cells(cells if ok else [cell], ok)
+		if hit.has("seen"):
+			game.cursor.show_cells([hit.seen], ok, true)
+		else:
+			game.cursor.show_cells(cells if ok else [cell], ok)
 		return
 	var normal: Vector3i = hit.normal
 	if not stroke.is_empty() and stroke.normal != null:
@@ -2128,7 +2156,7 @@ func update_tip(delta: float) -> void:
 ## hands do with it, with the debug lines when the playtest switch is on.
 func _tip_text(pos: Vector2) -> String:
 	var target: Dictionary = game.gathering.target_at(pos)
-	var hit := pick(pos)
+	var hit := pick_work(pos)
 	var lines := []
 	if not target.is_empty():
 		lines.append(game.gathering.describe(target))
@@ -2137,7 +2165,7 @@ func _tip_text(pos: Vector2) -> String:
 		var m: int = game.world.get_cell(cell.x, cell.y, cell.z)
 		lines.append(Lang.f("[level_n2]", [Mat.NAMES[m], cell.y]))
 		for h in 2:
-			lines.append(Lang.f("[lmb_s]" if h == 0 else "[rmb_s]", [words.cell_word(h, cell)[0]]))
+			lines.append(Lang.f("[lmb_s]" if h == 0 else "[rmb_s]", [words.cell_word(h, cell, hit.normal)[0]]))
 	if game.settings.debug_tips:
 		if not target.is_empty():
 			lines.append(Lang.f("[target]", [", ".join(target.keys())]))

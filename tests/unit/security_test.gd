@@ -17,6 +17,7 @@ const Server := preload("res://src/server/server.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const Socket := preload("res://src/client/net/socket.gd")
 const ServerPlayer := preload("res://src/server/player.gd")
@@ -60,6 +61,7 @@ func run() -> void:
 	_test_air_jumps_told()
 	_test_skate_claims()
 	_test_ladder_claims()
+	_test_grown_block_claims()
 	_test_content_limits()
 	_test_trunk_claims()
 	_test_door_walked_into()
@@ -389,6 +391,37 @@ func _test_ladder_claims() -> void:
 	_check(top == 5.0 and at.y == 2.0 * WorldData.CELL and a.refused_moves == refused_at and a.position == at and parted < 1.0,
 		"up through a hatch and down again, all claims taken (%d refused, %.2f cells apart at most, up to %.2f, then at %s)"
 		% [a.refused_moves - refused_at, parted, top, at / WorldData.CELL])
+
+
+## The block under a still player made whole by the ones dug beside it takes the client's body up onto it by more than a
+## cell at once (Body._up_onto): the server's body gets up with it and takes every claim, else the client was sent back
+## into the block.
+func _test_grown_block_claims() -> void:
+	var w := _steep_shore()
+	var host := LocalHost.new(Session.new(w, null, Clock.new(), Rules.new(), Placed.new()))
+	host.join()
+	var a = host.player
+	host.link.requests.may_cheat = false
+	w.set_cell(8, 10, 7, Mat.AIR)
+	var at := Vector3(8.75, 9.4, 8.4) * WorldData.CELL
+	a.teleport(at)
+	var body := BodyScript.new()
+	body.world = w
+	var dt := 1.0 / 60.0
+	var low := 0.0
+	var refused_at: int = a.refused_moves
+	for i in 60:
+		if i == 40:
+			low = at.y / WorldData.CELL
+			w.set_cell(8, 8, 7, Mat.WATER)
+		at = body.step(at, dt, false)
+		a._claim_at = Time.get_ticks_msec() / 1000.0 - dt
+		var ins := _input(at, Vector3i((at / WorldData.CELL).floor()))
+		ins[13] = body.on_ground
+		a.take_input(ins)
+	_check(low < 8.0 and at.y / WorldData.CELL > low + 1.0 and a.refused_moves == refused_at and a.position == at,
+		"up onto the block grown under it from %.2f to %.2f, the server's body with it (%d refused)"
+		% [low, at.y / WorldData.CELL, a.refused_moves - refused_at])
 
 
 ## Mods a server sends cannot break the cells or the reader: past 255 materials the rest
@@ -1828,6 +1861,8 @@ func _test_identity() -> void:
 	_test_claimed()
 	_test_come_over()
 	_test_own_character()
+	_test_code()
+	_test_code_early()
 	# Without its folder: the flat world has no generator to be saved with.
 	door.store = null
 	door.stop()
@@ -1849,17 +1884,33 @@ func _talk(cond: Callable) -> bool:
 	return false
 
 
-## A game comes in at `port` from `device` with the `old` keys servers gave it: [its socket, the reply].
-func _comes(name: String, device: CryptoKey, port := DOOR, password := "тайна", old: Array[String] = []) -> Array:
-	var sock := Socket.new()
+## A game comes in at `port` from `device` with the `old` keys servers gave it, as the character `who` (Socket.hello):
+## [its socket, the reply].
+func _comes(name: String, device: CryptoKey, port := DOOR, password := "тайна", old: Array[String] = [], who := {}, sock := Socket.new()) -> Array:
 	door_socks.append(sock)
 	sock.open("ws://127.0.0.1:%d" % port)
-	return [sock, sock.hello(device, name, password, door.content.digest, {}, old)]
+	return [sock, sock.hello(device, name, password, door.content.digest, {}, old, who)]
 
 
-## Who the player at `device` is to a server (Account.key).
+## Who the player at `device` is to a server (Account.key): by the first code of their character.
 static func _key_of(device: CryptoKey) -> String:
-	return Server.KEPT + Seal.name_of(Seal.public_of(device))
+	return _key_of_code(CharacterCode.of_device(device))
+
+
+static func _key_of_code(code: String) -> String:
+	return Server.KEPT + CharacterCode.name_of(_half(code))
+
+
+static func _half(code: String) -> PackedByteArray:
+	return CharacterCode.public_of(CharacterCode.key_of(code))
+
+
+## What the game tells of the codes given up, `codes` in their order, the last one the player's now (CharacterCode.show).
+static func _moves(codes: Array) -> Array:
+	var out := []
+	for i in codes.size() - 1:
+		out.append([_half(codes[i]), CharacterCode.sign_words(CharacterCode.key_of(codes[i]), CharacterCode.moved(_half(codes[i]), _half(codes[i + 1])))])
+	return out
 
 
 ## A hello and an ask to be let in of any other shape come from another version of the game, never
@@ -1876,15 +1927,33 @@ func _test_hello_shapes() -> void:
 	_check(Server._speaks(right) and taken.is_empty(), "a hello of another shape is another version's: %s" % [taken])
 	var none := PackedByteArray()
 	var was: int = door.accounts.size()
-	for msg: Array in [[], [Protocol.ENTER], [Protocol.ENTER, "1", []], [Protocol.ENTER, 1, {}], [Protocol.CRAFT, 1, []], [Protocol.ENTER, 1, []],
-			[Protocol.ENTER, 1, [null, null, null, null]], [Protocol.ENTER, 1, ["", "", {}, none]], [Protocol.ENTER, 1, [none, 5, {}, none]],
-			[Protocol.ENTER, 1, [none, "", [], none]], [Protocol.ENTER, 1, [none, "", {}, [1]]], [Protocol.ENTER, 1, [none, "", {}, Seal.random(5)]],
-			[Protocol.ENTER, 1, [none, "", {}, none, 1]], [Protocol.ENTER, 1, [Seal.random(5000), "", {}, Seal.random(OldKeys.EACH)]]]:
+	var seal := Seal.new(Seal.random(Seal.SECRET), half, true)
+	var shown := CharacterCode.show(seal, CharacterCode.key_of(CharacterCode.make()))
+	var point: PackedByteArray = shown[0]
+	var signature: PackedByteArray = shown[1]
+	var no_point := Seal.random(CharacterCode.PUBLIC)
+	no_point[0] = 4
+	var link := [point, signature]
+	var asks: Array = [[], [Protocol.ENTER], [Protocol.ENTER, "1", []], [Protocol.ENTER, 1, {}], [Protocol.CRAFT, 1, []], [Protocol.ENTER, 1, []],
+		[Protocol.ENTER, 1, [null, null, null, null, null]], [Protocol.ENTER, 1, ["", "", {}, none, shown]], [Protocol.ENTER, 1, [none, 5, {}, none, shown]],
+		[Protocol.ENTER, 1, [none, "", [], none, shown]], [Protocol.ENTER, 1, [none, "", {}, [1], shown]],
+		[Protocol.ENTER, 1, [none, "", {}, Seal.random(5), shown]], [Protocol.ENTER, 1, [none, "", {}, none, shown, 1]],
+		[Protocol.ENTER, 1, [none, "", {}, none]], [Protocol.ENTER, 1, [Seal.random(5000), "", {}, Seal.random(OldKeys.EACH), shown]]]
+	for of_another: Variant in [null, 1, {}, [], [point], [point, signature], [point, signature, [], false], shown + [1],
+			[point, signature, [], 1, false], [point, signature, [], false, null]]:
+		asks.append([Protocol.ENTER, 1, [none, "", {}, none, of_another]])
+	for of_another: Array in [[point.slice(1), signature, []], ["x".repeat(65), signature, []], [Seal.random(66), signature, []], [no_point, signature, []],
+			[point, none, []], [point, "x".repeat(70), []], [point, Seal.random(81), []], [point, Seal.random(70), []], [point, signature, {}],
+			[point, signature, [1]], [point, signature, [[]]], [point, signature, [[point]]], [point, signature, [link + [1]]],
+			[point, signature, [["", signature]]], [point, signature, [[point, 5]]],
+			[point, signature, range(CharacterCode.MOVES + 1).map(func(_i: int) -> Array: return link)]]:
+		asks.append([Protocol.ENTER, 1, [none, "", {}, none, of_another + [false, false]]])
+	for msg: Array in asks:
 		var peer := Server.Peer.new()
 		peer.ws = WebSocketPeer.new()
-		peer.seal = Seal.new(Seal.random(Seal.SECRET), half, true)
+		peer.seal = seal
 		peer.name = "Аня"
-		peer.key = Server.KEPT + Seal.name_of(half)
+		peer.device = Seal.name_of(half)
 		door._enter(peer, msg)
 	_check(door.accounts.size() == was, "nor does an ask to be let in of another shape let anyone in")
 
@@ -1906,12 +1975,17 @@ func _test_between() -> void:
 	for bytes: PackedByteArray in b.of_game + b.of_server:
 		all += bytes.hex_encode()
 	var inside := device.save_to_string()
-	var secrets := {"password": "тайна".to_utf8_buffer(), "old key": given.to_utf8_buffer(), "old key's bytes": given.hex_decode(),
+	var code := CharacterCode.of_device(device)
+	# In the file of the code's key the number that is the private half lies behind seven bytes that say what it is.
+	var number := Marshalls.base64_to_raw("".join(Array(CharacterCode.key_of(code).save_to_string().split("\n"))
+		.filter(func(l: String) -> bool: return not l.begins_with("-----")))).slice(7, 39)
+	var secrets := {"password": "тайна".to_utf8_buffer(), "code": code.to_utf8_buffer(), "code as shown": CharacterCode.shown(code).to_utf8_buffer(),
+		"private half of the code's key": number, "old key": given.to_utf8_buffer(), "old key's bytes": given.hex_decode(),
 		"old key's name": given.sha256_text().left(OldKeys.NAMED).hex_decode(),
 		"private half": Marshalls.base64_to_raw("".join(Array(inside.split("\n")).filter(func(l: String) -> bool: return not l.begins_with("-----")))).slice(-600, -500)}
 	_check(secrets.values().all(func(v: PackedByteArray) -> bool: return not v.is_empty())
 		and secrets.keys().filter(func(k: String) -> bool: return all.contains((secrets[k] as PackedByteArray).hex_encode())).is_empty(),
-		"neither the password, a key a server gave nor the private half of the device's key passes it: %d bytes" % (all.length() / 2))
+		"neither the password, the code, a key a server gave nor the private half of either key passes it: %d bytes" % (all.length() / 2))
 	b.tcp.stop()
 	# What each does to the game's messages, or to the server's; `n` of the passed on so far.
 	var order := Protocol.encode(Protocol.request(Protocol.CRAFT_PAUSE, 50, [true]))
@@ -2043,12 +2117,14 @@ func _test_own_character() -> void:
 	var store: ServerStore = door.store
 	var device := Seal.make_key()
 	var key := _key_of(device)
-	var record: Dictionary = ServerStore.record_of(door.accounts.values()[0]).merged({"id": 140, "key": key, "name": "Хозяйка", "hands": {"active": 1}}, true)
+	# As a game of before protocol 32 saved it: by the key of their device.
+	var by_device := Server.KEPT + Seal.name_of(Seal.public_of(device))
+	var record: Dictionary = ServerStore.record_of(door.accounts.values()[0]).merged({"id": 140, "key": by_device, "name": "Хозяйка", "hands": {"active": 1}}, true)
 	store.store.write_json(OwnPlayer.FILE, record)
 	store.own = OwnPlayer.settle(store.store.dir, [], {"own": 140})
-	_check(store.own.id == 140 and store.own.key == key and store.next_player() > 140, "the folder says whose world it is: %s" % [store.own.id])
+	_check(store.own.id == 140 and store.own.key == by_device and store.next_player() > 140, "the folder says whose world it is: %s" % [store.own.id])
 	var there := func(file: String) -> bool: return FileAccess.file_exists(store.store.dir.path_join(file))
-	var hash := key.get_slice(":", 1)
+	var hash := by_device.get_slice(":", 1)
 	var shown: Array[String] = [hash.left(32), hash.right(32)]
 	var thief := _comes("Хозяйка", Seal.make_key(), DOOR, "тайна", shown)
 	_check(_talk(func() -> bool: return thief[1].done) and thief[1].value.get("ok") == true and thief[1].value.get("id") < 140 and there.call(OwnPlayer.FILE),
@@ -2058,14 +2134,15 @@ func _test_own_character() -> void:
 	_talk(func() -> bool: return thief[0].ended)
 	var liar := _comes("Хозяйка", Seal.make_key())
 	liar[0].say_hello([Protocol.VERSION, Protocol.code_version(), "Хозяйка", Seal.public_of(device), Seal.random(Seal.SALT)])
-	_check(_talk(func() -> bool: return liar[0].ended) and not liar[1].done and not door.accounts.has(key), "nor is one who says its public half let in")
+	_check(_talk(func() -> bool: return liar[0].ended) and not liar[1].done and not door.accounts.has(key) and store.own.key == by_device,
+		"nor is one who says its public half let in")
 	# A key a server gave them before has a character of its own here: what the lists say of it is theirs, it is not.
 	var given := Seal.random(16).hex_encode()
 	var older := ServerStore.player_file(Server.kept(given))
 	store.store.write_json(older, record.merged({"id": 120, "name": "Давно"}, true))
 	door.access.authors[Server.kept(given)] = "Давно"
 	var came := _comes("Другая", device, DOOR, "тайна", [given])
-	_check(_talk(func() -> bool: return came[1].done) and came[1].value.get("id") == 140 and door.role_of(key) == Server.ROLE_PLAYER,
+	_check(_talk(func() -> bool: return came[1].done) and came[1].value.get("id") == 140 and door.role_of(key) == Server.ROLE_PLAYER and store.is_own(key),
 		"whoever holds the key is, under any name, with no rights over the server by it: %s" % [came[1].value.get("id")])
 	_check(there.call(older) and door.access.authors.has(key) and not door.access.authors.has(Server.kept(given)),
 		"their other character stays, the rights go over")
@@ -2075,6 +2152,17 @@ func _test_own_character() -> void:
 	var kept: Dictionary = store.read_player(key)
 	_check(kept.name == "Другая" and kept.key == key and kept.hands == {"active": 1.0} and not there.call(ServerStore.player_file(key)),
 		"their record stays the world's own, with what the server knows nothing of: %s" % [kept.keys()])
+	# By a new code they are still the one whose world it is, and by the old one nobody is.
+	var none: Array[String] = []
+	var next := CharacterCode.make()
+	var chain := _moves([CharacterCode.of_device(device), next])
+	var again := _comes("Другая", device, DOOR, "тайна", none, {"key": CharacterCode.key_of(next), "moves": chain})
+	_check(_talk(func() -> bool: return again[1].done and came[0].ended) and again[1].value.get("id") == 140 and store.is_own(_key_of_code(next))
+		and not store.is_own(key) and store.read_player(_key_of_code(next)).key == _key_of_code(next), "a new code is theirs too: %s" % [again[1].value.get("id")])
+	var late := _comes("Другая", device)
+	_check(_talk(func() -> bool: return late[1].done) and late[1].value.get("why") == Protocol.WHY_CHANGED and not again[0].ended, "the one given up is not: %s" % [late[1].value])
+	again[0].leave()
+	_talk(func() -> bool: return again[0].ended)
 	store.own = {}
 	_check(not store.has_player(key), "a server that does not know whose world it is has nobody of that key")
 	# One who has not been in their world yet: their number waits for them, and the land set down by it.
@@ -2086,11 +2174,155 @@ func _test_own_character() -> void:
 	land.from_dict({"claims": [{"id": 1, "center": [2, 0, 2], "by": 200, "name": ""}, {"id": 2, "center": [20, 0, 20], "by": 201, "name": "Соседка"}]})
 	var newcomers := func() -> int: return door._new_at.values().reduce(func(n: int, times: Array) -> int: return n + times.size(), 0)
 	var were: int = newcomers.call()
-	var first := _comes("Новая", host)
+	# On a device their code was entered on: their world knows them all the same.
+	var first := _comes("Новая", host, DOOR, "тайна", none, {"key": CharacterCode.key_of(CharacterCode.of_device(host)), "entered": true, "asks": true})
 	_check(_talk(func() -> bool: return first[1].done) and first[1].value.get("id") == 200 and door.keeps(door.accounts[_key_of(host)]) and newcomers.call() == were,
 		"the one whose world it is comes in by their own number and is kept, no newcomer: %s" % [first[1].value.get("id")])
 	_check(land.claims[1].name == "Новая" and land.claims[2].name == "Соседка", "their land goes by their name, no other's: %s" % [land.claims.values().map(func(c: Dictionary) -> String: return c.name)])
 	store.own = {}
+
+
+## A game that says of its character what `says` gives for the connection's seal (CharacterCode.show).
+class Liar extends Socket:
+	var says: Callable
+
+	func enter(password := "", mods := "", looks := {}, old: Array[String] = []) -> Connection.Reply:
+		return net.request(Protocol.ENTER, [seal.proof(password), mods, looks, OldKeys.hide(seal, old), says.call(seal)])
+
+
+## Whoever has the code of a character is that character from any device (CharacterCode), and nobody else is, whatever else
+## of them they know. A new code takes over what the old one had; the old one comes in no more.
+func _test_code() -> void:
+	var store: ServerStore = door.store
+	var none: Array[String] = []
+	var there := func(key: String) -> bool: return FileAccess.file_exists(store.store.dir.path_join(ServerStore.player_file(key)))
+	var who := func(code: String, moves := []) -> Dictionary: return {"key": CharacterCode.key_of(code), "moves": moves}
+	# One the server knew by the key of their device alone, before protocol 32.
+	var phone := Seal.make_key()
+	var by_device := Server.KEPT + Seal.name_of(Seal.public_of(phone))
+	var record: Dictionary = ServerStore.record_of(door.accounts.values()[0]).merged({"id": 300, "name": "Вера"}, true)
+	store.store.write_json(ServerStore.player_file(by_device), record)
+	door.access.hosts[by_device] = "Вера"
+	var code := CharacterCode.of_device(phone)
+	var key := _key_of_code(code)
+	var first := _comes("Вера", phone)
+	_check(_talk(func() -> bool: return first[1].done) and first[1].value.get("id") == 300 and first[1].value.get("host") == true
+		and there.call(key) and not there.call(by_device) and door.access.hosts.has(key) and not door.access.hosts.has(by_device),
+		"a character known by its device's key goes over to its code, with its rights: %s" % [first[1].value.get("id")])
+	# The other device has a character of its own here: a code entered there leaves them as they are.
+	var pc := Seal.make_key()
+	var by_pc := Server.KEPT + Seal.name_of(Seal.public_of(pc))
+	store.store.write_json(ServerStore.player_file(by_pc), record.merged({"id": 320, "name": "Гость"}, true))
+	var second := _comes("Вера", pc, DOOR, "тайна", none, who.call(code).merged({"entered": true}))
+	_check(_talk(func() -> bool: return second[1].done and first[0].ended) and second[1].value.get("id") == 300 and first[0].close_code == Server.CLOSE_ELSEWHERE
+		and there.call(by_pc), "the code on another device is the same character, and the first device gives way: %s, %d" % [second[1].value.get("id"), first[0].close_code])
+	var guest := _comes("Гость", pc)
+	_check(_talk(func() -> bool: return guest[1].done) and guest[1].value.get("id") == 320 and there.call(_key_of(pc)) and not second[0].ended,
+		"whose own character comes in as before: %s" % [guest[1].value.get("id")])
+	_check(WorldStore.is_number(second[1].value.map) and second[1].value.map != first[1].value.map, "each device keeps a map of its own")
+
+	# Who knows all of the character but the code.
+	var thief := Seal.make_key()
+	var own := CharacterCode.make()
+	var heard := CharacterCode.show(Seal.new(Seal.random(Seal.SECRET), Seal.random(300), false), CharacterCode.key_of(code))
+	var next := CharacterCode.make()
+	var chain := _moves([code, next])
+	var lies := {
+		"the public half with a signature of their own": func(seal: Seal) -> Array:
+			var mine := CharacterCode.show(seal, CharacterCode.key_of(own))
+			return [_half(code), mine[1], [], false, false],
+		"what the game showed another server": func(_seal: Seal) -> Array: return heard,
+		"what a code given up signs": func(_seal: Seal) -> Array: return [_half(code), chain[0][1], [], false, false],
+	}
+	for lie: String in lies:
+		var liar := Liar.new()
+		liar.says = lies[lie]
+		var c := _comes("Вера", thief, DOOR, "тайна", none, {}, liar)
+		_check(_talk(func() -> bool: return liar.ended) and not c[1].done and liar.close_code == Protocol.CLOSE_SEAL and not second[0].ended
+			and door.security_log[-1].what == "code", "%s lets nobody in: %d" % [lie, liar.close_code])
+	var forged := [[_half(code), CharacterCode.sign_words(CharacterCode.key_of(own), CharacterCode.moved(_half(code), _half(own)))]]
+	for moves: Array in [forged, [[_half(code), chain[0][1]]]]:
+		var c := _comes("Чужая %d" % randi(), thief, DOOR, "тайна", none, who.call(own, moves))
+		_check(_talk(func() -> bool: return c[1].done) and c[1].value.get("ok") == true and c[1].value.get("id") != 300 and there.call(key) and not second[0].ended,
+			"nor does a word that another code follows it, but by the code itself: %s" % [c[1].value.get("id")])
+
+	# A new code while the old one plays on another device.
+	var next_key := _key_of_code(next)
+	door.accounts[key].link.who.inventory.add("materials:planks", 7)
+	var wrong := _comes("Вера", phone, DOOR, "не та", none, who.call(next, chain))
+	_check(_talk(func() -> bool: return wrong[1].done) and wrong[1].value.get("why") == Protocol.WHY_PASSWORD and not second[0].ended and there.call(key),
+		"with the wrong password no code takes over another's place")
+	var third := _comes("Вера", phone, DOOR, "тайна", none, who.call(next, chain))
+	_check(_talk(func() -> bool: return third[1].done and second[0].ended) and third[1].value.get("id") == 300 and third[1].value.get("host") == true
+		and second[0].close_reason == "[code_was_changed]" and not door.accounts.has(key) and there.call(next_key) and not there.call(key)
+		and door.accounts[next_key].link.who.inventory.count("materials:planks") == 7,
+		"the new code goes on with all the old one had, who came in by that is put out: %s, %s" % [third[1].value.get("id"), second[0].close_reason])
+	_check(store.read_access().retired.has(ServerStore.player_name(key)) and store.read_access().hosts.has(next_key), "which is kept with the lists")
+	for device: CryptoKey in [pc, phone, thief]:
+		var late := _comes("Вера", device, DOOR, "тайна", none, who.call(code))
+		_check(_talk(func() -> bool: return late[1].done) and late[1].value.get("why") == Protocol.WHY_CHANGED and not third[0].ended,
+			"the code given up comes in from no device: %s" % [late[1].value])
+	# A ban goes with the character, whatever the code.
+	door.access.banned_keys[next_key] = "Вера"
+	var again := CharacterCode.make()
+	var banned := _comes("Честная", phone, DOOR, "тайна", none, who.call(again, _moves([code, next, again])))
+	_check(_talk(func() -> bool: return banned[1].done and third[0].ended) and banned[1].value.get("why") == Protocol.WHY_BANNED
+		and door.access.banned_keys.has(_key_of_code(again)), "one banned is not let in by a new code: %s" % [banned[1].value])
+	door.access.banned_keys.clear()
+	var free := _comes("Вера", phone, DOOR, "тайна", none, who.call(again, _moves([code, next, again])))
+	_check(_talk(func() -> bool: return free[1].done) and free[1].value.get("id") == 300, "let in again they are who they were: %s" % [free[1].value.get("id")])
+	# Changed over and over: no more often than new players come.
+	door._new_at["local"] = range(Server.NEW_PLAYERS_LOCAL - 1).map(func(_i: int) -> float: return door._now())
+	var codes := [code, next, again, CharacterCode.make(), CharacterCode.make()]
+	var more := []
+	for i in [4, 5]:
+		var c := _comes("Вера", phone, DOOR, "тайна", none, who.call(codes[i - 1], _moves(codes.slice(0, i))))
+		_talk(func() -> bool: return c[1].done)
+		more.append(c[1].value.get("id"))
+	_check(more == [300, null] and door.accounts.has(_key_of_code(codes[3])), "one who changes it over and over has to wait, and is who they were by the last one: %s" % [more])
+	door._new_at.clear()
+	# None of the codes stands in what the server keeps or says.
+	var said := JSON.stringify(store.read_access()) + JSON.stringify(door.security_log) + "\n".join(door.lines)
+	for file in store.player_names():
+		said += FileAccess.get_file_as_string(store.store.dir.path_join(OwnPlayer.file_of(file)))
+	_check(codes.all(func(c: String) -> bool: return not said.contains(c) and not said.contains(CharacterCode.shown(c))), "no code stands in the world's folder or the server's words")
+
+
+## A code entered on a new device before the server has met it by the old one: the player is told, may begin anew all the
+## same, and has the character that was here longest once they come in from the old device.
+func _test_code_early() -> void:
+	var store: ServerStore = door.store
+	var none: Array[String] = []
+	# The records there are, those that wait for the next save too.
+	var records := func() -> Array: return store.player_names() + store._leaving.keys().map(func(f: String) -> String: return f.get_file().get_basename())
+	var aside := func() -> int: return records.call().filter(func(n: String) -> bool: return n.begins_with("aside")).size()
+	var kept: float = door.newcomer_kept
+	door.newcomer_kept = 0.0
+	var played: Dictionary = door.session.territory.played
+	for longer: bool in [true, false]:
+		var old := Seal.make_key()
+		var by_device := Server.KEPT + Seal.name_of(Seal.public_of(old))
+		var id := 310 if longer else 350
+		var name := "Ида" if longer else "Ада"
+		store.store.write_json(ServerStore.player_file(by_device), ServerStore.record_of(door.accounts.values()[0]).merged({"id": id, "name": name}, true))
+		played[id] = 5.0 if longer else 0.5
+		var code := CharacterCode.of_device(old)
+		var key := _key_of_code(code)
+		var fresh := Seal.make_key()
+		var early := _comes(name, fresh, DOOR, "тайна", none, {"key": CharacterCode.key_of(code), "entered": true, "asks": true})
+		_check(_talk(func() -> bool: return early[1].done) and early[1].value == {"ok": false, "why": Protocol.WHY_NEW} and not door.accounts.has(key),
+			"a server that has not met the code just entered says so: %s" % [early[1].value])
+		var anew := _comes(name, fresh, DOOR, "тайна", none, {"key": CharacterCode.key_of(code), "entered": true})
+		_check(_talk(func() -> bool: return anew[1].done) and anew[1].value.get("ok") == true and anew[1].value.get("id") != id, "asked again it lets them begin anew")
+		played[anew[1].value.id] = 1.0
+		var asides: int = aside.call()
+		var back := _comes(name, old)
+		_check(_talk(func() -> bool: return back[1].done and anew[0].ended) and back[1].value.get("id") == (id if longer else anew[1].value.id),
+			"from the old device the one who was here longer goes on: %s of %s and %s" % [back[1].value.get("id"), id, anew[1].value.id])
+		_check(aside.call() == asides + 1 and not OwnPlayer.name_of(by_device) in records.call(), "the other one stays in the folder, set aside: %s" % [records.call()])
+		var later := _comes(name, fresh, DOOR, "тайна", none, {"key": CharacterCode.key_of(code), "entered": true, "asks": true})
+		_check(_talk(func() -> bool: return later[1].done) and later[1].value.get("id") == back[1].value.get("id"), "and from the new device too from then on")
+	door.newcomer_kept = kept
 
 
 ## The share of the server's time one connection's requests have (Server.WORK_SHARE): past it
@@ -3518,14 +3750,14 @@ func _test_map_name() -> void:
 			server.store = ServerStore.new(store, null, {}, {WorldStore.ID: "0123456789abcdef0123456789abcdef"})
 		var names := {}
 		for i in 3:
-			var key := Server.KEPT + Seal.name_of(PackedByteArray([i]))
-			names[server.map_name(key)] = true
-			_check(server.map_name(key) == server.map_name(key) and not server.map_name(key).contains(key.trim_prefix(Server.KEPT)), "a player's name for the world stays")
-			link.welcome = {"ok": true, "map": server.map_name(key)}
-			_check(link.map_name() == server.map_name(key), "and is one the game takes")
+			var device := Seal.name_of(PackedByteArray([i]))
+			names[server.map_name(device)] = true
+			_check(server.map_name(device) == server.map_name(device) and not server.map_name(device).contains(device), "a device's name for the world stays")
+			link.welcome = {"ok": true, "map": server.map_name(device)}
+			_check(link.map_name() == server.map_name(device), "and is one the game takes")
 		_check(names.size() == 3, "each player is told their own")
 		if saved:
 			_check(not names.keys().any(func(n: String) -> bool: return n.contains(server.store.world_id())), "the world's number is not among them")
 		else:
 			var other := Server.new(null, cfg, {"mods": []})
-			_check(other.map_name(Server.KEPT + "x") != server.map_name(Server.KEPT + "x"), "a world not saved has a number of this run alone")
+			_check(other.map_name("x") != server.map_name("x"), "a world not saved has a number of this run alone")
