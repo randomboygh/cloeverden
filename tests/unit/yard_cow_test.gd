@@ -54,6 +54,7 @@ func _test_milking() -> void:
 	var done := actions.tend(who, north)
 	_check(who.inventory.count(MILK) == most and most == 4 and done.milked == most, "four jugs of milk are in the bag (%d)" % who.inventory.count(MILK))
 	_check(who.inventory.count(BUCKET) == 1 and who.inventory.count("tools:bucket_full") == 0, "and the bucket is as it was, empty")
+	_check(cow.idle >= done.swing, "she stands still all the while (%.1f s)" % cow.idle)
 	_check(is_equal_approx(done.swing, spec.tend_swing * most) and not actions.gives_now(cow) and yard.shown(cow)[4] == 0, "it took a while (%.1f s), and her milk comes anew" % done.swing)
 	_check(actions.ask(who, cow.id, "hand") == {} and who.inventory.count(MILK) == most, "she is not milked twice")
 	yard.step(Yard.EVERY)

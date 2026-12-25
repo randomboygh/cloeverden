@@ -236,6 +236,8 @@ func _tend(who, a, kind: String) -> Dictionary:
 				return {}
 			_take_off(who, a, spec.milk, spec.milk_most)
 			swing *= spec.milk_most
+			# She stands till the last jug.
+			a.idle = maxf(a.idle, swing)
 		"stroke":
 			yard.stroke(a)
 			a.idle = 1.5

@@ -630,7 +630,8 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		return frames - tail - leap + mini(int((now - look.bite_at) / (Wildlife.BITE_TIME / leap)), leap - 1)
 	look.bite_at = -1.0
 	if attack > 0 and a.state == "warn":
-		# Warning one off: crouched, its first attack frame, or those of its warning over and over.
+		# Warning one off: turned to them, crouched, its first attack frame, or those of its warning over and over.
+		_turn(look, Vector2(a.facing, 0.0), k.views)
 		look.idle = 0
 		look.change_at = now
 		return frames - tail - attack + int(now / WARN_FRAME) % k.warns
@@ -1211,13 +1212,17 @@ func _own_sprite(b: Body, now: float) -> void:
 
 ## Body `b`'s view and side from the way its beast went, as the camera looks now.
 func _face(b: Body) -> void:
-	var s := PixelView.screen_dir(b.way)
-	var views: int = looks[b.kind].views
+	_turn(b, b.way, looks[b.kind].views)
+
+
+## Turns `one` (a Body, an animal's Look) of `views` views to look along `way` over the ground, as the camera looks now.
+static func _turn(one, way: Vector2, views: int) -> void:
+	var s := PixelView.screen_dir(way)
 	if views >= 2 and absf(s.y) > absf(s.x):
-		b.view = FRONT if s.y > 0.0 or views < 3 else BACK
+		one.view = FRONT if s.y > 0.0 or views < 3 else BACK
 	else:
-		b.view = SIDE
-	b.side = 1.0 if s.x >= 0.0 else -1.0
+		one.view = SIDE
+	one.side = 1.0 if s.x >= 0.0 else -1.0
 
 
 ## Draws body `b`'s frame of death at time `now`, the last once it is over (nothing before

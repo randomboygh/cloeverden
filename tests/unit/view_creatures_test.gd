@@ -410,11 +410,16 @@ func _test_cattle_states() -> void:
 	w.animals.append(a)
 	c._on_born(a)
 	var look = c._looks[a]
+	# It stood with its back to the one who struck it.
+	look.view = CreaturesView.BACK
+	look.side = 1.0
+	a.facing = -1.0
 	a.state = "warn"
 	var paws: Array[int] = []
 	for i in 5:
 		paws.append(c._frame(a, look, 0.0, 10.0 + (i + 0.5) * CreaturesView.WARN_FRAME))
 	_check(paws == [13, 14, 13, 14, 13], "it paws the ground (%s)" % [paws])
+	_check(look.view == CreaturesView.SIDE and look.side == signf(PixelView.screen_dir(Vector2(-1.0, 0.0)).x), "turned to the one it warns, not moving a step")
 	a.state = "bite"
 	var butt: Array[int] = []
 	look.bite_at = 20.0
