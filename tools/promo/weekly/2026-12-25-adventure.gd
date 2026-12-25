@@ -1,5 +1,5 @@
 extends RefCounted
-## The shots of the themed video «Crafts & adventure» of 2026-12-25 (PRs #1635-#1744): tools/promo/make_weekly.py
+## The shots of the themed video «Crafts and adventure» of 2026-12-25 (PRs #1635-#1744): tools/promo/make_weekly.py
 ## renders them through tools/shot.gd `--shots`, one Godot run each (tools/promo/README.md, «The weekly video»). Keys as
 ## in tools/shot/shots.gd; each clip is played by a function here (`film`, tools/shot/film.gd). Of the interface only
 ## what the scene is about is shown (_only), laid out as on a phone 1200 pixels wide. 24 frames a second; the melody
@@ -21,7 +21,7 @@ const CLIP := {"frames_ms": 0, "settle": true, "hud": true, "xray": false, "shad
 static var SHOTS := {
 	"ad-duel": {"film": _duel, "film_lead": 30,
 		"time": 0.43, "season": 2, "weather": "clear", "at": [260, -620], "clear_trees": [-7, -4, 13, 22], "mow": [-9, -8, 10, 8],
-		"looks": {"build": "normal", "figure": "bust", "skin": 1, "hair": "ponytail", "hair_colour": 5, "eyes": 3},
+		"looks": {"build": "normal", "figure": "bust", "skin": 3, "hair": "ponytail", "hair_colour": 5, "eyes": 3},
 		"wear": [["tools:bandana", "plants:dye_blue"], ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
 		"hands": {"tool": "tools:steel_sword", "facing": "e", "stay": true},
 		"frames_every": 180}.merged(CLIP),
@@ -53,7 +53,7 @@ static var SHOTS := {
 			["tools:barrel", [3.0, -4.0], {"store": [["plants:carrot", 60]]}], ["tools:chest", [5.0, -4.0], {"store": [["plants:grain", 60]]}],
 			["tools:rug_large", [-2.0, 0.0]], ["tools:iron_safe", [5.5, -1.0], {"store": [["materials:gold_bar", 30]]}]],
 		"frames_every": 132}.merged(CLIP),
-	"ad-sparks": {"film": _sparks, "film_lead": 40,
+	"ad-sparks": {"film": _sparks, "film_lead": 72,
 		"time": 0.97, "season": 1, "moon": 0.0, "weather": "clear", "at": [3256, -856],
 		"plant": [["plants:rowan", 5, -6], ["plants:oak", 12, -9], ["plants:rowan", 20, -7], ["plants:bird_cherry", 26, -7]],
 		"clear_path": [4, 60, 3], "clear_trees": [[-6, 1, 40, 22], [-10, -9, 36, 0]], "clear_leaves": [-10, -9, 40, 22],
@@ -73,6 +73,9 @@ const RIVAL_LOOKS := {"build": "stocky", "figure": "straight", "skin": 4, "hair"
 ## A swing of a sword: its length in seconds, and the frames till it meets the other.
 const SWING := 0.5
 const MEETS := 6
+## How long a duel lasts (seconds), and the frame it begins at, counted down to from the first.
+const LASTS := 180.0
+const FIGHT := 72
 ## The blows: [frame, whose (0 the player's, 1 the rival's), the health it leaves the other].
 const BLOWS := [[78, 0, 76], [90, 1, 82], [102, 0, 52], [114, 1, 60], [126, 0, 29], [138, 0, 0]]
 ## The band lower than on a phone: the apps that show such videos cover the very top.
@@ -90,7 +93,7 @@ static func _duel(f: Film, i: int) -> void:
 		_only(f, func() -> Array: return [main.hud.duel_bar, main.others._layer, main.hud.feedback])
 	f.memo.t = (i + 60) / 24.0
 	if i == 0:
-		main.duel.take([], [RIVAL, "Rowan", 3.0, 180.0, 100, 100], 0)
+		main.duel.take([], [RIVAL, "Rowan", FIGHT / 24.0, LASTS, 100, 100], 0)
 	if main.hud.duel_bar != null:
 		main.hud.duel_bar.top = BAND_TOP
 	# Both step up to each other as «Fight!» comes; the rival's feet go round between the blows, in as they strike,
@@ -118,7 +121,7 @@ static func _duel(f: Film, i: int) -> void:
 					v.health = float(b[2])
 					v.extra = 0.0
 			elif b[2] > 0:
-				main.duel.take([], [RIVAL, "Rowan", 0.0, 177.0, b[2], 100], 0)
+				main.duel.take([], [RIVAL, "Rowan", 0.0, LASTS - (i - FIGHT) / 24.0, b[2], 100], 0)
 			else:
 				main.duel.take([], [], 0)
 				main.duel.take_over("won")
@@ -252,7 +255,7 @@ static func _furnace(f: Film, i: int) -> void:
 		f.tap(119, f.memo.shut)
 	if i >= 48:
 		# The day goes by: the bricks are ready as the seventh beat falls (frame 84), dusk comes with the shut window.
-		var now := lerpf(DAY[0], DAY[1], pow(smoothstep(48.0, 160.0, i), 1.16))
+		var now := lerpf(DAY[0], DAY[1], pow(smoothstep(48.0, 160.0, i), 1.33))
 		f.day(now)
 		for e: Dictionary in f.memo.at.values():
 			placed._work_in(e, now - f.memo.time)
@@ -295,7 +298,7 @@ static func _card(f: Film, i: int) -> void:
 		book.open_card("card", "core:deer")
 		f.memo.page = _of_script(book, "album_card.gd")
 	if i > -20 and is_instance_valid(f.memo.page) and f.memo.page.is_visible_in_tree():
-		f.tap(13, f.middle(f.memo.page._make))
+		f.tap(27, f.middle(f.memo.page._make))
 
 
 ## The first control under `n` whose script's file is `file`.
@@ -312,26 +315,35 @@ static func _of_script(n: Node, file: String) -> Node:
 
 # --- The pins -----------------------------------------------------------------------------
 
-## A storeroom: by its chests a pin comes over each with what it holds most of.
+## A storeroom: its owner has stood by a chest for two seconds, a pin comes over each with what it holds most of; she goes
+## along them to the safe, the pins stay, and nods.
 static func _pins(f: Film, i: int) -> void:
 	var main = f.main
+	var marks = main.hud.chest_marks
 	if f.first:
 		_stage(f)
-		_only(f, func() -> Array: return [main.hud.chest_marks])
-	# In the room some moments, the pins kept back till they would come to one who has just stopped here.
-	main.hud.chest_marks.waits = func() -> bool: return f.frame < 23
-	if i == 47:
+		_only(f, func() -> Array: return [marks])
+		main.player.position.x -= 4.5 * CELL
+		main.view.look_at_player()
+	if i == -24:
+		# From now on she stands here.
+		marks._stood_from = Time.get_ticks_msec() - 5
+		marks._looked_at = Time.get_ticks_msec()
+		marks._stay_until = 0
+	if i == 95:
 		main.hud.make_gesture("yes")
-	f.stick(Vector2(0.35, 0.0) * f.ease_in_out(78.0, 86.0) * (1.0 - f.ease_in_out(106.0, 116.0)))
+	f.stick(Vector2(0.5, 0.0) * f.ease_in_out(34.0, 44.0) * (1.0 - f.ease_in_out(82.0, 92.0)))
 
 
 # --- The way back -------------------------------------------------------------------------
 
-## The sack of the last life, cells off where the player comes back.
+## The sack of the last life, cells off the scene's middle, and how far east of it the player comes back.
 const SACK := Vector3(21.0, 0.0, -2.1)
+const START := 6.0
 
 
-## A dark night after a death: a soft light, sparks along the way to the sack, and the sack itself with a torch in it.
+## A dark night after a death: in a soft light sparks stream off one who stands towards the sack, she goes after them,
+## the sparks a tail behind her now, and finds the sack with a torch in it.
 static func _sparks(f: Film, i: int) -> void:
 	var main = f.main
 	if f.first:
@@ -343,19 +355,21 @@ static func _sparks(f: Film, i: int) -> void:
 		main.host.player.deaths = 1
 		main.host.player.state_changed.emit()
 		_only(f, func() -> Array: return [main.hud.sack_marks])
-	if i == -36:
+		main.player.position.x += START * CELL
+		main.view.look_at_player()
+	if i == -68:
 		# The client knows of the death by now: the way back begins with it.
 		main.sky.way_back._born = -1.0
 		# The figure with a torch drawn ahead, not over the frames after it is taken.
 		main.host.player.inventory.add("tools:torch", 1)
 		main.controls.put_in_hand("tools:torch", 0, false)
-	if i > -36 and i <= -30:
+	if i > -68 and i <= -62:
 		while main.player.dressing():
 			main.player.build_step()
-	if i == -30:
+	if i == -62:
 		main.controls.put_in_hand("", 0, false)
 		main.host.player.inventory.remove("tools:torch", 1)
-	f.stick(Vector2(0.48, -0.045) * f.ease_in_out(-14.0, 2.0) * (1.0 - f.ease_in_out(108.0, 118.0)))
+	f.stick(Vector2(0.48, -0.045) * f.ease_in_out(24.0, 40.0) * (1.0 - f.ease_in_out(110.0, 119.0)))
 	if i == 119:
 		# The torch that lay in the sack, and a turn to us with it.
 		main.controls.put_in_hand("tools:torch", 0, false)
