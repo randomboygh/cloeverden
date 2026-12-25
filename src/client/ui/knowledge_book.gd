@@ -30,6 +30,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Content := preload("res://src/shared/content/content.gd")
+const Pictures := preload("res://src/shared/content/pictures.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
@@ -927,9 +928,9 @@ func _show_album() -> void:
 ## The card of the page on the whole screen (Hud.show_card), the page's own put away meanwhile: one card alive costs a
 ## phone enough. `made`: how many of it were put together just now, which is shown first.
 func _look_at_card(id: String, grade: int, made := 0) -> void:
-	var viewer: Control = game.hud.show_card(id, grade, made)
-	card_page.stage.visible = false
-	viewer.closed.connect(func() -> void: card_page.stage.visible = true)
+	var viewer: Control = game.hud.show_card(id, grade, made, func() -> Rect2: return card_page.place_of(id))
+	card_page.lend()
+	viewer.closed.connect(func() -> void: card_page.take_back(viewer.stage, viewer.landed))
 
 
 ## The column of kinds: on the «Вещи» tab only, «Все» and the kinds its list has.
@@ -1131,9 +1132,9 @@ func _step_left(s: Dictionary) -> Array:
 
 
 ## Shows the rows of the tab shown within a screen of the view (made the first time), hides the
-## rest: only those take a part of a frame.
+## rest: only those take a part of a frame. The album has none here: it stands in the list's place.
 func _show_rows() -> void:
-	if not _laid_of.has(tab):
+	if not _columns.has(tab):
 		return
 	var column: Control = _columns[tab]
 	# Where the column stands in what the list scrolls (its place there does not move).
@@ -1312,7 +1313,7 @@ static func ui_picture(name: String) -> Texture2D:
 	if name in ItemIcons.UI and not UiStyle.has_icon(name):
 		var key_ui := "@ui:" + name
 		if not _pictures.has(key_ui):
-			var pic: Image = load(ItemIcons.ui_path(name)).get_image().duplicate()
+			var pic := Pictures.image_of(load(ItemIcons.ui_path(name)))
 			pic.convert(Image.FORMAT_RGBA8)
 			pic.resize(pic.get_width() * 2, pic.get_height() * 2, Image.INTERPOLATE_NEAREST)
 			_pictures[key_ui] = UiAtlas.add(pic, "book:" + key_ui)
@@ -1376,7 +1377,7 @@ static func plant_drawn(id: String) -> Texture2D:
 ## The picture of plant_drawn, null for none.
 static func plant_image(id: String) -> Image:
 	if _plant_atlas == null:
-		_plant_atlas = PixelTextures.build_plants().get_image()
+		_plant_atlas = PixelTextures.image_of(PixelTextures.build_plants())
 	var kind := Plants.kind_of(id)
 	var columns: Array = []
 	if BUILT_IN.has(kind):

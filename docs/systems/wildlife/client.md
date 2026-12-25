@@ -40,15 +40,18 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
   bites; with `call_aside` it turns to its side for it) and sitting (`sit`: awake on its eggs first, asleep last).
 - `src/client/audio/voices.gd` — the voices (`calls`), the cry of fright (`alarm`), the crow and the howl of a species with
   `call` frames ([audio.md](../audio.md)); what one sees of a kept animal: [yard.md](yard.md);
-  `src/client/world/tracks.gd` — tracks.
+  `src/client/world/tracks.gd` — the prints; the trails a hunter reads: [trails.md](trails.md).
 - A fish's leap (`leap`, see [data.md](data.md)): its frames by how far into it the fish is (`Animal.hop`, `LEAP_TOP`), drawn at their own
   height with nothing of the water over them (`Kind.in_air`), its splash and sound as it breaks the surface and as it falls back
   (`Creatures.splashed` → `WaterEffects._on_fish`); in the air and `LEAP_SETTLES` after it the fish does not turn round, and one waiting under a fall
   beats its tail on the spot (`HOLD_RATE`). An animal that glided less than a pixel since its picture was put is not put
   again (most fish, most frames). Shot `salmon-run`.
+- A fish by a vessel (`Creatures._under_hulls`: within `HULL_PAST` of a hull, `Boats.keels`, `covers`) is drawn under all of it, the rower
+  and the oars too: a fish's picture stands up from where it swims, so one beneath the hull showed over the seats. Its sprite is told by
+  `BY_HULL` more in its scale along y, and `sprite_water.gdshader` lays it right under the surface, in depth only.
 - The fish on the water (`src/client/view/fish_splashes.gd`, held by `WaterEffects`; [camera-effects.md](../rendering/camera-effects.md)): a leap's
   splash and the plunge back, a small dip where a common fish jumps (`leaps(a)`: one with no `leap` of its own), where one flees
   (`state` `flee`) and where a leister's points go in, and a small wake behind the tail (`Creatures.tail`) of one swimming no deeper
-  than `WAKE_DEEP` near the view's middle: a piece of it every `WAKE_STEP` of its way.
+  than `WAKE_DEEP` near the view's middle: a piece of it every `WAKE_STEP` of its way, none within `WAKE_CLEAR` of a hull.
 - A leister thrust, one's own and another player's, is the figure's work `thrust` with the tool in its hands as any other's
   ([figure.md](../character/figure.md)); its splash comes where the server says the points come down (`WaterEffects.thrust`).

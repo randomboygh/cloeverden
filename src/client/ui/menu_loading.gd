@@ -187,11 +187,6 @@ func _build_strip(row: Control) -> void:
 	_strip.custom_minimum_size = Vector2(WIDTH - BUTTON_H - 6, BUTTON_H)
 	_strip.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, _strip.size)
-		if UiStyle.glass:
-			# In the «Стекло» style a sunken capsule of glass, the fill amber glass of the same shape.
-			UiStyle.glass_strip(false).draw(_strip.get_canvas_item(), r)
-			_strip_words(_strip, UiStyle.INK)
-			return
 		_strip.draw_rect(r, UiStyle.EDGE)
 		_strip.draw_rect(r.grow(-1), MapFrame.UNSEEN)
 		_strip.draw_rect(Rect2(1, 1, _strip.size.x - 2, 1), UiStyle.WELL_SHADE)
@@ -203,11 +198,6 @@ func _build_strip(row: Control) -> void:
 	_strip_fill.position = Vector2(1, 1)
 	_strip_fill.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, _strip_fill.size)
-		if UiStyle.glass:
-			# The whole strip's shape, cut where the fill ends (the fill clips what it draws).
-			UiStyle.glass_strip(true).draw(_strip_fill.get_canvas_item(), Rect2(Vector2(-1, -1), _strip.size))
-			_strip_words(_strip_fill, UiStyle.DARK_INK, Vector2(-1, -1))
-			return
 		_strip_fill.draw_rect(r, UiStyle.ACCENT)
 		_strip_fill.draw_rect(Rect2(0, r.size.y - 1, r.size.x, 1), UiStyle.ACCENT_DARK)
 		_strip_words(_strip_fill, UiStyle.DARK_INK, Vector2(-1, -1)))

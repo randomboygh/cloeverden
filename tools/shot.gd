@@ -1,4 +1,4 @@
-extends "res://tools/shot/shot_menus.gd"
+extends "res://tools/shot/shot_build_clip.gd"
 ## Renders the game and saves screenshots, for looking at visual changes without a
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
@@ -13,15 +13,19 @@ extends "res://tools/shot/shot_menus.gd"
 ## searched in cells (half a world unit); the player stands in world units.
 ##
 ## A chain of parts in tools/shot/ (shot_base ← shot_draw ← shot_hands ← shot_touch ← shot_scene ←
-## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot): this last one starts the run
-## and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
+## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_company ← shot_build_clip ← shot): this last one
+## starts the run and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
 var _chop_from := Vector2i.ZERO
 var _walk_way := Vector2.RIGHT
+## The sun as the drawn faces see it (Sky._light_view), held through a `day_lapse`.
+var _lapse_light := Vector3.ZERO
 ## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
 var extra := {}
+## `--look`: a quick look, nothing drawn till the picture is taken, no wait for the shaders' warm-up.
+var look := false
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
 var map_side := 0
 ## `--every N` (a proof of a clip): only each Nth of its frames is drawn and saved, the game run through the others.
@@ -67,6 +71,10 @@ func _initialize() -> void:
 		map_side = int(args[map_at + 1])
 		args.remove_at(map_at + 1)
 		args.remove_at(map_at)
+	look = "--look" in args
+	args.erase("--look")
+	if look:
+		RenderingServer.render_loop_enabled = false
 	keys_only = "--keys" in args
 	args.erase("--keys")
 	# `--every N`: a quick proof of a clip, each Nth frame of it (its number in the file's name).
@@ -198,6 +206,12 @@ func _run() -> void:
 
 ## The pictures saved: the shot itself, its sweep and its frames.
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
+	var company := _has_company(shot) and not keys_only
+	# `clear_glass`: no flakes and no frost over the screen, however hard the frost (as the photo mode clears it).
+	main.effects.clear_screen(shot.get("clear_glass", false))
+	_company_begin(shot)
+	if company:
+		_company_step(shot, -int(shot.get("run_up", 45)))
 	if shot.get("settle", false):
 		# The land round the view all built before the picture and the frames, so they show
 		# no ground still coming in: at once (a frame's budget of building is slow at a shot's
@@ -217,6 +231,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		for i in 30:
 			RenderingServer.render_loop_enabled = i >= 24
 			await process_frame
+	if look and main.warmup != null:
+		main.warmup.queue_free()
+		main.warmup = null
 	if shot.get("warm", false):
 		# The shaders warmed first (their note covers the middle of the screen).
 		while main.warmup != null:
@@ -238,10 +255,17 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		await process_frame
 	# `xray` false: no window opens round the player in the crowns and trunks in front
 	# of them (the player taken far under the ground for the shaders, after the camera).
+	# Under a roof they stay where they are: the view in layers leaves the player whole by
+	# that place (sprite.gdshader), else one on a chair has the top of the head cut off.
 	var no_xray := func() -> void:
-		RenderingServer.global_shader_parameter_set("player_pos", Vector3(0.0, -1000.0, 0.0))
+		RenderingServer.global_shader_parameter_set("player_pos",
+			main.player.position if main.chunks.layers_on else Vector3(0.0, -1000.0, 0.0))
 	if not shot.get("xray", true):
 		RenderingServer.frame_pre_draw.connect(no_xray)
+		if look:
+			RenderingServer.render_loop_enabled = true
+			for i in 6:
+				await process_frame
 		await process_frame
 		await process_frame
 	if keys_only:
@@ -296,9 +320,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.view.shake(float(shot.quake), 0.9)
 		Engine.time_scale = 0.25
 	var walker: Walker = null
-	if shot.has("walk") and not keys_only:
+	if (shot.has("walk") or shot.has("walks")) and not keys_only:
 		# The player walks through the frames (Main takes a bot's way as the body's input):
-		# `walk` of the walking pace.
+		# `walk` of the walking pace (or on the way of `walks`, _company_step).
 		walker = Walker.new(main)
 		# East (left to right, as every scene of the teaser goes) unless `walk_way` [x, z] says otherwise.
 		var way := Vector2.RIGHT
@@ -310,7 +334,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.character.inventory.heavy = false
 		main.host.player.inventory.heavy = false
 	var moves := shot.has("pan") or shot.has("track") or shot.has("drift")
-	if (moves or walker != null) and shot.has("frames_every") and not keys_only:
+	if (moves or walker != null or company) and shot.has("frames_every") and not keys_only:
 		# A run-up before the first frame: the camera already where it starts, the shadows and the land round the
 		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
 		# and the walker in its stride for its last WALK_LEAD frames (a short way: what stands ahead is where it
@@ -318,14 +342,16 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		var run_up := int(shot.get("run_up", 45))
 		for k in run_up:
 			if walker != null and k == maxi(0, run_up - WALK_LEAD):
-				walker.way = _walk_way * float(shot.walk)
+				walker.way = _walk_way * float(shot.get("walk", 0.0))
 			if moves:
 				_aim_pan(shot, 0)
 			_tell_clock(shot)
 			RenderingServer.render_loop_enabled = k >= run_up - RUN_UP_DRAWN
+			if company:
+				_company_step(shot, k - run_up)
 			await process_frame
 	elif walker != null:
-		walker.way = _walk_way * float(shot.walk)
+		walker.way = _walk_way * float(shot.get("walk", 0.0))
 	for act: Array in shot.get("acts", []):
 		if str(act[2]) == "die" and not keys_only:
 			# The falls' sheet built before the frames (Player._redraw builds it only once the body is dead, over
@@ -338,17 +364,24 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
 	if shot.has("comes") and not keys_only:
 		await _come(int(shot.comes))
+	clip_feet = Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
+	# `no_marks`: nothing hangs over the player's head (a gesture's icon, the letters of sleep).
+	main.player.marks_off = shot.get("no_marks", false)
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
-	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
+	main.hud.visible = (shot.get("hud", true) or shot.has("hud_only") or not shot.has("frames_every")) and not main.hud.photo_on()
 	# Without the interface no frame of the cells the hands work either (Cursor).
 	var cursor_layers := [main.cursor.layers, main.cursor._bodies.layers]
 	if not main.hud.visible:
 		main.cursor.layers = 0
 		main.cursor._bodies.layers = 0
+	var only: Array = shot.get("frames_only", [])
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
+		if not only.is_empty():
+			# `frames_only` [frame, ...]: a look at a clip's staging, only these frames of it drawn and saved.
+			RenderingServer.render_loop_enabled = i in only or i + 1 in only
 		if i == int(shot.get("cast_frame", 0)):
 			_cast_now(shot)
 		# `aim_grow` [frames, let go]: the weapon drawn (shot key `aim`) grows to the full over that many frames and
@@ -367,6 +400,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			if int(g[0]) == i:
 				main.session.clock.real_wind = float(g[1])
 				main.session.clock.storm_wind = float(g[1])
+		if shot.has("day_lapse"):
+			_lapse_day(shot, i)
 		# `redye`: [[frame, dx, dz, dye], ...], the thing set down nearest that many cells off the player dyed at that
 		# frame as a vat near dyes it (Placed.dye, Workshop.redye_placed): furniture dyed where it stands.
 		for rd: Array in shot.get("redye", []):
@@ -444,8 +479,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.session.ice.changed.emit()
 		for act: Array in shot.get("acts", []):
 			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
-			if i >= int(act[0]) and i <= int(act[1]):
-				_clip_act(act, i == int(act[0]), shot.get("hud", true))
+			if i >= int(act[0]) and i <= int(act[1]) and not _build_act(act, i):
+				_clip_act(act, i, shot.get("hud", true))
 				if str(act[2]) == "days":
 					_pass_days(act, i)
 			elif i == int(act[1]) + 1 and str(act[2]) == "hold":
@@ -455,6 +490,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# clip has fewer frames a second than the game.
 			while main.player.dressing():
 				main.player.build_step()
+		if company:
+			_company_step(shot, i)
 		if shot.has("duel_film"):
 			# A duel on its own clock, a step a frame, the world standing still (`duel_film`: frames a second).
 			_duel_film(main, i, float(shot.duel_film), int(shot.frames_every), shot.get("duel_end", "won"))
@@ -462,15 +499,16 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
 			main.effects.strike(main.view.cam_target, main.player.position.y, 1.0)
-		RenderingServer.render_loop_enabled = i % every == 0
+		if only.is_empty():
+			RenderingServer.render_loop_enabled = i % every == 0
 		_tell_clock(shot)
 		await process_frame
 		while Time.get_ticks_msec() < next:
 			await process_frame
 		if not RenderingServer.render_loop_enabled:
 			continue
-		var frame := root.get_texture().get_image()
-		if shot.get("frames_crop") is Array:
+		var frame := root.get_texture().get_image() if only.is_empty() or i in only else null
+		if frame != null and shot.get("frames_crop") is Array:
 			# Only this part of each frame [x, y, w, h] (a long clip of the interface).
 			var c: Array = shot.frames_crop
 			frame = frame.get_region(Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])))
@@ -484,6 +522,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	if not shot.get("acts", []).is_empty():
 		main.controls.action_held = false
 	main.hud.visible = true
+	_company_end(shot)
 	# (`xray` false holds for the frames too: a turn round a tree kept the window open in its crown.)
 	if RenderingServer.frame_pre_draw.is_connected(no_xray):
 		RenderingServer.frame_pre_draw.disconnect(no_xray)
@@ -499,6 +538,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		_hold(shot.press, false)
 		Engine.time_scale = 1.0
 	for i in taken.size():
+		if taken[i] == null:
+			continue
 		taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, taken_at[i]]))
 	if shot.has("stalk"):
 		main.hud.stick.value = Vector2.ZERO
@@ -633,10 +674,16 @@ func _clear_after(shot: Dictionary) -> void:
 		main.link.may_cheat = false
 		main.settings.testing_unlocked = false
 		main.hud.show_testing()
-	if shot.get("bag", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
+	if shot.get("searched", false):
+		main.hud.chest_marks.seek.follow(["", "", ""])
+	if shot.get("bag", false) and not shot.get("searched", false) or shot.get("chest", false) or shot.get("chests", false) or shot.get("campfire", false) \
 			or (shot.get("craft", false) and not shot.get("closed", false)) or shot.get("rights", false) \
 			or shot.get("team_panel", false):
 		main.hud.toggle_bag()
+	for type: String in shot.get("store_types", {}).get("fold", []):
+		main.settings.set_folded(type, false)
+	# Things laid out in the bag to be looked at turned its sorting off (ShotBag).
+	main.settings.set_bag_switch("auto", 1)
 	if main.hud.sign_window != null:
 		main.hud.sign_window.close()
 	if main.hud.gesture_wheel != null:
@@ -688,7 +735,8 @@ func _clear_after(shot: Dictionary) -> void:
 ## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building);
 ## "swing" swings the hand's tool; "dig" strikes the wet sand the `shellfish` key found with it until it is dug; "drink" [mugs]
 ## drinks; "train" [dx, dz] shoots at the straw target or strikes the straw dummy that many cells off.
-func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
+func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
+	var first := i == int(act[0])
 	match str(act[2]):
 		"dig":
 			if main.controls.cooldown > 0.0 or main.world.get_cell(shell_cell.x, shell_cell.y, shell_cell.z) == Mat.AIR:
@@ -879,6 +927,18 @@ func _clip_act(act: Array, first: bool, shot_hud: bool) -> void:
 						"s": Vector2i(0, 1)}.get(str(act[3]), Vector2i(0, 1))
 				main.controls.cooldown = 0.0
 				main.controls.act_in_front()
+		"gesture":
+			# The gesture [3] (Gestures, a cold's "sneeze" too) made through these frames by the player, or by the one
+			# of number [4] among the others (`away`); its icon and its end go by the clip's clock, a frame taking
+			# longer to draw than it lasts.
+			var made := str(act[3]) if i < int(act[1]) else ""
+			var fig = main.player
+			if act.size() > 4:
+				var one: Dictionary = main.others.people[10 + int(act[4])]
+				one.snaps[-1][1][17] = made
+				fig = one.figure
+			fig.set_gesture(made)
+			fig._gesture_from = Time.get_ticks_msec() / 1000.0 - (i - int(act[0])) * root.get_process_delta_time()
 		"shake":
 			# The tree the shot stood the player by (`shake_tree`) shaken with bare hands at this frame.
 			if first:
@@ -911,6 +971,36 @@ func _come(n: int) -> void:
 	RenderingServer.render_loop_enabled = true
 
 
+## The day goes by through the clip (`day_lapse` [sun's time from, to, first frame, last frame]), easing in and out, its
+## light and shadows worked out every frame; a hoarfrost pinned by `hoar` melts as the morning sun takes it (Sky.HOAR_MELT).
+func _lapse_day(shot: Dictionary, i: int) -> void:
+	var la: Array = shot.day_lapse
+	if i == 0:
+		# The faces' light goes by bands (toon_light in common.gdshaderinc): as the sun climbs, all the flat ground steps
+		# to the next one in a single frame, a flash in a clip of seconds. So the faces are lit through the whole clip as
+		# halfway; the shadows and the light's colour go with the sun.
+		_set_sun((float(la[0]) + float(la[1])) * 0.5)
+		main.sky._update_light(0.0)
+		_lapse_light = main.sky._light_view
+	RenderingServer.frame_pre_draw.connect(_hold_lapse_light, CONNECT_ONE_SHOT)
+	var sun := lerpf(float(la[0]), float(la[1]), smoothstep(float(la[2]), float(la[3]), float(i)))
+	_set_sun(sun)
+	main.sky.slow_now = true
+	if shot.has("hoar"):
+		main.sky.hoar_pin = float(shot.hoar) * (1.0 - smoothstep(main.sky.HOAR_MELT.x, main.sky.HOAR_MELT.y, sun))
+
+
+## The sun's time set in the server's clock and at once in the client's copy the sky goes by: that hears of the
+## server's 20 times a second, and the shadows of a passing day went on by jerks.
+func _set_sun(sun: float) -> void:
+	main.session.clock.time_of_day = main.session.clock.time_at_sun(sun)
+	main.clock.time_of_day = main.session.clock.time_of_day
+
+
+func _hold_lapse_light() -> void:
+	RenderingServer.global_shader_parameter_set(&"sun_view", _lapse_light)
+
+
 func _aim_pan(shot: Dictionary, i: int) -> void:
 	var cells := _walk_way * float(shot.get("track", 0.0))
 	if shot.has("drift"):
@@ -926,6 +1016,9 @@ func _aim_pan(shot: Dictionary, i: int) -> void:
 	if shot.has("pan"):
 		var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
 		cells += pan * (_along(shot, i) - 0.5)
+		# `pan` [x, z, east, south]: that many cells off the player halfway.
+		if shot.pan is Array and shot.pan.size() > 3:
+			cells += Vector2(shot.pan[2], shot.pan[3])
 	var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
 	var off := PixelView.screen_plane(at + Vector3(cells.x, 0.0, cells.y) * CELL) - PixelView.screen_plane(at)
 	var pull := minf(1.0, root.get_process_delta_time() * 6.0)

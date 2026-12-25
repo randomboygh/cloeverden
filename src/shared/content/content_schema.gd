@@ -993,6 +993,9 @@ const SCHEMAS := {
 		# What comes off it when struck (Effects.tufts, client only): tufts of fur, feathers, or
 		# nothing (a fish, a frog); coloured as its own picture.
 		"coat": {"type": "enum", "values": ["none", "fur", "feathers"], "default": "none"},
+		# The shape of the prints of the trail a wild one leaves for those who read trails (a skill's `trail_from`,
+		# BeastWays, Trails.SHAPES); "" for none (what flies or swims, the small fry).
+		"track": {"type": "enum", "values": ["", "hoof", "boar", "paw", "small_paw", "bear", "hare", "bird"], "default": ""},
 		"flock": {"type": "list", "of": "int", "len": 2, "min": 1, "default": [1, 1]},
 		# The share of a wild flock that is its `young` (calves among the cows); 0: its young are born in a yard alone.
 		"wild_young": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
@@ -1830,6 +1833,12 @@ const SCHEMAS := {
 		"sense_from": {"type": "int", "min": 0, "max": 20, "default": 0},
 		"sense_reach": {"type": "int", "min": 1, "max": 4, "default": 1},
 		"sense_chance": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		# Reading trails (hunting; SkillSet.trail_reach, BeastWays): from level `trail_from` (0 never) the trails of
+		# the wild beasts that leave a `track` show, `trail_first` cells back along the way each came at that level,
+		# up to `trail_reach` at the last one (at most as long as BeastWay.MOST keeps).
+		"trail_from": {"type": "int", "min": 0, "max": 20, "default": 0},
+		"trail_first": {"type": "int", "min": 1, "max": 160, "default": 30},
+		"trail_reach": {"type": "int", "min": 1, "max": 160, "default": 30},
 		# Fading (decision 202, SkillSet.rest): after `fade_after` game days unused the skill
 		# loses its `fade` share of points a game day, never below `fade_floor` of its best.
 		"fade_after": {"type": "float", "min": 0.0, "default": 3.0},
@@ -1883,11 +1892,13 @@ const SCHEMAS := {
 		# on, when it grows there more often than its `cover` (sedge by the water); with it
 		# set, `near_water` no longer keeps the plant from the rest of its ground. -1 unset.
 		"water_cover": {"type": "float", "min": -1.0, "max": 1.0, "default": -1.0},
-		# How a custom plant changes as it stands (grass.gdshader): shy — it folds as someone
+		# How a plant drawn from its own picture changes as it stands (grass.gdshader): shy — it folds as someone
 		# passes, night — it opens at dusk; the second half of its frames is the plant so
-		# (the folded, the open one). Texels of its picture with an alpha of 200..240 glint
-		# in the sun (dew).
-		"looks": {"type": "enum", "values": ["", "shy", "night"], "default": ""},
+		# (the folded, the open one). sun — its head turns after the sun and back to the east by night (a sunflower): all
+		# its frames sixteen times over (Plants.SUN_VIEWS), its head facing the viewer first, then turned a sixteenth of a
+		# circle farther to the right each time (the ninth looks away), all in the same light. Texels of its picture with an
+		# alpha of 200..240 glint in the sun (dew).
+		"looks": {"type": "enum", "values": ["", "shy", "night", "sun"], "default": ""},
 		# Picking it breathes out a puff of spores (a puffball; the client's Effects.puff).
 		"puff": {"type": "bool", "default": false},
 		# It comes up only after rain (Clock.shrooms; a puffball): grows on a soaked ground

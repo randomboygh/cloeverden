@@ -16,8 +16,10 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
 const GardenDecor := preload("res://src/client/game/garden_decor.gd")
 
@@ -222,7 +224,7 @@ func act_of(target: Dictionary) -> Array:
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]", true]
 				"take":
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[take_n2]", true]
-		if Placed.is_part(e):
+		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):
 			return [title, "[take_n2]", true]
@@ -260,7 +262,11 @@ func act_of(target: Dictionary) -> Array:
 			elif held != "" and not bag.vessel_for(held, true).is_empty():
 				word = "[fill_n2]"
 			return [Lang.f("[catcher_water_share]", [title, roundi(Placed.water_share(e) * 100.0)]), word, true]
-		return [title, "[craft_n2]", true]
+		if _claims(e):
+			# One's own post and its square mark the land (Controls.marks_land), another's tells whose it is.
+			return [title, "[mark_the_land]" if game.land.is_own_post(e) else "[see_whose_land]", true]
+		# A scarecrow, bellows, a wind chime only stand: nothing is made at them.
+		return [title, "[craft_n2]" if Crafting.works_at(e.item) else "", true]
 	if target.has("vessel"):
 		# One that carries things opens like a chest (its cargo beside the bag).
 		var word := "[open]" if not game.boats.store_of(target.vessel).is_empty() else "[pick_up_into_bag_n2]"
@@ -288,6 +294,30 @@ func act_of(target: Dictionary) -> Array:
 	return [Lang.t(b.title), "[empty_until_spring_n2]", false]
 
 
+## Whether a tap on `target` (target_at) does something of its own, so that it goes before the land round it (Controls.marks_land):
+## not what only stands (a wall, a lamp), nor a boundary post, whose tap is the land's, nor a bush with nothing on it.
+func answers(target: Dictionary) -> bool:
+	if target.is_empty() or target.has("prop") and _claims(target.prop):
+		return false
+	var act := act_of(target)
+	return act[1] != "" and (act[2] or not target.has("bush"))
+
+
+## Whether `a` and `b` (target_at) are one thing, looked for at two moments (a press and its lift, Controls.thing_press). What lies on the
+## ground is known by its place: the server's word of a chunk lays its list anew (Mirror), and a river carries it on.
+func same(a: Dictionary, b: Dictionary) -> bool:
+	if a.has("prop"):
+		return b.has("prop") and is_same(a.prop, b.prop)
+	if a.has("vessel"):
+		return a.vessel == b.get("vessel")
+	return a.has("drop") and b.has("drop") and a.at.distance_to(b.at) < CELL
+
+
+## Whether placed thing `e` claims land (a boundary post).
+static func _claims(e: Dictionary) -> bool:
+	return Items.get_item(e.item).get("claims", false)
+
+
 ## Gathers `target` (see target_at) with what is in the hand in use: a placed thing
 ## opens (a door swings, a bell rings: Protocol.PROP_RING, a sign shows its text, a light is taken up, a bed is lain in to sleep: Protocol.LIE_IN; a stool is sat on: Protocol.SIT_ON; a rain catcher is drunk from or a vessel filled there, a well drawn from: Protocol.PROP_DRINK; parts of a house are taken up only in the build mode, BuildMode), the rest is WorldActions.gather through the server. True if anything was done
 ## (over the loop the reply is in at once; over a socket it is false until then).
@@ -309,8 +339,8 @@ func gather(target: Dictionary) -> bool:
 		game.hud.open_own_note(target.prop.cell)
 		return true
 	if target.has("prop") and Placed.is_card(target.prop):
-		# A collectible card hung: looked at on the whole screen.
-		return game.hud.show_card_of(target.prop.get("text", ""))
+		# A collectible card hung: looked at on the whole screen, then back to where it hangs.
+		return game.hud.show_card_of(target.prop.get("text", ""), _hung_at.bind(target.prop))
 	if target.has("drop") and _note_drop(target.drop):
 		game.hud.open_own_note(target.drop.duplicate())
 		return true
@@ -344,8 +374,8 @@ func gather(target: Dictionary) -> bool:
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.cell, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
-	if target.has("prop") and Placed.is_part(target.prop):
-		# Parts of a house are taken up only in the build mode: a tap does nothing.
+	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop):
+		# Parts of a house are taken up only in the build mode: a tap does nothing (but tells the time on a tall clock).
 		return false
 	if target.has("prop") and Placed.is_light(target.prop) and Items.refills_to(target.prop.item) != "":
 		# An empty lantern set down is refilled where it stands with lamp oil from the bag.
@@ -379,6 +409,9 @@ func gather(target: Dictionary) -> bool:
 	if target.has("prop") and Placed.is_catcher(target.prop):
 		var drawn = game.net.request(Protocol.PROP_DRINK, [target.prop.cell])
 		return drawn.done and drawn.value is bool and drawn.value
+	if target.has("prop") and target.prop.items == null and not _claims(target.prop) and not Crafting.works_at(target.prop.item):
+		# A scarecrow, bellows, a wind chime only stand: the craft tab would open with nothing in it.
+		return false
 	if target.has("prop"):
 		game.hud.open_prop(target.prop)
 		return true
@@ -390,6 +423,16 @@ func gather(target: Dictionary) -> bool:
 		return lifted.done and lifted.value is bool and lifted.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## Where card `e`, hung on a wall, is seen: a rectangle of the screen (CardViewer.home).
+func _hung_at(e: Dictionary) -> Rect2:
+	var cells: Array[Vector3i] = game.placed.volume_of(e.item, e.cell, int(e.get("turn", 0)))
+	var middle: Vector3 = game.props.off_of(e)
+	for c in cells:
+		middle += (Vector3(c) + Vector3.ONE * 0.5) * CELL / cells.size()
+	var s: Vector2 = CardMini.SIZE * game.view.view_scale
+	return Rect2(game.view.screen_of(middle) - s * 0.5, s)
 
 
 ## Whether drop `at` ([chunk key, its place]) is a player's note (Notes), read before it is taken.

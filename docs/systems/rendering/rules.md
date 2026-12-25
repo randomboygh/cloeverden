@@ -10,6 +10,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `COMPAT_COLORS` if it sets EMISSION, `COMPAT_MUL` if it is `blend_mul`: Mobile halves what a shader gives, so a
   multiply would darken by half more): on Android the Mobile renderer (Vulkan) draws, which takes colours as linear,
   and these make it see them as Compatibility does ([android.md](../android.md)).
+  A colour the code gives such a uniform is a `Vector3` or a `Vector4`, not a `Color`: Mobile makes a `Color` linear on
+  the way, whatever the hint, and the macro does it once more (the amber glow round the storages came out orange,
+  2026-12-25). Light blended with `blend_premul_alpha` is multiplied by its alpha after the macro.
 - A 3D shader that draws a thing of the world also draws it for the always-on screen: under the global `aod_flat`
   its fragment() ends with `ALBEDO = 0` and `EMISSION = aod_flat_look(id, normal)`, one flat colour per thing, so
   the grade's outlines (`aod_line`) part things and not textures ([../ui/hud.md](../ui/hud.md), «Left alone»).
@@ -17,6 +20,13 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   vertical squares look into the camera through `face_view` (sprites and plants also through `stand_tall`);
   the open edges of cells are a light rim towards the sun or moon and an outline away from it (`light_side`);
   the texels on screen are counted through `screen_plane`.
+- What hangs over a figure, a beast or a crop (a name, a balloon, a gesture's icon, a mark, a number) goes as many pixels
+  over it at any tilt of the camera: `PixelView.up_drawn(far)`, never `Vector3(0, far, 0)`. The tilt draws a height of the
+  world 0.25 to 2 times as tall while a picture keeps its size, so a sign put so many units up slid onto the face or flew
+  off two bodies high. Over a thing of the world (a sign, a sack) it is the thing's true top and `up_drawn` of the room
+  over it. Small pictures in the world go through `PixelMarks`: each stands at its thing's own point, so the cut of the
+  levels takes it only with the thing. Particles at a figure's mouth or round its head (breath, midges) stand at their own
+  height and tell `particle.gdshader` it, `over_feet`. `over_heads_test` measures them all at every tilt.
 - Ambient occlusion (the contact shadow) is baked into the chunk mesh, never a screen pass (Compatibility and Mobile
   have no SSAO) nor a texture (`world.gdshader` is at 12 of 13 samplers). A face carries it in two places: the edge code
   `CONTACT` (`MeshFaces`, 2 bits an edge in `UV2.x`) along its straight creases, and a code of 6 bits in the blue of its
@@ -39,6 +49,21 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   the bark itself (`src/client/world/wood_shade.gd`, `wood_gap`); by a wall that shadow and the wall's multiply, as two
   walls' do. So does the ground under a player's pillar of logs, a texel narrower than its cell. Only a top may be marked so,
   never a face with material 63 or a trunk's cut, which read their `UV`.
+- What is set down (furniture, stations, stores, fences, doors) has its contact shadow baked too, in two places, none of
+  them in `world.gdshader` (the user's pick 2026-12-25: a little weaker than by a wall):
+  - its own creases, a face darker the deeper it lies under a rim, between shelves, by a leg, at the foot: `VoxelShade`
+    counts how deep (`depth`, 3 voxels each way) and `VoxelModel` multiplies the voxel's colour by `TONES`, before the faces
+    are merged and after the boards are told by the wood's own colours. By the model alone, as all things of a kind share a
+    mesh: no wall and no other thing darkens a thing, nor does a thing darken what stands on it;
+  - the floor round it and under it: `VoxelShade.floor_of` lays the shade of the whole model out by cells once a model (a cell
+    past its own at most, beside a wall of it the seven steps of the ground's own `CONTACT_REACH`), `FloorShade` puts the
+    cells of a chunk's things together (the deeper of two stays) into one mesh a chunk, multiplied onto what is drawn there by
+    `floor_shade.gdshader`. It lies only on flat whole floors in the open (not over a slope, a hole or water, nor on a rug);
+    it fades with the fog and the veil of the levels below, and on snow only the sky's part of it is left, as by a wall. It
+    is drawn while its chunk is (`ChunkStreamer.chunk_shown`, `chunk_freed`): things are known all over the world, their
+    land only round the player.
+  Which has what is `VoxelModel.creases`, set by `Props._model` alone: `STANDS` both, `HUNG` (on a wall, in water) the creases,
+  `NONE` pictures and rugs, and whatever is drawn in the hands, as an icon or lying. A thing of a new kind needs nothing for it.
 - A picture that repeats (the noise, the maps over the world) is read by its texels with `texelFetch`, never with
   `texture()`, and declared without `repeat_enable` (`tools/lint.py` holds it; why: [pitfalls.md](pitfalls.md), «a picture is
   read by another's settings»): `noise_at(uv)` for `cloud_noise`, `column(col)` and `roof_level(xz)` for `roof_map`,
@@ -149,7 +174,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   or a line of single pixels showed the background there. The background under any slice is black, as the slice of rock far from the player
   (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
-  `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
+  `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`). So the ceiling over
+  the head, cut away with the slices behind the player (#1465), is never met by the ray: the hand's own choice,
+  `Controls.pick_work`, takes a finger on the dark slice over the wall behind (the top of a cell with rock on it) for the
+  ceiling before that wall (`CaveLayers.ceiling_at`) while the hand reaches it, and the frame goes round the slice, where the
+  finger is (`seen`; `Cursor.show_cells` with `tops`). Without it nothing two cells over the feet could be dug by a tap.
 - What is set down or hung is no rock to the layers (user 2026-12-22: a step from the wall the lamps under a ceiling and
   a mirror's top turned to black scraps). A wall's face counts as the wall's own cell, but a thing hung on it as the open
   cell before it, a slice nearer: it was thinned out while its wall still stood, and the section of rock was painted
@@ -172,4 +201,4 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 
 ## A number held by GDScript and a shader
 
-A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face, the contact shadow's code) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.
+A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face, the contact shadow's code and its steps on the floor by a thing) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.

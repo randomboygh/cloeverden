@@ -207,8 +207,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   watered or dries); a wild crop by its record's `wet_until`, sent again (`looks_changed`) when it is watered
   (`ActionsFarm.wet`) or rain or a ditch wets it. Drawn by `src/client/game/pixel_marks.gd` (`PixelMarks`, the yard's marks
   over the animals too): one MultiMesh of the particle shader, its `shape` the pictures side by side,
-  `NEAR` units nearer the camera than the crop; test `farming_test.gd` `_test_bed_marks`, shot
-  `ground-farm-marks`.
+  `NEAR` units nearer the camera than the crop, as many pixels over the bed at any tilt of the camera; test
+  `farming_test.gd` `_test_bed_marks`, `over_heads_test.gd`, shot `ground-farm-marks`.
 - `src/shared/content/tools.gd` — what a tool can do: a material says what digs it (`dig`), how hard it is
   (`hardness`: a gate — a pickaxe or axe needs strength not less) and how tough (`toughness`, with no field —
   as the hardness: a blow of a tool weaker than it lasts strength/toughness times longer, `swing_time`), an

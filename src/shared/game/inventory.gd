@@ -124,9 +124,12 @@ var _spilt := []
 var last_made := {}
 ## Grows with every change of what to_dict saves: each `changed`, and food going off in
 ## spoil, which does not tell `changed` each step. A save compares it to see a chest
-## unchanged without reading its slots (WorldText._thing_key, audit NET-4): a new
-## change of the slots must bump it too.
+## unchanged without reading its slots (WorldText._thing_key, audit NET-4), and the weight
+## carried is summed anew by it (carried): a new change of the slots must bump it too.
 var stamp := 0
+## The weight as it was last summed, and the `stamp` it was summed at (carried).
+var _carried := 0.0
+var _carried_at := -1
 
 
 func _init(n := SLOTS) -> void:
@@ -1473,9 +1476,19 @@ static func is_trophy(s) -> bool:
 	return s != null and Items.get_item(s[0]).get("trophy", 0.0) > 0.0 and trophy_grams(text_of(s)) > 0
 
 
+## The weight, kg, summed only when the bag has changed (`stamp`): for what asks each frame and each tick (the pace,
+## the sweat, the bars). Summed each time it took a phone 0.3-0.5 ms a frame with an ordinary bag and 9 ms with one of
+## every thing (2026-12-24).
+func carried() -> float:
+	if _carried_at != stamp:
+		_carried_at = stamp
+		_carried = weight()
+	return _carried
+
+
 ## How much of the carrying limit is used: 1 at the limit.
 func load_share() -> float:
-	return weight() / weight_limit
+	return carried() / weight_limit
 
 
 ## The pace the load allows: 1 up to the limit, down to OVERLOAD_PACE at OVERLOAD

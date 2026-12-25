@@ -34,6 +34,8 @@ global uniform float shrooms;
 global uniform float autumn_shrooms;
 // How far the plants of the rare phenomena that run have come, 0..1 (Calendar.bloom, sky.gd): the steppe in bloom.
 global uniform float phenomenon_bloom;
+// The way over the ground (x east, y south) the heads of the plants that turn after the sun face (Sky.heads_way).
+global uniform vec2 sun_heads;
 
 // The plants in a row of the plants' texture (PixelTextures.PLANT_ROW).
 const int PLANT_ROW = 256;
@@ -103,6 +105,10 @@ varying float clouds;
 varying vec3 lamp_gain;
 // Someone this close (world units) folds a shy plant (Plants `looks`).
 const float SHY_REACH = 0.9;
+// How many ways round a plant whose head turns after the sun is drawn (Plants.SUN_VIEWS), and how far apart in time the
+// plants of a field turn, as a share of the time from one way to the next.
+const float SUN_VIEWS = 16.0;
+const float SUN_APART = 0.9;
 
 // Gusts run over the plants in waves along the wind (wind_wave): crests GUST_LENGTH world
 // units apart, GUST_SPEED units a second; under a crest the tips lean downwind by
@@ -156,6 +162,9 @@ float wind_wave(vec2 p, float time) {
 }
 
 #include "res://shaders/trample.gdshaderinc"
+
+// How much darker the grass of a trail's lane is where it lies lowest (trodden).
+const float LANE_SHADE = 0.2;
 
 int kind_of(int plant) {
 	if (plant >= 34) {
@@ -213,7 +222,7 @@ void vertex() {
 		// Where a swimmer or a boat passed (Trample.part) it glides aside, up to PART_TEXELS, and
 		// floats back slowly as the stamp ages (trodden).
 		float drift = round(sin(game_time * 0.35 + custom.z * 6.28) * 0.7) / TEXELS;
-		vec2 parted = round(trodden(root, true) * PART_TEXELS) / TEXELS;
+		vec2 parted = round(trodden(root, true).xy * PART_TEXELS) / TEXELS;
 		VERTEX = root + vec3((UV.x - 0.5) * WIDTH + aside + drift + parted.x, 0.02 + custom.z * 0.02,
 			(UV.y - 0.5) * FLAT_ROWS / TEXELS + parted.y);
 		sky = roofed(root.xz, root.y) ? 0.0 : 1.0;
@@ -287,11 +296,17 @@ void vertex() {
 		}
 		// Where someone walked the plant lies over the way it was pushed and lower, swaying
 		// less, and stands up again (trodden); a stiff one (tip 0: moss, a cactus) does not.
-		vec2 trod = tip > 0.0 ? trodden(root, false) : vec2(0.0);
-		float lying = length(trod);
-		sway *= 1.0 - lying;
-		lean *= 1.0 - lying;
-		gust = g * (1.0 - lying) * min(1.0, tip);
+		// A tuft is asked at its foot too: the lane of a trail is darker all of its height.
+		bool tuft = kind == GRASS || kind == LOW || kind == TALL;
+		vec3 trod = tip > 0.0 || tuft ? trodden(root, false) : vec3(0.0);
+		float lying = length(trod.xy);
+		float free = max(1.0 - lying, 0.0);
+		sway *= free;
+		lean *= free;
+		gust = g * free * min(1.0, tip);
+		if (tuft) {
+			custom.y *= 1.0 - LANE_SHADE * trod.z;
+		}
 		float bend = min(tip, 1.5);
 		VERTEX.x += round(sway) / TEXELS * tip + round(trod.x * 5.0) / TEXELS * bend;
 		VERTEX.z += round(trod.y * 5.0) / TEXELS * bend;
@@ -343,6 +358,13 @@ void vertex() {
 			if ((looks.r > 0.5 && near) || (looks.g > 0.5 && night_glow > 0.2 + 0.6 * custom.z)) {
 				plant_column += floor(looks.b * 255.0 + 0.5);
 			}
+			if (looks.r > 0.1 && looks.r < 0.4) {
+				// A head that turns after the sun (a sunflower): the way it is drawn that faces there as seen from here,
+				// each plant a little sooner or later than the next. A plant drawn mirrored shows the other side's.
+				float way = atan(dot(sun_heads, vec2(-view_up.y, view_up.x)), -dot(sun_heads, view_up));
+				float view = floor(way / TAU * SUN_VIEWS + 0.5 + (custom.z - 0.5) * SUN_APART);
+				plant_column += mod(flip ? -view : view, SUN_VIEWS) * floor(looks.b * 255.0 + 0.5);
+			}
 			if (looks.a > 0.75 || (looks.a > 0.03 && looks.a < 0.375)) {
 				// It comes up only after rain (or in autumn's wave: alpha 0.25; or with a rare phenomenon: 16 of 255),
 				// each column a little later than the next, and grows in four steps (the same sum as Clock.shroom_size;
@@ -358,6 +380,10 @@ void vertex() {
 				size = size < 0.15 ? 0.0 : ceil(size * 4.0) / 4.0;
 				VERTEX = root + (VERTEX - root) * size;
 			}
+		}
+		if (tuft && chipped(root)) {
+			// A tuft rooted where wood chips lie is gone (Tracks.chips).
+			VERTEX = root;
 		}
 		if (!IN_SHADOW_PASS) {
 			VERTEX = stand_tall(face_view(VERTEX, root), root);
@@ -446,6 +472,10 @@ void fragment() {
 		// lighter and yellower, so the blades of a tuft read apart.
 		if (kind == TALL) {
 			col *= mix(vec3(0.84, 0.88, 0.92), vec3(1.12, 1.1, 0.9), m.g);
+		} else {
+			// A tuft trodden down where a print lies under it (tracks.gd) is darkened like the ground before the fog
+			// falls on it; the lit lip of a print is the ground's alone.
+			col *= min(footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z)), vec3(1.0));
 		}
 	} else if (kind == FLOWER) {
 		// Flowers bloom on the lush patches and are gone under the first snow, and
@@ -533,16 +563,10 @@ void fragment() {
 		}
 		col = vec3(0.0);
 	} else {
-		// A tuft rooted where wood chips lie is gone (chipped: Tracks.chips).
-		if (bare || snow_here > 0.85 || (kind == GRASS && chipped(root))) {
+		if (bare || snow_here > 0.85) {
 			discard;
 		}
 		col = wither(m.rgb * grass_tint) * custom.y;
-		if (kind == GRASS) {
-			// Grass trodden down where a print lies under it (tracks.gd), darkened like
-			// the ground before the fog falls on it.
-			col *= footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z));
-		}
 	}
 	// Hoarfrost on a clear frosty morning (hoarfrost): the plant goes pale and cold, and the
 	// top texel of each blade and leaf (one with nothing above it in the picture) white; none
