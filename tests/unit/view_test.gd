@@ -16,6 +16,7 @@ const Effects := preload("res://src/client/view/effects.gd")
 const Trample := preload("res://src/client/world/trample.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
+const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
@@ -281,6 +282,7 @@ class FakeHazeGame:
 func run() -> void:
 	_test_pixel_view()
 	_test_season_flowers()
+	_test_sun_heads()
 	_test_crops_stand()
 	_test_tracks()
 	_test_tracks_wash()
@@ -1449,6 +1451,33 @@ func _test_ever_light() -> void:
 	g.sky.ever_light.free()
 
 
+## The heads of the sunflowers (Sky.heads_way): to the east with the sunrise, on evenly to the west through the south, back
+## to the east by night, no more than a step at a time.
+func _test_sun_heads() -> void:
+	var at := func(t: float) -> float: return rad_to_deg(Vector2.DOWN.angle_to(SkyScript.heads_way(t)))
+	# (Vector2.DOWN is the south here, x the east: an angle to the right of it, west, is above zero.)
+	var rise: float = at.call(0.25)
+	var set_: float = at.call(0.7499)
+	_check(absf(rise - SkyScript.HEADS_FROM) < 0.6 and absf(set_ - SkyScript.HEADS_TO) < 0.6 and rise < -45.0 and set_ > 30.0,
+		"to the east at sunrise, to the west at sunset: %.1f, %.1f" % [rise, set_])
+	var noon: float = at.call(0.5)
+	_check(absf(noon - (rise + set_) / 2.0) < 1.0, "half the way at noon: %.1f" % noon)
+	var most := 0.0
+	var turns_on := true
+	var was: float = at.call(0.0)
+	for i in range(1, 2001):
+		var t := fposmod(i / 2000.0, 1.0)
+		var now: float = at.call(t)
+		most = maxf(most, absf(now - was))
+		if t > 0.25 and t < 0.75:
+			turns_on = turns_on and now >= was - 0.01
+		elif t > 0.76 or t < 0.25:
+			turns_on = turns_on and now <= was + 0.01
+		was = now
+	_check(turns_on and most < 2.0, "on through the day, back through the night, never a jump (%.2f degrees at most)" % most)
+	_check(absf(float(at.call(0.24)) - SkyScript.HEADS_FROM) < 0.6, "they wait for the sun where it will rise")
+
+
 ## Spring's and autumn's flowers (PixelTextures.season_flowers) after the mods' plants, each drawn; the season's set
 ## (Sky.flower_target): none in winter, spring's coming up early in spring, summer's from the end of spring, autumn's
 ## from the end of summer.
@@ -1888,6 +1917,10 @@ func _test_faces_as_drawn() -> void:
 		and fog[0].layers == PixelView.LAYER_UNLIT, "the edge's fog is built ahead as it is drawn")
 	_check(kinds.values().any(func(f: MeshInstance3D) -> bool:
 		return f.material_override == g.low_mat and f.layers == PixelView.LAYER_GROUND), "and the snowdrifts' material")
+	# A new world has none of it, and the first chest set down must build no shader.
+	_check(kinds.values().any(func(f: MeshInstance3D) -> bool:
+		return f.material_override == FloorShadeMesh._look() and f.layers == PixelView.LAYER_UNLIT and f.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),
+		"and the shade on the floor round the things")
 	for face: Node in kinds.values():
 		face.free()
 	haze.free_node()
