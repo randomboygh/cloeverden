@@ -46,8 +46,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   ornament: a feather in the hair; `gear_dye` its dye, `gear_q` its quality when not normal) has left the bag's cells
   for its body slot (user's pick 2026-12-13, decision 157 changed): `wear(i)` takes one of cell `i` out of the bag, and
   what was worn in that slot comes off into cell `i` when it is left empty, else into the first free cell
-  (`"full"` when there is none, for a stack of more than one); `take_off(slot)` puts it into the first free cell of
-  the `base` ones, `"full"` (the character's nag «No free slot in the bag») when there is none. The tools in the
+  (`"full"` when there is none, for a stack of more than one: both things stay where they were); `take_off(slot)` puts
+  it into the first free cell, those of the bag on the back too, `"full"` (the character's nag «No free slot in the
+  bag») when there is none. Only the bag on the back itself needs one of the `base` cells, as its own go with it (a
+  nag that says so). Until 2026-12-24 everything taken off needed one of those, and `wear` did not look at the refusal:
+  a cloak put on out of a backpack with the character's own cells full was gone, the shirt stayed on. The tools in the
   hands still stay in their cells. What is worn weighs with the bag (`weight`), is not counted by `count` nor
   taken by `remove` (recipes), `gear_stack(slot)` gives it as a cell would hold it. A bag on the back (`wear_on:
   back`, `bag_slots`) adds cells after `base` (`grow(n)` makes `base` `n` wider for the playtest's free items,

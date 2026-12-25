@@ -450,11 +450,29 @@ static func text_width(text: String, font_size := FONT_SIZE, f: Font = null) -> 
 ## How many lines `text`, in the player's language, takes wrapped by words to `width`
 ## pixels, as a label with AUTOWRAP_WORD_SMART wraps it.
 static func text_lines(text: String, width: float, font_size := FONT_SIZE, f: Font = null) -> int:
+	return maxi(1, _wrapped(text, width, font_size, f).get_line_count())
+
+
+## How tall the tallest of `texts` stands as a label wrapped to `width` pixels: the room for a label whose words change
+## (`custom_minimum_size`), so that its window stands still as they do.
+static func text_tall(texts: Array, width: float) -> float:
+	var gap := theme().get_constant("line_spacing", "Label")
+	var tall := 0.0
+	for text: String in texts:
+		var para := _wrapped(text, width, FONT_SIZE)
+		var high := -float(gap)
+		for i in para.get_line_count():
+			high += para.get_line_size(i).y + gap
+		tall = maxf(tall, high)
+	return tall
+
+
+static func _wrapped(text: String, width: float, font_size: int, f: Font = null) -> TextParagraph:
 	var para := TextParagraph.new()
 	para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	para.add_string(Lang.t(text), f if f != null else font(), font_size)
 	para.width = width
-	return maxi(1, para.get_line_count())
+	return para
 
 
 ## `text`, in the player's language, broken between words into at most `lines` lines, the longest of them as short

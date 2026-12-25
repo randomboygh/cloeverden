@@ -480,7 +480,10 @@ func wear(i: int) -> bool:
 ## why, if not.
 func take_off(on: String) -> bool:
 	var why := inventory.take_off(on)
-	if why == "full":
+	if why == "full" and on == "back":
+		# It may be nearly empty itself, but its slots go with it.
+		nag("take_off_bag", Lang.line("[no_free_slot_for_the_bag]", [inventory.base]))
+	elif why == "full":
 		nag("take_off", "[no_free_slot_in_the]")
 	return why == ""
 
