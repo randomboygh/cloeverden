@@ -3,8 +3,8 @@ extends RefCounted
 ## shots' script, `film.call(this, i)`, called before each frame of `frames_every`, first for `film_lead` frames
 ## that are not kept (i below 0; `first` is true at the very first one, to set the stage). With this it does what a
 ## player's hand does: pushes the stick, taps (a real finger's events; a mark shows where, as a phone's «show
-## taps» does), moves a PC's pointer. It also sets the day's time, keeps the interface's sparks on the clip's own
-## clock, and takes a moment twice, in two looks of the interface, with a line of light running between them.
+## taps» does), moves a PC's pointer. It also sets the day's time and keeps the interface's sparks on the clip's own
+## clock.
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const UiLight := preload("res://src/client/common/ui_light.gd")
@@ -35,8 +35,6 @@ var step := 1.0 / 24.0
 ## The frame the interface's sparks began at, and the stamp they had then (UiLight.spark_ms).
 var _spark_from := -1000000
 var _spark_ms := 0
-## The wipe of this frame ({} for none): the interface's other look and how far the line has gone.
-var _wipe := {}
 ## The fog this clip holds (`fog`): how thick and how deep, how far its ring has closed in; below 0 for the weather's.
 var _fog := Vector2(-1.0, 0.0)
 var _ring := 0.0
@@ -77,7 +75,6 @@ func start() -> void:
 ## The clip's function called for frame `i`.
 func play(i: int) -> void:
 	frame = i
-	_wipe = {}
 	marks.clear()
 	# The camera left alone would begin to drift round, and the interface to fade (`leave_alone` makes it).
 	main.view.wake()
@@ -89,24 +86,6 @@ func play(i: int) -> void:
 	UiLight.spark_ms = Time.get_ticks_msec() - int((i - _spark_from) * step * 1000.0)
 	_spark_ms = UiLight.spark_ms
 	marks.queue_redraw()
-
-
-## The frame as it is kept: once, or in the interface's two looks with the line between them (`wipe`).
-func picture() -> Image:
-	var img := tool.root.get_texture().get_image()
-	if _wipe.is_empty():
-		return img
-	Engine.time_scale = 0.0
-	(_wipe.to as Callable).call()
-	await tool.process_frame
-	var other := tool.root.get_texture().get_image()
-	(_wipe.from as Callable).call()
-	Engine.time_scale = 1.0
-	for y in range(0, img.get_height(), PX):
-		var x := clampi(marks.line_x(y), 0, img.get_width())
-		if x > 0:
-			img.blit_rect(other, Rect2i(0, y, x, PX), Vector2i(0, y))
-	return img
 
 
 func end() -> void:
@@ -308,31 +287,16 @@ func device_time(hour: int, minute: int) -> void:
 	IdleScreen.film_time = {"hour": hour, "minute": minute}
 
 
-## Between frames `a` and `b` a line of light runs across the screen from the top left, the interface behind it
-## as `to` makes it, before it as `from` does; from `b` on it is `to`'s.
-func wipe(a: int, b: int, from: Callable, to: Callable) -> void:
-	if frame == b:
-		to.call()
-	if frame < a or frame >= b:
-		return
-	marks.line = smoothstep(0.0, 1.0, float(frame - a + 1) / float(b - a + 1))
-	_wipe = {"from": from, "to": to}
-
-
-## The marks over the picture: a finger's touch, the pointer, the wipe's line; in pixels of the interface (PX).
+## The marks over the picture: a finger's touch and the pointer; in pixels of the interface (PX).
 class Marks extends Control:
 	## The mark's own pixels: the circle's radius as it lands, and as it goes.
 	const LAND := 9
 	const GONE := 15
-	## How much the wipe's line leans: pixels across for one down.
-	const LEAN := 0.5
 	const ARROW := ["X          ", "XX         ", "X.X        ", "X..X       ", "X...X      ", "X....X     ",
 		"X.....X    ", "X......X   ", "X.......X  ", "X........X ", "X.....XXXXX", "X..X..X    ", "X.X X..X   ",
 		"XX  X..X   ", "X    X..X  ", "     X..X  ", "      XX   "]
 
 	var pointer := Vector2.INF
-	## How far the wipe's line has gone, 0..1, or below 0 for none.
-	var line := -1.0
 	## The touches of this frame: [where, frames since the tap].
 	var _touches: Array = []
 
@@ -344,7 +308,6 @@ class Marks extends Control:
 
 	func clear() -> void:
 		pointer = Vector2.INF
-		line = -1.0
 		_touches.clear()
 
 
@@ -352,18 +315,7 @@ class Marks extends Control:
 		_touches.append([at, since])
 
 
-	## Where the wipe's line is on the screen's row `y`, in whole marks' pixels.
-	func line_x(y: int) -> int:
-		var all := size.x + size.y * LEAN + 60.0
-		return roundi((line * all - 30.0 - y * LEAN) / PX) * PX
-
-
 	func _draw() -> void:
-		if line >= 0.0:
-			for y in range(0, int(size.y), PX):
-				var x := line_x(y)
-				draw_rect(Rect2(x - 4 * PX, y, 3 * PX, PX), Color(1.0, 1.0, 1.0, 0.25))
-				draw_rect(Rect2(x - PX, y, 2 * PX, PX), Color(1.0, 1.0, 1.0, 0.9))
 		for t: Array in _touches:
 			_draw_touch(t[0], t[1])
 		if pointer.is_finite():

@@ -42,10 +42,11 @@ static func file_of(name: String) -> String:
 	return "%s/%s.json" % [WorldStore.PLAYERS, name]
 
 
-## The characters the world in folder `dir` keeps for the player a server knows by `keys` (this device's first, "" while
-## it has none; then those of before, ServerList.old_keys): {"single": the world's own, "server": the one a server kept
+## The characters the world in folder `dir` keeps for the player a server knows by `keys` (that of their code first, "" while
+## there is none; then those of before, ServerLink.own_keys): {"single": the world's own, "server": the one a server kept
 ## for them (the one saved last, of several), {} for none, "file": where that one lies, "ask": whether it is to be asked
-## who goes on, "played": {"single", "server": when each was saved, in unix seconds}}.
+## who goes on (not when the world's own is this player's already), "played": {"single", "server": when each was saved, in
+## unix seconds}}.
 static func look(dir: String, keys: Array) -> Dictionary:
 	var own := _read(dir, FILE)
 	var guest := {}
@@ -59,7 +60,7 @@ static func look(dir: String, keys: Array) -> Dictionary:
 			guest = d
 			file = f
 	return {"single": own, "server": guest, "file": file,
-		"ask": not own.is_empty() and not guest.is_empty() and (keys[0] == "" or own.get("key") != keys[0]),
+		"ask": not own.is_empty() and not guest.is_empty() and (keys[0] == "" or not own.get("key") in keys),
 		"played": {"single": _saved(dir, FILE, own), "server": _saved(dir, file, guest)}}
 
 

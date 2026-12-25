@@ -21,11 +21,6 @@ signal released
 var value := Vector2.ZERO
 ## The touch index holding the stick, MOUSE for a real mouse, or NONE.
 var _finger := NONE
-## The base's glass in the HUD's «Стекло» style (set_glass), null in the wooden one.
-var _glass: StyleBox = null
-## The knob's glass, as it is and held.
-var _knob: StyleBox = null
-var _knob_held: StyleBox = null
 var _touch_ms := -100000
 ## Whether a StickZone hands it its fingers (it takes none itself then).
 var floating := false:
@@ -108,20 +103,6 @@ var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
 
 
-## The base as a round lens of glass (the HUD's «Стекло» style, HudGlass) or the wooden octagons again.
-func set_glass(on: bool) -> void:
-	_glass = null
-	if on:
-		var g := UiStyle.GlassBox.new()
-		g.radius = 99.0
-		_glass = g
-		_knob = g.duplicate()
-		_knob.kind = UiStyle.GlassBox.MILKY
-		_knob_held = _knob.duplicate()
-		_knob_held.pressed = true
-	queue_redraw()
-
-
 func _draw() -> void:
 	_points.clear()
 	_colors.clear()
@@ -131,16 +112,12 @@ func _draw() -> void:
 	var held := _finger != NONE
 	# The base: a dark rim (amber while held), a wooden ring and a sunken well, with
 	# notches pointing the four ways.
-	if _glass != null:
-		# In the HUD's «Стекло» style a round lens of glass instead (HudGlass).
-		_glass.draw_tinted(get_canvas_item(), Rect2(c - Vector2.ONE * RADIUS, Vector2.ONE * RADIUS * 2.0), Color.WHITE)
-	else:
-		_octagon(c, RADIUS, Color(UiStyle.EDGE, 0.6))
-		_octagon(c, RADIUS - 2.0, Color(UiStyle.ACCENT if held else UiStyle.HIGHLIGHT, 0.5))
-		_octagon(c, RADIUS - 4.0, Color(UiStyle.BUTTON, 0.55))
-		_octagon(c, RADIUS * 0.66, Color(UiStyle.EDGE, 0.35))
-		_octagon(c, RADIUS * 0.66 - 2.0, Color(UiStyle.WELL, 0.45))
-		_glint(c)
+	_octagon(c, RADIUS, Color(UiStyle.EDGE, 0.6))
+	_octagon(c, RADIUS - 2.0, Color(UiStyle.ACCENT if held else UiStyle.HIGHLIGHT, 0.5))
+	_octagon(c, RADIUS - 4.0, Color(UiStyle.BUTTON, 0.55))
+	_octagon(c, RADIUS * 0.66, Color(UiStyle.EDGE, 0.35))
+	_octagon(c, RADIUS * 0.66 - 2.0, Color(UiStyle.WELL, 0.45))
+	_glint(c)
 	var notch := Color(UiStyle.MUTED, 0.85 if held else 0.6)
 	var r := roundf(RADIUS * 0.83)
 	for d: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
@@ -148,23 +125,14 @@ func _draw() -> void:
 	# The knob: a shadow under it, an outline, a darker lower part and a light top,
 	# a glint and three grooves to hold.
 	var k := RADIUS * 0.4
-	# In glass (set_glass) a pale knob of milky glass, else the wooden one.
-	if _glass != null:
-		# A round lens of its own over the base's, pressed while held (set_glass).
-		var kr := k + 2.0
-		(_knob_held if held else _knob).draw_layer(get_canvas_item(), Rect2(knob - Vector2.ONE * kr, Vector2.ONE * kr * 2.0),
-			Color.WHITE, 1)
-		for i in 3:
-			_rect(Rect2(knob + Vector2(-6, -5 + i * 4), Vector2(12, 2)), Color(1, 1, 1, 0.45))
-	else:
-		_octagon(knob + Vector2(0, 4), k + 2.0, Color(0, 0, 0, 0.35))
-		_octagon(knob, k + 2.0, UiStyle.EDGE)
-		_octagon(knob, k, Color("#8f7d5c"))
-		_octagon(knob + Vector2(0, -2), k - 2.0, Color("#d8c7a2") if held else UiStyle.MUTED)
-		_rect(Rect2(knob + Vector2(-k * 0.5, -k * 0.75), Vector2(4, 2)), UiStyle.INK)
-		_rect(Rect2(knob + Vector2(-k * 0.5 - 2, -k * 0.75 + 2), Vector2(2, 2)), UiStyle.INK)
-		for i in 3:
-			_rect(Rect2(knob + Vector2(-6, -5 + i * 4), Vector2(12, 2)), Color("#8f7d5c"))
+	_octagon(knob + Vector2(0, 4), k + 2.0, Color(0, 0, 0, 0.35))
+	_octagon(knob, k + 2.0, UiStyle.EDGE)
+	_octagon(knob, k, Color("#8f7d5c"))
+	_octagon(knob + Vector2(0, -2), k - 2.0, Color("#d8c7a2") if held else UiStyle.MUTED)
+	_rect(Rect2(knob + Vector2(-k * 0.5, -k * 0.75), Vector2(4, 2)), UiStyle.INK)
+	_rect(Rect2(knob + Vector2(-k * 0.5 - 2, -k * 0.75 + 2), Vector2(2, 2)), UiStyle.INK)
+	for i in 3:
+		_rect(Rect2(knob + Vector2(-6, -5 + i * 4), Vector2(12, 2)), Color("#8f7d5c"))
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _indices, _points, _colors)
 
 

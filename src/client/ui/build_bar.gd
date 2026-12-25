@@ -741,7 +741,7 @@ func _show_copies() -> void:
 			s.tag_color = UiStyle.INK
 			s.number = "×%d" % copy.blocks.size()
 			s.selected = b.copy_index == at - 1
-			s.tooltip_text = Lang.line("[copy_n_blocks_things]", [at, copy.blocks.size(), copy.things.size()])
+			s.tooltip_text = Lang.f("[copy_n_blocks_things]", [at, copy.blocks.size(), copy.things.size()])
 		else:
 			s.texture = null
 			s.selected = false

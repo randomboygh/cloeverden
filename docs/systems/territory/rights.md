@@ -34,10 +34,11 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
 
 **How it is built (after Т3: the post, colour, the «Land» tab, the map)**
 - There is no button with a flag any more: marking is turned on and off by a press on one's own boundary post
-  (`Hud.open_prop` → `Hud.tap_post` → `Land.tap_post`) or on anything in the column of its first 2×2 square
+  (`Hud.open_prop` → `Hud.tap_post` → `Land.tap_post`) or in the column of its first 2×2 square
   from the ground to the post's height, if the world does not block it (`Controls._on_post_square`:
-  `Land.is_post_square` by the cell and `Land.hits_post_square` by a ray; in `Controls.tap` and
-  `_start_paint`). A post just placed turns it on at once, but only if the player has just asked to place it
+  `Land.is_post_square` by the cell and `Land.hits_post_square` by a ray; in `Controls.marks_land` and
+  `_start_paint`). A thing there that answers a tap itself (a chest, a door, a thing on the ground:
+  `Gathering.answers`) goes before the marking's start; while marking, all of the square ends it. A post just placed turns it on at once, but only if the player has just asked to place it
   themselves (`Land.expect_post` from `Props.put_from_bag` and build mode, 10 s; `Land.take_claims`: a new own
   claim at this time): a post that the server tells about at login or reconnection does not turn marking on.
   The caption — `Hud._on_painting_toggled`. On another's post — a caption with the name. While marking goes
@@ -52,7 +53,9 @@ Part of [Teams and territory](../territory.md). Rights, protection, the post, co
   of `claims`. The colours themselves are `UiStyle.LAND_COLORS`; the «can» buttons are painted by them too
   (`UiStyle.tint`).
 - The rights are the tab «Land» of the inventory window (`src/client/ui/land_page.gd`,
-  `InventoryWindow`), seen only while the player stands on marked land (`Land.changed`). On one's own (no
+  `InventoryWindow`), seen only while the player stands on marked land (`Land.changed`), or opened from the card of one's
+  own post («Права и цвет земли», `InventoryWindow.show_land`, `LandPage.asked` and `claim` until the window closes), then
+  of that post's land wherever the player stands. On one's own (no
   title): the land's state (`_state`, decision 245: «Your home» or «Your land», for how many real days it is guarded
   without its owners, the posts and the plots held of those allowed, who of the team lives there, and in amber what
   a bed set down here would give); a row per action with «can» / «cannot» for the team and the others, at the bottom a

@@ -1,0 +1,73 @@
+{
+  "about": "Themed video for 2026-12-22, \u00abWinter\u00bb: the winter novelties of PRs #1440-#1630 (tools/promo/README.md, The weekly video). Shots in 2026-12-22-winter.gd.",
+  "week": [
+    "2026-12-19",
+    "2026-12-22"
+  ],
+  "scenes": [
+    {
+      "shot": "winter-hoarfrost",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Hoarfrost melts by noon",
+      "prs": [
+        1483
+      ]
+    },
+    {
+      "shot": "winter-sparkle",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Sparkling snow at dawn",
+      "prs": [
+        1485
+      ]
+    },
+    {
+      "shot": "winter-steam",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Steam over icy water",
+      "prs": [
+        1530
+      ]
+    },
+    {
+      "shot": "winter-berries",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Frosted berries to pick",
+      "prs": [
+        1523
+      ]
+    },
+    {
+      "shot": "winter-crops",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Ripe crops in the snow",
+      "prs": [
+        1541
+      ]
+    },
+    {
+      "shot": "winter-fire",
+      "seconds": 10.0,
+      "kind": "new",
+      "title": "Caught a cold? Sit by the fire",
+      "prs": [
+        1520,
+        1557
+      ]
+    }
+  ],
+  "music": {
+    "score": "tools/promo/weekly/2026-12-22-winter.score.yaml"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "What's new: winter",
+    "line": "Dec 19 - 22"
+  },
+  "fps": 24
+}

@@ -13,8 +13,8 @@ const check = (ok, what) => {
 };
 
 // A page with the script in it: `gl`, whose graphics process builds a program in `turns` turns of the page's timers, one
-// after another, and `log`, what reached WebGL.
-function open({ search = '', turns = 1, parallel = false, faulty = () => false } = {}) {
+// after another, and `log`, what reached WebGL. `store` is what the browser keeps between two pages, `today` the date.
+function open({ search = '', turns = 1, parallel = false, faulty = () => false, store = {}, today = 1e12 } = {}) {
   const log = [];
   const errors = [];
   let now = 1000;
@@ -73,8 +73,11 @@ function open({ search = '', turns = 1, parallel = false, faulty = () => false }
     drawRangeElements() { log.push('draw'); },
   });
   const window = {};
+  let hidden = () => {};
   const page = {
-    window, WebGL2RenderingContext, location: { search }, document: { visibilityState: 'visible' }, performance: { now: () => now },
+    window, WebGL2RenderingContext, location: { search }, performance: { now: () => now }, Date: { now: () => today },
+    document: { visibilityState: 'visible', addEventListener: (what, f) => { if (what === 'visibilitychange') hidden = f; } },
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } },
     console: { error: (text) => errors.push(text) },
     setTimeout: (f) => timers.push(f), clearTimeout: (id) => { timers[id - 1] = () => {}; },
     requestAnimationFrame: (f) => frames.push(f), cancelAnimationFrame: (id) => { frames[id - 1] = () => {}; },
@@ -84,6 +87,10 @@ function open({ search = '', turns = 1, parallel = false, faulty = () => false }
     gl: new WebGL2RenderingContext(), log, errors, ahead: window.cloeverden_ahead, stubs: window.cloeverden_stubs, under_way,
     document: page.document,
     lose() { lost = true; },
+    hide() {
+      page.document.visibilityState = 'hidden';
+      hidden();
+    },
     // A turn of the page's timers (`ms` after the last one), in which the graphics process gets on by one.
     turn(ms = 5) {
       now += ms;
@@ -146,6 +153,7 @@ const finish = (page) => {
   let turns = 0;
   while (page.ahead.left() && turns < 1000) {
     page.turn();
+    page.frame();
     turns++;
   }
   return turns;
@@ -230,6 +238,19 @@ const waits = (page) => page.log.filter((line) => line.includes('WAITS'));
     'the pass before the picture leaves the colour out');
 }
 
+// The curves of the tonemappers the game does not use are not built, put off or not.
+{
+  const page = open();
+  const text = 'vec3 c = vec3(1.0);\n#ifdef APPLY_TONEMAPPING\nc = apply_tonemapping(c, 1.0);\n#endif';
+  const defines = '#define BASE_PASS\n#define APPLY_TONEMAPPING\n#define USE_RADIANCE';
+  const now = make(page, 'now', { defines, text });
+  page.ahead.on = true;
+  const late = make(page, 'late', { defines, text });
+  finish(page);
+  check([now, late].every((prog) => prog.shaders.every((sh) => !sh.text.includes('#define APPLY_TONEMAPPING')
+    && sh.text.includes('#define BASE_PASS\n#define USE_RADIANCE\n'))), 'no program holds the curves of the tonemappers the game does not use');
+}
+
 // Drawn with in play before it is built, a program is waited for, as every one is without this.
 {
   const page = open({ turns: 100 });
@@ -255,7 +276,7 @@ const waits = (page) => page.log.filter((line) => line.includes('WAITS'));
   const progs = ['ground', 'grass', 'water', 'tree', 'card'].map((name) => make(page, name, { text: HEAVY }));
   page.turn();
   ahead.on = false;
-  ahead.idle = true;
+  ahead.behind(0);
   page.gl.deleteProgram(progs[3]);
   finish(page);
   const first = page.log.filter((line) => line.startsWith('link ')).join();
@@ -265,6 +286,122 @@ const waits = (page) => page.log.filter((line) => line.includes('WAITS'));
   finish(page);
   const all = page.log.filter((line) => line.startsWith('link ')).join();
   check(all === 'link ground,link grass,link water,link card' && ahead.built === 2 && ahead.done === ahead.weight, `without what is gone: ${all}`);
+}
+
+// Behind the menu one program is built at a time, the lightest first, and none that would hold the picture for longer than it
+// may now; a loading takes the rest at full speed.
+{
+  const page = open({ turns: 2 });
+  const { ahead } = page;
+  const links = () => page.log.filter((line) => line.startsWith('link ')).map((line) => line.slice(5)).join();
+  // The browser's frames, `n` of them, 16 ms apart; the most programs under way at once.
+  const frames = (n) => {
+    let most = 0;
+    for (let i = 0; i < n; i++) {
+      page.turn(16);
+      page.frame();
+      most = Math.max(most, page.under_way.length);
+    }
+    return most;
+  };
+  ahead.begin();
+  ahead.behind(150);
+  ahead.on = true;
+  ahead.asking = true;
+  const texts = { ground: HEAVY, card: '-'.repeat(56000), line: '', grass: HEAVY + HEAVY };
+  const progs = Object.fromEntries(Object.entries(texts).map(([name, text]) => [name, make(page, name, { text })]));
+  ahead.on = false;
+  ahead.asking = false;
+  check(ahead.loop(() => {}) === false && page.log.every((line) => line === 'use none'), 'the menu\'s frames are the engine\'s own');
+  const most = frames(40);
+  check(links() === 'line,card' && most === 1 && ahead.built === 2 && waits(page).length === 0, `the light ones, one by one: ${links()}, ${most} at once`);
+  check(ahead.left() === 2, 'the heavy ones wait till the menu is let be for longer');
+  ahead.behind(60000);
+  let between = 0;
+  for (let i = 0; i < 40 && !links().includes('grass'); i++) {
+    frames(1);
+    between += links().endsWith('ground') && !page.under_way.length ? 1 : 0;
+  }
+  check(links() === 'line,card,ground,grass' && between >= 3, `then they too, ${between} frames of the picture between two: ${links()}`);
+  frames(10);
+  // A frame that only asks draws with none of them, built or not; the others do.
+  page.log.length = 0;
+  ahead.asking = true;
+  draw(page, progs.ground);
+  ahead.asking = false;
+  draw(page, progs.ground);
+  check(page.log.join() === 'use ground,use ground,draw' && ahead.skipped === 1, `a frame that asks draws nothing: ${page.log.join()}`);
+  // In use, the menu is left alone; a world asked for has them all, as fast as they go.
+  ahead.behind(0);
+  ahead.on = true;
+  const names = ['one', 'two', 'three', 'four', 'five'];
+  names.forEach((name) => make(page, name));
+  ahead.on = false;
+  frames(20);
+  check(page.log.every((line) => !line.startsWith('link ')) && ahead.left() === 0, 'in use the menu builds none');
+  ahead.begin();
+  page.turn();
+  check(ahead.asked === 5 && page.under_way.length === 4, `a loading has as many built at once as it may: ${page.under_way.length}`);
+  finish(page);
+  check(ahead.built === 5 && ahead.left() === 0, 'and counts them as its own');
+  // A slow phone is found to be one: what would take it too long now waits.
+  const slow = open({ turns: 40 });
+  slow.ahead.behind(150);
+  slow.ahead.on = true;
+  for (let i = 0; i < 6; i++) make(slow, `light${i}`);
+  for (let i = 0; i < 1500; i++) {
+    slow.turn(16);
+    slow.frame();
+  }
+  check(slow.ahead.built > 0 && slow.ahead.built < 6, `one that takes 0.6 s for a light one is given ${slow.ahead.built} of 6`);
+}
+
+// A page that died over a program behind the menu would do so at each start: the next ones build none there for a week.
+{
+  const store = {};
+  const KEY = 'cloeverden_menu_shaders';
+  const menu = (page) => {
+    page.ahead.behind(150);
+    page.ahead.on = true;
+    page.last = make(page, 'card');
+    for (let i = 0; i < 4; i++) page.frame();
+    return page;
+  };
+  const well = menu(open({ store, turns: 9 }));
+  const under_way = store[KEY];
+  for (let i = 0; i < 12; i++) {
+    well.turn();
+    well.frame();
+  }
+  check(well.ahead.died === false && under_way === 'now' && !(KEY in store), 'a mark stands while one is built, and goes with it');
+  const left = menu(open({ store, turns: 9 }));
+  const before = store[KEY];
+  left.hide();
+  check(before === 'now' && !(KEY in store), 'a page closed or put aside takes it off');
+  const drawn = menu(open({ store, turns: 9 }));
+  drawn.ahead.on = false;
+  draw(drawn, drawn.last);
+  drawn.frame();
+  check(drawn.ahead.forced === 1 && !(KEY in store), 'nor does one drawn with before it is built leave it');
+  menu(open({ store, turns: 9 }));
+  const DAY = 24 * 3600 * 1000;
+  const next = open({ store, today: 1e12 + DAY });
+  const later = open({ store, today: 1e12 + 7 * DAY });
+  const after = open({ store, today: 1e12 + 9 * DAY });
+  check(next.ahead.died && later.ahead.died && !after.ahead.died && !(KEY in store), 'one that died leaves it, for a week');
+  const lost = menu(open({ store, turns: 9 }));
+  lost.lose();
+  lost.frame();
+  lost.hide();
+  check(open({ store }).ahead.died, 'and one whose graphics died');
+  // A loading's programs are built with nobody's mark: without them there is no game.
+  const own = {};
+  const loading = open({ store: own, turns: 9 });
+  loading.ahead.begin();
+  loading.ahead.on = true;
+  make(loading, 'card');
+  loading.turn();
+  check(loading.under_way.length === 1 && !(KEY in own), 'a loading leaves none');
 }
 
 // Faults: a program the browser refuses is told, fences that never come and a lost context hold nothing up.

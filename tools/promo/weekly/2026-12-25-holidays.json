@@ -1,0 +1,58 @@
+{
+  "about": "The holiday video of 2026-12-25, Christmas and the New Year: one winter day from dawn to midnight, a friend a scene, all of them under the spruce at the end (tools/promo/README.md, The weekly video). Shots in 2026-12-25-holidays.gd.",
+  "week": [
+    "2026-12-25",
+    "2026-12-31"
+  ],
+  "scenes": [
+    {
+      "shot": "hol-road",
+      "seconds": 5.5,
+      "icon": "tools:lantern",
+      "title": "Home for the holidays"
+    },
+    {
+      "shot": "hol-snowman",
+      "seconds": 5.5,
+      "icon": "plants:snowman",
+      "title": "Build a snowman"
+    },
+    {
+      "shot": "hol-skate",
+      "seconds": 5.5,
+      "icon": "tools:skates",
+      "title": "Skate with friends"
+    },
+    {
+      "shot": "hol-deck",
+      "seconds": 5.5,
+      "icon": "plants:spruce_wreath",
+      "title": "Deck the halls"
+    },
+    {
+      "shot": "hol-hearth",
+      "seconds": 5.5,
+      "icon": "tools:fireplace",
+      "title": "Gather by the fire"
+    },
+    {
+      "shot": "hol-tree",
+      "seconds": 11.5,
+      "icon": "tools:bell",
+      "title": "Ring in the New Year"
+    }
+  ],
+  "music": {
+    "score": "tools/promo/weekly/2026-12-25-holidays.score.yaml"
+  },
+  "end": {
+    "seconds": 4.6,
+    "y": 0.125,
+    "dim": 0.25,
+    "greeting": [
+      "Merry Christmas",
+      "& Happy New Year!"
+    ]
+  },
+  "fps": 24
+}
