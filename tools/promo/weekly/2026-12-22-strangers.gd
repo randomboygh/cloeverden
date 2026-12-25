@@ -98,7 +98,7 @@ static var SHOTS := {
 		"hud_only": ["names", "window", "asks"], "eye": {"at": [1, -11]}, "frames_every": 176}),
 	# Quick phrases (#1533) by a fire at night: friends come, say a word each and play together; the end card comes over it.
 	"strangers-phrases": CLIP.merged({"time": 0.93, "season": 1, "weather": "clear", "find": "lawn", "find_margin": 8,
-		"plant": [["plants:oak", -10, -12], ["plants:birch", 9, -11], ["plants:birch", 3, -16], ["plants:oak", -3, -20], ["plants:birch", 12, -18]],
+		"plant": [["plants:oak", -10, -12], ["plants:linden", 9, -11], ["plants:linden", 3, -16], ["plants:oak", -3, -20], ["plants:spruce", 12, -18]],
 		"clear_trees": [-13, -9, 13, 28], "mow": [-11, -7, 11, 9],
 		"put": [["core:campfire", [0.0, 3.0], {"fuel": 2000.0}], ["tools:tent", [-7.0, -4.0]], ["tools:tent", [6.0, -5.0]]],
 		"looks": {"build": "normal", "figure": "curvy", "skin": 3, "hair": "bun", "hair_colour": 8, "eyes": 2},

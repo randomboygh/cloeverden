@@ -169,7 +169,7 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   `build_chunk` /
   `build_around` call `session.make_chunk` whole (`_whole`: the maps are painted at once; `build_around`
   first sends the server the body — `mirror.send_input`, so that the session makes and forgets around the new
-  place); the signal `WorldGen.made` → `_on_generated` (the roof map and the minimap); `take_work()` gives its
+  place — and lets go of the job under way: an edit's chunk goes back into `dirty_chunks`); the signal `WorldGen.made` → `_on_generated` (the roof map and the minimap); `take_work()` gives its
   «meshes» together with the kinds of the session's work; the slice of levels (`update_cut`, `_hiding_level`;
   under a roof, in a ravine and behind a hill the layers are turned on instead of the slice, how they look is
   decided by the shaders, see rendering.md), the caps (`update_caps`, the level — `cap_level`), `solid`
