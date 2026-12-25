@@ -138,14 +138,21 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   (drawn from «Shadow quality» low, real from high of all but the other players, whose figures stand on
   `PixelView.LAYER_OTHERS`; `Effects.other_torches`) and always as new (how much is left to burn the server does
   not say); `server_test` checks, the shot `team-torches`.
-  Walking on the ground (not swimming, not in a boat) they leave boot prints every `STRIDE` (0.55, as one's
-  own in `main.gd`) through `tracks.gd`, and in deep snow tread the client's copy of the world
-  (`WorldData.tread`), so their trail eases one's own walking as on the server; a move over `LEAP` (2 units:
-  a teleport, a respawn) leaves none; `server_test` checks.
-  Skates on ice, one's own and the others', leave lines instead of prints (`Tracks.skate` → `Tracks.scratch`: a texel
+  In deep snow they tread the client's copy of the world (`WorldData.tread`), so their trail eases one's own walking as
+  on the server; `server_test` checks.
+- What feet leave on the ground, one's own and the others': `src/client/world/footfalls.gd` (`Footfalls`, one for each
+  walker, told every frame where the feet are and whether on the ground: `MainFrame._leave_footprints`,
+  `Others._leave_prints`). A boot's print every `STRIDE` (0.55), left and right in turn; a jump (the feet rise by `RISE`)
+  a mark where it began and one where it came down, a drop of `DROP` cells or more one foot's print, of `FALL` or more
+  both feet's (`Tracks.land`; how it looks: [foliage-trees.md](../chunks/foliage-trees.md)). Nothing swimming, wading, in a
+  vessel (`rest`) and over a move of more than `LEAP` (2 units at once: a teleport, a respawn). Another player's place
+  comes some twenty times a second, so hopping on they may never be told on the ground: a rise out of a fall counts as a
+  landing. `footfalls_test`, `server_test` check.
+  Skates on ice leave lines instead of prints (`Tracks.skate` → `Tracks.scratch`: a texel
   wide, bluer than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
-  two side by side. The figure of another on skates walks while they are told moving (their stick pushed) and glides
-  standing between two pushes (`Others._draw`; their `Body.skate` from what they wear on the feet).
+  two side by side; out of a jump the blades cut in for `CUT` each way. The figure of another on skates walks while they
+  are told moving (their stick pushed) and glides standing between two pushes (`Others._draw`; their `Body.skate` from
+  what they wear on the feet).
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
   clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
   over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own

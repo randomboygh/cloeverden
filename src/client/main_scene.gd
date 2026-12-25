@@ -244,6 +244,7 @@ func _build_scene() -> void:
 	tracks = TracksScript.new()
 	tracks.world = world
 	world_root.add_child(tracks)
+	footfalls = Footfalls.new(tracks)
 
 	creatures = CreaturesScript.new()
 	creatures.tracks = tracks
