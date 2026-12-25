@@ -326,7 +326,7 @@ int duckweed(vec2 tex, float murk, float y) {
 	float own_leaf = hash12(at + 7.0);
 	float over = big * 0.7 + fine * 0.3 + (own_leaf - 0.5) * 0.05 - mix(0.74, 0.46, grown);
 	// Pushed apart, the raft opens over the path, its rim ragged, and closes as the stamps age.
-	over -= length(trodden(vec3(tex.x + 0.5, y * TEXELS, tex.y + 0.5) / TEXELS, true)) * 0.6;
+	over -= length(trodden(vec3(tex.x + 0.5, y * TEXELS, tex.y + 0.5) / TEXELS, true).xy) * 0.6;
 	if (over < 0.0) {
 		// Single leaves off the raft's edge.
 		return over > -0.08 && own_leaf > 0.94 ? 2 : 0;

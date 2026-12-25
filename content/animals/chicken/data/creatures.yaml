@@ -43,6 +43,7 @@
   alarm: hen_alarm
   health: 2
   coat: feathers
+  track: bird
   carcass: small_carcass
   tame_food: [plants:grain, plants:sunflower_seeds]
   tame_feeds: 3
@@ -93,6 +94,7 @@
   alarm: hen_alarm
   health: 3
   coat: feathers
+  track: bird
   carcass: small_carcass
   tame_food: [plants:grain, plants:sunflower_seeds]
   tame_feeds: 3
