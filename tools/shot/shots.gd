@@ -1274,7 +1274,7 @@ const SHOTS := {
 	"clouds-cliffs": {"time": 0.36, "season": 1, "place": "cliffs", "clouds": 0.5},
 	"peak": {"time": 0.42, "season": 1, "place": "peak"},
 	# A fireplace burning in the log cabin in deep snow and in a morning's hoarfrost: small bare spots
-	# on the roof over it (roof_thaw), the snow's ragged rim at the roof's edge (roof_rim).
+	# on the roof over it (fire_warmth), the snow's ragged rim at the roof's edge (roof_rim).
 	"roof-warm": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"roof-warm-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hud": false, "settings": {"pixel_scale": 4}},
 	# A hut and a stone tower on a peak (places.peak_hut): bare built tops in summer, snow on them
@@ -2084,6 +2084,13 @@ const SHOTS := {
 	"hold-tip-level": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "hold_tip": "hud:_level_label"},
 	"hold-tip-build": {"time": 0.4, "season": 1, "plan": true, "build_mode": "draw", "stroke": false, "touch": true,
 		"hold_tip": "build:_height"},
+	# The card of a thing a finger is held on (ThingCard, decision 293): a chest's, a boat's, a campfire's.
+	"hold-thing-chest": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "touch": true, "settle": true,
+		"hold_thing": ["tools:chest", 2, 0, {"items": [["resources:flint", 3], ["resources:branch", 8], ["resources:clay", 5]]}]},
+	"hold-thing-boat": {"time": 0.36, "season": 1, "weather": "clear", "place": "lake", "touch": true, "settle": true,
+		"hold_thing": ["tools:boat", 0, 0, {"items": [["resources:flint", 3]]}]},
+	"hold-thing-fire": {"time": 0.36, "season": 1, "weather": "clear", "clearing": true, "touch": true, "settle": true,
+		"hold_thing": ["core:campfire", 2, -1, {"fuel": 200.0}]},
 	# The controls card (ControlsCard, queue 2ш item 5): on a phone, for the left hand, at the two larger sizes of the
 	# interface, with two fingers turning the camera, and with a keyboard.
 	"controls-card": {"time": 0.45, "season": 1, "touch": true, "controls_card": true},

@@ -39,6 +39,8 @@ func run() -> void:
 	_test_drifts()
 	_test_noclip()
 	_test_way_in_steps()
+	_test_way_from_a_wall()
+	_test_walk_up()
 
 
 ## A walk to a tap (TapWalk) that tries the straight lines of its way a step a call, as a frame whose time is up does.
@@ -66,7 +68,7 @@ class Walker:
 
 
 class Cursor:
-	func show_cells(_cells: Array, _frame: bool) -> void:
+	func show_cells(_cells: Array, _frame: bool, _tops := false) -> void:
 		pass
 
 
@@ -1892,4 +1894,93 @@ func _test_way_in_steps() -> void:
 					_check(not probe.blocked(q), "the body walks along its lines: %s to %s" % [at, to])
 				at = to
 	_check(ways[0] == ways[1], "the same way as all at once: %s and %s" % [ways[0], ways[1]])
+	g.player.free()
+
+
+## The body walks on toward the goal while the way is looked for (a slow phone takes a second over it) and stands at a wall by
+## then: it goes round it as the way does. Set out from the point of the way nearest it, it pushed at the wall, whose other
+## side the way led to, looked for the way three times and gave up (2026-12-25).
+func _test_way_from_a_wall() -> void:
+	var g := WalkGame.new()
+	g.world = WorldData.new(24, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			g.world.set_cell(x, 0, z, Mat.STONE)
+			g.world.set_cell(x, 1, z, Mat.STONE)
+			if x == 20 and z > 13 and z < 23:
+				g.world.set_cell(x, 2, z, Mat.STONE)
+				g.world.set_cell(x, 3, z, Mat.STONE)
+	var body := Body.new()
+	body.world = g.world
+	for from: float in [14.5, 19.1]:
+		var walk := StepWalk.new(g)
+		var done := []
+		g.player.position = Vector3(from, 2.0, 18.5) * WorldData.CELL
+		walk.start(Vector3(22.5, 2.0, 18.5) * WorldData.CELL, 0.6, Vector3i(22, 1, 18), func() -> void: done.append("there"), true)
+		var met := 0.0
+		var frames := 0
+		while walk.walking() and frames < 3000:
+			body.move_input = walk.move(1.0 / 60.0)
+			g.player.position = body.step(g.player.position, 1.0 / 60.0, false)
+			if not walk._search.is_empty():
+				met = maxf(met, g.player.position.x / WorldData.CELL)
+			frames += 1
+		_check(met > 19.0, "the body came to the wall before the way was known: %.2f" % met)
+		_check(done == ["there"] and walk._tries == 0, "and goes round it at once: %s, looked for %d times, %d frames, at %s" % [done, walk._tries + 1, frames,
+			g.player.position / WorldData.CELL])
+	g.player.free()
+
+
+## A walk up to what is not stood on (TapWalk.walk_up): it ends beside the wall, and does there what it came for; with deep
+## water between it goes as near as the shore and says so there. While the way is looked for the body goes no farther than
+## the straight line is known to be open: it walked off the ledge toward the goal.
+func _test_walk_up() -> void:
+	var g := WalkGame.new()
+	g.world = WorldData.new(24, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			var lake := x >= 22 and x < 30
+			g.world.set_cell(x, 0, z, Mat.STONE)
+			for y in range(1, 4):
+				g.world.set_cell(x, y, z, Mat.WATER if lake else Mat.STONE)
+			if x == 16 or x == 40:
+				g.world.set_cell(x, 4, z, Mat.STONE)
+				g.world.set_cell(x, 5, z, Mat.STONE)
+	var done := []
+	for wall: int in [16, 40]:
+		g.player.position = Vector3(8.5, 4.0, 20.5) * WorldData.CELL
+		if wall == 40:
+			g.player.position.x = 18.5 * WorldData.CELL
+		var walk := MarkerWalk.new(g)
+		done.clear()
+		var goal := Vector3(wall + 0.5, 5.5, 20.5) * WorldData.CELL
+		walk.walk_up(goal, Vector3i(wall, 5, 20), func(p: Vector3) -> bool: return absf(p.x - goal.x) <= 2.0 * WorldData.CELL,
+			func() -> void: done.append("there"), func() -> void: done.append("near"))
+		var frames := 0
+		while walk.walking() and frames < 3000:
+			var dir := walk.move(1.0 / 60.0)
+			g.player.position += Vector3(dir.x, 0.0, dir.y) * 3.0 / 60.0
+			frames += 1
+		var x: float = g.player.position.x / WorldData.CELL
+		if wall == 16:
+			_check(done == ["there"] and x > 14.0 and x < 15.5, "the walk ends beside the wall: %s at %.2f" % [done, x])
+		else:
+			_check(done == ["near"] and x > 20.5 and x < 22.0, "deep water stops it at the shore: %s at %.2f" % [done, x])
+	# A gorge deeper than one drops into, the way not known yet: straight on only to its edge.
+	for x in range(12, 15):
+		for z in 48:
+			for y in range(0, 4):
+				g.world.set_cell(x, y, z, Mat.AIR)
+	g.player.position = Vector3(8.5, 4.0, 20.5) * WorldData.CELL
+	var walk := MarkerWalk.new(g)
+	walk.walk_up(Vector3(16.5, 5.5, 20.5) * WorldData.CELL, Vector3i(16, 5, 20), func(_p: Vector3) -> bool: return false, Callable(),
+		func() -> void: done.append("edge"))
+	var most := 0.0
+	for i in 600:
+		if not walk.walking():
+			break
+		var dir := walk.move(1.0 / 60.0)
+		g.player.position += Vector3(dir.x, 0.0, dir.y) * 3.0 / 60.0
+		most = maxf(most, g.player.position.x / WorldData.CELL)
+	_check(most > 10.5 and most < 12.0 and done[-1] == "edge", "the body stops at the edge of a gorge: %.2f, %s" % [most, done])
 	g.player.free()
