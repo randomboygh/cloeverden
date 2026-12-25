@@ -615,7 +615,7 @@ func _clear_after(shot: Dictionary) -> void:
 ## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building);
 ## "cells" [[[dx, dy, dz], ...], rest] digs those cells off the feet's first cell (dy -1 the ground under them) one after
 ## another with the hand's tool, `rest` frames at least from strike to strike; "rope" throws the rope with a hook in the
-## hand onto the cliff ahead; "tap" [dx, dy, dz] taps that cell off the feet's once (water with bare hands: a drink);
+## hand onto the cliff ahead; "tap_cell" [dx, dy, dz] taps that cell off the feet's once (water with bare hands: a drink);
 ## "swing" swings the hand's tool; "dig" strikes the wet sand the `shellfish` key found with it until it is dug; "drink" [mugs]
 ## drinks; "train" [dx, dz] shoots at the straw target or strikes the straw dummy that many cells off.
 func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
@@ -655,7 +655,7 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 					main.controls.cooldown = 0.5
 					main.net.request(load("res://src/shared/net/protocol.gd").ROPE_THROW, [c])
 					return
-		"tap":
+		"tap_cell":
 			# A tap on that one cell off the feet's (its top): with bare hands on water a drink.
 			if first:
 				var at_feet := Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())

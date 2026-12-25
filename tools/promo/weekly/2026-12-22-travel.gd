@@ -36,7 +36,7 @@ static var SHOTS := {
 		"looks": {"build": "normal", "skin": 8, "hair": "curls", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
 		"wear": ["plants:flower_wreath", ["tools:linen_shirt", "plants:dye_white"], ["tools:kilt", "plants:dye_pink"], "tools:moccasins", "tools:amber_pendant"],
 		"walk": 0.35, "walk_way": [0.77, 0.64], "walk_plan": [[26, 0.205, 0.285], [48, 0.14, 0.17], [57, 0, 0]], "pan": [0, 0, 0.7, 1.0],
-		"acts": [[58, 58, "tap", [1, -1, 0]], [82, 82, "tap", [1, -1, 0]], [106, 106, "tap", [1, -1, 0]]], "frames_every": 126}),
+		"acts": [[58, 58, "tap_cell", [1, -1, 0]], [82, 82, "tap_cell", [1, -1, 0]], [106, 106, "tap_cell", [1, -1, 0]]], "frames_every": 126}),
 	# The sense of ore (#1545) on a mountain ledge by night: after every blow the gold nearby glints as a star through the stone.
 	"travel-ore": CLIP.merged({"time": 0.93, "moon": 0.1, "season": 1, "at": [4, -1466], "clear_trees": [5, 0, 13, 7], "pan": [0, 0, 0.5, -4.5],
 		"looks": {"build": "stocky", "skin": 5, "hair": "short", "hair_colour": 4, "eyes": 4, "face": "long_beard"},
