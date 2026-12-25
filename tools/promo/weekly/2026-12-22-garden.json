@@ -1,0 +1,81 @@
+{
+ "about": "Themed video of 2026-12-22, «The garden»: the garden's novelties of PRs #1440-#1630 and the weeds of #1432 (tools/promo/README.md, The weekly video). Shots in 2026-12-22-garden.gd.",
+ "week": [
+  "2026-12-18",
+  "2026-12-22"
+ ],
+ "scenes": [
+  {
+   "shot": "garden-ditch",
+   "seconds": 5.5,
+   "kind": "new",
+   "title": "Dig a ditch, and the beds water themselves",
+   "prs": [
+    1476
+   ]
+  },
+  {
+   "shot": "garden-cans",
+   "seconds": 5.5,
+   "kind": "new",
+   "title": "Bigger cans water 3 or 5 beds at once",
+   "prs": [
+    1513
+   ]
+  },
+  {
+   "shot": "garden-marks",
+   "seconds": 5.5,
+   "kind": "new",
+   "title": "See what's dry and what's ripe",
+   "prs": [
+    1553
+   ]
+  },
+  {
+   "shot": "garden-weeds",
+   "seconds": 5.0,
+   "kind": "new",
+   "title": "Weeds grow on the beds: hoe them out",
+   "prs": [
+    1432
+   ]
+  },
+  {
+   "shot": "garden-veg",
+   "seconds": 6.0,
+   "kind": "new",
+   "title": "Four new vegetables, giants too",
+   "prs": [
+    1607
+   ]
+  },
+  {
+   "shot": "garden-fruit",
+   "seconds": 5.5,
+   "kind": "new",
+   "title": "Pears and plums, from blossom to fruit",
+   "prs": [
+    1564
+   ]
+  },
+  {
+   "shot": "garden-stump",
+   "seconds": 9.0,
+   "kind": "new",
+   "title": "Old stumps grow back into young trees",
+   "prs": [
+    1527
+   ]
+  }
+ ],
+ "music": {
+  "score": "tools/promo/weekly/2026-12-22-garden.score.yaml"
+ },
+ "end": {
+  "seconds": 4.0,
+  "subtitle": "What's new: the garden",
+  "line": "Dec 18 - 22"
+ },
+ "fps": 24
+}

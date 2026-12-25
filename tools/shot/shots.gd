@@ -3633,6 +3633,10 @@ const SHOTS := {
 	"ui-main-menu-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true},
 	"ui-main-menu-changes-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true,
 		"changes_tab": "all"},
+	# One still asked for (`asks`): a throbber in the dot's place, and before the page's «Проверяем обновления…».
+	"ui-main-menu-asks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true, "asks": true},
+	"ui-main-menu-changes-asks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true, "asks": true,
+		"changes_tab": "all"},
 	# «Итоги недели», the tab «Что нового» opens on: the weeks of docs/WEEKLY_NEWS.md.
 	"ui-main-menu-week": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true},
 	# Its left arrow pressed twice: two weeks back, both arrows on.

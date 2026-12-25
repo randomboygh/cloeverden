@@ -9,7 +9,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const LoadTrace := preload("res://src/client/common/load_trace.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
-## A newer build: the dot on «Что нового» (_update_dot).
+## A newer build: the dot on «Что нового», the throbber while it is asked for (_update_dot).
 const Updates := preload("res://src/client/net/updates.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const WorldKinds := preload("res://src/client/ui/world_kinds.gd")
@@ -24,6 +24,8 @@ const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
 const CONSENT_WINDOW := "res://src/client/ui/consent_window.gd"
 const CONTINUE_AS := "res://src/client/ui/continue_as.gd"
+const LEAVE_SERVER := "res://src/client/ui/leave_server.gd"
+const SERVER_WORDS := "res://src/client/ui/server_words.gd"
 const CODE_WINDOW := "res://src/client/ui/code_window.gd"
 ## The page «Редакторы»: [the button, its name, the editor's script, what it is made with after the game].
 ## Each is a window with a signal `closed`, opened over the menu.
@@ -91,6 +93,30 @@ var _scroll: ScrollContainer
 var _room: MarginContainer
 
 
+## The server of one's own that runs apart from the game (ServerLink.apart, ApartServer), null for none.
+func _own_server() -> Node:
+	var node: Node = game.link.apart()
+	return node if node != null and node.up() and game.link.hosted == null else null
+
+
+## Into it. One of another version of the game lets this one not in: its window says so and starts it again (HostScreen).
+func _into_own() -> void:
+	var own := _own_server()
+	if own == null:
+		# Gone while the rest of the game was waited for (_press).
+		fill_page("multi")
+	elif own.same():
+		game.link.join_apart()
+	else:
+		open_host()
+
+
+## A server apart from the game was found, is gone, or its players came or left: the page shown is filled anew.
+func _on_own_server_changed() -> void:
+	if is_open and not loading and setup_screen == null and page_now != "editors":
+		fill_page(page_now)
+
+
 ## The buttons of `page` in the panel, the one to press first lit (and the keyboard on
 ## it).
 func fill_page(page: String) -> void:
@@ -102,6 +128,7 @@ func fill_page(page: String) -> void:
 	note = null
 	var joined: bool = game.link.join_url != ""
 	var on_server: bool = joined and game.link.welcomed() and game.link.join_error == ""
+	var own := _own_server()
 	var lit := ""
 	match page:
 		"top":
@@ -115,6 +142,8 @@ func fill_page(page: String) -> void:
 			else:
 				Kit.leads(_add_button(_box, "single", "[single_player]", fill_page.bind("single")))
 			Kit.leads(_add_button(_box, "multi", "[multiplayer]", fill_page.bind("multi")))
+			if own != null:
+				_two_lines("multi", Lang.f("[server_players]", [own.server.online()]))
 			Kit.leads(_add_button(_box, "editors", "[editors]", fill_page.bind("editors")))
 			_add_button(_box, "changes", "[whats_new]", _open_changes)
 			if LastLog.crashed:
@@ -125,13 +154,8 @@ func fill_page(page: String) -> void:
 				_add_button(_box, "quit", "[quit]", Callable(), "[tab]")
 				buttons.quit.tooltip_text = "[in_a_browser_the_game]"
 			else:
-				_add_button(_box, "quit", "[quit]", func() -> void:
-					game.save.flush()
-					# Quit, not crashed: the next start offers no report.
-					LastLog.running(false)
-					Journal.end()
-					get_tree().quit())
-			lit = "multi" if joined or game.link.hosted != null else "single"
+				_add_button(_box, "quit", "[quit]", ask_to_quit, "[server_stays]" if own != null else "")
+			lit = "multi" if joined or game.link.made_here() != null else "single"
 			if resume:
 				lit = "resume"
 			if GlWatch.software():
@@ -153,6 +177,9 @@ func fill_page(page: String) -> void:
 		"multi":
 			_caption("[multiplayer]")
 			var hosting: bool = game.link.hosted != null
+			if own != null and not joined:
+				_add_button(_box, "server", "[into_your_server]", _into_own)
+				_two_lines("server", Lang.f("[title_players_of]", [own.told.title, own.server.online(), own.told.max_players]))
 			if on_server:
 				_add_button(_box, "server", "[back_to_the_server]", play.bind("multi"))
 				if not hosting:
@@ -166,7 +193,8 @@ func fill_page(page: String) -> void:
 			else:
 				_add_button(_box, "join", "[join]", open_join.bind(""))
 			if host_here:
-				_add_button(_box, "host", "[server_running]" if hosting else "[create_a_server]", open_host)
+				_add_button(_box, "host", "[server_running]" if hosting or own != null else "[create_a_server]", open_host,
+					load(SERVER_WORDS).span(int(own.told.up / 60.0)) if own != null else "")
 			else:
 				# Not here, but it says where it is.
 				_add_button(_box, "host", "[create_a_server]", _host_elsewhere, "[on_pc]")
@@ -175,7 +203,7 @@ func fill_page(page: String) -> void:
 			_add_button(_box, "code", "[character_code]", open_code)
 			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			_paint_news()
-			lit = "server" if on_server else ("host" if hosting else "join")
+			lit = "server" if on_server or (own != null and not joined) else ("host" if hosting else "join")
 		"editors":
 			_caption("[editors]")
 			for e: Array in EDITORS:
@@ -191,9 +219,16 @@ func fill_page(page: String) -> void:
 		_announce = 2
 
 
+## `text` under the name of button `key`, as tall as «Продолжить».
+func _two_lines(key: String, text: String) -> void:
+	buttons[key].text = Lang.f("%s\n%s", [buttons[key].text, text])
+	buttons[key].custom_minimum_size.y = PLAY_H
+
+
 ## «Продолжить» in two lines, like a row of «Загрузить мир»: the seed and the kind of
 ## world under the word, the day at the right of it (from the save: the world is not
-## loaded yet, or from the clock when it is). Joined to a server it stays one line.
+## loaded yet, or from the clock when it is), or that the world is on the server apart from the game: it is played there
+## then (Main._world_taken). Joined to a server it stays one line.
 func _describe_world(b: Button) -> void:
 	if game.link.join_url != "":
 		return
@@ -209,12 +244,14 @@ func _describe_world(b: Button) -> void:
 		day = game.clock.day
 	elif game.save.has_save and sky is Dictionary and sky.has("day"):
 		day = int(sky.day)
-	if day < 0:
+	var own := _own_server()
+	var there: bool = own != null and own.plays(game.save.world_dir())
+	if day < 0 and not there:
 		return
-	var l := UiStyle.label(Lang.f("[day_n4]", [day]), UiStyle.DARK_INK)
+	var l := UiStyle.label("[on_the_server]" if there else Lang.f("[day_n4]", [day]), UiStyle.DARK_INK)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	l.offset_left = -80
+	l.offset_left = -120 if there else -80
 	l.offset_right = -10
 	l.offset_top = 9
 	b.add_child(l)
@@ -232,42 +269,36 @@ func _caption(text: String) -> void:
 ## here (SaveGame.missing), or its save cannot be read (SaveGame.broken), under «Продолжить».
 func _missing_bundles() -> void:
 	var missing: Array = game.save.missing
-	var text := Lang.f("[world_bundles_missing]", [", ".join(missing)]) if not missing.is_empty() \
-		else Lang.t("[world_save_unreadable]")
-	note = UiStyle.label(text, UiStyle.DANGER)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(note)
+	_note(Lang.f("[world_bundles_missing]", [", ".join(missing)]) if not missing.is_empty() \
+		else Lang.t("[world_save_unreadable]"), UiStyle.DANGER)
 
 
 ## The browser draws without the graphics card: why the game is slow, and how to turn
 ## the card on, under the buttons.
 func _slow_drawing() -> void:
-	note = UiStyle.label(Lang.f("[the_browser_draws_without_the]", [GlWatch.renderer()]), UiStyle.ACCENT)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(note)
+	_note(Lang.f("[the_browser_draws_without_the]", [GlWatch.renderer()]), UiStyle.ACCENT)
 
 
 ## The browser runs the game's code uncompiled (StartTimes.slow_code): how to fix it,
 ## under the buttons.
 func _slow_code() -> void:
-	note = UiStyle.label(Lang.f("[the_browser_runs_the_code_uncompiled]",
-		[roundi(StartTimes.scripts_ms() / 1000.0)]), UiStyle.ACCENT)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(note)
+	_note(Lang.f("[the_browser_runs_the_code_uncompiled]", [roundi(StartTimes.scripts_ms() / 1000.0)]), UiStyle.ACCENT)
 
 
 ## «Создать сервер» away from a computer: where it is, under the buttons.
 func _host_elsewhere() -> void:
 	if note != null:
 		return
-	note = UiStyle.label(Lang.f("[a_server_is_run_on]", [Protocol.game_name()]), UiStyle.MUTED)
+	_note(Lang.f("[a_server_is_run_on]", [Protocol.game_name()]), UiStyle.MUTED)
+	_fit()
+
+
+## The words `text` under the page's buttons.
+func _note(text: String, color: Color) -> void:
+	note = UiStyle.label(text, color)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(WIDTH, 0)
 	_box.add_child(note)
-	_fit()
 
 
 func _add_button(parent: Node, key: String, text: String, action: Callable, tag := "") -> Button:
@@ -298,11 +329,13 @@ func _add_button(parent: Node, key: String, text: String, action: Callable, tag 
 	return b
 
 
-## The red dot of «Что нового» while a newer build is out that the player has not looked at (Updates.unseen).
+## The red dot of «Что нового» while a newer build is out that the player has not looked at (Updates.unseen); the
+## throbber in its place while one is asked for or loaded (Updates.busy).
 func _update_dot() -> void:
 	var b: Button = buttons.get("changes")
 	if b != null and is_instance_valid(b):
 		Kit.dot(b, Updates.unseen())
+		Kit.busy(b, Updates.busy())
 
 
 ## The dots of the page's buttons: the newer build's on «Что нового» and the novelty marks' on it, on «Настройки», on
@@ -312,7 +345,7 @@ func _paint_news() -> void:
 	_update_dot()
 	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new", "multi": "code"}
 	if host_here:
-		var host := "host|running" if game.link.hosted != null else "host"
+		var host := "host/settings|running" if game.link.made_here() != null else "host"
 		ways.merge({"multi": host + "|code", "host": host}, true)
 	for k: String in ways:
 		var b: Button = buttons.get(k)
@@ -515,10 +548,11 @@ func _go_to(seed_value: int, options: Dictionary, from: String, fresh := false) 
 		play(from)
 	else:
 		back_to = from
-		if fresh:
-			game.save.replace_world(seed_value, options)
-		else:
+		if not fresh:
 			game.save.switch_world(seed_value, options)
+		elif not game.save.replace_world(seed_value, options):
+			world_taken()
+			return
 		game.link.leave_server()
 		game.restart.call_deferred()
 
@@ -544,16 +578,54 @@ func open_join(url: String, error := "") -> void:
 		game.link.join_server(address, name, password))
 
 
-## «Создать сервер» over the menu: its settings, or the server running.
+## «Создать сервер» over the menu: its settings, or the server running (one apart from the game once all is known of it).
 func open_host() -> void:
 	page_now = "multi"
+	var own := _own_server()
+	if own != null and own.config == null and not await own.look_all():
+		fill_page("multi")
+		return
 	_show_screen(HOST_SCREEN, [game])
+	if own != null:
+		own.watched = true
 	setup_screen.cancelled.connect(func() -> void:
 		close_setup()
 		fill_page("multi"))
 	setup_screen.play.connect(func() -> void:
 		close_setup()
-		play("multi"))
+		if own != null and game.link.join_url == "":
+			game.link.join_apart()
+		else:
+			play("multi"))
+
+
+## «Выход», or the window's cross (Main._notification): a server made in the game asks first whether it is to go on without
+## it (LeaveServer), on a computer; asked again meanwhile, the game is left as it is.
+func ask_to_quit() -> void:
+	if game.link.hosted == null or game.link.apart() == null or loading or (setup_screen != null and setup_screen.has_method("quits")):
+		quit()
+		return
+	var from_world := not is_open
+	if from_world:
+		open()
+	page_now = "top"
+	_show_screen(LEAVE_SERVER, [game])
+	setup_screen.cancelled.connect(func() -> void:
+		close_setup()
+		if from_world:
+			close()
+		else:
+			fill_page("top"))
+	setup_screen.left.connect(quit)
+
+
+## Closes the game, everything of it saved.
+func quit() -> void:
+	game.save.flush()
+	# Quit, not crashed: the next start offers no report.
+	LastLog.running(false)
+	Journal.end()
+	get_tree().quit()
 
 
 ## «Код персонажа» over the menu.
@@ -573,6 +645,20 @@ func join_failed(why: String) -> void:
 	open()
 	fill_page("multi")
 	open_join(game.link.join_url, why)
+
+
+## The world asked for is played by somebody else on this computer (Main._world_taken): the menu is back and says so.
+func world_taken() -> void:
+	LoadTrace.finish()
+	open()
+	back_to = ""
+	if _own_server() != null and _own_server().plays(game.save.world_dir()):
+		# Not joined, as the server is of another version of the game.
+		open_host()
+		return
+	fill_page("single")
+	_note("[world_played_already]", UiStyle.DANGER)
+	_fit()
 
 
 ## Puts the screen of script `path`, made with `args`, over the menu in place of the

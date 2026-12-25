@@ -106,6 +106,8 @@ class Job extends RefCounted:
 	var looked := Vector2i(1 << 30, 0)
 	## The grids of the slopes' patches built so far (Slopes.slope_faces), the job's own.
 	var grids := {}
+	## The patch under each sloping top drawn so far, by its cell: the chunk's plants stand on them (Foliage.Job.patches).
+	var patches := {}
 	var picked := {}
 	var cracked := {}
 	## The days the built cells of `looked` were set (WorldData.built), and which of its cells the generator left in place
@@ -125,6 +127,8 @@ class Job extends RefCounted:
 	var woods := []
 	var near := {}
 	var open: PackedByteArray
+	## Whether the wood of a column draws its own body, by the column (_own_wood).
+	var own_wood := {}
 	## The columns of the logs and fallen trunks lying in the job's columns -> the columns their shadow may reach
 	## (Rect2i), kept for the edits: once one is taken away, that ground is built again (ChunkStreamer).
 	var lying := {}
@@ -142,11 +146,9 @@ static func build_chunk(w: WorldData, x0: int, z0: int, size: int) -> Array:
 
 
 ## Steps a job takes to copy the cells of the chunk and a border around it before
-## the columns: the surf's map in its parts (Water.SWASH_STEPS), the cells and their
-## shapes, each in two halves of the levels, then the cells that may show a face. A
-## whole copy takes about 0.9 ms on a desktop, some ten times that on a phone, three
-## times the streamer's budget, so it goes half a step.
-const PREP_STEPS := Water.SWASH_STEPS + 5
+## the columns: the surf's map in its parts (Water.SWASH_STEPS), the cells, their shapes,
+## then the cells that may show a face.
+const PREP_STEPS := Water.SWASH_STEPS + 3
 ## Added to a plain water cell's depth in its key (the depth is 8 at most) on the sea's
 ## water (WorldData.SEA_WATER), so the rows of the sea and of other water stay apart.
 const SEA_TILE := 16
@@ -196,15 +198,15 @@ static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int, part :=
 
 
 ## Copies the cells of the chunk and its border into the job, part `i` of PREP_STEPS
-## (counting down): the surf's map, the cells and their shapes, the lower levels and
-## then the upper ones, then the cells that may show a face.
+## (counting down): the surf's map, the cells, their shapes, then the cells that may show
+## a face.
 static func _prepare(job: Job, i: int) -> void:
 	var w = job.w
-	if i > 5:
+	if i > 3:
 		if job.surf == null:
 			job.surf = Water.Swash.new(w, job.x0, job.z0, job.x1, job.z1)
 		Water.swash_step(job.surf, PREP_STEPS - i)
-		if i == 6:
+		if i == 4:
 			job.swash = job.surf.map
 			job.surf = null
 		return
@@ -212,19 +214,13 @@ static func _prepare(job: Job, i: int) -> void:
 	var z0 := job.z0 - PAD
 	var x1 := job.x1 + PAD
 	var z1 := job.z1 + PAD
-	var half: int = w.size_y / 2
 	match i:
-		5:
-			job.c = w.padded(false, Mat.STONE, x0, z0, x1, z1, -1, half)
-		4:
-			job.c.append_array(w.padded(false, Mat.STONE, x0, z0, x1, z1, half))
-			_open_holes(job, job.c, Mat.AIR)
 		3:
-			w.refresh_shapes()
-			job.sh = w.padded(true, 0, x0, z0, x1, z1, -1, half)
+			job.c = w.padded(false, Mat.STONE, x0, z0, x1, z1)
+			_open_holes(job, job.c, Mat.AIR)
 		2:
 			w.refresh_shapes()
-			job.sh.append_array(w.padded(true, 0, x0, z0, x1, z1, half))
+			job.sh = w.padded(true, 0, x0, z0, x1, z1)
 			_open_holes(job, job.sh, 0)
 		1:
 			_candidates(job)
@@ -319,6 +315,16 @@ static func step(job: Job, columns: int) -> bool:
 		columns -= 1
 	return (job.z >= job.z1 and job.plain_j >= job.plain.size() and job.water_j >= job.water_plain.size()
 		and job.falls_j >= job.water_falls.size() and job.banks_j >= job.water_banks.size())
+
+
+## Whether the wood standing or lying in column `col` draws its own body: found out once a job (WoodShade.take knows of
+## most), as every cell of a trunk asks.
+static func _own_wood(job: Job, col: Vector2i) -> bool:
+	if not job.own_wood.has(col):
+		var w: WorldData = job.w
+		job.own_wood[col] = Growth.standing_look(w, col) >= 0 or Growth.stump_look(w, col) >= 0 \
+			or Growth.piece_look(w, col) >= 0 or Trunks.young_drawn(w, col)
+	return job.own_wood[col]
 
 
 ## Banks whose foam is drawn in one step (WaterMesher.bank_faces).
@@ -526,8 +532,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 		elif m == Mat.LOG and Trunks.is_trunk(nb, w.trees.has(Vector2i(x, z))):
 			# A grown tree (its look, drawn in 3D: TreeVolumes) draws its trunk itself, its stump
 			# and the pieces of wood lying in the woods; so does a young tree drawn in 3D.
-			if Growth.standing_look(w, Vector2i(x, z)) < 0 and Growth.stump_look(w, Vector2i(x, z)) < 0 \
-					and Growth.piece_look(w, Vector2i(x, z)) < 0 and not Trunks.young_drawn(w, Vector2i(x, z)):
+			if not _own_wood(job, Vector2i(x, z)):
 				Trunks.trunk_faces(solid, w, x, y, z, nb, base, m)
 				if built:
 					mark_built(solid, built_from, wear, false)
@@ -537,9 +542,10 @@ static func _column(job: Job, x: int, z: int) -> bool:
 			var cuts := sh[i] >> 4
 			var shade := _slope_shade(open, lean, cov, i, dy, dz) if risen & (bit | bit << 1) != 0 \
 				and _wall_beside(job.whole_cols, at_mask, sx, sh[i] & 15) & bit != 0 else 0
-			Slopes.slope_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m,
-				float(_around_tiles(c, sh, cov, i, dy, dz)), cuts, _trunk_sides(w, nb, x, y, z), job.grids, shade & 255,
-				shade >> 8)
+			var a := _around_tiles(c, sh, cov, i, dy, dz)
+			job.patches[Vector3i(x, y, z)] = Slopes.slope_faces(solid, job.faces, c, sh, nb, side_offsets, i, dy, base, m,
+				float(a), cuts, _trunk_sides(w, nb, x, y, z), job.grids, shade & 255, shade >> 8,
+				_own_corners(c, sh, cov, i, dy, dz, a))
 			if y == sea_level and Water.under_swash(job.swash, x1 - x0 + 2, x - x0 + 1, z - z0 + 1):
 				pass
 			elif Water.shore(c, sh, cov, i, dy, dz):
@@ -618,7 +624,8 @@ static func _column(job: Job, x: int, z: int) -> bool:
 						corners = _top_corners(open, lean, cov, i + dy, dy, dz, edges) | ramps >> 8
 						shade = shade_code(corners) if corners != 0 else 0
 					if cuts != 0 or halves != 0 or shade < 0:
-						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes, corners, color)
+						_top_pieces(solid, base, m, cuts, edges, halves, float(a), shapes, corners, color,
+							_own_corners(c, sh, cov, i, dy, dz, a))
 						continue
 					# Under a player's pillar of logs, which is a texel narrower than its cell all round.
 					var under_pillar: bool = n == Mat.LOG and not by_wood and not w.trees.has(Vector2i(x, z))
@@ -627,6 +634,7 @@ static func _column(job: Job, x: int, z: int) -> bool:
 						plain.append(((y * 64 + m) * 64 + z - z0) * 64 + x - x0 | plain_built)
 						continue
 					around = float(a)
+					flag = _own_corners(c, sh, cov, i, dy, dz, a)
 					if bare:
 						# A stone top whose moss was picked (see Grass.stone_moss): drawn bare
 						# but for a ragged edge of moss along the tops beside not picked.
@@ -711,14 +719,16 @@ static func _column(job: Job, x: int, z: int) -> bool:
 							shade |= 4
 					if shade != 0:
 						color = shaded(color, shade)
-					around = float(_side_tiles(c, cov, i, dy, f, s))
+					var a := _side_tiles(c, cov, i, dy, f, s)
+					around = float(a)
+					flag |= _side_corners(c, cov, i, dy, f, s, a)
 				if cuts != 0:
 					# A half of the side inside a diagonal cliff is drawn as its wall across the corner cut (see _cut_side).
 					var inside := _filled_halves(c, sh, cov, i + side_offsets[d], d) if d != FACE_BOTTOM else 0
 					var wall := Vector2.ZERO
 					if inside != 0:
 						var k: int = SIDE_CORNERS[d][0 if cuts & 1 << SIDE_CORNERS[d][0] else 1]
-						wall = Vector2(pack(tile, _foot(open, lean, cov, i - dy, k), SLOPE | flag), no_tiles)
+						wall = Vector2(pack(tile, _foot(open, lean, cov, i - dy, k), SLOPE | flag & OPEN_TOP), no_tiles)
 					_cut_side(solid, job.faces, d, base, cuts, color, Vector2(pack(tile, edges, flag), around), shapes, inside, wall)
 				else:
 					_add_cell_face(solid, d, base, color, Vector2(pack(tile, edges, flag), around))
@@ -977,12 +987,14 @@ static func keep(job: Job) -> void:
 	job.whole_cols = PackedInt64Array()
 	job.forms = {}
 	job.grids = {}
+	job.patches = {}
 	job.picked = {}
 	job.cracked = {}
 	job.built = {}
 	job.natural = PackedByteArray()
 	job.woods = []
 	job.near = {}
+	job.own_wood = {}
 	job.open = PackedByteArray()
 
 
@@ -1084,6 +1096,22 @@ static func _around_tiles(c: PackedByteArray, sh: PackedByteArray, cov: PackedBy
 	var sloped := sh[i] & 15 != 0
 	return _tile_beside(c, cov, sh, i - dz, dy, sloped) | _tile_beside(c, cov, sh, i + dz, dy, sloped) << 6 \
 		| _tile_beside(c, cov, sh, i - 1, dy, sloped) << 12 | _tile_beside(c, cov, sh, i + 1, dy, sloped) << 18
+
+
+## The corners of the top of padded cell `i` across which its own material goes on (OWN_CORNERS), `a` being what lies beside
+## it (_around_tiles): of those with another material along a side.
+static func _own_corners(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int, a: int) -> int:
+	var m := c[i]
+	if a == m * ALL_ROUND:
+		return 0
+	var out := 0
+	for k in 4:
+		var row := a >> (6 if k > 1 else 0) & 63
+		var side := a >> (18 if k & 1 else 12) & 63
+		if (row != m and row != NO_MATERIAL or side != m and side != NO_MATERIAL) \
+				and _tile_beside(c, cov, sh, i + (dz if k > 1 else -dz) + (1 if k & 1 else -1), dy, sh[i] & 15 != 0) == m:
+			out |= OWN_CORNERS << k
+	return out
 
 
 ## The top material beside a top at padded cell `j` (see _around_tiles): its own when open
@@ -1392,14 +1420,15 @@ static func _quarter_edges(q: int, edges: int, halves: int) -> int:
 
 
 ## The top of a cell drawn in quarters: cut corners leave their diagonal, half edges where the ground goes on lose their
-## line, and corners of several shapes (`corners`, see _top_corners) cast their contact shadow each by its own.
+## line, and corners of several shapes (`corners`, see _top_corners) cast their contact shadow each by its own. `own`: its
+## OWN_CORNERS.
 static func _top_pieces(buf: MeshBuffers, base: Vector3, m: int, cuts: int, edges: int, halves: int, around: float,
-		shapes: int, corners: int, color: Color) -> void:
+		shapes: int, corners: int, color: Color, own: int) -> void:
 	for q in 4:
 		var e := _quarter_edges(q, edges, halves)
 		var cut := cuts & (1 << q) != 0
 		var shape := shapes >> (2 * q) & 3
-		var packed := Vector2(pack(m * 3, e, _diag(q, false, DARK, shape) if cut else 0), around)
+		var packed := Vector2(pack(m * 3, e, _diag(q, false, DARK, shape) if cut else own), around)
 		_piece(buf, base, 1.0, q, OLD_CUT if cut else QUARTER, Vector3.UP,
 			shaded(color, shade_code(corners, q)) if corners != 0 else color, packed, shape)
 

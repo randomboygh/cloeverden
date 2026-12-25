@@ -338,7 +338,12 @@ func _run_paused() -> void:
 	print("built within %d chunks while paused, %d frames, worst of building %.1f ms, %d over %.1f ms" % [
 		streamer.PAUSE_RANGE, n, paused_worst / 1000.0, over, limit])
 	_check(not far_before and far_built.call(), "the chunks farther round are built while the game is paused, and stay")
-	_check(over <= 1 + n / STALLS_PER_FRAMES, "building while paused keeps to its budget, after a long frame too")
+	# In the browser's pass it is some 300 frames, and a slowed-down machine puts a few of them over (SLOW_SPELL). A budget
+	# growing with a long frame goes over after most of the twenty, one more piece of a chunk's work by a chunk.
+	var most: float = streamer.PAUSE_BUDGET_US / 1000.0 + chunk_ms
+	_check(over <= 1 + n / STALLS_PER_FRAMES + SLOW_SPELL and paused_worst / 1000.0 < most,
+		"building while paused keeps to its budget, after a long frame too (%d frames over %.1f ms, the worst %.1f of %.1f)" % [
+			over, limit, paused_worst / 1000.0, most])
 
 
 func _run_standing() -> void:

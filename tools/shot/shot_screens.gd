@@ -286,6 +286,8 @@ func _open_screens(shot: Dictionary) -> void:
 		# The player in looks of their own (as hello gives them; the `bag` shots set theirs apart).
 		main.host.player.looks = shot.looks
 		main.character.looks = shot.looks
+		# How far the life lived has them on their way to the next (`looks_life`: LooksLife, the act "days").
+		main.host.player.looks_life = shot.get("looks_life", {}).duplicate()
 	if shot.has("wear"):
 		for w: Variant in (shot.wear if shot.wear is Array else [shot.wear]):
 			# A thing to wear, or [thing, dye]: dyed as at a vat.
