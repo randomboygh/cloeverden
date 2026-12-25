@@ -314,6 +314,12 @@ static func _shear(p: Vector3, u: Vector2, sq: float, sl: float) -> Vector3:
 	return Vector3(s.x, p.y, s.y)
 
 
+## The height drawn `far` world units up the picture (shear): a figure and the signs over it are as many pixels tall at any
+## tilt of the camera, a height is not. `far` itself where heights are drawn as they are (the first-person view).
+static func height_drawn(far: float) -> float:
+	return far / slope if slope > 0.0 else far
+
+
 ## The way from a drawn (sheared) point to another, `d`, as the way between the world points they were: shear
 ## undone (unshear_dir in common.gdshaderinc). The sun shines in the drawn world (light_dir): what stands in the way
 ## of its light from a world point lies along unshear_dir of it.

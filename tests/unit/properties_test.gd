@@ -3,12 +3,15 @@ extends "res://tests/unit/test_case.gd"
 ## always hold, so a case the hand-written tests never thought of is still met. The bag
 ## (Inventory) under random adds, removals, takes, moves between bags, sorts and saves:
 ## nothing appears or vanishes, no stack is over its size, what goes in is what there was
-## room for. The content graph (ContentGraph) on random chains of recipes of a test mod: it
+## room for. The clothes and the bags worn, put on, taken off and moved with the slots often
+## full: nothing vanishes there either, what is refused changes nothing, each change is told.
+## The content graph (ContentGraph) on random chains of recipes of a test mod: it
 ## reaches exactly what a plain fixed point over the recipes reaches from the start bag,
 ## and names each thing it cannot reach in an error, never one it can. A failure prints its
 ## seed and step: `godot --headless --path . --script res://tests/run_tests.gd -- properties`.
 
 const ContentGraph := preload("res://src/shared/content/content_graph.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 
 ## Random bags played, and steps in each.
 const BAGS := 40
@@ -20,6 +23,7 @@ const THINGS := 12
 
 func run() -> void:
 	_test_bags()
+	_test_worn()
 	_test_graphs()
 
 
@@ -111,6 +115,110 @@ func _bag_problem(a, b, want: Dictionary) -> String:
 		if a.count(id) + b.count(id) != want[id]:
 			return "%s: %d in the bags, %d put in and not taken out" % [id, a.count(id) + b.count(id), want[id]]
 	return ""
+
+
+## Clothes and bags put on, taken off, swapped, moved between two bags and into the bags lying there. Each thing has a
+## quality and a maker of its own, so one that came back as another is found too.
+func _test_worn() -> void:
+	var clothes := {}
+	for id: String in Items.IDS:
+		if Items.wear_on(id) != "":
+			clothes.get_or_add(Items.wear_on(id), []).append(id)
+	_check(clothes.size() == Inventory.WEAR_SLOTS.size() and clothes.back.size() > 1,
+		"the generated wardrobe has something for each slot of the body: %s" % [clothes.keys()])
+	var broken := ""
+	var did := {}
+	for seed_i in BAGS:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 8000 + seed_i
+		var a := Inventory.new(rng.randi_range(1, 6))
+		var b := Inventory.new(rng.randi_range(1, 4))
+		var told := [false]
+		a.changed.connect(func() -> void: told[0] = true)
+		var want := {}
+		for step in STEPS:
+			var before := str(a.to_dict())
+			told[0] = false
+			var done := _dress(a, b, clothes, want, step, rng)
+			var what: String = done[0]
+			var after := str(a.to_dict())
+			if not done[1]:
+				broken = "refused, yet the bag changed" if after != before else ""
+			elif after == before and what in ["add", "wear", "take off", "move"]:
+				broken = "done, yet the bag is as it was"
+			elif after != before and not told[0]:
+				broken = "the bag changed and did not tell"
+			if broken == "":
+				broken = _lost(a, b, want)
+			if broken != "":
+				broken = "seed %d step %d, %s: %s" % [8000 + seed_i, step, what, broken]
+				break
+			did[what] = did.get(what, 0) + int(done[1])
+		if broken != "":
+			break
+	_check(broken == "" and did.size() == 6 and did.values().min() > 0,
+		"random dressing, swaps and moves keep every thing: %s (%s)" % [broken, did])
+
+
+## One random step with bag `a`, which wears things, and `b`: what it was and whether it was done. What comes into the
+## world with it (one of `clothes`: body slot -> ids) is noted in `want` (_tally).
+func _dress(a, b, clothes: Dictionary, want: Dictionary, step: int, rng: RandomNumberGenerator) -> Array:
+	var i: int = rng.randi() % a.slots.size()
+	var on: String = Inventory.WEAR_SLOTS[rng.randi() % Inventory.WEAR_SLOTS.size()]
+	match rng.randi() % 8:
+		0, 1:
+			var id: String = clothes[on][rng.randi() % clothes[on].size()]
+			var s := Inventory.stack(id, 1, 0, null, Inventory.MIN_QUALITY + step % Inventory.MAX_QUALITY, Marks.join(id, "", "Maker %d" % step))
+			var went: bool = a.add_stack(s) == 1
+			if went:
+				_tally(s, want)
+			return ["add", went]
+		2, 3:
+			return ["wear", a.wear(i) == ""]
+		4:
+			return ["take off", a.take_off(on) == ""]
+		5:
+			return ["move", (a.move_slot(i, b) if rng.randf() < 0.5 else b.move_all(a)) > 0]
+		6:
+			a.sort(Inventory.SORTS.keys()[rng.randi() % Inventory.SORTS.size()], rng.randi() % 2)
+			return ["sort", true]
+	var bags := range(a.slots.size()).filter(func(k: int) -> bool: return a.open(k) != null)
+	if bags.is_empty():
+		return ["fill a bag in the bag", false]
+	i = bags[rng.randi() % bags.size()]
+	var bag = a.open(i)
+	if rng.randf() < 0.7:
+		a.move_all(bag, 0, i)
+	else:
+		bag.move_all(a)
+	a.close(i, bag)
+	return ["fill a bag in the bag", true]
+
+
+## Which thing of `want` (_tally) is not in bags `a` and `b`, on the body or in a bag there, or is there once too often;
+## "" for none.
+func _lost(a, b, want: Dictionary) -> String:
+	var have := {}
+	for bag in [a, b]:
+		for s in bag.slots:
+			_tally(s, have)
+		for on: String in bag.gear:
+			_tally(bag.gear_stack(on), have)
+	for what: String in want.merged(have):
+		if have.get(what, 0) != want.get(what, 0):
+			return "%d of %s, not %d" % [have.get(what, 0), what, want.get(what, 0)]
+	return ""
+
+
+## Adds the things of slot `s`, and of the bag in it, to `into`: the thing as written with its quality and maker -> how many.
+func _tally(s, into: Dictionary) -> void:
+	if s == null:
+		return
+	var what := "%s, %d, %s" % [s[0], Inventory.quality(s), Inventory.maker_of(s)]
+	into[what] = into.get(what, 0) + int(s[1])
+	if Inventory.held(s) is Dictionary:
+		for inside in Inventory.held(s).get("slots", []):
+			_tally(inside, into)
 
 
 # --- The content graph -----------------------------------------------------------------

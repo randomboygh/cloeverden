@@ -17,6 +17,7 @@ func run() -> void:
 	_test_uncovered()
 	_test_bank_trunk()
 	_test_slope_by_trunk()
+	_test_closed()
 	_test_diagonal_step()
 	_test_patch()
 	_test_patch_lying()
@@ -123,6 +124,11 @@ func _test_cap() -> void:
 	var key := WorldData.chunk_key(-6, -5)
 	var west := _mesh_area(ChunkMesher.build_cap(w, 0, key.x * WorldData.CHUNK, key.y * WorldData.CHUNK))
 	_check(absf(west - 4.0 * WorldData.CELL * WorldData.CELL) < 0.001, "cap closes whole tops at negative x as well")
+	# In the corners of a pit it ends at their walls, which are rounded as the ground a level up (soil under sand here).
+	var pit := ["33333", "30003", "30003", "30003", "33333"]
+	var mixed := _mesh_area(ChunkMesher.build_cap(_ground(pit, [Mat.DIRT, Mat.DIRT, Mat.BEACH]), 1))
+	var sand := _mesh_area(ChunkMesher.build_cap(_ground(pit, [Mat.DIRT, Mat.BEACH]), 1))
+	_check(absf(mixed - sand) < 0.001, "a cap over a filled corner is rounded as the wall under it")
 
 
 ## Whether world.gdshader takes a face of vertex colour `color` for a built cell's: its blue counts up from
@@ -289,6 +295,91 @@ func _test_slope_by_trunk() -> void:
 		var p := verts[v] / WorldData.CELL
 		side = side or normals[v].z > 0.9 and absf(p.z - 4.0) < 0.001 and p.x > 4.0 and p.x < 5.0 and p.y > 1.001
 	_check(side, "a slope draws its side towards a tree's trunk beside it")
+
+
+## Nothing shows through the ground: where corners of other shapes are cut one over another (on a column of clay over
+## sand a slit let the lit ground behind it through, the user's report, 2026-12-23), and round a steep slope going on
+## down past its level: beside a wall, beside a filled corner, at its end.
+func _test_closed() -> void:
+	# Each of a sharp, a soft and a round corner over each other one.
+	var layers := [Mat.DIRT, Mat.DIRT, Mat.BEACH, Mat.DIRT, Mat.STONE, Mat.BEACH, Mat.STONE, Mat.DIRT]
+	var w := _ground(["000", "070", "000"], layers)
+	_check(w.shape_now(7, 7, 7) >> 4 == 15 and w.shape_now(7, 1, 7) >> 4 == 15, "a lone column is cut at every corner")
+	_check(_looked_into(w, Vector3(7.5, 4.5, 7.5), Vector2(1.5, 4.0)) == 0,
+		"no slit between the layers of a column whose corners are shaped otherwise")
+	# Bits of the hills where such holes were (worlds 14 and 751530791).
+	w = _ground(["22244444", "22244444", "12245444", "12224444", "11424344", "44444334"], [Mat.DIRT], 3)
+	_check(w.shape_now(7, 3, 7) & 15 == 13 and _looked_into(w, Vector3(8.0, 4.0, 8.0), Vector2(2.5, 2.5)) == 0,
+		"a wall beside a slope going on down past its foot is drawn")
+	w = _ground(["666555555", "665545544", "555555344", "555533344", "555533334", "553322333", "333222334"], [Mat.DIRT], 4)
+	_check(w.shape_now(6, 4, 7) & 15 == 4 and w.shape_now(7, 4, 7) >> 4 == 1
+		and _looked_into(w, Vector3(7.5, 4.0, 7.5), Vector2(2.5, 2.5)) == 0, "the side of a filled corner beside one is drawn")
+	w = _ground(["221111111", "322111111", "432211111", "544321111", "654422111", "665442211", "766544221", "776654322"],
+		[Mat.DIRT])
+	_check(_looked_into(w, Vector3(7.5, 3.0, 8.0), Vector2(3.5, 3.5)) == 0, "the end of a slope is closed up to its surface")
+
+
+## A chunk of natural ground: `rows` of heights (the level of a column's top, a digit each) amid it, going on from their
+## edges, of the materials `layers` from the bottom up (the last goes on), with water up to level `wet`.
+func _ground(rows: Array, layers: Array, wet := 0) -> WorldData:
+	var side := WorldData.CHUNK
+	var w := WorldData.new(12, Vector2i(side, side))
+	var wide := String(rows[0]).length()
+	for z in side:
+		var row := String(rows[clampi(z - (side - rows.size()) / 2, 0, rows.size() - 1)])
+		for x in side:
+			var top := int(row[clampi(x - (side - wide) / 2, 0, wide - 1)])
+			for y in maxi(top, wet) + 1:
+				w.set_cell(x, y, z, layers[mini(y, layers.size() - 1)] if y <= top else Mat.WATER)
+	(w.chunks[Vector2i.ZERO] as WorldData.Chunk).natural.fill(WorldData.WILD)
+	w.rebuild_columns()
+	w.refresh_shapes()
+	return w
+
+
+## At how many points of the game's view the ground of the chunk at the origin can be looked into, from the eight turns
+## of the camera: what a ray meets there first is the back of a face (it is not drawn) with no other right behind it, or
+## nothing at all. Looks at the points round `at` (in cells), `half` of the picture's width and height to each side.
+func _looked_into(w: WorldData, at: Vector3, half: Vector2) -> int:
+	const FINE := 12.0
+	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, WorldData.CHUNK)[0] as ArrayMesh).surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var size := Vector2i((half * 2.0 * FINE).ceil())
+	var out := 0
+	for turn in 8:
+		var up := Vector2(0.0, -1.0).rotated(turn * PI / 4.0)
+		var right := Vector2(-up.y, up.x)
+		# The height of the highest face on each point: those that show their front, and their back.
+		var front := PackedFloat32Array()
+		front.resize(size.x * size.y)
+		front.fill(-INF)
+		var back := front.duplicate()
+		for t in range(0, idx.size(), 3):
+			var p := PackedVector2Array()
+			var ys := PackedFloat32Array()
+			for j in 3:
+				var v := verts[idx[t + j]] / WorldData.CELL
+				var s := Vector2(v.x - at.x, v.z - at.z) + up * (v.y - at.y)
+				p.append((Vector2(s.dot(right), -s.dot(up)) + half) * FINE - Vector2(0.5, 0.5))
+				ys.append(v.y)
+			var area := (p[1] - p[0]).cross(p[2] - p[0])
+			if absf(area) < 0.000001:
+				continue
+			var faces := front if area > 0.0 else back
+			var from := p[0].min(p[1]).min(p[2]).ceil().max(Vector2.ZERO)
+			var to := p[0].max(p[1]).max(p[2]).floor().min(Vector2(size) - Vector2.ONE)
+			for y in range(int(from.y), int(to.y) + 1):
+				for x in range(int(from.x), int(to.x) + 1):
+					var q := Vector2(x, y) - p[0]
+					var b := q.cross(p[2] - p[0]) / area
+					var c := (p[1] - p[0]).cross(q) / area
+					if b > -0.0001 and c > -0.0001 and b + c < 1.0001:
+						var i := y * size.x + x
+						faces[i] = maxf(faces[i], ys[0] + b * (ys[1] - ys[0]) + c * (ys[2] - ys[0]))
+		for i in front.size():
+			out += int(back[i] > front[i] + 0.15 or front[i] == -INF)
+	return out
 
 
 ## A step of a river running diagonally: the upper water's lip runs straight across it

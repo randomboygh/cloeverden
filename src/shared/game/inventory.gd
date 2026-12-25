@@ -240,9 +240,9 @@ const WEAR_SLOTS := ["head", "body", "legs", "feet", "back", "neck", "wrists", "
 ## Puts on what lies in slot `i` (an item with Items.wear_on): one of it leaves the bag
 ## for its body slot, and what was worn there comes off into slot `i` when that is left
 ## empty, else into a free slot (a bag on the back with what its slots held packed into
-## it). A bag put on brings back what it was taken off with. Returns "" or why not
-## ("empty", "not_worn", "inside": a bag from its own slots, "full": no slot for what
-## comes off).
+## it). A bag put on brings back what it was taken off with. Returns "" or why not, with
+## everything where it was ("empty", "not_worn", "inside": a bag from its own slots,
+## "full": no slot for what comes off).
 func wear(i: int) -> String:
 	var s = slots[i] if i >= 0 and i < slots.size() else null
 	if s == null:
@@ -253,13 +253,12 @@ func wear(i: int) -> String:
 	if on == "back" and i >= base:
 		# The bag's own slots go into it when it comes off.
 		return "inside"
-	if gear.has(on) and s[1] > 1 and slots.slice(0, base).find(null) < 0:
-		return "full"
-	var one := stack(s[0], 1, 0, contents(i), quality(s), text_of(s))
 	slots[i] = stack(s[0], s[1] - 1, _worn(s), null, quality(s), text_of(s)) if s[1] > 1 else null
-	if gear.has(on):
-		take_off(on, i)
-	put_on(one)
+	if gear.has(on) and take_off(on, i) != "":
+		# What is worn stays on, so this one goes back: it would be in neither place.
+		slots[i] = s
+		return "full"
+	put_on(stack(s[0], 1, 0, held(s), quality(s), text_of(s)))
 	return ""
 
 
@@ -280,16 +279,17 @@ func put_on(s: Array) -> bool:
 	return true
 
 
-## Takes off what is worn in body slot `on` into slot `at` of the bag when it is one of
-## the slots the character always has and empty, else into the first free one of them;
-## a bag on the back with what its slots hold packed into it. Returns "" or why not
-## ("none", "full": no free slot).
+## Takes off what is worn in body slot `on` into slot `at` of the bag when that is empty,
+## else into the first free one, those of a bag on the back too; the bag on the back itself,
+## with what its slots hold packed into it, only into one of the slots the character always
+## has, as its own go with it. Returns "" or why not ("none", "full": no free slot).
 func take_off(on: String, at := -1) -> String:
 	var id: String = gear.get(on, "")
 	if id == "":
 		return "none"
-	if at < 0 or at >= base or slots[at] != null:
-		at = slots.slice(0, base).find(null)
+	var room := base if on == "back" else slots.size()
+	if at < 0 or at >= room or slots[at] != null:
+		at = slots.slice(0, room).find(null)
 	if at < 0:
 		return "full"
 	var packed: Variant = _pack_back() if on == "back" else null

@@ -315,6 +315,7 @@ static func load_all() -> void:
 	loaded = res.order
 	for b in loaded:
 		_load_bundle(b)
+	_put_models_last()
 	_check_refs()
 	_check_renames()
 	_check_names()
@@ -377,6 +378,17 @@ static func _load_bundle(bundle: String) -> void:
 			else:
 				_at[kind][id] = list_of_kind.size()
 				list_of_kind.append(rec)
+
+
+## Puts the materials drawn as models of voxels (`models`: a druse) after all others: a material's number is its place in
+## the list, and only those before them have one in the atlas of textures (Mat.TILED).
+static func _put_models_last() -> void:
+	var mats: Array = _kinds["materials"]
+	var drawn := mats.filter(func(r: Dictionary) -> bool: return not r.models.is_empty())
+	_kinds["materials"] = mats.filter(func(r: Dictionary) -> bool: return r.models.is_empty())
+	_kinds["materials"].append_array(drawn)
+	for i in mats.size():
+		_at["materials"][_kinds["materials"][i].id] = i
 
 
 ## `base` with the fields of `patch` over it; a key ending in `+` adds its list or

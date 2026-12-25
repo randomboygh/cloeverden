@@ -13,6 +13,8 @@ extends "res://src/client/input/tap_walk.gd"
 const Mat := preload("res://src/shared/content/materials.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 
 ## The farthest point of one leg, in cells along the straight line to the goal.
 const LEG := 32
@@ -35,6 +37,8 @@ const LOOK_EVERY := 0.3
 const DUSK := 0.3
 ## The longest wait for the land ahead to be built, ms.
 const WAIT_MS := 15000
+## How often the others are told that the way is still looked for, ms: before the last telling is over (Gestures.THINK.time).
+const THINK_EVERY := 800
 
 ## The goal of a far walk (world units, the column's middle; its height the ground's when known), INF
 ## for none; what it is called and its pin (shown by the HUD's WalkPanel).
@@ -48,6 +52,8 @@ var _look_clock := 0.0
 var _health := 0.0
 var _waited_from := 0
 var _light := 1.0
+## When the others are told next that the way is looked for (THINK_EVERY).
+var _tell_at := 0
 
 
 func _daylight() -> float:
@@ -138,7 +144,11 @@ func move(delta: float) -> Vector2:
 		elif _built(goal):
 			_waited_from = 0
 			_find()
+		else:
+			_think()
 		return Vector2.ZERO
+	if not _search.is_empty():
+		_think()
 	return super.move(delta)
 
 
@@ -247,6 +257,24 @@ func _water_at(x: int, y: int, z: int) -> int:
 	while n <= WADE and game.world.get_cell(x, y + n, z) == Mat.WATER:
 		n += 1
 	return n
+
+
+## Looks for the way anew, the figure thinking it over.
+func _find() -> void:
+	_think()
+	super._find()
+
+
+## The far walk works out its way at this moment: a cloud over the player's head (Player.think), and over the figure the
+## others see (Gestures.THINK, told every THINK_EVERY ms while it goes on).
+func _think() -> void:
+	if not walking_far():
+		return
+	game.player.think(_daylight())
+	var now := Time.get_ticks_msec()
+	if now >= _tell_at:
+		_tell_at = now + THINK_EVERY
+		game.net.request(Protocol.GESTURE, [Gestures.THINK.name])
 
 
 ## Whether the land round point `at` (world units) is there to walk on.

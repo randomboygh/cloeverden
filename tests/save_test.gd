@@ -32,6 +32,7 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
@@ -3414,6 +3415,51 @@ func _book_one_size(main: Node) -> void:
 	await _frames(2)
 
 
+## The window of a trade (TradeWindow) stands still while the two trade: its hint takes one line or more, the row of how many
+## of a stack go lives only while one is picked, and the window, in the middle of the screen, went from under the finger
+## with both (found while filming, 2026-12-23). In both languages, with a name as long as they may be, on every screen.
+func _trade_stands_still(main: Node) -> void:
+	var kept: Dictionary = main.host.player.inventory.to_dict()
+	await _in_bag(main, {0: ["resources:log", 4], 1: ["resources:stone", 9]})
+	await _on_screens(main, _trade_here.bind(main))
+	main.host.player.inventory.from_dict(kept)
+	await _frames(3)
+
+
+func _trade_here(at: String, main: Node) -> void:
+	var name := "Александра Воробьёва 123"
+	var gives := [["resources:stone", 2]]
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		main.trade.take([], [2, name, [], [], false, false], 0)
+		await _frames(2)
+		var window: Control = main.hud.trade_window
+		var stands := func() -> Dictionary:
+			var all := {window.panel: _on_screen(window.panel)}
+			for c: Control in window.panel.find_children("*", "Control", true, false):
+				if (c is Button or c is HotbarSlot) and c.is_visible_in_tree():
+					all[c] = _on_screen(c)
+			return all
+		var first: Dictionary = stands.call()
+		_check(_whole(window.panel) and window.panel.size.x == Kit.WIDTH + UiStyle.PAD.x + UiStyle.PAD.z,
+			"a trade with a long name is whole and no wider than any window in %s, %s: %s" % [code, at, first[window.panel]])
+		# A server far away answers later than the tap: the stack stays picked till then, its count can be changed after.
+		await _tap(window._bag_cells[0])
+		_check(window._bag_cells[0].selected and window._back.disabled and stands.call() == first, "a stack offered is picked at once, %s" % at)
+		var moved := []
+		for step: Array in [["offered", [[0, 4]], [], false, false], ["given", [[0, 4]], gives, false, false],
+				["they agree", [[0, 4]], gives, false, true], ["waiting", [[0, 4]], gives, true, false], ["taken back", [], gives, false, false]]:
+			main.trade.take([], [2, name] + step.slice(1), 0)
+			await _frames(2)
+			if stands.call() != first:
+				moved.append([step[0], _on_screen(window.panel)])
+			_check(window._bag_cells[0].selected == (step[0] != "taken back") and window._back.disabled == (step[0] == "taken back"),
+				"the stack picked and what is done with it, %s, %s" % [step[0], at])
+		_check(moved.is_empty(), "the window of a trade and all to tap in it stand still in %s, %s: %s, then %s" % [code, at, first[window.panel], moved])
+		main.trade.take([], [], 0)
+		await _frames(2)
+
+
 ## The nearest steps over the book's things (decision 237): a new character's are told at the top of «Вещи», the first
 ## one's card beside them on a wide screen as the book opens, a tap on one opens its card; a kind chosen or a search
 ## hides them; a level reached makes the book anew; with no step there is no block. The block's novelty mark shows
@@ -5436,7 +5482,7 @@ func _tap_walk(main: Node) -> void:
 	var pos: Vector2 = main.view.screen_of(center)
 	_check(c.pick(pos).get("cell") == cell, "a finger on the far cell picks it (%s, wanted %s)" % [c.pick(pos), cell])
 	c.tap(0, pos)
-	_check(c.tap_walk.walking(), "a tap on ground beyond the reach walks there")
+	_check(c.tap_walk.walking() and not main.player.thinking(), "a tap on ground beyond the reach walks there, with no thought over the head")
 	var until := Time.get_ticks_msec() + 8000
 	while c.tap_walk.walking() and Time.get_ticks_msec() < until:
 		await process_frame
@@ -5534,7 +5580,8 @@ func _tap_walk_follow(main: Node, feet: Vector3i) -> void:
 
 
 ## «Идти сюда» on the map (MarkerWalk, backlog 2к item 8): the body walks to a column more than a leg off (two legs),
-## the HUD's panel shown meanwhile; the stick stops it; deep water across the way stops it before the water.
+## the HUD's panel shown meanwhile, a thought over the head as the way of each is looked for; the stick stops it; deep water
+## across the way stops it before the water.
 func _marker_walk(main: Node) -> void:
 	var c = main.controls
 	var walk = c.tap_walk
@@ -5552,9 +5599,18 @@ func _marker_walk(main: Node) -> void:
 	var goal := Vector2i(feet.x + far, feet.z)
 	_check(walk.go_to(goal, "Test"), "«Идти сюда» starts a walk")
 	_check(walk.walking_far() and main.hud.walk_panel.visible, "the walk to a marker shows its panel")
+	_check(main.player.thinking(), "and a thought over the head: the way is looked for")
+	var thoughts := 1
+	var thinks := true
+	var told := false
 	var until := Time.get_ticks_msec() + 25000
 	while walk.walking_far() and Time.get_ticks_msec() < until:
 		await process_frame
+		if main.player.thinking() != thinks:
+			thinks = not thinks
+			thoughts += 1 if thinks else 0
+		told = told or main.host.player.gesture == "think"
+	_check(thoughts >= 2 and told, "another at the next leg, and the server is told for those near (%d thoughts, told %s)" % [thoughts, told])
 	var at: Vector3i = c.feet()
 	_check(not walk.walking_far() and not main.hud.walk_panel.visible
 		and Vector2(at.x, at.z).distance_to(Vector2(goal)) <= walk.ARRIVE + 1.0,
@@ -6507,11 +6563,14 @@ func _run_save() -> void:
 		frames = 0
 		var threaded := false
 		await process_frame
-		while main.save.writing() and frames < 100:
+		# By time, not by frames: a frame takes some 7 ms here, and on a busy machine the thread's files took more than a
+		# hundred of them (2026-12-23), the next round then met the thread still at work.
+		var until := Time.get_ticks_msec() + 20000
+		while main.save.writing() and Time.get_ticks_msec() < until:
 			threaded = threaded or main.save.by_thread()
 			await process_frame
 			frames += 1
-		_check(frames < 100 and main.save.has_save and WorldStore.remove_beside(main.save.store.dir) == 0,
+		_check(not main.save.writing() and main.save.has_save and WorldStore.remove_beside(main.save.store.dir) == 0,
 			"the game saves while playing (%d frames, %s), nothing left beside" % [frames, "a step a frame" if inline else "thread"])
 		_check(threaded == (not inline and SaveWriter.can_thread()) and (not inline or frames >= 2),
 			"a worker thread writes it only where there are threads, else it goes over frames of its own (%d)" % frames)
@@ -6954,6 +7013,7 @@ func _run_clear_data() -> void:
 	await _field_over_keyboard(main)
 	await _feed_from_chest(main)
 	await _bag_panel(main)
+	await _trade_stands_still(main)
 	await _yard_by_tap(main)
 	await _shear_by_button(main)
 	await _batch_by_button(main)
