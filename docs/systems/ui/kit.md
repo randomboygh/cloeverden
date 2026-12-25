@@ -168,9 +168,17 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   (`set_counts`), the strip holds the first shown (`first`), arrows and a finger drag over a cell, and sends
   `scrolled`. `fitting` — how many cells fit.
 - `hold_list.gd` — `HoldList`, the list a held button opens (the owner's ask 2026-12-21: one look for all of them):
-  the hand's tools of the hotbar (`hand_tools.gd`) and the food and drinks of the quick buttons (`quick_needs.gd`).
+  the hands' tools and weapons (`hand_tools.gd`), what a slot of the character may wear (`wear_list.gd`) and the food
+  and drinks of the quick buttons (`quick_needs.gd`).
   A panel's frame round rows `ROW_HEIGHT` 28 tall, each a picture in a square of its own (`ICON` 24, an item's icon
-  twice, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber. **The row
+  twice, so every name starts at one line) and a name; what is chosen now (`current`) has its name amber, what is of no
+  use now (`off`: a bow without arrows) is faint. At the row's right end stand its `facts`, small pictures with a number
+  each (the warmth of clothes, a bow's arrows, red when there are none), the last ones one under another. Things of
+  several kinds stand in sections, each under a strip with its picture and name (`add_section`; the owner's pick
+  2026-12-25): side by side in frames of their own, or one over the other in one frame where they do not fit across.
+  `stand(button, room, sides)` puts the list at the first of the `sides` of its button (`OVER`, `UNDER`, `RIGHT`,
+  `LEFT`) where it fits whole; where it fits at none, it takes long names in two lines, then the sections one over the
+  other, then a smaller scale. Beside its button, or `solid` (over a window), nothing shows through it. **The row
   under the finger is lit** by a slot's amber frame: while the finger that opened the list, still down, slides over
   it, under the mouse, and while a tap presses it. The list follows that finger itself (`follow`, in `_input`, before
   the GUI: on the APK the rows were never lit while the slide went through the opening button's `gui_input`): let go
@@ -192,13 +200,18 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
-  and calls `show_open`; `light` marks one of several amber. The bag and the storages near. A strip nothing folds under is
-  `Kit.section`.
+  and calls `show_open`; `light` marks one of several amber; `show_button` hides one of its buttons and shows it again.
+  The bag and the storages near. A strip nothing folds under is `Kit.section`.
+- `head_strip.gd` — `HeadStrip`, a `FoldStrip` that heads several others (the owner's ask 2026-12-23): on a band of the
+  frames' lighter colour, its name bright, so that those under it read as its parts. `show_folded(icons)` puts small pale
+  pictures of what lies folded under it after its words (those there is no room for are left out, never the name),
+  `show_done(n)` a green tick and how much there is ready to take, by the button that takes it. The types of storages in
+  the bag (`StoreHeads`, [hud.md](hud.md)).
 - `notch_panel.gd` — `NotchPanel`, a sunken panel with its top right corner cut out for controls that belong to the
   window round it, not to what it shows (the owner's ask 2026-12-22): they stand on the window's ground and the panel's
   frame goes round them (`PatchBox.notch`, `UiStyle.notched_well`). The first line goes into `head`, which ends where
   the cut begins, the rest into `rows`; with the controls hidden the panel is whole. The bag's panel under its switches.
-  Shown in the gallery's «Look», the three before it in «Lists».
+  Shown in the gallery's «Look», the four before it in «Lists».
 - `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
   ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
   between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own

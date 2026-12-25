@@ -126,6 +126,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
 	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],
 	["novelties, day: a yard of 24 cows", {"flock": 24, "flock_gives": ["milk"]}],
+	# The trails a hunter reads (BenchTrails): beasts walking past, the prints and the trodden grass behind each.
+	["novelties, day: trails of 12 beasts", {"trails": 12}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
 	# The pins telling what the chests hold (ChestMarks): looked for, looked into and drawn, one over each thing here.

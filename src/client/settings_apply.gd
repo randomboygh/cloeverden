@@ -412,6 +412,21 @@ func set_bag_switch(what: String, k: int) -> void:
 	save()
 
 
+## Whether the storages of type `type` (StoreTypes) are folded under their heading in the bag.
+func folds(type: String) -> bool:
+	return (values.bag_types_folded as Array).has(type)
+
+
+## Folds the storages of type `type` in the bag (`on`) or opens them, and saves.
+func set_folded(type: String, on: bool) -> void:
+	var types: Array = (values.bag_types_folded as Array).duplicate()
+	types.erase(type)
+	if on:
+		types.append(type)
+	values.bag_types_folded = types
+	save()
+
+
 ## Marks things of `id` «Не подбирать» (`on`) or takes the mark off, and saves; the list stays within what
 ## the server takes (RuleChoices.PICKUP_SKIP_MAX).
 func set_skip(id: String, on: bool) -> void:

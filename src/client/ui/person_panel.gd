@@ -39,6 +39,8 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 
 signal picked(slot: String)
@@ -264,7 +266,10 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 	var side := 12.0
 	var next := Vector2(0.0, side + 2.0) if r.size.y > r.size.x else Vector2(side + 4.0, 0.0)
 	var at := ((r.size - next - Vector2(side, side)) * 0.5).floor()
-	cell.draw_texture_rect(ItemIcons.of_item(sk.item), Rect2(at, Vector2(side, side)), false)
+	# A world without the item's bundle has no picture of it.
+	var pic := ItemIcons.of_item(sk.item)
+	if pic != null:
+		cell.draw_texture_rect(pic, Rect2(at, Vector2(side, side)), false)
 	cell.draw_texture(Hallmarks.icon(level), at + next)
 	if level < sk.levels:
 		var w := roundf(inner.size.x * skills.progress(sk.id))
@@ -274,7 +279,12 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 
 ## The figure's right hand (the benchmark's taps, Benchmark._click), null before it is built.
 func hand_cell() -> Control:
-	return _cells.get("hand1")
+	return cell("hand1")
+
+
+## The cell of slot `k` (of TITLES), null before it is built.
+func cell(k: String) -> Control:
+	return _cells.get(k)
 
 
 ## Lays the figure out for slots `side` UI pixels large.
@@ -355,8 +365,11 @@ func refresh() -> void:
 	preview.dress(Figure.dressed(inv.gear, looks))
 	_hold()
 	preview.paint(looks, inv.gear, inv.gear_dye)
+	# The slots are lit while the lists they open when held are new.
+	var news := NewsMarks.kind("figure/slots")
 	for k: String in TITLES:
 		var c = _cells[k]
+		Dot.light(c, news)
 		c.selected = k == chosen
 		c.icon_size = Vector2(24, 24)
 		c.number = ""

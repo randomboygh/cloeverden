@@ -28,6 +28,11 @@ const CHESTS_FULL := [["tools:chest", [-6, -3], {"near": 2, "store": [["resource
 	["tools:barrel", [2, -3], {"near": 2, "store": [["plants:carrot", 60]]}], ["tools:wide_cupboard", [4, -3], {"near": 2, "store": [["resources:fiber", 60]]}],
 	["tools:chest", [-5, 2], {"near": 2, "turn": 1, "store": [["plants:grain", 60]]}], ["tools:chest", [3, 2], {"near": 2}],
 	["tools:iron_safe", [6, 2], {"near": 2, "store": [["materials:gold_bar", 10]]}]]
+## Storages of every type round the player (StoreTypes), with something ready in some.
+const HOMESTEAD := [["tools:chest", [-4, -3], {"near": 2, "store": [["resources:log", 60]]}], ["tools:cupboard", [-1, -3], {"near": 2, "store": [["materials:cord", 14]]}],
+	["tools:kiln", [3, -3], {"near": 2, "store": [["materials:brick", 20]]}], ["tools:drying_rack", [6, -2], {"near": 2, "store": [["animals:jerky", 6]]}],
+	["plants:fermenting_barrel", [-4, 2], {"near": 2, "store": [["plants:cider", 4]]}], ["tools:trap", [5, 3], {"near": 2, "store": [["plants:carrot", 2]]}],
+	["animals:nest", [2, 4], {"near": 2, "store": [["animals:egg", 1]]}], ["animals:feeder", [-2, 5], {"near": 2, "store": [["plants:grain", 14]]}]]
 ## Roasts and a stew for the campfire's pictures (`laid`): the raw thing, how many, its recipe ("" for the fire's own pick), the
 ## share of its time gone, and what lies in the bag for it.
 const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 5]]],
@@ -2019,13 +2024,27 @@ const SHOTS := {
 		"hands": {"tool": "tools:stone_axe", "facing": "s"}, "frames_every": 40, "frames_ms": 100, "acts": [[0, 0, "tap_ground", 6, 14]]},
 	"hand-tools": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
-			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
-		"hands": {"tool": "tools:copper_pickaxe", "facing": "n"}, "trees": true, "hand_tools": 0, "hand_tools_lit": 1},
+			["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12], ["tools:iron_sword", 1],
+			["tools:flint_knife", 1], ["tools:composite_bow", 1], ["tools:arrow", 24], ["tools:leather_sling", 1]],
+		"hands": {"tool": "tools:copper_pickaxe", "facing": "n"}, "hand_tools": 0, "list_lit": "tools:iron_sword"},
 	"hand-tools-right": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "close_bag": true,
 		"fill": [["tools:stone_axe", 1], ["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:wooden_shovel", 1],
-			["tools:flint_knife", 1], ["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
-		"hands": {"tool": "tools:copper_pickaxe", "other": "tools:torch", "facing": "n"}, "trees": true, "hand_tools": 1, "settings": {"second_hand": true},
-		"hand_tools_lit": 2},
+			["tools:fishing_rod", 1], ["tools:torch", 3], ["tools:pipe", 1], ["plants:raspberry", 12]],
+		"hands": {"tool": "tools:copper_pickaxe", "other": "tools:torch", "facing": "n"}, "hand_tools": 1, "settings": {"second_hand": true},
+		"list_lit": "tools:iron_axe"},
+	# The lists the slots of the figure open when held (WearList, HandTools): the body's, the bag's, a hand's.
+	"slot-list-body": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:hood", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots", "tools:leather_bag"],
+		"fill": [["tools:fur_coat", 1], ["animals:wool_sweater", 1], ["tools:tarred_cloak", 1]],
+		"slot_list": "body", "list_lit": "tools:fur_coat"},
+	"slot-list-back": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:hood", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots", "tools:leather_bag"],
+		"fill": [["tools:canvas_backpack", 1], ["tools:wicker_bag", 1]], "slot_list": "back", "list_lit": "tools:canvas_backpack"},
+	"slot-list-hand": {"time": 0.42, "season": 1, "clearing": true, "touch": true, "bag": true, "slot": -1, "person": "",
+		"wear": ["tools:hood", "tools:linen_shirt", "tools:linen_trousers", "tools:high_boots", "tools:leather_bag"],
+		"fill": [["tools:iron_axe", 1], ["tools:copper_pickaxe", 1], ["tools:torch", 3], ["tools:iron_sword", 1],
+			["tools:composite_bow", 1], ["tools:arrow", 24]],
+		"hold": ["tools:iron_axe", ""], "slot_list": "hand0", "list_lit": "tools:iron_sword"},
 	# A phone held upright: the left hand only and one more cell of the bag (Hud.one_hand);
 	# with «Вторая рука в портрете» on, both hands and four cells.
 	"hands-one": {"time": 0.42, "season": 1, "clearing": true, "fell": true, "gather": true, "touch": true},
@@ -2549,6 +2568,12 @@ const SHOTS := {
 		"put": CHESTS_FULL, "pins": true},
 	"chest-pins-bag": {"time": 0.42, "season": 1, "weather": "clear", "clouds": 0.0, "touch": true, "find": "meadow", "hide": ["chunks: grass"],
 		"put": CHESTS_FULL, "bag": true, "pins": true, "settings": {"low_windows": 1}},
+	# The storages of a homestead by type (StoreHeads): a heading over each type, one led to by its way, all folded.
+	"bag-types": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true},
+	"bag-types-make": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true,
+		"store_types": {"to": "make"}},
+	"bag-types-folded": {"time": 0.42, "season": 1, "touch": true, "find": "meadow", "hide": ["chunks: grass"], "put": HOMESTEAD, "bag": true,
+		"store_types": {"fold": ["keep", "make", "catch", "yard"]}},
 	# A big chest (40 slots) set down by the spawn's chest: both under the bag.
 	"chests-take": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true},
 	"chests-take-worn": {"time": 0.42, "season": 1, "touch": true, "work": true, "chests": true, "take_all": true,

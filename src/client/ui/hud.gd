@@ -449,13 +449,13 @@ func _build_hotbar() -> void:
 	_hand_left.tag = "[l]"
 	_hand_right = _slot(bar_row, tap_hand.bind(1))
 	_hand_right.tag = "[r]"
-	# Held, a hand opens the list of tools over it (HandTools).
+	# Held, a hand opens the list of its tools and weapons over it (HandTools).
 	hand_tools = HandTools.new(game)
 	hand_tools.host = self
 	hand_tools.edge = hotbar
 	add_child(hand_tools)
-	hand_tools.attach(_hand_left, 0)
-	hand_tools.attach(_hand_right, 1)
+	hand_tools.attach_bar(_hand_left, 0)
+	hand_tools.attach_bar(_hand_right, 1)
 	var sep := ColorRect.new()
 	sep.color = UiStyle.HIGHLIGHT
 	sep.custom_minimum_size = Vector2(4, 30)
@@ -590,6 +590,10 @@ func _build_windows() -> void:
 		game.trade.changed.connect(_on_trade)
 	bag = InventoryWindow.new(game)
 	add_child(bag)
+	# The hands on the tab «Персонаж» open the same list as the hotbar's, the body's slots theirs (WearList).
+	for h in 2:
+		hand_tools.attach(bag.person.cell("hand%d" % h), h)
+	bag.wear.host = self
 	# However the window closes (the button, its cross, a key), the button follows it.
 	bag.visibility_changed.connect(_on_bag_shown)
 	# A window at the bottom moves the view up while it covers the character (lift_view).

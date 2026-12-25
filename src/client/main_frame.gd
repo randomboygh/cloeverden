@@ -177,6 +177,8 @@ func _set_off() -> void:
 ## in the water (swimming or in a vessel) the lilies part before the player instead.
 func _leave_footprints() -> void:
 	tracks.focus = player.position
+	tracks.trails.reach = character.skills.trail_reach() * CELL
+	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
 	if not player.body.on_ground or player.body.water_depth > 0.0:
 		last_print = player.position
