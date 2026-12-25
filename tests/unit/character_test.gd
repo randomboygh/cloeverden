@@ -15,6 +15,7 @@ const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 
 func run() -> void:
 	_test_inventory()
+	_test_carried()
 	_test_bag_orders()
 	_test_bag_going()
 	_test_bag_spread()
@@ -156,6 +157,45 @@ func _test_inventory() -> void:
 	var into := Inventory.new(4)
 	_check(spread.move_all(into, 1) == 6 and spread.slots[0] == ["resources:fiber", 3] and spread.slots[1] == null
 		and into.count("resources:fiber") == 4 and into.count("resources:stone") == 2, "«all into the chest» leaves the first slots be")
+
+
+## The weight carried (Inventory.carried: the pace, the sweat and the bars ask it every frame) is summed only when the bag
+## changes, and is what the bag weighs whatever was done to it.
+func _test_carried() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261224
+	var inv := Inventory.new()
+	var chest := Inventory.new(12)
+	var wrong := {}
+	var weights := {}
+	for n in 600:
+		var id: String = ["resources:stone", "resources:branch", "plants:rowan", "tools:straw_hat", "tools:canvas_backpack"][rng.randi_range(0, 4)]
+		var i := rng.randi_range(0, inv.slots.size() - 1)
+		var act := rng.randi_range(0, 9)
+		match act:
+			0, 1, 2:
+				inv.add(id, rng.randi_range(1, 9))
+			3:
+				inv.remove(id, rng.randi_range(1, 5))
+			4:
+				inv.move_slot(i, chest)
+			5:
+				chest.move_slot(rng.randi_range(0, 11), inv)
+			6:
+				inv.wear(i)
+			7:
+				inv.take_slot(i, 2)
+			8:
+				inv.spoil(Items.spoils("plants:rowan") * 0.3)
+			9:
+				if n % 5 == 0:
+					inv.strip()
+				else:
+					inv.sort("name")
+		weights[snappedf(inv.carried(), 0.01)] = true
+		if not is_equal_approx(inv.carried(), inv.weight()) or not is_equal_approx(chest.carried(), chest.weight()):
+			wrong[act] = wrong.get(act, 0) + 1
+	_check(wrong.is_empty() and weights.size() > 50, "the weight kept is the bag's after every change: %s, %d weights" % [wrong, weights.size()])
 
 
 ## The orders a bag is sorted in (Inventory.SORTS): by kind, weight, quality, how many and how little is left of what
