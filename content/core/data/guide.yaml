@@ -336,8 +336,14 @@
       item: tools:stone_axe
     - description: "[core.tips.work_lock]"
       icon: work_lock
+    - description: "[core.tips.quarry]"
+      item: tools:wooden_shovel
     - description: "[core.tips.whetstone]"
       item: tools:whetstone
+    - description: "[core.tips.by_itself]"
+      item: plants:bandage
+    - description: "[core.tips.follow_player]"
+      icon: walk_to
     - description: "[core.tips.skills]"
       icon: star
 - id: tips_metal

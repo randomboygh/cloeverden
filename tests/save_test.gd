@@ -7240,6 +7240,60 @@ func _work_lock(main: Node) -> void:
 	await _frames(3)
 
 
+## The other works that go on by themselves («Автоматическая работа»), in the game: a quarry begun by the lock's key takes the
+## earth round the cell before the shovel, its edge marked on the ground till the lock opens, and a worn tool is sharpened
+## with the bag's whetstone once that is switched on.
+func _work_by_itself(main: Node) -> void:
+	var c = main.controls
+	var lock = c.work_lock
+	var bag = main.host.player.inventory
+	var kept := _bags_emptied(main)
+	var feet: Vector3i = c.feet()
+	var facing: String = main.player.facing
+	var saved := {}
+	for z in range(feet.z - 7, feet.z + 8):
+		for x in range(feet.x - 6, feet.x + 9):
+			for y in range(feet.y - 2, feet.y + 5):
+				saved[Vector3i(x, y, z)] = [main.world.get_cell(x, y, z), main.world.is_natural(x, y, z)]
+				main.world.set_cell(x, y, z, Mat.STONE if y < feet.y - 1 else Mat.DIRT if y < feet.y else Mat.AIR)
+				main.world.set_natural(x, y, z, true)
+	bag.add("tools:steel_shovel", 1)
+	c.active = 0
+	c.put_in_hand("tools:steel_shovel", 0, false)
+	main.player.facing = "e"
+	await _frames(4)
+	lock.toggle()
+	_check(lock.on and lock.kind == lock.QUARRY and lock.site.has_area(), "earth before a shovel: the lock lays a quarry (%s)" % lock.kind)
+	await _until(func() -> bool: return lock.count >= 4 or not lock.on, 20000)
+	var dug: Array = saved.keys().filter(func(k: Vector3i) -> bool: return k.y == feet.y - 1 and main.world.get_cell(k.x, k.y, k.z) == Mat.AIR)
+	_check(lock.on and lock.count >= 4 and dug.size() >= 4 and dug.all(func(k: Vector3i) -> bool: return lock.site.has_point(Vector2i(k.x, k.z))),
+		"and digs inside it: %d cells" % dug.size())
+	_check(main.cursor._site_shown.size() == 4 * lock.site.size.x and main.cursor._site.visible, "its edge is marked on the ground: %d" % main.cursor._site_shown.size())
+	lock.open()
+	await _frames(3)
+	_check(not main.cursor._site.visible, "till the lock opens")
+	# The whetstone, off by default.
+	var axe := "tools:iron_axe"
+	bag.add("tools:whetstone", 1)
+	bag.add(axe, 1, int(Items.get_item(axe).durability * 0.9))
+	var worn := func() -> float: return bag.durability_left_of(axe)
+	await _until(func() -> bool: return worn.call() > 0.5, 1500)
+	_check(worn.call() < 0.2, "a worn tool is left as it is")
+	main.settings.set_value("auto_sharpen", true)
+	await _until(func() -> bool: return worn.call() > 0.5, 6000)
+	_check(worn.call() > 0.5, "with the switch on it is sharpened by itself: %.2f" % worn.call())
+	main.settings.set_value("auto_sharpen", false)
+	c.tap_walk.stop()
+	main.player.facing = facing
+	for k: Vector3i in saved:
+		main.world.set_cell(k.x, k.y, k.z, saved[k][0])
+		main.world.set_natural(k.x, k.y, k.z, saved[k][1])
+	for b in kept:
+		b.from_dict(kept[b])
+	c.hands[0] = ""
+	await _frames(3)
+
+
 ## «Идти сюда» on the map (MarkerWalk, backlog 2к item 8): the body walks to a column more than a leg off (two legs),
 ## the HUD's panel shown meanwhile, a thought over the head as the way of each is looked for; the stick stops it; deep water
 ## across the way stops it before the water.
@@ -8657,6 +8711,7 @@ func _run_clear_data() -> void:
 	await _tap_over_head(main)
 	await _marker_walk(main)
 	await _work_lock(main)
+	await _work_by_itself(main)
 	await _bag_under_windows(main)
 	await _walk_windows(main)
 	await _sign_window(main)

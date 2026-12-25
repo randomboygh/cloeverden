@@ -1169,10 +1169,6 @@ func _auto_rows() -> Array:
 		["[walk_to_a_tap]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.tap_walk),
 			func(i: int) -> void: s.set_value("tap_walk", i == 1)],
-		# The action button held and pulled down is locked: the work it was at goes on by itself (WorkLock).
-		["[work_lock]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.work_lock),
-			func(i: int) -> void: s.set_value("work_lock", i == 1)],
 		# A thing whose parts are short made with them: the parts queued before it where
 		# what is there makes them (decision 217; off by default, the user's pick 2026-12-19).
 		["[make_with_parts]", ["[off]", "[on]"],
@@ -1188,6 +1184,39 @@ func _auto_rows() -> Array:
 		["[make_lacking_setting]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.build_make_lacking),
 			func(i: int) -> void: s.set_value("build_make_lacking", i == 1)],
+	] + _work_rows()
+
+
+## «Автоматическая работа» of the `game` tab (the user's pick 2026-12-25: a switch each and one over them all): the lock on
+## the action button and what it goes on with (WorkLock), faded while the lock is off, what the body sees to by itself
+## (SelfCare) and following a player (FollowWalk). The one over them is lit while every one is on, as «Упрощённый режим».
+func _work_rows() -> Array:
+	var s = game.settings
+	var locks := func() -> bool: return bool(s.values.work_lock)
+	var row := func(title: String, key: String, may := Callable()) -> Array:
+		return [title, ["[off]", "[on]"],
+			func() -> int: return int(s.values[key]),
+			func(i: int) -> void:
+				s.set_value(key, i == 1)
+				refresh.call_deferred()] + (["", may] if may.is_valid() else [])
+	return [
+		_section("work_lock", "[work_by_itself]"),
+		["[all_of_these]", ["[off]", "[on]"],
+			func() -> int: return int(s.works_on()),
+			func(i: int) -> void:
+				s.set_works(i == 1)
+				refresh.call_deferred()],
+		row.call("[work_lock]", "work_lock"),
+		{"note": "[work_lock_note]"},
+		row.call("[quarry_by_levels]", "work_quarry", locks),
+		row.call("[plants_and_mowing]", "work_plants", locks),
+		row.call("[seed_by_the_stump]", "work_seeds", locks),
+		row.call("[fishing_and_panning]", "work_fish", locks),
+		{"note": "[self_care_note]"},
+		row.call("[sharpen_by_itself]", "auto_sharpen"),
+		row.call("[torch_in_the_dark]", "auto_torch"),
+		row.call("[bandage_by_itself]", "auto_bandage"),
+		row.call("[follow_a_player]", "follow_player"),
 	]
 
 
