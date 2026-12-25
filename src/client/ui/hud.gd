@@ -36,7 +36,6 @@ const Places := preload("res://src/shared/game/places.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
-const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
 const FirstDay := preload("res://src/client/game/first_day.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
@@ -54,8 +53,6 @@ var chest_marks: Control
 var sack_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
 var fader: HudFade
-## The HUD's «Стекло» style (the setting `glass_hud`, HudGlass).
-var glass: HudGlass
 
 
 func _ready() -> void:
@@ -84,8 +81,6 @@ func _ready() -> void:
 	_update_hands()
 	fader = HudFade.new(self)
 	add_child(fader)
-	glass = HudGlass.new(self)
-	add_child(glass)
 	cards = EntryCards.new(self)
 	add_child(cards)
 	add_child(CodeReminder.new(self))

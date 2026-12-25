@@ -212,12 +212,6 @@ func test_changed() -> Dictionary:
 
 ## Puts the game into the language of the settings; on the first launch the device's,
 ## kept from then on.
-## The interface's style (the setting `glass_hud`, «Интерфейс → Стиль»): the frames made from now on
-## glass or wooden (UiStyle.set_glass), from the main menu on; in the game HudGlass turns the rest.
-func use_style() -> void:
-	UiStyle.set_glass(bool(values.glass_hud))
-
-
 func use_language() -> void:
 	if language_override != "":
 		Lang.use(language_override)

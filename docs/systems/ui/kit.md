@@ -54,7 +54,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   in a list, so a finger dragged over it scrolls the list, or its own lines while it has the keys and more of them than
   show; the hint is in words, not a key); column, row, inset; `clear`, which empties a container for it to be filled anew; a scrolled list `scroll` (also by
   finger, `DragScroll`, with insets as in the settings: on the right as on the left, more only for a shown bar); the look of the screen's big buttons `octagon_look`,
-  semi-transparent ones `see_through` (icon edged dark by `UiStyle.outlined`, like the letters), light white see-through ones over the world `glass_button` (`UiStyle.glass_button`: frame 45 %, fill 30 %, white letters edged dark; the chat's quick phrases); in the HUD's «Glass» style the frames become lenses of pixel glass (`UiStyle.glass_of` → `GlassBox`, [hud.md](hud.md) «The «Glass» style»), a colour sample `swatch`; the section strip `section` (a pale line with an icon and a name between groups: the chests in the inventory, the sections of the settings and of the server window). Sizes: `BUTTON_H` 30, `FIELD_H` 26, `SQUARE`
+  semi-transparent ones `see_through` (icon edged dark by `UiStyle.outlined`, like the letters), light white see-through ones over the world `glass_button` (`UiStyle.glass_button`: frame 45 %, fill 30 %, white letters edged dark; the chat's quick phrases), a colour sample `swatch`; the section strip `section` (a pale line with an icon and a name between groups: the chests in the inventory, the sections of the settings and of the server window). Sizes: `BUTTON_H` 30, `FIELD_H` 26, `SQUARE`
   32.
 - `window.gd` — a window over the screen's shadow (`backdrop`, set before `build`; none for one over a shaded screen
   of its own, the content editor, and for a system window whose blur darkens the world behind, the knowledge book): `build(title)` gives the panel and the column `box`,
@@ -196,10 +196,9 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   `Kit.section`.
 - `notch_panel.gd` — `NotchPanel`, a sunken panel with its top right corner cut out for controls that belong to the
   window round it, not to what it shows (the owner's ask 2026-12-22): they stand on the window's ground and the panel's
-  frame goes round them (`PatchBox.notch`, `UiStyle.notched_well`; `ui_glass.gdshaderinc`'s `notch` in the «Glass»
-  style). The first line goes into `head`, which ends where the cut begins, the rest into `rows`; with the controls
-  hidden the panel is whole. The bag's panel under its switches. Shown in the gallery's «Look», the three before it in
-  «Lists».
+  frame goes round them (`PatchBox.notch`, `UiStyle.notched_well`). The first line goes into `head`, which ends where
+  the cut begins, the rest into `rows`; with the controls hidden the panel is whole. The bag's panel under its switches.
+  Shown in the gallery's «Look», the three before it in «Lists».
 - `ask_card.gd` — `AskCard`, a card over the game that asks the player something or offers what to do (the owner's
   ask 2026-12-22: one look for every such card): the panel's frame with a window's pads and gaps (`UiStyle.PAD`, 6
   between parts and buttons, its texts `BAR_GAP` further in, one `Kit.ROW` wide inside), a head of a picture (an icon, or a player's own
