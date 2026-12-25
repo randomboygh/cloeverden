@@ -135,6 +135,12 @@ const SOUNDS := {
 	"chick": ["animals/chicken", 3, false],
 	"sheep": ["animals/sheep", 4, false],
 	"lamb": ["animals/sheep", 3, false],
+	"cow": ["animals/cow", 4, false],
+	"bull": ["animals/cow", 3, false],
+	"bull_snort": ["animals/cow", 3, false],
+	"calf": ["animals/cow", 3, false],
+	# A jet of milk into the pail (Controls._did).
+	"milk_jet": ["animals/milk", 4, false],
 	# Music: notes the music plays at other pitches (src/client/audio/music.gd).
 	"note_pluck": ["music", 1, false],
 	"note_bell": ["music", 1, false],
@@ -1453,6 +1459,81 @@ func _sheep(v: int) -> PackedFloat32Array:
 func _lamb(_v: int) -> PackedFloat32Array:
 	var b := _bleat(rng.randf_range(370.0, 420.0), rng.randf_range(0.45, 0.62), 1.32, rng.randf_range(9.0, 10.5))
 	return Synth.normalize(b, 0.42)
+
+
+## A low, «m-mu-u-u», of pitch `f`, `d` seconds long: a hum through the nose that opens, `opens` of the way through, into a
+## round «u», its pitch climbing past the middle and sinking to the end; `rough`: how much the voice growls (a bull's). The
+## bands of the throat stand `throat` times higher in a small one.
+func _moo(f: float, d: float, throat: float, opens: float, rough: float) -> PackedFloat32Array:
+	var harm := []
+	for h in range(1, int(3800.0 / f)):
+		harm.append([float(h), pow(h, -0.8), 0.0])
+	var a := rng.randf() * TAU
+	var hz := func(t: float) -> float:
+		var x := t / d
+		var bend := 0.74 + 0.28 * smoothstep(0.02, 0.6, x) - 0.2 * smoothstep(0.72, 1.0, x)
+		return f * bend * (1.0 + 0.01 * sin(TAU * 4.6 * t + a) + 0.035 * rough * sin(TAU * 27.0 * t + a))
+	# The mouth: shut, then open, shutting a little again as the breath runs out.
+	var mouth := func(t: float) -> float: return smoothstep(opens - 0.12, opens + 0.14, t / d) * (1.0 - 0.35 * smoothstep(0.8, 1.0, t / d))
+	var breath := Synth.lowpass(Synth.white(d, rng), 1500.0)
+	var voice := Synth.mix(Synth.normalize(Synth.tone(d, hz, harm), 1.0), Synth.normalize(breath, 1.0), 0.05 + 0.08 * rough)
+	voice = Synth.shape(voice, func(t: float, l: float) -> float:
+		var growl := 1.0 - 0.4 * rough * (0.5 + 0.5 * sin(TAU * 27.0 * t + a))
+		return growl * smoothstep(0.0, 0.14, t) * smoothstep(l, l - 0.3, t) * lerpf(0.45, 1.0, mouth.call(t)))
+	var b := Synth.gain(Synth.lowpass(voice, 240.0 * throat), 0.45)
+	# The bands: where they stand with the mouth shut and open, how narrow each is, how loud with it shut and open.
+	for band: Array in [[250.0, 440.0, 3.5, 0.8, 1.0], [620.0, 820.0, 6.0, 0.12, 0.8], [1250.0, 1500.0, 7.0, 0.03, 0.34], [2300.0, 2500.0, 7.0, 0.0, 0.14]]:
+		var stands := func(t: float) -> float: return throat * lerpf(band[0], band[1], mouth.call(t))
+		b = Synth.mix(b, Synth.shape(Synth.bandpass(voice, stands, band[2]),
+			func(t: float, _l: float) -> float: return lerpf(band[3], band[4], mouth.call(t))))
+	return b
+
+
+## A cow's moo: a long one, every other a shorter and lower one, hardly opening its mouth.
+func _cow(v: int) -> PackedFloat32Array:
+	if v % 2 == 1:
+		return Synth.normalize(_moo(rng.randf_range(128.0, 140.0), rng.randf_range(1.0, 1.2), 1.0, 0.55, 0.12), 0.42)
+	return Synth.normalize(_moo(rng.randf_range(150.0, 172.0), rng.randf_range(1.6, 1.95), 1.0, 0.3, 0.12), 0.5)
+
+
+## A bull's bellow: deeper, from a bigger chest, with a growl in it.
+func _bull(_v: int) -> PackedFloat32Array:
+	return Synth.normalize(_moo(rng.randf_range(96.0, 108.0), rng.randf_range(1.3, 1.7), 0.86, 0.26, 0.75), 0.52)
+
+
+## A calf's: high, short and thin.
+func _calf(_v: int) -> PackedFloat32Array:
+	return Synth.normalize(_moo(rng.randf_range(262.0, 300.0), rng.randf_range(0.7, 0.95), 1.42, 0.24, 0.1), 0.42)
+
+
+## A bull that warns one off: a snort through its nostrils, then the hoof scrapes the ground, twice, and it snorts again.
+func _bull_snort(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(0.1)
+	var snort := func(d: float, level: float, at: float) -> void:
+		var flutter := rng.randf_range(24.0, 30.0)
+		var puff := Synth.mix(Synth.bandpass(Synth.white(d, rng), 620.0, 1.6), Synth.bandpass(Synth.white(d, rng), 1500.0, 1.4), 0.55)
+		puff = Synth.shape(puff, func(t: float, l: float) -> float:
+			return smoothstep(0.0, 0.03, t) * pow(1.0 - t / l, 1.3) * (0.62 + 0.38 * sin(TAU * flutter * t)))
+		b = _add(b, Synth.normalize(puff, 1.0), level, at)
+	var scrape := func(at: float) -> void:
+		var d := rng.randf_range(0.16, 0.2)
+		var dirt := Synth.mix(Synth.bandpass(Synth.white(d, rng), 900.0, 0.9), Synth.lowpass(Synth.brown(d, rng), 300.0), 0.8)
+		b = _add(b, Synth.normalize(Synth.shape(dirt, func(t: float, l: float) -> float: return pow(sin(PI * t / l), 1.4)), 1.0), 0.42, at)
+	snort.call(rng.randf_range(0.34, 0.42), 1.0, 0.0)
+	scrape.call(0.5)
+	scrape.call(1.0)
+	snort.call(rng.randf_range(0.26, 0.32), 0.7, 1.22)
+	return Synth.normalize(b, 0.5)
+
+
+## A jet of milk into the pail: a hiss that rises a little, the staves of the pail ringing under it.
+func _milk_jet(v: int) -> PackedFloat32Array:
+	var d := rng.randf_range(0.2, 0.26)
+	var from := 2500.0 + 220.0 * (v % 2)
+	var hiss := Synth.bandpass(Synth.white(d, rng), func(t: float) -> float: return from * (1.0 + 0.5 * t / d), 1.3)
+	var pail := Synth.bandpass(Synth.white(d, rng), 480.0 + 50.0 * v, 4.0)
+	var b := Synth.mix(Synth.normalize(hiss, 1.0), Synth.normalize(pail, 1.0), 0.4)
+	return Synth.normalize(Synth.shape(b, func(t: float, l: float) -> float: return smoothstep(0.0, 0.05, t) * smoothstep(l, 0.5 * l, t)), 0.42)
 
 
 # --- Music -----------------------------------------------------------------
