@@ -676,7 +676,7 @@ func remove_campfire(rec: Dictionary) -> void:
 ## texel per world unit, r = heat falling off over HEAT_RADIUS units, g = the height of
 ## the fire's unit. Snow melts and rain dries there. b = the same heat of a fire that
 ## burns under a roof (sheltered: a hearth or a stove in a house): the roof over it shows
-## small bare spots instead (roof_fire, roof_thaw). Like the roof map it repeats every
+## small bare spots instead (fire_warmth). Like the roof map it repeats every
 ## `size` units (see RoofMap.WRAP). The same texture each time, drawn anew.
 func heat_map(size: int) -> ImageTexture:
 	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
