@@ -337,7 +337,7 @@
     - description: "[core.tips.work_lock]"
       icon: work_lock
     - description: "[core.tips.quarry]"
-      item: tools:stone_shovel
+      item: tools:wooden_shovel
     - description: "[core.tips.whetstone]"
       item: tools:whetstone
     - description: "[core.tips.by_itself]"
