@@ -58,8 +58,8 @@ class Job extends RefCounted:
 	var water_plain: PackedInt32Array
 	## The waterfalls, drawn after all the other water (WaterMesher.falls).
 	var water_falls: PackedInt32Array
-	## The banks a level over water going on down under it, whose foam is drawn after
-	## all the other water (WaterMesher.bank_faces).
+	## The banks a level over water going on down under it, and the level above them, whose
+	## foam is drawn after all the other water (WaterMesher.bank_faces).
 	var water_banks: PackedInt32Array
 	## Their ground's patches (Slopes.patch), by key: kept for `patch`.
 	var bank_patches := {}
@@ -300,6 +300,8 @@ static func step(job: Job, columns: int) -> bool:
 			if job.z >= job.z1:
 				job.plain.sort()
 				job.water_plain.sort()
+				# (As `patch` leaves them.)
+				job.water_banks.sort()
 	# Then the plain tops, PLAIN_RUNS merged quads per column (a chunk of open ground
 	# has over a thousand).
 	if job.part:

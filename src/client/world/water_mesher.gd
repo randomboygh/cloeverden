@@ -674,10 +674,12 @@ static func shore_water(buf: MeshBuffers, w: WorldData, c: PackedByteArray, sh: 
 ## a few heights (BANK_LEVELS), each standing where its contour is drawn but sunk to the
 ## water's surface (water.gdshader moves it along the view, UV2.y below 0): the land in
 ## front hides the strips behind its image, so what shows is the foam of whichever
-## contour stands out farthest, a band along the water's edge as drawn from any side.
+## contour stands out farthest, a band along the water's edge as drawn from any side. The
+## level above the bank draws its strips too (bank_over): where it rises a level a column
+## its crest stands out past the bank's by a texel or two, and the line broke into dashes.
 const BANK_FOAM := 0.75
 ## Contours of the ground per bank cell, from where it comes up through the surface to
-## just under its top, as shares of the height between.
+## just under its top, as shares of the height between (a level above: from its foot).
 const BANK_LEVELS: Array[float] = [0.0, 0.34, 0.67, 0.97]
 ## A key of `keys` for the foam along the bank at cell (x, y, z) of the chunk at x0, z0
 ## (bank_faces), `over` levels over the water (bank_over), which is `murk` murky

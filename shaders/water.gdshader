@@ -8,7 +8,7 @@
 // the shape of each of those four corners' curves (2 bits each, see corner_distance;
 // 3, a straight diagonal half a cell further toward the land, see the foam loop);
 // UV2.y: depth of the water column in cells (half a world unit each); below 0 on the
-// strips of foam along a bank a level up going on down under the water
+// strips of foam along a bank rising from under the water to a level up or two
 // (WaterMesher.bank_faces): -1 less how high over the water's surface the contour of
 // the bank they start from lies, in cells, COLOR.g how far out from it, in cells.
 // COLOR.r: depth of the water over the ground at the vertex, in cells / 8, blended
