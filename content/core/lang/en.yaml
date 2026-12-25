@@ -6022,7 +6022,7 @@
 "[trade_waiting_for]": "You agree. Waiting for %s to agree too."
 "[trade_they_agree]": "%s agrees. Check the offer and press «Trade»."
 "[trade_tap_to_offer]": "Tap a thing in your bag to offer it."
-"[trade_check_and_agree]": "When both offers suit you, press «Trade». Any change asks both of you again."
+"[trade_check_and_agree]": "Happy with both offers? Press «Trade». Any change asks both of you again."
 "[trade_at_most]": "At most %d stacks in one trade"
 "[come_closer_to_trade]": "Come closer to trade"
 "[turned_down_your_trade_ask]": "%s turned down your trade; ask again a little later"
