@@ -51,7 +51,8 @@ the way.
   which would be put into words where the name is shown) and not taken by another player in the world (`WHY_TAKEN`).
 - The password never goes over the wire: its proof (`Seal.proof`) is compared in constant time (`_same`).
 - A ban by key and by name (`WHY_BANNED`); the whitelist — a name bound to the key it came with first
-  (`access.listed_keys`, `WHY_LIST`). A ban by an old key goes over to the device that shows it.
+  (`access.listed_keys`, `WHY_LIST`). A ban by an old key goes over to the device that shows it. Neither stops the player
+  whose computer the server runs on: the lists may have come with a world given to them.
 - The key of a player (`Account.key`) is `h:` + the SHA-256 of the public half of their code: no secret, so neither
   `access.json` nor the names of the players' files give anybody a way in. A key a server gave before protocol 16 is
   kept as `h:` + its SHA-256 (`Server.kept`; an older file is hashed on loading).
