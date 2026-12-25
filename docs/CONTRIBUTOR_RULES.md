@@ -115,18 +115,26 @@ Each in one line; the system's context doc has the detail.
 - Material numbers follow the load order: a world's bundle set must not change; old saves go through
   `Mat.remap`.
 - Audio buses live in `default_bus_layout.tres` (a bus added later is silent on the web);
-  `tools/web_patch.py` patches the web audio loop and the garbage the engine makes each frame (time, names), `tools/android_patch.py` the engine's shaders in the APK: re-check both on an engine upgrade.
+  `tools/web_patch.py` patches the web audio loop, the garbage the engine makes each frame (time, names) and a fault of
+  its 2D renderer (`index.wasm`), `tools/android_patch.py` the engine's shaders in the APK: re-check both on an engine
+  upgrade.
 - The engine's own physics is off (`physics/2d/physics_engine`, `physics/3d/physics_engine` = `Dummy` in
   `project.godot`): its bodies, areas, shapes and rays do nothing. The game walks its own bodies
   (`src/shared/game/body.gd`), and in a build without worker threads, the browser's, the engine never frees the group
   tasks it starts, four at every step of its physics: some 65 MB more an hour (2026-12-22). For the same reason the
   browser culls in one piece (`threaded_cull_minimum_instances.web`).
-- `rendering/gl_compatibility/item_buffer_size` is 2048 instead of the engine's 16 384. The renderer of the browser and
-  of the PC writes the things each canvas of a frame draws (a layer, a viewport), 128 bytes each, into a buffer of that
-  canvas's own, and keeps as many of those as the graphics card is behind by: in a browser 21 to 31 (2026-12-23), at
-  2 MB each up to 60 MB of video memory, for a canvas of the world with 500 to 1500 things and the menu's with 5700. A
-  canvas with more things than fit goes on in another buffer and looks the same to the pixel (checked with room for 128
-  only). After an engine upgrade look at the main menu: it is the one that does not fit.
+- `rendering/gl_compatibility/item_buffer_size` is 2048 in a browser (`.web`), the engine's own 16 384 on a PC. The
+  renderer of both writes the things each canvas of a frame draws (a layer, a viewport; a letter is a thing), 128 bytes
+  each, into a buffer of that canvas's own, and keeps as many of those as the graphics card is behind by: in a browser 21
+  to 31 (2026-12-23), at 2 MB each up to 60 MB of video memory. A canvas with more things than fit goes on in another
+  buffer and looks the same to the pixel. But Godot 4.5.1 loses a canvas whose last thing takes the last place of a
+  buffer (2048 things exactly, 4096, 6144): it is not drawn, the main menu was an empty grey screen, and the canvas after
+  it can stop the engine («FATAL: Index p_index = 4 is out of bounds»; the releases of 2026-12-23 to 25). In a browser
+  `tools/web_patch.py` mends that in the engine's own code (`NOTHING_LEFT`); a PC's engine is as it came, so nothing
+  there may come near 16 384. The fullest windows draw 4000 to 6000 things (2026-12-25; `viewport_get_render_info`,
+  `VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME` counts them), so a picture made of thousands of rectangles goes as one list of
+  triangles, as the menu's sky does (`MenuBackdrop._make_sky`: it was 15 400 things on a 4K screen). Android's renderer
+  has no such fault.
 - A cache filled as new land, kinds or pictures are met has a limit (`LandBase.MESA_TIERS_KEPT`): a browser's tab gives
   no memory back while it lives. What grows with the time played is watched every night
   ([The nightly run](testing/CI_PIPELINE.md#the-nightly-run)).
