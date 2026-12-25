@@ -334,6 +334,8 @@
       icon: parts
     - description: "[core.tips.right_tool]"
       item: tools:stone_axe
+    - description: "[core.tips.work_lock]"
+      icon: work_lock
     - description: "[core.tips.whetstone]"
       item: tools:whetstone
     - description: "[core.tips.skills]"
