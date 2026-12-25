@@ -127,8 +127,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (placed, what lies) stand on the layer `PixelView.LAYER_THINGS`: wherever there is a real
   shadow («Shadow quality» from medium, `PixelView.shadow_on_things`) light with a shadow lights them too, and
   the player's shadow falls on them; their shaders of the shadow pass are assembled by the warm-up at loading
-  (`ShaderWarmup`: a face of `world_mat` on this layer; the copy marked low, `low_mat`, has no face since
-  2026-12-15: it is built ahead only where a boat, a fish trap or the snowdrifts are around, else at its first
+  (`ShaderWarmup`: a face of `world_mat` on this layer; the copy marked low, `low_mat`, has one on the ground's
+  layer for the snowdrifts; on this one it is built ahead only where a boat or a fish trap is around, else at its first
   drawing).
 - What moves on its own (beasts and their carcasses, boats and oars, tumbleweeds, the thing held for placing) stands
   on `PixelView.LAYER_MOVING`, which only the twin lights, as the player's figure (optimization row 24, DRAW-5A): the
@@ -200,12 +200,15 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   first start since the shaders or the driver changed (`StartTimes.shaders_anew`, never in the browser) builds every
   combination ahead, the night's too, and the loading screen says so in place of its tips
   (`MenuLoading._say_anew`): left to the game they were a dozen stops of up to 5 s in its first minutes
-  (2026-12-22). The snowdrifts' kind (their MultiMesh with `low_mat`:
-  in a phone's browser 9 programs for the first combination, 4 more for the rest, 2-3 s of the loading) is left
-  out of the loading while no snow lies or falls (`drifts_held`, `_snowy`), when it would be built for an empty
-  MultiMesh; once snow comes `update` builds it under each combination already built, the drifts' copy alone
-  shown (`_drifts_step`, at the same pace): the first snow costs a few short stops instead of 2-3 s at every
-  loading out of winter (2026-12-15). A new kind of fire or a material that appears
+  (2026-12-22). The snowdrifts are one plain mesh a chunk (`Drifts.mesh_of`), not a
+  MultiMesh: instanced they took programs of their own, 2-3 s of a phone browser's loading, and left out of it till
+  snow came they stopped the game for 4 s at the first snow (2026-12-24). Now `low_mat` on the ground's layer
+  (`ShaderWarmup._add_faces`) is their one program, and it has the text of one the world's ground builds already. A copy
+  here must be drawn as the thing itself is, else its program is another one and the thing's own is built in the game
+  at its first sight: the same layer (a thing the light does not change on `LAYER_UNLIT`), its shadow cast or not, one
+  mesh or instanced (2026-12-25: the world's edge, the reflection in the water and the bees' specks were built so in
+  the browser). The check: the web build in headless Chrome with a wrapper of `linkProgram`, snow and the rare things
+  brought on; nothing is to be built after the loading. A new kind of fire or a material that appears
   later is added there (the HUD is hidden by the menu at that time, so the interface's elements are on the
   world's canvas; the shaders of its windows, `WINDOWS`, on a dot of it each, in a frame of the loading of their own:
   a knowledge card's stopped a phone's browser for 0.45 s as the book first opened, 2026-12-23). Without the menu (`skip_setup`) the world is drawn during loading, and the warm-up is
@@ -223,11 +226,14 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   what is over once a run, after the warm-up, by a task beside the game, never what was written within a day (two
   versions played by turns). On a PC those are the files not in `shader_names.txt`. Where the names are not known (the
   APK, a PC that draws through ANGLE) all of them go, only at the first start since the shaders changed and past
-  `CODE_MOST` (16 MB) or `PROGRAMS_MOST` (100 MB, the pipelines' limit too: far above what one version builds, else
-  every update would cost two long starts); the next start then builds them anew and says so
+  `MOST` (100 MB, the pipelines' limit too: far above what one version builds, 7 MB of the APK's shaders and as much of
+  pipelines, else every update costs two long starts, as 16 MB did a Huawei whose three versions of one day took 35 MB,
+  2026-12-24); the next start then builds them anew and says so
   (`StartTimes.forget_shaders`). Erasing `user://vulkan` in a run is safe: the engine, which would write the old
   pipelines again, finds no folder and writes nothing, and makes it as it next starts; so the shaders' own folders are
-  left in place, only their files go. The report tells how much there is and what went («Analytics» → «System»,
+  left in place, only their files go. The engine writes the pipelines at a clean exit or once they grew by
+  `rendering_device/pipeline_cache/save_chunk_size_mb` (0.5 MB in `project.godot`, 3 by default): a phone's system ends
+  the game in the background with no exit, and what a start built after the last write would be built again. The report tells how much there is and what went («Analytics» → «System»,
   «Disk»).
 - The unlit (unshaded: particles, the cursor, the fishing line, tracks, rays, captions) without a shadow of
   its own is moved by `PixelView.unlit` to the layer `LAYER_UNLIT` as soon as it enters the tree
@@ -336,22 +342,38 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   A question to WebGL, or a program built outright, on the way waits for the programs given before (up to `HEAVY`): keep
   new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
   gives the engine a frame by a timer then, which is not drawn (`ahead.unseen`) and goes to the chunks
-  (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A kind of thing the loading does not know of is
+  (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A frame that only asks draws nothing, not even
+  with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. A kind of thing the loading does not know of is
   built outright as before. `?noahead` in the page's address turns it off, to compare; the line «Shaders beside the
   world» («Analytics» → «System») tells how it went, `tests/web_programs_test.mjs` plays the page's part with a stand-in
   for WebGL.
+- Behind the main menu let be, the same goes gently (`WorldAhead`, 2026-12-25): the ground's, the water's, the grass's, the
+  leaves' and the trees' programs, which need the materials alone and are 14 of those 16 s. The page builds one at a time
+  (`ahead.behind(ms)`: only one thought to take `ms` at most, by its weight and the time a unit of it took of late),
+  settles each at once and lets three frames of the menu pass between two. `ahead.begin()` gives a loading full speed, and
+  `ShaderWarmup.ask` finds the programs there: the same Shader object has the same programs, so nothing on the way may make
+  another copy of a shader. A page that died while one was built leaves a mark in the browser's store
+  (`cloeverden_menu_shaders`), and none are built behind the menu there for a week. The line «Behind the menu» («Analytics» →
+  «System») tells what was made.
 - A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
   shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
   `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the
   picture, which the engine does not tell apart): the driver drops what stands under a constant that is false. The
   constant stands in `fragment()`: outside of a function the shader's language does not know `IN_SHADOW_PASS`. What
   decides whether a point is there at all (the cut, the corners, the snow's shape) stays above it.
+- The engine gives each lit program the curves of all its tonemappers, twice. The game's is the linear one, which gives a
+  colour back as it is, so the page takes `#define APPLY_TONEMAPPING` out of the text (6 % of these programs' build time,
+  2026-12-25). Whoever sets `Environment.tonemap_mode` puts it back (`TONEMAPPED` in `tools/web_programs.js`; `view_test` checks).
 - A new kind of light or a material shown only later goes into `shader_warmup.gd`, or its first draw
   compiles shaders mid-game (100 ms+ on a phone).
 - The material atlas holds 63 materials and barks together (`PixelTextures.MOST_MATERIALS`,
   `material_bits[63]` in `world.gdshader`): the mesh packs the material in 6 bits, the sides' tile as
-  flag bit 1, the underside's by a face looking down (`MeshFaces.pack`); 38 are used (30 materials and
-  8 barks).
+  flag bit 1, the underside's by a face looking down (`MeshFaces.pack`); 58 are used (49 materials and
+  9 barks, 2026-12-23). One drawn as models of voxels (`models`: druses) takes none: such are numbered after the
+  others (`Mat.TILED`), where the atlas has the barks, so nothing but `ModelCells` may draw one (its colour on the
+  map and in a cube of it is `PixelTextures.tint`).
+- Models of voxels that shine by themselves (`GEM_GLOW`) ran to white by a lamp and in the moon's light, their own light
+  on top of what fell on them, their facets gone: such a voxel takes only `GEM_LIT` of the light on it.
 - Headless runs never compile shaders: a shader error (a varying named like a uniform or a local)
   shows only in a real render. `tests/run_all.sh shaders_android shaders_gl` (`tools/shader_check.gd`, in CI too) draws
   every shader once on Android's renderer and on the browser's and the PC's, about a minute together. A shader
@@ -478,7 +500,6 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   objects a frame makes.
 - A picture that holds data, not colours, is imported with `process/fix_alpha_border` on (every `.import`, not
   committed): in an RGBA8 picture each texel under alpha 20 gets the colour of the nearest texel with more
-  within 4 px, and the game (and an exported one) reads the import (`Content.picture`, `Content.live` off; the
-  items' icons excepted, decoded from their PNG bytes, `Content.ICONS`). The
+  within 4 px, and an exported game reads the import (`Content.picture`, `Pictures.imported`). The
   trees' old frames lost their bark steps by the leaves so (#881-#888; their codes under 128 were stored 64
   higher, `frame_code`, until the pictures were removed). Keep a data texel's alpha 20 or more, or use LA8, which the import leaves alone.

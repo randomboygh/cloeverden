@@ -285,10 +285,12 @@ class Animal:
 	var dip := DIP * CELL
 	var dip_to := DIP * CELL
 	var room := INF
+	## Seconds a fish still swims beneath a hull, having found no water to go round it in (WildlifeHulls).
+	var beneath := 0.0
 	## Tamed (Taming): the number of its owner (Player.id), -1 for a wild one, and the name the
 	## owner went by when last in the world; where it
 	## was told to stay (INF: it follows its owner); how many times a wild one was fed by
-	## hand, when it last ate from a hand and when it was last shorn (days of the Clock).
+	## hand, when it last ate from a hand and when it was last shorn or milked (days of the Clock).
 	var owner := -1
 	var owner_name := ""
 	var stay := Vector3.INF
@@ -472,13 +474,15 @@ func count(kind: String) -> int:
 ## How many of `kind` live around the people now: its `count`, or for one that comes
 ## after rain that share of it as there is water in the puddles (none in winter); none
 ## of one not about in winter (`winter`) then, nor of one out of its `seasons`. One that goes
-## with the flocks of another kind (AiRules.ESCORTS): as many as those flocks.
+## with the flocks of another kind (AiRules.ESCORTS): as many as those flocks, a young one as they have young.
 func wanted(kind: String) -> float:
 	var spec: Dictionary = AiRules.SPECIES[kind]
 	if AiRules.ESCORTS.has(kind):
+		var of: Dictionary = AiRules.SPECIES[AiRules.ESCORTS[kind]]
+		if of.young == kind:
+			return wanted(of.id) * float(of.wild_young)
 		# One goes with each flock of another kind (_spawn_group).
-		var flock: Array = AiRules.SPECIES[AiRules.ESCORTS[kind]].flock
-		return wanted(AiRules.ESCORTS[kind]) / maxf(1.0, (flock[0] + flock[1]) * 0.5)
+		return wanted(of.id) / maxf(1.0, (of.flock[0] + of.flock[1]) * 0.5)
 	if not spec.get("winter", true) and clock != null and clock.season == clock.WINTER:
 		return 0.0
 	if not in_season(spec, clock):
@@ -783,16 +787,16 @@ func _near_people(pos: Vector3, away: float) -> bool:
 	return false
 
 
-## How far the wool of animal `a` has grown, 0..1: a wild one has its whole fleece on, a tame one's is as old as its last
-## shearing.
+## How far the wool or the milk of animal `a` has grown, 0..1: a wild one has it whole, a tame one's is as old as its last
+## shearing or milking.
 func wool_of(a: Animal) -> float:
 	if a.owner < 0 or clock == null:
 		return 1.0
-	return clampf((clock.now() - a.shorn_at) / float(AiRules.SPECIES[a.kind].wool_days), 0.0, 1.0)
+	return clampf((clock.now() - a.shorn_at) / AiRules.grown_days(AiRules.SPECIES[a.kind]), 0.0, 1.0)
 
 
 ## What the body of animal `a` is on the ground, the data of its drop (WorldData.add_drop): its species, and when not the
-## plain ones its look (`tint`) and that of its wool (`wool`, AiRules.wool_look).
+## plain ones its look (`tint`) and that of its wool or its udder (`wool`, AiRules.wool_look).
 func body_data(a: Animal) -> Dictionary:
 	var data := {"n": 1, "body": a.kind}
 	if a.tint != 0:

@@ -3,7 +3,7 @@ extends "res://tools/shot/shot_bag.gd"
 ## A part of tools/shot.gd (its chain of parts is told there).
 
 const PlansCopy := preload("res://src/shared/game/plans.gd")
-const Body := preload("res://src/shared/game/body_base.gd")
+const Body := preload("res://src/shared/game/body.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 
@@ -525,6 +525,11 @@ func _build_and_farm(shot: Dictionary) -> void:
 				break
 			await process_frame
 		var feet := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+		# In winter nothing is sown nor grows on open beds: sown and ripened in the autumn before it, the crops stand
+		# through it above the snow, as in the game.
+		var season: int = sa.clock.season
+		if season == sa.WINTER:
+			sa.clock.season = season - 1
 		var most := 0.0
 		for patch: Array in shot.ripe_beds:
 			var item: Dictionary = Items.get_item(patch[4])
@@ -542,8 +547,17 @@ func _build_and_farm(shot: Dictionary) -> void:
 				if sa.can_sow(item, cell):
 					sa.sow(who, item, cell)
 				sa.wet(cell, sa.clock.now() + 100.0)
+		# The grass's fibre that the tilling left on the beds picked up, as a player walking over them does.
+		for key: Vector2i in main.world.drops.keys():
+			var lying: Array = main.world.drops[key]
+			for i in range(lying.size() - 1, -1, -1):
+				var on := Vector3i((lying[i][1] / CELL + Vector3.UP * 0.1).floor()) + Vector3i.DOWN
+				if main.world.field_at(on) != null:
+					main.world.take_drop(key, i)
+			sa.drops_changed.emit(key)
 		for i in 4:
 			sa.grow_fields(most * 0.5, 0.0)
+		sa.clock.season = season
 		# A tended garden: the weeds that came up while the crops grew pulled (ActionsFarm.weed, without the swing).
 		for key: Vector2i in main.world.fields:
 			for cell: Vector3i in main.world.fields[key]:
@@ -907,6 +921,10 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# The window settles its height a frame after it opens (see InventoryWindow.refresh).
 		for i in 3:
 			await process_frame
+	if shot.get("searched", false):
+		# The bag shut after `bag_search`: the storages found glow on (StoreSeek), here as long as the picture takes.
+		main.hud.toggle_bag()
+		main.hud.chest_marks.seek.hold(Time.get_ticks_msec() + 600000)
 	if shot.get("pins", false):
 		# The pins over the chests (ChestMarks): there once the player has stood by one a while, or with the bag open.
 		var pins = main.hud.chest_marks
@@ -1062,7 +1080,7 @@ func _show_copy_held(bc: Dictionary, feet: Vector3i) -> void:
 
 # --- A garden in motion (the themed video «The garden», 2026-12-22) ------------------------
 
-## The frames each side of a frame its place on a way is the mean of (_way_at): starts, stops and corners eased.
+## The frames each side of a frame its place on a way is the mean of (_on_route): starts, stops and corners eased.
 const WAY_EASE := 7
 ## How fast the walker of a `route` is drawn back onto it, a share of the way off it a second.
 const WAY_PULL := 3.0
@@ -1120,7 +1138,7 @@ func _lay_beds(patches: Array) -> void:
 ## Where a way told by points (`route`, `camera`, a mate's `route`: [[frame, x, z], ...], cells off the player's first
 ## place) is at frame `i`: at an even pace from point to point, still before the first and after the last, its starts,
 ## stops and corners eased (the mean of the way WAY_EASE frames each side).
-static func _way_at(way: Array, i: float) -> Vector2:
+static func _on_route(way: Array, i: float) -> Vector2:
 	var sum := Vector2.ZERO
 	for k in range(-WAY_EASE, WAY_EASE + 1):
 		var f := i + k
@@ -1170,15 +1188,15 @@ func _film_frame(shot: Dictionary, i: int) -> void:
 	var acts = main.session.actions
 	main.settings.values.pickup = acts.PICKUP_ALL if shot.get("pickup", true) else acts.PICKUP_NONE
 	if shot.has("camera"):
-		var c := _way_at(shot.camera, i)
+		var c := _on_route(shot.camera, i)
 		main.view.free_at = _film_home + Vector3(c.x * CELL, 0.5, c.y * CELL)
 		main.view.cam_target = PixelView.screen_plane(main.view.free_at)
 	if shot.has("year"):
 		var lies := -1.0
 		if shot.has("year_snow"):
-			lies = _way_at(shot.year_snow.map(func(p: Array) -> Array: return [p[0], p[1], 0.0]), i).x
+			lies = _on_route(shot.year_snow.map(func(p: Array) -> Array: return [p[0], p[1], 0.0]), i).x
 		var days: Array = shot.year.map(func(p: Array) -> Array: return [p[0], p[1], p[2] if p.size() > 2 else shot.time])
-		_year_frame(_way_at(days, i), lies)
+		_year_frame(_on_route(days, i), lies)
 	# A ditch filled in the clip stays clear of the lilies a pond's water has and of the reeds of its banks (they would
 	# stand there full grown the moment it fills): marked as if they were picked off it.
 	for c: Vector3i in _film_dug.duplicate():
@@ -1241,8 +1259,8 @@ func _route_push(way: Array, i: int) -> Vector2:
 	var dt := maxf(root.get_process_delta_time(), 0.001)
 	var home := Vector2(_film_home.x, _film_home.z) / CELL
 	var here := Vector2(main.player.position.x, main.player.position.z) / CELL - home
-	var from := _way_at(way, i)
-	var push := (_way_at(way, i + 1) - from) / dt + (from - here) * WAY_PULL
+	var from := _on_route(way, i)
+	var push := (_on_route(way, i + 1) - from) / dt + (from - here) * WAY_PULL
 	return (push / Body.SPEED).limit_length(1.0) if push.length() > 0.05 else Vector2.ZERO
 
 
@@ -1254,8 +1272,8 @@ func _mate_frame(m: Dictionary, id: int, i: int) -> void:
 	var w = main.world
 	var sa = main.session.actions
 	var home := _film_home / CELL
-	var at := _way_at(m.route, i)
-	var went := _way_at(m.route, i + 1) - at
+	var at := _on_route(m.route, i)
+	var went := _on_route(m.route, i + 1) - at
 	var col := Vector2i(floori(home.x + at.x), floori(home.z + at.y))
 	var pos := Vector3(home.x + at.x, w.surface_y(col.x, col.y), home.z + at.y) * CELL
 	var hands: Array = m.get("hands", ["", ""])
@@ -1301,7 +1319,7 @@ func _mate_frame(m: Dictionary, id: int, i: int) -> void:
 ## watered, weeded or reaped, as a tap on it does); "hold" [item] that thing taken in the hand (put into the bag if it is
 ## not there); "sweep" [reach, x, z, every] that tool worked at the beds that need it within so many cells of the player,
 ## every so many frames (as fast as the hands go when left out), the one farthest behind on a way x, z first; "tree"
-## [x, z] the hand's tool on the trunk there (bare hands shake the tree); "face" [way]; "gesture" [id]; "farm" [work] the
+## [x, z] the hand's tool on the trunk there (bare hands shake the tree); "face" [way]; "farm" [work] the
 ## farming mode entered for that work, "" left; "grow" [days] every bed grows that many days a frame by the rules, kept
 ## free of weeds, a dry one looks for a ditch at once; "weeds" [days, share] weeds come up on that share of the beds and
 ## grow that many days a frame; "giant" [x, z] the four ripe beds from there grow into their crop's giant.
@@ -1376,9 +1394,6 @@ func _garden_act(act: Array, first: bool) -> void:
 		"face":
 			if first:
 				main.player.facing = str(act[3])
-		"gesture":
-			if first:
-				main.player.set_gesture(str(act[3]))
 		"farm":
 			if first and str(act[3]) != "":
 				main.farm.enter("")

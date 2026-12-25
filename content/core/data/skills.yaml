@@ -27,6 +27,9 @@
 # sense_from, sense_reach, sense_chance — the miner's sense (digging: 3, 3, 0.6): from level sense_from ore hidden behind the
 # stone struck now and then glints through it, up to sense_reach cells behind it at the last level (1 at sense_from), with
 # the chance sense_chance after a strike at the last level (half of it at sense_from; SkillSet.ore_sense, OreSense).
+# trail_from, trail_first, trail_reach — the trails a hunter reads (hunting: 1, 30, 150): from level trail_from the prints and
+# the trodden grass a wild beast left (a species with a `track`) show, trail_first cells back along its way at that level,
+# evenly up to trail_reach at the last one (160 at most: BeastWay.MOST; SkillSet.trail_cells).
 # Fading (decision 202): fade_after — game days unused before the skill fades; fade — the share of points lost a game
 # day after that; fade_floor — the share of the best points it never fades below (3, 0.01, 0.5 by default).
 # item — the thing whose icon its card in the knowledge book shows; grows — how it grows, in words (that card).
@@ -136,6 +139,9 @@
   might: 0.5
   stealth: 0.3
   aim: 0.8
+  trail_from: 1
+  trail_first: 30
+  trail_reach: 150
 - id: fishing
   title: "[core.skills.fishing]"
   description: "[core.skills.fishing.about]"

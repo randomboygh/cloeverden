@@ -53,7 +53,7 @@ is a whole key (a bot's) is translated (`Lang.written`: the chat, the balloons, 
 - A text for a Label (a toast, a notice, a loading line) is a key or `Lang.line`, not a ready `Lang.f`: a
   Label translates itself, and the tests' watchman checks exactly what was given to the screen. The code that
   needs the words (to measure, to compare, to make lower-case) uses `Lang.t(key)`, not the key itself; a
-  text's width or wrapped lines are measured only by `UiStyle.text_width` / `text_lines`, which do that
+  text's width, wrapped lines or height are measured only by `UiStyle.text_width` / `text_lines` / `text_tall`, which do that
   (`tools/lint.py` fails a `get_string_size` elsewhere in `src/`); an ellipsis and percents — by a template `Lang.line("%s…", [key])`.
 - A word with forms is several keys: numerals `[block_1]`, `[block_2]`, `[block_5]` (one, two, five; `Lang.counted(n,
   forms)` picks the one the number takes in the language in use), words

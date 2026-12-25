@@ -5,16 +5,13 @@ thing comes out when it is good, and what has come out is told every week in
 [What's new](README.md#whats-new). What players say changes these plans:
 [Discussions](https://github.com/randomboygh/cloeverden/discussions) is the place for ideas.
 
-Updated on December 23, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
+Updated on December 25, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 ## Now
 
-- 🐄 **Farm animals.** After the hens and the sheep, cows with milk and a horse to ride come to the yard one by one.
-- 🌋 **A reason to go far.** Finds of their own for the gem caves. And rare sights once a year in the
-  game: flocks overhead, a meteorite.
-- 🎒 **Less housekeeping.** A search lights up the chest that holds what you look for.
-- 🏕️ **One world with friends.** Your character moves with you to another device, and a world can be handed over to a
-  friend.
+- 🐎 **Farm animals.** After the hens, the sheep and the cows, a horse to ride comes to the yard.
+- 🌋 **A reason to go far.** Rare sights once a year in the game: flocks overhead, a meteorite.
+- 🏕️ **One world with friends.** A world can be handed over to a friend.
 - ⚡ **Smoother everywhere.** Fewer stutters on weak phones and computers.
 
 ## Next

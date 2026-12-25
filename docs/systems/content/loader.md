@@ -93,12 +93,13 @@ Part of [Mods, bundles and registries (code)](../content.md). `content.gd` and t
   parsed YAML is taken from `content_cache.bin` while the file's text has not changed (only the built-in copy is
   looked up there by its path, `Content.built_parsed`), and hot reload works in
   the built game too. The check is `content_test.gd` `_test_content_beside` (a copy of the mods in `user://`).
-- The items' icons: `Content.picture` decodes a PNG (`Image.load_png_from_buffer`, RGBA8) from the file itself
-  where it is there, else from `Content.ICONS` (`content_icons.bin`, path → PNG bytes, ~100 KB, written by
-  `tools/content_cache.gd` before each export, in `include_filter`), and only then reads the import, whose
-  `get_image()` reads the texture back from the graphics card, 10–25 ms an icon in a phone's browser (#1159 read
-  the bag's 300 icons ahead and stuttered for seconds). An export never holds an imported PNG as a file:
-  `include_filter` `*/icons/*.png` (#1160) shipped nothing.
+- A picture's pixels: `Content.picture` decodes a PNG (`Image.load_png_from_buffer`, RGBA8) from the file itself
+  where it is there. An export never holds an imported PNG as a file (`include_filter` `*/icons/*.png`, #1160, shipped
+  nothing), so there the picture is unpacked from the file its import made (`Pictures.imported`,
+  `src/shared/content/pictures.gd`: `.godot/imported/<name>-<md5 of its path>.ctex`, a WebP under a short header), as the
+  texture has it to the byte. A texture's own `get_image()` reads it back from the graphics card, for which a phone's
+  browser waits 10–25 ms a picture, and a start asked some 400 times (2026-12-25): of a texture loaded from a file ask
+  `Pictures.image_of`, of one made in the game keep the image (`UiStyle.remember`, `PixelTextures.image_of`).
 - One's own mods on a phone (decision 189, 4В): the game's mods are sealed inside the APK there, so one's own
   go into a folder of the app, `ModFiles.extra_dir` (`find_extra`: on Android
   `Android/data/<the app>/files/content` of the shared storage, no permission needed; made at the first start;

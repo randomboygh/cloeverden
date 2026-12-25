@@ -118,7 +118,7 @@ static var SHOTS := {
 			[-5, 2, 5, 4, "plants:onion_seeds", 0.15, true], [1, 2, 5, 4, "plants:beet_seeds", 0.15, true]],
 		"route": [[-6, 0, -4], [58, 0, 1]], "camera": [[0, 0, 0]],
 		"run_up": 30, "acts": [[0, 56, "grow", 0.1], [59, 59, "giant", -4, -1], [74, 74, "giant", 2, -1], [89, 89, "giant", -4, 4],
-			[104, 104, "giant", 2, 4], [116, 116, "gesture", "clap"]],
+			[104, 104, "giant", 2, 4], [116, 154, "gesture", "clap"]],
 		"frames_every": 154}),
 	# Pear and plum trees (#1564): white blossom in spring, fruit in summer; the pears shaken off.
 	"garden-fruit": CLIP.merged({"at": [928, -1168], "time": 0.54, "season": 0, "season_part": 0.3, "weather": "clear", "gust": 0.6,
@@ -142,6 +142,6 @@ static var SHOTS := {
 		"year": [[0, 8, 0.4], [10, 10, 0.4], [30, 28, 0.42], [49, 42, 0.45], [72, 56, 0.46], [90, 68, 0.47], [122, 84, 0.48],
 			[150, 89, 0.49], [226, 91, 0.5]],
 		"year_snow": [[42, 0.0], [49, 0.18], [60, 0.5], [63, 0.62], [66, 0.5], [77, 0.18], [82, 0.0]],
-		"run_up": 45, "acts": [[-30, -30, "gesture", "sit"], [76, 76, "sprout", "young"], [106, 106, "sprout", "grown"]],
+		"run_up": 45, "acts": [[-30, 226, "gesture", "sit"], [76, 76, "sprout", "young"], [106, 106, "sprout", "grown"]],
 		"frames_every": 226}),
 }

@@ -168,10 +168,14 @@ func use_marks() -> void:
 	Dot.show_all(int(values.news_marks) < 2)
 
 
+## Whether the nearest fire casts a real shadow (Effects.shadows), asked before there are any effects too.
+func fires_cast() -> bool:
+	return values.shadow_quality >= SHADOWS_MEDIUM
+
+
 ## Pushes every setting into the modules. Safe to call before the world is built: what
 ## is not there yet is set when it appears (the clock reads the speed every frame).
 func apply() -> void:
-	use_style()
 	# A world of this device: the game's settings of its server (the pace of its clock,
 	# the real time and weather, what a death takes), as a server's are of its Config.
 	if game.host != null:
@@ -217,7 +221,7 @@ func apply() -> void:
 		if fx.nature != null:
 			fx.nature.on = values.nature_fx
 			fx.nature.dust_on = values.body_fx
-		game.effects.shadows = shadows >= SHADOWS_MEDIUM
+		game.effects.shadows = fires_cast()
 		game.effects.real_all = shadows >= SHADOWS_HIGH
 		game.effects.all_real = shadows >= SHADOWS_VERY_HIGH
 	# A real shadow falls on the things set down and the animals too, wherever there is one (from «среднее»: the row
@@ -290,7 +294,6 @@ func apply() -> void:
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
 		hud.fader.set_mode(clampi(int(values.fade_hud), 0, 2))
-		hud.glass.set_on(bool(values.glass_hud))
 		hud.set_low_windows(clampi(int(values.low_windows), 0, 2))
 		hud.place_asks()
 		hud.set_map_hidden(str(values.map_hidden))
@@ -329,7 +332,7 @@ func set_value(key: String, v: Variant) -> void:
 ## eating and drinking from the bag (QuickNeeds), a tap beyond the reach walked to (TapWalk), the parts a
 ## thing lacks queued before it (craft), the door's ghost in a room drawn
 ## and what a blueprint lacks made (build mode).
-const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "craft_parts", "build_room_door",
+const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "work_lock", "craft_parts", "build_room_door",
 	"build_make_lacking"]
 ## The pickup's modes the simple mode sets (ActionsGather.PICKUP_ALL and PICKUP_NONE).
 const SIMPLE_PICKUP_ON := 0
@@ -402,15 +405,39 @@ func set_favourite(id: String, on: bool) -> void:
 	set_value("favourites", ids.slice(maxi(0, ids.size() - RuleChoices.FAVOURITES_MAX)))
 
 
-## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort" or "put", its state as a number.
+## The bit of the bag's lock that keeps the favourites in the bag (BagSwitches.LOCK_ROW is the other).
+const BAG_LOCK_LIKED := 2
+
+
+## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort", "auto" or "put", its state as a number.
 func bag_switch(what: String) -> int:
 	return int(values["bag_" + what])
+
+
+## The ids that stay in the bag when it is emptied into chests: the favourites while the bag's lock keeps them.
+func bag_liked() -> Array:
+	return favourite_list() if bag_switch("lock") & BAG_LOCK_LIKED else []
 
 
 ## Turns switch `what` of the bag's panel to state `k` and saves: nothing of the game asks for it but the window, so
 ## nothing is applied.
 func set_bag_switch(what: String, k: int) -> void:
-	values["bag_" + what] = k > 0 if what == "manual" else k
+	values["bag_" + what] = k > 0 if DEFAULTS["bag_" + what] is bool else k
+	save()
+
+
+## Whether the storages of type `type` (StoreTypes) are folded under their heading in the bag.
+func folds(type: String) -> bool:
+	return (values.bag_types_folded as Array).has(type)
+
+
+## Folds the storages of type `type` in the bag (`on`) or opens them, and saves.
+func set_folded(type: String, on: bool) -> void:
+	var types: Array = (values.bag_types_folded as Array).duplicate()
+	types.erase(type)
+	if on:
+		types.append(type)
+	values.bag_types_folded = types
 	save()
 
 

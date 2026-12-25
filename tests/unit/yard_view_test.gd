@@ -139,6 +139,11 @@ func _test_card_of_sheep() -> void:
 	for b: Array in AnimalCard.bars(a):
 		_check(b[0] is Texture2D, "a ewe's bar has its picture: %s" % b[1])
 	_check(not a.on_eggs(), "she sits on no eggs")
+	var cow := _hen(2)
+	cow.kind = "animals:cow"
+	cow.gives = 10
+	var hers := AnimalCard.bars(cow)
+	_check(hers.size() == 3 and hers[2][0] is Texture2D and hers[2][1] == Items.title("animals:milk") and hers[2][2] == 10, "a cow's card tells how full her udder is: %s" % [hers])
 	var half = AnimalCard.picture_of(a)
 	a.wool = 0
 	var full = AnimalCard.picture_of(a)
@@ -334,6 +339,19 @@ func _test_marks_told() -> void:
 	ewe.gives = 0
 	life.tended.emit(ewe)
 	_check(marks.says(ewe) == "", "shorn at once, the sign goes at once")
+	# A cow's pail stands over her till she is milked: her milk comes again every day.
+	var cow := _hen(4)
+	cow.kind = "animals:cow"
+	cow.gives = 9
+	life.animals.append(cow)
+	life.tended.emit(cow)
+	_check(marks.says(cow) == "", "an udder not full is not told of")
+	cow.gives = 10
+	life.tended.emit(cow)
+	_check(marks.says(cow) == "milk", "a full one is")
+	cow.gives = 0
+	life.tended.emit(cow)
+	_check(marks.says(cow) == "", "milked, the pail goes, and it is no egg")
 	a.waits = false
 	life.tended.emit(a)
 	_check(marks.says(a) == "note", "called, it answers with a note")
@@ -354,6 +372,7 @@ func _test_marks_told() -> void:
 ## A store of item `item` as a thing set down, with `holds` ([item, count] each) in it.
 func _store(item: String, holds: Array) -> Dictionary:
 	var inv := Inventory.new()
+	inv.brews = item if Items.get_item(item).brews else ""
 	for h: Array in holds:
 		inv.add(h[0], h[1])
 	return {"item": item, "cell": Vector3i.ZERO, "items": inv}
@@ -373,6 +392,13 @@ func _test_held_looks() -> void:
 	_check(Props._held_look(_store(feeder, [["resources:flint", 5], ["plants:sunflower_seeds", 3], [GRAIN, 30]]))
 		== [1, "plants:sunflower_seeds"], "the first food in it is the one seen")
 	_check(Props._held_look(_store("tools:chest", [[EGG, 5]])) == [], "an ordinary chest is shut")
+	var press := "animals:cheese_press"
+	var held := []
+	for holds: Array in [[], ["animals:young_cheese"], ["animals:cheese"], ["animals:aged_cheese", "animals:young_cheese"], ["plants:kvass_wort", EGG]]:
+		held.append(Props._held_look(_store(press, holds.map(func(id: String) -> Array: return [id, 1]))))
+	_check(held == [[], [1, ""], [2, ""], [2, ""], []], "a press empty, with a young cheese, with a ripe one, with what is no cheese: %s" % [held])
+	_check(VoxelProps.filled("cheese_press", 1).voxels != VoxelProps.filled("cheese_press", 2).voxels
+		and VoxelProps.filled("cheese_press", 1).voxels != VoxelProps.prop("cheese_press").voxels, "each is drawn its own way")
 
 
 ## A heap of many droppings has a bigger model (an item's `heap_models`), another for each number, the bigger the more

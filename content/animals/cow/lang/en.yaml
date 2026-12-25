@@ -1,0 +1,22 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/cow/bundle.yaml
+"[animals.cow.bundle]": "Cows"
+
+# content/animals/cow/data/creatures.yaml
+"[animals.creatures.cow]": "Cow"
+"[animals.creatures.bull]": "Bull"
+"[animals.creatures.calf]": "Calf"
+
+# content/animals/cow/data/guide.yaml
+"[animals.guide.cows]": "Cows"
+"[animals.guide.cows.about]": "Wild cows graze in herds in the forest-steppe, and now and then in the steppe, with a bull in every herd. Feed a cow mown grass or grain from your hand eight times, and it is yours. It does not go into the bag: lead it after you, and call the whole herd with a whistle. From spring to autumn cows feed themselves wherever grass grows, and in winter they eat hay from a feeder or a haystack, twice as much as sheep. They always need water, and after ten days without food a cow dies. A well-fed cow can be milked once a day: take an empty bucket in your hand and go up to her. You can see when her udder is full, and she needs no calf to give milk. The milk goes into your bag in jugs, and the bucket stays empty."
+"[animals.guide.calves]": "Calves and bulls"
+"[animals.guide.calves.about]": "With a bull in the herd a fed and watered cow bears a calf: every eight days in spring, and in the other seasons only if she sleeps under a roof. A calf takes the coat of one of its parents, rarely a new one, and grows up in six well-fed days. With eight cows about they raise no more. A wolf leaves cows and bulls alone, but it may carry off a calf if the fence has a gap or its gate is open. A wild bull never attacks first. If someone hits it, it paws the ground, and that is the time to run: then it charges and butts. A tame bull does not butt."
+
+# content/animals/cow/data/sounds.yaml
+"[animals.sounds.cow]": "Cow: a moo"
+"[animals.sounds.bull]": "Bull: a bellow"
+"[animals.sounds.bull_snort]": "Bull: a snort"
+"[animals.sounds.calf]": "Calf: a moo"
