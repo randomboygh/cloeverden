@@ -927,9 +927,9 @@ func _show_album() -> void:
 ## The card of the page on the whole screen (Hud.show_card), the page's own put away meanwhile: one card alive costs a
 ## phone enough. `made`: how many of it were put together just now, which is shown first.
 func _look_at_card(id: String, grade: int, made := 0) -> void:
-	var viewer: Control = game.hud.show_card(id, grade, made)
-	card_page.stage.visible = false
-	viewer.closed.connect(func() -> void: card_page.stage.visible = true)
+	var viewer: Control = game.hud.show_card(id, grade, made, func() -> Rect2: return card_page.place_of(id))
+	card_page.lend()
+	viewer.closed.connect(func() -> void: card_page.take_back(viewer.stage, viewer.landed))
 
 
 ## The column of kinds: on the «Вещи» tab only, «Все» and the kinds its list has.
