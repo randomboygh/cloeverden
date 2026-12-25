@@ -1078,8 +1078,8 @@ func _pins_wait() -> bool:
 ## The pins held over every thing set down near, for the benchmark to time them (ChestMarks.held); with `glow` each of
 ## the things glows as one found by the search in the bag.
 func hold_pins(on: bool, glow := false) -> void:
-	chest_marks.held = on
 	chest_marks.held_glow = on and glow
+	chest_marks.held = on
 
 
 ## The lock drawn shut on the action button, for the benchmark to time it (LockMark.held_shut).
