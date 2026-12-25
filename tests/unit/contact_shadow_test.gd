@@ -6,6 +6,7 @@ extends "res://tests/unit/test_case.gd"
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
+const ModelCells := preload("res://src/client/view/model_cells.gd")
 
 ## Which way a face looks: the directions of DIRS, then a sloping top and a wall across a cut corner.
 const EAST := 0
@@ -275,9 +276,7 @@ func _test_ramps() -> void:
 ## (Job.lean) is for the shadow alone: the rest of the mesh goes by the world's shapes.
 func _test_models() -> void:
 	var kept := MeshFaces.model_cells
-	var ways := []
-	for k in 8:
-		ways.append(MeshBuffers.new())
+	var ways := ModelCells.ways(MeshBuffers.new())
 	var w := _relief(["11111", "11111", "11111", "11111", "11111"], Mat.DIRT, false)
 	w.set_cell(2, 1, 2, Mat.STONE)
 	var cube := _shaded_tops(w)
