@@ -583,7 +583,7 @@ void fragment() {
 	col *= 1.0 - 0.3 * sky * wetness * (1.0 - 0.7 * warm_spot(root, custom.z));
 	// Blades bent by a gust catch the light, the more toward the tip (wind_wave).
 	col *= 1.0 + GUST_LIGHT * gust * (1.0 - 0.5 * UV.y);
-	vec4 veiled = veil(vec3(fog_root.x, root.y + (lying ? 0.0 : (1.0 - UV.y) * HEIGHT), fog_root.z), depth_fade(root.y));
+	vec4 veiled = veil_ahead(vec3(fog_root.x, root.y + (lying ? 0.0 : (1.0 - UV.y) * HEIGHT), fog_root.z), root.xz, depth_fade(root.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()
 	// undoes it for torches and fires (lamp_gain).
 	float sun_part = sea_bright(root.y);

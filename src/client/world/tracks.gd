@@ -256,6 +256,8 @@ func leave(feet: Vector3, heading: Vector2, left: bool, boot: bool, scale: float
 	if absf(feet.x - focus.x) > REACH or absf(feet.z - focus.z) > REACH:
 		return
 	trample.tread(feet, heading, scale)
+	# (A beast's `heading` is its last tick's step: a stride of its size, as Wildlife counts it.)
+	trample.part_fog(feet, heading.normalized() * maxf(heading.length(), 0.25 + 0.3 * scale), scale)
 	strode.emit(feet, heading, scale)
 	if on_trail:
 		return

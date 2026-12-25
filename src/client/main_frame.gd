@@ -10,6 +10,8 @@ var left_foot := false
 var _gait := [0.0, false]
 ## Where the player last parted what floats on the water (Trample.part).
 var last_part := Vector3.ZERO
+## How fast the body fell in the frame before, in cells a second (0 on the ground).
+var _falling := 0.0
 var fps_clock := 0.0
 
 ## What floats on the water parts every PART_STEP world units the player moves on it,
@@ -20,6 +22,8 @@ const PART_AHEAD := 0.2
 const PART_BOW := 0.4
 const PART_SWIM := 0.5
 const PART_BOAT := 0.75
+## Coming down faster than this (cells a second; a jump on level ground does) blows the fog aside round the feet.
+const LAND_BLOW := 9.0
 
 ## The vessel and seat the player's body was last set off in (see _set_off).
 var _seated := Vector2i.ZERO
@@ -174,6 +178,7 @@ func _leave_footprints() -> void:
 	tracks.trails.reach = character.skills.trail_reach() * CELL
 	tracks.trails.sight = Vector2(view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT
 	_part_water()
+	_land_in_fog()
 	if not player.body.on_ground or player.body.water_depth > 0.0:
 		last_print = player.position
 		return
@@ -187,6 +192,14 @@ func _leave_footprints() -> void:
 		left_foot = not left_foot
 		tracks.leave(player.position, moved, left_foot, true, 1.0)
 		last_print = player.position
+
+
+## The fog on the ground is blown aside round where the body comes down, the farther the harder the fall.
+func _land_in_fog() -> void:
+	var body = player.body
+	if body.on_ground and _falling > LAND_BLOW:
+		tracks.trample.blow_fog(player.position, clampf((_falling - LAND_BLOW) / (body.MAX_FALL - LAND_BLOW), 0.0, 1.0))
+	_falling = -body.velocity_y if not body.on_ground else 0.0
 
 
 ## Parts the water lilies round the player every PART_STEP moved on the water, a little
@@ -204,6 +217,7 @@ func _part_water() -> void:
 	var ahead := moved.normalized() * (PART_BOW if afloat else PART_AHEAD)
 	var at := Vector3(player.position.x + ahead.x, body.water_level * CELL, player.position.z + ahead.y)
 	tracks.trample.part(at, moved, PART_BOAT if afloat else PART_SWIM)
+	tracks.trample.part_fog(at, moved, 1.4 if afloat else 1.0)
 	last_part = player.position
 
 

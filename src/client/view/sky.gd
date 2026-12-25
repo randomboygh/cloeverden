@@ -243,16 +243,6 @@ var rays_on := true
 var fog_on := true
 ## How thick the fog on the ground is now (the shaders' `fog`, 0 none; see _update_fog).
 var ground_fog := 0.0
-## How far thick fog closes in round the player (grade.gdshader `fog_ring`, 0 none, 1 the thickest): from
-## FOG_RING_FROM thick on, outdoors, whatever the «Туман» setting; eased by FOG_RING_EASE a second.
-var fog_ring := 0.0
-const FOG_RING_FROM := 0.5
-const FOG_RING_FULL := 0.95
-const FOG_RING_EASE := 0.4
-## The ring at the thickest by night and by day (grade.gdshader `fog_ring_look`): how far its clear middle reaches,
-## how opaque its edge is (the user's pick «Б», 2026-12-22: by day clearer and wider).
-const FOG_RING_NIGHT := Vector2(0.2, 0.95)
-const FOG_RING_DAY := Vector2(0.28, 0.75)
 ## How far the fog's banks have drifted with the wind.
 var fog_drift := Vector2.ZERO
 ## How far the haze's banks over the picture have drifted (grade.gdshader haze_offset):
@@ -750,7 +740,7 @@ func _update_light(delta: float, slow := true) -> void:
 	if game.player != null:
 		_update_torch(delta)
 	_update_grade(golden, night, minf(moonlight, 1.0))
-	_update_fog(golden, delta)
+	_update_fog(golden, minf(moonlight, 1.0), delta)
 
 
 ## The light round the player in the dark (Player.torch): a torch held (an item with
@@ -1011,7 +1001,7 @@ func _ease_mist(delta: float) -> void:
 ## The fog on the ground (Clock.ground_fog, see fog_at in common.gdshaderinc): the
 ## weather's or the morning's, and a light one after rain; outdoors only. Its colour
 ## follows the light, its banks drift slowly with the wind.
-func _update_fog(golden: float, delta: float) -> void:
+func _update_fog(golden: float, moonlight: float, delta: float) -> void:
 	var clock = game.clock
 	var f: Vector2 = clock.ground_fog()
 	var falling: float = clock.rain + clock.snowing + clock.hail + clock.sand
@@ -1027,22 +1017,15 @@ func _update_fog(golden: float, delta: float) -> void:
 	if marsh > f.x:
 		f = Vector2(marsh, lerpf(0.7, 1.4, low_sun))
 	var out: bool = not game.chunks.indoor and game.player != null
-	var ring_target := smoothstep(FOG_RING_FROM, FOG_RING_FULL, f.x) if out else 0.0
-	var ring := move_toward(fog_ring, ring_target, delta * FOG_RING_EASE)
 	var col := Color(0.9, 0.92, 0.96).lerp(Color(1.0, 0.9, 0.8), golden * 0.6)
-	if ring != fog_ring or ring > 0.0:
-		fog_ring = ring
-		var grade_mat: ShaderMaterial = game.view.grade_mat
-		grade_mat.set_shader_parameter("fog_ring", ring)
-		# The fog's own colour, as dark as the sky's light (by night the edges go dark grey, not glow).
-		var dim := lerpf(0.12, 0.95, sky_light)
-		grade_mat.set_shader_parameter("fog_ring_color", Color(col.r * dim, col.g * dim, col.b * dim))
-		grade_mat.set_shader_parameter("fog_ring_look", FOG_RING_NIGHT.lerp(FOG_RING_DAY, clampf(sky_light, 0.0, 1.0)))
-	col = col * lerpf(0.6, 1.1, sky_light)
+	# Thick fog by night is as dark as the night, it does not glow.
+	col = col * lerpf(lerpf(0.6, lerpf(0.47, 0.6, moonlight), smoothstep(0.5, 0.95, f.x)), 1.1, sky_light)
 	if not fog_on or not out:
 		f.x = 0.0
 	_global(&"fog", f.x)
 	ground_fog = f.x
+	if game.tracks != null and game.tracks.trample != null:
+		game.tracks.trample.fog.fog = f.x
 	if f.x <= 0.0:
 		return
 	col = col.srgb_to_linear()
@@ -1214,6 +1197,8 @@ func _update_wind(delta: float) -> void:
 	if ground_fog > 0.0:
 		fog_drift -= dir * delta * (0.15 + 0.3 * storm_wind)
 		_global(&"fog_drift", fog_drift)
+		if game.tracks != null and game.tracks.trample != null:
+			game.tracks.trample.fog.drift = fog_drift
 	_global(&"cloud_offset", cloud_pos)
 	_global(&"wind", wind)
 	update_surf(delta, storm_wind)

@@ -2103,7 +2103,7 @@ void fragment() {
 			col += drop > 1.0 - 0.05 * puddles.y ? vec3(0.16, 0.18, 0.2) : vec3(0.0);
 		}
 	}
-	vec4 veiled = veil_on(world_pos, dither, depth_fade(world_pos.y));
+	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()
 	// undoes it for torches and fires (lamp_gain).
 	float sun_part = sea_bright(world_pos.y);
