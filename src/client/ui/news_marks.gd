@@ -71,6 +71,7 @@ const MARKS := {
 	"host/settings/home_lasts": ["new", "2026-12-23"],
 	"host/settings/posts_at_first": ["new", "2026-12-23"],
 	"host/settings/post_per_levels": ["new", "2026-12-23"],
+	"figure/slots": ["new", "2026-12-25"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

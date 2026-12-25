@@ -4882,6 +4882,7 @@
 
 # src/shared/content/items.gd
 "[tools]": "Инструменты"
+"[weapons]": "Оружие"
 "[stations]": "Станки"
 "[stores_keep]": "Хранение"
 "[stores_catch]": "Ловля"
