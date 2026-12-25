@@ -63,6 +63,8 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 		# The window opens on the tab it was closed on; an earlier shot may have left the craft tab.
 		main.hud.bag.show_tab("bag")
 		main.hud.bag.let_go()
+		# Nothing moves while the shot lays its things out and names them by their slots.
+		main.settings.set_bag_switch("auto", 0)
 		var slot: int = shot.get("slot", 1)
 		if shot.get("food", false):
 			# Food at each stage of going off: fresh, half, nearly spoiled, and rot.
@@ -257,6 +259,12 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			slot = -1
 		if slot >= 0:
 			main.hud.bag.tap_slot(slot)
+		if not shot.has("fill") and not shot.get("strips", false):
+			# In order, as the game comes, the stack chosen still so; what is laid out to be looked at stays as it lies.
+			main.settings.set_bag_switch("auto", 1)
+			main.hud.bag.sort_bag()
+			main.hud.bag.refresh()
+			slot = main.hud.bag._at if main.hud.bag.taken_from != null else slot
 		if shot.get("sea_cast", false) and slot >= 0:
 			# «Бросить в море» on the bottle chosen, as the frames begin (shot.gd): it flies to the water and
 			# splashes in (SeaPost); the bag shut for them.

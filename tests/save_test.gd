@@ -4243,10 +4243,12 @@ func _bag_panel(main: Node) -> void:
 	await _bag_mend(main, feet)
 	await _bag_strips(main, chest, feet)
 	await _bag_order(main)
+	await _bag_order_kept(main)
+	await _bag_by_hand(main)
 	await _bag_height(main)
 	await _bag_news(main)
-	for what: String in ["lock", "manual", "sort", "put"]:
-		main.settings.set_bag_switch(what, 3 if what == "lock" else 0)
+	for what: String in ["lock", "manual", "sort", "auto", "put"]:
+		main.settings.set_bag_switch(what, main.settings.DEFAULTS["bag_" + what])
 	if hud.bag.visible:
 		hud.toggle_bag()
 	root.size = was
@@ -4301,15 +4303,18 @@ func _bag_switches(main: Node) -> void:
 	for what: String in ["lock", "manual", "sort", "put"]:
 		var b: Button = bag.switches.buttons[what]
 		var n: int = b.states.size()
-		var was: int = main.settings.bag_switch(what)
+		var was: int = bag.switches.state(what)
 		var right := true
 		for i in range(1, n + 1):
 			var heard := await _tap(b)
 			var kept := ConfigFile.new()
 			kept.load(main.settings.path)
 			var k: int = (was + i) % n
-			right = right and heard and main.settings.bag_switch(what) == k and int(kept.get_value("game", "bag_" + what, -1)) == k \
-				and b.state == k and b.tooltip_text == b.states[k][2]
+			var said := int(kept.get_value("game", "bag_" + what, -1))
+			# The sorting's last state is off: that is kept apart, and the order comes round to the first.
+			var on: bool = kept.get_value("game", "bag_auto", true)
+			right = right and heard and bag.switches.state(what) == k and b.state == k and b.tooltip_text == b.states[k][2] \
+				and (said == k if what != "sort" else said == k % (n - 1) and on == (k < n - 1))
 		_check(right, "switch «%s» goes round its %d states by taps, and the device keeps each" % [what, n])
 	var put: Button = bag.switches.buttons.put
 	var names := []
@@ -4383,8 +4388,8 @@ func _bag_spread(main: Node, box: Dictionary, feet: Vector3i) -> void:
 	_check(await _tap(b), "the panel's hears a tap")
 	await _until(func() -> bool: return b.disabled)
 	var words := Lang.f("[put_away_two]", [Items.title(branch), 2, Items.title(stone), 4])
-	_check(chest.items.count(branch) == 5 and chest.items.count(stone) == 4 and inv.slots[0] == [branch, 3] and inv.slots[row] == null
-		and inv.slots[row + 1] == null and inv.count(axe) == 1 and box.items.count(branch) == 1 and b.disabled,
+	_check(chest.items.count(branch) == 5 and chest.items.count(stone) == 4 and inv.slots[0] == [branch, 3]
+		and inv.slots.slice(row).filter(func(s: Variant) -> bool: return s != null) == [[axe, 1]] and box.items.count(branch) == 1 and b.disabled,
 		"all past the first row goes into the chest, the stones with none in it too, but not the axe: %s" % [inv.slots])
 	_check(hud.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return Lang.t(l.text) == words),
 		"a message names what went: %s" % words)
@@ -4675,44 +4680,172 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	bag._folded.clear()
 
 
+## Lays `stack` into the last slot of the player's bag, as something that comes with the slots before it taken.
+func _put_last(main: Node, stack: Array) -> void:
+	var inv = main.host.player.inventory
+	inv.slots[inv.slots.size() - 1] = stack
+	inv.changed.emit()
+
+
+## Whether the bag lies as the switch of its panel sorts it, the server's and the window's copy alike.
+func _neat(main: Node) -> bool:
+	var inv = main.host.player.inventory
+	var switches = main.hud.bag.switches
+	var neat := Inventory.new(inv.slots.size())
+	neat.slots = inv.slots.duplicate(true)
+	neat.sort(switches.by(), switches.first(), main.settings.favourite_list())
+	return neat.slots == inv.slots and main.character.inventory.slots == inv.slots
+
+
 ## The bag puts itself in order as its window opens (the owner's pick 2026-12-22), past the hotbar row while that is
-## locked, never while the player arranges it by hand or trades: then a tap on a stack and one on a slot move it.
+## locked, and keeps it whatever comes while its slots are on the screen (the user, 2026-12-25): what is chosen stays
+## chosen where it goes. What comes under another tab waits for the bag's.
 func _bag_order(main: Node) -> void:
 	var hud = main.hud
 	var bag = hud.bag
 	var inv = main.host.player.inventory
 	var row: int = inv.HOTBAR
-	var heap := {1: ["resources:stone", 1], row + 1: ["resources:stone", 4], row + 3: ["tools:stone_axe", 1], row + 5: ["resources:stone", 3]}
-	var strewn: Array = []
-	for by_hand in [1, 0]:
-		if bag.visible:
-			hud.toggle_bag()
-		main.settings.set_bag_switch("manual", by_hand)
-		await _in_bag(main, heap)
-		strewn = inv.slots.duplicate(true)
-		hud.toggle_bag()
-		await _frames(4)
-		if by_hand == 1:
-			_check(inv.slots == strewn, "arranged by hand the bag opens as it was left")
-			bag.tap_slot(row + 1)
-			bag.tap_slot(row + 6)
-			await _until(func() -> bool: return main.character.inventory.slots[row + 6] != null)
-			_check(inv.slots[row + 6] == ["resources:stone", 4] and inv.slots[row + 1] == null and bag.taken_from == null,
-				"and a tap on a stack, then on a free slot, moves it there: %s" % [inv.slots])
-			await _in_bag(main, heap)
-	_check(inv.slots[1] == ["resources:stone", 1] and inv.slots[row] != null and inv.slots[row + 1] != null
-		and inv.slots.slice(row + 2).count(null) == inv.slots.size() - row - 2 and inv.count("resources:stone") == 8,
-		"else it is in order as it opens, stacks joined, the locked row as it was: %s" % [inv.slots])
-	await _in_bag(main, heap)
-	main.trade.trade = {"mine": []}
-	bag.sort_bag()
-	main.trade.trade = {}
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	hud.toggle_bag()
+	await _in_bag(main, {1: [stone, 1], row + 1: [stone, 4], row + 3: [axe, 1], row + 5: [stone, 3]})
+	var strewn: Array = inv.slots.duplicate(true)
 	await _frames(4)
-	_check(inv.slots == strewn, "a trade's offers name the bag's slots, so nothing moves while it lasts")
+	_check(inv.slots == strewn, "shut, the bag lies as it is")
+	hud.toggle_bag()
+	await _frames(4)
+	_check(_neat(main) and inv.slots[1] == [stone, 1] and inv.slots.slice(row).has([stone, 7]) and inv.slots.slice(row).has([axe, 1])
+		and inv.slots.slice(row + 2).count(null) == inv.slots.size() - row - 2,
+		"it is in order as it opens, stacks joined, the locked row as it was: %s" % [inv.slots])
+	# The stones, last by kind, chosen: whatever comes takes a place before them or tops them up.
+	var chosen := func() -> Variant: return bag.taken_from.slots[bag._at] if bag.taken_from != null else null
+	bag.tap_slot(row + 1)
+	_put_last(main, ["tools:stone_pickaxe", 1])
+	await _until(func() -> bool: return main.character.inventory.count("tools:stone_pickaxe") == 1)
+	var waits: bool = not _neat(main)
+	await _until(_neat.bind(main))
+	await _frames(2)
+	_check(_neat(main) and chosen.call() == [stone, 7] and bag._at == row + 2 and bag.slots[row + 2].selected and not bag.slots[row + 1].selected,
+		"what comes while it is open takes its place at once, and the stack chosen stays chosen: %s of %s" % [bag._at, inv.slots])
+	_check(waits, "but not while a second tap on the stack just chosen may come")
+	_put_last(main, [stone, 5])
+	await _until(func() -> bool: return main.character.inventory.count(stone) == 13 and _neat(main))
+	await _frames(2)
+	_check(chosen.call() == [stone, 12], "nor is it lost as more of it comes: %s" % [chosen.call()])
+	bag.show_tab("craft")
+	await _frames(2)
+	_put_last(main, ["materials:cord", 2])
+	await _until(func() -> bool: return main.character.inventory.count("materials:cord") == 2)
+	await _wait_ms(250)
+	waits = not _neat(main)
+	bag.show_tab("bag")
+	_check(waits and _neat(main), "what was made on the craft tab lies in its place as the bag's shows")
+	bag.let_go()
+	bag.refresh()
 	await _tap(bag.switches.buttons.sort)
-	await _until(func() -> bool: return main.character.inventory.slots[row + 5] == null)
-	_check(main.settings.bag_switch("sort") == 1 and inv.slots[row + 5] == null and inv.slots[row] != null, "another order picked is made at once")
+	_check(bag.switches.by() == "weight" and _neat(main), "another order picked is made at once: %s" % [inv.slots])
 	main.settings.set_bag_switch("sort", 0)
+
+
+## Nothing moves in the bag while a finger is on a slot of it, nor in a trade, whose offers name its slots. A bag lying in
+## it keeps its strip and stays folded, wherever sorting takes it.
+func _bag_order_kept(main: Node) -> void:
+	var bag = main.hud.bag
+	var inv = main.host.player.inventory
+	var row: int = inv.HOTBAR
+	var stone := "resources:stone"
+	await _in_bag(main, {row: [stone, 4], row + 1: ["resources:branch", 2]})
+	await _until(_neat.bind(main))
+	var cell: Control = bag.slots[row]
+	bag.slot_drag.press(-2, cell.get_global_transform_with_canvas() * (cell.size * 0.5), false)
+	_put_last(main, ["tools:stone_axe", 1])
+	await _wait_ms(250)
+	var waits: bool = bag.slot_drag.pressed() and not _neat(main) and main.character.inventory.slots == inv.slots
+	bag.slot_drag.cancel()
+	await _until(_neat.bind(main))
+	_check(waits and _neat(main), "under a finger nothing moves, and all does as it lifts")
+	main.trade.trade = {"mine": []}
+	_put_last(main, ["tools:stone_pickaxe", 1])
+	await _wait_ms(250)
+	waits = not _neat(main) and main.character.inventory.slots == inv.slots
+	main.trade.trade = {}
+	await _until(_neat.bind(main))
+	_check(waits and _neat(main), "nor while a trade lasts")
+	var sack := "tools:leather_bag"
+	_put_last(main, [sack, 1, 0, {"slots": [["resources:flint", 6]]}])
+	var in_it := func(e: Dictionary) -> bool: return e.item == sack
+	await _until(func() -> bool: return bag.chests.any(in_it) and _neat(main))
+	await _frames(2)
+	var e: Dictionary = bag.chests.filter(in_it)[0]
+	var was: int = e.cell
+	bag._fold(false, bag._fold_key(e))
+	bag.tap_slot(was)
+	# By weight, a heavy thing goes before it.
+	main.settings.set_bag_switch("sort", Inventory.SORTS.keys().find("weight"))
+	_put_last(main, ["tools:chest", 1])
+	await _until(func() -> bool: return _neat(main) and e.cell != was)
+	await _frames(2)
+	_check(e.cell != was and inv.slots[e.cell][0] == sack and bag.taken_from == main.character.inventory and bag._at == e.cell
+		and bag._folded.has(bag._fold_key(e)) and bag.chests.any(func(c: Dictionary) -> bool: return is_same(c, e)),
+		"a bag in the bag keeps its strip, folded as it was: from %d to %d" % [was, e.cell])
+	bag._folded.clear()
+	main.settings.set_bag_switch("sort", 0)
+
+
+## Things moved about by hand stay where they are put: the bag stops sorting itself (the user, 2026-12-25), whether they
+## are carried by a finger or by taps with «by hand» on; the panel's switch says so and turns it on again.
+func _bag_by_hand(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var inv = main.host.player.inventory
+	var row: int = inv.HOTBAR
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var sort: Button = bag.switches.buttons.sort
+	var off: int = Inventory.SORTS.size()
+	main.settings.set_bag_switch("sort", 1)
+	bag._folded.clear()
+	await _in_bag(main, {0: [axe, 1, 40], row: [stone, 4], row + 1: ["resources:branch", 2]})
+	await _until(_neat.bind(main))
+	var there: Array = inv.slots[row]
+	# Within the locked row, and out of it: that is no order of the bag.
+	bag._drag_dropped(bag.slots[0], bag.slots[2])
+	await _until(func() -> bool: return main.character.inventory.slots[2] != null)
+	_check(inv.slots[2] == [axe, 1, 40] and bag.switches.sorts() and not hud._toasts_due.has("[sort_off_by_hand]"),
+		"a stack carried within the locked row leaves the sorting on")
+	bag._drag_dropped(bag.slots[row], bag.slots[row + 5])
+	var said: bool = hud._toasts_due.has("[sort_off_by_hand]")
+	await _wait_ms(250)
+	var kept := ConfigFile.new()
+	kept.load(main.settings.path)
+	_check(inv.slots[row + 5] == there and inv.slots[row] == null and sort.state == off and said and kept.get_value("game", "bag_auto") == false,
+		"one carried to another cell stays there: the sorting is off, and a message says so: %s" % [inv.slots])
+	hud.toggle_bag()
+	hud.toggle_bag()
+	inv.add("resources:fiber", 1)
+	await _until(func() -> bool: return main.character.inventory.count("resources:fiber") == 1)
+	await _wait_ms(250)
+	_check(inv.slots[row + 5] == there and inv.count("resources:fiber") == 1 and bag._state_words.text.contains(Lang.t("[sort_off]")),
+		"so it is as the bag is opened again and as things come: %s" % [inv.slots])
+	await _tap(sort)
+	_check(sort.state == 1 and _neat(main), "a tap on the switch puts the bag in the order it had: %s" % [inv.slots])
+	# By taps, with «by hand» on.
+	main.settings.set_bag_switch("manual", 1)
+	bag.refresh()
+	there = inv.slots[row]
+	bag.tap_slot(row)
+	bag.tap_slot(row + 6)
+	await _until(func() -> bool: return main.character.inventory.slots[row + 6] != null)
+	_check(inv.slots[row + 6] == there and inv.slots[row] == null and bag.taken_from == null and sort.disabled and not hud._toasts_due.has("[sort_off_by_hand]"),
+		"by hand a tap on a stack, then on a free slot, moves it there: %s" % [inv.slots])
+	await _tap(bag.switches.buttons.manual)
+	await _wait_ms(250)
+	_check(inv.slots[row + 6] == there and not sort.disabled and sort.state == off, "and with that off again it lies as it was laid")
+	# A chest is still sorted by its own button, in the order the bag had.
+	_check(bag.switches.by() == "weight", "the chests keep their order: %s" % bag.switches.by())
+	main.settings.set_bag_switch("auto", 1)
+	main.settings.set_bag_switch("sort", 0)
+	bag.refresh()
 
 
 ## The window stays round what it shows and as tall whatever is chosen; the panel's frame goes round the switches, which
