@@ -6,8 +6,8 @@ extends Node3D
 ##
 ## Each has a twin with a mesh of its own, the strips of its model's contour (VoxelContour.lay) and the corners between
 ## them, which found_glow.gdshader moves out of the thing as world.gdshader moves the contour's: a draw call a storage, no
-## pass more and no picture read back, and nothing at all with no search. A mesh is made once a model while the search
-## goes on, one a frame.
+## pass more and no picture read back, and nothing at all with no search. A mesh is made once a model, one a frame, and
+## kept: there are a few dozen storages in the game.
 
 const GlowShader := preload("res://shaders/found_glow.gdshader")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -27,6 +27,8 @@ const DIM := 0.32
 const FADE := 7.0
 ## World units round the box of what is drawn: the glow and the half pixel snap of the shaders.
 const ROOM := (WIDE + 1.0) / PixelView.PIXELS_PER_UNIT
+## The colours of a corner's triangle (mesh_of).
+const CORNER := [Color(0.0, 1.0, 0.0), Color(0.0, 1.0, 0.0), Color(1.0, 1.0, 0.0)]
 
 ## The storages that glow, by the key ChestMarks gives each: {"twin": its MeshInstance3D, "node": what draws the storage,
 ## "model", "sunk": how many of its lowest rows are in the water, "moves": it goes about (a boat)}.
@@ -71,15 +73,18 @@ func put(key: Variant, node: Node3D, model, hidden: bool, sunk := 0, moves := fa
 		add_child(twin)
 		one = {"twin": twin, "node": null, "model": null, "sunk": 0, "moves": moves}
 		_all[key] = one
-	one.twin.material_override = _hidden if hidden else _seen
-	if one.model != model or one.sunk != sunk:
+	var look := _hidden if hidden else _seen
+	if one.twin.material_override != look:
+		one.twin.material_override = look
+	var other: bool = one.model != model or one.sunk != sunk
+	if other:
 		one.model = model
 		one.sunk = sunk
 		one.twin.mesh = _meshes.get([model, sunk])
 		if one.twin.mesh == null and not key in _due:
 			_due.append(key)
 	one.node = node
-	_follow(one, true)
+	_follow(one, other)
 
 
 ## The storage `key` glows no more.
@@ -101,7 +106,7 @@ func step(delta: float, on: bool) -> void:
 		_breath = 0.0
 	_shown = move_toward(_shown, 1.0 if on else 0.0, delta * FADE)
 	if _shown <= 0.0:
-		if not _all.is_empty() or not _meshes.is_empty():
+		if not _all.is_empty():
 			_clear()
 		return
 	_breath = fmod(_breath + delta, BREATH)
@@ -153,7 +158,6 @@ func _clear() -> void:
 	for one: Dictionary in _all.values():
 		one.twin.queue_free()
 	_all.clear()
-	_meshes.clear()
 	_due.clear()
 
 
@@ -161,18 +165,18 @@ func _clear() -> void:
 ## of one where the outline may turn a corner (UV.y) a triangle for the half of it next to the strip. COLOR.g tells the
 ## triangles, COLOR.r their corner past the end.
 static func mesh_of(model, sunk := 0) -> ArrayMesh:
-	var strips := MeshBuffers.new()
-	VoxelContour.lay(model, strips, VoxelContour.LONG, sunk)
 	var buf := MeshBuffers.new()
-	for i in range(0, strips.verts.size(), 4):
-		var n: Vector3 = strips.normals[i]
-		var word: Vector2 = strips.uv2s[i]
-		var p := strips.verts.slice(i, i + 4)
-		var uv := strips.uvs.slice(i, i + 4)
-		buf.quad4(p[0], p[1], p[2], p[3], n, uv[0], uv[1], uv[2], uv[3], Color(0.0, 0.0, 0.0), word)
-		# The corners at the edge are 0 and 1, those that go out 3 and 2.
+	VoxelContour.lay(model, buf, VoxelContour.LONG, sunk)
+	var strips := buf.verts.size()
+	if strips == 0:
+		return ArrayMesh.new()
+	buf.colors.fill(Color(0.0, 0.0, 0.0))
+	for i in range(0, strips, 4):
+		# The strip's corners at the edge are 0 and 1, those that go out 3 and 2.
 		for k in 2:
-			if uv[k].y != 0.0:
-				buf.tri([p[k], p[k], p[k]], n, [uv[k], uv[3 - k], uv[3 - k]], Color(), word,
-					[Color(0.0, 1.0, 0.0), Color(0.0, 1.0, 0.0), Color(1.0, 1.0, 0.0)])
-	return buf.to_mesh() if not buf.verts.is_empty() else ArrayMesh.new()
+			var end := buf.uvs[i + k]
+			if end.y != 0.0:
+				var at := buf.verts[i + k]
+				var out := buf.uvs[i + 3 - k]
+				buf.tri([at, at, at], buf.normals[i], [end, out, out], Color(), buf.uv2s[i], CORNER)
+	return buf.to_mesh()

@@ -69,7 +69,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   - The view is a straight look down on the sheared world: a corner raised by as many pixels as it goes up the picture
     stays over the wall or the ground behind. A storage hidden from the eye has the same mesh drawn right under the eye
     (`over_all`), `HIDDEN` as strong.
-  - One mesh a model, made one a frame (0.5 to 4 ms on a PC) and kept while the search goes on. A boat's twin follows it.
+  - One mesh a model, made one a frame and kept. A boat's twin follows it.
   - It is unshaded on `PixelView.LAYER_UNLIT`, casts nothing and is no MultiMesh, so it is one program for all
     (`ShaderWarmup` draws its copy).
 - `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a

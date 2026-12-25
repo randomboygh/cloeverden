@@ -802,7 +802,9 @@ func _settle(shot: Dictionary) -> void:
 				"text": places.Picture.made(Placed.taken_down_as(put[0])) if str(more.get("text", "")) == "made" else str(more.get("text", "")), "books": (more.get("books", []) as Array).map(func(b: Array) -> String:
 					return Books.make("tools:book", b[0], _number(0), "Randomboy", b[1], "", "") if b.size() < 3 else Books.make_parts("tools:book",
 						b[0], _number(b[2][0][0]), b[2][0][1], b[1], (b[2] as Array).map(func(q: Array) -> Dictionary: return {"by": _number(q[0]), "author": q[1], "text": q[2]}), "")),
-				"guest": int(more.get("guest", 0)), "mark": str(more.get("mark", ""))})
+				"guest": int(more.get("guest", 0)), "mark": str(more.get("mark", "")),
+				# {mine}: set down by the player.
+				"by": main.land.me() if more.get("mine", false) else 0})
 			# {water}: what a rain catcher holds, a share of its most.
 			if more.has("water") and Placed.is_catcher(e):
 				e.water = float(more.water) * Items.get_item(put[0]).get("rain_water", 0.0)

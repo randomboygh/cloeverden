@@ -75,10 +75,14 @@ class _Walk:
 		return goal.is_finite()
 
 
-## What draws the things set down.
+## What draws the things set down: a model a kind.
 class _Props:
+	var _models := {}
+
 	func model_drawn(e: Dictionary) -> Array:
-		return [null, VoxelProps.prop(Items.get_item(e.item).prop)]
+		if not _models.has(e.item):
+			_models[e.item] = VoxelProps.prop(Items.get_item(e.item).prop)
+		return [null, _models[e.item]]
 
 
 class _Boats:
@@ -335,7 +339,7 @@ func _test_found() -> void:
 	_check(not Vector2i(24, 20) in _shown(marks) and not Vector2i(24, 20) in _glows(marks), "a storage it was taken from glows no more")
 	game.bag.search = ["", "", ""]
 	_play(marks, 900)
-	_check(_shown(marks) == [Vector2i(20, 20)] and marks._pins[Vector3i(20, 1, 20)].many == 0 and marks.glow._all.is_empty() and marks.glow._meshes.is_empty(),
+	_check(_shown(marks) == [Vector2i(20, 20)] and marks._pins[Vector3i(20, 1, 20)].many == 0 and marks.glow._all.is_empty() and marks.glow._due.is_empty(),
 		"the search emptied, the pins are as they were and nothing is left of the glow: %s" % [_shown(marks)])
 	marks.free()
 	game.world_root.free()

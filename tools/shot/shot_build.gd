@@ -909,6 +909,10 @@ func _gesture_and_death(shot: Dictionary) -> void:
 		# The window settles its height a frame after it opens (see InventoryWindow.refresh).
 		for i in 3:
 			await process_frame
+	if shot.get("searched", false):
+		# The bag shut after `bag_search`: the storages found glow on (StoreSeek), here as long as the picture takes.
+		main.hud.toggle_bag()
+		main.hud.chest_marks.seek.hold(Time.get_ticks_msec() + 600000)
 	if shot.get("pins", false):
 		# The pins over the chests (ChestMarks): there once the player has stood by one a while, or with the bag open.
 		var pins = main.hud.chest_marks
