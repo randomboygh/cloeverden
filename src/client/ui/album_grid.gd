@@ -23,6 +23,8 @@ signal leaving
 
 const COLUMNS := 3
 const GAP := 6
+## The rows of a shelf with a name of two lines stand so much farther apart.
+const LONG := 8
 ## The room at the sides of the shelf for what sticks out of the richer frames.
 const INSET := 3
 ## The card on its canvas (CardFace.CANVAS): where it begins and how large it is.
@@ -264,10 +266,13 @@ func _lay() -> void:
 	var zoom := _wide / CARD.size.x
 	var tall := roundf(CARD.size.y * zoom)
 	var each := Vector2(_wide, tall + 4 + BAR + 3 + NAME)
+	# The tips of the frames under it reach up to a name's second line.
+	var long := cards_of(shelf).any(func(r: Dictionary) -> bool: return UiStyle.text_lines(Lang.t(r.title), _wide) > 1)
+	var row := each.y + GAP + (LONG if long else 0)
 	for id: String in _cells:
 		var i: int = _place[id]
 		var b: Button = _cells[id]
-		b.position = Vector2(INSET + i % COLUMNS * (_wide + GAP), i / COLUMNS * (each.y + GAP))
+		b.position = Vector2(INSET + i % COLUMNS * (_wide + GAP), i / COLUMNS * row)
 		b.size = each
 		var pic: TextureRect = b.get_node("Card")
 		pic.position = -CARD.position * zoom
@@ -277,7 +282,7 @@ func _lay() -> void:
 		name.size = Vector2(_wide, NAME)
 		var up: Control = b.get_node("Up")
 		up.position = Vector2(_wide, tall) - up.size - Vector2(2, 2)
-	_field.custom_minimum_size.y = ceili(_cells.size() / float(COLUMNS)) * (each.y + GAP)
+	_field.custom_minimum_size.y = ceili(_cells.size() / float(COLUMNS)) * row
 	var pixels := CardFace.CANVAS * zoom * get_global_transform_with_canvas().get_scale().abs()
 	if not pixels.is_equal_approx(_laid):
 		_laid = pixels
