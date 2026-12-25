@@ -249,10 +249,10 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   `playing`), listens. In the frame: the server node did the tick → the console's lines → `server.poll()` →
   `server.flush()`; after `stop` it waits for the links to close up to `STOP_WAIT` 1 s and exits
   (`quit_on_stop = false` in a test); a server that could not start exits with `START_FAILED` 2, a stop with 0.
-  Opening a saved world it marks the run as going (`RunMark`, below) and, finding the mark of a run before,
-  says in its log (and so in the window of a server made in the game) that the last run was cut short and
-  when the world was last saved; the mark goes on a stop and when the game closes (`_exit_tree`), and with the
-  old world on `renew`. `Engine.max_fps` `FPS` 60; `run/flush_stdout_on_print` in
+  Before it reads the world it asks whether somebody on this computer plays it and holds it from then on (`_hold_world`,
+  [apart.md](apart.md)); finding the mark of a run before (`RunMark`), it says in its log (and so in its window) that the
+  last run was cut short and when the world was last saved; the mark goes on a stop and when the game closes
+  (`_exit_tree`), and with the old world on `renew`. `Engine.max_fps` `FPS` 60; `run/flush_stdout_on_print` in
   `project.godot`, so that the log through a pipe goes at once. Saving — `ServerStore` (unless `--no-save`): at
   start it removes what an interrupted save left unwritten, in the frame `saves.update`. With `config.tunnel`
   after `listen` — `open_tunnel()` (`Tunnel`), in the frame `tunnel.poll()`: the address and link into the log
@@ -301,16 +301,25 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   it from the «Settings» tab, and while a server has never been created — the host's «Length of a day»; the
   cheats' «Time speed» is a multiplier on it); `cheats` — `--cheats off|host|listed|all`: who may use «Testing» here
   ([testing.md](testing.md)), nobody by default, everyone with `--playtest`; `keep(key)` writes one setting a command
-  changed into the file read, without this run's arguments; `death_loss` — `--death nothing|bag|all`: what a death takes
+  changed into the file read, without this run's arguments, `keep_all(keys)` those the server's window changed; `death_loss` — `--death nothing|bag|all`: what a death takes
   (`Rules.death_loss`, kept in `rules`; [../character/rules.md](../character/rules.md)); `season_days` — `--season-days N`: the days of a season, 1..91, 14
   by default (`Clock.season_days`, the host's «Season length» likewise) of the command line (`take_args`; `--config` is read first);
+  `wait_empty` — `--no-wait-empty`, `--wait-empty`: the session stands still while nobody is in the world, by default
+  (`Runner.waiting`; the window's «World waits for players»); `--no-console`: the terminal is not read (a server the game
+  starts apart from itself); written by the game alone: `owner` — who its player is to a server, all of
+  `ServerLink.own_keys` — and `apart`, the window's switch; `shown()` — the settings the window shows, `take(values)` puts
+  them in;
   `world_path()` — the save's folder: a name under `WorldStore.root`, a path or the folder of a seed and
   settings (`WorldStore.world_dir`). The «Create a server» window (С5) writes the same file.
-- `src/server/run_mark.gd` — the mark «a run is going» (backlog 2п item 2): `running.json` in the world's save
-  folder (`started`, `build`, `pid`), written by `begin(build)`, which gives the mark of the run before in
-  `found` (empty when that run stopped as it should), removed by `end()` (a mark of another process stays). A
-  left mark means a crash, a killed process or a phone app closed by the system. Whether the marked process
-  still runs is not asked (on Linux the engine can ask only of its children; process numbers repeat).
+- `src/shared/world/run_mark.gd` — the mark «a run is going» (backlog 2п item 2): `running.json` in the world's save
+  folder (`started`, `build`, `pid`, on a computer the door of the process too, [apart.md](apart.md)), written by
+  `begin(build, more)`, which gives the mark of the run before in `found` (empty when that run stopped as it should),
+  removed by `end()` (a mark of another process stays). A left mark means a crash, a killed process or a phone app closed
+  by the system. Whether the marked process still runs its number cannot tell (on Linux the engine can ask only of its
+  children; process numbers repeat): its door is asked.
+- `src/server/host_door.gd` — what a server of its own answers the game of this computer at the door of its world: how it
+  stands, for the menu and the window, a command, other settings, who the host is, the hands and bars of the host's own
+  character ([apart.md](apart.md)).
 - The release's start scripts `assets/pc/run-server.sh` (Linux) and `run-server.bat` (Windows), put beside the
   game by the `pc` job: they run `--headless --log-file logs/server.log -- --server <options>`, keep the
   `KEEP_LOGS` 5 runs before as `logs/server.N.log`, note each start and crash in `logs/restarts.log` and start

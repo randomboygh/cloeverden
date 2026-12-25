@@ -25,6 +25,8 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
+const RunMark := preload("res://src/shared/world/run_mark.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -178,14 +180,14 @@ func pack(to: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 
 
 ## The files `pack` puts into the zip: [name in the zip, path] each (the half-written `.tmp`
-## of a save cut off left out).
+## of a save cut off left out, and the mark of who plays a world now).
 static func listed(root: String, mods: String) -> Array:
 	var out_files := []
 	for top: String in KEPT:
 		var at := root.path_join(top)
 		if top in [WORLDS, MAPS]:
 			for rel in _files_in(at, ""):
-				if not rel.ends_with(".tmp"):
+				if not rel.ends_with(".tmp") and rel.get_file() != RunMark.FILE:
 					out_files.append(["user/%s/%s" % [top, rel], at.path_join(rel)])
 		elif FileAccess.file_exists(at):
 			out_files.append(["user/" + top, at])
@@ -198,7 +200,7 @@ static func listed(root: String, mods: String) -> Array:
 
 ## Starts taking the saves of the zip `zip` into `root` (user://) and one's own mods into
 ## folder `mods`; false (with `out.error`) when it is no zip of saves. Which worlds come in is
-## decided here (`_comes_in`), and the folders of here they take the place of are cleared.
+## decided here (`_comes_in`; never one played now), and the folders of here they take the place of are cleared.
 func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	_zip = zip
 	_root = root
@@ -221,7 +223,7 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	var settings := []
 	var total := 0
 	for name in names:
-		if name.ends_with("/") or name == MANIFEST:
+		if name.ends_with("/") or name == MANIFEST or name.get_file() == RunMark.FILE:
 			continue
 		var path := target(name, root, mods)
 		var size: int = sizes.get(name, -1)
@@ -238,7 +240,7 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 			var w := parts[1] + "/" + parts[2]
 			if not worlds.has(w):
 				var here := root.path_join(w)
-				worlds[w] = _comes_in(w, names, sizes, here)
+				worlds[w] = _comes_in(w, names, sizes, here) and not (parts[1] == WORLDS and WorldHold.taken(here))
 				if worlds[w]:
 					WorldStore.erase_dir(here)
 					if _saved(names, w):

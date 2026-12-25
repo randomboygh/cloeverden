@@ -65,8 +65,9 @@ var _scroll: ScrollContainer
 var stage: FigureStage
 var land: LandMap
 var _play: Button
-## «Передать мир…», null where there are no files to give (SavesFile.can_use), and what came of a file taken in.
+## «Передать мир…», null where there are no files to give (SavesFile.can_use).
 var _hand: Button = null
+## What came of a file taken in, or why a world is not given away or deleted.
 var _told: Label
 ## The worlds listed (as list_worlds gives them), the row of each, and the one picked.
 var worlds: Array = []
@@ -136,10 +137,12 @@ func _file_buttons() -> HBoxContainer:
 	return row
 
 
-## «Передать мир» (HandWorld) of the world picked, over this window. Where two characters of the player's are in it, the one
-## that goes along is asked first (ContinueAs).
+## «Передать мир» (HandWorld) of the world picked, over this window; not of one a server apart from the game or another
+## window of it plays. Where two characters of the player's are in it, the one that goes along is asked first (ContinueAs).
 func hand() -> void:
 	var w: Dictionary = worlds[picked]
+	if _played(w.dir):
+		return
 	_hand.disabled = true
 	# Which of the characters is theirs goes by their code: a browser may be making it still.
 	while PlayerCode.mine() == "":
@@ -265,7 +268,9 @@ func _fill() -> void:
 			fav.disabled = true
 			fav.icon = null
 		row.add_child(fav)
-		var when := Lang.t("[world_given_away]") if w.get("handed", false) else ago(w.saved, Time.get_datetime_string_from_system())
+		var served := _on_server(w)
+		var when := "[on_the_server]" if served else ("[world_given_away]" if w.get("handed", false)
+			else ago(w.saved, Time.get_datetime_string_from_system()))
 		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, start_or_kind(w.settings), w.day]) if when == ""
 			else Lang.f("[seed_day_ago]", [w.seed, when, start_or_kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
@@ -291,7 +296,7 @@ func _fill() -> void:
 				del.disabled = true
 			else:
 				_bins.guard(del, _reset.bind(w.settings, int(w.seed)))
-		elif current:
+		elif current or served:
 			# The world being played stays.
 			del.tooltip_text = "[this_world_is_being_played]"
 			del.disabled = true
@@ -358,6 +363,19 @@ func _is_current(w: Dictionary) -> bool:
 	return w.seed == game.world_seed and w.settings == game.world_options and game.link.join_url == ""
 
 
+## Whether world `w` is played by the server of one's own that runs apart from the game: it is entered through the server.
+func _on_server(w: Dictionary) -> bool:
+	var node: Node = game.link.apart()
+	return node != null and node.plays(w.dir)
+
+
+## Whether somebody else on this computer plays the world of folder `dir` (SaveGame.taken), said under the list.
+func _played(dir: String) -> bool:
+	var yes: bool = game.save.taken(dir)
+	tell("[world_played_already]" if yes else "", false)
+	return yes
+
+
 ## Picks world `i` (lit; -1: none): its character and its land shown. A second tap on the
 ## world picked plays it.
 func _pick(i: int) -> void:
@@ -371,6 +389,7 @@ func _pick(i: int) -> void:
 		else:
 			UiStyle.plain(_picks[j])
 	_play.disabled = i < 0
+	_play.text = "[play_on_the_server]" if i >= 0 and _on_server(worlds[i]) else "[play]"
 	if _hand != null:
 		# The testing worlds are the game's own.
 		_hand.disabled = i < 0 or int(worlds[i].seed) < 0
@@ -412,10 +431,11 @@ func _star(dir: String, on: bool) -> void:
 	_fill()
 
 
-## Deletes the world (on the trash's second tap).
+## Deletes the world (on the trash's second tap); one played in another window of the game or by a server stays.
 func _delete(dir: String) -> void:
-	WorldStore.new(dir).erase()
-	Journal.info("save", "world deleted: %s" % dir, true)
+	if not _played(dir):
+		WorldStore.new(dir).erase()
+		Journal.info("save", "world deleted: %s" % dir, true)
 	_fill()
 	fit.call_deferred()
 
@@ -423,7 +443,7 @@ func _delete(dir: String) -> void:
 ## Forgets the test or demo world's save (Settings.reset_test_world), on the second tap.
 func _reset(options: Dictionary, seed_value: int) -> void:
 	Journal.info("save", "%s world reset" % ("demo" if seed_value == WorldStore.DEMO_SEED else "test"))
-	game.settings.reset_test_world(options, seed_value)
+	tell("" if game.settings.reset_test_world(options, seed_value) else "[world_played_already]", false)
 	_fill()
 	fit.call_deferred()
 

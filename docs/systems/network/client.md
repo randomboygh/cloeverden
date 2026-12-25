@@ -130,6 +130,11 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   its bundles (`pending_mods`), the menu opens the server's window; `stop_server` — `stop` (saves the world),
   on `stopped` the node is freed and the scene is one's own world. While the server runs, the closing of the
   socket by it is not counted as a failed login (`ServerLink.server_stopping`).
+- One's own server apart from the game, a process without a window ([apart.md](apart.md)): `ServerLink.host_apart` has
+  `LocalHost.launch` start it and joins it once it listens, `join_apart` goes into it, `join_through` when a world asked
+  for in single player turns out to be on it, `hand_over` gives it the world of the server made in the game as the game
+  closes, `renew_apart` starts it again from this version of the game. `src/client/net/apart_server.gd` is the game's view
+  of it.
 - `src/client/net/server_link.gd` (`game.link`, made with the Main node) — the way onto a server through a socket, apart from the scene `main.gd` builds; what lives over a scene restart is static in it (`join_url` from the static `ServerLink.join` — set by the «Join» screen
   (`join_server`, a scene restart) or `--join <url>` with `--name`, `--password` at the first start; a test
   sets `join_url` itself; `leave_server` clears `join`, and the next start is one's own world; on the web

@@ -96,10 +96,13 @@ func _ask() -> void:
 	_buttons.add_child(_save)
 
 
-## Packs the world and hands the file over. The world in play is written first and not again till it is packed: the file is
-## of one moment.
+## Packs the world and hands the file over, unless somebody else on this computer plays it by now (SaveGame.taken). The world in
+## play is written first and not again till it is packed: the file is of one moment.
 func save() -> void:
 	if _job != null:
+		return
+	if game.save.taken(world.dir):
+		_tell("[world_played_already]")
 		return
 	var job := WorldFile.new()
 	game.save.flush()

@@ -32,10 +32,12 @@ static func _picked(error: String, game, over, done: Callable) -> void:
 		# The world in play is told from the file's as it is now.
 		game.save.flush()
 		var file := WorldFile.new()
-		if file.open(SavesFile.COPY, game.link.own_keys()):
+		var is_one := file.open(SavesFile.COPY, game.link.own_keys())
+		if is_one and not game.save.taken(file.world.dir):
 			show_file(game, over, file, done)
 			return
-		error = file.out.error
+		file.close()
+		error = "[world_played_already]" if is_one else file.out.error
 	DirAccess.remove_absolute(SavesFile.COPY)
 	over.tell(error, false)
 

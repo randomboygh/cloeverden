@@ -796,6 +796,9 @@
 "[mod_data_reloaded_new_block]": "Mod data reloaded; new block materials only in a new world"
 "[mod_data_reloaded]": "Mod data reloaded"
 
+# src/client/net/apart_server.gd
+"[server_did_not_start]": "The server did not start"
+
 # src/client/net/mod_fetch.gd
 "[the_server_does_not_respond]": "The server does not respond"
 "[the_server_answered_in_an]": "The server answered in an unknown way"
@@ -843,6 +846,7 @@
 "[the_server_closed_the_connection]": "The server closed the connection"
 "[mod_data_s_of_s_mb]": "Mods: %s of %s MB"
 "[mod_data]": "Mod data"
+"[the_server_starts_again]": "The server is starting again…"
 
 # src/client/net/server_list.gd
 "[enter_the_server_address]": "Enter the server address"
@@ -3605,6 +3609,15 @@
 "[ban_player]": "Ban"
 "[take_off_list]": "Remove"
 "[unban]": "Unban"
+"[apart_from_the_game]": "Apart from the game"
+"[apart_from_the_game_about]": "The server runs by itself, without a window: the game can be closed while friends play on."
+"[the_server_is_starting]": "The server is starting…"
+"[server_of_another_version]": "The server runs another version of the game (%s): yours cannot join it. Start it again; the world and the settings stay."
+"[start_it_again]": "Start it again"
+"[runs_apart_for]": "runs apart from the game · %s"
+"[world_is_waiting]": " · the world waits"
+"[world_waits]": "World waits for players"
+"[world_waits_about]": "While nobody is on the server, time in the world stands still: the crops, the food, the weather and the land wait for the players."
 
 # src/client/ui/hud.gd
 "[go_to_sleep]": "Go to sleep"
@@ -3824,6 +3837,17 @@
 "[land_colour]": "Colour of all your land"
 "[your_lands_colour]": "Your land's colour"
 "[come_up_to_the_post]": "Come up to the post to take it"
+
+# src/client/ui/leave_server.gd
+"[server_still_runs]": "The server is still running"
+"[nobody_else_on_it]": "Nobody but you is on the server «%s» now. Leave it running without the game?"
+"[players_on_it_1]": "On the server «%s» there is %d player besides you. Leave it running without the game?"
+"[players_on_it_2]": "On the server «%s» there are %d players besides you. Leave it running without the game?"
+"[players_on_it_5]": "On the server «%s» there are %d players besides you. Leave it running without the game?"
+"[friends_come_back]": "They come back by themselves in a few seconds."
+"[new_link_from_the_internet]": "Those who joined from the internet will need a new link: it is in the server's window."
+"[leave_it_and_quit]": "Leave it and quit"
+"[stop_it_and_quit]": "Stop it and quit"
 
 # src/client/ui/level_up.gd
 "[level_of]": "Level %d of %d"
@@ -4109,6 +4133,11 @@
 "[the_browser_draws_without_the]": "The browser draws without the graphics card (%s), so the game runs slowly. Turn on «Use graphics acceleration» in the browser's settings (Edge: edge://settings/system, Chrome: chrome://settings/system) and restart the browser."
 "[the_browser_runs_the_code_uncompiled]": "The browser runs the game's code without compiling it (the scripts took %d s to load), so the game runs slowly. Edge does this with «Enhance your security on the web» on: turn it off in edge://settings/privacy or add this site to its exceptions, then reload the page."
 "[a_server_is_run_on]": "A server is run on a computer (%s for Windows or Linux) or in the Android app. Browsers join it."
+"[server_players]": "server · players %d"
+"[server_stays]": "the server stays"
+"[into_your_server]": "Join your own server"
+"[title_players_of]": "%s · players %d of %d"
+"[on_the_server]": "on the server"
 
 # src/client/ui/minimap.gd
 "[map_key]": "Map (%s)"
@@ -4828,6 +4857,7 @@
 "[reset_the_demo_world_tap]": "Build the demo world anew (tap twice)"
 "[take_the_star_off_to]": "A starred world: take its star off to delete it"
 "[custom_world]": "custom"
+"[play_on_the_server]": "Play on the server"
 
 # src/client/ui/world_setup.gd
 "[few]": "few"
@@ -4951,6 +4981,7 @@
 # src/server/server_main.gd
 "[the_world_could_not_be_opened]": "The world could not be opened: %s"
 "[port_is_taken]": "Port %d is taken"
+"[world_played_already]": "This world is open on this computer already: in another window of the game or on a server that runs apart from it"
 "[last_run_cut_short]": "The last run of this world (started %s) ended without a stop: a crash, or the program was closed or killed"
 "[world_as_of_save]": "The world is as it was saved at %s"
 "[the_server_moves_to_another_world]": "The server is moving to another world"

@@ -118,12 +118,16 @@ func _compare(half: VBoxContainer) -> void:
 	half.add_child(_note("[another_world_gives_place]" if file.other() else "[this_world_gives_place]"))
 
 
-## Takes the world in. The world in play is not written meanwhile, and no more where it is the one that gives its place.
+## Takes the world in, unless somebody else on this computer plays the one it takes the place of by now (SaveGame.taken). The
+## world in play is not written meanwhile, and no more where it is the one that gives its place.
 func take() -> void:
 	if _busy:
 		return
-	_busy = true
 	_asks.disarm()
+	if game.save.taken(file.world.dir):
+		_tell("[world_played_already]")
+		return
+	_busy = true
 	_take.disabled = true
 	var was: bool = game.save.active
 	game.save.active = false
@@ -137,11 +141,15 @@ func take() -> void:
 	if file.out.error != "":
 		game.save.active = was
 		_take.text = "[take_the_world]"
-		_error.text = file.out.error
-		_error.visible = true
+		_tell(file.out.error)
 		return
 	game.save.active = was and game.save.world_dir() != file.world.dir
 	taken.emit(file.world)
+
+
+func _tell(error: String) -> void:
+	_error.text = error
+	_error.visible = true
 
 
 ## The first of the mods or bundles `list` in a line: a file may say any number of them.

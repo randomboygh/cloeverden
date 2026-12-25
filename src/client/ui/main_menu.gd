@@ -65,6 +65,8 @@ func _init(g) -> void:
 
 func _ready() -> void:
 	super()
+	if game.link.apart() != null:
+		game.link.apart().changed.connect(_on_own_server_changed)
 	_backdrop = Control.new()
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backdrop.draw.connect(_draw_sky)

@@ -6,7 +6,8 @@ extends RefCounted
 ## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>] [--motd <text>]
 ## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--death nothing|bag|all]
 ## [--cheats off|host|listed|all] [--tunnel [--cloudflared <file>]]
-## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
+## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--wait-empty] [--no-console]
+## [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
 ## world is a folder of the game's own saves (WorldStore.root: a name under it, or a
 ## path), or the world of `seed_value` and `settings` (a new one when it has no save).
 
@@ -47,7 +48,7 @@ var seed_value := 20261018
 var settings: Dictionary = WorldGen.DEFAULT_SETTINGS.duplicate()
 ## The bundles of a new world; empty for every bundle there is.
 var mods: Array = []
-## The terminal is read for commands (not in tests).
+## The terminal is read for commands (not in tests, nor on a server the game starts apart from itself: LocalHost.launch).
 var console := true
 ## The address to listen on: "*" every one of this machine's.
 var bind := "*"
@@ -67,6 +68,13 @@ var day_minutes := 40.0
 ## Days a season of the world lasts (the game's own «Длина сезона» is 14 by default;
 ## Clock.season_days).
 var season_days := 14.0
+## The world stands still while nobody is in it: its time, the plants, the food, the land wait for the players.
+var wait_empty := true
+## Who the player of this computer is to a server (ServerLink.own_keys), as the game that made the server last says:
+## whose the worlds here are (OwnPlayer.settle).
+var owner: Array[String] = []
+## The game makes the server a process of its own (LocalHost.launch): what its window was set to last. Nothing to a server.
+var apart := false
 ## The weather is the real one where the server is (RealWeather).
 var real_weather := false
 ## The time of day and the season follow the server's clock and calendar (Clock.real_time,
@@ -127,7 +135,12 @@ func read(path := "") -> void:
 	real_season = bool(cfg.get_value("server", "real_season", real_season))
 	day_minutes = _day(float(cfg.get_value("server", "day_minutes", day_minutes)))
 	season_days = _season(float(cfg.get_value("server", "season_days", season_days)))
+	wait_empty = bool(cfg.get_value("server", "wait_empty", wait_empty))
+	apart = bool(cfg.get_value("server", "apart", apart))
 	cheats = str(cfg.get_value("server", "cheats", cheats))
+	var whose: Variant = cfg.get_value("server", "owner", owner)
+	if whose is Array:
+		owner.assign(whose.filter(func(k: Variant) -> bool: return k is String))
 	world = str(cfg.get_value("world", "folder", world))
 	seed_value = int(cfg.get_value("world", "seed", seed_value))
 	for k: String in settings:
@@ -162,7 +175,10 @@ func write(path := "") -> bool:
 	cfg.set_value("server", "real_season", real_season)
 	cfg.set_value("server", "day_minutes", day_minutes)
 	cfg.set_value("server", "season_days", season_days)
+	cfg.set_value("server", "wait_empty", wait_empty)
+	cfg.set_value("server", "apart", apart)
 	cfg.set_value("server", "cheats", cheats)
+	cfg.set_value("server", "owner", owner)
 	cfg.set_value("world", "folder", world)
 	cfg.set_value("world", "seed", seed_value)
 	for k: String in settings:
@@ -177,12 +193,22 @@ func write(path := "") -> bool:
 ## of it left as it stands: what a command changed while the server runs (Server.keep_setting),
 ## without the arguments it was started with.
 func keep(key: String) -> bool:
-	var path := _read_from if _read_from != "" else file
+	return keep_all([key])
+
+
+## As `keep`, every one of `keys` (ServerMain.apply_settings).
+func keep_all(keys: Array) -> bool:
+	var path := read_from()
 	var cfg := ConfigFile.new()
 	# A file that cannot be read is left as it is.
 	if FileAccess.file_exists(path) and cfg.load(path) != OK:
 		return false
-	cfg.set_value("server", key, get(key))
+	for key: String in keys:
+		if key == "rules":
+			for k: String in rules:
+				cfg.set_value("rules", k, rules[k])
+		else:
+			cfg.set_value("server", "players" if key == "max_players" else key, get(key))
 	return cfg.save(path) == OK
 
 
@@ -260,6 +286,12 @@ func take_args(args: PackedStringArray) -> void:
 			"--season-days":
 				season_days = _season(float(next))
 				j += 1
+			"--wait-empty":
+				wait_empty = true
+			"--no-wait-empty":
+				wait_empty = false
+			"--no-console":
+				console = false
 			"--playtest":
 				playtest = true
 				if not args.has("--cheats"):
@@ -278,6 +310,29 @@ func take_args(args: PackedStringArray) -> void:
 				tunnel = true
 				j += 1
 		j += 1
+
+
+## The settings file read last (FILE when none was).
+func read_from() -> String:
+	return _read_from if _read_from != "" else file
+
+
+## The settings the window «Создать сервер» shows and changes (LocalHost.server_settings), `rules` with every rule
+## (Rules.to_dict), the file's over their defaults.
+func shown() -> Dictionary:
+	return {"title": title, "motd": motd, "port": port, "max_players": max_players, "password": password,
+		"autosave": autosave, "tunnel": tunnel, "cheats": cheats, "real_weather": real_weather,
+		"real_time": real_time, "real_season": real_season, "wait_empty": wait_empty, "apart": apart,
+		"day_minutes": day_minutes, "season_days": season_days, "rules": Rules.of(rules).to_dict()}
+
+
+## Puts `values` in place of the settings they name (LocalHost.host); its rules over those there are, the others stay.
+func take(values: Dictionary) -> void:
+	for k: String in values:
+		if k == "rules":
+			rules.merge(values.rules, true)
+		else:
+			set(k, values[k])
 
 
 ## The path of the world's save folder: `world` as given when it is a path, else under
