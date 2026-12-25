@@ -60,7 +60,7 @@ static var SHOTS := {
 	# three quarters and mirrors it, so the two face each other; then the copy is built.
 	"building-copy": {"time": 0.62, "at": [745, -470], "beasts": [],
 		"looks": {"build": "normal", "figure": "straight", "skin": 6, "hair": "curls", "hair_colour": 0, "eyes": 1, "face": "beard"},
-		"wear": [["tools:linen_shirt", "plants:dye_yellow"], "tools:apron", ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
+		"wear": [["tools:linen_shirt", "plants:dye_yellow"], ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
 		"cam_hold": [-4.2, -4.8],
 		"flights": walls(-9, -2, 6, 5, "materials:brick")
 			+ [[2, "roof", Vector3i(-9, 3, -2), Vector3i(-4, 3, 2), 1, "materials:roof_slate"]],
@@ -89,8 +89,11 @@ static var SHOTS := {
 			[105, 108, "face", [[105, "ne"], [106, "e"], [107, "se"], [108, "s"]]], [112, 112, "gesture", "bow"]],
 		"frames_every": 160}.merged(CLIP),
 	# A bridge of the ready blueprints stretched across a river (#1623): held over the water its two ends do not reach
-	# the banks, its middle repeated they do; then it is built ahead of the player who walks over it.
-	"building-bridge": {"time": 0.40, "at": [-53, 6], "turn": 0,
+	# the banks, its middle repeated they do; then it is built ahead of the player who walks over it, and the ducks by it
+	# swim off.
+	"building-bridge": {"time": 0.40, "at": [-53, 6], "turn": 0, "beasts_keep": true, "beasts_hold": true,
+		"beasts": [["animals:duck", -6.8, 7.4, "wander", "free"], ["animals:duck", -8.2, 9.0, "wander", "free"],
+			["animals:duck", -7.2, 11.6, "wander", "free"]],
 		"looks": {"build": "normal", "figure": "straight", "skin": 3, "hair": "long", "hair_colour": 8, "eyes": 4, "face": "long_beard"},
 		"wear": [["tools:hood", "plants:dye_red"], ["tools:linen_shirt", "plants:dye_white"], "tools:leather_trousers", "tools:high_boots",
 			"tools:canvas_backpack"],
