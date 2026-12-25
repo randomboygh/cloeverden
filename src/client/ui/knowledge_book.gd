@@ -61,6 +61,9 @@ const FirstDayRows := preload("res://src/client/ui/first_day_rows.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const AlbumGrid := preload("res://src/client/ui/album_grid.gd")
 const AlbumCard := preload("res://src/client/ui/album_card.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
+const MessageList := preload("res://src/client/ui/message_list.gd")
+const MessageLog := preload("res://src/client/game/message_log.gd")
 const Album := preload("res://src/shared/game/album.gd")
 const WayWords := preload("res://src/client/ui/way_words.gd")
 
@@ -70,12 +73,14 @@ signal closed
 const HEAD_H := 30
 
 ## The tabs, in order, and their names.
-const TABS := ["items", "stations", "creatures", "plants", "world", "tips", "album"]
+const TABS := ["items", "stations", "creatures", "plants", "world", "tips", "album", "messages"]
 const TAB_NAMES := {"items": "[things]", "stations": "[stations]",
 	"creatures": "[book_animals]", "plants": "[book_plants]", "world": "[book_world]", "tips": "[book_tips]",
-	"album": "[cards]"}
+	"album": "[cards]", "messages": "[notices]"}
 const TAB_ICONS := {"items": "backpack", "stations": "hammer", "creatures": "paw", "plants": "act_plant",
-	"world": "sun", "tips": "tip", "album": "cards"}
+	"world": "sun", "tips": "tip", "album": "cards", "messages": "bell"}
+## The tabs with a page of their own in the list's place (AlbumGrid, MessageList).
+const PAGES := ["album", "messages"]
 ## The card a row of each tab opens.
 const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", "plants": "plant",
 	"world": "guide", "tips": "guide", "album": "card"}
@@ -176,6 +181,8 @@ var _list_side: VBoxContainer
 var _list_row: HBoxContainer
 var _album: AlbumGrid
 var card_page: AlbumCard
+## What was told on the screen, in the list's place on its tab (null until first shown).
+var _messages: MessageList
 var _search: PullSearch
 var rows_box: Control
 var _list: ScrollContainer
@@ -231,6 +238,8 @@ var _row_tall := 0.0
 var _shown_recipes: Array = []
 var _by_thing := {}
 var _ids_cache := {}
+## The pages by their titles (pages), gathered once.
+var _pages := {}
 ## The marks of each row (keys_of), by tab and row.
 var _keys_cache := {}
 ## What the character knows (Knowledge, the copy of the server's).
@@ -359,6 +368,8 @@ static func tab_of(what: String, id: String) -> String:
 			return "tips" if Content.find("guide", id).get("section", "") == "tips" else "world"
 		"card":
 			return "album"
+		"message":
+			return "messages"
 	return "stations" if Items.is_station(id) else "items"
 
 
@@ -406,6 +417,8 @@ func layout(screen: Vector2) -> void:
 	if _album != null:
 		_album.fit_height(_tall)
 		card_page.layout(_side, _tall)
+	if _messages != null:
+		_messages.fit_height(_tall)
 	_light_tabs()
 	if not _portrait and card.is_empty():
 		_show_first()
@@ -415,11 +428,13 @@ func layout(screen: Vector2) -> void:
 func _show_sides() -> void:
 	_list_side.visible = not _portrait or card.is_empty()
 	_card_side.visible = not card.is_empty() or not _portrait
-	_list_row.visible = tab != "album"
+	_list_row.visible = not tab in PAGES
 	_card_scroll.visible = tab != "album"
 	if _album != null:
 		_album.visible = tab == "album"
 		card_page.visible = tab == "album"
+	if _messages != null:
+		_messages.visible = tab == "messages"
 
 
 ## Back to the screen before (the tab, the card, where each was scrolled); from the first, closes.
@@ -580,6 +595,12 @@ func _show_first() -> void:
 	if tab == "album":
 		open_card("card", _album.first())
 		return
+	if tab == "messages":
+		_fill_card()
+		var to := _messages.first()
+		if not to.is_empty():
+			open_card(to[0], to[1])
+		return
 	var laid: Array = _laid_of.get(tab, [])
 	_fill_card()
 	if _steps_shown():
@@ -677,6 +698,9 @@ func ids_of(k: String) -> Array:
 
 
 func _gather_ids(k: String) -> Array:
+	if k == "messages":
+		# Told, they are not new.
+		return []
 	if k == "album":
 		return Cards.ALL.map(func(r: Dictionary) -> String: return r.id)
 	if k == "world":
@@ -815,6 +839,8 @@ func keys_of(k: String, id: String) -> PackedStringArray:
 
 ## A recipe known and one short are new apart, an animal or a plant with each fact known of it.
 func _gather_keys(k: String, id: String) -> PackedStringArray:
+	if k == "messages":
+		return []
 	if k == "creatures":
 		return facts_keys("c:", id, _knows.creature_facts(id))
 	if k == "plants":
@@ -890,6 +916,9 @@ func _fill_list() -> void:
 	if tab == "album":
 		_show_album()
 		return
+	if tab == "messages":
+		_show_messages()
+		return
 	if not _columns.has(tab):
 		_build_list(tab)
 	for k: String in _columns:
@@ -923,6 +952,57 @@ func _show_album() -> void:
 		_card_side.add_child(card_page)
 	_laid_of["album"] = []
 	_album.dots(_fresh.album)
+
+
+## What was told on the screen, made the first time its tab is shown.
+func _show_messages() -> void:
+	if _messages == null:
+		_messages = MessageList.new(game.hud.messages, self)
+		_messages.picked.connect(go_card)
+		_list_side.add_child(_messages)
+		_messages.fit_height(_tall)
+
+
+## The pages the book holds by their titles, which is how a message names a thing: title -> [what, id].
+func pages() -> Dictionary:
+	if _pages.is_empty():
+		for k: String in ["world", "plants", "creatures", "stations", "items"]:
+			for id: String in ids_of(k):
+				_pages[_title_of(k, id)] = [CARD_OF[k], id]
+		for rid: String in _recipe_ids():
+			var r := Crafting.get_recipe(rid)
+			if not _pages.has(r.title):
+				_pages[r.title] = ["item", r.makes]
+	return _pages
+
+
+## Whether the book holds the page of `what` `id` (a recipe's is its thing's).
+func holds(what: String, id: String) -> bool:
+	match what:
+		"recipe":
+			return Crafting.BY_ID.has(id) and _known.has(id)
+		"guide":
+			return id in ids_of(tab_of(what, id))
+		"card":
+			return Cards.has(id)
+	return false
+
+
+## The picture of the page of `what` `id`, as large as a row's.
+func page_picture(what: String, id: String) -> Texture2D:
+	match what:
+		"creature":
+			return creature_picture(id, ICON)
+		"plant":
+			return plant_picture(id)
+		"guide":
+			return article_picture(id)
+		"card":
+			# As much of it as is there now, in its best grade.
+			var best := _cards().best(id)
+			var parts := Cards.PARTS if best >= 0 else clampi(_cards().parts(id), 1, Cards.PARTS)
+			return UiAtlas.add(CardMini.front(id, maxi(best, 0), parts), "book_card:%s:%d:%d" % [id, best, parts])
+	return big_icon(card_of(what, id)[1])
 
 
 ## The card of the page on the whole screen (Hud.show_card), the page's own put away meanwhile: one card alive costs a
@@ -1538,8 +1618,25 @@ func _fill_card() -> void:
 			_plant_card(card[1])
 		"guide":
 			_article_card(card[1])
+		"message":
+			_message_card(card[1])
 		_:
 			_item_card(card[1])
+
+
+## The card of message `no` (MessageLog) that names several pages: when it was told and a row for each.
+func _message_card(no: String) -> void:
+	var e := _messages.entry(int(no))
+	if e.is_empty():
+		return
+	var got: bool = e.kind == MessageLog.GOT
+	_head_pic(ui_picture("take" if got else "hammer"), "[notices_got]" if got else "[notices_recipes]")
+	_note(Lang.capital(Lang.f("[day_n4]", [floori(e.at)])) + ", " + MessageList.time_of(e))
+	var pages := _messages.pages_of(e)
+	for p: Array in pages:
+		var id: String = card_of(p[0], p[1])[1]
+		var title := Items.title(id) if p[0] != "recipe" else str(Crafting.get_recipe(p[1]).title)
+		card_box.add_child(_row(id, Lang.t(title) + (" ×%d" % e.got[title] if got else ""), go_card.bind("item", id)))
 
 
 ## The head of a card: the picture (dark: `dim`) and the name.

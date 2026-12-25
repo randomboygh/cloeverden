@@ -2520,6 +2520,19 @@ const ICONS := {
 		"....www....",
 	],
 	# Two cards one over the other: the album of collectible cards.
+	"bell": [
+		".....w.....",
+		"...aaaaa...",
+		"..ayyaaaa..",
+		"..ayaaaaa..",
+		"..ayaaaaa..",
+		"..aaaaaaa..",
+		".ayaaaaaaa.",
+		".aaaaaaaaa.",
+		"wwwwwwwwwww",
+		"...........",
+		"....www....",
+	],
 	"cards": [
 		"wwwwww...",
 		"w....w...",
