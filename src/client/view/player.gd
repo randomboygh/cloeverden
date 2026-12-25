@@ -988,15 +988,15 @@ func _show_away(at: Vector3) -> void:
 	gesture_icon.visible = false
 	var t := Time.get_ticks_msec() / 1000.0
 	var px := 1.0 / PixelView.PIXELS_PER_UNIT
-	var over := at + Vector3(0.0, HEIGHT * CELL + gesture_icon_high, 0.0)
+	var over := at + PixelView.up_drawn(HEIGHT * CELL + gesture_icon_high)
 	match away:
 		"typing":
 			for i in 3:
 				var hop := 1.0 if fposmod(t / DOTS_WAVE - i / 6.0, 1.0) < 1.0 / 6.0 else 0.0
-				_away_parts[i].position = PixelView.shear(over + Vector3(0.0, hop * px, 0.0)
+				_away_parts[i].position = PixelView.shear(over + PixelView.up_drawn(hop * px)
 					+ Vector3(PixelView.right.x, 0.0, PixelView.right.y) * (i - 1) * 5.0 * px)
 		"menu":
-			var head := at + Vector3(0.0, HEIGHT * CELL - HEAD_DOWN * px, 0.0)
+			var head := at + PixelView.up_drawn(HEIGHT * CELL - HEAD_DOWN * px)
 			var right := Vector3(PixelView.right.x, 0.0, PixelView.right.y)
 			var back := Vector3(PixelView.up.x, 0.0, PixelView.up.y)
 			for i in 3:
@@ -1006,9 +1006,9 @@ func _show_away(at: Vector3) -> void:
 				var behind := sin(a) < 0.0
 				z.no_depth_test = not behind
 				# Set back from the camera and as much down, it stays where it is drawn.
-				var set_back := (back + Vector3.DOWN) * CLOUD_BEHIND if behind else Vector3.ZERO
+				var set_back := back * CLOUD_BEHIND - PixelView.up_drawn(CLOUD_BEHIND) if behind else Vector3.ZERO
 				z.position = PixelView.shear(head + right * cos(a) * CLOUDS_WIDE * px
-					+ Vector3(0.0, -sin(a) * CLOUDS_HIGH * px, 0.0) + set_back)
+					- PixelView.up_drawn(sin(a) * CLOUDS_HIGH * px) + set_back)
 
 
 ## How much of the figure is left out, 0..1: none while the player looks, in a window or
@@ -1092,7 +1092,7 @@ func _show_gesture(at: Vector3) -> void:
 		return
 	gesture_icon.texture = UiStyle.icon_alone("g_" + gesture)
 	gesture_icon.modulate.a = clampf((Gestures.ICON_TIME - t) / 0.4, 0.0, 1.0)
-	gesture_icon.position = PixelView.shear(at + Vector3(0.0, HEIGHT * CELL + gesture_icon_high, 0.0))
+	gesture_icon.position = PixelView.shear(at + PixelView.up_drawn(HEIGHT * CELL + gesture_icon_high))
 
 
 ## The figure thinks something over at this moment (`thought`), the day as light as `day` (Clock.daylight): asked again each
@@ -1321,7 +1321,7 @@ func _snore(at: Vector3) -> void:
 		t = fposmod(t, 1.0)
 		z.texture = shapes[mini(int(t * shapes.size()), shapes.size() - 1)]
 		var aside := 0.4 + 2.0 * t + 0.2 * sin(t * TAU * 1.5)
-		z.position = PixelView.shear(at + side * aside * CELL + Vector3(0.0, (1.2 + 3.2 * t) * CELL, 0.0))
+		z.position = PixelView.shear(at + side * aside * CELL + PixelView.up_drawn((1.2 + 3.2 * t) * CELL))
 		z.modulate.a = clampf(t / 0.15, 0.0, 1.0) * clampf((1.0 - t) / 0.3, 0.0, 1.0)
 
 
@@ -1379,7 +1379,7 @@ func _show_tunes(at: Vector3) -> void:
 		if not n.visible:
 			continue
 		var aside := _tune_side[i] * (0.5 + 1.2 * t) + 0.3 * sin(t * TAU * 1.3)
-		n.position = PixelView.shear(at + side * aside * CELL + Vector3(0.0, HEIGHT * CELL + tune_high + (0.2 + 2.6 * t) * CELL, 0.0))
+		n.position = PixelView.shear(at + side * aside * CELL + PixelView.up_drawn(HEIGHT * CELL + tune_high + (0.2 + 2.6 * t) * CELL))
 		n.modulate.a = clampf(t / 0.12, 0.0, 1.0) * clampf((1.0 - t) / 0.35, 0.0, 1.0)
 
 

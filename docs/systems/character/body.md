@@ -17,7 +17,14 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   `_off_feet`, so it walks onto a ridge or a hill's flat top smoothly; 2026-11-30, it hung over a roof; three times as fast
   on a shore's slope going on down a level under the water, `_steep`, `STEEP_EASE`, where it stuck walking out of the water
   or along its edge, 2026-12-15) and steps, water and
-  swimming, the bark of a trunk thicker than its cell in the cells beside and across its corners
+  swimming (`_water_cell`, `_water_surface`: the water of the feet's cell; on a slope the feet are in the ground's own cell,
+  and `WorldData.water_over` tells what water stands over it: that of its own column or, over a shore's slope, the water
+  beside, as `WaterMesher.shore` and `deep_shore` draw it on; `_test_water_over_feet` holds the two together. Down a
+  sloping bed the body wades till the water is `STAND_DEPTH` deep, at its chin, and swims from there with the feet
+  `SWIM_DEPTH` under the surface; in water it walks up ground no higher than `STEP_UP` as on land, without the hop it
+  climbs out with, `_pull_up`; with only its `ANKLES` in it, it goes as on dry land: no climbing out, no current. Taken for
+  dry on a slope, the body walked on along the bottom with the water over its head, 2026-12-25, `_test_sloping_bed`),
+  the bark of a trunk thicker than its cell in the cells beside and across its corners
   (`WorldData._bark_touched`, an octagon as drawn), the wood of the trees drawn in 3D (its cells stop nothing and are
   not stood on, `WorldData.drawn_wood`): the trunk of a standing tree of a species with looks, the stump it leaves and
   a broken trunk standing in the woods hold the middle of the feet `TreeLooks.FEET` pixels off their bark as it is
