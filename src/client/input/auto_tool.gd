@@ -36,22 +36,31 @@ func on() -> bool:
 
 
 ## A tap on `cell` (on its face `normal`): the best tool of the bag that works it goes into
-## the hand when the hand's tool does not (or digs it slowly by hand). True when the hands changed.
+## the hand when the hand's tool does not (finds). True when the hands changed.
 func for_cell(cell: Vector3i, normal := Vector3i.UP) -> bool:
+	var found := finds(cell, normal)
+	return not found.is_empty() and _take(found[0], found[1])
+
+
+## The tool of the bag a tap on `cell` (on its face `normal`) takes: [the hand it goes into, its id], [] for none, as when
+## the hand's tool works the cell (but for bare hands, which dig slowly). With `anywhere` the cell may be out of reach:
+## the body walks up to it first (FarTap).
+func finds(cell: Vector3i, normal := Vector3i.UP, anywhere := false) -> Array:
 	var c = game.controls
 	if not on() or game.world == null or not swappable(c.held()):
-		return false
-	var now: Array = c.words.cell_word(c.active, cell, normal)
+		return []
+	var asked: Callable = c.words.cell_word_anywhere if anywhere else c.words.cell_word
+	var now: Array = asked.call(c.active, cell, normal)
 	if now[1] and now[0] != PointerWords.slow_dig_word():
-		return false
+		return []
 	var kinds: Array = ["axe"] if game.actions.tree_of(cell) != null \
 		else FOR_DIG.get(game.actions.dug_record(cell).dig, [])
 	var h := _hand()
 	for kind in kinds:
 		var id := Tools.best_of(game.character.inventory, kind, c.hands[1 - h])
-		if id != "" and id != c.held(h) and _try(h, id, func() -> bool: return c.words.cell_word(h, cell, normal)[1]):
-			return _take(h, id)
-	return false
+		if id != "" and id != c.held(h) and with_tool(h, id, asked.bind(h, cell, normal))[1]:
+			return [h, id]
+	return []
 
 
 ## The action button: a cell faced before the body (at the feet, then the head) the tool
@@ -76,7 +85,7 @@ func for_front() -> bool:
 	var h := _hand()
 	for kind in FOR_FRONT:
 		var id := Tools.best_of(who.inventory, kind, c.hands[1 - h])
-		if id != "" and id != c.held(h) and _try(h, id, func() -> bool: return game.actions.front_kind(who) != ""):
+		if id != "" and id != c.held(h) and with_tool(h, id, game.actions.front_kind.bind(who)) != "":
 			return _take(h, id)
 	return false
 
@@ -122,17 +131,17 @@ static func _lit(id: String) -> bool:
 	return id != "" and Items.get_item(id).get("light", 0.0) > 0.0
 
 
-## What `test` says with item `id` in hand `h` as the hand in use, the hands put back after.
-func _try(h: int, id: String, test: Callable) -> bool:
+## What `asked` answers with item `id` in hand `h` as the hand in use, the hands put back after.
+func with_tool(h: int, id: String, asked: Callable) -> Variant:
 	var c = game.controls
 	var was_id: String = c.hands[h]
 	var was_active: int = c.active
 	c.hands[h] = id
 	c.active = h
-	var ok: bool = test.call()
+	var out: Variant = asked.call()
 	c.hands[h] = was_id
 	c.active = was_active
-	return ok
+	return out
 
 
 ## Puts tool `id` into hand `h` and tells the server the hands at once (before the request).

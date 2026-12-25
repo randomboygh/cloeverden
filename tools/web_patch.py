@@ -95,6 +95,18 @@ instead of working beside it (2026-12-23: 1.3 ms of a 9.8 ms frame in headless C
 of waiting there). The patch leaves the picture out: the engine draws to the canvas itself, which it covers whole with the
 last thing it draws in a frame, so the canvas has nothing to keep and needs no depth.
 
+The things each canvas of a frame draws (a layer, a viewport) go to the graphics card by buffers with room for 2048 of
+them here (`rendering/gl_compatibility/item_buffer_size.web`, docs/CONTRIBUTOR_RULES.md). Godot 4.5.1 loses a canvas whose
+last thing takes the last place of a buffer (2048 things exactly, 4096, 6144): `RasterizerCanvasGLES3::_render_items`
+returns at `if (index == 0)`, with nothing in the buffer begun last, and what filled those before it is neither drawn nor
+forgotten. The main menu was an empty grey screen half of the time (2026-12-25: in Italian, at night, in a window 1464 px
+wide), and a canvas that draws something after it takes up what was left with buffers of its own, where the engine can
+stop: «FATAL: Index p_index = 4 is out of bounds (size() = 4)». The patch lays three bytes over that return in
+index.wasm: the function goes on, sends nothing more and draws what it has. To find the place in another engine: a layer
+of 2048 rectangles with another layer over it stops it every time, the page's console names the function
+(`wasm-function[14865]` in 4.5.1), and in `wasm-objdump -d` (wabt) it is the jump out of the function before the
+buffer's number is compared with how many there are, ahead of `glBufferSubData`.
+
 The engine keeps a phone's screen on in the Android app and a computer's on Windows and Linux (the project setting
 `display/window/energy_saving/keep_screen_on`, on by default), but in a browser that call of its does nothing: left alone
 for a minute, the phone went dark and locked in the middle of the game (the user, 2026-12-22). So the page asks the
@@ -320,6 +332,15 @@ OWN_PICTURE = ("if(contextAttributes.explicitSwapControl&&!contextAttributes.ren
 NO_PICTURE = "contextAttributes.depth=false;"
 
 
+# `if (index == 0) return;` of RasterizerCanvasGLES3::_render_items in index.wasm (WebAssembly's instructions as bytes),
+# with what stands round it, found once in the whole file. The number asked about is dropped instead, and nothing done.
+NOTHING_LEFT = bytes.fromhex(
+    "2802082203"  # i32.load 8 (index), local.tee 3
+    "450d04"  # i32.eqz, br_if 4: return
+    "200028 02b0032202 200028 0298032204 49")  # the buffer's number and how many there are, compared
+NOTHING_LEFT_DRAWN = NOTHING_LEFT.replace(bytes.fromhex("450d04"), bytes.fromhex("1a0101"))  # drop, nop, nop
+
+
 # The engine's pass that writes its files to the browser's store: it waits SYNC_WAIT ms
 # first (and for a sync of the page's own under way), so the files written meanwhile go too.
 SYNC_WAIT = 2000
@@ -449,14 +470,16 @@ if(by()!=='lock'&&Date.now()-touched>5000){touched=Date.now();ask();}},{capture:
 })();</script>
 """
 
-def patch(path: Path, old: str, new: str, what: str, count: int = 1) -> None:
-    text = path.read_text()
+def patch(path: Path, old: str | bytes, new: str | bytes, what: str, count: int = 1) -> None:
+    code = isinstance(old, bytes)
+    text = path.read_bytes() if code else path.read_text()
     if new in text:
         print("%s: patched already" % path)
         return
     if text.count(old) != count:
         sys.exit("%s: not the file tools/web_patch.py knows; look at it again" % path)
-    path.write_text(text.replace(old, new))
+    text = text.replace(old, new)
+    path.write_bytes(text) if code else path.write_text(text)
     print("%s: %s" % (path, what))
 
 
@@ -489,6 +512,7 @@ def main() -> None:
     patch(out / "index.js", FENCE, FENCE_REUSED, "a GL fence takes the number of one gone")
     patch(out / "index.js", FENCE_GONE, FENCE_KEPT, "a GL fence gone leaves its number")
     patch(out / "index.js", OWN_PICTURE, NO_PICTURE, "a frame drawn to the canvas itself, without a copy or a wait")
+    patch(out / "index.wasm", NOTHING_LEFT, NOTHING_LEFT_DRAWN, "a canvas that fills its buffer to the last place is drawn")
     patch(out / "index.js", SYNC, SYNC_LATER, "the files go to the browser's store %d ms after the first written" % SYNC_WAIT)
 
 

@@ -428,6 +428,34 @@ static func _crowned(w, col: Vector2i, low: int, k: int) -> bool:
 	return false
 
 
+## The points of the crown of the tree grown (grow) in column x, z from level `y` that reach the columns `into`, whose
+## chunk was made after it; none when its trunk does not stand whole any more (the player cut it).
+static func crown_into(w, x: int, y: int, z: int, species: int, scale: float, into: Rect2i) -> Array[Vector3i]:
+	var points: Array[Vector3i] = []
+	var s: Dictionary = Trees.SPECIES[species]
+	if s.pictures.is_empty():
+		return points
+	var col := Vector2i(x, z)
+	var look: Dictionary = s.pictures.looks[look_index(s, col, scale)]
+	# The points' lattice may begin a column farther, and a point fills the columns beside its own too (fill).
+	var far := _reach_of(look, own_scale(col)) + 2
+	if not Rect2i(x - far, z - far, 2 * far + 1, 2 * far + 1).intersects(into):
+		return points
+	for i in mini(look.trunk, w.size_y - y):
+		if w.get_cell(x, y + i, z) != Mat.LOG:
+			return points
+	var near := into.grow(1)
+	for p in _offsets(look, turn_of(col), y & 1, own_step(col)):
+		if near.has_point(Vector2i(x + p.x, z + p.z)):
+			points.append(Vector3i(x + p.x, y + p.y, z + p.z))
+	return points
+
+
+## How far from its trunk _offsets looks for the crown of `look`, grown `grown` times.
+static func _reach_of(look: Dictionary, grown: float) -> int:
+	return mini(ceili(float(look.wide) * grown) + 1, TREE_REACH)
+
+
 ## A tree drawn as pictures: the trunk of its look's cells of logs, and the points of its
 ## crown (filled 3x3x3 as any crown's) on the crowns' lattice where its look has crown,
 ## its own frame turned as the tree stands (turn_of), grown its own height (own_step).
@@ -460,7 +488,7 @@ static func _offsets(look: Dictionary, turn: int, odd: int, step: int) -> Array[
 		var a := -TreeLooks.turn_angle(turn)
 		var ca := cos(a)
 		var sa := sin(a)
-		var reach := mini(ceili(float(look.wide) * grown) + 1, TREE_REACH)
+		var reach := _reach_of(look, grown)
 		for dz in range(-reach - (reach & 1), reach + 1, 2):
 			for dx in range(-reach - (reach & 1), reach + 1, 2):
 				if dx * dx + dz * dz > TREE_REACH * TREE_REACH:
@@ -534,16 +562,23 @@ static func hidden_trunk(front: int) -> int:
 
 
 ## Each crown point fills the air cells of the 3x3x3 block around it with leaves: the
-## `count` points from `from` on. Gives the index of the next point.
+## `count` points from `from` on. Gives the index of the next point. The points of a column
+## stand one after another (_offsets): their levels are filled at once, a mask for each of the
+## nine columns round them (27 cells looked at one by one for each point were a third of a
+## wood's generation, 2026-12-25).
 static func fill(w, points: Array[Vector3i], from: int, count: int) -> int:
 	var to := mini(from + count, points.size())
-	for i in range(from, to):
+	var i := from
+	while i < to:
 		var p := points[i]
-		for oy in range(-1, 2):
-			for oz in range(-1, 2):
-				for ox in range(-1, 2):
-					if w.get_cell(p.x + ox, p.y + oy, p.z + oz) == Mat.AIR:
-						w.set_cell(p.x + ox, p.y + oy, p.z + oz, Mat.LEAVES)
+		var levels := 0
+		while i < to and points[i].x == p.x and points[i].z == p.z:
+			var y := points[i].y
+			levels |= 7 << (y - 1) if y > 0 else 7 >> mini(1 - y, 3)
+			i += 1
+		for oz in range(-1, 2):
+			for ox in range(-1, 2):
+				w.fill_leaves(p.x + ox, p.z + oz, levels)
 	return to
 
 
