@@ -31,7 +31,6 @@ const KINDS := Dot.KINDS
 const WORLD := "world"
 ## The marked parts: id → [kind, date], and WORLD.
 const MARKS := {
-	"settings/interface/interface_style": ["new", "2026-12-21"],
 	"settings/interface/news_marks": ["new", "2026-12-21"],
 	"settings/interface/fade_when_idle": ["new", "2026-12-21"],
 	"settings/game/walk_to_a_tap": ["new", "2026-12-21"],

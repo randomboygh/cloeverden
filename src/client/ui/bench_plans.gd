@@ -118,8 +118,6 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: photo mode's noir filter", {"photo_filter": "[photo_filter_noir]"}],
 	["novelties, day: hoarfrost held", {"hoar": 1.0}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
-	# The HUD's «Стекло» style (HudGlass): its frames read the world's picture through a lens every frame.
-	["novelties, day: glass HUD", {"values": {"glass_hud": true}}],
 	# The border of the peaceful circle round a server's start (PeaceView) on the ground by the player and on the maps.
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
@@ -297,8 +295,6 @@ func _all() -> Array:
 	# built whole each time, as before optimization row 18 (UIAUDIO-3A, 4A, 5A).
 	out.append(_case("world", "windows", "windows opened", here, {"windows": true}))
 	out.append(_case("world", "windows", "windows opened, built whole as before", here, {"windows": true, "whole": true}))
-	# The same windows in the «Стекло» style: each a sheet of glass over the world, read every frame (HudGlass).
-	out.append(_case("world", "windows", "windows opened, glass", here, {"windows": true, "values": {"glass_hud": true}}))
 	# The world turned by the turn buttons and the camera put back, as tapped (a phone's browser stood 50-90 ms after
 	# each turn button let go, 2026-12-15).
 	out.append(_case("world", "camera", "world turned and the camera put back", here, {"turning": true}))

@@ -9,7 +9,6 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const Pictures := preload("res://src/shared/content/pictures.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const PatchBox := preload("res://src/client/common/patch_box.gd")
-const GlassBox := preload("res://src/client/common/glass_box.gd")
 
 ## The icons but those the menu's own scene draws, read when one is first asked for.
 const LATER := "res://src/client/common/ui_icons_later.gd"
@@ -301,7 +300,10 @@ static func theme() -> Theme:
 	t.default_font_size = FONT_SIZE
 	t.set_color("font_color", "Label", INK)
 	t.set_constant("line_spacing", "Label", 4)
-	_fill_frames(t)
+	t.set_stylebox("panel", "PanelContainer", panel())
+	t.set_stylebox("panel", "Panel", panel())
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		t.set_stylebox(state, "Button", button(state))
 	for c in ["font_color", "font_hover_color", "font_focus_color"]:
 		t.set_color(c, "Button", INK)
 	t.set_color("font_pressed_color", "Button", MUTED)
@@ -310,12 +312,14 @@ static func theme() -> Theme:
 	t.set_constant("h_separation", "Button", 6)
 	# The pixel font has no room of its own between lines: a button of two (a world, a server) as a label.
 	t.set_constant("line_spacing", "Button", 4)
+	for state in ["normal", "focus", "read_only"]:
+		t.set_stylebox(state, "LineEdit", field(state == "focus"))
 	t.set_color("font_color", "LineEdit", INK)
 	t.set_color("caret_color", "LineEdit", ACCENT)
 	t.set_color("selection_color", "LineEdit", HIGHLIGHT)
 	# A thin bar in a sunken groove for the lists that scroll.
 	var groove := StyleBoxFlat.new()
-	groove.bg_color = well_ink()
+	groove.bg_color = WELL
 	groove.content_margin_left = floorf(SCROLL_BAR / 2.0)
 	groove.content_margin_right = SCROLL_BAR - floorf(SCROLL_BAR / 2.0)
 	t.set_stylebox("scroll", "VScrollBar", groove)
@@ -327,54 +331,10 @@ static func theme() -> Theme:
 	return t
 
 
-## The theme `t`'s frames: wooden, or glass while the «Стекло» style is on (set_glass).
-static func _fill_frames(t: Theme) -> void:
-	t.set_stylebox("panel", "PanelContainer", panel())
-	t.set_stylebox("panel", "Panel", panel())
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		t.set_stylebox(state, "Button", button(state))
-	for state in ["normal", "focus", "read_only"]:
-		t.set_stylebox(state, "LineEdit", field(state == "focus"))
-	# The scroll bars' groove and grip, once the theme has them: on glass the grip a pale pane.
-	if t.has_stylebox("scroll", "VScrollBar"):
-		(t.get_stylebox("scroll", "VScrollBar") as StyleBoxFlat).bg_color = well_ink()
-		(t.get_stylebox("grabber", "VScrollBar") as StyleBoxFlat).bg_color = Color(1, 1, 1, 0.5) if glass else MUTED
-	# A progress bar (the craft's job) on glass: a see-through groove, the fill amber with a lit top
-	# edge; wooden, the engine's own as before.
-	if glass:
-		var groove := StyleBoxFlat.new()
-		groove.bg_color = well_ink()
-		t.set_stylebox("background", "ProgressBar", groove)
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = ACCENT
-		fill.border_width_top = 1
-		fill.border_color = ACCENT.lightened(0.45)
-		t.set_stylebox("fill", "ProgressBar", fill)
-	else:
-		for box in ["background", "fill"]:
-			if t.has_stylebox(box, "ProgressBar"):  # clearing one the theme hasn't got is an error in the log
-				t.clear_stylebox(box, "ProgressBar")
-
-
-## The glass of a strip as tall as a button (the loading's): a sunken capsule, or `lit` an amber one.
-static func glass_strip(lit: bool) -> GlassBox:
-	var key := "strip:%s" % lit
-	if not _tinted.has(key):
-		var g := GlassBox.new()
-		g.kind = GlassBox.AMBER if lit else GlassBox.SUNK
-		g.tint = ACCENT
-		g.radius = 99.0
-		g.inside = true
-		_tinted[key] = g
-	return _tinted[key]
-
-
 ## A bar `r` filled `share` of `color` drawn by hand on `c` (a need's, the fire's fuel), from the left
-## or, `upright`, from the bottom: a dark well under it; in the «Стекло» style a see-through well
-## (`dark`: the dark one still, as the health panel's, user 2026-12-21) and a fill like a pane of
-## coloured glass, its edge towards the light lit.
-static func draw_bar(c: CanvasItem, r: Rect2, share: float, color: Color, upright := false, dark := false) -> void:
-	c.draw_rect(r, WELL if dark else well_ink())
+## or, `upright`, from the bottom: a dark well under it.
+static func draw_bar(c: CanvasItem, r: Rect2, share: float, color: Color, upright := false) -> void:
+	c.draw_rect(r, WELL)
 	share = clampf(share, 0.0, 1.0)
 	var fill := Rect2(r.position, Vector2(roundf(r.size.x * share), r.size.y))
 	if upright:
@@ -383,31 +343,6 @@ static func draw_bar(c: CanvasItem, r: Rect2, share: float, color: Color, uprigh
 	if fill.size.x <= 0.0 or fill.size.y <= 0.0:
 		return
 	c.draw_rect(fill, color)
-	if glass and fill.size.y >= 2.0 and fill.size.x >= 2.0:
-		var lit := Color(color.lightened(0.5), 0.85)
-		if upright:
-			c.draw_rect(Rect2(fill.position, Vector2(1, fill.size.y)), lit)
-		else:
-			c.draw_rect(Rect2(fill.position, Vector2(fill.size.x, 1)), lit)
-
-
-## The fill of a sunken well drawn by hand (a skill's bar, the scroll bars' groove): the dark wood's,
-## or in the «Стекло» style a see-through shade that darkens the glass under it.
-static func well_ink() -> Color:
-	return Color(0, 0, 0, 0.32) if glass else WELL
-
-
-## The dark edge drawn by hand round such a well: in the «Стекло» style a see-through one.
-static func edge_ink() -> Color:
-	return Color(0, 0, 0, 0.5) if glass else EDGE
-
-
-## A flat frame `wood` (a row's value shade) with its glass twin `twin`: frames made of either carry
-## the other (meta), so HudGlass swaps them when the style changes; comes back as the one for the style now.
-static func twins(wood: StyleBox, twin: StyleBox) -> StyleBox:
-	wood.set_meta(&"glass_twin", twin)
-	twin.set_meta(&"wood_twin", wood)
-	return twin if glass else wood
 
 
 ## The weight of the limit, `weight` of `limit` kg with the weight's picture, in `r`
@@ -572,12 +507,12 @@ const BALLOON_TAIL := 9
 
 ## Panel: two pixels of outline, two of highlight, then the fill; `pad` round what it holds.
 static func panel(pad := PAD) -> PatchBox:
-	return _glassed(_lit(_nine_patch(12, 4, "panel", PANEL, EDGE, pad)))
+	return _lit(_nine_patch(12, 4, "panel", PANEL, EDGE, pad))
 
 
 ## A panel nothing shows through, for a window over the whole interface (the map).
 static func solid_panel(pad := PAD) -> PatchBox:
-	return _glassed(_lit(_nine_patch(12, 4, "panel", Color(PANEL, 1.0), EDGE, pad)))
+	return _lit(_nine_patch(12, 4, "panel", Color(PANEL, 1.0), EDGE, pad))
 
 
 ## A panel (`panel`) whose fill leans towards colour `tint` (a book's window in its cover's colour, user
@@ -585,7 +520,7 @@ static func solid_panel(pad := PAD) -> PatchBox:
 static func tinted_panel(tint: Color, pad := PAD) -> PatchBox:
 	var fill := Color.from_hsv(tint.h, tint.s * 0.6, minf(PANEL.v + 0.06, 0.3), PANEL.a) if tint.s > 0.08 \
 		else Color(PANEL.lerp(tint, 0.15), PANEL.a)
-	return _glassed(_lit(_nine_patch(12, 4, "panel", fill, EDGE, pad)))
+	return _lit(_nine_patch(12, 4, "panel", fill, EDGE, pad))
 
 
 ## A button's frame like a panel's, see-through inside, for helpers that should hide
@@ -619,25 +554,25 @@ static func balloon_tail(fill: Color, edge: Color) -> ImageTexture:
 
 ## A text field: a sunken well like a slot, with room around the text.
 static func field(focused := false) -> PatchBox:
-	return _glassed(_nine_patch(12, 4, "slot", WELL, ACCENT if focused else EDGE, Vector4(6, 6, 6, 6)))
+	return _nine_patch(12, 4, "slot", WELL, ACCENT if focused else EDGE, Vector4(6, 6, 6, 6))
 
 
 ## Item slot: a sunken well with a shadow along the top and left edges.
 static func slot(selected := false) -> PatchBox:
-	return _glassed(_nine_patch(12, 4, "slot", WELL, ACCENT if selected else EDGE, Vector4.ZERO))
+	return _nine_patch(12, 4, "slot", WELL, ACCENT if selected else EDGE, Vector4.ZERO)
 
 
 ## A slot's frame with an edge of colour `edge` (the person tab's state: green for what
 ## helps, red for what hinders).
 static func slot_edged(edge: Color) -> PatchBox:
-	return _glassed(_nine_patch(12, 4, "slot", WELL, edge, Vector4.ZERO))
+	return _nine_patch(12, 4, "slot", WELL, edge, Vector4.ZERO)
 
 
 ## The frame of the character drawn big (the «Персонаж» tabs): a window's frame (panel:
 ## the dark outline, the lighter band inside it, alike on every side), lighter inside so
 ## the figure's dark outline stands out; the figure and its arrows stay within the frame.
 static func stage() -> PatchBox:
-	return _glassed(_lit(_nine_patch(12, 4, "panel", STAGE, EDGE, Vector4(4, 4, 4, 4))))
+	return _lit(_nine_patch(12, 4, "panel", STAGE, EDGE, Vector4(4, 4, 4, 4)))
 
 
 ## The sunken well around a block of text (a slot's frame with WELL_PAD inside), made
@@ -655,7 +590,7 @@ static var _well_box: PatchBox
 static func notched_well(cut: Vector2) -> PatchBox:
 	var box := _nine_patch(12, 4, "slot", WELL, EDGE, Vector4.ONE * WELL_PAD)
 	box.notch = cut
-	return _glassed(box)
+	return box
 
 
 ## A button's frame; `accent` lights it amber, `danger` red (a second tap destroys),
@@ -695,7 +630,7 @@ static func button(state: String, accent := false, danger := false, good := fals
 	if state == "focus":
 		box.draw_center = false
 		box.modulate_color = Color(0, 0, 0, 0)
-	return _glassed(box)
+	return box
 
 
 ## A button of the plain shape in see-through white (the chat's quick phrases), a frame
@@ -721,7 +656,7 @@ static func button_in(state: String, fill: Color) -> PatchBox:
 	var key := "%s:%s" % [fill.to_html(), state]
 	if not _tinted.has(key):
 		var f := fill.darkened(0.25) if state == "pressed" or state == "hover_pressed" else fill
-		_tinted[key] = _glassed(_nine_patch(12, 4, "button", f, fill.darkened(0.35), Vector4(10, 6, 10, 8)))
+		_tinted[key] = _nine_patch(12, 4, "button", f, fill.darkened(0.35), Vector4(10, 6, 10, 8))
 	return _tinted[key]
 
 
@@ -821,103 +756,6 @@ static var _patches := {}
 static var _theme: Theme = null
 
 
-## What each nine-patch's picture was drawn as: texture -> [kind, fill, edge] (glass_of).
-static var _looks := {}
-
-
-## Whether the whole interface is drawn in the «Стекло» style (the setting `glass_hud`, HudGlass): the
-## frames made from now on are glass (_glassed), the theme's too (set_glass).
-static var glass := false
-## How many times the «Стекло» style was turned on (set_glass): HudGlass sees from it that frames were
-## made glass while it was off (the style set from the main menu, before the HUD's own turn).
-static var glass_turns := 0
-
-
-## Turns the «Стекло» style of the frames made from now on on or off, and the theme's frames with it.
-static func set_glass(on: bool) -> void:
-	if on == glass:
-		return
-	glass = on
-	if on:
-		glass_turns += 1
-	_well_box = null
-	_tinted = {}
-	_lit_boxes = {}
-	if _theme != null:
-		_fill_frames(_theme)
-
-
-## The wooden frame `box` was made from, if it is glass (glass_of); else `box`.
-static func wood_of(box: StyleBox) -> StyleBox:
-	return (box as GlassBox).wood if box is GlassBox and (box as GlassBox).wood != null else box
-
-
-## `box` in glass on a window while the «Стекло» style is on (glass_of), else as it is.
-static func _glassed(box: PatchBox) -> PatchBox:
-	return glass_of(box, true) if glass else box
-
-
-## The frame `box` of the wooden style in the «Стекло» style (GlassBox, the setting `glass_hud`):
-## panels a window's sheet, buttons clear glass, slots sunken, the coloured ones (the action button,
-## a red or a green one) glass of their colour, the round touch buttons round; pressed looks
-## pressed. `inside`: drawn on a window, over its sheet rather than the world (the HUD's frames stand
-## on the world). A frame of another kind comes back as it is; a glass one for the other place, a copy.
-static func glass_of(box: StyleBox, inside := false) -> StyleBox:
-	if box is GlassBox:
-		var was := box as GlassBox
-		if was.inside == inside or was.kind == GlassBox.WINDOW:
-			return box
-		var copy := was.duplicate() as GlassBox
-		copy.inside = inside
-		return copy
-	if not box is PatchBox:
-		return box
-	var look: Array = _looks.get((box as PatchBox).texture, [])
-	if look.is_empty():
-		return box
-	var kind: String = look[0]
-	var fill: Color = look[1]
-	var edge: Color = look[2]
-	var g := GlassBox.new()
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		g.set_content_margin(side, box.get_content_margin(side))
-	g.modulate_color = (box as PatchBox).modulate_color
-	g.notch = (box as PatchBox).notch
-	g.inside = inside
-	g.wood = box
-	var amber := fill.is_equal_approx(ACCENT) or fill.is_equal_approx(ACCENT_DARK)
-	var plain := fill.is_equal_approx(BUTTON) or fill.is_equal_approx(BUTTON_HOVER) \
-		or fill.is_equal_approx(BUTTON_SHADE)
-	match kind:
-		"slot":
-			g.kind = GlassBox.SUNK_LIT if edge.is_equal_approx(ACCENT) else GlassBox.SUNK
-			g.radius = 4.0
-		"octagon", "octagon_down":
-			g.kind = GlassBox.AMBER if amber else GlassBox.CLEAR
-			g.pressed = kind == "octagon_down"
-			g.radius = 99.0
-		"button":
-			g.kind = GlassBox.CLEAR if plain else GlassBox.AMBER
-			if not plain and not amber:
-				g.tint = fill
-			g.pressed = fill.is_equal_approx(BUTTON_SHADE) or fill.is_equal_approx(ACCENT_DARK)
-			g.radius = 6.0
-		"panel":
-			if fill.is_equal_approx(STAGE):
-				# The character's stage: a clear pane on the window.
-				g.kind = GlassBox.CLEAR
-			elif inside and fill.a > 0.8:
-				# A window's panel: its sheet, standing on the world itself.
-				g.kind = GlassBox.WINDOW
-				g.inside = false
-			# The see-through helper's frame (frame) pressed shades its inside more.
-			g.pressed = fill.a > 0.3 and fill.a < 0.5
-			g.radius = 7.0
-		_:
-			return box
-	return g
-
-
 ## `box` catching the sun's or the moon's light (PatchBox.glint, UiLight).
 static func _lit(box: PatchBox) -> PatchBox:
 	box.glint = true
@@ -936,7 +774,6 @@ static func _nine_patch(n: int, margin: int, kind: String, fill: Color, edge: Co
 				img.set_pixel(x, y, _pixel(kind, x, y, n, fill, edge))
 		tex = UiAtlas.add(img)
 		_patches[key] = tex
-		_looks[tex] = [kind, fill, edge]
 	var box := PatchBox.new()
 	box.texture = tex
 	box.texture_margin_left = margin

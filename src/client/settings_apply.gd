@@ -176,7 +176,6 @@ func fires_cast() -> bool:
 ## Pushes every setting into the modules. Safe to call before the world is built: what
 ## is not there yet is set when it appears (the clock reads the speed every frame).
 func apply() -> void:
-	use_style()
 	# A world of this device: the game's settings of its server (the pace of its clock,
 	# the real time and weather, what a death takes), as a server's are of its Config.
 	if game.host != null:
@@ -295,7 +294,6 @@ func apply() -> void:
 		hud.set_left_handed(values.left_handed)
 		hud.set_floating_stick(values.floating_stick)
 		hud.fader.set_mode(clampi(int(values.fade_hud), 0, 2))
-		hud.glass.set_on(bool(values.glass_hud))
 		hud.set_low_windows(clampi(int(values.low_windows), 0, 2))
 		hud.place_asks()
 		hud.set_map_hidden(str(values.map_hidden))
