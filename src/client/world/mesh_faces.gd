@@ -85,7 +85,7 @@ const GLASS_VOXEL := 32
 ## world.gdshader's light() takes it as in the sun's shadow; only with NO_TILE.
 const SHADED_VOXEL := 128
 ## A voxel of a thing in a room: what stands on its floor or hangs on its wall, no part of the building
-## (VoxelModel.marks). The view in layers leaves it whole behind the player (layer_keeps_thing in layers.gdshaderinc); only
+## (VoxelModel.marks). The view in layers leaves it whole behind the player (layer_keeps in layers.gdshaderinc); only
 ## with NO_TILE.
 const ROOM_VOXEL := 64
 ## A voxel of a light set down or hung: the view in layers draws the whole light or none of it; only with NO_TILE.
