@@ -1032,6 +1032,26 @@ func _test_trades() -> void:
 	_check(tr.ready(a, true, s.players) and not tr.trading(a.id) and not tr.trading(b.id), "both agreeing end the trade")
 	_check(a.inventory.count("resources:stone") == 4 and a.inventory.count("tools:stone_axe") == 1
 		and b.inventory.count("resources:stone") == 6 and b.inventory.count("tools:stone_axe") == 0, "and swap the things whole")
+	# A chest offered with things in it: emptied in the bag after the other agreed, it is another offer.
+	var packed := Inventory.new(16)
+	packed.add("materials:iron_bar", 5)
+	packed.add("resources:stone", 1)
+	a.inventory.add("tools:chest", 1, 0, packed.to_dict())
+	tr.ask(a, b, now + 100.0)
+	tr.answer(b, a, a.id, true, now + 100.0)
+	var chest: int = a.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == "tools:chest")
+	var paid: int = b.inventory.slots.find_custom(func(x: Variant) -> bool: return x != null and x[0] == "resources:stone")
+	_check(tr.put(a, chest, 1) and tr.put(b, paid, 6) and tr.ready(b, true, s.players), "a chest with iron in it is offered and agreed to")
+	a.inventory.close(chest, a.inventory.open(chest))
+	tr.step(s.players, now + 101.0)
+	_check(tr.view(a.id, s.players)[1][5], "looked into, it is the same offer")
+	var inside = a.inventory.open(chest)
+	inside.remove("materials:iron_bar", 5)
+	a.inventory.close(chest, inside)
+	_check(tr.ready(a, true, s.players) and tr.trading(a.id) and a.inventory.count("tools:chest") == 1
+		and b.inventory.count("resources:stone") == 6 and not tr.view(a.id, s.players)[1][5],
+		"the iron taken out of it, the other's agreement is taken back and nothing is swapped")
+	tr.cancel(a, s.players)
 	# Parted too far, the trade breaks off; leaving the world ends the next one.
 	tr.ask(a, b, now + 200.0)
 	tr.answer(b, a, a.id, true, now + 200.0)

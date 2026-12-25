@@ -17,6 +17,7 @@ func run() -> void:
 	_test_bellows()
 	_test_lights()
 	_test_hung_lights()
+	_test_moved_keeps()
 	_test_seasonal_lights()
 	_test_station_flags()
 	_test_recipe_fields()
@@ -412,6 +413,12 @@ func _test_hung_lights() -> void:
 	var e: Dictionary = placed.light_at(on_wall)
 	_check(placed.move(who, e, Vector3i(11, 3, 10), 0) and Placed.hang_of(placed.light_at(Vector3i(11, 3, 10))) == north,
 		"moved along its wall, it still hangs")
+	var dry := Items.burns_to(lantern)
+	placed.put_light(dry, on_wall, 0.0, 0, north)
+	who.give("materials:tar", 1)
+	_check(placed.refuel_light(who, placed.light_at(on_wall)) and placed.light_at(on_wall).item == lantern
+		and Placed.hang_of(placed.light_at(on_wall)) == north, "an empty lantern refilled on its wall hangs there still")
+	placed.take_away(placed.light_at(on_wall))
 	placed.step(1.0)
 	_check(placed.lights.size() == 2, "it stays while its wall stands")
 	# Only a chunk made whole is asked (one being generated reads air): these are.
@@ -430,6 +437,25 @@ func _test_hung_lights() -> void:
 	_check(placed.lights.is_empty() and lying.count(torch) == 1 and lying.count(lantern) == 1,
 		"its wall and ceiling dug, both fall to the ground as things to pick up")
 	_check(told.size() == 2 and told[0] == WorldData.chunk_key(11, 10), "each is told of, so it is seen lying at once")
+
+
+## A thing moved in the build mode keeps what is its own: the warmth in the stone of a soapstone stove and when it
+## burned, how far a snowman has melted.
+func _test_moved_keeps() -> void:
+	var w := _flat(40)
+	var placed := _placed(w)
+	placed.clock = Clock.new()
+	placed.clock.ran = 500.0
+	var who := Survivor.new()
+	who.world = w
+	who.at = Vector3(16.5, 1.0, 13.5) * WorldData.CELL
+	var stove := placed.put("tools:soapstone_stove", Vector3i(14, 1, 10), {"fuel": 0.0, "warm": 600.0, "lit_at": 100.0, "out_at": 400.0})
+	_check(not stove.lit and stove.warm == 600.0 and placed.move(who, stove, Vector3i(16, 1, 10), 0), "a stove gone out, its stone warm, is moved")
+	stove = placed.at(Vector3i(16, 1, 10))
+	_check(stove.get("warm") == 600.0 and Placed.burned(stove) == [100.0, 400.0], "its stone is as warm there, and it burned when it did: %s" % [stove])
+	var snowman := placed.put("plants:snowman", Vector3i(19, 1, 11), {"melt": 0.5})
+	_check(placed.move(who, snowman, Vector3i(19, 1, 12), 0) and placed.at(Vector3i(19, 1, 12)).get("melt") == 0.5,
+		"a snowman half melted is moved as it is")
 
 
 ## What a thing set down does goes by its item's flags, its class an open word (a mod of

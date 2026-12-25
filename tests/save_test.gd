@@ -7642,6 +7642,13 @@ func _start_alone() -> void:
 	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "single"
 		and start._wait < 0, "the loading left, its page is back")
 	await _report_alone(start)
+	# The sparrow blown up there brings the developer mode, and asks nothing of what is not there yet (a script error).
+	var agreed: Array = [start.settings.analytics, start.settings.improve]
+	menu._explode()
+	_check(start.settings.testing_unlocked, "the sparrow of the menu's own scene opens the developer mode")
+	start.settings.set_testing(false)
+	start.settings.set_consent("analytics", agreed[0], "as it was")
+	start.settings.set_consent("improve", agreed[1], "as it was")
 	menu.buttons.worlds.pressed.emit()
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
