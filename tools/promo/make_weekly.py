@@ -94,7 +94,7 @@ def _run(cfg: dict, frames: str, names: list, tag: str) -> None:
     env = dict(os.environ, XDG_DATA_HOME=os.path.join(frames, ".xdg-" + tag))
     cmd = ["timeout", "5400", "xvfb-run", "-a", "-s", f"-screen 0 {W}x{H}x24", *clip_clock(cfg, frames, tag),
            godot, "--path", promo.ROOT, "--rendering-driver", "opengl3", "--resolution", f"{W}x{H}", "--fixed-fps", str(cfg["fps"]),
-           "--script", "res://tools/shot.gd", "--", frames, *names, "--lang", "en",
+           "--script", "res://tools/shot.gd", "--", frames, *names, "--lang", "en", "--look",
            "--shots", f"res://tools/promo/weekly/{cfg['date']}.gd"]
     with open(os.path.join(frames, f"godot-{tag}.log"), "w") as log:
         subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, check=False)

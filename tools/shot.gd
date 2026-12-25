@@ -1,4 +1,4 @@
-extends "res://tools/shot/shot_build_clip.gd"
+extends "res://tools/shot/shot_yard_clip.gd"
 ## Renders the game and saves screenshots, for looking at visual changes without a
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
@@ -13,8 +13,8 @@ extends "res://tools/shot/shot_build_clip.gd"
 ## searched in cells (half a world unit); the player stands in world units.
 ##
 ## A chain of parts in tools/shot/ (shot_base ← shot_draw ← shot_hands ← shot_touch ← shot_scene ←
-## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_company ← shot_build_clip ← shot): this last one
-## starts the run and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
+## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_company ← shot_build_clip ← shot_yard_clip ←
+## shot): this last one starts the run and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
@@ -235,6 +235,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	if look and main.warmup != null:
 		main.warmup.queue_free()
 		main.warmup = null
+		main.hud.set_loading("")
 	if shot.get("warm", false):
 		# The shaders warmed first (their note covers the middle of the screen).
 		while main.warmup != null:
@@ -372,11 +373,13 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
 	main.hud.visible = (shot.get("hud", true) or shot.has("hud_only") or not shot.has("frames_every")) and not main.hud.photo_on()
-	# Without the interface no frame of the cells the hands work either (Cursor).
+	# Without the interface no frame of the cells the hands work either (Cursor), but what a stroke of the build mode
+	# would build is what its clip shows.
 	var cursor_layers := [main.cursor.layers, main.cursor._bodies.layers]
 	if not main.hud.visible:
 		main.cursor.layers = 0
-		main.cursor._bodies.layers = 0
+		if not shot.has("build_mode"):
+			main.cursor._bodies.layers = 0
 	var only: Array = shot.get("frames_only", [])
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
@@ -480,7 +483,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.session.ice.changed.emit()
 		for act: Array in shot.get("acts", []):
 			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
-			if i >= int(act[0]) and i <= int(act[1]) and not _build_act(act, i):
+			if i >= int(act[0]) and i <= int(act[1]) and not _build_act(act, i) and not _yard_act(act, i):
 				_clip_act(act, i, shot.get("hud", true))
 				if str(act[2]) == "days":
 					_pass_days(act, i)
