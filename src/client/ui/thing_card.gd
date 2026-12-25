@@ -85,7 +85,7 @@ func _write() -> void:
 
 ## The thing's name, with its maker's; how many of them lie there. Of a table the table's, whatever stands on it.
 func title() -> String:
-	return game.gathering.act_of({"prop": target.prop} if target.has("top") else target)[0]
+	return game.gathering.act_of({"prop": target.prop} if target.has("top") or target.has("pin") else target)[0]
 
 
 ## Its picture as in the bag: in the colours of its dye.
@@ -175,6 +175,8 @@ func _rows_of(e: Dictionary, out: Array) -> void:
 			out.append(["put_out", "[put_out_the_fire]", true])
 	if not builds:
 		return
+	if target.has("pin") and not Placed.find_in(e, target.pin).is_empty():
+		out.append(["off", Lang.capital("[take_trophy_n2]" if Placed.is_trophy_board(e) else "[unpin_insect_n2]"), true])
 	if Placed.movable(e):
 		out.append(["move", "[move_the_thing]", true])
 	elif Placed.is_fire(e):
@@ -219,6 +221,8 @@ func _do(what: String, thing: Dictionary, id: String) -> void:
 				game.net.request(Protocol.VESSEL_TAKE, [thing.vessel])
 			else:
 				game.net.request(Protocol.PROP_TAKE, [thing.prop.cell])
+		"off":
+			game.net.request(Protocol.PIN_TAP, [thing.prop.cell, thing.pin])
 		"feed", "light", "put_out":
 			game.net.request(Protocol.PROP_FIRE, [thing.prop.cell, what != "put_out"])
 		"apart":

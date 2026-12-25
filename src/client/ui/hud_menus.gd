@@ -847,6 +847,23 @@ func show_specimen(item: String, grade: int, told := "", made := 0, home := Call
 	return _show_card(Cards.of_item(item), grade, made, home, told)
 
 
+## The same for the thing `item` of text `text` (a stack's, a case's: Specimens), looked at; whether it is one of a collection.
+func show_find(item: String, text: String, home := Callable()) -> bool:
+	var grade := Specimens.grade_of(item, text)
+	if grade >= 0:
+		show_specimen(item, grade, Specimens.line(item, text), 0, home)
+	return grade >= 0
+
+
+## Where the thing `item` lies in the bag, for its card to fly there: its slot of the hotbar where that is in sight, else the
+## bag's button.
+func place_in_bag(item: String) -> Rect2:
+	var bag = game.character.inventory
+	var i := Specimens.finest(bag.slots, item)
+	var at := Kit.place_of(hotbar_slots[i]) if i >= 0 and i < hotbar_slots.size() else Rect2()
+	return at if at.has_area() and hotbar.get_global_rect().encloses(at) else Kit.place_of(_bag_button)
+
+
 func _show_card(card: Dictionary, grade: int, made: int, home: Callable, told := "") -> Control:
 	if card_window != null and is_instance_valid(card_window):
 		card_window.close(true)

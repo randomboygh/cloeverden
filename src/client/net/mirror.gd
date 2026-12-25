@@ -312,6 +312,11 @@ func _on_event(kind: String, args: Variant) -> void:
 				for c: Variant in args[3]:
 					if c is Array and c.size() == 2 and c[0] is String and c[1] is int and c[1] > 0:
 						who.album.came.emit(c[0], c[1])
+		Protocol.FINDS:
+			var knows = game.workshop.knowledge
+			for f: Variant in args if args is Array else []:
+				if f is Array and f.size() == 3 and f[0] is String and f[1] is int and f[1] >= 0 and f[2] is bool:
+					knows.find.emit(f[0], f[1], f[2])
 		Protocol.MELODIES:
 			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
 				game.instruments.take_mine(args[0])

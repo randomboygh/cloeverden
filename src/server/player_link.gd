@@ -222,6 +222,8 @@ var _phenomena := true
 var _album_all := true
 var _album := {}
 var _album_came := {}
+## The finds since told (Protocol.FINDS): item id -> [the largest size, whether its card is new].
+var _finds := {}
 ## The player's melodies changed since told (Protocol.MELODIES), and the melodies within
 ## Music.HEARD as last told: {player id: the session seconds it started}.
 var _melodies := true
@@ -296,6 +298,7 @@ func _init(s) -> void:
 	who.state_changed.connect(_mark_you)
 	workshop.knowledge.learned.connect(_on_learned)
 	workshop.knowledge.noted.connect(_on_noted)
+	workshop.knowledge.find.connect(_on_find)
 	who.album.changed.connect(_on_album)
 	who.album.reread.connect(_on_album_reread)
 	session.deeds.paid.connect(_on_card_paid)
@@ -568,6 +571,7 @@ func drop_events() -> void:
 	_fires.clear()
 	_cracks.clear()
 	_squares.clear()
+	_finds.clear()
 
 
 ## The events for the client since the last flush: the state noted as changed first,
@@ -648,6 +652,11 @@ func flush(room := -1) -> Array[PackedByteArray]:
 	if _knowledge:
 		_knowledge = false
 		out.append(_event(Protocol.KNOWLEDGE, [workshop.knowledge.to_dict()]))
+	if not _finds.is_empty():
+		# (What the bag held as the player came in is no news.)
+		if not _all and _finds.size() <= Protocol.FINDS_MOST:
+			out.append(_event(Protocol.FINDS, _finds.keys().map(func(id: String) -> Array: return [id] + _finds[id])))
+		_finds.clear()
 	if _album_all or not _album.is_empty():
 		out.append(_album_event())
 	if _melodies:
@@ -1576,6 +1585,14 @@ func _on_learned(_id: String) -> void:
 
 func _on_noted(_kind: String, _id: String, _fact: String) -> void:
 	_knowledge = true
+
+
+## The player got thing `id` of a collection (Knowledge.find).
+func _on_find(id: String, size: int, new: bool) -> void:
+	var f: Array = _finds.get(id, [0, false])
+	_finds[id] = [maxi(f[0], size), f[1] or new]
+	# The book is told of a kind never had before (no recipe may come of it).
+	_knowledge = _knowledge or new
 
 
 func _on_album(id: String) -> void:

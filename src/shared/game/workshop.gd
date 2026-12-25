@@ -27,6 +27,7 @@ const Stock := preload("res://src/shared/game/stock.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Mastery := preload("res://src/shared/game/mastery.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
@@ -106,6 +107,18 @@ func _on_dying() -> void:
 
 func _on_bag_changed() -> void:
 	knowledge.look_at(who.inventory)
+	_name_finds()
+
+
+## The fine finds in the bag that nobody has found yet (Specimens: they lay on the ground, in a found chest, in a mussel) are
+## the character's from now on: they take their name, and the book keeps the largest of a kind.
+func _name_finds() -> void:
+	for s in who.inventory.slots:
+		var text := Inventory.text_of(s)
+		if text != "" and Specimens.unnamed(s[0], text):
+			var n := Specimens.size_in(s[0], text)
+			s[5] = Specimens.text_of(n, Marks.name_of(who))
+			knowledge.note("records", s[0], str(n))
 
 
 ## A skill rose a level: the recipes it opens are learned (decision 202), told with the
@@ -612,7 +625,14 @@ func finish(job: Dictionary, cap: int, away: AwayWork = null) -> void:
 			worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
 		var own: String = job.get("dye", "") if id == r.makes else ""
 		var text := Marks.join(id, own if own != "" else Picture.made(id), Mastery.signature(who, id))
-		_receive(id, got[id], worn, by_hand(r, id, q), text, away)
+		var fine: Array[String] = []
+		if id != r.makes:
+			# A pearl in a mussel is a find like any other (Specimens).
+			fine = Specimens.fine_of(id, got[id])
+			for one in fine:
+				_receive(id, 1, 0, q, one, away)
+		if got[id] > fine.size():
+			_receive(id, got[id] - fine.size(), worn, by_hand(r, id, q), text, away)
 		if id != r.makes:
 			beside.emit(id)
 	wear_tools(r)

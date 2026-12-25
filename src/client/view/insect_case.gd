@@ -7,7 +7,6 @@ extends RefCounted
 
 const Items := preload("res://src/shared/content/items.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
-const Specimens := preload("res://src/shared/game/specimens.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 
 ## The voxels of a place (across, down) and the level of the back's bottom (VoxelInsectArt SLOT, CASE_AT).
@@ -38,7 +37,14 @@ static func size_of(item: String) -> Vector2i:
 	return Vector2i(across * SLOT.x, rows * SLOT.y + 1)
 
 
-## Model `m` of case `item` (not turned) with the insects `top` pinned in it and its frame.
+## The middle of place `slot` of case `item` (not turned), in voxels of its model.
+static func middle_of(item: String, slot: int) -> Vector3:
+	var across := maxi(1, int(Items.get_item(item).get("pins_across", 1)))
+	return Vector3((slot % across + 0.5) * SLOT.x, AT + size_of(item).y - 1 - (slot / across + 0.5) * SLOT.y, 1.0)
+
+
+## Model `m` of case `item` (not turned) with the insects `top` pinned in it ("<item id>|<grade>" each, "" for none) and its
+## frame.
 static func cased(m, item: String, top: Array):
 	var rec := Items.get_item(item)
 	var across := maxi(1, int(rec.get("pins_across", 1)))
@@ -50,10 +56,8 @@ static func cased(m, item: String, top: Array):
 	for slot in mini(top.size(), int(rec.get("pins", 0))):
 		if str(top[slot]) == "":
 			continue
-		# A fine one is kept with its text: "<item id>|<size>|<name>".
-		var cut: int = str(top[slot]).find("|")
-		var insect: String = top[slot] if cut < 0 else str(top[slot]).left(cut)
-		var grade := Specimens.grade_of(insect, str(top[slot]).substr(cut + 1)) if cut > 0 else 0
+		var insect: String = top[slot].get_slice("|", 0)
+		var grade: int = top[slot].get_slice("|", 1).to_int()
 		if grade > 0:
 			metal = CardMini.FRAMES[grade].colours
 			if int(rec.get("pins", 0)) > 1:

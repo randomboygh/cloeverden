@@ -34,8 +34,9 @@ func place_at(who, center: Vector3i, normal: Vector3i, top: int) -> Dictionary:
 			continue
 		if not _may(who, cell, "build"):
 			continue
-		if not free and who.inventory.count(item) == 0:
-			who.nag("no_block", Lang.line("[not_in_the_bag]", [Items.title(item)]))
+		if not free and who.inventory.count(item, Inventory.PLAIN) == 0:
+			# (A fine gem, Specimens, would lose its size in the wall: it is not laid.)
+			who.nag("no_block", Lang.line("[not_in_the_bag]" if who.inventory.count(item) == 0 else "[too_fine_to_lay]", [Items.title(item)]))
 			break
 		if not who.act("place", "build"):
 			break

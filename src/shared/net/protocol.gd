@@ -223,8 +223,9 @@ const PROP_PLUCK := "prop_pluck"
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).
 const SIGN_TURN := "sign_turn"
-## Pins the insect in the hand into a case on a wall, or takes the last one pinned back: [cell] (Placed.tap_pin);
-## on a trophy board hangs the trophy fish of the kind in the hand, or takes the one there back (Placed.tap_trophy).
+## Pins the insect in the hand into a case on a wall: [cell] (Placed.tap_pin); on a trophy board hangs the trophy fish of the
+## kind in the hand (Placed.tap_trophy). With a place of the case (0 on a board) after the cell what is there goes back into
+## the bag instead: [cell, place] (Placed.take_off).
 const PIN_TAP := "pin_tap"
 ## Changes the hair and the face at a mirror hung on a wall: [the mirror's cell, the look asked for] (only the
 ## fields Looks.MIRROR are taken; a new hair colour spends one dye, Placed.at_mirror).
@@ -775,6 +776,11 @@ const BALL := "ball"
 ## {card: what is kept of it (Album.PARTS and on)}, the parts that fit any card, [[card ("" for a part that fits any),
 ## how many parts a deed brought since the last word], …]].
 const ALBUM := "album"
+## The things of the collections the player got since the last word (Knowledge.find): [[item id, its size (Specimens; 0 for one
+## not measured), whether its card is new to them: the first of its kind, or of a richer grade than any before], …].
+const FINDS := "finds"
+## The most kinds told at once: a bag filled by a playtest is no find.
+const FINDS_MOST := 6
 ## The player's own melodies, on joining and after one was written: [[melody, …]]
 ## (Music.mine).
 const MELODIES := "melodies"

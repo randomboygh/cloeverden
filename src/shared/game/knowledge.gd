@@ -13,6 +13,9 @@ const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 
 ## The ways an animal is met, in the order the book tells them: seen near, killed,
 ## it bit the character, it fled from them, tamed by their hand; "caught" is not noted but
@@ -50,7 +53,8 @@ var creatures := {}
 var plants := {}
 ## The events lived through (EVENTS) -> true.
 var events := {}
-## The heaviest fish of each kind pulled out (backlog 2г item 16): the caught item's id -> grams.
+## The largest of each kind of the collections' things that was got (Specimens; backlog 2г item 16 began it with fish): the
+## item's id -> its size, a fish's in grams.
 var records := {}
 ## The special places discovered (Places), in the order seen: [kind, x, z] each.
 var places: Array = []
@@ -60,10 +64,13 @@ var places: Array = []
 var lands: Array = []
 
 ## Animal or plant `id` was met a new way: `kind` "creatures" or "plants", the fact; or
-## event `id` was lived through (or rare phenomenon `id` met): `kind` "events", the fact "seen"; or a fish `id` heavier than
-## any before was caught: `kind` "records", the fact its grams; or place `id` (Places) was
+## event `id` was lived through (or rare phenomenon `id` met): `kind` "events", the fact "seen"; or a thing `id` of a
+## collection larger than any before was got: `kind` "records", the fact its size; or place `id` (Places) was
 ## discovered, or land of biome `id` come to: `kind` "places" or "lands", the fact its column "x,z".
 signal noted(kind: String, id: String, fact: String)
+## Thing `id` of a collection was got (Specimens), `size` its size (0 for one not measured); `new`: the first of its kind the
+## character ever had, or of a richer grade than any before, so its card is one more to be seen.
+signal find(id: String, size: int, new: bool)
 
 
 ## Notes the items now in bag `inv`; recipes they complete are learned (and announced
@@ -74,6 +81,8 @@ func look_at(inv, announce := true) -> void:
 		if s != null and not seen.has(s[0]):
 			seen[s[0]] = true
 			fresh = true
+			if announce:
+				_found(s[0], Specimens.size_in(s[0], Inventory.text_of(s)))
 	if fresh:
 		learn(announce)
 
@@ -83,7 +92,14 @@ func look_at(inv, announce := true) -> void:
 func had(id: String) -> void:
 	if not seen.has(id):
 		seen[id] = true
+		_found(id, 0)
 		learn()
+
+
+## The first thing `id` the character ever had, `size` its size: told of when it is one of a collection.
+func _found(id: String, size: int) -> void:
+	if not Cards.of_item(id).is_empty():
+		find.emit(id, size, true)
 
 
 ## Learns the recipes the items seen and the skills now open (announced unless `announce`
@@ -149,14 +165,17 @@ func almost() -> Dictionary:
 
 
 ## Notes that the character met `id` (kind "creatures" or "plants") by `fact`; any fact
-## also means it was seen; a fish's record (kind "records", `fact` its grams) kept when heavier.
+## also means it was seen; the size of a thing of a collection (kind "records", `fact` its size) kept when larger.
 ## Whether that was new.
 func note(kind: String, id: String, fact: String) -> bool:
 	if kind == "records":
-		var grams := int(fact) if fact.is_valid_int() else 0
-		if grams <= int(records.get(id, 0)) or not Items.has(id):
+		var n := int(fact) if fact.is_valid_int() else 0
+		var was := int(records.get(id, 0))
+		if n > 0 and not Cards.of_item(id).is_empty():
+			find.emit(id, n, Specimens.grade(id, n) > Specimens.grade(id, was))
+		if n <= was or not Items.has(id):
 			return false
-		records[Items.get_item(id).id] = grams
+		records[Items.get_item(id).id] = n
 		noted.emit(kind, id, fact)
 		return true
 	if kind == "events":

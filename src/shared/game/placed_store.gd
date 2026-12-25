@@ -486,7 +486,7 @@ func _made(item: String, cell: Vector3i, more := {}) -> Dictionary:
 		e.books = _book_list(more.get("books", []), book_room(item))
 		e.guest = int(more.get("guest", 0)) & ((1 << e.books.size()) - 1)
 	if rec.get("sign_lines", 0) > 0 or Picture.is_canvas(item) or Items.dyeable(item) or rec.get("trophy_board", false) \
-			or rec.get("note", false) or rec.get("card", false):
+			or rec.get("note", false) or rec.get("card", false) or not Specimens.sizes(item).is_empty():
 		e.text = sign_text(item, str(more.get("text", "")))
 	var mark := Marks.maker(Marks.join(item, "", str(more.get("mark", ""))))
 	if mark != "":
@@ -585,14 +585,12 @@ func _set_top(e: Dictionary, top: Variant, top_lit: int, since: Variant = []) ->
 	var lit := 0
 	for slot in (pins if pins > 0 else n * n * top_levels(e.item).size()):
 		var id := ""
-		# A fine insect is pinned with its text: "<item id>|<size>|<name>" (Specimens).
-		var asked: String = top[slot] if top is Array and slot < top.size() and top[slot] is String else ""
-		var insect := asked.get_slice(Specimens.SEP, 0) if pins > 0 else asked
-		if insect != "" and Items.has(Items.canon(insect)):
-			var rec := Items.get_item(Items.canon(insect))
+		# (A fine insect is pinned with its size and its finder: Specimens.joined.)
+		var asked := Specimens.parted(top[slot] if top is Array and slot < top.size() and top[slot] is String else "")
+		if asked[0] != "" and Items.has(Items.canon(asked[0])):
+			var rec := Items.get_item(Items.canon(asked[0]))
 			if pins > 0:
-				var text := Specimens.clean(rec.id, asked.substr(insect.length() + 1))
-				id = "" if not rec.get("insect", false) else rec.id if text == "" else rec.id + Specimens.SEP + text
+				id = Specimens.joined(rec.id, Specimens.clean(rec.id, asked[1])) if rec.get("insect", false) else ""
 			elif rec.get("on_table", false):
 				id = rec.id
 				if top_lit & (1 << slot) != 0 and rec.get("top_light", 0.0) > 0.0:

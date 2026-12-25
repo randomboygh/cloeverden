@@ -18,6 +18,7 @@ extends RefCounted
 const Items := preload("res://src/shared/content/items.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -208,13 +209,23 @@ static func dug(who, c: Vector3i, world, at: Vector3) -> String:
 	var held = Inventory.new(int(Items.get_item(box).get("storage", 4)))
 	for t: Array in things:
 		held.add(t[0], t[1])
+	_measure(held, things)
 	if inv == null or inv.add(box, 1, 0, held.to_dict()) < 1:
 		world.heap_drop(box, at, 1, Dice.angle())
-		for t: Array in things:
-			world.heap_drop(t[0], at, t[1], Dice.angle())
+		for s: Array in held.take_all():
+			world.add_drop(s[0], at, Dice.angle(), Inventory.drop_data(s))
 	if who.has_method("say"):
 		who.say(Lang.line("[found_s]", [Items.title(box)]))
 	return box
+
+
+## Of the things `things` ([id, how many] each) lying in chest `held` the fine ones (Specimens) come apart, as far as it has
+## slots for them.
+static func _measure(held, things: Array) -> void:
+	for t: Array in things:
+		for text in Specimens.fine_of(t[0], t[1]):
+			if (held.slots.has(null) or held.count(t[0], Inventory.PLAIN) == 1) and held.remove(t[0], 1, null, Inventory.PLAIN) == 1:
+				held.add(t[0], 1, 0, null, Inventory.NORMAL, text)
 
 
 ## The chests buried (WorldData.buried) as world.json keeps them: [[x, z, item]...].
