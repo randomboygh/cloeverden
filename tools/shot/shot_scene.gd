@@ -6,6 +6,8 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 ## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
 var shell_cell := Vector3i.ZERO
+## Shot key `litter`: the fallen leaves of the trees taken away stay on the ground.
+var _litter := false
 
 
 ## The clock, the weather and the settings a shot sets.
@@ -451,6 +453,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				main.world.set_cell(x, y, z, Mat.STONE)
 				main.world.set_natural(x, y, z, false)
 				main.actions.cell_changed.emit(Vector3i(x, y, z))
+	_litter = shot.get("litter", false)
 	if shot.has("step"):
 		# A step from the place found, in world units, onto the ground there (into a
 		# puddle, onto the surf's sand).
@@ -460,7 +463,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.has("level"):
 		if shot.has("clear_trees"):
 			# Before the rest: a trunk counts as ground (surface_y).
-			_clear_trees(shot.clear_trees, shot.get("litter", false))
+			_clear_trees(shot.clear_trees)
 		_level(shot.level)
 	for h: Array in shot.get("houses", []):
 		# `houses` [[blueprint, x, z, opts], ...]: ready blueprints (places.blueprint) built round the player, their middles
@@ -495,9 +498,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("gather", false):
 		_gather()
 	if shot.has("clear_trees"):
-		_clear_trees(shot.clear_trees, shot.get("litter", false))
+		_clear_trees(shot.clear_trees)
 		if shot.get("clear_leaves", false):
-			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees, shot.get("litter", false))
+			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
 	if shot.has("plant"):
 		# Trees grown where they stand on the ground found: [species, cells east, cells south]
 		# of the player (natural ground, unlike a `clearing`).
@@ -1109,10 +1112,10 @@ func _thick_lilies(cover: float) -> void:
 
 
 ## The trees and bushes of a box of cells off the player taken away (shot key `clear_trees`: one box, or several).
-func _clear_trees(box: Array, litter := false) -> void:
+func _clear_trees(box: Array) -> void:
 	if box[0] is Array:
 		for one: Array in box:
-			_clear_trees(one, litter)
+			_clear_trees(one)
 		return
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
@@ -1131,14 +1134,15 @@ func _clear_trees(box: Array, litter := false) -> void:
 		if d.x >= int(box[0]) and d.x <= int(box[2]) and d.y >= int(box[1]) and d.y <= int(box[3]):
 			w.remove_bush(c)
 			main.chunks.on_cell_changed(c)
-	if not litter:
-		_renew_roofs(box)
+	_renew_roofs(box)
 	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
 
 
 ## The roof map filled again over the box [west, north, east, south] cells off the player and a crown's reach round it:
 ## under the crowns taken away the snow kept bare patches with their fallen leaves.
 func _renew_roofs(box: Array) -> void:
+	if _litter:
+		return
 	var at := Vector3i((main.player.position / CELL).floor())
 	var first := WorldData.chunk_key(at.x + int(box[0]) - 8, at.z + int(box[1]) - 8)
 	var last := WorldData.chunk_key(at.x + int(box[2]) + 8, at.z + int(box[3]) + 8)
@@ -1423,7 +1427,7 @@ func _garden(g: Dictionary) -> void:
 
 ## `clear_leaves` true (with `clear_trees`) or a box of its own: the cells of leaves left in that box when its trees went (the crowns of trees
 ## whose leaves were nearer a tree kept: a clump of them floated over the beds), the chunks drawn again.
-func _clear_leaves(box: Array, litter := false) -> void:
+func _clear_leaves(box: Array) -> void:
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
 	var n := 0
@@ -1436,6 +1440,5 @@ func _clear_leaves(box: Array, litter := false) -> void:
 	for z in range(at.z + int(box[1]) - 8, at.z + int(box[3]) + 9, 8):
 		for x in range(at.x + int(box[0]) - 8, at.x + int(box[2]) + 9, 8):
 			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
-	if not litter:
-		_renew_roofs(box)
+	_renew_roofs(box)
 	Journal.info("shot", "cleared " + str(n) + " cells of leaves")
