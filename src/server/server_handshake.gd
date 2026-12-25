@@ -380,10 +380,10 @@ func _give_way(a: Account, why: String) -> void:
 ## world's own character that was theirs stays theirs, and nobody's becomes theirs, as in single player (OwnPlayer.settle).
 ## Not when they have a character of their own here or gave the first of `keys` up, nor while it is played.
 func owned_by(keys: Array, were: Array) -> void:
-	var was := str(store.own.get("key", "")) if store != null else ""
-	if store == null or int(store.own.get("id", 0)) == 0 or was != "" and not was in were:
+	if store == null or keys[0] == "" or keys.any(_here) or access.retired.has(ServerStore.player_name(keys[0])):
 		return
-	if keys[0] == "" or keys.any(_here) or access.retired.has(ServerStore.player_name(keys[0])):
+	var was := str(store.own.get("key", ""))
+	if not (store.own_is_nobodys() if was == "" else was in were):
 		return
 	var a: Account = accounts.get(was)
 	if a != null:

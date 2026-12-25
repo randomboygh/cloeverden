@@ -2197,6 +2197,11 @@ func _test_owned_by() -> void:
 	store.store.write_json(OwnPlayer.FILE, record)
 	store.own = OwnPlayer.settle(store.store.dir, [], {"own": 240})
 	_check(store.own.id == 240 and store.own.key == "", "a world whose player had no key says no key")
+	var settled := store.own
+	store.own = {"record": {"id": 240}, "id": 240, "key": "", "ask": false}
+	door.owned_by(["one"], [])
+	_check(store.own.key == "", "a number whose character is not here is no newcomer's")
+	store.own = settled
 	door.owned_by([""], [])
 	_check(store.own.key == "", "one who has no key yet gets nothing")
 	var pc := Seal.make_key()

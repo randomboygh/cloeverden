@@ -96,7 +96,7 @@ class Folder extends RefCounted:
 
 ## The players on the server, and who may come in (Server).
 class Players extends RefCounted:
-	var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "listed": [], "cheaters": {}}
+	var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "listed": [], "cheaters": {}, "owners": {}}
 	var stopping := false
 	var _players: Array = []
 	var _online := 0

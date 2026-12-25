@@ -184,6 +184,12 @@ func come_over(from: String, key: String) -> bool:
 	return _rename(file_of(from), file_of(key))
 
 
+## Whether the world has a character of its own that is nobody's yet: it was played alone by one who had no key then. A
+## number without a record is not one (a world given away, whose former player has it still).
+func own_is_nobodys() -> bool:
+	return str(own.get("key", "")) == "" and int(own.get("id", 0)) != 0 and not OwnPlayer.is_new(own.record)
+
+
 ## The world's own character is that of the player of `key` from now on, whoever's it was.
 func give_own(key: String) -> void:
 	settle()
