@@ -27,7 +27,7 @@ static var SHOTS := {
 			["animals:hen", "white", -5, -2, {"coop": true}], ["animals:hen", "speckled", -5, -2, {"coop": true}],
 			["animals:hen", "black", -5, -2, {"coop": true}], ["animals:hen", "wild", 1.2, 4.0, {}],
 			["animals:chick", "red", 2.2, 4.8, {}], ["animals:chick", "white", 0.2, 5.0, {}], ["animals:chick", "black", 1.4, 5.8, {}]],
-		"acts": [[0, 0, "awake"], [12, 12, "call", 0], [12, 12, "out", 1, [-2, 1]], [30, 30, "out", 2, [-4, 2]], [48, 48, "out", 3, [-1, -1]],
+		"acts": [[0, 66, "awake"], [12, 12, "call", 0], [12, 12, "out", 1, [-2, 1]], [30, 30, "out", 2, [-4, 2]], [48, 48, "out", 3, [-1, -1]],
 			[66, 66, "out", 4, [-5, 4]], [80, 80, "tend", 5]],
 		"frames_every": 132}.merged(CLIP),
 	# A sheep's fleece (#1751): the shepherd shears the white ewe, the black one and the one with a black face, a bar of the
@@ -44,7 +44,7 @@ static var SHOTS := {
 			["animals:sheep", "faced", 5.0, 2.6, {}], ["animals:ram", "wild", -5.6, -3.6, {"flip": true}],
 			["animals:lamb", "white", 3.6, -3.8, {}], ["animals:lamb", "black", -2.6, 3.8, {}], ["animals:lamb", "faced", 2.8, 5.6, {}]],
 		"acts": [[0, 0, "grown", 0, 1.05], [0, 0, "grown", 1, 1.05], [0, 0, "grown", 2, 1.05], [0, 0, "awake", 3, 4, 5, 6],
-			[8, 8, "tend", 0], [36, 36, "tend", 1], [80, 80, "tend", 2], [30, 30, "call", 4]],
+			[8, 8, "tend", 0], [41, 41, "tend", 1], [80, 80, "tend", 2], [30, 30, "call", 4]],
 		"frames_every": 132}.merged(CLIP),
 	# The whistle (#1717): the flock rests all over an evening meadow; a whistle, and all of it gets up, comes running and
 	# goes with its owner.
@@ -80,16 +80,16 @@ static var SHOTS := {
 		"looks": {"build": "normal", "figure": "straight", "skin": 4, "hair": "ponytail", "hair_colour": 6, "eyes": 2, "face": "stubble"},
 		"wear": [["tools:leather_hat", "plants:dye_brown"], ["tools:linen_shirt", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_grey"], "tools:high_boots"],
 		"build_mode": "draw", "stroke": false, "skills": {"build": 10}, "warm": true, "walk": 0.0, "beasts": [],
-		"clear_trees": [-12, -14, 10, 30], "clear_leaves": true, "mow": [-11, -14, 11, 16],
+		"clear_trees": [-12, -14, 10, 30], "clear_leaves": true, "litter": true, "mow": [-11, -14, 11, 16],
 		"flights": [[0, "plane", Vector3i(-5, 4, -9), Vector3i(4, 4, -4), 1, "materials:cut_stone", false, true],
 			[0, "square", Vector3i(-5, 5, -9), Vector3i(4, 5, -4), 3, "materials:log_wall"],
 			[2, "roof", Vector3i(-5, 8, -9), Vector3i(4, 8, -4), 1, "materials:roof_green"],
 			[0, "plane", Vector3i(-4, 4, -3), Vector3i(3, 4, -2), 1, "materials:planks", false, true]],
 		"set_in": [["tools:door", [0, 5, -4]], ["tools:window_2x2", [-3, 6, -4]], ["tools:window_2x2", [2, 6, -4]]],
-		"stand_on": [-2, 5, -3], "face": "s", "cam_hold": [2, 1],
+		"stand_on": [-1, 5, -3], "face": "s", "cam_hold": [1, 1],
 		"acts": [[0, 0, "shape", "plane", {"block": "materials:planks", "height": 1}],
-			[6, 40, "finger", [[6, -1.5, 0.0, 2.6], [36, 5.5, 0.0, 6.5], [40, 5.5, 0.0, 6.5]]], [44, 84, "raise", 3],
-			[80, 118, "go", [[80, 0, 0], [116, 1.5, 5], [118, 1.5, 5]]]],
+			[6, 40, "finger", [[6, -2.5, 0.0, 2.6], [36, 4.5, 0.0, 6.5], [40, 4.5, 0.0, 6.5]]], [44, 84, "raise", 3],
+			[80, 118, "go", [[80, 0, 0], [116, 0.5, 5], [118, 0.5, 5]]]],
 		"frames_every": 132}.merged(CLIP),
 	# Supper over a campfire (#1756): another piece of meat goes on its stick and browns with the others by itself, the stew
 	# boils over the fire beside, the cook sits down to wait.

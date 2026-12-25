@@ -12,7 +12,8 @@ var clip_beast = null
 
 ## Does act `act` [first, last, what, ...] of a clip at frame `i`; false when it is not one of these (`n`: an animal by
 ## its place in `flock`, 0 the first):
-## "awake" [n, ...]: the yard's rules and those animals (all, when none is named) go about their life from here on;
+## "awake" [n, ...]: the yard's rules and those animals (all, when none is named) go about their life from here on; through
+## its frames nobody leaves a coop by the rule of the morning, only by act "out";
 ## "grown" n, share: that share of its fleece or milk has grown, its look with it;
 ## "tend" n: a tap on it with what is in the hand (shears, a bucket, its food; the bare hand strokes it): the body walks
 ## up to it first;
@@ -28,10 +29,14 @@ func _yard_act(act: Array, i: int) -> bool:
 	var what := str(act[2])
 	if not what in ["awake", "grown", "tend", "call", "out", "whistle", "raid", "draw", "lay"]:
 		return false
-	if i != int(act[0]):
-		return true
 	var life = main.session.wildlife
 	var yard = main.session.yard
+	if what == "awake":
+		for a in clip_flock:
+			if a.coop != null:
+				yard._opened[a.coop] = true
+	if i != int(act[0]):
+		return true
 	match what:
 		"awake":
 			yard.wildlife = life
@@ -55,7 +60,8 @@ func _yard_act(act: Array, i: int) -> bool:
 			main.sound.voices._call(seen, AiRules.SPECIES[seen.kind])
 		"out":
 			var a = clip_flock[int(act[3])]
-			life.let_out(a, yard._way_out(a, main.session.placed.at(a.coop)))
+			if a.coop != null:
+				life.let_out(a, yard._way_out(a, main.session.placed.at(a.coop)))
 			if act.size() > 4:
 				a.stay = _yard_spot(act[4])
 				a.target = a.stay

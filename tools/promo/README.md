@@ -83,7 +83,8 @@ python3 tools/promo/week_media.py <video.mp4> <name> "<title>" <second> [<second
 ```
 
 `shoot` runs the game on a clock of its own (`clip_clock.c`, built with `cc` into the frames dir and preloaded): what asks
-the machine's time (a beast's fall, a float, a fire) goes at the clip's pace, however long a frame takes to draw. A quick
+the machine's time (a beast's fall, a float, a fire) goes at the clip's pace, however long a frame takes to draw. It asks
+for `--look`: nothing is drawn till a clip's first frame, a take is ready in 1.5-2 min. A quick
 proof of a clip: `tools/shot.gd` with `--every N` draws and saves only each Nth frame.
 
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
@@ -134,6 +135,7 @@ Shot keys the weekly shots added:
 | `garden` {fence, wicket, open, yard, cut, gaps} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown; with `yard` true what stands inside the fence (a house) stays; no fence on the cells `gaps` [[x, z], ...] |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
 | `clear_leaves` true or [x0, z0, x1, z1] | with `clear_trees`: the cells of leaves left in its box (or this one) taken away |
+| `litter` true | the leaves fallen under the trees `clear_trees` and `clear_leaves` take away stay on the ground (else they go with their crowns): an autumn yard |
 | `remesh` | every chunk round the view built again from what the world holds after the staging |
 | `giants` [[x, z], ...] | with `ripe_beds`: the four ripe beds from that cell grown into their crop's giant by the rules |
 | `drops` [[item, x, z], ...] | things lying on the ground that many cells off the player (an item id alone: in a row before them) |
@@ -154,7 +156,7 @@ Shot keys the weekly shots added:
 | `acts` "cry" [kind, n, seconds] | the n-th beast of that kind cries out at that frame for so long (a wolf raises its muzzle and howls) |
 | `acts` of building | "finger" [[frame, x, y, z], ...]: a finger down at the first frame, moved (eased) through those points off the player's first cell and lifted at the last (with `touch`): a stroke of the build mode, a copy's box, a copy or a blueprint carried and laid; "shape" kind, {roof 1 shed, 2 gable, 3 hipped, block, height}; "ready" id, {repeats, swaps, furnish}: a ready blueprint taken under the finger; "copy": the copy tool with nothing taken; "turn", "mirror", "repeats" n: what is held; "raise" n: n blocks and things of the blueprint near built a frame, the materials free (a time-lapse); "leave": out of the build mode |
 | `acts` at home | "light" item, [x, y, z], hang (Placed.HANG_*: 1..4 the wall to the north, east, south, west, 5 the ceiling): a light of the bag set down or hung there; "tap" [x, y, z]: the thing there tapped (a seat sat on, a door opened); "look" {hair, hair_colour, face, on_face}: a new look at the mirror nearest; "go" [[frame, x, z], ...]: the player walks (eased) through those points off their first cell (with `walk` 0.0); "face" [[frame, way], ...]: the player standing turns to those ways ("n", "ne" ...) |
-| `set_in` [[item, [x, y, z], turn], ...] | doors and windows set into the walls `flights` built, furniture, by hand (Placed.put_at) that many cells off the player |
+| `set_in` [[item, [x, y, z], turn], ...] | doors and windows set into the walls `flights` built, furniture, by hand (Placed.put_at) that many cells off the player; the blocks they take out of the walls are picked up |
 | `flights` [..., [form, kind, from, to, height, block, false, true]] | with the eighth field true a figure drawn over uneven ground is cut into the slope and stood on it (a terrace on posts), as a stroke of the build mode is |
 | `stand_on` [x, y, z] | the player put on what was built, that many cells off their first place (a terrace over a slope) |
 | `level` [x0, z0, x1, z1, up] | the land in that box of cells off the player brought to the level they stand on (`up` levels over it): bumps cut away, hollows filled, turf on top; the water and the sand at that level stay |

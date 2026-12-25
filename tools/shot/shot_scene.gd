@@ -458,7 +458,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.has("level"):
 		if shot.has("clear_trees"):
 			# Before the rest: a trunk counts as ground (surface_y).
-			_clear_trees(shot.clear_trees)
+			_clear_trees(shot.clear_trees, shot.get("litter", false))
 		_level(shot.level)
 	for h: Array in shot.get("houses", []):
 		# `houses` [[blueprint, x, z, opts], ...]: ready blueprints (places.blueprint) built round the player, their middles
@@ -493,9 +493,9 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 	if shot.get("gather", false):
 		_gather()
 	if shot.has("clear_trees"):
-		_clear_trees(shot.clear_trees)
+		_clear_trees(shot.clear_trees, shot.get("litter", false))
 		if shot.get("clear_leaves", false):
-			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees)
+			_clear_leaves(shot.clear_leaves if shot.clear_leaves is Array else shot.clear_trees, shot.get("litter", false))
 	if shot.has("plant"):
 		# Trees grown where they stand on the ground found: [species, cells east, cells south]
 		# of the player (natural ground, unlike a `clearing`).
@@ -1105,7 +1105,7 @@ func _thick_lilies(cover: float) -> void:
 			r[4] = cover
 
 
-func _clear_trees(box: Array) -> void:
+func _clear_trees(box: Array, litter := false) -> void:
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
 	var gone: Array[Vector2i] = []
@@ -1123,7 +1123,8 @@ func _clear_trees(box: Array) -> void:
 		if d.x >= int(box[0]) and d.x <= int(box[2]) and d.y >= int(box[1]) and d.y <= int(box[3]):
 			w.remove_bush(c)
 			main.chunks.on_cell_changed(c)
-	_renew_roofs(box)
+	if not litter:
+		_renew_roofs(box)
 	Journal.info("shot", "cleared " + str(gone.size()) + " trees")
 
 
@@ -1414,7 +1415,7 @@ func _garden(g: Dictionary) -> void:
 
 ## `clear_leaves` true (with `clear_trees`) or a box of its own: the cells of leaves left in that box when its trees went (the crowns of trees
 ## whose leaves were nearer a tree kept: a clump of them floated over the beds), the chunks drawn again.
-func _clear_leaves(box: Array) -> void:
+func _clear_leaves(box: Array, litter := false) -> void:
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
 	var n := 0
@@ -1427,5 +1428,6 @@ func _clear_leaves(box: Array) -> void:
 	for z in range(at.z + int(box[1]) - 8, at.z + int(box[3]) + 9, 8):
 		for x in range(at.x + int(box[0]) - 8, at.x + int(box[2]) + 9, 8):
 			main.chunks.on_cell_changed(Vector3i(x, at.y, z))
-	_renew_roofs(box)
+	if not litter:
+		_renew_roofs(box)
 	Journal.info("shot", "cleared " + str(n) + " cells of leaves")
