@@ -82,10 +82,23 @@ const vec3 FIRE_GLINT = vec3(1.0, 0.62, 0.28);
 
 // The waves the wind raises on open water (WaterEffects._waves): x the way they ran
 // before, y the way they run now (one of 8, 0 to the east, 2 to the south), z how far
-// they have turned from the one to the other (0..1, dithered texel by texel), w 0 when
-// they are hidden. The ways are fixed so the crests never swing round the world's
-// origin as the wind turns; how rough they are is the wind's own (wind_rough).
-uniform vec4 waves = vec4(0.0, 0.0, 1.0, 1.0);
+// they have turned from the one to the other (0..1, dithered texel by texel), w how rough
+// they make the water (Sky.wave_rough: 0 calm, 1 a gale; below 0 with the waves themselves
+// hidden: the shore's foam is wider in a wind all the same), which goes down well after the
+// gust that raised it. The ways are fixed so the crests never swing round the world's
+// origin as the wind turns.
+uniform vec4 waves = vec4(0.0, 0.0, 1.0, 0.0);
+// How a wave comes and goes (the user 2026-12-23: none goes out at once). The bows of the
+// crests: the share of them growing or going down at a time, how far each swells and sinks
+// by itself while the wind holds and how fast (radians a second), and the share of its
+// length one loses going down. The whitecaps: the seconds one takes to break and fizz away,
+// and how slowly they thin out as the water calms (of the chance of one, `caps`).
+const float BOW_SOFT = 0.4;
+const float BOW_SWELL = 0.35;
+const float BOW_PACE = 0.4;
+const float BOW_SHORT = 0.6;
+const float CAP_LIFE = 4.0;
+const float CAP_SOFT = 0.1;
 
 // Steam lying on open water in a frost (WaterEffects._steam): how thick, 0 none .. 1 a
 // hard frost's sea smoke. Wisps of it drift downwind (the waves' way) over the open water
@@ -337,8 +350,8 @@ int duckweed(vec2 tex, float murk, float y) {
 	return over < 0.022 || tone < 0.16 ? 1 : (tone > 0.8 ? 3 : 2);
 }
 
-// The wind on open water at world texel `tex`, `rough` 0..1 (wind_rough), `sea` true on
-// the sea, `bayer` the texel's dither. A breeze ruffles patches of it into fine ripples,
+// The wind on open water at world texel `tex`, `rough` over 0 to 1 (`waves`), `sea` true
+// on the sea, `bayer` the texel's dither. A breeze ruffles patches of it into fine ripples,
 // short lines across the wind sweeping along with the gusts (`ripple`); a stronger wind
 // raises rows of waves across it running with the wind, each crest broken into short
 // bows of a texel or two of light, their middles ahead of their ends, with a darker
@@ -346,7 +359,8 @@ int duckweed(vec2 tex, float murk, float y) {
 // stretches of the crests two or three cells long white now and then, the foam left
 // behind each cap fizzing away (`cap`); a storm draws short dashes of foam along the wind
 // (`streak`). Longer, faster waves on the sea than on a lake. The bows, the caps and the
-// streaks go with the waves.
+// streaks go with the waves. None of them comes or goes at once: `ripple`, `lit` and `dark`
+// are 0..1, the caps and the streaks thin out texel by texel.
 void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, out float lit, out float dark, out float cap, out float streak) {
 	float way = bayer < waves.z ? waves.y : waves.x;
 	vec2 d = round(vec2(cos(way * PI / 4.0), sin(way * PI / 4.0)));
@@ -356,10 +370,10 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 	float v = dot(tex, vec2(-d.y, d.x)) / dl;
 	float len = sea ? 16.0 : 10.0;
 	float speed = sea ? 12.0 : 8.0;
-	// Ripples: patches of the gusts' noise sweeping downwind, lines a texel thin and a
-	// few long in them.
-	float paw = noise_at(tex / TEXELS / 8.0 - d / dl * game_time * 0.12);
-	float ruffled = step(0.6 - 0.35 * rough, paw) * min(rough * 5.0, 1.0);
+	// Ripples: patches of the gusts' noise sweeping downwind, fading out at their edges,
+	// lines a texel thin and a few long in them.
+	float paw = noise_at(tex / TEXELS / 8.0 - d / dl * game_time * 0.12) + 0.35 * rough;
+	float ruffled = smoothstep(0.57, 0.69, paw) * min(rough * 5.0, 1.0);
 	float ru = u - game_time * speed * 0.5;
 	ripple = ruffled * step(mod(ru, 2.0), 1.0) * step(0.78, hash12(vec2(floor(v / 3.0), floor(ru / 2.0))));
 	// The rows of waves, bent a little along their length by a slow noise.
@@ -368,41 +382,47 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 	float k = floor(ph);
 	float f = fract(ph) * len;
 	// Each crest cut into stretches of `run` texels, shifted row by row; a stretch holds
-	// one bow or none, more of them the stronger the wind. `n` is 1 at a bow's middle and
-	// 0 at its ends, which lie `back` texels behind it.
+	// one bow or none, more of them the stronger the wind. A bow grows out from its middle
+	// and brightens, and goes down the same way back (`on`, its share of light): as the
+	// water gets rough and calms, each in its turn, and slowly to and fro by itself. `n` is
+	// 1 at a bow's middle and 0 at its ends, which lie `back` texels behind it.
 	float run = sea ? 10.0 : 7.0;
 	float sv = v / run + k * 0.37;
 	float which = hash12(vec2(floor(sv), k));
+	float on = clamp((1.0 - which / min(rough * 1.22, 0.87) - BOW_SWELL * sin(game_time * BOW_PACE + which * 97.0)) / BOW_SOFT, 0.0, 1.0);
 	float t = fract(sv) / mix(0.55, 0.9, hash12(vec2(floor(sv), k + 0.5)));
-	float on = step(which, min(rough * 1.4, 1.0) * 0.7) * step(t, 1.0);
+	on *= step(abs(2.0 * t - 1.0), 1.0 - BOW_SHORT * (1.0 - on)) * smoothstep(0.0, 0.1, rough);
 	float n = 1.0 - (2.0 * t - 1.0) * (2.0 * t - 1.0);
 	float back = floor((1.0 - n) * (sea ? 2.5 : 1.5) + 0.5);
-	// Two texels thick in the middle of a bow in a stronger wind, one at its ends.
-	float front = 1.0 + step(0.5, n) * step(0.35, rough);
-	lit = on * step(len - front - back, f) * step(f, len - back);
+	// A texel thick, with a second one in the middle of a bow as the wind gets stronger.
+	float second = step(0.5, n) * smoothstep(0.2, 0.5, rough);
+	lit = on * step(f, len - back) * max(step(len - 1.0 - back, f), step(len - 2.0 - back, f) * second);
 	float trough = len * 0.4 - back;
 	dark = on * step(trough, f) * step(f, trough + 1.0 + rough);
 	// The whitecaps (user 2026-11-20: 2 to 3 cells wide, a little rarer): stretches of
 	// `CAP_RUN` texels along a crest, a few of them holding a cap two thirds to all of it
 	// long, a bow white along the crest's front, three texels thick in its middle and one
-	// at its ends, with foam fizzing behind it. Each breaks at once on a clock of its own
-	// and thins away to the next.
-	float caps = clamp((rough - (sea ? 0.45 : 0.65)) * 2.5, 0.0, 1.0);
+	// at its ends, with foam fizzing behind it. Each breaks fast on a clock of its own and
+	// thins away to nothing over CAP_LIFE; whether the next one breaks there is its own chance
+	// (`which_cap`). `left` is how much of it is there.
+	float caps = clamp((rough - (sea ? 0.42 : 0.62)) * 2.5, 0.0, 1.0) * 0.36;
 	cap = 0.0;
 	if (caps > 0.0) {
 		float cv = v / CAP_RUN + k * 0.61;
-		float which_cap = hash12(vec2(floor(cv), k + 3.7));
+		float turn = game_time / CAP_LIFE + hash12(vec2(floor(cv), k + 3.7)) * 13.0;
+		float life = fract(turn);
+		float which_cap = hash12(vec2(floor(cv) + floor(turn) * 17.0, k + 5.3));
+		float left = clamp((caps - which_cap) / CAP_SOFT, 0.0, 1.0) * smoothstep(0.0, 0.07, life) * (1.0 - life * life);
 		float ct = fract(cv) / mix(0.62, 0.92, hash12(vec2(floor(cv), k + 9.1)));
-		if (which_cap < caps * 0.3 && ct <= 1.0) {
+		if (left > 0.0 && ct <= 1.0) {
 			float cn = 1.0 - (2.0 * ct - 1.0) * (2.0 * ct - 1.0);
 			float cback = floor((1.0 - cn) * (sea ? 3.0 : 2.0) + 0.5);
 			float thick = 1.0 + step(0.3, cn) + step(0.75, cn);
-			float life = fract(game_time * 0.25 + which_cap * 13.0);
 			float fizz = hash12(tex + k * 7.0);
 			float lip = len - cback;
 			float edge = step(lip - thick, f) * step(f, lip);
 			float behind = step(lip - thick - 1.0 - 4.0 * cn, f) * step(f, lip - thick);
-			cap = edge * step(fizz, (0.45 + cn) * (1.3 - life)) + behind * step(fizz, 0.4 * cn * (1.0 - life * 0.7));
+			cap = edge * step(fizz, (0.6 + 1.3 * cn) * left) + behind * step(fizz, 0.4 * cn * left);
 		}
 	}
 	// Foam blown into streaks along the wind in a storm: short broken dashes of a noise
@@ -413,7 +433,7 @@ void wind_waves(vec2 tex, float rough, bool sea, float bayer, out float ripple, 
 		float su = u - game_time * speed;
 		float sn = noise_at(vec2(v / 70.0, su / 1400.0) + 0.7);
 		float dash = step(fract(su / 40.0 + hash12(vec2(floor(v / 6.0), 5.3))), 0.3);
-		streak = step(abs(sn - 0.5), 0.006) * dash * step(hash12(vec2(floor(v), floor(su / 3.0))), 0.35 + 0.3 * storm);
+		streak = step(abs(sn - 0.5), 0.006) * dash * step(hash12(vec2(floor(v), floor(su / 3.0))), 0.65 * storm);
 	}
 }
 
@@ -687,7 +707,7 @@ void fragment() {
 		// A strip of foam along a bank (WaterMesher.bank_faces, see the vertex shader): the
 		// foam of every shore, washing in and out by a texel or two from the land's edge as
 		// drawn, a couple more in a strong wind; the water under it is drawn already.
-		float shore_wind = floor(wind_rough() * 2.5 + bayer * 0.99);
+		float shore_wind = floor(abs(waves.w) * 2.5 + bayer * 0.99);
 		float wash = foam_width(any_way(tex), shore_wind);
 		if (ice > 0.0 || shore_under * CELL_TEXELS >= wash) {
 			discard;
@@ -895,12 +915,12 @@ void fragment() {
 		// Drifting ripple lines: thin bands of a slowly moving noise.
 		float n = noise_at((tex / TEXELS + vec2(game_time * 0.05, game_time * 0.02)) / 6.0);
 		float n2 = noise_at((tex / TEXELS - vec2(game_time * 0.03, -game_time * 0.04)) / 9.0 + 0.5);
-		// The wind's ripples and waves take their place as it gets up (wind_waves; none
-		// under ice, few on a bog), the crests catching the sun's path like the lines.
-		float rough = waves.w > 0.5 && ice <= 0.0 && murk < 0.9 ? wind_rough() : 0.0;
-		float line = (step(abs(n - 0.55), 0.012) + step(abs(n2 - 0.45), 0.01)) * step(bayer, 1.0 - rough * 1.5);
+		// They pale as the wind gets up and its ripples and waves take their place (wind_waves;
+		// none under ice, few on a bog), the crests catching the sun's path like the lines.
+		float rough = ice <= 0.0 && murk < 0.9 ? max(waves.w, 0.0) : 0.0;
+		float line = (step(abs(n - 0.55), 0.012) + step(abs(n2 - 0.45), 0.01)) * max(0.0, 1.0 - rough * 1.5);
 		col = mix(col, col * 1.35 + 0.05, clamp(line, 0.0, 1.0) * 0.8 * (1.0 - 0.6 * murk));
-		if (rough > 0.03) {
+		if (rough > 0.01) {
 			float ripple, lit, dark, cap, streak;
 			wind_waves(tex, rough, sea_here > 0.5, bayer, ripple, lit, dark, cap, streak);
 			float amp = (0.6 + 0.4 * rough) * (0.6 + 0.4 * depth) * (1.0 - 0.6 * murk);
@@ -977,7 +997,7 @@ void fragment() {
 		{
 			// Foam along the shore, washing in and out by a texel or two, a couple more in a
 			// strong wind.
-			float shore_wind = floor(wind_rough() * 2.5 + bayer * 0.99);
+			float shore_wind = floor(abs(waves.w) * 2.5 + bayer * 0.99);
 			// An exact whole number in a flat varying: its corner fills reach bit 23, where
 			// `+ 0.5` would round an odd word to even.
 			int foam = int(data.x);

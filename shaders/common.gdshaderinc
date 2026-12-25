@@ -1028,13 +1028,6 @@ float heat_sway(vec3 p, vec3 foot, float h, float time) {
 	return floor(w * heat_ground * 1.1 * clamp(1.0 - h * 0.3, 0.25, 1.0) + 0.5);
 }
 
-// How rough the wind makes the water, 0 still .. 1 a gale (from the length of `wind`:
-// about 0.3 calm, gusting, past 2.5 in a storm): ripples in a breeze, waves breaking
-// white in a gale, the surf running up farther and its foam wider.
-float wind_rough() {
-	return clamp((length(wind) - 0.45) / 1.6, 0.0, 1.0);
-}
-
 // The surf (WaterMesher.SWASH_REACH): the farthest a wave runs up from the waterline, in
 // cells; SWASH_PERIOD the seconds from one wave to the next on a calm sea, down to
 // SURF_PERIOD_STORM in a storm (Sky.SURF_PERIOD, SURF_PERIOD_STORM: the clock surf_sea.x

@@ -91,6 +91,7 @@ class WaveGame:
 
 class WindSky:
 	var wind_now := Vector2.ZERO
+	var wave_rough := 0.5
 
 
 ## A world that counts how many of its columns were asked for their top, and a game with only what ClamBubbles needs.
@@ -1216,7 +1217,7 @@ func _test_wave_ways() -> void:
 	sky.wind_now = Vector2(0.0, 2.0)
 	water._waves(0.1, sky)
 	var v: Vector4 = water.game.water_mat.get_shader_parameter("waves")
-	_check(v == Vector4(2.0, 2.0, 1.0, 1.0), "a wind to the south runs the waves south at once (%s)" % v)
+	_check(v == Vector4(2.0, 2.0, 1.0, 0.5), "a wind to the south runs the waves south at once, as rough as the sky says (%s)" % v)
 	sky.wind_now = Vector2(1.0, 1.4)
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")
@@ -1229,10 +1230,17 @@ func _test_wave_ways() -> void:
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")
 	_check(v.y == 1.0 and v.z == 1.0, "a wind nearer south but not well off keeps them (%s)" % v)
+	# The gust is over and a lull blows the other way: the waves still there run on as they ran.
+	sky.wind_now = Vector2(-0.1, -0.1)
+	sky.wave_rough = 0.3
+	for i in 40:
+		water._waves(0.1, sky)
+	v = water.game.water_mat.get_shader_parameter("waves")
+	_check(v.y == 1.0 and v.z == 1.0 and is_equal_approx(v.w, 0.3), "a lull never turns the waves a gust left (%s)" % v)
 	water.hidden[WaterEffects.WAVES_PART] = true
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")
-	_check(v.w == 0.0, "hidden, the shader is told so (%s)" % v)
+	_check(is_equal_approx(v.w, -0.3), "hidden, the shader is told so, and how wide the shore's foam is all the same (%s)" % v)
 	water.free()
 
 
