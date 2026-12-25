@@ -222,7 +222,7 @@ func act_of(target: Dictionary) -> Array:
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]", true]
 				"take":
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[take_n2]", true]
-		if Placed.is_part(e):
+		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):
 			return [title, "[take_n2]", true]
@@ -344,8 +344,8 @@ func gather(target: Dictionary) -> bool:
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.cell, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
-	if target.has("prop") and Placed.is_part(target.prop):
-		# Parts of a house are taken up only in the build mode: a tap does nothing.
+	if target.has("prop") and Placed.is_part(target.prop) and not Placed.is_clock(target.prop):
+		# Parts of a house are taken up only in the build mode: a tap does nothing (but tells the time on a tall clock).
 		return false
 	if target.has("prop") and Placed.is_light(target.prop) and Items.refills_to(target.prop.item) != "":
 		# An empty lantern set down is refilled where it stands with lamp oil from the bag.

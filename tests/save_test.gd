@@ -5472,6 +5472,58 @@ func _tap_walk(main: Node) -> void:
 	await _frames(2)
 
 
+## In a tunnel under a lake taps dig, thirsty or not, up too (the user's report 2026-12-23): the wall lit behind the head
+## where it shows, and the ceiling where the dark slice of the view in layers shows over it (Controls.pick_work).
+func _tap_over_head(main: Node) -> void:
+	var c = main.controls
+	var feet: Vector3i = c.feet()
+	var saved := {}
+	for x in range(feet.x - 4, feet.x + 5):
+		for z in range(feet.z - 5, feet.z + 5):
+			for y in range(feet.y - 1, feet.y + 8):
+				saved[Vector3i(x, y, z)] = main.world.get_cell(x, y, z)
+				var m: int = Mat.DIRT if y < feet.y + 5 else Mat.WATER if y < feet.y + 7 else Mat.AIR
+				main.world.set_cell(x, y, z, Mat.AIR if z == feet.z and (y == feet.y or y == feet.y + 1) else m)
+	var thirst: float = main.host.player.vitals.water
+	var facing: String = main.player.facing
+	# With the mouse: a finger takes a thing two cells off (the campfire of an earlier part) for the wall beside it.
+	var touch: bool = c.touch
+	c.set_touch(false)
+	main.host.player.vitals.water = 30.0
+	c.active = 0
+	c.hands[0] = "tools:wooden_shovel"
+	await _frames(4)
+	_check(main.chunks.layers_on and not c.action_name() in ["[have_a_drink]", "[fill_with_water]"],
+		"a tunnel under a lake is seen in layers, the button does not drink there: %s" % c.action_name())
+	var wall := feet + Vector3i(0, 1, -1)
+	var ceiling := feet + Vector3i(0, 2, 0)
+	# The middle of the wall's top, where the slice begins, and of its face.
+	for spec: Array in [[ceiling, Vector3(0.5, 2.0, -0.5)], [wall, Vector3(0.5, 1.5, 0.0)]]:
+		var cell: Vector3i = spec[0]
+		var until := Time.get_ticks_msec() + 8000
+		while c.cooldown > 0.0 and Time.get_ticks_msec() < until:
+			await process_frame
+		# The pointer aims after the wait: the picture may still glide after the body.
+		var pos: Vector2 = main.view.screen_of((Vector3(feet) + spec[1]) * WorldData.CELL)
+		var on: Dictionary = c.pick_work(pos)
+		_check(on.get("cell") == cell and main.gathering.target_at(pos).is_empty(),
+			"the pointer there is on %s: %s, a thing %s" % [cell - feet, on, main.gathering.target_at(pos)])
+		c.tap(0, pos)
+		c.cancel_stroke()
+		until = Time.get_ticks_msec() + 3000
+		while main.world.get_cell(cell.x, cell.y, cell.z) != Mat.AIR and Time.get_ticks_msec() < until:
+			await process_frame
+		_check(main.world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR and main.host.player.vitals.water <= 30.0,
+			"a tap there digs it and does not drink (%s)" % [cell - feet])
+	c.hands[0] = ""
+	c.set_touch(touch)
+	main.player.facing = facing
+	main.host.player.vitals.water = thirst
+	for k: Vector3i in saved:
+		main.world.set_cell(k.x, k.y, k.z, saved[k])
+	await _frames(2)
+
+
 ## Obsidian on basalt far off, laid on the level ground from cell `from` to cell `to` and taken away again: worth a walk
 ## for the work, as a tree is, with a tool in hand that breaks it off, else only ground to walk onto.
 func _far_obsidian(main: Node, from: Vector3i, to: Vector3i) -> void:
@@ -6914,6 +6966,7 @@ func _run_clear_data() -> void:
 	await _run_throw()
 	await _auto_tool(main)
 	await _tap_walk(main)
+	await _tap_over_head(main)
 	await _marker_walk(main)
 	await _bag_under_windows(main)
 	await _walk_windows(main)
