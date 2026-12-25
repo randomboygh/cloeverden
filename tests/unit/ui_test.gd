@@ -133,6 +133,7 @@ func run() -> void:
 	_test_floating_stick()
 	_test_hud_fade()
 	_test_menu_sparrow()
+	_test_menu_sky()
 	_test_menu_glint()
 	_test_map_fit()
 	_test_map_layers()
@@ -3184,6 +3185,33 @@ func _test_menu_sparrow() -> void:
 		"the menu's sparrow stays with no sparrow in the creatures loaded")
 	for m in [cold, first, again]:
 		m.free()
+
+
+## The menu's painted sky is one list of triangles. Each of its rectangles drawn by itself was a thing of the canvas, 1650
+## on a phone and 15 400 on a 4K screen, and a canvas that fills its buffer to the last place is lost and may stop the
+## engine (docs/CONTRIBUTOR_RULES.md, `item_buffer_size`): mended in the browser's engine alone, so a PC's buffers keep
+## the engine's own room. The sky is made here with nothing to draw on: a rectangle that goes past the list is an error.
+func _test_menu_sky() -> void:
+	var menu = MenuBackdrop.new(null)
+	for full: Rect2 in [Rect2(-2, -2, 1924, 1084), Rect2(-2, -23, 404, 872)]:
+		for h: float in [12.0, 23.0]:
+			menu._sky_hour = h
+			menu._sky = MenuBackdrop.sky_at(h)
+			menu._make_sky(full)
+			var corners: PackedVector2Array = menu._sky_points
+			var box := Rect2(corners[0], Vector2.ZERO)
+			for p in corners:
+				box = box.expand(p)
+			_check(box.encloses(full), "the menu's sky at %.0f o'clock covers the window %s: %s" % [h, full, box])
+			_check(menu._sky_colors.size() == corners.size() and menu._sky_indices.size() * 4 == corners.size() * 6
+				and Array(menu._sky_indices).max() == corners.size() - 1, "two triangles a rectangle of the menu's sky")
+			_check(corners.size() / 4 > full.size.x * 3.5 and corners.size() / 4 < full.size.x * 4.5,
+				"the sky is made anew, not added to the last: %d rectangles %.0f wide" % [corners.size() / 4, full.size.x])
+	menu.free()
+	const ROOM := "rendering/gl_compatibility/item_buffer_size"
+	_check(ProjectSettings.get_setting(ROOM) == 16384 and ProjectSettings.get_setting(ROOM + ".web") == 2048,
+		"a canvas has buffers for 2048 things in a browser alone, where tools/web_patch.py draws the full ones: %s, %s" % [
+		ProjectSettings.get_setting(ROOM), ProjectSettings.get_setting(ROOM + ".web")])
 
 
 ## Each vibration pattern is pulses and pauses that start and end with a pulse, short,
