@@ -364,8 +364,8 @@ class Animal:
 	## share of its speed it goes at, whether it waits under a step of the water, whether it stays where the river begins,
 	## whether it goes down the river again, and by which bank it keeps (1 or -1, 0 by none).
 	var run := ""
-	## The flock it came with (WildlifeFlight.Flock), null for one that lives here.
-	var flock = null
+	## The number of the flock it came with (WildlifeFlight.flocks), 0 for one that lives here.
+	var flock := 0
 	var course := Vector2.ZERO
 	var pace := 1.0
 	var under := false

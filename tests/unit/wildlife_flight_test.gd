@@ -33,6 +33,8 @@ func run() -> void:
 	_test_fright(w)
 	_test_call(w)
 	_test_call_far(w)
+	_test_call_on_screen(w)
+	_test_seen(w)
 	_test_met(w)
 
 
@@ -306,7 +308,7 @@ func _test_call(w: WorldData) -> void:
 func _test_call_far(w: WorldData) -> void:
 	var life := _life(_plain("biomes:taiga", false))
 	_send(life, SWAN, 4, false)
-	_check(life.call_flock(life.people[0], 48.0) == "[nowhere_to_come_down]" and not life.flocks[0].called, "with no water near a swan does not come")
+	_check(life.call_flock(life.people[0], 48.0) == "[nowhere_to_come_down]" and not life.flocks.values()[0].called, "with no water near a swan does not come")
 	life = _life(w)
 	var far := _send(life, GOOSE, 5, false)
 	_run_for(life, 3.0)
@@ -314,6 +316,48 @@ func _test_call_far(w: WorldData) -> void:
 	near.at = _xz(life.people[0].position) + Vector2(0.0, -12.0)
 	_check(life.call_flock(life.people[0], 48.0) == "[the_flock_is_coming]" and near.called and not far.called, "the nearer of two comes")
 	_check(life.call_flock(life.people[0], 48.0) == "[the_flock_is_coming]" and far.called, "blown again, the other one too")
+
+
+## A flock called comes down on the screen of the one who called it where there is water on it, a phone's held upright too;
+## else by them all the same.
+func _test_call_on_screen(w: WorldData) -> void:
+	var spec: Dictionary = AiRules.SPECIES[GOOSE]
+	# A phone's screen is told so large (half of it, with the margin).
+	var phone := Vector2(9.5, 16.0)
+	var life := _life(w, Vector2(LAKE.x, LAKE.y + LAKE_HALF + 2))
+	var here := _xz(life.people[0].position)
+	life.look_from([[life.people[0].position, Vector2.RIGHT, phone]])
+	var off := 0
+	for i in 12:
+		var to: Vector3 = life._down_spot(spec, here, true)
+		off += 0 if to.is_finite() and absf(to.x - here.x) < phone.x - 4.0 and absf(to.z - here.y) < phone.y - 4.0 else 1
+	_check(off == 0, "a lake up the screen: the flock comes down on it in sight: %d of 12 off the screen" % off)
+	life = _life(w, Vector2(LAKE.x - LAKE_HALF - 4, LAKE.y))
+	here = _xz(life.people[0].position)
+	life.look_from([[life.people[0].position, Vector2.RIGHT, phone]])
+	var to: Vector3 = life._down_spot(spec, here, true)
+	_check(to.is_finite() and _xz(to).distance_to(here) < Wildlife.DOWN_NEAR + 0.1, "a lake beside the screen will do as well")
+
+
+## The birds in the air are looked at (Animal.near) by where they are drawn, high over the ground under them.
+func _test_seen(w: WorldData) -> void:
+	var life := _life(w)
+	var who: Who = life.people[0]
+	var half := Vector2(5.0, 9.0)
+	var f := _send(life, GOOSE, 5, false)
+	life.update(0.05)
+	var a = f.birds[0]
+	var high: float = a.pos.y - who.position.y
+	_check(high > 5.0, "a wedge is high over the one it passes: %.1f" % high)
+	var look := func(off: Vector2) -> bool:
+		a.pos = Vector3(who.position.x + off.x, a.pos.y, who.position.z + off.y)
+		life.look_from([[who.position, Vector2.RIGHT, half]])
+		return a.near
+	_check(look.call(Vector2(0.0, half.y + high)), "a bird is looked at while its picture is on the screen, the ground under it below the edge")
+	_check(look.call(Vector2(half.x + high, 0.0)), "or its shadow beside it")
+	_check(not look.call(Vector2(0.0, half.y + high * 3.0)) and not look.call(Vector2(half.x + high * 3.0, 0.0)), "farther off it is not")
+	a.flying = false
+	_check(not look.call(Vector2(0.0, half.y + high)), "one come down is looked at by where it is")
 
 
 ## The phenomenon is met by seeing one of its birds, in any land; its article opens then.

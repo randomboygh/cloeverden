@@ -131,7 +131,7 @@ func _lead(a: Animal) -> Animal:
 func _follow(a: Animal, spec: Dictionary, lead: Animal) -> void:
 	var at := lead.target + a.spot
 	if spec.flies:
-		if a.flock == null and (lead.flying or a.pos.distance_to(lead.pos) > FLOCK_GAP * (4.0 if spec.swims else 1.0)):
+		if a.flock == 0 and (lead.flying or a.pos.distance_to(lead.pos) > FLOCK_GAP * (4.0 if spec.swims else 1.0)):
 			a.target = _settle(spec, at, lead.target.y > _floor(spec, lead.target.x, lead.target.z) + 0.3)
 			_lift_off(a)
 			return
@@ -484,7 +484,7 @@ func _leap(a: Animal, spec: Dictionary, want: Vector2, delta: float) -> void:
 ## units; it picks up speed and slows down to land (a hunter does not), and sits there
 ## once it gets there, in a crown, on the ground or on the water.
 func _fly(a: Animal, spec: Dictionary, delta: float) -> void:
-	if a.flock != null:
+	if a.flock > 0:
 		_fly_flock(a, spec, delta)
 		return
 	var speed: float = spec.speed * (1.0 if a.state == "flee" or a.state == "hunt" else 0.7)

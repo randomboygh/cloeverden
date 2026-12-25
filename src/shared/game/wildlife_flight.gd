@@ -40,6 +40,9 @@ const WEDGE_OPEN := Vector2(0.72, 0.95)
 const FLOCK_HIGH := 6.0
 const FLOCK_AHEAD: Array[float] = [0.0, 4.0, 8.0, 12.0]
 const FLOCK_RISE := 1.6
+## A bird in the air is looked at (Animal.near) from so many of its heights off a screen's edge: it is drawn as far up the
+## screen as it is high, and its shadow falls about as far from it.
+const FLOCK_SEEN := 2.0
 ## A bird comes down over the last so many units of its way, slowing to this share of its speed; over the last BRAKE_LEN it
 ## brakes, its feet out, and over the last SKID_LEN they are on the ground or in the water and it all but stops. How far its
 ## place is from the one it had in the wedge, at most, so they come down in no order.
@@ -57,9 +60,10 @@ const DOWN_NEAR := 14.0
 const DOWN_ROOM := 9
 const DOWN_LEVEL := 1.0
 const DOWN_OFF := 0.8
-## So many places are tried for it; one that a bird call brings is taken for on the screen this far inside its edge (world units).
+## So many places are tried for it; one that a bird call brings is taken for on the screen this far inside the edge told
+## (world units), which the client tells 4 farther out than it is (Mirror.SEEN_MARGIN).
 const DOWN_TRIES := 40
-const DOWN_INSIDE := 1.0
+const DOWN_INSIDE := 5.0
 const FLOCK_SPOTS := 12
 ## A flock a bird call called turns no faster than this (radians a second) and takes to a turn so fast (a second more); it comes
 ## down once it flies at its place, no more than CALL_STRAIGHT off it (radians) and no nearer to it than this share of DOWN_LEN:
@@ -121,37 +125,53 @@ class Flock:
 	var gone := 0.0
 
 
-var flocks: Array = []
+## The flocks there are, by their numbers (Animal.flock), and the last number given.
+var flocks := {}
+var _flock_last := 0
 ## By a phenomenon's id: when its flocks were looked at last (Clock.now), and the seconds till the next one of one held.
 var _flown := {}
 var _held := {}
 var _flock_wait := 0.0
 
 
+## The birds of the flocks in the air are looked at by where they are drawn (FLOCK_SEEN), not by the ground under them.
+func look_from(from: Array) -> void:
+	super(from)
+	if flocks.is_empty() or from.is_empty():
+		return
+	var low: float = from.map(func(view: Array) -> float: return view[0].y).min()
+	for f: Flock in flocks.values():
+		for a in f.birds:
+			if a.flying and not a.near and _on_screen(a.pos, maxf(0.0, a.pos.y - low) * FLOCK_SEEN):
+				a.near = true
+				a.out = false
+
+
 ## The flocks' step: each on its way, and once a FLOCK_LOOK those sent and let go.
 func step_flocks(delta: float) -> void:
-	for f: Flock in flocks:
+	for f: Flock in flocks.values():
 		_step_flock(f, delta)
 	_flock_wait -= delta
 	if _flock_wait > 0.0 or clock == null or not "calendar" in clock:
 		return
 	_flock_wait = FLOCK_LOOK
 	var on: Array = clock.calendar.running.filter(func(p: Array) -> bool: return not Phenomena.get_record(p[0]).get("flocks", []).is_empty())
-	for f: Flock in flocks.duplicate():
+	for n: int in flocks.keys():
+		var f: Flock = flocks[n]
 		f.birds = f.birds.filter(func(a) -> bool: return not a.gone)
 		if f.birds.is_empty():
-			flocks.erase(f)
+			flocks.erase(n)
 		elif f.state == "pass" and not _near_people(Vector3(f.at.x, 0.0, f.at.y), FLOCK_KEEP):
 			for a in f.birds.duplicate():
 				_remove(a)
-			flocks.erase(f)
+			flocks.erase(n)
 	if on.is_empty():
 		_flown.clear()
 		_held.clear()
 		return
 	for p: Array in on:
 		if _flock_due(Phenomena.get_record(p[0]), p[1]):
-			var full: bool = p[1] == clock.calendar.PINNED and flocks.any(func(f: Flock) -> bool: return f.state == "rest")
+			var full: bool = p[1] == clock.calendar.PINNED and flocks.values().any(func(f: Flock) -> bool: return f.state == "rest")
 			for who in _watchers():
 				send_flock(Phenomena.get_record(p[0]), who, "", 0, 0 if full else -1)
 
@@ -225,17 +245,18 @@ func send_flock(record: Dictionary, who, kind := "", n := 0, lands := -1) -> Flo
 	if lands != 0 and (lands > 0 or rng.randf() < record.flock_lands):
 		f.to = _down_spot(spec, over + aside)
 	f.places = wedge(n, spec.rank, rng.randi())
+	_flock_last += 1
 	for i in n:
 		var p := _in_rank(f, i)
 		var a := _add(f.kind, p)
 		a.run = record.id
-		a.flock = f
+		a.flock = _flock_last
 		a.flying = true
 		a.near = false
 		a.state = "wedge"
 		a.away = rng.randf() * FAR_STEP
 		f.birds.append(a)
-	flocks.append(f)
+	flocks[_flock_last] = f
 	return f
 
 
@@ -351,7 +372,7 @@ func call_flock(who, reach: float) -> String:
 	var here := Vector2(who.position.x, who.position.z)
 	var heard := ""
 	var best: Flock = null
-	for f: Flock in flocks:
+	for f: Flock in flocks.values():
 		var d := f.at.distance_to(here)
 		if d > reach:
 			continue
@@ -433,7 +454,7 @@ func _bring_down(f: Flock) -> void:
 
 ## Bird `a` of flock `f` a step on in the air: in its place in the wedge, on its way down, or up into the wedge again.
 func _fly_flock(a: Animal, spec: Dictionary, delta: float) -> void:
-	var f: Flock = a.flock
+	var f: Flock = flocks[a.flock]
 	var i := f.birds.find(a)
 	if i < 0 or f.state == "rest":
 		return

@@ -118,7 +118,7 @@ func update(delta: float) -> void:
 		if a.think <= 0.0:
 			a.think = (0.4 + rng.randf() * 0.3) * (1.0 if a.near else FAR_THINK)
 			_decide(a, spec)
-			if a.flock != null and not a.flying:
+			if a.flock > 0 and not a.flying:
 				_keep_off(a, spec)
 		if a.foe != null or a.bite > 0.0 or a.warn > 0.0 or a.calm > 0.0:
 			_fight_step(a, spec, dt)
@@ -150,9 +150,9 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = "yard"
 		a.target = a.pos
 		return
-	if a.flock != null and a.flying:
+	if a.flock > 0 and a.flying:
 		return
-	if a.run != "" and a.flock == null and a.hurt <= 0.0 and _run_on(a):
+	if a.run != "" and a.flock == 0 and a.hurt <= 0.0 and _run_on(a):
 		return
 	var sight: float = spec.sight
 	var threat_pos: Variant = null
@@ -338,7 +338,7 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.dip_to = lead.dip_to
 		return
 	if spec.flies:
-		if a.flock == null and rng.randf() < FLY_CHANCE * (SWIM_FLY if spec.swims else 1.0):
+		if a.flock == 0 and rng.randf() < FLY_CHANCE * (SWIM_FLY if spec.swims else 1.0):
 			_take_off(a, spec, a.pos, spec.flight * CELL)
 			return
 		if not spec.ashore:
