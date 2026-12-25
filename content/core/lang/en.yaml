@@ -4045,7 +4045,7 @@
 "[core.tips.hand_list]": "Hold a finger on a hand's slot: a list of the bag's tools slides out above it."
 "[core.tips.hint]": "Not sure what an icon means? Hold a finger on it or point the mouse at it, and its name shows."
 "[core.tips.all_tips]": "All the loading screen's tips are gathered in the knowledge book: its button is at the top of the screen, left of the bag's."
-"[core.tips.book_card]": "Tap a thing in the bag twice to open its page in the knowledge book."
+"[core.tips.book_card]": "Tap a thing in the bag twice, or tap «?» by its name, to open its page in the knowledge book."
 "[core.tips.sort]": "The bag keeps itself in order, things marked with a star first. Drag one to another cell and the sorting goes off: things stay where you put them."
 "[core.tips.drag]": "Hold a finger on a thing in the bag and drag it to another cell, to the hotbar or into a hand."
 "[core.tips.spread]": "The switch “Into storage” in the bag can spread everything over the chests near: to the same things, to things of the same kind or into the nearest."

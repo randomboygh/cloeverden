@@ -62,6 +62,7 @@ const DOUBLE_TAP_MS := 400
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const BagSwitches := preload("res://src/client/ui/bag_switches.gd")
@@ -264,6 +265,8 @@ var _asks := TwoTap.new(ASK_WAIT)
 var _takes_out := false
 ## The chosen stack's picture by its name.
 var _icon: TextureRect
+## «?» at the end of the name's line, as in the craft tab's recipe: opens the card of what is chosen in «Книга знаний».
+var _ask: Button
 ## Dragging over the bag's slots scrolls them.
 var drag: DragScroll
 ## A finger (or the mouse) carries a stack to another cell of the bag or a chest (see _build_bag).
@@ -500,6 +503,8 @@ func _build_details() -> void:
 	_body.add_child(_bottom)
 	var info := _bottom.rows
 	_build_name_row(_bottom.head)
+	switches.beside = [_ask]
+	switches.sight = ListSight.new(_bottom)
 	_facts = FactChips.new()
 	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(_facts)
@@ -515,7 +520,7 @@ func _build_details() -> void:
 	_build_actions(info)
 
 
-## The chosen stack's picture and name.
+## The chosen stack's picture and name, and «?», its card in «Книга знаний».
 func _build_name_row(name_row: HBoxContainer) -> void:
 	_icon = TextureRect.new()
 	_icon.custom_minimum_size = Vector2(24, 24)
@@ -530,6 +535,11 @@ func _build_name_row(name_row: HBoxContainer) -> void:
 	_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_info.custom_minimum_size.x = 120
 	name_row.add_child(_info)
+	_ask = TabRow.icon_button(UiStyle.icon("ask"), "[knowledge_book]", _ask_book)
+	_ask.custom_minimum_size = Vector2(30, 30)
+	_ask.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_ask.set_meta("news_id", "bag/ask")
+	name_row.add_child(_ask)
 
 
 ## The line of buttons at the panel's foot, each for one thing (the owner's layout, 2026-12-22): on the left destroy
@@ -1271,7 +1281,20 @@ func layout(screen: Vector2) -> void:
 		panel.reset_size()
 
 
-## A double tap on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing
+## «?» pressed: opens what a double tap on the chosen stack does, or the card of what is worn or held in the slot of the
+## figure chosen.
+func _ask_book() -> void:
+	NewsMarks.see("bag/ask")
+	_refresh_later()
+	if _worn != "":
+		game.hud.open_book_at("item", _worn_item())
+		return
+	var chest := chests.find_custom(func(e: Dictionary) -> bool: return is_same(e.items, taken_from))
+	if chest >= 0 or taken_from == game.character.inventory:
+		_book(_at, chest)
+
+
+## A double tap on slot `i` of the bag (`chest` -1) or of a chest, or «?» with it chosen: the card of the thing
 ## there in «Книга знаний», a collectible card itself on the whole screen.
 func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
@@ -2062,6 +2085,7 @@ func _show_line(inv) -> void:
 	_destroy.disabled = s == null or taken_from.works.has(_at)
 	_destroy.tooltip_text = "[press_again_to_destroy_it]" if _asks.armed == _destroy else "[destroy]"
 	_drop.disabled = s == null or taken_from != inv
+	_ask.disabled = s == null and (_worn == "" or _worn_item() == "")
 	_put_in.visible = bag
 	_all_out.visible = bag
 	if bag:
@@ -2210,11 +2234,19 @@ func _show_work() -> bool:
 	return true
 
 
+## The item worn or held in the slot of the figure chosen, "" for an empty one.
+func _worn_item() -> String:
+	if _worn.begins_with("hand"):
+		return game.controls.hands[int(_worn.right(1))]
+	var inv = game.character.inventory
+	return inv.gear.get(_worn, "")
+
+
 ## The panel at the bottom with a slot of the figure chosen: what is worn or held
 ## there, «Снять» (or «Убрать» for a hand).
 func _show_worn(inv) -> void:
 	var hand := _worn.begins_with("hand")
-	var id: String = game.controls.hands[int(_worn.right(1))] if hand else inv.gear.get(_worn, "")
+	var id := _worn_item()
 	var title: String = PersonPanel.TITLES[_worn]
 	if id != "":
 		# What it adds (slots, warmth) is in the facts under the name.
@@ -2273,12 +2305,12 @@ func _keep_lines(n: int) -> void:
 	_state_words.custom_minimum_size.y = _facts.custom_minimum_size.y
 
 
-## The name wraps in what its picture and the cut for the switches leave of the panel, the switches' words in the whole
-## of it.
+## The name wraps in what its picture, «?» and the cut for the switches leave of the panel, the switches' words in the
+## whole of it.
 func _fit_name() -> void:
 	var room := _details_width - 2 * UiStyle.WELL_PAD
 	_state_words.custom_minimum_size.x = room
-	room -= int(_bottom.cut().x)
+	room -= int(_bottom.cut().x + _ask.custom_minimum_size.x) + NotchPanel.PARTS
 	_info.custom_minimum_size.x = maxi(room - (24 + NotchPanel.PARTS if _icon.visible else 0), 40)
 
 

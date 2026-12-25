@@ -3267,7 +3267,45 @@ func _book_by_double_tap(main: Node) -> void:
 	await _frames(2)
 	books = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card") and c.visible)
 	_check(books.is_empty() and hud.bag.taken_from == null, "two slow taps choose and let go, no card")
+	await _book_by_ask(main, i)
 	hud.toggle_bag()
+	await _frames(2)
+
+
+## «?» by the name of what is chosen opens its card, as in the craft tab: of the stack in slot `i` of the bag (one of a
+## chest: _bag_line), of what the figure wears. With nothing chosen, or an empty slot of the figure, it is off.
+func _book_by_ask(main: Node, i: int) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var card := func() -> Array: return hud.book_window.card if hud.book_open() else []
+	_check(bag._ask.is_visible_in_tree() and bag._ask.disabled, "nothing chosen in the bag: «?» is off")
+	bag.tap_slot(i)
+	await _frames(2)
+	await _tap(bag._ask)
+	_check(card.call() == ["item", main.character.inventory.slots[i][0]] and bag.taken_from != null,
+		"«?» by the chosen thing's name opens its card, and it stays chosen: %s" % [card.call()])
+	hud.book_window.close()
+	var gear: Dictionary = main.host.player.inventory.gear
+	var had: Variant = gear.get("back")
+	gear.back = "tools:wicker_bag"
+	gear.erase("neck")
+	main.host.player.inventory.changed.emit()
+	await _until(func() -> bool: return main.character.inventory.gear.get("back") == gear.back)
+	bag.show_tab("person")
+	bag._tap_person("neck")
+	await _frames(2)
+	_check(bag._ask.is_visible_in_tree() and bag._ask.disabled, "an empty slot of the figure chosen, it is off")
+	bag._tap_person("back")
+	await _frames(2)
+	await _tap(bag._ask)
+	_check(card.call() == ["item", gear.back], "what the figure wears: its card too: %s" % [card.call()])
+	hud.book_window.close()
+	if had == null:
+		gear.erase("back")
+	else:
+		gear.back = had
+	main.host.player.inventory.changed.emit()
+	bag.show_tab("bag")
 	await _frames(2)
 
 
@@ -4979,8 +5017,8 @@ func _bag_lock(main: Node, chest: Dictionary) -> void:
 
 
 ## The panel's line of buttons (InventoryWindow._show_line): each is for one thing, stands where it stood whatever is
-## chosen and is off when there is nothing for it. The chosen stack into the `chest` and back, thrown away by a tap and
-## one of it by a hold, destroyed by the second tap.
+## chosen and is off when there is nothing for it, as is «?» by the name. The chosen stack into the `chest` and back, thrown
+## away by a tap and one of it by a hold, destroyed by the second tap.
 func _bag_line(main: Node, chest: Dictionary) -> void:
 	var bag = main.hud.bag
 	var inv = main.host.player.inventory
@@ -4990,18 +5028,18 @@ func _bag_line(main: Node, chest: Dictionary) -> void:
 	chest.items.slots.fill(null)
 	chest.items.changed.emit()
 	await _in_bag(main, {0: ["tools:stone_axe", 1, 40], row: [branch, 6]})
-	var line := [bag._destroy, bag._drop, bag._put_in, bag._all_out, bag._use]
+	var line := [bag._destroy, bag._drop, bag._put_in, bag._all_out, bag._ask, bag._use]
 	var off := func() -> Array: return line.map(func(b: Button) -> bool: return b.disabled)
-	var stand := func() -> Array: return line.slice(0, 4).map(func(b: Button) -> Vector2: return b.global_position)
+	var stand := func() -> Array: return line.slice(0, 5).map(func(b: Button) -> Vector2: return b.global_position)
 	bag.let_go()
 	bag.refresh()
 	await _frames(2)
 	var at: Array = stand.call()
-	_check(off.call() == [true, true, true, true, true] and bag._state_words.visible and not bag._facts.visible,
+	_check(off.call() == [true, true, true, true, true, true] and bag._state_words.visible and not bag._facts.visible,
 		"nothing chosen, an empty chest: every button is off, the panel says what the switches are at: %s" % [off.call()])
 	bag.tap_slot(row)
 	await _frames(2)
-	_check(off.call() == [false, false, false, true, false] and stand.call() == at and bag._facts.visible,
+	_check(off.call() == [false, false, false, true, false, false] and stand.call() == at and bag._facts.visible,
 		"with a stack chosen the same buttons, where they stood, work: %s" % [off.call()])
 	await _tap(bag._put_in)
 	await _until(func() -> bool: return bag.taken_from == bag.chests[0].items)
@@ -5010,6 +5048,10 @@ func _bag_line(main: Node, chest: Dictionary) -> void:
 	await _frames(2)
 	_check(bag._use.tooltip_text == "[take_from_the_chest]" and bag._drop.disabled and not bag._all_out.disabled and stand.call() == at,
 		"there the main button takes it out, and nothing throws it away: %s" % bag._use.tooltip_text)
+	await _tap(bag._ask)
+	_check(main.hud.book_open() and main.hud.book_window.card == ["item", branch], "«?» opens the card of what lies in the chest too")
+	main.hud.book_window.close()
+	await _frames(2)
 	await _tap(bag._use)
 	await _until(func() -> bool: return bag.taken_from == null)
 	_check(inv.count(branch) == 6 and chest.items.is_empty() and bag.taken_from == null,
@@ -5505,10 +5547,10 @@ func _bag_news(main: Node) -> void:
 	var hud = main.hud
 	var bag = hud.bag
 	var lock: Button = bag.switches.buttons.lock
-	var lit := func() -> Array: return bag.switches.buttons.values().map(func(b: Button) -> String: return Dot.lit_in(b))
+	var lit := func() -> Array: return (bag.switches.buttons.values() + [bag._ask]).map(func(b: Button) -> String: return Dot.lit_in(b))
 	bag.show_tab("person")
 	hud.toggle_bag()
-	_news({"bag/lock": "changed", "bag/put": "new"})
+	_news({"bag/lock": "changed", "bag/put": "new", "bag/ask": "new"})
 	hud.paint_news()
 	_check(Dot.shown(hud._bag_button) == ["new", "changed"], "new switches: a dot of each kind on the bag's button: %s" % [Dot.shown(hud._bag_button)])
 	hud.toggle_bag()
@@ -5516,12 +5558,12 @@ func _bag_news(main: Node) -> void:
 	_check(Dot.shown(hud._bag_button).is_empty() and Dot.shown(bag._bag_tab) == ["new", "changed"], "the bag open on another tab, they stand on «Сумка»")
 	bag.show_tab("bag")
 	await _wait_ms(400)
-	_check(Dot.shown(bag._bag_tab).is_empty() and lit.call() == ["changed", "", "", "new", ""], "there the switches themselves are lit: %s" % [lit.call()])
+	_check(Dot.shown(bag._bag_tab).is_empty() and lit.call() == ["changed", "", "", "new", "", "new"], "there the switches and «?» themselves are lit: %s" % [lit.call()])
 	await _tap(lock)
 	await _frames(1)
-	_check(lit.call() == ["", "", "", "new", ""], "one turned is seen, the other keeps its light under the player's eyes: %s" % [lit.call()])
+	_check(lit.call() == ["", "", "", "new", "", "new"], "one turned is seen, the others keep their light under the player's eyes: %s" % [lit.call()])
 	hud.toggle_bag()
-	_check(NewsMarks.kind("bag/put") == "" and Dot.shown(hud._bag_button).is_empty(), "the bag shut, it was seen too, and nothing leads there")
+	_check(NewsMarks.kind("bag/put") + NewsMarks.kind("bag/ask") == "" and Dot.shown(hud._bag_button).is_empty(), "the bag shut, they were seen too, and nothing leads there")
 	_news({})
 	hud.paint_news()
 	hud.toggle_bag()

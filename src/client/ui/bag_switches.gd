@@ -57,10 +57,12 @@ const NEWS := {"sort": "bag/order"}
 var game
 ## Each switch's button.
 var buttons := {}
+## What else of the panel round them is lit as new with them (its meta `news_id`): «?» by the chosen thing's name.
+var beside: Array = []
+## Which of those lit as new the player saw (NewsMarks), a look over the whole panel: the window gives it.
+var sight: ListSight
 ## The item the mark is of, "" for none.
 var _marked := ""
-## Which of the switches lit as new the player saw (NewsMarks).
-var _sight: ListSight
 
 
 func _init(g, layer: Control) -> void:
@@ -78,7 +80,6 @@ func _init(g, layer: Control) -> void:
 		b.turned.connect(_turn.bind(what))
 		add_child(b)
 		buttons[what] = b
-	_sight = ListSight.new(self)
 
 
 func _turn(k: int, what: String) -> void:
@@ -127,12 +128,12 @@ func show_now(id: String) -> void:
 		b.set_off(what == "mark" and id == "" or what == "sort" and manual())
 		b.show_state(state(what) if what != "mark" else mark_of(id) if id != "" else NO_MARK)
 	buttons.sort.back = game.settings.bag_switch("sort")
-	NewsMarks.paint_page(buttons.values(), "bag", _sight)
+	NewsMarks.paint_page(buttons.values() + beside, "bag", sight)
 
 
 ## The bag's page is left (another tab, the window closed): what was lit on the screen is seen.
 func left() -> void:
-	NewsMarks.saw(_sight)
+	NewsMarks.saw(sight)
 
 
 func state(what: String) -> int:
