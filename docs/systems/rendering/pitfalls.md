@@ -352,6 +352,21 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   picture, which the engine does not tell apart): the driver drops what stands under a constant that is false. The
   constant stands in `fragment()`: outside of a function the shader's language does not know `IN_SHADOW_PASS`. What
   decides whether a point is there at all (the cut, the corners, the snow's shape) stays above it.
+- How long that code is, is counted in instructions with every function written out at its every call, not in lines: 80 of
+  the game's programs measured on an Adreno 840 (2026-12-25) fit 11 ms + 22 ms a thousand of them + 20 ms a thousand of
+  those left once the unused ones are dropped (R² 0.98); a loop's body counts once however many turns it makes. A
+  `hash12`, a `noise_at` or a `bayer4` asked for by one more line is 1 to 1.4 ms in each of the ground's five lit
+  programs, a `ground_patch` 3.5. So where several are needed, one line asks for them in a loop whose turn picks the
+  arguments (`contour_way`, `wear_mark`, the dice of the ground's marks and of the snow), branches pick arguments and
+  not calls, and what two places need is worked out once (`dither`, `light_at`). Such a loop keeps its answers in a
+  vector turned round (`r = vec4(r.yzw, x)`): neither an array of the function's own nor a part of a vector is reached by
+  a number that changes, as an Adreno holds few values at once. By that measure the ground's five lit programs came from
+  5.3 to 3.3 s, the picture the same.
+- Two texts of one shader that should draw the same may still differ in a handful of points: a hash blows up the last
+  digit, and the compiler works out a constant argument more exactly than the card does, so a pebble or a glint is
+  another. To tell that from a real change compare them inside one frozen frame with the number the hashes multiply by
+  made unknown to the compiler in both (`0.1031 + min(game_time, 0.0)`): every point is the same then, or something
+  has changed.
 - A new kind of light or a material shown only later goes into `shader_warmup.gd`, or its first draw
   compiles shaders mid-game (100 ms+ on a phone).
 - The material atlas holds 63 materials and barks together (`PixelTextures.MOST_MATERIALS`,
