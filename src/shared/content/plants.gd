@@ -160,15 +160,21 @@ static func custom_frames() -> int:
 	return 0 if CUSTOM.is_empty() else CUSTOM[-1].first + columns(CUSTOM[-1])
 
 
+## How many ways round a plant whose head turns after the sun (`looks: sun`) is drawn: its frames once for each, turned
+## to the right by that part of a circle more each time (grass.gdshader has the same).
+const SUN_VIEWS := 16
+
+
 ## How many columns of PixelTextures.PLANT_W px the sprite of custom plant `c` has: its
 ## frames, each `across` wide, twice over for one that `looks` some other way at times
-## (folded, open at night: the second half).
+## (folded, open at night: the second half), SUN_VIEWS times for one that turns after the sun.
 static func columns(c: Dictionary) -> int:
-	return c.frames * c.get("across", 1) * (2 if c.get("looks", "") != "" else 1)
+	var looks: String = c.get("looks", "")
+	return c.frames * c.get("across", 1) * (1 if looks == "" else (SUN_VIEWS if looks == "sun" else 2))
 
 
 ## How many columns past its own the other look of the column of custom plant `c` is (see
-## columns), 0 for a plant with one look.
+## columns; the next way round for one that turns after the sun), 0 for a plant with one look.
 static func looks_shift(c: Dictionary) -> int:
 	return c.frames * c.get("across", 1) if c.get("looks", "") != "" else 0
 
