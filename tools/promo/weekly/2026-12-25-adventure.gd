@@ -2,7 +2,8 @@ extends RefCounted
 ## The shots of the themed video «Crafts & adventure» of 2026-12-25 (PRs #1635-#1744): tools/promo/make_weekly.py
 ## renders them through tools/shot.gd `--shots`, one Godot run each (tools/promo/README.md, «The weekly video»). Keys as
 ## in tools/shot/shots.gd; each clip is played by a function here (`film`, tools/shot/film.gd). Of the interface only
-## what the scene is about is shown (_only), laid out as on a phone 1200 pixels wide. 24 frames a second.
+## what the scene is about is shown (_only), laid out as on a phone 1200 pixels wide. 24 frames a second; the melody
+## (2026-12-25-adventure.score.yaml) goes 12 frames a beat, and what happens in a scene falls on its beats.
 
 const Film := preload("res://tools/shot/film.gd")
 const Content := preload("res://src/shared/content/content.gd")
@@ -28,8 +29,8 @@ static var SHOTS := {
 		"time": 0.42, "season": 1, "weather": "clear", "at": [-74, 11], "y": 22, "clear_trees": [-20, -28, 50, 9], "clear_leaves": true, "mow": [-14, -14, 46, 6],
 		"looks": {"build": "stocky", "figure": "straight", "skin": 5, "hair": "buzz", "hair_colour": 0, "eyes": 1, "face": "beard"},
 		"wear": ["tools:leather_hat", ["tools:linen_shirt", "plants:dye_violet"], "tools:leather_trousers", "tools:high_boots"],
-		"hands": {"tool": "tools:iron_pickaxe", "facing": "e", "stay": true},
-		"frames_every": 168}.merged(CLIP),
+		"hands": {"tool": "tools:steel_pickaxe", "facing": "e", "stay": true},
+		"frames_every": 180}.merged(CLIP),
 	"ad-furnace": {"film": _furnace, "film_lead": 30, "settings": {"pixel_scale": 4, "low_windows": 2},
 		"time": 0.40, "season": 1, "weather": "clear", "forest": true, "cabin": true, "cabin_front": 8, "clear_trees": [-10, -6, 10, 24], "mow": [-10, -7, 10, 9],
 		"looks": {"build": "normal", "figure": "straight", "skin": 3, "hair": "curls", "hair_colour": 2, "eyes": 2, "face": "moustache"},
@@ -42,7 +43,7 @@ static var SHOTS := {
 		"time": 0.45, "season": 1, "weather": "clear", "find": "lawn",
 		"looks": {"build": "thin", "figure": "bust", "skin": 0, "hair": "bun", "hair_colour": 3, "eyes": 4, "on_face": "glasses"},
 		"wear": [["tools:fiber_tunic", "plants:dye_violet"], ["tools:linen_trousers", "plants:dye_blue"], "tools:sandals"],
-		"frames_every": 168}.merged(CLIP),
+		"frames_every": 180}.merged(CLIP),
 	"ad-pins": {"film": _pins, "film_lead": 40,
 		"time": 0.42, "season": 1, "weather": "clear", "home": [15, 10], "at": [745, -470], "xray": true, "clear_trees": [-14, 7, 14, 32], "level": [0, 14, 10, 23],
 		"looks": {"build": "normal", "figure": "curvy", "skin": 7, "hair": "braids", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},
@@ -54,10 +55,11 @@ static var SHOTS := {
 		"frames_every": 132}.merged(CLIP),
 	"ad-sparks": {"film": _sparks, "film_lead": 40,
 		"time": 0.97, "season": 1, "moon": 0.0, "weather": "clear", "at": [3256, -856],
-		"plant": [["plants:birch", 11, -5], ["plants:birch", 19, -5], ["plants:birch", 25, -7]],
-		"clear_path": [4, 60, 3], "clear_trees": [-6, 1, 40, 22], "clear_leaves": true, "mow": [-6, -4, 40, 4],
-		"looks": {"build": "thin", "figure": "straight", "skin": 1, "hair": "short", "hair_colour": 6, "eyes": 4, "face": "freckles"},
-		"wear": [["tools:linen_shirt", "plants:dye_red"], ["tools:linen_trousers", "plants:dye_blue"], "tools:moccasins", ["animals:wool_scarf", "plants:dye_yellow"]],
+		"plant": [["plants:rowan", 5, -6], ["plants:oak", 12, -9], ["plants:rowan", 20, -7], ["plants:bird_cherry", 26, -7]],
+		"clear_path": [4, 60, 3], "clear_trees": [[-6, 1, 40, 22], [-10, -9, 36, 0]], "clear_leaves": [-10, -9, 40, 22],
+		"mow": [-6, -4, 40, 4],
+		"looks": {"build": "normal", "figure": "straight", "skin": 1, "hair": "short", "hair_colour": 4, "eyes": 4, "face": "freckles"},
+		"wear": [["animals:wool_sweater", "plants:dye_blue"], ["tools:linen_trousers", "plants:dye_brown"], "tools:high_boots"],
 		"frames_every": 216}.merged(CLIP),
 }
 
@@ -72,7 +74,7 @@ const RIVAL_LOOKS := {"build": "stocky", "figure": "straight", "skin": 4, "hair"
 const SWING := 0.5
 const MEETS := 6
 ## The blows: [frame, whose (0 the player's, 1 the rival's), the health it leaves the other].
-const BLOWS := [[80, 0, 76], [92, 1, 82], [104, 0, 52], [116, 1, 60], [126, 0, 29], [138, 0, 0]]
+const BLOWS := [[78, 0, 76], [90, 1, 82], [102, 0, 52], [114, 1, 60], [126, 0, 29], [138, 0, 0]]
 ## The band lower than on a phone: the apps that show such videos cover the very top.
 const BAND_TOP := 74.0
 
@@ -87,18 +89,18 @@ static func _duel(f: Film, i: int) -> void:
 		f.memo.work = [0, ""]
 		_only(f, func() -> Array: return [main.hud.duel_bar, main.others._layer, main.hud.feedback])
 	f.memo.t = (i + 60) / 24.0
-	if i == -3:
+	if i == 0:
 		main.duel.take([], [RIVAL, "Rowan", 3.0, 180.0, 100, 100], 0)
 	if main.hud.duel_bar != null:
 		main.hud.duel_bar.top = BAND_TOP
 	# Both step up to each other as «Fight!» comes; the rival's feet go round between the blows, in as they strike,
 	# back as they are struck.
-	f.stick(Vector2(0.4, 0.0) if i > 68 and i < 78 else Vector2.ZERO)
-	if i <= 79:
+	f.stick(Vector2(0.4, 0.0) if i > 67 and i < 77 else Vector2.ZERO)
+	if i <= 78:
 		f.memo.stand = (main.player.position - f.home) / CELL
-	var gap := _eased([[-24, 3.6], [40, 3.2], [66, 3.2], [80, 2.3], [84, 2.3], [91, 2.6], [93, 2.6], [98, 2.1], [101, 2.1], [108, 2.5],
-		[113, 2.5], [118, 2.1], [123, 2.1], [130, 2.5]], i)
-	var turn := _eased([[84, -0.3], [91, -0.1], [101, -0.1], [108, 0.1], [123, 0.1], [130, 0.28]], i)
+	var gap := _eased([[-24, 3.6], [40, 3.2], [66, 3.2], [78, 2.3], [82, 2.3], [89, 2.6], [91, 2.6], [96, 2.1], [99, 2.1], [106, 2.5],
+		[111, 2.5], [116, 2.1], [121, 2.1], [129, 2.5]], i)
+	var turn := _eased([[82, -0.3], [89, -0.1], [99, -0.1], [106, 0.1], [121, 0.1], [129, 0.28]], i)
 	var off: Vector3 = f.memo.stand * Vector3(1, 0, 1) + Vector3(cos(turn), 0.0, sin(turn)) * gap
 	var moving: bool = off.distance_to(f.memo.get("off", off)) > 0.02
 	f.memo.off = off
@@ -156,6 +158,8 @@ const BANK := -0.24
 ## The first deposit's middle and the way between two, cells east of where the player stood.
 const FIRST := 1.0
 const NEXT := 6.0
+## The blows of the pickaxe at the gold: {frame: [cells east of the miner, cells up]}.
+const DIGS := {141: [2, 1], 153: [1, 1], 165: [2, 0]}
 
 
 ## A walk between a river and a crag with a deposit of each ore in it; at the gold the pickaxe comes down.
@@ -166,15 +170,13 @@ static func _ores(f: Film, i: int) -> void:
 		_only(f, func() -> Array: return [])
 		_crag(f)
 	# Along the bank, then up to the gold.
-	var way := Vector2(1.0, BANK).normalized().lerp(Vector2(0.62, -0.78), f.ease_in_out(98.0, 110.0)).normalized()
-	f.stick(way * 0.6 * f.ease_in_out(-20.0, -4.0) * (1.0 - f.ease_in_out(120.0, 130.0)))
-	if i >= 134 and main.controls.cooldown <= 0.0:
-		var c := Vector3i((main.player.position / CELL).floor()) + Vector3i(0, 1, 0)
-		for k in 4:
-			if main.world.get_cell(c.x, c.y, c.z) != Mat.AIR:
-				main.controls.dig_at(c, Vector3i(0, 0, 1))
-				break
+	var way := Vector2(1.0, BANK).normalized().lerp(Vector2(0.62, -0.78), f.ease_in_out(104.0, 116.0)).normalized()
+	f.stick(way * 0.6 * f.ease_in_out(-14.0, 2.0) * (1.0 - f.ease_in_out(126.0, 136.0)))
+	if DIGS.has(i):
+		var c := Vector3i((main.player.position / CELL).floor()) + Vector3i(DIGS[i][0], DIGS[i][1], 0)
+		while main.world.get_cell(c.x, c.y, c.z) == Mat.AIR:
 			c.z -= 1
+		main.controls.dig_at(c, Vector3i(0, 0, 1))
 
 
 ## A crag of stone in tiers north of the player's way, the six deposits along it; before it a level strip of the bank.
@@ -212,7 +214,7 @@ static func _crag(f: Film) -> void:
 # --- The furnace -----------------------------------------------------------------------
 
 ## The day's time at the clip's frames: as things lie in the furnaces it passes, till the fires glow in the dusk.
-const DAY := [[46, 0.40], [156, 0.83], [180, 0.84]]
+const DAY := [0.40, 0.83]
 ## The furnaces, each with what lies in it before the clip: item: [what, how much].
 const FURNACES := {"tools:kiln": [], "tools:forge": ["materials:copper_ore", 20], "tools:bloomery": ["materials:iron_ore", 20]}
 
@@ -226,7 +228,7 @@ static func _furnace(f: Film, i: int) -> void:
 		_stage(f)
 		_only(f, func() -> Array: return [main.hud.bag])
 		f.memo.at = {}
-		f.memo.time = DAY[0][1]
+		f.memo.time = DAY[0]
 		for e: Dictionary in placed.things:
 			if e.item in FURNACES and Vector3(e.cell).distance_to(f.home / CELL) < 12.0:
 				f.memo.at[e.item] = e
@@ -238,15 +240,34 @@ static func _furnace(f: Film, i: int) -> void:
 	if i == -20:
 		main.hud.open_prop(_client_thing(f, "tools:kiln"))
 	var bag = main.hud.bag
-	f.tap(8, f.middle(bag.slots[0]))
-	f.tap(20, f.middle(bag._use))
-	f.tap(34, f.middle(bag._own_line) - Vector2(300, 0))
-	if i >= DAY[0][0]:
-		var now: float = f.along(DAY, i)
+	f.tap(11, f.middle(bag.slots[0]))
+	f.tap(23, f.middle(bag._use))
+	f.tap(35, f.middle(bag._own_line) - Vector2(300, 0))
+	# The bricks taken into the bag, the window shut: the yard goes on by itself.
+	if i == 88:
+		f.memo.out = f.middle(bag.chest_grids[0].out)
+		f.memo.shut = f.middle(_named(bag, "[close]"))
+	if i > 88:
+		f.tap(95, f.memo.out)
+		f.tap(119, f.memo.shut)
+	if i >= 48:
+		# The day goes by: the bricks are ready as the seventh beat falls (frame 84), dusk comes with the shut window.
+		var now := lerpf(DAY[0], DAY[1], pow(smoothstep(48.0, 160.0, i), 1.16))
 		f.day(now)
 		for e: Dictionary in f.memo.at.values():
 			placed._work_in(e, now - f.memo.time)
 		f.memo.time = now
+
+
+## The control under `n` that tells `tip` under the pointer.
+static func _named(n: Node, tip: String) -> Control:
+	for c in n.get_children():
+		if c is Control and c.tooltip_text == tip:
+			return c
+		var found := _named(c, tip)
+		if found != null:
+			return found
+	return null
 
 
 ## The client's record of the furnace of kind `item`.
@@ -274,7 +295,7 @@ static func _card(f: Film, i: int) -> void:
 		book.open_card("card", "core:deer")
 		f.memo.page = _of_script(book, "album_card.gd")
 	if i > -20 and is_instance_valid(f.memo.page) and f.memo.page.is_visible_in_tree():
-		f.tap(12, f.middle(f.memo.page._make))
+		f.tap(13, f.middle(f.memo.page._make))
 
 
 ## The first control under `n` whose script's file is `file`.
@@ -298,8 +319,8 @@ static func _pins(f: Film, i: int) -> void:
 		_stage(f)
 		_only(f, func() -> Array: return [main.hud.chest_marks])
 	# In the room some moments, the pins kept back till they would come to one who has just stopped here.
-	main.hud.chest_marks.waits = func() -> bool: return f.frame < 20
-	if i == 46:
+	main.hud.chest_marks.waits = func() -> bool: return f.frame < 23
+	if i == 47:
 		main.hud.make_gesture("yes")
 	f.stick(Vector2(0.35, 0.0) * f.ease_in_out(78.0, 86.0) * (1.0 - f.ease_in_out(106.0, 116.0)))
 
@@ -307,16 +328,16 @@ static func _pins(f: Film, i: int) -> void:
 # --- The way back -------------------------------------------------------------------------
 
 ## The sack of the last life, cells off where the player comes back.
-const SACK := Vector3(20.0, 0.0, -2.0)
+const SACK := Vector3(21.0, 0.0, -2.1)
 
 
-## A dark night after a death: a soft light, sparks along the way to the sack, and the sack itself.
+## A dark night after a death: a soft light, sparks along the way to the sack, and the sack itself with a torch in it.
 static func _sparks(f: Film, i: int) -> void:
 	var main = f.main
 	if f.first:
 		_stage(f)
 		var at := _ground(f, SACK)
-		main.host.player.world.add_drop(Items.SACK, at, 0.4, [["tools:stone_axe", 1], ["plants:apple", 5]], main.session.clock.now() + 2.0)
+		main.host.player.world.add_drop(Items.SACK, at, 0.4, [["tools:torch", 1], ["plants:apple", 5]], main.session.clock.now() + 2.0)
 		main.session.actions.drops_changed.emit(WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL)))
 		main.host.player.sacks.append(at)
 		main.host.player.deaths = 1
@@ -325,7 +346,21 @@ static func _sparks(f: Film, i: int) -> void:
 	if i == -36:
 		# The client knows of the death by now: the way back begins with it.
 		main.sky.way_back._born = -1.0
-	f.stick(Vector2(0.48, -0.045) * f.ease_in_out(4.0, 20.0) * (1.0 - f.ease_in_out(122.0, 134.0)))
+		# The figure with a torch drawn ahead, not over the frames after it is taken.
+		main.host.player.inventory.add("tools:torch", 1)
+		main.controls.put_in_hand("tools:torch", 0, false)
+	if i > -36 and i <= -30:
+		while main.player.dressing():
+			main.player.build_step()
+	if i == -30:
+		main.controls.put_in_hand("", 0, false)
+		main.host.player.inventory.remove("tools:torch", 1)
+	f.stick(Vector2(0.48, -0.045) * f.ease_in_out(-14.0, 2.0) * (1.0 - f.ease_in_out(108.0, 118.0)))
+	if i == 119:
+		# The torch that lay in the sack, and a turn to us with it.
+		main.controls.put_in_hand("tools:torch", 0, false)
+	if i > 119 and i < 127:
+		f.stick(Vector2(-0.16, 0.3))
 
 
 # --- What every clip begins with -------------------------------------------------------------
