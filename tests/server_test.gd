@@ -1688,7 +1688,7 @@ func _tag_of(b: Button) -> String:
 ## The game is closed while the server made in it plays the world of folder `own`: asked whether it is to go on, it has one
 ## apart from it take the world over at the same port, and a friend's game is told to come in again (ServerLink.hand_over).
 func _handed_over(own: String) -> void:
-	var node := LocalHost.host({"title": "Дача", "port": HOME, "password": "", "world": own, "lan": false, "wait_empty": true}, root, main.link.own_keys())
+	var node := LocalHost.host({"title": "Дача", "port": HOME, "password": "", "world": own, "lan": false}, root, main.link.own_keys())
 	ServerLink.hosted = node
 	# One who has only come is kept too (Server.keeps).
 	node.server.newcomer_kept = 0.0
