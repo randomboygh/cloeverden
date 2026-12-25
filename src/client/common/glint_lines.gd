@@ -307,7 +307,7 @@ static func _put() -> void:
 	_rise = UiLight.rise
 	if _right != (UiLight.side >= 0.5):
 		_lay()
-	var far := UiLight.far()
+	var far := UiLight.aside() > 0.0
 	for l in _lines:
 		if l.upright:
 			_put_upright(l, far)
