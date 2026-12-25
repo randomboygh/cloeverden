@@ -289,6 +289,12 @@ func store_of(id: int) -> Dictionary:
 	return one.store if not one.is_empty() and one.store.items != null else {}
 
 
+## What draws vessel `id`: [its MeshInstance3D, the VoxelModel, how many of its lowest rows are in the water]; [] for none.
+func model_drawn(id: int) -> Array:
+	var one: Dictionary = vessels.get(id, {})
+	return [one.node, one.hull.model, one.hull.sunk] if not one.is_empty() else []
+
+
 ## True when vessel `id` carries something (as last told).
 func laden(id: int) -> bool:
 	var e := store_of(id)

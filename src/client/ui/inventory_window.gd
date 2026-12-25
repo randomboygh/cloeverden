@@ -908,9 +908,17 @@ func _glide_to_chest() -> void:
 		_glide_chest = {}
 
 
-## What the search over the bag looks for: [its words, the kind of things chosen], ["", ""] for no search.
+## What the search over the bag looks for (StoreSeek.follow): [the search as typed, its words, the kind of things chosen],
+## each "" for no search.
 func sought() -> Array:
-	return [_search.words(), _kinds.chosen] if _search.words() != "" else ["", ""]
+	return [_search.text, _search.words(), _kinds.chosen] if _search.words() != "" else ["", "", ""]
+
+
+## The search over the bag goes on with `typed`: a storage that glowed for it was opened (ChestMarks.sought_in).
+func look_for(typed: String) -> void:
+	if typed != _search.text:
+		_search.text = typed
+		_search.reveal()
 
 
 ## The storage lit among those shown, the one the buttons put things into; {} with one shown alone or while they put
@@ -1415,10 +1423,8 @@ func _put_all(e: Dictionary) -> void:
 ## The ordinary chests shown (Items.is_chest, as the server takes them: Requests BAG_SPREAD), nearest first, but one
 ## lying in the bag and those another's land keeps from the player.
 func _plain_chests() -> Array:
-	var land = game.land
 	return chests.filter(func(e: Dictionary) -> bool:
-		return not e.has("packed") and Items.is_chest(e.item) and (land == null \
-			or land.allowed(land.copy.claim_at(e.cell), "chests")))
+		return not e.has("packed") and Items.is_chest(e.item) and (game.land == null or game.land.may_open(e)))
 
 
 ## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none
@@ -1724,23 +1730,10 @@ func _show_bag(inv) -> void:
 ## they show. A search looks into the folded ones too.
 func _show_part(line: FoldStrip, grid: Control, bag, key: String) -> bool:
 	var on := not line.visible or not _folded.has(key) or _search.words() != ""
-	if unfound > 0 and key != OWN:
-		line.visible = _search.words() == "" or unfound == 1 or _any_found(bag)
-	if unfound > 0 and _search.words() != "" and not chests.is_empty() and not _any_found(bag):
-		on = false
 	line.show_open(on)
 	line.tell("%d/%d" % [bag.slots.size() - bag.slots.count(null), bag.slots.size()])
 	grid.visible = on
 	return on
-
-
-## PROTOTYPE: storages with nothing of what is searched for: 0 as they are, 1 folded, 2 hidden.
-var unfound := 0
-
-
-func _any_found(bag) -> bool:
-	return bag.slots.any(func(s: Variant) -> bool: return s != null \
-		and (_kinds.chosen == "" or Items.category(s[0]) == _kinds.chosen) and _search.matches(Items.title(s[0])))
 
 
 ## A part of the list is folded under its strip or opened (`on`).

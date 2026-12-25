@@ -1,23 +1,27 @@
-// PROTOTYPE. The line (or the glow) round a storage the search in the bag found (FoundGlow): over the contour every
-// thing of voxels has (world.gdshader), a brighter one of a mesh of its own, made of the contour's strips (VoxelContour).
+// The glow round a storage that holds what the search in the bag looks for (FoundGlow; the user's pick, 2026-12-25): a
+// soft light on the picture that begins outside the dark contour every thing of voxels has (world.gdshader) and fades
+// pixel by pixel. Its mesh is the strips of that contour (VoxelContour.lay) and, at both ends of each, a triangle for the
+// half of the corner the outline may turn there; their outer corners are moved out of the thing as the contour's are,
+// farther. What is copied from world.gdshader is held to it by tests/unit/shader_pairs_test.gd.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, depth_draw_never, cull_disabled, shadows_disabled, blend_premul_alpha;
 
 #include "res://shaders/common.gdshaderinc"
 
-uniform vec4 color SRGB = vec4(1.0, 0.8, 0.35, 1.0);
-// From how many pixels of the picture out of the thing to how many the line goes.
+uniform vec4 color SRGB = vec4(1.0, 0.84, 0.42, 1.0);
+// From how many pixels of the picture out of the thing to how many it goes, and how much of it is left a pixel farther.
 uniform float inner = 1.0;
-uniform float outer = 2.0;
-// How much of it is left a pixel farther out (1: a line; less: a glow).
-uniform float fall = 1.0;
-// How much nearer the eye it is drawn (world units), through what stands before the thing: the camera looks straight
-// down the sheared world, so nothing of it moves on the picture.
-uniform float through = 0.0;
+uniform float outer = 6.0;
+uniform float fall = 0.62;
+// 1 for a storage something hides from the eye: drawn over all of it.
+uniform float over_all = 0.0;
 
+// As world.gdshader's.
 const int CONTOUR_DOWN = 8;
 const int CONTOUR_LOOKS = 16;
 const int CONTOUR_STEPPED = 512;
+// How far under the eye (world units, past the near plane) what is drawn over all is.
+const float UNDER_EYE = 1.5;
 
 // Pixels out of the thing's edge, and past the edge's end where the outline turns a corner.
 varying vec2 off;
@@ -33,6 +37,7 @@ vec2 contour_way(vec3 along, vec3 unseen, vec2 right) {
 
 void vertex() {
 	VERTEX = shear(VERTEX);
+	// Which strips are shown in this view, and which way out of the thing each goes: as world.gdshader's contour.
 	int word = int(UV2.y + 0.5);
 	bool foot = (word & CONTOUR_DOWN) != 0;
 	float way = float(word & 7) * PI * 0.25;
@@ -50,7 +55,7 @@ void vertex() {
 	vec2 o = contour_way(along, unseen, right);
 	vec3 end = along * UV.y;
 	vec2 next = dot(end, to_eye) > 0.02 ? contour_way(seen, unseen, right) : contour_way(unseen, end, right);
-	// COLOR.g: a corner's piece, COLOR.r: its vertex past the end.
+	// COLOR.g 1: a corner's triangle, with COLOR.r 1 on its vertex past the edge's end.
 	bool corner = COLOR.g > 0.5;
 	if (!shown || corner && next == o) {
 		VERTEX = vec3(0.0);
@@ -59,21 +64,22 @@ void vertex() {
 		off = vec2(UV.x > 0.5 ? outer : (corner ? 0.0 : inner), COLOR.r > 0.5 ? outer : 0.0);
 		vec2 to = (right * o.x + view_up * o.y) * off.x + (right * next.x + view_up * next.y) * off.y;
 		VERTEX.xz += to / TEXELS;
-		// Over what stands flush beside the thing, the wall behind it and the ground before its foot.
+		// The view is a straight look down on the sheared world, so a higher point is only nearer the eye: over what
+		// stands flush beside the thing, the wall behind it and the ground before its foot.
 		float rise = max(dot(to, view_up), 0.0);
-		VERTEX.y += ((rise + 0.5) / max(view_slope, 0.3) + 0.15 + (foot ? 0.0 : 1.0)) / TEXELS + through;
+		VERTEX.y += ((rise + 0.5) / max(view_slope, 0.3) + 0.15 + (foot ? 0.0 : 1.0)) / TEXELS;
+		if (over_all > 0.5) {
+			VERTEX.y = CAMERA_POSITION_WORLD.y - UNDER_EYE;
+		}
 	}
 }
 
 void fragment() {
-	if (off.x < inner) {
+	float from_edge = length(off);
+	if (off.x < inner || from_edge > outer + 0.3) {
 		discard;
 	}
-	float d = fall < 1.0 ? length(off) : off.x;
-	float a = color.a * pow(fall, floor(d - inner + 0.01));
-	if (d > outer + 0.3) {
-		discard;
-	}
+	float a = color.a * pow(fall, floor(from_edge - inner + 0.01));
 	ALBEDO = color.rgb * a;
 	ALPHA = a;
 	COMPAT_ALBEDO

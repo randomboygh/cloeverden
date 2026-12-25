@@ -47,8 +47,6 @@ const DPAD_MIDDLE := Vector2(38, 30)
 
 ## The team's calls «Сюда» drawn over the world (HereMarks).
 var here_marks: Control
-## What the chests round the player hold, on pins over them (ChestMarks).
-var chest_marks: Control
 ## The marks of one's own sacks on the way to them (SackMarks).
 var sack_marks: Control
 ## The interface left alone: the buttons fade, then the always-on screen (the setting `fade_hud`, HudFade).
@@ -1062,9 +1060,11 @@ func _pins_wait() -> bool:
 	return not hotbar.visible or fader.shown < 1.0 or not cards.free_now()
 
 
-## The pins held over every thing set down near, for the benchmark to time them (ChestMarks.held).
-func hold_pins(on: bool) -> void:
+## The pins held over every thing set down near, for the benchmark to time them (ChestMarks.held); with `glow` each of
+## the things glows as one found by the search in the bag.
+func hold_pins(on: bool, glow := false) -> void:
 	chest_marks.held = on
+	chest_marks.held_glow = on and glow
 
 
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.

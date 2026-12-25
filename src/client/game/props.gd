@@ -747,15 +747,14 @@ static func _has_model(e: Dictionary) -> bool:
 	return (not Placed.is_fire(e) or Placed.is_hearth(e)) and Items.get_item(e.item).get("picture", "") == ""
 
 
-## The model thing `e` is drawn with, null for one drawn another way (a light, a picture) or not at all yet.
-func shown(e: Dictionary) -> MeshInstance3D:
+## What draws thing `e` as a model of voxels: [its MeshInstance3D, the VoxelModel]; [] for one drawn another way (a light,
+## a picture) or not drawn yet.
+func model_drawn(e: Dictionary) -> Array:
 	var node: Node = _nodes.get(e.cell)
-	return node as MeshInstance3D if node != null and is_instance_valid(node) and node.has_meta("thing") else null
-
-
-## The model `shown` is drawn from.
-func model_shown(e: Dictionary):
-	return _model_of(e, int(_nodes[e.cell].get_meta("turn", e.get("turn", 0))))
+	if node != null and node.get_meta("cut_model", null) != null and node.get_meta("thing", "") == e.item:
+		return [node, node.get_meta("cut_model")]
+	var fire: Dictionary = _fires.get(e.cell, {})
+	return [fire.model, _model_of(e, 0)] if fire.get("model") != null else []
 
 
 ## Whether things are still being drawn anew: the heat coming or going (_follow_heat), the contour switched (recontour).

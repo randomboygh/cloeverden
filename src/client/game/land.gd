@@ -264,9 +264,14 @@ func may_here(claim: Dictionary) -> Array:
 	return out
 
 
-## Whether the land lets the player into chest `e` (Territory "chests"): asked as the server asks it (Placed.lets).
+## Whether the land lets the player into storage `e` (Territory "chests"), a thing set down or a boat's cargo
+## (Boats.store_of): asked as the server asks it (Placed.may_open, ActionsBoat.cargo).
 func may_open(e: Dictionary) -> bool:
-	return copy.squares.is_empty() or allowed(copy.claim_at(copy.cell_of(game.placed.stands_on(e), e.get("by", 0))), "chests")
+	if Items.get_item(e.item).open_to_all or copy.squares.is_empty():
+		return true
+	if e.has("vessel"):
+		return allowed(copy.claim_at(Vector3i((game.boats.vessels[e.vessel].at / WorldData.CELL).floor())), "chests")
+	return allowed(copy.claim_at(copy.cell_of(game.placed.stands_on(e), e.get("by", 0))), "chests")
 
 
 ## Whether the land lets the player build where the thing set down at `cell` (its north-west cell) stands, so write
