@@ -3305,7 +3305,7 @@ func _test_craft_search() -> void:
 				elif not makes.has(id) and (r.needs.has(id) or CraftPanel.search_names(r).any(
 						func(t: String) -> bool: return Lang.t(t).to_lower().contains(words))):
 					ok = true
-			if not ok and (makes.has(id) or takes.has(id) or not CraftPanel.search_any_item(words)):
+			if not ok and (makes.has(id) or takes.has(id)):
 				lost.append("%s «%s»" % [id, words])
 		_check(lost.is_empty(), "%s: every thing is found by its name in the craft tab: %s" % [code, ", ".join(lost.slice(0, 12))])
 	Lang.use("ru")

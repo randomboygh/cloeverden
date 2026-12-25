@@ -45,6 +45,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const StoreSeek := preload("res://src/client/ui/store_seek.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const StationWork := preload("res://src/client/ui/station_work.gd")
@@ -99,6 +100,8 @@ var _stations_fit := 6
 var _drag: DragScroll
 ## «Поиск» over the cells, shown by pulling them down (PullSearch).
 var search: PullSearch
+## Whether «Книга знаний» lists what it found no recipe of (StoreSeek.in_book): then the words in the cells' room name it.
+var _asked := StoreSeek.new()
 var _scroll: ScrollContainer
 var _grid: GridContainer
 var _empty: Label
@@ -666,7 +669,8 @@ func refresh_now() -> void:
 	var unknown := shown.is_empty() and not none and at != "" and _tabs.chosen == at and not _growing
 	_empty.custom_minimum_size.y = _scroll.custom_minimum_size.y if none or unknown else 0.0
 	if none:
-		_empty.text = "[nothing_found_see_book]" if search_any_item(search.words()) else "[nothing_found]"
+		_asked.follow([search.text, search.words(), ""])
+		_empty.text = "[nothing_found_see_book]" if _asked.in_book(game.workshop.knowledge) else "[nothing_found]"
 		_empty.visible = true
 		_scroll.visible = false
 	elif unknown:
@@ -773,15 +777,6 @@ static func at_word(text: String, words: String) -> bool:
 		if c.to_upper() == c.to_lower() and not c.is_valid_int():
 			return true
 		at = text.find(words, at + 1)
-	return false
-
-
-## Whether some thing of the world is named by `words` (lower case): no recipe known finds it,
-## but «Книга знаний» tells where it comes from.
-static func search_any_item(words: String) -> bool:
-	for id: String in Items.IDS:
-		if PullSearch.haystack(Items.title(id)).contains(words):
-			return true
 	return false
 
 

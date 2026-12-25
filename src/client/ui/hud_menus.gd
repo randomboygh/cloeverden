@@ -801,6 +801,13 @@ func open_book_at(what: String, id: String) -> Control:
 	return _show_book([what, id])
 
 
+## Opens «Книга знаний» over the bag with `typed` searched for in its first tab: the bag's search that found nothing.
+func look_in_book(typed: String) -> Control:
+	_show_book([])
+	book_window.look_for(typed)
+	return book_window
+
+
 ## Opens «Книга знаний» over the running game, and over the bag, which is there again once it closes: the button by the
 ## bag's and the key. On the article that came last when one is not read yet (the button's dot, mark_book), else on its
 ## first tab.

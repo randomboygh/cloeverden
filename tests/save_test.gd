@@ -72,6 +72,7 @@ const ServerLink := preload("res://src/client/net/server_link.gd")
 const ContinueAs := preload("res://src/client/ui/continue_as.gd")
 const CodeWindow := preload("res://src/client/ui/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
+const StoreSeek := preload("res://src/client/ui/store_seek.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const ROOT := "user://test_saves/game"
 
@@ -3268,6 +3269,8 @@ func _book_by_double_tap(main: Node) -> void:
 	books = hud.get_children().filter(func(c: Node) -> bool: return c.has_method("open_card") and c.visible)
 	_check(books.is_empty() and hud.bag.taken_from == null, "two slow taps choose and let go, no card")
 	await _book_by_ask(main, i)
+	await _search_in_book(main, i)
+	await _craft_names_book(main)
 	hud.toggle_bag()
 	await _frames(2)
 
@@ -3306,6 +3309,78 @@ func _book_by_ask(main: Node, i: int) -> void:
 		gear.back = had
 	main.host.player.inventory.changed.emit()
 	bag.show_tab("bag")
+	await _frames(2)
+
+
+## The search in the bag that finds nothing, there nor near, says so in the panel, and where such a thing comes from is in
+## the knowledge book: «?» opens it with the same search. A thing the book does not list yet is only not found.
+func _search_in_book(main: Node, i: int) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var id := "resources:clay"
+	var typed := Lang.t(Items.title(id))
+	var seen: Dictionary = main.workshop.knowledge.seen
+	var had := seen.has(id)
+	seen[id] = true
+	var look := func(words: String) -> void:
+		bag.look_for(words)
+		bag.refresh()
+	var says := func() -> Array: return [bag._info.text, bag._state_words.text if bag._state_words.visible else "-", not bag._ask.disabled]
+	bag.tap_slot(i)
+	look.call(typed)
+	await _frames(2)
+	_check(says.call() == ["[nothing_found]", "[not_near_see_book]", true] and bag.taken_from == null,
+		"not here, but in the book: the panel says it in place of what was chosen, and «?» works: %s" % [says.call()])
+	await _tap(bag._ask)
+	var book = hud.book_window
+	_check(hud.book_open() and book.tab == "items" and book._search.words() == typed.to_lower() and book._laid_of.items.any(
+		func(row: Array) -> bool: return row[1] == id), "it opens the book's list of what the bag had not: «%s»" % [book._search.text])
+	_check(book._portrait or book.card.size() == 2 and book.card[1] == book._laid_of.items[0][1], "wide, the first one's card beside it: %s" % [book.card])
+	book.close()
+	await _frames(2)
+	_check(bag._search.text == typed and not bag._search.has_focus(), "the bag under it keeps its search")
+	look.call("zxqv")
+	await _frames(2)
+	_check(says.call() == ["[nothing_found]", "", false], "what the book does not list is only not found: %s" % [says.call()])
+	bag.tap_slot(i)
+	await _frames(2)
+	_check(says.call()[0] != "[nothing_found]" and says.call()[2] and bag.taken_from != null, "a stack tapped then shows as ever: %s" % [says.call()])
+	bag.let_go()
+	bag.show_tab("person")
+	await _frames(2)
+	_check(says.call()[0] != "[nothing_found]" and not says.call()[2], "and the figure's tab knows nothing of the search: %s" % [says.call()])
+	bag.show_tab("bag")
+	bag._search.put_away()
+	await _frames(2)
+	_check(says.call()[0] == "[pick_an_item]" and not says.call()[2], "the search over, the panel is as it was: %s" % [says.call()])
+	if not had:
+		seen.erase(id)
+
+
+## The craft tab's search that finds no recipe names the knowledge book by the same rule: only for a thing it lists.
+func _craft_names_book(main: Node) -> void:
+	var craft = main.hud.bag.craft
+	var knows = main.workshop.knowledge
+	var typed := func(id: String) -> String: return Lang.t(Items.title(id)).to_lower()
+	var seek := StoreSeek.new()
+	var strange := ""
+	for id: String in Items.IDS:
+		seek.follow([typed.call(id), typed.call(id), ""])
+		if craft.search_hits(knows.recipes(), typed.call(id)).is_empty() and not seek.in_book(knows):
+			strange = id
+			break
+	main.hud.bag.show_tab("craft")
+	craft.search.text = typed.call(strange)
+	craft.search.reveal()
+	await _frames(2)
+	_check(craft._empty.visible and craft._empty.text == "[nothing_found]", "never had, «%s» is only not found: %s" % [craft.search.text, craft._empty.text])
+	knows.seen[strange] = true
+	craft.refresh_now()
+	await _frames(2)
+	_check(craft._empty.visible and craft._empty.text == "[nothing_found_see_book]", "once had, the book tells of it: %s" % craft._empty.text)
+	knows.seen.erase(strange)
+	craft.search.put_away()
+	main.hud.bag.show_tab("bag")
 	await _frames(2)
 
 

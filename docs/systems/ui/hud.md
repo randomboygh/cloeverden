@@ -159,8 +159,10 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   for through every kind (the user's pick, 2026-12-03): by the recipe's name, the thing it makes or what that thing turns into by a way of its own
   (`ContentWays.from_item`: cider finds the apple juice fermented in the barrel), else by a thing it takes (a berry, an ore); a word starting so
   wins over the words inside a word (`CraftPanel.search_hits`); «Nothing found» in the cells' room (or that «Knowledge
-  book» tells where a thing of that name comes from)
-  otherwise; the words are matched in the game's language, in English and in the name's key. Left empty, the field
+  book» tells where a thing of that name comes from, when it lists one: `StoreSeek.in_book`)
+  otherwise. On «Bag» words that neither the bag nor a storage near has let go of what is chosen, and the panel at the
+  bottom says «Nothing found» and, by the same rule, that the book tells of it: «?» there opens the book's «Things» with
+  the same search (`InventoryWindow._nowhere`, `_in_book`; `Hud.look_in_book`); the words are matched in the game's language, in English and in the name's key. Left empty, the field
   scrolls away with the rows; with words it stays pinned at the list's top, a cross at its end empties it (the user
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
@@ -191,7 +193,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
   `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
   (the amount only if more than one) with «?» at the line's end, as in the craft tab's recipe, which opens the card in
-  «Knowledge book» (`_ask_book`; pale with nothing chosen), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
+  «Knowledge book» (`_ask_book`; pale with nothing chosen, but for a search the book can help), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
   weapon charges, light, a hearth's burning time, how a bed and a seat rest one, a boat's pace and cargo, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
   **The owner's layout (2026-12-22): on top the switches, which say how the bag works, under them buttons that do one
   thing each.**
@@ -511,7 +513,7 @@ new recipe's cell, its kind and the tab «Craft» carry a dot until it is chosen
 the tab is left (`CraftPanel._saw_cells`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
 world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.all_keys`
 holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row would be new from the start. A section kept by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd`
-(`_every_window`, `_book_by_double_tap`, `_book_by_ask`, `_book_marks`, `_dots_lead`) and
+(`_every_window`, `_book_by_double_tap`, `_book_by_ask`, `_search_in_book`, `_craft_names_book`, `_book_marks`, `_dots_lead`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.

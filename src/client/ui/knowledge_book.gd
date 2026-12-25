@@ -526,6 +526,14 @@ func reopen(start: Array) -> bool:
 	return true
 
 
+## The list shown looks for `typed`, as if typed in its field (Hud.look_in_book).
+func look_for(typed: String) -> void:
+	_search.text = typed
+	_search.reveal()
+	if not _portrait:
+		_show_first()
+
+
 ## Lights the tab shown, its name beside its picture; the others are their pictures alone. In a tab
 ## wider than the two (side by side, see layout) the room left goes to both its ends, so they stand
 ## together in its middle.

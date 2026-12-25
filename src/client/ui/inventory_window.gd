@@ -210,6 +210,10 @@ var _folded := {}
 var _seek := StoreSeek.new()
 var _found := {}
 var _open_now := {}
+## Whether it finds nothing, in the bag nor in the storages near: with nothing chosen the panel says so, and where such a
+## thing comes from «Книга знаний» tells, if it lists one (`_in_book`): «?» opens the book with the same search.
+var _nowhere := false
+var _in_book := false
 ## The panel's switches, by the chosen stack's name.
 var switches: BagSwitches
 var _info: Label
@@ -1281,13 +1285,18 @@ func layout(screen: Vector2) -> void:
 		panel.reset_size()
 
 
-## «?» pressed: opens what a double tap on the chosen stack does, or the card of what is worn or held in the slot of the
-## figure chosen.
+## «?» pressed: opens what a double tap on the chosen stack does, the card of what is worn or held in the slot of the
+## figure chosen, or with nothing chosen the book's list with the bag's search that found nothing.
 func _ask_book() -> void:
 	NewsMarks.see("bag/ask")
 	_refresh_later()
 	if _worn != "":
 		game.hud.open_book_at("item", _worn_item())
+		return
+	if taken_from == null:
+		# What is typed next goes into the book's field, not into the one under it.
+		_search.release_focus()
+		game.hud.look_in_book(_search.text)
 		return
 	var chest := chests.find_custom(func(e: Dictionary) -> bool: return is_same(e.items, taken_from))
 	if chest >= 0 or taken_from == game.character.inventory:
@@ -1865,6 +1874,8 @@ func _refresh_now() -> void:
 		person.chosen = _worn
 		if perf != null:
 			perf.step_out()
+	_nowhere = false
+	_in_book = false
 	if _bag_page.visible:
 		_show_bag(inv)
 	_show_info(inv)
@@ -1907,7 +1918,7 @@ func _show_bag(inv) -> void:
 		have[Items.category(id)] = true
 	var kinds := IconTabs.kinds(have)
 	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
-	_follow_search()
+	_follow_search(inv)
 	var station := _station()
 	_show_slots(inv, slots, StationSlots.idle(game, station, inv) if not station.is_empty() else {})
 	# The first row is the hotbar: its slots carry their numbers (the others never have one).
@@ -1942,9 +1953,11 @@ func _show_bag(inv) -> void:
 
 
 ## The search over the bag as it is now: only the storages that hold what it looks for show (the user's pick, 2026-12-25),
-## and the buttons put things into the nearest of them.
-func _follow_search() -> void:
-	if _seek.follow(sought()):
+## and the buttons put things into the nearest of them. Words that find nothing let go of what is chosen, as in the craft
+## tab, so the panel says it.
+func _follow_search(inv) -> void:
+	var anew := _seek.follow(sought())
+	if anew:
 		_found.clear()
 		_open_now.clear()
 		heads.search_anew()
@@ -1955,6 +1968,10 @@ func _follow_search() -> void:
 	for e: Dictionary in chests:
 		if not _found.has(_fold_key(e)) and not _seek.found_in(e.items.slots).is_empty():
 			_found[_fold_key(e)] = true
+	_nowhere = _found.is_empty() and _seek.found_in(inv.slots).is_empty()
+	_in_book = _nowhere and _seek.kind == "" and _seek.in_book(game.workshop.knowledge)
+	if anew and _nowhere:
+		let_go()
 	if is_same(chest_entry, _ahead) or not chest_entry.is_empty() and _found.has(_fold_key(chest_entry)):
 		return
 	for e: Dictionary in _plain_chests() + chests:
@@ -2080,12 +2097,13 @@ func _show_line(inv) -> void:
 	_facts.visible = s != null or not bag
 	_state_words.visible = not _facts.visible
 	if _state_words.visible:
-		_state_words.text = StationSlots.hint(_station()) if not _station().is_empty() \
+		_state_words.text = ("[not_near_see_book]" if _in_book else "") if _nowhere \
+			else StationSlots.hint(_station()) if not _station().is_empty() \
 			else "\n".join(switches.words().map(func(w: String) -> String: return Lang.t(w)))
 	_destroy.disabled = s == null or taken_from.works.has(_at)
 	_destroy.tooltip_text = "[press_again_to_destroy_it]" if _asks.armed == _destroy else "[destroy]"
 	_drop.disabled = s == null or taken_from != inv
-	_ask.disabled = s == null and (_worn == "" or _worn_item() == "")
+	_ask.disabled = s == null and (_worn == "" or _worn_item() == "") and not _in_book
 	_put_in.visible = bag
 	_all_out.visible = bag
 	if bag:
@@ -2108,7 +2126,7 @@ func _show_info(inv) -> void:
 		return
 	var mine: bool = s != null and taken_from == inv
 	if s == null:
-		_info.text = "[pick_an_item]" if not inv.is_empty() else "[empty_pick_up_branches_and]"
+		_info.text = "[nothing_found]" if _nowhere else "[pick_an_item]" if not inv.is_empty() else "[empty_pick_up_branches_and]"
 		_facts.show_groups([])
 	else:
 		var id: String = s[0]
