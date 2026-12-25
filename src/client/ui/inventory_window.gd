@@ -880,10 +880,10 @@ func refresh_team() -> void:
 	NewsMarks.paint(_team_tab, "team", "dot")
 
 
-## The tab «Земля» shows while the player stands on land claimed; leaving it, the window
-## goes back to the bag.
+## The tab «Земля» shows while the player stands on land claimed, or with the land of a post asked for (show_land);
+## leaving it, the window goes back to the bag.
 func _show_land_tab() -> void:
-	var on: bool = not game.land.here().is_empty()
+	var on := not land_page.claim().is_empty()
 	if _land_tab.visible == on:
 		return
 	_land_tab.visible = on
@@ -931,6 +931,15 @@ func close() -> void:
 	_search.put_away(true)
 	craft.search.put_away(true)
 	craft.at_station({})
+	land_page.asked = 0
+	_show_land_tab()
+
+
+## Shows the tab «Земля» with claim `id`, until the window closes (Hud.open_land).
+func show_land(id: int) -> void:
+	land_page.asked = id
+	_show_land_tab()
+	show_tab("land")
 
 
 ## Shows the chest of placed thing `e` (see Props.placed) under the bag, on the bag tab,
@@ -1540,6 +1549,12 @@ func spread_out(e := {}) -> void:
 			_tell(["[no_room_in_the_chests]", "[no_room_in_the_chests_two]", "[no_room_in_the_chests_and_more]"],
 				v[1].map(func(id: String) -> Array: return [Items.title(id)]))
 		refresh())
+
+
+## Whether the bag has anything spread_out would put away.
+func any_to_spread() -> bool:
+	var bag = game.character.inventory
+	return not bag.going(switches.first(), switches.kept(), switches.state("lock") == 0).is_empty()
 
 
 ## A message naming `things` (Phrases.naming); nothing for none.
