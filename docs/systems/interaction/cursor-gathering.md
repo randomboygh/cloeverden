@@ -43,9 +43,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 
 - The hint of the hands by the mouse pointer (PC, 2026-12-17, the user's picks «1А 2Б 3А 4А»):
   `src/client/input/pointer_words.gd` (`Controls.words`) says what each mouse button does with its hand at the point
-  under the pointer, in the order `Controls.tap` goes (a shot, a training thing, a thing to gather or open:
-  `Gathering.act_of`, pond work: `Controls.pond_at`, the hand's own use: `Controls.use_word`, else the cell's work:
-  `cell_word`), and the action key's word (`action_name`, the touch screen's button) when it differs; a word that
+  under the pointer, in the order `Controls.tap` goes (a shot, a training thing, what is far: `FarTap.plan`, a thing to
+  gather or open: `Gathering.act_of`, pond work: `Controls.pond_at`, the water: `water_word`, the hand's own use:
+  `Controls.use_word`, else the cell's work: `cell_word`), and the action key's word (`action_name`, the touch screen's button) when it differs; a word that
   cannot be done names why (too far, the tool's `why_not`) and is drawn red. `src/client/ui/action_tip.gd`
   (`Hud.show_action_tip`) draws it in one line (wrapping before the bag's weight tab) on a thin panel on the
   hotbar's top edge from its left end, as the clock sits under it (the user's pick after variant A by the pointer):
@@ -60,7 +60,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/client/game/gathering.gd` — what a touch gathers and the hint for it (`act_of`: the name, the word, whether it can be done), picking up near the player (a
   beast's body lying is hit round its middle, `BODY_UP`, `BODY_GROW` px farther). What only stands (a wall, a lamp, and
   where the craft tab has nothing to show, `Crafting.works_at`: a scarecrow, bellows, a greenhouse, a wind chime) has no
-  word, and a tap on it does nothing.
+  word, and a tap looks past it (`idle`) at what else is there: far ground, the water, a cell to work; near it does
+  nothing. `target_at` finds the thing under the finger within the hands' reach, or as far as it is asked (a far tap, a
+  finger held for the thing's card); a vessel is hit along its hull, and not at all with its seats taken. `is_on` says
+  whether the finger is on the thing itself or on the ground beside it, `still` finds the thing of an open card again.
 - Auto pickup: every half second `gathering.gd` asks `Protocol.PICKUP` with the setting's mode (all / what the bag
   has / food / nothing), «over the load», and the ids marked «Не подбирать» (`Settings.pickup_skip`, one list for every
   world; backlog 2л.2). The server's `pick_up_near` leaves those ids lying in every mode (a tap still takes them) and

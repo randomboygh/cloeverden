@@ -131,6 +131,37 @@ func _drinks_bare(who) -> bool:
 	return Tools.use_of(held) in ["tool", "hand"]
 
 
+## Whether `who` is thirsty enough to drink from the water with a tool in hand (water_first, wants_water): half a gulp
+## goes in at least.
+func thirsty(who) -> bool:
+	return who.vitals.water < who.vitals.MAX - DRINK * 0.5
+
+
+## Whether a tap on the water at world point `water` is for the water with the hand in use of `who` (decision 293, the
+## user's pick 2026-12-25): a vessel is filled, an empty hand and a light drink, or hear why not. With a tool one drinks
+## there only while thirsty and only fresh water, else it works the bed, as by the action button (water_first). A skin
+## that takes no more is drunk from instead.
+func wants_water(who, water: Vector3) -> bool:
+	if not _drinks_with(who):
+		return false
+	if _drinks_bare(who) and who.tool().tool != "hand":
+		return thirsty(who) and fresh_water(water)
+	return Tools.use_of(who.held()) != "eat" or _fillable(who, water)
+
+
+## Whether the hands of a body whose feet are at world point `from`, in level `feet`, reach the water whose top cell is
+## `met`: within `reach` cells, or that far across the ground and lower down where it lies open to the feet, as the action
+## button drinks off a high bank (WorldCells.open_water).
+func reaches_water(from: Vector3, feet: int, met: Vector3i, reach := DRINK_REACH + 1.0) -> bool:
+	var to := Vector3(met) + Vector3(0.5, -0.5, 0.5) - from / CELL
+	return to.length() <= reach or Vector2(to.x, to.z).length() <= reach and world.open_water(met.x, met.z, feet) == met.y
+
+
+## Whether the vessel in the hand in use of `who` takes the water at world point `water`.
+func _fillable(who, water: Vector3) -> bool:
+	return not vessel_to_fill(who, fresh_water(water)).is_empty()
+
+
 ## The vessel in the hand in use of `who` that takes water, fresh (`fresh`) or of the sea
 ## (Inventory.vessel_for): [its slot, what it becomes], [] for none.
 static func vessel_to_fill(who, fresh: bool) -> Array:
