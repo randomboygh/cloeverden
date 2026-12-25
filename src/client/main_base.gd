@@ -111,6 +111,7 @@ const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const LoadTrace := preload("res://src/client/common/load_trace.gd")
+const WorldAhead := preload("res://src/client/view/world_ahead.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
@@ -305,6 +306,8 @@ signal phase_reached(p: int)
 var behind: Node = null
 ## What goes on loading the scripts the menu's windows need, until a world is asked for (rest.gd); null for none.
 var rest = null
+## What makes ahead, behind the menu, what every world needs (WorldAhead), until one is asked for; null for none.
+var ahead: WorldAhead
 ## Tests and tools start the world from the saved settings without the main menu,
 ## and nothing is saved unless they give a `save_root` (see WorldStore.root).
 var skip_setup := false

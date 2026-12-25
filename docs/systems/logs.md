@@ -110,7 +110,7 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 | Detailed data | Place | the world (seed, options), the player's cell, the camera, the time, the weather, the light, the air, the server's address over the net («System» tells a game's own loop) |
 | | Mods | the mods on, their versions and bundles, the files' hash |
 | | Settings | the settings changed from their defaults (`Settings.DEFAULTS`), a line each, the test settings changed |
-| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the shaders' summaries («System»: the warm-up's; in the browser how those built beside the world went, `ShaderQueue`) |
+| | Journal | every entry of the last 10 minutes, the newest first (at most 300 shown; all copied), without what other tabs hold: the freezes and the minute's fps line (`perf`; «Freezes» has them, its `m:ss` the journal's seconds), the shaders' summaries («System»: the warm-up's; in the browser how those built beside the world went, `ShaderQueue`; what the menu made ahead, `WorldAhead`) |
 | | Marks | «Report a problem»: a field for a few words and the button; the mark is an `info` entry of `report` with the words, the cell and the usual frame (`DiagReport.mark`) |
 
 Under the tabs: «Copy tab» (the tab under the header and its heading, `DiagReport.tab_text`), «Copy all» (`DiagReport.page_text`: a header `# Cloeverden <version> ·
@@ -276,7 +276,7 @@ together now). The runs:
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
   `Land.take_start`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
   every pixel) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,
-  `Hud.hold_pins`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
+  `Hud.hold_pins`), with the lock drawn shut on the action button (case key `lock`, `Hud.hold_lock`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
   `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then
   the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with
   the most plants, 3.4 a cell instead of 2.1); the place `river`, by its rapids: its day, then the salmon run held at its

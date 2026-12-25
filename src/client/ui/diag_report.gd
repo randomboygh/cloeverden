@@ -24,6 +24,7 @@ const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
 const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const WorldAhead := preload("res://src/client/view/world_ahead.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
 
@@ -370,6 +371,8 @@ func _system() -> Array:
 	if memory != "":
 		out.append(memory)
 	out.append(StartTimes.line())
+	if WorldAhead.summary != "":
+		out.append(WorldAhead.summary)
 	if ShaderQueue.summary != "":
 		out.append(ShaderQueue.summary)
 	if ShaderWarmup.summary != "":

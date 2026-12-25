@@ -367,8 +367,7 @@ static func key_cap(text: String, side := 0.0, flat := false) -> PanelContainer:
 		box = StyleBoxFlat.new()
 		(box as StyleBoxFlat).bg_color = UiStyle.INK
 	else:
-		# Cream in the «Стекло» style too: its letters are dark.
-		box = UiStyle.wood_of(UiStyle.button_in("normal", UiStyle.INK)).duplicate()
+		box = UiStyle.button_in("normal", UiStyle.INK).duplicate()
 		cap.custom_minimum_size = Vector2(maxf(side, CAP.x), maxf(side, CAP.y))
 	box.content_margin_left = room.x
 	box.content_margin_top = room.y

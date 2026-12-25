@@ -114,18 +114,14 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 ## The light shade under a row's value, between its arrows (user 2026-12-15): square, as
 ## the pixel art's frames are; made once and shared (a stepper of a window's own, the music
 ## editor's pages, takes it too).
-static func value_shade() -> StyleBox:
+static func value_shade() -> StyleBoxFlat:
 	if _shade == null:
 		_shade = StyleBoxFlat.new()
 		_shade.bg_color = VALUE_SHADE
-		# In the «Стекло» style a see-through shade on the window's glass (UiStyle.twins).
-		_glass_shade = StyleBoxFlat.new()
-		_glass_shade.bg_color = Color(0, 0, 0, 0.3)
-	return UiStyle.twins(_shade, _glass_shade)
+	return _shade
 
 
 static var _shade: StyleBoxFlat
-static var _glass_shade: StyleBoxFlat
 
 
 ## A row of the owner's own making (a field, a count with a button) that takes the
