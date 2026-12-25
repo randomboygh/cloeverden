@@ -135,9 +135,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   own in `main.gd`) through `tracks.gd`, and in deep snow tread the client's copy of the world
   (`WorldData.tread`), so their trail eases one's own walking as on the server; a move over `LEAP` (2 units:
   a teleport, a respawn) leaves none; `server_test` checks.
-  One's own skates on ice leave lines instead of prints (`MainFrame._skate_marks` → `Tracks.scratch`: a texel wide,
-  lighter than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
-  two side by side.
+  Skates on ice, one's own and the others', leave lines instead of prints (`Tracks.skate` → `Tracks.scratch`: a texel
+  wide, bluer than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
+  two side by side. The figure of another on skates walks while they are told moving (their stick pushed) and glides
+  standing between two pushes (`Others._draw`; their `Body.skate` from what they wear on the feet).
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
   clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
   over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own

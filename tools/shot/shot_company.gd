@@ -62,18 +62,6 @@ func _company_begin(shot: Dictionary) -> void:
 	if shot.has("hud_only"):
 		_hud_hider = _hide_hud_but.bind(shot.hud_only)
 		RenderingServer.frame_pre_draw.connect(_hud_hider)
-	if shot.get("company", []).any(func(who: Dictionary) -> bool: return who.has("strides")):
-		RenderingServer.frame_pre_draw.connect(_glide_on)
-
-
-## The skaters of the company between two pushes (`strides`) drawn as one's own figure glides: standing, turned the way
-## it goes.
-func _glide_on() -> void:
-	for n in _company.size():
-		if _company[n].get("glides", false) and main.others.people.has(COMPANY_ID + n):
-			var f = main.others.people[COMPANY_ID + n].figure
-			f.animate(Vector2.ZERO, 0.0, 0.0)
-			f.place_sprite()
 
 
 ## The interface back whole and the camera on the player again after the clip.
@@ -84,8 +72,6 @@ func _company_end(shot: Dictionary) -> void:
 		for c in main.hud.get_children():
 			if c is CanvasItem:
 				(c as CanvasItem).modulate.a = 1.0
-	if RenderingServer.frame_pre_draw.is_connected(_glide_on):
-		RenderingServer.frame_pre_draw.disconnect(_glide_on)
 	for n in _company.size():
 		main.others.take_gone(COMPANY_ID + n)
 	_company.clear()
@@ -190,8 +176,8 @@ func _step_one(who: Dictionary, n: int, i: int) -> void:
 	var at := _way_at(start, who.get("walks", []), i)
 	var next := _way_at(start, who.get("walks", []), i + 1)
 	if who.has("strides"):
-		# `strides` [frames, of them a push]: the legs go through the push, then the body glides on (_glide_on).
-		now.glides = posmod(i + n * 7, int(who.strides[0])) >= int(who.strides[1])
+		# `strides` [frames, of them a push]: the stick pushed through the push, then let go: the body glides on (Others._draw).
+		now.pushes = at.distance_to(next) > 0.005 and posmod(i + n * 7, int(who.strides[0])) < int(who.strides[1])
 	if at.distance_to(next) > 0.005:
 		now.face = Vector2i(((next - at).normalized() * 1.3).round())
 	for d: Array in who.get("does", []):
@@ -201,7 +187,7 @@ func _step_one(who: Dictionary, n: int, i: int) -> void:
 	var floor_at: float = _floor(cell) * CELL
 	now.high = floor_at if is_nan(now.high) else move_toward(now.high, floor_at, 4.0 * CELL * root.get_process_delta_time())
 	var entry := [COMPANY_ID + n, str(who.get("name", "")), Vector3(cell.x * CELL, now.high, cell.y * CELL), now.face, now.hands, 1,
-		false, false, true, now.work[0], now.work[1], now.work[2], now.work[3], now.gear, who.get("mate", false),
+		now.get("pushes", false), false, true, now.work[0], now.work[1], now.work[2], now.work[3], now.gear, who.get("mate", false),
 		Vector3.INF, "", now.gesture, who.get("looks", {}), now.dyes]
 	if not main.others.people.has(COMPANY_ID + n):
 		main.others.take_people([entry])
