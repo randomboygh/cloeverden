@@ -82,12 +82,10 @@ const vec3 FIRE_GLINT = vec3(1.0, 0.62, 0.28);
 
 // The waves the wind raises on open water (WaterEffects._waves): x the way they ran
 // before, y the way they run now (one of 8, 0 to the east, 2 to the south), z how far
-// they have turned from the one to the other (0..1, dithered texel by texel), w how rough
-// they make the water (Sky.wave_rough: 0 calm, 1 a gale; below 0 with the waves themselves
-// hidden: the shore's foam is wider in a wind all the same), which goes down well after the
-// gust that raised it. The ways are fixed so the crests never swing round the world's
-// origin as the wind turns.
-uniform vec4 waves = vec4(0.0, 0.0, 1.0, 0.0);
+// they have turned from the one to the other (0..1, dithered texel by texel), w 0 when
+// they are hidden. The ways are fixed so the crests never swing round the world's
+// origin as the wind turns; how rough they are: wind_rough.
+uniform vec4 waves = vec4(0.0, 0.0, 1.0, 1.0);
 // How a wave comes and goes (the user 2026-12-23: none goes out at once). The bows of the
 // crests: the share of them growing or going down at a time, how far each swells and sinks
 // by itself while the wind holds and how fast (radians a second), and the share of its
@@ -350,8 +348,8 @@ int duckweed(vec2 tex, float murk, float y) {
 	return over < 0.022 || tone < 0.16 ? 1 : (tone > 0.8 ? 3 : 2);
 }
 
-// The wind on open water at world texel `tex`, `rough` over 0 to 1 (`waves`), `sea` true
-// on the sea, `bayer` the texel's dither. A breeze ruffles patches of it into fine ripples,
+// The wind on open water at world texel `tex`, `rough` 0..1 (wind_rough), `sea` true on
+// the sea, `bayer` the texel's dither. A breeze ruffles patches of it into fine ripples,
 // short lines across the wind sweeping along with the gusts (`ripple`); a stronger wind
 // raises rows of waves across it running with the wind, each crest broken into short
 // bows of a texel or two of light, their middles ahead of their ends, with a darker
@@ -707,7 +705,7 @@ void fragment() {
 		// A strip of foam along a bank (WaterMesher.bank_faces, see the vertex shader): the
 		// foam of every shore, washing in and out by a texel or two from the land's edge as
 		// drawn, a couple more in a strong wind; the water under it is drawn already.
-		float shore_wind = floor(abs(waves.w) * 2.5 + bayer * 0.99);
+		float shore_wind = floor(wind_rough() * 2.5 + bayer * 0.99);
 		float wash = foam_width(any_way(tex), shore_wind);
 		if (ice > 0.0 || shore_under * CELL_TEXELS >= wash) {
 			discard;
@@ -915,9 +913,9 @@ void fragment() {
 		// Drifting ripple lines: thin bands of a slowly moving noise.
 		float n = noise_at((tex / TEXELS + vec2(game_time * 0.05, game_time * 0.02)) / 6.0);
 		float n2 = noise_at((tex / TEXELS - vec2(game_time * 0.03, -game_time * 0.04)) / 9.0 + 0.5);
-		// They pale as the wind gets up and its ripples and waves take their place (wind_waves;
-		// none under ice, few on a bog), the crests catching the sun's path like the lines.
-		float rough = ice <= 0.0 && murk < 0.9 ? max(waves.w, 0.0) : 0.0;
+		// The wind's ripples and waves take their place as it gets up (wind_waves; none
+		// under ice, few on a bog), the crests catching the sun's path like the lines.
+		float rough = waves.w > 0.5 && ice <= 0.0 && murk < 0.9 ? wind_rough() : 0.0;
 		float line = (step(abs(n - 0.55), 0.012) + step(abs(n2 - 0.45), 0.01)) * max(0.0, 1.0 - rough * 1.5);
 		col = mix(col, col * 1.35 + 0.05, clamp(line, 0.0, 1.0) * 0.8 * (1.0 - 0.6 * murk));
 		if (rough > 0.01) {
@@ -997,7 +995,7 @@ void fragment() {
 		{
 			// Foam along the shore, washing in and out by a texel or two, a couple more in a
 			// strong wind.
-			float shore_wind = floor(abs(waves.w) * 2.5 + bayer * 0.99);
+			float shore_wind = floor(wind_rough() * 2.5 + bayer * 0.99);
 			// An exact whole number in a flat varying: its corner fills reach bit 23, where
 			// `+ 0.5` would round an odd word to even.
 			int foam = int(data.x);

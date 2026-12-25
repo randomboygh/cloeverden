@@ -297,8 +297,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   (`surf_wave`, `surf_left_foam` in `common.gdshaderinc`; nothing under the white water of a wave rolling in over the band the sea always covers, `surf_crest`) and the distance to the sea's columns (`sea_distance`, rings up to
   `SWASH_REACH + 1`), only when the water it is mirrored in is the sea's (uniform `sea`, `WorldCells.sea`: a lake or pond as high as the sea has no surf, so the sand by it mirrors nothing); and in the puddles world.gdshader draws (the same patches, open level ground; the roof map's g bit
   `RoofMap.NO_PUDDLE` marks tops that drain or slope). Its box fitted with `PixelView.sheared_box`; the water only tints its hue and the sky's light is taken to the power 1.6, so at night it is never brighter than the figure). The wind on the water
-  (`water.gdshader` `wind_waves`; how rough: `Sky.wave_rough`, 0 calm .. 1 a gale, given as `waves`.w): in a breeze patches of
-  fine ripples sweep downwind; a stronger wind raises rows of waves
+  (`water.gdshader` `wind_waves`; how rough: `wind_rough` in `common.gdshaderinc`, the global `wave_rough` from
+  `Sky.wave_rough`, 0 calm .. 1 a gale): in a breeze patches of fine ripples sweep downwind; a stronger wind raises rows of waves
   across it, each crest cut into stretches holding a short bow of light (its middle ahead of its ends) with a darker trough
   behind, more bows the stronger it blows (longer and faster waves on the sea than on a lake, fainter over the shallows and on
   murky water, none under ice, and the calm water's drifting ripple lines pale); whitecaps from rough 0.42 on the sea (0.62
@@ -319,8 +319,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   settling over some `SEA_SETTLE` 20 s, snapped at once by `tools/shot.gd`, and the waves' clock): the rougher the sea, the oftener its waves come (`SURF_PERIOD`
   7.5 s calm, `SURF_PERIOD_STORM` 4.5 s, so the closer together), the bigger, the farther out they break, the wider their white
   water and foam line, and the farther up the sand they run (`surf_size`; the sheet's length `SWASH_REACH` stays the limit; see
-  `docs/systems/chunks/streamer-mesher.md`). Hidden with the part «effects: waves on water» and on `water_fx` 0 (`waves`.w below 0:
-  the foam still widens with it, and the surf still follows the wind). NatureEffects: dandelion fluff,
+  `docs/systems/chunks/streamer-mesher.md`). Hidden with the part «effects: waves on water» and on `water_fx` 0 (the surf still
+  follows the wind). NatureEffects: dandelion fluff,
   midges by the water at sunset and over one standing still (faint single pixels pulled back to a slowly wandering middle, `_midge_drift`, so they dart to and fro across it), dragonflies over the water, dust or snow from
   under the feet. `src/client/view/tumbleweeds.gd` (held and stepped by NatureEffects, `tumbleweeds`) — tumbleweeds:
   in a biome with `tumbleweeds` (desert 3, rocky desert and salt flat 2, red rocks 1) up to that many balls of twigs

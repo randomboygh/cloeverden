@@ -159,10 +159,10 @@ const SURF_WRAP := 7000.0
 var sea_rough := 0.0
 var surf_clock := 0.0
 var _sea_known := false
-## How rough the wind's own waves make open water, 0 calm .. 1 a gale (water.gdshader `waves`,
-## WaterEffects._waves), from the wind blowing now (wind_now's length: WAVE_WIND.x raises none
-## yet, WAVE_WIND.y a gale's). A gust raises them over some WAVE_RISE seconds and is gone in a
-## few; they go down over some WAVE_FALL, so they never go out with it (the user 2026-12-23).
+## How rough the wind's own waves make open water, 0 calm .. 1 a gale (common.gdshaderinc
+## wind_rough, global `wave_rough`), from the wind blowing now (wind_now's length: WAVE_WIND.x
+## raises none yet, WAVE_WIND.y a gale's). A gust raises them over some WAVE_RISE seconds and is
+## gone in a few; they go down over some WAVE_FALL, so they never go out with it (the user 2026-12-23).
 ## -1 before the first look and after settle(): what the wind blowing raises, at once.
 const WAVE_WIND := Vector2(0.45, 2.05)
 const WAVE_RISE := 2.0
@@ -1226,6 +1226,7 @@ func _update_wind(delta: float) -> void:
 	_global(&"cloud_offset", cloud_pos)
 	_global(&"wind", wind)
 	update_waves(delta)
+	_global(&"wave_rough", wave_rough)
 	update_surf(delta, storm_wind)
 	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
 
