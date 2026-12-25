@@ -223,7 +223,7 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
   the shots share one world, a shot with an edit of cells returns them; `ground-*` — in the test world;
   `place` with a biome's name puts the player in its middle, not on the near edge, `places.inland`). The tool is a
   chain of parts (`shot/shot_base.gd` ← `shot_draw` ← `shot_hands` ← `shot_touch` ← `shot_scene` ← `shot_acts` ←
-  `shot_screens` ← `shot_bag` ← `shot_build` ← `shot_menus` ← `shot_company` ← `shot.gd`, TEST-3): `_run` takes each shot as a row
+  `shot_screens` ← `shot_bag` ← `shot_build` ← `shot_menus` ← `shot.gd`, TEST-3): `_run` takes each shot as a row
   of steps (`_set_sky`, `_go_to_place`, `_lay_out_ground`, `_set_view`, `_settle`, `_act`, `_show_overlays`,
   `_open_screens`, `_open_bag`, `_build_and_farm`, `_gesture_and_death`, `_open_setup_and_menus`,
   `_take_pictures`, `_clear_after`); a new shot key goes into the step of its family. What shows only under a finger
