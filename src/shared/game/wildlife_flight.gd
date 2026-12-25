@@ -400,8 +400,12 @@ func _down_spot(spec: Dictionary, over: Vector2, near := false) -> Vector3:
 	for i in DOWN_TRIES * (4 if near else 1):
 		var p := over + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * DOWN_NEAR
 		var seen := near and _on_screen(Vector3(p.x, 0.0, p.y), -DOWN_INSIDE)
+		# How good it is if it has room: no search round one that would be no better than the best yet.
+		var good := float(FLOCK_SPOTS)
+		if near:
+			good += DOWN_NEAR * (2.0 if seen else 1.0) - p.distance_to(over)
 		# On the screen of who called it, most of the tries: a phone held upright shows little to its sides.
-		if near and i < DOWN_TRIES * 3 and not seen or _by_people(spec, p, DOWN_OFF) or not _can_rest(spec, p):
+		if good <= best_room or near and i < DOWN_TRIES * 3 and not seen or _by_people(spec, p, DOWN_OFF) or not _can_rest(spec, p):
 			continue
 		var y := _floor(spec, p.x, p.y)
 		var room := 0.0
@@ -409,7 +413,7 @@ func _down_spot(spec: Dictionary, over: Vector2, near := false) -> Vector3:
 			var q := p + Vector2.from_angle(TAU * k / FLOCK_SPOTS) * (1.4 if k % 2 == 0 else 2.8)
 			room += 1.0 if _can_rest(spec, q) and absf(_floor(spec, q.x, q.y) - y) <= DOWN_LEVEL else 0.0
 		if near and room >= DOWN_ROOM:
-			room = FLOCK_SPOTS + DOWN_NEAR * (2.0 if seen else 1.0) - p.distance_to(over)
+			room = good
 		if room > best_room:
 			best_room = room
 			best = Vector3(p.x, _floor(spec, p.x, p.y), p.y)
