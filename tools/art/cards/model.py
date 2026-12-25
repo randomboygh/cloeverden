@@ -85,10 +85,29 @@ def curve(pts, n=16, closed=False):
     return np.vstack(out + ([] if closed else [p[-2][None]]))
 
 
+def seen_from(k=1.0, turn=0.0, by=(0, 0)):
+    """What is drawn from now on is `k` times as large, turned by `turn` degrees about the picture's middle and moved by `by` pixels:
+    a thing is fitted into the frames' windows so, without a change of its drawing. Without arguments: as it is drawn."""
+    global VIEW
+    VIEW = p = Place(W / 2 + by[0], H / 2 + by[1], turn, k)
+    v, u = np.mgrid[:H, :W] + .5
+    dx, dy = u - p.x, v - p.y
+    xx[:] = (dx * p.c + dy * p.s) / k + W / 2
+    yy[:] = (-dx * p.s + dy * p.c) / k + H / 2
+
+
+VIEW = Place(W / 2, H / 2)
+
+
+def lies(pts):
+    """Where spots of the drawing are on the picture."""
+    return VIEW.on(np.asarray(pts, float) - (W / 2, H / 2))
+
+
 def area(pts):
     """The mask of a shape: a pixel belongs to it when its middle does."""
     im = Image.new('L', (W * S4, H * S4))
-    ImageDraw.Draw(im).polygon([(x * S4, y * S4) for x, y in np.asarray(pts)], fill=255)
+    ImageDraw.Draw(im).polygon([(x * S4, y * S4) for x, y in lies(pts)], fill=255)
     return np.array(im.resize((W, H), Image.BOX)) > 127
 
 

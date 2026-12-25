@@ -9,7 +9,7 @@ import glob, os, sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
-import frames, gem, kit, looks, pictures, things
+import frames, gem, kit, looks, model, pictures, things
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 FRAMES = [frames.sketch, frames.copper, frames.silver, frames.gold, gem.gem]
@@ -97,7 +97,10 @@ def thing(job):
         return id, 0
     os.makedirs(os.path.join(to, 'cards'), exist_ok=True)
     path = os.path.join(to, 'cards', id + '.png')
-    pictures.save(pictures.still(folder, name, thing=draw(), **l), path)
+    model.seen_from(*things.FITS[id])
+    seen = draw()
+    model.seen_from()
+    pictures.save(pictures.still(folder, name, thing=seen, **l), path)
     return id, os.path.getsize(path)
 
 

@@ -102,3 +102,18 @@ THINGS = {
     'ruby': cave('ruby_cave', 246, 208, finds.ruby, (255, 80, 130)),
     'turquoise': cave('turquoise_cave', 210, 176, finds.turquoise, (80, 230, 230)),
 }
+
+# How each thing goes whole into the windows of all the frames (model.py `seen_from`: how large, how turned, moved by), found by
+# `make_cards.py fits`.
+FITS = {
+    'butterfly_white': (1, 0, (3, 20)), 'butterfly_yellow': (1, 0, (-4, 26)), 'butterfly_orange': (1, 0, (-1, 9)), 'butterfly_blue': (1, 0, (0, 14)),
+    'butterfly_purple': (1, 0, (-1, 10)), 'ladybird': (.9, 0, (0, 11)), 'stag_beetle': (.82, 6, (1, 13)), 'rose_chafer': (.88, 0, (0, 8)),
+    'grasshopper': (.82, 8, (-2, 1)), 'dragonfly': (.8, -12, (1, 13)), 'roach': (1, -18, (3, 3)), 'perch': (1, 0, (-14, 11)),
+    'pike': (.9, -18, (-5, 1)), 'tench': (1, 0, (-14, 16)), 'burbot': (1, 2, (16, 23)), 'catfish': (.94, 16, (1, 14)), 'salmon': (.94, -18, (-4, 0)),
+    'cod': (1, 0, (-12, 17)), 'parrotfish': (1, 0, (11, 16)), 'spawning_sockeye': (.9, 18, (0, 5)), 'roe_sockeye': (.96, -18, (-4, 2)),
+    'spawning_atlantic': (.9, 18, (5, 2)), 'roe_atlantic': (.96, -18, (-6, 0)), 'spawning_pink': (.92, 0, (-17, 11)), 'roe_pink': (.98, -18, (-1, 3)),
+    'ammonite': (1, 0, (-9, 17)), 'fossil_bone': (1, 0, (-5, 8)), 'leaf_fossil': (.98, 0, (-5, 8)), 'lodestone': (1, 0, (-1, 10)),
+    'geode': (1, 0, (0, 12)), 'amber': (1, 0, (-1, 10)), 'seashell': (.94, 0, (0, 12)), 'murex': (1, 0, (4, 20)), 'pearl': (1, 0, (-1, 5)),
+    'feather': (.96, -2, (-15, -1)), 'mammoth_tusk': (.94, -4, (-2, -1)), 'crystal': (1, 0, (-2, -9)), 'amethyst': (.98, 0, (-1, -12)),
+    'emerald': (1, 0, (-1, -6)), 'topaz': (1, 0, (0, -9)), 'ruby': (1, 0, (0, -10)), 'turquoise': (1, 0, (-1, -1)),
+}

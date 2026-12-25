@@ -4,7 +4,7 @@ told by its own coordinates: `s` along its back from the snout (0) to the root o
 import math
 import numpy as np
 from scipy import ndimage as ndi
-from model import (SIZE, Place, Spine, Thing, area, away, curve, disc, dome, ease, edt, grain, mix, noise, rgb, steps, table, xx, yy)
+from model import (SIZE, Place, Spine, Thing, area, away, curve, disc, dome, ease, edt, grain, lies, mix, noise, rgb, steps, table, xx, yy)
 
 
 class Fish:
@@ -341,7 +341,7 @@ def kype(x, col, tooth='#fff8e6', big=1.0):
     # A few teeth, a pixel wide each.
     for s, d, up in ((-.020, .006, 1), (.008, .007, 1), (.034, .009, 1), (-.006, .026, -1), (.022, .027, -1)):
         q = x.on(np.array([s, s - .003]), np.array([d * k, d * k + 2.4 * up]))
-        for px, py in q:
+        for px, py in lies(q):
             m = np.zeros(SIZE, bool)
             m[int(py), int(px)] = True
             x.f.put(m, tooth, 0, 14, 0, t=.05)
