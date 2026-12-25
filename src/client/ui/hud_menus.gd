@@ -731,6 +731,25 @@ func _on_shield_changed(on: bool) -> void:
 		toast("[protection_after_death_over]")
 
 
+## Opens the inventory window on the tab «Земля» with the land of boundary post `e`, wherever the player stands (its card,
+## ThingCard).
+func open_land(e: Dictionary) -> void:
+	var land = game.land
+	if not bag.visible:
+		toggle_bag()
+	bag.show_land(land.copy.claim_at(e.cell).get("id", 0))
+
+
+## The bag over the chests near, as its button «Разложить по сундукам» does (InventoryWindow.spread_out), from a chest's card;
+## and whether anything of it would go.
+func spread_bag() -> void:
+	bag.spread_out()
+
+
+func may_spread() -> bool:
+	return bag.any_to_spread()
+
+
 ## Opens the inventory window on the tab «Команда» (on a server).
 func open_team() -> void:
 	close_cards()
@@ -739,16 +758,20 @@ func open_team() -> void:
 	bag.show_tab("team")
 
 
-## Closes the cards a tap in the world opened (a person's, an animal's, a sack's): a window opens over them.
+## Closes the cards a tap in the world opened (a person's, an animal's, a thing's, a sack's): a window opens over them, or
+## something else was tapped. A thing still pressed opens none either (ThingPress).
 func close_cards() -> void:
+	var c = game.controls
+	c.press.drop()
 	if person != null:
 		person.close()
 		animal.close()
+		thing.close()
 		sack.close()
 
 
 ## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
-## menu, the sign, the wheel of gestures, the chat and the cards of a person and an animal.
+## menu, the sign, the wheel of gestures, the chat and the cards opened by a tap.
 func close_windows() -> void:
 	# The pause first: the settings, closing over it, would bring the pause menu back.
 	get_tree().paused = false

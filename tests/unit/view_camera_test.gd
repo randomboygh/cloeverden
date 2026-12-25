@@ -73,7 +73,6 @@ class _GestureHud:
 
 
 class _GestureControls:
-	var thing_press := {}
 	var cancelled := 0
 	func cancel_stroke() -> void:
 		cancelled += 1

@@ -23,8 +23,6 @@ const ARRIVE := 1.5
 const MIN_GAIN := 4.0
 ## Cells round the straight line's box a leg's way is looked for (round a pond, a house).
 const LEG_ROOM := 14
-## Water deeper than this many cells at the feet is not walked into.
-const WADE := 1.0
 ## A beast on the ground heavier than BEAST_MASS kg coming within BEAST_NEAR cells stops the walk; the
 ## beasts are looked at every LOOK_EVERY seconds. Those near when the walk began (one's own dog, a horse
 ## led) do not.
@@ -239,10 +237,10 @@ func _what_blocks() -> String:
 	return "[cant_get_there]"
 
 
-## Deeper water than WADE is not a column to stand in on a far walk.
+## Deeper water than WADE is not a column to stand in on a far walk, nor on a walk up to a thing (_dry).
 func _stand_new(here: Vector3, x: int, z: int) -> float:
 	var top := super._stand_new(here, x, z)
-	if top != -INF and walking_far() and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
+	if top != -INF and (walking_far() or _dry) and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
 		return -INF
 	return top
 

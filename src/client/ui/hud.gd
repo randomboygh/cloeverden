@@ -583,6 +583,8 @@ func _build_windows() -> void:
 	add_child(person)
 	animal = AnimalCard.new(game)
 	add_child(animal)
+	thing = ThingCard.new(game)
+	add_child(thing)
 	sack = SackCard.new(game)
 	sack.way = sack_way
 	add_child(sack)
@@ -1106,9 +1108,10 @@ func show_sack(i: int, screen_pos: Vector2) -> void:
 	sack.show_sack(i, screen_pos)
 
 
-## Closes that card: something else was tapped.
-func close_animal() -> void:
-	animal.close()
+## The card of thing `target` (Gathering.target_at) a finger was held on, at a screen point (ThingCard.show_thing).
+func show_thing(target: Dictionary, screen_pos: Vector2) -> void:
+	close_cards()
+	thing.show_thing(target, screen_pos)
 
 
 ## Whether the chat's field or a sign's has the keys.

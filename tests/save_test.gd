@@ -45,6 +45,7 @@ const Books := preload("res://src/shared/game/books.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const Plants := preload("res://src/shared/content/plants.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
@@ -5959,18 +5960,21 @@ func _tap_answers(main: Node) -> void:
 		for z in range(feet.z - 2, feet.z + 3):
 			main.world.set_cell(x, feet.y - 1, z, Mat.WATER)
 	var rafts = main.session.actions.vessels
+	var stood: Vector3 = main.player.position
 	var raft: int = rafts.launch("tools:raft", (Vector3(feet) + Vector3(3.0, 0.0, 0.5)) * main.CELL, 0.0, 0).id
 	await _until(func() -> bool: return main.boats.vessels.has(raft) and rested.call())
 	await _frames(3)
 	var deck: Vector2 = main.view.screen_of(main.boats.vessels[raft].at)
 	_touch(deck, true)
 	await _frames(3)
-	_check(not hud.bag.visible, "a raft's cargo does not open as the finger lands on it")
+	_check(main.host.player.vessel == 0, "a raft is not sat in as the finger lands on it")
 	_touch(deck, false)
 	await _frames(3)
-	_check(hud.bag.visible, "it does as the finger lifts")
-	if hud.bag.visible:
-		hud.toggle_bag()
+	_check(main.host.player.vessel == raft and not hud.bag.visible, "it is as the finger lifts, its cargo not opened")
+	main.session.actions.leave_boat(main.host.player, stood)
+	await _until(func() -> bool: return main.character.vessel == 0)
+	main.player.position = stood
+	main.host.place(stood)
 	rafts.remove(raft)
 	_bare_ground(main)
 	c.hands.assign(was)
@@ -6219,7 +6223,8 @@ func _pointer_hint(main: Node) -> void:
 	for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
 		var probe: Vector3i = Vector3i(feet.x + d.x, feet.y - 1, feet.z + d.y)
 		if main.gathering.target_at(screen.call(probe)).is_empty() and main.gathering.target_at(screen.call(probe - Vector3i(0, 1, 0))).is_empty() \
-				and main.world.is_solid(probe.x, probe.y, probe.z) and main.world.get_cell(probe.x, probe.y + 1, probe.z) == Mat.AIR:
+				and main.world.is_solid(probe.x, probe.y, probe.z) and main.world.get_cell(probe.x, probe.y + 1, probe.z) == Mat.AIR \
+				and c.pick(screen.call(probe)).get("cell") == probe:
 			side = d
 			break
 	_check(side != Vector2i.ZERO, "a free cell beside the player for the pointer's hint")
@@ -6232,11 +6237,21 @@ func _pointer_hint(main: Node) -> void:
 		"the pointer's hint names each button's work: an apple eaten, a drum played (%s)" % [rows])
 	c.hands[0] = ""
 	c.hands[1] = ""
-	var far_cell := Vector3i(feet.x + 9, 0, feet.z)
-	far_cell.y = main.world.surface_y(far_cell.x, far_cell.z) - 1
+	# Bare ground far off, seen past the trees, with nothing on it to pick and no thing near.
+	var far_ground := func(cell: Vector3i) -> bool:
+		var at: Vector2 = screen.call(cell)
+		return c.pick(at).get("cell") == cell and main.gathering.target_at(at, 24.0).is_empty() and main.actions.picking(cell) == "" \
+			and main.actions.farm_kind(c.tool_record(), cell) == "" and not main.world.bushes.has(cell + Vector3i.UP)
+	var far_cell := Vector3i.ZERO
+	for k in 200:
+		var col := Vector2i(feet.x - 12 + k % 25, feet.z - 9 + (k / 25) * 2)
+		var cell := Vector3i(col.x, main.world.surface_y(col.x, col.y) - 1, col.y)
+		if Vector2(col - Vector2i(feet.x, feet.z)).length() > 5.0 and far_ground.call(cell):
+			far_cell = cell
+			break
 	rows = c.words.at(screen.call(far_cell)).get("rows", [])
-	_check(not rows.is_empty() and not rows[0][2] and rows[0][1] == cap.call("[too_far_n3]"),
-		"ground far off is too far for the bare hand, said in red (%s)" % [rows])
+	_check(far_cell != Vector3i.ZERO and not rows.is_empty() and rows[0] == ["lmb", cap.call("[walk_here]"), true]
+		and not rows.any(func(r: Array) -> bool: return r[0] == "rmb"), "a click on ground far off walks there, whichever button (%s, %s)" % [far_cell - feet, rows])
 	# Shown after a second in one frame, not at once.
 	c.action_hints = true
 	c.mouse_pos = near
@@ -6398,9 +6413,10 @@ func _tap_over_head(main: Node) -> void:
 	for x in range(feet.x - 4, feet.x + 5):
 		for z in range(feet.z - 5, feet.z + 5):
 			for y in range(feet.y - 1, feet.y + 8):
-				saved[Vector3i(x, y, z)] = main.world.get_cell(x, y, z)
+				saved[Vector3i(x, y, z)] = [main.world.get_cell(x, y, z), main.world.is_natural(x, y, z)]
 				var m: int = Mat.DIRT if y < feet.y + 5 else Mat.WATER if y < feet.y + 7 else Mat.AIR
 				main.world.set_cell(x, y, z, Mat.AIR if z == feet.z and (y == feet.y or y == feet.y + 1) else m)
+				main.world.set_natural(x, y, z, true)
 	var thirst: float = main.host.player.vitals.water
 	var facing: String = main.player.facing
 	# With the mouse: a finger takes a thing two cells off (the campfire of an earlier part) for the wall beside it.
@@ -6414,31 +6430,546 @@ func _tap_over_head(main: Node) -> void:
 		"a tunnel under a lake is seen in layers, the button does not drink there: %s" % c.action_name())
 	var wall := feet + Vector3i(0, 1, -1)
 	var ceiling := feet + Vector3i(0, 2, 0)
-	# The middle of the wall's top, where the slice begins, and of its face.
-	for spec: Array in [[ceiling, Vector3(0.5, 2.0, -0.5)], [wall, Vector3(0.5, 1.5, 0.0)]]:
+	var home: Vector3 = main.player.position
+	# The middle of the wall's top, where the slice begins, and of its face; last the ceiling at the tunnel's far end, walked to.
+	for spec: Array in [[ceiling, Vector3(0.5, 2.0, -0.5)], [wall, Vector3(0.5, 1.5, 0.0)], [ceiling + Vector3i(4, 0, 0), Vector3(4.5, 2.0, -0.5)]]:
 		var cell: Vector3i = spec[0]
 		var until := Time.get_ticks_msec() + 8000
 		while c.cooldown > 0.0 and Time.get_ticks_msec() < until:
 			await process_frame
 		# The pointer aims after the wait: the picture may still glide after the body.
 		var pos: Vector2 = main.view.screen_of((Vector3(feet) + spec[1]) * WorldData.CELL)
-		var on: Dictionary = c.pick_work(pos)
+		var on: Dictionary = c.pick_work(pos, true, true)
 		_check(on.get("cell") == cell and main.gathering.target_at(pos).is_empty(),
 			"the pointer there is on %s: %s, a thing %s" % [cell - feet, on, main.gathering.target_at(pos)])
 		c.tap(0, pos)
 		c.cancel_stroke()
-		until = Time.get_ticks_msec() + 3000
+		_check(c.tap_walk.walking() == (cell.x - feet.x > 3), "the body walks to the far one alone (%s)" % [cell - feet])
+		until = Time.get_ticks_msec() + 5000
 		while main.world.get_cell(cell.x, cell.y, cell.z) != Mat.AIR and Time.get_ticks_msec() < until:
 			await process_frame
 		_check(main.world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR and main.host.player.vitals.water <= 30.0,
 			"a tap there digs it and does not drink (%s)" % [cell - feet])
 	c.hands[0] = ""
+	c.tap_walk.stop()
+	main.player.position = home
+	main.host.place(home)
 	c.set_touch(touch)
 	main.player.facing = facing
 	main.host.player.vitals.water = thirst
 	for k: Vector3i in saved:
-		main.world.set_cell(k.x, k.y, k.z, saved[k])
+		main.world.set_cell(k.x, k.y, k.z, saved[k][0])
+		main.world.set_natural(k.x, k.y, k.z, saved[k][1])
 	await _frames(2)
+
+
+## Land for taps on what is far: level round the body, a lake three cells deep to the east, a wall of the land four cells
+## high to the north. With it what a part does there: `ready(hand, bag)` puts the body back where it stood with that in the
+## hand and the bag, `click(cell, face)` taps the middle of that face and says whether the body went for a walk, `there()`
+## waits for its end, `off(cell)` is how far the body is from it in cells, `gone(cell)` whether it was dug. `_land_back`
+## takes it all away.
+func _far_land(main: Node) -> Dictionary:
+	var c = main.controls
+	var world: WorldData = main.world
+	var who = main.host.player
+	var land := {"kept": _bags_emptied(main), "touch": c.touch, "facing": main.player.facing, "home": main.player.position,
+		"vitals": [who.vitals.water, who.vitals.satiety], "auto": main.settings.values.auto_tool, "saved": {}, "f": c.feet()}
+	c.set_touch(false)
+	c.active = 0
+	c.hands.assign(["", ""])
+	main.settings.values.auto_tool = true
+	var f: Vector3i = land.f
+	for e: Dictionary in (main.session.placed.things + main.session.placed.lights).duplicate():
+		if absi(e.cell.x - f.x) <= 18 and absi(e.cell.z - f.z) <= 14:
+			main.session.placed.take_away(e)
+	for x in range(f.x - 14, f.x + 16):
+		for z in range(f.z - 11, f.z + 26):
+			world.remove_tree(x, z)
+			for y in range(f.y - 6, f.y + 16):
+				# South of the land only the crowns go, which hang over it in the picture.
+				if z >= f.z + 9 and not world.get_cell(x, y, z) in [Mat.LEAVES, Mat.LOG]:
+					continue
+				var cell := Vector3i(x, y, z)
+				land.saved[cell] = [world.get_cell(x, y, z), world.is_natural(x, y, z)]
+				if z >= f.z + 9:
+					world.set_cell(x, y, z, Mat.AIR)
+					continue
+				world.bushes.erase(cell)
+				var lake := x >= f.x + 8 and absi(z - f.z) <= 4 and y >= f.y - 3 and y < f.y
+				var wall := z <= f.z - 9 and y >= f.y and y < f.y + 4
+				world.set_cell(x, y, z, Mat.WATER if lake else Mat.DIRT if y < f.y or wall else Mat.AIR)
+				world.set_natural(x, y, z, not lake)
+	await _frames(6)
+	land.ready = func(hand: String, held: Array) -> void:
+		c.tap_walk.stop()
+		c.hands.assign(["", ""])
+		who.inventory.slots.fill(null)
+		for id: String in held:
+			who.inventory.add(id, 1)
+		who.inventory.changed.emit()
+		main.player.position = land.home
+		main.host.place(land.home)
+		await _until(func() -> bool: return main.character.inventory.slots == who.inventory.slots and c.cooldown <= 0.0)
+		c.hands[0] = hand
+		await _frames(4)
+	land.click = func(cell: Vector3i, face: Vector3i) -> bool:
+		c.tap(0, main.view.screen_of((Vector3(cell) + Vector3(0.5, 0.5, 0.5) + Vector3(face) * 0.5) * WorldData.CELL))
+		return c.tap_walk.walking()
+	land.there = func() -> void: await _until(func() -> bool: return not c.tap_walk.walking(), 12000)
+	land.off = func(cell: Vector3i) -> float:
+		var p: Vector3 = main.player.position / WorldData.CELL
+		return Vector2(cell.x + 0.5 - p.x, cell.z + 0.5 - p.z).length()
+	land.gone = func(cell: Vector3i) -> bool: return world.get_cell(cell.x, cell.y, cell.z) != Mat.DIRT
+	return land
+
+
+func _land_back(main: Node, land: Dictionary) -> void:
+	var who = main.host.player
+	await land.ready.call("", [])
+	who.vitals.water = land.vitals[0]
+	who.vitals.satiety = land.vitals[1]
+	for k: Vector3i in land.saved:
+		main.world.set_cell(k.x, k.y, k.z, land.saved[k][0])
+		main.world.set_natural(k.x, k.y, k.z, land.saved[k][1])
+	for b in land.kept:
+		b.from_dict(land.kept[b])
+		b.changed.emit()
+	main.settings.values.auto_tool = land.auto
+	main.controls.set_touch(land.touch)
+	main.player.facing = land.facing
+	await _frames(4)
+
+
+## A tap on what is far leads there and does there what it is for (FarTap, decision 293): the water is drunk and a skin
+## filled at its edge, a wall and a lake's bed are dug from beside them by the tool of the bag that does it, a wall players
+## built is only walked up to, ground only walked onto whatever the hand holds. Within three cells all is done at once.
+func _far_taps(main: Node) -> void:
+	var c = main.controls
+	var world: WorldData = main.world
+	var who = main.host.player
+	var land: Dictionary = await _far_land(main)
+	var f: Vector3i = land.f
+	var home: Vector3 = land.home
+	var ready: Callable = land.ready
+	var click: Callable = land.click
+	var there: Callable = land.there
+	var off: Callable = land.off
+	var gone: Callable = land.gone
+
+	# Water.
+	var mid := f + Vector3i(12, -1, 0)
+	who.vitals.water = 30.0
+	await ready.call("", [])
+	_check(await click.call(mid, Vector3i.UP), "a tap on the middle of a lake far off walks there")
+	await there.call()
+	await _until(func() -> bool: return who.vitals.water > 31.0)
+	_check(who.vitals.water > 31.0 and off.call(f + Vector3i(8, 0, 0)) <= 2.6, "and drinks from its edge (%.1f, %.1f cells off)" % [who.vitals.water, off.call(f + Vector3i(8, 0, 0))])
+	await _until(func() -> bool: return c.cooldown <= 0.0)
+	var drunk: float = who.vitals.water
+	_check(not await click.call(mid + Vector3i(2, 0, 1), Vector3i.UP), "at the edge a tap on the far side of it walks nowhere")
+	await _until(func() -> bool: return who.vitals.water > drunk)
+	_check(who.vitals.water > drunk, "and drinks at once")
+	await ready.call("tools:waterskin", ["tools:waterskin"])
+	_check(await click.call(mid, Vector3i.UP), "with an empty skin in the hand it walks there too")
+	await there.call()
+	await _until(func() -> bool: return who.inventory.count("tools:waterskin_full") == 1)
+	_check(who.inventory.count("tools:waterskin_full") == 1, "and fills it")
+	who.vitals.water = 100.0
+	await ready.call("tools:wooden_shovel", ["tools:wooden_shovel"])
+	var bed := f + Vector3i(9, -4, 0)
+	_check(await click.call(bed, Vector3i.UP), "a tap of a shovel on the bed of a lake far off, not thirsty, walks up to it")
+	await there.call()
+	await _until(gone.bind(bed))
+	_check(gone.call(bed) and off.call(bed) <= 3.5 and main.player.position.y >= home.y - 0.6, "and digs it from the shore")
+
+	# Walls.
+	var wall := f + Vector3i(-3, 1, -9)
+	await ready.call("", ["tools:wooden_shovel"])
+	_check(await click.call(wall, Vector3i(0, 0, 1)), "a tap on a wall far off walks up to it")
+	_check(not gone.call(wall), "before it is dug")
+	await there.call()
+	await _until(gone.bind(wall))
+	_check(gone.call(wall) and off.call(wall) <= 2.5 and c.hands[0] == "tools:wooden_shovel",
+		"and digs it there with the shovel of the bag (%.1f cells off, %s)" % [off.call(wall), c.hands])
+	await _until(func() -> bool: return c.cooldown <= 0.0)
+	var next := wall + Vector3i(2, 0, 0)
+	_check(not await click.call(next, Vector3i(0, 0, 1)), "one within three cells is dug from where one stands")
+	await _until(gone.bind(next))
+	_check(gone.call(next), "at once")
+	var built := f + Vector3i(3, 1, -9)
+	world.set_natural(built.x, built.y, built.z, false)
+	await ready.call("tools:wooden_shovel", ["tools:wooden_shovel"])
+	_check(await click.call(built, Vector3i(0, 0, 1)), "a wall players built is walked up to")
+	await there.call()
+	await _wait_ms(700)
+	_check(not gone.call(built) and off.call(built) <= 2.5, "and not taken down")
+	await click.call(built, Vector3i(0, 0, 1))
+	await _until(gone.bind(built))
+	_check(gone.call(built), "but by a second tap")
+
+	# Ground.
+	await ready.call("tools:wooden_shovel", ["tools:wooden_shovel"])
+	var near := f + Vector3i(-3, -1, 0)
+	_check(not await click.call(near, Vector3i.UP), "ground three cells off is dug by a shovel from where one stands")
+	await _until(gone.bind(near))
+	_check(gone.call(near), "at once too")
+	var far := f + Vector3i(-8, -1, 3)
+	await ready.call("tools:wooden_shovel", ["tools:wooden_shovel"])
+	_check(await click.call(far, Vector3i.UP), "ground far off is walked onto")
+	await there.call()
+	await _wait_ms(700)
+	_check(not gone.call(far) and off.call(far) <= 1.2, "and not dug (%.1f cells off)" % off.call(far))
+	var filled := f + Vector3i(-2, -1, 2)
+	world.set_natural(filled.x, filled.y, filled.z, false)
+	await ready.call("tools:wooden_shovel", ["tools:wooden_shovel"])
+	_check(not await click.call(filled, Vector3i.UP), "so is loose earth players filled a pit with")
+	await _until(gone.bind(filled))
+	_check(gone.call(filled), "as fast")
+	var planks := f + Vector3i(2, -1, 2)
+	world.set_cell(planks.x, planks.y, planks.z, Mat.index("materials:planks"))
+	world.set_natural(planks.x, planks.y, planks.z, false)
+	await ready.call("tools:stone_axe", ["tools:stone_axe"])
+	_check(await click.call(planks, Vector3i.UP), "a floor players laid is walked onto, a tool in the hand that takes it down or not")
+	await there.call()
+	await _wait_ms(700)
+	_check(world.get_cell(planks.x, planks.y, planks.z) == Mat.index("materials:planks"), "and stays")
+
+	# What is used where one stands.
+	who.vitals.satiety = 40.0
+	for spec: Array in [["plants:apple", func() -> bool: return who.vitals.satiety > 41.0], ["materials:planks", func() -> bool: return main.build.on],
+			["plants:carrot_seeds", func() -> bool: return main.farm.on]]:
+		await ready.call(spec[0], [spec[0]])
+		_check(await click.call(far, Vector3i.UP) and not spec[1].call(), "with %s in the hand a tap on far ground walks there" % spec[0])
+		await there.call()
+		_check(off.call(far) <= 1.2 and not spec[1].call(), "and uses nothing")
+		_check(not await click.call(far + Vector3i(2, 0, 0), Vector3i.UP), "a tap near walks nowhere")
+		await _until(spec[1])
+		_check(spec[1].call(), "but uses it")
+		main.build.leave()
+		main.farm.leave()
+
+	await _land_back(main, land)
+
+
+## The rarer of the far taps: a field's bed is watered and a ripe crop reaped from beside it, a tree with no axe walked up
+## to, the ground beyond a fence walked onto and the walk not stopped at the fence, a pillar in a lake dug from the shore when
+## the tool reaches it from there and said to be out of reach when not, a boat walked up to and sat in.
+func _far_works(main: Node) -> void:
+	var c = main.controls
+	var world: WorldData = main.world
+	var who = main.host.player
+	var land: Dictionary = await _far_land(main)
+	var f: Vector3i = land.f
+	var ready: Callable = land.ready
+	var click: Callable = land.click
+	var there: Callable = land.there
+	var off: Callable = land.off
+	var gone: Callable = land.gone
+
+	# A field.
+	var dry := f + Vector3i(-8, -1, 2)
+	var ripe := f + Vector3i(-8, -1, -2)
+	for bed: Vector3i in [dry, ripe]:
+		world.set_cell(bed.x, bed.y, bed.z, Mat.BED)
+	world.set_field(ripe, ["plants:wheat", Plants.BY_ID["plants:wheat"].grow_days, 0.0])
+	await ready.call("tools:watering_can_full", ["tools:watering_can_full"])
+	_check(await click.call(dry, Vector3i.UP), "a tap of a full can on a dry bed far off walks up to it")
+	await there.call()
+	await _until(func() -> bool: return world.get_cell(dry.x, dry.y, dry.z) == Mat.BED_WET)
+	_check(world.get_cell(dry.x, dry.y, dry.z) == Mat.BED_WET and off.call(dry) <= 2.5, "and waters it (%.1f cells off)" % off.call(dry))
+	await ready.call("", ["tools:wooden_shovel"])
+	_check(await click.call(ripe, Vector3i.UP), "a tap of the bare hand on a ripe crop far off walks up to it")
+	await there.call()
+	# What is reaped is sown anew by itself.
+	await _until(func() -> bool: return not main.session.actions.ripe_at(ripe))
+	_check(not main.session.actions.ripe_at(ripe) and c.hands[0] == "" and off.call(ripe) <= 2.5,
+		"and reaps it, no shovel taken (%.1f cells off, %s)" % [off.call(ripe), c.hands])
+
+	# A tree with no axe: walked up to, and an axe asked for there.
+	var trunk := f + Vector3i(-10, 0, 4)
+	Growth.place_young(world, trunk.x, trunk.y, trunk.z, Trees.index("plants:oak"))
+	for x in range(trunk.x - 4, trunk.x + 5):
+		for z in range(trunk.z - 4, trunk.z + 5):
+			for y in range(trunk.y, trunk.y + 9):
+				# The crown hangs before the trunk.
+				if world.get_cell(x, y, z) == Mat.LEAVES:
+					world.set_cell(x, y, z, Mat.AIR)
+	await ready.call("tools:wooden_shovel", ["tools:wooden_shovel"])
+	var says: Array = c.words.tap_word(trunk, Vector3i(0, 0, 1), true)
+	_check(await click.call(trunk, Vector3i(0, 0, 1)) and says == ["[needs_an_axe_n2]", false], "a tap on a trunk far off with no axe walks to it: %s" % [says])
+	await there.call()
+	_check(off.call(trunk) <= 2.6 and world.trees.has(Vector2i(trunk.x, trunk.z)), "and stops beside it (%.1f cells off)" % off.call(trunk))
+	world.remove_tree(trunk.x, trunk.z)
+	for y in range(trunk.y, trunk.y + 9):
+		world.set_cell(trunk.x, y, trunk.z, Mat.AIR)
+
+	# A fence across: the ground beyond it is walked onto by the way round, the fence tapped by the finger's width or not.
+	for z in range(f.z - 3, f.z + 6):
+		main.session.placed.put("tools:fence", Vector3i(f.x - 6, f.y, z), {"turn": 1})
+	await _frames(4)
+	var beyond := f + Vector3i(-8, -1, 1)
+	c.set_touch(true)
+	await ready.call("", [])
+	var thing: Dictionary = main.gathering.target_at(main.view.screen_of((Vector3(beyond) + Vector3(0.5, 1.0, 0.5)) * WorldData.CELL), 24.0)
+	_check(thing.get("prop", {}).get("item") == "tools:fence", "the finger's width takes the fence before the ground beyond it: %s" % [thing.keys()])
+	_check(await click.call(beyond, Vector3i.UP), "a tap on the ground beyond a fence walks")
+	await there.call()
+	_check(off.call(beyond) <= 1.2, "onto that ground, round the fence (%.1f cells off)" % off.call(beyond))
+	c.set_touch(false)
+	for e: Dictionary in main.session.placed.things.duplicate():
+		if e.item == "tools:fence" and e.cell.x == f.x - 6:
+			main.session.placed.take_away(e)
+
+	# A pillar in the lake: walked toward as near as the shore, and dug from there with a tool that reaches it.
+	var pillar := f + Vector3i(12, 1, 0)
+	var talk: Array[String] = []
+	for tool: String in ["tools:stone_axe", "tools:wooden_shovel"]:
+		for y in range(f.y - 3, f.y + 2):
+			world.set_cell(pillar.x, y, pillar.z, Mat.DIRT)
+			world.set_natural(pillar.x, y, pillar.z, true)
+		await ready.call(tool, [tool])
+		main.hud.toasts.clear()
+		_check(await click.call(pillar, Vector3i(0, 0, 1)), "a tap on a pillar in a lake walks toward it")
+		await there.call()
+		await _until(gone.bind(pillar), 1500)
+		talk.assign(main.hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+		var reaches: bool = tool == "tools:wooden_shovel"
+		_check(gone.call(pillar) == reaches and main.player.position.y >= land.home.y - 0.6 and ("[cant_get_there]" in talk) != reaches,
+			"%s from the shore (%.1f cells off, %s)" % ["and digs it" if reaches else "and says it is out of the axe's reach", off.call(pillar), talk])
+
+	# A boat moored: walked up to and sat in, its cargo in the bag among the chests near.
+	for y in range(f.y - 3, f.y + 2):
+		world.set_cell(pillar.x, y, pillar.z, Mat.WATER if y < f.y else Mat.AIR)
+	var vessels = main.session.actions.vessels
+	var boat: int = vessels.launch("tools:boat", Vector3(f.x + 11.5, f.y - 0.125, f.z + 0.5) * WorldData.CELL, PI * 0.5, 0).id
+	vessels.of(boat).items.add("resources:flint", 3)
+	await _until(func() -> bool: return main.boats.vessels.has(boat))
+	await ready.call("", [])
+	# By its bow, not its middle.
+	c.tap(0, main.view.screen_of(main.boats.vessels[boat].at + Vector3(1.4 * WorldData.CELL, 0.0, 0.0)))
+	_check(c.tap_walk.walking() and who.vessel == 0, "a tap on a boat far off walks to it")
+	await there.call()
+	await _until(func() -> bool: return main.character.vessel == boat)
+	_check(who.vessel == boat and who.seat == 0 and not main.hud.bag.visible, "and sits in it")
+	_check(main.boats.stores_near(main.player.position, 5.0, main.character.vessel).size() == 1, "its cargo stands among the chests near")
+	main.session.actions.leave_boat(who, land.home)
+	await _until(func() -> bool: return main.character.vessel == 0)
+	# From a cliff right over it too: not the water under it is drunk from.
+	var cliff := f + Vector3i(9, 6, 2)
+	for y in range(f.y - 3, cliff.y):
+		world.set_cell(cliff.x, y, cliff.z, Mat.DIRT)
+	await ready.call("", [])
+	main.player.position = (Vector3(cliff) + Vector3(0.5, 0.0, 0.5)) * WorldData.CELL
+	main.host.place(main.player.position)
+	await _frames(4)
+	var down: Dictionary = c.far_tap.plan(main.view.screen_of(main.boats.vessels[boat].at))
+	_check(down.get("thing", {}).get("vessel") == boat and down.word[0] == "[sit_down_n2]", "a boat under the cliff one stands on is walked down to: %s" % [down])
+	vessels.remove(boat)
+
+	await _land_back(main, land)
+
+
+## A press held on a thing opens its card with all that can be done with it (ThingPress, ThingCard; decision 293, the user's
+## pick of 2026-12-25), and the lift does nothing then. A far thing is walked up to by a button of its card, as by a tap, once
+## the finger lifts; a press slid off it goes where the ground under it is. In the build mode a press takes the thing to drag
+## it and opens no card (the user's ask).
+func _thing_cards(main: Node) -> void:
+	var c = main.controls
+	var hud = main.hud
+	var who = main.host.player
+	var placed = main.session.placed
+	var land: Dictionary = await _far_land(main)
+	var f: Vector3i = land.f
+	var ready: Callable = land.ready
+	var there: Callable = land.there
+	var mine := {"by": who.id}
+	var pickup: int = main.settings.values.pickup
+	main.settings.values.pickup = 3
+	var card = hud.thing
+	var rested := func() -> bool: return c.cooldown <= 0.0
+	var on := func(e: Dictionary) -> Vector2: return main.view.screen_of(main.placed.center(e))
+	# A press at `where` held till a card opens, a second at the most, and lifted: how long it took, ms, -1 with none.
+	var hold := func(where: Callable) -> int:
+		# The last card may lie over the place.
+		hud.close_cards()
+		await _until(rested)
+		var pos: Vector2 = where.call()
+		_mouse(pos, true)
+		await _frames(2)
+		var since := Time.get_ticks_msec()
+		await _until(func() -> bool: return card.visible, 1000)
+		var took := Time.get_ticks_msec() - since if card.visible else -1
+		_mouse(pos, false)
+		await _frames(3)
+		return took
+	var does := func() -> Array: return card.rows().map(func(r: Array) -> String: return r[0])
+	var choose := func(what: String) -> void:
+		await _tap(card._buttons[does.call().find(what)])
+		await _frames(2)
+	var opened := func(e: Dictionary) -> bool: return hud.bag.visible and is_same(hud.bag.chest_entry, main.placed.at(e.cell))
+
+	# A chest near.
+	var chest: Dictionary = placed.put("tools:chest", f + Vector3i(-2, 0, 0), mine)
+	chest.items.add("resources:flint", 1)
+	await ready.call("", ["resources:flint"])
+	# Past the row the lock keeps.
+	var bag: Array = who.inventory.slots
+	bag[hud.bag.switches.first()] = bag[0]
+	bag[0] = null
+	who.inventory.changed.emit()
+	var took: int = await hold.call(on.bind(chest))
+	_check(took >= 400 and card.visible and not hud.bag.visible, "a chest held half a second opens its card, the lift no chest (%d ms)" % took)
+	_check(card.card.head().text == Lang.t(Items.title("tools:chest")) and card.card.sub().text == Lang.f("[taken_n_of_n]", [1, chest.items.slots.size()])
+		and does.call() == ["tap", "spread", "move"], "its name, how full it is and what can be done: %s, %s" % [card.card.sub().text, does.call()])
+	await choose.call("spread")
+	await _until(func() -> bool: return chest.items.count("resources:flint") == 2)
+	_check(chest.items.count("resources:flint") == 2 and who.inventory.count("resources:flint") == 0 and not card.visible,
+		"the bag is put away by it, the card closes")
+	await hold.call(on.bind(chest))
+	_check(card.visible and card._buttons[1].disabled, "with nothing in the bag that button is off")
+	await choose.call("tap")
+	_check(opened.call(chest) and not card.visible, "the first button does what a tap does")
+	hud.toggle_bag()
+	await hold.call(on.bind(chest))
+	await choose.call("move")
+	_check(main.build.on and main.build.filter == main.build.tab_of("tools:chest") and not card.visible, "«Move» begins the build mode on the thing's tab")
+	await _frames(4)
+	_mouse(on.call(chest), true)
+	await _wait_ms(800)
+	_check(not card.visible and c._thing_stroke(c.stroke), "there a press takes the chest to drag it and opens no card (%s)" % [c.stroke])
+	main.build.leave()
+	_mouse(on.call(chest), false)
+	await _frames(3)
+	await hold.call(on.bind(chest))
+	_check(card.visible, "back in the normal mode it does")
+	placed.take_away(chest)
+	await _until(func() -> bool: return not card.visible, 2000)
+	_check(not card.visible, "the chest gone, its card closes")
+
+	# A chest far off.
+	var far: Dictionary = placed.put("tools:chest", f + Vector3i(-13, 0, 2), mine)
+	await ready.call("", [])
+	await hold.call(on.bind(far))
+	_check(card.visible and not c.tap_walk.walking() and _flat_to(main, land.home) < 0.05, "a chest far off held opens its card where one stands")
+	await choose.call("tap")
+	_check(c.tap_walk.walking(), "its button walks up to it")
+	await there.call()
+	await _until(opened.bind(far))
+	_check(opened.call(far) and _flat_to(main, land.home) > 0.5, "and opens it there")
+	hud.toggle_bag()
+	await ready.call("", [])
+	_mouse(on.call(far), true)
+	await _frames(3)
+	_check(not c.tap_walk.walking(), "a press on it waits for the lift")
+	_mouse(on.call(far), false)
+	await _frames(3)
+	_check(c.tap_walk.walking() and not card.visible, "lifted at once, it is walked up to")
+	await there.call()
+	await _until(opened.bind(far))
+	_check(opened.call(far), "and opened")
+	hud.toggle_bag()
+	await ready.call("", [])
+	_mouse(on.call(far), true)
+	await _frames(3)
+	var aside: Vector2 = main.view.screen_of((Vector3(f + Vector3i(-12, 0, -5)) + Vector3(0.5, 0.0, 0.5)) * main.CELL)
+	_mouse_to(aside)
+	await _frames(3)
+	_check(c.tap_walk.walking() and not c.far_tap.follow.is_empty(), "a press slid off it onto the ground walks there: %s" % [c.far_tap.follow])
+	_mouse(aside, false)
+	await _frames(3)
+	_check(c.far_tap.follow.is_empty() and not card.visible, "until it lifts")
+	placed.take_away(far)
+
+	# A boat: its cargo and the bag.
+	var vessels = main.session.actions.vessels
+	var boat: int = vessels.launch("tools:boat", Vector3(f.x + 11.5, f.y - 0.125, f.z + 0.5) * main.CELL, PI * 0.5, 0).id
+	vessels.of(boat).items.add("resources:flint", 3)
+	await _until(func() -> bool: return main.boats.vessels.has(boat))
+	await ready.call("", [])
+	var afloat := func() -> Vector2: return main.view.screen_of(main.boats.vessels[boat].at)
+	await hold.call(afloat)
+	_check(card.visible and does.call() == ["tap", "cargo", "take"] and card.card.sub().text == Lang.f("[cargo_n_of_n]", [1, 6]),
+		"a boat held opens its card: %s" % [does.call()])
+	await choose.call("cargo")
+	await there.call()
+	await _until(func() -> bool: return hud.bag.visible)
+	_check(hud.bag.visible and hud.bag.chest_entry.get("vessel") == boat and who.vessel == 0, "its cargo opens beside the bag, no one sits in it")
+	hud.toggle_bag()
+	await hold.call(afloat)
+	await choose.call("take")
+	await _until(func() -> bool: return not main.boats.vessels.has(boat))
+	_check(not main.boats.vessels.has(boat) and who.inventory.count("tools:boat") == 1, "and it is taken into the bag")
+
+	# A campfire: fed, put out, taken apart.
+	var fire: Dictionary = placed.put(placed.CAMPFIRE, f + Vector3i(3, 0, -2), {"by": who.id, "fuel": 60.0})
+	await ready.call("", [])
+	await hold.call(on.bind(fire))
+	_check(does.call() == ["tap", "feed", "put_out"] and card._buttons[1].disabled and card.card.sub().text.ends_with(Lang.t("[no_fuel_in_the_bag]")),
+		"a fire's card, with nothing to feed it: %s, %s" % [does.call(), card.card.sub().text])
+	who.inventory.add("resources:branch", 1)
+	await _until(func() -> bool: return not card._buttons[1].disabled)
+	await choose.call("feed")
+	await _until(func() -> bool: return fire.fuel > 200.0)
+	_check(fire.fuel > 200.0 and card.visible, "a branch in the bag feeds it and the card stays (%.0f s)" % fire.fuel)
+	await choose.call("put_out")
+	await _until(func() -> bool: return not main.placed.at(fire.cell).lit)
+	_check(not fire.lit and not card.visible, "it is put out")
+	await hold.call(on.bind(fire))
+	_check(does.call() == ["tap", "light", "apart"], "out, it is lit or taken apart: %s" % [does.call()])
+	await choose.call("apart")
+	await _until(func() -> bool: return main.placed.at(fire.cell).is_empty())
+	_check(placed.at(fire.cell).is_empty(), "and taken apart by the last button")
+
+	# What only stands has a card too: a lantern is moved, a fence goes into the bag. On a table the candle is lit and put out.
+	var lamp: Dictionary = placed.put("tools:lantern", f + Vector3i(2, 0, -3), mine)
+	var fence: Dictionary = placed.put("tools:fence", f + Vector3i(-1, 0, -3), {"by": who.id, "turn": 1})
+	var table: Dictionary = placed.put("tools:table", f + Vector3i(-4, 0, 1), {"by": who.id, "top": ["tools:table_candle", "", "", ""], "top_lit": 1})
+	await ready.call("", [])
+	await hold.call(on.bind(lamp))
+	_check(card.visible and does.call() == ["move"], "a lantern held opens its card: %s" % [does.call()])
+	await hold.call(func() -> Vector2: return main.view.screen_of(Placed.top_point(table, 0)))
+	_check(card.visible and card.card.head().text == Lang.t(Items.title("tools:table"))
+		and card._buttons[0].text == "%s: %s" % [Lang.capital("[put_out_n2]"), Lang.t(Items.title("tools:table_candle"))],
+		"a table's card names what stands on it: %s, %s" % [card.target, card._buttons.map(func(b: Button) -> String: return b.text)])
+	await hold.call(on.bind(fence))
+	_check(does.call() == ["take"], "a fence is taken: %s" % [does.call()])
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:fence") == 1)
+	_check(who.inventory.count("tools:fence") == 1 and placed.at(fence.cell).is_empty(), "into the bag")
+	placed.take_away(lamp)
+	placed.take_away(table)
+
+	# One's own post: its land's page, though one stands beside that land.
+	var post: Dictionary = placed.put("tools:boundary_post", f + Vector3i(3, 0, 3), mine)
+	main.session.territory.add_claim(who.id, post)
+	await _until(func() -> bool: return main.land.has_own())
+	await ready.call("", [])
+	await hold.call(on.bind(post))
+	_check(card.visible and does.call() == ["tap", "land"] and not main.land.painting, "one's own post held opens its card and marks no land: %s" % [does.call()])
+	await choose.call("land")
+	_check(hud.bag.visible and hud.bag._tab == "land" and hud.bag.land_page.claim().get("center") == post.cell and main.land.here().is_empty(),
+		"its land's page opens from beside the land")
+	hud.toggle_bag()
+	_check(not hud.bag._land_tab.visible, "and is not kept once the window closes")
+	await hold.call(on.bind(post))
+	await choose.call("tap")
+	_check(main.land.painting, "its first button marks the land")
+	main.land.toggle_painting(false)
+	placed.take_away(post)
+	await _until(func() -> bool: return not main.land.has_own())
+
+	# What lies on the ground.
+	var lies: Vector3 = (Vector3(f) + Vector3(-1.5, 0.0, 2.5)) * main.CELL
+	main.world.add_drop("resources:flint", lies, 0.0, 2)
+	await ready.call("", [])
+	await hold.call(func() -> Vector2: return main.view.screen_of(lies + Vector3(0.0, 0.1, 0.0)))
+	_check(card.visible and does.call() == ["tap"] and who.inventory.count("resources:flint") == 0, "a flint on the ground held opens its card: %s" % [does.call()])
+	await choose.call("tap")
+	await _until(func() -> bool: return who.inventory.count("resources:flint") == 2)
+	_check(who.inventory.count("resources:flint") == 2, "and is picked up by its button")
+
+	main.settings.values.pickup = pickup
+	await _land_back(main, land)
 
 
 ## Obsidian on basalt far off, laid on the level ground from cell `from` to cell `to` and taken away again: worth a walk
@@ -6455,16 +6986,19 @@ func _far_obsidian(main: Node, from: Vector3i, to: Vector3i) -> void:
 	_check(not found.is_empty(), "obsidian lies somewhere on so much basalt")
 	for cell: Vector3i in found.slice(0, 1):
 		c.hands[0] = "tools:steel_pickaxe"
-		var steel: bool = c._far_work(0, cell)
+		var hit := {"cell": cell, "normal": Vector3i.UP}
+		var steel: Dictionary = c.far_tap._to_cell(hit, true)
 		c.hands[0] = "tools:iron_pickaxe"
-		_check(steel and not c._far_work(0, cell), "obsidian far off is walked to for the work with a tool that breaks it alone")
+		var iron: Dictionary = c.far_tap._to_cell(hit, true)
+		_check(steel.has("near") and steel.then.is_valid() and iron.has("onto"),
+			"obsidian far off is walked up to for the work with a tool that breaks it alone (%s, %s)" % [steel, iron])
 	c.hands[0] = ""
 	for x in range(from.x, to.x + 1):
 		for z in range(from.z, to.z + 1):
 			main.world.set_cell(x, from.y, z, Mat.DIRT)
 
 
-## A press on far ground held on (Controls.follow): the body follows the ground under the pointer as it moves, until
+## A press on far ground held on (FarTap.follow): the body follows the ground under the pointer as it moves, until
 ## the press is let go. The mouse's press, as a finger's would be (a touch needs a finger on the screen).
 func _tap_walk_follow(main: Node, feet: Vector3i) -> void:
 	var c = main.controls
@@ -6478,7 +7012,7 @@ func _tap_walk_follow(main: Node, feet: Vector3i) -> void:
 	press.global_position = pos
 	Input.parse_input_event(press)
 	await _frames(3)
-	_check(c.tap_walk.walking() and not c.follow.is_empty(), "a press held on far ground walks and follows (%s)" % c.follow)
+	_check(c.tap_walk.walking() and not c.far_tap.follow.is_empty(), "a press held on far ground walks and follows (%s)" % c.far_tap.follow)
 	await _wait_ms(400)
 	var b := (Vector3(feet) + Vector3(5.5, 0.0, 8.5)) * WorldData.CELL
 	var move := InputEventMouseMotion.new()
@@ -6486,17 +7020,17 @@ func _tap_walk_follow(main: Node, feet: Vector3i) -> void:
 	move.global_position = move.position
 	Input.parse_input_event(move)
 	var until := Time.get_ticks_msec() + 2000
-	while Time.get_ticks_msec() < until and (c.follow.is_empty() or c.follow.cell.z < feet.z + 5):
+	while Time.get_ticks_msec() < until and (c.far_tap.follow.is_empty() or c.far_tap.follow.cell.z < feet.z + 5):
 		await process_frame
-	_check(not c.follow.is_empty() and c.follow.cell.z >= feet.z + 5 and c.tap_walk.walking(),
-		"the walk turns after the pointer moved (%s)" % c.follow)
+	_check(not c.far_tap.follow.is_empty() and c.far_tap.follow.cell.z >= feet.z + 5 and c.tap_walk.walking(),
+		"the walk turns after the pointer moved (%s)" % c.far_tap.follow)
 	var lift := press.duplicate()
 	lift.pressed = false
 	lift.position = move.position
 	lift.global_position = move.position
 	Input.parse_input_event(lift)
 	await _frames(3)
-	_check(c.follow.is_empty(), "the press let go ends the following")
+	_check(c.far_tap.follow.is_empty(), "the press let go ends the following")
 	c.tap_walk.stop()
 	c.set_touch(true)
 	await _frames(2)
@@ -7947,6 +8481,9 @@ func _run_clear_data() -> void:
 	await _kiln_by_hand(main)
 	await _own_number(main)
 	await _tap_answers(main)
+	await _far_taps(main)
+	await _far_works(main)
+	await _thing_cards(main)
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)

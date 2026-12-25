@@ -682,6 +682,8 @@
       icon: walk_to
     - description: "[core.tips.follow]"
       icon: g_point
+    - description: "[core.tips.hold_thing]"
+      item: tools:chest
     - description: "[core.tips.camera]"
       icon: turn_right
     - description: "[core.tips.hand_list]"
