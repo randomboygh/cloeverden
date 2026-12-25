@@ -1661,10 +1661,10 @@ func from_dict(d: Dictionary) -> void:
 	grown = n
 	slots.resize(base + Items.bag_slots(gear.get("back", "")))
 	slots.fill(null)
-	var saved: Array = d.get("slots", [])
+	var saved: Array = d.slots if d.get("slots") is Array else []
 	for i in mini(saved.size(), slots.size()):
 		var s = saved[i]
-		if s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and int(s[1]) > 0:
+		if s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and _number(s[1]) and int(s[1]) > 0:
 			slots[i] = _read(Items.get_item(Items.canon(s[0])).id, s)
 	works = {}
 	if d.get("works") is Array:

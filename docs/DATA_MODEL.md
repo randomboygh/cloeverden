@@ -178,7 +178,7 @@ cracks), `nature` (nature's light layer, `WorldData.lights_to_list`: by chunk no
 lying their time and what was gathered from its trees and bushes this spring), `numberings` (the id tables of
 numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by district), `vessels` (boats),
 `ice_holes` (holes cut in the ice, `Ice.to_saved`), `buried` (the chests opened bottles buried, `Treasure.to_saved`), `sea_post` (the bottles players threw into the sea, still sailing, `SeaPost.to_saved`); a server's world also has
-`teams`, `fights`, `start` (the column newcomers come in at, [x, z]) and `next_player`; `own` is the number of the one whose world it is. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
+`teams`, `fights`, `start` (the column newcomers come in at, [x, z]) and `next_player`; `own` is the number of the one whose world it is, 0 in a world given away. A chunk's record keeps its `spring` (`WorldData.spring`, from the clock's
 `springs`): read a spring later, its records of what was gathered are cleared.
 `players/<name>.json`: `position` and the parts of modules (`inventory`, `vitals`, `character`,
 `knowledge`, `crafting` (the queue: `jobs`, `serial`, `paused`, `up_to` — the second of `ran` it was last worked on, `AwayWork`), `skills`, `finds` (how much is left until each thing found now and then, `Finds`), `melodies`
@@ -186,7 +186,8 @@ numbered kinds), `tame` (the tamed animals), `herds` (wildlife numbers by distri
 and when it was `saved`. `players/local.json` is the character of the one whose world it is, for single player and a
 server alike, and says whose: `id`, `key` (their `Account.key`, a hash), `was` (their numbers of before;
 [systems/network/identity.md](systems/network/identity.md) «The world's own character»); `players/aside_<n>.json` is a
-character of theirs they did not go on with. Chunks are `chunks/<cx>_<cz>.bin`, the map is
+character of theirs they did not go on with. `handed.json` (`at`, `saved`, `id`) marks a world given to another player as a
+file and not played since (`WorldStore.mark_handed`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
 `map/<rx>_<rz>.bin`, the map of the caves in `map/cave_<rx>_<band>_<rz>.bin`, the markers and the way walked in `map/marks.json`, what teammates were passed
 of the map in `map/passed.bin`; the map of a server's world lies the same way in `user://maps/<name>/`, with what was seen of strangers in `map/seen.bin`
 (`MapKeeper`, [systems/saving.md](systems/saving.md)). `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played, id) is written

@@ -41,6 +41,10 @@ const BACKUP := "world.json.bak"
 ## records and who may come in.
 const PLAYERS := "players"
 const ACCESS := "access.json"
+## Lies in the folder of a world its player gave away as a file (WorldFile): `saved` of world.json as it was then (mark_handed).
+const HANDED := "handed.json"
+## Added to `root`: the folder a world stands in while one from a file takes its place (WorldFile.mend).
+const ASIDE := "_aside"
 ## The version of the content a world is saved with (`content` in world.json), for the
 ## translations of older saves (materials_of, Mods.of_world).
 const CONTENT := 9
@@ -52,6 +56,10 @@ const OLD_MATERIALS: PackedStringArray = ["core:air", "core:grass", "core:dirt",
 ## The key of world.json a world's own number is under (id_of), and its length.
 const ID := "id"
 const ID_LENGTH := 32
+## The most a chunk's record unpacks to when its file is somebody else's (chunk_of), as a server's (RemoteGen.CHUNK_MOST), and
+## the pieces the engine packs a file in.
+const CHUNK_MOST := 8 << 20
+const BLOCK := 4096
 ## Where the worlds are kept (tests keep theirs apart).
 static var root := "user://saves"
 
@@ -152,8 +160,8 @@ static func write_current(seed_value: int, options: Dictionary) -> void:
 
 
 ## The saved worlds, the one saved last first: {"dir", "seed", "settings", "mods", "day",
-## "saved", "played"} each, from their world.json (`mods` empty before they were kept:
-## every mod there was).
+## "saved", "played", "id", "handed"} each, from their world.json (`mods` empty before they were kept:
+## every mod there was; `id` its own number, "" before there were any; `handed`: was_handed).
 static func list_worlds() -> Array:
 	var out := []
 	if not DirAccess.dir_exists_absolute(root):
@@ -166,9 +174,22 @@ static func list_worlds() -> Array:
 		var mods: Array = Array(meta.get("mods", [])).filter(func(m) -> bool: return m is String)
 		out.append({"dir": "%s/%s" % [root, name], "seed": int(meta.seed), "settings": settings, "mods": mods,
 			"day": int(meta.get("sky", {}).get("day", 1)), "saved": str(meta.get("saved", "")),
-			"played": float(meta.get("played", 0.0))})
+			"played": float(meta.get("played", 0.0)), "id": str(meta.get(ID, "")),
+			"handed": was_handed("%s/%s" % [root, name], str(meta.get("saved", "")))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.saved > b.saved)
 	return out
+
+
+## Marks the world in folder `path` as given away to another player as it is saved now, and keeps the number `id` it went by:
+## one saved before there were numbers has it nowhere else.
+static func mark_handed(path: String, id: String) -> bool:
+	return write_json_at(path + "/" + HANDED, {"saved": str(_short_of(path).get("saved", "")), ID: id,
+		"at": Time.get_datetime_string_from_system()})
+
+
+## Whether the world in folder `path`, saved last at `saved`, was given away and not played since (mark_handed).
+static func was_handed(path: String, saved: String) -> bool:
+	return FileAccess.file_exists(path + "/" + HANDED) and str(read_json_at(path + "/" + HANDED).get("saved", "")) == saved
 
 
 ## What the list of worlds reads of world.json `meta` (list_worlds): its seed, settings,
@@ -309,6 +330,30 @@ func read_chunk(key: Vector2i) -> Dictionary:
 	if f == null:
 		return {}
 	var d: Variant = f.get_var()
+	return d if d is Dictionary else {}
+
+
+## The record in `bytes`, a chunk's file (write_chunk) somebody else gave, {} when it is none. The engine makes the room such a
+## file names before it reads on, so what the file says of its sizes is weighed here first.
+static func chunk_of(bytes: PackedByteArray) -> Dictionary:
+	if bytes.size() < 20 or bytes.slice(0, 4).get_string_from_ascii() != "GCPF" or bytes.decode_u32(4) != FileAccess.COMPRESSION_ZSTD \
+			or bytes.decode_u32(8) != BLOCK or bytes.decode_u32(12) > CHUNK_MOST:
+		return {}
+	var size := bytes.decode_u32(12)
+	var blocks := size / BLOCK + 1
+	var at := 16 + blocks * 4
+	var raw := PackedByteArray()
+	for i in blocks if at <= bytes.size() else 0:
+		var packed := bytes.decode_u32(16 + i * 4)
+		var holds := mini(BLOCK, size - i * BLOCK)
+		if packed > bytes.size() - at:
+			return {}
+		if holds > 0:
+			raw.append_array(bytes.slice(at, at + packed).decompress(holds, FileAccess.COMPRESSION_ZSTD))
+		at += packed
+	if raw.size() != size or size < 8 or raw.decode_u32(0) != size - 4:
+		return {}
+	var d: Variant = bytes_to_var(raw.slice(4))
 	return d if d is Dictionary else {}
 
 

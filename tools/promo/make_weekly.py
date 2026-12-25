@@ -73,12 +73,27 @@ def news(start: str, end: str) -> None:
 
 # --- Rendering ----------------------------------------------------------------------------------
 
+def clip_clock(cfg: dict, frames: str, tag: str) -> list:
+    """What to run the game with so that its clock goes at the clip's pace (clip_clock.c, built into `frames`);
+    nothing without a C compiler: what asks the machine's clock is then too quick in the clip."""
+    lib = os.path.abspath(os.path.join(frames, "clip_clock.so"))
+    if not os.path.exists(lib):
+        try:
+            subprocess.run(["gcc", "-O2", "-shared", "-fPIC", "-o", lib,
+                            os.path.join(promo.ROOT, "tools/promo/clip_clock.c"), "-ldl"], check=True)
+        except (OSError, subprocess.CalledProcessError) as e:
+            print("no clock of the clip:", e)
+            return []
+    return ["env", "LD_PRELOAD=" + lib, "CLIP_CLOCK=" + os.path.abspath(os.path.join(frames, f"clock-{tag}")),
+            f"CLIP_FPS={cfg['fps']}"]
+
+
 def _run(cfg: dict, frames: str, names: list, tag: str) -> None:
     godot = os.environ.get("GODOT", "godot")
     os.makedirs(frames, exist_ok=True)
     env = dict(os.environ, XDG_DATA_HOME=os.path.join(frames, ".xdg-" + tag))
-    cmd = ["timeout", "5400", "xvfb-run", "-a", "-s", f"-screen 0 {W}x{H}x24", godot, "--path", promo.ROOT,
-           "--rendering-driver", "opengl3", "--resolution", f"{W}x{H}", "--fixed-fps", str(cfg["fps"]),
+    cmd = ["timeout", "5400", "xvfb-run", "-a", "-s", f"-screen 0 {W}x{H}x24", *clip_clock(cfg, frames, tag),
+           godot, "--path", promo.ROOT, "--rendering-driver", "opengl3", "--resolution", f"{W}x{H}", "--fixed-fps", str(cfg["fps"]),
            "--script", "res://tools/shot.gd", "--", frames, *names, "--lang", "en",
            "--shots", f"res://tools/promo/weekly/{cfg['date']}.gd"]
     with open(os.path.join(frames, f"godot-{tag}.log"), "w") as log:
@@ -89,6 +104,8 @@ def shoot(date: str, frames: str, *only: str) -> None:
     cfg = load(date)
     cfg["date"] = date
     names = list(only) or [s["shot"] for s in cfg["scenes"]]
+    os.makedirs(frames, exist_ok=True)
+    clip_clock(cfg, frames, "")
     # A Godot run a shot (what one sets, a band of players or thick lilies, stays for the next), two side by side.
     with ThreadPoolExecutor(max_workers=2) as pool:
         for n in names:

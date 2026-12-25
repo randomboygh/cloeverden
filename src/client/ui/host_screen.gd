@@ -58,6 +58,8 @@ const PlayerKey := preload("res://src/client/net/player_key.gd")
 const FightsPage := preload("res://src/client/ui/fights_page.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const WORLD_FROM_FILE := "res://src/client/ui/world_from_file.gd"
 
 const WIDTH := Kit.ROW
 const NAME_WIDTH := 80
@@ -76,6 +78,7 @@ const PVP_TITLES := ["[off_pvp]", "[by_territories]", "[everywhere]"]
 ## The width of the button beside a name («Доступ»), of «Выгнать» and «В бан».
 const NAME_BUTTON := 124
 const PLAYER_BUTTON := 72
+const OWNER_BUTTON := 148
 ## Players a server may be set to take.
 const PLAYER_COUNTS := [2, 4, 8, 16, 32]
 ## «Настройки»: the rows' names and values narrower, more of them in a row's width.
@@ -199,6 +202,12 @@ var _shown_access = null
 ## «Бои»: the journal of the players' fights.
 var _fights: FightsPage
 var _bans := TwoTap.new(3.0)
+## «Доступ»: who the owner is and who may become one (_fill_owner), as shown last.
+var _owner_strip: Control
+var _owner: Label
+var _heirs: VBoxContainer
+var _owns := TwoTap.new(4.0)
+var _shown_owner = null
 ## «По умолчанию» of «Настройки» asks first (apart from «Остановить сервер»).
 var _resets := TwoTap.new(4.0)
 
@@ -302,7 +311,18 @@ func _build_setup() -> void:
 
 ## «Мир»: «Новый мир…» over the worlds to choose from.
 func _build_worlds(page: VBoxContainer) -> void:
-	page.add_child(_button("[new_world_dots]", open_new_world, false, false))
+	var ways := Kit.row(4)
+	page.add_child(ways)
+	ways.add_child(_button("[new_world_dots]", open_new_world, false, false))
+	if SavesFile.can_use():
+		var from := _button("[from_a_file_dots]", world_from_file, false, false)
+		from.tooltip_text = "[from_a_file_tip]"
+		NewsMarks.watch(from, "worlds/from_file")
+		ways.add_child(from)
+	for b: Button in ways.get_children():
+		b.custom_minimum_size.x = 0
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1.0
 	page.add_child(Kit.caption("[worlds_to_host]"))
 	_world_list = Kit.column(6)
 	page.add_child(_world_list)
@@ -370,6 +390,28 @@ func open_new_world() -> void:
 	new_world_entry.done.connect(new_world_made)
 	new_world_entry.cancelled.connect(_close_new_world)
 	_cover(new_world_entry)
+
+
+## «Из файла…»: a world another player gave (WorldFromFile), taken in and chosen.
+func world_from_file() -> void:
+	load(WORLD_FROM_FILE).ask(game, self, func(w: Dictionary) -> void:
+		worlds = worlds.filter(func(o: Dictionary) -> bool: return o.dir != w.dir or o.dir == "")
+		worlds.push_front(w)
+		choose_world(0)
+		show_tab(1))
+
+
+## The game starts again from the menu, with this window open: the world it had began with is not that any more.
+func start_again() -> void:
+	game.link.show_host = true
+	game.restart(false)
+
+
+## Says `text` over «Назад»: what became of a world's file.
+func tell(text: String, ok := true) -> void:
+	_error.text = text
+	_error.add_theme_color_override("font_color", UiStyle.GOOD if ok else UiStyle.DANGER)
+	_error.visible = text != ""
 
 
 func _close_new_world() -> void:
@@ -704,12 +746,14 @@ func show_tab(i: int) -> void:
 	fit.call_deferred()
 
 
-## The novelty marks (NewsMarks) of «Настройки», and of «Сервер» before it runs: a dot on the tab, its marked rows lit while
-## it shows. Those the player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
+## The novelty marks (NewsMarks) of «Настройки», of «Сервер» before it runs and of «Доступ» while it does: a dot on the tab, its
+## marked rows lit while it shows. Those the player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
 	_paint_tab(at, "host/settings", _rows[at].boxes() + _checks.values())
-	if not running():
+	if running():
+		_paint_tab(2, "running/access", [_owner_strip])
+	else:
 		_paint_tab(SETUP_SERVER, "host/server", [_apart])
 
 
@@ -795,7 +839,8 @@ func _world_title(w: Dictionary) -> String:
 	var kind := WorldList.start_or_kind(w.settings)
 	if w.get("new", false):
 		return Lang.f("[seed_kind_new]", [w.seed, kind])
-	return Lang.f("[seed_kind_day]", [w.seed, kind, w.day])
+	var said := Lang.f("[seed_kind_day]", [w.seed, kind, w.day])
+	return "%s · %s" % [said, Lang.t("[world_given_away]")] if w.get("handed", false) else said
 
 
 ## When world `w` was saved and how long it was played, and its mods.
@@ -998,6 +1043,34 @@ func _build_access(p: VBoxContainer) -> void:
 	_banned = Kit.column(4)
 	p.add_child(_banned)
 	p.add_child(_name_field("[player_name_hint]", "[ban_name]", func(n: String) -> void: _run("ban " + n)))
+	_owner_strip = Kit.section("key", "", "[server_owner]")
+	_owner_strip.set_meta("news_id", "running/access/owner")
+	p.add_child(_owner_strip)
+	_owner = Kit.note("", 0.0, UiStyle.INK)
+	p.add_child(_owner)
+	p.add_child(Kit.note("[server_owner_note]"))
+	_heirs = Kit.column(4)
+	p.add_child(_heirs)
+
+
+## «Владелец»: who the server's owner is (Server.access) and those here now who are not, each with «Сделать владельцем»
+## (two taps): the command `owner`.
+func _fill_owner(owners: Array, others: Array) -> void:
+	_owner.text = ", ".join(owners) if not owners.is_empty() else Lang.t("[nobody_listed]")
+	Kit.clear(_heirs)
+	if others.is_empty():
+		_heirs.add_child(Kit.caption("[no_one_to_own]"))
+	for o: Array in others:
+		var row := Kit.row(4)
+		var l := UiStyle.label(o[0])
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		l.custom_minimum_size = Vector2(WIDTH - OWNER_BUTTON - 4, ROW_H)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		row.add_child(l)
+		row.add_child(_owns.guard(Kit.button("[make_owner]", Callable(), OWNER_BUTTON, ROW_H), _run.bind("owner %d" % o[1])))
+		_heirs.add_child(row)
 
 
 ## A field for a player's name with a button that gives the name to `action`.
@@ -1147,6 +1220,15 @@ func _refresh() -> void:
 		_listed_only.show_value(acc.listed_only)
 		_fill_names(_listed, acc.listed, "[take_off_list]", func(n: String) -> void: _run("whitelist remove " + n))
 		_fill_names(_banned, blocked, "[unban]", func(n: String) -> void: _run("unban " + n))
+		fit.call_deferred()
+	var mine: Array = game.link.own_keys()
+	var owned := [acc.owners.keys().map(func(key: String) -> String:
+			return "%s (%s)" % [acc.owners[key], Lang.t("[you]")] if key in mine else str(acc.owners[key])),
+		net.players().filter(func(a) -> bool: return a.peer != null and not a.bot and not acc.owners.has(a.key))
+			.map(func(a) -> Array: return [a.name, a.id])]
+	if owned != _shown_owner:
+		_shown_owner = owned
+		_fill_owner(owned[0], owned[1])
 		fit.call_deferred()
 	_fights.show_log(node.session.fight_log, people.map(func(p: Array) -> int: return p[1]))
 	# Changed by a command or in «Тестирование» too.

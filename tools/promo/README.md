@@ -82,6 +82,10 @@ python3 tools/promo/make_weekly.py music <date> <video.mp4> <out.mp4>    # the w
 python3 tools/promo/week_media.py <video.mp4> <name> "<title>" <second> [<second> ...]   # the finished video for the README
 ```
 
+`shoot` runs the game on a clock of its own (`clip_clock.c`, built with `cc` into the frames dir and preloaded): what asks
+the machine's time (a beast's fall, a float, a fire) goes at the clip's pace, however long a frame takes to draw. A quick
+proof of a clip: `tools/shot.gd` with `--every N` draws and saves only each Nth frame.
+
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
 final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn), and every shot has high-quality shadows (`"shadow_quality": 4` in the week's `CLIP`; the owner's rule since 2026-12-16).
@@ -128,13 +132,32 @@ Shot keys the weekly shots added:
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
 | `clear_glass` | no flakes and no frost over the screen, however hard the frost (as the photo mode clears it) |
 | `garden` {fence, wicket, open, yard, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown; with `yard` true what stands inside the fence (a house) stays |
+| `garden` {..., "gaps": [[x, z], ...]} | no fence on those cells (a ditch or a path goes through) |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
 | `clear_leaves` true or [x0, z0, x1, z1] | with `clear_trees`: the cells of leaves left in its box (or this one) taken away |
 | `remesh` | every chunk round the view built again from what the world holds after the staging |
 | `giants` [[x, z], ...] | with `ripe_beds`: the four ripe beds from that cell grown into their crop's giant by the rules |
+| `level` [x0, z0, x1, z1, up] | the land in that box of cells off the player brought to the level they stand on (`up` levels over it), earth under turf, as a gardener levels a plot: a yard for a house; the player's own level as low as a river's water, and a ditch dug from it fills |
+| `houses` [[blueprint, x, z, opts], ...] | a blueprint of the game (`core:cabin`, `core:brick_house`...) standing finished, its middle that many cells off the player; opts `parts` {part: item} swaps its materials (`{"roof": "materials:planks"}`) |
+| `beds` [[x, z, width, depth, seed, grown, wet], ...] | beds off the player sown with that seed, grown to that share, wet or dry |
+| `route` [[frame, x, z], ...] | the walker's way through the clip: at that frame that many cells off their first place, slowing down and speeding up between points; frames below 0 are the run-up |
+| `camera` [[frame, x, z], ...] | the camera on a way of its own, told the same way (the walker moves in the picture) |
+| `pickup` false | in a clip with a `route`, `camera` or `mates` the feet take what lies near by themselves, as in play; false leaves it lying (fruit shaken off a tree) |
+| `dice` N | the same luck in every take of such a clip (where shaken fruit falls); another number, another luck: try several with `--every 7` side by side |
+| `mates` [{gear, looks, hands, route, water, face}, ...] | other players at work: each on a `route` of theirs, dressed, watering the beds at [frame, x, z] of `water` with the can in hand |
+| `year` [[frame, day, sun], ...] | the seasons sped up: the days since the start of the first spring and the sun's time at that frame; leaves, blossom, fruit and snow follow |
+| `year_snow` [[frame, 0..1], ...] | how much snow lies through a `year`, instead of the season's own (which comes and goes in 3 frames there): the ground whitens between 0.2 and 0.5 |
+| `acts` of the garden | "tend" [x, z] the tool in hand on that cell once (a ditch's cell dug, a bed watered), "sweep" [reach, x, z, every] it works the beds that need it, "tree" [x, z] the tool or bare hands on that tree, "farm" ["water", "reap" or ""] the farming mode, "grow" [days] the beds grow that many days a frame, "weeds" [days, share], "giant" [x, z], "sprout" ["young" or "grown"] the stump of `felled` grows back |
 | `drops` [[item, x, z], ...] | things lying on the ground that many cells off the player (an item id alone: in a row before them) |
 | `away` [[why, ago, [x, z], gear, looks, name, state, facing, hands, dyes, line], ...] | with `team` "away": the others where it says, dressed, in looks of their own, sitting (`state` "sit") or standing, not looking at the game for `why` ("menu", "typing", "hidden", "idle"; "" looks) since `ago` seconds, `hands` [right, left] in them, the clothes of `dyes` {slot: dye} dyed, a rod's `line` in the water that many cells off the player |
 | `crew` {..., "fell", "name", "dress"} | the crew's lead named and dressed ([gear, looks]) fells the tree after `fell` swings, away from him (the logs with it) |
+| `acts` "hold" [near], "work" [dx, dy, dz], "take" [item], "turn" [facing] | the action button held through those frames and let go after the last, or as a beast comes within `near` cells (a bow drawn and shot, a strong blow, a rod cast or pulled); a finger held on the cell that many off the player's first place (the right tool comes to the hand by itself); an item taken from the bag into the hand; the player turned to that side ("s" the viewer) |
+| `acts` "go" [kind, dx, dz], "provoke" [kind], "lure" [kind, dx, dz] | the beasts of that kind walk to the spot that many cells off the player, or go for them; a fish that many cells off the float comes to the bait (each cell of its way under water at least two deep) |
+| `acts` "days" [days, satiety] | that many days fly by through those frames, eased at both ends and slower at each sunrise and sunset, the player kept that full; the nights are alike with `moon` |
+| `beasts` [[..., "free" or "", health], ...] | with a sixth number the beast has that much health left (one that falls to a single blow) |
+| `looks_life` {...} | how far the looks that follow the life lived have come (`LooksLife`: beardy, face_days, hair_days, face_seen, hair_seen): with "days" they change inside the clip |
+| `walk_pace` [[frame, share], ...] | the walker's pace, a share of `walk`, eased from each frame to the next: walk, stop, walk on |
+| `holes` [[x, z], ...] | open holes in the ice that many cells off the player, who is stood on the ice or its shore |
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
 | `acts` of building | "finger" [[frame, x, y, z], ...]: a finger down at the first frame, moved (eased) through those points off the player's first cell and lifted at the last (with `touch`): a stroke of the build mode, a copy's box, a copy or a blueprint carried and laid; "shape" kind, {roof 1 shed, 2 gable, 3 hipped, block, height}; "ready" id, {repeats, swaps, furnish}: a ready blueprint taken under the finger; "copy": the copy tool with nothing taken; "turn", "mirror", "repeats" n: what is held; "raise" n: n blocks and things of the blueprint near built a frame, the materials free (a time-lapse); "leave": out of the build mode |
