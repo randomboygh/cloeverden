@@ -10,7 +10,6 @@ extends "res://src/client/input/tap_walk.gd"
 ## TapWalk's walk, at any touch of the stick, a walking key, a jump or a tap. Land not built yet
 ## ahead is waited for (WAIT_MS). Taps beyond the reach walk as TapWalk's (`far` is INF then).
 
-const Mat := preload("res://src/shared/content/materials.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
@@ -25,7 +24,7 @@ const MIN_GAIN := 4.0
 ## Cells round the straight line's box a leg's way is looked for (round a pond, a house).
 const LEG_ROOM := 14
 ## Water deeper than this many cells at the feet is not walked into.
-const WADE := 1
+const WADE := 1.0
 ## A beast on the ground heavier than BEAST_MASS kg coming within BEAST_NEAR cells stops the walk; the
 ## beasts are looked at every LOOK_EVERY seconds. Those near when the walk began (one's own dog, a horse
 ## led) do not.
@@ -229,16 +228,15 @@ func _stop_saying(text: String) -> void:
 func _what_blocks() -> String:
 	var p: Vector3 = game.player.position
 	var dir := Vector2(goal.x - p.x, goal.z - p.z).normalized()
-	var feet := p.y / CELL
 	for i in range(1, 8):
-		var x := floori(p.x / CELL + dir.x * i)
-		var z := floori(p.z / CELL + dir.y * i)
-		var h: float = game.world.ground_height(x + 0.5, z + 0.5)
-		if h < 0.0:
-			continue
-		if _water_at(x, floori(h + 0.001), z) > WADE:
+		var at := Vector3(floorf(p.x / CELL + dir.x * i) + 0.5, p.y / CELL, floorf(p.z / CELL + dir.y * i) + 0.5) * CELL
+		var top: float = game.world.ground_height(at.x / CELL, at.z / CELL) * CELL
+		if top < 0.0:
+			# Open water: down to its bed, -INF where that lies deeper than is looked.
+			top = _probe.ground_between(at, p.y - DROP * CELL, p.y + CLIMB * CELL)
+		if top == -INF or _probe.depth_at(Vector3(at.x, top, at.z)) > WADE:
 			return "[walk_stopped_water]"
-		if feet - h > DROP:
+		if p.y - top > DROP * CELL:
 			return "[walk_stopped_cliff]"
 	return "[cant_get_there]"
 
@@ -246,19 +244,9 @@ func _what_blocks() -> String:
 ## Deeper water than WADE is not a column to stand in on a far walk.
 func _stand_new(here: Vector3, x: int, z: int) -> float:
 	var top := super._stand_new(here, x, z)
-	if top == -INF or not walking_far():
-		return top
-	if _water_at(x, floori(top / CELL + 0.001), z) > WADE:
+	if top != -INF and walking_far() and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
 		return -INF
 	return top
-
-
-## How many cells of water stand at and over level `y` of column (`x`, `z`), up to WADE + 1.
-func _water_at(x: int, y: int, z: int) -> int:
-	var n := 0
-	while n <= WADE and game.world.get_cell(x, y + n, z) == Mat.WATER:
-		n += 1
-	return n
 
 
 ## Looks for the way anew, the figure thinking it over.

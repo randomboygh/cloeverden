@@ -290,7 +290,7 @@ func _test_leftovers() -> void:
 		"shader_cache/SceneShaderGLES3/now/today.cache": 100, "shader_cache/SceneShaderGLES3/now/today2.cache": 100,
 		"shader_cache/SceneShaderGLES3/now/never_drawn.cache": 28, "shader_cache/SceneShaderGLES3/now/old.cache": 100,
 		"shader_cache/SceneShaderGLES3/driver_before/old.cache": 100, "shader_cache/CanvasShaderGLES3/now/menu.cache": 100,
-		"vulkan/pipelines.cache": Leftovers.PROGRAMS_MOST}
+		"vulkan/pipelines.cache": Leftovers.MOST}
 	_lay_out(root, files)
 	var gone: Dictionary = Leftovers.clear_in(root, list, later - Leftovers.DAY, false, 0)
 	_check(gone == {"files": 0, "bytes": 0, "anew": false}, "what was written today stays: %s" % gone)
@@ -304,13 +304,16 @@ func _test_leftovers() -> void:
 	list.names = PackedStringArray(["another", "gpu", "names"])
 	_check(Leftovers.clear_in(root, list, later, true, 428).files == 0, "a list that does not fit this device names nothing to go")
 	_check(Leftovers.clear_in(root, {}, later, false, 0).files == 0, "without a list nothing goes at a usual start")
+	gone = Leftovers.clear_in(root, {}, later - Leftovers.DAY, true, 327)
+	_check(gone == {"files": 0, "bytes": 0, "anew": false},
+		"past the limit but all written within a day: none goes, so the next start has nothing to build anew: %s" % gone)
 	gone = Leftovers.clear_in(root, {}, later, true, 327)
 	_check(gone == {"files": 4, "bytes": 328, "anew": true}, "past the limit after an update all shaders go: %s" % gone)
-	_lay_out(root, {"vulkan/pipelines.cache": Leftovers.PROGRAMS_MOST + 1})
+	_lay_out(root, {"vulkan/pipelines.cache": Leftovers.MOST + 1})
 	_check(Leftovers._kept(root) == "shaders 0.0 MB in 0 files, the driver's pipelines 100.0 MB", "told: " + Leftovers._kept(root))
 	_check(Leftovers.clear_in(root, {}, later, false, 0).files == 0, "the pipelines stay at a usual start")
 	gone = Leftovers.clear_in(root, {}, later, true, 0)
-	_check(gone == {"files": 1, "bytes": Leftovers.PROGRAMS_MOST + 1, "anew": true}
+	_check(gone == {"files": 1, "bytes": Leftovers.MOST + 1, "anew": true}
 		and not DirAccess.dir_exists_absolute(root + "/vulkan"), "past theirs after an update they go with their folder: %s" % gone)
 	_check(_left_in(root) == ["saves/world/world.json", "settings.cfg"], "never the player's own: %s" % [_left_in(root)])
 	Leftovers._erase(root, gone)
@@ -416,7 +419,8 @@ func _test_bench_freezes() -> void:
 	r = Benchmark._summed(slow)
 	_check(Benchmark._marks(r).begins_with(" · 1 freezes over 112 ms, 140 ms: 140 chunks"),
 		"and the report says when the line was raised: %s" % Benchmark._marks(r))
-	_check(Benchmark._summed([]).fps == 0.0 and Benchmark._summed([]).frames == 0, "no frames, no rate")
+	_check(Benchmark._summed([]).fps == 0.0 and Benchmark._summed([]).frames == 0 and Benchmark._summed([]).quick == 0.0,
+		"no frames, no rate")
 	# A freeze's marks say what they say (their frame's PerfPanel.marks_now, cut), the tap's not: the case names it.
 	var tapped: Array = row.call(88.1, "browser")
 	tapped[7] = ["rest: input", "tap"]
@@ -426,6 +430,7 @@ func _test_bench_freezes() -> void:
 	_check(said == " · 1 freezes, 88 ms: 88 browser after rest: input 85.3 of 88.1 ms, tap",
 		"a freeze's line tells what its marks say: %s" % said)
 	_test_bench_screen_rate()
+	_test_bench_rate_fell()
 
 
 ## The benchmark's screen rate: the usual rate the pause menu's frames came near (a browser does not say its own: the
@@ -456,6 +461,42 @@ func _test_bench_screen_rate() -> void:
 	_check(texts.size() == 4 and texts[0] == "By the GPU" and bench.lines[0][1] == "strip"
 		and texts[2] == "hidden · trees: GPU 3.0 ms (-5.0)" and texts[3] == "graphics · a little: GPU 8.4 ms (+0.4) ≈",
 		"vsync-capped, the cases by the GPU's ms: %s" % [texts])
+	bench.free()
+
+
+## A screen gone down to fewer frames a second in the middle of a run (_rate_fell), as a phone's browser from 90 to 60 at
+## case 85 of 165 (2026-12-24): the case it began at is found, the later ones are set against no more frames than it then
+## showed, and nothing is told of a run whose later cases are only dear or whose screen held its rate.
+func _test_bench_rate_fell() -> void:
+	var bench = Benchmark.new(_BenchGame.new())
+	var case_of := func(ms: float, quick: float, group := "places") -> Dictionary:
+		return {"group": group, "name": "%.1f ms" % ms, "ms": ms, "fps": 1000.0 / ms, "quick": quick, "base": false, "ref": {}}
+	var day: Dictionary = case_of.call(11.9, 11.0)
+	var dear: Dictionary = case_of.call(24.0, 11.3)
+	var begun := [day, case_of.call(11.3, 11.0, "menu"), dear]
+	var lit := [17.3, 17.0, 17.6, 22.3, 16.9, 17.2].map(func(ms: float) -> Dictionary: return case_of.call(ms, 16.2))
+	var night: Dictionary = case_of.call(20.7, 16.4)
+	for r: Dictionary in lit:
+		r.ref = day
+	lit[5].ref = night
+	dear.ref = day
+	bench._results = begun + lit
+	var fell: Dictionary = bench._rate_fell()
+	_check(fell == {"at": 3, "from": 90.0, "to": 60.0, "ms": 16.9}, "the screen went from 90 to 60 at the fourth case: %s" % fell)
+	bench._against_fallen(fell)
+	_check(is_equal_approx(lit[0].ref.ms, 16.9) and is_equal_approx(lit[0].ref.fps, 1000.0 / 16.9) and lit[0].ref.name == day.name
+		and lit[5].ref == night and dear.ref == day and day.ms == 11.9,
+		"a later case is set against the 60 the screen showed, not against 84: %s" % [lit[0].ref])
+	# As dear, with the first rate's frames among them: the screen held, the cases cost it.
+	bench._results = begun + lit.map(func(r: Dictionary) -> Dictionary: return case_of.call(r.ms, 11.2))
+	_check(bench._rate_fell().is_empty(), "later cases that are only dear are no fall")
+	# Each at a time of its own, none of them a screen's.
+	bench._results = begun + [21.0, 24.0, 27.0, 30.0, 34.0, 38.0].map(func(ms: float) -> Dictionary: return case_of.call(ms, ms - 1.0))
+	_check(bench._rate_fell().is_empty(), "nor cases that run at no screen's rate")
+	bench._results = begun + lit.slice(0, 3)
+	_check(bench._rate_fell().is_empty(), "nor a few at the end")
+	bench._results = [day, dear]
+	_check(bench._screen_rate() > 0.0 or bench._rate_fell().is_empty(), "nor a run whose rate nothing says")
 	bench.free()
 
 
@@ -1730,6 +1771,13 @@ func _test_state_button() -> void:
 	_check(b.get_meta("lit") and b.tooltip_text == "tip 2", "in another it is lit")
 	b.pressed.emit()
 	_check(asked == [1, 0], "past the last it goes round to the first")
+	b.back = 1
+	b.pressed.emit()
+	b.show_state(1)
+	b.pressed.emit()
+	_check(asked == [1, 0, 1, 2], "or to the one its owner says, and from there on as always: %s" % [asked])
+	b.show_state(2)
+	asked.assign([1, 0])
 	b.chosen.emit(1)
 	_check(asked == [1, 0, 1], "one picked from the list is asked for at once")
 	_check(b.rows.call().map(func(r: Array) -> Array: return [r[1], r[2]]) == [["off", false], ["row", false], ["both", true]],
@@ -2362,23 +2410,25 @@ func _test_bag_switches_kept() -> void:
 	var was: String = Settings.path
 	Settings.path = "user://test_bag_switches.cfg"
 	var s := Settings.new(null)
-	var states := func(of) -> Array: return ["lock", "manual", "sort", "put"].map(of.bag_switch)
+	var states := func(of) -> Array: return ["lock", "manual", "sort", "auto", "put"].map(of.bag_switch)
 	var comes: Array = states.call(s)
-	_check(comes == [3, 0, 0, 0], "as the game comes the first row and the favourites stay, the bag sorts itself by kind: %s" % [comes])
+	_check(comes == [3, 0, 0, 1, 0], "as the game comes the first row and the favourites stay, the bag sorts itself by kind: %s" % [comes])
 	for what: String in ["lock", "manual", "sort", "put"]:
 		s.set_bag_switch(what, 1)
+	s.set_bag_switch("auto", 0)
 	var next := Settings.new(null)
 	next.load()
-	_check(states.call(next) == [1, 1, 1, 1], "each is kept: %s" % [states.call(next)])
+	_check(states.call(next) == [1, 1, 1, 0, 1], "each is kept: %s" % [states.call(next)])
 	var cfg := ConfigFile.new()
 	cfg.load(Settings.path)
 	cfg.set_value("game", "bag_lock", 9)
 	cfg.set_value("game", "bag_sort", -1)
+	cfg.set_value("game", "bag_auto", 0)
 	cfg.set_value("game", "bag_put", "all")
 	cfg.save(Settings.path)
 	next = Settings.new(null)
 	next.load()
-	_check(states.call(next) == [3, 1, 0, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
+	_check(states.call(next) == [3, 1, 0, 1, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 	Settings.path = was
 
@@ -3645,6 +3695,7 @@ func _test_slot_drag() -> void:
 	# Beside the cells, or on an empty one: nothing to take up.
 	scroll.dragged = false
 	drag.press(-2, at.call(Vector2(20, 220)), false)
+	_check(not drag.pressed(), "a press on an empty cell holds nothing where it is")
 	wait.call(SlotDrag.LIFT_MS + 10)
 	_check(not drag.carrying(), "an empty cell takes nothing up")
 	drag.release(-2, at.call(Vector2(20, 220)))
@@ -3653,12 +3704,12 @@ func _test_slot_drag() -> void:
 	scroll.dragged = false
 	drag.press(-2, at.call(Vector2(20, 20)), false)
 	wait.call(SlotDrag.LIFT_MS - 50)
-	_check(not drag.carrying(), "not before LIFT_MS")
+	_check(not drag.carrying() and drag.pressed(), "not before LIFT_MS, though the cells keep their stacks from the press on")
 	wait.call(60)
 	_check(drag.carrying() and scroll._finger == -1 and scroll.dragged, "held still it takes the stack up, the list lets the finger go")
 	drag.move(-2, at.call(Vector2(20, 70)))
 	drag.release(-2, at.call(Vector2(20, 70)))
-	_check(drops == [[0, 1]], "dropped on the cell under it (%s)" % [drops])
+	_check(drops == [[0, 1]] and not drag.pressed(), "dropped on the cell under it (%s)" % [drops])
 	# Taken up and let go where it was: nothing.
 	drops.clear()
 	scroll.dragged = false

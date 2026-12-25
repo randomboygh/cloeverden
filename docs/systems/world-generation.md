@@ -305,8 +305,10 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   mod but the core's, and every id of the plan is a record of some bundle (`content_test`
   `_test_test_world_plan`).
 - `src/shared/world/demo_land.gd` ← `demo_build.gd` ← `demo_world.gd` (callers load the last) — the demo world
-  (seed `WorldStore.DEMO_SEED` -2, folder `demo`; the «Demo world» row last on «Load a game» for every player,
-  `WorldList.demo_worlds`, its trash button builds it anew; `/test new demo` on a server): an island the generator
+  (seed `WorldStore.DEMO_SEED` -2, folder `demo`; offered in the developer mode only, saved or not: the «Demo world» row
+  last on «Load a game», `WorldList.demo_worlds`, its trash button builds it anew, and among the worlds of «Create a
+  server»; played last, «Continue» goes on in it without the mode too, as in the test world; `/test new demo` on a
+  server; `save_test` `_demo_world_offered`): an island the generator
   makes from a seed of its own with a walled town on its plain and a castle on its hill, all from
   `content/core/demo_world.yaml` (read once through `Content`, `DemoLand.plan()`; ids of any bundle, a thing of
   one the world is without left out). `DemoLand` extends `WorldGen` with the plan's `seed` and `settings` and

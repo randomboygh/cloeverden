@@ -11,6 +11,7 @@ extends "res://src/client/ui/kit/callouts.gd"
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Keys := preload("res://src/client/input/keys.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
@@ -72,7 +73,7 @@ func _find_figure() -> Array:
 	var to_card := get_global_transform().affine_inverse()
 	var at: Vector3 = game.player.position
 	var feet: Vector2 = to_card * (view.screen_of(at) as Vector2)
-	var head: Vector2 = to_card * (view.screen_of(at + Vector3(0.0, Body.HEIGHT * WorldData.CELL, 0.0)) as Vector2)
+	var head: Vector2 = to_card * (view.screen_of(at + PixelView.up_drawn(Body.HEIGHT * WorldData.CELL)) as Vector2)
 	var middle := ((feet + head) * 0.5).floor()
 	if not Rect2(Vector2.ZERO, size).has_point(middle):
 		return none

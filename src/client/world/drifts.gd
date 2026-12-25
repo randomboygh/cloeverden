@@ -3,8 +3,8 @@ extends RefCounted
 ## collars round the trees' trunks, that show up with the snow cover and sink and shrink
 ## as it melts (drift_size in the terrain shader). Where they lie is the shared
 ## src/shared/world/drifts.gd's, which the bodies also stand on; this script makes the
-## mound's mesh and snaps the mounds to the pixel grid. They are drawn with the terrain
-## shader, so they take the snow colour and the stepped light.
+## mound, snaps the mounds to the pixel grid and joins a chunk's into one mesh. They are drawn
+## with the terrain shader, so they take the snow colour and the stepped light.
 
 const Mesher := preload("res://src/client/world/chunk_mesher.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -23,9 +23,42 @@ const SHADE := Color(0.68, 0.71, 0.79)
 const RELIEF := 0.16
 
 
+## The mound's arrays (_make_mound), made at the first chunk drawn with drifts (on the main thread).
+static var _mound: Array = []
+
+
+## The mounds of `buffer` (`count` of them, as build gives them) in one mesh, null for none. Not a MultiMesh: copies
+## of a mesh are drawn by programs of their own, and the mounds were all that needed the terrain shader's, 8 of the
+## game's longest, built as the first snow came: a phone's browser stood for 4 s then (2026-12-24). A chunk has some
+## ten mounds, 27 at most: 50 KB, 0.1 ms on a PC.
+static func mesh_of(count: int, buffer: PackedFloat32Array) -> ArrayMesh:
+	if count == 0:
+		return null
+	if _mound.is_empty():
+		_mound = _make_mound()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var verts := PackedVector3Array()
+	for i in range(0, count * 12, 12):
+		# The rows of its transform, as MultiMesh.buffer has them.
+		verts.append_array(Transform3D(Vector3(buffer[i], buffer[i + 4], buffer[i + 8]),
+			Vector3(buffer[i + 1], buffer[i + 5], buffer[i + 9]), Vector3(buffer[i + 2], buffer[i + 6], buffer[i + 10]),
+			Vector3(buffer[i + 3], buffer[i + 7], buffer[i + 11])) * (_mound[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	for kind: int in [Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+		# The same for every mound (its normals too, straight up: see RELIEF).
+		var all = _mound[kind].duplicate()
+		for n in count - 1:
+			all.append_array(_mound[kind])
+		arrays[kind] = all
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 ## A faceted low dome one unit across and one high, flat shaded, with the vertex data
-## the terrain shader expects.
-static func mound_mesh() -> ArrayMesh:
+## the terrain shader expects: a surface's arrays.
+static func _make_mound() -> Array:
 	var sides := 8
 	# Rings from the base up: radius and height as fractions.
 	var rings := [Vector2(0.5, 0.0), Vector2(0.4, 0.5), Vector2(0.22, 0.85)]
@@ -74,9 +107,7 @@ static func mound_mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	arrays[Mesh.ARRAY_COLOR] = colors
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	return arrays
 
 
 static func _triangle(verts: PackedVector3Array, normals: PackedVector4Array, a: Vector3, b: Vector3, c: Vector3) -> void:

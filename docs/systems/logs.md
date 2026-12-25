@@ -289,7 +289,7 @@ together now). The runs:
   (`ChunkStreamer.lagging`), the time till the screen is whole after it (at most 20 s), the far chunks' budget.
   Then the windows (group «Windows», optimization row 18): a step every `SWITCH_MS` (`Benchmark._window_step`, two
   rounds of 13): the bag opened (grown to one of every thing by «Free items», `Protocol.GIVE_ALL`, where cheats are
-  taken, put back after), a thing given into it, closed, the settings opened, their five sections, closed, the
+  taken, put back after, the torch of the later cases given before it: the bag back to its own slots stays full), a thing given into it, closed, the settings opened, their five sections, closed, the
   knowledge book opened, its animals' tab, closed; the line after the case says what each step cost (`_after`). Then the
   same with every window built whole each time, as before (`InventoryWindow.whole`, `SettingsMenu.keep`,
   `Hud.keep_book`; the cells' setters still draw only what changed).
@@ -338,7 +338,10 @@ no trip to its world); there, without cheats (a server without them), the cases 
 left out. The report (internal English) has the base, the device's
 screen and settings, the screen's rate (the usual rate the pause menu's frames came near, as it draws next to
 nothing: a browser does not say its own, and the phone browser of 2026-12-13 ran at 90 where 60 had been taken;
-else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the biggest drops and gains against their bases
+else the system's; `Benchmark._screen_rate`) and whether the base runs at it, the case from which on the screen showed
+fewer frames a second, where it did (a phone keeping cool or saving its battery: its browser went from 90 to 60 at case
+85 of 165, 2026-12-24; `Benchmark._rate_fell`: the cases since are set against the frames it then showed, not against a
+base timed at 90), the biggest drops and gains against their bases
 (where the base runs at the screen's rate and the GPU is timed, as a PC's at its vsync, also «By the GPU»: the cases by
 the GPU's ms against their bases', the most changed first, `Benchmark._by_gpu`, one 4 ms or more slower marked), the bases over the run, then each group of
 cases under `###`, a case whose game's code takes 0.2 ms or more longer than its base's followed by the parts of it

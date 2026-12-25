@@ -278,8 +278,10 @@ const DEFAULTS := {
 	"bag_lock": 3,
 	# The player arranges the bag by hand: a tap on a second cell moves the chosen stack there, and nothing sorts it.
 	"bag_manual": false,
-	# The order the bag is sorted in (an index of Inventory.SORTS).
+	# The order the bag is sorted in (an index of Inventory.SORTS), and whether it keeps itself so: else things lie as
+	# they were put (one carried to another cell by a finger turns it off).
 	"bag_sort": 0,
+	"bag_auto": true,
 	# What «в хранилище» puts there: the chosen stack, all the bag from the nearest chest on, or each to its like.
 	"bag_put": 0,
 	# The craft tab queues the parts a thing lacks before it, made from what is there
