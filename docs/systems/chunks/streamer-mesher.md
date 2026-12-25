@@ -54,11 +54,13 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   (`phone`, `CameraRig.turns`) `PHONE_REACH` 4, the session still making and playing its zone of 5, WORLD-7A; a window
   wider than a phone's — farther, `Session.reach_for` from half the screen, up to `Session.ZONE_MOST` 10; the
   caps above the slice — by as much) in the order of `_build_score` (user 2026-11-15: from the player outwards,
-  along the way first): the chunks on the screen (`_screen_half`, the camera's; with `SEEN_MARGIN` 4 round it, a crown's
-  reach); then those the player's way brings onto it, the sooner the earlier (`COMING`, `_seen_after`: how many world
-  units before some of the chunk's square is there, however the camera is turned), the ones beside the player's row as
-  if `AHEAD_OF_SIDES` (4) later for each row, so where the building cannot keep up the hole is at the screen's side and
-  not ahead; then the rest (`OFF_SCREEN`); on the screen and in the rest by
+  along the way first): the chunks the player's way has on the screen (`_screen_half`, the camera's; with `SEEN_MARGIN` 4
+  round it, a crown's reach) within `LOOK_AHEAD` (1.5 s) of it, then those it brings there later (`COMING`), in both the
+  sooner the earlier (`_seen_after`: how many world units before some of the chunk's square is there, however the camera
+  is turned) and the ones beside the player's row as if `AHEAD_OF_SIDES` (4) later for each row, so where the building
+  cannot keep up the hole is at the screen's side and not ahead (with all of the screen before what comes onto it a slow
+  phone built the screen's far sides while the player walked onto land not built yet, 2026-12-25); then the rest
+  (`OFF_SCREEN`); on the screen and in the rest by
   `_way_score`, from the middle of the player's chunk: the row of chunks along the player's way (`way`, the direction of `lead` once it is longer
   than `WAY_FROM`, taken again after a turn of about 20°, `WAY_TURN`) from the player's onwards, ahead before
   behind, then the rows beside it, one row further each time (before the player has moved — ring by ring
@@ -91,7 +93,8 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   off the new screen (it went on a step a frame), and the maps are painted with what is left of a lagging
   frame (`paint_queue`, before: one chunk a frame held the ground back for some 240 frames after a
   teleport); and the frame goes to the screen alone: a chunk off the screen is not
-  started (`_ready_on_screen`), a chunk on it already started gets the lag budget at once, and the session
+  started (`_ready_on_screen`; one at a time, below, one already started is done with first), a chunk on it already
+  started gets the lag budget at once, and the session
   makes only the first `WANTED_MOST` (4) pending chunks of the order it has not made (`wanted()` →
   `Session.wanted`, `wanted_only`; at other times they go first; so too in the browser behind the loading screen, till the
   chunks play starts with are built, `near_first`: by its rings the session made the whole zone first, twice as much on a
@@ -150,11 +153,16 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   due on the screen within `LOOK_AHEAD` (1.5 s) of the player's way (`_due`: `SOON`; the way is `lead`, `_track_motion`,
   no further than `LEAD_MOST`), else at `stream_budget()`, and one begun goes on by how soon it is due now, or the first
   of those that wait behind it (`_due_waiting`). In the browser, whose one thread makes the world, builds it and draws,
-  `gen_budgets` gives the session as much only for what is due soon (`wanted_due`), a step a frame while a chunk made
-  already waits for the screen (`made_first`), and to the chunks the way never shows (`ASIDE`) `ASIDE_BUDGET_US` (1 ms)
-  a frame of a walk; the land of the whole reach comes before the meshes nobody waits for yet, as the small map shows
-  it. Until then the session had the whole near budget of every frame of a walk for the chunks round the player, most
-  of them past a phone's narrow screen. With the trees, the plants and the meshes made cheaper the same day a walk at a
+  `gen_budgets` gives the session as much only for what is due soon (`wanted_due`), and to the chunks the way never shows
+  (`ASIDE`) `ASIDE_BUDGET_US` (1 ms) a frame of a walk; the land of the whole reach comes before the meshes nobody waits
+  for yet, as the small map shows it. Until then the session had the whole near budget of every frame of a walk for the
+  chunks round the player, most of them past a phone's narrow screen. **One chunk at a time there** (`_one_by_one`): the
+  first of the order is made with the whole budget of the frame, `run_jobs` begins no lesser one meanwhile, then it is
+  built with it while the session takes a step a frame (`made_first`), and the same with `lag_budget()` where the screen
+  has a hole. Side by side the making of the next chunks left the one being built a step a frame, and one left behind the
+  player held up the ground beside it for seconds on a phone twice as slow as the owner's. A client over a socket, which
+  asks its session for no chunks, restores what came beside the building, as before. With the trees, the plants and the
+  meshes made cheaper the same day a walk at a
   phone's pace went from 53 to 62 frames a second northwards and from 44 to 48 sideways, where three frames of four
   had a chunk without ground at the edge of the screen and none has now (a model of the owner's phone in its browser,
   0.6.1767). The far chunks'

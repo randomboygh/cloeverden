@@ -263,9 +263,9 @@ func take_work() -> Dictionary:
 ## loading or paused, load_budget; playing, the edit budget for the chunks
 ## near the player and the stream budget for the rest, as for the meshes.
 ## While edits wait, the far chunks take a step a frame: the edits get the frame.
-## Where one thread both makes the world and builds it (the browser), what the screen waits for comes first in both:
-## the session makes at the near budget only what is due there soon, and takes a step a frame while a chunk made
-## already is due sooner (wanted_due, made_first). It took the whole near budget of every frame of a walk for the
+## Where one thread both makes the world and builds it (the browser), what the screen waits for comes first, a chunk at a
+## time (_one_by_one): the session makes at the near budget only what is due there soon, and takes a step a frame while
+## the building goes first (wanted_due, made_first). It took the whole near budget of every frame of a walk for the
 ## columns round the player that a phone's narrow screen never showed, half of all the building (2026-12-25).
 func gen_budgets() -> Vector2i:
 	if hold:
@@ -273,18 +273,18 @@ func gen_budgets() -> Vector2i:
 	if not game.ready_to_play or paused:
 		return Vector2i(load_budget, load_budget)
 	var near := lag_budget() if lagging or focus.is_finite() else EDIT_BUDGET_US
-	if lagging and (has_target or job != null or _ready_on_screen()):
+	var far := stream_budget()
+	if _one_by_one():
+		if made_first:
+			return Vector2i.ZERO
+		if not lagging and wanted_due != SOON:
+			far = _far_budget(wanted_due)
+			near = far
+	elif lagging and (has_target or job != null or _ready_on_screen()):
 		# A chunk of the screen is made: building it takes half the frame, or the making
 		# of the rest of the screen took it all and the first ground came after the last
 		# (2 s after a teleport, 2026-11-16).
 		near /= 2
-	var far := stream_budget()
-	if not gen.threads and not lagging and not focus.is_finite():
-		if made_first:
-			return Vector2i.ZERO
-		if wanted_due != SOON:
-			far = _far_budget(wanted_due)
-			near = far
 	return Vector2i(near, 0 if not dirty_chunks.is_empty() else far)
 
 
@@ -611,9 +611,11 @@ func run_jobs(spent := 0) -> void:
 	_check_roof()
 	_track_motion()
 	_check_lag()
-	if lagging and job != null and not job.edit and _on_screen(job.key):
+	var one_by_one := _one_by_one()
+	if lagging and job != null and not job.edit and (one_by_one or _on_screen(job.key)):
 		# A chunk started before the screen reached it (at the stream budget) gets the lag
-		# budget from the frame the lag starts, not a step a frame.
+		# budget from the frame the lag starts, not a step a frame; and one after another
+		# any chunk does: the ground that lacks waits behind it.
 		job_budget = lag_budget()
 		job.far = false
 	elif job != null and not job.edit and game.ready_to_play and not paused:
@@ -675,7 +677,7 @@ func run_jobs(spent := 0) -> void:
 				if not has_target:
 					# Behind the player's walk the frame goes to the screen alone: a chunk
 					# off it waits until the screen has its ground.
-					if lagging and not _ready_on_screen():
+					if lagging and not one_by_one and not _ready_on_screen():
 						break
 					target = next_chunk()
 					has_target = true
@@ -696,10 +698,11 @@ func run_jobs(spent := 0) -> void:
 				if not gen.needed(key).is_empty():
 					# The session has not made it yet: back into the queue, nearest
 					# first again next frame (the player may have walked on), and
-					# another one now if some other is not waited for (see waiting).
+					# another one now if some other is not waited for (see waiting);
+					# one after another the frame is the session's till this one is made.
 					pending_chunks.append(key)
 					has_target = false
-					if waiting.has(key):
+					if waiting.has(key) or one_by_one and due == SOON:
 						break
 					waiting[key] = true
 					continue

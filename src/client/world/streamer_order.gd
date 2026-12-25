@@ -77,13 +77,13 @@ const SCORE_TURN := 0.995
 ## How soon a chunk is due on the screen (_due): the player's way never shows it, brings it there, has it there within
 ## LOOK_AHEAD seconds.
 enum { ASIDE, BY_THE_WAY, SOON }
-## What the order of building (see _build_score) adds to a chunk the way brings onto the screen, then a world unit of
-## the way before it does; the chunks beside the player's row come as if AHEAD_OF_SIDES units later for each row, so
-## where the building cannot keep up the hole is at the screen's side, not under the player.
-const COMING := 50000.0
+## What the order of building (see _build_score) counts a world unit of the way for, before it brings a chunk onto the
+## screen; the chunks beside the player's row come as if AHEAD_OF_SIDES units later for each row, so where the building
+## cannot keep up the hole is at the screen's side, not in front of the player.
 const COMING_UNIT := 10.0
 const AHEAD_OF_SIDES := 4.0
-## And what it adds to a chunk the way does not bring onto the screen.
+## What it adds to a chunk that is there later than in LOOK_AHEAD seconds, and to one the way never brings there.
+const COMING := 50000.0
 const OFF_SCREEN := 100000.0
 ## How many chunks the session is told to make first at most (see wanted).
 const WANTED_MOST := 4
@@ -157,11 +157,11 @@ var lagging := false
 ## and nothing else (Session.wanted_only). By rings round the player it made the whole zone first, twice as much on a
 ## phone, whose screen shows some 15 chunks of it (2026-12-23).
 var near_first := false
-## How soon the first chunk the session is to make (wanted) is due on the screen (_due), and whether one made already is
-## to be built before it: only one the screen waits for, else the land of the whole reach comes before the meshes, for the
-## small map shows it. Worked out by wanted() for the session's budgets (gen_budgets); a client over a socket asks for
-## no chunks, those that came are restored at the budgets as they are.
-var wanted_due := SOON
+## Where one thread makes the world and builds it (_one_by_one): how soon the first chunk the session is to make (wanted)
+## is due on the screen (_due), and whether the building goes before the making: the screen waits for a chunk made already
+## or for the one being built; else the land of the whole reach comes before the meshes, for the small map shows it.
+## Worked out by wanted() for the budgets of both (gen_budgets, run_jobs).
+var wanted_due := ASIDE
 var made_first := false
 ## How soon the first of all the chunks that wait to be built is due, and the frame wanted() found it in (_due_waiting).
 var _first_due := ASIDE
@@ -308,19 +308,17 @@ func wanted() -> Array[Vector2i]:
 	var keys: Array[Vector2i] = []
 	var scores := PackedFloat32Array()
 	var known := _scores_by(_score_context())
-	var made := Vector2i.ZERO
-	var made_score := INF
 	var first := Vector2i.ZERO
 	var first_score := INF
 	for k in pending_chunks:
 		var score := _score_of(k, known)
+		if lagging and plants_wait.has(k):
+			# As next_chunk takes them.
+			score += OFF_SCREEN * 10.0
 		# A chunk made to the end needs nothing more (gen.needed looks at its neighbours).
 		if gen.stages.get(k, 0) < shaped:
 			keys.append(k)
 			scores.append(score)
-		elif score < made_score and not waiting.has(k):
-			made = k
-			made_score = score
 		if score < first_score:
 			first = k
 			first_score = score
@@ -339,14 +337,18 @@ func wanted() -> Array[Vector2i]:
 		scores.remove_at(best)
 		if not gen.needed(k).is_empty():
 			out.append(k)
-	if has_target:
-		made = target
-		made_score = _score_of(target, known)
+	var ready := first_score < INF and gen.needed(first).is_empty()
+	if first_score < INF and not ready and not out.has(first):
+		# Made once, but what lies round it was forgotten since.
+		out.push_front(first)
 	if out.is_empty():
-		made_first = made_score < INF and gen.needed(made).is_empty()
+		made_first = has_target or ready
 		return out
 	wanted_due = _due(out[0])
-	made_first = made_score < _score_of(out[0], known) and _due(made) == SOON and gen.needed(made).is_empty()
+	if has_target:
+		made_first = maxi(_first_due, _due(target)) == SOON
+	else:
+		made_first = ready and _first_due == SOON
 	return out
 
 
@@ -511,9 +513,11 @@ static func _contexts_match(was: Array, ctx: Array) -> bool:
 			and Vector2(was[6]).dot(ctx[6]) >= SCORE_TURN
 
 
-## Where chunk `key` comes in the order of building (lower first), user 2026-11-15: what the screen shows, in the order
-## of the way (see _way_score) from the player's chunk; then what the way brings onto the screen, the sooner the earlier
-## (COMING, _seen_after); then the rest (OFF_SCREEN) in the order of the way again.
+## Where chunk `key` comes in the order of building (lower first), user 2026-11-15: what the player's way has on the
+## screen within LOOK_AHEAD seconds, then what it brings there later (COMING), in both the sooner the earlier (_seen_after)
+## and the rows beside the player's later (AHEAD_OF_SIDES); then the rest (OFF_SCREEN), in the order of the way (see
+## _way_score). With all of the screen before the ground in front of it, a phone too slow for a walk built the screen's
+## far sides while the land the player walked onto waited (2026-12-25).
 static func _build_score(key: Vector2i, ctx: Array) -> float:
 	if ctx.is_empty():
 		return 0.0
@@ -523,9 +527,9 @@ static func _build_score(key: Vector2i, ctx: Array) -> float:
 	var after := _seen_after(key, ctx[1], ctx[4], ctx[3])
 	if after == INF:
 		return OFF_SCREEN + score
-	if after > 0.0:
-		return COMING + (after + floorf(score / 1000.0) * AHEAD_OF_SIDES) * COMING_UNIT
-	return score
+	var row := floorf(score / 1000.0)
+	var order := (after + row * AHEAD_OF_SIDES) * COMING_UNIT + score - row * 1000.0
+	return order if after <= Vector2(ctx[1]).distance_to(ctx[2]) else COMING + order
 
 
 ## How far (world units) the player at `from`, going `dir`, is from having some of chunk `key` on the screen (`half`, and
@@ -559,8 +563,17 @@ func _due(key: Vector2i) -> int:
 	return SOON if after <= lead.length() else (ASIDE if after == INF else BY_THE_WAY)
 
 
+## Whether one thread makes this game's land and builds it (the browser): a chunk at a time then, the most needed first,
+## its land made with the whole budget of the frame and then built with it. While the two went on side by side, the making
+## of the chunks to come left the one being built a step a frame, and where a phone could not keep up with a walk one left
+## behind held up the ground beside the player for seconds (2026-12-25). A client over a socket asks its session for no
+## chunks (wanted): what came is restored beside the building.
+func _one_by_one() -> bool:
+	return not gen.threads and not focus.is_finite() and _first_frame >= Engine.get_process_frames() - 1
+
+
 ## The same of the first of the chunks that wait to be built, the one being built aside: as wanted() found it at the
-## end of the frame before, where it was asked (a client over a socket makes its world itself and asks nothing).
+## end of the frame before, where it was asked (a client over a socket does not).
 func _due_waiting() -> int:
 	if _first_frame >= Engine.get_process_frames() - 1:
 		return _first_due
