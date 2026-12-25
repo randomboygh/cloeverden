@@ -136,10 +136,16 @@ func _check_icons() -> PackedStringArray:
 
 
 ## Every material but air has its texture in its bundle, three tiles side by side (see
-## Mat.texture_path), and the roles the loaded trees need are given.
+## Mat.texture_path), or the models it is drawn as (Mat.TILED); the roles the loaded trees need are given.
 func _check_textures() -> PackedStringArray:
 	var out: PackedStringArray = []
-	for m in range(1, Mat.COUNT):
+	for m in range(Mat.TILED, Mat.COUNT):
+		for name: String in Mat.RECORDS[m].models:
+			var path := Content.asset(Mat.RECORDS[m], "models/%s.png" % name)
+			var size: Vector2i = load(path).get_size() if ResourceLoader.exists(path) else Vector2i.ZERO
+			if size.y == 0 or size.x % size.y != 0:
+				out.append("materials: `%s`: no model %s, a row of square slices" % [Mat.IDS[m], path])
+	for m in range(1, Mat.TILED):
 		var path := Mat.texture_path(m)
 		if not ResourceLoader.exists(path):
 			out.append("materials: `%s`: no texture %s" % [Mat.IDS[m], path])
@@ -161,8 +167,8 @@ func _check_textures() -> PackedStringArray:
 		if Trees.bark_path(i) != "":
 			paths[Trees.bark_path(i)] = true
 	var barks := paths.size()
-	if Mat.COUNT + barks > PixelTextures.MOST_MATERIALS:
-		out.append("materials: %d materials and %d barks, the atlas holds %d together" % [Mat.COUNT, barks, PixelTextures.MOST_MATERIALS])
+	if Mat.TILED + barks > PixelTextures.MOST_MATERIALS:
+		out.append("materials: %d materials with a texture and %d barks, the atlas holds %d together" % [Mat.TILED, barks, PixelTextures.MOST_MATERIALS])
 	for c in Plants.CUSTOM:
 		var path := Plants.sprite_path(c)
 		if not ResourceLoader.exists(path):

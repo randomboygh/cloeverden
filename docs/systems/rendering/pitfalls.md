@@ -350,8 +350,12 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   compiles shaders mid-game (100 ms+ on a phone).
 - The material atlas holds 63 materials and barks together (`PixelTextures.MOST_MATERIALS`,
   `material_bits[63]` in `world.gdshader`): the mesh packs the material in 6 bits, the sides' tile as
-  flag bit 1, the underside's by a face looking down (`MeshFaces.pack`); 38 are used (30 materials and
-  8 barks).
+  flag bit 1, the underside's by a face looking down (`MeshFaces.pack`); 58 are used (49 materials and
+  9 barks, 2026-12-23). One drawn as models of voxels (`models`: druses) takes none: such are numbered after the
+  others (`Mat.TILED`), where the atlas has the barks, so nothing but `ModelCells` may draw one (its colour on the
+  map and in a cube of it is `PixelTextures.tint`).
+- Models of voxels that shine by themselves (`GEM_GLOW`) ran to white by a lamp and in the moon's light, their own light
+  on top of what fell on them, their facets gone: such a voxel takes only `GEM_LIT` of the light on it.
 - Headless runs never compile shaders: a shader error (a varying named like a uniform or a local)
   shows only in a real render. `tests/run_all.sh shaders_android shaders_gl` (`tools/shader_check.gd`, in CI too) draws
   every shader once on Android's renderer and on the browser's and the PC's, about a minute together. A shader
