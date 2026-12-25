@@ -12,7 +12,7 @@ extends Node3D
 ## the second while in a leap (legs stretched) and the third as it takes off and lands;
 ## a flyer with `hop` frames (the last ones) hops with them as it goes about on the
 ## ground (one with none, a butterfly, sits still, slowly beating its wings), and `attack` frames after those its attack
-## (as it leaps to bite, the first while it warns one off, see Wildlife._fights);
+## (as it leaps to bite, the first or its first `warns` while it warns one off, see Wildlife._fights);
 ## the frames left are idle ones (a tail flicked, the head bent down) shown now
 ## and then while it stands, or with `idle_anim` one idle animation played through
 ## now and then; after the attack `run` frames of its gallop, played by the way it
@@ -85,8 +85,9 @@ const FRONT := 1
 const BACK := 2
 ## World units a flyer goes on the ground a round of its hop (crouched, up, sitting).
 const HOP_STEP := 0.36
-## Seconds each frame of an idle animation shows (a species with `idle_anim`).
+## Seconds each frame of an idle animation shows (a species with `idle_anim`), and each of a warning of several (`warns`).
 const IDLE_FRAME := 0.35
+const WARN_FRAME := 0.25
 ## The states in which one with `run` frames gallops: at its full speed, as it flees,
 ## hunts or charges (it goes about at a third of it, Wildlife._move).
 const RUNS := ["flee", "hunt", "charge"]
@@ -173,6 +174,9 @@ class Kind:
 	## The frames after the walk: of a hop, an attack, a cry, sitting, a run, being hurt, death.
 	var hop := 0
 	var attack := 0
+	## The first so many frames of the attack are its warning, gone through to and fro (a bull pawing the ground); the
+	## leap to bite begins with the last of them.
+	var warns := 1
 	var cry := 0
 	var sit := 0
 	var run := 0
@@ -424,6 +428,7 @@ func _build_looks() -> void:
 		var after := k.frames - 1 - k.walk - k.leap
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
+		k.warns = clampi(spec.get("warns", 1), 1, maxi(1, k.attack))
 		k.cry = mini(spec.get("call", 0), after)
 		k.cry_aside = spec.get("call_aside", false) == true
 		k.sit = mini(spec.get("sit", 0), after)
@@ -621,13 +626,15 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		if look.bite_at < 0.0:
 			look.bite_at = now
 		look.change_at = now
-		return frames - tail - attack + mini(int((now - look.bite_at) / (Wildlife.BITE_TIME / attack)), attack - 1)
+		var leap: int = attack - k.warns + 1
+		return frames - tail - leap + mini(int((now - look.bite_at) / (Wildlife.BITE_TIME / leap)), leap - 1)
 	look.bite_at = -1.0
 	if attack > 0 and a.state == "warn":
-		# Warning one off: crouched, its first attack frame.
+		# Warning one off: turned to them, crouched, its first attack frame, or those of its warning over and over.
+		_turn(look, Vector2(a.facing, 0.0), k.views)
 		look.idle = 0
 		look.change_at = now
-		return frames - tail - attack
+		return frames - tail - attack + int(now / WARN_FRAME) % k.warns
 	if a.moving and hop > 0 and spec.flies:
 		# Hopping about on the ground: crouched, up (the last frames), sitting.
 		look.idle = 0
@@ -1205,13 +1212,17 @@ func _own_sprite(b: Body, now: float) -> void:
 
 ## Body `b`'s view and side from the way its beast went, as the camera looks now.
 func _face(b: Body) -> void:
-	var s := PixelView.screen_dir(b.way)
-	var views: int = looks[b.kind].views
+	_turn(b, b.way, looks[b.kind].views)
+
+
+## Turns `one` (a Body, an animal's Look) of `views` views to look along `way` over the ground, as the camera looks now.
+static func _turn(one, way: Vector2, views: int) -> void:
+	var s := PixelView.screen_dir(way)
 	if views >= 2 and absf(s.y) > absf(s.x):
-		b.view = FRONT if s.y > 0.0 or views < 3 else BACK
+		one.view = FRONT if s.y > 0.0 or views < 3 else BACK
 	else:
-		b.view = SIDE
-	b.side = 1.0 if s.x >= 0.0 else -1.0
+		one.view = SIDE
+	one.side = 1.0 if s.x >= 0.0 else -1.0
 
 
 ## Draws body `b`'s frame of death at time `now`, the last once it is over (nothing before

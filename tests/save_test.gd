@@ -32,6 +32,7 @@ const AutoTool := preload("res://src/client/input/auto_tool.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const DuelBar := preload("res://src/client/ui/duel_bar.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
@@ -3414,6 +3415,51 @@ func _book_one_size(main: Node) -> void:
 	await _frames(2)
 
 
+## The window of a trade (TradeWindow) stands still while the two trade: its hint takes one line or more, the row of how many
+## of a stack go lives only while one is picked, and the window, in the middle of the screen, went from under the finger
+## with both (found while filming, 2026-12-23). In both languages, with a name as long as they may be, on every screen.
+func _trade_stands_still(main: Node) -> void:
+	var kept: Dictionary = main.host.player.inventory.to_dict()
+	await _in_bag(main, {0: ["resources:log", 4], 1: ["resources:stone", 9]})
+	await _on_screens(main, _trade_here.bind(main))
+	main.host.player.inventory.from_dict(kept)
+	await _frames(3)
+
+
+func _trade_here(at: String, main: Node) -> void:
+	var name := "Александра Воробьёва 123"
+	var gives := [["resources:stone", 2]]
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		main.trade.take([], [2, name, [], [], false, false], 0)
+		await _frames(2)
+		var window: Control = main.hud.trade_window
+		var stands := func() -> Dictionary:
+			var all := {window.panel: _on_screen(window.panel)}
+			for c: Control in window.panel.find_children("*", "Control", true, false):
+				if (c is Button or c is HotbarSlot) and c.is_visible_in_tree():
+					all[c] = _on_screen(c)
+			return all
+		var first: Dictionary = stands.call()
+		_check(_whole(window.panel) and window.panel.size.x == Kit.WIDTH + UiStyle.PAD.x + UiStyle.PAD.z,
+			"a trade with a long name is whole and no wider than any window in %s, %s: %s" % [code, at, first[window.panel]])
+		# A server far away answers later than the tap: the stack stays picked till then, its count can be changed after.
+		await _tap(window._bag_cells[0])
+		_check(window._bag_cells[0].selected and window._back.disabled and stands.call() == first, "a stack offered is picked at once, %s" % at)
+		var moved := []
+		for step: Array in [["offered", [[0, 4]], [], false, false], ["given", [[0, 4]], gives, false, false],
+				["they agree", [[0, 4]], gives, false, true], ["waiting", [[0, 4]], gives, true, false], ["taken back", [], gives, false, false]]:
+			main.trade.take([], [2, name] + step.slice(1), 0)
+			await _frames(2)
+			if stands.call() != first:
+				moved.append([step[0], _on_screen(window.panel)])
+			_check(window._bag_cells[0].selected == (step[0] != "taken back") and window._back.disabled == (step[0] == "taken back"),
+				"the stack picked and what is done with it, %s, %s" % [step[0], at])
+		_check(moved.is_empty(), "the window of a trade and all to tap in it stand still in %s, %s: %s, then %s" % [code, at, first[window.panel], moved])
+		main.trade.take([], [], 0)
+		await _frames(2)
+
+
 ## The nearest steps over the book's things (decision 237): a new character's are told at the top of «Вещи», the first
 ## one's card beside them on a wide screen as the book opens, a tap on one opens its card; a kind chosen or a search
 ## hides them; a level reached makes the book anew; with no step there is no block. The block's novelty mark shows
@@ -4859,10 +4905,11 @@ func _yard_by_tap(main: Node) -> void:
 	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
 	if flock != null:
 		flock.drop()
-	flock = BenchFlock.make(main, 24, "bears_days")
-	_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == "animals:sheep", "24 sheep for it too")
-	if flock != null:
-		flock.drop()
+	for of: Array in [[["wool", "bears_days"], "animals:sheep"], [["milk"], "animals:cow"]]:
+		flock = BenchFlock.make(main, 24, of[0])
+		_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == of[1], "24 of %s for it too" % of[1])
+		if flock != null:
+			flock.drop()
 	_check(life.animals.size() == before, "and none of them left after it")
 	bag.from_dict(kept)
 	bag.changed.emit()
@@ -4940,6 +4987,67 @@ func _shear_by_button(main: Node) -> void:
 	_check(bag.count("animals:sheep_wool") == 8 and seen.wool == 2 and not card.visible,
 		"and shears the wool it has grown again (%d)" % bag.count("animals:sheep_wool"))
 	life._remove(ewe)
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
+
+
+## A cow in front milked with the action button and with a tap: with an empty bucket in the hand it says so, all her jugs go
+## into the bag, the bucket stays as it was and her udder is seen milked at once; until it fills again the button strokes her
+## and a tap opens her card. A bucket of water milks nobody.
+func _milk_by_button(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.add("tools:bucket", 1)
+	bag.add("tools:bucket_full", 1)
+	c.active = 0
+	c.put_in_hand("tools:bucket", 0, false)
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 3, feet.x + 11):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 5):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	main.player.facing = "e"
+	var cow = life._add("animals:cow", (Vector3(feet) + Vector3(2.8, 0.0, 0.5)) * main.CELL, 1)
+	cow.think = 1000.0
+	cow.owner = main.session.actions.owner_id(main.host.player)
+	cow.stay = cow.pos
+	cow.food = 1.0
+	cow.drink = 1.0
+	cow.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(cow)
+	await _until(func() -> bool: return _knows_tame(main, cow))
+	var seen = main.wildlife.by_id(cow.id)
+	_check(seen != null and seen.wool == 0 and seen.gives == 10, "a cow with her udder full")
+	_check(c.action_name() == "[to_milk]", "with an empty bucket in the hand the button milks her: %s" % c.action_name())
+	c.put_in_hand("tools:bucket_full", 0, false)
+	_check(c.action_name() != "[to_milk]", "with a full one it does not: %s" % c.action_name())
+	c.put_in_hand("tools:bucket", 0, false)
+	c.act_in_front()
+	await _until(func() -> bool: return bag.count("animals:milk") >= 4 and seen.gives == 0, 6000)
+	_check(bag.count("animals:milk") == 4 and bag.count("tools:bucket") == 1 and seen.wool == 1 and seen.gives == 0,
+		"four jugs of milk in the bag and the bucket empty as it was (%d and %d, look %d, %d grown)" % [bag.count("animals:milk"), bag.count("tools:bucket"), seen.wool, seen.gives])
+	_check(c.action_name() == "[stroke]", "milked, she is stroked: %s" % c.action_name())
+	var card = main.hud.animal
+	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[cow.kind].body.y, 0.0))
+	c.tap(0, back)
+	await _frames(2)
+	_check(card.visible and card.animal == seen and _button_in(card, "[stroke]") != null and _button_in(card, "[take_into_the_bag]") == null,
+		"a tap with the bucket on one just milked opens her card, which takes no cow into the bag")
+	card.close()
+	# Her udder full again; the hands are done with the four jugs first.
+	cow.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(cow)
+	await _until(func() -> bool: return seen.gives == 10 and c.cooldown <= 0.0, 8000)
+	c.tap(0, back)
+	await _until(func() -> bool: return bag.count("animals:milk") >= 8 and seen.gives == 0, 6000)
+	_check(bag.count("animals:milk") == 8 and seen.wool == 1 and not card.visible,
+		"with her udder full again the same tap milks her (%d)" % bag.count("animals:milk"))
+	life._remove(cow)
 	bag.from_dict(kept)
 	bag.changed.emit()
 	await _frames(2)
@@ -6967,8 +7075,10 @@ func _run_clear_data() -> void:
 	await _field_over_keyboard(main)
 	await _feed_from_chest(main)
 	await _bag_panel(main)
+	await _trade_stands_still(main)
 	await _yard_by_tap(main)
 	await _shear_by_button(main)
+	await _milk_by_button(main)
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
 	await _own_number(main)

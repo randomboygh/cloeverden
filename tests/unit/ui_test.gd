@@ -588,7 +588,8 @@ func _test_bench_kinds() -> void:
 		and nn.has("river, day") and nn.has("river, day: salmon run")
 		and nn.has("novelties, night: plants:pumpkin_lantern left out") and not nn.has("novelties, night: tools:sundial left out"),
 		"the novelties' run times their day, all of them left out and each kind in turn, their night and its lights: %s" % [nn])
-	_check(nn.has("novelties, day: a yard of 24 hens") and nn.has("novelties, day: a yard of 24 sheep"), "and a yard of hens and one of sheep among them")
+	_check(["hens", "sheep", "cows"].all(func(kept: String) -> bool: return nn.has("novelties, day: a yard of 24 " + kept)),
+		"and a yard of hens, one of sheep and one of cows among them")
 	var listed: Array = Benchmark.BenchLand.plan().novelties.things
 	_check(kinds_of.size() == listed.size(), "every thing of the novelties' list has a place in their rows: %d of %d" % [kinds_of.size(), listed.size()])
 	# The base timed again every few cases set against it, at its place by day.

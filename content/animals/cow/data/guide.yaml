@@ -1,0 +1,14 @@
+# The knowledge book's articles on cows: how they are kept and milked, and how calves come and what a bull and a wolf do.
+# They open with the first station set down, as the articles on hens and sheep do (fields as for the core's guide.yaml).
+- id: cows
+  title: "[animals.guide.cows]"
+  description: "[animals.guide.cows.about]"
+  order: 45
+  opens: station
+  item: milk
+- id: calves
+  title: "[animals.guide.calves]"
+  description: "[animals.guide.calves.about]"
+  order: 45
+  opens: station
+  icon: paw
