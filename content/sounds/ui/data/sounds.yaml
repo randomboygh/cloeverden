@@ -36,7 +36,7 @@
   title: "[sounds.sounds.duel_lost]"
   volume: 0.5
 # A collectible card put together (CardMaking): one of what makes it lands (a part of a sketch, a sketch, a copper, a
-# silver, a gold card), they gather, the burst (a take a grade).
+# silver, a gold card), they gather, the burst (a take a grade); put away it flies off.
 - id: card_lands
   title: "[sounds.sounds.card_lands]"
   variants: 5
@@ -48,3 +48,6 @@
   title: "[sounds.sounds.card_made]"
   variants: 5
   volume: 0.75
+- id: card_off
+  title: "[sounds.sounds.card_off]"
+  volume: 0.6

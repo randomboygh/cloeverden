@@ -3,7 +3,6 @@ extends RefCounted
 ## the yard (YardMarks). One MultiMesh on the particle shader, its `shape` the pictures (frames) side by side,
 ## drawn nearer the camera in depth alone than what they hang over, so it does not hide them.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 
 const PX := 1.0 / 16.0
@@ -76,7 +75,6 @@ func _ensure() -> void:
 	_node.multimesh = mm
 	_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_node.extra_cull_margin = 64.0
-	_node.layers = PixelView.LAYER_THINGS
 	game.world_root.add_child(_node)
 
 

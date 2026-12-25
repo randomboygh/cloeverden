@@ -28,10 +28,6 @@ extends RefCounted
 ## (night_near): fires cast and the sun goes out only at night, and in a phone's browser they were 6.5 of the 15 s left
 ## ahead (2026-12-16, the user's pick «А+Б»). The game builds them later (update): every frame while a menu or the
 ## settings are open, a kind every PACE ms while the player stands still or once the evening comes.
-## The snowdrifts are left out while no snow lies or falls (drifts_held): none is drawn then, and
-## their kind was some 13 of a phone browser's 98 programs, 2-3 s of its 25 s warm-up, built at
-## every start in summer too (2026-12-15). The first snow builds them under each mix, a mix a step
-## (update; the user's pick: a few stops at the first snow, a shorter start the rest of the year).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
@@ -177,14 +173,6 @@ var one_by_one := false
 var rush := false
 var mix_later: Array = []
 var drawn_at := 0
-## The snowdrifts' kind (ChunkStreamer's part «drifts»: the low things' material on many mounds) is
-## left out while this is true: set by start while no snow lies or falls, put off for good once it
-## does (_snowy). The mixes it was drawn under; its copy in the hidden view (null while left out or
-## where no chunk has one); the mix update drew it under last, alone.
-var drifts_held := false
-var drifts_done := {}
-var drift_copy: GeometryInstance3D = null
-var drift_mix: Array = []
 
 
 func _init(g) -> void:
@@ -237,7 +225,6 @@ func start(software := false, anew := false, built := false) -> void:
 	ahead = wanted() if anew else ahead_mixes()
 	ahead_total = ahead.size()
 	start_frame = Engine.get_process_frames()
-	drifts_held = not _snowy()
 	passes = RenderingServer.get_current_rendering_method() != "mobile"
 	_build()
 	_make_windows()
@@ -259,7 +246,6 @@ func start(software := false, anew := false, built := false) -> void:
 ## built and those the chunks will bring, none shown yet, and the mixes they are to be drawn under (ask_for), the
 ## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame.
 func ask() -> Array:
-	drifts_held = not _snowy()
 	passes = RenderingServer.get_current_rendering_method() != "mobile"
 	_build(true)
 	all_at_once = true
@@ -305,6 +291,38 @@ func _add_chunk_kinds(kinds: Dictionary) -> void:
 	chunk.free()
 
 
+## What may not be around yet: the ground's and water's material on a face like the chunks have,
+## a window's glass lit from inside (WindowGlow), and the fog over the edge of the world built
+## (EdgeHaze: first seen after a jump, when a stop hurts most).
+## The ground's material is on the things set down too, where no fire's shadow falls, and on
+## the drops, on their own layer (PixelView.LAYER_THINGS), where a fire's real shadow falls too
+## (PixelView.shadow_on_things). Its copy marked low (Main.low_mat) is on the ground's layer only, for the
+## snowdrifts, which come with the first snow: a Shader of its own, but the same GLSL, which the browser finds built
+## (9 ms a program on a phone, 2026-12-23). A boat or a fish trap has it on the things' layer: built ahead where one
+## is around, else at its first drawing.
+## The fog over the edge as EdgeHaze draws it: on the layer of the unlit, with no shadow. On a lit one, casting, it
+## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24).
+func _add_faces(kinds: Dictionary) -> void:
+	var faces := [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
+		[game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_GROUND],
+		[WindowGlow.shared_material(), PixelView.LAYER_THINGS]]
+	if game.chunks != null and game.chunks.haze_material() != null:
+		faces.append([game.chunks.haze_material(), PixelView.LAYER_UNLIT])
+	for m: Array in faces:
+		var face := MeshInstance3D.new()
+		face.mesh = face_mesh()
+		face.material_override = m[0]
+		face.layers = m[1]
+		if m[1] == PixelView.LAYER_UNLIT:
+			face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var key := _key(face)
+		if not kinds.has(key):
+			kinds[key] = face
+		else:
+			# Never in the tree: left, it outlives the game (leaks reported at exit).
+			face.free()
+
+
 ## Builds the hidden view in a world of its own, with a copy of one thing of each kind
 ## found under the main view (the same mesh and material, so the same shaders); `early` (ask), of the kinds the chunks
 ## will bring too.
@@ -321,28 +339,7 @@ func _build(early := false) -> void:
 	if early:
 		_add_chunk_kinds(kinds)
 	_collect(game.view.world_root, kinds)
-	# What may not be around yet: the ground's and water's material on a face like the chunks have,
-	# a window's glass lit from inside (WindowGlow), and the fog over the edge of the world built
-	# (EdgeHaze: first seen after a jump, when a stop hurts most).
-	# The ground's material is on the things set down too, where no fire's shadow falls, and on
-	# the drops, on their own layer (PixelView.LAYER_THINGS), where a fire's real shadow falls too
-	# (PixelView.shadow_on_things). Its copy marked low (Main.low_mat: the boats, a fish trap, the
-	# snowdrifts) is not on a face: the browser builds a Shader's programs apart, the same GLSL
-	# too, and these were some 11 of a phone's at every start (2026-12-15, the user's pick): they
-	# are built ahead where such a thing is around, else at its first drawing.
-	for m: Array in [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
-			[game.world_mat, PixelView.LAYER_THINGS], [WindowGlow.shared_material(), PixelView.LAYER_THINGS]] \
-			+ ([[game.chunks.haze_material(), 1]] if game.chunks != null and game.chunks.haze_material() != null else []):
-		var face := MeshInstance3D.new()
-		face.mesh = face_mesh()
-		face.material_override = m[0]
-		face.layers = m[1]
-		var key := _key(face)
-		if not kinds.has(key):
-			kinds[key] = face
-		else:
-			# Never in the tree: left, it outlives the game (leaks reported at exit).
-			face.free()
+	_add_faces(kinds)
 	# An animal, which may not be around yet: the player's figure on the animals' layer (PixelView.LAYER_MOVING, lit
 	# by a real shadow's twin; the same shader and the same kind of mesh).
 	var figure: MeshInstance3D = game.player.sprite if game.player != null and "sprite" in game.player else null
@@ -377,6 +374,9 @@ func _build(early := false) -> void:
 		mirror_mat.shader = MirrorShader
 		mirror_mat.render_priority = 2
 		mirror.material_override = mirror_mat
+		# As it is drawn: casting nothing, on the layer of the unlit (PixelView.unlit).
+		mirror.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mirror.layers = PixelView.LAYER_UNLIT
 		mirror.scale = Vector3(1.0, -1.0, 1.0)
 		var mirror_key := _key(mirror)
 		if not kinds.has(mirror_key):
@@ -391,6 +391,7 @@ func _build(early := false) -> void:
 		seen_mat.shader = WallMirrorShader
 		seen.material_override = seen_mat
 		seen.layers = PixelView.LAYER_UNLIT
+		seen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var seen_key := _key(seen)
 		if not kinds.has(seen_key):
 			kinds[seen_key] = seen
@@ -439,15 +440,12 @@ func _build(early := false) -> void:
 	var side := ceili(sqrt(kinds.size()))
 	var i := 0
 	copies.clear()
-	drift_copy = null
 	for copy: GeometryInstance3D in kinds.values():
 		copy.extra_cull_margin = 16384.0
 		copy.visible = false
 		viewport.add_child(copy)
 		copy.position = Vector3((i % side) * SPACING, 0.0, (i / side) * SPACING)
 		copies.append(copy)
-		if copy is MultiMeshInstance3D and _is_drift(copy.multimesh):
-			drift_copy = copy
 		i += 1
 	_weigh()
 	var middle := Vector3(side, 0.0, side) * SPACING * 0.5
@@ -610,8 +608,6 @@ func _collect(node: Node, kinds: Dictionary) -> void:
 		elif child is MultiMeshInstance3D and child.multimesh != null and child.multimesh.mesh != null:
 			var mmi: MultiMeshInstance3D = child
 			var mm := mmi.multimesh
-			if drifts_held and _is_drift(mm):
-				continue
 			var key := ["multimesh", mmi.material_override, mm.mesh, mm.use_colors, mm.use_custom_data, mm.transform_format,
 				mmi.layers]
 			if not kinds.has(key):
@@ -901,8 +897,6 @@ func step() -> bool:
 		return false
 	var built: Array = ahead.pop_front()
 	done[built] = true
-	if drift_copy != null:
-		drifts_done[built] = true
 	if not ahead.is_empty():
 		_say()
 		_begin_mix(ahead[0])
@@ -922,9 +916,6 @@ func step() -> bool:
 ## open, where a stop is not in the way): turning the sun's shadows off in the settings left
 ## some 20 stops of 100-450 ms to the game in a phone's browser (2026-12-05).
 func update(hurry := false) -> void:
-	if drifts_held and _snowy():
-		drifts_held = false
-		Journal.info("view", "warm-up: snow came, the snowdrifts' shaders are built now")
 	if not mix_later.is_empty() and not wanted().has(mix_later):
 		# The settings asked for it and went back since (a setting tried and put back, the benchmark's
 		# cases): it is not built on for nothing, a kind every PACE ms.
@@ -934,12 +925,10 @@ func update(hurry := false) -> void:
 	if mix_later.is_empty():
 		mix_later = next_mix(night)
 		if mix_later.is_empty():
-			_drifts_step(hurry)
+			_free()
 			return
 		_hide()
 		shown = 0
-		# The snowdrifts under way are drawn again after it.
-		drift_mix = []
 	var now := Time.get_ticks_msec()
 	if not (hurry or rush) and now - drawn_at < PACE:
 		return
@@ -956,8 +945,6 @@ func update(hurry := false) -> void:
 	elif _all_shown():
 		_hide()
 		done[mix_later] = true
-		if drift_copy != null:
-			drifts_done[mix_later] = true
 		mix_later = []
 		return
 	_show_more(mix_later)
@@ -1007,90 +994,19 @@ func _night_now(hurry: bool) -> bool:
 	return idle != null and float(idle) >= STILL_S
 
 
-## Whether a mix the settings need now is not built yet, or the snowdrifts under it once snow came
-## (update builds them).
+## Whether a mix the settings need now is not built yet (update builds it).
 func pending() -> bool:
-	var drifts := not drifts_held or _snowy()
-	for m: Array in wanted():
-		if not done.has(m) or (drifts and not drifts_done.has(m)):
-			return true
-	return false
+	return wanted().any(func(m: Array) -> bool: return not done.has(m))
 
 
 ## The kinds still to build for the mixes the settings need now (the benchmark's line over the screen): none counted
-## before the hidden view is made (the first step), the snowdrifts' kind left out.
+## before the hidden view is made (the first step).
 func left() -> int:
 	var n := 0
 	for m: Array in wanted():
 		if not done.has(m):
 			n += copies.size() - (shown if m == mix_later else 0)
 	return n
-
-
-## Each step of update once every mix is built: the snowdrifts' kind under the next mix built without it, once snow
-## came (drifts_held), a mix every PACE ms or every frame with `hurry`, alone in the hidden view; the view is let go
-## once none is left.
-func _drifts_step(hurry: bool) -> void:
-	if drift_mix.is_empty() and (drifts_held or _drift_mix().is_empty()):
-		_free()
-		return
-	var now := Time.get_ticks_msec()
-	if not (hurry or rush) and now - drawn_at < PACE:
-		return
-	drawn_at = now
-	if not drift_mix.is_empty() and not stages.is_empty():
-		_stage(drift_mix)
-		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-		game.perf.mark("warm-up")
-		return
-	if not drift_mix.is_empty():
-		drifts_done[drift_mix] = true
-		drift_mix = []
-		_hide()
-	var next := _drift_mix()
-	if next.is_empty():
-		_free()
-		return
-	if drift_copy == null:
-		# The view was built while the drifts were left out (or was let go): built again with them.
-		_free()
-		_build()
-		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		if drift_copy == null:
-			# No chunk has its snowdrifts' node (tests, tools): nothing to build.
-			for m: Array in wanted():
-				drifts_done[m] = true
-			_free()
-			return
-	_begin_mix(next)
-	var at := copies.find(drift_copy)
-	_show(next, at, at + 1)
-	drift_mix = next
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	game.perf.mark("warm-up")
-
-
-## The first mix built without the snowdrifts that the settings need, [] when none (or while they are left out).
-func _drift_mix() -> Array:
-	if drifts_held:
-		return []
-	for m: Array in wanted():
-		if done.has(m) and not drifts_done.has(m):
-			return m
-	return []
-
-
-## Whether snow lies or falls, so the chunks build their snowdrifts (ChunkStreamer._drifts_wanted); always without
-## a clock (tests, tools).
-func _snowy() -> bool:
-	var clock = game.get("clock")
-	return clock == null or clock.snow > 0.0 or clock.snowing > 0.0
-
-
-## Whether `mm` draws the snowdrifts (their mound's mesh, Main.drift_mesh).
-func _is_drift(mm: MultiMesh) -> bool:
-	var mound = game.get("drift_mesh")
-	return mound != null and mm != null and mm.mesh == mound
 
 
 ## Prints the mix about to be drawn ahead: a phone app that crashes while the shaders are
@@ -1129,8 +1045,6 @@ func _free() -> void:
 	stages = []
 	shown = 0
 	shown_from = 0
-	drift_copy = null
-	drift_mix = []
 	_free_windows()
 	if canvas.is_valid():
 		RenderingServer.free_rid(canvas)

@@ -1230,7 +1230,7 @@ func _book(i: int, chest: int) -> void:
 	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
 		return
 	if CardThings.is_card(inv.slots[i][0]):
-		game.hud.show_card_of(Inventory.text_of(inv.slots[i]))
+		game.hud.show_card_of(Inventory.text_of(inv.slots[i]), Kit.place_of.bind(slots[i] if chest < 0 else chest_grids[chest].cells[i]))
 		return
 	game.hud.open_book_at("item", inv.slots[i][0])
 
