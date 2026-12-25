@@ -284,6 +284,8 @@ const DEFAULTS := {
 	"bag_auto": true,
 	# What «в хранилище» puts there: the chosen stack, all the bag from the nearest chest on, or each to its like.
 	"bag_put": 0,
+	# The types of storages (StoreTypes) the bag shows folded under their headings. Never changed in place.
+	"bag_types_folded": [],
 	# The craft tab queues the parts a thing lacks before it, made from what is there
 	# (Workshop.parts_plan; decision 217, the user's pick 2026-12-19: off by default).
 	"craft_parts": false,

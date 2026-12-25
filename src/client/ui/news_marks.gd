@@ -67,10 +67,12 @@ const MARKS := {
 	"settings/game/what_is_lost": ["new", "2026-12-22"],
 	"station/lay": ["changed", "2026-12-23"],
 	"land/state": ["new", "2026-12-23"],
+	"stores/types": ["new", "2026-12-25"],
 	"host/settings/home_lasts": ["new", "2026-12-23"],
 	"host/settings/posts_at_first": ["new", "2026-12-23"],
 	"host/settings/post_per_levels": ["new", "2026-12-23"],
 	"settings/game/work_lock": ["new", "2026-12-25"],
+	"figure/slots": ["new", "2026-12-25"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

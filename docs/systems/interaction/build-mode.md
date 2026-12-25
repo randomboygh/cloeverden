@@ -86,9 +86,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `BUILD`, `farm_step` — `FARM_WORK`. Seeds and bushes too are planted only in farm mode. It calls the hands'
   rules not directly but by `game.net` requests (`Protocol.DIG`, `PLACE`, `PLAN`, `FRONT`, `PLANT_AT`, `EAT`),
   and by the answer plays the body's work (`_did`); so do `gathering.gd` (`GATHER`, `PICKUP`) and `props.gd`
-  (`PROP_PUT`) — [network.md](../network.md). A tap on a placed thing (a chest, a station, a door, a sign, a
-  bed) acts as the press lifts over it, as a button does (`prop_press`, `_lift_on_prop`: lifted away from
-  it, or over the interface, it does nothing); the rest of the world's taps act as they land. Opened as the
+  (`PROP_PUT`) — [network.md](../network.md). A tap on a thing (a chest, a station, a door, a sign, a
+  bed, what lies on the ground, a boat) acts as the press lifts over it, as a button does (`thing_press`,
+  `_lift_on_thing`, `Gathering.same`: lifted away from it, or over the interface, it does nothing; `save_test`
+  `_tap_answers`); the rest of the world's taps act as they land. Opened as the
   finger landed, the bag had the rest of the touch: its list kept the finger and did not glide to the chest,
   and the slot under the finger was chosen as it lifted (the user's report of 2026-11-27; `save_test`
   `_chest_by_touch`). A tap that comes as the press lifts (the first-person view's, `look_swipe.gd`) acts at once.

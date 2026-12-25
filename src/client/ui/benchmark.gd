@@ -60,6 +60,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const BenchWalker := preload("res://src/client/ui/bench_walker.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
+const BenchTrails := preload("res://src/client/ui/bench_trails.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
@@ -255,6 +256,8 @@ var _fire_lit := false
 var _walker: RefCounted = null
 ## The animals of the yard a case has round the player (BenchFlock, `flock`), null when none.
 var _flock: RefCounted = null
+## The beasts walking past the player with their trails behind them (BenchTrails, `trails`), null when none.
+var _trails: RefCounted = null
 ## Frames timed with a chunk on the screen not built yet (ChunkStreamer.lagging).
 var _holes := 0
 ## The walk's look for being stopped (_steer): [when it looked last, where the player was then, till when it steps
@@ -291,6 +294,8 @@ func _process(_delta: float) -> void:
 		game.view.wake()
 	if _walker != null:
 		_walker.step()
+	if _trails != null:
+		_trails.step()
 	if _queued and _in_world():
 		_queued = false
 		if in_bench_world():
@@ -859,6 +864,8 @@ func _apply(c: Dictionary) -> bool:
 		_walker = BenchWalker.make(game)
 	if c.has("flock"):
 		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", ["lays"]))
+	if c.has("trails"):
+		_trails = BenchTrails.make(game, c.trails)
 	if c.get("moving_lit", false):
 		PixelView.moving_lit = true
 		_relight()
@@ -1065,6 +1072,9 @@ func _undo(c: Dictionary) -> void:
 	if _flock != null:
 		_flock.drop()
 		_flock = null
+	if _trails != null:
+		_trails.drop()
+		_trails = null
 	if PixelView.moving_lit:
 		PixelView.moving_lit = false
 		_relight()
