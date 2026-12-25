@@ -19,6 +19,7 @@ const SkyScript := preload("res://src/client/view/sky.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
+const WorldAhead := preload("res://src/client/view/world_ahead.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
@@ -104,10 +105,13 @@ class FakeWarmGame:
 	var effects := {"shadows": true}
 
 
-## The page's part of ShaderQueue (tools/web_programs.js): what is asked for while `on` is put off, `build` builds it.
+## The page's part of ShaderQueue and WorldAhead (tools/web_programs.js): what is asked for while `on` is put off, `build`
+## builds it. `most` is what `behind` was told last, -1 at full speed (`begin`).
 class FakePage:
 	var on := false
-	var idle := false
+	var asking := false
+	var died := false
+	var most := -1
 	var unseen := false
 	var asked := 0
 	var built := 0
@@ -121,7 +125,10 @@ class FakePage:
 	var done := 0.0
 
 	func begin() -> void:
-		idle = false
+		most = -1
+
+	func behind(ms: int) -> void:
+		most = ms
 
 	func left() -> int:
 		return asked - built
@@ -152,13 +159,29 @@ class FakeAsker:
 	var brings := 0
 	var started := []
 	var left := 0
+	## For WorldAhead: the mixes the settings need, the windows' shaders still to be drawn, and how often it drew nothing.
+	var mixes := [["day"], ["night"]]
+	var windows := 0
+	var rests := 0
 
 	func _init(p: FakePage) -> void:
 		page = p
 		copies.resize(30)
 
-	func ask() -> Array:
-		return [["day"], ["night"]]
+	func wanted() -> Array:
+		return mixes
+
+	func ask(apart := false) -> Array:
+		windows = 2 if apart else 0
+		gone = false
+		return mixes
+
+	func ask_window() -> bool:
+		windows -= 1
+		return windows >= 0
+
+	func rest() -> void:
+		rests += 1
 
 	func ask_for(mix: Array, from: int, count: int) -> void:
 		drawn.append([mix[0], from, count])
@@ -180,6 +203,33 @@ class FakeAsker:
 		page.ask(brings)
 		left -= 1
 		return left == 0
+
+
+## The main scene as WorldAhead finds it in the menu: `parts` of the materials to make, the sky and the settings.
+class FakeMenuGame:
+	var parts := 0
+	var world_root := Node3D.new()
+	var sky := FakeMenuSky.new()
+	var settings := FakeMenuSettings.new()
+
+	func materials_step() -> bool:
+		parts -= 1
+		return parts >= 0
+
+
+class FakeMenuSky:
+	var sun = null
+
+	func build(root: Node3D) -> void:
+		sun = DirectionalLight3D.new()
+		root.add_child(sun)
+
+
+class FakeMenuSettings:
+	var applied := 0
+
+	func apply() -> void:
+		applied += 1
 
 
 ## The client's clock as the warm-up reads it: the sun's time, and whether the server's first snapshot came.
@@ -257,6 +307,7 @@ func run() -> void:
 	_test_warmup_frames()
 	_test_warmup_stages()
 	_test_shader_queue()
+	_test_world_ahead()
 	_test_shader_entries()
 	_test_shaders_anew()
 	_test_dark_sun()
@@ -1237,11 +1288,11 @@ func _test_global_textures() -> void:
 	PixelTextures.set_global("heat_map", c)
 	var kept := PixelTextures._replaced.slice(held).map(func(r: Array) -> Texture2D: return r[0])
 	_check(kept.has(a) and kept.has(b), "a global texture replaced twice in a row is still held")
-	PixelTextures.forget()
+	PixelTextures.begin_scene()
 	_check(PixelTextures._replaced.any(func(r: Array) -> bool: return r[0] == a),
 		"a texture replaced lives on through the next scene")
 	for i in PixelTextures.HOLD_SCENES:
-		PixelTextures.forget()
+		PixelTextures.begin_scene()
 	_check(not PixelTextures._replaced.any(func(r: Array) -> bool: return r[0] == a),
 		"and goes %d scenes later" % (PixelTextures.HOLD_SCENES + 1))
 
@@ -1321,6 +1372,8 @@ func _test_shadow_decoy() -> void:
 	sky = SkyScript.new(FakeSkyGame.new())
 	sky.build(holder, "gl_compatibility")
 	_check(sky._decoy == null and holder.get_child_count() == 3, "no decoy in Compatibility")
+	_check(sky.env.tonemap_mode == Environment.TONE_MAPPER_LINEAR,
+		"the light goes to the picture as it is: the browser's programs are built without the other curves (tools/web_programs.js)")
 	holder.free()
 
 
@@ -1580,12 +1633,13 @@ func _test_shader_queue() -> void:
 	queue.made_frame -= 1
 	for i in 6:
 		queue.step()
-		_check(page.on and not queue.done(), "what a frame asks for is put off")
+		_check(page.on and page.asking and not queue.done(), "what a frame asks for is put off, and nothing is drawn with it")
 	_check(asker.drawn == [["day", 0, 12], ["day", 12, 12], ["day", 24, 12], ["night", 0, 12], ["night", 12, 12], ["night", 24, 12]],
 		"a few kinds a frame, every mix, the day's first: %s" % [asker.drawn])
 	page.build(15)
 	queue.step()
-	_check(not page.on and asker.gone and not queue.done() and is_equal_approx(queue.progress(), 0.5), "all asked for, half of them built")
+	_check(not page.on and not page.asking and asker.gone and not queue.done() and is_equal_approx(queue.progress(), 0.5),
+		"all asked for, half of them built")
 	page.unseen = true
 	queue.step()
 	page.build(15)
@@ -1596,14 +1650,15 @@ func _test_shader_queue() -> void:
 	var warmup := FakeAsker.new(page)
 	warmup.brings = 3
 	queue.warm(warmup, false)
-	_check(page.on and warmup.started == [[false, true, true]], "then the warm-up draws every kind, under the night's mixes too")
+	_check(page.on and not page.asking and warmup.started == [[false, true, true]],
+		"then the warm-up draws every kind, under the night's mixes too")
 	_check(not queue.warmed() and not queue.warmed() and not page.on and queue.waits, "what the world brought by then is put off too")
 	_check(not queue.warmed() and warmup.started.size() == 1, "and waited for")
 	page.build(6)
 	_check(not queue.warmed() and warmup.started[-1] is String, "then it draws once more")
 	_check(not queue.warmed() and queue.warmed(), "and the loading is over")
 	queue.close()
-	_check(page.idle and not page.on and ShaderQueue.summary.begins_with("Shaders beside the world: 36 of 36 programs"), ShaderQueue.summary)
+	_check(page.most == 0 and not page.on and ShaderQueue.summary.begins_with("Shaders beside the world: 36 of 36 programs"), ShaderQueue.summary)
 	ShaderQueue.summary = ""
 	# A loading left on its way.
 	var other := FakePage.new()
@@ -1614,10 +1669,84 @@ func _test_shader_queue() -> void:
 	other.unseen = true
 	queue.step()
 	queue.close()
-	_check(asker.gone and other.idle and not other.on and RenderingServer.render_loop_enabled and not g.chunks.unseen,
+	_check(asker.gone and other.most == 0 and not other.on and not other.asking and RenderingServer.render_loop_enabled and not g.chunks.unseen,
 		"a loading left lets the view go and the menu be drawn")
 	_check(ShaderQueue.summary.contains("programs built, the loading was left after"), ShaderQueue.summary)
 	ShaderQueue.summary = ""
+
+
+## Behind the menu let be, what every world needs is made a part a frame (WorldAhead): the materials, then in the browser the
+## shaders they bring, under every mix the settings need; a world asked for leaves the rest to its loading.
+func _test_world_ahead() -> void:
+	_check(WorldAhead.patience(100) == 0 and WorldAhead.patience(300) == 150 and WorldAhead.patience(5000) == 1500
+		and WorldAhead.patience(60000) >= 5000, "the longer the menu is let be, the more a program may take")
+	WorldAhead.asked.clear()
+	var g := FakeMenuGame.new()
+	g.parts = 3
+	var page := FakePage.new()
+	var asker := FakeAsker.new(page)
+	var ahead = WorldAhead.new(g, page, asker)
+	ahead.behind(0)
+	_check(g.parts == 3 and page.most == 0, "nothing is made while the menu is in use")
+	for i in 3:
+		ahead.behind(300)
+	_check(g.parts == 0 and page.most == 150 and g.sky.sun == null and not asker.gone and WorldAhead.summary == "", "the materials first, a part a frame")
+	ahead.behind(300)
+	_check(g.sky.sun != null and g.settings.applied == 1 and page.most == 150 and not page.on, "then the sky's lights and the settings, for the mixes they need")
+	ahead.behind(300)
+	ahead.behind(300)
+	_check(asker.drawn.is_empty() and not page.on, "the windows' shaders one by one, which are not put off")
+	for i in 15:
+		ahead.behind(300)
+		_check(page.on and page.asking, "what a frame asks for is put off")
+	_check(asker.drawn[0] == ["day", 0, 2] and asker.drawn[-1] == ["day", 28, 2], "a few kinds a frame: %s" % [asker.drawn])
+	ahead.behind(0)
+	_check(not page.on and not page.asking and page.most == 0 and asker.drawn.size() == 15 and asker.rests > 0, "the menu in use again, nothing is asked for or drawn")
+	for i in 15:
+		ahead.behind(3500)
+	ahead.behind(3500)
+	_check(asker.drawn.size() == 30 and asker.drawn[-1] == ["night", 28, 2] and asker.gone and not page.on and page.most == 1500,
+		"the night's mixes after the day's, then the view goes")
+	ahead.behind(3500)
+	_check(not ahead.made and WorldAhead.summary == "", "the page still builds them")
+	page.build(150)
+	ahead.behind(3500)
+	_check(ahead.made and WorldAhead.summary.contains("150 of 150 programs"), WorldAhead.summary)
+	# Other shadows chosen in the menu's settings, then a world asked for in the middle.
+	asker.mixes = [["day"], ["shadows"]]
+	asker.drawn.clear()
+	for i in 5:
+		ahead.behind(300)
+	_check(asker.drawn == [["shadows", 0, 2], ["shadows", 2, 2]] and page.on, "a mix the settings need now is asked for too: %s" % [asker.drawn])
+	ahead.close(true)
+	_check(asker.gone and page.most == -1 and not page.on and not page.asking and WorldAhead.summary.contains("150 of 160 programs"),
+		"a world asked for has the page build the rest at full speed: %s" % WorldAhead.summary)
+	# The menu again after that world (or a loading left): what was not asked for to the end is asked for, no more.
+	asker.drawn.clear()
+	ahead = WorldAhead.new(g, page, asker)
+	for i in 30:
+		ahead.behind(300)
+	_check(asker.drawn.size() == 15 and asker.drawn[-1] == ["shadows", 28, 2] and WorldAhead.asked == [["day"], ["night"], ["shadows"]],
+		"back in the menu only that mix is asked for again: %s" % [WorldAhead.asked])
+	WorldAhead.asked.clear()
+	WorldAhead.summary = ""
+	# A page that died over a program behind the menu, and no page at all (a PC, a phone's own game).
+	var weak := FakePage.new()
+	weak.died = true
+	for its_page in [weak, null]:
+		var other := FakeMenuGame.new()
+		other.parts = 2
+		var its_asker := FakeAsker.new(weak)
+		ahead = WorldAhead.new(other, its_page, its_asker)
+		for i in 5:
+			ahead.behind(5000)
+		_check(other.parts < 0 and other.sky.sun == null and its_asker.drawn.is_empty() and ahead.made
+			and WorldAhead.summary.contains("no shaders") == (its_page != null), "the materials alone: %s" % WorldAhead.summary)
+		ahead.close(false)
+		WorldAhead.summary = ""
+		other.world_root.free()
+	_check(weak.most == 0, "and a scene that goes leaves the page building nothing")
+	g.world_root.free()
 
 
 ## A PC's engine finds a file of no programs for each of the game's 3D shaders, so it builds only those it draws with
