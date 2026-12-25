@@ -87,15 +87,16 @@ headless Chrome (`tools/long_session.mjs`):
   [TESTING_GUIDE.md](TESTING_GUIDE.md), «Diagnostics».
 - **What it does not see.** What grows only with new land, in windows, in crafting and building, in a storm's wind, with
   other players: it walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
+- **Who sees red.** The author of the commit played, whom GitHub writes of a comment on it (the job `tell`; of a red run
+  itself it writes to the one who started it, and that is a workflow here), and the weekly performance check, which
+  reads the week's runs. It blocks nothing.
 - **Hands at random.** The job `hands` beside it plays main's newest commit without a screen, five minutes in the demo
   world and five from the main menu on (`tests/hands_test.gd`, `hands_world` and `hands_menu` of `tests/run_all.sh`), with
   that night's number as its seed: every button, list, key and window by chance. Red on a script's error, which is a
   crash with no word in any log in a build for players: such a one took the game off a phone's screen in 0.6.1767, and
-  on that version these hands met it in three runs of five, two or three minutes in. Its log is the artifact `logs-hands` (30 days). Not among the checks of a pull
-  request: what it finds is seldom of that request, and the next seed finds another.
-- **Who sees red.** The author of the commit played, whom GitHub writes of a comment on it (the job `tell`; of a red run
-  itself it writes to the one who started it, and that is a workflow here), and the weekly performance check, which
-  reads the week's runs. It blocks nothing.
+  on that version these hands met it in three runs of five, two or three minutes in. Its log is the artifact
+  `logs-hands` (30 days); red is told the same way. Not among the checks of a pull request: what it finds is seldom of
+  that request, and the next seed finds another.
 
 ## Releases
 

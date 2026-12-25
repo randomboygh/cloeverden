@@ -43,8 +43,9 @@ declare -A script=(
 	[hands_world]=tests/hands_test.gd [hands_menu]=tests/hands_test.gd
 	[shaders_android]=tools/shader_check.gd [shaders_gl]=tools/shader_check.gd)
 declare -A args=([report]=--check [balance]=--check [progress_hunting]="--part hunting" [progress_metal]="--part metal"
+	[hands_world]="--part world" [hands_menu]="--part menu"
 	[progress_other]="--part other" [frame_browser]=--no-threads [shaders_android]=mobile [shaders_gl]=gl_compatibility
-	[run_tests_world]="--part world" [run_tests_game]="--part game" [hands_world]="--part world" [hands_menu]="--part menu")
+	[run_tests_world]="--part world" [run_tests_game]="--part game")
 # The renderer of a check that draws; the others run with --headless.
 declare -A drawn=([shaders_android]="--rendering-method mobile --rendering-driver vulkan"
 	[shaders_gl]="--rendering-method gl_compatibility --rendering-driver opengl3")
