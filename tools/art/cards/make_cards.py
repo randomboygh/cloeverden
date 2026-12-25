@@ -3,13 +3,14 @@
     python3 tools/art/cards/make_cards.py frames              assets/ui/card_frame_1..5.png, assets/ui/card_palette.png
     python3 tools/art/cards/make_cards.py pictures <shots> [id ...]    content/core/cards/<id>.png from the shots there
     python3 tools/art/cards/make_cards.py things <shots> [id ...]    <bundle>/cards/<id>.png of the collections' cards (things.py)
+    python3 tools/art/cards/make_cards.py fits [id ...]       tells how each thing goes whole into the frames' windows (things.py FITS)
     python3 tools/art/cards/make_cards.py minis               the `mini` of each card in every data/cards.yaml of content/
 """
 import glob, os, sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image
-import frames, gem, kit, looks, model, pictures, things
+import fits, frames, gem, kit, looks, model, pictures, things
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 FRAMES = [frames.sketch, frames.copper, frames.silver, frames.gold, gem.gem]
@@ -112,6 +113,13 @@ def make_things(folder, ids):
     print(sum(1 for d in done if d[1]), 'pictures,', sum(d[1] for d in done) // 1024, 'KB')
 
 
+def tell_fits(ids):
+    ids, seen = ids or list(things.THINGS), fits.windows(ROOT)
+    with Pool(4) as p:
+        for id, f in zip(ids, p.imap(fits.fit, [(id, seen) for id in ids])):
+            print("'%s': %s," % (id, f))
+
+
 def make_minis():
     """Writes the `mini` of each card that has a picture after its `picture` in its data/cards.yaml."""
     for path in sorted(glob.glob(os.path.join(ROOT, 'content', '**', 'data', 'cards.yaml'), recursive=True)):
@@ -134,6 +142,8 @@ if __name__ == '__main__':
         make_pictures(sys.argv[2], sys.argv[3:])
     elif what == 'things' and len(sys.argv) > 2:
         make_things(sys.argv[2], sys.argv[3:])
+    elif what == 'fits':
+        tell_fits(sys.argv[2:])
     elif what == 'minis':
         make_minis()
     else:
