@@ -77,7 +77,8 @@ func _hint() -> float:
 
 
 func _draw() -> void:
-	if game.controls.work_lock.on:
+	var lock = game.controls.work_lock
+	if lock.on:
 		_draw_shut()
 	else:
 		_draw_slot(_hint(), button.pull)

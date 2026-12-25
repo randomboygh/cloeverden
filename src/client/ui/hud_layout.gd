@@ -1019,11 +1019,12 @@ func _tint_action() -> void:
 		box.content_margin_right = 4
 
 
-## Whether the action button stays pressed down: the fishing line is in the water, or
-## the build or the farming mode works.
+## Whether the action button stays pressed down: the fishing line is in the water, the build or the farming mode works, or
+## the button is locked (WorkLock).
 func _action_latched() -> bool:
+	var lock = game.controls.work_lock
 	return game.character.line_cast() or game.build.auto or game.farm.auto or game.crew != null and game.crew.helping != 0 \
-		or game.controls.work_lock.on
+		or lock.on
 
 
 ## The hands and the hotbar anew: a step «hotbar» of a tap timed (PerfPanel.step_in).

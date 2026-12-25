@@ -333,8 +333,9 @@ func _build_map() -> void:
 	minimap.open_map.connect(map_view.open)
 	if game.get("controls") != null:
 		walk_panel.watch(game.controls.tap_walk)
-		work_panel.watch(game.controls.work_lock)
-		game.controls.work_lock.changed.connect(refresh_action)
+		var lock = game.controls.work_lock
+		work_panel.watch(lock)
+		lock.changed.connect(refresh_action)
 	minimap.land = game.land
 	minimap.team = game.team
 	map_share = MapShare.new()
@@ -535,8 +536,7 @@ func _build_touch() -> void:
 		box.content_margin_left = 4
 		box.content_margin_right = 4
 	action_button.held.connect(func(on: bool) -> void: game.controls.action_held = on)
-	# Pulled down, it is locked and its work goes on by itself (WorkLock).
-	action_button.pulled.connect(func() -> void: game.controls.work_lock.shut())
+	action_button.pulled.connect(_lock_work)
 	lock_mark = LockMark.new(game, action_button)
 	action_button.add_child(lock_mark)
 	add_child(action_button)
@@ -552,6 +552,12 @@ func _build_touch() -> void:
 	if game.crew != null:
 		# The action button joins the work near (Crew): its look and word follow at once.
 		game.crew.changed.connect(_on_crew_changed)
+
+
+## The action button was pulled down: it is locked, and the work it is at goes on by itself (WorkLock).
+func _lock_work() -> void:
+	var lock = game.controls.work_lock
+	lock.shut()
 
 
 ## The key hints, the hover hint, the loading line and the windows over the game: chat,

@@ -207,7 +207,8 @@ func kind_of(stuff: int, cell: Vector3i) -> String:
 		return TREES
 	if stuff > 0 and stuff < Mat.RECORDS.size() and Mat.RECORDS[stuff].get("role", "none") == "ore":
 		return ORE
-	if stuff == Mat.LEAVES and game.world.bushes.has(cell) and _bears(cell):
+	var w = game.world
+	if stuff == Mat.LEAVES and w.bushes.has(cell) and _bears(cell):
 		return BERRIES
 	return HOLD
 
@@ -264,8 +265,9 @@ func step(down: bool, delta: float) -> bool:
 
 ## Lets go of the thing worked now and of the way to it.
 func _leave() -> void:
+	var walk = game.controls.tap_walk
 	if _walking:
-		game.controls.tap_walk.stop()
+		walk.stop()
 	_walking = false
 	_from_afar = false
 	_job = {}
@@ -404,8 +406,9 @@ func _bears(cell: Vector3i) -> bool:
 
 ## The best tool of class `what` at hand: the one held, or the bag's best when the setting takes it (AutoTool).
 func _tool(what: String) -> Dictionary:
-	var held: Dictionary = game.controls.tool_record()
-	var id := Tools.best_of(game.character.inventory, what) if game.controls.auto_tool.on() else ""
+	var c = game.controls
+	var held: Dictionary = c.tool_record()
+	var id := Tools.best_of(game.character.inventory, what) if c.auto_tool.on() else ""
 	if id != "" and (held.tool != what or int(Tools.of(id).power) > int(held.power)):
 		return Tools.of(id)
 	return held
@@ -427,7 +430,8 @@ func _mine(cell: Vector3i, action: String) -> bool:
 	var claim := _claim_at(cell)
 	if claim.is_empty():
 		return true
-	return is_same(claim, _claim) and game.actions.territory.allowed(claim, int(game.character.id), action)
+	var land = game.actions.territory
+	return is_same(claim, _claim) and land.allowed(claim, int(game.character.id), action)
 
 
 ## Whether a cup for sap hangs on the trunk in column `col`.
@@ -524,7 +528,8 @@ func _near() -> bool:
 	if _job.is_empty():
 		return true
 	if _job.what == "lying":
-		return game.player.position.distance_to(_job.at) <= BY_THING + 0.1
+		var feet: Vector3 = game.player.position
+		return feet.distance_to(_job.at) <= BY_THING + 0.1
 	return _away() <= _reach() * CELL
 
 
@@ -548,8 +553,8 @@ func _reach() -> float:
 func _go() -> void:
 	_walking = true
 	_way_time = 0.0
-	var reach: float = BY_THING if _job.what == "lying" else _reach() * CELL
-	game.controls.tap_walk.start(_job.at, reach, _job.cell, _arrived, true, kind == ORE)
+	var walk = game.controls.tap_walk
+	walk.start(_job.at, BY_THING if _job.what == "lying" else _reach() * CELL, _job.cell, _arrived, true, kind == ORE)
 
 
 func _arrived() -> void:
@@ -603,7 +608,8 @@ func _work(delta: float) -> void:
 			if not Tools.can_gather(c.tool_record()):
 				open("[lock_no_hands]")
 				return
-			if game.character.inventory.room_for(Bushes.TYPES[game.world.bushes[cell]].fruit) == 0:
+			var inv = game.character.inventory
+			if inv.room_for(Bushes.TYPES[game.world.bushes[cell]].fruit) == 0:
 				open("[lock_bag_full]")
 				return
 			c._gather({"bush": cell, "at": _job.at})
