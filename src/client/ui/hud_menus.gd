@@ -1090,11 +1090,11 @@ func _update_menu() -> void:
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
 ## pause's «Настройки» and «Сервер» (the window of the server made here); the button of «Книга знаний», lit while it is
-## new itself; the bag's, for its switches, the tab «Команда», which is there on a server alone, and «Земля», on one's
-## own land.
+## new itself; the bag's, for its switches, the figure's slots, the tab «Команда», which is there on a server alone, and
+## «Земля», on one's own land.
 func paint_news() -> void:
 	if menu_button != null:
-		NewsMarks.paint(_bag_button, "bag" + ("|team" if game.link.welcomed() else "") \
+		NewsMarks.paint(_bag_button, "bag|figure" + ("|team" if game.link.welcomed() else "") \
 			+ ("|land" if game.land.own(game.land.here()) else ""), "dot")
 		NewsMarks.paint(menu_button, "settings" + ("|host|running" if game.link.hosted != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")

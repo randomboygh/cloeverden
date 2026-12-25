@@ -54,7 +54,8 @@ var opener: Control
 ## The list goes up from its button: the lowest row of its first section is the nearest to the finger, and the frames
 ## of the sections stand on one line. Else it goes down from it, the top row the nearest. Set before the rows are added.
 var up := false
-## Nothing shows through its frames: a list over a window, whose words would be read among its own. Set as `up`.
+## Nothing shows through its frames: a list over a window, whose words would be read among its own. Set before `stand`;
+## a list that stands beside its button is always so, as it lies over what stands there.
 var solid := false
 ## Each section: {frame: its PanelContainer, column: the rows' box in it, parts: the strip and the rows of it in order}.
 var _sections: Array = []
@@ -84,8 +85,7 @@ func add_section(icon: Variant, title: String) -> void:
 
 func _new_section() -> Dictionary:
 	var frame := PanelContainer.new()
-	var pad := Vector4(PAD, PAD, PAD, PAD)
-	frame.add_theme_stylebox_override("panel", UiStyle.solid_panel(pad) if solid else UiStyle.panel(pad))
+	frame.add_theme_stylebox_override("panel", UiStyle.panel(Vector4(PAD, PAD, PAD, PAD)))
 	frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	frame.size_flags_vertical = Control.SIZE_SHRINK_END if up else Control.SIZE_SHRINK_BEGIN
 	var column := VBoxContainer.new()
@@ -204,10 +204,23 @@ func stand(button: Rect2, room: Rect2, sides: Array, edge := NAN) -> void:
 		if best[0] >= 1.0:
 			break
 	_side = best[2]
+	if solid or _side == RIGHT or _side == LEFT:
+		for s: Dictionary in _sections:
+			s.frame.add_theme_stylebox_override("panel", UiStyle.solid_panel(Vector4(PAD, PAD, PAD, PAD)))
 	_lay(best[1] >= 2, INF if best[1] % 2 == 0 else _room_at(_side, button, room).x / given)
 	scale = Vector2.ONE * given * best[0]
 	reset_size()
 	move_to(button, room)
+
+
+## Stands the list in a page `wide` across, by no button (the gallery): its sections side by side where they fit there,
+## else one over the other. In the tree already: out of it nothing is measured anew.
+func fit_in(wide: float) -> void:
+	_line_up()
+	for way in 4:
+		_lay(way >= 2, INF if way % 2 == 0 else wide)
+		if get_combined_minimum_size().x <= wide:
+			return
 
 
 ## The room for the list at `side` of `button`.

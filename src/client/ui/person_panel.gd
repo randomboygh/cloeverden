@@ -39,6 +39,8 @@ const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
+const Dot := preload("res://src/client/ui/kit/dot.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 
 signal picked(slot: String)
@@ -367,8 +369,11 @@ func refresh() -> void:
 	preview.dress(Figure.dressed(inv.gear, looks))
 	_hold()
 	preview.paint(looks, inv.gear, inv.gear_dye)
+	# The slots are lit while the lists they open when held are new.
+	var news := NewsMarks.kind("figure/slots")
 	for k: String in TITLES:
 		var c = _cells[k]
+		Dot.light(c, news)
 		c.selected = k == chosen
 		c.icon_size = Vector2(24, 24)
 		c.number = ""

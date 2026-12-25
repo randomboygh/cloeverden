@@ -129,7 +129,8 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   hand the skill leads (`Tools.ROLE_OF`; in detail — [character.md](../character.md), «Skills», the model —
   `docs/balance/GAME_BALANCE_DESIGN.md`); a touch of a hand is like a touch of a hand on the panel
   (`Hud.tap_hand`: the active hand, then the next tool), a touch of a clothes or bag slot takes off what is
-  worn or puts on a fitting one from the bag (the one chosen on «Bag» first), `InventoryWindow._tap_person`;
+  worn or puts on a fitting one from the bag (the one chosen on «Bag» first), `InventoryWindow._tap_person`; any slot
+  held is chosen and opens its list (`slot_list.gd` below);
   the figure is shown anew only on its tab (`refresh`: under «Bag» a change cost ~3 ms on a PC); a bag cell that shows
   the same stack, choice, dimming and pictures as last time (`HotbarSlot.seen`) is left as it is, and a cell's setters
   draw only what changed (optimization row 18: ~350 cells took ~6 ms a change);
@@ -349,13 +350,22 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   them while it lasts (`VitalsPanel.shield`, [respawn-pvp.md](../territory/respawn-pvp.md)), warmth while too cold or hot (and while the bag is
   open), satiety, water and sleep from `SHOW_FROM` (40) down to `QUICK_UNDER` (10, `VitalsPanel.bar_shown`),
   and a column of what acts on the body — sitting by a fire, a rested morning and a hearty table first, then ill, wet, out of breath, overloaded, `VitalsPanel.debuffs_of`;
-  the panel is as wide as what it shows), `hand_tools.gd` (the list of tools of a held hand, backlog 2м item 9,
-  user's picks 2026-12-20: a hand's cell of the hotbar held 0.35 s (`HotbarSlot.holds`, `hold_ms`) opens a column
-  on the hotbar's left edge over it, the first choice nearest the finger: the best tool for what the body faces
+  the panel is as wide as what it shows), `slot_list.gd` (`SlotList`, the list any slot of the character opens when
+  held 0.35 s (`HotbarSlot.holds`, `hold_ms`), the kit's `HoldList` by the slot: the finger slides to a row, lit by a
+  frame, and lets go to take it; let go on the slot, it stays for a tap; a press elsewhere, a tap on the slot, the slot
+  out of sight and the screen turned close it; the tab the slot stands in does not scroll with that finger; `attach` a
+  slot, give the rows in `fill`, do what was picked in `take`), `hand_tools.gd` (the hands' list, on the hotbar and on the tab
+  «Character»; backlog 2м item 9, user's picks 2026-12-20, 2026-12-25): on the hotbar from its left edge over it, the
+  first choice nearest the finger; two sections side by side: the tools (`tools`: the best one for what the body faces
   (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites,
-  at most 8, the hand's own thing in gold even when not the best; the list is the kit's `HoldList`; the finger slides to a row, lit by a frame, and lets
-  go to put it in that hand (`Controls.put_in_hand`); let go on the cell, it stays for a tap; a press elsewhere or a
-  tap on the cell closes it; the action button is not touched), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
+  at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
+  sling shoots is in the bag at the row's end, faint without it); a bag without weapons has the tools alone, with no
+  strip; the hand's own thing in gold even when not the best; picked, it goes into that hand (`Controls.put_in_hand`);
+  the action button is not touched), `wear_list.gd` (what a slot of the body on the tab «Character» may wear, the
+  owner's ask 2026-12-24: the things of the bag for it and the one worn, in gold, the warmest first (for the back the
+  bag with the most slots), alike ones once, with what each gives at the row's end (`FactChips.worn_wells`: warmth,
+  rain, wading, sun, a bag's slots), «Take off» last; it stands beside the slot, over the figure; with nothing worn and nothing
+  to wear it says so and does not open), `quick_needs.gd` (the quick «поесть», «попить», «поспать» right
   of the panel, user's pick 2026-12-19: a need under 10 (`VitalsPanel.urgent`) gives way from its bar to a
   button with its picture and strip, all three while the bag is open; a tap eats the food that spoils
   soonest (`best_food`), drinks from a vessel of water or a plain drink (`best_drink`), lies down to sleep

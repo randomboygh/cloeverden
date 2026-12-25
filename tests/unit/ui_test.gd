@@ -26,6 +26,7 @@ const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
 const ButtonLines := preload("res://src/client/ui/button_lines.gd")
 const InventoryWindow := preload("res://src/client/ui/inventory_window.gd")
 const HandTools := preload("res://src/client/ui/hand_tools.gd")
+const WearList := preload("res://src/client/ui/wear_list.gd")
 const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const StateButton := preload("res://src/client/ui/kit/state_button.gd")
@@ -107,6 +108,7 @@ func run() -> void:
 	_test_fact_chips()
 	_test_quick_choice()
 	_test_hand_tools()
+	_test_wear_choices()
 	_test_hold_list()
 	_test_hold_button()
 	_test_state_button()
@@ -1621,8 +1623,9 @@ func _test_quick_choice() -> void:
 	_check(QuickNeeds.best_drink(inv) == 4 and QuickNeeds.choices(inv, true) == [4], "drinks from the waterskin")
 
 
-## The list of tools a held hand opens (HandTools.choices): what works what is in front first,
-## then bare hands, the best of each class, lights; the hand's worse tool still among them.
+## What a held hand offers (HandTools). The tools: what works what is in front first, then bare hands, the best of each
+## class, lights; the hand's worse tool still among them. The weapons apart: the best of each class, the hand's worse one
+## beside it, and how much of what they shoot is in the bag.
 func _test_hand_tools() -> void:
 	var inv := Inventory.new()
 	inv.slots[0] = Inventory.stack("tools:stone_axe", 1)
@@ -1630,17 +1633,62 @@ func _test_hand_tools() -> void:
 	inv.slots[2] = Inventory.stack("tools:copper_pickaxe", 1)
 	inv.slots[3] = Inventory.stack("tools:torch", 2)
 	inv.slots[4] = Inventory.stack("plants:raspberry", 5)
-	var ids := HandTools.choices(inv, "", ["pickaxe"])
+	var ids := HandTools.tools(inv, "", ["pickaxe"])
 	_check(ids == ["tools:copper_pickaxe", "", "tools:iron_axe", "tools:torch"],
 		"the tool for what is in front, hands, the best axe, the torch; no food: %s" % [ids])
-	ids = HandTools.choices(inv, "tools:stone_axe", [])
+	_check(HandTools.weapons(inv, "tools:iron_axe") == [], "no weapon in the bag, none offered")
+	ids = HandTools.tools(inv, "tools:stone_axe", [])
 	_check(ids[0] == "" and ids.has("tools:stone_axe") and ids.has("tools:iron_axe"), "the held worse axe is listed: %s" % [ids])
+	inv.slots[13] = Inventory.stack("tools:wooden_bow", 1)
+	inv.slots[14] = Inventory.stack("tools:iron_sword", 1)
+	inv.slots[15] = Inventory.stack("tools:bronze_sword", 1)
+	_check(HandTools.tools(inv, "tools:bronze_sword", []) == ["", "tools:iron_axe", "tools:copper_pickaxe", "tools:torch"],
+		"no weapon among the tools, not even the one in the hand: %s" % [HandTools.tools(inv, "tools:bronze_sword", [])])
+	var arms := HandTools.weapons(inv, "")
+	_check(arms.size() == 2 and arms.has("tools:iron_sword") and arms.has("tools:wooden_bow"), "the best sword and the bow: %s" % [arms])
+	arms = HandTools.weapons(inv, "tools:bronze_sword")
+	_check(arms.size() == 3 and arms.find("tools:bronze_sword") == arms.find("tools:iron_sword") + 1,
+		"the held worse sword after the best one: %s" % [arms])
+	var arrows := HandTools.ammo_of(inv, "tools:wooden_bow")
+	_check(arrows.size() == 1 and arrows[0][1] == "[no_n2]" and arrows[0][2], "a bow without arrows says so: %s" % [arrows])
+	inv.slots[4] = Inventory.stack(Items.get_item("tools:wooden_bow").ammo, 7)
+	arrows = HandTools.ammo_of(inv, "tools:wooden_bow")
+	_check(arrows[0][1] == "7" and not arrows[0][2], "with arrows how many: %s" % [arrows])
+	_check(HandTools.ammo_of(inv, "tools:iron_sword") == [] and HandTools.ammo_of(inv, "") == [], "a sword and bare hands shoot nothing")
 	for i in 8:
 		inv.slots[5 + i] = Inventory.stack(["tools:pipe", "tools:drum", "tools:gusli", "tools:fishing_rod", "tools:flint_knife",
 			"tools:wooden_shovel", "tools:kite", "tools:lantern"][i], 1)
-	ids = HandTools.choices(inv, "tools:stone_axe", [])
+	ids = HandTools.tools(inv, "tools:stone_axe", [])
 	_check(ids.size() == HandTools.LIST_ROWS and ids.has("tools:stone_axe"), "at most LIST_ROWS, the held one kept: %s" % [ids])
 
+
+## What a slot of the body offers (WearList.choices): the things of the bag for it and the one worn, the warmest first (for
+## the back the most slots), things alike once, dyed ones apart; a bag lying in the slots of the one on the back is not
+## offered, as it cannot be put on from there.
+func _test_wear_choices() -> void:
+	var inv := Inventory.new()
+	var of := func(k: String) -> Array: return WearList.choices(inv, k).map(func(s: Array) -> String: return s[0])
+	_check(WearList.choices(inv, "body") == [], "nothing worn and nothing to wear, nothing offered")
+	inv.put_on(Inventory.stack("tools:linen_shirt", 1))
+	inv.slots[0] = Inventory.stack("tools:linen_shirt", 1)
+	inv.slots[1] = Inventory.stack("tools:fur_coat", 1)
+	inv.slots[2] = Inventory.stack("animals:wool_sweater", 1)
+	inv.slots[3] = Inventory.stack("animals:wool_sweater", 1)
+	inv.slots[4] = Inventory.stack("tools:leather_hat", 1)
+	inv.slots[5] = Inventory.stack("tools:iron_axe", 1)
+	_check(of.call("body") == ["tools:fur_coat", "animals:wool_sweater", "tools:linen_shirt"],
+		"the coat, the sweater once, the shirt worn; no hat and no axe: %s" % [of.call("body")])
+	_check(of.call("head") == ["tools:leather_hat"] and of.call("feet") == [], "the hat for the head, nothing for the feet")
+	inv.slots[6] = Inventory.stack("animals:wool_sweater", 1, 0, null, Inventory.NORMAL, "plants:dye_teal")
+	_check(of.call("body").count("animals:wool_sweater") == 2, "a dyed one is a row of its own: %s" % [of.call("body")])
+	inv.slots[7] = Inventory.stack("tools:wicker_bag", 1)
+	inv.slots[8] = Inventory.stack("tools:canvas_backpack", 1)
+	_check(of.call("back") == ["tools:canvas_backpack", "tools:wicker_bag"], "the bag with the most slots first: %s" % [of.call("back")])
+	inv.put_on(Inventory.stack("tools:leather_bag", 1))
+	inv.slots[7] = null
+	inv.slots[inv.base + 1] = Inventory.stack("tools:wicker_bag", 1)
+	_check(of.call("back") == ["tools:canvas_backpack", "tools:leather_bag"],
+		"the one worn among them, the one lying in it not: %s" % [of.call("back")])
 
 
 ## The list a held button opens (HoldList): rows of one height, the row under the finger lit

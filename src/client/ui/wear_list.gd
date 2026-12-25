@@ -48,7 +48,7 @@ static func choices(inv, k: String) -> Array:
 	if worn != null:
 		out.append(worn)
 	for i in inv.slots.size():
-		if _goes(inv, i, k) and not out.any(_alike.bind(inv.slots[i])):
+		if goes(inv, i, k) and not out.any(_alike.bind(inv.slots[i])):
 			out.append(inv.slots[i])
 	out.sort_custom(func(a: Array, b: Array) -> bool:
 		var by := _worth(a, k) - _worth(b, k)
@@ -61,7 +61,7 @@ static func choices(inv, k: String) -> Array:
 
 
 ## Whether what slot `i` of bag `inv` holds can be put on slot `k` of the body from there.
-static func _goes(inv, i: int, k: String) -> bool:
+static func goes(inv, i: int, k: String) -> bool:
 	var s = inv.slots[i]
 	return s != null and Items.wear_on(s[0]) == k and not (k == "back" and i >= inv.base)
 
@@ -94,6 +94,6 @@ func take(value: Variant, k: Variant) -> void:
 		game.net.request(Protocol.TAKE_OFF, [k])
 	elif worn == null or not _alike(value, worn):
 		for i in inv.slots.size():
-			if _goes(inv, i, k) and _alike(value, inv.slots[i]):
+			if goes(inv, i, k) and _alike(value, inv.slots[i]):
 				game.net.request(Protocol.WEAR, [i])
 				break

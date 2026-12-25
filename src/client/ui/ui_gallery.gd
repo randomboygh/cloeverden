@@ -596,17 +596,26 @@ func _lists_page() -> void:
 			fading.drop(shown.pop_front())
 		say("[add_a_line]")))
 	_list.add_child(area)
-	# The list a held button opens (HoldList): the hand's tools, the food and the drinks.
+	# The list a held button opens (HoldList): the hand's tools and weapons, two sections, what a bow and a sling
+	# shoot at their rows' ends.
 	_caption("[a_list_a_hold_opens]")
 	var held := HoldList.new()
 	held.z_index = 0
 	held.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	held.add_section("hammer", "[tools]")
 	for id: String in ["tools:iron_axe", "tools:copper_pickaxe", "tools:torch", ""]:
 		held.add_row(ItemIcons.of_item(id) if id != "" else ItemIcons.picture("hand"),
 			Lang.t(Items.title(id) if id != "" else "[hands]"), id, id == "tools:copper_pickaxe")
+	held.add_section("duel", "[weapons]")
+	held.add_row(ItemIcons.of_item("tools:iron_sword"), Lang.t(Items.title("tools:iron_sword")), "tools:iron_sword")
+	held.add_row(ItemIcons.of_item("tools:wooden_bow"), Lang.t(Items.title("tools:wooden_bow")), "tools:wooden_bow", false,
+		[[ItemIcons.of_item("tools:arrow"), "24", false]])
+	held.add_row(ItemIcons.of_item("tools:leather_sling"), Lang.t(Items.title("tools:leather_sling")), "tools:leather_sling", false,
+		[[ItemIcons.of_item("tools:sling_stone"), "[no_n2]", true]], true)
 	held.light_row(0)
 	held.picked.connect(_held_picked)
 	_list.add_child(held)
+	held.fit_in(Kit.ROW)
 	# A button that does its thing by a tap and lists its other ways by a hold (HoldButton), and those of several
 	# states (StateButton): lit but for the first state, or never lit.
 	_caption("[buttons_of_several_states]")

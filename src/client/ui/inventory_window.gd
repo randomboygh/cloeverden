@@ -778,9 +778,7 @@ static func _next_wear(inv, k: String, from := -1) -> int:
 static func _to_wear(inv, k: String) -> int:
 	var best := -1
 	for i in inv.slots.size():
-		var s = inv.slots[i]
-		if s != null and Items.wear_on(s[0]) == k and not (k == "back" and i >= inv.base) \
-				and (best < 0 or Items.bag_slots(s[0]) > Items.bag_slots(inv.slots[best][0])):
+		if WearList.goes(inv, i, k) and (best < 0 or Items.bag_slots(inv.slots[i][0]) > Items.bag_slots(inv.slots[best][0])):
 			best = i
 	return best
 
@@ -804,6 +802,8 @@ func show_tab(tab: String) -> void:
 		tab = "bag"
 	if tab != "bag":
 		switches.left()
+	if tab != "person":
+		_left_person()
 	_tab = tab
 	_bag_page.visible = tab == "bag"
 	_person_scroll.visible = tab == "person"
@@ -825,6 +825,13 @@ func show_tab(tab: String) -> void:
 	refresh_team()
 	refresh()
 	craft.refresh_now()
+
+
+## The tab «Персонаж» is left (another one shown, the window closed): its slots, lit while their lists are new
+## (PersonPanel.refresh), were seen.
+func _left_person() -> void:
+	if visible and _tab == "person":
+		NewsMarks.see("figure/slots")
 
 
 ## The tab «Команда» shown, or the asks of other players changed (Hud.asks): it lists them anew, and carries a
@@ -879,6 +886,7 @@ func open() -> void:
 
 func close() -> void:
 	switches.left()
+	_left_person()
 	visible = false
 	_glide_chest = {}
 	let_go()
@@ -1656,6 +1664,7 @@ func _refresh_now() -> void:
 	refresh_state()
 	Kit.dot(_craft_tab, craft.any_new())
 	NewsMarks.paint(_bag_tab, "bag", "dot")
+	NewsMarks.paint(_person_tab, "figure", "dot")
 	# Another's land shows nothing of what is new about one's own.
 	NewsMarks.paint(_land_tab, "land" if game.land.own(game.land.here()) else "nothing", "dot")
 	# The craft tab refreshes itself (see CraftPanel.refresh).
