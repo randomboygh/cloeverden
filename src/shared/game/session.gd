@@ -204,9 +204,10 @@ var _ways := {}
 const WAY_FROM := 4.0
 const WAY_TURN := 0.94
 ## Chunks a client in this process waits for to draw its screen, the most wanted first
-## (ChunkStreamer.wanted): made before the rings round the zones. With `wanted_only` (the
-## client's screen has a hole: the player outran the building) only they are made, so
-## the frame's time goes to the screen, not to the sides of the zone behind it.
+## (ChunkStreamer.wanted): made before the rings round the zones. With `wanted_only` only they are
+## made: while the client's screen has a hole (the player outran the building), so the frame's time
+## goes to the screen, not to the sides of the zone behind it, and in a browser, whose one thread
+## makes the world and draws it too, while any of them is left (Main._budget_server).
 var wanted: Array[Vector2i] = []
 var wanted_only := false
 ## Chunks beyond DROP of every zone, listed when the zones move (see forget_far).
