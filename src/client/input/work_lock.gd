@@ -127,7 +127,7 @@ func let_go() -> void:
 func marks() -> Array:
 	var button = game.hud.action_button
 	var digs: bool = kind == QUARRY if on else _offer.get("kind", "") == QUARRY and button.pull > 0.0
-	return rim if digs else []
+	return rim if digs or rim_held else []
 
 
 ## The work the button is at, {"kind", "cell"}: what the thing in the hand worked at a moment ago, a tree, ore or a bush

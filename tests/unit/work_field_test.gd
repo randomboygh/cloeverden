@@ -314,6 +314,10 @@ func _test_marks() -> void:
 	lock.open()
 	lock.let_go()
 	_check(lock.marks().is_empty(), "the lock opened, no more")
+	lock.hold_rim(true)
+	_check(lock.marks().size() == 4 * side and not lock.site.has_area(), "held for the benchmark, it shows with no quarry dug")
+	lock.hold_rim(false)
+	_check(lock.marks().is_empty(), "and goes")
 	g.player.free()
 
 

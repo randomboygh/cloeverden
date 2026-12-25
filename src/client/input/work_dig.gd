@@ -33,8 +33,9 @@ var _looked := false
 ## the lowest level dug now, whether it goes in under what stands over it, the class of the tool it was begun with, and the
 ## side of it its steps go along (a unit across the ground).
 var site := Rect2i()
-## Its edge as the cursor marks it (Cursor.show_site).
+## Its edge as the cursor marks it (Cursor.show_site), and whether one shows whatever the lock does (hold_rim).
 var rim: Array = []
+var rim_held := false
 var _floor := 0
 var _high := 0
 var _low := 0
@@ -156,6 +157,19 @@ func _trace_rim() -> void:
 				y -= 1
 				m = game.world.get_cell(x, y, z)
 			rim.append([Vector3i(x, y, z), s, i == 0 or i == 2 * HALF])
+
+
+## Marks the edge a quarry dug where the body stands would have, though none is (the benchmark, Hud.hold_lock).
+func hold_rim(held: bool) -> void:
+	rim_held = held
+	if not held or on:
+		return
+	var foot := _foothold()
+	site = Rect2i(foot.x - HALF, foot.z - HALF, 2 * HALF + 1, 2 * HALF + 1)
+	_floor = foot.y
+	_hall = false
+	_trace_rim()
+	site = Rect2i()
 
 
 ## The next cell of the quarry; between two layers what lies about is picked up (but for what lies on one the body cannot

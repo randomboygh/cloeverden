@@ -128,6 +128,7 @@ func run() -> void:
 	_test_bag_switches_kept()
 	_test_dropped_setting()
 	_test_simple_mode()
+	_test_simple_mode_before_works()
 	_test_floating_stick()
 	_test_hud_fade()
 	_test_menu_sparrow()
@@ -2531,6 +2532,36 @@ func _test_simple_mode() -> void:
 	s.set_works(false)
 	_check(Settings.WORKS.all(func(k: String) -> bool: return s.values[k] == false) and Settings.WORKS.all(
 		func(k: String) -> bool: return Settings.AUTOMATIONS.has(k)), "off: every one off; the simple mode is over them too")
+
+
+## The simple mode turned on in a build before «Автоматическая работа» had its switches stays on in this one, with them; any
+## automation off there, and they come as the game does.
+func _test_simple_mode_before_works() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_simple_mode_before.cfg"
+	for all_on: bool in [true, false]:
+		var before := ConfigFile.new()
+		for k: String in Settings.AUTOMATIONS:
+			if k == "work_lock" or not k in Settings.WORKS:
+				before.set_value("game", k, true)
+		before.set_value("game", "resow", all_on)
+		before.set_value("game", "pickup", Settings.SIMPLE_PICKUP_ON)
+		before.save(Settings.path)
+		var s := Settings.new(null)
+		s.load()
+		_check((s.simple_mode() == 1) == all_on and s.values.auto_torch == all_on and s.values.work_quarry == true,
+			"the simple mode %s in the build before: %d, a light by itself %s" % ["on" if all_on else "not whole", s.simple_mode(), s.values.auto_torch])
+		# Turned off since, it stays so.
+		s.values.auto_torch = false
+		s.save()
+		s = Settings.new(null)
+		s.load()
+		_check(s.values.auto_torch == false, "a switch turned off since stays off")
+	for file: String in [Settings.path, Settings.path + ".bak"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	Settings.path = was
+
 
 ## «Сохранить» of «Тестирование» keeps the playtest switches for the next start, in their own
 ## section of the settings' file; a value the page does not offer is not taken back.

@@ -37,8 +37,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   after a tap on ground is followed (`Controls.follow`, `_follow`): every `FOLLOW_EVERY` the column under it is the
   goal anew (`start(..., quiet)`: no «[cant_get_there]»); let go, the walk ends where it was going; a second finger,
   the stick, a jump or a mode ends the following. Test: `save_test.gd` (`_tap_walk`, `_tap_walk_follow`); shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
-- `src/client/input/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd, the
-  instance `Controls.tap_walk`): «Идти сюда» in the map's window of a marker, a place, a sign or a spot just tapped
+- `src/client/input/marker_walk.gd` — walking to a marker far off (backlog 2к item 8; `extends` tap_walk.gd; the
+  instance `Controls.tap_walk` is its heir, `follow_walk.gd`): «Идти сюда» in the map's window of a marker, a place, a sign or a spot just tapped
   (`MapView._walk_there`) calls `go_to(cell, name, pin)`. The body walks a leg at a time: TapWalk's way to the point
   `LEG` (32) cells on along the straight line, looked for in a wider box (`LEG_ROOM`), standing still while it is
   looked for (`frame_goal` false: no cursor, no walking straight); where none reaches the point, to the column found
@@ -52,30 +52,9 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `src/client/ui/walk_panel.gd` (under the state) shows where to and the distance left in km (`km`), its cross stops the walk, and
   sets `Minimap.walk_goal` (a dotted line on the minimap and the map, `draw_walk`). Not saved. Test: `save_test.gd`
   (`_marker_walk`); shots `walk-popup`, `walk-going`.
-- `src/client/input/work_lock.gd` (`WorkLock`, a chain: `work_base.gd` ← `work_haul.gd` ← `work_lock.gd`) — the lock on
-  the action button (the user's ask of 2026-12-23, picks of 2026-12-25; setting «Продолжать действие», `work_lock`, on by
-  default): the button held and pulled down (`TouchButton.pulled`; a PC's key L) goes on with the work it is at by
-  itself. `at_work` tells which: what the thing in the hand struck last (`Controls.last_works`), else the nearest it is
-  for within `BESIDE` cells, else whatever of `HOLDS` is before the body, which then goes on where the body stands, as
-  under a finger held down. The client's own: each blow is asked of the server as a tap's is (`Controls.dig_at`,
-  `_gather`), the body walks as `TapWalk` walks it, and nothing is new in the protocol.
-  - What is next (`work_search.gd`, `WorkSearch`): the nearest tree the axe fells, the nearest bush with ripe berries, ore
-    of the vein level by level, all that shows first, then what that laid bare, and then the next vein. Only ore a
-    player could see counts (`seen`): the client's copy of the world holds what is under the ground too. Left alone: what
-    is over `ROUND` (60) cells from where the lock was shut, in any claim but the one it was shut in (one's own garden
-    too), young trees, trunks with a cup on them, what was not reached or not done in `VAIN` blows.
-  - Between two works the body walks along what fell (`_fallen`: what the pickup takes, after its settings). A pit is
-    always left with steps out of it (`_leaves_a_way`, `WorkSearch.climbs_to`): ore whose digging would shut the body in
-    stays; the walk about it is careful (`TapWalk` `careful`: no drop it could not climb back).
-  - A bag that takes no more (`work_haul.gd`) is carried to the nearest chest of one's own within `CHEST_FAR` cells with
-    room for it: what the work brought goes into the chests there, each thing to its like (`Protocol.BAG_SPREAD`), what the
-    bag held before and the favourites its lock keeps stay in it. The way is looked for farther round (`wide`), and gone
-    back by, and to the chest again, as it is known (`trod`, `along`). With no such chest the lock opens.
-  - It stands and rests when tired out, waits while the stick or the keys push the body, and opens by itself with a word
-    why: nothing left, no tool for it, no room for what it brings, a wound, a beast near, nightfall (`MarkerWalk`'s own). A
-    press of the button opens it, and does nothing else.
-  - On the button: [hud.md](../ui/hud.md) «The lock on the action button». Tests: `work_lock_test.gd`, `save_test.gd`
-    (`_work_lock`).
+- `src/client/input/work_lock.gd` (`WorkLock`) — the lock on the action button: the work it is at goes on by itself; with it
+  `self_care.gd` (`SelfCare`: a tool sharpened, a light taken in the dark, a wound bound up by itself) and `follow_walk.gd`
+  (`FollowWalk`: after another player; the instance `Controls.tap_walk`): [work-lock.md](work-lock.md).
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.
