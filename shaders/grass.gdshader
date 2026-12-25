@@ -158,7 +158,7 @@ float wind_wave(vec2 p, float time) {
 #include "res://shaders/trample.gdshaderinc"
 
 // How much darker the grass of a trail's lane is where it lies lowest (trodden).
-const float LANE_SHADE = 0.28;
+const float LANE_SHADE = 0.2;
 
 int kind_of(int plant) {
 	if (plant >= 34) {
@@ -461,8 +461,8 @@ void fragment() {
 			col *= mix(vec3(0.84, 0.88, 0.92), vec3(1.12, 1.1, 0.9), m.g);
 		} else {
 			// A tuft trodden down where a print lies under it (tracks.gd) is darkened like the ground before the fog
-			// falls on it.
-			col *= footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z));
+			// falls on it; the lit lip of a print is the ground's alone.
+			col *= min(footprint(vec3(root.x + (UV.x - 0.5) * WIDTH * (mirrored(root) ? -1.0 : 1.0), root.y, root.z)), vec3(1.0));
 		}
 	} else if (kind == FLOWER) {
 		// Flowers bloom on the lush patches and are gone under the first snow, and

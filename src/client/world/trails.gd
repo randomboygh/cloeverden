@@ -2,8 +2,9 @@ extends Node
 ## The trails a hunter reads (SkillSet.trail_reach): the ways the wild beasts near came by, as the server tells them
 ## (RemoteWildlife, Protocol.TRAIL), laid into the map of the footprints (Tracks) as prints that keep no clock and into
 ## the map of the trodden grass (Trample.lay) as a lane the grass lies over in. A print has the shape of the one who left
-## it (its species' `track`); by the beast it is darkest, the farther back the paler, so it tells which way to go, and
-## where what the skill shows ends it is gone. A trail told for the first time comes up over RISE seconds.
+## it (its species' `track`) and is a shallow hollow (FLOOR…); by the beast it is plainest, the farther back the paler, so
+## it tells which way to go, and where what the skill shows ends it is gone. A trail told for the first time comes up over
+## RISE seconds.
 ## What is no part of a trail any more (a loop of its way cut out, a beast killed, tamed or gone far off) is an ordinary
 ## print from then on and fades as one, and the grass there stands up (Tracks.let_go, Trample.lift).
 ## The maps hold the ground near the player: prints are laid as it comes near (_near) and forgotten behind. A trail is
@@ -28,10 +29,13 @@ const SHAPES := {
 		"apart": 0.0, "lane": 0.45},
 	"bird": {"up": ["X.X.X", ".XXX.", "..X..", "..X.."], "aside": ["XXX..", "..XX.", "..XX.", ".X..X"], "apart": 1.5, "lane": 0.35},
 }
-## In how many steps a trail pales (each print is shaded anew at every one of them as the beast walks on), how dark
+## What a texel of a print is: the floor of the hollow, its far wall, in shade as the sun goes by the south, the lit lip
+## on its near side, and in snow the soft line round the rest of it.
+enum {FLOOR, WALL, LIP, LINE}
+## In how many steps a trail pales (each print is shaded anew at every one of them as the beast walks on), how plain
 ## (0..1) it is just before its end, and over which share of it the end fades out.
 const SHADES := 6
-const PALE := 0.45
+const PALE := 0.5
 const ENDS := 0.12
 ## In how many steps the grass along it lies less and less low.
 const LANES := 3
@@ -62,7 +66,7 @@ var _trails := {}
 ## The trails something changed for, by their beasts, and the prints that are no part of one any more.
 var _due := {}
 var _loose: Array[Print] = []
-## How dark the print so many points back from the beast is, of SHADES.
+## How plain the print so many points back from the beast is, of SHADES.
 var _shades := PackedByteArray()
 ## How far from the player prints are laid, where the player was when all trails were looked over last, whether snow lay then.
 var _near := 0.0
@@ -88,10 +92,12 @@ class Print:
 	var at: Vector3
 	var way: Vector2
 	var lane: float
-	## Its kind and level (r of the map; 0: the ground takes none), and its map texels, packed.
+	## Its kind and level (r of the map; 0: the ground takes none), and its map texels, packed, with what each is
+	## (FLOOR, WALL, LIP or LINE; b of the map is Tracks.KEPT and that).
 	var mark := 0
 	var texels := PackedInt32Array()
-	## How dark it is in the map, of SHADES, and how low the grass lies, of LANES; -1 to be laid anew.
+	var parts := PackedByteArray()
+	## How plain it is in the map, of SHADES, and how low the grass lies, of LANES; -1 to be laid anew.
 	var shade := 0
 	var low := 0
 
@@ -159,7 +165,7 @@ func _look() -> void:
 	_snowy = snowy
 
 
-## How dark (0..SHADES) the prints of a trail `most` points long are, from the beast back.
+## How plain (0..SHADES) the prints of a trail `most` points long are, from the beast back.
 static func shades(most: int) -> PackedByteArray:
 	var out := PackedByteArray()
 	for back in most:
@@ -211,7 +217,7 @@ func _loosen(t: Trail, n: int) -> void:
 
 func _let_go(p: Print) -> void:
 	if p.mark != 0:
-		tracks.let_go(p.mark, p.texels)
+		tracks.let_go(p.mark, p.texels, p.parts)
 		tracks.trample.lift(p.at, p.lane, false)
 
 
@@ -279,23 +285,35 @@ func _print(t: Trail, n: int) -> Print:
 	var foot: Vector2 = Vector2(-ahead.y, ahead.x) * t.shape.apart * (-1.0 if n % 2 == 0 else 1.0)
 	var middle: Vector2 = Vector2(p.at.x, p.at.z) * tracks.TEXELS + foot
 	for o in _glyph(t.shape, turn):
+		# On ice it is a flat scuff, and only snow is soft enough for a line round it.
+		if o.z >= LIP and kind == tracks.ICE or o.z == LINE and kind != tracks.SNOW:
+			break
 		p.texels.append(posmod(floori(middle.y + o.y + 0.5), tracks.MAP) * tracks.MAP + posmod(floori(middle.x + o.x + 0.5), tracks.MAP))
+		p.parts.append(FLOOR if kind == tracks.ICE else int(o.z))
 	return p
 
 
-## Puts print `p` into the maps `shade` dark (of SHADES), the grass round it as low as that.
+## Puts print `p` into the maps `shade` plain (of SHADES), the grass round it as low as that.
 func _ink(p: Print, shade: int) -> void:
 	p.shade = shade
 	if p.mark == 0:
 		return
-	var mark := Color8(p.mark, roundi(255.0 * shade / SHADES), tracks.KEPT)
 	var image: Image = tracks.image
 	var side: int = tracks.MAP
 	var chips: bool = not tracks._chips.is_empty()
-	for packed: int in p.texels:
-		# The chips of a tree felled lie over it.
-		if not chips or not tracks._is_chip(image.get_pixel(packed % side, packed / side)):
-			image.set_pixel(packed % side, packed / side, mark)
+	var marks: Array[Color] = []
+	for part: int in tracks.KEPT_PARTS:
+		marks.append(Color8(p.mark, roundi(255.0 * shade / SHADES), tracks.KEPT + part))
+	for i in p.texels.size():
+		var x := p.texels[i] % side
+		var z := p.texels[i] / side
+		var part := p.parts[i]
+		if part >= LIP or chips:
+			# The chips of a tree felled lie over it, and its rim gives way to another print.
+			var was := roundi(image.get_pixel(x, z).b * 255.0)
+			if was > 0 and was < tracks.KEPT or part >= LIP and was >= tracks.KEPT and was < tracks.KEPT + LIP:
+				continue
+		image.set_pixel(x, z, marks[part])
 	tracks._dirty = true
 	var low := ceili(float(shade * LANES) / SHADES)
 	if low != p.low:
@@ -304,30 +322,47 @@ func _ink(p: Print, shade: int) -> void:
 
 
 func _rub_out(p: Print) -> void:
-	for packed: int in p.texels:
-		var at := Vector2i(packed % tracks.MAP, packed / tracks.MAP)
-		if roundi(tracks.image.get_pixelv(at).b * 255.0) == tracks.KEPT:
+	for i in p.texels.size():
+		var at := Vector2i(p.texels[i] % tracks.MAP, p.texels[i] / tracks.MAP)
+		if roundi(tracks.image.get_pixelv(at).b * 255.0) == tracks.KEPT + p.parts[i]:
 			tracks.image.set_pixelv(at, Color(0, 0, 0))
 	tracks._dirty = true
 	if p.mark != 0:
 		tracks.trample.lift(p.at, p.lane, true)
 
 
-## The texels of a print of `shape`, off its middle, of a beast going `turn` eighths of a turn from up the picture; kept.
-func _glyph(shape: Dictionary, turn: int) -> PackedVector2Array:
+## The texels of a print of `shape`, off its middle, of a beast going `turn` eighths of a turn from up the picture (x, y),
+## and what each is (z: FLOOR, WALL, LIP or LINE, in this order): the lip lies south of the whole of it, not between its
+## toes; kept.
+func _glyph(shape: Dictionary, turn: int) -> PackedVector3Array:
 	var rows: Array = shape.aside if turn % 2 == 1 else shape.up
 	var kept: Array = _glyphs.get_or_add(rows, [])
 	if kept.is_empty():
 		kept.resize(4)
 	var quarter := turn / 2
 	if kept[quarter] == null:
-		var out := PackedVector2Array()
+		var part := {}
 		for y in rows.size():
 			for x in rows[y].length():
 				if rows[y][x] == "X":
 					var o := Vector2(x - (rows[y].length() - 1) / 2.0, y - (rows.size() - 1) / 2.0)
 					for i in quarter:
 						o = Vector2(-o.y, o.x)
-					out.append(o)
+					part[o] = FLOOR
+		var foot := part.keys()
+		for o: Vector2 in foot:
+			if not o + Vector2.UP in foot:
+				part[o] = WALL
+			if not (range(1, 4).any(func(down: int) -> bool: return o + Vector2.DOWN * down in foot)):
+				part[o + Vector2.DOWN] = LIP
+		for o: Vector2 in foot:
+			for d: Vector2 in [Vector2.UP, Vector2.LEFT, Vector2.RIGHT]:
+				if not part.has(o + d):
+					part[o + d] = LINE
+		var out := PackedVector3Array()
+		for z in LINE + 1:
+			for o: Vector2 in part:
+				if part[o] == z:
+					out.append(Vector3(o.x, o.y, z))
 		kept[quarter] = out
 	return kept[quarter]

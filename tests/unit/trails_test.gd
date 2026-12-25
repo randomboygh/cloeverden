@@ -22,7 +22,9 @@ func run() -> void:
 	_test_ways()
 	_test_flock()
 	_test_shapes()
+	_test_glyphs()
 	_test_drawn()
+	_test_relief()
 	_test_walks()
 	_test_gone()
 	_test_bench()
@@ -216,6 +218,36 @@ func _test_shapes() -> void:
 		and shades[20] > shades[39], "the farther back the paler: %s" % [shades])
 
 
+## Each print's texels are its floor or its far wall, the wall where nothing of it lies farther north; its lit lip lies south
+## of the whole of it, never between its toes, and the line of the rim beside and north of it alone.
+func _test_glyphs() -> void:
+	var trails := Trails.new()
+	var wrong := []
+	for track: String in Trails.SHAPES:
+		for turn in 8:
+			var at := {}
+			var last := 0
+			for o in trails._glyph(Trails.SHAPES[track], turn):
+				if at.has(Vector2(o.x, o.y)) or int(o.z) < last:
+					wrong.append([track, turn, "twice or out of turn", o])
+				last = int(o.z)
+				at[Vector2(o.x, o.y)] = last
+			var foot := at.keys().filter(func(o: Vector2) -> bool: return at[o] <= Trails.WALL)
+			for o: Vector2 in at:
+				var ok := true
+				match at[o]:
+					Trails.FLOOR: ok = o + Vector2.UP in foot
+					Trails.WALL: ok = not o + Vector2.UP in foot
+					Trails.LIP: ok = o + Vector2.UP in foot and not o + Vector2.DOWN in foot and not o + Vector2.DOWN * 2.0 in foot
+					Trails.LINE: ok = o + Vector2.DOWN in foot or o + Vector2.LEFT in foot or o + Vector2.RIGHT in foot
+				if not ok:
+					wrong.append([track, turn, at[o], o])
+			if not at.values().has(Trails.LIP):
+				wrong.append([track, turn, "no lip"])
+	_check(wrong.is_empty(), "every print has its floor, wall, lip and line in their places: %s" % [wrong.slice(0, 4)])
+	trails.free()
+
+
 ## A trail over grass, a deer's, 30 points straight east to x 20, told to the drawing; the player stands by the deer and
 ## reads 24 of them, 22 are near enough to be laid.
 class Drawn:
@@ -254,19 +286,29 @@ class Drawn:
 			tracks.trample.step(1.0 / 60.0)
 			trails.step(1.0 / 60.0)
 
-	## How many texels of the prints' map are of trails; with `x`, the g of the darkest within 0.4 of it on the trail.
-	func kept(x := INF) -> int:
+	## How many texels of the prints' map are `parts` of trails' prints; with `x`, the g of the plainest within 0.4 of it on
+	## the trail.
+	func kept(x := INF, parts := [Trails.FLOOR, Trails.WALL]) -> int:
 		var n := 0
 		for tz in range(floori(19.0 * 16), floori(21.0 * 16)):
 			for tx in (range(-24 * 16, 24 * 16) if x == INF else range(floori((x - 0.4) * 16), floori((x + 0.4) * 16))):
 				var c: Color = tracks.image.get_pixel(posmod(tx + (floori(tracks.focus.x * 16) if x == INF else 0), Tracks.MAP), posmod(tz, Tracks.MAP))
-				if roundi(c.b * 255.0) == Tracks.KEPT:
+				if roundi(c.b * 255.0) - Tracks.KEPT in parts:
 					n = n + 1 if x == INF else maxi(n, roundi(c.g * 255.0))
 		return n
 
 	func lane(x: float) -> float:
 		var c: Color = tracks.trample.image.get_pixel(posmod(floori(x * Trample.TEXELS), Trample.MAP), posmod(floori(20.0 * Trample.TEXELS), Trample.MAP))
 		return c.r if Trample._in_lane(c) else 0.0
+
+
+	## How many texels of the prints' map have the b of `mark`.
+	func marked(mark: int) -> int:
+		var n := 0
+		for tz in range(floori(19.0 * 16), floori(21.0 * 16)):
+			for tx in range(-24 * 16, 24 * 16):
+				n += int(roundi(tracks.image.get_pixel(posmod(tx + floori(tracks.focus.x * 16), Tracks.MAP), tz % Tracks.MAP).b * 255.0) == mark)
+		return n
 
 
 func _test_drawn() -> void:
@@ -303,6 +345,64 @@ func _test_drawn() -> void:
 	d.tracks.free()
 
 
+## A print is a hollow: a lit lip on any soft ground, a line round it too in snow, a flat scuff on ice. No rim lies over
+## another print; let go, a print keeps its rim in snow alone.
+func _test_relief() -> void:
+	var d := Drawn.new()
+	d.frames(150)
+	var all := d.kept()
+	_check(d.kept(INF, [Trails.WALL]) == all * 2 / 3 and d.kept(INF, [Trails.LIP]) == all / 3 and d.kept(INF, [Trails.LINE]) == 0,
+		"on grass a deer's prints have a far wall and a lit lip: %d and %d of %d, %d of a line" % [d.kept(INF, [Trails.WALL]),
+		d.kept(INF, [Trails.LIP]), all, d.kept(INF, [Trails.LINE])])
+	# Snow falls: the same prints with a line round them.
+	d.tracks.snow = 1.0
+	d.frames(60)
+	_check(d.kept() == all and d.kept(INF, [Trails.LIP]) == all / 3 and d.kept(INF, [Trails.LINE]) > all / 2,
+		"in snow a line round them too: %d of %d" % [d.kept(INF, [Trails.LINE]), d.kept()])
+	# A wolf comes along the same way, a quarter of a stride off.
+	d.wild.take_born([5, "animals:wolf", 0, Vector3(20.2, CELL, 20.0)])
+	var way := PackedVector3Array()
+	for i in 30:
+		way.append(Vector3(20.2 - (29 - i) * BeastWay.STRIDE, CELL, 20.0))
+	d.wild.take_trail([5, 100, way])
+	d.frames(150)
+	var over := 0
+	var met := 0
+	for t in d.trails._trails.values():
+		for p in t.laid.values():
+			for i in p.texels.size():
+				var b := roundi(d.tracks.image.get_pixel(p.texels[i] % Tracks.MAP, p.texels[i] / Tracks.MAP).b * 255.0) - Tracks.KEPT
+				over += int(p.parts[i] <= Trails.WALL and b > Trails.WALL)
+				met += int(p.parts[i] > Trails.WALL and b <= Trails.WALL)
+	_check(over == 0 and met > 0, "a rim gives way to a print, no print to a rim (%d, %d)" % [met, over])
+	d.wild.take_gone([5])
+	d.wild.take_gone([4])
+	d.frames(60)
+	_check(d.kept(INF, range(Tracks.KEPT_PARTS)) == 0 and d.marked(Tracks.RIM_LIT) > 0 and d.marked(Tracks.RIM_SHADE) > d.marked(Tracks.RIM_LIT),
+		"let go in snow they keep the rim: %d lit, %d shaded" % [d.marked(Tracks.RIM_LIT), d.marked(Tracks.RIM_SHADE)])
+	d.tracks.free()
+	d = Drawn.new()
+	d.frames(150)
+	d.wild.take_gone([4])
+	d.frames(60)
+	_check(d.marked(Tracks.RIM_LIT) + d.marked(Tracks.RIM_SHADE) + d.kept(INF, range(Tracks.KEPT_PARTS)) == 0, "on grass none")
+	d.tracks.free()
+	# Over a frozen pond.
+	d = Drawn.new()
+	for z in range(36, 44):
+		for x in range(8, 48):
+			d.world.set_cell(x, 0, z, Mat.WATER)
+	d.world.water_frozen = true
+	d.frames(150)
+	var laid: Dictionary = d.trails._trails[4].laid
+	var scuffs := 0
+	for p in laid.values():
+		if p.mark >> 5 == Tracks.ICE:
+			scuffs += int(p.texels.size() == 12 and Array(p.parts).max() == Trails.FLOOR)
+	_check(scuffs > 10, "on ice they are flat (%d of %d)" % [scuffs, laid.size()])
+	d.tracks.free()
+
+
 ## The beast walks on, cuts a loop; the player walks away and back.
 func _test_walks() -> void:
 	var d := Drawn.new()
@@ -311,11 +411,11 @@ func _test_walks() -> void:
 	var at := Vector3(20.0, CELL, 20.0)
 	d.tracks.leave(at, Vector2(1, 0), true, false, 1.0, d.trails.shows(4))
 	_check(d.tracks._living.is_empty() and not d.tracks.trample._living.is_empty(), "a step of a beast whose trail shows is the trail's, the grass bends")
-	var before := d.kept(9.6)
+	var before := d.kept(8.8)
 	for i in 3:
 		d.wild.take_trail([4, 130 + i, PackedVector3Array([Vector3(20.8 + i * 0.8, CELL, 20.0)])])
 	d.frames(20)
-	_check(d.kept(22.4) == 255 and d.kept(9.6) < before, "its next prints lie by it, darkest, the ones behind go paler")
+	_check(d.kept(22.4) == 255 and d.kept(8.8) < before, "its next prints lie by it, darkest, the ones behind go paler")
 	# A loop: back beside the point numbered 119.
 	d.wild.take_trail([4, 120, PackedVector3Array([Vector3(12.0, CELL, 21.0)])])
 	d.frames(20)

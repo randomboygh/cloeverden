@@ -77,8 +77,10 @@ const CHIP_BARE := 16
 const CHIP_TONES := 4
 const CHIP_STEPS := 96.0
 const CHIP_DAYS := 2.0
-## A trail's print (Trails): b of its texels, over the chips' (PRINT_KEPT in ground.gdshaderinc); their g is how dark it is.
+## A trail's print (Trails): b of its texels, over the chips' (PRINT_KEPT in ground.gdshaderinc), and one more for each
+## of the KEPT_PARTS a texel of it can be (Trails.FLOOR…). Their g is how plain it is.
 const KEPT := 97
+const KEPT_PARTS := 4
 ## How deep the snow lies where prints are left in it, not in the ground under it.
 const SNOWY := 0.6
 ## Cells of the ground the generator left over the head that make a cave's roof
@@ -374,26 +376,30 @@ static func _is_chip(c: Color) -> bool:
 ## Whether a texel of the map is a chip's or a trail's print's: other prints leave it as it is.
 static func _stays(c: Color) -> bool:
 	var b := roundi(c.b * 255.0)
-	return b > 0 and b <= KEPT
+	return b > 0 and b < KEPT + KEPT_PARTS
 
 
-## The print of `texels` (map texels, packed; `mark`: its kind and level, r of the map) is no part of a trail any more
-## (Trails): it is an ordinary one from now on, and fades as those do.
-func let_go(mark: int, texels: PackedInt32Array) -> void:
+## The print of `texels` (map texels, packed; `mark`: its kind and level, r of the map; `parts`: what each is,
+## Trails.Print) is no part of a trail any more: it is an ordinary one from now on, flat but for its rim in snow, and
+## fades as those do.
+func let_go(mark: int, texels: PackedInt32Array, parts: PackedByteArray) -> void:
 	var kind := mark >> 5
 	var snowy := kind == SNOW or kind == ICE
 	var clock := snow_elapsed if snowy else elapsed
 	var stamp := int(fmod(clock, WRAP))
 	var own := PackedInt32Array()
-	for packed: int in texels:
-		var at := Vector2i(packed % MAP, packed / MAP)
-		if roundi(image.get_pixelv(at).b * 255.0) == KEPT:
-			image.set_pixelv(at, Color8(mark, stamp, 0))
-			own.append(packed)
-	if own.is_empty():
-		return
-	(_living_snow if snowy else _living).append([clock + LIFE[kind], stamp, own])
+	for i in texels.size():
+		var at := Vector2i(texels[i] % MAP, texels[i] / MAP)
+		if roundi(image.get_pixelv(at).b * 255.0) != KEPT + parts[i]:
+			continue
+		if parts[i] >= Trails.LIP and kind != SNOW:
+			image.set_pixelv(at, Color(0, 0, 0))
+			continue
+		image.set_pixelv(at, Color8(mark, stamp, [0, 0, RIM_LIT, RIM_SHADE][parts[i]]))
+		own.append(texels[i])
 	_dirty = true
+	if not own.is_empty():
+		(_living_snow if snowy else _living).append([clock + LIFE[kind], stamp, own])
 
 
 ## Strews `count` wood chips over the ground round the world point `at` (on the ground),

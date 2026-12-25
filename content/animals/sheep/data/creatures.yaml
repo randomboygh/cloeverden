@@ -46,6 +46,7 @@
   alarm: sheep
   health: 20
   coat: fur
+  track: hoof
   carcass: carcass
   tame_food: [resources:fiber, plants:grain]
   tame_feeds: 5
@@ -93,6 +94,7 @@
   alarm: sheep
   health: 24
   coat: fur
+  track: hoof
   carcass: carcass
   tame_food: [resources:fiber, plants:grain]
   tame_feeds: 5

@@ -3,7 +3,7 @@
 Part of [Beasts](../wildlife.md). The way a wild beast came by, shown to a hunter the farther back the higher their skill.
 
 **Purpose.** Everybody sees the small prints a beast leaves as it steps, for a minute or so. One with the Hunting skill
-also reads its trail: the prints of its own shape and the grass lying over along the way it came by, darkest by the beast
+also reads its trail: the prints of its own shape and the grass lying over along the way it came by, plainest by the beast
 and paler the farther back, so one who comes upon a trail knows whose it is and which way to follow it. How far back it
 shows grows with the skill: `trail_first` (30) cells at level `trail_from` (1), evenly up to `trail_reach` (150) at the
 last one (`SkillSet.trail_cells`, `core/data/skills.yaml`); the skill's lines and its card tell the length. Only the wild
@@ -39,9 +39,14 @@ is told nothing, so no client can show more than its player's skill does. A leve
 
 `Trails` lays the ways into the two maps that are there already, so a trail costs no draw call and no texture of its own:
 
-- **The prints** go into the footprints' map (`Tracks`, `print_map`) with b `Tracks.KEPT`: such a texel keeps no clock, its
-  g is how dark it is (`print_tint` in `ground.gdshaderinc`). A print has the shape of its `track` (`Trails.SHAPES`, letters
-  a texel, for eight ways: a deer's cloven hoof, a paw, a hare's four feet), left and right of the way in turn.
+- **The prints** go into the footprints' map (`Tracks`, `print_map`) with b `Tracks.KEPT` and up: such a texel keeps no
+  clock, its g is how plain it is (`print_tint` in `ground.gdshaderinc`). A print has the shape of its `track`
+  (`Trails.SHAPES`, letters a texel, for eight ways: a deer's cloven hoof, a paw, a hare's four feet), left and right of the
+  way in turn.
+- **A print is a shallow hollow**, like a person's print in snow but on any ground, and not much darker than the ground:
+  its floor (`FLOOR`), the far wall, darker, as the sun goes by the south (`WALL`), a lit lip south of it (`LIP`) and, in
+  snow alone, the soft line round the rest that a person's print has too (`LINE`); b is `KEPT` and the number of the part.
+  On ice it is a flat scuff. A rim lies over nobody's print; the lip lights the ground alone, never a tuft standing on it.
 - **The grass** lies over along the way in the trodden grass's map (`Trample.lay`, alpha `Trample.LANE`, under a half): bent
   the way the beast went and a little darker (`LANE_BENT` in `trample.gdshaderinc`, `LANE_SHADE` in `grass.gdshader`), as
   long as the trail shows. In tall grass this is what one sees of a trail.
