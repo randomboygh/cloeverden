@@ -9,7 +9,8 @@ const CLIP := {"frames_ms": 0, "settle": true, "hud": false, "xray": false, "sha
 	"warm": true, "ui_size": 4, "settings": {"pixel_scale": 4}}
 
 static var SHOTS := {
-	# A bottle of one's own thrown into the sea (#1586): down a pine beach in the morning, the throw, a wave after it.
+	# A bottle of one's own thrown into the sea (#1586): down a pine beach in the morning, the throw, a wave of the hand
+	# after it as it floats away.
 	"strangers-throw": CLIP.merged({"time": 0.335, "season": 1, "weather": "clear", "at": [1518, -408],
 		"plant": [["plants:pine", -10, 0], ["plants:pine", -4, -6], ["plants:pine", -10, -11], ["plants:pine", 0, -16], ["plants:pine", 6, -21], ["plants:pine", -6, -19]],
 		"lay": [["resources:driftwood", [-4.5, 3.5]], ["materials:seashell", [-1.5, 1.5]], ["materials:seashell", [-5.5, -3]], ["resources:seaweed", [2, -6.5]],
@@ -17,10 +18,10 @@ static var SHOTS := {
 		"looks": {"build": "thin", "figure": "curvy", "skin": 1, "hair": "long", "hair_colour": 6, "eyes": 3, "face": "freckles"},
 		"wear": ["tools:fiber_hat", "tools:linen_shirt", "tools:kilt", "tools:sandals", "tools:shell_beads"],
 		"wear_dyes": {"body": "plants:dye_red", "legs": "plants:dye_blue"},
-		"bag": true, "sea_bottle": "Hello from the far shore!", "sea_cast": true, "cast_frame": 51, "run_up": 75,
-		"walks": [[-72, -28, [-8, -1]], [-12, 48, [0, 0]]],
-		"does": [[-20, "hold", "resources:post_bottle"], [92, "gesture", "wave", 48]],
-		"eye": {"at": [-2.5, -1], "walks": [[0, 74, [3.5, -1]]]}, "frames_every": 150}),
+		"bag": true, "sea_bottle": "Hello from the far shore!", "sea_cast": true, "cast_frame": 37, "run_up": 75,
+		"walks": [[-72, -40, [-8, -1]], [-26, 34, [0, 0]]],
+		"does": [[-34, "hold", "resources:post_bottle"], [84, "gesture", "wave", 48]],
+		"eye": {"at": [-2.5, -1], "walks": [[0, 66, [3.5, -1]]]}, "frames_every": 150}),
 	# A bottle the sea brought, a sheet of notes in it (#1524): its tune heard, then played on a pipe.
 	"strangers-tune": CLIP.merged({"time": 0.36, "season": 1, "weather": "clear", "place": "sea_palms",
 		"looks": {"build": "normal", "skin": 7, "hair": "curls", "hair_colour": 0, "eyes": 1, "on_face": "earrings"},

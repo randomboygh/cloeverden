@@ -3,7 +3,8 @@
 # writes on the sheet of notes found in the second scene (SeaTune number 285303, «The Far Shore»): the same
 # notes, step and band (two pipes, a gusli, a drum) from the moment ▶ is pressed there, at step 32. Bars of
 # 8 steps (2.24 s), D major. A section a scene:
-#  1 a message into the sea: the tune's first notes from far away; a run up as the bottle flies, a bell where it lands
+#  1 a message into the sea: the tune's first notes from far away; a run up as the bottle flies, a bell where it lands,
+#    the kalimba rocking to and fro as it floats off
 #  2 a tune in a bottle: a question, then the sheet is played as the game plays it
 #  3 a note on a tree: the tune goes on, a kalimba reads along
 #  4 the travelers' box: the tune's rise, a little run on the kalimba as each one reaches into it
@@ -55,7 +56,7 @@ tracks:
     bend: 0.333
     loud: 0.6
     notes:
-      - "-:12 0?:8"
+      - "-:10 0?:10"
       - "-:24"
       - "-:4 0:4 0:4 0:4"
       - "0:4 0:4 0:4 0:4 0:4"
@@ -88,7 +89,7 @@ tracks:
   - sound: note_kalimba
     loud: 0.55
     notes:
-      - "-:4 9?:2 8?:2 6:1 8:1 9:1 11:1 -:8"
+      - "-:2 9?:2 8?:2 4:1 7:1 8:1 9:1 -:2 8?:1 6?:1 8?:1 6?:1 9?:1 7?:1 9?:1 7?:1"
       - "-:5 7?:1 9?:1 11?:1 -:1 4?:1 6?:1 8?:1 -:12"
       - "-:7 9?:1 11?:2 9?:2 7?:2 9?:2"
       - "-:2 9?:1 11:1 -:8 9?:1 11?:1 13:1 -:5"
@@ -98,7 +99,7 @@ tracks:
   - sound: note_bell
     loud: 0.35
     notes:
-      - "-:12 11:8"
+      - "-:10 11:10"
       - "-:24"
       - "-:16"
       - "-:20"
