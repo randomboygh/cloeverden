@@ -292,6 +292,7 @@ func run() -> void:
 	_test_torn_ice()
 	_test_hidden()
 	_test_cave_layers()
+	_test_things_shown()
 	_test_other_bundles()
 	_test_light_maps()
 	_test_edge_haze()
@@ -836,6 +837,41 @@ func _test_cave_layers() -> void:
 	PixelView.up = Vector2(-1.0, -1.0).normalized()
 	_check(at.call(1, 0, 0) == 0.5 and at.call(1, 0, 1) == 0.25, "layers: a diagonal view slices diagonally")
 	_test_ceiling_tapped()
+	PixelView.up = up
+
+
+class _LayerSettings:
+	func layer_fade() -> Vector4i:
+		return Vector4i(0, 1, 0, 1)
+
+	func layer_density() -> float:
+		return 0.25
+
+	func layer_line() -> int:
+		return 1
+
+	func layer_back() -> int:
+		return 3
+
+
+## Which of the things set down are drawn (ChunkStreamer.shows_thing, as layer_keeps in layers.gdshaderinc has them): none
+## over the cut; in the view in layers those it leaves alone, and of those it thins out the player's own room behind
+## their slice, no floor between.
+func _test_things_shown() -> void:
+	var up := PixelView.up
+	PixelView.up = Vector2(0.0, -1.0)
+	var s = load("res://src/client/world/chunk_streamer.gd").new({"settings": _LayerSettings.new()})
+	s.world = _flat(24)
+	s.cut_level = 30
+	var shown := func(dx: int, dy: int, dz: int) -> bool: return s.shows_thing(Vector3i(10 + dx, 1 + dy, 10 + dz))
+	_check(shown.call(0, 5, 4) and not shown.call(0, 30, 0), "all is drawn under the cut, nothing over it")
+	s.layers_on = true
+	s.layer_base = Vector3i(10, 1, 10)
+	_check(shown.call(0, 0, 5) and shown.call(0, 6, -4), "layers: what stands at the feet in front and what is far behind are drawn")
+	_check(not shown.call(0, 1, 1) and not shown.call(0, 3, 4), "layers: what is before the player and over their feet is not")
+	_check(shown.call(0, 1, 0) and shown.call(0, 3, -2), "layers: of their own room, behind them, it is")
+	s.world.set_cell(10, 4, 8, Mat.STONE)
+	_check(not shown.call(0, 4, -2) and shown.call(1, 4, -2), "layers: on the storey over that room it is not")
 	PixelView.up = up
 
 
