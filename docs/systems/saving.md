@@ -212,7 +212,7 @@ the median of the columns'), only where the chunks are made and no thing stands;
 change `GOOD` or less ends it, else the best. `apply` takes away the trees on and round the footprint (their trunks,
 the leaves nearer them than any tree kept), writes each profile (built cells as they were, ground only where there is
 none, air where there was air), clears the column over it and fills it under it down to the ground, then sets the
-beds, the sown grass, the things (`Placed.put` with `Placed.more_of` of their records) and the lights.
+beds, the sown grass, the things (`Placed.put` with `Placed.more_of` of their records) and the lights, the hung ones as they hung.
 Test `relocation_test.gd`.
 
 **A world whose bundle is missing is not opened** (audit DATA-3, the owner's pick): its cells, trees and

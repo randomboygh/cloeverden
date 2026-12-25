@@ -1000,38 +1000,39 @@ func _test_shore(w: WorldData) -> void:
 			w.set_cell(x, 3, z, Mat.DIRT)
 			w.set_cell(x, 4, z, Mat.WATER)
 			w.set_cell(x, 5, z, Mat.WATER)
-	var life := Wildlife.new()
-	life.world = w
-	life.clock = Clock.new()
-	life.clock.time_of_day = 0.5
-	life.people = [Who.new()]
-	# Out of its sight, within Wildlife.LEAVE (or it goes away).
-	life.people[0].position = Vector3(100.0, 6.0, 100.0) * WorldData.CELL
-	# The duck's way is one draw of the seeded numbers, which the beasts that come round the
-	# person take too: none of them goes for the person here, so the draw stays the same
-	# (but it changes with the plants they find, so a change of where grass grows may
-	# need another seed: a draw where the duck goes ashore in the time given).
-	life.rules = Rules.new()
-	life.rules.animal_attacks = false
 	var pond := Rect2(px, pz, side, side)
 	var at := Vector3(px + side * 0.5, 0.0, pz + side * 0.5) * WorldData.CELL
-	life.rng.seed = 4
-	var duck := _animal(life, "animals:duck", at)
-	duck.pos.y = life.water_top(at.x, at.z) - Wildlife.DIP * WorldData.CELL
-	duck.home = duck.pos
-	duck.floor_wet = true
+	var life: Wildlife
 	var aloft := 0
 	var ashore := 0
 	var far := 0.0
-	var steps := 2400
-	for i in steps:
-		life.update(0.05)
-		if duck.flying:
-			aloft += 1
-		var cell := Vector2(duck.pos.x, duck.pos.z) / WorldData.CELL
-		if not pond.has_point(cell):
-			ashore += 1
-			far = maxf(far, maxf(maxf(pond.position.x - cell.x, cell.x - pond.end.x), maxf(pond.position.y - cell.y, cell.y - pond.end.y)))
+	var steps := 0
+	# The duck's way is a draw of the seeded numbers, which the beasts that come round the person take too: it changes with
+	# the kinds there are and the plants they find, and in one of them alone it may not happen to go ashore.
+	for draw in 4:
+		life = Wildlife.new()
+		life.world = w
+		life.clock = Clock.new()
+		life.clock.time_of_day = 0.5
+		life.people = [Who.new()]
+		# Out of its sight, within Wildlife.LEAVE (or it goes away).
+		life.people[0].position = Vector3(100.0, 6.0, 100.0) * WorldData.CELL
+		life.rules = Rules.new()
+		life.rules.animal_attacks = false
+		life.rng.seed = 4 + draw
+		var duck := _animal(life, "animals:duck", at)
+		duck.pos.y = life.water_top(at.x, at.z) - Wildlife.DIP * WorldData.CELL
+		duck.home = duck.pos
+		duck.floor_wet = true
+		for i in 2400:
+			life.update(0.05)
+			steps += 1
+			if duck.flying:
+				aloft += 1
+			var cell := Vector2(duck.pos.x, duck.pos.z) / WorldData.CELL
+			if not pond.has_point(cell):
+				ashore += 1
+				far = maxf(far, maxf(maxf(pond.position.x - cell.x, cell.x - pond.end.x), maxf(pond.position.y - cell.y, cell.y - pond.end.y)))
 	_check(aloft < steps / 5 and ashore > 0 and far < Wildlife.SHORE / WorldData.CELL + 1.0,
 		"a duck paddles, walks the bank near its pond and flies seldom (%d of %d aloft, %d ashore, %.1f cells out)" % [aloft, steps, ashore, far])
 	_check(life.wanted("animals:frog") == 0, "no frogs while it is dry")

@@ -59,6 +59,10 @@ const FISH_GAP := Vector2(3.0, 10.0)
 const FISH_JUMP_DEPTH := 0.4
 ## How far from the view's middle (world units) a fish's leap still splashes.
 const SPLASH_REACH := 30.0
+## The feet of a bird no higher than this over the water (its middle, world units) are in it.
+const FEET_LOW := 0.55
+## One touch in so many is heard: a flock running over the water makes dozens.
+const FEET_HEARD := 3
 ## Seconds from the strike of a leister to the fish out of the water.
 const LIFTED := 0.12
 ## World units walked in shallow water from one ring to the next, seconds between two
@@ -202,6 +206,7 @@ func _init(g, effects) -> void:
 func _ready() -> void:
 	if game.creatures != null:
 		game.creatures.splashed.connect(_on_fish)
+		game.creatures.touched.connect(_on_feet)
 	steam = fx._emitter(48, 4.5, Vector2(2.0 * PX, 2.0 * PX), 1.0)
 	fx.remove_child(steam)
 	add_child(steam)
@@ -593,6 +598,19 @@ func _on_fish(at: Vector3, down: bool) -> void:
 	fish_splash(FishSplashes.PLUNGE if down else FishSplashes.LEAP, at)
 	if down and game.sound != null:
 		game.sound.play("splash", at, 0.45, 1.5)
+
+
+## A bird of a flock touches the water at `at` with its feet, or comes down on it with all of itself (`down`,
+## Creatures.touched): drops at each touch, a splash and its sound as it sits down. Nothing over land.
+func _on_feet(at: Vector3, down: bool) -> void:
+	if game.view == null or PixelView.screen_plane(at).distance_to(game.view.cam_target) > SPLASH_REACH:
+		return
+	var top := water_top(floori(at.x / CELL), floori(at.z / CELL), floori(at.y / CELL))
+	if top == -INF or at.y - top > FEET_LOW:
+		return
+	fish_splash(FishSplashes.PLUNGE if down else FishSplashes.LEAP, Vector3(at.x, top, at.z))
+	if game.sound != null and (down or randi() % FEET_HEARD == 0):
+		game.sound.play("splash" if down else "step_water", at, 0.4 if down else 0.3, 1.2)
 
 
 ## Steam rising thinly off the open water near the view on cold mornings and in a frost

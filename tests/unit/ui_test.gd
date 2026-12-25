@@ -2715,8 +2715,31 @@ func _test_map_share() -> void:
 	share.step(117.5)
 	_check(game.net.asked.size() == 4, "a teammate gone and back keeps their map: nothing goes again")
 	_test_map_share_kept(a, share, game)
+	_test_map_share_most(b, into)
 	for o: Object in [a, b, share, into]:
 		o.free()
+
+
+## Another's game sends what it likes: the pieces of a teammate open no new region of a map that holds REGIONS_MOST
+## (the caves' TAKEN_MOST), those of a region it has are still laid. `b`'s map holds region (0, 0).
+func _test_map_share_most(b: Minimap, into: MapShare) -> void:
+	var px: int = Minimap.PIECE_PX
+	var land := Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
+	land.fill(Color.GREEN)
+	var cave := Image.create_empty(CaveMap.PIECE_PX, CaveMap.PIECE_PX, false, Image.FORMAT_RGBA8)
+	cave.fill(Color8(0, 200, 0, CaveMap.code_of(5, false)))
+	var bytes := land.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var cave_bytes := cave.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var far := Vector2i(4000, 0)
+	_check(into.take(1, Vector3i(0, 0, 0), cave_bytes) and into.take(1, far, bytes) and b.regions.size() == 2, "a piece far away opens its region")
+	for i in MapShare.REGIONS_MOST:
+		b.regions[Vector2i(-1 - i, 9)] = {}
+	for i in CaveMap.TAKEN_MOST:
+		b.caves.regions[Vector3i(-1 - i, 0, 9)] = {}
+	var had := [b.regions.size(), b.caves.regions.size()]
+	_check(not into.take(1, far * 2, bytes) and not into.take(1, Vector3i(4000, 0, 0), cave_bytes)
+		and had == [b.regions.size(), b.caves.regions.size()], "a map that holds the most opens no more of them")
+	_check(into.take(1, far + Vector2i(1, 0), bytes) and into.take(1, Vector3i(1, 0, 0), cave_bytes), "a region it has is still filled")
 
 
 ## What the teammates were passed goes with the player's map from visit to visit (MapShare.to_dict, MapKeeper), so a

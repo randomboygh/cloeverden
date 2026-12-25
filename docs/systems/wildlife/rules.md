@@ -295,6 +295,41 @@ people (`Wildlife.vessels`, the session's `Vessels`), moored or under way: fish,
 - Test `tests/unit/wildlife_hulls_test.gd`: a raft, a boat and a canoe rowed into a shoal, a boat moored across a river and one that
   takes the whole of it, a way that leads past a hull, ducks, frogs and roach on a lake.
 
+## The flight of the flocks
+
+`wildlife_flight.gd` (a part of the chain between the runs and the moving): the birds a rare phenomenon brings overhead ([phenomena.md](../phenomena.md),
+its record's `flocks`, `flies`, `flocks_a_day`, `flock_lands`). A bird of a flock is an ordinary `Animal` with `run` (the phenomenon's id)
+and `flock` (its flock's number in `Wildlife.flocks`); it is beside the numbers by districts, as the fish of a run. In the air its
+`state` says what it does and goes to the clients with its place, nothing new over the net: `wedge`, `glide` (coming down), `brake` (its
+feet out), `patter` (running over the water to rise).
+- **When** (`flights_of`): of the world's seed, the record and the day, none to two a day, each at an hour of its own between
+  `FLOCK_HOURS` (from the dawn to the late evening: the last of them pass by the moon), none before the phenomenon begins and one for
+  certain on that day (or the next, when less than `FLOCK_FIRST` of it is left). The hour come (`_flock_due`, looked at once a
+  `FLOCK_LOOK`), a flock is sent over each player, those within `FLOCK_SHARED` 24 units of one another have one together, those deep
+  under the ground none (`_watchers`); a night slept through brings none.
+- **The wedge** (`Flock`): of the record's kinds one that lives over the player's land (a kind without `biomes` lives over any), as
+  many as its `flock`, `rank` units apart on two arms (`wedge`: no two alike, one arm longer now and then). Its leader starts
+  `FLOCK_FROM` 46 units off, past any screen, passes the player no farther than `FLOCK_ASIDE`, its way north or south give or take `FLOCK_SWAY`,
+  and it is gone past `FLOCK_KEEP` from everyone. It keeps `FLOCK_HIGH` 6 units over the highest ground and crowns ahead. Each bird drifts a
+  little about its place (`_in_rank`).
+- **On whose screen**: what is high is drawn as far up the screen as it is high, so whether a bird in the air is near anyone
+  (`Animal.near`: its place told and stepped every tick) is asked with `FLOCK_SEEN` of its heights to spare (`look_from`); by the ground under
+  it alone it moved in jumps along the lower edge.
+- **Coming down**: `flock_lands` of the flocks, where there is room (`_down_spot`): open water 0.4 units deep or more for a kind
+  that `swims`, else open grass as it grew, no roof, no floor; level, and farther from everyone than a person frightens it from. Over the last
+  `DOWN_LEN` 15 units the wedge breaks, each bird to a place of its own, slower and lower, braking over the last `BRAKE_LEN` (`_glide_down`).
+  Then it is any bird of its species till `FLOCK_REST` is over, by night till the morning, or till one of it takes fright: they rise
+  all together (`_rise_flock`), one after another, and gather into a wedge again.
+- **Down**: each bird that rested `SHED_REST` leaves what its species `sheds` by `SHED_CHANCE` on the nearest dry ground, less often
+  the sooner it was frightened off (`_shed_flock`, the signal `strewn` tells the chunk); it lies as long as nature's things do.
+- **The bird call** (an item with `bird_call`: how many cells off it is heard; `Gestures.BIRD_CALL`, [hands.md](../interaction/hands.md)): `blow_bird_call`
+  asks the nearest flock on its way within that, each flock once: it turns no faster than `CALL_TURN`, comes round when it is too near,
+  and comes down at the nearest fit place of `CALL_TRIES` that lie evenly round who blew (`_call_spot`), one on their screen first
+  (`DOWN_INSIDE`: the client tells its screen 4 units wider than it is). Who blew is told whether it comes, goes on, has nowhere to
+  come down, or that none hears.
+- Held by the playtest page (`Calendar.PINNED`) a flock comes every `FLOCK_PINNED` 20 seconds, and comes down only while none rests.
+- Test `tests/unit/wildlife_flight_test.gd`: a meadow with a lake of its own.
+
 ## A leister
 
 `actions_leister.gd` (a part of the actions between the net's and the pond's), a tool of class `leister` (`content/tools/leister`): the action
