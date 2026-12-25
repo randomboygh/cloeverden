@@ -130,6 +130,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: trails of 12 beasts", {"trails": 12}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
+	# The glow round the storages the search in the bag finds (FoundGlow), with their pins: round every model of voxels here.
+	["novelties, day: storages found glow", {"glow": true}],
 	# The pins telling what the chests hold (ChestMarks): looked for, looked into and drawn, one over each thing here.
 	["novelties, day: pins over the chests", {"pins": true}],
 	# The lock on the action button (LockMark), its lights running round the button, drawn anew every frame.

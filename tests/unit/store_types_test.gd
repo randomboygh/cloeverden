@@ -29,6 +29,7 @@ func run() -> void:
 	_test_parted()
 	_test_ready()
 	_test_heads()
+	_test_heads_found()
 	_test_ready_in()
 	_test_head_strip()
 
@@ -135,6 +136,61 @@ func _test_heads() -> void:
 	heads.heads.make.take.pressed.emit()
 	_check(took == [[kiln]], "its button asks to empty the storages under it")
 	_check(put.call([kiln]) == [0] and list.get_child_count() == 0 and heads.shows(kiln, false), "with one type left the headings go")
+	own.free()
+	list.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.path = was
+
+
+## A search leaves the storages that hold what it looks for (`found`), those of a folded type too. A heading with none of
+## them goes, and the way to it; the number, the pictures and the button of one that stays are of those left. A tap folds
+## them till something else is looked for, and the device hears nothing of it.
+func _test_heads_found() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_store_found.cfg"
+	var game := Game.new()
+	game.settings = Settings.new(null)
+	game.settings.set_folded("keep", true)
+	var own := FoldStrip.new("backpack", "bag")
+	var heads := StoreHeads.new(game, own)
+	heads.may_take = func(_e: Dictionary) -> bool: return true
+	var chest := _store("tools:chest", ["resources:log"])
+	var barrel := _store("tools:barrel")
+	var kiln := _store("tools:kiln", ["resources:brick"])
+	var forge := _store("tools:kiln", ["resources:brick"])
+	forge.cell.x += 1
+	var kept := [chest, forge]
+	heads.found = func(e: Dictionary) -> bool: return kept.any(func(k: Dictionary) -> bool: return is_same(k, e))
+	heads.make([chest, barrel, kiln, forge])
+	var list := VBoxContainer.new()
+	for h: Dictionary in heads.heads.values():
+		list.add_child(h.gap)
+		list.add_child(h.line)
+	var picture := func(e: Dictionary) -> String: return "chest" if e.item == "tools:chest" else "barrel"
+	var seen := func(searching: bool) -> Array: return [chest, barrel, kiln, forge].map(func(e: Dictionary) -> bool: return heads.shows(e, searching))
+	heads.refresh(false, picture, {})
+	_check(seen.call(false) == [false, false, true, true] and heads.heads.make.shown.size() == 2, "with no search all but those folded")
+	heads.refresh(true, picture, {})
+	_check(seen.call(true) == [true, false, false, true], "a search leaves what holds it, folded or not: %s" % [seen.call(true)])
+	_check(heads.heads.make.shown == [forge] and heads.heads.make.line.visible and heads.heads.keep.line.visible, "the headings count those left")
+	var took := []
+	heads.taken.connect(took.append)
+	heads.heads.make.take.pressed.emit()
+	_check(took.size() == 1 and took[0].size() == 1 and is_same(took[0][0], forge), "and the button takes out of them alone")
+	kept.erase(chest)
+	heads.refresh(true, picture, {})
+	_check(not heads.head_shows("keep") and not heads.heads.keep.line.visible and not heads._ways.keep.visible and heads._ways.make.visible,
+		"a type with none of them has no heading and no way to it")
+	heads.heads.make.line.pressed.emit()
+	_check(seen.call(true) == [false, false, false, false] and seen.call(false) == [false, false, true, true], "a tap folds what is found")
+	var next := Settings.new(null)
+	next.load()
+	_check(not next.folds("make") and not game.settings.folds("make"), "for the search alone")
+	heads._ways.make.pressed.emit()
+	_check(heads.shows(forge, true), "the way to them opens them again")
+	heads.heads.make.line.pressed.emit()
+	heads.search_anew()
+	_check(heads.shows(forge, true), "as another search does")
 	own.free()
 	list.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))

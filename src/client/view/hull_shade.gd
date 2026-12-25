@@ -24,6 +24,9 @@ const FAR := 1 << 20
 ## The ways worked out at once, at most (others started are dropped).
 const JOBS := 4
 
+## The model (a VoxelModel) and how many of its lowest rows stand in the water.
+var model
+var sunk := 0
 ## The model's mesh with no face shaded.
 var mesh: ArrayMesh
 ## Its arrays (Mesh.ARRAY_*), the faces' UV2 as built (no face shaded).
@@ -48,11 +51,13 @@ var low := INF
 var top := 0.0
 
 
-## `model` a VoxelModel; `waterline` how high the water stands on it (voxels from its lowest): the faces under it
+## `of` a VoxelModel; `waterline` how high the water stands on it (voxels from its lowest): the faces under it
 ## do not count for `low`.
-func _init(model, waterline := 0.0) -> void:
+func _init(of, waterline := 0.0) -> void:
+	model = of
+	sunk = roundi(waterline)
 	var faces := []
-	mesh = model.build_mesh(faces, VoxelContour.LONG, roundi(waterline))
+	mesh = model.build_mesh(faces, VoxelContour.LONG, sunk)
 	arrays = mesh.surface_get_arrays(0)
 	_uv2 = arrays[Mesh.ARRAY_TEX_UV2]
 	for f: Vector4i in faces:

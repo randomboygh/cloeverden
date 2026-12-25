@@ -154,13 +154,19 @@ static func _steps(strides: Vector3i) -> Array:
 	return found
 
 
-## Adds the contour of `model` (VoxelModel) to `buf` in strips as `how` says (LONG, EACH); returns how many it took. It
+## Adds the contour of `model` to `buf` while there is one (`on`), as `lay` does; returns how many strips it took.
+static func add(model, buf: MeshBuffers, how := LONG, sunk := 0) -> int:
+	return lay(model, buf, how, sunk) if on and how != NONE else 0
+
+
+## Lays the contour of `model` (VoxelModel) into `buf` in strips as `how` says (LONG, EACH), switched on or not (the glow
+## round a storage found is of them too, FoundGlow); returns how many it took. It
 ## has none where the thing goes on past its cells (VoxelModel.goes_on), and its strips carry the thing's own flags
 ## (VoxelModel.marks). `sunk`: how many of its lowest rows stand in the water (a boat's): on the picture it ends at the
 ## water. It writes nothing of its own but the table kept by _steps, so a worker thread may do it.
-static func add(model, buf: MeshBuffers, how := LONG, sunk := 0) -> int:
+static func lay(model, buf: MeshBuffers, how := LONG, sunk := 0) -> int:
 	var voxels: Dictionary = model.voxels
-	if not on or how == NONE or voxels.is_empty():
+	if voxels.is_empty():
 		return 0
 	var goes_on: int = model.goes_on
 	var lo := Vector3i(1 << 20, 1 << 20, 1 << 20)

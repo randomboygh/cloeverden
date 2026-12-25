@@ -59,6 +59,23 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
     thing sways row by row, its strips are a voxel long (`EACH`).
   - `tests/unit/voxel_contour_test.gd` reads the strips as the shader does and lays them on a picture of the model: the
     line is unbroken in the four straight views and all but unbroken in the four aslant (a pixel or two at a corner).
+- `src/client/view/found_glow.gd` (`shaders/found_glow.gdshader`) — the glow round the storages that hold what the search in
+  the bag looks for (the user's pick, 2026-12-25; which and when: [hud.md](../ui/hud.md)): an amber light `WIDE` 6 pixels
+  of the picture out of the thing, `FALL` of it left a pixel farther, that begins past the contour and leaves it as it is.
+  - Each has a twin with a mesh of its own: the strips of the model's contour (`VoxelContour.lay`, whether outlines are on
+    or not) and at their ends a triangle for each half of a corner. `vertex()` pushes them out as the contour's are, only
+    farther (`shader_pairs_test.gd` holds the copy to `world.gdshader`). A draw call a storage, no pass over the screen and
+    no picture read back, so it is as cheap in the browser; nothing at all with no search.
+  - The mesh is drawn `WIDE` times in one place (`rings_of`, a MultiMesh), a ring each from the thing outwards, and a pixel
+    keeps the first ring that comes to it: the shader marks 8 in the stencil and draws where 8 is not. The strips of a
+    round thing lie over one another at every step of it: added up, they made a kiln and a barrel twice as bright as a
+    chest. The first ring is the contour's: with outlines on it only marks, so the glow lies over none of the thing's lines.
+  - The view is a straight look down on the sheared world: a corner raised by as many pixels as it goes up the picture
+    stays over the wall or the ground behind. A storage hidden from the eye has the same mesh drawn right under the eye
+    (`over_all`), `HIDDEN` as strong.
+  - One mesh a model, made one a frame and kept. A boat's twin follows it.
+  - It is unshaded on `PixelView.LAYER_UNLIT` and casts nothing, so it is one program for all; `ShaderWarmup` draws its
+    copy, a MultiMesh too.
 - `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
   pixel wider, behind it, that follows its mesh, place, frame, depth and water (`follow`); round the one a weapon is aimed
   at (`AimMarks`) and, in blue, round a player nobody may hit (`Others`).

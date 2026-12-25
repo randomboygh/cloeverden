@@ -10,6 +10,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `COMPAT_COLORS` if it sets EMISSION, `COMPAT_MUL` if it is `blend_mul`: Mobile halves what a shader gives, so a
   multiply would darken by half more): on Android the Mobile renderer (Vulkan) draws, which takes colours as linear,
   and these make it see them as Compatibility does ([android.md](../android.md)).
+  A colour the code gives such a uniform is a `Vector3` or a `Vector4`, not a `Color`: Mobile makes a `Color` linear on
+  the way, whatever the hint, and the macro does it once more (the amber glow round the storages came out orange,
+  2026-12-25). Light blended with `blend_premul_alpha` is multiplied by its alpha after the macro.
 - A 3D shader that draws a thing of the world also draws it for the always-on screen: under the global `aod_flat`
   its fragment() ends with `ALBEDO = 0` and `EMISSION = aod_flat_look(id, normal)`, one flat colour per thing, so
   the grade's outlines (`aod_line`) part things and not textures ([../ui/hud.md](../ui/hud.md), «Left alone»).
