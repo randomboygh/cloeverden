@@ -3,7 +3,7 @@ extends "res://tools/shot/shot_yard_clip.gd"
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta]
-##     [--map 512] [name ...]
+##     [--map 512] [--look] [--every 12] [name ...]
 ## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning) and
 ## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
@@ -19,9 +19,18 @@ extends "res://tools/shot/shot_yard_clip.gd"
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
 var _chop_from := Vector2i.ZERO
+## The act "cells": the cell the player's feet were in at its first frame, which of its cells is dug now, and the
+## frames left till the next strike.
+var _cells_from := Vector3i.ZERO
+var _cells_n := 0
+var _cells_rest := 0
+## Where the camera of `cam_soft` follows the player to, in world units; INF before the shot's first frame.
+var _cam_at := Vector3.INF
 var _walk_way := Vector2.RIGHT
 ## The sun as the drawn faces see it (Sky._light_view), held through a `day_lapse`.
 var _lapse_light := Vector3.ZERO
+## Whether the act "spear" has taken its fish.
+var _speared := false
 ## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
 var extra := {}
 ## `--look`: a quick look, nothing drawn till the picture is taken, no wait for the shaders' warm-up.
@@ -37,8 +46,6 @@ var _clock_frame := 0
 var _work_from := Vector3i.ZERO
 ## The act "hold" let its button go as a beast came near (_clip_act).
 var _let_go := false
-## Whether the act "spear" has taken its fish.
-var _speared := false
 ## The hour the act "days" shows, in days of the world by the sun (_pass_days).
 var _hour_shown := 0.0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
@@ -54,6 +61,8 @@ const DAYS_LINGER := 0.15
 const DAYS_NIGHT := 1.5
 const DAYS_NEAR := 0.08
 const DAYS_PARTS := 24
+## The frames a change of the walker's way takes (`walk_plan`).
+const WALK_CHANGE := 8.0
 ## How long a shot waits for the fish of a run (`comes`), in frames, and how near the player they count, in world units.
 const COME_FRAMES := 5400
 const COME_NEAR := 9.0
@@ -322,7 +331,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.view.shake(float(shot.quake), 0.9)
 		Engine.time_scale = 0.25
 	var walker: Walker = null
-	if (shot.has("walk") or shot.has("walks")) and not keys_only:
+	if (shot.has("walk") or shot.has("walks") or shot.has("route")) and not keys_only:
 		# The player walks through the frames (Main takes a bot's way as the body's input):
 		# `walk` of the walking pace (or on the way of `walks`, _company_step).
 		walker = Walker.new(main)
@@ -336,15 +345,37 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.character.inventory.heavy = false
 		main.host.player.inventory.heavy = false
 	var moves := shot.has("pan") or shot.has("track") or shot.has("drift")
-	if (moves or walker != null or company) and shot.has("frames_every") and not keys_only:
+	_cam_at = Vector3.INF
+	# A clip on ways told frame by frame (_film_frame): the player's (`route`), the camera's (`camera`), other players' (`mates`).
+	var film: bool = (shot.has("route") or shot.has("camera") or shot.has("mates")) and not keys_only
+	if (moves or film or walker != null or company) and shot.has("frames_every") and not keys_only:
 		# A run-up before the first frame: the camera already where it starts, the shadows and the land round the
 		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
 		# and the walker in its stride for its last WALK_LEAD frames (a short way: what stands ahead is where it
-		# was put for the first frame).
-		var run_up := int(shot.get("run_up", 45))
+		# was put for the first frame), or for as many as `walk_lead` names (a trail of footprints behind them).
+		if shot.has("ride_from"):
+			# `ride_from` [x, z]: the vessel (`ride`) starts its run-up at this cell. A river's flow carries it off while the
+			# land settles, how far goes by how long that takes.
+			main.player.position = Vector3(shot.ride_from[0] * CELL, main.player.position.y, shot.ride_from[1] * CELL)
+			main.host.player.teleport(main.player.position)
+		var lead := int(shot.get("walk_lead", WALK_LEAD))
+		var run_up := maxi(int(shot.get("run_up", 45)), lead)
 		for k in run_up:
-			if walker != null and k == maxi(0, run_up - WALK_LEAD):
-				walker.way = _walk_way * float(shot.get("walk", 0.0))
+			if film:
+				_film_frame(shot, k - run_up)
+				for act: Array in shot.get("acts", []):
+					# What is done before the first frame (the frames of `acts` below 0).
+					if k - run_up >= int(act[0]) and k - run_up <= int(act[1]):
+						_clip_act(act, k - run_up, shot.get("hud", true))
+			if walker != null and shot.has("route"):
+				walker.way = _route_push(shot.route, k - run_up)
+			elif walker != null and k >= run_up - lead:
+				# By `walk_plan` too, its frames below 0 (the way down a beach to the water).
+				walker.way = _planned_way(shot, k - run_up) if shot.has("walk_plan") else \
+					_walk_way * float(shot.get("walk", 0.0))
+			if shot.has("surf"):
+				# The surf waits at its first frame's wave, so no wave washes the trail before the clip.
+				main.sky.surf_clock = float(shot.surf)
 			if moves:
 				_aim_pan(shot, 0)
 			_tell_clock(shot)
@@ -432,6 +463,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.view._hold = 0
 		if moves:
 			_aim_pan(shot, i)
+		if film:
+			_film_frame(shot, i)
+		if walker != null and shot.has("route"):
+			walker.way = _route_push(shot.route, i)
 		if walker != null and shot.has("walk_clock"):
 			# The legs on the teaser's clock (`walk_clock`, its seconds at the first frame), at the walking pace's
 			# share: the steps of one scene go on in the next across the crossfade, the player standing on the
@@ -460,9 +495,15 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		if walker != null and shot.has("walk_pace"):
 			# The walker's pace through the clip, a share of `walk`, eased from one frame to the next (`walk_pace` [[frame, share], ...]).
 			walker.way = _walk_way * float(shot.walk) * _eased(shot.walk_pace, i)
+		if walker != null and shot.has("walk_plan"):
+			walker.way = _planned_way(shot, i)
 		if walker != null and i == int(shot.get("walk_stop", -1)):
 			# The walker stops at this frame and stands for the rest (`walk_stop`).
 			walker.way = Vector2.ZERO
+		if i == 0 and shot.has("surf"):
+			# `surf`: the surf's clock at the first frame, in waves (Sky.surf_clock): its fourth wave of seven is the
+			# biggest, a wave runs up the sand in its first quarter.
+			main.sky.surf_clock = float(shot.surf)
 		if i == 0 and shot.get("beasts_hold", false):
 			# The "free" beasts go about their life from here (`beasts_hold`).
 			_let_pack_go(shot)
@@ -511,6 +552,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 		if not RenderingServer.render_loop_enabled:
 			continue
+		if shot.get("built", false):
+			_land_built()
 		var frame := root.get_texture().get_image() if only.is_empty() or i in only else null
 		if frame != null and shot.get("frames_crop") is Array:
 			# Only this part of each frame [x, y, w, h] (a long clip of the interface).
@@ -534,8 +577,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.view.player_pos_sent = Vector3.INF
 	if walker != null:
 		print("player end at ", main.player.position)
-	if shot.has("walk"):
+	if shot.has("walk") or shot.has("route"):
 		main.bot = null
+	_film_end()
 	if shot.has("quake"):
 		Engine.time_scale = 1.0
 	if shot.has("press"):
@@ -737,6 +781,9 @@ func _clear_after(shot: Dictionary) -> void:
 ## "chop" [dx, dz] strikes the tree nearest that many cells off the player's first place with the hand's tool
 ## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
 ## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building);
+## "cells" [[[dx, dy, dz], ...], rest] digs those cells off the feet's first cell (dy -1 the ground under them) one after
+## another with the hand's tool, `rest` frames at least from strike to strike; "rope" throws the rope with a hook in the
+## hand onto the cliff ahead; "tap_cell" [dx, dy, dz] taps that cell off the feet's once (water with bare hands: a drink);
 ## "swing" swings the hand's tool; "dig" strikes the wet sand the `shellfish` key found with it until it is dug; "drink" [mugs]
 ## drinks; "train" [dx, dz] shoots at the straw target or strikes the straw dummy that many cells off.
 func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
@@ -747,6 +794,41 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 				return
 			main.controls.dig_at(shell_cell, Vector3i(0, 1, 0))
 			main.player.work("", 500.0)
+		"cells":
+			if first:
+				_cells_from = Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
+				_cells_n = 0
+				_cells_rest = 0
+			_cells_rest -= 1
+			if main.controls.cooldown > 0.0 or _cells_rest > 0:
+				return
+			var cells: Array = act[3]
+			while _cells_n < cells.size():
+				var c: Vector3i = _cells_from + Vector3i(int(cells[_cells_n][0]), int(cells[_cells_n][1]), int(cells[_cells_n][2]))
+				if main.world.is_solid(c.x, c.y, c.z):
+					main.controls.dig_at(c, Vector3i(0, 0, 1) if main.world.is_solid(c.x, c.y + 1, c.z) else Vector3i(0, 1, 0))
+					_cells_rest = int(act[4]) if act.size() > 4 else 0
+					return
+				_cells_n += 1
+		"rope":
+			# As a tap on the cliff's face throws it (Controls._throw_rope): the first solid cell a level over the feet
+			# within four cells the way the player faces.
+			if not first:
+				return
+			var feet := Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
+			var ahead: Vector3i = {"e": Vector3i(1, 0, 0), "w": Vector3i(-1, 0, 0), "s": Vector3i(0, 0, 1)}.get(main.player.facing, Vector3i(0, 0, -1))
+			for k in range(1, 5):
+				var c := feet + ahead * k + Vector3i(0, 1, 0)
+				if main.world.is_solid(c.x, c.y, c.z):
+					main.controls.cooldown = 0.5
+					main.net.request(load("res://src/shared/net/protocol.gd").ROPE_THROW, [c])
+					return
+		"tap_cell":
+			# A tap on that one cell off the feet's (its top): with bare hands on water a drink.
+			if first:
+				var at_feet := Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
+				main.controls.cooldown = 0.0
+				main.controls.dig_at(at_feet + Vector3i(int(act[3][0]), int(act[3][1]), int(act[3][2])), Vector3i(0, 1, 0))
 		"swing":
 			main.player.work("", 500.0)
 		"hold":
@@ -763,58 +845,6 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 						a.state = "wander"
 						a.idle = 0.0
 						a.target = main.player.position + Vector3(float(act[4]), 0.0, float(act[5])) * CELL
-		"leap":
-			# [n]: the n-th nearest fish of a run leaps at that frame: up the fall it waits under, or out of flat water.
-			if first:
-				var life = main.session.wildlife
-				var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
-				var near: Array = life.animals.filter(func(a) -> bool: return runs.has(a.kind) and a.hop <= 0.0)
-				near.sort_custom(func(a, b) -> bool:
-					return a.pos.distance_squared_to(main.player.position) < b.pos.distance_squared_to(main.player.position))
-				if int(act[3]) < near.size():
-					var a = near[int(act[3])]
-					if a.under:
-						a.leap_rest = 0.0
-						a.think = 0.0
-					else:
-						life._spring(a, a.course, 0.0)
-		"spear":
-			# [dx, dz]: the nearest fish of a run (Phenomena.RUNS) swims to that many cells off the player, and the leister in the hand
-			# is thrust at the first in reach, a thrust at a time through those frames, till one is taken.
-			if first:
-				_speared = false
-			if _speared:
-				return
-			var hp = main.host.player
-			var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
-			var near: Array = main.session.wildlife.animals.filter(func(a) -> bool: return runs.has(a.kind))
-			near.sort_custom(func(a, b) -> bool: return a.pos.distance_squared_to(hp.position) < b.pos.distance_squared_to(hp.position))
-			if act.size() > 4 and not near.is_empty() and near[0].lift <= 0.0:
-				near[0].think = 1.0
-				near[0].idle = 0.0
-				near[0].state = "wander"
-				near[0].target = hp.position + Vector3(float(act[3]), 0.0, float(act[4])) * CELL
-			if main.controls.cooldown > 0.0:
-				return
-			var ways := {"e": Vector2i(1, 0), "s": Vector2i(0, 1), "w": Vector2i(-1, 0), "n": Vector2i(0, -1)}
-			var side := ""
-			for w: String in ways:
-				if side == "" and load("res://src/shared/game/fishing.gd").leister_fish(near, main.session.world, hp.position,
-						float(hp.tool().reach) * CELL, Vector2(ways[w])) != null:
-					side = w
-			if side == "":
-				return
-			main.player.facing = side
-			hp.facing = ways[side]
-			main.controls.act_in_front()
-			for n: Array in main.session.actions._thrusts:
-				_speared = _speared or n[0] == hp and n[3]
-		"cry":
-			# [kind, n, seconds]: the n-th beast of that kind cries out (a wolf raises its muzzle and howls, Creatures.cry).
-			if first:
-				var same: Array = main.wildlife.animals.filter(func(a) -> bool: return a.kind == str(act[3]) and not a.gone)
-				if int(act[4]) < same.size():
-					main.creatures.cry(same[int(act[4])], float(act[5]))
 		"provoke":
 			if first:
 				var life = main.session.wildlife
@@ -906,6 +936,58 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 			var logs: int = main.world.log_col(best.x, best.y)
 			var trunk := Vector3(best.x + 0.5, WorldData.level_of(logs & -logs) + 1.5, best.y + 0.5) * CELL
 			main.controls.tap(main.controls.active, main.view.screen_of(trunk))
+		"leap":
+			# [n]: the n-th nearest fish of a run leaps at that frame: up the fall it waits under, or out of flat water.
+			if first:
+				var life = main.session.wildlife
+				var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
+				var near: Array = life.animals.filter(func(a) -> bool: return runs.has(a.kind) and a.hop <= 0.0)
+				near.sort_custom(func(a, b) -> bool:
+					return a.pos.distance_squared_to(main.player.position) < b.pos.distance_squared_to(main.player.position))
+				if int(act[3]) < near.size():
+					var a = near[int(act[3])]
+					if a.under:
+						a.leap_rest = 0.0
+						a.think = 0.0
+					else:
+						life._spring(a, a.course, 0.0)
+		"spear":
+			# [dx, dz]: the nearest fish of a run (Phenomena.RUNS) swims to that many cells off the player, and the leister in the hand
+			# is thrust at the first in reach, a thrust at a time through those frames, till one is taken.
+			if first:
+				_speared = false
+			if _speared:
+				return
+			var hp = main.host.player
+			var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
+			var near: Array = main.session.wildlife.animals.filter(func(a) -> bool: return runs.has(a.kind))
+			near.sort_custom(func(a, b) -> bool: return a.pos.distance_squared_to(hp.position) < b.pos.distance_squared_to(hp.position))
+			if act.size() > 4 and not near.is_empty() and near[0].lift <= 0.0:
+				near[0].think = 1.0
+				near[0].idle = 0.0
+				near[0].state = "wander"
+				near[0].target = hp.position + Vector3(float(act[3]), 0.0, float(act[4])) * CELL
+			if main.controls.cooldown > 0.0:
+				return
+			var ways := {"e": Vector2i(1, 0), "s": Vector2i(0, 1), "w": Vector2i(-1, 0), "n": Vector2i(0, -1)}
+			var side := ""
+			for w: String in ways:
+				if side == "" and load("res://src/shared/game/fishing.gd").leister_fish(near, main.session.world, hp.position,
+						float(hp.tool().reach) * CELL, Vector2(ways[w])) != null:
+					side = w
+			if side == "":
+				return
+			main.player.facing = side
+			hp.facing = ways[side]
+			main.controls.act_in_front()
+			for n: Array in main.session.actions._thrusts:
+				_speared = _speared or n[0] == hp and n[3]
+		"cry":
+			# [kind, n, seconds]: the n-th beast of that kind cries out (a wolf raises its muzzle and howls, Creatures.cry).
+			if first:
+				var same: Array = main.wildlife.animals.filter(func(a) -> bool: return a.kind == str(act[3]) and not a.gone)
+				if int(act[4]) < same.size():
+					main.creatures.cry(same[int(act[4])], float(act[5]))
 		"drink":
 			# [mugs]: that much strong drink at this frame (Vitals.drink_strong): the reel and the blur come in from here.
 			if first:
@@ -955,6 +1037,9 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 				main.host.player.vitals.health = 0.0
 			# The death window kept off a clip without the interface (the world's own dimming stays).
 			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
+		_:
+			# The garden's: "tend", "sweep", "tree", "farm", "grow", "weeds", "giant", "sprout" (shot_build.gd _garden_act).
+			_garden_act(act, first)
 
 
 ## Waits undrawn till `n` of those a rare phenomenon brings up the rivers (the shot's `phenomenon`, its `runs`) are by the
@@ -1026,9 +1111,48 @@ func _aim_pan(shot: Dictionary, i: int) -> void:
 		if shot.pan is Array and shot.pan.size() > 3:
 			cells += Vector2(shot.pan[2], shot.pan[3])
 	var at: Vector3 = main.player.position + Vector3(0.0, 0.5, 0.0)
+	if shot.has("cam_soft"):
+		# `cam_soft` N: the camera comes after the player over about N frames, so a hop or a step of theirs in one frame
+		# is not a jolt of the whole picture.
+		_cam_at = _cam_at.lerp(at, 1.0 / float(shot.cam_soft)) if _cam_at.is_finite() else at
+		at = _cam_at
 	var off := PixelView.screen_plane(at + Vector3(cells.x, 0.0, cells.y) * CELL) - PixelView.screen_plane(at)
 	var pull := minf(1.0, root.get_process_delta_time() * 6.0)
 	main.view.cam_target = PixelView.screen_plane(at) + off / maxf(0.05, 1.0 - pull)
+
+
+## Draws the land changed in this frame whole before the picture is taken (`built`): a cell dug is out of the world a frame
+## before its chunk's new mesh, a hole for that frame, and three before the maps of what stands round a fire have it
+## (FireShadows, some rows of a map a frame), the rock laid bare black till then; at a clip's pace both are seen. The fires'
+## real shadows, kept for a tenth of a second (ShadowRefresh), are drawn again too.
+func _land_built() -> void:
+	var chunks = main.chunks
+	var edited := func() -> bool: return not chunks.dirty_chunks.is_empty() or (chunks.job != null and chunks.job.edit)
+	var fires = main.fire_shadows
+	var behind := func(m: Dictionary) -> bool: return m.has("next") or m.get("stale", false)
+	if not edited.call() and not fires._maps.values().any(behind):
+		return
+	for k in 2000:
+		chunks.run_jobs()
+		if not edited.call():
+			break
+	for k in 20:
+		if not fires._maps.values().any(behind):
+			break
+		fires._process(0.0)
+	for light: OmniLight3D in main.effects.shadow_refresh._due:
+		main.effects.shadow_refresh.redraw(light)
+	RenderingServer.force_draw(true, 0.0)
+
+
+## The walker's push in frame `i` by `walk_plan` [[frame, x, z], ...]: from each of those frames on that way at that pace
+## (the push's length; [frame, 0, 0] stands), each change eased in over WALK_CHANGE frames; `walk` before the first.
+static func _planned_way(shot: Dictionary, i: int) -> Vector2:
+	var way := Vector2(shot.walk_way[0], shot.walk_way[1]).normalized() * float(shot.walk) if shot.has("walk_way") \
+		else Vector2.RIGHT * float(shot.walk)
+	for step: Array in shot.walk_plan:
+		way = way.lerp(Vector2(step[1], step[2]), smoothstep(0.0, WALK_CHANGE, float(i - int(step[0]))))
+	return way
 
 
 ## The pace the camera moves at in frame `i` of a clip (`spin_step`, `pan`), a share of its

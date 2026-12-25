@@ -35,6 +35,10 @@ var _bodies := MeshInstance3D.new()
 var _boxes_shown: Array = []
 ## The box round what a stroke takes off (the cells that fit and those that do not: PlanGhost.FIT, BAD).
 const BOX_TINT := Color(1.0, 0.3, 0.25, 0.22)
+## The edge of the ground the locked action button digs (show_site), beside the frame as the strokes' bodies are.
+var _site := MeshInstance3D.new()
+var _site_shown: Array = []
+const SITE_ALPHA := 0.75
 
 
 func _init() -> void:
@@ -50,10 +54,16 @@ func _init() -> void:
 	_bodies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bodies.extra_cull_margin = 16.0
 	_bodies.visible = false
+	_site.mesh = ImmediateMesh.new()
+	_site.material_override = _material.duplicate()
+	_site.material_override.set_shader_parameter("color", Color(1, 1, 1, SITE_ALPHA))
+	_site.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_site.visible = false
 
 
 func _ready() -> void:
 	get_parent().add_child.call_deferred(_bodies)
+	get_parent().add_child.call_deferred(_site)
 
 
 ## What the frame goes round now (the cells framed with their faces, show_cells), empty when it is hidden: the hint
@@ -105,19 +115,50 @@ func show_cells(cells: Array, ok: bool, tops := false) -> void:
 			_:
 				corners = [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, a.y, b.z), Vector3(a.x, a.y, b.z)]
 		for i in 4:
-			var from: Vector3 = corners[i]
-			var to: Vector3 = corners[(i + 1) % 4]
-			_lines.surface_set_normal((to - from).normalized())
-			for v: Vector2 in STRIP:
-				_lines.surface_set_uv(v)
-				_lines.surface_add_vertex(from if v.x < 0.0 else to)
+			_strip(_lines, corners[i], corners[(i + 1) % 4])
 	_lines.surface_end()
-	# The shaders draw the frame its height times PixelView.slope north: the margin covers
-	# that, or high up in a low view the frame went.
+	extra_cull_margin = _margin(faces)
+
+
+## A line one pixel wide from `from` to `to`, for the shader's `strips`.
+static func _strip(lines: ImmediateMesh, from: Vector3, to: Vector3) -> void:
+	lines.surface_set_normal((to - from).normalized())
+	for v: Vector2 in STRIP:
+		lines.surface_set_uv(v)
+		lines.surface_add_vertex(from if v.x < 0.0 else to)
+
+
+## The cull margin for lines round `faces` (each a cell first): the shaders draw them their height times PixelView.slope
+## north, so without it they went high up in a low view.
+static func _margin(faces: Array) -> float:
 	var top := 0.0
 	for f: Array in faces:
 		top = maxf(top, absf(f[0].y + 1) * CELL)
-	extra_cull_margin = 16.0 + top * maxf(PixelView.slope, 1.0)
+	return 16.0 + top * maxf(PixelView.slope, 1.0)
+
+
+## Marks the ground the locked action button digs by dashes round it, whole ones at its corners. `rim` (WorkDig.rim) is
+## the cells beside it, each with its side toward it (a unit across the ground) and whether its dash is whole; [] hides it.
+func show_site(rim: Array) -> void:
+	if rim == _site_shown:
+		return
+	_site_shown = rim
+	var lines: ImmediateMesh = _site.mesh
+	lines.clear_surfaces()
+	_site.visible = not rim.is_empty()
+	if rim.is_empty():
+		return
+	lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	lines.surface_set_color(UiStyle.INK)
+	for r: Array in rim:
+		var a := Vector3(r[0]) * CELL + Vector3(INSET, INSET, INSET)
+		var b := Vector3(r[0] + Vector3i.ONE) * CELL - Vector3(INSET, INSET, INSET)
+		var s: Vector2i = r[1]
+		var from := Vector3(a.x if s.x <= 0 else b.x, b.y, a.z if s.y <= 0 else b.z)
+		var to := Vector3(b.x if s.x >= 0 else a.x, b.y, b.z if s.y >= 0 else a.z)
+		_strip(lines, from if r[2] else from.lerp(to, 0.25), to if r[2] else from.lerp(to, 0.75))
+	lines.surface_end()
+	_site.extra_cull_margin = _margin(rim)
 
 
 ## Which face of `c` the frame goes round: one square on the screen, the one that shows.

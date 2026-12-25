@@ -12,7 +12,7 @@ const HINT_AFTER := 0.35
 const HINT_FADE := 0.12
 const HINT_STAYS := 2.5
 ## Whether there is work to go on with is looked at this long after the press, and as often again while there is none,
-## seconds: the lock looks round the body for it (WorkLock.at_work).
+## seconds: the lock looks round the body for it (WorkLock.offers).
 const LOOK_EVERY := 0.18
 ## How long the lock takes to snap shut, seconds.
 const SNAP := 0.2
@@ -54,6 +54,7 @@ func _process(delta: float) -> void:
 		return
 	var lock = game.controls.work_lock
 	if not button.down():
+		lock.let_go()
 		_held = 0.0
 		_look_at = LOOK_EVERY
 		_may = false
@@ -65,7 +66,7 @@ func _process(delta: float) -> void:
 		_held += delta
 		if not _may and _held >= _look_at:
 			_look_at = _held + LOOK_EVERY
-			_may = lock.allowed() and not game.controls.mode().on and not lock.at_work().is_empty()
+			_may = lock.allowed() and not game.controls.mode().on and lock.offers()
 	button.pulls = _may
 	if lock.on or held_shut:
 		_snap = minf(SNAP, _snap + delta)

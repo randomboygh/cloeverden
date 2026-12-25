@@ -597,6 +597,7 @@ func _run_game_joins() -> void:
 		await _run_name_at_tilts()
 		await _run_dark(aside)
 		await _run_hidden()
+		await _run_follow(aside)
 		# A leap across the land is refused: the server's body walks instead, and the
 		# client is put where it is.
 		var leaps: int = borya.of(Protocol.TELEPORT).size()
@@ -758,6 +759,41 @@ func _run_hidden() -> void:
 	_check(await _until(func() -> bool: return said.done and heard.call("три слова") == 1 and not him.hush.visible) and ink.call().is_equal_approx(Color.WHITE),
 		"and he is heard as before")
 	await _until(func() -> bool: return main.team.invites.is_empty())
+
+
+## «Идти следом» on the card of another player (FollowWalk): Боря goes off from `aside`, the game's body goes after him by
+## itself, the panel in the corner says after whom, and its cross ends it.
+func _run_follow(aside: Vector3) -> void:
+	var hud = main.hud
+	var walk = main.controls.tap_walk
+	hud.show_person(2, "Боря", Vector2(300, 300))
+	var found: Array = hud.person.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "[follow_player]")
+	_check(found.size() == 1, "the card of a player has «Идти следом»")
+	if found.is_empty():
+		return
+	found[0].pressed.emit()
+	await _frames(2)
+	_check(walk.following() and hud.walk_panel.visible and hud.walk_panel._title.text == Lang.f("[following_s]", ["Боря"]),
+		"it is begun, and the panel says after whom: %s" % hud.walk_panel._title.text)
+	var from: Vector3 = main.player.position
+	var on := aside
+	for i in 6:
+		on += Vector3(1.5 * WorldData.CELL, 0.0, 0.0)
+		_input_at(borya, on)
+		var there := on
+		await _until(func() -> bool: return main.others.people[2].figure.position.distance_to(there) < 0.5 * WorldData.CELL, 5.0)
+	var behind := func() -> float: return Vector2(main.player.position.x - on.x, main.player.position.z - on.z).length() / WorldData.CELL
+	_check(await _until(func() -> bool: return behind.call() < walk.AWAY + 0.2) and main.player.position.distance_to(from) > 3.0 * WorldData.CELL,
+		"the body went after him by itself: %.1f cells behind, %.1f gone" % [behind.call(), main.player.position.distance_to(from) / WorldData.CELL])
+	hud.walk_panel._stop()
+	_check(not walk.following() and not hud.walk_panel.visible, "the cross ends it")
+	# Back to where they stood, for the parts after this one.
+	for i in range(5, -1, -1):
+		var there := aside + Vector3(1.5 * WorldData.CELL * i, 0.0, 0.0)
+		_input_at(borya, there)
+		await _until(func() -> bool: return main.others.people[2].figure.position.distance_to(there) < 0.5 * WorldData.CELL, 5.0)
+	walk.start(from + Vector3(0.0, 0.5 * WorldData.CELL, 0.0), 0.5 * WorldData.CELL, Vector3i((from / WorldData.CELL).floor()) + Vector3i.DOWN, Callable(), true)
+	await _until(func() -> bool: return not walk.walking(), 6.0)
 
 
 ## The window of a server made in the game (HostScreen), as if this one were: its tab «Бои» has the journal of the fights

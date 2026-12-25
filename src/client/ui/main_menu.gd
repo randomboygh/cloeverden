@@ -122,10 +122,11 @@ func _ready() -> void:
 	_scroll = Kit.scroll(_room, false)
 	panel.add_child(_scroll)
 	fill_page("top")
-	# Asks for a newer build a while after the menu shows; the dot comes when one is found.
+	# Asks for a newer build a while after the menu shows: a throbber till the answer, then the dot if there is one.
 	var updates := Updates.new()
 	add_child(updates)
-	updates.found.connect(_update_dot)
+	updates.answered.connect(_update_dot)
+	_update_dot()
 
 	_build_loading()
 	_fx = Control.new()
