@@ -781,6 +781,23 @@ func _batch(item: String, id: String) -> void:
 		await process_frame
 
 
+## One thing `one` of `laid` ([item, how many, recipe, share of its work done, [[item, how many], ...] put in the bag for
+## it]) laid out of the player's bag into the first empty slot of `station`; returns that slot.
+func _lay_one(station: Dictionary, one: Array) -> int:
+	var shop = main.host.workshop
+	var inv = main.host.player.inventory
+	for need: Array in one[4] if one.size() > 4 else []:
+		inv.add(need[0], need[1])
+	inv.add(one[0], one[1])
+	var i: int = inv.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == one[0])
+	var to: int = station.items.slots.find(null)
+	StationLoads.lay(shop, station, inv, i, to)
+	if one[2] != "":
+		StationLoads.turn(shop, station, to, Crafting.get_recipe(one[2]))
+	station.items.lay_work(to, station.items.slots[to], station.items.works[to], float(one[3]))
+	return to
+
+
 ## Station `l.at` of the shot's `put` with things laid into it (StationLoads), opened beside the bag as a tap on it opens
 ## it: `l.lay` is [item, how many, recipe ("" for the station's own pick), share of its work done] for a slot each; then
 ## `l.bag` and `l.chest`, [item, how many] each, lie in the bag and in the chest near; slot `l.choose` of the station is
@@ -797,20 +814,15 @@ func _laid(l: Dictionary) -> void:
 	var here := func(e: Dictionary, what: String) -> bool:
 		return e.item == what and Placed.center(e).distance_to(main.host.player.position) < 6.0
 	var near: Array = main.session.placed.things
-	var station: Dictionary = near[near.find_custom(here.bind(l.at))]
+	var stations: Array = near.filter(here.bind(l.at))
+	var station: Dictionary = stations[0]
 	# How far each work is as the picture is taken: a roast is done while the window opens on a slow computer.
 	var gone := {}
 	for one: Array in l.lay:
-		for need: Array in one[4] if one.size() > 4 else []:
-			inv.add(need[0], need[1])
-		inv.add(one[0], one[1])
-		var i: int = inv.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == one[0])
-		var to: int = station.items.slots.find(null)
-		StationLoads.lay(shop, station, inv, i, to)
-		if one[2] != "":
-			StationLoads.turn(shop, station, to, Crafting.get_recipe(one[2]))
-		station.items.lay_work(to, station.items.slots[to], station.items.works[to], float(one[3]))
-		if float(one[3]) < 1.0:
+		# A sixth number: which of the stations of that kind near it goes into (0, the first set down).
+		var into: Dictionary = stations[int(one[5]) if one.size() > 5 else 0]
+		var to := _lay_one(into, one)
+		if float(one[3]) < 1.0 and into == station:
 			gone[to] = float(one[3])
 		inv.take_all()
 	# What has had all its time is ready.

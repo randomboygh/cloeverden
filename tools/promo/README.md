@@ -51,7 +51,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `walk_clock` T, `walk_rate` R | the legs on the teaser's clock: T its seconds at the clip's first frame, R the legs' share of their full pace (as they go at `walk` on level ground): one scene's steps go on in the next across the crossfade |
 | `clear_path` [behind, ahead, margin] | no tree, bush or cactus along the walk that stands in the player's way or nearer the camera and would cover them on the picture (with `margin` cells round them; trunks and leaves gone too); what stands behind the way stays, so the woods keep their trees |
 | `woods` | the player in the thickest of the woods round the place found (`place` a wooded biome such as "maple_wood") |
-| `beasts` [[kind, x, z, state, "free"]], `beasts_hold`, `coats` [n, …] | animals off the player, holding still in that state, or going about their life with "free" (deer graze, then flee as the walker comes near), with `beasts_hold` only from the first frame on, standing where they were put till then however long the land took to settle; a swimmer floats on water; `coats`: the look of each in turn (its breed's number, 0 first), else as the land gives it |
+| `beasts` [[kind, x, z, state, "free", health]], `beasts_hold`, `beasts_keep`, `coats` [n, …] | animals off the player (with a sixth number that much health left), holding still in that state, or going about their life with "free" (deer graze, then flee as the walker comes near), with `beasts_hold` only from the first frame on, standing where they were put till then however long the land took to settle; a swimmer floats on water; the land's own animals are sent far away, with `beasts_keep` only those that would hunt the shot's (the fish of a river stay); `coats`: the look of each in turn (its breed's number, 0 first), else as the land gives it |
 | `water` depth, `nudge` [x, z] | the player in water that deep; `nudge` moves the spot found that many cells |
 | `place` "sea_palms" | a palm beach on a long east-west shore of the open sea, the sea south, the palms behind (places.south_coast) |
 | `clear_trees` [west, north, east, south] | no trees nor bushes in that box of cells off the player (their trunks and leaves too): a glade to walk along with the trees beyond it in view |
@@ -62,7 +62,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `plant` [[species, x, z]] | trees grown that many cells off the player on the ground found (no flattened clearing) |
 | `grove_of` | the densest grove of a plant (cacti) |
 | `find` + `find_margin` | a meadow, a lawn or a field of ears, the same cover that many cells round |
-| `wear` | the player dressed (the shot waits for the dressed figure to be drawn) |
+| `wear` | the player dressed (the shot waits for the dressed figure to be drawn); an entry is an item or [item, dye] |
 
 ## The weekly video
 
@@ -82,6 +82,11 @@ python3 tools/promo/make_weekly.py music <date> <video.mp4> <out.mp4>    # the w
 python3 tools/promo/week_media.py <video.mp4> <name> "<title>" <second> [<second> ...]   # the finished video for the README
 ```
 
+`shoot` runs the game on a clock of its own (`clip_clock.c`, built with `cc` into the frames dir and preloaded): what asks
+the machine's time (a beast's fall, a float, a fire) goes at the clip's pace, however long a frame takes to draw. A quick
+proof of a clip: `tools/shot.gd` with `--every N` draws and saves only each Nth frame. `--no-warm` builds no shader ahead
+(a minute and more of a run without a GPU), each when first drawn: `shoot` always goes so, a clip shows no hitch of it.
+
 The order of a week: `news` → pick 5-7 novelties that show well (new first, then improved and fixed) → write the
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
 final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn), and every shot has high-quality shadows (`"shadow_quality": 4` in the week's `CLIP`; the owner's rule since 2026-12-16).
@@ -95,7 +100,7 @@ the game's site, which gets it with main's next build. The name is the video's d
 | Key of `<date>.json` | What it is |
 |---|---|
 | `week` | the first and the last day the video covers |
-| `scenes` | in order: `shot`, its `seconds` (scenes crossfade over `fade`, 0.5 s), `kind` (new, improved, fixed, optimized: the badge over the caption), `title` (the caption), `prs` (where it came from), `badge` (a text of its own over the caption instead of the kind's, such as the distance walked) |
+| `scenes` | in order: `shot`, its `seconds` (scenes crossfade over `fade`, 0.5 s), `kind` (new, improved, fixed, optimized: the badge over the caption), `title` (the caption), `prs` (where it came from), `badge` (a text of its own over the caption instead of the kind's, such as the distance walked), `caption_y` (its caption's own height, where the video's stands on what the scene shows) |
 | `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's; or `score`: a piece written out note by note for this video (`tools/promo/weekly/<date>.score.yaml`, a section a scene, its format at `_score` in `tools/music_preview.gd`), played whole from the first frame with the game's notes |
 | `caption_y` | where the captions stand, a share of the height from the top (0.2; lower where a scene's subject is high in the picture) |
 | `end` | the end card over the last `seconds` of the last scene: the logo, `subtitle`, a `line` under it (the week) |
@@ -125,7 +130,7 @@ Shot keys the weekly shots added:
 | `put` [..., {"text": "made"}] | a canvas or a rug with the picture it is made with (Picture.made) |
 | `redye` [[frame, dx, dz, dye], ...] | the thing set down nearest that many cells off the player dyed at that frame as a vat near dyes it (Placed.dye) |
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
-| `garden` {fence, wicket, open, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown |
+| `garden` {fence, wicket, open, cut, gaps} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown; no fence on the cells `gaps` [[x, z], ...] |
 | `no_lights` | the lanterns round the player taken in (the cabin's by its door, by day) |
 | `clear_leaves` true or [x0, z0, x1, z1] | with `clear_trees`: the cells of leaves left in its box (or this one) taken away |
 | `remesh` | every chunk round the view built again from what the world holds after the staging |
@@ -133,8 +138,25 @@ Shot keys the weekly shots added:
 | `drops` [[item, x, z], ...] | things lying on the ground that many cells off the player (an item id alone: in a row before them) |
 | `away` [[why, ago, [x, z], gear, looks, name, state, facing], ...] | with `team` "away": the others where it says, dressed, in looks of their own, sitting (`state` "sit") or standing, not looking at the game for `why` ("menu", "typing", "hidden", "idle"; "" looks) since `ago` seconds |
 | `crew` {..., "fell", "name", "dress"} | the crew's lead named and dressed ([gear, looks]) fells the tree after `fell` swings, away from him (the logs with it) |
+| `acts` "hold" [near], "work" [dx, dy, dz], "take" [item], "turn" [facing] | the action button held through those frames and let go after the last, or as a beast comes within `near` cells (a bow drawn and shot, a strong blow, a rod cast or pulled); a finger held on the cell that many off the player's first place (the right tool comes to the hand by itself); an item taken from the bag into the hand; the player turned to that side ("s" the viewer) |
+| `acts` "go" [kind, dx, dz], "provoke" [kind], "lure" [kind, dx, dz] | the beasts of that kind walk to the spot that many cells off the player, or go for them; a fish that many cells off the float comes to the bait (each cell of its way under water at least two deep) |
+| `acts` "days" [days, satiety] | that many days fly by through those frames, eased at both ends and slower at each sunrise and sunset, the player kept that full; the nights are alike with `moon` |
+| `looks_life` {...} | how far the looks that follow the life lived have come (`LooksLife`: beardy, face_days, hair_days, face_seen, hair_seen): with "days" they change inside the clip |
+| `walk_pace` [[frame, share], ...] | the walker's pace, a share of `walk`, eased from each frame to the next: walk, stop, walk on |
+| `holes` [[x, z], ...] | open holes in the ice that many cells off the player, who is stood on the ice or its shore |
 | `acts` "drink" [mugs], "train" [dx, dz] | strong drink taken at that frame (the reel and the blur come in from there); a shot at the straw target or a blow at the dummy that many cells off |
 | `photo` {..., "cycle": [every, [filter, ...]]} | the photo mode's filter changed every that many frames through the clip |
+| `acts` of building | "finger" [[frame, x, y, z], ...]: a finger down at the first frame, moved (eased) through those points off the player's first cell and lifted at the last (with `touch`): a stroke of the build mode, a copy's box, a copy or a blueprint carried and laid; "shape" kind, {roof 1 shed, 2 gable, 3 hipped, block, height}; "ready" id, {repeats, swaps, furnish}: a ready blueprint taken under the finger; "copy": the copy tool with nothing taken; "turn", "mirror", "repeats" n: what is held; "raise" n: n blocks and things of the blueprint near built a frame, the materials free (a time-lapse); "leave": out of the build mode |
+| `acts` at home | "light" item, [x, y, z], hang (Placed.HANG_*: 1..4 the wall to the north, east, south, west, 5 the ceiling): a light of the bag set down or hung there; "tap" [x, y, z]: the thing there tapped (a seat sat on, a door opened); "look" {hair, hair_colour, face, on_face}: a new look at the mirror nearest; "go" [[frame, x, z], ...]: the player walks (eased) through those points off their first cell (with `walk` 0.0); "face" [[frame, way], ...]: the player standing turns to those ways ("n", "ne" ...); "gesture" name: a gesture to the clip's end, no icon over the head |
+| `set_in` [[item, [x, y, z], turn], ...] | doors and windows set into the walls `flights` built, furniture, by hand (Placed.put_at) that many cells off the player |
+| `flights` [..., [form, kind, from, to, height, block, false, true]] | with the eighth field true a figure drawn over uneven ground is cut into the slope and stood on it (a terrace on posts), as a stroke of the build mode is |
+| `stand_on` [x, y, z] | the player put on what was built, that many cells off their first place (a terrace over a slope) |
+| `level` [x0, z0, x1, z1, up] | the land in that box of cells off the player brought to the level they stand on (`up` levels over it): bumps cut away, hollows filled, turf on top; the water and the sand at that level stay |
+| `houses` [[blueprint, x, z, {"parts": {part: item}}], ...] | ready blueprints built with their middles that many cells off the player, of other materials when `parts` says so |
+| `laid` [[item, how many, recipe, share, needs, n], ...] | what lies in the station near (food on a campfire) with that share of its work done; a sixth number: which of the stations of that kind there |
+| `flock` [[kind, breed, x, z, {how}], ...] | the player's own animals, the only ones there, standing until the act "awake"; how: "asleep", "rough" (a night in the open), "coop" (asleep in the coop nearest, out of sight until the act "out"), "flip" (looks the other way), "follows", "sits" (broods); the rest at `_place_flock` in `tools/shot/shot_acts.gd` |
+| `acts` of the yard (n: an animal by its place in `flock`) | "awake" [n, ...]: they go about their life by the game's rules; "tend" n: a tap on it with what is in the hand (shears, a bucket, food; the bare hand strokes); "whistle": the player whistles, those that hear it come; "out" n, [x, z]: out of its coop and off to that place; "cry" n; "grown" n, share: so much of its fleece or milk has grown; "raid" n, kind, [x, z]: a beast of the night comes for it from there |
+| `acts` "draw" kind, from, to, {block, height, form}; "lay" station, [as in `laid`] | a figure of the build mode left as a ghost, cut into a slope as `flights` does; a thing laid into the station near the player, to be worked on by itself |
 | `search_from` [x, z] | the searches for the spot (`place`, `cave_kind`...) start from that cell, not from the spawn: a biome's heart far off |
 
 A journey video (`weekly/2026-12-19-world.json`) ends on a map: `python3 tools/promo/world_map.py <date> <frames dir>`

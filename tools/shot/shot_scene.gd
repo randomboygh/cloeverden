@@ -451,6 +451,23 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 		var step: Vector3 = shot.step
 		main.player.position += Vector3(step.x, 0.0, step.z)
 		main.player.position.y = main.world.surface_y(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) * CELL
+	if shot.has("level"):
+		if shot.has("clear_trees"):
+			# Before the rest: a trunk counts as ground (surface_y).
+			_clear_trees(shot.clear_trees)
+		_level(shot.level)
+	for h: Array in shot.get("houses", []):
+		# `houses` [[blueprint, x, z, opts], ...]: ready blueprints (places.blueprint) built round the player, their middles
+		# that many cells off them; the player stays where they stand. opts `parts` {part: item}: other materials for its
+		# parts, as its `swap` offers them in the game (`{"roof": "materials:planks"}`).
+		var bp := Blueprints.get_record(str(h[0]))
+		var opts: Dictionary = h[3] if h.size() > 3 else {}
+		if opts.has("parts"):
+			bp = bp.merged({"parts": bp.get("parts", {}).merged(opts.parts, true)}, true)
+		if not bp.is_empty():
+			main.chunks.build_around()
+			places.blueprint(main.world, main.player.position + Vector3(int(h[1]), 0.0, int(h[2])) * CELL, bp, opts)
+			main.roof.build(main.world)
 	if shot.has("pave"):
 		# `pave` [[material, x0, z0, x1, z1], ...]: boxes of cells off the player laid with that material
 		# into the ground (paving, boardwalk, a trodden path), as places.lay_roads lays them.
@@ -686,6 +703,14 @@ func _settle(shot: Dictionary) -> void:
 		added_fires.append_array(_place_ice_holes())
 	if shot.get("by_hole", false):
 		_by_open_hole()
+	if shot.has("holes"):
+		# Holes cut in the ice that many cells off the player ([x, z] each), open (world.ice_holes, as Ice.cut leaves them),
+		# the player stood on the ice (`at` puts them on the water's bottom when the water was not frozen yet).
+		var feet := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		main.player.position.y = main.world.surface_y(feet.x, feet.y) * CELL
+		for h: Array in shot.holes:
+			main.world.ice_holes[feet + Vector2i(int(h[0]), int(h[1]))] = main.session.clock.now()
+		main.session.ice.changed.emit()
 	if shot.has("thin_ice"):
 		_to_thin_ice(shot.thin_ice == "broken", int(shot.get("ice_deep", 0)))
 		if shot.get("ice_from") is Array:
@@ -1067,6 +1092,29 @@ func _mow(box: Array) -> void:
 				main.chunks.on_cell_changed(Vector3i(x, top, z))
 
 
+## The land in a box of cells off the player (shot key `level` [x0, z0, x1, z1, up]) brought to the level they stand on
+## (`up` levels over it, 0 when left out; below it, less than 0), as a gardener levels a plot: what rises over it cut away,
+## earth under it, turf on top (the water, sand and clay at that level stay); the player on it.
+func _level(box: Array) -> void:
+	main.chunks.build_around()
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	var top: int = w.surface_y(at.x, at.z) - 1 + (int(box[4]) if box.size() > 4 else 0)
+	var bank := [Mat.WATER, Mat.index("resources:sand"), Mat.index("resources:clay")]
+	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
+		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
+			for y in range(top + 1, mini(top + 12, w.size_y)):
+				if w.get_cell(x, y, z) != Mat.AIR and not w.get_cell(x, y, z) in [Mat.LOG, Mat.LEAVES]:
+					w.set_cell(x, y, z, Mat.AIR)
+			if not w.get_cell(x, top, z) in bank:
+				w.set_cell(x, top, z, Mat.GRASS)
+				w.set_natural(x, top, z, true)
+				for y in range(top - 3, top):
+					w.set_cell(x, y, z, Mat.DIRT)
+			main.chunks.on_cell_changed(Vector3i(x, top, z))
+	main.player.position.y = w.surface_y(at.x, at.z) * CELL
+
+
 ## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway,
 ## cells south of the player (2; 0 under their feet)] cells): two cells wide, winding north and south by `sway` cells, walked to a path; a cell each side of it walked
 ## half as much (grass cut short).
@@ -1285,10 +1333,12 @@ func _garden(g: Dictionary) -> void:
 				w.set_cell(x, c.y - 1, z, Mat.GRASS)
 				main.chunks.on_cell_changed(Vector3i(x, c.y - 1, z))
 	var gate := Vector2i(c.x + int(g.wicket[0]), c.z + int(g.wicket[1])) if g.has("wicket") else Vector2i(1 << 30, 0)
+	# `gaps` [[x, z], ...]: no fence on these cells (a ditch runs through there).
+	var gaps: Array = g.get("gaps", []).map(func(p2: Array) -> Vector2i: return Vector2i(c.x + int(p2[0]), c.z + int(p2[1])))
 	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
 		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
 			var edge_z := z == c.z + int(f[1]) or z == c.z + int(f[3])
-			if not edge_z and x != c.x + int(f[0]) and x != c.x + int(f[2]):
+			if not edge_z and x != c.x + int(f[0]) and x != c.x + int(f[2]) or Vector2i(x, z) in gaps:
 				continue
 			var y: int = w.surface_y(x, z)
 			if Vector2i(x, z) == gate:

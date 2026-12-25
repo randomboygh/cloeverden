@@ -1015,6 +1015,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/promo/weekly/2026-12-18-yard.gd`: The shots of the themed video «holidays and yard» of the big week 8-18 December: tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one Godot run each (tools/promo/README.md,…
 - `tools/promo/weekly/2026-12-19-world.gd`: The shots of the video «A world without an edge» (2026-12-19): one traveller across the biomes of the default world, a scene a place: tools/promo/make_weekly.py renders them through tools/shot.gd…
 - `tools/promo/weekly/2026-12-19-world.score.py`: (no description)
+- `tools/promo/weekly/2026-12-25-yard.gd`: The shots of the themed video «Yard and home» of 2026-12-25 (the yard's and the home's novelties of PRs #1701-#1756): tools/promo/make_weekly.py renders them through tools/shot.gd `--shots`, one…
 
 ## tools/promo
 
@@ -1039,12 +1040,14 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/shot/shot_bag.gd`: The bag, chests, fires, vats and the craft window in a shot.
 - `tools/shot/shot_base.gd`: The shots' constants and state, made-up saves, servers, teams and land, animals and things round the player.
 - `tools/shot/shot_build.gd`: The build and farming modes, gestures and the death screen in a shot.
+- `tools/shot/shot_build_clip.gd`: What the player builds through the frames of a clip (its `acts`, tools/shot.gd): a finger drawing on the world, the build mode's shapes, ready blueprints and copies chosen, turned and laid, the…
 - `tools/shot/shot_draw.gd`: What stops a body and the crowns' cells, drawn for a shot (`collide`, `crown_cells`).
 - `tools/shot/shot_hands.gd`: The player's hands in a shot: crafting, chopping, striking, fishing, working the ground and gathering.
 - `tools/shot/shot_menus.gd`: The world setup, the main menu, the map and the HUD in a shot.
 - `tools/shot/shot_scene.gd`: The first steps of a shot: the sky and settings, the spot, the ground, the view, the settling.
 - `tools/shot/shot_screens.gd`: The menus, the body's needs, teams and land in a shot.
 - `tools/shot/shot_touch.gd`: A finger on the screen and the build mode's walls, openings and ghosts it works on.
+- `tools/shot/shot_yard_clip.gd`: What goes on in a yard through the frames of a clip (its `acts`, tools/shot.gd): the flock of shot key `flock` wakes and lives by the game's rules, is shorn, milked or stroked by a tap, comes to a…
 - `tools/shot/shots.gd`: The shots tools/shot.gd takes, by name: the time of day (the sun's, Clock.sun_time, so the light is the same in any season; or `clock`, the time on the clock), season, weather and moon, where the…
 
 ## tools/sound
