@@ -99,9 +99,11 @@ const HOLE_REACH := 14.0
 const WISP_SPOTS := 8
 ## How far from the view the puffs' spots may be, world units across and up the screen.
 const WISP_BOX := Vector2(9.0, 6.0)
-## The lights that glitter on the water at once, how far from the view they may be.
+## The lights that glitter on the water at once, how far from the view they may be, and the
+## colour a common flame does it in, between its heart's and its tips' (Effects.FLAME_RAMP).
 const GLINTS := 4
 const GLINT_REACH := 16.0
+const FLAME_GLINT := Color(1.0, 0.62, 0.28)
 ## Figures mirrored at once, the nearest the view within MIRROR_REACH; a figure is
 ## mirrored while there is open water within MIRROR_LOOK cells round its feet, it stands
 ## on the sand the sea's surf runs up (the sea within SURF_LOOK cells), or puddles stand.
@@ -684,25 +686,27 @@ func _torch_lit() -> bool:
 	return false
 
 
-## The GLINTS lights nearest the view glitter on the water: the fires, the lights set
-## down and the torches in the player's hands, brighter the darker it is.
+## The GLINTS lights nearest the view glitter on the water, each in its own colour
+## (glint_color): the fires, the lights set down and the torches in the player's hands,
+## brighter the darker it is.
 func _glints(sky) -> void:
 	var mat: ShaderMaterial = game.water_mat
 	if mat == null:
 		return
 	var glints := PackedVector4Array()
+	var colors := PackedVector3Array()
 	if _on(GLINTS_PART):
 		var view: Vector2 = game.view.cam_target
 		var dark := clampf(1.0 - sky.sun_light * 1.3, 0.15, 1.0)
 		var lights := []
 		for f: Dictionary in fx.fires:
-			lights.append([f.at, clampf(f.base / fx.FIRE_ENERGY, 0.3, 1.0)])
+			lights.append([f.at, clampf(f.base / fx.FIRE_ENERGY, 0.3, 1.0), null])
 		for rec: Dictionary in fx.lamps:
 			if rec.light.visible:
-				lights.append([rec.at, 0.6])
+				lights.append([rec.at, 0.6, rec.flame])
 		for flame: CPUParticles3D in fx.torch_flames:
 			if flame.emitting:
-				lights.append([flame.position, 0.7])
+				lights.append([flame.position, 0.7, flame])
 		var near := []
 		for l: Array in lights:
 			var d := PixelView.screen_plane(l[0]).distance_to(view)
@@ -712,16 +716,29 @@ func _glints(sky) -> void:
 		for n: Array in near.slice(0, GLINTS):
 			var p: Vector3 = n[1][0]
 			glints.append(Vector4(snappedf(p.x, 0.05), snappedf(p.z, 0.05), snappedf(p.y, 0.05), snappedf(n[1][1] * dark, 0.05)))
+			colors.append(glint_color(fx.flame_color(n[1][2]) if n[1][2] != null else null))
 	while glints.size() < GLINTS:
 		glints.append(Vector4(0.0, 0.0, -1000.0, 0.0))
+		colors.append(Vector3.ONE)
 	if _set.get("glints") != glints:
 		_set["glints"] = glints
 		mat.set_shader_parameter("fire_glints", glints)
+	if _set.get("glint_colors") != colors:
+		_set["glint_colors"] = colors
+		mat.set_shader_parameter("fire_glint_colors", colors)
 	# The way from the world toward the viewer along the ground: the glitter runs that way.
 	var toward := Vector2(-PixelView.up.x, -PixelView.up.y)
 	if _set.get("toward") != toward:
 		_set["toward"] = toward
 		mat.set_shader_parameter("glint_toward", toward)
+
+
+## The colour a light shining in `tint` (Effects.flame_color, null: a common flame) glitters on
+## the water in: its hue, as bright as a common flame's whatever the light's own (the brightest
+## channel 1). A Vector3: a Color the Mobile renderer would make linear, darker than on a PC.
+static func glint_color(tint: Variant) -> Vector3:
+	var c: Color = tint if tint is Color else FLAME_GLINT
+	return Vector3(c.r, c.g, c.b) / maxf(maxf(c.r, maxf(c.g, c.b)), 0.01)
 
 
 ## A player's looks' colours and their clothes' (Figure.paint) from their figure's

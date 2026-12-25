@@ -74,11 +74,11 @@ const vec3 PLANKTON = vec3(0.2, 0.62, 1.0);
 uniform vec4 sun_path = vec4(0.0);
 uniform vec3 sun_path_color SRGB = vec3(1.0, 0.8, 0.5);
 // Fires, torches and lamps glittering on the water (WaterEffects): each x, z, height and
-// how strongly (0 none); the glitter runs from under the light towards the viewer
-// (glint_toward, along the ground), flickering.
+// how strongly (0 none), and the colour it shines in; the glitter runs from under the light
+// towards the viewer (glint_toward, along the ground), flickering.
 uniform vec4 fire_glints[4];
+uniform vec3 fire_glint_colors[4];
 uniform vec2 glint_toward = vec2(0.0, 1.0);
-const vec3 FIRE_GLINT = vec3(1.0, 0.62, 0.28);
 
 // The waves the wind raises on open water (WaterEffects._waves): x the way they ran
 // before, y the way they run now (one of 8, 0 to the east, 2 to the south), z how far
@@ -956,7 +956,7 @@ void fragment() {
 			// Thicker near the light and down the middle, broken into texels that flicker.
 			float k = f.w * (1.0 - along / 5.0) * (1.0 - across / (0.2 + along * 0.08));
 			float g = step(1.0 - 0.6 * k, hash12(tex + floor(game_time * 7.0 + float(i) * 0.37) * 19.0));
-			shine += FIRE_GLINT * (g * 0.9 + line * 0.5 * k);
+			shine += fire_glint_colors[i] * (g * 0.9 + line * 0.5 * k);
 			alpha = max(alpha, 0.9 * g);
 		}
 		// The shore's foam; on the sea's water where the surf runs on over the shore only
