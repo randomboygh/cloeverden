@@ -5,7 +5,7 @@
 #    (step 28), the arrow lands on the third bar
 #  2 the strong blow: a heartbeat, a run fills with the sword's arc and trembles full, the boar's hooves, the
 #    blow on step 24, and the boar runs off down the scale
-#  3 the right tool: a working song, bells ring on the stone, three wooden taps on the birch, it falls down the
+#  3 the right tool: a working song, bells ring on the stone, three wooden taps on the rowan, it falls down the
 #    kalimba's scale and lands with a boom
 #  4 the burbot: a still frosty night, stars on the bells, drops at the hole; two tugs at the bite, and the
 #    catch is up in one run on the third bar
@@ -94,7 +94,7 @@ tracks:
     notes:
       - "-:12 1?:4 1?:4 1?:2 1?:2 1?:1 1?:1 1?:1 1?:1 -:20"
       - "-:19 3:1 3:1 3:1 3:1 3!:1 -:8"
-      - "-:2 1?:2 -:2 1?:2 -:2 1?:2 -:2 1?:2 -:2 1?:2 -:2 5!:3 5!:3 5!:3 -:7 1?:2 -:2 1?:2 -:2 1?:2"
+      - "-:2 1?:2 -:2 1?:2 -:2 1?:2 -:2 1?:2 -:2 1?:2 -:2 5!:4 5!:3 5!:3 -:6 1?:2 -:2 1?:2 -:2 1?:2"
       - "-:32 3!:2 -:14"
       - "-:20 1?:4 1?:3 -:5 1?:2 1?:2 1?:2 1?:1 -:5 1?:2 1?:2 1?:2 1?:2 1?:2 1?:2 -:8 1?:2 1?:2 1?:2 1?:2 1?:2 1?:2 1?:2 1?:2 -:16"
   - sound: drum_boom

@@ -28,18 +28,19 @@ static var SHOTS := {
 		"hands": {"tool": "tools:steel_sword", "other": "", "facing": "e", "stay": true},
 		"beasts": [["animals:boar", 10.8, 1, "warn", "", 24]],
 		"acts": [[2, 2, "go", "animals:boar", 6.5, 1.0], [20, 110, "hold", 2.6], [58, 58, "provoke", "animals:boar"]], "frames_every": 110}),
-	# #1499: a pickaxe on stone, then on a birch: the axe comes to the hand by itself.
+	# #1499: a pickaxe on stone, then on a rowan of this maple wood: the axe comes to the hand by itself.
 	"hunt-tool": CLIP.merged({"time": 0.42, "season": 0, "season_part": 0.6, "weather": "clear", "place": "mountain",
-		"clear_trees": [-9, -7, 10, 20], "clear_leaves": true, "plant": [["plants:birch", 5, -1]], "mow": [-2, 0, 8, 2],
+		"clear_trees": [-9, -7, 10, 20], "clear_leaves": true, "plant": [["plants:rowan", 5, -1]], "mow": [-2, 0, 8, 2],
 		"looks": {"build": "normal", "figure": "straight", "skin": 1, "hair": "ponytail", "hair_colour": 6, "eyes": 1, "face": "freckles"},
 		"wear": [["tools:linen_shirt", "plants:dye_red"], ["tools:linen_trousers", "plants:dye_brown"], "tools:moccasins"],
 		"hands": {"tool": "tools:copper_pickaxe", "other": "", "facing": "e", "stay": true},
-		"stock": [["tools:steel_axe", 1]],
+		"stock": [["tools:iron_axe", 1]],
 		"walk": 0.3, "walk_way": [1, 0], "walk_pace": [[34, 0.0], [42, 1.0], [52, 1.0], [62, 0.0]], "run_up": 8, "track": 2,
 		"acts": [[9, 19, "work", 1, -1, 1], [21, 31, "work", 2, -1, 1], [62, 122, "chop", 2, -1], [124, 124, "turn", "s"]], "frames_every": 158}),
-	# #1410: a winter night by a taiga pond, a fire on its shore; a burbot comes to the bait at a hole in the ice.
+	# #1410: a winter night by a taiga pond, a fire on its shore; a burbot comes to the bait at a hole in the ice. The flat stone
+	# keeps off a snow mound the fire would light up.
 	"hunt-burbot": CLIP.merged({"time": 0.95, "moon": 0.5, "season": 3, "snow": 1.0, "weather": "clear", "at": [1780, 1611],
-		"holes": [[1, 2], [2, 2], [1, 3], [2, 3]], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
+		"holes": [[1, 2], [2, 2], [1, 3], [2, 3]], "pave": [["core:stone", -4, 1, -4, 1]], "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0],
 		"looks": {"build": "stocky", "skin": 1, "hair": "bun", "hair_colour": 8, "eyes": 0, "face": "beard"},
 		"wear": [["animals:wool_hat", "plants:dye_red"], ["animals:wool_sweater", "plants:dye_blue"], "tools:leather_trousers", "animals:felt_boots"],
 		"clear_trees": [-10, 1, 10, 24], "mow": [-10, -3, 10, 14],
@@ -48,10 +49,11 @@ static var SHOTS := {
 		"put": [["core:campfire", [-4.8, 2.9], {"fuel": 2300.0, "near": 1}]],
 		"acts": [[8, 9, "hold"], [28, 28, "lure", "animals:burbot", 1.0, 3.6], [95, 96, "hold"], [103, 103, "take", "animals:burbot"]],
 		"frames_every": 158}),
-	# #1518: a castaway on a palm beach: the days fly by, he grows thinner, tanned and bearded.
+	# #1518: a castaway on a palm beach: the days fly by, and each night changes him: longer hair, thinner, a beard; the sun
+	# tans him on the way.
 	"hunt-life": CLIP.merged({"time": 0.4, "season": 1, "season_part": 0.2, "weather": "clear", "at": [-3104, -2978], "moon": 0.35, "gust": 0.3, "wind": PI / 4, "no_leaves": true,
 		"looks": {"build": "normal", "skin": 2, "hair": "buzz", "hair_colour": 0, "eyes": 2, "face": "stubble"},
-		"looks_life": {"weight": 0.68, "home": 1, "sun": 0.15, "face_days": 0.1, "face_seen": "stubble", "hair_days": 5.1, "hair_seen": "buzz"},
+		"looks_life": {"weight": 0.52, "home": 1, "sun": 0.15, "face_days": 0.6, "face_seen": "stubble", "hair_days": 5.6, "hair_seen": "buzz"},
 		"wear": [["tools:linen_trousers", "plants:dye_red"], "tools:shell_beads"], "put": [["core:campfire", [2.6, 1.0], {"near": 1}]],
 		"hands": {"tool": "", "other": "", "facing": "s", "stay": true},
 		"acts": [[24, 151, "days", 3.1, 20.0]], "frames_every": 290}),
