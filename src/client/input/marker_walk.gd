@@ -53,11 +53,11 @@ var _light := 1.0
 var _tell_at := 0
 
 
-func _daylight() -> float:
+func daylight() -> float:
 	return game.clock.daylight() if game.get("clock") != null else 1.0
 
 
-func _health_now() -> float:
+func health_now() -> float:
 	var c = game.character
 	return c.vitals.health
 
@@ -89,9 +89,9 @@ func go_to(cell: Vector2i, name: String, pin: Texture2D = null) -> bool:
 	far_name = name
 	far_pin = pin
 	frame_goal = false
-	_health = _health_now()
-	_beasts = _beasts_near()
-	_light = _daylight()
+	_health = health_now()
+	_beasts = beasts_near()
+	_light = daylight()
 	_look_clock = 0.0
 	if far_left() <= ARRIVE:
 		_arrived()
@@ -112,24 +112,26 @@ func stop() -> void:
 
 func move(delta: float) -> Vector2:
 	if not walking_far():
+		if _wide and looking():
+			_think()
 		return super.move(delta)
 	if not can_walk():
 		stop()
 		return Vector2.ZERO
-	if _health_now() < _health - 0.01:
+	if health_now() < _health - 0.01:
 		_stop_saying("[walk_stopped_hurt]")
 		return Vector2.ZERO
-	_health = _health_now()
+	_health = health_now()
 	_look_clock -= delta
 	if _look_clock <= 0.0:
 		_look_clock = LOOK_EVERY
-		var near := _beasts_near()
+		var near := beasts_near()
 		for id in near:
 			if not _beasts.has(id):
 				_stop_saying("[walk_stopped_beast]")
 				return Vector2.ZERO
 		_beasts = near
-		var light := _daylight()
+		var light := daylight()
 		if light < DUSK and _light >= DUSK:
 			_stop_saying("[walk_stopped_night]")
 			return Vector2.ZERO
@@ -192,7 +194,7 @@ func _near(p: Vector3) -> bool:
 
 
 func _room() -> int:
-	return LEG_ROOM if walking_far() else ROOM
+	return LEG_ROOM if walking_far() else super._room()
 
 
 ## No way to the leg's point: to the column found nearest it, when that is MIN_GAIN cells nearer; else
@@ -251,12 +253,12 @@ func _find() -> void:
 	super._find()
 
 
-## The far walk works out its way at this moment: a cloud over the player's head (Player.think), and over the figure the
-## others see (Gestures.THINK, told every THINK_EVERY ms while it goes on).
+## A far walk, or a long way of the button locked, is worked out at this moment: a cloud over the player's head
+## (Player.think), and over the figure the others see (Gestures.THINK, told every THINK_EVERY ms while it goes on).
 func _think() -> void:
-	if not walking_far():
+	if not walking_far() and not _wide:
 		return
-	game.player.think(_daylight())
+	game.player.think(daylight())
 	var now := Time.get_ticks_msec()
 	if now >= _tell_at:
 		_tell_at = now + THINK_EVERY
@@ -269,7 +271,7 @@ func _built(at: Vector3) -> bool:
 
 
 ## The ids of the beasts on the ground heavier than BEAST_MASS within BEAST_NEAR cells.
-func _beasts_near() -> Dictionary:
+func beasts_near() -> Dictionary:
 	var out := {}
 	if game.wildlife == null:
 		return out

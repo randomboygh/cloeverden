@@ -77,7 +77,6 @@ const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const StickZone := preload("res://src/client/input/stick_zone.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
-const HudGlass := preload("res://src/client/ui/hud_glass.gd")
 const Duel := preload("res://src/client/game/duel.gd")
 const MenuLoading := preload("res://src/client/ui/menu_loading.gd")
 const KnowledgeBook := preload("res://src/client/ui/knowledge_book.gd")
@@ -127,12 +126,10 @@ func run() -> void:
 	_test_saved_size()
 	_test_kept_test_switches()
 	_test_bag_switches_kept()
+	_test_dropped_setting()
 	_test_simple_mode()
 	_test_floating_stick()
 	_test_hud_fade()
-	_test_hud_glass()
-	_test_glass_windows()
-	_test_glass_from_menu()
 	_test_menu_sparrow()
 	_test_menu_glint()
 	_test_map_fit()
@@ -602,7 +599,7 @@ func _test_bench_kinds() -> void:
 	var world: Array = names.call(plan_of.call(["world"]))
 	var saves: Array = ["autosave", "autosave, without its worker thread"] if SaveWriter.can_thread() else ["autosave"]
 	_check(world == ["chunks being built", "forest, day", "far chunks built again", "far chunks built again, every plant and the zone as before"] + saves
-		+ ["windows opened", "windows opened, built whole as before", "windows opened, glass", "world turned and the camera put back", "server stepped every frame, as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
+		+ ["windows opened", "windows opened, built whole as before", "world turned and the camera put back", "server stepped every frame, as before", "dig 10 tops", "dig 10 tops, old way", "walk 30 s through new land"],
 		"the world's run: %s" % [world])
 	var graphics: Array = plan_of.call(["graphics"])
 	var gn: Array = names.call(graphics)
@@ -1878,7 +1875,7 @@ func _test_fold_strip() -> void:
 
 
 ## A panel with its corner cut out for controls beside it (NotchPanel): the cut follows them, there is none while they are
-## hidden, and in the «Стекло» style the glass has it too. The frame's parts fill all of it but the cut, each once.
+## hidden. The frame's parts fill all of it but the cut, each once.
 func _test_notch_panel() -> void:
 	var corner := Control.new()
 	corner.custom_minimum_size = Vector2(60, 30)
@@ -1893,9 +1890,6 @@ func _test_notch_panel() -> void:
 	_check(notch.call() == Vector2(66, 36), "shown again, it is cut again")
 	p.free()
 	var box := UiStyle.notched_well(Vector2(66, 36))
-	var glass = UiStyle.glass_of(box, true)
-	_check(glass is UiStyle.GlassBox and glass.notch == box.notch and glass.wood == box and glass.material() != UiStyle.glass_of(UiStyle.slot(), true).material(),
-		"its glass has the cut, by a material of its own")
 	for size: Vector2 in [Vector2(200, 90), Vector2(80, 60)]:
 		var parts := box.notch_parts(size, Vector2(12, 12)).map(func(r: Array) -> Rect2: return r[0])
 		var filled := 0.0
@@ -2478,6 +2472,32 @@ func _test_bag_switches_kept() -> void:
 	next.load()
 	_check(states.call(next) == [3, 1, 0, 1, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.path = was
+
+
+## A setting the game no longer has, left in a player's file by an older version: passed by with the rest read as
+## it was, and gone from the file once it is saved again.
+func _test_dropped_setting() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_dropped_setting.cfg"
+	var s := Settings.new(null)
+	s.values.ui_size = 3
+	s.save()
+	var cfg := ConfigFile.new()
+	cfg.load(Settings.path)
+	cfg.set_value("game", "dropped_long_ago", true)
+	cfg.save(Settings.path)
+	var next := Settings.new(null)
+	next.load()
+	_check(not next.values.has("dropped_long_ago") and next.values.ui_size == 3, "a setting there is none of is passed by")
+	next.save()
+	cfg = ConfigFile.new()
+	cfg.load(Settings.path)
+	_check(not cfg.has_section_key("game", "dropped_long_ago") and cfg.get_value("game", "ui_size") == 3,
+		"it leaves the file with the next save")
+	for file: String in [Settings.path, Settings.path + ".bak"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	Settings.path = was
 
 
@@ -4134,6 +4154,7 @@ class _FadeHud extends Control:
 	var quick
 	var pinned
 	var next_step
+	var work_panel
 	var build_bar
 	var farm_bar
 	var _keys
@@ -4144,7 +4165,6 @@ class _FadeHud extends Control:
 	var toasts
 	var _server_notes
 	var vitals
-	var fader
 	var bag_shown := false
 
 	func bag_open() -> bool:
@@ -4209,122 +4229,4 @@ func _test_hud_fade() -> void:
 		fade._process(0.1)
 	_check(fade.dark == 0.0 and fade.shown == 1.0, "let go, it is gone")
 	RenderingServer.global_shader_parameter_set("aod_flat", 0.0)
-	hud.free()
-
-
-## The HUD's «Стекло» style (HudGlass): on, a button's and a panel's frames on the screen become glass of the right
-## look (the amber one amber, the round touch button round) and their white letters get a dark edge; off, every
-## frame and letter is as it was.
-func _test_hud_glass() -> void:
-	var hud := _FadeHud.new()
-	hud.top_row = HBoxContainer.new()
-	hud.add_child(hud.top_row)
-	# The theme's frames as overrides: out of the tree a button does not reach its HUD's theme.
-	var plain := Button.new()
-	var wood := {}
-	for state: String in HudGlass.BUTTON_STATES:
-		wood[state] = UiStyle.button(state)
-		plain.add_theme_stylebox_override(state, wood[state])
-	plain.add_theme_color_override("font_color", UiStyle.INK)
-	hud.top_row.add_child(plain)
-	var panel := PanelContainer.new()
-	var wood_panel := UiStyle.panel()
-	panel.add_theme_stylebox_override("panel", wood_panel)
-	hud.top_row.add_child(panel)
-	var action := Button.new()
-	Kit.octagon_look(action, UiStyle.ACCENT, UiStyle.ACCENT_DARK, UiStyle.DARK_INK)
-	var wood_action := action.get_theme_stylebox("normal")
-	hud.action_button = action
-	hud.add_child(action)
-	var fade := HudFade.new(hud)
-	hud.fader = fade
-	hud.add_child(fade)
-	var glass := HudGlass.new(hud)
-	hud.add_child(glass)
-	glass.set_on(true)
-	var box = plain.get_theme_stylebox("normal")
-	_check(box is UiStyle.GlassBox and box.kind == UiStyle.GlassBox.CLEAR, "on: a button's frame is clear glass")
-	_check(plain.get_theme_stylebox("focus") is StyleBoxEmpty, "its focus frame draws nothing over the glass")
-	_check(panel.get_theme_stylebox("panel") is UiStyle.GlassBox, "a panel's frame is glass")
-	var round = action.get_theme_stylebox("normal")
-	_check(round is UiStyle.GlassBox and round.kind == UiStyle.GlassBox.AMBER and round.radius > 40.0,
-		"the amber octagon is round amber glass")
-	_check(action.get_theme_stylebox("pressed").pressed, "pressed, it looks pressed")
-	_check(plain.get_theme_constant("outline_size") == HudGlass.OUTLINE, "white letters get a dark edge")
-	_check(not action.has_theme_constant_override("outline_size"), "dark letters do not")
-	glass.set_on(false)
-	_check(HudGlass.BUTTON_STATES.all(func(st: String) -> bool: return plain.get_theme_stylebox(st) == wood[st]),
-		"off: the button's frames again")
-	_check(panel.get_theme_stylebox("panel") == wood_panel and action.get_theme_stylebox("normal") == wood_action,
-		"the frames it had are put back")
-	_check(not plain.has_theme_constant_override("outline_size"), "and the letters' edge taken off")
-	hud.free()
-
-
-## The whole interface in the «Стекло» style: a window's frames turned to a glass sheet with glass on it,
-## the frames made while it is on glass, and all of it wooden again when it is turned off.
-func _test_glass_windows() -> void:
-	var hud := _FadeHud.new()
-	hud.top_row = HBoxContainer.new()
-	hud.add_child(hud.top_row)
-	var window := PanelContainer.new()
-	var wood_panel := UiStyle.panel()
-	window.add_theme_stylebox_override("panel", wood_panel)
-	hud.add_child(window)
-	var danger := Button.new()
-	var wood_danger := UiStyle.button("normal", false, true)
-	danger.add_theme_stylebox_override("normal", wood_danger)
-	window.add_child(danger)
-	var value := Label.new()
-	var wood_shade := ChoiceRows.value_shade()
-	value.add_theme_stylebox_override("normal", wood_shade)
-	window.add_child(value)
-	var fade := HudFade.new(hud)
-	hud.fader = fade
-	hud.add_child(fade)
-	var glass := HudGlass.new(hud)
-	hud.add_child(glass)
-	glass.set_on(true)
-	var sheet = window.get_theme_stylebox("panel")
-	_check(sheet is UiStyle.GlassBox and sheet.kind == UiStyle.GlassBox.WINDOW and not sheet.inside,
-		"glass: a window's panel is a sheet of glass over the world")
-	var red = danger.get_theme_stylebox("normal")
-	_check(red is UiStyle.GlassBox and red.inside and red.kind == UiStyle.GlassBox.AMBER
-		and red.tint.is_equal_approx(UiStyle.DANGER), "a red button on it is red glass on the window")
-	_check(value.get_theme_stylebox("normal") != wood_shade and value.get_theme_stylebox("normal").has_meta(&"wood_twin"),
-		"a row's value shade takes its glass twin")
-	var slot = UiStyle.slot()
-	_check(slot is UiStyle.GlassBox and slot.kind == UiStyle.GlassBox.SUNK and slot.inside,
-		"a slot made while it is on is sunken glass on a window")
-	_check(ChoiceRows.value_shade() != wood_shade, "and a value shade its glass twin")
-	_check(UiStyle.well() is UiStyle.GlassBox and UiStyle.wood_of(UiStyle.well()).content_margin_left == UiStyle.WELL_PAD,
-		"a well made while it is on keeps its pads in wood too, for when it is turned off")
-	glass.set_on(false)
-	_check(window.get_theme_stylebox("panel") == wood_panel and danger.get_theme_stylebox("normal") == wood_danger
-		and value.get_theme_stylebox("normal") == wood_shade, "off: the window's wooden frames again")
-	_check(not UiStyle.glass and not UiStyle.slot() is UiStyle.GlassBox, "and the frames made after are wooden")
-	hud.free()
-
-
-## The style glass from the start and turned wooden from the main menu, before the world (the user's
-## report 2026-12-22): the HUD's own turn was never on, yet an amber button made in glass (the menu's
-## «Одиночная игра», UiStyle.accent) goes wooden too.
-func _test_glass_from_menu() -> void:
-	var hud := _FadeHud.new()
-	hud.top_row = HBoxContainer.new()
-	hud.add_child(hud.top_row)
-	var fade := HudFade.new(hud)
-	hud.fader = fade
-	hud.add_child(fade)
-	var glass := HudGlass.new(hud)
-	hud.add_child(glass)
-	UiStyle.set_glass(true)
-	var lit := Button.new()
-	UiStyle.accent(lit)
-	hud.add_child(lit)
-	_check(lit.get_theme_stylebox("normal") is UiStyle.GlassBox, "menu in glass: the amber button is glass")
-	UiStyle.set_glass(false)
-	glass.set_on(false)
-	var box = lit.get_theme_stylebox("normal")
-	_check(not box is UiStyle.GlassBox and box is UiStyle.PatchBox, "turned wooden from the menu: the amber button is wooden")
 	hud.free()

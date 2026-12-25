@@ -462,7 +462,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:wooden_bed` | Bed | Furniture | A wooden bed with a canvas mattress. Sleep on it restores more than any bedding. | `tools/furniture` | 2. Wood, bone and leather | 0 / 2 | ok |
 | `tools:cupboard` | Cupboard | Furniture | A tall plank cupboard; holds more than a chest. | `tools/furniture` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:wide_cupboard` | Wide cupboard | Furniture | A cupboard two cells wide and two high, with four doors. Holds more than a big chest. | `tools/furniture` | 1. Primitive tools | 0 / 1 | ok |
-| `tools:barrel` | Barrel | Furniture | A hooped barrel. Food in it spoils half as fast. | `tools/furniture` | 1. Primitive tools | 0 / 1 | ok |
+| `tools:barrel` | Barrel | Furniture | A hooped barrel. Food in it spoils half as fast. | `tools/furniture` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:rug` | Rug | Decor | A woven floor rug, two cells by two. Tap it to weave in your own pattern of 16 by 16 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/furniture` | 2. Wood, bone and leather | 1 / 2 | ok |
 | `tools:rug_hung` | Rug | Decor | A woven floor rug, two cells by two. Tap it to weave in your own pattern of 16 by 16 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/furniture` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:pillow` | Pillow | Furniture | A soft floor cushion stuffed with feathers. Put it down and sit on it: strength comes back twice as fast. A dye vat gives it another colour. | `tools/furniture` | 2. Wood, bone and leather | 0 / 2 | ok |

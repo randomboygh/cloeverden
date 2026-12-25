@@ -9,6 +9,11 @@ extends Control
 ## pin stands upright at any turn of the camera; of pins that would cover each other the next stands higher or aside
 ## (_spread). Over the whole interface rect, under the rest of it, as HereMarks. `game` is the Main node, `bag` the
 ## bag's window (InventoryWindow).
+##
+## While something is searched for in the bag (StoreSeek; item 6, the user's picks of 2026-12-25) they tell where it is
+## instead: an amber pin with the thing found and how many of it there are over each storage on the screen that holds it,
+## of any kind, a boat's cargo too, a glow round it (FoundGlow), and no other pin. The player's own and their team's are
+## told of out of sight as well, paler, with an arrow up or down for one on another floor.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -17,6 +22,8 @@ const Items := preload("res://src/shared/content/items.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const FoundGlow := preload("res://src/client/view/found_glow.gd")
+const StoreSeek := preload("res://src/client/ui/store_seek.gd")
 
 ## How near the middle of a chest the player stands by it (world units), for how long before the pins come, how far they
 ## may shift meanwhile (world units), and how long the pins stay after they stood by it last.
@@ -46,18 +53,29 @@ const SIGHT_MSEC := 2000
 ## How much farther than the screen's corner those chests may be (world units): one on another floor is drawn higher or
 ## lower than it stands.
 const ABOVE := 3.0
+## How far over or under the player's feet (cells) a storage found out of sight stands to be on another floor.
+const FLOOR := 3
+## The colour a pin over a storage out of sight is drawn in, and how tall the chip with the count is (interface pixels).
+const PALE := Color(0.82, 0.82, 0.82, 0.92)
+const COUNT_TALL := 11.0
 
 var game
 var bag
 ## Whether the pins wait now for what has the screen (Hud._pins_wait; a Callable without arguments, none: they never do).
 var waits := Callable()
-## Held on to be timed (the benchmark): a pin over every thing set down near, with the thing's own picture.
+## Held on to be timed (the benchmark): a pin over every thing set down near, with the thing's own picture; with
+## `held_glow` each glows too.
 var held := false
-## The pins by the chest's cell: {"e" its record, "at" the middle of its lid (world units) with the chest turned "turn",
-## "wanted" (one of the chests asked for now, else on its way out), "picture" of what it holds most of, "clear" (nothing
-## stands before it) as "asked" at that moment in view "view", "seen" (it has something to show and is in sight),
-## "alpha", and in pixels of the pin: "spot" where it is on the plane of the screen, "off" where its plate stands from
-## over the chest and "to" where it goes}.
+var held_glow := false
+## What the search in the bag looks for, and the glow round the storages that hold it (null before the first search).
+var seek := StoreSeek.new()
+var glow: FoundGlow
+## The pins by the chest's cell (a boat's cargo: by its number): {"e" its record, "at" the middle of its lid (world units)
+## with the chest turned "turn", "wanted" (one of the chests asked for now, else on its way out), "picture" of what it
+## holds most of, "many" how many of the thing searched for, "clear" (nothing stands before it) as "asked" at that moment
+## in view "view", "seen" (it has something to show and may be shown), "floor" 1 or -1 for one out of sight up or down
+## from here, "alpha", and in pixels of the pin: "spot" where it is on the plane of the screen, "off" where its plate
+## stands from over the chest and "to" where it goes}.
 var _pins := {}
 ## The same pins, the far ones first, and those of them not looked into since the last look round.
 var _order: Array = []
@@ -120,10 +138,23 @@ static func most_in(slots: Array) -> Variant:
 func _process(delta: float) -> void:
 	if game.player != null and game.view != null:
 		step(Time.get_ticks_msec(), delta)
+		if glow != null:
+			# With the interface hidden (a photo, a sleep) none of it.
+			glow.visible = is_visible_in_tree()
+
+
+## The search as typed while storage `e` is lit by it, for the bag opened at `e` to go on with it; "" for any other.
+func sought_in(e: Dictionary) -> String:
+	var p: Dictionary = _pins.get(e.get("cell"), {})
+	return seek.typed if seek.on() and not p.is_empty() and p.wanted and p.seen and is_same(p.e, e) else ""
 
 
 ## A frame `delta` seconds long at `now` (milliseconds).
 func step(now: int, delta: float) -> void:
+	if seek.follow(bag.sought()) if bag.visible else seek.ends(now):
+		# Something else is looked for: every storage is looked into anew.
+		_to_look = _order.duplicate()
+		_looked_at = -LOOK_MSEC
 	var here: Vector3 = game.player.position
 	if here.distance_squared_to(_stood_at) > STAND_ROOM * STAND_ROOM:
 		_stood_at = here
@@ -133,8 +164,11 @@ func step(now: int, delta: float) -> void:
 		_take(_chests(now))
 	for i in mini(LOOKS, _to_look.size()):
 		_look(_to_look.pop_back(), now)
+	if glow != null:
+		glow.step(delta, seek.on() or held_glow)
 	if _order.is_empty():
 		return
+	_follow_boats()
 	var set_for := Vector4(PixelView.up.x, PixelView.up.y, PixelView.slope, _size())
 	if set_for != _spread_for:
 		_spread_for = set_for
@@ -163,19 +197,24 @@ func _ease(delta: float) -> void:
 		_still = _still and p.off == p.to and p.alpha == shown
 		gone = gone or not p.wanted and p.alpha <= 0.0
 	if gone:
+		for p: Dictionary in _order:
+			if not p.wanted and p.alpha <= 0.0:
+				_put_out(p.e.cell)
 		_order = _order.filter(func(p: Dictionary) -> bool: return p.wanted or p.alpha > 0.0)
 		_pins = {}
 		for p: Dictionary in _order:
 			_pins[p.e.cell] = p
 
 
-## The chests that show what they hold at `now`: those on the screen with the bag open, those near while the player
-## stands by one of them or stood there a moment ago.
+## The chests that show what they hold at `now`: those on the screen with the bag open or while something is searched for,
+## those near while the player stands by one of them or stood there a moment ago.
 func _chests(now: int) -> Array:
 	# The first-person and the perspective view: what is in sight is told for the view from above alone.
 	if game.view.perspective or not held and waits.is_valid() and waits.call():
 		return []
-	if bag.visible or held:
+	if seek.on() and not bag.visible and _on_the_way():
+		seek.hold(now)
+	if bag.visible or held or seek.on():
 		return _within(Vector2(game.view.image_size).length() * 0.5 / PixelView.PIXELS_PER_UNIT + ABOVE)
 	var stands := now - _stood_from >= STAND_MSEC
 	if not stands and now >= _stay_until:
@@ -186,7 +225,15 @@ func _chests(now: int) -> Array:
 	return near if now < _stay_until else []
 
 
-## The ordinary chests no farther than `r` world units from the player (every thing, `held`).
+## Whether the player walks by themselves to a storage found (TapWalk), tapped from afar.
+func _on_the_way() -> bool:
+	var walk = game.controls.tap_walk
+	return walk.walking() and _order.any(func(p: Dictionary) -> bool:
+		return p.wanted and p.seen and _middle(p.e).distance_to(walk.goal) < WorldData.CELL)
+
+
+## The ordinary chests no farther than `r` world units from the player (every thing, `held`; every storage and the cargoes
+## of the boats, while something is searched for).
 func _within(r: float) -> Array:
 	var here: Vector3 = game.player.position
 	var lo := Vector2i(floori((here.x - r) / WorldData.CELL), floori((here.z - r) / WorldData.CELL))
@@ -196,19 +243,29 @@ func _within(r: float) -> Array:
 	for e: Dictionary in game.placed.near(lo, hi):
 		if not _kinds.has(e.item):
 			_kinds[e.item] = Items.is_chest(e.item)
-		if not held and (e.items == null or not _kinds[e.item]):
+		if not held and (e.items == null or not _kinds[e.item] and not seek.on()):
 			continue
 		var d: float = game.placed.center(e).distance_to(here)
 		if d <= r:
 			out.append(e)
 			_nearest = minf(_nearest, d)
+	if seek.on():
+		for id: int in game.boats.vessels:
+			var e: Dictionary = game.boats.store_of(id)
+			if not e.is_empty() and _middle(e).distance_to(here) <= r:
+				out.append(e)
 	return out
+
+
+## Where storage `e` is: the middle of a thing set down, or of a boat (world units).
+func _middle(e: Dictionary) -> Vector3:
+	return game.boats.vessels[e.vessel].at if e.has("vessel") else game.placed.center(e)
 
 
 ## Gives each of `chests` its pin; the pins of others go.
 func _take(chests: Array) -> void:
 	var was := {}
-	for cell: Vector3i in _pins:
+	for cell: Variant in _pins:
 		if _pins[cell].wanted:
 			was[cell] = true
 			_pins[cell].wanted = false
@@ -216,8 +273,9 @@ func _take(chests: Array) -> void:
 	for e: Dictionary in chests:
 		var p: Dictionary = _pins.get(e.cell, {})
 		if p.is_empty():
-			p = {"e": {}, "turn": 0, "at": Vector3.ZERO, "wanted": true, "picture": null, "clear": false, "asked": 0,
-				"view": Vector4.INF, "seen": false, "alpha": 0.0, "spot": Vector2.ZERO, "off": Vector2.ZERO, "to": Vector2.ZERO}
+			p = {"e": {}, "turn": 0, "at": Vector3.ZERO, "wanted": true, "picture": null, "many": 0, "clear": false, "asked": 0,
+				"view": Vector4.INF, "seen": false, "floor": 0, "alpha": 0.0, "spot": Vector2.ZERO, "off": Vector2.ZERO,
+				"to": Vector2.ZERO}
 			_pins[e.cell] = p
 			_order.append(p)
 		p.wanted = true
@@ -227,6 +285,9 @@ func _take(chests: Array) -> void:
 			p.at = _lid_of(e)
 			p.view = Vector4.INF
 		same = was.erase(e.cell) and same
+	if seek.on():
+		for cell: Variant in was:
+			_put_out(cell)
 	if not same or not was.is_empty():
 		_spread_for = Vector4.INF
 		_to_look = _wanted()
@@ -238,8 +299,11 @@ func _wanted() -> Array:
 	return _order.filter(func(p: Dictionary) -> bool: return p.wanted)
 
 
-## The middle of the lid of chest `e`, in world units.
+## The middle of the lid of chest `e` (a boat: over the middle of it as it is drawn), in world units.
 func _lid_of(e: Dictionary) -> Vector3:
+	if e.has("vessel"):
+		var boat: Dictionary = game.boats.vessels[e.vessel]
+		return boat.node.position + Vector3(0.0, boat.hull.top / PixelView.PIXELS_PER_UNIT, 0.0)
 	var kind: String = Items.get_item(e.item).prop
 	if not _tops.has(kind):
 		var top := 0
@@ -250,28 +314,93 @@ func _lid_of(e: Dictionary) -> Vector3:
 	return Vector3(mid.x, e.cell.y * WorldData.CELL + float(_tops[kind]) / PixelView.PIXELS_PER_UNIT, mid.z)
 
 
-## Looks into the chest of pin `p` at `now`: what it holds most of, whether the player may take it and sees the chest.
+## The pins over boats go with them.
+func _follow_boats() -> void:
+	if not seek.on():
+		return
+	var px: float = PixelView.PIXELS_PER_UNIT * game.view.view_scale / _size()
+	for p: Dictionary in _order:
+		if not p.e.has("vessel") or not p.e.vessel in game.boats.vessels:
+			continue
+		var at := _lid_of(p.e)
+		if at != p.at:
+			p.at = at
+			_still = false
+			if p.spot.distance_to(PixelView.screen_plane(at) * px) > APART * 0.25:
+				_spread_for = Vector4.INF
+
+
+## Looks into the chest of pin `p` at `now`: what it holds most of, or of what is searched for, whether the player may take
+## it and sees the chest.
 func _look(p: Dictionary, now: int) -> void:
+	if not p.wanted:
+		return
 	var picture: Texture2D = null
+	var many := 0
 	if held:
 		picture = ItemIcons.of_item(p.e.item)
 	elif p.e.items != null and (game.land == null or game.land.may_open(p.e)):
-		picture = ItemIcons.of_stack(most_in(p.e.items.slots))
-	if picture != null and picture != p.picture:
-		p.picture = picture
-		_still = false
-	var cut: int = game.chunks.top_level()
-	var seen: bool = picture != null and p.e.cell.y <= cut
-	if seen:
-		var view := Vector4(PixelView.up.x, PixelView.up.y, PixelView.slope, cut)
+		var slots: Array = seek.found_in(p.e.items.slots) if seek.on() else p.e.items.slots
+		var most: Variant = most_in(slots)
+		picture = ItemIcons.of_stack(most)
+		if seek.on() and most != null:
+			for s: Array in slots:
+				many += int(s[1]) if s[0] == most[0] else 0
+	var seen := false
+	if picture != null:
+		var view := Vector4(PixelView.up.x, PixelView.up.y, PixelView.slope, game.chunks.top_level())
 		if view != p.view or now - p.asked >= SIGHT_MSEC:
 			p.view = view
 			p.asked = now
-			p.clear = not game.chunks.covered(p.at - Vector3(0.0, 0.05, 0.0))
-		seen = p.clear
+			p.clear = _in_sight(p)
+			var up: int = _cell_of(p.e).y - floori(game.player.position.y / WorldData.CELL + 0.1)
+			p.floor = 0 if p.clear or absi(up) < FLOOR else signi(up)
+			_still = false
+		# What is searched for is told of through walls and floors too in a storage of the player's or their team's.
+		seen = p.clear or seek.on() and _own(p.e)
+	if seen and (picture != p.picture or many != p.many):
+		p.picture = picture
+		p.many = many
+		_still = false
 	if seen != p.seen:
 		p.seen = seen
 		_spread_for = Vector4.INF
+	if seen and (seek.on() or held_glow):
+		_light(p)
+	elif seek.on():
+		_put_out(p.e.cell)
+
+
+## The cell storage `e` stands on (a boat: the one its middle is in).
+func _cell_of(e: Dictionary) -> Vector3i:
+	return Vector3i((_middle(e) / WorldData.CELL).floor()) if e.has("vessel") else e.cell
+
+
+## Whether storage `e` is the player's own or their team's: who set it down, or whose the boat is.
+func _own(e: Dictionary) -> bool:
+	return game.land == null or game.land.mine(int(game.boats.vessels[e.vessel].by if e.has("vessel") else e.get("by", 0)))
+
+
+## Whether the chest of pin `p` is drawn and nothing stands between the middle of its lid and the eye.
+func _in_sight(p: Dictionary) -> bool:
+	return game.chunks.shows_thing(_cell_of(p.e)) and not game.chunks.covered(p.at - Vector3(0.0, 0.05, 0.0))
+
+
+## The storage of pin `p` glows as it is drawn now, if it is a model of voxels (FoundGlow).
+func _light(p: Dictionary) -> void:
+	var boat: bool = p.e.has("vessel")
+	var drawn: Array = game.boats.model_drawn(p.e.vessel) if boat else game.props.model_drawn(p.e)
+	if drawn.is_empty():
+		return
+	if glow == null:
+		glow = FoundGlow.new()
+		game.world_root.add_child(glow)
+	glow.put(p.e.cell, drawn[0], drawn[1], not p.clear, drawn[2] if boat else 0, boat)
+
+
+func _put_out(cell: Variant) -> void:
+	if glow != null:
+		glow.drop(cell)
 
 
 ## Screen pixels a pixel of the pin takes: a whole number, the pin about as wide as a chest two cells wide, not
@@ -341,14 +470,52 @@ func _draw() -> void:
 		shown.append([p, at, mid])
 		# The stems first, all under the plates.
 		draw_set_transform(at / k, 0.0, Vector2(px, px) / k)
-		_draw_stem(mid, UiStyle.ACCENT if is_same(p.e, _lit) else UiStyle.DARK_INK, p.alpha)
+		_draw_stem(mid, UiStyle.ACCENT if _is_lit(p) else UiStyle.DARK_INK, p.alpha)
 	for s: Array in shown:
 		var p: Dictionary = s[0]
 		draw_set_transform(s[1] / k, 0.0, Vector2(px, px) / k)
-		var tint := Color(1.0, 1.0, 1.0, p.alpha)
-		draw_texture(_plate(is_same(p.e, _lit)), s[2] - Vector2(SIDE, SIDE) * 0.5, tint)
+		var tint := Color.WHITE if p.clear or p.many == 0 else PALE
+		tint.a *= p.alpha
+		var corner: Vector2 = s[2] - Vector2(SIDE, SIDE) * 0.5
+		draw_texture(_plate(_is_lit(p)), corner, tint)
 		draw_texture(p.picture, s[2] - Vector2(PICTURE, PICTURE) * 0.5, tint)
+		if p.many > 0 and p.floor != 0:
+			_draw_floor(corner - Vector2(4.0, 2.0), p.floor, p.alpha)
+	# The counts last and in the interface's own letters: at the lower right of the plates, as in a cell of the bag, over a
+	# third of a small plate at most.
+	var times := maxf(roundf(px / (2.0 * k.x)), 1.0)
+	var over := minf((COUNT_TALL - 3.0) * times, SIDE * px / k.y / 3.0)
+	for s: Array in shown:
+		if s[0].many > 1:
+			_draw_count(s[0].many, (s[1] + (s[2] + Vector2(SIDE, SIDE) * 0.5) * px) / k, times, over, s[0].alpha)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Whether pin `p` is amber: over a storage that holds what is searched for, or over the one lit in the bag's window.
+func _is_lit(p: Dictionary) -> bool:
+	return p.many > 0 or is_same(p.e, _lit)
+
+
+## The mark of a storage on another floor, at `at`: an arrow up (`way` 1) or down (-1) on a dark chip.
+func _draw_floor(at: Vector2, way: int, alpha: float) -> void:
+	var ink := Color(UiStyle.DARK_INK, alpha)
+	draw_rect(Rect2(at + Vector2(1.0, 0.0), Vector2(9.0, 8.0)), ink)
+	draw_rect(Rect2(at + Vector2(0.0, 1.0), Vector2(11.0, 6.0)), ink)
+	for i in 4:
+		draw_rect(Rect2(at + Vector2(5 - i, 2 + i if way > 0 else 5 - i), Vector2(1 + 2 * i, 1)), Color(UiStyle.ACCENT, alpha))
+
+
+## `many` on a dark chip at `corner` (interface pixels), the lower right corner of a plate, `over` pixels of it over the
+## plate, `times` as large as the interface's text.
+func _draw_count(many: int, corner: Vector2, times: float, over: float, alpha: float) -> void:
+	var text := "×%d" % many
+	var wide: float = roundf(UiStyle.text_width(text, UiStyle.FONT_SIZE, UiStyle.font())) + 3.0
+	draw_set_transform((corner - Vector2((wide - 4.0) * times, over)).round(), 0.0, Vector2(times, times))
+	var ink := Color(UiStyle.DARK_INK, alpha)
+	draw_rect(Rect2(1.0, 0.0, wide - 2.0, COUNT_TALL), ink)
+	draw_rect(Rect2(0.0, 1.0, wide, COUNT_TALL - 2.0), ink)
+	draw_string(UiStyle.font(), Vector2(2.0, COUNT_TALL - 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE,
+		Color(UiStyle.INK, alpha))
 
 
 ## The stem of a pin from its tip on the chest (0, 0) to the middle of its plate `mid`, which covers the rest of it.

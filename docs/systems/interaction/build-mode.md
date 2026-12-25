@@ -45,21 +45,23 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   go for: the one under the finger while they reach it, else the nearest to the body on the line to the finger
   (`TapWalk.columns_to`).
 - `src/client/input/tap_walk.gd` — the walk itself: `start` to a point the body stands on or comes within a reach of,
-  `walk_up` to what it does not stand on, till a question about the feet's place says it is near enough; where there is no
-  way that near it goes as near as it can, and the caller settles whether the work can be done from there (`_as_near`). The
-  way: first the straight line, then A* over columns in the box round it (a probe `Body`: `ground_between`, `blocked`; a
-  step up to `CLIMB` jumped, a drop to `DROP` walked off, on the way up to a thing no water deeper than `WADE`; `GREED`
-  weights the distance left; `_line_on` leaves out the points a straight line skips, so the body walks on a
+  `walk_up` to what it does not stand on, till a question about the feet's place says it is near enough; where there is
+  no way that near it goes as near as it can, and the caller settles whether the work can be done from there
+  (`_as_near`). The way: first the straight line, then A* over columns in the box round it (a probe `Body`:
+  `ground_between`, `blocked`; a step up to `CLIMB` jumped, a drop to `DROP` walked off, on the way up to a thing no
+  water deeper than `WADE`, across a corner where the body fits between what is at its sides, `_slips`: between two
+  trunks, not past a wall; a shut door that opens by itself as the body walks into it counts as open, `_doorway`;
+  `GREED` weights the distance left; `_line_on` leaves out the points a straight line skips, so the body walks on a
   slant, its width checked by the probe along the line), `FRAME_USEC` a frame, a line over several frames where it must
-  (`_open_line`; the whole way in one stopped a phone for 0.1 s, 2026-12-23; `body_test` `_test_way_in_steps`): the body
-  sets out once the first line is known, the farther ones are looked for as it walks (`_straighten`);
-  until then the body walks straight at the goal as far as that line is known to be open, and joins the way from where it
-  is by then, back by the column it began in when something stands between (`_first_line`). `move` is the way for
-  `Controls.read_move` (the stick or keys stop it, as do a jump, a mode and another tap), `jump` jumps onto a higher column.
-  Stuck for `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]». The axe reaches only the cells beside the
-  body (`reach` 3, counted to the trunk wherever the crown was tapped: `ActionsDig.dig_at`). Tests: `save_test.gd`
-  (`_tap_walk`), `body_test.gd` (`_test_way_from_a_wall`, `_test_walk_up`); shots `tap-walk`, `tap-walk-round`,
-  `tap-walk-ground`.
+  (`_open_line`; the whole way in one stopped a phone for 0.1 s, 2026-12-23; `body_test` `_test_way_in_steps`): the
+  body sets out once the first line is known, the farther ones are looked for as it walks (`_straighten`); until then
+  the body walks straight at the goal as far as that line is known to be open, and joins the way from where it is by
+  then, back by the column it began in when something stands between (`_first_line`). `move` is the way for
+  `Controls.read_move` (the stick or keys stop it, as do a jump, a mode and another tap), `jump` jumps onto a higher
+  column. Stuck (no nearer along the way left) for `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]».
+  The axe reaches only the cells beside the body (`reach` 3, counted to the trunk wherever the crown was tapped:
+  `ActionsDig.dig_at`). Tests: `save_test.gd` (`_tap_walk`), `body_test.gd` (`_test_way_from_a_wall`, `_test_walk_up`);
+  shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
 - `src/client/input/thing_press.gd` — a finger pressed on a thing (a chest, a station, a door, a sign, a bed, what lies on
   the ground, a boat; `Gathering.target_at`), out of the modes only: what the tap does is done as the press lifts over it,
   as a button does (`Gathering.same`: lifted away from it, or over the interface, it does nothing), a far one is walked to
@@ -84,6 +86,30 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `src/client/ui/walk_panel.gd` (under the state) shows where to and the distance left in km (`km`), its cross stops the walk, and
   sets `Minimap.walk_goal` (a dotted line on the minimap and the map, `draw_walk`). Not saved. Test: `save_test.gd`
   (`_marker_walk`); shots `walk-popup`, `walk-going`.
+- `src/client/input/work_lock.gd` (`WorkLock`, a chain: `work_base.gd` ← `work_haul.gd` ← `work_lock.gd`) — the lock on
+  the action button (the user's ask of 2026-12-23, picks of 2026-12-25; setting «Продолжать действие», `work_lock`, on by
+  default): the button held and pulled down (`TouchButton.pulled`; a PC's key L) goes on with the work it is at by
+  itself. `at_work` tells which: what the thing in the hand struck last (`Controls.last_works`), else the nearest it is
+  for within `BESIDE` cells, else whatever of `HOLDS` is before the body, which then goes on where the body stands, as
+  under a finger held down. The client's own: each blow is asked of the server as a tap's is (`Controls.dig_at`,
+  `_gather`), the body walks as `TapWalk` walks it, and nothing is new in the protocol.
+  - What is next (`work_search.gd`, `WorkSearch`): the nearest tree the axe fells, the nearest bush with ripe berries, ore
+    of the vein level by level, all that shows first, then what that laid bare, and then the next vein. Only ore a
+    player could see counts (`seen`): the client's copy of the world holds what is under the ground too. Left alone: what
+    is over `ROUND` (60) cells from where the lock was shut, in any claim but the one it was shut in (one's own garden
+    too), young trees, trunks with a cup on them, what was not reached or not done in `VAIN` blows.
+  - Between two works the body walks along what fell (`_fallen`: what the pickup takes, after its settings). A pit is
+    always left with steps out of it (`_leaves_a_way`, `WorkSearch.climbs_to`): ore whose digging would shut the body in
+    stays; the walk about it is careful (`TapWalk` `careful`: no drop it could not climb back).
+  - A bag that takes no more (`work_haul.gd`) is carried to the nearest chest of one's own within `CHEST_FAR` cells with
+    room for it: what the work brought goes into the chests there, each thing to its like (`Protocol.BAG_SPREAD`), what the
+    bag held before and the favourites its lock keeps stay in it. The way is looked for farther round (`wide`), and gone
+    back by, and to the chest again, as it is known (`trod`, `along`). With no such chest the lock opens.
+  - It stands and rests when tired out, waits while the stick or the keys push the body, and opens by itself with a word
+    why: nothing left, no tool for it, no room for what it brings, a wound, a beast near, nightfall (`MarkerWalk`'s own). A
+    press of the button opens it, and does nothing else.
+  - On the button: [hud.md](../ui/hud.md) «The lock on the action button». Tests: `work_lock_test.gd`, `save_test.gd`
+    (`_work_lock`).
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.

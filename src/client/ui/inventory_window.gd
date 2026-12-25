@@ -68,9 +68,11 @@ const BagSwitches := preload("res://src/client/ui/bag_switches.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Phrases := preload("res://src/client/common/phrases.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const StationSlots := preload("res://src/client/ui/station_slots.gd")
 const StoreHeads := preload("res://src/client/ui/store_heads.gd")
+const StoreSeek := preload("res://src/client/ui/store_seek.gd")
 const StoreTypes := preload("res://src/client/ui/store_types.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
 
@@ -200,6 +202,13 @@ var heads: StoreHeads
 var _going := {}
 ## The storages folded (_fold_key), while the game runs: the bag's own slots as OWN.
 var _folded := {}
+## What is looked for among the things shown, by the search and the kind chosen (sought). While it is searched for: the
+## storages that have held it since its words were typed, the only ones shown, and which parts are open (true) or folded,
+## as the search or a tap since left them, by _fold_key. Nothing of the list goes from under the finger as things are taken
+## out: only other words show other storages.
+var _seek := StoreSeek.new()
+var _found := {}
+var _open_now := {}
 ## The panel's switches, by the chosen stack's name.
 var switches: BagSwitches
 var _info: Label
@@ -293,8 +302,10 @@ var _refresh_due := false
 ## How many times the window was shown anew (refresh): a tap that already caused it does not do it again.
 var _shown := 0
 var chest_entry := {}
-## The player chose chest_entry (a tap in it or on it in the world); else it is the nearest chest.
+## The player chose chest_entry (a tap in it or on it in the world); else it is the nearest ordinary chest, or the nearest
+## storage of another kind with none (`_nearest`; of those a search shows, _follow_search).
 var _chest_chosen := false
+var _nearest := {}
 var _chests_seen := ""
 ## The storages near are others than those chest_grids shows: their strips are made as the bag's tab shows (refresh_state).
 var _strips_due := false
@@ -471,6 +482,7 @@ func _build_bag() -> void:
 	_own_line.visible = false
 	heads = StoreHeads.new(game, _own_line)
 	heads.may_take = _may_take
+	heads.found = func(e: Dictionary) -> bool: return _found.has(_fold_key(e))
 	heads.turned.connect(refresh)
 	heads.led.connect(_show_type)
 	heads.taken.connect(take_ready)
@@ -931,10 +943,13 @@ func show_land(id: int) -> void:
 
 
 ## Shows the chest of placed thing `e` (see Props.placed) under the bag, on the bag tab,
-## and glides the list down to it.
+## and glides the list down to it. A search that shows no such chest is over: it was not looked for.
 func show_chest(e: Dictionary) -> void:
 	_chests_seen = "-"
 	_folded.erase(_fold_key(e))
+	_open_now.erase(_fold_key(e))
+	if _seek.on() and _seek.found_in(e.items.slots).is_empty():
+		_search.put_away(true)
 	_ahead = e if StationSlots.is_station(e) else {}
 	if _ahead.is_empty():
 		heads.show_type(StoreTypes.of(e))
@@ -988,6 +1003,19 @@ func _strip_of(of: Variant) -> Control:
 		return heads.heads[of].line if heads.heads.has(of) else null
 	var i := chests.find(of)
 	return chest_grids[i].line if i >= 0 and i < chest_grids.size() else null
+
+
+## What is looked for over the bag (StoreSeek.follow): [the search as typed, its words, the kind of things chosen], each
+## "" for none.
+func sought() -> Array:
+	return [_search.text, _search.words(), _kinds.chosen]
+
+
+## The search over the bag goes on with `typed`: a storage that glowed for it was opened (ChestMarks.sought_in).
+func look_for(typed: String) -> void:
+	if typed != _search.text:
+		_search.text = typed
+		_search.reveal()
 
 
 ## The storage lit among those shown, the one the buttons put things into; {} with one shown alone or while they put
@@ -1501,9 +1529,9 @@ func _plain_chests() -> Array:
 	return chests.filter(func(e: Dictionary) -> bool: return not e.has("packed") and Items.is_chest(e.item) and _may_take(e))
 
 
-## Whether the land storage `e` stands on lets the player take things out of it.
+## Whether the land lets the player take things out of storage `e`; a bag in the bag is theirs.
 func _may_take(e: Dictionary) -> bool:
-	return game.land == null or game.land.may_open(e)
+	return e.has("packed") or game.land == null or game.land.may_open(e)
 
 
 ## «Разложить по сундукам» (decision 236): the bag over the ordinary chests near, each thing to its like, what has none
@@ -1529,17 +1557,10 @@ func any_to_spread() -> bool:
 	return not bag.going(switches.first(), switches.kept(), switches.state("lock") == 0).is_empty()
 
 
-## A message naming `things` (the values of each for the phrase): by keys[0] one, by keys[1] two, by keys[2] the first
-## two and how many more there are; nothing for none.
+## A message naming `things` (Phrases.naming); nothing for none.
 func _tell(keys: Array, things: Array) -> void:
-	if things.is_empty():
-		return
-	var said := []
-	for t: Array in things.slice(0, 2):
-		said.append_array(t)
-	if things.size() > 2:
-		said.append(things.size() - 2)
-	game.hud.toast(Lang.line(keys[mini(things.size(), 3) - 1], said))
+	if not things.is_empty():
+		game.hud.toast(Phrases.naming(keys, things))
 
 
 ## The storages «забрать всё из хранилищ» empties: the station opened, of what is ready in it, else the ordinary chests
@@ -1878,6 +1899,7 @@ func _show_bag(inv) -> void:
 		have[Items.category(id)] = true
 	var kinds := IconTabs.kinds(have)
 	_kinds.set_tabs(kinds[0], kinds[1], kinds[2])
+	_follow_search()
 	var station := _station()
 	_show_slots(inv, slots, StationSlots.idle(game, station, inv) if not station.is_empty() else {})
 	# The first row is the hotbar: its slots carry their numbers (the others never have one).
@@ -1887,7 +1909,7 @@ func _show_bag(inv) -> void:
 	_show_part(_own_line, _grid, inv, OWN)
 	_going = inv.going(switches.first(), switches.kept(), switches.state("lock") == 0) if switches.state("put") == BagSwitches.PUT_SPREAD else {}
 	var any := _any_to_put(inv)
-	var searching := _search.words() != ""
+	var searching := _seek.on()
 	var lit := lit_chest()
 	heads.refresh(searching, _picture_of, lit)
 	for i in chest_grids.size():
@@ -1911,19 +1933,47 @@ func _show_bag(inv) -> void:
 		_show_put(g.put, e, any)
 
 
+## The search over the bag as it is now: only the storages that hold what it looks for show (the user's pick, 2026-12-25),
+## and the buttons put things into the nearest of them.
+func _follow_search() -> void:
+	if _seek.follow(sought()):
+		_found.clear()
+		_open_now.clear()
+		heads.search_anew()
+		if not _chest_chosen:
+			_show_chest(_nearest, false)
+	if not _seek.on():
+		return
+	for e: Dictionary in chests:
+		if not _found.has(_fold_key(e)) and not _seek.found_in(e.items.slots).is_empty():
+			_found[_fold_key(e)] = true
+	if is_same(chest_entry, _ahead) or not chest_entry.is_empty() and _found.has(_fold_key(chest_entry)):
+		return
+	for e: Dictionary in _plain_chests() + chests:
+		if _found.has(_fold_key(e)):
+			_show_chest(e, false)
+			return
+
+
 ## The strip `line` over the slots `grid` of bag `bag`, which it folds as `key`: how many of them are taken; whether
-## they show. A search looks into the folded ones too.
+## they show. A search opens the folded ones too, but folds the bag's own while only storages hold what it looks for.
 func _show_part(line: FoldStrip, grid: Control, bag, key: String) -> bool:
-	var on := not line.visible or not _folded.has(key) or _search.words() != ""
+	var on := not line.visible or not _folded.has(key)
+	if line.visible and _seek.on():
+		if not _open_now.has(key):
+			_open_now[key] = key != OWN or _found.is_empty() or not _seek.found_in(bag.slots).is_empty()
+		on = _open_now[key]
 	line.show_open(on)
 	line.tell("%d/%d" % [bag.slots.size() - bag.slots.count(null), bag.slots.size()])
 	grid.visible = on
 	return on
 
 
-## A part of the list is folded under its strip or opened (`on`).
+## A part of the list is folded under its strip or opened (`on`); while something is searched for, till other words are.
 func _fold(on: bool, key: String) -> void:
-	if on:
+	if _seek.on():
+		_open_now[key] = on
+	elif on:
 		_folded.erase(key)
 	else:
 		_folded[key] = true
@@ -1968,7 +2018,7 @@ func _show_put(b: Button, e: Dictionary, any: bool) -> void:
 ## dimming and pictures are as when it was last shown (HotbarSlot.seen) is left as it is: a bag grown to one of every
 ## thing (~350 cells) took ~6 ms a change on a PC, ~60 ms in the phone's browser (optimization row 18, UIAUDIO-3A).
 func _show_slots(bag, cells: Array, idle := {}) -> void:
-	var words := _search.words()
+	var filtered := _seek.on() or _seek.kind != ""
 	if whole:
 		for cell in cells:
 			cell.seen = null
@@ -1983,8 +2033,7 @@ func _show_slots(bag, cells: Array, idle := {}) -> void:
 		var chosen: bool = bag == taken_from and i == _at
 		# Carried by the finger (SlotDrag): the cell shows it faint, taken out.
 		var out: bool = chosen and slot_drag.carrying()
-		var shown: bool = (_kinds.chosen == "" or s != null and Items.category(s[0]) == _kinds.chosen) \
-			and (words == "" or s != null and _search.matches(Items.title(s[0])))
+		var shown: bool = not filtered or s != null and _seek.finds(s[0])
 		# A weapon with nothing in the player's bag to shoot shows inactive.
 		var unarmed: bool = s != null and FactChips.unarmed(inv, s[0])
 		# Everything else the cell shows comes of its stack (count, wear, freshness, quality, dye, contents, water).
@@ -2350,10 +2399,10 @@ func refresh_state() -> void:
 			# A bag in the bag changes with it (and is refilled here, which would loop).
 			if not e.has("packed"):
 				e.items.changed.connect(_refresh_later)
+		var plain := _plain_chests()
+		_nearest = plain[0] if not plain.is_empty() else (near[0] if not near.is_empty() else {})
 		if not _chest_chosen or not chests.has(chest_entry):
-			# The nearest ordinary chest, else the nearest storage of another kind (a fire, a barrel).
-			var plain := _plain_chests()
-			_show_chest(plain[0] if not plain.is_empty() else (near[0] if not near.is_empty() else {}), false)
+			_show_chest(_nearest, false)
 		_strips_due = true
 		refresh.call_deferred()
 	# Not under another tab, where nobody sees them: a strip with its buttons and slots is 1-2 ms of a PC, and walking up to

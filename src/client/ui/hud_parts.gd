@@ -20,6 +20,8 @@ const MapShare := preload("res://src/client/ui/map_share.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/walk_panel.gd")
+const LockMark := preload("res://src/client/ui/lock_mark.gd")
+const WorkPanel := preload("res://src/client/ui/work_panel.gd")
 const NextStep := preload("res://src/client/ui/next_step.gd")
 const BookHint := preload("res://src/client/ui/book_hint.gd")
 const QuickNeeds := preload("res://src/client/ui/quick_needs.gd")
@@ -118,6 +120,7 @@ var vitals: VitalsPanel
 var pinned: PinnedRecipe
 ## The walk to a marker far off, under the state (WalkPanel, MarkerWalk).
 var walk_panel: WalkPanel
+var work_panel: WorkPanel
 ## The newcomer's next step in the first game day, under the state (NextStep).
 var next_step: NextStep
 ## The quiet line of the article needed now, over the hotbar (BookHint).
@@ -133,6 +136,8 @@ const METER_HEIGHT := 18
 ## The red frame and the numbers over the player when the body is hurt, healed or fed.
 var feedback: BodyFeedback
 var bag: InventoryWindow
+## What the chests round the player hold, on pins over them, and where what the search in the bag looks for is (ChestMarks).
+var chest_marks: Control
 ## The chat on a server (hidden in single player), and its button.
 var chat: ChatBox
 ## The window of a sign tapped (SignWindow), of a canvas (PaintWindow), of a bookcase (BookshelfWindow) or of
@@ -247,6 +252,8 @@ var _bar_sep: Control
 var hotbar_strip
 var stick
 var action_button: Button
+## The lock on it: its work goes on by itself (WorkLock).
+var lock_mark: LockMark
 var _jump: Button
 var _keys: PanelContainer
 var _tip: PanelContainer
@@ -375,12 +382,11 @@ func _draw_bag_meter() -> void:
 			taken += 1
 	var n: int = maxi(inv.slots.size(), 1)
 	var inner := Rect2(Vector2(5, 4), c.size - Vector2(10, 8))
-	c.draw_rect(inner, UiStyle.well_ink())
+	c.draw_rect(inner, UiStyle.WELL)
 	# From the left end, a pixel apart (_fit_bag_meter makes the tab as wide as they are).
 	for i in n:
 		var x0 := inner.position.x + i * (BAG_DIVISION + 1.0)
-		var free := Color(1, 1, 1, 0.14) if UiStyle.glass else FREE_DIVISION
-		var fill: Color = bar_shade(float(i + 1) / n) if i < taken else free
+		var fill: Color = bar_shade(float(i + 1) / n) if i < taken else FREE_DIVISION
 		c.draw_rect(Rect2(x0, inner.position.y, BAG_DIVISION, inner.size.y), fill)
 	UiStyle.draw_weight(c, inner.grow_individual(-3, 0, -3, 0), inv.weight(), inv.weight_limit)
 	c.tooltip_text = Lang.f("[bag_of_slots_taken_of]", [taken, inv.slots.size(), inv.weight(), inv.weight_limit])

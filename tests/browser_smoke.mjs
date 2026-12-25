@@ -87,6 +87,8 @@ async function open(name, options, init, tapDpr, url = URL) {
     await page.touchscreen.tap(x, y);
   };
   const menu = await waitFor('main menu shown', 'the main menu');
+  // The shaders built behind the menu, those a loading would else build.
+  let early = 0;
   if (menu && tapDpr) {
     // The easter egg: ten taps on the sparrow of the name blow it up and bring out the
     // «Тестирование» buttons (the flask is tapped in the game below).
@@ -104,6 +106,12 @@ async function open(name, options, init, tapDpr, url = URL) {
   } else if (menu) {
     // Nobody touches the menu: the rest of the game comes behind it by itself (rest.gd). The phone asks for it before.
     await waitFor('the rest of the game is here', 'the rest of the game behind the menu');
+    // Then what every world needs is made there: the materials and their shaders (world_ahead.gd), 73 s on a usual
+    // runner (2026-12-25).
+    const made = await waitFor('Behind the menu: ', 'what every world needs, behind the menu', 300);
+    const [built, asked] = ((made || '').match(/(\d+) of (\d+) programs/) || []).slice(1).map(Number);
+    if (!(built >= 20 && built === asked)) errors.push(`${name}: the shaders built behind the menu: ${made}`);
+    early = built;
     await page.keyboard.press('Enter');
     if (await waitFor('menu page single', 'the page «Одиночная игра»')) await page.keyboard.press('Enter');
   }
@@ -128,9 +136,9 @@ async function open(name, options, init, tapDpr, url = URL) {
     const settled = Date.now() + 120000;
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
-    // The shaders were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
-    const ahead = await page.evaluate(() => window.cloeverden_ahead && { ...window.cloeverden_ahead, left: window.cloeverden_ahead.left(), begin: undefined, loop: undefined });
-    if (!ahead || ahead.asked < 20 || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world: ${JSON.stringify(ahead)}`);
+    // The others were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
+    const ahead = await page.evaluate(() => window.cloeverden_ahead && { ...window.cloeverden_ahead, left: window.cloeverden_ahead.left(), begin: undefined, behind: undefined, loop: undefined });
+    if (!ahead || ahead.asked < (early ? 5 : 20) || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world, ${early} there before: ${JSON.stringify(ahead)}`);
   }
   // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
   // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a

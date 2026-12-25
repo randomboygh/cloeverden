@@ -36,12 +36,15 @@ const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 const CardShader := preload("res://shaders/card.gdshader")
 const MapShader := preload("res://shaders/map_ground.gdshader")
 const FigureShader := preload("res://shaders/figure_preview.gdshader")
+const GradeShader := preload("res://shaders/grade.gdshader")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlayerView := preload("res://src/client/view/player.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Effects := preload("res://src/client/view/effects.gd")
+const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
+const FoundGlow := preload("res://src/client/view/found_glow.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const SkyView := preload("res://src/client/view/sky.gd")
@@ -196,18 +199,20 @@ func wanted() -> Array:
 		mixes.append([shadow, lit, 0, false, false])
 	var casters: int = Effects.FIRE_CASTERS | PixelView.plant_casters
 	var things: bool = PixelView.shadow_on_things
-	if game.effects.shadows:
+	# Before a world (WorldAhead) there are no effects yet.
+	var fires: bool = game.effects.shadows if game.effects != null else game.settings.fires_cast()
+	if fires:
 		for lit: bool in torch:
 			mixes.append([shadow, lit, casters, things, false])
 	# The moon gives up its shadow beside a fire's real one (Sky.moon_yields, on «среднее»: moon_gives): the moon lit
 	# without a shadow and the fire's shadow, both in the base pass.
-	if game.sky.moon_yields and game.sky.moon_gives and game.effects.shadows and shadow:
+	if game.sky.moon_yields and game.sky.moon_gives and fires and shadow:
 		for lit: bool in torch:
 			mixes.append([false, lit, casters, things, false])
 	if game.sky.hide_dark:
 		for lit: bool in torch:
 			mixes.append([false, lit, 0, false, true])
-		if game.effects.shadows and not shadow:
+		if fires and not shadow:
 			for lit: bool in torch:
 				mixes.append([false, lit, casters, things, true])
 	return mixes
@@ -243,14 +248,28 @@ func start(software := false, anew := false, built := false) -> void:
 
 ## For the programs built while the world is made (ShaderQueue): the hidden view with the kinds known before any chunk is
 ## built and those the chunks will bring, none shown yet, and the mixes they are to be drawn under (ask_for), the
-## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame.
-func ask() -> Array:
+## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame; behind the menu (`apart`,
+## WorldAhead) one a frame that asks for it (ask_window), and the last pass over the picture with them.
+func ask(apart := false) -> Array:
 	passes = RenderingServer.get_current_rendering_method() != "mobile"
 	_build(true)
-	all_at_once = true
-	_make_windows([[MapShader, false]])
-	_next_window()
+	all_at_once = not apart
+	_make_windows([[MapShader, false]] + ([[GradeShader, false]] if apart else []))
+	if not apart:
+		_next_window()
 	return wanted()
+
+
+## Draws the next of the windows' shaders (`ask`, `apart`), and nothing else; false when none is left.
+func ask_window() -> bool:
+	return _next_window()
+
+
+## Draws nothing till it is asked again (ask_for, ask_window).
+func rest() -> void:
+	_hide()
+	for w: Array in windows:
+		RenderingServer.canvas_item_set_visible(w[0], false)
 
 
 ## Draws `count` kinds from the `from`th on under mix `m`, and nothing else.
@@ -300,13 +319,15 @@ func _add_chunk_kinds(kinds: Dictionary) -> void:
 ## (9 ms a program on a phone, 2026-12-23). A boat or a fish trap has it on the things' layer: built ahead where one
 ## is around, else at its first drawing.
 ## The fog over the edge as EdgeHaze draws it: on the layer of the unlit, with no shadow. On a lit one, casting, it
-## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24).
+## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24). So the shade on
+## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of.
 func _add_faces(kinds: Dictionary) -> void:
 	var faces := [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
 		[game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_GROUND],
 		[WindowGlow.shared_material(), PixelView.LAYER_THINGS]]
 	if game.chunks != null and game.chunks.haze_material() != null:
 		faces.append([game.chunks.haze_material(), PixelView.LAYER_UNLIT])
+	var drawn: Array[MeshInstance3D] = []
 	for m: Array in faces:
 		var face := MeshInstance3D.new()
 		face.mesh = face_mesh()
@@ -314,6 +335,9 @@ func _add_faces(kinds: Dictionary) -> void:
 		face.layers = m[1]
 		if m[1] == PixelView.LAYER_UNLIT:
 			face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		drawn.append(face)
+	drawn.append(FloorShadeMesh.sample())
+	for face in drawn:
 		var key := _key(face)
 		if not kinds.has(key):
 			kinds[key] = face
@@ -405,6 +429,13 @@ func _build(early := false) -> void:
 		line.material_override = line_mat
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		kinds[_key(line)] = line
+	# The glow round the storages that hold what the search in the bag looks for (FoundGlow), there only with one.
+	var glow := MultiMeshInstance3D.new()
+	glow.multimesh = FoundGlow.rings_of(face_mesh())
+	glow.material_override = FoundGlow.glow_material()
+	glow.layers = PixelView.LAYER_UNLIT
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kinds["found glow"] = glow
 	# The names over the others and the letters "z" over a sleeper, shown only later.
 	var label := Label3D.new()
 	label.font = UiStyle.font()

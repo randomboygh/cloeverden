@@ -168,8 +168,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   the storage: the interface's icon (`UiStyle.has_icon`) named by its `prop` (a cupboard, a hive,
   a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
   a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it (`_folded`, while the
-  game runs; the bag's own slots have such a strip too once a storage is under them; a search looks into the folded
-  parts, and the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
+  game runs; the bag's own slots have such a strip too once a storage is under them; a search opens the folded
+  parts and shows only the storages that hold what it looks for, which glow in the world meanwhile, see «What is searched
+  for in the bag, in the world» below; the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
   ask, 2026-12-22): its recipes (a station that works by itself), sort it, put into it what the switch «into storage»
   below says, take everything out of it, take it into the bag; what works by itself, catches or is of the yard has no
   «sort» (`StoreTypes.GIVING`: there is nothing to put in order).
@@ -633,13 +634,36 @@ its slots (`most_in`: in as many slots, what there are more of) and a tip on the
   (`ChunkStreamer.covered`: under a roof, behind a hill; above the level cut), nor in the first-person view.
 - Drawn on the screen, so it stands upright at any turn of the camera, in whole screen pixels, as wide as a chest. A plate
   that would cover another stands higher or aside on a longer stem (`_spread`, `PLACES`).
-- It asks nothing of the server: what the chests near hold is told already (the event `chest`), and the pin changes with
+- It asks nothing of the server: what the storages near hold is told already (the event `chest`), and the pin changes with
   it. To spare a phone's frame the chests are looked for every `LOOK_MSEC`, `LOOKS` of those found are looked into a frame,
   whether one is in sight (the dear part) is asked as the view turns or after `SIGHT_MSEC`, and nothing is drawn anew while
   nothing moved.
 
 Tested in `chest_marks_test.gd` and `save_test.gd` (`_pin_over_chest`); review shots `chest-pins`, `chest-pins-bag`; the
 benchmark's case «novelties, day: pins over the chests» (`Hud.hold_pins`: a pin over every thing of the place).
+
+**What is searched for in the bag, in the world** (decision 236, backlog 2у item 6; the user's picks of 2026-12-25): while
+something is typed into the bag's «Search», every storage on the screen that holds it glows and has a pin of its own, the
+other pins gone (`StoreSeek`, `store_seek.gd`: what is looked for and for how long; `ChestMarks` finds and tells).
+- Any storage the player may open counts, not only the ordinary chests: a kiln, a barrel, a campfire, a boat's cargo, also
+  farther than the bag's 12 cells. The kind of things chosen over the bag narrows it. The pin is amber, with the thing found
+  that takes most slots there and how many of it there are.
+- The glow (`FoundGlow`, [shadows-shaders.md](../rendering/shadows-shaders.md)) is a soft light on the picture that begins
+  outside the thing's dark contour and breathes slowly.
+- A storage of the player's own or their team's (`Land.mine`) is told of through walls and floors too: a paler glow and
+  pin, with an arrow up or down for one `FLOOR` cells or more over or under the player's feet. Another's, or nobody's, only
+  in sight.
+- With the bag shut it goes on for `LASTS` (10 s; not under another window, as the pins), and as long as the player walks by
+  themselves to one of the storages found (`TapWalk`). One of them tapped meanwhile opens with the same search
+  (`HudMenus.open_prop`, `open_store`, `ChestMarks.sought_in`, `InventoryWindow.look_for`); any other opens with none.
+- In the bag's list only the storages that hold it show, and of the headings only those over them, with their count and
+  their button; the bag's own slots are folded while none of it is there (`InventoryWindow._follow_search`). The buttons
+  put things into the nearest of those shown. What was found stays till the words change, so nothing goes from under the
+  finger as things are taken out.
+
+Tested in `chest_marks_test.gd`, `store_types_test.gd` and `save_test.gd` (`_search_lights`); review shots `chest-search`,
+`chest-search-list`, `chest-search-walls`; the benchmark's case «novelties, day: storages found glow» (`Hud.hold_pins` with
+`glow`: round every thing of the place).
 
 **The book's button** (decision 242, backlog 2ш item 2; user 2026-12-22): an open book in the top row, left of the bag's
 button (`Hud.book_button`), lit while the book is open, and the key K, which opens and closes the book (`Hud.toggle_book`:
@@ -663,6 +687,15 @@ a PC, a second or two in a phone's browser) is made ahead a part a frame once th
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 
+**The lock on the action button** (`WorkLock`, [build-mode.md](../interaction/build-mode.md); the look is the user's pick
+of 2026-12-25): `src/client/ui/lock_mark.gd` (`LockMark`, a child of the button, drawn past its edges). While the button is
+held and there is work to go on with, a narrow slot stands at its upper corner (the one away from the thumb), an open lock
+in it and arrows running down; the finger pulling down (`TouchButton.pull`, `PULL` 30 pixels of the button) brings the
+lock down onto the corner, where it snaps shut and stays as a badge, and lights run round the button's edge till it is
+opened (they stand still while the body rests). The button stays pressed and says «Стоп» meanwhile. A tap shows nothing of
+it. A computer has no such button: `src/client/ui/work_panel.gd` (`WorkPanel`, under the state) says what is done and how
+much of it is, with a cross. The benchmark times the lock drawn shut (`Hud.hold_lock`).
+
 **Left alone: the fading HUD and the always-on screen** (backlog 2м item 8, the setting «Interface → Left alone»
 `fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)
 counts the time with no key, tap or stick (`CameraRig.idle`; 0 while the bag, the pause or a system window is open).
@@ -681,43 +714,3 @@ no minimap, and the device's time large at the top with «Cloeverden» over it a
 under it, paler. The device keeps its own screen on meanwhile, in a browser too ([pitfalls.md](pitfalls.md)). The first
 tap or key on the standing screen is taken and only wakes the game (all of it comes back
 over `AOD_OUT`); the next one acts. Both can be held on to be looked at from «Testing → Debug → Screen effects» («Interface faded», «Clock screen»: `HudFade.held`), whatever the setting. Shots: `hud-shown`, `hud-faded`, `hud-aod`, `hud-aod-forest`, `hud-aod-home`, `screen-fx-idle`.
-
-**The «Glass» style** (the user's liquid-glass pilot 2026-12-21, the setting «Interface → Style» `glass_hud`: «Wood» by
-default, «Glass»). `src/client/ui/hud_glass.gd` (`HudGlass`, the HUD's `glass`) turns the frames of what stands on the
-screen all the time (`HudFade.parts` and the health's `VitalsPanel`) into lenses of pixel glass, and the rest of the
-interface (every window, the messages, the main menu, the death screen) into sheets of denser glass with their rows on
-them (the user's ask 2026-12-21, picks 1Б 2А 3А: one switch for all). It walks those parts: a control with `set_glass` restyles itself (`HotbarSlot`, `Minimap`, `VitalsPanel`, `TouchStick`:
-a round base and a milky knob), a button's or panel's frames are swapped for their twins (`UiStyle.glass_of`, the wooden
-ones kept in the control's meta and put back when it is off), white letters get a dark edge. `UiStyle.glass_of` maps a
-nine-patch by what it was drawn as (`_looks`): panels and buttons clear glass with corners of 6–7 UI px, slots sunken
-(the chosen one rimmed amber), the amber action button amber glass, the octagon touch buttons round. A frame is a
-`GlassBox` (`src/client/common/glass_box.gd`, a `PatchBox`): it draws one rect on a canvas item of its own behind the
-control's (`canvas_item_set_draw_behind_parent`), so the text and icon stay on top, with one shared `ShaderMaterial` per
-look; `shaders/ui_glass.gdshader` reads the world's small picture (`CameraRig.graded_vp`, nearest and linear: 2
-samplers, no copy of the screen) and works per UI pixel (the rect's size from the derivatives of UV): the rounded shape,
-the world bent outwards at the rim in whole UI pixels, the colours parting there, frost inside, a darker tint over a
-bright ground (snow) so the letters read, a faint line round the rim, a glint 1–2 px thick where it faces the light and
-a weaker one across, in the light's colour, and a shadow a pixel under it. Each frame `HudGlass` gives the materials
-where the picture stands (`container.position`, `view_scale`) and the light: the sky's `to_sun` (the moon by night)
-over the ground, turned with the camera, its colour and energy. Glass over glass (a slot in the bar) sees the world,
-not the glass under it. Shots: `glass-day`, `glass-night`, `glass-snow`, `glass-morning`, `glass-noon`, `glass-evening`,
-`glass-turned`; the benchmark's case «novelties, day: glass HUD».
-
-The windows in glass: `UiStyle.set_glass(on)` (from `Settings.use_style`, before the main menu is built, and from every
-`apply`) makes the frames built from then on glass (`panel`, `field`, `slot`, `stage`, `button`, `button_in`, the theme's
-frames refilled in place, `TabRow`'s cache keyed by the style), and `HudGlass._restyle_rest` turns the ones already made
-(the HUD's children that are not its parts, the menu, the death screen), back to the wood each `GlassBox.wood` keeps when
-it is off. Glass from the start and turned wooden in the main menu, before the world, `HudGlass` was never on: it sees by
-`UiStyle.glass_turns` that frames were made glass since its last turn and turns them all back (the menu's amber button). A window's panel is the `WINDOW` look: the world frosted wide (nine filtered samples), darkened towards a warm
-dark tint, more over a bright ground, the bent world clear only at its rim. What lies on it is drawn `inside`: it sees
-that sheet (`window_sheet`, worked out again in its shader) instead of the world, so glass on glass costs no copy of the
-screen; a clear pane is lighter than the sheet, a slot darker, a red or green button glass of its colour (`tint`).
-Hand-drawn wells take `UiStyle.well_ink`/`edge_ink` (a skill's bar, the fire's fuel, the scroll groove); a flat frame
-with a glass twin (`UiStyle.twins`: a row's value shade) is swapped by its meta; the switch draws its track as a glass
-capsule. Where no world is drawn (the main menu's painted landscape, its loading page) the materials take
-`shaders/ui_glass_screen.gdshader`, the same body (`ui_glass.gdshaderinc`) over `hint_screen_texture`: `GlassBox` picks
-it while it has no world's picture (`forget_world`, also while the menu's landscape covers the world). Shots
-`glass-bag`, `glass-bag-person`, `glass-bag-night`, `glass-bag-snow`, `glass-settings`, `glass-menu`, `glass-book`,
-`glass-craft`, `glass-death`, `glass-written`, `glass-main-menu`, `glass-main-menu-night`, `glass-loading`,
-`glass-news` (one Godot run each: a window stays open into the next shot of a run); the benchmark's case «windows
-opened, glass».

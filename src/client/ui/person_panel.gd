@@ -227,12 +227,8 @@ func _draw_bar(bar: Control, sk: Dictionary) -> void:
 	var segments: int = sk.levels
 	var r := Rect2(Vector2.ZERO, bar.size)
 	var inner := r.grow(-1)
-	if UiStyle.glass:
-		# On glass the well and its edge are see-through shades: the edge a line round it, not under it.
-		bar.draw_rect(r.grow(-0.5), UiStyle.edge_ink(), false, 1.0)
-	else:
-		bar.draw_rect(r, UiStyle.EDGE)
-	bar.draw_rect(inner, UiStyle.well_ink())
+	bar.draw_rect(r, UiStyle.EDGE)
+	bar.draw_rect(inner, UiStyle.WELL)
 	var step := inner.size.x / segments
 	for i in mini(level, segments):
 		# Each division apart by a pixel of the well.
@@ -264,11 +260,8 @@ func _draw_hand(cell: Control, sk: Dictionary) -> void:
 	var level: int = skills.level(sk.id)
 	var r := Rect2(Vector2.ZERO, cell.size)
 	var inner := r.grow(-1)
-	if UiStyle.glass:
-		cell.draw_rect(r.grow(-0.5), UiStyle.edge_ink(), false, 1.0)
-	else:
-		cell.draw_rect(r, UiStyle.EDGE)
-	cell.draw_rect(inner, UiStyle.well_ink())
+	cell.draw_rect(r, UiStyle.EDGE)
+	cell.draw_rect(inner, UiStyle.WELL)
 	# Side by side, or in a cell higher than wide one over the other.
 	var side := 12.0
 	var next := Vector2(0.0, side + 2.0) if r.size.y > r.size.x else Vector2(side + 4.0, 0.0)
