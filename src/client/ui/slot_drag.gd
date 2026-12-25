@@ -81,6 +81,11 @@ func carrying() -> bool:
 	return _carrying
 
 
+## Whether a full cell is pressed or its stack carried: the cells stay as they are till the lift.
+func pressed() -> bool:
+	return _finger != -1
+
+
 func _input(event: InputEvent) -> void:
 	if _list == null or not _list.is_visible_in_tree():
 		cancel()
