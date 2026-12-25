@@ -48,7 +48,8 @@ const PREPARE_GAP := 15
 
 ## The drift at (x, z) (cells) of `size` (size_for): Vector2(level of its foot, level of
 ## its top), the top interpolated between the samples round; Vector2.INF where none is,
-## or its chunk's grid is not made yet.
+## its chunk's grid is not made yet, or the ground was dug from under it: the old grid
+## serves for up to seconds after an edit (prepare), and it held a body in the air over the hole.
 static func top_at(w, x: float, z: float, size: float) -> Vector2:
 	if size <= 0.0 or w.drift_state.is_empty():
 		return Vector2.INF
@@ -70,7 +71,7 @@ static func top_at(w, x: float, z: float, size: float) -> Vector2:
 			continue
 		base = g[j] if is_nan(base) else maxf(base, g[j])
 		v[i] = g[j + 1] * size
-	if is_nan(base):
+	if is_nan(base) or not Mat.is_solid(w.get_cell(floori(x), roundi(base) - 1, floori(z))):
 		return Vector2.INF
 	var tx := fx - ix
 	var tz := fz - iz
