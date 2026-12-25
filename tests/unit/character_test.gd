@@ -25,6 +25,7 @@ func run() -> void:
 	_test_straw_hat()
 	_test_worn_glow()
 	_test_gear()
+	_test_worn_from_back()
 	_test_grow()
 	_test_parts()
 	_test_lacking()
@@ -565,6 +566,43 @@ func _test_gear() -> void:
 	_check(w.inventory.gear.back == "tools:canvas_backpack" and w.inventory.gear.body == "tools:grass_cape"
 		and lost.size() == 2 and w.inventory.count("resources:stone") == 0 and w.inventory.is_empty(),
 		"what is worn stays on through a death")
+
+
+## Clothes put on and taken off with the character's own slots full and free ones in the backpack: a player's cloak was
+## gone so, the shirt over which it went would not come off (2026-12-24). What comes off goes into any free slot, but the
+## backpack itself only into one of the character's own.
+func _test_worn_from_back() -> void:
+	var w := Survivor.new()
+	var inv := w.inventory
+	inv.add("tools:canvas_backpack", 1)
+	inv.wear(0)
+	inv.add("tools:linen_shirt", 1)
+	inv.wear(0)
+	for i in inv.base:
+		inv.slots[i] = ["resources:stone", 1]
+	var at := inv.base + 3
+	inv.slots[at] = ["tools:tarred_cloak", 1, 0, null, 70]
+	var told := [0]
+	inv.changed.connect(func() -> void: told[0] += 1)
+	_check(w.wear(at) and inv.gear.body == "tools:tarred_cloak" and inv.gear_quality().body == 70
+		and inv.slots[at] == ["tools:linen_shirt", 1] and told[0] > 0 and w.said.is_empty(),
+		"a cloak out of the backpack goes on with the character's own slots full, the shirt comes off into its slot")
+	_check(w.take_off("body") and not inv.gear.has("body") and inv.slots[inv.base] == ["tools:tarred_cloak", 1, 0, null, 70],
+		"taken off, it goes into the backpack's first free slot")
+	_check(not w.take_off("back") and inv.gear.has("back") and inv.count("tools:tarred_cloak") == 1
+		and w.said.map(Lang.t) == ["Nowhere to put the bag you take off: free one of the first 16 slots"],
+		"the backpack itself does not come off into its own slots, and says where a slot is needed (%s)" % [w.said])
+	inv.slots[5] = null
+	_check(w.take_off("back") and inv.slots.size() == inv.base and inv.slots[5][0] == "tools:canvas_backpack"
+		and inv.contents(5).slots[0][0] == "tools:tarred_cloak" and inv.contents(5).slots[3][0] == "tools:linen_shirt",
+		"with one of the first slots free it does, both in it")
+	w.said.clear()
+	_check(w.wear(5) and w.wear(inv.base), "both go on again")
+	for i in inv.slots.size():
+		inv.slots[i] = ["resources:stone", 1]
+	told[0] = 0
+	_check(not w.take_off("body") and inv.gear.body == "tools:tarred_cloak" and told[0] == 0
+		and w.said == ["[no_free_slot_in_the]"], "with every slot full nothing comes off (%s)" % [w.said])
 
 
 ## The playtest's «Бесплатные предметы»: a bag made wider for one of every thing, kept in a
