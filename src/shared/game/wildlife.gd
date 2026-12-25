@@ -29,8 +29,9 @@ extends "res://src/shared/game/wildlife_feed.gd"
 ## The script is a chain of parts (decision 168), each extending the one before:
 ## wildlife_base (the numbers, the Animal, the ground) ← wildlife_herds (how many live in
 ## each district: hunted out, born in spring, frightened away) ← wildlife_spawn (where they come
-## from, the tamed) ← wildlife_move (senses and bodies) ← wildlife_fight (hunting and
-## attacks) ← wildlife_feed (the bodies of beasts and who eats them) ← this one, which runs them (update) and decides what each does (_decide).
+## from, the tamed) ← wildlife_hulls (round the boats) ← wildlife_run (the runs up the rivers) ←
+## wildlife_move (senses and bodies) ← wildlife_fight (hunting and attacks) ← wildlife_feed (the bodies
+## of beasts and who eats them) ← this one, which runs them (update) and decides what each does (_decide).
 
 
 ## How often the fires that keep the animals off are looked for again, in seconds.
