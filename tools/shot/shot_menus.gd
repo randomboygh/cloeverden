@@ -93,7 +93,9 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			await process_frame
 		if shot.main_menu == "worlds":
 			_fake_saves()
-			# In the developer mode the test world shows too (WorldList.test_worlds).
+			if shot.get("no_worlds", false):
+				main.WorldStore.erase_dir(main.WorldStore.root)
+			# In the developer mode the test and the demo world show too (WorldList.test_worlds, demo_worlds).
 			main.settings.testing_unlocked = shot.get("dev", false)
 			main.menu.open_worlds()
 			await process_frame

@@ -1738,6 +1738,7 @@ func _every_window(main: Node) -> void:
 	mm.open_worlds()
 	await _sweep("the worlds saved")
 	mm.close_setup()
+	await _demo_world_offered(mm)
 	mm.open_settings()
 	await _sweep("the menu's settings")
 	main.menu.get_parent().queue_free()
@@ -1782,6 +1783,41 @@ func _menu_dots(mm: Control) -> void:
 	Updates.path = kept[0]
 	Updates.latest = kept[1]
 	Updates.seen = kept[2]
+
+
+## The demo world is the developer mode's alone (the user's ask, 2026-12-23): there it is last on «Загрузить игру» and a
+## server may be made of it, saved or not; outside it neither window names it, and a player with no world of their own is
+## told that there is nothing to load.
+func _demo_world_offered(mm: Control) -> void:
+	var was := [mm.game.settings.testing_unlocked, WorldStore.root]
+	WorldStore.root = ROOT + "_offered"
+	WorldStore.erase_dir(WorldStore.root)
+	for saved: bool in [false, true]:
+		if saved:
+			WorldStore.new(WorldStore.world_dir(WorldStore.DEMO_SEED, {})).write_json(WorldStore.WORLD,
+				{"format": WorldStore.FORMAT, "seed": WorldStore.DEMO_SEED, "settings": {}})
+		for dev: bool in [false, true]:
+			var at := "developer mode %s, its save %s" % ["on" if dev else "off", "there" if saved else "none"]
+			mm.game.settings.testing_unlocked = dev
+			mm.open_worlds()
+			await _sweep("the worlds to load, " + at)
+			var list: Control = mm.setup_screen
+			var seeds: Array = list.worlds.map(func(w: Dictionary) -> int: return w.seed)
+			_check(seeds == ([WorldStore.TEST_SEED, WorldStore.DEMO_SEED] if dev else []),
+				"the demo world is last on «Загрузить игру» in developer mode only: %s (%s)" % [seeds, at])
+			_check(_texts_of(list).has(Lang.t("[no_saved_worlds_yet]")) != dev and list._play.disabled != dev
+				and list.land.is_visible_in_tree() == dev and list.stage.is_visible_in_tree() == dev,
+				"with no world to load the window says so, without a figure and a map, «Играть» cannot be pressed (%s)" % at)
+			mm.close_setup()
+			mm.open_host()
+			await _frames(1)
+			seeds = mm.setup_screen.worlds.map(func(w: Dictionary) -> int: return w.seed)
+			_check(seeds.has(WorldStore.DEMO_SEED) == dev and seeds.has(WorldStore.TEST_SEED) and seeds[0] >= 0,
+				"a server is made of the demo world in developer mode only: %s (%s)" % [seeds, at])
+			mm.close_setup()
+	WorldStore.erase_dir(WorldStore.root)
+	WorldStore.root = was[1]
+	mm.game.settings.testing_unlocked = was[0]
 
 
 ## The words of the labels and buttons of `part`, as the player reads them.
