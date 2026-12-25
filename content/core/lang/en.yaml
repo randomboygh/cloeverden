@@ -4823,6 +4823,7 @@
 "[size]": "Size"
 "[clear_n2]": "clear"
 "[rain_n2]": "rain"
+"[what_it_does_under_its_name]": "What an option does, under its name: only where the name does not say it"
 "[a_switch_with_its_name]": "Switch with its name: everything that is only on or off"
 "[action_row_and_a_two]": "Action row and a two-tap action"
 "[go_to_the_test_world]": "Go to the test world"

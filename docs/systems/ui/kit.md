@@ -142,8 +142,12 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   focus by keys: up and down pick a row, left and right turn the values (`way(event)` — which way a key points,
   for a page of its own, `StartPage`). A row whose values are only «off | on»
   (or «hidden | shown», `SWITCHES`) is a switch in place of the arrows and the value (a tap on it or on its name turns it, left turns it off, right
-  on; `"switch": false` keeps the arrows): every on/off setting is a switch. The value between the arrows
-  stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A row that stops at its ends
+  on; `"switch": false` keeps the arrows): every on/off setting is a switch. What an option does is said under its name,
+  muted (`about`, the owner's ask of 2026-12-24): beside the switch, where it is a part of its button, or under the whole
+  of a row with arrows. Only where the name does not say it, and shortly: a line, two at most; a text for each value
+  (what a death takes) is said as the value is, in the room of the longest. `tall(values, about)` tells the height of
+  such a row before it is built. The value between the arrows stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A
+  row that stops at its ends
   (`stop`, `direct`) has the arrow towards the end it is at disabled; the settings' scales (volume, sizes, speeds, quality, the caves' layers, `SettingsMenu.SCALES`) and the land's amounts in «New world» stop so, the rows of kinds (language, weather, the hour) go round. Settings, «Testing», «New world» and
   its mods, «Create a server».
 - `pull_search.gd` — `PullSearch`, the search field of a list (the user's plan, 2026-12-05). `mount()` wraps the list

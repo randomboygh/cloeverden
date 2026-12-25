@@ -1330,6 +1330,37 @@ func _test_choice_rows() -> void:
 	_check(rows.key(ev) and v.d == 0 and stepped[0] == 3, "left steps the row in focus and tells it")
 	box.free()
 	_test_switch_rows()
+	_test_about_rows()
+
+
+## What an option does, said under its name (the option "about"): a part of a switch's button, and as the value is where
+## each has a text of its own.
+func _test_about_rows() -> void:
+	var rows := ChoiceRows.new()
+	var box := VBoxContainer.new()
+	var v := {"on": 0, "kind": 2, "dead": 0}
+	rows.add(box, "On", ["[off]", "[on]"], func() -> int: return v.on, func(i: int) -> void: v.on = i, {"about": "Does this"})
+	rows.add(box, "Kind", ["x", "y", "z"], func() -> int: return v.kind, func(i: int) -> void: v.kind = i,
+		{"about": ["Is x", "Is y", "Is z"]})
+	rows.add(box, "Dead", ["[off]", "[on]"], func() -> int: return v.dead, func(i: int) -> void: v.dead = i,
+		{"about": "Does that", "works": func() -> bool: return false})
+	rows.add(box, "Plain", ["x", "y"], func() -> int: return 0, func(_i: int) -> void: pass)
+	rows.refresh()
+	_check(rows.rows[0].words.text == "Does this" and rows.rows[1].words.text == "Is z" and rows.rows[3].words == null,
+		"what an option does stands under its name, none where none is given")
+	rows.step(1, 1)
+	_check(v.kind == 0 and rows.rows[1].words.text == "Is x", "a text for each value follows the value")
+	for i in 3:
+		_check(rows.boxes()[i].is_ancestor_of(rows.rows[i].words) and rows.boxes()[i].is_ancestor_of(rows.rows[i].name),
+			"a row's box holds its words with its name: a novelty mark lights both (%d)" % i)
+		rows.rows[i].words.size = Vector2(100, 20)
+	_tap_name(rows.rows[0].words, Vector2(10, 10), Vector2(12, 10))
+	_check(v.on == 1 and rows.rows[0].switch.button_pressed, "a tap on the words under a switch's name turns it")
+	_tap_name(rows.rows[0].words, Vector2(10, 10), Vector2(10, 40))
+	_check(v.on == 1, "a finger dragged from them turns nothing")
+	_tap_name(rows.rows[2].words, Vector2(10, 10), Vector2(10, 10))
+	_check(v.dead == 0, "nor does a tap on those of a switch that cannot change")
+	box.free()
 
 
 ## A row of only off and on is a switch; a row that stops at its ends has the arrow
