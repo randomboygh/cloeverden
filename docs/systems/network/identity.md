@@ -135,11 +135,15 @@ is theirs alone too, and no other server gets it. Besides the parts of a player 
   (`LocalHost.join`) and writes it whole: what only a server keeps of a player stays as it was read (`player_parts`).
 - **A server** puts whoever comes in by `key` into it (`ServerStore.own`, `is_own`, `file_of`). One made in the game is told
   who its player is (`ServerLink.own_keys` → `ServerMain.own_keys`): by their code, by those given up for it and, for the
-  device's own character, by the device's key and the older ones; one started from a terminal knows it from the record
-  alone. What the game alone keeps of its player (the hands, the bars: `SaveGame.track`) the server made there asks for with
-  every save (`ServerStore.own_parts`), so the character comes home with the same hands.
+  device's own character, by the device's key and the older ones; one of a process of its own reads the same in its
+  settings file (`owner`, written by the game that made a server here last), else it knows it from the record alone. What
+  the game alone keeps of its player (the hands, the bars: `SaveGame.track`) the server made there asks for with every save
+  (`ServerStore.own_parts`), and one apart from the game is told of it as it changes ([apart.md](apart.md)), so the
+  character comes home with the same hands.
 - **A folder copied to another device** goes on as before: who plays it there takes the world's own character over. On a
-  server started from a terminal the character is its owner's, whoever runs the server.
+  server started from a terminal the character is its owner's, whoever runs the server. The same goes for one who enters
+  another character's code on the device: in its worlds they go on as the world's own, but are asked where that other
+  character has been too (below).
 
 Before that single player went by number 0 and a server took the host for a new player, so an older world may hold two
 characters of one player. `OwnPlayer.look` finds them by any of `own_keys`, `settle` opens the world:

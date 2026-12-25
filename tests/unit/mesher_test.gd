@@ -18,6 +18,7 @@ func run() -> void:
 	_test_bank_trunk()
 	_test_slope_by_trunk()
 	_test_closed()
+	_test_own_corners()
 	_test_diagonal_step()
 	_test_patch()
 	_test_patch_lying()
@@ -317,6 +318,56 @@ func _test_closed() -> void:
 	w = _ground(["221111111", "322111111", "432211111", "544321111", "654422111", "665442211", "766544221", "776654322"],
 		[Mat.DIRT])
 	_check(_looked_into(w, Vector3(7.5, 3.0, 8.0), Vector2(3.5, 3.5)) == 0, "the end of a slope is closed up to its surface")
+
+
+## A face tells across which of its corners its own ground goes on where another lies beside (OWN_CORNERS): the shader turns
+## the border there. A patch's corner is in another cell than those beside it, on level ground, on a slope and on a wall.
+func _test_own_corners() -> void:
+	# Clay in the south-east of sand and of a hill of soil, its corner at the cell (8, 8) and on the slope at (8, 7).
+	for hill in [false, true]:
+		var z0 := 7 if hill else 8
+		var w := _ground(["2", "2", "1", "1"] if hill else ["1"], [Mat.DIRT if hill else Mat.BEACH])
+		var y := 2 if hill else 1
+		for z in range(z0, 16):
+			for x in range(8, 16):
+				w.set_cell(x, w.surface_y(x, z) - 1, z, Mat.BANK)
+		w.rebuild_columns()
+		w.refresh_shapes()
+		_check((w.shape_now(7, y, z0) & 15 != 0) == hill, "the ground beside the clay's corner slopes on the hill alone")
+		var tops := _corners_at(w, Vector3.UP)
+		# (North-east of the cell west of it, south-west of the one north of it.)
+		_check(tops.get(Vector3i(7, y, z0)) == 2 and tops.get(Vector3i(8, y, z0 - 1)) == 4,
+			"the ground goes on round a corner of clay: %s, %s" % [tops.get(Vector3i(7, y, z0)), tops.get(Vector3i(8, y, z0 - 1))])
+		_check(tops.get(Vector3i(8, y, z0)) == 0 and tops.get(Vector3i(7, 1, 11)) == 0 and tops.get(Vector3i(8, 1, 11)) == 0,
+			"clay ends at its corner, and a straight border turns nowhere")
+	# A wall of rock that looks east, basalt in the upper south of it.
+	var cliff := _ground(["4444444411111111"], [Mat.STONE])
+	for z in range(8, 16):
+		for y in [3, 4]:
+			cliff.set_cell(7, y, z, Mat.index("resources:basalt"))
+	cliff.rebuild_columns()
+	cliff.refresh_shapes()
+	var sides := _corners_at(cliff, Vector3.RIGHT)
+	_check(int(sides.get(Vector3i(7, 3, 7), 0)) & 10 == 8 and int(sides.get(Vector3i(7, 2, 8), 0)) & 3 == 1
+		and int(sides.get(Vector3i(7, 3, 8), -1)) & 5 == 0, "and rock on a wall: %s, %s, %s" % [sides.get(Vector3i(7, 3, 7)),
+			sides.get(Vector3i(7, 2, 8)), sides.get(Vector3i(7, 3, 8))])
+
+
+## The corners (OWN_CORNERS, 1 << 0..3) the faces of the chunk at the origin that look `way` tell of, by cell.
+func _corners_at(w: WorldData, way: Vector3) -> Dictionary:
+	var arrays: Array = (ChunkMesher.build_chunk(w, 0, 0, 16)[0] as ArrayMesh).surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var words: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var out := {}
+	for t in range(0, indices.size(), 3):
+		var a := indices[t]
+		var flag := int(words[a].x) >> 14
+		if normals[a].dot(way) > 0.6 and flag & ChunkMesher.DIAG == 0:
+			var mid := (verts[a] + verts[indices[t + 1]] + verts[indices[t + 2]]) / 3.0 / WorldData.CELL - way * 0.25
+			out[Vector3i(mid.floor())] = flag / ChunkMesher.OWN_CORNERS & 15
+	return out
 
 
 ## A chunk of natural ground: `rows` of heights (the level of a column's top, a digit each) amid it, going on from their

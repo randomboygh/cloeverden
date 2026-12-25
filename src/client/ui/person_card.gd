@@ -3,8 +3,8 @@ extends "res://src/client/ui/tap_card.gd"
 ## (TapCard), like the asks over the game (AskList): in its head the player's own figure, 1 to 1,
 ## and their name (in the team's colour when in the player's team), what they did in the world
 ## (TeamPage.stats_text), then what can be done: call them into the team, put them out of it when
-## the player leads (or that they are in it already), offer a trade, challenge them to a duel (Duels,
-## when the server allows duels), hide them (Hidden: their chat, gestures and asks) or show them again. It closes by
+## the player leads (or that they are in it already), go after them (FollowWalk, the setting `follow_player`), offer a trade,
+## challenge them to a duel (Duels, when the server allows duels), hide them (Hidden: their chat, gestures and asks) or show them again. It closes by
 ## itself after SHOW_TIME seconds or by its buttons.
 ## The invitations, the askings to trade and the challenges are AskList's.
 
@@ -40,6 +40,10 @@ func show_person(id: int, name: String, screen_pos: Vector2) -> void:
 		_button("[invite_to_the_team]", func() -> void:
 			team.invite(id)
 			game.hud.toast(Lang.line("[invitation_sent]", [name])))
+	if game.settings == null or bool(game.settings.value("follow_player", true)):
+		NewsMarks.watch(_button("[follow_player]", func() -> void:
+			var walk = game.controls.tap_walk
+			walk.follow(id, name)), "person/follow")
 	if game.trade != null and not game.trade.trading():
 		_button("[offer_a_trade]", func() -> void:
 			game.trade.ask(id)

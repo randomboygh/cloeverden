@@ -52,7 +52,7 @@ device's time, the season by the calendar and real weather.
   (within `WARN_DAYS`) are read by the signs of nature: the smoke of campfires in the open lies low and drifts
   downwind (`Effects.fan_fires` → `_lay_smoke`, `SMOKE_LOW_*`), flying animals keep under `Wildlife.CRUISE_LOW`,
   frogs croak in a misty land or by much water (`Nature`, `FROGS_BEFORE_RAIN`), and the evening before a storm the
-  low sun, its rays, the light and the grade go red (`Sky.red_sky`, `RED_*`). A weather vane (an item's `vane`,
+  low sun, its rays, its path on the water, the light and the grade go red (`Sky.red_sky`, `RED_*`). A weather vane (an item's `vane`,
   `content/tools/weather_vane`) turns its arrow (`Props._turn_vanes`, the model's `_arrow` form) to where the wind
   comes from, and a tap tells the wind and a storm ahead in game hours (`Gathering.vane_reading`, a toast). The
   wind chime (an item's `chime`, `content/tools/wind_chime`) swings its tubes away from the wind and rings near the

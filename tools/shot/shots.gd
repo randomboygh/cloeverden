@@ -167,6 +167,19 @@ const SHOTS := {
 		["animals:salmon_roe", 6], ["animals:salted_roe", 5], ["animals:roe_flatbread", 2], ["animals:salmon", 2], ["plants:flatbread", 3]]},
 	"salmon-run-article": {"time": 0.42, "season": 2, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch",
 		"resources:stone"], "events": ["animals:salmon_run"], "tab": "world", "card": ["guide", "animals:salmon_run"]}},
+	# The flight of the birds (decision 239): geese over a lake on their way south, cranes going north over a meadow, the things the
+	# flight gives in the bag, the knowledge book's article and a goose's page. `wedge`: one sent over the player.
+	"flight-south": {"time": 0.42, "season": 2, "weather": "clear", "at": [1150, -492], "phenomenon": "animals:flight_south",
+		"wedge": ["animals:goose", 7, -5], "hide": ["chunks: grass"], "hands": {"tool": "animals:bird_call", "facing": "s", "stay": true}},
+	"flight-north": {"time": 0.36, "season": 0, "weather": "clear", "at": [836, -1107], "phenomenon": "animals:flight_north",
+		"wedge": ["animals:crane", 6, 9], "hide": ["chunks: grass"]},
+	"flight-bag": {"time": 0.42, "season": 2, "touch": true, "bag": true, "fill": [["animals:down_jacket", 1], ["animals:bird_call", 1],
+		["animals:goose_down", 9], ["animals:goose_with_apples", 4], ["animals:goose_carcass", 1]]},
+	"flight-article": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["animals:flight_south"], "tab": "world", "card": ["guide", "animals:flight"]}},
+	"flight-goose": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "animals:goose_down"],
+		"creatures": {"animals:goose": ["seen", "fled", "killed"], "animals:crane": ["seen"], "animals:swan": ["seen"]}, "tab": "creatures",
+		"card": ["creature", "animals:goose"]}},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},
@@ -3632,6 +3645,10 @@ const SHOTS := {
 	# the update's changes, those new since the build run before, «Обновить».
 	"ui-main-menu-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true},
 	"ui-main-menu-changes-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true,
+		"changes_tab": "all"},
+	# One still asked for (`asks`): a throbber in the dot's place, and before the page's «Проверяем обновления…».
+	"ui-main-menu-asks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true, "asks": true},
+	"ui-main-menu-changes-asks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true, "asks": true,
 		"changes_tab": "all"},
 	# «Итоги недели», the tab «Что нового» opens on: the weeks of docs/WEEKLY_NEWS.md.
 	"ui-main-menu-week": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true},

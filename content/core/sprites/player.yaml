@@ -132,6 +132,10 @@ animations:
   whistle:
     frames: [50, 54, 55, 54, 55, 54, 55, 0]
     fps: 4.0
+  # A bird call blown (Gestures.BIRD_CALL, 2 s): the thing in the hand raised to the lips as food is, blown twice, lowered.
+  blow:
+    frames: [39, 40, 40, 39, 40, 40, 39, 38]
+    fps: 4.0
   # Playing an instrument (decision 210, Music; an item's `play_anim`), standing, its two frames in turn
   # while its music goes on; the instrument is drawn in the frames (the `oar` layers), not held.
   play_pipe:
