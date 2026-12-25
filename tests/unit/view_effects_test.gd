@@ -1244,6 +1244,12 @@ func _test_wave_ways() -> void:
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")
 	_check(v.y == 1.0 and v.z == 1.0, "a wind nearer south but not well off keeps them (%s)" % v)
+	# The gust is over and a lull blows the other way: the waves still there run on as they ran.
+	sky.wind_now = Vector2(-0.1, -0.1)
+	for i in 40:
+		water._waves(0.1, sky)
+	v = water.game.water_mat.get_shader_parameter("waves")
+	_check(v.y == 1.0 and v.z == 1.0, "a lull never turns the waves a gust left (%s)" % v)
 	water.hidden[WaterEffects.WAVES_PART] = true
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")

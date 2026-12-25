@@ -286,7 +286,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   (`surface_y` -1) within the view, in still water only with a tree in leaf within `TREE_NEAR` columns, on a river
   anywhere; a river carries them by its current (`Currents`, the server's rule, asked at most `ASKS` columns a frame),
   in still water they turn in circles; a leaf stops at a bank; part «effects: leaves on water»), a spring's pool alive (`spring_effects.gd`, `SpringEffects`, part «effects: springs bubbling»: for the `SPRINGS` nearest springs within `NEAR` cells of the player, looked for every `LOOK` s by `LandLayout.spring_rises`, 2-px bubbles rising and bursting, a few star glints and a ring from its middle every `RING_GAP` s; none over a frozen pool), steam over open water on cold mornings (one emitter of thin specks, `steam`) and, in a frost (`FROST_STEAM` −3° to `FROST_FULL` −20°, `DAY_SHARE` of it past the morning; `steam_strength`), wisps lying on the open water drifting downwind along the waves' way (`water.gdshader` `steam_wisps`, uniform `steam_haze`, none on the ice) and puffs rising off it in a few streams (`wisps`, from the first `WISP_SPOTS` spots within `WISP_BOX` of the view, the open holes in the ice first); while there is ice its polynyas and holes smoke too (spots looked for again every `ICE_LOOK` s; `steam_pin` holds it for the benchmark and shots `steam-*`), fires and torches
-  glittering on the water towards the viewer (`fire_glints`, looked at 5 times a second, every frame while a torch is carried), and the figures by the water mirrored in it
+  glittering on the water towards the viewer (`fire_glints`, looked at 5 times a second, every frame while a torch is carried; these trails and the sun's and the moon's run on
+  over the surf, `light_trails`: on its sheet as on the water, up to the foam line, the crests catching them; on the film of water a wave leaves on the sand, `film`, they lie calm,
+  a half-clear sheen with fine ripples a texel high (`film_light`), thinner as the sand dries), and the figures by the water mirrored in it
   (`sprite_mirror.gdshader`: the sprite upside down, drawn after the water and over the body's part under it
   (priority 2) with no depth test, kept to the water and the half of a shore's cell next to it (`SHORE_WET`) by the roof map's columns (by a lake or river flush with the land, the whole slope its water covers, `flush_shore`, only on a top the roof map marks `RoofMap.SLOPED`: a bank that keeps a sheer wall, or an islet, is dry ground level with that water; over a shore's slope going on down a level under the water, where its water lies over it, `deep_shore`, by the corners the roof map's a keeps there, `RoofMap.deep_code`), and off
   grass, low plants, boats (the rower's own reflection under the hull) and crowns by the stencil (`compare_greater 2`,
@@ -297,15 +299,23 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   (`surf_wave`, `surf_left_foam` in `common.gdshaderinc`; nothing under the white water of a wave rolling in over the band the sea always covers, `surf_crest`) and the distance to the sea's columns (`sea_distance`, rings up to
   `SWASH_REACH + 1`), only when the water it is mirrored in is the sea's (uniform `sea`, `WorldCells.sea`: a lake or pond as high as the sea has no surf, so the sand by it mirrors nothing); and in the puddles world.gdshader draws (the same patches, open level ground; the roof map's g bit
   `RoofMap.NO_PUDDLE` marks tops that drain or slope). Its box fitted with `PixelView.sheared_box`; the water only tints its hue and the sky's light is taken to the power 1.6, so at night it is never brighter than the figure). The wind on the water
-  (`water.gdshader` `wind_waves`; how rough from the global `wind`'s length, `wind_rough` in `common.gdshaderinc`: about 0 calm,
-  1 a gale; nothing drawn under 0.03): in a breeze patches of fine ripples sweep downwind; a stronger wind raises rows of waves
+  (`water.gdshader` `wind_waves`; how rough: `wind_rough` in `common.gdshaderinc`, the global `wave_rough` from
+  `Sky.wave_rough`, 0 calm .. 1 a gale): in a breeze patches of fine ripples sweep downwind; a stronger wind raises rows of waves
   across it, each crest cut into stretches holding a short bow of light (its middle ahead of its ends) with a darker trough
   behind, more bows the stronger it blows (longer and faster waves on the sea than on a lake, fainter over the shallows and on
-  murky water, none under ice, and the calm water's drifting ripple lines fade out); whitecaps from rough 0.45 on the sea (0.65
+  murky water, none under ice, and the calm water's drifting ripple lines pale); whitecaps from rough 0.42 on the sea (0.62
   on a lake): a few stretches of a crest (`CAP_RUN` texels each) hold a white bow two or three cells long, three texels thick in
-  its middle, each breaking on a clock of its own and fizzing away; from 0.85 short faint dashes of foam run along the wind. The crests run one of 8 fixed ways (`waves` uniform from `WaterEffects._waves`: the nearest way to
-  `Sky.wind_now` once it is `WAVE_OFF` off, turned to over `WAVE_TURN` s, dithered texel by texel), so they never swing round
-  the world's origin as the wind turns. The wind also widens the shore's foam by up to two texels. All the water's foam (shores of the sea, rivers and lakes, swamps, waterfalls) dulls as the clear sun goes
+  its middle, each breaking on a clock of its own and fizzing away; from 0.85 short faint dashes of foam run along the wind.
+  Nothing of it goes out at once (the user 2026-12-23): the water's roughness follows the gusts (`Sky.update_waves`, `WAVE_WIND`), up over
+  some `WAVE_RISE` 2 s, down over some `WAVE_FALL` 8 s, so the waves outlast the gust that raised them; a bow grows from its middle
+  and brightens and goes down the same way back, each in its turn (`BOW_SOFT`) and slowly by itself while the wind holds
+  (`BOW_SWELL`, `BOW_PACE`); a whitecap breaks fast and is gone in `CAP_LIFE` 4 s, a new chance for the next one there, fewer
+  the calmer (`CAP_SOFT`); the ripples' patches have soft edges. What draws a new thing of the wind on the water makes it a share
+  of 0..1, never a `step` of the roughness. `Sky.settle` (the photo mode's sky) takes the wind's roughness at once.
+  The crests run one of 8 fixed ways (`waves` uniform from `WaterEffects._waves`: the nearest way to
+  `Sky.wind_now` once it is `WAVE_OFF` off, turned to over `WAVE_TURN` s, dithered texel by texel; a wind weaker than `WAVE_LULL`
+  turns none: between the gusts of a calm it blows the other way for a moment), so they never swing round
+  the world's origin as the wind turns. The same roughness widens the shore's foam by up to two texels. All the water's foam (shores of the sea, rivers and lakes, swamps, waterfalls) dulls as the clear sun goes
   (`snow_sun`), to `FOAM_DULL` 0.72 of its colour under clouds, in rain, at dusk and at night, so it no longer glows over the dimmed ground. The surf follows the weather's
   wind rather than its gusts (global `surf_sea` from `Sky.update_surf`: how rough the sea is, 0 calm .. 1 at `SEA_STORM_WIND`,
   settling over some `SEA_SETTLE` 20 s, snapped at once by `tools/shot.gd`, and the waves' clock): the rougher the sea, the oftener its waves come (`SURF_PERIOD`

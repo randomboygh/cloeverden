@@ -4041,6 +4041,7 @@
 "[core.guide.tips_controls]": "Controls and settings"
 "[core.tips.walk]": "Tap a tree, a chest or a thing far off: you walk there and do it by yourself."
 "[core.tips.follow]": "Touch the ground and don't let go: you follow the finger or the mouse."
+"[core.tips.hold_thing]": "Hold a finger or the mouse on a thing, and a card opens with all that can be done with it."
 "[core.tips.camera]": "The button with degrees under the minimap opens the turning and tilting of the camera, to look behind trees."
 "[core.tips.hand_list]": "Hold a finger on a hand's slot: a list of the bag's tools slides out above it."
 "[core.tips.hint]": "Not sure what an icon means? Hold a finger on it or point the mouse at it, and its name shows."
@@ -4127,6 +4128,15 @@
 "[animal_wants_food]": "Hungry: put food in a feeder near it or feed it by hand"
 "[animal_wants_water]": "Thirsty: it needs a waterer or open water near it"
 "[animal_wants_roof]": "Spent the night in the open: it needs a coop or a roof"
+
+# src/client/ui/thing_card.gd
+"[cargo_n_of_n]": "Cargo: %d of %d"
+"[taken_n_of_n]": "%d of %d slots taken"
+"[open_the_cargo]": "Open the cargo"
+"[spread_the_bag]": "Put away what is in the bag"
+"[burns_on_for]": "Burns for %d:%02d more"
+"[rights_and_colour]": "Rights and colour of the land"
+"[move_the_thing]": "Move"
 
 # src/client/ui/person_card.gd
 "[remove_from_the_team]": "Remove from the team"
@@ -4570,6 +4580,7 @@
 "[older_week]": "Older week"
 "[newer_week]": "Newer week"
 "[ideas_and_feedback]": "Ideas and feedback"
+"[checking_for_updates]": "Checking for updates…"
 "[update_to]": "Update %s"
 "[new_since]": "New since %s"
 "[new_since_last_run]": "New since your last run"
@@ -5750,6 +5761,7 @@
 "[dots]": "Dots"
 "[dots_colours]": "Red: something in the game you have not seen. The other colours: novelties of the interface, each says what became of it (a tap puts the dot out and back)"
 "[dots_in_a_stack]": "Several at once lie in a stack, the most important on top"
+"[dots_while_asked]": "While the game still asks or loads, a throbber turns in the red dot's place (a tap brings the answer); beside words it stands by itself"
 "[dots_lead_to_the_place]": "A dot leads to the place: a tab, a kind, a cell. What is open has none; what was on the screen goes out once you leave it"
 "[dots_nothing_new_here]": "Nothing new here: the dot is on the other tab"
 "[dots_new_part_is_lit]": "A new part of the interface is lit itself, in the colour of what became of it"
