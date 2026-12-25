@@ -309,9 +309,10 @@ func _ink(p: Print, shade: int) -> void:
 		var z := p.texels[i] / side
 		var part := p.parts[i]
 		if part >= LIP or chips:
-			# The chips of a tree felled lie over it, and its rim gives way to another print.
-			var was := roundi(image.get_pixel(x, z).b * 255.0)
-			if was > 0 and was < tracks.KEPT or part >= LIP and was >= tracks.KEPT and was < tracks.KEPT + LIP:
+			# The chips of a tree felled lie over it, and its rim gives way to any print.
+			var was := image.get_pixel(x, z)
+			var b := roundi(was.b * 255.0)
+			if b > 0 and b < tracks.KEPT or part >= LIP and was.r > 0.0 and (b == 0 or b >= tracks.KEPT and b < tracks.KEPT + LIP):
 				continue
 		image.set_pixel(x, z, marks[part])
 	tracks._dirty = true

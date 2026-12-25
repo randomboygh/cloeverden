@@ -375,6 +375,25 @@ func _test_relief() -> void:
 				over += int(p.parts[i] <= Trails.WALL and b > Trails.WALL)
 				met += int(p.parts[i] > Trails.WALL and b <= Trails.WALL)
 	_check(over == 0 and met > 0, "a rim gives way to a print, no print to a rim (%d, %d)" % [met, over])
+	# Boots went there before it was read.
+	d.trails.reach = 0.0
+	d.frames(60)
+	for i in 12:
+		d.tracks.leave(Vector3(10.0 + i * 0.6, CELL, 20.0), Vector2(1, 0), i % 2 == 0, true, 1.0)
+	var boots: Image = d.tracks.image.duplicate()
+	d.trails.reach = 24.0 * BeastWay.STRIDE
+	d.frames(150)
+	over = 0
+	met = 0
+	for t in d.trails._trails.values():
+		for p in t.laid.values():
+			for i in p.texels.size():
+				var at := Vector2i(p.texels[i] % Tracks.MAP, p.texels[i] / Tracks.MAP)
+				var was := boots.get_pixelv(at)
+				if p.parts[i] > Trails.WALL and was.r > 0.0 and was.b == 0.0:
+					met += 1
+					over += int(roundi(d.tracks.image.get_pixelv(at).b * 255.0) > Tracks.KEPT + Trails.WALL)
+	_check(over == 0 and met > 0, "nor does it lie over a person's print (%d, %d)" % [met, over])
 	d.wild.take_gone([5])
 	d.wild.take_gone([4])
 	d.frames(60)
