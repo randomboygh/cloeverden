@@ -1081,6 +1081,11 @@ func hold_pins(on: bool) -> void:
 	chest_marks.held = on
 
 
+## The lock drawn shut on the action button, for the benchmark to time it (LockMark.held_shut).
+func hold_lock(on: bool) -> void:
+	lock_mark.held_shut = on
+
+
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.
 func _put_hints_off() -> void:
 	game.settings.set_value("first_steps", false)

@@ -4035,6 +4035,7 @@ class _FadeHud extends Control:
 	var quick
 	var pinned
 	var next_step
+	var work_panel
 	var build_bar
 	var farm_bar
 	var _keys

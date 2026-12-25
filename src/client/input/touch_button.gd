@@ -19,10 +19,16 @@ var _touch_ms := -100000
 ## The button stays pressed down after it is let go (the action button while a fishing
 ## line is out: the second press pulls it).
 var latched := false
-## Whether the button may be pulled down now, how far the finger has pulled it (0 to 1), and where it was pressed.
-var pulls := false
+## Whether the button may be pulled down now, how far the finger has pulled it (0 to 1), where it was pressed and is now.
+var pulls := false:
+	set(may):
+		var begins := may and not pulls
+		pulls = may
+		if begins:
+			_pull_to(_at)
 var pull := 0.0
 var _from := Vector2.ZERO
+var _at := Vector2.ZERO
 
 
 func _init() -> void:
@@ -36,7 +42,7 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		_touch_ms = Time.get_ticks_msec()
 		if event.pressed and _finger == NONE:
-			_from = event.position
+			_press_at(event.position)
 			_set_held(event.index)
 		elif not event.pressed and event.index == _finger:
 			_set_held(NONE)
@@ -45,7 +51,7 @@ func _gui_input(event: InputEvent) -> void:
 		# their own after a tap; the touch above already counted it.
 		if event.device != InputEvent.DEVICE_ID_EMULATION and Time.get_ticks_msec() - _touch_ms > 1000:
 			if event.pressed and _finger == NONE:
-				_from = event.position
+				_press_at(event.position)
 				_set_held(MOUSE)
 			elif not event.pressed and _finger == MOUSE:
 				_set_held(NONE)
@@ -61,8 +67,19 @@ func _notification(what: int) -> void:
 		_set_held(NONE)
 
 
+## Whether a finger or the mouse holds the button.
+func down() -> bool:
+	return _finger != NONE
+
+
+func _press_at(at: Vector2) -> void:
+	_from = at
+	_at = at
+
+
 ## The finger holding the button is at `at` now: how far down it has pulled.
 func _pull_to(at: Vector2) -> void:
+	_at = at
 	if not pulls or pull >= 1.0:
 		return
 	var by := at - _from

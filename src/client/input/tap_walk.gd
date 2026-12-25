@@ -130,8 +130,8 @@ func worth(at: Vector3, reach: float) -> bool:
 	return d > reach and d <= MOST * CELL
 
 
-## Walks to `at` (world units) until within `reach` (world units), the cursor on `cell`, then calls `then`; `quiet`,
-## a way not found says nothing; `careful` and `wide`, see _careful and _wide; `along`, a way there known already (trod).
+## Walks to `at` (world units) until within `reach` (world units), the cursor on `cell`, then calls `then` (may be none);
+## `quiet`, a way not found says nothing; `careful` and `wide`, see _careful and _wide; `along`, a way there known already (trod).
 func start(at: Vector3, reach: float, cell: Vector3i, then: Callable, quiet := false, careful := false, wide := false,
 		along: Array[Vector3] = []) -> void:
 	stop()
@@ -177,7 +177,8 @@ func move(delta: float) -> Vector2:
 	if _near(p):
 		var then := _then
 		_reached()
-		then.call()
+		if then.is_valid():
+			then.call()
 		return Vector2.ZERO
 	if frame_goal:
 		game.cursor.show_cells([_cell], true)

@@ -151,8 +151,9 @@ var aim: WeaponAim
 var fish_aim: FishAim
 ## The lock on the action button: the work it was at goes on by itself (WorkLock).
 var work_lock: WorkLock
-## What the hands did last, newest first, WORKS_KEPT of it: {"at" (world units), "stuff" (the material struck), "ms"}; and
-## how many works they have done: one asked for that does not count was done in vain (WorkLock).
+## What the hands did last, newest first, WORKS_KEPT of it: {"at" (world units), "stuff" (the material struck), "by" (the
+## thing in the hand), "ms"}; and how many works they have done: one asked for that does not count was done in vain
+## (WorkLock).
 var last_works: Array[Dictionary] = []
 var works := 0
 ## When the keys or the stick last pushed the body, ms (steered).
@@ -1209,7 +1210,7 @@ func steered() -> bool:
 
 ## The hands struck bits of `stuff` off at `at` (world units; last_works).
 func _worked(at: Vector3, stuff: int) -> void:
-	last_works.push_front({"at": at, "stuff": stuff, "ms": Time.get_ticks_msec()})
+	last_works.push_front({"at": at, "stuff": stuff, "by": held(), "ms": Time.get_ticks_msec()})
 	if last_works.size() > WORKS_KEPT:
 		last_works.pop_back()
 	works += 1

@@ -11,6 +11,9 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const HINT_AFTER := 0.35
 const HINT_FADE := 0.12
 const HINT_STAYS := 2.5
+## Whether there is work to go on with is looked at this long after the press, and as often again while there is none,
+## seconds: the lock looks round the body for it (WorkLock.at_work).
+const LOOK_EVERY := 0.18
 ## How long the lock takes to snap shut, seconds.
 const SNAP := 0.2
 ## The badge's side and its middle from the button's upper corner (the one away from the thumb); how far over it the lock
@@ -24,16 +27,19 @@ const LIGHT_LONG := 26.0
 const LIGHT_PACE := 52.0
 const LIGHT := Color("#fff3cf")
 
-## Which of the looks shown is drawn (the mock-ups).
-static var look := "a"
-
 var game
 var button
+## How long the button has been held, when it is looked for work next, and whether there is any; the lock was on during this
+## press already (the press that opened it shows no slot).
 var _held := 0.0
+var _look_at := LOOK_EVERY
+var _may := false
+var _spent := false
 var _snap := 0.0
 var _run := 0.0
-var _may := false
 var _drawn := false
+## The lock is drawn shut whatever the button does (the benchmark, Hud.hold_lock).
+var held_shut := false
 
 
 func _init(g, b) -> void:
@@ -47,22 +53,27 @@ func _process(delta: float) -> void:
 	if game.get("controls") == null or not is_visible_in_tree():
 		return
 	var lock = game.controls.work_lock
-	if button._finger != button.NONE and not lock.on:
-		if _held == 0.0:
-			_may = false
-		_held += delta
-		button.pulls = lock.allowed() and not game.controls.mode().on
-		if not _may and _held >= HINT_AFTER * 0.5:
-			_may = button.pulls and not lock.at_work().is_empty()
-	else:
+	if not button.down():
 		_held = 0.0
-	if lock.on:
+		_look_at = LOOK_EVERY
+		_may = false
+		_spent = false
+	elif lock.on:
+		_may = false
+		_spent = true
+	elif not _spent:
+		_held += delta
+		if not _may and _held >= _look_at:
+			_look_at = _held + LOOK_EVERY
+			_may = lock.allowed() and not game.controls.mode().on and not lock.at_work().is_empty()
+	button.pulls = _may
+	if lock.on or held_shut:
 		_snap = minf(SNAP, _snap + delta)
 		if not lock.resting():
 			_run += delta
 	else:
 		_snap = 0.0
-	var draws: bool = lock.on or _hint() > 0.0
+	var draws: bool = lock.on or held_shut or _hint() > 0.0
 	if draws or _drawn:
 		queue_redraw()
 	_drawn = draws
@@ -78,7 +89,7 @@ func _hint() -> float:
 
 func _draw() -> void:
 	var lock = game.controls.work_lock
-	if lock.on:
+	if lock.on or held_shut:
 		_draw_shut()
 	else:
 		_draw_slot(_hint(), button.pull)
@@ -91,11 +102,7 @@ func _seat() -> Vector2:
 
 func _draw_shut() -> void:
 	var k := _snap / SNAP
-	if look == "a":
-		_draw_lights()
-	if look == "b":
-		_picture("work_lock_big", Vector2(size.x * 0.5, 27.0 - roundf((1.0 - k) * (1.0 - k) * 8.0)))
-		return
+	_draw_lights()
 	# It comes down the last pixels, a little past its place, and settles.
 	var drop := roundf(sin(k * PI) * 2.0)
 	_plate(Rect2(_seat() - Vector2.ONE * BADGE * 0.5, Vector2.ONE * BADGE), 1.0)
