@@ -52,6 +52,7 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModImport := preload("res://src/client/mod_import.gd")
 ## «Сохранения» of «Другое»: the saves put into a file and taken from one.
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const FileCharacter := preload("res://src/client/ui/file_character.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const ConsentWindow := preload("res://src/client/ui/consent_window.gd")
@@ -1514,7 +1515,8 @@ func _export_saves() -> void:
 
 ## «Загрузить из файла» (the second tap): a zip picked (SavesFile.pick), the world in play no more
 ## saved and the settings no more written, the saves taken a few files a frame (the button says
-## how far, then what came), and the game started again from the menu, which reads them anew.
+## how far, then what came), the player asked who goes on where the file brought another character of
+## theirs (FileCharacter), and the game started again from the menu, which reads them anew.
 ## On a phone where only Godot's own picker could be shown, one left (or a file it gave no path
 ## for) has the button say where to pick.
 func _import_saves() -> void:
@@ -1565,7 +1567,16 @@ func _take_saves(error: String) -> void:
 		saves_told("import_saves", Lang.line("[saves_imported_d]", [got.worlds]), true)
 	if got.mods > 0:
 		game.settings.reload_mods()
-	await get_tree().create_timer(SAVES_SHOWN).timeout
+	if job.asks():
+		var called := job.called()
+		var w := FileCharacter.new(called[0], called[1])
+		w.add_to_group("system_menu")
+		visible = false
+		get_parent().add_child(w)
+		var from_file: bool = await w.chosen
+		job.settle(from_file)
+	else:
+		await get_tree().create_timer(SAVES_SHOWN).timeout
 	game.restart(false)
 
 
