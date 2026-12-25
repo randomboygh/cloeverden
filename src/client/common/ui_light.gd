@@ -7,6 +7,7 @@ extends RefCounted
 ## turn of the camera, never every frame. `version` grows at each change: whoever draws
 ## the light redraws when it differs from the one it drew (Hud.catch_light).
 ## Before a world is shown (the main menu) the light stands as at a clear morning.
+## In a film (tools/shot/film.gd) a day passes in seconds, where the steps show as jerks: `smooth` leaves them out.
 
 ## Steps of the light's place across the screen (from the left edge to the right).
 const STEPS := 16
@@ -42,6 +43,12 @@ static var strength := 0.75
 static var kind := Kind.DAY
 ## Grows at each change of the above.
 static var version := 0
+## A film's: the light goes without steps, its colour and what is lit or not pass smoothly one into the other, and the
+## interface is drawn anew each frame.
+static var smooth := false
+## The light's colour then, going over to each new kind's by this much a frame.
+static var _tint := Color.WHITE
+const TINT_EASE := 0.12
 ## When the time of day last turned (the kind of light changed: sunrise, sunset, moonrise), in
 ## msec: the sparks on the interface's glints flare one after another for SPARK_SPREAD + SPARK_FLASH.
 static var spark_ms := -1000000
@@ -87,7 +94,7 @@ static func spark_arm(across: float) -> int:
 
 ## The light's colour with the glint's see-through for its strength.
 static func color() -> Color:
-	return Color(COLORS.get(kind, Color.WHITE), MOST * strength)
+	return Color(_tint if smooth else COLORS.get(kind, Color.WHITE), MOST * strength)
 
 
 ## Whether a glint is drawn at all.
@@ -97,7 +104,23 @@ static func lit() -> bool:
 
 ## Whether the light is well to one side: the frames' sides facing it are lit then too.
 static func far() -> bool:
-	return absf(side - 0.5) >= FAR
+	return aside() > 0.0
+
+
+## How much of their light the frames' sides have then: none or all (`smooth`: or between).
+static func aside() -> float:
+	var off := absf(side - 0.5)
+	return smoothstep(FAR - 0.1, FAR + 0.1, off) if smooth else float(off >= FAR)
+
+
+## Which end of a streak its short tail is at, away from the light: 0 the right, 1 the left (`smooth`: or between).
+static func turned() -> float:
+	return smoothstep(0.4, 0.6, side) if smooth else float(side >= 0.5)
+
+
+## `x` in the interface's whole pixels (`smooth`: as it is, so that a streak slides on).
+static func whole(x: float) -> float:
+	return x if smooth else roundf(x)
 
 
 ## Aims the light: `over` its way over the ground as the screen sees it (x to the screen's right, y towards the
@@ -109,12 +132,17 @@ static func aim(over: Vector2, elevation: float, light: float, moon: bool, low: 
 	if over.length() > 0.001:
 		place = clampf(0.5 + 0.5 * over.normalized().rotated(NOON_OFF).x / sin(HALF_WAY), 0.0, 1.0)
 	rise = clampf((elevation - LOWEST) / (HIGHEST - LOWEST), 0.0, 1.0)
-	var new_side := roundf(place * STEPS) / STEPS
-	var new_strength := roundf(clampf(light, 0.0, 1.0) * LEVELS) / LEVELS
+	var new_side := place
+	var new_strength := clampf(light, 0.0, 1.0)
+	if not smooth:
+		new_side = roundf(new_side * STEPS) / STEPS
+		new_strength = roundf(new_strength * LEVELS) / LEVELS
 	var new_kind := Kind.NONE
 	if new_strength > 0.0:
 		new_kind = Kind.MOON if moon else (Kind.LOW if low else Kind.DAY)
-	if new_side == side and new_strength == strength and new_kind == kind:
+	if smooth and new_kind != Kind.NONE:
+		_tint = _tint.lerp(COLORS[new_kind], TINT_EASE) if lit() else COLORS[new_kind]
+	elif new_side == side and new_strength == strength and new_kind == kind:
 		return
 	# Only as the day turns by itself: the low sun comes or goes (sunrise, sunset, the moon after
 	# dusk). A jump of the clock (a setting, the benchmark's night) goes from day to night at once.

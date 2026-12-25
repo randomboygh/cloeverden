@@ -3,7 +3,7 @@ extends "res://tools/shot/shot_menus.gd"
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
 ##     --resolution 1280x720 --script res://tools/shot.gd -- /tmp/shots [--phone] [--old-slopes] [--magenta]
-##     [--map 512] [name ...]
+##     [--map 512] [--every 12] [--no-warm] [name ...]
 ## `--phone` lays the window out as a phone's screen (fractional scales, CameraRig.turning) and
 ## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
@@ -24,8 +24,18 @@ var _walk_way := Vector2.RIGHT
 var extra := {}
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
 var map_side := 0
+## `--every N`: only each Nth of a clip's frames (`frames_every`) is drawn and kept, the game going on between them.
+var every := 1
+## `--no-warm`: the shaders are not built ahead (ShaderWarmup: a minute and more of a run without a GPU), each when
+## first drawn: a clip taken a fixed step a frame shows no hitch.
+var no_warm := false
+## The file the clip's frames are told to its clock in (_tell_clock), and the frame told last.
+var _clock_file: FileAccess = null
+var _clock_frame := 0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
 const WALK_LEAD := 20
+## The hand that plays a clip of the interface (shot key `film`).
+const Film := preload("res://tools/shot/film.gd")
 ## How long a shot waits for the fish of a run (`comes`), in frames, and how near the player they count, in world units.
 const COME_FRAMES := 5400
 const COME_NEAR := 9.0
@@ -43,6 +53,13 @@ func _initialize() -> void:
 		map_side = int(args[map_at + 1])
 		args.remove_at(map_at + 1)
 		args.remove_at(map_at)
+	var every_at := args.find("--every")
+	if every_at >= 0 and every_at + 1 < args.size():
+		every = maxi(1, int(args[every_at + 1]))
+		args.remove_at(every_at + 1)
+		args.remove_at(every_at)
+	no_warm = "--no-warm" in args
+	args.erase("--no-warm")
 	keys_only = "--keys" in args
 	args.erase("--keys")
 	# `--old-slopes` is taken and ignored: every world has those slopes now.
@@ -107,6 +124,10 @@ func _own_world(w: Array) -> void:
 func _run() -> void:
 	while not main.ready_to_play:
 		await process_frame
+	if no_warm:
+		main.warmup = null
+		main.shaders = null
+		main.hud.set_loading("")
 	# Shots put the body anywhere at once (LocalHost.trust_client).
 	main.host.trust_client()
 	if phone:
@@ -148,6 +169,9 @@ func _run() -> void:
 		_go_to_place(shot)
 		await _lay_out_ground(shot, spawn)
 		_set_view(shot_name, shot)
+		# A clip played by `film` is set up without drawing (some 200 frames, half a second each without a GPU);
+		# the last ones before its first picture are drawn (_take_pictures).
+		RenderingServer.render_loop_enabled = keys_only or not shot.has("film")
 		await _settle(shot)
 		await _act(shot_name, shot)
 		await _show_overlays(shot)
@@ -182,8 +206,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			guard += 1
 			await process_frame
 		Journal.info("shot", "settled after " + str(guard) + " frames")
+		RenderingServer.render_loop_enabled = true
 		for i in 30:
 			await process_frame
+	RenderingServer.render_loop_enabled = true
 	if shot.get("warm", false):
 		# The shaders warmed first (their note covers the middle of the screen).
 		while main.warmup != null:
@@ -286,6 +312,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				walker.way = _walk_way * float(shot.walk)
 			if moves:
 				_aim_pan(shot, 0)
+			_tell_clock(shot)
 			await process_frame
 	elif walker != null:
 		walker.way = _walk_way * float(shot.walk)
@@ -305,6 +332,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
 	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
+	# `film`: a function of the shots' script plays the clip a frame at a time (taps, the stick, the day: Film).
+	var film: Film = null
+	if shot.has("film") and not keys_only:
+		film = Film.new(self, shot)
+		await film.start()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
 		if i == int(shot.get("cast_frame", 0)):
@@ -408,16 +440,27 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
 			main.effects.strike(main.view.cam_target, main.player.position.y, 1.0)
+		if film != null:
+			film.play(i)
+		RenderingServer.render_loop_enabled = i % every == 0
+		_tell_clock(shot)
 		await process_frame
 		while Time.get_ticks_msec() < next:
 			await process_frame
-		var frame := root.get_texture().get_image()
+		if i % every != 0:
+			taken.append(null)
+			continue
+		var frame: Image = await film.picture() if film != null else root.get_texture().get_image()
 		if shot.get("frames_crop") is Array:
 			# Only this part of each frame [x, y, w, h] (a long clip of the interface).
 			var c: Array = shot.frames_crop
 			frame = frame.get_region(Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])))
 		taken.append(frame)
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
+	RenderingServer.render_loop_enabled = true
+	_tell_clock({})
+	if film != null:
+		film.end()
 	main.hud.visible = true
 	# (`xray` false holds for the frames too: a turn round a tree kept the window open in its crown.)
 	if RenderingServer.frame_pre_draw.is_connected(no_xray):
@@ -434,7 +477,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		_hold(shot.press, false)
 		Engine.time_scale = 1.0
 	for i in taken.size():
-		taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
+		if taken[i] != null:
+			taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
 	if shot.has("stalk"):
 		main.hud.stick.value = Vector2.ZERO
 	if shot.has("stick_touch"):
@@ -459,6 +503,22 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	main.host.player.sacks.clear()
 	main.markers.from_dict({})
 	print("saved ", shot_name)
+
+
+## The next frame of a clip without waits (`frames_ms` 0) told to the clip's clock (tools/promo/clip_clock.c, which
+## make_weekly.py runs the game with; its file is $CLIP_CLOCK), so that what asks the machine's clock (a beast's fall,
+## a float) goes at the clip's pace however slowly the frames are drawn. `shot` {}: the clip is over.
+func _tell_clock(shot: Dictionary) -> void:
+	if _clock_file == null:
+		if not OS.has_environment("CLIP_CLOCK"):
+			return
+		_clock_file = FileAccess.open(OS.get_environment("CLIP_CLOCK"), FileAccess.READ_WRITE)
+		if _clock_file == null:
+			return
+	_clock_frame = _clock_frame + 1 if int(shot.get("frames_ms", 500)) == 0 else 0
+	_clock_file.seek(0)
+	_clock_file.store_64(_clock_frame)
+	_clock_file.flush()
 
 
 ## What a shot left set undone before the next.
