@@ -375,15 +375,15 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   choosing of their arguments. The first text of the above built a third faster and ran 7 % more instructions a point by
   day, 13 % more in snow and in caves, and no timer here showed it for certain (software drawing, ±10 %). So a loop goes
   only as far as there is something to do (`for (int e = edges != 0 ? 0 : 4; …)`, the ground's patches from the last one
-  asked for down to the first), what every turn would work out alike stands before it, the next turn's arguments are set
-  at the end of a turn and not chosen by its number (`ask` in `ground_patch`), a random number is asked for inside the
-  branch that needs it (`fire_warmth`), and where most points pass (the glints of snow, `biome_tint`) a few calls of
-  `hash12` stay written out. Round a look at a picture a loop saves nothing at all: four written out, with what they
-  share before them, are as short as its one turn (`roof_cover`, the columns of `fog_at`). With that it is 3 % fewer by
-  day, 8 % in a cave and 16 % in snow than before all this. Counted by the bench (`dyn/` in
-  `cloeverden-builds/performance/shader-warmup/src/bench/` of the library): each program is made to paint how many
-  instructions it ran at a point, whole, by function or by line. Count a scene of every weather: in fog alone the text
-  still ran 10 % more when all the others were down.
+  asked for down to the first; a turn that finds nothing to do still costs some 20: `contact_shadow`), what every turn
+  would work out alike stands before it, the next turn's arguments are set at the end of a turn and not chosen by its
+  number (`ask` in `fog_at`), a random number is asked for inside the branch that needs it (`fire_warmth`), and where most
+  points pass (`ground_patch`, `biome_tint`, the glints of snow) the calls stay written out. Round a look at a picture a
+  loop saves nothing at all: four written out, with what they share before them, are as short as its one turn
+  (`roof_cover`, the columns of `fog_at`). With that it is 4 % fewer by day, 8 % in a cave and 16 % in snow than before
+  all this. Counted by the bench (`dyn/` in `cloeverden-builds/performance/shader-warmup/src/bench/` of the library): each
+  program is made to paint how many instructions it ran at a point, whole, by function or by line. Count a scene of every
+  weather: in fog alone the text still ran 10 % more when all the others were down.
 - Two texts of one shader that should draw the same may still differ in a handful of points: a hash blows up the last
   digit, and the compiler works out a constant argument more exactly than the card does, so a pebble or a glint is
   another. To tell that from a real change compare them inside one frozen frame with the number the hashes multiply by

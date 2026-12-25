@@ -1180,8 +1180,10 @@ vec2 contact_shadow(vec2 p, int walls, int shade, bool top, int under, float woo
 	float near = NO_CREASE;
 	vec4 sides = vec4(1.0);
 	// One crease after another: the cut corner of the cell above (0), the corners of this one (1..4), its four sides (5),
-	// its corners filled in between two of them (6..9), the wood (10).
-	for (int i = 0; i < 11; i++) {
+	// its corners filled in between two of them (6..9), the wood (10). Most faces have their sides alone.
+	bool corners = (shade & 15) != 0;
+	int last = wood < NO_CREASE ? 10 : (corners && shape != 0 ? 9 : 5);
+	for (int i = under >= 0 ? 0 : (corners ? 1 : 5); i <= last; i++) {
 		int k = i == 0 ? under : (i < 5 ? i - 1 : i - 6);
 		bool corner = i != 5 && i != 10;
 		if (corner && (i == 0 ? under < 0 : ((shade >> k) & 1) == 0)) {

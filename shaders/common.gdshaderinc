@@ -410,15 +410,11 @@ float cloud_light(vec3 p) {
 // an independent pattern. Sampled per world texel so patch edges are pixel steps.
 float ground_patch(vec2 xz, float salt) {
 	vec2 t = floor(xz * TEXELS) / TEXELS;
-	// A coarse noise and a finer one over it (in a loop: see hash12): where each is asked for, and how much it counts.
-	vec3 ask = vec3(t / 23.0 + vec2(salt * 0.37, salt * 0.61), 1.0);
-	float sum = 0.0;
-	for (int k = 0; k < 2; k++) {
-		sum += (noise_at(ask.xy) - 0.5) * ask.z;
-		ask = vec3(t / 7.0 + vec2(salt * 0.71, 0.5 + salt * 0.13), 0.45);
-	}
+	// Written out, not in a loop: nearly every point of the ground asks for two or three patches.
+	float a = noise_at(t / 23.0 + vec2(salt * 0.37, salt * 0.61));
+	float b = noise_at(t / 7.0 + vec2(salt * 0.71, 0.5 + salt * 0.13));
 	// Spread about 0.22 around 0.5: 0.2 and below is the lowest tenth.
-	return clamp(sum + 0.5, 0.0, 1.0);
+	return clamp((a - 0.5) + (b - 0.5) * 0.45 + 0.5, 0.0, 1.0);
 }
 
 // How much snow lies at this spot, 0..1, by the snow cover `amount` (snow_amount): the
