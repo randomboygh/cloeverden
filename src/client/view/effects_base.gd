@@ -136,7 +136,9 @@ func _curve(values: Array) -> Curve:
 ## Puts omni `light` over world point `p` as the shaders draw it, lighting as far round
 ## it as its range is now (PixelView.light_range), and keeps it so when the view changes.
 func anchor(light: OmniLight3D, p: Vector3) -> void:
-	_anchored.append([light, p, light.omni_range, Vector2.ZERO])
+	var a := [light, p, light.omni_range, Vector2.ZERO]
+	_anchored.append(a)
+	light.set_meta(&"anchor", a)
 	light.position = PixelView.shear(p)
 	PixelView.set_light_range(light, PixelView.light_range(light.omni_range))
 
@@ -162,8 +164,13 @@ func light_before(light: OmniLight3D, before: Vector2) -> void:
 
 ## Where the light of anchor `a` stands in the view as it is now.
 static func _seat(a: Array) -> Vector3:
+	return PixelView.shear(_stand(a))
+
+
+## Where the light of anchor `a` stands in the world.
+static func _stand(a: Array) -> Vector3:
 	var before: Vector2 = a[3]
-	return PixelView.shear(a[1] + Vector3(-PixelView.up.x * before.x, before.y, -PixelView.up.y * before.x))
+	return a[1] + Vector3(-PixelView.up.x * before.x, before.y, -PixelView.up.y * before.x)
 
 
 ## Changes how far round its place anchored `light` lights (world units before

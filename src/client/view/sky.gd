@@ -25,7 +25,7 @@ const GRASS := [Vector3(0.95, 1.03, 0.86), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 
 ## What casts into the sun's and the moon's map: not the plants' shadow twins of LAYER_PLANT_CASTER (user 2026-12-10:
 ## the grass casts only from the fires, the torch and the lamps, ChunkStreamer._caster_twin), nor the 3D trees' low
 ## shadow on LAYER_TREE_CASTER alone (TreeVolumes.LOW_CUT): their whole shadow casts here by LAYER_SUN_CASTER.
-const SUN_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_TREE_CASTER)
+const SUN_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_TREE_CASTER | PixelView.LAYERS_REACH)
 ## The least energy of the sun or the moon whose shadow still shows: a shadow takes four fifths of
 ## that light off (SHADOW_DEEP in common.gdshaderinc), at this energy a quarter of a percent of white.
 ## Dimmer (a moonless or clouded night, both near the horizon) nothing casts into its map (sun_casters).

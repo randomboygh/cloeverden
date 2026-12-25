@@ -764,16 +764,16 @@ func _test_bench_shaders() -> void:
 	root.free()
 
 
-## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, a
-## torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps of «Качество
-## теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
+## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, the player's
+## drawn every frame, a torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps
+## of «Качество теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
 func _test_bench_fire() -> void:
 	var g := _BenchGame.new()
 	var bench = Benchmark.new(g)
 	bench._cheats = true
 	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
-	var fire := ["fire, night: kept shadows not redrawn", "fire, night: torch in hand switched",
-		"fire, night: hand tapped in the bag"]
+	var fire := ["fire, night: kept shadows not redrawn", "fire, night: shadows drawn every frame, as for one walking",
+		"fire, night: torch in hand switched", "fire, night: hand tapped in the bag"]
 	bench._kinds = ["shadows"]
 	for plan: Array in [bench._plan(), (func() -> Array:
 			bench._kinds = Benchmark.KINDS
@@ -781,10 +781,11 @@ func _test_bench_fire() -> void:
 		var at: int = names.call(plan).find(fire[0])
 		var alike := func(c: Dictionary) -> bool:
 			return c.place == "fire" and c.hour == 0.0 and c.group == "shadows" and not c.has("anchor")
-		_check(at > 0 and names.call(plan).slice(at, at + 3) == fire and plan[at - 1].name == "fire, night: shadows very high"
-			and plan.slice(at, at + 3).all(alike) and plan[at].still and plan[at + 1].switch == Benchmark.HELD_LIGHT
-			and plan[at + 2].tap,
-			"the campfire's night has its kept shadows, a torch switched and a hand tapped: %s" % [names.call(plan)])
+		_check(at > 0 and names.call(plan).slice(at, at + 4) == fire and plan[at - 1].name == "fire, night: shadows very high"
+			and plan.slice(at, at + 4).all(alike) and plan[at].still and plan[at + 1].follow
+			and plan[at + 2].switch == Benchmark.HELD_LIGHT and plan[at + 3].tap,
+			"the campfire's night has its kept shadows, the player's drawn every frame, a torch switched and a hand tapped: %s" % [
+				names.call(plan)])
 	bench.stay = true
 	_check(not names.call(bench._plan()).any(func(n: String) -> bool: return n.contains("night:")),
 		"but not where the player stands")
@@ -797,15 +798,21 @@ func _test_bench_fire() -> void:
 		and off.ref_name == "fire, night: shadows high" and off.still
 		and not Benchmark._fire_cases("fire", Benchmark.KEPT_FROM)[0].has("values"),
 		"below «среднее» the kept shadows are timed at «высокое», against it: %s" % [off])
+	var walked: Dictionary = Benchmark._fire_cases("fire", 0)[1]
+	_check(walked.name == "fire, night: shadows high, drawn every frame, as for one walking" and walked.follow
+		and walked.values == off.values and walked.ref_name == off.ref_name, "and so are those of one walking: %s" % [walked])
 	var high := {"name": "fire, night: shadows high", "ms": 80.0}
 	var night := {"name": "fire, night", "ms": 60.0}
 	bench._results = [high, {"name": "fire, night: shadows very high", "ms": 90.0}]
 	_check(bench._named(off.ref_name, night) == high and bench._named("fire, day", night) == night,
 		"and found by its name among the cases timed")
 	g.effects.hold_shadows(true)
+	g.effects.follow_always(true)
 	g.hud.open = true
 	bench._undo({"still": true, "tap": true})
-	_check(not g.effects.held and not g.hud.open, "the shadows are drawn again and the bag shut after")
+	bench._undo({"follow": true})
+	_check(not g.effects.held and not g.effects.always and not g.hud.open,
+		"the shadows are drawn as before and the bag shut after")
 	bench.free()
 
 
@@ -4054,9 +4061,13 @@ class _BenchSky:
 
 class _BenchEffects:
 	var held := false
+	var always := false
 
 	func hold_shadows(on: bool) -> void:
 		held = on
+
+	func follow_always(on: bool) -> void:
+		always = on
 
 
 class _BenchSettings:

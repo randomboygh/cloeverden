@@ -11,6 +11,7 @@ extends "res://tests/unit/test_case.gd"
 
 const ChunkJob := preload("res://src/client/world/chunk_job.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const StreamSlack := preload("res://src/client/world/stream_slack.gd")
@@ -177,6 +178,7 @@ func run() -> void:
 	_test_pick_order()
 	_test_stream_slack()
 	_test_plants_parked()
+	_test_parts_told()
 	_test_phone()
 	_test_phone_turned()
 	_test_loading()
@@ -276,6 +278,35 @@ func _test_plants_parked() -> void:
 	s.set_focus(Vector3.INF)
 	_check(_steps_until(_all_built, CHUNK_STEPS * 12) and s.parked.is_empty(),
 		"the screen near again, the parked chunks get their plants (parked %s)" % [s.parked.keys()])
+
+
+## What a light with a real shadow may light or cast from is told with the box it draws in (ChunkStreamer.standing_in), and a
+## part built anew tells of itself (part_fitted): the lights' layers go by both (ReachLayers).
+func _test_parts_told() -> void:
+	var s = streamer
+	var size := WorldData.CHUNK * WorldData.CELL
+	var from := Vector2(home) * size
+	var inside := Vector2(0.1, 0.1)
+	var told: Array = s.standing_in(from + inside, from + Vector2(size, size) - inside)
+	var parts: Array = s.chunk_nodes[home]
+	var boxes := {}
+	for one: Array in told:
+		boxes[one[0]] = one[1]
+	_check(boxes.get(parts[0]) == parts[0].get_aabb() and boxes[parts[0]].size.x > 0.0, "a chunk's ground is told, with its box: %s" % [boxes.get(parts[0])])
+	_check(told.all(func(one: Array) -> bool: return one[0].layers & PixelView.REACHABLE != 0) and not boxes.has(parts[1]),
+		"not its water, nor what casts from the sun alone")
+	var wide: Array = s.standing_in(from - inside, from + inside).map(func(one: Array) -> Node: return one[0])
+	_check([Vector2i.ZERO, Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)].all(func(d: Vector2i) -> bool:
+		return wide.has(s.chunk_nodes[home + d][0])) and not wide.has(s.chunk_nodes[home + Vector2i(1, 0)][0]),
+		"of every chunk the rectangle touches, and of no other")
+	var fitted := {}
+	var note := func(n: GeometryInstance3D, box: AABB) -> void: fitted[n] = box
+	s.part_fitted.connect(note)
+	s.on_cell_changed(Vector3i(home.x * WorldData.CHUNK + 8, game.player.at_level, home.y * WorldData.CHUNK + 8))
+	_check(_steps_until(func() -> bool: return _all_built() and not fitted.is_empty(), CHUNK_STEPS * 4, 0)
+		and fitted.get(parts[0]) == parts[0].get_aabb() and not fitted.has(s.chunk_nodes[home + Vector2i(1, 0)][0]),
+		"a chunk built again after an edit tells of its ground, the chunk beside does not")
+	s.part_fitted.disconnect(note)
 
 
 ## A phone builds a reach of PHONE_REACH (the benchmark's «as before» the zone) and before play

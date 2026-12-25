@@ -1515,6 +1515,10 @@ func hold_at(e: Dictionary, corner: Vector3i, turn := -1) -> bool:
 	if light:
 		node.position += Vector3(0.5, 0.0, 0.5) * CELL
 	node.extra_cull_margin = CULL_MARGIN
+	# Every fire it is carried to lights it and what casts its shadow, not only those it stood by (ReachLayers).
+	PixelView.unlit(node)
+	for child in node.get_children():
+		PixelView.unlit(child)
 	# Its flames go with it, as far as it is carried from where it stands.
 	if _fires.has(e.cell):
 		game.effects.shift_fire(_fires[e.cell], node.position - _rest(e))
@@ -2274,6 +2278,32 @@ func fit(node: MeshInstance3D) -> void:
 	for child in node.get_children():
 		if child is MeshInstance3D and not child.has_meta("own_box"):
 			(child as MeshInstance3D).custom_aabb = node.custom_aabb
+
+
+## The models of the things set down and lying in the rectangle of the world from `lo` to `hi` (x and z), and what casts
+## their shadows, each with the box it takes up there, for the lights with a real shadow (ReachLayers.standing):
+## [[GeometryInstance3D, AABB], …]. Not a ball, which rolls off.
+func standing_in(lo: Vector2, hi: Vector2) -> Array:
+	var nodes := []
+	for e: Dictionary in game.placed.near(Vector2i((lo / CELL).floor()), Vector2i((hi / CELL).floor())):
+		if not Placed.is_ball(e):
+			nodes.append(_nodes.get(e.cell))
+	var from := Vector2i((lo / (WorldData.CHUNK * CELL)).floor())
+	var to := Vector2i((hi / (WorldData.CHUNK * CELL)).floor())
+	for z in range(from.y, to.y + 1):
+		for x in range(from.x, to.x + 1):
+			nodes.append_array(drop_nodes.get(Vector2i(x, z), []))
+			nodes.append(_fed_nodes.get(Vector2i(x, z)))
+	var out := []
+	for node in nodes:
+		if not is_instance_valid(node) or not node is MeshInstance3D or node.layers & PixelView.REACHABLE == 0:
+			continue
+		var box: AABB = node.transform * node.get_meta("box", node.mesh.get_aabb())
+		out.append([node, box])
+		for child in node.get_children():
+			if child is GeometryInstance3D and child.layers & PixelView.REACHABLE != 0:
+				out.append([child, box])
+	return out
 
 
 ## Fits the boxes of every model again for the views the camera shows now (see

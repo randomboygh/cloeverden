@@ -27,6 +27,10 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   buffer data, so laying out copies whole trees whose box shows in the picture; at a player's step by `MOVE`
   the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
   of 100–200 ms on a phone. The time goes into the log as the part «rays».
+- `src/client/view/shadow_refresh.gd` (held by `Effects`) — when the kept real shadows of the lights are drawn again: every
+  0.1 s for the swaying plants, in every frame a player's figure moves in them (`follow`); it runs the shaders' clock too.
+  `src/client/view/reach_layers.gd` (`Effects.reach_layers`) — a layer for each such light, so that it lights and casts only
+  from what it reaches in the world. Both in [pitfalls.md](pitfalls.md).
 - `src/client/view/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
   materials after the real ones, the marks under them ([marks.md](marks.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
 - `src/client/view/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from

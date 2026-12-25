@@ -935,6 +935,8 @@ func _apply(c: Dictionary) -> bool:
 		await _hold(c.get("hold", c.get("switch", "")))
 	if c.get("still", false):
 		game.effects.hold_shadows(true)
+	if c.get("follow", false):
+		game.effects.follow_always(true)
 	if c.get("tap", false):
 		game.hud.open_person()
 	if c.get("windows", false):
@@ -1119,6 +1121,8 @@ func _undo(c: Dictionary) -> void:
 		_vsync = -1
 	if c.get("still", false):
 		game.effects.hold_shadows(false)
+	if c.get("follow", false):
+		game.effects.follow_always(false)
 	if c.get("tap", false) and game.hud.bag_open():
 		game.hud.toggle_bag()
 	if c.get("autosave", false):
