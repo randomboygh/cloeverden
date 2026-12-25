@@ -1613,8 +1613,11 @@ func _apart(own: String) -> void:
 	main.link.host_command("motd Привет")
 	_check(await _until(func() -> bool: return main.link.motd == "Привет" and "> motd Привет" in "\n".join(apart.log_lines)),
 		"a command of the host's goes there and into its log")
+	_check(apart.config.wait_empty, "a world waits for its players unless told not to")
 	main.link.apply_host_settings({"max_players": 6, "wait_empty": false})
 	_check(await _until(func() -> bool: return apart.config.max_players == 6 and not apart.config.wait_empty), "so do settings")
+	# As the settings file has it for the next server (_handed_over).
+	main.link.apply_host_settings({"wait_empty": true})
 	# Nobody else on this computer opens the world, nor deletes it.
 	_check(WorldHold.taken(own) and main.save.taken(own), "the world is held")
 	var second: Node = LocalHost.host({"world": own, "port": PORT + 1}, root, [me])
