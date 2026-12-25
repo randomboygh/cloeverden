@@ -28,6 +28,9 @@ var clip_feet := Vector3i.ZERO
 func _build_act(act: Array, i: int) -> bool:
 	var first := i == int(act[0])
 	var what := str(act[2])
+	# Words other acts share with these (_clip_act): a beast that goes, the player turned to one side.
+	if what in ["go", "face"] and not act[3] is Array or what == "turn" and act.size() > 3:
+		return false
 	var b = main.build
 	if first and not what in ["raise", "finger", "go", "face", "look"]:
 		match what:
