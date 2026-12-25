@@ -752,10 +752,10 @@ void fragment() {
 	float surf = 0.0;
 	// The sun's path and the lights glittering on the surface: light of their own (light_trails),
 	// where it mirrors them (`mirror`: 1 water, below it a film of it on the wet sand), the lines
-	// and crests of its waves (`line`) catching more of them.
+	// and crests of its waves (`caught`) catching more of them.
 	vec3 shine = vec3(0.0);
 	float mirror = 0.0;
-	float line = 0.0;
+	float caught = 0.0;
 	// The surf's sheet over a beach's slope under the sea (WaterMesher._swash_under, green
 	// SWASH_UNDER_G): behind the waterline it is the sea's water, drawn as the water.
 	float sw = swash;
@@ -804,7 +804,7 @@ void fragment() {
 			col = mix(shallow, mix(shallow, foam_w, 0.2), on) * tint;
 			alpha = mix(0.45, 0.25, on);
 			// The waves coming in over the band of the sand the sea always covers.
-			surf_crests(tex, far, game_time, bayer, 0.0, foam_c, col, alpha, surf, line);
+			surf_crests(tex, far, game_time, bayer, 0.0, foam_c, col, alpha, surf, caught);
 			if (edge < (3.5 + 2.5 * surf_sea.y) / CELL_TEXELS) {
 				// The foam line round the water's edge (a few texels wide, user 2026-11-18).
 				col = foam_c;
@@ -982,7 +982,7 @@ void fragment() {
 		// The wind's ripples and waves take their place as it gets up (wind_waves; none
 		// under ice, few on a bog), the crests catching the sun's path like the lines.
 		float rough = waves.w > 0.5 && ice <= 0.0 && murk < 0.9 ? wind_rough() : 0.0;
-		line = (step(abs(n - 0.55), 0.012) + step(abs(n2 - 0.45), 0.01)) * step(bayer, 1.0 - rough * 1.5);
+		float line = (step(abs(n - 0.55), 0.012) + step(abs(n2 - 0.45), 0.01)) * step(bayer, 1.0 - rough * 1.5);
 		col = mix(col, col * 1.35 + 0.05, clamp(line, 0.0, 1.0) * 0.8 * (1.0 - 0.6 * murk));
 		if (rough > 0.03) {
 			float ripple, lit, dark, cap, streak;
@@ -1019,6 +1019,7 @@ void fragment() {
 		float s = step(0.993, hash12(tex + floor(game_time * 3.0) * 17.0)) * step(murk, 0.75);
 		col += vec3(0.35) * s * (1.0 - ice);
 		mirror = 1.0;
+		caught = line;
 		// The shore's foam; on the sea's water where the surf runs on over the shore only
 		// along walls (ChunkMesher keeps only their sides' bits there).
 		{
@@ -1103,7 +1104,7 @@ void fragment() {
 		}
 	}
 	if (mirror != 0.0) {
-		light_trails(tex, max(-mirror, 0.0), line, murk, bayer, alpha, shine);
+		light_trails(tex, max(-mirror, 0.0), caught, murk, bayer, alpha, shine);
 	}
 	float plankton = 0.0;
 	// Only in the sea (not lakes, ponds or rivers).
