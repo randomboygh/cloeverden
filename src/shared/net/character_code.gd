@@ -1,5 +1,5 @@
 extends RefCounted
-## The code of a character (decision 281, docs/systems/network/identity.md): sixteen symbols, and whoever has them is that
+## The code of a character (decision 291, docs/systems/network/identity.md): sixteen symbols, and whoever has them is that
 ## character on every server. The code is not looked up anywhere: a key pair on the curve P-256 is worked out of it
 ## (`key_of`), the same on every device, a server knows the character by the hash of the public half (`name_of`) and the
 ## game proves by a signature that it holds the private one (`show`, `holds`). So a code works on a new device with
