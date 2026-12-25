@@ -260,7 +260,10 @@ func dig_at(who, cell: Vector3i, normal: Vector3i) -> Dictionary:
 		return net_swing(who, toward if toward.length() > 0.05 else Vector2.ZERO)
 	if leisters(who):
 		return thrust(who, (Vector3(cell) + Vector3(0.5, 0.5, 0.5)) * CELL)
-	if Tools.shoots(Tools.weapon(who.held())) or Tools.can_fish(t) or Tools.cuts_ice(t) or water_tapped(who, cell).is_finite():
+	var washed: Variant = pan_tapped(who, cell, normal)
+	if washed != null:
+		return pan_wash(who, washed)
+	if Tools.shoots(Tools.weapon(who.held())) or Tools.can_fish(t) or Tools.cuts_ice(t) or water_tapped(who, cell, normal).is_finite():
 		return super(who, cell, normal)
 	var done := _tap_animal(who, cell)
 	if not done.is_empty():

@@ -53,6 +53,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.
+  `pick` is the cell under a finger, `pick_work` the one the hand works there: the same, but the ceiling where a tunnel's dark
+  slice shows over the head (`docs/systems/rendering/rules.md`).
   It holds the modes' strokes like the rest (`stroke` with `plan`), and what they mean is decided by
   `build_mode.gd` or `farm_mode.gd` (`mode()` — the one of the two that is on); `build_step` — one request
   `BUILD`, `farm_step` — `FARM_WORK`. Seeds and bushes too are planted only in farm mode. It calls the hands'
