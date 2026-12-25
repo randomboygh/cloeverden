@@ -149,7 +149,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   or a line of single pixels showed the background there. The background under any slice is black, as the slice of rock far from the player
   (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
-  `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`).
+  `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`). So the ceiling over
+  the head, cut away with the slices behind the player (#1465), is never met by the ray: the hand's own choice,
+  `Controls.pick_work`, takes a finger on the dark slice over the wall behind (the top of a cell with rock on it) for the
+  ceiling before that wall (`CaveLayers.ceiling_at`) while the hand reaches it, and the frame goes round the slice, where the
+  finger is (`seen`; `Cursor.show_cells` with `tops`). Without it nothing two cells over the feet could be dug by a tap.
 - What is set down or hung is no rock to the layers (user 2026-12-22: a step from the wall the lamps under a ceiling and
   a mirror's top turned to black scraps). A wall's face counts as the wall's own cell, but a thing hung on it as the open
   cell before it, a slice nearer: it was thinned out while its wall still stood, and the section of rock was painted
