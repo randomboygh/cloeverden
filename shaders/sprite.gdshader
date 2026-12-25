@@ -8,6 +8,7 @@ render_mode world_vertex_coords, cull_disabled;
 // Solid for the player's silhouette (see sprite_xray): it shows behind an animal.
 stencil_mode write, compare_always, 1;
 
+#define FOG_WAYS
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/lamp_shadows.gdshaderinc"
 #include "res://shaders/looks.gdshaderinc"

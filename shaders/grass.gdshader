@@ -20,6 +20,7 @@ render_mode world_vertex_coords, cull_disabled;
 // (see sprite_xray).
 stencil_mode write, compare_always, 2;
 
+#define FOG_WAYS
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/lamp_shadows.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"

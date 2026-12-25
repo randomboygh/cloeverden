@@ -45,6 +45,7 @@ render_mode world_vertex_coords, cull_back;
 // low props and snow drifts use a copy that marks them low (see main.low_variant).
 stencil_mode write, compare_always, 1;
 
+#define FOG_WAYS
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/layers.gdshaderinc"
 #include "res://shaders/lamp_shadows.gdshaderinc"

@@ -731,7 +731,9 @@ vec4 low_land(vec2 xz) {
 		mix(texelFetch(ground_low, (a + ivec2(0, 1)) & last, 0), texelFetch(ground_low, (a + 1) & last, 0), q.x), q.y);
 }
 
+#ifdef FOG_WAYS
 #include "res://shaders/fog_ways.gdshaderinc"
+#endif
 
 // How far over its depth the fog's layer thins out to nothing (see fog_at).
 const float FOG_TOP = 1.6;
@@ -804,8 +806,9 @@ vec2 fog_at(vec3 p, vec2 own) {
 	vec3 ask = vec3(q / 40.0, 0.65);
 	float bank = 0.0;
 	float slope = 0.0;
+	vec2 n = vec2(0.0);
 	for (int k = 0; k < 2; k++) {
-		vec2 n = noise_slope(ask.xy, light_side);
+		n = noise_slope(ask.xy, light_side);
 		bank += n.x * ask.z;
 		slope += n.y * ask.z;
 		ask = vec3(q / 13.0 + 0.37, 0.35);
@@ -822,12 +825,16 @@ vec2 fog_at(vec3 p, vec2 own) {
 	m = mix(m, 1.0, thick * min(fog_depth * 0.1, 0.5));
 	m = m * mix(mix(0.45, 1.0, low), mix(0.9, 1.0, low), thick) * mix(0.55 + 0.45 * bank, 0.85 + 0.15 * bank, thick) * fog;
 	float lit = clamp(slope * 14.0, -1.0, 1.0) * 0.25;
+#ifdef FOG_WAYS
 	if (fog_ways > 0.0 && m > 0.0) {
+		// (The finer banks' noise makes its edges uneven.)
+		vec2 way = fog_parted(own + fog_drift, p.y, n.x, light_side);
 		vec2 far = abs(own - player_pos.xz);
-		vec2 way = fog_parted(own + fog_drift, p.y, noise_at(q / 5.0), light_side) * (1.0 - smoothstep(WAYS_FAR.x, WAYS_FAR.y, max(far.x, far.y)));
+		way *= clamp((WAYS_FAR - max(far.x, far.y)) * 0.3, 0.0, 1.0);
 		m *= 1.0 - 0.75 * way.x;
 		lit = lit * (1.0 - way.x) + way.y;
 	}
+#endif
 	return vec2(m * reach, lit);
 }
 

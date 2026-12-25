@@ -88,6 +88,7 @@ stencil_mode write, compare_always, 3;
 #endif
 #endif
 
+#define FOG_WAYS
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/tree_seasons.gdshaderinc"
 

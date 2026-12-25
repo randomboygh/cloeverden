@@ -1,6 +1,6 @@
 extends RefCounted
 ## The fog on the ground parted where someone went through it (the player, the other players, the beasts, a boat) and
-## blown aside round where they came down from a jump: a map of the fog round the player (fog_parted in
+## blown aside round where the player came down from a jump: a map of the fog round the player (fog_parted in
 ## fog_ways.gdshaderinc), a texel for each half of a world unit, naming when it was parted, how hard and at what level.
 ## The fog opens behind the one going through it, from the middle of the way out, stays open a while and closes from
 ## the sides in, all in the shader by the clock: nothing is worked out here but the stamps.
@@ -12,27 +12,29 @@ extends RefCounted
 const WorldData := preload("res://src/shared/world/world_data.gd")
 
 ## Texels a world unit, texels of the map each way (WAYS_TEXELS, WAYS_MAP in fog_ways.gdshaderinc).
-const TEXELS := 3
+const TEXELS := 2
 const MAP := 128
 ## Seconds the fog takes to open, stays open and until it has closed again (WAYS_OPEN, WAYS_HOLD, WAYS_LIFE there).
-const OPEN := 0.55
+const OPEN := 0.8
 const HOLD := 1.0
-const LIFE := 8.0
-## How far each way the fog parts from the way of a person running through it, in world units.
-const RADIUS := 1.5
+const LIFE := 9.5
+## How far each way the fog parts from the way of a person running through it, in world units: wholly in the middle and
+## less and less towards the edge, which is soft (the user's word, 2026-12-25), so the way looks about half as wide.
+const RADIUS := 2.1
 ## One moved farther than this between two steps was taken there (a respawn), they did not go through the fog.
 const LEAP := 3.0
 ## How far round the feet a landing blows the fog aside, in world units: of a jump on level ground, of the hardest fall.
-const LAND := 2.8
-const LAND_HARD := 4.2
+const LAND := 4.0
+const LAND_HARD := 5.4
 ## Seconds of OPEN a landing is ahead: the fog bursts open under the feet at once.
-const BURST := 0.18
-
+const BURST := 0.5
 ## The way is parted to its whole width this far behind the one going, in world units, and narrows from there to their
-## feet: where a jump or a stop breaks it off it ends round behind them, and nobody stands in a clear ring.
-const BEHIND := 0.7
-## World units a second a person runs: the way is as old as the run back to it, whatever the pace.
+## feet: it begins softly behind them, and where they stop or jump nobody stands in a clear ring.
+const BEHIND := 1.8
+## World units a second a person runs: the way is as old as the run back to it, whatever the pace...
 const PACE := 4.0
+## ...and this many seconds more, so that it opens right behind the back.
+const LEAD := 0.25
 
 ## The trodden grass, whose picture and clock this takes (Trample).
 var _trample
@@ -73,7 +75,7 @@ func step(focus: Vector3) -> bool:
 			for packed: int in gone[1]:
 				var at := Vector2i(packed % MAP, packed / MAP + _row)
 				var was: Color = _trample.image.get_pixelv(at)
-				if was.a > 0.5 and _trample._age(was) >= LIFE and _trample._age(was) < 14.0:
+				if was.a > 0.5 and _trample._age(was) >= LIFE:
 					_trample.image.set_pixelv(at, Color(0, 0, 0, 0))
 					changed = true
 	var some := 1.0 if fog > 0.0 and not _living.is_empty() else 0.0
@@ -103,7 +105,7 @@ func part(at: Vector3, moved: Vector2, scale: float) -> bool:
 	var long := moved.length()
 	if fog <= 0.0 or long < 0.001 or long > LEAP:
 		return false
-	return _stamp(at, moved / long, long, RADIUS * scale, 0.0)
+	return _stamp(at, moved / long, long, RADIUS * scale, LEAD)
 
 
 ## Blows the fog aside round the feet `at` of someone who has just come down, the farther the harder (`hard` 0..1).
@@ -122,7 +124,7 @@ func _stamp(at: Vector3, way: Vector2, long: float, radius: float, age: float) -
 	var high := Vector2i(((start.max(end) + Vector2(radius, radius)) * TEXELS).floor())
 	low = low.max(_window)
 	high = high.min(_window + Vector2i(MAP - 1, MAP - 1))
-	var level := posmod(roundi(at.y / WorldData.CELL), 256)
+	var level := clampi(roundi(at.y / WorldData.CELL), 0, 255)
 	var behind := BEHIND * radius / RADIUS
 	var whole := long - behind if long > 0.0 else 0.0
 	var clock: float = _trample.elapsed * _trample.TICKS
@@ -142,15 +144,13 @@ func _stamp(at: Vector3, way: Vector2, long: float, radius: float, age: float) -
 			var since := age + (long - maxf(along, -behind)) / PACE if long > 0.0 else age
 			if was.a > 0.5:
 				var old: float = _trample._age(was)
-				if old > 14.0:
-					old = 0.0
 				if was.g >= s - 0.01 and old < OPEN + HOLD:
 					# Opening or open already, and as wide.
 					continue
 				# It goes on from where it is, open or not yet, no narrower than it was.
 				var open := was.g - shut(old)
 				s = maxf(s, was.g)
-				since = maxf(since, OPEN * _undone(1.0 - s + open))
+				since = maxf(since, OPEN * clampf(1.0 - s + open, 0.0, 1.0))
 			var stamp := int(fposmod(floorf(clock - since * _trample.TICKS), _trample.WRAP))
 			_trample.image.set_pixelv(t, Color8(stamp, roundi(s * 255.0), level, 255))
 			texels.append((t.y - _row) * MAP + t.x)
@@ -163,9 +163,4 @@ func _stamp(at: Vector3, way: Vector2, long: float, radius: float, age: float) -
 ## How far the fog parted `age` seconds ago is shut: where it was parted harder than this it is open (fog_parted in
 ## fog_ways.gdshaderinc). Opening, 1 to 0, then open, then closing again to 1.
 static func shut(age: float) -> float:
-	return maxf(1.0 - smoothstep(0.0, OPEN, age), smoothstep(OPEN + HOLD, LIFE, age))
-
-
-## The share of OPEN at which smoothstep has come to `k`.
-static func _undone(k: float) -> float:
-	return 0.5 - sin(asin(1.0 - 2.0 * clampf(k, 0.0, 1.0)) / 3.0)
+	return clampf(maxf(1.0 - age / OPEN, (age - OPEN - HOLD) / (LIFE - OPEN - HOLD)), 0.0, 1.0)
