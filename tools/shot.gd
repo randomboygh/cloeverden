@@ -1,4 +1,4 @@
-extends "res://tools/shot/shot_menus.gd"
+extends "res://tools/shot/shot_company.gd"
 ## Renders the game and saves screenshots, for looking at visual changes without a
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
@@ -13,8 +13,8 @@ extends "res://tools/shot/shot_menus.gd"
 ## searched in cells (half a world unit); the player stands in world units.
 ##
 ## A chain of parts in tools/shot/ (shot_base ← shot_draw ← shot_hands ← shot_touch ← shot_scene ←
-## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot): this last one starts the run
-## and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
+## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_company ← shot): this last one starts the
+## run and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
@@ -22,6 +22,8 @@ var _chop_from := Vector2i.ZERO
 var _walk_way := Vector2.RIGHT
 ## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
 var extra := {}
+## `--look`: a quick look, nothing drawn till the picture is taken, no wait for the shaders' warm-up.
+var look := false
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
 var map_side := 0
 ## The frames of the run-up the walker walks before the first frame (see _take_pictures).
@@ -43,6 +45,10 @@ func _initialize() -> void:
 		map_side = int(args[map_at + 1])
 		args.remove_at(map_at + 1)
 		args.remove_at(map_at)
+	look = "--look" in args
+	args.erase("--look")
+	if look:
+		RenderingServer.render_loop_enabled = false
 	keys_only = "--keys" in args
 	args.erase("--keys")
 	# `--old-slopes` is taken and ignored: every world has those slopes now.
@@ -168,6 +174,12 @@ func _run() -> void:
 
 ## The pictures saved: the shot itself, its sweep and its frames.
 func _take_pictures(shot_name: String, shot: Dictionary) -> void:
+	var company := _has_company(shot) and not keys_only
+	# `clear_glass`: no flakes and no frost over the screen, however hard the frost (as the photo mode clears it).
+	main.effects.clear_screen(shot.get("clear_glass", false))
+	_company_begin(shot)
+	if company:
+		_company_step(shot, -int(shot.get("run_up", 45)))
 	if shot.get("settle", false):
 		# The land round the view all built before the picture and the frames, so they show
 		# no ground still coming in: at once (a frame's budget of building is slow at a shot's
@@ -184,6 +196,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		Journal.info("shot", "settled after " + str(guard) + " frames")
 		for i in 30:
 			await process_frame
+	if look and main.warmup != null:
+		main.warmup.queue_free()
+		main.warmup = null
 	if shot.get("warm", false):
 		# The shaders warmed first (their note covers the middle of the screen).
 		while main.warmup != null:
@@ -209,6 +224,10 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		RenderingServer.global_shader_parameter_set("player_pos", Vector3(0.0, -1000.0, 0.0))
 	if not shot.get("xray", true):
 		RenderingServer.frame_pre_draw.connect(no_xray)
+		if look:
+			RenderingServer.render_loop_enabled = true
+			for i in 6:
+				await process_frame
 		await process_frame
 		await process_frame
 	if keys_only:
@@ -261,9 +280,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.view.shake(float(shot.quake), 0.9)
 		Engine.time_scale = 0.25
 	var walker: Walker = null
-	if shot.has("walk") and not keys_only:
+	if (shot.has("walk") or shot.has("walks")) and not keys_only:
 		# The player walks through the frames (Main takes a bot's way as the body's input):
-		# `walk` of the walking pace.
+		# `walk` of the walking pace (or on the way of `walks`, _company_step).
 		walker = Walker.new(main)
 		# East (left to right, as every scene of the teaser goes) unless `walk_way` [x, z] says otherwise.
 		var way := Vector2.RIGHT
@@ -275,7 +294,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.character.inventory.heavy = false
 		main.host.player.inventory.heavy = false
 	var moves := shot.has("pan") or shot.has("track") or shot.has("drift")
-	if (moves or walker != null) and shot.has("frames_every") and not keys_only:
+	if (moves or walker != null or company) and shot.has("frames_every") and not keys_only:
 		# A run-up before the first frame: the camera already where it starts, the shadows and the land round the
 		# view caught up (the first frames showed the player without a shadow as the camera jumped to its start),
 		# and the walker in its stride for its last WALK_LEAD frames (a short way: what stands ahead is where it
@@ -283,12 +302,14 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		var run_up := int(shot.get("run_up", 45))
 		for k in run_up:
 			if walker != null and k == maxi(0, run_up - WALK_LEAD):
-				walker.way = _walk_way * float(shot.walk)
+				walker.way = _walk_way * float(shot.get("walk", 0.0))
 			if moves:
 				_aim_pan(shot, 0)
+			if company:
+				_company_step(shot, k - run_up)
 			await process_frame
 	elif walker != null:
-		walker.way = _walk_way * float(shot.walk)
+		walker.way = _walk_way * float(shot.get("walk", 0.0))
 	for act: Array in shot.get("acts", []):
 		if str(act[2]) == "die" and not keys_only:
 			# The falls' sheet built before the frames (Player._redraw builds it only once the body is dead, over
@@ -304,9 +325,13 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	var next := Time.get_ticks_msec()
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
-	main.hud.visible = (shot.get("hud", true) or not shot.has("frames_every")) and not main.hud.photo_on()
+	main.hud.visible = (shot.get("hud", true) or shot.has("hud_only") or not shot.has("frames_every")) and not main.hud.photo_on()
+	var only: Array = shot.get("frames_only", [])
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
+		if not only.is_empty():
+			# `frames_only` [frame, ...]: a look at a clip's staging, only these frames of it drawn and saved.
+			RenderingServer.render_loop_enabled = i in only or i + 1 in only
 		if i == int(shot.get("cast_frame", 0)):
 			_cast_now(shot)
 		# `aim_grow` [frames, let go]: the weapon drawn (shot key `aim`) grows to the full over that many frames and
@@ -401,6 +426,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
 			if i >= int(act[0]) and i <= int(act[1]):
 				_clip_act(act, i == int(act[0]), shot.get("hud", true))
+		if company:
+			_company_step(shot, i)
 		if shot.has("duel_film"):
 			# A duel on its own clock, a step a frame, the world standing still (`duel_film`: frames a second).
 			_duel_film(main, i, float(shot.duel_film), int(shot.frames_every), shot.get("duel_end", "won"))
@@ -411,14 +438,16 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		await process_frame
 		while Time.get_ticks_msec() < next:
 			await process_frame
-		var frame := root.get_texture().get_image()
-		if shot.get("frames_crop") is Array:
+		var frame := root.get_texture().get_image() if only.is_empty() or i in only else null
+		if frame != null and shot.get("frames_crop") is Array:
 			# Only this part of each frame [x, y, w, h] (a long clip of the interface).
 			var c: Array = shot.frames_crop
 			frame = frame.get_region(Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3])))
 		taken.append(frame)
 		print("frame b%02d at %d ms" % [i + 1, Time.get_ticks_msec()])
+	RenderingServer.render_loop_enabled = true
 	main.hud.visible = true
+	_company_end(shot)
 	# (`xray` false holds for the frames too: a turn round a tree kept the window open in its crown.)
 	if RenderingServer.frame_pre_draw.is_connected(no_xray):
 		RenderingServer.frame_pre_draw.disconnect(no_xray)
@@ -434,6 +463,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		_hold(shot.press, false)
 		Engine.time_scale = 1.0
 	for i in taken.size():
+		if taken[i] == null:
+			continue
 		taken[i].save_png(out_dir.path_join("%s-b%02d.png" % [shot_name, i + 1]))
 	if shot.has("stalk"):
 		main.hud.stick.value = Vector2.ZERO

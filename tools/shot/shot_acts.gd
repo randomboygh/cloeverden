@@ -208,6 +208,9 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			var b: Array = shot.beasts[n]
 			var at: Vector3 = main.player.position + Vector3(b[1], 0.0, b[2]) * CELL
 			at.y = life.ground(at.x, at.z)
+			if shot.has("home") and at.y > main.player.position.y + 2.0 * CELL:
+				# In a home on its floor, not on the roof over it.
+				at.y = main.player.position.y
 			if AiRules.SPECIES[b[0]].get("swims", false) and is_finite(life.water_top(at.x, at.z)):
 				# A swimmer on water floats on it (a duck), not at its bottom.
 				at.y = life.water_top(at.x, at.z)
