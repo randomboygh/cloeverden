@@ -1911,6 +1911,29 @@ func _test_fermenting() -> void:
 	barrel.slots[1] = Inventory.stack("plants:cider", 1)
 	barrel.spoil(Items.ferments("plants:cider") * 1.01)
 	_check(barrel.slots[1][0] == "plants:vinegar", "cider left on turns into vinegar")
+	# A store with goods of its own (a cheese press): they ripen there and in no other, and nothing else does there.
+	var press := Inventory.new(4)
+	press.brews = "animals:cheese_press"
+	var young := "animals:young_cheese"
+	press.slots[0] = Inventory.stack(young, 2)
+	press.slots[1] = Inventory.stack(wort, 1)
+	barrel.slots[3] = Inventory.stack(young, 1)
+	press.spoil(Items.ferments(young) * 0.5)
+	_check(is_equal_approx(press.brewing(0), 0.5) and press.freshness(0) > 0.49 and press.brewing(1) < 0.0, "a young cheese ripens in a press, a wort does not ferment there")
+	press.spoil(Items.ferments(young) * 0.51)
+	barrel.spoil(Items.ferments(young) * 1.01)
+	_check(press.slots[0][0] == "animals:cheese" and press.slots[0][1] == 2 and barrel.slots[3][0] == young and barrel.brewing(3) < 0.0,
+		"in two days it is a cheese, and in a barrel it is as young as it was: %s, %s" % [press.slots[0], barrel.slots[3]])
+	press.spoil(Items.ferments("animals:cheese") * 1.01)
+	_check(press.slots[0][0] == "animals:aged_cheese" and press.brewing(0) < 0.0 and Items.spoils("animals:aged_cheese") == 0.0, "left there it ages into one that never spoils")
+	barrel.spoil(Items.spoils(young) * 1.01)
+	_check(barrel.slots[3] == null or barrel.slots[3][0] != young, "and out of a press a young one spoils")
+	barrel.slots[3] = null
+	# Milk left alone turns sour, which is food too.
+	var jug := Inventory.new(4)
+	jug.slots[0] = Inventory.stack("animals:milk", 3)
+	jug.spoil(Items.spoils("animals:milk") * 1.01)
+	_check(jug.slots[0][0] == "animals:sour_milk" and jug.slots[0][1] == 3 and Items.get_item("animals:sour_milk").food > 0, "milk turns sour in two days: %s" % [jug.slots[0]])
 	# Kept in the save: the age stays.
 	var copy := Inventory.new(8)
 	barrel.slots[2] = Inventory.stack(wort, 1, 3000)

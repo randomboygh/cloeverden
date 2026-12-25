@@ -1991,6 +1991,9 @@ func _test_fish_trap(w: WorldData) -> void:
 	var actions := WorldActions.new(w, life.clock, Rules.new())
 	actions.wildlife = life
 	actions.people = [who]
+	# The fish's and the trap's own rolls, whatever was rolled in the tests before.
+	life.rng.seed = 5
+	actions._trap_rng.seed = 5
 	var spot: Array = placed.put_spot(who, "tools:fish_trap", Vector3i(px + 8, 6, pz + side - 2), 40)
 	_check(spot[0] != null and spot[0].y == 5, "a fish trap goes on the bottom of the shallow water (%s)" % [spot[0]])
 	_check(placed.put_spot(who, "tools:fish_trap", Vector3i(px + 8, 6, pz + 4), 40)[0] == null,
@@ -2004,7 +2007,7 @@ func _test_fish_trap(w: WorldData) -> void:
 	var fish := _animal(life, "animals:roach", Vector3(mid.x, top - Wildlife.DIP * WorldData.CELL, mid.z - 4.0 * WorldData.CELL))
 	trap.items.add("tools:bait", 2)
 	var t0 := Time.get_ticks_msec()
-	for i in 1600:
+	for i in 8000:
 		life.update(0.05)
 		if i % 40 == 39:
 			actions.step_traps(WorldActions.TRAP_EVERY)

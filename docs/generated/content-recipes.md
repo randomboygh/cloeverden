@@ -18,7 +18,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Process | Recipes | Made at |
 |---|---|---|
 | Crafting (`craft`) | 333 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
-| Refining (`refine`) | 59 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
+| Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 81 | Campfire, Smokehouse, Kiln |
 
@@ -409,7 +409,8 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Sunflower oil `plants:sunflower_oil` | Sunflower oil ×1 | Sunflower seeds ×10 | Hand quern | — | 4 s | Cook 2 | 6 | 1. Primitive tools | — |
 | Honey and wax `plants:honey_from_honeycomb` | Honey ×2; by-product: Beeswax ×1 | Honeycomb ×1 | hands | — | 3 s | Cook 1 | 6 | 1. Primitive tools | — |
 | Mead wort `plants:mead_wort` | Mead wort ×2; by-product: Waterskin ×1 | Honey ×2, Waterskin with water ×1 | hands | — | 3 s | Cook 5 | 7 | 2. Wood, bone and leather | — |
-| Butter `animals:butter` | Butter ×1 | Milk ×2 | Churn | — | 6 s | Cook 1 | 6 | 1. Primitive tools | — |
+| Butter `animals:butter` | Butter ×1 | Milk ×2 | Churn | — | 6 s | Cook 1 | 6 | 1. Primitive tools | Butter from sour milk `animals:butter_from_sour_milk` |
+| Butter from sour milk `animals:butter_from_sour_milk` | Butter ×1 | Sour milk ×2 | Churn | — | 6 s | Cook 1 | 6 | 1. Primitive tools | Butter `animals:butter` |
 | Slate `materials:roof_slate` | Slate ×1 | Stone ×1 | Workbench | pickaxe | 4 s | Digging 1 | 3 | 1. Primitive tools | — |
 | Kvass wort `plants:kvass_wort` | Kvass wort ×2; by-product: Waterskin ×1 | Flatbread ×2, Waterskin with water ×1 | hands | — | 4 s | Cook 1 | 6 | 3. Pottery and early metalworking | — |
 | Turnip in brine `plants:brined_turnip` | Turnip in brine ×3 | Turnip ×3, Salt ×1 | hands | — | 3 s | Cook 1 | 1 | 0. Survival without tools | — |

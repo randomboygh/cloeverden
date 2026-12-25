@@ -107,6 +107,8 @@ novelties:
     - [animals:nest, {items: [[animals:egg, 3]]}]
     - [animals:haystack, {items: [[resources:fiber, 400]]}]
     - tools:spinning_wheel
+    - animals:churn
+    - [animals:cheese_press, {items: [[animals:young_cheese, 2]]}]
     - tools:pillow
     - [tools:soapstone_stove, {fuel: 7200}]
     - tools:tusk_arch

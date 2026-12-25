@@ -1,5 +1,5 @@
 # Recipes of the "Milk" bundle: the churn and the cheese press at the workbench ("Tools"), each opening together with what is
-# first made at it or for it; butter in the churn; cottage cheese of milk gone sour and a young cheese of milk and salt
+# first made at it or for it; butter in the churn, of milk fresh or sour; cottage cheese of milk gone sour and a young cheese of milk and salt
 # ("Resources"), both in a clay pot on a fire (what a young cheese turns into in the press is in items.yaml, `ferments`);
 # the dishes: porridge of grain, pancakes and syrniki of flour ("Ears") and an egg (the "Chickens" bundle), a flatbread
 # with cheese, cocoa with milk (the "Cocoa" bundle). Recipe fields — docs/DATA_MODEL.md.
@@ -17,6 +17,15 @@
   skill: cook
   level: 1
   needs: {milk: 2}
+  at: churn
+  process: refine
+  time: 6
+- id: butter_from_sour_milk
+  title: "[animals.recipes.butter_from_sour_milk]"
+  makes: butter
+  skill: cook
+  level: 1
+  needs: {sour_milk: 2}
   at: churn
   process: refine
   time: 6

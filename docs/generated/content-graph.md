@@ -697,13 +697,13 @@ the recipes made at it as a station, what is mended with it, and what it is for 
 | Hot cocoa `plants:hot_cocoa` | 8 | recipe: Hot cocoa | food |
 | Chocolate `plants:chocolate` | 8 | recipe: Chocolate | food |
 | Milk `animals:milk` | 5 | milk: Cow | into recipes: Butter, Young cheese, Milk porridge, Pancakes, Cocoa with milk; food |
-| Sour milk `animals:sour_milk` | 5 | spoil: Milk | into recipes: Cottage cheese; food |
-| Butter `animals:butter` | 6 | recipe: Butter | into recipes: Fried eggs; food |
+| Sour milk `animals:sour_milk` | 5 | spoil: Milk | into recipes: Butter from sour milk, Cottage cheese; food |
+| Butter `animals:butter` | 6 | recipe: Butter, Butter from sour milk | into recipes: Fried eggs; food |
 | Cottage cheese `animals:cottage_cheese` | 8 | recipe: Cottage cheese | into recipes: Syrniki; food; cures |
 | Young cheese `animals:young_cheese` | 8 | recipe: Young cheese | food |
 | Cheese `animals:cheese` | 8 | ripen: Young cheese | into recipes: Cheese flatbread; food; cures |
 | Aged cheese `animals:aged_cheese` | 8 | ripen: Cheese | food; cures |
-| Churn `animals:churn` | 5 | recipe: Churn | station of recipes: Butter |
+| Churn `animals:churn` | 5 | recipe: Churn | station of recipes: Butter, Butter from sour milk |
 | Cheese press `animals:cheese_press` | 5 | recipe: Cheese press | station of recipes: Young cheese, Cheese; stores things: 4 slots |
 | Milk porridge `animals:milk_porridge` | 8 | recipe: Milk porridge | food; cures |
 | Pancakes `animals:pancakes` | 8 | recipe: Pancakes | food; cures |
@@ -918,6 +918,7 @@ chains (by the ways that give the depths), through stations and tools too.
 | Honey `plants:honey` | Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Pear jam, Plum jam, Mead wort, Honey gingerbread, Chocolate, Cloudberry jam | Blueberry jam, Raspberry jam, Currant jam, Cranberry jam, Rose hip jam, Rowan jam, Cherry jam, Apple jam, Pear jam, Plum jam, Mead wort, Honey gingerbread, Chocolate, Cloudberry jam, Mead |
 | Cocoa beans `plants:cocoa_beans` | Hot cocoa, Chocolate, Cocoa with milk | Hot cocoa, Chocolate, Cocoa with milk |
 | Milk `animals:milk` | Butter, Young cheese, Milk porridge, Pancakes, Cocoa with milk | Sour milk, Butter, Young cheese, Milk porridge, Pancakes, Cocoa with milk, Cottage cheese, Cheese, Aged cheese, Syrniki, Cheese flatbread |
+| Sour milk `animals:sour_milk` | Butter from sour milk, Cottage cheese | Cottage cheese, Syrniki |
 | Vinegar `plants:vinegar` | Pickled mushrooms, Meat in vinegar, Fish in vinegar | Pickled mushrooms |
 | Dried thyme `plants:dried_thyme` | Thyme tea, Herbal blend, Healing balm | Thyme tea, Herbal blend, Healing balm |
 | Dried mint `plants:dried_mint` | Mint tea, Herbal blend | Mint tea, Herbal blend |
@@ -1155,7 +1156,7 @@ same as in the game). What is the same for several records is one line.
 | Hand quern `plants:quern` | `quern` | 5 | Flour on the quern, Acorn flour, Sunflower oil | — |
 | Straw target `tools:straw_target` | `target` | 5 | — | — |
 | Straw dummy `tools:straw_dummy` | `dummy` | 4 | — | — |
-| Churn `animals:churn` | `churn` | 5 | Butter | — |
+| Churn `animals:churn` | `churn` | 5 | Butter, Butter from sour milk | — |
 | Dye vat `plants:dye_vat` | `dye_vat` | 6 | — | — |
 | Well `tools:well` | `well` | 5 | — | — |
 | Wind chime `tools:wind_chime` | `chime` | 2 | — | — |
@@ -3956,11 +3957,13 @@ flowchart LR
   n489(["Milk"])
   n489 --> n488
   n487 -.-> n488
-  n490["Cottage cheese"]
-  n491(["Sour milk"])
-  n491 --> n490
-  n4 -.-> n490
-  n34 -.-> n490
+  n490(["Sour milk"])
+  n490 --> n488
+  n487 -.-> n488
+  n491["Cottage cheese"]
+  n490 --> n491
+  n4 -.-> n491
+  n34 -.-> n491
   n492[["Cheese press"]]
   n14 --> n492
   n57 --> n492
@@ -3983,7 +3986,7 @@ flowchart LR
   n4 -.-> n495
   n34 -.-> n495
   n496["Syrniki"]
-  n490 --> n496
+  n491 --> n496
   n411 --> n496
   n443 --> n496
   n4 -.-> n496

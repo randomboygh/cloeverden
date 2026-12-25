@@ -675,13 +675,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:hot_cocoa` | Hot cocoa | Decor | A mug of thick cocoa. It warms you longer than any tea or soup and feeds you a little. It can stand on a table. | `plants/cocoa` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `plants:chocolate` | Chocolate | Decor | A bar wrapped in cloth. Filling, it weighs next to nothing, never spoils and drives a little sleep away. It can lie on a table. | `plants/cocoa` | 3. Pottery and early metalworking | 0 / 1 | ok |
 | `animals:milk` | Milk | Food | A jug of cow's milk. It can be drunk; in two days it turns sour. | `animals/milk` | 1. Primitive tools | 1 / 7 | ok |
-| `animals:sour_milk` | Sour milk | Food | Milk that has turned sour by itself. It can be drunk, and cottage cheese is made of it. | `animals/milk` | 1. Primitive tools | 1 / 2 | ok |
-| `animals:butter` | Butter | Food | Churned from milk. Keeps for twenty days; eggs are fried in it. | `animals/milk` | 1. Primitive tools | 1 / 1 | ok |
+| `animals:sour_milk` | Sour milk | Food | Milk that has turned sour by itself. It can be drunk, made into cottage cheese or churned into butter. | `animals/milk` | 1. Primitive tools | 1 / 3 | ok |
+| `animals:butter` | Butter | Food | Churned from milk. Keeps for twenty days; eggs are fried in it. | `animals/milk` | 1. Primitive tools | 1 / 2 | ok |
 | `animals:cottage_cheese` | Cottage cheese | Food | Sour milk curdled over a fire. Keeps for three days. | `animals/milk` | 3. Pottery and early metalworking | 1 / 2 | ok |
 | `animals:young_cheese` | Young cheese | Food | Milk curdled with salt. In a cheese press it becomes cheese in two days, out of it it spoils in six. | `animals/milk` | 3. Pottery and early metalworking | 3 / 1 | ok |
 | `animals:cheese` | Cheese | Food | Ripened in a press. Keeps for forty days; left in the press for six days more, it becomes aged cheese. | `animals/milk` | 3. Pottery and early metalworking | 3 / 3 | ok |
 | `animals:aged_cheese` | Aged cheese | Food | A long-ripened cheese in a hard rind. Never spoils. | `animals/milk` | 3. Pottery and early metalworking | 0 / 1 | ok |
-| `animals:churn` | Churn | Stations | A tall tub with a dasher. Milk is churned into butter in it. | `animals/milk` | 1. Primitive tools | 0 / 2 | warnings: 1 |
+| `animals:churn` | Churn | Stations | A tall tub with a dasher. Milk, fresh or sour, is churned into butter in it. | `animals/milk` | 1. Primitive tools | 0 / 3 | ok |
 | `animals:cheese_press` | Cheese press | Stations | A press with a form for cheese. A young cheese laid in it becomes cheese in two days, and in six more an aged one. | `animals/milk` | 1. Primitive tools | 0 / 3 | ok |
 | `animals:milk_porridge` | Milk porridge | Food | Grain boiled in milk. Filling and warming. | `animals/milk` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `animals:pancakes` | Pancakes | Food | A stack of thin pancakes made with milk and an egg. | `animals/milk` | 3. Pottery and early metalworking | 1 / 1 | ok |
@@ -773,7 +773,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug_runner` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 2 | ok |
 | `tools:rug_runner_hung` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 1 | ok |
 
-## Recipes (`recipes`, 495)
+## Recipes (`recipes`, 496)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -1198,6 +1198,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `plants:chocolate` | Chocolate | Decor |  | `plants/cocoa` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `animals:churn` | Churn | Stations |  | `animals/milk` | 1. Primitive tools | 5 / 0 | ok |
 | `animals:butter` | Butter | Food |  | `animals/milk` | 1. Primitive tools | 3 / 0 | ok |
+| `animals:butter_from_sour_milk` | Butter from sour milk | Food |  | `animals/milk` | 1. Primitive tools | 3 / 0 | ok |
 | `animals:cottage_cheese` | Cottage cheese | Food |  | `animals/milk` | 3. Pottery and early metalworking | 3 / 0 | ok |
 | `animals:cheese_press` | Cheese press | Stations |  | `animals/milk` | 1. Primitive tools | 5 / 0 | ok |
 | `animals:young_cheese` | Young cheese | Food |  | `animals/milk` | 3. Pottery and early metalworking | 4 / 0 | ok |
@@ -1842,7 +1843,7 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `animals:chicks` | Chicks |  | For chicks a yard needs a rooster, and a nest or a coop three eggs. In spring, or at any time with a fire burning close by, a hen sits down on them and hatches the chicks in two days. Leave the eggs alone while she sits. A chick takes the breed of one of its parents, rarely a new one, and grows up in four well-fed days. With twelve birds in the yard they raise no more. | `animals/chicken` | 1 / 0 | ok |
 | `animals:shellfish` | Shellfish in the sand |  | On wet sand right at the water's edge, look for cells where little bubbles come up: a shellfish breathes under them. Dig such a cell with a shovel and it comes out with the sand. Clams live by the sea, pearl mussels by lakes and rivers; the bubbles move to new places every day. Bake them on a campfire, boil a chowder in a pot, or cut a mussel up for fishing bait. Now and then a mussel holds a pearl: six make a necklace, and one set in silver at the anvil makes a ring. | `animals/shellfish` | 1 / 0 | ok |
 | `plants:beekeeping` | Beekeeping |  | Set a hive down among flowers. In spring and summer bees settle in it by themselves within a day or two. The more flowers and blooming trees around (lindens, apple and cherry trees), the faster it fills with honeycombs; in autumn little, in winter none. Open it with a smoker or a burning torch in hand, or the bees sting. A honeycomb pressed by hand gives honey and wax. | `plants/beekeeping` | 1 / 0 | ok |
-| `animals:milk` | Milk and cheese |  | Milk can be drunk, but it keeps for only two days. Then it turns sour, and that is no loss: sour milk heated in a clay pot over a fire becomes cottage cheese. A churn makes butter, which keeps longer and fries eggs as well as fat does. For cheese, heat milk with salt in a clay pot: that gives young cheese. Lay it in a cheese press, and in two days it is a cheese that keeps for forty days. Leave it there for six days more, and it becomes aged cheese, which never spoils. A fermenting barrel does not ripen cheese. Porridge and cocoa are boiled with milk, pancakes are fried with it, and syrniki are made of cottage cheese. | `animals/milk` | 1 / 0 | ok |
+| `animals:milk` | Milk and cheese |  | Milk can be drunk, but it keeps for only two days. Then it turns sour, and that is no loss: sour milk heated in a clay pot over a fire becomes cottage cheese. In a churn milk, fresh or sour, becomes butter, which keeps longer and fries eggs as well as fat does. For cheese, heat milk with salt in a clay pot: that gives young cheese. Lay it in a cheese press, and in two days it is a cheese that keeps for forty days. Leave it there for six days more, and it becomes aged cheese, which never spoils. A fermenting barrel does not ripen cheese. Porridge and cocoa are boiled with milk, pancakes are fried with it, and syrniki are made of cottage cheese. | `animals/milk` | 1 / 0 | ok |
 | `plants:fermenting` | Fermenting |  | A fermenting barrel turns stores into food that keeps. Put wort, juice or roots in brine in it: in a few days they become kvass, beer, cider or sour roots, and the strip on the cell shows how far they have got. Taken out early, they wait and go off as food. Cider left in the barrel a week sours into vinegar for pickles. | `plants/fermenting` | 1 / 0 | ok |
 | `plants:herbal_tea` | Herbal tea |  | Wild thyme grows on dry steppes and stony slopes, mint on the banks of lakes and rivers. Dry the sprigs on a drying rack, then brew them with a full waterskin in a clay pot on a campfire. Thyme tea warms you on the road in the cold, mint tea brings your strength back for work. | `plants/herbal_tea` | 1 / 0 | ok |
 

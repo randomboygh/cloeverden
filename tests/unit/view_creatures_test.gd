@@ -13,6 +13,7 @@ func run() -> void:
 	_test_drawn_states("animals:fox", "the fox")
 	_test_drawn_states("animals:rabbit", "the hare")
 	_test_wolf_states()
+	_test_cattle_states()
 	_test_grouse_states()
 	for bird: Array in [["animals:sparrow", "the sparrow", false], ["animals:crow", "the crow", true],
 			["animals:duck", "the duck", true], ["animals:owl", "the owl", false]]:
@@ -387,6 +388,39 @@ func _test_wolf_states() -> void:
 	c._looks[rooster].view = CreaturesView.FRONT
 	c.cry(rooster, 1.4)
 	_check(c._looks[rooster].view == CreaturesView.SIDE, "a rooster, whose crow is drawn from the side alone, turns so to crow")
+	c.free()
+
+
+## The cattle (tools/art/animals/write_cattle.py): a row for each view of each of five coats, the cow's twice, her udder full
+## and milked. A bull warning one off paws the ground, its two first attack frames to and fro, and its charge goes on from
+## the second of them.
+func _test_cattle_states() -> void:
+	var c := CreaturesView.new()
+	c._build_looks()
+	for one: Array in [["animals:cow", 32, 2], ["animals:bull", 37, 1], ["animals:calf", 32, 1]]:
+		var k = c.looks.get(one[0])
+		_check(k != null and k.frames == one[1] and k.walk == 6 and k.cry == 3 and k.sit == 2 and k.run == 6 and k.hurt == 3 and k.death == 5
+			and k.idle_anim and k.views == 3 and k.breeds == 5 and k.wools == one[2] and k.mats.size() == 5 and k.warns == (2 if one[1] == 37 else 1),
+			"%s: the walk, the idle and the run six frames each, the low and the flinch three, the fall five, in five coats" % one[0])
+	var w := RemoteWildlife.new()
+	c.wildlife = w
+	var a := RemoteWildlife.Animal.new()
+	a.kind = "animals:bull"
+	a.pos = Vector3(10.0, 3.0, 10.0)
+	w.animals.append(a)
+	c._on_born(a)
+	var look = c._looks[a]
+	a.state = "warn"
+	var paws: Array[int] = []
+	for i in 5:
+		paws.append(c._frame(a, look, 0.0, 10.0 + (i + 0.5) * CreaturesView.WARN_FRAME))
+	_check(paws == [13, 14, 13, 14, 13], "it paws the ground (%s)" % [paws])
+	a.state = "bite"
+	var butt: Array[int] = []
+	look.bite_at = 20.0
+	for i in 4:
+		butt.append(c._frame(a, look, 0.0, 20.0 + (i + 0.5) * Wildlife.BITE_TIME / 4.0))
+	_check(butt == [14, 15, 16, 17], "and butts from there (%s)" % [butt])
 	c.free()
 
 

@@ -819,7 +819,7 @@ static func _held_look(e: Dictionary) -> Array:
 		var ripe := 0
 		for s in e.items.slots:
 			if s != null:
-				ripe = maxi(ripe, 2 if Items.comes_of(e.item, s[0]) else 1)
+				ripe = maxi(ripe, 2 if Items.comes_of(e.item, s[0]) else (1 if Items.ferments_at(e.item, s[0]) > 0.0 else 0))
 		return [mini(ripe, forms), ""] if ripe > 0 else []
 	var n := 0
 	var food := ""
