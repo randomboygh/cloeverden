@@ -1,7 +1,7 @@
 extends "res://src/shared/game/yard_flock.gd"
 ## The yard (decision 239, backlog 2х.10): how the tame animals that are kept live. A kept one is a tame
 ## animal whose species `eats`; it eats and drinks what is set down round where it was told to stay
-## (yard_base.gd), gives wool, eggs and feathers by the days it was well kept and has its young
+## (yard_base.gd), gives wool, milk, eggs and feathers by the days it was well kept and has its young
 ## (yard_flock.gd), and sleeps the night here.
 ## With nothing to eat or drink it gives nothing; one whose species `starves_days` (a hen) dies after so many days
 ## with nothing to eat while its owner or one of their team is in the world.

@@ -1,0 +1,6 @@
+# A jet of milk into the pail (sounds/milk_jet_N.wav, tools/make_sounds.gd): the client plays them all through a milking and
+# asks for it by the name milk_jet (Controls._did).
+- id: milk_jet
+  title: "[animals.sounds.milk_jet]"
+  variants: 4
+  volume: 0.4

@@ -23,6 +23,8 @@ var glass := {}
 ## Vector3i -> true for voxels whose top is a dark cap of the build mode's cut of the floors
 ## (cut_below): a cross-section, shaded as the walls' caps (ChunkMesher.CAP_SHADE).
 var capped := {}
+## Whether its glowing voxels glint like a gem's now and then (ChunkMesher.GLINT_VOXEL): a druse's (ModelCells).
+var glints := false
 ## Flag bits every face of the mesh carries besides its voxel's own: how the view in layers takes the thing as a
 ## whole (ChunkMesher.ROOM_VOXEL, LIGHT_VOXEL), 0 for a part of a building or of the rock. Set on a model of one's own
 ## (`marked`): those VoxelProps reads are shared by the things standing, lying and held.
@@ -69,7 +71,7 @@ func _flag(p: Vector3i) -> int:
 	if foliage.has(p):
 		return marks | ChunkMesher.FOLIAGE_VOXEL
 	if glowing.has(p):
-		return marks | ChunkMesher.GLOW_VOXEL
+		return marks | (ChunkMesher.GLINT_VOXEL if glints else ChunkMesher.GLOW_VOXEL)
 	return marks | (ChunkMesher.GLASS_VOXEL if glass.has(p) else 0)
 
 
@@ -190,6 +192,7 @@ func marked(bits: int):
 	out.glowing = glowing
 	out.glass = glass
 	out.capped = capped
+	out.glints = glints
 	out.marks = bits
 	out.goes_on = goes_on
 	out.boards = boards

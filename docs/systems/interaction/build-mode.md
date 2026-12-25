@@ -23,9 +23,11 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   a cell the hand works for more than digging (`_far_work`: a tree, chopped at its trunk, `trunk_cell`; a deposit, as
   obsidian on basalt; a plant picked; grass under a scythe) or, else, far ground, walked onto (`STAND_ON`); up to `MOST` (48) cells off. The way:
   first the straight line, then A* over columns in the box round it (a probe `Body`: `ground_between`, `blocked`; a
-  step up to `CLIMB` jumped, a drop to `DROP` walked off; `GREED` weights the distance left; `_straighten` leaves out the points a straight line skips, so the body walks on a
-  slant, its width checked by the probe along the line), `FRAME_USEC` a frame;
-  meanwhile the body walks straight at the goal. `move` is the way for `Controls.read_move` (the stick or keys stop it,
+  step up to `CLIMB` jumped, a drop to `DROP` walked off; `GREED` weights the distance left; `_line_on` leaves out the points a straight line skips, so the body walks on a
+  slant, its width checked by the probe along the line), `FRAME_USEC` a frame, a line over several frames where it must
+  (`_open_line`; the whole way in one stopped a phone for 0.1 s, 2026-12-23; `body_test` `_test_way_in_steps`): the body
+  sets out once the first line is known, the farther ones are looked for as it walks (`_straighten`);
+  until then the body walks straight at the goal. `move` is the way for `Controls.read_move` (the stick or keys stop it,
   as do a jump, a mode and another tap), `jump` jumps onto a higher column; near (`NEAR` of the reach) it calls the
   deed: `_tap_again` taps the thing where it is on the screen now, `_work_again` strokes the cell once. Stuck for
   `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]». The axe reaches only the cells beside the body
@@ -39,7 +41,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   `LEG` (32) cells on along the straight line, looked for in a wider box (`LEG_ROOM`), standing still while it is
   looked for (`frame_goal` false: no cursor, no walking straight); where none reaches the point, to the column found
   nearest it (`_search.nearest`) when that is `MIN_GAIN` cells nearer. Columns with water deeper than `WADE` are not
-  stood in; land not built ahead is waited for (`WAIT_MS`). It stops there («[walk_arrived]»), at water, a drop or a
+  stood in (`Body.depth_at` of the probe, so nor is a deep sloping bed; `body_test.gd` `_test_far_walk_water`); land not built ahead is waited for (`WAIT_MS`). Each time the way is looked for (`_find`: a leg begins, the
+  body is stuck), and as long as that or the wait for the land lasts, a thought hangs over the head (`_think`: `Player.think`; the
+  others near are told every `THINK_EVERY` ms, `Gestures.THINK`, [body.md](../character/body.md) «Gestures»); a tap's walk
+  shows none. It stops there («[walk_arrived]»), at water, a drop or a
   wall it finds no way round (`_what_blocks`), when it is hurt, at nightfall on a walk begun by day (`DUSK`), when a beast heavier than `BEAST_MASS` not near at the
   start comes within `BEAST_NEAR`, and as TapWalk at the stick, the keys, a jump or a tap. The HUD's
   `src/client/ui/walk_panel.gd` (under the state) shows where to and the distance left in km (`km`), its cross stops the walk, and
@@ -48,6 +53,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
 - `src/client/input/controls.gd` — keys, mouse, touches; `hands` (the item in each hand, `active` — the hand
   at work), the panel (the first `Inventory.HOTBAR` cells of the bag), brushes and strokes, the action button.
   One cannot build in the normal mode: a block or thing taken from the panel or the bag turns build mode on.
+  `pick` is the cell under a finger, `pick_work` the one the hand works there: the same, but the ceiling where a tunnel's dark
+  slice shows over the head (`docs/systems/rendering/rules.md`).
   It holds the modes' strokes like the rest (`stroke` with `plan`), and what they mean is decided by
   `build_mode.gd` or `farm_mode.gd` (`mode()` — the one of the two that is on); `build_step` — one request
   `BUILD`, `farm_step` — `FARM_WORK`. Seeds and bushes too are planted only in farm mode. It calls the hands'

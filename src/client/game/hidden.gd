@@ -61,7 +61,7 @@ func list() -> Array:
 
 
 ## Gesture `name` of player `id` as it is shown: "" for one made at others by a hidden player. What the body does for itself
-## (sits, sneezes, plays) shows as ever.
+## (sits, sneezes, thinks its way over, plays) shows as ever.
 func gesture(id: int, name: String) -> String:
 	return "" if has(id) and Gestures.of(name) in Gestures.LIST and Gestures.of(name).get("icon", true) else name
 

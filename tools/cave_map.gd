@@ -13,8 +13,9 @@ const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 ## The materials of the kinds of caves in the slices, by id.
-const CAVE_COLORS := {"lava": Color(1.0, 0.45, 0.1), "crystal": Color(0.75, 0.5, 1.0), "deepstone": Color(0.3, 0.32, 0.4),
-	"mycelium": Color(0.85, 0.8, 0.7)}
+const CAVE_COLORS := {"lava": Color(1.0, 0.45, 0.1), "crystal": Color(0.9, 0.9, 1.0), "deepstone": Color(0.3, 0.32, 0.4),
+	"mycelium": Color(0.85, 0.8, 0.7), "amethyst": Color(0.7, 0.4, 1.0), "emerald": Color(0.3, 0.9, 0.55), "topaz": Color(1.0, 0.8, 0.3),
+	"ruby": Color(1.0, 0.25, 0.6), "turquoise": Color(0.35, 0.9, 0.95)}
 
 
 func _initialize() -> void:

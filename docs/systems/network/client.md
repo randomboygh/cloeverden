@@ -15,7 +15,7 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   cells at the edges; the visibility zone through a socket — `ZONE` − 1); what the session does through the
   loop (`Main.world_maker`): `make_chunk` (at once, the loading screen), `make_chunks(near_us, far_us)` (the
   nearest to `home` first within the frame's budget), `forget_far` is empty (the server forgets: `forget` →
-  `forget` + `ChunkStreamer.unload_chunk`), `take_work` («restore»), `gen_us`, `stages_left`; a chunk sent
+  `forget` + `ChunkStreamer.unload_chunk`), `take_work` («restore»), `gen_us`; a chunk sent
   anew is restored in place and the signal `changed` rebuilds its mesh (`remesh_chunk`). The cells `cells`
   are set by `Mirror` straight into the world's copy, giving `actions.cell_changed` once per column, from its
   lowest cell (as the server does at its side after a felling); `taken` → `actions.taken`; `drops` with a list
@@ -136,8 +136,8 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   `?server=` only opens «Join» with the address, `ServerLink.offered`; with `--bot` the game plays itself —
   `src/client/input/bot.gd`, below): `open` from `Main._ready` — the socket, `hello` with this device's key
   (`src/client/net/player_key.gd`, [identity.md](identity.md); a browser makes the first one in the background, `wait_welcome` asks
-  again meanwhile), `src/client/net/server_list.gd` (`user://servers.cfg` — recent servers with the title from
-  the welcome (`title`), what each last told of its fights and what its card last showed
+  again meanwhile) and the code of the character (`player_code.gd`), `src/client/net/server_list.gd` (`user://servers.cfg` — recent servers with the title from
+  the welcome (`title`), by which code each met the player (`met`), what each last told of its fights and what its card last showed
   ([server-facts.md](server-facts.md)), the player's name, the keys servers gave before protocol 16; `normalize` — an address typed by hand: with no scheme — `ws://` for
   numbers and `localhost`, otherwise `wss://`, `ws://` with no port — `Protocol.PORT`; `problem` — `ws://`
   from a page over https the browser will not allow), `mirror.watch(net)` at once (events before the world is

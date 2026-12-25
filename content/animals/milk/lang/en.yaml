@@ -1,0 +1,55 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/animals/milk/bundle.yaml
+"[animals.milk.bundle]": "Milk and cheese"
+
+# content/animals/milk/data/guide.yaml
+"[animals.guide.milk]": "Milk and cheese"
+"[animals.guide.milk.about]": "Milk can be drunk, but it keeps for only two days. Then it turns sour, and that is no loss: sour milk heated in a clay pot over a fire becomes cottage cheese. In a churn milk, fresh or sour, becomes butter, which keeps longer and fries eggs as well as fat does. For cheese, heat milk with salt in a clay pot: that gives young cheese. Lay it in a cheese press, and in two days it is a cheese that keeps for forty days. Leave it there for six days more, and it becomes aged cheese, which never spoils. A fermenting barrel does not ripen cheese. Porridge and cocoa are boiled with milk, pancakes are fried with it, and syrniki are made of cottage cheese."
+
+# content/animals/milk/data/items.yaml
+"[animals.items.milk]": "Milk"
+"[animals.items.milk.about]": "A jug of cow's milk. It can be drunk; in two days it turns sour."
+"[animals.items.sour_milk]": "Sour milk"
+"[animals.items.sour_milk.about]": "Milk that has turned sour by itself. It can be drunk, made into cottage cheese or churned into butter."
+"[animals.items.butter]": "Butter"
+"[animals.items.butter.about]": "Churned from milk. Keeps for twenty days; eggs are fried in it."
+"[animals.items.cottage_cheese]": "Cottage cheese"
+"[animals.items.cottage_cheese.about]": "Sour milk curdled over a fire. Keeps for three days."
+"[animals.items.young_cheese]": "Young cheese"
+"[animals.items.young_cheese.about]": "Milk curdled with salt. In a cheese press it becomes cheese in two days, out of it it spoils in six."
+"[animals.items.cheese]": "Cheese"
+"[animals.items.cheese.about]": "Ripened in a press. Keeps for forty days; left in the press for six days more, it becomes aged cheese."
+"[animals.items.aged_cheese]": "Aged cheese"
+"[animals.items.aged_cheese.about]": "A long-ripened cheese in a hard rind. Never spoils."
+"[animals.items.churn]": "Churn"
+"[animals.items.churn.about]": "A tall tub with a dasher. Milk, fresh or sour, is churned into butter in it."
+"[animals.items.cheese_press]": "Cheese press"
+"[animals.items.cheese_press.about]": "A press with a form for cheese. A young cheese laid in it becomes cheese in two days, and in six more an aged one."
+"[animals.items.milk_porridge]": "Milk porridge"
+"[animals.items.milk_porridge.about]": "Grain boiled in milk. Filling and warming."
+"[animals.items.pancakes]": "Pancakes"
+"[animals.items.pancakes.about]": "A stack of thin pancakes made with milk and an egg."
+"[animals.items.syrniki]": "Syrniki"
+"[animals.items.syrniki.about]": "Little cakes of cottage cheese, fried until brown."
+"[animals.items.cheese_flatbread]": "Cheese flatbread"
+"[animals.items.cheese_flatbread.about]": "A flatbread with cheese melted over it. Very filling."
+"[animals.items.milk_cocoa]": "Cocoa with milk"
+"[animals.items.milk_cocoa.about]": "Cocoa boiled with milk. Warms for a long time."
+
+# content/animals/milk/data/recipes.yaml
+"[animals.recipes.churn]": "Churn"
+"[animals.recipes.butter]": "Butter"
+"[animals.recipes.butter_from_sour_milk]": "Butter from sour milk"
+"[animals.recipes.cottage_cheese]": "Cottage cheese"
+"[animals.recipes.cheese_press]": "Cheese press"
+"[animals.recipes.young_cheese]": "Young cheese"
+"[animals.recipes.milk_porridge]": "Milk porridge"
+"[animals.recipes.pancakes]": "Pancakes"
+"[animals.recipes.syrniki]": "Syrniki"
+"[animals.recipes.cheese_flatbread]": "Cheese flatbread"
+"[animals.recipes.milk_cocoa]": "Cocoa with milk"
+
+# content/animals/milk/data/sounds.yaml
+"[animals.sounds.milk_jet]": "Milking: a jet into the bucket"

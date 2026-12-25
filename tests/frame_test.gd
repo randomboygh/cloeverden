@@ -45,6 +45,8 @@ const REFERENCE_SCALE := 1.4
 ## several times in a few thousand frames; a GitHub runner: hardly ever), a real
 ## freeze comes back with every chunk or every cut change.
 const STALLS_PER_FRAMES := 250
+## The long frames put into the pause (_run_paused): a window being made, or what a phone's browser takes for one.
+const PAUSE_STALL_MS := 60
 ## The ring dug round the feet and filled back, 230 frames each, may have this many more: a machine slowed down for some
 ## seconds put two frames of 10.3 ms against 9.9 into the digging, all the game's parts long in them at once (#1699,
 ## 2026-12-22; none over in 78 other passes of that day). A freeze of the game comes back with each of the ring's 17
@@ -312,21 +314,31 @@ func _run_paused() -> void:
 	var far_before: bool = far_built.call()
 	paused_worst = 0
 	paused = true
+	var limit: float = streamer.PAUSE_BUDGET_US / 1000.0 + chunk_ms / 4.0
+	var over := 0
+	var n := 0
 	# By time, not frames: where worker threads build the columns (ChunkWorkers), a headless
 	# frame with nothing else to do takes a fraction of a millisecond.
 	var until := Time.get_ticks_msec() + 180000
 	while Time.get_ticks_msec() < until:
+		# Now and then a long frame, as when a window is made: the building of the next one does not grow with it.
+		if n % 10 == 5 and n < 200:
+			OS.delay_msec(PAUSE_STALL_MS)
 		var b0: int = streamer.budget_us
 		await process_frame
+		n += 1
 		paused_worst = maxi(paused_worst, streamer.budget_us - b0)
+		if (streamer.budget_us - b0) / 1000.0 > limit:
+			over += 1
 		if far_built.call():
 			break
 	paused = false
 	await process_frame
 	await process_frame
-	print("built within %d chunks while paused, worst frame of building %.1f ms" % [streamer.PAUSE_RANGE, paused_worst / 1000.0])
+	print("built within %d chunks while paused, %d frames, worst of building %.1f ms, %d over %.1f ms" % [
+		streamer.PAUSE_RANGE, n, paused_worst / 1000.0, over, limit])
 	_check(not far_before and far_built.call(), "the chunks farther round are built while the game is paused, and stay")
-	_check(paused_worst / 1000.0 < streamer.LOAD_MAX_US / 1000.0 + chunk_ms / 4.0, "building while paused keeps to its budget")
+	_check(over <= 1 + n / STALLS_PER_FRAMES, "building while paused keeps to its budget, after a long frame too")
 
 
 func _run_standing() -> void:
@@ -1159,6 +1171,30 @@ func _run_benchmark() -> void:
 	bench.stay = false
 	bench.only = []
 	hud.close_windows()
+	await process_frame
+	await _bench_light(bench)
+
+
+## The light the later cases hold is in the bag before the windows' case fills it with one of every thing: the bag back to
+## its own slots stays full, and a torch asked for then found no room (a phone's browser, 2026-12-24: seven cases left out).
+func _bench_light(bench) -> void:
+	var inv = main.host.player.inventory
+	var slots: Array = inv.slots.duplicate(true)
+	var hands: Array = main.controls.hands.duplicate()
+	await bench._windows_ready(false)
+	var grown: int = main.character.inventory.slots.size()
+	bench._windows_undone()
+	var from := Time.get_ticks_msec()
+	while main.character.inventory.slots.size() == grown and Time.get_ticks_msec() - from < 3000:
+		await process_frame
+	var free: int = main.character.inventory.slots.count(null)
+	await bench._hold(bench.HELD_LIGHT)
+	_check(grown > slots.size() and free == 0 and bench.HELD_LIGHT in main.character.lights_held(),
+		"a torch is held after the windows' case: %d slots grown, %d free after, held %s" % [grown, free, main.character.lights_held()])
+	bench._undo({})
+	_check(main.controls.hands == hands, "and the hands are as they were: %s" % [main.controls.hands])
+	inv.slots.assign(slots)
+	inv.changed.emit()
 	await process_frame
 
 

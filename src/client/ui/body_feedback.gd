@@ -13,6 +13,7 @@ extends Control
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -197,7 +198,7 @@ func _show(kind: String, n: int) -> void:
 func _move_floats(delta: float) -> void:
 	if floats.is_empty():
 		return
-	var head: Vector3 = game.player.position + Vector3(0.0, Body.HEIGHT * WorldData.CELL + 0.25, 0.0)
+	var head: Vector3 = game.player.position + PixelView.up_drawn(Body.HEIGHT * WorldData.CELL + 0.25)
 	var at: Vector2 = (game.view.screen_of(head) - get_global_transform().origin) / get_global_transform().get_scale()
 	for f in floats.duplicate():
 		f.age += delta

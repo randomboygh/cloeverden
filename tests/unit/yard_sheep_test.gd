@@ -123,7 +123,7 @@ func _test_shearing() -> void:
 		_check(actions.front_kind(who) == "shear", "grown, it is shorn with %s" % with)
 		var done := actions.tend(who, Vector2(0.0, -1.0))
 		out[with] = [who.inventory.count(WOOL), done.time]
-		_check(not actions.wool_ready(ewe) and yard.shown(ewe)[4] == 0, "and grows anew")
+		_check(not actions.gives_now(ewe) and yard.shown(ewe)[4] == 0, "and grows anew")
 		life._remove(ewe)
 	_check(out["tools:iron_knife"][0] == 2 and out["tools:iron_shears"][0] == 4, "a knife takes two pieces, shears all four: %s" % [out])
 	_check(out["tools:iron_shears"][1] < out["tools:iron_knife"][1], "and faster: %s" % [out])
@@ -168,10 +168,10 @@ func _test_in_a_flock() -> void:
 	_check(actions.tended(who, north) == lamb and actions.tend_kind(who, north) == "stroke", "with no wool left the nearest is stroked")
 	ewe.shorn_at = clock.now() - 3.0
 	who.position.z += 2.0
-	_check(actions.ask(who, ewe.id, "hand") == {} and actions.wool_ready(ewe), "from too far nothing is done")
+	_check(actions.ask(who, ewe.id, "hand") == {} and actions.gives_now(ewe), "from too far nothing is done")
 	who.position.z -= 2.0
 	ewe.owner = OWNER + 1
-	_check(actions.ask(who, ewe.id, "hand") == {} and actions.wool_ready(ewe), "nor to another's")
+	_check(actions.ask(who, ewe.id, "hand") == {} and actions.gives_now(ewe), "nor to another's")
 	ewe.owner = -1
 	who.item = FOOD
 	_check(actions.ask(who, ewe.id, "hand").has("swing") and ewe.fed == 1, "a wild one eats from the hand")
@@ -202,7 +202,7 @@ func _test_fleece() -> void:
 	for i in 2:
 		wild.pos = made[0].position + Vector3(0.0, 0.0, -0.8)
 		made[1].tend(made[0], Vector2(0.0, -1.0))
-	_check(wild.owner == OWNER and made[1].wool_ready(wild), "one tamed just now has its whole fleece yet")
+	_check(wild.owner == OWNER and made[1].gives_now(wild), "one tamed just now has its whole fleece yet")
 
 
 func _test_lambs() -> void:

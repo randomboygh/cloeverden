@@ -24,6 +24,11 @@ uniform float murky = 0.45;
 // origin as the sprite's scale along y goes past 1 (Creatures; undone here, the quad
 // keeps its height): an instance uniform reads 0 in the web build.
 uniform float whole = 0.0;
+// A scale more than this past that: the fish is by a vessel (Creatures._under_hulls). Its picture stands up from where it
+// swims, so it showed over the seats: it is drawn lying KEEL under the surface (world units, in depth only, its place on the
+// screen kept), under all of the vessel and over the bed.
+const float BY_HULL = 4.0;
+const float KEEL = 0.04;
 // A species' tint, as in sprite.gdshader.
 uniform vec3 tint = vec3(1.0);
 // How much the water is iced over (as water.gdshader's): a fish under the ice shows faint
@@ -53,16 +58,22 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	surface = water_line;
 	swim_depth = -1.0;
+	bool by_hull = false;
 	if (whole > 0.5) {
 		float sy = length(MODEL_MATRIX[1].xyz);
-		surface = o.y + sy - 1.0;
-		swim_depth = sy - 1.0;
 		VERTEX.y = o.y + (VERTEX.y - o.y) / sy;
+		by_hull = sy > BY_HULL;
+		swim_depth = sy - 1.0 - (by_hull ? BY_HULL : 0.0);
+		surface = o.y + swim_depth;
 	}
 	// Upright: turned to the camera about its origin.
 	VERTEX = face_view(VERTEX, o);
 	world_pos = VERTEX;
 	VERTEX = shear(stand_tall(VERTEX, o));
+	// Not in the first-person view (slope 0), where a height is seen.
+	if (by_hull && view_slope > 0.01) {
+		VERTEX.y = surface - KEEL;
+	}
 	light_xz = VERTEX.xz;
 }
 

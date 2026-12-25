@@ -130,6 +130,7 @@ static func facts(a, mine: bool) -> Array:
 ## The bars of animal `a`: [picture, word, tenths, colour] each, none for one that needs no keeping.
 static func bars(a) -> Array:
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
+	var grows := AiRules.grown(spec)
 	var out := []
 	if a.food >= 0:
 		out.append([ItemIcons.picture("food"), "[satiety]", a.food, UiStyle.ACCENT])
@@ -137,8 +138,8 @@ static func bars(a) -> Array:
 		out.append([ItemIcons.picture("water"), "[water]", a.water, UiStyle.COLD])
 	if a.on_eggs():
 		out.append([_icon(spec.lays), "[sits_on_eggs]", a.broods, UiStyle.INK])
-	elif a.gives >= 0 and spec.wool != "":
-		out.append([_icon(spec.wool), Items.title(spec.wool), a.gives, UiStyle.INK])
+	elif a.gives >= 0 and grows != "":
+		out.append([_icon(grows), Items.title(grows), a.gives, UiStyle.INK])
 	elif a.gives >= 0 and not spec.grows_to.is_empty():
 		out.append([_grown(spec, a.tint), "[grows_up]", a.gives, UiStyle.INK])
 	elif a.gives >= 0:

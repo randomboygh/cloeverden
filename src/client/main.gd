@@ -236,6 +236,8 @@ func _exit_tree() -> void:
 		map_keeper.close()
 	# A loading left on its way goes with its scene: none hung.
 	LoadTrace.finish()
+	if shader_queue != null:
+		shader_queue.close()
 	if rest != null:
 		rest.let_go()
 	if behind == null:
@@ -267,6 +269,8 @@ func _process(delta: float) -> void:
 		if rest != null and not world_started:
 			rest.behind()
 		return
+	if shader_queue != null:
+		shader_queue.step()
 	_note_slack()
 	if host != null:
 		# The server's loop ran before this frame: its steps go to the statistics as parts.
@@ -284,7 +288,7 @@ func _process(delta: float) -> void:
 		# Behind the loading screen the chunks are built a step at a time (run_jobs below),
 		# so its strip and its cancel button do not stutter; else whole, as fast as it goes.
 		chunks.load_steps = menu != null and menu.is_open
-		if chunks.near_left() == 0 if chunks.load_steps else chunks.build_near(40):
+		if (chunks.near_left() == 0 if chunks.load_steps else chunks.build_near(40)) and (shader_queue == null or shader_queue.done()):
 			hud.set_loading("")
 			perf.world_ms = Time.get_ticks_msec() - start_ms
 			# Freezes while the world was being built are not the game's.
@@ -317,8 +321,11 @@ func _process(delta: float) -> void:
 			ready_to_play = true
 			Journal.trace("ready: start the shader warm-up")
 			shaders = ShaderWarmup.new(self)
-			# Without a menu (tests, tools) there is no loading screen to build the night's shaders behind too.
-			shaders.start(GlWatch.software(), menu != null and StartTimes.shaders_anew())
+			if shader_queue != null:
+				shader_queue.warm(shaders, GlWatch.software())
+			else:
+				# Without a menu (tests, tools) there is no loading screen to build the night's shaders behind too.
+				shaders.start(GlWatch.software(), menu != null and StartTimes.shaders_anew())
 			warmup = shaders
 			_reach(Phase.PLAY)
 			StartTimes.chunks_ms = world_maker.gen_us / 1000
@@ -356,7 +363,7 @@ func _process(delta: float) -> void:
 		player.body.swim_scale = character.skills.boost("swim")
 		character.fit_worn(player.body)
 		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
-		character.cargo_kg = cargo.items.weight() if not cargo.is_empty() else 0.0
+		character.cargo_kg = cargo.items.carried() if not cargo.is_empty() else 0.0
 		player.body.vessel = character.vessel_pace()
 		player.body.windage = character.windage()
 		player.body.hull = character.hull()
@@ -445,7 +452,10 @@ func _process(delta: float) -> void:
 	view.viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if unseen else SubViewport.UPDATE_WHEN_VISIBLE
 	if warmup != null:
 		Journal.trace("frame: shader warm-up step")
-		if warmup.step():
+		if warmup.step() if shader_queue == null else shader_queue.warmed():
+			if shader_queue != null:
+				shader_queue.close()
+				shader_queue = null
 			warmup = null
 			perf.warmed_up()
 			StartTimes.add_to_kept("warm-up", ShaderWarmup.short)

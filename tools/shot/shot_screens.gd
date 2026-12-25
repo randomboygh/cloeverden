@@ -357,7 +357,7 @@ func _open_screens(shot: Dictionary) -> void:
 	if shot.has("brew"):
 		# A fermenting barrel set down by the player opened, holding what `brew` names: [item, count, share fermented].
 		for e: Dictionary in main.session.placed.things:
-			if e.items != null and e.items.brews:
+			if e.items != null and e.items.brews != "":
 				for k in shot.brew.size():
 					var b: Array = shot.brew[k]
 					e.items.slots[k] = e.items.stack(b[0], b[1], roundi(float(b[2]) * e.items.ROTTEN))

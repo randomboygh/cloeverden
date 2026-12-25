@@ -12,7 +12,7 @@ extends Node3D
 ## the second while in a leap (legs stretched) and the third as it takes off and lands;
 ## a flyer with `hop` frames (the last ones) hops with them as it goes about on the
 ## ground (one with none, a butterfly, sits still, slowly beating its wings), and `attack` frames after those its attack
-## (as it leaps to bite, the first while it warns one off, see Wildlife._fights);
+## (as it leaps to bite, the first or its first `warns` while it warns one off, see Wildlife._fights);
 ## the frames left are idle ones (a tail flicked, the head bent down) shown now
 ## and then while it stands, or with `idle_anim` one idle animation played through
 ## now and then; after the attack `run` frames of its gallop, played by the way it
@@ -39,7 +39,14 @@ const SpriteShader := preload("res://shaders/sprite.gdshader")
 const UnderwaterShader := preload("res://shaders/sprite_water.gdshader")
 const Wildlife := preload("res://src/shared/game/wildlife.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Boats := preload("res://src/client/view/boats.gd")
 const CELL := WorldData.CELL
+## Past this scale along y a fish's picture is drawn behind the vessel over it (sprite_water.gdshader BY_HULL; no fish swims as
+## deep, Wildlife.DEEPEST): one that comes this near a hull (its oars and half a fish), standing so far up the screen from where
+## the fish swims (world units).
+const BY_HULL := 4.0
+const HULL_PAST := 1.3
+const FISH_TALL := 1.0
 
 ## Frames of a wing beat a second.
 const FLAP_RATE := 12.0
@@ -85,8 +92,9 @@ const FRONT := 1
 const BACK := 2
 ## World units a flyer goes on the ground a round of its hop (crouched, up, sitting).
 const HOP_STEP := 0.36
-## Seconds each frame of an idle animation shows (a species with `idle_anim`).
+## Seconds each frame of an idle animation shows (a species with `idle_anim`), and each of a warning of several (`warns`).
 const IDLE_FRAME := 0.35
+const WARN_FRAME := 0.25
 ## The states in which one with `run` frames gallops: at its full speed, as it flees,
 ## hunts or charges (it goes about at a third of it, Wildlife._move).
 const RUNS := ["flee", "hunt", "charge"]
@@ -173,6 +181,9 @@ class Kind:
 	## The frames after the walk: of a hop, an attack, a cry, sitting, a run, being hurt, death.
 	var hop := 0
 	var attack := 0
+	## The first so many frames of the attack are its warning, gone through to and fro (a bull pawing the ground); the
+	## leap to bite begins with the last of them.
+	var warns := 1
 	var cry := 0
 	var sit := 0
 	var run := 0
@@ -271,6 +282,8 @@ class Look:
 	## A fish: how deep under the surface it was last drawn (world units, see _sink;
 	## -1 for the others).
 	var depth := -1.0
+	## A fish whose picture comes under a vessel (_under_hulls).
+	var under := false
 	## A fish out of the water in a leap, and when (Time.get_ticks_msec) it may turn round after one.
 	var leaping := false
 	var turns_at := 0
@@ -327,6 +340,8 @@ var tracks
 var perf
 ## The particle effects (Effects): tufts of fur or feathers off an animal struck.
 var effects
+## The rafts and boats drawn (Boats): the fish are drawn under them.
+var boats
 ## kind -> its Kind: the picture, frames and materials of each species.
 var looks := {}
 var _sprites := {}
@@ -343,6 +358,8 @@ var _rng := RandomNumberGenerator.new()
 ## flinching now (walked every frame while there are any).
 var _blows := []
 var _flinching: Array[Look] = []
+## Whether some fish was drawn under a vessel last (_under_hulls).
+var _some_under := false
 ## chunk -> {[species, where] -> Body}: the bodies lying in the chunks drawn (show_bodies).
 var _bodies := {}
 ## The bodies dying or waiting for their beasts now (walked every frame while there are
@@ -424,6 +441,7 @@ func _build_looks() -> void:
 		var after := k.frames - 1 - k.walk - k.leap
 		k.hop = mini(spec.get("hop", 0), after)
 		k.attack = mini(spec.get("attack", 0), after)
+		k.warns = clampi(spec.get("warns", 1), 1, maxi(1, k.attack))
 		k.cry = mini(spec.get("call", 0), after)
 		k.cry_aside = spec.get("call_aside", false) == true
 		k.sit = mini(spec.get("sit", 0), after)
@@ -489,6 +507,7 @@ func _process(delta: float) -> void:
 		if sx != look.flip:
 			look.flip = sx
 			look.sprite.scale.x = sx
+	_under_hulls()
 	if not _blows.is_empty() or not _flinching.is_empty():
 		_flinch_step(delta)
 	if not _dying.is_empty() or not _fallen.is_empty():
@@ -621,13 +640,15 @@ func _frame(a, look: Look, beat: float, now: float) -> int:
 		if look.bite_at < 0.0:
 			look.bite_at = now
 		look.change_at = now
-		return frames - tail - attack + mini(int((now - look.bite_at) / (Wildlife.BITE_TIME / attack)), attack - 1)
+		var leap: int = attack - k.warns + 1
+		return frames - tail - leap + mini(int((now - look.bite_at) / (Wildlife.BITE_TIME / leap)), leap - 1)
 	look.bite_at = -1.0
 	if attack > 0 and a.state == "warn":
-		# Warning one off: crouched, its first attack frame.
+		# Warning one off: turned to them, crouched, its first attack frame, or those of its warning over and over.
+		_turn(look, Vector2(a.facing, 0.0), k.views)
 		look.idle = 0
 		look.change_at = now
-		return frames - tail - attack
+		return frames - tail - attack + int(now / WARN_FRAME) % k.warns
 	if a.moving and hop > 0 and spec.flies:
 		# Hopping about on the ground: crouched, up (the last frames), sitting.
 		look.idle = 0
@@ -777,19 +798,20 @@ func depth_of(a) -> float:
 
 
 ## Where animal `a` breathes out (AirEffects): [its muzzle (world units, unsheared), the
-## way it faces (world xz)], high in its body and ahead of its middle the way it is drawn
-## facing; empty while it is not drawn or shows its back.
+## way it faces (world xz), how high over its feet the muzzle is], high in its body and ahead of
+## its middle the way it is drawn facing; empty while it is not drawn or shows its back.
 func muzzle(a) -> Array:
 	var look: Look = _looks.get(a)
 	if look == null or look.view == BACK:
 		return []
 	var body: Vector2 = looks[a.kind].body
-	var at := look.sprite.position + Vector3(0.0, body.y * 0.7, 0.0)
+	var high := body.y * 0.7
+	var at := look.sprite.position + Vector3(0.0, high, 0.0)
 	if look.view == FRONT:
 		var toward := Vector2(-PixelView.up.x, -PixelView.up.y)
-		return [at + Vector3(toward.x, 0.0, toward.y) * 0.05, toward]
+		return [at + Vector3(toward.x, 0.0, toward.y) * 0.05, toward, high]
 	var ahead := PixelView.right * look.side
-	return [at + Vector3(ahead.x, 0.0, ahead.y) * body.x * 0.45, ahead]
+	return [at + Vector3(ahead.x, 0.0, ahead.y) * body.x * 0.45, ahead, high]
 
 
 ## Whether animal `a` is drawn leaping out of the water (its picture has the frames of it).
@@ -1000,7 +1022,30 @@ func _sink(a, look: Look) -> void:
 			under = maxf(0.0, surface * CELL - a.pos.y)
 	if absf(under - look.depth) * PixelView.PIXELS_PER_UNIT >= 0.5 or look.depth == 0.0:
 		look.depth = maxf(under, 0.001)
-		look.sprite.scale.y = 1.0 + look.depth
+		_tell_depth(look)
+
+
+## The sprite's scale along y of the fish drawn by `look`: how deep it swims past 1, BY_HULL more under a vessel.
+func _tell_depth(look: Look) -> void:
+	look.sprite.scale.y = 1.0 + look.depth + (BY_HULL if look.under else 0.0)
+
+
+## The fish whose pictures come under a vessel are drawn behind all of it: a picture stands up from where the fish swims, so
+## one beneath the hull showed over its seats. Every frame, as a boat comes over a fish that stands still too.
+func _under_hulls() -> void:
+	var by: Array = boats.keels() if boats != null else []
+	if by.is_empty() and not _some_under:
+		return
+	_some_under = false
+	for look in _shown:
+		if look.depth < 0.0:
+			continue
+		var under := not look.leaping and Boats.covers(by, look.sprite.position, HULL_PAST, FISH_TALL)
+		_some_under = _some_under or under
+		if under != look.under:
+			look.under = under
+			if not look.leaping:
+				_tell_depth(look)
 
 
 func _on_gone(a) -> void:
@@ -1205,13 +1250,17 @@ func _own_sprite(b: Body, now: float) -> void:
 
 ## Body `b`'s view and side from the way its beast went, as the camera looks now.
 func _face(b: Body) -> void:
-	var s := PixelView.screen_dir(b.way)
-	var views: int = looks[b.kind].views
+	_turn(b, b.way, looks[b.kind].views)
+
+
+## Turns `one` (a Body, an animal's Look) of `views` views to look along `way` over the ground, as the camera looks now.
+static func _turn(one, way: Vector2, views: int) -> void:
+	var s := PixelView.screen_dir(way)
 	if views >= 2 and absf(s.y) > absf(s.x):
-		b.view = FRONT if s.y > 0.0 or views < 3 else BACK
+		one.view = FRONT if s.y > 0.0 or views < 3 else BACK
 	else:
-		b.view = SIDE
-	b.side = 1.0 if s.x >= 0.0 else -1.0
+		one.view = SIDE
+	one.side = 1.0 if s.x >= 0.0 else -1.0
 
 
 ## Draws body `b`'s frame of death at time `now`, the last once it is over (nothing before

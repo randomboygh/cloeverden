@@ -5,8 +5,9 @@
 // (GitHub's page is answered here, nothing leaves the machine), prints the browser console and a
 // screenshot of each as base64, and fails on
 // script, shader or WebGL errors or touch controls outside the visible screen. Software WebGL
-// draws a frame in a second or more and every input event waits for one, so the test sends
-// as few events as it can.
+// draws a frame in a second or more and the page is free meanwhile (tools/web_patch.py
+// OWN_PICTURE), so what a key or a tap brings is waited for (`answer`), never taken for there
+// after a time, and the test sends as few events as it can.
 // Run from the repo root after exporting to build/web and serving it on port 8060:
 //     node tests/browser_smoke.mjs [desktop] [phone] [upright]     (all when none is named)
 import { chromium } from 'playwright-core';
@@ -127,6 +128,9 @@ async function open(name, options, init, tapDpr, url = URL) {
     const settled = Date.now() + 120000;
     while (!closed() && Date.now() < settled) await page.waitForTimeout(1000);
     if (!closed()) errors.push(`${name}: the main menu did not go into the world`);
+    // The shaders were built while the world was made (tools/web_programs.js): each that was put off, and none waited for.
+    const ahead = await page.evaluate(() => window.cloeverden_ahead && { ...window.cloeverden_ahead, left: window.cloeverden_ahead.left(), begin: undefined, loop: undefined });
+    if (!ahead || ahead.asked < 20 || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world: ${JSON.stringify(ahead)}`);
   }
   // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
   // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a
@@ -143,12 +147,19 @@ async function open(name, options, init, tapDpr, url = URL) {
   return { context, page, log, readCard };
 }
 
+// The first line of the console after the `from`th that starts so, '' when none came in `seconds`.
+async function answer(page, log, from, prefix, seconds = 40) {
+  const line = () => log.slice(from).find((t) => t.startsWith(prefix));
+  const deadline = Date.now() + seconds * 1000;
+  while (!line() && Date.now() < deadline) await page.waitForTimeout(100);
+  return line() || '';
+}
+
 // F3 prints the layout and player state; returns the parsed line.
 async function debug(page, log) {
   const before = log.length;
   await page.keyboard.press('F3');
-  for (let i = 0; i < 20 && !log.slice(before).some((t) => t.startsWith('debug:')); i++) await page.waitForTimeout(250);
-  const line = log.slice(before).find((t) => t.startsWith('debug:')) || '';
+  const line = await answer(page, log, before, 'debug:');
   const nums = (s) => (s || '').match(/-?[\d.]+/g)?.map(Number) || [];
   const field = (re) => nums(line.match(re)?.[1]);
   return {
@@ -164,6 +175,17 @@ async function debug(page, log) {
     season: field(/season (\[[^\]]*\])/),
     player: field(/player \(([^)]*)\)/),
   };
+}
+
+// `debug` once the control `key` stands where it stood a frame before: a page just opened is laid out a frame later.
+async function settled(page, log, key) {
+  let was = await debug(page, log);
+  for (let i = 0; i < 5; i += 1) {
+    const now = await debug(page, log);
+    if (now[key][2] > 0 && now[key].join() === was[key].join()) return now;
+    was = now;
+  }
+  return was;
 }
 
 // The device's screen is kept on by `want`: the browser's 'lock', a 'film' or '' for nothing (tools/web_patch.py AWAKE).
@@ -258,17 +280,18 @@ if (runs('phone')) {
   if (!inside(d0.menu)) errors.push(`phone: the menu button is outside the visible screen: ${d0.menu}`);
 
   if (d0.stick.length === 4) {
-    // Push the joystick to the right for a second.
+    // Push the joystick to the right till the player has walked for two frames at least (0.2 in each): drawn in software a
+    // frame takes seconds, and a push of a second may last one.
     const cdp = await context.newCDPSession(page);
     const cx = (d0.stick[0] + d0.stick[2] / 2) / dpr;
     const cy = (d0.stick[1] + d0.stick[3] / 2) / dpr;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + 40, y: cy }] });
-    await page.waitForTimeout(1000);
+    let d1 = d0;
+    const walked = () => d1.player[0] - d0.player[0] > 0.3;
+    for (let i = 0; i < 8 && !walked(); i++) d1 = await debug(page, log);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    const d1 = await debug(page, log);
-    // Few frames are drawn in software, so a short step shows the joystick works.
-    if (!(d1.player[0] - d0.player[0] > 0.2)) errors.push(`phone: joystick did not move the player: ${d0.player} -> ${d1.player}`);
+    if (!walked()) errors.push(`phone: joystick did not move the player: ${d0.player} -> ${d1.player}`);
 
     // Hold the joystick with one finger and jump with another: the second finger
     // must reach the jump button.
@@ -292,13 +315,11 @@ if (runs('phone')) {
     // Open the playtest page with the flask button and tap the season's "next" arrow.
     const center = (r) => [(r[0] + r[2] / 2) / dpr, (r[1] + r[3] / 2) / dpr];
     await page.touchscreen.tap(...center(d0.test));
-    await page.waitForTimeout(500);
-    const d2 = await debug(page, log);
+    const d2 = await settled(page, log, 'season');
     if (d2.season.length === 4 && d2.season[2] > 0) {
       const before = log.length;
       await page.touchscreen.tap(...center(d2.season));
-      await page.waitForTimeout(1000);
-      if (!log.slice(before).some((t) => t.startsWith('season:'))) errors.push('phone: the season arrow on the playtest page did not react to a tap');
+      if (!(await answer(page, log, before, 'season:'))) errors.push('phone: the season arrow on the playtest page did not react to a tap');
     } else {
       errors.push(`phone: the playtest page did not open: ${d2.line}`);
     }

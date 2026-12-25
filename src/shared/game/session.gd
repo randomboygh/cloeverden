@@ -278,6 +278,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	actions.placed = placed
 	# The birds that peck the ripe beds (ActionsFarm.bird_bed, peck).
 	wildlife.farm = actions
+	# The hulls that what swims keeps clear of.
+	wildlife.vessels = actions.vessels
 	# The bodies the beasts leave and eat reach the players like any thing on the ground.
 	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
@@ -1204,8 +1206,7 @@ func take_work() -> Dictionary:
 	return spent
 
 
-## How many stages are still to be made for the chunks within `reach` of the zones
-## (the loading screens' progress).
+## How many stages are still to be made for the chunks within `reach` of the zones.
 func stages_left(reach := ZONE) -> int:
 	if gen == null:
 		return 0

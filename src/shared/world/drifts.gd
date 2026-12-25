@@ -5,7 +5,7 @@ extends RefCounted
 ## and walk on them (Body._drift). Both take the same mounds from `build`, so a drift is
 ## as high where it is drawn as where it is walked on.
 ##
-## A drift is a faceted low dome (see the client's mound_mesh) one unit across and one
+## A drift is a faceted low dome (see the client's _make_mound) one unit across and one
 ## high, placed by a transform: [count, buffer] of MultiMesh transforms in world units.
 ## It shows and holds with the snow cover: its height times `size` (drift_size in the
 ## terrain shader), and only out to the share `size` of its base round its middle, so it
@@ -48,7 +48,8 @@ const PREPARE_GAP := 15
 
 ## The drift at (x, z) (cells) of `size` (size_for): Vector2(level of its foot, level of
 ## its top), the top interpolated between the samples round; Vector2.INF where none is,
-## or its chunk's grid is not made yet.
+## its chunk's grid is not made yet, or the ground was dug from under it: the old grid
+## serves for up to seconds after an edit (prepare), and it held a body in the air over the hole.
 static func top_at(w, x: float, z: float, size: float) -> Vector2:
 	if size <= 0.0 or w.drift_state.is_empty():
 		return Vector2.INF
@@ -70,7 +71,7 @@ static func top_at(w, x: float, z: float, size: float) -> Vector2:
 			continue
 		base = g[j] if is_nan(base) else maxf(base, g[j])
 		v[i] = g[j + 1] * size
-	if is_nan(base):
+	if is_nan(base) or not Mat.is_solid(w.get_cell(floori(x), roundi(base) - 1, floori(z))):
 		return Vector2.INF
 	var tx := fx - ix
 	var tz := fz - iz
@@ -283,7 +284,7 @@ static func _raster(g: PackedFloat32Array, buf: PackedFloat32Array, i: int, x0: 
 
 
 ## The dome's height (share of the whole) at the share `r` of its base's radius from the
-## middle: straight between the rings of the client's mound_mesh (radius 0.5, 0.4, 0.22, 0
+## middle: straight between the rings of the client's _make_mound (radius 0.5, 0.4, 0.22, 0
 ## at height 0, 0.5, 0.85, 1).
 static func profile(r: float) -> float:
 	if r >= 0.8:

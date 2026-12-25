@@ -547,7 +547,8 @@ static func murk_corners(w: WorldData, c: PackedByteArray, i: int, dz: int, base
 
 ## True when the sloping top of padded cell `i` lies at the shore of water standing
 ## beside it on its level: water with open air above beside it, and nothing else open
-## around it (the slope goes down into the water, not to dry ground).
+## around it (the slope goes down into the water, not to dry ground). A body on the slope
+## is in that water by the same rule (WorldData.water_over).
 static func shore(c: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> bool:
 	var wet := false
 	for o: int in [1, -1, dz, -dz, dz + 1, dz - 1, 1 - dz, -1 - dz]:

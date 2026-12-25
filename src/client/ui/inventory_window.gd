@@ -270,6 +270,14 @@ var _packed := {}
 ## The bag _packed was opened from, and whether it changed since.
 var _packed_of = null
 var _packed_dirty := true
+## How many entries _packed had so far: each has its own number, by which it stays folded and under its strip.
+var _packs := 0
+## The bag changed since it was last put in order, or never was (_keep_order).
+var _order_due := true
+## The asks to sort the bag the server has not answered yet (sort_bag), and the chosen stack of the bag as the window last
+## showed it, to be found again when what the server tells moves it (_tidy).
+var _sorts := 0
+var _picked = null
 ## The benchmark's: every cell and the figure shown anew on each refresh, as before optimization row 18 (its case
 ## «windows opened, built whole as before»; the cells' setters still draw only what changed).
 var whole := false
@@ -624,10 +632,14 @@ func _throw(n: int) -> void:
 	game.net.request(Protocol.THROW, [_at, n])
 
 
-## Switch `what` of the panel was turned (BagSwitches): the bag is put in the order it says at once.
+## Switch `what` of the panel was turned (BagSwitches): the bag is put in the order it says at once, with nothing chosen,
+## so the panel tells that order in words. The lock waits for the next change of the bag: taps past its other states must
+## not shuffle the hotbar.
 func _turned(what: String) -> void:
-	if what in ["sort", "manual"]:
-		sort_bag()
+	if what == "sort" or what == "manual" and switches.sorts():
+		let_go()
+	if what in ["sort", "manual", "mark"]:
+		_order_due = true
 	refresh()
 
 
@@ -842,7 +854,7 @@ func open() -> void:
 	visible = true
 	move_to_front()
 	_chests_seen = "-"
-	sort_bag()
+	_order_due = true
 	refresh_team()
 	refresh()
 	craft.refresh_now()
@@ -1179,7 +1191,7 @@ func _book(i: int, chest: int) -> void:
 	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
 		return
 	if CardThings.is_card(inv.slots[i][0]):
-		game.hud.show_card_of(Inventory.text_of(inv.slots[i]))
+		game.hud.show_card_of(Inventory.text_of(inv.slots[i]), Kit.place_of.bind(slots[i] if chest < 0 else chest_grids[chest].cells[i]))
 		return
 	game.hud.open_book_at("item", inv.slots[i][0])
 
@@ -1315,14 +1327,19 @@ func _drop_on_bar(from, at: int, cell: Control) -> void:
 
 
 ## The stack at slot `at` of `from` to slot `i` of `to` (moved, swapped or topped up), then
-## nothing chosen.
+## nothing chosen. Moved about among the slots the bag is sorted in, it is laid out by hand: the sorting goes off (the
+## user, 2026-12-25), so that it stays there.
 func _put(from, at: int, to, i: int) -> void:
 	# Of a station the server says itself why nothing went in or out (StationLoads).
 	var says := chests.any(func(c: Dictionary) -> bool:
 		return (is_same(c.items, to) or is_same(c.items, from)) and (StationSlots.is_station(c) or StationSlots.is_packed(c)))
 	var r = game.net.request(Protocol.BAG_PUT, [_where(from), at, _where(to), i])
-	if r.done and not (r.value is bool and r.value) and not says:
+	var refused: bool = r.done and not (r.value is bool and r.value)
+	if refused and not says:
 		game.character.nag("nest", "[a_chest_with_things_cant_n2]")
+	var inv = game.character.inventory
+	if not refused and from == inv and to == inv and mini(at, i) >= switches.first():
+		switches.stop_sorting()
 	let_go()
 	refresh()
 
@@ -1366,12 +1383,13 @@ func _put_chosen(e: Dictionary) -> void:
 	var from = taken_from
 	var at := _at
 	var id: String = from.slots[at][0]
+	var had: int = from.slots[at][1]
 	var before: Array = chest.slots.duplicate(true)
 	game.net.request(Protocol.BAG_MOVE, [_where(from), at, e.cell]).then(func(v: Variant) -> void:
 		if v is int and v == 0:
 			if not StationSlots.is_station(e):
 				game.character.nag("chest", "[a_chest_with_things_cant_n3]" if from.contents(at) != null else "[the_chest_is_full]")
-		elif from.slots[at] == null or StationSlots.is_station(e):
+		elif v is int and v >= had or StationSlots.is_station(e):
 			# Chosen where the stack went: the first slot of it that changed.
 			var land := -1
 			for i in chest.slots.size():
@@ -1470,8 +1488,6 @@ func take_all(from: Array) -> void:
 		game.net.request(Protocol.BAG_ALL, [e.cell, null, 0]).then(func(v: Variant) -> void:
 			if last and v is int and v == 0:
 				game.character.nag("chest", "[no_room_in_the_bag]")
-			elif last:
-				sort_bag()
 			refresh())
 
 
@@ -1501,16 +1517,80 @@ func let_go() -> void:
 	_worn = ""
 
 
-## Puts the bag in the order its switch says (past the hotbar row while it is locked), the favourites' stacks first: as
-## the window opens, the switch is turned and a storage is emptied into it, never under the player's finger. Not while
-## they arrange it by hand.
-func sort_bag() -> void:
+## Keeps the bag in order while its slots are on the screen, whatever changed it: a thing made, picked up or taken out of
+## a chest, the order itself (the user, 2026-12-25). What came with the window shut or under another tab is put in its
+## place as the bag's tab shows. Not while the player arranges the bag by hand or has turned the sorting off, and nothing
+## moves under their finger (_held): refresh_state looks again.
+func _keep_order() -> void:
+	if _order_due and visible and _bag_page.visible and switches.sorts() and not _held():
+		sort_bag()
+		_order_due = false
+
+
+## Whether something names slots of the bag by where they are now: a finger on one, or about to tap it a second time
+## (tap_slot), the list of what to eat or drink (QuickNeeds), a trade's offers (Trades).
+func _held() -> bool:
 	var trade = game.get("trade")
-	# A trade's offers name the bag's slots (Trades).
-	if switches.manual() or trade != null and trade.trading():
-		return
-	let_go()
-	game.net.request(Protocol.SORT, [null, switches.by(), switches.first(), game.settings.favourite_list()])
+	var hud = game.get("hud")
+	var quick = hud.get("quick") if hud != null else null
+	return slot_drag.pressed() or taken_from != null and Time.get_ticks_msec() - _picked_ms <= DOUBLE_TAP_MS \
+		or quick != null and quick.list != null or trade != null and trade.trading()
+
+
+## Puts the bag in the order its switch says (past the hotbar row while it is locked), the favourites' stacks first.
+func sort_bag() -> void:
+	var inv = game.character.inventory
+	if taken_from == inv and (_at >= inv.slots.size() or inv.slots[_at] == null):
+		let_go()
+	_picked = inv.slots[_at] if taken_from == inv else null
+	_ask_order()
+
+
+## The window's copy of the bag is sorted at once, by the rule the server sorts the bag itself by, and the server is asked
+## for it whenever that moved something: whatever is asked of a slot next names it as the server has it by then.
+func _ask_order() -> void:
+	if _tidy():
+		_sorts += 1
+		game.net.request(Protocol.SORT, [null, switches.by(), switches.first(), game.settings.favourite_list()]).then(
+			func(_v: Variant) -> void: _sorts -= 1)
+
+
+## Sorts the window's copy of the bag; whether anything moved. The chosen stack stays chosen where it went: one just like
+## it, else (others topped it up, or it them) the last of its item. A bag lying in the bag keeps its entry of _packed, so
+## it stays chosen, folded and under its strip.
+func _tidy() -> bool:
+	var inv = game.character.inventory
+	var from := switches.first()
+	var was: Array = inv.slots.duplicate()
+	# It is told once, with all that names its slots here moved along.
+	inv.set_block_signals(true)
+	inv.sort(switches.by(), from, game.settings.favourite_list())
+	inv.set_block_signals(false)
+	if taken_from == inv and _picked != null and _at >= from:
+		_at = _find(_picked, inv.slots, from)
+		if _at < 0:
+			_at = inv.slots.rfind_custom(func(s: Variant) -> bool: return s != null and s[0] == _picked[0])
+		if _at < from:
+			let_go()
+		else:
+			_picked = inv.slots[_at]
+	if inv.slots == was:
+		return false
+	var packed := {}
+	for k: int in _packed:
+		var at := _find(was[k], inv.slots, from) if k < was.size() and was[k] != null else -1
+		if at >= 0:
+			_packed[k].cell = at
+			packed[at] = _packed[k]
+	_packed = packed
+	inv.changed.emit()
+	return true
+
+
+## Where stack `s` lies in `slots`: the very one, else one just like it from slot `from` on; -1 for none.
+static func _find(s: Array, slots: Array, from: int) -> int:
+	var at := slots.find_custom(func(t: Variant) -> bool: return is_same(t, s))
+	return at if at >= 0 else slots.find(s, from)
 
 
 ## Puts storage `e` in that order.
@@ -1547,6 +1627,11 @@ func _where(inv) -> Variant:
 
 func _bag_changed() -> void:
 	_packed_dirty = true
+	_order_due = true
+	# Told with a sort asked and not answered yet: before the server did it, or with something come right behind it. It is
+	# sorted here at once, as its slots are named from then on; but not once the player has laid a stack by hand.
+	if _sorts > 0 and switches.sorts():
+		_ask_order()
 
 
 ## The fire of a station shown was lit, fed, went out or burned down some.
@@ -1624,7 +1709,10 @@ func _refresh_now() -> void:
 	if not visible:
 		return
 	_shown += 1
+	# The bag it puts in order (_keep_order) is shown below, not once more at the end of the frame.
+	_refresh_due = true
 	refresh_state()
+	_refresh_due = false
 	Kit.dot(_craft_tab, craft.any_new())
 	NewsMarks.paint(_bag_tab, "bag", "dot")
 	# Another's land shows nothing of what is new about one's own.
@@ -1638,6 +1726,7 @@ func _refresh_now() -> void:
 	if taken_from != null and (taken_from.slots[_at] == null or (taken_from != inv and not chests.any(
 			func(e: Dictionary) -> bool: return e.items == taken_from))):
 		let_go()
+	_picked = inv.slots[_at] if taken_from == inv else null
 	# Sets the chosen slot of the figure and shows it (PersonPanel.refresh): only on its tab (show_tab shows the
 	# window anew), not under the bag's (~3 ms a change on a PC, the figure dressed and painted).
 	if _person_scroll.visible or whole:
@@ -1734,9 +1823,9 @@ func _fold(on: bool, key: String) -> void:
 	refresh()
 
 
-## How the folded parts name storage `e`.
+## How the folded parts name storage `e`: by where it stands, one lying in the bag by its number, as sorting moves it.
 static func _fold_key(e: Dictionary) -> String:
-	return "%s %s" % [e.cell, e.item]
+	return "%s %s" % [e.get("packed", e.cell), e.item]
 
 
 ## Button `b` as «в хранилище» now works for storage `e` ({}: the chests near), by the panel's switch; off when it would
@@ -2123,6 +2212,8 @@ func refresh_state() -> void:
 		_packed_of = inv
 		inv.changed.connect(_bag_changed)
 		_packed_dirty = true
+		_order_due = true
+	_keep_order()
 	if _packed_dirty:
 		_packed_dirty = false
 		var packed := {}
@@ -2133,14 +2224,15 @@ func refresh_state() -> void:
 			var id: String = inv.slots[k][0]
 			var e: Dictionary = _packed.get(k, {})
 			if e.get("item", "") != id:
-				e = {"item": id, "items": bag, "cell": k, "packed": true}
+				_packs += 1
+				e = {"item": id, "items": bag, "cell": k, "packed": _packs}
 			else:
 				e.items.from_dict(bag.to_dict())
 			packed[k] = e
 		_packed = packed
 	for k: int in _packed:
 		near.append(_packed[k])
-		seen += "%d%s" % [k, _packed[k].item]
+		seen += _fold_key(_packed[k])
 	if seen != _chests_seen:
 		_chests_seen = seen
 		for e in chests:

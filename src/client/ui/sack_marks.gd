@@ -23,8 +23,10 @@ const TIP := 18.5
 ## UI pixels kept to the screen's edge, and to the parts of the HUD.
 const INSET := 5.0
 const KEEP := 4.0
-## How high over a sack on the screen the tip stands (world units).
-const RISE := 1.1
+## How high a sack is (as SignLabels.SACK_TOP), and how far over its top the tip stands (world units, the latter up the
+## picture, as many at any tilt of the camera).
+const SACK := 0.35
+const RISE := 0.75
 ## Seconds the mark says whose sack it is after the player came back, and for which it comes and goes.
 const WORDS_FOR := 10.0
 const FADE := 0.3
@@ -199,10 +201,10 @@ func _body() -> Vector3:
 
 ## Where the plate's middle hangs over sack `i`; over its column on the player's own level when it is far below or above.
 func _spot(i: int) -> Vector2:
-	var top := way.at(i) + Vector3(0.0, RISE, 0.0)
+	var foot := way.at(i)
 	if way.level(i) != "":
-		top.y = _body().y + RISE
-	return _local(top) - Vector2(0.0, TIP)
+		foot.y = _body().y
+	return _local(foot + Vector3(0.0, SACK, 0.0) + PixelView.up_drawn(RISE)) - Vector2(0.0, TIP)
 
 
 ## Which way on the screen a thing lies `off` (world units) from the player, on the player's own level: so one in a
