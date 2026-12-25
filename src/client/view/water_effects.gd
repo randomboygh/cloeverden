@@ -443,6 +443,15 @@ func _watch_bodies(delta: float) -> void:
 			continue
 		var key = f[0]
 		seen[key] = true
+		var bob = fig.fishing_line.bob
+		if bob.visible:
+			bob.light = _light()
+			for made: int in bob.splashes:
+				if made == 2:
+					fish.add(FishSplashes.DIP, fig.line_at)
+				else:
+					splash(fig.line_at, RING)
+		bob.splashes.clear()
 		var b = fig.body
 		var at: Vector3 = fig.position
 		var st: Dictionary = _bodies[key] if _bodies.has(key) else {"was": false, "walked": 0.0, "last": at, "fall": 0.0}

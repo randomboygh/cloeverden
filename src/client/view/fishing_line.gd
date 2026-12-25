@@ -25,6 +25,10 @@ const SINK := 3
 const BOB := 1.4
 
 var _lines := ImmediateMesh.new()
+const FishingFloat := preload("res://src/client/view/fishing_float.gd")
+var bob: MultiMeshInstance3D
+var _sag := SAG
+static var old := false
 
 
 func _init() -> void:
@@ -36,17 +40,23 @@ func _init() -> void:
 	top_level = true
 	extra_cull_margin = 16.0
 	visible = false
+	bob = FishingFloat.new()
+	add_child(bob)
 
 
 ## Draws the line from world point `tip` to the float at `at` (on the water), the float
 ## under while `bite`; hidden when `at` is INF.
 func show_line(tip: Vector3, at: Vector3, bite: bool) -> void:
 	visible = at.is_finite()
+	bob.visible = visible and not old
 	if not visible:
+		return
+	if not old:
+		_show_new(tip, at, bite)
 		return
 	var px := 1.0 / PixelView.PIXELS_PER_UNIT
 	var tall := px / maxf(PixelView.slope, 0.2)
-	var t := Time.get_ticks_msec() / 1000.0
+	var t := Engine.get_process_frames() / 30.0
 	var dip := 0.0
 	if bite:
 		# Pulled under in jerks.
@@ -91,4 +101,33 @@ func show_line(tip: Vector3, at: Vector3, bite: bool) -> void:
 		_lines.surface_add_vertex(maxf(mid.y, from.y) * Vector3.UP + Vector3(x.x, 0.0, x.z))
 		_lines.surface_set_color(TOP)
 		_lines.surface_add_vertex(to)
+	_lines.surface_end()
+
+
+func _show_new(tip: Vector3, at: Vector3, bite: bool) -> void:
+	var delta := get_process_delta_time()
+	bob.step(delta, bite)
+	var top: Vector3 = bob.lay(at)
+	var px := 1.0 / PixelView.PIXELS_PER_UNIT
+	var tall := px / maxf(PixelView.slope, 0.2)
+	_sag = lerpf(_sag, 0.02 if bob.pose[0] >= 4 else (0.07 if bite else SAG), 1.0 - exp(-delta * 18.0))
+	(material_override as ShaderMaterial).render_priority = 3
+	_lines.clear_surfaces()
+	_lines.surface_begin(Mesh.PRIMITIVE_LINES)
+	var across := Vector3(PixelView.right.x, 0.0, PixelView.right.y) * px
+	var points: Array[Vector3] = [tip]
+	for i in range(1, PIECES + 1):
+		var k := float(i) / PIECES
+		points.append(tip.lerp(top, k) - Vector3(0.0, _sag * 4.0 * k * (1.0 - k), 0.0))
+	var shift := across - Vector3(0.0, tall, 0.0)
+	for i in PIECES:
+		_lines.surface_set_color(EDGE)
+		_lines.surface_add_vertex(points[i] + shift)
+		_lines.surface_set_color(EDGE)
+		_lines.surface_add_vertex(points[i + 1] + shift)
+	for i in PIECES:
+		_lines.surface_set_color(CORD)
+		_lines.surface_add_vertex(points[i])
+		_lines.surface_set_color(CORD)
+		_lines.surface_add_vertex(points[i + 1])
 	_lines.surface_end()

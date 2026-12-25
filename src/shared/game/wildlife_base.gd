@@ -127,6 +127,7 @@ const DIP := 0.35
 ## world units a second. With a new way it takes a new depth DIVE_CHANCE of the times;
 ## it dives to the deepest from a threat and comes up to the float of a line.
 const DEEPEST := 3.0
+const HOOK := 1.5
 const BED_GAP := 0.3
 const DIVE_SPEED := 0.35
 const DIVE_CHANCE := 0.5
