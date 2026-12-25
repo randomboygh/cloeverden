@@ -5,9 +5,10 @@ extends RefCounted
 ## takes it) and to the nearest tree next; ore is taken layer by layer, all that shows first, then what that laid bare;
 ## a bush picked, the nearest with ripe berries is next. Any other work goes on where the body stands, as under a finger
 ## held down (HOLD). What is next is found by WorkSearch, the way there by TapWalk, and the hands ask the server as a
-## tap does, so it sees a player at work and nothing new. The stick leads: while it is pushed the work waits, then goes
-## on from where the body is. It ends by itself, saying why: nothing left near, no tool for it, a bag that takes no more,
-## a beast near, a wound, nightfall (as a walk to a marker, MarkerWalk). `game` is the Main node.
+## tap does, so it sees a player at work and nothing new. A bag that takes no more is emptied of what the work brought into
+## the nearest chest of one's own, and the body comes back to the work. The stick leads: while it is pushed the work waits,
+## then goes on from where the body is. It ends by itself, saying why: nothing left near, no tool for it, a full bag with
+## no chest near, a beast near, a wound, nightfall (as a walk to a marker, MarkerWalk). `game` is the Main node.
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
@@ -17,8 +18,12 @@ const Items := preload("res://src/shared/content/items.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Inventory := preload("res://src/shared/game/inventory.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
+const Phrases := preload("res://src/client/common/phrases.gd")
+const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const WorkSearch := preload("res://src/client/input/work_search.gd")
 
 const CELL := WorldData.CELL
@@ -33,8 +38,12 @@ const JUST_MS := 4000
 const BY_TRUNK := 2.4
 const BY_ORE := 3.6
 const BY_BUSH := 2.6
-## How near the middle of the body comes to where it would be, out of the pit, cells.
+## How near the middle of the body comes to where it would be, out of the pit, and to where it left its work, cells.
 const BY_EDGE := 1.0
+const BY_WORK := 2.0
+## How near a chest's middle the body comes to put things into it, cells past half its width: it stands right by it, never
+## behind the wall it stands at.
+const BY_CHEST := 1.5
 ## The body's middle over its feet, world units (as WorldActions.too_far).
 const BODY_MIDDLE := Vector3(0.0, 0.5, 0.0)
 ## Things that fell off a tree are walked to this near (world units, inside the pickup's reach), as far from its trunk
@@ -51,6 +60,12 @@ const BESIDE := 4.0
 ## found at once; that there is none takes a phone half a minute to find out).
 const VAIN := 4
 const WAY_MOST := 2.5
+## The farthest chest gone to, cells, and the seconds a way to it is looked for: it is longer, and there are fewer chests
+## than trees.
+const CHEST_FAR := 96.0
+const CHEST_WAY := 10.0
+## Seconds the server is waited for as the bag is emptied.
+const ANSWER := 5.0
 ## The work keeps this near the place the lock was shut at, cells across the ground: the body does not wander off.
 const ROUND := 60.0
 ## Tired out, the body rests till it has this share of the most strength it can have now.
@@ -67,7 +82,8 @@ var count := 0
 ## The lock was shut or opened.
 signal changed
 
-## The thing worked now: {"what": "trunk", "lying", "ore" or "bush", "cell", "at" (world units)}, {} for none.
+## What the body is about now: {"what": "trunk", "lying", "ore", "bush", "chest", or "out" and "back" (to be somewhere: out
+## of the pit, at the work again), "cell", "at" (world units)}, {} for nothing yet.
 var _job := {}
 ## Things not reached or not done, by cell, left alone till the lock is opened.
 var _skip := {}
@@ -96,6 +112,19 @@ var _steps := {}
 var _looked := false
 ## The claim the lock was shut in ({} for none): trees and ore of any other claim, one's own too, are left alone.
 var _claim := {}
+## How many of each thing the bag held as the lock was shut: what there is more of the work brought (_brought).
+var _had := {}
+## The things lying by the work with no room for them in the bag (_fallen), as a set of ids.
+var _over := {}
+## The bag is being emptied (_carry): where the body left the work for it, a chest with no room was met, the server was
+## asked.
+var _carrying := false
+var _left_at := Vector3.ZERO
+var _crammed := false
+var _asked := false
+## The way walked to a chest last (TapWalk.trod) and the chest's cell: back by it, and on to it the next time.
+var _trail: Array[Vector3] = []
+var _trail_to := Vector3i.ZERO
 var _health := 0.0
 var _beasts := {}
 var _light := 1.0
@@ -133,6 +162,13 @@ func shut() -> bool:
 	_down = true
 	_claim = _claim_at(work.cell)
 	_home = game.player.position
+	_carrying = false
+	_over = {}
+	_had = {}
+	var inv = game.character.inventory
+	for s in inv.slots:
+		if s != null:
+			_had[s[0]] = _had.get(s[0], 0) + s[1]
 	if kind == ORE:
 		_begin_vein(work.cell)
 		_look_round()
@@ -244,7 +280,7 @@ func step(down: bool, delta: float) -> bool:
 		_walking = false
 	if walk.walking():
 		_way_time = _way_time + delta if _walking and walk.looking() else 0.0
-		if _way_time > WAY_MOST:
+		if _way_time > (CHEST_WAY if _job.get("what", "") in ["chest", "back"] else WAY_MOST):
 			walk.stop()
 			_walking = false
 			_not_reached()
@@ -281,16 +317,18 @@ func _next() -> void:
 	_vain = 0
 	_by = 0.0
 	_from_afar = false
+	if _carrying:
+		_carry()
+		return
 	match kind:
 		TREES:
 			if _looting:
 				_job = _fallen()
-				if not _job.is_empty():
+				if _job.is_empty() and not _over.is_empty():
+					_carry()
+				if not _job.is_empty() or not on:
 					return
 				_looting = false
-				if _full:
-					open("[lock_bag_full]")
-					return
 			var col: Variant = search.tree(_tree_fits)
 			if col == null:
 				open("[lock_no_trees]")
@@ -442,17 +480,13 @@ func _hung(col: Vector2i) -> bool:
 	return false
 
 
-# --- What fell off a tree -----------------------------------------------------------------
-
-
-## Something of what fell has no room in the bag, or is too heavy for it (found by _fallen).
-var _full := false
+# --- What fell off a tree, and a full bag -------------------------------------------------
 
 
 ## The nearest thing that fell off the tree felled last, or lies about the vein, and that the pickup takes, {} for none
-## left.
+## left; what of it has no room in the bag, or is too heavy for it, is known then (_over).
 func _fallen() -> Dictionary:
-	_full = false
+	_over = {}
 	var v: Dictionary = game.settings.values
 	var inv = game.character.inventory
 	var from: Vector3 = game.player.position
@@ -473,7 +507,7 @@ func _fallen() -> Dictionary:
 						or v.pickup_skip.has(id):
 					continue
 				if inv.room_for(id) == 0 or not bool(v.pickup_heavy) and WorldActions._light_enough(inv, id) == 0:
-					_full = true
+					_over[id] = true
 					continue
 				var way := at.distance_to(from)
 				if way < best_way:
@@ -484,6 +518,78 @@ func _fallen() -> Dictionary:
 
 static func _cell_of(at: Vector3) -> Vector3i:
 	return Vector3i((at / CELL).floor())
+
+
+## The bag takes no more: on to the nearest chest there is; with none left the lock opens.
+func _carry() -> void:
+	var begins := not _carrying
+	if begins:
+		_carrying = true
+		_crammed = false
+		_left_at = game.player.position
+	var e := _chest()
+	if e.is_empty():
+		open("[lock_chests_full]" if _crammed else "[lock_bag_full]")
+		return
+	if begins:
+		game.hud.toast("[lock_to_chest]")
+		changed.emit()
+	_asked = false
+	var walk = game.controls.tap_walk
+	walk.trod = [] as Array[Vector3]
+	_job = {"what": "chest", "cell": e.cell, "at": Placed.center(e)}
+
+
+## The nearest chest of the player's own within CHEST_FAR with room for something the work brought, {} for none.
+func _chest() -> Dictionary:
+	var stays := _stays()
+	var inv = game.character.inventory
+	var goes: Dictionary = inv.going(0, stays)
+	if goes.is_empty() or stays.size() > Inventory.FAVOURITES_MAX:
+		return {}
+	for e: Dictionary in game.placed.stores_near(game.player.position, CHEST_FAR * CELL, game.character, true):
+		if not _skip.has(e.cell) and not game.placed.strangers(game.character, e) \
+				and goes.keys().any(func(id: String) -> bool: return e.items.room_for(id) > 0):
+			return e
+	return {}
+
+
+## The ids of what stays in the bag as it is emptied: all the work did not bring, and the favourites the bag's own lock
+## keeps there.
+func _stays() -> Array:
+	var inv = game.character.inventory
+	var out: Array = game.settings.bag_liked().duplicate()
+	for s in inv.slots:
+		if s != null and not out.has(s[0]) and not _over.has(s[0]) and inv.count(s[0]) <= int(_had.get(s[0], 0)):
+			out.append(s[0])
+	return out
+
+
+## What the work brought goes from the bag into the chest the body stands by and those round it, each thing to its like
+## (the button «Разложить по сундукам» does the same with the whole bag).
+func _empty_bag() -> void:
+	_asked = true
+	_by = 0.0
+	var walk = game.controls.tap_walk
+	_trail = walk.trod
+	_trail_to = _job.cell
+	game.net.request(Protocol.BAG_SPREAD, [0, _stays(), false]).then(_emptied.bind(_job.cell))
+
+
+## The server's answer (`v`: what went, id -> how many, and what found no room) to _empty_bag at the chest at `cell`.
+func _emptied(v: Variant, cell: Vector3i) -> void:
+	if not on or _job.get("what", "") != "chest" or _job.cell != cell:
+		return
+	_job = {}
+	if not v is Array or v[0].is_empty():
+		_skip[cell] = true
+		_crammed = true
+		return
+	game.hud.toast(Phrases.naming(["[put_away]", "[put_away_two]", "[put_away_and_more]"],
+		v[0].keys().map(func(id: String) -> Array: return [Items.title(id), v[0][id]])))
+	_carrying = false
+	_job = {"what": "back", "cell": _cell_of(_left_at), "at": _left_at + BODY_MIDDLE}
+	changed.emit()
 
 
 # --- The work -----------------------------------------------------------------------------
@@ -501,7 +607,9 @@ func _there() -> bool:
 			return WorkSearch.is_ore(w, c)
 		"bush":
 			return w.bushes.has(c) and game.actions.ripe(c, Bushes.TYPES[w.bushes[c]])
-		"out":
+		"chest":
+			return not game.placed.at(c).is_empty()
+		"out", "back":
 			return not _near()
 	return w.drops_at(WorldData.chunk_key(c.x, c.z)).any(func(d: Array) -> bool: return d[1] == _job.at)
 
@@ -520,8 +628,18 @@ func _done() -> void:
 		count += 1
 		changed.emit()
 	_job = {}
-	if kind == ORE and _full:
-		open("[lock_bag_full]")
+	if kind == ORE and not _over.is_empty():
+		_carry()
+
+
+## The way to the chest from its end, [] where it goes down deeper than the body climbs.
+func _way_back() -> Array[Vector3]:
+	for i in range(1, _trail.size()):
+		if _trail[i - 1].y - _trail[i].y > TapWalk.CLIMB * CELL:
+			return []
+	var back := _trail.duplicate()
+	back.reverse()
+	return back
 
 
 func _near() -> bool:
@@ -547,6 +665,10 @@ func _reach() -> float:
 			return float(_tool("pickaxe").reach) if _from_afar else BY_ORE
 		"out":
 			return BY_EDGE
+		"back":
+			return BY_WORK
+		"chest":
+			return WorldActions.HAND_REACH / CELL if _from_afar else BY_CHEST + Placed.size_of(game.placed.at(_job.cell).item) * 0.5
 	return float(game.controls.tool_record().reach) if _from_afar else BY_BUSH
 
 
@@ -554,18 +676,27 @@ func _go() -> void:
 	_walking = true
 	_way_time = 0.0
 	var walk = game.controls.tap_walk
-	walk.start(_job.at, BY_THING if _job.what == "lying" else _reach() * CELL, _job.cell, _arrived, true, kind == ORE)
+	var along: Array[Vector3] = []
+	if _job.what == "back":
+		along = _way_back()
+	elif _job.what == "chest" and _job.cell == _trail_to:
+		along = _trail
+	walk.start(_job.at, BY_THING if _job.what == "lying" else _reach() * CELL, _job.cell, _arrived, true,
+		kind == ORE and _job.what != "chest", _job.what in ["chest", "back"], along)
 
 
 func _arrived() -> void:
 	pass
 
 
-## No way as near as the work is best done: ore is dug from the pickaxe's whole reach then; with none there either the
-## thing is left alone.
+## No way as near as the work is best done: ore is dug, and a chest filled, from the whole reach then; with none there
+## either the thing is left alone. With no way back to the work, it is over.
 func _not_reached() -> void:
-	if not _from_afar and _job.what == "ore":
+	if not _from_afar and _job.what in ["ore", "chest"]:
 		_from_afar = true
+		return
+	if _job.what == "back":
+		open("[cant_get_there]")
 		return
 	_skip[_job.cell] = true
 	_job = {}
@@ -579,6 +710,13 @@ func _work(delta: float) -> void:
 		if _by > LEAVE_AFTER:
 			_skip[_job.cell] = true
 			_job = {}
+		return
+	if _job.what == "chest":
+		_by += delta
+		if not _asked:
+			_empty_bag()
+		elif _by > ANSWER:
+			_emptied(null, _job.cell)
 		return
 	if c.cooldown > 0.0:
 		return
@@ -608,9 +746,11 @@ func _work(delta: float) -> void:
 			if not Tools.can_gather(c.tool_record()):
 				open("[lock_no_hands]")
 				return
+			var fruit: String = Bushes.TYPES[game.world.bushes[cell]].fruit
 			var inv = game.character.inventory
-			if inv.room_for(Bushes.TYPES[game.world.bushes[cell]].fruit) == 0:
-				open("[lock_bag_full]")
+			if inv.room_for(fruit) == 0:
+				_over = {fruit: true}
+				_carry()
 				return
 			c._gather({"bush": cell, "at": _job.at})
 	_vain = _vain + 1 if c.works == struck else 0
@@ -672,6 +812,11 @@ func _rests() -> bool:
 
 func resting() -> bool:
 	return on and _resting
+
+
+## Whether what the work brought is on its way to a chest.
+func carrying() -> bool:
+	return on and _carrying
 
 
 # --- What stops it ------------------------------------------------------------------------

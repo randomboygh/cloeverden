@@ -1,12 +1,15 @@
 extends "res://tests/unit/test_case.gd"
 ## What the locked action button works at next (src/client/input/work_search.gd): the ore a player can see and no other,
-## a vein level by level with the nearest first, what is laid bare as it is dug, the way out of the pit it leaves; and the
-## walk between two works (TapWalk) over a stump, up a winding way out of a pit and to the brink of one. In the game
-## itself: save_test, _work_lock.
+## a vein level by level with the nearest first, what is laid bare as it is dug, the way out of the pit it leaves; the walk
+## between two works (TapWalk) over a stump, up a winding way out of a pit and to the brink of one, between two trunks,
+## through a door that opens by itself, round a house, along a way known already; and the chest a full bag is carried to.
+## In the game itself: save_test, _work_lock.
 
 const WorkSearch := preload("res://src/client/input/work_search.gd")
 const TapWalk := preload("res://src/client/input/tap_walk.gd")
+const WorkLock := preload("res://src/client/input/work_lock.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const CELL := WorldData.CELL
 ## The level of the feet on the ground of `_stone`.
 const TOP := 10
@@ -18,10 +21,32 @@ class LockGame:
 	var player := Node3D.new()
 	var character := Walker.new()
 	var cursor := Cursor.new()
+	var placed: Placed = null
+	var settings := Likes.new()
 
 
 class Walker:
+	var id := 1
+	var position := Vector3.ZERO
+	var riding := ""
+	var body = null
+	var inventory := Inventory.new()
+
 	func is_dead() -> bool:
+		return false
+
+
+## The setting the choice of a chest asks for.
+class Likes:
+	var liked: Array = []
+
+	func bag_liked() -> Array:
+		return liked
+
+
+## Things of a land whose doors are another's.
+class Kept extends Placed:
+	func lets(_who, _e: Dictionary, _action: String, _silent := false) -> bool:
 		return false
 
 
@@ -37,6 +62,10 @@ func run() -> void:
 	_test_walk_over_a_stump()
 	_test_winding_way()
 	_test_brink()
+	_test_between_trunks()
+	_test_doorway()
+	_test_known_way()
+	_test_chest()
 
 
 ## A flat piece of stone, its top level under the feet of TOP.
@@ -186,6 +215,12 @@ func _walked(g: LockGame, walk: TapWalk, frames: int) -> bool:
 		if not walk.walking():
 			break
 		body.step(1.0 / 30.0, walk.jump())
+		if g.placed != null:
+			# (The server opens the door it is told of.)
+			g.character.position = body.position
+			g.character.body = body.body
+			g.placed.walk_open(g.character)
+	g.character.body = null
 	body.free()
 	return not walk.walking()
 
@@ -217,4 +252,140 @@ func _test_brink() -> void:
 		walk.start(Vector3(23.5, TOP - 1.0, 20.5) * CELL, 0.5 * CELL, Vector3i(23, TOP - 2, 20), Callable(), true, true)
 		_look(walk)
 		_check(_walked(g, walk, 90), "led from %.1f the body falls into the pit: at %s" % [from, g.player.position / CELL])
+	g.player.free()
+
+
+## Two trunks stand across a corner with room between them (`_slips`): the body goes through; past the corner of a wall it
+## does not. A stand of trees was a cage before, and no way led out of it.
+func _test_between_trunks() -> void:
+	var g := _stone()
+	var walk := TapWalk.new(g)
+	walk._probe = TapWalk.Body.new()
+	walk._probe.world = g.world
+	var a := Vector3(20.5, TOP, 20.5) * CELL
+	var b := Vector3(21.5, TOP, 21.5) * CELL
+	_check(walk._slips(a, b), "a corner with nothing at its sides is open")
+	g.world.set_cell(21, TOP, 20, Mat.STONE)
+	g.world.set_cell(21, TOP + 1, 20, Mat.STONE)
+	_check(not walk._slips(a, b), "past the corner of a wall there is no room")
+	g.world.set_cell(21, TOP, 20, Mat.AIR)
+	g.world.set_cell(21, TOP + 1, 20, Mat.AIR)
+	# The thinnest trunks there are, one at each side of the corner.
+	var species := -1
+	var thinnest := INF
+	for i in Trees.SPECIES.size():
+		var s: Dictionary = Trees.SPECIES[i]
+		if not s.pictures.is_empty() and TreeLooks.ring_at(s.pictures.looks[0].rings, 0.0).z < thinnest:
+			thinnest = TreeLooks.ring_at(s.pictures.looks[0].rings, 0.0).z
+			species = i
+	var trunks: Array[Vector2i] = [Vector2i(21, 20), Vector2i(20, 21)]
+	for col in trunks:
+		Growth.place(g.world, col.x, TOP, col.y, species, 0.6)
+	_check(trunks.all(func(col: Vector2i) -> bool: return walk._probe.blocked(Vector3(col.x + 0.5, TOP, col.y + 0.5) * CELL)),
+		"the trunks stand in the columns beside")
+	_check(walk._slips(a, b) and walk._slips(b, a), "between two trunks the body slips through")
+	g.player.free()
+
+
+## A room of stone in `g` with a shut door in its south wall, one cell wide; `kept`, of a land whose doors are another's.
+func _room(g: LockGame, kept: bool) -> Dictionary:
+	for z in range(28, 35):
+		for x in range(28, 35):
+			for y in range(TOP, TOP + 3):
+				if x in [28, 34] or z in [28, 34]:
+					g.world.set_cell(x, y, z, Mat.STONE)
+	g.placed = Kept.new() if kept else Placed.new()
+	g.placed.world = g.world
+	g.placed.read_footprints()
+	for y in range(TOP, TOP + 2):
+		g.world.set_cell(31, y, 34, Mat.AIR)
+	return g.placed.put("tools:door", Vector3i(31, TOP, 34), {"turn": 0, "open": false})
+
+
+## The way into a room goes through its shut door, which opens as the body walks into it, and only where the land lets it;
+## round the room the body walks away from the goal for longer than it may stand still, and is not taken for stuck.
+func _test_doorway() -> void:
+	for kept in [false, true]:
+		var g := _stone()
+		var door := _room(g, kept)
+		_check(not door.open and g.world.blockers.has(door.cell), "the door is shut")
+		g.player.position = Vector3(31.5, TOP, 26.5) * CELL
+		var walk := TapWalk.new(g)
+		walk.start(Vector3(31.5, TOP + 1.0, 30.5) * CELL, 1.6 * CELL, Vector3i(31, TOP, 30), Callable(), true)
+		_look(walk)
+		if kept:
+			_check(not walk.walking(), "no way through a door another keeps")
+		else:
+			_check(walk._way.any(func(p: Vector3) -> bool: return TapWalk._column(p) == door.cell), "the way goes through the door: %s"
+				% [walk._way.map(func(p: Vector3) -> Vector3: return p / CELL)])
+			_check(_walked(g, walk, 400) and door.open, "the body comes in, the door opened: at %s" % [g.player.position / CELL])
+			_check(walk._tries == 0, "with no second look for the way: %d" % walk._tries)
+		g.player.free()
+
+
+## A way walked is known (`trod`): back along it, and on to it from beside, the search ends as soon as it comes to it.
+func _test_known_way() -> void:
+	var g := _stone()
+	_room(g, false)
+	var home := Vector3(31.5, TOP, 22.5) * CELL
+	var inside := Vector3(31.5, TOP + 1.0, 30.5) * CELL
+	g.player.position = home
+	var walk := TapWalk.new(g)
+	walk.start(inside, 1.6 * CELL, Vector3i(31, TOP, 30), Callable(), true, false, true)
+	_look(walk)
+	var there: Array[Vector3] = walk.trod
+	_check(there.size() > 15 and TapWalk._column(there[0]) == Vector3i(31, TOP, 22), "the way there is known from its first column")
+	_check(_walked(g, walk, 400), "and walked")
+	var back := there.duplicate()
+	back.reverse()
+	walk.start(home + Vector3(0.0, 0.5, 0.0), 1.0 * CELL, Vector3i(31, TOP, 22), Callable(), true, false, true, back)
+	_look(walk)
+	_check(walk.trod.size() > 15 and walk.trod.size() <= there.size() + 1, "back by the same columns: %d of %d" % [walk.trod.size(), there.size()])
+	_check(_walked(g, walk, 400) and g.player.position.distance_to(home) < 1.6 * CELL, "the body is back: at %s" % [g.player.position / CELL])
+	# From beside the way: a search of a few columns, not of the whole of it.
+	g.player.position = Vector3(26.5, TOP, 25.5) * CELL
+	walk.start(inside, 1.6 * CELL, Vector3i(31, TOP, 30), Callable(), true)
+	_look(walk)
+	var anew: int = walk._seen.size()
+	walk.start(inside, 1.6 * CELL, Vector3i(31, TOP, 30), Callable(), true, false, false, there)
+	_look(walk)
+	_check(walk.walking() and _near(walk.trod[-1], inside, 1.6) and walk._seen.size() < anew * 0.8,
+		"from beside it the search only comes to it: %d columns, %d without it" % [walk._seen.size(), anew])
+	g.player.free()
+
+
+static func _near(a: Vector3, b: Vector3, cells: float) -> bool:
+	return (a + Vector3(0.0, 0.5, 0.0)).distance_to(b) <= cells * CELL
+
+
+## A full bag goes to the nearest chest with room for what the work brought: not to a full one, one tried in vain, another
+## player's on nobody's land, nor a store of another kind; what the work did not bring and the favourites stay in the bag.
+func _test_chest() -> void:
+	var g := _stone()
+	g.placed = Placed.new()
+	g.placed.world = g.world
+	g.placed.read_footprints()
+	g.player.position = Vector3(20.5, TOP, 20.5) * CELL
+	var inv := g.character.inventory
+	inv.add("tools:stone_axe", 1)
+	inv.add("resources:branch", 3)
+	var lock := WorkLock.new(g)
+	lock._had = {"tools:stone_axe": 1, "resources:branch": 3}
+	_check(lock._chest().is_empty(), "nothing brought, nothing to carry")
+	inv.add("resources:log", 4)
+	_check(lock._chest().is_empty(), "no chest near")
+	var stands := {}
+	for x: int in [24, 28, 32, 36]:
+		stands[x] = g.placed.put("tools:chest", Vector3i(x, TOP, 20))
+	g.placed.put("tools:travel_box", Vector3i(22, TOP, 16))
+	stands[24].items.add("resources:clay", 100000)
+	_check(stands[24].items.room_for("resources:log") == 0 and lock._chest() == stands[28], "to the nearest with room, not to a box for travellers")
+	lock._skip[stands[28].cell] = true
+	_check(lock._chest() == stands[32], "one tried in vain is passed by")
+	_check(lock._stays() == ["tools:stone_axe", "resources:branch"], "what the work did not bring stays: %s" % [lock._stays()])
+	lock._over = {"resources:branch": true}
+	_check(lock._stays() == ["tools:stone_axe"], "but for what lies there with no room for it")
+	g.settings.liked = ["resources:log"]
+	lock._over = {}
+	_check(lock._chest().is_empty(), "favourites stay in the bag")
 	g.player.free()

@@ -402,9 +402,18 @@ func set_favourite(id: String, on: bool) -> void:
 	set_value("favourites", ids.slice(maxi(0, ids.size() - RuleChoices.FAVOURITES_MAX)))
 
 
+## The bit of the bag's lock that keeps the favourites in the bag (BagSwitches.LOCK_ROW is the other).
+const BAG_LOCK_LIKED := 2
+
+
 ## The switches of the bag's panel (BagSwitches): `what` "lock", "manual", "sort" or "put", its state as a number.
 func bag_switch(what: String) -> int:
 	return int(values["bag_" + what])
+
+
+## The ids that stay in the bag when it is emptied into chests: the favourites while the bag's lock keeps them.
+func bag_liked() -> Array:
+	return favourite_list() if bag_switch("lock") & BAG_LOCK_LIKED else []
 
 
 ## Turns switch `what` of the bag's panel to state `k` and saves: nothing of the game asks for it but the window, so

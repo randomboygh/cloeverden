@@ -1,7 +1,8 @@
 extends PanelContainer
 ## The work that goes on by itself (WorkLock), in the top left corner under the state while the lock is shut: the lock,
-## what is done, how much of it is done already (or that the body rests), and a cross that opens the lock. On a phone the
-## lock stands on the action button instead (LockMark), so this is a computer's, which has no such button.
+## what is done, how much of it is done already (or that the body rests, or takes what it has to a chest), and a cross
+## that opens the lock. On a phone the lock stands on the action button instead (LockMark), so this is a computer's, which
+## has no such button.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -62,5 +63,6 @@ func _on_changed() -> void:
 		return
 	_title.text = WORKS[lock.kind]
 	_done.visible = lock.kind != lock.HOLD
-	_done.text = Lang.t("[work_rests]") if lock.resting() else Lang.f("[work_done]", [lock.count])
+	_done.text = Lang.t("[work_rests]") if lock.resting() else Lang.t("[work_carries]") if lock.carrying() \
+		else Lang.f("[work_done]", [lock.count])
 	reset_size()

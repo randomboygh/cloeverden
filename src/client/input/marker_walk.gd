@@ -115,6 +115,8 @@ func stop() -> void:
 
 func move(delta: float) -> Vector2:
 	if not walking_far():
+		if _wide and looking():
+			_think()
 		return super.move(delta)
 	if not can_walk():
 		stop()
@@ -195,7 +197,7 @@ func _near(p: Vector3) -> bool:
 
 
 func _room() -> int:
-	return LEG_ROOM if walking_far() else ROOM
+	return LEG_ROOM if walking_far() else super._room()
 
 
 ## No way to the leg's point: to the column found nearest it, when that is MIN_GAIN cells nearer; else
@@ -265,10 +267,10 @@ func _find() -> void:
 	super._find()
 
 
-## The far walk works out its way at this moment: a cloud over the player's head (Player.think), and over the figure the
-## others see (Gestures.THINK, told every THINK_EVERY ms while it goes on).
+## A far walk, or a long way of the button locked, is worked out at this moment: a cloud over the player's head
+## (Player.think), and over the figure the others see (Gestures.THINK, told every THINK_EVERY ms while it goes on).
 func _think() -> void:
-	if not walking_far():
+	if not walking_far() and not _wide:
 		return
 	game.player.think(_daylight())
 	var now := Time.get_ticks_msec()

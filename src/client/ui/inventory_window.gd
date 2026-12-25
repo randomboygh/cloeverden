@@ -67,6 +67,7 @@ const BagSwitches := preload("res://src/client/ui/bag_switches.gd")
 const BuildMode := preload("res://src/client/input/build_mode.gd")
 const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Phrases := preload("res://src/client/common/phrases.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const StationSlots := preload("res://src/client/ui/station_slots.gd")
 const StationLoads := preload("res://src/shared/game/station_loads.gd")
@@ -1433,17 +1434,10 @@ func spread_out(e := {}) -> void:
 		refresh())
 
 
-## A message naming `things` (the values of each for the phrase): by keys[0] one, by keys[1] two, by keys[2] the first
-## two and how many more there are; nothing for none.
+## A message naming `things` (Phrases.naming); nothing for none.
 func _tell(keys: Array, things: Array) -> void:
-	if things.is_empty():
-		return
-	var said := []
-	for t: Array in things.slice(0, 2):
-		said.append_array(t)
-	if things.size() > 2:
-		said.append(things.size() - 2)
-	game.hud.toast(Lang.line(keys[mini(things.size(), 3) - 1], said))
+	if not things.is_empty():
+		game.hud.toast(Phrases.naming(keys, things))
 
 
 ## The storages «забрать всё из хранилищ» empties: the station opened, of what is ready in it, else the ordinary chests
