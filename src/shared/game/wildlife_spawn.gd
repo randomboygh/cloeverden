@@ -312,7 +312,7 @@ func _keep_by_owner(a: Animal) -> void:
 
 ## The tamed animals as plain data for a save (JSON: numbers only): {kind, at: [x, y, z],
 ## tint, owner, stay: [x, y, z] or null (it follows), fed: when it last ate from a hand or a feeder,
-## shorn: when it was last shorn, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
+## shorn: when it was last shorn or milked, name: its owner's}; a kept one (Yard) also {food, drink: the days of each it
 ## carries, stroked: when it was last stroked, land: [the share of the land round it that feeds
 ## it, open water there], good: the days it was well kept} and, when so, {hungry: the days it had nothing to eat, due: an
 ## egg waits to be laid, rough: it slept in the open, dung: its droppings not left yet, bears: the days it carried its next
@@ -493,16 +493,19 @@ func _spawn_group(kind: String, most: int, cells: Rect2i, away: float) -> void:
 	if flock[1] <= 1:
 		return
 	var n := mini(rng.randi_range(flock[0], flock[1]), most)
-	# The last of them is one of the kind that goes with such flocks (a rooster with the hens).
+	# The last of them is one of the kind that goes with such flocks (a rooster with the hens), some are its young (calves).
 	var mate: String = AiRules.SPECIES[kind].get("mate", "")
 	var escort: bool = AiRules.ESCORTS.get(mate, "") == kind
+	var young: String = AiRules.SPECIES[kind].get("young", "")
+	var calves: float = AiRules.SPECIES[kind].wild_young if AiRules.ESCORTS.get(young, "") == kind else 0.0
 	for i in n - 1:
 		var spot := Vector3(rng.randf_range(-FLOCK_REACH, FLOCK_REACH), 0.0, rng.randf_range(-FLOCK_REACH, FLOCK_REACH))
 		var pos := lead.pos + spot
 		pos.y = _floor(AiRules.SPECIES[kind], pos.x, pos.z)
 		if pos.y <= 0.0:
 			pos = lead.pos
-		var a := _add(mate if escort and i == n - 2 else kind, pos)
+		var of := mate if escort and i == n - 2 else (young if calves > 0.0 and rng.randf() < calves else kind)
+		var a := _add(of, pos)
 		a.lead = lead
 		a.spot = spot
 

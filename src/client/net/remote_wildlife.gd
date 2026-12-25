@@ -57,7 +57,7 @@ class Animal:
 	var gives := -1
 	var broods := -1
 	var dies := -1
-	## The look of its wool (AiRules.wool_look; 0: its whole fleece, or no wool to see).
+	## The look of its wool or its udder (AiRules.wool_look; 0: it has it whole, or none to see).
 	var wool := 0
 	## The frame of its picture drawn (Creatures).
 	var frame := 0
@@ -165,9 +165,9 @@ func take_tame(args: Array) -> void:
 	a.broods = clampi(how[5], -1, 10)
 	a.dies = maxi(how[6], -1)
 	var spec: Dictionary = AiRules.SPECIES[a.kind]
-	var wool := AiRules.wool_look(spec, a.gives / 10.0) if spec.wool != "" and a.gives >= 0 else 0
+	var wool := AiRules.wool_look(spec, a.gives / 10.0) if AiRules.grown(spec) != "" and a.gives >= 0 else 0
 	if wool != a.wool:
-		# Shorn, or its wool grew: its picture is another at once.
+		# Shorn or milked, or it grew again: its picture is another at once.
 		a.wool = wool
 		a.fresh = true
 	tended.emit(a)

@@ -38,7 +38,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   still finish in the queue, standing by the station.
 - Recipes that lay a thing into a store (decision 230, backlog 2с item 2, «положить в станок»): made from the data
   by `Crafting.put_ins` (no file holds them), one for each thing that ferments (`ferments_to`) at a store that
-  `brews` (the fermenting barrel), for a fish trap's `fish_bait`, a crayfish trap's `night_bait`, a hive's
+  `brews` and takes it (`Items.ferments_at`: the fermenting barrel, for a young cheese the cheese press), for a fish trap's `fish_bait`, a crayfish trap's `night_bait`, a hive's
   `hive_bees` and the bait of the animals a trap catches (their `trap_bait`, else `tame_food`, as
   `ActionsTame.trap_takes` picks them), named `<mod>:put_<item>` (`_in_<store>` for a second store), with `puts`
   true. One at a store that brews is called and drawn as what the thing turns into (`shows`, `Crafting.shows`: «Сидр»
