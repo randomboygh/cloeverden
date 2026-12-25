@@ -173,9 +173,13 @@ static var _uniforms := {}
 ## Six indices a quad, made once (build cuts each chunk's from it).
 static var _quads := PackedInt32Array()
 ## The materials given the drawings once the files are read (main.gd: the crowns', the wood's with its outline as its
-## next pass, the shadows'), and whether they were (setup). A chunk's mesh takes the first two as its surfaces' (build).
+## next pass, the shadows'; setup). A chunk's mesh takes the first two as its surfaces' (build).
 static var _mats: Array[ShaderMaterial] = []
-static var _read := false
+## The load of the mods' data (Content.generation) the files were read of, -1 while they are not.
+static var _read_of := -1
+## The copies of a shader made (variant), by it and what they define: kept, so that a scene started again draws with the
+## same ones and the renderer builds nothing of them anew.
+static var _variants := {}
 
 
 ## Tells the trunk mesher and Foliage which species' young trees and saplings are drawn here now (Trunks.young_3d,
@@ -202,7 +206,7 @@ static func _stem(lk: Dictionary) -> float:
 
 
 ## The materials of tree_volume.gdshader to give the drawings (the crowns', the wood's, the shadows', see _mats), the
-## files read again: the mods may have changed.
+## files read again where the mods changed since.
 static func use_materials(mats: Array) -> void:
 	# The light trees' outline back on its wood first (the same materials may come again), then off the new.
 	var was := light_wood
@@ -211,8 +215,18 @@ static func use_materials(mats: Array) -> void:
 	light_wood = was
 	_mats.assign(mats)
 	_light_materials()
-	_read = false
-	_read_once()
+	if mats.is_empty():
+		_read_of = -1
+	elif _read_of == Content.generation:
+		# A benchmark's case cut short may have left the crowns otherwise.
+		set_crowns_before(false)
+	else:
+		setup()
+		_read_of = Content.generation
+		# The volumes are the last of the start to read the mods' parsed files (Content.PARSED): let them go.
+		Content.release_parsed()
+	for m in materials():
+		dress(m)
 	_share()
 
 
@@ -324,17 +338,6 @@ static func _light_materials() -> void:
 		wood.next_pass = _outline
 		_outline = null
 	wood.set_shader_parameter("whole_wood", light_wood)
-
-
-static func _read_once() -> void:
-	if _read or _mats.is_empty():
-		return
-	_read = true
-	setup()
-	# The volumes are the last of the start to read the mods' parsed files (Content.PARSED): let them go.
-	Content.release_parsed()
-	for m in materials():
-		dress(m)
 
 
 ## Reads the 3D looks of every species that has them; false when none has.
@@ -1090,12 +1093,16 @@ static func caster(shader: Shader) -> Shader:
 
 ## The shader's copy with `names` defined: TUBES (the wood), TUBES and OUTLINE (its outline), CASTER (the shadows).
 static func variant(shader: Shader, names: Array) -> Shader:
+	var key := [shader, names]
+	if _variants.has(key):
+		return _variants[key]
 	var s := Shader.new()
 	var defines := ""
 	for d: String in names:
 		defines += "\n#define " + d
 	s.code = shader.code.replace("shader_type spatial;", "shader_type spatial;" + defines)
 	s.resource_name = "%s %s" % [shader.resource_path.get_file(), " ".join(names)]
+	_variants[key] = s
 	return s
 
 

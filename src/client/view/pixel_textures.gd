@@ -83,9 +83,13 @@ static var _globals := {}
 ## scene and the next HOLD_SCENES run (#608 kept them 5 s and the garbage came back on
 ## going from a world of one's own to a server: some draw can hold a texture longer).
 static var _replaced: Array = []
-## The scenes started (forget() is called once a scene).
+## The scenes started (begin_scene).
 static var _scene := 0
 const HOLD_SCENES := 2
+## The pictures made of the mods' (build_atlas, build_plants, build_clumps, build_bush_clumps), by what they are: the load
+## of the mods' data each was made of (Content.generation), its texture and its image. A scene started again with the same
+## mods draws with the same ones.
+static var _made := {}
 
 ## The atlas image, kept so scripts can read its tiles: reading a texture back is slow
 ## in the browser.
@@ -102,15 +106,38 @@ static var bark_material: PackedInt32Array = []
 const MOST_MATERIALS := 63
 
 
-## Drops what was made of the last bundles' materials (a scene started again may load
-## others, numbered otherwise): tint() builds the atlas again when next asked.
-static func forget() -> void:
+## A scene starts: what was made of the last one's materials goes with them, unless its mods are the same, read once.
+static func begin_scene() -> void:
 	_scene += 1
 	while not _replaced.is_empty() and int(_replaced[0][1]) < _scene - HOLD_SCENES:
 		_replaced.pop_front()
+	if _made.get("atlas", [-1])[0] != Content.generation:
+		forget()
+
+
+## Drops what was made of the last bundles' materials (a scene started again may load
+## others, numbered otherwise): tint() builds the atlas again when next asked.
+static func forget() -> void:
+	_made.clear()
 	atlas_image = null
 	tints = []
 	bark_material = []
+
+
+## The picture `what`, `make`d of the mods' as they are now unless it is there.
+static func _kept(what: String, make: Callable) -> ImageTexture:
+	if _made.get(what, [-1])[0] != Content.generation:
+		var img: Image = make.call()
+		_made[what] = [Content.generation, ImageTexture.create_from_image(img), img]
+	return _made[what][1]
+
+
+## The image of `picture`, one of those made here (_made), not read back from the graphics card.
+static func image_of(picture: ImageTexture) -> Image:
+	for m: Array in _made.values():
+		if m[1] == picture:
+			return m[2]
+	return picture.get_image()
 
 
 ## The atlas of the materials' textures, each read from its mod (Mat.texture_path: three
@@ -118,6 +145,10 @@ static func forget() -> void:
 ## m * 3 + kind; magenta where a texture is missing or of another size (the validator
 ## reports it).
 static func build_atlas() -> ImageTexture:
+	return _kept("atlas", _make_atlas)
+
+
+static func _make_atlas() -> Image:
 	var img := Image.create_empty(TILE * TILES, TILE * (ROWS + MARKS_ROWS), false, Image.FORMAT_RGBA8)
 	img.fill(Color.MAGENTA)
 	var marks := Content.picture(MARKS_PICTURE)
@@ -160,7 +191,7 @@ static func build_atlas() -> ImageTexture:
 		by_path[path] = next
 		next += 1
 	atlas_image = img
-	return ImageTexture.create_from_image(img)
+	return img
 
 
 ## The mean colour of what shines in the first model of material `m`, one with no place in the atlas (Mat.TILED).
@@ -229,6 +260,10 @@ static func tint(m: int) -> Color:
 ## that `looks` some other way at times changes, or comes up only after rain (see looks_texel), how it sways
 ## (sway_texel), whether it floats, is never mirrored or is a crop, and how a crop's plants differ (crop_texel).
 static func build_plants() -> ImageTexture:
+	return _kept("plants", _make_plants)
+
+
+static func _make_plants() -> Image:
 	var all := PLANTS + Plants.custom_frames() + SEASON_FLOWERS
 	var img := Image.create_empty(PLANT_W * mini(all, PLANT_ROW), plant_at(all - 1).y + PLANT_H + 1, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
@@ -408,7 +443,7 @@ static func build_plants() -> ImageTexture:
 					_plant_px(img, row + v, x, 0, pile[0])
 				_plant_px(img, row + v, x, h - 1, pile[rng.randi_range(1, 3)])
 	season_flowers(img, PLANTS + Plants.custom_frames())
-	return ImageTexture.create_from_image(img)
+	return img
 
 
 ## The flowers of spring and of autumn from column `first` (grass.gdshader picks the season's by Sky.flower_season):
@@ -617,6 +652,10 @@ static func plant_cut(img: Image, v: int, across := 1) -> Image:
 ## of the crown end along leaf outlines. Alpha marks the upper edge of every leaf, so
 ## single leaves show the way grass blades do.
 static func build_clumps(cell := CLUMP, sizes: Array = CLUMP_SIZES, conifers := true) -> ImageTexture:
+	return _kept("clumps %d %s %s" % [cell, sizes, conifers], _make_clumps.bind(cell, sizes, conifers))
+
+
+static func _make_clumps(cell: int, sizes: Array, conifers: bool) -> Image:
 	var rows := CLUMP_ROWS if conifers else sizes.size()
 	var img := Image.create_empty(cell * 4, cell * rows, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
@@ -653,7 +692,7 @@ static func build_clumps(cell := CLUMP, sizes: Array = CLUMP_SIZES, conifers := 
 	for row in rows:
 		for v in 4:
 			_mark_edges(img, Vector2i(v * cell, row * cell), cell)
-	return ImageTexture.create_from_image(img)
+	return img
 
 
 ## How much of its `cell` px square each row of the clump picture `img` fills, from the
@@ -683,6 +722,10 @@ static func row_reach(img: Image, cell: int) -> PackedFloat32Array:
 ## Leaf clusters of bushes, `cell` px squares: four variants of each of BUSH_SIZES, then
 ## the same bunches with berries, then twigs (see BUSH_SIZES).
 static func build_bush_clumps(cell: int) -> ImageTexture:
+	return _kept("bushes %d" % cell, _make_bush_clumps.bind(cell))
+
+
+static func _make_bush_clumps(cell: int) -> Image:
 	var img := Image.create_empty(cell * 4, cell * BUSH_ROWS, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var rng := RandomNumberGenerator.new()
@@ -704,7 +747,7 @@ static func build_bush_clumps(cell: int) -> ImageTexture:
 		var twigs := Vector2i(v * cell, BUSH_TWIG_ROW * cell)
 		_branches(img, twigs, cell, rng)
 		_mark_edges(img, twigs, cell)
-	return ImageTexture.create_from_image(img)
+	return img
 
 
 ## Draws `count` round berries two by two pixels on the leaves of the `cell` px

@@ -33,6 +33,8 @@ var _buttons: Array[Button] = []
 var _labels: Array[Label] = []
 ## The buttons' icons, each pixel of them a whole number of the screen's (_size_pics).
 var _pics: Array[TextureRect] = []
+## Where in each its drawn pixels are.
+var _drawn: Array[Rect2] = []
 ## Screen pixels an icon's pixel takes now (0 before the first fit).
 var _pic_px := 0
 ## The shaded disc under the buttons: its centre and radius.
@@ -60,6 +62,7 @@ func _ready() -> void:
 		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		b.add_child(pic)
 		_pics.append(pic)
+		_drawn.append(Rect2())
 		var key := Keys.names("slot_%d" % (i + 1)) if Keys.action(g.name).is_empty() else Keys.names(g.name)
 		b.tooltip_text = "%s (%s)" % [Lang.t(g.title), key] if key != "" else Lang.t(g.title)
 		b.focus_mode = Control.FOCUS_NONE
@@ -101,10 +104,11 @@ func _size_pics() -> void:
 			var img := UiStyle.image_of(UiStyle.icon("g_" + Gestures.LIST[i].name))
 			img.resize(img.get_width() * px, img.get_height() * px, Image.INTERPOLATE_NEAREST)
 			pic.texture = ImageTexture.create_from_image(img)
+			_drawn[i] = img.get_used_rect()
 		pic.scale = Vector2(1.0 / s, 1.0 / s)
 		pic.size = pic.texture.get_size()
 		# The drawn pixels in the middle (an odd icon has a clear column or row).
-		var used := Rect2(pic.texture.get_image().get_used_rect())
+		var used := _drawn[i]
 		pic.position = Vector2(BUTTON, BUTTON) * 0.5 - (used.position + used.size * 0.5) / s
 	_pic_px = px
 

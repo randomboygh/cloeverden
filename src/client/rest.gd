@@ -15,6 +15,7 @@ extends RefCounted
 ## A game run from its folder has no list: there the rest comes in GROUPS and only when asked for.
 
 const Journal := preload("res://src/shared/log/journal.gd")
+const Calm := preload("res://src/client/common/calm.gd")
 
 ## What tools/script_order.gd writes into `dir`: the list, and the two scripts in a loop.
 const ORDER := "rest_order.gd"
@@ -59,8 +60,6 @@ var built := false
 var took_us := 0
 ## The menu's own scene, null once Main has the menu.
 var _start: Node
-var _pointer := Vector2.ZERO
-var _used_at := 0
 var _free_at := 0
 var _hurried_at := 0
 
@@ -98,10 +97,13 @@ static func by_one() -> bool:
 ## A frame of the menu with nothing asked for: a script or a step, several where they are small, none while something is
 ## pressed.
 func behind() -> void:
-	if not by_one() or built and (_start != null or done()):
+	if not by_one() or built and (_start != null or not left()):
 		return
 	var from := Time.get_ticks_usec()
-	if in_use() and (from < _free_at or _next >= _main and _start != null or Input.is_anything_pressed()):
+	if in_use() and (from < _free_at or done() or _next >= _main and _start != null or Input.is_anything_pressed()):
+		return
+	if done():
+		let_go()
 		return
 	_go(BEHIND_US)
 	var now := Time.get_ticks_usec()
@@ -117,11 +119,7 @@ func hurry() -> void:
 
 ## Whether the menu is in use (CALM_MS).
 func in_use() -> bool:
-	var at := (_start if _start != null else main).get_viewport().get_mouse_position()
-	if at != _pointer or Input.is_anything_pressed():
-		_pointer = at
-		_used_at = Time.get_ticks_msec()
-	return Time.get_ticks_msec() - _used_at < CALM_MS
+	return Calm.ms((_start if _start != null else main).get_viewport()) < CALM_MS
 
 
 ## How far it has gone, 0 to 1 once Main is made.
@@ -140,6 +138,12 @@ func fraction() -> float:
 ## Nothing is left, for the menu's windows and editors neither.
 static func done() -> bool:
 	return _next == _list.size()
+
+
+## Whether behind() has something to do yet: scripts to load, then what the engine read of them to let go of, so that a world
+## has the room at once.
+static func left() -> bool:
+	return not done() or _keeper != null
 
 
 ## Main has the menu: what is left goes on under it.
