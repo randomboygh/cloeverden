@@ -28,19 +28,26 @@ const ROLES := {
 }
 ## Bits of `shader_bits`, one word per material for world.gdshader: the priority at a
 ## boundary (low 4 bits), DRAINS (no puddles), and the kind of patches on open ground
-## (`ground`: none, soil, sand, rock) in bits 5 and 6, from bit 8 the texels its
-## boundaries go ragged over (`fray`, 0..7), from bit 11 the texels it reaches into
-## another material on the sides of cells (`side_fray`, 0..7), from bit 14 how brightly
-## it shines by itself (`glow` × 15).
+## (`ground`: none, soil, sand, rock) in bits 5 and 6, from bit 8 the look of its
+## borders (BORDERS), from bit 11 whether they are ragged on the sides of cells too
+## (`side_fray`, 0..7: over 0), from bit 14 how brightly it shines by itself (`glow` × 15).
 const PRIORITY_MASK := 15
 const DRAINS := 16
 const GROUND_SHIFT := 5
-const FRAY_SHIFT := 8
 const SIDE_FRAY_SHIFT := 11
 ## The material shines by itself (`glow` over zero): bits 14..17 hold glow × 15.
 const GLOW_SHIFT := 14
-## The material's boundaries with the tops beside run in waves both ways (`wavy`: a path).
-const WAVY := 1 << 18
+## The look of a ground's borders with the ground beside, bits 8..10 and, its fourth bit, 18: BORDERS is the order of the
+## table of world.gdshader, the looser ground later: of two that meet the later gives the look. `laid`, what is laid by hand
+## and any other material of a `priority`, only ever lies over the ground beside.
+const BORDER_SHIFT := 8
+const BORDER_HIGH := 15
+const BORDERS := ["chips", "lobes", "crumbs", "pebbles", "grains", "tufts", "dust", "waves", "laid"]
+## Which ground has which, by its `marks`; `fray` makes it dust, `wavy` waves.
+const BORDER_OF := {
+	"rock": "chips", "basalt": "chips", "ice": "chips", "reef": "chips", "moss": "lobes", "snow": "lobes", "clay": "lobes", "soil": "crumbs", "peat": "crumbs",
+	"mycelium": "crumbs", "bed": "crumbs", "scree": "pebbles", "sand": "grains", "turf": "tufts", "salt": "dust", "ash": "dust",
+}
 ## Under snow the lines of its top's texture darker than `snow_relief` show through as blue
 ## shades: bits 19..21 hold (snow_relief - 0.2) / 0.02, 1..7, 0 for none.
 const SNOW_RELIEF_SHIFT := 19
@@ -192,7 +199,7 @@ static func refresh() -> void:
 		flags.append((SOLID if r.solid else 0) | (ROOF if r.roof else 0) | (SLOPE if r.slope else 0))
 		corner_shape.append(["sharp", "soft", "round"].find(r.corners))
 		layers.append(r.layers)
-		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | (r.fray << FRAY_SHIFT) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (WAVY if r.wavy else 0) | (MOLTEN if r.molten else 0) | _wear_bits(WEARS.find(r.wear)) | (MARKS.find(r.marks) << MARKS_SHIFT) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
+		shader_bits.append(r.priority | (DRAINS if r.drains else 0) | (GROUNDS.find(r.ground) << GROUND_SHIFT) | _border_bits(border_of(r)) | (r.side_fray << SIDE_FRAY_SHIFT) | (roundi(r.glow * 15.0) << GLOW_SHIFT) | (MOLTEN if r.molten else 0) | _wear_bits(WEARS.find(r.wear)) | (MARKS.find(r.marks) << MARKS_SHIFT) | (_relief_step(r.snow_relief) << SNOW_RELIEF_SHIFT))
 		burns.append(r.burns)
 		decays.append(r.decay)
 		ages.append(1 if r.decay > 0.0 or WEARS.find(r.wear) > 0 else 0)
@@ -278,6 +285,16 @@ static func refresh() -> void:
 			BED_WET = i if role == "bed_wet" else BED_WET
 			MYCELIUM = i if role == "mycelium" else MYCELIUM
 			MOSS_GROUND = i if role == "moss" else MOSS_GROUND
+
+
+## The look of the borders of the ground of record `r`, its place in BORDERS.
+static func border_of(r: Dictionary) -> int:
+	return BORDERS.find("waves" if r.wavy else ("dust" if r.fray > 0 else BORDER_OF.get(r.marks, "laid")))
+
+
+## The bits of the look of borders `look` in shader_bits.
+static func _border_bits(look: int) -> int:
+	return (look & 7) << BORDER_SHIFT | (look & 8) << BORDER_HIGH
 
 
 ## The bits of the kind of wear `kind` (an index of WEARS) in shader_bits.

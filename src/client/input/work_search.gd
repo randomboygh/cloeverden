@@ -222,11 +222,12 @@ func dug_out(dug: Vector3i) -> void:
 				var c := dug + Vector3i(dx, dy, dz)
 				if not is_ore(w, c):
 					ore.erase(c)
-				elif not ore.has(c) and _bare(w, c):
+				elif not ore.has(c) and bare(w, c):
 					ore[c] = true
 
 
-static func _bare(w, c: Vector3i) -> bool:
+## Whether a side of cell `c` lies open.
+static func bare(w, c: Vector3i) -> bool:
 	return SIDES.any(func(s: Vector3i) -> bool: return not Mat.is_solid(w.get_cell(c.x + s.x, c.y + s.y, c.z + s.z)))
 
 
@@ -268,18 +269,25 @@ func nearest_ore(but: Dictionary) -> Variant:
 # --- The way out of a pit -----------------------------------------------------------------
 
 
-## The nearest place as high as level `top`, or the highest there is, that a body standing in cell `feet` could walk up to
-## with the cells `gone` dug out: up a cell a step, as it jumps.
-static func climbs_to(w, feet: Vector3i, top: int, gone: Array) -> Vector3i:
+## The nearest place as high as level `top`, or else the highest there is, that a body standing in cell `feet` could walk to
+## with the cells `gone` dug out: up a cell a step, as it jumps. With `site`, a place past those columns, whatever its
+## level, looked for toward `aim` first (a pit's floor is wide, and the way out of it is most often where it was).
+static func climbs_to(w, feet: Vector3i, top: int, gone: Array, site := Rect2i(), aim := Vector3i.ZERO) -> Vector3i:
 	var stands := floor_under(w, feet.x, feet.y, feet.z, gone)
 	# (On a slope the body stands within the cell of the ground: over it then.)
 	var best := Vector3i(feet.x, stands if stands >= 0 else floor_under(w, feet.x, feet.y + 1, feet.z, gone), feet.z)
 	var known := {best: true}
 	var next: Array[Vector3i] = [best]
-	var i := 0
-	while i < next.size() and best.y < top and next.size() < PIT_MOST:
-		var at := next[i]
-		i += 1
+	while not next.is_empty() and best.y < top and known.size() < PIT_MOST:
+		var first := 0
+		if site.has_area():
+			for i in range(1, next.size()):
+				if (next[i] - aim).length_squared() < (next[first] - aim).length_squared():
+					first = i
+		var at := next[first]
+		next.remove_at(first)
+		if site.has_area() and not site.has_point(Vector2i(at.x, at.z)):
+			return at
 		for s in range(1, 5):
 			var c := at + SIDES[s]
 			var y := floor_under(w, c.x, at.y + 1, c.z, gone)

@@ -30,6 +30,26 @@ in the library: `cloeverden-builds/world/natural-marks/`, `world/variety/`.
   so they run on along a whole hillside; a tile with the top's colour along its upper edge (`MARKS_CAPPED`: soil, turf, moss,
   snow, salt, mycelium) is only mirrored, and basalt's columns are each moved by their own.
 
+**Borders between grounds** (`world.gdshader`, the loop over the cells beside; the user's ask of 2026-12-25: every ground meets
+another in a ragged edge that suits it, none along the cells)
+- A noise strays the border up to `BORDER_MOST` texels to either side of the cells' edge, the same seen from both cells. How it
+  strays is the look of the looser of the two grounds, the later in `Mat.BORDERS`: `chips` of rock and ice in steps, round
+  `lobes` of clay, moss and snow, `crumbs` of soil and peat, `pebbles` of scree, `grains` of sand, `tufts` of turf, `dust` of
+  salt and ash, long `waves` of a path and a burn. The numbers of each are in the shader's `border_way`.
+- A material's look follows from its `marks` (`Mat.BORDER_OF`); `fray` over 0 makes it dust and `wavy` waves. A new kind of
+  `marks` for a natural ground needs a line there (`shader_pairs_test`). Any other material of a `priority` (a boardwalk, paving,
+  crystal, lava, a mod's ground without `marks`) is `laid`: it lies a texel or two over the ground beside.
+- The one of the higher `priority` lies over the other and reaches a little over the edge; of two alike the one of the later
+  number. No `priority` (built blocks) keeps the border straight. On walls both must have a `side_fray` over 0. An ore's border
+  with other ground is the stone's. What comes down a wall over the edge is drawn as the texels above it, mirrored (`hung`), or the
+  turf and the snow that hang from the top of their tiles would hang under it.
+- The noise is looked up on the border itself, not at the texel: along the cells' edge, or along the diagonal where the border
+  goes round a corner of the cells. So what strays over the edge is one piece, with no islands beside it. Only the side the texel is
+  by is looked at: a side farther off once drew its own noise there as a straight edge, half a cell long.
+- A cell knows the four beside it, not those across its corners, so its face says across which of them its own ground goes on
+  (`MeshFaces.OWN_CORNERS`, four bits of the flag): there the border turns. Without it thin curls of the other ground stood at the
+  corners of patches.
+
 **Lands.** Over turf and moss three marks in four are the land's (`land_marks`, `LAND_SHARE`): `needles` with roots in the
 spruce and pine woods, old `leaves` in the woods of broad leaves, `dry` tussocks and bare crust in the steppes, savannas and deserts,
 `lichen` with sorted stones in the tundras. The kind stands in the alpha of `biome_tints` at grass (`RoofMap`), the land is
@@ -81,7 +101,9 @@ A wall of logs gives each log a tone of its own.
 higher on one side, and lies along the top of a fallen trunk; lichens; knots, resin running from some; a hollow in a thick
 trunk now and then; and each cut wood its own tone. How much of each a species has is its `bark_marks` (moss, lichen, resin,
 hollows, each 0 to 1). It is worked out in the bark's own texels round and along the wood, only on wood thick enough to show
-its bark.
+its bark: `BARK_THICK` px in radius, `RELIEF_LOW` for the pine's trunk and the birch's, its log and fallen trunk too (bit 1 of a
+tube), which plain were bare white strips. On wood that thin keep the moss low (the birch's 0.1): it lies on the bark in patches
+as wide as the trunk and breaks its outline up.
 
 **Water**
 - Duckweed (`duckweed` in `water.gdshader`) lies in rafts on the pools of swamps and, thinner, of bogs, much here and none there

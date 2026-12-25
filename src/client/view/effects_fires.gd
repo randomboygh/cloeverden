@@ -151,6 +151,12 @@ static func _flame_look(id: String) -> Array:
 	return [Items.cold_light(id), Items.blinks(id), Items.candle_flame(id), Items.flame_tint(id)]
 
 
+## The colour `flame` (a torch_flame) burns or glows in as the light it burns as (flame_style) shines (Items.light_tint:
+## burning sulphur, glowing mushrooms, fireflies), null for a common flame's.
+static func flame_color(flame: CPUParticles3D) -> Variant:
+	return Items.light_tint(flame.get_meta(&"burns", ""))
+
+
 ## Makes `flame` (a torch_flame) burn as light `id` does ("": as a torch): tongues of flame, of its own colour for one
 ## with a `flame_tint` (burning sulphur's blue); a candle's teardrop (`hand`: of one held); of a cold light (an item's
 ## `cold_light`: glowing mushrooms in a jar) a few slow motes of its glow drifting up round it, those of live things

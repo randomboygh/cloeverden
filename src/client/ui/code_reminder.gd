@@ -45,7 +45,7 @@ func _known() -> bool:
 
 func _look() -> void:
 	var game = hud.game
-	if game.bot != null or game.link.hosted != null or game.link.join_url == "" or not game.link.welcomed():
+	if game.bot != null or game.link.mine() != null or game.link.join_url == "" or not game.link.welcomed():
 		return
 	_since += EVERY
 	if _since >= KEEP:

@@ -122,6 +122,8 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `fire.base`). With no light held, a thing worn that glows (an item's `worn_light` with its `cold_light`: a
   crystal pendant, `Character.light_worn`, `Items.worn_glow`) widens the player's faint glow to its reach in its
   colour at `Sky.WORN_ENERGY`, steady and with no shadow; the others' glow the same (`Others._light_hands`).
+  A light's trail on the water by it is of its colour too (`water.gdshader` `fire_glint_colors`, from
+  `WaterEffects.glint_color`: the tint with its brightest channel at 1, a common flame's `FLAME_GLINT`).
 - The slice of levels (`cut_height`, set by `ChunkStreamer.update_cut` at once, without delay) is only the one
   chosen by the level buttons (`manual_level`): the levels above it melt as a ghost, a step per level, and
   darker (`ghost_share`, `depth_fade`), around the player a clean window with an edge melting by dithering
