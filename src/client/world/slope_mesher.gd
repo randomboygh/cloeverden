@@ -23,18 +23,33 @@ static func patch(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: 
 	return WorldData.make_patch(h, far)
 
 
-## True when the top of padded ground cell `i` lies at the shore of water on its level
-## (also the bank of water a level lower that its slope goes on down into; SlopeMesher.level_bed_material asks it).
-static func shore_top(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int) -> bool:
+## The columns round a cell: the way to each, east and south, and the low corners (bits, CORNER_DIRS) of the
+## cell's slope that meet it.
+const AROUND: Array[Vector3i] = [Vector3i(1, 0, 6), Vector3i(-1, 0, 9), Vector3i(0, 1, 12), Vector3i(0, -1, 3),
+	Vector3i(-1, -1, 1), Vector3i(1, -1, 2), Vector3i(1, 1, 4), Vector3i(-1, 1, 8)]
+
+
+## True when the sloping top of padded ground cell `i` goes down into water: on its own level (`down` 0), or on
+## the one under it (`down` a level's stride), where the slope goes on down into the cell below. Such water is
+## open above (a crown's leaves over it leave it open) and lies in a column that a low corner meets, and nothing
+## else is open there: no dry ground, no lower side of a river's step, but at a corner with the water beside it
+## too. What is open at the high corners lies behind the crest: a bank between two pools goes down into each.
+## Ground level with water a level lower is its shore: a bank falling a level a column on the diagonal has a
+## strip of it a column wide, all under the water; taken for something else open, it left the bank bare and
+## the water's edge in teeth (the user 2026-12-23).
+static func shore_top(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, down: int, dy: int,
+		dz: int) -> bool:
 	var wet := false
-	var deep := sh[i - dy] & 15 != 0 and c[i - dy] != AIR and c[i - dy] != WATER
-	for o: int in [1, -1, dz, -dz, dz + 1, dz - 1, 1 - dz, -1 - dz]:
-		var n := c[i + o]
-		if n == WATER:
-			wet = wet or c[i + o + dy] == AIR
-		elif n == AIR and deep and c[i + o - dy] == WATER:
-			wet = true
-		elif n == AIR or n == LEAVES:
+	for a in AROUND:
+		var j := i + a.x + a.y * dz
+		if sh[i] & a.z == 0 or cov[c[j]]:
+			continue
+		if down != 0 and c[j] == WATER:
+			return false
+		var n := j - down
+		if c[n] == WATER:
+			wet = wet or c[n + dy] == AIR or c[n + dy] == LEAVES
+		elif not cov[c[n]] and (a.x == 0 or a.y == 0 or c[i - down + a.x] != WATER and c[i - down + a.y * dz] != WATER):
 			return false
 	return wet
 
@@ -318,7 +333,7 @@ static func level_bed_material(c: PackedByteArray, i: int, dy: int, dz: int, p: 
 ## in the bed's material, not the bank's. -1 where that top has none: only an outer
 ## corner (three corners low) beside water has one. Told from the corners' heights, not
 ## the whole patch: many cells lie under cut corners.
-static func level_bed_under(c: PackedByteArray, sh: PackedByteArray, i: int, dy: int, dz: int) -> int:
+static func level_bed_under(c: PackedByteArray, sh: PackedByteArray, cov: PackedByteArray, i: int, dy: int, dz: int) -> int:
 	var t := i + dy
 	var low := sh[t] & 15
 	if low != 7 and low != 11 and low != 13 and low != 14 \
@@ -326,7 +341,7 @@ static func level_bed_under(c: PackedByteArray, sh: PackedByteArray, i: int, dy:
 		return -1
 	var h := _corner_heights(sh, t, dy)
 	var code := WorldData.diag_corner(h)
-	if code < 0 or code >= 4 or not (c[t + dy] == WATER or shore_top(c, sh, t, dy, dz)):
+	if code < 0 or code >= 4 or not (c[t + dy] == WATER or shore_top(c, sh, cov, t, 0, dy, dz)):
 		return -1
 	return _bed_beside(c, t, dy, dz, code, h[(code + 2) & 3])
 
