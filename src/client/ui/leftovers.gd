@@ -14,7 +14,7 @@ extends RefCounted
 ##   and writes it whole again, whatever is in it. It goes by the same rule. Without its folder the engine writes none
 ##   in this run (it would hold the old ones again); as it next starts it makes the folder.
 ## - PASSING, the game's own files on their way out or in: deleted within a second, or as their dialog closes, unless
-##   the run was cut short.
+##   the run was cut short; the last text shared as a file stays for the app it went to, till a start a day later.
 ##
 ## What went and what the engine keeps now is a line of the report («Analytics» → «System»).
 
@@ -27,10 +27,10 @@ const SELF := "res://src/client/ui/leftovers.gd"
 const USER := "user://"
 const SHADERS := "shader_cache"
 const PIPELINES := "vulkan"
-## ModZip.COPY, PACKED and STAGE, SavesFile.COPY and PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR (ui_test holds them
-## together: to load those scripts here would make every start longer).
+## ModZip.COPY, PACKED and STAGE, SavesFile.COPY and PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT (ui_test
+## holds them together: to load those scripts here would make every start longer).
 const PASSING := ["mod_import.zip", "mod_export.zip", "mod_stage", "saves_import.zip", "saves_export.zip", "photo.png",
-	"bench_save"]
+	"bench_save", "shared"]
 ## Bytes a cache may grow to where the names of today's files are not known: the shaders' code (Mobile), and what a driver
 ## has built of it (Compatibility's programs, a phone's pipelines). Far above what one version leaves: past it an update
 ## costs two long starts instead of one. At 16 MB for the code a phone where a few versions were played in a day had 35
