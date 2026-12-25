@@ -55,7 +55,7 @@ is told nothing, so no client can show more than its player's skill does. A leve
   ordinary prints that fade as those do, and the grass there stands up (`Tracks.let_go`, `Trample.lift`).
 - **Work by portions:** a trail is looked over only when something changed for it (a point told, the player `WALKED`
   2 units on, snow come or gone, a level), and at most `WORK` 10 prints are laid or shaded a frame, those within the screen
-  and `AHEAD` 5 units more. A dozen beasts walking round a walking player cost some 0.06 ms a frame on a PC. A trail told
+  and `AHEAD` 5 units more. A dozen beasts walking round a walking player cost some 0.08 ms a frame on a PC. A trail told
   for the first time comes up over `RISE` 1 s.
 
 **A new species** gets a trail by one field, `track`; a new shape of prints is an entry of `Trails.SHAPES` and a value of the
