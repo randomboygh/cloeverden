@@ -21,9 +21,12 @@ signal led(type: String)
 ## The button of the heading over `stores` (storages of the window) was tapped: what is ready there is to be taken.
 signal taken(stores: Array)
 
-## The room over a heading besides the list's own gap, and how far the tick stands off a button's corner, in UI pixels.
+## The room over a heading besides the list's own gap, in UI pixels.
 const ROOM := 2
-const TICK_INSET := 3
+## How far the tick stands off a button's side and top, in UI pixels: right at the frame, so the type's picture stays whole
+## (the last column of the tick's own picture is clear, UiIcons KEPT).
+const TICK_SIDE := 1
+const TICK_TOP := 2
 
 ## The headings shown: type -> {"line" (HeadStrip), "gap" the room over it, "stores" the storages under it, "take" its
 ## button (null for a type that gives nothing)}.
@@ -47,7 +50,9 @@ func _init(game, own: FoldStrip) -> void:
 		tick.texture = UiStyle.icon("ready_tick")
 		tick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tick.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, TICK_INSET)
+		tick.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, TICK_SIDE)
+		tick.offset_top += TICK_TOP - TICK_SIDE
+		tick.offset_bottom += TICK_TOP - TICK_SIDE
 		way.add_child(tick)
 		own.show_button(way, false)
 		_ways[type] = way

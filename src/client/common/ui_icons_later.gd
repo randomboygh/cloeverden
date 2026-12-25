@@ -5,7 +5,7 @@ extends RefCounted
 
 ## The icons whose shape a doubled middle would break (slanted lines, a finger's edge): made even with a clear
 ## column or row instead (UiStyle._even), as the gestures' ("g_…").
-const KEPT := ["gesture", "finger", "mouse_big_left", "mouse_big_right", "card_place", "card_road", "card_food"]
+const KEPT := ["gesture", "finger", "mouse_big_left", "mouse_big_right", "card_place", "card_road", "card_food", "ready_tick"]
 const ICONS := {
 	# The types of storages in the bag's window (StoreTypes): a chest and a sack in ink with an amber lock and string, the
 	# yard's fence; and the green tick on a button behind which something is ready.
@@ -41,13 +41,15 @@ const ICONS := {
 		"www.www.www",
 	],
 	"ready_tick": [
-		".....kkk",
-		"....kkek",
-		"kkkkkeek",
-		"kekkeekk",
-		"keeeekk.",
-		"kkeekk..",
-		".kkkk...",
+		"......kkk",
+		".....kkek",
+		"kkk.kkeek",
+		"kekkkeeek",
+		"keekeeekk",
+		"keeeeekk.",
+		"kkeeekk..",
+		".kkekk...",
+		"..kkk....",
 	],
 	# The yard's things on the strips of the bag's storages, by their prop: two eggs in a nest, a coop of twigs and one of
 	# boards, a trough of grain.
