@@ -36,6 +36,7 @@ const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 const CardShader := preload("res://shaders/card.gdshader")
 const MapShader := preload("res://shaders/map_ground.gdshader")
 const FigureShader := preload("res://shaders/figure_preview.gdshader")
+const GradeShader := preload("res://shaders/grade.gdshader")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const PlayerView := preload("res://src/client/view/player.gd")
@@ -197,18 +198,20 @@ func wanted() -> Array:
 		mixes.append([shadow, lit, 0, false, false])
 	var casters: int = Effects.FIRE_CASTERS | PixelView.plant_casters
 	var things: bool = PixelView.shadow_on_things
-	if game.effects.shadows:
+	# Before a world (WorldAhead) there are no effects yet.
+	var fires: bool = game.effects.shadows if game.effects != null else game.settings.fires_cast()
+	if fires:
 		for lit: bool in torch:
 			mixes.append([shadow, lit, casters, things, false])
 	# The moon gives up its shadow beside a fire's real one (Sky.moon_yields, on «среднее»: moon_gives): the moon lit
 	# without a shadow and the fire's shadow, both in the base pass.
-	if game.sky.moon_yields and game.sky.moon_gives and game.effects.shadows and shadow:
+	if game.sky.moon_yields and game.sky.moon_gives and fires and shadow:
 		for lit: bool in torch:
 			mixes.append([false, lit, casters, things, false])
 	if game.sky.hide_dark:
 		for lit: bool in torch:
 			mixes.append([false, lit, 0, false, true])
-		if game.effects.shadows and not shadow:
+		if fires and not shadow:
 			for lit: bool in torch:
 				mixes.append([false, lit, casters, things, true])
 	return mixes
@@ -244,14 +247,28 @@ func start(software := false, anew := false, built := false) -> void:
 
 ## For the programs built while the world is made (ShaderQueue): the hidden view with the kinds known before any chunk is
 ## built and those the chunks will bring, none shown yet, and the mixes they are to be drawn under (ask_for), the
-## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame.
-func ask() -> Array:
+## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame; behind the menu (`apart`,
+## WorldAhead) one a frame that asks for it (ask_window), and the last pass over the picture with them.
+func ask(apart := false) -> Array:
 	passes = RenderingServer.get_current_rendering_method() != "mobile"
 	_build(true)
-	all_at_once = true
-	_make_windows([[MapShader, false]])
-	_next_window()
+	all_at_once = not apart
+	_make_windows([[MapShader, false]] + ([[GradeShader, false]] if apart else []))
+	if not apart:
+		_next_window()
 	return wanted()
+
+
+## Draws the next of the windows' shaders (`ask`, `apart`), and nothing else; false when none is left.
+func ask_window() -> bool:
+	return _next_window()
+
+
+## Draws nothing till it is asked again (ask_for, ask_window).
+func rest() -> void:
+	_hide()
+	for w: Array in windows:
+		RenderingServer.canvas_item_set_visible(w[0], false)
 
 
 ## Draws `count` kinds from the `from`th on under mix `m`, and nothing else.

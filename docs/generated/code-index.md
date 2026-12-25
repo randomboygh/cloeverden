@@ -71,6 +71,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## src/client/common
 
+- `src/client/common/calm.gd`: How long the main menu is let be: what is made behind it holds its picture for a while, so it waits for a moment when nobody presses, taps or moves the pointer (Rest, then WorldAhead, each asking…
 - `src/client/common/card_mini.gd`: A collectible card in a few points (docs/systems/cards.md): its front in SIZE of them, for a wall (CardModel) and the message of a part (HudMessages), and in ICON of them, for a slot of the bag…
 - `src/client/common/choices.gd`: The steps some settings choose from that belong to big scripts, the interface, the map and the music: kept apart, as the settings are read before the main menu, whose scene loads none of those…
 - `src/client/common/clipboard.gd`: Text put into the device's clipboard («Скопировать», «Скопировать всё», a server's address).
@@ -485,6 +486,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/client/view/way_back.gd`: The first minutes after a death on a dark night (backlog 2р item 5, the user's pick): for TIME seconds of play the player come back has a soft light of their own (Sky._update_torch: where no light is…
 - `src/client/view/window_glow.gd`: Windows lit from inside: the glass of a window glows warm from outside at dusk and at night while a fire burns or a light set down is lit in the room behind it (under a roof, within its reach).
 - `src/client/view/wisps.gd`: Will-o'-the-wisps: on nights out of winter a few pale flames hang and wander over the murky water of swamps and bogs (WorldCells.murk) near the view.
+- `src/client/view/world_ahead.gd`: What every world needs, made behind the main menu once the rest of the game is there (rest.gd), so that a world asked for then has less to wait for: the materials it is drawn with…
 
 ## src/client/world
 
@@ -577,6 +579,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/content/mods.gd`: The set of bundles the game plays with.
 - `src/shared/content/own_mods.gd`: One's own mods, the ones the content editor writes (stage 2, decision 186, 13А): where they lie and how their records are written.
 - `src/shared/content/phenomena.gd`: The rare phenomena (decision 239), read from `content/*/data/phenomena.yaml` (see Content): what comes to the world once a year or more rarely and lasts some days, the same for every player (the…
+- `src/shared/content/pictures.gd`: The pixels of the game's own pictures, read by the processor alone.
 - `src/shared/content/plants.gd`: Plants on grass: what each gives when the layer of grass it grows on is cut (see the material's `mow`).
 - `src/shared/content/skills.gd`: The skills, read from `content/*/data/skills.yaml` (see Content; decision 164): each grows from one kind of work (`role`: gather, chop, dig, craft, build, cook, hunt, fish, swim) and makes it faster.
 - `src/shared/content/starts.gd`: How a new world starts, read from `content/*/data/starts.yaml` (see Content): what bare hands do (`hand_*`, Tools.HAND), what the bag of a new character holds and the camp by the spawn, each thing of…
