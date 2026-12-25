@@ -8,6 +8,8 @@ const Notice := preload("res://src/shared/game/notice.gd")
 const STEPS := [0.08, 0.05, 1.0 / 60.0]
 ## How fast the player of _test_same walks, in cells a second: faster than anybody runs.
 const PACE := 11.0
+## The columns of herbs a look takes in all.
+const HERBS := (2 * Notice.HERBS_NEAR + 1) * (2 * Notice.HERBS_NEAR + 1)
 
 var _w: WorldData
 var _gen
@@ -144,6 +146,7 @@ func _test_same() -> void:
 		var most := 0
 		var over := 0
 		var late := 0
+		var busy := 0
 		for k in int(14.0 / seconds):
 			var t := k * seconds
 			# There and back along the land's diagonal, clear of its edges.
@@ -153,6 +156,7 @@ func _test_same() -> void:
 			var left := _left(s)
 			told.clear()
 			s.notice.step(seconds, s)
+			busy += int(s.notice._gone_by == 0.0)
 			if _looks(s) == looks:
 				most = maxi(most, left - _left(s))
 				late += told.size()
@@ -171,6 +175,8 @@ func _test_same() -> void:
 		_check(late == 0, "%s: what a look found is told in the step the next one begins (%d told in others)" % [steps, late])
 		_check(most == Notice.HERBS_A_STEP and over == 0,
 			"%s: none looks at more than %d columns of herbs (%d), the one the next look begins in at none (%d)" % [steps, Notice.HERBS_A_STEP, most, over])
+		_check(busy <= began.size() * (ceili(HERBS / float(Notice.HERBS_A_STEP)) + 2), "%s: those with nothing to look at only count the time (%d of %d had)" % [
+			steps, busy, int(14.0 / seconds)])
 		s.close()
 	var herbs := kinds.keys().filter(func(id: String) -> bool: return Plants.BY_ID.has(id))
 	var trees := kinds.keys().filter(func(id: String) -> bool: return not Content.find("trees", id).is_empty())
@@ -234,16 +240,15 @@ func _test_lately() -> void:
 				out.append(_left(s))
 		return out
 	_stand_in(s, foot)
-	var side := 2 * Notice.HERBS_NEAR + 1
 	var none := []
 	none.resize(Notice.HERBS_AGAIN - 1)
 	none.fill(0)
 	var still: Array = looks.call(2 * Notice.HERBS_AGAIN + 1)
-	_check(still == [side * side] + none + [side * side] + none + [side * side], "one who stands still looks at the same herbs once in %d looks: %s" % [
+	_check(still == [HERBS] + none + [HERBS] + none + [HERBS], "one who stands still looks at the same herbs once in %d looks: %s" % [
 		Notice.HERBS_AGAIN, still])
 	_stand_in(s, foot + Vector3i(1, 0, 0))
 	var aside: Array = looks.call(2)
-	_check(aside == [side, 0], "a cell aside they look at the columns new to them: %s" % [aside])
+	_check(aside == [2 * Notice.HERBS_NEAR + 1, 0], "a cell aside they look at the columns new to them: %s" % [aside])
 	w.set_cell(herb.x, 0, herb.y, Mat.GRASS)
 	looks.call(2)
 	var early: bool = knows.plants.has(land[1])
@@ -261,7 +266,7 @@ func _test_long_steps() -> void:
 	s.notice.step(0.05, s)
 	s.notice.step(0.4, s)
 	var all := _trees_at_once(s.players[0].feet())
-	_check(knows.plants.size() == all.size() and _left(s) > 0 and _left(s) < Notice.HERBS_A_STEP * Notice.HERBS_A_STEP,
+	_check(knows.plants.size() == all.size() and _left(s) > 0 and _left(s) < HERBS,
 		"in the middle of a look no herb is noted yet (%s)" % [knows.plants.keys()])
 	s.notice.step(0.6, s)
 	var herbs := _herbs_at_once(s.players[0].feet())
@@ -271,6 +276,14 @@ func _test_long_steps() -> void:
 	for i in 7:
 		s.notice.step(0.05, s)
 	_join(s, _rich)
+	var began := []
+	for i in 42:
+		var before := _looks(s, 1)
+		s.notice.step(0.05, s)
+		if _looks(s, 1) > before:
+			began.append(i)
+	_check(began.size() == 3 and began[0] == 0 and began[1] in [19, 20] and began[2] in [39, 40],
+		"one who comes in looks at once and every second from then on: in the steps %s" % [began])
 	s.notice.step(3.3, s)
 	var both := 0
 	var looks := 0

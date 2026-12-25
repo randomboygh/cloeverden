@@ -43,10 +43,10 @@ const COME := 0.4
 const TREES_NEAR := 6
 const HERBS_NEAR := 2
 ## What grows in a column is dear to work out (Grass.plants_on), and the first column of a step takes as long as the next
-## two or three together: the columns of a look are taken HERBS_A_STEP at a time, HERBS_EVERY seconds apart, the last
-## ones before the next look.
-const HERBS_A_STEP := 2 * HERBS_NEAR + 1
-const HERBS_EVERY := EVERY / (HERBS_A_STEP + 1)
+## two or three together: the 25 of a look are taken HERBS_A_STEP at a time, HERBS_EVERY seconds apart, the last ones
+## before the next look.
+const HERBS_A_STEP := 9
+const HERBS_EVERY := EVERY / 4.0
 ## One who stays near a column looks at its herbs again after this many looks: they seldom change.
 const HERBS_AGAIN := 10
 
@@ -63,9 +63,16 @@ class Look extends RefCounted:
 	var lately := {}
 	var looks := 0
 
+	## Seconds till it has anything to do: till its next herbs, or, with none left, till the next one begins.
+	func due() -> float:
+		return wait - HERBS_EVERY * ceilf(herbs.size() / float(HERBS_A_STEP))
+
 
 ## Each player's Look, by the instance id of their Knowledge.
 var _looks := {}
+## Seconds since the looks were last gone on with, and after how many the first of them has anything to do.
+var _gone_by := 0.0
+var _due := 0.0
 ## How many of a Knowledge's `seen` items (by its instance id) were looked at, and the last, for the
 ## events of the things seen (campfire, station, fossil): `seen` keeps the order items came
 ## in, so only the new ones are looked at, not every item once a second (audit GAME-110).
@@ -78,14 +85,22 @@ var _rot_for = null
 ## `seconds` passed: every EVERY a player looks around (see the top). `session` gives
 ## the players, their workshops (with their Knowledge), the world and the animals.
 func step(seconds: float, session) -> void:
+	# Most steps have nothing to look at and only count the time, unless somebody has just come in.
+	_gone_by += seconds
+	if _gone_by < _due and _looks.size() == session.players.size():
+		return
+	var passed := _gone_by
+	_gone_by = 0.0
 	for i in session.players.size():
 		var who = session.players[i]
 		var knows = session.workshops[i].knowledge
 		var look: Look = _looks.get(knows.get_instance_id())
 		if look == null:
 			look = Look.new()
+			# What went by before they came is not theirs, or their looks would fall in with those of the others.
+			look.wait = passed - seconds
 			_looks[knows.get_instance_id()] = look
-		if not _look_on(look, knows, session.world, seconds) or who.is_dead():
+		if not _look_on(look, knows, session.world, passed) or who.is_dead():
 			continue
 		_animals(who, knows, session.wildlife)
 		_plants(who, knows, session.world, look)
@@ -106,6 +121,9 @@ func step(seconds: float, session) -> void:
 		var body = who.get("body")
 		if not knows.events.has("climb") and body != null and body.climbing:
 			knows.note("events", "climb", "seen")
+	_due = EVERY
+	for look: Look in _looks.values():
+		_due = minf(_due, look.due())
 
 
 ## The rare phenomena that run (Calendar) and have come far enough are met by `who` in their biomes (anywhere for one
@@ -283,12 +301,14 @@ static func _plants(who, knows, world, look: Look) -> void:
 	for cz in range((foot.z - TREES_NEAR) >> WorldData.SHIFT, ((foot.z + TREES_NEAR) >> WorldData.SHIFT) + 1):
 		for cx in range((foot.x - TREES_NEAR) >> WorldData.SHIFT, ((foot.x + TREES_NEAR) >> WorldData.SHIFT) + 1):
 			for col: Vector2i in world.tree_chunks.get(Vector2i(cx, cz), {}):
-				if absi(col.x - foot.x) <= TREES_NEAR and absi(col.y - foot.z) <= TREES_NEAR and world.trees[col] < Trees.SPECIES.size():
-					knows.note("plants", Trees.SPECIES[world.trees[col]].id, "seen")
+				var tree: int = world.trees.get(col, -1)
+				if absi(col.x - foot.x) <= TREES_NEAR and absi(col.y - foot.z) <= TREES_NEAR and tree >= 0 and tree < Trees.SPECIES.size():
+					knows.note("plants", Trees.SPECIES[tree].id, "seen")
 			for cell: Vector3i in world.bush_chunks.get(Vector2i(cx, cz), {}):
+				var bush: int = world.bushes.get(cell, -1)
 				if absi(cell.x - foot.x) <= TREES_NEAR and absi(cell.z - foot.z) <= TREES_NEAR and cell.y >= foot.y - 2 and cell.y <= foot.y + 1 \
-						and world.bushes[cell] < Bushes.TYPES.size():
-					knows.note("plants", Bushes.TYPES[world.bushes[cell]].id, "seen")
+						and bush >= 0 and bush < Bushes.TYPES.size():
+					knows.note("plants", Bushes.TYPES[bush].id, "seen")
 	if look.looks % HERBS_AGAIN == 0:
 		look.lately.clear()
 	look.looks += 1
