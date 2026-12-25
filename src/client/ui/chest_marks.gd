@@ -481,11 +481,13 @@ func _draw() -> void:
 		draw_texture(p.picture, s[2] - Vector2(PICTURE, PICTURE) * 0.5, tint)
 		if p.many > 0 and p.floor != 0:
 			_draw_floor(corner - Vector2(4.0, 2.0), p.floor, p.alpha)
-	# The counts last and in the interface's own letters: at the lower right of the plates, as in a cell of the bag.
+	# The counts last and in the interface's own letters: at the lower right of the plates, as in a cell of the bag, over a
+	# third of a small plate at most.
 	var times := maxf(roundf(px / (2.0 * k.x)), 1.0)
+	var over := minf((COUNT_TALL - 3.0) * times, SIDE * px / k.y / 3.0)
 	for s: Array in shown:
 		if s[0].many > 1:
-			_draw_count(s[0].many, (s[1] + (s[2] + Vector2(SIDE, SIDE) * 0.5) * px) / k, times, s[0].alpha)
+			_draw_count(s[0].many, (s[1] + (s[2] + Vector2(SIDE, SIDE) * 0.5) * px) / k, times, over, s[0].alpha)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -503,12 +505,12 @@ func _draw_floor(at: Vector2, way: int, alpha: float) -> void:
 		draw_rect(Rect2(at + Vector2(5 - i, 2 + i if way > 0 else 5 - i), Vector2(1 + 2 * i, 1)), Color(UiStyle.ACCENT, alpha))
 
 
-## `many` on a dark chip about `corner` (interface pixels), the lower right corner of a plate, `times` as large as the
-## interface's text.
-func _draw_count(many: int, corner: Vector2, times: float, alpha: float) -> void:
+## `many` on a dark chip at `corner` (interface pixels), the lower right corner of a plate, `over` pixels of it over the
+## plate, `times` as large as the interface's text.
+func _draw_count(many: int, corner: Vector2, times: float, over: float, alpha: float) -> void:
 	var text := "×%d" % many
 	var wide: float = roundf(UiStyle.text_width(text, UiStyle.FONT_SIZE, UiStyle.font())) + 3.0
-	draw_set_transform((corner - Vector2(wide - 4.0, COUNT_TALL - 3.0) * times).round(), 0.0, Vector2(times, times))
+	draw_set_transform((corner - Vector2((wide - 4.0) * times, over)).round(), 0.0, Vector2(times, times))
 	var ink := Color(UiStyle.DARK_INK, alpha)
 	draw_rect(Rect2(1.0, 0.0, wide - 2.0, COUNT_TALL), ink)
 	draw_rect(Rect2(0.0, 1.0, wide, COUNT_TALL - 2.0), ink)

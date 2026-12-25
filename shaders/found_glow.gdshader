@@ -1,17 +1,22 @@
 // The glow round a storage that holds what the search in the bag looks for (FoundGlow; the user's pick, 2026-12-25): a
 // soft light on the picture that begins outside the dark contour every thing of voxels has (world.gdshader) and fades
 // pixel by pixel. Its mesh is the strips of that contour (VoxelContour.lay) and, at both ends of each, a triangle for the
-// half of the corner the outline may turn there; their outer corners are moved out of the thing as the contour's are,
-// farther. What is copied from world.gdshader is held to it by tests/unit/shader_pairs_test.gd.
+// half of the corner the outline may turn there; they are moved out of the thing as the contour's are, farther. What is
+// copied from world.gdshader is held to it by tests/unit/shader_pairs_test.gd.
+//
+// Drawn as many times as it is pixels wide (a MultiMesh's instances, all in one place), a ring each from the thing's edge
+// outwards, and a pixel keeps the first ring that comes to it, by a mark of its own in the stencil buffer. The strips of
+// a round thing lie over one another at every step of it: added up, they made a kiln shine twice as bright as a chest.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, depth_draw_never, cull_disabled, shadows_disabled, blend_premul_alpha;
+stencil_mode read, write, compare_not_equal, 8;
 
 #include "res://shaders/common.gdshaderinc"
 
 uniform vec4 color SRGB = vec4(1.0, 0.84, 0.42, 1.0);
-// From how many pixels of the picture out of the thing to how many it goes, and how much of it is left a pixel farther.
+// How many of the rings next to the thing are left as they are, for its dark contour, and how much of the light is left a
+// ring farther.
 uniform float inner = 1.0;
-uniform float outer = 6.0;
 uniform float fall = 0.62;
 // 1 for a storage something hides from the eye: drawn over all of it.
 uniform float over_all = 0.0;
@@ -25,6 +30,8 @@ const float UNDER_EYE = 1.5;
 
 // Pixels out of the thing's edge, and past the edge's end where the outline turns a corner.
 varying vec2 off;
+// The ring drawn: the pixels from this many out of the thing to one more.
+varying flat float ring;
 
 // As world.gdshader's.
 vec2 contour_way(vec3 along, vec3 unseen, vec2 right) {
@@ -36,6 +43,7 @@ vec2 contour_way(vec3 along, vec3 unseen, vec2 right) {
 }
 
 void vertex() {
+	ring = float(INSTANCE_ID);
 	VERTEX = shear(VERTEX);
 	// Which strips are shown in this view, and which way out of the thing each goes: as world.gdshader's contour.
 	int word = int(UV2.y + 0.5);
@@ -61,7 +69,7 @@ void vertex() {
 		VERTEX = vec3(0.0);
 		off = vec2(0.0);
 	} else {
-		off = vec2(UV.x > 0.5 ? outer : (corner ? 0.0 : inner), COLOR.r > 0.5 ? outer : 0.0);
+		off = vec2(UV.x > 0.5 ? ring + 1.0 : (corner ? 0.0 : ring), COLOR.r > 0.5 ? ring + 1.0 : 0.0);
 		vec2 to = (right * o.x + view_up * o.y) * off.x + (right * next.x + view_up * next.y) * off.y;
 		VERTEX.xz += to / TEXELS;
 		// The view is a straight look down on the sheared world, so a higher point is only nearer the eye: over what
@@ -76,10 +84,10 @@ void vertex() {
 
 void fragment() {
 	float from_edge = length(off);
-	if (off.x < inner || from_edge > outer + 0.3) {
+	if (from_edge < ring || from_edge > ring + 1.0) {
 		discard;
 	}
-	float a = color.a * pow(fall, floor(from_edge - inner + 0.01));
+	float a = ring < inner ? 0.0 : color.a * pow(fall, ring - inner);
 	ALBEDO = color.rgb * a;
 	ALPHA = a;
 	COMPAT_ALBEDO

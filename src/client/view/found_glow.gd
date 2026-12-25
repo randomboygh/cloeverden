@@ -5,9 +5,9 @@ extends Node3D
 ## glow, and whether they do now, is told by ChestMarks (put, drop, step).
 ##
 ## Each has a twin with a mesh of its own, the strips of its model's contour (VoxelContour.lay) and the corners between
-## them, which found_glow.gdshader moves out of the thing as world.gdshader moves the contour's: a draw call a storage, no
-## pass more and no picture read back, and nothing at all with no search. A mesh is made once a model, one a frame, and
-## kept: there are a few dozen storages in the game.
+## them, which found_glow.gdshader moves out of the thing as world.gdshader moves the contour's, once for each ring of the
+## light (`rings_of`): a draw call a storage, no pass more and no picture read back, and nothing at all with no search. A
+## mesh is made once a model, one a frame, and kept: there are a few dozen storages in the game.
 
 const GlowShader := preload("res://shaders/found_glow.gdshader")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -15,7 +15,7 @@ const VoxelContour := preload("res://src/client/view/voxel_contour.gd")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 
 const COLOR := Color("#ffd76a")
-## How far out of the thing it goes (pixels of the picture), and how much of it is left a pixel farther out.
+## How far out of the thing it goes (pixels of the picture, a ring each), and how much of it is left a pixel farther out.
 const WIDE := 6
 const FALL := 0.62
 ## How strong it is through what hides the storage.
@@ -30,10 +30,10 @@ const ROOM := (WIDE + 1.0) / PixelView.PIXELS_PER_UNIT
 ## The colours of a corner's triangle (mesh_of).
 const CORNER := [Color(0.0, 1.0, 0.0), Color(0.0, 1.0, 0.0), Color(1.0, 1.0, 0.0)]
 
-## The storages that glow, by the key ChestMarks gives each: {"twin": its MeshInstance3D, "node": what draws the storage,
-## "model", "sunk": how many of its lowest rows are in the water, "moves": it goes about (a boat)}.
+## The storages that glow, by the key ChestMarks gives each: {"twin": its MultiMeshInstance3D, "node": what draws the
+## storage, "model", "sunk": how many of its lowest rows are in the water, "moves": it goes about (a boat)}.
 var _all := {}
-## The meshes by model and by how many rows are in the water; the keys of the twins that wait for theirs.
+## What the twins draw (`rings_of`) by model and by how many rows are in the water; the keys of the twins that wait for theirs.
 var _meshes := {}
 var _due: Array = []
 var _seen := glow_material()
@@ -55,7 +55,6 @@ static func glow_material() -> ShaderMaterial:
 	out.shader = GlowShader
 	# Over the frame of the cursor.
 	out.render_priority = 2
-	out.set_shader_parameter(&"outer", float(WIDE))
 	out.set_shader_parameter(&"fall", FALL)
 	return out
 
@@ -65,7 +64,7 @@ static func glow_material() -> ShaderMaterial:
 func put(key: Variant, node: Node3D, model, hidden: bool, sunk := 0, moves := false) -> void:
 	var one: Dictionary = _all.get(key, {})
 	if one.is_empty():
-		var twin := MeshInstance3D.new()
+		var twin := MultiMeshInstance3D.new()
 		twin.top_level = true
 		twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# No fire lights it: with the layer it is drawn by the program the warm-up built.
@@ -80,8 +79,8 @@ func put(key: Variant, node: Node3D, model, hidden: bool, sunk := 0, moves := fa
 	if other:
 		one.model = model
 		one.sunk = sunk
-		one.twin.mesh = _meshes.get([model, sunk])
-		if one.twin.mesh == null and not key in _due:
+		one.twin.multimesh = _meshes.get([model, sunk])
+		if one.twin.multimesh == null and not key in _due:
 			_due.append(key)
 	one.node = node
 	_follow(one, other)
@@ -127,28 +126,28 @@ func step(delta: float, on: bool) -> void:
 ## Puts the twin of `one` where its storage is drawn, culled by the box of what it draws there; `anew`, though it has not
 ## moved.
 func _follow(one: Dictionary, anew: bool) -> void:
-	var twin: MeshInstance3D = one.twin
+	var twin: MultiMeshInstance3D = one.twin
 	if not is_instance_valid(one.node) or not one.node.is_inside_tree():
 		return
 	var at: Transform3D = one.node.global_transform
 	if not anew and twin.transform == at:
 		return
 	twin.transform = at
-	if twin.mesh != null:
-		twin.custom_aabb = at.affine_inverse() * PixelView.sheared_box(at * twin.mesh.get_aabb(), ROOM)
+	if twin.multimesh != null:
+		twin.custom_aabb = at.affine_inverse() * PixelView.sheared_box(at * twin.multimesh.mesh.get_aabb(), ROOM)
 
 
 ## Makes the mesh the first twin waiting needs.
 func _make_next() -> void:
 	while not _due.is_empty():
 		var one: Dictionary = _all.get(_due.pop_front(), {})
-		if one.is_empty() or one.twin.mesh != null:
+		if one.is_empty() or one.twin.multimesh != null:
 			continue
 		var name := [one.model, one.sunk]
 		var made := not _meshes.has(name)
 		if made:
-			_meshes[name] = mesh_of(one.model, one.sunk)
-		one.twin.mesh = _meshes[name]
+			_meshes[name] = rings_of(mesh_of(one.model, one.sunk))
+		one.twin.multimesh = _meshes[name]
 		_follow(one, true)
 		if made:
 			return
@@ -159,6 +158,18 @@ func _clear() -> void:
 		one.twin.queue_free()
 	_all.clear()
 	_due.clear()
+
+
+## `mesh` as many times over, all in one place, as the glow has rings: found_glow.gdshader draws a ring with each, from
+## the thing outwards (ShaderWarmup's copy is one too: the program of a mesh drawn many times is another).
+static func rings_of(mesh: Mesh) -> MultiMesh:
+	var out := MultiMesh.new()
+	out.transform_format = MultiMesh.TRANSFORM_3D
+	out.mesh = mesh
+	out.instance_count = WIDE
+	for i in WIDE:
+		out.set_instance_transform(i, Transform3D.IDENTITY)
+	return out
 
 
 ## The mesh of the glow round `model` with its `sunk` lowest rows in the water: the strips of its contour, and at each end
