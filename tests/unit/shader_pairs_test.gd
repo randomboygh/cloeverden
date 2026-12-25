@@ -23,6 +23,7 @@ const TREE := "res://shaders/tree_volume.gdshader"
 const WORLD := "res://shaders/world.gdshader"
 const GRASS := "res://shaders/grass.gdshader"
 const WATER := "res://shaders/water.gdshader"
+const FOUND := "res://shaders/found_glow.gdshader"
 
 
 func run() -> void:
@@ -52,6 +53,7 @@ func run() -> void:
 	_pair(land, "CONTOUR_DOWN", VoxelContour.DOWN, "a strip's way down")
 	_pair(land, "CONTOUR_LOOKS", VoxelContour.LOOKS, "the first bit of the views a strip is shown in")
 	_pair(land, "CONTOUR_STEPPED", VoxelContour.STEPPED, "a strip over another a step out")
+	_found_glow(land)
 	_pair(land, "SHADE_SHAPE", ChunkMesher.SHADE_SHAPE, "the bits of a contact shadow's shape")
 	var water := FileAccess.get_file_as_string(WATER)
 	_pair(water, "WEED_WINTER", SkyView.LEAF_AMOUNT[Clock.WINTER], "the trees' leaves with no duckweed left")
@@ -62,6 +64,22 @@ func run() -> void:
 	var shown := _numbers(_body(grass, "float bloom_place("))
 	var ruled := _numbers(_body(FileAccess.get_file_as_string("res://src/shared/game/clock.gd"), "static func bloom_place("))
 	_check(shown.size() == 7 and shown.all(func(n: String) -> bool: return n in ruled), "the bloom's hash: the shader's %s, the clock's %s" % [shown, ruled])
+
+
+## The glow round a storage found (FoundGlow, found_glow.gdshader) goes out of the thing by the strips of its contour, as
+## the ground's shader takes them (`land`).
+func _found_glow(land: String) -> void:
+	var glow := FileAccess.get_file_as_string(FOUND)
+	_pair(glow, "CONTOUR_DOWN", VoxelContour.DOWN, "a strip's way down in the glow")
+	_pair(glow, "CONTOUR_LOOKS", VoxelContour.LOOKS, "the first bit of the views in the glow")
+	_pair(glow, "CONTOUR_STEPPED", VoxelContour.STEPPED, "a strip over another in the glow")
+	var way := "vec2 contour_way("
+	_check(_body(glow, way) != "" and _body(glow, way) == _body(land, way), "the glow goes out of a thing the way its contour does")
+	var from := glow.find("	int word")
+	var lines := Array(glow.substr(from, glow.find("	// COLOR.g 1") - from).split("\n", false))
+	var theirs := land.replace("!IN_SHADOW_PASS && ", "")
+	var apart := lines.filter(func(line: String) -> bool: return not theirs.contains(line.strip_edges()))
+	_check(lines.size() > 12 and apart.is_empty(), "and is shown where its contour is: %s" % [apart])
 
 
 ## The marks of the ground, of ores, beds, winter's snow, lands and a thing's boards, and those of wear on what is laid: the
