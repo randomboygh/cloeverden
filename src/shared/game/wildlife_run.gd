@@ -1,4 +1,4 @@
-extends "res://src/shared/game/wildlife_spawn.gd"
+extends "res://src/shared/game/wildlife_hulls.gd"
 ## Wildlife, the runs: the creatures a rare phenomenon brings up the rivers (its record's `runs`, Phenomena; the salmon
 ## going to spawn). While it runs, shoals of them come into the river near each of the people from where no one looks,
 ## swim against its current (Currents), leap out of the water now and then, gather under a rapid or a fall and leap up it,
@@ -558,7 +558,7 @@ func _spring(a: Animal, way: Vector2, rise: float) -> void:
 				break
 	var to := a.pos + Vector3(way.x, 0.0, way.y) * far
 	var top := water_top(to.x, to.z)
-	if top == -INF or water_room(to.x, to.z) < CELL * 0.8:
+	if top == -INF or water_room(to.x, to.z) < CELL * 0.8 or _over_hull(a, way * far, LEAP_TIME + LEAP_CLIMB_TIME * rise):
 		return
 	a.leap_back = rise > LEAP_MOST or rise > 0.0 and rng.randf() > (FALL_LUCK if rise > 0.75 else RAPID_LUCK)
 	a.leap_from = a.pos

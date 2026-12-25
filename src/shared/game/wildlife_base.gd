@@ -285,6 +285,8 @@ class Animal:
 	var dip := DIP * CELL
 	var dip_to := DIP * CELL
 	var room := INF
+	## Seconds a fish still swims beneath a hull, having found no water to go round it in (WildlifeHulls).
+	var beneath := 0.0
 	## Tamed (Taming): the number of its owner (Player.id), -1 for a wild one, and the name the
 	## owner went by when last in the world; where it
 	## was told to stay (INF: it follows its owner); how many times a wild one was fed by

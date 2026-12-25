@@ -351,12 +351,18 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 	if speed > 0.0 and d > 0.05:
 		# A hunter runs at its prey full tilt, the rest slow down as they come.
 		want = to / d * speed * (1.0 if a.state == "hunt" else clampf(d / (speed * BRAKE), 0.25, 1.0))
+	# In the way of a hull, whose side it goes round instead: nothing stops it on its spot then.
+	var turned := false
+	if a.floor_wet and a.near and not _hulls.is_empty() and not a.bait.is_finite():
+		var round := _round_hulls(a, spec, want, delta)
+		turned = round != want
+		want = round
 	if spec.hops and not a.floor_wet:
 		_leap(a, spec, want, delta)
 	else:
 		a.hop = 0.0
 		a.lift = 0.0
-		var grip: float = spec.speed * (FLEE_GRIP if a.state == "flee" or a.state == "charge" else GRIP)
+		var grip: float = spec.speed * (FLEE_GRIP if turned or a.state == "flee" or a.state == "charge" else GRIP)
 		a.vel = a.vel.move_toward(want, grip * delta)
 	var v := a.vel * delta
 	if v.length_squared() < 1e-10:
@@ -367,7 +373,7 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 			a.target.y = a.pos.y
 		_catch(a, spec)
 		return
-	if v.length() > d and a.hop == 0.0:
+	if v.length() > d and a.hop == 0.0 and not turned:
 		# There: it stops on the spot.
 		v = to
 		a.vel = Vector2.ZERO
@@ -413,6 +419,8 @@ func _move(a: Animal, spec: Dictionary, delta: float) -> void:
 		if diver:
 			# Its depth goes by the water where it stays, not the shore it was stopped by.
 			_look_floor(a, spec, a.pos)
+			if turned:
+				a.beneath = HULL_BENEATH
 	_catch(a, spec)
 
 
