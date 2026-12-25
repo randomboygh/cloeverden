@@ -153,6 +153,15 @@ const SURF_WRAP := 7000.0
 var sea_rough := 0.0
 var surf_clock := 0.0
 var _sea_known := false
+## How rough the wind's own waves make open water, 0 calm .. 1 a gale (water.gdshader `waves`,
+## WaterEffects._waves), from the wind blowing now (wind_now's length: WAVE_WIND.x raises none
+## yet, WAVE_WIND.y a gale's). A gust raises them over some WAVE_RISE seconds and is gone in a
+## few; they go down over some WAVE_FALL, so they never go out with it (the user 2026-12-23).
+## -1 before the first look and after settle(): what the wind blowing raises, at once.
+const WAVE_WIND := Vector2(0.45, 2.05)
+const WAVE_RISE := 2.0
+const WAVE_FALL := 8.0
+var wave_rough := -1.0
 var game
 ## How far a cloud's shadow may move across the land per unit of height at most
 ## (cloud_slant): about a sun 20° up.
@@ -1210,14 +1219,18 @@ func _update_wind(delta: float) -> void:
 		_global(&"fog_drift", fog_drift)
 	_global(&"cloud_offset", cloud_pos)
 	_global(&"wind", wind)
+	update_waves(delta)
 	update_surf(delta, storm_wind)
 	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
 
 
 ## The clock was set by hand (the photo mode's sky, PhotoMode): the season's colours, the leaves, the snow
-## and the wet ground take it at once, not over minutes, and the light is worked out on the next frame.
+## and the wet ground take it at once, not over minutes, and the light, the sea and the waves on the water
+## are worked out on the next frame.
 func settle() -> void:
 	red_sky = 0.0
+	wave_rough = -1.0
+	_sea_known = false
 	_slow_weather(1000.0)
 	after_rain = 1.0 if game.clock.rain > 0.2 else 0.0
 	slow_now = true
@@ -1291,6 +1304,14 @@ func _slow_weather(delta: float) -> void:
 	if game.drifts_root != null:
 		# The terrain shader shrinks them as the snow melts (drift_size).
 		game.drifts_root.visible = clock.snow > 0.3
+
+
+## Moves the roughness of the wind's waves `delta` seconds on towards what the wind blowing now raises (see WAVE_WIND).
+func update_waves(delta: float) -> void:
+	var rough := clampf(inverse_lerp(WAVE_WIND.x, WAVE_WIND.y, wind_now.length()), 0.0, 1.0)
+	if wave_rough < 0.0:
+		wave_rough = rough
+	wave_rough = lerpf(wave_rough, rough, minf(1.0, delta / (WAVE_RISE if rough > wave_rough else WAVE_FALL)))
 
 
 ## Moves the surf's clock and the sea's roughness `delta` seconds on, the weather's wind

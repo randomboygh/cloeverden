@@ -6,7 +6,7 @@ extends Node3D
 ## viewer (water.gdshader `fire_glints`); and the people and the beasts by the water
 ## mirrored in it (sprite_mirror.gdshader), and on the beach in the sea's surf and the wet
 ## sand it leaves, and in the puddles after rain; and the way the wind's ripples and waves
-## run (water.gdshader `waves`, wind_waves; how rough they are is the wind's own); and in
+## run (water.gdshader `waves`, wind_waves; how rough they are is Sky.wave_rough); and in
 ## autumn the fallen leaves floating on it, carried by the rivers (WaterLeaves); and the bubbles,
 ## glints and rings of a spring's pool (SpringEffects); and the splashes and wakes of the fish (FishSplashes). Held
 ## by Effects (`water`), stepped by Sky.
@@ -125,6 +125,8 @@ const SLOW_LOOK := 0.2
 ## WAVE_TURN seconds.
 const WAVE_OFF := deg_to_rad(30.0)
 const WAVE_TURN := 3.0
+## A wind weaker than this (Sky.wind_now's length) turns no waves.
+const WAVE_LULL := 0.2
 
 ## The parts as «Что рисуется» names them (RenderToggles).
 const RINGS_PART := "effects: rings and splashes"
@@ -270,14 +272,15 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	fish.step(delta, _on(RINGS_PART), _light())
 
 
-## Which way the wind's waves run on the water (water.gdshader `waves`): the nearest of 8
-## ways to the wind's, turned to over WAVE_TURN seconds, dithered.
+## Which way the wind's waves run on the water and how rough they are (water.gdshader
+## `waves`): the nearest of 8 ways to the wind's, turned to over WAVE_TURN seconds, dithered.
 func _waves(delta: float, sky) -> void:
 	var mat: ShaderMaterial = game.water_mat
 	if mat == null:
 		return
 	var w: Vector2 = sky.wind_now
-	if w.length() > 0.05:
+	# A lull between the gusts of a calm turns the wind round for a moment (Sky._update_wind): the waves keep their way.
+	if w.length() > WAVE_LULL:
 		var a := w.angle()
 		var way := posmod(roundi(a / (PI / 4.0)), 8)
 		if _wave_turn < 0.0:
@@ -292,7 +295,7 @@ func _waves(delta: float, sky) -> void:
 	if _wave_turn >= 0.0:
 		_wave_turn = minf(1.0, _wave_turn + delta / WAVE_TURN)
 		turn = snappedf(_wave_turn, 0.05)
-	var v := Vector4(_wave_was, _wave_way, turn, 1.0 if _on(WAVES_PART) else 0.0)
+	var v := Vector4(_wave_was, _wave_way, turn, snappedf(maxf(0.0, sky.wave_rough), 0.002) if _on(WAVES_PART) else 0.0)
 	if _set.get("waves") != v:
 		_set["waves"] = v
 		mat.set_shader_parameter("waves", v)
