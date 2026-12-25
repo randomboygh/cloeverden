@@ -629,6 +629,7 @@ func _run_game_joins() -> void:
 		_check(fixes.count(Protocol.TELEPORT) == 0, "the game's own body is not put back")
 	if main.ready_to_play:
 		await _greeted()
+		await _run_bag_order()
 		await _told_in_full()
 		await _reload_reaches(main)
 
@@ -1019,6 +1020,74 @@ func _greeted() -> void:
 	NewsMarks.path = NewsMarks.PATH
 	NewsMarks.marks = NewsMarks.MARKS
 	NewsMarks.forget()
+
+
+## The bag keeps itself in order over a socket too (InventoryWindow.sort_bag): the game sorts its copy at once and names
+## the slots as the server has them by the time it hears of them. What the server told before it did the sort is put in
+## order as it comes, and the chosen stack is found in it.
+func _run_bag_order() -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var who = server.session.players.filter(func(p) -> bool: return p.id == main.character.id)[0]
+	var inv = who.inventory
+	var own = main.character.inventory
+	var had: Dictionary = inv.to_dict()
+	var row: int = inv.HOTBAR
+	var last: int = inv.slots.size() - 1
+	var stone := "resources:stone"
+	var axe := "tools:stone_axe"
+	var pick := "tools:stone_pickaxe"
+	hud.bag.show_tab("bag")
+	if not bag.visible:
+		hud.toggle_bag()
+	inv.slots.fill(null)
+	inv.slots[row + 2] = [stone, 9]
+	inv.changed.emit()
+	var same := func() -> bool: return own.slots == inv.slots and bag._sorts == 0
+	_check(await _until(func() -> bool: return same.call() and inv.slots[row] == [stone, 9]), "the server sorts the bag as the game asks: %s" % [inv.slots])
+	bag.tap_slot(row)
+	bag._picked_ms = -100000
+	# A tool comes, and as soon as the game has it in its place, another, told before the server hears of the sort.
+	inv.slots[last] = [axe, 1]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._sorts > 0)
+	_check(own.slots[row][0] == axe and own.slots[row + 1] == [stone, 9] and bag._at == row + 1 and inv.slots[row] == [stone, 9],
+		"the game has it in its place before the server does: %s, there %s" % [own.slots, inv.slots])
+	inv.slots[last - 1] = [pick, 1]
+	inv.changed.emit()
+	net.flush()
+	var told: Array = inv.slots.duplicate(true)
+	await _until(func() -> bool: return own.count(pick) == 1)
+	_check(told[row] == [stone, 9] and own.slots[row + 2] == [stone, 9] and bag._at == row + 2 and own.slots.slice(row, row + 2).has([pick, 1]),
+		"and what was told before the sort is put in order as it comes, the chosen stack found: %s, told as %s" % [own.slots, told])
+	_check(await _until(same) and bag._at == row + 2 and own.slots[row + 2] == [stone, 9], "the server's bag comes to the same: %s" % [inv.slots])
+	# Asked right behind a sort, a slot is the one the player sees.
+	inv.slots[last] = ["tools:chest", 1]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._sorts > 0)
+	bag._throw(2)
+	_check(await _until(func() -> bool: return inv.count(stone) == 7 and same.call()) and inv.count("tools:chest") == 1 and inv.count(axe) == 1 and inv.count(pick) == 1,
+		"two of the chosen stack go, asked right behind the sort: %s" % [inv.slots])
+	bag.let_go()
+	# What comes right behind the server's sort is told with it, out of its place.
+	inv.slots[last] = ["materials:cord", 2]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._sorts > 0)
+	inv.changed.connect(func() -> void: inv.slots[last] = ["resources:flint", 3], CONNECT_ONE_SHOT)
+	_check(await _until(func() -> bool: return inv.count("resources:flint") == 3 and same.call()) and inv.slots[last] == null,
+		"what comes with the sort is put in its place on both sides: %s, there %s" % [own.slots, inv.slots])
+	# Laid by hand right behind a sort, a stack is not sorted away again.
+	inv.slots[last] = ["resources:fiber", 5]
+	inv.changed.emit()
+	await _until(func() -> bool: return bag._sorts > 0)
+	var laid: Array = own.slots[row]
+	bag._put(own, row, own, last)
+	_check(await _until(func() -> bool: return inv.slots[last] == laid and same.call()) and not bag.switches.sorts() and inv.slots[row] == null,
+		"a stack laid by hand right behind a sort stays where it was laid: %s, there %s" % [own.slots, inv.slots])
+	main.settings.set_bag_switch("auto", 1)
+	hud.toggle_bag()
+	inv.from_dict(had)
+	await _until(same)
 
 
 ## The map of a server's world is kept on the player's device (MapKeeper; decision 245): on this first visit it is

@@ -1730,6 +1730,13 @@ func _test_state_button() -> void:
 	_check(b.get_meta("lit") and b.tooltip_text == "tip 2", "in another it is lit")
 	b.pressed.emit()
 	_check(asked == [1, 0], "past the last it goes round to the first")
+	b.back = 1
+	b.pressed.emit()
+	b.show_state(1)
+	b.pressed.emit()
+	_check(asked == [1, 0, 1, 2], "or to the one its owner says, and from there on as always: %s" % [asked])
+	b.show_state(2)
+	asked.assign([1, 0])
 	b.chosen.emit(1)
 	_check(asked == [1, 0, 1], "one picked from the list is asked for at once")
 	_check(b.rows.call().map(func(r: Array) -> Array: return [r[1], r[2]]) == [["off", false], ["row", false], ["both", true]],
@@ -2362,23 +2369,25 @@ func _test_bag_switches_kept() -> void:
 	var was: String = Settings.path
 	Settings.path = "user://test_bag_switches.cfg"
 	var s := Settings.new(null)
-	var states := func(of) -> Array: return ["lock", "manual", "sort", "put"].map(of.bag_switch)
+	var states := func(of) -> Array: return ["lock", "manual", "sort", "auto", "put"].map(of.bag_switch)
 	var comes: Array = states.call(s)
-	_check(comes == [3, 0, 0, 0], "as the game comes the first row and the favourites stay, the bag sorts itself by kind: %s" % [comes])
+	_check(comes == [3, 0, 0, 1, 0], "as the game comes the first row and the favourites stay, the bag sorts itself by kind: %s" % [comes])
 	for what: String in ["lock", "manual", "sort", "put"]:
 		s.set_bag_switch(what, 1)
+	s.set_bag_switch("auto", 0)
 	var next := Settings.new(null)
 	next.load()
-	_check(states.call(next) == [1, 1, 1, 1], "each is kept: %s" % [states.call(next)])
+	_check(states.call(next) == [1, 1, 1, 0, 1], "each is kept: %s" % [states.call(next)])
 	var cfg := ConfigFile.new()
 	cfg.load(Settings.path)
 	cfg.set_value("game", "bag_lock", 9)
 	cfg.set_value("game", "bag_sort", -1)
+	cfg.set_value("game", "bag_auto", 0)
 	cfg.set_value("game", "bag_put", "all")
 	cfg.save(Settings.path)
 	next = Settings.new(null)
 	next.load()
-	_check(states.call(next) == [3, 1, 0, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
+	_check(states.call(next) == [3, 1, 0, 1, 0], "a state there is none of is as the game comes: %s" % [states.call(next)])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 	Settings.path = was
 
@@ -3645,6 +3654,7 @@ func _test_slot_drag() -> void:
 	# Beside the cells, or on an empty one: nothing to take up.
 	scroll.dragged = false
 	drag.press(-2, at.call(Vector2(20, 220)), false)
+	_check(not drag.pressed(), "a press on an empty cell holds nothing where it is")
 	wait.call(SlotDrag.LIFT_MS + 10)
 	_check(not drag.carrying(), "an empty cell takes nothing up")
 	drag.release(-2, at.call(Vector2(20, 220)))
@@ -3653,12 +3663,12 @@ func _test_slot_drag() -> void:
 	scroll.dragged = false
 	drag.press(-2, at.call(Vector2(20, 20)), false)
 	wait.call(SlotDrag.LIFT_MS - 50)
-	_check(not drag.carrying(), "not before LIFT_MS")
+	_check(not drag.carrying() and drag.pressed(), "not before LIFT_MS, though the cells keep their stacks from the press on")
 	wait.call(60)
 	_check(drag.carrying() and scroll._finger == -1 and scroll.dragged, "held still it takes the stack up, the list lets the finger go")
 	drag.move(-2, at.call(Vector2(20, 70)))
 	drag.release(-2, at.call(Vector2(20, 70)))
-	_check(drops == [[0, 1]], "dropped on the cell under it (%s)" % [drops])
+	_check(drops == [[0, 1]] and not drag.pressed(), "dropped on the cell under it (%s)" % [drops])
 	# Taken up and let go where it was: nothing.
 	drops.clear()
 	scroll.dragged = false
