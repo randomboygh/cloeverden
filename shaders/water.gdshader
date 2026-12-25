@@ -602,15 +602,90 @@ float sun_reaches(vec3 p) {
 	return lit;
 }
 
+// The light lying on the film of water a wave of the surf leaves on the sand, `s` 0..1 how near
+// the middle of its trail: a soft sheen in dithered steps, and on it the fine ripples (the noise
+// `ripple`), closer together there, their ends fading.
+float film_light(float ripple, float s, float bayer) {
+	return floor(s * s * 1.92 + bayer) / 8.0 + 0.18 * floor(clamp((ripple - 0.78 + 0.32 * s) * 15.0, 0.0, 3.0) + 0.5);
+}
+
+// The trails the low sun or the moon (sun_path) and the fires, torches and lamps (fire_glints)
+// lay on the surface at `tex`, added to `shine` and `alpha`. On water they are texels flaring and
+// fading, as its ripples break the light up, and the lines and crests of its waves (`line`) catch
+// it. On the film of water a wave of the surf leaves on the sand (`film`, 0 on water, 1 just left)
+// they lie calm (film_light) and grow thinner as it drains.
+void light_trails(vec2 tex, float film, float line, float murk, float bayer, inout float alpha, inout vec3 shine) {
+	vec3 gleam = vec3(0.0);
+	// The film's ripples lie level on the picture, a texel high and a few long: longer and thicker
+	// ones read as coarse stripes (user 2026-12-25).
+	float ripple = 0.0;
+	if (film > 0.0) {
+		vec2 q = floor(vec2(dot(tex, vec2(-glint_toward.y, glint_toward.x)), dot(tex, glint_toward)) + 0.5);
+		float row = hash12(vec2(q.y, 7.0));
+		ripple = noise_at(vec2(q.x / 18.0 + row * 9.0 + game_time * 0.05 * (row - 0.5), row));
+	}
+	if (sun_path.z > 0.0 && murk < 0.75) {
+		vec2 off = world_pos.xz - player_pos.xz;
+		float along = dot(off, sun_path.xy);
+		float across = abs(dot(off, vec2(-sun_path.y, sun_path.x)));
+		float width = 0.5 + max(along, 0.0) * 0.2;
+		float path = step(-0.5, along) * (1.0 - smoothstep(width * 0.3, width, across))
+			* (1.0 - smoothstep(6.0, 18.0, along));
+		if (path > 0.0) {
+			float lit = sun_path.z * sun_reaches(world_pos);
+			if (film > 0.0) {
+				gleam = mix(sun_path_color, vec3(1.0), 0.3) * sqrt(lit) * film_light(ripple, path * film, bayer);
+			} else {
+				// Glints flaring and fading a texel at a time, each on a clock of its own
+				// so they come and go smoothly rather than all at once, thickest down the
+				// middle, and the ripple lines catching the light.
+				path *= lit;
+				float t = game_time * 1.6 + hash12(tex + 41.0) * 9.0;
+				float g = step(1.0 - 0.2 * path, hash12(tex + floor(t) * 23.0)) * sin(fract(t) * 3.14159);
+				shine += sun_path_color * (g * 0.9 + (line * 0.4 + 0.06) * path);
+				alpha = max(alpha, 0.85 * g);
+			}
+		}
+	}
+	for (int i = 0; i < 4; i++) {
+		vec4 f = fire_glints[i];
+		if (f.w <= 0.0 || abs(world_pos.y - f.z) > 1.6) {
+			continue;
+		}
+		vec2 off = world_pos.xz - f.xy;
+		float along = dot(off, glint_toward);
+		float side = dot(off, vec2(-glint_toward.y, glint_toward.x)) / (0.2 + along * 0.08);
+		if (along < -0.3 || along > 5.0 || abs(side) > 1.0) {
+			continue;
+		}
+		// Thicker near the light and down the middle, broken into texels that flicker.
+		float k = f.w * (1.0 - along / 5.0) * (1.0 - abs(side));
+		if (film > 0.0) {
+			gleam += FIRE_GLINT * (1.4 - along * 0.22) * film_light(ripple, min(k * 3.0, 1.0) * film, bayer);
+		} else {
+			float g = step(1.0 - 0.6 * k, hash12(tex + floor(game_time * 7.0 + float(i) * 0.37) * 19.0));
+			shine += FIRE_GLINT * (g * 0.9 + line * 0.5 * k);
+			alpha = max(alpha, 0.9 * g);
+		}
+	}
+	if (film > 0.0) {
+		// Laid over the wet sand half clear (user 2026-12-25).
+		gleam *= min(film, 0.5);
+		alpha = max(alpha, max(gleam.r, max(gleam.g, gleam.b)));
+		shine += gleam / max(alpha, 0.01);
+	}
+}
+
 // The waves coming in to the surf at `s` cells from the waterline (surf_crest), over the
 // colour `col` and clearness `alpha` of the water here (`clear` 1 over clear shallows,
 // where the crests show only just before they break); `surf` how much of the surf's
 // foam is on it (the plankton lights it).
 void surf_crests(vec2 tex, float s, float time, float bayer, float clear, vec3 foam_c, inout vec3 col, inout float alpha,
-		inout float surf) {
+		inout float surf, inout float line) {
 	float white, lift;
 	surf_crest(tex, s, time, bayer, clear, white, lift);
 	col = lift > 0.0 ? mix(col, col * 1.35 + 0.07, lift) : mix(col, col * 0.78, -lift);
+	line = max(line, lift * 1.5);
 	if (white > 0.9) {
 		col = foam_c;
 		alpha = 0.95;
@@ -675,8 +750,12 @@ void fragment() {
 	vec3 foam_c = mix(foam_w, swamp_foam * foam_k, min(murk * 2.0, 1.0));
 	// How much of the surf is on this texel, for the plankton's glow.
 	float surf = 0.0;
-	// The sun's path and the lights glittering on the surface: light of their own.
+	// The sun's path and the lights glittering on the surface: light of their own (light_trails),
+	// where it mirrors them (`mirror`: 1 water, below it a film of it on the wet sand), the lines
+	// and crests of its waves (`line`) catching more of them.
 	vec3 shine = vec3(0.0);
+	float mirror = 0.0;
+	float line = 0.0;
 	// The surf's sheet over a beach's slope under the sea (WaterMesher._swash_under, green
 	// SWASH_UNDER_G): behind the waterline it is the sea's water, drawn as the water.
 	float sw = swash;
@@ -725,7 +804,7 @@ void fragment() {
 			col = mix(shallow, mix(shallow, foam_w, 0.2), on) * tint;
 			alpha = mix(0.45, 0.25, on);
 			// The waves coming in over the band of the sand the sea always covers.
-			surf_crests(tex, far, game_time, bayer, 0.0, foam_c, col, alpha, surf);
+			surf_crests(tex, far, game_time, bayer, 0.0, foam_c, col, alpha, surf, line);
 			if (edge < (3.5 + 2.5 * surf_sea.y) / CELL_TEXELS) {
 				// The foam line round the water's edge (a few texels wide, user 2026-11-18).
 				col = foam_c;
@@ -744,6 +823,8 @@ void fragment() {
 			}
 			// Sparkles.
 			col += vec3(0.3) * step(0.992, hash12(tex + floor(game_time * 3.0) * 17.0));
+			// The light's trails run on over the sheet, up to its foam line.
+			mirror = step((3.5 + 2.5 * surf_sea.y) / CELL_TEXELS, edge);
 		} else if (far < peak && left > 0.0 && surf_left_foam(far, peak, left, lace, fizz)) {
 			// The foam the wave left on the sand, a line along where it reached and lace
 			// between, breaking up into fewer and fewer bubbles as it dissolves.
@@ -753,12 +834,15 @@ void fragment() {
 		} else {
 			// The sand the waves ran over: dark and wet, drying from the top down
 			// (surf_wet), in dithered steps.
-			float wet = floor(surf_wet(tex, far, wave, p, base, game_time) * 3.0 + bayer) / 3.0;
+			float damp = surf_wet(tex, far, wave, p, base, game_time);
+			float wet = floor(damp * 3.0 + bayer) / 3.0;
 			if (wet <= 0.0) {
 				discard;
 			}
 			col = vec3(0.12, 0.09, 0.05);
 			alpha = 0.3 * wet;
+			// The film of water left on it mirrors the lights, less and less as it drains.
+			mirror = -damp;
 		}
 	} else if (falls > 2.5) {
 		// Spray and mist over a fall's foot, on the texels of the quad (x across from its
@@ -898,7 +982,7 @@ void fragment() {
 		// The wind's ripples and waves take their place as it gets up (wind_waves; none
 		// under ice, few on a bog), the crests catching the sun's path like the lines.
 		float rough = waves.w > 0.5 && ice <= 0.0 && murk < 0.9 ? wind_rough() : 0.0;
-		float line = (step(abs(n - 0.55), 0.012) + step(abs(n2 - 0.45), 0.01)) * step(bayer, 1.0 - rough * 1.5);
+		line = (step(abs(n - 0.55), 0.012) + step(abs(n2 - 0.45), 0.01)) * step(bayer, 1.0 - rough * 1.5);
 		col = mix(col, col * 1.35 + 0.05, clamp(line, 0.0, 1.0) * 0.8 * (1.0 - 0.6 * murk));
 		if (rough > 0.03) {
 			float ripple, lit, dark, cap, streak;
@@ -920,7 +1004,7 @@ void fragment() {
 		float out_s = swash > 1.5 && shore_under < 0.99 ? -shore_under * SURF_OUT
 			: (sw > 1.5 && swash < 1.5 ? depth_here - 0.5 : 1.0);
 		if (out_s < 0.0 && ice <= 0.0 && murk < 0.5) {
-			surf_crests(tex, out_s, game_time, bayer, 1.0 - smoothstep(0.3, 0.7, depth), foam_c, col, alpha, surf);
+			surf_crests(tex, out_s, game_time, bayer, 1.0 - smoothstep(0.3, 0.7, depth), foam_c, col, alpha, surf, line);
 		}
 		// The waves the boats and rafts leave (boat_waves).
 		if ((boat_wake[0].w > -999.0 || boat_wake[8].w > -999.0) && ice <= 0.0) {
@@ -934,44 +1018,7 @@ void fragment() {
 		// Sparkles, none on a bog.
 		float s = step(0.993, hash12(tex + floor(game_time * 3.0) * 17.0)) * step(murk, 0.75);
 		col += vec3(0.35) * s * (1.0 - ice);
-		if (sun_path.z > 0.0 && murk < 0.75) {
-			vec2 off = world_pos.xz - player_pos.xz;
-			float along = dot(off, sun_path.xy);
-			float across = abs(dot(off, vec2(-sun_path.y, sun_path.x)));
-			float width = 0.5 + max(along, 0.0) * 0.2;
-			float path = step(-0.5, along) * (1.0 - smoothstep(width * 0.3, width, across))
-				* (1.0 - smoothstep(6.0, 18.0, along)) * sun_path.z;
-			if (path > 0.0) {
-				path *= sun_reaches(world_pos);
-			}
-			if (path > 0.0) {
-				// Glints flaring and fading a texel at a time, each on a clock of its own
-				// so they come and go smoothly rather than all at once, thickest down the
-				// middle, and the ripple lines catching the light.
-				float t = game_time * 1.6 + hash12(tex + 41.0) * 9.0;
-				float on = step(1.0 - 0.2 * path, hash12(tex + floor(t) * 23.0));
-				float g = on * sin(fract(t) * 3.14159);
-				shine += sun_path_color * (g * 0.9 + (line * 0.4 + 0.06) * path);
-				alpha = max(alpha, 0.85 * g);
-			}
-		}
-		for (int i = 0; i < 4; i++) {
-			vec4 f = fire_glints[i];
-			if (f.w <= 0.0 || abs(world_pos.y - f.z) > 1.6) {
-				continue;
-			}
-			vec2 off = world_pos.xz - f.xy;
-			float along = dot(off, glint_toward);
-			float across = abs(dot(off, vec2(-glint_toward.y, glint_toward.x)));
-			if (along < -0.3 || along > 5.0 || across > 0.2 + along * 0.08) {
-				continue;
-			}
-			// Thicker near the light and down the middle, broken into texels that flicker.
-			float k = f.w * (1.0 - along / 5.0) * (1.0 - across / (0.2 + along * 0.08));
-			float g = step(1.0 - 0.6 * k, hash12(tex + floor(game_time * 7.0 + float(i) * 0.37) * 19.0));
-			shine += FIRE_GLINT * (g * 0.9 + line * 0.5 * k);
-			alpha = max(alpha, 0.9 * g);
-		}
+		mirror = 1.0;
 		// The shore's foam; on the sea's water where the surf runs on over the shore only
 		// along walls (ChunkMesher keeps only their sides' bits there).
 		{
@@ -1051,9 +1098,12 @@ void fragment() {
 			if (leaf > 0) {
 				col = leaf == 1 ? weed_dark : (leaf == 2 ? weed_green : weed_light);
 				alpha = 1.0;
-				shine = vec3(0.0);
+				mirror = 0.0;
 			}
 		}
+	}
+	if (mirror != 0.0) {
+		light_trails(tex, max(-mirror, 0.0), line, murk, bayer, alpha, shine);
 	}
 	float plankton = 0.0;
 	// Only in the sea (not lakes, ponds or rivers).

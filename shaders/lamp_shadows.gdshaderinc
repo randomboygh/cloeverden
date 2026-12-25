@@ -9,16 +9,16 @@ global uniform sampler2D light_blocks : filter_nearest;
 // True when (x, z) inside a cell (0..1) is in the triangle of one of the corners in
 // mask k (NW, NE, SE, SW; half a cell along each side, see WorldData.in_corner).
 bool in_cell_corners(int k, vec2 q) {
-	return ((k & 1) != 0 && q.x + q.y < 0.5) || ((k & 2) != 0 && q.x - q.y > 0.5)
-		|| ((k & 4) != 0 && q.x + q.y > 1.5) || ((k & 8) != 0 && q.y - q.x > 0.5);
+	// By how much it is past the long side of each, of those that are there.
+	vec4 past = mix(vec4(-9.0), vec4(-q.x - q.y, q.x - q.y, q.x + q.y, q.y - q.x), notEqual(ivec4(k) & ivec4(1, 2, 4, 8), ivec4(0)));
+	return any(greaterThan(past, vec4(-0.5, 0.5, 1.5, 0.5)));
 }
 
 // True when the way from p0 to p1 (in cells from the map's corner) through `cell` of
 // light i's map passes through what fills it: a block, under its sloping top and
 // beside its cut corners, or a corner filled into an open cell.
 bool light_cell_blocks(int i, ivec3 cell, vec3 p0, vec3 p1) {
-	if (cell.x < 0 || cell.y < 0 || cell.z < 0 || cell.x >= LIGHT_MAP || cell.z >= LIGHT_MAP
-			|| cell.y >= LIGHT_LEVELS) {
+	if (any(lessThan(cell, ivec3(0))) || any(greaterThanEqual(cell, ivec3(LIGHT_MAP, LIGHT_LEVELS, LIGHT_MAP)))) {
 		return false;
 	}
 	int x = i * LIGHT_MAP + cell.x;
@@ -72,10 +72,8 @@ bool light_blocked(int i, vec3 p) {
 	ivec3 dir = ivec3(sign(d));
 	vec3 inv = 1.0 / max(abs(d), vec3(1e-6));
 	vec3 fa = fract(a);
-	vec3 next = vec3(
-		d.x > 0.0 ? (1.0 - fa.x) * inv.x : (d.x < 0.0 ? fa.x * inv.x : 2.0),
-		d.y > 0.0 ? (1.0 - fa.y) * inv.y : (d.y < 0.0 ? fa.y * inv.y : 2.0),
-		d.z > 0.0 ? (1.0 - fa.z) * inv.z : (d.z < 0.0 ? fa.z * inv.z : 2.0));
+	// How far along the way it leaves the cell across each axis: never where it does not move on it.
+	vec3 next = mix(mix(fa, 1.0 - fa, greaterThan(d, vec3(0.0))) * inv, vec3(2.0), equal(d, vec3(0.0)));
 	float t = 0.0;
 	for (int k = 0; k < 3 * LIGHT_MAP; k++) {
 		float t1 = min(min(next.x, next.y), min(next.z, 1.0));
@@ -86,16 +84,9 @@ bool light_blocked(int i, vec3 p) {
 			return false;
 		}
 		t = t1;
-		if (next.x <= next.y && next.x <= next.z) {
-			next.x += inv.x;
-			cell.x += dir.x;
-		} else if (next.y <= next.z) {
-			next.y += inv.y;
-			cell.y += dir.y;
-		} else {
-			next.z += inv.z;
-			cell.z += dir.z;
-		}
+		ivec3 axis = next.x <= next.y && next.x <= next.z ? ivec3(1, 0, 0) : (next.y <= next.z ? ivec3(0, 1, 0) : ivec3(0, 0, 1));
+		next += inv * vec3(axis);
+		cell += dir * axis;
 	}
 	return false;
 }

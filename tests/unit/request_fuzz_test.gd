@@ -95,6 +95,7 @@ const MEANT := {
 	Protocol.SHOOT: ["range", "point"],
 	Protocol.GATHER: ["tool", "plant"],
 	Protocol.VESSEL_TAKE: ["", "vessel"],
+	Protocol.VESSEL_BOARD: ["", "vessel"],
 	Protocol.VESSEL_LAUNCH: ["vessel", "id"],
 	Protocol.PLANT: ["crop plant tree sow fertilises", "id"],
 	Protocol.PLANT_AT: ["crop plant tree sow fertilises", "id", "ground"],
@@ -175,7 +176,7 @@ const MEANT := {
 ## Where the thief goes to ask for it (_go_to).
 const WHERE := {
 	Protocol.REPAIR: "station:repairs", Protocol.REDYE: "station:washes", Protocol.REDYE_THING: "station:washes",
-	Protocol.CRAFT: "station", Protocol.VESSEL_TAKE: "boat", Protocol.VESSEL_LAUNCH: "water", Protocol.SEA_CAST: "water",
+	Protocol.CRAFT: "station", Protocol.VESSEL_TAKE: "boat", Protocol.VESSEL_BOARD: "boat", Protocol.VESSEL_LAUNCH: "water", Protocol.SEA_CAST: "water",
 	Protocol.ROPE_THROW: "wall", Protocol.CREW_JOIN: "friend", Protocol.PLAY_JOIN: "friend", Protocol.TRADE_ASK: "friend",
 	Protocol.DUEL_ASK: "friend", Protocol.MAP_PIECE: "friend",
 }

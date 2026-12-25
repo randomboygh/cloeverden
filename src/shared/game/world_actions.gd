@@ -190,7 +190,7 @@ func water_first(who) -> Vector3:
 	if not water.is_finite():
 		return Vector3.INF
 	if who.held() == "" or _drinks_bare(who):
-		if who.vitals.water >= who.vitals.MAX - DRINK * 0.5 or not fresh_water(water):
+		if not thirsty(who) or not fresh_water(water):
 			return Vector3.INF
 	elif not _fillable(who, water):
 		return Vector3.INF
@@ -200,7 +200,7 @@ func water_first(who) -> Vector3:
 ## The sea water in front of a thirsty `who` with an empty hand, INF for none: the
 ## action button only tells it is salty (drink), once there is nothing to gather.
 func salty_ahead(who) -> Vector3:
-	if not "vitals" in who or (who.held() != "" and not _drinks_bare(who)) or who.vitals.water >= who.vitals.MAX - DRINK * 0.5:
+	if not "vitals" in who or (who.held() != "" and not _drinks_bare(who)) or not thirsty(who):
 		return Vector3.INF
 	var water := water_ahead(who.position, Vector2(who.facing_step()).normalized(), DRINK_REACH, world.water_frozen)
 	return water if water.is_finite() and not fresh_water(water) else Vector3.INF
@@ -212,7 +212,7 @@ func salty_ahead(who) -> Vector3:
 ## is; a hole in the ice or snow melted in a pot gives water. A vessel in hand, or an empty
 ## one thirsty.
 func frozen_ahead(who) -> bool:
-	if not world.water_frozen or not _drinks_with(who) or who.held() == "" and who.vitals.water >= who.vitals.MAX - DRINK * 0.5:
+	if not world.water_frozen or not _drinks_with(who) or who.held() == "" and not thirsty(who):
 		return false
 	var dir := Vector2(who.facing_step()).normalized()
 	return water_ahead(who.position, dir, DRINK_REACH).is_finite() and not water_ahead(who.position, dir, DRINK_REACH, true).is_finite()
@@ -240,9 +240,19 @@ func _gathers_before(who, water: Vector3) -> bool:
 	return false
 
 
-## Whether the vessel in the hand in use of `who` takes the water at world point `water`.
-func _fillable(who, water: Vector3) -> bool:
-	return not vessel_to_fill(who, fresh_water(water)).is_empty()
+## The top cell of the water at water cell `cell` when a tap there is for the water with the hand in use of `who`, however
+## far it is (the client walks up to it, WaterAim): a drink, a vessel filled (wants_water), a river's sand washed
+## in a pan. null for ice, for the water over a tunnel, and for a hand that works at the water its own way (a net, a
+## leister, a rod, an ice pick, a weapon that shoots).
+func water_meant(who, cell: Vector3i) -> Variant:
+	var t: Dictionary = who.tool()
+	if nets(who) or leisters(who) or Tools.can_fish(t) or Tools.cuts_ice(t) or Tools.shoots(Tools.weapon(who.held())):
+		return null
+	var met: Variant = _water_top(who, cell)
+	if met == null or world.water_frozen and world.frozen_at(met.x, met.z):
+		return null
+	var water := (Vector3(met) + Vector3(0.5, 1.0, 0.5)) * CELL
+	return met if (river_water(water) if pans(who) else wants_water(who, water)) else null
 
 
 ## A tap or a click on `cell` (on its face `normal`) does what the action button does in
