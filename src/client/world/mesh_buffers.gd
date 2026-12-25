@@ -121,14 +121,30 @@ func append_as(base: Vector3, more, packed: Vector2, color: Color) -> void:
 	_append_shape(base, more)
 
 
-func _append_shape(base: Vector3, more) -> void:
-	var start := verts.size()
+## `append` of `more` turned by `turn` first, `its_uvs` in place of its own (ModelCells.ways).
+func append_turned(base: Vector3, more, turn: Transform3D, its_uvs: PackedVector2Array) -> void:
 	var more_verts: PackedVector3Array = more.verts
+	var more_normals: PackedVector3Array = more.normals
+	uv2s.append_array(more.uv2s)
+	colors.append_array(more.colors)
+	_append_triangles(more.indices)
+	verts.append_array(turn.translated(base) * more_verts)
+	normals.append_array(Transform3D(turn.basis) * more_normals)
+	uvs.append_array(its_uvs)
+
+
+func _append_shape(base: Vector3, more) -> void:
+	var more_verts: PackedVector3Array = more.verts
+	_append_triangles(more.indices)
 	verts.append_array(Transform3D(Basis.IDENTITY, base) * more_verts)
 	normals.append_array(more.normals)
 	uvs.append_array(more.uvs)
+
+
+## Adds the triangles of a shape whose vertices come next.
+func _append_triangles(add: PackedInt32Array) -> void:
+	var start := verts.size()
 	var at := indices.size()
-	var add: PackedInt32Array = more.indices
 	indices.resize(at + add.size())
 	for k in add.size():
 		indices[at + k] = add[k] + start

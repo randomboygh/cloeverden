@@ -758,7 +758,8 @@ static func _model_cell(job: Job, buf: MeshBuffers, cov: PackedByteArray, nb: Pa
 	var ways: Array = models[m]
 	var h := hash(Vector3i(base))
 	var hang := cov[nb[2]] and not cov[nb[3]]
-	buf.append(base, ways[(h >> 2) % (ways.size() / 8) * 8 + (h & 3) + (4 if hang else 0)])
+	var way: Array = ways[(h >> 2) % (ways.size() / 8) * 8 + (h & 3) + (4 if hang else 0)]
+	buf.append_turned(base, way[0], way[1], way[2])
 
 
 ## Whether a neighbour of padded cell `i` is a built block of a form (see Forms).
