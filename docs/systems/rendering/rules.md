@@ -10,6 +10,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `COMPAT_COLORS` if it sets EMISSION, `COMPAT_MUL` if it is `blend_mul`: Mobile halves what a shader gives, so a
   multiply would darken by half more): on Android the Mobile renderer (Vulkan) draws, which takes colours as linear,
   and these make it see them as Compatibility does ([android.md](../android.md)).
+  A colour the code gives such a uniform is a `Vector3` or a `Vector4`, not a `Color`: Mobile makes a `Color` linear on
+  the way, whatever the hint, and the macro does it once more (the amber glow round the storages came out orange,
+  2026-12-25). Light blended with `blend_premul_alpha` is multiplied by its alpha after the macro.
 - A 3D shader that draws a thing of the world also draws it for the always-on screen: under the global `aod_flat`
   its fragment() ends with `ALBEDO = 0` and `EMISSION = aod_flat_look(id, normal)`, one flat colour per thing, so
   the grade's outlines (`aod_line`) part things and not textures ([../ui/hud.md](../ui/hud.md), «Left alone»).
@@ -121,7 +124,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   colour at `Sky.WORN_ENERGY`, steady and with no shadow; the others' glow the same (`Others._light_hands`).
 - The slice of levels (`cut_height`, set by `ChunkStreamer.update_cut` at once, without delay) is only the one
   chosen by the level buttons (`manual_level`): the levels above it melt as a ghost, a step per level, and
-  darker (`cut_dither`, `depth_fade`), around the player a clean window with an edge melting by dithering
+  darker (`ghost_share`, `depth_fade`), around the player a clean window with an edge melting by dithering
   (`WINDOW_IN`..`WINDOW_OUT`). The shaders hide only through the shared functions of `common.gdshaderinc`:
   `above_cut` / `cut_hides` and `gone_above` (small things: grass, particles, rays — by the same ghost as the
   ground: the slice removes nothing from the surface).
@@ -179,7 +182,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 - What is set down or hung is no rock to the layers (user 2026-12-22: a step from the wall the lamps under a ceiling and
   a mirror's top turned to black scraps). A wall's face counts as the wall's own cell, but a thing hung on it as the open
   cell before it, a slice nearer: it was thinned out while its wall still stood, and the section of rock was painted
-  over the texels left out. So a voxel's face says by a flag whose it is (`VoxelModel.marks`, `UV2.x`), and `layer_keeps`
+  over the texels left out. So a voxel's face says by a flag whose it is (`VoxelModel.marks`, `UV2.x`), and `layer_keeps_thing`
   (`shaders/layers.gdshaderinc`) decides where the layers thin out its cell:
   - a thing of a room (`ChunkMesher.ROOM_VOXEL`: all that `Props._model` draws but the category «building» of
     `Items.prop_category`, `GardenDecor`'s moving parts, a banner's cloth) stays whole but in front of the player,

@@ -2334,9 +2334,11 @@ func _copied(b: Button) -> void:
 	UiStyle.succeed(b, true)
 
 
-## «Поделиться»: the text of the page shown to the phone's sharing.
+## «Поделиться»: the whole report of the window shown to the phone's sharing as a file (another app may
+## keep only the beginning of a long message), as words where no file could be lent.
 func _share_shown() -> void:
-	Share.text(shown_text)
+	if not Share.file(shown_text, diag.file_name(page)):
+		Share.text(shown_text)
 
 
 ## When change `c` was merged, in this device's time: "2026-10-23 18:32"; only the date

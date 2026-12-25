@@ -766,6 +766,16 @@ static func _has_model(e: Dictionary) -> bool:
 	return (not Placed.is_fire(e) or Placed.is_hearth(e)) and Items.get_item(e.item).get("picture", "") == ""
 
 
+## What draws thing `e` as a model of voxels: [its MeshInstance3D, the VoxelModel]; [] for one drawn another way (a light,
+## a picture) or not drawn yet.
+func model_drawn(e: Dictionary) -> Array:
+	var node: Node = _nodes.get(e.cell)
+	if node != null and node.has_meta("cut_model") and node.get_meta("thing", "") == e.item:
+		return [node, node.get_meta("cut_model")]
+	var fire: Dictionary = _fires.get(e.cell, {})
+	return [fire.model, _model_of(e, 0)] if fire.get("model") != null else []
+
+
 ## Whether things are still being drawn anew: the heat coming or going (_follow_heat), the contour switched (recontour).
 func redressing() -> bool:
 	return not _redress_queue.is_empty() or not _redress_drops.is_empty() or not _renewed.is_empty() or (unmerged or game.effects.heat_haze() > 0.0) != meshes.hot
