@@ -380,6 +380,9 @@ func _world_meta(next_id: int) -> Dictionary:
 	out.next_player = next_id
 	if int(own.get("id", 0)) != 0:
 		out.own = own.id
+	elif meta.has("own"):
+		# A world given away is nobody's as long as no one it could belong to plays it (OwnPlayer.handed).
+		out.own = meta.own
 	return out
 
 

@@ -32,6 +32,10 @@ const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
 const StartPage := preload("res://src/client/ui/start_page.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+## The windows of a world's file, compiled when first opened.
+const HAND_WORLD := "res://src/client/ui/hand_world.gd"
+const WORLD_FROM_FILE := "res://src/client/ui/world_from_file.gd"
 ## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 
@@ -58,6 +62,9 @@ var _scroll: ScrollContainer
 var stage: FigureStage
 var land: LandMap
 var _play: Button
+## «Передать мир…», null where there are no files to give (SavesFile.can_use), and what came of a file taken in.
+var _hand: Button = null
+var _told: Label
 ## The worlds listed (as list_worlds gives them), the row of each, and the one picked.
 var worlds: Array = []
 var _picks: Array[Button] = []
@@ -91,6 +98,11 @@ func _ready() -> void:
 	_scroll = Kit.scroll(_rows, false)
 	_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_body.add_child(_scroll)
+	_told = Kit.note("", 0.0, UiStyle.GOOD)
+	_told.visible = false
+	box.add_child(_told)
+	if SavesFile.can_use():
+		box.add_child(_file_buttons())
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
 	buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
@@ -103,6 +115,62 @@ func _ready() -> void:
 
 func back() -> void:
 	cancelled.emit()
+
+
+## «Передать мир…» of the world picked and «Из файла…», one another player gave.
+func _file_buttons() -> HBoxContainer:
+	var row := Kit.row(6)
+	_hand = Kit.button("[hand_world_dots]", hand)
+	_hand.tooltip_text = "[hand_world_tip]"
+	var from := Kit.button("[from_a_file_dots]", from_file)
+	from.tooltip_text = "[from_a_file_tip]"
+	for b: Button in [_hand, from]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1.0
+		row.add_child(b)
+	return row
+
+
+## «Передать мир» (HandWorld) of the world picked, over this window.
+func hand() -> void:
+	var w: Control = load(HAND_WORLD).new(game, worlds[picked])
+	w.closed.connect(func(given: bool) -> void:
+		_uncover(w)
+		if given:
+			_fill())
+	_cover(w)
+
+
+## A world another player gave as a file: picked, looked at and taken in (WorldFromFile), it is the one picked here.
+func from_file() -> void:
+	load(WORLD_FROM_FILE).ask(game, self, func(w: Dictionary) -> void:
+		_fill()
+		for i in worlds.size():
+			if worlds[i].dir == w.dir and i != picked:
+				_pick(i)
+				_scroll.ensure_control_visible.call_deferred(_picks[i])
+		tell(Lang.line("[world_is_here_day]", [w.day])))
+
+
+## Says `text` under the list, in red for what went wrong.
+func tell(text: String, ok := true) -> void:
+	_told.text = text
+	_told.add_theme_color_override("font_color", UiStyle.GOOD if ok else UiStyle.DANGER)
+	_told.visible = text != ""
+
+
+## Opens `window` over this one, which hides until it is left (_uncover).
+func _cover(window: Control) -> void:
+	visible = false
+	set_process_unhandled_input(false)
+	get_parent().add_child(window)
+
+
+func _uncover(window: Control) -> void:
+	window.queue_free()
+	visible = true
+	set_process_unhandled_input(true)
+	fit.call_deferred()
 
 
 ## Plays the world picked.
@@ -156,7 +224,7 @@ func _fill() -> void:
 			fav.disabled = true
 			fav.icon = null
 		row.add_child(fav)
-		var when := ago(w.saved, Time.get_datetime_string_from_system())
+		var when := Lang.t("[world_given_away]") if w.get("handed", false) else ago(w.saved, Time.get_datetime_string_from_system())
 		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, start_or_kind(w.settings), w.day]) if when == ""
 			else Lang.f("[seed_day_ago]", [w.seed, when, start_or_kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
@@ -262,6 +330,9 @@ func _pick(i: int) -> void:
 		else:
 			UiStyle.plain(_picks[j])
 	_play.disabled = i < 0
+	if _hand != null:
+		# The testing worlds are the game's own.
+		_hand.disabled = i < 0 or int(worlds[i].seed) < 0
 	_looks.visible = i >= 0
 	if i < 0:
 		land.clear()

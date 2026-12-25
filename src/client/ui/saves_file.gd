@@ -31,6 +31,7 @@ const Lang := preload("res://src/shared/content/lang.gd")
 const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 const AndroidFiles := preload("res://src/client/ui/android_files.gd")
 const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
+const Share := preload("res://src/client/common/share.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
@@ -92,6 +93,8 @@ static var _picked := Callable()
 static var _opened_at := 0
 static var _looked_at := 0
 static var _back_at := 0
+## The file handed over last on Android: its address in the shared Downloads (a Java Uri), null for none.
+static var _shared: Variant = null
 
 ## What the packing or the taking came to: "files" packed or taken, "worlds" packed or taken,
 ## "kept" worlds of here that stayed (saved later than the file's), "skipped" files left out,
@@ -465,16 +468,18 @@ static func copy_file(from: String, to: String) -> bool:
 ## Hands the zip packed at PACKED to the player as file `name`: the browser downloads it; on
 ## Android it goes into phone_folder() (MediaStore; Godot's own save dialog deletes the file it
 ## makes there and gives a path the game may not write, AndroidFiles); elsewhere the system's
-## save dialog asks where it goes. `done(where: String)` gets the file's name there ("" when it
+## save dialog, `title` over it, asks where it goes. `done(where: String)` gets the file's name there ("" when it
 ## could not be written), `left()` is called when the dialog is left. PACKED goes after.
-static func hand_over(name: String, done: Callable, left: Callable) -> void:
+static func hand_over(name: String, done: Callable, left: Callable, title := "[export_saves]") -> void:
+	_shared = null
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(PACKED), name, "application/zip")
 		DirAccess.remove_absolute(PACKED)
 		done.call(name)
 		return
 	if OS.has_feature("android"):
-		var ok := AndroidFiles.to_downloads(PACKED, Protocol.game_name(), name)
+		_shared = AndroidFiles.to_downloads(PACKED, Protocol.game_name(), name)
+		var ok := _shared != null
 		if not ok:
 			# Android 11 and later let the game make a file of the Downloads by its path too.
 			var folder := AndroidFiles.downloads(Protocol.game_name())
@@ -484,7 +489,7 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 		Journal.info("save", "saves file written to %s/%s: %s" % [phone_folder(), name, ok], true)
 		done.call(phone_folder() if ok else "")
 		return
-	SystemFileDialog.show(Lang.t("[export_saves]"), name, true, PackedStringArray(FILTERS),
+	SystemFileDialog.show(Lang.t(title), name, true, PackedStringArray(FILTERS),
 		func(path: String) -> void:
 			var ok := copy_file(PACKED, path)
 			DirAccess.remove_absolute(PACKED)
@@ -495,13 +500,23 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 			left.call())
 
 
+## Whether the file handed over last can go straight to another app of the phone (share).
+static func can_share() -> bool:
+	return _shared != null and Share.available()
+
+
+## Opens the phone's own sharing with the file handed over last.
+static func share() -> void:
+	Share.stored(_shared, AndroidFiles.MIME)
+
+
 ## Opens the system's file picker (a file input of the page in the browser) for a zip; once one is
 ## picked it is copied to COPY and `done(error: String)` called: "" when it was, else a key of
 ## what went wrong. On Android the game opens the picker itself, in phone_folder(), and reads the
 ## file by the address it answers with, whoever's file it is and wherever it lies (AndroidFiles);
 ## only where it cannot is Godot's own picker shown (no path for another app's file picked through
 ## the Downloads or Recent): `left()`, when given, is called then and when that picker is left.
-static func pick(done: Callable, left := Callable()) -> void:
+static func pick(done: Callable, left := Callable(), title := "[import_saves]") -> void:
 	if OS.has_feature("web"):
 		PicturePick.pick(func(bytes: PackedByteArray, _name: String) -> void:
 			done.call("" if _write(COPY, bytes) else "[the_file_could_not_be_read]"), true)
@@ -515,7 +530,7 @@ static func pick(done: Callable, left := Callable()) -> void:
 		_back_at = 0
 		_look_later()
 		return
-	SystemFileDialog.show(Lang.t("[import_saves]"), "", false, PackedStringArray(FILTERS),
+	SystemFileDialog.show(Lang.t(title), "", false, PackedStringArray(FILTERS),
 		func(path: String) -> void:
 			var ok := copy_file(path, COPY)
 			if not ok and android:

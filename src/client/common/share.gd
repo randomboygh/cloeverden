@@ -1,6 +1,6 @@
 extends RefCounted
-## Text handed to the phone's own «Поделиться» (the debug windows' report, a melody), and a
-## picture (the photo mode's, image): in a
+## Text handed to the phone's own «Поделиться» (the debug windows' report, a melody), a
+## picture (the photo mode's, image) and a file of the phone's shared storage (a world given away, stored; in the Android app alone): in a
 ## browser `navigator.share`, in the Android app the system chooser (Intent.ACTION_SEND through
 ## JavaClassWrapper). Elsewhere there is nothing to share with, so available() is false and a
 ## button for it stays hidden. Callers: available() to show the button, text() on its tap.
@@ -72,7 +72,13 @@ static func image(png: PackedByteArray, name: String, uri: Variant = null) -> bo
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(PAGE_IMAGE % [JSON.stringify(Marshalls.raw_to_base64(png)), JSON.stringify(name)], true)
 		return true
-	if not images_available() or uri == null:
+	return stored(uri, "image/png")
+
+
+## Opens the sharing of a file of type `mime` in the phone's shared storage at `uri` (a Java Uri,
+## AndroidFiles.to_downloads, to_pictures), in the Android app alone; whether it was asked for.
+static func stored(uri: Variant, mime: String) -> bool:
+	if OS.has_feature("web") or not available() or uri == null:
 		return false
 	var activity = Engine.get_singleton("AndroidRuntime").getActivity()
 	if _failed("the activity", activity):
@@ -80,10 +86,10 @@ static func image(png: PackedByteArray, name: String, uri: Variant = null) -> bo
 	var intent = JavaClassWrapper.wrap("android.content.Intent").call("Intent", SEND)
 	if _failed("the sharing intent", intent):
 		return false
-	intent.setType("image/png")
+	intent.setType(mime)
 	intent.putExtra(EXTRA_STREAM, uri)
 	intent.addFlags(GRANT_READ)
-	if _failed("the shared picture", true):
+	if _failed("the shared file", true):
 		return false
 	var chooser = JavaClassWrapper.wrap("android.content.Intent").createChooser(intent, "")
 	if _failed("the chooser", chooser):
