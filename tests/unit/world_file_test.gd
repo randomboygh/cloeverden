@@ -356,6 +356,17 @@ func _test_refused() -> void:
 		"a newer game's says so")
 	_check(not DirAccess.dir_exists_absolute(WorldStore.root) and not DirAccess.dir_exists_absolute(WorldFile.STAGE), "nothing was written")
 
+	# A number no JSON has a word for (read, 1e999 is infinity; written, it is no number at all).
+	var endless := func(more: Dictionary) -> Array:
+		return ["world/world.json", JSON.stringify(_meta(more)).replace("\"endless\"", "1e999")]
+	for more: Dictionary in [{"settings": {"size": "endless"}}, {"sky": {"day": "endless"}}, {"played": "endless"}]:
+		_check(refused.call([endless.call(more)]) == "[not_a_file_of_a_world]", "one without end in the list of worlds: %s" % [more])
+	_world({WorldStore.WORLD: _meta({"sky": {"day": 7}})})
+	_zip([endless.call({"placed": [{"item": "tools:chest", "cell": [1, 2, "endless"], "by": 1}]})])
+	var job := _take([ME])
+	_check(job.out.error == "[the_world_could_not_be_taken]" and WorldStore.list_worlds().size() == 1 and WorldStore.list_worlds()[0].day == 7
+		and not DirAccess.dir_exists_absolute(WorldFile.STAGE), "one deeper in it: the world here stays, a file nobody could open again takes no place: %s" % job.out)
+
 
 ## What a file made by hand may not bring: names of no file of a world, one's own character marked by hand, a ruler.
 func _test_left_out() -> void:
@@ -384,6 +395,11 @@ func _test_left_out() -> void:
 	_check(job.open(ZIP, [ME], TOP + "/mods") and job.world.people.size() == 1 and job.world.people[0].name.length() <= WorldFile.NAME_MOST,
 		"those shown are players, their names no longer than one is: %s" % [job.world.people.map(func(p: Dictionary) -> String: return p.name)])
 	job.close()
+	var bag := Inventory.new()
+	bag.from_dict({"slots": [["resources:branch", []], ["resources:branch", null], ["resources:branch", 2]]})
+	var none := Inventory.new()
+	none.from_dict({"slots": 5})
+	_check(bag.count("resources:branch") == 2 and none.count("resources:branch") == 0, "a bag broken by hand is read as far as it can be")
 
 
 ## The mods of the world that the game has not come with it, whole; the game's own are never written over.

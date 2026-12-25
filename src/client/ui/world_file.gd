@@ -251,9 +251,12 @@ func open(zip: String, keys: Array, mods := OwnMods.root()) -> bool:
 static func _listable(meta: Dictionary) -> bool:
 	var settings: Variant = meta.get("settings", {})
 	var sky: Variant = meta.get("sky", {})
-	return settings is Dictionary and settings.values().all(func(v: Variant) -> bool: return v is float) \
-		and sky is Dictionary and sky.get("day", 1.0) is float and meta.get("mods", []) is Array \
-		and meta.get("saved", "") is String and meta.get("played", 0.0) is float
+	return settings is Dictionary and settings.values().all(_finite) and sky is Dictionary and _finite(sky.get("day", 1.0)) \
+		and meta.get("mods", []) is Array and meta.get("saved", "") is String and _finite(meta.get("played", 0.0))
+
+
+static func _finite(v: Variant) -> bool:
+	return v is float and is_finite(v)
 
 
 static func _number(v: Variant) -> float:
@@ -418,6 +421,9 @@ func _land() -> void:
 	_bring_map()
 	ok = SavesFile._write(STAGE + "/" + WorldStore.WORLD, _text(_meta)) and ok
 	ok = SavesFile._write(STAGE + "/" + WorldStore.SUMMARY, _text(WorldStore.summary_of(_meta))) and ok
+	# Read back as the game will: a number JSON has no word for (1e999 comes in as infinity) would leave a world nobody opens.
+	ok = ok and WorldStore.usable(WorldStore.read_json_at(STAGE + "/" + WorldStore.WORLD))
+	ok = ok and (OwnPlayer.is_new(own.record) or not WorldStore.read_json_at(STAGE + "/" + OwnPlayer.FILE).is_empty())
 	if out.mods > 0:
 		ModFiles.read_extra()
 	if not ok or not _swap():
