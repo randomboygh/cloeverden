@@ -11,6 +11,8 @@ extends RefCounted
 ## icon shown), "sound" (heard by those near as it begins), "calls" (true: it calls the player's
 ## own animals, ActionsTame.whistle)}.
 
+const Items := preload("res://src/shared/content/items.gd")
+
 const LIST: Array[Dictionary] = [
 	{"name": "wave", "title": "[wave]", "anim": "wave", "time": 3.0},
 	{"name": "yes", "title": "[yes]", "anim": "nod", "time": 2.0},
@@ -26,6 +28,10 @@ const LIST: Array[Dictionary] = [
 ## in LIST, so make refuses it); it goes on while the body walks (`moves`: the figure walks on,
 ## the icon shows), with its icon over the head.
 const SNEEZE := {"name": "sneeze", "title": "", "anim": "sneeze", "time": 1.5, "moves": true}
+## A bird call blown (an item of the hand in use with `bird_call`): asked for by its name as the wheel's are, but no one makes it
+## without such a thing in the hand; its sound is the item's (`sound_of`), and a flock that hears it comes down
+## (`lures`, WildlifeFlight.call_flock).
+const BIRD_CALL := {"name": "bird_call", "title": "", "anim": "blow", "time": 2.0, "icon": false, "moves": true, "lures": true}
 ## A thought: the walk by itself to a point far off looks for its way (the client's MarkerWalk), and those near see a cloud
 ## over the head (Player.think). Nothing of the body's: no animation, no icon, it goes on while the body walks, and gives way
 ## to every other gesture. Asked for by the game of the one who walks, told again while the way is looked for; no button of
@@ -41,7 +47,7 @@ static func of(name: String) -> Dictionary:
 	for g: Dictionary in LIST:
 		if g.name == name:
 			return g
-	for g: Dictionary in [SNEEZE, THINK]:
+	for g: Dictionary in [SNEEZE, BIRD_CALL, THINK]:
 		if g.name == name:
 			return g
 	if name.begins_with("play_"):
@@ -58,11 +64,21 @@ static func make(who, name: String, now: float) -> bool:
 	if name == THINK.name:
 		return _of_itself(who, THINK, now)
 	var g := of(name)
-	if g.is_empty() or not g in LIST:
+	if g.is_empty() or not g in LIST and not (g.get("lures", false) and bird_call_of(who) > 0):
 		return false
 	who.gesture = name
 	who.gesture_until = now + g.time if g.time > 0.0 else INF
 	return true
+
+
+## How far off (cells) a flock hears the bird call in the hand in use of `who`; 0 with none in it.
+static func bird_call_of(who) -> int:
+	return int(Items.get_item(who.held()).get("bird_call", 0))
+
+
+## The sound gesture `name` begins with, "" for none; a bird call's is that of the item `held`.
+static func sound_of(name: String, held := "") -> String:
+	return Items.get_item(held).get("bird_call_sound", "") if name == BIRD_CALL.name else of(name).get("sound", "")
 
 
 ## `who` (a Character) sneezes at `now` (SNEEZE); false when it cannot (_of_itself).

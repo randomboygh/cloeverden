@@ -1,7 +1,8 @@
 extends RefCounted
 ## What the game hands to the phone's own «Поделиться»: a few words (text: a melody), a long text as
 ## a file (file: the debug windows' report, of which another app's message may keep the beginning
-## alone) and a picture (image: the photo mode's). In a browser `navigator.share`, in the Android app
+## alone), a picture (image: the photo mode's) and, in the Android app alone, a file that lies in the
+## phone's shared storage (stored: a world given away). In a browser `navigator.share`, in the Android app
 ## the system chooser (Intent.ACTION_SEND through JavaClassWrapper). Elsewhere there is nothing to
 ## share with, so available() is false and a button for it stays hidden. Callers: available() to
 ## show the button, the others on its tap.
@@ -86,7 +87,13 @@ static func images_available() -> bool:
 static func image(png: PackedByteArray, name: String, uri: Variant = null) -> bool:
 	if OS.has_feature("web"):
 		return _page_file(png, name, "image/png", false)
-	return images_available() and uri != null and _choose("image/png", EXTRA_STREAM, uri)
+	return stored(uri, "image/png")
+
+
+## Opens the sharing of the file of type `mime` at `uri` of the phone's shared storage (a Java Uri,
+## AndroidFiles.to_downloads, to_pictures), in the Android app alone; whether it was asked for.
+static func stored(uri: Variant, mime: String) -> bool:
+	return not OS.has_feature("web") and available() and uri != null and _choose(mime, EXTRA_STREAM, uri)
 
 
 ## Writes `shared` as the file `name` in LENT, the one shared before gone; its path, "" when it

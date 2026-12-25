@@ -27,9 +27,9 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 ## them set that no recipe needs and nothing mends with is a dead end.
 ## `dye` (a dye a recipe or a vat dyes with), `on_table` (set on a table), `wreath` (hung on a door), `compass` (kept in the bag),
 ## `fertilises` (put on a bed, compost), `keeps_wet` (put in a bed, pumice), `note_sound` (a musical instrument, Music), `ferments_to` (set in a fermenting barrel),
-## `hive` (a beehive, Hives), `calms_bees` (held at a hive).
+## `hive` (a beehive, Hives), `calms_bees` (held at a hive), `bird_call` (blown to call a flock down).
 const FUNCTIONS := ["tool", "prop", "place", "plant", "sow", "crop", "food", "drink", "fills_to", "catches_to", "refills_to", "lamp_oil", "heal", "fuel", "light", "wear_on", "vessel", "trap", "alive",
-	"dye", "on_table", "wreath", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "casts_to", "sharpens"]
+	"dye", "on_table", "wreath", "compass", "fertilises", "keeps_wet", "note_sound", "ferments_to", "hive", "calms_bees", "opens_to", "notes", "treasure_map", "tune_titles", "casts_to", "sharpens", "bird_call"]
 ## The fields that give a station a use besides its recipes: a well (`draws_with`), a rain
 ## catcher (`rain_water`), a dye vat (`washes`), a stove that warms (`fire`), bellows that
 ## blow into another station (`blows`), a beehive (`hive`), a cup for a tree's sap (`taps`): no warning when no recipe is made at it (see _stations).
@@ -38,7 +38,7 @@ const STATION_USES := ["draws_with", "rain_water", "washes", "fire", "blows", "h
 const ALIKE := ["weight", "stack", "food", "heal", "place", "tool", "power", "area", "mows", "swing", "plant", "sow",
 	"crop", "tree", "reach", "durability", "repair", "prop", "fuel", "light", "flame_tint", "burns", "refill_with", "wear_on", "bag_slots", "spoils", "warmth", "drink", "bedding", "vessel", "oars", "trap", "alive",
 	"dye", "on_table", "wreath", "compass", "bell_reach", "fertilises", "feeds_for", "keeps_wet", "instrument", "note_sound", "ferments_to", "strong", "hive", "calms_bees", "wakes", "heats", "keeps_heat", "sharpens",
-	"wade_walk", "buoys", "strikes", "taps", "ball"]
+	"wade_walk", "buoys", "strikes", "taps", "ball", "bird_call"]
 ## A depth past every real one.
 const FAR := 1 << 30
 ## The checks, each an error (true: the validator fails on it in the full set) or a warning.

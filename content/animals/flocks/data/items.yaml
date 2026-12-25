@@ -1,0 +1,60 @@
+# What the flight of the flocks gives (phenomena.yaml, the user's pick 2026-12-23). The bird call, blown from the hand, turns a
+# flock on its way that hears it (`bird_call`, cells) to come down near (WildlifeFlight.call_flock); the down lies on the dry ground
+# by the place where geese rested (their `sheds`), or is plucked off a goose taken. Fields are as for the core items
+# (content/core/data/items.yaml).
+- id: bird_call
+  title: "[animals.items.bird_call]"
+  description: "[animals.items.bird_call.about]"
+  era: core:bone_leather
+  weight: 0.1
+  stack: 1
+  icon: bird_call
+  model: bird_call
+  # A wedge is heard some 90 cells off, and so far off it hears.
+  bird_call: 96
+  bird_call_sound: bird_call
+- id: goose_down
+  title: "[animals.items.goose_down]"
+  description: "[animals.items.goose_down.about]"
+  weight: 0.02
+  stack: 50
+  model: goose_down
+  icon: goose_down
+  lies_days: 4
+- id: goose_carcass
+  title: "[animals.items.goose_carcass]"
+  description: "[animals.items.goose_carcass.about]"
+  weight: 3.0
+  stack: 3
+  model: goose_carcass
+  icon: goose_carcass
+- id: goose_with_apples
+  title: "[animals.items.goose_with_apples]"
+  description: "[animals.items.goose_with_apples.about]"
+  weight: 0.5
+  stack: 10
+  food: 48
+  dish: true
+  heal: 8
+  fortify: 25
+  fortify_time: 900
+  warms: 8
+  warms_time: 900
+  spoils: 4
+  rots_to: core:rot
+  model: goose_with_apples
+  icon: goose_with_apples
+  anim: eat
+- id: down_jacket
+  title: "[animals.items.down_jacket]"
+  description: "[animals.items.down_jacket.about]"
+  era: core:bone_leather
+  weight: 0.7
+  stack: 1
+  icon: down_jacket
+  wear_on: body
+  look: down_jacket
+  cloth: ["#5f97aa", "#437488", "#2f5566"]
+  # As warm as the fur coat ("Hide clothes" of "Tools") at a third of its weight, but the down soaks up the rain.
+  warmth: 12
+  rain_guard: -0.5
