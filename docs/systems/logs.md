@@ -115,10 +115,16 @@ freezes and errors (the user's ask 2026-12-02: six names do not stand across an 
 
 Under the tabs: «Copy tab» (the tab under the header and its heading, `DiagReport.tab_text`), «Copy all» (`DiagReport.page_text`: a header `# Cloeverden <version> ·
 <commit> · <date>: analytics|full report, <now> (started …)`, then each tab under `## <Heading>`; «Detailed data»
-copies the analytics' tabs too, so one paste tells everything), «Share» (the browser's `navigator.share`, in the Android app the system chooser: `Share`, `src/client/common/share.gd`). The
-copied text is in English (internal text) and reads whole in a chat with Claude or an issue; only the journal's
+copies the analytics' tabs too, so one paste tells everything), «Share» (that text as a file).
+The copied text is in English (internal text) and reads whole in a chat with Claude or an issue; only the journal's
 quotes of the messages shown (a key, or the line as the player read it) and the marks' words keep the player's
 language.
+
+«Share» (`Share.file`, `src/client/common/share.gd`) gives the text of «Copy all» as the file
+`cloeverden-<benchmark|analytics|full-report>-<version>-<date>-<time>.txt` (`DiagReport.file_name`): another app may keep
+only the beginning of a long message (a benchmark copied on a phone on 2026-12-24 came as its first 4096 bytes). In a
+browser it goes through `navigator.share`, and one that shares no files saves it; in the Android app through the
+system chooser, the file lent from the game's own folder ([android.md](android.md) «Files of the shared storage»).
 
 ### The report after a crash or a long freeze
 
@@ -351,8 +357,9 @@ that grew, the most first (`Benchmark._work_change`); the run ends on its tab of
 ## Tests and shots
 
 `tests/unit/journal_test.gd` (levels, detail, the engine's messages and the journal's own echo, the run's file,
-the runs kept), `tests/unit/report_test.gd` (what an anonymous line must not name, the last run and the page's lines, the
-title and the link's length, a consent to an older policy), `tests/save_test.gd` (`_report_alone`: the menu's own scene
+the runs kept, the report shared as a file: its name, the whole text, the last one alone), `tests/unit/report_test.gd`
+(what an anonymous line must not name, the last run and the page's lines, the title and the link's length, a consent to
+an older policy), `tests/save_test.gd` (`_report_alone`: the menu's own scene
 after a crash; `_run_freeze`: the card, the line, the pause), `tests/browser_smoke.mjs` (`reportAfterCrash`: a page killed,
 the game opened again, the report sent, GitHub's page answered by the test), `tests/frame_test.gd` (no «Debug» without
 consent, the freezes' tab, the full report in English

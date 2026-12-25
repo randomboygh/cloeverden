@@ -194,6 +194,15 @@ func page_text(page: String) -> String:
 	return "\n\n".join(parts)
 
 
+## The file «Поделиться» makes of window `page` (page_text): what is in it («benchmark» once there is its report), the
+## version and the moment, «cloeverden-benchmark-0.6.1776-2026-12-25-210655.txt».
+func file_name(page: String) -> String:
+	var what := "full-report" if page == "details" else ("benchmark" if BENCH_TAB in tabs(page) else "analytics")
+	return "%s-%s-%s-%s.txt" % [Protocol.game_name().to_lower().replace(" ", "-"), what,
+		Protocol.build_info().get("version", "dev"),
+		Time.get_datetime_string_from_system().replace("T", "-").replace(":", "")]
+
+
 ## The first lines of a copied text: what it is, the build, when.
 func header(page: String) -> String:
 	var info: Dictionary = Protocol.build_info()
