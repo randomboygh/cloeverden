@@ -109,6 +109,11 @@ static func up_of(c: CanvasItem) -> float:
 	return c.get_global_transform().get_scale().x if c != null else 1.0
 
 
+## Where control `c` stands on the canvas; Rect2() once it is gone or out of sight.
+static func place_of(c: Variant) -> Rect2:
+	return c.get_global_transform() * Rect2(Vector2.ZERO, c.size) if is_instance_valid(c) and c.is_visible_in_tree() else Rect2()
+
+
 ## The tallest any window's panel stands on a screen `screen` UI pixels large (the room
 ## kept round it aside).
 static func window_tall(screen: Vector2) -> float:
@@ -362,8 +367,7 @@ static func key_cap(text: String, side := 0.0, flat := false) -> PanelContainer:
 		box = StyleBoxFlat.new()
 		(box as StyleBoxFlat).bg_color = UiStyle.INK
 	else:
-		# Cream in the «Стекло» style too: its letters are dark.
-		box = UiStyle.wood_of(UiStyle.button_in("normal", UiStyle.INK)).duplicate()
+		box = UiStyle.button_in("normal", UiStyle.INK).duplicate()
 		cap.custom_minimum_size = Vector2(maxf(side, CAP.x), maxf(side, CAP.y))
 	box.content_margin_left = room.x
 	box.content_margin_top = room.y

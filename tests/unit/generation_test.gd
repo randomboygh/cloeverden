@@ -1316,6 +1316,7 @@ func _test_curious_plants() -> void:
 	var under := tex.get_pixelv(PixelTextures.plant_at(PixelTextures.PLANTS + c.first) + Vector2i(0, PixelTextures.PLANT_H))
 	_check(tex.get_height() % (PixelTextures.PLANT_H + 1) == 0 and under.r > 0.5 and under.g < 0.5
 		and roundi(under.b * 255.0) == Plants.looks_shift(c), "the plant texture tells the shader a mimosa folds, and where to")
+	_sun_heads(tex)
 	_check(Plants.RING == Plants.MUSHROOMS and Plants.RING_SHARE > 0.0, "the mushrooms grow in fairy rings")
 	var ring := Vector3.ZERO
 	var at := Vector2i.ZERO
@@ -1329,6 +1330,40 @@ func _test_curious_plants() -> void:
 	var on := Vector2i(floori(ring.x + ring.z), floori(ring.y))
 	_check(Grass._on_ring(on.x, on.y) and Grass.in_ring(floori(ring.x), floori(ring.y)) < 0.5,
 		"its line is on the ring, its middle inside")
+
+
+## The plants whose head turns after the sun (`looks: sun`): their frames from SUN_VIEWS ways round, the grown ones' head
+## another from each but the stalk's foot the same; `tex` tells the shader of them.
+func _sun_heads(tex: Image) -> void:
+	var turning := []
+	for c in Plants.CUSTOM:
+		if c.looks != "sun":
+			continue
+		turning.append(c.id)
+		var wide: int = c.across
+		var shift := Plants.looks_shift(c)
+		_check(shift == c.frames * wide and Plants.columns(c) == Plants.SUN_VIEWS * shift, "%s is drawn from every side" % c.id)
+		var told := true
+		var heads := {}
+		var feet := {}
+		for view in Plants.SUN_VIEWS:
+			var head := PackedByteArray()
+			var foot := PackedByteArray()
+			for k in wide:
+				# The last frame of this view, column by column.
+				var from := PixelTextures.plant_at(PixelTextures.PLANTS + c.first + view * shift + (c.frames - 1) * wide + k)
+				if view == 0:
+					var under := tex.get_pixelv(from + Vector2i(0, PixelTextures.PLANT_H))
+					told = told and under.r > 0.2 and under.r < 0.3 and under.g < 0.5 and roundi(under.b * 255.0) == shift
+				head.append_array(tex.get_region(Rect2i(from, Vector2i(PixelTextures.PLANT_W, PixelTextures.PLANT_H - 3))).get_data())
+				foot.append_array(tex.get_region(Rect2i(from + Vector2i(0, PixelTextures.PLANT_H - 2), Vector2i(PixelTextures.PLANT_W, 2))).get_data())
+			heads[head] = true
+			feet[foot] = true
+		_check(told, "%s: the plant texture tells the shader it turns, and how far the next side is" % c.id)
+		_check(heads.size() >= Plants.SUN_VIEWS - 1 and feet.size() == 1, "%s: %d heads, %d feet" % [c.id, heads.size(), feet.size()])
+	_check(turning.size() == 3 and "plants:sunflower" in turning, "the sunflowers turn after the sun: %s" % [turning])
+	# A plant's column goes to the shader in a half float, which holds whole numbers up to 2048.
+	_check(PixelTextures.PLANTS + Plants.custom_frames() + PixelTextures.SEASON_FLOWERS < 2048, "every column of the plants has a number a half float holds")
 
 
 ## Cacti grow in groups (Grass.in_group): oases of 5 to 10 and twos, threes, never
@@ -2119,19 +2154,24 @@ func _test_bench_world() -> void:
 	_check(wrong.is_empty() and things.size() == 4 + 96 + novelties and novelties >= 10 and not gen.decays(),
 		"the benchmark's world has its places (%s), its campfires, lights, town and novelties on firm ground: %s %s" % [BenchLand.place_names(),
 		wrong, things.size()])
-	# The novelties' veins (`veins`) grow a patch of each plant over ore over them.
+	# The novelties' veins (`veins`) grow a patch of each plant over ore over them; their druses stand on the ground.
 	var veins: Array = BenchLand.veins()
+	var druses: Array = veins.filter(func(v: Array) -> bool: return v[2] < 0)
+	veins = veins.filter(func(v: Array) -> bool: return v[2] > 0)
 	var grown := {}
-	for v: Array in veins:
+	var stood := 0
+	for v: Array in veins + druses:
 		var box: Rect2i = v[1]
 		gen.generate_area(Vector2i(box.position.x >> 4, box.position.y >> 4), Vector2i(box.end.x >> 4, box.end.y >> 4) + Vector2i.ONE)
 		for z in range(box.position.y, box.end.y):
 			for x in range(box.position.x, box.end.x):
+				stood += int(w.get_cell(x, _bench_top(w, x, z), z) == v[0] and not Mat.RECORDS[v[0]].models.is_empty())
 				for id: String in Grass.plants_on(w, x, _bench_top(w, x, z), z):
 					if not Plants.BY_ID.get(id, {}).get("over_ore", []).is_empty():
 						grown[id] = int(grown.get(id, 0)) + 1
 	_check(veins.size() == 5 and grown.size() == 5 and grown.values().all(func(n: int) -> bool: return n >= 3),
 		"the novelties' veins grow a patch of each plant over ore: %s" % [grown])
+	_check(druses.size() == 5 and stood == 15, "three druses of each gem stand among the novelties: %d" % [stood])
 
 
 ## The level of the top cell of column x, z that is not air, leaves or a trunk.

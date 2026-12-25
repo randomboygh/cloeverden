@@ -3,6 +3,7 @@ extends "res://tests/unit/test_case.gd"
 ## and the hot reload.
 
 const ContentWatch := preload("res://src/shared/content/content_watch.gd")
+const Pictures := preload("res://src/shared/content/pictures.gd")
 const Music := preload("res://src/client/audio/music.gd")
 
 
@@ -12,6 +13,7 @@ func run() -> void:
 	_test_parsed_cache()
 	_test_parsed_packed()
 	_test_parsed_released()
+	_test_pictures_imported()
 	_test_schemas()
 	_test_mods()
 	_test_old_worlds()
@@ -88,7 +90,7 @@ func _test_content() -> void:
 		"hotbar order comes from the data across the mods: %s" % [Mat.PLACEABLE])
 	_check(Mat.IDS[Mat.BEACH] == "resources:sand" and Mat.IDS[Mat.BANK] == "resources:clay" and Mat.IDS[Mat.SCREE] == "resources:scree"
 		and Mat.IDS[Mat.ORE] == "materials:copper_ore" and Mat.IDS[Mat.LOG] == "plants:log" and Mat.IDS[Mat.LEAVES] == "plants:leaves"
-		and Mat.of_role("beach", Mat.DIRT) == Mat.BEACH and Mat.IDS[Mat.SNOW] == "resources:snow" and Mat.IDS[Mat.PEAT] == "resources:peat" and Mat.IDS[Mat.SALT] == "resources:salt" and Mat.IDS[Mat.ICE] == "resources:ice" and Mat.COUNT == 50
+		and Mat.of_role("beach", Mat.DIRT) == Mat.BEACH and Mat.IDS[Mat.SNOW] == "resources:snow" and Mat.IDS[Mat.PEAT] == "resources:peat" and Mat.IDS[Mat.SALT] == "resources:salt" and Mat.IDS[Mat.ICE] == "resources:ice" and Mat.COUNT == 55 and Mat.TILED == 49
 		and Mat.ORES == PackedInt32Array([Mat.ORE, Mat.index("materials:iron_ore"), Mat.index("materials:tin_ore"),
 			Mat.index("materials:gold_ore"), Mat.index("materials:platinum_ore"), Mat.index("materials:silver_ore")])
 		and Mat.vein_at(0.0, -1) == Mat.ORE and Mat.vein_at(0.3, -1) == Mat.ORE and Mat.vein_at(0.5, -1) == Mat.index("materials:iron_ore")
@@ -186,9 +188,9 @@ func _test_mods_closure() -> void:
 		and Content.mod_of("animals/wolf") == "animals" and Content.mod_of("music") == "music" and not "sounds" in all,
 		"a mod's bundles are its folders with a bundle.yaml, a mod without them is one bundle: %s" % [all])
 	_check(Lang.t(Mods.title("animals/wolf")) == "Wolf" and Lang.t(Mods.title("plants/oak")) == "Oak" and Lang.t(Mods.title("music")) == "Music" and Lang.t(Mods.title("tools/kiln")) == "Kiln"
-		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 30 and Mods.bundles("plants").size() == 80
+		and Lang.t(Mods.mod_title("plants")) == "Plants" and Mods.bundles("animals").size() == 32 and Mods.bundles("plants").size() == 80
 		and Mods.bundles("resources") == ["resources/bottle", "resources/caves", "resources/fiber", "resources/flotsam", "resources/peat", "resources/salt", "resources/snow", "resources/soil", "resources/stone", "resources/volcanic", "resources/wood"]
-		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 104 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
+		and Mods.bundles("materials").size() == 25 and Mods.bundles("tools").size() == 105 and Mods.bundles("sounds") == ["sounds/nature", "sounds/player", "sounds/ui"], "bundles have titles")
 	var after_needs := Content.loaded.size() == all.size()
 	for i in Content.loaded.size():
 		for need in Content.deps(Content.loaded[i]):
@@ -205,7 +207,7 @@ func _test_mods_closure() -> void:
 		"a bundle's closure is it with what it cannot do without, in load order (a soft reference binds nothing, `requires` does): %s" % [ears])
 	_check(Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"]) == ["core", "animals/sparrow", "animals/wolf"] + Mods.bundles("plants"),
 		"a list of mods and bundles expands to bundles, a renamed mod to what it became: %s" % [Mods.expand(["core", "birds", "plants", "animals/wolf", "nobody"])])
-	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 30), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
+	_check(Lang.t(Mods.summary(["core", "animals/wolf"] + Mods.bundles("plants"))) == "Animals (1 of 32), Plants" and Lang.t(Mods.summary(["core"])) == "core only"
 		and Lang.t(Mods.summary(["core", "plants/oak"])) == "Plants (1 of 80)", "a set is summed up by mods")
 
 
@@ -360,12 +362,12 @@ func _test_old_worlds() -> void:
 		"a bundle of items, recipes, eras, starts and sounds only adds things to make; one with cells, trees or creatures does not")
 	# Bundles of things to make that came after world.json kept the bundles a world knew
 	# (the fish bundle has its fish swimming since, so it is no longer only things to make).
-	var since := ["animals/chicken", "animals/game", "animals/manure", "animals/sheep", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
+	var since := ["animals/chicken", "animals/cow", "animals/game", "animals/manure", "animals/milk", "animals/sheep", "animals/wool", "animals/yard", "materials/bone_glue", "materials/bronze", "materials/cloth", "materials/glass", "materials/leather", "materials/steel", "materials/tar",
 		"plants/roasted_acorns", "tools/anvil", "tools/bloomery", "tools/bow", "tools/candle", "tools/composite_bow", "tools/drying_rack", "tools/fishing_rod", "tools/knife", "tools/leather_sling", "tools/needle", "tools/lantern", "tools/sling", "tools/spear", "tools/loom", "tools/potters_wheel", "tools/tar_torch",
 		"tools/wicker_bag", "tools/leather_bag", "tools/canvas_backpack", "tools/fiber_clothes", "tools/hide_clothes", "tools/waterskin", "tools/bedding", "tools/big_chest", "tools/boundary_post", "tools/stairs", "tools/door", "tools/window", "tools/furniture", "tools/fireplace",
 		"tools/hoe", "tools/sickle", "tools/watering_can", "tools/boats", "tools/trap", "tools/fence", "tools/hatch", "tools/ladder", "tools/signs", "tools/ice_fishing", "tools/boiled_water", "tools/rain_catcher", "tools/rain_barrel", "tools/well", "tools/cloth_clothes", "tools/jewellery", "tools/tableware", "plants/dyes", "plants/snowman",
 		"resources/flotsam", "animals/salting", "animals/stew", "plants/stew", "tools/oil_lamp", "tools/glow_lamp", "tools/snowshoes", "tools/tarred_cloak", "plants/quern", "tools/bellows", "tools/precious", "tools/compass", "tools/bell", "animals/smoking", "tools/fish_trap", "plants/compost", "plants/dried_fruit", "tools/instruments", "tools/tent", "tools/weather_vane",
-		"plants/fermenting", "plants/marinade", "tools/leister", "plants/poppy_baking", "animals/roe", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light", "tools/ivory", "tools/ice_carving", "tools/soapstone", "plants/northern", "tools/whetstone", "tools/shears", "tools/spinning_wheel", "plants/cocoa", "tools/rubber", "tools/kapok", "tools/mahogany"]
+		"plants/fermenting", "plants/marinade", "tools/leister", "plants/poppy_baking", "animals/roe", "tools/snare", "tools/paintings", "plants/beekeeping", "tools/wind_chime", "tools/sundial", "plants/wasp_nest", "tools/cellar_bin", "animals/insects", "tools/firefly_jar", "tools/floating_lantern", "plants/winter_decor", "animals/shellfish", "tools/crayfish_trap", "tools/training", "tools/figurines", "tools/scarecrow", "tools/greenhouse", "tools/skates", "tools/kite", "resources/bottle", "tools/woven_rugs", "tools/gold_pan", "plants/ore_dyes", "materials/paper", "tools/books", "tools/banner", "tools/drip_barrel", "tools/snow_water", "tools/mirrors", "tools/notes", "tools/grapple", "materials/cut_basalt", "tools/obsidian", "tools/sulfur_light", "tools/ivory", "tools/ice_carving", "tools/soapstone", "plants/northern", "tools/whetstone", "tools/shears", "tools/spinning_wheel", "plants/cocoa", "tools/rubber", "tools/kapok", "tools/mahogany", "tools/gems"]
 	var adds := all.filter(func(b: String) -> bool: return Mods.additive(b) and not b in since)
 	_check(adds == Mods.OLD_ADDITIVE and since.all(func(b: String) -> bool: return Mods.additive(b)),
 		"OLD_ADDITIVE lists the bundles that only add things to make, but those that came later: %s" % [adds])
@@ -396,8 +398,8 @@ func _test_old_worlds() -> void:
 		_check(not Mods.additive(b) and opened == old and lost.is_empty(),
 			"an old world without %s keeps every other bundle: left out %s" % [b, lost])
 	var bare := Mods.of_world({"content": 9, "mods": ["core", "animals/wolf"], "known": ["core"]})
-	# (the sheep say they `joins` and need nothing of any other mod).
-	_check(bare == ["core", "animals/sheep", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
+	# (the cows and the sheep say they `joins` and need nothing of any other mod).
+	_check(bare == ["core", "animals/cow", "animals/sheep", "animals/wolf"], "a bundle joins only a world that has its mod: %s" % [bare])
 	# A world of each mark had every mod there was then (bundles from 6 on, the torch from 9).
 	var fine := true
 	for content in range(1, 10):
@@ -526,6 +528,24 @@ func _test_parsed_released() -> void:
 	Content._keep_parsed = true
 	Content._parsed = kept
 	Content._shut = shut
+
+
+## An exported game has only the imports of its pictures: they are unpacked from the import's own file (Pictures), as a
+## texture has them, whatever the PNG was (colours with and without alpha, a palette, data in low alphas).
+func _test_pictures_imported() -> void:
+	var wrong := []
+	for path: String in ["res://content/core/sprites/held/lump.png", "res://content/biomes/beach/picture.png",
+			"res://assets/ui/card_palette.png", "res://content/core/textures/ground_marks.png"]:
+		var tex: Texture2D = load(path)
+		var img := Pictures.imported(path)
+		var same := img != null and img.get_format() == tex.get_image().get_format() and img.get_data() == tex.get_image().get_data()
+		if not same or Pictures.image_of(tex).get_data() != img.get_data():
+			wrong.append(path)
+	_check(wrong.is_empty(), "a picture unpacked from its import is the texture's to the byte: %s" % [wrong])
+	_check(Pictures.imported("res://content/no_such.png") == null and Pictures.imported("res://assets/fonts/none.ttf") == null, "none where there is no import")
+	var made := Image.create_empty(3, 2, false, Image.FORMAT_RGBA8)
+	made.fill(Color.RED)
+	_check(Pictures.image_of(ImageTexture.create_from_image(made)).get_data() == made.get_data(), "a texture made in the game gives its own")
 
 
 func _test_schemas() -> void:
@@ -826,6 +846,11 @@ func _test_tools() -> void:
 
 func _test_crafting() -> void:
 	_check(Crafting.check().is_empty(), "every recipe is made at a real station: %s" % Crafting.check())
+	var works := func(id: String) -> bool: return Crafting.works_at(id)
+	_check(["tools:workbench", "tools:fireplace", "plants:dye_vat"].all(works),
+		"the craft tab has something to show at a workbench, a fireplace (a campfire's recipes) and a dye vat")
+	_check(not ["tools:scarecrow", "plants:pumpkin_scarecrow", "tools:bellows", "tools:greenhouse", "tools:wind_chime"].any(works),
+		"and nothing at what only stands")
 	_check(Items.get_item(Mat.RECORDS[Mat.DIRT].bonus).id == "resources:flint", "digging soil now and then gives flint for the first tools")
 	var cord := Crafting.get_recipe("materials:cord")
 	var axe := Crafting.get_recipe("tools:stone_axe")

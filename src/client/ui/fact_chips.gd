@@ -235,28 +235,8 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		if Items.food(id) <= 0.0:
 			_risk(id, fresh, drink)
 		groups.append(["[drinking]", drink])
-	if ["warmth", "snow_walk", "skate", "wade_walk", "buoys", "rain_guard", "sun_guard"].any(func(f: String) -> bool: return it.get(f, 0.0) > 0.0):
-		var clothing := []
-		if it.get("warmth", 0.0) > 0.0:
-			clothing.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.warmth * k), false, "[warmer_by_this_many_degrees]"])
-		# Snowshoes: how much less deep snow slows and tires (Body.snow_grip).
-		if it.get("snow_walk", 0.0) > 0.0:
-			clothing.append([UiStyle.icon("snow"), "-%d%%" % roundi(it.snow_walk * 100.0), false, "[deep_snow_slows_and_tires_less]"])
-		# Skates: how much faster on ice (Body.skate).
-		if it.get("skate", 0.0) > 0.0:
-			clothing.append([UiStyle.icon("skate"), "+%d%%" % roundi((it.skate - 1.0) * 100.0), false, "[faster_on_ice]"])
-		# Rubber boots: how much less shallow water and a bog slow (Body.wade_grip).
-		if it.get("wade_walk", 0.0) > 0.0:
-			clothing.append([ItemIcons.picture("drop"), "-%d%%" % roundi(it.wade_walk * 100.0), false, "[shallow_water_and_bog_slow_less]"])
-		# A swimming vest: how much less swimming tires; with no strength left it holds one up (Vitals.floats).
-		if it.get("buoys", 0.0) > 0.0:
-			clothing.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(it.buoys * 100.0), false, "[swimming_tires_less_never_drown]"])
-		# A tarred cloak: how much less rain and snow wet the body (Character.rain_guard).
-		if it.get("rain_guard", 0.0) > 0.0:
-			clothing.append([UiStyle.icon("rain"), "-%d%%" % roundi(it.rain_guard * 100.0), false, "[rain_wets_less]"])
-		# A straw hat: how many degrees of the sun's heat its shade takes off (Warmth.sun_shade).
-		if it.get("sun_guard", 0.0) > 0.0:
-			clothing.append([UiStyle.icon("sun"), "-%d°" % roundi(it.sun_guard), false, "[sun_heat_less_by_degrees]"])
+	var clothing := _clothing(it, k)
+	if not clothing.is_empty():
 		groups.append(["[clothing]", clothing])
 	# Bellows: how much faster the station beside them works and how much longer its coal lasts.
 	if not it.get("blows", []).is_empty():
@@ -289,7 +269,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 	if it.get("ball", 0.0) > 0.0:
 		groups.append(["[field.items.ball]", [[UiStyle.icon("go"), Lang.f("[m_s]", [_short(it.ball)]), false, "[fastest_kick_m_s]"]]])
 	if Items.bag_slots(id) > 0:
-		groups.append(["[bag]", [[UiStyle.icon("bag"), "+%d" % Items.bag_slots(id), false, "[slots_worn_on_the_back]"]]])
+		groups.append(["[bag]", [_bag_well(id)]])
 	if it.get("tool", "none") != "none":
 		groups.append(["[tool]", [[UiStyle.icon("power"), str(it.power), false, power_hint(it)],
 			[UiStyle.icon("hammer"), Lang.f("[s_n2]", [(it.swing / (Quality.faster(q) if q >= 0 else 1.0))]), false, "[stroke_seconds_the_skill_speeds]"],
@@ -325,7 +305,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		groups.append(["[hearth_group]", hearth])
 	# A crystal pendant: a faint glow round the one wearing it (Character.light_worn).
 	if it.get("worn_light", 0.0) > 0.0:
-		groups.append(["[light]", [[UiStyle.icon("sun"), str(snappedf(it.worn_light, 0.1)), false, "[glows_worn_cells]"]]])
+		groups.append(["[light]", [_glow_well(it)]])
 	var d: int = Quality.durability(it.get("durability", 0), q) if q >= 0 else it.get("durability", 0)
 	if d > 0:
 		# A whetstone lasts so many sharpenings, not strokes.
@@ -341,6 +321,52 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 				chips.append([UiStyle.icon("act_sharpen"), "-%d" % ground, false, Lang.f("[strokes_ground_off]", [ground, d])])
 			groups.append(["[durability]", chips])
 	return groups
+
+
+## What the clothes of record `it` give the one who wears them, their quality counted by `k` (Quality.lasts), as wells.
+static func _clothing(it: Dictionary, k: float) -> Array:
+	var clothing := []
+	if it.get("warmth", 0.0) > 0.0:
+		clothing.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.warmth * k), false, "[warmer_by_this_many_degrees]"])
+	# Snowshoes: how much less deep snow slows and tires (Body.snow_grip).
+	if it.get("snow_walk", 0.0) > 0.0:
+		clothing.append([UiStyle.icon("snow"), "-%d%%" % roundi(it.snow_walk * 100.0), false, "[deep_snow_slows_and_tires_less]"])
+	# Skates: how much faster on ice (Body.skate).
+	if it.get("skate", 0.0) > 0.0:
+		clothing.append([UiStyle.icon("skate"), "+%d%%" % roundi((it.skate - 1.0) * 100.0), false, "[faster_on_ice]"])
+	# Rubber boots: how much less shallow water and a bog slow (Body.wade_grip).
+	if it.get("wade_walk", 0.0) > 0.0:
+		clothing.append([ItemIcons.picture("drop"), "-%d%%" % roundi(it.wade_walk * 100.0), false, "[shallow_water_and_bog_slow_less]"])
+	# A swimming vest: how much less swimming tires; with no strength left it holds one up (Vitals.floats).
+	if it.get("buoys", 0.0) > 0.0:
+		clothing.append([ItemIcons.picture("bolt"), "-%d%%" % roundi(it.buoys * 100.0), false, "[swimming_tires_less_never_drown]"])
+	# A tarred cloak: how much less rain and snow wet the body (Character.rain_guard).
+	if it.get("rain_guard", 0.0) > 0.0:
+		clothing.append([UiStyle.icon("rain"), "-%d%%" % roundi(it.rain_guard * 100.0), false, "[rain_wets_less]"])
+	# A straw hat: how many degrees of the sun's heat its shade takes off (Warmth.sun_shade).
+	if it.get("sun_guard", 0.0) > 0.0:
+		clothing.append([UiStyle.icon("sun"), "-%d°" % roundi(it.sun_guard), false, "[sun_heat_less_by_degrees]"])
+	return clothing
+
+
+## What thing `id` of quality `q` gives on the body, as wells (see show_groups): what clothes do, the slots of a bag on
+## the back, the glow of a crystal.
+static func worn_wells(id: String, q: int) -> Array:
+	var it := Items.get_item(id)
+	var out := _clothing(it, Quality.lasts(q))
+	if Items.bag_slots(id) > 0:
+		out.append(_bag_well(id))
+	if it.get("worn_light", 0.0) > 0.0:
+		out.append(_glow_well(it))
+	return out
+
+
+static func _bag_well(id: String) -> Array:
+	return [UiStyle.icon("bag"), "+%d" % Items.bag_slots(id), false, "[slots_worn_on_the_back]"]
+
+
+static func _glow_well(it: Dictionary) -> Array:
+	return [UiStyle.icon("sun"), str(snappedf(it.worn_light, 0.1)), false, "[glows_worn_cells]"]
 
 
 ## What the power of tool record `it` means, with the thing of its class the player meets

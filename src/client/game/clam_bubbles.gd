@@ -12,7 +12,6 @@ extends RefCounted
 const Mat := preload("res://src/shared/content/materials.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 
 const CELL := WorldData.CELL
@@ -208,5 +207,4 @@ func _ensure() -> void:
 	_node.multimesh = mm
 	_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_node.extra_cull_margin = 64.0
-	_node.layers = PixelView.LAYER_THINGS
 	game.world_root.add_child(_node)

@@ -271,14 +271,18 @@ static func block(m: int) -> Texture2D:
 ## bottom, under a lid of two rows of its top tile going back up to the right, lit, with
 ## a pixel of shine, and its right side two columns of the side tile in shade; an outline
 ## round it in a dark tone of its colour. Made once from the atlas, or, before a world is
-## built (the main menu), from the material's own texture; null when it has none.
+## built (the main menu), from the material's own texture; null when it has none. A material drawn as
+## models has no place in the atlas (Mat.TILED): its cube is of its one colour.
 static func block_image(m: int) -> Image:
 	if _blocks.has(m):
 		return _blocks[m]
 	var atlas_img: Image
 	var top := Vector2i.ZERO
 	var side := Vector2i(_tile, 0)
-	if _atlas == null:
+	if m >= Mat.TILED:
+		atlas_img = Image.create_empty(_tile * 2, _tile, false, Image.FORMAT_RGBA8)
+		atlas_img.fill(PixelTextures.tint(m))
+	elif _atlas == null:
 		atlas_img = PixelTextures.texture_of(m)
 	else:
 		atlas_img = PixelTextures.atlas_image if PixelTextures.atlas_image != null else _atlas.get_image()

@@ -289,15 +289,15 @@ func _open_screens(shot: Dictionary) -> void:
 		# How far the life lived has them on their way to the next (`looks_life`: LooksLife, the act "days").
 		main.host.player.looks_life = shot.get("looks_life", {}).duplicate()
 	if shot.has("wear"):
-		for worn: Variant in (shot.wear if shot.wear is Array else [shot.wear]):
-			# A garment, or a pair: a garment and the dye it is dyed with.
-			var garment: String = worn[0] if worn is Array else worn
-			main.host.player.give(garment, 1)
-			var at: int = main.host.player.inventory.slots.find_custom(
-				func(st) -> bool: return st != null and st[0] == garment)
-			if worn is Array:
-				main.host.player.inventory.set_dye(at, worn[1])
-			main.host.player.wear(at)
+		for w: Variant in (shot.wear if shot.wear is Array else [shot.wear]):
+			# A thing to wear, or [thing, dye]: dyed as at a vat.
+			var worn: String = w[0] if w is Array else w
+			main.host.player.give(worn, 1, 0, main.host.player.inventory.NORMAL, w[1] if w is Array else "")
+			main.host.player.wear(main.host.player.inventory.slots.find_custom(
+				func(st) -> bool: return st != null and st[0] == worn))
+		for on: String in shot.get("wear_dyes", {}):
+			# What is worn in a slot of the body dyed (`wear_dyes` {slot: dye}).
+			main.host.player.inventory.gear_dye[on] = str(shot.wear_dyes[on])
 		main.host.player.inventory.add("resources:fiber", 30)
 		main.host.player.inventory.add("resources:stone", 40)
 		await process_frame
@@ -359,7 +359,7 @@ func _open_screens(shot: Dictionary) -> void:
 	if shot.has("brew"):
 		# A fermenting barrel set down by the player opened, holding what `brew` names: [item, count, share fermented].
 		for e: Dictionary in main.session.placed.things:
-			if e.items != null and e.items.brews:
+			if e.items != null and e.items.brews != "":
 				for k in shot.brew.size():
 					var b: Array = shot.brew[k]
 					e.items.slots[k] = e.items.stack(b[0], b[1], roundi(float(b[2]) * e.items.ROTTEN))
@@ -374,13 +374,14 @@ func _open_screens(shot: Dictionary) -> void:
 			await process_frame
 	if shot.has("tap_prop"):
 		# A thing of the furniture tapped out of the build mode (a stool sat on, a bed
-		# lain in, sleepy).
-		main.host.player.vitals.energy = 10.0
+		# lain in, sleepy; only a bed asks for that, and a sleepy one sees the picture swim).
 		var near := {}
 		for e in main.placed.things:
 			if e.item == shot.tap_prop and (near.is_empty() or main.player.position.distance_to(main.placed.center(e))
 					< main.player.position.distance_to(main.placed.center(near))):
 				near = e
+		if not near.is_empty() and main.placed.is_bed(near):
+			main.host.player.vitals.energy = 10.0
 		if not near.is_empty() and shot.has("prop_turn"):
 			# Turned first (a bed's head another way, a stool facing elsewhere).
 			var turned: Dictionary = main.session.placed.at(near.cell)

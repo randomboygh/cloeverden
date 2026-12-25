@@ -145,7 +145,6 @@ func _make_input_and_settings() -> void:
 	settings.load()
 	settings.use_page_quality()
 	settings.use_language()
-	settings.use_style()
 
 
 ## Sound, the save and the world chosen (or the server joined): its bundles activated and
@@ -236,6 +235,8 @@ func _exit_tree() -> void:
 		map_keeper.close()
 	# A loading left on its way goes with its scene: none hung.
 	LoadTrace.finish()
+	if ahead != null:
+		ahead.close(false)
 	if shader_queue != null:
 		shader_queue.close()
 	if rest != null:
@@ -263,11 +264,15 @@ func _process(delta: float) -> void:
 		# What the server sent since the last frame: the copies take it first.
 		link.socket.poll()
 	if world == null:
-		# On the menu, before the world is asked for: the safe rect still follows the screen, and the scripts of the
-		# menu's windows come one by one (rest.gd).
+		# On the menu, before the world is asked for: the safe rect still follows the screen, the scripts of the menu's
+		# windows come one by one (rest.gd), then what every world needs (WorldAhead).
 		view.poll_safe_rect(delta)
-		if rest != null and not world_started:
+		if world_started:
+			return
+		if rest != null and rest.left():
 			rest.behind()
+		elif ahead != null:
+			ahead.behind()
 		return
 	if shader_queue != null:
 		shader_queue.step()
@@ -363,7 +368,7 @@ func _process(delta: float) -> void:
 		player.body.swim_scale = character.skills.boost("swim")
 		character.fit_worn(player.body)
 		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
-		character.cargo_kg = cargo.items.weight() if not cargo.is_empty() else 0.0
+		character.cargo_kg = cargo.items.carried() if not cargo.is_empty() else 0.0
 		player.body.vessel = character.vessel_pace()
 		player.body.windage = character.windage()
 		player.body.hull = character.hull()

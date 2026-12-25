@@ -47,7 +47,10 @@ shapes of natural ground (curved slopes, corners cut along a curve) and to answe
   is, not a peak per cell (`_slope_cell`). A cut or fill that a fill or cut beside goes on from is drawn
   straight whatever the material's corner shape (`ChunkMesher._diag_shape`, `_cap_shape`; tops and foam by
   `MeshFaces.DIAG_STRAIGHT` and the foam's shape bits), so diagonal walls and waterlines run straight and only
-  their ends are rounded.
+  their ends are rounded. A cut or filled corner's wall has its own material's curve at its top and at its foot that of
+  the wall it stands on (`ChunkMesher._shape_below`, `MeshFaces._joined_wall`): with each going straight down by its own,
+  a slit up to a pixel wide stayed where the lower one reaches out farther (round sand under soft clay), and a column of
+  earth a cell wide was seen through.
 - `src/shared/world/grass.gd` — what grows on top of a ground cell (tiers of grass: bare, low, ordinary by the
   ground patch, and by the slow `meadow_noise` (`MEADOW_FREQ`, `MEADOW_TALL`) tall meadows and dense lawns of low
   grass two to three chunks wide; a tall meadow is a height map of that noise, `meadow_level` 0 at `MEADOW_EDGE` to 1

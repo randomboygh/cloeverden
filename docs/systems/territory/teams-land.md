@@ -124,9 +124,12 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   the asks over the game with «Отказаться» / «Принять» (`AskList`); `src/client/ui/trade_window.gd` (opened and
   closed by `Hud._on_trade`): «Вы даёте» and «Боря даёт» rows of 8 cells with «согласен» in green on the strip,
   the bag under them (a tap offers the whole stack and picks it, an offered stack shows faint), the row «− 2 из 4
-  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). Tests:
-  `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`; shots `trade-window`, `trade-agree`,
-  `trade-ask`.
+  + · Всё · Убрать» for the stack picked, «Отмена» and «Обменять» («Подождать» takes the agreement back). It stands
+  still while the trade goes on, and so does all there is to tap in it: the row stays, dim, while no stack is picked, the
+  hint under the bag keeps the room of the longest of its four (`_hints`), a long name is cut, and on a low screen the
+  bag scrolls in what is left (`layout`). A stack tapped stays picked until the server has told of it (`_offering`).
+  Tests: `session_test.gd` `_test_trades`, `security_test.gd` `_test_requests_trade`, `save_test.gd`
+  `_trade_stands_still`; shots `trade-window`, `trade-agree`, `trade-ask`.
 
 **How it is built (Т2: land)**
 - Land is taken only by a thing with the flag `claims` (the boundary post, `content/tools/boundary_post/`,
@@ -166,7 +169,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   another claim and `settled` when a bed just set down has made the land underfoot their home). `src/client/view/land_view.gd` with
   `shaders/land.gdshader` draws the border lines along the plots' edges around the player (one's own land —
   `UiStyle.TEAM`, another's — red; in marking also the grid of one's own plots). Marking is turned on and off
-  by a tap on one's own boundary post or its first square (`Land.tap_post`, `toggle_painting`; a post just
+  by a tap on one's own boundary post or its first square, but for a chest or a door there, which open
+  (`Controls.marks_land`, `Land.tap_post`, `toggle_painting`; a post just
   placed turns it on itself), the HUD by the signal `painting_toggled` shows «taken/can» on the minimap; a
   press on the ground in marking (`Controls._start_paint`) paints a plot if it is not one's own, or erases
   one's own, and so — every plot over which a finger is led. On entering other land — a caption «Your

@@ -52,6 +52,12 @@ content/animals/
   sheep/                          the "Sheep" bundle: the ewe, the ram and the lamb of five breeds, wild flocks on alpine meadows and plateaus,
                                   now and then on a meadow; sheared with a knife or with the shears of "Tools" (`wool_most`), the picture has
                                   three looks of the fleece (`wool_looks`); lambs are born alive (`bears_days`); `joins: true`
+  cow/                            the "Cows" bundle: the cow, the bull and the calf of five breeds, wild herds of the brown one in the forest-steppe,
+                                  now and then in the steppe; milked once a day with the bucket of "Tools" in the hand (`milk`, `milk_most`), the
+                                  picture shows the udder full or not; the wild bull butts only when hit (`patient`); `joins: true`
+  milk/                           the "Milk and cheese" bundle: milk that turns sour, the churn and the cheese press (made at the workbench),
+                                  butter, cottage cheese, cheese ripening in the press (`ferments_in`) into an aged one that never spoils,
+                                  milk porridge, pancakes, syrniki, a cheese flatbread and cocoa with milk
   roe/                            the "Red roe" bundle: the roe of the run's salmon salted (cooking level 1; it keeps forty days), spread on a
                                   flatbread of "Plants" and made into bait for the rod of "Tools"
   salting/                        the "Salting" bundle: salted meat and salted fish, rubbed with the salt of "Resources" by hand (cooking

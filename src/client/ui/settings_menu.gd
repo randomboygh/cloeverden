@@ -52,6 +52,7 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModImport := preload("res://src/client/mod_import.gd")
 ## «Сохранения» of «Другое»: the saves put into a file and taken from one.
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const FileCharacter := preload("res://src/client/ui/file_character.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const ConsentWindow := preload("res://src/client/ui/consent_window.gd")
@@ -1161,6 +1162,10 @@ func _auto_rows() -> Array:
 		["[walk_to_a_tap]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.tap_walk),
 			func(i: int) -> void: s.set_value("tap_walk", i == 1)],
+		# The action button held and pulled down is locked: the work it was at goes on by itself (WorkLock).
+		["[work_lock]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.work_lock),
+			func(i: int) -> void: s.set_value("work_lock", i == 1)],
 		# A thing whose parts are short made with them: the parts queued before it where
 		# what is there makes them (decision 217; off by default, the user's pick 2026-12-19).
 		["[make_with_parts]", ["[off]", "[on]"],
@@ -1234,15 +1239,11 @@ func _interface_rows() -> Array:
 		rows.append(["[windows]", ["[middle]", "[windows_over_bar]", "[windows_to_bottom]"],
 			func() -> int: return clampi(int(s.values.low_windows), 0, 2),
 			func(i: int) -> void: s.set_value("low_windows", i)])
-	# Left alone, the buttons fade, then the always-on screen comes (HudFade).
-	# The whole interface wooden or pixel glass over the world (HudGlass, UiStyle.set_glass).
-	rows.append(["[interface_style]", ["[style_wood]", "[style_glass]"],
-		func() -> int: return int(s.values.glass_hud),
-		func(i: int) -> void: s.set_value("glass_hud", i == 1)])
 	# Where the asks of other players stand (AskList.PLACES).
 	rows.append(["[asks_place]", ["[asks_top]", "[asks_left]", "[asks_bottom]"],
 		func() -> int: return clampi(int(s.values.asks_place), 0, 2),
 		func(i: int) -> void: s.set_value("asks_place", i)])
+	# Left alone, the buttons fade, then the always-on screen comes (HudFade).
 	rows.append(["[fade_when_idle]", ["[off]", "[fade_only]", "[fade_and_clock]"],
 		func() -> int: return clampi(int(s.values.fade_hud), 0, 2),
 		func(i: int) -> void: s.set_value("fade_hud", i)])
@@ -1514,7 +1515,8 @@ func _export_saves() -> void:
 
 ## «Загрузить из файла» (the second tap): a zip picked (SavesFile.pick), the world in play no more
 ## saved and the settings no more written, the saves taken a few files a frame (the button says
-## how far, then what came), and the game started again from the menu, which reads them anew.
+## how far, then what came), the player asked who goes on where the file brought another character of
+## theirs (FileCharacter), and the game started again from the menu, which reads them anew.
 ## On a phone where only Godot's own picker could be shown, one left (or a file it gave no path
 ## for) has the button say where to pick.
 func _import_saves() -> void:
@@ -1565,7 +1567,16 @@ func _take_saves(error: String) -> void:
 		saves_told("import_saves", Lang.line("[saves_imported_d]", [got.worlds]), true)
 	if got.mods > 0:
 		game.settings.reload_mods()
-	await get_tree().create_timer(SAVES_SHOWN).timeout
+	if job.asks():
+		var called := job.called()
+		var w := FileCharacter.new(called[0], called[1])
+		w.add_to_group("system_menu")
+		visible = false
+		get_parent().add_child(w)
+		var from_file: bool = await w.chosen
+		job.settle(from_file)
+	else:
+		await get_tree().create_timer(SAVES_SHOWN).timeout
 	game.restart(false)
 
 
@@ -2321,9 +2332,11 @@ func _copied(b: Button) -> void:
 	UiStyle.succeed(b, true)
 
 
-## «Поделиться»: the text of the page shown to the phone's sharing.
+## «Поделиться»: the whole report of the window shown to the phone's sharing as a file (another app may
+## keep only the beginning of a long message), as words where no file could be lent.
 func _share_shown() -> void:
-	Share.text(shown_text)
+	if not Share.file(shown_text, diag.file_name(page)):
+		Share.text(shown_text)
 
 
 ## When change `c` was merged, in this device's time: "2026-10-23 18:32"; only the date

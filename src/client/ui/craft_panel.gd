@@ -1331,10 +1331,10 @@ func _show_details(near: Dictionary) -> void:
 		(Lang.f("[without_the_skill_s]", [roundi(r.time)]) if roundi(secs) < roundi(r.time) else "")]]
 	if Crafting.puts(r):
 		# Laid into a store at once (Workshop.put_in); what ferments there says what it turns into and when.
-		var into := Items.ferments_to(r.makes) if Items.get_item(r.at).get("brews", false) else ""
+		var into := Items.ferments_to(r.makes) if Items.ferments_at(r.at, r.makes) > 0.0 else ""
 		time = [[UiStyle.icon("clock"), "0", false, tr("[laid_in_at_once]")]]
 		if into != "":
-			# Called by what it turns into (Crafting.shows): the game days it takes in the barrel.
+			# Called by what it turns into (Crafting.shows): the game days it takes in the barrel or the press.
 			var days := maxi(1, roundi(Items.ferments(r.makes)))
 			time = [[UiStyle.icon("clock"), Lang.f("[game_d]", [days]), false,
 				Lang.f("[turns_into_s_in_d_days]", [Lang.t(Items.title(r.makes)), days, Lang.t(Items.title(into))])]]

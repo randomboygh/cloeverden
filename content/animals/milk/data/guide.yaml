@@ -1,0 +1,8 @@
+# The knowledge book's article on what is made of milk: it opens with the first station set down, as the one on cows does
+# (fields as for the core's guide.yaml).
+- id: milk
+  title: "[animals.guide.milk]"
+  description: "[animals.guide.milk.about]"
+  order: 45
+  opens: station
+  item: cheese

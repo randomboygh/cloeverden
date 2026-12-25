@@ -134,8 +134,8 @@ coin and by how much new things are better; the knowledge book has a card for ea
 **Levels open recipes, skills fade** (decision 202). A recipe's `level` (and `skill`, else crafting or cooking by its
 `process`) is the level of that skill it opens at; the levels spread over all ten (the user's picks 2026-12-16).
 Smithing: 0 the copper bar, 1 tin and glass, 2 gold and silver bars (gold from six panned grains too), the copper gold pan, 3 the copper tools, 4 platinum and the bellows,
-5 the crucible, bronze and its tools, 6 the bloomery and the iron bloom, 7 iron, its tools, iron skates and the anvil, 8 rings (the pearl ring too), the crystal pendant, the gold and
-silver blocks, the iron bed and chair, the compass, 9 steel and its tools, with an ivory handle too, 10 the goblets, the circlet, the platinum block and the
+5 the crucible, bronze and its tools, 6 the bloomery and the iron bloom, 7 iron, its tools, iron skates and the anvil, 8 rings (the pearl ring too), the crystal and amethyst pendants, the gold and
+silver blocks, the iron bed and chair, the compass, 9 steel and its tools, with an ivory handle too, the topaz bracelet and the emerald ring, 10 the goblets, the circlet, the ruby diadem, the platinum block and the
 safe. Crafting: 1 the loom, the straw target and dummy, the pumpkin lantern (autumn), the wind chime of shells, the insect net, the carved hare and the figurine shelf, the gold pan (carved or of planks), leather, cloth and their clothes, the log hive, the smoker, the wax candle, 2 floating lanterns (summer), the sulphur torch, the copper wind chime, the kite, the cellar bin, the kiln and the potter's wheel, their pottery and bricks, the forge, the straw hat, the insect frame, bone skates, the carved duck, the soapstone lamp, 3
 the insect case, dyes, the carved horse, the fireplace, the tarred cloak, the pearl necklace, the ice lantern and swan, 4 the lantern, the sulphur lantern, glow lamps, the obsidian knife, sword and mirror, the ivory flute, the arch of tusks, the laid table, the carved figure, the rubber boots, the ball, the feather bed, 5 the
 large canvas, the gusli, the carved fox, the ivory seal, the ice deer, the soapstone stove and the swimming vest, 6 the copper ring, the carved deer, the ivory owl and the rocking chair, 7 the boat, the canoe, the canopy bed, the carved bear, the ivory mammoth and the ice one, 8 the composite bow and the bone glue for it, the tall clock, 9 the brick stove, 10 the bell.
@@ -170,7 +170,9 @@ a pickaxe) now and then shows a star of the ore's own colour on the face of ston
 1 cell behind at level 3 up to `sense_reach` (3) at the last, with half of `sense_chance` (0.6) at level 3 and all of
 it at the last (`SkillSet.ore_sense`). Only the digger's client draws it, from its own copy of the cells: `Controls._did`
 → `Props.ore_struck` → `OreSense.struck` (`src/client/game/ore_sense.gd`, owned by Props; ore that shows never glints, faces the camera sees
-win; at most (2 × (reach + 1) + 1)³ cells a strike), nothing goes over the network. Fishing's `speed` (0.5) multiplies the rod's lure (`ActionsWater`), swimming's `effort` (0.4) cuts
+win; at most (2 × (reach + 1) + 1)³ cells a strike), nothing goes over the network. Hunting reads the trails of wild beasts:
+from `trail_from` (1) their prints and the grass trodden on their way show `trail_first` (30) cells back, evenly up to
+`trail_reach` (150) at the last level (`SkillSet.trail_cells`; [wildlife/trails.md](../wildlife/trails.md)). Fishing's `speed` (0.5) multiplies the rod's lure (`ActionsWater`), swimming's `effort` (0.4) cuts
 the stamina swimming costs (`Vitals.swim_effort`), and a shot scatters within a wedge (`ActionsFight.spread`: half
 angle `SPREAD_LOOSE` 0.42 rad for a weapon barely drawn down to `SPREAD_DRAWN` 0.1 drawn to the full, `TIRED_SPREAD` wider
 with no stamina, `WALK_SPREAD` 0.2 rad wider at the whole walking pace, × (1 − `aim` × the share) of hunting, 0.8); the client draws that wedge while the weapon is drawn

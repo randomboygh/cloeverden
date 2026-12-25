@@ -24,6 +24,7 @@ const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const ShaderProbe := preload("res://src/client/view/shader_probe.gd")
 const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const WorldAhead := preload("res://src/client/view/world_ahead.gd")
 const FreezeLog := preload("res://src/client/ui/freeze_log.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
 
@@ -194,6 +195,15 @@ func page_text(page: String) -> String:
 	return "\n\n".join(parts)
 
 
+## The file «Поделиться» makes of window `page` (page_text): what is in it («benchmark» once there is its report), the
+## version and the moment, «cloeverden-benchmark-0.6.1776-2026-12-25-210655.txt».
+func file_name(page: String) -> String:
+	var what := "full-report" if page == "details" else ("benchmark" if BENCH_TAB in tabs(page) else "analytics")
+	return "%s-%s-%s-%s.txt" % [Protocol.game_name().to_lower().replace(" ", "-"), what,
+		Protocol.build_info().get("version", "dev"),
+		Time.get_datetime_string_from_system().replace("T", "-").replace(":", "")]
+
+
 ## The first lines of a copied text: what it is, the build, when.
 func header(page: String) -> String:
 	var info: Dictionary = Protocol.build_info()
@@ -361,6 +371,8 @@ func _system() -> Array:
 	if memory != "":
 		out.append(memory)
 	out.append(StartTimes.line())
+	if WorldAhead.summary != "":
+		out.append(WorldAhead.summary)
 	if ShaderQueue.summary != "":
 		out.append(ShaderQueue.summary)
 	if ShaderWarmup.summary != "":

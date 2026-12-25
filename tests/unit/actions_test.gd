@@ -17,6 +17,7 @@ func run() -> void:
 	_test_tree_fruit()
 	_test_berries_after_frost()
 	_test_front_choice()
+	_test_dig_on_a_shore()
 	_test_tree_faced_first()
 	_test_bush_faced_first()
 	_test_choice_kind()
@@ -278,6 +279,37 @@ func _test_front_choice() -> void:
 	body.on_ground = true
 	var sunk := body.step(Vector3(20.5, 1.6, 20.5) * WorldData.CELL, 1.0 / 60.0, false) / WorldData.CELL
 	_check(is_equal_approx(sunk.y, 2.0), "a body found in the ground stands up onto it (%.2f)" % sunk.y)
+
+
+## Digging round oneself with the action button on a steep shore: the block under the feet, its low corner down in the cell
+## below, becomes a whole cube as the ones beside it are dug, more than a cell over the feet. The body gets up onto it,
+## digs it last and goes down with it, never left standing in it (the user's report, 2026-12-23).
+func _test_dig_on_a_shore() -> void:
+	var w := _steep_shore()
+	var body := Body.new()
+	body.world = w
+	var at := _push(body, Vector3(8.75, 10.0, 8.4), Vector2.ZERO, 1.0)
+	var actions := WorldActions.new(w, {"season": 1, "day": 0}, Rules.new())
+	var who := Who.new()
+	who.item = "tools:iron_shovel"
+	var held: Array = []
+	var lowest := at.y
+	var digs := 0
+	while digs < 60 and w.get_cell(8, 8, 8) == Mat.DIRT:
+		lowest = minf(lowest, at.y)
+		who.position = at * WorldData.CELL
+		var cells: Array[Vector3i] = []
+		cells.assign(actions.front_choice(who).get("dig", []))
+		if cells.is_empty() or actions.dig(who, cells, 0.1).is_empty():
+			break
+		digs += 1
+		at = _push(body, at, Vector2.ZERO, 0.5)
+		if body._collides(at):
+			held.append([cells, at])
+	_check(lowest < 8.0, "a body digging on a steep shore stands on its block's low corner, down in the cell below (%.2f)" % lowest)
+	_check(held.is_empty(), "the blocks beside it dug, it is not left in its own: %s" % [held])
+	_check(digs > 20 and w.get_cell(8, 8, 8) != Mat.DIRT and at.y < 8.5,
+		"it digs its own block last and goes down with it (%d digs, %.2f)" % [digs, at.y])
 
 
 ## A tree right before the face is gathered from before the food round its foot (the

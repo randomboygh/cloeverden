@@ -30,6 +30,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Content := preload("res://src/shared/content/content.gd")
+const Pictures := preload("res://src/shared/content/pictures.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
@@ -144,7 +145,7 @@ const SOURCES := {"materials": ["item", "bonus", "finds", "mow", "mow_gives"],
 
 ## How each way from an item to another is told on its card (ContentWays.item_leads), with the name of what
 ## it becomes: a row of its own each.
-const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "fill": "[into_fill_s]", "empty": "[into_empty_s]",
+const LEAD_TEXTS := {"ferment": "[into_ferment_s]", "ripen": "[into_ripen_s]", "fill": "[into_fill_s]", "empty": "[into_empty_s]",
 	"spoil": "[into_spoil_s]", "write": "[into_write_s]", "open": "[into_open_s]", "cast": "[into_cast_s]",
 	"treasure": "[into_treasure_s]", "melt": "[into_melt_s]", "burn": "[into_burn_s]", "eat": "[into_eat_s]",
 	"hive": "[into_hive_s]", "trap": "[into_trap_s]"}
@@ -927,9 +928,9 @@ func _show_album() -> void:
 ## The card of the page on the whole screen (Hud.show_card), the page's own put away meanwhile: one card alive costs a
 ## phone enough. `made`: how many of it were put together just now, which is shown first.
 func _look_at_card(id: String, grade: int, made := 0) -> void:
-	var viewer: Control = game.hud.show_card(id, grade, made)
-	card_page.stage.visible = false
-	viewer.closed.connect(func() -> void: card_page.stage.visible = true)
+	var viewer: Control = game.hud.show_card(id, grade, made, func() -> Rect2: return card_page.place_of(id))
+	card_page.lend()
+	viewer.closed.connect(func() -> void: card_page.take_back(viewer.stage, viewer.landed))
 
 
 ## The column of kinds: on the «Вещи» tab only, «Все» and the kinds its list has.
@@ -1131,9 +1132,9 @@ func _step_left(s: Dictionary) -> Array:
 
 
 ## Shows the rows of the tab shown within a screen of the view (made the first time), hides the
-## rest: only those take a part of a frame.
+## rest: only those take a part of a frame. The album has none here: it stands in the list's place.
 func _show_rows() -> void:
-	if not _laid_of.has(tab):
+	if not _columns.has(tab):
 		return
 	var column: Control = _columns[tab]
 	# Where the column stands in what the list scrolls (its place there does not move).
@@ -1312,7 +1313,7 @@ static func ui_picture(name: String) -> Texture2D:
 	if name in ItemIcons.UI and not UiStyle.has_icon(name):
 		var key_ui := "@ui:" + name
 		if not _pictures.has(key_ui):
-			var pic: Image = load(ItemIcons.ui_path(name)).get_image().duplicate()
+			var pic := Pictures.image_of(load(ItemIcons.ui_path(name)))
 			pic.convert(Image.FORMAT_RGBA8)
 			pic.resize(pic.get_width() * 2, pic.get_height() * 2, Image.INTERPOLATE_NEAREST)
 			_pictures[key_ui] = UiAtlas.add(pic, "book:" + key_ui)
@@ -1376,7 +1377,7 @@ static func plant_drawn(id: String) -> Texture2D:
 ## The picture of plant_drawn, null for none.
 static func plant_image(id: String) -> Image:
 	if _plant_atlas == null:
-		_plant_atlas = PixelTextures.build_plants().get_image()
+		_plant_atlas = PixelTextures.image_of(PixelTextures.build_plants())
 	var kind := Plants.kind_of(id)
 	var columns: Array = []
 	if BUILT_IN.has(kind):
@@ -1851,8 +1852,8 @@ func _creature_card(id: String) -> void:
 	var facts: Dictionary = _knows.creature_facts(id)
 	_head_pic(creature_picture(id, PICTURE), Lang.t(spec.get("title", "")))
 	var lands := _lands_of(spec.get("biomes", []))
-	if not spec.get("grows_to", []).is_empty():
-		# A young one of the yard: none lives in the wild.
+	if lands == "" and not spec.get("grows_to", []).is_empty():
+		# A young one of the yard: none lives in the wild (a calf does, in its herd).
 		_note("[book_born_in_a_yard]" if _is_born(id) else "[book_hatches_in_a_yard]")
 	else:
 		_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
@@ -1862,15 +1863,15 @@ func _creature_card(id: String) -> void:
 	_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
 		"[book_about_day_and_night]"))
 	if facts.has("bit"):
-		_note("[book_it_bites]", UiStyle.DANGER)
+		_note("[book_it_butts]" if spec.get("patient", false) else "[book_it_bites]", UiStyle.DANGER)
 	if facts.has("fled"):
 		_note("[book_it_runs_from_people]")
 	var gives := []
 	if facts.has("killed") and Items.has(str(spec.get("carcass", ""))):
 		gives.append(spec.carcass)
 	if facts.has("tamed"):
-		# What it gives kept in a yard: eggs, feathers, wool, droppings.
-		for field: String in ["lays", "sheds", "wool", "dung"]:
+		# What it gives kept in a yard: eggs, feathers, wool, milk, droppings.
+		for field: String in ["lays", "sheds", "wool", "milk", "dung"]:
 			if Items.has(str(spec.get(field, ""))):
 				gives.append(spec[field])
 	_item_rows("[book_what_it_gives]", gives)

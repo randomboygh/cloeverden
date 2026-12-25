@@ -27,6 +27,12 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
   parameters: that makes an object per call (`gl_watch.gd`).
 - `HotbarSlot.modulate` does not reach the slot's words (they are on its parent's canvas, `_ink`): fade a slot by
   `fade`. A `PatchBox` keeps its fields `@export`, or `duplicate()` (a box padded anew) loses its picture.
+- A picture drawn apart (a `SubViewport` shown by a `TextureRect`, not by its container) is drawn in the very frame that first
+  shows it, or it shows what the memory held: on a phone's Vulkan rubbish for a frame, here and in the browser nothing. Left in
+  its default mode it is drawn only when the frame before has shown it, and a new `size` is a new picture. So its owner sets
+  `render_target_update_mode` along with `visible` (`CardMaking.Layer.show_it`) and asks for `UPDATE_ONCE` where it sets a size
+  (`CardSheet.lay`). To see such a frame here, on lavapipe: at `RenderingServer.frame_pre_draw` clear every new picture to
+  magenta (`draw_list_begin` on its `texture_get_rd_texture`) and look for magenta on the screen.
 - What is placed by hand beside a label or a container is placed by what that asks for, not by its `size` and `position`:
   a label not drawn since the language changed keeps the room of its old words, `reset_size()` too (the map's title lay
   over the place; `UiStyle.text_width`), and a container lays its children out only at the end of the frame (the clock
