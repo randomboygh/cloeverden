@@ -49,7 +49,7 @@ static var SHOTS := {
 		"beds": [[-4, 1, 3, 7, "plants:grain", 0.12, false], [-4, 8, 3, 7, "plants:cabbage_seeds", 0.12, false],
 			[1, 1, 2, 7, "plants:carrot_seeds", 0.12, false], [1, 8, 2, 7, "plants:beet_seeds", 0.12, false]],
 		"route": [[-20, 0, 0], [0, 0, 0], [98, 0, 13]], "camera": [[0, 1, 4.5], [132, 1, 6]],
-		"run_up": 60, "acts": [[-20, 142, "grow", 0.05], [110, 110, "face", "n"]] + _ditch(-1, -3, 14, -31, 7.5),
+		"run_up": 60, "acts": [[-20, 142, "grow", 0.05], [110, 110, "turn", "n"]] + _ditch(-1, -3, 14, -31, 7.5),
 		"frames_every": 142}),
 	# Bigger cans (#1513): two neighbours come down a field side by side, three beds a swing from the copper can, five
 	# from the iron one.

@@ -1318,7 +1318,7 @@ func _mate_frame(m: Dictionary, id: int, i: int) -> void:
 ## "tend" [x, z] the hand's tool worked once on the ground there as soon as the hands are free (a ditch's cell dug, a bed
 ## watered, weeded or reaped, as a tap on it does); "sweep" [reach, x, z, every] that tool worked at the beds that need it
 ## within so many cells of the player, every so many frames (as fast as the hands go when left out), the one farthest
-## behind on a way x, z first; "tree" [x, z] the hand's tool on the trunk there (bare hands shake the tree); "face" [way];
+## behind on a way x, z first; "tree" [x, z] the hand's tool on the trunk there (bare hands shake the tree);
 ## "farm" [work] the farming mode entered for that work, "" left; "grow" [days] every bed grows that many days a frame by
 ## the rules, kept free of weeds, a dry one looks for a ditch at once; "weeds" [days, share] weeds come up on that share of
 ## the beds and grow that many days a frame; "giant" [x, z] the four ripe beds from there grow into their crop's giant.
@@ -1384,9 +1384,6 @@ func _garden_act(act: Array, first: bool) -> void:
 				else:
 					sa.grow_fields(200.0, 0.0)
 					sa.grow_fields(0.0, 0.0)
-		"face":
-			if first:
-				main.player.facing = str(act[3])
 		"farm":
 			if first and str(act[3]) != "":
 				main.farm.enter("")
