@@ -14,6 +14,7 @@ only the page the change reaches.
 | Felling, the rules of the hands, rafts and boats, work in a group. | [interaction/hands.md](interaction/hands.md) |
 | The blueprint (plans) and what a tool can do. | [interaction/plans.md](interaction/plans.md) |
 | Controls, build mode, farm mode and their panels. | [interaction/build-mode.md](interaction/build-mode.md) |
+| Work that goes on by itself: the lock on the action button, a quarry, a tool sharpened, following a player. | [interaction/work-lock.md](interaction/work-lock.md) |
 | The cursor frame, the blueprint's ghost, gathering and props. | [interaction/cursor-gathering.md](interaction/cursor-gathering.md) |
 
 **The `who` contract** (the shared `src/shared/game/character.gd` and its heirs). `inventory`, `position`,

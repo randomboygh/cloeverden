@@ -7,6 +7,7 @@ const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const UiGallery := preload("res://src/client/ui/ui_gallery.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -87,6 +88,7 @@ func run() -> void:
 	_test_cave_map()
 	_test_cave_share()
 	_test_dots()
+	_test_throbber()
 	_test_news_marks()
 	_test_tips()
 	_test_two_tap()
@@ -129,9 +131,11 @@ func run() -> void:
 	_test_bag_switches_kept()
 	_test_dropped_setting()
 	_test_simple_mode()
+	_test_simple_mode_before_works()
 	_test_floating_stick()
 	_test_hud_fade()
 	_test_menu_sparrow()
+	_test_menu_sky()
 	_test_menu_glint()
 	_test_map_fit()
 	_test_map_layers()
@@ -1165,6 +1169,57 @@ func _test_dots() -> void:
 	NewsMarks.marks = marks_were
 
 
+## The throbber (kit.md «Dots»): in the red dot's place on a door while what is behind it is still asked for, over the
+## dots of the novelties; none where there are no dots (an open door, «выкл»). Its light runs round clockwise, once in
+## all its steps.
+func _test_throbber() -> void:
+	var b := Button.new()
+	b.size = Vector2(60, 30)
+	Kit.busy(b, false)
+	_check(b.get_child_count() == 0, "nothing awaited: nothing added to a control")
+	Kit.busy(b, true)
+	var mark: Control = b.get_node(Dot.NODE)
+	var ring: Control = mark.get_child(0)
+	_check(Dot.shown(b) == ["busy"] and mark.visible and ring.visible, "asked for: a throbber")
+	Kit.dot(b, true)
+	Dot.lead(b, ["new"])
+	_check(Dot.shown(b) == ["busy", "new"] and ring.visible, "in the red dot's place, the novelties' under it: %s" % [Dot.shown(b)])
+	Dot.opened(b, true)
+	_check(Dot.shown(b).is_empty() and not mark.visible, "none on an open door")
+	Dot.opened(b, false)
+	Dot.enabled = false
+	Dot.renew(b)
+	_check(Dot.shown(b).is_empty() and not mark.visible, "nor with the dots off")
+	Dot.enabled = true
+	Kit.busy(b, false)
+	_check(Dot.shown(b) == ["unread", "new"] and mark.visible and not ring.visible, "the answer here, the red dot stands there: %s" % [Dot.shown(b)])
+	Kit.busy(b, true)
+	_check(ring.visible and mark.get_child_count() == 1, "asked for again: the same throbber")
+	b.free()
+	var alone := Kit.throbber()
+	_check(alone is Throbber and alone.get_combined_minimum_size() == Vector2(Dot.SIDE, Dot.SIDE), "beside words it is as large as a dot")
+	alone.free()
+	var img := UiStyle.UiAtlas.image_of(Throbber.strip())
+	var side := Throbber.SIDE
+	var steps := Throbber.TRAIL.length()
+	_check(side == Dot.SIDE and img.get_size() == Vector2i(side * steps, side), "its steps lie side by side in one picture")
+	var turned := 0.0
+	var least := PI
+	var was := 0.0
+	for i in steps + 1:
+		var head := Vector2.ZERO
+		for y in side:
+			for x in side:
+				if img.get_pixel(i % steps * side + x, y).is_equal_approx(Throbber.TONES.d):
+					head += Vector2(x + 0.5, y + 0.5) - Vector2.ONE * side * 0.5
+		if i > 0:
+			var by := wrapf(head.angle() - was, -PI, PI)
+			turned += by
+			least = minf(least, by)
+		was = head.angle()
+	_check(is_equal_approx(turned, TAU) and least > 0.0, "its light runs round once, clockwise, further at every step (%.2f, the least %.2f)" % [turned, least])
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
 ## AGE_DAYS old; the way to one has a dot in its kind's colour, the part itself a light;
 ## «Новинки» off hides them, and «выкл» the red dots too.
@@ -2118,6 +2173,12 @@ func _test_gallery() -> void:
 	_check(shown == range(all.size() + 1).map(func(i: int) -> Array: return all.slice(i)) + [all],
 		"every dot at once, a tap takes the top one off, after the last they are back: %s" % [shown])
 	_check(UiGallery.NEWS.keys() == Dot.KINDS.keys(), "the gallery has a name for each kind")
+	var asked: Button = gallery._list.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return Dot.shown(b) == ["busy"])[0]
+	shown = []
+	for i in 4:
+		shown.append(Dot.shown(asked))
+		asked.pressed.emit()
+	_check(shown == [["busy"], ["unread"], [], ["busy"]], "a throbber: a tap brings the answer, the next sees it, one more asks again: %s" % [shown])
 	var way: Control = gallery._list.get_children().filter(func(c: Node) -> bool: return c is UiGallery.DotsWay)[0]
 	var tab: Control = way._tabs.get_child(1)
 	_check(Dot.shown(tab) == ["unread"] and not way._body.visible, "the sample's closed tab has a dot")
@@ -2523,6 +2584,45 @@ func _test_simple_mode() -> void:
 	_check(s.simple_mode() == -1, "the pickup on alone: not all off")
 	_check(Settings.AUTOMATIONS.all(func(k: String) -> bool: return Settings.DEFAULTS.has(k)),
 		"every automation is a saved setting")
+	# «Автоматическая работа» has a switch over its own (WORKS), and leaves the other automations be.
+	s.set_works(true)
+	_check(s.works_on() and Settings.WORKS.all(func(k: String) -> bool: return s.values[k] == true) and s.values.resow == false,
+		"the switch over the works turns on every one of them alone")
+	s.values.work_seeds = false
+	_check(not s.works_on(), "one turned off by hand: it is no longer lit")
+	s.set_works(false)
+	_check(Settings.WORKS.all(func(k: String) -> bool: return s.values[k] == false) and Settings.WORKS.all(
+		func(k: String) -> bool: return Settings.AUTOMATIONS.has(k)), "off: every one off; the simple mode is over them too")
+
+
+## The simple mode turned on in a build before «Автоматическая работа» had its switches stays on in this one, with them; any
+## automation off there, and they come as the game does.
+func _test_simple_mode_before_works() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_simple_mode_before.cfg"
+	for all_on: bool in [true, false]:
+		var before := ConfigFile.new()
+		for k: String in Settings.AUTOMATIONS:
+			if k == "work_lock" or not k in Settings.WORKS:
+				before.set_value("game", k, true)
+		before.set_value("game", "resow", all_on)
+		before.set_value("game", "pickup", Settings.SIMPLE_PICKUP_ON)
+		before.save(Settings.path)
+		var s := Settings.new(null)
+		s.load()
+		_check((s.simple_mode() == 1) == all_on and s.values.auto_torch == all_on and s.values.work_quarry == true,
+			"the simple mode %s in the build before: %d, a light by itself %s" % ["on" if all_on else "not whole", s.simple_mode(), s.values.auto_torch])
+		# Turned off since, it stays so.
+		s.values.auto_torch = false
+		s.save()
+		s = Settings.new(null)
+		s.load()
+		_check(s.values.auto_torch == false, "a switch turned off since stays off")
+	for file: String in [Settings.path, Settings.path + ".bak"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	Settings.path = was
+
 
 ## «Сохранить» of «Тестирование» keeps the playtest switches for the next start, in their own
 ## section of the settings' file; a value the page does not offer is not taken back.
@@ -3146,6 +3246,33 @@ func _test_menu_sparrow() -> void:
 		m.free()
 
 
+## The menu's painted sky is one list of triangles. Each of its rectangles drawn by itself was a thing of the canvas, 1650
+## on a phone and 15 400 on a 4K screen, and a canvas that fills its buffer to the last place is lost and may stop the
+## engine (docs/CONTRIBUTOR_RULES.md, `item_buffer_size`): mended in the browser's engine alone, so a PC's buffers keep
+## the engine's own room. The sky is made here with nothing to draw on: a rectangle that goes past the list is an error.
+func _test_menu_sky() -> void:
+	var menu = MenuBackdrop.new(null)
+	for full: Rect2 in [Rect2(-2, -2, 1924, 1084), Rect2(-2, -23, 404, 872)]:
+		for h: float in [12.0, 23.0]:
+			menu._sky_hour = h
+			menu._sky = MenuBackdrop.sky_at(h)
+			menu._make_sky(full)
+			var corners: PackedVector2Array = menu._sky_points
+			var box := Rect2(corners[0], Vector2.ZERO)
+			for p in corners:
+				box = box.expand(p)
+			_check(box.encloses(full), "the menu's sky at %.0f o'clock covers the window %s: %s" % [h, full, box])
+			_check(menu._sky_colors.size() == corners.size() and menu._sky_indices.size() * 4 == corners.size() * 6
+				and Array(menu._sky_indices).max() == corners.size() - 1, "two triangles a rectangle of the menu's sky")
+			_check(corners.size() / 4 > full.size.x * 3.5 and corners.size() / 4 < full.size.x * 4.5,
+				"the sky is made anew, not added to the last: %d rectangles %.0f wide" % [corners.size() / 4, full.size.x])
+	menu.free()
+	const ROOM := "rendering/gl_compatibility/item_buffer_size"
+	_check(ProjectSettings.get_setting(ROOM) == 16384 and ProjectSettings.get_setting(ROOM + ".web") == 2048,
+		"a canvas has buffers for 2048 things in a browser alone, where tools/web_patch.py draws the full ones: %s, %s" % [
+		ProjectSettings.get_setting(ROOM), ProjectSettings.get_setting(ROOM + ".web")])
+
+
 ## Each vibration pattern is pulses and pauses that start and end with a pulse, short,
 ## with strengths in 0..1 and a step of the setting; the old on/off setting turned off
 ## stays off as a step.
@@ -3475,7 +3602,7 @@ func _test_fling() -> void:
 ## «Что нового»: the build run before this one is remembered, the changes since it are new, a
 ## build merged later is newer and brings the changes merged after this one.
 func _test_updates() -> void:
-	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen]
+	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen, Updates._asked]
 	Updates.path = "user://test_versions.cfg"
 	DirAccess.remove_absolute(Updates.path)
 	var c1 := {"pr": 1, "merged": "2026-11-01T10:00:00Z", "text": "a"}
@@ -3511,12 +3638,30 @@ func _test_updates() -> void:
 	_check(not Updates.unseen(), "in the next run too")
 	Updates.take({"version": "0.3.4", "merged": "2026-11-04T10:00:00Z", "changes": [c3]}, now)
 	_check(Updates.unseen(), "a build newer yet lights it again")
+	# Asked for till the answer, or till there is none: a menu gone first leaves the asking to the next one.
+	Updates._asked = false
+	var asks := Updates.new()
+	Updates._asker = asks
+	_check(Updates.asking() and Updates.busy(), "a newer build is asked for")
+	asks.free()
+	_check(not Updates.busy() and not Updates._asked, "the menu gone before the answer, none is awaited and the next one asks")
+	asks = Updates.new()
+	Updates._asker = asks
+	var told := [0]
+	asks.answered.connect(func() -> void: told[0] += 1)
+	asks._on_answer(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
+	_check(told[0] == 1 and not Updates.busy() and Updates._asked, "no answer is told too, and asked for no more in this run")
+	asks.free()
+	Updates.loading = true
+	_check(Updates.busy() and not Updates.asking(), "nor is all there while the newer build loads")
+	Updates.loading = false
 	DirAccess.remove_absolute(Updates.path)
 	Updates.path = keep[0]
 	Updates.latest = keep[1]
 	Updates.before = keep[2]
 	Updates.before_version = keep[3]
 	Updates.seen = keep[4]
+	Updates._asked = keep[5]
 	Updates._noted = false
 
 

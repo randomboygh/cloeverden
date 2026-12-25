@@ -35,8 +35,10 @@ Part of [Protocol and server](../network.md). The connection, the copy of the wo
   audit NET-14). The game itself plays through it (`game.link.join_url`) and the `server_test` bots enter by it.
 - `src/client/net/updates.gd` — a newer build for «What's new»: a build of main (not `dev`, not a PR's `+pr`)
   asks for `latest.json` beside the web build (`tools/build_info.py --latest`) `WAIT` 3 s after the menu shows,
-  once a run, quietly offline; a build whose PR merged later than this one's is newer (`latest`, signal `found`:
-  the menu's dot, until «What's new» is opened: `unseen`, `see`). `note_run` keeps this and the build run before in `user://versions.cfg` (`before`,
+  once a run, quietly offline; a build whose PR merged later than this one's is newer (`latest`: the menu's dot,
+  until «What's new» is opened: `unseen`, `see`). Till the answer, or till there is none (signal `answered`), it is
+  `asking`: a throbber in the dot's place and on the page (`busy`, also while `update` loads the new page); a menu gone
+  before that leaves the asking to the next one. `note_run` keeps this and the build run before in `user://versions.cfg` (`before`,
   `is_new`); `coming` — the changes the newer build brings; `update` reloads the web page past the browser's
   cache, else opens the latest release's APK, Windows or Linux file.
 - `src/client/net/mod_fetch.gd` — the game's side of the mods' files (decision 189): `begin(connection, hash,

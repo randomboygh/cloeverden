@@ -241,8 +241,10 @@ def piece_tubes(sc, key, flag=0, wide=False, palm=None):
 
 def pieces(key):
     """The log and the fallen trunk of `key` (logs23 at PIECE_S): {kind: {tubes, faces, cards, reach, box}}."""
-    import logs23 as LG
+    import logs23 as LG, export_p3d as X
     out = {}
+    # a pale bark's marks on them too (a tube's flag 1), or they are bare white strips
+    bits = PIECE_TUBE_BITS + (1 if key in X.PALE else 0)
     for kind, cls in (('log', LG.Log), ('fallen', LG.Fallen)):
         # a fallen trunk's limbs that would stand up off it lie down (in 3D they stuck up across it, user 2026-11-29)
         # and a broadleaf's lying across it are left out (a conifer's whorls lie both ways along it, a fishbone)
@@ -252,7 +254,7 @@ def pieces(key):
                   'limb_min': FALLEN_LIMB_MIN}
         p = cls(key, PIECE_S, **kw)
         # outlined down to the limbs' tips in the bark's tone, as the dead tree (tube bit 4, its wide twigs)
-        tubes, faces = piece_tubes(p.sc, key, flag=PIECE_TUBE_BITS, wide=True)
+        tubes, faces = piece_tubes(p.sc, key, flag=bits, wide=True)
         out[kind] = dict(tubes=tubes, faces=faces, cards=[], reach=[BELOW, 0.1, 0.1], box=_box(tubes, faces))
     return out
 
