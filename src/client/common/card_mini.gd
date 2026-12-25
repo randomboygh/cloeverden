@@ -101,9 +101,8 @@ static func picture(card: String) -> Image:
 		for i in WINDOW.size.x * WINDOW.size.y:
 			out.set_pixel(i % WINDOW.size.x, i / WINDOW.size.x, colours[text[2 + COLOURS * 6 + i].hex_to_int()])
 	else:
-		var t := Content.texture(Content.asset(rec, rec.picture)) if rec.get("picture", "") != "" else null
-		if t != null:
-			var img := t.get_image()
+		var img := Content.picture(Content.asset(rec, rec.picture)) if rec.get("picture", "") != "" else null
+		if img != null:
 			img.convert(Image.FORMAT_RGBA8)
 			# The first of the panels it has (CardFace), without its edges, which the frame covers.
 			var wide := mini(img.get_width(), roundi(img.get_height() * 0.84))

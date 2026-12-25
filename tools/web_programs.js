@@ -15,6 +15,9 @@
   // textures' ones, the binding points of its blocks) is kept, and done once all are built. A program drawn with before
   // that is waited for, as each is without this.
   //
+  // Behind the menu (src/client/view/world_ahead.gd) the same goes gently (`behind`): the picture of a phone stands while its
+  // graphics process builds a program.
+  //
   // `?nostub` in the page's address leaves all of it out, `?noahead` the putting off.
   if (typeof WebGL2RenderingContext === 'undefined' || location.search.indexOf('nostub') >= 0) return;
 
@@ -26,10 +29,18 @@
   var STUCK = 30000;
   // ms between two looks after which the page is taken to have been away, not the browser to be stuck.
   var AWAY = 2000;
+  // Behind the menu, the frames of its picture between two programs.
+  var FRAMES = 3;
+  // The key in the browser's store of a program under way behind the menu. A page that finds it was opened after one that
+  // died over it (a driver's fault, no memory left), and would die so at each start: none are built there for a WEEK.
+  var BUILDING = 'cloeverden_menu_shaders', WEEK = 7 * 24 * 3600 * 1000;
   var COMPLETION_STATUS = 0x91B1;
   // The pass before the picture asks only how deep each point lies, as the shadows' do, but nothing in the engine's text
   // tells it to a shader: a shader with this constant leaves its colour out there too (shaders/world.gdshader).
   var NO_PICTURE = /(\bm_no_picture\s*=\s*)IN_SHADOW_PASS\b/;
+  // The game's light goes to the picture as it is (a linear tonemapper, Sky.build), and the engine's function gives the
+  // colour back then. With this line each lit program holds the four curves of the other tonemappers, twice.
+  var TONEMAPPED = '\n#define APPLY_TONEMAPPING\n';
 
   var p = WebGL2RenderingContext.prototype;
   var gl_source = p.shaderSource, gl_compile = p.compileShader, gl_shader = p.getShaderParameter;
@@ -43,16 +54,21 @@
   // The programs put off: not given to the browser yet, given, and built but not the engine's yet.
   var queue = [], flying = [], built = [];
   var waiting = false, moved = 0, looked = 0, blind = false;
+  // Whether the browser is given as many as it takes (`begin`), or one at a time (`behind`), and the ms the next one may take
+  // then: by its weight and `pace`, the ms a unit of it took of late (an Adreno 840's to begin with). The frames since the last.
+  var fast = true, most = Infinity, pace = 6, shown = 0;
+  // The frame `pump` waits for then, and whether BUILDING is set.
+  var frame = 0, marked = false;
   // Whether the browser builds several at once and tells which are done (KHR_parallel_shader_compile), null till it is
   // asked.
   var parallel = null;
 
-  // What the game's scripts see (ShaderQueue).
+  // What the game's scripts see (ShaderQueue, WorldAhead).
   var ahead = {
     // Whether the programs linked now are put off.
     on: false,
-    // Whether those not given to the browser yet wait (a loading that was left: the menu's screen would stand).
-    idle: false,
+    // Whether the frame under way only asks for programs: nothing is drawn with one that was put off, built since or not.
+    asking: false,
     // Whether the engine's frame under way is one no one will see (`loop`): it need not draw.
     unseen: false,
     // Since `begin`: programs put off, built, not built for a fault, waited for as they were drawn with, draws left out;
@@ -60,21 +76,38 @@
     asked: 0, built: 0, failed: 0, forced: 0, skipped: 0, began: 0, ended: 0, held: 0,
     // The weight of what was put off, and of what is built of it.
     weight: 0, done: 0,
-    // A loading begins: the count starts from what one left before it did not come to.
+    // Whether a page before this one died over a program behind the menu (BUILDING).
+    died: died(),
+    // A loading begins, or the menu's work: the count starts from what was not come to before it, and the browser is given
+    // as many as it takes.
     begin: function () {
-      ahead.asked = queue.length;
-      ahead.weight = weights(queue);
+      ahead.asked = queue.length + flying.length;
+      ahead.weight = weights(queue) + weights(flying);
       ahead.built = ahead.failed = ahead.forced = ahead.skipped = 0;
       ahead.began = ahead.ended = ahead.held = ahead.done = 0;
-      ahead.idle = false;
-      if (queue.length) later();
+      if (!fast) {
+        cancelAnimationFrame(frame);
+        waiting = false;
+        mark(false);
+      }
+      fast = true;
+      most = Infinity;
+      if (ahead.left()) later();
     },
-    // How many are still to be built.
-    left: function () { return (ahead.idle ? 0 : queue.length) + flying.length + built.length; },
+    // Behind the menu, from now on: one program at a time, the lightest first, and only one thought to take `ms` at most;
+    // with 0 none (the menu is in use, or a loading was left).
+    behind: function (ms) {
+      fast = false;
+      most = ms;
+      if (ahead.left()) later();
+    },
+    // How many are still to be built, of those that may be now.
+    left: function () { return (most ? queue.length : 0) + flying.length + built.length; },
     // The engine's next frame (index.js, patched), true when it is seen to here. The browser gives the page no frame while
-    // its graphics process builds a program, up to a second on a phone, so the engine's loop goes by a timer then.
+    // its graphics process builds a program, up to a second on a phone, so behind a loading screen the engine's loop goes by
+    // a timer then.
     loop: function (step) {
-      if (!ahead.left() || document.visibilityState !== 'visible') {
+      if (!fast || !ahead.left() || document.visibilityState !== 'visible') {
         ahead.unseen = false;
         return false;
       }
@@ -95,6 +128,35 @@
   };
   if (location.search.indexOf('noahead') < 0) window.cloeverden_ahead = ahead;
 
+  function kept(value) {
+    try {
+      if (value === undefined) return localStorage.getItem(BUILDING);
+      if (value) localStorage.setItem(BUILDING, value);
+      else localStorage.removeItem(BUILDING);
+    } catch (e) { /* A browser that keeps nothing: no page is told of the one before it. */ }
+    return null;
+  }
+
+  // A program is under way behind the menu, or none is.
+  function mark(on) {
+    if (on !== marked) kept(on ? 'now' : '');
+    marked = on;
+  }
+
+  function died() {
+    var was = kept();
+    if (was === 'now') kept(String(Date.now() + WEEK));
+    else if (was && Number(was) < Date.now()) kept('');
+    return was === 'now' || Number(was) > Date.now();
+  }
+
+  // Left or put aside, a page did not die.
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') return;
+    mark(false);
+    flying.forEach(function (prog) { prog.cloeverden_late.given = 0; });
+  });
+
   // What is kept of a program put off.
   function Late(gl) {
     this.gl = gl;
@@ -110,6 +172,8 @@
     this.blocks = [];
     this.binds = [];
     this.fence = null;
+    // When it was given to the browser, 0 when the page was out of sight since.
+    this.given = 0;
   }
   // For index.js, patched: the number of uniform `name`, and a value set to one.
   Late.prototype.uniform = function (name) {
@@ -137,6 +201,8 @@
     gl_link.call(gl, prog);
     late.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
+    late.given = performance.now();
+    if (!ahead.began) ahead.began = late.given;
     flying.push(prog);
   }
 
@@ -201,12 +267,22 @@
     settle(prog);
   }
 
+  // Behind the menu: the lightest of the programs left, unless it may take too long now.
+  function next() {
+    var least = queue.reduce(function (a, b) { return b.cloeverden_late.weight < a.cloeverden_late.weight ? b : a; });
+    return least.cloeverden_late.weight * pace <= most ? least : null;
+  }
+
   // Takes what is done and gives the browser more.
   function pump() {
     var t = performance.now();
     waiting = false;
     var all = queue.concat(flying, built);
-    if (!all.length) return;
+    if (!all.length) {
+      // The one under way was drawn with, or let go, before it was built.
+      mark(false);
+      return;
+    }
     var gl = all[0].cloeverden_late.gl;
     if (parallel === null) parallel = !!gl.getExtension('KHR_parallel_shader_compile');
     if (gl.isContextLost()) {
@@ -215,36 +291,54 @@
       queue = [];
       flying = [];
       built = [];
+      if (marked) {
+        kept(String(Date.now() + WEEK));
+        marked = false;
+      }
       return;
     }
     if (t - looked > AWAY) moved = t;
     looked = t;
+    shown++;
     if (flying.length && t - moved > STUCK) blind = true;
     while (flying.length && landed(flying[0])) {
+      var late = flying[0].cloeverden_late;
       moved = t;
+      shown = 0;
       ahead.built++;
-      ahead.done += flying[0].cloeverden_late.weight;
+      ahead.done += late.weight;
+      if (!fast && late.given) pace += ((t - late.given) / late.weight - pace) / 4;
       built.push(flying.shift());
     }
+    if (!fast) {
+      var prog = queue.length && !flying.length && shown >= FRAMES ? next() : null;
+      if (prog) {
+        moved = t;
+        mark(true);
+        leave(queue, prog);
+        submit(prog);
+      }
+    }
     var weight = weights(flying), times = parallel ? 2 : 1;
-    while (queue.length && !ahead.idle && (flying.length < 2 * times || flying.length < MOST * times && weight < HEAVY * times)) {
+    while (fast && queue.length && (flying.length < 2 * times || flying.length < MOST * times && weight < HEAVY * times)) {
       if (!flying.length) moved = t;
-      if (!ahead.began) ahead.began = t;
       weight += queue[0].cloeverden_late.weight;
       submit(queue.shift());
     }
-    if ((!queue.length || ahead.idle) && !flying.length && built.length) {
+    if ((!queue.length || !fast) && !flying.length && built.length) {
       // Nothing is under way, so the questions of it are answered at once.
       built.splice(0).forEach(settle);
       ahead.ended = performance.now();
     }
+    if (!flying.length) mark(false);
     ahead.held += performance.now() - t;
     if (ahead.left()) later();
   }
   function later() {
     if (waiting) return;
     waiting = true;
-    setTimeout(pump, 4);
+    if (fast) setTimeout(pump, 4);
+    else frame = requestAnimationFrame(pump);
   }
 
   p.shaderSource = function (sh, text) {
@@ -253,6 +347,7 @@
       sh.cloeverden_stub = true;
       return undefined;
     }
+    text = text.replace(TONEMAPPED, '\n');
     sh.cloeverden_depth = text.indexOf('\n#define MODE_RENDER_DEPTH') >= 0;
     if (sh.cloeverden_depth) text = text.replace(NO_PICTURE, '$1true');
     if (!ahead.on) return gl_source.call(this, sh, text);
@@ -282,6 +377,7 @@
   p.linkProgram = function (prog) {
     if (prog && prog.cloeverden_stub) return undefined;
     if (!prog || !prog.cloeverden_late) return gl_link.call(this, prog);
+    prog.cloeverden_ahead = true;
     prog.cloeverden_late.weight = weigh(prog.cloeverden_late);
     ahead.weight += prog.cloeverden_late.weight;
     ahead.asked++;
@@ -322,7 +418,7 @@
   // Whether a draw is made: none with a program put off, nor with a stub.
   function drawn() {
     if (!current) return true;
-    if (current.cloeverden_late) {
+    if (current.cloeverden_late || ahead.asking && current.cloeverden_ahead) {
       ahead.skipped++;
       return false;
     }

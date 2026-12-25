@@ -10,6 +10,9 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `COMPAT_COLORS` if it sets EMISSION, `COMPAT_MUL` if it is `blend_mul`: Mobile halves what a shader gives, so a
   multiply would darken by half more): on Android the Mobile renderer (Vulkan) draws, which takes colours as linear,
   and these make it see them as Compatibility does ([android.md](../android.md)).
+  A colour the code gives such a uniform is a `Vector3` or a `Vector4`, not a `Color`: Mobile makes a `Color` linear on
+  the way, whatever the hint, and the macro does it once more (the amber glow round the storages came out orange,
+  2026-12-25). Light blended with `blend_premul_alpha` is multiplied by its alpha after the macro.
 - A 3D shader that draws a thing of the world also draws it for the always-on screen: under the global `aod_flat`
   its fragment() ends with `ALBEDO = 0` and `EMISSION = aod_flat_look(id, normal)`, one flat colour per thing, so
   the grade's outlines (`aod_line`) part things and not textures ([../ui/hud.md](../ui/hud.md), «Left alone»).
@@ -46,6 +49,21 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   the bark itself (`src/client/world/wood_shade.gd`, `wood_gap`); by a wall that shadow and the wall's multiply, as two
   walls' do. So does the ground under a player's pillar of logs, a texel narrower than its cell. Only a top may be marked so,
   never a face with material 63 or a trunk's cut, which read their `UV`.
+- What is set down (furniture, stations, stores, fences, doors) has its contact shadow baked too, in two places, none of
+  them in `world.gdshader` (the user's pick 2026-12-25: a little weaker than by a wall):
+  - its own creases, a face darker the deeper it lies under a rim, between shelves, by a leg, at the foot: `VoxelShade`
+    counts how deep (`depth`, 3 voxels each way) and `VoxelModel` multiplies the voxel's colour by `TONES`, before the faces
+    are merged and after the boards are told by the wood's own colours. By the model alone, as all things of a kind share a
+    mesh: no wall and no other thing darkens a thing, nor does a thing darken what stands on it;
+  - the floor round it and under it: `VoxelShade.floor_of` lays the shade of the whole model out by cells once a model (a cell
+    past its own at most, beside a wall of it the seven steps of the ground's own `CONTACT_REACH`), `FloorShade` puts the
+    cells of a chunk's things together (the deeper of two stays) into one mesh a chunk, multiplied onto what is drawn there by
+    `floor_shade.gdshader`. It lies only on flat whole floors in the open (not over a slope, a hole or water, nor on a rug);
+    it fades with the fog and the veil of the levels below, and on snow only the sky's part of it is left, as by a wall. It
+    is drawn while its chunk is (`ChunkStreamer.chunk_shown`, `chunk_freed`): things are known all over the world, their
+    land only round the player.
+  Which has what is `VoxelModel.creases`, set by `Props._model` alone: `STANDS` both, `HUNG` (on a wall, in water) the creases,
+  `NONE` pictures and rugs, and whatever is drawn in the hands, as an icon or lying. A thing of a new kind needs nothing for it.
 - A picture that repeats (the noise, the maps over the world) is read by its texels with `texelFetch`, never with
   `texture()`, and declared without `repeat_enable` (`tools/lint.py` holds it; why: [pitfalls.md](pitfalls.md), «a picture is
   read by another's settings»): `noise_at(uv)` for `cloud_noise`, `column(col)` and `roof_level(xz)` for `roof_map`,
@@ -183,4 +201,4 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 
 ## A number held by GDScript and a shader
 
-A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face, the contact shadow's code) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.
+A constant written on both sides (the atlas size, the surf's reach, the prints' map, the wood's row of the tree ramp, the fire light's falloff, the flags of a voxel's face, the contact shadow's code and its steps on the floor by a thing) is checked by `tests/unit/shader_pairs_test.gd`, which reads the shader as text. A new pair of this kind goes into that test.

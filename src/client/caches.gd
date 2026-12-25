@@ -18,10 +18,10 @@ const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 
 
-## What a scene worked out of its materials: another world's bundles may number them otherwise.
+## A scene starts: what the last one worked out of its materials goes, as another world's bundles may number them otherwise.
 static func forget_materials() -> void:
 	TableLock.begin_change()
-	PixelTextures.forget()
+	PixelTextures.begin_scene()
 	MeshFaces.forget()
 	ModelCells.prepare()
 	TableLock.end_change()

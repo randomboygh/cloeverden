@@ -43,6 +43,14 @@ func _cast_now(shot: Dictionary) -> void:
 		_cast_by(shot.cast_by, 1)
 
 
+## Lights the row of item `id` in `list` (HoldList), as under a finger.
+func _light_row(list, id: String) -> void:
+	for i in list.rows.size():
+		var value: Variant = list.rows[i][1]
+		if id != "" and (value[0] if value is Array else value) == id:
+			list.light_row(i)
+
+
 ## The bag, the chests, the fires and vats, and the craft window.
 func _open_bag(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("ill"):
@@ -345,17 +353,14 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 			await process_frame
 		if shot.has("hand_tools"):
-			# The list of tools a held hand of the hotbar opens (HandTools.open): 0 left, 1 right;
-			# `hand_tools_lit` lights its row so many from the bottom (the finger over it).
+			# The list a held hand of the hotbar opens (HandTools.open): 0 left, 1 right; `list_lit` lights the row of
+			# that item (the finger over it).
 			if main.hud.bag.visible:
 				main.hud.toggle_bag()
 				await process_frame
 			main.hud.hand_tools.open(int(shot.hand_tools))
 			await process_frame
-			var rows: Array = main.hud.hand_tools.list.rows
-			var lit: int = rows.size() - 1 - int(shot.get("hand_tools_lit", -1))
-			if lit < rows.size():
-				main.hud.hand_tools.list.light_row(lit)
+			_light_row(main.hud.hand_tools.list, shot.get("list_lit", ""))
 			await process_frame
 		if shot.has("person"):
 			# The tab «Персонаж», slot `person` of the figure tapped ("" for none).
@@ -371,6 +376,14 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				waited += 1
 			print("person sheet built in %d frames" % waited)
 			for i in 5:
+				await process_frame
+			if shot.has("slot_list"):
+				# Slot `slot_list` of the figure ("body", "hand0") held: its list (WearList, HandTools), `list_lit` as above.
+				main.hud.bag.person.cell(shot.slot_list).held.emit()
+				for i in 3:
+					await process_frame
+				var lists = main.hud.hand_tools if shot.slot_list.begins_with("hand") else main.hud.bag.wear
+				_light_row(lists.list, shot.get("list_lit", ""))
 				await process_frame
 	if shot.get("openings", "") == "storage" or shot.has("cellar") and shot.get("bag", false):
 		# The storage by the player, a few things in each, their strips in the bag's list.
@@ -588,6 +601,16 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("bag_search"):
 		# The bag's slots pulled down: «Поиск» over them, with these words.
 		await _search(main.hud.bag._search, shot.bag_search)
+	if shot.has("store_types"):
+		# The storages near by type (StoreHeads): `fold` names the types folded, `to` the one whose way is tapped.
+		for type: String in shot.store_types.get("fold", []):
+			main.settings.set_folded(type, true)
+		main.hud.bag.refresh()
+		if shot.store_types.has("to"):
+			main.hud.bag.heads._ways[shot.store_types.to].pressed.emit()
+			var from := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - from < main.hud.bag.GLIDE_WAIT:
+				await process_frame
 	if shot.get("craft", false):
 		_craft(shot.get("forge", false), shot.get("weave", false), shot.get("smith", false), shot.get("dry", false), shot.get("barrel", false))
 		if shot.has("queue_more"):

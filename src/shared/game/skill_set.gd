@@ -235,6 +235,22 @@ func ore_sense() -> Vector2:
 	return Vector2(reach, float(s.get("sense_chance", 0.0)) * (0.5 + 0.5 * share))
 
 
+## How far back (cells) along the way a wild beast came by its trail shows (BeastWays, Trails), 0 for not at all.
+func trail_reach() -> float:
+	var s := Skills.of_role("hunt")
+	return 0.0 if s.is_empty() else trail_cells(s, level(s.id))
+
+
+## The same at level `n` of skill `s` (a Skills record): none below its `trail_from`, `trail_first` cells there, evenly
+## up to `trail_reach` at the last level.
+static func trail_cells(s: Dictionary, n: int) -> float:
+	var from: int = s.get("trail_from", 0)
+	if from <= 0 or n < from:
+		return 0.0
+	var share: float = 1.0 if s.levels <= from else float(n - from) / (s.levels - from)
+	return lerpf(s.trail_first, s.trail_reach, share)
+
+
 ## The sum of the levels of every skill (the land a player may hold, Territory.budget); a mastery of a kind of
 ## thing (Mastery) is no skill of a work and adds nothing.
 func total() -> int:

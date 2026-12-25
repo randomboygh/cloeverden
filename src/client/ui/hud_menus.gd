@@ -113,11 +113,12 @@ func open_chest() -> void:
 
 
 ## Opens the bag at placed thing `e` (see Props.placed): a chest beside the bag, the
-## craft tab at a station.
+## craft tab at a station. A storage lit by the search in the bag opens with that search.
 func open_prop(e: Dictionary) -> void:
 	if Items.get_item(e.item).get("claims", false):
 		tap_post(e)
 		return
+	var sought: String = chest_marks.sought_in(e)
 	if not bag.visible:
 		toggle_bag()
 	# A station that works by itself (StationLoads.takes: a kiln, a drying rack) opens its slots beside the bag, to lay
@@ -129,14 +130,19 @@ func open_prop(e: Dictionary) -> void:
 		bag.show_chest(e)
 	else:
 		bag.show_station(e)
+	if sought != "":
+		bag.look_for(sought)
 
 
 ## Opens the bag with the cargo of a raft or boat beside it (Boats.store_of: an entry
-## like a chest's), or with the slots of a station (StationWork).
+## like a chest's), or with the slots of a station (StationWork); with the search in the bag that lit it, as open_prop.
 func open_store(e: Dictionary) -> void:
+	var sought: String = chest_marks.sought_in(e)
 	if not bag.visible:
 		toggle_bag()
 	bag.show_chest(e)
+	if sought != "":
+		bag.look_for(sought)
 
 
 ## Opens the window of sign `e` (Placed.is_sign): its text to read or write; of a canvas
@@ -1111,11 +1117,11 @@ func _update_menu() -> void:
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
 ## pause's «Настройки» and «Сервер» (the window of the server made here); the button of «Книга знаний», lit while it is
-## new itself; the bag's, for its switches, the tab «Команда», which is there on a server alone, and «Земля», on one's
-## own land.
+## new itself; the bag's, for its switches, the figure's slots, the tab «Команда», which is there on a server alone, and
+## «Земля», on one's own land.
 func paint_news() -> void:
 	if menu_button != null:
-		NewsMarks.paint(_bag_button, "bag" + ("|team" if game.link.welcomed() else "") \
+		NewsMarks.paint(_bag_button, "bag|figure" + ("|team" if game.link.welcomed() else "") \
 			+ ("|land" if game.land.own(game.land.here()) else ""), "dot")
 		NewsMarks.paint(menu_button, "settings" + ("|host|running" if game.link.hosted != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")
@@ -1139,7 +1145,8 @@ func covers(screen_pos: Vector2) -> bool:
 			return true
 	if book_hint != null and book_hint.takes_tap() and book_hint.get_global_rect().grow(room).has_point(screen_pos):
 		return true
-	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room)
+	return quick != null and quick.covers(screen_pos, room) or hand_tools != null and hand_tools.covers(screen_pos, room) \
+		or bag != null and bag.wear.covers(screen_pos, room)
 
 
 ## Whether the mouse pointer is over some control other than the hotbar (a window, a

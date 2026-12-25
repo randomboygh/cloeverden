@@ -265,12 +265,9 @@ func _init(side := 40) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# One frame of each kind for every slot: a frame is drawn pixel by pixel.
 	if _boxes.is_empty():
-		_boxes = [UiStyle.wood_of(UiStyle.slot(false)), UiStyle.wood_of(UiStyle.slot(true))]
+		_boxes = [UiStyle.slot(false), UiStyle.slot(true)]
 	_box = _boxes[0]
 	_box_selected = _boxes[1]
-	if UiStyle.glass:
-		# Made while the interface is glass (UiStyle.set_glass): a cell on a window.
-		set_glass_inside(true)
 	set_notify_local_transform(true)
 
 
@@ -450,20 +447,6 @@ static func _tint(g: int) -> Texture2D:
 func cancel_tap() -> void:
 	_down = -1
 	_hold_turn += 1
-
-
-## The cell's frames in the HUD's «Стекло» style (HudGlass) or the wooden ones again.
-func set_glass(on: bool) -> void:
-	_box = UiStyle.glass_of(_boxes[0]) if on else _boxes[0]
-	_box_selected = UiStyle.glass_of(_boxes[1]) if on else _boxes[1]
-	queue_redraw()
-
-
-## The cell's frames as glass on a window (the bag's cells, UiStyle.set_glass) or the wooden ones again.
-func set_glass_inside(on: bool) -> void:
-	_box = UiStyle.glass_of(_boxes[0], true) if on else _boxes[0]
-	_box_selected = UiStyle.glass_of(_boxes[1], true) if on else _boxes[1]
-	queue_redraw()
 
 
 ## Where the marks of the top left corner begin: after the cell's tag when it has one.

@@ -1169,6 +1169,10 @@ func _auto_rows() -> Array:
 		["[walk_to_a_tap]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.tap_walk),
 			func(i: int) -> void: s.set_value("tap_walk", i == 1)],
+		# The action button held and pulled down is locked: the work it was at goes on by itself (WorkLock).
+		["[work_lock]", ["[off]", "[on]"],
+			func() -> int: return int(s.values.work_lock),
+			func(i: int) -> void: s.set_value("work_lock", i == 1)],
 		# A thing whose parts are short made with them: the parts queued before it where
 		# what is there makes them (decision 217; off by default, the user's pick 2026-12-19).
 		["[make_with_parts]", ["[off]", "[on]"],
@@ -1242,15 +1246,11 @@ func _interface_rows() -> Array:
 		rows.append(["[windows]", ["[middle]", "[windows_over_bar]", "[windows_to_bottom]"],
 			func() -> int: return clampi(int(s.values.low_windows), 0, 2),
 			func(i: int) -> void: s.set_value("low_windows", i)])
-	# Left alone, the buttons fade, then the always-on screen comes (HudFade).
-	# The whole interface wooden or pixel glass over the world (HudGlass, UiStyle.set_glass).
-	rows.append(["[interface_style]", ["[style_wood]", "[style_glass]"],
-		func() -> int: return int(s.values.glass_hud),
-		func(i: int) -> void: s.set_value("glass_hud", i == 1)])
 	# Where the asks of other players stand (AskList.PLACES).
 	rows.append(["[asks_place]", ["[asks_top]", "[asks_left]", "[asks_bottom]"],
 		func() -> int: return clampi(int(s.values.asks_place), 0, 2),
 		func(i: int) -> void: s.set_value("asks_place", i)])
+	# Left alone, the buttons fade, then the always-on screen comes (HudFade).
 	rows.append(["[fade_when_idle]", ["[off]", "[fade_only]", "[fade_and_clock]"],
 		func() -> int: return clampi(int(s.values.fade_hud), 0, 2),
 		func(i: int) -> void: s.set_value("fade_hud", i)])
@@ -2369,9 +2369,11 @@ func _copied(b: Button) -> void:
 	UiStyle.succeed(b, true)
 
 
-## «Поделиться»: the text of the page shown to the phone's sharing.
+## «Поделиться»: the whole report of the window shown to the phone's sharing as a file (another app may
+## keep only the beginning of a long message), as words where no file could be lent.
 func _share_shown() -> void:
-	Share.text(shown_text)
+	if not Share.file(shown_text, diag.file_name(page)):
+		Share.text(shown_text)
 
 
 ## When change `c` was merged, in this device's time: "2026-10-23 18:32"; only the date
