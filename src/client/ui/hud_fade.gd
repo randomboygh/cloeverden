@@ -118,6 +118,9 @@ func others() -> Array:
 
 
 func _apply() -> void:
+	# From the half on the picture is black (grade.gdshader aod_line): what the always-on screen does without goes there,
+	# and comes back there, unseen.
+	var black := dark >= AOD_FLAT
 	for c: CanvasItem in parts():
 		c.modulate.a = shown * (1.0 - dark)
 	for c: CanvasItem in others():
@@ -125,10 +128,10 @@ func _apply() -> void:
 	# Gone from the always-on screen: the minimap (the user's pick), and the player's own figure, drawn as an outline
 	# there (IdleScreen) and not outlined with what is round it.
 	if hud.minimap != null:
-		hud.minimap.modulate.a = 0.0 if dark > 0.0 else shown
+		hud.minimap.modulate.a = shown * maxf(1.0 - dark / AOD_FLAT, 0.0)
 	var player = hud.game.get("player") if hud.game != null else null
 	if player != null:
-		player.visible = dark == 0.0
+		player.visible = not black
 	# The state's bars stay; its frame fades as the buttons do and is gone on the always-on screen.
 	if hud.vitals != null:
 		hud.vitals.set_frame(shown * (1.0 - dark), dark)
@@ -136,17 +139,17 @@ func _apply() -> void:
 	var view = game.get("view") if game != null else null
 	if view != null and view.grade_mat != null:
 		view.grade_mat.set_shader_parameter("aod", dark)
-	# The world in flat colours from the half on, once the picture has gone black (grade.gdshader aod_line).
-	var flat := 1.0 if dark >= AOD_FLAT else 0.0
+	# The world in flat colours from the half on.
+	var flat := 1.0 if black else 0.0
 	if flat != _flat:
 		_flat = flat
 		RenderingServer.global_shader_parameter_set("aod_flat", flat)
 	var toggles = game.get("render_toggles") if game != null else null
 	if toggles != null:
-		if dark > 0.0 and not _grass_hidden and not toggles.hidden.has(toggles.key_of(GRASS)):
+		if black and not _grass_hidden and not toggles.hidden.has(toggles.key_of(GRASS)):
 			_grass_hidden = true
 			toggles.set_hidden(GRASS, true)
-		elif dark == 0.0 and _grass_hidden:
+		elif not black and _grass_hidden:
 			_grass_hidden = false
 			toggles.set_hidden(GRASS, false)
 	screen.set_dark(dark)

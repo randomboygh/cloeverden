@@ -13,7 +13,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16, otherwise the shear culls them.
 - The shear draws a node y units up `PixelView.slope` × y north (slope 2 at tilt -4): a fixed `extra_cull_margin` loses it high up in a low view (the player on a roof at level 36). Grow the margin with height × slope (`Player._fit_cull`, `Cursor.show_cells`) or fit a sheared box.
 - A mesh put on another one is culled, and lit by the lights near it, by its own box, not by its parent's: the sack at a boat's bow and the oars were gone wherever the picture shows less than the lake's height (10 units) under the boat (a phone held across, a low tilt, 2026-12-22), and the sack that showed was black by a torch. `Boats._fit` fits every mesh under the vessel's node. Look at a thing on another one with `tools/shot.gd` at a phone's size too (`--phone`, 2608x1200): 1280x720 showed the sack by a hair.
-- A thing in flight (`Props.fly_shot`: an arrow, a fish pulled out, a bottle thrown into the sea) gets the sheared box of its whole way, grown by its length (the old 24-unit margin lost it over the sea at level 20, only its shadow showed).
+- A thing in flight (`Props.fly_shot`: an arrow, a fish pulled out, a bottle thrown into the sea; `Props.fly`: a thing taken up on its way to the player) gets the sheared box of its whole way (`_fit_way`), grown by its length (the old 24-unit margin lost it over the sea at level 20, only its shadow showed).
 - A mesh's custom channels in the Compatibility renderer (Godot 4.5.1) as halves (`ARRAY_CUSTOM_RGBA_HALF`) are read
   with their first two values only (z 0, w 1), with no error: the 3D trees went dark (the spruce's fronds lost
   their slope, the shadow pass sank the corners by a wrong spheroid and foot). Custom channels stay floats
@@ -246,15 +246,16 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   were built in the game, a 1.4 s stop at dusk, 2026-12-05).
 - `instance uniform` in the web build reads as 0.
 - `world.gdshader` reads `material_bits[]` and `corner_shapes[]` by material (`Mat.shader_bits`, set by
-  `main.gd`: priority, `DRAINS`, the kind of patches, `TRUNK`, from bit 8 — `fray`, by how many texels the
-  joint with a material tears into tatters in both directions, like salt; from bit 11 — `side_fray`, by how
-  many texels the material reaches into another on the sides of cells, in lumps and then specks: ore in the
-  rock, stone under soil; 0 for built blocks, whose sides stay straight both ways; from bit 14 — `glow` × 15, how
+  `main.gd`: priority, `DRAINS`, the kind of patches, `TRUNK`, from bit 8 — the look of its borders with other
+  ground (`Mat.BORDERS`, the fourth bit apart; [marks.md](marks.md)); from bit 11 — `side_fray`, over 0 where
+  those borders are ragged on the sides of cells too: ore in the rock, stone under soil; 0 for built blocks,
+  whose sides stay straight both ways; from bit 14 — `glow` × 15, how
   brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`; the rest are listed in
-  `materials.gd`, bits 29 and 30 are free); the size is a constant of the
+  `materials.gd`, only bit 31 is free); the size is a constant of the
   shader (63 = `PixelTextures.MOST_MATERIALS`), raise it together with the atlas.
 - In the mesh's UV2.x is the number of the material (6 bits, 63 — the vertex's colour), not of the tile: the
-  sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`); the
+  sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`), so a test
+  of the flag masks the bits it means (`(flag & 14) == 4`: a slope), never compares the whole of it; the
   neighbours in UV2.y are materials too: on a top the tops beside, on a wall the cells beside it on its
   plane whose own side shows (above, below, along: `ChunkMesher._side_tiles`). The atlas is 16×12 tiles (`ATLAS_COLUMNS`, `ATLAS_ROWS` in
   `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`), under them the marks of natural ground (`ATLAS_MARKS`,

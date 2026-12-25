@@ -1108,7 +1108,12 @@ func _thick_lilies(cover: float) -> void:
 			r[4] = cover
 
 
+## The trees and bushes of a box of cells off the player taken away (shot key `clear_trees`: one box, or several).
 func _clear_trees(box: Array, litter := false) -> void:
+	if box[0] is Array:
+		for one: Array in box:
+			_clear_trees(one, litter)
+		return
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
 	var gone: Array[Vector2i] = []
