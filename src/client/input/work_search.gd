@@ -271,7 +271,9 @@ func nearest_ore(but: Dictionary) -> Variant:
 ## The nearest place as high as level `top`, or the highest there is, that a body standing in cell `feet` could walk up to
 ## with the cells `gone` dug out: up a cell a step, as it jumps.
 static func climbs_to(w, feet: Vector3i, top: int, gone: Array) -> Vector3i:
-	var best := Vector3i(feet.x, floor_under(w, feet.x, feet.y, feet.z, gone), feet.z)
+	var stands := floor_under(w, feet.x, feet.y, feet.z, gone)
+	# (On a slope the body stands within the cell of the ground: over it then.)
+	var best := Vector3i(feet.x, stands if stands >= 0 else floor_under(w, feet.x, feet.y + 1, feet.z, gone), feet.z)
 	var known := {best: true}
 	var next: Array[Vector3i] = [best]
 	var i := 0

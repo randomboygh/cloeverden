@@ -223,10 +223,7 @@ func _next() -> void:
 	match kind:
 		TREES:
 			if _looting:
-				_job = _lying_about()
-				if _job.is_empty() and not _over.is_empty():
-					_carry()
-				if not _job.is_empty() or not on:
+				if _takes_up():
 					return
 				_looting = false
 			var col: Variant = search.tree(_tree_fits)
@@ -250,6 +247,14 @@ func _lying_about() -> Dictionary:
 	return _fallen(Vector2i(_vein.x, _vein.z), VEIN_FAR) if kind == ORE else _fallen(_felled, FELL_FAR)
 
 
+## On to what lies about, or, when the bag takes no more of it, to a chest. False with nothing left lying.
+func _takes_up() -> bool:
+	_job = _lying_about()
+	if _job.is_empty() and not _over.is_empty():
+		_carry()
+	return not _job.is_empty() or not on
+
+
 ## The next ore of the vein, level by level; between two levels what lies about is picked up. The vein dug out, the body
 ## climbs out of the pit and goes to the nearest other ore that shows.
 func _next_ore() -> void:
@@ -260,10 +265,8 @@ func _next_ore() -> void:
 	while cell != null and not _ore_fits(cell):
 		_skip[cell] = true
 		cell = search.next_ore(_vein, _level, _skip, _steps)
-	if cell == null or cell.y != _level:
-		_job = _lying_about()
-		if not _job.is_empty():
-			return
+	if (cell == null or cell.y != _level) and _takes_up():
+		return
 	if cell == null:
 		_job = _way_out()
 		if not _job.is_empty():
@@ -283,7 +286,7 @@ func _next_ore() -> void:
 func _begin_vein(cell: Vector3i) -> void:
 	_vein = cell
 	_level = cell.y
-	_top = _stands_at()
+	_top = _foothold().y
 	_steps = {}
 
 
@@ -301,7 +304,7 @@ func _stands_at() -> int:
 
 
 ## The cell the body stands in: of those under it the nearest that holds it up, as at the brink of a pit its middle is over
-## the pit; in the air the one under its middle.
+## the pit; in the air (a jump) the one it comes down to.
 func _foothold() -> Vector3i:
 	var p: Vector3 = game.player.position / CELL
 	var y := _stands_at()
@@ -310,7 +313,9 @@ func _foothold() -> Vector3i:
 			var c := Vector3i(floori(p.x + s.x * aside), y, floori(p.z + s.y * aside))
 			if WorkSearch.floor_under(game.world, c.x, y, c.z, []) == y:
 				return c
-	return game.character.feet()
+	var feet: Vector3i = game.character.feet()
+	var under := WorkSearch.floor_under(game.world, feet.x, feet.y, feet.z, [])
+	return Vector3i(feet.x, under, feet.z) if under >= 0 else feet
 
 
 ## The way up out of the pit the vein left, to the nearest place as high as the body stood before it, {} when it is there

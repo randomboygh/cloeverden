@@ -325,11 +325,11 @@ func _run_search() -> void:
 			var across := step.x != 0 and step.y != 0
 			if not across:
 				open[step] = top_y
-			elif not _slips(here, to):
-				# Past what is at the sides of the corner, unless it stands over both its ends: the body, wider than the
-				# corner, is on it then.
+			else:
+				# Past what is at the sides of the corner, unless it stands over both its ends (the body, wider than the
+				# corner, is on it then) and leaves no room between (_slips, asked last: it is the dear part).
 				var over := maxf(feet, top_y) + STEP_UP * CELL
-				if maxf(open.get(Vector2i(step.x, 0), INF), open.get(Vector2i(0, step.y), INF)) > over:
+				if maxf(open.get(Vector2i(step.x, 0), INF), open.get(Vector2i(0, step.y), INF)) > over and not _slips(here, to):
 					continue
 			var n := Vector3i(nx, floori(top_y / CELL + 0.001), nz)
 			var cost: float = s.cost[c] + (1.414 if across else 1.0) + (0.5 if top_y - feet > STEP_UP * CELL else 0.0)

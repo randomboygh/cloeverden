@@ -23,6 +23,8 @@ class LockGame:
 	var cursor := Cursor.new()
 	var placed: Placed = null
 	var settings := Likes.new()
+	var controls := Hands.new()
+	var hud := Words.new()
 
 
 class Walker:
@@ -35,13 +37,31 @@ class Walker:
 	func is_dead() -> bool:
 		return false
 
+	func feet() -> Vector3i:
+		return Vector3i((position / CELL).floor())
 
-## The setting the choice of a chest asks for.
+
+## The settings the pickup and the choice of a chest ask for.
 class Likes:
 	var liked: Array = []
+	var values := {"pickup": 0, "pickup_skip": [], "pickup_heavy": false}
 
 	func bag_liked() -> Array:
 		return liked
+
+	func value(key: String, _by_default: Variant = null) -> Variant:
+		return values[key]
+
+
+class Hands:
+	var tap_walk: TapWalk = null
+
+
+class Words:
+	var said: Array = []
+
+	func toast(text: String) -> void:
+		said.append(text)
 
 
 ## Things of a land whose doors are another's.
@@ -66,6 +86,8 @@ func run() -> void:
 	_test_doorway()
 	_test_known_way()
 	_test_chest()
+	_test_late_fall()
+	_test_begun_in_a_jump()
 
 
 ## A flat piece of stone, its top level under the feet of TOP.
@@ -388,4 +410,44 @@ func _test_chest() -> void:
 	g.settings.liked = ["resources:log"]
 	lock._over = {}
 	_check(lock._chest().is_empty(), "favourites stay in the bag")
+	g.player.free()
+
+
+## What the last ore of a vein gave comes to the client a moment after it is dug: with the bag full it is not left lying
+## (the lock ended there, one time in three), and goes to a chest.
+func _test_late_fall() -> void:
+	var g := _stone()
+	g.placed = Placed.new()
+	g.placed.world = g.world
+	g.placed.read_footprints()
+	g.controls.tap_walk = TapWalk.new(g)
+	var chest: Dictionary = g.placed.put("tools:chest", Vector3i(28, TOP, 20))
+	var inv := g.character.inventory
+	inv.heavy = true
+	inv.add("materials:tin_ore", 2)
+	inv.weight_limit = inv.weight() + 0.5
+	var lock := WorkLock.new(g)
+	lock.on = true
+	lock.kind = lock.ORE
+	lock._vein = Vector3i(22, TOP - 1, 20)
+	g.world.add_drop("materials:tin_ore", Vector3(22.5, TOP, 20.5) * CELL, 0.0)
+	lock._next_ore()
+	_check(lock.on and lock._job.get("what", "") == "chest" and lock._job.cell == chest.cell,
+		"ore lying where the vein was, more than the bag takes: %s, %s" % [lock._job, g.hud.said])
+	inv.weight_limit = 100.0
+	lock._carrying = false
+	lock._next_ore()
+	_check(lock._job.get("what", "") == "lying", "with room in the bag it is walked to")
+	g.player.free()
+
+
+## The lock shut in the middle of a jump: the body has to come back to the ground it jumped from, not to the air.
+func _test_begun_in_a_jump() -> void:
+	var g := _stone()
+	var lock := WorkLock.new(g)
+	for up: float in [0.0, 1.2]:
+		g.player.position = Vector3(20.5, TOP + up, 20.5) * CELL
+		g.character.position = g.player.position
+		lock._begin_vein(Vector3i(22, TOP - 1, 20))
+		_check(lock._top == TOP, "begun %.1f cells over the ground, back to the ground (%d)" % [up, lock._top])
 	g.player.free()
