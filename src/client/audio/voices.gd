@@ -27,9 +27,9 @@ const ALARM_AGAIN := 4.0
 const DANGER := 20.0
 const FAR_REACH := 60.0
 ## A flock on the wing (`aloft`) is heard from this far, before it comes into the view, by day and by night: each of its birds
-## calls about once in FLOCK_CALLS seconds, so the more of them the livelier, one after another (GAP).
+## says something, a few calls long, about once in FLOCK_CALLS seconds, so the more of them the livelier (no two begin within GAP).
 const FLOCK_REACH := 60.0
-const FLOCK_CALLS := 3.0
+const FLOCK_CALLS := 6.0
 ## A beast warning one off nearer than this (world units) is felt (Vibration).
 const WARN_FELT := 10.0
 ## At most one voice starts in this many seconds, but a growl at someone whenever it comes.
