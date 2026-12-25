@@ -46,6 +46,9 @@ func lay(count: int, cell: Vector2, names: Array) -> void:
 	_across = maxi(1, ceili(sqrt(count * cell.y / maxf(cell.x, 1.0))))
 	size = Vector2i(_cell.x * _across, _cell.y * maxi(1, ceili(count / float(_across))))
 	render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+	# Empty in this very frame: a picture of a new size holds whatever the memory did, on a phone rubbish.
+	_show(0)
+	render_target_update_mode = SubViewport.UPDATE_ONCE
 	_queue.clear()
 	_names.write(names)
 	for f in _faces:

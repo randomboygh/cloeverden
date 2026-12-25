@@ -1071,7 +1071,7 @@ func _undo(c: Dictionary) -> void:
 	if c.get("peace", false):
 		game.land.take_start([])
 	if _card != null:
-		_card.close()
+		_card.close(true)
 		_card = null
 	if c.get("pins", false):
 		game.hud.hold_pins(false)
