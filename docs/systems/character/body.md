@@ -147,7 +147,9 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   both feet's (`Tracks.land`; how it looks: [foliage-trees.md](../chunks/foliage-trees.md)). Nothing swimming, wading, in a
   vessel (`rest`) and over a move of more than `LEAP` (2 units at once: a teleport, a respawn). Another player's place
   comes some twenty times a second, so hopping on they may never be told on the ground: a rise out of a fall counts as a
-  landing. `footfalls_test`, `server_test` check.
+  landing. The same feet part the fog on the ground every `FOG_STEP` along their way, but in a jump, and blow it aside
+  where they come down (`FogWays`, [camera-effects.md](../rendering/camera-effects.md)). `footfalls_test`, `fog_ways_test`,
+  `server_test` check.
   Skates on ice leave lines instead of prints (`Tracks.skate` → `Tracks.scratch`: a texel
   wide, bluer than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
   two side by side; out of a jump the blades cut in for `CUT` each way. The figure of another on skates walks while they

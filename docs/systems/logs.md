@@ -272,7 +272,7 @@ together now). The runs:
   its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
   and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`) and the diamond dust of a hard frost held
   (case key `dust`, `Sky.dust_pin`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
-  their taps in the grade) and with the things drawn without their contour («Object outlines» off: what the case gains
+  their taps in the grade), in a thick fog that one running round the player keeps parted (case key `fog_ways`, `FogWays.held`) and with the things drawn without their contour («Object outlines» off: what the case gains
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
   `Land.take_start`) and with the glow round the storages a search finds, their pins over them (case key `glow`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
   every pixel) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,

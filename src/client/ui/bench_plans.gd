@@ -122,6 +122,9 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
+	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
+	# run, looked up at every point of the ground.
+	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],
 	# A yard of hens, of sheep, of cows (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
 	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],

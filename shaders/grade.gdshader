@@ -17,15 +17,6 @@ uniform vec3 haze_color : source_color = vec3(0.6);
 uniform float haze_amount = 0.0;
 uniform float haze_patchy = 0.7;
 uniform vec2 haze_offset = vec2(0.0);
-// Thick fog closes in round the player (Sky._update_grade, CameraRig._place_fog_ring): the picture fades into the
-// fog's colour from the edges, the clear ring smaller the thicker the fog. fog_ring: how thick (0 none, 1 the
-// thickest); fog_ring_at: the player's place on the picture (0..1).
-uniform float fog_ring = 0.0;
-uniform vec2 fog_ring_at = vec2(0.5);
-uniform vec3 fog_ring_color : source_color = vec3(0.6);
-// The ring at the thickest: x how far its clear middle reaches (a share of the half diagonal), y how opaque its
-// edge is (by day less than by night, Sky.FOG_RING_DAY).
-uniform vec2 fog_ring_look = vec2(0.12, 0.95);
 // Chromatic aberration (the setting «Хроматические аберрации», Crt.set_chroma): red and blue apart over the whole
 // picture, by chroma.x of its pixels sideways in the middle and chroma.y more outwards in a corner, as in a cheap lens.
 uniform vec2 chroma = vec2(0.0);
@@ -785,14 +776,6 @@ void fragment() {
 		float bank = clamp((n - 0.35) * 3.0 + dither * 0.25, 0.0, 1.0);
 		float k = haze_amount * mix(1.0, floor(bank * 4.0 + 0.5) / 4.0, haze_patchy);
 		c = mix(c, haze_color, k);
-	}
-	if (fog_ring > 0.0) {
-		// The fog's colour from the edges in, by the picture's shape round the player; dithered so it has no bands.
-		vec2 shape = vec2(TEXTURE_PIXEL_SIZE.y / TEXTURE_PIXEL_SIZE.x, 1.0);
-		float d = length((UV - fog_ring_at) * shape) / length(shape * 0.5);
-		float inner = mix(0.75, fog_ring_look.x, fog_ring);
-		float k = smoothstep(inner, inner + mix(0.6, 0.45, fog_ring), d + dither * 0.04);
-		c = mix(c, fog_ring_color, k * mix(0.6, fog_ring_look.y, fog_ring));
 	}
 	if (sway > 0.0) {
 		// The eyelids: the edges darken and lift again, slowly, more the more tired.
