@@ -37,6 +37,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const MirrorShader := preload("res://shaders/sprite_mirror.gdshader")
 const WallMirrorShader := preload("res://shaders/sprite_wall_mirror.gdshader")
 const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
+const SoftShader := preload("res://shaders/sprite_soft.gdshader")
 const CardShader := preload("res://shaders/card.gdshader")
 const MapShader := preload("res://shaders/map_ground.gdshader")
 const FigureShader := preload("res://shaders/figure_preview.gdshader")
@@ -404,6 +405,17 @@ func _build(early := false) -> void:
 		line.material_override = line_mat
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		kinds[_key(line)] = line
+	# A bird high in the air, out of focus (Creatures, Wings.soft), shown only while flocks fly; their shadows are in the
+	# view already (FlockShades).
+	if figure != null and figure.mesh != null:
+		var bird := MeshInstance3D.new()
+		bird.mesh = figure.mesh
+		var bird_mat := ShaderMaterial.new()
+		bird_mat.shader = SoftShader
+		bird.material_override = bird_mat
+		bird.layers = PixelView.LAYER_MOVING
+		bird.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		kinds[_key(bird)] = bird
 	# The names over the others and the letters "z" over a sleeper, shown only later.
 	var label := Label3D.new()
 	label.font = UiStyle.font()
