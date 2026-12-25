@@ -1095,7 +1095,7 @@ const YEAR_BUDS := 0.4
 var _film_home := Vector3.INF
 ## The clip's frame now (below 0: its run-up).
 var _film_at := 0
-## The garden's acts done by now (`acts` "work": once each).
+## The garden's acts done by now (`acts` "tend": once each).
 var _film_done := {}
 ## The ground cells dug in the clip that no water has filled yet.
 var _film_dug: Array[Vector3i] = []
@@ -1315,21 +1315,20 @@ func _mate_frame(m: Dictionary, id: int, i: int) -> void:
 
 ## A clip's act of the garden (`acts`, tools/shot.gd _clip_act), `first` at its first frame; cells off the player's
 ## first place:
-## "work" [x, z] the hand's tool worked once on the ground there as soon as the hands are free (a ditch's cell dug, a bed
-## watered, weeded or reaped, as a tap on it does); "hold" [item] that thing taken in the hand (put into the bag if it is
-## not there); "sweep" [reach, x, z, every] that tool worked at the beds that need it within so many cells of the player,
-## every so many frames (as fast as the hands go when left out), the one farthest behind on a way x, z first; "tree"
-## [x, z] the hand's tool on the trunk there (bare hands shake the tree); "face" [way]; "farm" [work] the
-## farming mode entered for that work, "" left; "grow" [days] every bed grows that many days a frame by the rules, kept
-## free of weeds, a dry one looks for a ditch at once; "weeds" [days, share] weeds come up on that share of the beds and
-## grow that many days a frame; "giant" [x, z] the four ripe beds from there grow into their crop's giant.
+## "tend" [x, z] the hand's tool worked once on the ground there as soon as the hands are free (a ditch's cell dug, a bed
+## watered, weeded or reaped, as a tap on it does); "sweep" [reach, x, z, every] that tool worked at the beds that need it
+## within so many cells of the player, every so many frames (as fast as the hands go when left out), the one farthest
+## behind on a way x, z first; "tree" [x, z] the hand's tool on the trunk there (bare hands shake the tree); "face" [way];
+## "farm" [work] the farming mode entered for that work, "" left; "grow" [days] every bed grows that many days a frame by
+## the rules, kept free of weeds, a dry one looks for a ditch at once; "weeds" [days, share] weeds come up on that share of
+## the beds and grow that many days a frame; "giant" [x, z] the four ripe beds from there grow into their crop's giant.
 func _garden_act(act: Array, first: bool) -> void:
 	_film_start()
 	var w = main.world
 	var sa = main.session.actions
 	var home := Vector3i((_film_home / CELL).floor())
 	match str(act[2]):
-		"work":
+		"tend":
 			var key := str(act)
 			if first:
 				_film_done.erase(key)
@@ -1341,12 +1340,6 @@ func _garden_act(act: Array, first: bool) -> void:
 			var ground := Vector3i(x, w.surface_y(x, z) - 1, z)
 			main.controls.dig_at(ground, Vector3i.UP)
 			_film_dug.append(ground)
-		"hold":
-			if first:
-				var id := str(act[3])
-				if id != "" and main.host.player.inventory.count(id) == 0:
-					main.host.player.inventory.add(id, 1)
-				main.controls.put_in_hand(id, -1, false)
 		"sweep":
 			if main.controls.cooldown > 0.0 or act.size() > 6 and (_film_at - int(act[0])) % int(act[6]) != 0:
 				return

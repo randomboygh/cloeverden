@@ -19,7 +19,7 @@ static func _ditch(x: int, from: int, to: int, at: int, every: float) -> Array:
 	var out := []
 	for z in range(from, to + 1):
 		var f := at + roundi((z - from) * every)
-		out.append([f, f + 6, "work", x, z])
+		out.append([f, f + 6, "tend", x, z])
 	return out
 
 
@@ -87,8 +87,8 @@ static var SHOTS := {
 		"beds": [[-4, -2, 4, 5, "plants:cabbage_seeds", 0.6, false], [-4, 3, 4, 6, "plants:carrot_seeds", 0.6, false],
 			[1, -2, 4, 5, "plants:grain", 1.0, true], [1, 3, 4, 6, "plants:turnip_seeds", 1.0, true]],
 		"route": [[0, 0, 0], [80, 0, 0], [118, 0, 2.4]], "camera": [[0, 0, 0], [142, 0, 1]],
-		"run_up": 24, "acts": [[14, 14, "farm", "water"], [26, 32, "work", -1, 0], [41, 47, "work", -2, 0], [56, 62, "work", -3, 0],
-			[71, 77, "work", -4, 0], [79, 79, "farm", "reap"], [85, 120, "sweep", 5.0, 0, 1, 10]],
+		"run_up": 24, "acts": [[14, 14, "farm", "water"], [26, 32, "tend", -1, 0], [41, 47, "tend", -2, 0], [56, 62, "tend", -3, 0],
+			[71, 77, "tend", -4, 0], [79, 79, "farm", "reap"], [85, 120, "sweep", 5.0, 0, 1, 10]],
 		"frames_every": 142}),
 	# Weeds on the beds (#1432): they come up through their three looks, then the player walks along hoeing them out.
 	"garden-weeds": CLIP.merged({"at": [-632, -932], "time": 0.55, "season": 0, "season_part": 0.9, "weather": "clear",

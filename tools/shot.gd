@@ -736,7 +736,7 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 			# The death window kept off a clip without the interface (the world's own dimming stays).
 			main.death_screen.modulate.a = 1.0 if shot_hud else 0.0
 		_:
-			# The garden's: "work", "hold", "face", "farm", "grow", "weeds", "giant" (shot_build.gd).
+			# The garden's: "tend", "sweep", "tree", "face", "farm", "grow", "weeds", "giant", "sprout" (shot_build.gd _garden_act).
 			_garden_act(act, first)
 
 

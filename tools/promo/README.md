@@ -163,7 +163,7 @@ Shot keys the weekly shots added:
 | `mates` [{gear, looks, hands, route, water, face}, ...] | other players at work: each on a `route` of theirs, dressed, watering the beds at [frame, x, z] of `water` with the can in hand |
 | `year` [[frame, day, sun], ...] | the seasons sped up: the days since the start of the first spring and the sun's time at that frame; leaves, blossom, fruit and snow follow |
 | `year_snow` [[frame, 0..1], ...] | how much snow lies through a `year`, instead of the season's own (which comes and goes in 3 frames there): the ground whitens between 0.2 and 0.5 |
-| `acts` of the garden | "work" [x, z] the tool in hand on that cell once (a ditch's cell dug, a bed watered), "sweep" [reach, x, z, every] it works the beds that need it, "tree" [x, z] the tool or bare hands on that tree, "hold" [item], "face" [way], "farm" ["water", "reap" or ""] the farming mode, "grow" [days] the beds grow that many days a frame, "weeds" [days, share], "giant" [x, z], "sprout" ["young" or "grown"] the stump of `felled` grows back |
+| `acts` of the garden | "tend" [x, z] the tool in hand on that cell once (a ditch's cell dug, a bed watered), "sweep" [reach, x, z, every] it works the beds that need it, "tree" [x, z] the tool or bare hands on that tree, "face" [way], "farm" ["water", "reap" or ""] the farming mode, "grow" [days] the beds grow that many days a frame, "weeds" [days, share], "giant" [x, z], "sprout" ["young" or "grown"] the stump of `felled` grows back |
 
 A journey video (`weekly/2026-12-19-world.json`) ends on a map: `python3 tools/promo/world_map.py <date> <frames dir>`
 after `shoot` draws the json's `map` scene, the land from above (`tools/map.gd`) with the way from `home` through every
