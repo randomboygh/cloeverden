@@ -269,7 +269,7 @@ func _tap_theirs(k: int) -> void:
 	var t: Dictionary = game.trade.trade
 	var theirs: Array = t.get("theirs", [])
 	if k < theirs.size() and CardThings.is_card(theirs[k][0]):
-		game.hud.show_card_of(Inventory.text_of(theirs[k]))
+		game.hud.show_card_of(Inventory.text_of(theirs[k]), Kit.place_of.bind(_theirs_cells[k]))
 
 
 ## How many of the stack picked go: `by` more (fewer below 0), at least one.

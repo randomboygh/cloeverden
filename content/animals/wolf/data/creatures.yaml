@@ -41,6 +41,7 @@
   alarm: wolf_growl
   health: 22
   coat: fur
+  track: paw
   # Comes by night, seldom, for a sheep or a lamb asleep in the open, never for a hen; a fence stops it, it gets in only by
   # a gap or an open gate (Yard).
   raids: true

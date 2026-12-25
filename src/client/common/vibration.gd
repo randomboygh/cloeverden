@@ -81,6 +81,9 @@ const PATTERNS := {
 	"strike": [[150], 1.0, ALL],
 	# Ч: a fish pulled out, a crop reaped.
 	"catch": [[25, 60, 40], [0.4, 0.6], ALL],
+	# The lock on the action button snaps shut, and opens (WorkLock).
+	"lock": [[14, 45, 34], [0.35, 0.7], USUAL],
+	"unlock": [[20], 0.4, USUAL],
 	# Ш: a figure of the blueprint laid, taken off or marked to replace, a ghost thing set in
 	# it, the finger lifted (BuildMode, the user's pick of 2026-11-27, 6Б).
 	"lay": [[14], 0.35, USUAL],

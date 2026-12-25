@@ -75,9 +75,9 @@ static func ghost_shader() -> Shader:
 		.replace("#include \"res://shaders/common.gdshaderinc\"\n", "#include \"res://shaders/common.gdshaderinc\"\n"
 			+ "uniform vec4 ghost_tint;\nuniform vec4 ghost_short_tint;\nuniform int ghost_short[2];\n"
 			+ "uniform float ghost_alpha = 1.0;\nuniform float ghost_glow = 0.15;\n") \
-		.replace("\tCOMPAT_COLORS\n}", "\tvec4 gt = ((ghost_short[code / 32] >> (code % 32)) & 1) != 0 ? ghost_short_tint : ghost_tint;\n"
+		.replace("\tCOMPAT_COLORS\n", "\tvec4 gt = ((ghost_short[code / 32] >> (code % 32)) & 1) != 0 ? ghost_short_tint : ghost_tint;\n"
 			+ "\tALBEDO = mix(ALBEDO, ALBEDO * 0.4 + gt.rgb * 0.6, gt.a);\n"
-			+ "\tEMISSION = mix(EMISSION, gt.rgb * ghost_glow, gt.a);\n\tALPHA = ghost_alpha;\n\tCOMPAT_COLORS\n}")
+			+ "\tEMISSION = mix(EMISSION, gt.rgb * ghost_glow, gt.a);\n\tALPHA = ghost_alpha;\n\tCOMPAT_COLORS\n")
 	return s
 
 

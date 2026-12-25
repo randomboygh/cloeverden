@@ -574,7 +574,7 @@ func _breathe(delta: float, on: bool, sky, clock) -> void:
 		var now := was + step / period
 		kept[key] = fposmod(now, 1.0)
 		if (now >= 1.0 or _now) and one[2].is_finite():
-			_puff(one[2], one[3], light, strength)
+			_puff(one[2], one[3], one[6], light, strength)
 	_breaths = kept
 	_now = false
 
@@ -602,7 +602,7 @@ func breathe_now() -> void:
 
 
 ## The mouths of the player and the other players: [distance from the view, key, mouth
-## (world), way it faces (world xz), moving, feet (world)].
+## (world), way it faces (world xz), moving, feet (world), how high over them the mouth is].
 func _figure_mouths(out: Array, view: Vector2) -> void:
 	var figures := [["me", game.player]]
 	if game.others != null:
@@ -620,7 +620,7 @@ func _figure_mouths(out: Array, view: Vector2) -> void:
 		var high := 0.25 if fig.anim == "sleep" else 0.74
 		var mouth: Vector3 = fig.position + Vector3(face.x * 0.2, high, face.y * 0.2)
 		out.append([d, f[0], mouth, face, fig.anim == "walk" or fig.anim == "swim" or fig.anim == "jump",
-			fig.position])
+			fig.position, high])
 
 
 ## The mouths of the beasts drawn (Creatures.muzzle), as _figure_mouths; not birds, fish
@@ -639,11 +639,11 @@ func _beast_mouths(out: Array, view: Vector2) -> void:
 		var m: Array = creatures.muzzle(a)
 		if m.is_empty():
 			continue
-		out.append([d, "a%d" % a.id, m[0], m[1], a.moving, a.pos])
+		out.append([d, "a%d" % a.id, m[0], m[1], a.moving, a.pos, m[2]])
 
 
-## A puff of breath out of `mouth` (world) the way `face` (world xz), lit by `light`.
-func _puff(mouth: Vector3, face: Vector2, light: float, strength: float) -> void:
+## A puff of breath out of `mouth` (world), `high` over the feet of whom it is, the way `face` (world xz), lit by `light`.
+func _puff(mouth: Vector3, face: Vector2, high: float, light: float, strength: float) -> void:
 	if _puffs.size() < PUFFS:
 		var e: CPUParticles3D = fx._emitter(8, 1.6, Vector2(PX, PX), 1.0)
 		fx.remove_child(e)
@@ -669,6 +669,7 @@ func _puff(mouth: Vector3, face: Vector2, light: float, strength: float) -> void
 	p.color_ramp = fx._ramp([Color(0.94, 0.96, 1.0, 0.0), Color(0.94, 0.96, 1.0, a), Color(0.92, 0.94, 0.98, a * 0.6),
 		Color(0.9, 0.92, 0.96, 0.0)])
 	(p.mesh as QuadMesh).material.set_shader_parameter("light", light)
+	(p.mesh as QuadMesh).material.set_shader_parameter("over_feet", high)
 	p.direction = Vector3(face.x, 0.35, face.y)
 	p.position = mouth
 	p.restart()

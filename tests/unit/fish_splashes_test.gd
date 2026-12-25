@@ -53,6 +53,18 @@ class Game:
 	var sound = null
 	var sky = null
 	var world = null
+	var boats = null
+
+
+## The hulls drawn: one over all there is, `by` it or not.
+class Hulls:
+	var by := true
+
+	func keels() -> Array:
+		return [0]
+
+	func covers(_hulls: Array, _at: Vector3, _past: float) -> bool:
+		return by
 
 
 ## The view, its middle on the world's.
@@ -211,6 +223,11 @@ func _test_fish() -> void:
 		s.step(2.0, true, 1.0)
 		_check(swims.call(100) == 0 and s._wakes.is_empty(), "one deep down, or not drawn, does not: %s" % [quiet])
 	game.creatures.deep = 0.2
+	game.boats = Hulls.new()
+	_check(swims.call(100) == 0 and s._wakes.is_empty(), "nor one by a hull, over whose floor it would lie")
+	game.boats.by = false
+	_check(swims.call(400) > 20, "off the hulls it does")
+	s.step(2.0, true, 1.0)
 	game.view.cam_target = Vector2(100.0, 0.0)
 	_check(swims.call(100) == 0, "nor one out of the view")
 	game.view.cam_target = Vector2.ZERO

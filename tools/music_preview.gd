@@ -24,7 +24,7 @@ const RATE := 22050
 const VOICES := 8
 const NOTES := "res://content/music/sounds/%s.wav"
 ## Where else a score's note may lie: the instruments' notes (pipe, gusli, drum).
-const MORE_NOTES := ["res://content/tools/instruments/sounds/%s.wav"]
+const MORE_NOTES := ["res://content/tools/instruments/sounds/%s.wav", "res://content/tools/bell/sounds/%s.wav"]
 const INSTRUMENTS := "res://content/tools/instruments/data/items.yaml"
 const NATURE := "res://content/sounds/nature/sounds/%s.wav"
 ## The place's sound under a theme, and how loud.

@@ -51,7 +51,6 @@ class FakeMain extends RefCounted:
 	var clump_mesh: Mesh = null
 	var disc_mesh: Mesh = null
 	var bush_mesh: Mesh = null
-	var drift_mesh: Mesh = null
 
 	func free_nodes() -> void:
 		world_root.free()
@@ -653,7 +652,7 @@ func _test_drifts_later() -> void:
 	var s = streamer
 	var key := made[4]
 	var slot: int = s.PARTS.find("drifts")
-	var with: int = s.chunk_nodes[key][slot].multimesh.instance_count
+	var with := _mounds(s.chunk_nodes[key][slot])
 	_check(with == Foliage.Drifts.build(gen.world, key.x * WorldData.CHUNK, key.y * WorldData.CHUNK)[0],
 		"without a clock the drifts are built with the chunk (%d)" % with)
 	game.clock = FakeClock.new()
@@ -661,14 +660,22 @@ func _test_drifts_later() -> void:
 	_check(not s.drifts_on, "no snow lying or falling: drifts off")
 	_restream(key)
 	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0), "the chunk is built again")
-	_check(s._no_drifts.has(key) and s.chunk_nodes[key][slot].multimesh.instance_count == 0,
+	_check(s._no_drifts.has(key) and s.chunk_nodes[key][slot].mesh == null,
 		"built without its drifts")
 	game.clock.snowing = 0.4
 	var painted := _steps_until(func() -> bool: return not s._no_drifts.has(key), Foliage.Drifts.BANDS * 20, 0)
-	_check(painted and s.chunk_nodes[key][slot].multimesh.instance_count == with and with > 0,
-		"when snow falls they are built a band a paint: %d of %d" % [s.chunk_nodes[key][slot].multimesh.instance_count, with])
+	_check(painted and _mounds(s.chunk_nodes[key][slot]) == with and with > 0,
+		"when snow falls they are built a band a paint: %d of %d" % [_mounds(s.chunk_nodes[key][slot]), with])
 	game.clock = null
 	_step(0)
+
+
+## How many mounds the drifts' node of a chunk draws.
+func _mounds(node: MeshInstance3D) -> int:
+	if node.mesh == null:
+		return 0
+	return node.mesh.surface_get_array_len(0) / Foliage.Drifts.mesh_of(1, PackedFloat32Array([
+		1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0])).surface_get_array_len(0)
 
 
 ## The pending chunks picked one after another in a frame (the ones before not made yet,

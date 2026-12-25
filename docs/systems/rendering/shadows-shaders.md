@@ -59,6 +59,23 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
     thing sways row by row, its strips are a voxel long (`EACH`).
   - `tests/unit/voxel_contour_test.gd` reads the strips as the shader does and lays them on a picture of the model: the
     line is unbroken in the four straight views and all but unbroken in the four aslant (a pixel or two at a corner).
+- `src/client/view/found_glow.gd` (`shaders/found_glow.gdshader`) — the glow round the storages that hold what the search in
+  the bag looks for (the user's pick, 2026-12-25; which and when: [hud.md](../ui/hud.md)): an amber light `WIDE` 6 pixels
+  of the picture out of the thing, `FALL` of it left a pixel farther, that begins past the contour and leaves it as it is.
+  - Each has a twin with a mesh of its own: the strips of the model's contour (`VoxelContour.lay`, whether outlines are on
+    or not) and at their ends a triangle for each half of a corner. `vertex()` pushes them out as the contour's are, only
+    farther (`shader_pairs_test.gd` holds the copy to `world.gdshader`). A draw call a storage, no pass over the screen and
+    no picture read back, so it is as cheap in the browser; nothing at all with no search.
+  - The mesh is drawn `WIDE` times in one place (`rings_of`, a MultiMesh), a ring each from the thing outwards, and a pixel
+    keeps the first ring that comes to it: the shader marks 8 in the stencil and draws where 8 is not. The strips of a
+    round thing lie over one another at every step of it: added up, they made a kiln and a barrel twice as bright as a
+    chest. The first ring is the contour's: with outlines on it only marks, so the glow lies over none of the thing's lines.
+  - The view is a straight look down on the sheared world: a corner raised by as many pixels as it goes up the picture
+    stays over the wall or the ground behind. A storage hidden from the eye has the same mesh drawn right under the eye
+    (`over_all`), `HIDDEN` as strong.
+  - One mesh a model, made one a frame and kept. A boat's twin follows it.
+  - It is unshaded on `PixelView.LAYER_UNLIT` and casts nothing, so it is one program for all; `ShaderWarmup` draws its
+    copy, a MultiMesh too.
 - `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
   pixel wider, behind it, that follows its mesh, place, frame, depth and water (`follow`); round the one a weapon is aimed
   at (`AimMarks`) and, in blue, round a player nobody may hit (`Others`).
@@ -95,10 +112,19 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   one mesh (`mesh_of`: four corners a face and an index), which casts its shadow itself. Sixty branches after a storm
   are 80 thousand vertices and 3.6 MB so; of unmerged faces, six corners each, they were 143 thousand and 5.6 MB
   (2026-12-22).
+- `src/client/view/voxel_shade.gd`, `src/client/game/floor_shade.gd`, `src/client/view/floor_shade_mesh.gd`
+  (`shaders/floor_shade.gdshader`): the contact shadow of what is set down, in its creases and on the floor at its feet
+  ([rules.md](rules.md), «What is set down»). The floor's: a
+  quad a cell whose corners carry the cell's 8 x 8 steps as eight numbers (`rows_of`: `CUSTOM0`, `CUSTOM1`; a row a number, 3
+  bits a texel), so no picture is kept and nothing is asked of the ground's shader. A chunk is laid anew when a thing on it or
+  beside it comes, goes or changes its look and when its ground changes, one a frame in play, all of them in its
+  first, behind the loading screen yet. A yard of 32 things and a fence has 4 % more triangles by the creases and a draw
+  call a chunk (2026-12-25).
 - `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
 - `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
-  making of the world begins and built beside it (the page's part: `tools/web_programs.js`); `shader_entries.gd` — the entries without programs laid into
+  making of the world begins and built beside it (the page's part: `tools/web_programs.js`); `world_ahead.gd` — the materials
+  and, in the browser, the shaders they bring made behind the main menu; `shader_entries.gd` — the entries without programs laid into
   the engine's shader cache on a PC, so that a first start builds only the programs drawn with ([pitfalls.md](pitfalls.md);
   their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/leftovers.gd`;
   `draw_census.gd` — the count of draw calls; `render_toggles.gd` — «Testing» → «Debug» → «What is drawn»: hides a part of the picture (a census group, everything drawn with one shader, the lights, the sun's shadow, fog, glow) until shown again or the world is left, to find which part draws a fault on a device (parts that come later, new chunks, are hidden as they come); its row «environment: background magenta» draws the background magenta (`Sky.magenta`) so a hole in the ground shows bright, also `tools/shot.gd --magenta`.
@@ -125,7 +151,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   picture takes none of its own shadow (it no longer climbs a wall then); a fire's light still finds it
   turned to face the fire), `sprite_water`, `sprite_xray`,
   `particle`, `track`, `fire_shadow`, `sun_rays`, `grade` (colour correction), `map_ground` (the map),
-  `cursor` (and the blueprint's ghost), `land` (the plots' borders).
+  `cursor` (and the blueprint's ghost), `land` (the plots' borders), `floor_shade` (the shade on the floor round a thing).
 - `project.godot`, the section `[shader_globals]`: the global parameters the code changes (`cut_height`,
   `snow_amount`, `wind`, `view_up`, `view_slope`, `rest_view`, `view_squash`, `light_side`, `wrap_size` and
   others). A global texture is set by `PixelTextures.set_global`, which keeps the one it replaces while

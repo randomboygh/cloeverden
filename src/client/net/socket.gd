@@ -14,6 +14,7 @@ extends RefCounted
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
+const CharacterCode := preload("res://src/shared/net/character_code.gd")
 const OldKeys := preload("res://src/shared/net/old_keys.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const Content := preload("res://src/shared/content/content.gd")
@@ -39,9 +40,10 @@ var close_reason := ""
 ## The connection's seal, null until the server answered the hello.
 var seal: Seal
 ## The HELLO as it goes over the wire (the seal is made of it too), the device's key that
-## says it, what ENTER takes to it, and the reply `hello` gave out.
+## says it, the character who comes in (hello's `who`), what else ENTER takes, and the reply `hello` gave out.
 var _hello := PackedByteArray()
 var _key: CryptoKey
+var _who := {}
 var _entering: Array = []
 var _entered: Connection.Reply
 var _queue: Array[PackedByteArray] = []
@@ -75,9 +77,12 @@ func open(address: String) -> Error:
 
 
 ## Who the player is: `name`, on the device with key pair `key` (Protocol.HELLO), then, the
-## connection sealed, what `enter` takes. The welcome or the refusal comes as the reply.
-func hello(key: CryptoKey, name: String, password := "", mods := "", looks := {}, old: Array[String] = []) -> Connection.Reply:
+## connection sealed, what `enter` takes, and their character: `who`, {"key": the key pair of its code, "moves",
+## "entered", "asks"} (CharacterCode.show); none is the device's first one (CharacterCode.of_device). The welcome or
+## the refusal comes as the reply.
+func hello(key: CryptoKey, name: String, password := "", mods := "", looks := {}, old: Array[String] = [], who := {}) -> Connection.Reply:
 	_key = key
+	_who = who if not who.is_empty() else {"key": CharacterCode.key_of(CharacterCode.of_device(key))}
 	_entering = [password, mods, looks, old]
 	_entered = Connection.Reply.new()
 	say_hello([Protocol.VERSION, Protocol.code_version(), name, Seal.public_of(key), Seal.random(Seal.SALT)])
@@ -94,10 +99,11 @@ func say_hello(args: Array) -> void:
 
 ## Asks to be let in (Protocol.ENTER) over the sealed connection: `mods` names the mods' files
 ## the game plays with (its own or a server's, Content.playing, when not given), `looks` the looks a new
-## character takes (Looks), `old` the keys servers gave the player before (OldKeys).
+## character takes (Looks), `old` the keys servers gave the player before (OldKeys). The character is hello's.
 func enter(password := "", mods := "", looks := {}, old: Array[String] = []) -> Connection.Reply:
 	return net.request(Protocol.ENTER, [seal.proof(password), mods if mods != "" else Content.playing(), looks,
-		OldKeys.hide(seal, old)])
+		OldKeys.hide(seal, old),
+		CharacterCode.show(seal, _who.key, _who.get("moves", []), _who.get("entered", false), _who.get("asks", false))])
 
 
 ## The server's answer to the hello, the one message it says in plain: the connection is

@@ -16,6 +16,8 @@ const RemoteWildlife := preload("res://src/client/net/remote_wildlife.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const RemoteActions := preload("res://src/client/net/remote_actions.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
+const BeastWay := preload("res://src/shared/game/beast_way.gd")
+const Skills := preload("res://src/shared/content/skills.gd")
 const WorldText := preload("res://src/shared/world/world_text.gd")
 
 
@@ -77,6 +79,7 @@ func _test_requests() -> void:
 	_test_requests_plan_history()
 	_test_requests_animal()
 	_test_requests_far_animal()
+	_test_requests_trail()
 	_test_requests_tame()
 	_test_requests_tend()
 	_test_requests_whistle()
@@ -947,6 +950,63 @@ func _test_requests_far_animal() -> void:
 	host.flush(net)
 
 
+## The way a wild beast near came by is told to one whose hunting skill shows trails, as far back as it does
+## (Protocol.TRAIL), and as the beast walks on; nothing to one with no skill, nor of a beast far away.
+func _test_requests_trail() -> void:
+	var hunting: String = Skills.of_role("hunt").id
+	var told := func() -> Array: return events.filter(func(e: Array) -> bool: return e[0] == Protocol.TRAIL)
+	var flush := func(ticks: int) -> void:
+		for i in ticks:
+			s.ways.step()
+			host.link._trails_sent = -1.0
+			host.flush(net)
+	a.skills.points.erase(hunting)
+	a.skills._level(hunting)
+	events.clear()
+	var deer = s.wildlife._add("animals:deer", at + Vector3(1.0, 0.0, 0.0))
+	flush.call(30)
+	_check(told.call().is_empty() and s.ways._ways.is_empty(), "a trail is not told to one who reads none, nor its way kept")
+	var skill := Skills.of_role("hunt")
+	a.skills.gain("hunt", Skills.need(skill, skill.trail_from) + 1.0)
+	_check(a.skills.level(hunting) == skill.trail_from and a.skills.trail_reach() == skill.trail_first, "one of its level is shown trails")
+	flush.call(30)
+	var mine = wild.by_id(deer.id)
+	var way = s.ways.of(deer)
+	var shown := floori(a.skills.trail_reach() * WorldData.CELL / BeastWay.STRIDE)
+	_check(told.call().size() == 1 and way != null and mine.way.end() == way.end()
+		and mine.way.points == way.points.slice(-shown), "a deer's way is told, as far back as the skill shows (%d points)" % shown)
+	events.clear()
+	flush.call(5)
+	_check(told.call().is_empty(), "and not again while it stands")
+	s.wildlife.stepped.emit(deer, deer.pos + Vector3(0.0, 0.0, 1.0), Vector2.DOWN, true, 1.0)
+	flush.call(1)
+	_check(told.call().size() == 1 and told.call()[0][1][2].size() == 1 and mine.way.points[-1] == deer.pos + Vector3(0.0, 0.0, 1.0),
+		"its next step is told alone")
+	events.clear()
+	a.skills.gain("hunt", Skills.need(skill, skill.levels))
+	flush.call(1)
+	_check(told.call().size() == 1 and mine.way.points.size() > shown, "a higher level is told more of it")
+	events.clear()
+	deer.pos += Vector3((Session.reach_for(a.view_half) + 3) * WorldData.CHUNK * WorldData.CELL, 0.0, 0.0)
+	s.wildlife.stepped.emit(deer, deer.pos, Vector2.RIGHT, true, 1.0)
+	flush.call(5)
+	_check(told.call().is_empty(), "nothing is told of one far away")
+	deer.pos = at + Vector3(1.0, 0.0, 0.0)
+	flush.call(1)
+	_check(told.call().size() == 1 and mine.way.end() == way.end(), "till it comes near")
+	var had: PackedVector3Array = mine.way.points.duplicate()
+	for bad: Array in [[deer.id, 5], [deer.id, 5, []], [deer.id, -1, had], [-7, 5, had], [deer.id, 5, PackedVector3Array()],
+			[deer.id, 5, PackedVector3Array([Vector3(NAN, 0, 0)])], ["x", 5, had], [deer.id, 5.0, had], [deer.id, 5, had + had]]:
+		wild.take_trail(bad)
+	_check(mine.way.points == had, "a trail badly told changes nothing")
+	s.wildlife._remove(deer)
+	host.flush(net)
+	_check(s.ways._ways.is_empty() and wild.by_id(deer.id) == null, "gone, it leaves no way")
+	a.skills.points.erase(hunting)
+	a.skills._level(hunting)
+	flush.call(1)
+
+
 ## Whose a tame animal is and how it is kept reaches the client with it and as it changes (Protocol.TAME),
 ## one far away once it comes near; the client's rules name by it what the action button would do.
 func _test_requests_tame() -> void:
@@ -1290,5 +1350,7 @@ func _feed(kind: String, args: Variant, copy: RemotePlaced, clock: RemoteClock, 
 			wild.take_snap(args)
 		Protocol.STEP:
 			wild.take_step(args)
+		Protocol.TRAIL:
+			wild.take_trail(args)
 		Protocol.TAME:
 			wild.take_tame(args)

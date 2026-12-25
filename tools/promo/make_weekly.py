@@ -14,6 +14,7 @@ What goes in is tools/promo/weekly/<date>.json; its shots are in tools/promo/wee
 of game time. `build` needs Pillow and ffmpeg; the music is rendered by tools/music_preview.gd.
 """
 
+import glob
 import json
 import os
 import re
@@ -21,7 +22,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_promo as promo  # noqa: E402
@@ -126,27 +127,58 @@ def lines(text: str, most: int) -> Image.Image:
     return out
 
 
+def item_icon(item: str, scale: int) -> Image.Image:
+    """The bag's icon of `item` (mod:name) at `scale` screen pixels a pixel, ringed dark as the texts are."""
+    mod, name = item.split(":")
+    found = glob.glob(os.path.join(promo.ROOT, "content", mod, "*", "icons", name + ".png")) \
+        + glob.glob(os.path.join(promo.ROOT, "content", mod, "icons", name + ".png"))
+    if not found:
+        raise SystemExit(f"no icon of {item}")
+    icon = Image.open(found[0]).convert("RGBA")
+    out = Image.new("RGBA", (icon.width + 2, icon.height + 2), (0, 0, 0, 0))
+    out.paste(icon, (1, 1))
+    ring = out.getchannel("A").point(lambda a: 255 if a > 0 else 0).filter(ImageFilter.MaxFilter(3))
+    under = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    under.paste(Image.new("RGBA", out.size, promo.RING + (255,)), (0, 0), ring)
+    under.alpha_composite(out)
+    return under.resize((under.width * scale, under.height * scale), Image.NEAREST)
+
+
+def stacked(parts: list, gap: int) -> Image.Image:
+    """The pictures `parts` one under another, `gap` pixels apart, each in the middle."""
+    out = Image.new("RGBA", (max(p.width for p in parts), sum(p.height for p in parts) + gap * (len(parts) - 1)), (0, 0, 0, 0))
+    y = 0
+    for p in parts:
+        out.alpha_composite(p, ((out.width - p.width) // 2, y))
+        y += p.height + gap
+    return out
+
+
 def caption(scene: dict) -> Image.Image:
-    """The scene's caption: its kind's badge over the text (none for an empty title: a scene that writes its own)."""
+    """The scene's caption: its kind's badge over the text (none for an empty title: a scene that writes its own), or
+    the icon of an item (`icon`) in a video that tells of no news."""
     if scene["title"] == "":
         return Image.new("RGBA", (1, 1), (0, 0, 0, 0))
     text = lines(scene["title"], 5)
+    if "icon" in scene:
+        return stacked([item_icon(scene["icon"], 7), text], 10)
     label, colour = KINDS[scene.get("kind", "new")]
     if "badge" in scene:
         # A badge of the scene's own (the distance walked in the world video) over the kind's.
         label, colour = scene["badge"], (255, 226, 160)
-    badge = promo.text_layer(label, 4, colour)
-    out = Image.new("RGBA", (max(text.width, badge.width), text.height + badge.height + 8), (0, 0, 0, 0))
-    out.alpha_composite(badge, ((out.width - badge.width) // 2, 0))
-    out.alpha_composite(text, ((out.width - text.width) // 2, badge.height + 8))
-    return out
+    return stacked([promo.text_layer(label, 4, colour), text], 8)
 
 
 def end_card(cfg: dict) -> list:
     end = cfg.get("end", {})
     name = promo.game_name()
     logo = promo.text_layer(name.upper(), promo.fit_scale(name, W, 0.72, 12), promo.LOGO_TOP, promo.LOGO_BOTTOM)
-    sub = promo.text_block(end.get("subtitle", "A survival sandbox"), W, 0.9, 4)
+    if end.get("greeting"):
+        # A holiday's wish in lines of its own, larger than a subtitle.
+        most = min(promo.fit_scale(r, W, 0.9, 7) for r in end["greeting"])
+        sub = stacked([promo.text_layer(r, most, (255, 250, 235), (255, 214, 120)) for r in end["greeting"]], 0)
+    else:
+        sub = promo.text_block(end.get("subtitle", "A survival sandbox"), W, 0.9, 4)
     line = promo.text_layer(end["line"], promo.fit_scale(end["line"], W, 0.8, 3), (255, 226, 160)) if end.get("line") else None
     return [logo, sub, line]
 
@@ -178,7 +210,7 @@ def frame_at(cfg: dict, scenes: list, layers: dict, f: int, cache: dict) -> Imag
     if t >= t_end:
         logo, sub, line = layers["end"]
         k = min(1.0, (t - t_end) / 0.8)
-        img = Image.blend(img, Image.new("RGBA", (W, H), (12, 10, 18, 255)), 0.5 * k)
+        img = Image.blend(img, Image.new("RGBA", (W, H), (12, 10, 18, 255)), cfg.get("end", {}).get("dim", 0.5) * k)
         logo_y = H * cfg.get("end", {}).get("y", 0.3)
         promo.put(img, logo, W / 2, logo_y, k)
         sub_y = logo_y + logo.height * 0.6 + sub.height / 2 + 12

@@ -467,7 +467,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:wooden_bed` | Bed | Furniture | A wooden bed with a canvas mattress. Sleep on it restores more than any bedding. | `tools/furniture` | 2. Wood, bone and leather | 0 / 2 | ok |
 | `tools:cupboard` | Cupboard | Furniture | A tall plank cupboard; holds more than a chest. | `tools/furniture` | 1. Primitive tools | 0 / 1 | ok |
 | `tools:wide_cupboard` | Wide cupboard | Furniture | A cupboard two cells wide and two high, with four doors. Holds more than a big chest. | `tools/furniture` | 1. Primitive tools | 0 / 1 | ok |
-| `tools:barrel` | Barrel | Furniture | A hooped barrel. Food in it spoils half as fast. | `tools/furniture` | 1. Primitive tools | 0 / 1 | ok |
+| `tools:barrel` | Barrel | Furniture | A hooped barrel. Food in it spoils half as fast. | `tools/furniture` | 1. Primitive tools | 0 / 2 | ok |
 | `tools:rug` | Rug | Decor | A woven floor rug, two cells by two. Tap it to weave in your own pattern of 16 by 16 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/furniture` | 2. Wood, bone and leather | 1 / 2 | ok |
 | `tools:rug_hung` | Rug | Decor | A woven floor rug, two cells by two. Tap it to weave in your own pattern of 16 by 16 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/furniture` | 2. Wood, bone and leather | 1 / 1 | ok |
 | `tools:pillow` | Pillow | Furniture | A soft floor cushion stuffed with feathers. Put it down and sit on it: strength comes back twice as fast. A dye vat gives it another colour. | `tools/furniture` | 2. Wood, bone and leather | 0 / 2 | ok |
@@ -1654,7 +1654,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 121)
+## Sounds (`sounds`, 122)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1756,6 +1756,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:card_lands` | Card falls into place |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:card_gather` | Cards draw together |  |  | `sounds/ui` | 0 / 0 | ok |
 | `sounds:card_made` | Card put together |  |  | `sounds/ui` | 0 / 0 | ok |
+| `sounds:card_off` | Card flies off |  |  | `sounds/ui` | 0 / 0 | ok |
 | `tools:bow_loose` | Bowstring |  |  | `tools/bow` | 0 / 0 | ok |
 | `animals:goose` | Honking of a goose |  |  | `animals/flocks` | 0 / 0 | ok |
 | `animals:bird_call` | Bird call |  |  | `animals/flocks` | 0 / 0 | ok |
@@ -1854,7 +1855,7 @@ Harder recipes teach more, the same thing over and over teaches less. A hallmark
 | `core:tips_home` | Home and rest |  |  | `core` | 11 / 0 | ok |
 | `core:tips_travel` | Travel and the map |  |  | `core` | 8 / 0 | ok |
 | `core:tips_together` | Together |  |  | `core` | 3 / 0 | ok |
-| `core:tips_controls` | Controls and settings |  |  | `core` | 1 / 0 | ok |
+| `core:tips_controls` | Controls and settings |  |  | `core` | 2 / 0 | ok |
 | `animals:cows` | Cows |  | Wild cows graze in herds in the forest-steppe, and now and then in the steppe, with a bull in every herd. Feed a cow mown grass or grain from your hand eight times, and it is yours. It does not go into the bag: lead it after you, and call the whole herd with a whistle. From spring to autumn cows feed themselves wherever grass grows, and in winter they eat hay from a feeder or a haystack, twice as much as sheep. They always need water, and after ten days without food a cow dies. A well-fed cow can be milked once a day: take an empty bucket in your hand and go up to her. You can see when her udder is full, and she needs no calf to give milk. The milk goes into your bag in jugs, and the bucket stays empty. | `animals/cow` | 1 / 0 | ok |
 | `animals:calves` | Calves and bulls |  | With a bull in the herd a fed and watered cow bears a calf: every eight days in spring, and in the other seasons only if she sleeps under a roof. A calf takes the coat of one of its parents, rarely a new one, and grows up in six well-fed days. With eight cows about they raise no more. A wolf leaves cows and bulls alone, but it may carry off a calf if the fence has a gap or its gate is open. A wild bull never attacks first. If someone hits it, it paws the ground, and that is the time to run: then it charges and butts. A tame bull does not butt. | `animals/cow` | 0 / 0 | ok |
 | `animals:sheep` | Sheep |  | Wild sheep graze in flocks on alpine meadows and plateaus, and now and then on ordinary meadows. Feed one mown grass or grain from your hand five times, and it is yours. It does not go into the bag: lead it after you, and call the whole flock with a whistle. From spring to autumn sheep feed themselves wherever grass grows, and in winter they eat hay from a feeder or a haystack. They always need water, and after ten days without food a sheep dies. In three well-fed days its whole fleece grows back, and you can see it on the sheep. Shears are quick and take all the wool, a knife only half. Wool is spun into yarn, and a spinning wheel gets more out of it than bare hands. | `animals/sheep` | 1 / 0 | ok |
@@ -2170,7 +2171,7 @@ Turn it off in «Settings → Game → Resow when harvesting». | `plants/turnip
 | `core:building` | Building |  | Walls, floors, blueprints and furniture. Builds faster; opens big doors and the boardwalk, paving and roof tiles, then windows. | `core` | 1 / 0 | ok |
 | `core:cooking` | Cook |  | Roasting, stew, bread and everything cooked on fire. Cooks faster, sometimes makes a bigger portion. Levels open salting and dried berries at 1, stews, pastila and bread at 2, the smokehouse at 3, drinks at 4. Teas are herbalism. | `core` | 1 / 0 | ok |
 | `core:herbalism` | Herbalism |  | Bandages, poultices, herbal teas and medicines. Makes them faster; medicines heal more, teas drive an illness out sooner, stale food or raw water makes you ill less often, and seeds of plants and trees are found more often. Levels open new recipes: the bandage at once, the poultice and dried herbs at 1, teas at 2, rosehip tea at 3, puffball powder at 4, nettle salve at 6, the herbal blend at 8, the healing balm at 10. | `core` | 1 / 0 | ok |
-| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary; butchering sometimes gives more meat; opens the snare. | `core` | 1 / 0 | ok |
+| `core:hunting` | Hunt |  | Animals with weapons and bare hands. Strikes faster and harder, misses less, stalks closer to the wary and reads their trails ever farther back; butchering sometimes gives more meat; opens the snare. | `core` | 1 / 0 | ok |
 | `core:fishing` | Fishing |  | Fish with a rod and a fish spear. Bites come sooner, sometimes pulls out two, the fish spear misses less; opens the fish trap, the winter rod and the ice auger. | `core` | 1 / 0 | ok |
 | `core:swimming` | Swim |  | Grows while you swim or row. Swims faster and tires less in the water. | `core` | 1 / 0 | ok |
 | `core:farming` | Farm |  | Beds with a hoe, sowing, watering and harvest. Works the beds faster, sometimes harvests one more. | `core` | 1 / 0 | ok |

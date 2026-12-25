@@ -36,6 +36,7 @@ const Hives := preload("res://src/shared/game/hives.gd")
 const Taps := preload("res://src/shared/game/taps.gd")
 const Balls := preload("res://src/shared/game/balls.gd")
 const Yard := preload("res://src/shared/game/yard.gd")
+const BeastWays := preload("res://src/shared/game/beast_ways.gd")
 const Wasps := preload("res://src/shared/game/wasps.gd")
 const Sacks := preload("res://src/shared/game/sacks.gd")
 const CardDeeds := preload("res://src/shared/game/card_deeds.gd")
@@ -152,6 +153,8 @@ var taps := Taps.new()
 var balls := Balls.new()
 ## The tame animals kept in the yards: their food, their water, what they give (Yard).
 var yard := Yard.new()
+## The ways the wild beasts came by, for the trails hunters read (BeastWays).
+var ways := BeastWays.new()
 ## The wasps of the nests shaken off trees: flying at those near, stinging (Wasps).
 var wasps := Wasps.new()
 ## The sacks of deaths lying where nobody gets to them, taken on to dry ground (Sacks).
@@ -278,6 +281,8 @@ func _init(w, g, c: Clock, r, p) -> void:
 	actions.placed = placed
 	# The birds that peck the ripe beds (ActionsFarm.bird_bed, peck).
 	wildlife.farm = actions
+	# The hulls that what swims keeps clear of.
+	wildlife.vessels = actions.vessels
 	# The bodies the beasts leave and eat reach the players like any thing on the ground.
 	wildlife.bodies_changed.connect(_on_bodies_changed)
 	actions.currents = Currents.new(gen) if gen != null else null
@@ -308,6 +313,9 @@ func _init(w, g, c: Clock, r, p) -> void:
 	wildlife.strewn.connect(actions.drops_changed.emit)
 	wildlife.carried_off.connect(yard.lost)
 	actions.yard = yard
+	ways.wildlife = wildlife
+	wildlife.stepped.connect(ways.stepped)
+	wildlife.gone.connect(ways.forget)
 	actions.shaken_off.connect(wasps.stir)
 	sacks.world = world
 	sacks.placed = placed
@@ -742,8 +750,9 @@ func look_at_sacks() -> void:
 ## The animals: those on a player's screen move every step, the rest now and then
 ## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal), and the ways in the yards are looked
 ## for (Yard.look_for_ways); one a net or a leister on its way reaches is taken (here and not with the things, which are
-## stepped twice a second: it is taken as it is seen to be); the players notice those and the plants near them
-## (Notice.step, once a second).
+## stepped twice a second: it is taken as it is seen to be); the ways the wild ones came by before a hunter was near are
+## made up a few points at a time (BeastWays.step); the players notice those and the plants near them (Notice.step, once a
+## second).
 func step_wildlife(delta: float) -> void:
 	if _wild:
 		_look_wait -= delta
@@ -757,6 +766,7 @@ func step_wildlife(delta: float) -> void:
 		yard.look_for_ways()
 		actions.step_nets(delta)
 		actions.step_thrusts(delta)
+		ways.step()
 		notice.step(delta, self)
 
 

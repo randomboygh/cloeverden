@@ -11,13 +11,20 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   steps of `STEP_MOST` 0.05 s, so a fall never passes through a floor), walls and blocks (a step is tried along x, then z; one stopped
   by a wall with the body's middle within `ASSIST` of its column's middle lines it up with a gap of one cell, `_line_up`,
   but not back against the way it goes across when that is at least `CROSS_KEEP` of the way ahead, so walking on a slant
-  into a block's corner slides round it, not stands at it; `_test_corner_slide`; a step a wall stops goes on up to the wall, `_up_to`, not left up to a step short of it, which under a narrow cave shaft's roof made a jump onto the ledge beside bump the head; a body caught in the ground gets out up onto it or a hair aside within half a cell, `_free_spot`; `_test_shaft`), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
+  into a block's corner slides round it, not stands at it; `_test_corner_slide`; a step a wall stops goes on up to the wall, `_up_to`, not left up to a step short of it, which under a narrow cave shaft's roof made a jump onto the ledge beside bump the head; a body caught in the ground gets out up onto it, a hair aside within half a cell or into the middle of its column, `_free_spot`; `_test_shaft`; up to a cell, in its own column up to two, `_up_onto`: a steep slope's block becomes a whole cube once the ones beside it are dug, and the body digging round itself was left standing in it, 2026-12-23, `actions_test._test_dig_on_a_shore`), slopes (the pace is along the ground: the run is shortened by the rise, `SLOPE_MOST`; on a ramp or a curved
   slope the body stands at the slope's height under its feet, `FEET` round its middle, not at its highest point under
   the whole body, and with the feet on a slope the ground round counts lower by how far it is from them, `_soft`,
   `_off_feet`, so it walks onto a ridge or a hill's flat top smoothly; 2026-11-30, it hung over a roof; three times as fast
   on a shore's slope going on down a level under the water, `_steep`, `STEEP_EASE`, where it stuck walking out of the water
   or along its edge, 2026-12-15) and steps, water and
-  swimming, the bark of a trunk thicker than its cell in the cells beside and across its corners
+  swimming (`_water_cell`, `_water_surface`: the water of the feet's cell; on a slope the feet are in the ground's own cell,
+  and `WorldData.water_over` tells what water stands over it: that of its own column or, over a shore's slope, the water
+  beside, as `WaterMesher.shore` and `deep_shore` draw it on; `_test_water_over_feet` holds the two together. Down a
+  sloping bed the body wades till the water is `STAND_DEPTH` deep, at its chin, and swims from there with the feet
+  `SWIM_DEPTH` under the surface; in water it walks up ground no higher than `STEP_UP` as on land, without the hop it
+  climbs out with, `_pull_up`; with only its `ANKLES` in it, it goes as on dry land: no climbing out, no current. Taken for
+  dry on a slope, the body walked on along the bottom with the water over its head, 2026-12-25, `_test_sloping_bed`),
+  the bark of a trunk thicker than its cell in the cells beside and across its corners
   (`WorldData._bark_touched`, an octagon as drawn), the wood of the trees drawn in 3D (its cells stop nothing and are
   not stood on, `WorldData.drawn_wood`): the trunk of a standing tree of a species with looks, the stump it leaves and
   a broken trunk standing in the woods hold the middle of the feet `TreeLooks.FEET` pixels off their bark as it is
@@ -86,7 +93,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   calls `Drifts.prepare`, which makes one piece a `PREPARE_GAP` (a band of a chunk's mounds or a band of
   `GRID_BANDS` of a grid, nearest first: the 3 by 3 grids round the body, each from the mounds of the 3 by 3 round it; a chunk's mounds only with
   the chunks round it made and final, so the server and the client place the same). An edit marks the mounds within
-  `WorldData.DRIFT_REACH` stale (`_drifts_stale`), the old ones serving until the new ones are made; a forgotten
+  `WorldData.DRIFT_REACH` stale (`_drifts_stale`), the old ones serving until the new ones are made, seconds for a body at rest,
+  but not over a block dug from under them (`top_at` asks the world: the body hung over the hole); a forgotten
   chunk takes its own along; at most `GRIDS_MOST` grids are kept. The bands of a chunk's mounds are built once
   for the bodies and the drawing (`shared_band`: the client's `Drifts.build_band` of a whole chunk takes them from
   the world). Measure (PC, 2026-12-04): a band of mounds up to 1.3 ms (what the drawing paid before), a band of a
@@ -134,9 +142,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   own in `main.gd`) through `tracks.gd`, and in deep snow tread the client's copy of the world
   (`WorldData.tread`), so their trail eases one's own walking as on the server; a move over `LEAP` (2 units:
   a teleport, a respawn) leaves none; `server_test` checks.
-  One's own skates on ice leave lines instead of prints (`MainFrame._skate_marks` → `Tracks.scratch`: a texel wide,
-  lighter than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
-  two side by side.
+  Skates on ice, one's own and the others', leave lines instead of prints (`Tracks.skate` → `Tracks.scratch`: a texel
+  wide, bluer than the ice, on the clock of prints on ice): pushing, one blade a stride running out to its side; coasting,
+  two side by side. The figure of another on skates walks while they are told moving (their stick pushed) and glides
+  standing between two pushes (`Others._draw`; their `Body.skate` from what they wear on the feet).
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
   clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
   over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own

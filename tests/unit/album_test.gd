@@ -9,6 +9,7 @@ const CardThings := preload("res://src/shared/game/card_things.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const CardFace := preload("res://src/client/ui/card_face.gd")
 const CardMaking := preload("res://src/client/ui/card_making.gd")
+const CardSheet := preload("res://src/client/ui/card_sheet.gd")
 const CardStage := preload("res://src/client/ui/card_stage.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -31,6 +32,8 @@ func run() -> void:
 	_test_reach()
 	_test_flip()
 	_test_show()
+	_test_knock()
+	_test_sheet()
 
 
 ## Every shelf has its cards, every card a way somebody can go.
@@ -352,6 +355,7 @@ func _test_show() -> void:
 			show.size = Vector2(300.0, 650.0)
 			var t := 0.0
 			var taps := 0
+			var drawn := _drawn_as_seen(show)
 			while show.going() and t < 9.0:
 				if tapped >= 0.0 and t >= tapped + taps * 0.1 and taps < 2:
 					show.hurry()
@@ -359,6 +363,8 @@ func _test_show() -> void:
 				show._process(STEP)
 				stage._process(STEP)
 				t += STEP
+				drawn = drawn and _drawn_as_seen(show)
+			_check(drawn, "card: no light of the show of grade %d is on the screen in a frame that does not draw it" % g)
 			_check(not show.going() and stage.face.grade == g and stage.visible, "card: the show of grade %d comes to its end" % g)
 			if tapped < 0.0:
 				var said: Array = ears.sound.said.map(func(s: Array) -> String: return s[0])
@@ -367,7 +373,97 @@ func _test_show() -> void:
 					"card: what is heard as grade %d is put together: %s" % [g, said])
 				_check(ears.sound.said[-1][1] == g, "card: the burst sounds by its grade")
 				_check(t < 5.0, "card: the show of grade %d is not long: %.1f s" % [g, t])
+				for home: bool in [true, false]:
+					_leaves(show, home)
 			else:
 				_check(t < tapped + 0.35, "card: two taps from %.1f s on end the show of grade %d: %.2f s" % [tapped, g, t])
 			show.free()
 			ears.free()
+
+
+## The card of show `show` is put away (CardViewer): it sheds something on its way and throws more at the end of it, a wave
+## of light spreads where it has a `home`, all of that is soon over and nothing of the show is left on the screen.
+func _leaves(show: CardMaking, home: bool) -> void:
+	const STEP := 1.0 / 30.0
+	const WAY := 0.74
+	var g: int = show._grade
+	var told := "grade %d, %s" % [g, "with a home" if home else "with none"]
+	var drawn := true
+	var t := 0.0
+	show.leave()
+	while t < WAY:
+		t += STEP
+		var left := maxf(0.0, 1.0 - t / WAY)
+		show.shed(Rect2(Vector2(150.0, 300.0) * left, CardFace.BODY * maxf(left, 0.1)), STEP, left)
+		show._process(STEP)
+		drawn = drawn and _drawn_as_seen(show)
+	var shed := show._bits.size()
+	show.land(Rect2(Vector2.ZERO, CardFace.BODY * 0.1), home)
+	_check(shed > 0 and show._bits.size() > shed and show.flying(), "card: it sheds on its way off and throws more at the end of it (%s): %d, %d" % [
+		told, shed, show._bits.size()])
+	_check((show._t - show._landed_at < CardMaking.WAVE) == home, "card: a wave of light where it lies alone (%s)" % told)
+	t = 0.0
+	while show.flying() and t < 5.0:
+		t += STEP
+		show._process(STEP)
+		drawn = drawn and _drawn_as_seen(show)
+	_check(t < 1.5, "card: its last sparks are soon out (%s): %.2f s" % [told, t])
+	_check(drawn and not show._before.visible and not show._behind.visible and show._dark.color.a == 0.0,
+		"card: and nothing of the show is left on the screen (%s)" % told)
+	show._landed_at = -INF
+
+
+## A knock (CardStage.knock) sends the card back, nods it and lights it up, and in a second and a half it is as it would have
+## been without one; a stage that takes the place of another rocks on from where that one is.
+func _test_knock() -> void:
+	const STEP := 1.0 / 60.0
+	for g in Cards.GRADES.size():
+		var stages: Array[CardStage] = [CardStage.new(), CardStage.new()]
+		for stage in stages:
+			stage.size = CardFace.BODY
+			stage.show_card(Cards.get_record(BEAR), g)
+		for i in 50:
+			stages[0]._process(STEP)
+		var was: CardFace = stages[0].face
+		var face: CardFace = stages[1].face
+		stages[1].go_on(stages[0])
+		_check(face.turn == was.turn and face.lift == was.lift and face.moment == was.moment, "card: a stage goes on from where another is, grade %d" % g)
+		stages[1].knock(Vector3(2.4, -1.6, 620.0))
+		var deep := 0.0
+		var lit := 0.0
+		var nods := 0.0
+		for i in 90:
+			for stage in stages:
+				stage._process(STEP)
+			deep = minf(deep, face.lift.z - was.lift.z)
+			lit = maxf(lit, face.lit.a)
+			nods = maxf(nods, absf(face.turn.x - was.turn.x))
+		_check(deep < -10.0 and lit > 0.4 and nods > 0.05, "card: a knock is seen, grade %d: %.0f deep, light %.2f, nods %.2f" % [g, deep, lit, nods])
+		_check(face.turn.distance_to(was.turn) < 0.02 and face.lift.distance_to(was.lift) < 1.0 and face.lit.a == 0.0,
+			"card: and is over in a second and a half, grade %d: %s of %s, %s of %s" % [g, face.turn, was.turn, face.lift, was.lift])
+		for stage in stages:
+			stage.free()
+
+
+## Is each picture of light of the show drawn in this frame when it is shown? What is not holds what the memory did, on a
+## phone rubbish.
+func _drawn_as_seen(show: CardMaking) -> bool:
+	for l: CardMaking.Layer in [show._behind, show._before]:
+		if l.visible != (l._view.render_target_update_mode == SubViewport.UPDATE_ALWAYS):
+			return false
+	return true
+
+
+## A sheet of small cards laid anew is empty in that very frame, before any of them is drawn.
+func _test_sheet() -> void:
+	var sheet := CardSheet.new()
+	sheet.lay(6, Vector2(41.5, 52.2), [BEAR])
+	sheet.put(0, Cards.get_record(BEAR), 2)
+	sheet._process(0.0)
+	_check(sheet.done() and sheet._faces[0].visible, "card: a small card is drawn when its turn comes")
+	sheet.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	sheet.lay(6, Vector2(60.0, 75.0), [BEAR])
+	_check(sheet.render_target_update_mode == SubViewport.UPDATE_ONCE and sheet.render_target_clear_mode == SubViewport.CLEAR_MODE_ONCE,
+		"card: a sheet laid anew is wiped in the same frame")
+	_check(sheet._faces.all(func(f: CardFace) -> bool: return not f.visible), "card: and nothing of the old one is drawn on it")
+	sheet.free()

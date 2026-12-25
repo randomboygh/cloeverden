@@ -3,6 +3,7 @@ extends RefCounted
 ## main menu read it here. Apart from creatures.gd, which the main menu's scene does not load (src/client/start.gd).
 
 const Content := preload("res://src/shared/content/content.gd")
+const Pictures := preload("res://src/shared/content/pictures.gd")
 
 
 ## The picture of species `spec` (a record of AiRules.SPECIES); after a hot reload read
@@ -49,7 +50,7 @@ static func rows_of(spec: Dictionary) -> int:
 ## without a picture.
 static func portrait(spec: Dictionary, tint := 0, wool := 0, view := 0) -> Image:
 	var tex: Texture2D = picture(spec) if str(spec.get("sprite", "")) != "" else null
-	var img: Image = tex.get_image() if tex != null else null
+	var img := Pictures.image_of(tex) if tex != null else null
 	if img == null:
 		return null
 	if img.is_compressed():

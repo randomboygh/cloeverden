@@ -75,9 +75,10 @@ length up to `CHAT_MAX` 160.
   reply `{"ok": true, "secret"}` or the refusal `version`. From it on every message, both ways, ends with a tag
   (`Seal`, protocol version 16, [identity.md](identity.md)); the first sealed one is `enter` ([the password's proof, the
   hash of the mods' files the game plays with — `Content.playing()`, the looks a new character takes — `Looks`; a
-  character the world knows keeps its own, the keys servers gave before protocol 16, hidden — `OldKeys`]), the reply is
+  character the world knows keeps its own, the keys servers gave before protocol 16, hidden — `OldKeys`, the character
+  who comes in with what shows that the code is theirs — `CharacterCode.show`, protocol version 31]), the reply is
   a welcome `{"ok": true, "id", "name", "seed", "settings", "mods", "materials", "spawn", "at", "map"}` (`map`: what the game keeps the player's map of this world under, `WorldStore.map_name`, [saving.md](../saving.md); protocol version 21) or a refusal `{"ok": false, "why": version |
-  password | full | name | banned | list | taken | wait}` (`taken` — the name is taken by another in the world
+  password | full | name | banned | list | taken | wait | changed | new}` (`changed` — the code was given up for another, `new` — a code entered lately on the game's device is of a character not met here, said once, [identity.md](identity.md); `taken` — the name is taken by another in the world
   or it is the server's name or a translation key — so a name the game gave when the player set none (`[host]`, `[player_n2]`) goes in words, a player's with four figures from the device's key, `ServerLink.sent_name`; `wait` — many wrong passwords or new players in a row), after which the server
   closes the link (the refusal `version` also carries the server's `build`, `merged` and `protocol`, by which the
   game says who is to update, `ServerLink.version_note`); the refusal `mods` (decision 189: the game's mod files are not the server's) also carries
@@ -110,7 +111,9 @@ length up to `CHAT_MAX` 160.
   `person_gone` [number] — left the zone or the world. The animals: `animal` [id, kind, tint, position], `snap`,
   `step`, `animal_gone` [id]; of a tame one within the zone also `tame` [id, its owner's number, their name, whether it
   stays, how it is kept (`Yard.shown`)], and the request `tend` [id, what] — it is stroked, told to stay or to follow, or
-  taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 23. The client's `input` carries both «on the ground» and
+  taken alive into the bag (PACED; [wildlife/yard.md](../wildlife/yard.md)): protocol version 23; to one whose Hunting
+  reads trails also `trail` [id, the number of the first point told, the points]: the way a wild beast in the zone came by, as
+  far back as the skill shows it ([wildlife/trails.md](../wildlife/trails.md)). The client's `input` carries both «on the ground» and
   the hands' work (kind, length, count — one more with each swing, where turned).
 - `src/server/requests.gd` — one player's requests on the server's side (a chain of parts: `requests_base` (fields,
   helpers `_fit`, `_bag`, `_near`) ← `requests_hands` ← `requests_things` ← `requests_plans` ← `requests_bags` ←

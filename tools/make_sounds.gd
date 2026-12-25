@@ -109,10 +109,11 @@ const SOUNDS := {
 	"duel_won": ["sounds/ui", 1, false],
 	"duel_lost": ["sounds/ui", 1, false],
 	# A collectible card put together (CardMaking): a part or a card lands (a part, a sketch, copper, silver, gold), they
-	# gather, the burst of the new card (sketch, copper, silver, gold, gem).
+	# gather, the burst of the new card (sketch, copper, silver, gold, gem); put away it flies off.
 	"card_lands": ["sounds/ui", 5, false],
 	"card_gather": ["sounds/ui", 1, false],
 	"card_made": ["sounds/ui", 5, false],
+	"card_off": ["sounds/ui", 1, false],
 	# Animals.
 	"rabbit": ["animals/rabbit", 2, false],
 	"squirrel": ["animals/squirrel", 2, false],
@@ -1040,6 +1041,20 @@ func _card_made(v: int) -> PackedFloat32Array:
 		for i in 5:
 			b = Synth.mix(b, Synth.normalize(_bell(notes[7 - i] * 1.0, 0.5), 0.13), 1.0, 0.95 + i * 0.12)
 	return Synth.fade(Synth.normalize(b.slice(0, Synth.frames(length)), 0.5 + 0.05 * v), 0.001, 0.35)
+
+
+## A card put away (CardViewer) flies off, turning over: a breath as it is drawn back, then the air it cuts, louder and
+## higher the faster it goes, beating as its edge and its face go by; it breaks off where the card lands.
+func _card_off(_v: int) -> PackedFloat32Array:
+	var length := 0.74
+	var fast := func(t: float) -> float: return clampf((t / length - 0.2) / 0.7, 0.0, 1.0)
+	var way := func(t: float, _l: float) -> float:
+		var back := 0.2 * sin(PI * clampf(t / (length * 0.36), 0.0, 1.0))
+		return back + pow(fast.call(t), 1.25) * (0.7 + 0.3 * cos(TAU * 2.0 * t / length))
+	var air := Synth.shape(Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return 520.0 + 2100.0 * fast.call(t), 1.2), way)
+	var low := Synth.shape(Synth.bandpass(Synth.white(length, rng), func(t: float) -> float: return 240.0 + 420.0 * fast.call(t), 0.9), way)
+	var b := Synth.mix(Synth.normalize(air, 0.7), Synth.normalize(low, 0.5))
+	return Synth.fade(Synth.normalize(b, 0.42), 0.01, 0.06)
 
 
 # --- A death ------------------------------------------------------------------

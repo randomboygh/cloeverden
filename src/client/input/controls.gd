@@ -20,6 +20,7 @@ const VoxelRaycast := preload("res://src/shared/world/voxel_raycast.gd")
 const WorldActions := preload("res://src/shared/game/world_actions.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 const BarkHang := preload("res://src/client/view/bark_hang.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -45,6 +46,7 @@ const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const MarkerWalk := preload("res://src/client/input/marker_walk.gd")
 const WeaponAim := preload("res://src/client/input/weapon_aim.gd")
 const FishAim := preload("res://src/client/input/fish_aim.gd")
+const WorkLock := preload("res://src/client/input/work_lock.gd")
 
 ## The share of the walking pace the keys walk at while the key of stalking is held
 ## (Keys "sneak"): under Character.QUIET_PACE, so the step is quiet.
@@ -64,6 +66,10 @@ const TREE_DOWN := 0.35
 const STAND_ON := 0.75
 ## How often the ground under a finger held after such a tap is looked at again, seconds (follow).
 const FOLLOW_EVERY := 0.2
+## How many of the hands' last works are kept (last_works).
+const WORKS_KEPT := 8
+## The keys or the stick let go this long ago still count as pushing (steered), ms.
+const STEERED_MS := 150
 
 var game
 var touch := false
@@ -115,12 +121,12 @@ var held_on := false
 ## stroke of the build mode's blueprint has "plan" (the shape's kind, BuildMode.start_stroke)
 ## and draws when it ends.
 var stroke := {}
-## A placed thing pressed on (a chest, a station, a door, a sign: see tap), {"prop", "button"}
-## while the button or finger is held, else {}. It acts as the press lifts over it, as a
-## button does (_lift_on_prop): opened at the press, the bag had the rest of the touch, its
-## list kept the finger (no glide to the chest, DragScroll.glide_to) and the slot under it
+## A thing pressed on (a chest, a station, a door, a sign, what lies on the ground, a boat: see tap),
+## {"target" (Gathering.target_at), "button"} while the button or finger is held, else {}. It acts as the
+## press lifts over it, as a button does (_lift_on_thing): opened at the press, the bag had the rest of the
+## touch, its list kept the finger (no glide to the chest, DragScroll.glide_to) and the slot under it
 ## picked on the lift (the user's report of 2026-11-27).
-var prop_press := {}
+var thing_press := {}
 ## The next tap on the world calls the team there instead of acting (the gesture «Указать» in a
 ## team, Hud._wheel_gesture; call_at).
 var pointing := false
@@ -145,6 +151,15 @@ var gestures: CameraGestures
 var aim: WeaponAim
 ## The fish a leister in the hand would be thrust at, outlined (FishAim).
 var fish_aim: FishAim
+## The lock on the action button: the work it was at goes on by itself (WorkLock).
+var work_lock: WorkLock
+## What the hands did last, newest first, WORKS_KEPT of it: {"at" (world units), "stuff" (the material struck), "by" (the
+## thing in the hand), "ms"}; and how many works they have done: one asked for that does not count was done in vain
+## (WorkLock).
+var last_works: Array[Dictionary] = []
+var works := 0
+## When the keys or the stick last pushed the body, ms (steered).
+var _steered_ms := -100000
 ## The interface gave a control the keys while it had the press being handled: set between
 ## `input` (before the interface) and `unhandled_input` (after it), see unhandled_input.
 var _gui_took_keys := false
@@ -159,6 +174,7 @@ func _init(g) -> void:
 	tap_walk = MarkerWalk.new(g)
 	aim = WeaponAim.new(g)
 	fish_aim = FishAim.new(g)
+	work_lock = WorkLock.new(g)
 	touch = DisplayServer.is_touchscreen_available()
 	show_help = not touch
 	if g.is_inside_tree():
@@ -220,12 +236,12 @@ func input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and not event.pressed and not stroke.is_empty() \
 			and event.button_index == stroke.button:
 		stroke.held = false
-	# A placed thing acts as the press on it lifts; a new press forgets one whose lift was lost.
-	if event is InputEventMouseButton and not prop_press.is_empty():
+	# A thing acts as the press on it lifts; a new press forgets one whose lift was lost.
+	if event is InputEventMouseButton and not thing_press.is_empty():
 		if event.pressed:
-			prop_press = {}
-		elif event.button_index == prop_press.button:
-			_lift_on_prop(event.position)
+			thing_press = {}
+		elif event.button_index == thing_press.button:
+			_lift_on_thing(event.position)
 
 
 ## The interface gave `_control` the keys (Viewport.gui_focus_changed).
@@ -285,6 +301,8 @@ func unhandled_input(event: InputEvent) -> void:
 				game.hud.toggle_bag()
 			"tool":
 				cycle_tool()
+			"work_lock":
+				work_lock.toggle()
 			"leave_mode":
 				mode().leave()
 			"build_turn":
@@ -380,10 +398,10 @@ func call_at(pos: Vector2) -> bool:
 
 
 ## A tap or a click at `pos` with hand `hand` (pressed with mouse `button`, which may
-## stay held): another player there opens their card (PersonCard), a tame animal its own (AnimalCard, tame_at), else something to take or open there first (a thing on the ground or set
-## on it with any hand, a bush with a tool that fells or digs it out; a thing set on it acts as the press lifts, prop_press), else what the hand's item is
-## for (see Tools.use_of): a tool or bare hands work the cell (or the bush) as the action
-## button works in front, in its order (WorldActions.dig_at).
+## stay held): another player there opens their card (PersonCard), a tame animal its own (AnimalCard, tame_at), else
+## something to take or open there first (a thing on the ground or set on it with any hand, as the press lifts, thing_press;
+## a bush with a tool that fells or digs it out), else what the hand's item is for (see Tools.use_of): a tool or bare hands
+## work the cell (or the bush) as the action button works in front, in its order (WorldActions.dig_at).
 func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	if pointing:
 		# After the gesture «Указать» in a team the tap calls the team there, the hands do nothing.
@@ -432,11 +450,6 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	if tended != null:
 		tend(tended, "hand")
 		return
-	if game.land.has_own() and _on_post_square(pos, pick(pos)):
-		# One's own post or anything in its first square starts painting.
-		game.land.toggle_painting(true)
-		return
-	var use := use_of()
 	var beast: Variant = animal_at(pos)
 	if beast != null:
 		# A bow, a sling or a spear at an animal under the finger is drawn at it, locked on, and shoots it as the
@@ -445,6 +458,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_start_stroke(button, pos, true)
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
+	if marks_land(pos, target):
+		game.land.toggle_painting(true)
+		return
+	var use := use_of()
 	var trains: Variant = training_aim(target)
 	if trains != null:
 		# A bow, a sling or a spear at a straw target is drawn at its middle; a weapon or the bare hand at a straw
@@ -469,10 +486,10 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		_start_stroke(button, pos, true, target.bush)
 		return
 	if not target.is_empty() and (use in ["tool", "hand"] or not target.has("bush")):
-		if target.has("prop") and Input.is_mouse_button_pressed(button):
-			# A placed thing acts as the press lifts over it (prop_press); a tap that came as
-			# the press lifted (the first-person view's, LookSwipe) acts at once.
-			prop_press = {"prop": target.prop, "button": button}
+		if not target.has("bush") and Input.is_mouse_button_pressed(button):
+			# A thing acts as the press lifts over it (thing_press); a tap that came as the press
+			# lifted (the first-person view's, LookSwipe) acts at once.
+			thing_press = {"target": target, "button": button}
 			return
 		_gather(target)
 		return
@@ -543,7 +560,7 @@ func _walk_to_far(hand: int, pos: Vector2, use: String, button := MOUSE_BUTTON_L
 	if hit.is_empty():
 		return false
 	var cell: Vector3i = hit.cell
-	if _far_work(hand, cell):
+	if _far_work(hand, cell, hit.normal):
 		# A tree is chopped at its trunk, the one cell of it the axe must be near (WorldActions.dig_at).
 		var tree: Variant = game.actions.tree_of(cell)
 		if tree != null and Tools.can_chop(t):
@@ -596,8 +613,8 @@ func _follow(delta: float) -> void:
 ## Whether a tap of hand `hand` at far cell `cell` is walked to for the work there, not only to stand on it: a tree
 ## (chopped, branches broken off), a deposit (obsidian on basalt), a plant picked, grass mowed with a scythe. Digging is
 ## not: a tap on far ground walks.
-func _far_work(hand: int, cell: Vector3i) -> bool:
-	if not words.cell_word_anywhere(hand, cell)[1]:
+func _far_work(hand: int, cell: Vector3i, normal := Vector3i.UP) -> bool:
+	if not words.cell_word_anywhere(hand, cell, normal)[1]:
 		return false
 	var t := tool_record()
 	if game.actions.tree_of(cell) != null or game.actions.deposit_at(cell) != "":
@@ -628,6 +645,8 @@ func _work_again(hand: int, cell: Vector3i) -> void:
 ## played, unless the hands still wait for the last one.
 func _gather(target: Dictionary) -> void:
 	if cooldown <= 0.0 and game.gathering.gather(target):
+		if target.has("bush") or target.has("tree"):
+			_worked(target.at, Mat.LEAVES)
 		cooldown = _hasted(tool_record().swing)
 		game.player.work("", cooldown, target.at)
 		if target.has("bush") or target.has("tree"):
@@ -637,15 +656,15 @@ func _gather(target: Dictionary) -> void:
 		game.sound.play_later(0.0 if target.has("drop") else cooldown * STRIKE, _gather_sound(target), target.at)
 
 
-## The press on a placed thing (prop_press) lifted at `pos`: the thing acts if the lift is
-## over it still, not over the interface, and nothing has changed the hands' mode meanwhile.
-func _lift_on_prop(pos: Vector2) -> void:
-	var e: Dictionary = prop_press.prop
-	prop_press = {}
+## The press on a thing (thing_press) lifted at `pos`: the thing acts if the lift is over it
+## still, not over the interface, and nothing has changed the hands' mode meanwhile.
+func _lift_on_thing(pos: Vector2) -> void:
+	var pressed: Dictionary = thing_press.target
+	thing_press = {}
 	if game.world == null or game.character.is_dead() or mode().on or game.hud.covers(pos):
 		return
 	var target: Dictionary = game.gathering.target_at(pos)
-	if is_same(target.get("prop"), e):
+	if game.gathering.same(pressed, target):
 		_gather(target)
 
 
@@ -685,6 +704,8 @@ func update(delta: float) -> void:
 	if not acts():
 		_hold_off = false
 	var act_down: bool = acts() and not _hold_off
+	if work_lock.on and not covered and stroke.is_empty() and thing_press.is_empty():
+		act_down = work_lock.step(act_down, delta)
 	aim.update(act_down and not covered)
 	fish_aim.update(delta)
 	if _thing_stroke(stroke):
@@ -718,7 +739,7 @@ func update(delta: float) -> void:
 			mode().toggle_auto()
 		_action_was = down
 		held_on = down
-	elif not covered and act_down and game.crew != null and game.crew.offered():
+	elif not covered and act_down and not work_lock.on and game.crew != null and game.crew.offered():
 		# The action button joins the work near or leaves it (Crew), once a press.
 		game.crew.press()
 		_hold_off = true
@@ -1012,6 +1033,8 @@ func brush_record() -> Dictionary:
 ## front of the player now (WorldActions.front_kind: drink at the water, gather berries
 ## with a torch in hand, dig once all round is gathered), else what the hand's tool is for.
 func action_name() -> String:
+	if work_lock.on:
+		return "[stop]"
 	if game.build.on:
 		if game.build.auto:
 			return "[stop]"
@@ -1193,6 +1216,19 @@ func hold_off_action() -> void:
 	_hold_off = true
 
 
+## Whether the player's own keys or stick push the body now.
+func steered() -> bool:
+	return Time.get_ticks_msec() - _steered_ms < STEERED_MS
+
+
+## The hands struck bits of `stuff` off at `at` (world units; last_works).
+func _worked(at: Vector3, stuff: int) -> void:
+	last_works.push_front({"at": at, "stuff": stuff, "by": held(), "ms": Time.get_ticks_msec()})
+	if last_works.size() > WORKS_KEPT:
+		last_works.pop_back()
+	works += 1
+
+
 ## A text field has the keys, the chat's, a sign's or a search over a window's list: they do not walk, jump or work.
 ## (Hud.typing is of the first two alone: the others are told by it that someone writes, PresenceWatch.)
 func _typing() -> bool:
@@ -1224,6 +1260,7 @@ func read_move() -> Vector2:
 	v += bench_move
 	# The keys and the stick stop a walk to a tap (TapWalk); without them it walks.
 	if v != Vector2.ZERO:
+		_steered_ms = Time.get_ticks_msec()
 		follow = {}
 		if tap_walk.walking():
 			tap_walk.stop()
@@ -1279,6 +1316,25 @@ func pick(screen_pos: Vector2, past_leaves := false, water := false) -> Dictiona
 	return VoxelRaycast.cast(w, ray[0], ray[1], 500.0, max_level, skip, water)
 
 
+## The cell under a screen point the hand works (digs) there, as `pick`. In the view in layers the rock over a tunnel is cut
+## away, and a dark slice of it shows over the wall behind the player: there the finger is on the tunnel's ceiling
+## (CaveLayers.ceiling_at), met from below, when the hand reaches it, so a tap over the head digs up (the user's report
+## 2026-12-23: since the cut moved behind the player, #1465, it dug the wall under the slice). `seen` is then the cell of
+## that wall, whose top the frame goes round: the ceiling's own is cut away.
+func pick_work(screen_pos: Vector2) -> Dictionary:
+	var hit := pick(screen_pos)
+	if hit.is_empty() or not game.chunks.layers_on or hit.normal != Vector3i.UP:
+		return hit
+	var over: Vector3i = hit.cell + Vector3i.UP
+	if not Mat.is_roof(game.world.get_cell(over.x, over.y, over.z)):
+		return hit
+	var reach: int = tool_record().reach
+	var ceiling: Variant = CaveLayers.ceiling_at(game.world, hit.cell, reach)
+	if ceiling == null or game.actions.too_far(game.character, ceiling, reach):
+		return hit
+	return {"cell": ceiling, "normal": Vector3i.DOWN, "seen": hit.cell}
+
+
 ## The cell under a screen point in the layer of cells across `normal` that holds
 ## `ref`, or null when the view does not cross it.
 func on_plane(screen_pos: Vector2, ref: Vector3i, normal: Vector3i) -> Variant:
@@ -1327,6 +1383,13 @@ func _start_paint(button: int, pos: Vector2) -> void:
 	game.land.paint(sq, stroke.paint)
 
 
+## Whether a tap at `pos`, on `target` (Gathering.target_at), starts marking the land: on one's own post or in its
+## first square, on the ground or on what only stands there (a wall, a lamp). A chest, a door, a thing lying there
+## answers its own tap.
+func marks_land(pos: Vector2, target: Dictionary) -> bool:
+	return game.land.has_own() and not game.gathering.answers(target) and _on_post_square(pos, pick(pos))
+
+
 ## Whether a tap at `pos` (`hit` the cell picked there) falls in the first square of a
 ## post of the player's (or their team's): on its ground, on the post, or on anything
 ## standing in the square up to the post's height, unless the world hides it.
@@ -1357,7 +1420,7 @@ func _run_stroke() -> void:
 		# A rod casts or pulls once a tap, however long it is held.
 		if stroke.get("once", false):
 			return
-		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick(stroke.pos)
+		var hit := {"cell": stroke.at, "normal": Vector3i.UP} if stroke.has("at") else pick_work(stroke.pos)
 		var beast: Variant = shot_at(stroke.pos)
 		if beast == null:
 			beast = fish_aim.cell_at(stroke.pos)
@@ -1629,6 +1692,8 @@ func _did(done: Variant, drawn := false) -> bool:
 			# Gone already: the blow killed it, and its body falls as the blow lands.
 			game.creatures.felled(int(done.animal), lands, game.player.position)
 	if done.has("work"):
+		if done.at.is_finite():
+			_worked(done.at, int(done.stuff))
 		game.player.work(done.work, done.time, done.at, STRIKE if drawn else 0.0)
 		if not (drawn and done.has("shot")):
 			game.sound.work(done, game.player.work_kind, STRIKE)
@@ -1832,7 +1897,7 @@ func training_aim(target: Dictionary) -> Variant:
 ## WorldActions.dig_at). True if anything was done.
 func dig_at(cell: Vector3i, normal: Vector3i) -> bool:
 	_wait_reply()
-	auto_tool.for_cell(cell)
+	auto_tool.for_cell(cell, normal)
 	var r = game.net.request(Protocol.DIG, [cell, normal]).then(_did)
 	return r.done and r.value is Dictionary and not r.value.is_empty()
 
@@ -2055,7 +2120,11 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 	if stroke.has("plan"):
 		mode().show_stroke(stroke)
 		return
-	var hit := pick(screen_pos)
+	if stroke.has("paint"):
+		# The land marked is seen by its own lines (LandView).
+		game.cursor.show_cells([], true)
+		return
+	var hit := pick_work(screen_pos) if dig and not mode().on else pick(screen_pos)
 	if hit.is_empty():
 		game.cursor.show_cells([], true)
 		return
@@ -2095,7 +2164,10 @@ func _show_preview(screen_pos: Vector2, dig: bool) -> void:
 			return
 		var cells: Array[Vector3i] = actions.dig_targets(who, Tools.area_cells(cell, hit.normal), t)
 		var ok: bool = m != Mat.AIR and actions.works(t, cell) and near and cell.y > 0
-		game.cursor.show_cells(cells if ok else [cell], ok)
+		if hit.has("seen"):
+			game.cursor.show_cells([hit.seen], ok, true)
+		else:
+			game.cursor.show_cells(cells if ok else [cell], ok)
 		return
 	var normal: Vector3i = hit.normal
 	if not stroke.is_empty() and stroke.normal != null:
@@ -2149,7 +2221,7 @@ func update_tip(delta: float) -> void:
 ## hands do with it, with the debug lines when the playtest switch is on.
 func _tip_text(pos: Vector2) -> String:
 	var target: Dictionary = game.gathering.target_at(pos)
-	var hit := pick(pos)
+	var hit := pick_work(pos)
 	var lines := []
 	if not target.is_empty():
 		lines.append(game.gathering.describe(target))
@@ -2158,7 +2230,7 @@ func _tip_text(pos: Vector2) -> String:
 		var m: int = game.world.get_cell(cell.x, cell.y, cell.z)
 		lines.append(Lang.f("[level_n2]", [Mat.NAMES[m], cell.y]))
 		for h in 2:
-			lines.append(Lang.f("[lmb_s]" if h == 0 else "[rmb_s]", [words.cell_word(h, cell)[0]]))
+			lines.append(Lang.f("[lmb_s]" if h == 0 else "[rmb_s]", [words.cell_word(h, cell, hit.normal)[0]]))
 	if game.settings.debug_tips:
 		if not target.is_empty():
 			lines.append(Lang.f("[target]", [", ".join(target.keys())]))
