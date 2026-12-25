@@ -7120,7 +7120,11 @@ func _world_given(main: Node) -> void:
 	root.size = Vector2i(1280, 720)
 	var file := ROOT.get_base_dir().path_join("given.zip")
 	var dir: String = main.save.world_dir()
+	# A block over the player's head: the chunk it is in goes along as the save wrote it.
+	var over := Vector3i((main.player.position / WorldData.CELL).floor()) + Vector3i(2, 6, 0)
+	main.world.set_cell(over.x, over.y, over.z, Mat.STONE)
 	main.save.flush()
+	var land := DirAccess.get_files_at(dir + "/chunks")
 	main._build_menu()
 	main.menu.open_worlds()
 	await _frames(3)
@@ -7167,6 +7171,9 @@ func _world_given(main: Node) -> void:
 	list = main.menu.setup_screen
 	_check(list is WorldList and not handed.call() and main.save.has_save and main.save.own_id == number and _branches_of(main.save.player_record) == branches,
 		"taken, it is the one this scene begins with, the player's as it was: %s, %d of %d" % [main.save.own_id, _branches_of(main.save.player_record), branches])
+	var key := WorldData.chunk_key(over.x, over.z)
+	_check(not land.is_empty() and DirAccess.get_files_at(dir + "/chunks") == land and main.save.store.read_chunk(key).cells.has(Mat.STONE)
+		and main.save.store.has_chunk(key), "every chunk of it came: %d" % land.size())
 	var before := FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD)
 	list.from_file()
 	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
