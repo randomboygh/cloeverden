@@ -30,6 +30,7 @@ func take_access(d: Dictionary) -> bool:
 		if d.get(k) is Array:
 			access[k] = d[k]
 	access.listed_only = d.get("listed_only") == true
+	access.owner_named = d.get("owner_named") == true
 	return old
 
 ## How a key a server gave a player before protocol 16 (OldKeys) is kept in a save: its hash, so
@@ -41,12 +42,31 @@ static func kept(key: String) -> String:
 static func _kept_once(key: String) -> String:
 	return key if key.begins_with(KEPT) else kept(key)
 
-## Player `id`, here now, owns the server: they made it in the game (ServerLink._on_welcome).
+## Player `id`, here now, owns the server: they made it in the game (ServerLink._on_welcome). Whoever the
+## world's folder named before does no more, it came from another computer; but one the role was handed to (give_server)
+## keeps it.
 func make_host(id: int) -> void:
+	if access.owner_named:
+		return
 	for a in players():
 		if a.id == id:
-			access.owners[a.key] = a.name
+			access.owners = {a.key: a.name}
 			_save_access()
+
+## The owner's role goes to `a` (the command `owner`): whoever had it is a player like any other from now on.
+func give_server(a: Account) -> void:
+	var were: Array = access.owners.keys()
+	access.owners = {a.key: a.name}
+	access.owner_named = true
+	for key: String in were + [a.key]:
+		access.hosts.erase(key)
+	_save_access()
+	flag(a, "role", "the server's owner from now on (owner)", 1)
+	a.link.hear(0, "", "[you_own_the_server_now]")
+	for key: String in were:
+		if key != a.key and accounts.has(key):
+			accounts[key].link.hear(0, "", Lang.line("[s_owns_the_server_now]", [a.name]))
+	_note(a.id, "[s_owns_the_server_now]", [a.name])
 
 ## Whether the player of `key` may put their own mod on the server (Protocol.MOD_PUT): the
 ## owner, and the authors the owner named (`author`); a host by `op` alone may not.

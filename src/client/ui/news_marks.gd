@@ -87,6 +87,9 @@ const MARKS := {
 	"settings/game/follow_a_player": ["new", "2026-12-25"],
 	"person/follow": ["new", "2026-12-25"],
 	"figure/slots": ["new", "2026-12-25"],
+	"worlds/hand": ["new", "2026-12-25"],
+	"worlds/from_file": ["new", "2026-12-25"],
+	"running/access/owner": ["new", "2026-12-25"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

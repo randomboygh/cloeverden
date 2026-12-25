@@ -77,6 +77,10 @@ const RunMark := preload("res://src/shared/world/run_mark.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const CodeWindow := preload("res://src/client/ui/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
+const HandWorld := preload("res://src/client/ui/hand_world.gd")
+const TakeWorld := preload("res://src/client/ui/take_world.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const ROOT := "user://test_saves/game"
 
@@ -7855,12 +7859,12 @@ func _held_world() -> void:
 	main.hud.add_child(list)
 	await _frames(1)
 	list._delete(dir)
-	_check(list._error.visible and list.worlds.any(func(w: Dictionary) -> bool: return w.dir == dir) and FileAccess.file_exists(mark),
+	_check(list._told.visible and list.worlds.any(func(w: Dictionary) -> bool: return w.dir == dir) and FileAccess.file_exists(mark),
 		"nor deleted, which its window says")
 	root.remove_child(other)
 	other.free()
 	list._delete("%s/none" % ROOT)
-	_check(not list._error.visible, "until the next one is")
+	_check(not list._told.visible, "until the next one is")
 	list.free()
 	menu.buttons.play.pressed.emit()
 	var next := await _main_after(main)
@@ -7877,6 +7881,162 @@ func _asked_scene() -> Node:
 	start.menu.fill_page("single")
 	start.menu.buttons.play.pressed.emit()
 	return start
+
+
+## «Загрузить игру» → «Передать мир…» and «Из файла…» (HandWorld, TakeWorld) with the world in play behind the menu: it is
+## written before it is packed and no more once it is given, and the game starts again with the list open, where the world is
+## told as given away; from its file it comes back with all the player had. One played since asks first, one with two
+## characters of theirs asks who goes along. The windows have room on every screen. `main` is gone after it.
+func _world_given(main: Node) -> void:
+	SavesFile.everywhere = true
+	current_scene = main
+	root.size = Vector2i(1280, 720)
+	var file := ROOT.get_base_dir().path_join("given.zip")
+	var dir: String = main.save.world_dir()
+	# A block over the player's head: the chunk it is in goes along as the save wrote it.
+	var over := Vector3i((main.player.position / WorldData.CELL).floor()) + Vector3i(2, 6, 0)
+	main.world.set_cell(over.x, over.y, over.z, Mat.STONE)
+	main.save.flush()
+	var land := DirAccess.get_files_at(dir + "/chunks")
+	main._build_menu()
+	main.menu.open_worlds()
+	await _frames(3)
+	var list = main.menu.setup_screen
+	_check(list.worlds[list.picked].dir == dir and not list._hand.disabled, "the world in play is the one picked")
+	main.host.player.inventory.add("resources:branch", 3)
+	var branches: int = main.host.player.inventory.count("resources:branch")
+	var number: int = main.host.player.id
+	list._hand.pressed.emit()
+	await _frames(3)
+	var window := _over_worlds(main)
+	_check(window is HandWorld and not list.visible and window.world.dir == dir, "«Передать мир» opens over the list")
+	await _sweep("a world to give")
+	await _has_room(main, window, "a world to give")
+	window._save.pressed.emit()
+	await _packed(window)
+	_check(main.save.active and window._error.text == "" and FileAccess.file_exists(SavesFile.PACKED), "packed, the world is saved on till it is given: %s" % window._error.text)
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	var handed := func() -> bool: return WorldStore.list_worlds().any(func(w: Dictionary) -> bool: return w.dir == dir and w.handed)
+	_check(SavesFile.kind_of(file) == SavesFile.ONE_WORLD and handed.call() and window.given and not main.save.active, "the file is where the player said, the world is another's now")
+	main.save._clock = main.save.INTERVAL
+	await _frames(20)
+	main.save.flush()
+	_check(handed.call(), "nothing is written over it any more")
+	await _sweep("a world given")
+	await _has_room(main, window, "a world given")
+	window._buttons.get_child(0).pressed.emit()
+	main = await _main_after(main)
+	list = main.menu.setup_screen
+	_check(list is WorldList and main.world == null and list._picks[list.picked].text.contains(Lang.t("[world_given_away]")),
+		"left, the game starts again with the list, the world told as given away")
+
+	# Back from its file.
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	await _frames(3)
+	window = _over_worlds(main)
+	_check(window is TakeWorld and not list.visible and not window.file.asks() and window.file.world.people.any(func(p: Dictionary) -> bool: return p.mine),
+		"«Из файла…» shows the world of the file")
+	await _sweep("a world from a file")
+	await _has_room(main, window, "a world from a file")
+	window._take.pressed.emit()
+	main = await _main_after(main)
+	list = main.menu.setup_screen
+	_check(list is WorldList and not handed.call() and main.save.has_save and main.save.own_id == number and _branches_of(main.save.player_record) == branches,
+		"taken, it is the one this scene begins with, the player's as it was: %s, %d of %d" % [main.save.own_id, _branches_of(main.save.player_record), branches])
+	var key := WorldData.chunk_key(over.x, over.z)
+	_check(not land.is_empty() and DirAccess.get_files_at(dir + "/chunks") == land and main.save.store.read_chunk(key).cells.has(Mat.STONE)
+		and main.save.store.has_chunk(key), "every chunk of it came: %d" % land.size())
+	var before := FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD)
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	await _frames(3)
+	window = _over_worlds(main)
+	_check(window.file.asks() and not window.file.other() and window._halves.size() == 2, "one that was not given away stands beside the file's")
+	await _sweep("two worlds")
+	await _has_room(main, window, "two worlds")
+	window._take.pressed.emit()
+	_check(not window._busy and window._take.text == "[replace_it_for_sure]", "and gives its place on a second tap alone")
+	window.back()
+	await _frames(2)
+	_check(list.visible and FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD) == before and not FileAccess.file_exists(SavesFile.COPY),
+		"left, everything is as it was")
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([ProjectSettings.globalize_path(dir + "/" + WorldStore.WORLD)]), 0)
+	_check(list.visible and list._told.text == "[this_is_not_a_zip]", "what is no world's file is told so: %s" % list._told.text)
+	await _played_elsewhere(main, dir, file)
+
+	# Another world, with two characters of theirs in it.
+	var two := WorldStore.world_dir(77, main.world_options)
+	_two_of_one(two, {"format": WorldStore.FORMAT, "seed": 77, "settings": main.world_options, "mods": main.world_mods, "sky": {"day": 3}, "next_player": 3})
+	list._fill()
+	list._pick(list.worlds.find_custom(func(w: Dictionary) -> bool: return w.dir == two))
+	list._hand.pressed.emit()
+	await _frames(2)
+	window = _over_worlds(main)
+	_check(window is ContinueAs and not list.visible, "one with two characters asks who goes along")
+	window.pick("server")
+	window._go()
+	await _frames(2)
+	window = _over_worlds(main)
+	_check(window is HandWorld and window.world.dir == two and _branches_of(WorldStore.read_json_at(two + "/" + OwnPlayer.FILE)) == 5, "and goes on with that one")
+	window._save.pressed.emit()
+	await _packed(window)
+	SystemFileDialog._closed(false, PackedStringArray(), 0)
+	_check(not window.given and not window.stopped and not FileAccess.file_exists(SavesFile.PACKED), "a dialog left gives nothing")
+	window.back()
+	await _frames(2)
+	_check(list.visible and current_scene == main and not main.restarting and not WorldStore.list_worlds().any(func(w: Dictionary) -> bool: return w.handed), "the list is back")
+	await _leave(main)
+	DirAccess.remove_absolute(file)
+	SavesFile.everywhere = false
+
+
+## The world of folder `dir` while another window of the game or a server on this computer plays it (WorldHold): it is not given
+## away nor does that of `file` take its place, whether they came before a window for it was opened or after.
+func _played_elsewhere(main: Node, dir: String, file: String) -> void:
+	var list = main.menu.setup_screen
+	var other: WorldHold
+	for way: Callable in [func() -> void: list._hand.pressed.emit(), func() -> void:
+			list.from_file()
+			SystemFileDialog._closed(true, PackedStringArray([file]), 0)]:
+		way.call()
+		await _frames(3)
+		var window := _over_worlds(main)
+		other = WorldHold.new(dir, WorldHold.SERVER, "")
+		root.add_child(other)
+		var does: Button = window._save if window is HandWorld else window._take
+		for i in 2:
+			does.pressed.emit()
+		_check(window._error.visible and window._error.text == "[world_played_already]" and not does.disabled and not FileAccess.file_exists(SavesFile.PACKED),
+			"played by somebody else by then, it stays: %s" % window._error.text)
+		window.back()
+		await _frames(2)
+		way.call()
+		await _frames(3)
+		_check(list.visible and _over_worlds(main) == list and list._told.text == "[world_played_already]" and not FileAccess.file_exists(SavesFile.COPY),
+			"and no window is opened for it again: %s" % list._told.text)
+		root.remove_child(other)
+		other.free()
+
+
+## What stands over «Загрузить игру» of `main`'s menu.
+func _over_worlds(main: Node) -> Control:
+	return main.menu.setup_screen.get_parent().get_child(-1)
+
+
+## Whether `window` stands whole on every screen, as large as it is drawn at the usual size.
+func _has_room(main: Node, window: Control, what: String) -> void:
+	await _on_screens(main, func(at: String) -> void:
+		_check(_whole(window.panel) and (window.drawn == 1.0 or at.begins_with("4")), "%s stands whole, size %s: %s" % [what, at, window.drawn]))
+
+
+## Waits till «Передать мир» has packed its world.
+func _packed(window: HandWorld) -> void:
+	for i in 2000:
+		if window._job == null:
+			return
+		await process_frame
 
 
 ## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two
@@ -8892,8 +9052,7 @@ func _run_clear_data() -> void:
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)
-	main.queue_free()
-	await process_frame
+	await _world_given(main)
 	WorldStore.new(ROOT).erase()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
 	_finish()
