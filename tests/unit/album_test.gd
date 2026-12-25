@@ -32,6 +32,7 @@ func run() -> void:
 	_test_reach()
 	_test_flip()
 	_test_show()
+	_test_knock()
 	_test_sheet()
 
 
@@ -372,10 +373,76 @@ func _test_show() -> void:
 					"card: what is heard as grade %d is put together: %s" % [g, said])
 				_check(ears.sound.said[-1][1] == g, "card: the burst sounds by its grade")
 				_check(t < 5.0, "card: the show of grade %d is not long: %.1f s" % [g, t])
+				for home: bool in [true, false]:
+					_leaves(show, home)
 			else:
 				_check(t < tapped + 0.35, "card: two taps from %.1f s on end the show of grade %d: %.2f s" % [tapped, g, t])
 			show.free()
 			ears.free()
+
+
+## The card of show `show` is put away (CardViewer): it sheds something on its way and throws more at the end of it, a wave
+## of light spreads where it has a `home`, all of that is soon over and nothing of the show is left on the screen.
+func _leaves(show: CardMaking, home: bool) -> void:
+	const STEP := 1.0 / 30.0
+	const WAY := 0.74
+	var g: int = show._grade
+	var told := "grade %d, %s" % [g, "with a home" if home else "with none"]
+	var drawn := true
+	var t := 0.0
+	show.leave()
+	while t < WAY:
+		t += STEP
+		var left := maxf(0.0, 1.0 - t / WAY)
+		show.shed(Rect2(Vector2(150.0, 300.0) * left, CardFace.BODY * maxf(left, 0.1)), STEP, left)
+		show._process(STEP)
+		drawn = drawn and _drawn_as_seen(show)
+	var shed := show._bits.size()
+	show.land(Rect2(Vector2.ZERO, CardFace.BODY * 0.1), home)
+	_check(shed > 0 and show._bits.size() > shed and show.flying(), "card: it sheds on its way off and throws more at the end of it (%s): %d, %d" % [
+		told, shed, show._bits.size()])
+	_check((show._t - show._landed_at < CardMaking.WAVE) == home, "card: a wave of light where it lies alone (%s)" % told)
+	t = 0.0
+	while show.flying() and t < 5.0:
+		t += STEP
+		show._process(STEP)
+		drawn = drawn and _drawn_as_seen(show)
+	_check(t < 1.5, "card: its last sparks are soon out (%s): %.2f s" % [told, t])
+	_check(drawn and not show._before.visible and not show._behind.visible and show._dark.color.a == 0.0,
+		"card: and nothing of the show is left on the screen (%s)" % told)
+	show._landed_at = -INF
+
+
+## A knock (CardStage.knock) sends the card back, nods it and lights it up, and in a second and a half it is as it would have
+## been without one; a stage that takes the place of another rocks on from where that one is.
+func _test_knock() -> void:
+	const STEP := 1.0 / 60.0
+	for g in Cards.GRADES.size():
+		var stages: Array[CardStage] = [CardStage.new(), CardStage.new()]
+		for stage in stages:
+			stage.size = CardFace.BODY
+			stage.show_card(Cards.get_record(BEAR), g)
+		for i in 50:
+			stages[0]._process(STEP)
+		var was: CardFace = stages[0].face
+		var face: CardFace = stages[1].face
+		stages[1].go_on(stages[0])
+		_check(face.turn == was.turn and face.lift == was.lift and face.moment == was.moment, "card: a stage goes on from where another is, grade %d" % g)
+		stages[1].knock(Vector3(2.4, -1.6, 620.0))
+		var deep := 0.0
+		var lit := 0.0
+		var nods := 0.0
+		for i in 90:
+			for stage in stages:
+				stage._process(STEP)
+			deep = minf(deep, face.lift.z - was.lift.z)
+			lit = maxf(lit, face.lit.a)
+			nods = maxf(nods, absf(face.turn.x - was.turn.x))
+		_check(deep < -10.0 and lit > 0.4 and nods > 0.05, "card: a knock is seen, grade %d: %.0f deep, light %.2f, nods %.2f" % [g, deep, lit, nods])
+		_check(face.turn.distance_to(was.turn) < 0.02 and face.lift.distance_to(was.lift) < 1.0 and face.lit.a == 0.0,
+			"card: and is over in a second and a half, grade %d: %s of %s, %s of %s" % [g, face.turn, was.turn, face.lift, was.lift])
+		for stage in stages:
+			stage.free()
 
 
 ## Is each picture of light of the show drawn in this frame when it is shown? What is not holds what the memory did, on a

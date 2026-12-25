@@ -1131,9 +1131,9 @@ func _step_left(s: Dictionary) -> Array:
 
 
 ## Shows the rows of the tab shown within a screen of the view (made the first time), hides the
-## rest: only those take a part of a frame.
+## rest: only those take a part of a frame. The album has none here: it stands in the list's place.
 func _show_rows() -> void:
-	if not _laid_of.has(tab):
+	if not _columns.has(tab):
 		return
 	var column: Control = _columns[tab]
 	# Where the column stands in what the list scrolls (its place there does not move).

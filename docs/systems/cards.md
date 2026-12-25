@@ -74,6 +74,20 @@ and the more of everything.
 - A part of a sketch is the sketch's face with one part of it alone (`part_from`), a card turning into light its `lit`.
 - «Testing → Debug → Screen effects» plays it for each grade with any card, the album stays as it is.
 
+**Putting away.** A tap beside the card, Esc or «back», and `CardViewer.close` sends it to where it lies: whoever opened the
+viewer gives it `home` (`Hud.show_card`, a callable), the rectangle of the canvas it has there now: its place on the page
+(`AlbumCard.place_of`), its cell in the bag, a chest or a trade (`Kit.place_of`), the wall it hangs on (`Gathering._hung_at`).
+Asked again every frame, so it comes to a place that moves; with none in sight the card goes off into the light.
+- It comes a little nearer, turns over as many times as its grade has it (`OVERS`) and flies ever faster, 0.46 s, one just put
+  together 0.74 s and shedding what its burst was of (`CardMaking.shed`); there it knocks (`CardStage.knock`), and one just put
+  together throws its last sparks and a wave of light (`land`). The dark goes out meanwhile, and the world
+  is sharp again as soon as it begins to leave (`leaving`, `Hud.system_menu_open`); one's own world stands still till it lands.
+- `closed` tells whoever lent the card that it is back, `landed` whether it flew in; the page's own stage then rocks on from
+  where the viewer's is (`AlbumCard.lend`, `take_back`, `CardStage.go_on`), so nothing jumps. What is left of the show takes no
+  taps and frees itself.
+- A second tap on the way brings it there at once; a show broken off in the middle only fades (`BROKEN`); `close(true)`, by
+  which other windows close it, ends all of it in that frame. Sounds `card_off`, `card_lands`; buzzes `card_turn`, `card_lands`.
+
 **The drawing.** `card.gdshader` is a canvas shader that walks a ray of the turned card, cell by cell of its 248×312 canvas,
 through the frame's heights (the frame, its bosses, the gem's facets) and past the window into the scene's own relief. The
 card is 192×272 in the middle of the canvas, the rest is for what sticks out of its frame, the last 12 at each side for the
@@ -103,5 +117,6 @@ picture shows a dusk. `mini` is the picture in 12×18 points and 16 colours for 
 (`make_cards.py minis`); a card without one gets it from its picture.
 
 **Tests.** `tests/unit/album_test.gd` (the rules, the deeds, the things, the records), `net_requests_test.gd`, `security_test.gd` and
-`request_fuzz_test.gd` (the requests), `save_test.gd`, `server_test.gd` (the album over a restart). Pictures:
+`request_fuzz_test.gd` (the requests), `save_test.gd` (the album by hand, a card put away to its page, its cell, its wall),
+`server_test.gd` (the album over a restart). Pictures:
 `tools/shot.gd` shots `cards-album`, `cards-page`, `cards-unknown`, `cards-viewer`, `cards-making`, `cards-wall`, `cards-bag`, `cards-part`.
