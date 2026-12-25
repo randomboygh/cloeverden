@@ -249,8 +249,9 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			var centre := func(c: Control) -> Vector2: return c.get_global_transform_with_canvas() * (c.size * 0.5)
 			d.press(0, centre.call(a), true)
 			var lift := Vector2(0, b.size.y * d.LIFT) * b.get_global_transform_with_canvas().get_scale()
+			# Moved before it is lifted, the finger would scroll the list: at a shot's few frames a second the time alone is not enough.
 			var since := Time.get_ticks_msec()
-			while Time.get_ticks_msec() - since < d.LIFT_MS + 150:
+			while not d.carrying() and Time.get_ticks_msec() - since < 5000:
 				await process_frame
 			d.move(0, centre.call(a) + Vector2(0, 20))
 			d.move(0, centre.call(b) + lift + Vector2(14, 10) * b.get_global_transform_with_canvas().get_scale())
