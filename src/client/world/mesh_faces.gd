@@ -75,6 +75,9 @@ const EDGE_E := 6
 const FOLIAGE_VOXEL := 1
 ## A voxel of a model that shines by itself (VoxelModel.glowing: its EMISSION in world.gdshader); only with NO_TILE.
 const GLOW_VOXEL := 16
+## A glowing voxel that glints like a gem now and then (VoxelModel.glints): the bits of both, as no voxel that glows is
+## tinted by the season; only with NO_TILE.
+const GLINT_VOXEL := GLOW_VOXEL | FOLIAGE_VOXEL
 ## A voxel of glass (VoxelModel.glass): world.gdshader leaves out most of its texels in a fixed
 ## pattern of the screen and the whole of it from the sun's shadow; only with NO_TILE.
 const GLASS_VOXEL := 32
@@ -449,10 +452,11 @@ static func _side_tiles(c: PackedByteArray, cov: PackedByteArray, i: int, dy: in
 	var b := c[i - dy]
 	var w := c[i - s]
 	var e := c[i + s]
-	var tn := a if a != m and cov[a] and not cov[c[i + dy + f]] else NO_MATERIAL
-	var ts := b if b != m and cov[b] and not cov[c[i - dy + f]] else NO_MATERIAL
-	var tw := w if w != m and cov[w] and not cov[c[i - s + f]] else NO_MATERIAL
-	var te := e if e != m and cov[e] and not cov[c[i + s + f]] else NO_MATERIAL
+	var most := Mat.TILED
+	var tn := a if a != m and a < most and cov[a] and not cov[c[i + dy + f]] else NO_MATERIAL
+	var ts := b if b != m and b < most and cov[b] and not cov[c[i - dy + f]] else NO_MATERIAL
+	var tw := w if w != m and w < most and cov[w] and not cov[c[i - s + f]] else NO_MATERIAL
+	var te := e if e != m and e < most and cov[e] and not cov[c[i + s + f]] else NO_MATERIAL
 	return tn | ts << 6 | tw << 12 | te << 18
 
 

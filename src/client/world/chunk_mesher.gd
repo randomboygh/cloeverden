@@ -1066,7 +1066,7 @@ static func _tile_beside(c: PackedByteArray, cov: PackedByteArray, sh: PackedByt
 		sloped: bool) -> int:
 	if cov[c[j]]:
 		if not cov[c[j + dy]]:
-			return c[j]
+			return c[j] if c[j] < Mat.TILED else NO_MATERIAL
 		if j + 2 * dy < c.size() and sh[j + dy] & 15 != 0 and not cov[c[j + 2 * dy]]:
 			return c[j + dy]
 	elif sloped and j - dy >= 0 and cov[c[j - dy]]:

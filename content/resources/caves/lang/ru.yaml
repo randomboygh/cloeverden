@@ -6,9 +6,19 @@
 
 # content/resources/caves/data/items.yaml
 "[resources.items.crystal]": "Хрусталь"
+"[resources.items.amethyst]": "Аметист"
+"[resources.items.emerald]": "Изумруд"
+"[resources.items.topaz]": "Топаз"
+"[resources.items.ruby]": "Рубин"
+"[resources.items.turquoise]": "Бирюза"
 
 # content/resources/caves/data/materials.yaml
 "[resources.materials.mycelium]": "Грибница"
 "[resources.materials.crystal]": "Хрусталь"
+"[resources.materials.amethyst]": "Аметист"
+"[resources.materials.emerald]": "Изумруд"
+"[resources.materials.topaz]": "Топаз"
+"[resources.materials.ruby]": "Рубин"
+"[resources.materials.turquoise]": "Бирюза"
 "[resources.materials.deepstone]": "Глубинная порода"
 "[resources.materials.lava]": "Лава"
