@@ -203,6 +203,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			c.pos = main.player.position + Vector3(60.0, 0.0, 60.0)
 			c.target = c.pos
 			c.think = 100.0
+		var turned := []
 		var coats: Array = shot.get("coats", [])
 		for n: int in shot.beasts.size():
 			var b: Array = shot.beasts[n]
@@ -221,7 +222,15 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				_pack.append([one, one.wind])
 			one.facing = -signf(b[1])
 			one.state = b[3]
+			# A sixth: the health left of one hit before (its species' `health` else).
+			if b.size() > 5:
+				one.health = int(b[5])
+			turned.append(one)
 		for i in 10:
+			if i == 4:
+				# A beast is drawn turned the way it last went by a pixel or more (Creatures._went): that much toward the player.
+				for one in turned:
+					one.pos.x += 0.08 * one.facing
 			await process_frame
 	if shot.has("flock"):
 		await _place_flock(shot)

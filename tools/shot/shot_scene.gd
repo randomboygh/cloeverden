@@ -686,6 +686,14 @@ func _settle(shot: Dictionary) -> void:
 		added_fires.append_array(_place_ice_holes())
 	if shot.get("by_hole", false):
 		_by_open_hole()
+	if shot.has("holes"):
+		# Holes cut in the ice that many cells off the player ([x, z] each), open (world.ice_holes, as Ice.cut leaves them),
+		# the player stood on the ice (`at` puts them on the water's bottom when the water was not frozen yet).
+		var feet := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		main.player.position.y = main.world.surface_y(feet.x, feet.y) * CELL
+		for h: Array in shot.holes:
+			main.world.ice_holes[feet + Vector2i(int(h[0]), int(h[1]))] = main.session.clock.now()
+		main.session.ice.changed.emit()
 	if shot.has("thin_ice"):
 		_to_thin_ice(shot.thin_ice == "broken", int(shot.get("ice_deep", 0)))
 		if shot.get("ice_from") is Array:
