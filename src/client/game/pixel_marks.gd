@@ -4,7 +4,6 @@ extends RefCounted
 ## drawn nearer the camera in depth alone than what they hang over, so it does not hide them. Each stands where its thing
 ## does: as many pixels over it at any tilt of the camera, and left out by the cut of the levels only with it.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 
 const PX := 1.0 / 16.0
@@ -89,7 +88,6 @@ func _ensure() -> void:
 	_node.multimesh = mm
 	_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_node.extra_cull_margin = 64.0
-	_node.layers = PixelView.LAYER_THINGS
 	game.world_root.add_child(_node)
 
 

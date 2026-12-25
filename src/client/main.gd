@@ -363,7 +363,7 @@ func _process(delta: float) -> void:
 		player.body.swim_scale = character.skills.boost("swim")
 		character.fit_worn(player.body)
 		var cargo: Dictionary = boats.store_of(character.vessel) if character.vessel != 0 else {}
-		character.cargo_kg = cargo.items.weight() if not cargo.is_empty() else 0.0
+		character.cargo_kg = cargo.items.carried() if not cargo.is_empty() else 0.0
 		player.body.vessel = character.vessel_pace()
 		player.body.windage = character.windage()
 		player.body.hull = character.hull()
