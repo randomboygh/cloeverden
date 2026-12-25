@@ -1917,18 +1917,18 @@ void fragment() {
 		}
 		col = grown ? mix(col, vec3(0.3, 0.44, 0.2) * (0.88 + 0.24 * h), 0.9) : col;
 	}
-	// More random numbers of the texel: whether a leaf lies here (x), how far the leaves go (y), whether it is frosted (z); on a
-	// laid pattern under snow whether its line sags and shows (x, z, w by pieces of four texels, y).
+	// More random numbers of the texel: whether a leaf lies here (x), how far the leaves go (y); on a laid pattern under snow
+	// whether its line sags and shows (x, z, w by pieces of four texels, y).
 	// (By the texel's level too: a slope's patterns (gp) repeat from level to level.)
 	vec4 dice = vec4(0.0);
-	if (lined || (!snowed && (leafy || hoarfrost > 0.0))) {
+	if (lined || (leafy && !snowed)) {
 		vec2 rt = wt + texel.y * 37.0;
-		for (int k = 0; k < 4; k++) {
-			vec2 at = k == 1 ? rt + 71.0 : floor(rt * 0.25) + (k == 0 ? 83.0 : (k == 2 ? 13.0 : 47.0));
-			if (!lined) {
-				at = k < 2 ? texel.xz + (k == 0 ? 41.0 : 59.0) : texel.xz * 1.37 + texel.y * 7.1 + 91.0;
+		for (int k = lined ? 3 : 1; k >= 0; k--) {
+			vec2 at = texel.xz + (k == 0 ? 41.0 : 59.0);
+			if (lined) {
+				at = k == 1 ? rt + 71.0 : floor(rt * 0.25) + (k == 0 ? 83.0 : (k == 2 ? 13.0 : 47.0));
 			}
-			dice = vec4(dice.yzw, hash12(at));
+			dice = vec4(hash12(at), dice.xyz);
 		}
 	}
 	// Fallen leaves: single texels of brown, rust and yellow, thicker in patches. The filtered map goes from 1 under a
@@ -1948,7 +1948,7 @@ void fragment() {
 	// (the eaves of a roof, the top of a wall, a fence's rails) and the courses of roof tiles, the top texels of a wall under
 	// the open sky and the tops of things of voxels; none under a roof, an overhang or by a fire. Snow lies over it.
 	if (hoarfrost > 0.0 && !snowed && !snowless && !melted && !drift) {
-		float hf = dice.z;
+		float hf = hash12(texel.xz * 1.37 + texel.y * 7.1 + 91.0);
 		float frost = 0.0;
 		// How far the colour under it is drained toward a pale cold blue.
 		float pale = 0.0;
