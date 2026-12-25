@@ -84,13 +84,13 @@ func _remove(dir: String) -> void:
 	DirAccess.remove_absolute(dir)
 
 
-## Brings a chunk to `stage` the way the game does: its own earlier stages first,
-## then the chunks around it to the stage before.
+## Brings a chunk to `stage` the way the game does: its own earlier stages first, then for
+## its shapes the trees of the chunks around it (WorldGen.needed).
 func _ensure_stage(gen, key: Vector2i, stage: int) -> void:
 	if gen.stage_of(key) >= stage:
 		return
 	_ensure_stage(gen, key, stage - 1)
-	if stage > WorldGen.TERRAIN:
+	if stage > WorldGen.PLANTED:
 		for dz in range(-1, 2):
 			for dx in range(-1, 2):
 				_ensure_stage(gen, key + Vector2i(dx, dz), stage - 1)

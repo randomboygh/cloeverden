@@ -188,9 +188,13 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   `mesa_tiers`). What is left: now and then a slot of a mesa's tier a couple of cells long, joined to the
   rest only across a corner.
 - `src/shared/world/world_gen.gd` (inherits the layout) — writes the cells: `TERRAIN` (stone, ore, soil, top,
-  water, caves) → `PLANTED` (trees by biome; needs TERRAIN on 3×3 around) → `SHAPED` (slopes, corners,
+  water, caves) → `PLANTED` (trees by biome; needs its own TERRAIN only: a crown that reaches into a chunk not made yet
+  is grown into it with that chunk's terrain, `_regrown`, `Growth.crown_into`, the world the same in any order; until
+  2026-12-25 the trees waited for TERRAIN on 3×3 around, a ring of chunks more round everything built: 128 made for 40
+  built in a strip three wide, 90 now) → `SHAPED` (slopes, corners,
   shrubs; needs PLANTED around); the jobs `start` / `step` by a row or a tree (the window's end, entrances, pits, banks and
-  hillsides, a step each, `WINDOW_ENDS`; a crown `CROWN_STEP` 4 points a step: no step over ~1 ms on a PC,
+  hillsides, a step each, `WINDOW_ENDS`; a crown `CROWN_STEP` 16 points a step, the points of a column at once,
+  `Growth.fill`: no step over ~1 ms on a PC,
   optimization row 12); `find_spawn`, `pack` / a saved
   chunk comes at once SHAPED, `forget`. A chunk's window is `WINDOW` (22) columns a side for its 16, so its
   margins are its neighbours' columns: `_lay_row` takes the columns another window laid out before (`_laid`,
@@ -207,12 +211,13 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   (`_make_twin`: the same seed, settings, terrain numbers and grounds as this one took them, with noises, caches,
   `_laid` and a world of its own), `AWAY_BATCH` steps between two looks at `TableLock` (slot `GEN_SLOT`), and
   leaves the chunk and its window. `step` of such a job does nothing till the task is done (`landed`), then puts
-  the chunk into the world (`WorldCells.put_chunk`) and grows the neighbours' trees that reach in, as before;
+  the chunk into the world (`WorldCells.put_chunk`) and grows the crowns of the neighbours' trees that reach in, those
+  still growing too (`planted` holds a chunk's trees from the start of their job);
   with `AT_ONCE` steps or more it waits for the task. The trees and the shapes stay on the main thread (they
   write into the neighbours). A chunk from the save is brought back by the main thread; a task begun before the
   content tables changed (`TableLock.epoch`) is made again here; the chunk a task is at is not forgotten nor
   started twice (`_pending`); a generator let go waits for its task. `missing(..., ready)` gives only what can
-  start now (`READY_AWAY`: terrain for the worker; `READY_HERE`: a saved chunk, trees with their terrain around),
+  start now (`READY_AWAY`: terrain for the worker; `READY_HERE`: a saved chunk, the trees of a chunk with its terrain),
   `work(key)` what the main thread can do towards a chunk meanwhile. The world is the same to the bit (1152
   chunks of 18 worlds made both ways; a session walking with and without the worker, the chunks made in another
   order). New code reached from the terrain stage (`_sample` … `_fill_row`) keeps to the workers' rule: it writes
@@ -352,7 +357,7 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
 `find_place(what, near)` (and a
 ring of it at a time, `find_on_ring(what, near, r, stride)`, for a search spread over frames),
 `column_color(lay, j)` (maps), `start(key, stage)` / `step(job, n)`, `stage_of(key)`, `missing(key, reach,
-stage)`, `needed(key)` (what else is needed for a chunk to be built: the terrain within 2, trees within 1,
+stage)`, `needed(key)` (what else is needed for a chunk to be built: the terrain and trees within 1,
 SHAPED itself), the signal `made(key, stage)` (a job finished), `forget(key)`, `generate_area(from, to)`
 (tests, tools), `WorldGen.find_spawn(world, around)`, `seek_spawn(budget_us)` and `look_round(budget_us)` (below).
 

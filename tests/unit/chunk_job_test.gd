@@ -180,6 +180,9 @@ func run() -> void:
 	_test_phone()
 	_test_phone_turned()
 	_test_loading()
+	_test_due()
+	_test_due_job()
+	_test_one_by_one()
 	_test_threads()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
@@ -375,6 +378,205 @@ func _test_loading() -> void:
 	times = [1000, 40000, 5000000].map(s._load_time)
 	_check(times == [s.LOAD_BUDGET_US, 40000, s.LOAD_MAX_US], "beside worker threads as long as the rest of the frame: %s" % [times])
 	game.ready_to_play = true
+	gen.made.disconnect(s._on_generated)
+	for key: Vector2i in s.chunk_nodes.keys():
+		s.unload_chunk(key)
+
+
+## Where one thread both makes the world and builds it (the browser), what the player's way brings onto the screen first
+## comes first: how soon a chunk is due there, the order of them, and what the session makes at what budget.
+func _test_due() -> void:
+	var s = ChunkStreamer.new(game)
+	s.threads = false
+	s.phone = true
+	s.prepare(gen)
+	var threads: bool = gen.threads
+	var stages: Dictionary = gen.stages.duplicate()
+	gen.threads = false
+	var both := Vector2i(s.EDIT_BUDGET_US, s.stream_budget())
+	_check(s.gen_budgets() == both, "a client over a socket asks for no chunks: those that came are restored at the budgets as they are")
+	s.hold = true
+	_check(s.gen_budgets().x < 0, "the world held for the benchmark: not a step of making")
+	s.hold = false
+	# A phone held upright, 10 world units across and 18 along, the player in the middle of `home` on its way north.
+	var image: Vector2 = game.view.image_size
+	var size: float = game.view.camera.size
+	game.view.image_size = Vector2(10, 18)
+	game.view.camera.size = 18.0
+	s.way = Vector2(0, -1)
+	s.lead = Vector2(0, -6)
+	var after := func(d: Vector2i) -> float: return s._seen_after(home + d, s._at(), s.way, s._screen_half())
+	var ways := [Vector2i(0, 0), Vector2i(1, -2), Vector2i(-1, -3), Vector2i(0, -4), Vector2i(2, -1), Vector2i(0, 3)].map(after)
+	_check(ways == [0.0, 0.0, 7.0, 15.0, INF, INF], "how far the player is from having a chunk on the screen: %s" % [ways])
+	var here := home + Vector2i(0, -2)
+	var next := home + Vector2i(0, -3)
+	var aside := home + Vector2i(2, 0)
+	_check([here, next, aside].map(s._due) == [s.SOON, s.BY_THE_WAY, s.ASIDE], "due soon, by the way, never")
+	var known: Dictionary = s._scores_by(s._score_context())
+	var order := [Vector2i(2, 0), Vector2i(0, 3), Vector2i(0, -4), Vector2i(1, -3), Vector2i(0, -3), Vector2i(0, 0)]
+	order.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return s._score_of(home + a, known) < s._score_of(home + b, known))
+	_check(order == [Vector2i(0, 0), Vector2i(0, -3), Vector2i(1, -3), Vector2i(0, -4), Vector2i(0, 3), Vector2i(2, 0)],
+		"the screen, then what the way brings there, the sooner the earlier, the player's row before those beside it, then the rest: %s" % [order])
+	# The player `by` units farther on its way, 7 from having `next` on the screen, which has `beside` there all the time.
+	var beside := home + Vector2i(1, 0)
+	var sooner := func(by: float) -> bool:
+		game.player.position.z -= by
+		var ctx: Array = s._score_context()
+		game.player.position.z += by
+		return s._build_score(next, ctx) < s._build_score(beside, ctx)
+	_check([2.0, 3.5].map(sooner) == [false, true],
+		"where not all can be built in time the land ahead of the player comes before the screen's sides, AHEAD_OF_SIDES before it is seen")
+	# What the session is asked for with the chunks `unmade` not shaped yet, of those that wait `pending`.
+	var ask := func(pending: Array[Vector2i], unmade: Array) -> Array:
+		for dz in range(-6, 7):
+			for dx in range(-6, 7):
+				gen.stages[home + Vector2i(dx, dz)] = WorldGen.SHAPED
+		for key: Vector2i in unmade:
+			gen.stages[key] = WorldGen.PLANTED
+		s.pending_chunks.assign(pending)
+		return s.wanted()
+	var ahead := Vector2i(s.stream_budget(), s.stream_budget())
+	var few := Vector2i(s.ASIDE_BUDGET_US, s.ASIDE_BUDGET_US)
+	_check(ask.call([aside, next, here] as Array[Vector2i], [aside, here]) == [here, aside] and s.gen_budgets() == both,
+		"what the screen waits for is made at the near budget")
+	_check(ask.call([aside, next, here] as Array[Vector2i], [aside, next]) == [next, aside] and s.gen_budgets() == Vector2i.ZERO,
+		"a step a frame while a chunk made already waits for the screen")
+	_check(ask.call([aside, next] as Array[Vector2i], [aside, next]) == [next, aside] and s.gen_budgets() == ahead,
+		"what the way brings later at the far budget")
+	_check(ask.call([aside, next] as Array[Vector2i], [aside]) == [aside] and s.gen_budgets() == few,
+		"the land aside comes before the meshes nobody waits for yet, a little a frame of a walk")
+	s.lead = Vector2.ZERO
+	_check(s.gen_budgets() == ahead, "and at the far budget once the player stands")
+	s.lead = Vector2(0, -6)
+	_check(ask.call([aside, next, here] as Array[Vector2i], []).is_empty() and s.made_first and s.gen_budgets() == Vector2i.ZERO,
+		"with all made the building has the frame")
+	# A chunk begun, which the screen does not wait for yet.
+	s.has_target = true
+	s.target = next
+	_check(ask.call([aside, here] as Array[Vector2i], [aside, here]) == [here, aside] and s.gen_budgets() == Vector2i.ZERO,
+		"a chunk begun is built to the end before the one the screen waits for behind it is made")
+	_check(ask.call([aside] as Array[Vector2i], [aside]) == [aside] and s.gen_budgets() == few, "and waits for the land aside as one not begun")
+	s.has_target = false
+	s.target = Vector2i.ZERO
+	# The screen has a hole.
+	s.lagging = true
+	var most := Vector2i(s.lag_budget(), s.stream_budget())
+	_check(ask.call([aside, here] as Array[Vector2i], [aside, here]) == [here, aside] and s.gen_budgets() == most,
+		"a hole on the screen: its land is made with the whole of the larger budget")
+	s.plants_wait[here] = null
+	_check(ask.call([here, beside] as Array[Vector2i], [beside]) == [beside] and s.gen_budgets() == most, "and before the plants of what is shown")
+	s.lagging = false
+	_check(ask.call([here, beside] as Array[Vector2i], [beside]) == [beside] and s.gen_budgets() == Vector2i.ZERO, "which come in their turn without one")
+	s.plants_wait.clear()
+	ask.call([here] as Array[Vector2i], [])
+	gen.stages[here + Vector2i(1, 0)] = WorldGen.TERRAIN
+	_check(s.wanted() == [here] and s.gen_budgets() == both, "a chunk made whose neighbour was forgotten since is asked for again")
+	var due: int = s._due_waiting()
+	s._first_frame = -2
+	_check(due == s.SOON and s._due_waiting() == due, "the first of those that wait is due soon, found anew where wanted() was not asked")
+	gen.threads = true
+	ask.call([aside, next] as Array[Vector2i], [aside])
+	_check(s.gen_budgets() == both, "a worker thread makes the terrain: the budgets as they are")
+	gen.threads = threads
+	gen.stages = stages
+	game.view.image_size = image
+	game.view.camera.size = size
+	gen.made.disconnect(s._on_generated)
+
+
+## A chunk begun goes on at the budget of how soon it is due: little a frame while the way leaves it aside, the near one
+## once the way turns to it, or once another due soon waits behind it.
+func _test_due_job() -> void:
+	var s = ChunkStreamer.new(game)
+	s.threads = false
+	s.prepare(gen)
+	var image: Vector2 = game.view.image_size
+	var size: float = game.view.camera.size
+	game.view.image_size = Vector2(0.2, 1.0)
+	game.view.camera.size = 1.0
+	# Two units west of the middle of `home`: the chunk east of it is past the screen's margin.
+	game.player.position.x -= 2.0
+	var east := home + Vector2i(1, 0)
+	s._list_pending()
+	s.pending_chunks.assign([east])
+	s._track_motion()
+	var go := func(way: Vector2) -> int:
+		s.way = way if way != Vector2.ZERO else s.way
+		s.lead = way * 6.0
+		s.run_jobs(ONE_STEP)
+		return s.job_budget
+	_check(go.call(Vector2(0, -1)) == s.ASIDE_BUDGET_US and s.job != null and s.job.key == east and s.job.far, "aside of a walk, little a frame")
+	_check(go.call(Vector2.ZERO) == s.stream_budget() and s.job.far, "the player stands: the far budget")
+	_check(go.call(Vector2(1, 0)) == s.EDIT_BUDGET_US and not s.job.far, "the way turned to it: the near budget")
+	_check(go.call(Vector2(0, -1)) == s.ASIDE_BUDGET_US and s.job.far, "and away from it again")
+	s.pending_chunks.append(home)
+	_check(go.call(Vector2(0, -1)) == s.EDIT_BUDGET_US, "another that the screen waits for is behind it: done with sooner")
+	s.threads = true
+	s.pending_chunks.erase(home)
+	_check(s._far_budget(s.ASIDE) == s.stream_budget(), "worker threads build aside of the frame: no less for it")
+	s.threads = false
+	for i in CHUNK_STEPS * 2:
+		if s.job == null:
+			break
+		s.run_jobs(ONE_STEP)
+	_check(_stands(east, s), "and it is built whole")
+	game.player.position.x += 2.0
+	game.view.image_size = image
+	game.view.camera.size = size
+	gen.made.disconnect(s._on_generated)
+	for key: Vector2i in s.chunk_nodes.keys():
+		s.unload_chunk(key)
+
+
+## One thread makes the chunks and builds them, one at a time (_one_by_one): while the first is not made the frame is left
+## to the making, no lesser one is begun, and one begun is done with at the larger budget once the screen has a hole. A
+## client over a socket, which asks its session for no chunks, builds what came meanwhile.
+func _test_one_by_one() -> void:
+	var s = ChunkStreamer.new(game)
+	s.threads = false
+	s.prepare(gen)
+	var threads: bool = gen.threads
+	gen.threads = false
+	var image: Vector2 = game.view.image_size
+	var size: float = game.view.camera.size
+	game.view.image_size = Vector2(0.2, 1.0)
+	game.view.camera.size = 1.0
+	# On its way east from the north-west of `home`: the chunk east of it is due soon, the one south of it never.
+	var from: Vector3 = game.player.position
+	game.player.position = from + Vector3(-2, 0, -2)
+	s.way = Vector2(1, 0)
+	s.lead = Vector2(6, 0)
+	var east := home + Vector2i(1, 0)
+	var south := home + Vector2i(0, 1)
+	gen.stages[east] = WorldGen.PLANTED
+	s._list_pending()
+	s._track_motion()
+	s.pending_chunks.assign([south, east])
+	# A frame of the building (its way kept as it is), `asked` with the session asked for chunks before it.
+	var frame := func(asked: bool) -> bool:
+		s.waiting.clear()
+		s._first_frame = -2
+		if asked:
+			s.wanted()
+		s.lead = Vector2(6, 0)
+		s.run_jobs(ONE_STEP)
+		return s.job != null
+	_check(not frame.call(true) and s.pending_chunks == [south, east] and s.wanted() == [east] and not s.made_first,
+		"the first is not made: nothing lesser is begun, the session has the frame")
+	_check(frame.call(false) and s.job.key == south, "a client over a socket builds what came meanwhile")
+	s.pending_chunks.append(home)
+	_check(frame.call(false) and s.lagging and s.job.key == south and s.job_budget == s.EDIT_BUDGET_US, "and its hole waits behind that at the near budget")
+	_check(frame.call(true) and s.lagging and s.job.key == south and s.job_budget == s.lag_budget(), "one at a time: the chunk begun is done with at the larger budget")
+	gen.stages[east] = WorldGen.SHAPED
+	for i in CHUNK_STEPS * 4:
+		if s.job == null and s.pending_chunks.is_empty():
+			break
+		frame.call(true)
+	_check([south, home, east].all(_stands.bind(s)), "and all are built whole")
+	gen.threads = threads
+	game.player.position = from
+	game.view.image_size = image
+	game.view.camera.size = size
 	gen.made.disconnect(s._on_generated)
 	for key: Vector2i in s.chunk_nodes.keys():
 		s.unload_chunk(key)
