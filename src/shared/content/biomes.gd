@@ -52,6 +52,9 @@ static var VARIANTS: Dictionary = {}
 ## order, and the sum of their `cave_share` (see cave).
 static var CAVES: Array = [[], []]
 static var CAVE_SHARES := PackedFloat32Array([0.0, 0.0])
+## The kinds of caves that take the place of another (`instead_of`): that one's index -> theirs, in load order (see
+## cave_instead).
+static var CAVES_INSTEAD: Dictionary = {}
 ## The warmth (of a column's climate at the sea, see LandLayout) from which no snow lies
 ## on the heights all year: the lowest warmth of a biome that says `snowless_peaks` (a
 ## desert), above 1 when none does.
@@ -80,6 +83,7 @@ static func refresh(only: Variant = null) -> void:
 	VARIANTS = {}
 	CAVES = [[], []]
 	CAVE_SHARES = PackedFloat32Array([0.0, 0.0])
+	CAVES_INSTEAD = {}
 	SNOWLESS_FROM = 2.0
 	for r in Content.records_of("biomes", only) if only is Array else Content.records("biomes"):
 		var b: Dictionary = r.duplicate()
@@ -102,10 +106,11 @@ static func refresh(only: Variant = null) -> void:
 			b.variant = false
 			continue
 		if b.where == "cave":
-			var tier := 1 if b.tier == "lower" else 0
-			CAVES[tier].append(i)
-			CAVE_SHARES[tier] += b.cave_share
 			b.variant = false
+			if b.instead_of == "":
+				var tier := 1 if b.tier == "lower" else 0
+				CAVES[tier].append(i)
+				CAVE_SHARES[tier] += b.cave_share
 			continue
 		if b.where == "volcanic":
 			VOLCANIC = i
@@ -138,8 +143,12 @@ static func refresh(only: Variant = null) -> void:
 				CLIMATE.append(i)
 	CLIMATE.sort_custom(_specific)
 	_pick_tables()
-	for b: Dictionary in RECORDS:
+	for i in RECORDS.size():
+		var b: Dictionary = RECORDS[i]
 		b.by_water_index = index(b.by_water) if b.by_water != "" else -1
+		if b.where == "cave" and index(b.instead_of) >= 0:
+			b.under_lands = b.under.map(index)
+			CAVES_INSTEAD.get_or_add(index(b.instead_of), []).append(i)
 	for w in VARIANTS:
 		VARIANTS[w].sort_custom(_specific)
 
@@ -149,7 +158,7 @@ static func refresh(only: Variant = null) -> void:
 ## plays with its own, swapping the tables round the layout of each frame.
 static func tables() -> Array:
 	return [RECORDS, IDS, SEA, BEACH, ROCK, PLATEAU, SWAMP, ALPINE, GLACIER, CLIMATE, VARIANTS, CAVES, CAVE_SHARES, VOLCANIC, SNOWLESS_FROM,
-		_pick_ids, _pick_win, ISLAND, _dry_ids, _dry_win]
+		_pick_ids, _pick_win, ISLAND, _dry_ids, _dry_win, CAVES_INSTEAD]
 
 
 ## Puts back tables `t` (see tables).
@@ -174,6 +183,7 @@ static func use(t: Array) -> void:
 	ISLAND = t[17]
 	_dry_ids = t[18]
 	_dry_win = t[19]
+	CAVES_INSTEAD = t[20]
 
 
 ## Whether biome `a` comes before `c`: the smaller window first, the first loaded on a tie.
@@ -279,6 +289,17 @@ static func cave(tier: int, roll: float) -> int:
 		if left < 0.0:
 			return i
 	return NONE if CAVES[tier].is_empty() else CAVES[tier][-1]
+
+
+## The kind of cave of a region that is kind `kind`'s, for the roll `roll` (0..1) under land `land`: one of those that take
+## its place there (CAVES_INSTEAD), each with its `cave_share` of the roll in turn, or `kind` itself.
+static func cave_instead(kind: int, land: int, roll: float) -> int:
+	for i: int in CAVES_INSTEAD.get(kind, []):
+		if RECORDS[i].under_lands.is_empty() or land in RECORDS[i].under_lands:
+			roll -= RECORDS[i].cave_share
+			if roll < 0.0:
+				return i
+	return kind
 
 
 ## The relief biome `b` stands for ("climate" for a climate biome, "" for NONE).

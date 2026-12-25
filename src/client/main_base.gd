@@ -110,6 +110,7 @@ const Benchmark := preload("res://src/client/ui/benchmark.gd")
 const RenderToggles := preload("res://src/client/view/render_toggles.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
+const ShaderQueue := preload("res://src/client/view/shader_queue.gd")
 const LoadTrace := preload("res://src/client/common/load_trace.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -162,6 +163,8 @@ var perf
 ## loading screen.
 var shaders: ShaderWarmup
 var warmup: ShaderWarmup
+## The shaders the browser builds while the world is made (ShaderQueue), null off the web and once the loading is over.
+var shader_queue: ShaderQueue
 var chunks: ChunkStreamer
 var sky: SkyScript
 ## The client's copy of the clock (the server's is `session.clock`).

@@ -1726,10 +1726,10 @@ func _on_lit_changed(e: Dictionary) -> void:
 
 ## The flames of fire `e` (Effects.add_campfire): a campfire with its ring of stones, a
 ## fireplace's in the middle of its hearth, low over its floor; a furnace's where its item's
-## `flame` is in its model, turned with it, the light `light_lift` voxels over them.
+## `flame` is in its model, turned with it, the light `light_lift` voxels over them and `light_out` before them.
 func _add_fire(e: Dictionary) -> void:
 	var hearth := Vector3.INF
-	var lift := 0.6
+	var light_off := Vector3(0.0, 0.6, 0.0)
 	var smoke := Vector3.INF
 	if Placed.is_hearth(e):
 		var item := Items.get_item(e.item)
@@ -1738,11 +1738,11 @@ func _add_fire(e: Dictionary) -> void:
 			hearth = Placed.center(e) + Vector3(0.0, 0.15 - 0.5 * CELL, 0.0)
 		else:
 			hearth = _in_model(e, flame)
-			lift = item.get("light_lift", 9.6) / 16.0
+			light_off = _in_model(e, flame + Vector3(0.0, item.get("light_lift", 9.6), item.get("light_out", 0.0))) - hearth
 		var out: Vector3 = item.get("smoke", Vector3.ZERO)
 		if out != Vector3.ZERO:
 			smoke = _in_model(e, out)
-	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, lift, smoke)
+	_fires[e.cell] = game.effects.add_campfire(Vector3(e.cell) * CELL, game.world_mat, hearth, light_off, smoke)
 	game.effects.fire_strength(_fires[e.cell], Placed.fuel_share(e))
 
 
@@ -2260,27 +2260,9 @@ func _drop_model(look: String):
 		var heap := "_" + look.get_slice("#", 1) if look.contains("#") else ""
 		var item := Items.get_item(kind)
 		var m := Mat.index(item.get("place", "")) if item.get("model", "") == "" and kind != Items.SACK else -1
-		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(_tile_colour(m)) if m >= 0 else VoxelProps.of_item(item, true, heap))
+		var model = VoxelProps.sack() if kind == Items.SACK else (VoxelProps.block(PixelTextures.tint(m)) if m >= 0 else VoxelProps.of_item(item, true, heap))
 		_drop_models[look] = model if model != null else _drop_models.get_or_add("", VoxelProps.bundle())
 	return _drop_models[look]
-
-
-## The average colour of material `m`'s tile in the terrain atlas.
-func _tile_colour(m: int) -> Color:
-	var atlas: Texture2D = game.atlas
-	if atlas == null:
-		return Color(0.5, 0.4, 0.3)
-	# Read back from the texture only when the image is not kept (slow in the browser).
-	var img: Image = PixelTextures.atlas_image if PixelTextures.atlas_image != null else atlas.get_image()
-	var tile: int = PixelTextures.TILE
-	var t := m * 3
-	var x0: int = (t % PixelTextures.TILES) * tile
-	var y0: int = floori(t / float(PixelTextures.TILES)) * tile
-	var sum := Color(0, 0, 0, 0)
-	for y in tile:
-		for x in tile:
-			sum += img.get_pixel(x0 + x, y0 + y)
-	return sum / float(tile * tile)
 
 
 ## A thing taken from the ground at `from` flies to the player and is gone.

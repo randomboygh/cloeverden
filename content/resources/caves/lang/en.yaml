@@ -6,9 +6,19 @@
 
 # content/resources/caves/data/items.yaml
 "[resources.items.crystal]": "Rock crystal"
+"[resources.items.amethyst]": "Amethyst"
+"[resources.items.emerald]": "Emerald"
+"[resources.items.topaz]": "Topaz"
+"[resources.items.ruby]": "Ruby"
+"[resources.items.turquoise]": "Turquoise"
 
 # content/resources/caves/data/materials.yaml
 "[resources.materials.mycelium]": "Mycelium"
 "[resources.materials.crystal]": "Rock crystal"
+"[resources.materials.amethyst]": "Amethyst"
+"[resources.materials.emerald]": "Emerald"
+"[resources.materials.topaz]": "Topaz"
+"[resources.materials.ruby]": "Ruby"
+"[resources.materials.turquoise]": "Turquoise"
 "[resources.materials.deepstone]": "Deep rock"
 "[resources.materials.lava]": "Lava"

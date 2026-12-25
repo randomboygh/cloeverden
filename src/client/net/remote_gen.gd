@@ -235,16 +235,6 @@ func forget_far(_n := 0) -> void:
 	pass
 
 
-## Chunks within `reach` of home not in yet (the loading screen's progress).
-func stages_left(reach: int) -> int:
-	var n := 0
-	for dz in range(-reach, reach + 1):
-		for dx in range(-reach, reach + 1):
-			if stages.get(Vector2i(home.x + dx, home.y + dz), 0) < SHAPED:
-				n += 1
-	return n
-
-
 func take_work() -> Dictionary:
 	var spent := work_us
 	work_us = {}

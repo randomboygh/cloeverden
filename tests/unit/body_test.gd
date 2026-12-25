@@ -8,6 +8,7 @@ const PlayerScript := preload("res://src/client/view/player.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const Drifts := preload("res://src/shared/world/drifts.gd")
+const TapWalk := preload("res://src/client/input/tap_walk.gd")
 
 
 func run() -> void:
@@ -32,6 +33,36 @@ func run() -> void:
 	_test_people()
 	_test_drifts()
 	_test_noclip()
+	_test_way_in_steps()
+
+
+## A walk to a tap (TapWalk) that tries the straight lines of its way a step a call, as a frame whose time is up does.
+class StepWalk extends TapWalk:
+	var most := 0
+
+	func _open_line(l: Dictionary, _until: int) -> int:
+		var before: int = l.walked + l.place
+		var open: int = super(l, 0)
+		most = maxi(most, l.walked + l.place - before)
+		return open
+
+
+## What TapWalk asks a game for while it looks for a way.
+class WalkGame:
+	var world: WorldData
+	var player := Node3D.new()
+	var character := Walker.new()
+	var cursor := Cursor.new()
+
+
+class Walker:
+	func is_dead() -> bool:
+		return false
+
+
+class Cursor:
+	func show_cells(_cells: Array, _frame: bool) -> void:
+		pass
 
 
 func _test_raycast() -> void:
@@ -1587,3 +1618,44 @@ func _test_noclip() -> void:
 	p = at / WorldData.CELL
 	_check(p.x > 15.0 and p.x + Body.HALF_WIDTH < 16.0, "land not made yet stops it: %s" % p)
 
+
+## The way round a wall and up a step, with straight lines over the columns where the body walks across (TapWalk): looked
+## for a step a frame, as on a phone out of time, it comes out the same as all at once. The whole of it in one frame
+## stopped a phone for 0.1 s (2026-12-23).
+func _test_way_in_steps() -> void:
+	var g := WalkGame.new()
+	g.world = WorldData.new(24, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			g.world.set_cell(x, 0, z, Mat.STONE)
+			g.world.set_cell(x, 1, z, Mat.STONE)
+			# A wall across but for its south end, and a step up all along the east.
+			if x == 20 and z < 24 or x >= 34:
+				g.world.set_cell(x, 2, z, Mat.STONE)
+			if x == 20 and z < 24:
+				g.world.set_cell(x, 3, z, Mat.STONE)
+	g.player.position = Vector3(10.5, 2.0, 20.5) * WorldData.CELL
+	var goal := Vector3(38.5, 3.0, 18.5) * WorldData.CELL
+	var ways := []
+	for walk: TapWalk in [TapWalk.new(g), StepWalk.new(g)]:
+		walk.start(goal, 0.6, Vector3i(38, 2, 18), Callable(), true)
+		var frames := 0
+		while (not walk._search.is_empty() or walk._straight < walk._way.size() - 1) and frames < 5000:
+			walk.move(0.0)
+			frames += 1
+		_check(walk.walking() and walk._way.size() > 2 and walk._way.size() < 20,
+			"a way round the wall of a few straight lines: %s" % [walk._way])
+		ways.append(walk._way.duplicate())
+		if walk is StepWalk:
+			_check(walk.most == 1 and frames > 100, "a step of a line at a time: %d at most, %d frames" % [walk.most, frames])
+			var probe := Body.new()
+			probe.world = g.world
+			var at: Vector3 = walk._way[0]
+			for to: Vector3 in walk._way:
+				for i in 20:
+					var q := at.lerp(to, i / 20.0)
+					q.y = maxf(at.y, to.y) + TapWalk.STEP_UP * WorldData.CELL
+					_check(not probe.blocked(q), "the body walks along its lines: %s to %s" % [at, to])
+				at = to
+	_check(ways[0] == ways[1], "the same way as all at once: %s and %s" % [ways[0], ways[1]])
+	g.player.free()

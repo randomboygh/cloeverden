@@ -45,7 +45,7 @@
   wear_on: neck
   look: crystal_pendant
   worn_light: 2.5
-  cold_light: "#b48ce6"
+  cold_light: "#cfd8ff"
 - id: gold_goblet
   title: "[tools.items.gold_goblet]"
   description: "[tools.items.gold_goblet.about]"

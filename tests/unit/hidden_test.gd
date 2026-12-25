@@ -157,7 +157,8 @@ func _test_gestures() -> void:
 	h.hide(2, "Боря")
 	_check(["wave", "point", "whistle", "bow"].all(func(g: String) -> bool: return h.gesture(2, g) == "" and h.gesture(3, g) == g),
 		"a hidden player's gestures at others are not shown, anybody else's are")
-	_check(["sit", "sneeze", "play_flute", ""].all(func(g: String) -> bool: return h.gesture(2, g) == g), "they sit, sneeze and play as ever")
+	_check(["sit", "sneeze", "think", "play_flute", ""].all(func(g: String) -> bool: return h.gesture(2, g) == g),
+		"they sit, sneeze, think and play as ever")
 	h.show(2)
 	_check(h.gesture(2, "wave") == "wave", "shown again, they wave")
 	_end(game)

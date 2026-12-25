@@ -6,3 +6,8 @@
 
 # content/biomes/crystal_cave/data/biomes.yaml
 "[biomes.biomes.crystal_cave]": "Хрустальная пещера"
+"[biomes.biomes.turquoise_cave]": "Бирюзовая пещера"
+"[biomes.biomes.emerald_cave]": "Изумрудная пещера"
+"[biomes.biomes.amethyst_cave]": "Аметистовая пещера"
+"[biomes.biomes.topaz_cave]": "Топазовая пещера"
+"[biomes.biomes.ruby_cave]": "Рубиновая пещера"
