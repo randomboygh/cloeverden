@@ -586,7 +586,8 @@ func _clear_after(shot: Dictionary) -> void:
 ## until it falls (Controls.dig_at, as a held button does); "die" [fall, look] the player dies there, falling
 ## that way (Player.DEATHS), the world in that death's look (DeathFx.LOOKS); "haste" [scale] the hands work that much faster from there (a time-lapse of building);
 ## "swing" swings the hand's tool; "dig" strikes the wet sand the `shellfish` key found with it until it is dug; "drink" [mugs]
-## drinks; "train" [dx, dz] shoots at the straw target or strikes the straw dummy that many cells off.
+## drinks; "train" [dx, dz] shoots at the straw target or strikes the straw dummy that many cells off; "jump" holds
+## the jump button till its last frame.
 func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 	var first := i == int(act[0])
 	match str(act[2]):
@@ -602,6 +603,8 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 		"haste":
 			# The hands' work that much faster from here, as the playtest pace of work does (Character.haste).
 			main.host.player.haste = float(act[3])
+		"jump":
+			main.controls.jump_held = i < int(act[1])
 		"chop":
 			if first:
 				_chop_from = Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))

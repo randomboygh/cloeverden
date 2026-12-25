@@ -41,7 +41,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   flat, a roof of leaves. The figure draws only its shadow (`Player.set_drawn`) and faces the look
   (`Player.look_way`); a small cross marks the middle (`crosshair`). `Sky._first_person_sky`: the background is
   the sky's colour and a depth fog of it from `FIRST_PERSON_FOG` (14..30 units) hides the edge of the chunks
-  built; the edge fog over unbuilt chunks (`EdgeHaze`) and the level cut are off. Picking uses the camera's own
+  built, in a thick ground fog grey and from `THICK_FOG_SEEN` (2..14), the fog on the ground itself then no more than
+  `FIRST_PERSON_GROUND_FOG`; the edge fog over unbuilt chunks (`EdgeHaze`) and the level cut are off. Picking uses the camera's own
   rays (`first_person_ray`, `image_of`, `screen_of`). The swipes: `src/client/input/look_swipe.gd`.
 - The perspective view (the test setting «Перспектива» next to it, `Settings.perspective`, an index of
   `CameraRig.ORBIT_FOVS`: off, 30°, 50°, 70°; `set_view_mode(fp, fov)`, the first-person view wins): the same
@@ -134,13 +135,10 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   parts glowing a little (8 taps of `crt_view`). Both work on the small picture as on the screen, with or without the
   tube.
 - `src/client/view/sky.gd` — light, colour correction, ground fog, puddles, weather on screen for
-  `game.clock`; `fog_ring` — thick fog closes in round the player: from `FOG_RING_FROM` (0.5) of the fog's
-  thickness to `FOG_RING_FULL` (0.95), outdoors, whatever the «Fog» setting (the weather's, the morning's, a swamp's
-  mist), eased by `FOG_RING_EASE` a second; the grade fades the picture from its edges into the fog's colour (as dark
-  as `sky_light`), the clear ring round the player smaller and the edge more opaque the thicker it is, by day
-  wider and clearer than by night (`FOG_RING_DAY`, `FOG_RING_NIGHT`; `fog_ring`, `fog_ring_color`, `fog_ring_look` in
-  `grade.gdshader`; `CameraRig._place_fog_ring` centres it on the player, the eyes in the
-  first-person view); `puddle_ice` — on a frosty night (the air round the player by `Warmth.air` below `PUDDLE_FREEZE`) a
+  `game.clock`; the ground fog (`_update_fog`: the weather's, the morning's, a swamp's mist; `fog_at` in
+  `common.gdshaderinc`, the setting «Fog», an even haze in the grade without it) lies as thick round the player as
+  anywhere, with no clear ring (the user, 2026-12-25): they see where they go by the way it parts behind them
+  (`fog_ways.gd`, below), and their own figure is veiled half as much as the rest (`sprite.gdshader`); `puddle_ice` — on a frosty night (the air round the player by `Warmth.air` below `PUDDLE_FREEZE`) a
   crust of ice grows over the puddles from their shallow rims in `PUDDLE_ICE_DAYS` and melts back above
   `PUDDLE_THAW` (by about noon after a clear spring night): `puddles.z`, drawn by `world.gdshader` as pale milky ice
   with white rime and cracks up to `PUDDLE_ICE_REACH` into the puddle; no splash (`puddle_at`) and no mirror on it;
@@ -165,8 +163,22 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   lamps (`fog_glow` in `common.gdshaderinc`, added by `veil`): the light's colour as bright as it burns now (dim by
   day), falling off smoothly to `FOG_GLOW_REACH` of its range, `FOG_GLOW` times the fog there; `FireShadows` writes
   the nearest lights (`light_spots`' third row, `fog_glows` of them) whenever there is a fog (`Sky.ground_fog`), none
-  for a light under a roof (its fog would be outside the walls). Stepped by a dither it showed as stripes under
-  Vulkan.
+  for a light under a roof (its fog would be outside the walls), and the fog's own colour gives way to it there (a thick
+  fog by a torch turned pink). Stepped by a dither it showed as stripes under Vulkan.
+- `src/client/world/fog_ways.gd`, `shaders/fog_ways.gdshaderinc` — the ground fog parted behind everyone who goes through
+  it, on foot, on skates, swimming or in a vessel, and blown aside round where one comes down from a jump or a fall
+  (`FogWays.part`, `blow`: `LAND` world units out, `LAND_HARD` from a fall that hurts), told by the feet of the player and of
+  the others (`Footfalls`, [body.md](../character/body.md)) and by the beasts' strides (`stride`, as wide as they are big).
+  It opens from the middle of the way out in `OPEN` seconds, wholly from `BEHIND` back along the way and narrowing from there
+  to the feet, stays open for `HOLD` and closes from the sides in by `LIFE`. The edge is soft, from the way's middle
+  to `RADIUS` (the user: «не такой резкий край»), uneven by the fog's own noise and lit where it faces the light.
+  Only the stamps are worked out here, the rest is the shader's by the clock (`fog_parted`): a texel for half a world
+  unit says when it was parted, how hard, at what level and how its slope faces the light (`Sky.light_side`). Stamped
+  again, a texel goes on from as far as it is open. The map lies under the trodden grass's, in its picture
+  (`trample_map`, from row `Trample.MAP`; its clock `trample_now`), so no shader takes a sampler more, but over the fog,
+  not the ground: a way drifts with the banks (`Sky.fog_drift`). It is read by the shaders that define `FOG_WAYS`
+  before `common.gdshaderinc` (the ground, grass, water, figures, trees and bushes, the shade under things: every other
+  would pay for the longer text when it is built) and only while something is parted (`fog_ways`).
 - `src/client/view/effects.gd` — particles, campfires, the torch (an item with `light` in the hand, otherwise
   a weak glow). It is a chain of parts, each calling only itself and the parts before it (callers preload
   `effects.gd`): `effects_base.gd` (the particle helpers `_emitter`, `_ramp`, `_curve`, `_star`, `_fogged`,

@@ -895,6 +895,8 @@ func _apply(c: Dictionary) -> bool:
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
 		game.sky.slow_now = true
+	if c.get("fog_ways", false):
+		game.tracks.hold_fog(true)
 	if c.has("photo_filter"):
 		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
 		for f: Array in PhotoMode.FILTERS:
@@ -1101,6 +1103,8 @@ func _undo(c: Dictionary) -> void:
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
+	if c.get("fog_ways", false):
+		game.tracks.hold_fog(false)
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
 	if c.get("peace", false):
