@@ -222,7 +222,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   along its bottom that wanes and turns red over its last 40 % (`bar_color`), then sends `ran_out`; it runs while the
   game is paused. The asks of other players (`AskList`: an invitation, an asking to trade, a challenge to a duel) and the
   game's own offers among them (`AskList.offer`: the report of a long freeze, the character's code), the card
-  of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`), of one's own sack (`SackCard`, which writes its paler line
+  of a player tapped (`PersonCard`), of a tame animal (`AnimalCard`), of a thing a finger is held on (`ThingCard`), of one's own sack (`SackCard`, which writes its paler line
   anew, `sub()`) and the tab «Команда»'s «Запросы». Shown in the gallery's «Windows».
 - `Kit.paper(parts, lines)` — a paper tag that says what a part of the screen does: a cream scrap in a dark edge (the
   speech balloon's frame), its parts side by side: texts, broken into lines as even as their words allow
@@ -282,6 +282,11 @@ kind, a row, a cell — there is something you have not seen yet. Shown alive in
 7. **Nothing is new to begin with:** a fresh install, a new world and a character of an old save start without a dot.
 8. **One setting for all,** «Interface» → «What's new marks» (`news_marks`): «all» (default), «unread» (the red dots
    alone), «off» (no dot at all).
+9. **Not known yet, a throbber** (the user's ask, 2026-12-23). While what is behind the door is still being asked for or
+   loaded (the newer build, `Updates.busy`), a ring turns in the red dot's place, over the novelties' dots: the same
+   bead hollowed out, a light running round it, in the cream of the texts, a colour no dot has. The answer puts the red
+   dot there, or nothing. The same ring stands by itself before the words that say what is awaited («Checking for
+   updates…» under the title of «What's new»), whatever the setting.
 
 How it is made; nothing else draws a dot:
 
@@ -292,6 +297,9 @@ How it is made; nothing else draws a dot:
   window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting (`Settings.use_marks`, called
   by the main menu's own scene too); `Dot.shown(c)` tells the tests the stack from the top down, `Dot.lit_in(c)` the
   light.
+- `throbber.gd` — `Throbber`, the ring of rule 9: its 16 steps in one strip of the small pictures' page, a turn in
+  0.96 s by the clock, so all of them turn in step; hidden, it does nothing. `Kit.busy(c, on)` (`Dot.busy`) puts it on
+  a control, `Kit.throbber()` gives one for a line of text, no taller than it.
 - `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
   cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
   not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what

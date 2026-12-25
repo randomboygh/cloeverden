@@ -6,7 +6,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   the column masks round its columns once as it starts (`Job.near`, `Grass.around`: water, leaves, logs, biome, as far
   as the plants look) and `Grass.kinds` reads them as arrays, the same plants as from the world's own lookups
   (optimization row 11, WORLD-3A; the server's `plants_on` asks without them; the mods' rules for a top of grass
-  are listed apart in the open and in the shade, `_rules_grass`). A column of `WorldData.low_grass` has its tall grass
+  are listed apart in the open and in the shade, beside water and away from it, `_rules_grass`; the copy also knows
+  the columns beside a trunk, `by_logs`, the job's fairy rings and the veins of ore of each chunk asked, `_veins`, so a
+  cell does not look for them itself: 2026-12-25, ~14 → ~9 ms a chunk on a PC). A column of `WorldData.low_grass` has its tall grass
   drawn low (true) or no grass at all (false; `Grass.lower`): round and under the stones of a server's peaceful circle
   (`PeaceView._lower_grass`), else a meadow hides them. Only what this game draws, never saved nor sent; the dictionary is
   replaced whole and never written to, as the workers' snapshots share it. Along
@@ -64,7 +66,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   stage changed, draws again only the chunks with something going bare, `changes_with_leaves`, and
   `refresh_trees("fruit")` those with a tree picked, `has_picked_fruit`; a chunk a step, REND-103). The species' colours are its ramp row (`RAMP_W`: its leaves' 7 steps, its bark's 4, its dry leaves'
   from `DRY_AT`, its blossom's from `BLOSSOM_AT`, its cut wood's from `WOOD_AT`; look.yaml's colours) in the drawings'
-  atlas under the drawings and the tops (`codes`, `ramps_y`, a row a species, `ramp_rows`), the bushes' after them. A corner
+  atlas under the drawings and the tops (`codes`, `ramps_y`, a row a species, `ramp_rows`), the bushes' after them. Keep a step no
+  lighter than about `#c6c6c6`: the day's light takes it 1.2 times brighter and a tree's own tone (`bark_life`) up to 1.08, past which it
+  clips to white and the trunk seems to glow (the birch's did, #1811). A corner
   is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid and the look's leaves (CUSTOM1; floats, see
   [pitfalls](../rendering/pitfalls.md)), the foot in UV2, the species' ramp row, drawing and bark map and the tree's
   turn in COLOR (one of `TreeLooks.TURNS` 64 ways, 5.6° apart, since 2026-11-30, eighths before: its low 3 bits in

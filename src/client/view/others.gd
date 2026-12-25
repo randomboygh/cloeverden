@@ -864,9 +864,10 @@ func position_of(id: int) -> Vector3:
 	return one.figure.global_position if not one.is_empty() and one.figure.is_inside_tree() else Vector3.INF
 
 
-## Whether another player rides something within `within` of `at`.
-func riding_near(at: Vector3, within: float) -> bool:
+## How many other players ride something within `within` of `at`: the seats taken of the vessel there.
+func riding_near(at: Vector3, within: float) -> int:
+	var n := 0
 	for one in people.values():
 		if one.figure.riding != "" and one.figure.position.distance_to(at) < within:
-			return true
-	return false
+			n += 1
+	return n

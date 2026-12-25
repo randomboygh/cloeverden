@@ -203,6 +203,13 @@ class Job extends RefCounted:
 	var drifts := true
 	## The column masks round the job's columns, copied as it starts, for Grass.kinds (Grass.Around).
 	var near: Grass.Around
+	## The trunks' columns x, z one after another (_tree_near: every point of every crown looks for its nearest), and
+	## which trunks draw their trees themselves, by column (_drawn_3d).
+	var trunks_at := PackedInt32Array()
+	var drawn := {}
+	## The patches of the ground's slopes by cell as the chunk's mesh was built of them (ChunkMesher.Job.patches), where one
+	## thread builds both, the mesh first; what is not among them is worked out here (WorldData.surface_patch).
+	var patches := {}
 
 
 ## The plants of the cells x0..x0+size, z0..z0+size, all at once: {"grass", "clumps",
@@ -268,6 +275,9 @@ static func start_rect(w: WorldData, x0: int, z0: int, x1: int, z1: int) -> Job:
 	job.x1 = x1
 	job.z1 = z1
 	job.trunks = _trunks_near(w, x0, z0, job.x1, job.z1)
+	for t: Array in job.trunks:
+		job.trunks_at.append(t[0].x)
+		job.trunks_at.append(t[0].y)
 	job.wide = _trunks_near(w, x0 - TREE_REACH, z0 - TREE_REACH, job.x1 + TREE_REACH, job.z1 + TREE_REACH)
 	job.near = Grass.around(w, x0, z0, x1, z1)
 	return job
@@ -302,7 +312,7 @@ static func step(job: Job, columns: int) -> bool:
 		columns -= 1
 		var at: Vector2i = t[0]
 		if at.x >= job.x0 and at.x < job.x1 and at.y >= job.z0 and at.y < job.z1 \
-				and Growth.standing_look(job.w, at) < 0 and not Trunks.young_drawn(job.w, at):
+				and not _drawn_3d(job, at):
 			job.ns += _tree_shadows(job.w, t, job.wide, job.shadows)
 	return job.z >= job.z1 and job.tree >= job.trunks.size()
 
@@ -381,14 +391,21 @@ static func _weeds(grass: PackedFloat32Array, x: int, y: int, z: int, f: Array, 
 
 ## Notes where the buffers stood when a column was done (Job.ends, for `patch`).
 static func _end_column(job: Job) -> void:
-	var e := job.ends.size()
-	job.ends.resize(e + 6)
-	job.ends[e] = job.grass.size()
-	job.ends[e + 1] = job.clumps.size()
-	job.ends[e + 2] = job.shadows.size()
-	job.ends[e + 3] = job.ng
-	job.ends[e + 4] = job.nc
-	job.ends[e + 5] = job.ns
+	var ends := job.ends
+	var e := ends.size()
+	ends.resize(e + 6)
+	ends[e] = job.grass.size()
+	ends[e + 1] = job.clumps.size()
+	ends[e + 2] = job.shadows.size()
+	ends[e + 3] = job.ng
+	ends[e + 4] = job.nc
+	ends[e + 5] = job.ns
+
+
+## The patch of the sloping top of cell `c` (Job.patches).
+static func _patch(job: Job, c: Vector3i) -> PackedFloat32Array:
+	var known: Variant = job.patches.get(c)
+	return known if known != null else job.w.surface_patch(c.x, c.y, c.z)
 
 
 static func _column(job: Job, x: int, z: int) -> void:
@@ -447,12 +464,15 @@ static func _column(job: Job, x: int, z: int) -> void:
 					break
 				job.ng += _trunk_mushroom(job, x, y, z, Vector2i(way.x, way.y), kinds.pop_back(), mask == WorldData.FULL, cuts, nth)
 				nth += 1
+		var slope := PackedFloat32Array()
+		if mask != WorldData.FULL and not kinds.is_empty():
+			slope = _patch(job, Vector3i(x, y, z))
 		for kind in kinds:
 			var fx := rng.randi_range(1, 7) / 8.0
 			var fz := rng.randi_range(1, 7) / 8.0
-			if w.in_cuts(cuts, fx, fz):
+			if cuts != 0 and w.in_cuts(cuts, fx, fz):
 				continue
-			var h: float = 1.0 if mask == WorldData.FULL else w.surface_height(x, y, z, fx, fz)
+			var h: float = 1.0 if mask == WorldData.FULL else WorldData.patch_height(slope, fx, fz)
 			if kind >= Grass.CUSTOM and Plants.ACROSS[kind - Grass.CUSTOM] > 1:
 				# A frame wider than a card: that many cards on one root (see _crop).
 				var across: int = Plants.ACROSS[kind - Grass.CUSTOM]
@@ -545,19 +565,21 @@ static func _column(job: Job, x: int, z: int) -> void:
 	# Where a trunk runs up into its crown (leaves beside it), a bundle covers it like
 	# a point of the crown, drawn in front of it: the thick trunk of a broad-leaved tree
 	# must not poke through between the bundles.
-	var around: int = w.leaf_col(x + 1, z) | w.leaf_col(x - 1, z) | w.leaf_col(x, z + 1) | w.leaf_col(x, z - 1)
+	var near := job.near
+	var here := near.at(x, z)
+	var around: int = near.leaf[here + 1] | near.leaf[here - 1] | near.leaf[here + near.wide] | near.leaf[here - near.wide]
 	# So does its top, where it ends in the crown: seen from above at 3/4 the flat top of
 	# a thick trunk would show as a dark disc under the crown.
 	var crown_bits: int = ch.leaf[col]
 	var collar: int = ch.logs[col] & (around | (crown_bits >> 1) | (crown_bits >> 2)) & EVEN_LEVELS
 	if (leaves | collar) == 0:
 		return
-	var tree := _tree_at(trunks, x, z)
+	var tree := _tree_near(job, x, z)
 	if tree.is_empty():
 		return
 	# A grown tree (its look: TreeVolumes draws it) draws its crown and trunk itself, a young
 	# tree drawn in 3D too.
-	if Growth.standing_look(w, tree[0]) >= 0 or Trunks.young_drawn(w, tree[0]):
+	if _drawn_3d(job, tree[0]):
 		return
 	# Crowns of noted trees cast their shadow as a whole (see _tree_shadows),
 	# others one disc per point.
@@ -1499,7 +1521,7 @@ static func _goes_bare(h: int, species: int) -> bool:
 static func _tree_at(trunks: Array, x: int, z: int) -> Array:
 	if Trees.SPECIES.is_empty():
 		return []
-	var best := [Vector2i(x, z), 0, hash(Vector2i(x / 6, z / 6))]
+	var best := _no_tree(x, z)
 	var best_d := TREE_REACH * TREE_REACH + 1
 	for t in trunks:
 		var d: int = (t[0] - Vector2i(x, z)).length_squared()
@@ -1507,6 +1529,37 @@ static func _tree_at(trunks: Array, x: int, z: int) -> Array:
 			best_d = d
 			best = t
 	return best
+
+
+## _tree_at among the trunks of `job`.
+static func _tree_near(job: Job, x: int, z: int) -> Array:
+	if Trees.SPECIES.is_empty():
+		return []
+	var at := job.trunks_at
+	var best := -1
+	var best_d := TREE_REACH * TREE_REACH + 1
+	for i in range(0, at.size(), 2):
+		var dx := at[i] - x
+		var dz := at[i + 1] - z
+		var d := dx * dx + dz * dz
+		if d < best_d:
+			best_d = d
+			best = i >> 1
+	return job.trunks[best] if best >= 0 else _no_tree(x, z)
+
+
+static func _no_tree(x: int, z: int) -> Array:
+	return [Vector2i(x, z), 0, hash(Vector2i(x / 6, z / 6))]
+
+
+## Whether the tree on column `at` draws its crown and trunk itself (TreeVolumes: its look, or a young tree's), worked
+## out once a job: every point of its crown asks.
+static func _drawn_3d(job: Job, at: Vector2i) -> bool:
+	var was: Variant = job.drawn.get(at)
+	if was == null:
+		was = Growth.standing_look(job.w, at) >= 0 or Trunks.young_drawn(job.w, at)
+		job.drawn[at] = was
+	return was
 
 
 ## Offset in world units from a crown point to the middle of the crown points within

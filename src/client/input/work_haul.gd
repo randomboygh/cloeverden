@@ -14,6 +14,8 @@ const TapWalk := preload("res://src/client/input/tap_walk.gd")
 const CHEST_FAR := 96.0
 ## Seconds the server is waited for as the bag is emptied.
 const ANSWER := 5.0
+## How near the middle of the body comes back to where it left its work, cells.
+const BY_WORK := 2.0
 ## The body's middle over its feet, world units (as WorldActions.too_far).
 const BODY_MIDDLE := Vector3(0.0, 0.5, 0.0)
 ## What the server says of a full bag, left unsaid while the lock is shut: it says itself what it does about it (speaks_for).
@@ -23,6 +25,9 @@ const FULL := ["[the_bag_is_full]", "[the_bag_is_heavy_things]"]
 var _had := {}
 ## The things lying by the work that the bag takes no more of (_fallen), as a set of ids.
 var _over := {}
+## The column the work leaves its things lying round, and how many cells round it they are walked to.
+var _litter := Vector2i.ZERO
+var _litter_far := 0.0
 ## The bag is being emptied (_carry): where the body left the work for it, why the last chest tried did not take it, and
 ## how long ago the server was asked, seconds (-1 for not yet).
 var _carrying := false
@@ -93,17 +98,31 @@ func _fallen(middle: Vector2i, far: float) -> Dictionary:
 	return best
 
 
+## The nearest of what lies by the work now, as _fallen.
+func _lying_about() -> Dictionary:
+	return _fallen(_litter, _litter_far)
+
+
+## On to what lies about, or, when the bag takes no more of it, to a chest. False with nothing left lying.
+func _takes_up() -> bool:
+	_job = _lying_about()
+	if _job.is_empty() and not _over.is_empty():
+		_carry()
+	return not _job.is_empty() or not on
+
+
 # --- The bag carried to a chest -----------------------------------------------------------
 
 
 ## The bag takes no more: on to the nearest chest there is; with none left the lock opens.
 func _carry() -> void:
+	var walk = game.controls.tap_walk
 	var begins := not _carrying
 	if begins:
 		_carrying = true
 		_why_not = "[lock_bag_full]"
 		_left_at = game.player.position
-	var e := _chest()
+	var e := _chest() if walk.can_walk() else {}
 	if e.is_empty():
 		open(_why_not)
 		return
@@ -111,7 +130,6 @@ func _carry() -> void:
 		game.hud.toast("[lock_to_chest]")
 		changed.emit()
 	_asked = -1.0
-	var walk = game.controls.tap_walk
 	walk.trod = [] as Array[Vector3]
 	_job = {"what": "chest", "cell": e.cell, "at": Placed.center(e)}
 
@@ -172,8 +190,11 @@ func _emptied(v: Variant, cell: Vector3i) -> void:
 	changed.emit()
 
 
-## The way to the chest from its end, [] where it goes down deeper than the body climbs.
+## The way to the chest from its end, [] where it goes down deeper than the body climbs, or does not begin by the work: the
+## stick led the body off on the way, and it was looked for anew from there.
 func _way_back() -> Array[Vector3]:
+	if _trail.is_empty() or _trail[0].distance_to(_left_at) > BY_WORK * CELL:
+		return []
 	for i in range(1, _trail.size()):
 		if _trail[i - 1].y - _trail[i].y > TapWalk.CLIMB * CELL:
 			return []

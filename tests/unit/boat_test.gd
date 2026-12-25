@@ -31,6 +31,7 @@ func run() -> void:
 	_test_stroke_pace()
 	_test_wind_and_bump()
 	_test_two_aboard()
+	_test_board_by_tap()
 	_test_oars_and_save()
 	_test_jump_off()
 	_test_ice_and_death()
@@ -392,6 +393,35 @@ func _test_two_aboard() -> void:
 	_check(not actions.take_vessel(a, v.id), "a vessel someone sits in is not taken up")
 
 
+## A tap on a vessel sits in it (ActionsBoat.board_vessel, decision 293), whichever way the body faces: a step off its hull,
+## with a seat free, afloat; the first aboard rows, the next is carried. A long boat is as near from its bow as from its side.
+func _test_board_by_tap() -> void:
+	var w := _lake()
+	var a := _rower(w, "")
+	var b := _rower(w, "", 9.5)
+	var c := _rower(w, "", 7.5)
+	var actions := _actions(w, [a, b, c])
+	a.facing = Vector2i(-1, 0)
+	var v: Dictionary = actions.vessels.launch(BOAT, Vector3(8.0, 2.875, 8.5) * WorldData.CELL, PI * 0.5, 0)
+	_check(actions.boat_kind(a) == "" and WorldActions.in_step(v, a.at), "a boat four cells off, its bow to the bank, is a step from the feet: %.2f" % actions.VesselsScript.far_to(v, a.at))
+	_check(not actions.board_vessel(a, v.id + 7), "no vessel of that number, no seat")
+	a.at.x = 0.5 * WorldData.CELL
+	_check(not actions.board_vessel(a, v.id) and a.vessel == 0, "nor in one farther off")
+	a.at = Vector3(2.5, 8.0, 8.5) * WorldData.CELL
+	_check(not actions.board_vessel(a, v.id), "nor off a high cliff over it")
+	a.at.y = 3.0 * WorldData.CELL
+	_check(actions.board_vessel(a, v.id) and a.vessel == v.id and a.seat == 0 and a.riding == BOAT and a.at == v.at, "the first aboard rows")
+	_check(not actions.board_vessel(a, v.id), "one aboard sits already")
+	_check(actions.board_vessel(b, v.id) and b.vessel == v.id and b.seat == 1, "the next is carried")
+	_check(not actions.board_vessel(c, v.id) and c.vessel == 0, "a third finds no seat")
+	actions.leave_boat(b, Vector3(2.5, 3.0, 9.5) * WorldData.CELL)
+	actions.leave_boat(a, Vector3(2.5, 3.0, 8.5) * WorldData.CELL)
+	b.die()
+	_check(b.is_dead() and not actions.board_vessel(b, v.id), "nor do the dead")
+	w.water_frozen = true
+	_check(not actions.board_vessel(a, v.id) and a.vessel == 0, "nor anyone in one held by the ice")
+
+
 func _test_oars_and_save() -> void:
 	var w := _lake()
 	var ch := _rower(w, BOAT)
@@ -689,7 +719,7 @@ func _test_land_rights() -> void:
 	a.at = Vector3(5.0, 2.5, a.at.z / WorldData.CELL) * WorldData.CELL
 	actions.boat(a)
 	b.at = Vector3(3.0, 3.0, v.at.z / WorldData.CELL) * WorldData.CELL
-	_check(a.vessel == 0 and actions.boat_kind(b) == "board" and actions.boat(b).is_empty() and b.vessel == 0,
+	_check(a.vessel == 0 and actions.boat_kind(b) == "board" and actions.boat(b).is_empty() and not actions.board_vessel(b, v.id) and b.vessel == 0,
 		"a vessel moored on another's land is not rowed off by a stranger")
 	_check(not actions.take_vessel(b, v.id) and actions.vessels.list.size() == 1, "nor taken up")
 	a.facing = Vector2i(1, 0)
