@@ -9,6 +9,7 @@ const MapShare := preload("res://src/client/ui/map_share.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Trail := preload("res://src/client/game/trail.gd")
 const Seen := preload("res://src/client/game/seen.gd")
+const MessageLog := preload("res://src/client/game/message_log.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Territory := preload("res://src/shared/game/territory.gd")
@@ -52,7 +53,7 @@ func run() -> void:
 
 ## A game with a map, as MapKeeper and Seen know one; `name` is what the server says to keep the map under.
 class Game extends RefCounted:
-	var hud := {"minimap": Minimap.new(), "map_share": MapShare.new()}
+	var hud := {"minimap": Minimap.new(), "map_share": MapShare.new(), "messages": MessageLog.new()}
 	var markers := Markers.new()
 	var trail := Trail.new()
 	var link := Link.new()
@@ -81,12 +82,16 @@ class Game extends RefCounted:
 	## All the player has of the world, to compare.
 	func all() -> Dictionary:
 		var out := {"markers": markers.to_dict(), "trail": trail.to_dict(), "sent": hud.map_share.sent.duplicate(true),
-			"stamps": hud.minimap.stamps.duplicate(), "seen": seen.pack(), "land": {}, "caves": {}}
+			"stamps": hud.minimap.stamps.duplicate(), "seen": seen.pack(), "told": _told(), "land": {}, "caves": {}}
 		for key: Vector2i in hud.minimap.regions:
 			out.land[key] = hash(hud.minimap.regions[key].image.get_data())
 		for key: Vector3i in hud.minimap.caves.regions:
 			out.caves[key] = hash(hud.minimap.caves.regions[key].image.get_data())
 		return out
+
+	## What was told on the screen, without the numbers the entries go by.
+	func _told() -> Array:
+		return hud.messages.list.map(func(e: Dictionary) -> Dictionary: return e.merged({"no": 0}, true))
 
 	func drop() -> void:
 		for node: Node in [hud.minimap, hud.map_share]:
@@ -145,7 +150,8 @@ static func _files(dir: String) -> Array:
 	return Array(DirAccess.get_files_at(dir + "/map")) if DirAccess.dir_exists_absolute(dir + "/map") else []
 
 
-## A visit to the world of `name` that explored, set a marker, passed a teammate a piece and saw a stranger's chest.
+## A visit to the world of `name` that explored, set a marker, passed a teammate a piece, saw a stranger's chest and was
+## told something.
 func _visit(name: String) -> Game:
 	var g := Game.new(name)
 	g.keeper.join()
@@ -160,6 +166,8 @@ func _visit(name: String) -> Game:
 	g.hud.map_share.sent[7] = {PIECE: 1}
 	g.hud.map_share.since[7] = int(Time.get_unix_time_from_system()) - 100
 	g.seen.take(SEEN)
+	g.hud.messages.tell(MessageLog.SAID, "[the_bag_is_full]")
+	g.hud.messages.tell(MessageLog.CARD, "Deer", "2 of 4", [["card", "core:deer"]])
 	return g
 
 
@@ -182,8 +190,9 @@ func _test_next_visit() -> void:
 	var name := _name("next")
 	var a := _visit(name)
 	var had := a.all()
-	_check(had.land.size() == 2 and had.caves.size() == 2 and had.markers.list.size() == 2 and not had.seen.is_empty(), "there is something to keep")
-	_check(a.keeper.flush() and _files(MAPS + "/" + name).size() == 7, "it is written: %s" % [_files(MAPS + "/" + name)])
+	_check(had.land.size() == 2 and had.caves.size() == 2 and had.markers.list.size() == 2 and not had.seen.is_empty()
+		and had.told.size() == 2, "there is something to keep")
+	_check(a.keeper.flush() and _files(MAPS + "/" + name).size() == 8, "it is written: %s" % [_files(MAPS + "/" + name)])
 	_check(not FileAccess.file_exists(MAPS + "/" + name + "/world.json"), "a map is no world")
 	a.drop()
 	var b := Game.new(name)
@@ -199,8 +208,9 @@ func _test_next_visit() -> void:
 	_check(_files(MAPS + "/" + name) == ["marks.json"], "what did not change is not written again: %s" % [_files(MAPS + "/" + name)])
 	b.explore(Vector2i(0, 0), Color.RED)
 	b.seen.take({})
+	b.hud.messages.tell(MessageLog.SAID, "[too_far]")
 	b.keeper.flush()
-	_check(_files(MAPS + "/" + name) == ["0_0.bin", "cave_0_2_0.bin", "marks.json", "passed.bin", "seen.bin"],
+	_check(_files(MAPS + "/" + name) == ["0_0.bin", "cave_0_2_0.bin", "marks.json", "notices.bin", "passed.bin", "seen.bin"],
 		"what did is: %s" % [_files(MAPS + "/" + name)])
 	b.drop()
 	var c := Game.new(name)
@@ -220,7 +230,8 @@ func _test_next_visit() -> void:
 	var other := Game.new(_name("other"))
 	other.keeper.join()
 	_check(other.hud.minimap.regions.is_empty() and other.markers.count() == 0 and other.trail.cells.is_empty()
-		and other.hud.map_share.sent.is_empty() and other.seen.pack().is_empty(), "in another world the map is empty")
+		and other.hud.map_share.sent.is_empty() and other.seen.pack().is_empty() and other.hud.messages.list.is_empty(),
+		"in another world the map is empty, and nothing was told")
 	other.drop()
 
 
@@ -331,6 +342,7 @@ func _test_own_world() -> void:
 	_check(_files(store.dir) == ["marks.json"], "the markers go to the map's file with the next save")
 	a.explore(Vector2i(2, 2), Color.GREEN)
 	a.seen.take(SEEN)
+	a.hud.messages.tell(MessageLog.SAID, "[too_far]")
 	WorldStore.erase_dir(store.dir)
 	_save(a.keeper, store, false)
 	_check(_files(store.dir).is_empty(), "a save without the map has none of it")
@@ -346,7 +358,7 @@ func _test_own_world() -> void:
 	_save(a.keeper, store, false)
 	_check(store.read_json(MapKeeper.MARKS).markers.list.size() == 3, "the markers of a save that failed go with the next one")
 	var w := _save(a.keeper, store, true)
-	_check(_files(store.dir) == ["2_2.bin", "cave_2_2_2.bin", "marks.json"], "one with it has it all, and nothing of what others have: %s" % [_files(store.dir)])
+	_check(_files(store.dir) == ["2_2.bin", "cave_2_2_2.bin", "marks.json", "notices.bin"], "one with it has it all, and nothing of what others have: %s" % [_files(store.dir)])
 	# What of it could not be written goes with the next one.
 	w.ok = false
 	w.maps_failed.append(Vector2i(2, 2))
@@ -354,7 +366,7 @@ func _test_own_world() -> void:
 	a.keeper.landed(w)
 	WorldStore.erase_dir(store.dir)
 	_save(a.keeper, store, true)
-	_check(_files(store.dir) == ["2_2.bin", "cave_2_2_2.bin", "marks.json"], "what failed goes again: %s" % [_files(store.dir)])
+	_check(_files(store.dir) == ["2_2.bin", "cave_2_2_2.bin", "marks.json", "notices.bin"], "what failed goes again: %s" % [_files(store.dir)])
 	var had := a.all()
 	a.drop()
 	var b := Game.new()

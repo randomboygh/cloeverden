@@ -334,6 +334,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   notices to its host (`Hud.server_note`, the event `noted`: who joined for the first time or came back, lost
   the connection, left, was disconnected or banned by a host, was not let in and why): cool-tinted panels with
   the server's mark, three at most, 6 s each. Both lists are drawn over the windows and their shade (`TOASTS_Z`), taps go through them.
+  What both told is read again in the knowledge book («What was told on the screen» below).
   Beside a window they wrap short of it; where it leaves them less than `TOAST_LEAST` under the state (the bag of a phone on
   its side, its tabs lay under them), they stand in the corner of the stick, short of the hotbar (`Hud._place_toasts`,
   `toasts_low`), on a computer over the chat's lines there.
@@ -468,7 +469,7 @@ while what it was built of holds (`_built_of`: every mark's key, the recipes clo
 `ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
 of its own (`backdrop` none): a system window with a head (the title «Knowledge book» in the middle, a cross in the corner that closes the book from any screen; «Back» goes one screen back), the world behind blurs and darkens as behind the pause. It is a `full` window of the kit ([kit.md](kit.md)): one size on every tab
 and card, that of the settings, its lists taking the room its head, tabs and «Back» leave (the user, 2026-12-22;
-`save_test.gd` `_book_one_size`). Seven joined tabs,
+`save_test.gd` `_book_one_size`). Eight joined tabs,
 pictures all but the one shown, which has its name too (`_light_tabs`)
 (no tab of recipes apart: a thing's card holds its recipes whole, the user's pick 2026-12-03):
 «Things» (what has been in the bag, what a known recipe makes, and what a recipe nearly known makes,
@@ -486,8 +487,9 @@ the skill's record: its `grows` text, the character's level and what it does now
 (`KnowledgeBook.skill_opens`: by name the recipes of the things seen, a count of the rest); «World», the rest) and
 «Tips» (the loading screen's tips by topics, open from the start: a topic is a `guide` record of the section `tips`, its card a
 row for each of its `tips`, a picture and a sentence or two; the search looks through their words. A new tip is a line in
-`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book), and «Cards», the album of
-collectible cards ([cards.md](../cards.md)), not a list but pages of pictures (`AlbumGrid`, `AlbumCard`), with no search; the server notes them (`src/shared/game/notice.gd`: once a
+`guide.yaml` and a key `core.tips.<name>`: it is then on the loading screen and in the book), «Cards», the album of
+collectible cards ([cards.md](../cards.md)), not a list but pages of pictures (`AlbumGrid`, `AlbumCard`), with no search, and
+«Notices», what was told on the screen (below); the server notes what is met (`src/shared/game/notice.gd`: once a
 second the animals within `Notice.SEE` of a player are seen, those fleeing from a person fled, the trees and
 bushes within `TREES_NEAR` cells and the herbs within `HERBS_NEAR` seen; `WorldActions.met` for killed, tamed and
 gathered, `Wildlife.bit` for bit; «caught» comes from the bag: the animal's `catch` or `trapped` thing had).
@@ -556,6 +558,32 @@ The row of a nearest step tells the same after its «?», as fully as it has roo
 names past the first). A new way of the world needs its text in `WayWords.TEXTS` to be told here and on the cards. Tested in
 `book_missing_test.gd` (no thing a recipe may lack is left without words) and `save_test.gd` (`_book_missing`); review shots
 `ui-book-missing`, `ui-book-missing-two`.
+
+**What was told on the screen** (the user, 2026-12-25): a message is gone from the screen in seconds; the book's last tab,
+«Notices», keeps the last `MOST` (200) of each world.
+- `MessageLog` (`src/client/game/message_log.gd`, `Hud.messages`) hears each as it is shown: the toasts (`Hud.toast`), a
+  skill's level (`notice`), a part of a card (`card_note`), the server's word to its host (`server_note`), the article needed
+  now (`BookHint.told`). It keeps keys and lines, not words, so the list speaks the language of now. **Give a toast a key or a
+  `Lang.line`:** words made by `Lang.f` (what a weather vane, a sundial and a clock read) stay in the language they were told
+  in and name no page.
+- What is told again within an hour of the world counts on in the entry that is there and brings it to the top: the pickups
+  of a job are one line («+12 Log, +4 Branch»), a refusal is «The bag is full · ×4».
+- It is kept on the device with the player's map of the world, `map/notices.bin` (`MapKeeper`,
+  [saving.md](../saving.md)), never on a server.
+- The tab is `MessageList` (`message_list.gd`): the last on top, under a strip for each day; a row is a picture, the words
+  whole, when it was told and how many times. At its left a column of kinds («All», «Gathered», «New», «Server», «The
+  rest»: those there are, none for a single one), over it the search of every list of the book. Rows are measured
+  (`_lay_on`) and made only as the view comes near them, the rest taken to stand as high (a full log measured whole took
+  ~0.1 s on a PC at the tab's first showing, 2026-12-25); what is told while the list is open comes in on top, and the rows
+  in the view stay where they are.
+- A message that names a page the book holds has its picture and leads there: who tells it says the page, or its title is
+  among the line's values (`KnowledgeBook.pages`). One that names several, a pickup or recipes, leads to a page of its own
+  with a row for each (`_message_card`). A line of recipes names two at most; the rest are those the last knowledge brought
+  just before it (`RemoteWorkshop.learned`). One that names none has the icon of its key (`MessageList.PICTURES`: a new
+  message may get one there), else its kind's, else a faded balloon.
+- Nothing in it is new: no red dots. Tested in `message_log_test.gd` and `save_test.gd` (`_told_in_book`: from a pickup and a
+  find to the list, its pages, the save); review shots `ui-book-notices`, `ui-book-notice-things`, `ui-book-notices-pc`
+  (key `told`).
 
 **The first day** (decision 242, backlog 2ш item 1; the user's picks of 2026-12-22): the milestones of a newcomer's first day,
 told in two places. They are data, the `steps` of the `guide` record `core:first_day` (branches, a campfire, a workbench, a

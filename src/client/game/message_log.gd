@@ -4,15 +4,16 @@ extends RefCounted
 ## book's tab «Notices» shows it (MessageList). The last MOST of a world, kept with the player's map of it (MapKeeper:
 ## pack, take). `game` is the Main node.
 ##
-## An entry is a dictionary: "no", its number in this run of the game; "kind", one of KINDS; "text" and "sub", the words
-## and the line under them ("" for none), keys or lines (Lang.line) as they were told, so the list speaks the language of
-## now; "from" and "at", when it was told first and last, in days of the world (`now`); "n", how many times; "pages", the
-## pages of the book it names when who told it knows ([what, id] each, as KnowledgeBook.open_card takes them; without
-## them MessageList looks for the titles in the words); "got", of a pickup, how many of each thing came, by its title.
+## An entry is a dictionary: "no", its number; "kind", one of KINDS; "text" and "sub", the words and the line under them
+## ("" for none), keys or lines (Lang.line) as they were told, so the list speaks the language of now; "from" and "at",
+## when it was told first and last, in days of the world (`now`); "n", how many times; "pages", the pages of the book it
+## names when who told it knows ([what, id] each, as KnowledgeBook.open_card takes them; without them MessageList looks
+## for the titles among the words); "got", of a pickup, how many of each thing came, by its title.
 ##
 ## What is told again within an hour of the world is no new entry: the one there counts on and comes to the top. So a
 ## job (chopping, digging) is one line with its pickups added up, and a refusal said at every blow one line «×N».
 
+const Crafting := preload("res://src/shared/content/crafting.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
 ## The kinds of entries: what came into the bag, recipes learned, a skill's level, a part of a card, an article of the
@@ -30,23 +31,19 @@ const MOST := 200
 const LETTERS := 1000
 ## How long an entry takes in what is told again, in days of the world.
 const HOUR := 1.0 / 24.0
-## What a pickup says (Character.give): how many, of what.
+## What a pickup says (CharacterNeeds.give): how many, of what.
 const PICKUP := "+%d %s"
 ## What is said as recipes are learned (Workshop.learned_line): two of them by name at most, the rest counted.
 const LEARNED := ["[new_recipe]", "[new_recipes]", "[new_recipes_and_more]", "[skill_new_recipe]", "[skill_new_recipes]",
 	"[skill_new_recipes_and_more]"]
 
-## Something was told, or the log was read.
-signal changed
+## Entry `e` was told, for the first time or again.
+signal told(e: Dictionary)
 
 var game
 ## The entries, the last told last.
 var list: Array[Dictionary] = []
 var _last_no := 0
-## The entry of the recipes learned just now and the recipes known before them, till the server's knowledge comes and
-## tells which they are (_on_known).
-var _learned := {}
-var _known := {}
 
 
 func _init(g = null) -> void:
@@ -61,6 +58,7 @@ func tell(kind: String, text: String, sub := "", pages: Array = []) -> void:
 	var came := {}
 	if kind == SAID and parts[0] in LEARNED:
 		kind = RECIPES
+		pages = _learned(parts)
 	elif kind == SAID and parts[0] == PICKUP and parts.size() == 3 and parts[1] is float and parts[2] is String:
 		kind = GOT
 		text = ""
@@ -81,9 +79,7 @@ func tell(kind: String, text: String, sub := "", pages: Array = []) -> void:
 	for title: String in came:
 		e.got[title] = int(e.got.get(title, 0)) + came[title]
 	list.append(e)
-	if kind == RECIPES:
-		_wait_for_known(e)
-	changed.emit()
+	told.emit(e)
 
 
 ## The time of the world, in days.
@@ -95,9 +91,11 @@ func now() -> float:
 ## Message `text` taken apart: its key (or its template) and its values (Lang.line).
 static func parts_of(text: String) -> Array:
 	if text.begins_with(Lang.LINE):
-		var parts: Variant = JSON.parse_string(text.substr(Lang.LINE.length()))
-		if parts is Array and not parts.is_empty() and parts[0] is String:
-			return parts
+		# JSON.parse_string would write an error of the engine for one that is broken.
+		var json := JSON.new()
+		if json.parse(text.substr(Lang.LINE.length())) == OK and json.data is Array and not json.data.is_empty() \
+				and json.data[0] is String:
+			return json.data
 	return [text]
 
 
@@ -112,44 +110,19 @@ func _going_on(kind: String, text: String, sub: String, at: float) -> Dictionary
 	return {}
 
 
+## The pages of the recipes that a line of LEARNED, taken apart (`parts`), tells of: those the server's knowledge brought
+## just before it (RemoteWorkshop.learned), [] when none of them is named in it.
+func _learned(parts: Array) -> Array:
+	var shop = game.get("workshop") if game != null else null
+	var ids := Array(shop.learned) if shop != null else []
+	if not ids.any(func(id: String) -> bool: return Crafting.get_recipe(id).title in parts):
+		return []
+	return ids.map(func(id: String) -> Array: return ["recipe", id])
+
+
 ## `text` of LETTERS at most: a longer one is put into words and cut (cut as it is, a line would be broken).
 static func _short(text: String) -> String:
 	return text if text.length() <= LETTERS else Lang.t(text).left(LETTERS)
-
-
-# --- The recipes learned ---------------------------------------------------------------------------
-
-## The server says that recipes were learned, then sends what is known by now (Protocol.KNOWLEDGE): what is known more
-## than now is what entry `e` tells of.
-func _wait_for_known(e: Dictionary) -> void:
-	var shop = game.get("workshop") if game != null else null
-	if shop == null:
-		return
-	_learned = e
-	_known = _known_now(shop)
-	if not shop.changed.is_connected(_on_known):
-		shop.changed.connect(_on_known)
-
-
-func _on_known() -> void:
-	if _learned.is_empty():
-		return
-	var pages := []
-	for id: String in _known_now(game.workshop):
-		if not _known.has(id):
-			pages.append(["recipe", id])
-	if not pages.is_empty():
-		_learned.pages = pages
-		_learned = {}
-		_known = {}
-		changed.emit()
-
-
-static func _known_now(shop) -> Dictionary:
-	var out := {}
-	for r: Dictionary in shop.knowledge.recipes():
-		out[r.id] = true
-	return out
 
 
 # --- Kept with the world (MapKeeper) ---------------------------------------------------------------
@@ -159,25 +132,26 @@ func pack() -> Dictionary:
 	return {"list": list} if not list.is_empty() else {}
 
 
-## Takes what the file of this world holds (pack: every word of it is checked), before what was told since the game
+## Takes what the file of this world holds (`pack`; every word of it is checked), before what was told since the game
 ## started.
 func take(d: Dictionary) -> void:
 	var was: Array[Dictionary] = []
 	for v: Variant in d.list if d.get("list") is Array else []:
 		if v is Dictionary and _fits(v):
 			was.append(v)
+	for i in was.size():
+		was[i].no = i + 1 - was.size()
 	was.append_array(list)
 	list = was.slice(-MOST)
-	_last_no = 0
-	for e in list:
-		_last_no += 1
-		e.no = _last_no
-	changed.emit()
 
 
 static func _fits(e: Dictionary) -> bool:
-	return e.get("kind") in KINDS and e.get("text") is String and e.get("sub") is String and e.get("from") is float \
-		and e.get("at") is float and is_finite(e.at) and is_finite(e.from) and e.get("n") is int \
+	return e.get("kind") in KINDS and _text_fits(e.get("text")) and _text_fits(e.get("sub")) \
+		and e.get("from") is float and is_finite(e.from) and e.get("at") is float and is_finite(e.at) and e.get("n") is int \
 		and e.get("pages") is Array and e.pages.all(func(p: Variant) -> bool:
 			return p is Array and p.size() == 2 and p[0] is String and p[1] is String) \
 		and e.get("got") is Dictionary and e.got.keys().all(func(k: Variant) -> bool: return k is String and e.got[k] is int)
+
+
+static func _text_fits(text: Variant) -> bool:
+	return text is String and text.length() <= LETTERS

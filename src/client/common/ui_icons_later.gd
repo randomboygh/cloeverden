@@ -2519,7 +2519,7 @@ const ICONS := {
 		"...mmmmm...",
 		"....www....",
 	],
-	# Two cards one over the other: the album of collectible cards.
+	# A bell: what was told on the screen.
 	"bell": [
 		".....w.....",
 		"...aaaaa...",
@@ -2533,6 +2533,7 @@ const ICONS := {
 		"...........",
 		"....www....",
 	],
+	# Two cards one over the other: the album of collectible cards.
 	"cards": [
 		"wwwwww...",
 		"w....w...",

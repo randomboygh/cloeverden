@@ -278,4 +278,4 @@ func _tell_quiet(now: float) -> void:
 			if m[0] == id:
 				name = str(m[1])
 		if game.get("hud") != null:
-			game.hud.toast(Lang.f("[map_added_by]", [name]))
+			game.hud.toast(Lang.line("[map_added_by]", [name]))

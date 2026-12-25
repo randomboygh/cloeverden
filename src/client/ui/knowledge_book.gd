@@ -10,8 +10,10 @@ extends "res://src/client/ui/kit/window.gd"
 ## seen near, and what they give once gathered), «Мир» (short articles on how the world
 ## works, the `guide` records of the mods' data, each opened by its event: Knowledge.opens),
 ## «Советы» (the loading screen's tips by topics: the `guide` records of the section `tips`, their
-## `tips` a row each on the topic's card) and «Карточки» (the album of collectible cards: AlbumGrid in place of a list,
-## AlbumCard in place of a card; made when first shown). The tabs are pictures, the one shown with its name. A tab is a list grouped by kind
+## `tips` a row each on the topic's card), «Карточки» (the album of collectible cards: AlbumGrid in place of a list,
+## AlbumCard in place of a card; made when first shown) and «Уведомления» (what was told on the screen, MessageLog:
+## MessageList in place of a list, its rows leading to the cards of what they name; made when first shown). The tabs are
+## pictures, the one shown with its name. A tab is a list grouped by kind
 ## (Items.CATEGORIES; beasts, flyers, swimmers; trees, bushes, herbs; section strips) with a
 ## search field inside its top, shown by pulling the list down (PullSearch); the «Вещи» list has a
 ## column of kinds beside it (IconTabs, as the bag's: «Все», then a kind's rows alone) and, over all its kinds, up to
@@ -83,7 +85,7 @@ const TAB_ICONS := {"items": "backpack", "stations": "hammer", "creatures": "paw
 const PAGES := ["album", "messages"]
 ## The card a row of each tab opens.
 const CARD_OF := {"items": "item", "stations": "item", "creatures": "creature", "plants": "plant",
-	"world": "guide", "tips": "guide", "album": "card"}
+	"world": "guide", "tips": "guide", "album": "card", "messages": "message"}
 ## The groups of the living tabs, in order, with their strips' titles and pictures.
 ## The «Мир» tab's strips are the articles' sections (guide `section`): the body's state,
 ## the skills (their articles, then a row for each skill, SKILL_ROW), the world.
@@ -494,6 +496,9 @@ func go_card(what: String, id: String) -> void:
 	if card == card_of(what, id):
 		return
 	_remember()
+	if what == "card" and tab != "album":
+		# A collectible card shows on the album's page alone.
+		show_tab("album", true)
 	open_card(what, id)
 
 
@@ -524,6 +529,8 @@ func reopen(start: Array) -> bool:
 	_history = []
 	_words = ""
 	_search.put_away(true)
+	if _messages != null:
+		_messages.start()
 	tab = "items"
 	shown_kind = ""
 	start_card = start
@@ -582,6 +589,8 @@ func show_tab(k: String, under_card := false) -> void:
 	card = []
 	_fill_list()
 	_list.scroll_vertical = 0
+	if k == "messages":
+		_messages.list.scroll_vertical = 0
 	if not _portrait:
 		_show_first()
 	_show_sides()
@@ -1624,19 +1633,26 @@ func _fill_card() -> void:
 			_item_card(card[1])
 
 
-## The card of message `no` (MessageLog) that names several pages: when it was told and a row for each.
+## The card of message `no` (MessageLog) that names several pages: when it was told and a row for each, of what came into
+## the bag with how many.
 func _message_card(no: String) -> void:
 	var e := _messages.entry(int(no))
 	if e.is_empty():
 		return
 	var got: bool = e.kind == MessageLog.GOT
 	_head_pic(ui_picture("take" if got else "hammer"), "[notices_got]" if got else "[notices_recipes]")
-	_note(Lang.capital(Lang.f("[day_n4]", [floori(e.at)])) + ", " + MessageList.time_of(e))
-	var pages := _messages.pages_of(e)
-	for p: Array in pages:
-		var id: String = card_of(p[0], p[1])[1]
-		var title := Items.title(id) if p[0] != "recipe" else str(Crafting.get_recipe(p[1]).title)
-		card_box.add_child(_row(id, Lang.t(title) + (" ×%d" % e.got[title] if got else ""), go_card.bind("item", id)))
+	_note(MessageList.day_of(floori(e.at), floori(_messages.log.now())) + ", " + MessageList.time_of(e))
+	for title: String in e.got:
+		var page: Array = pages().get(title, [])
+		var text := "%s ×%d" % [Lang.t(title), e.got[title]]
+		if page.is_empty():
+			_note(text)
+		else:
+			card_box.add_child(_pic_row(page_picture(page[0], page[1]), text, go_card.bind(page[0], page[1])))
+	for page: Array in _messages.pages_of(e) if not got else []:
+		var item: String = card_of(page[0], page[1])[1]
+		var title: String = Crafting.get_recipe(page[1]).title if page[0] == "recipe" else Items.title(item)
+		card_box.add_child(_row(item, title, go_card.bind("item", item)))
 
 
 ## The head of a card: the picture (dark: `dim`) and the name.

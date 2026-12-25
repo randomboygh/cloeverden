@@ -124,7 +124,8 @@ func _read(at: WorldStore, record: Dictionary) -> void:
 		_was[SEEN] = 0
 	var told: Variant = at.read_var(NOTICES)
 	if told is Dictionary:
-		game.hud.messages.take(told)
+		var messages = game.hud.messages
+		messages.take(told)
 		_was[NOTICES] = 0
 	game.markers.changed.connect(_on_markers)
 	share.added.connect(_soon)
@@ -170,7 +171,8 @@ func put(w: SaveWriter, whole: bool) -> void:
 				w.cave(key, data)
 		var share = game.hud.map_share
 		_bytes(w, PASSED, share.to_dict())
-		_bytes(w, NOTICES, game.hud.messages.pack())
+		var messages = game.hud.messages
+		_bytes(w, NOTICES, messages.pack())
 		if _alone:
 			_bytes(w, SEEN, game.seen.pack())
 	if whole or _marks_due:
