@@ -847,7 +847,7 @@ func _apply(c: Dictionary) -> bool:
 	if c.get("walker", false):
 		_walker = BenchWalker.make(game)
 	if c.has("flock"):
-		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", "lays"))
+		_flock = BenchFlock.make(game, c.flock, c.get("flock_gives", ["lays"]))
 	if c.get("moving_lit", false):
 		PixelView.moving_lit = true
 		_relight()
@@ -1071,7 +1071,7 @@ func _undo(c: Dictionary) -> void:
 	if c.get("peace", false):
 		game.land.take_start([])
 	if _card != null:
-		_card.close()
+		_card.close(true)
 		_card = null
 	if c.get("pins", false):
 		game.hud.hold_pins(false)

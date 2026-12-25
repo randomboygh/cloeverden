@@ -16,6 +16,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
@@ -309,8 +310,8 @@ func gather(target: Dictionary) -> bool:
 		game.hud.open_own_note(target.prop.cell)
 		return true
 	if target.has("prop") and Placed.is_card(target.prop):
-		# A collectible card hung: looked at on the whole screen.
-		return game.hud.show_card_of(target.prop.get("text", ""))
+		# A collectible card hung: looked at on the whole screen, then back to where it hangs.
+		return game.hud.show_card_of(target.prop.get("text", ""), _hung_at.bind(target.prop))
 	if target.has("drop") and _note_drop(target.drop):
 		game.hud.open_own_note(target.drop.duplicate())
 		return true
@@ -390,6 +391,16 @@ func gather(target: Dictionary) -> bool:
 		return lifted.done and lifted.value is bool and lifted.value
 	var r = game.net.request(Protocol.GATHER, [target])
 	return r.done and r.value is bool and r.value
+
+
+## Where card `e`, hung on a wall, is seen: a rectangle of the screen (CardViewer.home).
+func _hung_at(e: Dictionary) -> Rect2:
+	var cells: Array[Vector3i] = game.placed.volume_of(e.item, e.cell, int(e.get("turn", 0)))
+	var middle: Vector3 = game.props.off_of(e)
+	for c in cells:
+		middle += (Vector3(c) + Vector3.ONE * 0.5) * CELL / cells.size()
+	var s: Vector2 = CardMini.SIZE * game.view.view_scale
+	return Rect2(game.view.screen_of(middle) - s * 0.5, s)
 
 
 ## Whether drop `at` ([chunk key, its place]) is a player's note (Notes), read before it is taken.

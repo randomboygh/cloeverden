@@ -2997,6 +2997,8 @@ func _album_by_hand(main: Node) -> void:
 	var book: Control = hud.open_book()
 	book.show_tab("album")
 	await _wait_ms(400)
+	# The list whose place the album has taken is as large as the window lets it, turned too.
+	book._list.resized.emit()
 	var shelves = book._album._shelves
 	var dotted := func() -> Array: return shelves._buttons.keys().filter(func(k: String) -> bool: return not Dot.shown(shelves._buttons[k]).is_empty())
 	_check(dotted.call() == [other], "a new card on another shelf: its shelf has a dot: %s" % [dotted.call()])
@@ -3031,7 +3033,9 @@ func _album_by_hand(main: Node) -> void:
 		show.stage._process(1e-6)
 		_check(not show._making.going() and show.stage.face.grade == 0, "two taps bring that to its end")
 		await _frames(2)
-		show.close()
+		_check(page.stage.modulate.a == 0.0 and await _flies_to(show, Kit.place_of(page.stage)) and page.stage.modulate.a == 1.0,
+			"put away it flies to its place on the page, empty till then")
+		_check(await _is_freed(show), "and is gone once its last sparks are out")
 	await _frames(2)
 	page.looked.emit(id, 0)
 	await _frames(2)
@@ -3040,6 +3044,18 @@ func _album_by_hand(main: Node) -> void:
 		"a tap on it shows it on the whole screen")
 	if whole != null:
 		whole.close()
+		whole.close()
+		_check(hud.card_window == null and whole.landed and _lies_in(whole, Kit.place_of(page.stage)) and page.stage.modulate.a == 1.0,
+			"put away twice it is in its place at once")
+	# With no place in sight it goes off into the light; a show broken off in the middle leaves the screen free at once.
+	for made: int in [0, 1]:
+		var lost: Control = hud.show_card(id, 0, made)
+		var came := [false]
+		lost.closed.connect(func() -> void: came[0] = lost.landed)
+		await _frames(2)
+		lost.close()
+		_check(lost.leaving() and (hud.card_window == null) == (made > 0), "a card with no place to go to is put away, %d made" % made)
+		_check(await _is_freed(lost) and hud.card_window == null and not came[0], "and comes nowhere, %d made" % made)
 	page._take.pressed.emit()
 	await _frames(2)
 	book.close()
@@ -3052,6 +3068,16 @@ func _album_by_hand(main: Node) -> void:
 		hud.toggle_bag()
 	hud.bag.show_tab("bag")
 	await _frames(3)
+	hud.bag._book(at, -1)
+	var seen: Control = hud.card_window
+	var cell := Kit.place_of(hud.bag.slots[at])
+	_check(seen != null and cell.has_area() and seen.home.call() == cell, "a card of the bag goes back to its cell: %s" % cell)
+	hud.close_windows()
+	_check(hud.card_window == null and seen != null and not seen.visible and not seen.landed and Kit.place_of(hud.bag.slots[at]) == Rect2(),
+		"every window closed, it is gone at once")
+	hud.toggle_bag()
+	hud.bag.show_tab("bag")
+	await _frames(3)
 	hud.bag.let_go()
 	hud.bag.tap_slot(at)
 	hud.bag._use.pressed.emit()
@@ -3059,6 +3085,52 @@ func _album_by_hand(main: Node) -> void:
 	_check(mine.count(id, 0) == 1 and bag.count(CardThings.item()) == 0, "and the bag's button puts it into the album again")
 	hud.toggle_bag()
 	mine.from_dict({})
+	await _frames(2)
+
+
+## Puts the card of viewer `show` away: is it on its way till it comes to `place`, a rectangle of the canvas?
+func _flies_to(show: Control, place: Rect2) -> bool:
+	var hud: Control = show.get_parent()
+	var came := [false]
+	show.closed.connect(func() -> void: came[0] = show.landed and _lies_in(show, place))
+	show.close()
+	if not show.leaving() or hud.card_window != show:
+		return false
+	await _until(func() -> bool: return hud.card_window == null)
+	return came[0]
+
+
+## Does the card of viewer `show` lie in the middle of `place`, as large as fits it?
+func _lies_in(show: Control, place: Rect2) -> bool:
+	var at: Rect2 = show.stage.get_global_transform() * Rect2(Vector2.ZERO, show.stage.size)
+	var share := at.size / place.size
+	return at.get_center().distance_to(place.get_center()) < 1.0 and absf(maxf(share.x, share.y) - 1.0) < 0.03
+
+
+## Waits till node `n` is freed; whether it is.
+func _is_freed(n: Node) -> bool:
+	var it := n.get_instance_id()
+	await _until(func() -> bool: return not is_instance_id_valid(it))
+	return not is_instance_id_valid(it)
+
+
+## A collectible card on a wall: a tap shows it on the whole screen, and put away it flies back to where it hangs.
+func _card_on_wall(main: Node) -> void:
+	var at := Vector3i((main.player.position / main.CELL).floor()) + Vector3i(0, 0, -2)
+	for y in 2:
+		main.world.set_cell(at.x, at.y + y, at.z - 1, Mat.STONE)
+		main.world.set_cell(at.x, at.y + y, at.z, Mat.AIR)
+	main.session.placed.put(CardThings.item(), at, {"turn": 0, "text": CardThings.text_of(Cards.ALL[0].id, 1)})
+	await _frames(3)
+	var hung: Dictionary = main.placed.at(at)
+	_check(not hung.is_empty() and main.gathering.gather({"prop": hung}), "a card on a wall is looked at")
+	var show: Control = main.hud.card_window
+	if show != null:
+		await _frames(2)
+		var place: Rect2 = show.home.call()
+		_check(place.has_point(main.view.screen_of((Vector3(at) + Vector3(0.5, 0.5, 0.1)) * main.CELL)) and await _flies_to(show, place),
+			"put away it flies back to where it hangs: %s" % place)
+	main.session.placed.take_away(main.session.placed.at(at))
 	await _frames(2)
 
 
@@ -5087,10 +5159,11 @@ func _yard_by_tap(main: Node) -> void:
 	_check(flock != null and life.animals.size() == before + 24 and breeds.size() == 5, "24 birds of five breeds for the benchmark")
 	if flock != null:
 		flock.drop()
-	flock = BenchFlock.make(main, 24, "bears_days")
-	_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == "animals:sheep", "24 sheep for it too")
-	if flock != null:
-		flock.drop()
+	for of: Array in [[["wool", "bears_days"], "animals:sheep"], [["milk"], "animals:cow"]]:
+		flock = BenchFlock.make(main, 24, of[0])
+		_check(flock != null and life.animals.size() == before + 24 and life.animals[-1].kind == of[1], "24 of %s for it too" % of[1])
+		if flock != null:
+			flock.drop()
 	_check(life.animals.size() == before, "and none of them left after it")
 	bag.from_dict(kept)
 	bag.changed.emit()
@@ -5168,6 +5241,67 @@ func _shear_by_button(main: Node) -> void:
 	_check(bag.count("animals:sheep_wool") == 8 and seen.wool == 2 and not card.visible,
 		"and shears the wool it has grown again (%d)" % bag.count("animals:sheep_wool"))
 	life._remove(ewe)
+	bag.from_dict(kept)
+	bag.changed.emit()
+	await _frames(2)
+
+
+## A cow in front milked with the action button and with a tap: with an empty bucket in the hand it says so, all her jugs go
+## into the bag, the bucket stays as it was and her udder is seen milked at once; until it fills again the button strokes her
+## and a tap opens her card. A bucket of water milks nobody.
+func _milk_by_button(main: Node) -> void:
+	var c = main.controls
+	var life = main.session.wildlife
+	var bag = main.host.player.inventory
+	var kept: Dictionary = bag.to_dict()
+	bag.slots.fill(null)
+	bag.add("tools:bucket", 1)
+	bag.add("tools:bucket_full", 1)
+	c.active = 0
+	c.put_in_hand("tools:bucket", 0, false)
+	var feet := Vector3i((main.player.position / main.CELL).floor())
+	for z in range(feet.z - 3, feet.z + 4):
+		for x in range(feet.x - 3, feet.x + 11):
+			main.world.remove_tree(x, z)
+			for y in range(feet.y - 1, feet.y + 5):
+				main.world.set_cell(x, y, z, Mat.DIRT if y < feet.y else Mat.AIR)
+	main.player.facing = "e"
+	var cow = life._add("animals:cow", (Vector3(feet) + Vector3(2.8, 0.0, 0.5)) * main.CELL, 1)
+	cow.think = 1000.0
+	cow.owner = main.session.actions.owner_id(main.host.player)
+	cow.stay = cow.pos
+	cow.food = 1.0
+	cow.drink = 1.0
+	cow.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(cow)
+	await _until(func() -> bool: return _knows_tame(main, cow))
+	var seen = main.wildlife.by_id(cow.id)
+	_check(seen != null and seen.wool == 0 and seen.gives == 10, "a cow with her udder full")
+	_check(c.action_name() == "[to_milk]", "with an empty bucket in the hand the button milks her: %s" % c.action_name())
+	c.put_in_hand("tools:bucket_full", 0, false)
+	_check(c.action_name() != "[to_milk]", "with a full one it does not: %s" % c.action_name())
+	c.put_in_hand("tools:bucket", 0, false)
+	c.act_in_front()
+	await _until(func() -> bool: return bag.count("animals:milk") >= 4 and seen.gives == 0, 6000)
+	_check(bag.count("animals:milk") == 4 and bag.count("tools:bucket") == 1 and seen.wool == 1 and seen.gives == 0,
+		"four jugs of milk in the bag and the bucket empty as it was (%d and %d, look %d, %d grown)" % [bag.count("animals:milk"), bag.count("tools:bucket"), seen.wool, seen.gives])
+	_check(c.action_name() == "[stroke]", "milked, she is stroked: %s" % c.action_name())
+	var card = main.hud.animal
+	var back: Vector2 = main.view.screen_of(seen.pos + Vector3(0.0, main.creatures.looks[cow.kind].body.y, 0.0))
+	c.tap(0, back)
+	await _frames(2)
+	_check(card.visible and card.animal == seen and _button_in(card, "[stroke]") != null and _button_in(card, "[take_into_the_bag]") == null,
+		"a tap with the bucket on one just milked opens her card, which takes no cow into the bag")
+	card.close()
+	# Her udder full again; the hands are done with the four jugs first.
+	cow.shorn_at = main.session.clock.now() - 10.0
+	main.session.yard.tell(cow)
+	await _until(func() -> bool: return seen.gives == 10 and c.cooldown <= 0.0, 8000)
+	c.tap(0, back)
+	await _until(func() -> bool: return bag.count("animals:milk") >= 8 and seen.gives == 0, 6000)
+	_check(bag.count("animals:milk") == 8 and seen.wool == 1 and not card.visible,
+		"with her udder full again the same tap milks her (%d)" % bag.count("animals:milk"))
+	life._remove(cow)
 	bag.from_dict(kept)
 	bag.changed.emit()
 	await _frames(2)
@@ -7190,6 +7324,7 @@ func _run_clear_data() -> void:
 	await _favourites_in_palettes(main)
 	await _drawn_by_finger(main)
 	await _hung_on_trunk(main)
+	await _card_on_wall(main)
 	await _body_by_button(main)
 	await _station_recipes(main)
 	await _press_on_field(main)
@@ -7199,6 +7334,7 @@ func _run_clear_data() -> void:
 	await _trade_stands_still(main)
 	await _yard_by_tap(main)
 	await _shear_by_button(main)
+	await _milk_by_button(main)
 	await _batch_by_button(main)
 	await _kiln_by_hand(main)
 	await _own_number(main)

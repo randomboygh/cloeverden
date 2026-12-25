@@ -1440,6 +1440,17 @@ func _test_shaft() -> void:
 	for i in 10:
 		p = body.step(p, 1.0 / 60.0, false)
 	_check(absf(p.x / WorldData.CELL - 5.0 - Body.HALF_WIDTH) < 0.01, "a body walking into a wall stops at it, not a step short: %s" % [p / WorldData.CELL])
+	# A trench a cell wide under a low roof, the body a hair in its wall: no room over the wall nor a quarter of a cell aside.
+	w = WorldData.new(6, Vector2i(16, 16))
+	for z in 16:
+		for x in 16:
+			for y in 6:
+				if x != 5 or y < 2 or y > 3:
+					w.set_cell(x, y, z, Mat.STONE)
+	body = Body.new()
+	body.world = w
+	p = _push(body, Vector3(5.41, 2.0, 7.4), Vector2.ZERO, 0.1)
+	_check(not body._collides(p) and is_equal_approx(p.x, 5.5), "a body caught in the wall of a low trench is put in its middle: %s" % p)
 
 
 ## People do not walk through each other (Body.parting): two in one place step apart each
@@ -1572,6 +1583,15 @@ func _test_drifts() -> void:
 	w.set_cell(34, ground - 1, 34, Mat.AIR)
 	_check(w.drift_state.stale.has(Vector2i(2, 2)) and Drifts.top_at(w, spot.x, spot.z, 1.0) == top,
 		"an edit marks the drifts round it stale, the old ones serving till they are made again")
+	# The block dug from under a drift takes it along at once: a body on it hung over the hole till the new grid was made,
+	# for seconds at rest (the user's report, 2026-12-23: stuck in the middle block, the one dug last).
+	b.clock.snow = 1.0
+	var over := Vector3i(floori(spot.x), ground - 1, floori(spot.z))
+	var stood := _push(b, Vector3(over) + Vector3(0.5, 2.0, 0.5), Vector2.ZERO, 1.0)
+	w.set_cell(over.x, over.y, over.z, Mat.AIR)
+	var fell := _push(b, stood, Vector2.ZERO, 0.5)
+	_check(stood.y > ground + 0.1 and is_equal_approx(fell.y, ground - 1.0),
+		"the block under a drift dug, the body on it falls (%.2f, then %.2f)" % [stood.y, fell.y])
 	w.remove_chunk(Vector2i(2, 2))
 	_check(not w.drift_state.grids.has(Vector2i(2, 2)) and not w.drift_state.mounds.has(Vector2i(2, 2)),
 		"a chunk forgotten takes its drifts along")

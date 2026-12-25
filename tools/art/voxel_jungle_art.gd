@@ -67,6 +67,8 @@ static func drop(kind: String) -> VoxelModel:
 			return cocoa_beans()
 		"hot_cocoa":
 			return hot_cocoa()
+		"milk_cocoa":
+			return hot_cocoa(Color(0.66, 0.45, 0.29))
 		"chocolate":
 			return chocolate()
 		"rubber":
@@ -421,8 +423,8 @@ static func cocoa_beans() -> VoxelModel:
 	return m
 
 
-## A clay mug of hot cocoa, a spot of froth on it.
-static func hot_cocoa() -> VoxelModel:
+## A clay mug of hot cocoa (of colour `drink`, lighter with milk), a spot of froth on it.
+static func hot_cocoa(drink := Color(0.42, 0.23, 0.14)) -> VoxelModel:
 	var m := VoxelModel.new()
 	var clay := Color(0.86, 0.6, 0.4)
 	for y in 4:
@@ -435,7 +437,7 @@ static func hot_cocoa() -> VoxelModel:
 					m.set_voxel(Vector3i(x, y, z), clay * (1.12 if y == 3 else (0.95 if x < 1 else 0.8)))
 				elif y == 3:
 					var froth := x == 0 and z == 0 or x == -1 and z == 0 or x == 0 and z == 1
-					m.set_voxel(Vector3i(x, 2, z), LINEN if froth else Color(0.42, 0.23, 0.14))
+					m.set_voxel(Vector3i(x, 2, z), LINEN if froth else drink)
 	for y in range(1, 3):
 		m.set_voxel(Vector3i(3, y, 0), clay * 0.9)
 	return m

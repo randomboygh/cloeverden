@@ -1574,7 +1574,7 @@ func _test_taming(w: WorldData) -> void:
 	hare.shorn_at = life.clock.now() - spec.wool_days - 0.1
 	_check(actions.front_kind(who) == "shear", "a knife shears a tame hare's grown wool")
 	actions.act_in_front(who, 100)
-	_check(who.inventory.count(spec.wool) == 1 and not actions.wool_ready(hare), "a tuft of fluff into the bag")
+	_check(who.inventory.count(spec.wool) == 1 and not actions.gives_now(hare), "a tuft of fluff into the bag")
 	_check(actions.front_kind(who) != "shear", "then it grows again")
 	# Another's tame hare is not struck.
 	var stranger := Who.new()
@@ -1991,6 +1991,9 @@ func _test_fish_trap(w: WorldData) -> void:
 	var actions := WorldActions.new(w, life.clock, Rules.new())
 	actions.wildlife = life
 	actions.people = [who]
+	# The fish's and the trap's own rolls, whatever was rolled in the tests before.
+	life.rng.seed = 5
+	actions._trap_rng.seed = 5
 	var spot: Array = placed.put_spot(who, "tools:fish_trap", Vector3i(px + 8, 6, pz + side - 2), 40)
 	_check(spot[0] != null and spot[0].y == 5, "a fish trap goes on the bottom of the shallow water (%s)" % [spot[0]])
 	_check(placed.put_spot(who, "tools:fish_trap", Vector3i(px + 8, 6, pz + 4), 40)[0] == null,
@@ -2004,7 +2007,7 @@ func _test_fish_trap(w: WorldData) -> void:
 	var fish := _animal(life, "animals:roach", Vector3(mid.x, top - Wildlife.DIP * WorldData.CELL, mid.z - 4.0 * WorldData.CELL))
 	trap.items.add("tools:bait", 2)
 	var t0 := Time.get_ticks_msec()
-	for i in 1600:
+	for i in 8000:
 		life.update(0.05)
 		if i % 40 == 39:
 			actions.step_traps(WorldActions.TRAP_EVERY)
@@ -2164,6 +2167,14 @@ func _test_attacks(w: WorldData) -> void:
 	for i in 40:
 		life.update(0.05)
 	_check(bitten.size() == 2, "and bites no more while calm")
+
+	life.animals.clear()
+	boar = _animal(life, "animals:boar", at)
+	boar.health = spec.health
+	life.update(0.05)
+	var growled: bool = boar.state == "warn"
+	life.hurt(boar, 1, who.position, who)
+	_check(growled and boar.state == "charge" and boar.foe == who and boar.warn == 0.0, "one hit while it growls goes for them at once (%s)" % boar.state)
 
 	life.animals.clear()
 	var bear := _animal(life, "animals:bear", who.position + Vector3(4.0, 0.0, 0.0))
