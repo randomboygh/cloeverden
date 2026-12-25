@@ -18,7 +18,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 
-## How far over the animal's feet the text's lowest line hangs (world units).
+## How far over the animal's feet the text's lowest line hangs (world units up the picture, at any tilt of the camera).
 const TEXT_OVER := 0.9
 ## World units from a tap's ray within which an animal is chosen.
 const PICK_REACH := 0.7
@@ -101,7 +101,7 @@ func _process(_delta: float) -> void:
 			label = _label()
 			_labels[id] = label
 		label.text = card(m, AiRules.SPECIES.get(a.kind, {}), id == chosen)
-		_heads[id] = a.pos + Vector3(0.0, a.lift + TEXT_OVER, 0.0)
+		_heads[id] = a.pos + Vector3(0.0, a.lift, 0.0) + PixelView.up_drawn(TEXT_OVER)
 		drew = _draw(a, m, w) or drew
 	_place_labels()
 	if not drew:

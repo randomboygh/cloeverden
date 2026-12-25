@@ -627,18 +627,37 @@ func water_col(x: int, z: int) -> int:
 	return 0 if c == null else c.water[((z & MASK) << SHIFT) | (x & MASK)]
 
 
-## Whether the water of column (x, z) lies open to a body whose feet are in level `feet`: air over it up to them, not the
-## roof of a cave under the ground in front (the user's report 2026-11-20: the button drank "sea water" in a forest over a
-## cave lake). False with no water there.
+## Whether column (x, z) has water that lies open to a body whose feet are in level `feet` (open_water).
 func water_open(x: int, z: int, feet: int) -> bool:
+	return open_water(x, z, feet) >= 0
+
+
+## The top level of the water of column (x, z) that lies open to a body whose feet are in level `feet`, -1 for none: air
+## over it up to them, not the roof of a cave under the ground in front (the user's report 2026-11-20: the button drank
+## "sea water" in a forest over a cave lake), and its bed no higher than their head. A lake over the tunnel they stand in is
+## passed over (the user's report 2026-12-23: its water was drunk through the tunnel's roof), to a water lower down, a cave's.
+func open_water(x: int, z: int, feet: int) -> int:
 	var bits := water_col(x, z)
-	if bits == 0:
-		return false
-	var top := top_level(bits)
-	for y in range(top + 1, maxi(top + 2, feet + 1)):
-		if get_cell(x, y, z) != Mat.AIR:
-			return false
-	return true
+	while bits != 0:
+		var top := top_level(bits)
+		var bed := top_level(~bits & ((1 << top) - 1))
+		if bed <= feet:
+			for y in range(top + 1, maxi(top + 2, feet + 1)):
+				if get_cell(x, y, z) != Mat.AIR:
+					return -1
+			return top
+		bits &= (1 << bed) - 1
+	return -1
+
+
+## Whether a roof (Mat.is_roof: ground, a floor, no trunk or crown) stands over the feet of a body in column (x, z), in
+## level `feet`, no higher than right over water level `top`: from a tunnel under a lake or beside it, and in a
+## passage flooded to its ceiling, that water's surface is out of reach.
+func roof_under_water(x: int, z: int, feet: int, top: int) -> bool:
+	for y in range(feet + 1, top + 2):
+		if Mat.is_roof(get_cell(x, y, z)):
+			return true
+	return false
 
 
 ## Whether fireflies fly over column (x, z) on a warm night: grass on top, a bush or a tree's crown over it; not
