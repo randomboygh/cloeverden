@@ -202,7 +202,7 @@ func _events(who, knows, clock) -> void:
 				knows.note("events", "weather_signs", "seen")
 			if item.get("insect", false):
 				knows.note("events", "insect", "seen")
-			# What spoilt food turns into (Items.rots_to) in the bag: the article on cellars.
+			# What spoilt food turns into (_rotten) in the bag: the article on cellars.
 			if _rotten().has(id):
 				knows.note("events", "spoiled", "seen")
 			if AiRules.CATCHES.has(id):
@@ -212,15 +212,15 @@ func _events(who, knows, clock) -> void:
 				knows.note("events", "crossing", "seen")
 
 
-## The items spoilt food turns into (Items.rots_to of any item) -> true, found again when
-## the content is read anew.
+## The items spoilt food turns into (Items.rots_to of any item) that are no food themselves (milk only turns sour)
+## -> true, found again when the content is read anew.
 func _rotten() -> Dictionary:
 	if not is_same(_rot_for, Items.BY_ID):
 		_rot_for = Items.BY_ID
 		_rot = {}
 		for id: String in Items.IDS:
 			var into := Items.rots_to(id)
-			if into != "":
+			if into != "" and Items.food(into) <= 0.0:
 				_rot[into] = true
 	return _rot
 

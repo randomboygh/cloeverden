@@ -18,8 +18,8 @@ static var CARCASSES := {}
 ## The items a fish becomes when caught on a line (its `catch`, id -> true): the knowledge
 ## book's article on fish biting opens with the first (Notice).
 static var CATCHES := {}
-## The kinds that go about in the wild flocks of another, one to a flock, and not by numbers of their own: a species that
-## is another's `mate` and has no `count` (a rooster among the hens) -> the kind of that flock.
+## The kinds that go about in the wild flocks of another and not by numbers of their own (they have no `count`) -> the kind
+## of that flock: its `mate`, one to a flock (a rooster among the hens), and its `young`, where it has `wild_young` (calves).
 static var ESCORTS := {}
 
 
@@ -48,9 +48,12 @@ static func refresh() -> void:
 		if r.get("catch", "") != "" and r.get("swims", false):
 			CATCHES[r.catch] = true
 	for id: String in SPECIES:
-		var mate: String = SPECIES[id].get("mate", "")
-		if mate != id and SPECIES.has(mate) and SPECIES[id].count > 0 and SPECIES[mate].count <= 0 and SPECIES[id].flock[1] > 1:
-			ESCORTS[mate] = id
+		var spec: Dictionary = SPECIES[id]
+		if spec.count <= 0 or spec.flock[1] <= 1:
+			continue
+		for other: String in [spec.get("mate", ""), spec.get("young", "") if float(spec.get("wild_young", 0.0)) > 0.0 else ""]:
+			if other != id and SPECIES.has(other) and SPECIES[other].count <= 0:
+				ESCORTS[other] = id
 
 
 ## The name of breed `breed` (a word of a species' `breeds`) for the player: the phrase `[breed.<word>]` of the lang
@@ -65,8 +68,19 @@ static func breed_of(spec: Dictionary, tint: int) -> String:
 	return "" if breeds.is_empty() else breeds[posmod(tint, breeds.size())]
 
 
-## Which of the looks of its wool (its `wool_looks`, 0 the whole fleece, the last just shorn) an animal of species `spec`
-## has whose wool has grown `share` (0..1).
+## What a person takes off a tame animal of species `spec` again and again as it grows back: its `wool` or its `milk`, ""
+## for none.
+static func grown(spec: Dictionary) -> String:
+	return spec.wool if spec.get("wool", "") != "" else spec.get("milk", "")
+
+
+## The days in which that grows back (`wool_days`, `milk_days`).
+static func grown_days(spec: Dictionary) -> float:
+	return float(spec.wool_days if spec.get("wool", "") != "" else spec.milk_days)
+
+
+## Which of the looks of what grows on it (its `wool_looks`, 0 the whole fleece or a full udder, the last just shorn or
+## milked) an animal of species `spec` has on which it has grown `share` (0..1).
 static func wool_look(spec: Dictionary, share: float) -> int:
 	var n: int = spec.get("wool_looks", 1)
 	return clampi(n - 1 - floori(share * (n - 1) + 0.001), 0, n - 1)
@@ -92,6 +106,10 @@ static func check() -> PackedStringArray:
 				% [id, tail, SPECIES[id].frames])
 		if SPECIES[id].flock[0] > SPECIES[id].flock[1]:
 			out.append("creatures: `%s`: flock [from, to] has from above to" % id)
+		if SPECIES[id].wool != "" and SPECIES[id].milk != "":
+			out.append("creatures: `%s` gives both wool and milk: one thing grows on a tame animal" % id)
+		if SPECIES[id].warns > maxi(1, SPECIES[id].attack):
+			out.append("creatures: `%s` warns in %d frames of its %d attack ones" % [id, SPECIES[id].warns, SPECIES[id].attack])
 		for w: Dictionary in SPECIES[id].wild_breeds:
 			if not w.breed in SPECIES[id].breeds:
 				out.append("creatures: `%s`: wild_breeds names `%s`, none of its breeds" % [id, w.breed])

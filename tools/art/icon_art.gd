@@ -21,6 +21,7 @@ const BuildArt := preload("res://tools/art/icon_build_art.gd")
 const YardArt := preload("res://tools/art/icon_yard_art.gd")
 const NorthArt := preload("res://tools/art/icon_north_art.gd")
 const WoolArt := preload("res://tools/art/icon_wool_art.gd")
+const MilkArt := preload("res://tools/art/icon_milk_art.gd")
 const FlockArt := preload("res://tools/art/icon_flock_art.gd")
 const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
 const GemArt := preload("res://tools/art/icon_gem_art.gd")
@@ -28,7 +29,7 @@ const GemArt := preload("res://tools/art/icon_gem_art.gd")
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, FlockArt, JungleArt, GemArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, FlockArt, JungleArt, GemArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's

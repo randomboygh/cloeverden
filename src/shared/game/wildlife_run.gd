@@ -431,8 +431,9 @@ func _bring_shoal(record: Dictionary, kinds: Array, q: Array, n: int) -> void:
 		for attempt in 6:
 			var off: Vector2 = up * rng.randf_range(-8.0, 8.0) + side * rng.randf_range(-6.0, 6.0)
 			var at: Vector2 = ((q[0] as Vector2) + off) * CELL
+			# The shoal is out of sight, but wide: none of it comes on a screen's edge.
 			if world.chunk_at(floori(at.x / CELL), floori(at.y / CELL)) == null or water_room(at.x, at.y) < CELL \
-					or water_top(at.x, at.y) == -INF:
+					or water_top(at.x, at.y) == -INF or _on_screen(Vector3(at.x, 0.0, at.y), RUN_MARGIN * 0.5):
 				continue
 			var kind: String = kinds[rng.randi() % kinds.size()]
 			var a := _add(kind, Vector3(at.x, _floor(AiRules.SPECIES[kind], at.x, at.y), at.y))

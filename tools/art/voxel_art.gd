@@ -7,6 +7,7 @@ const VoxelModel := preload("res://src/client/view/voxel_model.gd")
 const FurnitureArt := preload("res://tools/art/voxel_furniture_art.gd")
 const YardArt := preload("res://tools/art/voxel_yard_art.gd")
 const WoolArt := preload("res://tools/art/voxel_wool_art.gd")
+const MilkArt := preload("res://tools/art/voxel_milk_art.gd")
 const FlockArt := preload("res://tools/art/voxel_flock_art.gd")
 const GardenArt := preload("res://tools/art/voxel_garden_art.gd")
 const SeasonalArt := preload("res://tools/art/voxel_seasonal_art.gd")
@@ -216,6 +217,9 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 	var wool = WoolArt.prop(model)
 	if wool != null:
 		return wool
+	var dairy = MilkArt.prop(model)
+	if dairy != null:
+		return dairy
 	return FurnitureArt.prop(kind)
 
 
@@ -234,6 +238,9 @@ static func drop(model: String) -> VoxelModel:
 	var wool = WoolArt.drop(model)
 	if wool != null:
 		return wool
+	var dairy = MilkArt.drop(model)
+	if dairy != null:
+		return dairy
 	var flock = FlockArt.drop(model)
 	if flock != null:
 		return flock
@@ -287,7 +294,7 @@ static func drop(model: String) -> VoxelModel:
 				"figurine_bear":
 			return FigurineArt.figurine(model)
 		"canoe", "tall_clock_swing", "rubber_ball", "latex_cup", "latex", "hevea_seed", "mahogany_seed", "mahogany_planks", "cocoa_pod", \
-				"cocoa_beans", "hot_cocoa", "chocolate", "rubber":
+				"cocoa_beans", "hot_cocoa", "milk_cocoa", "chocolate", "rubber":
 			return JungleArt.drop(model)
 		"mahogany_log":
 			return _log(Color(0.3, 0.19, 0.15), Color(0.62, 0.28, 0.18))
@@ -620,6 +627,14 @@ static func drop(model: String) -> VoxelModel:
 			return _jug(Color(0.42, 0.24, 0.14))
 		"apple_juice":
 			return _jug(Color(0.86, 0.68, 0.3))
+		"milk":
+			return _jug(Color(0.95, 0.94, 0.9))
+		"sour_milk":
+			return _stew(Color(0.95, 0.94, 0.9), Color(0.86, 0.84, 0.78), Color(0.9, 0.88, 0.82))
+		"cottage_cheese":
+			return _stew(Color(0.9, 0.88, 0.82), Color(0.97, 0.96, 0.92), Color(0.84, 0.82, 0.76))
+		"milk_porridge":
+			return _stew(Color(0.93, 0.88, 0.72), Color(0.86, 0.76, 0.52), Color(0.74, 0.26, 0.34))
 		"beer_wort":
 			return _jug(Color(0.8, 0.62, 0.3))
 		"brined_turnip":
