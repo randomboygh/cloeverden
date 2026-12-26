@@ -111,6 +111,7 @@ var well: MapFrame.Layer
 ## Over the whole window, in the well's pixels: the windows opened on the map.
 var _over: Control
 var _ground: MapFrame.Layer
+var _paper: MapFrame.Layer
 var _trail: MapFrame.Layer
 var _top: MapFrame.Layer
 var _popup: PanelContainer
@@ -211,6 +212,9 @@ func _build_well(left: Control) -> void:
 	_ground = MapFrame.ground_layer(func(l: Control) -> void:
 		minimap.draw_ground(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER)
 	well.add_child(_ground)
+	_paper = MapFrame.paper_layer(func(l: Control) -> void:
+		minimap.draw_paper(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER)
+	well.add_child(_paper)
 	# The trail (Trail) between the ground and the marks, clipped to the map's rounded rectangle as the ground is.
 	_trail = MapFrame.ground_layer(func(l: Control) -> void:
 		minimap.draw_trail(l, Rect2(Vector2.ZERO, l.size), centre, zoom()), CORNER, true)
@@ -222,6 +226,7 @@ func _build_well(left: Control) -> void:
 func _fill_well() -> void:
 	var all := Rect2(Vector2.ZERO, well.size)
 	MapFrame.place_ground(_ground, all)
+	MapFrame.place_ground(_paper, all)
 	MapFrame.place_ground(_trail, all)
 	_top.size = all.size
 	redraw()
@@ -407,7 +412,7 @@ func _on_layers(hidden: Array) -> void:
 
 ## Redraws the ground, what is drawn over it and the scale.
 func redraw() -> void:
-	for l: Control in [_ground, _trail, _top, _scale]:
+	for l: Control in [_ground, _paper, _trail, _top, _scale]:
 		l.queue_redraw()
 
 

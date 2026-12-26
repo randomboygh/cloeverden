@@ -38,6 +38,12 @@ static func ground_layer(p: Callable, radius: int, plain := false) -> Layer:
 	return l
 
 
+static func paper_layer(p: Callable, radius: int) -> Layer:
+	var l := ground_layer(p, radius)
+	(l.material as ShaderMaterial).shader = preload("res://shaders/map_paper.gdshader")
+	return l
+
+
 ## Puts a ground layer at `rect` of its parent.
 static func place_ground(l: Layer, rect: Rect2) -> void:
 	l.position = rect.position

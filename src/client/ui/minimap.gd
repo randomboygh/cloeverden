@@ -214,6 +214,9 @@ func _init() -> void:
 	_ground = MapFrame.ground_layer(func(l: Control) -> void:
 		draw_ground(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
 	add_child(_ground)
+	_paper = MapFrame.paper_layer(func(l: Control) -> void:
+		draw_paper(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0), CORNER)
+	add_child(_paper)
 	_land = MapFrame.ground_layer(func(l: Control) -> void:
 		draw_land(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
 		draw_peace(l, Rect2(Vector2.ZERO, l.size), Vector2(player_cell), 1.0)
@@ -256,7 +259,7 @@ func set_side(px: int) -> void:
 
 ## Turns the ground and the land claimed so that the way the camera looks is up (turn).
 func _place_layers() -> void:
-	for l: MapFrame.Layer in [_ground, _land]:
+	for l: MapFrame.Layer in [_ground, _paper, _land]:
 		place_turning(l, Rect2(FRAME, FRAME, side, side), turn())
 		l.queue_redraw()
 
@@ -271,6 +274,7 @@ func turn() -> float:
 func redraw() -> void:
 	queue_redraw()
 	_ground.queue_redraw()
+	_paper.queue_redraw()
 	_land.queue_redraw()
 	_top.queue_redraw()
 
@@ -421,8 +425,74 @@ func _color(w: WorldData, x: int, z: int) -> Color:
 	c = c * (0.7 + 0.6 * clampf((y - sea) / float(top - sea), 0.0, 1.0))
 	if leaf != 0:
 		c = c.lerp(LEAVES, 0.75)
+	if RELIEF > 0.0:
+		c = c * _relief(w, x, z, y, leaf != 0)
 	c.a = 1.0
 	return c
+
+
+## PROTOTYPE
+static var RELIEF := 1.0
+var paper_look := {}
+var _mask: ImageTexture
+var _paper: MapFrame.Layer
+
+
+## How the sun of the maps, in the north-west, lights a column whose top is at `y`: over 1 where the land rises
+## towards it, under 1 where it falls away and in the shadow of what stands higher.
+func _relief(w: WorldData, x: int, z: int, y: int, crown: bool) -> float:
+	var h := y + (CROWN if crown else 0)
+	var near := _high(w, x - STEP, z - STEP, h)
+	var over := _high(w, x + STEP, z + STEP, h)
+	var k := 1.0 + clampf((h - near) * 0.12, -0.26, 0.26) + clampf((over - h) * -0.04, -0.08, 0.1)
+	for i in range(1, 6):
+		if _high(w, x - STEP * i, z - STEP * i, h) - h >= i * 2:
+			k -= 0.16
+			break
+	return lerpf(1.0, k, RELIEF)
+
+
+const CROWN := 2
+
+
+func _high(w: WorldData, x: int, z: int, none: int) -> int:
+	var ch: WorldData.Chunk = w.chunk_at(x, z)
+	if ch == null:
+		return none
+	var col := WorldData.col_of(x, z)
+	var y := WorldData.top_level(~(ch.air[col] | ch.leaf[col] | ch.logs[col]) & w.all_bits)
+	return none if y < 0 else y + (CROWN if ch.leaf[col] != 0 else 0)
+
+
+func draw_paper(canvas: CanvasItem, rect: Rect2, centre: Vector2, zoom: float) -> void:
+	if paper_look.is_empty() or underground:
+		return
+	var half := rect.size * 0.5 / zoom * STEP
+	var from := Vector2i(((centre - half) / WorldData.CHUNK).floor()) - Vector2i(2, 2)
+	var to := Vector2i(((centre + half) / WorldData.CHUNK).floor()) + Vector2i(3, 3)
+	var img := Image.create_empty(to.x - from.x, to.y - from.y, false, Image.FORMAT_R8)
+	for rz in range(from.y >> REGION_SHIFT, (to.y >> REGION_SHIFT) + 1):
+		for rx in range(from.x >> REGION_SHIFT, (to.x >> REGION_SHIFT) + 1):
+			var r: Dictionary = regions.get(Vector2i(rx, rz), {})
+			if r.is_empty():
+				continue
+			if not r.has("mask"):
+				var bits := Image.create_empty(REGION, REGION, false, Image.FORMAT_R8)
+				for z in REGION:
+					for x in REGION:
+						if (r.image as Image).get_pixel(x * CHUNK_PX, z * CHUNK_PX).a > 0.0:
+							bits.set_pixel(x, z, Color.WHITE)
+				r.mask = bits
+			img.blit_rect(r.mask, Rect2i(0, 0, REGION, REGION), Vector2i(rx, rz) * REGION - from)
+	var m := canvas.material as ShaderMaterial
+	m.set_shader_parameter("explored", ImageTexture.create_from_image(img))
+	var corner := Vector2(from * CHUNK_PX)
+	m.set_shader_parameter("corner", corner)
+	m.set_shader_parameter("origin", centre / STEP - rect.size * 0.5 / zoom - corner)
+	m.set_shader_parameter("zoom", zoom)
+	for k: String in paper_look:
+		m.set_shader_parameter(k, paper_look[k])
+	canvas.draw_rect(rect, Color.WHITE)
 
 
 ## Sends the changed regions to the renderer; true when it did.
@@ -820,7 +890,7 @@ func set_view_up(up: Vector2) -> void:
 		view_up = up
 		# The ground round the player is drawn as wide as the map's diagonal: turned, it
 		# needs no new drawing, only the marks over it.
-		for l: MapFrame.Layer in [_ground, _land]:
+		for l: MapFrame.Layer in [_ground, _paper, _land]:
 			place_turning(l, Rect2(FRAME, FRAME, side, side), turn())
 		_top.queue_redraw()
 
