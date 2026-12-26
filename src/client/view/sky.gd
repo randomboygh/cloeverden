@@ -187,6 +187,13 @@ var env: Environment
 ## Brightness of a lightning flash, 0 most of the time.
 var flash := 0.0
 var flash_clock := 6.0
+## The light of a meteor over the land (MeteorView): [the way to it, its colour, how bright it is]; empty for none. While it
+## outshines the sun or the moon it is the one light that casts, so the shadows run round the trees as it flies by.
+var bolide := []
+## A blow of air on top of the wind (x east, y south), dying down by itself in BLOW_FADES seconds: the shock of a meteor's
+## fall goes over the land (MeteorView).
+var blow := Vector2.ZERO
+const BLOW_FADES := 0.9
 ## Moonlight 0 (new moon) .. 1 (full moon), and the tools' override (-1: the clock's,
 ## Clock.moon_pin, which the playtest page sets on the server).
 var moon := 1.0
@@ -634,7 +641,7 @@ func slow_due() -> bool:
 	if slow_now:
 		slow_now = false
 		return true
-	if flash > 0.0 or _flash_shown > 0.0:
+	if flash > 0.0 or _flash_shown > 0.0 or not bolide.is_empty() or _bolide_day > 0.0:
 		return true
 	return _switches() != _slow_key
 
@@ -695,6 +702,7 @@ func _update_light(delta: float, slow := true) -> void:
 		_aim_sun((fmod(sun_time + 0.5, 1.0) - 0.5) * 180.0 - 25.0, lerpf(14.0, 50.0, cos(sun_time * TAU)))
 		sun.light_color = Color(0.6, 0.7, 1.0)
 		sun.light_energy = moon_energy(rise, moonlight)
+	_light_bolide()
 	_yield_moon(h, delta)
 	# The interface's glint (UiLight): as bright as the sun's or the moon's light, dimmed by clouds.
 	if h > 0.0:
@@ -712,7 +720,7 @@ func _update_light(delta: float, slow := true) -> void:
 	if out != dark:
 		dark = out
 		sun.visible = not out
-	var night := 1.0 - daylight
+	var night := (1.0 - daylight) * (1.0 - _bolide_day * BOLIDE_SKY)
 	# A moonless night is dark blue (the user's ask 2026-12-05), lit only by fires and the torch.
 	var night_ambient := Color(0.11, 0.15, 0.34).lerp(Color(0.16, 0.2, 0.36), minf(moonlight, 1.0))
 	var night_energy := lerpf(0.85, 0.9, minf(moonlight, 1.0))
@@ -760,7 +768,7 @@ func _update_light(delta: float, slow := true) -> void:
 		env.background_color = background
 	if game.player != null:
 		_update_torch(delta)
-	_update_grade(golden, night, minf(moonlight, 1.0))
+	_update_grade(golden, (1.0 - daylight) * (1.0 - _bolide_day), minf(moonlight, 1.0))
 	_update_fog(golden, delta)
 
 
@@ -880,7 +888,7 @@ static func charge_gain(left: float) -> float:
 ## (Effects.casting), the moon's shadow fades out and is put off (moon_yields); back on and in once none does, or by
 ## day. Written only as it changes: each write of shadow_enabled picks other shaders (ShaderWarmup.wanted builds them).
 func _yield_moon(h: float, delta: float) -> void:
-	var give: bool = moon_yields and moon_gives and not keep_moon_shadow and shadows_on and h <= 0.0 \
+	var give: bool = moon_yields and moon_gives and not keep_moon_shadow and shadows_on and h <= 0.0 and bolide.is_empty() \
 			and game.effects != null and game.effects.casting(game.player)
 	var fade := 1.0 if h > 0.0 else delta / MOON_FADE
 	_moon_shadow = clampf(_moon_shadow + (-fade if give else fade), 0.0, 1.0)
@@ -890,6 +898,32 @@ func _yield_moon(h: float, delta: float) -> void:
 		sun.shadow_enabled = shadows_on and not off
 	if sun.shadow_opacity != _moon_shadow:
 		sun.shadow_opacity = _moon_shadow
+
+
+## How much of the night's colours the meteor turns into the day's this frame (_light_bolide).
+var _bolide_day := 0.0
+## How much of the night a meteor's light turns into day for each part of it over the moon's, and the most of it; the sky's
+## own light turns by BOLIDE_SKY of that, so the shadows stay dark.
+const BOLIDE_DAY := 0.5
+const BOLIDE_DAY_MOST := 0.85
+const BOLIDE_SKY := 0.45
+## Over how much light more than the moon's the one light goes over from the moon's place and colour to the meteor's: the
+## shadows swing round to it and back, with no jump.
+const BOLIDE_BLEND := 0.4
+
+
+## The meteor's light in place of the sun's or the moon's while it is the brighter (bolide).
+func _light_bolide() -> void:
+	_bolide_day = 0.0
+	if bolide.is_empty() or bolide[2] <= sun.light_energy:
+		return
+	var over: float = bolide[2] - sun.light_energy
+	var own := smoothstep(0.0, BOLIDE_BLEND, over)
+	_bolide_day = minf(over * BOLIDE_DAY, BOLIDE_DAY_MOST)
+	var to: Vector3 = to_sun.slerp((bolide[0] as Vector3).normalized(), own)
+	_aim_sun(rad_to_deg(atan2(-to.x, to.z)), rad_to_deg(asin(clampf(to.y, -1.0, 1.0))))
+	sun.light_color = sun.light_color.lerp(bolide[1], own)
+	sun.light_energy = bolide[2]
 
 
 ## `moonlight` how bright it shines through the clouds (0 on a moonless night).
@@ -1213,7 +1247,10 @@ func _update_wind(delta: float) -> void:
 	var dir: Vector2 = clock.wind_dir()
 	var strength := gust * (1.0 + storm_wind * 0.5) + storm_wind
 	var wind := dir * strength + Vector2(-dir.y, dir.x) * 0.15
-	wind_now = dir * strength
+	if blow != Vector2.ZERO:
+		blow = blow * exp(-delta / BLOW_FADES) if blow.length() > 0.05 else Vector2.ZERO
+		wind += blow
+	wind_now = dir * strength + blow
 	var cloud_step := (dir * 0.6 + Vector2(0.0, 0.25)) * delta * (1.0 + strength)
 	cloud_pos -= cloud_step
 	# A storm's haze streams faster than the clouds, the stronger the wind.
