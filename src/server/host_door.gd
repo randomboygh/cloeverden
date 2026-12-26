@@ -77,6 +77,7 @@ func _look(all: bool, stamp: Variant) -> Dictionary:
 	out.access = server.access
 	out.log = node.log_lines
 	out.load = node.load_told()
+	out.backups = node.backups_told()
 	if node.tunnel != null:
 		out.tunnel = {"url": node.tunnel.url, "failed": node.tunnel.failed, "link": node.tunnel.link()}
 	var fights = node.session.fight_log

@@ -14,7 +14,8 @@ saved world and to convert the saves of old versions.
   `players/<name>.json` (the place and the modules' parts; `local.json` is the world's own character, the same record alone
   and on a server, [network/identity.md](network/identity.md)), `chunks/<cx>_<cz>.bin` (a changed chunk:
   `WorldGen.pack`, `store_var`, zstd), `map/<rx>_<rz>.bin` (a region of the map, `store_var` packed with FastLZ since optimization row 9, zstd before: both read alike), `map/cave_<rx>_<band>_<rz>.bin` (a region of the map of the caves, `CaveMap`, the same way; `WorldStore.read_caves`, `SaveWriter.cave`), `map/marks.json` and more of the map (`MapKeeper` below), `current.json` (which world
-  to start from), `world.json.bak` (the `world.json` before the last save). A file is written beside and moved
+  to start from), `world.json.bak` (the `world.json` before the last save), `backups/` (the copies a server keeps of the
+  world, [network/server.md](network/server.md); neither the saves' export nor a world's file takes them). A file is written beside and moved
   over: an interrupted write leaves the old one whole. A save of several files is written beside first
   (`write_chunk(key, d, true)`, `put_beside`) and moved together by `commit` only when every write went well,
   `world.json` last (`move_world`: the one there, if it was read whole or written here, becomes the backup);

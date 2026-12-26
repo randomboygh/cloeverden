@@ -23,6 +23,7 @@
   // engine is still on its way, then behind the menu, then behind the loading screen while the rest of the game is
   // compiled. As the engine comes to link a program with the texts of one of them, that one becomes the engine's (`own`).
   // They are made in the context of the engine's own canvas, which the page asks for before the engine does (WANTED).
+  // A first start, and the one after an update that changed them, has those that come with the build in their place.
   //
   // `?nostub` in the page's address leaves all of it out, `?noahead` the putting off and the last start's.
   if (typeof WebGL2RenderingContext === 'undefined' || location.search.indexOf('nostub') >= 0) return;
@@ -117,8 +118,12 @@
     get weight() { return put_off + (loading && same ? weights(spare.concat(ours).filter(due)) : 0); },
     get done() { return put_done + (loading && same ? weights(ours.filter(there).filter(due)) : 0); },
     // Of the last start's programs: how many were kept, how many of them were given to the browser before the menu showed,
-    // and how many the engine asked for; and how many others it asked for up to the first world.
+    // and how many the engine asked for; and how many others it asked for up to the first world. Whether they came with the
+    // build, not from the last start.
     kept: 0, early: 0, used: 0, others: 0,
+    get shipped() { return !!texts && texts.shipped; },
+    // Whether the player's picture is the lightest, the shadows off: such a start asks for other programs of the build's.
+    light: false,
     // Whether a page before this one died over a program behind the menu (BUILDING).
     died: died(),
     // A loading begins, or the menu's work: the count starts from what was not come to before it, and the browser is given
@@ -181,6 +186,8 @@
         one.idle = one.seen ? 0 : one.idle + 1;
         if (one.idle > (same ? IDLE : 0)) delete known[name];
       });
+      // The build's are the last start's from now on.
+      if (texts.shipped) soon();
     },
     // The engine's next frame (index.js, patched), true when it is seen to here. The browser gives the page no frame while
     // its graphics process builds a program, up to a second on a phone, so the engine's loop goes by a timer then: behind the
@@ -349,11 +356,12 @@
     count(known[name]);
   }
 
-  // The engine asked for `one`, of the last start's or not.
+  // The engine asked for `one`, of the last start's or not. One let go of as the world came is kept on.
   function count(one) {
     if (!over) one.seen++;
     else if (one.idle) soon();
     one.idle = 0;
+    known[one.id] = one;
   }
 
   function soon() {
@@ -362,7 +370,7 @@
 
   function write() {
     keeping = 0;
-    if (!texts.write(Object.keys(known).map(function (name) { return known[name]; }))) soon();
+    if (!texts.write(Object.keys(known).map(function (name) { return known[name]; }), ahead.light)) soon();
   }
 
   // The last start's programs are there (web_texts.js), as a rule before the engine is. They wait for a frame of the page: the

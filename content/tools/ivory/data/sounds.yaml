@@ -2,4 +2,6 @@
 # (Notes, src/client/audio/notes.gd).
 - id: ivory_note
   title: "[tools.sounds.ivory_note]"
+  variants: 3
+  pitches: [-12, 0, 12]
   volume: 0.8

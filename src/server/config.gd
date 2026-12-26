@@ -4,7 +4,7 @@ extends RefCounted
 ## server set up there starts from the terminal the same), then the user arguments of
 ## the command line over it: `godot --headless -- --server [--config <file>] [--port N]
 ## [--world <folder>] [--seed N] [--players N] [--password <word>] [--name <title>] [--motd <text>]
-## [--autosave <seconds>] [--no-save] [--no-lan] [--pvp off|land|all] [--death nothing|bag|all]
+## [--autosave <seconds>] [--backup-every off|start|<hours>] [--backup-keep N] [--restore <copy>] [--no-save] [--no-lan] [--pvp off|land|all] [--death nothing|bag|all]
 ## [--cheats off|host|listed|all] [--tunnel [--cloudflared <file>]]
 ## [--real-weather] [--real-time] [--real-season] [--day-minutes N] [--season-days N] [--wait-empty] [--no-console]
 ## [--playtest [--minutes N] [--bots N] [--bot-logs <folder>]]`. The
@@ -56,6 +56,12 @@ var bind := "*"
 ## when `save` is off (a test world tried out).
 var autosave := 10.0
 var save := true
+## Copies of the world (WorldBackups): hours between two, 0 one at each start, under 0 none by themselves; how many are kept.
+var backup_every := 24.0
+var backup_keep := 7
+## The copy the world goes back to (its number in the list or its name) before the server ends: `--restore`, which starts
+## nothing. "" none.
+var restore := ""
 ## Access from the internet through a Cloudflare quick tunnel (Tunnel, С7), and the
 ## cloudflared to run ("" to look for it beside the game and on the PATH).
 var tunnel := false
@@ -127,6 +133,8 @@ func read(path := "") -> void:
 	bind = str(cfg.get_value("server", "bind", bind))
 	autosave = maxf(1.0, float(cfg.get_value("server", "autosave", autosave)))
 	save = bool(cfg.get_value("server", "save", save))
+	backup_every = _hours(float(cfg.get_value("server", "backup_every", backup_every)))
+	backup_keep = _copies(int(cfg.get_value("server", "backup_keep", backup_keep)))
 	tunnel = bool(cfg.get_value("server", "tunnel", tunnel))
 	cloudflared = str(cfg.get_value("server", "cloudflared", cloudflared))
 	lan = bool(cfg.get_value("server", "lan", lan))
@@ -167,6 +175,8 @@ func write(path := "") -> bool:
 	cfg.set_value("server", "bind", bind)
 	cfg.set_value("server", "autosave", autosave)
 	cfg.set_value("server", "save", save)
+	cfg.set_value("server", "backup_every", backup_every)
+	cfg.set_value("server", "backup_keep", backup_keep)
 	cfg.set_value("server", "tunnel", tunnel)
 	cfg.set_value("server", "cloudflared", cloudflared)
 	cfg.set_value("server", "lan", lan)
@@ -260,6 +270,15 @@ func take_args(args: PackedStringArray) -> void:
 			"--cheats":
 				cheats = next
 				j += 1
+			"--backup-every":
+				backup_every = -1.0 if next == "off" else (0.0 if next == "start" else _hours(float(next)))
+				j += 1
+			"--backup-keep":
+				backup_keep = _copies(int(next))
+				j += 1
+			"--restore":
+				restore = next if next != "" else "?"
+				j += 1
 			"--no-save":
 				save = false
 			"--tunnel":
@@ -321,7 +340,7 @@ func read_from() -> String:
 ## (Rules.to_dict), the file's over their defaults.
 func shown() -> Dictionary:
 	return {"title": title, "motd": motd, "port": port, "max_players": max_players, "password": password,
-		"autosave": autosave, "tunnel": tunnel, "cheats": cheats, "real_weather": real_weather,
+		"autosave": autosave, "backup_every": backup_every, "backup_keep": backup_keep, "tunnel": tunnel, "cheats": cheats, "real_weather": real_weather,
 		"real_time": real_time, "real_season": real_season, "wait_empty": wait_empty, "apart": apart,
 		"day_minutes": day_minutes, "season_days": season_days, "rules": Rules.of(rules).to_dict()}
 
@@ -358,6 +377,17 @@ func day_speed() -> float:
 ## Minutes of a day, kept between 4 (the clock's own pace) and a real day.
 static func _day(m: float) -> float:
 	return clampf(m, 4.0, 1440.0) if is_finite(m) else 40.0
+
+
+## Hours between two copies of the world, kept between a quarter and a month; 0 and less as they are (backup_every).
+static func _hours(h: float) -> float:
+	if not is_finite(h):
+		return 24.0
+	return clampf(h, 0.25, 720.0) if h > 0.0 else (0.0 if h == 0.0 else -1.0)
+
+
+static func _copies(n: int) -> int:
+	return clampi(n, 1, 100)
 
 
 ## Days of a season, kept between 1 and a real season (91).
