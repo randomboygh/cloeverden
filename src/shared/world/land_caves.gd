@@ -82,6 +82,94 @@ static func _way_out(tops: PackedInt32Array, w: int, lx: int, lz: int) -> int:
 	return cost[ALL / 2]
 
 
+## Smooth 1: no lone post nor slit of a column or two on the cliffs: the posts go down, the slits
+## fill up, then the posts left where only a part of a slit could fill go too (_level_narrow).
+## It runs before the passes that open caves, fill pits and raise banks.
+func _cliffs(lay: Dictionary) -> void:
+	if settings.get("smooth", 0) < 1:
+		return
+	_level_narrow(lay, true)
+	if _level_narrow(lay, false):
+		_level_narrow(lay, true)
+
+
+## Smooth 1: levels what is narrower than three columns, posts or slits. A dry column that stands
+## over every square of three columns a side it lies in (over the most, of those squares, of the
+## lowest column in each) goes down to that level; for slits the same the other way up. By
+## CLIFF_STEP levels or more, by one where the ground is no slope (sheer, stone, a mesa). It takes the ground, the biome and the
+## sheerness of the column it takes the level of, so a post in the sand becomes sand. Not by water,
+## nor on cones and craters; the floor of a canyon, a gorge or a ravine is a way through and is not
+## filled. A column is judged by those two round it, as they were before the pass; the window's edge
+## is left as it is, so by a chunk's edge a later pass may judge a column a little differently from
+## the next window (a post left, never a hole). Whether any column moved.
+func _level_narrow(lay: Dictionary, posts: bool) -> bool:
+	var heights: PackedInt32Array = lay.heights
+	var flags: PackedByteArray = lay.flags
+	var tops: PackedByteArray = lay.tops
+	var cuts: PackedByteArray = lay.cut
+	var water: PackedInt32Array = lay.water
+	var w: int = lay.w
+	var h: int = lay.h
+	# As if upside down for slits.
+	var up := 1 if posts else -1
+	# The columns over (posts) or under (slits) a neighbour by enough to stand out, and by how much each must.
+	var out := PackedInt32Array()
+	var least := PackedInt32Array()
+	for lz in range(2, h - 2):
+		for lx in range(2, w - 2):
+			var j := lz * w + lx
+			var c := heights[j]
+			if heights[j - 1] == c and heights[j + 1] == c and heights[j - w] == c and heights[j + w] == c:
+				continue
+			var step := 1 if flags[j] & (SHEER_TOP | STRATA) or not Mat.can_slope(tops[j]) else CLIFF_STEP
+			if (c - heights[j - 1]) * up < step and (c - heights[j + 1]) * up < step \
+					and (c - heights[j - w]) * up < step and (c - heights[j + w]) * up < step:
+				continue
+			if water[j] >= 0 or cuts[j] == CONE or cuts[j] == CRATER \
+					or not posts and (cuts[j] == CANYON_FLOOR or cuts[j] == GORGE or lay.falls[j] == RAVINE):
+				continue
+			out.append(j)
+			least.append(step)
+	var moved := PackedInt32Array()
+	for i in out.size():
+		var j := out[i]
+		# Of the nine squares of three it lies in, the one whose lowest column is highest.
+		var best := -1
+		for sz in range(-1, 2):
+			for sx in range(-1, 2):
+				var mid := j + sz * w + sx
+				var low := mid
+				for a: int in [mid - w - 1, mid - w, mid - w + 1, mid - 1, mid + 1, mid + w - 1, mid + w, mid + w + 1]:
+					if (heights[a] - heights[low]) * up < 0:
+						low = a
+				if best < 0 or (heights[low] - heights[best]) * up > 0:
+					best = low
+			if (heights[j] - heights[best]) * up < least[i]:
+				break
+		if (heights[j] - heights[best]) * up < least[i]:
+			continue
+		var dry := true
+		for dz in range(-2, 3):
+			for a in range(j + dz * w - 2, j + dz * w + 3):
+				dry = dry and water[a] < 0
+		if dry:
+			moved.append(j)
+			moved.append(best)
+	if moved.is_empty():
+		return false
+	var biome: PackedByteArray = lay.biome
+	var was := [heights.duplicate(), tops.duplicate(), biome.duplicate(), flags.duplicate(), cuts.duplicate()]
+	for i in range(0, moved.size(), 2):
+		var j := moved[i]
+		var from := moved[i + 1]
+		heights[j] = was[0][from]
+		tops[j] = was[1][from]
+		biome[j] = was[2][from]
+		flags[j] = was[3][from]
+		cuts[j] = was[4][from]
+	return true
+
+
 ## Where each cave mouth of the window opens (columns three in from its edge, which
 ## see the same neighbours in every window, before the banks are raised): beside a
 ## drop of WALL cells or more a gallery at the foot of the drop, else on rolling ground

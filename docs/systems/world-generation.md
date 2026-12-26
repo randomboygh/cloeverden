@@ -32,7 +32,7 @@ same.
   callers preload `land_layout.gd`, `WorldGen` extends it): `land_base.gd` (the settings' tables, the
   constants, the fields, the noises and hashes) ← `land_relief.gd` (`_window`, the lattice, `_relief`, ranges
   and mesas) ← `land_water.gd` (`_water_row`, volcano cones) ← `land_cover.gd` (`_layout_row`, `_cover_row`,
-  ravines, biomes) ← `land_caves.gd` (`_fill_pits`, `_entrances`, `_banks`, `_hillsides`) ← `land_layout.gd` (`_tunnels`,
+  ravines, biomes) ← `land_caves.gd` (`_cliffs`, `_fill_pits`, `_entrances`, `_banks`, `_hillsides`) ← `land_layout.gd` (`_tunnels`,
   descents, `lay_out`, `find_place`, `column_color`). The text below names the layout as a whole.
 - `src/shared/world/land_layout.gd` — the layout from noises: slow noises on a lattice through `LATTICE`
   cells, the distances to the shore and a river; each row of a window in two passes, `_water_row` (relief, sea,
@@ -132,6 +132,15 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   would hide it from the 3/4 camera (`spring_near` in `_tree_at` and `_bushes`; `spring_rises` remembers each spot
   in the generator). `spring_at(x, z)` tells a pool's column: raw water drunk there never makes one ill
   (`ActionsWater.spring_water`). Test `generation_test._test_springs`.
+- With the setting `smooth` 1 (new worlds, folder letter `m`; 0 — old ones) nothing on a cliff is narrower than three
+  columns: `_cliffs` (the window pass before `_entrances`) lowers posts, fills slits, then lowers the posts left where
+  only a part of a slit could fill (`_level_narrow`: a column goes to the level of the best square of three it lies in,
+  and takes that column's ground, biome and sheerness; `CLIFF_STEP` levels off or more, one on sheer ground, stone and mesas). Not by
+  water, on cones or craters; the floors of canyons, gorges and ravines (`RAVINE` in the layout's `falls`) are ways through and are not
+  filled, and a canyon's floor is `CANYON_HALF` columns wide either way at least. The buttes by the mesas stand by a
+  slower noise (`_butte`, `BUTTE_STRETCH`): fewer and wider. The clay in the sand (beaches, water's floors, mesa tops)
+  goes by a noise of its own (`_clay_at`, `CLAY_*`): long patches along the shore, or all one way far from water, that
+  break up into islets at their edges; its share is about as before. Test `generation_test._test_smooth`.
 - With the setting `drylands` 1 (new worlds; 0 — old ones) climate biomes are picked by their `dry_warmth` /
   `dry_moisture` windows where they have them (`Biomes.pick(t, m, true)`, the smaller dry window first): the zoned
   climate of `climate` 1 with `landscape` 1 is never warmer than ~0.9 nor drier than ~0.36, so the old windows of the
