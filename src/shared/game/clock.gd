@@ -385,7 +385,18 @@ func frost_soon() -> bool:
 ## How much of the day's light there is now, 0 at night and 1 by day (dawn and dusk
 ## between).
 func daylight() -> float:
-	return clampf(-cos(sun_time() * TAU) * 1.6 + 0.35, 0.0, 1.0)
+	return clampf(-cos(sun_time() * TAU) * 1.6 + 0.35, 0.0, 1.0) * eclipse_left()
+
+
+## How much of the sun the moon covers now, 0 (none) .. 1 (all of it: a total eclipse).
+var eclipse := 0.0
+## What is left of the day's light with the whole sun covered: a deep dusk, not a night.
+const ECLIPSE_LIGHT := 0.1
+
+
+## The share of the day's light an eclipse leaves (eclipse): hardly less at first, the last of it goes at once.
+func eclipse_left() -> float:
+	return 1.0 if eclipse <= 0.0 else 1.0 - 0.4 * smoothstep(0.15, 0.93, eclipse) - (0.6 - ECLIPSE_LIGHT) * smoothstep(0.93, 1.0, eclipse)
 
 
 ## Daylight under which the fireflies come out (fireflies_out).

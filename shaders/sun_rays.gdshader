@@ -24,6 +24,9 @@ uniform float depth_lift = 0.4;
 // or, for the old light going (`fade_out`), where it is not.
 uniform float fade = 1.0;
 uniform bool fade_out = false;
+// How much of the sun the moon covers, 0..1. Mode 2 is the sun's own picture in the shade of a crown then (EclipseSuns;
+// COLOR: how wide it is, -, phase, strength): each gap in the leaves draws it, a disc with the moon's edge over it.
+uniform float eclipse = 0.0;
 
 varying vec2 band;
 // A fleck's size to its shaft's width.
@@ -73,7 +76,7 @@ void vertex() {
 		float t = game_time + phase * 37.0;
 		float widen = 0.8 + 0.2 * sin(t * 0.37) + 0.08 * sin(t * 0.61 + 1.7);
 		float shift = 0.5 * (0.06 * sin(t * 0.29 + 0.6) + 0.03 * sin(t * 0.53));
-		float size = COLOR.r * widen * FLECK_SIZE;
+		float size = mode == 2 ? COLOR.r : COLOR.r * widen * FLECK_SIZE;
 		vec2 at = side_way * (q.x * size + shift) + run * ((q.y - 0.5) * size * stretch);
 		world_pos = o + vec3(at.x, 0.02, at.y);
 		VERTEX = shear(world_pos);
@@ -112,12 +115,19 @@ void fragment() {
 		float t = game_time + phase * 37.0;
 		float breathe = 0.65 + 0.25 * sin(t * 0.41 + 0.9) + 0.1 * sin(t * 0.73 + 2.3);
 		k = (step(d, 0.8) * 0.65 + step(d, 0.45) * 0.35) * breathe * strength * amount * 0.85;
+		float bitten = smoothstep(0.02, 0.2, eclipse);
+		if (mode == 2) {
+			float moon = length(v - vec2(0.94, 0.34) * 1.9 * (1.0 - eclipse));
+			k = step(length(v), 0.95) * step(0.95, moon) * (0.8 + 0.2 * sin(t * 0.6)) * strength * amount * bitten * 0.55;
+		} else {
+			k *= 1.0 - bitten;
+		}
 		k = floor(k * 8.0 + 0.5) / 8.0;
 	}
 	if (k <= 0.0) {
 		discard;
 	}
-	ALBEDO = light_color * k * (mode == 1 ? vec3(1.0, 0.92, 0.7) : vec3(1.0));
+	ALBEDO = light_color * k * (mode >= 1 ? vec3(1.0, 0.92, 0.7) : vec3(1.0));
 	// No COMPAT_ALBEDO: added to the picture in sRGB on Compatibility, in linear light on Mobile,
 	// where the colour as it is adds about as much over the ground's middle tones.
 }

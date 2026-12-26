@@ -690,6 +690,10 @@ func _update_light(delta: float, slow := true) -> void:
 		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, sun_red)
 		# The sun keeps its light and long shadows till it is nearly down (SUN_SETS), so the evening's light has a source.
 		sun.light_energy = 0.85 * smoothstep(0.0, SUN_SETS, h)
+		if clock.eclipse > 0.0:
+			# A thin sun lights whiter and colder, and no warm haze is left in it.
+			sun.light_color = sun.light_color.lerp(ECLIPSE_SUN, 0.8 * smoothstep(0.2, 0.9, clock.eclipse))
+			sun.light_energy *= eclipse_sun(clock.eclipse)
 		_update_rays(rise, golden, sun_red)
 	else:
 		_update_rays(0.0, 0.0)
@@ -724,6 +728,8 @@ func _update_light(delta: float, slow := true) -> void:
 	# The environment's colours and light are written only when they change: each write goes to
 	# the renderer, and by day and by night they stay as they are.
 	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, sun_red * 0.5)
+	var hidden_sun: float = smoothstep(0.93, 1.0, clock.eclipse) if h > 0.0 else 0.0
+	ambient_color = ambient_color.lerp(ECLIPSE_AMBIENT, hidden_sun)
 	var ambient_energy := lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
 	if env.ambient_light_color != ambient_color:
 		env.ambient_light_color = ambient_color
@@ -764,6 +770,16 @@ func _update_light(delta: float, slow := true) -> void:
 		_update_torch(delta)
 	_update_grade(golden, (1.0 - daylight) * (1.0 - _bolide_day), minf(moonlight, 1.0))
 	_update_fog(golden, minf(moonlight, 1.0), delta)
+
+
+## The light of a sun nearly covered by the moon, and the sky's own light once it is covered whole.
+const ECLIPSE_SUN := Color(0.86, 0.93, 1.0)
+const ECLIPSE_AMBIENT := Color(0.3, 0.34, 0.58)
+
+
+## The share of its own light the sun keeps with `covered` of it behind the moon: none at the whole of it.
+static func eclipse_sun(covered: float) -> float:
+	return 1.0 - 0.45 * smoothstep(0.15, 0.93, covered) - 0.55 * smoothstep(0.93, 0.995, covered)
 
 
 ## The light round the player in the dark (Player.torch): a torch held (an item with
@@ -1035,12 +1051,15 @@ func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 	var height := rad_to_deg(asin(clampf(to_sun.y, -1.0, 1.0)))
 	var high := smoothstep(RAYS_SUN.x, RAYS_SUN.y, height) * (1.0 - smoothstep(RAYS_SUN.z, RAYS_SUN.w, height))
 	var falling: float = clock.rain + clock.snowing + clock.hail + clock.sand
-	var amount := rise * smoothstep(0.0, 1.0, clear) * high * 0.9
+	if clock.eclipse > 0.0:
+		high = maxf(high, smoothstep(0.1, 0.4, clock.eclipse))
+	var amount := rise * smoothstep(0.0, 1.0, clear) * high * 0.9 * (1.0 - smoothstep(0.95, 1.0, clock.eclipse))
 	amount *= clampf(1.0 - falling * 4.0, 0.0, 1.0) * clampf(1.0 - clock.fog * 1.5, 0.0, 1.0)
 	if not rays_on or game.chunks.indoor:
 		amount = 0.0
 	rays.amount = amount * RAYS_BRIGHTNESS
-	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden).lerp(RED_SUN, red)
+	rays.eclipse = clock.eclipse
+	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden).lerp(RED_SUN, red).lerp(ECLIPSE_SUN, 0.7 * clock.eclipse)
 	rays.to_sun = to_sun
 
 

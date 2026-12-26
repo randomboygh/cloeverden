@@ -84,6 +84,12 @@ uniform vec4 rainbow = vec4(0.0);
 // has turned (radians), so the curtains move across the sky as it turns, w the night's own
 // salt, so each night's curtains hang differently.
 uniform vec4 aurora = vec4(0.0);
+// The moon's shadow running over the land (Sky, an eclipse): xy the way it runs on the screen, z how far its edge has
+// come, in pixels of the picture from its middle, w how much darker it is behind the edge (0 none).
+uniform vec4 umbra = vec4(0.0);
+// The covered sun over the picture's top: x how much it shows (0..1), y how much of the sun is covered on the way in
+// (below 0 on the way out), z a share of the picture's height down to its middle, w its radius in pixels.
+uniform vec4 black_sun = vec4(0.0);
 const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
@@ -407,6 +413,50 @@ vec4 rainbow_at(vec2 p, vec2 size) {
 	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 	out_c.a = floor(out_c.a * 8.0 + (float(m[b.y * 4 + b.x]) + 0.5) / 16.0) / 8.0;
 	return out_c;
+}
+
+// The covered sun at pixel `p` of the screen's own grid: a black disc with a hard edge, a white ring round it and the
+// corona's rays in three flat tones; the last bead of light on its rim as the sun goes in and as it comes out again.
+// rgb its colour, a how much of it.
+vec4 black_sun_at(vec2 p, vec2 size) {
+	vec2 d = floor(p - vec2(size.x * 0.5, size.y * black_sun.z)) + 0.5;
+	float r = black_sun.w;
+	float l = length(d);
+	if (l > r * 4.5) {
+		return vec4(0.0);
+	}
+	float side = black_sun.y < 0.0 ? 1.0 : -1.0;
+	vec2 bead = normalize(vec2(side, -0.45)) * r;
+	float bright = 1.0 - smoothstep(0.985, 1.0, abs(black_sun.y));
+	float bl = length(d - bead);
+	if (bright > 0.0 && l > r * 0.86) {
+		// The diamond: a round core and four thin rays.
+		vec2 q = abs(d - bead);
+		float star = max(q.x + q.y * 7.0, 0.0) < r * 2.6 * bright || q.y + q.x * 7.0 < r * 2.0 * bright ? 1.0 : 0.0;
+		if (bl < r * 0.55 * bright || star > 0.0) {
+			return vec4(1.0, 1.0, 0.96, 1.0);
+		}
+	}
+	if (l < r) {
+		return vec4(0.015, 0.02, 0.05, 1.0);
+	}
+	if (l < r + max(1.0, r * 0.09)) {
+		return vec4(1.0, 0.98, 0.94, 1.0);
+	}
+	float a = atan(d.y, d.x);
+	// Long streamers to the sides, short plumes over the poles.
+	float rays = 0.55 + 0.35 * cos(2.0 * a + 0.5) + 0.16 * sin(5.0 * a + 1.3) + 0.12 * sin(11.0 * a + 0.4) + 0.07 * sin(23.0 * a);
+	float t = (l - r) / (r * (0.45 + 1.9 * max(rays, 0.0)));
+	if (t < 0.22) {
+		return vec4(0.86, 0.91, 1.0, 0.85);
+	}
+	if (t < 0.52) {
+		return vec4(0.66, 0.76, 0.98, 0.5);
+	}
+	if (t < 1.0) {
+		return vec4(0.5, 0.62, 0.92, 0.22);
+	}
+	return vec4(0.0);
 }
 
 // Snow on the screen at pixel `p` of the picture (`size` pixels): flakes that land near
@@ -759,6 +809,17 @@ void fragment() {
 	ivec2 b = ivec2(mod(px, 4.0));
 	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 	float dither = (float(m[b.y * 4 + b.x]) + 0.5) / 16.0 - 0.5;
+	if (umbra.w > 0.0) {
+		// Behind the edge the land is darker, in three dithered steps on the world's own pixels; lights keep theirs.
+		float run = dot(px - view_origin - 0.5 / TEXTURE_PIXEL_SIZE, umbra.xy) - umbra.z;
+		float k = clamp(0.5 - run / 90.0, 0.0, 1.0);
+		k = floor(k * 3.0 + dither + 0.5) / 3.0;
+		c *= mix(vec3(1.0), vec3(0.34, 0.42, 0.66), k * umbra.w * (1.0 - 0.8 * smoothstep(0.75, 1.0, l)));
+	}
+	if (black_sun.x > 0.0) {
+		vec4 s = black_sun_at(glass, 1.0 / TEXTURE_PIXEL_SIZE);
+		c = mix(c, s.rgb, s.a * black_sun.x);
+	}
 	if (rainbow.x > 0.0) {
 		// Light added in the air, as warm or cool as the hour's light.
 		vec4 bow = rainbow_at(glass, 1.0 / TEXTURE_PIXEL_SIZE);

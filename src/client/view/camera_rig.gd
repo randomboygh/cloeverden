@@ -1174,8 +1174,10 @@ func _place_grade() -> void:
 		var drops = grade_mat.get_shader_parameter("drop_state")
 		var frost = grade_mat.get_shader_parameter("frost_state")
 		var bow = grade_mat.get_shader_parameter("rainbow")
+		var dark_sun = grade_mat.get_shader_parameter("black_sun")
 		whole = (drops is Vector4 and (drops.y > 0.0 or drops.z >= 0.0)) \
-			or (frost is Vector4 and (frost.y > 0.0 or frost.z > 0.0)) or (bow is Vector4 and bow.x > 0.0)
+			or (frost is Vector4 and (frost.y > 0.0 or frost.z > 0.0)) or (bow is Vector4 and bow.x > 0.0) \
+			or (dark_sun is Vector4 and dark_sun.x > 0.0)
 	if whole == grade_whole:
 		return
 	grade_whole = whole
