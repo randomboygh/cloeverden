@@ -5887,6 +5887,19 @@ func _thing_links(main: Node) -> void:
 			if takes.x > room or lines > UiStyle.text_lines(title, room - 42) or lines <= 3 and takes.y > 32:
 				bad.append([id, room, takes, lines])
 	_check(bad.is_empty(), "every thing's name fits its room: %s" % str(bad.slice(0, 5)))
+	# A fine find with its size and who got it: as much of that as three lines hold, the name alone at the worst.
+	for room: int in [191, 138]:
+		for id: String in Cards.OF:
+			for who: String in ["", "Anna", "Constantine Petrov"]:
+				var said: Array[String] = main.hud.bag.names_of_find(id, Specimens.text_of(Specimens.sizes(id)[2], who))
+				link.fit_first(said, room, true, true)
+				if link.get_combined_minimum_size().x > room or link.words.get_line_count() > ThingLink.LINES and link.words.text != said[-1]:
+					bad.append([id, who, room, link.words.get_line_count()])
+	_check(bad.is_empty(), "and that of every find with its size: %s" % str(bad.slice(0, 5)))
+	var beetle: Array[String] = main.hud.bag.names_of_find("animals:stag_beetle", Specimens.text_of(870, "Anna"))
+	link.fit_first(beetle, 191, true, true)
+	_check(link.words.text == beetle[0] and link.words.get_line_count() == 2, "a size and a name that fit stand on the line under it: %s" %
+		[link.words.get_line_count()])
 	link.words.text = "Axe"
 	# What stands on it, and how wide it is.
 	var shown := func(pictured: bool, opens: bool, unread: bool) -> Array:
