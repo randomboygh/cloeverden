@@ -99,9 +99,9 @@ few seconds takes a task (`TASKS`): walks near the spawn point, writes in the ch
 puts a sign with an inscription and a campfire, chops a tree nearby, hunts an animal with `health` nearby (the
 animals answer by their own rules); takes things `CRAFT_FREE` by recipe, a dead one revives itself; enters with
 a key pair made for the run (each time as a new player: the bots of one machine would otherwise share the device's and
- knock each other out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. How the
- server keeps up meanwhile is in its log every 5 minutes, and at once by the command `load` ([server.md](server.md), «the load»).
- «Testing» → «Server» → «Start the test server» opens the workflow's page, «Join the test server» finds the address
+knock each other out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. How the
+server keeps up meanwhile is in its log every 5 minutes, and at once by the command `load` ([server.md](server.md), «the load»).
+«Testing» → «Server» → «Start the test server» opens the workflow's page, «Join the test server» finds the address
 through GitHub's open API (`src/client/net/playtest.gd`: a running launch → the status of its commit) and
 enters under the name from `ServerList`.
 
