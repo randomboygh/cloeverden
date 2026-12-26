@@ -148,7 +148,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   muted (`about`, the owner's ask of 2026-12-24): beside the switch, where it is a part of its button, or under the whole
   of a row with arrows. Only where the name does not say it, and shortly: a line, two at most; a text for each value
   (what a death takes) is said as the value is, in the room of the longest. `tall(values, about)` tells the height of
-  such a row before it is built. The value between the arrows stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A
+  such a row before it is built; `told(button, about, wide)` puts such a line under a button or a field. The value between the arrows stands on a light shade (`VALUE_SHADE`, user 2026-12-15); one too long for its
+  room takes two lines, no taller than the arrows (never more, `_settings_about` in `save_test`). A
   row that stops at its ends
   (`stop`, `direct`) has the arrow towards the end it is at disabled; the settings' scales (volume, sizes, speeds, quality, the caves' layers, `SettingsMenu.SCALES`) and the land's amounts in «New world» stop so, the rows of kinds (language, weather, the hour) go round. Settings, «Testing», «New world» and
   its mods, «Create a server».
@@ -168,7 +169,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   holders); `shown()` — the holders not going. Out of the tree nothing moves (the tests). The toasts, the chat's
   lines and the server's notices to its host are such lists.
 - `slot_strip.gd` — a strip of big cells between arrows: the hotbar (hands on the left, outside the strip; on a
-  touch screen held upright only the left hand, and one more cell, unless «Interface» → «Second hand in portrait»
+  touch screen held upright only the left hand, and one more cell, unless «Controls» → «Second hand in portrait»
   shows it: `Hud.one_hand`), the
   build and farm palettes; the owner puts cells in `cells` and says how many things and cells there are
   (`set_counts`), the strip holds the first shown (`first`), arrows and a finger drag over a cell, and sends
@@ -208,6 +209,17 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
   and calls `show_open`; `light` marks one of several amber; `show_button` hides one of its buttons and shows it again.
   The bag and the storages near. A strip nothing folds under is `Kit.section`.
+- `fold_part.gd` — `FoldPart`, what a strip folds, opening and folding under it with a movement (the owner's ask
+  2026-12-26): room opens under the strip, its arrow turning (`FoldStrip.lean`), and the rows come into it one after
+  another from the top, 0.3 to 0.5 s in all; folding, they go from the last. The window grows along as far as it may and
+  its list scrolls for as much of the part to be in sight as there is room for, the strip still there. A tap meanwhile
+  turns it round, a finger on the list takes the scroll. The list may as well fill its window (`KitWindow.full`): then it
+  only scrolls. `FoldPart.new(strip, gap)` goes into the list after its strip,
+  the rows into `column`; `turn(on, window, list)` moves it, `put(on)` does it at once, `finish()` ends the movement
+  before something else shows in its place (another tab, the window closed). Meanwhile `KitWindow.rides`: the window only
+  follows its parts' size. A folded part stays laid out, at no height, so rows made ahead cost nothing as it opens. Its
+  rows of choices leave the focus and are not refreshed while folded (`ChoiceRows.fold`, `unfold`). The settings' and the
+  server window's «More settings» ([maps-settings-debug.md](maps-settings-debug.md)).
 - `head_strip.gd` — `HeadStrip`, a `FoldStrip` that heads several others (the owner's ask 2026-12-23): on a band of the
   frames' lighter colour, its name bright, so that those under it read as its parts. `show_folded(icons)` puts small pale
   pictures of what lies folded under it after its words (those there is no room for are left out, never the name),
@@ -308,7 +320,7 @@ How it is made; nothing else draws a dot:
   a control, `Kit.throbber()` gives one for a line of text, no taller than it.
 - `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
   cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
-  not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what
+  not), `take()` gives them back as the list is left, `take(among)` those of a part that folds. A list whose rows can be new has one, and the window marks what
   it took as seen (`KnowledgeBook._saw_rows`, `CraftPanel._saw_cells`, `NewsMarks.saw`).
 - What was seen is kept on the device: `BookMarks` (the knowledge book and the craft tab, a section per world and
   character), `NewsMarks` (the interface), `Updates.seen` (the newest build whose changes were looked at); the asks
@@ -345,7 +357,9 @@ How it is made; nothing else draws a dot:
   while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked).
   A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark
-  there whose part this device does not show is seen at once. Kept in `user://news.cfg`.
+  there whose part this device does not show is seen at once. Those of a folded part (`FoldPart`) are given apart
+  (`folded`): they wait, their dots on the strip (`lead(strip, ids)`), and are seen as the part folds again
+  (`saw(sight, ids)`) or the page is left. Kept in `user://news.cfg`.
 - `save_test` (`_dots_lead`) walks the dots to their places and checks that every mark of the settings names a row or a
   button on its tab. Shots: `ui-gallery-dots`, `ui-news-pause`, `ui-news-interface`, `ui-news-kinds` (shot keys `news_all`,
   `news_table`).

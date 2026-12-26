@@ -889,6 +889,9 @@ func _run_quality() -> void:
 	_check(preset == 1 and main.settings.quality() == -1, "a quality preset is matched, a change by hand is its own")
 	main.settings.values = graphics
 	main.settings.apply()
+	# Every option of the windows, and «Тестирование» with all its tabs (MainOptions, SettingsMenu.tabs_of).
+	main.settings.set_value("all_settings", true)
+	main.settings.testing_unlocked = true
 	main.hud.open_settings("settings")
 	menu = main.hud.settings_window
 	menu.show_section("graphics")
@@ -922,37 +925,42 @@ func _run_phone_ui() -> void:
 		room.append(main.hud.size.x)
 		room.append(menu.panel.size.x <= main.hud.size.x)
 	# On a tall phone the bar shows only when the rows do not fit (the player's playtest tab is
-	# longer than such a phone since «All survival» and «Invulnerability»).
+	# longer than such a phone since «All survival» and «Invulnerability»), with every option and with the main ones alone.
 	var bars := []
-	for which in ["settings", "test", "changes"]:
-		menu.open(which)
-		for sec in menu.PAGES.get(which, [[""]]):
-			if sec[0] != "":
+	for every: bool in [true, false]:
+		main.settings.set_value("all_settings", every)
+		for which in ["settings", "test", "changes"]:
+			menu.open(which)
+			for sec in menu.tabs_of(which):
 				menu.show_section(sec[0])
-			await process_frame
-			await process_frame
-			if menu.scroll.get_v_scroll_bar().visible \
-					and menu.list.get_combined_minimum_size().y <= menu.scroll.size.y + 1.0:
-				bars.append("%s/%s" % [which, sec[0]])
+				await process_frame
+				await process_frame
+				if menu.scroll.get_v_scroll_bar().visible \
+						and menu.list.get_combined_minimum_size().y <= menu.scroll.size.y + 1.0:
+					bars.append("%s/%s, every option %s" % [which, sec[0], every])
 	_check(bars.is_empty(), "no scroll bar while the rows fit the screen: %s" % [bars])
 	# On a phone held sideways the window is lower than the longest tab: only a tab whose
 	# own rows do not fit scrolls, a short one (sound, the test server) shows no bar.
 	main.hud.fit(Rect2(Vector2.ZERO, Vector2(2608, 1200)), true)
 	var wrong := []
-	var short := 0
-	for which in ["settings", "test"]:
-		menu.open(which)
-		for sec in menu.PAGES[which]:
-			menu.show_section(sec[0])
-			await process_frame
-			await process_frame
-			var over: bool = menu.list.get_combined_minimum_size().y > menu.scroll.size.y + 0.5
-			var shown: bool = menu.scroll.get_v_scroll_bar().visible
-			if shown != over:
-				wrong.append("%s/%s" % [which, sec[0]])
-			if not shown:
-				short += 1
-	_check(wrong.is_empty() and short > 0, "a scroll bar only on a tab whose rows overflow: %s" % [wrong])
+	for every: bool in [true, false]:
+		main.settings.set_value("all_settings", every)
+		var short := 0
+		for which in ["settings", "test"]:
+			menu.open(which)
+			for sec in menu.tabs_of(which):
+				menu.show_section(sec[0])
+				await process_frame
+				await process_frame
+				var over: bool = menu.list.get_combined_minimum_size().y > menu.scroll.size.y + 0.5
+				var shown: bool = menu.scroll.get_v_scroll_bar().visible
+				if shown != over:
+					wrong.append("%s/%s, every option %s" % [which, sec[0], every])
+				if not shown:
+					short += 1
+		_check(short > 0, "a tab short enough for such a screen shows no bar, every option %s" % every)
+	_check(wrong.is_empty(), "a scroll bar only on a tab whose rows overflow: %s" % [wrong])
+	main.settings.testing_unlocked = false
 	menu.open("settings")
 	menu.show_section("game")
 	# The top of a phone held upright: the minimap two buttons square, the level
@@ -1162,12 +1170,14 @@ func _run_benchmark() -> void:
 	bench.settle_ms = 100
 	bench.built_most_ms = 1000
 	bench.place_built_most_ms = 2000
-	# Started from «Другое» (with the consent of «Аналитика»), on a second tap; no tab of it
+	# Started from «Другое» (with the consent of «Аналитика») where every option shows, on a second tap; no tab of it
 	# in «Аналитика» before a run.
-	var run := []
-	for r in log_page.section_rows("other"):
-		if r is Dictionary and r.get("action", "") == "[run_benchmark]":
-			run.append(r)
+	var starts := func() -> Array:
+		return log_page.section_rows("other").filter(func(r: Variant) -> bool: return r is Dictionary and r.get("action", "") == "[run_benchmark]")
+	_check(starts.call().is_empty(), "the benchmark is no main option")
+	s.set_value("all_settings", true)
+	var run: Array = starts.call()
+	s.set_value("all_settings", false)
 	var tab: bool = log_page.tabs_of("analytics").any(func(t: Array) -> bool: return t[0] == "bench")
 	_check(run.size() == 1 and run[0].get("confirm", false) and run[0].get("works", false) and not tab,
 		"«Другое» starts the benchmark on a second tap, «Аналитика» has its tab only after a run")
@@ -1307,9 +1317,10 @@ func _run_ui_size() -> void:
 
 
 func _run_defaults() -> void:
-	# «По умолчанию» asks first, then puts the settings back.
+	# «По умолчанию» asks first, then puts the settings back, but for which of them show (MainOptions).
 	menu.open("settings")
 	menu.show_section("game")
+	main.settings.set_value("all_settings", true)
 	main.settings.set_value("shake", false)
 	menu.defaults_button.pressed.emit()
 	# Asking, the button turns red and keeps its text.
@@ -1318,6 +1329,8 @@ func _run_defaults() -> void:
 	menu.defaults_button.pressed.emit()
 	_check(asked and main.settings.values.shake == true and not menu.defaults_button.has_theme_stylebox_override("normal"),
 		"«По умолчанию» asks (red), then resets the settings")
+	_check(main.settings.values.all_settings and menu.section_rows("game").size() > 20, "every option still shows after it")
+	main.settings.set_value("all_settings", false)
 	# Stepping through a row's values never moves the rows (a long value is cut).
 	menu.open("test")
 	menu.show_section("world")

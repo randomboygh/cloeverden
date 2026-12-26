@@ -22,7 +22,7 @@ host, who is blocked and the list of its own pass over from the server (`access`
 `TestCommands` starts the bots again. The game, on getting 4010, enters again itself (`Main.rejoin_until`: up
 to 60 s, every 2 s, «The server is moving to another world…»); a server made in this game — with the bundles of
 its new world (`ServerLink.world_mods` takes `hosted.mods`). In the welcome the server says `playtest` and `host` (is the
-one who entered a host). In the game «Testing» → the tab «Server» is divided into two sections
+one who entered a host). In the game «Testing» → the tab «Server» (there with «Show all settings» on, `MainOptions`) is divided into two sections
 (`SettingsMenu._server_rows`): «Test server (GitHub)» — start and connect, and on it itself — extend by an
 hour and stop; «This server» (on a server) — add and remove a bot, the test or a new world on the server, for a
 server made here — a move into this device's worlds, for someone else's — their list into the chat, stop the
@@ -101,7 +101,7 @@ animals answer by their own rules); takes things `CRAFT_FREE` by recipe, a dead 
 a key pair made for the run (each time as a new player: the bots of one machine would otherwise share the device's and
 knock each other out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. Once per
 `LOAD_EVERY` when there are players the server writes frames per second and the longest frame into the log.
-«Testing» → «Start the test server» opens the workflow's page, «Join the test server» finds the address
+«Testing» → «Server» → «Start the test server» opens the workflow's page, «Join the test server» finds the address
 through GitHub's open API (`src/client/net/playtest.gd`: a running launch → the status of its commit) and
 enters under the name from `ServerList`.
 

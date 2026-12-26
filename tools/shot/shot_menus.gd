@@ -164,6 +164,10 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 			main.menu.open_host()
 			if shot.has("host_tab"):
 				main.menu.setup_screen.show_tab(shot.host_tab)
+			if shot.get("open_part", false):
+				# The rest of its settings, under «Дополнительные настройки» (with `main_options`).
+				main.menu.setup_screen._turn_part(true)
+				main.menu.setup_screen._part.finish()
 			if shot.get("host_end", false):
 				# The bottom of the tab.
 				await process_frame

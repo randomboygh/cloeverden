@@ -12,7 +12,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## how long a day lasts, «Погода с улицы» (RealWeather), animal attacks, tool wear, where players may fight players
 ## («PvP»: выключен, по правам территорий, везде) and the fights' numbers, the land's
 ## numbers and its decay, «По умолчанию» (two taps); all from the server's settings file
-## (LocalHost.server_settings), which the server writes back. «Сервер», the last: the
+## (LocalHost.server_settings), which the server writes back; what a setting does is said under its name where the
+## name does not say it (ABOUT); all but the main ones (MainOptions) wait under a strip that opens them. «Сервер», the last: the
 ## server's name, a password, its message of the day (MotdField) and «Доступ из интернета» (a Cloudflare quick
 ## tunnel, Tunnel; needs cloudflared), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
 ## «Назад» (or Escape) says `cancelled`. While it runs: the port and the players, the
@@ -42,6 +43,9 @@ const ServerList := preload("res://src/client/net/server_list.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const MainOptions := preload("res://src/client/ui/main_options.gd")
+const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -121,6 +125,37 @@ const WINDOW_RULES := ["animal_attacks", "tool_wear", "pvp", "pvp_damage", "newc
 	"territory_abandon_hours", "territory_decay_hours", "territory_decay", "territory_home_days", "territory_claims",
 	"territory_claim_levels", "building_decay", "building_decay_days", "death_loss"]
 
+## What a setting does, said under its name where the name does not say it (as SettingsMenu.ABOUT); a list, a text for each value.
+const ABOUT := {
+	"[port]": "[port_about]",
+	"[players_max]": "[players_max_about]",
+	"[save_every]": "[save_every_about]",
+	"[world_waits]": "[world_waits_about]",
+	"[real_time]": "[real_time_about]",
+	"[real_season]": "[real_season_about]",
+	"[real_weather]": "[real_weather_about]",
+	"[animals_attack]": "[animals_attack_about]",
+	"PvP": ["[pvp_off_means]", "[pvp_land_means]", "[pvp_all_means]"],
+	"[fight_damage]": "[fight_damage_about]",
+	"[newcomer_shield]": "[newcomer_shield_about]",
+	"[fight_lasts]": "[fight_lasts_about]",
+	"[peace_circle]": "[peace_circle_about]",
+	"[revive_shield]": "[revive_shield_about]",
+	"[duels]": "[duels_about]",
+	"[starting_land]": "[starting_land_about]",
+	"[per_level]": "[per_level_about]",
+	"[reach]": "[reach_about]",
+	"[levels]": "[levels_about]",
+	"[posts_at_first]": "[posts_at_first_about]",
+	"[post_per_levels]": "[post_per_levels_about]",
+	"[abandoned_after]": "[abandoned_after_about]",
+	"[decay_step]": "[decay_step_about]",
+	"[decay]": "[decay_about]",
+	"[home_lasts]": "[home_lasts_about]",
+	"[building_decay]": "[building_decay_about]",
+	"[building_decay_stage]": "[building_decay_stage_about]",
+}
+
 ## The tabs before it runs: «Персонаж», «Мир», then «Настройки» and «Сервер» with
 ## «Запустить сервер» (user 2026-12-01: the server's tab last).
 const SETUP_SETTINGS := 2
@@ -156,14 +191,17 @@ var _rows: Array = []
 var _tab := 0
 ## «Персонаж» before it runs: the host's character.
 var _character: CharacterPage = null
-## The settings as the window has them (LocalHost.server_settings: Config's, `rules`
-## Rules.to_dict), the switches of «Настройки» by their keys.
+## The settings as the window has them (LocalHost.server_settings: Config's, `rules` Rules.to_dict).
 var _set := {}
-var _checks := {}
-## «Читы» of «Настройки»: what the choice means, the players of «выбранным» and what of both is
-## shown now (_show_cheats).
-var _cheats_about: Label
-var _death_about: Label
+## «Настройки»: the strip (its icon and title) that waits for the first setting under it, whether the settings built now are
+## the main ones (MainOptions) or the rest, the part that holds the rest, null while all show in their places, how many
+## rows there are before it and the novelty marks' ids of those in it.
+var _due := []
+var _main_now := true
+var _part: FoldPart
+var _part_from := 0
+var _part_marks := []
+## «Читы» of «Настройки»: the players of «выбранным» and what is shown of them now (_show_cheats).
 var _cheaters: VBoxContainer
 var _shown_cheats := []
 var _title: LineEdit
@@ -473,93 +511,114 @@ func _build_making(page: VBoxContainer, rows: ChoiceRows) -> void:
 	rows.refresh()
 
 
-## «Настройки»: everything else the server takes (Config, its rules: Rules), each row
-## with its value from the server's settings file, «По умолчанию» back to the defaults.
+## «Настройки»: everything else the server takes (Config, its rules: Rules), each row with its value from the server's
+## settings file: the main ones while «Показать все настройки» is off (MainOptions), then a strip that opens the rest under
+## it; «По умолчанию» back to the defaults, of those folded too.
 func _build_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
-	page.add_child(_strip("power", "[server_name]"))
-	_port = _field(page, rows, "[port]", str(_set.port))
-	_port.max_length = 5
-	_port.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
-	_pick(page, rows, "[players_max]", "max_players", PLAYER_COUNTS, _count)
-	_pick(page, rows, "[save_every]", "autosave", SAVE_SECONDS, _seconds)
-	if running():
-		_build_motd(page)
-	_build_cheats(page, rows)
-	page.add_child(_strip("sun_cloud", "[world_n3]"))
-	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
-	_pick(page, rows, "[season_length]", "season_days", SEASON_DAYS, _days)
-	if game.link.apart() != null:
-		# In the game alone (a phone) the host is always there.
-		_check(page, "[world_waits]", "wait_empty", "")
-		page.add_child(Kit.note("[world_waits_about]"))
-	_check(page, "[real_time]", "real_time", "")
-	_check(page, "[real_season]", "real_season", "")
-	_check(page, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
-	_check(page, "[animals_attack]", "animal_attacks", "[predators_guard_their_ground_and]")
-	_check(page, "[tool_wear]", "tool_wear", "[tools_wear_out_from_work]")
-	_build_death(page, rows)
-	page.add_child(_strip("shield", "[fights]"))
-	_pick(page, rows, "PvP", "pvp", PVP_MODES, func(m: String) -> String: return PVP_TITLES[PVP_MODES.find(m)])
-	_pick(page, rows, "[fight_damage]", "pvp_damage", PVP_DAMAGE, _count)
-	_pick(page, rows, "[newcomer_shield]", "newcomer_minutes", NEWCOMER_MINUTES, _minutes)
-	_pick(page, rows, "[fight_lasts]", "fight_tag", FIGHT_SECONDS, _seconds)
-	_pick(page, rows, "[peace_circle]", "peace_radius", PEACE_RADIUS, _metres)
-	_pick(page, rows, "[revive_shield]", "revive_shield", REVIVE_SECONDS, _seconds)
-	page.add_child(Kit.note("[peace_circle_about]"))
-	_check(page, "[duels]", "duels", "[duels_by_consent_to_the]")
-	page.add_child(_strip("flag", "[land]"))
-	_pick(page, rows, "[starting_land]", "territory_start", TERRITORY_START, _count)
-	_pick(page, rows, "[per_level]", "territory_per_level", TERRITORY_PER_LEVEL, _count)
-	_pick(page, rows, "[reach]", "territory_radius", TERRITORY_RADIUS, _count)
-	_pick(page, rows, "[levels]", "territory_levels", TERRITORY_LEVELS, _count)
-	_pick(page, rows, "[abandoned_after]", "territory_abandon_hours", ABANDON_HOURS, _hours)
-	_pick(page, rows, "[decay_step]", "territory_decay_hours", DECAY_HOURS, _hours)
-	_pick(page, rows, "[decay]", "territory_decay", DECAY_MODES, func(m: String) -> String: return DECAY_TITLES[DECAY_MODES.find(m)])
-	page.add_child(Kit.note("[starting_land_is_a_new]"))
-	_pick(page, rows, "[home_lasts]", "territory_home_days", HOME_DAYS, _or_none.bind("[up_to_real_days]", "[as_any_land]"))
-	_pick(page, rows, "[posts_at_first]", "territory_claims", CLAIMS, _or_none.bind("[n_for_a_newcomer]", "[without_limit]"))
-	_pick(page, rows, "[post_per_levels]", "territory_claim_levels", CLAIM_LEVELS, _or_none.bind("[per_skill_levels]", "[no_n2]"))
-	page.add_child(Kit.note("[home_and_posts_about]"))
-	_check(page, "[building_decay]", "building_decay", "[buildings_nobody_tends_crack]")
-	_pick(page, rows, "[building_decay_stage]", "building_decay_days", BUILDING_DECAY_DAYS, _days)
+	_main_now = true
+	_add_settings(page, rows)
+	if not MainOptions.all:
+		var strip := FoldStrip.new("sliders", "[more_settings]")
+		strip.custom_minimum_size.x = WIDTH
+		strip.turned.connect(_turn_part)
+		page.add_child(Kit.gap(4))
+		page.add_child(strip)
+		_part = FoldPart.new(strip, page.get_theme_constant("separation"))
+		page.add_child(_part)
+		rows.add_custom(strip.name_label(), func() -> void: _turn_part(not _part.open))
+		_part_from = rows.rows.size()
+		_part_marks = []
+		_main_now = false
+		_add_settings(_part.column, rows)
+		strip.tell(str(_part_marks.size()))
+		rows.fold(_part_from)
 	var defaults := Kit.button("[defaults]", Callable(), WIDTH, ROW_H + 4)
 	_resets.guard(defaults, _defaults)
 	page.add_child(defaults)
 	rows.refresh()
 
 
-## «Смерть»: what a death takes here (Rules.death_loss) and what that means.
-func _build_death(page: VBoxContainer, rows: ChoiceRows) -> void:
-	page.add_child(_strip("map_grave", "[death]"))
-	var row := rows.add(page, "[what_is_lost]", ServerWords.LOSSES.values(),
-		func() -> int: return Rules.DEATH_LOSSES.find(_set.rules.death_loss),
-		func(i: int) -> void:
-			_put("death_loss", Rules.DEATH_LOSSES[i])
-			_show_death(), {"stop": true})
-	row.set_meta("news_id", "host/settings/what_is_lost")
-	_death_about = Kit.note("")
-	page.add_child(_death_about)
-	_show_death()
+## The strip of «Настройки» was tapped: the rest of the settings open under it (`on`) or fold, the window along with them.
+func _turn_part(on: bool) -> void:
+	var rows: ChoiceRows = _rows[1 if running() else SETUP_SETTINGS]
+	if on:
+		rows.unfold()
+	else:
+		NewsMarks.saw(_sight, _part_marks)
+		rows.fold(_part_from)
+	_part.turn(on, self, _scroll)
+	_paint_news()
 
 
-func _show_death() -> void:
-	_death_about.text = ServerWords.LOSSES_MEAN[_set.rules.death_loss]
+## The settings built now (_main_now) into `page`, under the strips of their sections.
+func _add_settings(page: VBoxContainer, rows: ChoiceRows) -> void:
+	_strip("power", "[server_name]")
+	if _shows(page, "[port]"):
+		_port = _field(page, rows, "[port]", str(_set.port), ABOUT["[port]"])
+		_port.max_length = 5
+		_port.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		if running():
+			# It holds until the server starts again.
+			_port.editable = false
+			_port.tooltip_text = "[port_after_restart]"
+	_pick(page, rows, "[players_max]", "max_players", PLAYER_COUNTS, _count)
+	_pick(page, rows, "[save_every]", "autosave", SAVE_SECONDS, _seconds)
+	if running() and _main_now:
+		_build_motd(page)
+	_build_cheats(page, rows)
+	_strip("sun_cloud", "[world_n3]")
+	_pick(page, rows, "[day_length]", "day_minutes", DAY_MINUTES, _minutes)
+	_pick(page, rows, "[season_length]", "season_days", SEASON_DAYS, _days)
+	if game.link.apart() != null:
+		# In the game alone (a phone) the host is always there.
+		_check(page, rows, "[world_waits]", "wait_empty")
+	_check(page, rows, "[real_time]", "real_time")
+	_check(page, rows, "[real_season]", "real_season")
+	_check(page, rows, "[real_weather]", "real_weather", "[the_weather_in_the_world]")
+	_check(page, rows, "[animals_attack]", "animal_attacks")
+	_check(page, rows, "[tool_wear]", "tool_wear")
+	_strip("map_grave", "[death]")
+	_pick(page, rows, "[what_is_lost]", "death_loss", ServerWords.LOSSES.keys(), func(k: String) -> String: return ServerWords.LOSSES[k],
+		ServerWords.LOSSES_MEAN.values())
+	_strip("shield", "[fights]")
+	_pick(page, rows, "PvP", "pvp", PVP_MODES, func(m: String) -> String: return PVP_TITLES[PVP_MODES.find(m)])
+	_pick(page, rows, "[fight_damage]", "pvp_damage", PVP_DAMAGE, _count)
+	_pick(page, rows, "[newcomer_shield]", "newcomer_minutes", NEWCOMER_MINUTES, _minutes)
+	_pick(page, rows, "[fight_lasts]", "fight_tag", FIGHT_SECONDS, _seconds)
+	_pick(page, rows, "[peace_circle]", "peace_radius", PEACE_RADIUS, _metres)
+	_pick(page, rows, "[revive_shield]", "revive_shield", REVIVE_SECONDS, _seconds)
+	_check(page, rows, "[duels]", "duels")
+	_strip("flag", "[land]")
+	_pick(page, rows, "[starting_land]", "territory_start", TERRITORY_START, _count)
+	_pick(page, rows, "[per_level]", "territory_per_level", TERRITORY_PER_LEVEL, _count)
+	_pick(page, rows, "[reach]", "territory_radius", TERRITORY_RADIUS, _count)
+	_pick(page, rows, "[levels]", "territory_levels", TERRITORY_LEVELS, _count)
+	_pick(page, rows, "[posts_at_first]", "territory_claims", CLAIMS, _or_none.bind("[n_for_a_newcomer]", "[without_limit]"))
+	_pick(page, rows, "[post_per_levels]", "territory_claim_levels", CLAIM_LEVELS, _or_none.bind("[per_skill_levels]", "[no_n2]"))
+	_strip("clock", "[abandoned]")
+	_pick(page, rows, "[abandoned_after]", "territory_abandon_hours", ABANDON_HOURS, _hours)
+	_pick(page, rows, "[decay_step]", "territory_decay_hours", DECAY_HOURS, _hours)
+	_pick(page, rows, "[decay]", "territory_decay", DECAY_MODES, func(m: String) -> String: return DECAY_TITLES[DECAY_MODES.find(m)])
+	_pick(page, rows, "[home_lasts]", "territory_home_days", HOME_DAYS, _or_none.bind("[up_to_real_days]", "[as_any_land]"))
+	_check(page, rows, "[building_decay]", "building_decay")
+	_pick(page, rows, "[building_decay_stage]", "building_decay_days", BUILDING_DECAY_DAYS, _days)
 
 
-## «Читы»: the one setting of whom the server lets use «Тестирование» (Config.cheats,
-## ServerLink.CHEATS), what it means and, while the server runs with «выбранным», a switch for
-## each player (kept with the world by the command «cheats»).
+## «Читы»: the one setting of whom the server lets use «Тестирование» (Config.cheats, ServerLink.CHEATS) and, while
+## the server runs with «выбранным», a switch for each player (kept with the world by the command «cheats»).
 func _build_cheats(page: VBoxContainer, rows: ChoiceRows) -> void:
-	page.add_child(_strip("star", "[cheats]"))
+	_strip("star", "[cheats]")
+	if not _shows(page, "[cheats_allow]"):
+		return
 	var words: Dictionary = game.link.CHEATS
 	var whom: Array = words.keys()
 	var row := rows.add(page, "[cheats_allow]", whom.map(func(k: String) -> String: return words[k][0]),
-		func() -> int: return whom.find(_cheats_now()), func(i: int) -> void: _set_cheats(whom[i]), {"stop": true})
-	row.set_meta("news_id", "host/settings/cheats_allow")
-	_cheats_about = Kit.note("")
-	page.add_child(_cheats_about)
+		func() -> int: return whom.find(_cheats_now()), func(i: int) -> void: _set_cheats(whom[i]),
+		{"stop": true, "wrap": true, "about": whom.map(func(k: String) -> String: return words[k][1])})
+	row.set_meta("news_id", _news_id("[cheats_allow]"))
 	_cheaters = Kit.column(4)
 	page.add_child(_cheaters)
+	_shown_cheats = []
 	_show_cheats()
 
 
@@ -575,15 +634,14 @@ func _set_cheats(whom: String) -> void:
 	_show_cheats()
 
 
-## What «Читы» means now and, for «выбранным», the players to switch it on for: those on the
-## server, then the ones let who are away; made anew only as they change.
+## The players to switch «Читы» on for while it is «выбранным»: those on the server, then the ones let who are away; made
+## anew only as they change.
 func _show_cheats() -> void:
 	var now := _cheats_now()
 	var players: Array = game.link.cheat_players() if now == "listed" else []
 	if _shown_cheats == [now, players]:
 		return
 	_shown_cheats = [now, players]
-	_cheats_about.text = game.link.CHEATS[now][1]
 	Kit.clear(_cheaters)
 	_cheaters.visible = now == "listed"
 	if players.is_empty():
@@ -612,11 +670,24 @@ func _put_motd(text: String) -> void:
 		game.link.apply_host_settings({"motd": text})
 
 
-## A section strip of «Настройки» (Kit.section), as wide as the rows.
-func _strip(icon: String, title: String) -> HBoxContainer:
-	var strip := Kit.section(icon, title, title)
-	strip.custom_minimum_size.x = WIDTH
-	return strip
+## A section strip of «Настройки» (Kit.section): it comes with the first setting under it (_shows).
+func _strip(icon: String, title: String) -> void:
+	_due = [icon, title]
+
+
+## Whether the setting called `caption` is one of those built now (_main_now), the strip of its section, as wide as the
+## rows, put before it.
+func _shows(page: VBoxContainer, caption: String) -> bool:
+	if MainOptions.shows("host/settings", MainOptions.bare(caption)) != _main_now:
+		return false
+	if not _main_now:
+		_part_marks.append(_news_id(caption))
+	if not _due.is_empty():
+		var strip := Kit.section(_due[0], _due[1], _due[1])
+		strip.custom_minimum_size.x = WIDTH
+		page.add_child(strip)
+		_due = []
+	return true
 
 
 ## The rules «Настройки» shows, of `_set.rules`: the playtest's switches (free building,
@@ -653,22 +724,28 @@ func _live() -> void:
 
 
 ## A row «name ‹ value ›» choosing setting `key` among `options` (the file's value among
-## them, in its place, when it is none of them), each shown by `word`.
-func _pick(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String, options: Array, word: Callable) -> void:
+## them, in its place, when it is none of them), each shown by `word`; `about` stands for what ABOUT says of it.
+func _pick(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String, options: Array, word: Callable, about = null) -> void:
+	if not _shows(page, caption):
+		return
 	var list := options.duplicate()
 	var now: Variant = _value(key)
 	if not _has(list, now):
 		list.append(now)
 		if not now is String:
 			list.sort()
+	var opts := {"stop": true, "wrap": true}
+	about = ABOUT.get(caption) if about == null else about
+	if about != null:
+		opts.about = about
 	var row := rows.add(page, caption, list.map(word), func() -> int: return _find(list, _value(key)),
-		func(i: int) -> void: _put(key, list[i]), {"stop": true})
+		func(i: int) -> void: _put(key, list[i]), opts)
 	row.set_meta("news_id", _news_id(caption))
 
 
 ## The mark (NewsMarks) of the setting called `caption`.
 static func _news_id(caption: String) -> String:
-	return "host/settings/" + caption.trim_prefix("[").trim_suffix("]")
+	return "host/settings/" + MainOptions.bare(caption)
 
 
 ## Where `v` is in `list`, numbers compared as numbers (the file gives 40.0 for 40).
@@ -685,14 +762,17 @@ static func _has(list: Array, v: Variant) -> bool:
 	return _find(list, v) >= 0
 
 
-## A switch for setting `key`.
-func _check(page: VBoxContainer, caption: String, key: String, tip: String) -> void:
-	var c := Kit.check(caption, bool(_value(key)), WIDTH, ROW_H)
-	c.set_meta("news_id", _news_id(caption))
-	c.tooltip_text = tip
-	c.toggled.connect(func(on: bool) -> void: _put(key, on))
-	page.add_child(c)
-	_checks[key] = c
+## A switch for setting `key`, `tip` the tooltip of all its parts (ButtonTips asks the part under the pointer alone).
+func _check(page: VBoxContainer, rows: ChoiceRows, caption: String, key: String, tip := "") -> void:
+	if not _shows(page, caption):
+		return
+	var row := rows.add(page, caption, ["[off]", "[on]"], func() -> int: return int(bool(_value(key))),
+		func(i: int) -> void: _put(key, i == 1), {"about": ABOUT[caption]} if ABOUT.has(caption) else {})
+	row.set_meta("news_id", _news_id(caption))
+	var made: Dictionary = rows.rows.back()
+	for part: Control in [made.name, made.words, made.switch]:
+		if part != null:
+			part.tooltip_text = tip
 
 
 ## «По умолчанию» (second tap): the settings of the tab back to the server's defaults;
@@ -703,12 +783,10 @@ func _defaults() -> void:
 		_set[k] = d[k]
 	_set.rules = d.rules
 	if not running():
+		_set.port = d.port
 		_port.text = str(d.port)
 	_live()
 	_set_cheats(d.cheats)
-	_show_death()
-	for k: String in _checks:
-		_checks[k].show_value(bool(_value(k)))
 	_rows[1 if running() else SETUP_SETTINGS].refresh()
 
 
@@ -732,6 +810,8 @@ func _make_tabs(names: Array) -> void:
 ## Shows tab `i` (before it runs: 0 «Персонаж», 1 «Мир», 2 «Настройки», 3 «Сервер»; while it runs: 0 «Сервер»,
 ## 1 «Настройки», 2 «Доступ», 3 «Бои»), its tab lit, its rows from the top.
 func show_tab(i: int) -> void:
+	if _part != null:
+		_part.finish()
 	NewsMarks.saw(_sight)
 	_tab = i
 	if _start_button != null:
@@ -750,18 +830,21 @@ func show_tab(i: int) -> void:
 ## marked rows lit while it shows. Those the player saw go out once it is left (another tab, the window closed: NewsMarks.saw).
 func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
-	_paint_tab(at, "host/settings", _rows[at].boxes() + _checks.values())
+	var folded: Array = [] if _part == null or _part.open else _part_marks
+	if _part != null:
+		NewsMarks.lead(_part.strip, folded)
+	_paint_tab(at, "host/settings", _rows[at].boxes(), folded)
 	if running():
 		_paint_tab(2, "running/access", [_owner_strip])
 	else:
 		_paint_tab(SETUP_SERVER, "host/server", [_apart])
 
 
-## The marks under `way` of tab `at`, whose rows are `parts`.
-func _paint_tab(at: int, way: String, parts: Array) -> void:
+## The marks under `way` of tab `at`, whose rows are `parts`; those of `folded` wait under a strip.
+func _paint_tab(at: int, way: String, parts: Array, folded := []) -> void:
 	NewsMarks.paint(_tabs.get_child(at), way, "dot")
 	if _tab == at:
-		NewsMarks.paint_page(parts, way, _sight)
+		NewsMarks.paint_page(parts, way, _sight, folded)
 
 
 static func _count(n: Variant) -> String:
@@ -802,23 +885,18 @@ static func _or_none(n: Variant, line: String, none: String) -> String:
 	return Lang.f(line, [int(n)]) if int(n) > 0 else none
 
 
-## A row with `caption` on its left, on `page`.
-func _row(page: VBoxContainer, rows: ChoiceRows, caption: String) -> HBoxContainer:
+## A text field of `page` after its name `caption`, what it is for (`about`) said under the two where it is given.
+func _field(page: VBoxContainer, rows: ChoiceRows, caption: String, text: String, about := "") -> LineEdit:
 	var row := Kit.row(4)
 	var l := rows.name_label(caption)
 	l.custom_minimum_size.y = ROW_H
 	row.add_child(l)
-	page.add_child(row)
-	rows.add_custom(l)
-	return row
-
-
-func _field(page: VBoxContainer, rows: ChoiceRows, caption: String, text: String) -> LineEdit:
-	var row := _row(page, rows, caption)
 	var f := Kit.field("", WIDTH - rows.name_width - 4, 0, ROW_H)
 	f.text = text
 	f.text_submitted.connect(func(_t: String) -> void: f.release_focus())
 	row.add_child(f)
+	page.add_child(row if about == "" else ChoiceRows.told(row, about, WIDTH))
+	rows.add_custom(l)
 	return f
 
 
@@ -889,6 +967,9 @@ func _start() -> void:
 	if s.why != "":
 		if not s.port in range(1024, 65536):
 			show_tab(SETUP_SETTINGS)
+			if _part != null and not _part.open:
+				_rows[SETUP_SETTINGS].unfold()
+				_part.put(true)
 			_port.grab_focus()
 		elif s.title == "":
 			show_tab(SETUP_SERVER)
@@ -1006,9 +1087,6 @@ func _build_running() -> void:
 		_clock = 0.0)
 	p.add_child(command)
 	_build_settings(_pages[1], _rows[1])
-	# The port holds until the server starts again.
-	_port.editable = false
-	_port.tooltip_text = "[port_after_restart]"
 	_build_access(_pages[2])
 	_fights = FightsPage.new()
 	_pages[3].add_child(_fights)

@@ -1191,6 +1191,8 @@ func _remember() -> void:
 	_base_values.fps_limit = maxi(0, s.FPS_LIMITS.find(0))
 	_base_values.vsync = 0
 	_base_values.auto_quality = false
+	# The settings' tabs are opened with every row, whatever the player's windows show (MainOptions).
+	_base_values.all_settings = true
 	if _cheats:
 		_base_values.real_time = false
 		_base_values.real_weather = false
@@ -1338,17 +1340,17 @@ func _window_step() -> bool:
 				hud.refresh_bag()
 		3:
 			hud.open_settings("settings")
-		4, 5, 6, 7, 8:
+		4, 5, 6, 7, 8, 9:
 			hud.settings_window.show_section(WINDOW_SECTIONS[step - 4])
-		9:
-			hud.settings_window.close()
 		10:
+			hud.settings_window.close()
+		11:
 			hud.open_book()
 			# Timed over the running game, as the other windows.
 			get_tree().paused = false
-		11:
-			hud.book_window.go_tab("creatures")
 		12:
+			hud.book_window.go_tab("creatures")
+		13:
 			hud.book_window.close()
 	return true
 

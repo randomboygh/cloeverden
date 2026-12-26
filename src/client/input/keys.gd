@@ -1,6 +1,6 @@
 extends RefCounted
 ## The game's keys: one table of the actions a key does (ACTIONS), the keys each is bound to,
-## and the player's own bindings over the defaults, set in «Настройки → Интерфейс → Клавиши»
+## and the player's own bindings over the defaults, set in «Настройки → Управление → Клавиши»
 ## (keys_page.gd) and kept in section "keys" of the settings' file (load_from, save_to). Every
 ## handler of a game key asks here (`hit` for a press, `held` for a key held down) instead of
 ## naming a keycode, and every hint naming a key (the help in the corner, the hotbar's numbers,
