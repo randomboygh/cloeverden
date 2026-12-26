@@ -19,6 +19,8 @@ const MapFrame := preload("res://src/client/ui/map_frame.gd")
 const Markers := preload("res://src/client/game/markers.gd")
 const Places := preload("res://src/shared/game/places.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const MapLayers := preload("res://src/client/ui/map_layers.gd")
 const SackWay := preload("res://src/client/ui/sack_way.gd")
@@ -45,9 +47,7 @@ const TAP_SLOP := 6.0
 ## HOLD_SHOW of them.
 const HOLD_CALL := 0.5
 const HOLD_SHOW := 0.12
-## Lengths of the scale bar, in cells; the one drawn is the longest no wider than
-## SCALE_WIDTH.
-const SCALES := [4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
+## The scale bar is no longer than this.
 const SCALE_WIDTH := 72
 ## Room for the scale bar's number, right of it.
 const SCALE_WORDS := 48
@@ -136,6 +136,8 @@ var _marked: Button
 var _icon_grid: GridContainer
 ## «Идти сюда»: the body walks to the spot of the window open (MarkerWalk).
 var _walk: Button
+## «Переместиться сюда»: the player is put down there (the developer mode).
+var _move: Button
 ## The colour a new marker gets when its picture or name is chosen first: the last picked.
 var _last_color := 0
 ## The window of what the maps show (MapLayers), opened by its button down the right.
@@ -300,6 +302,10 @@ func _build_popup() -> void:
 	_walk = Kit.button("[walk_here]", _walk_there)
 	_walk.icon = UiStyle.icon("walk_to")
 	box.add_child(_walk)
+	# In the developer mode the player is put there at once.
+	_move = Kit.button("[move_here]", _move_there)
+	_move.icon = UiStyle.icon("go")
+	box.add_child(_move)
 
 
 ## A square of `color` outlined dark, for a colour's button.
@@ -766,7 +772,8 @@ func _light_buttons() -> void:
 func _place_popup(cell: Vector2i) -> void:
 	_marked.visible = editing == -5
 	var away := Vector2(cell).distance_to(Vector2(minimap.player_cell))
-	_popup_info.text = Lang.f("[x_y_cells_from_you]", [cell.x, cell.y, roundi(away)])
+	_popup_info.text = Lang.f("[x_y_s_from_you]", [cell.x, cell.y, Measure.distance(away * WorldData.CELL)])
+	_move.visible = game != null and game.get("settings") != null and game.settings.testing_unlocked and game.settings.may_cheat()
 	_popup.visible = true
 	var s := Kit.fit_panel(_popup, _room())
 	# Below and to the right of the spot, or over it.
@@ -824,6 +831,17 @@ func _walk_there() -> void:
 	var walk = game.controls.tap_walk
 	if walk.go_to(spot[0], spot[1], spot[2]):
 		close()
+
+
+## «Переместиться сюда»: the map closes and the player is put down at the spot (Character.travel_to_column).
+func _move_there() -> void:
+	var spot := _spot()
+	if spot.is_empty() or game == null or not game.settings.may_cheat():
+		return
+	close()
+	var walk = game.controls.tap_walk
+	walk.stop()
+	game.character.travel_to_column(spot[0])
 
 
 func _hide_popup() -> void:
@@ -919,17 +937,15 @@ func back() -> void:
 		close()
 
 
-## A bar as long as a round number of cells, with the number beside it.
+## A bar as long as a round number of metres (or feet), with the number beside it.
 func _draw_scale(l: Control) -> void:
-	var cells: int = SCALES[0]
-	for s: int in SCALES:
-		if s / float(Minimap.STEP) * zoom() <= SCALE_WIDTH:
-			cells = s
-	var w := roundf(cells / float(Minimap.STEP) * zoom())
+	var pixel := WorldData.CELL * Minimap.STEP / zoom()
+	var length := Measure.round_length(SCALE_WIDTH * pixel)
+	var w := roundf(length[0] / pixel)
 	l.draw_rect(Rect2(1, 3, w + 2, 4), UiStyle.EDGE)
 	l.draw_rect(Rect2(2, 4, w, 2), UiStyle.INK)
 	l.draw_rect(Rect2(2, 4, floorf(w * 0.5), 2), UiStyle.MUTED)
-	l.draw_string(UiStyle.font(), Vector2(w + 9, UiStyle.FONT_SIZE), Lang.f("[cells]", [cells]),
+	l.draw_string(UiStyle.font(), Vector2(w + 9, UiStyle.FONT_SIZE), length[1],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.FONT_SIZE, UiStyle.MUTED)
 
 

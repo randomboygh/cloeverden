@@ -14,6 +14,7 @@ extends HBoxContainer
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const MessageLog := preload("res://src/client/game/message_log.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
@@ -190,7 +191,7 @@ static func words_of(e: Dictionary) -> String:
 ## When entry `e` was told, by the world's clock.
 static func time_of(e: Dictionary) -> String:
 	var minutes := floori(fposmod(e.at, 1.0) * 1440.0 + 0.01)
-	return "%02d:%02d" % [minutes / 60, minutes % 60]
+	return Measure.clock(minutes / 60, minutes % 60)
 
 
 ## Day `day` of the world by name, `today` being the one that goes on.

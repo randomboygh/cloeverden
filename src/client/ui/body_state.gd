@@ -16,6 +16,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const CharacterBase := preload("res://src/shared/game/character_base.gd")
 
@@ -71,7 +72,7 @@ static func _timed(who, v, out: Array) -> void:
 			v.mending / v.mend_rate if v.mend_rate > 0.0 else 0.0, _source(who, "mend")))
 	if v.tea_heat_time > 0.0:
 		var n := roundi(v.tea_heat)
-		out.append(state("warm", GOOD, _picture(who, "warm", "thermo"), "+%d°" % n, "[fx_warm]", [Lang.f("[fx_warm_does]", [n])],
+		out.append(state("warm", GOOD, _picture(who, "warm", "thermo"), Measure.warmer(n), "[fx_warm]", [Lang.f("[fx_warm_does]", [n])],
 			v.tea_heat_time, _source(who, "warm")))
 	if v.vigor_time > 0.0:
 		var n := roundi(v.vigor * 100.0)
@@ -170,15 +171,15 @@ static func _weather(who, v, out: Array) -> void:
 			kind = GOOD
 			says.append(Lang.t("[fx_comfy]"))
 		says.append(Lang.f("[fx_air]", [int(felt[0])]))
-		out.append(state("feel", kind, ItemIcons.picture("thermo"), "%d°" % feel, "[fx_feel]", says))
+		out.append(state("feel", kind, ItemIcons.picture("thermo"), Measure.heat(feel), "[fx_feel]", says))
 		if bool(felt[5]):
 			out.append(state("swimming", BAD, UiStyle.icon("drizzle"), "", "[fx_swimming]", [Lang.t("[fx_swimming_does]")]))
 		var clothes := int(felt[2])
 		if clothes >= SHOWN_DEGREES and not bool(felt[5]):
-			out.append(state("clothes", GOOD, _warmest(who), "+%d°" % clothes, "[fx_clothes]", [Lang.f("[fx_clothes_does]", [clothes])]))
+			out.append(state("clothes", GOOD, _warmest(who), Measure.warmer(clothes), "[fx_clothes]", [Lang.f("[fx_clothes_does]", [clothes])]))
 		var fire := int(felt[1])
 		if fire >= SHOWN_DEGREES:
-			out.append(state("fire", GOOD, ItemIcons.of_item(Items.with_prop("campfire")), "+%d°" % fire, "[fx_fire]",
+			out.append(state("fire", GOOD, ItemIcons.of_item(Items.with_prop("campfire")), Measure.warmer(fire), "[fx_fire]",
 				[Lang.f("[fx_fire_does]", [fire])]))
 			if who.sources.has("fireside"):
 				var pace := roundi(Vitals.FIRESIDE_PACE)
@@ -186,7 +187,7 @@ static func _weather(who, v, out: Array) -> void:
 					[Lang.f("[fx_fireside_does]", [pace, roundi(CharacterBase.FIRE_SLEEP_GOLD)])]))
 		if bool(felt[3]):
 			var roof := roundi(Warmth.ROOF)
-			out.append(state("roof", GOOD, UiStyle.icon("roof"), "+%d°" % roof, "[fx_roof]", [Lang.f("[fx_roof_does]", [roof])]))
+			out.append(state("roof", GOOD, UiStyle.icon("roof"), Measure.warmer(roof), "[fx_roof]", [Lang.f("[fx_roof_does]", [roof])]))
 	if v.wet > WET_SHOWN:
 		out.append(state("wet", BAD, ItemIcons.picture("drop"), "%d%%" % roundi(v.wet * 100.0), "[fx_wet]",
 			[Lang.f("[fx_wet_does]", [roundi(Warmth.WET_CHILL * v.wet)])]))

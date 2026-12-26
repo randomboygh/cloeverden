@@ -662,7 +662,7 @@
 "[first_death_in_this_world]": "Pierwsza śmierć w tym świecie"
 "[death_in_this_world_a]": "Śmierć nr %d w tym świecie\nNowy rekord życia!"
 "[death_in_this_world_life]": "Śmierć nr %d w tym świecie\nRekord życia: %s"
-"[km]": "%.1f km"
+"[km]": "%s km"
 "[m]": "%d m"
 "[d_h]": "%d d %d h"
 "[h_min]": "%d h %d min"
@@ -939,7 +939,7 @@
 "[next_slots]": "Następne miejsca"
 "[jump]": "Skok"
 "[back_again_for_the_menu]": "Znów do menu"
-"[d_n2]": "%s · %d° · d. %d · %02d:%02d"
+"[d_n2]": "%s · %d° · d. %d · %s"
 "[floor_n]": "Piętro\n%d"
 "[cut]": "Cięcie\n%d"
 "[lv]": "Poz.\n%d"
@@ -1069,7 +1069,7 @@
 "[book_gather_it_to_learn]": "Zbieraj to, by dowiedzieć się, co daje."
 
 # src/client/ui/land_map.gd
-"[the_land_round_the_middle]": "Ziemia wokół środka świata, %d pól szerokości; kropka to miejsce startu"
+"[the_land_round_the_middle]": "Ziemia wokół środka świata, %s szerokości; kropka to miejsce startu"
 "[move_the_map_north]": "Przesuń mapę na północ"
 "[move_the_map_south]": "Przesuń mapę na południe"
 "[move_the_map_west]": "Przesuń mapę na zachód"
@@ -1109,8 +1109,7 @@
 "[a_tap_places_a_marker]": "Dotknięcie stawia znacznik, uszczypnięcie zmienia skalę"
 "[a_click_places_a_marker]": "Kliknięcie stawia znacznik, kółko zmienia skalę"
 "[lv_n2]": " · poz. %d"
-"[x_y_cells_from_you]": "X %d · Y %d · %d pól od ciebie"
-"[cells]": "%d pól"
+"[x_y_s_from_you]": "X %d · Y %d · %s od ciebie"
 "[n]": "N"
 
 # content/core/data/guide.yaml (tips)
@@ -1621,7 +1620,7 @@
 "[kg_n3]": "%d / %d kg"
 
 # src/client/ui/world_list.gd
-"[the_land_round_your_character]": "Ląd wokół miejsca, gdzie stała twoja postać, szerokość %d komórek; kropka to postać"
+"[the_land_round_your_character]": "Ląd wokół miejsca, gdzie stała twoja postać, szerokość %s; kropka to postać"
 "[no_saved_worlds_yet]": "Na razie brak zapisanych światów"
 "[take_the_star_off]": "Zdejmij gwiazdkę"
 "[star_the_world]": "Oznacz świat gwiazdką: trafi na górę listy"

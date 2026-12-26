@@ -104,6 +104,9 @@ const MARKS := {
 	# What an option does said under its name, on every tab: the first of them stands for all.
 	"settings/game/simple_mode": ["better", "2026-12-26"],
 	"settings/other/show_all_settings": ["new", "2026-12-26"],
+	"settings/game/measures": ["new", "2026-12-26"],
+	"settings/game/clock_format": ["new", "2026-12-26"],
+	"settings/game/date_format": ["new", "2026-12-26"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

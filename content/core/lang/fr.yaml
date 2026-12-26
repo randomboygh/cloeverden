@@ -662,7 +662,7 @@
 "[first_death_in_this_world]": "Première mort dans ce monde"
 "[death_in_this_world_a]": "Mort nº %d dans ce monde\nNouveau record de vie !"
 "[death_in_this_world_life]": "Mort nº %d dans ce monde\nRecord de vie : %s"
-"[km]": "%.1f km"
+"[km]": "%s km"
 "[m]": "%d m"
 "[d_h]": "%d j %d h"
 "[h_min]": "%d h %d min"
@@ -939,7 +939,7 @@
 "[next_slots]": "Emplacements suivants"
 "[jump]": "Sauter"
 "[back_again_for_the_menu]": "De nouveau pour le menu"
-"[d_n2]": "%s · %d° · j. %d · %02d:%02d"
+"[d_n2]": "%s · %d° · j. %d · %s"
 "[floor_n]": "Étage\n%d"
 "[cut]": "Coupe\n%d"
 "[lv]": "Niv.\n%d"
@@ -1069,7 +1069,7 @@
 "[book_gather_it_to_learn]": "Récoltez-le pour savoir ce qu'il donne."
 
 # src/client/ui/land_map.gd
-"[the_land_round_the_middle]": "Les terres autour du centre du monde, %d cases de large ; le point est ton départ"
+"[the_land_round_the_middle]": "Les terres autour du centre du monde, %s de large ; le point est ton départ"
 "[move_the_map_north]": "Déplacer la carte vers le nord"
 "[move_the_map_south]": "Déplacer la carte vers le sud"
 "[move_the_map_west]": "Déplacer la carte vers l'ouest"
@@ -1109,8 +1109,7 @@
 "[a_tap_places_a_marker]": "Un toucher pose un repère, un pincement change l'échelle"
 "[a_click_places_a_marker]": "Un clic pose un repère, la molette change l'échelle"
 "[lv_n2]": " · niv. %d"
-"[x_y_cells_from_you]": "X %d · Y %d · à %d cases de vous"
-"[cells]": "%d cases"
+"[x_y_s_from_you]": "X %d · Y %d · à %s de vous"
 "[n]": "N"
 
 # content/core/data/guide.yaml (tips)
@@ -1621,7 +1620,7 @@
 "[kg_n3]": "%d / %d kg"
 
 # src/client/ui/world_list.gd
-"[the_land_round_your_character]": "La terre autour de l'endroit où se tenait votre personnage, sur %d cases de large ; le point est le personnage"
+"[the_land_round_your_character]": "La terre autour de l'endroit où se tenait votre personnage, sur %s de large ; le point est le personnage"
 "[no_saved_worlds_yet]": "Pas encore de mondes enregistrés"
 "[take_the_star_off]": "Retirer l'étoile"
 "[star_the_world]": "Marquer le monde d'une étoile : il passe en haut de la liste"

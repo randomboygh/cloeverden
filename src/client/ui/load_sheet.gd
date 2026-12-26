@@ -6,6 +6,7 @@ extends VBoxContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 
 const WIDTH := Kit.ROW
 const LINE_H := 15
@@ -206,7 +207,7 @@ static func _show_long_rows(table: GridContainer, rows: Array) -> void:
 	if rows.is_empty():
 		table.add_child(_first("[load_no_long]"))
 	var bias := int(Time.get_time_zone_from_system().bias) * 60
-	var times := rows.map(func(r: Array) -> String: return "%02d:%02d" % [(r[0] + bias) / 3600 % 24, (r[0] + bias) / 60 % 60])
+	var times := rows.map(func(r: Array) -> String: return Measure.clock_at(int(r[0]) + bias))
 	var longs := rows.map(func(r: Array) -> String: return Lang.f("[load_ms]", [roundi(r[1])]) + (" ×%d" % (r[2] + 1) if r[2] > 0 else ""))
 	var room := WIDTH - 2 * table.get_theme_constant("h_separation")
 	for column: Array in [times, longs]:

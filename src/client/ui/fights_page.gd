@@ -10,6 +10,7 @@ extends VBoxContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
@@ -267,7 +268,7 @@ static func _bias() -> int:
 func _death(d: Dictionary, at: int) -> Control:
 	var box := Kit.column(3)
 	var row := Kit.row(5)
-	var clock := "%02d:%02d" % [at / 3600 % 24, at / 60 % 60]
+	var clock := Measure.clock_at(at)
 	# Two long names share what the weapon and the time leave them; one long takes what a short one leaves.
 	var room := WIDTH - 16.0 - 3 * 5.0 - UiStyle.text_width(clock)
 	row.add_child(_name(d.who, UiStyle.INK, maxf(room * 0.5, room - UiStyle.text_width(d.whom))))

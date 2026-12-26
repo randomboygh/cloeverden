@@ -44,6 +44,10 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`WorldActions.water_meant`, [bag-vitals.md](../character/bag-vitals.md)) and gives the top cell of the water the hands
   go for: the one under the finger while they reach it, else the nearest to the body on the line to the finger
   (`TapWalk.columns_to`).
+- `src/client/input/way_finder.gd` (`WayFinder`, the base of the chain way_finder ← tap_walk ← marker_walk ← follow_walk)
+  — what the ways are made of: where the body stands in a column (`_stand`), what it swims through (`_afloat`), leaps
+  over (`_leap`: up to `LEAP` cells, reckoned from the body's own pace, `_flies`), keeps off (`_harms`: lava, fire) and
+  what each costs. `way_probe.gd` is the probe body: it keeps the trunks, pieces and posts it met for one search.
 - `src/client/input/tap_walk.gd` — the walk itself: `start` to a point the body stands on or comes within a reach of,
   `walk_up` to what it does not stand on, till a question about the feet's place says it is near enough; where there is
   no way that near it goes as near as it can, and the caller settles whether the work can be done from there
@@ -52,15 +56,20 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   water deeper than `WADE`, across a corner where the body fits between what is at its sides, `_slips`: between two
   trunks, not past a wall; a shut door that opens by itself as the body walks into it counts as open, `_doorway`;
   `GREED` weights the distance left; `_line_on` leaves out the points a straight line skips, so the body walks on a
-  slant, its width checked by the probe along the line), `FRAME_USEC` a frame, a line over several frames where it must
+  slant, its width checked by the probe along the line), `frame_usec` a frame, a line over several frames where it must
   (`_open_line`; the whole way in one stopped a phone for 0.1 s, 2026-12-23; `body_test` `_test_way_in_steps`): the
   body sets out once the first line is known, the farther ones are looked for as it walks (`_straighten`); until then
   the body walks straight at the goal as far as that line is known to be open, and joins the way from where it is by
   then, back by the column it began in when something stands between (`_first_line`). `move` is the way for
   `Controls.read_move` (the stick or keys stop it, as do a jump, a mode and another tap), `jump` jumps onto a higher
-  column. Stuck (no nearer along the way left) for `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]».
+  column and over a gap of the way (`_fly`). Straight lines are taken at any slant: the straight way to the goal too is
+  smoothed (else it stays a stair of columns), and corners are cut as the body comes up to them (`_cut`). Where the box
+  has no way the same search goes on in a wider one (`_widen`, `WIDER`). A body in the water or in what hurts is not
+  left there (`_in_danger`): with no way to the goal it goes to the nearest safe ground (`_to_safety`,
+  «[walk_to_safe_ground]»), and where the search takes over `OUT_FIRST_MS` it does so first (`_out_first`; a far walk
+  goes on from the shore). Stuck (no nearer along the way left) for `STUCK_TIME`, it looks again `TRIES` times, then «[cant_get_there]».
   The axe reaches only the cells beside the body (`reach` 3, counted to the trunk wherever the crown was tapped:
-  `ActionsDig.dig_at`). Tests: `save_test.gd` (`_tap_walk`), `body_test.gd` (`_test_way_from_a_wall`, `_test_walk_up`);
+  `ActionsDig.dig_at`). Tests: `save_test.gd` (`_tap_walk`), `body_test.gd` (`_test_way_from_a_wall`, `_test_walk_up`), `walks_test.gd` (slants, leaps, the wider search, out of the water);
   shots `tap-walk`, `tap-walk-round`, `tap-walk-ground`.
 - `src/client/input/thing_press.gd` — a finger pressed on a thing (a chest, a station, a door, a sign, a bed, what lies on
   the ground, a boat; `Gathering.target_at`), out of the modes only: what the tap does is done as the press lifts over it,
@@ -76,14 +85,15 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   (`MapView._walk_there`) calls `go_to(cell, name, pin)`. The body walks a leg at a time: TapWalk's way to the point
   `LEG` (32) cells on along the straight line, looked for in a wider box (`LEG_ROOM`), standing still while it is
   looked for (`frame_goal` false: no cursor, no walking straight); where none reaches the point, to the column found
-  nearest it (`_search.nearest`) when that is `MIN_GAIN` cells nearer. Columns with water deeper than `WADE` are not
+  nearest it (`_search.nearest`) when that is `MIN_GAIN` cells nearer. The next leg is looked for while the body walks the
+  one before (`_leg_ahead`), so it does not stop between them. Columns with water deeper than `WADE` are not
   stood in (`Body.depth_at` of the probe, so nor is a deep sloping bed; `body_test.gd` `_test_far_walk_water`); land not built ahead is waited for (`WAIT_MS`). Each time the way is looked for (`_find`: a leg begins, the
   body is stuck), and as long as that or the wait for the land lasts, a thought hangs over the head (`_think`: `Player.think`; the
   others near are told every `THINK_EVERY` ms, `Gestures.THINK`, [body.md](../character/body.md) «Gestures»); a tap's walk
   shows none. It stops there («[walk_arrived]»), at water, a drop or a
   wall it finds no way round (`_what_blocks`), when it is hurt, at nightfall on a walk begun by day (`DUSK`), when a beast heavier than `BEAST_MASS` not near at the
   start comes within `BEAST_NEAR`, and as TapWalk at the stick, the keys, a jump or a tap. The HUD's
-  `src/client/ui/walk_panel.gd` (under the state) shows where to and the distance left in km (`km`), its cross stops the walk, and
+  `src/client/ui/walk_panel.gd` (under the state) shows where to and the distance left (`Measure.distance`), its cross stops the walk, and
   sets `Minimap.walk_goal` (a dotted line on the minimap and the map, `draw_walk`). Not saved. Test: `save_test.gd`
   (`_marker_walk`); shots `walk-popup`, `walk-going`.
 - `src/client/input/work_lock.gd` (`WorkLock`) — the lock on the action button: the work it is at goes on by itself; with it

@@ -8,6 +8,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const LoadSheet := preload("res://src/client/ui/load_sheet.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 
@@ -104,10 +105,10 @@ static func _about(b: Dictionary) -> String:
 static func when(at: int, now: int) -> String:
 	var t := Time.get_datetime_dict_from_unix_time(at)
 	var days := now / 86400 - at / 86400
-	var day := "%02d.%02d.%d" % [t.day, t.month, t.year]
+	var day := Measure.date(t.day, t.month, t.year)
 	if days == 0 or days == 1:
 		day = Lang.capital(Lang.t("[ago_today]" if days == 0 else "[ago_yesterday]"))
-	return "%s, %02d:%02d" % [day, t.hour, t.minute]
+	return "%s, %s" % [day, Measure.clock(t.hour, t.minute)]
 
 
 static func _paint(b: Button, on: bool) -> void:

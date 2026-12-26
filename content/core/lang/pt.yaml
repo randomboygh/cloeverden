@@ -662,7 +662,7 @@
 "[first_death_in_this_world]": "Primeira morte neste mundo"
 "[death_in_this_world_a]": "Morte nº %d neste mundo\nNovo recorde de vida!"
 "[death_in_this_world_life]": "Morte nº %d neste mundo\nRecorde de vida: %s"
-"[km]": "%.1f km"
+"[km]": "%s km"
 "[m]": "%d m"
 "[d_h]": "%d d %d h"
 "[h_min]": "%d h %d min"
@@ -939,7 +939,7 @@
 "[next_slots]": "Próximos espaços"
 "[jump]": "Pular"
 "[back_again_for_the_menu]": "Voltar ao menu"
-"[d_n2]": "%s · %d° · d. %d · %02d:%02d"
+"[d_n2]": "%s · %d° · d. %d · %s"
 "[floor_n]": "Andar\n%d"
 "[cut]": "Corte\n%d"
 "[lv]": "Nv.\n%d"
@@ -1069,7 +1069,7 @@
 "[book_gather_it_to_learn]": "Colete-o para saber o que ele dá."
 
 # src/client/ui/land_map.gd
-"[the_land_round_the_middle]": "A terra em volta do centro do mundo, %d células de largura; o ponto é o teu início"
+"[the_land_round_the_middle]": "A terra em volta do centro do mundo, %s de largura; o ponto é o teu início"
 "[move_the_map_north]": "Mover o mapa para o norte"
 "[move_the_map_south]": "Mover o mapa para o sul"
 "[move_the_map_west]": "Mover o mapa para o oeste"
@@ -1109,8 +1109,7 @@
 "[a_tap_places_a_marker]": "Um toque põe um marcador, uma pinça muda a escala"
 "[a_click_places_a_marker]": "Um clique põe um marcador, a roda muda a escala"
 "[lv_n2]": " · nv. %d"
-"[x_y_cells_from_you]": "X %d · Y %d · a %d células de você"
-"[cells]": "%d células"
+"[x_y_s_from_you]": "X %d · Y %d · a %s de você"
 "[n]": "N"
 
 # content/core/data/guide.yaml (tips)
@@ -1621,7 +1620,7 @@
 "[kg_n3]": "%d / %d kg"
 
 # src/client/ui/world_list.gd
-"[the_land_round_your_character]": "O terreno ao redor de onde o seu personagem estava, com %d células de largura; o ponto é o personagem"
+"[the_land_round_your_character]": "O terreno ao redor de onde o seu personagem estava, com %s de largura; o ponto é o personagem"
 "[no_saved_worlds_yet]": "Ainda não há mundos salvos"
 "[take_the_star_off]": "Tirar a estrela"
 "[star_the_world]": "Marcar o mundo com estrela: ele vai para o topo da lista"
