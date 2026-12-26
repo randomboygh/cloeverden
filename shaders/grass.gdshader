@@ -130,6 +130,8 @@ const float GUST_LIGHT = 0.3;
 // squeezed); LAGGARDS of the young ones are a stage behind; and grown straw lies laid over in places, where a patch of noise is over LAID.x, wholly over LAID.y.
 const float CROP_LOW = 0.3;
 const float LAGGARDS = 0.12;
+// The share of the plain grass left on the LCD looks.
+const float LCD_TUFTS = 0.06;
 const vec2 LAID = vec2(0.72, 0.84);
 // How far the tips of laid straw lean over, in texels, and how much lower it stands.
 const float LAID_OVER = 9.0;
@@ -619,12 +621,17 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	clouds = cloud_light(root);
+	// The LCD looks (lcd_look): a plant is a mark of ink on its ground, and of the plain grass only a tuft here and there.
 	if (aod_flat > 1.5) {
-		if ((kind == GRASS || kind == LOW || kind == TALL || kind == MOSS || kind == CARPET) && fract(custom.z * 37.0) > 0.06) {
+		bool plain = kind == GRASS || kind == LOW || kind == TALL || kind == MOSS || kind == CARPET;
+		if (kind == HALO || (plain && fract(custom.z * 37.0) > LCD_TUFTS)) {
 			discard;
 		}
-		ALBEDO = vec3(0.1, 0.0, 0.0);
-		EMISSION = lcd_look(lcd_ground(root.y), vec3(0.0, 1.0, 0.0));
+		vec3 shone = EMISSION;
+		float tone = 0.1 * (1.0 - veiled.a);
+		ALBEDO = vec3(tone * sun_part, 0.0, 0.0);
+		lamp_gain = sea_undo(vec3(tone), sun_part);
+		EMISSION = lcd_look(lcd_ground(root.y, float(GRASS_MATERIAL)), vec3(0.0, 1.0, 0.0), shone);
 	}
 	COMPAT_COLORS
 }

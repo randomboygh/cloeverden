@@ -286,11 +286,16 @@ void fragment() {
 	clouds = cloud_light(world_pos);
 	// The always-on screen: a picture (a beast, a thing, a figure) in one flat colour, its own (by its foot).
 	if (aod_flat > 0.0) {
+		vec3 shone = EMISSION;
 		ALBEDO = vec3(0.0);
 		EMISSION = aod_flat_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0));
 		if (aod_flat > 1.5) {
-			ALBEDO = vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114)) > 0.34 ? 1.0 : 0.1, 0.0, 0.0);
-			EMISSION = me ? vec3(0.0, 1.0, 1.0) : lcd_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0));
+			bool dark = dot(c.rgb, vec3(0.299, 0.587, 0.114)) < 0.34;
+			float tone = (dark ? 0.1 : 1.0) * (1.0 - veiled.a);
+			ALBEDO = vec3(tone * sun_part, 0.0, 0.0);
+			lamp_gain = sea_undo(vec3(tone), sun_part);
+			bool mine = length(MODEL_MATRIX[3].xz - player_pos.xz) < 0.2 && abs(MODEL_MATRIX[3].y - player_pos.y) < 1.5;
+			EMISSION = mine ? (dark ? LCD_ME_DARK : LCD_ME) : lcd_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0), shone);
 		}
 	}
 	COMPAT_COLORS

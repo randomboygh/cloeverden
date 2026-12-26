@@ -275,6 +275,11 @@ const SHOTS := {
 	"crt-old": {"time": 0.45, "season": 1, "trees": true, "settings": {"crt": 2}},
 	"crt-tape": {"time": 0.45, "season": 1, "trees": true, "settings": {"crt": 3}},
 	"crt-off": {"time": 0.45, "season": 1, "trees": true},
+	# The LCD looks (Crt.LCD): by day at a home, at night with a torch, in a cave; the inverted one by day.
+	"lcd-home": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true, "settings": {"crt": 4}},
+	"lcd-home-dark": {"time": 0.42, "season": 1, "forest": true, "cabin": true, "cabin_front": -2, "house_beds": [6, -4], "touch": true, "settings": {"crt": 5}},
+	"lcd-night": {"time": 0.95, "season": 1, "moon": 0.0, "find": "meadow", "hands": {"tool": "tools:torch", "facing": "s"}, "settings": {"crt": 4}},
+	"lcd-cave": {"time": 0.45, "season": 1, "cave_kind": "deep_cave", "cave_mark": "deepstone", "hands": {"tool": "tools:torch", "facing": "s"}, "settings": {"crt": 5}},
 	# The retro palettes (Crt.PALETTES, pixels 2×; then tube + NES + 4×): by day, and by a fire at night.
 	"retro-8bit": {"time": 0.45, "season": 1, "trees": true, "settings": {"palette": 1, "retro_pixel": 1}},
 	"retro-1bit": {"time": 0.45, "season": 1, "trees": true, "settings": {"palette": 2, "retro_pixel": 1}},
