@@ -110,6 +110,8 @@
     asking: false,
     // Whether the engine's frame under way is one no one will see (`loop`): it need not draw.
     unseen: false,
+    // Whether the browser builds a program now, so that a phone's shows no frame till it is done.
+    get building() { return flying.length > 0; },
     // Since `begin`: programs put off, built, not built for a fault, waited for as they were drawn with, draws left out;
     // when the first was given to the browser and when the last was done, and how long all this held the page (ms).
     asked: 0, built: 0, failed: 0, forced: 0, skipped: 0, began: 0, ended: 0, held: 0,

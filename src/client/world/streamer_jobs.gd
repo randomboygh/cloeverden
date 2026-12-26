@@ -271,7 +271,7 @@ func take_work() -> Dictionary:
 ## the building goes first (wanted_due, made_first). It took the whole near budget of every frame of a walk for the
 ## columns round the player that a phone's narrow screen never showed, half of all the building (2026-12-25).
 func gen_budgets() -> Vector2i:
-	if hold:
+	if hold or yields:
 		# No step either: one a frame made the rings ahead of the player through the frames the benchmark timed.
 		return Vector2i(-1, -1)
 	if not game.ready_to_play or paused:
@@ -595,7 +595,7 @@ func forget_gap() -> void:
 
 
 func run_jobs(spent := 0) -> void:
-	if hold:
+	if hold or yields:
 		_jobs_end = Time.get_ticks_usec()
 		slack.full = false
 		return
