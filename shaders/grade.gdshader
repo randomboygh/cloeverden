@@ -802,6 +802,8 @@ void fragment() {
 			vec2 falls = storm_rain.xy / max(pace, 1.0);
 			float line = max(rain_streak(at, falls, storm_rain.z, pace, 3.0, 30.0, 8.0, 0.42 * storm_rain.w),
 				0.8 * rain_streak(at, falls, storm_rain.z, pace, 4.0, 21.0, 6.0, 0.36 * storm_rain.w));
+			line = max(line, rain_near(at, falls, storm_rain.z, pace * 1.5, 5.0, 3.0, 70.0, 28.0, 0.24 * storm_rain.w));
+			line = max(line, 0.75 * rain_near(at, falls, storm_rain.z, pace * 2.3, 6.0, 6.0, 170.0, 66.0, 0.3 * storm_rain.w));
 			src = mix(src, vec3(0.75, 0.85, 1.0) * storm_rain_light, line * 0.55 * smoothstep(0.0, 0.6, storm_blur * r));
 		}
 	}
