@@ -68,7 +68,7 @@ static func done(s: Dictionary, game) -> bool:
 ## its fire can be made.
 static func next(game) -> Dictionary:
 	var open := steps(game).filter(func(s: Dictionary) -> bool: return not done(s, game))
-	if game.clock.daylight() < DUSK and game.clock.time_of_day > 0.5:
+	if game.clock.daylight() < DUSK and game.clock.time_of_day > 0.5 and game.clock.eclipse <= 0.0:
 		var knows = game.workshop.knowledge
 		for s: Dictionary in open:
 			if s.when == "dusk" and (s.item == "" or knows.seen.has(s.item)):

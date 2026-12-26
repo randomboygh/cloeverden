@@ -99,6 +99,9 @@ func _test_when() -> void:
 	clock.time_of_day = 0.0
 	_check(SprayBow.strength(clock) == 0.0, "none at night")
 	clock.time_of_day = 0.4
+	clock.eclipse_pin = 1.0
+	_check(SprayBow.strength(clock) == 0.0, "none while the moon covers the sun")
+	clock.eclipse_pin = -1.0
 	clock.snow = 1.0
 	_check(SprayBow.strength(clock) == 0.0, "none over ice")
 

@@ -295,7 +295,7 @@ together now). The runs:
   soft shadows, timed once three of its birds are near; then the novelties'
   night, against their day, each light
   left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
-  (case key `crater`, `Effects.hold_crater`), a meteorite coming down before them again and again (case key `meteor`, `Effects.hold_meteor`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
+  (case key `crater`, `Effects.hold_crater`), the crescents of an eclipse by day (case key `eclipse`: the share of the sun covered, the cheat of that name), a meteorite coming down before them again and again (case key `meteor`, `Effects.hold_meteor`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
   and the player's shadows from the fires near drawn every frame, as for one walking (case key `follow`), against their
   night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those

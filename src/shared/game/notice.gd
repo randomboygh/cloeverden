@@ -143,7 +143,7 @@ static func _phenomena(who, knows, world, clock) -> void:
 		if knows.events.has(r[0]) or clock.calendar.wave(r[0], clock) < COME:
 			continue
 		var rec := Phenomena.get_record(r[0])
-		if not Phenomena.kinds_of(rec).is_empty() or Phenomena.waits(rec) > 0.0:
+		if not Phenomena.kinds_of(rec).is_empty() or Phenomena.falls(rec):
 			continue
 		var lands := Phenomena.lands_of(rec)
 		if (lands.is_empty() or lands.has(world.biome_at(at.x, at.z))) and not Places.roofed(world, at):
@@ -203,7 +203,7 @@ static func states(who, clock) -> Dictionary:
 	}
 	if clock != null:
 		var weather: Dictionary = clock.felt_at(clock.world, who.position)
-		on["night"] = clock.daylight() < NIGHT
+		on["night"] = clock.daylight() < NIGHT and clock.eclipse <= 0.0
 		on["rain"] = float(weather.get("rain", 0.0)) > 0.0
 		on["snow"] = float(weather.get("snow", 0.0)) > 0.0
 		on["storm"] = clock.storm_wind >= STORM

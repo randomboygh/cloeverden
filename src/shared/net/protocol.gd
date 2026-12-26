@@ -51,7 +51,8 @@ extends RefCounted
 ## 30: how many claims the player holds and may hold, how long each is guarded and whose home it is (LAND).
 ## 31: a ball kicked (BALL), the sap in a cup hung on a trunk (PROP_WATER).
 ## 32: a player is known by the code of their character (ENTER, CharacterCode), so they may come in from another device.
-const VERSION := 32
+## 33: the eclipse in the clock's snapshot (Clock.eclipse_at).
+const VERSION := 33
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"

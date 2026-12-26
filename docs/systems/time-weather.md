@@ -14,7 +14,7 @@ device's time, the season by the calendar and real weather.
   `sandstorms` a weather's `desert` takes the place of its rain, snow and fog: a dry clear, overcast or partly
   cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
   server's rules where it matters, the walk's pace, getting wet and chilled, rain into the bag, fires and rain
-  catchers, the events noticed), `daylight()`, `day_share()`,
+  catchers, the events noticed), `daylight()` (what an eclipse leaves of it, `eclipse`: [phenomena.md](phenomena.md)), `day_share()`,
   `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `moon()`, `overcast()`, `moonlight(of)`, `sky_light(of)` (how
   bright the open sky is, 0 on a night with no moon: `Sky` draws by it, and by it the server knows who is seen in the dark,
   `sight.gd`), `wind_dir()`, `set_weather`, `settle_weather`,
@@ -202,7 +202,7 @@ carried round and along with it by about a cell a second at most, unhurt (`Whirl
 
 **A waterfall's rainbow** (`src/shared/game/spray_bow.gd`). By day under a clear sky a small rainbow stands in the spray of
 a waterfall (a drop of `Falls.DROP` 2 levels or more, `src/shared/world/falls.gd`); none at night, under clouds, in rain,
-snow or fog, nor over ice. `SprayBow.strength` tells it from the clock alone, so nothing of it is saved or sent. Who
+snow or fog, in an eclipse, nor over ice. `SprayBow.strength` tells it from the clock alone, so nothing of it is saved or sent. Who
 stays within `BY` 8 cells of the fall for `STAY` 10 s grows calm as from a tea (`Vitals.calm`, `CALM` 180 s, kept up while
 they stay: sleep rests faster), and a fish comes to a float that near `LURE` 1.15 times as often (`Fishing.step`).
 Drawing: `fall_bow.gd` ([camera-effects.md](rendering/camera-effects.md)).

@@ -34,7 +34,8 @@ static func strength(clock) -> float:
 	if h <= 0.0 or clock.ice() > 0.0:
 		return 0.0
 	return smoothstep(0.03, 0.15, h) * lerpf(1.0, NOON, smoothstep(0.4, 1.0, h)) * smoothstep(CLOUDS.y, CLOUDS.x, clock.clouds) \
-		* clampf(1.0 - (clock.rain + clock.hail + clock.snowing) * 4.0, 0.0, 1.0) * clampf(1.0 - clock.fog * 1.5, 0.0, 1.0)
+		* clampf(1.0 - (clock.rain + clock.hail + clock.snowing) * 4.0, 0.0, 1.0) * clampf(1.0 - clock.fog * 1.5, 0.0, 1.0) \
+		* smoothstep(0.93, 0.6, clock.eclipse)
 
 
 ## Whether water falls within BY cells of world point `at`.
