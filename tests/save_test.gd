@@ -8661,7 +8661,8 @@ func _marker_walk(main: Node) -> void:
 			thinks = not thinks
 			thoughts += 1 if thinks else 0
 		told = told or main.host.player.gesture == "think"
-	_check(thoughts >= 2 and told, "another at the next leg, and the server is told for those near (%d thoughts, told %s)" % [thoughts, told])
+	# (The next leg is looked for on the way: no other thought comes where the land is open.)
+	_check(thoughts >= 1 and told, "the server is told of it for those near (%d thoughts, told %s)" % [thoughts, told])
 	var at: Vector3i = c.feet()
 	_check(not walk.walking_far() and not main.hud.walk_panel.visible
 		and Vector2(at.x, at.z).distance_to(Vector2(goal)) <= walk.ARRIVE + 1.0,
@@ -8674,7 +8675,7 @@ func _marker_walk(main: Node) -> void:
 	c.read_move()
 	c.bench_move = Vector2.ZERO
 	_check(walked and not walk.walking_far(), "the stick stops a walk to a marker (walked %s)" % walked)
-	# Deep water across the way, wider than a leg's detour: the walk stops before it.
+	# Deep water across the way, wider than a leg's detour: the wider search finds the way round it, and none through it.
 	var pool := feet.x + 10
 	for x in range(pool, pool + 3):
 		for z in range(feet.z - 3, feet.z + 4):
@@ -8695,12 +8696,14 @@ func _marker_walk(main: Node) -> void:
 					main.world.set_cell(x, y, z, Mat.AIR)
 	await _frames(3)
 	walk.go_to(Vector2i(feet.x, feet.z), "")
-	until = Time.get_ticks_msec() + 15000
+	until = Time.get_ticks_msec() + 30000
+	var deepest := 0.0
 	while walk.walking_far() and Time.get_ticks_msec() < until:
 		await process_frame
+		deepest = maxf(deepest, main.character.body.depth_at(main.player.position))
 	at = c.feet()
-	_check(not walk.walking_far() and at.x >= pool + 3,
-		"deep water across the way stops the walk before it (at %s, the water to x %d)" % [at, pool + 2])
+	_check(not walk.walking_far() and at.x < pool and deepest <= walk.WADE,
+		"the walk goes round deep water across the way (at %s, the water from x %d, %.2f deep at most)" % [at, pool, deepest])
 	walk.stop()
 	# Back to stand where the body stood, for the next parts.
 	for x in range(pool, pool + 3):

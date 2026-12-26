@@ -16,6 +16,7 @@ extends RefCounted
 ## `tools/lang_check.py` lists what a language lacks.
 
 const Content := preload("res://src/shared/content/content.gd")
+const Units := preload("res://src/shared/content/units.gd")
 
 ## The languages a player may choose: [code, the language's own name], by popularity.
 ## A new player whose device speaks none of them gets SOURCE (English).
@@ -97,7 +98,7 @@ class Table extends Translation:
 		var template := text_of(parts[0])
 		if values.is_empty():
 			return template
-		return template % values
+		return Units.put(parts[0], template, values, words, fallback)
 
 
 ## Puts the game into language `lang_code` (one of LANGS; anything else is English):
@@ -205,7 +206,8 @@ static func f(template: String, values: Array) -> String:
 	var out := []
 	for v in values:
 		out.append(t(v) if v is String else v)
-	return t(template) % out
+	var table: Table = _table if _table != null else english()
+	return Units.put(template, table.text_of(template), out, table.words, table.fallback)
 
 
 ## The one of `forms` (the keys of a noun or of a line with a number: for one, two and five) that goes with the number

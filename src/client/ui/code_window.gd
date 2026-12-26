@@ -10,6 +10,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## aside and waits below, «Вернуть». Neither while the player is on a server: it has them as who they came in as.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const Clipboard := preload("res://src/client/common/clipboard.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
 const CharacterCode := preload("res://src/shared/net/character_code.gd")
@@ -239,7 +240,7 @@ func _fill_other() -> void:
 static func _of_before(a: Dictionary) -> String:
 	var d := Time.get_datetime_dict_from_unix_time(a.until + Time.get_time_zone_from_system().bias * 60)
 	var name: String = a.name if a.name != "" else Lang.t("[character]")
-	return "%s\n%s" % [name, Lang.f("[was_here_till]", ["%02d.%02d.%d" % [d.day, d.month, d.year]])]
+	return "%s\n%s" % [name, Lang.f("[was_here_till]", [Measure.date(d.day, d.month, d.year)])]
 
 
 ## The line over the field: how far the code typed is, and what «Играть этим персонажем» would do.

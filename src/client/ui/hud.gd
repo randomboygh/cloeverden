@@ -24,6 +24,7 @@ const TouchButton := preload("res://src/client/input/touch_button.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const HotbarSnow := preload("res://src/client/ui/hotbar_snow.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const LevelUp := preload("res://src/client/ui/level_up.gd")
 const FindShows := preload("res://src/client/ui/find_shows.gd")
@@ -719,7 +720,7 @@ func clock_text() -> String:
 	var hours := int(game.clock.time_of_day * 24.0)
 	var minutes := int(fmod(game.clock.time_of_day * 24.0 * 60.0, 60.0))
 	return Lang.f("[d_n2]", [game.clock.SEASONS[game.clock.season], roundi(air()), game.clock.day,
-		hours, minutes])
+		Measure.clock(hours, minutes)])
 
 
 ## The air where the player stands, degrees (Warmth.air: biome, season, time, weather;
