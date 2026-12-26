@@ -20,6 +20,7 @@ extends RefCounted
 ## in time (is_late).
 
 const BenchLand := preload("res://src/shared/world/bench_land.gd")
+const Pace := preload("res://src/client/ui/bench_pace.gd")
 
 const KIND := "quick"
 const CAMP := "camp"
@@ -146,7 +147,7 @@ static func summary(results: Array, least: float, stops: Array, rate: float, cam
 		var parts := results.filter(func(r: Dictionary) -> bool: return r.part != "" and r.ref.get("name", "") == of.name)
 		if parts.is_empty():
 			continue
-		parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms - a.ref.ms < b.ms - b.ref.ms)
+		parts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Pace.longer(a) < Pace.longer(b))
 		var p: Array = of.parts
 		out.append(["%s: %.1f ms a frame (game %.1f, engine %.1f, draw %.1f, rest %.1f); by turns %s%s." % [
 			of.scene.left(1).to_upper() + of.scene.substr(1), of.ms, p[0], p[1], p[2], p[3] + p[4] + p[5],
@@ -172,10 +173,13 @@ static func summary(results: Array, least: float, stops: Array, rate: float, cam
 	return out
 
 
-## What the part a case hid by turns changes, ms a frame: "-2.4 ±0.5 ms (the processor's -1.9)", ≈ where the difference is
-## no more than it is off; without the ± where the turns were too few to tell, without the processor where not timed.
+## What the part a case hid by turns changes, ms a frame: "-3.5 ±0.4 ms (the processor's -2.4 ±0.3)", ≈ where it is no more
+## than it is off; without the ± where the turns were too few to tell, without the processor's where that is not known.
 static func change(r: Dictionary) -> String:
-	var d: float = r.ms - r.ref.ms
-	var off: float = r.get("off", -1.0)
-	var out := "%s%+.1f%s ms" % ["≈ " if absf(d) < off else "", d, " ±%.1f" % off if off >= 0.0 else ""]
-	return out + (" (the processor's %+.1f)" % (r.even - r.ref.even) if r.get("even", 0.0) > 0.0 and r.ref.get("even", 0.0) > 0.0 else "")
+	var asks: Array = r.get("asks", [0.0, -1.0])
+	return _give(Pace.longer(r), r.change.frame[1]) + " ms" + (" (the processor's %s)" % _give(asks[0], asks[1]) if asks[1] >= 0.0 else "")
+
+
+## A difference of `ms` that is off by `off` (-1: not known): "≈ -0.3 ±0.4".
+static func _give(ms: float, off: float) -> String:
+	return "%s%+.1f%s" % ["≈ " if absf(ms) < off else "", ms, " ±%.1f" % off if off >= 0.0 else ""]

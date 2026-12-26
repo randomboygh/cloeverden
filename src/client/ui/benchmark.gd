@@ -177,7 +177,7 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 		+ "row 20; vsync off; in the town by day, its things drawn unmerged, a mesh each and "
 		+ "casting themselves, as before optimization row 16, set against the town's day."],
 	["save", "Saving", "Saves as while playing, {at}, by day, into a folder of their own deleted after, the next begun as soon as one ends, each with the chunks round the player and the map under them changed: the end of each save (the player, world.json, the files moved) a step a frame, the map every 4th save, packed quickly, as played; then the way before optimization row 9 (the end in one frame with the last chunk, the map with every save, zstd). Its line says the saves ended and the slowest frame of a save's own work."],
-	["camp", "Camp by the lake", "The quick check's camp: a lake's beach by a wood with a campfire, a lantern and the latest things of the game (content/core/bench_world.yaml `camp`), so the trees, the water, the things and the lights are all in one picture. Its day against the forest's day, its weathers and its night (a torch in hand) against its day; at night its parts hidden in turn, a storm and a larger pixel, against that night."],
+	["camp", "Camp by the lake", "The quick check's camp: a lake's beach by a wood with a campfire, a lantern and the latest things of the game (content/core/bench_world.yaml `camp`), so the trees, the water, the things and the lights are all in one picture. Its day against the forest's day, its weathers and its night (a torch in hand) against its day; at night a storm against that night, and each part of it hidden, or the pixel larger, by turns against the same case's own frames without that."],
 	["water", "Water effects", "At the lake, by day."],
 	["water_night", "Water at night", "At the lake at night, one part off each, set against the night there."],
 	["novelties", "Novelties", "The latest things of the game in rows in a clearing (the run New; content/core/bench_world.yaml `novelties`): all of them left out, then each kind of thing left out in turn (what it gains is what it costs), by day in a storm's wind, against their day; at night each light left out in turn and the northern lights held on, against their night. Their day is set against the forest's day, their night against their day."]]
@@ -1652,7 +1652,7 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	var r := _summed(sides[0] if not sides[0].is_empty() else _rows)
 	if not sides[1].is_empty():
 		r.shown = _summed(sides[1])
-		r.off = Pace.spread(_rows, _turns, maxf(r.freeze_at, r.shown.freeze_at))
+		r.change = Pace.change(_rows, _turns, maxf(r.freeze_at, r.shown.freeze_at))
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0:
 		# The system says the screen's rate now (a browser does not).
@@ -1663,16 +1663,17 @@ func _measure(switch := "", tap := false, ms := -1, each := Callable()) -> Dicti
 	return r
 
 
-## The yardstick (BenchPace.work) in one of every few frames timed; _on_frame takes it out of the game's code.
+## The yardstick (BenchPace.work) in one of every few frames timed, by turns in each: a turn has few. _on_frame takes it out
+## of the game's code.
 func _take_yardstick() -> void:
-	if Engine.get_process_frames() % Pace.EVERY == 0:
+	if not _turns.is_empty() or Engine.get_process_frames() % Pace.EVERY == 0:
 		var from := Time.get_ticks_usec()
 		Pace.work()
 		game.perf.note(Pace.YARDSTICK, from)
 
 
 ## Times case `c` by turns: the part it goes without hidden and shown again (_turn), its frames without it set against those
-## with it (`shown` of the result, `off` how far their difference is off; BenchPace).
+## with it (`shown` of the result, `change` what the part changes; BenchPace).
 func _by_turns(c: Dictionary) -> Dictionary:
 	_turned = c
 	_turns = [[0, not c.has("values"), -1]]
@@ -2022,16 +2023,16 @@ func _make_report() -> void:
 	# The bases are not cases; the world being built draws another world (less of it
 	# built): not set against a base.
 	var others := _results.filter(_is_case)
-	var drops := others.filter(func(r: Dictionary) -> bool: return r.ms - r.ref.ms > DIFFERENT_MS)
-	drops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms - a.ref.ms > b.ms - b.ref.ms)
+	var drops := others.filter(func(r: Dictionary) -> bool: return Pace.longer(r) > DIFFERENT_MS)
+	drops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Pace.longer(a) > Pace.longer(b))
 	_add("Drops", "strip")
 	_add("Where the frames drop most against their base, the most first.", "muted")
 	if drops.is_empty():
 		_add("Nothing slower than its base.", "muted")
 	for r: Dictionary in drops.slice(0, TOP):
 		_add("%s · %s" % [r.group, _delta(r, r.ref)], _look(r, r.ref))
-	var gains := others.filter(func(r: Dictionary) -> bool: return r.ref.ms - r.ms > DIFFERENT_MS)
-	gains.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ref.ms - a.ms > b.ref.ms - b.ms)
+	var gains := others.filter(func(r: Dictionary) -> bool: return Pace.longer(r) < -DIFFERENT_MS)
+	gains.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Pace.longer(a) < Pace.longer(b))
 	_add("Gains", "strip")
 	_add("What frees the most frame time against its base, the most first.", "muted")
 	if gains.is_empty():
@@ -2059,7 +2060,7 @@ func _make_report() -> void:
 					_add("The game's code against its base, ms a frame: " + grew, "muted")
 				if not r.get("switches", {}).is_empty():
 					_add(_switch_line(r), "muted")
-				if r.has("off"):
+				if r.has("change"):
 					_add("By turns, against its frames with it: %s" % Quick.change(r), "muted")
 	_freeze_summary()
 	if _quick():
@@ -2080,6 +2081,8 @@ func _even_out() -> float:
 	for r: Dictionary in all:
 		r.speed = least / r.yard if r.yard > 0.0 else 0.0
 		r.even = Pace.even(r, least)
+		if r.has("change"):
+			r.asks = r.change.work.map(func(yards: float) -> float: return yards * least / 1000.0)
 	return least
 
 
@@ -2279,14 +2282,15 @@ static func _short(r: Dictionary, base: Dictionary) -> String:
 ## A case of the lists of drops and gains: its name, frames and the change (one within the noise marked ≈: the turns' own
 ## where it went by them), and what the processor's speed made of it where that was another than its base's.
 func _delta(r: Dictionary, base: Dictionary) -> String:
-	var off: float = r.get("off", -1.0)
-	var near := " ≈" if absf(r.ms - base.ms) < (off if off >= 0.0 else _noise) else ""
+	if r.has("change"):
+		return "%s: %.0f fps (%+.0f), %.1f ms, by turns %s%s" % [r.name, r.fps, r.fps - base.fps, r.ms, Quick.change(r), _marks(r)]
+	var near := " ≈" if absf(r.ms - base.ms) < _noise else ""
 	var uneven := ""
 	if r.get("speed", 0.0) > 0.0 and base.get("speed", 0.0) > 0.0 and absf(r.speed - base.speed) >= UNEVEN:
 		uneven = " · the processor at %d %% against %d %%, its part %+.1f ms at one speed" % [roundi(r.speed * 100.0),
 			roundi(base.speed * 100.0), r.even - base.even]
-	return "%s: %.0f fps (%+.0f), %.1f ms (%+.1f%s)%s%s%s" % [r.name, r.fps, r.fps - base.fps, r.ms, r.ms - base.ms,
-		" ±%.1f" % off if off >= 0.0 else "", near, uneven, _marks(r)]
+	return "%s: %.0f fps (%+.0f), %.1f ms (%+.1f)%s%s%s" % [r.name, r.fps, r.fps - base.fps, r.ms, r.ms - base.ms, near,
+		uneven, _marks(r)]
 
 
 ## The freezes timed, if any: how many, how long in all, and the longest few, each with

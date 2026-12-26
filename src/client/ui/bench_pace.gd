@@ -8,13 +8,13 @@ extends RefCounted
 ##   and the processor's part of its frames is told as at the best speed of the run (`even`), so it can be set beside another
 ##   case's, and another version's;
 ## - the turns (the quick check, Benchmark._by_turns): a part of the picture is hidden and shown again several times in one
-##   case, and the frames without it are set against those with it right beside them (`sides`), with how far their
-##   differences lie apart (`spread`).
+##   case, and each turn is set against the two right beside it, its frames' time and what they asked of the processor by
+##   its own yardstick (`change`).
 
 ## The yardstick's name among the parts of a frame's code (PerfPanel.note).
 const YARDSTICK := "yardstick"
-## One frame of so many has it. A browser's clock goes in steps of 0.1 ms, so it is long enough to be more than a few of
-## them (some 0.4 ms of a good phone, 0.15 of a PC) and its average over a case is taken.
+## One frame of so many has it, by turns each. A browser's clock goes in steps of 0.1 ms, so it is long enough to be more
+## than a few of them (some 0.4 ms of a good phone, 0.15 of a PC) and its average over a case is taken.
 const EVERY := 2
 const ROUNDS := 800
 const KEYS := ["game", "engine", "draw", "rest"]
@@ -41,13 +41,14 @@ static func _step(was: float, i: int) -> float:
 	return was * 0.75 + float(i & 15)
 
 
-## How long the yardstick took on average in the frames `rows` (Benchmark._rows: its last field), us; 0 where too few had it.
-static func yard(rows: Array) -> float:
+## How long the yardstick took on average in the frames `rows` (Benchmark._rows: its last field), us; 0 where fewer than
+## `fewest` had it.
+static func yard(rows: Array, fewest := LEAST) -> float:
 	var took := PackedFloat32Array()
 	for row: Array in rows:
 		if row.size() > 11 and row[11] > 0:
 			took.append(row[11])
-	if took.size() < LEAST:
+	if took.size() < fewest:
 		return 0.0
 	took.sort()
 	var most := took[took.size() / 2] * BROKEN
@@ -81,6 +82,14 @@ static func even(r: Dictionary, least: float) -> float:
 	return asked(r) * (least / took if took > 0.0 and least > 0.0 else 1.0)
 
 
+## How much longer a frame of case `r` is than one of what it is set against (`ref`), ms: by its turns (`change`) where it
+## went by enough of them.
+static func longer(r: Dictionary) -> float:
+	if r.has("change") and r.change.frame[1] >= 0.0:
+		return r.change.frame[0]
+	return r.ms - r.ref.ms
+
+
 ## The frames `rows` of a case timed by `turns`, [the row a turn begins with, whether the part is hidden, the row its picture
 ## had settled at (-1: it never had)] each: [the frames with the part hidden, those with it shown], the settled ones.
 static func sides(rows: Array, turns: Array) -> Array:
@@ -97,29 +106,46 @@ static func _settled(rows: Array, turns: Array, i: int) -> Array:
 	return rows.slice(from, till) if from >= 0 and till - from >= TURN_LEAST else []
 
 
-## How far the difference a hidden part makes is off, ms (twice its standard error): each turn between two of the other
-## side is set against those two, right before and after it, so a device slowing down as the case goes on is in both. A
-## frame over `freeze_at` ms is no part of it. -1 where the turns are too few to say.
-static func spread(rows: Array, turns: Array, freeze_at: float) -> float:
-	var means := []
+## What the part hidden by `turns` changes in the frames `rows` of its case: {frame: the ms a frame, work: what they asked of
+## the processor, in the yardstick's times}, each [how much, how far that is off] (_apart); a frame over `freeze_at` ms is no
+## part of it.
+static func change(rows: Array, turns: Array, freeze_at: float) -> Dictionary:
+	var ms := []
+	var work := []
 	for i in turns.size():
-		var sum := 0.0
-		var n := 0
-		for row: Array in _settled(rows, turns, i):
-			if row[0] <= freeze_at:
-				sum += row[0]
-				n += 1
-		means.append(sum / n if n >= TURN_LEAST else -1.0)
-	var apart := PackedFloat32Array()
+		var smooth := _settled(rows, turns, i).filter(func(row: Array) -> bool: return row[0] <= freeze_at)
+		var took := yard(smooth, TURN_LEAST)
+		var told := smooth.size() >= TURN_LEAST
+		ms.append(_mean(smooth.map(func(row: Array) -> float: return row[0])) if told else NAN)
+		work.append(_mean(smooth.map(_asked)) * 1000.0 / took if told and took > 0.0 else NAN)
+	return {"frame": _apart(ms, turns), "work": _apart(work, turns)}
+
+
+## What the turns with the part hidden have less or more of than those with it shown, by `each` of theirs (NAN: a turn that
+## says nothing), and how far that is off (twice its standard error): every turn between two of the other side is set
+## against those two, so a device slowing down as the case goes on is in both. [0, -1] where too few say.
+static func _apart(each: Array, turns: Array) -> Array:
+	var gaps := []
 	for i in range(1, turns.size() - 1, 2):
-		if means[i - 1] >= 0.0 and means[i] >= 0.0 and means[i + 1] >= 0.0:
-			apart.append((means[i] - (means[i - 1] + means[i + 1]) * 0.5) * (1.0 if turns[i][1] else -1.0))
-	if apart.size() < 2:
-		return -1.0
-	var mean := 0.0
-	for d in apart:
-		mean += d / apart.size()
+		var gap: float = (each[i] - (each[i - 1] + each[i + 1]) * 0.5) * (1.0 if turns[i][1] else -1.0)
+		if not is_nan(gap):
+			gaps.append(gap)
+	if gaps.size() < 2:
+		return [0.0, -1.0]
+	var mean := _mean(gaps)
 	var square := 0.0
-	for d in apart:
-		square += (d - mean) * (d - mean)
-	return 2.0 * sqrt(square / (apart.size() - 1) / apart.size())
+	for gap: float in gaps:
+		square += (gap - mean) * (gap - mean)
+	return [mean, 2.0 * sqrt(square / (gaps.size() - 1) / gaps.size())]
+
+
+static func _mean(of: Array) -> float:
+	var sum := 0.0
+	for x: float in of:
+		sum += x
+	return sum / of.size()
+
+
+## What a frame asked of the processor, ms (asked()).
+static func _asked(row: Array) -> float:
+	return row[1][0] + row[1][1] + (row[8] if row[8] > 0.0 else row[1][2])

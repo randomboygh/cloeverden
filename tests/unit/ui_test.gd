@@ -747,14 +747,17 @@ func _test_bench_quick() -> void:
 		"all_fps": 78.0, "ms": 12.5, "parts": [4.0, 1.0, 5.0, 2.0, 0.5, 0.0], "speed": 1.0, "even": 10.0,
 		"freeze_list": [[210.0, "drawing", ["shaders"], ["shaders 3 in 180 ms"]], [60.0, "sky", [], []]]}
 	# Timed on a slower processor than the forest's day was, its own frames with the trees beside it as slow.
-	var bare := {"name": "trees", "case": "hidden: trees", "scene": "", "part": "without trees", "ms": 13.0, "off": 0.4,
-		"speed": 0.6, "even": 7.5, "freeze_list": [], "ref": day.merged({"ms": 16.5, "speed": 0.62, "even": 9.9}, true)}
-	var shade: Dictionary = bare.merged({"name": "tree shadows", "part": "without tree shadows", "ms": 16.2, "even": 9.7}, true)
-	var told: Array = Quick.summary([day, shade, bare], 410.0, [["camp: day, blizzard", 900.0, "chunks", []]], 90.0, 17200,
+	var bare := {"name": "trees", "case": "hidden: trees", "scene": "", "part": "without trees", "ms": 13.0, "speed": 0.6,
+		"even": 7.5, "change": {"frame": [-3.5, 0.4]}, "asks": [-2.4, 0.3], "freeze_list": [], "ref": day.merged({"ms": 16.4}, true)}
+	var shade: Dictionary = bare.merged({"name": "tree shadows", "part": "without tree shadows", "change": {"frame": [-0.3, 0.4]},
+		"asks": [-0.1, 0.2]}, true)
+	# Too slow a device for turns enough to say how sure it is.
+	var few: Dictionary = bare.merged({"part": "without small lights", "change": {"frame": [0.0, -1.0]}, "asks": [0.0, -1.0]}, true)
+	var told: Array = Quick.summary([day, shade, few, bare], 410.0, [["camp: day, blizzard", 900.0, "chunks", []]], 90.0, 17200,
 		[["forest", 60, 5100]]).map(func(l: Array) -> String: return l[0])
 	_check(told == ["Frames a second: the forest by day 78.",
 		"The processor's part of a frame (game, engine, draw) had it gone at its best speed all along, ms: the forest by day 10.0. It went at 60-100 % of that speed (the yardstick 0.41 ms at the best), the slowest in «hidden: trees».",
-		"The forest by day: 12.5 ms a frame (game 4.0, engine 1.0, draw 5.0, rest 2.5); by turns without trees -3.5 ±0.4 ms (the processor's -2.4), without tree shadows ≈ -0.3 ±0.4 ms (the processor's -0.2).",
+		"The forest by day: 12.5 ms a frame (game 4.0, engine 1.0, draw 5.0, rest 2.5); by turns without trees -3.5 ±0.4 ms (the processor's -2.4 ±0.3), without small lights -3.4 ms, without tree shadows ≈ -0.3 ±0.4 ms (the processor's ≈ -0.1 ±0.2).",
 		"Stops of 150 ms or more, in a case and as one was set: 2, 1.1 s in all; the longest: 900 ms «camp: day, blizzard» (chunks), 210 ms «forest, day» (drawing after shaders 3 in 180 ms).",
 		"Its world was in play 17.2 s after the tap; round the forest 60 chunks built in 5.1 s."], "its report begins with the whole in a few lines: %s" % [told])
 	bench._kinds = ["general"]
@@ -770,21 +773,22 @@ func _test_bench_pace() -> void:
 	var sides: Array = Pace.sides(rows, turns)
 	var bare := Benchmark._summed(sides[0])
 	var whole := Benchmark._summed(sides[1])
-	var off: float = Pace.spread(rows, turns, 50.0)
 	var settling: int = rows.size() - sides[0].size() - sides[1].size()
 	_check(turns.size() == Benchmark.Quick.TURNS and turns.size() % 2 == 1 and settling > 30 and sides[0].size() > 60 and sides[1].size() > 60
 		and sides[0].all(func(row: Array) -> bool: return row[3] == 100) and sides[1].all(func(row: Array) -> bool: return row[3] == 200),
 		"a turn's frames are told on their own side, those its picture settles in on neither: %d, %d and %d" % [
 			sides[0].size(), sides[1].size(), settling])
-	_check(bare.ms - whole.ms < -1.9 and bare.ms - whole.ms > -3.4 and off > 0.0 and off < 1.2,
-		"what takes 2 ms of the best speed saves %.1f ±%.1f ms a frame without it, whatever the speed" % [whole.ms - bare.ms, off])
+	var jumps: Dictionary = Pace.change(rows, turns, 50.0)
+	# The yardstick takes 0.4 ms at the best speed.
+	var of_work: Array = jumps.work.map(func(yards: float) -> float: return yards * 0.4)
+	_check(absf(jumps.frame[0] + 2.6) < jumps.frame[1] and absf(of_work[0] + 2.0) < 0.3 and of_work[1] > 0.0 and of_work[1] < 0.4,
+		"what takes 2 ms of the best speed saves %.1f ±%.1f ms a frame without it as the speed jumps, %.1f ±%.1f of the work" % [
+			-jumps.frame[0], jumps.frame[1], -of_work[0], of_work[1]])
 	# A processor slowing down evenly as the case goes on slows both sides alike.
 	var cooling := []
-	var tired := _bench_frames(func(at: float) -> float: return 1.0 - at * 0.0001, cooling)
-	var halves: Array = Pace.sides(tired, cooling).map(func(side: Array) -> float: return Benchmark._summed(side).ms)
-	var sure: float = Pace.spread(tired, cooling, 50.0)
-	_check(absf(halves[1] - halves[0] - 2.5) < 0.4 and sure > 0.0 and sure < 0.6,
-		"slowing down evenly to 0.55 of its speed, it takes %.1f ±%.1f ms" % [halves[1] - halves[0], sure])
+	var tired: Dictionary = Pace.change(_bench_frames(func(at: float) -> float: return 1.0 - at * 0.0001, cooling), cooling, 50.0)
+	_check(absf(tired.frame[0] + 2.6) < 0.3 and tired.frame[1] > 0.0 and tired.frame[1] < 0.6,
+		"slowing down evenly to 0.55 of its speed, it takes %.1f ±%.1f ms" % [-tired.frame[0], tired.frame[1]])
 	# The same one after the other, the processor slower the second time: the frames without the part are the longer ones.
 	var first := Benchmark._summed(_bench_frames(func(_at: float) -> float: return 1.0, [], false))
 	var then := Benchmark._summed(_bench_frames(func(_at: float) -> float: return 0.6, [], true))
@@ -796,8 +800,8 @@ func _test_bench_pace() -> void:
 	var took := func(us: Array) -> float: return Pace.yard(us.map(func(t: int) -> Array:
 		return [16.0, null, {}, 0, 0, 0, "", [], 0.0, 0.0, {}, t]))
 	var broken: float = took.call([400, 0, 400, 500, 400, 0, 500, 400, 9000, 400, 500])
-	_check(is_equal_approx(broken, 437.5) and took.call([400, 400, 400]) == 0.0 and Pace.spread(rows, turns.slice(0, 2), 50.0) == -1.0
-		and Pace.even(first.merged({"yard": 0.0}, true), least) == Pace.asked(first),
+	_check(is_equal_approx(broken, 437.5) and took.call([400, 400, 400]) == 0.0
+		and Pace.change(rows, turns.slice(0, 2), 50.0) == {"frame": [0.0, -1.0], "work": [0.0, -1.0]} and Pace.even(first.merged({"yard": 0.0}, true), least) == Pace.asked(first),
 		"a yardstick broken into is left out (%.1f us), too few tell nothing" % broken)
 	# A part hidden is shown for a turn by its nodes, one the game itself does not show stays so.
 	var toggles := RenderToggles.new(null)
@@ -848,7 +852,7 @@ func _bench_frames(speed: Callable, turns: Array, hidden = null) -> Array:
 		var part := 0.0 if hide else 2.0 / share
 		var ms := code + part + (6.0 if settles else 2.0)
 		rows.append([ms, PackedFloat32Array([code, 0.0, part, 0.0, ms - code - part, 0.0]), {}, 0 if settles else 100 if hide else 200,
-			0, 0, "", [], part, 0.0, {}, roundi(400.0 / share) if rows.size() % 2 == 0 else 0])
+			0, 0, "", [], part, 0.0, {}, roundi(400.0 / share * rng.randf_range(0.9, 1.1)) if hidden == null or rows.size() % 2 == 0 else 0])
 		at += ms
 	return rows
 

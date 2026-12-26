@@ -335,11 +335,12 @@ its own. It times about 20 cases, each settled for 0.7 s (a weather 1.5, the nig
   pixel a step larger.
 
 What a part of the picture costs is timed by turns (`Benchmark._by_turns`): within one case the part is hidden and shown again,
-eight turns of half a second, the first 0.15 s of each left out while the picture settles, and the frames without it are set
-against the case's own frames with it. The report says how far the difference is off (± twice the standard error over the
-turns, `BenchPace.spread`; ≈ no more than that). Timed one case after another, as in the long runs, the parts came out as the
-opposite of what they cost: on the first phone (its browser, 0.6.1885, 2026-12-26) the night was 1.6 ms a frame dearer without
-its small lights than with them, as the processor changed its speed within seconds (the same code of the game 6.1 to 10.3 ms).
+nine turns of half a second, the first 0.15 s of each left out while the picture settles, and every turn between two of the
+other side is set against those two (`BenchPace.change`): the frame's time, and what it asked of the processor by the turn's
+own yardstick (below). The report says how far each is off (± twice the standard error over the turns; ≈ no more than that).
+Timed one case after another, as in the long runs, the parts came out as the opposite of what they cost: on the first phone
+(its browser, 0.6.1885, 2026-12-26) the night was 1.6 ms a frame dearer without its small lights than with them, as the
+processor changed its speed within seconds (the same code of the game 6.1 to 10.3 ms).
 
 A device too slow for all of it leaves out cases marked `spare`, those of the larger number first, so as to be back with the
 report 165 s after the tap (`BenchQuick.is_late`, told in the report); what a place has not built within 30 s is let be
