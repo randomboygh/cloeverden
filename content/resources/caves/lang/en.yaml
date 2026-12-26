@@ -6,11 +6,17 @@
 
 # content/resources/caves/data/items.yaml
 "[resources.items.crystal]": "Rock crystal"
+"[resources.items.crystal.about]": "Clear rock crystal from the walls of a crystal cave. It glows softly in the dark."
 "[resources.items.amethyst]": "Amethyst"
+"[resources.items.amethyst.about]": "Violet quartz that grows in whole brushes in the amethyst caves."
 "[resources.items.emerald]": "Emerald"
+"[resources.items.emerald.about]": "A deep green stone, the dearer the clearer it is."
 "[resources.items.topaz]": "Topaz"
+"[resources.items.topaz.about]": "A golden stone, as warm as a candle in the dark of its cave."
 "[resources.items.ruby]": "Ruby"
+"[resources.items.ruby.about]": "A crimson stone that glows like an ember."
 "[resources.items.turquoise]": "Turquoise"
+"[resources.items.turquoise.about]": "A sky-blue stone in a net of dark veins."
 
 # content/resources/caves/data/materials.yaml
 "[resources.materials.mycelium]": "Mycelium"

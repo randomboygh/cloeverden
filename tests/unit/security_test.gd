@@ -938,7 +938,16 @@ func _test_requests_table() -> void:
 	_check(req._rule(Protocol.PIN_TAP, [far_case.cell]) == false and req._rule(Protocol.PIN_TAP, ["x"]) == null
 		and req._rule(Protocol.PIN_TAP, []) == null and a.inventory.count("animals:ladybird") == 1,
 		"a case out of reach pins nothing, a tap with no cell is refused")
-	_check(req._rule(Protocol.PIN_TAP, [sign.cell]) == false, "a sign is no case")
+	_check(req._rule(Protocol.PIN_TAP, [sign.cell]) == false and req._rule(Protocol.PIN_TAP, [sign.cell, 0]) == false, "a sign is no case")
+	# Taking an insect off its place in a case: only a place there is, only a case in reach.
+	var near_case: Dictionary = p[0].placed.put("animals:insect_frame", Vector3i(6, 2, 9), {"top": ["animals:dragonfly"]})
+	p[0].placed.put("animals:insect_frame", Vector3i(28, 2, 24), {"top": ["animals:dragonfly"]})
+	_check(req._rule(Protocol.PIN_TAP, [Vector3i(28, 2, 24), 0]) == false and req._rule(Protocol.PIN_TAP, [near_case.cell, "0"]) == null
+		and req._rule(Protocol.PIN_TAP, [near_case.cell, 0, 0]) == null and req._rule(Protocol.PIN_TAP, [near_case.cell, -1]) == false
+		and req._rule(Protocol.PIN_TAP, [near_case.cell, 1 << 40]) == false and a.inventory.count("animals:dragonfly") == 0,
+		"nothing is taken off out of reach, nor from a place there is not")
+	_check(req._rule(Protocol.PIN_TAP, [near_case.cell, 0]) == true and req._rule(Protocol.PIN_TAP, [near_case.cell, 0]) == false
+		and a.inventory.count("animals:dragonfly") == 1, "and once from one there is")
 	_check(req.PACED.has(Protocol.PIN_TAP), "pinning an insect takes the hands' time")
 	# A mirror (Protocol.MIRROR_LOOKS, the "Mirrors" bundle): a cell and a look only, not too many fields, a mirror in
 	# reach; only the hair and the face change, a new hair colour for a dye of its colour.

@@ -9,6 +9,12 @@ const WIDE := 184
 const ROW := 17
 ## The longest line, in px, that lies on the narrowest plate; a longer name goes in two.
 const LINE := 128.0
+## How much lower than the middle of its row a name of one line is: there the plate's own middle is.
+const LOWER := 3
+
+## The names asked for before it was in the tree: out of it a label is measured by the engine's own letters, too tall for its
+## row, and one of two lines would lie past it.
+var _waits: Array = []
 
 
 func _init() -> void:
@@ -16,12 +22,20 @@ func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
+func _ready() -> void:
+	if not _waits.is_empty():
+		write(_waits)
+
+
 ## Draws `names` (texts or keys), a row each, at the end of this frame.
 func write(names: Array) -> void:
+	_waits = [] if is_inside_tree() else names
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
 	size = Vector2i(WIDE, ROW * maxi(names.size(), 1))
+	if not is_inside_tree():
+		return
 	var ground := ColorRect.new()
 	ground.color = Color.BLACK
 	ground.size = size
@@ -45,9 +59,9 @@ func write(names: Array) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.clip_text = true
-		l.position = Vector2(0, i * ROW)
-		l.size = Vector2(WIDE, ROW - 1)
 		add_child(l)
+		l.position = Vector2(0, i * ROW + (LOWER if lines == 1 else 0))
+		l.size = Vector2(WIDE, ROW - 1)
 		var under := ColorRect.new()
 		under.size = Vector2(minf(roundf(wide), WIDE), 1)
 		under.position = Vector2(roundf((WIDE - under.size.x) * 0.5), i * ROW + ROW - 1)

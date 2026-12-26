@@ -1,0 +1,121 @@
+# The cards of this bundle's collection (Cards.COLLECTIONS, docs/systems/cards.md): what the thing `of` looks like on the
+# whole screen, on a wall and in the book. The pictures (cards/<id>.png) are drawn by tools/art/cards/make_cards.py things.
+- id: butterfly_white
+  title: "[animals.items.butterfly_white]"
+  description: "[animals.items.butterfly_white.about]"
+  category: insect
+  order: 10
+  of: animals:butterfly_white
+  size: [48.0, 72.0]
+  unit: mm
+  picture: cards/butterfly_white.png
+  mini: "#cac9c69aa547c80b0db18b3c4444416f736d81211070843d140d1cc57e42f5f7f1ea432a8c8d93906136e2e5dfb9aaa4:3119139dd3fb7111391379b6b93919f99b242d31933331b227131391911d71dd3135b9484ddd7136dc4884fd6dd70aa54aee9d5fae0c400ae540afe5dac0efcfefc4d5c0fc4f0e0cdb0eea4eaaaf2feeea40aea060aeee85aaaf74aaac45ce0862dfc8d112672b6444d31b26"
+  gloss: 0.05
+  sheen: 0.15
+- id: butterfly_yellow
+  title: "[animals.items.butterfly_yellow]"
+  description: "[animals.items.butterfly_yellow.about]"
+  category: insect
+  order: 20
+  of: animals:butterfly_yellow
+  size: [48.0, 65.0]
+  unit: mm
+  picture: cards/butterfly_yellow.png
+  mini: "#f7ea2cbab630957af25b44d15d3b1dbdbaa2ab943086717f8bc1454b3271bca7728f60c4e1cc2bd9912dec6c2a97672a:c0c6d86d1d1e2ac1dedde1d6738d8a58811d3bded85ae11d7f1e68aadddd1d515561188d0c8ce5daaed8ccce7adfacc0cccce67dc0011cc0c9f00c0f1cc0c51000040661156000ffcc1c091116450cccc700c0a2ac00f9000013700c4fc0004dd9341d661699322e11e6f922"
+  gloss: 0.05
+  sheen: 0.15
+- id: butterfly_orange
+  title: "[animals.items.butterfly_orange]"
+  description: "[animals.items.butterfly_orange.about]"
+  category: insect
+  order: 30
+  of: animals:butterfly_orange
+  size: [38.0, 56.0]
+  unit: mm
+  picture: cards/butterfly_orange.png
+  mini: "#a9826f717a61323f8e6859a62e1d1bbd480c7585ca7e7294f87c0f4565b95a5b8077753434345b504c3acca3346f3419:1a1a777a1a661173733376697e1131113792077b3a3113aae377331b73aab31eb1bb1a7d740bc6bade8208bb63a0b8e2a88e4d4f880cd7855bf850c20da5fd4451a17788fd45880c008885f888036a0872c980c96927cd1192222262db61a692226a0e701369666770677671"
+  gloss: 0.05
+  sheen: 0.2
+- id: butterfly_blue
+  title: "[animals.items.butterfly_blue]"
+  description: "[animals.items.butterfly_blue.about]"
+  category: insect
+  order: 40
+  of: animals:butterfly_blue
+  size: [22.0, 38.0]
+  unit: mm
+  picture: cards/butterfly_blue.png
+  mini: "#415ff3edb753706d91d1cfed85a6fd565e178b892c9c996f5c7ff56e8d7af5f4f8595d5e5863bab1adc7828ac23142e2:6666666616976666666767336667766567d66669966669e39e67b66669b97f09966676667ff0659b56e87ff08555e80f6e008cb4800c672c4324880b7efffeb8ee257ff082c0ffb67ff0cbe0ff25acf0b5df0fb7ad2b5570fcea17d3666b52d123a956665dd63ad57666673a"
+  gloss: 0.1
+  sheen: 0.8
+- id: butterfly_purple
+  title: "[animals.items.butterfly_purple]"
+  description: "[animals.items.butterfly_purple.about]"
+  category: insect
+  order: 50
+  of: animals:butterfly_purple
+  size: [58.0, 84.0]
+  unit: mm
+  picture: cards/butterfly_purple.png
+  mini: "#5b3987a5cd7c41624c88ac6aebe3f3ad97dc2c462f487b2c6f4c3c74b139400da26f33ce99db4d648b5d8d749b221639:9ddd666677679c3133777c9799d1137776cc7793322d3d792226ddd33323233833dd1b5f5b0dd1ddb5e68e5533305b56d5aaf6ffa5023b5efeff508218f0e6f4441d14444ef4a5e3ceaa5ef4ab08c8eab660ab36c38a83338867c768dd23d67c97731382f67c7d1138866f76"
+  gloss: 0.1
+  sheen: 1.0
+- id: ladybird
+  title: "[animals.items.ladybird]"
+  description: "[animals.items.ladybird.about]"
+  category: insect
+  order: 60
+  of: animals:ladybird
+  size: [5.0, 9.0]
+  unit: mm
+  picture: cards/ladybird.png
+  mini: "#3b8d2cb2e6697e07146fc23ffb25149c9d4792694a504a30d6d1c593d452262c1c13070cca1816b7bab2f76d441f6622:556591111993559119333390599993333300910330333000913f98770fff993a88bb83003933ce6a8d0f335eeea84aff0fee5eeecc00304ec4442cff93cc24c242a730c444c22afa900cccc2bff63000222aaf6633000ffffa66900000f777660ffffa765565a77765555566"
+  gloss: 0.7
+- id: stag_beetle
+  title: "[animals.items.stag_beetle]"
+  description: "[animals.items.stag_beetle.about]"
+  category: insect
+  order: 70
+  of: animals:stag_beetle
+  size: [30.0, 88.0]
+  unit: mm
+  picture: cards/stag_beetle.png
+  mini: "#5a3f2c7bbd3ffdd3423d551d240e14da6f3294401c9d8c4c9bc74eaec3b6701912609434a5d173516a277c5c3c422a23:25618111111e3e18111177dec2c908761b33c9263186d87cc99ad8c708e783b76876f0fec7deeeee000e77f04444f00eee0f0ff44f0ee7e04444f0eeeee05556fe00efff566a444fff0faaaa4f44ff0faaa4443df0444444dddb2541cb33b83b5ad1bbbbdfb1ed1bd3ddff3b"
+  gloss: 0.8
+  sheen: 0.1
+- id: rose_chafer
+  title: "[animals.items.rose_chafer]"
+  description: "[animals.items.rose_chafer.about]"
+  category: insect
+  order: 80
+  of: animals:rose_chafer
+  size: [13.0, 24.0]
+  unit: mm
+  picture: cards/rose_chafer.png
+  mini: "#f993b4ec709a17322474585783c35d4e244066af225b8a57b4dc34c87a95b66482743255138d329c937f376b299d4b72:66d9a3e74477e0001190000d90a1a0001100013a1b991b1100fb1f66bf090102d8883f3a100f88886d2f101a6eeee2f919a488e6cb09325446cccb1bafa44ccce22900344c7d25f3035c7c772b0ba2b5222225ffaaaf9abbb200e000a99fa39a67a9a533a35eee2e7dddd72e"
+  gloss: 0.9
+  sheen: 0.7
+- id: grasshopper
+  title: "[animals.items.grasshopper]"
+  description: "[animals.items.grasshopper.about]"
+  category: insect
+  order: 90
+  of: animals:grasshopper
+  size: [18.0, 45.0]
+  unit: mm
+  picture: cards/grasshopper.png
+  mini: "#496c23c6bd8090d23c7f8645181a1e5d9725faeff6d5ceb4a5a85584513162605192846a2b5816ada17e7bb632b7f942:688b781178997de317811399735281dd1b1d323851717111bebbee71dd883e33323331db5333dd200dbb5abddd252ee55a38ff555c0a2fff55444a0be55cc44a0ba33005cbb12385a3aaabd122220333302e225a5055552255b6e222e50abe765500bdd83377ad131118815d"
+  gloss: 0.3
+  sheen: 0.1
+- id: dragonfly
+  title: "[animals.items.dragonfly]"
+  description: "[animals.items.dragonfly.about]"
+  category: insect
+  order: 100
+  of: animals:dragonfly
+  size: [45.0, 84.0]
+  unit: mm
+  picture: cards/dragonfly.png
+  mini: "#4a6b66a6cea35f18066f9c8e23393f84b9c53a88964bae414d989c74955f88c2705486874f6a3682b0a3c295b0d2e4c2:66680dd1111766880d1111a766683313d111868839331a1f666839d1a911dbb8d91191aa0bdb35511d3b8b03d04d5d3085d00ac30009bbd55443311a5ddb00455d31c4443b203d59333d1629104cffbdd42cfdfaeeaad6c211f7ee77d0921177707030121a7c73db11f9ff97"
+  gloss: 0.6
+  sheen: 0.7

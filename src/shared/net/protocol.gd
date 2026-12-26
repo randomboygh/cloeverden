@@ -223,8 +223,9 @@ const PROP_PLUCK := "prop_pluck"
 const SIGN_WRITE := "sign_write"
 ## Turns a sign a quarter: [cell] (Placed.turn_sign).
 const SIGN_TURN := "sign_turn"
-## Pins the insect in the hand into a case on a wall, or takes the last one pinned back: [cell] (Placed.tap_pin);
-## on a trophy board hangs the trophy fish of the kind in the hand, or takes the one there back (Placed.tap_trophy).
+## Pins the insect in the hand into a case on a wall: [cell] (Placed.tap_pin); on a trophy board hangs the trophy fish of the
+## kind in the hand (Placed.tap_trophy). With a place of the case (0 on a board) after the cell what is there goes back into
+## the bag instead: [cell, place] (Placed.take_off).
 const PIN_TAP := "pin_tap"
 ## Changes the hair and the face at a mirror hung on a wall: [the mirror's cell, the look asked for] (only the
 ## fields Looks.MIRROR are taken; a new hair colour spends one dye, Placed.at_mirror).
@@ -563,7 +564,9 @@ const MEND := "mend"
 ## cells themselves come as CELLS, the things as PROP_GONE.
 const CRUMBLED := "crumbled"
 ## The player's fishing line, when it changed: [where its float lies (INF: none in the
-## water), a fish bites at it] (Character.line, bite; Fishing).
+## water), a fish bites at it, which float it is (1..Fishing.FLOATS)] (Character.line, bite, line_float; Fishing). The
+## last, and what PEOPLE says of the others' floats, came without a version of its own: builds are told apart by
+## code_version.
 const LINE := "line"
 ## The player's kite, when it was launched or reeled in: [up] (Kites.up).
 const KITE_FLOWN := "kite_flown"
@@ -666,9 +669,10 @@ const PERSON := "person"
 ## SWIMMING, ON_GROUND), work kind, work length, work count, work at, where the float of
 ## their fishing line lies (INF none), the vessel they sit in ("" none), the gesture they
 ## make ("" none, Gestures), the dye of their kite (Kites.dye_of, "" its own colours) while it
-## is up (flag KITE_UP); flag HELPING: they help another one's work (Crews), so their axe's
+## is up (flag KITE_UP), which float is on their line (1..Fishing.FLOATS); flag HELPING: they help another one's work (Crews), so their axe's
 ## blows do not decide the way a tree falls (TreeHits.fall), the lead's do; flag DRAWING: they draw the weapon
-## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe)], …].
+## that shoots in their hand (ActionsFight.draw); flag SAFE: nobody may hit them now (Fights.safe); flag BITING: a fish
+## bites at their float], …].
 const PEOPLE := "people"
 const MOVING := 1
 const SWIMMING := 2
@@ -677,6 +681,7 @@ const KITE_UP := 8
 const HELPING := 16
 const DRAWING := 32
 const SAFE := 64
+const BITING := 128
 ## Another player went out of the zone, out of the world or into the dark: [id].
 const PERSON_GONE := "person_gone"
 ## Who sleeps, told to a player while they sleep and once when they wake ([] then):
@@ -777,6 +782,11 @@ const BALL := "ball"
 ## {card: what is kept of it (Album.PARTS and on)}, the parts that fit any card, [[card ("" for a part that fits any),
 ## how many parts a deed brought since the last word], …]].
 const ALBUM := "album"
+## The things of the collections the player got since the last word (Knowledge.find): [[item id, its size (Specimens; 0 for one
+## not measured), whether its card is new to them: the first of its kind, or of a richer grade than any before], …].
+const FINDS := "finds"
+## The most kinds told at once: a bag filled by a playtest is no find.
+const FINDS_MOST := 6
 ## The player's own melodies, on joining and after one was written: [[melody, …]]
 ## (Music.mine).
 const MELODIES := "melodies"

@@ -141,8 +141,8 @@ func _decide(a: Animal, spec: Dictionary) -> void:
 		a.cause = ""
 		a.idle = 0.0
 		a.target = Vector3(a.bait.x, a.pos.y, a.bait.z)
-		# Up to the float.
-		a.dip_to = DIP * CELL
+		# To the hook under the float.
+		a.dip_to = HOOK * CELL
 		return
 	if a.state == "bite":
 		# Its jaws close (see _fight_step): nothing else for that moment.

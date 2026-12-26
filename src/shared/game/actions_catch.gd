@@ -60,7 +60,7 @@ func net_swing(who, dir := Vector2.ZERO) -> Dictionary:
 		return _work(swing, "", a.pos)
 	var found := _swept(who, way)
 	if found != "":
-		if who.give(found, 1) < 1:
+		if _come(who, found) < 1:
 			who.nag("full", "[the_bag_is_full]")
 		else:
 			who.note("insects")
@@ -96,7 +96,7 @@ func step_nets(seconds: float) -> void:
 		if a.gone or wildlife == null or who.is_dead():
 			continue
 		var id := insect_of(a.kind, a.tint)
-		if id == "" or who.give(id, 1) < 1:
+		if id == "" or _come(who, id) < 1:
 			who.nag("full", "[the_bag_is_full]")
 			continue
 		wildlife.take(a)

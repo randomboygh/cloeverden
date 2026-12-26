@@ -38,6 +38,12 @@ uniform float raised = 0.0;    // how strongly the scene stands out
 uniform float vivid = 1.0;
 uniform float contrast = 1.0;
 uniform float pop = -99.0;    // how far what stands out of the scene is moved from its place before the frame; off below -90
+// A thing of a collection: what stands out of its picture has a relief of its own, light goes over it as the card turns.
+uniform bool thing = false;
+uniform float thick = 0.0;    // how much of its relief it keeps before the frame
+uniform float gloss = 0.0;    // how it shines: a beetle's shell, a crystal
+uniform float sheen = 0.0;    // how its colours change with the light: a wing, a scale, a pearl
+uniform bool whole = false;    // the thing alone, without the card: a body with two sides alike, `high` its half, seen from all round
 varying vec2 at;
 
 const ivec2 ORIGIN = ivec2(20, 30);    // the part of the canvas a picture covers
@@ -145,7 +151,46 @@ int stands(ivec2 c) {
 }
 
 float relief(ivec2 c) {
-	return -deep + (panels > 2 ? float(grey(spot(c), 2) % 61 - 30) * raised : 0.0);
+	if (panels < 3) {
+		return -deep;
+	}
+	int g = grey(spot(c), 2);
+	// Behind a thing that is not in its place but before the frame the ground is flat.
+	return -deep + (thing && g > 60 && pop > -90.0 ? 0.0 : float(g % 61 - 30) * raised);
+}
+
+// How high the thing itself is at a cell, 0 past its edge.
+float tall(ivec2 c) {
+	int g = grey(spot(c), 2);
+	return g > 60 ? float(g % 61 - 30) : 0.0;
+}
+
+// Half of how thick the thing alone is at a cell, 0 past its edge: thin at a wing, round at a body.
+float half_of(ivec2 c) {
+	float t = tall(c);
+	return inside(c) && stands(c) > 0 ? 0.75 + t * mix(0.2, 0.75, smoothstep(5.0, 16.0, t)) : 0.0;
+}
+
+// The thing's colour `col` as it is seen along `V`: painted lit from the lamp, it keeps to it as it turns, and shines.
+// `far` -1: it is its back that is seen.
+vec3 lively(ivec2 c, vec3 col, vec3 V, float far) {
+	int by = whole ? 4 : 2;
+	vec3 n = normalize(vec3(tall(c - ivec2(by, 0)) - tall(c + ivec2(by, 0)), tall(c - ivec2(0, by)) - tall(c + ivec2(0, by)), 2.5 * float(by)));
+	vec3 Nv = normalize(turn * vec3(n.xy, n.z * far));
+	vec3 Hh = normalize(LAMP + turn * V);
+	float near = max(dot(Nv, Hh), 0.0);
+	float light = 1.0 + 0.9 * (dot(Nv, LAMP) - dot(n, LAMP));
+	col *= whole ? clamp(light, 0.55, 1.4) : light;
+	if (sheen > 0.0) {
+		vec2 way = (LAMP + turn * V).xy + Nv.xy * 1.1;
+		float ph = dot(way, vec2(0.8, 0.6)) * 1.6 + float(c.x + c.y) / 190.0;
+		float bright = 0.5 + 0.5 * cos(TAU * ph);
+		vec3 f = rainbow(ph * 0.7);
+		float amount = floor(sheen * smoothstep(0.55, 0.98, near) * 6.0 + 0.5) / 6.0;
+		col = mix(col, col * (0.72 + 0.75 * bright) * (0.55 + 0.75 * f), amount) + f * amount * bright * 0.10;
+	}
+	float spot_of = floor(smoothstep(0.945, 0.998, near) * 4.0 + 0.5) / 4.0;
+	return clamp(col + (1.0 - col) * spot_of * gloss * vec3(1.0, 0.98, 0.92), 0.0, 1.0);
 }
 
 // The room the metal mirrors: a paler sky above, a long lamp across it and one small bright one.
@@ -257,7 +302,13 @@ vec3 by_hand(ivec2 c) {
 
 vec3 graded(vec3 c) {
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, vivid);
-	return clamp((c - 0.43) * contrast + 0.43, 0.0, 1.0);
+	return max((c - 0.43) * contrast + 0.43, 0.0);
+}
+
+// A pale thing keeps its shades and room for its shine: its lights are pressed together instead of cut off at white.
+vec3 pressed(vec3 c) {
+	float most = max(c.r, max(c.g, c.b));
+	return most > 0.6 ? c * (0.6 + 0.3 * (1.0 - exp((0.6 - most) / 0.3))) / most : c;
 }
 
 float star(vec2 d, float a) {
@@ -306,13 +357,20 @@ int part_of(ivec2 c, out float edge) {
 vec4 trace(vec2 px) {
 	vec3 ro = (vec3(0.0, 0.0, EYE) - lift) * turn;    // the eye and the ray as the card sees them
 	vec3 rd = vec3(px, -EYE) * turn;
+	float back = 1.0;
+	if (whole) {
+		// Its two sides are alike: a ray that comes from behind is one from before it, the other way round.
+		back = rd.z > 0.0 ? -1.0 : 1.0;
+		ro.z *= back;
+		rd.z = -max(abs(rd.z), 0.5);
+	}
 	if (rd.z > -1e-4) {
 		return vec4(0.0);
 	}
 	vec2 slope = rd.xy / -rd.z;    // how far aside for a unit of depth
 	vec2 p = ro.xy + slope * (ro.z - high) + HALF;
 	// Past the card on the same side at its top and at its foot: it is not met.
-	vec2 low = p + slope * (high + FOOT);
+	vec2 low = p + slope * (high + (whole ? high : FOOT));
 	vec2 sides = vec2(float(ROOM), 0.0);
 	if (any(lessThan(max(p, low), -sides)) || any(greaterThan(min(p, low), HALF * 2.0 + sides))) {
 		return vec4(0.0);
@@ -334,7 +392,17 @@ vec4 trace(vec2 px) {
 	bool into = false;    // through the window: what is met no more is the dark in there
 	for (int i = 0; i < 300; i++) {
 		float zout = top - min(tm.x, tm.y);
-		if (!inside(c)) {
+		if (whole) {
+			h = half_of(c);
+			if (h > 0.0 && zin > -h && zout <= h) {
+				kind = 3;
+				side = zin > h ? 0 : side;
+				break;
+			}
+			if (zout < -high || any(greaterThan((vec2(c) + 0.5 - HALF) * sg, HALF + sides))) {
+				return vec4(0.0);
+			}
+		} else if (!inside(c)) {
 			if (zout < -8.0) {
 				return into ? vec4(tone(9, 0.05), 1.0) : vec4(0.0);
 			}
@@ -347,11 +415,13 @@ vec4 trace(vec2 px) {
 					k = ivec4(0);
 				}
 			}
-			if (pop > -90.0 && zin > 8.0 + pop && zout <= 11.0 + pop) {
+			if (pop > -90.0 && zin > 8.0 + pop && zout <= 11.0 + pop + 30.0 * thick) {
 				int o = stands(c);
 				if (o > 0) {
-					h = 8.0 + float(o) + pop;
-					if (zin <= h && zin > h - 3.0) {
+					float foot = 5.0 + float(o) + pop;
+					// Where the frame lies over it, it does not come through the frame.
+					h = foot + 3.0 + (thing && (pop > 0.0 || k.g <= 200) ? tall(c) * thick : 0.0);
+					if (zin <= h && zin > foot) {
 						kind = 3;
 						break;
 					}
@@ -417,6 +487,7 @@ vec4 trace(vec2 px) {
 	}
 	float z = side == 0 ? h : zin;
 	vec3 V = normalize(ro - vec3(vec2(c) + 0.5 - HALF, z));
+	V.z *= back;
 	vec3 Lc = LAMP * turn;
 	vec3 col;
 	if (kind == 1) {
@@ -460,8 +531,16 @@ vec4 trace(vec2 px) {
 			col = metalish(own, normalize(wn), V, -0.10, 0.0, 0.0, 0.0) * (0.80 - 0.42 * clamp((h - z) / 14.0, 0.0, 1.0)) * (1.0 - 0.45 * ring);
 		}
 	} else {
+		if (whole && (side != 0 || dot(slope, slope) > 1.0)) {
+			// Its edge has the colour of the body behind the dark outline.
+			vec2 on = normalize(slope);
+			ivec2 e = c + ivec2(floor(on * 6.0 + 0.5));
+			c = half_of(c - ivec2(floor(on * 3.0 + 0.5))) == 0.0 && half_of(e) > 0.0 ? e : c;
+		}
 		col = grade < 3 ? by_hand(c) : graded(colour(c, kind == 2 && pop > -90.0));
-		if (side != 0 && h - z > 1.0) {
+		bool its = thing && grade >= 3 && out_of(spot(c)) > 0;
+		col = its ? lively(c, pressed(col), V, whole && z < 0.0 ? -back : back) : min(col, 1.0);
+		if (side != 0 && !whole && h - z > (its ? 4.0 : 1.0)) {
 			col *= side == 1 ? (sg.x > 0.0 ? 0.74 : 0.58) : (sg.y > 0.0 ? 0.80 : 0.52);
 		}
 		if (kind == 2) {

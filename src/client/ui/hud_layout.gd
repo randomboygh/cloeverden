@@ -5,7 +5,6 @@ extends "res://src/client/ui/hud_messages.gd"
 ## first row, the hands and the action button; a duel's hotbar (set_dueling).
 
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
-const Items := preload("res://src/shared/content/items.gd")
 const Duel := preload("res://src/client/game/duel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Choices := preload("res://src/client/common/choices.gd")
