@@ -157,14 +157,18 @@ func _glint(c: Vector2) -> void:
 			_fan(PackedVector2Array([c + Vector2(sx * (r - k), sy * r), c + Vector2(sx * r, sy * (r - k)),
 				c + Vector2(sx * (r - 2.0), sy * (r - k)), c + Vector2(sx * (r - k), sy * (r - 2.0))]),
 				rim if sy < 0.0 else shade)
-	if UiLight.far():
+	var far := UiLight.aside()
+	if far > 0.0:
 		var right := UiLight.side >= 0.5
-		_rect(Rect2(c + Vector2(r - 2.0 if right else -r, -r + k), Vector2(2.0, flat)), rim)
-		_rect(Rect2(c + Vector2(-r if right else r - 2.0, -r + k), Vector2(2.0, flat)), shade)
+		_rect(Rect2(c + Vector2(r - 2.0 if right else -r, -r + k), Vector2(2.0, flat)), Color(rim, rim.a * far))
+		_rect(Rect2(c + Vector2(-r if right else r - 2.0, -r + k), Vector2(2.0, flat)), Color(shade, shade.a * far))
 	# The ring's outer pixels are a frame's outline: the streaks lie on the band inside it.
 	var frame := Rect2(c - Vector2.ONE * (r + GlintLines.BAND_IN), Vector2.ONE * 2.0 * (r + GlintLines.BAND_IN))
-	for piece in GlintLines.meet(self, frame, Vector2.ONE * (k + GlintLines.BAND_IN)).lit():
+	var on := GlintLines.meet(self, frame, Vector2.ONE * (k + GlintLines.BAND_IN))
+	for piece in on.across:
 		_rect(piece, lit)
+	for piece in on.upright:
+		_rect(piece, Color(lit, lit.a * far))
 
 
 ## A small arrow of pixels at `p` pointing `d`.
