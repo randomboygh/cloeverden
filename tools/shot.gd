@@ -262,7 +262,6 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 	RenderingServer.render_loop_enabled = not look
 	if look and main.warmup != null:
-		main.warmup.queue_free()
 		main.warmup = null
 		main.hud.set_loading("")
 	if shot.get("warm", false):
