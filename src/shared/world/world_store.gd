@@ -7,6 +7,7 @@ extends RefCounted
 ##   chunks/<cx>_<cz>.bin  a changed chunk: WorldGen.pack, store_var, zstd
 ##   map/<rx>_<rz>.bin     a region of the map the player explored: its pixels, FastLZ
 ##   map/marks.json        what the player put on it, and more of it (MapKeeper)
+##   backups/              the copies a server keeps of the world (src/server/world_backups.gd)
 ##   world.json.bak        the world.json before the last save, opened when world.json
 ##                         cannot be read (open_world)
 ## Files are written beside their place and then moved over it, so a save cut off
@@ -37,6 +38,11 @@ const WORLD := "world.json"
 const SUMMARY := "summary.json"
 ## The world.json before the last save (move_world).
 const BACKUP := "world.json.bak"
+## The folder of the copies a server keeps of the world (WorldBackups), and that of a copy laid out to take the world's place,
+## with the file READY once it is whole (`mend`).
+const BACKUPS := "backups"
+const RESTORED := "restoring"
+const READY := "ready.json"
 ## What a server keeps in the world's folder beside it (ServerStore): its players'
 ## records and who may come in.
 const PLAYERS := "players"
@@ -74,6 +80,7 @@ var _beside_chunks: Array[Vector2i] = []
 ## A store over `path`; reads which chunks it has.
 func _init(path: String) -> void:
 	dir = path
+	mend(dir)
 	if not DirAccess.dir_exists_absolute(dir + "/chunks"):
 		return
 	for f in DirAccess.get_files_at(dir + "/chunks"):
@@ -82,6 +89,27 @@ func _init(path: String) -> void:
 		var parts := f.get_basename().split("_")
 		if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
 			_chunks[Vector2i(int(parts[0]), int(parts[1]))] = true
+
+
+## Puts a copy laid out whole in folder `path` (RESTORED, READY) in the place of the world there, file by file moved, world.json
+## last: done as the world goes back to it (WorldBackups.restore), and by whoever opens the world next where that was cut off.
+static func mend(path: String) -> void:
+	var from := path + "/" + RESTORED
+	if not FileAccess.file_exists(from + "/" + READY):
+		return
+	for part: String in ["chunks", PLAYERS]:
+		if DirAccess.dir_exists_absolute(from + "/" + part):
+			erase_dir(path + "/" + part)
+			DirAccess.rename_absolute(from + "/" + part, path + "/" + part)
+	for name: String in [ACCESS, WORLD]:
+		if FileAccess.file_exists(from + "/" + name):
+			for old: String in [name] if name != WORLD else [SUMMARY, BACKUP, WORLD]:
+				DirAccess.remove_absolute(path + "/" + old)
+			DirAccess.rename_absolute(from + "/" + name, path + "/" + name)
+	if FileAccess.file_exists(from + "/" + WORLD) or not DirAccess.get_directories_at(from).is_empty():
+		push_error("the world %s could not go back to its copy whole: the next opening tries again" % path)
+		return
+	erase_dir(from)
 
 
 ## The directory of the world of `seed_value` and WorldGen `options`: the seed and one

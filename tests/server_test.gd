@@ -2210,6 +2210,39 @@ func _renew(node: Node) -> void:
 	node.command("test world " + folder)
 	_check(await _until(func() -> bool: return node.seed_value == first and node.server.listening and node.had_save),
 		"and the server goes back to the first one, as it was saved")
+	await _goes_back(node)
+
+
+## The world of `node` put back to a copy of its own (WorldBackups, 2п item 3): what was dug since is whole again, the players
+## come in again, and the world as it was before is a copy too.
+func _goes_back(node: Node) -> void:
+	var copies := func() -> Array: return node.saves.backups.list
+	await _until(func() -> bool: return not node.saves.backups.busy())
+	var had: int = copies.call().size()
+	node.command("backup")
+	_check(await _until(func() -> bool: return not node.saves.backups.busy()) and copies.call().size() == had + 1 and copies.call()[0].why == "asked",
+		"the host has a copy of the world made: %s" % [copies.call()])
+	var name: String = copies.call()[0].name
+	var world = node.session.world
+	var at := Vector3i(floori(node.spawn.x / WorldData.CELL), 0, floori(node.spawn.z / WorldData.CELL))
+	at.y = world.surface_y(at.x, at.z) - 1
+	var ground: int = world.get_cell(at.x, at.y, at.z)
+	world.set_cell(at.x, at.y, at.z, Mat.AIR)
+	node.server.access.banned_names.append("griefer")
+	node.server._save_access()
+	var here := _bot("Гость", null, "", PORT + 1)
+	_check(await _until(func() -> bool: return here.reply.done) and here.reply.value.get("ok") == true, "a player is there")
+	var ago = node.server
+	_check(node.command("restore 1").contains(name), "it goes back to the copy")
+	_check(await _until(func() -> bool: return node.server != ago and node.server.listening and here.socket.ended) and here.socket.close_code == Protocol.CLOSE_RENEW,
+		"the players are told to come again (%d)" % here.socket.close_code)
+	_check(node.session.world != world and node.session.world.get_cell(at.x, at.y, at.z) == ground and ground != Mat.AIR, "the ground dug since is whole again")
+	_check("griefer" in node.server.access.banned_names, "who was banned since stays so")
+	_check(copies.call().size() == had + 2 and copies.call()[0].why == "before" and copies.call()[1].name == name, "the world as it was before is a copy too: %s" % [copies.call()])
+	var again := _bot("Гость", here.device, "", PORT + 1)
+	_check(await _until(func() -> bool: return again.reply.done) and again.reply.value.get("ok") == true, "and they come in: %s" % [again.reply.value.get("ok")])
+	node.server.access.banned_names.erase("griefer")
+	node.server._save_access()
 
 
 ## A bot the server plays itself (ServerBot: where no process of the game can be

@@ -187,7 +187,7 @@ static func listed(root: String, mods: String) -> Array:
 		var at := root.path_join(top)
 		if top in [WORLDS, MAPS]:
 			for rel in _files_in(at, ""):
-				if not rel.ends_with(".tmp") and rel.get_file() != RunMark.FILE:
+				if not rel.ends_with(".tmp") and rel.get_file() != RunMark.FILE and not _is_copy(rel):
 					out_files.append(["user/%s/%s" % [top, rel], at.path_join(rel)])
 		elif FileAccess.file_exists(at):
 			out_files.append(["user/" + top, at])
@@ -343,6 +343,12 @@ static func _plain(part: String) -> bool:
 				or c == 0x5F or c == 0x2D or c == 0x2E):
 			return false
 	return true
+
+
+## Whether `rel` (a path under WORLDS) is of the copies a server keeps of a world: they stay at home, being as large as the
+## world each.
+static func _is_copy(rel: String) -> bool:
+	return rel.get_slice("/", 1) in [WorldStore.BACKUPS, WorldStore.RESTORED]
 
 
 ## Whether folder `w` (WORLDS/<world> or MAPS/<name>) of the zip of `names` (their `sizes`) comes in, in place of

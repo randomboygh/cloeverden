@@ -87,7 +87,9 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   (`load_page.gd`, `LoadPage`, of the parts of `load_sheet.gd`, as the game's own statistics are) in place of the tabs and of the buttons, the arrow «Back» in the head, the window as large as it was: the last 5 minutes
   second by second with a red dot over a tick longer than 50 ms, what the time goes on, the long ticks with what took them, each
   player's ping, traffic and cost, the traffic, the memory and the world held, the saves ([server.md](../network/server.md), «the
-  load»); «Copy the address», «From the internet:» (the tunnel's address, «still
+  load»); under it the line «World backups · last yesterday», which opens the page «World backups» the same way (`backups_page.gd`,
+  `BackupsPage`): how often they are made, «Make a backup now» and the copies with the day of the world and the size, each
+  with «Go back» (two touches; [server.md](../network/server.md), «the copies of the world»); «Copy the address», «From the internet:» (the tunnel's address, «still
   starting…» or why not) and «Copy the link», players with «Kick» and «Ban» (two touches), the log (12 lines) and the
   command field; «Settings»: the same rows as before it starts, each change made at once
   (`ServerMain.apply_settings`, the port faded until a restart; «Cheats» by the command `cheats`, with a switch for each player while
