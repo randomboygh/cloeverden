@@ -222,6 +222,22 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   sideways farther than they fall), and the strokes of drops are tilted along the fall (`lean` in
   `particle.gdshader`). Under snow a cell whose grass was torn out shows no white square: the turf round it
   frays into it (`tufts`, [marks.md](marks.md) «Borders between grounds»).
+- `src/client/view/leaf_fall.gd` (`LeafFall`, held by `Effects.leaves`) — the autumn's falling leaves and those lying under the
+  trees are one thing (the user's ask, 2026-12-26). A leaf is the same picture of 3 by 3 pixels everywhere: in the air, on the ground
+  (`world.gdshader`, the fallen leaves of `fragment`), on the water, off the axe, in the gale (`TreeHits.LEAF_SHAPES`). It comes off a crown that
+  sheds (`_place_torn` gives `trees`: `TreeVolumes.YEAR_BARE`, `YEAR_DRY`) in the crown's colour now (`Trees.leaf_now`: a species' `autumn`), falls to
+  a place under it on the grid of the ground's texels, lies there `LIES` seconds, dries and is gone among the strewn ones. One
+  MultiMesh of `particle.gdshader` (`drops` 2): its way is worked out from the moment it came off (a share of `ROUND` seconds of
+  `game_time`), the CPU only starts `RATE` a second by the wind's share, off the trees `NEAR` the view. The leaves on the ground take the colour of the tree over
+  them: the roof map's g holds their kind (`RoofMap._litter`, `KINDS` from red to yellow, 0 under a conifer or a palm: none
+  lie there), and gather over the first `Sky.LITTER_FULL` of autumn.
+- `src/client/view/rain_splashes.gd` (`RainSplashes`, held by `Effects.splashes`, stepped by `Sky`) — the rain where it lands (decision 323,
+  items 5 and 6): drops breaking on the ground, roofs, stones and crowns (by `Clock.rain`), and those that run off the edges
+  of roofs and drip off crowns in it and for a couple of minutes after (by `Clock.dripping`). Two MultiMeshes of `particle.gdshader` (`drops` 1), every
+  drop worked out in the vertex shader by `game_time`; the CPU only looks for places, `BUDGET_US` a frame, anew when the
+  view has moved `LOOK_MOVE` or after `LOOK_AGAIN` seconds. Which edges drip is the rules' own test (`src/shared/world/eaves.gd`), so the
+  picture and the barrels agree. The dry ground under a roof ends raggedly (`wet_edge` in `common.gdshaderinc`). What comes off a crown is
+  drawn nearer in depth alone (`behind` below 0 in `particle.gdshader`), never moved toward the camera, so it lands by its own tree.
 - `src/client/view/tree_hits.gd` (held by `Effects.trees`, made by `Main`) — a tree answers a blow of the axe:
   `hit(at, delay, from)` from `Controls._did` (one's own blow, a `Mat.LOG` hit) and from `Others` (another
   player's `chop` work with its point, so nothing new goes over the net); at `STRIKE` of the swing (frame 3 of
@@ -235,8 +251,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   are in leaf (`Effects.torn`, points on up to `TORN_TREES` crowns in each tree's leaf colours, the columns
   searched `TORN_ROWS` rows a frame; set toward the camera and as much higher, `TORN_FRONT`, so the upright
   pictures of the trees in front do not hide them; inside the crown's outline, `TORN_SIDE` sideways and `TORN_HIGH` of its
-  levels, never over its top, pushed down so none flies up). The autumn's falling `leaves` start at the same points of the
-  trees that lose their leaves (`TreeVolumes.YEAR_BARE`, `YEAR_DRY`), in their colours, not out of the air over the view;
+  levels, never over its top, pushed down so none flies up). The autumn's falling `leaves` are `leaf_fall.gd`
+  (`LeafFall`, next item);
   the autumn `gale` still blows over the whole view. How many of the leaves, the gale's, the torn ones and the petals fly
   is the wind's (`Effects.wind_share` of `Clock.storm_wind` by `LEAVES_WIND`, `GALE_WIND`, `TORN_SHARE`, `PETALS_WIND`: a
   few in a calm, all at a storm; the user's ask 2026-12-15, then halved): each emitter is made for the strongest wind and

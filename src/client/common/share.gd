@@ -4,8 +4,9 @@ extends RefCounted
 ## alone), a picture (image: the photo mode's) and, in the Android app alone, a file that lies in the
 ## phone's shared storage (stored: a world given away). In a browser `navigator.share`, in the Android app
 ## the system chooser (Intent.ACTION_SEND through JavaClassWrapper). Elsewhere there is nothing to
-## share with, so available() is false and a button for it stays hidden. Callers: available() to
-## show the button, the others on its tap.
+## share with, so available() is false and a button for it stays hidden; but a browser without
+## sharing (Xiaomi's own) saves a file, so its button is there under another name (takes_file).
+## Callers: available() or takes_file() to show the button, the others on its tap.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 
@@ -31,8 +32,10 @@ const PAGE_FILE := """(function (data, name, type, keep) {
 		var link = document.createElement('a');
 		link.href = URL.createObjectURL(file);
 		link.download = name;
+		link.style.display = 'none';
+		document.body.appendChild(link);
 		link.click();
-		setTimeout(function () { URL.revokeObjectURL(link.href); }, 60000);
+		setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 60000);
 	};
 	if (!navigator.canShare || !navigator.canShare({files: [file]})) {
 		if (keep) { save(); }
@@ -58,6 +61,11 @@ static func text(shared: String) -> bool:
 		JavaScriptBridge.eval("navigator.share({text: %s}).catch(function () {})" % JSON.stringify(shared), true)
 		return true
 	return available() and _choose("text/plain", EXTRA_TEXT, shared)
+
+
+## Whether file() has where to put a file: this device's sharing, or a page, which saves what it cannot share.
+static func takes_file() -> bool:
+	return OS.has_feature("web") or available()
 
 
 ## Opens the sharing of `shared` as the text file `name` («….txt»: a browser shares few other kinds);

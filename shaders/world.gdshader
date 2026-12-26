@@ -781,18 +781,20 @@ void vertex() {
 	}
 }
 
-// How much of the land round `xz` lies under crowns, 0..1: the roof map's g blended between the columns' middles, for the
-// leaves fallen there.
-float crown_cover(vec2 xz) {
+// The leaves fallen round `xz`: x how much of the land there lies under crowns that shed them, 0..1 (the roof map's g over 0,
+// blended between the columns' middles), y their kind, from red (0) to yellow (1; RoofMap.KINDS).
+vec2 fallen_there(vec2 xz) {
 	vec2 q = xz / CELL - 0.5;
 	vec2 a = floor(q);
 	q -= a;
-	vec4 g = vec4(0.0);
+	vec2 found = vec2(0.0);
 	for (int k = 0; k < 4; k++) {
-		g = vec4(g.yzw, column(a + vec2(float(k >> 1), float(k & 1))).g);
+		vec2 o = vec2(float(k >> 1), float(k & 1));
+		float kind = floor(column(a + o).g * 63.75 + 0.01);
+		vec2 near = mix(1.0 - q, q, o);
+		found = vec2(found.x + near.x * near.y * min(kind, 1.0), max(found.y, kind));
 	}
-	g.xy = mix(g.xy, g.zw, q.x);
-	return mix(g.x, g.y, q.y);
+	return vec2(found.x, (found.y - 1.0) / 62.0);
 }
 
 vec3 tile_texel(int tile, ivec2 t) {
@@ -1433,14 +1435,14 @@ void fragment() {
 		discard;
 	}
 	// The trunk of a tree nearer the viewer than the player clears round them (see
-	// trunk_through), but for its foot: its first cell stays whole and the
+	// see_through), but for its foot: its first cell stays whole and the
 	// TRUNK_RISE cells above it clear more and more from the bottom up. The vertex
 	// alpha of a trunk's faces says which cell of it they are, in eighths (see
 	// TrunkMesher.trunk_faces): 1 the foot, 2 the next, up to 5.
 	if (!IN_SHADOW_PASS && bark && COLOR.a < 0.9) {
 		float level = floor(COLOR.a * 8.0 + 0.5) - 1.0;
 		float rise = clamp((level - 1.0 + fract(world_pos.y / CELL)) / TRUNK_RISE, 0.0, 1.0);
-		if (dither < trunk_through(pixel, world_pos) * rise) {
+		if (dither < see_through(pixel, world_pos) * rise) {
 			discard;
 		}
 	}
@@ -1846,12 +1848,13 @@ void fragment() {
 	bool mossy = top && side == 0 && under_ore == STONE && !cap && warm < 0.5;
 	// Leaves fallen under the crowns as the trees lose them. None lie under a
 	// roof, an overhang or a cave ceiling: not on the floor of a house under a tree.
-	bool leafy = top && !cap && !roof && tile != NONE && leaf_litter > 0.0;
+	// (A number, asked anew after the loops: `anew`.)
+	int leafy = top && !cap && !roof && tile != NONE && leaf_litter > 0.0 ? 1 : 0;
 	// The patches of ground (ground_patch) the look goes by, all looked up here: for snow its drifts, its ripples and how
 	// deep it lies on a laid pattern; for the ground two of its kind, then the moss's and the leaves'.
 	// From the last one asked for down to the first, nothing is done for those after it.
 	vec4 spots = vec4(0.5);
-	int asked = snowy ? (lined ? 2 : 1) : (leafy ? 3 : (mossy ? 2 : (plain ? 1 : -1)));
+	int asked = snowy ? (lined ? 2 : 1) : (leafy > 0 ? 3 : (mossy ? 2 : (plain ? 1 : -1)));
 	for (int k = 3; k >= 0; k--) {
 		if (k > asked) {
 			continue;
@@ -1984,30 +1987,39 @@ void fragment() {
 	// whether its line sags and shows (x, z, w by pieces of four texels, y).
 	// (By the texel's level too: a slope's patterns (gp) repeat from level to level.)
 	vec4 dice = vec4(0.0);
-	if (lined || (leafy && !snowed)) {
+	// A fallen leaf lies somewhere in a square of four texels, the rows of squares shifted one against another; the texel's
+	// place in it.
+	vec2 patch_at = vec2(texel.x + floor(fract(sin(floor(texel.z * 0.25) * 12.9898) * 437.585) * 4.0), texel.z);
+	vec2 leaf_at = floor(patch_at * 0.25);
+	patch_at -= leaf_at * 4.0;
+	leafy = snowed ? 0 : anew(leafy);
+	if (lined || leafy > 0) {
 		vec2 rt = wt + texel.y * 37.0;
 		for (int k = 3; k >= 0; k--) {
 			if (k > 1 && !lined) {
 				continue;
 			}
-			vec2 at = texel.xz + (k == 0 ? 41.0 : 59.0);
+			vec2 at = leaf_at + texel.y * 37.0 + (k == 0 ? 41.0 : 59.0);
 			if (lined) {
 				at = k == 1 ? rt + 71.0 : floor(rt * 0.25) + (k == 0 ? 83.0 : (k == 2 ? 13.0 : 47.0));
 			}
 			dice = vec4(hash12(at), dice.xyz);
 		}
 	}
-	// Fallen leaves: single texels of brown, rust and yellow, thicker in patches. The filtered map goes from 1 under a
-	// crown to 0 a column away: with some noise on it the leaves thin out to a ragged edge round
-	// the crown rather than fill the squares of the columns it covers.
-	if (leafy && !snowed) {
-		float l = dice.x;
-		float cover = crown_cover((texel.xz + 0.5) / TEXELS);
-		float edge = smoothstep(0.2, 0.7, cover + (dice.y - 0.5) * 0.35 + (spots.w - 0.5) * 0.4);
-		if (l < leaf_litter * (0.15 + 0.5 * spots.w) * edge) {
-			float dry = fract(l * 37.1);
-			vec3 leaf = dry < 0.4 ? vec3(0.62, 0.34, 0.13) : (dry < 0.75 ? vec3(0.74, 0.52, 0.16) : vec3(0.46, 0.3, 0.17));
-			col = leaf * (0.9 + 0.2 * h);
+	// Fallen leaves, whole ones of 3 by 3 texels as those that fall (LeafFall, TreeHits.LEAF_SHAPES): in the colours of the
+	// tree over them, some dried brown, thicker in patches. The cover goes from 1 under a crown to 0 a column away: with
+	// some noise on it the leaves thin out to a ragged edge round the crown rather than fill the squares of the
+	// columns it covers.
+	if (anew(leafy) > 0) {
+		// The leaf's halves lie along one diagonal or the other: 1 its lit edge, 2 its midrib, 3 its shaded half.
+		vec2 on = patch_at - floor(fract(dice.xy * vec2(91.7, 53.3)) * 2.0);
+		float part = (dice.y < 0.5 ? on.x : 2.0 - on.x) + on.y;
+		vec2 fallen = fallen_there((texel.xz - patch_at + 2.0) / TEXELS);
+		float edge = smoothstep(0.2, 0.7, fallen.x + (dice.y - 0.5) * 0.35 + (spots.w - 0.5) * 0.4);
+		if (dice.x < leaf_litter * (0.25 + 0.65 * spots.w) * edge && abs(part - 2.0) < 1.5 && max(abs(on.x - 1.0), abs(on.y - 1.0)) < 1.5) {
+			float dry = fract(dice.x * 37.1);
+			vec3 leaf = dry < 0.3 ? vec3(0.46, 0.3, 0.17) : mix(vec3(0.56, 0.2, 0.12), vec3(0.76, 0.6, 0.2), clamp(fallen.y + (dry - 0.65) * 0.3, 0.0, 1.0));
+			col = leaf * (1.2 - 0.15 * part + 0.1 * (h - 0.5));
 		}
 	}
 	// Hoarfrost on a clear frosty morning (hoarfrost): a white rim along the open edges of tops
@@ -2108,7 +2120,13 @@ void fragment() {
 		drift_lean = vec3(steep > 0.001 ? facet.x / steep * slope_k : 0.0, 1.0, steep > 0.001 ? facet.z / steep * slope_k : 0.0);
 		col *= snow_shade(COLOR.a * 2.0 * foot * relief, snow_sun);
 	}
-	col *= 1.0 - 0.3 * (roof || snow > SNOW_AT_FOOT ? 0.0 : wetness * (1.0 - 0.7 * warm));
+	// The rain comes in a little under the edge of a roof, so the dry ground ends there raggedly (wet_edge), not along the
+	// line between the columns.
+	float dry = float(roof);
+	if (top && wetness > 0.0) {
+		dry = step(wet_edge(world_pos.xz, h), roof_cover(probe.xz, probe.y));
+	}
+	col *= 1.0 - 0.3 * (snow > SNOW_AT_FOOT ? 0.0 : (1.0 - dry) * wetness * (1.0 - 0.7 * warm));
 	// Footprints darken the ground itself and wood chips lie on it (Tracks), so the light
 	// and the fog fall on them as on the ground round them.
 	if (top && !cap) {
@@ -2253,6 +2271,12 @@ const float SNOW_BOUNCE = 0.35;
 // The colour of that light against the sun's: the sky's turquoise blue a snow field
 // gives back, so its shadows go turquoise rather than grey violet.
 const vec3 SNOW_BOUNCE_TINT = vec3(0.62, 0.97, 1.04);
+// What of a lamp's light the side of a set-down thing turned away from it gets back from the room round it, and the
+// slant (the dot of its normal and the way to the light) from which it is lit in full.
+const float THING_BOUNCE = 0.4;
+const float THING_FULL = 0.3;
+// How far over such a side the way to the lamp is looked along, in world units: over a chest, under a ceiling.
+const float THING_OVER = 1.0;
 
 void light() {
 	// A light without colour (Sky.ever_light: no energy, always there on Compatibility) gives nothing: skipped as if
@@ -2282,11 +2306,25 @@ void light() {
 			gleam = dot(back, to_light);
 			n = gleam > dot(n, to_light) ? back : n;
 		}
+		// A side of a thing turned away from the fire is not black in a lit room: it takes a part of the light as if it
+		// looked at the fire, more the less it is turned away. Not the outer side of a door: a lamp in the
+		// room would have it glow in the street. (A thing's normal comes short, by its voxels' scale.)
+		float bounce = 1.0;
+		if (!LIGHT_IS_DIRECTIONAL && int(round(packed.x)) % 64 == NO_MATERIAL && (drift_lean.y < 0.5 || drift_lean.y > 1.5)) {
+			bounce = smoothstep(0.0, THING_FULL, dot(n, to_light));
+			bounce = mix(bounce < 1.0 && outer_side(world_pos, normalize(world_normal)) ? 0.0 : THING_BOUNCE, 1.0, bounce);
+			n = to_light;
+		}
 		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_at,
-			light_reach * length(unshear_dir(drawn)));
-		// Nor what a block stands between it and the light.
-		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos), drawn, world_pos, world_normal)) {
+			light_reach * length(unshear_dir(drawn))) * bounce;
+		// Nor what a block stands between it and the light. The side a thing turns away is asked for from above the thing:
+		// what the room gives back comes round the thing itself, not through a wall.
+		vec3 asked = bounce < 1.0 ? vec3(world_pos.x, world_pos.y + THING_OVER, world_pos.z) : world_pos;
+		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos), drawn, asked, world_normal)) {
 			lit = vec3(0.0);
+		}
+		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0)) {
+			lit *= lamp_seen(world_pos, normalize(world_normal));
 		}
 		// A snowdrift's side turned from a torch or a fire in shade, the side toward it
 		// lit a little more (drift_lean; the user 2026-12-04).

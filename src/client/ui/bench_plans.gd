@@ -32,10 +32,13 @@ extends Node
 ## Every run times the world built on arriving in the forest and the base there (the forest by day). Each case is a
 ## Dictionary: of, group (of the report, Benchmark.GROUPS), name, place, and what it changes from the base (see
 ## Benchmark._apply).
+## The quick check (BenchQuick, the user's ask 2026-12-26) goes by itself, not with the kinds: the cases marked `quick` here
+## and its own.
 
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const BenchLand := preload("res://src/shared/world/bench_land.gd")
 const Items := preload("res://src/shared/content/items.gd")
+const Quick := preload("res://src/client/ui/bench_quick.gd")
 
 ## The kinds of runs, in the order «Другое» offers them, and their names there.
 const KINDS := ["general", "shadows", "graphics", "weather", "water", "world", "new"]
@@ -98,6 +101,8 @@ const CROWNS_BEFORE := "crowns laid out as before"
 const WALK_MS := 30000
 ## Tops dug in the dig cases (Benchmark._dig), one every MEASURE_MS / DIGS.
 const DIGS := 10
+## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches; the windows' steps too.
+const SWITCH_MS := 500
 ## The windows' cases (optimization row 18): one step each SWITCH_MS (Benchmark._window_step) through WINDOW_ROUNDS
 ## rounds of WINDOW_STEPS: the bag opened, a thing into it, closed, the settings opened, their six sections, closed,
 ## «Книга знаний» opened, its animals' tab, closed.
@@ -199,6 +204,11 @@ static var picked: Array = ["general"]
 static var _kinds: Array = ["general"]
 
 
+## The run under way, or asked for, is the quick check.
+static func _quick() -> bool:
+	return Quick.KIND in _kinds
+
+
 ## The cases of a run of the kinds `_kinds`: their own cases in the order of the whole run (_all), the anchors they
 ## are set against (_needed), the base timed again every AGAIN_AFTER cases set against it (_with_agains).
 func _plan() -> Array:
@@ -206,11 +216,12 @@ func _plan() -> Array:
 	var keep := _needed(all, _kinds)
 	var out := []
 	for i in all.size():
-		if keep[i]:
+		# The quick check arrives nowhere (it comes in where its first cases are), and its walk times the building.
+		if keep[i] and not (_quick() and all[i].get("stream", false)):
 			out.append(all[i])
 	if not _cheats:
 		_notes.append("No cheats here (a server without them): without the time of day and the weather.")
-	return _filtered(_with_agains(out))
+	return _filtered(_with_agains(out, Quick.AGAIN_AFTER if _quick() else AGAIN_AFTER))
 
 
 ## The place of the cases of the forest: where the player stands in the tests.
@@ -232,9 +243,9 @@ func _all() -> Array:
 	var other := 0 if own > 0 else 1
 	var out := [_case("", "world", "chunks being built", here, {"stream": true}),
 		_case("", "places", "%s, day" % here, here, {"base": true})]
-	out.append(_case("general", "hidden", "trees", here, {"hide": ["chunks: trees"]}))
+	out.append(_case("general", "hidden", "trees", here, {"hide": ["chunks: trees"], "quick": true}))
 	if own > 0:
-		out.append(_case("general", "hidden", "tree shadows", here, {"hide": ["chunks: tree shadows"]}))
+		out.append(_case("general", "hidden", "tree shadows", here, {"hide": ["chunks: tree shadows"], "quick": true, "spare": 2}))
 	# The light of no energy always there on Compatibility (Sky.ever_light) put out: what its turn of the engine's loop
 	# over the omni lights costs each lit pixel (with it the warm-up builds half the shaders, 2026-12-16). Not in a
 	# browser: that other half would be built there for this case alone, one at a time, and the light stays all the same.
@@ -244,7 +255,7 @@ func _all() -> Array:
 		out.append(_case("graphics", "drawing", "%s, day: light of no energy off" % here, here, {"no_ever_light": true}))
 	# The pause menu over the paused game, the world behind not drawn once its blur is whole (Hud.world_covered,
 	# optimization row 8), and drawn all the same as before it.
-	out.append(_case("general", "menu", "pause menu", here, {"menu": true}))
+	out.append(_case("general", "menu", "pause menu", here, {"menu": true, "quick": true}))
 	out.append(_case("general", "menu", "pause menu, world drawn", here, {"menu": true, "drawn": true}))
 	out.append(_case("general", "graphics", "shadows %s" % SHADOW_LEVELS[other], here,
 		{"values": {"shadow_quality": other}}))
@@ -317,7 +328,7 @@ func _all() -> Array:
 	# Saves as while playing, the next begun once one ends, into a folder of their own (SaveGame.bench_start: the chunks
 	# round the player and the map's region under them changed each time), their files written by a worker thread
 	# where there are threads, then a step a frame as the browser saves (optimization row 17 against row 9).
-	out.append(_case("world", "save", "autosave", here, {"autosave": true, "ref": "first"}))
+	out.append(_case("world", "save", "autosave", here, {"autosave": true, "ref": "first", "quick": true, "spare": 1}))
 	if SaveWriter.can_thread():
 		out.append(_case("world", "save", "autosave, without its worker thread", here,
 			{"autosave": true, "inline": true, "ref": "first"}))
@@ -326,9 +337,12 @@ func _all() -> Array:
 	# built whole each time, as before optimization row 18 (UIAUDIO-3A, 4A, 5A).
 	out.append(_case("world", "windows", "windows opened", here, {"windows": true}))
 	out.append(_case("world", "windows", "windows opened, built whole as before", here, {"windows": true, "whole": true}))
+	# The quick check's: one round of them, each made in it, the bag as a player has it (growing it takes a phone long).
+	out.append(_case(Quick.KIND, "windows", "windows opened, the bag as it is", here,
+		{"windows": true, "as_is": true, "ms": WINDOW_STEPS * SWITCH_MS}))
 	# The world turned by the turn buttons and the camera put back, as tapped (a phone's browser stood 50-90 ms after
 	# each turn button let go, 2026-12-15).
-	out.append(_case("world", "camera", "world turned and the camera put back", here, {"turning": true}))
+	out.append(_case("world", "camera", "world turned and the camera put back", here, {"turning": true, "quick": true, "spare": 2}))
 	if game.get("host") != null:
 		# The server inside the game stepped every frame, its animals put where each snapshot says, as before
 		# optimization row 22 (CPU-3B: now 20 times a second, the animals gliding between): its parts «server …»
@@ -347,7 +361,7 @@ func _all() -> Array:
 	# Tops dug one after another beside the wood (the world's own, single player), their columns built again as an edit:
 	# only the plants round the change now, then round it and WET_REACH more as before (optimization row 10, WORLD-4A).
 	if game.get("host") != null:
-		out.append(_case("world", "world", "dig %d tops" % DIGS, here, {"dig": true}))
+		out.append(_case("world", "world", "dig %d tops" % DIGS, here, {"dig": true, "quick": true, "spare": 1}))
 		out.append(_case("world", "world", "dig %d tops, old way" % DIGS, here, {"dig": true, "old": true}))
 	# By day, from the forest, last there: it leaves the place.
 	out.append(_case("world", "world", "walk %d s through new land" % (WALK_MS / 1000), here, {"walk": true}))
@@ -368,6 +382,7 @@ func _all() -> Array:
 			here, {"walk": true, "side": true, "back": true, "no_gen_threads": true}))
 	if stay:
 		return out
+	out.append_array(Quick.cases(here, s, _cheats, HELD_LIGHT))
 	# The town of the benchmark's world (BenchLand: 96 things in rows in a clearing), set against the forest's day;
 	# then its things drawn unmerged, a mesh each, casting themselves, as before optimization row 16 (DRAW-6).
 	out.append(_case("graphics", "places", "town, day", "town", {"ref": "first", "anchor": true}))
@@ -481,9 +496,9 @@ static func _of(of: String, list: Array) -> Array:
 	return list
 
 
-## Which cases of `all` a run of `kinds` times: those of its kinds and the shared ones ("of" ""), and back along the
-## chain the anchor each is set against: the case with "anchor" or "base" timed last before it, the one its
-## "ref_name" names, the base for "ref" "first"; the world's building is set against none.
+## Which cases of `all` a run of `kinds` times: those of its kinds and the shared ones ("of" ""; the quick check's also those
+## marked `quick`), and back along the chain the anchor each is set against: the case with "anchor" or "base" timed last
+## before it, the one its "ref_name" names, the base for "ref" "first"; the world's building is set against none.
 static func _needed(all: Array, kinds: Array) -> Array:
 	var keep := []
 	var against := []
@@ -491,7 +506,7 @@ static func _needed(all: Array, kinds: Array) -> Array:
 	var base := -1
 	for i in all.size():
 		var c: Dictionary = all[i]
-		keep.append(c.of == "" or c.of in kinds)
+		keep.append(c.of == "" or c.of in kinds or Quick.KIND in kinds and c.get("quick", false))
 		var at := anchor
 		if c.group == "world":
 			at = -1
@@ -513,8 +528,8 @@ static func _needed(all: Array, kinds: Array) -> Array:
 
 
 ## Cases `list` with the base timed again (group «base», at its place by day) before a case set against it once
-## AGAIN_AFTER cases were since it was last timed: what changes as the run goes on is not taken for a case's.
-func _with_agains(list: Array) -> Array:
+## `after` cases were since it was last timed: what changes as the run goes on is not taken for a case's.
+func _with_agains(list: Array, after := AGAIN_AFTER) -> Array:
 	var out := []
 	var since := 0
 	var at_base := false
@@ -522,10 +537,10 @@ func _with_agains(list: Array) -> Array:
 		var against: bool = at_base and c.group != "world" and c.get("ref", "") != "first" and not c.has("ref_name")
 		if against:
 			since += 1
-			if since > AGAIN_AFTER:
+			if since > after:
 				var here := _here()
 				var before: String = c.name.trim_prefix("%s, day: " % here)
-				out.append(_case("", "base", "%s, day, again before %s" % [here, before], here, {"anchor": true}))
+				out.append(_case("", "base", "%s, day, again before %s" % [here, before], here, {"anchor": true, "spare": 2}))
 				since = 1
 		out.append(c)
 		if c.get("base", false):
@@ -547,6 +562,8 @@ func estimate(kinds: Array) -> Array:
 	_kinds = was[0]
 	_notes = was[1]
 	_cheats = was[2]
+	if Quick.KIND in kinds:
+		return [plan.size(), ceili(Quick.run_ms(plan) / 60000.0)]
 	var ms := START_EST_MS
 	var place := _here()
 	var hour := BASE_HOUR
@@ -564,7 +581,7 @@ func estimate(kinds: Array) -> Array:
 		if c.get("walk", false):
 			ms += WALK_MS
 		if c.get("windows", false):
-			ms += WINDOW_ROUNDS * WINDOW_STEPS * 500
+			ms += WINDOW_ROUNDS * WINDOW_STEPS * SWITCH_MS
 	return [plan.size(), ceili(ms / 60000.0)]
 
 
@@ -613,7 +630,7 @@ static func _water_night_cases(v: Dictionary) -> Array:
 ## redrawing for the swaying plants costs, ShadowRefresh), then those the player stands in drawn again every frame, as for
 ## one walking (`follow`), set against the night there at the player's own step of «Качество теней» (`own`), or at KEPT_AT
 ## against that step's case when the player's keeps none (below KEPT_FROM: at «выкл» a phone's run timed nothing kept,
-## 2026-12-12); then, set against the night there, a torch put in the hand and taken out of it every Benchmark.SWITCH_MS
+## 2026-12-12); then, set against the night there, a torch put in the hand and taken out of it every SWITCH_MS
 ## (`switch`: the stops of a switch), and the same by a press and a lift of the mouse on the right hand of the figure in the
 ## bag's window, as the player taps it (`tap`).
 static func _fire_cases(place: String, own: int) -> Array:

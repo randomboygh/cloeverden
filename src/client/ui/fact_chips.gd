@@ -30,6 +30,13 @@ const GROUP_GAP := 8
 ## Lines of groups the panel keeps room for, shown or not, so it keeps its height.
 const LINES := 1
 
+## The width the owner gives (0: whatever this container has). Without it the groups hold a container that was wider
+## before (a phone turned) as wide as they were, and the window with it.
+var most := 0.0:
+	set(v):
+		if v != most:
+			most = v
+			_fit()
 var _line_height := 0.0
 
 
@@ -102,10 +109,11 @@ func show_groups(groups: Array) -> void:
 ## group with more wells than fit in one line wraps them onto the next line (a flow
 ## container asks for the width of its widest child only, and would stack them all).
 func _fit() -> void:
+	var room := minf(size.x, most) if most > 0.0 else size.x
 	for group: VBoxContainer in get_children():
 		if not group.visible:
 			continue
-		var want := minf(_need(group), size.x) if size.x > 0.0 else 0.0
+		var want := minf(_need(group), room) if room > 0.0 else 0.0
 		if absf(group.custom_minimum_size.x - want) > 0.5:
 			group.custom_minimum_size.x = want
 

@@ -107,7 +107,7 @@ func update(built: Dictionary, at: Vector2, half: Vector2, _y: float, changes :=
 	var color := fog_color()
 	if color != _color:
 		_color = color
-		material.set_shader_parameter("color", color)
+		material.set_shader_parameter("color", PixelView.paint3(color))
 	var plane := plane_y(at, delta)
 	var middle := screen_middle(Vector3(at.x, plane, at.y))
 	# The plane looked over by, not the quad's (_plane): with no fog there is no quad, and the
