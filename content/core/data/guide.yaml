@@ -615,6 +615,8 @@
       icon: cards
     - description: "[core.tips.card_wall]"
       item: card
+    - description: "[core.tips.card_finds]"
+      item: animals:stag_beetle
 - id: tips_travel
   title: "[core.guide.tips_travel]"
   order: 11
