@@ -759,8 +759,11 @@ func _run_crafting() -> void:
 			j.left = 0.05
 		# Each thing made may take a frame past the limit: it comes into the bag, teaches
 		# the recipes it is in (the cord a dozen, with their kinds' tabs) and the craft tab
-		# shows them; the start of the craft takes one more.
-		await _scenario("crafting " + id, 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, n)
+		# shows them; the start of the craft takes one more. The one frame every scenario may
+		# have over stays for a stall of the machine. A craft ends by the clock, so the dearer its
+		# frames the fewer they are: some more with the tab open tell a tab dear in every frame.
+		await _scenario("crafting " + id, 100000, func(i: int) -> bool:
+			return (shop.queue.jobs.is_empty() and i >= 30) or clock >= 2.0, n + 1)
 	_check(inv.count("tools:workbench") == 1, "a workbench is made by hand")
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
