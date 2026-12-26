@@ -6,6 +6,8 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 ## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
 var shell_cell := Vector3i.ZERO
+## Shot key `litter`: the fallen leaves of the trees taken away stay on the ground.
+var _litter := false
 
 
 ## The clock, the weather and the settings a shot sets.
@@ -451,6 +453,7 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				main.world.set_cell(x, y, z, Mat.STONE)
 				main.world.set_natural(x, y, z, false)
 				main.actions.cell_changed.emit(Vector3i(x, y, z))
+	_litter = shot.get("litter", false)
 	if shot.has("step"):
 		# A step from the place found, in world units, onto the ground there (into a
 		# puddle, onto the surf's sand).
@@ -1138,6 +1141,8 @@ func _clear_trees(box: Array) -> void:
 ## The roof map filled again over the box [west, north, east, south] cells off the player and a crown's reach round it:
 ## under the crowns taken away the snow kept bare patches with their fallen leaves.
 func _renew_roofs(box: Array) -> void:
+	if _litter:
+		return
 	var at := Vector3i((main.player.position / CELL).floor())
 	var first := WorldData.chunk_key(at.x + int(box[0]) - 8, at.z + int(box[1]) - 8)
 	var last := WorldData.chunk_key(at.x + int(box[2]) + 8, at.z + int(box[3]) + 8)
