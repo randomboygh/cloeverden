@@ -44,8 +44,8 @@ var playing := false
 var near_us := BUDGET_US
 var far_us := BUDGET_US
 ## Microseconds the last frame spent making the world (take_spent gives them once),
-## and what each step of the tick took, by step: "clock", "players", "wildlife",
-## "storms", "fires", and "world" for the world made.
+## and what each step of the tick took, by step: "clock", "players", "things", "wildlife",
+## "storms", "fires", and "world" for the world made (the server's scene adds its own, ServerLoad.STEPS).
 var spent_us := 0
 var took_us := {}
 ## Seconds of play since the things of the world last stepped (THINGS_EVERY).
@@ -78,24 +78,25 @@ func _process(delta: float) -> void:
 		var t := Time.get_ticks_usec()
 		Journal.trace("server: clock")
 		session.step_clock(delta)
-		t = _took("clock", t)
+		t = took("clock", t)
 		if playing:
 			Journal.trace("server: players and things")
 			session.step_players(delta)
+			t = took("players", t)
 			_things_delta += delta
 			if _things_delta >= THINGS_EVERY:
 				session.step_things(_things_delta)
 				_things_delta = 0.0
-			t = _took("players", t)
+				t = took("things", t)
 			Journal.trace("server: wildlife")
 			session.step_wildlife(delta)
-			t = _took("wildlife", t)
+			t = took("wildlife", t)
 			Journal.trace("server: storms")
 			session.step_storms(delta)
-			t = _took("storms", t)
+			t = took("storms", t)
 			Journal.trace("server: fires")
 			session.step_fires(delta)
-			_took("fires", t)
+			took("fires", t)
 	var t0 := Time.get_ticks_usec()
 	Journal.trace("server: make chunks")
 	session.make_chunks(near_us, far_us, session.reach() + (Session.PAUSE_ZONE - Session.ZONE if paused else 0))
@@ -106,7 +107,8 @@ func _process(delta: float) -> void:
 	took_us["world"] = Time.get_ticks_usec() - t0
 
 
-func _took(step: String, since: int) -> int:
+## Step `step` of the tick went on since `since` (us): notes what it took; now.
+func took(step: String, since: int) -> int:
 	var now := Time.get_ticks_usec()
 	took_us[step] = now - since
 	return now

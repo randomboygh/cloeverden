@@ -55,6 +55,13 @@ var played := 0.0
 ## Saves done, and those that failed (a file could not be written or moved).
 var saves := 0
 var failed := 0
+## When the last save was done (msec, -1 none yet), how long it took from its first step to its files in place and how much
+## of that the world stood still for it, ms (ServerLoad).
+var saved_at := -1
+var took_ms := 0
+var held_ms := 0.0
+var _began_us := 0
+var _held_us := 0
 ## The soonest a save follows the one before when a player left (`leave`).
 const SOON := 3.0
 var _clock := 0.0
@@ -272,6 +279,7 @@ func leave(a, kept := true) -> void:
 ## ends it and true is said at once; else they are written now.
 func save(server, whole := false, thread := false) -> bool:
 	settle()
+	_began_us = Time.get_ticks_usec()
 	_clock = 0.0
 	_soon = false
 	var w := SaveWriter.new(store)
@@ -301,6 +309,7 @@ func save(server, whole := false, thread := false) -> bool:
 	_job = {"meta": world_meta, "changed": changed, "leaving": _leaving.duplicate(), "parts": parts, "world": write_world}
 	_writer = w
 	w.start(thread)
+	_held_us = Time.get_ticks_usec() - _began_us
 	return true if w.threaded else _land()
 
 
@@ -315,11 +324,15 @@ func settle() -> void:
 func _land() -> bool:
 	var w := _writer
 	var job := _job
+	var t := Time.get_ticks_usec()
 	_writer = null
 	_job = {}
 	w.finish()
 	store.landed(w)
 	saves += 1
+	saved_at = Time.get_ticks_msec()
+	took_ms = (Time.get_ticks_usec() - _began_us) / 1000
+	held_ms = (_held_us + Time.get_ticks_usec() - t) / 1000.0
 	if w.ok:
 		meta = job.meta
 		_written.merge(job.changed, true)
@@ -335,6 +348,13 @@ func _land() -> bool:
 	failed += 1
 	Journal.error("save", "the save of %s failed (%d of %d saves): the files before it are kept" % [store.dir, failed, saves])
 	return false
+
+
+## The saves, for the server's window (ServerLoad.told): how many, how many failed, how often, how long ago the last was (s, -1
+## none yet), how long it took and the world stood still for it (ms).
+func told() -> Dictionary:
+	return {"count": saves, "failed": failed, "every": every, "ago": (Time.get_ticks_msec() - saved_at) / 1000.0 if saved_at >= 0 else -1.0,
+		"ms": took_ms, "held": held_ms}
 
 
 ## Who the host blocked and the list of who may come in (Server.access), "" none yet.

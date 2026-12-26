@@ -284,7 +284,7 @@ func _process(delta: float) -> void:
 		# The server's loop ran before this frame: its steps go to the statistics as parts.
 		var took: Dictionary = host.runner.took_us
 		perf.add("sky", took.get("clock", 0))
-		perf.add("server players", took.get("players", 0))
+		perf.add("server players", took.get("players", 0) + took.get("things", 0))
 		perf.add("animals", took.get("wildlife", 0))
 		perf.add("wind and tracks", took.get("storms", 0))
 		# The world made round the players: within the chunks' budgets (see _world_made).

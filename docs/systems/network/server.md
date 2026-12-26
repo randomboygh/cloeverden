@@ -200,7 +200,8 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   С6: `op <who>`, `deop <name>`, `hosts` — who may give commands in the chat; `security [kind or name]` — the
   security log (`flag`, `security_log`, [../security/ANTI_CHEAT.md](../../security/ANTI_CHEAT.md)); `kills [who]`,
   `stats [who]` — who killed whom and each player's numbers in fights (`FightLog`, its counts of steps refused and of the
-  server's time noted by `_note_fighters`, [../territory/respawn-pvp.md](../territory/respawn-pvp.md)); `reload` —
+  server's time noted by `_note_fighters`, [../territory/respawn-pvp.md](../territory/respawn-pvp.md)); `load` — how the
+  server keeps up («The load» below); `reload` —
   reread the mods' data from disk (`reload_mods`, hot reload, decision 184: `Mods.rescan(true)` and
   `Session.reread`, to the players the line «The server reread the mods' data»; `mods_reread` reads the list
   of the files again and, when they changed, sends every player's game the event `mods`, decision 189). The rights are one table
@@ -333,8 +334,28 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   the game page `PAGE` with `?server=`; `failed` — why not (not found, did not start, stopped with no address);
   `stop()` — `OS.kill`. A quick tunnel with no account: the address is new on every start; how to switch it
   on — the README, «Your own server».
+- `src/server/server_load.gd` (`ServerLoad`, `ServerMain.meter`) — **the load** (backlog 2п item 5, decision 227): how the
+  server keeps up. The scene tells it of each tick (`note`) with `Runner.took_us`, to which it adds three steps of its own,
+  `requests` (`server.poll`), `sending` (`server.flush`) and `saving` (`saves.update`); all are in `STEPS`. The load is what
+  they took over the time that went by: at 1 the server does nothing else and falls behind; of a server made in the game the
+  game's own work is none of it. Kept are the last `NOW` 10 s by step, the last `KEPT` 300 s one by one (the share, the
+  longest tick, the longest time between two) and the last `SLOW_KEPT` 5 long ticks. After a sleep (`ASLEEP_US` 2 s with no
+  tick and little work: a phone's game put aside) the last 10 s are counted anew, or the server would seem to fall behind
+  just as its host looks. The meter costs ~3 µs a tick here. A tick of `SLOW_US` 50 ms (the others'
+  places go to a player that often, `Server.PEOPLE_EVERY`, so a longer one is seen) goes into the journal at once with the
+  parts of it that took a tenth or more: «slow tick: 132 ms (world 74, wildlife 31, players 14)»; those within `SLOW_EVERY`
+  30 s after it are counted and told in one line. Every `KEPT` seconds with somebody in the world the journal gets `words`,
+  which the command `load` says too: the load now, on average and at most, the ticks a second, the load by step, the pings,
+  the traffic, the memory, the world held, the saves. `told()` is the same for the window's page «Server load»
+  ([../ui/screens.md](../ui/screens.md)); a server apart from the game tells it through its door ([apart.md](apart.md)).
+  What a player costs is `Account.sent` and `Account.spent` (what they asked for and what was sent to them); a player's ping
+  is measured by their own game and comes with the request `time` ([protocol.md](protocol.md)): no rule goes by it. The
+  memory is `VmRSS` of `/proc/self/status`, opened by way of `user://` (the Android app opens every other path through its
+  storage, which has no such file); on Windows, which does not tell it, the computer's free memory is shown.
 - `src/server/console.gd` — the terminal: a thread reads stdin (`OS.read_buffer_from_stdin`: reading blocks;
   an empty buffer is the end of input, and not an empty line — in `read_string_from_stdin` they cannot be told
-  apart), `lines()` gives the lines, after `stop` or the end of input the thread ends and `stop()` joins it; a
+  apart), a byte at a time but on Windows: elsewhere a read ends only when it has all it asked for, so with room for 4096
+  a command was done 4096 letters later; on Windows it gives the line typed and zeros after it, which are cut.
+  `lines()` gives the lines, after `stop` or the end of input the thread ends and `stop()` joins it; a
   server stopped otherwise exits with the thread in reading (the engine writes about it at exit, harmless). It
   does not start with no stdin (`OS.get_stdin_type()`) and in tests (`config.console`).
