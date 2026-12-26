@@ -217,13 +217,32 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   over the living world by `DeathFx.preview`), body (hits, healing, food through `Hud.show_body`; the low health's
   heartbeat, the cold's icy frame), weather and air (lightning `Sky.struck`, far thunder, drops, snowflakes and frost
   on the glass, rainbow, northern lights, fog, blizzard and sand haze, heat haze over sand, hot air over a fire), states (drowsiness,
-  dream, visions) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
+  dream, visions, strong drink, spores) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
   and the pause, so the game runs; the window stands at the screen's bottom over no shade, taps beside it reach
   the game. A switch holds an effect on through its owner's `held` dictionary (`CameraRig`, `AirEffects`, `Sky`,
   `BodyFeedback`), which the owner takes as the least its effect is, whatever the body or the weather; a button
   plays one once. «All off» and closing let every effect go; nothing is changed in the game. A new full-screen
   effect gets a row there (and `held` on its owner if it follows a state). The shots `screen-fx`, `screen-fx-<name>`
   (key `screen_fx`) in `tools/shot/shots.gd`.
+- «Game statistics» (decision 315): a tap on the statistics (`PerfPanel.opened`, an amber arrow at its right end; the
+  panel takes the tap, `Hud.covers`) opens `stats_window.gd` (`StatsWindow`, loaded when first asked for) over the game,
+  which goes on, with a page in the look of the server's «Server load» ([screens.md](screens.md)): both are made of the
+  parts of `load_sheet.gd` (`LoadSheet`: the lamp with its verdict, the graph of 5 minutes, the lines, the bars, the list
+  of what took long, the saves). `stats_page.gd` (`StatsPage`): green from 90 % of the frames the game should draw a
+  second (60, or the player's own limit), amber from half of them, red under it; the graph is a column a second as tall as
+  its average frame (the top is 50 ms, lines at 30 and 60 FPS), paler over it its longest one, a red dot over a freeze;
+  what an ordinary frame of the last 10 s goes on, by `PARTS`: the parts of the statistics gathered into rows with plain
+  names, a part no row names counted in «Everything else» (a new part a player should see goes into `PARTS`), what of the
+  drawing waited for the GPU and the screen (on a phone most of it) with the wait, so «Processor busy» is the processor's:
+  the renderer tells its own work (`PerfPanel.rendered`) some frames late, so it is set against the drawing of all the 10
+  s, never of one frame; the last freezes, those within `PerfPanel.GATHER` 30 s of each other as one; the picture, the
+  memory, the world held. In single player also the world's rules by step (`RULES`), new land and the saves
+  (`SaveGame.told`); in another's world, whose server does those, the connection: the ping (`ServerTime`), the bytes sent
+  and got. The numbers are `frame_load.gd`'s (`FrameLoad`, `PerfPanel.meter`: the seconds are always kept, what a frame
+  goes on is added up only while the statistics are shown; the paused game is not counted), asked every second. On a wide
+  screen the page stands in two columns (`StatsPage.set_double`); its window has room for as many freezes as may be told
+  (`tall`), so it keeps its size. Shots `ui-touch-stats`, `ui-touch-stats-page`; tests `game_stats_test`, save_test
+  `_game_stats`.
 - Drawing cheaply (2026-12-02): the renderer (GL Compatibility) joins consecutive rects of one texture into one
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives

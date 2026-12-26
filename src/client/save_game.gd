@@ -97,6 +97,13 @@ var _world_parts := {}
 var _with_world := false
 ## Saves begun while playing (the map's regions go every MAP_EVERY of them).
 var _saves := 0
+## The saves ended, for the page of the statistics (`told`): how many, how many of them failed, when the last one ended (ms
+## since the start, -1 none yet) and how long it took; when the one under way began.
+var _done := 0
+var _failed := 0
+var _done_at := -1
+var _took_ms := 0
+var _begun_at := 0
 ## current.json names this world (written by this save once, or by switch_world and replace_world for another).
 var _current_kept := false
 ## Saves a step a frame where a worker thread could write them, for the benchmark to set against (Benchmark «autosave,
@@ -350,6 +357,7 @@ func settle() -> void:
 ## due (WorldText.due) or `whole` (the menu, the game hidden or left) and the map (MapKeeper.put), with `maps` its regions
 ## painted since they were written.
 func _begin(maps: bool, whole: bool) -> void:
+	_begun_at = Time.get_ticks_msec()
 	var world: WorldData = game.world
 	var w := SaveWriter.new(store)
 	for key: Vector2i in world.unsaved:
@@ -368,6 +376,14 @@ func _begin(maps: bool, whole: bool) -> void:
 	_writer = w
 
 
+## The saves so far, as ServerStore.told says a server's: how many, how many failed, how long ago the last was (s, -1 none
+## yet), how long it took (ms); {} where the world is not saved.
+func told() -> Dictionary:
+	if not active:
+		return {}
+	return {"count": _done, "failed": _failed, "ago": (Time.get_ticks_msec() - _done_at) / 1000.0 if _done_at >= 0 else -1.0, "ms": _took_ms}
+
+
 ## Ends the save under way (waiting for it): every file written beside moved into place at once, or, when a file
 ## could not be written or moved, the files before kept and its chunks written again by the next save; this world
 ## kept as the one to start next time when it is not yet.
@@ -377,6 +393,10 @@ func _land() -> void:
 	w.finish()
 	store.landed(w)
 	game.map_keeper.landed(w)
+	_done += 1
+	_failed += 0 if w.ok else 1
+	_done_at = Time.get_ticks_msec()
+	_took_ms = _done_at - _begun_at
 	if not w.ok:
 		for key: Vector2i in w.chunks:
 			game.world.unsaved[key] = true

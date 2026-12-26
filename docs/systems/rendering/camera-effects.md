@@ -30,7 +30,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   second image, darkening edges). After a glowing mushroom (`Vitals.visions`) it swims harder still
   (`visions` → `trip`: stronger waves and rings from the middle, the picture breathing, red and blue split
   apart, a colour-turned second image, colours running round the wheel, teal and violet edges; fades over
-  the last `TRIP_FADE` seconds).
+  the last `TRIP_FADE` seconds). A puffball's spores in the eyes (`Vitals.spores`) move it by the same waves,
+  rings and breathing (`CameraRig.spores.x`) with no colours, under the soft glow's blur at full strength,
+  `SPORES_REACH` times wider (`spores.y`: on in `SPORES_IN` seconds, off over the last `SPORES_OUT`).
 - The first-person view (the test setting «Вид от первого лица» in «Тестирование → Отладка»,
   `Settings.first_person`, acted on in `CameraRig.update` → `set_first_person`): a perspective camera at the
   eyes (`EYE` 1.6 above the feet, `FOV` 70°, `FAR` 60), turned by `look_by` (yaw `look_yaw`, pitch `look_pitch`

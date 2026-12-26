@@ -7,6 +7,7 @@ extends Button
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const LoadSheet := preload("res://src/client/ui/load_sheet.gd")
 
 ## How the server stands: from NEAR_LOAD on it is near its limit, from BEHIND_LOAD on it falls behind; the same by its ticks a
 ## second (the others' places are sent to a player 20 times a second, Server.PEOPLE_EVERY).
@@ -19,9 +20,8 @@ const COLORS := [UiStyle.GOOD, UiStyle.ACCENT, UiStyle.DANGER]
 ## A ping is slow from SLOW_PING on and bad from BAD_PING on, ms.
 const SLOW_PING := 100
 const BAD_PING := 250
-const LAMP := 8
 
-var _lamp := lamp()
+var _lamp := LoadSheet.lamp()
 var _text: Label
 
 
@@ -44,18 +44,9 @@ func _init(action: Callable) -> void:
 ## Shows `told` (ServerLoad.told; {} while a server apart from the game has not told it yet).
 func show_load(told: Dictionary) -> void:
 	var pings: Array = told.get("players", []).map(func(p: Array) -> int: return p[2]).filter(func(ms: int) -> bool: return ms >= 0)
-	var share := percent(told.load) if known(told) else "…"
+	var share := LoadSheet.percent(told.load) if known(told) else "…"
 	_text.text = Lang.f("[load_row]", [share]) if pings.is_empty() else Lang.f("[load_row_ping]", [share, pings.max()])
 	_lamp.color = COLORS[state_of(told)]
-
-
-## A square that is lit in the colour of how the server stands.
-static func lamp() -> ColorRect:
-	var c := ColorRect.new()
-	c.custom_minimum_size = Vector2(LAMP, LAMP)
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return c
 
 
 ## Whether the first seconds were measured.
@@ -80,7 +71,3 @@ static func ping_color(ms: int) -> Color:
 	if ms < 0:
 		return UiStyle.MUTED
 	return UiStyle.DANGER if ms >= BAD_PING else (UiStyle.ACCENT if ms >= SLOW_PING else UiStyle.GOOD)
-
-
-static func percent(share: float) -> String:
-	return "<1%" if share > 0.0 and share < 0.005 else "%d%%" % roundi(share * 100.0)

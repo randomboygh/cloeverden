@@ -3505,6 +3505,9 @@ func _test_pull_search() -> void:
 	var room: MarginContainer = rows.get_parent()
 	_check(field.open and told[0] == 1 and room.get_theme_constant("margin_top") == PullSearch.ROOM,
 		"a pull brings it out, the rows make room under it (%d)" % told[0])
+	# Turned up by a wheel nothing was stretched: the rows stay where they were, the list just past the field.
+	field._scrolled()
+	_check(field.open and list.scroll_vertical == PullSearch.ROOM, "and it is not put away on its way out (%d)" % list.scroll_vertical)
 	field.text = " AXE "
 	_check(field.matches("Stone axe") and field.matches("Axe handle") and not field.matches("Bone needle"),
 		"it matches a name anywhere, regardless of case and spaces")

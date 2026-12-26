@@ -84,7 +84,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   `ServerLink.host_server`, or `host_apart`; the window stands as tall as its longest tab on every tab (a tab no longer changes its height); while it runs — the port and players, the home network's addresses, the tabs
   «Server», «Settings», «Access» and «Fights»; «Server»: the line «Load 12% · ping up to 187 ms» (`load_row.gd`, `LoadRow`: a square
   green, amber from a load of 60 % or under 25 ticks a second, red from 90 % or under 15), which opens the page «Server load»
-  (`load_page.gd`, `LoadPage`) in place of the tabs and of the buttons but «Back», the window as large as it was: the last 5 minutes
+  (`load_page.gd`, `LoadPage`, of the parts of `load_sheet.gd`, as the game's own statistics are) in place of the tabs and of the buttons but «Back», the window as large as it was: the last 5 minutes
   second by second with a red dot over a tick longer than 50 ms, what the time goes on, the long ticks with what took them, each
   player's ping, traffic and cost, the traffic, the memory and the world held, the saves ([server.md](../network/server.md), «the
   load»); «Copy the address», «From the internet:» (the tunnel's address, «still

@@ -13,6 +13,7 @@ const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
 const Keys := preload("res://src/client/input/keys.gd")
+const FrameLoad := preload("res://src/client/ui/frame_load.gd")
 
 ## Frames kept for the graph and the 1% low; the graph shows as many of the newest as
 ## it is pixels wide.
@@ -89,19 +90,30 @@ const BETWEEN := "between frames"
 ## with the mark, but left out of what is told of the game itself, its average rate, its ordinary frame (usual) and its
 ## memory by the minute: the reports are copied from under the pause, where the frames are lighter than the game's.
 const PAUSE := "pause"
+## The parts the steps of the server's tick are where the server is in the game, by Runner.took_us; "world" is the world made.
+const SERVER_PARTS := {"clock": "server clock", "players": "server players", "things": "server things", "wildlife": "server animals",
+	"storms": "server storms", "fires": "server fires", "world": "world"}
+## The freezes within so many seconds of each other are told as one on the page (freezes).
+const GATHER := 30.0
 ## How far an ordinary frame pulls the average of ordinary frames (see usual).
 const USUAL_PULL := 0.02
 ## Room kept between the panel and the right edge of the screen, in UI pixels.
 const EDGE := 8.0
+## The arrow's from the panel's right edge: in its padding, so no line reaches it.
+const LEAD_EDGE := 3
 
 ## The game stood still for `seconds`, STALL_MS at least (the page hidden or the app put away does not count: `away`).
 signal stalled(seconds: int)
+## The panel was tapped: the page of all the numbers (StatsWindow) is asked for.
+signal opened
 
 ## The panel's width the HUD sets (WIDTH, or across the top of the screen), else 0: as
 ## wide as the longest line, up to the screen's edge.
 var width := 0.0
 
 var world_ms := 0
+## The last minutes and what a frame goes on, for that page.
+var meter := FrameLoad.new()
 ## Told of every frame while set (the benchmark, Benchmark): its length in ms, its parts
 ## (see _parts) and the game's code noted in it (what: microseconds).
 var on_frame := Callable()
@@ -193,6 +205,12 @@ var usual := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 ## The last frame counted (add_frame), freeze or not, in the same seven, ms; empty after
 ## a frame not counted (the app away): what the chunks' stream budget follows (StreamSlack).
 var last := PackedFloat32Array()
+## The viewports whose drawing the renderer times on the CPU (Main._note_slack; none headless), and what they took, ms, the
+## last time it told: it tells a frame's time some frames later (5 on GL), so set it against several frames' drawing, never
+## against one's. The rest of the drawing waited for the GPU and the screen (a phone's app: 45 of 55 ms). The frame's whole
+## drawing where nothing is timed.
+var viewports: Array[RID] = []
+var rendered := 0.0
 ## The memory once a minute since the game started, the last MEMORY_KEPT (resets keep it):
 ## [seconds since the start, the page's heap in use MB, the engine's memory MB (web only), video
 ## memory MB, objects]. A phone's browser held a heap of 0.7-1.3 GB that the collections did not
@@ -210,13 +228,17 @@ var _freeze_logged := -FREEZE_LOG_EVERY
 var _second_time := 0.0
 var _second_frames := 0
 var _refresh := 0.0
+## The finger or the mouse is down on the panel (_gui_input).
+var _held := false
 var text_label: RichTextLabel
 var _graph: Control
 
 
 func _ready() -> void:
 	process_priority = LAST
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	draw.connect(_draw_lead)
+	visibility_changed.connect(func() -> void: meter.parts = visible)
 	set_process_input(true)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
@@ -246,6 +268,25 @@ func _ready() -> void:
 ## The last of the frame's _process (process_priority LAST): the engine's part splits there (_engine_split).
 func _process(_delta: float) -> void:
 	_scripts_end = Time.get_ticks_usec()
+
+
+## The page opens when the finger comes up over the panel, as the map does over the minimap; one dragged off it opens nothing.
+func _gui_input(event: InputEvent) -> void:
+	if not (event is InputEventScreenTouch or event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if event.pressed:
+		_held = true
+	elif _held:
+		_held = false
+		if Rect2(Vector2.ZERO, size).has_point(event.position):
+			opened.emit()
+	accept_event()
+
+
+## The arrow «>» at the right end, beside the words: a tap opens a page (the kit's rule for what has no button's look).
+func _draw_lead() -> void:
+	var pic := UiStyle.icon("next")
+	draw_texture(pic, Vector2(size.x - LEAD_EDGE - pic.get_width(), floorf((size.y - pic.get_height()) * 0.5)), UiStyle.ACCENT)
 
 
 func _on_pre_draw() -> void:
@@ -279,6 +320,7 @@ func reset() -> void:
 	collections = 0
 	long_frames.clear()
 	usual.fill(0.0)
+	meter.reset()
 
 
 ## Notes the first event after a drawing (_rest_split), the presses and lifts (see _tap) and the game's keys, for the report
@@ -639,6 +681,14 @@ func try_stall() -> void:
 	note(TRY, t)
 
 
+## The server's tick before this frame took `took` (us by step, Runner.took_us): each step is a part of the frame under a
+## name of its own, beside what the client does of the same kind.
+func add_server(took: Dictionary) -> void:
+	for step: String in took:
+		add(SERVER_PARTS.get(step, step), took[step])
+	meter.rules(took)
+
+
 ## Records the frame that is over; called first thing in every one (Main._count_frame), the game paused or not, also
 ## while the panel is hidden. `delta` is the time of the frame before, whose work was noted.
 func add_frame(delta: float) -> void:
@@ -663,6 +713,7 @@ func add_frame(delta: float) -> void:
 	_engine_split(p[1])
 	_rest_split(p[4])
 	last = PackedFloat32Array([ms, p[0], p[1], p[2], p[3], p[4], p[5]])
+	rendered = _render_time(p[2])
 	_frames[_next] = ms
 	_next = (_next + 1) % HISTORY
 	if not paused:
@@ -675,6 +726,8 @@ func add_frame(delta: float) -> void:
 		var first := usual[0] == 0.0
 		for i in last.size():
 			usual[i] = last[i] if first else lerpf(usual[i], last[i], USUAL_PULL)
+	if not paused:
+		meter.note(ms, p, work, rendered)
 	if on_frame.is_valid():
 		on_frame.call(ms, _parts(ms), work)
 	work.clear()
@@ -756,6 +809,14 @@ func _parts(ms: float) -> PackedFloat32Array:
 	return PackedFloat32Array([game_ms, engine, draw, before, rest - before - after, after])
 
 
+## The renderer's own work on the CPU as it told it last (see `viewports`), `draw` ms where it is not timed.
+func _render_time(draw: float) -> float:
+	var out := 0.0
+	for rid in viewports:
+		out += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	return out if out > 0.0 else draw
+
+
 ## Keeps what took the time of a freeze of `ms`, the parts of the game's code noted
 ## and the rest, and writes it to the log.
 func _record_freeze(ms: float) -> void:
@@ -822,6 +883,48 @@ static func freeze_text(f: Array, parts_shown := FREEZE_PARTS, room := LINE - 7)
 				break
 			text += item
 	return text
+
+
+## What is measured here, for the page (StatsWindow adds what the game holds): FrameLoad.told, the last `most` freezes, the
+## picture as it was drawn last and the bytes of video memory.
+func told(most: int) -> Dictionary:
+	return meter.told().merged({"freezes": freezes(most), "video": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)),
+		"calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"triangles": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))})
+
+
+## From now on `counts` is asked each second what was sent and got till then (FrameLoad.counts); an empty one, no longer.
+func count_bytes(counts: Callable) -> void:
+	meter.counts = counts
+
+
+## The last `most` freezes of the running game, the newest first, those within GATHER seconds of each other as one, the
+## longest told: [{"at" (unix time), "ms", "parts" (names, the biggest first), "more" (others beside it)}].
+func freezes(most: int) -> Array:
+	var out := []
+	var start := Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0
+	var till := INF
+	for i in range(freeze_log.size() - 1, -1, -1):
+		var f: Array = freeze_log[i]
+		if PAUSE in f[3]:
+			continue
+		if not out.is_empty() and till - f[0] <= GATHER:
+			out.back().more += 1
+			if f[1] <= out.back().ms:
+				continue
+		elif out.size() == most:
+			break
+		else:
+			out.append({"more": 0})
+			till = f[0]
+		out.back().merge({"at": int(start + f[0]), "ms": f[1], "parts": f[2].map(func(p: Array) -> String: return p[0])}, true)
+	return out
+
+
+## The memory the game holds here, bytes; -1 where neither the page nor the system says.
+func memory_now() -> int:
+	var page := _gl.memory()
+	return int((page[0] + page[2]) * 1048576.0) if page.size() > 2 else -1
 
 
 ## What came before the freezes, the most frequent first, as many as fit a line:
