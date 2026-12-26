@@ -224,7 +224,8 @@ def frame_at(cfg: dict, scenes: list, layers: dict, f: int, cache: dict) -> Imag
         dur = min(dur, scene.get("caption_to", dur) + fade)
         # The last scene's caption gives way to the end card.
         b = s0 + dur - fade if scene is not last[3] else min(s0 + dur, end_from(cfg, scenes)) - 0.2
-        promo.put(img, layers[id(scene)], W / 2, H * cfg.get("caption_y", CAPTION_Y), promo.ease(t, s0 + 0.25, b))
+        y = scene.get("caption_y", cfg.get("caption_y", CAPTION_Y))
+        promo.put(img, layers[id(scene)], W / 2, H * y, promo.ease(t, s0 + 0.25, b))
     t_end = end_from(cfg, scenes)
     if t >= t_end:
         logo, sub, line = layers["end"]

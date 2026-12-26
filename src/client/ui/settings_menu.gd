@@ -369,9 +369,7 @@ func open_gallery() -> Control:
 ## this window and the pause menu close, as for the draw calls' count, so each effect is
 ## seen over the world as it plays. Returns the window.
 func open_screen_effects() -> Control:
-	close()
-	if get_tree().paused:
-		game.hud.toggle_menu()
+	_to_the_game()
 	# One at a time: the one open goes, letting its effects go.
 	for c in get_parent().get_children():
 		if c.get_script() != null and (c.get_script() as Script).resource_path == SCREEN_EFFECTS:
@@ -379,6 +377,13 @@ func open_screen_effects() -> Control:
 	var w: Control = load(SCREEN_EFFECTS).new(game)
 	get_parent().add_child(w)
 	return w
+
+
+## This window and the pause menu under it close: what was asked for shows in the game going on.
+func _to_the_game() -> void:
+	close()
+	if get_tree().paused:
+		game.hud.toggle_menu()
 
 
 ## Opens page `which`; from the changes, freezes and report pages «Назад» goes to page
@@ -992,8 +997,8 @@ func _consent_answered(yes: bool, which: String) -> void:
 
 
 ## The `debug` tab: what is shown on screen, the tools that look into the drawing (the
-## picture's parts, the draw calls, the shader probe, the interface's gallery), and what
-## cannot be undone (the probe from its start, wiping all data).
+## picture's parts, the draw calls, the shader probe, the interface's gallery) or try the
+## report of a freeze, and what cannot be undone (the probe from its start, wiping all data).
 func _debug_rows() -> Array:
 	var s = game.settings
 	return [
@@ -1026,15 +1031,16 @@ func _debug_rows() -> Array:
 			func(i: int) -> void: s.perspective = i],
 		_section("hammer", "[tools]"),
 		{"action": "[break_down_draw_calls]", "do": func() -> void:
-			close()
-			if get_tree().paused:
-				game.hud.toggle_menu()
+			_to_the_game()
 			game.draw_census.start()},
 		{"action": "[what_is_drawn]", "leads": true, "do": func() -> void: open("parts")},
 		{"action": "[shader_probe]", "leads": true, "do": _run_probe},
 		{"action": "[ui_gallery]", "do": func() -> void: open_gallery()},
 		{"action": "[screen_effects]", "do": func() -> void: open_screen_effects()},
 		{"action": "[reload_mod_data]", "do": func() -> void: s.reload_mods()},
+		{"action": Lang.f("[try_the_report]", [roundi(game.perf.TRY_MS / 1000.0)]), "do": func() -> void:
+			_to_the_game()
+			game.perf.try_stall()},
 		_section("trash", "[danger]"),
 		{"action": "[shader_probe_again]", "do": func() -> void:
 			ShaderProbe.clear()
@@ -1580,10 +1586,12 @@ func _take_saves(error: String) -> void:
 	game.settings.frozen = true
 	var job := SavesFile.new()
 	if not job.take(SavesFile.COPY):
+		# One world, given by another player, has a place of its own.
+		var why: String = "[a_file_of_one_world]" if SavesFile.kind_of(SavesFile.COPY) == SavesFile.ONE_WORLD else job.out.error
 		DirAccess.remove_absolute(SavesFile.COPY)
 		game.save.active = was
 		game.settings.frozen = false
-		saves_told("import_saves", job.out.error, false)
+		saves_told("import_saves", why, false)
 		return
 	_saves_job = job
 	while not job.step(SAVES_STEP_MS):

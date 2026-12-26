@@ -204,11 +204,11 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   reread the mods' data from disk (`reload_mods`, hot reload, decision 184: `Mods.rescan(true)` and
   `Session.reread`, to the players the line «The server reread the mods' data»; `mods_reread` reads the list
   of the files again and, when they changed, sends every player's game the event `mods`, decision 189). The rights are one table
-  `COMMANDS` with roles (`role_of` by the key: a host by `op`, the owner — who made the server in the game, the
-  terminal): `op`, `deop`, `cheats`, `stop` — to the owner and the terminal
+  `COMMANDS` with roles (`role_of` by the key: a host by `op`, the owner — who made the server in the game or was handed
+  the role by `owner <who>`, the terminal): `op`, `deop`, `owner`, `cheats`, `stop` — to the owner and the terminal
   ([../security/COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)). Who may enter — `access`
   (`banned_keys` key → name, `banned_names`, `listed_only`, `listed`, `listed_keys` name → the key with which
-  the listed name came first, `hosts`, `owners`, `authors` and `cheaters` key → name; names in lower case; `retired` the codes given up,
+  the listed name came first, `hosts`, `owners` (one, `owner_named` once the role was handed over), `authors` and `cheaters` key → name; names in lower case; `retired` the codes given up,
   [identity.md](identity.md)), kept in the world's save
   `access.json` (`ServerStore.read_access`/`write_access`, read at start by `load_access`; moving to another
   world, `ServerMain._swap_world` carries every list over and writes them into the new world's `access.json`); the refusal of

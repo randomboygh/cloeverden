@@ -126,13 +126,18 @@ func light(who, e: Dictionary) -> bool:
 		who.nag("light", "[to_light_it_you_need_coal]" if _hot(e) else "[to_light_it_you_need]")
 		return false
 	_add_fuel(e, fuel)
+	_kindle(e)
+	world.note_edit(e.cell.x, e.cell.z)
+	return true
+
+
+## Fire `e`, cold till now, burns from this moment on (burned).
+func _kindle(e: Dictionary) -> void:
 	e.wet = 0.0
 	e.lit = true
 	e.lit_at = _ran()
 	e.erase("out_at")
 	lit_changed.emit(e)
-	world.note_edit(e.cell.x, e.cell.z)
-	return true
 
 
 ## `who` puts one piece of fuel on campfire `e` that burns (see _take_fuel): it burns
@@ -174,9 +179,7 @@ func feed_from(who, e: Dictionary, from, i: int) -> int:
 		_add_fuel(e, fuel)
 		n += 1
 		if not e.lit:
-			e.wet = 0.0
-			e.lit = true
-			lit_changed.emit(e)
+			_kindle(e)
 	world.note_edit(e.cell.x, e.cell.z)
 	return n
 
@@ -193,7 +196,7 @@ func _take_fuel(who, fire: String) -> String:
 
 
 ## `who` refills empty light `e` set down (Items.refills_to: an empty lantern) where it
-## stands with one lamp oil from the bag (Items.lamp_oil_in: tar, fat): it stands there full
+## stands or hangs with one lamp oil from the bag (Items.lamp_oil_in: tar, fat): it is there full
 ## and lit. True if it was refilled.
 func refuel_light(who, e: Dictionary) -> bool:
 	var full := Items.refills_to(e.get("item", ""))
@@ -207,7 +210,7 @@ func refuel_light(who, e: Dictionary) -> bool:
 		return false
 	var c: Vector3i = e.cell
 	_remove(e)
-	put_light(full, c, 0.0, int(e.get("turn", 0)))
+	put_light(full, c, 0.0, int(e.get("turn", 0)), hang_of(e))
 	world.note_edit(c.x, c.z)
 	who.say(Lang.line("[refilled_with]", [Items.title(full), Items.title(oil)]))
 	return true

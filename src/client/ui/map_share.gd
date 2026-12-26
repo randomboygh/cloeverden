@@ -36,6 +36,10 @@ const QUIET := 4.0
 ## Seconds what a teammate was passed is remembered, and of how many teammates at most.
 const REMEMBER := 7 * 86400
 const MATES_MOST := 32
+## A teammate's piece opens no new region of the land's map (Minimap.REGION chunks a side, 256 KB in the memory and as much
+## on the card) once the map holds this many: another's game sends what it likes, and the map kept with it opens at every
+## start. The nearest pieces come first, and those of the regions there are still laid (the caves': CaveMap.TAKEN_MOST).
+const REGIONS_MOST := 512
 
 ## The pieces that came from a teammate added something to the map, and no more come.
 signal added
@@ -229,7 +233,7 @@ func take(from: int, p: Variant, data: PackedByteArray) -> bool:
 	var theirs := Image.create_from_data(px, px, false, Image.FORMAT_RGBA8, raw)
 	var per: int = minimap.REGION / minimap.PIECE
 	var rk := Vector2i(floori(p.x / float(per)), floori(p.y / float(per)))
-	if not minimap.regions.has(rk) and theirs.is_invisible():
+	if not minimap.regions.has(rk) and (minimap.regions.size() >= REGIONS_MOST or theirs.is_invisible()):
 		return false
 	var r: Dictionary = minimap.region(rk)
 	var img: Image = r.image
