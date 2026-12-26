@@ -93,12 +93,14 @@ const RING := "digging"
 const RING_FILLED := "filling"
 const ACTION := "action button"
 const PIT := "stepping out of the pit"
+const BENCH := "crafting at a workbench"
 ## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
 ## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
 ## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
-## up with the action button 0.4 to 0.55 (14 runs of the same day). A chunk's work slipping into such a frame still
-## passes this many chunks; cheaper swings, digs and pickups would let the room go.
-const ROOM := {MOWING: 1.5, ACTION: 1.4}
+## up with the action button 0.4 to 0.55 (14 runs of the same day), an axe made at a workbench 0.4, now and then 0.85 (114
+## runs, 2026-12-25). A chunk's work slipping into such a frame still passes this many chunks; cheaper swings, digs and
+## pickups would let the room go.
+const ROOM := {MOWING: 1.5, ACTION: 1.4, BENCH: 1.4}
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
@@ -782,7 +784,10 @@ func _run_crafting() -> void:
 	_check(shop.start(axe) == 1, "an axe is queued at the workbench")
 	for j in shop.queue.jobs:
 		j.left = 0.05
-	await _scenario("crafting at a workbench", 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, 1)
+	# A few frames in all, and three pieces of one-off work in them: the workbench set down with the start of the craft, the
+	# open tab made anew for the new station, the axe made. The tab mostly falls together with one of the others, once in a
+	# hundred runs between them. None may take a chunk (see the verdict).
+	await _scenario(BENCH, 100000, func(_i: int) -> bool: return shop.queue.jobs.is_empty() or clock >= 2.0, 2)
 	_check(inv.count("tools:stone_axe") == axes + 1, "a stone axe is made at the workbench")
 	main.hud.toggle_bag()
 	var bench: Vector3i = main.session.placed.cell_of("tools:workbench")
@@ -1476,7 +1481,7 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT]:
+		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT, BENCH]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [
