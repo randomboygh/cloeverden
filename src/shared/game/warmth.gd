@@ -33,6 +33,8 @@ const CLOUDED_SWING := 0.4
 const RAIN_CHILL := 4.0
 const SNOW_CHILL := 5.0
 const WIND_CHILL := 2.0
+## ...and how much colder the hail lying on the ground (Clock.hail_on), till it has melted.
+const HAIL_CHILL := 2.0
 ## A burning campfire warms this much at its middle, down to nothing FIRE_REACH world
 ## units off; a fire low on fuel warms less (FIRE_LOW of it about to go out).
 const FIRE_HEAT := 26.0
@@ -105,7 +107,7 @@ static func air(world, clock, p: Vector3, roofed := false) -> float:
 		out -= daily(clock) + ECLIPSE_CHILL * (1.0 - clock.eclipse_left())
 		if not roofed:
 			var w: Dictionary = clock.felt(b)
-			out -= RAIN_CHILL * w.get("rain", 0.0) + SNOW_CHILL * w.get("snow", 0.0) + WIND_CHILL * w.get("wind", 0.0)
+			out -= RAIN_CHILL * w.get("rain", 0.0) + SNOW_CHILL * w.get("snow", 0.0) + WIND_CHILL * w.get("wind", 0.0) + HAIL_CHILL * clock.hail_on(b)
 	return out
 
 

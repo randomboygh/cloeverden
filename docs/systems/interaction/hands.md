@@ -289,7 +289,8 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   action button, whatever grows round it (`_faced`, 2026-12-04 trees, 2026-12-05 bushes);
   where snow lies `SNOW_GATHER` deep (`Clock.snow`, `WorldCells.peak_snow`) or the ground is snow, bare hands
   gather a handful of it instead of the fibre (`snow_gathered`: the item of the material with the role `snow`,
-  open sky, nothing standing there; the grass stays, the snow is not used up);
+  open sky, nothing standing there; the grass stays, the snow is not used up); hail lying as deep (`Clock.hail_lies`) is
+  gathered as snow too, but not off a cell with a flower or a crop (`_hail_gathered`);
   then the cell itself — a tree, grass, dig. A click with hands or a sword on a bush
   (`gathering.target_at`) goes the same way: `controls.tap` sends `DIG` to the bush's cell). A new rule of
   the hands goes into the part of its topic; if it calls a later part — into that part or lower down the
