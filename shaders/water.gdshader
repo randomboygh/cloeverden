@@ -718,6 +718,36 @@ void surf_crests(vec2 tex, float s, float time, float bayer, float clear, vec3 f
 	}
 }
 
+// What keeps one stretch of open water from being like the next, by slow noises of the place, so that it stands still:
+// `calm`, 0..1, where the water lies glassy, with next to no ripple lines (much of a lake, little of the sea); and `col`
+// toned by a step or two in long soft bands, currents of the sea or hollows of a lake's bed, and, over a bed a cell to
+// WEED_DEEP down, darkened by meadows of water weed, their blades leaning with the swell. None of it in murky water.
+const float WEED_DEEP = 7.0;
+float water_stretch(vec2 tex, float clear, float sea, float bayer, inout vec3 col, inout float alpha) {
+	vec2 xz = tex / TEXELS;
+	// Bands: long from west to east at sea, round on a lake.
+	float band = noise_at(xz / mix(vec2(120.0, 120.0), vec2(330.0, 95.0), sea) + 0.17) - 0.5
+		+ (noise_at(xz / 37.0 + 0.61) - 0.5) * 0.3;
+	float tone = floor(clamp(band * 9.0, -1.5, 1.5) + bayer) * clear;
+	col *= 1.0 + tone * vec3(0.035, 0.045, 0.04);
+	// Meadows of weed: blades a texel wide and three or four long, light tips over a dark foot.
+	float much = smoothstep(0.42, 0.62, noise_at(xz / 170.0 + 0.39));
+	float over = much * smoothstep(0.3, 1.2, depth_here) * (1.0 - smoothstep(WEED_DEEP * 0.5, WEED_DEEP, depth_here)) * clear;
+	if (over > 0.0) {
+		vec2 at = tex;
+		at.x += round(sin(game_time * 0.6 + tex.y * 0.19 + noise_at(xz / 40.0) * 20.0) * 0.8);
+		float patches = ground_patch(xz * 1.7, 83.0) + (noise_at(at / TEXELS / 9.0 + 0.31) - 0.5) * 0.35;
+		float in_it = patches - mix(0.84, 0.68, over);
+		float blade = hash12(vec2(at.x, floor((at.y + hash12(vec2(at.x, 3.0)) * 4.0) / 4.0)));
+		if (in_it > 0.0 && blade < 0.35 + in_it * 6.0) {
+			float tip = mod(at.y + floor(hash12(vec2(at.x, 3.0)) * 4.0), 4.0);
+			col = mix(col, col * (tip < 1.0 ? vec3(0.9, 0.98, 0.84) : vec3(0.68, 0.8, 0.7)), 0.8);
+			alpha = min(alpha + 0.12, 1.0);
+		}
+	}
+	return clear * smoothstep(mix(0.5, 0.58, sea), mix(0.64, 0.72, sea), noise_at(xz / 210.0 + 0.77) + (noise_at(xz / 33.0 + 0.29) - 0.5) * 0.3);
+}
+
 void fragment() {
 	if (above_cut(world_pos)) {
 		discard;
@@ -1003,7 +1033,8 @@ void fragment() {
 		// The wind's ripples and waves take their place as it gets up (wind_waves; none
 		// under ice, few on a bog), the crests catching the sun's path like the lines.
 		float rough = waves.w > 0.5 && ice <= 0.0 && murk < 0.9 ? wind_rough() : 0.0;
-		float line = (step(abs(n - 0.55), 0.012) + step(abs(n2 - 0.45), 0.01)) * max(0.0, 1.0 - rough * 1.5);
+		float calm = ice <= 0.0 ? water_stretch(tex, 1.0 - min(murk * 2.0, 1.0), sea_here, bayer, col, alpha) : 0.0;
+		float line = (step(abs(n - 0.55), 0.012 * (1.0 - calm)) + step(abs(n2 - 0.45), 0.01 * (1.0 - calm))) * max(0.0, 1.0 - rough * 1.5) * (1.0 - 0.6 * calm);
 		col = mix(col, col * 1.35 + 0.05, clamp(line, 0.0, 1.0) * 0.8 * (1.0 - 0.6 * murk));
 		if (rough > 0.01) {
 			float ripple, lit, dark, cap, streak;
@@ -1037,7 +1068,7 @@ void fragment() {
 			line = max(line, bw.x);
 		}
 		// Sparkles, none on a bog.
-		float s = step(0.993, hash12(tex + floor(game_time * 3.0) * 17.0)) * step(murk, 0.75);
+		float s = step(0.993 + 0.005 * calm, hash12(tex + floor(game_time * 3.0) * 17.0)) * step(murk, 0.75);
 		col += vec3(0.35) * s * (1.0 - ice);
 		mirror = 1.0;
 		caught = line;
