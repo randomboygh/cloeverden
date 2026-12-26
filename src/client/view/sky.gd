@@ -191,6 +191,11 @@ var sun_steps := SUN_STEPS
 var _aimed: Array = []
 var env: Environment
 
+## How hard ash falls round the view, 0..1 (AshFall.ash); the haze it hangs in, how thick, and how far it dims the sun.
+var ash := 0.0
+const ASH_HAZE := Vector3(0.46, 0.43, 0.41)
+const ASH_THICK := 0.16
+const ASH_DIMS := 0.85
 ## Brightness of a lightning flash, 0 most of the time.
 var flash := 0.0
 var flash_clock := 6.0
@@ -692,7 +697,7 @@ func _update_light(delta: float, slow := true) -> void:
 	daylight = clock.daylight()
 	moon = moon_override if moon_override >= 0.0 else clock.moon()
 	# Clouds hide the moon; snow on the ground gives its light back.
-	var overcast: float = clock.overcast()
+	var overcast: float = maxf(clock.overcast(), ASH_DIMS * ash)
 	_soften_shadows(overcast)
 	var moonlight: float = clock.moonlight(moon)
 	# Low warm light near sunrise and sunset, full light at midday.
@@ -1201,16 +1206,19 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	exposure *= 1.0 - 0.08 * rain_k - 0.08 * clampf(rain - 0.5, 0.0, 0.5)
 	if winter:
 		tint *= Vector3(0.97, 1.0, 1.04)
+	exposure *= 1.0 - 0.05 * ash
+	saturation *= 1.0 - 0.15 * ash
 	exposure += flash * 1.2
 	var indoor_k := 0.25 if game.chunks.indoor else 1.0
 	# Haze: grey fog, white blizzard, ochre sand; as dark as the sky around it.
 	var haze_col := Vector3(0.62, 0.66, 0.7)
 	var white := maxf(clampf(snowing * 2.0 - 1.0, 0.0, 1.0), held.get("blizzard", 0.0))
 	haze_col = haze_col.lerp(Vector3(0.88, 0.9, 0.94), white).lerp(Vector3(0.78, 0.6, 0.38), sand)
+	haze_col = haze_col.lerp(ASH_HAZE, ash)
 	haze_col *= lerpf(0.12, 1.0, sky_light)
 	# Fog without the «Туман» setting is a plain haze too.
 	var fog_haze: float = 0.0 if fog_on else clock.ground_fog().x * 0.6
-	var haze_amount := clampf(clock.haze + fog_haze + sand * 0.2, 0.0, 0.85) * indoor_k
+	var haze_amount := clampf(clock.haze + fog_haze + sand * 0.2 + ASH_THICK * ash, 0.0, 0.85) * indoor_k
 	for k: String in held:
 		haze_amount = maxf(haze_amount, 0.6 * held[k])
 	var grade_mat: ShaderMaterial = game.view.grade_mat
@@ -1305,6 +1313,8 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 		_slow_weather(slow_delta)
 	if game.player != null:
 		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor, slow)
+		ash = game.effects.ash_now()
+		_global(&"ash_lies", game.effects.ash_on_trees())
 		var wisps = game.effects.wisps
 		wisps.world = game.world
 		wisps.update(delta, game.view.cam_target, game.player.position, smoothstep(0.6, 0.15, daylight),

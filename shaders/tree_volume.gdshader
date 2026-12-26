@@ -1837,6 +1837,9 @@ void fragment() {
 			col = snow_tone(line ? sb + 5.0 : sb);
 			shade = snow_tone(line ? max(sb - 1.0, 1.0) + 5.0 : max(sb - 1.0, 1.0));
 		}
+		if (ash_lies > 0.0 && !line) {
+			ash_over(floor(world_pos.xz * TEXELS), 0.7, nn.y * 1.4 - 0.3, st / 3.0, sh / 3.0, col, shade);
+		}
 #endif
 	} else if (k == KIND_FACE) {
 #if !defined(TUBES) || defined(OUTLINE)
@@ -2362,6 +2365,9 @@ void fragment() {
 		}
 		col *= tint_k;
 		shade *= tint_k;
+		if (ash_lies > 0.0 && (k == KIND_CLUMP || k == KIND_FROND || k == KIND_BUNCH)) {
+			ash_over(floor(src), fract(lit_data.x * 7.0), normalize(lamp_n).y, tone / 6.0, shade_tone / 6.0, col, shade);
+		}
 		// Hoarfrost on a clear frosty morning (hoarfrost): a bush's leaves with nothing over them in the drawing go
 		// white, leaf by leaf, and a few inside.
 		if (hoarfrost > 0.0 && low && k == KIND_CLUMP) {

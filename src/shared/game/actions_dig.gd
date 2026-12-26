@@ -8,6 +8,7 @@ const PlacedData := preload("res://src/shared/game/placed.gd")
 const ClockScript := preload("res://src/shared/game/clock.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
+const Ashfall := preload("res://src/shared/game/ashfall.gd")
 
 ## Snow lying at least this deep (Clock.snow, or WorldCells.peak_snow on the heights) is
 ## gathered by hand off the top of any open ground, as the fibre is off the grass.
@@ -531,24 +532,24 @@ func can_mow(cell: Vector3i, t := {}) -> bool:
 ## "snow") where snow lies SNOW_GATHER deep or the ground is snow itself, the cell open
 ## to the sky with nothing standing on it. The snow lying is not used up, like the
 ## ground's fibre in a meadow. Hail lying as deep (Clock.hail_lies) is gathered as snow too, but where a flower or a crop
-## grows the hands take that.
+## grows the hands take that; so is the ash fallen by a volcano (Ashfall), as the thing it is.
 func snow_gathered(cell: Vector3i, t := {}) -> String:
 	if not t.is_empty() and t.get("tool", "") != "hand":
 		return ""
 	var snow := Mat.of_role("snow", -1)
-	if snow < 0 or Mat.RECORDS[snow].item == "":
-		return ""
 	var up := cell + Vector3i.UP
 	var m: int = world.get_cell(cell.x, cell.y, cell.z)
 	if m == Mat.AIR or world.get_cell(up.x, up.y, up.z) != Mat.AIR or world.bushes.has(up) \
 			or world.blocker_top(up.x, up.y, up.z) > 0.0 or world.surface_y(cell.x, cell.z) != up.y:
 		return ""
+	if snow < 0 or Mat.RECORDS[snow].item == "":
+		return _ash_gathered(cell)
 	if m != snow:
 		# (A test's clock may be a Dictionary or missing.)
 		var lying = clock.get("snow") if clock != null else null
 		var deep := maxf(float(lying) if lying != null else 0.0, world.peak_snow(up.y, cell.x, cell.z))
 		if deep < SNOW_GATHER and not _hail_gathered(cell):
-			return ""
+			return _ash_gathered(cell)
 	return Mat.RECORDS[snow].item
 
 
@@ -557,6 +558,21 @@ func _hail_gathered(cell: Vector3i) -> bool:
 	var lying = clock.get("hail_lies") if clock != null else null
 	if lying == null or float(lying) < SNOW_GATHER or Biomes.sandstorms(world.biome_at(cell.x, cell.z)):
 		return false
+	return _only_grass(cell)
+
+
+## The ash lying on open ground `cell` deep enough to gather a handful of (Ashfall.item), "" for none.
+func _ash_gathered(cell: Vector3i) -> String:
+	if not clock is ClockScript:
+		return ""
+	var lying := Ashfall.lying(clock)
+	if lying < SNOW_GATHER or lying * Ashfall.near(world, cell.x, cell.z) < SNOW_GATHER or not _only_grass(cell):
+		return ""
+	return Ashfall.item()
+
+
+## Whether nothing grows on `cell` for the hands to pick but grass.
+func _only_grass(cell: Vector3i) -> bool:
 	return world.field_at(cell) == null and in_season(Grass.plants_on(world, cell.x, cell.y, cell.z), cell).all(
 		func(id: String) -> bool: return id == Plants.TUFT)
 
@@ -617,8 +633,9 @@ func mow_swing(who, cells: Array[Vector3i], area := 0) -> Dictionary:
 		return {}
 	var was: int = world.get_cell(cells[0].x, cells[0].y, cells[0].z)
 	var stuff := Mat.GRASS if was != Mat.STONE else Mat.LEAVES
-	if snow_gathered(cells[0], t) != "":
-		stuff = Mat.of_role("snow", stuff)
+	var lies := snow_gathered(cells[0], t)
+	if lies != "":
+		stuff = Ashfall.material() if lies == Ashfall.item() else Mat.of_role("snow", stuff)
 	if not mow(who, cells, arc):
 		return {}
 	var done := _work(skilled(who, "gather", t.swing), "", (Vector3(cells[0]) + Vector3(0.5, 1.0, 0.5)) * CELL, stuff)
