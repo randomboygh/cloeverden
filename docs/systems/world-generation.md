@@ -346,9 +346,12 @@ on it or walks into it and throws it back (`Character._touch_hot`), and a thing 
   grove, the field of ears: dry columns a few hundred cells apart, `BenchLand.place`) and its campfires burning by
   the places `fire` and `field` (`fires`, set down by `plan_things`), a town at the place `town`: 96 things in
   rows (`town`; optimization row 16), and the latest things of the game in rows at the place `novelties` (the
-  benchmark's run «Новинки»; a thing may hold what it holds, a hive its bees; its `veins`, laid `BenchLand.VEIN_DEPTH` cells under the grass by `_fill_row`, grow a patch of each plant over ore, its `druses` stand on the grass), each block in a clearing of the wood no
+  benchmark's run «Новинки»; a thing may hold what it holds, a hive its bees; its `veins`, laid `BenchLand.VEIN_DEPTH` cells under the grass by `_fill_row`, grow a patch of each plant over ore, its `druses` stand on the grass); and the quick
+  check's camp on a lake's beach, `camp`, 90 cells from the forest: a campfire, a lantern and the last of the novelties (its
+  `things` name that block, so the list is one). The player comes in at the plan's `spawn`, for the quick check in the
+  forest (`BenchLand.come_to`). Each block is in a clearing of the wood no
   wild tree takes (`BenchLand.ROWS`, `things_of`, `_tree_candidates` off each block's `_box`); no camp of the start (`starts_camp`, read by `Session.from_saved`). Nothing decays. `generation_test` `_test_bench_world` checks that each place is still what its name says (the forest under
-  crowns, the meadow open, water by the shores and none elsewhere, ears round the field, no trunk among the town's
+  crowns, the meadow open, water by the shores and none elsewhere, both by the camp, ears round the field, no trunk among the town's
   things nor the novelties; a change of the generator
   moves them: find them again with `tools/map.gd` on the plan's seed and settings). Shots `bench-*`.
 

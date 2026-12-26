@@ -1435,14 +1435,14 @@ void fragment() {
 		discard;
 	}
 	// The trunk of a tree nearer the viewer than the player clears round them (see
-	// trunk_through), but for its foot: its first cell stays whole and the
+	// see_through), but for its foot: its first cell stays whole and the
 	// TRUNK_RISE cells above it clear more and more from the bottom up. The vertex
 	// alpha of a trunk's faces says which cell of it they are, in eighths (see
 	// TrunkMesher.trunk_faces): 1 the foot, 2 the next, up to 5.
 	if (!IN_SHADOW_PASS && bark && COLOR.a < 0.9) {
 		float level = floor(COLOR.a * 8.0 + 0.5) - 1.0;
 		float rise = clamp((level - 1.0 + fract(world_pos.y / CELL)) / TRUNK_RISE, 0.0, 1.0);
-		if (dither < trunk_through(pixel, world_pos) * rise) {
+		if (dither < see_through(pixel, world_pos) * rise) {
 			discard;
 		}
 	}
@@ -2271,6 +2271,12 @@ const float SNOW_BOUNCE = 0.35;
 // The colour of that light against the sun's: the sky's turquoise blue a snow field
 // gives back, so its shadows go turquoise rather than grey violet.
 const vec3 SNOW_BOUNCE_TINT = vec3(0.62, 0.97, 1.04);
+// What of a lamp's light the side of a set-down thing turned away from it gets back from the room round it, and the
+// slant (the dot of its normal and the way to the light) from which it is lit in full.
+const float THING_BOUNCE = 0.4;
+const float THING_FULL = 0.3;
+// How far over such a side the way to the lamp is looked along, in world units: over a chest, under a ceiling.
+const float THING_OVER = 1.0;
 
 void light() {
 	// A light without colour (Sky.ever_light: no energy, always there on Compatibility) gives nothing: skipped as if
@@ -2300,11 +2306,25 @@ void light() {
 			gleam = dot(back, to_light);
 			n = gleam > dot(n, to_light) ? back : n;
 		}
+		// A side of a thing turned away from the fire is not black in a lit room: it takes a part of the light as if it
+		// looked at the fire, more the less it is turned away. Not the outer side of a door: a lamp in the
+		// room would have it glow in the street. (A thing's normal comes short, by its voxels' scale.)
+		float bounce = 1.0;
+		if (!LIGHT_IS_DIRECTIONAL && int(round(packed.x)) % 64 == NO_MATERIAL && (drift_lean.y < 0.5 || drift_lean.y > 1.5)) {
+			bounce = smoothstep(0.0, THING_FULL, dot(n, to_light));
+			bounce = mix(bounce < 1.0 && outer_side(world_pos, normalize(world_normal)) ? 0.0 : THING_BOUNCE, 1.0, bounce);
+			n = to_light;
+		}
 		vec3 lit = toon_light(n, to_light, LIGHT_COLOR, sun_att, SPECULAR_AMOUNT, LIGHT_IS_DIRECTIONAL, clouds, light_at,
-			light_reach * length(unshear_dir(drawn)));
-		// Nor what a block stands between it and the light.
-		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos), drawn, world_pos, world_normal)) {
+			light_reach * length(unshear_dir(drawn))) * bounce;
+		// Nor what a block stands between it and the light. The side a thing turns away is asked for from above the thing:
+		// what the room gives back comes round the thing itself, not through a wall.
+		vec3 asked = bounce < 1.0 ? vec3(world_pos.x, world_pos.y + THING_OVER, world_pos.z) : world_pos;
+		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0) && light_hidden(shear(world_pos), drawn, asked, world_normal)) {
 			lit = vec3(0.0);
+		}
+		if (!LIGHT_IS_DIRECTIONAL && lit != vec3(0.0)) {
+			lit *= lamp_seen(world_pos, normalize(world_normal));
 		}
 		// A snowdrift's side turned from a torch or a fire in shade, the side toward it
 		// lit a little more (drift_lean; the user 2026-12-04).

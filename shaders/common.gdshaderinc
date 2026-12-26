@@ -99,6 +99,9 @@ float drift_size() {
 // (Sky._update_light): snow in it is lighter and its shades softer, as a sunny snow field
 // throws its light back into its own hollows and shadows.
 global uniform float snow_sun;
+// What of a lamp's or a fire's light shows on what lies under the open sky (Sky.lamp_open): all of it from dusk on, little
+// by day, however bright it burns in the dark room its light comes out of (see lamp_seen).
+global uniform float lamp_open;
 // How thick the morning's hoarfrost is, 0 none .. 1 a white morning after a clear frosty night,
 // gone by late morning (Sky.hoarfrost_target): a white rim on the tips of grass, the rims of
 // leaves, the tops of fences and the edges of roofs, never under a roof nor by a fire.
@@ -527,6 +530,26 @@ bool roofed(vec2 xz, float y) {
 	return y < roof_level(xz) * CELL - 0.01;
 }
 
+// What of a lamp's light is seen at point `p` whose face looks along `out_way`: all of it in a room and in the depth,
+// lamp_open of it under the open sky and under the edge of a roof. Asked for in light() alone, where a lamp does reach.
+float lamp_seen(vec3 p, vec3 out_way) {
+	if (lamp_open > 0.99) {
+		return 1.0;
+	}
+	vec3 at = p + out_way * CELL * 0.5;
+	float seen = mix(lamp_open, 1.0, clamp((sea_top - at.y) / 3.0, 0.0, 1.0));
+	bool room = roofed(at.xz + vec2(CELL, 0.0), at.y) && roofed(at.xz - vec2(CELL, 0.0), at.y)
+		&& roofed(at.xz + vec2(0.0, CELL), at.y) && roofed(at.xz - vec2(0.0, CELL), at.y);
+	return room ? 1.0 : seen;
+}
+
+// True for the outer side of a door or a window: under the wall over it, with the open sky two cells before it (past the
+// roof's edge).
+bool outer_side(vec3 p, vec3 out_way) {
+	vec2 back = p.xz - out_way.xz * CELL * 0.25;
+	return roofed(back, p.y) && !roofed(p.xz + out_way.xz * CELL * 2.0, p.y);
+}
+
 // How much the roofs round point xz cover it at height y, 0..1: whether the four columns
 // nearest are roofed, weighed by how near their middles are (bilinear), so it falls off
 // over the cell either side of a roof's edge instead of stepping at the line between columns.
@@ -661,9 +684,12 @@ bool gone_above(vec3 p) {
 	return above_cut(p);
 }
 
-// The window round the player in crowns and trunks nearer the viewer, and the thinner
-// rim beyond it, in world units.
-const float SEE_THROUGH = 1.8;
+// The window round the player in crowns and trunks nearer the viewer, in world units from the middle of their body on
+// the screen: whole within SEE_WHOLE, so the figure shows whole, then closing evenly by dither as far as SEE_THROUGH.
+const float SEE_WHOLE = 0.8;
+const float SEE_THROUGH = 2.3;
+// The same of a low thing (a bush): every other texel within SEE_FIGURE, fewer over a rim beyond it.
+const float SEE_FIGURE = 0.6;
 const float SEE_RIM = 0.5;
 // How far in front of the player a thing starts to clear, and as far again until it
 // clears in full.
@@ -671,47 +697,38 @@ const float SEE_FRONT = 0.5;
 // The same for a low thing (a bush), whose middle is barely above the player's feet.
 const float LOW_FRONT = 0.25;
 
-// How many of the texels `near` the player's body on the screen (from_body) of a thing at `p` give way within `reach`
-// of it, the thing `front` nearer the viewer than the player (see_through).
-float clears(float near, vec3 p, float reach, float front) {
+// How many of the texels of a thing at `p` give way round the player where the window is `open`, the thing `front`
+// nearer the viewer than the player (see_through).
+float clears(float open, vec3 p, float front) {
 	// None on the always-on screen: thinned leaves would be a field of dots between two flat colours.
 	if (aod_flat == 1.0) {
 		return 0.0;
 	}
 	float toward = view_slope / view_squash;
 	float before = p.y - dot(p.xz, view_up) * toward - (player_pos.y - dot(player_pos.xz, view_up) * toward);
-	float open = 0.5 * clamp((reach + SEE_RIM - near) / SEE_RIM, 0.0, 1.0) * clamp((before - front) / front, 0.0, 1.0);
+	open *= clamp((before - front) / front, 0.0, 1.0);
 	// Cut clean on the LCD looks, whose shades are dots themselves.
 	return aod_flat > 1.5 ? step(0.25, open) : open;
 }
 
 // How many of the texels of a crown or a trunk at `p` (the texel `texel` of the
 // picture's pixels on the world) give way round the player when it stands nearer the
-// viewer than them: every other one (0.5) within SEE_THROUGH, fewer and fewer over a
-// rim beyond it, and fewer for a thing hardly in front of the player; compared with
+// viewer than them: all within SEE_WHOLE, fewer and fewer out to SEE_THROUGH (the user's
+// pick, 2026-12-26: every other one all over the window hid the figure), and fewer for a
+// thing hardly in front of the player; compared with
 // bayer4(texel). Counted in the picture's pixels on the world, so the pattern does
 // not crawl as the view moves, and the cards over one another, swaying each its own
 // way, keep the window open together; and graded both ways, so a step of the player
 // takes or gives back single texels, not whole clumps at once, which flickered.
 float see_through(vec2 texel, vec3 p) {
-	return clears(from_body(texel), p, SEE_THROUGH, SEE_FRONT);
-}
-
-// As see_through for a tree's trunk: over the figure of the player (within SEE_FIGURE
-// of the middle of their body, and a rim) in full, so the player shows whole behind
-// it rather than through every other texel, the rest as a crown does.
-const float SEE_FIGURE = 0.6;
-
-float trunk_through(vec2 texel, vec3 p) {
-	float near = from_body(texel);
-	return clears(near, p, SEE_THROUGH, SEE_FRONT) * (1.0 + clamp((SEE_FIGURE + SEE_RIM - near) / SEE_RIM, 0.0, 1.0));
+	return clears(clamp((SEE_THROUGH - from_body(texel)) / (SEE_THROUGH - SEE_WHOLE), 0.0, 1.0), p, SEE_FRONT);
 }
 
 // As see_through for a bush: a low thing hides the player only where it lies over
 // their figure and just in front of them, so it clears there alone (a bush a few
 // cells in front, low under the player's feet on the screen, stays whole).
 float low_through(vec2 texel, vec3 p) {
-	return clears(from_body(texel), p, SEE_FIGURE, LOW_FRONT);
+	return clears(0.5 * clamp((SEE_FIGURE + SEE_RIM - from_body(texel)) / SEE_RIM, 0.0, 1.0), p, LOW_FRONT);
 }
 
 // How much of the colour at height `y` gives way to `depth_haze`: what shows above the

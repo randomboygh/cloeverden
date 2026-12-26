@@ -166,6 +166,8 @@ var _team_tab: Button
 var team_page: TeamPage
 var _tab := "bag"
 var _bag_page: VBoxContainer
+## The row of the kinds and the slots.
+var _bag_row: HBoxContainer
 ## The tab «Персонаж», in a list that scrolls only where the window is short of room for
 ## it (a short screen on its side, a large interface), and the drag that scrolls it.
 var person: PersonPanel
@@ -447,6 +449,7 @@ func _build_pages(tabs: VBoxContainer) -> void:
 	person.asked.connect(_tell_of)
 	person.told_changed.connect(_told_ran)
 	person.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	person.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_person_scroll.add_child(person)
 	craft = CraftPanel.new(game)
 	craft.tab_button = _craft_tab
@@ -469,6 +472,7 @@ func _build_bag() -> void:
 	_bag_page.add_theme_constant_override("separation", 6)
 	_pages.add_child(_bag_page)
 	var middle := HBoxContainer.new()
+	_bag_row = middle
 	middle.add_theme_constant_override("separation", GAP)
 	_bag_page.add_child(middle)
 	_kinds = IconTabs.new()
@@ -1160,6 +1164,7 @@ func shape(screen: Vector2) -> void:
 	team_page.custom_minimum_size.x = craft.custom_minimum_size.x
 	_body.vertical = not side
 	_details_width = side_w if side else _width(slot)
+	_facts.most = _details_width - 2 * UiStyle.WELL_PAD
 	_bottom.custom_minimum_size.x = side_w if side else 0
 	_bottom.size_flags_vertical = Control.SIZE_FILL
 	_details_gap.visible = side
@@ -1276,8 +1281,18 @@ func place(screen: Vector2, _s: Vector2) -> Vector2:
 	return (at * drawn).floor()
 
 
-## Sizes the panel round what it shows, on a screen `screen` of its own pixels: the craft tab's cells or the bag's are
-## shortened (they scroll then) when it is taller than the room above the hotbar.
+## The height the window stands at on every tab (the user's ask, 2026-12-26): that of the tab «Персонаж» whole, its panel
+## at the bottom with one line of facts, no more than the `high` the screen gives.
+func whole_tall(high: float) -> float:
+	var page := person.full_height()
+	if _body.vertical:
+		page += _body.get_theme_constant("separation") + 2 * UiStyle.WELL_PAD + _link.get_combined_minimum_size().y \
+			+ NotchPanel.LINES + _under_name()
+	return floorf(minf(high, 2 * FRAME + _head.get_combined_minimum_size().y + box.get_theme_constant("separation") + page))
+
+
+## Sizes the panel on a screen `screen` of its own pixels, as tall on every tab (`whole_tall`): the lists take what the
+## rest of a tab leaves them, and scroll where that is less than they hold.
 func layout(screen: Vector2) -> void:
 	# The most the window stands: the room above the hotbar, no more than every other
 	# window (Kit.window_tall), at the bottom no more than LOW_SHARE of the screen.
@@ -1285,6 +1300,8 @@ func layout(screen: Vector2) -> void:
 	if _at_bottom(screen):
 		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
+	high = whole_tall(high)
+	panel.custom_minimum_size.y = high
 	if _told != "" and _body.vertical:
 		_fit_told()
 	elif _told != "":
@@ -1346,6 +1363,18 @@ func layout(screen: Vector2) -> void:
 		var rows := clampi(floori((scroll.custom_minimum_size.y + 4 - over) / row), 1, ROWS)
 		scroll.custom_minimum_size.y = rows * row - 4
 		panel.reset_size()
+	var spare := maxf(0.0, high - panel.get_minimum_size().y)
+	if page != null:
+		page.custom_minimum_size.y += spare
+	elif craft.visible:
+		craft.fill(spare)
+	elif _person_scroll.visible:
+		_person_scroll.custom_minimum_size.y += spare
+	else:
+		var h := (_bag_row if _body.vertical else _body).get_combined_minimum_size().y + spare
+		scroll.custom_minimum_size.y = h
+		_kinds.fit_height(h, Items.CATEGORIES.size() + 2, true)
+	panel.reset_size()
 	if _told != "" and not _body.vertical:
 		_fit_told()
 

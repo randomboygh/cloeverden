@@ -175,6 +175,7 @@ func run() -> void:
 	_test_bench_work_change()
 	_test_bench_torch()
 	_test_bench_kinds()
+	_test_bench_quick()
 	_test_bench_ever_light()
 	_test_bench_shaders()
 	_test_bench_fire()
@@ -553,6 +554,10 @@ func _test_bench_torch() -> void:
 	bench._take(Benchmark.HELD_LIGHT)
 	_check(g.controls.hands[0] == Benchmark.HELD_LIGHT and g.controls.hands[1] == "" and g.controls.active == 0,
 		"and put in the left hand alone: %s %d" % [g.controls.hands, g.controls.active])
+	bench._undo({"hold": Benchmark.HELD_LIGHT}, {"hold": Benchmark.HELD_LIGHT})
+	bench._take(Benchmark.HELD_LIGHT)
+	_check(g.controls.hands[0] == Benchmark.HELD_LIGHT and bench._saved_hands == ["tools:stone_axe", "tools:lantern", 1],
+		"it stays there for the next case holding it: %s, before %s" % [g.controls.hands, bench._saved_hands])
 	bench._undo({"hold": Benchmark.HELD_LIGHT})
 	_check(g.controls.hands[0] == "tools:stone_axe" and g.controls.hands[1] == "tools:lantern" and g.controls.active == 1
 		and bench._saved_hands.is_empty(), "the hands go back as they were: %s %d" % [g.controls.hands, g.controls.active])
@@ -676,6 +681,68 @@ func _test_bench_kinds() -> void:
 	_check(Benchmark._budgeted(r) == " (budgeted 4.3)" and Benchmark._drawn_line(r) == " (CPU 4.1, GPU ?, waiting 12.2)"
 		and Benchmark._budgeted({"work": {}}) == "" and Benchmark._drawn_line({"parts": [0, 0, 5.0]}) == "",
 		"a case's code says what of it is budgeted, its drawing what the CPU and the GPU took and what waited")
+	bench._kinds = ["general"]
+	bench.free()
+
+
+## The benchmark's quick check (BenchQuick, the user's ask 2026-12-26): the cases marked for it in the long runs, under
+## their names, and its own, in two places, none twice; three minutes at the most, a slow device leaving out what may be
+## spared and nothing else, the least telling first; none of its own in the other runs; its summary.
+func _test_bench_quick() -> void:
+	var Quick := Benchmark.Quick
+	var bench = Benchmark.new(_BenchGame.new())
+	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
+	bench._cheats = true
+	bench._kinds = [Quick.KIND]
+	var plan: Array = bench._plan()
+	var forest := ["forest, day", "trees", "tree shadows", "pause menu", "autosave", "windows opened, the bag as it is",
+		"forest, day, again before world turned and the camera put back", "world turned and the camera put back", "dig 10 tops",
+		"walk 10 s through new land to the camp"]
+	var camp := ["day", "day, storm", "day, blizzard", "night, torch in hand", "night, small lights hidden", "night, trees hidden",
+		"night, water hidden", "night, latest things left out", "night, storm", "night, pixel ×3"]
+	_check(names.call(plan) == forest + camp and plan.all(func(c: Dictionary) -> bool:
+			return c.place == ("camp" if c.name in camp else "forest")) and plan[0].base and plan[9].to == "camp",
+		"the quick check times the forest's day, a walk to the camp, its day and its night: %s" % [names.call(plan)])
+	bench._cheats = false
+	_check(names.call(bench._plan()) == forest + ["day"], "without cheats no weather and no night: %s" % [names.call(bench._plan())])
+	bench._cheats = true
+	bench._kinds = Benchmark.KINDS
+	var long: Array = bench._plan()
+	var shared := plan.filter(func(c: Dictionary) -> bool: return not c.of in ["", Quick.KIND])
+	_check(shared.size() == 6 and shared.all(func(c: Dictionary) -> bool: return c.name in names.call(long))
+		and long.all(func(c: Dictionary) -> bool: return c.of != Quick.KIND), "its cases of the long runs are theirs, none of its own is in them")
+	var parts: Array = Benchmark.WATER_NIGHT_HIDDEN.map(func(p: Array) -> String: return p[0])
+	_check(Quick.WATER.all(func(p: String) -> bool: return p in parts), "the parts of the water it hides are the water's run's")
+	# A device's run: [the cases left out, ms from the tap to the report], its world in play `come` ms after the tap, each
+	# case taking `slow` times what a phone is counted at.
+	var played := func(come: int, back: int, slow: float) -> Array:
+		var gone := come
+		var out := []
+		for i in plan.size():
+			if Quick.is_late(plan, i, gone, back):
+				out.append(plan[i])
+			else:
+				gone += roundi(Quick.ms_of(plan[i]) * slow)
+		return [out, gone + back]
+	var quick: Array = played.call(30000, 17000, 1.0)
+	var est: Array = bench.estimate([Quick.KIND])
+	_check(quick[0].is_empty() and quick[1] <= Quick.MOST_MS and est == [plan.size(), 3] and bench._kinds == Benchmark.KINDS,
+		"a phone times them all in %.0f s, «%s» minutes: %s" % [quick[1] / 1000.0, est[1], names.call(quick[0])])
+	var slower: Array = played.call(45000, 17000, 1.15)
+	var slow: Array = played.call(75000, 5000, 1.3)
+	_check(not slower[0].is_empty() and slower[0].all(func(c: Dictionary) -> bool: return c.spare == 2) and slower[1] <= 180000
+		and slow[0].size() > slower[0].size() and slow[0].all(func(c: Dictionary) -> bool: return c.get("spare", 0) > 0)
+		and slow[1] <= 180000, "a slower one leaves out the least telling (%s, %d s), a slow one all it may (%s, %d s)" % [
+			names.call(slower[0]), slower[1] / 1000, names.call(slow[0]), slow[1] / 1000])
+	var day := {"name": "forest, day", "case": "forest, day", "scene": "the forest by day", "part": "", "ref": {}, "fps": 80.0,
+		"all_fps": 78.0, "ms": 12.5, "parts": [4.0, 1.0, 5.0, 2.0, 0.5, 0.0], "freeze_list": [[210.0, "drawing", []], [60.0, "sky", []]]}
+	var bare := {"name": "trees", "case": "hidden: trees", "scene": "", "part": "without trees", "ref": {"name": "forest, day"},
+		"ms": 9.0, "freeze_list": []}
+	var told: Array = Quick.summary([day, bare], [["camp: day, blizzard", 900.0, "chunks"]], 90.0, 17200, [["forest", 60, 5100]])
+	_check(told.map(func(l: Array) -> String: return l[0]) == ["Frames a second: the forest by day 78.",
+		"The forest by day: 12.5 ms a frame (game 4.0, engine 1.0, draw 5.0, rest 2.5); -3.5 ms without trees.",
+		"Stops of 150 ms or more, in a case and as one was set: 2, 1.1 s in all; the longest: 900 ms «camp: day, blizzard» (chunks), 210 ms «forest, day» (drawing).",
+		"Its world was in play 17.2 s after the tap; round the forest 60 chunks built in 5.1 s."], "its report begins with the whole in a few lines: %s" % [told])
 	bench._kinds = ["general"]
 	bench.free()
 

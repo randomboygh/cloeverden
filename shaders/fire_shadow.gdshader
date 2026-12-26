@@ -96,6 +96,8 @@ void fragment() {
 	all = max(all, own);
 	float left = (night + all - own) / (night + all);
 	// What the warm light leaves is the cool light of the night.
+	// By day under the open sky there is as little to take back as the lamp gives.
+	left = mix(1.0, left, lamp_seen(world_pos, vec3(0.0, 1.0, 0.0)));
 	ALBEDO = vec3(left, mix(left, 1.0, 0.06), mix(left, 1.0, 0.2));
 	// On the LCD looks only the tone darkens (red), not what the outlines are found by (lcd_look).
 	if (aod_flat > 1.5) {

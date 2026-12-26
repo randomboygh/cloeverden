@@ -70,6 +70,9 @@ const OUTLINE_GAP := 2
 const OUT_STEP := 0.25
 const OUT_GAP := 1.0
 const OUT_MOST := 16.0
+## A shaft is drawn from this far (world units) back in the crown, up to where the light began: the crown drawn is
+## narrower than its rings here and there, and a shaft from the ring's edge hung in the air beside the leaves.
+const BACK_IN := 1.5
 ## Crowns (and the light of trees) remembered before the memory is cleared.
 const MAX_CROWNS := 4096
 ## Microseconds a frame spends on the shafts on average while the trees' light is worked
@@ -255,7 +258,7 @@ func _process(delta: float) -> void:
 		_given = given
 		for m in _mats:
 			m.set_shader_parameter("amount", amount)
-			m.set_shader_parameter("light_color", color)
+			m.set_shader_parameter("light_color", PixelView.paint3(color))
 			m.set_shader_parameter("light_down", down)
 			m.set_shader_parameter("eclipse", eclipse)
 	if _fade < 1.0:
@@ -552,7 +555,8 @@ func _shaft_step(w, job: TreeJob) -> bool:
 	job.next += 1
 	var top: Vector3 = shaft[0]
 	if not job.rings.is_empty():
-		top = _out_of_crown(w, job, top)
+		var out := _out_of_crown(w, job, top)
+		top = out - _down * minf(BACK_IN, out.distance_to(top))
 	var length := _length(w, top, job.foot)
 	# Only where it shows in the picture: the ground it falls on (a glade) or its
 	# middle, and a few (HIDDEN_KEPT) where crowns nearer the camera hide it (a thick wood).
@@ -573,8 +577,8 @@ func _shaft_step(w, job: TreeJob) -> bool:
 			var side := (fposmod(motes_at.y + k * 0.383, 1.0) - 0.5) * look.r
 			job.dust.append(top + _down * (along * length) + Vector3(_across.x, 0.0, _across.y) * side)
 		# Its fleck where it meets the ground, in the crown's shadow (the shaft came
-		# through the crown), where that shows: none for a shaft that met no ground.
-		if end_seen:
+		# through the crown); a crown in front of it hides it. None for a shaft that met no ground.
+		if length < LONGEST:
 			_put(job.fleck_data, top + _down * length, Color(look.r, 0.0, look.b, look.a))
 	return job.next >= job.shafts.size()
 
