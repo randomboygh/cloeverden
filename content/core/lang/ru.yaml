@@ -4854,6 +4854,8 @@
 "[chromatic_aberration_about]": "Цвета расходятся к краям экрана"
 "[soft_glow]": "Мягкое свечение"
 "[soft_glow_about]": "Лёгкое сияние и размытие к краям"
+"[tilt_shift]": "Тилт-шифт"
+"[tilt_shift_about]": "Размытие сверху и снизу, мир как игрушечный"
 "[glow_weak]": "слабое"
 "[glow_strong]": "сильное"
 "[retro_screen]": "Ретро-экран"

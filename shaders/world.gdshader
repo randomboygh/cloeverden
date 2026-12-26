@@ -2184,7 +2184,10 @@ void fragment() {
 			col += drop > 1.0 - 0.05 * puddles.y ? vec3(0.16, 0.18, 0.2) : vec3(0.0);
 		}
 	}
-	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
+	// A thing has the fog of the side its face looks to: a window or a shut door, in the middle of its wall, the
+	// yard's outside and none in the room.
+	vec2 aside_fog = tile == NONE ? normalize(world_normal).xz * CELL * 0.3 : vec2(0.0);
+	vec4 veiled = veil_ahead(world_pos + vec3(aside_fog.x, 0.0, aside_fog.y), world_pos.xz, depth_fade(world_pos.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()
 	// undoes it for torches and fires (lamp_gain).
 	float sun_part = sea_bright(world_pos.y);

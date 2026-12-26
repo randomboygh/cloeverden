@@ -235,7 +235,8 @@ float mirrors(vec2 xz) {
 	// A shore's slope going on down a level under the water beside (the cut corners of a
 	// shore that falls a level a cell on the diagonal): where the water lies over it.
 	int code = int(col.a * 255.0 + 0.5);
-	if (code > 0 && top - level > 0.1 && top - level < CELL * 1.6 && deep_shore(code, xz / CELL - c, top)) {
+	// (Codes over 81 are a roof's eaves, Eaves.)
+	if (code > 0 && code < 82 && top - level > 0.1 && top - level < CELL * 1.6 && deep_shore(code, xz / CELL - c, top)) {
 		return 1.0;
 	}
 	// The surf outlines the sea's own shores (below); a lake as high as the sea has none.
