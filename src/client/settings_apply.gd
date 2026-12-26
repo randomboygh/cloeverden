@@ -209,7 +209,7 @@ func apply() -> void:
 			game.props.recontour()
 			game.boats.recontour()
 	if game.view != null and game.view.grade_mat != null:
-		Crt.apply(game.view.grade_mat, values.crt, values.palette, values.retro_pixel, game.view.image_texture())
+		game.view.set_look(values.crt, values.palette, values.retro_pixel)
 		Crt.set_chroma(game.view.grade_mat, values.chroma)
 		Crt.set_glow(game.view.grade_mat, values.soft_glow)
 	if game.effects != null:
@@ -224,6 +224,7 @@ func apply() -> void:
 			fx.water.level = values.water_fx
 		if fx.nature != null:
 			fx.nature.on = values.nature_fx
+			fx.near.on = values.nature_fx
 			fx.nature.dust_on = values.body_fx
 		game.effects.shadows = fires_cast()
 		game.effects.real_all = shadows >= SHADOWS_HIGH

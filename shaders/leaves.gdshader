@@ -320,8 +320,15 @@ void fragment() {
 	clouds = cloud_light(center);
 	// The always-on screen: leaves in one flat colour, all of a bush's cards together.
 	if (aod_flat > 0.0) {
+		vec3 shone = EMISSION;
 		ALBEDO = vec3(0.0);
 		EMISSION = aod_flat_look(400.0, vec3(0.0, 1.0, 0.0));
+		if (aod_flat > 1.5) {
+			float tone = (0.5 + 0.4 * lcd_side(n)) * (1.0 - veiled.a);
+			ALBEDO = vec3(tone * sun_part, 0.0, 0.0);
+			lamp_gain = sea_undo(vec3(tone), sun_part);
+			EMISSION = lcd_look(400.0, vec3(0.0, 1.0, 0.0), shone);
+		}
 	}
 	COMPAT_COLORS
 }

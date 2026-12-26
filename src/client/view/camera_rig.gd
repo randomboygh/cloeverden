@@ -7,6 +7,8 @@ extends RefCounted
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const GradeShader := preload("res://shaders/grade.gdshader")
+const LcdInkShader := preload("res://shaders/lcd_ink.gdshader")
+const LcdShader := preload("res://shaders/lcd.gdshader")
 const Crt := preload("res://src/client/view/crt.gd")
 const Body := preload("res://src/shared/game/body.gd")
 const UiFit := preload("res://src/client/common/ui_fit.gd")
@@ -67,6 +69,8 @@ const TRIP_FADE := 20.0
 ## over the last SPORES_OUT.
 const SPORES_IN := 0.8
 const SPORES_OUT := 3.0
+## How fast a storm's blur comes and goes, a second (blur_by_storm).
+const STORM_BLUR_RATE := 0.8
 ## Behind a system menu the picture blurs and darkens (grade.gdshader `menu_blur`) in
 ## MENU_BLUR_IN seconds, and clears again in MENU_BLUR_OUT.
 const MENU_BLUR_IN := 0.5
@@ -109,7 +113,7 @@ var grade_whole := false
 ## Kept on the container whatever is on (the benchmark's case, as before row 20).
 var force_whole := false
 ## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the body
-## is: "sway", "dream", "trip", "spores" (0..1, eased to as the body's own) and "menu_blur" (true).
+## is: "sway", "dream", "trip", "spores", "storm" (0..1, eased to as their own) and "menu_blur" (true).
 var held := {}
 var world_root: Node3D
 var camera: Camera3D
@@ -141,6 +145,14 @@ var free_at := Vector3.INF
 var real_time := false
 ## The photo mode shows a screen effect (Crt) the settings don't: the tube's frame is laid each frame then too.
 var crt_held := false
+## The LCD look shown (an index into Crt.LOOKS, 0 for none of them) and its two passes, made when first picked: the ink
+## on the small picture, the glass on the container; and whether it is inverted now (Crt.lcd_inverted).
+var lcd := 0
+var lcd_ink_mat: ShaderMaterial
+var lcd_mat: ShaderMaterial
+var _lcd_inverted := false
+## The always-on screen stands (HudFade), the picture black or its outlines over it.
+var aod_shown := false
 var _real_at := 0
 ## The height (world units) the camera follows the player at: it eases after the feet more slowly than the camera
 ## glides across, so a step down or a jump does not jerk the whole picture (in the 3/4 view a drop moves the player
@@ -247,6 +259,8 @@ var _trip_set := -1.0
 ## The spores in the eyes now: x how hard the picture swims, y how far the blur has come, both 0..1, and what the shader has.
 var spores := Vector2.ZERO
 var _spores_set := Vector2.ZERO
+## How far a storm blurs the edges of the picture now, 0..1 (blur_by_storm).
+var storm_blur := 0.0
 ## How blurred and dark the picture is behind a system menu now, 0..1 (see
 ## ease_menu_blur), and the value the shader has.
 var menu_blur := 0.0
@@ -741,6 +755,13 @@ func _blur_by_spores(delta: float) -> void:
 		grade_mat.set_shader_parameter("spores", Vector2(spores.x, smoothstep(0.0, 1.0, spores.y)))
 
 
+## Eases the blur of the picture's edges to `wanted`, 0..1: how hard a storm blows this moment (Sky._update_wind).
+func blur_by_storm(delta: float, wanted: float) -> void:
+	storm_blur = move_toward(storm_blur, maxf(wanted, held.get("storm", 0.0)), delta * STORM_BLUR_RATE)
+	if grade_mat != null:
+		PixelView.give(grade_mat, &"storm_blur", storm_blur)
+
+
 ## Swings the figure and the camera after strong drink (see `reel`): the figure by
 ## Player.reel; returns how far the camera's target goes aside, the other way.
 func _reel(delta: float, player) -> Vector2:
@@ -1092,6 +1113,8 @@ func update(delta: float) -> void:
 	# (Whole pixels while the grid runs through a point by the player, so the grade's patterns keep to the pixels.)
 	origin_px = (snapped * PixelView.PIXELS_PER_UNIT).round() - Vector2(image_size) / 2.0
 	PixelView.give(grade_mat, &"view_origin", origin_px)
+	if lcd_ink_mat != null:
+		PixelView.give(lcd_ink_mat, &"view_origin", origin_px)
 	# Set once, rounded, and only when it moved: each set tells the canvas of a changed rect.
 	var shift := ((-Vector2.ONE * PixelView.MARGIN - frac) * view_scale).round()
 	if container.position != shift:
@@ -1158,7 +1181,7 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 		# The linear-filtered picture the blur reads (Crt.apply binds it too).
 		grade_mat.set_shader_parameter("crt_view", viewport.get_texture())
 	_menu_blur_set = menu_blur
-	grade_mat.set_shader_parameter("menu_blur", k)
+	set_grade("menu_blur", k)
 	_place_grade()
 	return k
 
@@ -1168,7 +1191,7 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 func _place_grade() -> void:
 	if grade_mat == null:
 		return
-	var whole: bool = force_whole or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or menu_blur > 0.0 \
+	var whole: bool = force_whole or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or menu_blur > 0.0 or storm_blur > 0.0 \
 		or grade_mat.get_shader_parameter("crt_on") == true
 	if not whole:
 		var drops = grade_mat.get_shader_parameter("drop_state")
@@ -1176,11 +1199,59 @@ func _place_grade() -> void:
 		var bow = grade_mat.get_shader_parameter("rainbow")
 		whole = (drops is Vector4 and (drops.y > 0.0 or drops.z >= 0.0)) \
 			or (frost is Vector4 and (frost.y > 0.0 or frost.z > 0.0)) or (bow is Vector4 and bow.x > 0.0)
-	if whole == grade_whole:
-		return
-	grade_whole = whole
-	container.material = grade_mat if whole else null
-	graded.material = null if whole else grade_mat
+	var on_glass := grade_mat if whole else null
+	var on_picture := null if whole else grade_mat
+	# The always-on screen's own half is the grade's, over the flat colours it draws the world in (HudFade).
+	if lcd > 0 and not aod_shown:
+		_turn_lcd()
+		on_glass = lcd_mat
+		on_picture = lcd_ink_mat
+	grade_whole = on_glass != null
+	if container.material != on_glass:
+		container.material = on_glass
+	if graded.material != on_picture:
+		graded.material = on_picture
+
+
+## Shows look `i` (Crt.LOOKS), palette `palette` and pixel size `pixel` on the world's picture.
+func set_look(i: int, palette: int, pixel: int) -> void:
+	lcd = i if Crt.is_lcd(i) else 0
+	Crt.apply(grade_mat, i, palette, pixel, image_texture())
+	if lcd > 0 and lcd_mat == null:
+		lcd_ink_mat = ShaderMaterial.new()
+		lcd_ink_mat.shader = LcdInkShader
+		lcd_ink_mat.set_shader_parameter("view_origin", origin_px)
+		lcd_mat = ShaderMaterial.new()
+		lcd_mat.shader = LcdShader
+		# What set_grade told before these were made.
+		for u: Dictionary in LcdShader.get_shader_uniform_list():
+			var v: Variant = grade_mat.get_shader_parameter(u.name)
+			if v != null:
+				lcd_mat.set_shader_parameter(u.name, v)
+	send_flat()
+	_place_grade()
+
+
+## Tells the 3D shaders how to draw: as ever, in flat tones for an LCD look, or in flat colours for the always-on
+## screen (the global `aod_flat`).
+func send_flat() -> void:
+	RenderingServer.global_shader_parameter_set("aod_flat", 1.0 if aod_shown else (Crt.LCD_FLAT if lcd > 0 else 0.0))
+
+
+## The always-on screen's black half is come (`on`) or gone (HudFade): the world in flat colours meanwhile.
+func show_aod(on: bool) -> void:
+	aod_shown = on
+	send_flat()
+	_place_grade()
+
+
+## Whether the inverted LCD look is inverted here and now: by the sky's light that comes down to the player.
+func _turn_lcd() -> void:
+	var sky: float = game.sky.light_at(game.player.position.y) if game.sky != null and game.world != null and game.player != null else 1.0
+	var inverted := Crt.lcd_inverted(lcd, sky, _lcd_inverted)
+	if inverted != _lcd_inverted:
+		_lcd_inverted = inverted
+		lcd_mat.set_shader_parameter("inverted", 1.0 if inverted else 0.0)
 
 
 ## Shakes the picture by up to `pixels` low-res pixels for `time` seconds, fading.
@@ -1207,9 +1278,12 @@ func image_origin() -> Vector2:
 	return container.global_position
 
 
-## A parameter of the colour grading's material (its shader).
+## A parameter of the colour grading's material (its shader), and of the LCD looks' (the photo's filters, the dark
+## behind a menu and of the always-on screen; one it does not have is no matter).
 func set_grade(name: String, v: Variant) -> void:
 	grade_mat.set_shader_parameter(name, v)
+	if lcd_mat != null:
+		lcd_mat.set_shader_parameter(name, v)
 
 
 ## The world image's antialiasing.
@@ -1220,6 +1294,12 @@ func msaa() -> Viewport.MSAA:
 ## The world's image as a texture (for the CRT filter).
 func image_texture() -> Texture2D:
 	return viewport.get_texture()
+
+
+## The world's picture for the photo mode's small pictures: with an LCD look the ink's, the 3D view's own being flat
+## tones no one should see.
+func shown_texture() -> Texture2D:
+	return graded_vp.get_texture() if lcd > 0 else viewport.get_texture()
 
 
 ## Gives the shaders the player's place (`player_pos`) when it moved: a global's set is a write

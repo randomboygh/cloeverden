@@ -144,7 +144,12 @@ module's leaves (UV the box's corners: a quarter to two fifths of a tree's card 
 with room over them for a dry crown's cap of snow. The shadow's casters keep those cards whole
 (`TreeVolumes._whole_cards`): a caster's corners each sink by their own place, so a cut card moved its leaves' shadow
 edge by a pixel. The same picture; the benchmark's case «crowns laid out as before» (`TreeVolumes.set_crowns_before`)
-draws them the old way to time it on the device. A torch, a lantern or a fire
+draws them the old way to time it on the device. A crown's shade (ambient occlusion, the user's pick 2026-12-26) is
+baked: `tools/art/trees/src/crown_shade.py`, run last of all, sends rays to the sky from each card through the rest of
+the crown and writes a level a corner (0 open .. 15, a look's `ao` in volume.yaml; a frond's root and tip apart, a
+clump one level); `TreeVolumes.ranked` packs it into the leaf word (CUSTOM1.w, `AO_UNIT`: no more bytes a corner),
+the shader multiplies the leaves' lit and shaded tones by it (`AO_DARK` the darkest). Saplings, bushes and wood have
+none. A torch, a lantern or a fire
   lights each leaf, frond and tube by its own normal by where it stands in the world (the shear undone, as
   `world.gdshader` does), in its rings by the distance in the world; the leaves let `LEAF_THROUGH` (0.3) of it through
   to what of the crown is turned away from it (by the pictures' rule the whole crown in reach was lit as if it faced

@@ -75,8 +75,9 @@ const WEATHERS := [
 	# A dry thunderstorm of the summer heat: lightning and wind, hardly any rain, so a tree
 	# it strikes may set the woods alight (Wildfire).
 	{"id": "dry_storm", "warn": true, "name": "[dry_thunderstorm]", "icon": "storm", "clouds": 0.8, "rain": 0.04, "wind": 1.3, "haze": 0.15, "lightning": 1.0, "chance": [0.15, 0.6, 0.2, 0], "desert": "sandstorm"},
-	# A windy frost under a clear sky: no snow falls, the lying one runs along the ground (blown_snow).
-	{"id": "ground_blizzard", "name": "[ground_blizzard]", "icon": "wind", "clouds": 0.25, "wind": 1.4, "chance": [0, 0, 0, 1.5]},
+	# A windy frost under a clear sky: no snow falls, the lying one runs along the ground (blown_snow);
+	# the air over it stays clear (`clear_air`: the storm does not blur the picture, Sky.storm_blur).
+	{"id": "ground_blizzard", "name": "[ground_blizzard]", "icon": "wind", "clouds": 0.25, "wind": 1.4, "clear_air": true, "chance": [0, 0, 0, 1.5]},
 ]
 const CLEAR := Choices.CLEAR
 const RAIN := Choices.RAIN

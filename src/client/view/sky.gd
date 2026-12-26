@@ -856,6 +856,11 @@ func _hold_flames() -> void:
 	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, _held)
 
 
+## The sky's light that comes down to height `y`, 0..1 (see lamp_gain).
+func light_at(y: float) -> float:
+	return sky_light * pow(_sea_bright(y), 2.2)
+
+
 ## How bright a torch, a fire or a light set down at height `y` burns, a share of its
 ## light at dusk: the darker round it, the brighter. The light round it is the sky's
 ## (sky_light) darkened by the depth under the sea's surface as the shaders darken the
@@ -863,7 +868,7 @@ func _hold_flames() -> void:
 ## much as it looks); under a roof going on round it (`roofed`, Effects.sheltered) it is at most dusk's. By day it is
 ## `day` (0 for a torch, Effects.DAY_LAMP for fires), at dusk 1, in full darkness DARK_GAIN.
 func lamp_gain(y: float, roofed: bool, day := 0.0) -> float:
-	var around := sky_light * pow(_sea_bright(y), 2.2)
+	var around := light_at(y)
 	if roofed:
 		around = minf(around, FULL_LIGHT)
 	if around >= FULL_LIGHT:
@@ -1231,6 +1236,24 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 			fx.water.update(delta, self, clock, indoor)
 		if fx.nature != null:
 			fx.nature.update(delta, self, clock, indoor)
+		if fx.near != null:
+			fx.near.update(delta, self, clock, indoor)
+
+
+## The storm's wind (Clock.storm_wind) from which the picture's edges blur and by which they blur in full: hail, a downpour,
+## a thunderstorm, a blizzard and a sand storm do, rain does not (the user's pick 2026-12-26: at the edges and in gusts).
+## How much of the blur is left between two gusts, and the gust's most (_update_wind).
+const STORM_BLUR := Vector2(0.85, 1.1)
+const LULL_BLUR := 0.15
+const GUST_MOST := 0.65
+
+
+## How much a storm of `wind` blurs the picture's edges at this moment of its `gust`, 0..1; not at all in a `weather`
+## (Clock.WEATHERS) whose air stays clear.
+static func storm_blur(wind: float, gust: float, weather := {}) -> float:
+	if weather.get("clear_air", false):
+		return 0.0
+	return smoothstep(STORM_BLUR.x, STORM_BLUR.y, wind) * lerpf(LULL_BLUR, 1.0, smoothstep(0.1, 0.8, gust / GUST_MOST))
 
 
 ## What the wind moves every frame, `delta` seconds after the last: its gusts, the clouds, the storm's haze, the
@@ -1254,6 +1277,10 @@ func _update_wind(delta: float) -> void:
 	haze_drift = Vector2(fposmod(haze_drift.x, HAZE_WRAP), fposmod(haze_drift.y, HAZE_WRAP))
 	if game.view != null:
 		give(game.view.grade_mat, &"haze_offset", haze_drift)
+		# None under a roof, in a cave or without the life in the air.
+		var fx = game.effects
+		var out: bool = not game.chunks.indoor and fx != null and fx.near.on
+		game.view.blur_by_storm(delta, storm_blur(storm_wind, gust, clock.WEATHERS[clock.weather]) if out else 0.0)
 	# The ground fog's banks drift only while there is fog (the slow part sets ground_fog).
 	if ground_fog > 0.0:
 		fog_drift -= dir * delta * (0.15 + 0.3 * storm_wind)
