@@ -31,7 +31,7 @@ device's time, the season by the calendar and real weather.
   `Warmth.ICE_WATER`), the book's article `thin_ice` opening; a client joined to a server freezes its world's
   water from the clock's snapshots (`RemoteClock`, `Clock.freeze_water`); `water.gdshader` `ice_here` draws the same rule per texel with a ragged edge, and a frozen waterfall's sheet as
   still columns of ice in three shades, streaks of frozen foam, frozen ripples, a frosted lip with icicles and a
-  white foot (`frozen_fall`); `season_days` — the days of a season (`DAYS_PER_SEASON` 14 by default; «Season length» in the settings, a server's `Config.season_days`; in the snapshot); the table `WEATHERS` (14 kinds, new ones at the end: the index is
+  white foot (`frozen_fall`); `season_days` — the days of a season (`DAYS_PER_SEASON` 14 by default; «Season length» in the settings, a server's `Config.season_days`; in the snapshot); the table `WEATHERS` (15 kinds, new ones at the end: the index is
   stored by saves and the server; what each brings and how often by season); the signal `season_changed` (the
   session connects the spring reset `WorldActions.on_season` to it: shrubs, twigs, mown grass — only on the
   world's clock, not on a copy; `springs` counts the springs begun, the world takes it as `WorldData.spring` and
@@ -49,6 +49,12 @@ device's time, the season by the calendar and real weather.
   laid anew. Thicker in some places (`_lie`, a noise) and at the foot of steps, thinner on steep roofs and under crowns,
   none by a burning fire (`WARM`) and where the surf runs (`_washed`). `Effects.hail_hops`: stones hopping as they land.
   The shot `hail-ground`.
+- The ground blizzard (`ground_blizzard`, winter only): a clear sky, no snowfall and a strong wind that drives the snow
+  lying there. `blown_snow()` — how hard, 0..1, by the wind (`BLOWN_WIND`) and the snow on the ground, so in a blizzard
+  too; `snow_fills()` — how fast the snow fills prints and trodden paths: the falling snow or `BLOWN_FILLS` of the blown,
+  whichever is more (prints live some 40 s instead of two minutes, hence a trail is harder to follow). Against the wind one
+  walks slower, with it a little faster (`Body.weather_pace`, the beasts' `snow_pace`), and its wind chills by some 3° in
+  the open (`Warmth`). The trickles of snow are `BlownSnow` ([camera-effects.md](rendering/camera-effects.md)).
 - `calendar` (`src/shared/game/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
   step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing (but for what fell from the
   sky: `Meteorites` keeps that and puts it there); `bloom_size`,

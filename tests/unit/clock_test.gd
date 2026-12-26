@@ -13,6 +13,7 @@ const ItemsReg := preload("res://src/shared/content/items.gd")
 const PlacedReg := preload("res://src/shared/game/placed.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
+const Tracks := preload("res://src/client/world/tracks.gd")
 
 
 func run() -> void:
@@ -22,6 +23,7 @@ func run() -> void:
 	_test_diamond_dust()
 	_test_thin_ice()
 	_test_weather()
+	_test_ground_blizzard()
 	_test_desert_weather()
 	_test_hail_lies()
 	_test_trails()
@@ -1040,3 +1042,47 @@ func _test_garden_decor() -> void:
 	var noon := GardenArt.shadow_way(0.5)
 	var dusk := GardenArt.shadow_way(0.75)
 	_check(rise.x < -0.5 and noon.y < -0.8 and dusk.x > 0.2, "the shadow goes west, north, east: %s %s %s" % [rise, noon, dusk])
+
+
+## The ground blizzard (backlog 2я item 10): a clear, windy winter weather in which no snow falls; the wind drives the
+## lying snow, which fills the prints and the trodden paths, holds back who walks against it and chills.
+func _test_ground_blizzard() -> void:
+	var ids: Array = Clock.WEATHERS.map(func(w: Dictionary) -> String: return w.id)
+	var i := ids.find("ground_blizzard")
+	var w: Dictionary = Clock.WEATHERS[i]
+	_check(w.chance[Clock.WINTER] > 0.0 and w.chance[Clock.SPRING] + w.chance[Clock.SPRING + 1] + w.chance[Clock.SPRING + 2] == 0.0,
+		"a ground blizzard comes in winter only")
+	var c := Clock.new()
+	c.season = Clock.WINTER
+	c.set_weather(i)
+	c.settle_weather()
+	c.snow = 1.0
+	_check(c.snowing == 0.0 and c.blown_snow() == 1.0, "no snow falls, the lying one is blown: %.2f" % c.blown_snow())
+	var print_life: float = Tracks.LIFE[Tracks.SNOW] / (1.0 + Tracks.FILL * c.snow_fills())
+	_check(print_life > 30.0 and print_life < 50.0, "a print in the snow is swept in some 40 s: %.0f" % print_life)
+	c.snow = 0.1
+	_check(c.blown_snow() == 0.0, "there is nothing to blow while hardly any snow lies")
+	c.snow = 1.0
+	c.season = Clock.SPRING
+	_check(c.blown_snow() == 0.0, "the melting snow of spring is not blown")
+	c.season = Clock.WINTER
+	c.set_weather(ids.find("snow"))
+	c.settle_weather()
+	_check(c.blown_snow() == 0.0 and c.snow_fills() == c.snowing, "a quiet snowfall drives none along the ground")
+	c.set_weather(ids.find("blizzard"))
+	c.settle_weather()
+	_check(c.blown_snow() == 1.0 and c.snow_fills() == c.snowing, "in a blizzard it is blown too, the falling snow fills the prints")
+	# The cold and the wind of it, by the weather's own wind.
+	var world := WorldData.new(8, Vector2i(16, 16))
+	c.world = world
+	c.set_weather(ids.find("clear"))
+	c.settle_weather()
+	var still := Warmth.air(world, c, Vector3(2, 1, 2))
+	c.set_weather(i)
+	c.settle_weather()
+	var blown := Warmth.air(world, c, Vector3(2, 1, 2))
+	_check(still - blown > 2.0 and still - blown < 4.0, "the open is some 3 degrees colder: %.1f" % (still - blown))
+	var copy := RemoteClock.new()
+	copy.from_snapshot(c.snapshot())
+	copy.snow = 1.0
+	_check(copy.season == Clock.WINTER and copy.blown_snow() > 0.9, "the client's copy blows it too: %.2f" % copy.blown_snow())
