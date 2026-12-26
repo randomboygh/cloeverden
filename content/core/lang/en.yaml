@@ -3558,7 +3558,7 @@
 "[save_every]": "Save every"
 "[save_every_about]": "How often the world goes to the disk"
 "[backup_every]": "Back up the world"
-"[backup_every_about]": "A copy of the world is made by itself, to go back to if something goes wrong"
+"[backup_every_about]": "You can go back to it if something goes wrong"
 "[backup_keep]": "Backups kept"
 "[backup_keep_about]": "When there are more, the oldest goes"
 "[cheats_allow]": "Allowed for"
