@@ -16,6 +16,7 @@ extends RefCounted
 
 const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
 const TableLock := preload("res://src/shared/content/table_lock.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 const DIR := "user://journal"
 ## The runs whose files are kept for each role (this one and the ones before it).
 const RUNS := 3
@@ -185,7 +186,9 @@ static func _echoes() -> bool:
 
 ## `text` with the user's folders (they would name the player's computer) written "~" (once begin found them) and, unless
 ## it is about the player anyway (`detail`), the folders that name a world or a player and the servers' addresses "…".
+## The unseen mark of a phrase with values (Lang.line) goes: an app the report is pasted into warns of hidden characters.
 static func scrub(text: String, detail := false) -> String:
+	text = text.replace(Lang.LINE, "")
 	for p: String in _scrub:
 		text = text.replace(p, "~")
 	if not detail and (text.contains("saves/") or text.contains("maps/")):

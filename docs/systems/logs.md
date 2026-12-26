@@ -24,7 +24,8 @@ an entry is `[ms from the start, level, category, text, detail]`.
   shaders' failures, with the script's frames (`push_error` names the GDScript line, not `variant_utility.cpp`).
   The user's folders are cut out of their texts and of every entry (`Journal.scrub`, `~`), and of an anonymous one also
   the folders that name a world or a player (`saves/…`, `maps/…`) and the servers' addresses (`wss://…`): the anonymous
-  part goes into a report everyone can read (below). It may be called from any thread: it only appends, under a mutex.
+  part goes into a report everyone can read (below). The unseen mark that begins a phrase with values (`Lang.LINE`,
+  U+001E) goes too: an app the report is pasted into warns of hidden characters. It may be called from any thread: it only appends, under a mutex.
 - Memory: the last `KEEP` (4000) entries. File: `user://journal/<date>-<time>-<role>.log`, only the anonymous
   entries (never `detail`), the last `RUNS` (3) of each role (`client`, `server` for a server of its own), the
   oldest removed at `begin`. Written every `FLUSH_MS` (10 s; 60 s in the browser, where each write stores the

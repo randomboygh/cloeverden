@@ -16,6 +16,7 @@ func run() -> void:
 	_test_entries()
 	_test_engine()
 	_test_private()
+	_test_unseen()
 	_test_file()
 	_test_runs()
 	_test_trimmed()
@@ -80,6 +81,20 @@ func _test_private() -> void:
 	Journal._scrub = scrub
 	var last: Array = Journal.entries(false, 0, "W")[-1]
 	_check(last[3] == "cannot open ~/worlds/a.save", "the user's folders are cut out of the entries: %s" % [last])
+
+
+## A phrase with values, one inside another too, comes into the journal without the unseen mark it begins with (Lang.LINE);
+## its words and numbers stay.
+func _test_unseen() -> void:
+	var phrase := Lang.line("+%d %s", [2, Lang.line("%s (%d)", ["[mushroom]", 3])])
+	Journal.debug("ui", "message: %s | %s" % [phrase, phrase], true)
+	Journal._from_engine("I", "engine", phrase)
+	var got := Journal.entries().slice(-2)
+	var told := "\n".join(got.map(func(e: Array) -> String: return Journal.line(e)))
+	_check(phrase.contains(Lang.LINE) and not told.contains(Lang.LINE) and not told.contains("u001e"),
+		"no unseen mark of a phrase stays in the journal: %s" % told.c_escape())
+	_check(told.contains("message: [\"+%d %s\",2,") and told.contains("[mushroom]"),
+		"the phrase's words and numbers stay: %s" % told.c_escape())
 
 
 ## The run's file: each anonymous line written (the details never), the end said.
