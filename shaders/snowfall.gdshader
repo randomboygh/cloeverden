@@ -34,9 +34,9 @@ uniform vec2 near_box = vec2(20.0);
 uniform vec2 screen_middle = vec2(0.0);
 uniform vec2 near_gone = vec2(0.0);
 // How wide the nearest and the farthest of them are in pixels, and how fast they come down (world units a second).
-uniform vec2 near_px = vec2(9.0, 44.0);
-// How solid the farthest and the nearest of them are.
-uniform vec2 near_solid = vec2(0.75, 0.42);
+uniform vec2 near_px = vec2(10.0, 46.0);
+// How solid the farthest and the nearest of them are: the nearer, the more the land shows through.
+uniform vec2 near_solid = vec2(1.0, 0.14);
 uniform vec2 near_falls = vec2(1.1, 3.0);
 // Fires and lamps near the view (x, y, z, how far they reach) and how bright each is.
 uniform vec4 lamps[4];
@@ -57,7 +57,7 @@ const float LEAST = 0.42;
 // What a dark night tints the near ones.
 const vec3 NIGHT = vec3(1.25, 1.4, 1.65);
 const vec3 NEAR_SHADED = vec3(0.4, 0.55, 0.82);
-const vec3 SHADED = vec3(0.56, 0.7, 0.92);
+const vec3 SHADED = vec3(0.45, 0.6, 0.86);
 
 varying vec3 world_pos;
 varying flat vec3 look;
@@ -67,7 +67,7 @@ varying flat vec3 picture;
 
 // A near flake of the randoms `own` at `place` of its box: across the picture, whatever stands below it.
 void near_flake(vec2 corner, vec2 place, vec4 own, float eye_y, out vec3 vertex, out vec3 drawn) {
-	float d = own.r * own.r;
+	float d = own.r * own.r * own.r;
 	vec2 right = vec2(-view_up.y, view_up.x);
 	float t = now * (1.1 - 0.4 * d) + own.g * 40.0;
 	vec2 on = place + (near_gone * (1.0 + 1.5 * d) + vec2(0.0, now * mix(near_falls.x, near_falls.y, d) * (0.85 + 0.3 * own.b))) / near_box;
@@ -81,7 +81,7 @@ void near_flake(vec2 corner, vec2 place, vec4 own, float eye_y, out vec3 vertex,
 	vertex = vec3(at.x, eye_y - 3.0, at.y);
 	// Off the player, whom a big one would hide.
 	float clear = mix(1.0, smoothstep(1.0, 4.0, length(on)), smoothstep(0.1, 0.4, d));
-	drawn = vec3(floor(own.g * 5.999), smoothstep(0.02, 1.0, d) * 3.0, mix(near_solid.x, near_solid.y, d) * clear);
+	drawn = vec3(floor(own.g * 5.999), smoothstep(0.02, 1.0, d) * 3.0, mix(near_solid.x, near_solid.y, smoothstep(0.02, 0.6, d)) * clear);
 }
 
 void vertex() {
@@ -149,7 +149,8 @@ void fragment() {
 		vec2 seen = mix(texture(near_flakes, (vec2(picture.x, soft) + UV) * cell).rg,
 				texture(near_flakes, (vec2(picture.x, min(soft + 1.0, 3.0)) + UV) * cell).rg, picture.y - soft);
 		float white = min(seen.r * 1.15, 1.0);
-		float under = seen.g * 0.5;
+		float under = seen.g * mix(1.3, 0.4, min(picture.y, 1.0));
+		under = min(under, 1.0);
 		float whole = white + under * (1.0 - white);
 		ALBEDO = mix(NEAR_SHADED, vec3(1.0), white / max(whole, 0.01)) * mix(NIGHT, vec3(1.0), clamp(light * 2.0 - 0.3, 0.0, 1.0)) * max(light * BRIGHT, LEAST);
 		ALPHA = whole * picture.z;
@@ -174,7 +175,7 @@ void fragment() {
 		float shade = n > 1 && (p.y == n - 1 || (n > 2 && p.x == n - 1 && p.y > 0)) ? 1.0 : 0.0;
 		vec3 snow = mix(vec3(1.0), SHADED, shade);
 		ALBEDO = snow * (vec3(max(light * BRIGHT, LEAST)) + warm);
-		ALPHA = look.z * (n == 1 ? 0.85 : 1.0);
+		ALPHA = look.z;
 	}
 	COMPAT_ALBEDO
 }

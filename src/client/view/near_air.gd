@@ -42,6 +42,7 @@ const KINDS := {"leaf": 13, "maple": 15, "petal": 8, "flake": 9, "sand": 9, "gra
 const DEEP := {"leaf": [44, 24, 14], "maple": [44, 26, 16], "petal": [30, 16, 9]}
 const FAR_SIZE := 0.3
 const FAR_PACE := 0.55
+const NEAR_SOLID := 0.3
 ## How many leaves or petals come together, at different depths, and over how many seconds.
 const TOGETHER := Vector2i(2, 4)
 const TOGETHER_LASTS := 2.5
@@ -258,7 +259,8 @@ func _add(kind: String, sky, clock) -> void:
 	var near := pow(_rng.randf(), 1.4)
 	if DEEP.has(t.kind):
 		t.size *= lerpf(FAR_SIZE, 1.15, near)
-		t.full *= lerpf(1.0, 0.85, near)
+		# The nearer, the more the land shows through.
+		t.full = lerpf(1.0, NEAR_SOLID, pow(near, 0.8))
 		pace *= lerpf(FAR_PACE, 1.15, near)
 		t.kind += str(mini(int(near * 3.0), 2))
 	way = way.normalized()
