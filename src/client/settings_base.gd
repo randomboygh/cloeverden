@@ -3,7 +3,6 @@ extends RefCounted
 ## their defaults and tables, the playtest switches' fields, and the readers of the values
 ## every later part uses.
 
-const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Crt := preload("res://src/client/view/crt.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -16,7 +15,6 @@ const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Volumes := preload("res://src/client/common/volumes.gd")
 const Choices := preload("res://src/client/common/choices.gd")
-const CaveLayers := preload("res://src/client/view/cave_layers.gd")
 const RuleChoices := preload("res://src/shared/game/choices.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
@@ -263,7 +261,7 @@ const DEFAULTS := {
 	# dithered away more with each layer (CaveLayers, layer_alpha in common.gdshaderinc).
 	# The other views, chosen by «cave_mode» (and «cave_view» before it), are gone
 	# (decision 168): the keys are no longer read, so everyone has the layers.
-	# The layers (test settings «Пещеры», indices of CaveLayers.FIRSTS, STRETCHES,
+	# The layers (test settings «Пещеры», indices of Choices.LAYER_FIRSTS, STRETCHES,
 	# DENSITIES): how many slices in front of the player and levels over their head
 	# count as the first, over how many the rest fades out, how much of a first is drawn.
 	# The keys of the first ones replaced «layer_*_first» when they took values below 0.
@@ -274,14 +272,14 @@ const DEFAULTS := {
 	"layer_above_from": 2,
 	"layer_above_stretch": 3,
 	"layer_density": 3,
-	# Where the quarter that thins out starts (CaveLayers.LINES, index 10 = the feet;
+	# Where the quarter that thins out starts (Choices.LAYER_LINES, index 10 = the feet;
 	# by default two levels over them).
 	"layer_line": 12,
-	# How many slices behind the player thin out too (CaveLayers.BACKS): under a roof the
+	# How many slices behind the player thin out too (Choices.LAYER_BACKS): under a roof the
 	# roof over the room's back is drawn over it (the user's ask, 2026-12-17).
 	"layer_back": 4,
 	# For the whole world (test settings «Пещеры»), how much darker each level under the
-	# sea's surface gets (CaveLayers.DEPTH_STEPS, 12 %).
+	# sea's surface gets (Choices.DEPTH_STEPS, 12 %).
 	"cut_depth": 2,
 	"camera_turn": 0,
 	"camera_tilt": 0,
@@ -431,11 +429,11 @@ static func _index_limits() -> Dictionary:
 		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
-		"layer_front_from": CaveLayers.FIRSTS.size(), "layer_front_stretch": CaveLayers.STRETCHES.size(),
-		"layer_above_from": CaveLayers.FIRSTS.size(), "layer_above_stretch": CaveLayers.STRETCHES.size(),
-		"layer_density": CaveLayers.DENSITIES.size(), "layer_line": CaveLayers.LINES.size(),
-		"layer_back": CaveLayers.BACKS.size(),
-		"cut_depth": CaveLayers.DEPTH_STEPS.size(),
+		"layer_front_from": Choices.LAYER_FIRSTS.size(), "layer_front_stretch": Choices.LAYER_STRETCHES.size(),
+		"layer_above_from": Choices.LAYER_FIRSTS.size(), "layer_above_stretch": Choices.LAYER_STRETCHES.size(),
+		"layer_density": Choices.LAYER_DENSITIES.size(), "layer_line": Choices.LAYER_LINES.size(),
+		"layer_back": Choices.LAYER_BACKS.size(),
+		"cut_depth": Choices.DEPTH_STEPS.size(),
 		"music_volume": volumes, "sound_volume": volumes, "nature_volume": volumes, "ui_volume": volumes}
 
 
@@ -679,26 +677,26 @@ func view_pixel() -> float:
 ## The layers' steps in cells (see CaveLayers): front first, front stretch, above
 ## first, above stretch.
 func layer_fade() -> Vector4i:
-	return Vector4i(CaveLayers.FIRSTS[values.layer_front_from], CaveLayers.STRETCHES[values.layer_front_stretch],
-		CaveLayers.FIRSTS[values.layer_above_from], CaveLayers.STRETCHES[values.layer_above_stretch])
+	return Vector4i(Choices.LAYER_FIRSTS[values.layer_front_from], Choices.LAYER_STRETCHES[values.layer_front_stretch],
+		Choices.LAYER_FIRSTS[values.layer_above_from], Choices.LAYER_STRETCHES[values.layer_above_stretch])
 
 
 func layer_density() -> float:
-	return CaveLayers.DENSITIES[values.layer_density]
+	return Choices.LAYER_DENSITIES[values.layer_density]
 
 
 func layer_line() -> int:
-	return CaveLayers.LINES[values.layer_line]
+	return Choices.LAYER_LINES[values.layer_line]
 
 
 ## How many slices behind the player the view in layers thins out too.
 func layer_back() -> int:
-	return CaveLayers.BACKS[values.layer_back]
+	return Choices.LAYER_BACKS[values.layer_back]
 
 
 ## How much darker each level under the sea's surface gets, down to black.
 func cut_depth() -> float:
-	return CaveLayers.DEPTH_STEPS[values.cut_depth]
+	return Choices.DEPTH_STEPS[values.cut_depth]
 
 
 ## The graphics quality preset the settings match (an index into QUALITIES), the one

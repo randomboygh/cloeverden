@@ -6,25 +6,11 @@ extends RefCounted
 ## their head, the less of the two; behind them (past the slices the cut is moved back by) all stays. The first layers keep a share of their texels (density), the next ones fewer
 ## and fewer until none. The shaders do it (layer_alpha in common.gdshaderinc, globals
 ## layer_view, layer_fade, layer_density, set by ChunkStreamer.update_cut); this mirrors
-## it for picking cells (Controls.pick passes through what is mostly gone).
+## it for picking cells (Controls.pick passes through what is mostly gone). The steps the test settings choose from:
+## Choices.LAYER_FIRSTS and on.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-
-## The test settings' steps: how many layers count as the first (below 0 the fade
-## starts that many layers before the first, so the first is already thinner), over
-## how many the rest fades out, how much of a first layer is drawn.
-const FIRSTS := [-4, -3, -2, -1, 0, 1, 2, 3, 4]
-const STRETCHES := [1, 2, 3, 4, 6, 8]
-const DENSITIES := [0.25, 0.5, 0.75, 1.0]
-## How much darker each level below the player's feet gets in a cave under the cut of
-## levels (and lighter each level above them), a share of the colour.
-const DEPTH_STEPS := [0.04, 0.08, 0.12, 0.16, 0.2, 0.25]
-## How many slices behind the player thin out too (the cut moved back that far): under
-## a roof the slices behind them are a roof over the room's back, drawn over it.
-const BACKS := [0, 1, 2, 3, 4, 5, 6]
-## Where the quarter that thins out starts, in levels from the player's feet.
-const LINES := [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 
 ## How much of the `i`th layer is drawn (as layer_share in common.gdshaderinc).
@@ -46,8 +32,8 @@ static func front_of(cell: Vector3i, base: Vector3i) -> int:
 
 ## How much of `cell` is drawn with the player's feet in cell `base`, by `fade`
 ## (front first, front stretch, above first, above stretch) and `density`.
-## The quarter starts `line` levels over the feet (CaveLayers.LINES) and `back` slices
-## behind the player (CaveLayers.BACKS).
+## The quarter starts `line` levels over the feet (Choices.LAYER_LINES) and `back` slices
+## behind the player (Choices.LAYER_BACKS).
 static func share(cell: Vector3i, base: Vector3i, fade: Vector4i, density: float, line := 0, back := 0) -> float:
 	var front := front_of(cell, base) + back
 	var above := cell.y - base.y - line + 1

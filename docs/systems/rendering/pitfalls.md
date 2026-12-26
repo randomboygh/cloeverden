@@ -112,7 +112,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (`grade`, `sun_rays`) may. The swaying plants in a kept shadow are caught up every `ShadowRefresh.REFRESH`
   (0.1 s) by nudging the light's normal bias (`Effects.refresh_shadows`, each light at its own moment). A
   dirty light costs two frames (a pass culled to the view, then a full one), so a torch carried moves every
-  frame: moving it 20 times a second cost as much and stepped its light. A material
+  frame: moving it 20 times a second cost as much and stepped its light. The players' figures do not move the shadows
+  they stand in (the twin lights them, below), so those are marked by hand in every frame a figure has moved or changed
+  its frame in (`ShadowRefresh.follow`; `Main` asks right after the camera has placed the figure,
+  `Effects.follow_figures`; user 2026-12-25: at 0.1 s the shadow stood for up to six frames while the feet went on):
+  the two nearest lights, and one of the others in turn. Marked frame after frame a light costs its first pass alone,
+  the full one comes once the marks stop, so every second frame would cost no less. A material
   written every frame re-links the instance and redraws every shadow it is in: write `material_override` only on
   a change (`Creatures._show`). Measure with `viewport_get_render_info(…, TYPE_SHADOW, PRIMITIVES_IN_FRAME)`.
 - No more than `rendering/limits/opengl/max_lights_per_object` (32) point fires per object; a chunk's mesh is
@@ -138,6 +143,19 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   cloud by a campfire with the kept shadows held +62..93k primitives, +100 draws a frame). Casting is picked by the
   light's `shadow_caster_mask` alone, so they still cast, caught up by `ShadowRefresh`; the fire's real shadows (a
   wall's, the player's) no longer fall on them.
+- A light's range is `PixelView.light_reach` (1.6) times as far as it lights in the world, every way, as the world is
+  drawn sheared, and the engine goes by the range: a fire with a real shadow lit in its pass of its own, every frame, and
+  drew into its cube, at every redrawing, about three times what its light touches. So each fire and light set down with a
+  real shadow has a layer of its own (`src/client/view/reach_layers.gd`, `PixelView.LAYERS_REACH`, 7 of them) and lights
+  and casts from the ground, the things and the trees by that alone (`PixelView.within`): what stands round it is put on
+  it or off it by its box in the world as the light gets its shadow (`ChunkStreamer.standing_in`, `Props.standing_in`), a
+  chunk's part built anew by itself (`part_fitted`). By a campfire and two lanterns among a base's things a frame of a
+  phone's picture took 491 draw calls instead of 562, a redrawing of the campfire's cube 154 instead of 215, the picture
+  the same (2026-12-25). The renderer alone is told of these layers (`PixelView.reach_by`); a node is on all of them from
+  when it enters the tree (`PixelView.unlit`), so what nobody tells of is only drawn needlessly. Hence: give a node its
+  `layers` before it enters the tree (written after, they take it off every light's own layer, and no fire lights it), and
+  one that is carried off goes back on all of them (`Props.hold_at`). The 20 layers a camera sees are all given out now: a
+  new one is taken from the lights' (`PixelView.REACH_LIGHTS`).
 - The first drawing of a material under a new combination of fires compiles shaders: on a phone 100 ms and
   more, in software GL 10 s. `shader_warmup.gd` draws one of each kind under the combinations of fires
   (without fire, fire without a shadow, and fire with a shadow — by the setting of fire shadows, with the

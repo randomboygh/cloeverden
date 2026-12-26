@@ -452,6 +452,8 @@ func _process(delta: float) -> void:
 	view.update(delta)
 	# The light follows the view the camera has just set (the sky aimed it with last frame's).
 	sky.follow_view()
+	# The figures stand where this frame shows them: the fires' kept shadows of them go along.
+	effects.follow_figures(player, others)
 	# While the world is built behind the loading screen's painted sky it is not drawn: in a slow
 	# browser drawing the chunks already built took most of each frame of the loading. Nor
 	# while the shaders are built ahead: the warm-up's frames are its own (on a phone the

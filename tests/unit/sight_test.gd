@@ -9,7 +9,7 @@ const Mirror := preload("res://src/client/net/mirror.gd")
 const Sight := preload("res://src/shared/game/sight.gd")
 const Wildfire := preload("res://src/shared/game/wildfire.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
-const CaveLayers := preload("res://src/client/view/cave_layers.gd")
+const Choices := preload("res://src/client/common/choices.gd")
 const SettingsBase := preload("res://src/client/settings_base.gd")
 
 const CELL := WorldData.CELL
@@ -133,7 +133,7 @@ func _test_cave() -> void:
 	clock.time_of_day = 0.0
 	var part := _reach(n)
 	_check(part > 4 and part < 10, "and the night there is darker than the open one: %d" % part)
-	_check(CaveLayers.DEPTH_STEPS[SettingsBase.DEFAULTS.cut_depth] == Sight.DEPTH_STEP, "the picture darkens the depths as the rule does")
+	_check(Choices.DEPTH_STEPS[SettingsBase.DEFAULTS.cut_depth] == Sight.DEPTH_STEP, "the picture darkens the depths as the rule does")
 
 
 ## One seen stays seen a little farther than they come into sight at, so nobody blinks on the edge.

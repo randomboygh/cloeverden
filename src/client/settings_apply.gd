@@ -2,8 +2,9 @@ extends "res://src/client/settings_store.gd"
 ## Game settings, part 3 (see settings.gd): apply, which pushes every setting into the
 ## modules (and the playtest switches to a server), and the changes that apply and save.
 
-## Loaded when a world is there: the main menu's scene reads the settings without the trees and the things' meshes
-## (src/client/start.gd).
+## Loaded when a world is there: the main menu's scene reads the settings without the view, the trees and the things'
+## meshes (src/client/start.gd).
+const PIXEL_VIEW := "res://src/client/view/pixel_view.gd"
 const TREE_VOLUMES := "res://src/client/world/tree_volumes.gd"
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const VOXEL_CONTOUR := "res://src/client/view/voxel_contour.gd"
@@ -227,8 +228,10 @@ func apply() -> void:
 	# A real shadow falls on the things set down and the animals too, wherever there is one (from «среднее»: the row
 	# «Тень на вещах» went into «Качество теней», user 2026-12-11).
 	var things := shadows >= SHADOWS_MEDIUM
-	if PixelView.shadow_on_things != things:
-		PixelView.shadow_on_things = things
+	var view = game.view
+	var pixel_view: GDScript = load(PIXEL_VIEW) if view != null else null
+	if pixel_view != null and pixel_view.shadow_on_things != things:
+		pixel_view.shadow_on_things = things
 		# The lights casting a real shadow now light what the setting asks.
 		var lights: Array = []
 		if game.effects != null:
@@ -238,7 +241,7 @@ func apply() -> void:
 			lights.append(game.player.torch)
 		for light in lights:
 			if light is OmniLight3D and light.shadow_enabled:
-				PixelView.real_shadow(light, true)
+				pixel_view.real_shadow(light, true)
 	if game.fire_shadows != null:
 		game.fire_shadows.enabled = shadows >= SHADOWS_LOW
 	if game.player != null:
@@ -273,9 +276,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())
 	RenderingServer.global_shader_parameter_set("layer_line", float(layer_line()))
 	RenderingServer.global_shader_parameter_set("layer_back", float(layer_back()))
-	var view = game.view
-	if view != null and view.target_height != PixelView.TARGET_HEIGHT / view_pixel():
-		view.target_height = PixelView.TARGET_HEIGHT / view_pixel()
+	if pixel_view != null and view.target_height != pixel_view.TARGET_HEIGHT / view_pixel():
+		view.target_height = pixel_view.TARGET_HEIGHT / view_pixel()
 		view.on_screen_resized()
 	var hud = game.hud
 	use_marks()

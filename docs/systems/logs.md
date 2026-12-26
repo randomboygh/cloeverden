@@ -212,6 +212,7 @@ together now). The runs:
   moves), with the kept real
   shadows not drawn again (`ShadowRefresh.held`: what redrawing them for the swaying plants costs; at «High», set
   against «High» there, when the player's own step keeps none: a phone's run at «Off» timed nothing kept, 2026-12-12),
+  with those the player stands in drawn again every frame, as for one walking (case key `follow`, `ShadowRefresh.always`),
   with a torch put in the left hand and taken out every `SWITCH_MS` (500 ms), and with the figure's right hand in the
   bag's window pressed and let go by the mouse as often (`InventoryWindow._tap_person`; on a PC such taps stood
   40–55 ms of «engine», 2026-12-11, ~15 ms after #1272 with «draw» waiting less, as a frame that waits for the GPU
@@ -292,8 +293,9 @@ together now). The runs:
   soft shadows, timed once three of its birds are near; then the novelties'
   night, against their day, each light
   left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
-  (case key `crater`, `Effects.hold_crater`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`),
-  against their night. A
+  (case key `crater`, `Effects.hold_crater`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
+  and the player's shadows from the fires near drawn every frame, as for one walking (case key `follow`), against their
+  night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those
   lists (CLAUDE.md «Performance of a feature»); a thing that cost nothing over a few device runs leaves.
 - **World**: the far chunks let go of and built again at the budget the frame allows here and (where that is more, on
