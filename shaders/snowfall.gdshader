@@ -37,9 +37,6 @@ uniform vec2 screen_middle = vec2(0.0);
 uniform vec2 near_gone = vec2(0.0);
 // How wide the farthest and the nearest of them are in pixels, and how fast they come down (world units a second).
 const vec2 NEAR_PX = vec2(9.0, 44.0);
-// How far down the pictures' blurs the nearest goes: softer than this its six arms run into a round spot (the user's
-// word, 2026-12-26).
-const float SOFTEST = 1.7;
 const vec2 NEAR_FALLS = vec2(1.1, 3.0);
 // Fires and lamps near the view (x, y, z, how far they reach) and how bright each is.
 uniform vec4 lamps[4];
@@ -79,14 +76,14 @@ void near_flake(vec2 corner, vec2 place, vec4 own, float eye_y, out vec3 vertex,
 	on = (fract(on) - 0.5) * near_box + vec2(sin(t), 0.35 * cos(t * 0.8)) * mix(0.35, 0.9, d);
 	// It turns as it falls and shows itself aslant now and then.
 	float turn = own.b * 6.28 + sin(t * 0.6) * 1.2;
-	float aslant = 0.88 + 0.12 * cos(t * 0.9 + own.g * 9.0);
+	float aslant = 0.72 + 0.28 * cos(t * 0.9 + own.g * 9.0);
 	vec2 c = vec2(corner.x, -corner.y * aslant);
 	c = vec2(c.x * cos(turn) - c.y * sin(turn), c.x * sin(turn) + c.y * cos(turn)) * mix(NEAR_PX.x, NEAR_PX.y, d) * PX;
 	vec2 at = screen_middle + right * (on.x + c.x) - view_up * (on.y + c.y);
 	vertex = vec3(at.x, eye_y - 3.0, at.y);
 	// Off the player, whom a big one would hide.
 	float clear = mix(1.0, smoothstep(1.0, 4.0, length(on)), smoothstep(0.1, 0.4, d));
-	drawn = vec3(floor(own.g * 5.999), smoothstep(0.02, 1.0, d) * SOFTEST, mix(1.0, 0.72, d) * clear);
+	drawn = vec3(floor(own.g * 5.999), smoothstep(0.02, 1.0, d) * 3.0, mix(1.0, 0.72, d) * clear);
 }
 
 void vertex() {

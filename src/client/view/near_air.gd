@@ -8,7 +8,6 @@ extends Node2D
 ## where the player is (CLEAR). Held by Effects (`near`), stepped by Sky; with the setting «Жизнь в воздухе» (`on`).
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
-const Snowflakes := preload("res://assets/snowflakes.png")
 
 ## The part's name in «Что рисуется» (parts).
 const PART := "effects: things before the lens"
@@ -36,10 +35,7 @@ const MOST := 24
 const SIDE := 96
 ## Rows of a picture painted a frame (_paint).
 const ROWS := 2
-const KINDS := {"leaf": 13, "maple": 15, "petal": 8, "flake": 34, "flake2": 34, "sand": 9, "grain": 9}
-## The pictures of the flakes in assets/snowflakes.png, which holds FLAKE_KINDS across: the kind and the blur.
-const FLAKES := {"flake": Vector2i(1, 0), "flake2": Vector2i(3, 0)}
-const FLAKE_KINDS := 6
+const KINDS := {"leaf": 13, "maple": 15, "petal": 8, "flake": 12, "sand": 9, "grain": 9}
 ## Leaves and petals come in depth: each kind is blurred so many times softer the nearer it is to the lens (its picture
 ## `kind` + the number of the blur, 0 the sharpest), the farthest being FAR_SIZE of the nearest's size and FAR_PACE of its pace.
 const DEEP := {"leaf": [44, 24, 14], "maple": [44, 26, 16], "petal": [30, 16, 9]}
@@ -236,15 +232,13 @@ func _add(kind: String, sky, clock) -> void:
 			t.sway = Vector2(short * 0.1, _rng.randf_range(1.6, 2.6))
 			way.y += 0.3
 		"flake":
-			if _rng.randf() < 0.5:
-				t.kind = "flake2"
-			t.size = short * _rng.randf_range(0.07, 0.15)
+			t.size = short * _rng.randf_range(0.05, 0.13)
 			t.full = _rng.randf_range(0.55, 0.85)
 			pace = lerpf(0.14, 1.5, storm) * _rng.randf_range(0.8, 1.25)
 			t.sway = Vector2(short * 0.06, _rng.randf_range(1.5, 3.0))
 			way.y += lerpf(1.2, 0.15, storm)
 			# Drawn out along its way by its speed.
-			t.stretch = Vector2(1.0 + 0.2 * storm, 1.0)
+			t.stretch = Vector2(1.0 + 0.5 * storm, 1.0)
 			t.turn = way.angle()
 		"sand":
 			t.colour = SAND.pick_random()
@@ -291,7 +285,7 @@ func _draw() -> void:
 		if not _pictures.has(t.kind):
 			continue
 		# White flakes catch what light there is.
-		var c: Color = t.colour * (pow(_light, 0.3) if t.kind.begins_with("flake") else _light)
+		var c: Color = t.colour * (pow(_light, 0.3) if t.kind == "flake" else _light)
 		c.a = t.alpha
 		var thin := 1.0
 		if t.flips != 0.0:
@@ -316,7 +310,7 @@ func _paint() -> void:
 	for y in range(_row, mini(_row + ROWS, SIDE)):
 		for x in SIDE:
 			var p := (Vector2(x + 0.5, y + 0.5) / SIDE - Vector2(0.5, 0.5)) * 4.0
-			var a := _flake_at(kind, p) if kind.begins_with("flake") else _outline(kind, p)
+			var a := _outline(kind, p)
 			if a <= 0.0:
 				continue
 			if kind == "sand":
@@ -338,7 +332,6 @@ func _paint() -> void:
 
 
 var _shade := 1.0
-var _flakes: Image = null
 
 
 ## The light of `kind` at `p` into `_shade`, how solid it is there (`a`) back: a leaf's midrib and veins and its shaded
@@ -365,17 +358,6 @@ func _blurred(small: int) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## How solid a snowflake is at `p`: the pictures of the falling snow's near flakes (Snowfall), those with the plainest arms.
-func _flake_at(kind: String, p: Vector2) -> float:
-	if _flakes == null:
-		_flakes = Snowflakes.get_image()
-	var side := _flakes.get_width() / FLAKE_KINDS
-	var at := Vector2i(((p * 0.5 + Vector2(0.5, 0.5)) * side).floor())
-	if at.x < 0 or at.y < 0 or at.x >= side or at.y >= side:
-		return 0.0
-	return minf(_flakes.get_pixel(at.x + side * int(FLAKES[kind].x), at.y + side * int(FLAKES[kind].y)).r * 1.2, 1.0)
-
-
 ## How solid `kind` is at `p` (-1..1 over the thing itself).
 static func _outline(kind: String, p: Vector2) -> float:
 	match kind:
@@ -399,4 +381,8 @@ static func _outline(kind: String, p: Vector2) -> float:
 			return 1.0 if absf(p.y) < wide and not (p.x > 0.6 and absf(p.y) < (p.x - 0.6) * 0.8) else 0.0
 		"sand":
 			return clampf(1.25 - p.length(), 0.0, 1.0)
+		"flake":
+			# Six arms round a middle, as the near flakes of a quiet snow.
+			var arm := absf(fposmod(p.angle() + TAU / 12.0, TAU / 6.0) - TAU / 12.0) * p.length()
+			return 1.0 if p.length() < 0.42 or (p.length() < 1.0 and arm < 0.17) else 0.0
 	return 1.0 if p.length() < 0.9 else 0.0
