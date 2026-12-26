@@ -14,6 +14,7 @@ extends "res://src/client/view/effects_wildfire.gd"
 
 const HailGround := preload("res://src/client/view/hail_ground.gd")
 const AshFall := preload("res://src/client/view/ash_fall.gd")
+const NearFall := preload("res://src/client/view/near_fall.gd")
 
 ## The pools of light round the glowing mushrooms (GlowLights).
 var glows: Node3D
@@ -52,6 +53,10 @@ var hail_ground
 var hail_hops: CPUParticles3D
 ## The ash falling and lying by a volcano (AshFall).
 var ash_fall
+## The rain, hail, sand and ash nearer the viewer than the player, by kind (NearFall).
+var near_falls := {}
+## What falls near the viewer is drawn too, big and soft (set_deep, the setting «Объёмные осадки»).
+var deep := true
 ## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
 var whirls := WhirlAir.new()
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
@@ -117,6 +122,9 @@ func _ready() -> void:
 
 	snowfall = Snowfall.new()
 	add_child(snowfall)
+	for kind: String in NearFall.KINDS:
+		near_falls[kind] = NearFall.new(kind)
+		add_child(near_falls[kind])
 
 	fireflies = _emitter(40, 5.0, Vector2(PX, PX), 1.6)
 	fireflies.direction = Vector3(0.0, 1.0, 0.0)
@@ -238,9 +246,44 @@ func _snow_lamps(view: Vector2, sky) -> Array:
 	return out.slice(0, Snowfall.LAMPS)
 
 
+## Moves the rain, hail, sand and ash before the viewer (NearFall) the way those round the player go over the picture.
+func _fall_near(delta: float, view: Vector2, ground: float, sky, clock, outside: bool) -> void:
+	var dir: Vector2 = clock.wind_dir()
+	var wind: float = clock.storm_wind
+	var across := Vector2(dir.dot(PixelView.right), -dir.dot(PixelView.up) * PixelView.squash)
+	var down := Vector2(0.0, PixelView.slope)
+	var rains: float = wall.rain(clock) if wall != null else clock.rain
+	var front := Vector3(0.0, 0.0, 1.0)
+	if wall != null and wall.at < INF:
+		front = Vector3(wall.way.x, wall.way.y, wall.at)
+	var light := maxf(_light_given, 0.0)
+	var given := {
+		"rain": [rains if rains > 0.15 else 0.0, (across * rain_lean(wind) + down) * 16.0],
+		"hail": [clock.hail if clock.hail > 0.3 else 0.0, (across * rain_lean(wind) * 0.8 + down) * 13.0],
+		"sand": [clock.sand if clock.sand > 0.3 else 0.0, across * 10.0 + down * 0.3],
+		"ash": [ash_fall.ash if ash_fall.ash > 0.03 else 0.0, across * 0.25 * (1.0 + wind) + down * 0.8],
+	}
+	for kind: String in given:
+		near_falls[kind].update(delta, given[kind][0] if outside and deep else 0.0, view, given[kind][1], light, sky.game.view, front if kind == "rain" else Vector3(0.0, 0.0, 1.0), ground)
+
+
+## Draws what falls and flies near the viewer (`deep_fall` of Settings) or only the small ones round the player.
+func set_deep(on: bool) -> void:
+	deep = on
+	snowfall.deep = on
+	if near != null:
+		near.deep = on
+
+
 ## The benchmark holds a snowfall whatever the weather (Snowfall.held).
 func hold_snow(on: bool) -> void:
 	snowfall.held = on
+
+
+## The benchmark holds the rain, the hail, the sand and the ash before the viewer all at once (NearFall.held).
+func hold_falls(on: bool) -> void:
+	for kind: String in near_falls:
+		near_falls[kind].held = on
 
 
 ## The benchmark holds as many flakes before the lens as there may be (NearAir.held).
@@ -382,6 +425,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	ash_fall.world = world
 	ash_fall.fires = fires
 	ash_fall.update(delta, view, ground, clock, _light_given, enabled, outside)
+	_fall_near(delta, view, ground, sky, clock, outside)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
 	if tearing or shedding:

@@ -4869,6 +4869,8 @@
 "[effects]": "Effects"
 "[weather_and_fire]": "Weather and fire"
 "[weather_and_fire_about]": "Draw drops, snow, sparks and smoke"
+"[precipitation_in_depth]": "Precipitation in depth"
+"[precipitation_in_depth_about]": "Drops, flakes and sand near the screen are bigger"
 "[on_the_water]": "On the water"
 "[rings_and_glints]": "rings and glints"
 "[with_reflections]": "with reflections"
