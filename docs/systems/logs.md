@@ -130,8 +130,10 @@ language.
 «Share» (`Share.file`, `src/client/common/share.gd`) gives the text of «Copy all» as the file
 `cloeverden-<benchmark|analytics|full-report>-<version>-<date>-<time>.txt` (`DiagReport.file_name`): another app may keep
 only the beginning of a long message (a benchmark copied on a phone on 2026-12-24 came as its first 4096 bytes). In a
-browser it goes through `navigator.share`, and one that shares no files saves it; in the Android app through the
-system chooser, the file lent from the game's own folder ([android.md](android.md) «Files of the shared storage»).
+browser it goes through `navigator.share`, and one that shares no files saves it; where there is no sharing at all (the
+browser Xiaomi puts on its phones, 2026-12-26; Firefox on a PC) the button is «Download report» and saves it
+(`Share.takes_file`). In the Android app it goes through the system chooser, the file lent from the game's own folder
+([android.md](android.md) «Files of the shared storage»).
 
 ### The report after a crash or a long freeze
 
