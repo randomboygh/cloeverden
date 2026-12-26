@@ -19,6 +19,7 @@ const DAMP_EASE_FIRE := 4.0
 
 func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	var roofed := _roofed(p)
+	ash_rest = 1.0 if roofed else Ashfall.rest(clock, world, p)
 	var hearth := Warmth.fire_heat(placed, p)
 	# Sitting by a burning fire (the gesture «sit», on the ground or a seat): warmth and
 	# drying twice as fast, healing with any satiety (Vitals.fireside), golden health grows.

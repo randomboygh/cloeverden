@@ -134,6 +134,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],
 	# Hail lying on the ground, the roofs and the stones, falling and hopping still (HailGround).
 	["novelties, day: hail lying on the ground", {"weather": "hail", "ground": {"hail_lies": 1.0}}],
+	# Ash falling and lying as thick as by a volcano (AshFall.held): the flakes in the air, the dust on every column.
+	["novelties, day: ash falling and lying", {"ash": true}],
 	# Blurred flakes flying past the lens (NearAir.held), as many at once as there may be: large see-through pictures.
 	["novelties, day: flakes before the lens held", {"near": true}],
 	# A yard of hens, of sheep, of cows (BenchFlock): the animals drawn, their marks, the yard's rules.
