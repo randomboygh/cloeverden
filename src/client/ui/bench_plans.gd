@@ -423,6 +423,8 @@ func _novelty_cases() -> Array:
 	# water run's own "water, day": a case is in one run only).
 	out.append(_case("new", "places", "lake shore, day", "water", {"ref": "first", "anchor": true}))
 	out.append(_case("new", "novelties", "lake shore, day: frost steam held", "water", {"steam": 1.0}))
+	# The flight of the birds (Phenomena, 2х.7) held on: a wedge out of focus with its shadows, timed as it goes over.
+	out.append(_case("new", "novelties", "lake shore, day: a wedge overhead", "water", {"phenomenon": "animals:flight_south", "comes": 3}))
 	# The steppe in bloom (Phenomena, 2х.5): the one of its three blooms with the most plants (3.4 a cell, the steppe
 	# without it 2.1) held at its height, against the steppe's own day.
 	out.append(_case("new", "places", "steppe, day", "steppe", {"ref": "first", "anchor": true}))

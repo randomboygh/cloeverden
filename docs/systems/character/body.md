@@ -158,7 +158,10 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
 - Gestures (decision 183): `src/shared/game/gestures.gd` — the list `LIST` (wave, yes, no, point, here, bow,
   clap, sit, whistle: the wheel's words, the animation of `player.yaml`, seconds; «sit» — until movement and with no icon
   over the head, `icon: false`; the whistle — while walking too (`moves`), heard (`sound`), and it calls the player's own
-  animals (`calls`, [yard.md](../wildlife/yard.md) «The whistle»)), `make` (the
+  animals (`calls`, [yard.md](../wildlife/yard.md) «The whistle»)), `BIRD_CALL` (not on the wheel: made by the action button with a bird
+  call in the hand and refused without one, `bird_call_of`; the hands at the mouth, animation `blow` of `player.yaml`, while walking
+  too; heard with the item's `bird_call_sound`, `sound_of`; it calls a flock down, `lures`,
+  [rules.md](../wildlife/rules.md) «The flight of the flocks»), `make` (the
   request `gesture`, the name is checked against the list, "" — stop), `now_of` (a gesture ends by time, on
   movement, in water, in a boat, in sleep). A sneeze (`SNEEZE`, a cold's; not in the list, so never asked for) is made by
   the server (`Gestures.sneeze`, not over another gesture, asleep or swimming), goes on while walking (`moves`: the

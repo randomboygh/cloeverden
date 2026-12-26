@@ -21,8 +21,8 @@ static var BY_ID := {}
 static var GROUPS: Array = []
 ## The biomes some phenomenon comes to: index -> true (Places: the lands a character remembers having been in).
 static var LANDS := {}
-## The creatures some phenomenon brings up the rivers (its `runs`): kind -> the phenomenon's id.
-static var RUNS := {}
+## The creatures some phenomena bring (kinds_of): kind -> the ids of the phenomena, in the order of ALL.
+static var BROUGHT := {}
 
 
 static func _static_init() -> void:
@@ -36,13 +36,13 @@ static func refresh() -> void:
 	BY_ID = {}
 	GROUPS = []
 	LANDS = {}
-	RUNS = {}
+	BROUGHT = {}
 	var groups := {}
 	for r: Dictionary in ALL:
 		BY_ID[r.id] = r
 		LANDS.merge(lands_of(r))
-		for kind: String in r.get("runs", []):
-			RUNS[kind] = r.id
+		for kind: String in kinds_of(r):
+			BROUGHT[kind] = BROUGHT.get(kind, []) + [r.id]
 		var name: String = r.get("group", "")
 		if name == "":
 			GROUPS.append([r])
@@ -120,14 +120,27 @@ static func lands_of(r: Dictionary) -> Dictionary:
 	return out
 
 
-## Whether creature `kind` is up the rivers now on a run: a phenomenon that brings it (RUNS) runs by `clock`'s calendar.
+## The creatures phenomenon `r` brings: up the rivers (its `runs`) or overhead (its `flocks`). Such a one is met by seeing
+## one of them, not by being in its lands.
+static func kinds_of(r: Dictionary) -> Array:
+	return r.get("runs", []) + r.get("flocks", [])
+
+
+## The phenomena that brought creature `kind` here now: the ids of those of BROUGHT that run by `clock`'s calendar.
+static func bringing(kind: String, clock) -> Array:
+	if not BROUGHT.has(kind) or clock == null or not "calendar" in clock or clock.calendar == null:
+		return []
+	return BROUGHT[kind].filter(func(id: String) -> bool: return clock.calendar.runs(id))
+
+
+## Whether creature `kind` is about now with a phenomenon that brings it (up the rivers on a run).
 static func on_run(kind: String, clock) -> bool:
-	return RUNS.has(kind) and clock != null and "calendar" in clock and clock.calendar != null \
-			and clock.calendar.running.any(func(p: Array) -> bool: return p[0] == RUNS[kind])
+	return not bringing(kind, clock).is_empty()
 
 
 ## What is wrong with the loaded phenomena for the engine: a time that does not fit its season, a plant that is not one
-## of a phenomenon's (it would grow all year too), a run of what does not swim or that brings nothing to one of its lands.
+## of a phenomenon's (it would grow all year too), a run of what does not swim or that brings nothing to one of its lands,
+## a flock of what has no picture in the air.
 static func check() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for r: Dictionary in ALL:
@@ -154,4 +167,11 @@ static func check() -> PackedStringArray:
 		var shoal: Array = r.get("shoal", [5, 8])
 		if shoal[0] > shoal[1]:
 			out.append("phenomena: `%s` has a shoal of %d to %d" % [r.id, shoal[0], shoal[1]])
+		for kind: String in r.get("flocks", []):
+			var spec: Dictionary = Content.find("creatures", kind)
+			if not spec.is_empty() and (not spec.get("flies", false) or str(spec.get("aloft", "")) == ""):
+				out.append("phenomena: `%s` brings `%s` overhead, which does not fly (`flies`, `aloft`)" % [r.id, kind])
+		var a_day: Array = r.get("flocks_a_day", [0, 2])
+		if a_day[0] > a_day[1]:
+			out.append("phenomena: `%s` brings %d to %d flocks a day" % [r.id, a_day[0], a_day[1]])
 	return out

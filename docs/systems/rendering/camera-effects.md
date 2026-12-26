@@ -285,7 +285,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   wider for a jump into deep water, `SIDE` drops thrown low to the sides on landing in shallow water or in a puddle
   after rain, `puddle_at` checking the puddle's noise and the roof map's `NO_PUDDLE` on the CPU as `world.gdshader` draws it;
   a pool of `RINGS` 10), the splashes of the fish (`fish_splashes.gd`, `FishSplashes`: a leap out of the water, the plunge back, something
-  small going in, the small wake behind one right under the surface; of what the water's own are made of, the user's pick
+  small going in, the small wake behind one right under the surface and behind a bird of the flocks that swims; of what the water's own are made of, the user's pick
   2026-12-22: drops of one pixel, broken rings, two arms of waves, in the colours of `splash` (`RING_FADE`, `DROP_FADE`), no
   outline, the rings and the waves with a darker trough beside them so they show on the white of a fall too; laid out
   beforehand, `assets/fish_splashes.png` from `tools/art/animals/splashes.py`, for each what lies on the water and what flies

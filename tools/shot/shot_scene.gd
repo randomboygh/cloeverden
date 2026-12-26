@@ -531,6 +531,11 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			Growth.place_bush(main.world, x, main.world.surface_y(x, z), z, Bushes.index(b[0]))
 			# As a bush planted by hand (ActionsBuild): a changed cell in its place would take it away again.
 			main.session.actions.looks_changed.emit(WorldData.chunk_key(x, z))
+	if shot.has("cups"):
+		# Cups full of sap hung on the trunks of the trees that give it (the hevea) nearest those cells off the player,
+		# to the south of the trunk, a cell over its foot: [[x, z], ...].
+		for c: Array in shot.cups:
+			_hang_cup(Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) + Vector2i(int(c[0]), int(c[1])))
 	if shot.has("felled"):
 		# Stumps of felled trees (`felled` [[x, z], ...]) cells off the player, of `stump_of` (an oak), the plants round them grown
 		# again (honey fungus comes up by thick stumps in autumn).
@@ -557,6 +562,29 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				main.chunks.remesh_chunk(k + Vector2i(dx, dz))
 	if shot.has("trodden"):
 		_tread_path(shot.trodden)
+
+
+## A cup full of sap on the south side of the trunk nearest cell `aim` that gives sap (Placed.sap_beside).
+func _hang_cup(aim: Vector2i) -> void:
+	var placed = main.session.placed
+	var best := Vector3i(0, -1, 0)
+	var best_d := 1 << 30
+	for col: Vector2i in main.world.trees:
+		var d := (col - aim).length_squared()
+		var logs: int = main.world.log_col(col.x, col.y)
+		if d >= best_d or d > 36 or logs == 0:
+			continue
+		var foot := WorldData.level_of(logs & -logs)
+		for up in range(1, 4):
+			for out in range(1, 4):
+				var c := Vector3i(col.x, foot + up, col.y + out)
+				if d < best_d and main.world.get_cell(c.x, c.y, c.z) == Mat.AIR and placed.sap_beside(c, 0) != "":
+					best_d = d
+					best = c
+	if best.y >= 0:
+		placed.put("tools:latex_cup", best, {"turn": 0, "sap": 2.0})
+	else:
+		Journal.warn("shot", "no trunk with sap for a cup near " + str(aim))
 
 
 ## The camera, the view, the walls and what the player faces.

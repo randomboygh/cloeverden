@@ -22,6 +22,7 @@ const WorldStore := preload("res://src/shared/world/world_store.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
+const Notes := preload("res://src/shared/game/notes.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
@@ -76,6 +77,10 @@ const RunMark := preload("res://src/shared/world/run_mark.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const CodeWindow := preload("res://src/client/ui/code_window.gd")
 const CodeReminder := preload("res://src/client/ui/code_reminder.gd")
+const HandWorld := preload("res://src/client/ui/hand_world.gd")
+const TakeWorld := preload("res://src/client/ui/take_world.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 const ROOT := "user://test_saves/game"
 
@@ -6951,7 +6956,7 @@ func _thing_cards(main: Node) -> void:
 	var took: int = await hold.call(on.bind(chest))
 	_check(took >= 400 and card.visible and not hud.bag.visible, "a chest held half a second opens its card, the lift no chest (%d ms)" % took)
 	_check(card.card.head().text == Lang.t(Items.title("tools:chest")) and card.card.sub().text == Lang.f("[taken_n_of_n]", [1, chest.items.slots.size()])
-		and does.call() == ["tap", "spread", "move"], "its name, how full it is and what can be done: %s, %s" % [card.card.sub().text, does.call()])
+		and does.call() == ["tap", "spread", "move", "take"], "its name, how full it is and what can be done: %s, %s" % [card.card.sub().text, does.call()])
 	await choose.call("spread")
 	await _until(func() -> bool: return chest.items.count("resources:flint") == 2)
 	_check(chest.items.count("resources:flint") == 2 and who.inventory.count("resources:flint") == 0 and not card.visible,
@@ -7009,7 +7014,15 @@ func _thing_cards(main: Node) -> void:
 	_mouse(aside, false)
 	await _frames(3)
 	_check(c.far_tap.follow.is_empty() and not card.visible, "until it lifts")
-	placed.take_away(far)
+	far.items.add("resources:flint", 3)
+	await ready.call("", [])
+	await hold.call(on.bind(far))
+	await choose.call("take")
+	_check(c.tap_walk.walking() and not placed.at(far.cell).is_empty(), "the button that takes it walks up to it as well")
+	await there.call()
+	await _until(func() -> bool: return placed.at(far.cell).is_empty())
+	var carried: Array = who.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:chest")
+	_check(placed.at(far.cell).is_empty() and carried.size() == 1 and "resources:flint" in str(carried[0]), "and it is in the bag with what lay in it: %s" % [carried])
 
 	# A boat: its cargo and the bag.
 	var vessels = main.session.actions.vessels
@@ -7051,13 +7064,29 @@ func _thing_cards(main: Node) -> void:
 	await _until(func() -> bool: return main.placed.at(fire.cell).is_empty())
 	_check(placed.at(fire.cell).is_empty(), "and taken apart by the last button")
 
-	# What only stands has a card too: a lantern is moved, a fence goes into the bag. On a table the candle is lit and put out.
+	# A fireplace goes into the bag, once it is out.
+	var hearth: Dictionary = placed.put("tools:fireplace", f + Vector3i(3, 0, -3), {"by": who.id, "fuel": 60.0})
+	await ready.call("", [])
+	await hold.call(on.bind(hearth))
+	_check(does.call() == ["tap", "feed", "put_out", "move", "take"] and card._buttons[4].disabled and not card._buttons[3].disabled,
+		"a fireplace burning is not taken: %s" % [does.call()])
+	await choose.call("put_out")
+	await _until(func() -> bool: return not hearth.lit)
+	await hold.call(on.bind(hearth))
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:fireplace") == 1)
+	_check(who.inventory.count("tools:fireplace") == 1 and placed.at(hearth.cell).is_empty(), "put out, it is")
+
+	# What only stands has a card too: a lantern is moved or taken, a fence only taken. On a table the candle is lit and put out.
 	var lamp: Dictionary = placed.put("tools:lantern", f + Vector3i(2, 0, -3), mine)
 	var fence: Dictionary = placed.put("tools:fence", f + Vector3i(-1, 0, -3), {"by": who.id, "turn": 1})
 	var table: Dictionary = placed.put("tools:table", f + Vector3i(-4, 0, 1), {"by": who.id, "top": ["tools:table_candle", "", "", ""], "top_lit": 1})
 	await ready.call("", [])
 	await hold.call(on.bind(lamp))
-	_check(card.visible and does.call() == ["move"], "a lantern held opens its card: %s" % [does.call()])
+	_check(card.visible and does.call() == ["move", "take"], "a lantern held opens its card: %s" % [does.call()])
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:lantern") == 1)
+	_check(who.inventory.count("tools:lantern") == 1 and placed.at(lamp.cell).is_empty(), "and goes into the bag by it")
 	await hold.call(func() -> Vector2: return main.view.screen_of(Placed.top_point(table, 0)))
 	_check(card.visible and card.card.head().text == Lang.t(Items.title("tools:table"))
 		and card._buttons[0].text == "%s: %s" % [Lang.capital("[put_out_n2]"), Lang.t(Items.title("tools:table_candle"))],
@@ -7067,8 +7096,21 @@ func _thing_cards(main: Node) -> void:
 	await choose.call("take")
 	await _until(func() -> bool: return who.inventory.count("tools:fence") == 1)
 	_check(who.inventory.count("tools:fence") == 1 and placed.at(fence.cell).is_empty(), "into the bag")
-	placed.take_away(lamp)
 	placed.take_away(table)
+
+	# A straw target: a tap takes the arrows in it, the last button itself.
+	var target: Dictionary = placed.put("tools:straw_target", f + Vector3i(-3, 0, -1), {"by": who.id, "stuck": ["tools:arrow", "tools:arrow"]})
+	await ready.call("", [])
+	await hold.call(on.bind(target))
+	_check(does.call() == ["tap", "move", "take"] and card._buttons[0].text == Lang.t("[take_what_stuck]"),
+		"a target's arrows and itself are taken apart: %s, %s" % [does.call(), card._buttons.map(func(b: Button) -> String: return b.text)])
+	await choose.call("tap")
+	await _until(func() -> bool: return who.inventory.count("tools:arrow") == 2)
+	_check(who.inventory.count("tools:arrow") == 2 and placed.at(target.cell).get("stuck") == [], "its arrows alone: %s" % [placed.at(target.cell)])
+	await hold.call(on.bind(target))
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:straw_target") == 1)
+	_check(who.inventory.count("tools:straw_target") == 1 and placed.at(target.cell).is_empty(), "and the target after them")
 
 	# One's own post: its land's page, though one stands beside that land.
 	var post: Dictionary = placed.put("tools:boundary_post", f + Vector3i(3, 0, 3), mine)
@@ -7076,7 +7118,7 @@ func _thing_cards(main: Node) -> void:
 	await _until(func() -> bool: return main.land.has_own())
 	await ready.call("", [])
 	await hold.call(on.bind(post))
-	_check(card.visible and does.call() == ["tap", "land"] and not main.land.painting, "one's own post held opens its card and marks no land: %s" % [does.call()])
+	_check(card.visible and does.call() == ["tap", "land", "unclaim"] and not main.land.painting, "one's own post held opens its card and marks no land: %s" % [does.call()])
 	await choose.call("land")
 	_check(hud.bag.visible and hud.bag._tab == "land" and hud.bag.land_page.claim().get("center") == post.cell and main.land.here().is_empty(),
 		"its land's page opens from beside the land")
@@ -7086,8 +7128,14 @@ func _thing_cards(main: Node) -> void:
 	await choose.call("tap")
 	_check(main.land.painting, "its first button marks the land")
 	main.land.toggle_painting(false)
-	placed.take_away(post)
+	await hold.call(on.bind(post))
+	await choose.call("unclaim")
+	await _wait_ms(300)
+	_check(card.visible and main.land.has_own() and is_same(placed.at(post.cell), post), "the button that frees the land asks for a second press")
+	await choose.call("unclaim")
 	await _until(func() -> bool: return not main.land.has_own())
+	_check(not card.visible and not main.land.has_own() and placed.at(post.cell).is_empty() and who.inventory.count("tools:boundary_post") == 1,
+		"which takes the post into the bag")
 
 	# What lies on the ground.
 	var lies: Vector3 = (Vector3(f) + Vector3(-1.5, 0.0, 2.5)) * main.CELL
@@ -7098,6 +7146,16 @@ func _thing_cards(main: Node) -> void:
 	await choose.call("tap")
 	await _until(func() -> bool: return who.inventory.count("resources:flint") == 2)
 	_check(who.inventory.count("resources:flint") == 2, "and is picked up by its button")
+	# A note there is read by a tap, so the bag has a button of its own.
+	var words := Notes.make("tools:note", who.id, "Аня", "Вода у ели")
+	main.world.add_drop("tools:note", lies, 0.0, Inventory.drop_data(Inventory.stack("tools:note", 1, 0, null, Inventory.NORMAL, words)))
+	await ready.call("", [])
+	await hold.call(func() -> Vector2: return main.view.screen_of(lies + Vector3(0.0, 0.1, 0.0)))
+	_check(card.visible and does.call() == ["tap", "take"], "a note on the ground is read or taken: %s" % [does.call()])
+	await choose.call("take")
+	await _until(func() -> bool: return who.inventory.count("tools:note") == 1)
+	var got: Array = who.inventory.slots.filter(func(s) -> bool: return s != null and s[0] == "tools:note")
+	_check(got.size() == 1 and Inventory.text_of(got[0]) == words, "taken, it keeps its words: %s" % [got])
 
 	main.settings.values.pickup = pickup
 	await _land_back(main, land)
@@ -7584,6 +7642,13 @@ func _start_alone() -> void:
 	_check(current_scene == start and not menu.loading and menu._column.visible and menu.page_now == "single"
 		and start._wait < 0, "the loading left, its page is back")
 	await _report_alone(start)
+	# The sparrow blown up there brings the developer mode, and asks nothing of what is not there yet (a script error).
+	var agreed: Array = [start.settings.analytics, start.settings.improve]
+	menu._explode()
+	_check(start.settings.testing_unlocked, "the sparrow of the menu's own scene opens the developer mode")
+	start.settings.set_testing(false)
+	start.settings.set_consent("analytics", agreed[0], "as it was")
+	start.settings.set_consent("improve", agreed[1], "as it was")
 	menu.buttons.worlds.pressed.emit()
 	await _frames(1)
 	_check(menu.loading and not menu._map_well.visible, "a window's loading has no map")
@@ -7801,12 +7866,12 @@ func _held_world() -> void:
 	main.hud.add_child(list)
 	await _frames(1)
 	list._delete(dir)
-	_check(list._error.visible and list.worlds.any(func(w: Dictionary) -> bool: return w.dir == dir) and FileAccess.file_exists(mark),
+	_check(list._told.visible and list.worlds.any(func(w: Dictionary) -> bool: return w.dir == dir) and FileAccess.file_exists(mark),
 		"nor deleted, which its window says")
 	root.remove_child(other)
 	other.free()
 	list._delete("%s/none" % ROOT)
-	_check(not list._error.visible, "until the next one is")
+	_check(not list._told.visible, "until the next one is")
 	list.free()
 	menu.buttons.play.pressed.emit()
 	var next := await _main_after(main)
@@ -7823,6 +7888,162 @@ func _asked_scene() -> Node:
 	start.menu.fill_page("single")
 	start.menu.buttons.play.pressed.emit()
 	return start
+
+
+## «Загрузить игру» → «Передать мир…» and «Из файла…» (HandWorld, TakeWorld) with the world in play behind the menu: it is
+## written before it is packed and no more once it is given, and the game starts again with the list open, where the world is
+## told as given away; from its file it comes back with all the player had. One played since asks first, one with two
+## characters of theirs asks who goes along. The windows have room on every screen. `main` is gone after it.
+func _world_given(main: Node) -> void:
+	SavesFile.everywhere = true
+	current_scene = main
+	root.size = Vector2i(1280, 720)
+	var file := ROOT.get_base_dir().path_join("given.zip")
+	var dir: String = main.save.world_dir()
+	# A block over the player's head: the chunk it is in goes along as the save wrote it.
+	var over := Vector3i((main.player.position / WorldData.CELL).floor()) + Vector3i(2, 6, 0)
+	main.world.set_cell(over.x, over.y, over.z, Mat.STONE)
+	main.save.flush()
+	var land := DirAccess.get_files_at(dir + "/chunks")
+	main._build_menu()
+	main.menu.open_worlds()
+	await _frames(3)
+	var list = main.menu.setup_screen
+	_check(list.worlds[list.picked].dir == dir and not list._hand.disabled, "the world in play is the one picked")
+	main.host.player.inventory.add("resources:branch", 3)
+	var branches: int = main.host.player.inventory.count("resources:branch")
+	var number: int = main.host.player.id
+	list._hand.pressed.emit()
+	await _frames(3)
+	var window := _over_worlds(main)
+	_check(window is HandWorld and not list.visible and window.world.dir == dir, "«Передать мир» opens over the list")
+	await _sweep("a world to give")
+	await _has_room(main, window, "a world to give")
+	window._save.pressed.emit()
+	await _packed(window)
+	_check(main.save.active and window._error.text == "" and FileAccess.file_exists(SavesFile.PACKED), "packed, the world is saved on till it is given: %s" % window._error.text)
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	var handed := func() -> bool: return WorldStore.list_worlds().any(func(w: Dictionary) -> bool: return w.dir == dir and w.handed)
+	_check(SavesFile.kind_of(file) == SavesFile.ONE_WORLD and handed.call() and window.given and not main.save.active, "the file is where the player said, the world is another's now")
+	main.save._clock = main.save.INTERVAL
+	await _frames(20)
+	main.save.flush()
+	_check(handed.call(), "nothing is written over it any more")
+	await _sweep("a world given")
+	await _has_room(main, window, "a world given")
+	window._buttons.get_child(0).pressed.emit()
+	main = await _main_after(main)
+	list = main.menu.setup_screen
+	_check(list is WorldList and main.world == null and list._picks[list.picked].text.contains(Lang.t("[world_given_away]")),
+		"left, the game starts again with the list, the world told as given away")
+
+	# Back from its file.
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	await _frames(3)
+	window = _over_worlds(main)
+	_check(window is TakeWorld and not list.visible and not window.file.asks() and window.file.world.people.any(func(p: Dictionary) -> bool: return p.mine),
+		"«Из файла…» shows the world of the file")
+	await _sweep("a world from a file")
+	await _has_room(main, window, "a world from a file")
+	window._take.pressed.emit()
+	main = await _main_after(main)
+	list = main.menu.setup_screen
+	_check(list is WorldList and not handed.call() and main.save.has_save and main.save.own_id == number and _branches_of(main.save.player_record) == branches,
+		"taken, it is the one this scene begins with, the player's as it was: %s, %d of %d" % [main.save.own_id, _branches_of(main.save.player_record), branches])
+	var key := WorldData.chunk_key(over.x, over.z)
+	_check(not land.is_empty() and DirAccess.get_files_at(dir + "/chunks") == land and main.save.store.read_chunk(key).cells.has(Mat.STONE)
+		and main.save.store.has_chunk(key), "every chunk of it came: %d" % land.size())
+	var before := FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD)
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([file]), 0)
+	await _frames(3)
+	window = _over_worlds(main)
+	_check(window.file.asks() and not window.file.other() and window._halves.size() == 2, "one that was not given away stands beside the file's")
+	await _sweep("two worlds")
+	await _has_room(main, window, "two worlds")
+	window._take.pressed.emit()
+	_check(not window._busy and window._take.text == "[replace_it_for_sure]", "and gives its place on a second tap alone")
+	window.back()
+	await _frames(2)
+	_check(list.visible and FileAccess.get_file_as_string(dir + "/" + WorldStore.WORLD) == before and not FileAccess.file_exists(SavesFile.COPY),
+		"left, everything is as it was")
+	list.from_file()
+	SystemFileDialog._closed(true, PackedStringArray([ProjectSettings.globalize_path(dir + "/" + WorldStore.WORLD)]), 0)
+	_check(list.visible and list._told.text == "[this_is_not_a_zip]", "what is no world's file is told so: %s" % list._told.text)
+	await _played_elsewhere(main, dir, file)
+
+	# Another world, with two characters of theirs in it.
+	var two := WorldStore.world_dir(77, main.world_options)
+	_two_of_one(two, {"format": WorldStore.FORMAT, "seed": 77, "settings": main.world_options, "mods": main.world_mods, "sky": {"day": 3}, "next_player": 3})
+	list._fill()
+	list._pick(list.worlds.find_custom(func(w: Dictionary) -> bool: return w.dir == two))
+	list._hand.pressed.emit()
+	await _frames(2)
+	window = _over_worlds(main)
+	_check(window is ContinueAs and not list.visible, "one with two characters asks who goes along")
+	window.pick("server")
+	window._go()
+	await _frames(2)
+	window = _over_worlds(main)
+	_check(window is HandWorld and window.world.dir == two and _branches_of(WorldStore.read_json_at(two + "/" + OwnPlayer.FILE)) == 5, "and goes on with that one")
+	window._save.pressed.emit()
+	await _packed(window)
+	SystemFileDialog._closed(false, PackedStringArray(), 0)
+	_check(not window.given and not window.stopped and not FileAccess.file_exists(SavesFile.PACKED), "a dialog left gives nothing")
+	window.back()
+	await _frames(2)
+	_check(list.visible and current_scene == main and not main.restarting and not WorldStore.list_worlds().any(func(w: Dictionary) -> bool: return w.handed), "the list is back")
+	await _leave(main)
+	DirAccess.remove_absolute(file)
+	SavesFile.everywhere = false
+
+
+## The world of folder `dir` while another window of the game or a server on this computer plays it (WorldHold): it is not given
+## away nor does that of `file` take its place, whether they came before a window for it was opened or after.
+func _played_elsewhere(main: Node, dir: String, file: String) -> void:
+	var list = main.menu.setup_screen
+	var other: WorldHold
+	for way: Callable in [func() -> void: list._hand.pressed.emit(), func() -> void:
+			list.from_file()
+			SystemFileDialog._closed(true, PackedStringArray([file]), 0)]:
+		way.call()
+		await _frames(3)
+		var window := _over_worlds(main)
+		other = WorldHold.new(dir, WorldHold.SERVER, "")
+		root.add_child(other)
+		var does: Button = window._save if window is HandWorld else window._take
+		for i in 2:
+			does.pressed.emit()
+		_check(window._error.visible and window._error.text == "[world_played_already]" and not does.disabled and not FileAccess.file_exists(SavesFile.PACKED),
+			"played by somebody else by then, it stays: %s" % window._error.text)
+		window.back()
+		await _frames(2)
+		way.call()
+		await _frames(3)
+		_check(list.visible and _over_worlds(main) == list and list._told.text == "[world_played_already]" and not FileAccess.file_exists(SavesFile.COPY),
+			"and no window is opened for it again: %s" % list._told.text)
+		root.remove_child(other)
+		other.free()
+
+
+## What stands over «Загрузить игру» of `main`'s menu.
+func _over_worlds(main: Node) -> Control:
+	return main.menu.setup_screen.get_parent().get_child(-1)
+
+
+## Whether `window` stands whole on every screen, as large as it is drawn at the usual size.
+func _has_room(main: Node, window: Control, what: String) -> void:
+	await _on_screens(main, func(at: String) -> void:
+		_check(_whole(window.panel) and (window.drawn == 1.0 or at.begins_with("4")), "%s stands whole, size %s: %s" % [what, at, window.drawn]))
+
+
+## Waits till «Передать мир» has packed its world.
+func _packed(window: HandWorld) -> void:
+	for i in 2000:
+		if window._job == null:
+			return
+		await process_frame
 
 
 ## The world of folder `dir` and world.json `saved` with two characters of this device's player: the one played alone, two
@@ -8154,7 +8375,36 @@ func _run_freeze() -> void:
 	await _line_aside()
 	hud.toggle_menu()
 	hud.froze = 0
+	await _try_report()
+	hud.froze = 0
 	s.keep("freeze_quiet", kept)
+
+
+## «Try the report» of «Debug» (PerfPanel.try_stall): the settings and the pause close, the game really stands still, the
+## card tells of it as of any freeze, and the report's title says that it was a test.
+func _try_report() -> void:
+	var hud = main.hud
+	var unlocked: bool = main.settings.testing_unlocked
+	main.settings.testing_unlocked = true
+	main.settings.keep("freeze_quiet", false)
+	hud.toggle_menu()
+	hud.open_settings("test")
+	hud.settings_window.show_section("debug")
+	await _frames(2)
+	var button := _button_in(hud.settings_window, Lang.f("[try_the_report]", [6]))
+	main.settings.testing_unlocked = unlocked
+	_check(button != null, "«Debug» has the button that tries the report")
+	if button == null:
+		return
+	button.pressed.emit()
+	_check(not hud.settings_window.visible and not main.get_tree().paused, "the game goes on without the windows")
+	await _until(func() -> bool: return hud.asks._asks.has("stall"), 20000)
+	_check(hud.froze == 6 and hud.asks._asks.has("stall"), "it stands still for 6 s and the card tells of it: %d" % hud.froze)
+	var title: String = load("res://src/client/ui/run_report.gd").new(main, hud.froze).title()
+	_check(title.begins_with("Freeze ") and title.ends_with(": " + main.perf.TRY), "its title says that it was a test: %s" % title)
+	if hud.asks._asks.has("stall"):
+		hud.asks._asks["stall"].card.answered.emit(false)
+	await _frames(2)
 
 
 ## On a phone on its side the line that told of the freeze stands beside the report's window, not over its title, and is
@@ -8838,8 +9088,7 @@ func _run_clear_data() -> void:
 	_playtest_keys(main)
 	_day_length(main)
 	_death_rule(main)
-	main.queue_free()
-	await process_frame
+	await _world_given(main)
 	WorldStore.new(ROOT).erase()
 	_check(Lang.missed.is_empty(), "every text shown has its English: %s" % [Lang.missed])
 	_finish()

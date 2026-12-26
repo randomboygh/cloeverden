@@ -143,7 +143,7 @@ func _test_deeds() -> void:
 	s.workshops.clear()
 
 
-## A fish of a run (Phenomena.RUNS, the salmon going to spawn) counts for the card of its kind whatever it is caught as, and
+## A fish of a run (Phenomena.BROUGHT, the salmon going to spawn) counts for the card of its kind whatever it is caught as, and
 ## the run itself is met by seeing one of them near, not by standing in its woods.
 func _test_run_of_fish() -> void:
 	var run := "animals:salmon_run"
@@ -160,7 +160,7 @@ func _test_run_of_fish() -> void:
 	_check(who.album.parts("core:salmon") == 0, "deeds: a run is not met by standing in its woods")
 	var fish := {"gone": false, "near": true, "owner": -1, "state": "run", "kind": Phenomena.get_record(run).runs[0],
 		"pos": who.position}
-	s.deeds._beasts(who, {"animals": [fish]}, 0.0)
+	s.deeds._beasts(who, {"animals": [fish], "clock": s.clock}, 0.0)
 	_check(who.album.parts("core:salmon") == 4, "deeds: one of its fish near is the run met: %d" % who.album.parts("core:salmon"))
 	s.close()
 	s.workshops.clear()
