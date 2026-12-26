@@ -118,7 +118,9 @@ func _name_finds() -> void:
 		if text != "" and Specimens.unnamed(s[0], text):
 			var n := Specimens.size_in(s[0], text)
 			s[5] = Specimens.text_of(n, Marks.name_of(who))
-			knowledge.note("records", s[0], str(n))
+			# (Whoever has no name to give is told of it while it is the largest they had, not at every change of the bag.)
+			if s[5] != text or n > int(knowledge.records.get(s[0], 0)):
+				knowledge.note("records", s[0], str(n))
 
 
 ## A skill rose a level: the recipes it opens are learned (decision 202), told with the
