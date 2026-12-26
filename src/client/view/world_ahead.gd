@@ -7,15 +7,13 @@ extends RefCounted
 ## programs of those frames off and has them built one at a time, the lightest first (tools/web_programs.js, `behind`).
 ## What is not made when a world is asked for its loading makes, as it does all of it without this (ShaderQueue).
 ##
-## The menu's picture stands while a part is made or a phone builds a program: each waits till the menu is let be (Calm),
-## the longer the more it takes (PATIENCE).
+## The menu's picture stands while a part is made or a phone builds a program: each waits till the menu is let be, the
+## longer the more it takes (Calm.PATIENCE).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Calm := preload("res://src/client/common/calm.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
 
-## Once the menu is let be so long (msec), the time a program may be thought to take (msec), the longest first.
-const PATIENCE := [[10000, 60000], [3000, 1500], [250, 150]]
 ## Kinds asked for a frame.
 const KINDS := 2
 
@@ -55,17 +53,9 @@ func _init(its_game, its_page, its_asker = null) -> void:
 	asker = its_asker
 
 
-## The ms a program may take once the menu is let be for `calm` ms, 0 for none.
-static func patience(calm: int) -> int:
-	for p: Array in PATIENCE:
-		if calm >= p[0]:
-			return p[1]
-	return 0
-
-
 ## A frame of the menu with nothing asked for, let be for `calm` ms: the next part, one a frame.
 func behind(calm := Calm.ms(game.get_viewport())) -> void:
-	var takes := patience(calm)
+	var takes := Calm.patience(calm)
 	if page != null:
 		if takes != may_take:
 			may_take = takes
