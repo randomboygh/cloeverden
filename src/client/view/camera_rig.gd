@@ -69,6 +69,8 @@ const TRIP_FADE := 20.0
 ## over the last SPORES_OUT.
 const SPORES_IN := 0.8
 const SPORES_OUT := 3.0
+## How fast a storm's blur comes and goes, a second (blur_by_storm).
+const STORM_BLUR_RATE := 0.8
 ## Behind a system menu the picture blurs and darkens (grade.gdshader `menu_blur`) in
 ## MENU_BLUR_IN seconds, and clears again in MENU_BLUR_OUT.
 const MENU_BLUR_IN := 0.5
@@ -111,7 +113,7 @@ var grade_whole := false
 ## Kept on the container whatever is on (the benchmark's case, as before row 20).
 var force_whole := false
 ## Effects held on by the developer's «Эффекты экрана» window (ScreenEffects), whatever the body
-## is: "sway", "dream", "trip", "spores" (0..1, eased to as the body's own) and "menu_blur" (true).
+## is: "sway", "dream", "trip", "spores", "storm" (0..1, eased to as their own) and "menu_blur" (true).
 var held := {}
 var world_root: Node3D
 var camera: Camera3D
@@ -257,6 +259,8 @@ var _trip_set := -1.0
 ## The spores in the eyes now: x how hard the picture swims, y how far the blur has come, both 0..1, and what the shader has.
 var spores := Vector2.ZERO
 var _spores_set := Vector2.ZERO
+## How far a storm blurs the edges of the picture now, 0..1 (blur_by_storm).
+var storm_blur := 0.0
 ## How blurred and dark the picture is behind a system menu now, 0..1 (see
 ## ease_menu_blur), and the value the shader has.
 var menu_blur := 0.0
@@ -751,6 +755,13 @@ func _blur_by_spores(delta: float) -> void:
 		grade_mat.set_shader_parameter("spores", Vector2(spores.x, smoothstep(0.0, 1.0, spores.y)))
 
 
+## Eases the blur of the picture's edges to `wanted`, 0..1: how hard a storm blows this moment (Sky._update_wind).
+func blur_by_storm(delta: float, wanted: float) -> void:
+	storm_blur = move_toward(storm_blur, maxf(wanted, held.get("storm", 0.0)), delta * STORM_BLUR_RATE)
+	if grade_mat != null:
+		PixelView.give(grade_mat, &"storm_blur", storm_blur)
+
+
 ## Swings the figure and the camera after strong drink (see `reel`): the figure by
 ## Player.reel; returns how far the camera's target goes aside, the other way.
 func _reel(delta: float, player) -> Vector2:
@@ -1180,7 +1191,7 @@ func ease_menu_blur(open: bool, delta: float) -> float:
 func _place_grade() -> void:
 	if grade_mat == null:
 		return
-	var whole: bool = force_whole or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or menu_blur > 0.0 \
+	var whole: bool = force_whole or sway > 0.0 or trip > 0.0 or spores != Vector2.ZERO or dream > 0.0 or menu_blur > 0.0 or storm_blur > 0.0 \
 		or grade_mat.get_shader_parameter("crt_on") == true
 	if not whole:
 		var drops = grade_mat.get_shader_parameter("drop_state")
