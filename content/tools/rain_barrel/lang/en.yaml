@@ -6,7 +6,7 @@
 
 # content/tools/rain_barrel/data/items.yaml
 "[tools.items.rain_barrel]": "Rain barrel"
-"[tools.items.rain_barrel.about]": "An open barrel. Under the open sky it fills with rain; holds less than a hide catcher but takes one cell."
+"[tools.items.rain_barrel.about]": "An open barrel. Under the open sky it fills with rain; holds less than a hide catcher but takes one cell. Under the edge of a roof it fills twice as fast."
 
 # content/tools/rain_barrel/data/recipes.yaml
 "[tools.recipes.rain_barrel]": "Rain barrel"

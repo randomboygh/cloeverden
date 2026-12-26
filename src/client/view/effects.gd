@@ -40,6 +40,8 @@ var trees
 var bushes
 ## The stone that falls from the sky, and the hot one in its crater (MeteorView).
 var meteor
+## The rain breaking on the ground and the roofs, and the drops off roofs and crowns in it and after it (RainSplashes).
+var splashes
 ## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
 var whirls := WhirlAir.new()
 ## The hail lying on the land and the stones hopping off it (HailGround).
@@ -122,19 +124,10 @@ func _ready() -> void:
 	fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	fireflies.color_ramp = _ramp([Color(0.8, 1.0, 0.45, 0.0), Color(0.85, 1.0, 0.5, 1.0), Color(0.85, 1.0, 0.5, 1.0), Color(0.8, 1.0, 0.45, 0.0)])
 
-	leaves = _emitter(LEAVES_MOST, 7.0, Vector2(PX, PX), 1.0)
-	leaves.direction = Vector3(1.0, -0.4, 0.2)
-	leaves.spread = 30.0
-	leaves.initial_velocity_min = 0.4
-	leaves.initial_velocity_max = 0.9
-	leaves.gravity = Vector3(0.0, -0.25, 0.0)
-	# Off the crowns of the trees losing their leaves, in their own colours (_place_torn).
-	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
-	leaves.lifetime_randomness = 0.3
-	leaves.scale_amount_min = 1.0
-	leaves.scale_amount_max = 2.0
+	leaves = LeafFall.new()
+	add_child(leaves)
 
-	gale = _emitter(80, 3.0, Vector2(PX, PX), 1.0)
+	gale = _emitter(80, 3.0, LEAF_QUAD, 1.0)
 	gale.direction = Vector3(1.0, -0.1, 0.1)
 	gale.spread = 15.0
 	gale.initial_velocity_min = 4.0
@@ -142,8 +135,7 @@ func _ready() -> void:
 	gale.gravity = Vector3(0.0, -0.4, 0.0)
 	gale.emission_box_extents = Vector3(26.0, 2.5, 28.0)
 	gale.color_initial_ramp = _ramp([Color(0.85, 0.55, 0.2), Color(0.8, 0.35, 0.15), Color(0.9, 0.75, 0.3)])
-	gale.scale_amount_min = 1.0
-	gale.scale_amount_max = 2.0
+	_leafy(gale)
 
 	pollen = _emitter(24, 6.0, Vector2(PX, PX), 1.0)
 	pollen.direction = Vector3(1.0, 0.2, 0.0)
@@ -154,7 +146,7 @@ func _ready() -> void:
 	pollen.emission_box_extents = Vector3(18.0, 1.5, 12.0)
 	pollen.color_ramp = _ramp([Color(1, 1, 0.85, 0.0), Color(1, 1, 0.85, 0.7), Color(1, 1, 0.85, 0.0)])
 	_make_diamond_dust()
-	torn = _emitter(120, 3.5, Vector2(3.0 * PX, 3.0 * PX), 1.0)
+	torn = _emitter(120, 3.5, LEAF_QUAD, 1.0)
 	torn.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	torn.spread = 25.0
 	torn.initial_velocity_min = 2.0
@@ -165,13 +157,13 @@ func _ready() -> void:
 	torn.tangential_accel_min = -1.0
 	torn.tangential_accel_max = 1.0
 	torn.lifetime_randomness = 0.4
-	torn.scale_amount_min = 0.6
-	torn.scale_amount_max = 1.0
+	_leafy(torn)
 	_make_petals()
 	# Off the crowns, under the sky or not (the crowns are a roof to rain, roof_map).
-	for p: CPUParticles3D in [torn, petals, leaves]:
+	for p: CPUParticles3D in [torn, petals]:
 		(p.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
-	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, leaves, gale, torn, petals]
+		(p.mesh as QuadMesh).material.set_shader_parameter("behind", -PETAL_FRONT if p == petals else -TORN_FRONT)
+	weather_emitters = [rain, downpour, hail, snowfall, blizzard, sand, gale, torn, petals]
 
 	bolt_mesh = ImmediateMesh.new()
 	bolt = MeshInstance3D.new()
@@ -210,6 +202,17 @@ func _ready() -> void:
 	crater_fires.setup(self)
 	windows.fire_full = FIRE_ENERGY
 
+
+
+## Dresses emitter `p` in the leaves the axe strikes off (TreeHits.LEAF_SHAPES), turning over as they fly.
+func _leafy(p: CPUParticles3D) -> void:
+	p.anim_offset_min = 0.0
+	p.anim_offset_max = 1.0
+	var mat := (p.mesh as QuadMesh).material as ShaderMaterial
+	mat.set_shader_parameter("shape", TreeHits.leaf_shapes())
+	mat.set_shader_parameter("frames", TreeHits.LEAF_SHAPES[0].size())
+	mat.set_shader_parameter("rows", TreeHits.LEAF_SHAPES.size())
+	mat.set_shader_parameter("flips", TreeHits.LEAF_FLIPS)
 
 
 ## The benchmark holds as many flakes before the lens as there may be (NearAir.held).
@@ -299,7 +302,6 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(gale, dir, 1.0, -0.1)
 		# Pushed down enough that none flies up over the crown it left (spread 25 and 30 degrees).
 		_blow(torn, dir, 1.0, -0.5)
-		_blow(leaves, dir, 1.0, -0.6)
 		_blow(pollen, dir, 1.0, 0.2)
 		_blow(diamond, dir, 1.0, -0.3)
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
@@ -346,10 +348,10 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	if tearing:
 		torn.speed_scale = 0.6 + 0.4 * clampf((wind - TORN_WIND) / (TORN_FULL - TORN_WIND), 0.0, 1.0)
 	_show_share(torn, wind_share(wind, TORN_SHARE))
-	_show_share(leaves, wind_share(wind, LEAVES_WIND))
 	_show_share(gale, wind_share(wind, GALE_WIND))
 	torn.emitting = tearing and not torn.emission_points.is_empty()
-	leaves.emitting = shedding and not leaves.emission_points.is_empty()
+	leaves.world = world
+	leaves.step(shadow_refresh.time, wind_share(wind, LEAVES_WIND) if shedding else 0.0, dir * wind, maxf(_light_given, 0.0), view)
 	_update_petals(view, sky, clock, outside)
 	step_moths(delta, view, sky, clock, enabled and calm)
 	bolt_time -= delta
