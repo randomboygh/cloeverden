@@ -8,6 +8,8 @@ extends Node3D
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const MeteorShader := preload("res://shaders/meteor.gdshader")
+## The burning stone as it turns (tools/art/meteor/meteor.py).
+const Stone := preload("res://assets/meteor.png")
 
 const CELL := WorldData.CELL
 const PX := 1.0 / PixelView.PIXELS_PER_UNIT
@@ -131,6 +133,7 @@ func _quad(priority: int) -> MeshInstance3D:
 	m.mesh = quad
 	var mat := ShaderMaterial.new()
 	mat.shader = MeteorShader
+	mat.set_shader_parameter(&"stone", Stone)
 	mat.render_priority = priority
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

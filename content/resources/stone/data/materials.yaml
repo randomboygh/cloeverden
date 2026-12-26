@@ -36,7 +36,7 @@
   glow: 1.0
   light: "#ff8a3c"
   burns: 6
-  models: [meteorite_hot_1, meteorite_hot_2, meteorite_hot_3]
+  models: [meteorite_hot_1, meteorite_hot_2, meteorite_hot_3, meteorite_hot_4]
   step: step_stone
 - id: meteorite
   title: "[resources.materials.meteorite]"
@@ -49,5 +49,5 @@
   hardness: 5
   toughness: 4
   glow: 0.35
-  models: [meteorite_1, meteorite_2, meteorite_3]
+  models: [meteorite_1, meteorite_2, meteorite_3, meteorite_4]
   step: step_stone
