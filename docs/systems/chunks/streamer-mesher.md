@@ -241,9 +241,10 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   `src/client/view/copy_ghost.gd`), and the cells of a material with
   `models` (the druses of rock crystal and of the coloured gems): `_model_cell` draws one of its voxel models in place of the cube, picked and
   turned by the cell, standing on a floor or hanging under a roof with no floor, and, the cell covering its neighbours
-  as a cube does, their faces toward it; the models' merged meshes in cell units, eight ways each, are made on the
-  main thread by `src/client/view/model_cells.gd` into `MeshFaces.model_cells` (`Caches.forget_materials`,
-  `forget_files`), which the job copies as it starts and its workers only read; such a cell is never marked built
+  as a cube does, their faces toward it; the models' merged faces in cell units, each model's kept once, and the eight
+  ways they are turned as they are laid (`MeshBuffers.append_turned`) are made on the main thread by
+  `src/client/view/model_cells.gd` into `MeshFaces.model_cells` (`Caches.forget_materials`, `forget_files`), which the
+  job copies as it starts and its workers only read; such a cell is never marked built
   (its colours are its voxels'). Such materials are numbered after all others and have no tile in the atlas (`Mat.TILED`),
   so no face may name one as its neighbour (`_side_tiles`, `_tile_beside`); a druse's faces carry in UV where in the cell
   they lie (`ModelCells.ways`), for the view in layers. `world.gdshader` lets a druse shine by its own light (`GEM_LIT` of

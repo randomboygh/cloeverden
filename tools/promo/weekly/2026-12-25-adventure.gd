@@ -258,6 +258,8 @@ static func _furnace(f: Film, i: int) -> void:
 		# The day goes by: the bricks are ready as the seventh beat falls (frame 84), dusk comes with the shut window.
 		var now := lerpf(DAY[0], DAY[1], pow(smoothstep(48.0, 160.0, i), 1.33))
 		f.day(now)
+		# The client's clock too: the server tells it the time four times a second, and the light would go in steps.
+		main.clock.time_of_day = main.session.clock.time_of_day
 		for e: Dictionary in f.memo.at.values():
 			placed._work_in(e, now - f.memo.time)
 		f.memo.time = now

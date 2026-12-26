@@ -116,17 +116,18 @@ const inRecords = ({ sizes }) => Object.entries(sizes).map(([size, n]) => [Numbe
   .reduce((sum, [size, n]) => sum + (size < LARGE && !isArray(size) ? size * n : 0), 0) / 1e6;
 
 // What is judged at the ends of the laps: [title, value, the growth an hour from which the session is red]. The limits are
-// over twice the most the game without leaks showed on 2026-12-22 (docs/testing/CI_PIPELINE.md, «The nightly run»).
+// one and a half times the most the game without leaks showed in its first fourteen sessions, 2026-12-22 to 2026-12-25,
+// or more (docs/testing/CI_PIPELINE.md, «The nightly run»).
 const MEASURES = [
-  ["the engine's small blocks, arrays left out, MB", inRecords, 15],
+  ["the engine's small blocks, arrays left out, MB", inRecords, 10],
   ["the engine's memory in all, MB", (lap) => lap.engine, 40],
   ["the page's own memory, MB", (lap) => lap.page, 8],
-  ['the video memory, MB', (lap) => lap.video, 30],
+  ['the video memory, MB', (lap) => lap.video, 20],
   ['objects', (lap) => lap.objects, 2000],
-  ['nodes', (lap) => lap.nodes, 1000],
-  ['GL objects', (lap) => lap.gl, 2000],
+  ['nodes', (lap) => lap.nodes, 500],
+  ['GL objects', (lap) => lap.gl, 3000],
   ["a standing frame's code, ms", (lap) => lap.frames.mean, 20],
-  [`freezes a lap (frames over ${FREEZE} ms)`, (lap) => lap.lapFreezes, 50],
+  [`freezes a lap (frames over ${FREEZE} ms)`, (lap) => lap.lapFreezes, 25],
 ];
 
 // Counts what lives in the engine's memory and what the page made on the video card.
