@@ -1233,6 +1233,7 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 	if game.player != null:
 		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor, slow)
 		ash = game.effects.ash_now()
+		_global(&"ash_lies", game.effects.ash_on_trees())
 		var wisps = game.effects.wisps
 		wisps.world = game.world
 		wisps.update(delta, game.view.cam_target, game.player.position, smoothstep(0.6, 0.15, daylight),

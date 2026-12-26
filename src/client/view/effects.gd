@@ -583,6 +583,11 @@ func ash_now() -> float:
 	return ash_fall.ash
 
 
+## How much ash lies on the trees in the view, 0..1 (the shaders' global `ash_lies`).
+func ash_on_trees() -> float:
+	return ash_fall.on_trees()
+
+
 ## Ash falling and lying at its fullest on any land, or no longer (the benchmark's case `ash`, a shot).
 func hold_ash(on: bool) -> void:
 	ash_fall.held = on

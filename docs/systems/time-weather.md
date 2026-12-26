@@ -56,6 +56,9 @@ device's time, the season by the calendar and real weather.
   it falls (`Character.ash_rest`, the state «Ash in the air» of the person tab), and bare hands gather the ash that lies
   (`WorldActions.snow_gathered`). `src/client/view/ash_fall.gd` (`Effects.ash_fall`) draws it over `HailGround`: two
   emitters of flakes and small flecks strewn a chunk at a time, thinner away from the volcanic land; `Sky.ash` hazes and dims the day.
+  No two flecks are quite of one grey (`_tint`, by the fleck, the picture and the place). On the trees and the bushes it lies by
+  the shader (the global `ash_lies`, `AshFall.on_trees`; `ash_over` of `tree_seasons.gdshaderinc`): flecks on what of a crown and
+  of the wood faces up, some clumps with more than others, off again sooner than off the ground.
   `Effects.hold_ash` holds it on any land (the benchmark, the shot `volcano-ash`).
 - The ground blizzard (`ground_blizzard`, winter only): a clear sky, no snowfall and a strong wind that drives the snow
   lying there. `blown_snow()` — how hard, 0..1, by the wind (`BLOWN_WIND`) and the snow on the ground, so in a blizzard

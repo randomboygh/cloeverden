@@ -110,24 +110,38 @@ static func _patches() -> ImageTexture:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 14
 	for k in ASH_KINDS:
-		# How thick it lies on a pixel.
+		# How thick it lies on a pixel, and the tint of the fleck it is of: no two flecks quite alike.
 		var thick := {}
+		var tints := {}
 		for i in rng.randi_range(6, 11):
+			var tint := _tint(rng.randf_range(0.76, 1.0), rng.randf())
 			var half := Vector2(rng.randf_range(0.6, 1.5), rng.randf_range(0.55, 0.95))
 			var at := Vector2(rng.randf_range(half.x, ASH_SIZE.x - half.x), rng.randf_range(half.y, ASH_SIZE.y - half.y))
 			for y in range(maxi(0, floori(at.y - 2.0)), mini(ASH_SIZE.y, ceili(at.y + 2.0))):
 				for x in range(maxi(0, floori(at.x - 2.0)), mini(ASH_SIZE.x, ceili(at.x + 2.0))):
 					var d := ((Vector2(x, y) + Vector2(0.5, 0.5) - at) / half).length()
 					var p := Vector2i(x, y)
-					thick[p] = maxf(thick.get(p, -1.0), 1.15 - d + (rng.randf() - 0.5) * 0.5)
+					var here := 1.15 - d + (rng.randf() - 0.5) * 0.5
+					if here > thick.get(p, -1.0):
+						thick[p] = here
+						tints[p] = tint
 		for i in 9:
-			thick[Vector2i(rng.randi() % ASH_SIZE.x, rng.randi() % ASH_SIZE.y)] = rng.randf_range(0.2, 0.8)
+			var p := Vector2i(rng.randi() % ASH_SIZE.x, rng.randi() % ASH_SIZE.y)
+			thick[p] = rng.randf_range(0.2, 0.8)
+			tints[p] = _tint(rng.randf_range(0.68, 1.0), rng.randf())
 		for p: Vector2i in thick:
-			var tone := (1.0 if thick[p] > 0.5 else 0.9) - (0.12 if rng.randf() < 0.1 else 0.0)
+			# Lighter where it lies thick, a dark speck here and there.
+			var tone := (1.0 if thick[p] > 0.5 else 0.88) - (0.16 if rng.randf() < 0.12 else 0.0)
+			var tint: Color = tints[p]
 			for s in ASH_STEPS:
 				if thick[p] > 0.12 + s * 0.24:
-					img.set_pixel((k * ASH_STEPS + s) * ASH_SIZE.x + p.x, p.y, Color(tone, tone, tone))
+					img.set_pixel((k * ASH_STEPS + s) * ASH_SIZE.x + p.x, p.y, Color(tint.r * tone, tint.g * tone, tint.b * tone))
 	return ImageTexture.create_from_image(img)
+
+
+## Grey ash of lightness `tone`, from a cool grey (`warm` 0) to a brownish one (1).
+static func _tint(tone: float, warm: float) -> Color:
+	return Color(tone * lerpf(0.955, 1.03, warm), tone * lerpf(0.985, 0.99, warm), tone * lerpf(1.04, 0.92, warm))
 
 
 ## As HailGround.update: the flakes fall for one `outside`, the dust is seen from a house too.
@@ -170,6 +184,11 @@ func update(delta: float, view: Vector2, ground: float, clock, light: float, on:
 	var until := Time.get_ticks_usec() + budget
 	while Time.get_ticks_usec() < until and _next():
 		pass
+
+
+## How much lies on the trees of the view: a wind blows it off them sooner than off the ground.
+func on_trees() -> float:
+	return snappedf(smoothstep(0.1, 1.0, lying) * _near, 0.01)
 
 
 ## The flakes over the view, as many as it falls hard.
@@ -241,6 +260,8 @@ func _strew(x: int, z: int) -> void:
 	if world.log_col(x, z) & (1 << (y - 1)) != 0 or Mat.shader_bits[m] >> Mat.GLOW_SHIFT & 15 != 0 or world.water_col(x, z) != 0:
 		return
 	var flat: bool = cube and world.slope_mask(x, y - 1, z) == WorldData.FULL
+	var place := _lie.get_noise_2d(x * 1.6 - 900.0, z * 1.6)
+	var hue := _lie.get_noise_2d(x * 1.3, z * 1.3 + 700.0)
 	for i in n:
 		h = hash(h + i)
 		var fx := x + (h & 255) / 256.0
@@ -250,7 +271,8 @@ func _strew(x: int, z: int) -> void:
 			continue
 		if not flat and world.ground_height(fx - PixelView.up.x * 0.4, fz - PixelView.up.y * 0.4) * CELL > high + 0.1:
 			continue
-		var tone := 0.71 + 0.05 * (h >> 16 & 15) / 15.0
+		# Darker and lighter, cooler and warmer: by places some cells across, and each picture by itself.
+		var tint := _tint(0.8 + 0.13 * place + 0.16 * ((h >> 16 & 15) / 15.0 - 0.5), clampf(0.5 + 1.1 * hue + 0.7 * ((h >> 4 & 15) / 15.0 - 0.5), 0.0, 1.0))
 		_buf.append_array([1.0 if h & 1 else -1.0, 0.0, 0.0, fx * CELL, 0.0, 1.0, 0.0, high + 0.02, 0.0, 0.0, 1.0, fz * CELL,
-			tone, tone * 0.99, tone * 0.985, 1.0,
+			tint.r, tint.g, tint.b, 1.0,
 			(h >> 20 & 1023) / 1024.0, 0.55 + 0.45 * (hash(h) & 255) / 255.0, ((hash(h + 7) & 0xffff) % ASH_KINDS + 0.02) / ASH_KINDS, 0.0])

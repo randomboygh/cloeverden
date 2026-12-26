@@ -487,12 +487,13 @@ func _test_ash_seen() -> void:
 	for i in 50:
 		a.update(0.1, Vector2(5.0, 20.0), 1.0, on, 1.0, true, true)
 	_check(a.visible and a.ash > 0.9 and fine.emitting and not a._laid.is_empty(), "it is seen to fall and to lie")
+	_check(a.on_trees() > 0.5, "on the trees too")
 	a.update(0.1, Vector2(5.0, 20.0), 1.0, on, 1.0, true, false)
 	_check(not fine.emitting and a.visible, "no flakes for one in a house")
 	var off := _ash_clock(Ashfall.FALLS + Ashfall.GOES + 20.0)
 	for i in 60:
 		a.update(0.1, Vector2(5.0, 20.0), 1.0, off, 1.0, true, true)
-	_check(not a.visible and a._laid.is_empty() and a.ash == 0.0, "nothing is kept once it is gone")
+	_check(not a.visible and a._laid.is_empty() and a.ash == 0.0 and a.on_trees() == 0.0, "nothing is kept once it is gone")
 	a.free()
 	fine.free()
 	large.free()
