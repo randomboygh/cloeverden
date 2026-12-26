@@ -86,6 +86,9 @@ const vec3 MIST = vec3(0.62, 0.7, 0.74);
 // the edges (0..1). glass_frost: its feathers and needles (tools/art/glass/frost.py).
 uniform vec2 frost_state = vec2(0.0);
 uniform sampler2D glass_frost : filter_nearest;
+// The sun playing in the frost (AirEffects._frost_shine): xy where its flashes are, in rounds of a facet, by the phone's
+// tilt or by themselves; z how strong (0..1).
+uniform vec3 frost_shine = vec3(0.0);
 const vec3 ICE = vec3(0.88, 0.95, 1.0);
 // How far, in pixels, the blur of a misted and a frosted glass reaches.
 const float GLASS_BLUR = 4.5;
@@ -376,11 +379,12 @@ float glass_dull(vec2 p, vec2 size, float far, float wide) {
 	return clamp((reach - near) / reach, 0.0, 1.0);
 }
 
-// The frost's crystals at pixel `p` of the glass (`size` pixels): x when they grow there, 0..1 (1: never), y how bright.
+// The frost's crystals at pixel `p` of the glass (`size` pixels): x when they grow there, 0..1 (1: never), y how bright,
+// z how the facet is turned (a round is 1).
 // Four strips along the edges, each from another part of the picture's, and a corner in each corner.
-vec2 frost_at(vec2 p, vec2 size) {
+vec3 frost_at(vec2 p, vec2 size) {
 	vec2 far = size - 1.0 - p;
-	vec2 best = vec2(1.0, 0.0);
+	vec3 best = vec3(1.0, 0.0, 0.0);
 	vec4 depth = vec4(p.x, far.x, p.y, far.y);
 	vec4 along = vec4(p.y + 31.0, p.y + 150.0, p.x + 97.0, p.x + 201.0);
 	vec2 c = min(p, far);
@@ -388,7 +392,7 @@ vec2 frost_at(vec2 p, vec2 size) {
 	if (!corner) {
 		for (int i = 0; i < 4; i++) {
 			if (depth[i] < 64.0) {
-				vec2 t = texelFetch(glass_frost, ivec2(int(along[i]) & 255, int(depth[i])), 0).rg;
+				vec3 t = texelFetch(glass_frost, ivec2(int(along[i]) & 255, int(depth[i])), 0).rgb;
 				if (t.y > best.y) {
 					best = t;
 				}
@@ -404,12 +408,26 @@ vec2 frost_at(vec2 p, vec2 size) {
 			q = q.yx;
 		}
 		q += ivec2(top ? 0 : 128, 64);
-		vec2 t = texelFetch(glass_frost, q, 0).rg;
+		vec3 t = texelFetch(glass_frost, q, 0).rgb;
 		if (t.y > best.y) {
 			best = t;
 		}
 	}
 	return best;
+}
+
+// The ice `c` at pixel `p` of the glass with the sun in it: the facets (`f` of frost_at) turned to it flash white, those
+// a little off it glow in the colours the ice breaks its light into, and a broad sheen lies aslant over the whole glass;
+// all of it runs on as frost_shine moves.
+vec3 sunny_ice(vec3 c, vec2 p, vec3 f) {
+	float at = f.z + dot(frost_shine.xy, vec2(1.0, 0.8)) + dot(p, vec2(0.0035, 0.0021));
+	float turned = 0.5 + 0.5 * cos(6.2831853 * at);
+	float sheen = 0.5 + 0.5 * cos(6.2831853 * (dot(p, vec2(0.0052, 0.0031)) - frost_shine.x * 0.9 + frost_shine.y * 0.6));
+	vec3 broken = 0.5 + 0.5 * cos(6.2831853 * (at * 2.0 + vec3(0.0, 0.33, 0.67)));
+	float k = frost_shine.z * (0.35 + 0.65 * f.y);
+	// The colours take from the white ice as much as they add, else they would not show on it.
+	c = mix(c, c * (0.5 + 0.8 * broken), k * smoothstep(0.25, 0.8, turned) * (0.45 + 0.55 * sheen));
+	return c + vec3(1.0, 0.96, 0.88) * k * 0.55 * smoothstep(0.86, 1.0, turned) * (0.3 + 0.7 * sheen);
 }
 
 // The picture `c` under the frosted glass at its pixel `p` (`size` pixels), `dull` as glass_dull has it, `light` the
@@ -422,15 +440,18 @@ vec3 frosted(vec3 c, vec2 p, vec2 size, float dull, float dither, vec3 light) {
 		c += step(0.93, crt_hash(p)) * 0.1 * smoothstep(0.1, 0.4, dull) * light;
 	}
 	float grown = frost_state.y * 1.05;
-	vec2 f = frost_at(p, size);
+	vec3 f = frost_at(p, size);
 	if (f.y > 0.0 && grown > f.x) {
 		c = mix(c, ice, f.y * clamp((grown - f.x) * 12.0, 0.35, 1.0) * 0.9);
+		if (frost_shine.z > 0.0) {
+			c = sunny_ice(c, p, f);
+		}
 		float own = crt_hash(p + 3.0);
 		if (f.y > 0.95 && own > 0.93) {
 			c += 0.5 * pow(max(0.0, sin(frost_state.x * 1.4 + own * 900.0)), 12.0) * light;
 		}
 	} else {
-		vec2 g = frost_at(p - 1.0, size);
+		vec3 g = frost_at(p - 1.0, size);
 		if (g.y > 0.6 && grown > g.x) {
 			c = mix(c, vec3(0.3, 0.45, 0.7) * light, 0.45);
 		}

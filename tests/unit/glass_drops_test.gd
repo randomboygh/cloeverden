@@ -1,8 +1,9 @@
 extends "res://tests/unit/test_case.gd"
 ## Rain on the screen's glass (GlassDrops): how many drops there may be, that a running one takes up those in its way and
-## wipes the mist behind it, and that all of it is gone some time after the rain.
+## wipes the mist behind it, and that all of it is gone some time after the rain; the flashes in the frost beside it.
 
 const GlassDrops := preload("res://src/client/view/glass_drops.gd")
+const AirEffects := preload("res://src/client/view/air_effects.gd")
 const SIZE := Vector2i(172, 374)
 
 
@@ -10,6 +11,7 @@ func run() -> void:
 	_test_rain()
 	_test_takes()
 	_test_small()
+	_test_shine()
 
 
 func _glass() -> GlassDrops:
@@ -69,3 +71,26 @@ func _test_small() -> void:
 	g.fill(1.0, 20.0)
 	g.update(0.1, 1.0, 1.0)
 	_check(g.texture.get_size() == Vector2(20, 12), "the picture is as large as the glass")
+
+
+## The flashes in the frost follow the phone's tilt, stand while it stands, and wander by themselves where none is told.
+func _test_shine() -> void:
+	var held := Vector3(0.0, -0.8, -0.6)
+	var at := Vector2.ZERO
+	for i in 60:
+		at = AirEffects.shine_at(at, held, i / 30.0, 1.0 / 30.0)
+	_check(at.distance_to(AirEffects.shine_at(at, held, 9.0, 1.0 / 30.0)) < 0.001, "a still phone, still flashes")
+	var turned := at
+	for i in 60:
+		turned = AirEffects.shine_at(turned, held.rotated(Vector3.BACK, deg_to_rad(15.0)), 0.0, 1.0 / 30.0)
+	_check(absf(turned.x - at.x) > 0.2, "a turn of 15 degrees moves them %.2f of a round" % absf(turned.x - at.x))
+	var most := 0.0
+	var gone := 0.0
+	at = AirEffects.shine_at(Vector2.ZERO, Vector3.ZERO, 0.0, 1.0)
+	for i in 600:
+		var next := AirEffects.shine_at(at, Vector3.ZERO, i / 30.0, 1.0 / 30.0)
+		if i > 30:
+			most = maxf(most, next.distance_to(at))
+			gone += next.distance_to(at)
+		at = next
+	_check(gone > 1.5 and most < 0.03, "with no tilt told they wander smoothly: %.2f in all, %.3f a frame at most" % [gone, most])

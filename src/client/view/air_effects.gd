@@ -18,6 +18,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const GlassDrops := preload("res://src/client/view/glass_drops.gd")
 const GlassFrost := preload("res://assets/glass_frost.png")
 const SpriteSheet := preload("res://src/client/view/sprite_sheet.gd")
+const Tilt := preload("res://src/client/common/tilt.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
@@ -67,6 +68,13 @@ const FROST_FULL := -15.0
 const FROST_GROW := 0.02
 const FROST_THAW := 0.08
 const HOTBAR_FILL := 120.0
+## The frost shimmers in the sun (the user's ask, 2026-12-26): its flashes run over it as the phone is tilted (Tilt),
+## a turn of the phone moving them by TILT_SHIFT of their rounds; where no tilt is told they wander by themselves, once
+## round in about SHINE_ROUND seconds. The light on it comes and goes at SHINE_EASE a second.
+const TILT_SHIFT := 1.6
+const TILT_EASE := 10.0
+const SHINE_ROUND := 14.0
+const SHINE_EASE := 0.5
 const HOTBAR_MELT := 45.0
 ## Breath steams at this many degrees and below in full, fading out up to BREATH_MILD;
 ## on a morning (from an hour before sunrise to MORNING_SPAN of a day after it) up to
@@ -178,6 +186,9 @@ const GLASS_WIND_EASE := 0.15
 ## the hotbar (0..1, the HUD draws it).
 var _frost_clock := 0.0
 var _frost := 0.0
+## How strongly the sun plays in the frost (0..1), and where its flashes are now, in rounds.
+var _shine := 0.0
+var _shine_at := Vector2.ZERO
 var hotbar_snow := 0.0
 ## The wind on the screen's glass now (see _glass_wind).
 var _wind := 0.0
@@ -191,6 +202,11 @@ var _covered := {}
 func _init(g, effects) -> void:
 	game = g
 	fx = effects
+
+
+## The world left: the page's sensor is not listened to for nothing.
+func _exit_tree() -> void:
+	Tilt.listen(false)
 
 
 ## The parts of the picture this draws, for «Что рисуется»: [name, Callable(hide)].
@@ -214,6 +230,7 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	_glass_wind(delta, clock, indoor)
 	_rain_drops(delta, drops_on and not hidden.has(DROPS), clock, indoor)
 	_screen_frost(delta, drops_on and not hidden.has(FROST), clock, indoor)
+	_frost_shine(delta, sky, clock, indoor)
 	_rainbow(delta, not hidden.has(RAINBOW), sky, clock, indoor)
 	_aurora(delta, not hidden.has(AURORA), sky, clock, indoor)
 	_path_in -= delta
@@ -529,6 +546,33 @@ func _screen_frost(delta: float, on: bool, clock, indoor: bool) -> void:
 		_give(view.grade_mat, "glass_frost", GlassFrost)
 		_give(view.grade_mat, "view_margin", float(PixelView.MARGIN))
 	_give(view.grade_mat, "frost_state", Vector2(_frost_clock, snappedf(_frost, 0.01)) if _frost > 0.0 else Vector2.ZERO)
+
+
+## The sun's play in the frost on the glass: how strong (a clear day under the open sky), and where the flashes are.
+func _frost_shine(delta: float, sky, clock, indoor: bool) -> void:
+	var view = game.view
+	if view == null:
+		return
+	var sun := 0.0
+	if _frost > 0.0 and not indoor:
+		sun = smoothstep(0.1, 0.6, sky.sun_light) * (1.0 - smoothstep(0.4, 0.9, clock.clouds)) * (1.0 - clampf(clock.fog, 0.0, 1.0))
+	_shine = move_toward(_shine, sun, delta * SHINE_EASE)
+	Tilt.listen(_shine > 0.0)
+	if _shine <= 0.0:
+		_give(view.grade_mat, "frost_shine", Vector3.ZERO)
+		return
+	_shine_at = shine_at(_shine_at, Tilt.down(), _frost_clock, delta)
+	_give(view.grade_mat, "frost_shine", Vector3(snappedf(_shine_at.x, 0.002), snappedf(_shine_at.y, 0.002), snappedf(_shine, 0.02)))
+
+
+## Where the flashes go from `was` in `delta` seconds: after the phone, its way down `down`, or by the clock `now` where
+## that is ZERO.
+static func shine_at(was: Vector2, down: Vector3, now: float, delta: float) -> Vector2:
+	var want := Vector2(sin(now * TAU / SHINE_ROUND), 0.6 * sin(now * TAU / (SHINE_ROUND * 1.618) + 1.0)) * 0.7
+	if down != Vector3.ZERO:
+		# Upright the pull's own height hardly changes, lying its depth: the two together tell a nod either way.
+		want = Vector2(down.x, down.z - down.y) * TILT_SHIFT
+	return was.lerp(want, minf(1.0, delta * TILT_EASE))
 
 
 ## How much breath steams now, 0..1, in air `air` (degrees), more on a morning.

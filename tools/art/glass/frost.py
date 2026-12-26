@@ -8,7 +8,9 @@ over another. The picture, in pixels of the game's own picture:
   128..255 × 64..191 another corner.
 Of a pixel:
   red    when it grows: 0 at once .. 254 last, 255 never;
-  green  how bright it is, 0 none.
+  green  how bright it is, 0 none;
+  blue   how its facet is turned, once round in 0..255: facets turned alike flash in the sun together, and along a stem
+         they turn bit by bit, so the flash runs over it.
 """
 import math
 import os
@@ -31,10 +33,11 @@ class Glass:
     def __init__(self):
         self.born = [[255] * W for _ in range(H)]
         self.light = [[0] * W for _ in range(H)]
+        self.facet = [[0] * W for _ in range(H)]
         self.whose = [[0] * W for _ in range(H)]
         self.last = 0
 
-    def put(self, part, x, y, way, light, who, gap=1):
+    def put(self, part, x, y, way, light, who, facet, gap=1):
         """Sets a pixel of `who` unless another's lies within `gap`; false where it can grow no further."""
         x0, y0, w, h, round_ = part
         xi, yi = math.floor(x), math.floor(y)
@@ -55,6 +58,7 @@ class Glass:
         self.whose[y0 + yi][x0 + xi] = who
         if light * 255 > self.light[y0 + yi][x0 + xi]:
             self.light[y0 + yi][x0 + xi] = int(light * 255)
+            self.facet[y0 + yi][x0 + xi] = int(facet % 1.0 * 256)
             self.born[y0 + yi][x0 + xi] = min(self.born[y0 + yi][x0 + xi], int(min(1.0, way / FULL) * 254))
         return True
 
@@ -63,10 +67,11 @@ def feather(glass, part, rnd, x, y, way, length):
     """A curling stem with twigs on both sides, each with barbs of its own."""
     glass.last += 1
     who = glass.last
+    own = who * 0.618
     curl = rnd.choice((-1, 1)) * rnd.uniform(0.006, 0.05)
     stem = []
     s = 0.0
-    while s < length and glass.put(part, x, y, s, 1.0, who, 2 if s > 3 else 0):
+    while s < length and glass.put(part, x, y, s, 1.0, who, own + s * 0.012, 2 if s > 3 else 0):
         stem.append((x, y, way, s))
         way += curl * (0.2 + 2.4 * (s / length) ** 2)
         x += math.cos(way)
@@ -81,6 +86,7 @@ def feather(glass, part, rnd, x, y, way, length):
         x, y, way, s = stem[int(i)]
         u = i / n
         twig = n * wide * (1 - u) ** 0.8 * min(1.0, 0.45 + u * 2.2) * rnd.uniform(0.8, 1.15)
+        turned = own + s * 0.012 + (0.22 if side > 0 else -0.22)
         a = way + side * math.radians(rnd.uniform(48, 58))
         t = 0
         while t < twig:
@@ -88,7 +94,7 @@ def feather(glass, part, rnd, x, y, way, length):
             y += math.sin(a)
             t += 1
             a -= side * 0.03
-            if not glass.put(part, x, y, s + t * 1.1, 0.85 - 0.25 * t / twig, who):
+            if not glass.put(part, x, y, s + t * 1.1, 0.85 - 0.25 * t / twig, who, turned + t * 0.01):
                 break
             if twig > 5 and t % 3 == 2:
                 for turn in (-0.95, 0.95):
@@ -97,7 +103,8 @@ def feather(glass, part, rnd, x, y, way, length):
                         v += 1
                         bx += math.cos(a + turn)
                         by += math.sin(a + turn)
-                        if not glass.put(part, bx, by, s + t * 1.1 + v, 0.5 - 0.06 * v, who):
+                        if not glass.put(part, bx, by, s + t * 1.1 + v, 0.5 - 0.06 * v, who,
+                                         turned + t * 0.01 + (0.1 if turn > 0 else -0.1)):
                             break
         side = -side
         i += step / 2
@@ -108,13 +115,15 @@ def needle(glass, part, rnd, x, y, way, length, depth=0, before=0.0, who=0):
     if not who:
         glass.last += 1
         who = glass.last
+    own = who * 0.618 + way * 0.35
     blade = []
     s = 0
-    while s < length and glass.put(part, x, y, before + s, 1.0 if depth == 0 else 0.8, who):
+    while s < length and glass.put(part, x, y, before + s, 1.0 if depth == 0 else 0.8, who, own + s * 0.008):
         if depth < 2:
             wide = (1 - s / length) * (3.2 if depth == 0 else 1.6)
             for k in range(1, int(wide) + 1):
-                glass.put(part, x - math.sin(way) * k, y + math.cos(way) * k, before + s + k * 2, 0.55 - 0.12 * k, who)
+                glass.put(part, x - math.sin(way) * k, y + math.cos(way) * k, before + s + k * 2,
+                          0.55 - 0.12 * k, who, own + 0.3)
         blade.append((x, y, s))
         x += math.cos(way)
         y += math.sin(way)
@@ -165,7 +174,7 @@ def main():
         for what, x, y, way, length in grown(part, rnd, n - 1):
             what(glass, part, rnd, x, y, way, length)
     pic = Image.new("RGB", (W, H))
-    pic.putdata([(glass.born[y][x], glass.light[y][x], 0) for y in range(H) for x in range(W)])
+    pic.putdata([(glass.born[y][x], glass.light[y][x], glass.facet[y][x]) for y in range(H) for x in range(W)])
     here = os.path.dirname(os.path.abspath(__file__))
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "..", "..", "assets", "glass_frost.png")
     pic.save(path)
