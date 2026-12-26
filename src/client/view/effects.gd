@@ -36,6 +36,8 @@ var trees
 var bushes
 ## The stone that falls from the sky, and the hot one in its crater (MeteorView).
 var meteor
+## The rain breaking on the ground and the roofs, and the drops off roofs and crowns in it and after it (RainSplashes).
+var splashes
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).

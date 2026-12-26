@@ -1231,6 +1231,8 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 			fx.water.update(delta, self, clock, indoor)
 		if fx.nature != null:
 			fx.nature.update(delta, self, clock, indoor)
+		if fx.splashes != null:
+			fx.splashes.update(delta, clock, indoor)
 
 
 ## What the wind moves every frame, `delta` seconds after the last: its gusts, the clouds, the storm's haze, the

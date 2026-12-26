@@ -48,22 +48,70 @@ uniform float foot_cut = 0.0;
 // it where it is.
 uniform float over_feet = 0.0;
 
+// 1 for the drops that fall off roofs and crowns and the splashes of the rain (RainSplashes, a MultiMesh): each instance
+// runs through one drop again and again by TIME alone, so nothing of it is worked out a frame on the CPU. Its custom data:
+// x the seconds from one drop to the next, y its own start (over 1: it breaks on soft ground), z its rank (`share`), w how
+// far it falls (0 for a splash of the rain itself, which lands elsewhere in its cell each time, below 0 for one that keeps
+// its place, on a slope). `frames` of its shape: the hanging drop, the falling one, four of a splash on something hard,
+// four of one on soft ground.
+uniform float drops = 0.0;
+// How long a drop hangs before it lets go, how fast it gathers speed (world units), how long a picture of its splash stays.
+const float DROP_HANGS = 0.3;
+const float DROP_PULL = 13.0;
+const float SPLASH_STEP = 0.065;
+
 varying vec3 world_pos;
 varying flat vec3 foot;
 varying flat float frame;
 
+// The picture of a drop (`drops`) with custom data `own` now, -1 for none, and how far from its place it is.
+float drop_now(vec4 own, out vec3 moved) {
+	float turn = TIME / own.x + own.y;
+	float s = fract(turn) * own.x;
+	moved = vec3(0.0);
+	if (own.w > 0.0) {
+		s -= DROP_HANGS;
+		if (s < 0.0) {
+			return 0.0;
+		}
+		float down = 0.5 * DROP_PULL * s * s;
+		if (down < own.w) {
+			moved.y = -down;
+			return 1.0;
+		}
+		moved.y = -own.w;
+		s -= sqrt(2.0 * own.w / DROP_PULL);
+	} else if (own.w == 0.0) {
+		float n = floor(turn);
+		moved.xz = (fract(sin(vec2(n * 12.9898 + own.z * 78.233, n * 39.346 + own.z * 11.135)) * 43758.5453) - 0.5) * 0.4;
+	}
+	float f = floor(s / SPLASH_STEP);
+	return f > 3.5 ? -1.0 : 2.0 + f + (own.y >= 1.0 ? 4.0 : 0.0);
+}
+
 void vertex() {
+	vec3 origin = MODEL_MATRIX[3].xyz;
+	float drop = 0.0;
+	if (drops > 0.5) {
+		vec3 moved;
+		drop = drop_now(INSTANCE_CUSTOM, moved);
+		VERTEX += moved;
+		origin += moved;
+	}
 	// Upright: turned to the camera about its origin.
-	VERTEX = face_view(VERTEX, MODEL_MATRIX[3].xyz);
-	VERTEX.xz -= lean * (VERTEX.y - MODEL_MATRIX[3].y);
+	VERTEX = face_view(VERTEX, origin);
+	VERTEX.xz -= lean * (VERTEX.y - origin.y);
 	world_pos = VERTEX;
-	foot = MODEL_MATRIX[3].xyz;
+	foot = origin;
 	if (foot_cut > 0.5 && layer_view.x > 0.5 && layer_keeps_light(foot)) {
 		// Under the line the layers start at, where nothing is thinned out.
 		foot.y = (layer_view.z + layer_line - 0.5) * CELL;
 	}
-	VERTEX = shear(stand_tall(VERTEX, MODEL_MATRIX[3].xyz - vec3(0.0, over_feet, 0.0)));
+	VERTEX = shear(stand_tall(VERTEX, origin - vec3(0.0, over_feet, 0.0)));
 	frame = frames > 1 ? mod(floor(INSTANCE_CUSTOM.z * float(frames) + INSTANCE_CUSTOM.y * flips), float(frames)) : 0.0;
+	if (drops > 0.5) {
+		frame = max(drop, 0.0);
+	}
 	// `behind`: the clip depth of a point that much farther along the view, its place on the
 	// screen kept (an orthogonal view only). Written in every case: a shader that writes
 	// POSITION anywhere gets no position of Godot's own.
@@ -71,8 +119,8 @@ void vertex() {
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
 		POSITION.z -= PROJECTION_MATRIX[2][2] * behind * POSITION.w;
 	}
-	if ((shown < 1.5 && INSTANCE_CUSTOM.x >= shown) || INSTANCE_CUSTOM.z >= share) {
-		// Not yet fallen, or not blown by so weak a wind: out of the view, nothing drawn.
+	if ((shown < 1.5 && INSTANCE_CUSTOM.x >= shown) || INSTANCE_CUSTOM.z >= share || drop < 0.0) {
+		// Not yet fallen, not blown by so weak a wind, or between two drops: out of the view, nothing drawn.
 		POSITION = vec4(0.0, 0.0, 2.0, 1.0);
 	}
 }
