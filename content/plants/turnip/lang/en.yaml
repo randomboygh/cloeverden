@@ -15,4 +15,4 @@
 "[plants.plants.giant_turnip]": "Giant turnip"
 # content/plants/turnip/data/guide.yaml
 "[plants.guide.resow]": "Resowing"
-"[plants.guide.resow.about]": "A bed you reap by hand, with a sickle or in the farming mode is sown again at once with seeds of the same crop: from the bag, or one of the seeds the bed just gave. The fertiliser of the bed stays. Not in winter outside a greenhouse.\nTurn it off in «Settings → Game → Resow when harvesting»."
+"[plants.guide.resow.about]": "A bed you reap by hand, with a sickle or in the farming mode is sown again at once with seeds of the same crop: from the bag, or one of the seeds the bed just gave. The fertiliser of the bed stays. Not in winter outside a greenhouse.\nTurn it off in «Settings → Game → More settings → Resow when harvesting»."

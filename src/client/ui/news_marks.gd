@@ -39,8 +39,8 @@ const MARKS := {
 	"settings/game/walk_to_a_tap": ["new", "2026-12-21"],
 	"settings/interface/windows": ["new", "2026-12-20"],
 	"changes/week": ["new", "2026-12-21"],
-	"settings/interface/asks_place": ["new", "2026-12-22"],
-	"settings/interface/controls_card": ["new", "2026-12-22", WORLD],
+	"settings/game/asks_place": ["new", "2026-12-22"],
+	"settings/controls/controls_card": ["new", "2026-12-22", WORLD],
 	"person/duel": ["new", "2026-12-22"],
 	"person/hide": ["new", "2026-12-23"],
 	"running/fights": ["new", "2026-12-23"],
@@ -97,7 +97,8 @@ const MARKS := {
 	"worlds/from_file": ["new", "2026-12-25"],
 	"running/access/owner": ["new", "2026-12-25"],
 	# What an option does said under its name, on every tab: the first of them stands for all.
-	"settings/game/real_time": ["better", "2026-12-26"],
+	"settings/game/simple_mode": ["better", "2026-12-26"],
+	"settings/other/show_all_settings": ["new", "2026-12-26"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).
@@ -165,10 +166,15 @@ static func kind(id: String) -> String:
 ## paths with "|" between), or only below it, in the order of KINDS: the dots on the way to them.
 static func under(prefix: String, itself := true) -> Array:
 	var ways := Array(prefix.split("|"))
+	return kinds(marks.keys().filter(func(id: String) -> bool:
+		return ways.any(func(w: String) -> bool: return w == "" or itself and id == w or id.begins_with(w + "/"))))
+
+
+## The kinds of the marks `ids` that show now, in the order of KINDS.
+static func kinds(ids: Array) -> Array:
 	var found := {}
-	for id: String in marks:
-		if ways.any(func(w: String) -> bool: return w == "" or itself and id == w or id.begins_with(w + "/")):
-			found[kind(id)] = true
+	for id: String in ids:
+		found[kind(id)] = true
 	return KINDS.keys().filter(func(k: String) -> bool: return found.has(k))
 
 
@@ -195,8 +201,9 @@ static func see_all(ids: Array) -> void:
 
 ## Lights the marked ones among `parts` (rows and buttons, the meta `news_id` of each its mark's id) of the page whose
 ## marks stand under the path `page`; `sight` (ListSight, of the page's list) then tells which of those lit the player saw.
-## A mark of the page with no part here (a setting this device does not show) is seen at once: nothing would show it.
-static func paint_page(parts: Array, page: String, sight: Node) -> void:
+## A mark of the page with no part here (a setting this device does not show) is seen at once: nothing would show it; but
+## not those of `folded` (ids), which wait under a strip of the page.
+static func paint_page(parts: Array, page: String, sight: Node, folded := []) -> void:
 	var lit := {}
 	for c: Control in parts:
 		if c != null and c.has_meta("news_id"):
@@ -204,15 +211,21 @@ static func paint_page(parts: Array, page: String, sight: Node) -> void:
 			paint(c, id, "frame" if c is BaseButton and not c is Switch else "fill")
 			if kind(id) != "":
 				lit[id] = c
-	see_all(marks.keys().filter(func(m: String) -> bool: return m.begins_with(page + "/") and not lit.has(m)))
+	see_all(marks.keys().filter(func(m: String) -> bool: return m.begins_with(page + "/") and not lit.has(m) and not m in folded))
 	sight.watch(lit)
 
 
+## Gives the strip `c` the dots of the marks `ids`, whose parts lie folded under it.
+static func lead(c: Control, ids: Array) -> void:
+	Dot.lead(c, kinds(ids))
+
+
 ## The page `sight` watches is left (another tab picked, the window closed): its marked parts that were on the screen
-## are seen.
-static func saw(sight: Node) -> void:
-	see_all(sight.take())
-	sight.watch({})
+## are seen; of `ids` alone where only their parts go (folded).
+static func saw(sight: Node, ids := []) -> void:
+	see_all(sight.take(ids))
+	if ids.is_empty():
+		sight.watch({})
 
 
 ## Marks `c` as mark `id` asks: `style` "frame" lights the part itself (a button, a tab, a cell: a frame in its kind's

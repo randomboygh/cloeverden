@@ -72,11 +72,12 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   everything else the server takes (`Config` and its `rules`): the port, players, how often to save, «Cheats» — whom
   the server lets use «Testing» (nobody, the host, chosen players, everyone; `_build_cheats`, [../network/testing.md](../network/testing.md)), the length
   of a day, «Real weather outside» (`Config.real_weather`), «Animals attack», «Tool wear», «Death» — what is lost: nothing, the bag or
-  everything, with a line on what that means (`_build_death`, its words `ServerWords.LOSSES`; until a server was first set up the host's own
+  everything, with a line on what that means (`ServerWords.LOSSES`, `LOSSES_MEAN`; until a server was first set up the host's own
   setting), PvP, damage in
-  combat, the newcomer's shield, the peaceful circle, the protection after a death, how long combat lasts, land (lands first, per level, reach, levels, when
-  abandoned, the step and kind of decay; how long a home stands, how many posts a newcomer may set and how many skill levels give one
-  more), «Defaults» (two touches); the values from `user://server.cfg`
+  combat, the newcomer's shield, the peaceful circle, the protection after a death, how long combat lasts, land (lands first, per level, reach, levels, how many posts a newcomer may set and how many skill levels give one
+  more), «Abandoned» (when land without its owners weakens, the step and kind of its decay, how long a home stands, the decay of
+  buildings), «Defaults» (two touches); what a setting does is said under its name where the name does not say it
+  (`HostScreen.ABOUT`); it begins with the main ones, the rest open under the strip «More settings» (`MainOptions`, `_shows`, [maps-settings-debug.md](maps-settings-debug.md)); the values from `user://server.cfg`
   (`LocalHost.server_settings`), a file value not in the list is put into the list; «Server», the last tab — a name, a
   password, the message of the day (`motd_field.gd`, `MotdField`: a `Kit.text_box`, its letters counted, told when the box
   lets the keys go; while the server runs it stands first in «Settings»), «Access from the internet» (С7, the cloudflared tunnel), «Apart from the game» (a computer's only) and «Start the server» (on this tab only) →

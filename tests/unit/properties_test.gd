@@ -66,6 +66,8 @@ func _test_bags() -> void:
 				0, 1:
 					var n := rng.randi_range(1, Items.stack_size(id) * 3)
 					var room := a.room_for(id)
+					if a.room_like([id, n, 0]) != room:
+						broken = "room for %d %s, but %d like it" % [room, id, a.room_like([id, n, 0])]
 					var went := a.add(id, n)
 					if went != mini(n, room):
 						broken = "add %d %s with room for %d put in %d" % [n, id, room, went]

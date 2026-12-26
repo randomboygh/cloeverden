@@ -461,8 +461,7 @@ func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, t
 	var size := Items.stack_size(id)
 	for i in slots.size():
 		var s = slots[i]
-		if left > 0 and s != null and s[0] == id and s[1] < size and (spoils or _worn(s) == worn) and held(s) == null \
-				and text_of(s) == text and not works.has(i):
+		if left > 0 and s != null and s[0] == id and s[1] < size and _joins(i, worn, text):
 			var k := mini(left, size - s[1])
 			var age := roundi(float(_worn(s) * s[1] + worn * k) / float(s[1] + k)) if spoils else _worn(s)
 			slots[i] = stack(id, s[1] + k, age, null, blend(quality(s), s[1], q, k), text)
@@ -488,6 +487,30 @@ func room_for(id: String) -> int:
 		elif s[0] == id and not works.has(i):
 			room += size - s[1]
 	return room
+
+
+## How many things like stack `like` (its wear, its text, what it holds) `add` would take: unlike room_for, a stack begun
+## counts only where `add` tops it up (a stool of one maker does not join those of another).
+func room_like(like: Array) -> int:
+	var id: String = like[0]
+	if held(like) != null:
+		return 1 if takes_laden(id, held(like)) and slots.has(null) else 0
+	var size := Items.stack_size(id)
+	var worn := _worn(like) if keeps_wear(id) else 0
+	var room := 0
+	for i in slots.size():
+		var s = slots[i]
+		if s == null:
+			room += size
+		elif s[0] == id and _joins(i, worn, text_of(like)):
+			room += maxi(0, size - s[1])
+	return room
+
+
+## Whether things of the kind in slot `i`, worn by `worn` and saying `text`, go onto the stack there.
+func _joins(i: int, worn: int, text: String) -> bool:
+	var s = slots[i]
+	return (Items.spoils(s[0]) > 0.0 or _worn(s) == worn) and held(s) == null and text_of(s) == text and not works.has(i)
 
 
 ## Takes up to `n` of item `id` out of the bag, from the last stacks first and the fine finds (Specimens) after all the

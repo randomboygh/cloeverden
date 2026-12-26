@@ -534,7 +534,7 @@ func _windows() -> void:
 	print("made ahead in %d ms: %s" % [Time.get_ticks_msec() - ahead, hud._ahead_done])
 	for i in 2:
 		await _spike("open the settings", func() -> void: hud.open_settings("settings"))
-		for k: String in ["interface", "graphics", "sound", "other", "game"]:
+		for k: String in ["controls", "interface", "graphics", "sound", "other", "game"]:
 			await _spike("settings: %s" % k, func() -> void: hud.settings_window.show_section(k))
 		await _spike("close the settings", func() -> void: hud.settings_window.close())
 	await _spike("open the playtest page", func() -> void: hud.open_settings("test"))
