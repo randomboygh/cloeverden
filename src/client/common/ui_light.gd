@@ -7,13 +7,12 @@ extends RefCounted
 ## turn of the camera, never every frame. `version` grows at each change: whoever draws
 ## the light redraws when it differs from the one it drew (Hud.catch_light).
 ## Before a world is shown (the main menu) the light stands as at a clear morning.
-## In a film (tools/shot/film.gd) a day passes in seconds, where the steps show as jerks: `smooth` leaves them out.
 
 ## Steps of the light's place across the screen (from the left edge to the right).
 const STEPS := 16
 ## Steps of its strength.
 const LEVELS := 4
-## How far to one side of the middle the light is when the frames' sides are lit too (`far`).
+## How far to one side of the middle the light is when the frames' sides are lit too (`aside`).
 const FAR := 0.2
 ## The sun and the moon cross the sky a little off the south (Sky: at noon the shadows fall to a side and stay seen):
 ## how far off, and the half of their way across the sky; the sines of their height as they rise and at their highest.
@@ -43,8 +42,8 @@ static var strength := 0.75
 static var kind := Kind.DAY
 ## Grows at each change of the above.
 static var version := 0
-## A film's: the light goes without steps, its colour and what is lit or not pass smoothly one into the other, and the
-## interface is drawn anew each frame.
+## A film's (tools/shot/film.gd: a day in seconds, where the steps show as jerks): the light goes without them, its colour
+## and what is lit or not pass smoothly one into the other, and the interface is drawn anew each frame.
 static var smooth := false
 ## The light's colour then, going over to each new kind's by this much a frame.
 static var _tint := Color.WHITE
@@ -102,12 +101,7 @@ static func lit() -> bool:
 	return kind != Kind.NONE and strength > 0.0
 
 
-## Whether the light is well to one side: the frames' sides facing it are lit then too.
-static func far() -> bool:
-	return aside() > 0.0
-
-
-## How much of their light the frames' sides have then: none or all (`smooth`: or between).
+## How much of their light the frames' sides have: all while the light is well to one side, else none (`smooth`: or between).
 static func aside() -> float:
 	var off := absf(side - 0.5)
 	return smoothstep(FAR - 0.1, FAR + 0.1, off) if smooth else float(off >= FAR)
@@ -132,11 +126,8 @@ static func aim(over: Vector2, elevation: float, light: float, moon: bool, low: 
 	if over.length() > 0.001:
 		place = clampf(0.5 + 0.5 * over.normalized().rotated(NOON_OFF).x / sin(HALF_WAY), 0.0, 1.0)
 	rise = clampf((elevation - LOWEST) / (HIGHEST - LOWEST), 0.0, 1.0)
-	var new_side := place
-	var new_strength := clampf(light, 0.0, 1.0)
-	if not smooth:
-		new_side = roundf(new_side * STEPS) / STEPS
-		new_strength = roundf(new_strength * LEVELS) / LEVELS
+	var new_side := place if smooth else roundf(place * STEPS) / STEPS
+	var new_strength := clampf(light, 0.0, 1.0) if smooth else roundf(clampf(light, 0.0, 1.0) * LEVELS) / LEVELS
 	var new_kind := Kind.NONE
 	if new_strength > 0.0:
 		new_kind = Kind.MOON if moon else (Kind.LOW if low else Kind.DAY)
