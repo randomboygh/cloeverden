@@ -1789,7 +1789,7 @@ const SCHEMAS := {
 		"advice": {"type": "string", "default": ""},
 		# The states of the character it explains (the client's BodyState.KEYS): the hint of one leads to it (PersonHints).
 		"states": {"type": "list", "of": "enum", "values": ["gold", "mend", "warm", "vigor", "rested", "table", "calm",
-			"visions", "drunk", "ill", "cold", "chilled", "sleep", "food", "water", "breath", "load", "feel", "swimming",
+			"visions", "spores", "drunk", "ill", "cold", "chilled", "sleep", "food", "water", "breath", "load", "feel", "swimming",
 			"clothes", "fire", "fireside", "roof", "wet", "toil"], "default": []},
 		# An article that `opens` by a phenomenon: at the first meeting with one of these.
 		"phenomena": {"type": "list", "of": "ref:phenomena", "soft": true, "default": [], "rel": "opened_by"},
@@ -1952,7 +1952,7 @@ const SCHEMAS := {
 		# (twice the grey; 128 the grass itself), so the plant takes the meadow's tint (sedge).
 		"tint": {"type": "enum", "values": ["", "grass"], "default": ""},
 		# Stepping on it crushes it (ActionsDig.tread), and its spores make the one who
-		# stepped see the picture swim this many seconds (Vitals.see_visions); 0 never.
+		# stepped see the picture swim and blur this many seconds (Vitals.spores_in); 0 never.
 		"crush": {"type": "float", "min": 0.0, "max": 60.0, "default": 0.0},
 		# A custom plant a body cannot walk through, two cells high round its root, like a
 		# trunk (Grass.solid_plant, Body); one that `pricks` takes that much health from

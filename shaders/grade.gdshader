@@ -36,9 +36,8 @@ uniform float trip = 0.0;
 // A puffball's spores in the eyes (CameraRig.spores): x how hard the picture swims, by the same waves, rings and
 // breathing as the visions but with no colour of theirs, y how much of the soft glow's blur lies on it, both 0..1.
 uniform vec2 spores = vec2(0.0);
-// TRY
-uniform float spores_soft = 1.0;
-uniform float spores_reach = 1.0;
+// How much wider than the soft glow the spores' blur reaches (the owner's pick 2026-12-26).
+const float SPORES_REACH = 1.6;
 // A heartbeat at low health (BodyFeedback._dark_picture), 0..1: the picture goes darker
 // and harsher for the moment of the beat.
 uniform float heart = 0.0;
@@ -838,7 +837,7 @@ void fragment() {
 		}
 		c += (blur / 8.0 - src) * exposure * min(1.0, 0.35 * drunk + soft * 1.6);
 	}
-	float softer = max(soft_glow, spores.y * spores_soft);
+	float softer = max(soft_glow, spores.y);
 	if (softer > 0.0) {
 		// Soft everywhere, evenly more from the middle out to every edge of the screen (the user's asks 2026-12-22):
 		// 0 in the middle, 1 at each edge whatever the screen's shape, the corners as the edges. The taps keep one
@@ -849,7 +848,7 @@ void fragment() {
 		vec3 blur = vec3(0.0);
 		for (int i = 0; i < 8; i++) {
 			float a = float(i) * 0.785398 + (i >= 4 ? 0.392699 : 0.0);
-			vec3 s = texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5) * mix(1.0, spores_reach, spores.y)).rgb;
+			vec3 s = texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5) * mix(1.0, SPORES_REACH, spores.y)).rgb;
 			blur += s;
 			glow += s * smoothstep(0.55, 1.0, max(s.r, max(s.g, s.b)));
 		}

@@ -208,7 +208,7 @@ var flow := Vector2.ZERO
 ## felt parts of the last warmth step (_warm: air, fire, clothes, roof, felt in all, in
 ## degrees, swimming), [] before the first; how far walking into the weather holds the body
 ## back (0..1, Vitals.step's toil); and the thing that gave each timed effect of food or
-## drink (Vitals: "gold", "warm", "vigor", "calm", "visions", "mend", "drunk" -> its id, "" for no
+## drink (Vitals: "gold", "warm", "vigor", "calm", "visions", "mend", "drunk", and "spores" in the eyes -> its id, "" for no
 ## thing: golden health asleep by a fire). Not saved: a loaded world shows plain pictures.
 var felt: Array = []
 var walk_toil := 0.0

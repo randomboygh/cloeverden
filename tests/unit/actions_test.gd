@@ -851,7 +851,8 @@ func _test_puffballs() -> void:
 	walker.body.world = w
 	walker.at = Vector3(12.5, 2.0, 12.5) * WorldData.CELL
 	actions.tread(walker)
-	_check(spores.size() == 2 and regrown.has(Vector3i(12, 1, 12)) and walker.vitals.visions > 0.0
+	_check(spores.size() == 2 and regrown.has(Vector3i(12, 1, 12)) and walker.vitals.spores > 0.0 and walker.vitals.visions == 0.0
+		and walker.sources.spores == "plants:puffball"
 		and not walker.said.is_empty() and actions.picking(Vector3i(12, 1, 12)) == "",
 		"a puffball stepped on is crushed, and its spores make the picture swim")
 	actions.tread(walker)
