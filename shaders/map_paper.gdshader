@@ -35,6 +35,9 @@ uniform float frost = 0.0;
 // What lies where nothing is explored: 0 paper, 1 fog, 2 wood, 3 leather, 4 slate and chalk, 5 cross-stitch, 6 stars,
 // 7 a slice of the earth on a dark table.
 uniform int stuff = 0;
+// The edge on the stars: 0 the first look (with constellations), 1 clean, 2 glow, 3 crumbling, 4 haze, 5 an island, 6 a gold line,
+// 7 an island with stones adrift.
+uniform int brink = 0;
 const float NODE = 230.0;
 
 varying vec2 local;
@@ -109,16 +112,123 @@ float inside(vec2 px, float jag, out float far) {
 	return !land ? -far - 1.0 : e < 0.0 ? max(e, -0.9) : e;
 }
 
+vec2 star_at(vec2 c) {
+	return (c + 0.15 + 0.7 * vec2(hash(c + 3.0), hash(c + 57.0))) * 34.0;
+}
+
+// As `inside`, one smooth distance through the ragged edge, under 0 outside.
+float past_edge(vec2 px, float jag) {
+	float far;
+	inside(px, jag, far);
+	vec2 world = px + corner;
+	float rag = smoothstep(0.2, 0.8, noise(world * 0.07) * 0.5 + noise(world * 0.19 + 23.0) * 0.32 + noise(world * 0.6 + 40.0) * 0.18);
+	return (seen(ivec2(floor(px / CHUNK))) ? far : -far) - 1.5 - jag * rag;
+}
+
+vec3 night_sky(vec2 fine, float dither) {
+	float n = noise(fine * 0.012) * 0.6 + noise(fine * 0.035 + 7.0) * 0.4;
+	vec3 c = mix(vec3(0.045, 0.06, 0.13), vec3(0.15, 0.15, 0.31), steps(smoothstep(0.35, 0.8, n), dither));
+	float dust = noise(fine * 0.03 + 90.0);
+	if (hash(fine + 0.5) > 0.9975 - 0.006 * dust * dust) {
+		c = mix(c, vec3(0.8, 0.85, 1.0), 0.25 + 0.55 * hash(fine + 9.0));
+	}
+	vec2 g = floor(fine / 34.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 k = g + vec2(float(i), float(j));
+			float big = hash(k + 5.0);
+			vec2 d = abs(fine - floor(star_at(k)) - 0.5);
+			if (big > 0.45 && d.x + d.y < 0.6) {
+				c = mix(vec3(0.97, 0.94, 0.8), vec3(0.75, 0.86, 1.0), step(0.5, hash(k + 2.0)));
+			} else if (big > 0.8 && min(d.x, d.y) < 0.6 && d.x + d.y < 2.3) {
+				c = mix(c, vec3(0.9, 0.92, 0.95), 0.6);
+			}
+		}
+	}
+	return c;
+}
+
+vec4 on_stars(vec2 px, vec2 world, vec2 fine, float dither) {
+	vec3 c = night_sky(fine, dither);
+	float e = past_edge(px, bite);
+	if (brink == 1) {
+		return e < 0.0 ? vec4(c, 1.0) : vec4(0.03, 0.04, 0.09, e < 1.2 ? 0.55 : 0.0);
+	}
+	if (brink == 2) {
+		if (e < 0.0) {
+			return vec4(mix(c, vec3(0.45, 0.70, 0.98), pow(clamp(1.0 + e / 8.5, 0.0, 1.0), 2.0) * 0.75), 1.0);
+		}
+		return vec4(0.62, 0.84, 1.0, (1.0 - smoothstep(0.0, 4.5, e)) * 0.5);
+	}
+	if (brink == 3) {
+		// Crumbles into specks that turn to stars.
+		float speck = hash(world + 2.0);
+		float whole = smoothstep(-6.0, 7.0, past_edge(px, 3.0));
+		if (whole > speck * 0.98 + 0.01 && seen(ivec2(floor(px / CHUNK)))) {
+			return vec4(0.05, 0.06, 0.14, (1.0 - whole) * 0.45);
+		}
+		return vec4(mix(c, vec3(0.62, 0.74, 0.95), hash(world + 6.0) > 0.86 ? whole * 0.8 + 0.12 * step(0.02, whole) : 0.0), 1.0);
+	}
+	if (brink == 4) {
+		// A haze of far clouds of stars drifts over the edge.
+		vec2 q = fine * 0.022 + 0.5 * vec2(noise(fine * 0.03), noise(fine * 0.03 + 11.0));
+		float n = noise(q) * 0.5 + noise(q * 2.4 + 3.0) * 0.32 + noise(q * 6.0) * 0.18;
+		float s = past_edge(px, 4.0) + (n - 0.5) * 7.0;
+		vec3 haze = mix(vec3(0.20, 0.17, 0.42), mix(vec3(0.58, 0.40, 0.72), vec3(0.35, 0.60, 0.85), noise(fine * 0.01 + 4.0)), smoothstep(0.25, 0.75, n));
+		vec3 veil = mix(c, haze, steps(clamp(1.0 + (s + 2.0) / 7.5, 0.0, 1.0), dither) * 0.88);
+		return vec4(veil, s < 0.0 || !seen(ivec2(floor(px / CHUNK))) ? 1.0 : steps(1.0 - smoothstep(0.0, 6.5, s), dither));
+	}
+	if (brink == 6) {
+		if (e < 0.0) {
+			return vec4(mix(c, vec3(0.9, 0.7, 0.35), e > -4.0 ? (1.0 + e / 4.0) * 0.22 : 0.0), 1.0);
+		}
+		return e < 1.3 ? vec4(0.95, 0.78, 0.42, 1.0) : vec4(0.04, 0.05, 0.12, e < 2.6 ? 0.45 : 0.0);
+	}
+	// An island adrift: its side under the southern edges, hanging down in points.
+	if (e >= 0.0) {
+		return vec4(1.0, 0.98, 0.85, past_edge(px + vec2(0.0, -1.5), bite) < 0.0 ? 0.3 : 0.0);
+	}
+	float hang = 9.0 + 9.0 * noise(vec2(world.x * 0.09, 3.0)) + 5.0 * noise(vec2(world.x * 0.35, 8.0)) + 1.5 * hash(vec2(world.x, 8.0));
+	for (int k = 1; k <= 24; k++) {
+		float d = float(k);
+		if (d > hang) {
+			break;
+		}
+		if (past_edge(px - vec2(0.0, d), bite) >= 0.0) {
+			float t = d + 2.0 * noise(vec2(world.x * 0.2, 1.0)) + 0.8 * noise(world * 0.7);
+			vec3 side = t < 2.2 ? vec3(0.27, 0.36, 0.17) : t < 6.5 ? vec3(0.42, 0.29, 0.19) : vec3(0.36, 0.35, 0.40);
+			side *= 0.82 + 0.3 * hash(floor(world * vec2(0.5, 1.0)));
+			return vec4(mix(side, vec3(0.10, 0.11, 0.24), 0.75 * d / hang), 1.0);
+		}
+	}
+	if (brink == 7) {
+		// Stones adrift near the edge, lit from the north-west.
+		vec2 g = floor(world / 7.0);
+		for (int j = -1; j <= 1; j++) {
+			for (int i = -1; i <= 1; i++) {
+				vec2 k = g + vec2(float(i), float(j));
+				vec2 a = (k + 0.2 + 0.6 * vec2(hash(k + 1.0), hash(k + 31.0))) * 7.0;
+				float near = clamp(1.0 + past_edge(a - corner, bite) / 15.0, 0.0, 1.0);
+				if (!seen(ivec2(floor((a - corner) / CHUNK))) && hash(k + 12.0) < near * 1.3) {
+					vec2 d = world - a;
+					float r = 0.9 + 2.4 * hash(k + 44.0) * near;
+					if (length(d * vec2(1.0, 1.25)) < r) {
+						vec3 stone = hash(k + 3.0) > 0.5 ? vec3(0.40, 0.39, 0.45) : vec3(0.40, 0.29, 0.21);
+						return vec4(stone * (d.x + d.y < 0.0 ? 1.15 : 0.68), 1.0);
+					}
+				}
+			}
+		}
+	}
+	return vec4(c, 1.0);
+}
+
 vec3 frosted(vec3 c, vec2 at, vec2 edge, float dither) {
 	float ice = steps(1.0 - smoothstep(0.0, 60.0, min(edge.x, edge.y) + noise(at * 0.06) * 46.0 - 16.0), dither);
 	vec2 q = vec2(at.x + at.y, at.x - at.y);
 	float needles = min(step(0.72, noise(q * vec2(0.09, 0.5))) + step(0.72, noise(q * vec2(0.5, 0.09) + 7.0)), 1.0);
 	c = mix(c, vec3(0.72, 0.80, 0.88), 0.22);
 	return mix(c, vec3(0.93, 0.97, 1.0), ice * 0.55 + needles * ice * ice * 0.3);
-}
-
-vec2 star_at(vec2 c) {
-	return (c + 0.15 + 0.7 * vec2(hash(c + 3.0), hash(c + 57.0))) * 34.0;
 }
 
 float to_line(vec2 p, vec2 a, vec2 b) {
@@ -212,6 +322,9 @@ vec4 material_at(vec2 px, vec2 world, vec2 fine, vec2 part, float dither) {
 			return vec4(linen, 1.0);
 		}
 		return cross_ < 0.24 ? vec4(f.x * f.y > 0.0 ? vec3(1.0) : vec3(0.0), 0.11) : vec4(linen * 0.5, 0.5);
+	}
+	if (stuff == 6 && brink > 0) {
+		return on_stars(px, world, fine, dither);
 	}
 	if (stuff == 6) {
 		float n = noise(fine * 0.012) * 0.6 + noise(fine * 0.035 + 7.0) * 0.4;
@@ -388,11 +501,11 @@ void fragment() {
 	if (stuff > 0) {
 		vec2 whole = origin + (floor(local) + (stuff == 5 ? fract(local) : vec2(0.5))) / zoom;
 		COLOR = material_at(px, world, fine + 0.5, fract(whole), dither);
-		if (frost > 0.0 && COLOR.a > 0.5 && inside(px, bite, far) < 0.0) {
+		if (frost > 0.0 && COLOR.a > 0.5 && past_edge(px, bite) < 0.0) {
 			COLOR.rgb = frosted(COLOR.rgb, at, edge, dither);
 		}
 	}
-	if (night > 0.0) {
+	if (night > 0.0 && !(stuff == 6 && past_edge(px, bite) < 0.0)) {
 		// By a candle: warm in the middle, the corners in the dark.
 		vec2 d = (at - clip.zw * vec2(0.5, 0.52)) / (0.62 * max(clip.z, clip.w * 0.62));
 		float glow = steps(1.0 - smoothstep(0.15, 1.15, length(d)), dither);
