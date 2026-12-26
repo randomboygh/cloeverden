@@ -3707,6 +3707,8 @@ const SHOTS := {
 	# The settings over the main menu in the developer mode: «Другое» with its «Отладка».
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0},
+	"ui-main-menu-hand": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0, "hand": true},
+	"ui-main-menu-report": {"time": 0.42, "season": 1, "touch": true, "main_menu": "report"},
 	"ui-main-menu-worlds-dev": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true},
 	# The demo world picked, the last row in the developer mode: its island round its start.
 	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true, "world_pick": -1},

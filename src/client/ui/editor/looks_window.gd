@@ -19,18 +19,7 @@ func _init(_g) -> void:
 
 func _ready() -> void:
 	full = true
-	build("", 6)
-	var top := Kit.row(4)
-	var room := Control.new()
-	room.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(room)
-	var title := Kit.title("[character]")
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var cross := TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(cross)
-	box.add_child(top)
+	build("[character]", 6)
 	_character = CharacterPage.new(Kit.ROW, true, true)
 	_character.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_character.scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -183,7 +183,7 @@ func _open_screens(shot: Dictionary) -> void:
 			if b.card[0] == "message":
 				for e: Dictionary in main.hud.messages.list:
 					id = str(e.no) if e.kind == b.card[1] else id
-			book.open_card(b.card[0], id)
+			book.go_card(b.card[0], id)
 		if b.has("shelf"):
 			book._album.open(b.shelf)
 		if b.has("viewer"):

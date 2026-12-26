@@ -16,7 +16,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## name does not say it (ABOUT); all but the main ones (MainOptions) wait under a strip that opens them. «Сервер», the last: the
 ## server's name, a password, its message of the day (MotdField) and «Доступ из интернета» (a Cloudflare quick
 ## tunnel, Tunnel; needs cloudflared), and under it «Запустить сервер» (on this tab only), which starts the game again with the server made and joined (ServerLink.host_server),
-## «Назад» (or Escape) says `cancelled`. While it runs: the port and the players, the
+## The cross (or Escape) says `cancelled`. While it runs: the port and the players, the
 ## addresses for friends in the home network (one is copied by «Скопировать адрес»), the
 ## address from the internet once the tunnel gives it («Скопировать ссылку»: the game's
 ## page that opens «Присоединиться» with it), the
@@ -28,7 +28,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## the sections of «Настройки» parted by strips with an icon (Kit.section);
 ## on the tab «Доступ» «Только по списку», the list with «Убрать» and «Добавить», the
 ## blocked with «Разбанить» and «Заблокировать» (the same commands); «Играть» says `play` (into its world),
-## «Остановить сервер» asks again and stops it (ServerLink.stop_server), «Назад» leaves it
+## «Остановить сервер» asks again and stops it (ServerLink.stop_server), the cross leaves it
 ## running. It covers the whole screen over a shade of the world behind (a window of the
 ## UI kit, its choices ChoiceRows, «Остановить сервер» a TwoTap). `game` is the Main node.
 
@@ -255,7 +255,6 @@ var _resets := TwoTap.new(4.0)
 var _load_row: LoadRow = null
 var _load: LoadPage = null
 var _covered: Array[Control] = []
-var _heading: Label
 
 
 func _init(g) -> void:
@@ -274,11 +273,10 @@ func _ready() -> void:
 	# The rows keep the settings' insets (the kit's rule), the bar's room beside them.
 	UiStyle.inset_room(_room)
 	if running():
-		_heading = Kit.title("[server_running]")
-		box.add_child(_heading)
+		box.add_child(make_head("[server_running]"))
 		_build_running()
 	else:
-		box.add_child(Kit.title("[create_a_server]"))
+		box.add_child(make_head("[create_a_server]"))
 		_build_setup()
 	show_fitted()
 	# Rows shown or added later (an error, the players) fit the window again.
@@ -286,10 +284,15 @@ func _ready() -> void:
 
 
 func back() -> void:
-	NewsMarks.saw(_sight)
 	if _load != null:
+		NewsMarks.saw(_sight)
 		_show_load_page(false)
 		return
+	close()
+
+
+func close() -> void:
+	NewsMarks.saw(_sight)
 	cancelled.emit()
 
 
@@ -355,7 +358,6 @@ func _build_setup() -> void:
 	# Only on «Сервер», the last tab: the server is started once all is set (user 2026-12-01).
 	_start_button = _button("[start_the_server]", _start, true, false)
 	box.add_child(_start_button)
-	box.add_child(_button("[back]", back, false, false))
 	show_tab(0)
 
 
@@ -457,7 +459,7 @@ func start_again() -> void:
 	game.restart(false)
 
 
-## Says `text` over «Назад»: what became of a world's file.
+## Says `text` under the tabs: what became of a world's file.
 func tell(text: String, ok := true) -> void:
 	_error.text = text
 	_error.add_theme_color_override("font_color", UiStyle.GOOD if ok else UiStyle.DANGER)
@@ -1002,7 +1004,7 @@ func _start() -> void:
 
 
 ## «Кем продолжать?» over this window: the world chosen holds two characters of the player's (`two`, _own_characters).
-## The one chosen goes into the server of settings `s`; «Назад» is back here, with nothing changed.
+## The one chosen goes into the server of settings `s`; the cross is back here, with nothing changed.
 func _ask_who(two: Dictionary, s: Dictionary) -> void:
 	who_entry = ContinueAs.new(two)
 	who_entry.cancelled.connect(func() -> void:
@@ -1117,7 +1119,6 @@ func _build_running() -> void:
 	box.add_child(_stop)
 	_asks.paint = _paint_stop
 	_asks.guard(_stop, _stop_server)
-	box.add_child(_button("[back]", back, false, false))
 	show_tab(0)
 	_refresh()
 
@@ -1341,13 +1342,14 @@ func _refresh() -> void:
 		_to_newest.call_deferred()
 
 
-## Opens the page «Нагрузка сервера» in place of the tabs and of the buttons under them but «Назад», which brings them back
+## Opens the page «Нагрузка сервера» in place of the tabs and of the buttons under them; the arrow «Назад» brings them back
 ## (`on` false) as they were.
 func _show_load_page(on: bool) -> void:
-	_heading.text = "[load_title]" if on else "[server_running]"
+	head_title.text = "[load_title]" if on else "[server_running]"
+	show_arrow(on)
 	if on:
 		_covered.assign(box.get_children().filter(func(c: Control) -> bool:
-			return c.visible and c != _heading and c != _scroll and c != box.get_child(-1)))
+			return c.visible and c != head_title.get_parent() and c != _scroll))
 		# The tabs are the widest of what the window holds: it stays as wide without them.
 		box.custom_minimum_size.x = box.size.x
 		_load = LoadPage.new()

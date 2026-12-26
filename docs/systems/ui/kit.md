@@ -8,7 +8,7 @@ window is made from the kit too, and a new shared part is added to the kit and t
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
 `accent_button` («Save», «Play», «Agree», «Accept», «Update») or, where none is amber, the one the window is opened
-for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
+for — always stands on the right, the last in the row; the helpers («Cancel», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
 «dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair» or «sharpen», a
@@ -16,7 +16,18 @@ light's «place»), the helpers and the stations left of them. Buttons that say 
 (`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
 in the gallery's «Buttons».
 
-**The arrow** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
+**Back and close** (the owner's rule, 2026-12-26). They stand in the window's head, never in a row at the bottom. The
+cross in the right corner closes the window from wherever it is. The arrow «Back» in the left corner goes to the screen
+before inside the same window (a page of the settings under its own, a record of the content editor, a mod of «New
+game», the knowledge book's history) and shows only while there is one; Escape does the same, and closes the window from
+its first screen. The main menu's pages have the arrow alone. `KitWindow.build(title)` makes the head; a window that
+builds it itself calls `make_head(text, on_close, parts)` (`parts`: more buttons left of the cross); `show_arrow(on)`
+shows the arrow, `back()` is what it does, `close()` what the cross does (`back()` unless the window says otherwise). A
+title too long for its room is written in the usual letters. A window that asks a question keeps «Cancel» beside its
+answer and has no cross (`closes = false`: a consent, a trade, the mirror, leaving a server), nor has the pause, whose
+way out is «Continue».
+
+**The arrow of a way on** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
 has an arrow «>» at its right end: `Kit.leads(button)`. In the main menu they are «Single player», «Multiplayer» and «Editors»; in
 the settings the wide buttons that open one of the window's own pages (`SUB_PAGES`: «Keys», «Privacy policy»,
 «Analytics», a row with `"leads": true`) and «What's new» of «Testing». A button that opens a window has none («Settings»,

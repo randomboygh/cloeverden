@@ -1070,8 +1070,7 @@ func _sign_window(main: Node) -> void:
 	await _frames(3)
 	var w: Control = main.hud.sign_window
 	var field: LineEdit = w.line_edits[0]
-	var buttons: Array = w.find_children("*", "Button", true, false)
-	var shut: Button = buttons[buttons.size() - 1]
+	var shut: Button = w.cross
 	var at := field.get_global_rect().get_center()
 	var shut_at := shut.get_global_rect().get_center()
 	# The keyboard coming up moves the window: the finger lifts over a button.
@@ -1207,7 +1206,7 @@ func _bag_under_windows(main: Node) -> void:
 	_check(await _tap(hud.menu_panel.buttons["settings"]), "bag: the pause opens the settings")
 	await _frames(3)
 	_check(hud.settings_window.visible and not await _bag_grabs(hud), "bag: under the settings its list keeps still")
-	_check(await _tap(_button_in(hud.settings_window, "[back]")), "bag: the settings' «Назад» takes a tap")
+	_check(await _tap(_button_in(hud.settings_window, "[close]")), "bag: the settings' cross takes a tap")
 	await _frames(3)
 	_check(await _tap(hud.menu_panel.buttons["resume"]), "bag: «Продолжить» takes a tap")
 	await _frames(2)
@@ -1253,7 +1252,7 @@ func _walk_windows(main: Node) -> void:
 	await _frames(2)
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
-	for way: Array in [["settings", "[back]"], ["test", "[back]"]]:
+	for way: Array in [["settings", "[close]"], ["test", "[close]"]]:
 		_check(await _tap(hud.menu_panel.buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
@@ -1298,7 +1297,7 @@ func _walk_windows(main: Node) -> void:
 	_check(close_gallery != null and await _tap(close_gallery), "walk: the gallery's «Закрыть» takes a tap")
 	await _frames(3)
 	_check(_top_system(hud) == hud.settings_window, "walk: «Тестирование» is back after the gallery")
-	_check(await _tap(_button_in(hud.settings_window, "[back]")), "walk: «Тестирование»'s «Назад» takes a tap")
+	_check(await _tap(_button_in(hud.settings_window, "[close]")), "walk: «Тестирование»'s cross takes a tap")
 	await _frames(3)
 	_check(hud.menu_panel.visible, "walk: the pause is back at the end")
 	_check(await _tap(hud.menu_panel.buttons["resume"]), "walk: «Продолжить» takes a tap")
@@ -1309,8 +1308,15 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
 	await _frames(2)
 	_check(hud.book_open() and _top_system(hud) == hud.book_window, "walk: the book stands over the game")
-	var out := _button_in(hud.book_window, "[back]")
-	_check(out != null and await _tap(out), "walk: the book's «Назад» takes a tap")
+	# Another tab, back by the arrow in the head's corner, there only while there is a screen to go back to; then the cross.
+	_check(not hud.book_window.arrow.visible, "walk: the book opens with no arrow back")
+	hud.book_window.go_tab("plants")
+	await _frames(2)
+	_check(hud.book_window.arrow.visible and await _tap(hud.book_window.arrow), "walk: the book's «Назад» takes a tap")
+	await _frames(3)
+	_check(hud.book_open() and hud.book_window.tab == "items" and not hud.book_window.arrow.visible, "walk: the first tab is back, the arrow gone")
+	var out := _button_in(hud.book_window, "[close]")
+	_check(out != null and await _tap(out), "walk: the book's cross takes a tap")
 	await _frames(3)
 	_check(_top_system(hud) == null and not main.get_tree().paused, "walk: the game goes on after the book")
 	settings_script.testing_unlocked = was
@@ -1958,8 +1964,15 @@ func _every_window(main: Node) -> void:
 			_check(hud.debug_rects().season.has_area() == season, "%s, %s: F3 tells where the season's arrow is, if it is there" % [page, sec[0]])
 		for key: String in (["[privacy_policy]"] if page == "settings" else ["[what_is_drawn]", "[shader_probe]", "[whats_new]"]):
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
-		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
+		for key: String in ["[ui_gallery]", "[screen_effects]", "[close]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
+	# A page opened from another has the arrow back to it beside the cross, which closes the window from there.
+	hud.open_settings("settings")
+	_check(not menu.arrow.visible and menu.cross.is_visible_in_tree(), "settings: the first page has the cross alone")
+	menu.open("keys", "settings")
+	_check(menu.arrow.visible and menu.cross.is_visible_in_tree(), "settings: a page under it has the arrow back too")
+	menu.arrow.pressed.emit()
+	_check(menu.visible and menu.page == "settings" and not menu.arrow.visible, "settings: the arrow goes back to the page it was opened from")
 	await _settings_about(main, menu)
 	await _main_options(main, menu)
 	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
@@ -2656,8 +2669,8 @@ func _character_code(main: Node) -> void:
 		w._field.text = code
 		w._field.text_changed.emit(code)
 		_check(w._go.disabled and w._state.text == "[you_changed_this_code]", "the old one is not taken for another character's")
-		w._back.pressed.emit()
-		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "«Назад» goes back to the menu's page")
+		w.cross.pressed.emit()
+		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "the cross goes back to the menu's page")
 	_forget_player()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	PlayerKey.path = was[0]
@@ -9144,7 +9157,7 @@ func _world_given(main: Node) -> void:
 	_check(handed.call(), "nothing is written over it any more")
 	await _sweep("a world given")
 	await _has_room(main, window, "a world given")
-	window._buttons.get_child(0).pressed.emit()
+	window.cross.pressed.emit()
 	main = await _main_after(main)
 	list = main.menu.setup_screen
 	_check(list is WorldList and main.world == null and list._picks[list.picked].text.contains(Lang.t("[world_given_away]")),

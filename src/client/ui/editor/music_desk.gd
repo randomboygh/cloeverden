@@ -88,7 +88,7 @@ func _what_sounds() -> Array:
 
 ## The cross, Escape: over a melody changed and not saved it asks a second tap first.
 func back() -> void:
-	if changed() and not _asks.ask(_cross):
+	if changed() and not _asks.ask(cross):
 		_say("[editor_unsaved_close]")
 		return
 	_hush()

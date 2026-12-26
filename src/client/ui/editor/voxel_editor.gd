@@ -77,7 +77,9 @@ func _init(sheet_: VoxelSheet, title := "") -> void:
 
 
 func _ready() -> void:
-	build(Lang.line("[voxel_title]", [_title]) if _title != "" else "[voxel_editor]", 4)
+	full = true
+	build("", 4)
+	box.add_child(make_head(Lang.line("[voxel_title]", [_title]) if _title != "" else "[voxel_editor]", _close_asked))
 	_body = BoxContainer.new()
 	_body.add_theme_constant_override("separation", 6)
 	box.add_child(_body)
@@ -139,12 +141,6 @@ func _ready() -> void:
 	box.add_child(_said)
 	# The main button on the right of its row, the others left of it (Kit's rule).
 	_actions = Kit.row(4)
-	var close_b := Kit.button("[close]")
-	close_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	close_b.pressed.connect(func() -> void:
-		if not unsaved or _ask.ask(close_b):
-			close())
-	_actions.add_child(close_b)
 	_undo = Kit.button("[editor_undo]", undo)
 	_undo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions.add_child(_undo)
@@ -155,8 +151,13 @@ func _ready() -> void:
 	set_tool(SliceGrid.Tool.PAINT)
 	_fill_palette()
 	_refresh()
-	full = true
 	show_fitted()
+
+
+## The cross: with changes not saved on the second tap only.
+func _close_asked() -> void:
+	if not unsaved or _ask.ask(cross):
+		close()
 
 
 func close() -> void:

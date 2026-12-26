@@ -45,6 +45,7 @@ func _ready() -> void:
 	# On a landscape screen with room: the figure beside the rows; upright, over them.
 	var screen: Vector2 = get_parent().size if get_parent() is Control else Vector2(WIDTH, 800)
 	var wide := Kit.double_fits(screen)
+	closes = false
 	build(Lang.t(Items.title(item)), 6, 0.0 if wide else WIDTH)
 	was = Looks.clean(game.character.looks)
 	looks = was.duplicate()

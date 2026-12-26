@@ -155,12 +155,8 @@ func _ready() -> void:
 	_saved_note = Kit.note("[a_world_with_this_seed]", 0.0, UiStyle.DANGER)
 	_saved_note.visible = false
 	outer.add_child(_saved_note)
-	var buttons := Kit.row(6)
-	outer.add_child(buttons)
-	buttons.add_child(Kit.button("[back]", back, 96, 36))
 	_start_button = Kit.accent_button(finish, _start, 0, 36)
-	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(_start_button)
+	outer.add_child(_start_button)
 	_restart_map(true)
 	show_tab(0 if with_character else 1)
 	show_fitted()
@@ -175,6 +171,7 @@ func show_tab(i: int) -> void:
 		for j in _tabs.get_child_count():
 			TabRow.light(_tabs.get_child(j), j == tab)
 	_box.visible = tab == 1
+	_light_arrow()
 	_saved_note.visible = tab == 1 and _saved
 	_missed_note.visible = tab == 1 and land.missed
 	_paint_news()
@@ -302,6 +299,7 @@ func _show_page(page: String) -> void:
 	if page == "start":
 		NewsMarks.see(NEWS_START)
 	_build_rows()
+	_light_arrow()
 	_paint_news()
 	_choices.set_focus(1 if _page == "world" else 0)
 	if is_inside_tree():
@@ -309,18 +307,27 @@ func _show_page(page: String) -> void:
 	_see_start()
 
 
-## "Назад": a mod's page goes back to the mods, the mods page to the world's rows, the
-## world's rows leave the screen.
+## The arrow «Назад» stands on the pages opened from the world's rows.
+func _light_arrow() -> void:
+	show_arrow(tab == 1 and _page != "world")
+
+
+## «Назад»: a mod's page goes back to the mods, the mods page to the world's rows; the
+## world's rows leave the screen (Escape).
 func back() -> void:
 	if tab == 0:
-		cancelled.emit()
+		close()
 	elif _page.begins_with("mod:"):
 		_show_page("mods")
 	elif _page == "mods" or _page == "start":
 		_show_page("world")
 	else:
-		NewsMarks.saw(_sight)
-		cancelled.emit()
+		close()
+
+
+func close() -> void:
+	NewsMarks.saw(_sight)
+	cancelled.emit()
 
 
 func _exit_tree() -> void:

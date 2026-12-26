@@ -142,6 +142,8 @@ const GAP := 8
 const TAB_HEIGHT := 32
 ## So many tabs in a row have names alone; more have pictures, the one shown its name beside it.
 const TABS_NAMED := 3
+## How tall the buttons under the rows are.
+const ROW_TALL := 32
 ## The steps of the interface and the touch controls size.
 const SIZES := ["[very_small]", "[small_ui]", "[normal_ui]", "[larger_n2]", "[large_ui]"]
 ## The minimap sizes (Minimap.SIDES).
@@ -272,7 +274,6 @@ var page := ""
 ## «Что нового» opens.
 var week_at := 0
 var sections := {"settings": "game", "test": "world", "changes": "week", "analytics": "system", "details": "place"}
-var _title: Label
 var _tabs: HBoxContainer
 var tab_buttons := {}
 ## «Клавиши» (the "keys" page).
@@ -286,7 +287,7 @@ var _throbber: Control
 ## The page «Что нового» shows and waits for the answer.
 var _awaits := false
 var _changes: Button
-## «Очистить журнал» beside «Назад» on the freezes' page (two taps, TwoTap).
+## «Очистить журнал» on the freezes' page (two taps, TwoTap).
 var clear: Button
 ## «Скопировать» and «Поделиться» in the same row on the freezes' and the report page:
 ## the text of the page shown (shown_text).
@@ -319,7 +320,7 @@ var _changes_pr := -1
 ## build run before), "old"; a strip parts the groups when there is more than "old".
 var _changes_group := ""
 var _changes_group_strips := false
-## «Обновить» beside «Назад» on the changes page while a newer build is out (Updates.update).
+## «Обновить» on the changes page while a newer build is out (Updates.update).
 var _update: Button
 ## «Идеи и отзывы» on the changes page: the players' talk on GitHub (Updates.open_feedback).
 var _feedback: Button
@@ -372,7 +373,9 @@ var _more := {}
 var _opened := {}
 ## The packing or the taking of the saves under way (SavesFile), null when none is.
 var _saves_job: SavesFile = null
-var _back: Button
+var _head_row: HBoxContainer
+## The row of the pages' own buttons, hidden on one that has none.
+var _buttons: HBoxContainer
 ## «По умолчанию» on the settings page: the first tap asks, the second puts every
 ## setting back as it comes (Settings.reset).
 var defaults_button: Button
@@ -396,8 +399,8 @@ func _ready() -> void:
 	# The world behind is blurred and darkened already (Hud.system_menu_open).
 	backdrop = Color.TRANSPARENT
 	build("", 6, Kit.WIDTH)
-	_title = Kit.title("")
-	box.add_child(_title)
+	_head_row = make_head("")
+	box.add_child(_head_row)
 	_version_row = Kit.row(5)
 	_version_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(_version_row)
@@ -440,11 +443,11 @@ func _ready() -> void:
 	box.add_child(copy_row)
 	copy_tab = _bottom(copy_row, "[copy_tab]", func() -> void: _copy_text(copy_tab, tab_text))
 	_copy_all = _bottom(copy_row, "[copy_all]", func() -> void: _copy_text(_copy_all, shown_text))
-	# «Назад» first and «Обновить» (the main one, when shown) last: the main button stands
-	# on the right of its row, the others left of it (Kit's rule).
+	# «Обновить» (the main one, when shown) last: the main button stands on the right of its row, the others left
+	# of it (Kit's rule).
 	var buttons := Kit.row(6)
+	_buttons = buttons
 	box.add_child(buttons)
-	_back = _bottom(buttons, "[back]", go_back)
 	_changes = Kit.leads(_bottom(buttons, "[whats_new]", open.bind("changes", "test")))
 	_feedback = _bottom(buttons, "[ideas_and_feedback]", Updates.open_feedback)
 	copy = _bottom(buttons, "[copy]", _copy_shown)
@@ -470,7 +473,7 @@ func _stepped(_index: int) -> void:
 
 ## A button of the bottom row, sharing its width with the others.
 func _bottom(row: Node, text: String, action: Callable) -> Button:
-	var b := Kit.button(text, action, 0, 32)
+	var b := Kit.button(text, action, 0, ROW_TALL)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(b)
 	return b
@@ -601,6 +604,8 @@ func _fill() -> void:
 	_copy_all.text = "[copy_all]"
 	# The phone's sharing: the browser's, or the Android app's own chooser.
 	_share.visible = which in SHARED_TABS and Share.available()
+	_show_buttons()
+	show_arrow(_leads_back())
 	defaults_button.visible = which in ["settings", "test", "keys"]
 	# Kept switches begin the developer mode's games, not a server's (SettingsBase.TEST_SAVED).
 	_keep.visible = which == "test" and game.settings.testing_unlocked
@@ -646,30 +651,30 @@ func _fill() -> void:
 	for c in _holder.get_children():
 		c.visible = c == list
 	if which == "changes":
-		_title.text = "[whats_new]"
+		head_title.text = "[whats_new]"
 		if sections.changes == "week":
 			_add_weeks(info.get("weeks", []))
 		else:
 			_add_changes(info.changes)
 	elif which in SHARED_TABS:
-		_title.text = "[analytics]" if which == "analytics" else "[detailed_data]"
+		head_title.text = "[analytics]" if which == "analytics" else "[detailed_data]"
 		_add_diag(which, sections[which])
 	elif which == "privacy":
 		# The short name: the long one is wider than an upright phone in the title's font.
-		_title.text = "[privacy]"
+		head_title.text = "[privacy]"
 		list.add_child(_paragraph("[privacy_policy_text]", UiStyle.INK))
 	elif which == "probe":
-		_title.text = "[shader_probe]"
+		head_title.text = "[shader_probe]"
 		shown_text = ShaderProbe.report()
 		list.add_child(_paragraph(shown_text, UiStyle.INK))
 	elif which == "keys":
-		_title.text = "[keys_title]"
+		head_title.text = "[keys_title]"
 		_keys_page.fill()
 	elif which == "parts":
-		_title.text = "[what_is_drawn]"
+		head_title.text = "[what_is_drawn]"
 		_add_parts()
 	else:
-		_title.text = "[settings]" if which == "settings" else "[testing]"
+		head_title.text = "[settings]" if which == "settings" else "[testing]"
 		# Its grids in as many columns as the window has now (layout may have changed them meanwhile).
 		for c in _grids():
 			c.columns = _columns
@@ -2180,8 +2185,22 @@ func _light_keep() -> void:
 		UiStyle.succeed(_keep, lit)
 
 
+## Whether the page shown was opened from another one of this window: the arrow «Назад» goes back to it.
+func _leads_back() -> bool:
+	return page in SUB_PAGES and _back_to != ""
+
+
+## The row of the page's buttons, while any of them shows.
+func _show_buttons() -> void:
+	_buttons.visible = _buttons.get_children().any(func(b: Control) -> bool: return b.visible)
+
+
+func back() -> void:
+	go_back()
+
+
 func go_back() -> void:
-	if page in SUB_PAGES and _back_to != "":
+	if _leads_back():
 		open(_back_to)
 		_scrolls.restore(page, [scroll])
 	else:
@@ -2240,11 +2259,13 @@ func fit() -> void:
 func layout(screen: Vector2) -> void:
 	# The most the window may stand (Kit.window_tall).
 	var most := screen.y - 2 * MARGIN
-	var rest := _title.size.y + _back.size.y + 2 * 6 + 2 * 6
+	var rest := _head_row.size.y + 6 + 2 * 6
+	if _buttons.visible:
+		rest += ROW_TALL + 6
 	if defaults_button.visible:
 		rest += defaults_button.size.y + 6
 	if copy_row.visible:
-		rest += _back.size.y + 6
+		rest += ROW_TALL + 6
 	# As on the settings page, whose tabs the changes page has not.
 	var room := most - rest - TAB_HEIGHT - 6
 	# Every page takes the columns the settings need, so all are as wide; their parts folded, so that none opened or folded
@@ -2486,6 +2507,7 @@ func _light_update() -> void:
 	_update.disabled = Updates.loading
 	_update.text = "[loading]" if Updates.loading else "[update]"
 	Kit.busy(_update, Updates.loading)
+	_show_buttons()
 
 
 ## The build's line under the title; on «Что нового», while a newer build is asked for, that it is.

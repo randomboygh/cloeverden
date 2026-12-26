@@ -4,7 +4,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## journal: Journal, Settings.analytics) or «Помощь в улучшении» (the details too, with
 ## «Аналитика»). What is kept, why, where, and that nothing leaves the device but by the
 ## player's own «Скопировать» or «Поделиться»; «Политика конфиденциальности» shows the
-## whole text in place. Nothing is ticked beforehand: «Отмена» (Escape, «Назад») and
+## whole text in place. Nothing is ticked beforehand: «Отмена» (Escape) and
 ## «Согласиться» are alike, as easy to press; `answered` tells which.
 
 const Lang := preload("res://src/shared/content/lang.gd")
@@ -30,6 +30,7 @@ func _init(w: String, anew := false) -> void:
 
 
 func _ready() -> void:
+	closes = false
 	build("[privacy_changed]" if again else _name(), 6, WIDTH)
 	_text = Kit.note("", WIDTH - 2 * UiStyle.BAR_GAP - UiStyle.SCROLL_BAR, UiStyle.INK)
 	_scroll = Kit.scroll(_text, false)

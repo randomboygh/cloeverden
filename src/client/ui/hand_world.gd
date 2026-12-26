@@ -90,7 +90,6 @@ func _ask() -> void:
 	for text: String in STAYS:
 		_halves[1].add_child(_line(Kit.picture("close"), text, UiStyle.MUTED))
 	_halves[1].add_child(_note("[hand_world_stays]"))
-	_buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
 	_save = Kit.accent_button("[save_the_file]", save, 0, ROW_H)
 	_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_buttons.add_child(_save)
@@ -164,14 +163,11 @@ func show_given(bytes: int, folder: String, shares: bool) -> void:
 	_halves[1].add_child(Kit.section("person", "", "[hand_world_next]"))
 	for i in STEPS.size():
 		_halves[1].add_child(_line(UiStyle.label(str(i + 1), UiStyle.ACCENT), STEPS[i]))
-	var done := Kit.button("[close]", back, 96, ROW_H) if shares else Kit.accent_button("[close]", back, 0, ROW_H)
-	_buttons.add_child(done)
+	_buttons.visible = shares
 	if shares:
 		var send := Kit.accent_button("[send_the_file]", SavesFile.share, 0, ROW_H)
 		send.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_buttons.add_child(send)
-	else:
-		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fit.call_deferred()
 
 

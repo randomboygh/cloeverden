@@ -51,7 +51,6 @@ const MOST_LISTED := 120
 const NAME_WIDTH := 112
 const VALUE_WIDTH := 150
 ## The side of the cross in the corner (the inventory's).
-const CROSS := 30
 
 signal closed
 
@@ -82,8 +81,6 @@ var _copy_row: HBoxContainer
 var _copy_field: LineEdit
 var _said: Label
 var _export: Button
-var _back: Button
-var _cross: Button
 ## The cross and «Back» ask a second tap while the record open has changes not saved.
 var _ask := TwoTap.new(3.0)
 ## Where each kind's list was scrolled when a record was opened from it, for «Назад».
@@ -98,18 +95,7 @@ func _ready() -> void:
 	# The menu behind is already shaded: no second shade over it.
 	backdrop = Color(0, 0, 0, 0)
 	build("", 4)
-	# The title in the middle, the cross in the corner as the inventory's.
-	var head := Kit.row(0)
-	var room := Control.new()
-	room.custom_minimum_size.x = CROSS
-	head.add_child(room)
-	var heading := Kit.title(title)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(heading)
-	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", _close_asked)
-	_cross.custom_minimum_size = Vector2(CROSS, CROSS)
-	head.add_child(_cross)
-	box.add_child(head)
+	box.add_child(make_head(title, _close_asked))
 	if not mod in OwnMods.list():
 		mod = OwnMods.list()[0] if not OwnMods.list().is_empty() else ""
 	_top = Kit.column(4)
@@ -158,8 +144,6 @@ func _ready() -> void:
 	_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions.add_child(_save)
 	box.add_child(_actions)
-	_back = Kit.button("[back]", _back_asked)
-	box.add_child(_back)
 	_show_list()
 	full = true
 	show_fitted()
@@ -173,7 +157,7 @@ func unsaved() -> bool:
 
 ## The cross: closes, with changes not saved on the second tap only (the first says so).
 func _close_asked() -> void:
-	if not unsaved() or _ask.ask(_cross):
+	if not unsaved() or _ask.ask(cross):
 		close()
 	else:
 		say("[editor_unsaved_close]")
@@ -181,7 +165,7 @@ func _close_asked() -> void:
 
 ## «Back»: to the kind's list, with changes not saved on the second tap only.
 func _back_asked() -> void:
-	if not unsaved() or _ask.ask(_back):
+	if not unsaved() or _ask.ask(arrow):
 		_show_list()
 		# Where the list was scrolled when the record was opened from it.
 		_scrolls.restore(kind, [_scroll])
@@ -288,7 +272,7 @@ func _show_list() -> void:
 	elif all.size() > MOST_LISTED:
 		_list.add_child(Kit.note(Lang.line("[editor_more_records]", [all.size() - MOST_LISTED])))
 	_scroll.scroll_vertical = 0
-	_back.visible = false
+	show_arrow(false)
 	_update_actions()
 	fit()
 
@@ -303,7 +287,7 @@ func open(id: String, keep_scroll := false) -> void:
 	_top.visible = false
 	_clear()
 	var rec := Content.find(kind, id)
-	_back.visible = true
+	show_arrow(true)
 	_list.add_child(Kit.title(Lang.t(str(rec.get("title", id)))))
 	_list.add_child(Kit.note(id))
 	_record_actions(id)
