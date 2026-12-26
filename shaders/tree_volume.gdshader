@@ -371,7 +371,8 @@ varying vec2 src;
 // A frond's place on its card: along the rachis (0..1) and across it (px, + on the side its edge axis points); a
 // pine's wood: x 1 where its crown hides the sun (CROWN_SHADE_AZ); a tube's and a face's y: below 0 cut away (a
 // falling tree's copies: CUT_ROOM).
-varying vec2 card;
+varying vec3 card3;
+#define card card3.xy
 // kind, its bits (a clump's module, a frond's leader / inner ring), the drawing, and a clump's curvature (a
 // broadleaf's: its middle's distance from its lump's, px) or a tube's radius.
 varying flat vec4 kind;
@@ -409,6 +410,9 @@ float lin(float d) {
 // leaves' light off the oak's rule (quarter steps + 16, x 4096); + RANK_UNIT x a crown card's quarter in autumn
 // (TreeVolumes.ranked).
 const float RANK_UNIT = 262144.0;
+const float AO_UNIT = 1048576.0;
+uniform float crown_shade = 1.0;
+uniform vec3 crown_dark = vec3(0.54, 0.55, 0.6);
 
 float leaf_lift(float w) {
 	return (w - floor(w / 4096.0) * 4096.0) / 1000.0;
@@ -603,7 +607,7 @@ void vertex() {
 	if ((k == KIND_CLUMP && !snowball && !cushion) || k == KIND_FROND || k == KIND_BUNCH) {
 		// Its own random: a clump's, a frond's or a willow's bunch's by its place (all its corners at its root or anchor).
 		float rnd = k == KIND_CLUMP ? cu.z : hash12(VERTEX.xz * 3.1 + VERTEX.y * 1.7 + NORMAL.xz * 7.3);
-		float quarter = floor(CUSTOM1.w / RANK_UNIT);
+		float quarter = floor(mod(CUSTOM1.w, AO_UNIT) / RANK_UNIT);
 		float rank = one_deep ? mix(clamp(quarter, 0.0, 3.0) / 3.0, rnd, ONE_DEEP_MIX) : card_rank(quarter, rnd);
 		season_gone = card_fallen(rank, left);
 	} else if (snowball) {
@@ -726,7 +730,7 @@ void vertex() {
 		k == KIND_TUBE || k == KIND_FACE ? bark_map : (k == KIND_PALM ? cu.z : float(di)),
 		k == KIND_TUBE || k == KIND_BUNCH ? cu.y * own
 			: (k == KIND_CLUMP && !snowball ? (sap_leaf ? 0.0 : cu.y / own) : cu.y));
-	card = vec2(0.0);
+	card3 = vec3(0.0, 0.0, floor(CUSTOM1.w / AO_UNIT) / 15.0);
 	src = UV;
 	if (k == KIND_FACE) {
 		src = bark_cells[int(bark_map)].xy + UV;
@@ -2369,6 +2373,10 @@ void fragment() {
 		}
 #endif
 	}
+	// The crown's baked shade (TreeVolumes.ranked): the less of the sky a card sees, the darker.
+	vec3 ao = mix(vec3(1.0), crown_dark, crown_shade * floor(card3.z * 15.0 + 0.5) / 15.0);
+	col *= ao;
+	shade *= ao;
 	// The fog as at a point FOG_AHEAD in front (as the pictures').
 	vec3 fog_pos = world_pos - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
 	vec4 veiled = veil_ahead(fog_pos, world_pos.xz, depth_fade(world_pos.y));

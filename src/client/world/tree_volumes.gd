@@ -694,7 +694,7 @@ static func _looks(list: Array, frond: Vector3, bunch := Vector3.ZERO) -> Array:
 ## stores them decoded in the build's parsed files (baked), so a start does not decode ~30 MB of them (_raw takes
 ## either: on a phone that was seconds).
 const BYTES := ["pos", "nrm", "uv", "custom", "winter_pos", "winter_nrm", "winter_uv", "winter_custom", "shade_pos",
-	"shade_nrm", "shade_uv", "shade_custom"]
+	"shade_nrm", "shade_uv", "shade_custom", "ao"]
 
 
 ## Parsed volume.yaml `v` with its base64 values decoded (BYTES), for tools/content_cache.gd.
@@ -744,6 +744,10 @@ static func _look(l: Dictionary, frond: Vector3, bunch := Vector3.ZERO) -> Dicti
 	var lk := {"quads": quads, "reach": reach, "parts": parts, "frond": frond, "bunch": bunch,
 		"box": Vector3(float(box[0]), float(box[1]), float(box[2])) if box is Array and box.size() == 3
 			else Vector3(reach.z, 0.0, reach.x + reach.y)}
+	# How little of the sky each corner of its crown sees (tools/art/trees/src/crown_shade.py), for ranked.
+	var ao := _raw(l.get("ao", ""))
+	if ao.size() == cut:
+		parts[0].ao = ao
 	var shade := _shade_of(l, parts[0].quads)
 	if not shade.is_empty():
 		lk.shade_raw = shade
@@ -1033,6 +1037,9 @@ static func set_leaves(amount: float) -> bool:
 ## A crown card's quarter in autumn adds this to its leaf word (CUSTOM1.w: tree_volume.gdshader's RANK_UNIT, a
 ## multiple of the word's 4096 over it all).
 const RANK_UNIT := 262144.0
+## A crown corner's baked shade (volume.yaml's `ao`: 0 open to the sky .. 15) adds this times it to the same word
+## (tree_volume.gdshader's AO_UNIT; 16 x it is the most a float holds exactly).
+const AO_UNIT := 1048576.0
 
 
 ## A look's crown part's spheroid (CUSTOM1) at each corner, its leaf word + RANK_UNIT x its card's quarter in autumn:
@@ -1059,6 +1066,7 @@ static func ranked(part: Dictionary, r: Vector3, leaves: float, half: float) -> 
 	quarter.resize(cards)
 	for j in far.size():
 		quarter[int(far[j].y)] = floorf(4.0 * j / far.size())
+	var ao: PackedByteArray = part.get("ao", PackedByteArray())
 	var out := PackedFloat32Array()
 	out.resize(cards * 16)
 	for c in cards:
@@ -1067,7 +1075,7 @@ static func ranked(part: Dictionary, r: Vector3, leaves: float, half: float) -> 
 			out[o] = r.x
 			out[o + 1] = r.y
 			out[o + 2] = r.z
-			out[o + 3] = leaves + RANK_UNIT * quarter[c]
+			out[o + 3] = leaves + RANK_UNIT * quarter[c] + (AO_UNIT * ao[c * 4 + j] if not ao.is_empty() else 0.0)
 	return out
 
 
