@@ -25,7 +25,7 @@ const GRASS := [Vector3(0.95, 1.03, 0.86), Vector3(1.0, 1.0, 1.0), Vector3(1.1, 
 ## What casts into the sun's and the moon's map: not the plants' shadow twins of LAYER_PLANT_CASTER (user 2026-12-10:
 ## the grass casts only from the fires, the torch and the lamps, ChunkStreamer._caster_twin), nor the 3D trees' low
 ## shadow on LAYER_TREE_CASTER alone (TreeVolumes.LOW_CUT): their whole shadow casts here by LAYER_SUN_CASTER.
-const SUN_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_TREE_CASTER)
+const SUN_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLANT_CASTER | PixelView.LAYER_TREE_CASTER | PixelView.LAYERS_REACH)
 ## The least energy of the sun or the moon whose shadow still shows: a shadow takes four fifths of
 ## that light off (SHADOW_DEEP in common.gdshaderinc), at this energy a quarter of a percent of white.
 ## Dimmer (a moonless or clouded night, both near the horizon) nothing casts into its map (sun_casters).
@@ -44,6 +44,8 @@ var twilight := 0.0
 ## the low sun, its rays, the light and the grade go red. How red now, 0..1, easing over
 ## RED_SKY_EASE seconds; at most `golden` (only while the sun is low).
 var red_sky := 0.0
+## How red that makes the sun itself now, and its path on the water (AirEffects).
+var sun_red := 0.0
 const RED_SKY_EASE := 6.0
 const RED_SUN := Color(1.0, 0.36, 0.2)
 const RED_AMBIENT := Color(0.76, 0.42, 0.5)
@@ -159,6 +161,15 @@ const SURF_WRAP := 7000.0
 var sea_rough := 0.0
 var surf_clock := 0.0
 var _sea_known := false
+## How rough the wind's own waves make open water, 0 calm .. 1 a gale (common.gdshaderinc
+## wind_rough, global `wave_rough`), from the wind blowing now (wind_now's length: WAVE_WIND.x
+## raises none yet, WAVE_WIND.y a gale's). A gust raises them over some WAVE_RISE seconds and is
+## gone in a few; they go down over some WAVE_FALL, so they never go out with it (the user 2026-12-23).
+## -1 before the first look and after settle(): what the wind blowing raises, at once.
+const WAVE_WIND := Vector2(0.45, 2.05)
+const WAVE_RISE := 2.0
+const WAVE_FALL := 8.0
+var wave_rough := -1.0
 var game
 ## How far a cloud's shadow may move across the land per unit of height at most
 ## (cloud_slant): about a sun 20° up.
@@ -243,16 +254,6 @@ var rays_on := true
 var fog_on := true
 ## How thick the fog on the ground is now (the shaders' `fog`, 0 none; see _update_fog).
 var ground_fog := 0.0
-## How far thick fog closes in round the player (grade.gdshader `fog_ring`, 0 none, 1 the thickest): from
-## FOG_RING_FROM thick on, outdoors, whatever the «Туман» setting; eased by FOG_RING_EASE a second.
-var fog_ring := 0.0
-const FOG_RING_FROM := 0.5
-const FOG_RING_FULL := 0.95
-const FOG_RING_EASE := 0.4
-## The ring at the thickest by night and by day (grade.gdshader `fog_ring_look`): how far its clear middle reaches,
-## how opaque its edge is (the user's pick «Б», 2026-12-22: by day clearer and wider).
-const FOG_RING_NIGHT := Vector2(0.2, 0.95)
-const FOG_RING_DAY := Vector2(0.28, 0.75)
 ## How far the fog's banks have drifted with the wind.
 var fog_drift := Vector2.ZERO
 ## How far the haze's banks over the picture have drifted (grade.gdshader haze_offset):
@@ -349,6 +350,9 @@ const EVER_DEPTH := 100000.0
 ## Where the first-person view's fog begins and is whole, in world units (see
 ## _first_person_sky).
 const FIRST_PERSON_FOG := Vector2(14.0, 30.0)
+## The same in thick fog, and the most of the fog on the ground the eyes in it see round them: near things stay clear.
+const THICK_FOG_SEEN := Vector2(2.0, 14.0)
+const FIRST_PERSON_GROUND_FOG := 0.45
 
 
 ## The last value of each global shader parameter this sky set: a global set dirties the global
@@ -662,7 +666,7 @@ func _update_light(delta: float, slow := true) -> void:
 	var golden := clampf(1.0 - absf(h) * 3.0, 0.0, 1.0) if h > -0.25 else 0.0
 	var storm_eve: bool = time_of_day > 0.5 and clock.storm_coming()
 	red_sky = move_toward(red_sky, 1.0 if storm_eve else 0.0, delta / RED_SKY_EASE)
-	var red := red_sky * golden
+	sun_red = red_sky * golden
 	# The sun and the moon fade out towards the horizon, so the light swaps from one
 	# to the other while neither shines and the shadows never jump; the long shadows
 	# of a low sun come in faint and grow with the light.
@@ -675,10 +679,10 @@ func _update_light(delta: float, slow := true) -> void:
 		# The sun crosses the southern sky from east to west, a little off south at
 		# noon so shadows fall to the side and stay visible.
 		_aim_sun((sun_time - 0.5) * 180.0 - 25.0, lerpf(14.0, 55.0, -cos(sun_time * TAU)))
-		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, red)
+		sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.6, 0.38), golden).lerp(RED_SUN, sun_red)
 		# The sun keeps its light and long shadows till it is nearly down (SUN_SETS), so the evening's light has a source.
 		sun.light_energy = 0.85 * smoothstep(0.0, SUN_SETS, h)
-		_update_rays(rise, golden, red)
+		_update_rays(rise, golden, sun_red)
 	else:
 		_update_rays(0.0, 0.0)
 		_aim_sun((fmod(sun_time + 0.5, 1.0) - 0.5) * 180.0 - 25.0, lerpf(14.0, 50.0, cos(sun_time * TAU)))
@@ -687,7 +691,7 @@ func _update_light(delta: float, slow := true) -> void:
 	_yield_moon(h, delta)
 	# The interface's glint (UiLight): as bright as the sun's or the moon's light, dimmed by clouds.
 	if h > 0.0:
-		_ui_glow = Vector3(sun.light_energy / 0.85 * (1.0 - 0.8 * overcast), 0.0, 1.0 if golden > 0.4 or red > 0.3 else 0.0)
+		_ui_glow = Vector3(sun.light_energy / 0.85 * (1.0 - 0.8 * overcast), 0.0, 1.0 if golden > 0.4 or sun_red > 0.3 else 0.0)
 	else:
 		_ui_glow = Vector3(sun.light_energy / 0.35 * 0.75, 1.0, 0.0)
 	_aim_ui()
@@ -710,7 +714,7 @@ func _update_light(delta: float, slow := true) -> void:
 	twilight = (1.0 - smoothstep(0.0, TWILIGHT_SPAN, absf(h))) * clampf(1.0 - 0.75 * overcast, 0.0, 1.0)
 	# The environment's colours and light are written only when they change: each write goes to
 	# the renderer, and by day and by night they stay as they are.
-	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, red * 0.5)
+	var ambient_color := Color(0.55, 0.62, 0.78).lerp(Color(0.6, 0.5, 0.6), golden).lerp(night_ambient, night).lerp(TWILIGHT_AMBIENT, twilight * 0.6).lerp(RED_AMBIENT, sun_red * 0.5)
 	var ambient_energy := lerpf(0.45, night_energy, night) + TWILIGHT_GLOW * twilight + flash * 1.5
 	if env.ambient_light_color != ambient_color:
 		env.ambient_light_color = ambient_color
@@ -750,7 +754,7 @@ func _update_light(delta: float, slow := true) -> void:
 	if game.player != null:
 		_update_torch(delta)
 	_update_grade(golden, night, minf(moonlight, 1.0))
-	_update_fog(golden, delta)
+	_update_fog(golden, minf(moonlight, 1.0), delta)
 
 
 ## The light round the player in the dark (Player.torch): a torch held (an item with
@@ -1011,7 +1015,7 @@ func _ease_mist(delta: float) -> void:
 ## The fog on the ground (Clock.ground_fog, see fog_at in common.gdshaderinc): the
 ## weather's or the morning's, and a light one after rain; outdoors only. Its colour
 ## follows the light, its banks drift slowly with the wind.
-func _update_fog(golden: float, delta: float) -> void:
+func _update_fog(golden: float, moonlight: float, delta: float) -> void:
 	var clock = game.clock
 	var f: Vector2 = clock.ground_fog()
 	var falling: float = clock.rain + clock.snowing + clock.hail + clock.sand
@@ -1027,21 +1031,12 @@ func _update_fog(golden: float, delta: float) -> void:
 	if marsh > f.x:
 		f = Vector2(marsh, lerpf(0.7, 1.4, low_sun))
 	var out: bool = not game.chunks.indoor and game.player != null
-	var ring_target := smoothstep(FOG_RING_FROM, FOG_RING_FULL, f.x) if out else 0.0
-	var ring := move_toward(fog_ring, ring_target, delta * FOG_RING_EASE)
 	var col := Color(0.9, 0.92, 0.96).lerp(Color(1.0, 0.9, 0.8), golden * 0.6)
-	if ring != fog_ring or ring > 0.0:
-		fog_ring = ring
-		var grade_mat: ShaderMaterial = game.view.grade_mat
-		grade_mat.set_shader_parameter("fog_ring", ring)
-		# The fog's own colour, as dark as the sky's light (by night the edges go dark grey, not glow).
-		var dim := lerpf(0.12, 0.95, sky_light)
-		grade_mat.set_shader_parameter("fog_ring_color", Color(col.r * dim, col.g * dim, col.b * dim))
-		grade_mat.set_shader_parameter("fog_ring_look", FOG_RING_NIGHT.lerp(FOG_RING_DAY, clampf(sky_light, 0.0, 1.0)))
-	col = col * lerpf(0.6, 1.1, sky_light)
+	# Thick fog by night is as dark as the night, it does not glow.
+	col = col * lerpf(lerpf(0.6, lerpf(0.47, 0.6, moonlight), smoothstep(0.5, 0.95, f.x)), 1.1, sky_light)
 	if not fog_on or not out:
 		f.x = 0.0
-	_global(&"fog", f.x)
+	_global(&"fog", minf(f.x, FIRST_PERSON_GROUND_FOG) if game.view != null and game.view.first_person else f.x)
 	ground_fog = f.x
 	if f.x <= 0.0:
 		return
@@ -1214,16 +1209,23 @@ func _update_wind(delta: float) -> void:
 	if ground_fog > 0.0:
 		fog_drift -= dir * delta * (0.15 + 0.3 * storm_wind)
 		_global(&"fog_drift", fog_drift)
+	if game.tracks != null:
+		game.tracks.set_fog(ground_fog, fog_drift, Vector2.DOWN.rotated(deg_to_rad(light_side * 45.0)))
 	_global(&"cloud_offset", cloud_pos)
 	_global(&"wind", wind)
+	update_waves(delta)
+	_global(&"wave_rough", wave_rough)
 	update_surf(delta, storm_wind)
 	_global(&"surf_sea", Vector2(surf_clock, sea_rough))
 
 
 ## The clock was set by hand (the photo mode's sky, PhotoMode): the season's colours, the leaves, the snow
-## and the wet ground take it at once, not over minutes, and the light is worked out on the next frame.
+## and the wet ground take it at once, not over minutes, and the light, the sea and the waves on the water
+## are worked out on the next frame.
 func settle() -> void:
 	red_sky = 0.0
+	wave_rough = -1.0
+	_sea_known = false
 	_slow_weather(1000.0)
 	after_rain = 1.0 if game.clock.rain > 0.2 else 0.0
 	slow_now = true
@@ -1298,6 +1300,14 @@ func _slow_weather(delta: float) -> void:
 	if game.drifts_root != null:
 		# The terrain shader shrinks them as the snow melts (drift_size).
 		game.drifts_root.visible = clock.snow > 0.3
+
+
+## Moves the roughness of the wind's waves `delta` seconds on towards what the wind blowing now raises (see WAVE_WIND).
+func update_waves(delta: float) -> void:
+	var rough := clampf(inverse_lerp(WAVE_WIND.x, WAVE_WIND.y, wind_now.length()), 0.0, 1.0)
+	if wave_rough < 0.0:
+		wave_rough = rough
+	wave_rough = lerpf(wave_rough, rough, minf(1.0, delta / (WAVE_RISE if rough > wave_rough else WAVE_FALL)))
 
 
 ## Moves the surf's clock and the sea's roughness `delta` seconds on, the weather's wind
@@ -1377,7 +1387,9 @@ func _first_person_sky(night: float, cut_on: bool, background: Color) -> Color:
 	var on: bool = game.view != null and game.view.perspective and not cut_on
 	# The perspective view (CameraRig.orbit_fov) begins its fog as far past the player as
 	# the first-person one past the eyes.
-	var depth := FIRST_PERSON_FOG
+	# (Thick fog on the ground hides them sooner, and the sky with them.)
+	var thick := smoothstep(0.5, 0.95, ground_fog)
+	var depth := FIRST_PERSON_FOG.lerp(THICK_FOG_SEEN, thick)
 	if on and not game.view.first_person:
 		depth += Vector2.ONE * game.view.orbit_distance()
 	if env.fog_enabled != on or (on and env.fog_depth_begin != depth.x):
@@ -1389,7 +1401,7 @@ func _first_person_sky(night: float, cut_on: bool, background: Color) -> Color:
 		env.fog_sky_affect = 0.0
 	if not on:
 		return background
-	background = Color(0.56, 0.72, 0.86).lerp(background, night)
+	background = Color(0.56, 0.72, 0.86).lerp(background, night).lerp(Color(0.72, 0.75, 0.77).lerp(Color(0.16, 0.19, 0.3), night), thick)
 	if env.fog_light_color != background:
 		env.fog_light_color = background
 	return background

@@ -2,8 +2,9 @@ extends "res://src/client/settings_store.gd"
 ## Game settings, part 3 (see settings.gd): apply, which pushes every setting into the
 ## modules (and the playtest switches to a server), and the changes that apply and save.
 
-## Loaded when a world is there: the main menu's scene reads the settings without the trees and the things' meshes
-## (src/client/start.gd).
+## Loaded when a world is there: the main menu's scene reads the settings without the view, the trees and the things'
+## meshes (src/client/start.gd).
+const PIXEL_VIEW := "res://src/client/view/pixel_view.gd"
 const TREE_VOLUMES := "res://src/client/world/tree_volumes.gd"
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const VOXEL_CONTOUR := "res://src/client/view/voxel_contour.gd"
@@ -227,8 +228,10 @@ func apply() -> void:
 	# A real shadow falls on the things set down and the animals too, wherever there is one (from «среднее»: the row
 	# «Тень на вещах» went into «Качество теней», user 2026-12-11).
 	var things := shadows >= SHADOWS_MEDIUM
-	if PixelView.shadow_on_things != things:
-		PixelView.shadow_on_things = things
+	var view = game.view
+	var pixel_view: GDScript = load(PIXEL_VIEW) if view != null else null
+	if pixel_view != null and pixel_view.shadow_on_things != things:
+		pixel_view.shadow_on_things = things
 		# The lights casting a real shadow now light what the setting asks.
 		var lights: Array = []
 		if game.effects != null:
@@ -238,7 +241,7 @@ func apply() -> void:
 			lights.append(game.player.torch)
 		for light in lights:
 			if light is OmniLight3D and light.shadow_enabled:
-				PixelView.real_shadow(light, true)
+				pixel_view.real_shadow(light, true)
 	if game.fire_shadows != null:
 		game.fire_shadows.enabled = shadows >= SHADOWS_LOW
 	if game.player != null:
@@ -273,9 +276,8 @@ func apply() -> void:
 	RenderingServer.global_shader_parameter_set("layer_density", layer_density())
 	RenderingServer.global_shader_parameter_set("layer_line", float(layer_line()))
 	RenderingServer.global_shader_parameter_set("layer_back", float(layer_back()))
-	var view = game.view
-	if view != null and view.target_height != PixelView.TARGET_HEIGHT / view_pixel():
-		view.target_height = PixelView.TARGET_HEIGHT / view_pixel()
+	if pixel_view != null and view.target_height != pixel_view.TARGET_HEIGHT / view_pixel():
+		view.target_height = pixel_view.TARGET_HEIGHT / view_pixel()
 		view.on_screen_resized()
 	var hud = game.hud
 	use_marks()
@@ -327,18 +329,6 @@ func set_value(key: String, v: Variant) -> void:
 	save()
 
 
-## «Упрощённый режим» (the settings' «Автоматические действия»): every switch of a thing the game does by
-## itself for the player, on or off at once: the right tool into the hand (AutoTool), resowing a bed reaped,
-## eating and drinking from the bag (QuickNeeds), a tap beyond the reach walked to (TapWalk), the parts a
-## thing lacks queued before it (craft), the door's ghost in a room drawn
-## and what a blueprint lacks made (build mode).
-const AUTOMATIONS := ["auto_tool", "resow", "auto_eat", "tap_walk", "work_lock", "craft_parts", "build_room_door",
-	"build_make_lacking"]
-## The pickup's modes the simple mode sets (ActionsGather.PICKUP_ALL and PICKUP_NONE).
-const SIMPLE_PICKUP_ON := 0
-const SIMPLE_PICKUP_OFF := 3
-
-
 ## The simple mode as the settings stand: 1 every automation on (the pickup takes everything), 0 every one
 ## off (the pickup takes nothing), -1 some on and some off.
 func simple_mode() -> int:
@@ -357,6 +347,19 @@ func set_simple_mode(on: bool) -> void:
 	for k: String in AUTOMATIONS:
 		values[k] = on
 	values.pickup = SIMPLE_PICKUP_ON if on else SIMPLE_PICKUP_OFF
+	apply()
+	save()
+
+
+## Whether every one of WORKS is on.
+func works_on() -> bool:
+	return WORKS.all(func(k: String) -> bool: return bool(values[k]))
+
+
+## Turns every one of WORKS on or off, applied and saved once.
+func set_works(on: bool) -> void:
+	for k: String in WORKS:
+		values[k] = on
 	apply()
 	save()
 

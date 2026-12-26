@@ -33,6 +33,7 @@ const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const PersonEffects := preload("res://src/client/ui/person_effects.gd")
+const ServerWords := preload("res://src/client/ui/server_words.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
@@ -362,6 +363,11 @@ func _rows_page() -> void:
 	_choice_row("[volume]", ["[off]", "25%", "50%", "75%", "100%"], 4, {"stop": true})
 	# One that cannot change now: faded, its arrows off.
 	_choice_row("[weather]", ["[by_itself]", "[clear_n2]", "[rain_n2]"], 0, {"works": func() -> bool: return false})
+	_caption("[what_it_does_under_its_name]")
+	_choice_row("[real_weather]", ["[off]", "[on]"], 1, {"about": "[real_weather_about]"})
+	_choice_row("[over_the_load]", ["[dont_take]", "[take]"], 0, {"about": "[over_the_load_about]"})
+	# A text for each value, said as the value is.
+	_choice_row("[what_is_lost]", ServerWords.LOSSES.values(), 1, {"about": ServerWords.LOSSES_MEAN.values()})
 	_choices.refresh()
 	_choices.set_focus(0)
 	_caption("[a_switch_with_its_name]")
@@ -469,8 +475,8 @@ func _slots_page() -> void:
 	row.add_child(TabRow.split([["-5", "", _add_weight.bind(-5.0)], ["+5", "", _add_weight.bind(5.0)]]))
 
 
-## The dots by their one rule (kit.md, «Dots»): the colours, several reasons at once, the way a dot leads (DotsWay) and
-## the light of a part itself new.
+## The dots by their one rule (kit.md, «Dots»): the colours, several reasons at once, the throbber before it is known
+## whether there is one, the way a dot leads (DotsWay) and the light of a part itself new.
 func _dots_page() -> void:
 	_caption("[dots_colours]")
 	var row := _flow()
@@ -481,6 +487,16 @@ func _dots_page() -> void:
 	row = _flow()
 	row.add_child(_dotted("[craft]", true, ["new"]))
 	row.add_child(_dotted("[whats_new]", true, NEWS.keys()))
+	_caption("[dots_while_asked]")
+	row = _flow()
+	var asked := Kit.button("[whats_new]")
+	Kit.busy(asked, true)
+	asked.pressed.connect(_answer.bind(asked))
+	row.add_child(asked)
+	var line := Kit.row(5)
+	line.add_child(Kit.throbber())
+	line.add_child(UiStyle.label("[checking_for_updates]", UiStyle.MUTED))
+	row.add_child(line)
 	_caption("[dots_lead_to_the_place]")
 	var way := DotsWay.new()
 	way.told.connect(say)
@@ -516,6 +532,15 @@ func _see_dot(b: Button, title: String, unread: bool, news: Array) -> void:
 	else:
 		Dot.lead(b, shown.slice(1))
 	say(title)
+
+
+## A tap on the button with the throbber: the answer comes and leaves the red dot, the next tap sees it, one more asks
+## again.
+func _answer(b: Button) -> void:
+	var shown := Dot.shown(b)
+	Kit.busy(b, shown.is_empty())
+	Kit.dot(b, shown == ["busy"])
+	say(b.text)
 
 
 func _fields_page() -> void:

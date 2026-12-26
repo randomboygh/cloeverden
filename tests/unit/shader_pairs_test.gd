@@ -8,6 +8,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Trample := preload("res://src/client/world/trample.gd")
+const FogWays := preload("res://src/client/world/fog_ways.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -32,6 +33,7 @@ const LEAVES := "res://shaders/leaves.gdshader"
 const WATER := "res://shaders/water.gdshader"
 const FOUND := "res://shaders/found_glow.gdshader"
 const TRODDEN := "res://shaders/trample.gdshaderinc"
+const WAYS := "res://shaders/fog_ways.gdshaderinc"
 
 
 func run() -> void:
@@ -43,11 +45,13 @@ func run() -> void:
 	_pair(common, "ATLAS_COLUMNS", PixelTextures.TILES, "the terrain atlas's columns")
 	_pair(common, "ATLAS_ROWS", PixelTextures.ROWS, "the terrain atlas's rows")
 	_marks(common, land)
+	_borders(land)
 	_pair(common, "SWASH_REACH", WaterMesher.SWASH_REACH, "the surf's reach")
 	_pair(ground, "PRINT_MAP", Tracks.MAP, "the prints' map size")
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
 	_pair(ground, "PRINT_SHORT_LIFE", Tracks.SHORT_LIFE, "the life of a print on a house's floor")
 	_pair(ground, "PRINT_KEPT", Tracks.KEPT, "the b of a print of a trail")
+	_pair(ground, "PRINT_LAND", Tracks.LAND, "the b of the mark of a landing")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
 	_pair(land, "WOOD_REACH", WoodShade.REACH, "the columns a trunk's shadow reaches")
 	_pair(land, "WOOD_LONG", WoodShade.LONG, "the first code of a lying log's mark")
@@ -75,7 +79,14 @@ func run() -> void:
 	var grass := FileAccess.get_file_as_string(GRASS)
 	_pair(grass, "PLANT_ROW", PixelTextures.PLANT_ROW, "the plants in a row of their texture")
 	var trodden := FileAccess.get_file_as_string(TRODDEN)
-	_pair(trodden, "TRAMPLE_MAP", Trample.MAP, "the trodden grass's map size")
+	var ways := FileAccess.get_file_as_string(WAYS)
+	_pair(ways, "TRAMPLE_MAP", Trample.MAP, "the trodden grass's map size")
+	_pair(ways, "TRAMPLE_TICKS", Trample.TICKS, "the ticks a second of the trodden grass's clock")
+	_pair(ways, "WAYS_TEXELS", FogWays.TEXELS, "the texels a unit of the map of the fog's parted ways")
+	_pair(ways, "WAYS_MAP", FogWays.MAP, "that map's size")
+	_pair(ways, "WAYS_OPEN", FogWays.OPEN, "how long the fog takes to part")
+	_pair(ways, "WAYS_HOLD", FogWays.HOLD, "how long it stays parted")
+	_pair(ways, "WAYS_LIFE", FogWays.LIFE, "when it has closed again")
 	_pair(trodden, "TRAMPLE_DIRS", Trample.DIRS, "the ways trodden grass is pushed")
 	_pair(trodden, "TRAMPLE_LIFE", Trample.LIFE, "how long trodden grass takes to stand up")
 	# The turn of a column in a rare phenomenon's bloom (Clock.bloom_place): the numbers of the shader's hash are those
@@ -151,6 +162,26 @@ func _found_glow(land: String) -> void:
 	var theirs := land.replace("!IN_SHADOW_PASS && ", "")
 	var apart := lines.filter(func(line: String) -> bool: return not theirs.contains(line.strip_edges()))
 	_check(lines.size() > 12 and apart.is_empty(), "and is shown where its contour is: %s" % [apart])
+
+
+## The looks of the borders between two grounds: by name in the data, by their place in the shader's table; every natural
+## ground has one of its own, so that no two of them meet along the cells.
+func _borders(land: String) -> void:
+	_pair(land, "BORDER_SHIFT", Mat.BORDER_SHIFT, "the bits of a ground's look of borders")
+	_pair(land, "BORDER_HIGH", Mat.BORDER_HIGH, "the fourth bit of its look of borders")
+	_pair(land, "BORDER_WAVES", Mat.BORDERS.find("waves"), "the borders of a path")
+	_pair(land, "BORDER_LAID", Mat.BORDERS.find("laid"), "the borders of what is laid by hand")
+	_check(land.contains("const vec4 BORDERS[%d] = " % Mat.BORDERS.size()), "the shader's table has every look of borders")
+	_check(_number(land, "BORDER_STEP") > _number(land, "NO_MATERIAL"), "a step of priority is over every material's number")
+	for look in Mat.BORDERS.size():
+		var bits := Mat._border_bits(look)
+		_check((bits >> Mat.BORDER_SHIFT & 7 | bits >> Mat.BORDER_HIGH & 8) == look and bits & ~(7 << Mat.BORDER_SHIFT | 1 << 18) == 0,
+			"the look %s is read as it was put" % Mat.BORDERS[look])
+	var straight := []
+	for r: Dictionary in Mat.RECORDS:
+		if r.marks != "none" and r.role != "ore" and Mat.border_of(r) == Mat.BORDERS.find("laid"):
+			straight.append(r.id)
+	_check(straight.is_empty(), "every natural ground's borders have a look of their own: %s" % [straight])
 
 
 ## The text of the function of `code` whose head begins with `head`, up to its first empty line.

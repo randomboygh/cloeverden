@@ -4,7 +4,8 @@ extends RefCounted
 ## hidden view of a warm-up (ShaderWarmup.ask) draws each kind of thing once under every mix of lights, the night's too;
 ## the page puts the programs asked for in those frames off and has them built in the background (tools/web_programs.js).
 ## The loading waits for the last one (done). The warm-up then draws with all of them (warm); what the things of the world
-## brought by then is put off the same way, and it draws once more when that is built (warmed).
+## brought by then is put off the same way, and it draws once more when that is built (warmed). What was asked for is kept
+## for the next start, whose page builds it from its first seconds on.
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
@@ -61,9 +62,10 @@ func _init(its_game, its_page, its_asker = null) -> void:
 ## Every frame of the loading, first in it.
 func step() -> void:
 	frames += 1
+	var asks_now: bool = asker != null and not asks.is_empty() and Engine.get_process_frames() != made_frame
 	# The browser shows no frame while its graphics process builds a program (the page's `loop`): one drawn then only
-	# lengthens what that process has to do.
-	unseen = bool(page.unseen)
+	# lengthens what that process has to do. One that asks is drawn, seen or not: it asks by drawing.
+	unseen = bool(page.unseen) and not asks_now
 	unseen_frames += int(unseen)
 	RenderingServer.render_loop_enabled = not unseen
 	game.chunks.unseen = unseen
@@ -111,6 +113,8 @@ func warmed() -> bool:
 		return false
 	page.on = false
 	waits = not done()
+	if not waits:
+		page.keep()
 	return not waits
 
 
@@ -127,6 +131,9 @@ func close() -> void:
 		summary = "Shaders beside the world: %d of %d programs built in %.1f s, %d of them waited for, %d failed; the land alone %.1f s, all %.1f s; %d of %d frames unseen, the page held %d ms, %d draws left out" % [
 			int(page.built), int(page.asked), maxf(float(page.ended) - float(page.began), 0.0) / 1000.0, int(page.forced), int(page.failed),
 			land_ms / 1000.0, all, unseen_frames, frames, int(page.held), int(page.skipped)]
+		if int(page.kept) > 0:
+			summary += "; of the last start's %d programs %d were given to the browser before the menu, %d were asked for, and %d others" % [
+				int(page.kept), int(page.early), int(page.used), int(page.others)]
 	Journal.info("view", summary)
 
 

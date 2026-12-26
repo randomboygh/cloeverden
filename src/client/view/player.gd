@@ -18,7 +18,8 @@ const FishingLine := preload("res://src/client/view/fishing_line.gd")
 const KiteView := preload("res://src/client/view/kite_view.gd")
 ## What the torch in hand throws a real shadow of: all but the player holding it and the sun's own casters (and the
 ## grass's but on «очень высокое»: PixelView.plant_casters, Sky._update_torch).
-const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER)
+const TORCH_CASTERS := 0xFFFFF & ~(PixelView.LAYER_PLAYER | PixelView.LAYER_SUN_CASTER | PixelView.LAYER_PLANT_CASTER
+	| PixelView.LAYERS_REACH)
 ## The warm light of a flame in hand; a light of another colour (Items.light_tint) shines in its own (light_of).
 const TORCH_COLOR := Color(1.0, 0.55, 0.25)
 const Boats := preload("res://src/client/view/boats.gd")
@@ -877,9 +878,8 @@ func place_sprite() -> void:
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LYING_FORWARD * _fallen() * CELL
 	elif anim == "sit":
 		drawn_at.y += sit_high * CELL
-	if _leap_from.is_finite():
-		var t := clampf(_leap_time / LEAP_TIME, 0.0, 1.0)
-		drawn_at = _leap_from.lerp(position, t) + Vector3(0.0, 4.0 * t * (1.0 - t) * LEAP_HIGH * CELL, 0.0)
+	if leaping():
+		drawn_at = feet()
 	if anim in DEATHS:
 		# A body longer than its frame has room for beside its feet lies further aside
 		# (SpriteSheet.shifts).
@@ -1398,6 +1398,19 @@ func skating() -> bool:
 ## How deep the water over the feet is (Body.water_depth).
 func water_depth() -> float:
 	return body.water_depth
+
+
+## Whether the figure flies off a vessel (leap_from).
+func leaping() -> bool:
+	return _leap_from.is_finite()
+
+
+## Where the figure's feet are (world units): the body's, or on their way in a leap off a vessel.
+func feet() -> Vector3:
+	if not leaping():
+		return position
+	var t := clampf(_leap_time / LEAP_TIME, 0.0, 1.0)
+	return _leap_from.lerp(position, t) + Vector3(0.0, 4.0 * t * (1.0 - t) * LEAP_HIGH * CELL, 0.0)
 
 
 ## Whether the player steers the body (a stick or keys held).

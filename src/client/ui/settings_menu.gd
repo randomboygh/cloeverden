@@ -61,7 +61,7 @@ const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 ## A newer build, the changes it brings and those new since the build run before (changes page).
 const Updates := preload("res://src/client/net/updates.gd")
-const CaveLayers := preload("res://src/client/view/cave_layers.gd")
+const Choices := preload("res://src/client/common/choices.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 ## «Витрина интерфейса», loaded only when opened.
 const GALLERY := "res://src/client/ui/ui_gallery.gd"
@@ -143,6 +143,77 @@ const SCALES := ["[volume]", "[nature]", "[interface]", "[how_often]", "[interfa
 	"[skill_growth]", "[darkening_per_level]", "[line_height]", "[ahead_first_layers]", "[ahead_stretch]",
 	"[above_first_layers]", "[above_stretch]", "[density_of_the_first]", "[shadow_map]", "[building_decay_stage]"]
 
+## What an option does, said under its name (ChoiceRows, "about"): only where the name does not say it (the user's ask,
+## 2026-12-24), in a line of an upright phone's window, two at most. What changes with the value or the device is given
+## with its row (_about_of).
+const ABOUT := {
+	"[real_time]": "[real_time_about]",
+	"[real_season]": "[real_season_about]",
+	"[real_weather]": "[real_weather_about]",
+	"[simple_mode]": "[simple_mode_about]",
+	"[auto_pickup]": "[auto_pickup_about]",
+	"[over_the_load]": "[over_the_load_about]",
+	"[take_the_right_tool]": "[take_the_right_tool_about]",
+	"[resow_when_reaping]": "[resow_when_reaping_about]",
+	"[eat_and_drink_by_itself]": "[eat_and_drink_by_itself_about]",
+	"[walk_to_a_tap]": "[walk_to_a_tap_about]",
+	"[make_with_parts]": "[make_with_parts_about]",
+	"[door_in_a_room]": "[door_in_a_room_about]",
+	"[make_lacking_setting]": "[make_lacking_setting_about]",
+	"[all_of_these]": "[all_of_these_about]",
+	"[quarry_by_levels]": "[quarry_by_levels_about]",
+	"[plants_and_mowing]": "[plants_and_mowing_about]",
+	"[seed_by_the_stump]": "[seed_by_the_stump_about]",
+	"[fishing_and_panning]": "[fishing_and_panning_about]",
+	"[sharpen_by_itself]": "[sharpen_by_itself_about]",
+	"[torch_in_the_dark]": "[torch_in_the_dark_about]",
+	"[bandage_by_itself]": "[bandage_by_itself_about]",
+	"[follow_a_player]": "[follow_a_player_about]",
+	"[pause_when_away]": "[pause_when_away_about]",
+	"[things_from_the_bag]": "[things_from_the_bag_about]",
+	"[ground_under_a_figure]": "[ground_under_a_figure_about]",
+	"[controls_size]": "[controls_size_about]",
+	"[stick_kind]": "[stick_kind_about]",
+	"[windows]": "[windows_about]",
+	"[asks_place]": "[asks_place_about]",
+	"[fade_when_idle]": "[fade_when_idle_about]",
+	"[news_marks]": "[news_marks_about]",
+	"[newcomer_hints]": "[newcomer_hints_about]",
+	"[death_words]": "[death_words_about]",
+	"[map_shows_things]": "[map_shows_things_about]",
+	"[map_shows_sacks]": "[map_shows_sacks_about]",
+	"[map_shows_places]": "[map_shows_places_about]",
+	"[map_shows_trail]": "[map_shows_trail_about]",
+	"[map_shows_treasure]": "[map_shows_treasure_about]",
+	"[map_shows_bells]": "[map_shows_bells_about]",
+	"[map_shows_land]": "[map_shows_land_about]",
+	"[level_and_cut]": "[level_and_cut_about]",
+	"[stats_button]": "[stats_button_about]",
+	"[second_hand_upright]": "[second_hand_upright_about]",
+	"[two_finger_camera]": "[two_finger_camera_about]",
+	"[key_hints]": "[key_hints_about]",
+	"[action_hints]": "[action_hints_about]",
+	"[how_often]": "[how_often_about]",
+	"[quality]": "[quality_about]",
+	"[scale]": "[scale_about]",
+	"[fps_limit]": "[fps_limit_about]",
+	"[vsync]": "[vsync_about]",
+	"[trees_detail]": "[trees_detail_about]",
+	"[weather_and_fire]": "[weather_and_fire_about]",
+	"[life_in_the_air]": "[life_in_the_air_about]",
+	"[breath_and_dust]": "[breath_and_dust_about]",
+	"[heat_shimmer]": "[heat_shimmer_about]",
+	"[fog]": "[fog_about]",
+	"[haze_at_the_edge]": "[haze_at_the_edge_about]",
+	"[screen_effect]": "[screen_effect_about]",
+	"[chromatic_aberration]": "[chromatic_aberration_about]",
+	"[soft_glow]": "[soft_glow_about]",
+	"[palette]": "[palette_about]",
+	"[retro_pixel]": "[retro_pixel_about]",
+	"[analytics]": "[analytics_about]",
+	"[help_improve]": "[help_improve_about]",
+}
+
 signal closed
 
 var game
@@ -162,6 +233,11 @@ var _keys_page
 ## The page the tabs were made for.
 var _tabs_page := ""
 var _version: Label
+## Its row: before it, while «Что нового» is asked for (_tell_version), a throbber.
+var _version_row: HBoxContainer
+var _throbber: Control
+## The page «Что нового» shows and waits for the answer.
+var _awaits := false
 var _changes: Button
 ## «Очистить журнал» beside «Назад» on the freezes' page (two taps, TwoTap).
 var clear: Button
@@ -269,9 +345,13 @@ func _ready() -> void:
 	build("", 6, Kit.WIDTH)
 	_title = Kit.title("")
 	box.add_child(_title)
+	_version_row = Kit.row(5)
+	_version_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(_version_row)
+	_throbber = Kit.throbber()
+	_version_row.add_child(_throbber)
 	_version = UiStyle.label("", UiStyle.MUTED)
-	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_version)
+	_version_row.add_child(_version)
 	# The tabs joined as one, as tall as the window's buttons (TabRow.tabs).
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", -2)
@@ -360,9 +440,7 @@ func open_gallery() -> Control:
 ## this window and the pause menu close, as for the draw calls' count, so each effect is
 ## seen over the world as it plays. Returns the window.
 func open_screen_effects() -> Control:
-	close()
-	if get_tree().paused:
-		game.hud.toggle_menu()
+	_to_the_game()
 	# One at a time: the one open goes, letting its effects go.
 	for c in get_parent().get_children():
 		if c.get_script() != null and (c.get_script() as Script).resource_path == SCREEN_EFFECTS:
@@ -370,6 +448,13 @@ func open_screen_effects() -> Control:
 	var w: Control = load(SCREEN_EFFECTS).new(game)
 	get_parent().add_child(w)
 	return w
+
+
+## This window and the pause menu under it close: what was asked for shows in the game going on.
+func _to_the_game() -> void:
+	close()
+	if get_tree().paused:
+		game.hud.toggle_menu()
 
 
 ## Opens page `which`; from the changes, freezes and report pages «Назад» goes to page
@@ -429,14 +514,12 @@ func _fill() -> void:
 	_asks.disarm()
 	var which := page
 	var info := build_info()
-	_version.text = Lang.f("[version]", [info.version, info.commit, info.date])
-	_version.visible = which != "settings" and which != "keys"
+	_tell_version()
+	_version_row.visible = which != "settings" and which != "keys"
 	_changes.visible = which == "test"
 	_feedback.visible = which == "changes"
 	clear.visible = which in SHARED_TABS and sections[which] in DiagReport.CLEARS
-	_update.visible = which == "changes" and Updates.newer()
-	_update.disabled = false
-	_update.text = "[update]"
+	_light_update()
 	copy.visible = which == "probe"
 	copy_row.visible = which in SHARED_TABS
 	for b: Button in [copy, copy_tab, _copy_all]:
@@ -571,7 +654,7 @@ func _add_rows(rows: Array) -> void:
 				# Its novelty mark's id (NewsMarks): "settings/<tab>/<id>".
 				b.set_meta("news_id", "%s/%s" % [_filled, r.id])
 		else:
-			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable())
+			_add_row(r[0], r[1], r[2], r[3], r[4] if r.size() > 4 else "", r[5] if r.size() > 5 else Callable(), _about_of(r))
 
 
 ## The novelty marks (NewsMarks) of page `which`: a dot on a tab with a marked row under it (a frame on a marked tab
@@ -625,6 +708,8 @@ func build_ahead() -> bool:
 		var was := [list, choices, _actions, _noted]
 		_new_kept(key, shape)
 		_add_rows(rows)
+		# Its heights measured too (_cells), or the window would measure every section's as it opens.
+		_height(rows, 1)
 		list = was[0]
 		choices = was[1]
 		_actions = was[2]
@@ -664,7 +749,7 @@ func _shape(rows: Array) -> Array:
 				d.marker = game.markers.list[r.marker].duplicate(true)
 			out.append(d)
 		else:
-			out.append([r[0], r[1], r[4] if r.size() > 4 else ""])
+			out.append([r[0], r[1], r[4] if r.size() > 4 else "", _about_of(r)])
 	return out
 
 
@@ -898,26 +983,26 @@ func _player_rows() -> Array:
 ## layers (CaveLayers).
 func _cave_rows() -> Array:
 	var s = game.settings
-	var counts: Array = CaveLayers.FIRSTS.map(func(v: int) -> String: return str(v))
-	var stretches: Array = CaveLayers.STRETCHES.map(func(v: int) -> String: return str(v))
-	var lines: Array = CaveLayers.LINES.map(func(v: int) -> String: return "%+d" % v if v != 0 else "[0_feet]")
+	var counts: Array = Choices.LAYER_FIRSTS.map(func(v: int) -> String: return str(v))
+	var stretches: Array = Choices.LAYER_STRETCHES.map(func(v: int) -> String: return str(v))
+	var lines: Array = Choices.LAYER_LINES.map(func(v: int) -> String: return "%+d" % v if v != 0 else "[0_feet]")
 	var percents := func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
 	var rows := [
 		# For the whole world: how much darker each level under the sea gets.
 		_section("moon", "[depth]"),
-		["[darkening_per_level]", CaveLayers.DEPTH_STEPS.map(percents),
+		["[darkening_per_level]", Choices.DEPTH_STEPS.map(percents),
 			func() -> int: return s.values.cut_depth,
 			func(i: int) -> void: s.set_value("cut_depth", i)],
 		_section("cells", "[layers]"),
 	]
 	# The view in layers (CaveLayers).
 	var settings := [["[line_height]", "layer_line", lines],
-		["[cut_behind]", "layer_back", CaveLayers.BACKS.map(func(v: int) -> String: return str(v))],
+		["[cut_behind]", "layer_back", Choices.LAYER_BACKS.map(func(v: int) -> String: return str(v))],
 		["[ahead_first_layers]", "layer_front_from", counts],
 		["[ahead_stretch]", "layer_front_stretch", stretches],
 		["[above_first_layers]", "layer_above_from", counts],
 		["[above_stretch]", "layer_above_stretch", stretches],
-		["[density_of_the_first]", "layer_density", CaveLayers.DENSITIES.map(percents)]]
+		["[density_of_the_first]", "layer_density", Choices.LAYER_DENSITIES.map(percents)]]
 	var note := "[only_what_is_in_front]"
 	for r: Array in settings:
 		var setting: String = r[1]
@@ -985,8 +1070,8 @@ func _consent_answered(yes: bool, which: String) -> void:
 
 
 ## The `debug` tab: what is shown on screen, the tools that look into the drawing (the
-## picture's parts, the draw calls, the shader probe, the interface's gallery), and what
-## cannot be undone (the probe from its start, wiping all data).
+## picture's parts, the draw calls, the shader probe, the interface's gallery) or try the
+## report of a freeze, and what cannot be undone (the probe from its start, wiping all data).
 func _debug_rows() -> Array:
 	var s = game.settings
 	return [
@@ -1019,15 +1104,16 @@ func _debug_rows() -> Array:
 			func(i: int) -> void: s.perspective = i],
 		_section("hammer", "[tools]"),
 		{"action": "[break_down_draw_calls]", "do": func() -> void:
-			close()
-			if get_tree().paused:
-				game.hud.toggle_menu()
+			_to_the_game()
 			game.draw_census.start()},
 		{"action": "[what_is_drawn]", "leads": true, "do": func() -> void: open("parts")},
 		{"action": "[shader_probe]", "leads": true, "do": _run_probe},
 		{"action": "[ui_gallery]", "do": func() -> void: open_gallery()},
 		{"action": "[screen_effects]", "do": func() -> void: open_screen_effects()},
 		{"action": "[reload_mod_data]", "do": func() -> void: s.reload_mods()},
+		{"action": Lang.f("[try_the_report]", [roundi(game.perf.TRY_MS / 1000.0)]), "do": func() -> void:
+			_to_the_game()
+			game.perf.try_stall()},
 		_section("trash", "[danger]"),
 		{"action": "[shader_probe_again]", "do": func() -> void:
 			ShaderProbe.clear()
@@ -1109,14 +1195,10 @@ func _game_rows() -> Array:
 ## that means; on a server its own rule, faded.
 func _death_rows() -> Array:
 	var s = game.settings
-	var means: Array = ServerWords.LOSSES_MEAN.values()
 	return [
 		_section("map_grave", "[death]"),
 		["[what_is_lost]", ServerWords.LOSSES.values(), _death_loss,
-			func(i: int) -> void:
-				s.set_value("death_loss", i)
-				_noted.death_loss.text = means[i], "", _solo],
-		{"note": means[_death_loss()], "id": "death_loss"},
+			func(i: int) -> void: s.set_value("death_loss", i), "", _solo, ServerWords.LOSSES_MEAN.values()],
 	] + ([] if _solo() else [{"note": "[death_set_by_the_server]"}])
 
 
@@ -1162,10 +1244,6 @@ func _auto_rows() -> Array:
 		["[walk_to_a_tap]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.tap_walk),
 			func(i: int) -> void: s.set_value("tap_walk", i == 1)],
-		# The action button held and pulled down is locked: the work it was at goes on by itself (WorkLock).
-		["[work_lock]", ["[off]", "[on]"],
-			func() -> int: return int(s.values.work_lock),
-			func(i: int) -> void: s.set_value("work_lock", i == 1)],
 		# A thing whose parts are short made with them: the parts queued before it where
 		# what is there makes them (decision 217; off by default, the user's pick 2026-12-19).
 		["[make_with_parts]", ["[off]", "[on]"],
@@ -1181,7 +1259,44 @@ func _auto_rows() -> Array:
 		["[make_lacking_setting]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.build_make_lacking),
 			func(i: int) -> void: s.set_value("build_make_lacking", i == 1)],
+	] + _work_rows()
+
+
+## «Автоматическая работа» of the `game` tab (the user's pick 2026-12-25: a switch each and one over them all): the lock on
+## the action button and what it goes on with (WorkLock), faded while the lock is off, what the body sees to by itself
+## (SelfCare) and following a player (FollowWalk). The one over them is lit while every one is on, as «Упрощённый режим».
+func _work_rows() -> Array:
+	var s = game.settings
+	var locks := func() -> bool: return bool(s.values.work_lock)
+	var row := func(title: String, key: String, may := Callable()) -> Array:
+		return [title, ["[off]", "[on]"],
+			func() -> int: return int(s.values[key]),
+			func(i: int) -> void:
+				s.set_value(key, i == 1)
+				refresh.call_deferred()] + (["", may] if may.is_valid() else [])
+	return [
+		_section("work_lock", "[work_by_itself]"),
+		["[all_of_these]", ["[off]", "[on]"],
+			func() -> int: return int(s.works_on()),
+			func(i: int) -> void:
+				s.set_works(i == 1)
+				refresh.call_deferred()],
+		row.call("[work_lock]", "work_lock") + ["", Callable(), _lock_about()],
+		row.call("[quarry_by_levels]", "work_quarry", locks),
+		row.call("[plants_and_mowing]", "work_plants", locks),
+		row.call("[seed_by_the_stump]", "work_seeds", locks),
+		row.call("[fishing_and_panning]", "work_fish", locks),
+		row.call("[sharpen_by_itself]", "auto_sharpen"),
+		row.call("[torch_in_the_dark]", "auto_torch"),
+		row.call("[bandage_by_itself]", "auto_bandage"),
+		row.call("[follow_a_player]", "follow_player"),
 	]
+
+
+## How the lock on the action button is shut: by a finger, or by its key, named as it is bound now.
+func _lock_about() -> String:
+	var keys := Keys.names("work_lock")
+	return "[work_lock_about]" if game.controls.touch or keys == "" else Lang.f("[work_lock_about_key]", [keys])
 
 
 ## The `other` tab: the saves put into a file and taken from one («Сохранения», _saves_rows),
@@ -1544,10 +1659,12 @@ func _take_saves(error: String) -> void:
 	game.settings.frozen = true
 	var job := SavesFile.new()
 	if not job.take(SavesFile.COPY):
+		# One world, given by another player, has a place of its own.
+		var why: String = "[a_file_of_one_world]" if SavesFile.kind_of(SavesFile.COPY) == SavesFile.ONE_WORLD else job.out.error
 		DirAccess.remove_absolute(SavesFile.COPY)
 		game.save.active = was
 		game.settings.frozen = false
-		saves_told("import_saves", job.out.error, false)
+		saves_told("import_saves", why, false)
 		return
 	_saves_job = job
 	while not job.step(SAVES_STEP_MS):
@@ -1639,7 +1756,7 @@ func _cheats_note(shared := "") -> Array:
 	if game.link.join_url == "":
 		return []
 	if not game.settings.may_cheat():
-		return [{"note": "[cheats_are_off_here]" if game.link.hosted != null else "[cheats_you_may_not]"}]
+		return [{"note": "[cheats_are_off_here]" if game.link.mine() != null else "[cheats_you_may_not]"}]
 	return [{"note": shared}] if shared != "" else []
 
 
@@ -1649,7 +1766,7 @@ func _cheats_note(shared := "") -> Array:
 func _cheats_rows() -> Array:
 	var link = game.link
 	var rows := [_section("star", "[cheats]")]
-	if link.hosted == null:
+	if link.mine() == null:
 		rows.append({"note": "[cheats_you_may]" if game.settings.may_cheat() else "[cheats_you_may_not]"})
 		return rows
 	var whom: Array = link.CHEATS.keys()
@@ -1690,7 +1807,7 @@ func _server_rows() -> Array:
 	var s = game.settings
 	var joined: bool = game.link.join_url != ""
 	var playtest: bool = joined and game.link.welcome_says("playtest")
-	var host: bool = joined and (game.link.hosted != null or game.link.welcome_says("host"))
+	var host: bool = joined and (game.link.mine() != null or game.link.welcome_says("host"))
 	var rows := [_section("server", "[test_server_github]")]
 	if playtest:
 		rows += [
@@ -1720,7 +1837,7 @@ func _server_rows() -> Array:
 		{"action": "[test_world_on_the_server]", "do": func() -> void: s.test_server("new test"), "confirm": true},
 		{"action": "[new_world_on_the_server]", "do": func() -> void: s.test_server("new"), "confirm": true},
 	]
-	if game.link.hosted != null:
+	if game.link.mine() != null:
 		# The server is made here: its worlds are this device's.
 		for w: Dictionary in s.server_worlds():
 			var called: String = Lang.f("[world_day]", [w.seed, w.day])
@@ -1730,7 +1847,7 @@ func _server_rows() -> Array:
 				"do": func() -> void: s.test_server("world " + str(w.dir).get_file()), "confirm": true})
 	else:
 		rows.append({"action": "[the_servers_worlds_list_in]", "do": func() -> void: s.test_server("worlds")})
-	if game.link.hosted != null:
+	if game.link.mine() != null:
 		rows.append({"action": "[stop_the_server]", "do": func() -> void: game.link.stop_server(), "confirm": true})
 	elif not playtest:
 		rows.append({"action": "[stop_the_server]", "do": func() -> void: s.test_server("stop"), "confirm": true})
@@ -1759,28 +1876,44 @@ func _volume_row(name: String, key: String) -> Array:
 
 
 ## How tall `rows` (see section_rows) stand in the list in `columns` columns: the rows
-## between gaps fill a grid.
-static func _height(rows: Array, columns: int) -> int:
+## between gaps fill a grid, a line of it as tall as its tallest cell.
+func _height(rows: Array, columns: int) -> int:
 	var h := 0
 	var children := 0
-	var n := 0
+	var cells: Array[int] = []
 	for r in rows + [null]:
 		if r != null and not _is_section(r):
-			n += 1
+			cells.append(_cell_height(r))
 			continue
-		if n > 0:
-			var k := ceili(float(n) / columns)
-			h += k * ARROW + (k - 1) * 4
+		if not cells.is_empty():
+			for i in range(0, cells.size(), columns):
+				h += cells.slice(i, i + columns).max() + (4 if i > 0 else 0)
 			children += 1
-			n = 0
+			cells.clear()
 	for r in rows:
 		if r == null:
 			h += GAP
 			children += 1
 		elif _is_section(r):
-			h += Kit.SECTION_H
+			h += maxi(Kit.SECTION_H, UiStyle.icon(r.section).get_height())
 			children += 1
 	return h + maxi(0, children - 1) * 4
+
+
+## How tall row `r` of section_rows stands: what is said under its name counted, and a note's lines (_note).
+func _cell_height(r: Variant) -> int:
+	var words: Variant = _about_of(r) if r is Array else r.get("note", "")
+	if words is String and words == "":
+		return ARROW
+	var key := [Lang.code, r is Array and ChoiceRows.switch_on(r[1]) >= 0, r is Array, words]
+	if not _cells.has(key):
+		_cells[key] = ceili(choices.tall(r[1], words) if r is Array else maxf(ARROW, UiStyle.text_tall([words], ROW_WIDTH)))
+	return _cells[key]
+
+
+## The heights worked out (_cell_height), by the language, the kind of the cell and its words: measuring them all takes a
+## while on a phone, and the window asks for them each time it is laid out.
+var _cells := {}
 
 
 static func _is_section(r: Variant) -> bool:
@@ -1859,7 +1992,11 @@ var _refresh_in := 0.0
 
 
 func _process(delta: float) -> void:
-	if not visible or shown_rows.is_empty():
+	if not visible:
+		return
+	if _awaits and not Updates.asking():
+		_answered()
+	if shown_rows.is_empty():
 		return
 	_refresh_in -= delta
 	if _refresh_in <= 0.0:
@@ -1894,8 +2031,8 @@ func layout(screen: Vector2) -> void:
 		return
 	_set_columns(n)
 	_legend_grid.columns = CHANGE_KINDS.size() if n > 1 else 2
-	if _version.visible:
-		room -= _version.size.y + 6
+	if _version_row.visible:
+		room -= _version_row.size.y + 6
 	if _legend.visible:
 		room -= _legend.get_combined_minimum_size().y + 6
 	if not _tabs.visible:
@@ -2111,9 +2248,35 @@ static func _group_strip(group: String) -> HBoxContainer:
 ## «Обновить»: the newer build (the web page reloads, the others download it).
 func _update_game() -> void:
 	Updates.update()
-	if OS.has_feature("web"):
-		_update.disabled = true
-		_update.text = "[loading]"
+	_light_update()
+
+
+## «Обновить», there while a newer build is out; while the browser takes that in, it says so, under a throbber.
+func _light_update() -> void:
+	_update.visible = page == "changes" and Updates.newer()
+	_update.disabled = Updates.loading
+	_update.text = "[loading]" if Updates.loading else "[update]"
+	Kit.busy(_update, Updates.loading)
+
+
+## The build's line under the title; on «Что нового», while a newer build is asked for, that it is.
+func _tell_version() -> void:
+	_awaits = page == "changes" and Updates.asking()
+	_throbber.visible = _awaits
+	var info := build_info()
+	_version.text = "[checking_for_updates]" if _awaits else Lang.f("[version]", [info.version, info.commit, info.date])
+
+
+## The answer «Что нового» waited for is here, or none came. What a newer build brings comes on top at once, unless the
+## player reads on already, further down or in an older week: then «Обновить» alone tells of it, and the red dot on the
+## way here once the window is closed.
+func _answered() -> void:
+	if Updates.newer() and scroll.scroll_vertical == 0 and week_at == 0:
+		_fill()
+		return
+	_tell_version()
+	_light_update()
+	fit()
 
 
 ## The text of a change in the game's language, else English, else the one `text` holds (Russian
@@ -2231,8 +2394,7 @@ func _bench_rows() -> Array:
 				func() -> int: return int(bench.is_picked(k)),
 				func(on: int) -> void:
 					bench.pick(k, on == 1)
-					_bench_picked()])
-			rows.append({"note": bench.KIND_NOTES[i]})
+					_bench_picked(), "", Callable(), bench.KIND_NOTES[i]])
 		rows.append({"note": _bench_count(), "id": "bench_count"})
 		rows.append({"action": "[run_benchmark]", "do": func() -> void: bench.run(bench.picked), "confirm": true,
 			"works": bench.can_start() and not bench.picked.is_empty(), "id": "bench_run"})
@@ -2380,14 +2542,24 @@ func _paragraph(text: String, color: Color) -> Label:
 
 
 ## A row "name ‹ value ›"; `other` is shown when `getter` gives -1 (none of `values`);
-## while `works` (if given) says false the row is faded and its arrows do nothing.
+## while `works` (if given) says false the row is faded and its arrows do nothing; `about` stands
+## under its name (_about_of).
 ## A row of SCALES stops at its ends, the arrow towards the end it is at off.
-func _add_row(name: String, values: Array, getter: Callable, setter: Callable, other := "", works := Callable()) -> void:
-	var row := choices.add(_grid(), name, values, getter, setter, {"other": other, "works": works, "wrap": true,
-		"stop": name in SCALES})
+func _add_row(name: String, values: Array, getter: Callable, setter: Callable, other := "", works := Callable(),
+		about: Variant = "") -> void:
+	var opts := {"other": other, "works": works, "wrap": true, "stop": name in SCALES}
+	if about is Array or about != "":
+		opts.about = about
+	var row := choices.add(_grid(), name, values, getter, setter, opts)
 	if _filled.begins_with("settings/"):
 		# Its novelty mark's id (NewsMarks): "settings/<tab>/<name's key>".
 		row.set_meta("news_id", "%s/%s" % [_filled, name.trim_prefix("[").trim_suffix("]")])
+
+
+## What is said under the name of row `r` (section_rows): its own text, or texts, one for each value (its seventh
+## element), else the one ABOUT has; "" for none.
+static func _about_of(r: Array) -> Variant:
+	return r[6] if r.size() > 6 else ABOUT.get(r[0], "")
 
 
 ## A button as wide as a row that does `action` once (a way into the test world); with
@@ -2585,12 +2757,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Screen rectangles of the arrows, for the F3 debug line and the browser smoke test.
+## Screen rectangles of the arrows, for the F3 debug line and the browser smoke test; a row with a switch has none.
 func debug_rects() -> Dictionary:
 	var out := {}
 	for r in shown_rows:
 		var b: Button = r.right
-		out[r.name.text] = b.get_global_rect() if b.is_visible_in_tree() else Rect2()
+		out[r.name.text] = b.get_global_rect() if b != null and b.is_visible_in_tree() else Rect2()
 	return out
 
 

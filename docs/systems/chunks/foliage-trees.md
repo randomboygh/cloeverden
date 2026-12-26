@@ -66,7 +66,9 @@ Part of [Chunks on screen](../chunks.md). Grass, plants and crowns, standing tre
   stage changed, draws again only the chunks with something going bare, `changes_with_leaves`, and
   `refresh_trees("fruit")` those with a tree picked, `has_picked_fruit`; a chunk a step, REND-103). The species' colours are its ramp row (`RAMP_W`: its leaves' 7 steps, its bark's 4, its dry leaves'
   from `DRY_AT`, its blossom's from `BLOSSOM_AT`, its cut wood's from `WOOD_AT`; look.yaml's colours) in the drawings'
-  atlas under the drawings and the tops (`codes`, `ramps_y`, a row a species, `ramp_rows`), the bushes' after them. A corner
+  atlas under the drawings and the tops (`codes`, `ramps_y`, a row a species, `ramp_rows`), the bushes' after them. Keep a step no
+  lighter than about `#c6c6c6`: the day's light takes it 1.2 times brighter and a tree's own tone (`bark_life`) up to 1.08, past which it
+  clips to white and the trunk seems to glow (the birch's did, #1811). A corner
   is 68 bytes: its kind and own values (CUSTOM0), the crown's spheroid and the look's leaves (CUSTOM1; floats, see
   [pitfalls](../rendering/pitfalls.md)), the foot in UV2, the species' ramp row, drawing and bark map and the tree's
   turn in COLOR (one of `TreeLooks.TURNS` 64 ways, 5.6° apart, since 2026-11-30, eighths before: its low 3 bits in
@@ -350,7 +352,15 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   sand of a beach the surf runs up carries how far up from the waterline it lies (b `Tracks.WASH` + `WASH_STEP` a cell,
   from the surf sheet's corners, `WaterMesher.swash_map` of its column, kept in `Tracks._beach`), and `print_washed`
   in ground.gdshaderinc fades it by the waves of `surf_wave` that ran past it since it was made, each taking
-  `PRINT_WASH_BITE` of what was left as its front goes over (gone in two to four waves); wood chips
+  `PRINT_WASH_BITE` of what was left as its front goes over (gone in two to four waves); a jump leaves both its ends
+  (`Tracks.land`, whose feet are where: `footfalls.gd`, [body.md](../character/body.md)): one who stood pushes off with
+  both feet, a runner with the one they ran on, and both come down in a shallow bowl with clods flung round it, the wider the
+  higher the fall, up to one that hurts (`landing_mark.gd`, the user's pick of 2026-12-25; its edge and clods go by the
+  place). What a texel of that mark is stands in its b (`Tracks.LAND` + a part, `PRINT_LAND` in ground.gdshaderinc: a
+  hollow's far wall in the dark, its near lip in the light, the line, the bowl's floor), in snow a rim's codes; on turf only
+  a soft tone; where nothing gives (ice, a cave's dust, a house's floor, the surf's sand) the soles alone, as ordinary
+  prints there; it stops at the edge of stone, planks and open water, whose bed takes no prints at all; the grass is laid
+  aside all round (`Trample.press`); wood chips
   lie in the same map (`Tracks.chips`: b 1..5 sixteenths, 1 a bare texel of their patch, 2..5 a chip's tone,
   `CHIP_TONES` in ground.gdshaderinc), stamped on a clock of the game's days (`print_chip_now`, `Tracks.CHIP_STEPS` a
   day): `ground_print` in world.gdshader draws them in the ground's place, darkening over `CHIP_DAYS` until they
@@ -361,7 +371,7 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   reads through `trodden()` to lay the tufts and the mods' plants over and lower; they stand up again over
   `Trample.LIFE` seconds. On the water (swimming or in a vessel) `MainFrame._part_water` stamps the same map with
   `Trample.part` every `PART_STEP` moved, a lane pushed straight aside: the water lilies drift apart before the player
-  (up to `PART_TEXELS` in `trample.gdshaderinc`), gliding out over `PART_IN` and back by `LIFE`, easing at both ends (`Trample.parted`); a pad passed again goes on from where it is (its stamp set back, the clock counts `TICKS` a second). A floating lantern reads the same map at its place (`Trample.parted_at`, the CPU twin of `trodden(p, true)`) and glides aside with its flame as far as a lily (`GardenDecor.FLOAT_PART`). Both maps go to the renderer the frame a new print or trodden patch is laid (at most every
+  (up to `PART_TEXELS` in `trample.gdshaderinc`), gliding out over `PART_IN` and back by `LIFE`, easing at both ends (`Trample.parted`); a pad passed again goes on from where it is (its stamp set back, the clock counts `TICKS` a second). A floating lantern reads the same map at its place (`Trample.parted_at`, the CPU twin of `trodden(p, true)`) and glides aside with its flame as far as a lily (`GardenDecor.FLOAT_PART`). Under this map the same picture holds the ways parted through the fog (`fog_ways.gd`, [camera-effects.md](../rendering/camera-effects.md)). Both maps go to the renderer the frame a new print or trodden patch is laid (at most every
   `Tracks.SOON` seconds), so a print never lags the foot; clearing old ones waits for `FLUSH`; the trails a hunter reads lie
   in both maps too, on no clock ([wildlife/trails.md](../wildlife/trails.md)); `roof_map.gd` — the roof map for shaders (wrapped through `RoofMap.WRAP`; g is `CROWN` under a crown plus `NO_PUDDLE` on a top that drains or slopes and `SLOPED` on a sloping top, `top_bits`) and beside it the map of
   the columns' biomes (`biome_map`: r the biome, g the column's `Chunk.frost`, the snow of the heights it lets lie) with the multipliers of the materials' colour by biomes (`biome_tints`,

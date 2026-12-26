@@ -1,0 +1,98 @@
+{
+  "about": "Themed video 7 of 7 for 2026-12-22, «Interface»: the interface's novelties of PRs #1440-#1625 (tools/promo/README.md, The weekly video). Shots in 2026-12-22-interface.gd, the interface laid out as on a phone.",
+  "week": [
+    "2026-12-17",
+    "2026-12-22"
+  ],
+  "scenes": [
+    {
+      "shot": "if-pin",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Pin a recipe and gather",
+      "prs": [
+        1501
+      ]
+    },
+    {
+      "shot": "if-cave",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Caves appear on the map",
+      "caption_y": 0.63,
+      "prs": [
+        1594
+      ]
+    },
+    {
+      "shot": "if-walk",
+      "seconds": 6.5,
+      "kind": "new",
+      "title": "Tap it and walk there",
+      "caption_to": 3.4,
+      "prs": [
+        1551
+      ]
+    },
+    {
+      "shot": "if-glint",
+      "seconds": 6.0,
+      "kind": "new",
+      "title": "Frames catch the sun and the moon",
+      "prs": [
+        1584,
+        1589
+      ]
+    },
+    {
+      "shot": "if-mouse",
+      "seconds": 6.0,
+      "kind": "new",
+      "title": "Mouse hints on PC",
+      "caption_y": 0.69,
+      "prs": [
+        1440
+      ]
+    },
+    {
+      "shot": "if-fog",
+      "seconds": 5.5,
+      "kind": "new",
+      "title": "Thicker fog, soft glow",
+      "prs": [
+        1625
+      ]
+    },
+    {
+      "shot": "if-dyes",
+      "seconds": 5.5,
+      "kind": "improved",
+      "title": "Dyes sorted by color",
+      "caption_y": 0.385,
+      "prs": [
+        1441
+      ]
+    },
+    {
+      "shot": "if-clock",
+      "seconds": 9.0,
+      "kind": "new",
+      "title": "Always-on clock screen",
+      "caption_y": 0.273,
+      "prs": [
+        1570
+      ]
+    }
+  ],
+  "caption_y": 0.6,
+  "fps": 24,
+  "music": {
+    "score": "tools/promo/weekly/2026-12-22-interface.score.yaml"
+  },
+  "end": {
+    "seconds": 4.0,
+    "subtitle": "What's new: the interface",
+    "line": "Dec 17 - 22",
+    "y": 0.57
+  }
+}

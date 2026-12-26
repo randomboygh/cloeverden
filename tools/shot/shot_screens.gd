@@ -48,7 +48,7 @@ func _book_hint(event: String) -> void:
 
 
 ## The notices of the book as if told in a game that went on (Shots.NOTICES says what a row of `rows` holds).
-func _told(rows: Array) -> void:
+func _tell_notices(rows: Array) -> void:
 	var clock = main.clock
 	var at: float = clock.day + clock.time_of_day
 	var line := func(words: Variant) -> String:
@@ -142,7 +142,7 @@ func _open_screens(shot: Dictionary) -> void:
 	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
 	# `album`: the collectible cards had ({id: what is kept of it, Album.PARTS and on}), `wild` the parts that fit any,
 	# `shelf` the shelf shown, `viewer` [id, grade] a card on the whole screen.
-	# `told`: what was told on the screen (_told); `card` ["message", kind]: the page of the last of that kind.
+	# `told`: what was told on the screen (_tell_notices); `card` ["message", kind]: the page of the last of that kind.
 	if shot.has("book"):
 		var b: Dictionary = shot.book
 		# The server's knowledge too, so its next word does not bring the old back.
@@ -159,7 +159,7 @@ func _open_screens(shot: Dictionary) -> void:
 			for who in [main.host.player, main.character]:
 				who.album.from_dict({"cards": b.album, "wild": b.get("wild", 0)})
 		if b.has("told"):
-			_told(b.told)
+			_tell_notices(b.told)
 		# A book left open by the shot before.
 		for c: Node in main.hud.get_children():
 			if c.has_method("open_card"):
@@ -310,6 +310,8 @@ func _open_screens(shot: Dictionary) -> void:
 		# The player in looks of their own (as hello gives them; the `bag` shots set theirs apart).
 		main.host.player.looks = shot.looks
 		main.character.looks = shot.looks
+		# How far the life lived has them on their way to the next (`looks_life`: LooksLife, the act "days").
+		main.host.player.looks_life = shot.get("looks_life", {}).duplicate()
 	if shot.has("wear"):
 		for w: Variant in (shot.wear if shot.wear is Array else [shot.wear]):
 			# A thing to wear, or [thing, dye]: dyed as at a vat.

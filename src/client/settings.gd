@@ -13,6 +13,7 @@ extends "res://src/client/settings_playtest.gd"
 
 ## By path: the main menu's own scene has the settings, not what is of servers.
 const PLAYER_CODE := "res://src/client/net/player_code.gd"
+const SERVER_LIST := "res://src/client/net/server_list.gd"
 
 
 ## Reads the data of the world's mods again and puts it into the game (ModReload).
@@ -66,7 +67,7 @@ func join_test_server() -> void:
 		if url == "":
 			_note(why)
 			return
-		var name: String = ServerList.player_name()
+		var name: String = load(SERVER_LIST).player_name()
 		game.link.join_server(url, name if name != "" else "[player_n2]", ""))
 
 
@@ -83,9 +84,10 @@ func host_with_bot() -> void:
 	if not can_host() or game.link.join_url != "" or game.save.store == null:
 		return
 	game.save.flush()
+	var name: String = load(SERVER_LIST).player_name()
 	game.link.host_server({"world": game.save.world_dir(), "seed_value": int(game.world_seed),
 		"settings": game.world_options, "bots": 1,
-		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"})
+		"player": name if name != "" else "[host]"})
 
 
 ## The worlds of this device a server made here may go over to (TestCommands
@@ -128,8 +130,12 @@ func in_test_world() -> bool:
 ## Forgets the save of the test world with the world settings `options` (of them only
 ## the slopes count), so it is laid out anew from TestGround, or of the demo world
 ## (`seed_value` WorldStore.DEMO_SEED), built anew from its plan; when it is the world being
-## played, goes into it again at once without saving it first.
-func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void:
+## played, goes into it again at once without saving it first. False when another window of the
+## game or a server plays it: it stays.
+func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> bool:
+	var dir := WorldStore.world_dir(seed_value, options)
+	if game.save.taken(dir):
+		return false
 	var same := int(options.get("slopes", 0)) == int(game.world_options.get("slopes", 0))
 	if game.world_seed == seed_value and same and game.save.store != null:
 		game.save.active = false
@@ -137,16 +143,19 @@ func reset_test_world(options := {}, seed_value := WorldStore.TEST_SEED) -> void
 		WorldStore.write_current(seed_value, game.world_options)
 		game.restart()
 	else:
-		WorldStore.new(WorldStore.world_dir(seed_value, options)).erase()
+		WorldStore.new(dir).erase()
+	return true
 
 
 ## Forgets everything the game keeps on this device (the worlds with their maps and
 ## markers, the settings, who the player is to servers) and starts again as on the first start, from the main menu,
 ## without saving the world being played first: the saves under way end before their folders go, and none comes after.
+## A server of one's own that runs apart from the game is stopped for it.
 func wipe_all() -> void:
 	game.save.settle()
 	game.save.active = false
 	game.map_keeper.stop()
+	await game.link.stop_apart()
 	wipe_data()
 	load(PLAYER_CODE).forget()
 	game.restart(false)

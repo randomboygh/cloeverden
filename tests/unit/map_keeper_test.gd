@@ -109,8 +109,11 @@ class Link extends RefCounted:
 	func map_name() -> String:
 		return name
 
+	func mine() -> Node:
+		return hosted
 
-## A server made in this game, over the world in folder `dir`; `saves` is null for a world not saved.
+
+## A server made here, in this game or apart from it, over the world in folder `dir`; `saves` is null for a world not saved.
 class Made extends Node:
 	var saves: Variant = true
 	var store := {"dir": ""}

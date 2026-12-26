@@ -218,7 +218,7 @@ func open_note(s: Array) -> void:
 ## connection lost, hears only what is new.
 func greet() -> void:
 	var link = game.link
-	if _greeted or link.join_url == "" or not link.welcomed() or link.hosted != null or game.bot != null:
+	if _greeted or link.join_url == "" or not link.welcomed() or link.mine() != null or game.bot != null:
 		return
 	_greeted = true
 	var now := _server_says()
@@ -412,7 +412,7 @@ func toggle_gestures() -> void:
 ## tap on the world a call «Сюда» there (Controls.pointing).
 func make_gesture(name: String) -> void:
 	if name != game.player.gesture and not game.player.asleep:
-		game.sound.gesture(name, game.player.position)
+		game.sound.gesture(name, game.player.position, game.controls.held())
 	game.player.set_gesture(name)
 	game.net.request(Protocol.GESTURE, [name])
 
@@ -818,10 +818,17 @@ func book_open() -> bool:
 	return book_window != null and is_instance_valid(book_window) and book_window.visible
 
 
-## Opens «Книга знаний» over the bag on the card of `what` ("recipe" or "item") `id`
-## (the craft tab's «?», a finger held on a thing in the bag).
+## Opens «Книга знаний» over the bag on the card of `what` (KnowledgeBook.open_card) `id`: the name of what is chosen in
+## the bag, on the figure or on the craft tab (ThingLink), a thing of the bag tapped twice, an article the hint tells of.
 func open_book_at(what: String, id: String) -> Control:
 	return _show_book([what, id])
+
+
+## Opens «Книга знаний» over the bag with `typed` searched for in its first tab: the bag's search that found nothing.
+func look_in_book(typed: String) -> Control:
+	_show_book([])
+	book_window.look_for(typed)
+	return book_window
 
 
 ## Opens «Книга знаний» over the running game, and over the bag, which is there again once it closes: the button by the
@@ -918,6 +925,7 @@ func _book_closed() -> void:
 		_book_holds = false
 		get_tree().paused = false
 	bag.modulate.a = 1.0
+	bag.book_closed()
 	book_button.modulate = Color.WHITE
 	Dot.opened(book_button, false)
 	paint_news()
@@ -1132,8 +1140,8 @@ func _update_menu() -> void:
 	menu_panel.buttons.report.visible = froze > 0
 	# In the developer mode, or on a server that lets the player cheat.
 	menu_panel.buttons.test.visible = game.settings.testing_here()
-	# The window of the server made here (ServerLink.hosted), the world going on meanwhile.
-	menu_panel.buttons.server.visible = game.menu != null and game.link.hosted != null
+	# The window of the server made here (ServerLink.mine), the world going on meanwhile.
+	menu_panel.buttons.server.visible = game.menu != null and game.link.mine() != null
 	paint_news()
 	menu_panel.fit()
 
@@ -1146,10 +1154,10 @@ func paint_news() -> void:
 	if menu_button != null:
 		NewsMarks.paint(_bag_button, "bag|figure" + ("|team" if game.link.welcomed() else "") \
 			+ ("|land" if game.land.own(game.land.here()) else ""), "dot")
-		NewsMarks.paint(menu_button, "settings" + ("|host|running" if game.link.hosted != null else ""), "dot")
+		NewsMarks.paint(menu_button, "settings" + ("|host/settings|running" if game.link.mine() != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")
-	var ways := {"settings": "settings", "server": "host|running"}
+	var ways := {"settings": "settings", "server": "host/settings|running"}
 	if menu_panel != null:
 		for k: String in ways:
 			NewsMarks.paint(menu_panel.buttons[k], ways[k], "dot")

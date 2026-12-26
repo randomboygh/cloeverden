@@ -122,9 +122,11 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   `fire.base`). With no light held, a thing worn that glows (an item's `worn_light` with its `cold_light`: a
   crystal pendant, `Character.light_worn`, `Items.worn_glow`) widens the player's faint glow to its reach in its
   colour at `Sky.WORN_ENERGY`, steady and with no shadow; the others' glow the same (`Others._light_hands`).
+  A light's trail on the water by it is of its colour too (`water.gdshader` `fire_glint_colors`, from
+  `WaterEffects.glint_color`: the tint with its brightest channel at 1, a common flame's `FLAME_GLINT`).
 - The slice of levels (`cut_height`, set by `ChunkStreamer.update_cut` at once, without delay) is only the one
   chosen by the level buttons (`manual_level`): the levels above it melt as a ghost, a step per level, and
-  darker (`ghost_share`, `depth_fade`), around the player a clean window with an edge melting by dithering
+  darker (`cut_dither`, `depth_fade`), around the player a clean window with an edge melting by dithering
   (`WINDOW_IN`..`WINDOW_OUT`). The shaders hide only through the shared functions of `common.gdshaderinc`:
   `above_cut` / `cut_hides` and `gone_above` (small things: grass, particles, rays — by the same ghost as the
   ground: the slice removes nothing from the surface).
@@ -172,7 +174,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   one sees what is behind it; an open cell the ray only grazes at a corner (shorter than `LAYER_GRAZE`, in a
   diagonal view the rays of a row of pixels run along the corners of a diagonal rock face) does not count,
   or a line of single pixels showed the background there. The background under any slice is black, as the slice of rock far from the player
-  (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
+  (`sky.gd`). The «first layers» can be less than zero too (`Choices.LAYER_FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
   `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`). So the ceiling over
   the head, cut away with the slices behind the player (#1465), is never met by the ray: the hand's own choice,
@@ -182,7 +184,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 - What is set down or hung is no rock to the layers (user 2026-12-22: a step from the wall the lamps under a ceiling and
   a mirror's top turned to black scraps). A wall's face counts as the wall's own cell, but a thing hung on it as the open
   cell before it, a slice nearer: it was thinned out while its wall still stood, and the section of rock was painted
-  over the texels left out. So a voxel's face says by a flag whose it is (`VoxelModel.marks`, `UV2.x`), and `layer_keeps_thing`
+  over the texels left out. So a voxel's face says by a flag whose it is (`VoxelModel.marks`, `UV2.x`), and `layer_keeps`
   (`shaders/layers.gdshaderinc`) decides where the layers thin out its cell:
   - a thing of a room (`ChunkMesher.ROOM_VOXEL`: all that `Props._model` draws but the category «building» of
     `Items.prop_category`, `GardenDecor`'s moving parts, a banner's cloth) stays whole but in front of the player,

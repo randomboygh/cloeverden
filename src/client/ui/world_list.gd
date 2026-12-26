@@ -32,6 +32,13 @@ const FigureStage := preload("res://src/client/ui/figure_stage.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const LandMap := preload("res://src/client/ui/land_map.gd")
 const StartPage := preload("res://src/client/ui/start_page.gd")
+const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const PlayerCode := preload("res://src/client/net/player_code.gd")
+const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+## The windows of a world's file, compiled when first opened.
+const HAND_WORLD := "res://src/client/ui/hand_world.gd"
+const WORLD_FROM_FILE := "res://src/client/ui/world_from_file.gd"
+const CONTINUE_AS := "res://src/client/ui/continue_as.gd"
 ## The demo world's plan, compiled only when its row is picked (its seed, settings, start).
 const DEMO_WORLD := "res://src/shared/world/demo_world.gd"
 
@@ -58,6 +65,10 @@ var _scroll: ScrollContainer
 var stage: FigureStage
 var land: LandMap
 var _play: Button
+## «Передать мир…», null where there are no files to give (SavesFile.can_use).
+var _hand: Button = null
+## What came of a file taken in, or why a world is not given away or deleted.
+var _told: Label
 ## The worlds listed (as list_worlds gives them), the row of each, and the one picked.
 var worlds: Array = []
 var _picks: Array[Button] = []
@@ -91,6 +102,11 @@ func _ready() -> void:
 	_scroll = Kit.scroll(_rows, false)
 	_scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_body.add_child(_scroll)
+	_told = Kit.note("", 0.0, UiStyle.GOOD)
+	_told.visible = false
+	box.add_child(_told)
+	if SavesFile.can_use():
+		box.add_child(_file_buttons())
 	var buttons := Kit.row(6)
 	box.add_child(buttons)
 	buttons.add_child(Kit.button("[back]", back, 96, ROW_H))
@@ -103,6 +119,102 @@ func _ready() -> void:
 
 func back() -> void:
 	cancelled.emit()
+
+
+## «Передать мир…» of the world picked and «Из файла…», one another player gave.
+func _file_buttons() -> HBoxContainer:
+	var row := Kit.row(6)
+	_hand = Kit.button("[hand_world_dots]", hand)
+	_hand.tooltip_text = "[hand_world_tip]"
+	var from := Kit.button("[from_a_file_dots]", from_file)
+	from.tooltip_text = "[from_a_file_tip]"
+	NewsMarks.watch(_hand, "worlds/hand")
+	NewsMarks.watch(from, "worlds/from_file")
+	for b: Button in [_hand, from]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1.0
+		row.add_child(b)
+	return row
+
+
+## «Передать мир» (HandWorld) of the world picked, over this window; not of one a server apart from the game or another
+## window of it plays. Where two characters of the player's are in it, the one that goes along is asked first (ContinueAs).
+func hand() -> void:
+	var w: Dictionary = worlds[picked]
+	if _played(w.dir):
+		return
+	_hand.disabled = true
+	# Which of the characters is theirs goes by their code: a browser may be making it still.
+	while PlayerCode.mine() == "":
+		await get_tree().process_frame
+	_hand.disabled = false
+	var two := OwnPlayer.look(w.dir, game.link.own_keys())
+	if not two.ask:
+		_hand_over(w)
+		return
+	two.now = float(w.day) + 0.999
+	var who: Control = load(CONTINUE_AS).new(two)
+	who.cancelled.connect(func() -> void: _uncover(who))
+	who.chosen.connect(func(which: String) -> void:
+		who.queue_free()
+		var plays: bool = game.save.world_dir() == w.dir
+		if plays:
+			game.save.flush()
+			game.save.active = false
+		OwnPlayer.choose(w.dir, game.link.own_keys(), which)
+		_hand_over(w, plays))
+	_cover(who)
+
+
+## The window of world `w`; `changed`: it is the one this scene began with, and it is another one in its folder already.
+func _hand_over(w: Dictionary, changed := false) -> void:
+	var window: Control = load(HAND_WORLD).new(game, w)
+	window.closed.connect(func(given: bool) -> void:
+		if changed or window.stopped:
+			start_again()
+			return
+		_uncover(window)
+		if given:
+			_fill())
+	_cover(window)
+
+
+## The game starts again from the menu, with this window open: the world it had began with is not that any more.
+func start_again() -> void:
+	game.menu.back_to = "worlds"
+	game.restart(false)
+
+
+## A world another player gave as a file: picked, looked at and taken in (WorldFromFile), it is the one picked here.
+func from_file() -> void:
+	load(WORLD_FROM_FILE).ask(game, self, func(w: Dictionary) -> void:
+		_fill()
+		for i in worlds.size():
+			if worlds[i].dir == w.dir and i != picked:
+				_pick(i)
+				_scroll.ensure_control_visible.call_deferred(_picks[i])
+		tell(Lang.line("[world_is_here_day]", [w.day])))
+
+
+## Says `text` under the list, in red for what went wrong.
+func tell(text: String, ok := true) -> void:
+	_told.text = text
+	_told.add_theme_color_override("font_color", UiStyle.GOOD if ok else UiStyle.DANGER)
+	_told.visible = text != ""
+
+
+## Opens `window` over this one, which hides until it is left (_uncover).
+func _cover(window: Control) -> void:
+	visible = false
+	set_process_unhandled_input(false)
+	get_parent().add_child(window)
+
+
+func _uncover(window: Control) -> void:
+	window.queue_free()
+	visible = true
+	set_process_unhandled_input(true)
+	fit.call_deferred()
 
 
 ## Plays the world picked.
@@ -156,7 +268,9 @@ func _fill() -> void:
 			fav.disabled = true
 			fav.icon = null
 		row.add_child(fav)
-		var when := ago(w.saved, Time.get_datetime_string_from_system())
+		var served := _on_server(w)
+		var when := "[on_the_server]" if served else ("[world_given_away]" if w.get("handed", false)
+			else ago(w.saved, Time.get_datetime_string_from_system()))
 		var pick := Kit.button(Lang.f("[seed_day]", [w.seed, start_or_kind(w.settings), w.day]) if when == ""
 			else Lang.f("[seed_day_ago]", [w.seed, when, start_or_kind(w.settings), w.day]), _pick.bind(i), ROW_WIDTH, ROW_H)
 		if test:
@@ -182,7 +296,7 @@ func _fill() -> void:
 				del.disabled = true
 			else:
 				_bins.guard(del, _reset.bind(w.settings, int(w.seed)))
-		elif current:
+		elif current or served:
 			# The world being played stays.
 			del.tooltip_text = "[this_world_is_being_played]"
 			del.disabled = true
@@ -249,6 +363,19 @@ func _is_current(w: Dictionary) -> bool:
 	return w.seed == game.world_seed and w.settings == game.world_options and game.link.join_url == ""
 
 
+## Whether world `w` is played by the server of one's own that runs apart from the game: it is entered through the server.
+func _on_server(w: Dictionary) -> bool:
+	var node: Node = game.link.apart()
+	return node != null and node.plays(w.dir)
+
+
+## Whether somebody else on this computer plays the world of folder `dir` (SaveGame.taken), said under the list.
+func _played(dir: String) -> bool:
+	var yes: bool = game.save.taken(dir)
+	tell("[world_played_already]" if yes else "", false)
+	return yes
+
+
 ## Picks world `i` (lit; -1: none): its character and its land shown. A second tap on the
 ## world picked plays it.
 func _pick(i: int) -> void:
@@ -262,6 +389,10 @@ func _pick(i: int) -> void:
 		else:
 			UiStyle.plain(_picks[j])
 	_play.disabled = i < 0
+	_play.text = "[play_on_the_server]" if i >= 0 and _on_server(worlds[i]) else "[play]"
+	if _hand != null:
+		# The testing worlds are the game's own.
+		_hand.disabled = i < 0 or int(worlds[i].seed) < 0
 	_looks.visible = i >= 0
 	if i < 0:
 		land.clear()
@@ -300,10 +431,11 @@ func _star(dir: String, on: bool) -> void:
 	_fill()
 
 
-## Deletes the world (on the trash's second tap).
+## Deletes the world (on the trash's second tap); one played in another window of the game or by a server stays.
 func _delete(dir: String) -> void:
-	WorldStore.new(dir).erase()
-	Journal.info("save", "world deleted: %s" % dir, true)
+	if not _played(dir):
+		WorldStore.new(dir).erase()
+		Journal.info("save", "world deleted: %s" % dir, true)
 	_fill()
 	fit.call_deferred()
 
@@ -311,7 +443,7 @@ func _delete(dir: String) -> void:
 ## Forgets the test or demo world's save (Settings.reset_test_world), on the second tap.
 func _reset(options: Dictionary, seed_value: int) -> void:
 	Journal.info("save", "%s world reset" % ("demo" if seed_value == WorldStore.DEMO_SEED else "test"))
-	game.settings.reset_test_world(options, seed_value)
+	tell("" if game.settings.reset_test_world(options, seed_value) else "[world_played_already]", false)
 	_fill()
 	fit.call_deferred()
 

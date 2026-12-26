@@ -244,6 +244,7 @@ func _build_scene() -> void:
 	tracks = TracksScript.new()
 	tracks.world = world
 	world_root.add_child(tracks)
+	footfalls = Footfalls.new(tracks)
 
 	creatures = CreaturesScript.new()
 	creatures.tracks = tracks
@@ -284,6 +285,7 @@ func _build_scene() -> void:
 	effects.add_child(effects.bushes)
 	tracks.strode.connect(effects.bushes.stride)
 	creatures.effects = effects
+	creatures.sky = sky
 	fire_shadows = FireShadowsScript.new(self)
 	world_root.add_child(fire_shadows)
 	sun_rays = SunRaysScript.new(self)
@@ -328,3 +330,5 @@ func _connect_chunks() -> void:
 	chunks.boxes_refit.connect(peace_view.refit)
 	chunks.boxes_refit.connect(props.refit_boxes)
 	chunks.boxes_refit.connect(plan_view.things.refit_boxes)
+	chunks.part_fitted.connect(effects.reach_layers.fit_part)
+	effects.reach_layers.standing.assign([chunks.standing_in, props.standing_in])

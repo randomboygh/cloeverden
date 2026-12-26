@@ -41,6 +41,10 @@ const BACKUP := "world.json.bak"
 ## records and who may come in.
 const PLAYERS := "players"
 const ACCESS := "access.json"
+## Lies in the folder of a world its player gave away as a file (WorldFile): `saved` of world.json as it was then (mark_handed).
+const HANDED := "handed.json"
+## Added to `root`: the folder a world stands in while one from a file takes its place (WorldFile.mend).
+const ASIDE := "_aside"
 ## The version of the content a world is saved with (`content` in world.json), for the
 ## translations of older saves (materials_of, Mods.of_world).
 const CONTENT := 9
@@ -152,8 +156,8 @@ static func write_current(seed_value: int, options: Dictionary) -> void:
 
 
 ## The saved worlds, the one saved last first: {"dir", "seed", "settings", "mods", "day",
-## "saved", "played"} each, from their world.json (`mods` empty before they were kept:
-## every mod there was).
+## "saved", "played", "id", "handed"} each, from their world.json (`mods` empty before they were kept:
+## every mod there was; `id` its own number, "" before there were any; `handed`: was_handed).
 static func list_worlds() -> Array:
 	var out := []
 	if not DirAccess.dir_exists_absolute(root):
@@ -166,9 +170,22 @@ static func list_worlds() -> Array:
 		var mods: Array = Array(meta.get("mods", [])).filter(func(m) -> bool: return m is String)
 		out.append({"dir": "%s/%s" % [root, name], "seed": int(meta.seed), "settings": settings, "mods": mods,
 			"day": int(meta.get("sky", {}).get("day", 1)), "saved": str(meta.get("saved", "")),
-			"played": float(meta.get("played", 0.0))})
+			"played": float(meta.get("played", 0.0)), "id": str(meta.get(ID, "")),
+			"handed": was_handed("%s/%s" % [root, name], str(meta.get("saved", "")))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.saved > b.saved)
 	return out
+
+
+## Marks the world in folder `path` as given away to another player as it is saved now, and keeps the number `id` it went by:
+## one saved before there were numbers has it nowhere else.
+static func mark_handed(path: String, id: String) -> bool:
+	return write_json_at(path + "/" + HANDED, {"saved": str(_short_of(path).get("saved", "")), ID: id,
+		"at": Time.get_datetime_string_from_system()})
+
+
+## Whether the world in folder `path`, saved last at `saved`, was given away and not played since (mark_handed).
+static func was_handed(path: String, saved: String) -> bool:
+	return FileAccess.file_exists(path + "/" + HANDED) and str(read_json_at(path + "/" + HANDED).get("saved", "")) == saved
 
 
 ## What the list of worlds reads of world.json `meta` (list_worlds): its seed, settings,

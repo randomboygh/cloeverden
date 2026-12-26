@@ -11,6 +11,7 @@ extends "res://tests/unit/test_case.gd"
 
 const ChunkJob := preload("res://src/client/world/chunk_job.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ChunkStreamer := preload("res://src/client/world/chunk_streamer.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const StreamSlack := preload("res://src/client/world/stream_slack.gd")
@@ -177,6 +178,7 @@ func run() -> void:
 	_test_pick_order()
 	_test_stream_slack()
 	_test_plants_parked()
+	_test_parts_told()
 	_test_phone()
 	_test_phone_turned()
 	_test_loading()
@@ -184,6 +186,7 @@ func run() -> void:
 	_test_due_job()
 	_test_one_by_one()
 	_test_threads()
+	_test_build_around()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
 
@@ -276,6 +279,35 @@ func _test_plants_parked() -> void:
 	s.set_focus(Vector3.INF)
 	_check(_steps_until(_all_built, CHUNK_STEPS * 12) and s.parked.is_empty(),
 		"the screen near again, the parked chunks get their plants (parked %s)" % [s.parked.keys()])
+
+
+## What a light with a real shadow may light or cast from is told with the box it draws in (ChunkStreamer.standing_in), and a
+## part built anew tells of itself (part_fitted): the lights' layers go by both (ReachLayers).
+func _test_parts_told() -> void:
+	var s = streamer
+	var size := WorldData.CHUNK * WorldData.CELL
+	var from := Vector2(home) * size
+	var inside := Vector2(0.1, 0.1)
+	var told: Array = s.standing_in(from + inside, from + Vector2(size, size) - inside)
+	var parts: Array = s.chunk_nodes[home]
+	var boxes := {}
+	for one: Array in told:
+		boxes[one[0]] = one[1]
+	_check(boxes.get(parts[0]) == parts[0].get_aabb() and boxes[parts[0]].size.x > 0.0, "a chunk's ground is told, with its box: %s" % [boxes.get(parts[0])])
+	_check(told.all(func(one: Array) -> bool: return one[0].layers & PixelView.REACHABLE != 0) and not boxes.has(parts[1]),
+		"not its water, nor what casts from the sun alone")
+	var wide: Array = s.standing_in(from - inside, from + inside).map(func(one: Array) -> Node: return one[0])
+	_check([Vector2i.ZERO, Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)].all(func(d: Vector2i) -> bool:
+		return wide.has(s.chunk_nodes[home + d][0])) and not wide.has(s.chunk_nodes[home + Vector2i(1, 0)][0]),
+		"of every chunk the rectangle touches, and of no other")
+	var fitted := {}
+	var note := func(n: GeometryInstance3D, box: AABB) -> void: fitted[n] = box
+	s.part_fitted.connect(note)
+	s.on_cell_changed(Vector3i(home.x * WorldData.CHUNK + 8, game.player.at_level, home.y * WorldData.CHUNK + 8))
+	_check(_steps_until(func() -> bool: return _all_built() and not fitted.is_empty(), CHUNK_STEPS * 4, 0)
+		and fitted.get(parts[0]) == parts[0].get_aabb() and not fitted.has(s.chunk_nodes[home + Vector2i(1, 0)][0]),
+		"a chunk built again after an edit tells of its ground, the chunk beside does not")
+	s.part_fitted.disconnect(note)
 
 
 ## A phone builds a reach of PHONE_REACH (the benchmark's «as before» the zone) and before play
@@ -1038,3 +1070,18 @@ func _test_threads() -> void:
 	streamer.workers.finish_all()
 	_check(streamer.workers.has_room(), "no thread is left at work")
 	streamer.threads = false
+
+
+## All the land in reach built at once (build_around: a shot's) while an edit is under way: the edit's chunk, let go half
+## built, is still to be built again (a tree a shot had cleared stood on in the picture).
+func _test_build_around() -> void:
+	var cell := Vector3i(home.x * WorldData.CHUNK + 8, 0, home.y * WorldData.CHUNK + 8)
+	cell.y = gen.world.surface_y(cell.x, cell.z) - 1
+	gen.world.set_cell(cell.x, cell.y, cell.z, Mat.AIR)
+	streamer.on_cell_changed(cell)
+	var under := func() -> bool: return streamer.job != null and streamer.job.edit and streamer.job.key == home
+	_check(_steps_until(under, CHUNK_STEPS) and not streamer.dirty_chunks.has(home), "an edit is under way")
+	streamer.build_around()
+	_agree("build_around")
+	_check(streamer.job == null and streamer.dirty_chunks.has(home), "with the land built at once its chunk still waits")
+	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0) and _as_whole(), "and it is built as it is now")

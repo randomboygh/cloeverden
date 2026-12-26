@@ -159,8 +159,10 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   for through every kind (the user's pick, 2026-12-03): by the recipe's name, the thing it makes or what that thing turns into by a way of its own
   (`ContentWays.from_item`: cider finds the apple juice fermented in the barrel), else by a thing it takes (a berry, an ore); a word starting so
   wins over the words inside a word (`CraftPanel.search_hits`); «Nothing found» in the cells' room (or that «Knowledge
-  book» tells where a thing of that name comes from)
-  otherwise; the words are matched in the game's language, in English and in the name's key. Left empty, the field
+  book» tells where a thing of that name comes from, when it lists one: `StoreSeek.in_book`)
+  otherwise. On «Bag» words that neither the bag nor a storage near has let go of what is chosen, and the panel at the
+  bottom says «Nothing found» and, by the same rule, that the book tells of it: those words open the book's «Things» with
+  the same search (`InventoryWindow._nowhere`, `_in_book`; `Hud.look_in_book`); the words are matched in the game's language, in English and in the name's key. Left empty, the field
   scrolls away with the rows; with words it stays pinned at the list's top, a cross at its end empties it (the user
   2026-12-05); the window closed, it is emptied. Chests in reach, and after them bags and chests lying in the bag (`_packed`,
   open ones `Inventory.open`, the icon — a sack or a chest) — in the same list under the bag, each with its own
@@ -190,7 +192,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   the one where a thing is chosen, otherwise with the nearest. A station that works by itself opens so too, but its strip and slots stand over the bag's, with the hours its fire burns on and the pictures of what becomes of what lies in it (`StationSlots`, [crafting/station-loads.md](../crafting/station-loads.md)). A tap on a storage in the world (`HudMenus.open_prop` → `show_chest`, as the finger lifts: `Controls.prop_press`) opens the bag as before and glides the list down until that storage's strip is at the top, as far as the list scrolls (`_glide`, `DragScroll.glide_to`: it waits till the strip is laid out under the bag's slots, not at the top where a strip just made sits, and the bar's range has caught up, then keeps the list there for `GLIDE_WAIT` ms, gliding again whenever it is not; a finger or the wheel on the list stops it, `DragScroll.touched`). Under them the panel of the chosen thing, of one
   height with a thing chosen and without (room for two lines of facts, three beside the page on a wide screen,
   `_keep_lines`; one on the «Персонаж» tab and where the window would lose rows of slots by it): a picture and the name
-  (the amount only if more than one), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
+  (the amount only if more than one), which open its card in «Knowledge book» («The name that opens the card» below), groups with captions in a row (`FactChips.item_groups`: weight, food, bag, tool,
   weapon charges, light, a hearth's burning time, how a bed and a seat rest one, a boat's pace and cargo, resource) or, with nothing chosen, what the switches are at in words, then one line of buttons.
   **The owner's layout (2026-12-22): on top the switches, which say how the bag works, under them buttons that do one
   thing each.**
@@ -272,7 +274,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   — and «×5» (then «make» is 2/3 of the width, they 1/3 each; for what a kiln, a forge or a bloomery makes «×N»
   stands in the place of «×5», N a full stack, and under the panel a line for each such station near with its slots,
   `StationWork`, [workshop.md](../crafting/workshop.md), user 2026-12-22), on the left the stations in a row (hands, near
-  ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, before «?», a pin pins the recipe (lit while
+  ones, then far ones pale — as many as fit); at a dye vat «wash out | dye anew» (amber) in its place. In the recipe's head, at its end, a pin pins the recipe (lit while
   pinned) and, once something was asked for, «Repeat the last» (an arrow and the last thing's picture) chooses that
   recipe and queues one more, letting a paused queue go (backlog 2е items 5–7, user's picks 2026-12-19). The queue's
   row (`CraftPanel._show_queue`) has a cell for each job while they all fit, else one for each run of a recipe, «×N»
@@ -366,9 +368,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md); in the
   build mode a press takes the thing and drags it). In its head the thing's picture and name, under it how full it is, how long a
   fire burns on or whose a post is (`facts`), then a button for each thing that can be done with it (`rows`): first what a tap
-  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo and
-  taking it into the bag, of one's own post «Права и цвет земли» (the tab «Land», `open_land`); last «Переставить» (the build
-  mode with the thing's own tab open, `BuildPalette.arrange`) or, for what stands only where it was built, «Забрать в сумку».
+  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
+  one's own post «Права и цвет земли» (the tab «Land», `open_land`); then «Переставить» (the build mode with the thing's own
+  tab open, `BuildPalette.arrange`); last «Забрать в сумку», of all that goes there (`Placed.goes_into_bag`: not a campfire nor
+  a cross; the owner's ask of 2026-12-25), a chest with what lies in it; it is off while a fireplace burns or a thing of snow
+  melts. A note on the ground, which a tap reads, has it too; a rope and a ball go there by their first button. One's own post
+  taken frees its land, so its button says that and asks for a second press (`unclaim`); a teammate's is not offered.
   What the land keeps from the player is not there. A far thing is walked up to first (`Controls.do_at`). It is looked at anew
   twice a second (`Gathering.still`) and closes when the thing is gone, by its buttons (but for a fire's fuel), the next tap
   on the world, a mode or a window. The tip `[core.tips.hold_thing]` tells of it; shots `hold-thing-chest`,
@@ -397,7 +402,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   «Character»; backlog 2м item 9, user's picks 2026-12-20, 2026-12-25): on the hotbar from its left edge over it, the
   first choice nearest the finger; two sections side by side: the tools (`tools`: the best one for what the body faces
   (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites,
-  at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
+  a bird call, at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
   sling shoots is in the bag at the row's end, faint without it); a bag without weapons has the tools alone, with no
   strip; the hand's own thing in gold even when not the best; picked, it goes into that hand (`Controls.put_in_hand`);
   the action button is not touched), `wear_list.gd` (what a slot of the body on the tab «Character» may wear, the
@@ -460,10 +465,10 @@ hides and shows the buttons (H). Escape, the phone's back, P or the cross leave.
 `photo-screen`, `photo-screen-tape`, `photo-shoot` (shot key `photo`).
 
 **«Knowledge book»** (decision 200, `plan/design/ui.md` «Книга знаний»): `knowledge_book.gd`, a kit window
-opened by its button at the top of the screen and the key K (`Hud.open_book`, «The book's button» below), by «?» in the head of
-the crafting tab's recipe and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
+opened by its button at the top of the screen and the key K (`Hud.open_book`, «The book's button» below), by the name of what is
+chosen on the crafting tab, in the bag, a chest or on the figure (below), and by a second tap within `InventoryWindow.DOUBLE_TAP_MS` on a thing in the
 bag or a chest that the first tap picked (`InventoryWindow.tap_slot`; not a held finger, which takes the stack up;
-both through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
+all through `Hud.open_book_at`, over the bag). Closed, it is kept hidden
 (`Hud.book_window`, `kept`) and shown again by `KnowledgeBook.reopen` (its first tab, no search, nothing to go back to)
 while what it was built of holds (`_built_of`: every mark's key, the recipes closed, the skills' levels, the language,
 `ItemIcons.made`, the world); else a new one is made (optimization row 18: ~75 ms on a PC made anew). A tab's list makes its rows only as they come within a screen of the view and hides the rest (`_show_rows`; the search lays out the rows it leaves, `_filter`): «Things» of ~600 rows took ~0.8 s on a PC to open and ~0.4 s to show again when every row was built and laid out. A kit window hears no keys while hidden. It puts no shade
@@ -507,8 +512,8 @@ juice», up to `WAY_ROWS`; the world's records one line, «Dug from: peat, sand�
 the thing itself; a recipe with a skill `level` shows a chip «Skill ★N», red with the line «Needs skill: …» while
 the level is short (`Knowledge.locked`, such recipes listed dark like those nearly known); a tool's card says
 which skill it trains; «What it turns into» (`ContentWays.item_leads`, `_lead_rows`: juice ferments into cider, a bottle filled; rotting
-left out); then the things made at it and of it, each a row to its own card; a recipe asked for, the
-craft tab's «?», opens its product's card; its head's picture stands in a slot's frame of 2×2 bag slots, `HEAD`,
+left out); then the things made at it and of it, each a row to its own card; a recipe asked for
+opens its product's card; its head's picture stands in a slot's frame of 2×2 bag slots, `HEAD`,
 scaled by whole steps; a tree's and a bush's card shows the plant itself, `book.png` of its bundle named by the
 record's `book` (shot in the game at its own camera by `tools/art/trees/book_pictures.py`), a herb's the frame the
 game draws it with, cut from the plants' texture, `plant_drawn`). Upright the card takes the list's place; wide (two columns fit) it stands beside the list.
@@ -522,10 +527,20 @@ new recipe's cell, its kind and the tab «Craft» carry a dot until it is chosen
 the tab is left (`CraftPanel._saw_cells`, `any_new`; `BookMarks.start` makes everything known at the first look old, only once the
 world's knowledge has come, `RemoteWorkshop.knowledge_in`: the craft tab is built with the HUD, before it). `KnowledgeBook.all_keys`
 holds every key a row gives (`keys_of`), the recipes a skill's level short too, or a row would be new from the start. A section kept by an older version of the marks (`BookMarks.VERSION`) is started anew. Tested in `save_test.gd`
-(`_every_window`, `_book_by_double_tap`, `_book_marks`, `_dots_lead`) and
+(`_every_window`, `_book_by_double_tap`, `_book_by_name`, `_search_in_book`, `_craft_names_book`, `_thing_links`, `_book_marks`, `_dots_lead`) and
 `content_test.gd` (`almost`); review shots `ui-book`, `ui-book-almost`, `ui-book-axe`, `ui-book-pc`, `ui-book-animals`, `ui-book-boar`,
 `ui-book-plants`, `ui-book-oak`, `ui-book-animals-pc`, `ui-book-world`, `ui-book-night`, `ui-book-locked`, `ui-book-skills`,
 `ui-book-axe-skill`, `ui-book-skill`, `ui-book-smithing`, `craft-new`.
+
+**The name that opens the card** (decision 302, the look the user's pick of 2026-12-25): the picture and name of what is
+chosen in the bag, a storage or on the figure, and of what the recipe chosen on the craft tab makes (at a dye vat, of the
+thing to dye), are one button to its card: `ThingLink`, `thing_link.gd`. It has no frame: an amber arrow after the name says
+that it leads on, and «?» stands on the picture's corner till the player opened that card once, from there or in the book
+itself (`BookMarks.visited`, kept with the book's other marks; the first row's card, which a wide book shows by itself, is not
+one opened: `KnowledgeBook.open_card`, `picked`; the owners ask anew as the book closes, `InventoryWindow.book_closed`). A
+collectible card opens itself and has no «?». With nothing chosen, or an empty slot of the figure, the words are a plain
+line. `ThingLink.fit` breaks the name into as few lines as its room holds, all of about one length, so that the arrow stands
+right after it: three lines are as tall as the panel's first line, which the switches' cut sets.
 
 **The book's nearest steps** (decision 237, backlog 2ф item 2; the look and what counts as a step are the user's picks of
 2026-12-22): over the list of «Things» up to three things never had that are one link short, those that open the most
@@ -715,14 +730,15 @@ a PC, a second or two in a phone's browser) is made ahead a part a frame once th
 
 - The touch action button's colour follows the mode (`hud_layout.gd` `_tint_action`, `UiStyle.ACTION_LOOKS`): gold as usual, blue in the build mode, rust in the farming mode (green melted into the grass, the user's pick of 2026-12-10), burgundy with gold letters in a duel (`UiStyle.DUEL_LOOK`; then the hotbar's own bottom edge is burgundy too, `_draw_bar_edge`, and the hotbar shows both hands and the bag's weapons and medicine: `set_dueling`, [territory/respawn-pvp.md](../territory/respawn-pvp.md)). The build and farming modes' palette (`build_bar.gd` `_draw_frame`) has its bottom edge only in the same colour, solid, with no frame round it (the user's pick of 2026-12-21; edged all round until then, dotted with a thing chosen and the other kind's cells faded until the palette's tabs took the setting «Blocks and things apart» over, 2026-12-20).
 
-**The lock on the action button** (`WorkLock`, [build-mode.md](../interaction/build-mode.md); the look is the user's pick
+**The lock on the action button** (`WorkLock`, [work-lock.md](../interaction/work-lock.md); the look is the user's pick
 of 2026-12-25): `src/client/ui/lock_mark.gd` (`LockMark`, a child of the button, drawn past its edges). While the button is
 held and there is work to go on with, a narrow slot stands at its upper corner (the one away from the thumb), an open lock
 in it and arrows running down; the finger pulling down (`TouchButton.pull`, `PULL` 30 pixels of the button) brings the
 lock down onto the corner, where it snaps shut and stays as a badge, and lights run round the button's edge till it is
 opened (they stand still while the body rests). The button stays pressed and says «Стоп» meanwhile. A tap shows nothing of
 it. A computer has no such button: `src/client/ui/work_panel.gd` (`WorkPanel`, under the state) says what is done and how
-much of it is, with a cross. The benchmark times the lock drawn shut (`Hud.hold_lock`).
+much of it is, with a cross. The benchmark times the lock drawn shut (`Hud.hold_lock`). Of a quarry the edge shows on the
+ground too, a dashed line of the cursor's (`Cursor.show_site`), while the finger pulls the lock down and as long as it is dug.
 
 **Left alone: the fading HUD and the always-on screen** (backlog 2м item 8, the setting «Interface → Left alone»
 `fade_hud`: off by default, «Fade», «Fade, then clock»). `src/client/ui/hud_fade.gd` (`HudFade`, the HUD's `fader`)
@@ -735,7 +751,8 @@ draw every thing in one flat colour (`aod_flat_look` in `common.gdshaderinc`: a 
 voxels by its voxel's lightness, a tree's wood and leaves by its foot, a picture by its place, water whole; natural
 ground all one, so its levels and soil patches draw nothing; the crowns' see-through window is off), and `aod_line`
 in `grade.gdshader` draws a grey line a world pixel wide where two flat colours meet (dimmer where only the face's
-way differs). Grass is hidden meanwhile (`RenderToggles`). Over it `src/client/ui/idle_screen.gd` (`IdleScreen`)
+way differs). Grass is hidden meanwhile (`RenderToggles`); it, the player's figure and the minimap go only at that half
+way, the picture black by then, so nothing vanishes from a picture still seen. Over it `src/client/ui/idle_screen.gd` (`IdleScreen`)
 draws the player as a white outline two pixels wide (the frame's pixels near its edge; the figure itself is hidden),
 the HUD's parts as bare outlines of their own frames (`UiStyle.rim_of`), the health as white rims with empty middles,
 no minimap, and the device's time large at the top with «Cloeverden» over it and the season, air, day and game time

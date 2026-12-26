@@ -13,7 +13,7 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
 - Nodes scaled 1/16 (voxel models) need `extra_cull_margin` × 16, otherwise the shear culls them.
 - The shear draws a node y units up `PixelView.slope` × y north (slope 2 at tilt -4): a fixed `extra_cull_margin` loses it high up in a low view (the player on a roof at level 36). Grow the margin with height × slope (`Player._fit_cull`, `Cursor.show_cells`) or fit a sheared box.
 - A mesh put on another one is culled, and lit by the lights near it, by its own box, not by its parent's: the sack at a boat's bow and the oars were gone wherever the picture shows less than the lake's height (10 units) under the boat (a phone held across, a low tilt, 2026-12-22), and the sack that showed was black by a torch. `Boats._fit` fits every mesh under the vessel's node. Look at a thing on another one with `tools/shot.gd` at a phone's size too (`--phone`, 2608x1200): 1280x720 showed the sack by a hair.
-- A thing in flight (`Props.fly_shot`: an arrow, a fish pulled out, a bottle thrown into the sea) gets the sheared box of its whole way, grown by its length (the old 24-unit margin lost it over the sea at level 20, only its shadow showed).
+- A thing in flight (`Props.fly_shot`: an arrow, a fish pulled out, a bottle thrown into the sea; `Props.fly`: a thing taken up on its way to the player) gets the sheared box of its whole way (`_fit_way`), grown by its length (the old 24-unit margin lost it over the sea at level 20, only its shadow showed).
 - A mesh's custom channels in the Compatibility renderer (Godot 4.5.1) as halves (`ARRAY_CUSTOM_RGBA_HALF`) are read
   with their first two values only (z 0, w 1), with no error: the 3D trees went dark (the spruce's fronds lost
   their slope, the shadow pass sank the corners by a wrong spheroid and foot). Custom channels stay floats
@@ -112,7 +112,12 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   (`grade`, `sun_rays`) may. The swaying plants in a kept shadow are caught up every `ShadowRefresh.REFRESH`
   (0.1 s) by nudging the light's normal bias (`Effects.refresh_shadows`, each light at its own moment). A
   dirty light costs two frames (a pass culled to the view, then a full one), so a torch carried moves every
-  frame: moving it 20 times a second cost as much and stepped its light. A material
+  frame: moving it 20 times a second cost as much and stepped its light. The players' figures do not move the shadows
+  they stand in (the twin lights them, below), so those are marked by hand in every frame a figure has moved or changed
+  its frame in (`ShadowRefresh.follow`; `Main` asks right after the camera has placed the figure,
+  `Effects.follow_figures`; user 2026-12-25: at 0.1 s the shadow stood for up to six frames while the feet went on):
+  the two nearest lights, and one of the others in turn. Marked frame after frame a light costs its first pass alone,
+  the full one comes once the marks stop, so every second frame would cost no less. A material
   written every frame re-links the instance and redraws every shadow it is in: write `material_override` only on
   a change (`Creatures._show`). Measure with `viewport_get_render_info(…, TYPE_SHADOW, PRIMITIVES_IN_FRAME)`.
 - No more than `rendering/limits/opengl/max_lights_per_object` (32) point fires per object; a chunk's mesh is
@@ -138,6 +143,19 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   cloud by a campfire with the kept shadows held +62..93k primitives, +100 draws a frame). Casting is picked by the
   light's `shadow_caster_mask` alone, so they still cast, caught up by `ShadowRefresh`; the fire's real shadows (a
   wall's, the player's) no longer fall on them.
+- A light's range is `PixelView.light_reach` (1.6) times as far as it lights in the world, every way, as the world is
+  drawn sheared, and the engine goes by the range: a fire with a real shadow lit in its pass of its own, every frame, and
+  drew into its cube, at every redrawing, about three times what its light touches. So each fire and light set down with a
+  real shadow has a layer of its own (`src/client/view/reach_layers.gd`, `PixelView.LAYERS_REACH`, 7 of them) and lights
+  and casts from the ground, the things and the trees by that alone (`PixelView.within`): what stands round it is put on
+  it or off it by its box in the world as the light gets its shadow (`ChunkStreamer.standing_in`, `Props.standing_in`), a
+  chunk's part built anew by itself (`part_fitted`). By a campfire and two lanterns among a base's things a frame of a
+  phone's picture took 491 draw calls instead of 562, a redrawing of the campfire's cube 154 instead of 215, the picture
+  the same (2026-12-25). The renderer alone is told of these layers (`PixelView.reach_by`); a node is on all of them from
+  when it enters the tree (`PixelView.unlit`), so what nobody tells of is only drawn needlessly. Hence: give a node its
+  `layers` before it enters the tree (written after, they take it off every light's own layer, and no fire lights it), and
+  one that is carried off goes back on all of them (`Props.hold_at`). The 20 layers a camera sees are all given out now: a
+  new one is taken from the lights' (`PixelView.REACH_LIGHTS`).
 - The first drawing of a material under a new combination of fires compiles shaders: on a phone 100 ms and
   more, in software GL 10 s. `shader_warmup.gd` draws one of each kind under the combinations of fires
   (without fire, fire without a shadow, and fire with a shadow — by the setting of fire shadows, with the
@@ -246,15 +264,16 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   were built in the game, a 1.4 s stop at dusk, 2026-12-05).
 - `instance uniform` in the web build reads as 0.
 - `world.gdshader` reads `material_bits[]` and `corner_shapes[]` by material (`Mat.shader_bits`, set by
-  `main.gd`: priority, `DRAINS`, the kind of patches, `TRUNK`, from bit 8 — `fray`, by how many texels the
-  joint with a material tears into tatters in both directions, like salt; from bit 11 — `side_fray`, by how
-  many texels the material reaches into another on the sides of cells, in lumps and then specks: ore in the
-  rock, stone under soil; 0 for built blocks, whose sides stay straight both ways; from bit 14 — `glow` × 15, how
+  `main.gd`: priority, `DRAINS`, the kind of patches, `TRUNK`, from bit 8 — the look of its borders with other
+  ground (`Mat.BORDERS`, the fourth bit apart; [marks.md](marks.md)); from bit 11 — `side_fray`, over 0 where
+  those borders are ragged on the sides of cells too: ore in the rock, stone under soil; 0 for built blocks,
+  whose sides stay straight both ways; from bit 14 — `glow` × 15, how
   brightly the material shines by itself: lava and crystals are lit in the dark, `GLOW_GAIN`; the rest are listed in
-  `materials.gd`, bits 29 and 30 are free); the size is a constant of the
+  `materials.gd`, only bit 31 is free); the size is a constant of the
   shader (63 = `PixelTextures.MOST_MATERIALS`), raise it together with the atlas.
 - In the mesh's UV2.x is the number of the material (6 bits, 63 — the vertex's colour), not of the tile: the
-  sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`); the
+  sides' tile is set by bit 1 of the flag, the underside's — by a face looking down (`MeshFaces.pack`), so a test
+  of the flag masks the bits it means (`(flag & 14) == 4`: a slope), never compares the whole of it; the
   neighbours in UV2.y are materials too: on a top the tops beside, on a wall the cells beside it on its
   plane whose own side shows (above, below, along: `ChunkMesher._side_tiles`). The atlas is 16×12 tiles (`ATLAS_COLUMNS`, `ATLAS_ROWS` in
   `common.gdshaderinc`, `PixelTextures.TILES`, `ROWS`), under them the marks of natural ground (`ATLAS_MARKS`,
@@ -339,8 +358,8 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   was kept. The world is ready once the land and the last program are; the warm-up then draws every kind under every mix
   (the day's alone where the browser draws without a graphics card), as many a frame as it takes (`FEW` at first), its
   programs found, and what the things of a saved world brought is put off in the same frames and drawn once more.
-  A question to WebGL, or a program built outright, on the way waits for the programs given before (up to `HEAVY`): keep
-  new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
+  A question to WebGL, or a program built outright, on the way waits for the programs given before (about a second of
+  them, `AT_ONCE`): keep new ones out of the loading. While a program is built the screen stands, a second and more on a phone: the page
   gives the engine a frame by a timer then, which is not drawn (`ahead.unseen`) and goes to the chunks
   (`UNSEEN_BUDGET_US`). For the same reason nothing is put off in play. A frame that only asks draws nothing, not even
   with a program built by then (`ahead.asking`): the first drawing with one takes software GL a second. A kind of thing the loading does not know of is
@@ -355,35 +374,48 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   another copy of a shader. A page that died while one was built leaves a mark in the browser's store
   (`cloeverden_menu_shaders`), and none are built behind the menu there for a week. The line «Behind the menu» («Analytics» →
   «System») tells what was made.
+- The last start's programs are built from the page's first seconds on, before the engine is there (`tools/web_texts.js`,
+  `tools/web_programs.js`, 2026-12-26): the browser lets go of them with the page, so who pressed «Play» at once waited for
+  all of them, some 25 s on a phone. A start asks for the same ones until an update changes a shader or the player a
+  setting. So the texts of what the engine asked for up to the first world stay in the browser's IndexedDB
+  (`cloeverden_shaders`: 95 programs, 11.7 million characters, 1.2 with each line kept once), what only play asked for
+  marked apart (`times` 0). The next page asks for the context of the engine's canvas itself, in its first animation frame
+  and with the attributes the engine will ask for (`WANTED`: a canvas has one context for good; an engine that would have
+  another is told of as a SHADER ERROR), and has the programs built there: what the time left of the download allows, none
+  over 150 ms while the engine starts (`LIGHT`), one at a time behind the menu by its patience (told by `Rest`, then by
+  `WorldAhead`), as many as the browser takes behind the loading screen while the rest of the game is compiled. The
+  engine links a program with the same texts (told by a hash of each): the finished one gets its number (`twin`,
+  `LINK_TWIN` in `web_patch.py`). So a shader's text must be the same at every start: with a number in it that changes, a
+  time or a count, its program is built twice.
+  The loading waits for what the last one asked for. A program of the world's that was not kept ends that (`same`: an
+  update, another setting): it then waits for what the engine asks alone, and what is left over is let go of; one that no
+  start asked for goes after two of them (`IDLE`). While programs are under way the page answers `checkFramebufferStatus`
+  itself: each answer waited for them, 3 s a loading. The mark of a page that died over a program counts here too, and a
+  context lost before the engine came leaves it a new canvas. Software drawing with one program at a time, as a phone's,
+  «Play» pressed at once: a world is ready after 22 s where it took 34, after 12 s in the menu 10 where it took 27; the
+  first start is as it was. The line «Shaders beside the world» tells how many of the last start's were given to the
+  browser before the menu, how many were asked for, and how many others.
 - A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
   shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
   `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the
   picture, which the engine does not tell apart): the driver drops what stands under a constant that is false. The
   constant stands in `fragment()`: outside of a function the shader's language does not know `IN_SHADOW_PASS`. What
   decides whether a point is there at all (the cut, the corners, the snow's shape) stays above it.
-- How long that code is, is counted in instructions with every function written out at its every call, not in lines: 80 of
-  the game's programs measured on an Adreno 840 (2026-12-25) fit 11 ms + 22 ms a thousand of them + 20 ms a thousand of
-  those left once the unused ones are dropped (R² 0.98); a loop's body counts once however many turns it makes. A
-  `hash12`, a `noise_at` or a `bayer4` asked for by one more line is 1 to 1.4 ms in each of the ground's five lit
-  programs, a `ground_patch` 3.5. So where several are needed, one line asks for them in a loop whose turn picks the
-  arguments (`contour_way`, `wear_mark`, the dice of the ground's marks and of the snow), branches pick arguments and
-  not calls, and what two places need is worked out once (`dither`, `light_at`). Such a loop keeps its answers in a
-  vector turned round (`r = vec4(r.yzw, x)`): neither an array of the function's own nor a part of a vector is reached by
-  a number that changes, as an Adreno holds few values at once. By that measure the ground's five lit programs came from
-  5.3 to 3.5 s, the picture the same.
-- What such a loop saves once at the build it may take back from every frame: its turns run at every point, with the
-  choosing of their arguments. The first text of the above built a third faster and ran 7 % more instructions a point by
-  day, 13 % more in snow and in caves, and no timer here showed it for certain (software drawing, ±10 %). So a loop goes
-  only as far as there is something to do (`for (int e = edges != 0 ? 0 : 4; …)`, the ground's patches from the last one
-  asked for down to the first; a turn that finds nothing to do still costs some 20: `contact_shadow`), what every turn
-  would work out alike stands before it, the next turn's arguments are set at the end of a turn and not chosen by its
-  number (`ask` in `fog_at`), a random number is asked for inside the branch that needs it (`fire_warmth`), and where most
-  points pass (`ground_patch`, `biome_tint`, the glints of snow) the calls stay written out. Round a look at a picture a
-  loop saves nothing at all: four written out, with what they share before them, are as short as its one turn
-  (`roof_cover`, the columns of `fog_at`). With that it is 4 % fewer by day, 8 % in a cave and 16 % in snow than before
-  all this. Counted by the bench (`dyn/` in `cloeverden-builds/performance/shader-warmup/src/bench/` of the library): each
-  program is made to paint how many instructions it ran at a point, whole, by function or by line. Count a scene of every
-  weather: in fog alone the text still ran 10 % more when all the others were down.
+- How long that code is, is counted in instructions with every function written out at its every call and every loop
+  turn by turn, not in lines: 97 of the game's programs measured on an Adreno 840 (2026-12-25) fit 9 ms + 13 ms a
+  thousand of the text's own instructions + 20 ms a thousand of those written out + 19 ms a thousand of those left
+  once the unused ones are dropped. A `hash12`, a `noise_at` or a `bayer4` asked for by one more line is about a
+  millisecond in each of the ground's five lit programs, a `ground_patch` 3.5. So branches pick arguments and not
+  calls, and what two places need is worked out once. A loop whose count is known ahead saves next to nothing of it:
+  by the phone's times the driver writes its turns out again. Counted by the bench in
+  `cloeverden-builds/performance/shader-warmup/src/bench/` of the library.
+- A shader rewritten for that is seen drawn on a phone before it goes into the game. The ground's shorter text (#1794:
+  5.2 s of building down to 4.25 on the owner's phone, the same picture on a PC, in Chrome and by Android's renderer
+  here) was taken back the same night. In the phone's browser 0.6.1800, the first release that phone drew with it,
+  showed the grey background where the land should be, while all its programs were built without a fault and as many
+  triangles were sent as before. That the text is to blame is a guess until that phone has shown the land again, and
+  which of its lines the driver takes wrongly is not known. The page that had measured it there only built the
+  programs and drew nothing with them.
 - Two texts of one shader that should draw the same may still differ in a handful of points: a hash blows up the last
   digit, and the compiler works out a constant argument more exactly than the card does, so a pebble or a glint is
   another. To tell that from a real change compare them inside one frozen frame with the number the hashes multiply by
@@ -446,12 +478,10 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
   one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
   marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each. A loop
-  that gathers several numbers for later holds them all till then (four random ones in `wear_mark`: 3 registers), so does
-  all that is found out before the longest work and asked for after it only (the flags and the patches of ground stand
-  after the marks of wear for that), and a noise is looked up before the colour it picks, not after. A text that builds
-  faster and runs fewer instructions a point may still hold more: that of #1794 held 50 at first, 45 before it, 44.5 now.
-  So count it before the merge, 8 seconds a shader by Mesa's compiler for the Adreno
-  (`cloeverden-builds/performance/shader-registers/` of the library); `where.sh` there names the place that holds the most.
+  that gathers several numbers for later holds them all till then, and so is held all that is found out before the
+  longest work and asked for after it only. Count it before the merge, 8 seconds a shader by Mesa's compiler for the
+  Adreno (`cloeverden-builds/performance/shader-registers/` of the library); `where.sh` there names the place that
+  holds the most.
 - To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
   mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
   --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:

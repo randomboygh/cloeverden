@@ -19,6 +19,7 @@ extends RefCounted
 const Updates := preload("res://src/client/net/updates.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const Switch := preload("res://src/client/ui/kit/switch.gd")
 
 const PATH := "user://news.cfg"
 ## How long a mark shows after its date, seen or not.
@@ -29,7 +30,9 @@ const ROW_OUT := 4
 const KINDS := Dot.KINDS
 ## The third word of a mark whose part shows only in a world: no dot leads to it from the main menu.
 const WORLD := "world"
-## The marked parts: id → [kind, date], and WORLD.
+## The third word of a mark whose part shows on a computer alone: elsewhere no dot leads to it.
+const PC := "pc"
+## The marked parts: id → [kind, date], and WORLD or PC.
 const MARKS := {
 	"settings/interface/news_marks": ["new", "2026-12-21"],
 	"settings/interface/fade_when_idle": ["new", "2026-12-21"],
@@ -51,7 +54,7 @@ const MARKS := {
 	"team/server_rules": ["new", "2026-12-22"],
 	"hud/book": ["new", "2026-12-22"],
 	"book/album": ["new", "2026-12-22"],
-	"book/messages": ["new", "2026-12-25"],
+	"book/messages": ["new", "2026-12-26"],
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
 	"code": ["new", "2026-12-23"],
@@ -68,11 +71,29 @@ const MARKS := {
 	"station/lay": ["changed", "2026-12-23"],
 	"land/state": ["new", "2026-12-23"],
 	"stores/types": ["new", "2026-12-25"],
+	"named/book": ["new", "2026-12-25"],
 	"host/settings/home_lasts": ["new", "2026-12-23"],
 	"host/settings/posts_at_first": ["new", "2026-12-23"],
 	"host/settings/post_per_levels": ["new", "2026-12-23"],
+	"host/settings/world_waits": ["new", "2026-12-25", PC],
+	"host/server/apart_from_the_game": ["new", "2026-12-25", PC],
 	"settings/game/work_lock": ["new", "2026-12-25"],
+	"settings/game/all_of_these": ["new", "2026-12-25"],
+	"settings/game/quarry_by_levels": ["new", "2026-12-25"],
+	"settings/game/plants_and_mowing": ["new", "2026-12-25"],
+	"settings/game/seed_by_the_stump": ["new", "2026-12-25"],
+	"settings/game/fishing_and_panning": ["new", "2026-12-25"],
+	"settings/game/sharpen_by_itself": ["new", "2026-12-25"],
+	"settings/game/torch_in_the_dark": ["new", "2026-12-25"],
+	"settings/game/bandage_by_itself": ["new", "2026-12-25"],
+	"settings/game/follow_a_player": ["new", "2026-12-25"],
+	"person/follow": ["new", "2026-12-25"],
 	"figure/slots": ["new", "2026-12-25"],
+	"worlds/hand": ["new", "2026-12-25"],
+	"worlds/from_file": ["new", "2026-12-25"],
+	"running/access/owner": ["new", "2026-12-25"],
+	# What an option does said under its name, on every tab: the first of them stands for all.
+	"settings/game/real_time": ["better", "2026-12-26"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).
@@ -123,7 +144,7 @@ static func kind(id: String) -> String:
 	if not enabled or not marks.has(id):
 		return ""
 	var m: Array = marks[id]
-	if not in_world and m.has(WORLD):
+	if not in_world and m.has(WORLD) or m.has(PC) and not OS.has_feature("pc"):
 		return ""
 	if all_shown:
 		return m[0]
@@ -176,7 +197,7 @@ static func paint_page(parts: Array, page: String, sight: Node) -> void:
 	for c: Control in parts:
 		if c != null and c.has_meta("news_id"):
 			var id: String = c.get_meta("news_id")
-			paint(c, id, "frame" if c is BaseButton else "fill")
+			paint(c, id, "frame" if c is BaseButton and not c is Switch else "fill")
 			if kind(id) != "":
 				lit[id] = c
 	see_all(marks.keys().filter(func(m: String) -> bool: return m.begins_with(page + "/") and not lit.has(m)))

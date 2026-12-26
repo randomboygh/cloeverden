@@ -24,7 +24,9 @@ the settings the wide buttons that open one of the window's own pages (`SUB_PAGE
 («Continue», «Exit») or goes back. The arrow is drawn over the button's face in the colour of its words, paler
 (`LEAD_ALPHA`): the words, centred ones too, keep their place, and a dot keeps its corner. A square button of a row that
 opens a page (`choice_rows.gd`, `open`: the mods of «New game») has the same picture. Mark every new one. Shown in the
-gallery's «Buttons».
+gallery's «Buttons». One thing that opens a window has an arrow too, amber and right after its words: the name of the chosen thing
+in the bag and the craft tab (`ThingLink`, [hud.md](hud.md) «The name that opens the card»), as with no frame nothing else
+tells that it is a button (the user's pick, 2026-12-25).
 
 **One streak to a line** (the owner's rule, 2026-12-22). Every edge of a frame that faces the sun or the moon is lit
 ([maps-settings-debug.md](maps-settings-debug.md) «The sun's glint») and has a streak of light: the upper one, and the side
@@ -142,8 +144,12 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   focus by keys: up and down pick a row, left and right turn the values (`way(event)` — which way a key points,
   for a page of its own, `StartPage`). A row whose values are only «off | on»
   (or «hidden | shown», `SWITCHES`) is a switch in place of the arrows and the value (a tap on it or on its name turns it, left turns it off, right
-  on; `"switch": false` keeps the arrows): every on/off setting is a switch. The value between the arrows
-  stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A row that stops at its ends
+  on; `"switch": false` keeps the arrows): every on/off setting is a switch. What an option does is said under its name,
+  muted (`about`, the owner's ask of 2026-12-24): beside the switch, where it is a part of its button, or under the whole
+  of a row with arrows. Only where the name does not say it, and shortly: a line, two at most; a text for each value
+  (what a death takes) is said as the value is, in the room of the longest. `tall(values, about)` tells the height of
+  such a row before it is built. The value between the arrows stands on a light shade (`VALUE_SHADE`, user 2026-12-15). A
+  row that stops at its ends
   (`stop`, `direct`) has the arrow towards the end it is at disabled; the settings' scales (volume, sizes, speeds, quality, the caves' layers, `SettingsMenu.SCALES`) and the land's amounts in «New world» stop so, the rows of kinds (language, weather, the hour) go round. Settings, «Testing», «New world» and
   its mods, «Create a server».
 - `pull_search.gd` — `PullSearch`, the search field of a list (the user's plan, 2026-12-05). `mount()` wraps the list
@@ -282,6 +288,11 @@ kind, a row, a cell — there is something you have not seen yet. Shown alive in
 7. **Nothing is new to begin with:** a fresh install, a new world and a character of an old save start without a dot.
 8. **One setting for all,** «Interface» → «What's new marks» (`news_marks`): «all» (default), «unread» (the red dots
    alone), «off» (no dot at all).
+9. **Not known yet, a throbber** (the user's ask, 2026-12-23). While what is behind the door is still being asked for or
+   loaded (the newer build, `Updates.busy`), a ring turns in the red dot's place, over the novelties' dots: the same
+   bead hollowed out, a light running round it, in the cream of the texts, a colour no dot has. The answer puts the red
+   dot there, or nothing. The same ring stands by itself before the words that say what is awaited («Checking for
+   updates…» under the title of «What's new»), whatever the setting.
 
 How it is made; nothing else draws a dot:
 
@@ -292,6 +303,9 @@ How it is made; nothing else draws a dot:
   window is on the screen (`TabRow.light` says it of a tab); `Dot.show_all` is the setting (`Settings.use_marks`, called
   by the main menu's own scene too); `Dot.shown(c)` tells the tests the stack from the top down, `Dot.lit_in(c)` the
   light.
+- `throbber.gd` — `Throbber`, the ring of rule 9: its 16 steps in one strip of the small pictures' page, a turn in
+  0.96 s by the clock, so all of them turn in step; hidden, it does nothing. `Kit.busy(c, on)` (`Dot.busy`) puts it on
+  a control, `Kit.throbber()` gives one for a line of text, no taller than it.
 - `list_sight.gd` — `ListSight.new(list)`, what the player saw of a scrolled list: `watch(parts)` is given the marked rows or
   cells by key, a look every 0.2 s notes those whose middle stands in the list's view (what flies past in a fling does
   not), `take()` gives them back as the list is left. A list whose rows can be new has one, and the window marks what
@@ -314,17 +328,20 @@ How it is made; nothing else draws a dot:
   «What's new», `team/<what>` for a part of the tab «Team» of the bag (`TeamPage`; its way, the bag's button and the
   tab, shows on a server alone), `land/<what>` for a part of its tab «Land» (`LandPage`; the way shows on one's own land
   alone), `host/settings/<row's key>` for a row of the server's window (`HostScreen._paint_news`; the row has it
-  as the meta `news_id`, each picked one from `_pick`), `running/<tab>` for what that window has only while the server runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
+  as the meta `news_id`, each picked one from `_pick`, each switch from `_check`), `host/server/<row's key>` for a row of
+  its tab «Server», there only before the server runs, `running/<tab>` for what that window has only while the server
+  runs, `new/<row>` for a row of «New game» (`WorldSetup`; its way is «Single player» and «New game»
   of the main menu, `MenuPages._paint_news`), `person/<what>` for a button of a tapped player's card (`PersonCard`),
   `hud/<what>` for a button of the game's screen (`HudMenus.paint_news`), `craft/<what>` for a part of the craft tab
   (`CraftPanel`), `bag/<what>` for a switch of the bag's panel (`BagSwitches`; its way is the bag's button and the tab
   «Bag»), `book/<tab>` for a tab of the knowledge book and `book/<tab>/<what>` for a part of its list
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
-  `settings`, and `host` and `running` while a server made here runs). A part met only at
+  `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
-  for, the bag's button that mends while a whetstone does it, `mend/whetstone`) is lit where it stands and has no dots
+  for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world
-  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu. A mark shows
+  (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu; one of a
+  computer alone has `PC`, and no dot leads to it on a phone or in a browser. A mark shows
   while it is not seen, at most `AGE_DAYS` (14) after its date, and only to a device that ran a build from before it
   (`Updates.before`; a fresh install starts with nothing marked).
   A page lights its rows and buttons with `paint_page(parts, page, sight)` and calls `saw(sight)` as it is left; a mark

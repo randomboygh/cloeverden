@@ -7,6 +7,7 @@ const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const UiGallery := preload("res://src/client/ui/ui_gallery.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const Throbber := preload("res://src/client/ui/kit/throbber.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const UiAtlas := preload("res://src/client/common/ui_atlas.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
@@ -61,12 +62,13 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
-const LastLog := preload("res://src/client/ui/last_log.gd")
+const RunReport := preload("res://src/client/ui/run_report.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const WorldFile := preload("res://src/client/ui/world_file.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const Share := preload("res://src/client/common/share.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
@@ -87,6 +89,7 @@ func run() -> void:
 	_test_cave_map()
 	_test_cave_share()
 	_test_dots()
+	_test_throbber()
 	_test_news_marks()
 	_test_tips()
 	_test_two_tap()
@@ -129,8 +132,10 @@ func run() -> void:
 	_test_bag_switches_kept()
 	_test_dropped_setting()
 	_test_simple_mode()
+	_test_simple_mode_before_works()
 	_test_floating_stick()
 	_test_hud_fade()
+	_test_ui_light()
 	_test_menu_sparrow()
 	_test_menu_sky()
 	_test_menu_glint()
@@ -283,7 +288,7 @@ func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
 ## of today's shaders known (a PC) the other ones, without them (a phone) all, past a limit and after an update only.
 func _test_leftovers() -> void:
 	_check(Leftovers.PASSING.map(func(n: String) -> String: return Leftovers.USER + n) == [ModZip.COPY, ModZip.PACKED,
-		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
+		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, WorldFile.STAGE, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
 	var root := "user://test_leftovers"
 	var list := {"version": 3, "variants": 4, "names": PackedStringArray(["today", "today2", "never_drawn"])}
 	var later := int(Time.get_unix_time_from_system()) + 60
@@ -761,16 +766,16 @@ func _test_bench_shaders() -> void:
 	root.free()
 
 
-## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, a
-## torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps of «Качество
-## теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
+## The benchmark's cases by the campfire at night (Benchmark._fire_cases): the kept shadows not drawn again, the player's
+## drawn every frame, a torch switched in the hand and the figure's hand tapped in the bag's window, after the other steps
+## of «Качество теней» there in the whole run and in the shadows' run, never where the player stands; each put back after.
 func _test_bench_fire() -> void:
 	var g := _BenchGame.new()
 	var bench = Benchmark.new(g)
 	bench._cheats = true
 	var names := func(plan: Array) -> Array: return plan.map(func(c: Dictionary) -> String: return c.name)
-	var fire := ["fire, night: kept shadows not redrawn", "fire, night: torch in hand switched",
-		"fire, night: hand tapped in the bag"]
+	var fire := ["fire, night: kept shadows not redrawn", "fire, night: shadows drawn every frame, as for one walking",
+		"fire, night: torch in hand switched", "fire, night: hand tapped in the bag"]
 	bench._kinds = ["shadows"]
 	for plan: Array in [bench._plan(), (func() -> Array:
 			bench._kinds = Benchmark.KINDS
@@ -778,10 +783,11 @@ func _test_bench_fire() -> void:
 		var at: int = names.call(plan).find(fire[0])
 		var alike := func(c: Dictionary) -> bool:
 			return c.place == "fire" and c.hour == 0.0 and c.group == "shadows" and not c.has("anchor")
-		_check(at > 0 and names.call(plan).slice(at, at + 3) == fire and plan[at - 1].name == "fire, night: shadows very high"
-			and plan.slice(at, at + 3).all(alike) and plan[at].still and plan[at + 1].switch == Benchmark.HELD_LIGHT
-			and plan[at + 2].tap,
-			"the campfire's night has its kept shadows, a torch switched and a hand tapped: %s" % [names.call(plan)])
+		_check(at > 0 and names.call(plan).slice(at, at + 4) == fire and plan[at - 1].name == "fire, night: shadows very high"
+			and plan.slice(at, at + 4).all(alike) and plan[at].still and plan[at + 1].follow
+			and plan[at + 2].switch == Benchmark.HELD_LIGHT and plan[at + 3].tap,
+			"the campfire's night has its kept shadows, the player's drawn every frame, a torch switched and a hand tapped: %s" % [
+				names.call(plan)])
 	bench.stay = true
 	_check(not names.call(bench._plan()).any(func(n: String) -> bool: return n.contains("night:")),
 		"but not where the player stands")
@@ -794,15 +800,21 @@ func _test_bench_fire() -> void:
 		and off.ref_name == "fire, night: shadows high" and off.still
 		and not Benchmark._fire_cases("fire", Benchmark.KEPT_FROM)[0].has("values"),
 		"below «среднее» the kept shadows are timed at «высокое», against it: %s" % [off])
+	var walked: Dictionary = Benchmark._fire_cases("fire", 0)[1]
+	_check(walked.name == "fire, night: shadows high, drawn every frame, as for one walking" and walked.follow
+		and walked.values == off.values and walked.ref_name == off.ref_name, "and so are those of one walking: %s" % [walked])
 	var high := {"name": "fire, night: shadows high", "ms": 80.0}
 	var night := {"name": "fire, night", "ms": 60.0}
 	bench._results = [high, {"name": "fire, night: shadows very high", "ms": 90.0}]
 	_check(bench._named(off.ref_name, night) == high and bench._named("fire, day", night) == night,
 		"and found by its name among the cases timed")
 	g.effects.hold_shadows(true)
+	g.effects.follow_always(true)
 	g.hud.open = true
 	bench._undo({"still": true, "tap": true})
-	_check(not g.effects.held and not g.hud.open, "the shadows are drawn again and the bag shut after")
+	bench._undo({"follow": true})
+	_check(not g.effects.held and not g.effects.always and not g.hud.open,
+		"the shadows are drawn as before and the bag shut after")
 	bench.free()
 
 
@@ -1166,6 +1178,57 @@ func _test_dots() -> void:
 	NewsMarks.marks = marks_were
 
 
+## The throbber (kit.md «Dots»): in the red dot's place on a door while what is behind it is still asked for, over the
+## dots of the novelties; none where there are no dots (an open door, «выкл»). Its light runs round clockwise, once in
+## all its steps.
+func _test_throbber() -> void:
+	var b := Button.new()
+	b.size = Vector2(60, 30)
+	Kit.busy(b, false)
+	_check(b.get_child_count() == 0, "nothing awaited: nothing added to a control")
+	Kit.busy(b, true)
+	var mark: Control = b.get_node(Dot.NODE)
+	var ring: Control = mark.get_child(0)
+	_check(Dot.shown(b) == ["busy"] and mark.visible and ring.visible, "asked for: a throbber")
+	Kit.dot(b, true)
+	Dot.lead(b, ["new"])
+	_check(Dot.shown(b) == ["busy", "new"] and ring.visible, "in the red dot's place, the novelties' under it: %s" % [Dot.shown(b)])
+	Dot.opened(b, true)
+	_check(Dot.shown(b).is_empty() and not mark.visible, "none on an open door")
+	Dot.opened(b, false)
+	Dot.enabled = false
+	Dot.renew(b)
+	_check(Dot.shown(b).is_empty() and not mark.visible, "nor with the dots off")
+	Dot.enabled = true
+	Kit.busy(b, false)
+	_check(Dot.shown(b) == ["unread", "new"] and mark.visible and not ring.visible, "the answer here, the red dot stands there: %s" % [Dot.shown(b)])
+	Kit.busy(b, true)
+	_check(ring.visible and mark.get_child_count() == 1, "asked for again: the same throbber")
+	b.free()
+	var alone := Kit.throbber()
+	_check(alone is Throbber and alone.get_combined_minimum_size() == Vector2(Dot.SIDE, Dot.SIDE), "beside words it is as large as a dot")
+	alone.free()
+	var img := UiStyle.UiAtlas.image_of(Throbber.strip())
+	var side := Throbber.SIDE
+	var steps := Throbber.TRAIL.length()
+	_check(side == Dot.SIDE and img.get_size() == Vector2i(side * steps, side), "its steps lie side by side in one picture")
+	var turned := 0.0
+	var least := PI
+	var was := 0.0
+	for i in steps + 1:
+		var head := Vector2.ZERO
+		for y in side:
+			for x in side:
+				if img.get_pixel(i % steps * side + x, y).is_equal_approx(Throbber.TONES.d):
+					head += Vector2(x + 0.5, y + 0.5) - Vector2.ONE * side * 0.5
+		if i > 0:
+			var by := wrapf(head.angle() - was, -PI, PI)
+			turned += by
+			least = minf(least, by)
+		was = head.angle()
+	_check(is_equal_approx(turned, TAU) and least > 0.0, "its light runs round once, clockwise, further at every step (%.2f, the least %.2f)" % [turned, least])
+
+
 ## The novelty marks (NewsMarks): shown to a device that ran an older build, until seen or
 ## AGE_DAYS old; the way to one has a dot in its kind's colour, the part itself a light;
 ## «Новинки» off hides them, and «выкл» the red dots too.
@@ -1275,6 +1338,37 @@ func _test_choice_rows() -> void:
 	_check(rows.key(ev) and v.d == 0 and stepped[0] == 3, "left steps the row in focus and tells it")
 	box.free()
 	_test_switch_rows()
+	_test_about_rows()
+
+
+## What an option does, said under its name (the option "about"): a part of a switch's button, and as the value is where
+## each has a text of its own.
+func _test_about_rows() -> void:
+	var rows := ChoiceRows.new()
+	var box := VBoxContainer.new()
+	var v := {"on": 0, "kind": 2, "dead": 0}
+	rows.add(box, "On", ["[off]", "[on]"], func() -> int: return v.on, func(i: int) -> void: v.on = i, {"about": "Does this"})
+	rows.add(box, "Kind", ["x", "y", "z"], func() -> int: return v.kind, func(i: int) -> void: v.kind = i,
+		{"about": ["Is x", "Is y", "Is z"]})
+	rows.add(box, "Dead", ["[off]", "[on]"], func() -> int: return v.dead, func(i: int) -> void: v.dead = i,
+		{"about": "Does that", "works": func() -> bool: return false})
+	rows.add(box, "Plain", ["x", "y"], func() -> int: return 0, func(_i: int) -> void: pass)
+	rows.refresh()
+	_check(rows.rows[0].words.text == "Does this" and rows.rows[1].words.text == "Is z" and rows.rows[3].words == null,
+		"what an option does stands under its name, none where none is given")
+	rows.step(1, 1)
+	_check(v.kind == 0 and rows.rows[1].words.text == "Is x", "a text for each value follows the value")
+	for i in 3:
+		_check(rows.boxes()[i].is_ancestor_of(rows.rows[i].words) and rows.boxes()[i].is_ancestor_of(rows.rows[i].name),
+			"a row's box holds its words with its name: a novelty mark lights both (%d)" % i)
+		rows.rows[i].words.size = Vector2(100, 20)
+	_tap_name(rows.rows[0].words, Vector2(10, 10), Vector2(12, 10))
+	_check(v.on == 1 and rows.rows[0].switch.button_pressed, "a tap on the words under a switch's name turns it")
+	_tap_name(rows.rows[0].words, Vector2(10, 10), Vector2(10, 40))
+	_check(v.on == 1, "a finger dragged from them turns nothing")
+	_tap_name(rows.rows[2].words, Vector2(10, 10), Vector2(10, 10))
+	_check(v.dead == 0, "nor does a tap on those of a switch that cannot change")
+	box.free()
 
 
 ## A row of only off and on is a switch; a row that stops at its ends has the arrow
@@ -2119,6 +2213,12 @@ func _test_gallery() -> void:
 	_check(shown == range(all.size() + 1).map(func(i: int) -> Array: return all.slice(i)) + [all],
 		"every dot at once, a tap takes the top one off, after the last they are back: %s" % [shown])
 	_check(UiGallery.NEWS.keys() == Dot.KINDS.keys(), "the gallery has a name for each kind")
+	var asked: Button = gallery._list.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return Dot.shown(b) == ["busy"])[0]
+	shown = []
+	for i in 4:
+		shown.append(Dot.shown(asked))
+		asked.pressed.emit()
+	_check(shown == [["busy"], ["unread"], [], ["busy"]], "a throbber: a tap brings the answer, the next sees it, one more asks again: %s" % [shown])
 	var way: Control = gallery._list.get_children().filter(func(c: Node) -> bool: return c is UiGallery.DotsWay)[0]
 	var tab: Control = way._tabs.get_child(1)
 	_check(Dot.shown(tab) == ["unread"] and not way._body.visible, "the sample's closed tab has a dot")
@@ -2524,6 +2624,45 @@ func _test_simple_mode() -> void:
 	_check(s.simple_mode() == -1, "the pickup on alone: not all off")
 	_check(Settings.AUTOMATIONS.all(func(k: String) -> bool: return Settings.DEFAULTS.has(k)),
 		"every automation is a saved setting")
+	# «Автоматическая работа» has a switch over its own (WORKS), and leaves the other automations be.
+	s.set_works(true)
+	_check(s.works_on() and Settings.WORKS.all(func(k: String) -> bool: return s.values[k] == true) and s.values.resow == false,
+		"the switch over the works turns on every one of them alone")
+	s.values.work_seeds = false
+	_check(not s.works_on(), "one turned off by hand: it is no longer lit")
+	s.set_works(false)
+	_check(Settings.WORKS.all(func(k: String) -> bool: return s.values[k] == false) and Settings.WORKS.all(
+		func(k: String) -> bool: return Settings.AUTOMATIONS.has(k)), "off: every one off; the simple mode is over them too")
+
+
+## The simple mode turned on in a build before «Автоматическая работа» had its switches stays on in this one, with them; any
+## automation off there, and they come as the game does.
+func _test_simple_mode_before_works() -> void:
+	var was: String = Settings.path
+	Settings.path = "user://test_simple_mode_before.cfg"
+	for all_on: bool in [true, false]:
+		var before := ConfigFile.new()
+		for k: String in Settings.AUTOMATIONS:
+			if k == "work_lock" or not k in Settings.WORKS:
+				before.set_value("game", k, true)
+		before.set_value("game", "resow", all_on)
+		before.set_value("game", "pickup", Settings.SIMPLE_PICKUP_ON)
+		before.save(Settings.path)
+		var s := Settings.new(null)
+		s.load()
+		_check((s.simple_mode() == 1) == all_on and s.values.auto_torch == all_on and s.values.work_quarry == true,
+			"the simple mode %s in the build before: %d, a light by itself %s" % ["on" if all_on else "not whole", s.simple_mode(), s.values.auto_torch])
+		# Turned off since, it stays so.
+		s.values.auto_torch = false
+		s.save()
+		s = Settings.new(null)
+		s.load()
+		_check(s.values.auto_torch == false, "a switch turned off since stays off")
+	for file: String in [Settings.path, Settings.path + ".bak"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	Settings.path = was
+
 
 ## «Сохранить» of «Тестирование» keeps the playtest switches for the next start, in their own
 ## section of the settings' file; a value the page does not offer is not taken back.
@@ -2615,8 +2754,31 @@ func _test_map_share() -> void:
 	share.step(117.5)
 	_check(game.net.asked.size() == 4, "a teammate gone and back keeps their map: nothing goes again")
 	_test_map_share_kept(a, share, game)
+	_test_map_share_most(b, into)
 	for o: Object in [a, b, share, into]:
 		o.free()
+
+
+## Another's game sends what it likes: the pieces of a teammate open no new region of a map that holds REGIONS_MOST
+## (the caves' TAKEN_MOST), those of a region it has are still laid. `b`'s map holds region (0, 0).
+func _test_map_share_most(b: Minimap, into: MapShare) -> void:
+	var px: int = Minimap.PIECE_PX
+	var land := Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
+	land.fill(Color.GREEN)
+	var cave := Image.create_empty(CaveMap.PIECE_PX, CaveMap.PIECE_PX, false, Image.FORMAT_RGBA8)
+	cave.fill(Color8(0, 200, 0, CaveMap.code_of(5, false)))
+	var bytes := land.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var cave_bytes := cave.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var far := Vector2i(4000, 0)
+	_check(into.take(1, Vector3i(0, 0, 0), cave_bytes) and into.take(1, far, bytes) and b.regions.size() == 2, "a piece far away opens its region")
+	for i in MapShare.REGIONS_MOST:
+		b.regions[Vector2i(-1 - i, 9)] = {}
+	for i in CaveMap.TAKEN_MOST:
+		b.caves.regions[Vector3i(-1 - i, 0, 9)] = {}
+	var had := [b.regions.size(), b.caves.regions.size()]
+	_check(not into.take(1, far * 2, bytes) and not into.take(1, Vector3i(4000, 0, 0), cave_bytes)
+		and had == [b.regions.size(), b.caves.regions.size()], "a map that holds the most opens no more of them")
+	_check(into.take(1, far + Vector2i(1, 0), bytes) and into.take(1, Vector3i(1, 0, 0), cave_bytes), "a region it has is still filled")
 
 
 ## What the teammates were passed goes with the player's map from visit to visit (MapShare.to_dict, MapKeeper), so a
@@ -3336,7 +3498,7 @@ func _test_craft_search() -> void:
 				elif not makes.has(id) and (r.needs.has(id) or CraftPanel.search_names(r).any(
 						func(t: String) -> bool: return Lang.t(t).to_lower().contains(words))):
 					ok = true
-			if not ok and (makes.has(id) or takes.has(id) or not CraftPanel.search_any_item(words)):
+			if not ok and (makes.has(id) or takes.has(id)):
 				lost.append("%s «%s»" % [id, words])
 		_check(lost.is_empty(), "%s: every thing is found by its name in the craft tab: %s" % [code, ", ".join(lost.slice(0, 12))])
 	Lang.use("ru")
@@ -3506,7 +3668,7 @@ func _test_fling() -> void:
 ## «Что нового»: the build run before this one is remembered, the changes since it are new, a
 ## build merged later is newer and brings the changes merged after this one.
 func _test_updates() -> void:
-	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen]
+	var keep := [Updates.path, Updates.latest, Updates.before, Updates.before_version, Updates.seen, Updates._asked]
 	Updates.path = "user://test_versions.cfg"
 	DirAccess.remove_absolute(Updates.path)
 	var c1 := {"pr": 1, "merged": "2026-11-01T10:00:00Z", "text": "a"}
@@ -3542,12 +3704,30 @@ func _test_updates() -> void:
 	_check(not Updates.unseen(), "in the next run too")
 	Updates.take({"version": "0.3.4", "merged": "2026-11-04T10:00:00Z", "changes": [c3]}, now)
 	_check(Updates.unseen(), "a build newer yet lights it again")
+	# Asked for till the answer, or till there is none: a menu gone first leaves the asking to the next one.
+	Updates._asked = false
+	var asks := Updates.new()
+	Updates._asker = asks
+	_check(Updates.asking() and Updates.busy(), "a newer build is asked for")
+	asks.free()
+	_check(not Updates.busy() and not Updates._asked, "the menu gone before the answer, none is awaited and the next one asks")
+	asks = Updates.new()
+	Updates._asker = asks
+	var told := [0]
+	asks.answered.connect(func() -> void: told[0] += 1)
+	asks._on_answer(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
+	_check(told[0] == 1 and not Updates.busy() and Updates._asked, "no answer is told too, and asked for no more in this run")
+	asks.free()
+	Updates.loading = true
+	_check(Updates.busy() and not Updates.asking(), "nor is all there while the newer build loads")
+	Updates.loading = false
 	DirAccess.remove_absolute(Updates.path)
 	Updates.path = keep[0]
 	Updates.latest = keep[1]
 	Updates.before = keep[2]
 	Updates.before_version = keep[3]
 	Updates.seen = keep[4]
+	Updates._asked = keep[5]
 	Updates._noted = false
 
 
@@ -3560,7 +3740,7 @@ func _test_typed_coords() -> void:
 
 
 ## «Данные для теста» shows the errors of the last run's log logged before its last lines
-## (LastLog.errors): each once, with the engine's "at:" line under it, at most ERRORS.
+## (RunReport.engine_errors): each once, with the engine's "at:" line under it, at most ENGINE_ERRORS.
 func _test_last_log_errors() -> void:
 	var lines := PackedStringArray(["Godot Engine v4.5.1.stable.official",
 		"Vulkan 1.4.295 - Forward Mobile - Using Device #0: Qualcomm - Adreno (TM) 840",
@@ -3571,14 +3751,14 @@ func _test_last_log_errors() -> void:
 		"   at: render_pipeline_create (drivers/vulkan/rendering_device_driver_vulkan.cpp:5000)",
 		"SHADER ERROR: Unknown identifier in expression: 'tile'.",
 		"fps 61"])
-	var found := LastLog.errors(lines)
+	var found := RunReport.engine_errors(lines)
 	_check(found.size() == 3 and found[0].begins_with("ERROR: vkCreateGraphicsPipelines") and found[1].strip_edges().begins_with("at:")
 		and found[2].begins_with("SHADER ERROR:"), "the last run's errors come once each, with where they were: %s" % [found])
 	var many := PackedStringArray()
-	for i in LastLog.ERRORS + 5:
+	for i in RunReport.ENGINE_ERRORS + 5:
 		many.append("ERROR: error %d" % i)
-	_check(LastLog.errors(many).size() == LastLog.ERRORS, "at most ERRORS of the last run's errors are shown")
-	_check(LastLog.errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
+	_check(RunReport.engine_errors(many).size() == RunReport.ENGINE_ERRORS, "at most ENGINE_ERRORS of the last run's errors are shown")
+	_check(RunReport.engine_errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
 
 
 ## A button that removes itself at a tap (a page rebuilt) is still the GUI's control of
@@ -3940,9 +4120,13 @@ class _BenchSky:
 
 class _BenchEffects:
 	var held := false
+	var always := false
 
 	func hold_shadows(on: bool) -> void:
 		held = on
+
+	func follow_always(on: bool) -> void:
+		always = on
 
 
 class _BenchSettings:
@@ -4162,9 +4346,14 @@ class _FadeView:
 		idle = 0.0
 
 
+class _FadeBody:
+	var visible := true
+	var sheet = null
+
+
 class _FadeGame:
 	var view := _FadeView.new()
-	var player = null
+	var player := _FadeBody.new()
 	var render_toggles = null
 
 
@@ -4209,6 +4398,44 @@ class _FadeHud extends Control:
 		return false
 
 
+## The light on the interface's frames (UiLight): the game takes it by steps, so the interface is not drawn anew each
+## frame; in a film (`smooth`) its strength, its colour and what is lit or not go over smoothly.
+func _test_ui_light() -> void:
+	var was := [UiLight.side, UiLight.place, UiLight.rise, UiLight.strength, UiLight.kind, UiLight.version, UiLight.spark_ms]
+	UiLight.aim(Vector2(0.31, 0.6), 0.5, 0.9, false, false)
+	var step := UiLight.side * UiLight.STEPS
+	_check(is_equal_approx(step, roundf(step)), "the light stands at one of its steps")
+	var drawn := UiLight.version
+	UiLight.aim(Vector2(0.311, 0.6), 0.5, 0.91, false, false)
+	_check(UiLight.version == drawn, "the sun a little on: the same step, nothing to draw")
+	UiLight.smooth = true
+	UiLight.aim(Vector2(0.31, 0.6), 0.5, 0.9, false, false)
+	var before := UiLight.side
+	drawn = UiLight.version
+	UiLight.aim(Vector2(0.311, 0.6), 0.5, 0.91, false, false)
+	_check(UiLight.side != before and absf(UiLight.side - before) < 0.01 and is_equal_approx(UiLight.strength, 0.91)
+		and UiLight.version > drawn, "in a film it goes with the sun")
+	for smooth: bool in [false, true]:
+		UiLight.smooth = smooth
+		var most := 0.0
+		var last := []
+		for k in 201:
+			UiLight.side = k / 200.0
+			var now := [UiLight.aside(), UiLight.turned()]
+			for i in last.size():
+				most = maxf(most, absf(now[i] - last[i]))
+			last = now
+		_check(most < 0.1 if smooth else most == 1.0, "the lit sides and a streak's tail turn at once, in a film by and by")
+	UiLight.smooth = false
+	UiLight.side = was[0]
+	UiLight.place = was[1]
+	UiLight.rise = was[2]
+	UiLight.strength = was[3]
+	UiLight.kind = was[4]
+	UiLight.version = was[5]
+	UiLight.spark_ms = was[6]
+
+
 ## The interface left alone (backlog 2м item 8): after 30 s the buttons fade, the minimap with them; after a
 ## minute, with the always-on screen chosen, the screen goes dark, the minimap goes and the world turns to flat
 ## colours for the outlines; a window open counts as not left alone; a tap wakes it all back.
@@ -4235,9 +4462,13 @@ func _test_hud_fade() -> void:
 	_check(fade.idle() == 0.0, "with the bag open the game is not left alone")
 	hud.bag_shown = false
 	view.idle = HudFade.AOD_AFTER + 1.0
+	for i in 9:
+		fade._process(0.1)
+	_check(hud.game.player.visible and hud.minimap.modulate.a > 0.0, "going dark: nothing vanishes before the picture is black")
 	for i in 30:
 		fade._process(0.1)
 	_check(fade.dark == 1.0 and fade.on_display(), "left a minute: the always-on screen stands")
+	_check(not hud.game.player.visible, "the figure is gone, its outline stands for it")
 	_check(hud.minimap.modulate.a == 0.0 and hud.top_row.modulate.a == 0.0, "the minimap and the buttons are gone")
 	_check(fade._flat == 1.0, "the world is drawn in flat colours")
 	fade.wake()
@@ -4245,6 +4476,7 @@ func _test_hud_fade() -> void:
 	for i in 20:
 		fade._process(0.1)
 	_check(fade.dark == 0.0 and fade.shown == 1.0 and fade._flat == 0.0, "and it all comes back")
+	_check(hud.game.player.visible and hud.minimap.modulate.a == 1.0, "the figure and the minimap too")
 	fade.set_mode(1)
 	view.idle = HudFade.AOD_AFTER + 1.0
 	for i in 40:

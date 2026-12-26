@@ -2,6 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## The view's effects: fire shadows, glow and window lights, two-faced cut walls, small effects,
 ## hot ground and the sun rays.
 
+const ScriptErrors := preload("res://tests/script_errors.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const AirEffects := preload("res://src/client/view/air_effects.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
@@ -10,6 +11,7 @@ const NatureEffects := preload("res://src/client/view/nature_effects.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const GlowLights := preload("res://src/client/view/glow_lights.gd")
+const SkyScript := preload("res://src/client/view/sky.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const SunRays := preload("res://src/client/view/sun_rays.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -20,10 +22,12 @@ const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const BushBrush := preload("res://src/client/view/bush_brush.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const ShadowRefresh := preload("res://src/client/view/shadow_refresh.gd")
+const ReachLayers := preload("res://src/client/view/reach_layers.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Props := preload("res://src/client/game/props.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
+const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -114,6 +118,44 @@ class ShoreClock:
 
 	func daylight() -> float:
 		return 1.0
+
+
+## The sea east of x = 4 (columns), an island in it across the way out of z = 0, ice on it south of z = 40, for
+## SeaBottles.
+class IslandSea:
+	var sea_level := 10
+
+	func sea(x: int, _y: int, z: int) -> bool:
+		return x >= 4 and not (x >= 14 and x < 20 and absi(z) < 5)
+
+	func frozen_at(_x: int, z: int) -> bool:
+		return z >= 40
+
+
+class SeaClock:
+	var storm_wind := 0.0
+	var wind_angle := 0.0
+
+
+class SeaGame:
+	var world := IslandSea.new()
+	var clock := SeaClock.new()
+	var world_root := Node3D.new()
+	var world_mat: Material = null
+
+
+## WaveGame looking at the world's middle, for WaterEffects._glints, and a clear day of open water for
+## AirEffects._sun_path.
+class GlintGame extends WaveGame:
+	var view := {"cam_target": Vector2.ZERO}
+
+
+class ClearClock:
+	var clouds := 0.0
+	var rain := 0.0
+
+	func ice() -> float:
+		return 0.0
 
 
 ## A lake of water 4 levels deep (x < 20, columns) frozen over west of x = 10, with the holes cut
@@ -286,6 +328,9 @@ func run() -> void:
 	_test_trunk_shadow_width()
 	_test_shadow_lights()
 	_test_shadow_refresh()
+	_test_shadow_follow()
+	_test_reach_layers()
+	_test_own_layers()
 	_test_light_ranges()
 	_test_flames_indoors()
 	_test_hearth_light()
@@ -298,12 +343,14 @@ func run() -> void:
 	_test_window_glow()
 	_test_two_faced_and_cut()
 	_test_layer_marks()
+	_test_flight_box()
 	_test_lights_inside()
 	_test_merged_things()
 	_test_small_effects()
 	_test_water_leaves()
 	_test_frost_steam()
 	_test_clam_bubbles()
+	_test_sea_bottles()
 	_test_petals()
 	_test_wind_share()
 	_test_hot_ground()
@@ -392,6 +439,142 @@ func _test_shadow_refresh() -> void:
 	_check(r.time < 0.02, "the shaders' clock goes round as TIME does")
 	lit.free()
 	plain.free()
+
+
+## A player's figure that moves or changes its frame has the shadows it stands in drawn again that very frame
+## (ShadowRefresh.follow; user 2026-12-25), one that stands does not.
+func _test_shadow_follow() -> void:
+	var r := ShadowRefresh.new()
+	var figure := MeshInstance3D.new()
+	figure.layers = PixelView.LAYER_PLAYER
+	figure.material_override = ShaderMaterial.new()
+	var lights: Array = []
+	# Lights that reach 4 units of the world, the last two farther than that.
+	for x: float in [1.0, -2.0, 3.0, -4.0, 9.0, 40.0]:
+		var light := OmniLight3D.new()
+		light.shadow_enabled = true
+		light.shadow_caster_mask = Effects.PLAYER_CASTERS
+		PixelView.set_light_range(light, PixelView.light_range(4.0))
+		light.position = PixelView.shear(Vector3(x, 0.5, 0.0))
+		lights.append(light)
+	# How often each light's shadow was drawn again in so many calls, the figure going `step` between them.
+	var drawn := func(calls: int, step: Vector3) -> Array:
+		var times := lights.map(func(_l: OmniLight3D) -> int: return 0)
+		for i in calls:
+			var was := lights.map(func(l: OmniLight3D) -> float: return l.shadow_normal_bias)
+			figure.position += step * (1.0 if i % 2 == 0 else -1.0)
+			r.follow(lights, [figure])
+			for k in lights.size():
+				times[k] += int(lights[k].shadow_normal_bias != was[k])
+		return times
+	drawn.call(1, Vector3.ZERO)
+	_check(drawn.call(10, Vector3.ZERO) == [0, 0, 0, 0, 0, 0], "one that stands leaves them kept")
+	var walking: Array = drawn.call(10, Vector3(0.1, 0.0, 0.0))
+	_check(walking == [10, 10, 5, 5, 0, 0],
+		"one that walks has the two nearest drawn every frame, the others it stands in by turns, those out of reach never: %s" % [walking])
+	figure.material_override.shader = Shader.new()
+	figure.material_override.shader.code = "shader_type spatial;\nuniform vec4 frame_uv;"
+	drawn.call(1, Vector3.ZERO)
+	figure.material_override.set_shader_parameter(&"frame_uv", Vector4(0.5, 0.0, 0.5, 1.0))
+	var framed: Array = drawn.call(5, Vector3.ZERO)
+	_check(framed[0] == 1, "a new frame of its animation is drawn once: %s" % [framed])
+	figure.visible = false
+	var gone: Array = drawn.call(5, Vector3(0.1, 0.0, 0.0))
+	_check(gone[0] == 1, "one gone out of sight takes its shadow away, then moves unseen: %s" % [gone])
+	figure.visible = true
+	lights[0].shadow_caster_mask = PixelView.LAYER_OTHERS
+	lights[1].shadow_enabled = false
+	var left: Array = drawn.call(10, Vector3(0.1, 0.0, 0.0))
+	_check(left == [0, 0, 10, 10, 0, 0], "a light that casts from others alone, or from nothing, is left out: %s" % [left])
+	r.always = true
+	_check(drawn.call(4, Vector3.ZERO)[2] == 4, "for the benchmark one that stands is followed as one that walks")
+	r.held = true
+	_check(drawn.call(4, Vector3(0.1, 0.0, 0.0)) == [0, 0, 0, 0, 0, 0], "and none is drawn again while they are held")
+	for light: OmniLight3D in lights:
+		light.free()
+	figure.free()
+
+
+## A light with a real shadow gets a layer of its own, on which only what its light reaches in the world stays
+## (ReachLayers): one more light a look, each layer free again once its light throws none.
+func _test_reach_layers() -> void:
+	var layers := ReachLayers.new()
+	var lights: Array = range(10).map(func(_k: int) -> OmniLight3D: return OmniLight3D.new())
+	layers.begin()
+	_check(layers.take(lights[0], Vector3.ZERO, 4.0) == 0, "with none to tell what stands round it a light gets no layer")
+	var asked := []
+	layers.standing.assign([func(lo: Vector2, hi: Vector2) -> Array:
+		asked.append([lo, hi])
+		return []])
+	var first: int = layers.take(lights[0], Vector3.ZERO, 4.0)
+	_check(first == PixelView.REACH_FIRST and asked.size() == 1 and asked[0][1].x >= PixelView.light_range(4.0),
+		"else its own, once all in the light's drawn range is looked over: %s" % [asked])
+	_check(layers.take(lights[1], Vector3(20.0, 0.0, 0.0), 4.0) == 0 and layers.take(lights[0], Vector3(0.1, 0.0, 0.0), 4.0) == first
+		and asked.size() == 1, "one light a look, and one that stands keeps its layer with no look round")
+	layers.begin()
+	var second: int = layers.take(lights[1], Vector3(20.0, 0.0, 0.0), 4.0)
+	_check(second == PixelView.REACH_FIRST << 1, "the other at the next look")
+	var free := PixelView.LAYERS_REACH & ~(first | second)
+	var by_first := AABB(Vector3(2.0, -1.0, 2.0), Vector3.ONE)
+	_check(layers.reach_of(by_first) == free | first, "what the first alone reaches is on its layer and on those no light has")
+	_check(layers.reach_of(AABB(Vector3(-8.0, -1.0, -8.0), Vector3(40.0, 1.0, 16.0))) == PixelView.LAYERS_REACH,
+		"the ground under both is on both")
+	_check(layers.reach_of(AABB(Vector3(10.0, 0.0, 0.0), Vector3.ONE)) == free, "what neither reaches is on neither")
+	layers.drop(lights[0])
+	layers.begin()
+	_check(layers.take(lights[2], Vector3(-20.0, 0.0, 0.0), 4.0) == first and layers.reach_of(by_first) == free,
+		"a light that throws no shadow any more leaves its layer to the next")
+	layers.begin()
+	layers.take(lights[1], Vector3(30.0, 0.0, 0.0), 4.0)
+	_check(layers.reach_of(AABB(Vector3(20.0, 0.0, 0.0), Vector3.ONE)) == free
+		and layers.reach_of(AABB(Vector3(30.0, 0.0, 0.0), Vector3.ONE)) == free | second, "one moved looks round itself again")
+	lights[2].free()
+	for k in range(3, 10):
+		layers.begin()
+		layers.take(lights[k], Vector3(0.0, 0.0, 20.0 * k), 4.0)
+	_check(layers._kept.size() == PixelView.REACH_LIGHTS and layers._kept.has(lights[8]) and not layers._kept.has(lights[9]),
+		"a freed light's layer is given too, and past the last one a light gets none: %d" % layers._kept.size())
+	for light in lights:
+		if is_instance_valid(light):
+			light.free()
+
+
+## A fire or a light set down with a real shadow lights and casts from its own layer (Effects._own_layer) where it lights the
+## things too; one without a real shadow lights all in its range again.
+func _test_own_layers() -> void:
+	var things_were: bool = PixelView.shadow_on_things
+	PixelView.shadow_on_things = true
+	var e = Effects.new()
+	e.shadows = true
+	e.dark = true
+	e.real_all = true
+	e.reach_layers.standing.assign([func(_lo: Vector2, _hi: Vector2) -> Array: return []])
+	var near: Dictionary = e.add_lamp(Vector3(1.0, 0.5, 0.0), 4.0, {"cell": Vector3i(2, 1, 0), "item": "tools:lantern"})
+	var next: Dictionary = e.add_lamp(Vector3(-3.0, 0.5, 0.0), 4.0, {"cell": Vector3i(-6, 1, 0), "item": "tools:lantern"})
+	e.pick_shadow_fires(Vector2.ZERO)
+	e.pick_shadow_fires(Vector2.ZERO)
+	var lit := PixelView.lit_by_shadow(true)
+	var own: int = near.light.light_cull_mask & PixelView.LAYERS_REACH
+	var other: int = next.light.light_cull_mask & PixelView.LAYERS_REACH
+	_check(own != 0 and other != 0 and own != other, "each has a layer of its own: %x, %x" % [own, other])
+	_check(near.light.light_cull_mask == PixelView.within(lit, own) and near.light.light_cull_mask & PixelView.REACHABLE == 0
+		and near.light.shadow_caster_mask == PixelView.within(Effects.LAMP_CASTERS | PixelView.plant_casters, own)
+		and near.light.shadow_caster_mask & PixelView.LAYER_PLAYER != 0,
+		"it lights and casts from the ground, the things and the trees by that alone, from the player as before")
+	_check(next.light.shadow_caster_mask == Effects.PLAYER_CASTERS and next.light.light_cull_mask == PixelView.within(lit, other),
+		"one that casts the player's alone lights by its own")
+	var twin := near.light.get_node(^"Twin") as OmniLight3D
+	_check(twin.light_cull_mask == PixelView.LIT_BY_FIRES & ~lit, "its twin lights the rest, as before")
+	PixelView.shadow_on_things = false
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(near.light.light_cull_mask == PixelView.lit_by_shadow(false), "where its twin lights the things it has none")
+	PixelView.shadow_on_things = true
+	e.dark = false
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(not near.light.shadow_enabled and near.light.light_cull_mask == PixelView.LIT_BY_FIRES and e.reach_layers._kept.is_empty(),
+		"by day it throws none and lights all in its range, its layer free")
+	e.free()
+	PixelView.shadow_on_things = things_were
 
 
 func _test_shadow_lights() -> void:
@@ -617,7 +800,7 @@ func _test_sheltered() -> void:
 
 
 ## A fire burning in a room warms the roof over it (b of the heat map: the bare spots the
-## world shader draws there, fire_warmth); one in the open yard warms only the ground round it.
+## world shader draws there, roof_thaw); one in the open yard warms only the ground round it.
 func _test_roof_warmth() -> void:
 	var e = Effects.new()
 	var w := RoofWorld.new()
@@ -696,6 +879,65 @@ func _test_wind_share() -> void:
 		var storm := Effects.wind_share(2.5, curve)
 		_check(calm > 0.0 and calm < 0.35 and calm < mid and mid < storm and is_equal_approx(storm, 1.0)
 			and is_equal_approx(Effects.wind_share(9.0, curve), 1.0), "the wind's share grows with it (%s)" % [curve])
+
+
+## A bottle thrown into the sea (SeaBottles): unseen till it comes down, then it comes up out of the plunge and floats
+## at the water's top with its neck up, drifting out and round an island on its way, never onto the land, and in its
+## time it is gone; none floats on ice or land.
+func _test_sea_bottles() -> void:
+	var game := SeaGame.new()
+	var sea := SeaBottles.new(game)
+	var top := (game.world.sea_level + 1) * WorldData.CELL
+	var step := 1.0 / 24.0
+	var from := Vector3(1.0, top + 0.5, 0.25)
+	var to := Vector3(3.25, top, 0.25)
+	sea.add(BoxMesh.new(), from, to, 0.5)
+	for i in 6:
+		sea.update(step)
+	_check(sea.list.size() == 1 and not sea.list[0].node.visible, "in the air it is not on the water yet")
+	var node: MeshInstance3D = sea.list[0].node
+	var deepest := INF
+	var ashore := 0
+	var low := INF
+	var high := -INF
+	var neck := INF
+	var secs := 0.0
+	while secs < 40.0:
+		sea.update(step)
+		secs += step
+		if not node.visible:
+			continue
+		var b: Dictionary = sea.list[0]
+		var middle: float = (node.transform * SeaBottles.LINE).y - top
+		var col := SeaBottles.column(b.at)
+		ashore += int(not game.world.sea(col.x, 10, col.y))
+		if b.age < 1.0:
+			deepest = minf(deepest, middle)
+		elif b.age > 3.0:
+			low = minf(low, middle)
+			high = maxf(high, middle)
+			neck = minf(neck, (node.transform * (SeaBottles.LINE + Vector3(4.0, 0.0, 0.0))).y - top)
+	_check(deepest < -0.2, "it plunges as it comes down: %.2f" % deepest)
+	_check(low > -0.2 and high < 0.2 and high - low > 0.1, "then it rocks at the water's top: %.2f..%.2f" % [low, high])
+	_check(neck > 0.0, "its neck stays over the water: %.2f" % neck)
+	_check(ashore == 0, "it never drifts onto the island in its way (%d frames)" % ashore)
+	_check(sea.list[0].at.x > 20 * WorldData.CELL, "and goes round it, out to sea: %s" % [sea.list[0].at])
+	while secs < SeaBottles.AFLOAT + 1.0:
+		sea.update(step)
+		secs += step
+	_check(sea.list.is_empty() and node.is_queued_for_deletion(), "in its time it is gone")
+	# A wind to the shore stops it short of the land at most.
+	game.clock.storm_wind = 2.0
+	game.clock.wind_angle = PI
+	sea.add(BoxMesh.new(), from, Vector3(2.1, top, 0.25), 0.0)
+	for i in 240:
+		sea.update(step)
+	_check(sea.list[0].at.x > to.x, "against a storm it still makes its way out: %s" % [sea.list[0].at])
+	sea.list.clear()
+	sea.add(BoxMesh.new(), from, Vector3(3.25, top, 21.0), 0.0)
+	sea.add(BoxMesh.new(), from, Vector3(1.25, top, 0.25), 0.0)
+	_check(sea.list.is_empty(), "none floats on ice or on the land")
+	game.world_root.free()
 
 
 ## The spring's petals: falling off a blossoming crown and lying strewn round it, as many shown as have fallen
@@ -990,10 +1232,17 @@ func _test_two_faced_and_cut() -> void:
 		if v.r < 0.2 and v.g < 0.2:
 			dark += 1
 	_check(dark > 0, "the caps are darker than the wood")
+	# Of one that hangs over the cut nothing is left.
+	var heard := ScriptErrors.new()
+	OS.add_logger(heard)
+	var none: Array = [door.cut_below(0).build_merged_mesh(), door.cut_below(0).build_mesh()]
+	OS.remove_logger(heard)
+	_check(none.all(func(m: ArrayMesh) -> bool: return m.get_surface_count() == 0) and heard.engine.is_empty(),
+		"a thing wholly over the cut is a mesh with nothing in it, and no error of the engine's: %s" % [heard.engine])
 
 
 ## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,
-## layer_keeps_thing in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
+## layer_keeps in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
 ## from the wall): a light has a light's, standing, hung or turned; a thing of a room a room's, cut by the build mode's
 ## cut too; a door, a window, a hatch or a ladder, which goes with its building, none. The models read are left
 ## without: what lies on the ground or is held is drawn from them.
@@ -1046,6 +1295,23 @@ static func _marks_of(mesh: ArrayMesh) -> Array:
 	for uv2: Vector2 in mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
 		out[(int(uv2.x) / 16384) & (ChunkMesher.ROOM_VOXEL | ChunkMesher.LIGHT_VOXEL)] = true
 	return out.keys()
+
+
+## What flies (a shot, a thing taken up from the ground on its way to the player: Props.fly_shot, fly) is culled by a box
+## that holds what the shaders draw all along its way, high over the sea's level too, where only its shadow showed.
+func _test_flight_box() -> void:
+	var node := MeshInstance3D.new()
+	node.scale = Vector3.ONE / 16.0
+	var from := Vector3(3.0, 30.0, -4.0)
+	var to := Vector3(4.5, 30.6, -5.0)
+	node.position = from
+	Props._fit_way(node, from, to, 0.5)
+	var held := true
+	for i in 9:
+		node.position = from.lerp(to, i / 8.0) + Vector3(0.0, sin(i / 8.0 * PI) * 0.5, 0.0)
+		held = held and (node.transform * node.custom_aabb).has_point(PixelView.shear(node.position))
+	_check(held, "the box of a thing in flight holds what is drawn of it all the way")
+	node.free()
 
 
 ## A light that burns inside its model (`glow_inside`: a lantern, a pumpkin lantern) shines through voxels of its own
@@ -1229,6 +1495,12 @@ func _test_wave_ways() -> void:
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")
 	_check(v.y == 1.0 and v.z == 1.0, "a wind nearer south but not well off keeps them (%s)" % v)
+	# The gust is over and a lull blows the other way: the waves still there run on as they ran.
+	sky.wind_now = Vector2(-0.1, -0.1)
+	for i in 40:
+		water._waves(0.1, sky)
+	v = water.game.water_mat.get_shader_parameter("waves")
+	_check(v.y == 1.0 and v.z == 1.0, "a lull never turns the waves a gust left (%s)" % v)
 	water.hidden[WaterEffects.WAVES_PART] = true
 	water._waves(0.1, sky)
 	v = water.game.water_mat.get_shader_parameter("waves")
@@ -1256,6 +1528,55 @@ func _test_boat_wakes() -> void:
 	p = mat.get_shader_parameter("boat_wake")
 	_check(p[0].w < -999.0, "hidden, none is drawn (%s)" % p[0])
 	water.free()
+
+
+## The trails of lights on the water (WaterEffects._glints) are each of its light's colour: a campfire's and a torch's
+## the common flame's, sulphur's blue, mushrooms' teal, and the one in the hand another as the light there changes.
+func _test_glint_colors() -> void:
+	var e = Effects.new()
+	var water = WaterEffects.new(GlintGame.new(), e)
+	var held: CPUParticles3D = e.torch_flame()
+	held.emitting = true
+	e.torch_flames.append(held)
+	e.add_lamp(Vector3(1.0, 0.0, 0.0), 6.0, {}, "tools:sulfur_lantern").light.visible = true
+	e.add_lamp(Vector3(2.0, 0.0, 0.0), 6.0, {}, "tools:glow_lamp").light.visible = true
+	e.add_campfire(Vector3.ZERO, null, Vector3(3.0, 0.0, 0.0))
+	var trails := func() -> PackedVector3Array:
+		water._glints({"sun_light": 0.0})
+		return water.game.water_mat.get_shader_parameter("fire_glint_colors")
+	var c: PackedVector3Array = trails.call()
+	var common: Color = WaterEffects.FLAME_GLINT
+	_check(c.size() == WaterEffects.GLINTS and c[0] == Vector3(common.r, common.g, common.b) and c[3] == c[0],
+		"a torch and a campfire glitter in a common flame's colour: %s" % [c])
+	_check(c[1].z > c[1].y and c[1].y > c[1].x and c[2].y > c[2].z and c[2].z > c[2].x, "burning sulphur in blue, mushrooms in teal: %s" % [c])
+	e.flame_style(held, "tools:firefly_jar")
+	var jar: PackedVector3Array = trails.call()
+	_check(jar[0] == WaterEffects.glint_color(Items.light_tint("tools:firefly_jar")) and jar[0] != c[0] and jar[3] == c[3],
+		"a jar of fireflies taken in the hand for the torch glitters in theirs: %s" % [jar])
+	var bad := []
+	for id: String in Items.IDS:
+		var tint: Variant = Items.light_tint(id)
+		if tint is Color:
+			var g := WaterEffects.glint_color(tint)
+			if absf(Color(g.x, g.y, g.z).h - tint.h) > 0.01 or not is_equal_approx(maxf(g.x, maxf(g.y, g.z)), 1.0):
+				bad.append([id, tint, g])
+	_check(bad.is_empty(), "every light's own colour keeps its hue on the water, as bright as a common flame's: %s" % [bad])
+	water.free()
+	e.free()
+
+
+## The sun's path on the water (AirEffects._sun_path) is golden, and goes red with the sun itself on the evening before a
+## storm (Sky.sun_red).
+func _test_sun_path_color() -> void:
+	var air = AirEffects.new(WaveGame.new(), null)
+	var path := func(red: float) -> Vector3:
+		air._sun_path(true, {"sun_height": 0.12, "to_sun": Vector3(0.3, 0.3, 0.9), "moon": 0.0, "sun_red": red, "RED_SUN": SkyScript.RED_SUN},
+			ClearClock.new(), false)
+		return air.game.water_mat.get_shader_parameter("sun_path_color")
+	var plain: Vector3 = path.call(0.0)
+	var red: Vector3 = path.call(0.6)
+	_check(plain.y > 0.5 and red.y < plain.y - 0.1 and red.z < plain.z, "the sun's path is redder under a red sun: %s, %s" % [plain, red])
+	air.free()
 
 
 ## Leaves on the water (WaterLeaves): only in autumn, by the leaf fall; they come on open
@@ -1381,6 +1702,8 @@ func _test_small_effects() -> void:
 	_test_aurora()
 	_test_wave_ways()
 	_test_boat_wakes()
+	_test_glint_colors()
+	_test_sun_path_color()
 	var low: Dictionary = SettingsScript.QUALITIES[0]
 	var medium: Dictionary = SettingsScript.QUALITIES[1]
 	_check(low.water_fx == 0 and not low.nature_fx and not low.body_fx and not low.heat_fx and not low.drops_fx,

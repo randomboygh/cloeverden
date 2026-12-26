@@ -6,7 +6,7 @@ extends Node3D
 ## viewer (water.gdshader `fire_glints`); and the people and the beasts by the water
 ## mirrored in it (sprite_mirror.gdshader), and on the beach in the sea's surf and the wet
 ## sand it leaves, and in the puddles after rain; and the way the wind's ripples and waves
-## run (water.gdshader `waves`, wind_waves; how rough they are is the wind's own); and in
+## run (water.gdshader `waves`, wind_waves; how rough they are is Sky.wave_rough); and in
 ## autumn the fallen leaves floating on it, carried by the rivers (WaterLeaves); and the bubbles,
 ## glints and rings of a spring's pool (SpringEffects); and the splashes and wakes of the fish (FishSplashes). Held
 ## by Effects (`water`), stepped by Sky.
@@ -58,6 +58,10 @@ const FISH_GAP := Vector2(3.0, 10.0)
 const FISH_JUMP_DEPTH := 0.4
 ## How far from the view's middle (world units) a fish's leap still splashes.
 const SPLASH_REACH := 30.0
+## The feet of a bird no higher than this over the water (its middle, world units) are in it.
+const FEET_LOW := 0.55
+## One touch in so many is heard: a flock running over the water makes dozens.
+const FEET_HEARD := 3
 ## Seconds from the strike of a leister to the fish out of the water.
 const LIFTED := 0.12
 ## World units walked in shallow water from one ring to the next, seconds between two
@@ -99,9 +103,11 @@ const HOLE_REACH := 14.0
 const WISP_SPOTS := 8
 ## How far from the view the puffs' spots may be, world units across and up the screen.
 const WISP_BOX := Vector2(9.0, 6.0)
-## The lights that glitter on the water at once, how far from the view they may be.
+## The lights that glitter on the water at once, how far from the view they may be, and the
+## colour a common flame does it in, between its heart's and its tips' (Effects.FLAME_RAMP).
 const GLINTS := 4
 const GLINT_REACH := 16.0
+const FLAME_GLINT := Color(1.0, 0.62, 0.28)
 ## Figures mirrored at once, the nearest the view within MIRROR_REACH; a figure is
 ## mirrored while there is open water within MIRROR_LOOK cells round its feet, it stands
 ## on the sand the sea's surf runs up (the sea within SURF_LOOK cells), or puddles stand.
@@ -125,6 +131,8 @@ const SLOW_LOOK := 0.2
 ## WAVE_TURN seconds.
 const WAVE_OFF := deg_to_rad(30.0)
 const WAVE_TURN := 3.0
+## A wind weaker than this (Sky.wind_now's length) turns no waves.
+const WAVE_LULL := 0.2
 
 ## The parts as «Что рисуется» names them (RenderToggles).
 const RINGS_PART := "effects: rings and splashes"
@@ -197,6 +205,7 @@ func _init(g, effects) -> void:
 func _ready() -> void:
 	if game.creatures != null:
 		game.creatures.splashed.connect(_on_fish)
+		game.creatures.touched.connect(_on_feet)
 	steam = fx._emitter(48, 4.5, Vector2(2.0 * PX, 2.0 * PX), 1.0)
 	fx.remove_child(steam)
 	add_child(steam)
@@ -277,7 +286,8 @@ func _waves(delta: float, sky) -> void:
 	if mat == null:
 		return
 	var w: Vector2 = sky.wind_now
-	if w.length() > 0.05:
+	# A lull between the gusts of a calm turns the wind round for a moment (Sky._update_wind): the waves keep their way.
+	if w.length() > WAVE_LULL:
 		var a := w.angle()
 		var way := posmod(roundi(a / (PI / 4.0)), 8)
 		if _wave_turn < 0.0:
@@ -575,6 +585,19 @@ func _on_fish(at: Vector3, down: bool) -> void:
 		game.sound.play("splash", at, 0.45, 1.5)
 
 
+## A bird of a flock touches the water at `at` with its feet, or comes down on it with all of itself (`down`,
+## Creatures.touched): drops at each touch, a splash and its sound as it sits down. Nothing over land.
+func _on_feet(at: Vector3, down: bool) -> void:
+	if game.view == null or PixelView.screen_plane(at).distance_to(game.view.cam_target) > SPLASH_REACH:
+		return
+	var top := water_top(floori(at.x / CELL), floori(at.z / CELL), floori(at.y / CELL))
+	if top == -INF or at.y - top > FEET_LOW:
+		return
+	fish_splash(FishSplashes.PLUNGE if down else FishSplashes.LEAP, Vector3(at.x, top, at.z))
+	if game.sound != null and (down or randi() % FEET_HEARD == 0):
+		game.sound.play("splash" if down else "step_water", at, 0.4 if down else 0.3, 1.2)
+
+
 ## Steam rising thinly off the open water near the view on cold mornings and in a frost
 ## (`steam`), and in a frost lying on it in drifting wisps and rising in puffs (`wisps`),
 ## over the polynyas and the holes of icy water too.
@@ -684,25 +707,27 @@ func _torch_lit() -> bool:
 	return false
 
 
-## The GLINTS lights nearest the view glitter on the water: the fires, the lights set
-## down and the torches in the player's hands, brighter the darker it is.
+## The GLINTS lights nearest the view glitter on the water, each in its own colour
+## (glint_color): the fires, the lights set down and the torches in the player's hands,
+## brighter the darker it is.
 func _glints(sky) -> void:
 	var mat: ShaderMaterial = game.water_mat
 	if mat == null:
 		return
 	var glints := PackedVector4Array()
+	var colors := PackedVector3Array()
 	if _on(GLINTS_PART):
 		var view: Vector2 = game.view.cam_target
 		var dark := clampf(1.0 - sky.sun_light * 1.3, 0.15, 1.0)
 		var lights := []
 		for f: Dictionary in fx.fires:
-			lights.append([f.at, clampf(f.base / fx.FIRE_ENERGY, 0.3, 1.0)])
+			lights.append([f.at, clampf(f.base / fx.FIRE_ENERGY, 0.3, 1.0), null])
 		for rec: Dictionary in fx.lamps:
 			if rec.light.visible:
-				lights.append([rec.at, 0.6])
+				lights.append([rec.at, 0.6, rec.flame])
 		for flame: CPUParticles3D in fx.torch_flames:
 			if flame.emitting:
-				lights.append([flame.position, 0.7])
+				lights.append([flame.position, 0.7, flame])
 		var near := []
 		for l: Array in lights:
 			var d := PixelView.screen_plane(l[0]).distance_to(view)
@@ -712,16 +737,29 @@ func _glints(sky) -> void:
 		for n: Array in near.slice(0, GLINTS):
 			var p: Vector3 = n[1][0]
 			glints.append(Vector4(snappedf(p.x, 0.05), snappedf(p.z, 0.05), snappedf(p.y, 0.05), snappedf(n[1][1] * dark, 0.05)))
+			colors.append(glint_color(fx.flame_color(n[1][2]) if n[1][2] != null else null))
 	while glints.size() < GLINTS:
 		glints.append(Vector4(0.0, 0.0, -1000.0, 0.0))
+		colors.append(Vector3.ONE)
 	if _set.get("glints") != glints:
 		_set["glints"] = glints
 		mat.set_shader_parameter("fire_glints", glints)
+	if _set.get("glint_colors") != colors:
+		_set["glint_colors"] = colors
+		mat.set_shader_parameter("fire_glint_colors", colors)
 	# The way from the world toward the viewer along the ground: the glitter runs that way.
 	var toward := Vector2(-PixelView.up.x, -PixelView.up.y)
 	if _set.get("toward") != toward:
 		_set["toward"] = toward
 		mat.set_shader_parameter("glint_toward", toward)
+
+
+## The colour a light shining in `tint` (Effects.flame_color, null: a common flame) glitters on
+## the water in: its hue, as bright as a common flame's whatever the light's own (the brightest
+## channel 1). A Vector3: a Color the Mobile renderer would make linear, darker than on a PC.
+static func glint_color(tint: Variant) -> Vector3:
+	var c: Color = tint if tint is Color else FLAME_GLINT
+	return Vector3(c.r, c.g, c.b) / maxf(maxf(c.r, maxf(c.g, c.b)), 0.01)
 
 
 ## A player's looks' colours and their clothes' (Figure.paint) from their figure's

@@ -27,6 +27,10 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   buffer data, so laying out copies whole trees whose box shows in the picture; at a player's step by `MOVE`
   the ready light is only laid out anew. Before, everything was counted whole in a frame and in a forest gave «engine» freezes
   of 100–200 ms on a phone. The time goes into the log as the part «rays».
+- `src/client/view/shadow_refresh.gd` (held by `Effects`) — when the kept real shadows of the lights are drawn again: every
+  0.1 s for the swaying plants, in every frame a player's figure moves in them (`follow`); it runs the shaders' clock too.
+  `src/client/view/reach_layers.gd` (`Effects.reach_layers`) — a layer for each such light, so that it lights and casts only
+  from what it reaches in the world. Both in [pitfalls.md](pitfalls.md).
 - `src/client/view/pixel_textures.gd` — the atlas of materials from the mods' textures, bark as virtual
   materials after the real ones, the marks under them ([marks.md](marks.md)), grass, shrubs, cloud noise; `tint` — the mean colour for maps and particles.
 - `src/client/view/voxel_model.gd`, `voxel_props.gd` — the voxel models of things from
@@ -79,6 +83,14 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
 - `src/client/view/sprite_outline.gd` (`shaders/sprite_outline.gdshader`) — the line round a figure: a twin of its sprite a
   pixel wider, behind it, that follows its mesh, place, frame, depth and water (`follow`); round the one a weapon is aimed
   at (`AimMarks`) and, in blue, round a player nobody may hit (`Others`).
+- `src/client/view/flock_shades.gd` (`shaders/flock_shade.gdshader`) — the soft shadows of the birds high in the air ([client.md](../wildlife/client.md)).
+  The map of the sun's shadows has sharp ones only, so a bird out of focus casts none there and is given to `FlockShades` each frame
+  (`begin`, `add`, `finish`): its picture from above laid flat where the sun or the moon throws it, blurred by `BLUR_RISE` pixels a unit
+  of its height (`BLUR_MOST` 7.7, more than the bird itself), multiplied into the ground, the water and what stands low there; fainter
+  under clouds, none with the light lower than `LOW` or with the shadows off. All of a kind are one MultiMesh, not drawn with none in the
+  air. The bird itself out of focus is `shaders/sprite_soft.gdshader`: `sprite.gdshader`'s light, see-through at its edges, no depth
+  written (so no silhouette of the player behind it). Both blur by `shaders/soft.gdshaderinc` (`soft_frame`: sixteen looks at the
+  picture round the point, the quad `SOFT_REACH` 8 pixels larger than the frame).
 - `src/client/view/hull_shade.gd` — the shadows a vessel's model throws on itself in the sun or the moon (`Boats`): a
   face turned to the light is in shade where a ray from its middle toward the light meets a voxel of the model
   (`_blocked`, cell by cell), worked out once per quantized way of the light in the model's own space (`key_of`,
@@ -115,7 +127,8 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
 - `src/client/view/player.gd`, `figure.gd`, `hands.gd`, `sprite_sheet.gd` — the player's sprite (see
   [character.md](../character.md)).
 - `src/client/view/shader_warmup.gd` — the shader warm-up; `shader_queue.gd` — in the browser, its programs asked for as the
-  making of the world begins and built beside it (the page's part: `tools/web_programs.js`); `world_ahead.gd` — the materials
+  making of the world begins and built beside it (the page's part: `tools/web_programs.js`; `tools/web_texts.js` keeps
+  them for the next start, whose page builds them before the engine is there); `world_ahead.gd` — the materials
   and, in the browser, the shaders they bring made behind the main menu; `shader_entries.gd` — the entries without programs laid into
   the engine's shader cache on a PC, so that a first start builds only the programs drawn with ([pitfalls.md](pitfalls.md);
   their names: `tools/shader_names.gd`), what earlier versions left there is cleared by `src/client/ui/leftovers.gd`;

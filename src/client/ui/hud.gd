@@ -419,7 +419,7 @@ func _on_phenomena() -> void:
 
 
 ## Tells the news of each phenomenon that runs (its `news`), once, to a character who has been in a land it comes to
-## (Knowledge.lands_of), in a toast with a quiet sound; not on its last days.
+## (Knowledge.lands_of; to everyone for one that names no lands), in a toast with a quiet sound; not on its last days.
 func _tell_phenomena() -> void:
 	var calendar = minimap.calendar
 	if calendar == null or calendar.running.is_empty() or not game.workshop.get("knowledge_in"):
@@ -427,7 +427,7 @@ func _tell_phenomena() -> void:
 	for p: Array in calendar.running:
 		var r := Phenomena.get_record(p[0])
 		if _phenomena_told.has(p[0]) or r.get("news", "") == "" or calendar.going(p[0], game.clock) \
-				or minimap.knowledge.lands_of(r).is_empty():
+				or not Phenomena.lands_of(r).is_empty() and minimap.knowledge.lands_of(r).is_empty():
 			continue
 		_phenomena_told[p[0]] = true
 		toast(r.news)
@@ -1086,9 +1086,12 @@ func hold_pins(on: bool, glow := false) -> void:
 	chest_marks.held = on
 
 
-## The lock drawn shut on the action button, for the benchmark to time it (LockMark.held_shut).
+## The lock drawn shut on the action button and the edge of a quarry round the body, for the benchmark to time them
+## (LockMark.held_shut, WorkDig.hold_rim).
 func hold_lock(on: bool) -> void:
 	lock_mark.held_shut = on
+	var lock = game.controls.work_lock
+	lock.hold_rim(on)
 
 
 ## The cross of NextStep: the newcomer's hints are off on this device; a toast tells where to put them on again.

@@ -13,7 +13,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for i in 100:
 			main.player.body.move_input = Vector2(0.6, 0.8) if i < 50 else Vector2(-1.0, 0.0)
 			main.player.step(1.0 / 30.0, false)
-			main._leave_footprints()
+			main._leave_footprints(1.0 / 30.0)
 			await process_frame
 		main.player.body.move_input = Vector2.ZERO
 		for i in 10:
@@ -27,7 +27,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for i in int(shot.stride_frames):
 			main.player.body.move_input = Vector2(1.0, 0.0)
 			main.player.step(1.0 / 30.0, false)
-			main._leave_footprints()
+			main._leave_footprints(1.0 / 30.0)
 			await process_frame
 			if not keys_only:
 				root.get_texture().get_image().save_png(out_dir.path_join("%s-s%02d.png" % [shot_name, i + 1]))
@@ -44,7 +44,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for i in int(shot.drift_walk):
 			main.player.body.move_input = Vector2(1.0, 0.0)
 			main.player.step(1.0 / 30.0, false)
-			main._leave_footprints()
+			main._leave_footprints(1.0 / 30.0)
 			await process_frame
 			print("drift walk %d: feet %.2f over the ground's level %d" % [i + 1, main.player.position.y / CELL - mid.y, mid.y])
 			if not keys_only:
@@ -89,7 +89,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			for i in int(leg[2]):
 				main.player.body.move_input = Vector2(leg[0], leg[1])
 				main.player.step(1.0 / 30.0, false)
-				main._leave_footprints()
+				main._leave_footprints(1.0 / 30.0)
 				trample.step(1.0 / 30.0)
 				await process_frame
 		trample.set_process(true)
@@ -106,6 +106,8 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				who.burning[held] = [Items.burns(held) * float(shot.burnt)]
 	if shot.has("ore_sense"):
 		await _ore_sense(int(shot.ore_sense.get("level", 9)), int(shot.ore_sense.get("strikes", 3)), float(shot.get("slow", 1.0)))
+	if shot.has("vein"):
+		await _vein(shot.vein)
 	if shot.has("chop_tree"):
 		await _chop_tree(int(shot.chop_tree), float(shot.get("slow", 1.0)))
 	if shot.has("shake_tree"):
@@ -197,12 +199,17 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 	if shot.has("beasts"):
 		# Animals [kind, east, south, state] of the player, standing still in that state
 		# (a warning, a bite) and turned toward the player; `coats`: the look of each in turn
-		# (Animal.tint: a tint, a breed), where the land is not to choose it.
+		# (Animal.tint: a tint, a breed), where the land is not to choose it. The land's own animals are sent far
+		# away first; with `beasts_keep` only those the shot's own fear (standing still, they would be eaten).
 		var life = main.session.wildlife
 		for c in life.animals:
+			if shot.get("beasts_keep", false) \
+					and not shot.beasts.any(func(b: Array) -> bool: return AiRules.is_threat(b[0], c.kind)):
+				continue
 			c.pos = main.player.position + Vector3(60.0, 0.0, 60.0)
 			c.target = c.pos
 			c.think = 100.0
+		var turned := []
 		var coats: Array = shot.get("coats", [])
 		for n: int in shot.beasts.size():
 			var b: Array = shot.beasts[n]
@@ -224,7 +231,15 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 				_pack.append([one, one.wind])
 			one.facing = -signf(b[1])
 			one.state = b[3]
+			# A sixth: the health left of one hit before (its species' `health` else).
+			if b.size() > 5:
+				one.health = int(b[5])
+			turned.append(one)
 		for i in 10:
+			if i == 4:
+				# A beast is drawn turned the way it last went by a pixel or more (Creatures._went): that much toward the player.
+				for one in turned:
+					one.pos.x += 0.08 * one.facing
 			await process_frame
 	if shot.has("flock"):
 		await _place_flock(shot)

@@ -68,7 +68,7 @@ paths in the editor settings (`export/android/android_sdk_path`, `java_sdk_path`
 
 **A crash** leaves no message on a phone: the engine's file log is on for Android
 (`debug/file_logging/enable_file_logging.android`), and «Analytics» → «Last run» shows the end of the last run's log
-(`src/client/ui/last_log.gd`), after the errors logged before it (`LastLog.errors`, at most `ERRORS`: a driver
+(`RunReport.engine_tail`), after the errors logged before it (`engine_errors`, at most `ENGINE_ERRORS`: a driver
 refusing a shader logs it as the world loads, long before the end), under the game's own journal of that run
 ([logs.md](logs.md)); a run that ended with no close, pause or «Quit» (the file `user://running` left) is a crash,
 and the main menu then offers «Send a report» ([logs.md](logs.md) «The report after a crash»); «Testing» → «Debug» has

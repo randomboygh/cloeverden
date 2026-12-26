@@ -545,7 +545,8 @@ func layout(screen: Vector2) -> void:
 
 
 func _start() -> void:
-	if _seed.text.is_empty():
+	# The other pages (the start, the mods) stand in the place of the seed's row: its field is gone there.
+	if _page == "world" and _seed.text.is_empty():
 		_seed.text = str(game.settings.value("world_seed"))
 	# Over a saved world only on the second tap: it is made anew, the save gone.
 	var fresh := _saved

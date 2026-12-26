@@ -180,6 +180,19 @@ const SHOTS := {
 		["animals:salmon_roe", 6], ["animals:salted_roe", 5], ["animals:roe_flatbread", 2], ["animals:salmon", 2], ["plants:flatbread", 3]]},
 	"salmon-run-article": {"time": 0.42, "season": 2, "touch": true, "menu": true, "book": {"seen": ["resources:fiber", "resources:branch",
 		"resources:stone"], "events": ["animals:salmon_run"], "tab": "world", "card": ["guide", "animals:salmon_run"]}},
+	# The flight of the birds (decision 239): geese over a lake on their way south, cranes going north over a meadow, the things the
+	# flight gives in the bag, the knowledge book's article and a goose's page. `wedge`: one sent over the player.
+	"flight-south": {"time": 0.42, "season": 2, "weather": "clear", "at": [1150, -492], "phenomenon": "animals:flight_south",
+		"wedge": ["animals:goose", 7, -5], "hide": ["chunks: grass"], "hands": {"tool": "animals:bird_call", "facing": "s", "stay": true}},
+	"flight-north": {"time": 0.36, "season": 0, "weather": "clear", "at": [836, -1107], "phenomenon": "animals:flight_north",
+		"wedge": ["animals:crane", 6, 9], "hide": ["chunks: grass"]},
+	"flight-bag": {"time": 0.42, "season": 2, "touch": true, "bag": true, "fill": [["animals:down_jacket", 1], ["animals:bird_call", 1],
+		["animals:goose_down", 9], ["animals:goose_with_apples", 4], ["animals:goose_carcass", 1]]},
+	"flight-article": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch",
+		"resources:stone"], "events": ["animals:flight_south"], "tab": "world", "card": ["guide", "animals:flight"]}},
+	"flight-goose": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "animals:goose_down"],
+		"creatures": {"animals:goose": ["seen", "fled", "killed"], "animals:crane": ["seen"], "animals:swan": ["seen"]}, "tab": "creatures",
+		"card": ["creature", "animals:goose"]}},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},
@@ -497,8 +510,12 @@ const SHOTS := {
 	"fog-dense-forest": {"time": 0.33, "season": 2, "weather": "dense_fog", "forest": true},
 	"fog-dense-river": {"time": 0.33, "season": 2, "weather": "dense_fog", "place": "river"},
 	"fog-simple": {"time": 0.33, "season": 2, "weather": "fog", "fog": false},
-	# Thick fog closing in round the player (Sky.fog_ring) at night, and the chromatic aberration setting.
+	# Thick fog at night, and the chromatic aberration setting.
 	"fog-dense-night": {"time": 0.9, "season": 2, "weather": "dense_fog", "forest": true, "moon": 0.5},
+	# Someone runs through thick fog and round a corner, stops, and jumps: the way they went parted behind them and closing
+	# from its far end, a ring blown clear where they came down (FogWays). With --fixed-fps 30.
+	"fog-ways": {"time": 0.33, "season": 2, "weather": "dense_fog", "find": "meadow", "hud": false, "walk": 1.0, "walk_way": [1, 1],
+		"walk_turns": [[60, 1, -1]], "walk_stop": 105, "acts": [[118, 121, "jump"]], "frames_every": 150, "frames_ms": 0, "frames_only": [50, 104, 149]},
 	"fx-chroma": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true}},
 	"fx-soft-glow": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"soft_glow": 2}},
 	"fx-chroma-glow": {"time": 0.36, "season": 1, "weather": "clear", "forest": true, "cabin": true, "settings": {"chroma": true, "soft_glow": 2}},
@@ -1287,7 +1304,7 @@ const SHOTS := {
 	"clouds-cliffs": {"time": 0.36, "season": 1, "place": "cliffs", "clouds": 0.5},
 	"peak": {"time": 0.42, "season": 1, "place": "peak"},
 	# A fireplace burning in the log cabin in deep snow and in a morning's hoarfrost: small bare spots
-	# on the roof over it (fire_warmth), the snow's ragged rim at the roof's edge (roof_rim).
+	# on the roof over it (roof_thaw), the snow's ragged rim at the roof's edge (roof_rim).
 	"roof-warm": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"roof-warm-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hud": false, "settings": {"pixel_scale": 4}},
 	# A hut and a stone tower on a peak (places.peak_hut): bare built tops in summer, snow on them
@@ -3649,6 +3666,10 @@ const SHOTS := {
 	# the update's changes, those new since the build run before, «Обновить».
 	"ui-main-menu-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true},
 	"ui-main-menu-changes-update": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true,
+		"changes_tab": "all"},
+	# One still asked for (`asks`): a throbber in the dot's place, and before the page's «Проверяем обновления…».
+	"ui-main-menu-asks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "live", "updates": true, "asks": true},
+	"ui-main-menu-changes-asks": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true, "asks": true,
 		"changes_tab": "all"},
 	# «Итоги недели», the tab «Что нового» opens on: the weeks of docs/WEEKLY_NEWS.md.
 	"ui-main-menu-week": {"time": 0.42, "season": 1, "touch": true, "main_menu": "changes", "updates": true},

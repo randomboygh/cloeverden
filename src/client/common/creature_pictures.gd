@@ -17,6 +17,17 @@ static func picture(spec: Dictionary) -> Texture2D:
 	return load(at) if at != "" else null
 
 
+## The picture of species `spec` in the air (its `aloft`), null for none.
+static func aloft(spec: Dictionary) -> Texture2D:
+	var path := Content.asset(spec, "sprites/creatures/%s.png" % spec.aloft)
+	var at := Content.real(path)
+	if Content.live or not at.begins_with("res://"):
+		var img := Content.picture(path)
+		if img != null:
+			return ImageTexture.create_from_image(img)
+	return load(at) if at != "" else null
+
+
 static func picture_path(spec: Dictionary) -> String:
 	return Content.asset(spec, "sprites/creatures/%s.png" % spec.sprite)
 

@@ -1,0 +1,15 @@
+{
+  "about": "Themed video «Wild lands» of 2026-12-25: novelties of the wild lands of #1631-#1768 (tools/promo/README.md, The weekly video). Shots in 2026-12-25-wild.gd.",
+  "fps": 24,
+  "week": ["2026-12-18", "2026-12-25"],
+  "scenes": [
+    {"shot": "wild-steppe", "seconds": 5.5, "kind": "new", "title": "The steppe in bloom", "prs": [1669]},
+    {"shot": "wild-salmon", "seconds": 5.5, "kind": "new", "title": "The salmon run", "prs": [1754]},
+    {"shot": "wild-volcano", "seconds": 5.5, "kind": "new", "title": "Blue fires of volcanoes", "caption_y": 0.8, "prs": [1670]},
+    {"shot": "wild-jungle", "seconds": 5.5, "kind": "new", "title": "Treasures of the jungle", "caption_y": 0.8, "prs": [1749]},
+    {"shot": "wild-tundra", "seconds": 5.5, "kind": "new", "title": "Mammoth tusks, blue ice", "prs": [1700]},
+    {"shot": "wild-wolf", "seconds": 8.0, "kind": "new", "title": "Wolves howl at night", "prs": [1745]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-25-wild.score.yaml"},
+  "end": {"seconds": 3.0, "y": 0.66, "subtitle": "Wild lands", "line": "What's new: Dec 18 - 25"}
+}

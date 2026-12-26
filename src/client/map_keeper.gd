@@ -9,8 +9,8 @@ extends RefCounted
 ## name the server tells (the welcome's `map`, WorldStore.map_name: the same at every join, whatever the server's
 ## address), and writes it by itself (join, update): every INTERVAL seconds, soon after a marker changed or a teammate's
 ## map was added, and at once when the menu opens, the game is hidden or left (flush) and the connection is gone (close). The worlds of servers
-## take at most LIMIT bytes together (trim). A server made in this game (ServerLink.hosted) plays a world of this device:
-## its map is the one single player has, in the world's folder.
+## take at most LIMIT bytes together (trim). A server made here, in this game or apart from it (ServerLink.mine), plays a
+## world of this device: its map is the one single player has, in the world's folder.
 ## Off for tests, tools and bots (`enabled`). `game` is the Main node.
 
 const Journal := preload("res://src/shared/log/journal.gd")
@@ -71,7 +71,7 @@ func join() -> void:
 		return
 	var record := {}
 	var from: WorldStore = null
-	var made_here: Node = game.link.hosted
+	var made_here: Node = game.link.mine()
 	if made_here != null:
 		if made_here.saves == null:
 			return

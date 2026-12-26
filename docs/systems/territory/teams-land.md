@@ -31,7 +31,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   (`Server._on_team_chat`).
 - The client: `src/client/game/team.gd` (`game.team`: the team and invitations from the server, requests), a
   press on another player (`Others.person_at` by the gaze's ray, `Controls.tap`) opens the card
-  `src/client/ui/person_card.gd` («Invite to the team», for the senior — «Exclude from the team»); an arrived
+  `src/client/ui/person_card.gd` («Invite to the team», for the senior — «Exclude from the team»; «Follow»: the body walks after them, [../interaction/work-lock.md](../interaction/work-lock.md)); an arrived
   invitation comes as a card of the asks over the game (`src/client/ui/ask_list.gd`, [hud.md](../ui/hud.md)) with
   «Decline» / «Accept» in the team's green. On a server — the fourth tab «Team»
   of the inventory window: `src/client/ui/team_page.gd` (`Hud.open_team`, `InventoryWindow`; no title: the
@@ -95,8 +95,9 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   (`MapKeeper`, [../saving.md](../saving.md)), so what a teammate was passed is remembered from visit to visit with the
   player's own (`MapShare.to_dict`, `MATES_MOST` 32 teammates) and does not go anew at each; all of it goes once more after
   `REMEMBER` 7 days, in case the teammate's game lost its map.
-  A piece that comes (`MapShare.take`, sizes checked, the decompressed size fixed) is laid under the player's own
-  map: only what they had not seen shows, marked with alpha `Minimap.PALE` and drawn paler, darker and blurred by
+  A piece that comes (`MapShare.take`, sizes checked, the decompressed size fixed; once the map holds `REGIONS_MOST` 512
+  regions, the caves' `CaveMap.TAKEN_MOST` 1024, it opens no new one: another's game sends what it likes, and a region is
+  256 KB in the memory, opened at every start) is laid under the player's own map: only what they had not seen shows, marked with alpha `Minimap.PALE` and drawn paler, darker and blurred by
   `shaders/map_ground.gdshader` (`PALE_WASH`; a tent blur of `BLUR` 2 over squares of `BLOCK` 2 map pixels, 25 reads
   only there; the user's picks 2026-12-21) until their own chunk paints it opaque,
   kept in the save and passed on pale; once a teammate's pieces stop for 4 s, the toast «Карта дополнена: Боря» (`[map_added_by]`).
@@ -112,8 +113,8 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   the asking waits `ASK_TIME` 30 s; `trade_answer` [id, yes] starts the trade (both players' other askings go). An
   offer names slots of the player's own bag, `trade_put` [slot, count] (count clamped to the stack, 0 takes it back,
   at most `MOST` 8 stacks): nothing leaves a bag before the swap, so a broken trade loses nothing. Each entry keeps
-  the stack's key (`_key_of`: the thing, quality, words or dye, held things, a tool's wear; food going off changes
-  nothing); every step `_check` drops an entry whose slot no longer holds it and shrinks one whose stack shrank.
+  the stack's key (`_key_of`: the thing, quality, words or dye, a copy of what a chest or a bag holds, a tool's wear;
+  food going off changes nothing); every step `_check` drops an entry whose slot no longer holds it and shrinks one whose stack shrank.
   Any change of an offer takes both agreements back. `trade_ready` [on]: when both agree, `swap` checks the offers
   again, tries the swap on copies of both bags (`_copy`: slots and busy slots) and only then on the bags; a bag
   without room stops it with nothing moved (both told «no room», agreements taken back). `trade_cancel` [] ends the

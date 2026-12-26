@@ -144,7 +144,7 @@ func _frame(delta: float) -> void:
 	_lap("land")
 	g.props.update()
 	_lap("props")
-	g._leave_footprints()
+	g._leave_footprints(d)
 	_lap("footprints")
 	g.save.update(delta)
 	_lap("save")

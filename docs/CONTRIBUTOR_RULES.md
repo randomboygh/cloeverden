@@ -146,3 +146,7 @@ Each in one line; the system's context doc has the detail.
   `user://test_settings.cfg` (`Settings.path`), so a tool no longer changes what they play.
 - A runtime error in a test aborts only its function: `run_tests` and the scene tests (`tests/scene_case.gd`)
   count each as a failure, and `run_all.sh` fails any log with `SCRIPT ERROR`.
+- A runtime error in a build for players has no message: the release engine is made without GDScript's checks. A call on
+  null ends the game at once with nothing in any log (the book's tab over a list scrolled down, 0.6.1767); other errors
+  may go on with a wrong value. A setter that calls back in the middle of a change is the usual way there: `scroll_vertical
+  = 0` runs the list's `value_changed` before the next line. `tests/hands_test.gd` looks for them every night.
