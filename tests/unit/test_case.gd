@@ -200,6 +200,7 @@ class Who extends RefCounted:
 	var line := Vector3.INF
 	var bite := false
 	var held_back: Array[Vector3] = []
+	var heavy_told := false
 	var sacks: Array[Vector3] = []
 	var item := ""
 	var said: Array[String] = []

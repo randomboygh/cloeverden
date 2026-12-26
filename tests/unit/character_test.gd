@@ -6,6 +6,7 @@ const BodyState := preload("res://src/client/ui/body_state.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
+const Marks := preload("res://src/shared/game/marks.gd")
 const LooksLife := preload("res://src/shared/game/looks_life.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
 const CraftPlan := preload("res://src/shared/game/craft_plan.gd")
@@ -1408,6 +1409,56 @@ func _test_death() -> void:
 	acts.pick_up_near(ch, WorldActions.PICKUP_ALL)
 	_check(ch.inventory.count("core:stick") == 2 and ch.inventory.count("resources:branch") == 5,
 		"pickup «всё» takes the rest")
+	_test_pickup_full(w, ch)
+
+
+## What the bag has no room for is left lying without a try at every pickup, and a bag too heavy is told once while the
+## thing lies near (user 2026-12-26: arrows lying about).
+func _test_pickup_full(w: WorldData, ch: Survivor) -> void:
+	const STOOL := "tools:stool"
+	const ARROW := "tools:arrow"
+	var anns := Marks.join(STOOL, "", "Ann")
+	ch.inventory.take_all()
+	ch.inventory.add(STOOL, 1, 0, null, Inventory.NORMAL, anns)
+	while ch.inventory.slots.has(null):
+		ch.inventory.add("resources:stone", Items.stack_size("resources:stone"))
+	var at := Vector3(ch.at.x, 1.0 * WorldData.CELL, ch.at.z)
+	var key := WorldData.chunk_key(floori(at.x / WorldData.CELL), floori(at.z / WorldData.CELL))
+	w.drops.erase(key)
+	var bobs := w.add_drop(STOOL, at, 0.0, {"n": 1, "text": Marks.join(STOOL, "", "Bob")})
+	w.add_drop(ARROW, at, 0.0, 1)
+	var acts := WorldActions.new(w, ch.clock, Rules.new())
+	var redrawn := []
+	acts.drops_changed.connect(func(k: Vector2i) -> void: redrawn.append(k))
+	ch.said.clear()
+	ch._nagged.clear()
+	for i in 3:
+		acts.pick_up_near(ch, WorldActions.PICKUP_ALL, true)
+	_check(redrawn.is_empty() and ch.said.is_empty() and is_same(w.drops[key][0], bobs),
+		"what joins no stack of a full bag is not tried at every pickup (%s, %s)" % [redrawn, ch.said])
+	_check(not acts.pick_up(ch, key, 0) and ch.said.size() == 1, "a tap on it says the bag is full (%s)" % [ch.said])
+	w.add_drop(STOOL, at, 0.0, {"n": 1, "text": anns})
+	acts.pick_up_near(ch, WorldActions.PICKUP_ALL, true)
+	_check(ch.inventory.count(STOOL) == 2 and w.drops[key].size() == 2, "one of the same maker still joins its stack")
+	# Room in the slots, but the bag is as heavy as it may be.
+	ch.inventory.slots[ch.inventory.slots.size() - 1] = null
+	_check(ch.inventory.overloaded(), "the bag is too heavy")
+	ch.said.clear()
+	for i in 3:
+		# As if NAG_INTERVAL had gone by between them.
+		ch._nagged.clear()
+		acts.pick_up_near(ch)
+	_check(ch.said.size() == 1 and ch.inventory.count(ARROW) == 0, "an arrow too heavy for the bag is told of once (%s)" % [ch.said])
+	var stood := ch.at
+	ch.at += Vector3(5.0, 0.0, 0.0)
+	acts.pick_up_near(ch)
+	ch.at = stood
+	ch._nagged.clear()
+	acts.pick_up_near(ch)
+	_check(ch.said.size() == 2, "and once more on coming back to it (%s)" % [ch.said])
+	ch.inventory.take_all()
+	acts.pick_up_near(ch)
+	_check(ch.inventory.count(ARROW) == 1, "with room for it the arrow is taken")
 
 
 ## What a death takes is the world's rule (Rules.death_loss, backlog 2р item 4): the bag, nothing at all, or what

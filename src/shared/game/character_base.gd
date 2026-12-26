@@ -153,6 +153,8 @@ var pace := 1.0
 ## Where things were thrown away: those are not taken by themselves until the
 ## character has walked off (see WorldActions.pick_up_near).
 var held_back: Array[Vector3] = []
+## Whether they were told of a thing by their feet too heavy for the bag (WorldActions.pick_up_near), till none lies near.
+var heavy_told := false
 ## Where the sacks of this character's deaths lie, in world units, until they are
 ## taken back whole: the maps mark them.
 var sacks: Array[Vector3] = []

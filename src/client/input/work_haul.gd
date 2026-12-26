@@ -60,11 +60,13 @@ func _begin_bag() -> void:
 			_had[s[0]] = _had.get(s[0], 0) + s[1]
 
 
-## Whether the bag takes no more of thing `id`: there is no room, or it is too heavy (the pickup's rule).
-func _takes_no_more(id: String) -> bool:
+## Whether the bag takes no more of thing `id`, or of what lies as drop `d`: there is no room, or it is too heavy (the
+## pickup's rule).
+func _takes_no_more(id: String, d := []) -> bool:
 	var inv = game.character.inventory
 	var past_limit: bool = game.settings.value("pickup_heavy", false)
-	return inv.room_for(id) == 0 or not past_limit and WorldActions._light_enough(inv, id) == 0
+	var room: int = inv.room_for(id) if d.is_empty() else inv.room_like(WorldActions.stack_of(d))
+	return room == 0 or not past_limit and WorldActions._light_enough(inv, id) == 0
 
 
 ## The nearest thing lying within `far` cells of column `middle` that the pickup takes, {} for none left; what of it the bag
@@ -88,7 +90,7 @@ func _fallen(middle: Vector2i, far: float) -> Dictionary:
 				if d[0] == Items.SACK or WorldActions.is_body(d) or not WorldActions._wanted(inv, id, int(v.pickup)) \
 						or v.pickup_skip.has(id):
 					continue
-				if _takes_no_more(id):
+				if _takes_no_more(id, d):
 					_over[id] = true
 					continue
 				var way := at.distance_to(from)
