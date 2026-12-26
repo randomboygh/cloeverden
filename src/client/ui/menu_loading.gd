@@ -57,6 +57,7 @@ var _cancel: Button
 ## The loading card: the map, the tip and the strip (see MAP_SIZES).
 var _loading: PanelContainer
 var _map_ground: MapFrame.Layer
+var _map_sky: MapFrame.Stars
 var _map_top: MapFrame.Layer
 var _tip: Label
 ## The caption shown on the strip and for how long.
@@ -108,6 +109,8 @@ func _build_loading() -> void:
 	box.add_child(_map_well)
 	_map_ground = MapFrame.ground_layer(_draw_map, MapFrame.CORNER)
 	_map_well.add_child(_map_ground)
+	_map_sky = MapFrame.Stars.new(_draw_map_sky, MapFrame.CORNER)
+	_map_well.add_child(_map_sky)
 	_map_top = MapFrame.Layer.new(_draw_map_top)
 	_map_well.add_child(_map_top)
 	_map_top.position = Vector2(MapFrame.FRAME, MapFrame.FRAME)
@@ -163,7 +166,8 @@ func _set_map_side(side: int) -> void:
 	_map_side = side
 	_map_well.visible = side > 0
 	_map_well.custom_minimum_size = Vector2.ONE * (side + 2 * MapFrame.FRAME)
-	MapFrame.place_ground(_map_ground, Rect2(MapFrame.FRAME, MapFrame.FRAME, side, side))
+	for l: MapFrame.Layer in [_map_ground, _map_sky]:
+		MapFrame.place_ground(l, Rect2(MapFrame.FRAME, MapFrame.FRAME, side, side))
 	_map_top.size = Vector2(side, side)
 	_map_seed.size = Vector2(side + 2 * MapFrame.FRAME, 0)
 	_map_well.queue_redraw()
@@ -176,6 +180,13 @@ func _draw_map(l: Control) -> void:
 	var centre: Vector2 = Vector2(game.player.position.x, game.player.position.z) / game.CELL
 	var map = game.hud.minimap
 	map.draw_ground(l, Rect2(Vector2.ZERO, l.size), centre, MAP_ZOOM)
+
+
+## The stars round it (MapFrame.Stars).
+func _draw_map_sky(l: MapFrame.Stars) -> void:
+	if game.player == null:
+		return
+	l.show_sky(game.hud.minimap, Vector2(game.player.position.x, game.player.position.z) / game.CELL, MAP_ZOOM)
 
 
 ## How far the loading has gone and its words in one strip as tall as a button: an
@@ -340,6 +351,7 @@ func _say_anew() -> void:
 
 func _on_painted() -> void:
 	_map_ground.queue_redraw()
+	_map_sky.queue_redraw()
 	_map_top.queue_redraw()
 
 

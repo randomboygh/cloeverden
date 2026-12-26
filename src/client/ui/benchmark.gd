@@ -1004,6 +1004,9 @@ func _apply(c: Dictionary) -> bool:
 		# The morning's hoarfrost held on (Sky.hoar_pin): grass, bushes, fences and roofs white-rimmed.
 		game.sky.hoar_pin = c.hoar
 		game.sky.slow_now = true
+	if c.has("dew"):
+		game.sky.dew_pin = c.dew
+		game.sky.slow_now = true
 	if c.has("steam"):
 		# A frost's steam over open water held on (Effects.hold_steam): the haze on the water, the puffs rising.
 		game.effects.hold_steam(c.steam)
@@ -1016,6 +1019,9 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("whirls"):
 		# Dust devils and whirls of leaves going round the player (Effects.hold_whirls).
 		game.effects.hold_whirls(game.player.position)
+	if c.has("fall_bow"):
+		# A waterfall's rainbow standing before the player (Effects.hold_fall_bow).
+		game.effects.hold_fall_bow(game.player.position + Vector3(0.0, 0.0, -1.0))
 	if c.has("way_back"):
 		# The light and the sparks of the first minutes after a death held on (Sky.hold_way_back), the sack off to the north-east.
 		game.sky.hold_way_back(game.player.position + Vector3(40.0, 0.0, -30.0))
@@ -1023,6 +1029,8 @@ func _apply(c: Dictionary) -> bool:
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
 		game.sky.slow_now = true
+	if c.get("ash", false):
+		game.effects.hold_ash(true)
 	if c.get("blown", false):
 		game.effects.hold_blown(true)
 	if c.get("snow_deep", false):
@@ -1244,6 +1252,9 @@ func _undo(c: Dictionary, next := {}) -> void:
 	if c.has("hoar"):
 		game.sky.hoar_pin = -1.0
 		game.sky.slow_now = true
+	if c.has("dew"):
+		game.sky.dew_pin = -1.0
+		game.sky.slow_now = true
 	if c.has("steam"):
 		game.effects.hold_steam(-1.0)
 	if c.has("crater"):
@@ -1252,11 +1263,15 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_meteor(Vector3.INF)
 	if c.has("whirls"):
 		game.effects.hold_whirls(Vector3.INF)
+	if c.has("fall_bow"):
+		game.effects.hold_fall_bow(Vector3.INF)
 	if c.has("way_back"):
 		game.sky.hold_way_back(Vector3.INF)
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
+	if c.get("ash", false):
+		game.effects.hold_ash(false)
 	if c.get("blown", false):
 		game.effects.hold_blown(false)
 	if c.get("snow_deep", false):

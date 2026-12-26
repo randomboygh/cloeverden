@@ -24,7 +24,8 @@ an entry is `[ms from the start, level, category, text, detail]`.
   shaders' failures, with the script's frames (`push_error` names the GDScript line, not `variant_utility.cpp`).
   The user's folders are cut out of their texts and of every entry (`Journal.scrub`, `~`), and of an anonymous one also
   the folders that name a world or a player (`saves/…`, `maps/…`) and the servers' addresses (`wss://…`): the anonymous
-  part goes into a report everyone can read (below). It may be called from any thread: it only appends, under a mutex.
+  part goes into a report everyone can read (below). The unseen mark that begins a phrase with values (`Lang.LINE`,
+  U+001E) goes too: an app the report is pasted into warns of hidden characters. It may be called from any thread: it only appends, under a mutex.
 - Memory: the last `KEEP` (4000) entries. File: `user://journal/<date>-<time>-<role>.log`, only the anonymous
   entries (never `detail`), the last `RUNS` (3) of each role (`client`, `server` for a server of its own), the
   oldest removed at `begin`. Written every `FLUSH_MS` (10 s; 60 s in the browser, where each write stores the
@@ -284,8 +285,8 @@ together now). The runs:
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
   costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
   its day against the forest's, then with the grass and the corals hidden against it; the novelties in a storm's wind
-  and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`) and the diamond dust of a hard frost held
-  (case key `dust`, `Sky.dust_pin`), with a ground blizzard's trickles of snow held (case key `blown`, `BlownSnow.held`), with a snowfall in depth held (case key `snow_deep`, `Snowfall.held`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with eight kites flown round the player in a storm (case key `kites`, `BenchKites`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), with whirls of dust and of leaves held round the player (case key `whirls`, `Effects.hold_whirls`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
+  and under the photo mode's noir filter (`BenchPlans.NOVELTIES`, case key `photo_filter`: its grade pass) and with the morning's hoarfrost held (case key `hoar`, `Sky.hoar_pin`), a morning's dew (`dew`, `Sky.dew_pin`) and the diamond dust of a hard frost held
+  (case key `dust`, `Sky.dust_pin`), with a ground blizzard's trickles of snow held (case key `blown`, `BlownSnow.held`), with a snowfall in depth held (case key `snow_deep`, `Snowfall.held`), with a waterfall's rainbow held (case key `fall_bow`), with a yard of 24 hens, then of 24 sheep, then of 24 cows round the player, a mark over each (case keys `flock`, `flock_gives`, `BenchFlock`), with eight kites flown round the player in a storm (case key `kites`, `BenchKites`), with twelve beasts walking past, a hunter's whole trail behind each (case key `trails`, `BenchTrails`), with whirls of dust and of leaves held round the player (case key `whirls`, `Effects.hold_whirls`), and with «Chromatic aberration» and a strong «Soft glow» on (case key `values`:
   their taps in the grade), in a thick fog that one running round the player keeps parted (case key `fog_ways`, `FogWays.held`) and with the things drawn without their contour («Object outlines» off: what the case gains
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
   `Land.take_start`) and with the glow round the storages a search finds, their pins over them (case key `glow`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at

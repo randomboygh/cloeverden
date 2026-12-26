@@ -4,6 +4,7 @@ extends "res://src/client/view/effects_base.gd"
 ## torn off the crowns), the spring's petals falling off the blossoming crowns and lying
 ## under them, fireflies and pollen, and lightning.
 
+const Dew := preload("res://src/client/view/dew.gd")
 const Clock := preload("res://src/shared/game/clock.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
@@ -117,6 +118,8 @@ var pollen: CPUParticles3D
 ## Diamond dust: tiny ice crystals drifting in the sunny air of a hard frost (Sky.diamond_dust),
 ## each twinkling on and off in a colour of its own (DUST_COLORS) as it turns in the sun.
 var diamond: CPUParticles3D
+## The dew's webs between the bushes and the glints over the grass (Sky.dew).
+var dew: Dew
 const DUST_COLORS := [Color(1.0, 1.0, 1.0), Color(0.75, 0.92, 1.0), Color(1.0, 0.93, 0.72), Color(0.9, 0.82, 1.0)]
 ## How many of its specks there are at most, and how long each drifts (seconds).
 const DUST_SPECKS := 260

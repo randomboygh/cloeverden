@@ -123,6 +123,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: photo mode's noir filter", {"photo_filter": "[photo_filter_noir]"}],
 	["novelties, day: LCD look", {"look": 4}],
 	["novelties, day: hoarfrost held", {"hoar": 1.0}],
+	# A morning's dew held (Sky.dew_pin): the drops on every blade, the webs, the glints.
+	["novelties, day: dew held", {"dew": 1.0}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
 	# A ground blizzard held (BlownSnow.held): the trickles' ways laid one after another, their ribbons drawn over the ground.
 	["novelties, day: ground blizzard held", {"blown": true}],
@@ -142,6 +144,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
 	# run, looked up at every point of the ground.
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],
+	# Ash falling and lying as thick as by a volcano (AshFall.held): the flakes in the air, the dust on every column.
+	["novelties, day: ash falling and lying", {"ash": true}],
 	# Blurred flakes flying past the lens (NearAir.held), as many at once as there may be: large see-through pictures.
 	["novelties, day: flakes before the lens held", {"near": true}],
 	# Hail lying on the ground, the roofs and the stones, falling and hopping still (HailGround).
@@ -156,6 +160,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: 8 kites in a storm", {"kites": 8}],
 	# Dust devils and whirls of leaves held round the player (WhirlAir): two of each, their specks one over another.
 	["novelties, day: whirls of dust and leaves held", {"whirls": true}],
+	# The rainbow in a waterfall's spray (FallBow) held before the player.
+	["novelties, day: a waterfall's rainbow held", {"fall_bow": true}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
 	# The glow round the storages the search in the bag finds (FoundGlow), with their pins: round every model of voxels here.

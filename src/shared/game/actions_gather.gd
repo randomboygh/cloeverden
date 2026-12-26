@@ -3,6 +3,7 @@ extends "res://src/shared/game/actions_base.gd"
 ## to, chopping and felling), gathering berries and branches off bushes and trees,
 ## digging a bush out, and taking the things that lie on the ground into the bag.
 
+const Dew := preload("res://src/shared/game/dew.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -246,7 +247,7 @@ func _fallen(gone: Array[Vector3i], before: Dictionary, alone := true) -> void:
 
 ## Gathers `target` with what is in the hand in use of `who`: {"drop": [chunk key, index]}
 ## takes a thing off the ground (with the ones lying close to it), {"tree": trunk's
-## column} gathers from a standing tree, {"bush": cell} does what the tool does to a bush.
+## column} gathers from a standing tree, {"bush": cell} does what the tool does to a bush, {"web": cell} takes a spider's web (_take_web).
 ## True if anything was done. A target out of reach (a thing farther than HAND_REACH, a
 ## bush beyond the tool's reach, a trunk beyond it and TREE_SPREAD, each with its slack) or of another shape does nothing.
 func gather(who, target: Dictionary) -> bool:
@@ -269,6 +270,8 @@ func gather(who, target: Dictionary) -> bool:
 			return false
 		met.emit(who, "plants", species, "gathered")
 		return true
+	if target.has("web"):
+		return _take_web(who, target.web)
 	var bush: Variant = target.get("bush")
 	if not bush is Vector3i or not world.bushes.has(bush) or too_far(who, bush, t.reach + 2):
 		return false
@@ -679,6 +682,47 @@ func _from_bush(who, cell: Vector3i) -> bool:
 	world.bush_twigs[cell] = world.bush_twigs.get(cell, 0) + 1
 	world.note_light(cell.x, cell.z)
 	return true
+
+
+## The spider's web told by the bush in `cell` (Dew.webs_of) taken by hand on a dewy morning: a fibre, what a tuft of
+## grass gives (its `mow_gives`). False for a cell without one, one torn already or out of reach.
+func _take_web(who, cell: Variant) -> bool:
+	if not cell is Vector3i or not world.bushes.has(cell) or not Tools.can_gather(who.tool()) or Dew.torn(world, clock, cell):
+		return false
+	for web: Array in Dew.webs_of(world, WorldData.chunk_key(cell.x, cell.z)):
+		if web[0] != cell:
+			continue
+		var at := Dew.middle(web)
+		if not within_hand(who, at) or Dew.at(world, clock, at) < Dew.WEB_SHOWS or not _may(who, cell, "harvest"):
+			return false
+		var gives: Dictionary = Mat.RECORDS[Mat.GRASS].mow_gives
+		if gives.is_empty() or not who.act("gather", "gather") or not _give_gathered(who, gives.keys()[0], 1, _got(who, "gather")):
+			return false
+		_tear_web(cell)
+		return true
+	return false
+
+
+func _tear_web(cell: Vector3i) -> void:
+	world.web_torn[cell] = Dew.morning(clock)
+	world.note_light(cell.x, cell.z)
+	looks_changed.emit(WorldData.chunk_key(cell.x, cell.z))
+
+
+## `who` walking through a spider's web tears it (Dew.crossed); looked at as they come to another cell, on a dewy morning.
+func brush_webs(who) -> void:
+	if Dew.may_lie(clock) < Dew.WEB_SHOWS:
+		return
+	var p: Vector3 = who.position
+	var last: Vector3 = who.webs_from
+	if last.is_finite() and Vector3i((last / CELL).floor()) == Vector3i((p / CELL).floor()):
+		return
+	who.webs_from = p
+	if not last.is_finite():
+		return
+	for web: Array in Dew.crossed(world, last, p):
+		if not Dew.torn(world, clock, web[0]) and Dew.at(world, clock, p) >= Dew.WEB_SHOWS:
+			_tear_web(web[0])
 
 
 ## A sword knocks the ripe berries off a bush: they fall on the ground around it.

@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## keeping the ground under them from a weaker one, back in spring, none on ground just opened or laid by hand; the
 ## obsidian in the rock round a lava cave (found_here); the crust that grows by springs and not by the sea
 ## (`fresh_water`); the lights with a flame of their own colour (`flame_tint`); the blue fires round a crater by night
-## (CraterFires). The ash and the pumice in a bed are in farming_test.gd.
+## (CraterFires); the ash that falls now and then (Ashfall): when, where, what it does and how it is drawn (AshFall). The ash and the pumice in a bed are in farming_test.gd.
 
 const CraterFires := preload("res://src/client/view/crater_fires.gd")
 const LavaVents := preload("res://src/client/view/lava_vents.gd")
@@ -12,6 +12,8 @@ const Effects := preload("res://src/client/view/effects.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Player := preload("res://src/client/view/player.gd")
 const PointerWords := preload("res://src/client/input/pointer_words.gd")
+const Ashfall := preload("res://src/shared/game/ashfall.gd")
+const AshFall := preload("res://src/client/view/ash_fall.gd")
 const DigActions := preload("res://src/shared/game/actions_dig.gd")
 
 const OBSIDIAN := "resources:obsidian"
@@ -53,6 +55,8 @@ func run() -> void:
 	_test_blue_flame()
 	_test_warm_lights()
 	_test_crater_fires()
+	_test_ash_falls()
+	_test_ash_seen()
 
 
 ## Flat land, `top` two cells thick on stone (its ground at y 2), as the world grew it.
@@ -392,3 +396,104 @@ func _test_crater_fires() -> void:
 	fires.free()
 	vents.free()
 	e.free()
+
+
+## Land of basalt, volcanic west of column 24 and with no biome of a volcano east of it.
+func _half_volcanic() -> WorldData:
+	var w := _of(Mat.index(BASALT), 96)
+	for key: Vector2i in w.chunks:
+		var c = w.chunks[key]
+		c.biome.resize(WorldData.CHUNK * WorldData.CHUNK)
+		for i in c.biome.size():
+			c.biome[i] = Biomes.VOLCANIC if key.x * WorldData.CHUNK + i % WorldData.CHUNK < 24 else Biomes.BEACH
+	return w
+
+
+## A clock set to `t` seconds after ash began to fall.
+func _ash_clock(t: float) -> Clock:
+	var clock := Clock.new()
+	clock.day = 3
+	clock.time_of_day = 0.0
+	var step := 5.0 * clock.time_speed / Clock.DAY_LENGTH
+	for i in 1200:
+		clock.time_of_day = fposmod(clock.time_of_day + step, 1.0)
+		if clock.time_of_day < step:
+			clock.day += 1
+		if Ashfall.since(clock) >= 0.0 and Ashfall.since(clock) < 5.5:
+			break
+	clock.time_of_day += (t - Ashfall.since(clock)) * clock.time_speed / Clock.DAY_LENGTH
+	return clock
+
+
+## Ash falls once a turn for some three minutes, lies two more, the rain washes it off; it is where the volcanic land is and
+## thinner round it; it slows the stamina's return under the open sky, and hands gather it.
+func _test_ash_falls() -> void:
+	var clock := Clock.new()
+	var fell := 0
+	var falls := 0.0
+	var turns := 20
+	var was := false
+	for i in turns * int(Ashfall.PERIOD / 10.0):
+		var days := (i * 10.0 + Ashfall.PERIOD) * clock.time_speed / Clock.DAY_LENGTH
+		clock.day = floori(days)
+		clock.time_of_day = days - floorf(days)
+		var on := Ashfall.falling(clock) > 0.0
+		fell += int(on and not was)
+		falls += 10.0 if on else 0.0
+		was = on
+	_check(absi(fell - turns) <= 1 and absf(falls / fell - Ashfall.FALLS) < 25.0, "ash falls once a turn for three minutes (%d, %.0f s)" % [fell, falls / fell])
+	clock.time_speed = 0.0
+	_check(Ashfall.falling(clock) == 0.0 and Ashfall.lying(clock) == 0.0, "none while the time stands still")
+	clock = _ash_clock(Ashfall.FALLS - 30.0)
+	_check(Ashfall.falling(clock) > 0.99 and Ashfall.lying(clock) > 0.99, "it falls and lies")
+	clock.rain = 0.6
+	_check(Ashfall.lying(clock) == 0.0, "the rain washes it away")
+	_check(Ashfall.lying_at(Ashfall.FALLS + 60.0) > 0.3 and Ashfall.lying_at(Ashfall.FALLS + Ashfall.GOES) == 0.0, "it lies a while after")
+	var w := _half_volcanic()
+	_check(Ashfall.near(w, 10, 40) == 1.0 and Ashfall.near(w, 80, 40) == 0.0, "it falls on the volcanic land, not far from it")
+	_check(Ashfall.near(w, 30, 40) > Ashfall.near(w, 50, 40) and Ashfall.near(w, 50, 40) > 0.0, "ever less round it")
+	clock.rain = 0.0
+	_check(is_equal_approx(Ashfall.rest(clock, w, Vector3(5.0, 1.5, 20.0)), 1.0 - Ashfall.REST)
+		and Ashfall.rest(clock, w, Vector3(40.0, 1.5, 20.0)) == 1.0, "the stamina comes back slower in it")
+	var acts := WorldActions.new(w, clock, Rules.new())
+	var ash := Ashfall.item()
+	_check(ash != "" and acts.snow_gathered(Vector3i(10, 2, 40)) == ash and acts.snow_gathered(Vector3i(80, 2, 40)) == "", "hands gather it where it lies")
+	_check(acts.snow_gathered(Vector3i(10, 2, 40), {"tool": "shovel"}) == "", "only bare hands do")
+	acts.clock = _ash_clock(Ashfall.FALLS + Ashfall.GOES + 20.0)
+	_check(acts.snow_gathered(Vector3i(10, 2, 40)) == "", "nothing to gather once it is gone")
+
+
+## The ash as it is drawn (AshFall): the same dust each time, none far from the volcanic land, nothing kept after it.
+func _test_ash_seen() -> void:
+	var fine := CPUParticles3D.new()
+	var large := CPUParticles3D.new()
+	for p: CPUParticles3D in [fine, large]:
+		p.mesh = QuadMesh.new()
+		p.mesh.material = ShaderMaterial.new()
+	var a = AshFall.new(fine, large)
+	a._ready()
+	a.world = _half_volcanic()
+	var strewn := func(from: int, to: int) -> PackedFloat32Array:
+		a._buf = PackedFloat32Array()
+		for z in range(20, 40):
+			for x in range(from, to):
+				a._strew(x, z)
+		return a._buf
+	var there: PackedFloat32Array = strewn.call(0, 16)
+	_check(there.size() / 20 > 200 and strewn.call(0, 16) == there, "ash lies on the volcanic land, the same each time (%d)" % (there.size() / 20))
+	_check(strewn.call(80, 96).is_empty(), "none far from it")
+	a.budget = 1000000
+	var on := _ash_clock(Ashfall.FALLS - 30.0)
+	for i in 50:
+		a.update(0.1, Vector2(5.0, 20.0), 1.0, on, 1.0, true, true)
+	_check(a.visible and a.ash > 0.9 and fine.emitting and not a._laid.is_empty(), "it is seen to fall and to lie")
+	_check(a.on_trees() > 0.5, "on the trees too")
+	a.update(0.1, Vector2(5.0, 20.0), 1.0, on, 1.0, true, false)
+	_check(not fine.emitting and a.visible, "no flakes for one in a house")
+	var off := _ash_clock(Ashfall.FALLS + Ashfall.GOES + 20.0)
+	for i in 60:
+		a.update(0.1, Vector2(5.0, 20.0), 1.0, off, 1.0, true, true)
+	_check(not a.visible and a._laid.is_empty() and a.ash == 0.0 and a.on_trees() == 0.0, "nothing is kept once it is gone")
+	a.free()
+	fine.free()
+	large.free()

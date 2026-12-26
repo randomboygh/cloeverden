@@ -172,7 +172,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   nothing over them in the drawing; `leaves.gdshader` the rims of leaf bundles; `world.gdshader` the open edges of
   tops, the courses of roof tiles (`relief_deep`), a wall's top texel under the open sky and the tops of things of
   voxels (fences), and on bare ground and beds the texels lighter than the one behind (a bed's ridges, one more
-  fetch of the texture only while there is frost); none under a roof or by a fire; `diamond_dust` — the diamond dust of a hard frost
+  fetch of the texture only while there is frost); none under a roof or by a fire; `dew` — a clear mild
+  morning's dew (the global `dew`: how much lies and the sun's light; the rule is `src/shared/game/dew.gd`,
+  [time-weather.md](../time-weather.md)): `grass.gdshader` silvers the plants and lets drops on the blades' top texels flash
+  one by one (shaken off where someone has just walked), `src/client/view/dew.gd` (held by Effects) hangs the spiders' webs
+  between bushes (`web.gdshader`, one MultiMesh) and the few star glints; `dew_pin` holds it for the benchmark and the shot
+  key `dew` (shot `dew`); `diamond_dust` — the diamond dust of a hard frost
   (`Sky.diamond_dust_target`): from `DUST_FROM` degrees (all of it at `DUST_FULL`) on a calm clear sunny day, none
   under clouds (`DUST_CLOUDS`), in a wind (`DUST_WIND`) or with anything falling, easing over `DUST_EASE_DAYS`;
   `dust_pin` for shots (`diamond-dust`); drawn by `Effects.diamond` (`effects.gd` `_make_diamond_dust`): up to
@@ -415,6 +420,11 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   the start, so the shaders' warm-up finds them; all the motion is in `shaders/whirl.gdshader`: the ground's dust is
   stirred first, then the column rises (`grown`), and at its end it widens and thins from the ground up (`gone`). The
   colour is the ground's under it. `hold_whirls` holds them round a place for the benchmark (case key `whirls`).
+- `src/client/view/fall_bow.gd` (`Effects.fall_bow`) — the small rainbow in a waterfall's spray, when `SprayBow` of the
+  shared rules lets it be ([time-weather.md](../time-weather.md)): one upright quad (`shaders/fall_bow.gdshader`), six bands
+  broken by drifting mist. It stands at the foot of the nearest fall on the player's side away from the sun and glides
+  along it as the player walks; the falls round are looked for a few rows of cells a frame. `hold_fall_bow` holds it for
+  the benchmark (case key `fall_bow`).
 - `src/client/view/wisps.gd` (held by `Effects.wisps`, moved by `Sky`) — will-o'-the-wisps: on nights out of winter up
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked

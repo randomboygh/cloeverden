@@ -42,6 +42,26 @@ device's time, the season by the calendar and real weather.
 - The light snow (`light_snow`, winter only, a little rarer than the snowfall): hardly any wind, half the snowfall's strength,
   so it whitens the ground four times slower; the real weather's slight snow and snow showers (WMO 71, 85) are it. How the
   snow is drawn: `Snowfall` ([camera-effects.md](rendering/camera-effects.md)).
+- Ash by a volcano (decision 323, item 14; `src/shared/game/ashfall.gd`): once in `PERIOD` seconds of play (a game day of the
+  default length) grey flakes fall for `FALLS` seconds and lie `GOES` more, on the volcanic land and ever less as far as `FAR`
+  cells from it (`near`, by the biomes round the place). Nothing of it is kept or sent: `since` works it out of the clock,
+  the same on the server and every client; rain washes it off. Under the open sky the stamina comes back `REST` slower while
+  it falls (`Character.ash_rest`, the state «Ash in the air» of the person tab), and bare hands gather the ash that lies
+  (`WorldActions.snow_gathered`). `src/client/view/ash_fall.gd` (`Effects.ash_fall`) draws it over `HailGround`: two
+  emitters of flakes and small flecks strewn a chunk at a time, thinner away from the volcanic land; `Sky.ash` hazes and dims the day.
+  No two flecks are quite of one grey (`_tint`, by the fleck, the picture and the place). On the trees and the bushes it lies by
+  the shader (the global `ash_lies`, `AshFall.on_trees`; `ash_over` of `tree_seasons.gdshaderinc`): flecks on what of a crown and
+  of the wood faces up, some clumps with more than others, off again sooner than off the ground.
+  `Effects.hold_ash` holds it on any land (the benchmark, the shot `volcano-ash`).
+- Dew and spiders' webs (`src/shared/game/dew.gd`, decision 323): after a clear still mild night dew lies from the evening
+  till the sun dries it by mid-morning (`Dew.lies`: the clock and the air, the same on the server and the clients; none in
+  winter, frost, rain, wind, under clouds). Bare feet walking on dewy grass get up to `WETS` (a quarter) wet
+  (`Character._wade_dew`), anything worn on the feet keeps them dry. A web hangs between two bushes each the nearest to the
+  other, for `SHARE` of such pairs by a chance of their cells (`webs_of`, nothing sent): one walking through tears it
+  (`WorldActions.brush_webs`, a step of the session), a tap with a gathering hand takes it for a fibre (`GATHER` with
+  `{"web": bush's cell}`); the torn ones are a light mark of the bush, `WorldCells.web_torn` (the morning it was torn), and
+  are whole on the next dewy morning. Drawing: [rendering/camera-effects.md](rendering/camera-effects.md). Tests:
+  `dew_test.gd`.
 - The ground blizzard (`ground_blizzard`, winter only): a clear sky, no snowfall and a strong wind that drives the snow
   lying there. `blown_snow()` — how hard, 0..1, by the wind (`BLOWN_WIND`) and the snow on the ground, so in a blizzard
   too; `snow_fills()` — how fast the snow fills prints and trodden paths: the falling snow or `BLOWN_FILLS` of the blown,
@@ -203,12 +223,19 @@ strong wind, over water, a roof or what is built, nor while the world's time sta
 carried round and along with it by about a cell a second at most, unhurt (`Whirls.push`, `Body.whirl_drift`,
 [body.md](character/body.md)). Drawing: `whirl_air.gd` ([camera-effects.md](rendering/camera-effects.md)).
 
+**A waterfall's rainbow** (`src/shared/game/spray_bow.gd`). By day under a clear sky a small rainbow stands in the spray of
+a waterfall (a drop of `Falls.DROP` 2 levels or more, `src/shared/world/falls.gd`); none at night, under clouds, in rain,
+snow or fog, in an eclipse, nor over ice. `SprayBow.strength` tells it from the clock alone, so nothing of it is saved or sent. Who
+stays within `BY` 8 cells of the fall for `STAY` 10 s grows calm as from a tea (`Vitals.calm`, `CALM` 180 s, kept up while
+they stay: sleep rests faster), and a fish comes to a float that near `LURE` 1.15 times as often (`Fishing.step`).
+Drawing: `fall_bow.gd` ([camera-effects.md](rendering/camera-effects.md)).
+
 **Data.** Weather and the calendar are constants of `clock.gd` (not yet moved into the mods' data, it is in the
 MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome's `whirl`: `dust`, `leaves` or none.
 
 **Limits.** The length of the day by season: sunrise and sunset 4–20 in summer, 8–16 in winter, 6–18 in the
 middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
-**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`).
+**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`), `spray_bow_test.gd` (`spray_bow`).
 
 **In more detail.** `plan/design/time-seasons.md`.
