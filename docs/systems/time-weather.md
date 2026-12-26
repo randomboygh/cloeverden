@@ -199,12 +199,21 @@ device's time, the season by the calendar and real weather.
   the biome underfoot looked up every second, eased in at `MIST_EASE` a second): thin by day, thick at dawn and
   dusk, gone in rain, snow and storm wind.
 
+**Whirls of wind** (`src/shared/game/whirls.gd`). On a clear dry day dust devils wander over the dry lands (summer; in
+the deserts spring and autumn too), and in autumn whirls of fallen leaves through the woods. Nothing of them is saved
+or sent: the land is laid out in tiles of `TILE`, every `PERIOD` seconds of play a tile may give one, and its place, size
+and strength follow from the world's clock alone, so the server and every client have the same whirl in the same place.
+One lives `LIFE` 60 s, coming up over `RISE` and dying away over `FALL`; none at night, in winter, in rain or snow, in a
+strong wind, over water, a roof or what is built, nor while the world's time stands still. Whoever stands in one is
+carried round and along with it by about a cell a second at most, unhurt (`Whirls.push`, `Body.whirl_drift`,
+[body.md](character/body.md)). Drawing: `whirl_air.gd` ([camera-effects.md](rendering/camera-effects.md)).
+
 **Data.** Weather and the calendar are constants of `clock.gd` (not yet moved into the mods' data, it is in the
-MVP plans); sand storms — the biome's flag `sandstorms`.
+MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome's `whirl`: `dust`, `leaves` or none.
 
 **Limits.** The length of the day by season: sunrise and sunset 4–20 in summer, 8–16 in winter, 6–18 in the
 middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
-**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`).
+**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`).
 
 **In more detail.** `plan/design/time-seasons.md`.

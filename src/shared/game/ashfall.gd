@@ -7,7 +7,7 @@ extends RefCounted
 
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
-const Clock := preload("res://src/shared/game/clock.gd")
+const Whirls := preload("res://src/shared/game/whirls.gd")
 
 ## Seconds of play between two chances of it: a game day of the default length. It falls once in each, at another moment.
 const PERIOD := 2400.0
@@ -30,9 +30,9 @@ const REST := 0.2
 
 ## Seconds since the last fall began by `clock`, up to PERIOD and more; -1 while the time stands still or before the first.
 static func since(clock) -> float:
-	if clock == null or not clock.real_time and clock.time_speed <= 0.0:
+	var t := Whirls.seconds(clock) if clock != null else -1.0
+	if t < 0.0:
 		return -1.0
-	var t: float = clock.now() * (Clock.REAL_DAY if clock.real_time else Clock.DAY_LENGTH / clock.time_speed)
 	var n := floori(t / PERIOD)
 	var at := t - n * PERIOD - _start(n)
 	# Still that of the turn before: one may begin near its end.
