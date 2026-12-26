@@ -10,6 +10,8 @@ extends "res://src/shared/game/character_hazards.gd"
 ## (sun_guard). Water with ice on it is icy (Warmth.ICE_WATER).
 ## Under a tree crown the rain wets this share of what it does under the open sky.
 const CROWN_RAIN := 0.4
+## A roof's edge or a crown dripping after the rain (Clock.dripping) wets one under it as this much rain would.
+const DRIP_WETS := 0.15
 ## A body taking a chill (Vitals.damp) that is no longer wet in the cold loses this many
 ## seconds of it a second, DAMP_EASE_FIRE times as many with a fire near (backlog 2н item 6:
 ## drying by the fire saves one from a cold).
@@ -37,7 +39,7 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	if not roofed and clock != null:
 		var w: Dictionary = clock.felt_at(world, p)
 		rain = w.get("rain", 0.0) + w.get("hail", 0.0) * 0.5
-		rain *= _crown_share(p)
+		rain = maxf(rain * _crown_share(p), _drips(p))
 		snow = w.get("snow", 0.0)
 		var guard := 1.0 - rain_guard()
 		rain *= guard
@@ -116,6 +118,16 @@ func _crown_share(p: Vector3) -> float:
 		return 1.0
 	var c := (p / WorldData.CELL).floor()
 	return CROWN_RAIN if world.crown_over(int(c.x), int(c.y), int(c.z)) else 1.0
+
+
+## The rain (0..1) that what drips off a roof's edge or a tree's crown over the body at `p` comes to (DRIP_WETS).
+func _drips(p: Vector3) -> float:
+	if world == null or clock == null or clock.dripping <= 0.0:
+		return 0.0
+	var c := Vector3i((p / WorldData.CELL).floor())
+	if Biomes.sandstorms(world.biome_at(c.x, c.z)):
+		return 0.0
+	return DRIP_WETS * clock.dripping if world.crown_over(c.x, c.y, c.z) or Eaves.over(world, c.x, c.y + 1, c.z) else 0.0
 
 
 ## Whether a roof (a cave, a house: anything over the head that keeps the rain off,

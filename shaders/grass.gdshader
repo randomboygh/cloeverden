@@ -331,6 +331,10 @@ void vertex() {
 		if (sky > 0.0 && snow_amount > 0.0 && roof_rim(root.xz, root.y, fract(custom.z * 7.31))) {
 			snow_sky = 0.0;
 		}
+		if (sky <= 0.0 && wetness > 0.0 && roof_cover(root.xz, root.y) < wet_edge(root.xz, fract(custom.z * 7.31))) {
+			// Under a roof, but by its edge, where the rain comes in: wet as the ground there.
+			sky = 0.5;
+		}
 		snow_here = snow_sky * snow_cover(root.xz, snow_amount) * (1.0 - warm_spot(root, custom.z));
 		// Tufts and herbs sink under the snow, reeds, ears and the crops on the beds (the third looks texel's
 		// blue 1) poke out of it; a plant whose berries show over the snow (blue 0.5, Plants `snow_berries`:
@@ -587,7 +591,7 @@ void fragment() {
 			col = mix(col, HOAR_COLOR * (0.94 + 0.12 * h), 0.9);
 		}
 	}
-	col *= 1.0 - 0.3 * sky * wetness * (1.0 - 0.7 * warm_spot(root, custom.z));
+	col *= 1.0 - 0.3 * min(sky * 2.0, 1.0) * wetness * (1.0 - 0.7 * warm_spot(root, custom.z));
 	// Blades bent by a gust catch the light, the more toward the tip (wind_wave).
 	col *= 1.0 + GUST_LIGHT * gust * (1.0 - 0.5 * UV.y);
 	float high = lying ? 0.0 : (1.0 - UV.y) * HEIGHT;

@@ -187,8 +187,8 @@ func _test_shared() -> void:
 	_check(FileAccess.get_file_as_string(path) == told and Array(DirAccess.get_files_at(Share.LENT)) == ["report.txt"],
 		"a long report is in the file whole, the one shared before is gone: %s" % [DirAccess.get_files_at(Share.LENT)])
 	DirAccess.remove_absolute(path)
-	_check(not Share.available() and not Share.file(told, "report.txt") and DirAccess.get_files_at(Share.LENT).is_empty(),
-		"a computer has nothing to share with and keeps no file")
+	_check(not Share.available() and not Share.takes_file() and not Share.file(told, "report.txt")
+		and DirAccess.get_files_at(Share.LENT).is_empty(), "a computer has nothing to share with and keeps no file")
 	DirAccess.remove_absolute(Share.LENT)
 
 

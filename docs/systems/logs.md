@@ -130,8 +130,10 @@ language.
 «Share» (`Share.file`, `src/client/common/share.gd`) gives the text of «Copy all» as the file
 `cloeverden-<benchmark|analytics|full-report>-<version>-<date>-<time>.txt` (`DiagReport.file_name`): another app may keep
 only the beginning of a long message (a benchmark copied on a phone on 2026-12-24 came as its first 4096 bytes). In a
-browser it goes through `navigator.share`, and one that shares no files saves it; in the Android app through the
-system chooser, the file lent from the game's own folder ([android.md](android.md) «Files of the shared storage»).
+browser it goes through `navigator.share`, and one that shares no files saves it; where there is no sharing at all (the
+browser Xiaomi puts on its phones, 2026-12-26; Firefox on a PC) the button is «Download report» and saves it
+(`Share.takes_file`). In the Android app it goes through the system chooser, the file lent from the game's own folder
+([android.md](android.md) «Files of the shared storage»).
 
 ### The report after a crash or a long freeze
 
@@ -295,7 +297,7 @@ together now). The runs:
   soft shadows, timed once three of its birds are near; then the novelties'
   night, against their day, each light
   left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
-  (case key `crater`, `Effects.hold_crater`), a meteorite coming down before them again and again (case key `meteor`, `Effects.hold_meteor`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
+  (case key `crater`, `Effects.hold_crater`), the crescents of an eclipse by day (case key `eclipse`: the share of the sun covered, the cheat of that name), a meteorite coming down before them again and again (case key `meteor`, `Effects.hold_meteor`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
   and the player's shadows from the fires near drawn every frame, as for one walking (case key `follow`), against their
   night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those

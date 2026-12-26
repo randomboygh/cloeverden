@@ -781,18 +781,20 @@ void vertex() {
 	}
 }
 
-// How much of the land round `xz` lies under crowns, 0..1: the roof map's g blended between the columns' middles, for the
-// leaves fallen there.
-float crown_cover(vec2 xz) {
+// The leaves fallen round `xz`: x how much of the land there lies under crowns that shed them, 0..1 (the roof map's g over 0,
+// blended between the columns' middles), y their kind, from red (0) to yellow (1; RoofMap.KINDS).
+vec2 fallen_there(vec2 xz) {
 	vec2 q = xz / CELL - 0.5;
 	vec2 a = floor(q);
 	q -= a;
-	vec4 g = vec4(0.0);
+	vec2 found = vec2(0.0);
 	for (int k = 0; k < 4; k++) {
-		g = vec4(g.yzw, column(a + vec2(float(k >> 1), float(k & 1))).g);
+		vec2 o = vec2(float(k >> 1), float(k & 1));
+		float kind = floor(column(a + o).g * 63.75 + 0.01);
+		vec2 near = mix(1.0 - q, q, o);
+		found = vec2(found.x + near.x * near.y * min(kind, 1.0), max(found.y, kind));
 	}
-	g.xy = mix(g.xy, g.zw, q.x);
-	return mix(g.x, g.y, q.y);
+	return vec2(found.x, (found.y - 1.0) / 62.0);
 }
 
 vec3 tile_texel(int tile, ivec2 t) {
@@ -1846,12 +1848,13 @@ void fragment() {
 	bool mossy = top && side == 0 && under_ore == STONE && !cap && warm < 0.5;
 	// Leaves fallen under the crowns as the trees lose them. None lie under a
 	// roof, an overhang or a cave ceiling: not on the floor of a house under a tree.
-	bool leafy = top && !cap && !roof && tile != NONE && leaf_litter > 0.0;
+	// (A number, asked anew after the loops: `anew`.)
+	int leafy = top && !cap && !roof && tile != NONE && leaf_litter > 0.0 ? 1 : 0;
 	// The patches of ground (ground_patch) the look goes by, all looked up here: for snow its drifts, its ripples and how
 	// deep it lies on a laid pattern; for the ground two of its kind, then the moss's and the leaves'.
 	// From the last one asked for down to the first, nothing is done for those after it.
 	vec4 spots = vec4(0.5);
-	int asked = snowy ? (lined ? 2 : 1) : (leafy ? 3 : (mossy ? 2 : (plain ? 1 : -1)));
+	int asked = snowy ? (lined ? 2 : 1) : (leafy > 0 ? 3 : (mossy ? 2 : (plain ? 1 : -1)));
 	for (int k = 3; k >= 0; k--) {
 		if (k > asked) {
 			continue;
@@ -1984,30 +1987,39 @@ void fragment() {
 	// whether its line sags and shows (x, z, w by pieces of four texels, y).
 	// (By the texel's level too: a slope's patterns (gp) repeat from level to level.)
 	vec4 dice = vec4(0.0);
-	if (lined || (leafy && !snowed)) {
+	// A fallen leaf lies somewhere in a square of four texels, the rows of squares shifted one against another; the texel's
+	// place in it.
+	vec2 patch_at = vec2(texel.x + floor(fract(sin(floor(texel.z * 0.25) * 12.9898) * 437.585) * 4.0), texel.z);
+	vec2 leaf_at = floor(patch_at * 0.25);
+	patch_at -= leaf_at * 4.0;
+	leafy = snowed ? 0 : anew(leafy);
+	if (lined || leafy > 0) {
 		vec2 rt = wt + texel.y * 37.0;
 		for (int k = 3; k >= 0; k--) {
 			if (k > 1 && !lined) {
 				continue;
 			}
-			vec2 at = texel.xz + (k == 0 ? 41.0 : 59.0);
+			vec2 at = leaf_at + texel.y * 37.0 + (k == 0 ? 41.0 : 59.0);
 			if (lined) {
 				at = k == 1 ? rt + 71.0 : floor(rt * 0.25) + (k == 0 ? 83.0 : (k == 2 ? 13.0 : 47.0));
 			}
 			dice = vec4(hash12(at), dice.xyz);
 		}
 	}
-	// Fallen leaves: single texels of brown, rust and yellow, thicker in patches. The filtered map goes from 1 under a
-	// crown to 0 a column away: with some noise on it the leaves thin out to a ragged edge round
-	// the crown rather than fill the squares of the columns it covers.
-	if (leafy && !snowed) {
-		float l = dice.x;
-		float cover = crown_cover((texel.xz + 0.5) / TEXELS);
-		float edge = smoothstep(0.2, 0.7, cover + (dice.y - 0.5) * 0.35 + (spots.w - 0.5) * 0.4);
-		if (l < leaf_litter * (0.15 + 0.5 * spots.w) * edge) {
-			float dry = fract(l * 37.1);
-			vec3 leaf = dry < 0.4 ? vec3(0.62, 0.34, 0.13) : (dry < 0.75 ? vec3(0.74, 0.52, 0.16) : vec3(0.46, 0.3, 0.17));
-			col = leaf * (0.9 + 0.2 * h);
+	// Fallen leaves, whole ones of 3 by 3 texels as those that fall (LeafFall, TreeHits.LEAF_SHAPES): in the colours of the
+	// tree over them, some dried brown, thicker in patches. The cover goes from 1 under a crown to 0 a column away: with
+	// some noise on it the leaves thin out to a ragged edge round the crown rather than fill the squares of the
+	// columns it covers.
+	if (anew(leafy) > 0) {
+		// The leaf's halves lie along one diagonal or the other: 1 its lit edge, 2 its midrib, 3 its shaded half.
+		vec2 on = patch_at - floor(fract(dice.xy * vec2(91.7, 53.3)) * 2.0);
+		float part = (dice.y < 0.5 ? on.x : 2.0 - on.x) + on.y;
+		vec2 fallen = fallen_there((texel.xz - patch_at + 2.0) / TEXELS);
+		float edge = smoothstep(0.2, 0.7, fallen.x + (dice.y - 0.5) * 0.35 + (spots.w - 0.5) * 0.4);
+		if (dice.x < leaf_litter * (0.25 + 0.65 * spots.w) * edge && abs(part - 2.0) < 1.5 && max(abs(on.x - 1.0), abs(on.y - 1.0)) < 1.5) {
+			float dry = fract(dice.x * 37.1);
+			vec3 leaf = dry < 0.3 ? vec3(0.46, 0.3, 0.17) : mix(vec3(0.56, 0.2, 0.12), vec3(0.76, 0.6, 0.2), clamp(fallen.y + (dry - 0.65) * 0.3, 0.0, 1.0));
+			col = leaf * (1.2 - 0.15 * part + 0.1 * (h - 0.5));
 		}
 	}
 	// Hoarfrost on a clear frosty morning (hoarfrost): a white rim along the open edges of tops
@@ -2108,7 +2120,13 @@ void fragment() {
 		drift_lean = vec3(steep > 0.001 ? facet.x / steep * slope_k : 0.0, 1.0, steep > 0.001 ? facet.z / steep * slope_k : 0.0);
 		col *= snow_shade(COLOR.a * 2.0 * foot * relief, snow_sun);
 	}
-	col *= 1.0 - 0.3 * (roof || snow > SNOW_AT_FOOT ? 0.0 : wetness * (1.0 - 0.7 * warm));
+	// The rain comes in a little under the edge of a roof, so the dry ground ends there raggedly (wet_edge), not along the
+	// line between the columns.
+	float dry = float(roof);
+	if (top && wetness > 0.0) {
+		dry = step(wet_edge(world_pos.xz, h), roof_cover(probe.xz, probe.y));
+	}
+	col *= 1.0 - 0.3 * (snow > SNOW_AT_FOOT ? 0.0 : (1.0 - dry) * wetness * (1.0 - 0.7 * warm));
 	// Footprints darken the ground itself and wood chips lie on it (Tracks), so the light
 	// and the fog fall on them as on the ground round them.
 	if (top && !cap) {

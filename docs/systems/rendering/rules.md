@@ -69,7 +69,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
 - A picture that repeats (the noise, the maps over the world) is read by its texels with `texelFetch`, never with
   `texture()`, and declared without `repeat_enable` (`tools/lint.py` holds it; why: [pitfalls.md](pitfalls.md), «a picture is
   read by another's settings»): `noise_at(uv)` for `cloud_noise`, `column(col)` and `roof_level(xz)` for `roof_map`,
-  `crown_cover(xz)` for its crowns blended, `land_of(col)` for `biome_map`, `heat_texel(xz)` for `heat_map`, `low_land(xz)`
+  `fallen_there(xz)` for the crowns that shed leaves, blended, and the kind of the leaves, `land_of(col)` for `biome_map`, `heat_texel(xz)` for `heat_map`, `low_land(xz)`
   for `ground_low`.
 - The texture maps over the world (the roof, heat, biomes) wrap every `RoofMap.WRAP` cells (`wrap_size`). A chunk
   `RoofMap.SLOTS` chunks away fills the same texels, and a chunk the player changed is kept in memory, not made

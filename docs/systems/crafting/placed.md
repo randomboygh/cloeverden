@@ -101,7 +101,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
 - Rain catchers (`rain_water`: a hide on posts `tools:rain_catcher` 240, a barrel `tools:rain_barrel` 120, a drip barrel
   `tools:drip_barrel` 150): a
   record's `water`, saved; `Placed.step` fills it under the open sky in the rain (`RAIN_CATCH` a second in a
-  downpour, `_catch_rain`), the copies learn it by `water_changed` (the event `prop_water` each `WATER_TELL`). A tap
+  downpour, `_catch_rain`), twice as fast under the edge of a roof and on, `EAVE_AFTER` as fast, while it still drips after the rain (`src/shared/world/eaves.gd`,
+  `Clock.dripping`), the copies learn it by `water_changed` (the event `prop_water` each `WATER_TELL`). A tap
   (`prop_drink`, paced, the land's «chests» right) drinks a gulp with an empty hand or fills the empty vessel in
   hand or tops one up (`draw_water`); on a drip barrel (`drips`, `is_drip`) a vessel of fresh water that keeps an amount
   or a full watering can pours in instead, as much as there is room for (`pours_into`, `_pour_in`; a can pours

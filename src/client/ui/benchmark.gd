@@ -173,10 +173,10 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 const SAFE := {"no_hunger": true, "no_thirst": true, "no_illness": true, "no_fatigue": true, "no_cold": true, "no_fall_damage": true,
 	"invulnerable": true, "animal_attacks": false, "noclip": false}
 ## What the clock keeps of the weather and what it left (Clock.STATE_MOST), put back after.
-const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles", "soak", "shrooms",
+const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "hail_lies", "puddles", "soak", "shrooms",
 	"leaf_fall"]
 ## ...and of those, what lies on the ground: put back after each weather.
-const GROUND_STATE := ["snow", "wet", "puddles", "soak", "shrooms", "leaf_fall"]
+const GROUND_STATE := ["snow", "wet", "hail_lies", "puddles", "soak", "shrooms", "leaf_fall"]
 
 ## A run is under way.
 var running := false
@@ -824,7 +824,7 @@ func _apply(c: Dictionary) -> bool:
 		var weather: String = c.get("weather", BASE_WEATHER)
 		if weather != _weather:
 			_weather = weather
-			s.send_cheats({"weather": _weather_index(weather), "weather_now": true})
+			s.send_cheats({"weather": _weather_index(weather), "weather_now": true, "weather_state": c.get("ground", {})})
 		if c.get("wildfire", false):
 			_fire_lit = true
 			s.send_cheats({"wildfire": true})
@@ -832,6 +832,8 @@ func _apply(c: Dictionary) -> bool:
 			# A rare phenomenon held at its height: its plants are built into the chunks round before the case is timed
 			# (ChunkStreamer.regrow counts as left to build).
 			s.set_phenomenon(c.phenomenon)
+		if c.has("eclipse"):
+			s.send_cheats({"eclipse": c.eclipse})
 	if c.get("walk", false) and _cheats:
 		# Nothing stops a walk (Body.noclip): it goes as far each run, not held by the trunks it met (the user's ask,
 		# 2026-12-13: the PC's sideways walk went 11 cells), and times the world built as it goes.
@@ -1082,6 +1084,8 @@ func _undo(c: Dictionary) -> void:
 		s.send_cheats({"wildfire": false})
 	if c.has("phenomenon") and _cheats:
 		s.set_phenomenon("")
+	if c.has("eclipse") and _cheats:
+		s.send_cheats({"eclipse": -1.0})
 	for part: String in _hidden_here:
 		game.render_toggles.set_hidden(part, false)
 	_hidden_here = []

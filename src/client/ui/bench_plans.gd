@@ -127,6 +127,9 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
 	# A puffball's spores in the eyes (CameraRig.held): the picture swims and blurs, on every pixel of the screen.
 	["novelties, day: spores in the eyes held", {"view_held": {"spores": 1.0}}],
+	# The moon going over the sun (Clock.eclipse_pin): its crescents in the shade of the trees (EclipseSuns), looked for anew
+	# as the view moves.
+	["novelties, day: crescents of an eclipse", {"eclipse": 0.7}],
 	# A storm at its hardest gust (CameraRig.blur_by_storm): the edges blurred, on every pixel of the screen.
 	["novelties, day: a storm's blur held", {"view_held": {"storm": 1.0}}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
@@ -134,6 +137,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],
 	# Blurred flakes flying past the lens (NearAir.held), as many at once as there may be: large see-through pictures.
 	["novelties, day: flakes before the lens held", {"near": true}],
+	# Hail lying on the ground, the roofs and the stones, falling and hopping still (HailGround).
+	["novelties, day: hail lying on the ground", {"weather": "hail", "ground": {"hail_lies": 1.0}}],
 	# A yard of hens, of sheep, of cows (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
 	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],
