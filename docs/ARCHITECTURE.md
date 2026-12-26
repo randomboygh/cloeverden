@@ -126,6 +126,10 @@ untouched for a quarter of a second. The pages of the menu turn meanwhile; a but
 (`MainMenu.asked`), and the world itself, wait for it behind the loading screen (the part `rest` of its strip), which gives
 the rest nearly the whole frame, and go on in Main. A world begun, nothing more is loaded ahead.
 
+In the browser the page builds the shaders of the last start meanwhile, and has since before the engine was there
+(`tools/web_programs.js`); `Rest` tells it how long the menu has been let be, and when a loading waits
+([pitfalls.md](systems/rendering/pitfalls.md)).
+
 With nothing left to load Main goes on to what every world needs (`WorldAhead`, `src/client/view/world_ahead.gd`), a part a
 frame and only while the menu is let be (`Calm`): the materials (`Main.materials_step`), then in the browser the shader
 programs they bring, built by the page one at a time, the lightest first and a heavy one only once the menu has stood

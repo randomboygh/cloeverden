@@ -8189,6 +8189,7 @@ func _start_behind() -> void:
 	await _frames(3)
 	var at: Array = [menu.position, menu.scale, menu.size, menu._column.position]
 	_check(Rest.by_one() and Rest._next > 0 and not Rest.done() and Rest._keeper != null, "the rest begins behind the menu")
+	await _rest_and_page(start.rest)
 	var main := await _main_after(start, 6000)
 	_check(main != null and main.menu == menu and menu.get_parent().get_parent() == main and not is_instance_valid(start),
 		"Main has the menu once it is there, and the menu's own scene is gone")
@@ -8213,6 +8214,41 @@ func _start_behind() -> void:
 	Rest.dir = "res://"
 	Rest._list.clear()
 	WorldStore.erase_dir(dir)
+
+
+## The page's part in the shaders as the rest of the game sees it (tools/web_programs.js): what it was told.
+class FakePage:
+	var unseen := false
+	var told: Array = []
+
+	func behind(ms: int, also := false) -> void:
+		told.append([ms, also])
+
+	func begin() -> void:
+		told.append("begin")
+
+
+## While the rest of the game comes, the browser builds the last start's shaders: behind the menu by how long it is let be,
+## behind the loading screen as many as it takes. A frame the browser will not show is not drawn.
+func _rest_and_page(rest) -> void:
+	var page := FakePage.new()
+	rest.page = page
+	rest.behind()
+	rest.behind()
+	_check(page.told.size() == 1 and page.told[0][0] in [0, 150, 1500, 60000] and page.told[0][1],
+		"the page is told once how long the menu is let be, and that more than its picture goes on: %s" % [page.told])
+	page.unseen = true
+	rest.behind()
+	_check(not RenderingServer.render_loop_enabled, "a frame nobody will see is not drawn")
+	page.unseen = false
+	await process_frame
+	_check(RenderingServer.render_loop_enabled, "the next one is")
+	rest.hurry()
+	rest.hurry()
+	_check(page.told.back() == "begin" and page.told.count("begin") == 1, "behind the loading screen it builds as many as it can: %s" % [page.told])
+	rest.behind()
+	_check(page.told.back() is Array, "and gently again once the loading is left")
+	rest.page = null
 
 
 ## After a crash the menu's own scene offers its report, without the rest of the game, until it is sent; a consent given to

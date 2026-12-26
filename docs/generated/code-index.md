@@ -939,7 +939,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## tests
 
-- `tests/web_programs_test.mjs`: The page's script that decides which of the engine's shader programs the browser builds, and when (tools/web_programs.js), with a stand-in for WebGL that builds a program in as many turns as it is…
+- `tests/web_programs_test.mjs`: The page's scripts that decide which of the engine's shader programs the browser builds, and when (tools/web_programs.js), and keep the last start's (tools/web_texts.js), with a stand-in for WebGL…
 
 ## tools
 

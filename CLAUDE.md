@@ -164,9 +164,10 @@ One line each; the full list is in `docs/CONTRIBUTOR_RULES.md`, the rendering on
   library; a picture or sound finished by hand is named in its bundle's `hand` list, which the generators skip.
 - Never use -1 as "none" for world coordinates. Tests of time wait by `Time.get_ticks_msec`, not frames.
 - Material numbers follow the load order: a world's bundle set must not change (`Mat.remap`).
-- Audio buses live in `default_bus_layout.tres`; `tools/web_patch.py` patches the web audio and puts in the page's script that
-  builds the shaders beside the world (`web_programs.js`), `tools/android_patch.py` the engine's shaders in the APK,
-  `Pictures.imported` reads the files the engine's imports make: re-check them on an engine upgrade.
+- Audio buses live in `default_bus_layout.tres`; `tools/web_patch.py` patches the web audio and puts in the page's scripts that
+  build the shaders beside the world and keep them for the next start (`web_programs.js`, `web_texts.js`),
+  `tools/android_patch.py` the engine's shaders in the APK, `Pictures.imported` reads the files the engine's imports make:
+  re-check them on an engine upgrade.
 - Web: a JS snippet from GDScript must be strict and not touch `arguments`; touch also arrives as mouse motion.
 - `tools/shot.gd` and `tools/profile.gd` save `user://settings.cfg`; scene tests use `user://test_settings.cfg`.
 - A runtime error in a test aborts only its function: every runner counts it as a failure (`tests/script_errors.gd`). In
