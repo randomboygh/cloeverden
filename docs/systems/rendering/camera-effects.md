@@ -66,7 +66,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   eases `menu_blur` of `grade.gdshader` in over `MENU_BLUR_IN` (0.5 s) and out over `MENU_BLUR_OUT` (0.2 s).
   Not on the settings' «Графика» (`SettingsMenu.shows_world`: a change there is looked at in the world) and not
   under the main menu's painted landscape. The blur reads `crt_view` (the low-res picture, linear; `Crt.apply`
-  always binds it) in 13 taps (two rings, `MENU_REACH`), so it costs next to nothing even on a phone;
+  always binds it) in 16 taps that together weigh every pixel within `MENU_REACH` (`menu_blurred`): taps set
+  apart with gaps between them (the two rings before) let lone pixels through, which showed as a ripple;
   `MENU_DARK` darkens it. There is one darkening only: the pause's shade is clear (it only stops taps), and a kit
   window's shade fades away as the world blurs (`Shade.world_blur`, `over_blur`: 0.55 → 0).
   Once the blur is whole over the paused game on this device (`Hud.world_covered`; not over a server's game, whose
