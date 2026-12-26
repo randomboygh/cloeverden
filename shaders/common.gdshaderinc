@@ -732,17 +732,21 @@ vec4 low_land(vec2 xz) {
 		mix(texelFetch(ground_low, (a + ivec2(0, 1)) & last, 0), texelFetch(ground_low, (a + 1) & last, 0), q.x), q.y);
 }
 
-// How thick the fog is at `p`, 0..1. It lies on the ground and follows it, deep in the
-// low places and over water, a thin layer over the rest, its top rolling in banks that
-// drift with the wind. The ground under it is blended between the column centres round
-// `p`, a trunk or a wall standing no higher in it than a cell over the lowest of them,
-// so the fog goes up their sides; nothing under a roof or in a cave gets any. A little
-// thinner round the player, so they can see where they go, by the `dither` (bayer4) of the
-// texel of the screen's plane `p` is on.
+#ifdef FOG_WAYS
+#include "res://shaders/fog_ways.gdshaderinc"
+#endif
+
 // How far over its depth the fog's layer thins out to nothing (see fog_at).
 const float FOG_TOP = 1.6;
 
-float fog_at(vec3 p, float dither) {
+// How thick the fog is at `p`, 0..1 (x), and how much of the light its rolling top takes there (y, -1..1). It lies on
+// the ground and follows it, deep in the low places and over water, a thin layer over the rest, its top rolling in
+// banks that drift with the wind; a thick one (`fog` over 0.5) is about as thick everywhere and veils what stands out
+// of it too. The ground under it is blended between the column centres round `p`, a trunk or a wall standing no higher
+// in it than a cell over the lowest of them, so the fog goes up their sides; nothing under a roof or in a cave gets
+// any. The same round the player as anywhere: they see where they go by the way parted behind them (fog_parted), looked
+// up at `own`, where the thing itself stands (`p` may be taken in front of it, FOG_AHEAD).
+vec2 fog_at(vec3 p, vec2 own) {
 	vec2 c = p.xz / CELL - 0.5;
 	vec2 b = floor(c);
 	// The tops of the four columns about it, and which of them hold water.
@@ -771,7 +775,7 @@ float fog_at(vec3 p, float dither) {
 	float water = dot(step(vec4(0.5), wet), w);
 	float reach = clamp(max((p.y - lowest) / CELL + 3.2, water * 5.0), 0.0, 1.0);
 	if (reach <= 0.0) {
-		return 0.0;
+		return vec2(0.0);
 	}
 	tops = min(tops, vec4(lowest + CELL));
 	float ground = dot(tops, w);
@@ -798,14 +802,12 @@ float fog_at(vec3 p, float dither) {
 	// bottom under a thin layer of its own.
 	float base = max(ground, dot(looks, vec4(0.25)));
 	low = max(max(low, clamp(1.0 - (ground - fog_sea) / 4.0, 0.0, 1.0) * 0.8), water);
-	// Banks: two layers of drifting noise lift and lower the top and thin the fog.
+	// Banks: two layers of drifting noise lift and lower the top and thin the fog, lit where they rise toward the light.
 	vec2 q = p.xz + fog_drift;
-	vec3 ask = vec3(q / 40.0, 0.65);
-	float bank = 0.0;
-	for (int k = 0; k < 2; k++) {
-		bank += noise_at(ask.xy) * ask.z;
-		ask = vec3(q / 13.0 + 0.37, 0.35);
-	}
+	vec2 wide = noise_slope(q / 40.0, light_side);
+	vec2 fine = noise_slope(q / 13.0 + 0.37, light_side);
+	float bank = wide.x * 0.65 + fine.x * 0.35;
+	float slope = wide.y * 0.65 + fine.y * 0.35;
 	bank = clamp((bank - 0.3) * 2.2, 0.0, 1.0);
 	// Over flat land the layer is still deep enough to hide a ledge or a stump a few
 	// levels high, and it thins out up to FOG_TOP times its depth with no edge, so what
@@ -813,12 +815,22 @@ float fog_at(vec3 p, float dither) {
 	float depth = fog_depth * mix(0.6, 1.0, low) * (0.45 + 0.9 * bank) + 0.15;
 	float h = max(p.y - base, 0.0);
 	float m = 1.0 - smoothstep(0.0, depth * FOG_TOP, h);
-	m = m * mix(0.45, 1.0, low) * (0.55 + 0.45 * bank) * fog;
-	// Thinner round the player, in three dithered steps like the light, not a smooth
-	// ring.
-	float near = smoothstep(1.0, 4.0, length(p.xz - player_pos.xz));
-	near = floor(near * 3.0 + dither) / 3.0;
-	return m * mix(0.6, 1.0, near) * reach;
+	float thick = smoothstep(0.5, 0.75, fog);
+	// Thick fog stands over its layer too, thinner.
+	m = mix(m, 1.0, thick * min(fog_depth * 0.1, 0.5));
+	m = m * mix(mix(0.45, 1.0, low), mix(0.9, 1.0, low), thick) * mix(0.55 + 0.45 * bank, 0.85 + 0.15 * bank, thick) * fog;
+	float lit = clamp(slope * 14.0, -1.0, 1.0) * 0.25;
+#ifdef FOG_WAYS
+	if (fog_ways > 0.0 && m > 0.0) {
+		// (The finer banks' noise makes its edges uneven.)
+		vec2 way = fog_parted(own + fog_drift, p.y, fine.x);
+		vec2 off = abs(own - player_pos.xz);
+		way *= clamp((WAYS_FAR - max(off.x, off.y)) * 0.3, 0.0, 1.0);
+		m *= 1.0 - 0.62 * way.x;
+		lit = lit * (1.0 - way.x) + way.y;
+	}
+#endif
+	return vec2(m * reach, lit);
 }
 
 // Toon light: a few flat bands instead of smooth shading, hard sun shadows,
@@ -989,23 +1001,25 @@ vec3 fog_glow(vec3 p) {
 // and the grass at the tree's foot, grass.gdshader).
 const float FOG_AHEAD = 0.75;
 
-// What veils the colour at `p`: the levels below fading away (`haze`, from
+// What veils the colour at `p` of a thing standing at `own`: the levels below fading away (`haze`, from
 // depth_fade) and the fog on the ground, so trunks, walls and the player stand out of
-// it and the crowns stay clear; the fog glows round torches and fires (fog_glow).
+// it and the crowns stay clear, in thick fog half veiled; the fog glows round torches and fires (fog_glow).
 // rgb is the colour given off in place, a how much of the thing's own colour gives way.
-vec4 veil_on(vec3 p, float dither, float haze) {
-	vec4 over = vec4(depth_haze * haze, haze);
-	if (fog > 0.0) {
-		float m = min(fog_at(p, dither), 0.85);
-		vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) * m : vec3(0.0);
-		over = vec4(over.rgb * (1.0 - m) + fog_color * m + glow, 1.0 - (1.0 - haze) * (1.0 - m));
+vec4 veil_ahead(vec3 p, vec2 own, float haze) {
+	if (fog <= 0.0) {
+		return vec4(depth_haze * haze, haze);
 	}
-	return over;
+	vec2 lies = fog_at(p, own);
+	float m = min(lies.x, 0.85);
+	vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) : vec3(0.0);
+	// (Near a fire the fog is as warm as its light, not the sky's blue under it.)
+	vec3 own_color = fog_color * (1.0 + 0.25 * lies.y) * (1.0 - 0.7 * min(glow.r, 1.0));
+	return vec4(depth_haze * haze * (1.0 - m) + (own_color + glow) * m, 1.0 - (1.0 - haze) * (1.0 - m));
 }
 
-// The same where the dither of the texel `p` is on is not known yet.
+// The same of a point in its own place.
 vec4 veil(vec3 p, float haze) {
-	return veil_on(p, bayer4(floor(grid_plane(p) * TEXELS)), haze);
+	return veil_ahead(p, p.xz, haze);
 }
 
 // How many texels the hot air moves the ground's pattern sideways at world texel

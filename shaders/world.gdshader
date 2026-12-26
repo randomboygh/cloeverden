@@ -46,6 +46,7 @@ render_mode world_vertex_coords, cull_back;
 // low props and snow drifts use a copy that marks them low (see main.low_variant).
 stencil_mode write, compare_always, 1;
 
+#define FOG_WAYS
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/layers.gdshaderinc"
 #include "res://shaders/lamp_shadows.gdshaderinc"
@@ -2146,7 +2147,7 @@ void fragment() {
 			col += drop > 1.0 - 0.05 * puddles.y ? vec3(0.16, 0.18, 0.2) : vec3(0.0);
 		}
 	}
-	vec4 veiled = veil_on(world_pos, dither, depth_fade(world_pos.y));
+	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
 	// The share of the sun's and the sky's light that comes down this deep; light()
 	// undoes it for torches and fires (lamp_gain).
 	float sun_part = sea_bright(world_pos.y);

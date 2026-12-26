@@ -35,6 +35,8 @@ var _body: Array[Vector2i] = []
 ## Whether a press was taken here, and its release is taken too.
 var _taking := false
 var _left := 0.0
+## The hour and the minute shown in place of the device's, {"hour", "minute"} (a film's, tools/shot/film.gd); {} for none.
+static var film_time := {}
 ## The outlines made of the frames' pictures (_outline_of), by the picture's id; the plain one.
 static var _rims := {}
 static var _plain: StyleBoxFlat
@@ -229,7 +231,7 @@ func _octagon_line(c: Vector2, r: float) -> void:
 ## The time of the device, the game's name over it, the season, the air, the day and the game's time under it.
 func _draw_time() -> void:
 	var font := UiStyle.font()
-	var now := Time.get_time_dict_from_system()
+	var now := film_time if not film_time.is_empty() else Time.get_time_dict_from_system()
 	var time := "%02d:%02d" % [now.hour, now.minute]
 	var big := UiStyle.FONT_SIZE * TIME_SCALE
 	var small := UiStyle.FONT_SIZE * WORDS_SCALE

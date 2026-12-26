@@ -4,6 +4,7 @@
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled;
 
+#define FOG_WAYS
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/ground.gdshaderinc"
 
