@@ -105,7 +105,133 @@ GUSLI = {
     F(1, 12, ["...CCVVVVCC...", "...CCccccCC...", "..78CccccC45..", "..88uuuuuu...."] + N_LEGS, {}, f=False),
   ],
 }
-ALL = {"pipe": PIPE, "drum": DRUM, "gusli": GUSLI}
+# --- Flute: held across to the figure's right, blown at its side, the fingers of both hands moving.
+FLUTE = {
+  "s": [
+    F(0, 11, ["....cVkkVc....", "..54cC87Ccc...", "..cccCCCCcc...", S_HIPS] + S_LEGS,
+      px((-1, 11, "w"), *[(c, 11, "r" if c % 3 else "d") for c in range(0, 8)], (8, 11, "w"))),
+    F(0, 11, ["....cVkkVc....", "..55cC88Ccc...", "..cccCCCCcc...", S_HIPS] + S_LEGS,
+      px((-1, 11, "w"), *[(c, 11, "r" if c % 3 else "d") for c in range(0, 8)], (8, 11, "w"))),
+  ],
+  "se": [
+    F(1, 12, [".....VkkVc....", "...54C87Cc....", "...ccCCCc.....", ".....UUuUU...."] + SE_LEGS,
+      px((10, 11, "w"), (9, 11, "r"), (8, 11, "d"), (7, 11, "r"), (6, 12, "r"), (5, 12, "d"), (4, 12, "r"), (3, 13, "r"), (2, 13, "r"), (1, 13, "w")), of=True),
+    F(1, 12, [".....VkkVc....", "...55C88Cc....", "...ccCCCc.....", ".....UUuUU...."] + SE_LEGS,
+      px((10, 11, "w"), (9, 11, "r"), (8, 11, "d"), (7, 11, "r"), (6, 12, "r"), (5, 12, "d"), (4, 12, "r"), (3, 13, "r"), (2, 13, "r"), (1, 13, "w")), of=True),
+  ],
+  "e": [
+    F(1, 12, ["......CVk7....", ".....cCC.54...", ".....UU......."] + E_LEGS,
+      px((9, 11, "w"), (10, 11, "r"), (11, 12, "d"), (12, 13, "r"), (13, 14, "r"), (14, 15, "w"))),
+    F(1, 12, ["......CVk8....", ".....cCC.55...", ".....UU......."] + E_LEGS,
+      px((9, 11, "w"), (10, 11, "r"), (11, 12, "d"), (12, 13, "r"), (13, 14, "r"), (14, 15, "w"))),
+  ],
+  "ne": [
+    F(1, 12, [".....VVVC.44..", "....ccccCCc5..", ".....VcccC....", "....uuuuu....."] + NE_LEGS,
+      px(*[(c, 11, "r" if c % 3 else "d") for c in range(9, 15)], (15, 11, "w")), f=False),
+    F(1, 12, [".....VVVC.45..", "....ccccCCc5..", ".....VcccC....", "....uuuuu....."] + NE_LEGS,
+      px(*[(c, 11, "r" if c % 3 else "d") for c in range(9, 15)], (15, 11, "w")), f=False),
+  ],
+  "n": [
+    F(1, 12, ["...CCVVVVCC44.", "...CCccccCCc5.", "...CCccccCC...", "....uuuuuu...."] + N_LEGS,
+      px(*[(c, 11, "r" if c % 3 else "d") for c in range(9, 15)], (15, 11, "w")), f=False),
+    F(1, 12, ["...CCVVVVCC45.", "...CCccccCCc5.", "...CCccccCC...", "....uuuuuu...."] + N_LEGS,
+      px(*[(c, 11, "r" if c % 3 else "d") for c in range(9, 15)], (15, 11, "w")), f=False),
+  ],
+}
+
+# --- Kalimba: a little box in both hands before the belly, the thumbs plucking its tongues in turn.
+def box(c, r):  # 4x4: the tongues over the box's face
+    return [(c, r, "s"), (c + 1, r, "w"), (c + 2, r, "s"), (c + 3, r, "w"), (c, r + 1, "s"), (c + 1, r + 1, "s"), (c + 2, r + 1, "s"), (c + 3, r + 1, "s"),
+            (c, r + 2, "W"), (c + 1, r + 2, "k"), (c + 2, r + 2, "W"), (c + 3, r + 2, "W"), (c, r + 3, "w"), (c + 1, r + 3, "w"), (c + 2, r + 3, "w"), (c + 3, r + 3, "d")]
+KALIMBA = {
+  "s": [
+    F(0, 11, [S_NECK, "...ccCC44Cc...".replace("44", "CC"), "...c4CCCCcc...", "....5UuuU7...."] + S_LEGS, px(*box(5, 12))),
+    F(0, 11, [S_NECK, "...ccCCCCcc...", "...ccCCCC7c...", "....4UuuU8...."] + S_LEGS, px(*box(5, 12))),
+  ],
+  "se": [
+    F(1, 12, [".....VkkVc....", "....cCCCCc....", "....c4CCCc....", ".....5UuUU7..."] + SE_LEGS, px(*box(6, 13))),
+    F(1, 12, [".....VkkVc....", "....cCCCCc....", "....ccCCCc7...", ".....4UuUU8..."] + SE_LEGS, px(*box(6, 13))),
+  ],
+  "e": [
+    F(1, 12, ["......CVk.....", ".....cC44.....", ".....UU......."] + E_LEGS,
+      px((9, 13, "s"), (10, 12, "s"), (11, 12, "s"), (9, 14, "W"), (10, 13, "W"), (11, 13, "w"), (10, 14, "w"), (11, 14, "d"))),
+    F(1, 12, ["......CVk.....", ".....cCC......", ".....UU54....."] + E_LEGS,
+      px((9, 13, "s"), (10, 12, "s"), (11, 12, "s"), (9, 14, "W"), (10, 13, "W"), (11, 13, "w"), (10, 14, "w"), (11, 14, "d"))),
+  ],
+  "ne": [
+    F(1, 12, [".....VVVC.....", "....ccccCCC...", "....cVcccCc...", "....uuuuu44..."] + NE_LEGS, {}, f=False),
+    F(1, 12, [".....VVVC.....", "....ccccCCC...", "....cVcccC44..", "....uuuuu....."] + NE_LEGS, {}, f=False),
+  ],
+  "n": [
+    F(1, 12, ["...CCVVVVCC...", "...CCccccCC...", "...7CccccCc...", "....uuuuuu...."] + N_LEGS, {}, f=False),
+    F(1, 12, ["...CCVVVVCC...", "...CCccccCC...", "...cCccccC4...", "....uuuuuu...."] + N_LEGS, {}, f=False),
+  ],
+}
+
+# --- Lyre: stood on the left arm against the shoulder, the right hand plucks its strings.
+def lyre(c, r):  # 5 wide, 7 high: the yoke, two horns, the strings, the sound box
+    out = [(c + i, r, "W") for i in range(5)]
+    for y in range(1, 5):
+        out += [(c, r + y, "k"), (c + 1, r + y, "s"), (c + 2, r + y, "d"), (c + 3, r + y, "s"), (c + 4, r + y, "k")]
+    out += [(c, r + 5, "w"), (c + 1, r + 5, "W"), (c + 2, r + 5, "W"), (c + 3, r + 5, "W"), (c + 4, r + 5, "w"),
+            (c + 1, r + 6, "d"), (c + 2, r + 6, "d"), (c + 3, r + 6, "d")]
+    return out
+LYRE = {
+  "s": [
+    F(0, 11, [S_NECK, "...ccCCC44....", "...cCCCCC5c7..", S_HIPS] + S_LEGS, px(*lyre(10, 10))),
+    F(0, 11, [S_NECK, "...ccCCCCc....", "...cCCCC544c7.", S_HIPS] + S_LEGS, px(*lyre(10, 10))),
+  ],
+  "se": [
+    F(1, 12, [".....VkkVc....", "....cCC44.....", "....cCCC5.7...", ".....UUuUU...."] + SE_LEGS, px(*lyre(9, 10))),
+    F(1, 12, [".....VkkVc....", "....cCCCC.....", "....cCC544.7..", ".....UUuUU...."] + SE_LEGS, px(*lyre(9, 10))),
+  ],
+  "e": [
+    F(1, 12, ["......CVk44...", ".....cCC5.....", ".....UU......."] + E_LEGS,
+      px(*[(10 + i, 11, "W") for i in range(3)], *[(10, y, "s") for y in range(12, 14)], *[(11, y, "d") for y in range(12, 14)],
+         *[(12, y, "k") for y in range(12, 14)], (10, 14, "W"), (11, 14, "W"), (12, 14, "w"), (10, 15, "d"), (11, 15, "d"))),
+    F(1, 12, ["......CVk.....", ".....cCC544...", ".....UU......."] + E_LEGS,
+      px(*[(10 + i, 11, "W") for i in range(3)], *[(10, y, "s") for y in range(12, 14)], *[(11, y, "d") for y in range(12, 14)],
+         *[(12, y, "k") for y in range(12, 14)], (10, 14, "W"), (11, 14, "W"), (12, 14, "w"), (10, 15, "d"), (11, 15, "d"))),
+  ],
+  "ne": [
+    F(1, 12, ["..77.VVVC.....", "...8ccccCCC...", ".....VcccC44..", "....uuuuu....."] + NE_LEGS, px(*lyre(0, 9)), f=False),
+    F(1, 12, ["..77.VVVC.....", "...8ccccCCC4..", ".....VcccC.5..", "....uuuuu....."] + NE_LEGS, px(*lyre(0, 9)), f=False),
+  ],
+  "n": [
+    F(1, 12, ["...CCVVVVCC...", "..7CCccccCC...", "...CCccccC44..", "....uuuuuu...."] + N_LEGS, px(*lyre(-1, 9)), f=False),
+    F(1, 12, ["...CCVVVVCC...", "..7CCccccCC4..", "...CCccccC.5..", "....uuuuuu...."] + N_LEGS, px(*lyre(-1, 9)), f=False),
+  ],
+}
+
+# --- Bells: a rail of little bronze bells in the left hand before the belly, the right strikes them with a stick.
+def rail(c, r, n):
+    out = [(c + i, r, "W" if i % 2 else "w") for i in range(2 * n + 1)]
+    for i in range(n):
+        out += [(c + 2 * i, r + 1, "B"), (c + 2 * i, r + 2, "b")]
+    return out
+BELLS = {
+  "s": [
+    F(0, 11, [S_NECK, "...44CCCCcc...", "...5CCCCCCc...", "....UUuuUU77.."] + S_LEGS, px(*rail(4, 13, 4), (5, 11, "w"), (6, 12, "d"))),
+    F(0, 11, [S_NECK, "...ccC44CCc...", "...cCC5CCCc...", "....UUuuUU77.."] + S_LEGS, px(*rail(4, 13, 4), (8, 11, "w"), (9, 12, "d"))),
+  ],
+  "se": [
+    F(1, 12, [".....VkkVc....", "....44CCCc....", "....5CCCCc....", ".....UUuUU77.."] + SE_LEGS, px(*rail(5, 14, 4)[:-1], (6, 12, "w"), (7, 13, "d"))),
+    F(1, 12, [".....VkkVc....", "....cCC44c....", "....cCC5Cc....", ".....UUuUU77.."] + SE_LEGS, px(*rail(5, 14, 4)[:-1], (9, 12, "w"), (10, 13, "d"))),
+  ],
+  "e": [
+    F(1, 12, ["......CVk44...", ".....cCC5.....", ".....UU......."] + E_LEGS, px(*rail(9, 13, 2), (11, 11, "w"), (12, 12, "d"))),
+    F(1, 12, ["......CVk.....", ".....cC44.....", ".....UU......."] + E_LEGS, px(*rail(9, 13, 2), (9, 11, "w"), (10, 12, "d"))),
+  ],
+  "ne": [
+    F(1, 12, [".....VVVC44...", "....ccccCC5...", "....cVcccC....", "....uuuuu....."] + NE_LEGS, px(*rail(9, 14, 2)), f=False),
+    F(1, 12, [".....VVVC.....", "....ccccCC44..", "....cVcccC5...", "....uuuuu....."] + NE_LEGS, px(*rail(9, 14, 2)), f=False),
+  ],
+  "n": [
+    F(1, 12, ["...CCVVVVCC44.", "...CCccccCC5..", "..77CccccC....", "....uuuuuu...."] + N_LEGS, {}, f=False),
+    F(1, 12, ["...CCVVVVCC...", "...CCccccCC44.", "..77CccccC5...", "....uuuuuu...."] + N_LEGS, {}, f=False),
+  ],
+}
+ALL = {"pipe": PIPE, "drum": DRUM, "gusli": GUSLI, "flute": FLUTE, "kalimba": KALIMBA, "lyre": LYRE, "bells": BELLS}
 for name, data in ALL.items():
     for d, frs in data.items():
         for i, f in enumerate(frs):

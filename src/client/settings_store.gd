@@ -3,6 +3,9 @@ extends "res://src/client/settings_base.gd"
 ## keys taken over), the consents, the playtest switches kept by «Сохранить», the language,
 ## and the choices for new worlds.
 
+## The first of the three palettes among the screen effects of the first build (#726), before they had a setting.
+const OLD_PALETTES := 4
+
 
 func load() -> void:
 	var cfg := ConfigFile.new()
@@ -70,9 +73,10 @@ func load() -> void:
 	# Before the palettes had settings of their own they were the screen effect's steps
 	# 4..6, with pixels twice as big.
 	var old_crt := int(cfg.get_value("game", "crt", 0))
-	if not cfg.has_section_key("game", "palette") and old_crt >= Crt.LOOKS.size() and old_crt < Crt.LOOKS.size() + 3:
-		values.palette = old_crt - Crt.LOOKS.size() + 1
+	if not cfg.has_section_key("game", "palette") and old_crt >= OLD_PALETTES and old_crt < OLD_PALETTES + 3:
+		values.palette = old_crt - OLD_PALETTES + 1
 		values.retro_pixel = 1
+		values.crt = 0
 	# Before the old slopes became the default, «Новый мир» kept the blocky ones.
 	if not cfg.has_section_key("game", "old_slopes_default"):
 		values.world_slopes = 1

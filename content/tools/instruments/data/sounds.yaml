@@ -2,13 +2,19 @@
 # fields (Notes, src/client/audio/notes.gd).
 - id: pipe_note
   title: "[tools.sounds.pipe_note]"
+  variants: 3
+  pitches: [-12, 0, 12]
   volume: 0.8
 - id: gusli_note
   title: "[tools.sounds.gusli_note]"
+  variants: 4
+  pitches: [-12, 0, 12, 24]
   volume: 0.9
 - id: drum_boom
   title: "[tools.sounds.drum_boom]"
+  variants: 2
   volume: 1.0
 - id: drum_tap
   title: "[tools.sounds.drum_tap]"
+  variants: 2
   volume: 0.8

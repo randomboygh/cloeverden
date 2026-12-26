@@ -1224,8 +1224,16 @@ void fragment() {
 	open_sky = roofed(world_pos.xz, world_pos.y + (kind == 3 ? CELL : 0.0)) ? 0.0 : 1.0;
 	// The always-on screen: water in one flat colour, whole (aod_flat_look).
 	if (aod_flat > 0.0) {
+		vec3 shone = EMISSION;
 		ALBEDO = vec3(0.0);
 		EMISSION = aod_flat_look(600.0, vec3(0.0, 1.0, 0.0));
+		if (aod_flat > 1.5) {
+			// Its waves and foam lighter than the water, so it reads as water and not as ground.
+			float tone = (0.36 + 0.64 * smoothstep(0.42, 0.55, dot(col, vec3(0.299, 0.587, 0.114)))) * (1.0 - veiled.a);
+			ALBEDO = vec3(tone * sun_part, 0.0, 0.0);
+			lamp_gain = sea_undo(vec3(tone), sun_part);
+			EMISSION = lcd_look(600.0, vec3(0.0, 1.0, 0.0), shone);
+		}
 		ALPHA = 1.0;
 	}
 	COMPAT_COLORS

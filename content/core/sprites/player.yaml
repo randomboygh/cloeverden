@@ -147,6 +147,19 @@ animations:
   play_gusli:
     frames: [72, 73]
     fps: 3.0
+  # The other instruments (user's list item 14), their columns past the deaths'.
+  play_flute:
+    frames: [86, 87]
+    fps: 3.0
+  play_kalimba:
+    frames: [88, 89]
+    fps: 4.0
+  play_lyre:
+    frames: [90, 91]
+    fps: 3.0
+  play_bells:
+    frames: [92, 93]
+    fps: 4.0
   # Death: one of the three at random (Player.DEATHS), played once and its last frame held while the
   # body lies dead: sat down, lay down and died; fell on the back; fell face down. In water the body
   # lies as asleep. Their columns are not drawn: Figure makes them from others (`falls`).

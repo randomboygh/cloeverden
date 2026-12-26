@@ -2214,11 +2214,23 @@ void fragment() {
 	// its material, a thing of voxels by how light its voxel is (its parts: wood, cloth, metal), each face of them by
 	// its way (aod_flat_look).
 	if (aod_flat > 0.0) {
+		vec3 shone = EMISSION;
 		ALBEDO = vec3(0.0);
 		bool wild = tile != NONE && !built;
 		float id = tile == NONE ? 100.0 + floor(dot(col, vec3(0.299, 0.587, 0.114)) * 3.0) : (wild ? 0.0 : float(code));
 		EMISSION = aod_flat_look(id, wild ? vec3(0.0, 1.0, 0.0) : world_normal);
-		clouds = 0.0;
+		if (aod_flat > 1.5) {
+			bool level = abs(world_normal.y) > 0.7;
+			float tone = tile == NONE ? 0.35 + 0.3 * floor(dot(col, vec3(0.299, 0.587, 0.114)) * 3.0) : (level ? 1.0 : 0.62);
+			bool section = cut && wild;
+			tone = section ? 0.0 : tone * (1.0 - veiled.a);
+			ALBEDO = vec3(tone * sun_part, 0.0, 0.0);
+			lamp_gain = sea_undo(vec3(tone), sun_part);
+			id = section ? 2998.0 : tile == NONE ? 100.0 : wild ? (level ? lcd_ground(world_pos.y, float(code)) : 2999.0 + 1000.0 * float(code)) : id;
+			EMISSION = lcd_look(id, level ? vec3(0.0, 1.0, 0.0) : world_normal, shone);
+		} else {
+			clouds = 0.0;
+		}
 	}
 	COMPAT_COLORS
 	}

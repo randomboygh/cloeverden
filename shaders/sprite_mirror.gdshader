@@ -258,6 +258,10 @@ float mirrors(vec2 xz) {
 }
 
 void fragment() {
+	// Not on the LCD looks: blended over, it would mix the colours their outlines are found by (lcd_look).
+	if (aod_flat > 1.5) {
+		discard;
+	}
 	if (world_pos.y > level) {
 		discard;
 	}
