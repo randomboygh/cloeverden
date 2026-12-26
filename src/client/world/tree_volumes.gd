@@ -103,9 +103,9 @@ const CARD_ROOM := 1.2
 ## ~145k of the fire's ~320k primitives). The cards reach round their corners (CARD_ROOM), the ground slopes: room.
 const LOW_CUT := 2.5
 ## The leaves of the year as the 3D trees' meshes follow them (stage, set_leaves: Sky.leaf_amount): whole (summer, a
-## spring come), going (under BARE_UNDER: the trees going bare, and the dead ones, add their winter, a look's
-## `winter_*`: the wood their crown hid, the twigs, the balls of snow, p3d_seasons.py), gone (under GONE_UNDER: the
-## trees going bare leave their crown out, none of its cards left: tree_seasons.gdshaderinc's year_leaves).
+## spring come), going (under BARE_UNDER: the trees going bare add their winter, a look's `winter_*`: the
+## wood their crown hid, the twigs, p3d_seasons.py), gone (under GONE_UNDER: the trees
+## going bare leave their crown out, none of its cards left: tree_seasons.gdshaderinc's year_leaves).
 const LEAVES_WHOLE := 0
 const LEAVES_GOING := 1
 const LEAVES_GONE := 2
@@ -124,7 +124,7 @@ const TEXELS := 16.0
 ## and anchor's row, px), rings (_rings, made the first time asked for: crown_rings), parts: the crown's (cards, a
 ## palm's leaves and the core) and the wood's (tubes), each {quads, pos, nrm, uv, custom, tone
 ## and spheroid (its corners' COLOR but the turn and CUSTOM1, the same for every tree of the look)}; a look with a
-## winter also winter_quads and winter: its parts as `parts` (its balls of snow, its wood)}.
+## winter also winter_quads and winter: its wood as `parts`}.
 static var looks := {}
 ## The young trees' looks of each species that has them (volume.yaml `young`): species -> one a variant.
 static var young := {}
@@ -683,7 +683,7 @@ static func _looks(list: Array, frond: Vector3, bunch := Vector3.ZERO) -> Array:
 		var winter := _winter_of(l)
 		if not winter.is_empty():
 			lk.winter = winter
-			lk.winter_quads = winter[0].quads + winter[1].quads
+			lk.winter_quads = winter[0].quads
 		mine.append(lk)
 	return mine
 
@@ -838,26 +838,21 @@ static func leaf_word(data: Dictionary) -> float:
 	return roundf(lift * 1000.0) + 4096.0 * (roundf(light * 4.0) + 16.0)
 
 
-## A look's winter (volume.yaml's `winter_*`: its quads, the first `winter_cards` its balls of snow, the rest its wood)
-## as two parts, its balls' and its wood's (as a look's `parts`); [] for none or one that does not match its quads.
+## A look's winter (volume.yaml's `winter_*`: its wood) as a list of its one part (as a look's `parts`); [] for none or
+## one that does not match its quads.
 static func _winter_of(l: Dictionary) -> Array:
 	if not l.has("winter_quads"):
 		return []
 	var quads := int(l.winter_quads)
-	var cards := int(l.get("winter_cards", 0))
 	var pos := _raw(l.get("winter_pos", "")).to_vector3_array()
 	var nrm := _raw(l.get("winter_nrm", "")).to_vector3_array()
 	var uv := _raw(l.get("winter_uv", "")).to_vector2_array()
 	var custom := _raw(l.get("winter_custom", "")).to_float32_array()
 	var n := pos.size()
-	if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4 or cards < 0 or cards > quads:
+	if n != quads * 4 or nrm.size() != n or uv.size() != n or custom.size() != n * 4:
 		push_warning("tree volumes: a look's winter does not match its quads")
 		return []
-	var out := []
-	for b: Vector3i in [Vector3i(0, cards * 4, cards), Vector3i(cards * 4, n, quads - cards)]:
-		out.append({"quads": b.z, "pos": pos.slice(b.x, b.y), "nrm": nrm.slice(b.x, b.y), "uv": uv.slice(b.x, b.y),
-			"custom": custom.slice(b.x * 4, b.y * 4)})
-	return out
+	return [{"quads": quads, "pos": pos, "nrm": nrm, "uv": uv, "custom": custom}]
 
 
 ## A clump's bits (CUSTOM0.x: its kind, 0, + 8 x them) for a cushion of snow on a stump's cut, and with it on a
@@ -902,7 +897,7 @@ static func _fruits(lk: Dictionary, p: Dictionary, seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	# The places tried (px, in the look's frame): FRUIT_TRIES on each clump of leaves (kind 0, its module's bits alone:
-	# not a sprout's, a ball of snow, a cushion).
+	# not a sprout's, a cushion).
 	var quad := PackedInt32Array()
 	var word := PackedInt32Array()
 	var at := PackedVector3Array()
@@ -1304,8 +1299,7 @@ static func _lay_item(job: PairJob, it) -> bool:
 		job.quads += more
 	else:
 		# Its bushes drawn in 3D (bush_looks) on the ground under their middles (Foliage.bush_foot), their column's
-		# turn and variant, through the year as their kind (bush_years), a picked one's berries gone (PICKED), a bare
-		# one's balls of snow on its twigs (its look's winter, export_bush.snow_balls).
+		# turn and variant, through the year as their kind (bush_years), a picked one's berries gone (PICKED).
 		var cell: Vector3i = it
 		var type: int = w.bushes.get(cell, -1)
 		if not bush_looks.has(type):
@@ -1382,7 +1376,6 @@ static func _lay(surfaces: Array[_Surface], lk: Dictionary, c: Vector2i, p: Vect
 	if _winter_berry_quads(lk, crown) > 0:
 		surfaces[0].add(lk.winter_berries, t, turned, Vector2(p.x, p.z), turn, 8 * step,
 			YEAR_BERRIES + (year & PICKED))
-	# The winter's balls of snow go with its wood: the wood's outline pass rings them (balls that touch as one).
 	for part: Dictionary in winter:
 		surfaces[1].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
 		surfaces[2].add(part, t, turned, Vector2(p.x, p.z), turn, 8 * step, year)
@@ -1531,7 +1524,7 @@ static func crown_now(year: int) -> bool:
 	return not (stage == LEAVES_GONE and year == YEAR_BARE)
 
 
-## The winter's parts (its balls of snow, its wood) look `lk` of a tree of `year` draws now with its wood: a tree
+## The winter's parts (its wood) look `lk` of a tree of `year` draws now with its wood: a tree
 ## going bare's (or a dead one's) while the leaves go and once they are gone (stage), [] else.
 static func winter_now(lk: Dictionary, year: int) -> Array:
 	return lk.get("winter", []) if stage != LEAVES_WHOLE and (year == YEAR_BARE or year == YEAR_DEAD) else []
