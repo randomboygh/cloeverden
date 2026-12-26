@@ -343,6 +343,7 @@ func run() -> void:
 	_test_moths()
 	_test_glow_lights()
 	_test_window_glow()
+	_test_lamp_open()
 	_test_two_faced_and_cut()
 	_test_layer_marks()
 	_test_flight_box()
@@ -1339,6 +1340,14 @@ func _test_lights_inside() -> void:
 			over.append(p)
 	over.sort()
 	_check(over == [Vector3i(0, 5, 0), Vector3i(0, 6, 0), Vector3i(0, 7, 0)], "a chain alone holds a light under the ceiling: %s" % [over])
+
+
+## A room's lamp shows out in the open at full from dusk on and a little by day, less and less as the sky lights up.
+func _test_lamp_open() -> void:
+	_check(SkyScript.lamp_open(0.0) == 1.0 and SkyScript.lamp_open(0.4) == 1.0, "a lamp lights the street by night and at dusk")
+	_check(is_equal_approx(SkyScript.lamp_open(1.0), SkyScript.LAMP_OPEN_DAY), "a window lays no yellow on a sunny meadow")
+	var mid: float = SkyScript.lamp_open(0.5)
+	_check(mid < 1.0 and mid > SkyScript.LAMP_OPEN_DAY, "between the two it goes down smoothly (%.2f)" % mid)
 
 
 ## A window glows at night with a light lit under the roof of its room, from the side

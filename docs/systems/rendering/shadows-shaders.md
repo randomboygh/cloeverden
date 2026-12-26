@@ -137,6 +137,13 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   hide), `src/client/world/solid_map.gd` — the map of solid cells around the player for the slice of rock
   with which the layers fill what is removed; `plan_view.gd` — the blueprint's ghost
   ([interaction.md](../interaction.md)); `land_view.gd` — the borders of plots ([territory.md](../territory.md)).
+- What a lamp's light does besides (`light()` of `world`, `grass`, `sprite`; user 2026-12-26):
+  - A side of a set-down thing turned away from a lamp is not black: it takes `THING_BOUNCE` of the light as if it looked
+    at it, asked for (`light_hidden`) from `THING_OVER` above, so a chest does not shade itself but a wall does. Not the
+    outer side of a door or a window (`outer_side`): the room's lamp would have it glow in the street.
+  - By day a lamp in a dark room burns at full, and its light out of a window lay yellow on a sunny meadow: under the open
+    sky and a roof's edge only `lamp_open` of it shows (`lamp_seen`; `Sky.LAMP_OPEN_DAY` by day, all of it from dusk on), in
+    rooms and in the depth all of it. The drawn shadows from fires (`fire_shadow`) fade with it.
 - `shaders/` — `common.gdshaderinc` (the shear, light, the roof, the slice, layers, shared functions), with the
   parts only a few shaders read in includes of their own (`ground.gdshaderinc`: fire warmth, biome tints, prints;
   `lamp_shadows.gdshaderinc`: what keeps a lamp's light off; `layers.gdshaderinc`: the layers' rock section and

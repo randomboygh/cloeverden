@@ -99,6 +99,9 @@ float drift_size() {
 // (Sky._update_light): snow in it is lighter and its shades softer, as a sunny snow field
 // throws its light back into its own hollows and shadows.
 global uniform float snow_sun;
+// What of a lamp's or a fire's light shows on what lies under the open sky (Sky.lamp_open): all of it from dusk on, little
+// by day, however bright it burns in the dark room its light comes out of (see lamp_seen).
+global uniform float lamp_open;
 // How thick the morning's hoarfrost is, 0 none .. 1 a white morning after a clear frosty night,
 // gone by late morning (Sky.hoarfrost_target): a white rim on the tips of grass, the rims of
 // leaves, the tops of fences and the edges of roofs, never under a roof nor by a fire.
@@ -525,6 +528,26 @@ const int WATER_MATERIAL = 4;
 // walls included, lie within its span and are not under it.
 bool roofed(vec2 xz, float y) {
 	return y < roof_level(xz) * CELL - 0.01;
+}
+
+// What of a lamp's light is seen at point `p` whose face looks along `out_way`: all of it in a room and in the depth,
+// lamp_open of it under the open sky and under the edge of a roof. Asked for in light() alone, where a lamp does reach.
+float lamp_seen(vec3 p, vec3 out_way) {
+	if (lamp_open > 0.99) {
+		return 1.0;
+	}
+	vec3 at = p + out_way * CELL * 0.5;
+	float seen = mix(lamp_open, 1.0, clamp((sea_top - at.y) / 3.0, 0.0, 1.0));
+	bool room = roofed(at.xz + vec2(CELL, 0.0), at.y) && roofed(at.xz - vec2(CELL, 0.0), at.y)
+		&& roofed(at.xz + vec2(0.0, CELL), at.y) && roofed(at.xz - vec2(0.0, CELL), at.y);
+	return room ? 1.0 : seen;
+}
+
+// True for the outer side of a door or a window: under the wall over it, with the open sky two cells before it (past the
+// roof's edge).
+bool outer_side(vec3 p, vec3 out_way) {
+	vec2 back = p.xz - out_way.xz * CELL * 0.25;
+	return roofed(back, p.y) && !roofed(p.xz + out_way.xz * CELL * 2.0, p.y);
 }
 
 // How much the roofs round point xz cover it at height y, 0..1: whether the four columns
