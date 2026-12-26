@@ -866,7 +866,7 @@ const SCHEMAS := {
 		"chime_gale": {"type": "float", "min": 0.0, "default": 30.0},
 		# A kite held in the hand in use: it flies on a cord this long (world units; 0: not a kite) downwind of
 		# the one holding it, once the wind (Clock.storm_wind) reaches `kite_lift`, its cord at `kite_low` degrees
-		# over the ground, steeper with the wind up to `kite_high` at `kite_full`; in still air or under a roof it
+		# over the ground, steeper with the wind up to `kite_high` at `kite_full`, pressed down to `kite_gale` by a gale; in still air or under a roof it
 		# falls (KiteView). Two of its panels are of its `cloth` (dyed as a cloth thing is), two of `kite_trim`.
 		"kite_line": {"type": "float", "min": 0.0, "default": 0.0},
 		# A rope with a grappling hook held in the hand in use (backlog 2к item 10): a tap on a cliff throws its hook
@@ -878,6 +878,7 @@ const SCHEMAS := {
 		"kite_full": {"type": "float", "min": 0.0, "default": 1.6},
 		"kite_low": {"type": "float", "min": 0.0, "default": 25.0},
 		"kite_high": {"type": "float", "min": 0.0, "default": 65.0},
+		"kite_gale": {"type": "float", "min": 0.0, "default": 24.0},
 		"kite_trim": {"type": "color", "default": null},
 		# A bird call, blown from the hand (Gestures.BIRD_CALL) in `bird_call_sound`: the nearest flock on its way (a phenomenon's
 		# `flocks`) that hears it, so many cells off, turns and comes down near the one who blew it
