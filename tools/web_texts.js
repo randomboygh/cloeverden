@@ -2,14 +2,18 @@
   'use strict';
   // Put into the game's page by tools/web_patch.py, before web_programs.js: the texts of the shader programs the last
   // start of the game asked for, kept in the browser (IndexedDB), so that the next one may have them built from its first
-  // seconds.
+  // seconds. A start with none kept takes those of the build (SHIPPED), and so does the first one after an update that
+  // changed these: the game takes longest to come then, and they are built meanwhile.
   //
   // Together they are 12 million characters, as each holds the engine's hundred thousand, but of 8 500 different lines:
-  // these are kept once, and of each program the numbers of its lines, 1.2 MB in all (2026-12-25).
+  // these are kept once, and of each program the numbers of its lines, 1.2 MB in all (2026-12-25), 0.2 as the site sends
+  // the build's.
   //
   // A browser that keeps nothing (a private window, no room left) starts the game as if there were nothing kept.
-  if (typeof indexedDB === 'undefined') return;
   var BASE = 'cloeverden_shaders', STORE = 'programs', KEY = 'last';
+  // The file of what a player's first start asks for, named by its content (tools/first_programs.mjs puts the name in, after
+  // the export); '' in a build without one.
+  var SHIPPED = window.cloeverden_first || '';
   // How it is written: what a page of another way has left is not read.
   var FORMAT = 1;
   // The lines' numbers are 16 bits wide. Past MANY_LINES all is written anew, without the lines no program has any more.
@@ -17,6 +21,7 @@
   // The programs are written a few at a time, for TURN ms or one, as each takes a phone some of the game's frame, with PACE ms
   // between.
   var TURN = 4, PACE = 30;
+  if (typeof indexedDB === 'undefined' && !SHIPPED) return;
 
   // The lines of the programs that are kept. A row for each of these says what web_programs.js knows it by and notes of it
   // (`id`, `scene`, `depth`, `times`, `idle`), how many characters its fragment shader's text and its vertex shader's have,
@@ -67,30 +72,70 @@
     };
   }
 
+  // Calls `use` with what is kept, null for nothing.
+  function last(use) {
+    function none() { use(null); }
+    open(false, function (store) {
+      var ask = store.get(KEY);
+      ask.onerror = none;
+      ask.onsuccess = function () { use(ask.result && ask.result.format === FORMAT ? ask.result : null); };
+    }, none);
+  }
+
+  // Of the build's `set` what a start with this one's picture asks for: each of its programs says how often one with the
+  // default picture does (`times[0]`), and one with the lightest, the shadows off (`times[1]`): as the page's address wants it
+  // (Settings.use_page_quality), else as the last start had it. After them those of `mine`, what is kept, that are not among
+  // them: what the update changed, and what only play or a world of the player's asks for. No loading waits for these, and
+  // they are kept on only if they are asked for.
+  function join(set, mine) {
+    var picture = /[?&]quality=(\d)/.exec(location.search);
+    var light = (picture ? picture[1] === '0' : mine && mine.light) ? 1 : 0;
+    var among = {};
+    lines = set.lines.split('\n');
+    var programs = set.rows.filter(function (row) { return row.times[light] > 0; }).map(function (row) {
+      among[row.id] = true;
+      row.times = row.times[light];
+      row.idle = 0;
+      row.numbers = new Uint16Array(row.numbers);
+      return new Kept(row, lines);
+    });
+    var old = mine ? mine.lines.split('\n') : [];
+    (mine ? mine.rows : []).forEach(function (row) {
+      if (among[row.id]) return;
+      row.times = 0;
+      row.idle = Infinity;
+      programs.push(new Kept(row, old));
+    });
+    return programs;
+  }
+
   var texts = window.cloeverden_texts = {
     // How many programs this page has written for the next start, 0 before.
     written: 0,
-    // Hands `take` the programs that are kept, none where nothing is: each with its `text(0)` and `text(1)`, how many
-    // characters they have (`chars`), and `id`, `scene`, `depth`, `times` and `idle` as they were written.
+    // Whether what `read` handed out came with the build.
+    shipped: false,
+    // Hands `take` the programs that are kept or the build's, none where there are none: each with its `text(0)` and
+    // `text(1)`, how many characters they have (`chars`), and `id`, `scene`, `depth`, `times` and `idle` as they were written.
     read: function (take) {
-      function none() { take([]); }
-      open(false, function (store) {
-        var ask = store.get(KEY);
-        ask.onerror = none;
-        ask.onsuccess = function () {
-          var got = ask.result;
-          if (!got || got.format !== FORMAT) {
-            none();
-            return;
-          }
-          lines = got.lines.split('\n');
-          take(got.rows.map(function (row) { return new Kept(row, lines); }));
-        };
-      }, none);
+      last(function (mine) {
+        function kept() {
+          if (mine) lines = mine.lines.split('\n');
+          take(mine ? mine.rows.map(function (row) { return new Kept(row, lines); }) : []);
+        }
+        if (!SHIPPED || mine && mine.from === SHIPPED) {
+          kept();
+          return;
+        }
+        fetch(SHIPPED).then(function (answer) { return answer.json(); }).then(function (set) {
+          texts.shipped = true;
+          take(join(set, mine));
+        }, kept);
+      });
     },
-    // Keeps `programs`, like those `read` hands out, in place of all that is kept. One whose texts are not kept yet is told
-    // from what is kept from then on, and lets its own go (`texts`, 12 MB of all). False while the last ones are being written.
-    write: function (programs) {
+    // Keeps `programs`, like those `read` hands out, in place of all that is kept, for a player whose picture is the lightest
+    // (`light`) or not. One whose texts are not kept yet is told from what is kept from then on, and lets its own go (`texts`,
+    // 12 MB of all). False while the last ones are being written.
+    write: function (programs, light) {
       if (writing) return false;
       writing = true;
       var rows = [], numbers = null;
@@ -131,7 +176,9 @@
         writing = false;
         if (lines.length > MOST_LINES) return;
         open(true, function (store) {
-          store.put({format: FORMAT, lines: lines.join('\n'), rows: rows}, KEY).onsuccess = function () { texts.written = rows.length; };
+          store.put({format: FORMAT, from: SHIPPED, light: !!light, lines: lines.join('\n'), rows: rows}, KEY).onsuccess = function () {
+            texts.written = rows.length;
+          };
         }, function () {});
       }
       next();

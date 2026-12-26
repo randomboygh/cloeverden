@@ -1,9 +1,10 @@
 // The page's scripts that decide which of the engine's shader programs the browser builds, and when
-// (tools/web_programs.js), and keep the last start's (tools/web_texts.js), with a stand-in for WebGL that builds a program
-// in as many turns as it is told. The engine and the lines tools/web_patch.py puts into its index.js are played here as they
+// (tools/web_programs.js), and keep the last start's or take the build's (tools/web_texts.js, tools/first_programs.mjs), with
+// a stand-in for WebGL that builds a program in as many turns as it is told. The engine and the lines tools/web_patch.py puts into its index.js are played here as they
 // are there. A second, no browser (the lint job): node tests/web_programs_test.mjs
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { pack } from '../tools/first_programs.mjs';
 
 const SCRIPTS = ['web_texts.js', 'web_programs.js'].map((name) => readFileSync(new URL(`../tools/${name}`, import.meta.url), 'utf8'));
 let failed = 0;
@@ -48,9 +49,11 @@ const objects = (kept, later) => ({
 
 // A page with the scripts in it: `gl`, whose graphics process builds a program in `turns` turns of the page's timers, one
 // after another, `log`, what reached WebGL, and `sources`, the texts compiled. `store` and `kept` are what the browser keeps between two pages (the
-// marks, the last start's programs), `today` the date, `slow` the ms that go by each time the page asks for the time.
-function open({ search = '', turns = 1, parallel = false, faulty = () => false, store = {}, kept = {}, today = 1e12, slow = 0 } = {}) {
+// marks, the last start's programs), `today` the date, `slow` the ms that go by each time the page asks for the time. `first` is
+// the name of the programs' file of the build, `files` what the site has, `fetched` what the page asked it for.
+function open({ search = '', turns = 1, parallel = false, faulty = () => false, store = {}, kept = {}, today = 1e12, slow = 0, first = '', files = {} } = {}) {
   const log = [];
+  const fetched = [];
   const sources = [];
   const errors = [];
   let now = 1000;
@@ -126,7 +129,7 @@ function open({ search = '', turns = 1, parallel = false, faulty = () => false, 
     drawArraysInstanced() { log.push('draw'); },
     drawRangeElements() { log.push('draw'); },
   });
-  const window = {};
+  const window = { cloeverden_first: first };
   let hidden = () => {};
   class HTMLCanvasElement {
     id = 'canvas';
@@ -146,7 +149,11 @@ function open({ search = '', turns = 1, parallel = false, faulty = () => false, 
   const strip = { position: 0 };
   const page = {
     window, WebGL2RenderingContext, HTMLCanvasElement, location: { search }, performance: { now: () => (now += slow) }, Date: { now: () => today },
-    indexedDB: objects(kept, (f) => timers.push(f)),
+    indexedDB: kept && objects(kept, (f) => timers.push(f)),
+    fetch: async (name) => {
+      fetched.push(name);
+      return { json: async () => JSON.parse(files[name]) };
+    },
     document: {
       visibilityState: 'visible', addEventListener: (what, f) => { if (what === 'visibilitychange') hidden = f; },
       getElementById: (name) => (name === 'canvas' ? canvases.at(-1) : strip),
@@ -158,7 +165,7 @@ function open({ search = '', turns = 1, parallel = false, faulty = () => false, 
   };
   SCRIPTS.forEach((text) => runInNewContext(text, page));
   return {
-    log, sources, errors, ahead: window.cloeverden_ahead, stubs: window.cloeverden_stubs, texts: window.cloeverden_texts, under_way, strip, canvases,
+    log, sources, errors, fetched, ahead: window.cloeverden_ahead, stubs: window.cloeverden_stubs, texts: window.cloeverden_texts, under_way, strip, canvases,
     document: page.document,
     // The context of the canvas that is in the page now.
     get gl() { return canvases.at(-1).gl; },
@@ -724,6 +731,88 @@ function enter(page, scene = SCENE, played = () => {}) {
   enter(open({ kept }), twice);
   then.push(times());
   check(then[0].endsWith(',0/2,0/2') && then[1] === '1/0,1/0,1/0,1/0,2/0', `nor do the next ones, and it is let go: ${then.join(' then ')}`);
+}
+
+// The programs that come with the build. What tools/first_programs.mjs reads of a first start with `scene`, as it does.
+const asked = (scene) => {
+  const page = enter(open(), scene);
+  let got = [];
+  page.texts.read((all) => {
+    got = all.map((one) => ({ id: one.id, scene: one.scene, depth: one.depth, times: one.times, texts: [one.text(0), one.text(1)] }));
+  });
+  pass(page, 3);
+  return got;
+};
+// A page's first turns, in which it looks for what is kept and then for the build's file.
+const opened = async (options) => {
+  const page = pass(open(options), 3);
+  await new Promise((done) => { setTimeout(done); });
+  return pass(page, 1);
+};
+const LIGHT = { ...SCENE, ground: `${HEAVY}\nno shadows`, 'line again': '' };
+{
+  const sets = [asked(SCENE), asked(LIGHT)];
+  const file = pack(sets);
+  const { lines, rows } = JSON.parse(file);
+  check(rows.length === 6 && rows.map((row) => row.times.join('')).sort().join() === '01,10,11,11,11,12' && new Set(lines.split('\n')).size === lines.split('\n').length,
+    `the file of two pictures: ${rows.length} programs, asked for ${rows.map((row) => row.times.join('/')).join()} times`);
+  check(pack(sets.map((set) => [...set].reverse())) === file && pack([sets[0], sets[0]]) !== file, 'the same whatever order they were asked for in');
+
+  // A first start has them built while the game is downloaded, and keeps them as its own.
+  const files = { 'programs-1.json': file };
+  const kept = {};
+  const page = await opened({ kept, first: 'programs-1.json', files });
+  page.strip.position = 0.1;
+  pass(page, 20);
+  const { ahead } = page;
+  check(ahead.shipped && ahead.kept === 5 && links(page) === 'button*,letters*,line*,grass*,ground*', `a first start has the build's: ${links(page)}`);
+  enter(page);
+  check(ahead.used === 5 && ahead.others === 0 && links(page).split(',').length === 5 && waits(page).length === 0, 'the engine asks for these and no others');
+  check(page.sources.sort().join() === enter(open()).sources.sort().join(), 'their texts are the same to the letter as without them');
+  check(kept.last.from === 'programs-1.json' && kept.last.light === false && kept.last.rows.map((row) => `${row.times}/${row.idle}`).join() === '1/0,1/0,1/0,1/0,1/0', 'and they are kept');
+  // The next one does without the file.
+  const next = await opened({ kept, first: 'programs-1.json' });
+  const look = (it) => { make(it, 'map', { text: '-'.repeat(50000), plain: true }); };
+  enter(next, SCENE, look);
+  check(!next.ahead.shipped && next.fetched.length === 0 && next.ahead.kept === 5 && next.ahead.used === 5 && kept.last.rows.length === 6, 'the next start has its own, and one more that play asked for');
+
+  // After an update that changed a shader the build's come first; what else is kept is waited for by none, and goes unless it
+  // is asked for.
+  const changed = { ...SCENE, ground: `${HEAVY}\nnew` };
+  files['programs-2.json'] = pack([asked(changed), asked(LIGHT)]);
+  const kepts = [kept, structuredClone(kept)];
+  const updated = await opened({ kept: kepts[0], first: 'programs-2.json', files });
+  updated.engine();
+  updated.ahead.begin();
+  const all = updated.ahead.left();
+  finish(updated);
+  check(updated.ahead.shipped && updated.ahead.kept === 7 && all === 5 && links(updated).startsWith('button*,letters*,line*,grass*,ground*') && updated.sources.some((text) => text.includes('// ground') && text.endsWith('\nnew')),
+    `after an update ${all} of ${updated.ahead.kept} are waited for: ${links(updated)}`);
+  enter(updated, changed, look);
+  enter(await opened({ kept: kepts[1], first: 'programs-2.json', files }), changed);
+  const names = kepts.map((one) => one.last.rows.length);
+  check(updated.ahead.used === 6 && updated.ahead.others === 0 && names.join() === '6,5' && kepts.every((one) => one.last.from === 'programs-2.json'),
+    `then ${names.join(' and ')} are kept: what was changed goes, what play asked for only if it did again`);
+
+  // The lightest picture asks for others: by the page's address, then by what the last start had.
+  const light = {};
+  const address = await opened({ kept: light, first: 'programs-1.json', files, search: '?quality=0' });
+  address.ahead.light = true;
+  enter(address, LIGHT);
+  const again = await opened({ kept: light, first: 'programs-2.json', files });
+  again.ahead.light = true;
+  enter(again, LIGHT);
+  check([address, again].every(({ ahead: it }) => it.shipped && it.kept === 6 && it.used === 6 && it.others === 0) && light.last.light === true, 'the lightest picture has its own');
+  const back = await opened({ kept: light, first: 'programs-1.json', files, search: '?server=there&quality=2' });
+  check(back.ahead.kept === 6 && enter(back).ahead.others === 0, 'an address that asks for the default one has that');
+
+  // No file, or no store: what there is.
+  const gone = await opened({ kept: structuredClone(kepts[1]), first: 'programs-3.json', files });
+  check(gone.fetched.join() === 'programs-3.json' && !gone.ahead.shipped && gone.ahead.kept === 5, 'a file that is not there leaves what is kept');
+  const poor = await opened({ kept: undefined, first: 'programs-1.json', files });
+  enter(poor);
+  const nothing = enter(await opened({ kept: null, first: 'programs-1.json', files }));
+  check([poor, nothing].every(({ ahead: it, texts }) => it.kept === 5 && it.used === 5) && nothing.texts.written === 0, 'a browser that keeps nothing has the build\'s at every start');
 }
 
 // Behind the menu they come one by one like the others, and the game goes on by a timer while it has more to do than to draw.

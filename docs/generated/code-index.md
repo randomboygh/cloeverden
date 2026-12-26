@@ -964,7 +964,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 
 ## tests
 
-- `tests/web_programs_test.mjs`: The page's scripts that decide which of the engine's shader programs the browser builds, and when (tools/web_programs.js), and keep the last start's (tools/web_texts.js), with a stand-in for WebGL…
+- `tests/web_programs_test.mjs`: The page's scripts that decide which of the engine's shader programs the browser builds, and when (tools/web_programs.js), and keep the last start's or take the build's (tools/web_texts.js,…
 
 ## tools
 
@@ -1073,6 +1073,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `tools/doc_index.py`: Writes the index docs/ keeps of what the code holds and the README's news, and checks the docs against the repository:
 - `tools/docs_only.py`: Tells whether every file changed between two commits of main is documentation, for CI.
 - `tools/escape_map.gd`: Finds the places of a patch of land a body falls into but cannot walk out of: godot --headless --path . --script res://tools/escape_map.gd -- [cells] [seed] [place] [settings] [file.png] `place` is…
+- `tools/first_programs.mjs`: The shader programs a player's first start asks for, put beside the web build: their texts go into `programs-<hash>.json`, and its name into the page, which has the browser build them while the game…
 - `tools/hand_art.gd`: The pictures and sounds made or finished by hand, which the art generators of tools/ leave as they are (make_sprites.gd, make_icons.gd, make_models.gd, make_textures.gd, make_sounds.gd; the Python…
 - `tools/hand_art.py`: The pictures and sounds made or finished by hand, which the art generators of tools/ leave as they are.
 - `tools/lang_check.py`: The phrases of the game and what each language lacks (decisions 183, 186, src/shared/content/lang.gd).

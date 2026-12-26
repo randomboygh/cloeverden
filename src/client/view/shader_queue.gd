@@ -5,7 +5,8 @@ extends RefCounted
 ## the page puts the programs asked for in those frames off and has them built in the background (tools/web_programs.js).
 ## The loading waits for the last one (done). The warm-up then draws with all of them (warm); what the things of the world
 ## brought by then is put off the same way, and it draws once more when that is built (warmed). What was asked for is kept
-## for the next start, whose page builds it from its first seconds on.
+## for the next start, whose page builds it from its first seconds on; a first start has what comes with the build
+## (tools/first_programs.mjs).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const ShaderWarmup := preload("res://src/client/view/shader_warmup.gd")
@@ -115,6 +116,7 @@ func warmed() -> bool:
 	page.on = false
 	waits = not done()
 	if not waits:
+		page.light = not game.sky.sun_shadows()
 		page.keep()
 	return not waits
 
@@ -133,8 +135,8 @@ func close() -> void:
 			int(page.built), int(page.asked), maxf(float(page.ended) - float(page.began), 0.0) / 1000.0, int(page.forced), int(page.failed),
 			land_ms / 1000.0, all, unseen_frames, frames, int(page.held), int(page.skipped)]
 		if int(page.kept) > 0:
-			summary += "; of the last start's %d programs %d were given to the browser before the menu, %d were asked for, and %d others" % [
-				int(page.kept), int(page.early), int(page.used), int(page.others)]
+			summary += "; of the %s %d programs %d were given to the browser before the menu, %d were asked for, and %d others" % [
+				"build's" if bool(page.shipped) else "last start's", int(page.kept), int(page.early), int(page.used), int(page.others)]
 	Journal.info("view", summary)
 
 

@@ -8,7 +8,7 @@
 // draws a frame in a second or more and the page is free meanwhile (tools/web_patch.py
 // OWN_PICTURE), so what a key or a tap brings is waited for (`answer`), never taken for there
 // after a time, and the test sends as few events as it can.
-// Run from the repo root after exporting to build/web and serving it on port 8060:
+// Run from the repo root after exporting to build/web, tools/web_patch.py, tools/first_programs.mjs and serving it on port 8060:
 //     node tests/browser_smoke.mjs [desktop] [phone] [upright]     (all when none is named)
 import { chromium } from 'playwright-core';
 
@@ -147,8 +147,9 @@ async function open(name, options, init, tapDpr, url = URL, last = null) {
       return all && { ...Object.fromEntries(Object.entries(all).filter(([, value]) => typeof value !== 'function')), left: all.left() };
     });
     if (!ahead || ahead.asked < (early ? 5 : 20) || ahead.built !== ahead.asked || ahead.left || ahead.failed || ahead.forced) errors.push(`${name}: the shaders built beside the world, ${early} there before: ${JSON.stringify(ahead)}`);
-    // The second start needs those of the first, which its page began by itself; what stands round the player may bring a few.
-    if (last && !(ahead && ahead.kept >= 20 && ahead.others <= 3 && ahead.used >= ahead.asked)) errors.push(`${name}: the last start's shaders: ${JSON.stringify(ahead)}`);
+    // The second start needs those of the first, the first one those that came with the build (tools/first_programs.mjs), and
+    // the page began them by itself; what stands round the player may bring a few.
+    if (!(ahead && ahead.shipped === !last && ahead.kept >= 20 && ahead.kept - ahead.used <= 3 && ahead.others <= 3 && ahead.used >= ahead.asked)) errors.push(`${name}: the ${last ? "last start's" : "build's"} shaders: ${JSON.stringify(ahead)}`);
   }
   // The first entry of a player who never ran the game shows the controls card (ControlsCard), once the menu has
   // faded: a dozen frames after it closed, and two more until the card takes a tap. Closed as a player does it, on a
