@@ -246,6 +246,19 @@ static func _add(notes: Array, voices: Dictionary, at: float, name: String, semi
 	notes.append([at, name, semis + 12 * int(info.get("octave", 0)), loud, length])
 
 
+## Which file of a note sounds `semis` semitones over the note's own, and how fast it is played: [index, pitch scale].
+## `pitches`: the semitones of its files (the sound's `pitches`); a sound without them has `count` files alike, one
+## by chance `roll` (0..1).
+static func pick(pitches: Array, count: int, semis: float, roll := 0.0) -> Array:
+	if pitches.is_empty():
+		return [mini(int(roll * count), count - 1), pow(2.0, semis / 12.0)]
+	var best := 0
+	for i in mini(pitches.size(), count):
+		if absf(semis - pitches[i]) < absf(semis - pitches[best]):
+			best = i
+	return [best, pow(2.0, (semis - pitches[best]) / 12.0)]
+
+
 ## Semitones of scale degree `degree` (past the scale's ends: in the octaves round it).
 static func _degree(scale: Array, degree: int) -> int:
 	var n := scale.size()
