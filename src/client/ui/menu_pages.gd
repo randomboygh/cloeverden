@@ -171,7 +171,6 @@ func fill_page(page: String) -> void:
 				_missing_bundles()
 			_add_button(_box, "new", "[new_game]", show_world_setup)
 			_add_button(_box, "worlds", "[load_game]", open_worlds)
-			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			_paint_news()
 			lit = "worlds" if refused else "play"
 		"multi":
@@ -201,14 +200,12 @@ func fill_page(page: String) -> void:
 				buttons.host.add_theme_color_override("font_color", Color(UiStyle.MUTED, 0.6))
 				buttons.host.add_theme_color_override("font_hover_color", Color(UiStyle.MUTED, 0.8))
 			_add_button(_box, "code", "[character_code]", open_code)
-			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			_paint_news()
 			lit = "server" if on_server or (own != null and not joined) else ("host" if hosting else "join")
 		"editors":
 			_caption("[editors]")
 			for e: Array in EDITORS:
 				_add_button(_box, e[0], e[1], open_editor.bind(e[0]))
-			_add_button(_box, "back", "[back]", fill_page.bind("top"))
 			lit = "game"
 	UiStyle.accent(buttons[lit])
 	buttons[lit].add_theme_color_override("font_focus_color", UiStyle.DARK_INK)
@@ -257,12 +254,26 @@ func _describe_world(b: Button) -> void:
 	b.add_child(l)
 
 
-## The page's name over its buttons.
+## The head of a page opened from the first one: the arrow back to it in the left corner, the page's name in the middle.
 func _caption(text: String) -> void:
+	var head := Kit.row(0)
+	head.custom_minimum_size.x = WIDTH
+	var b := Kit.head_button("prev", "[back]", _press.bind("back"))
+	b.mouse_entered.connect(func() -> void: _set_focus(_order.find("back")))
+	head.add_child(b)
+	buttons.back = b
+	_actions.back = fill_page.bind("top")
+	_order.append("back")
 	var l := UiStyle.label(text, UiStyle.MUTED)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.custom_minimum_size = Vector2(WIDTH, 0)
-	_box.add_child(l)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(l)
+	var room := Control.new()
+	# As much room as the arrow takes: the name in the middle.
+	room.custom_minimum_size.x = b.custom_minimum_size.x
+	head.add_child(room)
+	_box.add_child(head)
 
 
 ## The world of this device cannot be opened: the bundles it was made with that are not
@@ -685,7 +696,7 @@ func open_settings() -> void:
 	settings_menu().open("settings")
 
 
-## «Что нового» over the menu; «Назад» closes it.
+## «Что нового» over the menu; the cross closes it.
 func _open_changes() -> void:
 	_column.visible = false
 	settings_menu().open("changes", "")

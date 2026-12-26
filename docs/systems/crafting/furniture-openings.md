@@ -43,6 +43,10 @@ whose `cleared_to` gives only its pot back into the bag when it is taken off the
 `Placed.taken_as`): the table keeps `top_since`, the game
 day each thing was first seen there (-1 not yet, stamped at the next look), in its record and save, and
 `Placed.wilt(Clock.now())`, a slow step of the session (`Session.SLOW_THINGS`), goes over `Placed.tables`.
+A thing there with `bell_reach` (the singing bowl of `tools/meteorite`) rings at a tap instead, for whoever may open doors there
+(`Placed.ring` with `top`, `bell_sound`), and comes back with the table taken up. One with `day_plate` (the shard of a meteorite) says a
+day: `Workshop` puts the day of the last fall (`Calendar.last_fall`) into its slot's text as it is made, the table keeps it as that
+thing's `top_since` (`Placed.plate_day`, `plate_text`), so it comes back with it; the bag, the pointer's hint and the book tell it.
 `Gathering.target_at` adds the table cell whose thing is nearest the finger (`top`); `Props._with_top` stands each
 thing's model (its item's `model`, as it lies on the ground) on the top, `_add_top_lamps` gives a lit one a flame and
 a light (`Effects.add_lamp`, as far as its `top_light`). Their models are drawn by

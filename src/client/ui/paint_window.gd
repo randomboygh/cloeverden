@@ -82,7 +82,6 @@ var _side: VBoxContainer
 ## The line of the cost, or for a while (until `_said_until`, ms) what happened.
 var _note: Label
 var _said_until := 0
-var _cross: Button
 var _save: Button
 ## The text sent by the last «Сохранить», "" when none waits for the server.
 var _sent := ""
@@ -111,7 +110,7 @@ func _ready() -> void:
 	grid.painted.connect(_changed)
 	grid.taken.connect(_taken)
 	build("", 4)
-	_top = _head()
+	_top = make_head(Lang.t(Items.title(item)), back)
 	box.add_child(_top)
 	_parts = BoxContainer.new()
 	_parts.add_theme_constant_override("separation", 4)
@@ -161,23 +160,6 @@ func layout(screen: Vector2) -> void:
 	var room := Vector2(across - WIDTH - Kit.COLUMN_GAP, minf(down, maxf(GRID_MOST, side))) if wide \
 		else Vector2(WIDTH, minf(GRID_MOST, down - side - 4))
 	grid.custom_minimum_size = _grid_size(room)
-
-
-## The head: the canvas's name in the middle, the cross on the right (as much room on the left).
-func _head() -> HBoxContainer:
-	var top := Kit.row(4)
-	var room := Control.new()
-	room.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(room)
-	var title := Kit.title(Lang.t(Items.title(item)))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.clip_text = true
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(title)
-	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	_cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(_cross)
-	return top
 
 
 func _tool_row() -> HBoxContainer:
@@ -581,6 +563,6 @@ func close() -> void:
 
 ## The cross (or Esc): over unsaved changes it asks a second tap first.
 func back() -> void:
-	if changed() and _undo != null and not _ask.ask(_cross):
+	if changed() and _undo != null and not _ask.ask(cross):
 		return
 	close()

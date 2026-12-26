@@ -18,8 +18,8 @@ const StationLoads := preload("res://src/shared/game/station_loads.gd")
 const CLASSES := ["axe", "pickaxe", "shovel", "sword", "knife", "spear", "sling", "bow", "scythe", "sickle", "hoe"]
 ## Blades outside the tiers, and the last tier's each is set against: obsidian is keener than steel and brittle.
 const OFF_TIERS := {"tools:obsidian_knife": "tools:steel_knife", "tools:obsidian_sword": "tools:steel_sword"}
-## Tools of the last tier made to last longer, nothing else (northern_test._test_ivory): no step of their own.
-const LASTING := ["tools:ivory_axe", "tools:ivory_pickaxe", "tools:ivory_shovel", "tools:ivory_knife", "tools:ivory_sword"]
+## Tools of the last tier made to last longer, nothing else (northern_test._test_ivory, meteor_test._test_things): no step of their own.
+const LASTING := ["tools:ivory_axe", "tools:ivory_pickaxe", "tools:ivory_shovel", "tools:ivory_knife", "tools:ivory_sword", "tools:sky_knife"]
 ## A tree with the weakest axe takes at most this many swings (about 10 s at no skill: a
 ## tree is work, not a chore), and the hardest tree with the best axe at least this many (a
 ## tree is never a tap even for the best gear, section 4.8); no tree falls in one blow of any axe.

@@ -49,6 +49,19 @@ const CAMPFIRE_FOOD := [["animals:raw_meat", 5, "", 0.05, [["resources:branch", 
 const GEM_WORLD := [160866, {"size": 1, "water": 1, "mountains": 1, "rivers": 1, "biomes": 1, "caves": 0, "relief": 1,
 	"climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1, "hillsides": 1, "edges": 1, "grounds": 1,
 	"islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1, "start": 0}]
+## What was told on the screen (MessageLog) for the shots of the book's «Notices» (`told` in their `book`): how many hours of
+## the world ago; the words, or a template and its values (a thing by its id); for what is no toast its `kind`, `sub`, `pages`.
+const NOTICES := [[40.0, ["+%d %s", 6, "resources:log"]], [40.0, ["+%d %s", 4, "resources:branch"]],
+	[39.0, ["[new_recipe]", "core:campfire"]], [38.0, ["[broke]", "tools:stone_axe"]],
+	[37.0, "[core.guide.night.hint]", {"kind": "article", "sub": "[core.guide.night.advice]", "pages": [["guide", "core:night"]]}],
+	[27.0, ["+%d %s", 9, "resources:fiber"]],
+	[26.0, ["[a_new_level]", "[core.skills.chopping]"], {"kind": "level", "sub": ["[level_of_by]", 3, 10, "[works_faster]", 9]}],
+	[22.0, ["[is_threatening_step_back]", "[animals.creatures.wolf]"]], [4.0, "[summer_has_come]"],
+	[2.0, "[core.cards.deer]", {"kind": "card", "sub": ["[album_part_came]", "2", "4"], "pages": [["card", "core:deer"]]}],
+	[0.8, ["+%d %s", 4, "resources:log"]], [0.7, ["+%d %s", 8, "resources:log"]], [0.7, ["+%d %s", 4, "resources:branch"]],
+	[0.6, ["+%d %s", 3, "resources:stone"]], [0.5, "[the_bag_is_full]"], [0.4, "[the_bag_is_full]"], [0.4, "[the_bag_is_full]"],
+	[0.3, ["[s_joined_the_server_for]", "Mira"], {"kind": "server"}], [0.2, "[too_far]"],
+	[0.1, ["[repaired]", "tools:stone_axe"]]]
 
 const SHOTS := {
 	"day": {"time": 0.45, "season": 1},
@@ -180,6 +193,17 @@ const SHOTS := {
 	"flight-goose": {"time": 0.42, "season": 2, "touch": true, "book": {"seen": ["resources:fiber", "animals:goose_down"],
 		"creatures": {"animals:goose": ["seen", "fled", "killed"], "animals:crane": ["seen"], "animals:swan": ["seen"]}, "tab": "creatures",
 		"card": ["creature", "animals:goose"]}},
+	# The meteorite (decision 239): on its way down, as it strikes, its crater with the hot stone, the things of its iron by night
+	# and the knowledge book's article. `meteor`: the seconds after it is first seen (it strikes at 1.7). Each fall has a place of its
+	# own: none comes down near another.
+	"meteor-falls": {"time": 0.95, "moon": 0.6, "season": 1, "place": "taiga", "weather": "clear", "beasts": [], "hide": ["chunks: grass"], "hud": false, "meteor": 1.3},
+	"meteor-strikes": {"time": 0.95, "moon": 0.6, "season": 1, "at": [2750, 1553], "weather": "clear", "beasts": [], "hide": ["chunks: grass"], "hud": false, "meteor": 2.0},
+	"meteor-crater": {"time": 0.95, "moon": 0.6, "season": 1, "at": [2530, 1553], "weather": "clear", "beasts": [], "hide": ["chunks: grass"], "hud": false, "meteor": 10.0},
+	"meteor-things": {"time": 0.95, "moon": 0.6, "season": 1, "place": "taiga", "weather": "clear", "hide": ["chunks: grass"], "hud": false,
+		"settings": {"pixel_scale": 4}, "clear_trees": [-10, -10, 10, 8], "put": [["tools:table", [-1.0, -3.0], {"top": ["tools:singing_bowl",
+			"tools:sky_shard", "", "tools:table_cups"]}], ["tools:pallasite_lamp", [3.0, -1.0]]], "drops": ["resources:meteoric_iron", "tools:sky_knife"]},
+	"meteor-article": {"time": 0.42, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone",
+		"resources:meteoric_iron"], "events": ["biomes:meteorite"], "tab": "world", "card": ["guide", "biomes:meteorite"]}},
 	"wash-up-beach": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-beach-turn": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "turn": 2, "wash_up": 1.0, "hide": ["chunks: grass"]},
 	"wash-up-things": {"time": 0.42, "season": 1, "weather": "clear", "place": "beach", "drops": ["resources:driftwood", "resources:seaweed", "materials:seashell", "materials:amber"], "hide": ["chunks: grass"]},
@@ -3083,6 +3107,7 @@ const SHOTS := {
 	# The interface: with a mouse, on a touch screen, with the statistics and the menu.
 	"ui": {"time": 0.45, "season": 1, "stats": true},
 	"ui-touch-stats": {"time": 0.45, "season": 1, "touch": true, "stats": true},
+	"ui-touch-stats-page": {"time": 0.45, "season": 1, "touch": true, "stats": true, "stats_page": true},
 	# The five interface sizes with a mouse («очень мелкий» to «крупный»).
 	"ui-size-0": {"time": 0.45, "season": 1, "ui_size": 0},
 	"ui-size-1": {"time": 0.45, "season": 1, "ui_size": 1},
@@ -3167,6 +3192,10 @@ const SHOTS := {
 	"ui-book-flowers": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:flowers"]}},
 	"ui-book-birch": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "plants", "card": ["plant", "plants:birch"]}},
 	"ui-book-animals-pc": {"time": 0.45, "season": 1, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "campfire", "animals:perch"], "creatures": {"animals:boar": ["seen", "bit", "killed"], "animals:rabbit": ["seen", "fled"], "animals:deer": ["seen", "fled", "killed"], "animals:crow": ["seen"], "animals:sparrow": ["seen", "fled"], "animals:wolf": ["seen", "bit"], "animals:perch": ["seen"]}, "plants": {"plants:oak": ["seen", "gathered"], "plants:birch": ["seen"], "plants:raspberry": ["seen", "gathered"], "plants:clover": ["seen"], "plants:flowers": ["seen", "gathered"], "plants:nettle": ["seen"]}, "tab": "creatures", "card": ["creature", "animals:perch"]}},
+	# What was told on the screen, by days; the page of a pickup of several things; beside the list.
+	"ui-book-notices": {"time": 0.45, "season": 1, "day": 12, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire"], "creatures": {"animals:wolf": ["seen", "bit"], "animals:deer": ["seen"]}, "events": ["night", "campfire", "skill"], "tab": "messages", "told": NOTICES}},
+	"ui-book-notice-things": {"time": 0.45, "season": 1, "day": 12, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire"], "creatures": {"animals:wolf": ["seen", "bit"], "animals:deer": ["seen"]}, "events": ["night", "campfire", "skill"], "tab": "messages", "told": NOTICES, "card": ["message", "got"]}},
+	"ui-book-notices-pc": {"time": 0.45, "season": 1, "day": 12, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "resources:clay", "core:campfire"], "creatures": {"animals:wolf": ["seen", "bit"], "animals:deer": ["seen"]}, "events": ["night", "campfire", "skill"], "tab": "messages", "told": NOTICES}},
 	# Stage 3: the articles on how the world works, opened by the events lived through.
 	"craft-new": {"time": 0.42, "season": 1, "touch": true, "craft": true, "new_recipes": 3},
 	"ui-book-locked": {"time": 0.45, "season": 1, "touch": true, "book": {"seen": ["resources:fiber", "resources:branch", "resources:stone", "resources:flint", "resources:log", "materials:cord", "tools:workbench", "tools:stone_axe", "materials:planks", "materials:copper_bar", "tools:anvil"], "known": [], "tab": "items", "card": ["item", "tools:copper_axe"]}},
@@ -3689,6 +3718,8 @@ const SHOTS := {
 	# The settings over the main menu in the developer mode: «Другое» with its «Отладка».
 	"ui-main-menu-dev-tab": {"time": 0.42, "season": 1, "touch": true, "main_menu": "dev", "dev": true},
 	"ui-main-menu-worlds": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0},
+	"ui-main-menu-hand": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "world_pick": 0, "hand": true},
+	"ui-main-menu-report": {"time": 0.42, "season": 1, "touch": true, "main_menu": "report"},
 	"ui-main-menu-worlds-dev": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true},
 	# The demo world picked, the last row in the developer mode: its island round its start.
 	"ui-main-menu-worlds-demo": {"time": 0.42, "season": 1, "touch": true, "main_menu": "worlds", "dev": true, "world_pick": -1},

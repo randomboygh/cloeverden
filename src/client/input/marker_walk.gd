@@ -211,7 +211,7 @@ func _reached() -> void:
 func _arrived() -> void:
 	var name := far_name
 	stop()
-	game.hud.toast(Lang.f("[walk_arrived]", [name]) if name != "" else "[walk_arrived_here]")
+	game.hud.toast(Lang.line("[walk_arrived]", [name]) if name != "" else "[walk_arrived_here]")
 
 
 ## A leg's point near across the ground, whatever its height (the ground's height there is a guess

@@ -7,6 +7,9 @@
 # content/resources/stone/data/items.yaml
 "[resources.items.stone]": "Камень"
 "[resources.items.flint]": "Кремень"
+"[resources.items.meteoric_iron]": "Метеоритное железо"
 
 # content/resources/stone/data/materials.yaml
 "[resources.materials.scree]": "Осыпь"
+"[resources.materials.meteorite]": "Метеорит"
+"[resources.materials.meteorite_hot]": "Раскалённый метеорит"

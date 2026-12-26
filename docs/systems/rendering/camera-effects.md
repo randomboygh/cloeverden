@@ -30,7 +30,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   second image, darkening edges). After a glowing mushroom (`Vitals.visions`) it swims harder still
   (`visions` → `trip`: stronger waves and rings from the middle, the picture breathing, red and blue split
   apart, a colour-turned second image, colours running round the wheel, teal and violet edges; fades over
-  the last `TRIP_FADE` seconds).
+  the last `TRIP_FADE` seconds). A puffball's spores in the eyes (`Vitals.spores`) move it by the same waves,
+  rings and breathing (`CameraRig.spores.x`) with no colours, under the soft glow's blur at full strength,
+  `SPORES_REACH` times wider (`spores.y`: on in `SPORES_IN` seconds, off over the last `SPORES_OUT`).
 - The first-person view (the test setting «Вид от первого лица» in «Тестирование → Отладка»,
   `Settings.first_person`, acted on in `CameraRig.update` → `set_first_person`): a perspective camera at the
   eyes (`EYE` 1.6 above the feet, `FOV` 70°, `FAR` 60), turned by `look_by` (yaw `look_yaw`, pitch `look_pitch`
@@ -352,11 +354,13 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked
   or crushed puffball (a plant's `puff`; `WorldActions.spores`, the event `spores` from a server), at once.
-- Wind over the grass (`grass.gdshader`, `wind_wave`): gusts roll over the plants in waves along the global `wind`,
-  crests `GUST_LENGTH` units apart at `GUST_SPEED` units a second, their fronts bent and stronger in stretches; under a
-  crest the tips lean downwind by `GUST_BEND` + `GUST_WIND` × the wind's length pixels (at most `GUST_MAX`, × 1.7 for tall
-  grass) and are up to `GUST_LIGHT` lighter toward the tip, so a meadow or a field of ears shows the waves from afar.
-  Each blade also flutters a little on its own clock. The waves run one of 8 fixed ways, crossfaded near halfway
+- Wind over the grass (`grass.gdshader`, `wind_wave`): gusts roll over the plants in patches along the global `wind` at
+  `GUST_SPEED` units a second, cut out of the clouds' noise: large patches (`GUST_SIZE`) with smaller ones going slower
+  at their edges (`GUST_RAGS`), so they differ in size and strength, come at odd times and leave calm between them (the
+  user 2026-12-26; even waves showed as stripes on a garden's beds). Under a
+  gust the tips lean downwind by `GUST_BEND` + `GUST_WIND` × the wind's length pixels (at most `GUST_MAX`, × 1.7 for tall
+  grass) and are up to `GUST_LIGHT` lighter toward the tip, so a meadow or a field of ears shows the gusts from afar.
+  Each blade also flutters a little on its own clock. The gusts run one of 8 fixed ways, crossfaded near halfway
   between two (as the water's waves, never a continuous angle). Shots `wind-grass-meadow`, `wind-grass-ears`,
   `wind-grass-storm`.
 - Curious plants (`grass.gdshader`): a custom plant with `looks` brings its other look as the second half of its
@@ -408,6 +412,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   frame, all of it anew every `LOOK_EVERY` s. At most `MOST` (28) burn, all the points of one emitter (a flame 5–8
   points, `SPECKS`; moved `STEPS` (30) times a second, else they cost twice what the rain does), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
   fire with the view. `Effects.hold_crater` holds one on any ground for the benchmark.
+- `src/client/view/meteor_view.gd` (held by `Effects.meteor`, moved by `Effects.step_meteor` before the sky's light is worked
+  out) — a stone falls from the sky ([phenomena.md](../phenomena.md) «A stone from the sky»). Three quads of one shader
+  (`shaders/meteor.gdshader`, `blast` 0 the flight, 1 the blow, 2 the hot stone's smoke) laid in the plane of the picture, in whole
+  pixels of it (`PixelView.snap`), every tone flat and every speck a square. `Sky.bolide` [the way to it, its colour, how bright]
+  takes the one light that casts over from the moon while it outshines it, by how the eye sees both (`BOLIDE_BLEND`), and turns the
+  night's colours part of the way into the day's; `Sky.blow` is a gust on top of the wind that dies down by itself. The hot stone's
+  own light counts among those a phone's object may have (`MeteorView.shines` in `Effects`' share of `MOBILE_LIGHTS`). The cells that
+  glow are found as `GlowLights` finds its own (`set_spots`). `Effects.hold_meteor` has one come down again and again for the benchmark.
 - `src/client/view/window_glow.gd` (held by `Effects.windows`) — windows lit from inside: `Props` hands over each
   window placed (an item with `window`) with its voxel model; every `PICK_EVERY` s the lit fires and lights set
   down under a roof (`Effects.roofed`) within their reach of a window (and `HEIGHT` up or down) give it a target

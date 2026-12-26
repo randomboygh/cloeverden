@@ -880,11 +880,11 @@ func _run_load_page() -> void:
 	window._load_row.pressed.emit()
 	await _frames(3)
 	_check(window._load != null and window._load.is_visible_in_tree() and not window._tabs.visible and not window._load_row.is_visible_in_tree()
-		and window._heading.text == "[load_title]" and Lang.keys_shown(window).is_empty(), "it opens the page: %s" % [Lang.keys_shown(window)])
+		and window.head_title.text == "[load_title]" and window.arrow.visible and Lang.keys_shown(window).is_empty(), "it opens the page: %s" % [Lang.keys_shown(window)])
 	_check(window.panel.get_global_rect() == was, "the window stays as it was: %s, %s" % [window.panel.get_global_rect(), was])
 	window.back()
 	await _frames(3)
-	_check(window._load == null and window._tabs.visible and window._load_row.is_visible_in_tree() and window._heading.text == "[server_running]"
+	_check(window._load == null and window._tabs.visible and window._load_row.is_visible_in_tree() and window.head_title.text == "[server_running]" and not window.arrow.visible
 		and window.panel.get_global_rect() == was and shut[0] == 0, "«Назад» leads back to the tab")
 	window.back()
 	_check(shut[0] == 1, "and from there out of the window")

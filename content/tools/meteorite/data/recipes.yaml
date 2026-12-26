@@ -1,0 +1,30 @@
+# What a meteorite's iron makes, a stone gives about twelve pieces of it (resources:meteoric_iron). No smelting: it is iron as it
+# is and is worked at the anvil, which whoever has the iron pickaxe that breaks the stone has long had.
+- id: sky_knife
+  title: "[tools.recipes.sky_knife]"
+  makes: sky_knife
+  level: 7
+  needs: {resources:meteoric_iron: 3, materials:planks: 1}
+  at: anvil
+  time: 8
+- id: pallasite_lamp
+  title: "[tools.recipes.pallasite_lamp]"
+  makes: pallasite_lamp
+  level: 7
+  needs: {resources:meteoric_iron: 2, materials:glass: 1, tallow_candle: 1}
+  at: anvil
+  time: 10
+- id: singing_bowl
+  title: "[tools.recipes.singing_bowl]"
+  makes: singing_bowl
+  level: 7
+  needs: {resources:meteoric_iron: 4, materials:cloth: 1}
+  at: anvil
+  time: 12
+- id: sky_shard
+  title: "[tools.recipes.sky_shard]"
+  makes: sky_shard
+  level: 7
+  needs: {resources:meteoric_iron: 1, materials:planks: 1}
+  at: anvil
+  time: 6

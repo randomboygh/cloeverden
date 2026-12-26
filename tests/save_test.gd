@@ -45,6 +45,7 @@ const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
@@ -1070,8 +1071,7 @@ func _sign_window(main: Node) -> void:
 	await _frames(3)
 	var w: Control = main.hud.sign_window
 	var field: LineEdit = w.line_edits[0]
-	var buttons: Array = w.find_children("*", "Button", true, false)
-	var shut: Button = buttons[buttons.size() - 1]
+	var shut: Button = w.cross
 	var at := field.get_global_rect().get_center()
 	var shut_at := shut.get_global_rect().get_center()
 	# The keyboard coming up moves the window: the finger lifts over a button.
@@ -1207,7 +1207,7 @@ func _bag_under_windows(main: Node) -> void:
 	_check(await _tap(hud.menu_panel.buttons["settings"]), "bag: the pause opens the settings")
 	await _frames(3)
 	_check(hud.settings_window.visible and not await _bag_grabs(hud), "bag: under the settings its list keeps still")
-	_check(await _tap(_button_in(hud.settings_window, "[back]")), "bag: the settings' «Назад» takes a tap")
+	_check(await _tap(_button_in(hud.settings_window, "[close]")), "bag: the settings' cross takes a tap")
 	await _frames(3)
 	_check(await _tap(hud.menu_panel.buttons["resume"]), "bag: «Продолжить» takes a tap")
 	await _frames(2)
@@ -1253,7 +1253,7 @@ func _walk_windows(main: Node) -> void:
 	await _frames(2)
 	_check(hud.pause_open(), "walk: the pause is open")
 	# Each button of the pause, opened and closed by its own way back, then the pause takes a tap.
-	for way: Array in [["settings", "[back]"], ["test", "[back]"]]:
+	for way: Array in [["settings", "[close]"], ["test", "[close]"]]:
 		_check(await _tap(hud.menu_panel.buttons[way[0]]), "walk: the pause takes a tap on %s" % way[0])
 		await _frames(2)
 		var top := _top_system(hud)
@@ -1298,7 +1298,7 @@ func _walk_windows(main: Node) -> void:
 	_check(close_gallery != null and await _tap(close_gallery), "walk: the gallery's «Закрыть» takes a tap")
 	await _frames(3)
 	_check(_top_system(hud) == hud.settings_window, "walk: «Тестирование» is back after the gallery")
-	_check(await _tap(_button_in(hud.settings_window, "[back]")), "walk: «Тестирование»'s «Назад» takes a tap")
+	_check(await _tap(_button_in(hud.settings_window, "[close]")), "walk: «Тестирование»'s cross takes a tap")
 	await _frames(3)
 	_check(hud.menu_panel.visible, "walk: the pause is back at the end")
 	_check(await _tap(hud.menu_panel.buttons["resume"]), "walk: «Продолжить» takes a tap")
@@ -1309,8 +1309,15 @@ func _walk_windows(main: Node) -> void:
 	_check(await _tap(hud.book_button), "walk: the game takes a tap on the book's button")
 	await _frames(2)
 	_check(hud.book_open() and _top_system(hud) == hud.book_window, "walk: the book stands over the game")
-	var out := _button_in(hud.book_window, "[back]")
-	_check(out != null and await _tap(out), "walk: the book's «Назад» takes a tap")
+	# Another tab, back by the arrow in the head's corner, there only while there is a screen to go back to; then the cross.
+	_check(not hud.book_window.arrow.visible, "walk: the book opens with no arrow back")
+	hud.book_window.go_tab("plants")
+	await _frames(2)
+	_check(hud.book_window.arrow.visible and await _tap(hud.book_window.arrow), "walk: the book's «Назад» takes a tap")
+	await _frames(3)
+	_check(hud.book_open() and hud.book_window.tab == "items" and not hud.book_window.arrow.visible, "walk: the first tab is back, the arrow gone")
+	var out := _button_in(hud.book_window, "[close]")
+	_check(out != null and await _tap(out), "walk: the book's cross takes a tap")
 	await _frames(3)
 	_check(_top_system(hud) == null and not main.get_tree().paused, "walk: the game goes on after the book")
 	settings_script.testing_unlocked = was
@@ -1677,7 +1684,7 @@ func _part_unfolds(main: Node, menu: Control) -> void:
 		tall.append(part.size.y)
 		tops.append(strip.get_global_rect().position.y)
 		turns.append(strip._arrow.rotation)
-		var seen: Array = part._rows.map(func(r: Array) -> float: return r[0].modulate.a / r[3])
+		var seen: Array = part._rows.map(func(r: FoldPart.Row) -> float: return r.box.modulate.a / r.alpha)
 		after = after and range(1, seen.size()).all(func(i: int) -> bool: return seen[i] <= seen[i - 1])
 		await process_frame
 	var grows := range(1, tall.size()).all(func(i: int) -> bool: return tall[i] >= tall[i - 1] and tops[i] <= tops[i - 1] + 1.0 and turns[i] >= turns[i - 1])
@@ -1697,6 +1704,23 @@ func _part_unfolds(main: Node, menu: Control) -> void:
 	await _until(func() -> bool: return not part.moving())
 	await _frames(4)
 	_check(stood.call() == open, "open again, all stands as it did %s: %s, was %s" % [at, stood.call(), open])
+	# Tapped before its rows are all built (one a frame), the part builds the rest, and they come into their places too.
+	menu._turn_part(false)
+	menu.keep = false
+	menu._fill()
+	menu.keep = true
+	await _frames(2)
+	var left: int = menu._more.left.size()
+	menu._turn_part(true)
+	part = menu._more.part
+	var coming: Array = part._rows.map(func(r: FoldPart.Row) -> Array: return [r.box, r.top])
+	part.finish()
+	await _frames(4)
+	# The empty cell at the end of a line of two columns is made anew with the rest.
+	coming = coming.filter(func(r: Array) -> bool: return is_instance_valid(r[0]))
+	var astray := coming.filter(func(r: Array) -> bool:
+		return absf((part.get_global_transform().affine_inverse() * r[0].get_global_transform().origin).y - r[1]) > 0.5)
+	_check(left > 0 and coming.size() > 4 and astray.is_empty(), "tapped with %d rows not built yet, it brings each to its place %s: %d of %d astray" % [left, at, astray.size(), coming.size()])
 	# Another tab ends the movement; back on the first, its part is as it was left.
 	menu._turn_part(false)
 	await _frames(2)
@@ -1941,8 +1965,15 @@ func _every_window(main: Node) -> void:
 			_check(hud.debug_rects().season.has_area() == season, "%s, %s: F3 tells where the season's arrow is, if it is there" % [page, sec[0]])
 		for key: String in (["[privacy_policy]"] if page == "settings" else ["[what_is_drawn]", "[shader_probe]", "[whats_new]"]):
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
-		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
+		for key: String in ["[ui_gallery]", "[screen_effects]", "[close]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
+	# A page opened from another has the arrow back to it beside the cross, which closes the window from there.
+	hud.open_settings("settings")
+	_check(not menu.arrow.visible and menu.cross.is_visible_in_tree(), "settings: the first page has the cross alone")
+	menu.open("keys", "settings")
+	_check(menu.arrow.visible and menu.cross.is_visible_in_tree(), "settings: a page under it has the arrow back too")
+	menu.arrow.pressed.emit()
+	_check(menu.visible and menu.page == "settings" and not menu.arrow.visible, "settings: the arrow goes back to the page it was opened from")
 	await _settings_about(main, menu)
 	await _main_options(main, menu)
 	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
@@ -2639,8 +2670,8 @@ func _character_code(main: Node) -> void:
 		w._field.text = code
 		w._field.text_changed.emit(code)
 		_check(w._go.disabled and w._state.text == "[you_changed_this_code]", "the old one is not taken for another character's")
-		w._back.pressed.emit()
-		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "«Назад» goes back to the menu's page")
+		w.cross.pressed.emit()
+		_check(main.menu.setup_screen == null and main.menu.page_now == "multi", "the cross goes back to the menu's page")
 	_forget_player()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(list.path))
 	PlayerKey.path = was[0]
@@ -2914,6 +2945,81 @@ func _left_corner(main: Node) -> void:
 	main.view.turning = turns
 	root.size = was
 	await _frames(3)
+
+
+## «Статистика игры» (StatsWindow): a tap on the statistics opens it over the game, which goes on, and it shows the game's
+## own numbers; Escape, its button, all that closes the game's windows and the statistics hidden shut it.
+func _game_stats(main: Node) -> void:
+	var hud = main.hud
+	var perf = main.perf
+	_check(not perf.visible and hud.stats_window == null, "the statistics are hidden till they are asked for")
+	hud.toggle_stats()
+	await _wait_ms(1300)
+	_check(hud.covers(perf.get_global_rect().get_center()), "a tap on the statistics is none on the world under them")
+	await _tap(perf)
+	var w = hud.stats_window
+	_check(w != null and w.is_visible_in_tree() and hud.window_open() and not paused, "a tap on the statistics opens the page, the game goes on")
+	if w == null:
+		return
+	await _wait_ms(1200)
+	var t: Dictionary = w.told()
+	var parts: float = t.work.values().reduce(func(sum: float, ms: float) -> float: return sum + ms, t.engine + t.drawing + t.wait)
+	_check(t.fps > 0.0 and absf(parts - t.ms) < 0.1 * t.ms + 0.5, "the parts of an ordinary frame make it up: %.2f of %.2f ms" % [parts, t.ms])
+	_check(t.graph.size() >= 2 and t.rules.has("wildlife") and t.work.has("server players") and t.work.has("hud"), "the seconds and the world's rules are told: %s" % [t])
+	_check(t.chunks == main.world.chunks.size() and t.animals == main.wildlife.animals.size() and t.things == main.placed.things.size() and t.chunks > 0,
+		"and what the game holds: %s" % [t])
+	_check(w._page._state.text != "[load_measuring]" and w._page._values.chunks[1].text == str(main.world.chunks.size()), "the page shows them: %s" % w._page._state.text)
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc)
+	await _frames(2)
+	_check(hud.stats_window == null and not hud.menu_panel.visible and perf.visible, "Escape closes the page alone")
+	# The pause (the app put away while the page is looked at) stands over it, as over every window of the game, and goes first.
+	await _tap(perf)
+	hud.toggle_menu()
+	await _frames(2)
+	_check(hud.menu_panel.visible and hud.stats_window != null and hud.stats_window.get_index() < hud._shade.get_index(), "the pause stands over the page")
+	root.push_input(esc)
+	await _frames(2)
+	_check(not hud.menu_panel.visible and hud.stats_window != null, "Escape closes the pause, not the page under it")
+	hud.stats_window.back()
+	await _frames(2)
+	for how: Array in [["its button", func() -> void: await _tap(_button_in(hud.stats_window, "[close]"))],
+			["what closes every window", hud.close_windows], ["hiding the statistics", hud.toggle_stats]]:
+		await _tap(perf)
+		_check(hud.stats_window != null, "the page opens again, to be closed by %s" % how[0])
+		await how[1].call()
+		await _frames(2)
+		_check(hud.stats_window == null, "%s closes it" % how[0])
+	_check(not perf.visible, "the statistics are hidden again")
+	await _on_screens(main, _stats_here.bind(main))
+
+
+## The page whole on the screen and of one size whatever it tells, in two columns where there is room, no name cut.
+func _stats_here(at: String, main: Node) -> void:
+	var hud = main.hud
+	hud.open_stats()
+	var w = hud.stats_window
+	w.set_process(false)
+	var t: Dictionary = w.told()
+	t.merge({"fps": 42.0, "ms": 23.8, "most": 1234.0, "average": 48.0, "triangles": 1264000, "video": 1023 << 20,
+		"memory": 1500 << 20, "save": {"count": 1234, "failed": 12, "ago": 3500.0, "ms": 1350}}, true)
+	var sizes := {}
+	for language: String in ["en", "ru"]:
+		Lang.use(language)
+		for n: int in [0, 1, 7]:
+			t.freezes = range(n).map(func(i: int) -> Dictionary: return {"at": 1000 * i, "ms": 1234.0, "more": 99, "parts": ["animals", "hud", "drawing"]})
+			w._page.show_load(t)
+			await _sweep("the statistics' page")
+			sizes[w.panel.size] = true
+		var cut: Array = w._page.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+			return l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.is_visible_in_tree() and not w._page._freezes.is_ancestor_of(l) and UiStyle.text_width(l.text) > l.size.x + 1.0)
+		_check(cut.is_empty(), "no words of it cut in %s, %s: %s" % [language, at, cut.map(func(l: Label) -> String: return Lang.t(l.text))])
+	_check(sizes.size() == 1, "it keeps its size whatever it tells: %s, %s" % [at, sizes.keys()])
+	_check(w._page._halves.vertical == at.contains("(1200, 2608)") or at.begins_with("4"), "in two columns on a wide screen: %s" % at)
+	w.back()
+	await _frames(1)
 
 
 ## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
@@ -3602,20 +3708,21 @@ func _search_lights(main: Node, e: Dictionary) -> void:
 	await _until(lit)
 	_check(lit.call() and marks._pins[e.cell].many == 3 and marks.glow._shown > 0.0 and not marks.glow.has(near),
 		"a search in the bag lights the chest that holds it, not the one beside it")
-	_check(strip.call(e.cell).line.visible and strip.call(e.cell).grid.visible and not strip.call(near).line.visible and bag.chest_entry == e,
+	var shows := func(cell: Vector3i) -> bool: return strip.call(cell).line.is_visible_in_tree()
+	_check(shows.call(e.cell) and strip.call(e.cell).grid.is_visible_in_tree() and not shows.call(near) and bag.chest_entry == e,
 		"the bag's list shows it alone, and the buttons put things into it")
-	_check(bag._grid.visible == (main.character.inventory.slots.any(func(s: Variant) -> bool: return s != null and bag._seek.finds(s[0]))),
+	_check(bag._grid.is_visible_in_tree() == (main.character.inventory.slots.any(func(s: Variant) -> bool: return s != null and bag._seek.finds(s[0]))),
 		"the bag's own slots are folded while none of it is there")
 	main.hud.toggle_bag()
 	await _frames(4)
 	_check(not bag.visible and bag._search.text == "" and lit.call(), "the bag shut empties its search, and the chest glows on")
 	main.hud.open_prop(e)
 	await _frames(4)
-	_check(bag.visible and bag._search.text == typed and bag._search.open and strip.call(e.cell).grid.visible and not strip.call(near).line.visible,
+	_check(bag.visible and bag._search.text == typed and bag._search.open and strip.call(e.cell).grid.is_visible_in_tree() and not shows.call(near),
 		"opened, it opens with the same search: «%s»" % bag._search.text)
 	main.hud.open_prop(main.placed.at(near))
 	await _frames(4)
-	_check(bag._search.text == "" and strip.call(near).line.visible, "a chest that holds none of it ends the search")
+	_check(bag._search.text == "" and shows.call(near), "a chest that holds none of it ends the search")
 	main.hud.toggle_bag()
 	main.hud.toggle_bag()
 	bag.look_for(typed)
@@ -3627,7 +3734,7 @@ func _search_lights(main: Node, e: Dictionary) -> void:
 	_check(marks.glow._all.is_empty() and not marks.seek.on() and marks.sought_in(e) == "", "after a while it is over")
 	main.hud.open_prop(e)
 	await _frames(4)
-	_check(bag.visible and bag._search.text == "" and strip.call(near).line.visible, "and the chest opens with no search")
+	_check(bag.visible and bag._search.text == "" and shows.call(near), "and the chest opens with no search")
 	main.hud.toggle_bag()
 	held.take_all()
 	main.session.placed.take_away(other)
@@ -3911,6 +4018,134 @@ func _craft_names_book(main: Node) -> void:
 	knows.seen.erase(strange)
 	craft.search.put_away()
 	main.hud.bag.show_tab("bag")
+	await _frames(2)
+
+
+## What was told on the screen is on the knowledge book's tab «Уведомления» (MessageLog, MessageList): what the server
+## said of a find and of the recipes it opened, all of them though it names two. A row leads to the page of what it names,
+## one that names several to a page with a row for each. Scrolled down, the rows in the view stay as more is told.
+func _told_in_book(main: Node) -> void:
+	var hud = main.hud
+	var log = hud.messages
+	var knows = main.host.workshop.knowledge
+	var was: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(2)
+	# The logs open nothing any more; the find opens a few.
+	main.host.player.give("resources:log", 1)
+	await _wait_ms(300)
+	var find := ""
+	for id: String in Items.IDS:
+		var seen: Dictionary = knows.seen.merged({id: true})
+		if not knows.seen.has(id) and Crafting.ALL.filter(func(r: Dictionary) -> bool:
+				return Crafting.is_known(r, seen, knows.skills) and not Crafting.is_known(r, knows.seen, knows.skills)).size() > 2:
+			find = id
+			break
+	log.list.clear()
+	var before: int = main.workshop.knowledge.recipes().size()
+	main.host.player.give(find, 1)
+	main.host.player.give("resources:log", 2)
+	var of := func(kind: String) -> Dictionary:
+		var all: Array = log.list.filter(func(e: Dictionary) -> bool: return e.kind == kind)
+		return all[0] if all.size() == 1 else {}
+	var until := Time.get_ticks_msec() + 10000
+	while of.call("recipes").get("pages", []).is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	var got: Dictionary = of.call("got")
+	var learned: Dictionary = of.call("recipes")
+	_check(got.get("got", {}) == {Items.title(find): 1, Items.title("resources:log"): 2}, "a find and a pickup are kept as one line: %s" % [log.list])
+	_check(learned.get("pages", []).size() > 2 and learned.pages.size() == main.workshop.knowledge.recipes().size() - before,
+		"the recipes it opened are kept, each of them: %s" % [log.list])
+	if got.is_empty() or learned.is_empty():
+		root.size = was
+		return
+	var book: Control = hud.open_book()
+	book.go_tab("messages")
+	await _frames(3)
+	var page: Control = book._messages
+	_check(page.is_visible_in_tree() and not book._list_row.is_visible_in_tree() and page._rows.has(got.no) and page._rows.has(learned.no),
+		"the tab shows them in the list's place")
+	for e: Array in [[got, 2], [learned, learned.pages.size()]]:
+		page._rows[e[0].no].pressed.emit()
+		await _frames(2)
+		var rows: Array = book.card_box.find_children("*", "Button", false, false)
+		_check(book.card == ["message", str(e[0].no)] and rows.size() == e[1] and not page.is_visible_in_tree(),
+			"a tap opens the page of it all: %d rows of %d" % [rows.size(), e[1]])
+		await _sweep("the page of what was told at once")
+		rows[-1].pressed.emit()
+		await _frames(2)
+		_check(book.card.size() == 2 and book.card[0] == "item", "a row there leads to the thing's page: %s" % [book.card])
+		book.back()
+		book.back()
+		await _frames(2)
+		_check(book.card.is_empty() and page.is_visible_in_tree(), "«Назад» leads back to the list")
+	# A fine find leads to its card on a shelf of the album.
+	var fine := "animals:stag_beetle"
+	hud.find_note(fine, Specimens.least(fine, 1))
+	await _frames(2)
+	_check(log.list[-1].kind == "card" and Lang.t(log.list[-1].sub).begins_with(Lang.t(Items.title(fine)) + ", "), "a fine find is kept: %s" % [log.list[-1]])
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", fine] and book.thing_page.is_visible_in_tree() and not page.visible,
+		"its row leads to its card: %s, %s" % [book.tab, book.card])
+	book.back()
+	await _frames(2)
+	log.list.pop_back()
+	# A collectible card has its page in the album alone: a tap leads there, and wide it does not stand beside the list.
+	hud.card_note("core:deer", 2)
+	await _frames(2)
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", "core:deer"] and book.card_page.is_visible_in_tree() and not page.visible,
+		"a card's row leads to its page in the album: %s, %s" % [book.tab, book.card])
+	book.back()
+	await _frames(2)
+	_check(book.tab == "messages" and book.card.is_empty() and page.is_visible_in_tree(), "and «Назад» to the list")
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	book.go_tab("messages")
+	await _frames(2)
+	_check(page.is_visible_in_tree() and book.card == ["message", str(log.list[-2].no)] and book.card_box.is_visible_in_tree(),
+		"wide, the page of the message under it stands beside the list: %s" % [book.card])
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", "core:deer"] and book.card_page.is_visible_in_tree(), "a card's row leads to the album there too")
+	book.back()
+	root.size = Vector2i(360, 800)
+	await _frames(3)
+	book.go_tab("messages")
+	await _frames(2)
+	# More than the view holds, told by day after day.
+	for i in 40:
+		log.tell("said", "message %d" % i)
+	await _frames(4)
+	_check(page.list.scroll_vertical == 0 and page._laid[1][2].text == "message 39", "at the top the last told shows")
+	_check(_scrolled_down(page.list) > 0, "the list scrolls")
+	await _frames(2)
+	var no: int = page._laid.filter(func(l: Array) -> bool: return l[2] != null and l[0] > page.list.scroll_vertical)[0][2].no
+	var stands: float = page._rows[no].global_position.y
+	for i in 3:
+		log.tell("said", "more %d" % i)
+		await _frames(5)
+	_check(absf(page._rows[no].global_position.y - stands) < 1.5, "scrolled down, the rows stay under the eye: %.1f, was %.1f" % [page._rows[no].global_position.y, stands])
+	book.close()
+	book = hud.open_book()
+	book.go_tab("messages")
+	await _frames(3)
+	_check(page.list.scroll_vertical == 0, "opened anew, the list is at its top")
+	# A mouse does not pull: its wheel turned up there brings the search out, of a long list too.
+	var turn := InputEventMouseButton.new()
+	turn.button_index = MOUSE_BUTTON_WHEEL_UP
+	turn.pressed = true
+	turn.position = page.list.get_global_transform() * (page.list.size * 0.5)
+	turn.global_position = turn.position
+	root.push_input(turn)
+	await _wait_ms(400)
+	_check(page._search.open and page._search.visible, "the wheel turned up at the top brings the search out")
+	book.close()
+	log.list = log.list.filter(func(e: Dictionary) -> bool: return e.kind != "said")
+	hud.toasts.clear()
+	root.size = was
 	await _frames(2)
 
 
@@ -4866,6 +5101,11 @@ func _book_one_size(main: Node) -> void:
 				other.append([t, book.panel.size])
 			# Not every card of a thing (~10 ms each): their parts are of the same few kinds.
 			var ids: Array = book.ids_of(t)
+			if t == "messages":
+				# Told, not known: those with a page of their own.
+				ids = hud.messages.list.filter(func(e: Dictionary) -> bool: return e.kind in ["got", "recipes"] and e.pages.size() + e.got.size() > 1).map(
+					func(e: Dictionary) -> int: return e.no)
+				_check(not ids.is_empty(), "something told has a page of its own")
 			for i: int in range(0, ids.size(), 8 if t == "items" else 2):
 				book.open_card(book.CARD_OF[t], str(ids[i]))
 				if book.card_box.get_combined_minimum_size().x > book._card_room():
@@ -5858,13 +6098,14 @@ func _bag_spread(main: Node, box: Dictionary, feet: Vector3i) -> void:
 	await _until(func() -> bool: return main.placed.at(chest.cell).items.count(branch) == 1)
 	# The strips of the storages stand under the bag's own slots: those folded, they are on the screen.
 	bag._fold(false, bag.OWN)
-	await _frames(2)
+	await _bag_moved(bag)
 	var own: Button = bag.chest_grids[bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == chest.cell)].put
 	_check(not own.disabled and own.tooltip_text == "[put_in_what_lies_here_but]" and await _tap(own), "with a branch in it the button of the chest's strip hears a tap")
 	await _until(func() -> bool: return own.disabled)
 	_check(chest.items.count(branch) == 3 and chest.items.count(stone) == 0 and inv.count(stone) == 4 and own.disabled
 		and own.tooltip_text == "[nothing_like_it_lies_here]", "and puts there the branches alone, as nothing else lies there: %s" % [chest.items.slots])
 	bag._fold(true, bag.OWN)
+	await _bag_moved(bag)
 	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: [stone, 4], row + 2: [axe, 1]})
 	_check(await _tap(b), "the panel's hears a tap")
 	await _until(func() -> bool: return b.disabled)
@@ -6103,14 +6344,15 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	await _frames(2)
 	var g := func(e: Dictionary) -> Dictionary:
 		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell)]
+	await _bag_unfolds(main, g.bind(chest), g.bind(second))
 	var tall: float = bag.panel.size.y
 	await _tap(bag._own_line)
-	await _frames(2)
-	_check(not bag._grid.visible and bag._own_line.is_visible_in_tree() and g.call(chest).grid.visible, "a tap on its strip folds the bag's own slots")
-	await _tap(g.call(chest).line)
-	await _tap(g.call(second).line)
-	await _frames(2)
-	_check(not g.call(chest).grid.visible and not g.call(second).grid.visible and bag.panel.size.y == tall,
+	await _bag_moved(bag)
+	_check(not bag._grid.is_visible_in_tree() and bag._own_line.is_visible_in_tree() and g.call(chest).grid.is_visible_in_tree(), "a tap on its strip folds the bag's own slots")
+	for e: Dictionary in [chest, second]:
+		await _tap(g.call(e).line)
+		await _bag_moved(bag)
+	_check(not g.call(chest).grid.is_visible_in_tree() and not g.call(second).grid.is_visible_in_tree() and bag.panel.size.y == tall,
 		"and the chests' under theirs, the window as tall as it was: %.0f of %.0f" % [bag.panel.size.y, tall])
 	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_ALL)
 	bag.refresh()
@@ -6154,15 +6396,87 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	bag._make_chest_grids()
 	bag.refresh()
 	await _frames(2)
+	_check(not g.call(chest).grid.is_visible_in_tree() and g.call(chest).part.size.y == 0.0, "made anew, the strips are folded as they were")
 	await _tap(g.call(second).lift)
 	await _until(func() -> bool: return bag.chests.size() == 1 or main.character.inventory.count("tools:chest") == 1)
 	await _frames(3)
 	_check(inv.count("tools:chest") == 1 and main.session.placed.at(second.cell).is_empty(), "the last one takes the chest itself into the bag")
-	await _tap(g.call(chest).line)
-	await _tap(bag._own_line)
-	await _frames(2)
-	_check(bag._grid.visible and g.call(chest).grid.visible and bag._folded.size() == 1, "another tap on a strip opens its part")
+	for line: Control in [g.call(chest).line, bag._own_line]:
+		await _tap(line)
+		await _bag_moved(bag)
+	_check(bag._grid.is_visible_in_tree() and g.call(chest).grid.is_visible_in_tree() and bag._folded.size() == 1, "another tap on a strip opens its part")
 	bag._folded.clear()
+
+
+## What a tap folds or opens in the bag's list (FoldPart) has moved to its end, and the list is let go of (ScrollKeep.put).
+func _bag_moved(bag) -> void:
+	await _until(func() -> bool: return not FoldPart.moves(bag.scroll))
+	await _frames(4)
+
+
+## A tap on a strip of the bag's list folds the slots under it and opens them again with a movement (FoldPart, the owner's
+## ask 2026-12-26): the window stays as tall, the strips below only go one way, the cells follow one another. Slots opened
+## past the foot of the list come into sight. A part tapped while another moves ends that one's way, and the bag shut
+## leaves all as it was told. `chest_one` and `chest_two` give what the window keeps of the chests' strips
+## (InventoryWindow.chest_grids), which are open.
+func _bag_unfolds(main: Node, chest_one: Callable, chest_two: Callable) -> void:
+	var bag = main.hud.bag
+	var one: Dictionary = chest_one.call()
+	var two: Dictionary = chest_two.call()
+	var part: Control = bag._own_part
+	bag.scroll.scroll_vertical = 0
+	await _frames(1)
+	var tall: float = bag.panel.size.y
+	var whole: float = part.size.y
+	var looks := func() -> Array: return bag.slots.map(func(c: Control) -> float: return c.modulate.a)
+	var was: Array = looks.call()
+	_news({"stores/fold": "better"})
+	bag.refresh()
+	var lit := [bag._own_line.get_meta("news", "")]
+	for on: bool in [false, true]:
+		var how := "opens" if on else "folds"
+		await _tap(bag._own_line)
+		_check(part.moving() and part.open == on, "a tap on the bag's strip %s its slots with a movement" % how)
+		var way := []
+		var in_turn := true
+		while part.moving():
+			way.append([part.size.y, one.line.global_position.y])
+			var come: Array = part._rows.map(func(r: FoldPart.Row) -> float: return r.come)
+			in_turn = in_turn and bag.panel.size.y == tall and range(1, come.size()).all(func(i: int) -> bool: return come[i] <= come[i - 1])
+			await process_frame
+		var one_way := range(1, way.size()).all(func(i: int) -> bool: return range(2).all(func(k: int) -> bool:
+			return way[i][k] >= way[i - 1][k] if on else way[i][k] <= way[i - 1][k]))
+		_check(way.size() > 3 and one_way and in_turn, "it %s one way, cell after cell, the window as tall: %s" % [how, way])
+		await _frames(2)
+		_check(part.size.y == (whole if on else 0.0) and bag._grid.is_visible_in_tree() == on and looks.call() == was, "then it stands %s" % ("whole" if on else "folded"))
+	lit.append(bag._own_line.get_meta("news", ""))
+	_check(lit == ["better", ""], "the strip is lit as made better till one is tapped: %s" % [lit])
+	_news({})
+	for g: Dictionary in [one, two]:
+		await _tap(g.line)
+		await _bag_moved(bag)
+	_check(bag.scroll.scroll_vertical == 0 and not two.grid.is_visible_in_tree() and bag.panel.size.y == tall, "the chests folded, the list is at its top")
+	await _tap(two.line)
+	await _bag_moved(bag)
+	var view: Rect2 = bag.scroll.get_global_rect().grow(1.0)
+	_check(view.encloses(two.line.get_global_rect()) and view.encloses(two.cells.back().get_global_rect()) and bag.scroll.scroll_vertical > 0,
+		"the last chest's slots, opened at the foot of the list, come into sight: %d" % bag.scroll.scroll_vertical)
+	two.line.pressed.emit()
+	await _frames(2)
+	var first: bool = two.part.moving()
+	one.line.pressed.emit()
+	_check(first and one.part.moving() and not two.part.moving() and not two.grid.is_visible_in_tree(), "another strip tapped meanwhile ends the movement of the first")
+	await _frames(2)
+	main.hud.toggle_bag()
+	await _bag_moved(bag)
+	main.hud.toggle_bag()
+	await _frames(2)
+	_check(chest_one.call().grid.is_visible_in_tree() and chest_one.call().part.open and not chest_two.call().part.open, "the bag shut on the way opens as it was left")
+	bag._folded.clear()
+	bag.refresh()
+	await _frames(2)
+	bag.scroll.scroll_vertical = 0
+	await _frames(1)
 
 
 ## Storages near of several types stand under a heading each (StoreHeads, the owner's ask 2026-12-23): the ways at the end
@@ -6186,32 +6500,37 @@ func _bag_types(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	var strip := func(e: Dictionary) -> Control:
 		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.cell == e.cell)].line
 	var heads: Dictionary = bag.heads.heads
-	var down := [bag._own_line, heads.keep.line, strip.call(chest), heads.make.line, strip.call(kiln), heads.catch.line, strip.call(trap)].map(
-		func(c: Control) -> float: return c.position.y)
+	var down := [bag._own_line, heads.keep.line, strip.call(chest), heads.make.line, strip.call(kiln), heads.catch.line, strip.call(trap)].map(bag.strip_top)
 	_check(heads.size() == 3 and range(1, 7).all(func(i: int) -> bool: return down[i] > down[i - 1]), "each type stands under its heading: %s" % [down])
 	await _tap(bag.heads._ways.make)
 	var at_top := func() -> bool:
-		return absf(bag.scroll.scroll_vertical - heads.make.line.position.y) <= 1.0 and not bag.drag.moving()
+		return absf(bag.scroll.scroll_vertical - bag.strip_top(heads.make.line)) <= 1.0 and not bag.drag.moving()
 	await _until(at_top)
 	_check(at_top.call(), "the way to a type brings its heading to the top: %d" % bag.scroll.scroll_vertical)
 	await _tap(heads.make.take)
 	await _until(func() -> bool: return main.character.inventory.count(brick) == 3 and heads.make.take.disabled)
 	_check(inv.count(brick) == 3 and kiln.items.is_empty() and heads.make.take.disabled and heads.catch.take.disabled and trap.items.count(bait) == 1,
 		"its button takes what is ready there, and the bait is none of that")
+	var shows := func(e: Dictionary) -> bool: return strip.call(e).is_visible_in_tree()
 	await _tap(heads.make.line)
-	await _frames(2)
-	_check(not strip.call(kiln).visible and strip.call(chest).visible and main.settings.folds("make"), "a tap on the heading folds what stands under it")
+	await _bag_moved(bag)
+	_check(not shows.call(kiln) and shows.call(chest) and main.settings.folds("make"), "a tap on the heading folds what stands under it")
+	bag.scroll.scroll_vertical = 0
+	await _frames(1)
+	await _tap(bag.heads._ways.make)
+	await _until(at_top)
+	_check(shows.call(kiln) and at_top.call() and main.settings.folds("make"), "the way to a folded type opens it at the top of the list till the window shuts: %d" % bag.scroll.scroll_vertical)
 	main.settings.set_folded("catch", true)
 	hud.toggle_bag()
 	hud.toggle_bag()
 	await _frames(4)
-	_check(not strip.call(kiln).visible and not strip.call(trap).visible and strip.call(chest).visible, "opened anew, the window has them folded")
+	_check(not shows.call(kiln) and not shows.call(trap) and shows.call(chest), "opened anew, the window has them folded")
 	hud.open_prop(main.placed.at(trap.cell))
 	await _frames(4)
-	_check(strip.call(trap).visible and not strip.call(kiln).visible and main.settings.folds("catch"), "the trap opened in the world shows all the same")
+	_check(shows.call(trap) and not shows.call(kiln) and main.settings.folds("catch"), "the trap opened in the world shows all the same")
 	bag.show_chest(main.placed.at(kiln.cell))
 	await _frames(4)
-	_check(strip.call(kiln).visible and strip.call(kiln).position.y < bag._own_line.position.y and bag.heads.heads.keys() == ["keep", "catch"]
+	_check(shows.call(kiln) and bag.strip_top(strip.call(kiln)) < bag.strip_top(bag._own_line) and bag.heads.heads.keys() == ["keep", "catch"]
 		and not bag.heads._peeked.has("make"), "and the kiln opened stands over the bag, under no heading, its type folded as it was")
 	for type: String in ["make", "catch"]:
 		main.settings.set_folded(type, false)
@@ -7223,7 +7542,7 @@ func _strip_scroll(bag, e: Dictionary) -> int:
 	if i < 0 or i >= bag.chest_grids.size():
 		return 0
 	var bar: ScrollBar = bag.scroll.get_v_scroll_bar()
-	return roundi(clampf(bag.chest_grids[i].line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0)))
+	return roundi(clampf(bag.strip_top(bag.chest_grids[i].line), 0.0, maxf(bar.max_value - bar.page, 0.0)))
 
 
 ## A beast's body lying before the player is taken by a press of the action button, not
@@ -8427,6 +8746,8 @@ var fell: Vector3
 var place: Dictionary
 var ghost: Array
 var melodies: Array
+## The last of what was told on the screen before the save (MessageLog).
+var told_last: Dictionary
 
 
 ## The whole test, or one of its two parts (`-- --part story`, `-- --part windows`): tests/run_all.sh plays them side by
@@ -8917,7 +9238,7 @@ func _world_given(main: Node) -> void:
 	_check(handed.call(), "nothing is written over it any more")
 	await _sweep("a world given")
 	await _has_room(main, window, "a world given")
-	window._buttons.get_child(0).pressed.emit()
+	window.cross.pressed.emit()
 	main = await _main_after(main)
 	list = main.menu.setup_screen
 	_check(list is WorldList and main.world == null and list._picks[list.picked].text.contains(Lang.t("[world_given_away]")),
@@ -9316,7 +9637,7 @@ func _run_freeze() -> void:
 	_check(not hud.asks._asks.has("stall") and not hud.asks.missed() and not main.get_tree().paused, "closed, it is gone and the game goes on")
 	main.perf.stalled.emit(6)
 	await _stall_card(false)
-	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return Lang.t(l.text))
 	_check(not hud.asks._asks.has("stall") and lines.has(Lang.f("[froze_toast]", [6])), "the next one is told by a line: %s" % [lines])
 	hud.toggle_menu()
 	await _frames(2)
@@ -9618,6 +9939,9 @@ func _run_save() -> void:
 		_check(threaded == (not inline and SaveWriter.can_thread()) and (not inline or frames >= 2),
 			"a worker thread writes it only where there are threads, else it goes over frames of its own (%d)" % frames)
 	main.save.no_thread = false
+	# What was told on the screen goes with the map.
+	main.hud.messages.tell("card", "[the_bag_is_full]", "told before the save", [["card", "core:bear"]])
+	told_last = main.hud.messages.list[-1].duplicate(true)
 	# current.json once a session: it names this world already.
 	var current := WorldStore.root + "/current.json"
 	DirAccess.remove_absolute(current)
@@ -9727,6 +10051,8 @@ func _run_server_store() -> void:
 	for id: int in rafts:
 		main.session.actions.vessels.remove(id)
 	_check(main.session.clock.day == 5 and absf(main.session.clock.time_of_day - 0.6) < 0.01, "the clock goes on from the save")
+	_check(main.hud.messages.list.any(func(e: Dictionary) -> bool: return e.sub == told_last.sub and e.at == told_last.at and e.pages == told_last.pages),
+		"what was told on the screen comes back: %d messages" % main.hud.messages.list.size())
 	_check(str(main.session.placed.to_list()) == str(props), "the props stand where they stood")
 	_check(main.session.placed.cell_of("tools:workbench") != null and main.session.placed.chest_items.count("resources:log") == 2,
 		"the workbench placed and what the chest holds come back")
@@ -10021,6 +10347,7 @@ func _run_clear_data() -> void:
 	await _book_by_double_tap(main)
 	await _album_by_hand(main)
 	await _finds_by_hand(main)
+	await _told_in_book(main)
 	await _tip_by_hold(main)
 	await _slot_lists(main)
 	await _person_told(main)
@@ -10088,6 +10415,7 @@ func _run_windows() -> void:
 	await _mode_bar(main)
 	await _notices_aside(main)
 	await _left_corner(main)
+	await _game_stats(main)
 	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)

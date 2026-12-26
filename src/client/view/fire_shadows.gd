@@ -195,6 +195,7 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("fog_glows", 0.0)
 	if game != null and game.actions != null:
 		game.actions.cell_changed.connect(_on_cell_changed)
+		game.actions.chunk_changed.connect(_on_chunk_changed)
 		game.placed.cell_changed.connect(_on_cell_changed)
 		game.placed.added.connect(_on_placed)
 		game.placed.removed.connect(_on_placed)
@@ -792,6 +793,14 @@ func _on_cell_changed(cell: Vector3i) -> void:
 		var m: Dictionary = _maps[id]
 		if m.has("data") and not m.has("next") and cell.y >= m.level - BELOW and cell.y < m.level - BELOW + LEVELS \
 				and Rect2i(m.origin, Vector2i(MAP, MAP)).has_point(Vector2i(cell.x, cell.z)):
+			m.stale = true
+
+
+## Much of chunk `key` changed at once (a wood went down): the maps over it are made anew.
+func _on_chunk_changed(key: Vector2i) -> void:
+	for m: Dictionary in _maps.values():
+		if m.has("data") and not m.has("next") \
+				and Rect2i(m.origin, Vector2i(MAP, MAP)).intersects(Rect2i(key * WorldData.CHUNK, Vector2i.ONE * WorldData.CHUNK)):
 			m.stale = true
 
 

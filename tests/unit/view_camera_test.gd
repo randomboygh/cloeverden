@@ -246,6 +246,14 @@ func _test_camera_drift() -> void:
 	for i in 300:
 		rig._tire(1.0 / 30.0)
 	_check(rig.sway == 0.0, "rested, the picture is still again")
+	game.character.vitals.spores_in(8.0)
+	for i in 30:
+		rig._tire(1.0 / 30.0)
+	_check(rig.spores.x > 0.3 and rig.spores.y == 1.0 and rig.trip == 0.0, "spores in the eyes: it swims and blurs, no visions: %s" % rig.spores)
+	game.character.vitals.spores = 0.0
+	for i in 120:
+		rig._tire(1.0 / 30.0)
+	_check(rig.spores == Vector2.ZERO, "and clears again")
 	game.ready_to_play = false
 	rig.idle = CameraRig.IDLE_TIME - 1.0
 	for i in 150:

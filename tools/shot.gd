@@ -74,6 +74,8 @@ const COME_FRAMES := 5400
 const COME_NEAR := 9.0
 ## The seconds a shot's `wedge` flies before its picture.
 const WEDGE_LEAD := 1.5
+## How long a shot waits for its falling stone (`meteor`), in frames.
+const FALL_FRAMES := 5400
 
 
 func _initialize() -> void:
@@ -262,7 +264,6 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 	RenderingServer.render_loop_enabled = not look
 	if look and main.warmup != null:
-		main.warmup.queue_free()
 		main.warmup = null
 		main.hud.set_loading("")
 	if shot.get("warm", false):
@@ -301,6 +302,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		await process_frame
 	if shot.has("wedge") and not keys_only:
 		await _fly_over(shot)
+	if shot.has("meteor") and not keys_only:
+		await _fall(float(shot.meteor))
 	if keys_only:
 		for k in Lang.keys_shown(root):
 			print("KEYS %s: %s" % [shot_name, k])
@@ -765,6 +768,8 @@ func _clear_after(shot: Dictionary) -> void:
 	main.settings.set_bag_switch("auto", 1)
 	if main.hud.sign_window != null:
 		main.hud.sign_window.close()
+	if main.hud.stats_window != null:
+		main.hud.stats_window.back()
 	if main.hud.gesture_wheel != null:
 		main.hud.gesture_wheel.close()
 	main.player.set_gesture("")
@@ -1099,6 +1104,27 @@ func _fly_over(shot: Dictionary) -> void:
 		main.view.wake()
 		await process_frame
 		left -= root.get_process_delta_time()
+	RenderingServer.render_loop_enabled = true
+	await process_frame
+	await process_frame
+
+
+## Has a stone fall from the sky before the player (Meteorites) and waits undrawn till `seconds` after it is first seen (the
+## shot's `meteor`; it strikes after Meteorites.DROPS), FALL_FRAMES at the longest.
+func _fall(seconds: float) -> void:
+	var stones = main.host.session.meteorites
+	# The one of the shot before may still hang in the air.
+	var last: Dictionary = main.effects.meteor.fall
+	for r: Dictionary in load("res://src/shared/content/phenomena.gd").ALL:
+		if float(r.get("waits", 0.0)) > 0.0:
+			stones.look_for(r.id, main.host.player, true)
+	RenderingServer.render_loop_enabled = false
+	for i in FALL_FRAMES:
+		main.view.wake()
+		await process_frame
+		var fall: Dictionary = main.effects.meteor.fall
+		if not is_same(fall, last) and fall.get("seconds", 0.0) >= seconds:
+			break
 	RenderingServer.render_loop_enabled = true
 	await process_frame
 	await process_frame

@@ -356,6 +356,13 @@ func _test_requests_flush() -> void:
 	_check(events.is_empty(), "less than a second of visions gone sends nothing")
 	a.vitals.visions = 0.0
 	host.flush(net)
+	events.clear()
+	a.vitals.spores_in(7.4)
+	host.flush(net)
+	_check(events.size() == 1 and events[0][0] == Protocol.VITALS and events[0][1][14] == 8,
+		"spores in the eyes go out in whole seconds left")
+	a.vitals.spores = 0.0
+	host.flush(net)
 
 
 func _test_requests_chest() -> void:

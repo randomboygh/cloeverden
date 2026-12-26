@@ -34,6 +34,8 @@ var nature
 var trees
 ## A bush swaying and shedding a leaf, drops or snow as someone walks through it (BushBrush).
 var bushes
+## The stone that falls from the sky, and the hot one in its crater (MeteorView).
+var meteor
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
@@ -350,7 +352,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	refresh_shadows(delta)
 	# The glows take what the fires, the lights set down and the torch leave of the lights
 	# a phone gives each mesh (PixelView.MOBILE_LIGHTS), the cells that cast light first, then a crater's fires.
-	var room := maxi(PixelView.MOBILE_LIGHTS - warm_lights(view), 0)
+	var room := maxi(PixelView.MOBILE_LIGHTS - warm_lights(view) - int(meteor != null and meteor.shines(view)), 0)
 	lit.most = mini(GlowLights.LIGHTS, room)
 	crater_fires.glow.most = mini(GlowLights.LIGHTS, room - lit.most)
 	glows.most = mini(GlowLights.LIGHTS, room - lit.most - mini(crater_fires.spots.size(), crater_fires.glow.most))
@@ -442,6 +444,8 @@ func set_glows(key: Vector2i, at: PackedVector3Array) -> void:
 func set_lights(key: Vector2i, at: PackedVector3Array, mats: PackedByteArray) -> void:
 	lit.set_spots(key, at, mats)
 	vents.set_spots(key, at, mats)
+	if meteor != null:
+		meteor.set_spots(key, at, mats)
 
 
 # --- What the other modules ask of the effects' parts (UI-4: one step, not the parts) ------
@@ -503,6 +507,18 @@ func tree_shaken_at(col: Vector2i, delay: float, from: Vector3) -> void:
 	trees.shake_by_hand(trees.trunk_point(col), delay, from)
 
 
+## The stone in the sky and the hot one in its crater go on for `delta` seconds (MeteorView.step), before the sky works
+## out its light (Sky.update).
+func step_meteor(delta: float) -> void:
+	if meteor != null:
+		meteor.step(delta)
+
+
+## A meteor struck at `at`: the trees that go down now fall away from there (TreeHits.blown_from).
+func blown_from(at: Vector3) -> void:
+	trees.blown_from(at)
+
+
 ## Holds the air's effect `key` at `value` whatever the weather and the land (AirEffects.held, as «Эффекты экрана»
 ## holds it; the benchmark's novelties), or lets it go when `value` is negative.
 func hold_air(key: String, value: float) -> void:
@@ -525,6 +541,12 @@ func hold_steam(value: float) -> void:
 ## (the benchmark's case `crater`), or lets them go when it is Vector3.INF.
 func hold_crater(at: Vector3) -> void:
 	crater_fires.held = at
+
+
+## Has a stone from the sky come down at world point `at` again and again, its hot stone smoking there (MeteorView.hold; the
+## benchmark's case `meteor`), or lets it go when it is Vector3.INF.
+func hold_meteor(at: Vector3) -> void:
+	meteor.hold(at)
 
 
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while

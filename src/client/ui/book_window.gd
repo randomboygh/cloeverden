@@ -70,7 +70,6 @@ var _title: LineEdit
 var _body: TextEdit
 var _count: Label
 var _save: Button
-var _cross: Button
 var _tabs: HBoxContainer
 var _pages: Array[Control] = []
 var _page := PictureGrid.new()
@@ -164,22 +163,11 @@ func _tint() -> void:
 	_page.queue_redraw()
 
 
-## The head: the book's title in the middle (its item's name while it has none), the cross on the right.
+## The head: the book's title in the middle (its item's name while it has none).
 func _head() -> HBoxContainer:
-	var top := Kit.row(4)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(gap)
-	var name := Kit.title(book.title if book.title != "" else Lang.t(Items.title(item)))
-	name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name.clip_text = true
-	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(name)
-	_cross = TabRow.icon_button(UiStyle.icon("close"), "[close]", back)
-	_cross.custom_minimum_size = Vector2(ROW_H, ROW_H)
-	top.add_child(_cross)
-	return top
+	var head := make_head(book.title if book.title != "" else Lang.t(Items.title(item)), back)
+	head_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return head
 
 
 ## «Обложка»: who wrote the book over the cover's picture, both in the middle of the page; the author draws it

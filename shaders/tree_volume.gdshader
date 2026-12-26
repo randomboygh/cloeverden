@@ -138,8 +138,8 @@ uniform vec2 map_heights[48];
 // cut) and its turn, the way it falls (xz), the seconds since it began and its fade (0..1, once it lies).
 uniform vec4 shakes[8];
 uniform int shake_count = 0;
-uniform vec4 falls[4];
-uniform vec4 fall_ways[4];
+uniform vec4 falls[16];
+uniform vec4 fall_ways[16];
 uniform int fall_count = 0;
 #ifndef CASTER
 // The light trees of a weak phone (TreeVolumes.set_light, on the wood's material): no outline pass, so the wood is

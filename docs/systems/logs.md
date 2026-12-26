@@ -276,7 +276,7 @@ together now). The runs:
   that finds the one that costs however many came at once): the place `novelties` of the benchmark's world, rows of
   the latest things in a clearing of the pine wood (`content/core/bench_world.yaml` `novelties`: the hives with their
   bees, a wind chime, a sundial, a greenhouse, a pumpkin lantern, a jar of fireflies, rugs, a scarecrow, the training
-  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a churn, a cheese press with young cheese in it, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
+  straw, the figurines' shelf, the yard's coops, feeder, waterer, nest and haystack, a spinning wheel, a churn, a cheese press with young cheese in it, a pillow, a soapstone stove burning, a campfire with food round it, the arch of tusks, an ice lantern, a canopy bed, a tall clock, a lamp of a meteorite's stone, druses of the gems; their lights lit). Their day is set against the forest's base; against it, group
   «Novelties»: all of them left out, then each kind of thing left out in turn (`Props.leave_out`: drawn as if gone with
   all the client does for them, their lights, bees, chimes; the world keeps them: what a case gains is what that thing
   costs); the place `reef`, the beach of a warm far island with its coral reef north (the plan's `islands` 1):
@@ -295,7 +295,7 @@ together now). The runs:
   soft shadows, timed once three of its birds are near; then the novelties'
   night, against their day, each light
   left out in turn, the northern lights held on (`NOVELTIES_NIGHT`, `Effects.hold_air`) and a crater's blue fires round the player
-  (case key `crater`, `Effects.hold_crater`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
+  (case key `crater`, `Effects.hold_crater`), a meteorite coming down before them again and again (case key `meteor`, `Effects.hold_meteor`) and the light and the sparks after a death (case key `way_back`, `Sky.hold_way_back`)
   and the player's shadows from the fires near drawn every frame, as for one walking (case key `follow`), against their
   night. A
   feature thread adds its thing to the rows and, where neither the day nor the night shows its cost, a case to those

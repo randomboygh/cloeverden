@@ -533,7 +533,8 @@ const KNOWLEDGE := "knowledge"
 const SKILLS := "skills"
 ## The body's state, every tick it changes: [health, satiety, stamina, hunger, hurt_by, warmth,
 ## wet, water, energy, asleep, visions (whole seconds left), most health (Vitals.most),
-## golden health (Vitals.extra), sway (whole seconds of a swaying walk left, Vitals.sway)].
+## golden health (Vitals.extra), sway (whole seconds of a swaying walk left, Vitals.sway),
+## spores (whole seconds of them in the eyes left, Vitals.spores)].
 const VITALS := "vitals"
 ## What acts on the body (the person tab's state), when it changed, at most every
 ## PlayerLink.EFFECTS_EVERY seconds: Character.effects_now().
@@ -772,8 +773,12 @@ const FIRES := "fires"
 const STRIKE := "strike"
 ## A bell rang within its `bell_reach` of the player (Placed.ring): [where (world units, the bell's
 ## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
-## `bell_call` when the player or a teammate rang it, 0 when another did].
+## `bell_call` when the player or a teammate rang it, 0 when another did, its `bell_sound`].
 const RANG := "rang"
+## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
+## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps
+## will show), so a client has no crater to give away.
+const METEOR := "meteor"
 ## A ball set down was kicked (Placed.kicked): [the cell of its record, where it is (world units, its middle on the
 ## ground), its speed (cells a second, x east, y south)]. Each client rolls it on as the server does (BallRoll); where
 ## it comes to rest is told as of a thing taken up and set down (PROP_GONE, PROP).

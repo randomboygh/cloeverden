@@ -97,6 +97,14 @@ func _test_felling() -> void:
 			_check(d[1].z > 23 * WorldData.CELL, "the tree falls away from the axe")
 	_check(kinds.has("resources:log") and kinds.has("resources:branch") and kinds.has("plants:acorn"), "a felled oak leaves logs, branches and acorns")
 	_check(Felling.fell(w, Vector3i(15, 0, 23), Vector2.ZERO).is_empty(), "only logs of noted trees are felled")
+	# A trunk lying under the other crown has none of its own: that crown goes whole with its tree.
+	Growth.place_piece(w, 33, 1, 25, Trees.first(Trees.BROAD), Growth.PIECE_FALLEN)
+	Felling.fell(w, Vector3i(31, 1, 23), Vector2(1.0, 0.0))
+	left = 0
+	for z in range(10, 37):
+		for x in range(20, 46):
+			left += _bits(w.leaf_col(x, z))
+	_check(left == 0, "no leaves are left hanging over a trunk that lies there (%d)" % left)
 
 
 func _bits(v: int) -> int:
@@ -851,7 +859,8 @@ func _test_puffballs() -> void:
 	walker.body.world = w
 	walker.at = Vector3(12.5, 2.0, 12.5) * WorldData.CELL
 	actions.tread(walker)
-	_check(spores.size() == 2 and regrown.has(Vector3i(12, 1, 12)) and walker.vitals.visions > 0.0
+	_check(spores.size() == 2 and regrown.has(Vector3i(12, 1, 12)) and walker.vitals.spores > 0.0 and walker.vitals.visions == 0.0
+		and walker.sources.spores == "plants:puffball"
 		and not walker.said.is_empty() and actions.picking(Vector3i(12, 1, 12)) == "",
 		"a puffball stepped on is crushed, and its spores make the picture swim")
 	actions.tread(walker)

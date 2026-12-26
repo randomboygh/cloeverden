@@ -5,7 +5,8 @@ extends RefCounted
 ## zoom (Minimap.draw_places); on the minimap the picture alone, light outlined dark. A
 ## player's own markers are pins of a colour: these stand apart by their light plate. A rare phenomenon
 ## that runs (Calendar: the steppe in bloom) has its `mark` the same way, on a plate of its own colour (LIVE),
-## on each land known that it comes to (running), while it lasts.
+## on each land known that it comes to (running), while it lasts. One that fell from the sky has a dashed ring instead,
+## somewhere in which it lies, with its picture in the middle (circles).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Markers := preload("res://src/client/game/markers.gd")
@@ -29,6 +30,7 @@ const PICTURES := {
 	"red_rocks": [".###...", ".###...", ".###.##", "####.##", "#######", "#######"],
 	"bloom": [".#.#.#.", ".#####.", ".#####.", "..###..", "#..#..#", ".#.#.#.", "..###.."],
 	"fish": ["..###.#", ".######", "#.####.", ".######", "..###.#"],
+	"meteor": ["....#.#", "...#.#.", "..#.#.#", ".###.#.", "#####..", "#####..", ".###..."],
 }
 ## The plate, the picture on it, and the minimap's picture.
 const PLATE := Color("#efe2bf")
@@ -76,9 +78,18 @@ static func running(knowledge, calendar) -> Array:
 		return out
 	for p: Array in calendar.running:
 		var r := Phenomena.get_record(p[0])
-		if PICTURES.has(r.get("mark", "")):
+		if p.size() == 2 and PICTURES.has(r.get("mark", "")):
 			for l: Array in knowledge.lands_of(r):
 				out.append([r, l[1], l[2]])
+	return out
+
+
+## The circles in which what fell from the sky lies (`calendar`, Calendar): [the phenomenon's record, the middle (cells)] each.
+static func circles(calendar) -> Array:
+	var out := []
+	for p: Array in calendar.running if calendar != null else []:
+		if p.size() == 4:
+			out.append([Phenomena.get_record(p[0]), Vector2(p[2], p[3])])
 	return out
 
 

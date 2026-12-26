@@ -336,6 +336,15 @@ static func piece_dir(col: Vector2i) -> Vector2:
 	return Vector2.from_angle(TreeLooks.turn_angle(turn_of(col)))
 
 
+## From the middle of column `col` as far as the piece `d` (a species' `pieces`, TreeLooks) lying there reaches (cells, x and
+## z), its crown too, the way its bark is drawn: a fallen trunk veers some 20 degrees off piece_dir.
+static func piece_line(d: Dictionary, col: Vector2i) -> Vector2:
+	var axis: PackedFloat32Array = d.get("axis", PackedFloat32Array())
+	var n := axis.size()
+	var way := TreeLooks.to_world(Vector2(axis[n - 4], axis[n - 2]), turn_of(col)).normalized() if n >= 8 else piece_dir(col)
+	return way * float(d.get("reach", 1.0))
+
+
 ## How far (cells) the pieces of `kind` of any species lie out from their column at most
 ## (TreeLooks `reach`).
 static func piece_reach(kind: int) -> float:

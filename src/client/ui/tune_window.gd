@@ -108,7 +108,6 @@ func _ready() -> void:
 		box.add_child(row)
 		game.instruments.mine_changed.connect(_show)
 		game.instruments.changed.connect(_show)
-	box.add_child(Kit.button("[close]", close, WIDTH, ROW_H))
 	_show()
 	show_fitted()
 

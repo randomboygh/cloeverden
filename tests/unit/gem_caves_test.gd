@@ -9,6 +9,7 @@ const ModelCells := preload("res://src/client/view/model_cells.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
 const MeshFaces := preload("res://src/client/world/mesh_faces.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 ## Each gem and the weakest tool that breaks its druse (the user's pick 3А, 2026-12-23).
 const LEAST := {"turquoise": "tools:iron_pickaxe", "emerald": "tools:iron_pickaxe", "amethyst": "tools:iron_pickaxe",
@@ -93,34 +94,38 @@ func _test_kinds() -> void:
 			% [Biomes.IDS[kind], druses, hanging, found.get(kind, []).size()])
 
 
-## The materials drawn as models come after the others and take no place in the atlas (it holds MOST_MATERIALS, the barks
-## of the trees too); each is told by the colour of what shines in it.
+## The materials drawn as models (the druses and what falls from the sky) come after the others and take no place in the atlas
+## (it holds MOST_MATERIALS, the barks of the trees too); each is told by the colour of what shines in it.
 func _test_atlas() -> void:
 	var drawn := []
 	for m in Mat.COUNT:
 		if not Mat.RECORDS[m].models.is_empty():
 			drawn.append(m)
-	_check(drawn == range(Mat.TILED, Mat.COUNT) and drawn.size() == LEAST.size() + 1, "the materials drawn as models are the last: %s" % [drawn])
+	_check(drawn == range(Mat.TILED, Mat.COUNT) and drawn.size() == LEAST.size() + 1 + Phenomena.FALLEN.size(), "the materials drawn as models are the last: %s" % [drawn])
 	_check(PixelTextures.tint(Mat.STONE) != Color() and PixelTextures.material_count() < PixelTextures.MOST_MATERIALS
 		and Array(PixelTextures.bark_material).filter(func(b: int) -> bool: return b >= 0).min() == Mat.TILED, "the barks follow the textures: %d places of %d taken"
 			% [PixelTextures.material_count(), PixelTextures.MOST_MATERIALS])
 	for m: int in drawn:
-		var light: Color = Mat.RECORDS[m].light
 		var tint := PixelTextures.tint(m)
-		_check(PixelTextures.texture_of(m) == null and (absf(angle_difference(tint.h * TAU, light.h * TAU)) < 0.6 or light.s < 0.3),
-			"%s has no texture, its colour on the map is its light's (%s, %s)" % [Mat.IDS[m], tint.to_html(false), light.to_html(false)])
+		_check(PixelTextures.texture_of(m) == null and tint != Color(), "%s has no texture but a colour on the map" % Mat.IDS[m])
+		if Mat.RECORDS[m].role in Phenomena.FALLEN:
+			continue
+		var light: Color = Mat.RECORDS[m].light
+		_check(absf(angle_difference(tint.h * TAU, light.h * TAU)) < 0.6 or light.s < 0.3,
+			"the colour of %s on the map is its light's (%s, %s)" % [Mat.IDS[m], tint.to_html(false), light.to_html(false)])
 		var item := Items.get_item(Mat.RECORDS[m].item)
 		_check(Mat.index(item.place) == m and VoxelProps.of_item(item, true) != null, "%s broken off lies as a stone of its own and is set down again" % Mat.IDS[m])
 
 
-## A druse of each gem on a stone floor by a wall, one hanging: every face of a druse knows the middle of its cell, as
+## A druse of each gem and a lump of what falls from the sky on a stone floor by a wall, one hanging: every face of a druse knows the middle of its cell, as
 ## world.gdshader reads it (vertex(), `place`), whatever way it is turned, its crystals glint and its rubble does not; no
 ## face of the ground round it names a material the atlas does not hold.
 func _test_mesh() -> void:
 	var kept := MeshFaces.model_cells
 	ModelCells.prepare()
 	var gems: Array = range(Mat.TILED, Mat.COUNT)
-	_check(gems.all(func(m: int) -> bool: return MeshFaces.model_cells[m].size() == 24), "each gem has three models, eight ways each")
+	_check(gems.all(func(m: int) -> bool: return Mat.RECORDS[m].models.size() >= 3 and MeshFaces.model_cells[m].size() == Mat.RECORDS[m].models.size() * 8),
+		"each gem has three models or more, eight ways each")
 	var w := WorldData.new(8, Vector2i(16, 16))
 	var at: Array[Vector3i] = []
 	for x in 16:

@@ -120,7 +120,9 @@ func _test_heads() -> void:
 	heads.heads.keep.line.pressed.emit()
 	heads.refresh(false, func(e: Dictionary) -> String: return "chest" if e.item == "tools:chest" else "barrel", barrel)
 	_check(turned[0] == 1 and not heads.shows(chest, false) and not heads.shows(barrel, false) and heads.shows(kiln, false), "a tap on a heading folds its storages alone")
-	_check(heads.heads.keep.line._shown == {"chest": false, "barrel": true}, "and shows their pictures, that of the one the buttons work with lit: %s" % [heads.heads.keep.line._shown])
+	_check(not heads.heads.keep.part.open and heads.heads.make.part.open and heads.holder(chest, null) == heads.heads.keep.part.column, "what its strip folds holds theirs")
+	_check(heads.heads.keep.line._shown == {"chest": false, "barrel": true} and heads.heads.keep.line._pictures.visible and not heads.heads.make.line._pictures.visible,
+		"and shows their pictures, that of the one the buttons work with lit: %s" % [heads.heads.keep.line._shown])
 	_check(heads.shows(chest, true), "a search looks into them all the same")
 	var led := []
 	heads.led.connect(led.append)
@@ -165,21 +167,21 @@ func _test_heads_found() -> void:
 	var list := VBoxContainer.new()
 	for h: Dictionary in heads.heads.values():
 		list.add_child(h.gap)
-		list.add_child(h.line)
+		list.add_child(h.box)
 	var picture := func(e: Dictionary) -> String: return "chest" if e.item == "tools:chest" else "barrel"
 	var seen := func(searching: bool) -> Array: return [chest, barrel, kiln, forge].map(func(e: Dictionary) -> bool: return heads.shows(e, searching))
 	heads.refresh(false, picture, {})
 	_check(seen.call(false) == [false, false, true, true] and heads.heads.make.shown.size() == 2, "with no search all but those folded")
 	heads.refresh(true, picture, {})
 	_check(seen.call(true) == [true, false, false, true], "a search leaves what holds it, folded or not: %s" % [seen.call(true)])
-	_check(heads.heads.make.shown == [forge] and heads.heads.make.line.visible and heads.heads.keep.line.visible, "the headings count those left")
+	_check(heads.heads.make.shown == [forge] and heads.heads.make.box.visible and heads.heads.keep.box.visible, "the headings count those left")
 	var took := []
 	heads.taken.connect(took.append)
 	heads.heads.make.take.pressed.emit()
 	_check(took.size() == 1 and took[0].size() == 1 and is_same(took[0][0], forge), "and the button takes out of them alone")
 	kept.erase(chest)
 	heads.refresh(true, picture, {})
-	_check(not heads.head_shows("keep") and not heads.heads.keep.line.visible and not heads._ways.keep.visible and heads._ways.make.visible,
+	_check(not heads.head_shows("keep") and not heads.heads.keep.box.visible and not heads._ways.keep.visible and heads._ways.make.visible,
 		"a type with none of them has no heading and no way to it")
 	heads.heads.make.line.pressed.emit()
 	_check(seen.call(true) == [false, false, false, false] and seen.call(false) == [false, false, true, true], "a tap folds what is found")
@@ -238,4 +240,10 @@ func _test_head_strip() -> void:
 	_check(h._done.visible and h._done_count.text == "4", "how much is ready stands beside a tick")
 	h.show_done(0)
 	_check(not h._done.visible, "nothing ready, no tick")
+	h.show_folded({"chest": false})
+	var there := []
+	for how: Callable in [h.show_open.bind(false), h.lean.bind(0.75), h.show_open.bind(true)]:
+		how.call()
+		there.append([h._pictures.visible, h._pictures.modulate.a])
+	_check(there == [[true, 1.0], [true, 0.25], [false, 0.0]], "the pictures of what is folded go as it opens: %s" % [there])
 	h.free()

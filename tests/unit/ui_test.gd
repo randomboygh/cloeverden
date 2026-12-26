@@ -2036,6 +2036,20 @@ func _test_fold_strip() -> void:
 	_check(not part.open and not f.open and part.get_minimum_size().y == 0.0, "put away, it is folded again")
 	part.free()
 	f.free()
+	# In one box with its strip, a room under that; its rows sleep while it is folded.
+	var slots := FoldPart.new(FoldStrip.new("chest", "A chest"), 0, 4)
+	slots.sleep = true
+	var cell := Control.new()
+	cell.custom_minimum_size = Vector2(40, 40)
+	slots.column.add_child(cell)
+	var box: Control = slots.boxed()
+	_check(box.get_children() == [slots.strip, slots] and box.get_theme_constant("separation") == 0, "the strip and its part stand in one box, nothing between them")
+	_check(not slots.column.visible and slots.get_minimum_size().y == 0.0 and slots.folded_away() == 44.0, "folded, its rows sleep, and it tells how much taller it is open")
+	slots.put(true)
+	_check(slots.column.visible and slots.get_minimum_size().y == 44.0 and slots.folded_away() == 0.0, "open, they stand under the strip, a room between")
+	slots.strip.visible = false
+	_check(slots.get_minimum_size().y == 40.0, "with no strip shown there is none")
+	box.free()
 	# Out of the tree a strip is measured once: one for each width.
 	var wide := {}
 	for w: float in [1000.0, 200.0]:
@@ -3505,6 +3519,9 @@ func _test_pull_search() -> void:
 	var room: MarginContainer = rows.get_parent()
 	_check(field.open and told[0] == 1 and room.get_theme_constant("margin_top") == PullSearch.ROOM,
 		"a pull brings it out, the rows make room under it (%d)" % told[0])
+	# Turned up by a wheel nothing was stretched: the rows stay where they were, the list just past the field.
+	field._scrolled()
+	_check(field.open and list.scroll_vertical == PullSearch.ROOM, "and it is not put away on its way out (%d)" % list.scroll_vertical)
 	field.text = " AXE "
 	_check(field.matches("Stone axe") and field.matches("Axe handle") and not field.matches("Bone needle"),
 		"it matches a name anywhere, regardless of case and spaces")
@@ -4123,6 +4140,17 @@ func _test_slot_drag() -> void:
 	_check(not drag._lift_cell(at.call(Vector2(20, 220))), "nothing is taken up from a cell outside the list")
 	drag.release(-2, at.call(Vector2(20, 220)))
 	_check(far_drops == [bar_cell], "dropped on the cell outside the list (%s)" % [far_drops])
+	# A cell cut off by the part of the list it folds with (FoldPart) is not there, whatever lies under it is.
+	list.scroll_vertical = 0
+	var folded := Control.new()
+	folded.clip_contents = true
+	folded.size = Vector2(200, 10)
+	rows.add_child(folded)
+	var cut = HotbarSlot.new(40)
+	cut.size = Vector2(40, 40)
+	folded.add_child(cut)
+	var hit := func(y: float) -> Control: return SlotDrag._under(at.call(Vector2(20, y)), [cut, cells[0]])
+	_check(hit.call(5) == cut and hit.call(20) == cells[0], "past the part's edge its cells take no stack")
 	list.free()
 	holder.free()
 

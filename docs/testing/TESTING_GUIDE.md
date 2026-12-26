@@ -23,7 +23,7 @@ Without the import the HUD scripts fail with null errors that look like code bug
 | 3. Unit tests | a topic: `godot --headless --path . --script res://tests/run_tests.gd -- topic …`; all of them: `tests/run_all.sh run_tests` (two parts side by side) | seconds; ~5 min | an edit of rules, the generator, meshes, data |
 | 4. Scenarios | `tests/run_all.sh save_test server_test frame_test progress_hunting progress_metal progress_other`, then `frame_browser` alone | 2–20 min | see the table below |
 | 5. Everything | `GODOT=… tests/run_all.sh` | ~20–30 min on 4 cores | before a big PR; CI does it on every push |
-| 6. Browser | only in CI (`smoke`; `phone`: what a PR costs a weak phone; every night half an hour of the game and hands at random: `nightly.yml`) | 3–6 min | the client, shaders, export |
+| 6. Browser | only in CI (`smoke`; `phone`: what a PR costs a weak phone; every night half an hour of the game, hands at random and the server with 16 players: `nightly.yml`) | 3–6 min | the client, shaders, export |
 
 A unit-test topic is the file's name `tests/unit/<topic>_test.gd` without `_test.gd`: `-- graph properties`
 runs two files. Each file prints its checks and seconds. In the tables below `run_tests` alone means all of them.
@@ -140,6 +140,13 @@ the levels. What was found, with an explanation and how to fix it — `docs/gene
   The page's memory: a heap snapshot at the beginning and at the end, compared by constructor. Objects or nodes:
   something made anew each lap and never freed. The rows and the console are in the artifact `long-session`. Again at
   home, on a build of the PR: `long_session.mjs` (below, «Tools»).
+- The nightly run's job `server` is red — its summary names the measure and the merges since the last green night are the
+  suspects. A tick's work: the table tells it step by step (`Runner.took_us`; `requests` is what the players ask,
+  `sending` what goes out to them), the step that grew against a green night's is the place. Long ticks: `slow tick:` in
+  `server.log` says what took each. The memory: with the chunks, animals or things grown beside it, it is the land that is
+  not let go (`Session.forget_far`); alone, a list kept by player, by chunk or by tick. The artifact `long-server` has the
+  rows of every ten seconds and both logs. Again at home: `long_server.py` (below, «Tools»), and against main's tree on
+  the same machine, as machines differ twofold.
 - The nightly run's job `hands` is red — a script's error, seldom of the commit played: the hands go another way each
   night. The line `FAIL: <function> (<file>:<line>): …` names the place and the acts before it, the last one mostly the
   cause. Again at home: `TEST_SEED=<the run's number> tests/run_all.sh hands_world` (or `hands_menu`); the frames come
@@ -257,6 +264,9 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
 - What grows with the time played: `node tools/long_session.mjs <web build> [minutes] [folder]` (the nightly run; the
   same needs, half an hour, less than 20 minutes is too short to tell). Both scripts start and walk the game by
   `browser_game.mjs`.
+- How the server bears many players: `python3 tools/long_server.py <godot> [laps] [folder]` (the nightly run, 43 minutes;
+  `LAP=60` with 3 laps is a try of 5 minutes: it tells how the server keeps up, not what grows). Its players:
+  `server_bots.gd`.
 - Assets: `make_sprites.gd` (the player, the tools held, and the beasts drawn from the user's references: the boar,
   `art/boar_art.gd`, the fox, `art/fox_art.gd`, and the black grouse, `art/grouse_art.gd`), `make_models.gd`, `make_icons.gd` (the items' icons in the style of the user's reference sheets:
   `art/icon_art.gd` holds the ramps, the outline and the interface's pictures, its parts `art/icon_nature_art.gd`,

@@ -34,6 +34,7 @@ const HereMarks := preload("res://src/client/ui/here_marks.gd")
 const ChestMarks := preload("res://src/client/ui/chest_marks.gd")
 const SackMarks := preload("res://src/client/ui/sack_marks.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const Peace := preload("res://src/shared/game/peace.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Vessels := preload("res://src/shared/game/vessels.gd")
 const HudFade := preload("res://src/client/ui/hud_fade.gd")
@@ -58,6 +59,7 @@ func _ready() -> void:
 	theme = UiStyle.theme()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	messages = MessageLog.new(game)
 	# Under the rest of the interface.
 	feedback = BodyFeedback.new(game)
 	add_child(feedback)
@@ -159,6 +161,7 @@ func _build_left() -> void:
 	add_child(perf)
 	perf.resized.connect(_place_top)
 	perf.stalled.connect(offer_report)
+	perf.opened.connect(open_stats)
 	# The toasts in a list of their own over the room the column keeps for them under the state (the list
 	# closes up as the oldest fades away), and the server's notices to its host under them in the same room.
 	var area := Control.new()
@@ -399,7 +402,7 @@ func _on_places() -> void:
 	if places.size() == _places_told:
 		return
 	for i in range(_places_told, places.size()):
-		toast(Lang.f("[place_discovered]", [Lang.t(Places.title(places[i][0]))]))
+		toast(Lang.line("[place_discovered]", [Places.title(places[i][0])]))
 	game.sound.play("discovery", Vector3.INF, 0.8, 1.0, "UI")
 	_places_told = places.size()
 	minimap.redraw()
@@ -421,21 +424,32 @@ func _on_phenomena() -> void:
 
 
 ## Tells the news of each phenomenon that runs (its `news`), once, to a character who has been in a land it comes to
-## (Knowledge.lands_of; to everyone for one that names no lands), in a toast with a quiet sound; not on its last days.
+## (Knowledge.lands_of; to everyone for one that names no lands), in a toast with a quiet sound; not on its last days. Of
+## one that fell from the sky everybody hears, and on which side of them.
 func _tell_phenomena() -> void:
 	var calendar = minimap.calendar
 	if calendar == null or calendar.running.is_empty() or not game.workshop.get("knowledge_in"):
 		return
 	for p: Array in calendar.running:
 		var r := Phenomena.get_record(p[0])
+		var fell := p.size() == 4
 		if _phenomena_told.has(p[0]) or r.get("news", "") == "" or calendar.going(p[0], game.clock) \
-				or not Phenomena.lands_of(r).is_empty() and minimap.knowledge.lands_of(r).is_empty():
+				or not fell and not Phenomena.lands_of(r).is_empty() and minimap.knowledge.lands_of(r).is_empty():
 			continue
 		_phenomena_told[p[0]] = true
-		toast(Lang.t(r.news))
+		toast(Lang.line(r.news, [_side_of(Vector2(p[2], p[3]), r.circle)]) if fell else r.news)
 		game.sound.play("discovery", Vector3.INF, 0.8, 1.0, "UI")
 		minimap.redraw()
 		map_view.redraw()
+
+
+## On which side of the player the circle round column `at` lies, `reach` cells wide, in words (Peace.SIDES).
+func _side_of(at: Vector2, reach: int) -> String:
+	var p: Vector3 = game.player.position / WorldData.CELL
+	var to := at - Vector2(p.x, p.z)
+	if to.length() < reach:
+		return "[close_by]"
+	return Peace.SIDES[posmod(roundi(atan2(to.x, -to.y) / (TAU / 8.0)), 8)]
 
 
 ## The hotbar (both hands and the slots in a strip), the bag's meter and the bars of
@@ -583,6 +597,7 @@ func _build_windows() -> void:
 	book_hint.waits = _hint_waits
 	add_child(book_hint)
 	book_hint.opened.connect(func(id: String) -> void: open_book_at("guide", id))
+	book_hint.told.connect(func(r: Dictionary) -> void: messages.tell(MessageLog.ARTICLE, r.hint, r.advice, [["guide", r.id]]))
 	book_hint.visibility_changed.connect(_on_book_hint)
 	chat = ChatBox.new(game)
 	add_child(chat)

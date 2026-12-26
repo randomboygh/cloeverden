@@ -103,7 +103,6 @@ novelties:
     - tools:sundial
     - tools:figurine_shelf
     - tools:straw_target
-    - tools:straw_dummy
     - [core:campfire, {fuel: 7200, items: [[animals:roasted_meat, 5], [animals:meat_stew, 4], [animals:roasted_fish, 3]]}]
     - [tools:wide_bookcase, {books: [plants:dye_red, "", plants:dye_blue, plants:dye_green, plants:dye_yellow, plants:dye_black, plants:dye_white, plants:dye_purple, plants:dye_ochre, "", plants:dye_pink, plants:dye_brown, plants:dye_grey, plants:dye_red, plants:dye_green, plants:dye_blue]}]
     - tools:banner
@@ -123,3 +122,4 @@ novelties:
     - tools:ice_lantern
     - tools:canopy_bed
     - tools:tall_clock
+    - tools:pallasite_lamp

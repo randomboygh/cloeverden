@@ -48,6 +48,7 @@ func set_loading(text: String) -> void:
 ## queue made while the player was away, AwayWork) they all wait for the game to be seen (LateNotices).
 func toast(text: String) -> void:
 	Lang.seen(text)
+	messages.tell(MessageLog.SAID, text)
 	_toasts_due.append(text)
 	if _toasts_due.size() == 1:
 		_show_toasts_due.call_deferred()
@@ -95,6 +96,7 @@ func _show_toast(what: Control) -> Control:
 func notice(title: String, sub: String) -> void:
 	Lang.seen(title)
 	Lang.seen(sub)
+	messages.tell(MessageLog.LEVEL, title, sub)
 	var holder := _toast("★ " + Lang.t(title) + "\n" + Lang.t(sub))
 	var p: Control = holder.get_child(0)
 	p.self_modulate = NOTICE_TINT
@@ -108,10 +110,13 @@ func notice(title: String, sub: String) -> void:
 func card_note(id: String, parts: int) -> void:
 	Journal.debug("ui", "card: %s, %d parts" % [id, parts], true)
 	if id == "":
+		messages.tell(MessageLog.CARD, "[album_wild_came]", "[album_wild_fits]")
 		_picture_note(UiStyle.icon("card_any"), ["[album_wild_came]", "[album_wild_fits]"])
 		return
-	_picture_note(ImageTexture.create_from_image(CardMini.front(id, 0, clampi(parts, 1, Cards.PARTS))),
-		[Cards.get_record(id).title, "[album_can_make]" if parts >= Cards.PARTS else Lang.line("[album_part_came]", [str(parts), str(Cards.PARTS)])])
+	var lines := [Cards.get_record(id).title,
+		"[album_can_make]" if parts >= Cards.PARTS else Lang.line("[album_part_came]", [str(parts), str(Cards.PARTS)])]
+	messages.tell(MessageLog.CARD, lines[0], lines[1], [["card", id]])
+	_picture_note(ImageTexture.create_from_image(CardMini.front(id, 0, clampi(parts, 1, Cards.PARTS))), lines)
 
 
 ## A fine thing `item` of a collection, `size` its size (Specimens), was got: its small card by its name and size, in the list
@@ -119,9 +124,10 @@ func card_note(id: String, parts: int) -> void:
 func find_note(item: String, size: int) -> void:
 	var grade := Specimens.grade(item, size)
 	Journal.debug("ui", "find: %s, %d, grade %d" % [item, size, grade], true)
-	_picture_note(ImageTexture.create_from_image(CardMini.front(Cards.of_item(item).id, grade)),
-		["[got_a_trophy]" if Items.get_item(item).get("trophy", 0.0) > 0.0 else "[got_a_fine_one]",
-		Lang.t(Items.title(item)) + (", " + Specimens.told(item, size) if size > 0 else "")])
+	var lines := ["[got_a_trophy]" if Items.get_item(item).get("trophy", 0.0) > 0.0 else "[got_a_fine_one]",
+		Lang.line("%s, %s", [Items.title(item), Specimens.told(item, size)]) if size > 0 else Items.title(item)]
+	messages.tell(MessageLog.CARD, lines[0], lines[1], [["card", item]])
+	_picture_note(ImageTexture.create_from_image(CardMini.front(Cards.of_item(item).id, grade)), lines)
 
 
 ## The lines `lines` with picture `picture` beside them at the end of the list of toasts.
@@ -165,6 +171,7 @@ func server_note(line: String) -> void:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	Journal.info("net", "server note: %s" % label.text, true)
+	messages.tell(MessageLog.SERVER, line)
 	var holder := _server_notes.add(p)
 	_fit_toast(p)
 	var life := holder.create_tween()

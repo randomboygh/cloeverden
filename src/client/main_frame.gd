@@ -101,22 +101,18 @@ func _note_slack() -> void:
 		for vp: Viewport in [get_viewport(), view.viewport]:
 			_measured.append(vp.get_viewport_rid())
 			RenderingServer.viewport_set_measure_render_time(_measured.back(), true)
+		perf.viewports = _measured
 	if not slack.on:
 		return
 	var f: PackedFloat32Array = perf.last
 	if f.is_empty():
 		return
-	var render := 0.0
-	for rid in _measured:
-		render += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	var render: float = perf.rendered
 	# The warm-up's view while it lives (let go of once the shaders are built).
 	if shaders != null and shaders.viewport != null:
 		var w := shaders.viewport.get_viewport_rid()
 		RenderingServer.viewport_set_measure_render_time(w, true)
 		render += RenderingServer.viewport_get_measured_render_time_cpu(w)
-	if render <= 0.0:
-		# Not measured here: the whole drawing is taken as the CPU's.
-		render = f[3]
 	# The frame, the game's code, the engine, the input before it and the end after it
 	# (the web's), and the renderer.
 	slack.note(f[0], f[1] + f[2] + f[4] + f[6] + minf(render, f[3]))

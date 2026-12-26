@@ -111,12 +111,16 @@ const float SHY_REACH = 0.9;
 const float SUN_VIEWS = 16.0;
 const float SUN_APART = 0.9;
 
-// Gusts run over the plants in waves along the wind (wind_wave): crests GUST_LENGTH world
-// units apart, GUST_SPEED units a second; under a crest the tips lean downwind by
-// GUST_BEND pixels plus GUST_WIND a unit of wind (at most GUST_MAX) and catch the light,
-// GUST_LIGHT brighter at the tip.
-const float GUST_LENGTH = 8.0;
+// Gusts run over the plants in patches along the wind (wind_wave) at GUST_SPEED units a second: GUST_SIZE and GUST_RAGS
+// are how far the noise of the patches and of the smaller ones at their edges, going at GUST_SLOW, is stretched along
+// the wind and across it (a patch is about a third of it); a gust begins where the noise is over GUST_EDGE.x and blows
+// its hardest over GUST_EDGE.y. Under a gust the tips lean downwind by GUST_BEND pixels plus GUST_WIND a unit of wind
+// (at most GUST_MAX) and catch the light, GUST_LIGHT brighter at the tip.
 const float GUST_SPEED = 3.2;
+const float GUST_SLOW = 2.1;
+const vec2 GUST_SIZE = vec2(30.0, 52.0);
+const vec2 GUST_RAGS = vec2(16.0, 22.0);
+const vec2 GUST_EDGE = vec2(0.42, 0.92);
 const float GUST_BEND = 2.0;
 const float GUST_WIND = 1.1;
 const float GUST_MAX = 3.0;
@@ -132,19 +136,19 @@ const float LAID_OVER = 9.0;
 const float LAID_DOWN = 0.3;
 // (How hard the gust under the plant blows: `gust`, in fog_gust above.)
 
-// The gusts' wave at world point `p` running along the way at angle `a`: a crest bent and
-// drifting sideways, stronger in some stretches than others, so the waves read as gusts
-// rolling over the field and not as stripes.
+// The gusts at world point `p` running along the way at angle `a`: patches of noise longer across the wind than along
+// it, and smaller ones going slower that eat at their edges, so no two gusts are of a size, they come at odd times and
+// change as they go, with calm between them (even waves showed as stripes on a garden's beds).
 float gust_along(vec2 p, float a, float time) {
 	vec2 dir = vec2(cos(a), sin(a));
+	float s = dot(p, dir);
 	float c = dot(p, vec2(-dir.y, dir.x));
-	float s = dot(p, dir) + sin(c * 0.23 + time * 0.31) * 1.6 + sin(c * 0.071 - time * 0.13) * 3.0;
-	float w = 0.5 + 0.5 * sin((s - time * GUST_SPEED) * (6.2831853 / GUST_LENGTH));
-	float strong = smoothstep(-0.6, 0.9, sin(c * 0.17 + s * 0.05 - time * 0.21) + 0.5 * sin(c * 0.05 + time * 0.07));
-	return w * w * (0.3 + 0.7 * strong);
+	float big = noise_at(vec2(s - time * GUST_SPEED, c) / GUST_SIZE);
+	float small = noise_at(vec2(s - time * GUST_SLOW, c) / GUST_RAGS + vec2(0.37, 0.61));
+	return smoothstep(GUST_EDGE.x, GUST_EDGE.y, big + (small - 0.5) * 0.4);
 }
 
-// How hard a gust blows at world point `p`, 0..1. The waves run along the nearest of 8
+// How hard a gust blows at world point `p`, 0..1. The gusts run along the nearest of 8
 // fixed ways to the wind's, crossfaded near halfway between two: a pattern turned by
 // the wind's own angle would swing about the world's origin as the wind veers.
 float wind_wave(vec2 p, float time) {
@@ -282,7 +286,7 @@ void vertex() {
 		}
 		// Each blade flutters a little on its own; the gusts (wind_wave) lay the tips
 		// downwind together as they roll over, so the wind runs over a meadow or a field of
-		// ears in waves. Tall blades bend farther.
+		// ears in patches. Tall blades bend farther.
 		float reach = kind == TALL ? 1.7 : 1.0;
 		float strength = length(wind);
 		vec2 downwind = strength > 0.05 ? wind / strength : vec2(0.0);

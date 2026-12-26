@@ -57,7 +57,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   long it lies, whether its mark stands on the screen ([hud.md](hud.md), `SackMarks`). Names and lines that would cover one already
   drawn are left out (`taken`). While a rare phenomenon runs, its mark (`PlaceMarks.running`, a pink pin, on the minimap the flower
   alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
-  once ([phenomena.md](../phenomena.md)).
+  once ([phenomena.md](../phenomena.md)). What fell from the sky has a dashed ring instead, for everyone (`PlaceMarks.circles`,
+  `_draw_circle`): it lies somewhere in it; its picture is in the middle, on the minimap kept at the edge while it is beyond.
   Under the ground both maps show the caves (backlog 2к item 9, `src/client/ui/cave_map.gd`): while the first roof
   over the player's head is natural ground (`CaveMap.in_cave`, asked by `Minimap.set_level` from `hud.gd` each state
   update) the ground layer draws, over the land dimmed (`LAND_UNDER`), the passages seen at the player's level. Each
@@ -86,7 +87,7 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   at the next start, «Defaults» there puts them back and forgets them; «All survival» turns the `SURVIVAL` ones
   at once; on a server they work where it lets the player cheat, [../network/testing.md](../network/testing.md)), `settings_menu.gd` (pages of rows «name ‹ value ›», sections parted by strips `{"section": icon, "title"}` → `Kit.section`; the settings' tabs «Game», «Controls» (`_controls_rows`: the controls card, the stick and the buttons of a touch screen or a computer's keys, what turns the camera), «Interface» (the look, the hints, the buttons shown, what the maps show), «Graphics» (its «Screen» strip starts with «Screen mode» on a computer: window, borderless window over the whole screen or full screen, Settings `window_mode`, saved; in a browser «Full screen» on or off, not saved), «Sound» (the music's and the sounds' volumes, each under its strip) and «Other» («Show all settings» first, below; «Saves»: «Export to a file» and «Import from a file», which say on themselves how their work goes, `SavesFile` ([../saving.md](../saving.md)); the mods' files kept from servers and «Clear server data», where one's own mods go); «Game» has, under «Time and weather», the section «Death» (what a death takes in the worlds of this device, `death_loss`, and what that means; on a server its rule, faded: `_death_rows`), then «Automatic actions» (the user's ask 2026-12-20): «Simple mode» on top turns every automation on or off at once (`Settings.set_simple_mode`: the switches of `Settings.AUTOMATIONS` and the pickup «everything» / «nothing»), lit only while all of them are on (`simple_mode`), then «Auto pickup», «Over the load», «Not picked up», «Take the right tool», «Resow when reaping», «Eat and drink by itself», «Walk to a tap», «Make with parts» (`craft_parts`), «Door in a room» and «Make missing blocks» (`build_make_lacking`); then «Work by itself» (`_work_rows`: the lock on the action button and what goes on by itself, `Settings.WORKS`, a switch each and one for all, `set_works`, [../interaction/work-lock.md](../interaction/work-lock.md)); then the section «Building»: «Things from the bag» — by blueprint (a door, a window or furniture is drawn into the blueprint) or at once (`build_things`), and «Ground under a figure» — cut and legs (a figure drawn on uneven ground cuts
   into a slope and stands on legs out of it) or as it lies (`build_level`, [../interaction/plans.md](../interaction/plans.md), «On a slope») (the setting «Blocks and things apart» went on 2026-12-20: the build mode's tab says it, `BuildMode.only`), and ends with «Other players» (whose invitations come, where asks stand, the chat and the gestures, who died where); «Make with parts» is off by default (`craft_parts`, decision 217; the craft tab queues the parts a thing lacks before it, [../crafting/workshop.md](../crafting/workshop.md)); an option whose name does not say what it does has it said under the name, in a line or two (`SettingsMenu.ABOUT`, or the row's own text, one for each value where it differs with it: `_about_of`; a new option of such a name gets its line too), a button too (`_add_action`), and the heights below count those lines (`_cell_height`, kept in `_cells`); a tabbed page keeps one height on every tab, its longest section's (the window's, never its rows': a tab whose rows fit shows no scroll bar), and a taller tab scrolls in it; on a server the rows of day length, time of day, season and weather are faded with a note, the server's host sets them in its window; the version and «What's new» from
-  `build_info.json`: also opened from the main menu, «Back» goes there; the changes are built by
+  `build_info.json`: also opened from the main menu, the cross goes there; the changes are built by
   `CHANGES_STEP` while scrolling). With a newer build out (`src/client/net/updates.gd`) the page starts with its
   changes under the strip «Update <version>», then the ones that came since the build run before on this device
   under «New since <version>» (`user://versions.cfg`), then the rest, dimmed, under «Earlier»; the page has two tabs: «Week in brief» (opened first, `SettingsMenu._add_weeks`: one week's short story for players from [../../WEEKLY_NEWS.md](../../WEEKLY_NEWS.md) at a time, its days between arrows to the older and the newer week (`week_at`, the newest again each time the page opens), and under them the strip of its group as in «All changes» (`week_groups`: a week only the newer build's latest.json has comes with the update, a week ending after the build run before is new since it, the rest «Earlier», dimmed), parts under strips with their icons; written each Sunday by a scheduled thread, with the week's videos the README shows, which the game leaves out) and «All changes» (the list above, its legend of kinds); beside «Back» are
@@ -217,13 +218,32 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   over the living world by `DeathFx.preview`), body (hits, healing, food through `Hud.show_body`; the low health's
   heartbeat, the cold's icy frame), weather and air (lightning `Sky.struck`, far thunder, drops, snowflakes and frost
   on the glass, rainbow, northern lights, fog, blizzard and sand haze, heat haze over sand, hot air over a fire), states (drowsiness,
-  dream, visions) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
+  dream, visions, strong drink, spores) and interface (a new level's glow, shake, the blur behind a menu). Opening it closes the settings
   and the pause, so the game runs; the window stands at the screen's bottom over no shade, taps beside it reach
   the game. A switch holds an effect on through its owner's `held` dictionary (`CameraRig`, `AirEffects`, `Sky`,
   `BodyFeedback`), which the owner takes as the least its effect is, whatever the body or the weather; a button
   plays one once. «All off» and closing let every effect go; nothing is changed in the game. A new full-screen
   effect gets a row there (and `held` on its owner if it follows a state). The shots `screen-fx`, `screen-fx-<name>`
   (key `screen_fx`) in `tools/shot/shots.gd`.
+- «Game statistics» (decision 315): a tap on the statistics (`PerfPanel.opened`, an amber arrow at its right end; the
+  panel takes the tap, `Hud.covers`) opens `stats_window.gd` (`StatsWindow`, loaded when first asked for) over the game,
+  which goes on, with a page in the look of the server's «Server load» ([screens.md](screens.md)): both are made of the
+  parts of `load_sheet.gd` (`LoadSheet`: the lamp with its verdict, the graph of 5 minutes, the lines, the bars, the list
+  of what took long, the saves). `stats_page.gd` (`StatsPage`): green from 90 % of the frames the game should draw a
+  second (60, or the player's own limit), amber from half of them, red under it; the graph is a column a second as tall as
+  its average frame (the top is 50 ms, lines at 30 and 60 FPS), paler over it its longest one, a red dot over a freeze;
+  what an ordinary frame of the last 10 s goes on, by `PARTS`: the parts of the statistics gathered into rows with plain
+  names, a part no row names counted in «Everything else» (a new part a player should see goes into `PARTS`), what of the
+  drawing waited for the GPU and the screen (on a phone most of it) with the wait, so «Processor busy» is the processor's:
+  the renderer tells its own work (`PerfPanel.rendered`) some frames late, so it is set against the drawing of all the 10
+  s, never of one frame; the last freezes, those within `PerfPanel.GATHER` 30 s of each other as one; the picture, the
+  memory, the world held. In single player also the world's rules by step (`RULES`), new land and the saves
+  (`SaveGame.told`); in another's world, whose server does those, the connection: the ping (`ServerTime`), the bytes sent
+  and got. The numbers are `frame_load.gd`'s (`FrameLoad`, `PerfPanel.meter`: the seconds are always kept, what a frame
+  goes on is added up only while the statistics are shown; the paused game is not counted), asked every second. On a wide
+  screen the page stands in two columns (`StatsPage.set_double`); its window has room for as many freezes as may be told
+  (`tall`), so it keeps its size. Shots `ui-touch-stats`, `ui-touch-stats-page`; tests `game_stats_test`, save_test
+  `_game_stats`.
 - Drawing cheaply (2026-12-02): the renderer (GL Compatibility) joins consecutive rects of one texture into one
   draw call and starts a new one at every change of texture, of kind (a nine-patch, a polygon) or of a control's
   `modulate`. So the interface's small pictures share one texture, `common/ui_atlas.gd` (`UiAtlas.add(img)` gives

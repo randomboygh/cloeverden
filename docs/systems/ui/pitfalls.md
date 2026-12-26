@@ -26,7 +26,7 @@ the `guide` records, `content/core/data/guide.yaml` (`MenuLoading.tips`; [hud.md
 - A JS snippet run from GDScript must be strict and must not touch `arguments` in a wrapper with named
   parameters: that makes an object per call (`gl_watch.gd`).
 - `HotbarSlot.modulate` does not reach the slot's words (they are on its parent's canvas, `_ink`): fade a slot by
-  `fade`. A `PatchBox` keeps its fields `@export`, or `duplicate()` (a box padded anew) loses its picture.
+  `fade`, all of it by `show_by`. A `PatchBox` keeps its fields `@export`, or `duplicate()` (a box padded anew) loses its picture.
 - A picture drawn apart (a `SubViewport` shown by a `TextureRect`, not by its container) is drawn in the very frame that first
   shows it, or it shows what the memory held: on a phone's Vulkan rubbish for a frame, here and in the browser nothing. Left in
   its default mode it is drawn only when the frame before has shown it, and a new `size` is a new picture. So its owner sets

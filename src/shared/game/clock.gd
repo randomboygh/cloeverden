@@ -365,11 +365,15 @@ func season_part() -> float:
 	return clampf(season_clock / season_days, 0.0, 1.0)
 
 
-## The days of the game left until the next season begins (by the device's date with
-## real_season: a season is a quarter of a year of real days).
+## How many days a season lasts (by the device's date with real_season: a quarter of a year of real days).
+func season_length() -> float:
+	return 365.25 / 4.0 if real_season else season_days
+
+
+## The days of the game left until the next season begins.
 func days_to_season_end() -> float:
 	if real_season:
-		return (1.0 - season_part()) * 365.25 / 4.0
+		return (1.0 - season_part()) * season_length()
 	return maxf(0.0, season_days - season_clock)
 
 

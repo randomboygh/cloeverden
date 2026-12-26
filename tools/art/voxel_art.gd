@@ -21,6 +21,7 @@ const BottleArt := preload("res://tools/art/voxel_bottle_art.gd")
 const NoteArt := preload("res://tools/art/voxel_note_art.gd")
 const CrystalArt := preload("res://tools/art/voxel_crystal_art.gd")
 const GemArt := preload("res://tools/art/voxel_gem_art.gd")
+const MeteorArt := preload("res://tools/art/voxel_meteor_art.gd")
 const SteppeArt := preload("res://tools/art/voxel_steppe_art.gd")
 const RunArt := preload("res://tools/art/voxel_run_art.gd")
 const Items := preload("res://src/shared/content/items.gd")
@@ -226,8 +227,10 @@ static func _prop(kind: String, model := "") -> VoxelModel:
 ## The models a material's cells are drawn as in place of cubes (its `models`, ModelCells),
 ## centred on the middle of the cell, the floor at 0; null for a name not drawn here.
 static func cell_model(model: String) -> VoxelModel:
-	var gem := GemArt.druse(model)
-	return gem if gem != null else CrystalArt.druse(model)
+	for art in [GemArt.druse(model), MeteorArt.lump(model)]:
+		if art != null:
+			return art
+	return CrystalArt.druse(model)
 
 
 ## Things lying on the ground (see WorldData.drops), centred on the origin and lying
@@ -249,6 +252,9 @@ static func drop(model: String) -> VoxelModel:
 		return yard
 	if GemArt.PIECES.has(model):
 		return GemArt.piece(model)
+	var fallen = MeteorArt.thing(model)
+	if fallen != null:
+		return fallen
 	match model:
 		"net":
 			return InsectArt.net()

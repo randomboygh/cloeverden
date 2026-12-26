@@ -94,13 +94,16 @@ const RING_FILLED := "filling"
 const ACTION := "action button"
 const PIT := "stepping out of the pit"
 const BENCH := "crafting at a workbench"
+const CORD := "crafting materials:cord"
+const WORKBENCH := "crafting tools:workbench"
 ## How many chunks the worst frame of a scenario may take past the budgets, where one chunk is too few: its own one-off
 ## work is dear, and a machine's stall of some 10-15 ms in that one frame failed the check. A swing of the scythe and
 ## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
 ## up with the action button 0.4 to 0.55 (14 runs of the same day), an axe made at a workbench 0.4, now and then 0.85 (114
-## runs, 2026-12-25). A chunk's work slipping into such a frame still passes this many chunks; cheaper swings, digs and
-## pickups would let the room go.
-const ROOM := {MOWING: 1.5, ACTION: 1.4, BENCH: 1.4}
+## runs, 2026-12-25), the first cord, which teaches a dozen recipes, up to 1.25 and a workbench made by hand up to 1.0
+## (169 runs, 2026-12-26). A chunk's work slipping into such a frame still passes this many chunks; cheaper swings, digs
+## and pickups would let the room go.
+const ROOM := {MOWING: 1.5, ACTION: 1.4, BENCH: 1.4, CORD: 1.8, WORKBENCH: 1.6}
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2
@@ -761,11 +764,14 @@ func _run_crafting() -> void:
 			j.left = 0.05
 		# Each thing made may take a frame past the limit: it comes into the bag, teaches
 		# the recipes it is in (the cord a dozen, with their kinds' tabs) and the craft tab
-		# shows them; the start of the craft takes one more. The one frame every scenario may
-		# have over stays for a stall of the machine. A craft ends by the clock, so the dearer its
-		# frames the fewer they are: some more with the tab open tell a tab dear in every frame.
+		# shows them; the start of the craft takes one more. Two more come some frames later, by
+		# the clock: the client is told what was learned (all it knows, looked through anew), and
+		# the open tab is made anew for it. On a slow machine each of them is over by itself, but
+		# none by a chunk's work (see the verdict). The one frame every scenario may have over
+		# stays for a stall of the machine. A craft ends by the clock, so the dearer its frames
+		# the fewer they are: some more with the tab open tell a tab dear in every frame.
 		await _scenario("crafting " + id, 100000, func(i: int) -> bool:
-			return (shop.queue.jobs.is_empty() and i >= 30) or clock >= 2.0, n + 1)
+			return (shop.queue.jobs.is_empty() and i >= 30) or clock >= 2.0, n + 3)
 	_check(inv.count("tools:workbench") == 1, "a workbench is made by hand")
 	# Out of the pit the action button dug, the player turns until there is room.
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
@@ -1494,7 +1500,7 @@ func _run_idle() -> void:
 		_check(over_step <= stalls, "%s keeps the budgeted loops under %.1f ms%s" % [r[0], step_limit,
 			" (%.1f just after a jump)" % jump_limit if after_jump > 0 else ""])
 		_check(over_free <= stalls, "%s keeps the rest of a frame under %.1f ms" % [r[0], free_limit])
-		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT, BENCH]:
+		if r[0] in [RING, RING_FILLED, LANDING, BACK, MOWING, DIGGING, ACTION, PIT, BENCH, CORD, WORKBENCH]:
 			# Their one-off frames (events) pass the limit, but never by a chunk.
 			var most: float = chunk_ms * float(ROOM.get(r[0], 1.0))
 			_check(worst_free < most, "%s: no frame takes a chunk past the budgets (%.1f ms of %.1f)" % [

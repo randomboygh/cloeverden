@@ -5,7 +5,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## ScrollColumn, the dots) is seen at once in all its looks, on a phone too. It is made of the kit
 ## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList, HoldButton,
 ## StateButton, FoldStrip, FoldPart, HeadStrip, NotchPanel. Opened from «Тестирование» →
-## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
+## «Отладка» (SettingsMenu), over a shade of the screen; the cross or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
 ## `game` is the Main node.
@@ -98,7 +98,6 @@ var _tab_buttons := {}
 var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _said: Label
-var _close: Button
 ## The settings' rows of the «Строки» tab: the index chosen of each, by name, and the rows.
 var _picked := {}
 var _choices := ChoiceRows.new(NAME_WIDTH, VALUE_WIDTH, ARROW)
@@ -139,8 +138,6 @@ func _ready() -> void:
 	_said.clip_text = true
 	_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_said)
-	_close = Kit.button("[close]", close)
-	box.add_child(_close)
 	_choices.stepped.connect(_stepped)
 	get_parent().resized.connect(fit)
 	show_section(section)
@@ -666,43 +663,37 @@ func _lists_page() -> void:
 			b.show_state(k)
 			say(states[k][1]))
 		holds.add_child(b)
-	# A strip that folds what is under it (FoldStrip), its buttons at its end.
+	# A strip that folds what is under it (FoldStrip), its buttons at its end; the part opens and folds with a movement (FoldPart).
 	_caption("[a_strip_that_folds]")
 	var strip := FoldStrip.new("chest", Items.title("tools:chest"))
 	strip.tell("3/24")
 	strip.add_button("to_chest_all", "[move_everything_to_the_chest]", say.bind("[move_everything_to_the_chest]"))
 	strip.add_button("from_chest_all", "[take_everything_from_the_chest]", say.bind("[take_everything_from_the_chest]"))
-	_list.add_child(strip)
-	var under := UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)
-	_list.add_child(under)
-	strip.turned.connect(func(on: bool) -> void:
-		strip.show_open(on)
-		under.visible = on)
-	# One whose part opens and folds under it with a movement (FoldPart).
+	_list.add_child(_unfolds(strip, [UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)]))
 	_caption("[a_part_that_unfolds]")
 	var more := FoldStrip.new("sliders", "[more_settings]")
 	more.tell("3")
-	_list.add_child(more)
-	var part := FoldPart.new(more)
-	for name: String in ["[music]", "[nature]", "[interface]"]:
-		part.column.add_child(Kit.button(name, say.bind(name), ROW_WIDTH, ARROW))
-	_list.add_child(part)
-	more.turned.connect(func(on: bool) -> void: part.turn(on, self, _scroll))
-	# The heading over several of them (HeadStrip): folded, it shows small pictures of what lies under it.
+	_list.add_child(_unfolds(more, ["[music]", "[nature]", "[interface]"].map(func(name: String) -> Control:
+		return Kit.button(name, say.bind(name), ROW_WIDTH, ARROW))))
+	# The heading over several of them (HeadStrip), its part holding theirs: folded, it shows small pictures of what lies under it.
 	_caption("[a_heading_over_strips]")
 	var head := HeadStrip.new("hammer", "[crafting]")
 	head.tell("2")
 	head.show_done(3)
+	head.show_folded({"kiln": false, "drying_rack": false})
 	head.add_button("from_chest_all", "[take_what_is_ready]", say.bind("[take_what_is_ready]"))
-	_list.add_child(head)
-	var parts := {"kiln": FoldStrip.new("kiln", Items.title("tools:kiln")), "drying_rack": FoldStrip.new("drying_rack", Items.title("tools:drying_rack"))}
-	for s: Control in parts.values():
-		_list.add_child(s)
-	head.turned.connect(func(on: bool) -> void:
-		head.show_open(on)
-		head.show_folded({} if on else {"kiln": false, "drying_rack": false})
-		for s: Control in parts.values():
-			s.visible = on)
+	_list.add_child(_unfolds(head, ["kiln", "drying_rack"].map(func(name: String) -> Control:
+		return _unfolds(FoldStrip.new(name, Items.title("tools:" + name)), [UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)]))))
+
+
+## Strip `strip` with the part it folds, whose rows are `rows`, open.
+func _unfolds(strip: FoldStrip, rows: Array) -> Control:
+	var part := FoldPart.new(strip, 2, 2)
+	for row: Control in rows:
+		part.column.add_child(row)
+	part.put(true)
+	strip.turned.connect(func(on: bool) -> void: part.turn(on, self, _scroll))
+	return part.boxed()
 
 
 func _held_picked(id: String) -> void:
@@ -755,7 +746,7 @@ func open_sample(whole: bool) -> Control:
 
 ## Opens a sample of the words at the controls (Callouts) over the gallery, saying what its tabs and its button are.
 func open_callouts() -> Control:
-	var c := SampleCallouts.new(_tab_buttons.values(), _close)
+	var c := SampleCallouts.new(_tab_buttons.values(), cross)
 	c.add_to_group("system_menu")
 	_samples.append(c)
 	c.closed.connect(say.bind("[got_it]"))
@@ -1126,7 +1117,7 @@ class SampleCallouts extends "res://src/client/ui/kit/callouts.gd":
 		say("close", func(n: int) -> Control: return Kit.paper([Kit.key_cap("Esc"), "[close]"], n), _close_button, ["up", "down"])
 
 
-## A sample window of the «Окна» page: a title, a line and «Закрыть»; `whole`: a `full` one.
+## A sample window of the «Окна» page: a title and a line; `whole`: a `full` one.
 class SampleWindow extends "res://src/client/ui/kit/window.gd":
 	signal closed
 	var _whole := false
@@ -1144,7 +1135,6 @@ class SampleWindow extends "res://src/client/ui/kit/window.gd":
 		if _whole:
 			box.add_child(Kit.gap())
 			box.get_child(box.get_child_count() - 1).size_flags_vertical = Control.SIZE_EXPAND_FILL
-		box.add_child(Kit.button("[close]", back))
 		show_fitted()
 
 	## The full one as large as the gallery that opens it (UiGallery.layout): as tall as the windows
@@ -1306,7 +1296,6 @@ class LightWindow extends "res://src/client/ui/kit/window.gd":
 			c.size_flags_horizontal = Control.SIZE_SHRINK_END
 			box.add_child(c)
 			wide -= 0.3
-		box.add_child(Kit.button("[close]", back))
 		show_fitted()
 
 	func _row() -> HBoxContainer:

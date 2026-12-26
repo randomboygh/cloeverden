@@ -8,7 +8,7 @@ window is made from the kit too, and a new shared part is added to the kit and t
 
 **Rows of buttons** (the owner's rule, 2026-12-20). In a window's row of buttons the main action — the amber
 `accent_button` («Save», «Play», «Agree», «Accept», «Update») or, where none is amber, the one the window is opened
-for — always stands on the right, the last in the row; the helpers («Back», «Cancel», «Close», «Decline», «Undo»,
+for — always stands on the right, the last in the row; the helpers («Cancel», «Decline», «Undo»,
 copy, paste, share) stand left of it. A column of buttons (the host and join screens, the sign) keeps the main one
 on top. The panels' lines too: the bag's wide action button and the craft tab's «make» (and the dye vat's
 «dye anew») stand on the right, what belongs to the main one joined to its left (the bag's «repair» or «sharpen», a
@@ -16,7 +16,18 @@ light's «place»), the helpers and the stations left of them. Buttons that say 
 (`StateButton`) and stand apart from those that do something, on top (the owner's layout of the bag, 2026-12-22). Shown
 in the gallery's «Buttons».
 
-**The arrow** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
+**Back and close** (the owner's rule, 2026-12-26). They stand in the window's head, never in a row at the bottom. The
+cross in the right corner closes the window from wherever it is. The arrow «Back» in the left corner goes to the screen
+before inside the same window (a page of the settings under its own, a record of the content editor, a mod of «New
+game», the knowledge book's history) and shows only while there is one; Escape does the same, and closes the window from
+its first screen. The main menu's pages have the arrow alone. `KitWindow.build(title)` makes the head; a window that
+builds it itself calls `make_head(text, on_close, parts)` (`parts`: more buttons left of the cross); `show_arrow(on)`
+shows the arrow, `back()` is what it does, `close()` what the cross does (`back()` unless the window says otherwise). A
+title too long for its room is written in the usual letters. A window that asks a question keeps «Cancel» beside its
+answer and has no cross (`closes = false`: a consent, a trade, the mirror, leaving a server), nor has the pause, whose
+way out is «Continue».
+
+**The arrow of a way on** (the owner's pick, 2026-12-22). A button of a menu that leads to another page in the same panel or window
 has an arrow «>» at its right end: `Kit.leads(button)`. In the main menu they are «Single player», «Multiplayer» and «Editors»; in
 the settings the wide buttons that open one of the window's own pages (`SUB_PAGES`: «Keys», «Privacy policy»,
 «Analytics», a row with `"leads": true`) and «What's new» of «Testing». A button that opens a window has none («Settings»,
@@ -211,23 +222,34 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   edges, so that a finger between two of them hits one. The wheel goes on to the list. Shown in the gallery's «Slots» (a tap lights a chip).
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
-  line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
-  and calls `show_open`; `light` marks one of several amber; `show_button` hides one of its buttons and shows it again.
-  The bag and the storages near. A strip nothing folds under is `Kit.section`.
+  line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner turns the
+  `FoldPart` under it, which has the strip show how it stands; `light` marks one of several amber; `show_button` hides one
+  of its buttons and shows it again. Whatever folds under a strip does it by a `FoldPart`, with its movement, never by
+  hiding rows at once (the owner's ask 2026-12-26). The bag and the storages near. A strip nothing folds under is
+  `Kit.section`.
 - `fold_part.gd` — `FoldPart`, what a strip folds, opening and folding under it with a movement (the owner's ask
   2026-12-26): room opens under the strip, its arrow turning (`FoldStrip.lean`), and the rows come into it one after
   another from the top, 0.3 to 0.5 s in all; folding, they go from the last. The window grows along as far as it may and
   its list scrolls for as much of the part to be in sight as there is room for, the strip still there. A tap meanwhile
   turns it round, a finger on the list takes the scroll. The list may as well fill its window (`KitWindow.full`): then it
-  only scrolls. `FoldPart.new(strip, gap)` goes into the list after its strip,
-  the rows into `column`; `turn(on, window, list)` moves it, `put(on)` does it at once, `finish()` ends the movement
-  before something else shows in its place (another tab, the window closed). Meanwhile `KitWindow.rides`: the window only
-  follows its parts' size. A folded part stays laid out, at no height, so rows made ahead cost nothing as it opens. Its
-  rows of choices leave the focus and are not refreshed while folded (`ChoiceRows.fold`, `unfold`). The settings' and the
-  server window's «More settings» ([maps-settings-debug.md](maps-settings-debug.md)).
+  only scrolls. `FoldPart.new(strip, gap, under)` goes into the list after its strip, or in one box with it where many
+  stand in a list (`boxed()`: folded, the box is as tall as the strip), the rows into `column`, `under` pixels below the
+  strip; `turn(on, window, list)` moves it, `put(on)` does it at once, `finish()` ends the movement before something else
+  shows in its place (another tab, the window closed). One part of a list moves at a time (`FoldPart.moves(list)`): another
+  tapped meanwhile ends the first one's way. Meanwhile `KitWindow.rides`: the window only follows its parts' size. With no
+  window given (null) the list keeps its height whatever is folded in it, its owner counting in what each part lacks
+  (`folded_away()`); `to_top` leads the strip to the list's top as the part opens (the ways to the types of storages).
+  A part's rows may be cells, which come and go one by one, their words too (`HotbarSlot.show_by`), or strips with parts
+  of their own. A folded part stays laid out, at no height, so rows made ahead cost nothing as it opens; those made right
+  before that are laid out as it does, and so are those nobody keeps up to date while it is folded (the slots of a
+  storage), which `sleep`, hidden till then. What a row's owner makes of it meanwhile (a choice turned off) holds. Rows of
+  choices leave the focus and are not refreshed while folded (`ChoiceRows.fold`, `unfold`). The settings' and the server
+  window's «More settings» ([maps-settings-debug.md](maps-settings-debug.md)), the bag's own slots, the storages near and
+  their types ([hud.md](hud.md)).
 - `head_strip.gd` — `HeadStrip`, a `FoldStrip` that heads several others (the owner's ask 2026-12-23): on a band of the
-  frames' lighter colour, its name bright, so that those under it read as its parts. `show_folded(icons)` puts small pale
-  pictures of what lies folded under it after its words (those there is no room for are left out, never the name),
+  frames' lighter colour, its name bright, so that those under it read as its parts: the rows of its `FoldPart` are the
+  boxes of their strips and parts. `show_folded(icons)` tells the small pale pictures of what lies under it, which stand
+  after its words while it is folded and fade as it opens (those there is no room for are left out, never the name),
   `show_done(n)` a green tick and how much there is ready to take, by the button that takes it. The types of storages in
   the bag (`StoreHeads`, [hud.md](hud.md)).
 - `notch_panel.gd` — `NotchPanel`, a sunken panel with its top right corner cut out for controls that belong to the
@@ -356,7 +378,8 @@ How it is made; nothing else draws a dot:
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
-  for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`) is lit where it stands and has no dots
+  for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`, the strips over the storages near and over the bag's own slots
+  by them, `stores/types`, `stores/fold`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world
   (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu; one of a
   computer alone has `PC`, and no dot leads to it on a phone or in a browser. A mark shows
