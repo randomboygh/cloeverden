@@ -8,7 +8,7 @@ const ASH_SIZE := Vector2i(16, 9)
 const ASH_KINDS := 48
 const ASH_STEPS := 4
 ## Patches to a cell of open ground, the share of them under a crown, on a steep place.
-const ASH_DENSE := 1.5
+const ASH_DENSE := 1.8
 const ASH_UNDER_CROWN := 0.4
 const ASH_STEEP := 0.7
 ## The flakes in the air at once: the fine and the large ones.
@@ -86,24 +86,27 @@ func _ready() -> void:
 	_quad.center_offset = Vector3(0.0, ASH_SIZE.y * 0.5 * PX - 0.12, 0.0)
 
 
-## Patches of ash seen from above at 3/4: ragged ovals, whole in the middle, coming apart into specks at the edge; each in
-## ASH_STEPS stages of being blown away.
+## Ash seen from above at 3/4: a few small flecks strewn over the picture, never one large patch, each of them loose at its
+## edge; in ASH_STEPS stages of being blown away.
 static func _patches() -> ImageTexture:
 	var img := Image.create_empty(ASH_SIZE.x * ASH_KINDS * ASH_STEPS, ASH_SIZE.y, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var rough := FastNoiseLite.new()
-	rough.seed = 14
-	rough.frequency = 0.16
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 14
 	for k in ASH_KINDS:
-		var half := Vector2(ASH_SIZE) * 0.5 * Vector2(rng.randf_range(0.5, 1.0), rng.randf_range(0.5, 1.0))
+		var flecks := []
+		for i in rng.randi_range(6, 11):
+			var half := Vector2(rng.randf_range(0.6, 1.5), rng.randf_range(0.55, 0.95))
+			flecks.append([Vector2(rng.randf_range(half.x, ASH_SIZE.x - half.x), rng.randf_range(half.y, ASH_SIZE.y - half.y)), half])
 		for y in ASH_SIZE.y:
 			for x in ASH_SIZE.x:
-				var d := ((Vector2(x, y) + Vector2(0.5, 0.5) - Vector2(ASH_SIZE) * 0.5) / half).length()
-				var n := rough.get_noise_2d(x + k * 40.0, y * 1.7)
-				var thick := 1.0 - d + n * 0.7 + (rng.randf() - 0.5) * 0.8
-				# Loose at the edge: whole only where it lies thick.
+				var thick := -1.0
+				for f: Array in flecks:
+					thick = maxf(thick, 1.15 - ((Vector2(x, y) + Vector2(0.5, 0.5) - f[0]) / f[1]).length())
+				thick += (rng.randf() - 0.5) * 0.5
+				# A speck of its own here and there.
+				if rng.randf() < 0.06:
+					thick = rng.randf_range(0.2, 0.8)
 				var tone := 1.0 if thick > 0.5 else 0.9
 				if rng.randf() < 0.1:
 					tone -= 0.12
@@ -150,7 +153,7 @@ func _strew(x: int, z: int) -> void:
 	var h := hash(Vector2i(x, z) + Vector2i(7001, 0))
 	var drift := 0.5 + 0.8 * _lie.get_noise_2d(x, z) + 0.6 * _lie.get_noise_2d(x * 3.3 + 500.0, z * 3.3)
 	var luck := (h >> 10 & 255) / 255.0
-	var want := ASH_DENSE * lerpf(0.3, 1.25, smoothstep(0.2, 0.9, drift)) * lerpf(0.4, 1.6, luck)
+	var want := ASH_DENSE * lerpf(0.45, 1.15, smoothstep(0.1, 1.0, drift)) * lerpf(0.65, 1.35, luck)
 	var cube: bool = world.form_at(x, y - 1, z) == WorldData.FORM_CUBE
 	if not cube:
 		want *= ASH_STEEP
