@@ -9,6 +9,8 @@ extends Node3D
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const Eaves := preload("res://src/shared/world/eaves.gd")
+const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
@@ -38,13 +40,8 @@ const DRIP_EVERY := Vector2(0.75, 3.6)
 ## A splash on a crown is drawn this much nearer the camera (world units, as much higher as keeps its place on the
 ## screen): the crown's drawn clumps stand out of its cells and would hide it.
 const CROWN_FRONT := 5.0
-## A roof's edge drips only where the land lies this many cells under it.
-const EAVE_HIGH := 2
 ## The most drops at once off roofs and crowns.
 const DRIPS_MOST := 1200
-## Seconds of rain till the water runs off roofs and crowns in full, and seconds it goes on dripping after it.
-const SOAKS := 12.0
-const DRIPS_ON := 140.0
 ## The pictures of a drop, 7 by 5 pixels each, its foot in the middle below: hanging, falling, four of a splash on
 ## something hard, four of one on soft ground (particle.gdshader drop_now). x bright, o half as bright.
 const SHAPES := [
@@ -70,8 +67,6 @@ var game
 var fx
 var splashes: MultiMeshInstance3D
 var drips: MultiMeshInstance3D
-## How much water runs off roofs and crowns, 0..1 (SOAKS, DRIPS_ON).
-var dripping := 0.0
 ## The search going on: the splashes' numbers still to place, chunks still to look over for roofs' edges, trees still to
 ## look over; and what it has found, as MultiMesh buffers.
 var _splash_next := -1
@@ -160,10 +155,10 @@ func _hide(hide: bool, part: String) -> void:
 
 func update(delta: float, clock, indoor: bool) -> void:
 	var rain: float = clock.rain
-	if rain > 0.15:
-		dripping = minf(1.0, dripping + delta * rain / SOAKS)
-	else:
-		dripping = maxf(0.0, dripping - delta / DRIPS_ON)
+	# How much water runs off roofs and crowns; none over a desert, which the rain passed by.
+	var dripping: float = clock.dripping
+	if dripping > 0.0 and game.world != null and Biomes.sandstorms(game.world.biome_at(floori(game.player.position.x / CELL), floori(game.player.position.z / CELL))):
+		dripping = 0.0
 	var on: bool = fx.enabled and game.world != null
 	var wet: bool = on and not indoor and rain > 0.15 and not hidden.get(SPLASH_PART, false)
 	var runs: bool = on and dripping > 0.0 and not hidden.get(DRIP_PART, false)
@@ -321,64 +316,32 @@ func _roof_edges(key: Vector2i) -> void:
 	if had.is_empty() or had[0] != now:
 		var buf := PackedFloat32Array()
 		for col in c.air.size():
-			var solid: int = ~(c.air[col] | c.water[col] | c.leaf[col]) & w.all_bits
-			var top: int = w.top_level(solid)
-			# Built, not grown.
-			if top < EAVE_HIGH or c.wild[col] & (1 << top) != 0 or c.logs[col] & (1 << top) != 0:
-				continue
-			_eave(buf, key.x * w.CHUNK + col % w.CHUNK, key.y * w.CHUNK + col / w.CHUNK, top)
+			var x: int = key.x * w.CHUNK + col % w.CHUNK
+			var z: int = key.y * w.CHUNK + col / w.CHUNK
+			var top := Eaves.built_top(w, x, z)
+			if top >= 0:
+				_eave(buf, x, z, top)
 		had = [now, buf]
 		_eaves[key] = had
 	_drip_buf.append_array(had[1])
 
 
-## The sides of built column (`x`, `z`) with its top at level `top` that its water runs off: down its slope, over
-## land at least EAVE_HIGH cells lower, off a roof (air under it or under the column behind it), not off a bare wall.
+## The drops off the sides of built column (`x`, `z`) with its top at level `top` that its water runs off (Eaves).
 func _eave(buf: PackedFloat32Array, x: int, z: int, top: int) -> void:
 	var w = game.world
-	var f: int = w.form_at(x, top, z)
+	var from := (top if w.form_at(x, top, z) != WorldData.FORM_CUBE else top + 1) * CELL
 	for d: Vector2i in WorldData.SIDES:
-		var ex := 0.5 + d.x * 0.5
-		var ez := 0.5 + d.y * 0.5
-		if f != WorldData.FORM_CUBE and WorldData.form_top(f, ex, ex, ez, ez) > 0.3:
-			continue
-		if f == WorldData.FORM_CUBE and (_slopes(x + d.y, top, z + d.x) or _slopes(x - d.y, top, z - d.x)):
-			# The end of a ridge: the water runs down the slopes beside it, not over the gable.
-			continue
-		var under: int = w.surface_y(x + d.x, z + d.y)
-		var land := under
-		if under < 0:
-			land = w.top_level(w.water_col(x + d.x, z + d.y)) + 1
-		if land <= 0 or top - land < EAVE_HIGH - 1:
-			continue
-		if not (_hollow(x, z, top) or _hollow(x - d.x, z - d.y, top + 1)):
+		var land := Eaves.falls_to(w, x, z, top, d)
+		if land < 0:
 			continue
 		var h := hash(Vector3i(x, top, z)) ^ hash(d)
 		var m: int = w.get_cell(x + d.x, land - 1, z + d.y)
-		var from := (top if f != WorldData.FORM_CUBE else top + 1) * CELL
 		for i in EAVE_DROPS:
 			h = hash(h + i)
 			var along := (i + 0.5) / EAVE_DROPS - 0.5
 			# A pixel off the edge, so the wall does not hide it: seen right under the roof's last row of pixels.
 			var at := Vector2(x + 0.5 + d.x * 0.5 + absf(d.y) * along, z + 0.5 + d.y * 0.5 + absf(d.x) * along) * CELL + Vector2(d) * PX
 			_drip(buf, h, at, from, land * CELL + 0.02, _soft_at(m))
-
-
-## Whether the block of column (`x`, `z`) at level `y` or under it is a ramp of a roof.
-func _slopes(x: int, y: int, z: int) -> bool:
-	var w = game.world
-	return w.form_at(x, y, z) != WorldData.FORM_CUBE or w.form_at(x, y - 1, z) != WorldData.FORM_CUBE
-
-
-## Whether column (`x`, `z`) has its highest solid cell at or just under level `most` and air under what it stands on.
-func _hollow(x: int, z: int, most: int) -> bool:
-	var w = game.world
-	var solid: int = ~(w.air_col(x, z) | w.water_col(x, z) | w.leaf_col(x, z)) & w.all_bits
-	var top: int = w.top_level(solid)
-	if top < 3 or top > most + 1:
-		return false
-	# Within three cells: a roof two cells thick still counts.
-	return ~solid & (7 << (top - 3)) != 0
 
 
 func _drip(buf: PackedFloat32Array, h: int, at: Vector2, from: float, land: float, soft: float) -> void:

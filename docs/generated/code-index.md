@@ -802,6 +802,7 @@ sentence of its own description. Who loads a script: `python3 tools/doc_index.py
 - `src/shared/world/demo_world.gd`: The demo world's things, part 3 and the last (see demo_land.gd; callers preload this one): what the plan sets down in its town (Placed.put_plan, a new world only): the doors and gates, the windows,…
 - `src/shared/world/door.gd`: The door of a world that is being played on this computer (2ю item 5, decision 245).
 - `src/shared/world/drifts.gd`: Snowdrifts: where they lie and how high (shared by the server and the client).
+- `src/shared/world/eaves.gd`: The edges of roofs the rain runs off: what is drawn dripping there (RainSplashes), what fills a barrel set under one (Placed) and wets who stands there (Character) all ask here, so they agree.
 - `src/shared/world/grass.gd`: What grows on the top of a ground cell: the plants drawn there (Foliage) are the ones cutting the grass gives (WorldActions), so both read them from here, from a hash of the cell and slow noises over…
 - `src/shared/world/growth.gd`: Trees and bushes growing in the world: the shape a tree of a species takes (Trees has the species) and the cells it fills.
 - `src/shared/world/knock.gd`: Asks at the door of a world of this computer (Door) whether somebody plays it: a server without a window, the server made in another window of the game, single player there.

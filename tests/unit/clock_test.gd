@@ -671,11 +671,13 @@ func _test_shrooms() -> void:
 	snowy.snow = 0.9
 	snowy.wet = 0.3
 	snowy.puddles = 0.4
+	snowy.dripping = 0.6
 	snowy.clouds = 0.85
 	var back := Clock.new()
 	back.from_dict(JSON.parse_string(JSON.stringify(snowy.to_dict())))
 	_check(back.weather == snowy.weather and is_equal_approx(back.weather_left, 0.2) and is_equal_approx(back.snowing, 0.8)
 		and is_equal_approx(back.snow, 0.9) and is_equal_approx(back.wet, 0.3) and is_equal_approx(back.puddles, 0.4)
+		and is_equal_approx(back.dripping, 0.6)
 		and is_equal_approx(back.clouds, 0.85), "the weather, its snowfall and the snow lying are kept in the save: %s" % [snowy.to_dict()])
 	var odd := Clock.new()
 	odd.from_dict({"weather": "nonsense", "snow": 7.0, "weather_left": -3.0})

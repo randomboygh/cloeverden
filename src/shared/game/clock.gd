@@ -89,6 +89,8 @@ const MORNING_FOG_LOOK := [Vector2.ZERO, Vector2(0.55, 0.7), Vector2(0.9, 4.8)]
 ## over this many days of the game, sooner in the summer sun, slower in the cold.
 const PUDDLE_FILL := 0.04
 const PUDDLE_DAYS := 0.3
+const SOAKS := 12.0
+const DRIPS_ON := 140.0
 ## Mushrooms that come up after rain (Plants `after_rain`, a puffball): rain soaks the
 ## ground for SOAK_DAYS; once it stops they grow on the soaked ground, all of them in
 ## SHROOM_GROW days, and wither over SHROOM_FADE days once it has dried.
@@ -230,6 +232,9 @@ var wet := 0.0
 ## How much water stands in puddles after rain, 0..1: they fill in rain and dry out
 ## slowly after it (PUDDLE_DAYS).
 var puddles := 0.0
+## How much water runs off roofs and tree crowns, 0..1: in full after SOAKS seconds of a downpour, dripping on for
+## DRIPS_ON seconds after the rain (RainSplashes draws it; Placed, Character: who and what stands under it).
+var dripping := 0.0
 ## Days the ground stays soaked after the last rain, and how far the mushrooms that come
 ## up after rain have grown, 0..1 (see SOAK_DAYS, shroom_size).
 var soak := 0.0
@@ -728,6 +733,10 @@ func _change_weather(delta: float) -> void:
 	elif not winter:
 		snow = move_toward(snow, 0.0, days(delta) * SNOW_MELT)
 	wet = move_toward(wet, 1.0 if rain > 0.2 else 0.0, delta * (0.15 * rain if rain > 0.2 else 0.03))
+	if rain > 0.15:
+		dripping = minf(1.0, dripping + delta * rain / SOAKS)
+	else:
+		dripping = maxf(0.0, dripping - delta / DRIPS_ON)
 	if rain > 0.2:
 		puddles = minf(1.0, puddles + delta * PUDDLE_FILL * rain)
 	else:
@@ -748,7 +757,7 @@ func freeze_water() -> void:
 ## What a playtest may put back of the weather and what it left (Cheats «weather_state»,
 ## the benchmark undoing its weathers): each field and its most.
 const STATE_MOST := {"rain": 1.0, "snowing": 1.0, "hail": 1.0, "sand": 1.0, "fog": 1.0, "clouds": 1.0, "snow": 1.0,
-	"wet": 1.0, "puddles": 1.0, "soak": SOAK_DAYS, "shrooms": 1.0, "leaf_fall": 1.0}
+	"wet": 1.0, "puddles": 1.0, "dripping": 1.0, "soak": SOAK_DAYS, "shrooms": 1.0, "leaf_fall": 1.0}
 
 
 ## Sets the fields of STATE_MOST that `d` gives as numbers, each clamped; the rest stay.
@@ -822,7 +831,7 @@ func to_dict() -> Dictionary:
 	return {"ran": snappedf(ran, 0.01), "day": day, "time": time_of_day, "season": season, "season_clock": season_clock, "leaf_fall": leaf_fall,
 		"warm_days": warm_days, "springs": springs, "soak": soak, "shrooms": shrooms, "weather": WEATHERS[weather].id,
 		"weather_left": weather_left, "rain": rain, "snowing": snowing, "hail": hail, "sand": sand, "fog": fog,
-		"clouds": clouds, "snow": snow, "wet": wet, "puddles": puddles,
+		"clouds": clouds, "snow": snow, "wet": wet, "puddles": puddles, "dripping": dripping,
 		"ahead": ahead.map(func(a: Array) -> Array: return [WEATHERS[int(a[0])].id, a[1]])}
 
 
@@ -843,7 +852,7 @@ func from_dict(d: Dictionary) -> void:
 	if d.has("weather"):
 		weather = maxi(0, WEATHERS.map(func(w: Dictionary) -> String: return w.id).find(str(d.weather)))
 		weather_left = clampf(float(d.get("weather_left", weather_left)), 0.01, WEATHER_DAYS.y)
-		for k: String in ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles"]:
+		for k: String in ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles", "dripping"]:
 			set(k, clampf(float(d.get(k, get(k))), 0.0, 1.0))
 	ahead.clear()
 	var ids: Array = WEATHERS.map(func(w: Dictionary) -> String: return w.id)
@@ -861,7 +870,7 @@ const SNAPSHOT: Array[StringName] = [&"day", &"time_of_day", &"time_speed", &"re
 	&"season", &"season_clock", &"season_days", &"weather", &"weather_auto", &"real_wind", &"weather_left", &"rain",
 	&"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze", &"storm_wind", &"wind_angle", &"wind_to",
 	&"leaf_fall", &"clouds", &"snow", &"wet", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
-	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind"]
+	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind", &"dripping"]
 
 
 ## All the clock shows (the time, the season, the weather and what it leaves on the

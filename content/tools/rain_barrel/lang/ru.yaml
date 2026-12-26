@@ -6,7 +6,7 @@
 
 # content/tools/rain_barrel/data/items.yaml
 "[tools.items.rain_barrel]": "Бочка для дождя"
-"[tools.items.rain_barrel.about]": "Открытая бочка. Под открытым небом набирает дождь; вмещает меньше, чем шкура на кольях, зато занимает одну клетку."
+"[tools.items.rain_barrel.about]": "Открытая бочка. Под открытым небом набирает дождь; вмещает меньше, чем шкура на кольях, зато занимает одну клетку. Под краем крыши наполняется вдвое быстрее."
 
 # content/tools/rain_barrel/data/recipes.yaml
 "[tools.recipes.rain_barrel]": "Бочка для дождя"

@@ -1848,12 +1848,13 @@ void fragment() {
 	bool mossy = top && side == 0 && under_ore == STONE && !cap && warm < 0.5;
 	// Leaves fallen under the crowns as the trees lose them. None lie under a
 	// roof, an overhang or a cave ceiling: not on the floor of a house under a tree.
-	bool leafy = top && !cap && !roof && tile != NONE && leaf_litter > 0.0;
+	// (A number, asked anew after the loops: `anew`.)
+	int leafy = top && !cap && !roof && tile != NONE && leaf_litter > 0.0 ? 1 : 0;
 	// The patches of ground (ground_patch) the look goes by, all looked up here: for snow its drifts, its ripples and how
 	// deep it lies on a laid pattern; for the ground two of its kind, then the moss's and the leaves'.
 	// From the last one asked for down to the first, nothing is done for those after it.
 	vec4 spots = vec4(0.5);
-	int asked = snowy ? (lined ? 2 : 1) : (leafy ? 3 : (mossy ? 2 : (plain ? 1 : -1)));
+	int asked = snowy ? (lined ? 2 : 1) : (leafy > 0 ? 3 : (mossy ? 2 : (plain ? 1 : -1)));
 	for (int k = 3; k >= 0; k--) {
 		if (k > asked) {
 			continue;
@@ -1991,7 +1992,8 @@ void fragment() {
 	vec2 patch_at = vec2(texel.x + floor(fract(sin(floor(texel.z * 0.25) * 12.9898) * 437.585) * 4.0), texel.z);
 	vec2 leaf_at = floor(patch_at * 0.25);
 	patch_at -= leaf_at * 4.0;
-	if (lined || (leafy && !snowed)) {
+	leafy = snowed ? 0 : anew(leafy);
+	if (lined || leafy > 0) {
 		vec2 rt = wt + texel.y * 37.0;
 		for (int k = 3; k >= 0; k--) {
 			if (k > 1 && !lined) {
@@ -2008,7 +2010,7 @@ void fragment() {
 	// tree over them, some dried brown, thicker in patches. The cover goes from 1 under a crown to 0 a column away: with
 	// some noise on it the leaves thin out to a ragged edge round the crown rather than fill the squares of the
 	// columns it covers.
-	if (leafy && !snowed) {
+	if (anew(leafy) > 0) {
 		// The leaf's halves lie along one diagonal or the other: 1 its lit edge, 2 its midrib, 3 its shaded half.
 		vec2 on = patch_at - floor(fract(dice.xy * vec2(91.7, 53.3)) * 2.0);
 		float part = (dice.y < 0.5 ? on.x : 2.0 - on.x) + on.y;
