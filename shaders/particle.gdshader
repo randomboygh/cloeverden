@@ -49,7 +49,7 @@ uniform float foot_cut = 0.0;
 uniform float over_feet = 0.0;
 
 // 1 for the drops that fall off roofs and crowns and the splashes of the rain (RainSplashes, a MultiMesh): each instance
-// runs through one drop again and again by TIME alone, so nothing of it is worked out a frame on the CPU. Its custom data:
+// runs through one drop again and again by game_time alone, so nothing of it is worked out a frame on the CPU. Its custom data:
 // x the seconds from one drop to the next, y its own start (over 1: it breaks on soft ground), z its rank (`share`), w how
 // far it falls (0 for a splash of the rain itself, which lands elsewhere in its cell each time, below 0 for one that keeps
 // its place, on a slope). `frames` of its shape: the hanging drop, the falling one, four of a splash on something hard,
@@ -66,7 +66,7 @@ varying flat float frame;
 
 // The picture of a drop (`drops`) with custom data `own` now, -1 for none, and how far from its place it is.
 float drop_now(vec4 own, out vec3 moved) {
-	float turn = TIME / own.x + own.y;
+	float turn = game_time / own.x + own.y;
 	float s = fract(turn) * own.x;
 	moved = vec3(0.0);
 	if (own.w > 0.0) {
