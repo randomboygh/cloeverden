@@ -1648,9 +1648,6 @@ func _every_window(main: Node) -> void:
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
-	for i in 2:
-		await _key(KEY_F3)
-	_check(LastLog.pressed_now[-1].ends_with(" key stats"), "the key itself is kept for a crash's report: %s" % [LastLog.pressed_now])
 	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
 	hud.open_settings("settings")
 	menu.show_section("game")
@@ -1665,6 +1662,9 @@ func _every_window(main: Node) -> void:
 		menu.open(page)
 		await _sweep(page)
 		_check(menu._feedback.visible == (page == "changes"), "«Идеи и отзывы» stands under «Что нового» alone (%s)" % page)
+	for i in 2:
+		await _key(KEY_F3)
+	_check(LastLog.pressed_now[-1].ends_with(" key stats"), "a key of the game is kept for a crash's report: %s" % [LastLog.pressed_now])
 	menu.close()
 	if hud.menu_panel.visible:
 		hud.toggle_menu()

@@ -2,6 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## The view's effects: fire shadows, glow and window lights, two-faced cut walls, small effects,
 ## hot ground and the sun rays.
 
+const ScriptErrors := preload("res://tests/script_errors.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const AirEffects := preload("res://src/client/view/air_effects.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
@@ -25,7 +26,6 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Props := preload("res://src/client/game/props.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
-const ScriptErrors := preload("res://tests/script_errors.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
