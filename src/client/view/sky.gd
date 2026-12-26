@@ -5,6 +5,7 @@ extends RefCounted
 ## on the ground, puddles after rain, how strong the sunlight among the trees is (SunRays) and the fog on the ground. Everything the shaders need goes out as global shader parameters.
 ## `game` is the Main node that owns the scene.
 
+const DewRule := preload("res://src/shared/game/dew.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
@@ -131,13 +132,6 @@ const HOAR_EASE_DAYS := 0.03
 ## degrees leaves at least HOAR_WARN of the hoarfrost, under clouds too.
 const HOAR_WARN_BELOW := 12.0
 const HOAR_WARN := 0.8
-## Dew (the shader global `dew`, Dew's webs and glints; dew_target): after a clear still night too mild for hoarfrost
-## (all of it where its coldest is DEW_WARM degrees or more) drops lie on the grass. It gathers as the hoarfrost does and
-## the morning sun takes it off from DEW_DRY.x to DEW_DRY.y of its time; a wind shakes it off (none from DEW_WIND.y of
-## Clock.storm_wind).
-const DEW_WARM := 2.0
-const DEW_DRY := Vector2(0.33, 0.43)
-const DEW_WIND := Vector2(0.5, 1.2)
 ## Diamond dust (diamond_dust_target, Effects' `diamond` specks): on a calm clear day in a hard
 ## frost the air in the sun glitters with tiny drifting ice crystals, from DUST_FROM degrees
 ## (all of it at DUST_FULL), in the sun's light from DUST_SUN.x to DUST_SUN.y; clouds take
@@ -288,7 +282,8 @@ var ice_pin := -1.0
 ## a value pinned >= 0 by `hoar_pin` (shots, tests) wins.
 var hoarfrost := 0.0
 var hoar_pin := -1.0
-## How much dew lies round the player, 0 none .. 1 a wet morning (see DEW_WARM); `dew_pin` 0 or more holds it.
+## How much dew lies round the player, 0 none .. 1 a wet morning (the shader global `dew`, with the
+## sun's light: grass.gdshader's drops; Dew's webs and glints); `dew_pin` 0 or more holds it.
 var dew := 0.0
 var dew_pin := -1.0
 ## How much diamond dust glitters in the air round the player, 0 none .. 1 a hard frost's
@@ -579,26 +574,7 @@ func _grow_hoarfrost(delta: float) -> void:
 	hoarfrost = move_toward(hoarfrost, hoarfrost_target(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
 
 
-## How much dew should lie now by `clock`, with the air `air` round the player (see DEW_WARM).
-static func dew_target(clock, air: float) -> float:
-	if clock.rain + clock.snowing + clock.hail > 0.05 or clock.season == Clock.WINTER or clock.snow > 0.05:
-		return 0.0
-	var clouds := clampf(clock.clouds, 0.0, 1.0)
-	var swing := Warmth.DAY_SWING * lerpf(1.0, Warmth.CLOUDED_SWING, clouds)
-	var coldest: float = air + Warmth.daily(clock) - swing
-	var mild := smoothstep(HOAR_FREEZE, DEW_WARM, coldest)
-	var clear := 1.0 - smoothstep(HOAR_CLOUDS.x, HOAR_CLOUDS.y, clouds)
-	var calm := 1.0 - smoothstep(DEW_WIND.x, DEW_WIND.y, clock.storm_wind)
-	var s: float = clock.sun_time()
-	var when: float
-	if s >= HOAR_MELT.x and s < HOAR_EVENING:
-		when = 1.0 - smoothstep(DEW_DRY.x, DEW_DRY.y, s)
-	else:
-		when = smoothstep(0.0, 1.0, fposmod(s - HOAR_EVENING, 1.0) / fposmod(HOAR_MELT.x - HOAR_EVENING, 1.0))
-	return mild * clear * calm * when
-
-
-## Eases the dew toward dew_target over `delta` seconds.
+## Eases the dew toward what lies by the rule (Dew.lies) over `delta` seconds.
 func _grow_dew(delta: float) -> void:
 	if dew_pin >= 0.0:
 		dew = dew_pin
@@ -608,7 +584,7 @@ func _grow_dew(delta: float) -> void:
 		return
 	var clock = game.clock
 	var air: float = Warmth.air(game.world, clock, game.player.position)
-	dew = move_toward(dew, dew_target(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
+	dew = move_toward(dew, DewRule.lies(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
 
 
 ## How much diamond dust should glitter now by `clock`, with the air `air` round the player

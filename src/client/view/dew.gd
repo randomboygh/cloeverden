@@ -2,21 +2,19 @@ extends Node3D
 ## A clear morning's dew (the user's pick, decision 323, item 13): the spiders' webs between the bushes, strung with
 ## drops, and the brightest glints over the grass. The drops on the grass itself are grass.gdshader's (`dew`); how much
 ## of it all there is says Sky.dew. Held and stepped by Effects.
-## A web hangs between two bushes standing near one another, for a share of such pairs by a chance that comes of their
-## cells: the same for every player. All of them are one MultiMesh (web.gdshader), looked for anew every LOOK seconds.
+## Where webs hang and which are torn is the rule's (src/shared/game/dew.gd). All of them are one MultiMesh (web.gdshader):
+## those of the chunks round the view, looked for anew as it comes to another chunk and every LOOK seconds; a torn one is gone
+## within TEAR_LOOK.
 
+const DewRule := preload("res://src/shared/game/dew.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
-const Foliage := preload("res://src/client/world/foliage.gd")
-const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WebShader := preload("res://shaders/web.gdshader")
 
 const CELL := WorldData.CELL
 const PX := 1.0 / 16.0
-const LOOK := 1.0
-## How far apart (cells) two bushes with a web between them are, and the share of such pairs that have one.
-const APART := Vector2(2.2, 5.1)
-const SHARE := 0.6
+const LOOK := 4.0
+const TEAR_LOOK := 0.1
 const MOST := 48
 ## How far from the view's middle webs are looked for, in chunks.
 const REACH := 2
@@ -26,13 +24,21 @@ const PICTURES := 8
 ## How dense a spoke and a ring of a web are (the picture's alpha; a drop's is 1).
 const SPOKE := 0.3
 const RING := 0.55
+## The brightest glints at once, and the sun's light they need.
 const GLINTS := 14
+const SUNNY := 0.25
 
+## The world the webs hang in (WorldData) and its clock, given by Effects.
 var world
-var share := SHARE
+var clock
+## The webs shown now (DewRule.webs_of).
+var webs := []
 var _webs: MultiMeshInstance3D
 var _glints: CPUParticles3D
+var _near := []
+var _home := Vector2i.MAX
 var _look := 0.0
+var _tear := 0.0
 
 
 ## `glints` an emitter of stars (Effects).
@@ -66,70 +72,42 @@ func _ready() -> void:
 func update(delta: float, dew: float, sun: float, at: Vector3, on: bool) -> void:
 	on = on and dew > 0.02 and world != null
 	_webs.visible = on
-	_glints.emitting = on and sun > 0.25 and not _glints.emission_points.is_empty()
+	_glints.emitting = on and sun > SUNNY and not _glints.emission_points.is_empty()
 	if not on:
-		_look = 0.0
+		webs = []
+		_home = Vector2i.MAX
 		return
 	_look -= delta
-	if _look <= 0.0:
+	_tear -= delta
+	var home := WorldData.chunk_key(floori(at.x / CELL), floori(at.z / CELL))
+	if _look <= 0.0 or home != _home:
 		_look = LOOK
-		_hang(at)
+		_home = home
+		_near = []
+		for z in range(-REACH, REACH + 1):
+			for x in range(-REACH, REACH + 1):
+				_near.append_array(DewRule.webs_of(world, home + Vector2i(x, z)))
 		_strew(at)
+		_tear = 0.0
+	if _tear <= 0.0:
+		_tear = TEAR_LOOK
+		var whole := _near.filter(func(web: Array) -> bool: return not DewRule.torn(world, clock, web[0]))
+		if whole != webs:
+			webs = whole
+			_hang()
 
 
-func _hang(at: Vector3) -> void:
-	var mid := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
-	var n := 0
+func _hang() -> void:
 	var mm := _webs.multimesh
-	for web: Array in webs_near(world, mid, share):
-		if n >= MOST:
-			break
-		var a: Vector3 = web[0]
-		var b: Vector3 = web[1]
-		var way := b - a
-		var foot := (a + b) * 0.5
-		foot.y = minf(a.y, b.y) + PX
-		mm.set_instance_transform(n, Transform3D(Basis(Vector3(way.x, 0.0, way.z), Vector3.UP, Vector3(-way.z, 0.0, way.x).normalized()), foot))
-		var r: float = web[2]
-		mm.set_instance_custom_data(n, Color(floorf(r * PICTURES), r, 1.0, Vector2(way.x, way.z).length() / PX))
-		n += 1
+	var n := mini(webs.size(), MOST)
+	for i in n:
+		var web: Array = webs[i]
+		var way: Vector3 = web[2] - web[1]
+		var foot: Vector3 = (web[1] + web[2]) * 0.5
+		foot.y = minf(web[1].y, web[2].y) + PX
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3(way.x, 0.0, way.z), Vector3.UP, Vector3(-way.z, 0.0, way.x).normalized()), foot))
+		mm.set_instance_custom_data(i, Color(minf(floorf(web[3] * PICTURES), PICTURES - 1), web[3], 0.0, Vector2(way.x, way.z).length() / PX))
 	mm.visible_instance_count = n
-
-
-## The webs within REACH chunks of cell `mid`: [the foot of one bush, of the other, the web's own chance 0..1].
-static func webs_near(w, mid: Vector2i, part: float) -> Array:
-	var cells: Array[Vector3i] = []
-	for z in range(-REACH, REACH + 1):
-		for x in range(-REACH, REACH + 1):
-			cells.append_array(w.bushes_in(mid.x + x * WorldData.CHUNK, mid.y + z * WorldData.CHUNK))
-	cells.sort()
-	var out := []
-	var taken := {}
-	for i in cells.size():
-		for j in range(i + 1, cells.size()):
-			var d := cells[j] - cells[i]
-			if float(d.x) > APART.y:
-				break
-			var far := Vector2(d.x, d.z).length()
-			if far < APART.x or far > APART.y or absi(d.y) > 1 or taken.has(cells[i]) or taken.has(cells[j]):
-				continue
-			var r := float(posmod(hash([cells[i], cells[j]]), 4096)) / 4096.0
-			if r >= part or not _open(w, cells[i], cells[j]):
-				continue
-			taken[cells[i]] = true
-			taken[cells[j]] = true
-			out.append([Foliage.bush_foot(w, cells[i]), Foliage.bush_foot(w, cells[j]), r / part])
-	return out
-
-
-## Whether nothing stands on the straight way between the bushes in `a` and `b`.
-static func _open(w, a: Vector3i, b: Vector3i) -> bool:
-	var y := maxi(a.y, b.y)
-	for k in range(1, 5):
-		var p := Vector3(a).lerp(Vector3(b), k / 5.0)
-		if w.surface_y(roundi(p.x), roundi(p.z)) > y:
-			return false
-	return true
 
 
 ## The points the brightest glints may come up at: over the grass round `at`.

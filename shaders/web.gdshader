@@ -1,7 +1,7 @@
 // The spiders' webs between the bushes on a dewy morning (Dew): upright cards standing in the world, each from one bush
 // to the other, their threads strung with drops that catch the sun. The picture's alpha says what a texel is: a thread
 // (as dense as it is drawn) or a drop on one (whole).
-// INSTANCE_CUSTOM: x the web's picture (its row), y its own chance, z how much of it is left (0 torn), w its width in texels.
+// INSTANCE_CUSTOM: x the web's picture (its row), y its own chance, w its width in texels.
 shader_type spatial;
 render_mode world_vertex_coords, unshaded, cull_disabled, blend_mix, shadows_disabled, depth_draw_never;
 
@@ -42,10 +42,10 @@ void fragment() {
 	bool drop = t.a > 0.8;
 	float h = hash12(vec2(px) + one.y * 71.0);
 	float flash = drop ? smoothstep(0.75, 1.0, sin(game_time * (0.6 + 1.2 * h) + h * 40.0 + dot(world_pos.xz - player_pos.xz, vec2(1.1, 0.7)))) : 0.0;
-	vec3 col = mix(vec3(0.72, 0.82, 0.92), vec3(0.93, 0.98, 1.0), drop ? 1.0 : 0.0) * (0.35 + 0.65 * dew.y);
+	vec3 col = mix(vec3(0.72, 0.82, 0.92), vec3(0.93, 0.98, 1.0), drop ? 1.0 : 0.0) * (0.12 + 0.88 * dew.y);
 	col += mix(vec3(1.0, 0.9, 0.7), vec3(0.75, 0.9, 1.0), step(0.5, fract(h * 17.0))) * flash * dew.y;
 	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
 	ALBEDO = col * (1.0 - veiled.a) + veiled.rgb;
-	ALPHA = (drop ? 0.95 : t.a) * smoothstep(0.0, 0.6, dew.x) * one.z;
+	ALPHA = (drop ? 0.95 : t.a) * smoothstep(0.0, 0.6, dew.x);
 	COMPAT_ALBEDO
 }

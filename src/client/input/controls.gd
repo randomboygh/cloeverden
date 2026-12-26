@@ -490,7 +490,7 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 		_start_stroke(button, pos, true, target.bush)
 		return
 	if not idle and (use in ["tool", "hand"] or not target.has("bush")):
-		if not target.has("bush") and Input.is_mouse_button_pressed(button):
+		if not target.has("bush") and not target.has("web") and Input.is_mouse_button_pressed(button):
 			# A thing acts as the press lifts over it; a tap that came as the press lifted (the
 			# first-person view's, LookSwipe) acts at once.
 			press.begin(target, button, pos, _gather)

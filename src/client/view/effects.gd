@@ -337,6 +337,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	leaves.emitting = shedding and not leaves.emission_points.is_empty()
 	_update_petals(view, sky, clock, outside)
 	dew.world = world
+	dew.clock = clock
 	dew.update(delta, sky.dew, sky.sun_light, PixelView.world_at(view, ground), enabled)
 	step_moths(delta, view, sky, clock, enabled and calm)
 	bolt_time -= delta
@@ -388,6 +389,11 @@ func _make_dew() -> void:
 	(stars.mesh as QuadMesh).material.set_shader_parameter("shape", _star())
 	dew = Dew.new(stars)
 	add_child(dew)
+
+
+## The spiders' webs seen now (Dew.webs), for a tap on one.
+func webs_shown() -> Array:
+	return dew.webs
 
 
 ## The diamond dust's emitter (see `diamond`): 1 px specks drifting slowly down and with the

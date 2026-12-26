@@ -723,6 +723,7 @@ func _test_requests_reach() -> void:
 	w.drops.erase(far_key)
 	_check(net.request(Protocol.GATHER, [{"drop": [Vector2i(0, 0), 99]}]).value == false
 		and net.request(Protocol.GATHER, [{"drop": "x"}]).value == false and net.request(Protocol.GATHER, [{"bush": "x"}]).value == false
+		and net.request(Protocol.GATHER, [{"web": "x"}]).value == false and net.request(Protocol.GATHER, [{"web": Vector3i(9, 9, 9)}]).value == false
 		and net.request(Protocol.GATHER, [{"tree": Vector2i(1, 1)}]).value == false and net.request(Protocol.GATHER, [{"tree": 3}]).value == false,
 		"a target of another shape, or a tree that is not there, is refused")
 

@@ -170,6 +170,9 @@ var bush_chunks := {}
 ## wait in the light layer (nature) while it is away.
 var bush_picked := {}
 var bush_twigs := {}
+## The spiders' webs torn, by the cell of the bush each is told by: the morning it was torn (Dew.morning; whole again on
+## another). A light mark kept and cleared with the two above.
+var web_torn := {}
 ## What has been gathered by hand from standing trees this year, by the trunk's column:
 ## branches broken off, seeds and fruit picked (how many). Spring clears them (see
 ## Gathering, Chunk.spring); light marks like the bushes' (note_light).
@@ -265,10 +268,10 @@ var spring := 0
 var nature := {}
 ## The per-tree and per-bush records of what was gathered this year, which spring clears.
 const GATHERED_TREE := ["tree_twigs", "tree_seeds", "tree_fruits"]
-const GATHERED_BUSH := ["bush_picked", "bush_twigs"]
+const GATHERED_BUSH := ["bush_picked", "bush_twigs", "web_torn"]
 ## Per-cell records of the bushes (by the bush's cell, Vector3i), kept and saved with
 ## the chunk the bush stands in. Each name is a Dictionary var of this class.
-const BUSH_MAPS := ["bushes", "bush_picked", "bush_twigs"]
+const BUSH_MAPS := ["bushes", "bush_picked", "bush_twigs", "web_torn"]
 ## Per-tree records (by the trunk's column, Vector2i), kept and saved with the chunk of
 ## the trunk.
 const TREE_MAPS := ["tree_twigs", "tree_seeds", "tree_fruits", "tree_pieces", "tree_cut"]
@@ -432,6 +435,7 @@ func remove_chunk(key: Vector2i) -> void:
 		bushes.erase(cell)
 		bush_picked.erase(cell)
 		bush_twigs.erase(cell)
+		web_torn.erase(cell)
 	bush_chunks.erase(key)
 	if tree_chunks.has(key):
 		trees_changed += 1
@@ -1140,6 +1144,7 @@ func remove_bush(cell: Vector3i) -> void:
 	bushes.erase(cell)
 	bush_picked.erase(cell)
 	bush_twigs.erase(cell)
+	web_torn.erase(cell)
 	var key := Vector2i(cell.x >> SHIFT, cell.z >> SHIFT)
 	if bush_chunks.has(key):
 		bush_chunks[key].erase(cell)
