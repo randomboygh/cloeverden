@@ -663,43 +663,37 @@ func _lists_page() -> void:
 			b.show_state(k)
 			say(states[k][1]))
 		holds.add_child(b)
-	# A strip that folds what is under it (FoldStrip), its buttons at its end.
+	# A strip that folds what is under it (FoldStrip), its buttons at its end; the part opens and folds with a movement (FoldPart).
 	_caption("[a_strip_that_folds]")
 	var strip := FoldStrip.new("chest", Items.title("tools:chest"))
 	strip.tell("3/24")
 	strip.add_button("to_chest_all", "[move_everything_to_the_chest]", say.bind("[move_everything_to_the_chest]"))
 	strip.add_button("from_chest_all", "[take_everything_from_the_chest]", say.bind("[take_everything_from_the_chest]"))
-	_list.add_child(strip)
-	var under := UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)
-	_list.add_child(under)
-	strip.turned.connect(func(on: bool) -> void:
-		strip.show_open(on)
-		under.visible = on)
-	# One whose part opens and folds under it with a movement (FoldPart).
+	_list.add_child(_unfolds(strip, [UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)]))
 	_caption("[a_part_that_unfolds]")
 	var more := FoldStrip.new("sliders", "[more_settings]")
 	more.tell("3")
-	_list.add_child(more)
-	var part := FoldPart.new(more)
-	for name: String in ["[music]", "[nature]", "[interface]"]:
-		part.column.add_child(Kit.button(name, say.bind(name), ROW_WIDTH, ARROW))
-	_list.add_child(part)
-	more.turned.connect(func(on: bool) -> void: part.turn(on, self, _scroll))
-	# The heading over several of them (HeadStrip): folded, it shows small pictures of what lies under it.
+	_list.add_child(_unfolds(more, ["[music]", "[nature]", "[interface]"].map(func(name: String) -> Control:
+		return Kit.button(name, say.bind(name), ROW_WIDTH, ARROW))))
+	# The heading over several of them (HeadStrip), its part holding theirs: folded, it shows small pictures of what lies under it.
 	_caption("[a_heading_over_strips]")
 	var head := HeadStrip.new("hammer", "[crafting]")
 	head.tell("2")
 	head.show_done(3)
+	head.show_folded({"kiln": false, "drying_rack": false})
 	head.add_button("from_chest_all", "[take_what_is_ready]", say.bind("[take_what_is_ready]"))
-	_list.add_child(head)
-	var parts := {"kiln": FoldStrip.new("kiln", Items.title("tools:kiln")), "drying_rack": FoldStrip.new("drying_rack", Items.title("tools:drying_rack"))}
-	for s: Control in parts.values():
-		_list.add_child(s)
-	head.turned.connect(func(on: bool) -> void:
-		head.show_open(on)
-		head.show_folded({} if on else {"kiln": false, "drying_rack": false})
-		for s: Control in parts.values():
-			s.visible = on)
+	_list.add_child(_unfolds(head, ["kiln", "drying_rack"].map(func(name: String) -> Control:
+		return _unfolds(FoldStrip.new(name, Items.title("tools:" + name)), [UiStyle.label("[what_the_strip_folds]", UiStyle.MUTED)]))))
+
+
+## Strip `strip` with the part it folds, whose rows are `rows`, open.
+func _unfolds(strip: FoldStrip, rows: Array) -> Control:
+	var part := FoldPart.new(strip, 2, 2)
+	for row: Control in rows:
+		part.column.add_child(row)
+	part.put(true)
+	strip.turned.connect(func(on: bool) -> void: part.turn(on, self, _scroll))
+	return part.boxed()
 
 
 func _held_picked(id: String) -> void:

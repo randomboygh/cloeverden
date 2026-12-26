@@ -421,7 +421,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 				root.get_texture().get_image().save_png(out_dir.path_join("%s-g%02d.png" % [shot_name, i + 1]))
 		elif not grids.is_empty():
 			var k: int = mini(shot.get("storage_at", 1), grids.size() - 1)
-			main.hud.bag.scroll.scroll_vertical = int(grids[k].line.position.y) - 4
+			main.hud.bag.scroll.scroll_vertical = int(main.hud.bag.strip_top(grids[k].line)) - 4
 		for i in 4:
 			await process_frame
 	if shot.get("chest", false):
@@ -449,7 +449,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 			print("chests: ", main.hud.bag.chests.map(func(e: Dictionary) -> String: return "%s %s" % [e.item, e.get("mark", "")]))
 			var grids: Array = main.hud.bag.chest_grids
 			if not grids.is_empty():
-				main.hud.bag.scroll.scroll_vertical = int(grids[0].line.position.y) - 60
+				main.hud.bag.scroll.scroll_vertical = int(main.hud.bag.strip_top(grids[0].line)) - 60
 		if shot.get("take_all", false):
 			# Things in the bag and more in the chest, then «Забрать всё».
 			for st in [["resources:stone", 7], ["resources:fiber", 5], ["tools:stone_axe", 1]]:
@@ -704,7 +704,7 @@ func _open_bag(shot_name: String, shot: Dictionary) -> void:
 						print("its slots on the client: ", main.hud.bag.chests[k].items.slots, " works ", main.hud.bag.chests[k].items.works)
 					print("alone station strip: ", k, " of ", main.hud.bag.chests.map(func(c: Dictionary) -> String: return c.item))
 					if k >= 0 and k < main.hud.bag.chest_grids.size():
-						main.hud.bag.scroll.scroll_vertical = int(main.hud.bag.chest_grids[k].line.position.y) - 4
+						main.hud.bag.scroll.scroll_vertical = int(main.hud.bag.strip_top(main.hud.bag.chest_grids[k].line)) - 4
 					for i in 6:
 						await process_frame
 		if shot.has("put_in"):

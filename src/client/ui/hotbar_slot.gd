@@ -449,6 +449,14 @@ func cancel_tap() -> void:
 	_hold_turn += 1
 
 
+## The cell comes into sight or goes with a part of a list that opens or folds (FoldPart): `share` of it shows, its words with
+## it.
+func show_by(share: float) -> void:
+	modulate.a = share
+	if _ink.is_valid():
+		RenderingServer.canvas_item_set_modulate(_ink, Color(1.0, 1.0, 1.0, share))
+
+
 ## Where the marks of the top left corner begin: after the cell's tag when it has one.
 func _marks_from() -> float:
 	return 4.0 if tag == "" else 7.0 + UiStyle.text_width(Lang.t(tag), UiStyle.FONT_SIZE, UiStyle.font())

@@ -343,10 +343,23 @@ static func _under(pos: Vector2, among: Array) -> Control:
 		var cell := c as Control
 		if cell == null or not (cell.is_visible_in_tree() if cell.is_inside_tree() else cell.visible):
 			continue
-		var p: Vector2 = _canvas_xf(cell).affine_inverse() * pos
-		if Rect2(Vector2.ZERO, cell.size).has_point(p):
+		if _holds(cell, pos) and not _cut(cell, pos):
 			return cell
 	return null
+
+
+static func _holds(c: Control, pos: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, c.size).has_point(_canvas_xf(c).affine_inverse() * pos)
+
+
+## Whether what holds `cell` cuts it off at `pos`: a part of the list folding or opening (FoldPart).
+static func _cut(cell: Control, pos: Vector2) -> bool:
+	var up := cell.get_parent() as Control
+	while up != null:
+		if up.clip_contents and not _holds(up, pos):
+			return true
+		up = up.get_parent() as Control
+	return false
 
 
 func _local(pos: Vector2) -> Vector2:
