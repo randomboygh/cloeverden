@@ -18,13 +18,16 @@ extends SceneTree
 const Score := preload("res://src/client/audio/music_score.gd")
 const Yaml := preload("res://src/shared/content/yaml.gd")
 const Melody := preload("res://src/shared/game/melody.gd")
+const SOUNDS := ["res://content/music/data/sounds.yaml", "res://content/tools/instruments/data/sounds.yaml",
+	"res://content/tools/ivory/data/sounds.yaml"]
 const SeaTune := preload("res://src/shared/game/sea_tune.gd")
 
 const RATE := 22050
 const VOICES := 8
 const NOTES := "res://content/music/sounds/%s.wav"
 ## Where else a score's note may lie: the instruments' notes (pipe, gusli, drum).
-const MORE_NOTES := ["res://content/tools/instruments/sounds/%s.wav", "res://content/tools/bell/sounds/%s.wav"]
+const MORE_NOTES := ["res://content/tools/instruments/sounds/%s.wav", "res://content/tools/bell/sounds/%s.wav",
+	"res://content/tools/ivory/sounds/%s.wav"]
 const INSTRUMENTS := "res://content/tools/instruments/data/items.yaml"
 const NATURE := "res://content/sounds/nature/sounds/%s.wav"
 ## The place's sound under a theme, and how loud.
@@ -35,6 +38,9 @@ const BEDS := {
 }
 
 var _samples := {}
+## The notes' sound records by id, and the turn of a sound whose files are alike.
+var _records := {}
+var _turn := 0
 ## How the instruments' notes are played (Music.instrument_voices): from their items.
 var _voices := {}
 
@@ -87,13 +93,14 @@ func _mix(piece: Dictionary) -> PackedFloat32Array:
 		if name.begins_with(Score.HELD):
 			held.append(n)
 			continue
-		var s := _sample(name)
-		if s.is_empty():
-			s = _sample(Score.STAND_INS.get(name, ""))
+		var note := _note(name, n[2])
+		if note[0].is_empty():
+			note = _note(Score.STAND_INS.get(name, ""), n[2])
+		var s: PackedFloat32Array = note[0]
 		if s.is_empty():
 			continue
 		var at: float = n[0]
-		var pitch := pow(2.0, float(n[2]) / 12.0)
+		var pitch: float = note[1]
 		# A free voice, else one whose note is done, else the one that has played longest
 		# (Music._voice).
 		var busy := played.filter(func(v: Array) -> bool: return at < minf(v[4], v[0] + v[1].size() / (RATE * v[2])))
@@ -183,6 +190,20 @@ func _instrument_voices() -> Dictionary:
 	return out
 
 
+## Note `name` sounded `semis` semitones over its own: [the samples, the pitch they are played at] (Score.pick), no
+## samples when there is no such note.
+func _note(name: String, semis: float) -> Array:
+	if _records.is_empty():
+		for path: String in SOUNDS:
+			for r: Dictionary in Yaml.new().parse(FileAccess.get_file_as_string(path)):
+				_records[r.id] = r
+	var rec: Dictionary = _records.get(name, {})
+	var count := int(rec.get("variants", 1))
+	_turn = (_turn + 1) % count
+	var pick := Score.pick(rec.get("pitches", []), count, semis, (_turn + 0.5) / count)
+	return [_sample(name if count == 1 else "%s_%d" % [name, pick[0] + 1]), pick[1]]
+
+
 func _sample(name: String) -> PackedFloat32Array:
 	if not _samples.has(name):
 		_samples[name] = _load(NOTES % name)
@@ -233,12 +254,13 @@ func _score(path: String, out: String) -> void:
 				held.append([lead + n[0] * step, Score.HELD + name, key + n[1], level])
 			_hold(buf, held, end + 4.0 - step)
 			continue
-		var s := _sample(name)
-		if s.is_empty():
+		if _note(name, 0.0)[0].is_empty():
 			printerr("no note " + name)
 			continue
 		for n: Array in pair[1]:
-			var pitch := pow(2.0, float(key + n[1]) * bend / 12.0 + octave)
+			var note := _note(name, float(key + n[1]) * bend + octave * 12.0)
+			var s: PackedFloat32Array = note[0]
+			var pitch: float = note[1]
 			var at: float = lead + n[0] * step
 			var cut: float = at + n[2] * step * 0.95 if tr.get("cut", false) else INF
 			_put(buf, s, at, pitch, level * n[3], cut)
@@ -276,12 +298,13 @@ func _tune(m: Dictionary, out: String) -> void:
 				if semis >= 12:
 					name = "drum_tap"
 				semis = posmod(semis, 12)
-			var s := _sample(name)
+			var note := _note(name, float(semis) * b[3] + b[2] * 12.0)
+			var s: PackedFloat32Array = note[0]
 			if s.is_empty():
 				continue
 			var at := float(n[0]) * step
 			var cut: float = at + float(n[2]) * step * 0.95 if b[4] else INF
-			_put(buf, s, at, pow(2.0, float(semis) * b[3] / 12.0 + b[2]), b[1] * Melody.LOUD[Melody.loud_of(n)], cut)
+			_put(buf, s, at, note[1], b[1] * Melody.LOUD[Melody.loud_of(n)], cut)
 	var peak := 0.0
 	for x in buf:
 		peak = maxf(peak, absf(x))

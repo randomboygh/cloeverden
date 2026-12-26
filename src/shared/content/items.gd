@@ -229,6 +229,17 @@ static func in_group(g: String) -> Array:
 	return GROUPS.get(g, [])
 
 
+## The instrument each track of a melody sounds on (items' `instrument`): {track: item}, the one the track is named for (a
+## pipe, not an ivory flute that plays its part), else the first loaded.
+static func by_track() -> Dictionary:
+	var out := {}
+	for id: String in IDS:
+		var t: String = BY_ID[id].get("instrument", "")
+		if t != "" and BY_ID[id].get("note_sound", "") != "" and (not out.has(t) or id.get_slice(":", 1) == t):
+			out[t] = id
+	return out
+
+
 ## The name of group `g` for the player («any fish»): the phrase `[group.<g>]` of the lang files (a mod
 ## with a group of its own brings it).
 static func group_title(g: String) -> String:

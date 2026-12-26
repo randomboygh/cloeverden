@@ -129,7 +129,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 
 ## Players' instruments (decision 210)
 
-- The bundle `content/tools/instruments/` (a pipe, a frame drum, gusli): an item with `note_sound` is an instrument
+- The bundle `content/tools/instruments/` (a pipe, a frame drum, gusli, a flute, a kalimba, a lyre, bells): an item with `note_sound` is an instrument
   (`Tools.use_of` "play"); held, the action button says «Играть» and opens the music window (`MusicWindow`,
   [ui/hud.md](ui/hud.md)), or «Подыграть» when someone within `Music.JOIN_REACH` plays a melody (`Instruments.lead_near`).
 - The rule is the server's `src/shared/game/music.gd` (a module of the session, `Session.music`): live keys held and
@@ -165,7 +165,7 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   buffer); a player keeps `MOST_KEPT_NOTES` in all their melodies (`Music.save` refuses more, the window says so).
   Shared between players (copied, shared, pasted) it is ABC notation, standard 2.1 (`src/shared/game/melody_abc.gd`, user
   2026-12-15): `MelodyAbc.write` gives X, T (the name), M:4/4, L:1/8 (a step an eighth), Q:1/4= the pace, the voices
-  named in the head (a voice a track: `main`, `pipe`, `gusli`, `drum` with `clef=perc`; overlapping notes, or notes of
+  named in the head (a voice a track: `main`, `pipe`, `gusli`, `drum` with `clef=perc`, `flute`, `kalimba`, `lyre`, `bells`; overlapping notes, or notes of
   another loudness, in more voices, `main2` …), K:C, then each voice's bars after `[V:id]`, so the text still reads
   with its line ends lost (a phone's paste field drops them); a sign where the bar does not give it yet, `!p!`, `!f!`
   where the loudness changes. `MelodyAbc.read` takes the first tune of any ABC text (a message round it, lines run
@@ -182,11 +182,11 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
 - The client's `src/client/audio/instruments.gd` (`Main.instruments`) plays the notes (a track's notes indexed by
   their step once a melody starts, so a long one costs a lookup a step): the item's sample at the
   note's pitch (`Melody.semi`), its loudness times the sample's volume (`note_octave`, `note_bend`, `note_high` for a drum's rim), 3D from the musician, on the Sounds bus;
-  a `note_hold` note (the pipe) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
+  a `note_hold` note (the pipe, the flute) is cut at 92% of its length with an 80 ms fade, the others ring out. While any is
   heard the game's own music keeps quiet (`Music.think` lets go). The editor's ▶ and the grid's cells held play only
   here. The main menu's music editor has an `Instruments` of its own, `flat`: with no world and no ear its notes come
   from no place (`AudioStreamPlayer`), a melody as a band plays it (`listen_band`). A live key sounds while held (`hold`, `release`: an 80 ms fade; at most `MOST_HOLD` seconds when a let-go is lost).
-- The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `PlayArt`) as a gesture
+- The figure plays its item's `play_anim` (player.yaml `play_pipe`, `play_drum`, `play_gusli`, `play_flute`…, `PlayArt`) as a gesture
   while standing (`Gestures.of` knows the `play_` names); the instrument is drawn in the frame, not held.
 - Little notes rise over a musician, seen by everyone near (`player.gd` `tunes`, `tune_up`, `_show_tunes`): one at each
   note heard (`Instruments._rise`, not for the editor's own notes), at most one each `TUNE_GAP` (0.25 s), and one each
@@ -207,8 +207,16 @@ budget stretches up to `LOAD_MAX_US`, a second), and an Android app stayed black
   past the last; «Уже в моих мелодиях» once the same name and notes are there). The sheet stays: it can be given on.
   A change of `sea_tune.gd` changes the tunes of sheets already found (the melodies saved stay). Hear tunes with
   `tools/music_preview.gd -- --tune <number> <out.wav>`; shots `bottle-tune`, `bottle-tune-kept`.
-- The samples are made by `tools/make_sounds.gd` (`pipe_note` recorded at C5, `gusli_note` at C4, `drum_boom`,
-  `drum_tap`; `ivory_note` at C5, the soft breathy voice of the ivory flute, `content/tools/ivory/`, an `instrument` that plays
+- The flute, the kalimba, the lyre and the bells play the notes of the game's own music (`music:note_flute`, `note_kalimba`,
+  `note_pluck`, `note_bell`); with the mod "Music" off the gusli's stands in (`Score.STAND_INS`).
+- A note is several files an octave apart (`variants` and `pitches` of its sound's record: semitones over the note it is
+  named for): `Score.pick` takes the nearest, for the players' instruments and the game's music alike, so none is played
+  more than half an octave off within its range (a note stretched far sounds like a toy). The drums' files are alike and
+  go by chance.
+- The samples are made by `tools/make_sounds.gd` `_instrument` from numbers measured in free recordings
+  (`tools/sound/instrument_notes.py` writes `instrument_notes.gd`: each partial's loudness in time and the noise between
+  them; no recording is in the repo) (`pipe_note` named for C5, `gusli_note` for C4, `drum_boom`,
+  `drum_tap`; `ivory_note` for C5, the soft breathy voice of the ivory flute, `content/tools/ivory/`, an `instrument` that plays
   the pipe's part); the previews and the presets' source are in the library's `cloeverden-builds/sound/instruments/`.
 - The ball (`ball_kick`, three variants, louder the faster it goes: `BallView`) and the tall clock's stroke (`clock_strike`, `GardenDecor`) are
   made there too.

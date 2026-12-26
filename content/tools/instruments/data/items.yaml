@@ -46,3 +46,49 @@
   play_anim: play_gusli
   instrument: gusli
   note_sound: gusli_note
+# The instruments the game's own music is played on ("Music", user 2026-12-23): their notes are the music's.
+- id: flute
+  title: "[tools.items.flute]"
+  description: "[tools.items.flute.about]"
+  era: core:primitive
+  weight: 0.2
+  stack: 1
+  category: music
+  icon: flute
+  play_anim: play_flute
+  instrument: flute
+  note_sound: music:note_flute
+  note_hold: true
+- id: kalimba
+  title: "[tools.items.kalimba]"
+  description: "[tools.items.kalimba.about]"
+  era: core:bronze
+  weight: 0.6
+  stack: 1
+  category: music
+  icon: kalimba
+  play_anim: play_kalimba
+  instrument: kalimba
+  note_sound: music:note_kalimba
+- id: lyre
+  title: "[tools.items.lyre]"
+  description: "[tools.items.lyre.about]"
+  era: core:primitive
+  weight: 1.5
+  stack: 1
+  category: music
+  icon: lyre
+  play_anim: play_lyre
+  instrument: lyre
+  note_sound: music:note_pluck
+- id: bells
+  title: "[tools.items.bells]"
+  description: "[tools.items.bells.about]"
+  era: core:alloy
+  weight: 1.8
+  stack: 1
+  category: music
+  icon: bells
+  play_anim: play_bells
+  instrument: bells
+  note_sound: music:note_bell

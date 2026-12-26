@@ -1315,7 +1315,7 @@ func _test_requests_music() -> void:
 		and req._rule(Protocol.MELODY_SAVE, ["x", {}]) == null and req._rule(Protocol.MELODY_SAVE, [0, "x"]) == null,
 		"no melody saved into a place that is none or of no melody")
 	var junk := {"title": "a".repeat(400), "beat": 99.0, "steps": 100000, "tracks": {"main": [[0, 3, 2], [0, 3, 2], [-4, 1, 1],
-		[2000, 1, 1], ["x", 1, 1], [5, 99, 1], [6, 2, 100000], [7, 4, 1, 1, 2, 9], [8, 5, 1, "x"]], "flute": [[0, 1, 1]], "drum": "boom"}}
+		[2000, 1, 1], ["x", 1, 1], [5, 99, 1], [6, 2, 100000], [7, 4, 1, 1, 2, 9], [8, 5, 1, "x"]], "trumpet": [[0, 1, 1]], "drum": "boom"}}
 	_check(req._rule(Protocol.MELODY_SAVE, [count, junk]) == true and a.melodies.size() == count + 1,
 		"a melody saved past the last is a new one")
 	var kept: Dictionary = a.melodies[count]

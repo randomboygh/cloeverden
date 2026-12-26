@@ -84,10 +84,7 @@ func _open_screens(shot: Dictionary) -> void:
 		var instrument: String = music.get("instrument", "pipe")
 		var win = script.new(instrument, load("res://src/shared/game/music.gd").presets(), load("res://src/client/ui/item_icons.gd").of_instruments())
 		var items: Script = load("res://src/shared/content/items.gd")
-		for id: String in items.IDS:
-			if items.get_item(id).get("instrument", "") == instrument:
-				win.heading = items.title(id)
-				break
+		win.heading = items.title(items.by_track()[instrument])
 		win.dock = main.hud.bottom_bar_rect
 		main.hud.add_child(win)
 		for i in 4:

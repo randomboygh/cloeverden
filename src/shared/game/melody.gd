@@ -6,7 +6,7 @@ extends RefCounted
 ## holds, its sign (1 sharp, -1 flat, 0 none: a black key is a white row's sharp or flat, user
 ## 2026-12-15) and how loud it is (LOUD's level, MF when not given); the last two are left out
 ## while they are 0 and MF (`make`), so a plain note is still [step, row, length]. The track `main` is the tune; a track named after an instrument (`pipe`, `gusli`,
-## `drum`) is that instrument's part when it plays along with someone who started the melody
+## `drum`…) is that instrument's part when it plays along with someone who started the melody
 ## (Music.part). The player keeps up to MOST_MELODIES, the server checks every one it is sent
 ## (`clean`); a bundle's preset melodies are written as text (`parse`), "row:length" a note,
 ## "row+row:length" a chord, "-:length" a rest; a melody shared between players is ABC
@@ -30,7 +30,7 @@ const PAGE := 16
 ## player's own added and deleted).
 const MOST_MELODIES := 100
 ## The tracks a melody may have, the tune first.
-const TRACKS := ["main", "pipe", "gusli", "drum"]
+const TRACKS := ["main", "pipe", "gusli", "drum", "flute", "kalimba", "lyre", "bells"]
 ## The most notes a track holds, a melody in all its tracks (a melody sent to the server stays
 ## well under its socket's inbound buffer) and a player in all their melodies (the list sent
 ## to their client), and the longest name.
