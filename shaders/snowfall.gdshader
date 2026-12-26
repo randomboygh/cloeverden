@@ -35,6 +35,8 @@ uniform vec2 screen_middle = vec2(0.0);
 uniform vec2 near_gone = vec2(0.0);
 // How wide the nearest and the farthest of them are in pixels, and how fast they come down (world units a second).
 uniform vec2 near_px = vec2(9.0, 44.0);
+// How solid the farthest and the nearest of them are.
+uniform vec2 near_solid = vec2(0.75, 0.42);
 uniform vec2 near_falls = vec2(1.1, 3.0);
 // Fires and lamps near the view (x, y, z, how far they reach) and how bright each is.
 uniform vec4 lamps[4];
@@ -79,7 +81,7 @@ void near_flake(vec2 corner, vec2 place, vec4 own, float eye_y, out vec3 vertex,
 	vertex = vec3(at.x, eye_y - 3.0, at.y);
 	// Off the player, whom a big one would hide.
 	float clear = mix(1.0, smoothstep(1.0, 4.0, length(on)), smoothstep(0.1, 0.4, d));
-	drawn = vec3(floor(own.g * 5.999), smoothstep(0.02, 1.0, d) * 3.0, mix(1.0, 0.72, d) * clear);
+	drawn = vec3(floor(own.g * 5.999), smoothstep(0.02, 1.0, d) * 3.0, mix(near_solid.x, near_solid.y, d) * clear);
 }
 
 void vertex() {
