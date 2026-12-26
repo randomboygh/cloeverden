@@ -181,7 +181,7 @@ func _occasion(delta: float) -> String:
 	var winter: bool = clock.season == Clock.WINTER
 	if not winter:
 		_snow_done = false
-	var first_snow: bool = winter and not _snow_done and clock.snowing > 0.3
+	var first_snow: bool = winter and not _snow_done and clock.snowing > 0.2
 	if first_snow:
 		_snow_done = true
 	if _season < 0:

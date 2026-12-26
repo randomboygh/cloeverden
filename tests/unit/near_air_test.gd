@@ -73,7 +73,9 @@ func _test_kinds() -> void:
 	fx.trees = [Vector2i.ZERO]
 	_check(near._kind(0.3, sky, clock) == "petal", "a petal by one")
 	clock.snowing = 0.6
-	_check(near._kind(0.3, sky, clock) == "flake", "a flake while it snows")
+	_check(near._kind(0.3, sky, clock) != "flake", "none of its flakes in a quiet snow, which has its own (Snowfall)")
+	clock.storm_wind = NearAir.STORM
+	_check(near._kind(0.3, sky, clock) == "flake", "a flake in a blizzard")
 	clock.sand = 1.0
 	_check(near._kind(2.5, sky, clock) == "sand", "sand in a sand storm")
 	near.free()
@@ -96,8 +98,8 @@ func _test_flight() -> void:
 		most = maxi(most, near.things.size())
 		for t: Dictionary in near.things:
 			nearest = minf(nearest, t.at.distance_to(middle))
-	_check(came >= 3 and came <= 7, "a leaf in 10 to 20 seconds: %d in a minute" % came)
-	_check(most <= 2, "gone past the edge they are let go: %d at once" % most)
+	_check(came >= 6 and came <= 24, "a few leaves, each at its own depth, in 10 to 20 seconds: %d in a minute" % came)
+	_check(most <= 5, "gone past the edge they are let go: %d at once" % most)
 	_check(nearest > SIZE.x * NearAir.CLEAR, "they keep off the player: %.0f px" % nearest)
 	# One frame of a phone never paints a whole picture; done, it is soft: solid in the middle, clear at the edge.
 	_check(not near._pictures.is_empty() and near._wanted.is_empty(), "their pictures are painted")

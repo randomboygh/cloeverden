@@ -199,7 +199,7 @@ func _fall(on: bool, view: Vector2, ground: float) -> void:
 		var now := Vector3(size.x + 1.5, size.y / maxf(PixelView.squash, 0.3) + 1.0, snappedf(ash, 0.02))
 		for p: CPUParticles3D in [fine, large]:
 			# Placed before it emits: the first flakes come out where it stood.
-			p.position = Vector3(view.x, ground + HIGH, view.y + ground + HIGH)
+			p.position = PixelView.world_at(view, ground + HIGH)
 			if now != _air_given:
 				p.emission_box_extents = Vector3(now.x, 4.0, now.y)
 				((p.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter("share", now.z)

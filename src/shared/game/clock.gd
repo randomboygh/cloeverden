@@ -83,6 +83,8 @@ const WEATHERS := [
 	# A windy frost under a clear sky: no snow falls, the lying one runs along the ground (blown_snow);
 	# the air over it stays clear (`clear_air`: the storm does not blur the picture, Sky.storm_blur).
 	{"id": "ground_blizzard", "name": "[ground_blizzard]", "icon": "wind", "clouds": 0.25, "wind": 1.4, "clear_air": true, "chance": [0, 0, 0, 1.5]},
+	# Hardly any wind, few flakes: it whitens the ground four times slower than a snowfall.
+	{"id": "light_snow", "name": "[light_snow]", "icon": "snow", "clouds": 0.7, "snow": 0.3, "wind": 0.12, "chance": [0, 0, 0, 3], "desert": "cloudy"},
 ]
 const CLEAR := Choices.CLEAR
 const RAIN := Choices.RAIN
@@ -140,7 +142,7 @@ const LEAF_FALL_RATE := 1.4
 ## weather each is here; a code left out is the nearest one below it.
 const WMO_WEATHER := {
 	0: "clear", 2: "partly_cloudy", 3: "cloudy", 45: "fog", 48: "dense_fog", 51: "drizzle",
-	61: "rain", 65: "downpour", 66: "rain", 71: "snow", 80: "rain", 82: "downpour", 85: "snow",
+	61: "rain", 65: "downpour", 66: "rain", 71: "light_snow", 73: "snow", 80: "rain", 82: "downpour", 85: "light_snow", 86: "snow",
 	95: "storm", 96: "hail",
 }
 ## Snow falls as a blizzard in a real wind this strong (m/s); a real wind of
@@ -655,7 +657,7 @@ static func weather_of_code(code: int, wind: float) -> int:
 		if c <= code and c > best:
 			best = c
 			id = WMO_WEATHER[c]
-	if id == "snow" and wind >= REAL_BLIZZARD:
+	if id in ["snow", "light_snow"] and wind >= REAL_BLIZZARD:
 		id = "blizzard"
 	return WEATHERS.map(func(w: Dictionary) -> String: return w.id).find(id)
 

@@ -160,9 +160,8 @@ func _pick(view: Vector2, night: float) -> void:
 	var near: Array = []
 	var span := WorldData.CHUNK * WorldData.CELL
 	for key: Vector2i in spots:
-		# Chunks far off east or west are passed over (north and south the height
-		# shifts the screen plane).
-		if absf((key.x + 0.5) * span - view.x) > NEAR + span:
+		# Chunks far off to the sides of the picture are passed over (up and down it the height shifts the screen plane).
+		if absf(((Vector2(key) + Vector2(0.5, 0.5)) * span).dot(PixelView.right) - view.x) > NEAR + span:
 			continue
 		var at: PackedVector3Array = spots[key]
 		var of: PackedByteArray = mats[key]

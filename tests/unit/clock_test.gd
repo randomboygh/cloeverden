@@ -26,6 +26,7 @@ func run() -> void:
 	_test_ground_blizzard()
 	_test_desert_weather()
 	_test_hail_lies()
+	_test_light_snow()
 	_test_trails()
 	_test_storm_fells()
 	_test_wind_seeds()
@@ -136,9 +137,9 @@ func _test_clock() -> void:
 		"the calendar season comes once and stays")
 	clock.real_season = false
 	var ids := Clock.WEATHERS.map(func(d: Dictionary) -> String: return d.id)
-	_check([0, 1, 2, 3, 45, 53, 61, 65, 75, 95, 99].map(func(c: int) -> String: return ids[Clock.weather_of_code(c, 2.0)])
-			== ["clear", "clear", "partly_cloudy", "cloudy", "fog", "drizzle", "rain", "downpour", "snow", "storm", "hail"]
-		and ids[Clock.weather_of_code(73, 15.0)] == "blizzard", "real weather codes become the game's weathers")
+	_check([0, 1, 2, 3, 45, 53, 61, 65, 71, 75, 86, 95, 99].map(func(c: int) -> String: return ids[Clock.weather_of_code(c, 2.0)])
+			== ["clear", "clear", "partly_cloudy", "cloudy", "fog", "drizzle", "rain", "downpour", "light_snow", "snow", "snow", "storm", "hail"]
+		and ids[Clock.weather_of_code(73, 15.0)] == "blizzard" and ids[Clock.weather_of_code(71, 15.0)] == "blizzard", "real weather codes become the game's weathers")
 	var real := RealWeather.new()
 	real.clock = clock
 	_check(real.apply({"current": {"weather_code": 63, "wind_speed_10m": 8.0, "wind_direction_10m": 0.0}})
@@ -436,6 +437,26 @@ func _test_desert_weather() -> void:
 	copy.biome = wood
 	copy.advance(RemoteClock.DRY_BLEND * 2.0)
 	_check(copy.rain > 0.9 and copy.sand == 0.0 and copy.weather == downpour, "out of the desert the downpour comes back")
+
+
+## The light snow: a weather of winter, whitening the ground slower than a snowfall, hardly slowing a walker.
+func _test_light_snow() -> void:
+	var ids := Clock.WEATHERS.map(func(d: Dictionary) -> String: return d.id)
+	var light: Dictionary = Clock.WEATHERS[ids.find("light_snow")]
+	var full: Dictionary = Clock.WEATHERS[ids.find("snow")]
+	_check(light.chance.slice(0, 3) == [0, 0, 0] and light.chance[3] > 0 and light.chance[3] < full.chance[3], "it comes in winter, a little rarer than the snowfall")
+	var laid := {}
+	for id: String in ["light_snow", "snow"]:
+		var clock := Clock.new()
+		clock.world = WorldData.new(8, Vector2i(16, 16))
+		clock.season = Clock.WINTER
+		clock.set_weather(ids.find(id))
+		clock.settle_weather()
+		for i in 20:
+			clock.step(1.0)
+		laid[id] = clock.snow
+		_check(clock.weather_icon() == "snow", "%s shows a snowflake" % id)
+	_check(laid.light_snow > 0.0 and laid.light_snow < laid.snow * 0.4, "it whitens the ground slowly: %s" % laid)
 
 
 ## Hail gathers on the ground while it falls and has melted about a minute after; the air is HAIL_CHILL colder meanwhile, under
