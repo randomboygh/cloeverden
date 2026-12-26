@@ -1344,7 +1344,7 @@ func _slow_weather(delta: float) -> void:
 	if game.tracks != null:
 		game.tracks.snow = clock.snow
 		game.tracks.wet = clock.wet
-		game.tracks.snowing = clock.snowing
+		game.tracks.snowing = clock.snow_fills()
 		game.tracks.days = clock.day + clock.time_of_day
 	if game.drifts_root != null:
 		# The terrain shader shrinks them as the snow melts (drift_size).
