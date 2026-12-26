@@ -856,6 +856,11 @@ func _hold_flames() -> void:
 	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, _held)
 
 
+## The sky's light that comes down to height `y`, 0..1 (see lamp_gain).
+func light_at(y: float) -> float:
+	return sky_light * pow(_sea_bright(y), 2.2)
+
+
 ## How bright a torch, a fire or a light set down at height `y` burns, a share of its
 ## light at dusk: the darker round it, the brighter. The light round it is the sky's
 ## (sky_light) darkened by the depth under the sea's surface as the shaders darken the
@@ -863,7 +868,7 @@ func _hold_flames() -> void:
 ## much as it looks); under a roof going on round it (`roofed`, Effects.sheltered) it is at most dusk's. By day it is
 ## `day` (0 for a torch, Effects.DAY_LAMP for fires), at dusk 1, in full darkness DARK_GAIN.
 func lamp_gain(y: float, roofed: bool, day := 0.0) -> float:
-	var around := sky_light * pow(_sea_bright(y), 2.2)
+	var around := light_at(y)
 	if roofed:
 		around = minf(around, FULL_LIGHT)
 	if around >= FULL_LIGHT:

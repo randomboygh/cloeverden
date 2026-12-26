@@ -51,5 +51,9 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = mix(vec3(1.0), DARK, clamp(strength, 0.0, 1.0));
+	// On the LCD looks only the tone darkens (red), not what the outlines are found by (lcd_look).
+	if (aod_flat > 1.5) {
+		ALBEDO.gb = vec2(1.0);
+	}
 	COMPAT_MUL
 }
