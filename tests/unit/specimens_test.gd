@@ -11,8 +11,10 @@ const Gathering := preload("res://src/client/game/gathering.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const InsectCase := preload("res://src/client/view/insect_case.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
+const Mirror := preload("res://src/client/net/mirror.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Props := preload("res://src/client/game/props.gd")
+const Protocol := preload("res://src/shared/net/protocol.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Specimens := preload("res://src/shared/game/specimens.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
@@ -37,6 +39,7 @@ func run() -> void:
 	_test_ground()
 	_test_nameless()
 	_test_told()
+	_test_believed()
 	_test_spent()
 	_test_not_laid()
 	_test_case()
@@ -267,6 +270,30 @@ func _test_told() -> void:
 	told.clear()
 	who.inventory.add(PIKE, 1, 0, null, Inventory.NORMAL, "9500|Ann")
 	_check(told.size() == 1 and told[0] == [PIKE, 9500, true], "finds: a trophy fish as well: %s" % [told])
+	p[0].close()
+
+
+## A server's word of finds and of parts of cards is believed only about cards there are, as what shows them looks them up,
+## and of no more finds than it may tell of at once.
+func _test_believed() -> void:
+	var p := _play()
+	var game := MirrorGame.new()
+	game.character = p[1].who
+	game.workshop = p[1].workshop
+	var told := []
+	game.workshop.knowledge.find.connect(func(id: String, n: int, new: bool) -> void: told.append([id, n, new]))
+	var mirror := Mirror.new(game)
+	mirror._on_event(Protocol.FINDS, [["no:such", 70, true], [LADYBIRD, -1, true], [LADYBIRD, 70, 1], [LADYBIRD, 70], "x", [LADYBIRD, 70, true]])
+	mirror._on_event(Protocol.FINDS, "x")
+	_check(told == [[LADYBIRD, 70, true]], "finds: only of things of collections there are: %s" % [told])
+	told.clear()
+	mirror._on_event(Protocol.FINDS, range(50).map(func(i: int) -> Array: return [LADYBIRD, i, false]))
+	_check(told.size() == Protocol.FINDS_MOST, "finds: no more at once than are told: %d" % told.size())
+	told.clear()
+	game.character.album.came.connect(func(id: String, parts: int) -> void: told.append([id, parts]))
+	mirror._on_event(Protocol.ALBUM, [false, {}, 0, [["no:such", 1], [Cards.ALL[0].id, 0], [Cards.ALL[0].id, 1], ["", 1]]])
+	_check(told == [[Cards.ALL[0].id, 1], ["", 1]], "cards: and parts only of cards of the album, or of any: %s" % [told])
+	mirror.game = null
 	p[0].close()
 
 
@@ -541,6 +568,14 @@ func _test_let_go() -> void:
 	button._gui_input(finger.call(false))
 	_check(told == [true, false] and not button.down(), "finds: the action button as well, once: %s" % [told])
 	button.free()
+
+
+## The game as the client's Mirror asks it for the events of `_test_believed`.
+class MirrorGame extends RefCounted:
+	var world := RefCounted.new()
+	var host = null
+	var character = null
+	var workshop = null
 
 
 ## The game as FindShows asks it.

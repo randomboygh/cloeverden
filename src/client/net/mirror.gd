@@ -15,6 +15,7 @@ extends RefCounted
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Ice := preload("res://src/shared/game/ice.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
+const Cards := preload("res://src/shared/content/cards.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const RemoteGen := preload("res://src/client/net/remote_gen.gd")
@@ -310,12 +311,12 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 4 and args[0] is bool and args[1] is Dictionary and args[2] is int and args[3] is Array:
 				who.album.take(args[0], args[1], args[2])
 				for c: Variant in args[3]:
-					if c is Array and c.size() == 2 and c[0] is String and c[1] is int and c[1] > 0:
+					if c is Array and c.size() == 2 and c[0] is String and (c[0] == "" or Cards.has(c[0])) and c[1] is int and c[1] > 0:
 						who.album.came.emit(c[0], c[1])
 		Protocol.FINDS:
 			var knows = game.workshop.knowledge
-			for f: Variant in args if args is Array else []:
-				if f is Array and f.size() == 3 and f[0] is String and f[1] is int and f[1] >= 0 and f[2] is bool:
+			for f: Variant in args.slice(0, Protocol.FINDS_MOST) if args is Array else []:
+				if f is Array and f.size() == 3 and f[0] is String and Cards.OF.has(f[0]) and f[1] is int and f[1] >= 0 and f[2] is bool:
 					knows.find.emit(f[0], f[1], f[2])
 		Protocol.MELODIES:
 			if args is Array and args.size() == 1 and args[0] is Array and game.instruments != null:
