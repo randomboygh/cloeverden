@@ -130,9 +130,10 @@ func _test_deeds() -> void:
 	var other = _album_player(s, 2)
 	s.trades.swapped.emit([1, 2])
 	_check(who.album.parts("core:barter") == 4 and other.album.parts("core:barter") == 4, "deeds: a trade is a deed of both")
-	s.duels.over.emit(1, "off")
+	var duel := {"ids": [1, 2], "names": {1: "A", 2: "B"}, "kept": {1: [100.0, 0.0], 2: [100.0, 0.0]}, "at": Vector3.ZERO}
+	s.duels._end(duel, [who, other], "[the_duel_broke_off]", [])
 	_check(who.album.parts("core:duel") == 0, "deeds: a duel broken off is none")
-	s.duels.over.emit(1, "lost")
+	s.duels._end(duel, [who, other], "[the_duel_of_s_and_s_is_a_draw]", ["A", "B"], 2)
 	_check(who.album.parts("core:duel") == 4, "deeds: a duel lost is one")
 	s.deeds.met(who, "records", "animals:pike", "1")
 	_check(who.album.parts("core:pike") == 2, "deeds: a fish weighed")

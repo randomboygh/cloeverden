@@ -1515,6 +1515,9 @@ func _test_requests_duel() -> void:
 	_check(req._rule(Protocol.DUEL_YIELD, []) == false, "out of a duel nothing is given up")
 	_check(req.SPARING.has(Protocol.DUEL_ASK) and not req.WHILE_DEAD.has(Protocol.DUEL_ASK),
 		"challenging over and over is spared, and the dead challenge nobody")
+	req.may_cheat = false
+	_check(req._rule(Protocol.DUEL_BOT, [0]) == false and req.session.duel_bots == null and req.SPARING.has(Protocol.DUEL_BOT)
+		and not req.WHILE_DEAD.has(Protocol.DUEL_BOT), "one who may not cheat calls no rival of the server's")
 
 
 ## Trading (Trades): nobody trades with themself or with nobody, nor answers an asking never made;

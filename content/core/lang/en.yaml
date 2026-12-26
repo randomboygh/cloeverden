@@ -6827,6 +6827,16 @@
 "[duel_victory]": "Victory!"
 "[duel_defeat]": "Defeat"
 "[duel_draw]": "Draw"
+"[duel_with_a_bot]": "Duel with a bot"
+"[duel_rival]": "Rival"
+"[duel_rival_about]": "Its weapon is as strong as the best one in your bag"
+"[call_to_a_duel]": "Start the duel"
+"[duel_bot_score]": "Won against this rival: %d of %d"
+"[duel_novice]": "Novice"
+"[duel_fighter]": "Fighter"
+"[duel_master]": "Master"
+"[too_many_duel_bots]": "There are too many duels with bots here now"
+"[no_room_for_a_duel]": "No room for a duel here: find level, dry ground"
 
 # src/client/ui/server_words.gd, server_row.gd, server_about.gd, server_card.gd, join_screen.gd, host_screen.gd (backlog 2щ item 4)
 "[no_pvp]": "No PvP"
