@@ -1054,6 +1054,8 @@ vec3 snow_color(vec2 wt, vec2 spots, vec2 eye, bool shines, out float gleam) {
 	vec2 seed = vec2(37.0, 139.0);
 	vec2 from = player_pos.xz;
 	float pace = GLINT_PACE * 0.5;
+	// Few of them under a sky all clouds: the falling snow is what moves there.
+	float dull = smoothstep(0.6, 0.8, cloud_cover);
 	for (int k = 0; k < 6; k++) {
 		vec2 at = k < 2 ? wt : wt + edge_out((k + 2) & 3);
 		// Three random numbers of the texel say when it flares and by which way of the camera, and one more of it and of that
@@ -1062,7 +1064,7 @@ vec3 snow_color(vec2 wt, vec2 spots, vec2 eye, bool shines, out float gleam) {
 		float t = game_time * pace + hash12(at + seeds.z) * 9.0 + dot(from, along) + turn;
 		float n = hash12(at + floor(t) * seed.x + seed.y);
 		if (k == 0) {
-			pale = n > 0.985;
+			pale = n > 0.985 + 0.012 * dull;
 			if (!shines) {
 				break;
 			}
@@ -1079,7 +1081,7 @@ vec3 snow_color(vec2 wt, vec2 spots, vec2 eye, bool shines, out float gleam) {
 		}
 		arms = max(arms, flare);
 	}
-	gleam = arms > 1.0 ? arms * GLINT_ARM : gleam;
+	gleam = (arms > 1.0 ? arms * GLINT_ARM : gleam) * (1.0 - 0.8 * dull);
 	if (gleam > 0.0) {
 		// Its colour (light() splits the light into it): mostly icy blue, some gold, some lilac.
 		float hue = hash12(wt + 151.0);
