@@ -1907,9 +1907,11 @@ func _on_frame(ms: float, parts: PackedFloat32Array, work: Dictionary) -> void:
 	# The drawing's time on the CPU and on the GPU (the frame before's: the GPU's comes later), 0 where not timed.
 	var cpu := 0.0
 	var gpu := 0.0
+	var on_gpu := times_gpu(RenderingServer.get_current_rendering_driver_name(), OS.has_feature("web") or OS.has_feature("mobile"))
 	for rid in _drawn:
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
-		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		if on_gpu:
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	# A frame over FREEZE_MS PerfPanel has just kept (add_frame, before on_frame): its biggest part and its marks.
 	var f: Array = game.perf.last_freeze if ms > FREEZE_MS else []
 	# The yardstick is the benchmark's, not the game's: what it took is the frame's rest.
@@ -2084,6 +2086,13 @@ func _even_out() -> float:
 		if r.has("change"):
 			r.asks = r.change.work.map(func(yards: float) -> float: return yards * least / 1000.0)
 	return least
+
+
+## Whether the engine times the drawing on the GPU with the rendering driver `driver`: not with the GL of a browser or a
+## phone (`gles`), which leaves the times as the memory was, 0 in one build and 6148914675712 ms in the next (4.5.1,
+## GLES3's Utilities::capture_timestamps_begin).
+static func times_gpu(driver: String, gles: bool) -> bool:
+	return driver in ["vulkan", "d3d12", "metal"] or driver == "opengl3" and not gles
 
 
 ## Whether the GPU timed case `r`'s drawing (desktop GL: Viewport's measured render time; phones and browsers do not).

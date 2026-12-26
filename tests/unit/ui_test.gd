@@ -484,6 +484,8 @@ func _test_bench_screen_rate() -> void:
 	_check(texts.size() == 4 and texts[0] == "By the GPU" and bench.lines[0][1] == "strip"
 		and texts[2] == "hidden · trees: GPU 3.0 ms (-5.0)" and texts[3] == "graphics · a little: GPU 8.4 ms (+0.4) ≈",
 		"vsync-capped, the cases by the GPU's ms: %s" % [texts])
+	_check(bench.times_gpu("vulkan", true) and bench.times_gpu("opengl3", false) and not bench.times_gpu("opengl3", true)
+		and not bench.times_gpu("opengl3_angle", false), "a browser's and a phone's GL time no GPU: what they say of it is not read")
 	bench.free()
 
 
