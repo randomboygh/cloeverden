@@ -164,7 +164,7 @@ void fragment() {
 			discard;
 		}
 		// The flake's pixels from its top left: a clump without its corners, its lower side in a light shade, which tells it
-		// from the snow on the ground.
+		// from the snow on the ground (none in the first person, where one goes by close to the eye).
 		ivec2 p = ivec2(floor(UV * look.x));
 		int n = int(look.x + 0.5);
 		bvec2 rim = bvec2(p.x == 0 || p.x == n - 1, p.y == 0 || p.y == n - 1);
@@ -174,7 +174,7 @@ void fragment() {
 		if (n == 2 && look.y > 0.6 && p.x == 1 && p.y == 0) {
 			discard;
 		}
-		float shade = n > 1 && (p.y == n - 1 || (n > 2 && p.x == n - 1 && p.y > 0)) ? 1.0 : 0.0;
+		float shade = n > 1 && view_slope > 0.01 && (p.y == n - 1 || (n > 2 && p.x == n - 1 && p.y > 0)) ? 1.0 : 0.0;
 		vec3 snow = mix(vec3(1.0), SHADED, shade);
 		ALBEDO = snow * (vec3(max(light * BRIGHT, LEAST)) + warm);
 		ALPHA = look.z * (n == 1 ? 0.85 : 1.0);
