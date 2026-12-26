@@ -91,13 +91,13 @@ const float SPORE_RISE = 1.1;
 global uniform vec2 dew;
 // The plants in the snow that lies all year on the heights (snow_line): the share of the tufts and flowers buried in it
 // whole, how many texels of the rest are under it (from, to), and how much paler their colour is, at the top and at the snow.
-const float PEAK_BURIED = 0.5;
-const vec2 PEAK_DEEP = vec2(1.0, 4.0);
-const vec2 PEAK_PALE = vec2(0.2, 0.65);
+const float PEAK_BURIED = 0.3;
+const vec2 PEAK_DEEP = vec2(1.0, 3.0);
+const vec2 PEAK_PALE = vec2(0.1, 0.5);
 // How many texels over the snow a plant is as pale as at it, going up to the top's.
 const float PEAK_RIME = 5.0;
 // The share of the tips with snow on them, and its colour (snow_color of world.gdshader).
-const float PEAK_TIPS = 0.2;
+const float PEAK_TIPS = 0.1;
 const vec3 PEAK_COLOR = vec3(0.7, 0.74, 0.81);
 const vec3 DEW_COLOR = vec3(0.84, 0.94, 1.0);
 // The share of the blades' tips with a drop on them, and how much paler the wet grass is.
