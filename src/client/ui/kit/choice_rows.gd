@@ -14,10 +14,13 @@ extends RefCounted
 ## extra button after the arrows does (its icon "open_icon", «>» unless given: it leads to a page; tooltip
 ## "open_tip"); "name_width";
 ## "wrap" — the name wraps (else it is cut with an ellipsis); "as_is" — the name is a
-## player's own words, not translated; "switch" — false keeps the arrows on a row of «выкл | вкл».
+## player's own words, not translated; "switch" — false keeps the arrows on a row of «выкл | вкл»;
+## "about" — what the option does, muted, a line or two under its name (only where the name does
+## not say it): beside a switch, under the whole of a row with arrows; an array of texts, one for
+## each value, is said as the value shown is, in the room of the longest.
 ## A row whose values are only off and on (SWITCHES) is a switch (switch.gd) in place of
-## the arrows and the value: a tap on it or on its name turns it, left turns it off and
-## right on.
+## the arrows and the value: a tap on it, on its name or on what is said under it turns it,
+## left turns it off and right on.
 ## The arrows of a row that stops at its ends ("stop", "direct") are off at that end.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -29,6 +32,16 @@ const Switch := preload("res://src/client/ui/kit/switch.gd")
 const TAP_WOBBLE := 6.0
 ## The shade under a row's value, between its arrows: the colour of a switch's off track.
 const VALUE_SHADE := UiStyle.WELL_SHADE
+## Between a name and what is said under it ("about") beside a switch: they stand as the lines of one text.
+const ABOUT_GAP := 4
+## The room over a name and under what is said of it beside a switch: one line of it stands no taller than a row
+## without, and more lines keep as far from the rows next to them.
+const ABOUT_PAD := 6
+## The room over and under what is said below a row with arrows: nearer to its own row than to the next.
+const ABOUT_OVER := 2
+const ABOUT_UNDER := 6
+## A switch's room at the end of its row: the track and what it keeps free before it.
+const TRACK_ROOM := Switch.TRACK.x + Switch.GAP
 ## The pairs of values that make a row a switch: [off, on].
 const SWITCHES := [["[off]", "[on]"], ["[hidden]", "[shown]"]]
 
@@ -36,7 +49,8 @@ const SWITCHES := [["[off]", "[on]"], ["[hidden]", "[shown]"]]
 signal stepped(index: int)
 
 ## The rows, in order: name (Label), values, get, set, label (the value's Label or null),
-## left and right (the arrows or null), row (the box), and the options above.
+## left and right (the arrows or null), row (the box, with what is said under the name), words
+## (the Label of "about" or null), and the options above.
 var rows: Array[Dictionary] = []
 ## The row in focus, -1 for none.
 var focus := -1
@@ -59,39 +73,56 @@ func width() -> float:
 
 
 ## Adds a row to `parent` (see the options above) and returns its box.
-func add(parent: Node, name: String, values: Array, getter: Callable, setter: Callable, opts := {}) -> HBoxContainer:
+func add(parent: Node, name: String, values: Array, getter: Callable, setter: Callable, opts := {}) -> BoxContainer:
 	var row := Kit.row(2)
 	# The row takes the room it is given and its name the rest: its arrows or switch end
 	# where the window's other parts do (no room on the right while nothing scrolls).
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	parent.add_child(row)
+	# Beside a taller row (a page in two columns) it stands at its top, not drawn out.
+	row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var label := _name(name, opts)
-	row.add_child(label)
 	var index := rows.size()
 	var on := switch_on(values) if opts.get("switch", true) else -1
 	if on >= 0:
-		# In the room of the arrows and the value, its track at the right end; "show"
-		# stands left of it (a mod's «3 из 5»), "open" after it.
+		parent.add_child(row)
+		# Its track at the right end, and before it the name with what is said under it; "show" stands left of
+		# the track (a mod's «3 из 5») in the room of the arrows and the value, "open" after it.
 		var sw := Switch.new(opts.get("show", ""))
 		sw.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			sw.add_theme_color_override(c, UiStyle.MUTED)
-		var room := value_width + 2 * arrow + 2 * 2
+		var end := value_width + 2 * arrow + 2 * 2
 		if opts.has("open"):
-			room -= arrow + 2
+			end -= arrow + 2
+		var room := end if opts.has("show") else TRACK_ROOM
+		label.custom_minimum_size.x += end - room
 		sw.custom_minimum_size = Vector2(room, arrow)
 		sw.toggled.connect(_switched.bind(index))
+		var words: Label = null
+		if opts.has("about"):
+			var said := Kit.column(ABOUT_GAP)
+			said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(said)
+			label.add_theme_stylebox_override("normal", _room(ABOUT_PAD, 0))
+			said.add_child(label)
+			words = _about(opts.about, label.custom_minimum_size.x, 0, ABOUT_PAD)
+			said.add_child(words)
+		else:
+			row.add_child(label)
 		row.add_child(sw)
-		# A tap on the name turns the switch too: the whole row is its button.
-		label.mouse_filter = Control.MOUSE_FILTER_PASS
-		label.gui_input.connect(_name_tapped.bind(label, sw))
+		# A tap on the name, or on what is said under it, turns the switch too: the whole row is its button.
+		for l: Label in [label, words]:
+			if l != null:
+				l.mouse_filter = Control.MOUSE_FILTER_PASS
+				l.gui_input.connect(_name_tapped.bind(l, sw))
 		if opts.has("open"):
 			row.add_child(Kit.icon_button(opts.get("open_icon", "next"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
 		var r := {"name": label, "values": values, "get": getter, "set": setter, "label": null, "left": null,
-			"right": null, "row": row, "switch": sw, "on": on}
+			"right": null, "row": row, "words": words, "switch": sw, "on": on}
 		r.merge(opts)
 		rows.append(r)
 		return row
+	row.add_child(label)
 	var left := _arrow(row, "prev", index, -1)
 	var value := UiStyle.label()
 	value.custom_minimum_size = Vector2(value_width, arrow)
@@ -104,11 +135,29 @@ func add(parent: Node, name: String, values: Array, getter: Callable, setter: Ca
 	var right := _arrow(row, "next", index, 1)
 	if opts.has("open"):
 		row.add_child(Kit.icon_button(opts.get("open_icon", "next"), opts.get("open_tip", "[whats_included]"), opts.open, arrow))
+	var box: BoxContainer = row
+	var words: Label = null
+	if opts.has("about"):
+		box = Kit.column(0)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		box.add_child(row)
+		words = _about(opts.about, width(), ABOUT_OVER, ABOUT_UNDER)
+		box.add_child(words)
+	parent.add_child(box)
 	var r := {"name": label, "values": values, "get": getter, "set": setter, "label": value, "left": left,
-		"right": right, "row": row}
+		"right": right, "row": box, "words": words}
 	r.merge(opts)
 	rows.append(r)
-	return row
+	return box
+
+
+## How tall a row of `values` stands with `about` (a text, or one for each value) under its name of one line.
+func tall(values: Array, about: Variant) -> float:
+	var words: Array = about if about is Array else [about]
+	if switch_on(values) < 0:
+		return arrow + ABOUT_OVER + UiStyle.text_tall(words, width()) + ABOUT_UNDER
+	return maxf(arrow, UiStyle.text_tall(["-"], width()) + ABOUT_GAP + UiStyle.text_tall(words, width() - TRACK_ROOM - 2) + 2 * ABOUT_PAD)
 
 
 ## The light shade under a row's value, between its arrows (user 2026-12-15): square, as
@@ -172,6 +221,8 @@ func clear() -> void:
 func refresh() -> bool:
 	var changed := false
 	for r in rows:
+		if r.get("about") is Array:
+			r.words.text = r.about[clampi(r.get.call(), 0, r.about.size() - 1)]
 		if r.has("switch"):
 			var sw: Switch = r.switch
 			var lit: bool = r.get.call() == r.on
@@ -251,7 +302,7 @@ func set_focus(i: int) -> void:
 	for j in rows.size():
 		rows[j].name.add_theme_color_override("font_color", UiStyle.ACCENT if j == focus else UiStyle.INK)
 	if scroll != null and scroll.is_inside_tree():
-		scroll.ensure_control_visible(rows[focus].name)
+		scroll.ensure_control_visible(rows[focus].row)
 
 
 ## Up and down move the focus, left and right step its row; whether `event` was one.
@@ -294,6 +345,31 @@ func _name(name: String, opts: Dictionary) -> Label:
 		label.clip_text = true
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return label
+
+
+## What is said under a name (the option "about"), `wide` UI pixels wide at least, with room `over` and `under` it.
+func _about(about: Variant, wide: float, over: int, under: int) -> Label:
+	var l := Kit.note(about[0] if about is Array else about, wide)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.add_theme_stylebox_override("normal", _room(over, under))
+	if about is Array:
+		# The room of the longest, so the rows below stand still as the value changes.
+		l.custom_minimum_size.y = UiStyle.text_tall(about, wide) + over + under
+	return l
+
+
+## Room `over` and `under` a label's words, made once and shared.
+static func _room(over: int, under: int) -> StyleBoxEmpty:
+	var key := Vector2i(over, under)
+	if not _rooms.has(key):
+		var box := StyleBoxEmpty.new()
+		box.content_margin_top = over
+		box.content_margin_bottom = under
+		_rooms[key] = box
+	return _rooms[key]
+
+
+static var _rooms := {}
 
 
 func _arrow(row: Node, icon: String, index: int, dir: int) -> Button:
