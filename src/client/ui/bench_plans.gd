@@ -128,6 +128,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
 	# run, looked up at every point of the ground.
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],
+	# Blurred flakes flying past the lens (NearAir.held), as many at once as there may be: large see-through pictures.
+	["novelties, day: flakes before the lens held", {"near": true}],
 	# A yard of hens, of sheep, of cows (BenchFlock): the animals drawn, their marks, the yard's rules.
 	["novelties, day: a yard of 24 hens", {"flock": 24}],
 	["novelties, day: a yard of 24 sheep", {"flock": 24, "flock_gives": ["wool", "bears_days"]}],

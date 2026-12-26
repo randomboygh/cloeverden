@@ -362,6 +362,15 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   strength), turning as they roll, hopping now and then and up a rise of a cell, resting against a higher one up to
   `STUCK_MOST` s, gone past the screen, off the kept chunks or over water. A picture of the client only, each player
   sees their own; the part `effects: tumbleweeds`; the shot `tumbleweeds` (`scatter`).
+- `src/client/view/near_air.gd` (held by `Effects.near`, a Node2D in the 3D view's own viewport, stepped by `Sky`; the user's
+  pick 2026-12-26, decision 323) — what the wind carries right before the lens, out of focus: a leaf in autumn wind or a summer
+  gale (in the colours of the crowns round the view, `Effects.torn`; none in a land without trees) or a petal while trees are in
+  blossom, one in `GAP` 10–20 s; a big soft flake in a snowfall every `FLAKE_GAP`; from the wind `STORM` on gusts of them every
+  `GUST_GAP`, and clouds of sand with grains in a sand storm. Leaves, petals and flakes keep off the middle of the picture
+  (`CLEAR`), and all pass by faster than the ground when the camera moves (`NEAR_PACE`). Only a picture: nothing goes over the
+  net. Drawn as canvas pictures blurred beforehand (`_paint`, `ROWS` rows a frame), at most `MOST` 24, with no shader of its own;
+  drawn in the 3D viewport, the grade and the screen effects take it as the land. None in the perspective views nor under a
+  roof; the setting «Жизнь в воздухе»; the part «effects: things before the lens».
 - `src/client/view/wisps.gd` (held by `Effects.wisps`, moved by `Sky`) — will-o'-the-wisps: on nights out of winter up
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked
