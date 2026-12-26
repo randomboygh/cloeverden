@@ -209,6 +209,12 @@ const float SHADOW_FLOOR = 0.14;
 // What of the sun a shadow lets through under a clear sky and under an overcast one (see toon_light).
 const float SHADOW_DEEP = 0.2;
 const float SHADOW_DEEP_OVERCAST = 0.45;
+// The light of the sun or the moon goes over a face in bands, by the cosine between them: the edges of the bands,
+// what each adds past its edge, and how much of the cosine it comes in over. A hard edge had all the flat ground
+// brighten in one frame as the sun climbed past it, each morning and evening; over this width it takes minutes.
+const vec4 SUN_EDGES = vec4(0.02, 0.2, 0.55, 0.9);
+const vec4 SUN_BANDS = vec4(0.4, 0.3, 0.3, 0.12);
+const float SUN_BLEND = 0.12;
 // How much of the shadow map's soft rim an overcast sky dithers the shadow's edge over (see sun_reach).
 const float SHADOW_SOFT = 0.9;
 
@@ -950,7 +956,7 @@ vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, fl
 		float murk = overcast();
 		float shadow = min(mix(mix(SHADOW_DEEP, SHADOW_DEEP_OVERCAST, murk), 1.0, sun_edge(attenuation, dither, murk)), clouds);
 		// The top band is only reached by slopes facing the sun, never by flat ground.
-		float lit = ndl > 0.9 ? 1.12 : (ndl > 0.55 ? 1.0 : (ndl > 0.2 ? 0.7 : (ndl > 0.02 ? 0.4 : 0.0)));
+		float lit = dot(clamp((vec4(ndl) - SUN_EDGES) / SUN_BLEND + 0.5, 0.0, 1.0), SUN_BANDS);
 		// A face turned away from a low sun is no darker than ground in a shadow, so
 		// the slopes of a terraced shore merge with the shadows beside them instead of
 		// cutting black triangles into it.

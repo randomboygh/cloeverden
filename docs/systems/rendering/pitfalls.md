@@ -71,7 +71,9 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   are counted by the map of cells around each fire (`FireShadows._maps`): blocks and placed things
   (`WorldData.blockers`) hold the light for the thing's whole height (a door of two or three cells), windows
   (`Placed.lets_light`, an item with `window`) let it through; an open door is not solid and lets light
-  through, and the maps are redone when it opens and closes (`Placed.opened`). So the campfires, the torch in
+  through, and the maps follow when it opens and closes (`Placed.opened`). A map is made `MAP_ROWS` rows a frame, but a
+  changed cell's columns are mended at once (`_mend`), on the map in use and on one being made: rock laid bare by a blow
+  was black for some frames while the old map still held the block (2026-12-26). So the campfires, the torch in
   the hand and the placed fires (lanterns, candles, `Effects.lamps`, those that shine now) are counted: they
   have no real shadow there, and without a map their light went through walls. The maps are made and handed to the
   shaders (world, grass, sprite: `light_blocked`) whatever the shadows setting, by day too: on «medium» only one light
@@ -88,6 +90,8 @@ Part of [The picture](../rendering.md). What goes wrong on the GPUs, the web and
   look, grown its own height), not as its cells: the species' grown girth made a young or middling tree's shadow
   up to twice its width. A window casts no
   shadow either from the sun and moon or from fires with a real shadow (`Props`, `cast_shadow` off).
+  `toon_light` lights a face by the sun and the moon in bands (`SUN_EDGES`, `SUN_BANDS`), each coming in over `SUN_BLEND`
+  of the cosine: with hard edges all the flat ground jumped a band in one frame, morning and evening (2026-12-26).
   `toon_light` must return 0 where ATTENUATION is 0, otherwise the light's far edge lights whole chunks. The shaders
   read the distance to a torch or a fire from ATTENUATION (`light_share`), and Android's Mobile renderer hands it
   over in half precision: with no falloff of its own (`omni_attenuation` 0) it was `(1 - x^4)^2`, which reads 1
