@@ -6,7 +6,9 @@ name: Nightly
 # minutes, on a script error, a crash or a game that stops answering. The run's summary has the table and the
 # curves, the artifact `long-session` every minute's row, the game's console and a picture of the end.
 # Beside it, on main's newest commit, hands at random on the game's screen (tests/hands_test.gd, the job `hands`), for what
-# no test has thought of: red on a script's error, which is often a crash without a word in a build for players.
+# no test has thought of: red on a script's error, which is often a crash without a word in a build for players; and the
+# server under 4, 8 and 16 light players (tools/long_server.py, the job `server`): red when it keeps up worse than its
+# limits, when what it holds grows lap after lap, on a script error or a crash.
 # Who sees red: the author of the commit played, by the job `tell`, and the weekly performance check, which reads the
 # week's runs.
 # The first build of main to go to the site after 03:43 in Moscow starts it (the last step of `deploy`, build.yml).
@@ -29,6 +31,8 @@ on:
       - tools/long_session.mjs
       - tools/browser_game.mjs
       - tests/hands_test.gd
+      - tools/long_server.py
+      - tools/server_bots.gd
 
 permissions:
   contents: read
@@ -116,10 +120,30 @@ jobs:
           path: logs
           if-no-files-found: ignore
 
+  # The server with 4, then 8, then 16 players, each in land of its own: laps of six minutes, one, five and one.
+  server:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/godot
+        with:
+          templates: false
+      - name: The server with many players
+        run: python3 tools/long_server.py ~/godot/godot 5 long-server
+      - name: Keep the rows and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: long-server
+          retention-days: 30
+          path: long-server
+          if-no-files-found: ignore
+
   # Of a red run GitHub writes to the one who started it, and a night is started by a workflow: a comment on the commit
   # played reaches its author.
   tell:
-    needs: [browser, hands]
+    needs: [browser, hands, server]
     if: ${{ failure() && github.actor == 'github-actions[bot]' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -131,10 +155,12 @@ jobs:
           SHA: ${{ needs.browser.outputs.sha || github.sha }}
           LONG: ${{ needs.browser.result }}
           HANDS: ${{ needs.hands.result }}
+          SERVER: ${{ needs.server.result }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           body=
           [ "$LONG" = failure ] && body="The nightly half hour of the game on this build is red. What grew is told in [the run]($RUN)."
           [ "$HANDS" = failure ] && body="$body"$'\n\n'"The night's hands at random met a script's error, often a crash in a build for players, maybe an old one. The acts before it are told in [the run]($RUN)."
+          [ "$SERVER" = failure ] && body="$body"$'\n\n'"The night's server with 4, 8 and 16 players is red. What is over its limit is told in [the run]($RUN)."
           [ -n "$body" ] || body="[The nightly run]($RUN) of this build is red."
           gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$SHA/comments" --silent -f body="$body"

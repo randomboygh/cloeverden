@@ -13,7 +13,7 @@ run the same locally — [TESTING_GUIDE.md](TESTING_GUIDE.md). A Russian copy:
 | A push to `main` (a PR's merge) | everything, always: `main` is the safety net for what a PR skipped and for two PRs green apart that break together (#513 + #514); if all jobs succeed — publishing. The one exception: when every file changed since the release marked Latest is docs (`docs/`, a Markdown file at the root, the PR template: none goes into a build, `tools/docs_only.py`; a week's video under `docs/media/` is not docs, the site carries it), the job `changes` says `build=false` and only `lint` runs — no tests, builds, release or deploy (the PR's run checked the docs; #949 alone took 13 minutes and made a 169 MB release) |
 | By hand: Actions → Test and build → Run workflow | everything, as in `main`, with no publishing (it is only for `main`) |
 | By hand: Actions → Playtest server → Run workflow | not a check: `.github/workflows/playtest.yml` runs the game's server from `main` behind a Cloudflare tunnel for the given minutes (up to 300) with bots (`--join … --bot`, `src/client/input/bot.gd`; by default the test world, 3 bots, 120 minutes, free items), the link for a phone is in the step «Link for the phone: open this step» and in the status `playtest-link`, the game finds it itself («Testing» → «Join the test server»); the world is not saved |
-| Once a day, by the first build of `main` to reach `deploy` after 03:43 in Moscow; by hand: Actions → Nightly → Run workflow (any branch's newest web build, for as many minutes as asked) | `.github/workflows/nightly.yml`: half an hour of the game in a browser, for what grows with the time played ([The nightly run](#the-nightly-run)). A PR that changes the check itself (the workflow, `tools/long_session.mjs`, `tools/browser_game.mjs`) plays main's newest build by it too (not a required check) |
+| Once a day, by the first build of `main` to reach `deploy` after 03:43 in Moscow; by hand: Actions → Nightly → Run workflow (any branch's newest web build, for as many minutes as asked) | `.github/workflows/nightly.yml`: half an hour of the game in a browser, for what grows with the time played, and beside it hands at random and the server with 16 players ([The nightly run](#the-nightly-run)). A PR that changes the check itself (the workflow, `tools/long_session.mjs`, `tools/browser_game.mjs`, `tools/long_server.py`, `tools/server_bots.gd`) plays main's newest build by it too (not a required check) |
 
 A new push to the same PR cancels its previous run. On `main` runs are not cancelled, and each push has a
 concurrency group of its own (one group keeps only one pending run, so a third merge in a burst cancelled the
@@ -86,7 +86,7 @@ headless Chrome (`tools/long_session.mjs`):
   the rows with every size of block, the game's console, a picture of the end. What to do with a red one:
   [TESTING_GUIDE.md](TESTING_GUIDE.md), «Diagnostics».
 - **What it does not see.** What grows only with new land, in windows, in crafting and building, in a storm's wind, with
-  other players: it walks one way. What a video card holds beyond the engine's own count: nothing is drawn. What the game
+  other players (the job `server`, below, sees the server's side): it walks one way. What a video card holds beyond the engine's own count: nothing is drawn. What the game
   holds more from the start than a night before (15 MB with one merge of 2026-12-25): the minute's rows of two nights show
   it, and the weekly performance check sets them side by side.
 - **Who sees red.** The author of the commit played, whom GitHub writes of a comment on it (the job `tell`; of a red run
@@ -99,6 +99,23 @@ headless Chrome (`tools/long_session.mjs`):
   on that version these hands met it in three runs of five, two or three minutes in. Its log is the artifact
   `logs-hands` (30 days); red is told the same way. Not among the checks of a pull request: what it finds is seldom of
   that request, and the next seed finds another.
+- **The server with many players.** The job `server` starts main's newest commit as a host would, a world saved every
+  ten seconds, and has light players come in over sockets (`tools/server_bots.gd`: sixteen of them in one process, no
+  picture, no copy of the world): 4 for a lap of six minutes, 8 for five laps, 16 for one (`tools/long_server.py`).
+  Each has a camp 640 cells from the next, so the land of every one of them is the server's to make, to keep and to
+  forget: a team in one place is much lighter. A lap is a game day: two minutes of it round a square of land, by
+  turns, so that a third of the players walk at any moment, the rest at the camp, with a fire, a sign, an axe, the
+  chat and a gesture. Every ten seconds the server's own command `load` ([the load](../systems/network/server.md)) and
+  the memory of its process are written down. Red when a number of players costs more than its limit (`LIMITS`: a
+  tick's work without the making of the world, the ticks a second, long ticks, the ping) or something with 8 players
+  grows from laps 2–3 to laps 4–5 by more an hour than its limit (`GROWTH`: the memory, a tick's work, the traffic,
+  the chunks, animals and things held); also on a script error, a crash, a player put out. The first runs
+  (2026-12-26): a tick's work 1.5 ms with 4 players, 2.4 with 8, 6.7 with 16 (up to 2.9, 3.6 and 11.6 on a slower
+  machine with half of the players walking, where 16 of them outran the making of the world and the ticks fell to 46 a
+  second), the memory 451, 538 and 680 MB, with 8 players 10 MB more an hour. The summary has the tick step by step
+  for each number of players; the artifact `long-server` (30 days) the rows and both logs. What it does not see:
+  fights, building, storms, a slow link, players walking against walls and trees (they go through everything), a phone
+  as the server.
 
 ## Releases
 
