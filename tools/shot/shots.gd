@@ -561,6 +561,7 @@ const SHOTS := {
 	"storm": {"time": 0.6, "season": 1, "weather": "storm"},
 	"storm-quake": {"time": 0.6, "season": 1, "weather": "storm", "quake": 2.5, "frames_every": 22, "frames_ms": 100},
 	"hail": {"time": 0.45, "season": 0, "weather": "hail"},
+	"hail-ground": {"time": 0.45, "season": 1, "weather": "hail", "hail_lies": 1.0, "forest": true, "cabin": true, "settle": true, "hud": false},
 	"blizzard": {"time": 0.45, "season": 3, "weather": "blizzard"},
 	"sandstorm": {"time": 0.45, "season": 1, "weather": "sandstorm"},
 	# The wind: its side, the autumn gale stripping the
