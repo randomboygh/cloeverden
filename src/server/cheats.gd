@@ -130,8 +130,12 @@ static func _take_worlds(session, who, d: Dictionary, day_speed: float, own_rule
 	if is_finite(season):
 		clock.set_season(int(season))
 	# A rare phenomenon held at its height whatever the season ("" lets the calendar go on by itself).
+	# One that falls from the sky cannot be held: it comes now, before the eyes of the one asking where their land allows it.
 	if d.get("phenomenon") is String and (d.phenomenon == "" or Phenomena.BY_ID.has(d.phenomenon)):
-		clock.calendar.pin = d.phenomenon
+		if Phenomena.waits(Phenomena.get_record(d.phenomenon)) > 0.0:
+			session.meteorites.look_for(d.phenomenon, who, true)
+		else:
+			clock.calendar.pin = d.phenomenon
 	var weather := _number(d, "weather", -1.0, clock.WEATHERS.size() - 1.0)
 	if is_finite(weather):
 		if weather < 0.0:

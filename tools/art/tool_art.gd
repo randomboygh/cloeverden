@@ -41,6 +41,8 @@ const INK := {
 	"U": "2c56d6", "V": "6aaeff", "D": "e0f2ff",
 	# Mammoth ivory: a handle's shade, body and lit side.
 	"i": "9a7c56", "h": "dcc8a0", "H": "f8eed2",
+	# The green crystal of a stone from the sky.
+	"G": "dcd65c",
 }
 const SHAPES := {
 	"axe": {
@@ -196,6 +198,34 @@ const SHAPES := {
 			".g.",
 			"ddd",
 			".a.",
+		],
+		"carry": {"front": 0, "side": 0, "back": 0},
+	},
+	# A knife of iron from the sky: a dark bar crosses its blade, a crystal is set in the end of its haft.
+	"sky_knife": {
+		"up": [
+			".Y.",
+			".Yy",
+			".YX",
+			"ddd",
+			".w.",
+			".g.",
+			".G.",
+		],
+		"diagonal": [
+			".....Y",
+			"....Yy",
+			"..dYX.",
+			"...d..",
+			"..w...",
+			".g....",
+			"G.....",
+		],
+		"toward": [
+			".G.",
+			".g.",
+			"ddd",
+			".y.",
 		],
 		"carry": {"front": 0, "side": 0, "back": 0},
 	},

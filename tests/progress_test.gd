@@ -252,6 +252,9 @@ func _raw() -> Dictionary:
 				far[Mat.index(str(b.get(field, "")))] = "volcanic land"
 		elif str(b.where) == "glacier":
 			far[Mat.of_role("ice", -1)] = "the ice of a glacier"
+	# A stone from the sky comes down once a game year (tests/unit/meteor_test.gd lets one fall and breaks it): given too.
+	for role: String in Phenomena.FALLEN:
+		far[Mat.of_role(role, -1)] = "a meteorite's crater"
 	for i in Mat.RECORDS.size():
 		var rec: Dictionary = Mat.RECORDS[i]
 		if cave_grown.has(i) or far.has(i):

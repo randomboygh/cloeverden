@@ -25,11 +25,12 @@ const MilkArt := preload("res://tools/art/icon_milk_art.gd")
 const FlockArt := preload("res://tools/art/icon_flock_art.gd")
 const JungleArt := preload("res://tools/art/icon_jungle_art.gd")
 const GemArt := preload("res://tools/art/icon_gem_art.gd")
+const MeteorArt := preload("res://tools/art/icon_meteor_art.gd")
 
 ## The parts that hold the items' pictures: each has ART (name -> [the ramps it is drawn
 ## in, its rows]) and VARIANTS (name -> [a picture of ART, {ramp: the ramp it is drawn in
 ## instead}]: the same thing of another metal or colour).
-const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, FlockArt, JungleArt, GemArt]
+const PARTS := [NatureArt, MaterialArt, ToolArt, WearArt, BuildArt, YardArt, NorthArt, WoolArt, MilkArt, FlockArt, JungleArt, GemArt, MeteorArt]
 
 ## The letters of ART's rows: four for each ramp a picture names, in the order it names
 ## them, for the ramp's shade, body, light and shine; the first one's capital is the ramp's
@@ -56,6 +57,9 @@ const RAMPS := {
 	"rock": ["#2e2a30", "#4c4650", "#6e6872", "#948e94", "#bcb6b8"],
 	"copper": ["#5a281f", "#924838", "#c8734e", "#eca36c", "#fdd9a4"],
 	"iron": ["#262c40", "#464f68", "#6e7a94", "#a0acc2", "#dde6f0"],
+	"meteoric": ["#1d1b28", "#3a3e50", "#5e6779", "#8a96a8", "#cdd8e2"],
+	"etched": ["#232a3a", "#56647a", "#8d9db0", "#bccad6", "#f0f7fa"],
+	"olivine": ["#3a4510", "#77842a", "#aeb63c", "#dcd65c", "#fdf7b2"],
 	"cord": ["#4e3412", "#7e5a26", "#a8843c", "#ceaa5a", "#ecd690"],
 	"leather": ["#4a2414", "#6e3c20", "#965a30", "#bc7e48", "#e0ac76"],
 	"red": ["#5a1424", "#9a2232", "#d0383e", "#f06c54", "#ffc8a8"],

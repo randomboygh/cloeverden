@@ -11,6 +11,7 @@ const Synth := preload("res://tools/sound/synth.gd")
 const HandArt := preload("res://tools/hand_art.gd")
 const ThunderBands := preload("res://tools/sound/thunder_bands.gd")
 const BirdVoices := preload("res://tools/sound/bird_voices.gd")
+const BlastBands := preload("res://tools/sound/blast_bands.gd")
 
 ## Seconds of the loops, and how much of their end is faded into their start.
 const LOOP := 8.0
@@ -35,6 +36,12 @@ const SOUNDS := {
 	# Nature: one-off.
 	"cricket": ["sounds/nature", 6, false],
 	"thunder": ["sounds/nature", 6, false],
+	# A meteor (MeteorView): it flies over, strikes far off or before the eye, its iron ticks as it cools, or hisses under water.
+	"meteor_fly": ["sounds/nature", 1, false],
+	"meteor_boom": ["sounds/nature", 2, false],
+	"meteor_strike": ["sounds/nature", 1, false],
+	"meteor_tick": ["sounds/nature", 4, false],
+	"meteor_hiss": ["sounds/nature", 1, false],
 	"bird": ["animals/sparrow", 5, false],
 	# The player.
 	"step_grass": ["sounds/player", 4, false],
@@ -67,6 +74,7 @@ const SOUNDS := {
 	"shot_hit": ["sounds/player", 2, false],
 	"shot_land": ["sounds/player", 2, false],
 	"bell_ring": ["tools/bell", 1, false],
+	"bowl_ring": ["tools/meteorite", 1, false],
 	# A wind chime rung by the wind (tools/wind_chime, WindChimes).
 	"wind_chime": ["tools/wind_chime", 4, false],
 	# A rubber ball kicked, or striking a wall or the ground (tools/rubber, BallView).
@@ -390,6 +398,129 @@ func _thunder(v: int) -> PackedFloat32Array:
 	# Held down by a limiter, as a loud recording is: the roar comes up THUNDER_LIMIT
 	# times nearer its peaks, so the peal is much louder at the same peak.
 	return Synth.normalize(_limit(Synth.normalize(b, 1.0), 1.0 / THUNDER_LIMIT, 0.15), 0.97)
+
+
+## A blast that rolls away among hills, from a recorded one (tools/sound/blast_bands.gd): noise in each band of
+## frequencies as loud as the recording was there, `slower` times as long; the bands over `dull` Hz are the quieter the
+## higher, as the air takes them over a long way.
+func _blast(slower: float, dull: float) -> PackedFloat32Array:
+	var frame: float = BlastBands.FRAME * slower
+	var n: int = BlastBands.LEVELS[0].size()
+	var span := n * frame
+	var b := Synth.silence(span)
+	for k in BlastBands.BANDS.size():
+		var lo: float = BlastBands.BANDS[k][0]
+		var hi: float = BlastBands.BANDS[k][1]
+		var mid := sqrt(lo * hi)
+		var noise := Synth.bandpass(Synth.white(span, rng), mid, mid / (hi - lo))
+		noise = Synth.bandpass(noise, mid, mid / (hi - lo))
+		var rms := 0.0
+		for x in noise:
+			rms += x * x
+		rms = sqrt(rms / maxf(noise.size(), 1.0))
+		var part := minf(pow(dull / mid, 1.6), 1.0) / maxf(rms, 1e-6)
+		var level: Array = BlastBands.LEVELS[k]
+		noise = Synth.shape(noise, func(t: float, _l: float) -> float:
+			var f := t / frame
+			var i := clampi(floori(f), 0, n - 1)
+			return lerpf(level[i], level[mini(i + 1, n - 1)], clampf(f - i, 0.0, 1.0)) * part)
+		b = Synth.mix(b, noise)
+	return b
+
+
+## The push of a blast one feels more than hears: a tone that falls from `from` to `to` Hz in `seconds`, its octave with it
+## for the small speakers of a phone.
+func _thump(from: float, to: float, seconds: float) -> PackedFloat32Array:
+	var fall := func(t: float) -> float: return to + (from - to) * exp(-t / (seconds * 0.3))
+	return Synth.env(Synth.tone(seconds * 2.0, fall, [[1.0, 1.0, 0.0], [2.0, 0.6, 0.0], [3.0, 0.25, 0.0]]), 0.004, seconds * 0.4)
+
+
+## A meteor strikes beyond the horizon: a heavy double blow, then more of them behind it, each rolling away among the hills,
+## as those who heard the one of Chelyabinsk tell.
+func _meteor_boom(v: int) -> PackedFloat32Array:
+	var b := Synth.silence(8.5)
+	var blows: Array = [[0.0, 1.0, 1.5], [0.3, 0.7, 1.35], [1.25, 0.34, 1.2], [1.7, 0.42, 1.3], [2.9, 0.2, 1.1]] if v == 0 \
+		else [[0.0, 1.0, 1.6], [0.42, 0.55, 1.3], [0.95, 0.4, 1.2], [2.2, 0.3, 1.25]]
+	for blow: Array in blows:
+		b = Synth.mix(b, Synth.normalize(_blast(blow[2], 420.0), 1.0), blow[1], blow[0])
+		b = Synth.mix(b, _thump(82.0, 40.0, 0.5), 0.75 * blow[1], blow[0])
+	b = Synth.shape(b, func(t: float, l: float) -> float: return minf((l - t) / 1.5, 1.0))
+	return Synth.normalize(_limit(Synth.normalize(b, 1.0), 0.34, 0.2), 0.95)
+
+
+## It strikes before the eye: a crack that takes the breath, the ground heaves, the roar goes over the wood and rolls off,
+## earth patters down.
+func _meteor_strike(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(7.0)
+	for at: float in [0.0, 0.085]:
+		var crack := Synth.env(Synth.highpass(Synth.white(0.5, rng), 350.0), 0.0005, 0.035)
+		b = Synth.mix(b, Synth.normalize(crack, 1.0), 0.9 - at * 3.0, at)
+	b = Synth.mix(b, _thump(120.0, 34.0, 1.1), 1.0, 0.01)
+	b = Synth.mix(b, Synth.normalize(_blast(1.25, 3000.0), 1.0), 1.0)
+	b = Synth.mix(b, Synth.normalize(_blast(1.4, 900.0), 1.0), 0.55, 0.22)
+	var roar := Synth.env(Synth.lowpass(Synth.brown(3.0, rng), 900.0), 0.12, 0.7)
+	b = Synth.mix(b, Synth.normalize(roar, 1.0), 0.6, 0.05)
+	var clods := Synth.mix(Synth.grains(3.6, 60.0, 0.03, 420.0, 1.1, rng, 3.0), Synth.grains(3.6, 90.0, 0.012, 1500.0, 1.3, rng, 3.0), 0.6)
+	clods = Synth.shape(clods, func(t: float, l: float) -> float: return minf(t / 0.5, 1.0) * pow(1.0 - t / l, 1.4))
+	b = Synth.mix(b, Synth.normalize(clods, 1.0), 0.3, 0.9)
+	b = Synth.shape(b, func(t: float, l: float) -> float: return minf((l - t) / 1.2, 1.0))
+	return Synth.normalize(_limit(Synth.normalize(b, 1.0), 0.3, 0.25), 0.97)
+
+
+## When in its sound a meteor passes over the one who hears it (MeteorView starts it so).
+const FLY_OVER := 3.6
+
+
+## A meteor flies over: a hiss out of nowhere that sizzles and swells into a roar, and falls in pitch as it goes off.
+func _meteor_fly(_v: int) -> PackedFloat32Array:
+	var span := 8.4
+	# How it swells and dies: `wide` seconds before it is over the hearer, more behind.
+	var near := func(t: float, wide: float) -> float: return 1.0 / (1.0 + pow((t - FLY_OVER) / (wide if t < FLY_OVER else wide * 1.5), 2.0) * 1.8)
+	var pitch := func(t: float) -> float: return 1.0 - 0.34 * tanh((t - FLY_OVER) / 0.7)
+	var roar := Synth.bandpass(Synth.brown(span, rng), func(t: float) -> float: return 210.0 * pitch.call(t), 0.7)
+	roar = Synth.shape(roar, func(t: float, _l: float) -> float: return pow(near.call(t, 1.0), 1.5))
+	var flame := Synth.bandpass(Synth.white(span, rng), func(t: float) -> float: return 640.0 * pitch.call(t), 0.8)
+	flame = Synth.shape(flame, func(t: float, _l: float) -> float: return pow(near.call(t, 0.8), 1.7) * (0.8 + 0.2 * sin(t * 47.0) * sin(t * 31.0)))
+	var hiss := Synth.bandpass(Synth.white(span, rng), func(t: float) -> float: return 3000.0 * pitch.call(t), 1.4)
+	hiss = Synth.shape(hiss, func(t: float, _l: float) -> float: return near.call(t, 1.1))
+	var sizzle := Synth.mix(Synth.grains(span, 70.0, 0.006, 3400.0, 1.6, rng, 2.5), Synth.grains(span, 26.0, 0.014, 1500.0, 2.0, rng, 2.5))
+	sizzle = Synth.shape(sizzle, func(t: float, _l: float) -> float: return near.call(t, 1.4))
+	var b := Synth.gain(Synth.normalize(roar, 1.0), 1.0)
+	b = Synth.mix(b, Synth.normalize(flame, 1.0), 0.6)
+	b = Synth.mix(b, Synth.normalize(hiss, 1.0), 0.16)
+	b = Synth.mix(b, Synth.normalize(sizzle, 1.0), 0.3)
+	b = Synth.shape(b, func(t: float, l: float) -> float: return minf(t / 0.8, 1.0) * minf((l - t) / 1.2, 1.0))
+	return Synth.normalize(_limit(Synth.normalize(b, 1.0), 0.55, 0.12), 0.85)
+
+
+## Hot iron cools: a short dry tick with a thin ring, each a little other.
+func _meteor_tick(v: int) -> PackedFloat32Array:
+	var hz: float = [2350.0, 3120.0, 1880.0, 2700.0][v % 4]
+	var b := Synth.tone(0.35, hz, [[1.0, 1.0, 0.05], [2.41, 0.5, 0.025], [3.9, 0.25, 0.015]])
+	var click := Synth.env(Synth.bandpass(Synth.white(0.03, rng), 3800.0, 1.2), 0.0002, 0.003)
+	b = Synth.mix(Synth.env(b, 0.0005, 0.05), Synth.normalize(click, 1.0), 0.8)
+	if v % 2 == 1:
+		b = Synth.mix(b, b.duplicate(), 0.5, 0.09)
+	return Synth.normalize(b, 0.4)
+
+
+## A bucket of water on hot iron: it bursts into steam, spits and bubbles, and the hiss dies away.
+func _meteor_hiss(_v: int) -> PackedFloat32Array:
+	var span := 2.8
+	var steam := Synth.highpass(Synth.white(span, rng), 2600.0)
+	steam = Synth.shape(steam, func(t: float, _l: float) -> float: return minf(t / 0.02, 1.0) * (0.8 * exp(-t / 0.22) + 0.4 * exp(-t / 0.85)))
+	var breath := Synth.bandpass(Synth.white(span, rng), func(t: float) -> float: return 1500.0 - 260.0 * t, 0.8)
+	breath = Synth.shape(breath, func(t: float, _l: float) -> float: return minf(t / 0.05, 1.0) * exp(-t / 0.5))
+	var spit := Synth.grains(span, 64.0, 0.008, 2600.0, 1.8, rng, 2.5)
+	spit = Synth.shape(spit, func(t: float, _l: float) -> float: return minf(t / 0.12, 1.0) * exp(-t / 0.7))
+	var boil := Synth.grains(span, 30.0, 0.035, 480.0, 2.6, rng, 2.0)
+	boil = Synth.shape(boil, func(t: float, _l: float) -> float: return minf(t / 0.2, 1.0) * exp(-t / 0.8))
+	var b := Synth.gain(Synth.normalize(steam, 1.0), 0.8)
+	b = Synth.mix(b, Synth.normalize(breath, 1.0), 0.5)
+	b = Synth.mix(b, Synth.normalize(spit, 1.0), 0.35)
+	b = Synth.mix(b, Synth.normalize(boil, 1.0), 0.4)
+	b = Synth.shape(b, func(t: float, l: float) -> float: return minf((l - t) / 0.5, 1.0))
+	return Synth.normalize(b, 0.7)
 
 
 ## Sound `b` with its loudness held at most `ceiling` (0..1 of its peak): the gain falls
@@ -780,6 +911,21 @@ func _bell_ring(_v: int) -> PackedFloat32Array:
 	var knock := Synth.env(Synth.bandpass(Synth.white(0.08, rng), 1800.0, 2.0), 0.0005, 0.012)
 	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(knock, 1.0), 0.25)
 	return Synth.fade(Synth.normalize(b, 0.8), 0.001, 0.4)
+
+
+## A singing bowl touched with its striker: the partials of a bowl (1, 2.71, 5.1, 8.1), each of two tones a hair apart, for no
+## bowl is quite round, so it sings in slow waves; the low one rings on for long.
+func _bowl_ring(_v: int) -> PackedFloat32Array:
+	var b := Synth.silence(9.0)
+	for part: Array in [[1.0, 1.0, 4.2, 1.1], [2.71, 0.55, 2.6, 1.9], [5.1, 0.22, 1.2, 3.1], [8.1, 0.08, 0.5, 4.3]]:
+		var hz: float = 261.6 * part[0]
+		var two := Synth.tone(9.0, hz, [[1.0, 0.55, part[2]]])
+		two = Synth.mix(two, Synth.tone(9.0, hz + part[3], [[1.0, 0.45, part[2] * 1.1]]))
+		b = Synth.mix(b, two, part[1])
+	b = Synth.env(b, 0.012, 30.0)
+	var touch := Synth.env(Synth.bandpass(Synth.white(0.06, rng), 700.0, 1.4), 0.001, 0.012)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(touch, 1.0), 0.12)
+	return Synth.fade(Synth.normalize(b, 0.7), 0.002, 1.5)
 
 
 ## A wind chime rung by a gust: two to four of its copper tubes struck by the clapper a moment apart, each a

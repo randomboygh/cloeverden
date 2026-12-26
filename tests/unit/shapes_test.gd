@@ -14,6 +14,7 @@ func run() -> void:
 		"the cell index layout (level << LAYER_SHIFT | z << SHIFT | x) matches the chunk size")
 	_test_padded()
 	_test_leaves_at_once()
+	_test_leaves_dropped()
 	_test_corners()
 	_test_diagonal_ridge()
 	_test_diagonal_shore()
@@ -108,6 +109,34 @@ func _test_leaves_at_once() -> void:
 			and a.water == b.water and a.logs == b.logs
 	_check(same, "a crown filled a column at a time is the one filled cell by cell")
 	_check(Mat.ages[Mat.LEAVES] == 0, "leaves keep no day they were set, which filling them would pass over")
+
+
+## A crown goes a column of leaves at a time (WorldCells.drop_leaves, Felling.clear): the world and what is to be drawn and
+## saved of it are as after each leaf was taken away by itself, and nothing but leaves goes.
+func _test_leaves_dropped() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var at_once := _patchy_world(rng)
+	rng.seed = 12
+	var one_by_one := _patchy_world(rng)
+	at_once.track_edits = true
+	one_by_one.track_edits = true
+	var gone := 0
+	for n in 90:
+		var col := Vector2i(rng.randi_range(-18, 3), rng.randi_range(-18, 3))
+		var levels := rng.randi() & at_once.all_bits
+		at_once.drop_leaves(col.x, col.y, levels)
+		for y in one_by_one.size_y:
+			if levels & (1 << y) and one_by_one.get_cell(col.x, y, col.y) == Mat.LEAVES:
+				one_by_one.set_cell(col.x, y, col.y, Mat.AIR)
+				gone += 1
+	var same := gone > 30 and at_once.unsaved == one_by_one.unsaved and at_once._dirty == one_by_one._dirty
+	for key: Vector2i in one_by_one.chunks:
+		var a: WorldData.Chunk = at_once.chunks[key]
+		var b: WorldData.Chunk = one_by_one.chunks[key]
+		same = same and a.cells == b.cells and a.natural == b.natural and a.air == b.air and a.leaf == b.leaf and a.wild == b.wild \
+			and a.water == b.water and a.logs == b.logs and a.edited == b.edited
+	_check(same, "a crown taken away a column at a time is gone as cell by cell (%d leaves)" % gone)
 
 
 func _test_corners() -> void:

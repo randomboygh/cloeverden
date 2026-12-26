@@ -370,7 +370,8 @@ The ways (`content_ways.gd`, the graph's first part: `ContentGraph` extends it).
 the reference fields by `LINKS`, and the fields that are no references but say an item comes some other way, by
 the field's `way` in the schema (`{via, from, tool, act}`: `washes_up` — washed up on the sand of the `beach` role,
 `burrows` — dug there, `insect` — caught with a net off the creature its `insect_of` names, `shaken_off` — shaken off
-every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or `"<kind>.@<field>"`) — is one list,
+every broadleaf tree, `source: special`; `from` is `"<kind>.<field>:<value>"` or `"<kind>.@<field>"`), and what falls from
+the sky, which lives in the biomes of the phenomenon that `waits` (`Phenomena.FALLEN`) — is one list,
 `ways`, with `sources` (key → the ways to it) and `leads` (key → the ways from it). The game asks it alone, never the
 graph: `ContentWays.shared()` keeps one for the set loaded now (~50 ms on a PC to build, a part at a time by `begun().step()`), `to_item(id)` — the ways to
 an item but its recipes (the knowledge book's «Where to get it»), `item_leads`/`from_item` — what an item turns into

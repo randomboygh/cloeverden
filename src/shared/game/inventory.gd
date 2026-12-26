@@ -1624,6 +1624,8 @@ static func read_text(id: String, text: String, q := NORMAL) -> String:
 		text = ""
 	elif text != "" and Items.dyeable(id):
 		text = Items.get_item(Items.canon(text)).id
+	elif text != "" and Items.get_item(id).get("day_plate", false):
+		text = str(clampi(text.to_int(), 0, 1 << 30)) if text.is_valid_int() else ""
 	return Marks.join(id, text, by, off)
 
 

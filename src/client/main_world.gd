@@ -324,6 +324,7 @@ func _on_phenomena() -> void:
 func _watch_actions() -> void:
 	actions.cell_changed.connect(chunks.on_cell_changed)
 	actions.looks_changed.connect(chunks.remesh_chunk)
+	actions.chunk_changed.connect(chunks.on_chunk_changed)
 	actions.grass_changed.connect(chunks.regrow_cell)
 	actions.spores.connect(_on_spores)
 	actions.fire_changed.connect(_on_fire)
@@ -350,12 +351,18 @@ func _on_struck(at: Vector3) -> void:
 		sky.struck(at)
 
 
+## A stone flies over the world (Protocol.METEOR) and comes down at `at`: there, `near` by, or far off on that side.
+func meteor_falls(at: Vector3, near: bool) -> void:
+	if effects != null and player != null:
+		effects.meteor.begin(at, near)
+
+
 ## A bell rang at `at` (Protocol.RANG): its peal heard as far as `reach` (world units), a mark at the
 ## screen's edge when it is off the screen, and its mark on the maps for `call` seconds when the
 ## player or a teammate rang it.
-func bell_rang(at: Vector3, reach: float, call: float) -> void:
-	if sound != null:
-		sound.far("bell_ring", at, reach)
+func bell_rang(at: Vector3, reach: float, call: float, voice: String) -> void:
+	if sound != null and voice != "":
+		sound.far(voice, at, reach)
 		sound.mark_at(at)
 	if call > 0.0 and hud != null and hud.minimap != null:
 		hud.minimap.call_at(at, call)

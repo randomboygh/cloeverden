@@ -967,6 +967,73 @@ func _test_table_things(w: WorldData, placed: Placed) -> void:
 	_check(placed.take_up(who, table) and who.inventory.count("tools:table") == 1 and who.inventory.count("tools:table_candle") == 2,
 		"the table taken up gives back the candlestick on it")
 	_test_table_wilt(placed)
+	_test_table_rings(placed)
+	_test_day_plate(placed)
+
+
+## A singing bowl on a table rings with its own voice as anybody the land lets in touches it, not over and over, and stays there: it
+## goes back into the bag with the table taken up.
+func _test_table_rings(placed: Placed) -> void:
+	var bowl := "tools:singing_bowl"
+	var at := Vector3i(10, 1, 26)
+	placed.put("tools:table", at)
+	var who := Who.new()
+	who.position = Vector3(12.5, 1.0, 27.5) * WorldData.CELL
+	who.inventory.add(bowl, 1)
+	who.item = bowl
+	var rang := []
+	var hears := func(e: Dictionary, _by: int, item: String) -> void: rang.append([e.cell, item])
+	placed.rang.connect(hears)
+	_check(placed.tap_top(who, placed.at(at), at, 10.0) and Placed.top_thing(placed.at(at), 0) == bowl and rang.is_empty(), "set on a table it is silent")
+	who.item = ""
+	_check(placed.tap_top(who, placed.at(at), at, 11.0) and rang == [[at, bowl]], "touched it rings: %s" % [rang])
+	_check(not placed.tap_top(who, placed.at(at), at, 12.0) and rang.size() == 1, "not again while it sounds")
+	_check(placed.tap_top(who, placed.at(at), at, 13.5) and rang.size() == 2 and Placed.top_thing(placed.at(at), 0) == bowl and who.inventory.count(bowl) == 0,
+		"then again, and it stays on the table")
+	placed.territory = _held(9, Vector2i(8, 24), Vector2i(14, 30))
+	_check(not placed.tap_top(who, placed.at(at), at, 20.0) and rang.size() == 2, "in another's house it is not for strangers")
+	placed.territory = null
+	_check(placed.take_up(who, placed.at(at)) and who.inventory.count(bowl) == 1, "the table taken up gives it back")
+	placed.rang.disconnect(hears)
+
+
+## The plate of a shard of what fell from the sky says the day it did: written as it is made, kept in the bag, on a table, in both
+## saves. Nothing but a number is taken for it.
+func _test_day_plate(placed: Placed) -> void:
+	var shard := "tools:sky_shard"
+	var who := Survivor.new()
+	who.at = Vector3(12.5, 1.0, 27.5) * WorldData.CELL
+	who.clock = Clock.new()
+	who.clock.calendar.last_fall = 41
+	var shop := Workshop.new(who, placed, Rules.new())
+	shop.finish({"recipe": Crafting.get_recipe(shard), "n": 1, "took": []}, 100)
+	var i: int = who.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == shard)
+	if i < 0:
+		_check(false, "a shard is made")
+		return
+	_check(Placed.plate_day(shard, Inventory.text_of(who.inventory.slots[i])) == 41.0, "its plate says the day: %s" % [who.inventory.slots[i]])
+	var bag := Inventory.new()
+	bag.from_dict(JSON.parse_string(JSON.stringify(who.inventory.to_dict())))
+	_check(bag.slots == who.inventory.slots, "the bag's save keeps it: %s" % [bag.slots[i]])
+	_check(Inventory.read_text(shard, "[b]x") == "" and Inventory.read_text(shard, "1e9") == "" and Inventory.read_text(shard, "-4") == "0"
+		and Placed.plate_day(shard, "") == -1.0 and Placed.plate_day("tools:table_jug", "41") == -1.0, "a plate holds a number of a day, nothing else has one")
+	var at := Vector3i(10, 1, 26)
+	placed.put("tools:table", at)
+	who.hands = [shard, ""]
+	_check(placed.tap_top(who, placed.at(at), at) and who.inventory.count(shard) == 0 and Placed.plate_text(placed.at(at), 0) == "41", "on a table it says the same")
+	var copy := _placed(_flat(48))
+	copy.from_list([JSON.parse_string(JSON.stringify(Placed.record(placed.at(at))))])
+	_check(Placed.plate_text(copy.at(at), 0) == "41" and Placed.plate_text(copy.at(at), 1) == "", "and from the world's save: %s" % [Placed.record(copy.at(at))])
+	who.hands = ["", ""]
+	_check(placed.tap_top(who, placed.at(at), at) and Inventory.text_of(who.inventory.slots[who.inventory.slots.find_custom(func(s: Variant) -> bool:
+		return s != null and s[0] == shard)]) == "41", "taken back it still does")
+	who.hands = [shard, ""]
+	placed.tap_top(who, placed.at(at), at)
+	_check(placed.take_up(who, placed.at(at)) and who.inventory.slots.any(func(s: Variant) -> bool: return s != null and s[0] == shard and Inventory.text_of(s) == "41"),
+		"and so with the table taken up")
+	who.clock.calendar.last_fall = -1
+	shop.finish({"recipe": Crafting.get_recipe(shard), "n": 1, "took": []}, 100)
+	_check(who.inventory.slots.any(func(s: Variant) -> bool: return s != null and s[0] == shard and Inventory.text_of(s) == ""), "with no day known its plate is empty")
 
 
 ## What is done to a thing where it stands (dyed, written on, something set on it) sets it down anew (Placed._renew) and

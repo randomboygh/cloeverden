@@ -90,7 +90,7 @@ func _rule_things(kind: String, args: Array) -> Variant:
 		Protocol.TOP_TAP:
 			if _fit(args, [TYPE_VECTOR3I, TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
-				return not e.is_empty() and Placed.is_tabletop(e) and placed.tap_top(who, e, args[1])
+				return not e.is_empty() and Placed.is_tabletop(e) and placed.tap_top(who, e, args[1], _now())
 		Protocol.PROP_PLUCK:
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
