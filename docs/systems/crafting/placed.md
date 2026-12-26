@@ -94,7 +94,7 @@ Part of [Crafting, stations and things on cells](../crafting.md). `placed.gd`, m
   argument; moved, it keeps hanging where its wall or ceiling goes on, `moved_hang`). Its model is drawn with
   its iron (`VoxelProps.hung`: a torch leaning out of a ring on a bracket, a box on an arm's hook, from a ceiling
   on a chain, with no plate over it, for the ceiling is seen cut away; `Props._hung`); the view in layers leaves it whole
-  in the player's room (`layer_keeps`, [rendering/rules.md](../rendering/rules.md)). A light that lost its ground, wall
+  in the player's room (`layer_keeps_light`, [rendering/rules.md](../rendering/rules.md)). A light that lost its ground, wall
   or ceiling falls (`_fall_light`): it lies as a
   thing to pick up on the ground below, what it burned lost (a floating one is just gone). The lights' records are in the same
   `to_list` and the signals `added`/`removed`, marked `light`.

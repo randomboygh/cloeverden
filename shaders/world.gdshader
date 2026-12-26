@@ -1017,7 +1017,7 @@ const float DRIFT_UNLIT = 0.3;
 const float DRIFT_LAMP_LIT = 0.25;
 const float DRIFT_LAMP_UNLIT = 0.75;
 
-// The share of the texels of snow on tops that glitter at a time (snow_glint), and of
+// The share of the texels of snow on tops that glitter at a time (snow_color), and of
 // those the share that are small stars.
 const float GLINT_SHARE = 0.02;
 const float GLINT_STARS = 0.12;
