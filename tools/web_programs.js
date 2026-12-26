@@ -469,14 +469,15 @@
 
   // The engine links one of ours (`twin`): it is the engine's from now on, or as one put off just now.
   function take(prog) {
-    var late = prog.cloeverden_late;
+    var late = prog.cloeverden_late, scene = late.kept.scene;
     leave(ours, prog);
     count(late.kept);
     late.kept = null;
     ahead.used++;
     prog.cloeverden_twin = true;
-    if (!ahead.on) {
-      // Its next question waits for the program, if it is not built yet.
+    if (!ahead.on || !scene) {
+      // Its next question waits for the program, if it is not built yet. The interface's are not put off: the loading screen
+      // draws with them.
       if (leave(flying, prog)) late.gl.deleteSync(late.fence);
       prog.cloeverden_late = null;
       return;
@@ -749,7 +750,7 @@
     }
     note(prog);
     prog.cloeverden_texts = undefined;
-    if (late && !ahead.on) {
+    if (late && !(ahead.on && prog.cloeverden_scene)) {
       // Held back for a text one of ours has too, but with another beside it.
       late.shaders.forEach(function (sh) { compile(gl, sh); });
       prog.cloeverden_late = late = null;

@@ -1122,7 +1122,7 @@ func _test_rested() -> void:
 			var other := Survivor.new()
 			other.take_effects(ch.effects_now())
 			_check(absf(other.vitals.rested - ch.vitals.rested) <= 1.0, "the client's copy knows the rested morning")
-			_check(BodyState.list(other).any(func(e: Array) -> bool: return e[0] == ItemIcons.picture("rested")), "the person tab shows it")
+			_check(BodyState.list(other).any(func(s: Dictionary) -> bool: return s.key == "rested"), "the person tab shows it")
 
 
 func _test_sleep() -> void:
@@ -1904,7 +1904,7 @@ func _test_effects() -> void:
 	ch.body = Body.new()
 	ch.vitals.water = Vitals.MAX
 	ch.vitals.satiety = 10.0
-	_check(BodyState.list(ch).filter(func(e: Array) -> bool: return e[2] == BodyState.BAD).size() == 1, "hungry: one thing hinders")
+	_check(BodyState.list(ch).filter(func(s: Dictionary) -> bool: return s.kind == BodyState.BAD).size() == 1, "hungry: one thing hinders")
 	ch.give("plants:thyme_tea", 1)
 	ch.give("animals:roasted_meat", 1)
 	for id: String in ["plants:thyme_tea", "animals:roasted_meat"]:
@@ -1924,10 +1924,16 @@ func _test_effects() -> void:
 		"the copy has the tea's time, the meat and the weather")
 	copy.vitals.wet = 0.5
 	var list: Array = BodyState.list(copy)
-	var good := list.filter(func(e: Array) -> bool: return e[2] == BodyState.GOOD).size()
-	var bad := list.filter(func(e: Array) -> bool: return e[2] == BodyState.BAD).size()
-	# Golden health, the tea, fed, comfortable, the clothes, the fire, the roof; wet.
-	_check(good == 7 and bad == 1, "the list: %d help, %d hinder: %s" % [good, bad, list.map(func(e: Array) -> String: return e[1])])
+	var good := list.filter(func(s: Dictionary) -> bool: return s.kind == BodyState.GOOD).map(func(s: Dictionary) -> String: return s.key)
+	var bad := list.filter(func(s: Dictionary) -> bool: return s.kind == BodyState.BAD).map(func(s: Dictionary) -> String: return s.key)
+	_check(good == ["gold", "warm", "food", "feel", "clothes", "fire", "roof"] and bad == ["wet"], "what helps %s, what hinders %s" % [good, bad])
+	# The tea: its name, what it does, how long, what it came from; and the same in the hint of its chip.
+	var tea: Dictionary = list[1]
+	var warmth := Lang.f("[fx_warm_does]", [roundi(copy.vitals.tea_heat)])
+	_check(tea.name == "[fx_warm]" and tea.does == [warmth] and tea.from == "plants:thyme_tea" \
+			and tea.left == Lang.f("[time_left_s]", [BodyState._clock(copy.vitals.tea_heat_time)]) \
+			and tea.tip == "\n".join([Lang.t("[fx_warm]"), warmth, tea.left]) and tea.letters.ends_with(BodyState._clock(copy.vitals.tea_heat_time)),
+		"the tea says what it is, does and how long: %s" % [tea])
 	copy.take_effects(["x"])
 	copy.take_effects([1, 2, 3])
 	_check(copy.felt.size() == 6, "a broken message is left out")
@@ -2148,7 +2154,7 @@ func _test_illness() -> void:
 	seen.take_effects(JSON.parse_string(JSON.stringify(ch.effects_now())))
 	_check(seen.vitals.illness == r.id and absf(seen.vitals.sick - ch.vitals.sick) <= 1.0 and is_equal_approx(seen.vitals.sick_hunger, r.hunger),
 		"the client's copy knows the illness")
-	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[2] == BodyState.BAD and e[1] == BodyState._clock(seen.vitals.sick)),
+	_check(BodyState.list(seen).any(func(s: Dictionary) -> bool: return s.key == "ill" and s.kind == BodyState.BAD and s.letters == BodyState._clock(seen.vitals.sick)),
 		"the person tab shows it")
 	ch.vitals.revive(1.0)
 	_check(ch.vitals.sick == 0.0, "death ends it")
@@ -2242,13 +2248,13 @@ func _test_cold() -> void:
 	var seen := Survivor.new()
 	seen.take_effects(JSON.parse_string(JSON.stringify(ch.effects_now())))
 	_check(seen.vitals.cold_illness == r.id and seen.vitals.sick == 0.0 and is_equal_approx(seen.vitals.sick_chill, r.chill), "the client's copy knows the cold")
-	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[3] == Lang.f("[fx_ill_chill]", [Lang.t(r.title), roundi(r.chill), BodyState._clock(seen.vitals.cold_sick)])),
-		"the person tab tells of the chill")
+	var told := [r.title, [Lang.f("[fx_ill_chill_does]", [roundi(r.chill)])], Lang.f("[passes_in_s]", [BodyState._clock(seen.vitals.cold_sick)])]
+	_check(BodyState.list(seen).any(func(s: Dictionary) -> bool: return s.key == "cold" and [s.name, s.does, s.left] == told), "the person tab tells of the chill: %s" % [told])
 	var damp := Survivor.new()
 	damp.vitals.damp = need * 0.6
 	seen.take_effects(JSON.parse_string(JSON.stringify(damp.effects_now())))
 	_check(seen.vitals.cold_sick == 0.0 and is_equal_approx(seen.vitals.damp, ceilf(need * 0.6)), "the client hears the chill taken")
-	_check(BodyState.list(seen).any(func(e: Array) -> bool: return e[1] == "60%"), "the person tab shows how far to a cold")
+	_check(BodyState.list(seen).any(func(s: Dictionary) -> bool: return s.key == "chilled" and s.letters == "60%"), "the person tab shows how far to a cold")
 
 
 ## The looks go with the character's save, through JSON, made sound on the way back; a

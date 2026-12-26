@@ -786,15 +786,44 @@ function enter(page, scene = SCENE, played = () => {}) {
   check(links(idle) === [...PLAIN, ...Object.keys(SCENE)].join() && idle.log.at(-1) === 'draw', `and a world in it has its programs: ${links(idle)}`);
 }
 
-// A shader held back because one of the page's programs has it goes to WebGL after all where the engine puts it into another.
+// One of the interface's is the engine's at once, though a frame that puts the world's off asks for it: the loading screen
+// draws with it while they are built.
 {
+  const kept = {};
+  const start = (page) => {
+    const { ahead } = page;
+    page.engine();
+    ahead.begin();
+    ahead.on = true;
+    make(page, 'ground', { text: HEAVY });
+    const card = make(page, 'card', { plain: true });
+    ahead.on = false;
+    pass(page, 1);
+    const all = ahead.left();
+    draw(page, card);
+    finish(page);
+    ahead.keep();
+    pass(page, 20);
+    return all;
+  };
+  start(open({ kept }));
+  const page = pass(open({ kept, turns: 5 }), 3);
+  const all = start(page);
+  check(all === 1 && page.ahead.used === 2 && page.ahead.asked === 1 && page.ahead.forced === 0 && links(page) === 'card*,ground',
+    `the interface's program is there to be drawn with, ${all} is waited for: ${JSON.stringify(page.ahead)}`);
+}
+
+// A shader held back because one of the page's programs has it goes to WebGL after all where the engine puts it into another,
+// one of the interface's even while a world's are put off.
+for (const [name, on] of [['line', false], ['button', true]]) {
   const kept = {};
   enter(open({ kept }));
   const page = pass(open({ kept, turns: 2 }), 40);
   const { gl } = page;
   page.engine();
+  page.ahead.on = on;
   const prog = { name: 'mixed' };
-  for (const [type, text] of [[gl.VERTEX_SHADER, page.sources.find((t) => t.includes('// line\n// its vertex'))], [gl.FRAGMENT_SHADER, '#version 300 es\n// other\n']]) {
+  for (const [type, text] of [[gl.VERTEX_SHADER, page.sources.find((t) => t.includes(`// ${name}\n// its vertex`))], [gl.FRAGMENT_SHADER, '#version 300 es\n// other\n']]) {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, text);
     gl.compileShader(sh);
@@ -803,7 +832,7 @@ function enter(page, scene = SCENE, played = () => {}) {
   page.log.length = 0;
   const twin = page.ahead.twin(prog);
   gl.linkProgram(prog);
-  check(twin === null && page.log.join() === 'compile line*,link mixed', `a mix of two is built as it is: ${page.log.join()}`);
+  check(twin === null && page.log.join() === `compile ${name}*,link mixed`, `a mix of two is built as it is: ${page.log.join()}`);
 }
 
 if (failed) {
