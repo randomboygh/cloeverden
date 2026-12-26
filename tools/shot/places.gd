@@ -1441,7 +1441,7 @@ func lit_room(w, at: Vector3, open_door := false, lamps := false, door_first := 
 	var p = main.session.placed
 	for g: Array in gaps:
 		# Turned a quarter back, the square's west column (its cells) stands in the wall.
-		p.put(g[0], Vector3i(east, a.y + g[3], a.z + g[1]), null, true, -1.0, null, 3, open_door and g[0] == "tools:door")
+		p.put(g[0], Vector3i(east, a.y + g[3], a.z + g[1]), {"turn": 3, "open": open_door and g[0] == "tools:door"})
 		if lamps:
 			p.put_light("tools:lantern", Vector3i(east + 1, a.y, a.z + g[1]))
 	for c: Vector3i in w.bushes.keys():
@@ -1475,8 +1475,8 @@ func furniture(w, at: Vector3) -> Vector3:
 	p.put("tools:cupboard", a + Vector3i(3, 0, 0))
 	p.put("tools:barrel", a + Vector3i(4, 0, 0))
 	p.put("tools:table", a + Vector3i(6, 0, 2))
-	p.put("tools:stool", a + Vector3i(5, 0, 2), null, true, -1.0, null, 3)
-	p.put("tools:stool", a + Vector3i(8, 0, 3), null, true, -1.0, null, 1)
+	p.put("tools:stool", a + Vector3i(5, 0, 2), {"turn": 3})
+	p.put("tools:stool", a + Vector3i(8, 0, 3), {"turn": 1})
 	p.put("tools:rug", a + Vector3i(2, 0, 3))
 	for c: Vector3i in w.bushes.keys():
 		if c.x - spot.x >= -20 and c.x - spot.x <= 16 and absi(c.z - spot.z + 6) <= 10:
