@@ -1455,6 +1455,7 @@ func _rain_over_blur(delta: float, dir: Vector2, wind: float, rain: float) -> vo
 	var falls := RainWall.falls(dir, wind)
 	var mat: ShaderMaterial = game.view.grade_mat
 	give(mat, &"storm_rain", Vector4(falls.x, falls.y, _rain_clock, smoothstep(0.15, 0.9, rain)))
+	give(mat, &"storm_near", 1.0 if game.effects.deep else 0.0)
 	give(mat, &"storm_rain_light", clampf(maxf(sky_light, flash), 0.12, 1.0))
 
 

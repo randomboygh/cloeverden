@@ -55,6 +55,8 @@ var hail_hops: CPUParticles3D
 var ash_fall
 ## The rain, hail, sand and ash nearer the viewer than the player, by kind (NearFall).
 var near_falls := {}
+## What falls near the viewer is drawn too, big and soft (set_deep, the setting «Объёмные осадки»).
+var deep := true
 ## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
 var whirls := WhirlAir.new()
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
@@ -262,7 +264,15 @@ func _fall_near(delta: float, view: Vector2, ground: float, sky, clock, outside:
 		"ash": [ash_fall.ash if ash_fall.ash > 0.03 else 0.0, across * 0.25 * (1.0 + wind) + down * 0.8],
 	}
 	for kind: String in given:
-		near_falls[kind].update(delta, given[kind][0] if outside else 0.0, view, given[kind][1], light, sky.game.view, front if kind == "rain" else Vector3(0.0, 0.0, 1.0), ground)
+		near_falls[kind].update(delta, given[kind][0] if outside and deep else 0.0, view, given[kind][1], light, sky.game.view, front if kind == "rain" else Vector3(0.0, 0.0, 1.0), ground)
+
+
+## Draws what falls and flies near the viewer (`deep_fall` of Settings) or only the small ones round the player.
+func set_deep(on: bool) -> void:
+	deep = on
+	snowfall.deep = on
+	if near != null:
+		near.deep = on
 
 
 ## The benchmark holds a snowfall whatever the weather (Snowfall.held).

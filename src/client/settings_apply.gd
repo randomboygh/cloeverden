@@ -216,6 +216,7 @@ func apply() -> void:
 	if game.effects != null:
 		game.effects.enabled = values.effects
 		var fx = game.effects
+		fx.set_deep(values.deep_fall)
 		if fx.air != null:
 			fx.air.heat_on = values.heat_fx
 			fx.air.drops_on = values.drops_fx

@@ -4869,6 +4869,8 @@
 "[effects]": "Эффекты"
 "[weather_and_fire]": "Погода и огонь"
 "[weather_and_fire_about]": "Рисовать капли, снег, искры и дым"
+"[precipitation_in_depth]": "Объёмные осадки"
+"[precipitation_in_depth_about]": "Капли, снежинки и песок ближе к экрану крупнее"
 "[on_the_water]": "На воде"
 "[rings_and_glints]": "круги и блики"
 "[with_reflections]": "с отражениями"

@@ -17,6 +17,7 @@ func run() -> void:
 	_test_falls()
 	_test_wraps()
 	_test_front()
+	_test_setting()
 
 
 ## Every corner of the picture lies in the box along and across any way.
@@ -69,3 +70,17 @@ func _test_front() -> void:
 		_check(absf(Vector2(drawn.x, drawn.z).dot(Vector2(front.x, front.y)) - front.z) < 0.01, "turned %d eighths, the line is where it was" % i)
 		falls.free()
 	PixelView.set_view(0.0, 0.0)
+
+
+## «Объёмные осадки»: on by default whatever the quality; off, the small flakes round the player still fall, the near ones do not.
+func _test_setting() -> void:
+	var settings = load("res://src/client/settings.gd")
+	_check(settings.DEFAULTS.deep_fall == true, "on by default")
+	for q: Dictionary in settings.QUALITIES:
+		_check(not q.has("deep_fall"), "no preset of quality switches it")
+	var snow = load("res://src/client/view/snowfall.gd").new()
+	for deep in [true, false]:
+		snow.deep = deep
+		snow.update(0.1, 0.6, Vector2.ZERO, 0.0, Vector2(0.1, 0.0), _Rig.new())
+		_check(snow.visible and (snow._mat.get_shader_parameter("near_share") > 0.0) == deep, "near flakes with the setting %s" % deep)
+	snow.free()

@@ -444,8 +444,9 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   small sharp ones round the player that the emitters keep; the shader works each out from how far they have come (`gone`) along
   the way those round the player go over the picture, and gives it another place each time it comes anew. Big ones keep off the player. Hail and
   ash are drawn by `assets/near_fall.png` (`tools/art/near_fall/`), a streak of rain and a grain of sand by the shader. The rain
-  has none before a downpour's front (`rain_front`). None under a roof nor in the perspective views. `held` is the benchmark's (case
-  key `fall_deep`).
+  has none before a downpour's front (`rain_front`). None under a roof nor in the perspective views. The setting «Precipitation in depth» (`deep_fall`, on by
+  default, in no preset; `Effects.set_deep`) leaves out these, the snow's near flakes, a storm's snow and sand before the lens
+  (`NearAir.deep`) and the grade's near streaks (`storm_near`). `held` is the benchmark's (case key `fall_deep`).
 - A storm's blur (`Sky.storm_blur` → `CameraRig.blur_by_storm` → `storm_blur` of `grade.gdshader`; the user's pick 2026-12-26):
   in hail, a downpour, a thunderstorm, a blizzard and a sand storm (the wind from `STORM_BLUR`) the picture blurs towards its
   edges, as wide as by a puffball's spores but with no swimming, the middle with the player sharp; in full in a gust, `LULL_BLUR`
