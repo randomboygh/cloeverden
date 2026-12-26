@@ -84,11 +84,17 @@ func take(event: InputEvent, pos: Vector2) -> bool:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
-		var was := _finger != NONE
-		_finger = NONE
-		value = Vector2.ZERO
-		if was:
-			released.emit()
+		let_go()
+
+
+## Its finger is let go of, though it may be down still: it presses again to hold the stick (Hud._let_go).
+func let_go() -> void:
+	var was := _finger != NONE
+	_finger = NONE
+	value = Vector2.ZERO
+	queue_redraw()
+	if was:
+		released.emit()
 
 
 func _set_from(p: Vector2) -> void:

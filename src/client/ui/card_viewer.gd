@@ -64,6 +64,8 @@ var _shade := Shade.new(SHADE)
 var home := Callable()
 ## It has flown home (told by `closed`): it is not just gone.
 var landed := false
+## Seconds from its coming in which a press does nothing: of one that came by itself, the finger may have been at work.
+var guard := 0.0
 ## Seconds since it began to leave, none below 0; where its middle was then and how large it was, and where it goes.
 var _off := -1.0
 var _from := Vector2.ZERO
@@ -303,6 +305,8 @@ func _feel(id: String, strength: float, later := 0.0) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
+		if _age < guard:
+			return
 		if leaving():
 			if event.pressed:
 				close()
@@ -317,6 +321,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo \
 			and event.physical_keycode in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and not _gone:
 		get_viewport().set_input_as_handled()
+		if event.physical_keycode != KEY_ESCAPE and _age < guard:
+			return
 		if event.physical_keycode != KEY_ESCAPE and _made > 0 and _making.going():
 			_making.hurry()
 		else:

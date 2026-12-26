@@ -45,6 +45,7 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Blueprints := preload("res://src/shared/content/blueprints.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
@@ -3381,6 +3382,14 @@ func _album_by_hand(main: Node) -> void:
 	await _wait_ms(400)
 	shelves.pick(Cards.get_record(id).category)
 	_check(dotted.call().is_empty(), "both new cards were in sight, no shelf has a dot: %s" % [dotted.call()])
+	# Were the cards wider with no bar beside them, they would be taller and bring it back, over and over in one frame.
+	var laid := []
+	for mode in [ScrollContainer.SCROLL_MODE_SHOW_ALWAYS, ScrollContainer.SCROLL_MODE_SHOW_NEVER]:
+		book._album.list.vertical_scroll_mode = mode
+		await _frames(3)
+		laid.append([book._album._wide, book._album._field.custom_minimum_size.y])
+	book._album.list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_check(laid[0] == laid[1] and laid[0][0] > 0.0, "the album's cards are as large with the list's bar as without: %s" % [laid])
 	book.open_card("card", id)
 	await _frames(2)
 	var page: Control = book.card_page
@@ -3461,6 +3470,83 @@ func _album_by_hand(main: Node) -> void:
 	hud.toggle_bag()
 	mine.from_dict({})
 	main.host.session.deeds._wait = 0.0
+	await _frames(2)
+
+
+## A thing of a collection by hand (FindShows, Gathering, ThingCard, InventoryWindow): got for the first time it comes as its
+## card over the whole screen, whatever the fingers held, and flies into the bag; one more is only told of. In a case a tap on
+## it opens its card, and the card of what can be done with the case takes it off.
+func _finds_by_hand(main: Node) -> void:
+	const BEETLE := "animals:stag_beetle"
+	var hud = main.hud
+	var who = main.host.player
+	for shop in [main.host.workshop, main.workshop]:
+		shop.knowledge.seen.erase(BEETLE)
+		shop.knowledge.records.erase(BEETLE)
+	who.inventory.remove(BEETLE, 99)
+	await _wait_ms(200)
+	var get_one := func(size: int) -> void:
+		who.give(BEETLE, 1, 0, Inventory.NORMAL, "%d|" % size)
+	hud.finds.on = true
+	var finger := InputEventScreenTouch.new()
+	finger.pressed = true
+	hud.stick.take(finger, Vector2.ZERO)
+	get_one.call(Specimens.least(BEETLE, 3))
+	await _until(func() -> bool: return hud.card_window != null, 5000)
+	var show: Control = hud.card_window
+	_check(show != null and show._made == 1 and show._grade == 3 and show._told == Specimens.told(BEETLE, Specimens.least(BEETLE, 3)),
+		"a thing of a collection got for the first time comes as its card")
+	if show == null:
+		hud.finds.on = false
+		return
+	_check(paused and not hud.stick.held() and hud.stick_value() == Vector2.ZERO, "the world waits, and the stick is let go of")
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	var t: float = show._making._t
+	show._age = 0.1
+	show._gui_input(press)
+	_check(show._making._t == t, "a press as it comes does nothing")
+	show._age = 5.0
+	show._gui_input(press)
+	_check(show._making._t > t, "a later one hurries it")
+	show._making.hurry()
+	await _until(func() -> bool: return not show._making.going(), 5000)
+	_check(await _flies_to(show, hud.place_in_bag(BEETLE)), "put away it flies into the bag")
+	_check(await _is_freed(show) and not paused, "and the world goes on")
+	get_one.call(Specimens.least(BEETLE, 1))
+	await _wait_ms(900)
+	_check(hud.card_window == null and who.inventory.count(BEETLE) == 2, "a poorer one is only told of")
+	hud.finds.on = false
+	# Into a case on a wall, looked at there and taken off again.
+	var placed = main.host.session.placed
+	var at: Vector3i = main.controls.feet() + Vector3i(1, 0, -1)
+	placed.put("animals:insect_case", at, {"turn": 0})
+	await _wait_ms(300)
+	var case_there: Dictionary = main.placed.at(at)
+	main.controls.hands[main.controls.active] = BEETLE
+	await _wait_ms(100)
+	_check(not case_there.is_empty() and main.gathering.act_of({"prop": case_there, "pin": -1})[1] == "[pin_insect_n2]"
+		and main.gathering.gather({"prop": case_there, "pin": -1}), "a tap with it in the hand pins it")
+	await _wait_ms(200)
+	case_there = main.placed.at(at)
+	main.controls.hands[main.controls.active] = ""
+	var spot: Dictionary = main.gathering.target_at(main.view.screen_of(main.props.pin_point(case_there, 0)))
+	_check(is_same(spot.get("prop"), case_there) and spot.get("pin", -1) == 0 and main.gathering.act_of(spot)[1] == "[look_at_the_card]",
+		"a finger on it points at it: %s" % [spot.get("pin")])
+	_check(main.gathering.gather({"prop": case_there, "pin": 0}) and hud.card_window != null and hud.card_window._grade == 3,
+		"a tap with an empty hand opens its card")
+	if hud.card_window != null:
+		_check(await _flies_to(hud.card_window, hud.card_window.home.call()), "which flies back to the wall")
+	hud.show_thing({"prop": case_there, "pin": 0, "at": main.placed.center(case_there)}, Vector2(root.size) * 0.5)
+	await _frames(2)
+	var card: Control = hud.thing
+	_check(card.visible and card._made_for.has("off"), "the case's card can take it off: %s" % [card._made_for])
+	card._press("off")
+	await _wait_ms(400)
+	_check(main.placed.at(at).top[0] == "" and who.inventory.count(BEETLE) == 2, "and does: %s" % [main.placed.at(at).top])
+	placed.take_away(placed.at(at))
+	who.inventory.remove(BEETLE, 99)
 	await _frames(2)
 
 
@@ -9001,6 +9087,7 @@ func _run_clear_data() -> void:
 	await _chest_by_touch(main)
 	await _book_by_double_tap(main)
 	await _album_by_hand(main)
+	await _finds_by_hand(main)
 	await _tip_by_hold(main)
 	await _slot_lists(main)
 	await _tip_by_key(main)

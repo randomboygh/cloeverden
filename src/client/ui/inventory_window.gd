@@ -2108,13 +2108,13 @@ func _show_info(inv) -> void:
 		# The count only for more than one.
 		# Where it lies the window shows by itself: no «в сундуке» after the name.
 		var dye := Inventory.dye_of(s)
-		# A fine thing of a collection, a trophy fish among them: its size and who got it.
-		var fine := Specimens.line(id, Inventory.text_of(s))
+		# A fine thing of a collection, a trophy fish among them: its size and who got it, on a line of their own.
+		var fine := Specimens.line(id, Inventory.text_of(s), ", ")
 		# A live animal of a species with breeds: its breed (a hen caught or taken up).
 		var breed := Inventory.breed_of(s)
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else " · " + fine if fine != "" else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
+				else "\n" + fine if fine != "" else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
 				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
 		if Books.title_of(s) != "":
 			# A written book by its title (Books).

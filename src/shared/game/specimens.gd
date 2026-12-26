@@ -183,9 +183,9 @@ static func told(item: String, n: int) -> String:
 	return Lang.f(u[1], [n / u[0]]) if not u.is_empty() else ""
 
 
-## What is told under the card of thing `item` of text `text`: its size and who got it; "" for an ordinary one.
-static func line(item: String, text: String) -> String:
+## What is told under the card of thing `item` of text `text`: its size and who got it, `between` them; "" for an ordinary one.
+static func line(item: String, text: String, between := " · ") -> String:
 	var t := read(text)
 	if t.is_empty():
 		return ""
-	return told(item, t[0]) + (" · " + t[1] if t[1] != "" else "")
+	return told(item, t[0]) + (between + t[1] if t[1] != "" else "")

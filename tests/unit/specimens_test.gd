@@ -16,6 +16,8 @@ const Props := preload("res://src/client/game/props.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Specimens := preload("res://src/shared/game/specimens.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
+const TouchButton := preload("res://src/client/input/touch_button.gd")
+const TouchStick := preload("res://src/client/input/touch_stick.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 
 const CELL := WorldData.CELL
@@ -44,6 +46,7 @@ func run() -> void:
 	_test_glow()
 	_test_places()
 	_test_shows()
+	_test_let_go()
 
 
 ## Ground 48 cells square with a player, number 1, in the middle of it: [the session, the player's link].
@@ -482,12 +485,68 @@ func _test_shows() -> void:
 	game.character.dead = false
 	shows._process(9.0)
 	_check(game.hud.shown.is_empty(), "finds: the dead see none")
+	# In a network game the world goes on behind the card: a blow puts it away.
+	shows._on_find(RUBY, 0, true)
+	shows._process(9.0)
+	var card: ShowCard = game.hud.card_window
+	shows._process(0.1)
+	_check(card.guard == FindShows.GUARD and not card.gone, "finds: a card that came by itself takes no press at first")
+	game.character.vitals.health -= 3.0
+	shows._process(0.1)
+	_check(card.gone, "finds: a blow puts it away")
+	# Where nobody would put it away a new one is told of as any other.
+	game.hud.card_window = null
+	game.hud.shown.clear()
+	game.hud.noted.clear()
+	for quiet in 2:
+		shows.on = quiet == 0
+		game.bot = 1 if quiet == 0 else null
+		shows._on_find(LADYBIRD, least[4], true)
+		shows._process(9.0)
+	_check(game.hud.shown.is_empty() and game.hud.noted.size() == 2, "finds: a bot's game and a test's have no shows: %s" % [game.hud.noted])
 	shows.free()
 	game.free()
+	var played := ShowGame.new()
+	played.skip_setup = true
+	var none := FindShows.new(played)
+	_check(not none.on, "finds: a test's game has none of itself")
+	none.free()
+	played.free()
+
+
+## What a finger holds is let go of as a card comes over the game: its lift, heard by the card alone, would leave the player
+## walking. The next press holds it again.
+func _test_let_go() -> void:
+	var finger := func(down: bool) -> InputEventScreenTouch:
+		var t := InputEventScreenTouch.new()
+		t.index = 1
+		t.pressed = down
+		t.position = Vector2(40.0, 0.0)
+		return t
+	var stick := TouchStick.new()
+	stick.take(finger.call(true), Vector2(40.0, 0.0))
+	var was := [stick.held(), stick.value.x > 0.5]
+	stick.let_go()
+	_check(was == [true, true] and not stick.held() and stick.value == Vector2.ZERO, "finds: the stick is let go of")
+	stick.take(finger.call(false), Vector2.ZERO)
+	stick.take(finger.call(true), Vector2(40.0, 0.0))
+	_check(stick.held(), "finds: and pressed again, holds")
+	stick.free()
+	var told := []
+	var button := TouchButton.new()
+	button.held.connect(func(on: bool) -> void: told.append(on))
+	button._gui_input(finger.call(true))
+	button.let_go()
+	button.let_go()
+	button._gui_input(finger.call(false))
+	_check(told == [true, false] and not button.down(), "finds: the action button as well, once: %s" % [told])
+	button.free()
 
 
 ## The game as FindShows asks it.
 class ShowGame extends Node:
+	var skip_setup := false
+	var bot = null
 	var workshop = null
 	var character := ShowCharacter.new()
 	var hud := ShowHud.new()
@@ -516,10 +575,21 @@ class ShowHud extends RefCounted:
 	func place_in_bag(_item: String) -> Rect2:
 		return Rect2()
 
-	func show_specimen(item: String, grade: int, told := "", made := 0, _home := Callable()) -> Control:
+	func show_specimen(item: String, grade: int, told := "", made := 0, _home := Callable()) -> ShowCard:
 		shown.append([item, grade, told, made])
-		card_window = self
-		return null
+		card_window = ShowCard.new()
+		return card_window
+
+
+class ShowCard extends RefCounted:
+	var guard := 0.0
+	var gone := false
+
+	func leaving() -> bool:
+		return gone
+
+	func close(_at_once := false) -> void:
+		gone = true
 
 
 class ShowCards extends RefCounted:

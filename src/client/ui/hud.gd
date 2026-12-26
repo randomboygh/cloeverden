@@ -62,7 +62,8 @@ func _ready() -> void:
 	feedback = BodyFeedback.new(game)
 	add_child(feedback)
 	add_child(LevelUp.new(game))
-	add_child(FindShows.new(game))
+	finds = FindShows.new(game)
+	add_child(finds)
 	add_child(Haptics.new(game))
 	# Under every button and window: a tap on them does not wake the sleeper (SleepScreen).
 	sleep = SleepScreen.new(game)

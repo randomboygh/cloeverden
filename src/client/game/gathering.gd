@@ -92,6 +92,10 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 			# One hung on a trunk is drawn out of its bark, off its cells.
 			at += game.props.off_of(e)
 			var d := _screen_distance(at, vp_pos)
+			if Placed.is_case(e):
+				# A wide one: the pointer may be on any of its places.
+				for slot in e.top.size():
+					d = minf(d, _screen_distance(game.props.pin_point(e, slot), vp_pos))
 			if d < prop_d:
 				prop_d = d
 				best_d = d

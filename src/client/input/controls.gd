@@ -1405,6 +1405,14 @@ func cancel_stroke() -> void:
 		game.cursor.show_cells([], true)
 
 
+## The fingers on the world are let go of with what they do: a card has come over the game and hears of their lifts from now
+## on (Hud._let_go).
+func let_go() -> void:
+	fingers.clear()
+	gestures.forget()
+	cancel_stroke()
+
+
 ## The build mode's action button, down: builds one ghost cell near the player (the
 ## server picks it, Plans.build), at the pace of the hands.
 func build_step() -> void:

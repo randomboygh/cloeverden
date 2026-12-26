@@ -77,6 +77,8 @@ var _shown_count := 0
 var photo: Control = null
 ## The cards over the game that open one at a time when the screen is free: the controls card, a server's rules.
 var cards: EntryCards
+## The shows of the collections' things as they are got (FindShows).
+var finds
 ## The server joined has greeted the player (greet).
 var _greeted := false
 ## The server's card was asked for by the player: it comes whole (open_server_card).
@@ -867,6 +869,7 @@ func place_in_bag(item: String) -> Rect2:
 func _show_card(card: Dictionary, grade: int, made: int, home: Callable, told := "") -> Control:
 	if card_window != null and is_instance_valid(card_window):
 		card_window.close(true)
+	_let_go()
 	if game.link.alone() and not get_tree().paused:
 		_card_holds = true
 		get_tree().paused = true
@@ -876,6 +879,14 @@ func _show_card(card: Dictionary, grade: int, made: int, home: Callable, told :=
 	card_window.closed.connect(_card_closed)
 	add_child(card_window)
 	return card_window
+
+
+## The fingers on the stick, the buttons and the world are let go of. What stands still under a card never hears of their
+## lifts: the player would walk on by themselves after it.
+func _let_go() -> void:
+	for held: Control in [stick, action_button, _jump]:
+		held.let_go()
+	game.controls.let_go()
 
 
 ## The same for the card that text `text` of a thing tells of (CardThings); whether it tells of one.
