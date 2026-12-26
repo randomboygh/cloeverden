@@ -39,6 +39,16 @@ device's time, the season by the calendar and real weather.
   back: `unpack_chunk` by the chunk's saved `spring`, `put_light` by the light layer's; audit DATA-101, SIM-104); `warm_days` — how many days of non-winter have begun (nature grows by them,
   `WorldActions.step_nature`); `soak` and `shrooms` — rain soaks the ground for `SOAK_DAYS`, once it stops the plants with `after_rain` (a puffball) grow on it in `SHROOM_GROW` days and wither `SHROOM_FADE` days after it dries (at once in the frost); `shroom_size(shrooms, x, z)` — how grown they are on a column, each column sooner or later (`grass.gdshader` sums the same); `autumn_wave(season, part)` — autumn's wave of the plants with `autumn` (honey fungus, porcini, chanterelles, fly agaric): it rises over the first `AUTUMN_UP` of autumn and goes over its last `AUTUMN_DOWN`, read by `shroom_size` as `shrooms` is (`Sky` sets the global `autumn_shrooms`); `to_dict` / `from_dict` (saving: the time, the season and also the weather by its id, `weather_left`, its strengths now, the clouds and what lies on the ground — `snow`, `wet`, `puddles`; a pin of the playtest page or the real weather is not kept), `snapshot` / `from_snapshot` (everything the
   clock shows, the fields `SNAPSHOT`, for the client's copy).
+- Hail on the ground (decision 323, item 12): `hail_lies` 0..1 gathers in `HAIL_LIES` seconds of hail and melts in
+  `HAIL_MELTS` after it (`_change_weather`; saved, in the snapshot), none in a land of sand storms (`hail_on`). While it
+  lies the air is up to `Warmth.HAIL_CHILL` colder under the open sky, and bare hands gather it as snow
+  (`WorldActions.snow_gathered`). `src/client/view/hail_ground.gd` (held by `Effects.hail_ground`) draws it: a MultiMesh a
+  chunk of upright clumps (`particle.gdshader`, no program of its own; `CLUMPS` pictures made by numbers, some mirrored),
+  strewn `BUDGET_US` a frame, the nearest chunk first, looked over again every `LOOK_AGAIN` seconds for what was dug or
+  built. Each clump shows from its own share on (`shown`) and melts through `MELT_STEPS` pictures (`flips`), so nothing is
+  laid anew. Thicker in some places (`_lie`, a noise) and at the foot of steps, thinner on steep roofs and under crowns,
+  none by a burning fire (`WARM`) and where the surf runs (`_washed`). `Effects.hail_hops`: stones hopping as they land.
+  The shot `hail-ground`.
 - `calendar` (`src/shared/game/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
   step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing (but for what fell from the
   sky: `Meteorites` keeps that and puts it there); `bloom_size`,

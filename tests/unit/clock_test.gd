@@ -23,6 +23,7 @@ func run() -> void:
 	_test_thin_ice()
 	_test_weather()
 	_test_desert_weather()
+	_test_hail_lies()
 	_test_trails()
 	_test_storm_fells()
 	_test_wind_seeds()
@@ -433,6 +434,44 @@ func _test_desert_weather() -> void:
 	copy.biome = wood
 	copy.advance(RemoteClock.DRY_BLEND * 2.0)
 	_check(copy.rain > 0.9 and copy.sand == 0.0 and copy.weather == downpour, "out of the desert the downpour comes back")
+
+
+## Hail gathers on the ground while it falls and has melted about a minute after; the air is HAIL_CHILL colder meanwhile, under
+## the open sky and not in a land of sand storms; it is saved and told to the clients.
+func _test_hail_lies() -> void:
+	var clock := Clock.new()
+	clock.world = WorldData.new(40, Vector2i(16, 16))
+	var ids := Clock.WEATHERS.map(func(d: Dictionary) -> String: return d.id)
+	clock.season = 1
+	clock.weather_auto = false
+	clock.set_weather(ids.find("hail"))
+	clock.settle_weather()
+	for i in 300:
+		clock._change_weather(0.1)
+	_check(clock.hail_lies > 0.95, "hail lies after half a minute of it (%.2f)" % clock.hail_lies)
+	var copy := Clock.new()
+	copy.from_dict(clock.to_dict())
+	_check(is_equal_approx(copy.hail_lies, clock.hail_lies), "a save keeps it")
+	copy = Clock.new()
+	_check(copy.from_snapshot(clock.snapshot()) and is_equal_approx(copy.hail_lies, clock.hail_lies), "a client is told")
+	var hailed := Warmth.air(null, clock, Vector3.ZERO)
+	var roofed := Warmth.air(null, clock, Vector3.ZERO, true)
+	var lay := clock.hail_lies
+	clock.hail_lies = 0.0
+	_check(is_equal_approx(Warmth.air(null, clock, Vector3.ZERO) - hailed, Warmth.HAIL_CHILL * lay)
+		and Warmth.air(null, clock, Vector3.ZERO, true) == roofed, "the air over it is colder, not under a roof")
+	clock.hail_lies = lay
+	clock.set_weather(ids.find("clear"))
+	clock.settle_weather()
+	for i in 300:
+		clock._change_weather(0.1)
+	_check(clock.hail_lies > 0.3 and clock.hail_lies < 0.6, "half of it lies half a minute later (%.2f)" % clock.hail_lies)
+	for i in 330:
+		clock._change_weather(0.1)
+	_check(clock.hail_lies == 0.0, "gone a minute after")
+	for b in Biomes.RECORDS.size():
+		if Biomes.sandstorms(b):
+			_check(copy.hail_on(b) == 0.0, "none lies in a desert")
 
 
 ## Trails in the snow past WorldData.TRAILS: the oldest go, the fresh ones and one walked

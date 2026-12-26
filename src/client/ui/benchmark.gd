@@ -173,10 +173,10 @@ const GROUPS := [["base", "Base over the run", "The base timed again every few c
 const SAFE := {"no_hunger": true, "no_thirst": true, "no_illness": true, "no_fatigue": true, "no_cold": true, "no_fall_damage": true,
 	"invulnerable": true, "animal_attacks": false, "noclip": false}
 ## What the clock keeps of the weather and what it left (Clock.STATE_MOST), put back after.
-const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "puddles", "soak", "shrooms",
+const CLOCK_STATE := ["rain", "snowing", "hail", "sand", "fog", "clouds", "snow", "wet", "hail_lies", "puddles", "soak", "shrooms",
 	"leaf_fall"]
 ## ...and of those, what lies on the ground: put back after each weather.
-const GROUND_STATE := ["snow", "wet", "puddles", "soak", "shrooms", "leaf_fall"]
+const GROUND_STATE := ["snow", "wet", "hail_lies", "puddles", "soak", "shrooms", "leaf_fall"]
 
 ## A run is under way.
 var running := false
@@ -824,7 +824,7 @@ func _apply(c: Dictionary) -> bool:
 		var weather: String = c.get("weather", BASE_WEATHER)
 		if weather != _weather:
 			_weather = weather
-			s.send_cheats({"weather": _weather_index(weather), "weather_now": true})
+			s.send_cheats({"weather": _weather_index(weather), "weather_now": true, "weather_state": c.get("ground", {})})
 		if c.get("wildfire", false):
 			_fire_lit = true
 			s.send_cheats({"wildfire": true})

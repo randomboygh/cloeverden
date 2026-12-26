@@ -541,6 +541,22 @@ func _test_snow_gathered() -> void:
 			got += WorldActions.count(d) if d[0] == snow else 0
 	_check(not swing.is_empty() and got >= 1 and w.get_cell(8, 1, 8) == Mat.GRASS, "a tap on snowy grass gives snow and leaves the grass")
 	_check(actions.front_choice(who).has("mow") and actions.front_kind(who) == "mow", "the action button gathers snow too")
+	# Hail lying is gathered as snow is while it lies, but not off a cell where a flower grows.
+	clock.season = 1
+	clock.snow = 0.0
+	clock.hail_lies = 0.1
+	var bare := Vector3i(10, 1, 10)
+	w.set_cell(10, 1, 10, Mat.STONE)
+	_check(actions.snow_gathered(bare) == "", "too little hail lies to gather")
+	clock.hail_lies = 0.8
+	_check(actions.snow_gathered(bare) == snow, "hands gather the hail lying")
+	var picked := true
+	for z in range(6, 20):
+		for x in range(6, 20):
+			var c := Vector3i(x, 1, z)
+			var flower: bool = actions.in_season(Grass.plants_on(w, x, 1, z), c).any(func(id: String) -> bool: return id != Plants.TUFT)
+			picked = picked and (actions.snow_gathered(c) == "") == flower
+	_check(picked, "the hands still take the flowers standing in the hail")
 
 
 ## The rules of the hands run on the world model alone, with a stand-in for the one who

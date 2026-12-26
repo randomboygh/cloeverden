@@ -20,9 +20,12 @@ const REAL_DAY := 86400.0
 ## within one); a world's own is season_days («Длина сезона», 2026-12-04).
 const DAYS_PER_SEASON := 14.0
 ## Snow falling harder than this lies on the ground (`snow`).
+const SNOW_FALLS := 0.15
+## Hail harder than HAIL_FALLS gathers on the ground (`hail_lies`), all of it in HAIL_LIES seconds of the hardest, and
+## melts in HAIL_MELTS seconds after it (the user's pick, 2026-12-26: about a minute).
+const HAIL_FALLS := 0.3
 const HAIL_LIES := 25.0
 const HAIL_MELTS := 60.0
-const SNOW_FALLS := 0.15
 ## How fast falling snow covers the ground: `snow` a day grows by this times the snowfall
 ## squared, so a snowfall (0.6) whitens the ground (about 0.6, see snow_cover in
 ## common.gdshaderinc) in a quarter of a day and a blizzard (1.0) in about a tenth.
@@ -229,7 +232,7 @@ var clouds := 0.3
 ## Snow lying on the ground and how wet it is, 0..1.
 var snow := 0.0
 var wet := 0.0
-## Hail lying on the ground, 0..1: it gathers in HAIL_LIES seconds of hail and melts in HAIL_MELTS after it.
+## Hail lying on the ground, 0..1 (HAIL_LIES, HAIL_MELTS); none in a land of sand storms (hail_on).
 var hail_lies := 0.0
 ## How much water stands in puddles after rain, 0..1: they fill in rain and dry out
 ## slowly after it (PUDDLE_DAYS).
@@ -270,6 +273,11 @@ func look_at_calendar() -> void:
 ## (dry weather or a sand storm), elsewhere the world's own.
 func felt(b: int) -> Dictionary:
 	return WEATHERS[felt_index(b)]
+
+
+## The hail lying on the ground of biome `b`: none where the world's hail comes as a sand storm.
+func hail_on(b: int) -> float:
+	return 0.0 if Biomes.sandstorms(b) else hail_lies
 
 
 ## The index in WEATHERS of the weather felt in biome `b` (see felt).
@@ -731,7 +739,7 @@ func _change_weather(delta: float) -> void:
 		snow = minf(1.0, snow + days(delta) * SNOW_LAYS * snowing * snowing)
 	elif not winter:
 		snow = move_toward(snow, 0.0, days(delta) * SNOW_MELT)
-	hail_lies = minf(1.0, hail_lies + delta * hail / HAIL_LIES) if hail > 0.3 else move_toward(hail_lies, 0.0, delta / HAIL_MELTS)
+	hail_lies = minf(1.0, hail_lies + delta * hail / HAIL_LIES) if hail > HAIL_FALLS else move_toward(hail_lies, 0.0, delta / HAIL_MELTS)
 	wet = move_toward(wet, 1.0 if rain > 0.2 else 0.0, delta * (0.15 * rain if rain > 0.2 else 0.03))
 	if rain > 0.2:
 		puddles = minf(1.0, puddles + delta * PUDDLE_FILL * rain)
