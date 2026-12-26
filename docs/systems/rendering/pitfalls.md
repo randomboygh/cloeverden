@@ -394,9 +394,21 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   start asked for goes after two of them (`IDLE`). While programs are under way the page answers `checkFramebufferStatus`
   itself: each answer waited for them, 3 s a loading. The mark of a page that died over a program counts here too, and a
   context lost before the engine came leaves it a new canvas. Software drawing with one program at a time, as a phone's,
-  «Play» pressed at once: a world is ready after 22 s where it took 34, after 12 s in the menu 10 where it took 27; the
-  first start is as it was. The line «Shaders beside the world» tells how many of the last start's were given to the
-  browser before the menu, how many were asked for, and how many others.
+  «Play» pressed at once: a world is ready after 22 s where it took 34, after 12 s in the menu 10 where it took 27; on the
+  phone after 15 to 20 where it took 25. The line «Shaders beside the world» tells how many of the last start's were given
+  to the browser before the menu, how many were asked for, and how many others.
+- A player's first start has nothing kept, nor has the first one after an update that changed a shader what it needs: these
+  take the programs that come with the build (`tools/first_programs.mjs`, 2026-12-26). CI's `export` plays the build once in
+  headless Chrome, from an empty browser to its first world, with the default picture and with the lightest (the shadows off,
+  whose programs are others), on a WebGL that builds and draws nothing, and puts the texts of what the engine asked for
+  beside it: `programs-<hash>.json`, 120 programs, 0.2 MB as the site sends it. The page knows its name
+  (`cloeverden_first`), asks for it only where nothing is kept or what is kept came with another file, and has them built as
+  the last start's: such a start downloads the game for some 10 s, in which a phone's graphics process has nothing else to
+  do. What else is kept comes after them and nobody waits for it: the old texts of what changed, and what only play or a
+  world of the player's asks for. The texts are the same on every device, by what was tried (Mesa's GL, SwiftShader, a
+  phone's page and a computer's: 87 of 87), so nothing of the device, of its window or of the time may come into one. The
+  line «Shaders beside the world» says «of the build's» then. The same machine, the game downloaded in 10 s, «Play» pressed
+  at once: a world is ready after 13 s where it took 23.
 - A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
   shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
   `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the

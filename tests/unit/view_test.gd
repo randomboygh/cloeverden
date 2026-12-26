@@ -130,6 +130,8 @@ class FakePage:
 	var early := 0
 	var used := 0
 	var others := 0
+	var shipped := false
+	var light := false
 	## What it was told: how often a loading began and a world was there, and whether the game has more to do behind the menu.
 	var begins := 0
 	var keeps := 0
@@ -1728,7 +1730,7 @@ func _test_warmup_stages() -> void:
 ## In the browser the shaders are asked for as the making of the world begins and built beside it (ShaderQueue): a few kinds
 ## a frame under every mix, then the loading waits for the last program; the warm-up asks for what the world brought.
 func _test_shader_queue() -> void:
-	var g := {"chunks": FakeChunks.new()}
+	var g := {"chunks": FakeChunks.new(), "sky": FakeWarmSky.new()}
 	var page := FakePage.new()
 	var asker := FakeAsker.new(page)
 	var queue = ShaderQueue.new(g, page, asker)
@@ -1765,7 +1767,9 @@ func _test_shader_queue() -> void:
 	_check(not queue.warmed() and warmup.started.size() == 1, "and waited for")
 	page.build(6)
 	_check(not queue.warmed() and warmup.started[-1] is String, "then it draws once more")
-	_check(not queue.warmed() and page.keeps == 0 and queue.warmed() and page.keeps == 1, "and the loading is over: what it asked for is kept for the next start")
+	g.sky.shadows = false
+	_check(not queue.warmed() and page.keeps == 0 and queue.warmed() and page.keeps == 1 and page.light,
+		"and the loading is over: what it asked for is kept for the next start, with the shadows on or off")
 	queue.close()
 	_check(page.most == 0 and not page.on and ShaderQueue.summary.begins_with("Shaders beside the world: 36 of 36 programs")
 		and not ShaderQueue.summary.contains("the last start"), ShaderQueue.summary)
@@ -1776,6 +1780,9 @@ func _test_shader_queue() -> void:
 	queue.close()
 	_check(ShaderQueue.summary.ends_with("of the last start's 40 programs 12 were given to the browser before the menu, 39 were asked for, and 2 others"),
 		ShaderQueue.summary)
+	page.shipped = true
+	queue.close()
+	_check(ShaderQueue.summary.contains("; of the build's 40 programs 12 were given"), "those of a first start come with the build")
 	ShaderQueue.summary = ""
 	# A loading left on its way.
 	var other := FakePage.new()
