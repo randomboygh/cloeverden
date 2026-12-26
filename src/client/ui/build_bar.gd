@@ -814,10 +814,10 @@ func _tap(k: int) -> void:
 				game.build.choose_ready(list[at].id)
 				# Its name and size said (a touch screen shows no tooltip).
 				var size: Vector3i = _ready_icons[list[at].id][1] if _ready_icons.has(list[at].id) else Vector3i.ONE
-				game.hud.toast(Lang.t(list[at].title) + " · " + Lang.f("[blueprint_size_and_level]", [size.x, size.z, size.y,
-					list[at].level]))
+				game.hud.toast(Lang.line("%s · %s", [list[at].title, Lang.line("[blueprint_size_and_level]",
+					[str(size.x), str(size.z), str(size.y), str(list[at].level)])]))
 			else:
-				game.hud.toast(Lang.f("[opens_at_building_n]", [list[at].level]))
+				game.hud.toast(Lang.line("[opens_at_building_n]", [str(list[at].level)]))
 		return
 	if mode == game.build and game.build.copying():
 		# The first cell takes a new copy, the others choose a copy kept.
