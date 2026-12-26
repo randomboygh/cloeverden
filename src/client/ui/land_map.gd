@@ -16,6 +16,8 @@ const TableLock := preload("res://src/shared/content/table_lock.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
+const WorldData := preload("res://src/shared/world/world_data.gd")
 const WorldGen := preload("res://src/shared/world/world_gen.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const StartLook := preload("res://src/shared/world/start_look.gd")
@@ -40,7 +42,7 @@ const SEEK_BUDGET_US := 9000
 
 ## Cells of the world a pixel of the map.
 var step := 32
-## The tooltip: a key taking the map's width in cells.
+## The tooltip: a key taking how wide the land is.
 var tip := "[the_land_round_the_middle]"
 ## Whether the dot is the start, looked for once the map is drawn.
 var seek := true
@@ -169,7 +171,7 @@ func _size_map(size: Vector2i, px: int) -> void:
 	_texture = ImageTexture.create_from_image(_image)
 	_map.texture = _texture
 	_map.custom_minimum_size = Vector2(size * px)
-	_map.tooltip_text = Lang.f(tip, [size.x * step])
+	_map.tooltip_text = Lang.f(tip, [Measure.distance(size.x * step * WorldData.CELL)])
 
 
 ## Whether the map is drawn whole (and the start found, when looked for).

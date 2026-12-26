@@ -17,6 +17,7 @@ const Trees := preload("res://src/shared/content/trees.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Hallmarks := preload("res://src/client/common/hallmarks.gd")
 const Illnesses := preload("res://src/shared/content/illnesses.gd")
@@ -234,7 +235,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 				Lang.f("[golden_health_for_min]", [roundi(Items.fortify_time(id) / 60.0)])])
 		# A hot dish (a stew, a roast) warms for a while like a tea.
 		if Items.warms(id) > 0.0:
-			food.append([ItemIcons.picture("thermo"), "+%d°" % roundi(Items.warms(id) * k), false,
+			food.append([ItemIcons.picture("thermo"), Measure.warmer(Items.warms(id) * k), false,
 				Lang.f("[feels_warmer_for_min]", [roundi(Items.warms_time(id) / 60.0)])])
 		# A jam that eases an illness (Vitals.cure), as the teas below.
 		if Items.cures(id) > 0.0 and Items.drink(id) <= 0.0:
@@ -250,7 +251,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 		var drink := [[ItemIcons.picture("water"), "+%d" % roundi(Items.drink(id) * k), false, "[water]"]]
 		# A tea that warms or gives strength, for a while.
 		if Items.warms(id) > 0.0 and Items.food(id) <= 0.0:
-			drink.append([ItemIcons.picture("thermo"), "+%d°" % roundi(Items.warms(id) * k), false,
+			drink.append([ItemIcons.picture("thermo"), Measure.warmer(Items.warms(id) * k), false,
 				Lang.f("[feels_warmer_for_min]", [roundi(Items.warms_time(id) / 60.0)])])
 		# A handful of snow cools the body (Vitals.chill).
 		if Items.chills(id) > 0.0:
@@ -327,7 +328,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 			light.append([UiStyle.icon("light"), text, burn_left < 0.25, "[one_burns_for_min_s]"])
 		# A lamp that warms a little (Warmth.lamp_heat).
 		if it.get("heats", 0.0) > 0.0:
-			light.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.heats), false, "[warms_beside_it]"])
+			light.append([ItemIcons.picture("thermo"), Measure.warmer(it.heats), false, "[warms_beside_it]"])
 		groups.append(["[light]", light])
 	# A hearth (a fireplace, a stove): how long it burns full, and how long its stone warms on after that (Placed.stone_warmth).
 	if it.get("fire", false) and it.get("model", "") != "" and it.get("fuel_max", 0.0) > 0.0:
@@ -359,7 +360,7 @@ static func item_groups(id: String, count: int, worn := NEW, weight := -1.0, bur
 static func _clothing(it: Dictionary, k: float) -> Array:
 	var clothing := []
 	if it.get("warmth", 0.0) > 0.0:
-		clothing.append([ItemIcons.picture("thermo"), "+%d°" % roundi(it.warmth * k), false, "[warmer_by_this_many_degrees]"])
+		clothing.append([ItemIcons.picture("thermo"), Measure.warmer(it.warmth * k), false, "[warmer_by_this_many_degrees]"])
 	# Snowshoes: how much less deep snow slows and tires (Body.snow_grip).
 	if it.get("snow_walk", 0.0) > 0.0:
 		clothing.append([UiStyle.icon("snow"), "-%d%%" % roundi(it.snow_walk * 100.0), false, "[deep_snow_slows_and_tires_less]"])
@@ -379,7 +380,7 @@ static func _clothing(it: Dictionary, k: float) -> Array:
 		clothing.append([UiStyle.icon("rain"), "+%d%%" % roundi(-it.rain_guard * 100.0), false, "[rain_wets_more]"])
 	# A straw hat: how many degrees of the sun's heat its shade takes off (Warmth.sun_shade).
 	if it.get("sun_guard", 0.0) > 0.0:
-		clothing.append([UiStyle.icon("sun"), "-%d°" % roundi(it.sun_guard), false, "[sun_heat_less_by_degrees]"])
+		clothing.append([UiStyle.icon("sun"), Measure.warmer(-it.sun_guard), false, "[sun_heat_less_by_degrees]"])
 	return clothing
 
 

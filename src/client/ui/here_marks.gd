@@ -7,6 +7,7 @@ extends Control
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const TeamMarksDraw := preload("res://src/client/ui/team_marks_draw.gd")
@@ -82,8 +83,8 @@ func _draw() -> void:
 			draw_line(foot, top + Vector2(0, n * 0.5), Color(UiStyle.TEAM, BEAM_ALPHA * fade), BEAM)
 			draw_rect(Rect2(foot - Vector2(2, 1), Vector2(5, 3)), Color(UiStyle.TEAM, 0.8 * fade))
 		var box := TeamMarksDraw.draw_here(self, screen, mid, PX, now - float(c[4]))
-		var metres := roundi(Vector2(ground.x, ground.z).distance_to(Vector2(game.player.position.x, game.player.position.z)))
-		var text := Lang.f("[here_far_who]", [metres, c[1]]) if c[1] != "" else Lang.f("[m]", [metres])
+		var metres := Vector2(ground.x, ground.z).distance_to(Vector2(game.player.position.x, game.player.position.z))
+		var text := Measure.distance(metres) + (" · %s" % c[1] if c[1] != "" else "")
 		var font := UiStyle.font()
 		var w := UiStyle.text_width(text)
 		var at := Vector2(clampf(floorf(box.get_center().x - w * 0.5), 2.0, size.x - w - 2.0), box.end.y + UiStyle.FONT_SIZE + 2)

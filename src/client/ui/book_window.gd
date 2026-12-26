@@ -19,6 +19,7 @@ extends "res://src/client/ui/kit/window.gd"
 const Items := preload("res://src/shared/content/items.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
@@ -417,7 +418,7 @@ func put_date() -> void:
 	var sky: String = weather.name
 	if clock.weather_icon() == "snow" and weather.icon != "snow":
 		sky = "[snowfall]"
-	_put(Lang.f("[book_date_text]", [Clock.SEASONS[clock.season], clock.day, minutes / 60, minutes % 60, sky,
+	_put(Lang.f("[book_date_text]", [Clock.SEASONS[clock.season], clock.day, Measure.clock(minutes / 60, minutes % 60), sky,
 		roundi(game.hud.air())]))
 
 

@@ -5,6 +5,7 @@ extends RefCounted
 ## knows it all already (Character.sacks, sack_ends), so a server of any version shows the way. `game` is the Main node.
 
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
 
@@ -63,9 +64,9 @@ func found(i: int) -> bool:
 	return at(i).distance_to(game.player.position) < FOUND
 
 
-## «103 м», «1,2 км».
+## «103 м», «1,24 км».
 func far(i: int) -> String:
-	return DeathScreen.distance(across(i))
+	return Measure.distance(across(i))
 
 
 ## «20 м ниже» for a sack in a cave under the player or up a mountain, "" for one about on their level.

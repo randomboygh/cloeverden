@@ -1,9 +1,9 @@
 extends "res://src/client/input/tap_walk.gd"
 ## Walking to a marker far off (backlog 2к item 8): «Идти сюда» in the window of a marker, a place
 ## discovered or a sign on the map makes the body walk there by itself, a leg at a time: each leg
-## is a way found as TapWalk's to a point LEG cells on along the straight line (the way's columns are
-## looked for a few hundred a frame), and where none reaches it, the column found nearest it, when
-## that brings the body MIN_GAIN cells nearer. Not a jump (decision 95): the body walks every cell,
+## is a way found as TapWalk's to a point about LEG cells on along the straight line (dry ground, _aim), the next one
+## looked for while the body still walks the last (_leg_ahead), and where none reaches it, the column found nearest it,
+## when that brings the body MIN_GAIN cells nearer; where that is little, the way is looked for farther round first. Not a jump (decision 95): the body walks every cell,
 ## at the stick's full pace. It keeps out of water deeper than WADE cells and off drops deeper
 ## than TapWalk.DROP, and stops by itself: there (a toast), at water, a cliff or a wall it finds no
 ## way round (a toast of which), when a beast comes near (BEAST_NEAR), when it is hurt, and, as
@@ -21,6 +21,12 @@ const LEG := 32
 const ARRIVE := 1.5
 ## A leg that cannot reach its point walks to the column nearest it, if that is this many cells nearer.
 const MIN_GAIN := 4.0
+## A leg's point is moved so many cells on or back along the line, and aside, till it is dry ground.
+const ALONG := [0, -5, 5, -10]
+const ASIDE := [0, 6, -6, 12, -12]
+## The next leg is looked for once so many points of the way are left at most, asked every AHEAD_EVERY ms.
+const AHEAD := 24
+const AHEAD_EVERY := 200
 ## Cells round the straight line's box a leg's way is looked for (round a pond, a house).
 const LEG_ROOM := 14
 ## A beast on the ground heavier than BEAST_MASS kg coming within BEAST_NEAR cells stops the walk; the
@@ -51,6 +57,11 @@ var _look_clock := 0.0
 var _health := 0.0
 var _waited_from := 0
 var _light := 1.0
+## The leg walked (or looked for) ends at the far goal; the next one was looked for from its end in vain; when it is
+## asked about next.
+var _last_leg := false
+var _no_ahead := false
+var _ahead_at := 0
 ## When the others are told next that the way is looked for (THINK_EVERY).
 var _tell_at := 0
 
@@ -127,15 +138,17 @@ func move(delta: float) -> Vector2:
 	if _waited_from > 0:
 		# The land ahead is being built: the body waits, then looks for the way again.
 		if Time.get_ticks_msec() - _waited_from > WAIT_MS:
-			_stop_saying("[cant_get_there]")
+			_give_up("[cant_get_there]")
 		elif _built(goal):
 			_waited_from = 0
 			_find()
 		else:
 			_think()
 		return Vector2.ZERO
-	if not _search.is_empty():
+	if not _search.is_empty() and not _ahead:
 		_think()
+	elif not _ahead and not _last_leg and not _no_ahead and _way.size() - _next <= AHEAD and Time.get_ticks_msec() >= _ahead_at:
+		_leg_ahead()
 	return super.move(delta)
 
 
@@ -180,24 +193,55 @@ func _minds_night() -> bool:
 	return true
 
 
-## Starts the next leg: to the far goal when within a leg, else to the point LEG cells on toward it.
+## Starts the next leg from where the body stands.
 func _leg() -> void:
-	var p: Vector3 = game.player.position
-	var ahead := Vector2(far.x - p.x, far.z - p.z)
-	var last := ahead.length() <= LEG * CELL
-	var to := far if last else p + Vector3(ahead.x, 0.0, ahead.y).normalized() * LEG * CELL
-	var h: float = game.world.ground_height(to.x / CELL, to.z / CELL)
-	to.y = h * CELL if h >= 0.0 else p.y
-	goal = to
-	_reach = (ARRIVE if last else 1.0) * CELL
-	_cell = Vector3i(floori(to.x / CELL), floori(to.y / CELL) - 1, floori(to.z / CELL))
-	_then = _arrived if last else _leg
+	_aim(game.player.position)
 	_tries = 0
+	_no_ahead = false
 	_waited_from = 0
-	if not _built(to):
+	if not _built(goal):
 		_waited_from = Time.get_ticks_msec()
 		return
 	_find()
+
+
+## Looks for the next leg from the end of the one the body walks, if the land there is built.
+func _leg_ahead() -> void:
+	_ahead_at = Time.get_ticks_msec() + AHEAD_EVERY
+	if _way.is_empty():
+		return
+	_aim(_way[-1])
+	if not _built(goal):
+		_to_way_end(_leg)
+		return
+	_think()
+	_ahead = true
+	_look(_way[-1])
+
+
+## Sets the goal of the leg from `p` (world units): the far goal when within a leg, else a point LEG cells on toward it.
+func _aim(p: Vector3) -> void:
+	var on := Vector2(far.x - p.x, far.z - p.z)
+	_last_leg = on.length() <= LEG * CELL
+	var to := far if _last_leg else _dry_point(p, on.normalized())
+	var h: float = game.world.ground_height(to.x / CELL, to.z / CELL)
+	to.y = h * CELL if h >= 0.0 else p.y
+	goal = to
+	_reach = (ARRIVE if _last_leg else 1.0) * CELL
+	_cell = Vector3i(floori(to.x / CELL), floori(to.y / CELL) - 1, floori(to.z / CELL))
+	_then = _arrived if _last_leg else _leg
+
+
+## The point LEG cells from `p` the way `dir`, or the dry ground nearest it (ALONG, ASIDE): one in a lake is not come to,
+## and is looked for all round it.
+func _dry_point(p: Vector3, dir: Vector2) -> Vector3:
+	for along: int in ALONG:
+		for aside: int in ASIDE:
+			var by := (dir * (LEG + along) + dir.orthogonal() * aside) * CELL
+			var to := p + Vector3(by.x, 0.0, by.y)
+			if not _built(to) or game.world.ground_height(to.x / CELL, to.z / CELL) >= 0.0:
+				return to
+	return p + Vector3(dir.x, 0.0, dir.y) * LEG * CELL
 
 
 ## A leg's point reached: the walk goes on (the next leg or _arrived ends it).
@@ -206,6 +250,19 @@ func _reached() -> void:
 		super.stop()
 	else:
 		super._reached()
+
+
+## A far walk goes on from the ground the body gets out to.
+func _out_first() -> void:
+	if not walking_far():
+		super._out_first()
+		return
+	var cell := Vector2i(floori(far.x / CELL), floori(far.z / CELL))
+	var on := go_to.bind(cell, far_name, far_pin)
+	stop()
+	_to_safety()
+	if walking():
+		_then = on
 
 
 func _arrived() -> void:
@@ -222,6 +279,12 @@ func _near(p: Vector3) -> bool:
 	return _flat(p, goal) <= _reach
 
 
+## (A leg's way ends in the middle of a column, a hair out of reach of a point in its corner.)
+func _at_end(p: Vector3) -> bool:
+	return super._at_end(p) or walking_far() and _search.is_empty() and not _way.is_empty() and _next == _way.size() - 1 \
+		and _flat(_way[-1], p) <= 2.0 * AT * CELL
+
+
 func _room() -> int:
 	return LEG_ROOM if walking_far() else super._room()
 
@@ -232,18 +295,56 @@ func _fail() -> void:
 	if not walking_far():
 		super._fail()
 		return
-	var s := _search
-	if not s.is_empty() and s.has("nearest"):
-		var from := Vector3((s.start.x + 0.5) * CELL, 0.0, (s.start.z + 0.5) * CELL)
-		var c: Vector3i = s.nearest
-		var at := Vector3((c.x + 0.5) * CELL, s.feet[c], (c.z + 0.5) * CELL)
-		if _flat(from, goal) - _flat(at, goal) >= MIN_GAIN * CELL:
-			goal = at
-			_reach = PASS * CELL
-			_then = _leg
+	if not _search.is_empty() and _gain() >= MIN_GAIN:
+		var c: Vector3i = _search.nearest
+		var ends := _last_leg and _wider > 0
+		_no_ahead = true
+		if _ahead:
 			_found(c)
+			_to_way_end(_stop_short if ends else _leg)
 			return
-	_stop_saying(_what_blocks())
+		goal = Vector3((c.x + 0.5) * CELL, _search.feet[c], (c.z + 0.5) * CELL)
+		_reach = PASS * CELL
+		_then = _stop_short if ends else _leg
+		_last_leg = false
+		_found(c)
+		return
+	if _ahead:
+		# The body comes to the end of its way first.
+		_ahead = false
+		_no_ahead = true
+		_search = {}
+		_to_way_end(_stop_short)
+		return
+	_give_up(_what_blocks())
+
+
+## The body walks to the end of its way as it is known, and does `then` there.
+func _to_way_end(then: Callable) -> void:
+	goal = _way[-1]
+	_reach = PASS * CELL
+	_then = then
+	_last_leg = false
+
+
+## How many cells nearer the leg's point the search came than where it began.
+func _gain() -> float:
+	var c: Vector3i = _search.nearest
+	var from: Vector3i = _search.start
+	return (_flat((Vector3(from) + Vector3(0.5, 0.0, 0.5)) * CELL, goal) - _flat((Vector3(c) + Vector3(0.5, 0.0, 0.5)) * CELL, goal)) / CELL
+
+
+## As near the far goal as the body gets: the walk ends, saying what is in the way.
+func _stop_short() -> void:
+	goal = far
+	_give_up(_what_blocks())
+
+
+## (On the way, a leg that comes a good deal nearer is walked first.)
+func _widest() -> int:
+	if not walking_far() or _refuge:
+		return super._widest()
+	return WIDER.size() if _last_leg or _gain() < MIN_GAIN * 2.0 else 0
 
 
 func _stop_saying(text: String) -> void:
@@ -268,10 +369,16 @@ func _what_blocks() -> String:
 	return "[cant_get_there]"
 
 
-## Deeper water than WADE is not a column to stand in on a far walk, nor on a walk up to a thing (_dry).
-func _stand_new(here: Vector3, x: int, z: int) -> float:
-	var top := super._stand_new(here, x, z)
-	if top != -INF and (walking_far() or _dry) and _probe.depth_at(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE:
+## Whether the walk goes into no water deeper than WADE: a far one, and one up to a thing (_dry).
+func _keeps_dry() -> bool:
+	return (walking_far() or _dry) and not _refuge
+
+
+## Deeper water than WADE is not a column to walk into then; a body in it already swims on in it, out of it.
+func _stand(here: Vector3, x: int, z: int) -> float:
+	var top := super._stand(here, x, z)
+	if top != -INF and _keeps_dry() and _depth(Vector3((x + 0.5) * CELL, top, (z + 0.5) * CELL)) > WADE \
+			and _depth(here) <= WADE:
 		return -INF
 	return top
 

@@ -40,6 +40,7 @@ const MainOptions := preload("res://src/client/ui/main_options.gd")
 const ListSight := preload("res://src/client/ui/kit/list_sight.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Calendar := preload("res://src/shared/game/calendar.gd")
@@ -1346,6 +1347,16 @@ func _game_rows() -> Array:
 			func(i: int) -> void:
 				s.set_language(Lang.LANGS[i][0])
 				_fill.call_deferred()],
+		["[measures]", ["[as_the_device]", "[measures_metric]", "[measures_imperial]"],
+			func() -> int: return int(s.values.units),
+			func(i: int) -> void: s.set_value("units", i)],
+		["[clock_format]", ["[as_the_device]", "[clock_24]", "[clock_12]"],
+			func() -> int: return int(s.values.clock_format),
+			func(i: int) -> void: s.set_value("clock_format", i)],
+		# The last day of a year: the day and the month cannot be taken for one another.
+		["[date_format]", ["[as_the_device]"] + range(Measure.DATES.size()).map(func(i: int) -> String: return Measure.date_as(i, 31, 12, 2026)),
+			func() -> int: return int(s.values.date_format),
+			func(i: int) -> void: s.set_value("date_format", i)],
 		# The pause menu over a game on this device sent to the background (Away).
 		["[pause_when_away]", ["[off]", "[on]"],
 			func() -> int: return int(s.values.pause_away),

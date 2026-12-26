@@ -11,6 +11,9 @@ const VOXEL_CONTOUR := "res://src/client/view/voxel_contour.gd"
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const MainOptions := preload("res://src/client/ui/main_options.gd")
 const Connection := preload("res://src/client/net/connection.gd")
+const DeviceForms := preload("res://src/client/common/device_forms.gd")
+const Units := preload("res://src/shared/content/units.gd")
+const Measure := preload("res://src/client/common/measure.gd")
 
 
 ## Whether the playtest switches and the teleports of «Тестирование» work now: always in a
@@ -168,6 +171,11 @@ func cheats_of(fields := {}) -> Dictionary:
 ## detailed ones folded («Показать все настройки», MainOptions).
 func use_marks() -> void:
 	MainOptions.all = bool(values.all_settings)
+	# 0 is as the device has it; the tools and the scene tests play in metres and twenty-four hours on any.
+	var device := DeviceForms.of_region("") if language_override != "" else DeviceForms.get_all()
+	Units.imperial = int(values.units) == 2 or int(values.units) == 0 and device.imperial
+	Measure.half_day = int(values.clock_format) == 2 or int(values.clock_format) == 0 and device.half_day
+	Measure.dates = int(values.date_format) - 1 if int(values.date_format) > 0 else int(device.dates)
 	NewsMarks.enabled = int(values.news_marks) == 0
 	Dot.show_all(int(values.news_marks) < 2)
 

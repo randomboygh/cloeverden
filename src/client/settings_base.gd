@@ -89,6 +89,11 @@ const DEFAULTS := {
 	# The language of the game (Lang.LANGS); "" until the first launch puts the
 	# device's there (Lang.of_device).
 	"language": "",
+	# The measures the player reads: metres, kilograms and °C, or feet, pounds and °F (Units.imperial); the clock of
+	# twenty-four or twelve hours; which of Measure.DATES a date is written in. 0: as the device has it (DeviceForms).
+	"units": 0,
+	"clock_format": 0,
+	"date_format": 0,
 	"time_speed": 1,
 	"season_days": 2,
 	# The time of day follows the device's clock (Clock.real_time).
@@ -432,6 +437,7 @@ static func _index_limits() -> Dictionary:
 		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
 		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
 		"soft_glow": Crt.SOFT_GLOWS.size(), "tilt_shift": TiltShift.LEVELS.size(),
+		"units": 3, "clock_format": 3, "date_format": 5,
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": Choices.LAYER_FIRSTS.size(), "layer_front_stretch": Choices.LAYER_STRETCHES.size(),
 		"layer_above_from": Choices.LAYER_FIRSTS.size(), "layer_above_stretch": Choices.LAYER_STRETCHES.size(),
