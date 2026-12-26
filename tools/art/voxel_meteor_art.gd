@@ -177,6 +177,8 @@ static func thing(name: String) -> VoxelModel:
 			_bowl(m)
 		"sky_shard":
 			_shard(m)
+		"sky_knife":
+			_knife(m)
 		_:
 			return null
 	return m
@@ -222,6 +224,18 @@ static func _lamp(m: VoxelModel) -> void:
 				else:
 					m.set_voxel(p, Color.html(["fff8b8", "ece06a", "c8cc4c", "a0b03a"][clampi(int((luck - 0.26) * 5.4), 0, 3)]), false, true)
 	_box(m, Vector3i(-1, 11, -1), Vector3i(0, 11, 0), IRON[1])
+
+
+## A knife lying flat, as the others (VoxelArt._knife): bright and dark bars cross on its blade, a crystal ends its haft.
+static func _knife(m: VoxelModel) -> void:
+	for x in range(0, 5):
+		m.set_voxel(Vector3i(x, 0, 0), Color.html("dfe9ef" if x % 2 == 0 else IRON[1]))
+		if x < 3:
+			m.set_voxel(Vector3i(x, 0, 1), Color.html(IRON[0] if x % 2 == 1 else IRON[2]))
+	for x in range(-4, 0):
+		m.set_voxel(Vector3i(x, 0, 0), Color(0.3, 0.2, 0.12))
+		m.set_voxel(Vector3i(x, 0, 1), Color(0.36, 0.24, 0.14))
+	m.set_voxel(Vector3i(-5, 0, 0), Color.html(CRYSTAL[1]))
 
 
 ## A bowl of the etched iron on a flat red cushion, its striker over the rim.

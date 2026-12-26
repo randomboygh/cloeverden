@@ -6,10 +6,10 @@
   description: "[tools.items.sky_knife.about]"
   weight: 0.3
   stack: 1
-  model: steel_knife
+  model: sky_knife
   icon: sky_knife
   tool: knife
-  sprite: steel_knife
+  sprite: sky_knife
   anim: slash
   trail: true
   power: 5
