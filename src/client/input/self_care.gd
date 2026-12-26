@@ -134,7 +134,7 @@ func _see_to_light() -> void:
 			_hold(_light, _hand)
 
 
-## How dark it is round the body, as a torch would burn there (Sky.lamp_gain). By a fire or a lamp it is light, and a house
+## How dark it is round the body, as a torch would burn there (Sky.darkness). By a fire or a lamp it is light, and a house
 ## is no darker than what is outside; a cave is dark by day too.
 func _dark() -> float:
 	var at: Vector3 = game.player.position
@@ -142,7 +142,7 @@ func _dark() -> float:
 	if game.effects.torch_off(at) >= BY_FIRE or lamps.any(func(lamp: Dictionary) -> bool:
 			return lamp.at.distance_to(at) < lamp.reach * BY_LAMP):
 		return 0.0
-	return game.sky.lamp_gain(at.y + CELL, game.effects.sheltered(at) and _under_rock(at))
+	return game.sky.darkness(at.y + CELL, game.effects.sheltered(at) and _under_rock(at))
 
 
 ## Whether what is over the head at `at` (world units) is the land's own, not a roof somebody built.
