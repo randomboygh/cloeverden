@@ -2078,6 +2078,8 @@
 "[field.items.kite_low.about]": "The angle of a kite's cord over the ground in a light wind, degrees"
 "[field.items.kite_high]": "Kite high angle"
 "[field.items.kite_high.about]": "The angle of a kite's cord over the ground in a strong wind, degrees"
+"[field.items.kite_gale]": "Kite angle in a gale"
+"[field.items.kite_gale.about]": "The angle a gale presses a kite's cord down to, degrees"
 "[field.items.rope]": "Rope length"
 "[field.items.rope.about]": "A rope with a grappling hook: the most cells it hangs from a cliff's edge (0: not a rope)"
 "[field.items.rope_reach]": "Rope throw reach"
