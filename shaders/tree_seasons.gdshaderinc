@@ -88,6 +88,25 @@ const float TWIG_WIDE = 0.85;
 const float BALL_FLAT = 0.92;
 const float BALL_LIT = 0.25;
 
+// The ash lying on the trees by a volcano, 0..1 (AshFall.on_trees): on what of a crown and of the wood faces up, fleck
+// by fleck, each of a grey of its own.
+global uniform float ash_lies;
+const vec3 ASH_COOL = vec3(0.50, 0.51, 0.54);
+const vec3 ASH_WARM = vec3(0.56, 0.53, 0.49);
+const float ASH_SHARE = 0.75;
+
+// Ash over the colours `col` and `shade` of a texel: `at` its place in its drawing, `own` its part's random, `up` how
+// far it faces up, `lit` and `dim` how light it is in the sun and in a shadow (0..1).
+void ash_over(vec2 at, float own, float up, float lit, float dim, inout vec3 col, inout vec3 shade) {
+	float h = hash12(floor(at * vec2(0.5, 1.0)) + own * 131.0);
+	// Some parts have more of it than others.
+	if (h < ash_lies * ASH_SHARE * (0.25 + 0.75 * own) * smoothstep(0.0, 0.9, up)) {
+		vec3 grey = mix(ASH_COOL, ASH_WARM, fract(h * 37.0)) * (0.88 + 0.24 * fract(h * 91.0));
+		col = grey * (0.55 + 0.5 * lit);
+		shade = grey * (0.55 + 0.5 * dim) * 0.8;
+	}
+}
+
 // How much of the trees' snow has come (0..1).
 float snow_grown() {
 	return clamp((snow_amount - SEASON_SNOW_FIRST) / (SEASON_SNOW_FULL - SEASON_SNOW_FIRST), 0.0, 1.0);

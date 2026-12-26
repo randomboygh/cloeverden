@@ -116,6 +116,10 @@ wetness={
 "type": "float",
 "value": 0.0
 }
+ash_lies={
+"type": "float",
+"value": 0.0
+}
 foliage_tint={
 "type": "vec3",
 "value": Vector3(1, 1, 1)

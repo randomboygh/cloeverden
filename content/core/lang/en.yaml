@@ -6198,6 +6198,8 @@
 "[fx_wet_does]": "Clothes warm less, the body loses %d°"
 "[fx_toil]": "Against the weather"
 "[fx_toil_does]": "Steps are slower and take stamina"
+"[fx_ash]": "Ash in the air"
+"[fx_ash_does]": "Stamina comes back slower. Under a roof the ash does no harm"
 "[time_left_s]": "%s left"
 "[passes_in_s]": "Passes in %s"
 "[came_from_s]": "From: %s"
