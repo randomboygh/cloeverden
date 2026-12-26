@@ -2,8 +2,9 @@ extends Button
 ## The strip over a part of a list that folds it (UI kit, the owner's ask 2026-12-22): an arrow (down while the part is
 ## open, right while it is folded), a picture, a name, words of how much is there and a pale line on to the buttons at
 ## its end (`add_button`), joined as one. A tap on the strip anywhere off those buttons sends `turned`; the owner hides
-## or shows what is under it and calls `show_open`. As tall as a button, for the finger. A name longer than the room
-## the rest leaves ends in dots. The bag's storages (InventoryWindow); a strip nothing folds under is Kit.section.
+## or shows what is under it and calls `show_open`, or has a FoldPart open and fold it with a movement, the arrow turning
+## along (`lean`). As tall as a button, for the finger. A name longer than the room the rest leaves ends in dots. The
+## bag's storages (InventoryWindow); a strip nothing folds under is Kit.section.
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
@@ -17,6 +18,8 @@ const WIDE := 30
 const GAP := 5
 ## The least the line keeps between the words and the buttons.
 const LINE := 8
+## The room of the arrow, in the middle of which it turns.
+const ARROW := 10
 
 var open := true
 var _row: HBoxContainer
@@ -40,9 +43,15 @@ func _init(icon: Variant, text: String, tip := "") -> void:
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_row)
-	_arrow = _image(UiStyle.icon("next_down"))
-	_arrow.custom_minimum_size.x = 10
-	_picture = _image(UiStyle.icon(icon) if icon is String else icon)
+	# In a box of its own: a container puts back the turn of what it lays out.
+	var turns := Control.new()
+	turns.custom_minimum_size.x = ARROW
+	turns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.add_child(turns)
+	_arrow = _image(UiStyle.icon("next_down"), turns)
+	_arrow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_arrow.pivot_offset = Vector2(ARROW, TALL) * 0.5
+	_picture = _image(UiStyle.icon(icon) if icon is String else icon, _row)
 	_name = _label(text)
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_name.clip_text = true
@@ -64,13 +73,13 @@ func _init(icon: Variant, text: String, tip := "") -> void:
 	pressed.connect(func() -> void: turned.emit(not open))
 
 
-func _image(picture: Texture2D) -> TextureRect:
+func _image(picture: Texture2D, into: Control) -> TextureRect:
 	var r := TextureRect.new()
 	r.texture = picture
 	r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_row.add_child(r)
+	into.add_child(r)
 	return r
 
 
@@ -111,7 +120,19 @@ func tell(words: String) -> void:
 
 func show_open(on: bool) -> void:
 	open = on
+	_arrow.rotation = 0.0
 	_arrow.texture = UiStyle.icon("next_down" if on else "next")
+
+
+## The arrow on its way between the two: what is under the strip is open by `share`, from 0 (folded) to 1.
+func lean(share: float) -> void:
+	_arrow.texture = UiStyle.icon("next_down")
+	_arrow.rotation = -PI * 0.5 * (1.0 - share)
+
+
+## The label of its name, for a list whose rows take the focus (ChoiceRows.add_custom).
+func name_label() -> Label:
+	return _name
 
 
 ## The strip amber (`on`): of several, the one the owner's buttons work with.

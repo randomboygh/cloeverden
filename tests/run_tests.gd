@@ -29,6 +29,7 @@ const KEPT := {
 	"res://src/shared/content/content.gd": ["strict", "live", "built_parsed", "served_own", "test_mods"],
 	"res://src/shared/content/lang.gd": ["code", "watching"],
 	"res://src/client/settings.gd": ["path", "testing_unlocked"],
+	"res://src/client/ui/main_options.gd": ["all"],
 	"res://src/client/view/pixel_view.gd": ["up", "right", "squash", "slope", "box_views"],
 	"res://src/client/view/voxel_contour.gd": ["on"],
 	"res://src/shared/log/journal.gd": ["path", "_role", "_scrub"],

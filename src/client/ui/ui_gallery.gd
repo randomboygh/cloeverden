@@ -4,7 +4,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## (the UI kit in src/client/ui/kit/, UiStyle, TabRow, HotbarSlot, FactChips, IconTabs,
 ## ScrollColumn, the dots) is seen at once in all its looks, on a phone too. It is made of the kit
 ## itself: a KitWindow, Kit's buttons and fields, TwoTap, ChoiceRows, SlotStrip, FadingList, HoldList, HoldButton,
-## StateButton, FoldStrip, HeadStrip, NotchPanel. Opened from «Тестирование» →
+## StateButton, FoldStrip, FoldPart, HeadStrip, NotchPanel. Opened from «Тестирование» →
 ## «Отладка» (SettingsMenu), over a shade of the screen; «Закрыть» or Escape closes it.
 ## The line under the tabs' page tells what the last tap did. Nothing here changes the
 ## game: the rows' values, the weight and the slots' choice live in the window only.
@@ -19,6 +19,7 @@ const HoldList := preload("res://src/client/ui/kit/hold_list.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
 const StateButton := preload("res://src/client/ui/kit/state_button.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
+const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const HeadStrip := preload("res://src/client/ui/kit/head_strip.gd")
 const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
@@ -368,6 +369,9 @@ func _rows_page() -> void:
 	_choice_row("[over_the_load]", ["[dont_take]", "[take]"], 0, {"about": "[over_the_load_about]"})
 	# A text for each value, said as the value is.
 	_choice_row("[what_is_lost]", ServerWords.LOSSES.values(), 1, {"about": ServerWords.LOSSES_MEAN.values()})
+	# What a button does, under the button.
+	_list.add_child(ChoiceRows.told(Kit.button("[reload_mod_data]", say.bind("[reload_mod_data]"), ROW_WIDTH, ARROW),
+		"[reload_mod_data_about]", ROW_WIDTH))
 	_choices.refresh()
 	_choices.set_focus(0)
 	_caption("[a_switch_with_its_name]")
@@ -674,6 +678,16 @@ func _lists_page() -> void:
 	strip.turned.connect(func(on: bool) -> void:
 		strip.show_open(on)
 		under.visible = on)
+	# One whose part opens and folds under it with a movement (FoldPart).
+	_caption("[a_part_that_unfolds]")
+	var more := FoldStrip.new("sliders", "[more_settings]")
+	more.tell("3")
+	_list.add_child(more)
+	var part := FoldPart.new(more)
+	for name: String in ["[music]", "[nature]", "[interface]"]:
+		part.column.add_child(Kit.button(name, say.bind(name), ROW_WIDTH, ARROW))
+	_list.add_child(part)
+	more.turned.connect(func(on: bool) -> void: part.turn(on, self, _scroll))
 	# The heading over several of them (HeadStrip): folded, it shows small pictures of what lies under it.
 	_caption("[a_heading_over_strips]")
 	var head := HeadStrip.new("hammer", "[crafting]")
@@ -682,13 +696,13 @@ func _lists_page() -> void:
 	head.add_button("from_chest_all", "[take_what_is_ready]", say.bind("[take_what_is_ready]"))
 	_list.add_child(head)
 	var parts := {"kiln": FoldStrip.new("kiln", Items.title("tools:kiln")), "drying_rack": FoldStrip.new("drying_rack", Items.title("tools:drying_rack"))}
-	for part: Control in parts.values():
-		_list.add_child(part)
+	for s: Control in parts.values():
+		_list.add_child(s)
 	head.turned.connect(func(on: bool) -> void:
 		head.show_open(on)
 		head.show_folded({} if on else {"kiln": false, "drying_rack": false})
-		for part: Control in parts.values():
-			part.visible = on)
+		for s: Control in parts.values():
+			s.visible = on)
 
 
 func _held_picked(id: String) -> void:

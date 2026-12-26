@@ -52,7 +52,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   the thing's name, a mouse with its button lit or the key's cap, the word.
   `Controls.update_tip` shows it once the cursor frame (`Cursor.framed`) and the hands stay the same for
   `WORDS_WAIT_MS` (1 s), or at once while the hint key is held (Keys `action_hint`, Alt); the setting «Подсказки
-  действий» (`action_hints`, «Интерфейс → Клавиатура», on by default) off leaves only the key. Not in build or farm
+  действий» (`action_hints`, «Controls → Keyboard», on by default) off leaves only the key. Not in build or farm
   mode, over the HUD, during a stroke, or with the debug hint (`debug_tips`) on.
 - A click with a full bucket (`fills_ponds`) or a live fish at a cell a cell or two away turns the player to it and
   does the action button's pond work there (`Controls.pond_at`, `_pond_click`: the new facing goes to the server by

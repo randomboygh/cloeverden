@@ -9,6 +9,7 @@ const TREE_VOLUMES := "res://src/client/world/tree_volumes.gd"
 const Dot := preload("res://src/client/ui/kit/dot.gd")
 const VOXEL_CONTOUR := "res://src/client/view/voxel_contour.gd"
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const MainOptions := preload("res://src/client/ui/main_options.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 
 
@@ -162,9 +163,11 @@ func cheats_of(fields := {}) -> Dictionary:
 	return d
 
 
-## The dots as the setting «Новинки» (`news_marks`) has them: all, the red ones alone or none; of the main menu's own
-## scene too (start.gd), before the settings are applied.
+## What the windows' marks and tabs go by, of the main menu's own scene too (start.gd), before the settings are applied:
+## the dots as «Новинки» (`news_marks`) has them, all, the red ones alone or none; every option in its place or the
+## detailed ones folded («Показать все настройки», MainOptions).
 func use_marks() -> void:
+	MainOptions.all = bool(values.all_settings)
 	NewsMarks.enabled = int(values.news_marks) == 0
 	Dot.show_all(int(values.news_marks) < 2)
 
@@ -496,7 +499,7 @@ func set_survival(on: bool) -> void:
 ## Puts every setting back as it comes, all but the world the setup screen makes.
 func reset() -> void:
 	for k in DEFAULTS:
-		if not k.begins_with("world_") and k != "language":
+		if not k.begins_with("world_") and not k in ["language", "all_settings"]:
 			values[k] = DEFAULTS[k]
 	apply()
 	save()
