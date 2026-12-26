@@ -354,11 +354,13 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked
   or crushed puffball (a plant's `puff`; `WorldActions.spores`, the event `spores` from a server), at once.
-- Wind over the grass (`grass.gdshader`, `wind_wave`): gusts roll over the plants in waves along the global `wind`,
-  crests `GUST_LENGTH` units apart at `GUST_SPEED` units a second, their fronts bent and stronger in stretches; under a
-  crest the tips lean downwind by `GUST_BEND` + `GUST_WIND` × the wind's length pixels (at most `GUST_MAX`, × 1.7 for tall
-  grass) and are up to `GUST_LIGHT` lighter toward the tip, so a meadow or a field of ears shows the waves from afar.
-  Each blade also flutters a little on its own clock. The waves run one of 8 fixed ways, crossfaded near halfway
+- Wind over the grass (`grass.gdshader`, `wind_wave`): gusts roll over the plants in patches along the global `wind` at
+  `GUST_SPEED` units a second, cut out of the clouds' noise: large patches (`GUST_SIZE`) with smaller ones going slower
+  at their edges (`GUST_RAGS`), so they differ in size and strength, come at odd times and leave calm between them (the
+  user 2026-12-26; even waves showed as stripes on a garden's beds). Under a
+  gust the tips lean downwind by `GUST_BEND` + `GUST_WIND` × the wind's length pixels (at most `GUST_MAX`, × 1.7 for tall
+  grass) and are up to `GUST_LIGHT` lighter toward the tip, so a meadow or a field of ears shows the gusts from afar.
+  Each blade also flutters a little on its own clock. The gusts run one of 8 fixed ways, crossfaded near halfway
   between two (as the water's waves, never a continuous angle). Shots `wind-grass-meadow`, `wind-grass-ears`,
   `wind-grass-storm`.
 - Curious plants (`grass.gdshader`): a custom plant with `looks` brings its other look as the second half of its
