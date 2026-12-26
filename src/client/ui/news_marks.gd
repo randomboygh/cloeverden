@@ -44,6 +44,7 @@ const MARKS := {
 	"person/duel": ["new", "2026-12-22"],
 	"person/hide": ["new", "2026-12-23"],
 	"running/fights": ["new", "2026-12-23"],
+	"running/load": ["new", "2026-12-26"],
 	"settings/interface/interface_size": ["fix", "2026-12-22"],
 	"new/start": ["new", "2026-12-22"],
 	"host/settings/cheats_allow": ["new", "2026-12-22"],

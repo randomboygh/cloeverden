@@ -9372,6 +9372,9 @@ func _try_report() -> void:
 	var hud = main.hud
 	var unlocked: bool = main.settings.testing_unlocked
 	main.settings.testing_unlocked = true
+	# The tab is one of the detailed ones.
+	var was_all: bool = main.settings.values.all_settings
+	main.settings.set_value("all_settings", true)
 	main.settings.keep("freeze_quiet", false)
 	hud.toggle_menu()
 	hud.open_settings("test")
@@ -9379,6 +9382,7 @@ func _try_report() -> void:
 	await _frames(2)
 	var button := _button_in(hud.settings_window, Lang.f("[try_the_report]", [6]))
 	main.settings.testing_unlocked = unlocked
+	main.settings.set_value("all_settings", was_all)
 	_check(button != null, "«Debug» has the button that tries the report")
 	if button == null:
 		return

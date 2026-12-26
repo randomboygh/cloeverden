@@ -269,8 +269,10 @@ const PLAY_JOIN := "play_join"
 const PLAY_STOP := "play_stop"
 const PLAY_NOTE := "play_note"
 ## The server's clock: [] → its seconds (Time.get_ticks_msec / 1000), answered at once;
-## a client times the answer to tell the server's moments on its own clock (ServerTime).
+## a client times the answer to tell the server's moments on its own clock (ServerTime). Once it has timed some, it says
+## its ping with the next: [seconds] (ServerTime.ping), for the server's window alone (ServerLoad), at most PING_MOST.
 const TIME := "time"
+const PING_MOST := 10.0
 ## Work in a group (Crews, decision 210): joins the work player [id] does now (felling,
 ## digging, building, a station's job) within Crews.REACH, or leaves it when helping it
 ## already.
