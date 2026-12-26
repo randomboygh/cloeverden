@@ -325,7 +325,6 @@ func pick_up_near(who, mode := PICKUP_ALL, past_limit := false, skip: Array = []
 		return
 	var feet: Vector3 = who.position
 	var held_back: Array[Vector3] = who.held_back
-	var heavy_told := false
 	for i in range(held_back.size() - 1, -1, -1):
 		if held_back[i].distance_to(feet) > PICKUP:
 			held_back.remove_at(i)
