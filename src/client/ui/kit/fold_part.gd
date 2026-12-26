@@ -116,6 +116,9 @@ func turn(on: bool, window: Control, list: ScrollContainer) -> void:
 	_at = Vector2(at, to) if on else Vector2(to, at)
 	_reach = clampf(ceilf(_tall.y - (under - _at.y)), 0.0, full)
 	_touched = DragScroll.of(list).touched
+	if on:
+		# Rows built right before the tap are laid out now, not at the end of the frame: they come into their places.
+		_lay_out(column)
 	_rows = _in_sight()
 	_room = 0.0 if on else 1.0
 	_come = _room
@@ -204,6 +207,15 @@ func _stand() -> void:
 	strip.show_open(open)
 	update_minimum_size()
 	queue_sort()
+
+
+## Lays out what stands in `box` now, down to the last row.
+static func _lay_out(box: Control) -> void:
+	if box is Container:
+		box.notification(NOTIFICATION_SORT_CHILDREN)
+	for c in box.get_children():
+		if c is Control and c.visible:
+			_lay_out(c)
 
 
 ## The strip's top in what the list holds.
