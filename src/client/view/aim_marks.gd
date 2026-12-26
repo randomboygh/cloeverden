@@ -83,7 +83,7 @@ static func fan() -> ArrayMesh:
 func show_wedge(apex: Vector3, way: Vector2, reach: float, half: float, true_share: float) -> void:
 	var k := clampf(true_share, 0.0, 1.0)
 	var c := WIDE.lerp(MIDDLING, k * 2.0) if k < 0.5 else MIDDLING.lerp(TRUE, k * 2.0 - 1.0)
-	PixelView.give(_wedge_material, &"color", Color(c, 0.7))
+	PixelView.give(_wedge_material, &"color", PixelView.paint4(Color(c, 0.7)))
 	PixelView.give(_wedge_material, &"apex", apex)
 	PixelView.give(_wedge_material, &"way", way.normalized())
 	PixelView.give(_wedge_material, &"reach", reach)
@@ -101,7 +101,7 @@ func hide_wedge() -> void:
 func show_arc(apex: Vector3, way: Vector2, reach: float, half: float, fill: float) -> void:
 	var k := clampf(fill, 0.0, 1.0)
 	var c := WIDE.lerp(MIDDLING, k * 2.0) if k < 0.5 else MIDDLING.lerp(TRUE, k * 2.0 - 1.0)
-	PixelView.give(_arc_material, &"color", Color(c, 0.5))
+	PixelView.give(_arc_material, &"color", PixelView.paint4(Color(c, 0.5)))
 	PixelView.give(_arc_material, &"apex", apex)
 	PixelView.give(_arc_material, &"way", way.normalized())
 	PixelView.give(_arc_material, &"reach", reach)

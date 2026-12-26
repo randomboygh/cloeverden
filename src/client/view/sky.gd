@@ -55,6 +55,8 @@ const RED_TINT := Vector3(1.16, 0.88, 0.9)
 const WITHER_AUTUMN := 0.45
 const WITHER_WINTER := 0.15
 const WITHER_SPRING := 0.4
+## The share of autumn by which the leaves fallen under the crowns lie as thick as the trees are bare.
+const LITTER_FULL := 0.5
 const LEAF_AMOUNT := [1.0, 1.0, 0.8, 0.55]
 ## Share of the berries ripe on bushes.
 const BERRY_AMOUNT := Bushes.BERRY_AMOUNT
@@ -96,6 +98,10 @@ const TWO_TORCHES := CharacterLights.TWO_TORCHES
 ## DARK_GAIN times that in full darkness (a moonless night, the depths of a cave).
 const DUSK_LIGHT := 0.55
 const FULL_LIGHT := 0.3
+## What of a lamp's light shows under the open sky by day (`lamp_open` of the shaders: a window's light out of a room dark
+## enough for a full fire lay yellow on a sunny meadow), and the sky's light between which it goes down to that.
+const LAMP_OPEN_DAY := 0.15
+const LAMP_OPEN := Vector2(0.42, 0.6)
 const DARK_GAIN := 2.0
 ## A torch or a light set down burns down dimmer as it burns out: a nearly burned one at
 ## this share of a new one's light (see charge_gain).
@@ -750,6 +756,7 @@ func _update_light(delta: float, slow := true) -> void:
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
 	_global(&"snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
 	sky_light = clock.sky_light(moon)
+	_global(&"lamp_open", lamp_open(sky_light))
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
@@ -1100,6 +1107,11 @@ func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 	rays.to_sun = to_sun
 
 
+## What of a lamp's light shows under the open sky while the sky lights the land by `light` (see LAMP_OPEN_DAY).
+static func lamp_open(light: float) -> float:
+	return lerpf(1.0, LAMP_OPEN_DAY, smoothstep(LAMP_OPEN.x, LAMP_OPEN.y, light))
+
+
 ## Eases `mist` toward the mist of the biome under the player, looked up every second, and
 ## `aurora_land` toward its northern lights.
 func _ease_mist(delta: float) -> void:
@@ -1287,6 +1299,8 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 			fx.water.update(delta, self, clock, indoor)
 		if fx.nature != null:
 			fx.nature.update(delta, self, clock, indoor)
+		if fx.splashes != null:
+			fx.splashes.update(delta, clock, indoor)
 		if fx.near != null:
 			fx.near.update(delta, self, clock, indoor)
 
@@ -1401,7 +1415,11 @@ func _slow_weather(delta: float) -> void:
 	_global(&"leaf_amount", leaf_amount)
 	# Fallen leaves lie under the crowns as the trees lose them, under the snow in
 	# winter, and are gone as the trees leaf out again.
-	_global(&"leaf_litter", clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0))
+	var litter := clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0)
+	if season == Clock.AUTUMN:
+		# They gather as they fall: hardly any on its first days (LeafFall drops them one by one).
+		litter *= lerpf(0.1, 1.0, smoothstep(0.0, LITTER_FULL, clock.season_part()))
+	_global(&"leaf_litter", litter)
 	_global(&"berry_amount", berry_amount)
 	_global(&"blossom_amount", blossom_amount)
 	_global(&"fruit_ripe", fruit_ripe)

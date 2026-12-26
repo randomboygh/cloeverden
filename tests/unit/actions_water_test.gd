@@ -2,6 +2,8 @@ extends "res://tests/unit/test_case.gd"
 ## The hands and water: holding water, drinking, digging under it, the sea's water, bushes by water, the rain
 ## catcher and the well; frozen water, melted and eaten snow; water poured into a drip barrel; fireflies caught into a jar; gold washed out of a river with a pan.
 
+const Eaves := preload("res://src/shared/world/eaves.gd")
+
 
 func run() -> void:
 	_test_water_holds()
@@ -13,6 +15,7 @@ func run() -> void:
 	_test_frozen_water()
 	_test_bush_by_water()
 	_test_rain_catcher()
+	_test_under_the_eaves()
 	_test_well()
 	_test_drip_barrel_pour()
 	_test_fireflies()
@@ -423,6 +426,60 @@ func _test_sea_water() -> void:
 	who.hands = ["tools:waterskin_sea", ""]
 	actions.act_in_front(who, 40)
 	_check(Inventory.water_left(who.inventory.slots[i]) == full, "a waterskin of sea water not full is topped up at the sea")
+
+
+## A world with a flat roof 5 by 5 on posts over (10..14, 10..14), its top at level 4.
+func _roofed_world() -> WorldData:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	for z in range(10, 15):
+		for x in range(10, 15):
+			w.set_cell(x, 4, z, Mat.STONE)
+	return w
+
+
+## A barrel under the edge of a roof fills twice as fast and goes on filling while the roof drips after the rain; one in
+## the open does neither, one under the roof stays dry; who stands under the dripping edge gets a little wet.
+func _test_under_the_eaves() -> void:
+	var w := _roofed_world()
+	_check(Eaves.over(w, 15, 1, 12) and Eaves.over(w, 12, 1, 9), "water runs off the roof's edge")
+	_check(not Eaves.over(w, 16, 1, 12) and not Eaves.over(w, 12, 1, 12) and not Eaves.over(w, 15, 1, 15),
+		"not a cell farther off, nor under the roof, nor past its corner")
+	w.set_cell(30, 1, 30, Mat.STONE)
+	w.set_cell(30, 2, 30, Mat.STONE)
+	w.set_cell(30, 3, 30, Mat.STONE)
+	_check(not Eaves.over(w, 31, 1, 30), "nor off a bare post")
+	var placed := Placed.new()
+	placed.world = w
+	placed.clock = Clock.new()
+	placed.read_footprints()
+	var eave := placed.put("tools:rain_barrel", Vector3i(15, 1, 12))
+	var open := placed.put("tools:rain_barrel", Vector3i(20, 1, 20))
+	var under := placed.put("tools:rain_barrel", Vector3i(12, 1, 12))
+	placed.clock.dripping = 1.0
+	placed.step(10.0, 1.0)
+	_check(is_equal_approx(open.water, 10.0) and is_equal_approx(eave.water, 20.0) and under.water == 0.0,
+		"under the edge twice as fast: %s, %s, %s" % [open.water, eave.water, under.water])
+	placed.step(10.0, 0.0)
+	_check(is_equal_approx(open.water, 10.0) and eave.water > 21.0, "and on after the rain: %s, %s" % [open.water, eave.water])
+	placed.clock.dripping = 0.0
+	var was: float = eave.water
+	placed.step(10.0, 0.0)
+	_check(eave.water == was, "till it has dripped off")
+	var wet := []
+	for x: int in [15, 20]:
+		var who := Survivor.new()
+		who.world = w
+		who.clock = Clock.new()
+		who.clock.set_weather(who.clock.WEATHERS.find_custom(func(d: Dictionary) -> bool: return d.id == "clear"))
+		who.clock.dripping = 1.0
+		who.body = Body.new()
+		who.at = Vector3(x + 0.5, 1.0, 12.5) * WorldData.CELL
+		who._warm(who.at, 0.01)
+		wet.append(who.vitals.wet)
+	_check(wet[0] > 0.0 and wet[0] < 0.1 and wet[1] == 0.0, "the drops wet a little who stands under them: %s" % [wet])
 
 
 ## A rain catcher under the open sky fills in the rain (slower in a lighter one, up to its

@@ -114,6 +114,7 @@ func _test_flight() -> void:
 func _test_stops() -> void:
 	var game := _Game.new()
 	var near = NearAir.new(game, _Fx.new())
+	near._rng.seed = 5
 	var sky := _Sky.new()
 	var clock := Clock.new()
 	clock.snowing = 1.0

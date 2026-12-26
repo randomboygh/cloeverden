@@ -290,7 +290,7 @@ func _fly(delta: float) -> void:
 	mat.set_shader_parameter(&"gone", px / length * _speed() * s)
 	mat.set_shader_parameter(&"stop", px)
 	mat.set_shader_parameter(&"seconds", s)
-	mat.set_shader_parameter(&"smoke", smoke_color())
+	mat.set_shader_parameter(&"smoke", PixelView.paint3(smoke_color()))
 	if fall.near and fall.struck < 0.0 and s >= length / DROP_SPEED:
 		fall.struck = 0.0
 		_blast.position = fall.place
@@ -309,7 +309,7 @@ func _fly(delta: float) -> void:
 	if _blast.visible:
 		var bm := _blast.material_override as ShaderMaterial
 		bm.set_shader_parameter(&"seconds", maxf(fall.struck, 0.0))
-		bm.set_shader_parameter(&"smoke", smoke_color())
+		bm.set_shader_parameter(&"smoke", PixelView.paint3(smoke_color()))
 		_blast.visible = fall.struck < 7.0
 	game.sky.bolide = _light(s)
 	if s > length / _speed() + LASTS:
@@ -481,7 +481,7 @@ func show_stone(foot: Vector3, hot: float, seconds: float) -> void:
 	var mat := _plume.material_override as ShaderMaterial
 	mat.set_shader_parameter(&"seconds", seconds)
 	mat.set_shader_parameter(&"power", hot)
-	mat.set_shader_parameter(&"smoke", smoke_color())
+	mat.set_shader_parameter(&"smoke", PixelView.paint3(smoke_color()))
 	var wind: Vector2 = game.sky.wind_now
 	mat.set_shader_parameter(&"lean", clampf(wind.dot(PixelView.right) * 0.16, -0.7, 0.7))
 	_glow.position = PixelView.shear(foot + Vector3(0.0, GLOW_HIGH, 0.0))

@@ -274,9 +274,9 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			await process_frame
 	if shot.get("no_leaves", false):
 		# No leaves blowing over the view (a summer gust tears some off the crowns).
-		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
-			p.emitting = false
-			p.visible = false
+		main.effects.torn.emitting = false
+		main.effects.torn.visible = false
+		main.effects.leaves.held = true
 	# The blueprint's blocks are meshed a few columns a frame in the game: all first.
 	for n in main.world_root.get_children():
 		if is_instance_valid(n) and n.has_method("finish_blueprint"):
@@ -732,8 +732,8 @@ func _clear_after(shot: Dictionary) -> void:
 	if shot.get("wall", false) or shot.get("trench", false):
 		places.unwall(main.world, Vector3i((main.player.position / CELL).floor()))
 	if shot.get("no_leaves", false):
-		for p: CPUParticles3D in [main.effects.leaves, main.effects.torn]:
-			p.visible = true
+		main.effects.torn.visible = true
+		main.effects.leaves.held = false
 	if shot.get("controls_card", false) or shot.has("server_card"):
 		main.hud.cards.close()
 	# The texts in another language than English (`lang`, a code of Lang.LANGS), back to English after.

@@ -52,7 +52,8 @@ extends RefCounted
 ## 31: a ball kicked (BALL), the sap in a cup hung on a trunk (PROP_WATER).
 ## 32: a player is known by the code of their character (ENTER, CharacterCode), so they may come in from another device.
 ## 33: the eclipse in the clock's snapshot (Clock.eclipse_at).
-const VERSION := 33
+## 34: KNOWLEDGE has only the parts of what is known that changed.
+const VERSION := 34
 ## The environment variable a game started by the server (its bots) takes the server's
 ## password from, so it is never on a command line other users of the machine can read.
 const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
@@ -527,7 +528,7 @@ const INPUT_SIZE := 19
 ## The player's own state changed: {"inventory", "vitals", "state", "home",
 ## "held_back"} (each as to_dict gives it; vitals as VITALS).
 const YOU := "you"
-## What the player knows how to make changed: [Knowledge.to_dict()].
+## What the player knows changed: [the parts of Knowledge.to_dict() that did], all of them on coming in.
 const KNOWLEDGE := "knowledge"
 ## The points of the player's skills changed: [SkillSet.to_dict()] (at most every
 ## PlayerLink.SKILLS_EVERY seconds, at once when a level rose).
