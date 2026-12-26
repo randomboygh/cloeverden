@@ -130,6 +130,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: ground blizzard held", {"blown": true}],
 	# A snowfall held (Snowfall.held): a few thousand flakes worked out by their shader, the big soft ones before the lens.
 	["novelties, day: snowfall in depth held", {"snow_deep": true}],
+	# The rain, the hail, the sand and the ash before the viewer all held at once (NearFall.held).
+	["novelties, day: rain, hail, sand and ash in depth held", {"fall_deep": true}],
 	# The border of the peaceful circle round a server's start (PeaceView) on the ground by the player and on the maps.
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.

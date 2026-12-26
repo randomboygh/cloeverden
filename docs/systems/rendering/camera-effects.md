@@ -435,16 +435,25 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   2026-12-26) — the falling snow in depth: small sharp flakes round the player that sway down, settle on what stands there
   (`roof_level`) and lie a moment, and `NEAR` big snowflakes before the lens, the nearer the bigger, the softer and the faster
   (pictures `assets/snowflakes.png`, drawn by `tools/art/snowflakes/`). One MultiMesh whose shader works each flake out from the
-  snow's clocks and the way the wind has carried it; the CPU sets some uniforms a frame. The box they fill (`box_of`) covers the
+  snow's clocks and the way the wind has carried it, held to the world by its place and its height; the CPU sets some uniforms a frame. The box they fill (`box_of`) covers the
   view at the camera's nearest step, so the flakes drawn go with the picture's size (`THICK`, at most `MOST`); their share and pace
   with `Clock.snowing` (`look_of`: a light snow, a snowfall). `light_up` gives the sky's light and the nearest fires, lamps and
   torch, which warm the flakes at night. Drawn after the trees (`render_priority` 1), which are transparent things too. `held` is
   the benchmark's (case key `snow_deep`).
+- `src/client/view/near_fall.gd` + `shaders/near_fall.gdshader` (held and stepped by `Effects`, `near_falls`, `_fall_near`; the
+  user's pick 2026-12-26) — the rain, the hail, the sand and the ash between the player and the viewer, in depth as the snow: the
+  nearer the bigger, the softer and the faster. One MultiMesh a kind (`KINDS`: how many, how big, how fast, the colours) over the
+  small sharp ones round the player that the emitters keep; the shader works each out from how far they have come (`gone`) along
+  the way those round the player go over the picture, and gives it another place each time it comes anew. Big ones keep off the player. Hail and
+  ash are drawn by `assets/near_fall.png` (`tools/art/near_fall/`), a streak of rain and a grain of sand by the shader. The rain
+  has none before a downpour's front (`rain_front`). None under a roof nor in the perspective views. The setting «Precipitation in depth» (`deep_fall`, on by
+  default, in no preset; `Effects.set_deep`) leaves out these, the snow's near flakes, a storm's snow and sand before the lens
+  (`NearAir.deep`) and the grade's near streaks (`storm_near`). `held` is the benchmark's (case key `fall_deep`).
 - A storm's blur (`Sky.storm_blur` → `CameraRig.blur_by_storm` → `storm_blur` of `grade.gdshader`; the user's pick 2026-12-26):
   in hail, a downpour, a thunderstorm, a blizzard and a sand storm (the wind from `STORM_BLUR`) the picture blurs towards its
   edges, as wide as by a puffball's spores but with no swimming, the middle with the player sharp; in full in a gust, `LULL_BLUR`
   between two. It lies under the haze, the colours and the drops on the glass. It would wash out the rain's streaks, a pixel wide, so the grade
-  draws them anew over it (`storm_rain`, `Sky._rain_over_blur`, `shaders/rain_streaks.gdshaderinc`). None under a roof, in a ground blizzard (a weather's `clear_air`), in the big pixels of a palette
+  draws them anew over it, the near big ones too (`rain_near`; `storm_rain`, `Sky._rain_over_blur`, `shaders/rain_streaks.gdshaderinc`). None under a roof, in a ground blizzard (a weather's `clear_air`), in the big pixels of a palette
   or without «Жизнь в воздухе». While it lasts the grade is drawn on the screen's own pixels (`_place_grade`).
 - `src/client/view/whirl_air.gd` (`Effects.whirls`) — whirls of wind: dust devils and whirls of autumn leaves, where
   `Whirls` of the shared rules says one is now ([time-weather.md](../time-weather.md)), so all players see the same ones.

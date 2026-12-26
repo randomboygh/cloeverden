@@ -1053,6 +1053,8 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_blown(true)
 	if c.get("snow_deep", false):
 		game.effects.hold_snow(true)
+	if c.get("fall_deep", false):
+		game.effects.hold_falls(true)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(true)
 	if c.get("near", false):
@@ -1298,6 +1300,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_blown(false)
 	if c.get("snow_deep", false):
 		game.effects.hold_snow(false)
+	if c.get("fall_deep", false):
+		game.effects.hold_falls(false)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(false)
 	if c.get("near", false):
