@@ -72,7 +72,7 @@ func groups() -> Array:
 			out.append(["effects: %s (%d)" % [key, parts[key].size()], parts[key]])
 		# The small effects a piece at a time, those drawn in the shaders too (AirEffects,
 		# WaterEffects, NatureEffects).
-		for part in [fx.air, fx.water, fx.nature]:
+		for part in [fx.air, fx.water, fx.nature, fx.near]:
 			if part != null:
 				out.append_array(part.parts())
 	var by_shader := {}

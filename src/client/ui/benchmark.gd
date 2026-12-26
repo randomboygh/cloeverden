@@ -913,6 +913,8 @@ func _apply(c: Dictionary) -> bool:
 		game.sky.slow_now = true
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(true)
+	if c.get("near", false):
+		game.effects.hold_near(true)
 	if c.has("photo_filter"):
 		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
 		for f: Array in PhotoMode.FILTERS:
@@ -1134,6 +1136,8 @@ func _undo(c: Dictionary) -> void:
 		game.sky.slow_now = true
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(false)
+	if c.get("near", false):
+		game.effects.hold_near(false)
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
 	if c.has("look"):
