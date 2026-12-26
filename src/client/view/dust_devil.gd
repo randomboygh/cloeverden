@@ -8,8 +8,8 @@ const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const WhirlShader := preload("res://shaders/whirl.gdshader")
 
 ## The specks of a column of dust and of a whirl of leaves: [puffs, grains, leaves, puffs round the foot, shade].
-const DUST := [190, 110, 0, 34, 26]
-const LEAVES := [22, 26, 120, 12, 20]
+const DUST := [170, 130, 0, 34, 30]
+const LEAVES := [18, 34, 120, 12, 20]
 ## The autumn's leaves lying on the ground, and how many of each.
 const LEAF_COLOURS := [Color(0.98, 0.60, 0.16), Color(1.0, 0.82, 0.28), Color(0.90, 0.36, 0.14), Color(0.80, 0.56, 0.26)]
 ## How far the top hangs behind the foot for a world unit a second of its walk (seconds), and the most (world units).
@@ -44,15 +44,15 @@ func dress(high: float, wide: float, leafy: bool, dust: Color, shade: Color, dic
 		mm.set_instance_color(i, LEAF_COLOURS[rng.randi() % LEAF_COLOURS.size()])
 		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), float(kinds[i])))
 	multimesh = mm
-	custom_aabb = AABB(Vector3(-8.0, -8.0, -16.0), Vector3(16.0, 24.0, 32.0))
+	custom_aabb = AABB(Vector3(-10.0, -8.0, -20.0), Vector3(20.0, 30.0, 40.0))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mat.shader = WhirlShader
 	_mat.set_shader_parameter("high", high)
 	_mat.set_shader_parameter("girth", wide)
 	_mat.set_shader_parameter("dust", dust)
 	_mat.set_shader_parameter("shade", shade)
-	_mat.set_shader_parameter("dense", 0.75 if leafy else 1.0)
-	_mat.set_shader_parameter("spin", 0.75 if leafy else 1.0)
+	_mat.set_shader_parameter("dense", 0.45 if leafy else 0.68)
+	_mat.set_shader_parameter("spin", 0.6 if leafy else 0.75)
 	_mat.set_shader_parameter("leaf", TreeHits.leaf_shapes())
 
 

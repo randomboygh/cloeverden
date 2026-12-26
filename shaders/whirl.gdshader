@@ -49,7 +49,7 @@ void vertex() {
 	float h = low ? 0.02 + 0.05 * dice : climb * (leafy ? 0.45 + 0.55 * fract(dice * 7.3) : 1.0);
 	float tall = high * power;
 	// Narrow over the ground, opening upward, ragged by each speck's own share.
-	float r = girth * (0.16 + 0.84 * pow(h, 0.8)) * (0.55 + 0.6 * fract(dice * 13.7));
+	float r = girth * (0.10 + 0.90 * h) * (0.7 + 0.42 * fract(dice * 13.7));
 	if (leafy) {
 		r = girth * (0.45 + 0.75 * h) * (0.7 + 0.7 * fract(dice * 13.7));
 	} else if (low) {
@@ -57,7 +57,7 @@ void vertex() {
 	}
 	r *= 0.4 + 0.6 * power;
 	// The puffs keep to ARMS strands that wind up the column, the rest are anywhere round it.
-	float start = k < 0.5 ? (floor(INSTANCE_CUSTOM.y * ARMS) + 0.42 * (fract(INSTANCE_CUSTOM.y * ARMS) - 0.5)) / ARMS : INSTANCE_CUSTOM.y;
+	float start = k < 0.5 ? (floor(INSTANCE_CUSTOM.y * ARMS) + 0.46 * (fract(INSTANCE_CUSTOM.y * ARMS) - 0.5)) / ARMS : INSTANCE_CUSTOM.y;
 	float turn = 6.2832 * (start + seconds * spin * (leafy ? 0.62 : 1.0) * (low ? 0.6 : 1.0) - h * 0.9);
 	vec2 axis = -lag * h * h + vec2(sin(h * 5.0 - seconds * 1.9), cos(h * 4.1 - seconds * 1.5)) * 0.22 * girth * h;
 	vec2 round_it = vec2(cos(turn), sin(turn));
@@ -69,7 +69,7 @@ void vertex() {
 		// Its shade: on the ground, spread away from the sun.
 		at = foot + vec3(round_it.x * girth * 0.7 * sqrt(dice), 0.03, round_it.y * girth * 0.5 * sqrt(dice));
 	}
-	float px = under ? 5.0 : k < 0.5 ? floor(3.0 + 5.0 * h + 3.0 * dice) : (low ? 3.0 + floor(4.0 * climb) : (leafy ? 5.0 : (dice > 0.7 ? 2.0 : 1.0)));
+	float px = under ? 5.0 : k < 0.5 ? floor(4.0 + 7.0 * h + 4.0 * dice) : (low ? 3.0 + floor(4.0 * climb) : (leafy ? 5.0 : (dice > 0.7 ? 2.0 : 1.0)));
 	size = px;
 	VERTEX = face_view(at + vec3(corner.x, -corner.y, 0.0) * px / TEXELS, at);
 	world_pos = at;
