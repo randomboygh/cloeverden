@@ -120,7 +120,7 @@ jobs:
           path: logs
           if-no-files-found: ignore
 
-  # The server with 4, then 8, then 16 players, each in land of its own: four minutes, four more, then seven laps of four.
+  # The server with 4, then 8, then 16 players, each in land of its own: laps of six minutes, one, five and one.
   server:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
@@ -130,7 +130,7 @@ jobs:
         with:
           templates: false
       - name: The server with many players
-        run: python3 tools/long_server.py ~/godot/godot 7 long-server
+        run: python3 tools/long_server.py ~/godot/godot 5 long-server
       - name: Keep the rows and the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

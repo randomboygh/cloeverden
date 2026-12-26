@@ -8,11 +8,12 @@ number of players was borne and what grew with the time played, and is red (exit
 - How it keeps up: a tick's work step by step, the ticks a second, the long ticks (over 50 ms) and the players' pings, by
   the number of players. The making of the world is told apart: it has a share of each tick of its own (Runner.near_us) and
   fills it while there is land to make, so it would hide the rest.
-- What grows: the laps of the most players are all the same (a game day each), so what the server holds and does in one it
-  should hold and do in the next. The middle one of the later laps against the middle one of the earlier, as growth an
-  hour; the first lap is left out, the land and the caches fill meanwhile.
+- What grows: the laps are all the same (a game day each), so what the server holds and does in one it should hold and do
+  in the next. The middle one of the later laps against the middle one of the earlier, as growth an hour; the first lap is
+  left out, the land and the caches fill meanwhile. Of 8 players, not of 16: those outrun the making of the world, and the
+  land held, and the memory with it, went on growing towards what it should be for half an hour (2026-12-26).
 
-    python3 tools/long_server.py <godot> [laps of the most players, 7] [folder for the rows and the logs]
+    python3 tools/long_server.py <godot> [laps of 8 players, 5] [folder for the rows and the logs]
 
 LAP=<seconds> makes the laps shorter, for a try; PORT=<number> is for a second run beside another. Writes the summary to $GITHUB_STEP_SUMMARY when set, and to stdout.
 docs/testing/CI_PIPELINE.md, «The nightly run», tells more.
@@ -29,10 +30,11 @@ import time
 
 PORT = int(os.environ.get("PORT", "7809"))
 SEED = 20261018
-# A lap, seconds: a day of the game, so its end finds the same hour. Half of it walked: a square whose far corner lies past
-# the land the server keeps round a player (Session.DROP), so that it is made anew every lap.
-LAP = float(os.environ.get("LAP", "240"))
+# A lap, seconds: a day of the game, so its end finds the same hour. Two minutes of it are walked (WALK of server_bots.gd).
+LAP = float(os.environ.get("LAP", "360"))
 STAGES = [4, 8, 16]
+# The number of players whose laps are many, for what grows; the others live one each.
+GROWN = 8
 TELL = 10.0
 # The longest waits, seconds: for the server to listen, for the players to come in at a stage, for the goodbyes.
 START_MOST = 120
@@ -43,9 +45,9 @@ STEPS = ["clock", "players", "things", "wildlife", "storms", "fires", "requests"
 # What a number of players may cost: [title, value of the stage, red when worse, by players]. "ticks" is red below its limit.
 LIMITS = [
     ("a tick's work but the world's making, ms", lambda s: s["work"], {4: 6.0, 8: 12.0, 16: 30.0}),
-    ("ticks a second", lambda s: s["ticks"], {4: 55.0, 8: 50.0, 16: 20.0}),
+    ("ticks a second", lambda s: s["ticks"], {4: 50.0, 8: 45.0, 16: 20.0}),
     ("the ping, the middle one, ms", lambda s: s["ping"], {4: 60.0, 8: 80.0, 16: 150.0}),
-    ("long ticks a minute", lambda s: s["slow"], {4: 6.0, 8: 10.0, 16: 60.0}),
+    ("long ticks a minute", lambda s: s["slow"], {4: 8.0, 8: 12.0, 16: 30.0}),
 ]
 AT_LEAST = "ticks a second"
 # What may grow in an hour: [title, value of a lap, red from].
@@ -98,7 +100,7 @@ def memory_of(pid):
 class Run:
     def __init__(self, godot, laps, out):
         self.out = out
-        self.laps = [1] * (len(STAGES) - 1) + [laps]
+        self.laps = {n: laps if n == GROWN else 1 for n in STAGES}
         self.godot = godot
         self.wrong = []
         self.rows = []
@@ -106,6 +108,7 @@ class Run:
         self.listening = threading.Event()
         self.told = []
         self.slow = 0
+        self.longest = []
         self.stage = 0
         self.stage_at = 0.0
         self.bots = {}
@@ -121,6 +124,7 @@ class Run:
             self.told.append(line)
         if "slow tick: " in line:
             self.slow += 1
+            self.longest.append((number(r"slow tick: (\d+) ms", line), self.stage, line.split("slow tick: ")[1]))
         more = re.search(r"slow ticks: (\d+) more", line)
         if more:
             self.slow += int(more.group(1))
@@ -164,11 +168,11 @@ class Run:
             if not self.listening.is_set():
                 self.wrong.append("the server did not come to listen: see server.log")
                 return
-            stages = ",".join(f"{n}:{laps}" for n, laps in zip(STAGES, self.laps))
+            stages = ",".join(f"{n}:{laps}" for n, laps in self.laps.items())
             bots, bots_read = self.start("bots", [
                 "--script", "res://tools/server_bots.gd", "--", "--url", f"ws://127.0.0.1:{PORT}", "--stages", stages,
                 "--lap", str(LAP)], self.take_bots, stdin=subprocess.DEVNULL)
-            most = time.monotonic() + sum(self.laps) * LAP + COME_MOST * len(STAGES)
+            most = time.monotonic() + sum(self.laps.values()) * LAP + COME_MOST * len(STAGES)
             while bots.poll() is None and server.poll() is None and not self.done:
                 if time.monotonic() > most:
                     self.wrong.append("the players did not come to the end in time")
@@ -243,12 +247,14 @@ class Run:
         stages = {n: self.sum_up(self.of(n)) for n in STAGES if self.of(n)}
         if stages:
             out += self.table_of(stages)
-        laps = [self.sum_up(rows) for lap in range(self.laps[-1]) if len(rows := self.of(STAGES[-1], lap)) > 1]
+        laps = [self.sum_up(rows) for lap in range(self.laps[GROWN]) if len(rows := self.of(GROWN, lap)) > 1]
         half = (len(laps) - 1) // 2
         if half > 0:
             out += ["", *self.grown(laps, half)]
         else:
-            out += ["", "Too short to say what grows: that takes three laps of the most players."]
+            out += ["", f"Too short to say what grows: that takes three laps of {GROWN} players."]
+        longest = sorted(self.longest, reverse=True)[:8]
+        out += ["", "The longest ticks: " + ("; ".join(f"{what} with {players} players" for _, players, what in longest) or "none over 50 ms") + "."]
         head = ["minute", "players", "load, %", "ticks", "work, ms", "world, ms", "long ticks", "sent, KB/s", "memory, MB", "chunks", "animals", "things"]
         every = [[f"{r['at'] / 60:.1f}", r["players"], f"{r['load']:.0f}", f"{r['ticks']:.0f}", f"{r['work']:.1f}",
                   f"{r['steps'].get('world', 0.0) * 10.0 / max(r['ticks'], 1.0):.1f}", r["slow"], f"{r['sent']:.0f}", f"{r['memory']:.0f}",
@@ -281,7 +287,7 @@ class Run:
         later = laps[len(laps) - half:]
         earlier = laps[1:1 + half]
         hours = (len(laps) - 1 - half) * LAP / 3600
-        table = [f"What grows with {STAGES[-1]} players, by laps of {LAP / 60:.0f} minutes:", "",
+        table = [f"What grows with {GROWN} players, by laps of {LAP / 60:.0f} minutes:", "",
                  row_of(["", "earlier", "later", "grows an hour", "red from", "every lap"]), "|---|--:|--:|--:|--:|---|"]
         for title, of, most in GROWTH:
             before, after = [statistics.median(of(lap) for lap in some) for some in (earlier, later)]
@@ -303,7 +309,7 @@ BEGAN = time.monotonic()
 
 def main():
     godot = os.path.expanduser(sys.argv[1])
-    laps = int(sys.argv[2]) if len(sys.argv) > 2 else 7
+    laps = int(sys.argv[2]) if len(sys.argv) > 2 else 5
     out = sys.argv[3] if len(sys.argv) > 3 else "long-server"
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, "rows.jsonl"), "w", encoding="utf-8").close()

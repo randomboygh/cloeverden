@@ -5,13 +5,13 @@ extends SceneTree
 ## sixteen of those would take the machine from the server they are to load.
 ##
 ## Each is put down at a camp of its own (CAMPS_APART), so that everyone's land is the server's to make and keep, and lives
-## there by laps of `--lap` seconds, all the same: round a square of land in half of it, then at the camp, where it lights a
+## there by laps of `--lap` seconds, all the same: round a square of land in WALK seconds of it, then at the camp, where it lights a
 ## fire and puts it out, sets up a sign, writes on it and takes it back, swings its axe, talks and waves, leaving nothing.
-## The bots begin their laps one after another, so that at any moment half of them walk, and the end of a lap finds
+## The bots begin their laps one after another, so that at any moment as many of them walk, and the end of a lap finds
 ## everyone where the last one did. They walk through everything (Cheats «noclip»): a way round each cliff and lake would
 ## take another time each night. Nothing hurts them, and no storm breaks the trees at their camps.
 ##
-##     godot --headless --path . --script res://tools/server_bots.gd -- --url ws://127.0.0.1:7777 --stages 4:1,8:1,16:7 [--lap 240]
+##     godot --headless --path . --script res://tools/server_bots.gd -- --url ws://127.0.0.1:7777 --stages 4:1,8:5,16:1 [--lap 360]
 ##
 ## `--stages`: so many players for so many laps, one after another; those of a stage before stay. The server lets everyone
 ## cheat (Config.cheats = "all") and has room for them. Lines for the caller begin with BOTS: «stage <players>» once they
@@ -35,6 +35,9 @@ const CELL := WorldData.CELL
 const CAMPS_APART := 640
 ## Camps in a row of their grid.
 const CAMPS_ROW := 4
+## Seconds a lap's square is walked in, but half of the lap at most: each side is 240 cells, past the land the server keeps
+## round the camp (Session.DROP), so that it is made anew every lap.
+const WALK := 120.0
 ## Seconds between two of a bot's INPUT: a phone's frames.
 const INPUT_EVERY := 1.0 / 30.0
 ## Half of the screen it says it has, world units: a phone's held sideways.
@@ -142,10 +145,10 @@ class Bot extends RefCounted:
 
 	## Lives `delta` seconds, `into` seconds into a lap of `lap`.
 	func live(delta: float, into: float, lap: float) -> void:
-		var side := lap / 8.0
+		var walk := minf(WALK, lap * 0.5)
 		var way := Vector2.ZERO
-		if into < lap * 0.5:
-			way = [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][int(into / side)]
+		if into < walk:
+			way = [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][int(into / walk * 4.0)]
 		elif Vector2(at.x - camp.x, at.z - camp.z).length() > CELL:
 			# What the walk fell short of (land that came late).
 			way = Vector2(camp.x - at.x, camp.z - at.z).normalized()
@@ -218,7 +221,7 @@ class Bot extends RefCounted:
 
 
 var _url := ""
-var _lap := 240.0
+var _lap := 360.0
 var _stages: Array = []
 var _bots: Array[Bot] = []
 ## When the laps began (seconds), INF before.

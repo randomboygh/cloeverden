@@ -264,7 +264,7 @@ checks; the warnings about RID leaks at the exit of `save_test` and `progress_te
 - What grows with the time played: `node tools/long_session.mjs <web build> [minutes] [folder]` (the nightly run; the
   same needs, half an hour, less than 20 minutes is too short to tell). Both scripts start and walk the game by
   `browser_game.mjs`.
-- How the server bears many players: `python3 tools/long_server.py <godot> [laps] [folder]` (the nightly run, 37 minutes;
+- How the server bears many players: `python3 tools/long_server.py <godot> [laps] [folder]` (the nightly run, 43 minutes;
   `LAP=60` with 3 laps is a try of 5 minutes: it tells how the server keeps up, not what grows). Its players:
   `server_bots.gd`.
 - Assets: `make_sprites.gd` (the player, the tools held, and the beasts drawn from the user's references: the boar,
