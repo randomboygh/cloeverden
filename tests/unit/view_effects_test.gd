@@ -327,6 +327,7 @@ func run() -> void:
 	_test_blown_snow()
 	_test_fire_shadows_blank()
 	_test_walls_any_setting()
+	_test_walls_mended()
 	_test_drawn_beside_real()
 	_test_trunk_shadow_width()
 	_test_shadow_lights()
@@ -1095,6 +1096,55 @@ func _test_walls_any_setting() -> void:
 		w.set_cell(22, up, 24, Mat.STONE)
 	_check(e.torch_off(by) == 0.0, "and burns whole with a wall between them")
 	e.free()
+
+
+## A cell dug or built by a fire is on its map in the next frame, not once the map is made anew row by row (rock laid
+## bare by a blow was black for some frames), and a change while the map is being made is not lost: each time the map
+## is the one made from nothing.
+func _test_walls_mended() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			for y in range(3, 6 + (x + z) % 3):
+				w.set_cell(x, y, z, Mat.STONE if x > 20 else Mat.DIRT)
+	w.blockers[Vector3i(26, 7, 24)] = AABB(Vector3.ZERO, Vector3(1.0, 2.0, 1.0))
+	var g := WallsGame.new()
+	g.world = w
+	var light := OmniLight3D.new()
+	light.omni_range = 8.0
+	light.light_energy = 1.0
+	var at := Vector3(24.5, 7.0, 24.5) * WorldData.CELL
+	g.effects.fires.append({"light": light, "at": at, "unit": Vector3i(24, 7, 24)})
+	g.player.position = at
+	var f = FireShadows.new(g)
+	f._ready()
+	f.enabled = false
+	f._campfires_known = true
+	for i in FireShadows.MAP / FireShadows.MAP_ROWS + 2:
+		f._process(0.0)
+	var held: Dictionary = f._maps.get(Vector3i(24, 7, 24), {})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var wrong := 0
+	for i in 40:
+		if i == 20:
+			# From here on the map is being made anew meanwhile.
+			held.stale = true
+		var c := Vector3i(rng.randi_range(6, 42), rng.randi_range(4, 9), rng.randi_range(6, 42))
+		w.set_cell(c.x, c.y, c.z, Mat.AIR if i % 3 < 2 else Mat.DIRT)
+		f._on_cell_changed(c)
+		f._process(0.0)
+		var whole := {"origin": held.origin, "level": held.level, "data": PackedByteArray()}
+		whole.data.resize(FireShadows.MAP * FireShadows.MAP_ROWS_TALL)
+		for row in FireShadows.MAP:
+			f._map_row(w, whole, row)
+		f._map_blockers(w, whole)
+		wrong += int(whole.data != held.data or f._atlas_for[0] != held.data)
+	_check(wrong == 0, "a fire's map is mended in the frame a cell changes (%d of 40 differ)" % wrong)
+	_check(not held.has("next"), "and the one being made meanwhile is done")
+	f.free()
+	light.free()
+	g.player.torch.free()
 
 
 ## On «real» and «realistic» only the nearest light has a cube shadow; the other fires, the lamps and the

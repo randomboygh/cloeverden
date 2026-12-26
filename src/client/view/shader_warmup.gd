@@ -36,6 +36,7 @@ const OutlineShader := preload("res://shaders/sprite_outline.gdshader")
 const SoftShader := preload("res://shaders/sprite_soft.gdshader")
 const CardShader := preload("res://shaders/card.gdshader")
 const MapShader := preload("res://shaders/map_ground.gdshader")
+const MapSkyShader := preload("res://shaders/map_sky.gdshader")
 const FigureShader := preload("res://shaders/figure_preview.gdshader")
 const WallShader := preload("res://shaders/rain_wall.gdshader")
 const GradeShader := preload("res://shaders/grade.gdshader")
@@ -45,6 +46,7 @@ const PlayerView := preload("res://src/client/view/player.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
+const GlowSkin := preload("res://src/client/view/glow_skin.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const FoundGlow := preload("res://src/client/view/found_glow.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
@@ -250,13 +252,13 @@ func start(software := false, anew := false, built := false) -> void:
 
 ## For the programs built while the world is made (ShaderQueue): the hidden view with the kinds known before any chunk is
 ## built and those the chunks will bring, none shown yet, and the mixes they are to be drawn under (ask_for), the
-## night's too. The windows' shaders, the map's ground with them, are drawn in the first frame; behind the menu (`apart`,
+## night's too. The windows' shaders, the map's ground and its sky with them, are drawn in the first frame; behind the menu (`apart`,
 ## WorldAhead) one a frame that asks for it (ask_window), and the last pass over the picture with them.
 func ask(apart := false) -> Array:
 	passes = RenderingServer.get_current_rendering_method() != "mobile"
 	_build(true)
 	all_at_once = not apart
-	_make_windows([[MapShader, false]] + ([[GradeShader, false]] if apart else []))
+	_make_windows([[MapShader, false], [MapSkyShader, false]] + ([[GradeShader, false]] if apart else []))
 	if not apart:
 		_next_window()
 	return wanted()
@@ -322,10 +324,10 @@ func _add_chunk_kinds(kinds: Dictionary) -> void:
 ## is around, else at its first drawing.
 ## The fog over the edge as EdgeHaze draws it: on the layer of the unlit, with no shadow. On a lit one, casting, it
 ## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24). So the shade on
-## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of.
+## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of, and the light round lava and crystals (GlowSkin).
 func _add_faces(kinds: Dictionary) -> void:
 	var faces := [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
-		[game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_GROUND],
+		[game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_GROUND | PixelView.LAYER_DRIFTS],
 		[WindowGlow.shared_material(), PixelView.LAYER_THINGS]]
 	if game.chunks != null and game.chunks.haze_material() != null:
 		faces.append([game.chunks.haze_material(), PixelView.LAYER_UNLIT])
@@ -339,6 +341,7 @@ func _add_faces(kinds: Dictionary) -> void:
 			face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		drawn.append(face)
 	drawn.append(FloorShadeMesh.sample())
+	drawn.append(GlowSkin.sample())
 	for face in drawn:
 		var key := _key(face)
 		if not kinds.has(key):

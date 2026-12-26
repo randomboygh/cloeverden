@@ -51,7 +51,8 @@ const PAUSE_STALL_MS := 60
 ## seconds put two frames of 10.3 ms against 9.9 into the digging, all the game's parts long in them at once (#1699,
 ## 2026-12-22; none over in 78 other passes of that day). A freeze of the game comes back with each of the ring's 17
 ## edits, and no frame of theirs may take a chunk past the budgets (see the verdict). The same for a jump from afar, over
-## in some hundred frames (_run_cave_jump).
+## in some hundred frames (_run_cave_jump). And for the walk while the map streams: a freeze of its own comes with
+## every chunk, dozens of times.
 const SLOW_SPELL := 3
 ## Standing on the finished map, a frame takes less than this share of a chunk: what
 ## runs every frame (animals, fire shadows, the interface) runs all the time, and a
@@ -297,7 +298,7 @@ func _run_streaming() -> void:
 		_key(KEY_D, east)
 		_key(KEY_A, not east)
 		moved = maxf(moved, main.player.position.distance_to(start))
-		return main.chunks.map_done)
+		return main.chunks.map_done, SLOW_SPELL)
 	_key(KEY_D, false)
 	_key(KEY_A, false)
 	_check(main.chunks.map_done, "the chunks around stream in")

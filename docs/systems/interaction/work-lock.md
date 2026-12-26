@@ -83,7 +83,7 @@ thing at a time, asked as the bag's own buttons ask:
 
 - the whetstone (`dull`): the tool nearest to breaking with `WORN` (a fifth) of its strokes left or less, between two blows
   (`Protocol.SHARPEN`);
-- the light: `DARK_FOR` seconds of darkness (`_dark`: how bright a torch would burn there, `Sky.lamp_gain`; a night under a
+- the light: `DARK_FOR` seconds of darkness (`_dark`: how bright a torch would burn there, `Sky.darkness`; a night under a
   high moon is light enough, by a fire or a lamp it is light, a cave is dark by day), and the light of the bag that reaches farthest goes into
   the hand not in use, if it is empty; it is put away `LIGHT_FOR` seconds after it gets light. One the player took is theirs;
 - the bandage (`medicine`): `CALM` seconds after the last wound, with no beast that means to bite within `BEAST_NEAR` cells; the

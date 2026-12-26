@@ -1232,6 +1232,7 @@ const SHOTS := {
 	# Volcanic land of new worlds: a cone's crater with lava from its rim, the same at
 	# night (the lava lights it), and a hot spring among basalt, black sand and ash.
 	"volcano": {"time": 0.42, "season": 1, "place": "crater", "tilt": -2},
+	"volcano-ash": {"time": 0.42, "season": 1, "place": "crater", "tilt": -2, "ash": true, "settle": true},
 	"volcano-night": {"time": 0.95, "season": 1, "moon": 0.0, "place": "crater"},
 	"hot-spring": {"time": 0.42, "season": 1, "place": "hot_spring"},
 	"cliffs": {"time": 0.42, "season": 1, "place": "cliffs"},

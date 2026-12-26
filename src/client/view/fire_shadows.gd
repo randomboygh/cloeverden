@@ -87,6 +87,12 @@ const FALLOFF := 1.7
 const MAP := 32
 ## Rows of the lights' maps made a frame.
 const MAP_ROWS := 8
+## How far round a changed cell the shapes of the cells may change, in columns (WorldCells._touch).
+const RESHAPED := 2
+## More columns than this changed in a frame: the maps over them are made anew instead of mended.
+const MEND_MOST := 200
+## How many levels under a map a thing may stand and still reach up into it.
+const THING_TALL := 4
 ## Levels a map holds (LIGHT_LEVELS in common.gdshaderinc), from BELOW under the
 ## light's ground up: what stands far higher or lower is not in a light's way.
 const LEVELS := 16
@@ -124,6 +130,8 @@ var _trunk_wedges := []
 ## PackedByteArray, "chunks": the chunks kept around it when it was made} once made;
 ## "next" is the same, with "row", for one being made a few rows a frame.
 var _maps := {}
+## The columns (x, z) whose cells changed since the last frame: the maps over them are mended at once (_mend).
+var _changed := {}
 ## The maps of the lights the shaders know, side by side in their order, and the maps
 ## it holds now; where those lights are (light_spots in common.gdshaderinc).
 var _atlas: Image
@@ -650,6 +658,7 @@ static func _index_color(l: Dictionary) -> float:
 ## or (the torch) have been left behind, a few rows a frame.
 func _update_maps(lights: Array) -> void:
 	var w = game.world
+	_mend(w)
 	var known := {}
 	for l: Dictionary in lights:
 		if l.index >= MAX_LIGHTS:
@@ -672,6 +681,8 @@ func _update_maps(lights: Array) -> void:
 			var off: Vector2i = col - m.origin
 			fresh = off.x >= reach - 1 and off.y >= reach - 1 and off.x <= MAP - reach and off.y <= MAP - reach
 		if not fresh:
+			# What changes from here on makes it stale again.
+			m.erase("stale")
 			var origin := col - Vector2i(MAP / 2, MAP / 2)
 			var data := PackedByteArray()
 			data.resize(MAP * MAP_ROWS_TALL)
@@ -696,7 +707,6 @@ func _update_maps(lights: Array) -> void:
 		if next.row >= MAP:
 			_map_blockers(w, next)
 			m.erase("next")
-			m.erase("stale")
 			next.erase("row")
 			m.merge(next, true)
 
@@ -712,19 +722,49 @@ func _chunks_kept(w, origin: Vector2i) -> int:
 	return n
 
 
-## Fills row `row` of map `m`: which cells over each column are solid, and the shapes
-## of those that slope or have corners cut off or filled in. Leaves let the light
+## Mends the maps where a cell changed, in the frame it did: rock laid bare by a blow is drawn within a frame or two,
+## and on a map that still held the block it was black till the map was made anew, a few rows a frame (2026-12-26).
+## A map being made is mended too: its rows past the change are done already.
+func _mend(w) -> void:
+	if _changed.is_empty():
+		return
+	for held: Dictionary in _maps.values():
+		for m: Dictionary in [held, held.get("next", {})]:
+			if not m.has("data"):
+				continue
+			var cols: Array[Vector2i] = []
+			for c: Vector2i in _changed:
+				var o: Vector2i = c - m.origin
+				if o.x >= 0 and o.y >= 0 and o.x < MAP and o.y < MAP:
+					cols.append(o)
+			if cols.is_empty():
+				continue
+			if cols.size() > MEND_MOST:
+				m.stale = true
+				continue
+			# A copy: the one handed to the shaders is told from it (_atlas_for).
+			m.data = m.data.duplicate()
+			for o in cols:
+				for layer in 2 + LEVELS:
+					m.data[(layer * MAP + o.y) * MAP + o.x] = 0
+				_map_row(w, m, o.y, o.x, o.x + 1)
+			_mend_blockers(w, m, cols)
+	_changed.clear()
+
+
+## Fills row `row` of map `m`, its columns `from`..`to` (the end exclusive): which cells over each column are solid,
+## and the shapes of those that slope or have corners cut off or filled in. Leaves let the light
 ## through, and so do trunks, which have shadows of their own.
-func _map_row(w, m: Dictionary, row: int) -> void:
+func _map_row(w, m: Dictionary, row: int, from := 0, to := MAP) -> void:
 	w.refresh_shapes()
 	var z: int = m.origin.y + row
 	var base: int = m.level - BELOW
 	var data: PackedByteArray = m.data
 	var all: int = w.all_bits
 	var layer := MAP * MAP
-	var i := row * MAP
-	var x: int = m.origin.x
-	var x1 := x + MAP
+	var i := row * MAP + from
+	var x: int = m.origin.x + from
+	var x1: int = m.origin.x + to
 	while x < x1:
 		var c = w.chunk_at(x, z)
 		var end := mini(x1, (x | WorldData.MASK) + 1)
@@ -759,47 +799,78 @@ static func _window(bits: int, base: int) -> int:
 ## in as solid, as many levels up as they stand (a door two or three cells high); campfires
 ## have wedges of their own, and windows (an item with `window`) let the light through.
 func _map_blockers(w, m: Dictionary) -> void:
-	var data: PackedByteArray = m.data
+	var glass := _glass()
+	for cell: Vector3i in w.blockers:
+		_block(w, m, cell, glass)
+
+
+## The same for the columns `cols` of map `m` (counted from its origin).
+func _mend_blockers(w, m: Dictionary, cols: Array[Vector2i]) -> void:
+	var found: Array[Vector3i] = []
 	var base: int = m.level - BELOW
+	for o in cols:
+		for y in range(base - THING_TALL, base + LEVELS):
+			var cell := Vector3i(m.origin.x + o.x, y, m.origin.y + o.y)
+			if w.blockers.has(cell):
+				found.append(cell)
+	if found.is_empty():
+		return
+	var glass := _glass()
+	for cell in found:
+		_block(w, m, cell, glass)
+
+
+## The cells of the windows.
+func _glass() -> Dictionary:
 	var glass := {}
 	if game != null and game.placed != null:
 		for e: Dictionary in game.placed.things:
 			if Placed.lets_light(e):
 				for c: Vector3i in game.placed.cells_of(e):
 					glass[c] = true
-	for cell: Vector3i in w.blockers:
-		var o: Vector2i = Vector2i(cell.x, cell.z) - m.origin
-		if o.x < 0 or o.y < 0 or o.x >= MAP or o.y >= MAP or glass.has(cell):
-			continue
-		var box = w.blockers[cell]
-		var high: float = box.end.y if box is AABB else 0.0
-		if box is Array:
-			for b: AABB in box:
-				high = maxf(high, b.end.y)
-		if high < 0.5 or _under_campfire(cell):
-			continue
-		# A level counts as filled when the thing stands over half of it.
-		for k in maxi(1, roundi(high)):
-			var y: int = cell.y + k - base
-			if y < 0 or y >= LEVELS:
-				continue
-			var i: int = (y >> 3) * MAP * MAP + o.y * MAP + o.x
-			data[i] = data[i] | (1 << (y & 7))
+	return glass
 
 
-## A cell changed: the maps over it are made anew.
+## Marks what the thing in `cell` fills on map `m`, unless it is one of `glass`.
+func _block(w, m: Dictionary, cell: Vector3i, glass: Dictionary) -> void:
+	var o: Vector2i = Vector2i(cell.x, cell.z) - m.origin
+	if o.x < 0 or o.y < 0 or o.x >= MAP or o.y >= MAP or glass.has(cell):
+		return
+	var box = w.blockers[cell]
+	var high: float = box.end.y if box is AABB else 0.0
+	if box is Array:
+		for b: AABB in box:
+			high = maxf(high, b.end.y)
+	if high < 0.5 or _under_campfire(cell):
+		return
+	var data: PackedByteArray = m.data
+	var base: int = m.level - BELOW
+	# A level counts as filled when the thing stands over half of it.
+	for k in maxi(1, roundi(high)):
+		var y: int = cell.y + k - base
+		if y < 0 or y >= LEVELS:
+			continue
+		var i: int = (y >> 3) * MAP * MAP + o.y * MAP + o.x
+		data[i] = data[i] | (1 << (y & 7))
+
+
+## A cell changed: the maps over it are mended before the next frame is drawn, the columns round it too, as their
+## cells' shapes may have changed with it.
 func _on_cell_changed(cell: Vector3i) -> void:
-	for id in _maps:
-		var m: Dictionary = _maps[id]
-		if m.has("data") and not m.has("next") and cell.y >= m.level - BELOW and cell.y < m.level - BELOW + LEVELS \
-				and Rect2i(m.origin, Vector2i(MAP, MAP)).has_point(Vector2i(cell.x, cell.z)):
-			m.stale = true
+	for m: Dictionary in _maps.values():
+		for at: Dictionary in [m, m.get("next", {})]:
+			if at.has("data") and cell.y >= at.level - BELOW - RESHAPED and cell.y < at.level - BELOW + LEVELS + RESHAPED \
+					and Rect2i(at.origin, Vector2i(MAP, MAP)).grow(RESHAPED).has_point(Vector2i(cell.x, cell.z)):
+				for z in range(cell.z - RESHAPED, cell.z + RESHAPED + 1):
+					for x in range(cell.x - RESHAPED, cell.x + RESHAPED + 1):
+						_changed[Vector2i(x, z)] = true
+				return
 
 
 ## Much of chunk `key` changed at once (a wood went down): the maps over it are made anew.
 func _on_chunk_changed(key: Vector2i) -> void:
 	for m: Dictionary in _maps.values():
-		if m.has("data") and not m.has("next") \
+		if m.has("data") \
 				and Rect2i(m.origin, Vector2i(MAP, MAP)).intersects(Rect2i(key * WorldData.CHUNK, Vector2i.ONE * WorldData.CHUNK)):
 			m.stale = true
 

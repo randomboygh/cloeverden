@@ -1155,8 +1155,8 @@ func _come(n: int, at: Array) -> void:
 func _lapse_day(shot: Dictionary, i: int) -> void:
 	var la: Array = shot.day_lapse
 	if i == 0:
-		# The faces' light goes by bands (toon_light in common.gdshaderinc): as the sun climbs, all the flat ground steps
-		# to the next one in a single frame, a flash in a clip of seconds. So the faces are lit through the whole clip as
+		# The faces' light goes by bands (toon_light in common.gdshaderinc): as the sun climbs, all the flat ground goes
+		# to the next one within a minute or two of the game, a flash in a clip of seconds. So the faces are lit through the whole clip as
 		# halfway; the shadows and the light's colour go with the sun.
 		_set_sun((float(la[0]) + float(la[1])) * 0.5)
 		main.sky._update_light(0.0)

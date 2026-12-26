@@ -86,13 +86,13 @@ static func weather(id: String) -> Texture2D:
 	if _made.has(key):
 		return _made[key]
 	var img := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	var grey := id in ["cloudy", "rain", "downpour", "storm", "snow", "blizzard", "fog"]
+	var grey := id in ["cloudy", "rain", "downpour", "storm", "light_snow", "snow", "blizzard", "fog"]
 	var dark := id in ["downpour", "storm"]
 	var top := Color(0.35, 0.6, 0.92)
 	if grey:
 		top = Color(0.45, 0.48, 0.55) if not dark else Color(0.25, 0.27, 0.33)
 	_sky(img, top, top.lightened(0.25))
-	var snowy := id in ["snow", "blizzard"]
+	var snowy := id in ["light_snow", "snow", "blizzard"]
 	_ground(img, SNOW if snowy else GRASS * (0.7 if grey else 1.0))
 	if id in ["clear", "partly_cloudy"]:
 		_disc(img, Vector2(7, 6), 3.0, SUN)
@@ -117,8 +117,8 @@ static func weather(id: String) -> Texture2D:
 				_line(img, Vector2i(12, 6), Vector2i(10, 10), Color(1.0, 0.95, 0.4))
 				_line(img, Vector2i(10, 10), Vector2i(13, 11), Color(1.0, 0.95, 0.4))
 				_line(img, Vector2i(13, 11), Vector2i(11, 16), Color(1.0, 0.95, 0.4))
-		"snow", "blizzard":
-			var n := 14 if id == "snow" else 30
+		"light_snow", "snow", "blizzard":
+			var n: int = {"light_snow": 7, "snow": 14}.get(id, 30)
 			for i in n:
 				var p := Vector2i((i * 7 + 3) % SIZE, 7 + (i * 5) % 13)
 				if id == "blizzard":

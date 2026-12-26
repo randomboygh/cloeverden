@@ -14,6 +14,7 @@ const RainFront := preload("res://src/shared/game/rain_front.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const Ashfall := preload("res://src/shared/game/ashfall.gd")
 const SkillSet := preload("res://src/shared/game/skill_set.gd")
 const Finds := preload("res://src/shared/game/finds.gd")
 const Album := preload("res://src/shared/game/album.gd")
@@ -196,6 +197,8 @@ var melodies_given := false
 ## How much faster stamina comes back at rest while music plays by a burning fire near
 ## (Music.step sets it on the server; 1.0 none).
 var music_rest := 1.0
+## How fast it comes back, at rest or not, under the ash falling by a volcano (Ashfall.rest; 1.0 none), found with the warmth.
+var ash_rest := 1.0
 ## How the character looks (Looks: the skin, hair, eyes, face), {} until one is given:
 ## then the default's. Kept in the save, so it belongs to the world.
 var looks := {}

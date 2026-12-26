@@ -270,7 +270,7 @@ func _before_draw() -> void:
 
 
 ## The faces of the land, the trees and the figures take the sun by bands (toon_light in common.gdshaderinc): as it
-## climbs past a band's edge all flat ground brightens at once, and where the moon gives way to the sun the lit side of
+## climbs past a band's edge all flat ground brightens in a minute or two, and where the moon gives way to the sun the lit side of
 ## every crown jumps over. In a day of seconds that flickers: the way to the light the faces go by (sun_view) stays
 ## within one band, its side coming in as the light does, and the light itself is as much dimmer while it is low.
 func _hold_faces() -> void:

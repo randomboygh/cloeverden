@@ -67,7 +67,7 @@ class Heavens:
 	var gain := 0.0
 	var under := 1.0
 
-	func lamp_gain(_y: float, sheltered: bool) -> float:
+	func darkness(_y: float, sheltered: bool) -> float:
 		return maxf(gain, under) if sheltered else gain
 
 

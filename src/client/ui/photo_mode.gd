@@ -115,7 +115,7 @@ const FILTERS := [
 ## (Clock.WEATHERS ids), each with «as in the world» first (-1 in sun, season, weather).
 const SUNS := [["[photo_sun_dawn]", 0.265], ["[photo_sun_morning]", 0.36], ["[photo_sun_noon]", 0.5],
 	["[photo_sun_evening]", 0.64], ["[photo_sun_sunset]", 0.735], ["[photo_sun_night]", 0.0]]
-const WEATHER_IDS := ["clear", "partly_cloudy", "cloudy", "fog", "rain", "downpour", "storm", "snow", "blizzard"]
+const WEATHER_IDS := ["clear", "partly_cloudy", "cloudy", "fog", "rain", "downpour", "storm", "light_snow", "snow", "blizzard"]
 ## The moon's phases by the light they give (Clock.moon_pin: 0 new .. 1 full).
 const MOONS := [["[photo_moon_new]", 0.0], ["[photo_moon_crescent]", 0.25], ["[photo_moon_half]", 0.5],
 	["[photo_moon_gibbous]", 0.75], ["[photo_moon_full]", 1.0]]

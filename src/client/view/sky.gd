@@ -105,6 +105,19 @@ const FULL_LIGHT := 0.3
 const LAMP_OPEN_DAY := 0.15
 const LAMP_OPEN := Vector2(0.42, 0.6)
 const DARK_GAIN := 2.0
+## A night over snow (snowy_night; the user's pick 2026-12-26): the snow is as bright as all else is dark, so in the light of
+## other nights it glared a full blue. Its moon and its sky are greyer and the moon dimmer, the grade leaves more of the
+## colour and less of the blue, so a fire lies on it warm, not lilac.
+const SNOW_LIES := Vector2(0.1, 0.6)
+const SNOW_MOON := Color(0.7, 0.76, 0.9)
+const SNOW_MOON_SHARE := 0.45
+const SNOW_AMBIENT := Color(0.15, 0.185, 0.27)
+const SNOW_AMBIENT_DARK := Color(0.115, 0.15, 0.25)
+const SNOW_TINT := Vector3(0.97, 0.96, 1.0)
+const SNOW_SATURATION := 0.8
+## What the moon over snow counts for against a lamp: as much at its full as over bare ground (Clock.sky_light's 0.45 over
+## the 1.5 times the snow gives back). By all of that light fires and lamps went out as by day.
+const SNOW_LAMP_MOON := 0.3
 ## A torch or a light set down burns down dimmer as it burns out: a nearly burned one at
 ## this share of a new one's light (see charge_gain).
 const BURNT_GAIN := 0.4
@@ -192,6 +205,11 @@ var sun_steps := SUN_STEPS
 var _aimed: Array = []
 var env: Environment
 
+## How hard ash falls round the view, 0..1 (AshFall.ash); the haze it hangs in, how thick, and how far it dims the sun.
+var ash := 0.0
+const ASH_HAZE := Vector3(0.46, 0.43, 0.41)
+const ASH_THICK := 0.16
+const ASH_DIMS := 0.85
 ## Brightness of a lightning flash, 0 most of the time.
 var flash := 0.0
 var flash_clock := 6.0
@@ -238,6 +256,8 @@ var sky_light := 1.0
 ## less under clouds; fires cast their shadows below Effects.SHADOW_SKY of it.
 var sun_light := 1.0
 var rng := RandomNumberGenerator.new()
+## The light a lamp burns against (lamp_gain, lamp_open): sky_light, but under snow a lower one by night (lamps_sky).
+var lamp_sky := 1.0
 ## The torch's flicker and the seconds until it changes.
 var _flicker := 1.0
 var _flicker_clock := 0.0
@@ -695,9 +715,11 @@ func _update_light(delta: float, slow := true) -> void:
 	daylight = clock.daylight()
 	moon = moon_override if moon_override >= 0.0 else clock.moon()
 	# Clouds hide the moon; snow on the ground gives its light back.
-	var overcast: float = clock.overcast()
+	var overcast: float = maxf(clock.overcast(), ASH_DIMS * ash)
 	_soften_shadows(overcast)
 	var moonlight: float = clock.moonlight(moon)
+	var lies := smoothstep(SNOW_LIES.x, SNOW_LIES.y, clock.snow)
+	var snowy := lies * (1.0 - daylight)
 	# Low warm light near sunrise and sunset, full light at midday.
 	var golden := clampf(1.0 - absf(h) * 3.0, 0.0, 1.0) if h > -0.25 else 0.0
 	var storm_eve: bool = time_of_day > 0.5 and clock.storm_coming()
@@ -728,6 +750,9 @@ func _update_light(delta: float, slow := true) -> void:
 		_aim_sun((fmod(sun_time + 0.5, 1.0) - 0.5) * 180.0 - 25.0, lerpf(14.0, 50.0, cos(sun_time * TAU)))
 		sun.light_color = Color(0.6, 0.7, 1.0)
 		sun.light_energy = moon_energy(rise, moonlight)
+		if snowy > 0.0:
+			sun.light_color = sun.light_color.lerp(SNOW_MOON, snowy)
+			sun.light_energy *= lerpf(1.0, SNOW_MOON_SHARE, snowy)
 	_light_bolide()
 	_yield_moon(h, delta)
 	# The interface's glint (UiLight): as bright as the sun's or the moon's light, dimmed by clouds.
@@ -749,6 +774,7 @@ func _update_light(delta: float, slow := true) -> void:
 	var night := (1.0 - daylight) * (1.0 - _bolide_day * BOLIDE_SKY)
 	# A moonless night is dark blue (the user's ask 2026-12-05), lit only by fires and the torch.
 	var night_ambient := Color(0.11, 0.15, 0.34).lerp(Color(0.16, 0.2, 0.36), minf(moonlight, 1.0))
+	night_ambient = night_ambient.lerp(SNOW_AMBIENT_DARK.lerp(SNOW_AMBIENT, minf(moonlight, 1.0)), lies)
 	var night_energy := lerpf(0.85, 0.9, minf(moonlight, 1.0))
 	# Twilight: while neither the sun nor the moon is high enough to light, the sky still glows warm, so dawn and
 	# dusk stay between day and a moonlit night instead of falling darker than both (the user's pick 2026-12-05).
@@ -777,7 +803,10 @@ func _update_light(delta: float, slow := true) -> void:
 	# Snow in clear sun is lighter and softer (see snow_sun in common.gdshaderinc).
 	_global(&"snow_sun", daylight * (1.0 - overcast) * (1.0 - overcast))
 	sky_light = clock.sky_light(moon)
-	_global(&"lamp_open", lamp_open(sky_light))
+	lamp_sky = lerpf(sky_light, lamps_sky(daylight, moonlight, overcast), lies)
+	_global(&"lamp_open", lamp_open(lamp_sky))
+	if game.effects != null:
+		game.effects.over_snow = snowy
 	# Levels far below the player fade into the background outdoors and into darkness
 	# under a roof (see depth_fade in common.gdshaderinc).
 	var cut_on: bool = game.chunks.cut_level < game.world.size_y or game.chunks.layers_on
@@ -850,11 +879,15 @@ func _update_torch(delta: float) -> void:
 	var player = game.player
 	# The darker round the player, the brighter: at night, deeper in a cave (lamp_gain).
 	# Under a roof that goes on round (a room, a cave), not under a porch's eaves (Effects.sheltered).
-	var dark := lamp_gain(player.position.y + WorldData.CELL, game.effects.sheltered(player.position))
+	var roofed: bool = game.effects.sheltered(player.position)
+	var dark := lamp_gain(player.position.y + WorldData.CELL, roofed)
+	var unseen := darkness(player.position.y + WorldData.CELL, roofed)
 	# (The fires near looked for only when it is dark at all: by day it is nothing.)
 	if dark > 0.0:
-		dark *= 1.0 - game.effects.torch_off(player.position)
-	var back := way_back.step(delta, dark)
+		var left: float = 1.0 - game.effects.torch_off(player.position)
+		dark *= left
+		unseen *= left
+	var back := way_back.step(delta, unseen)
 	var held: String = game.character.light_held() if game.character != null else ""
 	player.torch_lit = held != ""
 	# Fireflies in a jar held burned down to the empty jar: they fly off out of it.
@@ -936,14 +969,28 @@ func light_at(y: float) -> float:
 	return sky_light * pow(_sea_bright(y), 2.2)
 
 
+## The sky's light over snow as lamps burn against it (lamp_sky), as Clock.sky_light with the moon's part SNOW_LAMP_MOON.
+static func lamps_sky(by_day: float, moonlight: float, overcast: float) -> float:
+	return clampf(by_day + SNOW_LAMP_MOON * moonlight * (1.0 - by_day), 0.0, 1.0) * (1.0 - 0.35 * overcast)
+
+
+## How dark it is at height `y`, under a roof or not, as lamp_gain counts it but by the light there is (sky_light):
+## snow under a high moon is light enough to see by, however bright a fire burns on it.
+func darkness(y: float, roofed: bool) -> float:
+	return _gain(light_at(y), roofed, 0.0)
+
+
 ## How bright a torch, a fire or a light set down at height `y` burns, a share of its
 ## light at dusk: the darker round it, the brighter. The light round it is the sky's
-## (sky_light) darkened by the depth under the sea's surface as the shaders darken the
+## (sky_light, over snow lamp_sky) darkened by the depth under the sea's surface as the shaders darken the
 ## colours (sea_bright, taken to linear as the renderer does, so a cave dims it about as
 ## much as it looks); under a roof going on round it (`roofed`, Effects.sheltered) it is at most dusk's. By day it is
 ## `day` (0 for a torch, Effects.DAY_LAMP for fires), at dusk 1, in full darkness DARK_GAIN.
 func lamp_gain(y: float, roofed: bool, day := 0.0) -> float:
-	var around := light_at(y)
+	return _gain(lamp_sky * pow(_sea_bright(y), 2.2), roofed, day)
+
+
+static func _gain(around: float, roofed: bool, day: float) -> float:
 	if roofed:
 		around = minf(around, FULL_LIGHT)
 	if around >= FULL_LIGHT:
@@ -1194,7 +1241,10 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	var blue := night * (1.0 - 0.6 * twilight)
 	var tint := Vector3(1.02, 1.0, 0.97).lerp(Vector3(1.08, 0.97, 0.88), golden).lerp(RED_TINT, red_sky * golden * 0.8) \
 		.lerp(Vector3(0.82, 0.92, 1.15), blue)
+	var over_snow := smoothstep(SNOW_LIES.x, SNOW_LIES.y, clock.snow) * blue
+	tint = tint.lerp(SNOW_TINT, over_snow)
 	var saturation := lerpf(lerpf(0.92, 1.05, golden), lerpf(0.65, 0.6, moonlight), blue)
+	saturation = lerpf(saturation, SNOW_SATURATION, over_snow)
 	var exposure := lerpf(1.0, lerpf(1.0, 1.15, moonlight), night)
 	var contrast := 1.06
 	var wet_k := clampf(rain + snowing * 0.6 + clock.hail, 0.0, 1.0)
@@ -1204,16 +1254,19 @@ func _update_grade(golden: float, night: float, moonlight: float) -> void:
 	exposure *= 1.0 - 0.08 * rain_k - 0.08 * clampf(rain - 0.5, 0.0, 0.5)
 	if winter:
 		tint *= Vector3(0.97, 1.0, 1.04)
+	exposure *= 1.0 - 0.05 * ash
+	saturation *= 1.0 - 0.15 * ash
 	exposure += flash * 1.2
 	var indoor_k := 0.25 if game.chunks.indoor else 1.0
 	# Haze: grey fog, white blizzard, ochre sand; as dark as the sky around it.
 	var haze_col := Vector3(0.62, 0.66, 0.7)
 	var white := maxf(clampf(snowing * 2.0 - 1.0, 0.0, 1.0), held.get("blizzard", 0.0))
 	haze_col = haze_col.lerp(Vector3(0.88, 0.9, 0.94), white).lerp(Vector3(0.78, 0.6, 0.38), sand)
+	haze_col = haze_col.lerp(ASH_HAZE, ash)
 	haze_col *= lerpf(0.12, 1.0, sky_light)
 	# Fog without the «Туман» setting is a plain haze too.
 	var fog_haze: float = 0.0 if fog_on else clock.ground_fog().x * 0.6
-	var haze_amount := clampf(clock.haze + fog_haze + sand * 0.2, 0.0, 0.85) * indoor_k
+	var haze_amount := clampf(clock.haze + fog_haze + sand * 0.2 + ASH_THICK * ash, 0.0, 0.85) * indoor_k
 	for k: String in held:
 		haze_amount = maxf(haze_amount, 0.6 * held[k])
 	var grade_mat: ShaderMaterial = game.view.grade_mat
@@ -1308,6 +1361,8 @@ func _update_weather(delta: float, slow := true, slow_delta := delta) -> void:
 		_slow_weather(slow_delta)
 	if game.player != null:
 		game.effects.update(delta, game.view.cam_target, game.player.position.y, self, clock, game.chunks.indoor, slow)
+		ash = game.effects.ash_now()
+		_global(&"ash_lies", game.effects.ash_on_trees())
 		var wisps = game.effects.wisps
 		wisps.world = game.world
 		wisps.update(delta, game.view.cam_target, game.player.position, smoothstep(0.6, 0.15, daylight),
