@@ -1672,8 +1672,12 @@ func _apart(own: String) -> void:
 	var me: String = PlayerCode.names()[0]
 	main = _in_menu()
 	_check(main.save.world_dir() == own and not main.save.asks, "the world is the one chosen in the menu: %s" % main.save.world_dir())
-	main.link.host_apart({"title": "Дача", "port": HOME, "max_players": 4, "password": "", "world": own, "player": "Вика", "lan": false})
+	var asked := {"title": "Дача", "port": HOME, "max_players": 4, "password": "", "world": own, "player": "Вика", "lan": false}
+	main.link.host_apart(asked)
 	_check(ApartServer.one != null and ApartServer.one.starting and ApartServer.one.pid > 0, "the game starts a server as a process of its own")
+	var process: int = ApartServer.one.pid
+	main.link.host_apart(asked)
+	_check(ApartServer.one.pid == process and OS.is_process_running(process), "asked again while it is on its way, no second one is started")
 	main = await _scene_after(main.get_instance_id(), true)
 	_check(main.ready_to_play and main.link.join_error == "" and main.link.host_error == "",
 		"starts again once it listens and comes in: %s" % [[main.link.join_error, main.link.host_error]])

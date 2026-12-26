@@ -2659,12 +2659,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Screen rectangles of the arrows, for the F3 debug line and the browser smoke test.
+## Screen rectangles of the arrows, for the F3 debug line and the browser smoke test; a row with a switch has none.
 func debug_rects() -> Dictionary:
 	var out := {}
 	for r in shown_rows:
 		var b: Button = r.right
-		out[r.name.text] = b.get_global_rect() if b.is_visible_in_tree() else Rect2()
+		out[r.name.text] = b.get_global_rect() if b != null and b.is_visible_in_tree() else Rect2()
 	return out
 
 

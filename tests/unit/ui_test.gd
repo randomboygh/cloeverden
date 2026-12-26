@@ -62,7 +62,7 @@ const NewsMarks := preload("res://src/client/ui/news_marks.gd")
 const ScrollKeep := preload("res://src/client/ui/kit/scroll_keep.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const SettingsMenu := preload("res://src/client/ui/settings_menu.gd")
-const LastLog := preload("res://src/client/ui/last_log.gd")
+const RunReport := preload("res://src/client/ui/run_report.gd")
 const StartTimes := preload("res://src/client/ui/start_times.gd")
 const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
@@ -3699,7 +3699,7 @@ func _test_typed_coords() -> void:
 
 
 ## «Данные для теста» shows the errors of the last run's log logged before its last lines
-## (LastLog.errors): each once, with the engine's "at:" line under it, at most ERRORS.
+## (RunReport.engine_errors): each once, with the engine's "at:" line under it, at most ENGINE_ERRORS.
 func _test_last_log_errors() -> void:
 	var lines := PackedStringArray(["Godot Engine v4.5.1.stable.official",
 		"Vulkan 1.4.295 - Forward Mobile - Using Device #0: Qualcomm - Adreno (TM) 840",
@@ -3710,14 +3710,14 @@ func _test_last_log_errors() -> void:
 		"   at: render_pipeline_create (drivers/vulkan/rendering_device_driver_vulkan.cpp:5000)",
 		"SHADER ERROR: Unknown identifier in expression: 'tile'.",
 		"fps 61"])
-	var found := LastLog.errors(lines)
+	var found := RunReport.engine_errors(lines)
 	_check(found.size() == 3 and found[0].begins_with("ERROR: vkCreateGraphicsPipelines") and found[1].strip_edges().begins_with("at:")
 		and found[2].begins_with("SHADER ERROR:"), "the last run's errors come once each, with where they were: %s" % [found])
 	var many := PackedStringArray()
-	for i in LastLog.ERRORS + 5:
+	for i in RunReport.ENGINE_ERRORS + 5:
 		many.append("ERROR: error %d" % i)
-	_check(LastLog.errors(many).size() == LastLog.ERRORS, "at most ERRORS of the last run's errors are shown")
-	_check(LastLog.errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
+	_check(RunReport.engine_errors(many).size() == RunReport.ENGINE_ERRORS, "at most ENGINE_ERRORS of the last run's errors are shown")
+	_check(RunReport.engine_errors(PackedStringArray(["fps 60", "main menu shown"])).is_empty(), "a log with no error shows none")
 
 
 ## A button that removes itself at a tap (a page rebuilt) is still the GUI's control of
