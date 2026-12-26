@@ -947,6 +947,8 @@ func _run_game_cheats() -> void:
 	server.command("cheats add Клиент")
 	_check(await _until(func() -> bool: return s.may_cheat()) and s.testing_here() and hud._test_button.visible,
 		"named by the owner, they have it at once, out of the developer mode")
+	# Every option of the tabs, not the main ones alone (MainOptions).
+	s.set_value("all_settings", true)
 	hud.toggle_test()
 	await _frames(2)
 	var menu = hud.settings_window

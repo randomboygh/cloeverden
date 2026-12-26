@@ -654,7 +654,7 @@ func entered_world() -> void:
 	greet()
 
 
-## Opens the controls card (ControlsCard) for the player who asked for it: «Настройки → Интерфейс», its key.
+## Opens the controls card (ControlsCard) for the player who asked for it: «Настройки → Управление», its key.
 func open_controls() -> void:
 	close_windows()
 	cards.ask("controls", EntryCards.CONTROLS, ControlsCard.new.bind(self), _controls_read, true)
