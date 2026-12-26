@@ -227,6 +227,15 @@ wet of the ground as they were till the line is past its player; the front is he
 Weather set at once (`settle_weather`: photos, the benchmark) has none. Drawing: `rain_wall.gd`
 ([camera-effects.md](rendering/camera-effects.md)).
 
+**Heat lightning** (`src/shared/game/heat_lightning.gd`, decision 323, item 8). `FORE` 0.1 of a day before a thunderstorm (the
+dry one too) comes, and while its front is still on the way, the edge of the picture on the side it comes from flashes without a
+sound. `HeatLightning.near` tells how near the storm is to a place, 0..1, out of the clock alone (`storm_in`, `storm_kind`, the
+front), so nothing of it is saved or sent; none in winter, nor with the weather pinned (no storm is rolled then). The storm's own
+lightning, its thunder and the strikes that set trees on fire (`Wildfire`) begin at a place once the front is within `SILENT`
+world units of it (`waits`). While it plays (`plays`) the crops on wet ground grow `RIPENS` 3 times as fast (not the weeds nor the
+saplings; `WorldActions._ripened`, caught up by the far beds as the days are), and a fish comes to a float `LURE` 1.2 times as
+often; it opens the book's article `weather_signs`. Drawing: `heat_flashes.gd` ([camera-effects.md](rendering/camera-effects.md)).
+
 **Whirls of wind** (`src/shared/game/whirls.gd`). On a clear dry day dust devils wander over the dry lands (summer; in
 the deserts spring and autumn too), and in autumn whirls of fallen leaves through the woods. Nothing of them is saved
 or sent: the land is laid out in tiles of `TILE`, every `PERIOD` seconds of play a tile may give one, and its place, size
@@ -250,6 +259,6 @@ MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome'
 middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
 **Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`), `spray_bow_test.gd` (`spray_bow`),
-`rain_front_test.gd` (`rain_front`).
+`rain_front_test.gd` (`rain_front`), `heat_lightning_test.gd` (`heat_lightning`).
 
 **In more detail.** `plan/design/time-seasons.md`.
