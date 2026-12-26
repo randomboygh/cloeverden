@@ -147,20 +147,22 @@ func let_go() -> void:
 func _play_due() -> void:
 	while not _notes.is_empty() and _notes[0][0] <= _time:
 		var n: Array = _notes.pop_front()
-		var pitch := pow(2.0, float(n[2]) / 12.0)
 		var name: String = n[1]
 		if name.begins_with(Score.HELD):
-			_set_pad(name.substr(Score.HELD.length()), pitch)
+			_set_pad(name.substr(Score.HELD.length()), pow(2.0, float(n[2]) / 12.0))
 			continue
-		var list: Array = game.sound.streams(name)
+		var id: String = game.sound.resolve(name)
+		var list: Array = game.sound.streams(id)
 		if list.is_empty():
-			list = game.sound.streams(Score.STAND_INS.get(name, ""))
+			id = game.sound.resolve(Score.STAND_INS.get(name, ""))
+			list = game.sound.streams(id)
 		if list.is_empty():
 			continue
+		var file := Score.pick(game.sound.records[id].get("pitches", []), list.size(), float(n[2]), randf())
 		var i := _voice()
 		var p := _voices[i]
-		p.stream = list[0]
-		p.pitch_scale = pitch
+		p.stream = list[file[0]]
+		p.pitch_scale = file[1]
 		p.volume_db = linear_to_db(n[3])
 		var length: float = n[4] if n.size() > 4 else 0.0
 		_over[i] = _time + length
