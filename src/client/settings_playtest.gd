@@ -19,7 +19,9 @@ func set_testing(on: bool) -> void:
 	if game != null:
 		# What everyone on a server shares is the server's, whatever is saved here.
 		take_shared()
-		apply()
+		# The menu's own scene (start.gd) has no modules to push them into yet: a world begun applies them all.
+		if not game.menu.alone:
+			apply()
 
 
 ## «По умолчанию» of «Тестирование»: the playtest switches go back as they come (on a

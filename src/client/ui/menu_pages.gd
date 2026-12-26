@@ -343,7 +343,7 @@ func _update_dot() -> void:
 ## server runs («running/…») then (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
 	_update_dot()
-	var ways := {"changes": "changes", "settings": "settings", "single": "new", "new": "new", "multi": "code"}
+	var ways := {"changes": "changes", "settings": "settings", "single": "new|worlds", "new": "new", "worlds": "worlds", "multi": "code"}
 	if host_here:
 		var host := "host/settings|running" if game.link.made_here() != null else "host"
 		ways.merge({"multi": host + "|code", "host": host}, true)

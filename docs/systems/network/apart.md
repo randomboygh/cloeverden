@@ -41,8 +41,9 @@ Who asks:
 - single player before the world is laid out (`Main._take_world`). It holds the world from its start on, not in the menu,
   so a server can be made of the world chosen there. The scene reads the files before that: when they are newer by then
   (`SaveGame.take`), somebody played the world meanwhile, and the scene starts again to read it anew;
-- whatever deletes or replaces a world's folder: the list of worlds, «New world», the import of saves, the test world made
-  anew (`SaveGame.taken`, `WorldHold.taken`).
+- whatever deletes or replaces a world's folder: the list of worlds, «New world», the import of saves, a world taken from a
+  file, the test world made anew; and what makes a file of one to give away ([../saving.md](../saving.md))
+  (`SaveGame.taken`, `WorldHold.taken`).
 
 A door of the same process is known by its word without a line to it (`Door.here`), so the game does not wait for itself.
 
@@ -82,7 +83,7 @@ tree's root, over the scenes; the menu's own scene has it too):
 | `run` (`line`) | a command of the host's, as in the terminal, written into the log with its answer |
 | `set` (`values`) | other settings while it runs (`ServerMain.apply_settings`) |
 | `keys` (`keys`) | by which keys the player of this computer goes: whose the world's own character is (below); they go into `owner` of the settings |
-| `host` (`id`) | who of the players is the host |
+| `host` (`id`) | who of the players is the host: the server's owner, unless that role was handed over (`Server.make_host`, the command `owner`) |
 | `own` (`parts`) | the hands and the bars of the host's own character, which the game alone knows ([identity.md](identity.md)) |
 
 Whoever has the word is the host: it stands in a file only this account of the computer can read, as the saves do. The
@@ -95,7 +96,8 @@ waits for the answer (`ApartServer.knows`). The world's own character then goes 
 player (`Server.owned_by`): when it was theirs by the keys of before (`owner`), or nobody's yet (a world played alone by
 one who had no key, opened by the start scripts). It stays where it is when it is of another player (a folder copied
 here, its server started from a terminal), when somebody plays it at that moment, and when the player has a character of
-their own in this world: they go on as that one.
+their own in this world: they go on as that one. By any of these keys they come in past the server's lists (`own.keys`,
+`Server._refusal`): those may have come with a world given to them.
 
 **A game left while a server made in it runs** (`leave_server.gd`, from «Quit» or the window's cross;
 `SceneTree.auto_accept_quit` is off while it runs): «Leave it and quit» has one apart take the world over at the same port

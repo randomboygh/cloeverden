@@ -1852,16 +1852,22 @@ func _creature_card(id: String) -> void:
 	var facts: Dictionary = _knows.creature_facts(id)
 	_head_pic(creature_picture(id, PICTURE), Lang.t(spec.get("title", "")))
 	var lands := _lands_of(spec.get("biomes", []))
+	# The phenomena that bring it overhead, for a bird of passage: none of it lives here.
+	var flights: Array = Phenomena.BROUGHT.get(id, []).map(Phenomena.get_record).filter(func(r: Dictionary) -> bool: return id in r.get("flocks", []))
 	if lands == "" and not spec.get("grows_to", []).is_empty():
 		# A young one of the yard: none lives in the wild (a calf does, in its herd).
 		_note("[book_born_in_a_yard]" if _is_born(id) else "[book_hatches_in_a_yard]")
-	else:
+	elif flights.is_empty():
 		_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
+	else:
+		_note(Lang.f("[book_flies_over_s]", [lands]) if lands != "" else "[book_flies_over_every_land]")
+		_note(Lang.f("[book_season_s]", [", ".join(flights.map(func(r: Dictionary) -> String: return Lang.t(SEASON_WORDS[r.season])))]))
 	var rare := _lands_of(spec.get("strays_to", []))
 	if rare != "":
 		_note(Lang.f("[book_strays_to_s]", [rare]))
-	_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
-		"[book_about_day_and_night]"))
+	if flights.is_empty():
+		_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
+			"[book_about_day_and_night]"))
 	if facts.has("bit"):
 		_note("[book_it_butts]" if spec.get("patient", false) else "[book_it_bites]", UiStyle.DANGER)
 	if facts.has("fled"):
@@ -1874,6 +1880,9 @@ func _creature_card(id: String) -> void:
 		for field: String in ["lays", "sheds", "wool", "milk", "dung"]:
 			if Items.has(str(spec.get(field, ""))):
 				gives.append(spec[field])
+	elif not flights.is_empty() and _knows.seen.has(Items.canon(str(spec.get("sheds", "")))):
+		# What lies where a flock rested, once it was in the bag.
+		gives.append(spec.sheds)
 	_item_rows("[book_what_it_gives]", gives)
 	if facts.has("caught"):
 		var caught := []
@@ -1918,9 +1927,9 @@ func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
 	var seasons := []
 	for p: String in spec.get("seasons", []):
 		seasons.append(Lang.t(SEASON_WORDS.get(p, p)))
-	if Phenomena.RUNS.has(id):
+	if Phenomena.BROUGHT.has(id):
 		# It is about only while the phenomenon that brings it runs.
-		seasons = [Lang.t(Phenomena.get_record(Phenomena.RUNS[id]).get("title", ""))]
+		seasons = Phenomena.BROUGHT[id].map(func(p: String) -> String: return Lang.t(Phenomena.get_record(p).get("title", "")))
 	_note(Lang.f("[book_season_s]", [", ".join(seasons)]) if not seasons.is_empty() else "[book_all_year]", UiStyle.INK)
 	if _bites_now(id):
 		_note("[book_bites_now]", UiStyle.GOOD)

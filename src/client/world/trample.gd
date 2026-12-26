@@ -156,9 +156,18 @@ func _age(was: Color) -> float:
 ## `heading` (x east, y south), over a disc `scale` times a person's: the tufts in the
 ## middle are laid forward, those at its edge aside, away from the path, and less.
 func tread(feet: Vector3, heading: Vector2, scale: float) -> void:
-	if heading.length_squared() < 0.0001:
-		return
-	var f := heading.normalized()
+	if heading.length_squared() >= 0.0001:
+		_push(feet, heading.normalized(), scale)
+
+
+## Presses the grass round `feet` as someone comes down there with both (Tracks.land), over a disc `scale` times a
+## person's: the tufts are laid aside all round.
+func press(feet: Vector3, scale: float) -> void:
+	_push(feet, Vector2.ZERO, scale)
+
+
+## Lays the grass over round `feet` the way `f` (a unit of length, or none) and aside from it.
+func _push(feet: Vector3, f: Vector2, scale: float) -> void:
 	var radius := RADIUS * scale
 	var reach := ceili(radius * TEXELS)
 	var centre := Vector2i(floori(feet.x * TEXELS), floori(feet.z * TEXELS))

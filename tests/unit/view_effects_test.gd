@@ -314,6 +314,7 @@ func run() -> void:
 	_test_window_glow()
 	_test_two_faced_and_cut()
 	_test_layer_marks()
+	_test_flight_box()
 	_test_lights_inside()
 	_test_merged_things()
 	_test_small_effects()
@@ -633,7 +634,7 @@ func _test_sheltered() -> void:
 
 
 ## A fire burning in a room warms the roof over it (b of the heat map: the bare spots the
-## world shader draws there, fire_warmth); one in the open yard warms only the ground round it.
+## world shader draws there, roof_thaw); one in the open yard warms only the ground round it.
 func _test_roof_warmth() -> void:
 	var e = Effects.new()
 	var w := RoofWorld.new()
@@ -1016,7 +1017,7 @@ func _test_two_faced_and_cut() -> void:
 
 
 ## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,
-## layer_keeps_thing in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
+## layer_keeps in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
 ## from the wall): a light has a light's, standing, hung or turned; a thing of a room a room's, cut by the build mode's
 ## cut too; a door, a window, a hatch or a ladder, which goes with its building, none. The models read are left
 ## without: what lies on the ground or is held is drawn from them.
@@ -1069,6 +1070,23 @@ static func _marks_of(mesh: ArrayMesh) -> Array:
 	for uv2: Vector2 in mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
 		out[(int(uv2.x) / 16384) & (ChunkMesher.ROOM_VOXEL | ChunkMesher.LIGHT_VOXEL)] = true
 	return out.keys()
+
+
+## What flies (a shot, a thing taken up from the ground on its way to the player: Props.fly_shot, fly) is culled by a box
+## that holds what the shaders draw all along its way, high over the sea's level too, where only its shadow showed.
+func _test_flight_box() -> void:
+	var node := MeshInstance3D.new()
+	node.scale = Vector3.ONE / 16.0
+	var from := Vector3(3.0, 30.0, -4.0)
+	var to := Vector3(4.5, 30.6, -5.0)
+	node.position = from
+	Props._fit_way(node, from, to, 0.5)
+	var held := true
+	for i in 9:
+		node.position = from.lerp(to, i / 8.0) + Vector3(0.0, sin(i / 8.0 * PI) * 0.5, 0.0)
+		held = held and (node.transform * node.custom_aabb).has_point(PixelView.shear(node.position))
+	_check(held, "the box of a thing in flight holds what is drawn of it all the way")
+	node.free()
 
 
 ## A light that burns inside its model (`glow_inside`: a lantern, a pumpkin lantern) shines through voxels of its own

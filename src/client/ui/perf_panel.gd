@@ -34,6 +34,11 @@ const BIG_FREEZE_MS := 100.0
 ## A freeze this long is told of to the player (`stalled`); one longer than SLEPT_MS is a computer that slept.
 const STALL_MS := 5000.0
 const SLEPT_MS := 120000.0
+## A freeze made on purpose (try_stall): how long it is, what its part is called in the log and so in the report's title
+## (RunReport.signature), and the frames the game goes on for first.
+const TRY_MS := STALL_MS + 1000.0
+const TRY := "a test of the report"
+const TRY_FRAMES := 30
 const DROP_FPS := 30.0
 const REFRESH := 0.5
 ## The parts of a frame beside the game's code noted, timed from the engine's
@@ -622,6 +627,16 @@ func add(what: String, us: int) -> void:
 ## The app or window came back: the next frames are not counted (see add_frame).
 func away() -> void:
 	_away_frames = AWAY_FRAMES
+
+
+## Makes the game stand still for TRY_MS, once the window it was asked from is gone from the screen («Try the report» of
+## «Debug»): a freeze like any other, so what is told of one, its report and GitHub's page can be tried on a device.
+func try_stall() -> void:
+	for i in TRY_FRAMES:
+		await get_tree().process_frame
+	var t := Time.get_ticks_usec()
+	OS.delay_msec(int(TRY_MS))
+	note(TRY, t)
 
 
 ## Records the frame that is over; called first thing in every one (Main._count_frame), the game paused or not, also

@@ -877,9 +877,8 @@ func place_sprite() -> void:
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LYING_FORWARD * _fallen() * CELL
 	elif anim == "sit":
 		drawn_at.y += sit_high * CELL
-	if _leap_from.is_finite():
-		var t := clampf(_leap_time / LEAP_TIME, 0.0, 1.0)
-		drawn_at = _leap_from.lerp(position, t) + Vector3(0.0, 4.0 * t * (1.0 - t) * LEAP_HIGH * CELL, 0.0)
+	if leaping():
+		drawn_at = feet()
 	if anim in DEATHS:
 		# A body longer than its frame has room for beside its feet lies further aside
 		# (SpriteSheet.shifts).
@@ -1398,6 +1397,19 @@ func skating() -> bool:
 ## How deep the water over the feet is (Body.water_depth).
 func water_depth() -> float:
 	return body.water_depth
+
+
+## Whether the figure flies off a vessel (leap_from).
+func leaping() -> bool:
+	return _leap_from.is_finite()
+
+
+## Where the figure's feet are (world units): the body's, or on their way in a leap off a vessel.
+func feet() -> Vector3:
+	if not leaping():
+		return position
+	var t := clampf(_leap_time / LEAP_TIME, 0.0, 1.0)
+	return _leap_from.lerp(position, t) + Vector3(0.0, 4.0 * t * (1.0 - t) * LEAP_HIGH * CELL, 0.0)
 
 
 ## Whether the player steers the body (a stick or keys held).

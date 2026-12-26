@@ -365,9 +365,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   ground, out of the modes, opens it (`thing_press.gd`, [../interaction/build-mode.md](../interaction/build-mode.md); in the
   build mode a press takes the thing and drags it). In its head the thing's picture and name, under it how full it is, how long a
   fire burns on or whose a post is (`facts`), then a button for each thing that can be done with it (`rows`): first what a tap
-  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo and
-  taking it into the bag, of one's own post «Права и цвет земли» (the tab «Land», `open_land`); last «Переставить» (the build
-  mode with the thing's own tab open, `BuildPalette.arrange`) or, for what stands only where it was built, «Забрать в сумку».
+  does (`Gathering.act_of`); of a chest «Разложить» the bag, of a fire its fuel and putting it out, of a boat its cargo, of
+  one's own post «Права и цвет земли» (the tab «Land», `open_land`); then «Переставить» (the build mode with the thing's own
+  tab open, `BuildPalette.arrange`); last «Забрать в сумку», of all that goes there (`Placed.goes_into_bag`: not a campfire nor
+  a cross; the owner's ask of 2026-12-25), a chest with what lies in it; it is off while a fireplace burns or a thing of snow
+  melts. A note on the ground, which a tap reads, has it too; a rope and a ball go there by their first button. One's own post
+  taken frees its land, so its button says that and asks for a second press (`unclaim`); a teammate's is not offered.
   What the land keeps from the player is not there. A far thing is walked up to first (`Controls.do_at`). It is looked at anew
   twice a second (`Gathering.still`) and closes when the thing is gone, by its buttons (but for a fire's fuel), the next tap
   on the world, a mode or a window. The tip `[core.tips.hold_thing]` tells of it; shots `hold-thing-chest`,
@@ -396,7 +399,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   «Character»; backlog 2м item 9, user's picks 2026-12-20, 2026-12-25): on the hotbar from its left edge over it, the
   first choice nearest the finger; two sections side by side: the tools (`tools`: the best one for what the body faces
   (a tree an axe, a cell by what digs it), bare hands, the best tool of each other class, lights, instruments, kites,
-  at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
+  a bird call, at most 8) and the weapons (`weapons`: the best of each class of `Tools.WEAPON_KINDS`, how much of what a bow or a
   sling shoots is in the bag at the row's end, faint without it); a bag without weapons has the tools alone, with no
   strip; the hand's own thing in gold even when not the best; picked, it goes into that hand (`Controls.put_in_hand`);
   the action button is not touched), `wear_list.gd` (what a slot of the body on the tab «Character» may wear, the
@@ -708,7 +711,8 @@ draw every thing in one flat colour (`aod_flat_look` in `common.gdshaderinc`: a 
 voxels by its voxel's lightness, a tree's wood and leaves by its foot, a picture by its place, water whole; natural
 ground all one, so its levels and soil patches draw nothing; the crowns' see-through window is off), and `aod_line`
 in `grade.gdshader` draws a grey line a world pixel wide where two flat colours meet (dimmer where only the face's
-way differs). Grass is hidden meanwhile (`RenderToggles`). Over it `src/client/ui/idle_screen.gd` (`IdleScreen`)
+way differs). Grass is hidden meanwhile (`RenderToggles`); it, the player's figure and the minimap go only at that half
+way, the picture black by then, so nothing vanishes from a picture still seen. Over it `src/client/ui/idle_screen.gd` (`IdleScreen`)
 draws the player as a white outline two pixels wide (the frame's pixels near its edge; the figure itself is hidden),
 the HUD's parts as bare outlines of their own frames (`UiStyle.rim_of`), the health as white rims with empty middles,
 no minimap, and the device's time large at the top with «Cloeverden» over it and the season, air, day and game time

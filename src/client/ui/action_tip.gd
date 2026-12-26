@@ -68,8 +68,12 @@ func fit() -> void:
 		_title.visible = true
 		if _line_width() > room:
 			_title.visible = false
-	# The flow's height follows its width at its next sort: asked again each tenth of a second, it settles.
-	size = Vector2(minf(_line_width(), room), get_combined_minimum_size().y)
+	var wide := minf(_line_width(), room)
+	# The flow's height follows its width when it is sorted: sorted at once, else the panel stands a moment as tall
+	# as the words before took, over the hotbar or off it.
+	_rows.size.x = wide - get_theme_stylebox("panel").get_minimum_size().x
+	_rows.notification(NOTIFICATION_SORT_CHILDREN)
+	size = Vector2(wide, get_combined_minimum_size().y)
 
 
 ## The width of the words shown in one line, with the panel's edges.

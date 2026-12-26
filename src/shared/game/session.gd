@@ -311,6 +311,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	yard.actions = actions
 	yard.drunk.connect(placed.water_changed.emit)
 	yard.dropped.connect(actions.drops_changed.emit)
+	wildlife.strewn.connect(actions.drops_changed.emit)
 	wildlife.carried_off.connect(yard.lost)
 	actions.yard = yard
 	ways.wildlife = wildlife
@@ -523,6 +524,7 @@ func remove_player(who) -> void:
 	sight.forget(who)
 	deeds.leave(who, workshops[i] if i >= 0 else null)
 	if i >= 0:
+		notice.forget(workshops[i].knowledge)
 		players.remove_at(i)
 		workshops.remove_at(i)
 
@@ -751,8 +753,8 @@ func look_at_sacks() -> void:
 ## (Wildlife.look_from, done every LOOK_EVERY seconds: it goes through every animal), and the ways in the yards are looked
 ## for (Yard.look_for_ways); one a net or a leister on its way reaches is taken (here and not with the things, which are
 ## stepped twice a second: it is taken as it is seen to be); the ways the wild ones came by before a hunter was near are
-## made up a few points at a time (BeastWays.step); the players notice those and the plants near them (Notice.step, once a
-## second).
+## made up a few points at a time (BeastWays.step); the players notice those and the plants near them (Notice.step: once a
+## second each, the herbs a few columns a step).
 func step_wildlife(delta: float) -> void:
 	if _wild:
 		_look_wait -= delta
