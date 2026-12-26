@@ -459,13 +459,6 @@ static func world_dir(d: Vector2) -> Vector2:
 	return right * d.x - up * d.y
 
 
-## The world point at the height `high` that shows at the screen-plane point `view`, however the camera is turned: a point
-## shows as far up the picture as it is high, so it lies that much nearer the viewer.
-static func over(view: Vector2, high: float) -> Vector3:
-	var at := world_dir(view) - up * slope * high
-	return Vector3(at.x, high, at.y)
-
-
 ## A direction on the screen for a world direction (x, z): world_dir undone.
 static func screen_dir(d: Vector2) -> Vector2:
 	return Vector2(d.dot(right), -d.dot(up))

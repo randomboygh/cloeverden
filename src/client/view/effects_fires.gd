@@ -1151,7 +1151,7 @@ func step_moths(delta: float, view: Vector2, sky, clock, on: bool) -> void:
 	_moth_look = MOTH_LOOK
 	var spots: Array = []
 	if on and clock.season == 1 and sky.daylight < MOTH_DARK \
-			and Warmth.air(world, clock, PixelView.over(view, 0.0)) >= MOTH_AIR:
+			and Warmth.air(world, clock, PixelView.world_at(view, 0.0)) >= MOTH_AIR:
 		spots = _moth_spots(view)
 	for i in moths.size():
 		var m := moths[i]

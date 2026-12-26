@@ -67,14 +67,14 @@ func _test_falls() -> void:
 	snow.free()
 
 
-## The weather's emitters stand over the view however the camera is turned and tilted (PixelView.over): turned, the rain fell
+## The weather's emitters stand over the view however the camera is turned and tilted (PixelView.world_at): turned, the rain fell
 ## two thousand units away.
 func _test_over() -> void:
 	var player := Vector3(1328.0, 12.0, 777.0)
 	for i in 8:
 		PixelView.set_view(i * PixelView.TURN_STEP, 0.25 * (i % 3))
 		var view := PixelView.screen_plane(player)
-		var top := PixelView.over(view, 19.0)
-		_check(PixelView.screen_plane(top).distance_to(view) < 0.01 and PixelView.over(view, 12.0).distance_to(player) < 0.01,
+		var top := PixelView.world_at(view, 19.0)
+		_check(PixelView.screen_plane(top).distance_to(view) < 0.01 and PixelView.world_at(view, 12.0).distance_to(player) < 0.01,
 			"turned %d eighths, what falls starts over the view: %s" % [i, top])
 	PixelView.set_view(0.0, 0.0)

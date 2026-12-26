@@ -184,7 +184,7 @@ func _blow(p: CPUParticles3D, dir: Vector2, side: float, down: float) -> void:
 func strike(view: Vector2, ground: float, power: float) -> void:
 	if not enabled:
 		return
-	bolt_down(PixelView.over(view + Vector2(rng.randf_range(-10.0, 10.0), rng.randf_range(-4.0, 6.0)), ground), power)
+	bolt_down(PixelView.world_at(view + Vector2(rng.randf_range(-10.0, 10.0), rng.randf_range(-4.0, 6.0)), ground), power)
 
 
 ## A lightning bolt from the sky down to world point `p`, lighting round it, `power` 0..1.
@@ -226,12 +226,12 @@ func _bolt_line(a: Vector3, b: Vector3) -> void:
 ## once it has moved: over grass, a bush or under a crown, a little above the ground.
 func _place_fireflies(view: Vector2, ground: float) -> void:
 	if world == null:
-		fireflies.position = PixelView.over(view, ground + 1.0)
+		fireflies.position = PixelView.world_at(view, ground + 1.0)
 		return
 	if _firefly_home.distance_to(view) < FIREFLY_MOVE:
 		return
 	_firefly_home = view
-	var at := PixelView.over(view, ground + 1.0)
+	var at := PixelView.world_at(view, ground + 1.0)
 	fireflies.position = at
 	var spots := PackedVector3Array()
 	var ext := fireflies.emission_box_extents

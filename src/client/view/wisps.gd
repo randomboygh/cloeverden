@@ -74,7 +74,7 @@ func update(delta: float, view: Vector2, player: Vector3, night: float, winter: 
 ## Looks for murky water near `view`, away from `player`, for one more wisp.
 func _find(view: Vector2, player: Vector3) -> void:
 	for i in FIND_TRIES:
-		var at := PixelView.over(view + Vector2(rng.randf_range(-REACH, REACH), rng.randf_range(-REACH, REACH)), player.y)
+		var at := PixelView.world_at(view + Vector2(rng.randf_range(-REACH, REACH), rng.randf_range(-REACH, REACH)), player.y)
 		var x := floori(at.x / CELL)
 		var z := floori(at.z / CELL)
 		var y: int = WorldCells.top_level(world.water_col(x, z))

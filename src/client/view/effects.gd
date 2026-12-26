@@ -294,14 +294,14 @@ func _make_petals() -> void:
 ## SLOW_STEP seconds apart) they are also turned on and off and lit, and the fires fanned and their shadows dimmed.
 func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool, slow := true) -> void:
 	var top := ground + 7.0
-	rain.position = PixelView.over(view, top)
+	rain.position = PixelView.world_at(view, top)
 	downpour.position = rain.position
 	hail.position = rain.position
 	# Storms blow low over the ground, so they start upwind of the view.
 	var dir: Vector2 = clock.wind_dir()
 	var wind: float = clock.storm_wind
 	var low := ground + 1.5
-	blizzard.position = PixelView.over(view, low) - Vector3(dir.x, 0.0, dir.y) * 10.0
+	blizzard.position = PixelView.world_at(view, low) - Vector3(dir.x, 0.0, dir.y) * 10.0
 	sand.position = blizzard.position
 	gale.position = blizzard.position
 	# A strong wind drives the rain far sideways, the streaks leaning with it; the
@@ -344,8 +344,8 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 			_burst_wait.remove_at(i)
 	if not _tuft_wait.is_empty():
 		_tufts_step(delta)
-	pollen.position = PixelView.over(view, ground + 1.5)
-	diamond.position = PixelView.over(view, ground + 2.0)
+	pollen.position = PixelView.world_at(view, ground + 1.5)
+	diamond.position = PixelView.world_at(view, ground + 2.0)
 	var outside := enabled and not indoor
 	snowfall.update(delta, clock.snowing if outside else 0.0, view, ground, clock.wind_dir() * wind, sky.game.view)
 	var season: int = clock.season

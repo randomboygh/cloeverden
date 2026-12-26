@@ -686,7 +686,7 @@ static func steam_strength(air: float) -> float:
 ## the open holes in the ice near it.
 func _place_steam(view: Vector2, ground: float) -> void:
 	_steam_home = view
-	var at := PixelView.over(view, ground)
+	var at := PixelView.world_at(view, ground)
 	steam.position = at
 	wisps.position = at
 	var spots := PackedVector3Array()
