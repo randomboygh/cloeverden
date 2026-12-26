@@ -2,6 +2,7 @@ extends "res://tests/unit/test_case.gd"
 ## What flies past before the lens (NearAir): which weather brings what, that it keeps off the middle of the picture and goes
 ## off its edge, that it stops with the setting and under a roof, and its blurred pictures.
 
+const SkyView := preload("res://src/client/view/sky.gd")
 const NearAir := preload("res://src/client/view/near_air.gd")
 
 const SIZE := Vector2i(174, 376)
@@ -50,6 +51,7 @@ func run() -> void:
 	_test_kinds()
 	_test_flight()
 	_test_stops()
+	_test_storm_blur()
 
 
 func _test_kinds() -> void:
@@ -135,3 +137,13 @@ func _test_stops() -> void:
 	near.update(0.05, sky, clock, false)
 	_check(near.things.is_empty(), "none when hidden in «What is drawn»")
 	near.free()
+
+
+## Which weathers blur the picture's edges, and that they do it in gusts.
+func _test_storm_blur() -> void:
+	for w: Dictionary in Clock.WEATHERS:
+		var most := SkyView.storm_blur(w.get("wind", 0.0), SkyView.GUST_MOST)
+		var hard: bool = w.id in ["downpour", "storm", "hail", "blizzard", "sandstorm", "dry_storm"]
+		_check(most > 0.5 if hard else most == 0.0, "%s blurs the edges by %.2f" % [w.id, most])
+	var lull := SkyView.storm_blur(2.5, 0.0)
+	_check(lull > 0.0 and lull < 0.3 and SkyView.storm_blur(2.5, 0.4) > lull, "less between two gusts: %.2f" % lull)

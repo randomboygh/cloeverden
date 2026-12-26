@@ -371,6 +371,11 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   net. Drawn as canvas pictures blurred beforehand (`_paint`, `ROWS` rows a frame), at most `MOST` 24, with no shader of its own;
   drawn in the 3D viewport, the grade and the screen effects take it as the land. None in the perspective views nor under a
   roof; the setting «Жизнь в воздухе»; the part «effects: things before the lens».
+- A storm's blur (`Sky.storm_blur` → `CameraRig.blur_by_storm` → `storm_blur` of `grade.gdshader`; the user's pick 2026-12-26):
+  in hail, a downpour, a thunderstorm, a blizzard and a sand storm (the wind from `STORM_BLUR`) the picture blurs towards its
+  edges, as wide as by a puffball's spores but with no swimming, the middle with the player sharp; in full in a gust, `LULL_BLUR`
+  between two. It lies under the haze, the colours and the drops on the glass. None under a roof, in the big pixels of a palette
+  or without «Жизнь в воздухе». While it lasts the grade is drawn on the screen's own pixels (`_place_grade`).
 - `src/client/view/wisps.gd` (held by `Effects.wisps`, moved by `Sky`) — will-o'-the-wisps: on nights out of winter up
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked
