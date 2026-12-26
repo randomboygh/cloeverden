@@ -27,6 +27,7 @@ content/core/
                          cold, wet clothes, rain, snow, wounds, tiredness, death, campfire, stations, autumn, winter;
                          each opens on its event (`opens`, Knowledge.EVENTS), its text is the description;
                          one needed at an event says so on the screen (`hint_at`, `hint`, `advice`; BookHint);
+                         one that explains states of the character is named by their hints (`states`; PersonHints);
                          the loading screen's tips by topics (section `tips`, the topic's `tips`);
                          and a newcomer's milestones of the first day (`steps`, `finds`; decision 242)
   sprites/               the character (player.yaml: layout of the sheets, the hands' work), the bundle in the hand
