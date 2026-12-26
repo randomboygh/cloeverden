@@ -4,6 +4,7 @@ extends RefCounted
 ## every later part uses.
 
 
+const WorldBackups := preload("res://src/server/world_backups.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Seal := preload("res://src/shared/net/seal.gd")
@@ -162,6 +163,8 @@ const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "motd": ROLE_HOST, "kick"
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
 	# Who may use the switches of «Тестирование» (may_cheat).
 	"cheats": ROLE_OWNER,
+	# The copies of the world (WorldBackups).
+	"backup": ROLE_OWNER, "backups": ROLE_OWNER, "restore": ROLE_OWNER,
 	# Any player on a playtest server (Config.playtest), a host elsewhere (TestCommands).
 	"test": ROLE_PLAYER}
 ## Who may give «test» and its words off a playtest server (any player may on one):
@@ -342,6 +345,10 @@ var security_log: Array = []
 var test_command: Callable
 ## How the server keeps up, in words for the command `load` (ServerLoad.words, the server's scene; none in tests).
 var load_words: Callable
+## The copies of the world, null where it is not saved, and what puts it back to one, given its name: why it cannot, "" when it
+## does (ServerMain.restore).
+var backups: WorldBackups
+var go_back: Callable
 ## Bytes that went out to everyone and came in from them (ServerLoad).
 var sent := 0
 var got := 0

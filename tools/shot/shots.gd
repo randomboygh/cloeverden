@@ -3767,6 +3767,9 @@ const SHOTS := {
 	"ui-main-menu-host-running-settings": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 1},
 	"ui-main-menu-host-access": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 2,
 		"host_commands": ["whitelist on", "whitelist add Лиса", "whitelist add Grisha", "ban Вредина"]},
+	"host-backups-row": {"lang": "ru", "time": 0.42, "season": 1, "main_menu": "host-running", "host_players": ["Вова", "Гена"], "host_backups": [[2.6, "asked", 41, 6500000], [9.2, "planned", 40, 6300000], [33.5, "planned", 33, 5900000], [58.0, "before", 27, 5100000], [82.0, "planned", 25, 4800000], [106.0, "planned", 19, 3900000], [130.0, "planned", 12, 1700000]]},
+	"host-backups": {"lang": "ru", "time": 0.42, "season": 1, "main_menu": "host-running", "host_players": ["Вова", "Гена"], "host_backups": [[2.6, "asked", 41, 6500000], [9.2, "planned", 40, 6300000], [33.5, "planned", 33, 5900000], [58.0, "before", 27, 5100000], [82.0, "planned", 25, 4800000], [106.0, "planned", 19, 3900000], [130.0, "planned", 12, 1700000]], "host_page": true, "host_asks": true},
+	"host-backups-settings": {"lang": "ru", "time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2, "main_options": true, "open_part": true, "host_scroll": 330},
 	"host-fights": {"time": 0.42, "season": 1, "main_menu": "host-running", "host_tab": 3, "host_players": ["Вова", "Гена"], "host_fights": true},
 	# «Читы» of «Настройки» (Config.cheats): for nobody before the server starts, for chosen players as it runs.
 	"host-cheats-nobody": {"time": 0.42, "season": 1, "main_menu": "host", "host_tab": 2},
