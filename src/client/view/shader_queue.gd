@@ -20,7 +20,7 @@ var game
 ## The page's part (window.cloeverden_ahead), a stand-in in a test.
 var page
 ## The ShaderWarmup whose view asks, null once it has asked for everything, and the frame it was made in: that frame draws
-## the shaders of the windows (ShaderWarmup.WINDOWS), which are not put off.
+## the shaders of the windows (ShaderWarmup.WINDOWS), which are not put off. Not drawn, they would come only with the warm-up.
 var asker
 var made_frame := -1
 ## What is still to be drawn: [a mix, the first of KINDS kinds], and how many there were.
@@ -62,7 +62,8 @@ func _init(its_game, its_page, its_asker = null) -> void:
 ## Every frame of the loading, first in it.
 func step() -> void:
 	frames += 1
-	var asks_now: bool = asker != null and not asks.is_empty() and Engine.get_process_frames() != made_frame
+	var first := Engine.get_process_frames() == made_frame
+	var asks_now: bool = asker != null and (first or not asks.is_empty())
 	# The browser shows no frame while its graphics process builds a program (the page's `loop`): one drawn then only
 	# lengthens what that process has to do. One that asks is drawn, seen or not: it asks by drawing.
 	unseen = bool(page.unseen) and not asks_now
@@ -71,7 +72,7 @@ func step() -> void:
 	game.chunks.unseen = unseen
 	if land_ms < 0 and game.chunks.near_left() == 0:
 		land_ms = Time.get_ticks_msec() - began_ms
-	if asker == null or Engine.get_process_frames() == made_frame:
+	if asker == null or first:
 		return
 	if asks.is_empty():
 		_stop_asking()
