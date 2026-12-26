@@ -30,3 +30,5 @@
   start: hot
   picture: picture.png
   color: "#c2b04a"
+  # Whirls of wind wander here: small columns of dust on a hot day (Whirls).
+  whirl: dust
