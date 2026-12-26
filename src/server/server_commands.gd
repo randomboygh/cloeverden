@@ -77,6 +77,8 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 					flag(accounts.get(key), "role", "no longer a host (deop): " + rest, 1)
 					return "no longer a host: " + rest
 			return "not a host: " + rest
+		"owner":
+			return _owner(rest)
 		"author":
 			var who := _find(rest)
 			if who == null:
@@ -130,6 +132,7 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 				"give <who> <item> [count]: give; tp <who> <x> <y> <z> | <to whom>: move (cells)",
 				"ban <who or name>, unban <name>, bans: blocking; whitelist on|off|add <name>|remove <name>: let in only the listed",
 				"op <who>, deop <name>, hosts: who may give commands in the chat with «/» (op, deop, stop: the owner)",
+				"owner <who>: hand the owner's role over to a player here; owner: who has it (the owner)",
 				"author <who>, unauthor <name>, authors: who may put their own mods on the server from the editor (author, unauthor: the owner)",
 				"cheats off|host|listed|all, cheats add <who>, cheats remove <name>: who may use the switches of «Testing» here (the owner)",
 				"security [kind or name]: what looked suspicious",
@@ -346,6 +349,15 @@ func _whitelist(rest: String) -> String:
 	_save_access()
 	return "listed only: %s; on the list: %s" % ["yes" if access.listed_only else "no",
 		", ".join(access.listed) if not access.listed.is_empty() else "nobody"]
+
+## "owner <who>": the owner's role goes to a player who is here (give_server); "owner": who has it.
+func _owner(rest: String) -> String:
+	var a := _find(rest) if rest != "" else null
+	if rest != "" and (a == null or a.bot):
+		return "owner <who> hands the owner's role over to a player here; no such player: " + rest
+	if a != null and access.owners.keys() != [a.key]:
+		give_server(a)
+	return "owner: " + (", ".join(access.owners.values()) if not access.owners.is_empty() else "the terminal only")
 
 ## "cheats off|host|listed|all": who may use the switches of «Тестирование» here (may_cheat),
 ## kept in the settings file too (keep_setting); "cheats add <who>" and "cheats remove <name>":

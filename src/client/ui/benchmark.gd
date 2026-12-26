@@ -86,8 +86,10 @@ const TRIP_MOST_MS := 40000
 const BUILT_STEADY_FRAMES := 3
 ## How long a case settles again when the settling brought something to build (_run).
 const SETTLE_AGAIN_MS := 1000
-## The longest a case waits for the creatures of the run it holds to come up the river (_come).
+## The longest a case waits for the creatures of the phenomenon it holds to come (_come), and how near the player those in
+## the air are timed (world units): most of a screen's height, so they stay on it as long as a case lasts.
 const COME_MOST_MS := 30000
+const COME_NEAR := 8.0
 ## Fewer chunks than this left to build on arriving: the building is not timed.
 const STREAM_LEAST := 4
 ## In the case of the thing in hand switched (`switch`, _fire_cases): ms between two switches.
@@ -773,19 +775,20 @@ func _away() -> bool:
 	return a != null and a.away
 
 
-## Waits till `n` of the creatures phenomenon `id` brings up the rivers (its `runs`) are about, COME_MOST_MS at the longest.
+## Waits till `n` of the creatures phenomenon `id` brings (its `runs`, its `flocks`) are about, COME_MOST_MS at the longest.
 func _come(id: String, n: int) -> void:
-	var kinds: Array = Phenomena.get_record(id).get("runs", [])
+	var kinds := Phenomena.kinds_of(Phenomena.get_record(id))
 	var from := Time.get_ticks_msec()
 	while _in_world() and Time.get_ticks_msec() - from < COME_MOST_MS and _about(kinds) < n:
 		await _wait(250)
 
 
-## How many creatures of `kinds` are about.
+## How many creatures of `kinds` are about; of those in the air only the ones overhead (COME_NEAR), as they are soon gone by.
 func _about(kinds: Array) -> int:
 	var n := 0
+	var at := Vector2(game.player.position.x, game.player.position.z)
 	for a in game.wildlife.animals:
-		if a.kind in kinds:
+		if a.kind in kinds and (not a.flying or Vector2(a.pos.x, a.pos.z).distance_to(at) < COME_NEAR):
 			n += 1
 	return n
 

@@ -144,6 +144,10 @@ is theirs alone too, and no other server gets it. Besides the parts of a player 
   server started from a terminal the character is its owner's, whoever runs the server. The same goes for one who enters
   another character's code on the device: in its worlds they go on as the world's own, but are asked where that other
   character has been too (below).
+- **A world given away as a file** ([../saving.md](../saving.md) «A world given to another player») takes nobody's character
+  over: the world's own becomes the record of its owner by their key (`handed`), `own` is 0, and whoever opens it goes on as the
+  one they were there. The owner's role goes with the server that is made of it, or by the command `owner` on a running one
+  ([../../security/COMMAND_PERMISSIONS.md](../../security/COMMAND_PERMISSIONS.md)).
 
 Before that single player went by number 0 and a server took the host for a new player, so an older world may hold two
 characters of one player. `OwnPlayer.look` finds them by any of `own_keys`, `settle` opens the world:
@@ -177,8 +181,10 @@ characters of one player. `OwnPlayer.look` finds them by any of `own_keys`, `set
   player everywhere.
 - A code written down before the server was brought to protocol 32 works there only once the old device has come in to it:
   until then the server knows the device alone.
-- Whoever opens a copy of the world's folder in their game takes its own character over, in that copy alone (a world to be
-  given away: the queue's item 6).
+- Whoever opens a copy of the world's folder in their game takes its own character over, in that copy alone. To give a world
+  away there is its file, which does not have it.
+- Whoever holds the file of a world holds the records of everyone in it (their things, where they stand, their name), as
+  whoever runs the server does.
 - One who holds a copy of the world's folder can read the old key of a player who comes to that copy before they have
   come once to the world itself with their device's key. After that the old key opens nothing.
 
@@ -194,10 +200,12 @@ the server's look at it 0.9 ms, once a join.
 `tests/unit/seal_test.gd` (the seal, the old keys, the device's file), `tests/unit/character_code_test.gd` (how a code is
 read, its key, what is shown and followed, the device's file, what the game tells a server, the file of saves),
 `tests/unit/own_player_test.gd`
-(every row of the table above, both choices, the numbers in every part of a save, worlds of before),
+(every row of the table above, both choices, the numbers in every part of a save, worlds of before, a world given away),
+`tests/unit/world_file_test.gd` (its file: what is in it, taken, given back, refused; the mods and the map that come),
 `tests/unit/security_test.gd` `_test_identity` (one who stands between, one who says another's public half or an old HELLO,
 characters going over), `_test_code` (a code on two devices, one without the code, a code given up, bans and rights),
-`_test_code_early` (a code the server has not met) and `_test_own_character` (only the owner's key opens it),
+`_test_code_early` (a code the server has not met), `_test_own_character` (only the owner's key opens it) and `_test_owner` (the
+owner's role handed over; past the lists that came with a world),
 `tests/server_test.gd` (the same character after a restart at another port, in a copy of the world's folder, and by an old
 key). A test that
 sends raw bytes once a game is in sends them sealed, `socket.seal.put(socket.ws, bytes)`: a bare `put_packet` has no tag

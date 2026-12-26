@@ -412,7 +412,7 @@ func toggle_gestures() -> void:
 ## tap on the world a call «Сюда» there (Controls.pointing).
 func make_gesture(name: String) -> void:
 	if name != game.player.gesture and not game.player.asleep:
-		game.sound.gesture(name, game.player.position)
+		game.sound.gesture(name, game.player.position, game.controls.held())
 	game.player.set_gesture(name)
 	game.net.request(Protocol.GESTURE, [name])
 
