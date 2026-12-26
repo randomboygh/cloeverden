@@ -205,8 +205,8 @@ var _land: Array = []
 var _fight: Array = []
 ## The group work last told (Protocol.CREW).
 var _crew: Array = []
-## The fishing line last told ([float, bite]).
-var _line: Array = [Vector3.INF, false]
+## The fishing line last told (Protocol.LINE).
+var _line: Array = [Vector3.INF, false, 1]
 ## Whether the player's kite was last told up (Protocol.KITE_FLOWN).
 var _kite := false
 var _flow := Vector2.ZERO
@@ -445,7 +445,7 @@ func rejoin() -> void:
 	_squares.clear()
 	_land = []
 	_fight = []
-	_line = [Vector3.INF, false]
+	_line = [Vector3.INF, false, 1]
 	_kite = false
 	_flow = Vector2.ZERO
 	_shop = true
@@ -636,8 +636,9 @@ func flush(room := -1) -> Array[PackedByteArray]:
 		if land != _land:
 			_land = land
 			out.append(_event(Protocol.LAND, land))
-	if who.line != _line[0] or who.bite != _line[1]:
-		_line = [who.line, who.bite]
+	var line := [who.line, who.bite, who.line_float]
+	if line != _line:
+		_line = line
 		out.append(_event(Protocol.LINE, _line))
 	if Kites.up(who) != _kite:
 		_kite = who.kite_up
@@ -1221,10 +1222,11 @@ func _people_events(out: Array[PackedByteArray]) -> void:
 		var kite := Kites.up(p)
 		var flags := (Protocol.MOVING if p.is_moving else 0) | (Protocol.SWIMMING if p.body.swimming else 0) \
 			| (Protocol.ON_GROUND if p.on_ground else 0) | (Protocol.KITE_UP if kite else 0) | (Protocol.HELPING if session.crews.helps.has(p.id) else 0) \
-			| (Protocol.DRAWING if is_finite(p.draw_from) else 0) | (Protocol.SAFE if named and session.fights.safe(p.id) else 0)
+			| (Protocol.DRAWING if is_finite(p.draw_from) else 0) | (Protocol.SAFE if named and session.fights.safe(p.id) else 0) \
+			| (Protocol.BITING if p.bite else 0)
 		# What the hands hold as the bag allows, not as the client claims (audit NET-7).
 		var e := [number, pp, p.facing, p.in_hands().duplicate(), p.active, flags] + _work_of(p, now) + [p.line, p.riding,
-			Gestures.now_of(p, now), Kites.dye_of(p) if kite else ""]
+			Gestures.now_of(p, now), Kites.dye_of(p) if kite else "", p.line_float]
 		if _people.get(p.id) != e:
 			_people[p.id] = e
 			changed.append(e)

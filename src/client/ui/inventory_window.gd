@@ -55,6 +55,7 @@ const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const PersonHints := preload("res://src/client/ui/person_hints.gd")
 const WearList := preload("res://src/client/ui/wear_list.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
+const Fishing := preload("res://src/shared/game/fishing.gd")
 const Specimens := preload("res://src/shared/game/specimens.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
@@ -2216,7 +2217,8 @@ func _show_info(inv) -> void:
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
 				else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
-				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
+				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) \
+					and Fishing.float_of(s) == 0 else ""]
 		if not _said.is_empty():
 			# A fine thing of a collection with its size (_fit_name).
 			_info.text = _said[0]
