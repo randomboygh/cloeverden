@@ -375,7 +375,8 @@ One-line forms of the rules; the detail is above and in the other pages of this 
 - Behind the main menu let be, the same goes gently (`WorldAhead`, 2026-12-25): the ground's, the water's, the grass's, the
   leaves' and the trees' programs, which need the materials alone and are 14 of those 16 s. The page builds one at a time
   (`ahead.behind(ms)`: only one thought to take `ms` at most, by its weight and the time a unit of it took of late),
-  settles each at once and lets three frames of the menu pass between two. `ahead.begin()` gives a loading full speed, and
+  settles each at once and lets three frames of the menu pass between two. None is given while something moves in the menu,
+  and nothing begins to move while one is under way (`Calm`, `ahead.building`). `ahead.begin()` gives a loading full speed, and
   `ShaderWarmup.ask` finds the programs there: the same Shader object has the same programs, so nothing on the way may make
   another copy of a shader. A page that died while one was built leaves a mark in the browser's store
   (`cloeverden_menu_shaders`), and none are built behind the menu there for a week. The line «Behind the menu» («Analytics» →

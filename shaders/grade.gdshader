@@ -41,6 +41,10 @@ const float SPORES_REACH = 1.6;
 // A storm's blur (CameraRig.storm_blur), 0..1: as wide as the spores', none in the middle, where the player is, and more
 // towards the edges (the owner's pick 2026-12-26).
 uniform float storm_blur = 0.0;
+// The rain falling while it blurs (Sky._rain_over_blur): the way it falls on the picture times its pixels a second, its own
+// time and how hard it rains. The blur washes out streaks a pixel wide, so they are drawn anew over it, as much as it took.
+uniform vec4 storm_rain = vec4(0.0);
+uniform float storm_rain_light = 1.0;
 const float STORM_MOST = 0.9;
 // A heartbeat at low health (BodyFeedback._dark_picture), 0..1: the picture goes darker
 // and harsher for the moment of the beat.
@@ -115,6 +119,7 @@ uniform float view_margin = 0.0;
 // placed by this, so they stay put on the glass while the world glides under them.
 uniform vec2 screen_shift = vec2(0.0);
 #include "res://shaders/noise.gdshaderinc"
+#include "res://shaders/rain_streaks.gdshaderinc"
 global uniform vec2 cloud_offset;
 
 // The pixel of the screen's own grid (in pixels of the picture) under `uv` of the picture.
@@ -779,6 +784,14 @@ void fragment() {
 		}
 		float r = clamp(length((UV - 0.5) * 2.0), 0.0, 1.0);
 		src = mix(src, blur / 8.0, storm_blur * STORM_MOST * r);
+		if (storm_rain.w > 0.0) {
+			vec2 at = floor(view_origin + uv / TEXTURE_PIXEL_SIZE) + 0.5;
+			float pace = length(storm_rain.xy);
+			vec2 falls = storm_rain.xy / max(pace, 1.0);
+			float line = max(rain_streak(at, falls, storm_rain.z, pace, 3.0, 30.0, 8.0, 0.42 * storm_rain.w),
+				0.8 * rain_streak(at, falls, storm_rain.z, pace, 4.0, 21.0, 6.0, 0.36 * storm_rain.w));
+			src = mix(src, vec3(0.75, 0.85, 1.0) * storm_rain_light, line * 0.55 * smoothstep(0.0, 0.6, storm_blur * r));
+		}
 	}
 	src = clamp(src + drop.z, 0.0, 1.0);
 	vec3 c = src * exposure;

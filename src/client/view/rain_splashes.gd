@@ -154,7 +154,7 @@ func _hide(hide: bool, part: String) -> void:
 
 
 func update(delta: float, clock, indoor: bool) -> void:
-	var rain: float = clock.rain
+	var rain: float = fx.wall.rain(clock) if fx.wall != null else clock.rain
 	# How much water runs off roofs and crowns; none over a desert, which the rain passed by.
 	var dripping: float = clock.dripping
 	if dripping > 0.0 and game.world != null and Biomes.sandstorms(game.world.biome_at(floori(game.player.position.x / CELL), floori(game.player.position.z / CELL))):

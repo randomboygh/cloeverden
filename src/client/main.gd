@@ -287,6 +287,7 @@ func _process(delta: float) -> void:
 	else:
 		t = perf.note("net", t)
 	chunks.paused = false
+	chunks.yields = false
 	if not ready_to_play:
 		# Behind the loading screen the chunks are built a step at a time (run_jobs below),
 		# so its strip and its cancel button do not stutter; else whole, as fast as it goes.

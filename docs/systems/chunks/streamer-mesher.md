@@ -147,7 +147,8 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   `LOAD_SHARE` (4) times that up to `LOAD_LONG_US`: with 14 ms of frames of 25 a phone took 17 s over 10 s of work,
   2026-12-23; under the pause of a game being played `PAUSE_BUDGET_US`, 8 ms
   whatever came before, else the frame after a window was made takes as long once more, 0.3–0.9 s in a phone's browser,
-  2026-12-23, `frame_test` `_run_paused`; otherwise `EDIT_BUDGET_US` near the player and `stream_budget()` farther), and
+  2026-12-23, `frame_test` `_run_paused`, and in the browser nothing while the menu is in use or something moves in it,
+  `yields`, `Main._menu_first`; otherwise `EDIT_BUDGET_US` near the player and `stream_budget()` farther), and
   `run_jobs(spent)` subtracts what was spent from its budget (the frame's total price is the same) and counts it in
   `budget_us`. **What the screen waits for has the frame** (2026-12-25): a chunk is built at `EDIT_BUDGET_US` when it is
   due on the screen within `LOOK_AHEAD` (1.5 s) of the player's way (`_due`: `SOON`; the way is `lead`, `_track_motion`,

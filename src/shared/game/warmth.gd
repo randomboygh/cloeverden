@@ -106,7 +106,7 @@ static func air(world, clock, p: Vector3, roofed := false) -> float:
 			out += SEASON[clampi(clock.season, 0, 3)]
 		out -= daily(clock) + ECLIPSE_CHILL * (1.0 - clock.eclipse_left())
 		if not roofed:
-			var w: Dictionary = clock.felt(b)
+			var w: Dictionary = clock.felt_at(world, p) if world != null else clock.felt(b)
 			out -= RAIN_CHILL * w.get("rain", 0.0) + SNOW_CHILL * w.get("snow", 0.0) + WIND_CHILL * w.get("wind", 0.0) + HAIL_CHILL * clock.hail_on(b)
 	return out
 

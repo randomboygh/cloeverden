@@ -71,6 +71,13 @@ const float LEAF_FLIPS = 2.5;
 const float LEAF_SWAYS = 0.22;
 const float LEAF_GOES = 2.0;
 
+// The front of a downpour (RainWall): what lies past z along the wind (x, y) has no rain yet.
+uniform vec3 rain_front = vec3(0.0, 0.0, 1.0);
+
+// Right behind it the splashes come this many times as often, and half as many till so far behind it (world units).
+const float FRONT_OFTEN = 4.0;
+const vec2 FRONT_THICK = vec2(3.5, 8.0);
+
 varying vec3 world_pos;
 varying flat vec3 foot;
 varying flat float frame;
@@ -135,7 +142,15 @@ void vertex() {
 		COLOR.a = leaf.w;
 	} else if (drops > 0.5) {
 		vec3 moved;
-		drop = drop_now(INSTANCE_CUSTOM, moved);
+		vec4 own = INSTANCE_CUSTOM;
+		float past = rain_front.z - dot(origin.xz, rain_front.xy);
+		if (own.w <= 0.0 && dot(rain_front.xy, rain_front.xy) > 0.5 && past < FRONT_THICK.y) {
+			own.x /= past < FRONT_THICK.x ? FRONT_OFTEN : FRONT_OFTEN * 0.5;
+			// The big drops of its foot throw up a crown on soft ground too.
+			own.y = fract(own.y);
+			COLOR = vec4(COLOR.rgb * 1.2, 1.0);
+		}
+		drop = drop_now(own, moved);
 		VERTEX += moved;
 		origin += moved;
 	}
@@ -163,7 +178,8 @@ void vertex() {
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
 		POSITION.z -= PROJECTION_MATRIX[2][2] * front * POSITION.w;
 	}
-	if ((shown < 1.5 && INSTANCE_CUSTOM.x >= shown) || INSTANCE_CUSTOM.z >= share || drop < 0.0) {
+	if ((shown < 1.5 && INSTANCE_CUSTOM.x >= shown) || INSTANCE_CUSTOM.z >= share || drop < 0.0
+			|| dot(foot.xz, rain_front.xy) > rain_front.z) {
 		// Not yet fallen, not blown by so weak a wind, or between two drops: out of the view, nothing drawn.
 		POSITION = vec4(0.0, 0.0, 2.0, 1.0);
 	}

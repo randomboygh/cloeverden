@@ -89,6 +89,16 @@ const float SPORE_RISE = 1.1;
 
 // The morning's dew (Sky.dew): how much of it lies, 0..1, and how bright the sun in it is, 0..1.
 global uniform vec2 dew;
+// The plants in the snow that lies all year on the heights (snow_line): the share of the tufts and flowers buried in it
+// whole, how many texels of the rest are under it (from, to), and how much paler their colour is, at the top and at the snow.
+const float PEAK_BURIED = 0.3;
+const vec2 PEAK_DEEP = vec2(1.0, 3.0);
+const vec2 PEAK_PALE = vec2(0.1, 0.5);
+// How many texels over the snow a plant is as pale as at it, going up to the top's.
+const float PEAK_RIME = 5.0;
+// The share of the tips with snow on them, and its colour (snow_color of world.gdshader).
+const float PEAK_TIPS = 0.1;
+const vec3 PEAK_COLOR = vec3(0.7, 0.74, 0.81);
 const vec3 DEW_COLOR = vec3(0.84, 0.94, 1.0);
 // The share of the blades' tips with a drop on them, and how much paler the wet grass is.
 const float DEW_DROPS = 0.5;
@@ -105,7 +115,8 @@ varying vec4 fog_gust;
 #define fog_root fog_gust.xyz
 #define gust fog_gust.w
 varying flat vec3 custom;
-// The snow on it, the open sky over it, how far a spore is through its rise, 0..1
+// The snow on it (under 0 in the snow of the heights: how many texels of it are under, and after the point how thick the
+// snow lies), the open sky over it, how far a spore is through its rise, 0..1
 // (life), and the plant's column in the texture: its own, or its other look's
 // (looks_texel; plant_column).
 varying flat vec4 plant_here;
@@ -357,6 +368,27 @@ void vertex() {
 		bool over_snow = snowy > 0.25 && !crop;
 		float sink = kind == REED || crop ? 0.3 : (kind == EAR || over_snow ? 0.5 : 0.9);
 		VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - snow_here * sink);
+		// In the snow of the heights, thick all year, a plant stands to its waist, more or less of it, and most tufts and
+		// flowers are buried. Cards of one plant share its root, so they go together. Not a crop (its bed is built: no
+		// snow lies on it) nor a reed (it stands in water), nor on a spot the wind swept bare (world.gdshader `swept`).
+		if (root.y > snow_line && snow_sky > 0.0 && !crop && kind != REED && kind != EAR) {
+			float peak = clamp((root.y - snow_line) / (2.0 * CELL), 0.0, 1.0) * land_of(floor(root.xz / CELL)).g
+				* (1.0 - warm_spot(root, custom.z));
+			if (peak > 0.0 && ground_patch(root.xz, 5.0) > 0.07) {
+				float own = hash12(floor(root.xz * TEXELS) + 41.0);
+				bool small = kind == MOSS || kind >= CARPET;
+				if (kind != CUSTOM && own < peak * (small ? 1.0 : PEAK_BURIED)) {
+					VERTEX = root;
+				} else {
+					float under = floor(mix(PEAK_DEEP.x, PEAK_DEEP.y, fract(own * 13.7)) * peak * (kind == TALL ? 2.0 : 1.0) + 0.5);
+					VERTEX.y = root.y + (VERTEX.y - root.y) * (1.0 - under / 24.0);
+					UV.y *= 1.0 - under / 24.0;
+					if (snow_here < 0.5) {
+						snow_here = -under - 0.99 * peak;
+					}
+				}
+			}
+		}
 		// The dew on it (in `life`, a spore's alone otherwise): none under a roof or by a fire, and shaken off where
 		// someone has just walked.
 		life = dew.x > 0.0 && (kind < MUSHROOM || kind == CUSTOM || kind >= CARPET)
@@ -594,6 +626,15 @@ void fragment() {
 			discard;
 		}
 		col = wither(m.rgb * grass_tint) * custom.y;
+	}
+	// In the snow of the heights it is pale, the more the nearer the snow, with snow on some of its tips.
+	if (snow_here < 0.0) {
+		float over = 23.0 - floor(-snow_here) - float(px.y);
+		float pale = mix(PEAK_PALE.y, PEAK_PALE.x, clamp(over / PEAK_RIME, 0.0, 1.0));
+		if (hash12(vec2(px) + root.xz * 71.0) < PEAK_TIPS && (px.y < 1 || texelFetch(plant_texture, corner + px - ivec2(0, 1), 0).a < 0.5)) {
+			pale = 0.9;
+		}
+		col = mix(col, PEAK_COLOR, pale * fract(-snow_here));
 	}
 	// Hoarfrost on a clear frosty morning (hoarfrost): the plant goes pale and cold, and the
 	// top texel of each blade and leaf (one with nothing above it in the picture) white; none

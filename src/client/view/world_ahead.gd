@@ -8,7 +8,7 @@ extends RefCounted
 ## What is not made when a world is asked for its loading makes, as it does all of it without this (ShaderQueue).
 ##
 ## The menu's picture stands while a part is made or a phone builds a program: each waits till the menu is let be, the
-## longer the more it takes (Calm.PATIENCE).
+## longer the more it takes (Calm.PATIENCE), and nothing moves in it (Calm.moving).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Calm := preload("res://src/client/common/calm.gd")
@@ -55,7 +55,9 @@ func _init(its_game, its_page, its_asker = null) -> void:
 
 ## A frame of the menu with nothing asked for, let be for `calm` ms: the next part, one a frame.
 func behind(calm := Calm.ms(game.get_viewport())) -> void:
-	var takes := Calm.patience(calm)
+	var takes := 0 if Calm.moving() else Calm.patience(calm)
+	if not made:
+		Calm.work(page != null and page.building)
 	if page != null:
 		if takes != may_take:
 			may_take = takes

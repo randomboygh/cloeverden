@@ -20,6 +20,13 @@ const BIOME_EVERY := 1.0
 const FELT: Array[StringName] = [&"weather", &"rain", &"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze",
 	&"storm_wind", &"clouds"]
 
+## A front of rain on its way (RainFront): the fields of the weather and of what it leaves on the ground that stay as they were
+## till its line has gone by this player, and how far behind them it is as they begin to come (world units: it has left the
+## picture, where the ground under it is drawn wet by RainWall) and over how many seconds they do.
+const FRONT_HOLDS: Array[StringName] = [&"rain", &"haze", &"wet", &"puddles", &"dripping"]
+const FRONT_PAST := 10.0
+const FRONT_BLEND := 5.0
+
 ## False until the first snapshot: the season it brings is the world's, not a new one,
 ## so it is taken without season_changed.
 var _synced := false
@@ -29,6 +36,9 @@ var _biome_clock := 0.0
 ## How far the weather shown is the desert's, 0..1, and the world's values of FELT.
 var _dry := 0.0
 var _world := {}
+## What FRONT_HOLDS were as the front set out ({}: none on its way), and how far they have come since, 0..1.
+var _before := {}
+var _come := 1.0
 ## The photo mode's own sky (PhotoMode, set_look): field → value laid over every snapshot and
 ## frame, so the season, the weather and the hour it picks show at once on this screen only;
 ## the world's clock goes on underneath, and its values come back as the look is lifted.
@@ -118,7 +128,13 @@ func advance(delta: float, at := Vector3.INF) -> void:
 ## The world's values of FELT the snapshot just brought; shown as they are or blended
 ## into the desert's.
 func _keep_world() -> void:
+	if front_gone >= 0.0 and _before.is_empty() and not dry_in(biome):
+		for f in FRONT_HOLDS:
+			_before[f] = _world.get(f, get(f))
+		_come = 0.0
 	for f in FELT:
+		_world[f] = get(f)
+	for f in FRONT_HOLDS:
 		_world[f] = get(f)
 	_show()
 
@@ -134,8 +150,15 @@ func _feel(delta: float, at: Vector3) -> void:
 	if _world.is_empty():
 		return
 	var to := 1.0 if WEATHERS[_world.weather].has("desert") and Biomes.sandstorms(biome) else 0.0
-	if to == _dry:
+	var come := _come
+	if not _before.is_empty():
+		var by: bool = front_gone < 0.0 or at != Vector3.INF and RainFront.ahead(self, at) < -FRONT_PAST
+		come = move_toward(_come, 1.0 if by else 0.0, delta / FRONT_BLEND)
+		if come >= 1.0 and front_gone < 0.0:
+			_before.clear()
+	if to == _dry and come == _come:
 		return
+	_come = come
 	_dry = move_toward(_dry, to, delta / DRY_BLEND)
 	_show()
 
@@ -145,6 +168,8 @@ func _feel(delta: float, at: Vector3) -> void:
 func _show() -> void:
 	for f in FELT:
 		set(f, _world[f])
+	for f in FRONT_HOLDS:
+		set(f, lerpf(_before[f], _world[f], _come) if _before.has(f) and _come < 1.0 else _world[f])
 	if _dry <= 0.0:
 		return
 	var sand_now := dry_sand()

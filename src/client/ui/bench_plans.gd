@@ -148,6 +148,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: ash falling and lying", {"ash": true}],
 	# Blurred flakes flying past the lens (NearAir.held), as many at once as there may be: large see-through pictures.
 	["novelties, day: flakes before the lens held", {"near": true}],
+	# The front of a downpour crossing the view again and again (RainWall.held): a see-through rectangle over all of it.
+	["novelties, day: front of a downpour held", {"weather": "downpour", "wall": true}],
 	# Hail lying on the ground, the roofs and the stones, falling and hopping still (HailGround).
 	["novelties, day: hail lying on the ground", {"weather": "hail", "ground": {"hail_lies": 1.0}}],
 	# A yard of hens, of sheep, of cows (BenchFlock): the animals drawn, their marks, the yard's rules.
