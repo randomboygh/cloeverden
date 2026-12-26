@@ -86,6 +86,8 @@ func stop() -> void:
 	leader = 0
 	_trail = []
 	_trail_at = {}
+	_joined = false
+	_grows = false
 	super.stop()
 	if was:
 		far_changed.emit()

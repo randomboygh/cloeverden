@@ -195,7 +195,8 @@ func decline(id: int, from: int, now := 0.0) -> bool:
 		if waiting.is_empty():
 			invites.erase(id)
 	if not told.is_empty():
-		changed.emit(told)
+		# And the one who turned them down has them on their list no more.
+		changed.emit(told + [id])
 	return done
 
 
