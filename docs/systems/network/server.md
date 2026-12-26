@@ -28,7 +28,7 @@ Part of [Protocol and server](../network.md). The character on the server, the l
   once: `you` (the bag only when it changed; the state `to_dict` — with it the raft or boat one sits in, `riding` —,
   the home and the respawns when a state signal came, after a bag change only the parts that differ from the last
   told (`_told`); where one was thrown from always; 2026-11-27 audit NET-12), `vitals` only when changed, `line` (the player's line float and a bite,
-  `Character.line` / `bite`, when changed), `knowledge` when a recipe is learned, `skills` (the skill points,
+  `Character.line` / `bite`, when changed), `knowledge` when something new is known (only the parts of `Knowledge.to_dict` that differ from the last told, `_knows`; all of them on entry), `skills` (the skill points,
   no more than once a second, at once on a new level), `shop` (the queue, pause), `clock` (the clock's snapshot
   `Clock.snapshot`) on entry and then once per `CLOCK_EVERY` 0.25 s, on entry `props` (every thing
   as `Placed.record`, nearest the body first, in pieces of `PROPS_PIECE` 128 things, `PROPS_PIECES` 2 a flush

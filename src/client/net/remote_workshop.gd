@@ -44,15 +44,9 @@ func take(d: Dictionary) -> void:
 		queue.from_dict(d.queue)
 
 
-## Takes the knowledge from a KNOWLEDGE event's `d` (what is known, not announced again).
+## Takes the parts of the knowledge a KNOWLEDGE event's `d` has (what is known, not announced again).
 func take_knowledge(d: Dictionary) -> void:
-	var had := {}
-	for r: Dictionary in knowledge.recipes():
-		had[r.id] = true
-	knowledge.from_dict(d)
-	learned.clear()
-	for r: Dictionary in knowledge.recipes() if knowledge_in else []:
-		if not had.has(r.id):
-			learned.append(r.id)
+	var fresh := knowledge.take(d)
+	learned = fresh if knowledge_in else PackedStringArray()
 	knowledge_in = true
 	changed.emit()
