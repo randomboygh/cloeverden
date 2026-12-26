@@ -15,6 +15,8 @@ const SEASONS := ["spring", "summer", "autumn", "winter"]
 ## The days a record's `days`, `rise` and `fall` are counted in: of a season this long (Clock.DAYS_PER_SEASON); in a
 ## world with longer or shorter seasons a phenomenon stretches or shrinks with them.
 const SEASON_DAYS := 14.0
+## The roles of the materials of what one that `waits` brings down, hot and cold (Meteorites, Meteor).
+const FALLEN := ["meteorite_hot", "meteorite"]
 
 ## The phenomena loaded, by `order` (then id); a place in it is what a world's copy names one by (WorldData.phenomena).
 static var ALL: Array = []

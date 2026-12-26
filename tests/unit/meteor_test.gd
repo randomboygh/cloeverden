@@ -8,6 +8,10 @@ const Meteor := preload("res://src/shared/game/meteor.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
+const MeteorView := preload("res://src/client/view/meteor_view.gd")
+const Effects := preload("res://src/client/view/effects.gd")
+const ContentWays := preload("res://src/shared/content/content_ways.gd")
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 
 const ID := "biomes:meteorite"
 ## The test's land: so many cells a side, the level one stands on, a tree every so many cells.
@@ -17,6 +21,56 @@ const APART := 11
 const TICK := 0.05
 
 
+## What the client has round the view of it.
+class FakeSky:
+	var bolide := []
+	var blow := Vector2.ZERO
+	var wind_now := Vector2.ZERO
+	var sky_light := 0.0
+
+
+class FakeSound:
+	var heard := []
+
+	func play(id: String, _at: Vector3, _loud := 1.0, _pitch := 1.0, _bus := "", _most := -1, _from := 0.0) -> Dictionary:
+		heard.append(id)
+		return {"id": id}
+
+	func duck(_to: float, _seconds: float) -> void:
+		pass
+
+
+class FakeSettings:
+	func value(_key: String) -> Variant:
+		return false
+
+
+class FakeChunks:
+	var indoor := false
+	var looked := {}
+
+	func fell_trees(key: Vector2i) -> bool:
+		looked[key] = true
+		return false
+
+
+class FakeEffects extends Effects:
+	var blown := []
+
+	func blown_from(at: Vector3) -> void:
+		blown.append(at)
+
+
+class FakeGame:
+	var player := {"position": Vector3.ZERO}
+	var view := {"perspective": false}
+	var sky := FakeSky.new()
+	var sound := FakeSound.new()
+	var settings := FakeSettings.new()
+	var chunks := FakeChunks.new()
+	var world
+
+
 func run() -> void:
 	_test_plan()
 	_test_seen()
@@ -24,6 +78,9 @@ func run() -> void:
 	_test_hour()
 	_test_refused()
 	_test_junk()
+	_test_things()
+	_test_shown()
+	_test_hot_stone()
 
 
 ## Level ground of the taiga, all of it made, a spruce every APART cells.
@@ -227,6 +284,15 @@ func _poured(s: Session) -> void:
 	_check(done.get("swing", 0.0) > 0.0 and cells.all(func(c: Vector3i) -> bool: return s.world.get_cell(c.x, c.y, c.z) == cold), "the stone is cold at once")
 	_check(who.inventory.count("tools:bucket_full") == 0 and who.inventory.count("tools:bucket") == 1, "the bucket is empty")
 	_check(s.actions.hot_ahead(who).is_empty(), "a cold stone needs no water")
+	# Broken up with an iron pickaxe it gives its metal.
+	_check(not s.actions.works(Tools.of("tools:stone_pickaxe"), near) and s.actions.works(Tools.of("tools:iron_pickaxe"), near), "a stone pickaxe is no use on it, an iron one is")
+	who.hands = ["tools:iron_pickaxe", ""]
+	s.actions.dig(who, Array(cells, TYPE_VECTOR3I, "", null), 0.5)
+	var pieces := 0
+	for key: Vector2i in s.world.drops:
+		for d: Array in s.world.drops[key]:
+			pieces += WorldActions.count(d) if d[0] == "resources:meteoric_iron" else 0
+	_check(pieces == cells.size() * 2, "two pieces a lump: %d" % pieces)
 
 
 ## What fell comes back from a save as it was.
@@ -395,3 +461,90 @@ func _test_junk() -> void:
 	_check(m.falls.size() <= Meteorites.MOST and m.falls[0].wood.size() <= Meteorites.MOST_WOOD and m.falls[0].cells.size() <= Meteor.STONE.size()
 		and m.falls[0].level < w.size_y, "no more is taken than one may hold")
 	s.close()
+
+
+## What is made of its iron: the knife cuts as a steel one and lasts twice as long; of the pieces off one stone comes a thing of each
+## kind and more; the ways of things tell where the iron is (ContentWays).
+func _test_things() -> void:
+	var iron := "resources:meteoric_iron"
+	var steel := Items.get_item("tools:steel_knife")
+	var sky := Items.get_item("tools:sky_knife")
+	for f: String in ["tool", "power", "swing", "reach", "anim", "draw"]:
+		_check(sky.get(f) == steel.get(f), "the sky knife is a steel one by its %s" % f)
+	_check(sky.durability == steel.durability * 2, "but lasts twice as long")
+	for role: String in Phenomena.FALLEN:
+		var m: Dictionary = Mat.RECORDS[Mat.BY_ROLE[role]]
+		_check(m.item == iron and m.bonus == iron and m.bonus_chance == 1.0, "a lump of it gives two pieces (%s)" % role)
+	var pieces := 2 * Meteor.STONE.size()
+	var needs := 0
+	for thing: String in ["sky_knife", "pallasite_lamp", "singing_bowl", "sky_shard"]:
+		needs += int(Crafting.get_recipe("tools:" + thing).needs.get(iron, 0))
+	_check(pieces >= needs, "one stone is enough for all four things: %d of %d" % [pieces, needs])
+	var ways := ContentWays.new()
+	_check(ways.given(iron) and ways.lands("materials/resources:meteorite") == ["biomes/biomes:taiga"], "its iron is dug in the taiga")
+
+
+## What a player sees and hears of it (MeteorView) keeps time with the server: struck near by as the server strikes, the wood
+## swept as fast as it falls there; far off it bursts beyond the horizon and the thunder comes after. Then all is still.
+func _test_shown() -> void:
+	_check(absf(MeteorView.DROP_FROM / MeteorView.DROP_SPEED - Meteorites.DROPS) < 0.05, "near by it is seen to strike as it does")
+	_check(absf((MeteorView.BEFORE + MeteorView.PAST) / MeteorView.SPEED + MeteorView.BURSTS[-1][0] - Meteorites.FLIES) < 0.1, "far off too")
+	_check(MeteorView.WAVE.is_equal_approx(Vector2(Meteor.WAVE, Meteor.SPARED) * WorldData.CELL), "the blow goes over the wood as fast and as far as it falls")
+	for near: bool in [true, false]:
+		var g := FakeGame.new()
+		var fx := FakeEffects.new()
+		var view := MeteorView.new(g, fx)
+		var place := Vector3(6.0, 0.0, -7.0) if near else Vector3(300.0, 0.0, -200.0)
+		view.begin(place, near)
+		_check(g.sound.heard == ["meteor_fly"], "it is heard as it comes")
+		var brightest := 0.0
+		var steps := 0
+		while not view.fall.is_empty() and steps < 4000:
+			view.step(1.0 / 30.0)
+			brightest = maxf(brightest, g.sky.bolide[2] if not g.sky.bolide.is_empty() else 0.0)
+			steps += 1
+		_check(g.sound.heard == ["meteor_fly", "meteor_strike" if near else "meteor_boom"], "then the strike, once: %s" % [g.sound.heard])
+		_check(brightest > 2.0 and g.sky.bolide.is_empty() and view.fall.is_empty(), "its light comes and goes (%.1f), nothing is left of it" % brightest)
+		_check(fx.blown == ([place] if near else []) and g.chunks.looked.size() > 0 == near, "the trees fall away from the strike seen, none for one far off")
+		view.free()
+		fx.free()
+
+
+## The hot stone in its crater glows and smokes till it is cold; gone cold under water it hisses once, dug out it does not.
+func _test_hot_stone() -> void:
+	var hot: int = Mat.BY_ROLE.meteorite_hot
+	var g := FakeGame.new()
+	g.world = _flat(32)
+	var fx := FakeEffects.new()
+	var view := MeteorView.new(g, fx)
+	var at := PackedVector3Array()
+	for off: Vector3i in Meteor.STONE:
+		at.append((Vector3(off + Vector3i(10, 1, 10)) + Vector3.ONE * 0.5) * WorldData.CELL)
+	var mats := PackedByteArray()
+	mats.resize(at.size())
+	mats.fill(hot)
+	g.player.position = Vector3(5.0, 0.5, 7.0)
+	var lasts := func(seconds: float) -> void:
+		for i in ceili(seconds * 30.0):
+			view.step(1.0 / 30.0)
+	view.set_spots(Vector2i.ZERO, at, mats)
+	lasts.call(3.0)
+	_check(view._glow.visible and view._plume.visible and view.shines(PixelView.screen_plane(g.player.position)), "the hot stone glows and smokes")
+	_check(g.sound.heard.count("meteor_tick") > 0 and not g.sound.heard.has("meteor_hiss"), "its iron ticks as it cools")
+	# Under water: the cells are the cold stone's now, the chunk shows none that glow.
+	for off: Vector3i in Meteor.STONE:
+		g.world.set_cell(off.x + 10, off.y + 1, off.z + 10, Mat.BY_ROLE.meteorite)
+	view.set_spots(Vector2i.ZERO, PackedVector3Array(), PackedByteArray())
+	view.set_spots(Vector2i.ZERO, PackedVector3Array(), PackedByteArray())
+	_check(g.sound.heard.count("meteor_hiss") == 1 and view._steam.emitting, "water makes it hiss, once, and steam goes up")
+	lasts.call(3.0)
+	_check(not view._glow.visible and not view._plume.visible and view._stone_at == Vector3.INF, "it dies down")
+	# Another one, dug out hot: nothing is left there to hiss.
+	for off: Vector3i in Meteor.STONE:
+		g.world.set_cell(off.x + 10, off.y + 1, off.z + 10, Mat.AIR)
+	view.set_spots(Vector2i.ZERO, at, mats)
+	lasts.call(1.0)
+	view.set_spots(Vector2i.ZERO, PackedVector3Array(), PackedByteArray())
+	_check(g.sound.heard.count("meteor_hiss") == 1, "dug out it does not hiss")
+	view.free()
+	fx.free()

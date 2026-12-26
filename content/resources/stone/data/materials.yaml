@@ -23,6 +23,7 @@
 # The meteorite in its crater (src/shared/game/meteor.gd): lumps of iron with yellow-green crystals in their dents, one of the
 # `models` a cell (tools/art/voxel_meteor_art.gd), each wider than its cell, so a heap of them stands as one stone. It comes
 # down hot, with glowing cracks, and burns the hand that touches it; by the morning, or under a bucket of water, it is cold.
+# A lump gives two pieces of its metal.
 - id: meteorite_hot
   title: "[resources.materials.meteorite_hot]"
   role: meteorite_hot
@@ -31,6 +32,8 @@
   ground: rock
   drains: true
   item: meteoric_iron
+  bonus: meteoric_iron
+  bonus_chance: 1.0
   hardness: 5
   toughness: 4
   glow: 1.0
@@ -46,6 +49,8 @@
   ground: rock
   drains: true
   item: meteoric_iron
+  bonus: meteoric_iron
+  bonus_chance: 1.0
   hardness: 5
   toughness: 4
   glow: 0.35

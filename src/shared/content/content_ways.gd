@@ -10,6 +10,7 @@ const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Plants := preload("res://src/shared/content/plants.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const Crafting := preload("res://src/shared/content/crafting.gd")
 const Starts := preload("res://src/shared/content/starts.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
@@ -257,6 +258,12 @@ func _world_ways() -> void:
 	# Every coral of the reefs round far islands.
 	for m: int in Mat.CORALS:
 		_way("materials/" + Mat.IDS[m], "world")
+	# What falls from the sky lies in the lands it comes down in.
+	for r: Dictionary in Content.records("phenomena"):
+		for role: String in Phenomena.FALLEN if Phenomena.waits(r) > 0.0 else []:
+			var m := Mat.of_role(role, -1)
+			for biome: String in r.biomes if m >= 0 else []:
+				_way("materials/" + Mat.IDS[m], "lives", "biomes/" + biome)
 	for kind: String in Plants.KINDS.values():
 		if kind != Plants.KINDS.CUSTOM and Plants.of_kind(kind) != "":
 			_way("plants/" + Plants.of_kind(kind), "world")
