@@ -128,10 +128,10 @@ locally unless the PR touches content or crafting, and leave `frame_test` to CI 
 `tests/run_all.sh [parse validate report balance run_tests save_test progress_hunting progress_metal
 progress_other server_test frame_test frame_browser shaders_android shaders_gl]` runs the Godot checks side by side (`GODOT=path`). Outside GitHub Actions it is quiet:
 one line per check, failures with context, full logs in `logs/` (`LOGS=dir`; `VERBOSE=1` prints them whole). One
-by hand: `timeout 300 godot --headless --path . --script res://tests/save_test.gd 2>&1 | tail -30` (always
-`timeout`: a runtime error in an awaiting script leaves Godot running; `progress_test -- --part hunting|metal|other`
-1500 s; `--check-only --script res://x.gd` parses one script; `git config core.hooksPath tools/hooks` runs lint
-and doc_index before each commit). Tests, CI, flaky checks: `docs/testing/`.
+by hand: `timeout 300 godot --headless --path . --script res://tests/save_test.gd -- --part story 2>&1 | tail -30` (always
+`timeout`: a runtime error in an awaiting script leaves Godot running; `save_test -- --part story|windows`;
+`progress_test -- --part hunting|metal|other` 1500 s; `--check-only --script res://x.gd` parses one script;
+`git config core.hooksPath tools/hooks` runs lint and doc_index before each commit). Tests, CI, flaky checks: `docs/testing/`.
 
 ## Performance of a feature
 
