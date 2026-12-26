@@ -33,6 +33,9 @@ const DOWN := 34.0
 const SPARED := 46.0
 ## How fast it goes outwards from the middle (cells a second).
 const WAVE := 34.0
+## The cells of the stone that lies on the bottom, from the middle of it (its floor at 0): a heap, for each cell shows as a
+## lump wider than itself.
+const STONE: Array[Vector3i] = [Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 1), Vector3i(0, 0, 1), Vector3i(1, 0, 1), Vector3i(0, 1, 0)]
 
 var world
 var actions
@@ -172,8 +175,30 @@ func step(seconds: float) -> void:
 	# The trees first: one whose ground is dug away under it stands no more (Growth.standing_look).
 	_fell(strike.from + 2.0)
 	_dig(strike.from)
+	if not strike.has("stone") and strike.from > BOTTOM + 2.0:
+		strike.stone = _lay_stone()
 	if _columns.is_empty() and _trees.is_empty():
 		strike = {}
+
+
+## Lays what came down on the crater's bottom, hot; the cells it took.
+func _lay_stone() -> Array[Vector3i]:
+	var hot: int = Mat.BY_ROLE.get("meteorite_hot", -1)
+	var cells: Array[Vector3i] = []
+	var floor_y: int = actions._ground_top(strike.c.x, strike.c.y) + 1
+	if hot < 0 or floor_y <= 0:
+		return cells
+	for off in STONE:
+		var cell := Vector3i(strike.c.x, floor_y, strike.c.y) + off
+		if world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR:
+			world.set_cell(cell.x, cell.y, cell.z, hot)
+			world.set_natural(cell.x, cell.y, cell.z, true)
+			cells.append(cell)
+	world.refresh_shapes()
+	actions.cells_set.emit(cells)
+	for cell in cells:
+		actions._changed(cell)
+	return cells
 
 
 ## The columns within `reach` cells take the crater's shape.

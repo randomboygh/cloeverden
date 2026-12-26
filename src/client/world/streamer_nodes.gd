@@ -428,6 +428,13 @@ func repaint_trees(key: Vector2i) -> void:
 		_queue_paint(Vector3i(key.x, key.y, 3))
 
 
+## A meteor's blow goes over chunk `key` (MeteorView): its trees that went down fall now, before the chunk itself is
+## drawn again.
+func fell_trees(key: Vector2i) -> void:
+	if chunk_nodes.has(key) and _standing.has(key):
+		_apply_trees(key)
+
+
 ## How many paints wait (paint_queue): the benchmark lets them end before it times a case.
 func paints_left() -> int:
 	return paint_queue.size()

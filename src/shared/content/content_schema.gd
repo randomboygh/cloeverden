@@ -37,7 +37,7 @@ const SCHEMAS := {
 		# (2026-11-20); the fields stay so that the mods' data that has them still loads.
 		"edge": {"type": "enum", "values": ["sharp", "round", "bevel"], "default": "sharp"},
 		"edge_size": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
-		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss", "coral"], "default": "none"},
+		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss", "coral", "meteorite", "meteorite_hot"], "default": "none"},
 		# An ore's share of the veins in the rock, against the other ores' (role ore).
 		"veins": {"type": "float", "min": 0.0, "default": 1.0},
 		# An ore's share of the veins in the rock of a far island (islands 1), -1: as `veins`.

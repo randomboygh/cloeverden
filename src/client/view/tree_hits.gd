@@ -90,7 +90,7 @@ const CROWN_REACH := 6
 ## bounce of FALL_BOUNCE back up and down in BOUNCE_TIME, then fading out in FADE_TIME (the
 ## logs and twigs lie where it fell). FALLS at once (tree_volume.gdshader `falls`, whose
 ## `fall_angle` is fall_at's turn again: keep the two alike).
-const FALLS := 4
+const FALLS := 16
 const FALL_TIME := 1.0
 const FALL_ANGLE := PI / 2.0
 const FALL_BOUNCE := 0.06
@@ -242,10 +242,11 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 	var from: Vector3 = _struck.get(col, game.player.position if game.get("player") != null else foot)
 	_struck.erase(col)
 	var way := Vector2(foot.x - from.x, foot.z - from.z)
-	# A tree no one struck here falls in a storm downwind (Storms.blow_down), as its fallen
-	# trunk beside it lies, which shows once it lands (TreeVolumes.unlanded).
-	if not struck and game.get("clock") != null and game.clock.storm_wind >= Storms.GALE:
-		way = game.clock.wind_dir()
+	# A tree no one struck here falls in a storm downwind (Storms.blow_down) or away from where a meteor struck
+	# (Meteor), as its fallen trunk beside it lies, which shows once it lands (TreeVolumes.unlanded).
+	var blown := Time.get_ticks_msec() < _blown_till
+	if not struck and (blown or game.get("clock") != null and game.clock.storm_wind >= Storms.GALE):
+		way = Vector2(foot.x - _blown_from.x, foot.z - _blown_from.z).normalized() if blown else game.clock.wind_dir()
 		var piece := _fallen_by(col, way)
 		if piece != col:
 			way = Growth.piece_dir(piece)
@@ -279,6 +280,18 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 	_falling.append([node, foot, way.normalized(), 0.0, false, col, cut, species, length,
 		clampf(reach.x - reach.y - cut, 0.0, length), reach.z])
 	set_process(true)
+
+
+## Where the blow of a meteor's strike comes from (blown_from), and till when it fells trees (Time.get_ticks_msec).
+var _blown_from := Vector3.ZERO
+var _blown_till := 0
+const BLOWN_MS := 6000
+
+
+## A meteor struck at `at` (MeteorView): the trees that go down now fall away from there.
+func blown_from(at: Vector3) -> void:
+	_blown_from = at
+	_blown_till = Time.get_ticks_msec() + BLOWN_MS
 
 
 ## The column of the fallen trunk a storm laid beside the stump in `col`, downwind `way`

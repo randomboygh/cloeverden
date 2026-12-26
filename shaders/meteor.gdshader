@@ -2,9 +2,9 @@
 // before the eye is. In flight (`blast` 0) the quad lies along its way on the screen: the white-hot head, the burning tail
 // behind it and the train of smoke it leaves, which spreads and thins out by its own age. Where it comes down before the eye
 // (`blast` 1) the quad lies on the ground: the flash, the ring of dust that runs out over the land and the cloud over the
-// crater.
+// crater. Over the hot stone in the crater (`blast` 2) it stands: the smoke that rises from there and leans with the wind.
 shader_type spatial;
-render_mode world_vertex_coords, unshaded, blend_premul_alpha, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
+render_mode world_vertex_coords, unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled;
 
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/noise.gdshaderinc"
@@ -27,6 +27,9 @@ uniform float power = 1.0;
 // How long the smoke lasts (seconds) and its colour, by the moon or the day.
 uniform float lasts = 50.0;
 uniform vec3 smoke SRGB = vec3(0.40, 0.43, 0.54);
+// The rising smoke: how high it reaches (pixels) and how far aside its top leans, for each pixel up.
+uniform float high = 250.0;
+uniform float lean = 0.2;
 
 // The point on the screen from the quad's own point (pixels: x right, y up), or on the ground from the crater's middle.
 varying vec2 px;
@@ -45,18 +48,24 @@ float puffs(vec2 at) {
 
 void vertex() {
 	vec2 right = vec2(-view_up.y, view_up.x);
-	if (blast > 0.5) {
-		// On the ground, `head` pixels round the crater.
-		px = (UV - 0.5) * 2.0 * head;
-		VERTEX = shear(MODEL_MATRIX[3].xyz + vec3(right.x * px.x + view_up.x * px.y, 0.0, right.y * px.x + view_up.y * px.y) / TEXELS);
+	vec3 foot = MODEL_MATRIX[3].xyz;
+	if (blast > 1.5) {
+		// It stands over the stone, with the depth of that.
+		px = vec2((UV.x - 0.5) * 230.0 + lean * high * (1.0 - UV.y), (1.0 - UV.y) * high);
+		VERTEX = shear(stand_tall(foot + vec3(right.x * px.x, px.y, right.y * px.x) / TEXELS, foot));
 	} else {
-		float side = max(head * 6.5, 60.0);
-		px = way * mix(span.x, span.y, UV.x) + vec2(-way.y, way.x) * mix(-side, side, UV.y);
-		VERTEX = shear(MODEL_MATRIX[3].xyz);
+		if (blast > 0.5) {
+			// On the ground, `head` pixels round the crater.
+			px = (UV - 0.5) * 2.0 * head;
+		} else {
+			float side = max(head * 6.5, 60.0);
+			px = way * mix(span.x, span.y, UV.x) + vec2(-way.y, way.x) * mix(-side, side, UV.y);
+		}
+		VERTEX = shear(foot);
 		VERTEX.xz += (right * px.x + view_up * px.y) / TEXELS;
+		// Before all the land: the view is a straight look down on the sheared world.
+		VERTEX.y = CAMERA_POSITION_WORLD.y - 1.5;
 	}
-	// Before all the land: the view is a straight look down on the sheared world.
-	VERTEX.y = CAMERA_POSITION_WORLD.y - 1.5;
 }
 
 // A flake of the meteor left glowing in the air: `at` along its way, `across` it (pixels), `behind` the head by so much. One in
@@ -139,11 +148,27 @@ void strike(vec2 p, out vec3 color, out float solid) {
 	solid = max(solid, clamp(flash * exp(-r / 120.0) * 1.4, 0.0, 1.0));
 }
 
+// The smoke over the hot stone: a thin stream that widens as it climbs and is torn into rags at the top, lit red from below.
+void plume(vec2 p, out vec3 color, out float solid) {
+	float k = p.y / high;
+	// It goes up some 20 pixels a second and swings from side to side the more the higher.
+	float bend = (noise_at(vec2(p.y * 0.0036 - seconds * 0.04, 0.4)) - 0.5) * 70.0 * sqrt(k) + lean * p.y;
+	float wide = mix(7.0, 42.0, pow(k, 0.7));
+	float n = puffs(vec2((p.x - bend) * 0.0075 + 0.3, p.y * 0.0052 - seconds * 0.062));
+	float rag = smoothstep(0.08 + 0.26 * k, 0.6 + 0.1 * k, n + 0.35 * exp(-k * 6.0));
+	float a = exp(-pow(abs(p.x - bend) / wide, 2.4)) * rag * smoothstep(0.0, 0.03, k) * pow(1.0 - k, 0.9);
+	float hot = exp(-p.y / 34.0);
+	solid = a * 0.9 * power;
+	color = mix(smoke, vec3(1.0, 0.42, 0.16), hot * 0.75) * solid;
+}
+
 void fragment() {
 	vec2 p = floor(px) + 0.5;
 	vec3 color;
 	float solid;
-	if (blast > 0.5) {
+	if (blast > 1.5) {
+		plume(p, color, solid);
+	} else if (blast > 0.5) {
 		strike(p, color, solid);
 	} else {
 		flight(p, color, solid);
