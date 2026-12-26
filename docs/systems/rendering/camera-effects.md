@@ -411,6 +411,11 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   the start, so the shaders' warm-up finds them; all the motion is in `shaders/whirl.gdshader`: the ground's dust is
   stirred first, then the column rises (`grown`), and at its end it widens and thins from the ground up (`gone`). The
   colour is the ground's under it. `hold_whirls` holds them round a place for the benchmark (case key `whirls`).
+- `src/client/view/fall_bow.gd` (`Effects.fall_bow`) — the small rainbow in a waterfall's spray, when `SprayBow` of the
+  shared rules lets it be ([time-weather.md](../time-weather.md)): one upright quad (`shaders/fall_bow.gdshader`), six bands
+  broken by drifting mist. It stands at the foot of the nearest fall on the player's side away from the sun and glides
+  along it as the player walks; the falls round are looked for a few rows of cells a frame. `hold_fall_bow` holds it for
+  the benchmark (case key `fall_bow`).
 - `src/client/view/wisps.gd` (held by `Effects.wisps`, moved by `Sky`) — will-o'-the-wisps: on nights out of winter up
   to `WISPS` pale flickering emitters wander over the murky water of swamps and bogs (`WorldCells.murk`) near
   the view; one the player comes within `SHY` of slips away fading. `Effects.puff` — the spores of a picked

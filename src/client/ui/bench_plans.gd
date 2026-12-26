@@ -158,6 +158,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: 8 kites in a storm", {"kites": 8}],
 	# Dust devils and whirls of leaves held round the player (WhirlAir): two of each, their specks one over another.
 	["novelties, day: whirls of dust and leaves held", {"whirls": true}],
+	# The rainbow in a waterfall's spray (FallBow) held before the player.
+	["novelties, day: a waterfall's rainbow held", {"fall_bow": true}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
 	# The glow round the storages the search in the bag finds (FoundGlow), with their pins: round every model of voxels here.
