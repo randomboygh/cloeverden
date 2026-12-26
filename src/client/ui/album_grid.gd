@@ -257,12 +257,15 @@ func _cell(r: Dictionary) -> Button:
 	return b
 
 
-## Lays the cards out in the width there is; the sheet of their pictures is laid anew when their size on the screen
-## changed.
+## Lays the cards out in the width the list has beside its bar, whether that shows or not: narrower cards are lower too, so
+## cards that took the bar's room when it went would bring it back, and so on without end in one frame (the game stood still,
+## then crashed). The sheet of their pictures is laid anew when their size on the screen changed.
 func _lay() -> void:
 	if shelf == "" or _field.size.x <= 0.0 or not is_inside_tree():
 		return
-	_wide = floorf((_field.size.x - 2 * INSET - (COLUMNS - 1) * GAP) / COLUMNS)
+	var room := list.size.x - UiStyle.BAR_GAP - list.get_v_scroll_bar().get_combined_minimum_size().x
+	_wide = floorf((room - 2 * INSET - (COLUMNS - 1) * GAP) / COLUMNS)
+	var from := floorf((_field.size.x - COLUMNS * _wide - (COLUMNS - 1) * GAP) * 0.5)
 	var zoom := _wide / CARD.size.x
 	var tall := roundf(CARD.size.y * zoom)
 	var each := Vector2(_wide, tall + 4 + BAR + 3 + NAME)
@@ -272,7 +275,7 @@ func _lay() -> void:
 	for id: String in _cells:
 		var i: int = _place[id]
 		var b: Button = _cells[id]
-		b.position = Vector2(INSET + i % COLUMNS * (_wide + GAP), i / COLUMNS * row)
+		b.position = Vector2(from + i % COLUMNS * (_wide + GAP), i / COLUMNS * row)
 		b.size = each
 		var pic: TextureRect = b.get_node("Card")
 		pic.position = -CARD.position * zoom
