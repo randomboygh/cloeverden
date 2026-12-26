@@ -26,6 +26,8 @@ const Journal := preload("res://src/shared/log/journal.gd")
 
 ## A tap: article `id` is opened.
 signal opened(id: String)
+## Article `r` (its record) was told of.
+signal told(r: Dictionary)
 
 ## How long a line stays, how long after it the next one may come, and how long it takes to come and to go, ms.
 const STAY_MS := 10000
@@ -193,6 +195,7 @@ func tell(r: Dictionary) -> void:
 	_set_in(0.0)
 	visible = true
 	Journal.info("ui", "book hint: %s" % article)
+	told.emit(r)
 	_wake()
 
 

@@ -17,6 +17,7 @@ const SlotStrip := preload("res://src/client/ui/kit/slot_strip.gd")
 const Minimap := preload("res://src/client/ui/minimap.gd")
 const MapView := preload("res://src/client/ui/map_view.gd")
 const MapShare := preload("res://src/client/ui/map_share.gd")
+const MessageLog := preload("res://src/client/game/message_log.gd")
 const VitalsPanel := preload("res://src/client/ui/vitals_panel.gd")
 const PinnedRecipe := preload("res://src/client/ui/pinned_recipe.gd")
 const WalkPanel := preload("res://src/client/ui/walk_panel.gd")
@@ -190,6 +191,8 @@ var minimap: Minimap
 var map_view: MapView
 ## The explored map shared with a teammate standing near (backlog 2к item 7).
 var map_share: MapShare
+## What was told on the screen, for the knowledge book's tab «Notices».
+var messages: MessageLog
 var _level_label: Button
 ## The arrows beside it, dimmed past the levels that may be looked at (see
 ## ChunkStreamer.view_range).

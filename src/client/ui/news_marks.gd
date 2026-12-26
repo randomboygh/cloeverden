@@ -59,6 +59,7 @@ const MARKS := {
 	"book/album/trophy": ["new", "2026-12-26"],
 	"book/album/insect": ["new", "2026-12-26"],
 	"book/album/curio": ["new", "2026-12-26"],
+	"book/messages": ["new", "2026-12-26"],
 	"editors": ["new", "2026-12-22"],
 	"works": ["new", "2026-12-22"],
 	"code": ["new", "2026-12-23"],

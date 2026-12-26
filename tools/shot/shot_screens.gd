@@ -47,6 +47,24 @@ func _book_hint(event: String) -> void:
 	line.set_process(false)
 
 
+## The notices of the book as if told in a game that went on (Shots.NOTICES says what a row of `rows` holds).
+func _tell_notices(rows: Array) -> void:
+	var clock = main.clock
+	var at: float = clock.day + clock.time_of_day
+	var line := func(words: Variant) -> String:
+		return Lang.line(words[0], words.slice(1).map(func(v: Variant) -> Variant:
+			return Items.title(v) if v is String and Items.has(v) else v)) if words is Array else words
+	main.hud.messages.list.clear()
+	for r: Array in rows:
+		var then: float = at - r[0] / 24.0
+		clock.day = floori(then)
+		clock.time_of_day = fposmod(then, 1.0)
+		var more: Dictionary = r[2] if r.size() > 2 else {}
+		main.hud.messages.tell(more.get("kind", "said"), line.call(r[1]), line.call(more.get("sub", "")), more.get("pages", []))
+	clock.day = floori(at)
+	clock.time_of_day = fposmod(at, 1.0)
+
+
 ## The menus, the body's needs and moods, teams and land.
 func _open_screens(shot: Dictionary) -> void:
 	# `pickup_skip`: the ids marked «Не подбирать» (Settings.pickup_skip), not saved.
@@ -124,6 +142,7 @@ func _open_screens(shot: Dictionary) -> void:
 	# `tab` the tab shown, `kind` its kind of things, `card` [what, id] the card open, `search` words in its search field.
 	# `album`: the collectible cards had ({id: what is kept of it, Album.PARTS and on}), `wild` the parts that fit any,
 	# `shelf` the shelf shown, `viewer` [id, grade] a card on the whole screen.
+	# `told`: what was told on the screen (_tell_notices); `card` ["message", kind]: the page of the last of that kind.
 	if shot.has("book"):
 		var b: Dictionary = shot.book
 		# The server's knowledge too, so its next word does not bring the old back.
@@ -139,6 +158,8 @@ func _open_screens(shot: Dictionary) -> void:
 		if b.has("album"):
 			for who in [main.host.player, main.character]:
 				who.album.from_dict({"cards": b.album, "wild": b.get("wild", 0)})
+		if b.has("told"):
+			_tell_notices(b.told)
 		# A book left open by the shot before.
 		for c: Node in main.hud.get_children():
 			if c.has_method("open_card"):
@@ -159,6 +180,9 @@ func _open_screens(shot: Dictionary) -> void:
 			# "?": the first recipe nearly known.
 			var almost: Dictionary = main.workshop.knowledge.almost()
 			var id: String = b.card[1] if b.card[1] != "?" or almost.is_empty() else almost.keys()[0]
+			if b.card[0] == "message":
+				for e: Dictionary in main.hud.messages.list:
+					id = str(e.no) if e.kind == b.card[1] else id
 			book.open_card(b.card[0], id)
 		if b.has("shelf"):
 			book._album.open(b.shelf)

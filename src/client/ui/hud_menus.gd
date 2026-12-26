@@ -666,7 +666,7 @@ func _controls_read() -> void:
 		return
 	game.settings.keep("controls_due", false)
 	var key := Keys.names("help")
-	toast(Lang.f("[controls_card_again_key]", [key]) if not touch and key != "" else "[controls_card_again]")
+	toast(Lang.line("[controls_card_again_key]", [key]) if not touch and key != "" else "[controls_card_again]")
 
 
 ## The key of the controls (H): puts the list of keys in the corner away while it shows, else opens the card.
@@ -723,7 +723,7 @@ func _on_land_entered(claim: Dictionary, own: bool) -> void:
 
 ## The player set their bed down and the land they stand on has become their home: how long it is guarded now.
 func _on_settled(claim: Dictionary) -> void:
-	toast(Lang.f("[home_is_here_now]", [LandPage.time_words(game.land.hours_of(claim))]))
+	toast(Lang.line("[home_is_here_now]", [LandPage.time_words(game.land.hours_of(claim))]))
 
 
 ## The player walked into the peaceful circle round the start (`inside`) or out of it: what holds there, and how
@@ -1048,7 +1048,7 @@ func offer_report(seconds: int) -> void:
 	froze = maxi(froze, seconds)
 	_update_menu()
 	if game.settings.value("freeze_quiet"):
-		toast(Lang.f("[froze_toast]", [seconds]))
+		toast(Lang.line("[froze_toast]", [seconds]))
 	else:
 		_stall = seconds
 
