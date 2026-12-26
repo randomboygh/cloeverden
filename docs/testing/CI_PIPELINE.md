@@ -240,11 +240,11 @@ The save test in two parts (2026-12-25). `save_test` played its 100 scenes one a
 scene. Cut in the middle of its time (`--part`, `_run` in `tests/save_test.gd`), it plays the same scenes with the same
 checks (seven more are of the second world's start and of the parts themselves):
 
-| part | checks | CI | locally, 4 cores |
+| part | checks | locally, 4 cores | locally, 2 cores |
 |---|---|---|---|
-| before: all in one | 4131 | 194–251 s | 251 s |
-| `story`: the menus, a world played, saved, read again and died in, the walks, the hints, the knowledge book | 987 | — | 121 s |
-| `windows`: every window at three sizes of screen, the build mode, the stations, the animals, the taps on far things | 3151 | — | 148 s |
+| before: all in one | 4131 | 251 s (194–251 s on CI) | |
+| `story`: the menus, a world played, saved, read again and died in, the walks, the hints, the knowledge book | 987 | 121 s | 129 s |
+| `windows`: every window at three sizes of screen, the build mode, the stations, the animals, the taps on far things | 3151 | 148 s | 152 s |
 
 `windows` begins in a world of its own (`_start_settled`) by day, its player no newcomer, with the things of `HAD` known. A
 new scene goes into the list of the part whose world it needs, else into the shorter one's, and takes away what it set
