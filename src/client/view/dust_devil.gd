@@ -1,0 +1,67 @@
+extends MultiMeshInstance3D
+## One dust devil as it is drawn: a small column of dust that winds over dry land on a hot day, or a whirl of fallen
+## leaves in autumn. Its specks are laid out once; how they wind, climb and lean is whirl.gdshader's, by the time. Where
+## it stands and how strong it is, is told each frame (`stand`).
+
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const TreeHits := preload("res://src/client/view/tree_hits.gd")
+const WhirlShader := preload("res://shaders/whirl.gdshader")
+
+## The specks of a column of dust and of a whirl of leaves: [puffs, grains, leaves, puffs round the foot, shade].
+const DUST := [190, 110, 0, 34, 26]
+const LEAVES := [22, 26, 120, 12, 20]
+## The autumn's leaves lying on the ground, and how many of each.
+const LEAF_COLOURS := [Color(0.98, 0.60, 0.16), Color(1.0, 0.82, 0.28), Color(0.90, 0.36, 0.14), Color(0.80, 0.56, 0.26)]
+## How far the top hangs behind the foot for a world unit a second of its walk (seconds), and the most (world units).
+const LAG := 0.75
+const LAG_MOST := 1.6
+
+var _mat := ShaderMaterial.new()
+var _lag := Vector2.ZERO
+var _seconds := 0.0
+
+
+## A whirl `high` and `wide` world units, of leaves if `leafy`, its dust in the light `dust` and in the shade `shade`.
+func dress(high: float, wide: float, leafy: bool, dust: Color, shade: Color, dice: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = dice
+	var counts: Array = LEAVES if leafy else DUST
+	var kinds := PackedInt32Array()
+	# The shade first: drawn under all the rest.
+	for k: int in [4, 3, 0, 1, 2]:
+		for i in int(counts[k]):
+			kinds.append(k)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	var quad := QuadMesh.new()
+	quad.material = _mat
+	mm.mesh = quad
+	mm.instance_count = kinds.size()
+	for i in kinds.size():
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
+		mm.set_instance_color(i, LEAF_COLOURS[rng.randi() % LEAF_COLOURS.size()])
+		mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), float(kinds[i])))
+	multimesh = mm
+	custom_aabb = AABB(Vector3(-8.0, -8.0, -16.0), Vector3(16.0, 24.0, 32.0))
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mat.shader = WhirlShader
+	_mat.set_shader_parameter("high", high)
+	_mat.set_shader_parameter("wide", wide)
+	_mat.set_shader_parameter("dust", dust)
+	_mat.set_shader_parameter("shade", shade)
+	_mat.set_shader_parameter("thick", 0.75 if leafy else 1.0)
+	_mat.set_shader_parameter("spin", 0.75 if leafy else 1.0)
+	_mat.set_shader_parameter("leaf", TreeHits.leaf_shapes())
+
+
+## It stands at `foot` (world), walks `way` world units a second, is `power` strong (0..1), under a sky lit `light`.
+func stand(delta: float, foot: Vector3, way: Vector2, power: float, light: float) -> void:
+	_seconds += delta
+	position = foot
+	_lag = _lag.lerp((way * LAG).limit_length(LAG_MOST), 1.0 - exp(-delta * 1.5))
+	_mat.set_shader_parameter("seconds", _seconds)
+	_mat.set_shader_parameter("lag", _lag)
+	_mat.set_shader_parameter("power", power)
+	_mat.set_shader_parameter("light", light)
