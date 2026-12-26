@@ -66,6 +66,7 @@ const LIFT_BUZZ_MS := 14
 const DOUBLE_TAP_MS := 400
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
 const HoldButton := preload("res://src/client/ui/kit/hold_button.gd")
+const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const FoldStrip := preload("res://src/client/ui/kit/fold_strip.gd")
 const NotchPanel := preload("res://src/client/ui/kit/notch_panel.gd")
 const TwoTap := preload("res://src/client/ui/kit/two_tap.gd")
@@ -201,11 +202,14 @@ var _grid: GridContainer
 var slots := []
 ## The list of the bag's slots and the chests'.
 var list: VBoxContainer
-## The strip over the bag's own slots, shown with a storage under them.
+## The strip over the bag's own slots, shown with a storage under them, the part it folds and the box of the two.
 var _own_line: FoldStrip
-## For each storage within reach, in the order of chests: its grid and cells, the strip over them and the strip's
-## buttons «sort» (null where things come out made, caught or laid, StoreTypes.GIVING), «put» (null for a station), «out»
-## and «lift» (null for one that is not taken up), and a station's fire (StationSlots.fit_strip).
+var _own_part: FoldPart
+var _own_box: Control
+## For each storage within reach, in the order of chests: its grid and cells, the strip over them, the part it folds
+## (FoldPart), the box of the two and the strip's buttons «sort» (null where things come out made, caught or laid,
+## StoreTypes.GIVING), «put» (null for a station), «out» and «lift» (null for one that is not taken up), and a station's fire
+## (StationSlots.fit_strip).
 var chest_grids := []
 ## The headings over the storages of each type near, and the ways to them at the end of the bag's strip.
 var heads: StoreHeads
@@ -213,6 +217,8 @@ var heads: StoreHeads
 var _going := {}
 ## The storages folded (_fold_key), while the game runs: the bag's own slots as OWN.
 var _folded := {}
+## The one a tap folds or opens now: it moves, the others stand at once as they are to be.
+var _moved := ""
 ## What is looked for among the things shown, by the search and the kind chosen (sought). While it is searched for: the
 ## storages that have held it since its words were typed, the only ones shown, and which parts are open (true) or folded,
 ## as the search or a tap since left them, by _fold_key. Nothing of the list goes from under the finger as things are taken
@@ -505,13 +511,17 @@ func _build_bag() -> void:
 	_own_line.turned.connect(_fold.bind(OWN))
 	_own_line.visible = false
 	heads = StoreHeads.new(game, _own_line)
+	heads.list = scroll
+	heads.gap = CHEST_GAP
 	heads.may_take = _may_take
 	heads.found = func(e: Dictionary) -> bool: return _found.has(_fold_key(e))
 	heads.turned.connect(refresh)
 	heads.led.connect(_show_type)
 	heads.taken.connect(take_ready)
-	list.add_child(_own_line)
-	_grid = _slot_grid(list, game.character.slots().size(), slots, tap_slot.bind(-1))
+	_own_part = _fold_part(_own_line)
+	_own_box = _own_part.boxed()
+	list.add_child(_own_box)
+	_grid = _slot_grid(_own_part.column, game.character.slots().size(), slots, tap_slot.bind(-1))
 
 
 ## The panel under every tab: the chosen stack, its facts and what can be done with it.
@@ -966,6 +976,8 @@ func close() -> void:
 	visible = false
 	_glide_to = null
 	heads.forget()
+	if _own_line.visible:
+		NewsMarks.see("stores/fold")
 	let_go()
 	slot_drag.cancel()
 	chest_entry = {}
@@ -1024,16 +1036,17 @@ func _glide(to: Variant) -> void:
 		if drag.touched != touched:
 			break
 		var line := _strip_of(to)
-		if line == null:
+		if line == null or FoldPart.moves(scroll):
 			continue
 		var bar := scroll.get_v_scroll_bar()
+		var top := strip_top(line)
 		# A strip just made sits at the top of the list, already of its size, till the list
 		# sorts it under the bag's slots (the frame can come first: the tap that opened the
 		# chest came before it, 2026-11-27); the bar's range follows the list's height.
-		if not line.is_visible_in_tree() or line.position.y <= 0.0 and not is_same(to, _ahead) or list.size.y < line.position.y \
+		if not line.is_visible_in_tree() or top <= 0.0 and not is_same(to, _ahead) or list.size.y < top \
 				or bar.max_value < list.get_combined_minimum_size().y - 0.5:
 			continue
-		var at := clampf(line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0))
+		var at := clampf(top, 0.0, maxf(bar.max_value - bar.page, 0.0))
 		if absf(scroll.scroll_vertical - at) > 1.0 and not drag.moving():
 			drag.glide_to(at)
 	if is_same(_glide_to, to):
@@ -1046,6 +1059,11 @@ func _strip_of(of: Variant) -> Control:
 		return heads.heads[of].line if heads.heads.has(of) else null
 	var i := chests.find(of)
 	return chest_grids[i].line if i >= 0 and i < chest_grids.size() else null
+
+
+## How far down the list the strip `line` stands.
+func strip_top(line: Control) -> float:
+	return (list.get_global_transform().affine_inverse() * line.get_global_transform().origin).y
 
 
 ## What is looked for over the bag (StoreSeek.follow): [the search as typed, its words, the kind of things chosen], each
@@ -1281,7 +1299,9 @@ func layout(screen: Vector2) -> void:
 	# Up to ROWS whole rows; the rest scrolls (its bar a gap right of the slots).
 	var most := ROWS * row - 4
 	# As tall with a part of the list folded: the strips stay under the finger.
-	scroll.custom_minimum_size = Vector2(all.x + GAP + UiStyle.SCROLL_BAR, minf(all.y, most) if _folded.is_empty() else float(most))
+	for part: FoldPart in _parts():
+		all.y += part.folded_away()
+	scroll.custom_minimum_size = Vector2(all.x + GAP + UiStyle.SCROLL_BAR, minf(all.y, most))
 	# As many kinds on the left as fit beside ROWS rows of slots (they scroll past that).
 	_kinds.fit_height(most)
 	var page: ScrollContainer = land_page if land_page.visible else (team_page if team_page.visible else null)
@@ -1993,20 +2013,20 @@ func _show_bag(inv) -> void:
 	for i in mini(inv.HOTBAR, slots.size()):
 		slots[i].key = Keys.names("slot_%d" % (i + 1))
 	_own_line.visible = not chests.is_empty()
-	_show_part(_own_line, _grid, inv, OWN)
+	NewsMarks.paint(_own_line, "stores/fold", "fill")
+	_show_part(_own_part, inv, OWN)
 	_going = inv.going(switches.first(), switches.kept(), switches.state("lock") == 0) if switches.state("put") == BagSwitches.PUT_SPREAD else {}
 	var any := _any_to_put(inv)
 	var searching := _seek.on()
 	var lit := lit_chest()
-	heads.refresh(searching, _picture_of, lit)
 	for i in chest_grids.size():
 		var g: Dictionary = chest_grids[i]
 		var e: Dictionary = chests[i]
-		g.line.visible = is_same(e, _ahead) or heads.shows(e, searching)
-		if not g.line.visible:
-			g.grid.visible = false
+		var ahead := is_same(e, _ahead)
+		g.box.visible = ahead or heads.lists(e, searching)
+		if not ahead and not heads.shows(e, searching):
 			continue
-		if _show_part(g.line, g.grid, e.items, _fold_key(e)):
+		if _show_part(g.part, e.items, _fold_key(e)):
 			_show_slots(e.items, g.cells)
 		g.grid.tooltip_text = Lang.f("[kg_n2]", [Lang.t(Items.title(e.item)), e.items.weight()])
 		g.line.light(e == lit)
@@ -2018,6 +2038,8 @@ func _show_bag(inv) -> void:
 			g.sort.disabled = e.items.is_empty()
 			g.sort.icon = UiStyle.centred(UiStyle.icon("sort_" + switches.by()))
 		_show_put(g.put, e, any)
+	# The headings after their strips: a type that opens is measured as it is to stand.
+	heads.refresh(searching, _picture_of, lit)
 
 
 ## The search over the bag as it is now: only the storages that hold what it looks for show (the user's pick, 2026-12-25),
@@ -2048,17 +2070,20 @@ func _follow_search(inv) -> void:
 			return
 
 
-## The strip `line` over the slots `grid` of bag `bag`, which it folds as `key`: how many of them are taken; whether
-## they show. A search opens the folded ones too, but folds the bag's own while only storages hold what it looks for.
-func _show_part(line: FoldStrip, grid: Control, bag, key: String) -> bool:
+## Part `part` of the list, the slots of bag `bag` folded as `key`: how many of them are taken; whether they show. A search
+## opens the folded ones too, but folds the bag's own while only storages hold what it looks for.
+func _show_part(part: FoldPart, bag, key: String) -> bool:
+	var line := part.strip
 	var on := not line.visible or not _folded.has(key)
 	if line.visible and _seek.on():
 		if not _open_now.has(key):
 			_open_now[key] = key != OWN or _found.is_empty() or not _seek.found_in(bag.slots).is_empty()
 		on = _open_now[key]
-	line.show_open(on)
 	line.tell("%d/%d" % [bag.slots.size() - bag.slots.count(null), bag.slots.size()])
-	grid.visible = on
+	if key == _moved:
+		part.turn(on, null, scroll)
+	elif part.open != on:
+		part.put(on)
 	return on
 
 
@@ -2070,7 +2095,10 @@ func _fold(on: bool, key: String) -> void:
 		_folded.erase(key)
 	else:
 		_folded[key] = true
+	NewsMarks.see("stores/fold")
+	_moved = key
 	refresh()
+	_moved = ""
 
 
 ## How the folded parts name storage `e`: by where it stands, one lying in the bag by its number, as sorting moves it.
@@ -2616,9 +2644,8 @@ func refresh_state() -> void:
 ## (_ahead).
 func _make_chest_grids() -> void:
 	for g: Dictionary in chest_grids:
-		for n: Control in [g.line, g.grid]:
-			list.remove_child(n)
-			n.queue_free()
+		g.box.get_parent().remove_child(g.box)
+		g.box.queue_free()
 	chest_grids.clear()
 	heads.make(chests.filter(func(e: Dictionary) -> bool: return not is_same(e, _ahead)))
 	for i in chests.size():
@@ -2626,13 +2653,35 @@ func _make_chest_grids() -> void:
 			list.add_child(n)
 		var cells := []
 		var g := _chest_line(chests[i])
-		list.add_child(g.line)
-		g.grid = _slot_grid(list, chests[i].items.slots.size(), cells, tap_slot.bind(i))
+		g.part = _fold_part(g.line)
+		g.box = g.part.boxed()
+		g.grid = _slot_grid(g.part.column, chests[i].items.slots.size(), cells, tap_slot.bind(i))
 		g.cells = cells
 		chest_grids.append(g)
 		if is_same(chests[i], _ahead):
-			for n: Control in [g.line, g.grid]:
-				list.move_child(n, _own_line.get_index())
+			list.add_child(g.box)
+			list.move_child(g.box, _own_box.get_index())
+		else:
+			heads.holder(chests[i], list).add_child(g.box)
+
+
+## What strip `line` of the list folds: slots, asleep while folded.
+func _fold_part(line: FoldStrip) -> FoldPart:
+	var part := FoldPart.new(line, 0, CHEST_GAP)
+	part.sleep = true
+	return part
+
+
+## The parts of the list that show, folded or open: the bag's own, the types' and the storages'.
+func _parts() -> Array:
+	var out := [_own_part]
+	for h: Dictionary in heads.heads.values():
+		if h.box.visible:
+			out.append(h.part)
+	for g: Dictionary in chest_grids:
+		if g.box.visible:
+			out.append(g.part)
+	return out
 
 
 ## The schematic picture of storage `e` (UiStyle.icon): of its kind when UiStyle draws one by its `prop` (a cupboard, a

@@ -1,8 +1,9 @@
 extends "res://src/client/ui/kit/fold_strip.gd"
 ## The heading over several FoldStrips of a list (UI kit, the owner's ask 2026-12-23): the same strip on a band of its own,
-## its name bright, so that what stands under it reads as its parts; it folds them all. Folded, it shows small pictures of
-## what lies under it (`show_folded`); a green tick with a number tells how much there is ready to be taken (`show_done`),
-## the button that takes it beside it (`add_button`). The types of storages in the bag (StoreHeads).
+## its name bright, so that what stands under it reads as its parts; it folds them all (a FoldPart whose rows are the strips
+## with their own parts). Folded, it shows small pictures of what lies under it (`show_folded`), which go as it opens; a
+## green tick with a number tells how much there is ready to be taken (`show_done`), the button that takes it beside it
+## (`add_button`). The types of storages in the bag (StoreHeads).
 
 ## The band under the strip: the lighter colour of the frames, half through.
 const BAND := Color(UiStyle.HIGHLIGHT, 0.5)
@@ -56,8 +57,27 @@ func _small(icon: String) -> TextureRect:
 	return r
 
 
-## Small pale pictures after the words, of what lies folded under the heading: `icons` is their names (UiStyle.icon) ->
-## whether it is lit, as FoldStrip.light; {} for none.
+func show_open(on: bool) -> void:
+	super(on)
+	_show_pictures(0.0 if on else 1.0)
+
+
+func lean(share: float) -> void:
+	super(share)
+	_show_pictures(1.0 - share)
+
+
+## The pictures of what is folded are there by `share`.
+func _show_pictures(share: float) -> void:
+	_pictures.modulate.a = share
+	var on := share > 0.0 and not _shown.is_empty()
+	if on != _pictures.visible:
+		_pictures.visible = on
+		_fit()
+
+
+## Small pale pictures after the words while the heading is folded, of what lies under it: `icons` is their names
+## (UiStyle.icon) -> whether it is lit, as FoldStrip.light; {} for none.
 func show_folded(icons: Dictionary) -> void:
 	if icons == _shown:
 		return
@@ -69,7 +89,7 @@ func show_folded(icons: Dictionary) -> void:
 		var r := _small(icon)
 		r.modulate = UiStyle.ACCENT if icons[icon] else Color(1.0, 1.0, 1.0, PALE)
 		_pictures.add_child(r)
-	_pictures.visible = not icons.is_empty()
+	_pictures.visible = not icons.is_empty() and _pictures.modulate.a > 0.0
 	_fit()
 
 
