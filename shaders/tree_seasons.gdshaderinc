@@ -89,17 +89,30 @@ const float BALL_FLAT = 0.92;
 const float BALL_LIT = 0.25;
 // TRY: 0 balls, 1 thin line, 2 thick uneven, 3 thick + pads
 global uniform int SNOW_LOOK;
-#define BSNOW_T (SNOW_LOOK == 1 ? 1.0 : 1.9)
+#define BSNOW_T (SNOW_LOOK == 1 || SNOW_LOOK == 6 || SNOW_LOOK == 4 ? 1.0 : (SNOW_LOOK == 5 ? 2.4 : 1.9))
 const float BSNOW_ROOM = 5.0;
 float bsnow_noise(float x) {
 	float i = floor(x);
 	float f = x - i;
 	return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.0) * 12.9898) * 43758.5453), f * f * (3.0 - 2.0 * f));
 }
+// a 3D value noise of the place in the tree (px / its grain)
+float bsnow_blob(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	float v[2];
+	for (int z = 0; z < 2; z++) {
+		vec3 o = i + vec3(0.0, 0.0, float(z));
+		v[z] = mix(mix(hash13(o), hash13(o + vec3(1.0, 0.0, 0.0)), f.x),
+			mix(hash13(o + vec3(0.0, 1.0, 0.0)), hash13(o + vec3(1.0, 1.0, 0.0)), f.x), f.y);
+	}
+	return mix(v[0], v[1], f.z);
+}
 // thickness along a twig
 float bsnow_t(float along, float flatness) {
 	float n = bsnow_noise(along * 0.22);
-	float t = SNOW_LOOK == 1 ? BSNOW_T * (n < 0.2 ? 0.0 : 1.0) : BSNOW_T * (0.25 + 1.3 * n);
+	float t = SNOW_LOOK == 4 ? 0.0 : SNOW_LOOK == 1 || SNOW_LOOK == 6 ? BSNOW_T * (n < 0.2 ? 0.0 : 1.0) : BSNOW_T * (0.25 + 1.3 * n);
 	return t * flatness;
 }
 

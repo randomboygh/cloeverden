@@ -615,7 +615,7 @@ void vertex() {
 	} else if (snowball) {
 		season_gone = year == YEAR_HOT || snow_grown() <= 0.0;
 		if (SNOW_LOOK > 0 && !bush) {
-			season_gone = season_gone || SNOW_LOOK < 3 || fract(cu.z) > 0.5;
+			season_gone = season_gone || SNOW_LOOK != 3 || fract(cu.z) > 0.5;
 			cu.y = max(cu.y * 0.72, 2.0);
 		}
 	} else if (cushion) {
@@ -1721,12 +1721,20 @@ void fragment() {
 		if (SNOW_LOOK > 0 && mod(floor(kind.y / RIBBON_BIT), 2.0) > 0.5 && lit_data.z > 0.5) {
 			float wr = sqrt(r * r + TWIG_KEEP);
 			float t = bsnow_t(src.y, lit_data.x) * snow_grown();
-			float from = wr * (1.0 - 2.0 * mix(0.75, SNOW_LOOK == 1 ? 0.3 : 0.45, lit_data.y));
+			float cov0 = 0.75;
+			if (SNOW_LOOK == 5 || SNOW_LOOK == 7) {
+				// in big soft patches: a grain of the crown's snow, thick in its middle
+				float b = bsnow_blob((world_pos - foot_pos) * TEXELS / 11.0 + foot_pos * 3.0);
+				float in_patch = smoothstep(0.54, 0.7, b + 0.1 * lit_data.x);
+				t = 3.2 * in_patch * snow_grown() * mix(0.5, 1.0, lit_data.x);
+				cov0 = 1.0;
+			}
+			float from = wr * (1.0 - 2.0 * mix(cov0, SNOW_LOOK == 1 || SNOW_LOOK == 6 ? 0.3 : (SNOW_LOOK == 5 || SNOW_LOOK == 7 ? 0.95 : 0.45), lit_data.y));
 			float to_top = wr + t * lit_data.y;
 #ifdef OUTLINE
-			bool ringed = t > 0.4;
+			bool ringed = SNOW_LOOK < 4 && t > 0.4;
 #else
-			bool ringed = whole_wood && t > 0.4;
+			bool ringed = SNOW_LOOK < 4 && whole_wood && t > 0.4;
 #endif
 			to_top += ringed ? 1.0 : 0.0;
 			if (card.x > max(to_top, wr)) {
@@ -1892,9 +1900,22 @@ void fragment() {
 		} else if (rib_snow >= 0.0) {
 			float sb = snow_band(dot(normalize(vec3(0.0, 1.0, 0.0) + to * 0.4), L) + 0.3);
 			sb = max(sb - max(1.0 - rib_snow, 0.0), 1.0);
+			if (SNOW_LOOK == 5 || SNOW_LOOK == 7) {
+				// its underside alone in the shade
+				float wu = sqrt(r * r + TWIG_KEEP);
+				sb = card.x < -wu * 0.2 ? 3.0 : 4.6;
+			}
 			sb = rib_snow > 1.5 ? (SNOW_LOOK == 1 ? 3.0 : 2.0) : sb;
 			col = snow_tone(sb);
 			shade = snow_tone(sb > 5.5 ? max(sb - 1.0, 6.0) : max(sb - 1.0, 1.0));
+		} else if (SNOW_LOOK >= 4 && mod(floor(kind.y / RIBBON_BIT), 2.0) > 0.5 && year != YEAR_HOT) {
+			// The wood itself under rime: nearer the snow's tones
+			bool rimed = SNOW_LOOK == 4 || SNOW_LOOK == 7;
+			float k = (rimed ? 0.84 : (SNOW_LOOK == 5 ? 0.12 : 0.55)) * grown;
+			float bb = bsnow_blob((world_pos - foot_pos) * TEXELS / 11.0 + foot_pos * 3.0);
+			vec3 rime = snow_tone(rimed ? (SNOW_LOOK == 7 && bb < 0.45 ? 3.0 : (bb > 0.5 && SNOW_LOOK == 4 ? 5.0 : 4.0)) : 2.0);
+			col = mix(col, rime, k);
+			shade = mix(shade, snow_tone(rimed ? 2.0 : 1.0), k);
 		} else if (SNOW_LOOK > 0 && !bare && (year == YEAR_BARE || year == YEAR_DEAD) && mod(floor(kind.y / RIBBON_BIT), 2.0) < 0.5) {
 			if (grown > 0.0 && nn.y > 1.0 - (SNOW_LOOK == 1 ? 0.5 : 0.52) * grown) {
 				float sb = snow_band(dot(nn, L) + 0.25);
