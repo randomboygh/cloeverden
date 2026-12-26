@@ -142,6 +142,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
 	# run, looked up at every point of the ground.
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],
+	# Ash falling and lying as thick as by a volcano (AshFall.held): the flakes in the air, the dust on every column.
+	["novelties, day: ash falling and lying", {"ash": true}],
 	# Blurred flakes flying past the lens (NearAir.held), as many at once as there may be: large see-through pictures.
 	["novelties, day: flakes before the lens held", {"near": true}],
 	# Hail lying on the ground, the roofs and the stones, falling and hopping still (HailGround).

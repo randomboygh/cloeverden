@@ -4,13 +4,14 @@ extends RefCounted
 ## drink (golden health, a poultice, a warming tea or stew, a tea of strength, a rested morning, a hearty table (or the
 ## dishes towards one), calm, visions, spores in the eyes, a swaying walk after strong drink, an illness), the body's own state (fed,
 ## hungry, thirsty, sleepy, out of breath, overloaded, asleep) and the weather's (how warm
-## it feels, cold or hot, the clothes, a campfire and sitting by it, a roof, wet, walking into the weather).
+## it feels, cold or hot, the clothes, a campfire and sitting by it, a roof, wet, walking into the weather, ash falling).
 ## Read from the client's copy of the character: Vitals as VITALS and EFFECTS give them,
 ## the felt parts of its warmth (Character.felt), what gave each timed effect
 ## (Character.sources). Each is a dictionary (`state`).
 
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
+const Ashfall := preload("res://src/shared/game/ashfall.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
@@ -191,6 +192,10 @@ static func _weather(who, v, out: Array) -> void:
 			[Lang.f("[fx_wet_does]", [roundi(Warmth.WET_CHILL * v.wet)])]))
 	if who.walk_toil > 0.05:
 		out.append(state("toil", BAD, UiStyle.icon("wind"), "-%d%%" % roundi(who.walk_toil * 100.0), "[fx_toil]", [Lang.t("[fx_toil_does]")]))
+	if who.ash_rest < 0.99:
+		var ash := Ashfall.item()
+		out.append(state("ash", BAD, ItemIcons.of_item(ash) if Items.has(ash) else UiStyle.icon("wind"), "-%d%%" % roundi((1.0 - who.ash_rest) * 100.0), "[fx_ash]",
+			[Lang.t("[fx_ash_does]")]))
 
 
 ## Whole seconds as minutes and seconds, «8:05».
