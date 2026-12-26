@@ -38,6 +38,9 @@ const SPARED := 46.0
 ## So far round a tree that went down and round the ground dug the land is drawn again (cells).
 const OVERHANG := Growth.TREE_REACH + 2.0
 const EDGE := 3.0
+## The ground is dug a square of so many cells a side at a time (1 << SQUARE): the shapes of all the ground within the bounds of what
+## was dug are worked out anew (WorldData.refresh_shapes), and a ring round the middle would bound the whole crater.
+const SQUARE := 3
 const TOLD_A_TICK := 2
 ## How fast it goes outwards from the middle where it is seen (cells a second), and how many microseconds a tick it takes at
 ## the most (the wave falls behind then), and laid out of sight.
@@ -65,8 +68,9 @@ var _shaped := 0
 var _tops := {}
 var _stuff := {}
 var _grounds := {}
-## The columns and the trees not reached yet, the nearest last: [how far, column] each. Null before they are looked for.
-var _columns: Variant = null
+## The squares of ground not dug yet, the nearest last: [how far the farthest of their columns is, columns] each, and the trees not
+## reached yet: [how far, column] each. Null before they are looked for.
+var _squares: Variant = null
 var _trees: Variant = null
 ## The chunks round it, the nearest last: [how far the last tree stands whose crown may reach over it, chunk] each, and those near
 ## a tree that went down: the land of one is drawn again once, when the wave is past it. Then it waits its turn in `_told`:
@@ -152,7 +156,7 @@ func begin(f: Dictionary) -> void:
 	_tops = {}
 	_stuff = {}
 	_grounds = {}
-	_columns = null
+	_squares = null
 	_trees = null
 	_land = []
 	_touched = {}
@@ -248,7 +252,7 @@ func strike() -> void:
 	while shape():
 		pass
 	_from = 0.0
-	_columns = _by_distance(_tops.keys())
+	_squares = _in_squares()
 	var cols := []
 	for key in chunks_round(fall.at, SPARED):
 		for col: Vector2i in world.tree_chunks.get(key, {}):
@@ -271,6 +275,21 @@ func _by_distance(cols: Array) -> Array:
 	return out
 
 
+## The columns the crater's shape changes, square by square (_squares).
+func _in_squares() -> Array:
+	var found := {}
+	for col: Vector2i in _tops:
+		var key := Vector2i(col.x >> SQUARE, col.y >> SQUARE)
+		if not found.has(key):
+			found[key] = [0.0, []]
+		var s: Array = found[key]
+		s[0] = maxf(s[0], Vector2(col - fall.at).length())
+		s[1].append(col)
+	var out := found.values()
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return out
+
+
 ## Whether it strikes before somebody's eyes and is not over yet.
 func striking() -> bool:
 	return _from >= 0.0
@@ -288,18 +307,21 @@ func step(seconds: float) -> void:
 		return
 	var till := Time.get_ticks_usec() + WAVE_US
 	_from += seconds * WAVE
-	# The trees first: one whose ground is dug away under it stands no more (Growth.standing_look).
-	while not _trees.is_empty() and _trees[-1][0] <= _from + 2.0 and Time.get_ticks_usec() < till:
-		_fell(_trees.pop_back()[1])
-	var reach := minf(_from, _trees[-1][0] - 2.0) if not _trees.is_empty() else _from
-	_dig(reach)
-	if not fall.has("cells") and reach > BOTTOM + 2.0:
-		_lay_stone()
+	while Time.get_ticks_usec() < till:
+		# A tree whose ground is dug away under it stands no more (Growth.standing_look): it goes down before.
+		if not _squares.is_empty() and _squares[-1][0] <= (minf(_from, _trees[-1][0] - 2.0) if not _trees.is_empty() else _from):
+			_dig(_squares.pop_back()[1])
+			if _squares.is_empty():
+				_lay_stone()
+		elif not _trees.is_empty() and _trees[-1][0] <= _from + 2.0:
+			_fell(_trees.pop_back()[1])
+		else:
+			break
 	# The land of the chunks no standing tree is near any more.
 	var standing: float = _trees[-1][0] - OVERHANG if not _trees.is_empty() else INF
 	while not _land.is_empty() and _land[-1][0] < standing:
 		_tell(_land.pop_back()[1])
-	if _columns.is_empty() and _trees.is_empty():
+	if _squares.is_empty() and _trees.is_empty():
 		fall.dug = true
 		for key in chunks_round(fall.at, SPARED):
 			fall.wood[key] = true
@@ -324,10 +346,10 @@ func lay(around: Array) -> bool:
 		if not fall.dug and _wood_lies(DIGS):
 			if shape():
 				continue
-			if _columns == null:
-				_columns = _by_distance(_tops.keys())
-			if not _columns.is_empty():
-				_dig(_columns[-1][0] + 0.7)
+			if _squares == null:
+				_squares = _in_squares()
+			if not _squares.is_empty():
+				_dig(_squares.pop_back()[1])
 				continue
 			_lay_stone()
 			fall.dug = true
@@ -380,14 +402,11 @@ func _lay_stone() -> void:
 	actions.lay_natural(cells, m)
 
 
-## The columns within `reach` cells take the crater's shape; with the last of them the land is drawn again.
-func _dig(reach: float) -> void:
-	if _columns.is_empty():
-		return
+## The columns `cols` take the crater's shape; with the last of all the land is drawn again.
+func _dig(cols: Array) -> void:
 	var cells: Array[Vector3i] = []
 	var burnt: int = Mat.scorch_to[Mat.GRASS]
-	while not _columns.is_empty() and _columns[-1][0] <= reach:
-		var col: Vector2i = _columns.pop_back()[1]
+	for col: Vector2i in cols:
 		var top: int = _tops[col]
 		var g: int = actions._ground_top(col.x, col.y)
 		if g == actions.NO_GROUND:
@@ -408,7 +427,7 @@ func _dig(reach: float) -> void:
 	if not cells.is_empty():
 		world.refresh_shapes()
 		actions.cells_set.emit(cells)
-	if _columns.is_empty():
+	if _squares.is_empty():
 		var land := _chunks_by_distance(DIGS + EDGE)
 		while not land.is_empty():
 			_touched[land[-1][1]] = true
