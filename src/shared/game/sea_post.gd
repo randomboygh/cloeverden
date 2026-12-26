@@ -55,7 +55,7 @@ static func sealed(id: String) -> bool:
 
 
 ## Whether column (x, z) of world `w` is the sea's water.
-static func _sea(w, x: int, z: int) -> bool:
+static func is_sea(w, x: int, z: int) -> bool:
 	return w.sea(x, w.sea_level, z) or w.sea(x, w.sea_level - 1, z)
 
 
@@ -70,7 +70,7 @@ static func water_near(w, x: int, z: int) -> Variant:
 	var best_d := 1 << 30
 	for dz in range(-REACH, REACH + 1):
 		for dx in range(-REACH, REACH + 1):
-			if dx * dx + dz * dz < best_d and _sea(w, x + dx, z + dz):
+			if dx * dx + dz * dz < best_d and is_sea(w, x + dx, z + dz):
 				best_d = dx * dx + dz * dz
 				best = Vector2i(x + dx, z + dz)
 	return best
@@ -92,7 +92,7 @@ static func lands(w, x: int, z: int, ahead := Vector2.ZERO) -> Variant:
 		ends.append(near)
 		for d in range(1, OUT + 1):
 			var c: Vector2i = near + Vector2i((way * d).round())
-			if _sea(w, c.x, c.y):
+			if is_sea(w, c.x, c.y):
 				wet[k] += 1
 				ends[k] = c
 	var best := 0

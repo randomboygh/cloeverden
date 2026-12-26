@@ -184,6 +184,7 @@ func run() -> void:
 	_test_due_job()
 	_test_one_by_one()
 	_test_threads()
+	_test_build_around()
 	_check(_broken.is_empty(), "the job and the target agree after every step: %s" % [_broken.slice(0, 5)])
 	game.free_nodes()
 
@@ -1038,3 +1039,18 @@ func _test_threads() -> void:
 	streamer.workers.finish_all()
 	_check(streamer.workers.has_room(), "no thread is left at work")
 	streamer.threads = false
+
+
+## All the land in reach built at once (build_around: a shot's) while an edit is under way: the edit's chunk, let go half
+## built, is still to be built again (a tree a shot had cleared stood on in the picture).
+func _test_build_around() -> void:
+	var cell := Vector3i(home.x * WorldData.CHUNK + 8, 0, home.y * WorldData.CHUNK + 8)
+	cell.y = gen.world.surface_y(cell.x, cell.z) - 1
+	gen.world.set_cell(cell.x, cell.y, cell.z, Mat.AIR)
+	streamer.on_cell_changed(cell)
+	var under := func() -> bool: return streamer.job != null and streamer.job.edit and streamer.job.key == home
+	_check(_steps_until(under, CHUNK_STEPS) and not streamer.dirty_chunks.has(home), "an edit is under way")
+	streamer.build_around()
+	_agree("build_around")
+	_check(streamer.job == null and streamer.dirty_chunks.has(home), "with the land built at once its chunk still waits")
+	_check(_steps_until(_all_built, CHUNK_STEPS * 4, 0) and _as_whole(), "and it is built as it is now")
