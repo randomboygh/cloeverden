@@ -1,9 +1,9 @@
 extends "res://tests/scene_case.gd"
-## Hands at random on the game's screen: buttons and the world tapped and held, lists flung, a second finger, «back», keys,
-## the wheel, letters typed, the screen turned. What they look for is a script's error. The engine the tests run on tells of
-## one and goes on; a build for players is made without these checks, and there a call on nothing ends the game at once,
-## with no word in any log (the book's «Cards» opened over a list scrolled down, 0.6.1767). The hands do what no test has
-## thought of: they met that one in a minute or two.
+## Hands at random on the game's screen, a phone's fingers and a computer's mouse by turns: buttons and the world tapped and
+## held, lists flung, a second finger, «back», keys, the wheel, letters typed, the screen turned. What they look for is a
+## script's error. The engine the tests run on tells of one and goes on; a build for players is made without these checks,
+## and there a call on nothing ends the game at once, with no word in any log (the book's «Cards» opened over a list
+## scrolled down, 0.6.1767). The hands do what no test has thought of: they met that one in a minute or two.
 ##
 ## `--part world`: in the demo world with everything known, among its things, in every window of the game;
 ## `--part menu`: from the game's start, over the menu's pages, worlds made, played in, left and deleted.
@@ -30,9 +30,12 @@ const NEVER_KEYS := ["photo"]
 const STAY := ["[main_menu]"]
 ## What the hands do, and how often against the rest.
 const ACTS := {"_press": 46, "_hold": 4, "_fling": 16, "_two_fingers": 5, "_back": 5, "_key": 6, "_wheel": 2, "_type": 3, "_turn": 2,
-	"_tap_anywhere": 4, "_wait": 4}
+	"_tap_anywhere": 4, "_wait": 4, "_change_hands": 1}
 ## And in the part `world` besides.
 const ACTS_IN_WORLD := {"_visit": 5, "_give": 3}
+## How much of the time the mouse is in the hands, and how many of its presses are by the right button.
+const BY_MOUSE := 0.35
+const RIGHT := 0.2
 ## Of so many buttons met by chance the one pressed least is pressed, so that none is left out.
 const CHOICE := 5
 ## What is typed into a field: figures, two alphabets, and what the game's own texts and files give a meaning to.
@@ -53,6 +56,9 @@ var _taken := {}
 var _items: Array[String] = []
 ## Places of the errors told already.
 var _told := {}
+## The mouse is in the hands (_change_hands), and its button held down last.
+var _mouse := false
+var _held := MOUSE_BUTTON_LEFT
 
 
 func _initialize() -> void:
@@ -174,6 +180,9 @@ func _fling() -> void:
 
 
 func _two_fingers() -> void:
+	if _mouse:
+		await _wheel()
+		return
 	var from := _anywhere()
 	var to := _anywhere()
 	_say("two fingers %s → %s" % [from.round(), to.round()])
@@ -206,12 +215,16 @@ func _wheel() -> void:
 	_say("wheel %s at %s" % ["up" if up else "down", at.round()])
 	for i in 1 + _rng.randi() % 4:
 		for down: bool in [true, false]:
-			var e := InputEventMouseButton.new()
-			e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
-			e.position = at
-			e.global_position = at
-			e.pressed = down
-			Input.parse_input_event(e)
+			_click(MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN, at, down)
+		await process_frame
+
+
+## The mouse taken, or the fingers. The game goes over to a mouse that moves a second after the last touch.
+func _change_hands() -> void:
+	_mouse = _rng.randf() < BY_MOUSE
+	_say("by the mouse from now on" if _mouse else "by fingers from now on")
+	var until := Time.get_ticks_msec() + (1100 if _mouse else 0)
+	while Time.get_ticks_msec() < until:
 		await process_frame
 
 
@@ -295,7 +308,14 @@ func _playing() -> bool:
 
 # --- What they are made of -----------------------------------------------------------
 
+## A finger set down or lifted, or a button of the mouse, which has come there first.
 func _touch(at: Vector2, down: bool, finger := 0) -> void:
+	if _mouse:
+		if down:
+			_held = MOUSE_BUTTON_RIGHT if _rng.randf() < RIGHT else MOUSE_BUTTON_LEFT
+			_point(at, Vector2.ZERO, 0)
+		_click(_held, at, down)
+		return
 	var e := InputEventScreenTouch.new()
 	e.index = finger
 	e.position = at
@@ -309,11 +329,35 @@ func _tap(at: Vector2, frames: int, finger := 0) -> void:
 	_touch(at, false, finger)
 
 
-## A finger drawn from `from` to `to` over `steps` frames and left there.
+## A button of the mouse pressed or let go, or a notch of its wheel.
+func _click(button: MouseButton, at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.position = at
+	e.global_position = at
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+## The mouse moved by `by` to `at` with the buttons `held` down.
+func _point(at: Vector2, by: Vector2, held: int) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	e.relative = by
+	e.button_mask = held
+	Input.parse_input_event(e)
+
+
+## A finger, or the mouse, drawn from `from` to `to` over `steps` frames and left there.
 func _swipe(from: Vector2, to: Vector2, steps: int) -> void:
 	_touch(from, true)
 	await process_frame
 	for i in steps:
+		if _mouse:
+			_point(from.lerp(to, float(i + 1) / steps), (to - from) / steps, 1 << (_held - 1))
+			await process_frame
+			continue
 		var e := InputEventScreenDrag.new()
 		e.position = from.lerp(to, float(i + 1) / steps)
 		e.relative = (to - from) / steps

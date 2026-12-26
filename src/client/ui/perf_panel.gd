@@ -12,6 +12,7 @@ const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 
 ## Frames kept for the graph and the 1% low; the graph shows as many of the newest as
 ## it is pixels wide.
@@ -275,10 +276,17 @@ func reset() -> void:
 	usual.fill(0.0)
 
 
-## Notes the first event after a drawing (_rest_split), the presses and lifts (see _tap); the event goes on as it was.
+## Notes the first event after a drawing (_rest_split), the presses and lifts (see _tap) and the game's keys, for the report
+## of a crash; the event goes on as it was.
 func _input(event: InputEvent) -> void:
 	if _input_at < _drawn_at:
 		_input_at = Time.get_ticks_usec()
+	if event is InputEventKey:
+		var field := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		var key := key_text(event, field is LineEdit or field is TextEdit)
+		if key != "":
+			LastLog.pressed("key " + key)
+		return
 	var down: bool
 	if event is InputEventScreenTouch:
 		down = event.pressed
@@ -290,6 +298,18 @@ func _input(event: InputEvent) -> void:
 	if vp != null:
 		_tap = [Time.get_ticks_msec(), ("press " if down else "lift ") + tap_text(vp.gui_get_hovered_control())]
 		LastLog.pressed(_tap[1])
+
+
+## What key `event` does in the game, for the report of a crash: "back" (Android's), "Esc", an action's id ("book"). "" for one
+## not told: let go or held on, of walking (they would push out the rest), and any but the first two while the player
+## writes (`writing`).
+static func key_text(event: InputEventKey, writing: bool) -> String:
+	if not event.pressed or event.echo:
+		return ""
+	if event.physical_keycode == KEY_ESCAPE:
+		return "back" if event.has_meta("back") else "Esc"
+	var id := "" if writing else Keys.action_of(event.physical_keycode)
+	return "" if id == "" or Keys.action(id)[1] == "move" else id
 
 
 ## What a tap on `c` (the control under it, null for none) was on, for the log: its

@@ -1648,6 +1648,9 @@ func _every_window(main: Node) -> void:
 			_check(key in leads, "%s: the arrow on %s, which opens a page of the window: %s" % [page, key, leads])
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
+	for i in 2:
+		await _key(KEY_F3)
+	_check(LastLog.pressed_now[-1].ends_with(" key stats"), "the key itself is kept for a crash's report: %s" % [LastLog.pressed_now])
 	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
 	hud.open_settings("settings")
 	menu.show_section("game")
@@ -3325,6 +3328,14 @@ func _scroll_memory(main: Node) -> void:
 	book.close()
 	root.size = was_size
 	await _frames(2)
+	# A list put back whose window is gone before the next frame.
+	var gone := ScrollContainer.new()
+	hud.add_child(gone)
+	var from := _errors.engine.size()
+	menu.ScrollKeep.put(gone, 100)
+	gone.free()
+	await _frames(2)
+	_check(_errors.engine.size() == from, "a list gone since is let be: %s" % [_errors.engine.slice(from)])
 
 
 ## Scrolls `list` halfway down once laid out; where it stands then (0: it does not scroll).

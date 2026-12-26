@@ -169,6 +169,16 @@ func _test_presses() -> void:
 	LastLog.pressed_now = was[2]
 	LastLog.presses = was[3]
 	LastLog.crashed = was[4]
+	# The game's keys by what they do, never what is written with them.
+	var said := func(code: int, writing := false, down := true) -> String:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.pressed = down
+		return PerfPanel.key_text(e, writing)
+	_check([said.call(KEY_F3), said.call(KEY_K), said.call(KEY_ESCAPE), said.call(KEY_ESCAPE, true)] == ["stats", "book", "Esc", "Esc"],
+		"a key of the game is told by what it does")
+	_check([said.call(KEY_K, true), said.call(KEY_K, false, false), said.call(KEY_W), said.call(KEY_F9)] == ["", "", "", ""],
+		"one of a word being written, one let go, one of walking and one that does nothing are not")
 
 
 ## The end of the last run's log by the engine: of the newest file, the errors told before its last lines first.

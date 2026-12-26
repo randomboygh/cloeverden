@@ -13,7 +13,7 @@ const DIR := "user://logs"
 ## Kept while the game runs in front: found at the next start, the last run ended in a
 ## crash, not by quitting or being sent away (main.gd _notification). It holds what was pressed last (pressed).
 const RUNNING := "user://running"
-## The presses and lifts kept (pressed): three taps.
+## The presses, lifts and keys kept (pressed): three taps.
 const PRESSES := 6
 ## The journal's last lines a page keeps, its first one (the build, when the run started) besides.
 const PAGE_LINES := 40
@@ -197,7 +197,7 @@ static func _presses_in(text: String) -> PackedStringArray:
 	return text.split("\n", false).slice(1)
 
 
-## Something was pressed or let go (`what`: PerfPanel.tap_text), kept at once, before it does its work: a script's error,
+## Something was pressed or let go (`what`: PerfPanel.tap_text, key_text), kept at once, before it does its work: a script's error,
 ## which a build for players does not check for, ends the game with no word in any log (the book's «Cards» opened over a
 ## list scrolled down, 0.6.1767), and the report names the button then.
 static func pressed(what: String) -> void:

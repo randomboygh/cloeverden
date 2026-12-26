@@ -25,6 +25,7 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Props := preload("res://src/client/game/props.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
+const ScriptErrors := preload("res://tests/script_errors.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -1005,6 +1006,13 @@ func _test_two_faced_and_cut() -> void:
 		if v.r < 0.2 and v.g < 0.2:
 			dark += 1
 	_check(dark > 0, "the caps are darker than the wood")
+	# Of one that hangs over the cut nothing is left.
+	var heard := ScriptErrors.new()
+	OS.add_logger(heard)
+	var none: Array = [door.cut_below(0).build_merged_mesh(), door.cut_below(0).build_mesh()]
+	OS.remove_logger(heard)
+	_check(none.all(func(m: ArrayMesh) -> bool: return m.get_surface_count() == 0) and heard.engine.is_empty(),
+		"a thing wholly over the cut is a mesh with nothing in it, and no error of the engine's: %s" % [heard.engine])
 
 
 ## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,
