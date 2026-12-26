@@ -8980,10 +8980,18 @@ func _start_behind() -> void:
 	var menu = start.menu
 	menu.fill_page("multi")
 	await _frames(3)
+	# All of it by the clock: it waits while the menu is in use or something moves in it (Calm), a part of a second each
+	# time, and a frame without a screen takes a fifth of a millisecond.
+	var till := Time.get_ticks_msec() + 60000
+	while Rest._next == 0 and Time.get_ticks_msec() < till:
+		await process_frame
 	var at: Array = [menu.position, menu.scale, menu.size, menu._column.position]
 	_check(Rest.by_one() and Rest._next > 0 and not Rest.done() and Rest._keeper != null, "the rest begins behind the menu")
 	await _rest_and_page(start.rest)
-	var main := await _main_after(start, 6000)
+	while current_scene == start and Time.get_ticks_msec() < till:
+		await process_frame
+	await _frames(4)
+	var main: Node = current_scene
 	_check(main != null and main.menu == menu and menu.get_parent().get_parent() == main and not is_instance_valid(start),
 		"Main has the menu once it is there, and the menu's own scene is gone")
 	_check(menu.is_open and menu.page_now == "multi" and not menu.loading and not main.world_started and not main.hud.visible
@@ -8991,11 +8999,12 @@ func _start_behind() -> void:
 	paused = true
 	_check(menu.can_process(), "it goes on over a paused game, as the menu Main makes itself")
 	paused = false
-	for i in 600:
-		if Rest.done():
-			break
+	var flew := false
+	while not Rest.done() and Time.get_ticks_msec() < till:
+		flew = flew or menu._time >= menu._flock_from and menu._time - menu._flock_from < 10.0
 		await process_frame
 	_check(Rest.done(), "the scripts of the menu's windows follow")
+	_check(not flew, "the birds wait till they are there")
 	menu.buttons.back.pressed.emit()
 	menu.buttons.settings.pressed.emit()
 	_check(menu._settings != null and menu._settings.visible and not menu.loading, "the settings open at once")
