@@ -83,6 +83,7 @@ const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
 const WorldList := preload("res://src/client/ui/world_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 const Benchmark := preload("res://src/client/ui/benchmark.gd")
+const RenderToggles := preload("res://src/client/view/render_toggles.gd")
 const BenchShaders := preload("res://src/client/ui/bench_shaders.gd")
 const PerfPanel := preload("res://src/client/ui/perf_panel.gd")
 const TouchStick := preload("res://src/client/input/touch_stick.gd")
@@ -183,6 +184,7 @@ func run() -> void:
 	_test_bench_torch()
 	_test_bench_kinds()
 	_test_bench_quick()
+	_test_bench_pace()
 	_test_bench_ever_light()
 	_test_bench_shaders()
 	_test_bench_fire()
@@ -482,6 +484,8 @@ func _test_bench_screen_rate() -> void:
 	_check(texts.size() == 4 and texts[0] == "By the GPU" and bench.lines[0][1] == "strip"
 		and texts[2] == "hidden · trees: GPU 3.0 ms (-5.0)" and texts[3] == "graphics · a little: GPU 8.4 ms (+0.4) ≈",
 		"vsync-capped, the cases by the GPU's ms: %s" % [texts])
+	_check(bench.times_gpu("vulkan", true) and bench.times_gpu("opengl3", false) and not bench.times_gpu("opengl3", true)
+		and not bench.times_gpu("opengl3_angle", false), "a browser's and a phone's GL time no GPU: what they say of it is not read")
 	bench.free()
 
 
@@ -742,16 +746,117 @@ func _test_bench_quick() -> void:
 		and slow[1] <= 180000, "a slower one leaves out the least telling (%s, %d s), a slow one all it may (%s, %d s)" % [
 			names.call(slower[0]), slower[1] / 1000, names.call(slow[0]), slow[1] / 1000])
 	var day := {"name": "forest, day", "case": "forest, day", "scene": "the forest by day", "part": "", "ref": {}, "fps": 80.0,
-		"all_fps": 78.0, "ms": 12.5, "parts": [4.0, 1.0, 5.0, 2.0, 0.5, 0.0], "freeze_list": [[210.0, "drawing", []], [60.0, "sky", []]]}
-	var bare := {"name": "trees", "case": "hidden: trees", "scene": "", "part": "without trees", "ref": {"name": "forest, day"},
-		"ms": 9.0, "freeze_list": []}
-	var told: Array = Quick.summary([day, bare], [["camp: day, blizzard", 900.0, "chunks"]], 90.0, 17200, [["forest", 60, 5100]])
-	_check(told.map(func(l: Array) -> String: return l[0]) == ["Frames a second: the forest by day 78.",
-		"The forest by day: 12.5 ms a frame (game 4.0, engine 1.0, draw 5.0, rest 2.5); -3.5 ms without trees.",
-		"Stops of 150 ms or more, in a case and as one was set: 2, 1.1 s in all; the longest: 900 ms «camp: day, blizzard» (chunks), 210 ms «forest, day» (drawing).",
+		"all_fps": 78.0, "ms": 12.5, "parts": [4.0, 1.0, 5.0, 2.0, 0.5, 0.0], "speed": 1.0, "even": 10.0,
+		"freeze_list": [[210.0, "drawing", ["shaders"], ["shaders 3 in 180 ms"]], [60.0, "sky", [], []]]}
+	# Timed on a slower processor than the forest's day was, its own frames with the trees beside it as slow.
+	var bare := {"name": "trees", "case": "hidden: trees", "scene": "", "part": "without trees", "ms": 13.0, "speed": 0.6,
+		"even": 7.5, "change": {"frame": [-3.5, 0.4]}, "asks": [-2.4, 0.3], "freeze_list": [], "ref": day.merged({"ms": 16.4}, true)}
+	var shade: Dictionary = bare.merged({"name": "tree shadows", "part": "without tree shadows", "change": {"frame": [-0.3, 0.4]},
+		"asks": [-0.1, 0.2]}, true)
+	# Too slow a device for turns enough to say how sure it is.
+	var few: Dictionary = bare.merged({"part": "without small lights", "change": {"frame": [0.0, -1.0]}, "asks": [0.0, -1.0]}, true)
+	var told: Array = Quick.summary([day, shade, few, bare], 410.0, [["camp: day, blizzard", 900.0, "chunks", []]], 90.0, 17200,
+		[["forest", 60, 5100]]).map(func(l: Array) -> String: return l[0])
+	_check(told == ["Frames a second: the forest by day 78.",
+		"The processor's part of a frame (game, engine, draw) had it gone at its best speed all along, ms: the forest by day 10.0. It went at 60-100 % of that speed (the yardstick 0.41 ms at the best), the slowest in «hidden: trees».",
+		"The forest by day: 12.5 ms a frame (game 4.0, engine 1.0, draw 5.0, rest 2.5); by turns without trees -3.5 ±0.4 ms (the processor's -2.4 ±0.3), without small lights -3.4 ms, without tree shadows ≈ -0.3 ±0.4 ms (the processor's ≈ -0.1 ±0.2).",
+		"Stops of 150 ms or more, in a case and as one was set: 2, 1.1 s in all; the longest: 900 ms «camp: day, blizzard» (chunks), 210 ms «forest, day» (drawing after shaders 3 in 180 ms).",
 		"Its world was in play 17.2 s after the tap; round the forest 60 chunks built in 5.1 s."], "its report begins with the whole in a few lines: %s" % [told])
 	bench._kinds = ["general"]
 	bench.free()
+
+
+## The benchmark on a device whose processor changes its speed as it runs (BenchPace): a part hidden by turns, set against its
+## own frames with it, comes out at what it costs, and so do two cases timed one after the other told as at one speed.
+func _test_bench_pace() -> void:
+	var Pace := Benchmark.Pace
+	var turns := []
+	var rows := _bench_frames(func(at: float) -> float: return 1.0 if at < 1300.0 else 0.6 if at < 2900.0 else 0.85, turns)
+	var sides: Array = Pace.sides(rows, turns)
+	var bare := Benchmark._summed(sides[0])
+	var whole := Benchmark._summed(sides[1])
+	var settling: int = rows.size() - sides[0].size() - sides[1].size()
+	_check(turns.size() == Benchmark.Quick.TURNS and turns.size() % 2 == 1 and settling > 30 and sides[0].size() > 60 and sides[1].size() > 60
+		and sides[0].all(func(row: Array) -> bool: return row[3] == 100) and sides[1].all(func(row: Array) -> bool: return row[3] == 200),
+		"a turn's frames are told on their own side, those its picture settles in on neither: %d, %d and %d" % [
+			sides[0].size(), sides[1].size(), settling])
+	var jumps: Dictionary = Pace.change(rows, turns, 50.0)
+	# The yardstick takes 0.4 ms at the best speed.
+	var of_work: Array = jumps.work.map(func(yards: float) -> float: return yards * 0.4)
+	_check(absf(jumps.frame[0] + 2.6) < jumps.frame[1] and absf(of_work[0] + 2.0) < 0.3 and of_work[1] > 0.0 and of_work[1] < 0.4,
+		"what takes 2 ms of the best speed saves %.1f ±%.1f ms a frame without it as the speed jumps, %.1f ±%.1f of the work" % [
+			-jumps.frame[0], jumps.frame[1], -of_work[0], of_work[1]])
+	# A processor slowing down evenly as the case goes on slows both sides alike.
+	var cooling := []
+	var tired: Dictionary = Pace.change(_bench_frames(func(at: float) -> float: return 1.0 - at * 0.0001, cooling), cooling, 50.0)
+	_check(absf(tired.frame[0] + 2.6) < 0.3 and tired.frame[1] > 0.0 and tired.frame[1] < 0.6,
+		"slowing down evenly to 0.55 of its speed, it takes %.1f ±%.1f ms" % [-tired.frame[0], tired.frame[1]])
+	# The same one after the other, the processor slower the second time: the frames without the part are the longer ones.
+	var first := Benchmark._summed(_bench_frames(func(_at: float) -> float: return 1.0, [], false))
+	var then := Benchmark._summed(_bench_frames(func(_at: float) -> float: return 0.6, [], true))
+	var least: float = Pace.best([first, then])
+	var work: float = Pace.even(then, least) - Pace.even(first, least)
+	_check(then.ms > first.ms + 2.0 and is_equal_approx(least, first.yard) and absf(least / then.yard - 0.6) < 0.01 and absf(work + 2.0) < 0.1,
+		"told as at one speed, what a part asks is seen where the frames say the opposite: %+.1f ms a frame, %+.1f of its work" % [
+			then.ms - first.ms, work])
+	var took := func(us: Array) -> float: return Pace.yard(us.map(func(t: int) -> Array:
+		return [16.0, null, {}, 0, 0, 0, "", [], 0.0, 0.0, {}, t]))
+	var broken: float = took.call([400, 0, 400, 500, 400, 0, 500, 400, 9000, 400, 500])
+	_check(is_equal_approx(broken, 437.5) and took.call([400, 400, 400]) == 0.0
+		and Pace.change(rows, turns.slice(0, 2), 50.0) == {"frame": [0.0, -1.0], "work": [0.0, -1.0]} and Pace.even(first.merged({"yard": 0.0}, true), least) == Pace.asked(first),
+		"a yardstick broken into is left out (%.1f us), too few tell nothing" % broken)
+	# A part hidden is shown for a turn by its nodes, one the game itself does not show stays so.
+	var toggles := RenderToggles.new(null)
+	var lamp := Node3D.new()
+	var unlit := Node3D.new()
+	toggles.still = true
+	toggles._nodes = {lamp: true, unlit: false}
+	lamp.visible = false
+	unlit.visible = false
+	var seen := []
+	for on: bool in [false, true, false]:
+		toggles.let_through(on)
+		toggles._process(0.0)
+		seen.append([lamp.visible, unlit.visible])
+	unlit.visible = true
+	toggles._process(0.0)
+	toggles.let_through(true)
+	seen.append([lamp.visible, unlit.visible])
+	_check(seen == [[false, false], [true, false], [false, false], [true, true]], "a part hidden comes and goes by turns: %s" % [seen])
+	for n: Node in [toggles, lamp, unlit]:
+		n.free()
+
+
+## The frames of a case by turns' time on a processor going at `speed` (of the ms since its start: a share of its best): 10
+## ms of work each, 2 of them a part's, and 2 of waiting. The part goes by turns, told in `turns`, the first frames of each
+## longer; or it is `hidden` all along, or shown. A frame without it draws 100 calls, one with it 200, one that settles none.
+func _bench_frames(speed: Callable, turns: Array, hidden = null) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var rows := []
+	var at := 0.0
+	var began := 0.0
+	var hide: bool = hidden != false
+	if hidden == null:
+		turns.append([0, true, -1])
+	while at < Benchmark.Quick.TURNS * Benchmark.Quick.TURN_MS:
+		if hidden == null:
+			if turns[-1][2] < 0:
+				if at - began >= Benchmark.Quick.TURN_HEAD_MS:
+					turns[-1][2] = rows.size()
+			elif at - began >= Benchmark.Quick.TURN_MS:
+				hide = not hide
+				turns.append([rows.size(), hide, -1])
+				began = at
+		var settles: bool = hidden == null and turns[-1][2] < 0
+		var share: float = speed.call(at)
+		var code := 8.0 / share + rng.randf_range(-0.5, 0.5)
+		var part := 0.0 if hide else 2.0 / share
+		var ms := code + part + (6.0 if settles else 2.0)
+		rows.append([ms, PackedFloat32Array([code, 0.0, part, 0.0, ms - code - part, 0.0]), {}, 0 if settles else 100 if hide else 200,
+			0, 0, "", [], part, 0.0, {}, roundi(400.0 / share * rng.randf_range(0.9, 1.1)) if hidden == null or rows.size() % 2 == 0 else 0])
+		at += ms
+	return rows
 
 
 ## The benchmark's case with the light of no energy put out (Sky.ever_light, Compatibility): in the graphics' run, set
