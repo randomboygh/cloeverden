@@ -366,6 +366,8 @@ class Animal:
 	## share of its speed it goes at, whether it waits under a step of the water, whether it stays where the river begins,
 	## whether it goes down the river again, and by which bank it keeps (1 or -1, 0 by none).
 	var run := ""
+	## The number of the flock it came with (WildlifeFlight.flocks), 0 for one that lives here.
+	var flock := 0
 	var course := Vector2.ZERO
 	var pace := 1.0
 	var under := false
@@ -544,6 +546,15 @@ func _looked(a: Animal, x: float, z: float) -> bool:
 ## Height of the ground at a world point, in world units; below 0 over open water.
 func ground(x: float, z: float) -> float:
 	return world.ground_height(x / CELL, z / CELL) * CELL
+
+
+## The top of what is under x, z: the ground or a tree crown, in world units.
+func _canopy(x: float, z: float) -> float:
+	var top := ground(x, z)
+	var leaves: int = world.leaf_col(floori(x / CELL), floori(z / CELL))
+	if leaves != 0:
+		top = maxf(top, (WorldData.top_level(leaves) + 1) * CELL)
+	return top
 
 
 ## The species read anew (a hot reload, Session.reread): what each kind looks for is

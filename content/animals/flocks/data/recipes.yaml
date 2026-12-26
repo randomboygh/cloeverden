@@ -1,0 +1,38 @@
+# A bird call cut of a branch with a knife; a goose taken is plucked and butchered by hand, or roasted whole with apples on the
+# core's campfire for four; the jacket is sewn of cloth and stuffed with down. Fields: docs/DATA_MODEL.md.
+- id: bird_call
+  title: "[animals.recipes.bird_call]"
+  makes: bird_call
+  level: 1
+  needs: {resources:branch: 1, materials:cord: 1}
+  tools: [knife]
+  time: 4
+- id: raw_meat_from_goose_carcass
+  title: "[animals.recipes.raw_meat_from_goose_carcass]"
+  makes: raw_meat
+  count: 3
+  needs: {goose_carcass: 1}
+  also:
+    - {item: goose_down, count: 2}
+    - {item: materials:feather, count: 2}
+    - {item: bone, chance: 0.5}
+  time: 4
+- id: goose_with_apples
+  title: "[animals.recipes.goose_with_apples]"
+  makes: goose_with_apples
+  level: 2
+  count: 4
+  needs: {goose_carcass: 1, plants:apple: 4}
+  also: [{item: goose_down, count: 2}]
+  at: core:campfire
+  process: cook
+  time: 12
+- id: down_jacket
+  title: "[animals.recipes.down_jacket]"
+  makes: down_jacket
+  level: 2
+  needs: {goose_down: 8, materials:cloth: 4, materials:cord: 1}
+  at: tools:workbench
+  tools: [needle]
+  wear: 3
+  time: 16

@@ -8,6 +8,7 @@ const Plans := preload("res://src/shared/game/plans.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const Treasure := preload("res://src/shared/game/treasure.gd")
 const Notes := preload("res://src/shared/game/notes.gd")
+const Books := preload("res://src/shared/game/books.gd")
 const SeaPost := preload("res://src/shared/game/sea_post.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 
@@ -1282,6 +1283,20 @@ func _test_sea_post() -> void:
 	bag.slots[1] = a.inventory.slots[2]
 	a.inventory.close(bottle, bag)
 	_check(SeaPost.why_not(a.inventory.slots[bottle], a.inventory.contents(bottle)) == "", "a note and a pearl may go")
+	# A written book parts what its writers wrote by the bottle's own marks (Books): it comes out as it went in.
+	var item := Books.written_item()
+	for parts: Array in [[{"by": 1, "author": "Anna", "text": "Sand and wind"}],
+			[{"by": 1, "author": "Anna", "text": "Sand and wind"}, {"by": 2, "author": "Boris", "text": "and rain"}]]:
+		var text := Books.make_parts(item, "", 1, "Anna", "The far shore", parts, "")
+		var held := {"slots": [bag.slots[0], Inventory.stack(item, 1, 0, null, Inventory.NORMAL, text)]}
+		var out := SeaPost.unseal(SeaPost.seal(held))
+		_check(SeaPost.why_not(a.inventory.slots[bottle], held) == "" and not out.note.is_empty()
+			and out.thing == [item, Inventory.NORMAL, text, 0], "a book of %d parts comes out of the bottle whole: %s" % [parts.size(), out.thing])
+		# Sealed before the whetstone: the maker's name last, no numbers.
+		out = SeaPost.unseal(SeaPost.seal({"slots": [bag.slots[0]]}) + SeaPost.GS + SeaPost.US.join(PackedStringArray([item, str(Inventory.NORMAL), text, ""])))
+		_check(out.thing == [item, Inventory.NORMAL, text, 0], "and out of a bottle sealed before the whetstone: %s" % [out.thing])
+	_check(SeaPost.why_not(a.inventory.slots[bottle], {"slots": [bag.slots[0], Inventory.stack(item, 1, 0, null, Inventory.NORMAL, "x".repeat(Inventory.TEXT_MOST))]}) != "",
+		"a book too long for the bottle's text does not go")
 	_check(not SeaPost.cast(a, bottle, w, clock) and w.sea_post.is_empty(), "away from the sea it is not thrown")
 	a.position = Vector3(62.5, 3.0, 16.5) * WorldData.CELL
 	_check(SeaPost.cast(a, bottle, w, clock) and w.sea_post.size() == 1 and a.inventory.count("resources:post_bottle") == 0,

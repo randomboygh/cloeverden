@@ -186,7 +186,7 @@ const PROP_PUT := "prop_put"
 ## cell, top, (turn 0..3), (hang: Placed.HANG_NONE, 1..4 on the wall of that side, HANG_CEILING)]
 ## (Placed.put_light_at).
 const LIGHT_PUT := "light_put"
-## Takes a thing placed, or a light set down, back into the bag: [cell] (Placed.take_up).
+## Takes a thing placed, or a light set down, back into the bag: [cell, (its item: two may share a cell)] (Placed.take_up).
 const PROP_TAKE := "prop_take"
 ## The build mode sets a thing from the bag down at the cell tapped: [item id, cell, (the
 ## camera's turn 0..3, as for PROP_PUT), (true: the turn is the one kept for its kind,

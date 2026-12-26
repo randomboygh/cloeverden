@@ -311,6 +311,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	yard.actions = actions
 	yard.drunk.connect(placed.water_changed.emit)
 	yard.dropped.connect(actions.drops_changed.emit)
+	wildlife.strewn.connect(actions.drops_changed.emit)
 	wildlife.carried_off.connect(yard.lost)
 	actions.yard = yard
 	ways.wildlife = wildlife

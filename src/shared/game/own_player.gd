@@ -60,7 +60,7 @@ static func look(dir: String, keys: Array) -> Dictionary:
 			guest = d
 			file = f
 	return {"single": own, "server": guest, "file": file,
-		"ask": not own.is_empty() and not guest.is_empty() and (keys[0] == "" or not own.get("key") in keys),
+		"ask": not own.is_empty() and not guest.is_empty() and (keys[0] == "" or not str(own.get("key", "")) in keys),
 		"played": {"single": _saved(dir, FILE, own), "server": _saved(dir, file, guest)}}
 
 
@@ -100,7 +100,7 @@ static func choose(dir: String, keys: Array, which: String) -> bool:
 ## Opens the world's own character: the world of folder `dir`, whose world.json is `meta` ({} for a new one), for the
 ## player of `keys` (look; [] on a server that knows no owner). {"record": theirs with the MARKS (is_new: the marks
 ## alone), "id": their number, 0 when nothing tells it, "key": which player of a server they are, "" when not known yet,
-## "ask": as `look` says; until it is asked single player goes on with the world's own and a server with the one it
+## "keys": `keys`, "ask": as `look` says; until it is asked single player goes on with the world's own and a server with the one it
 ## kept}. What was theirs under another number, 0 before all, is of `id` from now on, in `meta` too, which says it
 ## (`own`, as every save writes it: single player of a game before this keeps that, but no marks in the record). The
 ## content laid out is that of the world: it tells the notes and books among the things.
@@ -109,6 +109,32 @@ static func settle(dir: String, keys: Array, meta: Dictionary) -> Dictionary:
 	var record: Dictionary = found.single
 	if record.is_empty() and not found.server.is_empty() and _move(dir, found.file, FILE):
 		record = found.server
+	return _settled(dir, keys, meta, found, record)
+
+
+## What a file of the world in folder `dir` has of its own character, for the player of `keys` to give the world away
+## (WorldFile): {"record": theirs as a server keeps any player's, "file": under what name, "" where the world has none}. The
+## one who opens the file finds their own character so, and whose world it was finds this one by the key. `meta`, the
+## world.json that goes into the file, is changed for it: what was theirs under another number is of their one (settle), and
+## the world is nobody's (`own` 0). Nothing is written. Not for a world that asks who goes on first (look).
+static func handed(dir: String, keys: Array, meta: Dictionary) -> Dictionary:
+	var found := look(dir, keys)
+	var record: Dictionary = found.single
+	var file := ""
+	if not record.is_empty():
+		var whose := str(record.get("key", ""))
+		_settled(dir, keys, meta, found, record)
+		if whose == "" or whose in keys:
+			whose = keys[0]
+		file = file_of(name_of(whose))
+		for part: String in ["key"] + OF_MAP:
+			record.erase(part)
+	meta.own = 0
+	return {"record": record, "file": file}
+
+
+## `settle` for the character `record` of those `found` (look).
+static func _settled(dir: String, keys: Array, meta: Dictionary, found: Dictionary, record: Dictionary) -> Dictionary:
 	var said := _number(record.get("id"))
 	var written := _number(meta.get("own"))
 	var id := said if said != 0 else written
@@ -120,8 +146,9 @@ static func settle(dir: String, keys: Array, meta: Dictionary) -> Dictionary:
 		id = free_number(dir, meta)
 	if id != 0:
 		theirs = _others(theirs, id)
-		if said != id or written != id:
-			# Not both files say it: one was written by a game that knows no number but 0.
+		if (said != id or written != id) and not (found.single.is_empty() and meta.has("own")):
+			# Not both files say it: one was written by a game that knows no number but 0. A world that says whose it was and
+			# has no character of its own was given away (handed), or its owner never had one: its 0 is nobody's.
 			theirs.append(0)
 		if not theirs.is_empty():
 			renumber(meta, theirs, id)
@@ -131,7 +158,7 @@ static func settle(dir: String, keys: Array, meta: Dictionary) -> Dictionary:
 		record.id = id
 	if not found.ask and not keys.is_empty() and keys[0] != "":
 		record.key = keys[0]
-	return {"record": record, "id": id, "key": str(record.get("key", "")), "ask": found.ask}
+	return {"record": record, "id": id, "key": str(record.get("key", "")), "keys": keys, "ask": found.ask}
 
 
 ## Whether `record` is of a player who has not been in the world yet: it says whose it is and no more.

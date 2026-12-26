@@ -161,8 +161,8 @@ static func weapons(inv, held: String) -> Array:
 
 
 ## Whether item `id` is one a hand keeps holding (Controls._kept_in_hand): a tool, a light,
-## a musical instrument or a kite.
+## a musical instrument, a kite or a bird call.
 static func kept(id: String) -> bool:
 	var item := Items.get_item(id)
 	return item.get("tool", "none") != "none" or item.get("light", 0.0) > 0.0 or item.get("note_sound", "") != "" \
-			or item.get("kite_line", 0.0) > 0.0
+			or item.get("kite_line", 0.0) > 0.0 or item.get("bird_call", 0) > 0
