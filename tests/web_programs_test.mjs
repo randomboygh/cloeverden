@@ -591,11 +591,15 @@ const pass = (page, n) => {
   }
   return page;
 };
-// The engine comes: the interface, then a loading that asks for the programs of `scene`, up to the world and what is kept then.
-function enter(page, scene = SCENE, played = () => {}) {
-  const { ahead } = page;
+// The engine comes, and with it the interface.
+function arrive(page) {
   page.engine();
   PLAIN.forEach((name) => make(page, name, { plain: true }));
+  return page;
+}
+// A loading that asks for the programs of `scene`, up to the world and what is kept then.
+function load(page, scene = SCENE, played = () => {}) {
+  const { ahead } = page;
   ahead.begin();
   page.due = ahead.left();
   ahead.on = true;
@@ -607,6 +611,7 @@ function enter(page, scene = SCENE, played = () => {}) {
   played(page);
   return pass(page, 20);
 }
+const enter = (page, scene, played) => load(arrive(page), scene, played);
 // A start keeps what it asked for, each line once; the next one builds it from its first frame, before the engine is there.
 {
   const kept = {};
@@ -744,11 +749,12 @@ const asked = (scene) => {
   return got;
 };
 // A page's first turns, in which it looks for what is kept and then for the build's file.
-const opened = async (options) => {
-  const page = pass(open(options), 3);
+const look_for = async (page) => {
+  pass(page, 3);
   await new Promise((done) => { setTimeout(done); });
   return pass(page, 1);
 };
+const opened = (options) => look_for(open(options));
 const LIGHT = { ...SCENE, ground: `${HEAVY}\nno shadows`, 'line again': '' };
 {
   const sets = [asked(SCENE), asked(LIGHT)];
@@ -770,6 +776,12 @@ const LIGHT = { ...SCENE, ground: `${HEAVY}\nno shadows`, 'line again': '' };
   check(ahead.used === 5 && ahead.others === 0 && links(page).split(',').length === 5 && waits(page).length === 0, 'the engine asks for these and no others');
   check(page.sources.sort().join() === enter(open()).sources.sort().join(), 'their texts are the same to the letter as without them');
   check(kept.last.from === 'programs-1.json' && kept.last.light === false && kept.last.rows.map((row) => `${row.times}/${row.idle}`).join() === '1/0,1/0,1/0,1/0,1/0', 'and they are kept');
+  // Where the engine is quicker than the file, what it asked for till then counts as the build's too, and is not built again.
+  const slow = await look_for(arrive(open({ first: 'programs-1.json', files })));
+  const { kept: of_them, used: by_then, others: strangers } = slow.ahead;
+  load(pass(slow, 20));
+  check(of_them === 5 && by_then === 2 && strangers === 0 && slow.ahead.used === 5 && slow.ahead.others === 0 && links(slow) === 'button,letters,line*,grass*,ground',
+    `a file that comes after the engine: ${links(slow)}, ${by_then} of ${of_them} asked for by then`);
   // The next one does without the file.
   const next = await opened({ kept, first: 'programs-1.json' });
   const look = (it) => { make(it, 'map', { text: '-'.repeat(50000), plain: true }); };

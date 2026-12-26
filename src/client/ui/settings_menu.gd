@@ -1751,7 +1751,7 @@ func _graphics_rows() -> Array:
 			func(i: int) -> void: s.set_value("edge_mist", i == 1)],
 		# The retro looks go last: few players use them.
 		_section("cells", "[retro_screen]"),
-		["[screen_effect]", ["[off]", "[crt_soft]", "[crt_old]", "[crt_tape]"],
+		["[screen_effect]", ["[off]", "[crt_soft]", "[crt_old]", "[crt_tape]", "[crt_lcd]", "[crt_lcd_dark]"],
 			func() -> int: return s.values.crt,
 			func(i: int) -> void: s.set_value("crt", i)],
 		["[chromatic_aberration]", ["[off]", "[on]"],
