@@ -250,9 +250,10 @@ none. A torch, a lantern or a fire
   (`LIMB_LIFT`). A bare tree's twigs stand under rime near the snow's own tones (`RIME`), and over them lies snow in big
   soft patches, one field in the whole crown (`twig_snow`, about 11 px a patch, up to 3 px over a twig) and not a line
   on each twig: a dark and a white stripe a twig rippled in a dense wood (user 2026-12-26; till then balls of snow lay
-  on the twigs, as the pictures had). It grows with the snow cover and costs no geometry. A bush's twigs still hold
-  balls of snow, drawn with the wood, so its outline pass rings the balls that touch as one patch (a ball is a clump of
-  bit 16, the winter's wood a tube of bit 128, a twig drawn as a ribbon facing the camera bit 64). A falling tree's own copy is of its year and stage too
+  on the twigs, as the pictures had). It grows with the snow cover and costs no geometry. A bare bush's twigs lie
+  under smaller patches of the same field (`BUSH_PATCH`, about 4 px) and stay dark between them: under rime a bush was
+  lost on the white ground. (The winter's wood is a tube of bit 128, a twig drawn as a ribbon facing the camera bit 64.)
+  A falling tree's own copy is of its year and stage too
   (`TreeVolumes.falling_mesh`: `crown_now`, `winter_now`, as `build`). The hot zones' trees and the palms take no snow and keep their colours. In
   spring the blossom comes as the pictures' (its ramp's steps, crosses of flowers) and goes by `Sky.BLOSSOM_END` of
   it. A fruit tree (look.yaml's `fruit` colours, up to `FRUIT_SHADES`, from `FRUIT_AT`; `fruit_size` 2–4 px, 4 a
@@ -322,8 +323,7 @@ none. A torch, a lantern or a fire
   berry of 2 x 2 px on a frond of `BERRY_BIT` on its rachis, a dark dome behind by the fronds' bands. A bush going bare
   loses its clumps in autumn as a tree its cards; its wood once the leaves go is the mockup's bare twigs: outlined down
   to `BUSH_THICK` (0.45 px), thinner twigs dark lines a step lighter on the edge toward the sun on the screen
-  (`p3d_bush.bare_twigs`), and once the snow comes balls of snow on them as on a bare tree's twigs (its look's
-  `winter_*`, `export_bush.snow_balls`: along the twigs and on the forks' ends, the higher first, 2.2–3.2 px); the evergreen juniper keeps its fronds, small caps of snow on its top
+  (`p3d_bush.bare_twigs`), and once the snow comes patches of it (`BUSH_SNOW`, up to `BUSH_LIFT` px thicker there), no geometry; the evergreen juniper keeps its fronds, small caps of snow on its top
   (`BUSH_TUFT_DEEP`, `BUSH_TUFT_REACH`; the mockup has none). A bush's leaf steps under `BUSH_FILL_TOP` (its clumps', fronds', dark
   dome's) come up by `BUSH_FILL` half a step, and by `BUSH_FILL_OVERCAST` more as `overcast()` closes the sky (`bush_fill`;
   user 2026-12-08: bushes read as black blots on the grass under clouds). A bush takes no shadow of its own, as a crown, though

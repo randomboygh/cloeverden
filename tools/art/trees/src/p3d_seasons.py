@@ -12,9 +12,7 @@ look's true frame (export_p3d.py's: x right, y up from the ground, z toward the 
   larch  winter23.twig2 in 3D: each frond a drooping branch from the trunk's axis to its tip, a few short twigs hanging
          off it, the inner rings' mostly left out;
 The snow on them is the shader's (tree_volume.gdshader: twig_snow, a field of patches in the crown and rime on the
-twigs; the user's pick 2026-12-26, balls of snow before): the looks carry none. A bush's twigs hold balls of snow
-(export_bush.snow_balls, placed by _place): the game draws a ball as a disc lit as a ball facing the camera, its soft
-outline round it (a clump with BALL_BIT).
+twigs; the user's pick 2026-12-26, balls of snow before): the looks carry none, a bush's neither (patches alone).
 All of it goes into the look's `winter_*` arrays of volume.yaml (export_p3d.write); the game adds them to the trees that
 go bare while their leaves are going or gone (TreeVolumes)."""
 import math, random
@@ -27,10 +25,6 @@ WEEP = dict(share=0.55, k_len=(0.45, 0.8), out=3.0, above=0.25)       # bare23.w
 WINTER_BIT = 128                        # a tube's bit: the winter look's (drawn only while the leaves are going or gone;
                                         # 32 is a piece's wood, p3d_wood.PIECE_TUBE_BITS)
 RIBBON_BIT = 64                         # a tube's bit: a twig as a ribbon (ribbon_quads)
-BALL_BIT = 16                           # a clump's bit: a snow ball
-TINY_R = 2.1                            # the little balls on some of the other tips (bare23.snow_balls' diamonds)
-BALL_LOW = 1                            # a ball's flags (the whole part of its own random): in the crown's low quarter,
-BALL_ROUND = 2                          # round (not a pad a little flatter than wide: the larch's lumps)
 
 
 def _chains(N, parent, n0, r, rad):
@@ -118,7 +112,7 @@ def spread(total, n, rng):
 
 def picture_modules(key, s):
     """How many leaf modules the approved picture of the species' tree at size s has (winter23.build's bare tree, as
-    bare23.colonise grows its twigs toward): the twigs and the balls are as many as the picture's, however many clumps
+    bare23.colonise grows its twigs toward): the twigs are as many as the picture's, however many clumps
     the look has (a maple's are three times the picture's modules)."""
     import winter23 as W
     t, _ = W.build(key, s, 'bare')
@@ -271,45 +265,6 @@ def hidden_wood(t, limbs0, hidden, flag=0):
     return out
 
 
-def screen(p):
-    """Where a place of the look's frame is on the approved picture (render14.proj_abs at turn 0, its depth squashed
-    by ZSQ as the approved frame's): x right, y down, px."""
-    import turn24 as TU
-    return np.array([p[0], TU.ZSQ * p[2] - p[1]])
-
-
-def _place(cands, rng, s, c_lo, c_hi, gap, size, keep, tiny, seed, r_lo=None, r_hi=None):
-    """bare23.snow_balls' placing: the candidates (priority, place, kind) best first, each a ball of its own radius
-    unless one placed is nearer than gap x their radii on the picture (screen: as many as the picture has, seen from
-    the front; the crown is much the same from every side), its middle half its radius over its place; little ones on
-    some of the tips left; a quarter of the big ones left out. Balls: (x, y, z, radius, flags, own)."""
-    r_lo = (1.8 + 1.2 * s if r_lo is None else r_lo) * size
-    r_hi = (2.8 + 2.6 * s if r_hi is None else r_hi) * size
-    cands.sort(key=lambda c: -c[0])
-    placed, tips_left = [], []
-    for pr, p, kind in cands:
-        rb = rng.uniform(r_lo, r_hi) * (0.8 if kind == 'tip' else 1.0)
-        c = p + np.array([0.0, rb * 0.5, 0.0])
-        sc = screen(c)
-        if any(float(np.linalg.norm(sc - screen(q[:3]))) < gap * (rb + q[3]) for q in placed):
-            if kind == 'tip':
-                tips_left.append(p)
-            continue
-        hrel = (p[1] - c_lo) / max(1.0, c_hi - c_lo)
-        placed.append(np.array([*c, rb, BALL_LOW if hrel < 0.25 else 0]))
-    n_big = len(placed)
-    for p in tips_left:
-        if rng.random() < tiny:
-            c = p + np.array([0.0, 1.0, 0.0])
-            if all(float(np.linalg.norm(screen(c) - screen(q[:3]))) >= q[3] + 1.2 for q in placed):
-                placed.append(np.array([*c, TINY_R, 0]))
-    r2 = np.random.default_rng(seed + 101)
-    placed = [b for i, b in enumerate(placed) if i >= n_big or r2.random() < keep]
-    own = np.random.default_rng(seed + 202)
-    return [(float(b[0]), float(b[1]), float(b[2]), float(b[3]), int(b[4]), float(own.uniform(0.0, 0.999)))
-            for b in placed]
-
-
 def bare_winter(key, t, limbs0, hidden, cards, reach, s, seed):
     """A broadleaf look's winter (the oak's, a broadleaf species' going bare): the wood the summer leaves out, the
     twigs colonised toward its clumps (cards: their middles and normals, px) as many as the picture's."""
@@ -322,7 +277,7 @@ def bare_winter(key, t, limbs0, hidden, cards, reach, s, seed):
     A = attraction(cards, reach, rng, TWIG['per_mod'] * modules, TWIG['mod_r'], TWIG['out'])
     chains, info = colonise(starts, rads, A, s, seed, r_tip=TWIG['r_tip'], expo=TWIG['expo'])
     tubes = wood + twig_quads(chains, seed + 1, E.TWIG_BIT + WINTER_BIT)
-    return dict(tubes=tubes, balls=[])
+    return dict(tubes=tubes)
 
 
 def weeping(info, c_lo, c_hi, rng, P=WEEP):
@@ -364,7 +319,7 @@ def willow_winter(t, limbs0, hidden, cards, reach, s, seed):
     chains, info = colonise(starts, rads, A, s, seed, r_tip=TWIG['r_tip'], expo=TWIG['expo'])
     hang = weeping(info, float(ys.min()), float(ys.max()), rng)
     tubes = wood + twig_quads(chains + hang, seed + 1, E.TWIG_BIT + WINTER_BIT)
-    return dict(tubes=tubes, balls=[])
+    return dict(tubes=tubes)
 
 
 def _bez(a, c, b, ts):
@@ -422,24 +377,16 @@ def larch_winter(t, limbs0, hidden, fronds, s, seed, P=LARCH):
             a = axis[int(np.argmin(np.abs(axis[:, 1] - a[1])))].copy()
         chains += larch_branch(a, np.asarray(tip, float), top, rng, P)
     tubes = hidden_wood(t, limbs0, hidden, WINTER_BIT) + twig_quads(chains, seed + 3, E.TWIG_BIT + WINTER_BIT)
-    return dict(tubes=tubes, balls=[])
+    return dict(tubes=tubes)
 
 
-def vertices(w, tex, kinds):
-    """A look's winter as the game's mesh takes it (export_p3d.vertices): its balls first, each a clump of BALL_BIT at
-    its middle (custom: its radius px, its flags + its own random, its height over the foot), then its tubes."""
-    KIND_CLUMP, KIND_TUBE = kinds
+def vertices(w, tex, kind_tube):
+    """A look's winter as the game's mesh takes it (export_p3d.vertices): its tubes."""
     pos, nrm, uv, cu = [], [], [], []
-    for x, y, z, rb, flags, own in w['balls']:
-        for u in ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)):
-            pos.append((x / tex, y / tex, z / tex))
-            nrm.append((0.0, 1.0, 0.0))
-            uv.append(u)
-            cu.append((KIND_CLUMP + 8 * BALL_BIT, rb, flags + own, y / tex))
     for q in w['tubes']:
         for x, y, z, nx, ny, nz, ar, al, r, fl, *shade in q:
             pos.append((x / tex, y / tex, z / tex))
             nrm.append((nx, ny, nz))
             uv.append((ar, al))
-            cu.append((KIND_TUBE + 8 * fl, r, 0.0, y / tex))
+            cu.append((kind_tube + 8 * fl, r, 0.0, y / tex))
     return pos, nrm, uv, cu

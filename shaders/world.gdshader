@@ -1002,7 +1002,7 @@ const vec3 SUN_SNOW_WHITE = vec3(0.33, 0.32, 0.3);
 // 1 - k: red most, blue least, so the snow's dark places go turquoise blue.
 const vec3 SNOW_SHADE = vec3(1.45, 0.85, 0.7);
 // Snow's lines on an open edge, multipliers of its colour: the outline away from the
-// light (a soft blue grey, the tone round the trees' balls of snow), the line toward it
+// light (a soft blue grey), the line toward it
 // (lighter: a rim lighter than the snow would not show), and the lift inside an outline
 // (cool, not the warm one of other ground).
 const vec3 SNOW_OUTLINE = vec3(0.56, 0.66, 0.76);
@@ -1137,7 +1137,7 @@ const float LINE_TOP = 0.45;
 const float LINE_WALL = 0.6;
 
 // The line `line` as a factor of a face's colour (rgb) and what it adds to it (a), or of the snow's lying on the face: snow
-// keeps the edges of the face it covers all round, as the balls of snow on the trees keep their soft outline: a blue grey
+// keeps the edges of the face it covers all round: a blue grey
 // line away from the light, a lighter one toward it (white on white a light rim would not show), a cool lift inside.
 vec4 edge_tone(int line, bool top, bool snow) {
 	if (line == LINE_RIM) {

@@ -769,8 +769,8 @@ func _test_willow_palm_volumes() -> void:
 ## row of 2) + a place, BERRY_BIT on some of a bush with berries) and its core, the juniper's its fronds as tufts (bit 4,
 ## berries on some) and its core, all of them their wood as tubes; its ramp row (COLOR.r 128 and on) in the codes atlas
 ## under the tops; a chunk draws each bush in 3D, a picked one's year + PICKED (its berries gone), Foliage leaves its
-## leaf cards and shadow disc out; once the leaves are gone a leafy bush keeps only its wood and its balls of snow (its
-## winter), the juniper all of it.
+## leaf cards and shadow disc out; once the leaves are gone a leafy bush keeps only its wood (its snow is the
+## shader's), the juniper all of it.
 func _test_bush_volumes() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = TreeVolumeShader
@@ -841,7 +841,7 @@ func _test_bush_volumes() -> void:
 	var picked: Dictionary = rows.call(TreeVolumes.build(w, 0, 0))
 	_check(picked.values().count(128) == 1, "a picked bush is drawn with its berries gone (PICKED)")
 	w.bush_picked.clear()
-	# Its leaves gone: a leafy bush its wood and its balls of snow, the juniper all of it.
+	# Its leaves gone: a leafy bush its wood, the juniper all of it.
 	var quads := func(mesh: ArrayMesh) -> int:
 		var n := 0
 		for k in (mesh.get_surface_count() if mesh != null else 0):
@@ -849,21 +849,17 @@ func _test_bush_volumes() -> void:
 		return n
 	var all := 0
 	var bare := 0
-	var no_balls := []
+	var no_snow_quads := true
 	for j in types.size():
 		var mine: Array = TreeVolumes.bush_looks[types[j]]
 		var lk: Dictionary = mine[Growth.variant_of(Vector2i(cells[j].x, cells[j].z), mine.size())]
 		all += lk.quads
 		var evergreen: bool = TreeVolumes.bush_years[types[j]] != TreeVolumes.YEAR_BARE
 		# (and the berries it keeps on its twigs in winter: winter_berries, backlog 2д.4)
-		bare += lk.quads if evergreen else lk.parts[1].quads + int(lk.get("winter_quads", 0)) \
+		bare += lk.quads if evergreen else lk.parts[1].quads \
 			+ (int(lk.winter_berries.quads) if lk.has("winter_berries") else 0)
-		# A leafy bush's winter is its balls of snow on its twigs (export_bush.snow_balls), clumps of BALL_BIT.
-		var balls: Array = lk.get("winter", [])
-		if not evergreen and (balls.is_empty() or balls[0].quads < 3 or balls[1].quads != 0
-				or int(balls[0].custom[0]) % 8 != 0 or (int(balls[0].custom[0]) >> 3) & 16 == 0):
-			no_balls.append(types[j])
-	_check(no_balls.is_empty(), "every leafy bush holds balls of snow on its bare twigs: %s" % [no_balls])
+		no_snow_quads = no_snow_quads and not lk.has("winter")
+	_check(no_snow_quads, "no bush has geometry for its snow: the shader lays it")
 	var full: int = quads.call(TreeVolumes.build(w, 0, 0))
 	TreeVolumes.set_leaves(0.0)
 	var winter: int = quads.call(TreeVolumes.build(w, 0, 0))
@@ -991,13 +987,12 @@ func _test_volume_seasons_bare() -> void:
 			if not wants or not lk.has("winter"):
 				ok = ok and not wants and not lk.has("winter")
 				continue
-			var balls: Dictionary = lk.winter[0]
-			var tubes: Dictionary = lk.winter[1]
-			ok = ok and lk.winter_quads == tubes.quads and balls.quads == 0 and tubes.quads > 0
+			var tubes: Dictionary = lk.winter[0]
+			ok = ok and lk.winter.size() == 1 and lk.winter_quads == tubes.quads and tubes.quads > 0
 			var tc: PackedFloat32Array = tubes.custom
 			for c in range(0, tc.size(), 4):
 				ok = ok and int(tc[c]) % 8 == 4 and (int(tc[c]) >> 3) & 128 != 0
-		_check(ok, "%s: %s" % [id, "each look's winter its wood alone, no balls of snow" if wants else "no winter"])
+		_check(ok, "%s: %s" % [id, "each look's winter its wood alone" if wants else "no winter"])
 	_check(not TreeVolumes.set_leaves(1.0) and TreeVolumes.stage == TreeVolumes.LEAVES_WHOLE
 		and TreeVolumes.set_leaves(0.9) and TreeVolumes.stage == TreeVolumes.LEAVES_GOING
 		and not TreeVolumes.set_leaves(0.8) and TreeVolumes.set_leaves(0.5)
@@ -1083,7 +1078,7 @@ func _test_volume_seasons_cards() -> void:
 
 
 func _test_volume_seasons_snow_bits() -> void:
-	# The seasons' bits only on a look's winter: a ball of snow a clump of 16 (a sprout's is 8), the winter's wood a tube
+	# The seasons' bits only on a look's winter: the winter's wood a tube
 	# of 128 and a ribbon of 64 (a piece's wood is 32, p3d_wood.PIECE_TUBE_BITS), never on what is drawn all the year.
 	var plain := true
 	for sp: int in TreeVolumes.looks:
@@ -1095,8 +1090,8 @@ func _test_volume_seasons_snow_bits() -> void:
 				var pc: PackedFloat32Array = part.custom
 				for c in range(0, pc.size(), 16):
 					var kb := int(pc[c])
-					plain = plain and (kb % 8 != 4 or (kb >> 3) & 192 == 0) and (kb % 8 != 0 or (kb >> 3) & 16 == 0)
-	_check(plain, "the seasons' bits (a ball of snow, the winter's wood, a ribbon) only on the looks' winters")
+					plain = plain and (kb % 8 != 4 or (kb >> 3) & 192 == 0)
+	_check(plain, "the seasons' bits (the winter's wood, a ribbon) only on the looks' winters")
 
 
 func _test_volume_seasons_stump_snow() -> void:
@@ -1122,7 +1117,7 @@ func _test_volume_seasons_stump_snow() -> void:
 	for kv: Array in [["EVERGREEN", TreeVolumes.YEAR_EVERGREEN], ["BARE", TreeVolumes.YEAR_BARE],
 			["DRY", TreeVolumes.YEAR_DRY], ["DEAD", TreeVolumes.YEAR_DEAD], ["HOT", TreeVolumes.YEAR_HOT]]:
 		same = same and code.contains("const int YEAR_%s = %d;" % kv)
-	same = same and code.contains("const float BALL_BIT = 16.0;") and code.contains("const float WINTER_BIT = 128.0;") \
+	same = same and code.contains("const float WINTER_BIT = 128.0;") \
 		and code.contains("const float RIBBON_BIT = 64.0;") \
 		and code.contains("const float CUSHION_BIT = %.1f;" % TreeVolumes.CUSHION_BIT) \
 		and code.contains("const float BREAK_BIT = %.1f;" % TreeVolumes.BREAK_BIT)

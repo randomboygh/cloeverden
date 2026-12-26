@@ -69,11 +69,10 @@ const float BUSH_TUFT_DEEP = 3.0;
 const float BUSH_TUFT_REACH = 4.0;
 // The snow on the wood: on what of a tube faces up past 1 - TUBE_SNOW x the snow grown.
 const float TUBE_SNOW = 0.45;
-// A clump's bit: a ball of snow; a tube's: the winter's wood, a ribbon (p3d_seasons.BALL_BIT, WINTER_BIT, RIBBON_BIT;
+// A tube's bits: the winter's wood, a ribbon (p3d_seasons.WINTER_BIT, RIBBON_BIT;
 // a tube's 32 is a piece's wood, PIECE_BIT, and a clump's 8 a sprout's: p3d_wood.py). A clump's 32: a cushion of snow
 // on a stump's cut, 64 with it on a broken trunk's (TreeVolumes.CUSHION_BIT, BREAK_BIT); a clump's 64 without it: a
 // fruit (TreeVolumes.FRUIT_BIT, is_fruit).
-const float BALL_BIT = 16.0;
 const float WINTER_BIT = 128.0;
 const float RIBBON_BIT = 64.0;
 const float PIECE_BIT = 32.0;
@@ -84,9 +83,6 @@ const float FRUIT_BIT = 64.0;
 const float TWIG_KEEP = 0.3;
 // A winter's twig this thick (px) or more shows its top lit and its bottom dark (bare23.twig_colours' wide twigs).
 const float TWIG_WIDE = 0.85;
-// A ball of snow (bare23.SNOWK): a pad its height this part of its width, lit this much more.
-const float BALL_FLAT = 0.92;
-const float BALL_LIT = 0.25;
 // The snow on a winter's twigs (the ribbons; the user's pick 2026-12-26: balls before, then a line of snow on each twig,
 // whose dark and white stripes rippled): the wood under rime, near the snow's tones (RIME of the way), and big soft
 // patches of snow over it, one field in the whole crown (twig_snow) and not twig by twig. A patch is TWIG_PATCH px
@@ -104,6 +100,11 @@ const float TWIG_SNOW_MIN = 0.4;
 // LIMB_LIFT px thicker there.
 const float LIMB_SNOW = 0.52;
 const float LIMB_LIFT = 1.14;
+// The snow on a bare bush (the user's pick 2026-12-26): in patches of the same field, BUSH_PATCH px across, where it is
+// over BUSH_SNOW, its wood up to BUSH_LIFT px thicker there; the other twigs bare (under rime a bush was lost on the snow).
+const float BUSH_PATCH = 4.2;
+const float BUSH_SNOW = 0.5;
+const float BUSH_LIFT = 1.0;
 
 // How much of the trees' snow has come (0..1).
 float snow_grown() {
@@ -178,10 +179,15 @@ vec3 snow_tone(float s) {
 	return s > 5.5 ? mix(SEASON_SNOW[i], SEASON_SNOW[0], 0.5) : SEASON_SNOW[i];
 }
 
+// A tree's own random by its foot (the cell it stands in: the foot's snap to the pixels does not change it).
+float own_random(vec3 foot) {
+	return hash12(floor(foot.xz * 2.0) * 0.37 + 11.0);
+}
+
 // The snow's field in a crown at `p` (px over the tree's foot; `own` the tree's own random): 0..1, soft, about
-// TWIG_PATCH px a patch.
-float twig_snow(vec3 p, float own) {
-	vec3 q = p / TWIG_PATCH + own * 97.0;
+// `grain` px a patch.
+float twig_snow(vec3 p, float own, float grain) {
+	vec3 q = p / grain + own * 97.0;
 	vec3 i = floor(q);
 	vec3 f = q - i;
 	f = f * f * (3.0 - 2.0 * f);
@@ -193,7 +199,7 @@ float twig_snow(vec3 p, float own) {
 	return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
 }
 
-// The snow's step for the light d (ball_parts' bands).
+// The snow's step for the light d (bare23.ball_parts' bands).
 float snow_band(float d) {
 	return d > 0.78 ? 5.0 : (d > 0.5 ? 4.0 : (d > 0.2 ? 3.0 : (d > -0.1 ? 2.0 : 1.0)));
 }
@@ -297,20 +303,6 @@ float frond_hang(float along, float len, float own) {
 			* sqrt(max(0.0, 1.0 - f * f)));
 	}
 	return hang;
-}
-
-// A ball of snow's normal at `e` (px from its middle, y down) of a ball of radius rb as flat as fl, in the view's frame
-// (x right, y up the screen, z toward the camera: bare23.ball_parts').
-vec3 ball_normal(vec2 e, float rb, float fl) {
-	vec2 q = vec2(e.x, -e.y / fl) / max(rb, 0.8);
-	return vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));
-}
-
-// Whether the pixel at `e` of a ball of snow is drawn: inside it (ball_parts' rule) and come with the snow (its normal
-// up past th in the world: up_k the world's up in the view's frame).
-bool ball_shown(vec2 e, float rb, float fl, vec3 up_k, float th) {
-	vec2 f = vec2(e.x, e.y / fl);
-	return dot(f, f) <= rb * rb + 0.3 && dot(ball_normal(e, rb, fl), up_k) >= th;
 }
 
 // A stump's and a piece of wood's snow (the pictures': stump23.snow_layer, stumps24.snow_on_break24, logs23.snow_pass)
