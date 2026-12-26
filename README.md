@@ -30,21 +30,24 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
   and night, fog, rain and snow, dry summer storms whose lightning sets the forest alight (the burnt land
   slowly grows back), and nights that are truly dark beyond your fire.
 - 🦌 **Wildlife.** About 35 kinds of beasts, birds and fish, each with its own habits; hunt, set traps, fish
-  by the hour and the season, catch butterflies with a net.
+  by the hour and the season, catch butterflies with a net. Salmon run up the rivers in autumn, and flocks of geese
+  and cranes pass over.
 - 🌱 **A garden of your own.** Beds, seeds of every plant, weeds and a scarecrow, a greenhouse for the winter,
   flowers to cross for new colours, a beehive and a cellar for the harvest.
+- 🐑 **A yard of your own.** Tame hens, sheep and cows for eggs, wool and milk; chicks, lambs and calves are born
+  at home, and all of them come to your whistle.
 - 🔥 **Gentle survival.** Hunger, thirst, sleep, warmth and health, without a rush; clothes keep you warm,
   bags carry your things, and a herbal tea helps when you fall ill.
 - 🪓 **Crafting and skills.** Chop, dig, gather and make things at workstations; thirteen skills grow as you use them.
-- 🏡 **Building.** Walls, floors and whole rooms, doors, windows, stairs, furniture and a fireplace; a tent
-  on the road, paved paths, paintings, rugs of your own pattern.
+- 🏡 **Building.** Walls, floors and whole rooms, doors, windows, stairs, furniture and a fireplace; 50 ready
+  blueprints and a copy of any house; a tent on the road, paved paths, paintings, rugs of your own pattern.
 - 🎵 **Quiet pleasures.** Play the pipe, the gusli and the drum, fly a kite, skate on the ice, carve
   figurines, write a book, take pictures in the photo mode.
 - 🃏 **Collectible cards.** An album of 134 places, beasts, trades and deeds, put together of parts you get by
   living through them, each in five grades from a pencil sketch to a frame of gems; hang them up, give and trade them.
   Trophy fish, insects and rare finds are cards too: the larger the find, the richer its card.
 - 🤝 **Play together.** Host a server in one click and invite friends over the internet; teams, land of
-  your own, and PvP if you want it.
+  your own, trade, duels by consent, and PvP if you want it.
 - 🧩 **Make it yours.** Mods and an in-game content editor: change the game's things and share your own.
 
 <p align="center">
@@ -56,9 +59,42 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
 ## What's new
 
 <!-- news: written by tools/doc_index.py from docs/WEEKLY_NEWS.md, do not edit -->
-### December 14 – 20, 2026
+### December 21 – 27, 2026
 
-A cozy week: a home full of crafts, a garden that grows with you and winter magic in the sky.
+A week of the yard and the far lands: hens, sheep and cows move in, salmon leap at the falls, and once a year a star falls over the taiga.
+
+<p align="center">
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-22-winter.mp4"><img src="docs/media/weeks/2026-12-22-winter.jpg" width="108" alt="▶ Winter" title="Winter"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-25-yard.mp4"><img src="docs/media/weeks/2026-12-25-yard.jpg" width="108" alt="▶ Yard" title="Yard"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-25-wild.mp4"><img src="docs/media/weeks/2026-12-25-wild.jpg" width="108" alt="▶ Wild" title="Wild"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-25-adventure.mp4"><img src="docs/media/weeks/2026-12-25-adventure.jpg" width="108" alt="▶ Adventure" title="Adventure"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-25-holidays.mp4"><img src="docs/media/weeks/2026-12-25-holidays.jpg" width="108" alt="▶ Holidays" title="Holidays"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-22-building.mp4"><img src="docs/media/weeks/2026-12-22-building.jpg" width="108" alt="▶ Building" title="Building"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-22-garden.mp4"><img src="docs/media/weeks/2026-12-22-garden.jpg" width="108" alt="▶ Garden" title="Garden"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-22-hunting.mp4"><img src="docs/media/weeks/2026-12-22-hunting.jpg" width="108" alt="▶ Hunting" title="Hunting"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-22-travel.mp4"><img src="docs/media/weeks/2026-12-22-travel.jpg" width="108" alt="▶ Travel" title="Travel"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-22-strangers.mp4"><img src="docs/media/weeks/2026-12-22-strangers.jpg" width="108" alt="▶ Strangers" title="Strangers"></a>
+  <a href="https://randomboygh.github.io/cloeverden/video/2026-12-22-interface.mp4"><img src="docs/media/weeks/2026-12-22-interface.jpg" width="108" alt="▶ Interface" title="Interface"></a>
+</p>
+
+- <img src="docs/media/icons/paw.svg" width="20" height="20" align="absmiddle" alt=""> **A yard of your own.** Tame wild hens, sheep and cows and lead them home: eggs every morning, wool to spin and dye, milk for butter, cheese and pancakes. Chicks, lambs and calves are born in the yard. Whistle, and all your animals come running. At night keep the gate shut: a fox or a wolf may drop by.
+- <img src="docs/media/icons/map_place.svg" width="20" height="20" align="absmiddle" alt=""> **Far lands worth the trip.** Volcanoes with obsidian and blue fires at night, mammoth tusks and ice sculptures in the tundra, cocoa and mahogany in the jungle. Gem caves under the far lands: turquoise, emerald, amethyst, topaz and, in the deepest dark, ruby. The jewelry made of the stones glows softly.
+- <img src="docs/media/icons/star.svg" width="20" height="20" align="absmiddle" alt=""> **Once a year.** The steppe bursts into bloom, salmon run up the rivers, and geese, cranes and swans pass over in spring and autumn. On a clear night a meteorite falls over the taiga: find the crater and make a knife or a singing bowl of sky iron.
+- <img src="docs/media/icons/cards.svg" width="20" height="20" align="absmiddle" alt=""> **Collectible cards.** An album of 134 cards of places, beasts, dishes and deeds: gather the parts, merge the cards and hang the finest on the wall. Trophy fish, insects and rare finds are cards too: the larger the find, the richer its card.
+- <img src="docs/media/icons/build_roof.svg" width="20" height="20" align="absmiddle" alt=""> **Building.** 50 ready blueprints, from a cabin to a bridge; copy a whole house, or draw a roof in one swipe. Houses stand on slopes on their own supports, and walls and furniture grow old gracefully.
+- <img src="docs/media/icons/farm_sow.svg" width="20" height="20" align="absmiddle" alt=""> **Garden and kitchen.** Potatoes, cabbage, onions, beets, pears and plums, with borscht, baked potatoes and jam to make of them. The furnace and the campfire cook by themselves: put things in, walk away and come back to them ready.
+- <img src="docs/media/icons/work_lock.svg" width="20" height="20" align="absmiddle" alt=""> **Work by itself.** Lock the action button, and your character fells trees, mines, gathers, mows and fishes on their own and carries the haul to a chest. Tap a faraway tree, chest or spot on the map, and they walk there.
+- <img src="docs/media/icons/duel.svg" width="20" height="20" align="absmiddle" alt=""> **Hunting and duels.** Bows, slings and spears are drawn: the longer you hold, the truer the shot. Hunters see the trails of beasts. Challenge a friend to a duel by consent: no death, nothing lost.
+- <img src="docs/media/icons/team.svg" width="20" height="20" align="absmiddle" alt=""> **Together.** Trade face to face, send a bottle of your own across the sea and share the explored map with your team. Give a whole world to a friend as one file, or close the game on your computer and leave its server running. Your character moves to another device with a code. Newcomers are safer: a peaceful circle round the start and a minute of protection after a death.
+- <img src="docs/media/icons/book.svg" width="20" height="20" align="absmiddle" alt=""> **Easier to begin.** Start a new world in any land you have already seen; «The first day» leads you step by step, and quiet hints come when you need them. The way back to your lost things is marked, and you choose what a death takes.
+
+<details>
+<summary><b>Earlier weeks</b></summary>
+<br>
+
+<details>
+<summary><b>December 14 – 20.</b> A cozy week: a home full of crafts, a garden that grows with you and winter magic in the sky.</summary>
+<br>
 
 <p align="center">
   <a href="https://randomboygh.github.io/cloeverden/video/2026-12-18-farm.mp4"><img src="docs/media/weeks/2026-12-18-farm.jpg" width="108" alt="▶ Farm" title="Farm"></a>
@@ -81,9 +117,7 @@ A cozy week: a home full of crafts, a garden that grows with you and winter magi
 - <img src="docs/media/icons/sliders.svg" width="20" height="20" align="absmiddle" alt=""> **Easier to play.** The right tool comes to hand by itself; quick eat and drink buttons; pinned recipes. Controls for the left hand and a photo mode.
 - <img src="docs/media/icons/person.svg" width="20" height="20" align="absmiddle" alt=""> **Your character.** Grows thinner or fuller, tans in the sun, and hair and beard grow until cut.
 
-<details>
-<summary><b>Earlier weeks</b></summary>
-<br>
+</details>
 
 <details>
 <summary><b>December 7 – 13.</b> A new name, food that keeps all winter and wild nature that can burn: Cloeverden grows up.</summary>
