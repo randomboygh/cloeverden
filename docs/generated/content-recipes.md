@@ -17,10 +17,10 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 338 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 341 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
-| Cooking (`cook`) | 81 | Campfire, Smokehouse, Kiln |
+| Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
 
 ## Crafting (`craft`)
 
@@ -89,8 +89,11 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Door 2×3 `tools:door_2x3` | Door 2×3 ×1 | Planks ×12 | Workbench | — | 10 s | Building 1 | 5 | 1. Primitive tools | — |
 | Gate 3×3 `tools:door_3x3` | Gate 3×3 ×1 | Planks ×18 | Workbench | — | 14 s | Building 1 | 5 | 1. Primitive tools | — |
 | Drying rack `tools:drying_rack` | Drying rack ×1 | Branch ×8, Cord ×3 | Workbench | — | 8 s | — | 3 | 1. Primitive tools | — |
-| Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass` | Raw meat ×1; by-product: Bone ×1 (50%); by-product: Hide ×1 (30%) | Small carcass ×1 | hands | — | 3 s | — | 1 | 0. Survival without tools | Raw meat (butcher a carcass) `animals:raw_meat_from_carcass` |
-| Raw meat (butcher a carcass) `animals:raw_meat_from_carcass` | Raw meat ×5; by-product: Hide ×1; by-product: Bone ×3; by-product: Fat ×2; by-product: Tooth ×2 | Carcass ×1 | hands | knife (wear 2) | 10 s | — | 3 | 1. Primitive tools | Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass` |
+| Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass` | Raw meat ×1; by-product: Bone ×1 (50%); by-product: Hide ×1 (30%) | Small carcass ×1 | hands | — | 3 s | — | 1 | 0. Survival without tools | Raw meat (butcher a carcass) `animals:raw_meat_from_carcass`, Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass` |
+| Raw meat (butcher a carcass) `animals:raw_meat_from_carcass` | Raw meat ×5; by-product: Hide ×1; by-product: Bone ×3; by-product: Fat ×2; by-product: Tooth ×2 | Carcass ×1 | hands | knife (wear 2) | 10 s | — | 3 | 1. Primitive tools | Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass`, Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass` |
+| Bird call `animals:bird_call` | Bird call ×1 | Branch ×1, Cord ×1 | hands | knife | 4 s | Craftsmanship 1 | 3 | 1. Primitive tools | — |
+| Raw meat (butcher a goose) `animals:raw_meat_from_goose_carcass` | Raw meat ×3; by-product: Goose down ×2; by-product: Feather ×2; by-product: Bone ×1 (50%) | Goose carcass ×1 | hands | — | 4 s | — | 1 | 0. Survival without tools | Raw meat (butcher a small carcass) `animals:raw_meat_from_small_carcass`, Raw meat (butcher a carcass) `animals:raw_meat_from_carcass` |
+| Down jacket `animals:down_jacket` | Down jacket ×1 | Goose down ×8, Cloth ×4, Cord ×1 | Workbench | bone needle (wear 3) | 16 s | Craftsmanship 2 | 7 | 2. Wood, bone and leather | — |
 | Smokehouse `animals:smokehouse` | Smokehouse ×1 | Stone ×10, Clay ×4, Planks ×6, Cord ×2 | Workbench | — | 12 s | Cook 3 | 5 | 1. Primitive tools | — |
 | Compost bin `plants:compost_bin` | Compost bin ×1 | Planks ×6, Branch ×4, Cord ×2 | Workbench | — | 10 s | Farm 2 | 5 | 1. Primitive tools | — |
 | Fibre from weeds `plants:fiber_from_weeds` | Fiber ×1 | Weeds ×2 | hands | — | 2 s | — | 1 | 0. Survival without tools | — |
@@ -466,6 +469,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Roasted acorns `plants:roasted_acorns` | Roasted acorns ×1 | Acorn ×6 | Campfire (or Fireplace) | clay pot | 5 s | Cook 2 | 8 | 3. Pottery and early metalworking | — |
 | Roast fish `animals:roasted_fish` | Roast fish ×1 | Branch ×1, Fish (any) ×1 | Campfire (or Fireplace) | — | 3 s | — | 3 | 1. Primitive tools | — |
 | Roast meat `animals:roasted_meat` | Roast meat ×1 | Raw meat ×1, Branch ×1 | Campfire (or Fireplace) | — | 4 s | — | 2 | 0. Survival without tools | — |
+| Goose with apples `animals:goose_with_apples` | Goose with apples ×4; by-product: Goose down ×2 | Goose carcass ×1, Apple ×4 | Campfire (or Fireplace) | — | 12 s | Cook 2 | 1 | 0. Survival without tools | — |
 | Smoked meat `animals:smoked_meat` | Smoked meat ×2 | Raw meat ×2 | Smokehouse | — | 20 s | Cook 3 | 6 | 1. Primitive tools | — |
 | Smoked fish `animals:smoked_fish` | Smoked fish ×2 | Fish (any) ×2 | Smokehouse | — | 15 s | Cook 3 | 6 | 1. Primitive tools | — |
 | Bone glue `materials:bone_glue` | Bone glue ×1 | Bone ×3, Branch ×1 | Campfire (or Fireplace) | clay pot | 6 s | Craftsmanship 8 | 8 | 3. Pottery and early metalworking | Sundew glue `plants:bone_glue_from_sundew` |

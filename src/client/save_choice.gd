@@ -6,6 +6,8 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
+## Compiled only when a world's file was taking the place of a world as the game stopped.
+const WORLD_FILE := "res://src/client/ui/world_file.gd"
 
 var game
 var enabled := true
@@ -46,6 +48,8 @@ func choose_world() -> void:
 		game.world_seed = WorldStore.BENCH_SEED
 		game.world_options = {}
 		return
+	if enabled and DirAccess.dir_exists_absolute(WorldStore.root + WorldStore.ASIDE):
+		load(WORLD_FILE).mend()
 	var current := WorldStore.read_current() if enabled else {}
 	game.world_mods = game.settings.world_mods()
 	if current.is_empty():
