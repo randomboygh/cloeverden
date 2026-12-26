@@ -29,6 +29,9 @@ global uniform sampler2D terrain_atlas : filter_nearest SRGB_HINT;
 uniform sampler2D plant_texture : filter_nearest;
 // 0 by day, 1 at night (sky.gd): how much the glowing mushrooms shine.
 global uniform float night_glow;
+// The light of lava and crystals on each column of land (GlowSkin), its level in a; and how bright it is, 0 with none near.
+global uniform sampler2D glow_map : filter_nearest;
+global uniform float glow_lands;
 // How far the mushrooms that come up after rain have grown, 0..1 (Clock.shrooms, sky.gd).
 global uniform float shrooms;
 // How far autumn's wave of mushrooms has come, 0..1 (Clock.autumn_wave, sky.gd).
@@ -628,6 +631,12 @@ void fragment() {
 	ALBEDO = lit_col * sun_part;
 	lamp_gain = sea_undo(lit_col, sun_part);
 	EMISSION = veiled.rgb;
+	if (glow_lands > 0.0) {
+		vec4 near = texelFetch(glow_map, ivec2(floor(root.xz / CELL)) & ivec2(255), 0);
+		if (abs(near.a * 255.0 - floor(root.y / CELL + 0.1)) < 1.5) {
+			EMISSION += lit_col * near.rgb * glow_lands;
+		}
+	}
 	if (kind == GLOW) {
 		// The caps (green well above red) glow at night, breathing slowly; softly, as the
 		// nearest light the ground round them too (GlowLights).
