@@ -35,6 +35,10 @@ const DIGS := int(CREST + RAYS) + 2
 const CLEARED := CREST + 1.5
 const DOWN := 34.0
 const SPARED := 46.0
+## So far round a tree that went down and round the ground dug the land is drawn again (cells).
+const OVERHANG := Growth.TREE_REACH + 2.0
+const EDGE := 3.0
+const TOLD_A_TICK := 2
 ## How fast it goes outwards from the middle where it is seen (cells a second), and how many microseconds a tick it takes at
 ## the most (the wave falls behind then), and laid out of sight.
 const WAVE := 34.0
@@ -64,6 +68,12 @@ var _grounds := {}
 ## The columns and the trees not reached yet, the nearest last: [how far, column] each. Null before they are looked for.
 var _columns: Variant = null
 var _trees: Variant = null
+## The chunks round it, the nearest last: [how far the last tree stands whose crown may reach over it, chunk] each, and those near
+## a tree that went down: the land of one is drawn again once, when the wave is past it. Then it waits its turn in `_told`:
+## TOLD_A_TICK of them are told of a tick, for one of them is a whole chunk's work.
+var _land := []
+var _touched := {}
+var _told: Array[Vector2i] = []
 ## The chunk whose trees go down (laid out of sight).
 var _key := Vector2i.ZERO
 
@@ -100,6 +110,20 @@ static func chunks_round(at: Vector2i, reach: float) -> Array[Vector2i]:
 	return out
 
 
+## The chunks round it as [how far from the middle their farthest corner is, chunk], of those some of which is within `reach`
+## cells of it, the nearest last.
+func _chunks_by_distance(reach: float) -> Array:
+	var out := []
+	var at := Vector2(fall.at)
+	for key in chunks_round(fall.at, reach):
+		var low := Vector2(key * WorldData.CHUNK)
+		var high := low + Vector2.ONE * WorldData.CHUNK
+		if (at.clamp(low, high) - at).length() < reach:
+			out.append([(at - low).abs().max((high - at).abs()).length(), key])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return out
+
+
 ## Whether chunk `key` is there and done by the generator (its later stages write nothing over what is changed).
 func made(key: Vector2i) -> bool:
 	var c = world.chunks.get(key)
@@ -130,6 +154,8 @@ func begin(f: Dictionary) -> void:
 	_grounds = {}
 	_columns = null
 	_trees = null
+	_land = []
+	_touched = {}
 
 
 ## Lets go of the strike worked at.
@@ -229,6 +255,7 @@ func strike() -> void:
 			if _goes_down(col):
 				cols.append(col)
 	_trees = _by_distance(cols)
+	_land = _chunks_by_distance(SPARED + OVERHANG)
 
 
 ## Whether the tree of column `col` goes down.
@@ -249,8 +276,14 @@ func striking() -> bool:
 	return _from >= 0.0
 
 
-## The wave goes on outwards for `seconds`; nothing without a strike.
+## The wave goes on outwards for `seconds`, and the land behind it is drawn again.
 func step(seconds: float) -> void:
+	for i in mini(TOLD_A_TICK, _told.size()):
+		var key: Vector2i = _told.pop_front()
+		actions.chunk_changed.emit(key)
+		if world.drops.has(key):
+			# What lay on the ground lies on the crater's side now.
+			actions.drops_changed.emit(key)
 	if _from < 0.0:
 		return
 	var till := Time.get_ticks_usec() + WAVE_US
@@ -262,6 +295,10 @@ func step(seconds: float) -> void:
 	_dig(reach)
 	if not fall.has("cells") and reach > BOTTOM + 2.0:
 		_lay_stone()
+	# The land of the chunks no standing tree is near any more.
+	var standing: float = _trees[-1][0] - OVERHANG if not _trees.is_empty() else INF
+	while not _land.is_empty() and _land[-1][0] < standing:
+		_tell(_land.pop_back()[1])
 	if _columns.is_empty() and _trees.is_empty():
 		fall.dug = true
 		for key in chunks_round(fall.at, SPARED):
@@ -281,6 +318,8 @@ func lay(around: Array) -> bool:
 			if _trees.is_empty():
 				_trees = null
 				fall.wood[_key] = true
+				for key: Vector2i in _touched.keys():
+					_tell(key)
 			continue
 		if not fall.dug and _wood_lies(DIGS):
 			if shape():
@@ -352,9 +391,10 @@ func put_stone(cells: Array[Vector3i], m: int) -> void:
 		actions._changed(cell)
 
 
-## The columns within `reach` cells take the crater's shape.
+## The columns within `reach` cells take the crater's shape; with the last of them the land is drawn again.
 func _dig(reach: float) -> void:
-	var keys := {}
+	if _columns.is_empty():
+		return
 	var cells: Array[Vector3i] = []
 	var burnt: int = Mat.scorch_to[Mat.GRASS]
 	while not _columns.is_empty() and _columns[-1][0] <= reach:
@@ -376,13 +416,20 @@ func _dig(reach: float) -> void:
 		world.set_wear(col, null)
 		if m == burnt:
 			world.set_scorch(col, [clock.now(), Mat.IDS[Mat.GRASS]])
-		keys[WorldData.chunk_key(col.x, col.y)] = true
-	if cells.is_empty():
-		return
-	world.refresh_shapes()
-	actions.cells_set.emit(cells)
-	for key: Vector2i in keys:
-		actions.looks_changed.emit(key)
+	if not cells.is_empty():
+		world.refresh_shapes()
+		actions.cells_set.emit(cells)
+	if _columns.is_empty():
+		var land := _chunks_by_distance(DIGS + EDGE)
+		while not land.is_empty():
+			_touched[land[-1][1]] = true
+			_tell(land.pop_back()[1])
+
+
+## The land of chunk `key` is drawn again in its turn, if a tree went down near it.
+func _tell(key: Vector2i) -> void:
+	if _touched.erase(key) and not _told.has(key):
+		_told.append(key)
 
 
 ## The tree of column `col` goes down away from the middle; one near it is gone.
@@ -390,11 +437,10 @@ func _fell(col: Vector2i) -> void:
 	var foot := []
 	if Growth.standing_look(world, col, foot) < 0:
 		return
+	for key in chunks_round(col, OVERHANG):
+		_touched[key] = true
 	if Vector2(col - fall.at).length() >= CLEARED:
 		var away := Vector2(col - fall.at).normalized()
-		actions.blow_down(col, away.rotated(0.22 * ragged(float(col.x) * 1.7 + float(col.y) * 2.9, 0.0)))
+		actions.blow_down(col, away.rotated(0.22 * ragged(float(col.x) * 1.7 + float(col.y) * 2.9, 0.0)), false)
 		return
-	var before := {}
-	for key in world.drops:
-		before[key] = world.drops[key].size()
-	actions._fallen(Felling.clear(world, Vector3i(col.x, foot[0], col.y)), before)
+	actions.cells_set.emit(Felling.clear(world, Vector3i(col.x, foot[0], col.y)))

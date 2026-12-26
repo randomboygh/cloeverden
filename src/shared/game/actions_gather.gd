@@ -62,6 +62,9 @@ const WINTER := 3
 ## What is drawn on chunk `key` changed while its cells did not (berries picked, grass
 ## cut short, a bush planted).
 signal looks_changed(key: Vector2i)
+## Much of chunk `key` changed at once (a wood went down in a meteor's blow, its crater was struck: Meteor): it is drawn, put
+## on the maps and sent to the clients again whole, not cell by cell.
+signal chunk_changed(key: Vector2i)
 ## The grass of cell `cell` was cut short or a plant on it picked or crushed (WorldData.turf):
 ## only the columns about it are drawn again, the first of all (ChunkStreamer.regrow_cell).
 signal grass_changed(cell: Vector3i)
@@ -202,8 +205,9 @@ func fell(who, cell: Vector3i) -> bool:
 
 ## A storm blows over the old tree standing with its trunk in `col` (Storms) toward `dir`
 ## (x, z): its stump stays and the tree lies whole beside it, a fallen trunk (Felling.
-## blow_over). True if it fell.
-func blow_down(col: Vector2i, dir: Vector2) -> bool:
+## blow_over). True if it fell. Not `alone`, one of a wood that goes down (Meteor): the land under them all is drawn again
+## later (chunk_changed).
+func blow_down(col: Vector2i, dir: Vector2, alone := true) -> bool:
 	var before := {}
 	for key in world.drops:
 		before[key] = world.drops[key].size()
@@ -211,21 +215,21 @@ func blow_down(col: Vector2i, dir: Vector2) -> bool:
 	var gone: Array[Vector3i] = Felling.blow_over(world, col, dir)
 	if gone.is_empty():
 		return false
-	_fallen(gone, before)
+	_fallen(gone, before, alone)
 	# The fallen trunk is a record of its chunk (WorldData.tree_pieces): the clients get the chunk again.
-	if world.tree_pieces.size() > pieces:
+	if alone and world.tree_pieces.size() > pieces:
 		looks_changed.emit(WorldData.chunk_key(gone[-1].x, gone[-1].z))
 	return true
 
 
 ## Tells of the cells `gone` of a tree felled and of the chunks whose things on the
-## ground changed (their counts `before`, by chunk key).
-func _fallen(gone: Array[Vector3i], before: Dictionary) -> void:
+## ground changed (their counts `before`, by chunk key); of one of a wood (not `alone`) the drawing is not told (blow_down).
+func _fallen(gone: Array[Vector3i], before: Dictionary, alone := true) -> void:
 	# Each column once, at its lowest changed cell, is enough for the chunks, the roof
 	# map and the minimap; the clients' copies of the world need every cell.
 	cells_set.emit(gone)
 	var cols := {}
-	for c in gone:
+	for c in gone if alone else []:
 		var col := Vector2i(c.x, c.z)
 		if not cols.has(col) or c.y < cols[col].y:
 			cols[col] = c

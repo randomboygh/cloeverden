@@ -60,11 +60,13 @@ const GUST := 3.2
 ## The light, the noise and the trembling of the strike fall by half so far off (world units).
 const STRIKE_HALF := 26.0
 ## How fast the blow goes over the wood round the strike and how far (world units a second, world units; Meteor.WAVE,
-## SPARED), how many chunks of it are looked over a frame, how often each and for how long after the blow reached it
-## (seconds): the server may take longer over the trees, and the word of them comes later still.
+## SPARED), how many chunks of it are looked over a frame and in how many of them trees go down in one, how often each is
+## looked over and for how long after the blow reached it (seconds): the server may take longer over the trees, and the word
+## of them comes later still.
 const WAVE := Vector2(17.0, 23.0)
-const WOOD_A_FRAME := 3
-const WOOD_AGAIN := 0.15
+const WOOD_LOOKS := 6
+const WOOD_FALLS := 2
+const WOOD_AGAIN := 0.12
 const WOOD_LATE := 2.5
 ## The hot stone's light on the crater: its colour, how bright and how far (world units); how high over its foot it hangs.
 const GLOW := Color(1.0, 0.5, 0.2)
@@ -322,18 +324,19 @@ func _hit() -> void:
 
 ## The wood goes down as the blow goes over it: the trees the server felled fall at once, their chunks are drawn again after.
 func _sweep() -> void:
-	var left := WOOD_A_FRAME
+	var looks := WOOD_LOOKS
+	var falls := WOOD_FALLS
 	var over := true
 	for e: Array in _wood:
 		if fall.struck > e[1] / WAVE.x + WOOD_LATE:
 			continue
 		over = false
-		if e[0] > fall.struck * WAVE.x or left == 0:
+		if e[0] > fall.struck * WAVE.x or looks == 0 or falls == 0:
 			break
 		if e[3] < 0.0 or fall.struck - e[3] >= WOOD_AGAIN:
 			e[3] = fall.struck
-			game.chunks.fell_trees(e[2])
-			left -= 1
+			looks -= 1
+			falls -= int(game.chunks.fell_trees(e[2]))
 	if over:
 		_wood = []
 

@@ -211,17 +211,19 @@ static func clear(w, cut: Vector3i) -> Array[Vector3i]:
 			if w.trees.has(o) and o != at and w.log_col(tx, tz) != 0 and Growth.stump_look(w, o) < 0 and Growth.piece_look(w, o) < 0:
 				others.append(o)
 	var above: int = w.all_bits & ~((1 << cut.y) - 1)
+	for c in gone:
+		w.set_cell(c.x, c.y, c.z, Mat.AIR)
 	for z in range(cut.z - reach, cut.z + reach + 1):
 		for x in range(cut.x - reach, cut.x + reach + 1):
 			var bits: int = w.leaf_col(x, z) & above
 			if bits == 0 or not _nearest(Vector2i(x, z), at, others):
 				continue
+			# A crown is hundreds of leaves: a column of them goes at once.
+			w.drop_leaves(x, z, bits)
 			while bits != 0:
 				var bit := bits & -bits
 				bits ^= bit
 				gone.append(Vector3i(x, w.level_of(bit), z))
-	for c in gone:
-		w.set_cell(c.x, c.y, c.z, Mat.AIR)
 	w.refresh_shapes()
 	return gone
 

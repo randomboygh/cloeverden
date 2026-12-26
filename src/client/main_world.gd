@@ -324,6 +324,7 @@ func _on_phenomena() -> void:
 func _watch_actions() -> void:
 	actions.cell_changed.connect(chunks.on_cell_changed)
 	actions.looks_changed.connect(chunks.remesh_chunk)
+	actions.chunk_changed.connect(chunks.on_chunk_changed)
 	actions.grass_changed.connect(chunks.regrow_cell)
 	actions.spores.connect(_on_spores)
 	actions.fire_changed.connect(_on_fire)

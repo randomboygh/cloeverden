@@ -236,15 +236,18 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 		game.tracks.chips(foot, STUMP_CHIPS, STUMP_CHIPS_REACH, Vector2(from.x - foot.x, from.z - foot.z), STUMP_BARE)
 	if not TreeVolumes.takes(species) or i < 0 or i >= TreeVolumes.looks[species].size():
 		return
+	var struck := _struck.has(col)
+	var blown := Time.get_ticks_msec() < _blown_till
+	if blown and not struck and not game.chunks.in_view(WorldData.chunk_key(col.x, col.y)):
+		# A whole wood goes down in a meteor's blow: those that fall at once are the ones on the picture.
+		return
 	if _falling.size() >= FALLS:
 		_end_fall(0)
-	var struck := _struck.has(col)
 	var from: Vector3 = _struck.get(col, game.player.position if game.get("player") != null else foot)
 	_struck.erase(col)
 	var way := Vector2(foot.x - from.x, foot.z - from.z)
 	# A tree no one struck here falls in a storm downwind (Storms.blow_down) or away from where a meteor struck
 	# (Meteor), as its fallen trunk beside it lies, which shows once it lands (TreeVolumes.unlanded).
-	var blown := Time.get_ticks_msec() < _blown_till
 	if not struck and (blown or game.get("clock") != null and game.clock.storm_wind >= Storms.GALE):
 		way = Vector2(foot.x - _blown_from.x, foot.z - _blown_from.z).normalized() if blown else game.clock.wind_dir()
 		var piece := _fallen_by(col, way)

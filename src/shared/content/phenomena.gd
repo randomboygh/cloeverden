@@ -122,7 +122,7 @@ static func _roll(seed_value: int, year: int, id: String, what: String) -> float
 static func wave(r: Dictionary, start: float, part: float) -> float:
 	var gone := (part - start) * SEASON_DAYS
 	var days := length(r) * SEASON_DAYS
-	if gone <= 0.0 or gone >= days:
+	if gone < 0.0 or gone >= days:
 		return 0.0
 	var rise := float(r.get("rise", 1.0))
 	var fall := float(r.get("fall", 1.0))
