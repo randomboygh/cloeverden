@@ -88,6 +88,7 @@ stencil_mode write, compare_always, 3;
 #endif
 #endif
 
+#define FOG_WAYS
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/tree_seasons.gdshaderinc"
 
@@ -2369,7 +2370,7 @@ void fragment() {
 	}
 	// The fog as at a point FOG_AHEAD in front (as the pictures').
 	vec3 fog_pos = world_pos - vec3(view_up.x, 0.0, view_up.y) * FOG_AHEAD;
-	vec4 veiled = veil(fog_pos, depth_fade(world_pos.y));
+	vec4 veiled = veil_ahead(fog_pos, world_pos.xz, depth_fade(world_pos.y));
 	float sun_part = sea_bright(world_pos.y);
 	vec3 lit_col = col * TONE * (1.0 - veiled.a);
 	ALBEDO = lit_col * sun_part;

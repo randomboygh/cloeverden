@@ -8,11 +8,9 @@
 // The clock (trample_now, r) counts TRAMPLE_TICKS a second and wraps at 256.
 // Where a is under a half (Trample.LANE) the texel is of the lane of a trail a hunter reads (Trample.lay): it keeps no
 // clock, its r is how low the grass lies there (0..1).
-global uniform sampler2D trample_map : filter_nearest;
-global uniform float trample_now;
-const float TRAMPLE_TICKS = 16.0;
+// (trample_map, trample_now, TRAMPLE_TICKS and TRAMPLE_MAP are in fog_ways.gdshaderinc: the fog's parted ways lie in the
+// same picture.)
 const float TRAMPLE_TEXELS = 4.0;
-const float TRAMPLE_MAP = 192.0;
 const float TRAMPLE_LIFE = 9.0;
 const int TRAMPLE_DIRS = 16;
 // How far a floating plant drifts aside where it was parted at full strength, in texels.
