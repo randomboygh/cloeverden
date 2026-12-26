@@ -74,7 +74,7 @@ func update(delta: float) -> void:
 	if animals.is_empty():
 		return
 	var daylight: float = game.clock.daylight()
-	var dawn := game.clock.eclipse_passing() if game.clock.eclipse > 0.0 else _daybreak(game.clock.sun_time(), daylight)
+	var dawn: bool = game.clock.eclipse_passing() if game.clock.eclipse > 0.0 else _daybreak(game.clock.sun_time(), daylight)
 	var ear: Vector3 = game.player.position
 	# A share of the animals a frame, each listened to for the frames since its last turn.
 	var n := ceili(float(animals.size()) / SLICES)

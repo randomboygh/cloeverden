@@ -1806,13 +1806,16 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:milk_jet` | Milking: a jet into the bucket |  |  | `animals/milk` | 0 / 0 | ok |
 | `tools:wind_chime` | Wind chime |  |  | `tools/wind_chime` | 0 / 0 | ok |
 
-## Knowledge book articles (`guide`, 76)
+## Knowledge book articles (`guide`, 77)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:first_day` | The first day |  | Good steps to start with. They tick themselves off as you go. Nothing is given for them, and none of them is a must. | `core` | 11 / 0 | ok |
 | `core:book` | The knowledge book |  | The book keeps what your character has learned: things and their recipes, stations, animals and plants. New entries carry a dot. Articles about the world open as you meet it, and the tips are open from the start. | `core` | 0 / 0 | ok |
 | `core:night` | Night |  | At night it is dark and some beasts go hunting. A campfire or a torch gives light and keeps the animals off. When every player sleeps, the night passes faster. | `core` | 0 / 0 | ok |
+| `core:eclipse` | Solar eclipse |  | Once in three years, on a clear day, the moon goes over the sun, and each time in another season. A little before it a line on the screen says so.
+First the light thins, and the sun's spots in the shade of the trees turn into crescents. Then the moon's shadow runs over the land, and for a short while it is dark. It gets about eight degrees colder, so in the cold months have something warm on or a fire at hand.
+The animals take it for the evening: the birds fall silent, the hens settle down to sleep, owls and wolves wake up. The fish bite as at dusk. When the light comes back, the birds greet it as they do the morning. | `core` | 1 / 0 | ok |
 | `core:hunger` | Satiety |  | Satiety is the bar under the loaf, 100 at most. It drops by 60 a game day, so a full stomach lasts about a day and a half.
 Below 25 you are hungry: stamina fills only to 60 and comes back half as fast. Wounds heal only while satiety is over 50. At zero you lose 100 health a game day.
 Eat berries, mushrooms, fish and meat: the card of a food shows how much it fills, and better quality fills more. A hearty meal also gives golden health.
@@ -2155,10 +2158,11 @@ Turn it off in «Settings → Game → More settings → Resow when harvesting»
 | `plants:wasp_stings` | Wasp stings |  | Swollen from the stings: work tires you more for a minute and a half. | `plants/wasp_nest` | 0 / 1 | ok |
 | `plants:bee_stings` | Bee stings |  | Swollen from the stings: work tires you more for a couple of minutes. | `plants/beekeeping` | 0 / 2 | ok |
 
-## phenomena (`phenomena`, 7)
+## phenomena (`phenomena`, 8)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
+| `core:eclipse` | Solar eclipse |  |  | `core` | 0 / 1 | ok |
 | `biomes:tulip_bloom` | Tulips in the steppe |  |  | `biomes/steppe` | 9 / 2 | ok |
 | `biomes:poppy_bloom` | Poppies in the steppe |  |  | `biomes/steppe` | 7 / 2 | ok |
 | `biomes:feather_bloom` | Feather grass in the steppe |  |  | `biomes/steppe` | 9 / 2 | ok |

@@ -94,6 +94,8 @@ var color := Color(1.0, 0.95, 0.8)
 var to_sun := Vector3.UP
 ## How much of the sun the moon covers (Clock.eclipse): the flecks turn into its crescents.
 var eclipse := 0.0
+## The moon is on its way out (Clock.eclipse_passing).
+var passing := false
 ## The suns under the trees while an eclipse lasts, made with the first one.
 var suns: EclipseSuns
 ## Two sets of shafts and flecks (see FADE): the light shown now is in set _front.
@@ -245,7 +247,7 @@ func _process(delta: float) -> void:
 		suns = EclipseSuns.new(self)
 		add_child(suns)
 	if suns != null:
-		suns.update(eclipse)
+		suns.update(eclipse, passing)
 	var t := Time.get_ticks_usec()
 	var down := _shaft_way()
 	var given := [roundi(amount * 512.0), color.to_rgba32(), down, roundi(eclipse * 256.0)]

@@ -52,14 +52,16 @@ func _ready() -> void:
 	extra_cull_margin = 16384.0
 
 
-## Each frame there is light: how much of the sun is covered (0 none: nothing is drawn).
-func update(eclipse: float) -> void:
+## Each frame there is light: how much of the sun is covered (0 none: nothing is drawn), and whether the moon
+## is on its way out.
+func update(eclipse: float, passing := false) -> void:
 	visible = eclipse > 0.0
 	if not visible:
 		_at = Vector3.INF
 		return
 	var down := shadow_way(rays.to_sun)
 	_mat.set_shader_parameter("eclipse", eclipse)
+	_mat.set_shader_parameter("moon_side", -1.0 if passing else 1.0)
 	_mat.set_shader_parameter("amount", rays.amount)
 	_mat.set_shader_parameter("light_color", rays.color)
 	_mat.set_shader_parameter("light_down", rays._shaft_way())

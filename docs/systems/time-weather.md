@@ -14,7 +14,7 @@ device's time, the season by the calendar and real weather.
   `sandstorms` a weather's `desert` takes the place of its rain, snow and fog: a dry clear, overcast or partly
   cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
   server's rules where it matters, the walk's pace, getting wet and chilled, rain into the bag, fires and rain
-  catchers, the events noticed), `daylight()`, `day_share()`,
+  catchers, the events noticed), `daylight()` (what an eclipse leaves of it, `eclipse`: [phenomena.md](phenomena.md)), `day_share()`,
   `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `moon()`, `overcast()`, `moonlight(of)`, `sky_light(of)` (how
   bright the open sky is, 0 on a night with no moon: `Sky` draws by it, and by it the server knows who is seen in the dark,
   `sight.gd`), `wind_dir()`, `set_weather`, `settle_weather`,

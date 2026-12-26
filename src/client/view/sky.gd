@@ -809,7 +809,8 @@ func _run_umbra() -> void:
 		u = Vector4(way.x, way.y, edge, 1.0 - smoothstep(UMBRA_OUT.x, UMBRA_OUT.y, e))
 	if u != _umbra:
 		_umbra = u
-		game.view.grade_mat.set_shader_parameter("umbra", u)
+		var grade: ShaderMaterial = game.view.grade_mat
+		grade.set_shader_parameter("umbra", u)
 
 
 ## The light round the player in the dark (Player.torch): a torch held (an item with
@@ -1094,6 +1095,7 @@ func _update_rays(rise: float, golden: float, red := 0.0) -> void:
 		amount = 0.0
 	rays.amount = amount * RAYS_BRIGHTNESS
 	rays.eclipse = clock.eclipse
+	rays.passing = clock.eclipse_passing()
 	rays.color = Color(1.0, 0.94, 0.78).lerp(Color(1.0, 0.7, 0.42), golden).lerp(RED_SUN, red).lerp(ECLIPSE_SUN, 0.7 * clock.eclipse)
 	rays.to_sun = to_sun
 

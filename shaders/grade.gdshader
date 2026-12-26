@@ -412,50 +412,6 @@ vec4 rainbow_at(vec2 p, vec2 size) {
 	return out_c;
 }
 
-// The covered sun at pixel `p` of the screen's own grid: a black disc with a hard edge, a white ring round it and the
-// corona's rays in three flat tones; the last bead of light on its rim as the sun goes in and as it comes out again.
-// rgb its colour, a how much of it.
-vec4 black_sun_at(vec2 p, vec2 size) {
-	vec2 d = floor(p - vec2(size.x * 0.5, size.y * black_sun.z)) + 0.5;
-	float r = black_sun.w;
-	float l = length(d);
-	if (l > r * 4.5) {
-		return vec4(0.0);
-	}
-	float side = black_sun.y < 0.0 ? 1.0 : -1.0;
-	vec2 bead = normalize(vec2(side, -0.45)) * r;
-	float bright = 1.0 - smoothstep(0.985, 1.0, abs(black_sun.y));
-	float bl = length(d - bead);
-	if (bright > 0.0 && l > r * 0.86) {
-		// The diamond: a round core and four thin rays.
-		vec2 q = abs(d - bead);
-		float star = max(q.x + q.y * 7.0, 0.0) < r * 2.6 * bright || q.y + q.x * 7.0 < r * 2.0 * bright ? 1.0 : 0.0;
-		if (bl < r * 0.55 * bright || star > 0.0) {
-			return vec4(1.0, 1.0, 0.96, 1.0);
-		}
-	}
-	if (l < r) {
-		return vec4(0.015, 0.02, 0.05, 1.0);
-	}
-	if (l < r + max(1.0, r * 0.09)) {
-		return vec4(1.0, 0.98, 0.94, 1.0);
-	}
-	float a = atan(d.y, d.x);
-	// Long streamers to the sides, short plumes over the poles.
-	float rays = 0.55 + 0.35 * cos(2.0 * a + 0.5) + 0.16 * sin(5.0 * a + 1.3) + 0.12 * sin(11.0 * a + 0.4) + 0.07 * sin(23.0 * a);
-	float t = (l - r) / (r * (0.45 + 1.9 * max(rays, 0.0)));
-	if (t < 0.22) {
-		return vec4(0.86, 0.91, 1.0, 0.85);
-	}
-	if (t < 0.52) {
-		return vec4(0.66, 0.76, 0.98, 0.5);
-	}
-	if (t < 1.0) {
-		return vec4(0.5, 0.62, 0.92, 0.22);
-	}
-	return vec4(0.0);
-}
-
 // Snow on the screen at pixel `p` of the picture (`size` pixels): flakes that land near
 // the edges, lie a while and melt away, each a little six-armed star; and frost growing
 // in from the edges, deeper in the corners, in feathery ridges. xyz the colour, w how much.

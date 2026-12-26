@@ -27,6 +27,8 @@ uniform bool fade_out = false;
 // How much of the sun the moon covers, 0..1. Mode 2 is the sun's own picture in the shade of a crown then (EclipseSuns;
 // COLOR: how wide it is, -, phase, strength): each gap in the leaves draws it, a disc with the moon's edge over it.
 uniform float eclipse = 0.0;
+// The side the moon stands on: 1 as it comes, -1 as it goes.
+uniform float moon_side = 1.0;
 
 varying vec2 band;
 // A fleck's size to its shaft's width.
@@ -121,7 +123,7 @@ void fragment() {
 		k = (step(d, 0.8) * 0.65 + step(d, 0.45) * 0.35) * breathe * strength * amount * 0.85;
 		float bitten = smoothstep(0.02, 0.2, eclipse);
 		if (mode == 2) {
-			float moon = length(v - vec2(0.94, 0.34) * 1.9 * (1.0 - eclipse));
+			float moon = length(v - vec2(0.94, 0.34) * moon_side * 1.9 * (1.0 - eclipse));
 			k = step(length(v), 0.95) * step(0.95, moon) * (0.8 + 0.2 * sin(t * 0.6)) * strength * amount * bitten * 0.55;
 		} else {
 			k *= 1.0 - bitten;
