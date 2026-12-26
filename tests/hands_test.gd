@@ -48,6 +48,8 @@ var seconds := 300
 var _rng := RandomNumberGenerator.new()
 ## What can be done here, each as often as it should come.
 var _acts: Array[String] = []
+## The servers they started, each a process.
+var _servers: Array[int] = []
 ## The last acts, with their time.
 var _done := PackedStringArray()
 ## How many times each button and thing was taken.
@@ -103,16 +105,19 @@ func _run() -> void:
 			await _frames(_rng.randi() % 8)
 		checks += 1
 		_tell()
+		_note_server()
 	_sum_up()
-	_stop_server()
+	for pid in _servers:
+		if OS.is_process_running(pid):
+			OS.kill(pid)
 	_finish("hands (%s)" % part)
 
 
-## A server they started from the menu is a process of its own, which goes on when the game is closed.
-func _stop_server() -> void:
-	var apart: Node = ApartServer.one
-	if apart != null and apart.pid > 0 and OS.is_process_running(apart.pid):
-		OS.kill(apart.pid)
+## A server started from the menu is a process of its own, which goes on when the game is closed: it is stopped at the end.
+func _note_server() -> void:
+	var pid: int = ApartServer.one.pid if ApartServer.one != null else -1
+	if pid > 0 and pid not in _servers:
+		_servers.append(pid)
 
 
 ## The demo world: a town with every station and store, a player who knows everything and has every card.

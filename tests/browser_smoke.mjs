@@ -427,7 +427,7 @@ async function reportAfterCrash(context, page, dpr) {
   if (!whole.includes('What happened: Stood by the fire') || !whole.includes('## The last run') || !whole.includes('join screen shown')) {
     errors.push('report: the clipboard has not the whole of it');
   }
-  if (!/Pressed last \(seconds from the start\):\n\d+\.\d{3} (press|lift) /.test(whole)) errors.push('report: what was pressed last is not in it');
+  if (!/Pressed last \(seconds from the start\):\n\d+\.\d{3} (press|lift|key) /.test(whole)) errors.push('report: what was pressed last is not in it');
   // The joining was refused, the menu stood there since: no loading hung.
   if (/stopped loading|did not end/.test(`${link} ${whole}`)) errors.push('report: it tells of a loading that ended long before');
   for (const secret of ['Тест', '127.0.0.1']) {

@@ -173,12 +173,13 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   - «Paintings, rugs, banners» and «Books» — `works_window.gd` (`WorksWindow`): the blank canvases and the works made, in
     tiles; a second tap on one opens it in `paint_desk.gd` (`PaintDesk`, the painter with every dye at hand,
     `PaintWindow.free_dyes`; the line under the palette tells how many dyes the picture takes in a world) or
-    `book_desk.gd` (`BookDesk`, the book's window without «Place» and «Date»).
+    `book_desk.gd` (`BookDesk`, the book's window without «Place» and «Date»). The menu has the mods of the world opened
+    last: with that of the books off, the list of books is a line that says so.
   - «Character» — `looks_window.gd` (`LooksWindow`): `character_page.gd` on its own.
   - The works lie on the device, apart from every world: `works.gd` (`Works`, `user://works.json`, a list a kind; until one
     of a kind is kept, what the mods come with; at most `MOST`). In a world the painter, a book of one's own and the
     music window have the button «My works on this device»: the same window `taking` over them, only with what fits
     (pictures of as many points), gives a work to the grid, the book or the melodies, or keeps the one open there. The
     server is asked as for one painted by hand: a dye that is not in the bag is told and the canvas stays as it was. Shots `editors*`, `editor-*`, `works-*`
-    (shot keys `desk`, `editor`, `works`); tests `editor_test.gd` `_test_works`, save_test `_editors_page`,
+    (shot keys `desk`, `editor`, `works`); tests `editor_test.gd` `_test_works`, `_test_no_books`, save_test `_editors_page`,
     `_works_in_the_world`.
