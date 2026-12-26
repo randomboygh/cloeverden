@@ -6,6 +6,7 @@ extends "res://tests/unit/test_case.gd"
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const Requests := preload("res://src/server/requests.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
+const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const ServerPlayer := preload("res://src/server/player.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const LocalHost := preload("res://src/client/net/local_host.gd")
@@ -82,6 +83,7 @@ func _test_requests() -> void:
 	_test_requests_tame()
 	_test_requests_tend()
 	_test_requests_whistle()
+	_test_requests_bird_call()
 	_test_requests_throw()
 	_test_requests_ball()
 	_test_requests_respawn()
@@ -692,6 +694,13 @@ func _test_requests_chat() -> void:
 		and net.request(Protocol.CHAT, ["   "]).value == false, "a long line is cut, an empty one not said")
 	_check(net.request(Protocol.PROP_FIRE, [cell, true]).value == false and net.request(Protocol.PROP_DESTROY, [cell]).value == false,
 		"a chest is not lit or destroyed")
+	# A mat by a door may have the same north-west cell: named, the one meant is taken.
+	placed.put("tools:rug_mat", cell)
+	_check(net.request(Protocol.PROP_TAKE, [cell, "tools:door"]).value == false and net.request(Protocol.PROP_TAKE, [cell, 3]).value == null
+		and placed.things.size() == 2, "a thing that is not there is not taken, whatever stands on its cell")
+	_check(net.request(Protocol.PROP_TAKE, [cell, "tools:rug_mat"]).value == true and a.inventory.count("tools:rug_mat") == 1
+		and placed.things.size() == 1 and a.inventory.count("tools:chest") == 0, "of two on one cell the one named is taken up")
+	a.inventory.remove("tools:rug_mat", 1)
 	_check(net.request(Protocol.PROP_TAKE, [cell]).value == true and placed.things.is_empty()
 		and a.inventory.count("tools:chest") == 1, "a thing placed is taken up by its cell")
 	_check(events.has([Protocol.PROP_GONE, [cell, "tools:chest"]]) and copy.things.is_empty() and copy.chest_items == null
@@ -1138,6 +1147,34 @@ func _test_requests_whistle() -> void:
 	net.request(Protocol.GESTURE, [""])
 	s.wildlife._remove(hare)
 	s.wildlife._remove(theirs)
+	host.flush(net)
+	events.clear()
+
+
+## A bird call in the hand (Protocol.GESTURE, Gestures.BIRD_CALL) calls a flock on its way through the server, once in the time
+## it takes; the others see and hear it as any gesture.
+func _test_requests_bird_call() -> void:
+	var held: Array = a.hands.duplicate()
+	a.hands = ["", ""]
+	a.whistling_until = 0.0
+	host.link.requests._sparing_times.clear()
+	var f = s.wildlife.send_flock(Phenomena.get_record("animals:flight_south"), a, "animals:crane", 4, 0)
+	f.at = Vector2(at.x, at.z)
+	_check(net.request(Protocol.GESTURE, ["bird_call"]).value == false and a.gesture == "" and not f.called, "none without one in the hand")
+	a.inventory.add("animals:bird_call", 1)
+	a.hands = ["animals:bird_call", ""]
+	a.active = 0
+	_check(a.held() == "animals:bird_call" and net.request(Protocol.GESTURE, ["bird_call"]).value == true and a.gesture == "bird_call"
+		and a.whistling_until > 0.0, "a bird call in the hand is blown")
+	var until: float = a.whistling_until
+	_check(net.request(Protocol.GESTURE, ["bird_call"]).value == true and a.whistling_until == until, "another within its time calls no one")
+	net.request(Protocol.GESTURE, [""])
+	a.whistling_until = 0.0
+	for b in f.birds.duplicate():
+		s.wildlife._remove(b)
+	s.wildlife.flocks.clear()
+	a.hands = held
+	a.inventory.remove("animals:bird_call", 1)
 	host.flush(net)
 	events.clear()
 

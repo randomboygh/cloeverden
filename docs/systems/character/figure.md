@@ -76,7 +76,11 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   some five frames, the body standing turned to the throw (the whole sheet takes 72 steps), and shown while the work
   plays (`Player.sheet`; `Player.whole` stays that of the look and the hands, for whatever wants another frame of
   the figure). From the strike on the hand is empty (`until` of the thing) and the thing flies, beside the body as
-  high as the hand was (`Player._loose`), so never across the face; a swing cut short lets it go at once. A picture
+  high as the hand was (`Player._loose`), so never across the face; a swing cut short lets it go at once. A bottle
+  floats on where it came down, in each game that saw it thrown (`src/client/game/sea_bottles.gd`, owned by `Props`): it
+  plunges, comes up with its neck out of the water and rocks there, rings round it, drifting out from the shore and
+  round what stands in its way, till it is off the screen or, `SeaBottles.AFLOAT` s later, goes under; a picture only,
+  nobody takes it out (the server's bottle sails, [time-weather.md](../time-weather.md)). A picture
   of the figure elsewhere (the reflection in the water, a wall mirror) takes the texture with the frame, or it shows
   stripes of the wrong sheet. The bow's shot, the work `aim`, too (`tools/art/player_aim_art.gd`, reviewed with
   the user 2026-11-20 after the Bow Attack of Puny Characters; the bows play it): an arrow nocked, the

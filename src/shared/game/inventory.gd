@@ -62,6 +62,9 @@ var slots: Array = []
 var weight_limit := WEIGHT_LIMIT
 ## Whether a chest with things in it may go in (not into another chest).
 var nests := true
+## Whether a raft or a boat with things in it may go in, or a bag that holds one (not into the cargo of another, Vessels):
+## else they would lie one in another without end.
+var hulls := true
 ## What is worn on the body, by slot (Items.wear_on: head, body, legs, feet, back):
 ## the worn item's id. A worn thing has left the bag's slots for its body slot (see
 ## wear, user's pick 2026-12-13); it weighs with the bag and comes back into a free slot
@@ -444,7 +447,7 @@ func add(id: String, n: int, worn := 0, contents: Variant = null, q := NORMAL, t
 	var spoils := Items.spoils(id) > 0.0
 	if contents is Dictionary:
 		var free := slots.find(null)
-		if not fill or not nests or free < 0 or n < 1:
+		if not fill or not takes_laden(id, contents) or free < 0 or n < 1:
 			return 0
 		slots[free] = stack(id, 1, worn, contents, q, text)
 		changed.emit()
@@ -809,7 +812,7 @@ static var _first_dye := -1
 ## Puts the stack of slot `i` into slot `j` of bag `to` (this bag or another, a
 ## chest): onto a stack of the same item as much as it takes, else the two swap. A
 ## chest with things in it does not go into a bag that does not take one (see
-## nests); false then.
+## takes_laden); false then.
 func put_into(i: int, to, j: int) -> bool:
 	if i < 0 or i >= slots.size() or j < 0 or j >= to.slots.size():
 		return false
@@ -819,7 +822,7 @@ func put_into(i: int, to, j: int) -> bool:
 		return false
 	var a = slots[i]
 	var b = to.slots[j]
-	if (not to.nests and held(a) != null) or (not nests and held(b) != null):
+	if not to.takes_laden(a[0], held(a)) or (b != null and not takes_laden(b[0], held(b))):
 		return false
 	var plain := func(x) -> bool: return x != null and _worn(x) == 0 and held(x) == null and text_of(x) == ""
 	var room: int = Items.stack_size(a[0]) - b[1] if b != null and b[0] == a[0] and plain.call(a) and plain.call(b) else 0
@@ -834,6 +837,20 @@ func put_into(i: int, to, j: int) -> bool:
 	if to != self:
 		to.changed.emit()
 	return true
+
+
+## Whether item `id` holding `inside` (a slot's contents, null for nothing) may lie in this bag (nests, hulls).
+func takes_laden(id: String, inside: Variant) -> bool:
+	return inside == null or (nests and (hulls or not _has_hull(id, inside)))
+
+
+## Whether item `id` holding `inside` is a laden raft or boat, or has one somewhere in it.
+static func _has_hull(id: String, inside: Variant) -> bool:
+	if not inside is Dictionary:
+		return false
+	if int(Items.get_item(id).get("cargo", 0)) > 0:
+		return true
+	return inside.get("slots", []).any(func(s: Variant) -> bool: return s != null and _has_hull(s[0], held(s)))
 
 
 ## Swings the tool in slot `i` has taken.
@@ -1198,6 +1215,7 @@ func takes_all(stacks: Array) -> bool:
 	trial.slots = slots.duplicate(true)
 	trial.works = works
 	trial.nests = nests
+	trial.hulls = hulls
 	return stacks.all(func(s: Array) -> bool: return trial.add_stack(s) == int(s[1]))
 
 
@@ -1661,10 +1679,10 @@ func from_dict(d: Dictionary) -> void:
 	grown = n
 	slots.resize(base + Items.bag_slots(gear.get("back", "")))
 	slots.fill(null)
-	var saved: Array = d.get("slots", [])
+	var saved: Array = d.slots if d.get("slots") is Array else []
 	for i in mini(saved.size(), slots.size()):
 		var s = saved[i]
-		if s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and int(s[1]) > 0:
+		if s is Array and s.size() in [2, 3, 4, 5, 6] and s[0] is String and Items.has(Items.canon(s[0])) and _number(s[1]) and int(s[1]) > 0:
 			slots[i] = _read(Items.get_item(Items.canon(s[0])).id, s)
 	works = {}
 	if d.get("works") is Array:

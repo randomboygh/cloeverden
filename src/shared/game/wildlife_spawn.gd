@@ -255,7 +255,7 @@ func _count_near(kind: String, around: Vector3) -> int:
 ## from the people, Session.DROP): they went with it, and come again with it.
 func _leave() -> void:
 	for a in animals.duplicate():
-		if not a.near and a.owner < 0 and world.chunk_at(floori(a.pos.x / CELL), floori(a.pos.z / CELL)) == null:
+		if not a.near and a.owner < 0 and a.flock == 0 and world.chunk_at(floori(a.pos.x / CELL), floori(a.pos.z / CELL)) == null:
 			_remove(a)
 
 

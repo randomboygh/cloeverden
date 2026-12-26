@@ -25,6 +25,7 @@ const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const Props := preload("res://src/client/game/props.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
+const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -115,6 +116,30 @@ class ShoreClock:
 
 	func daylight() -> float:
 		return 1.0
+
+
+## The sea east of x = 4 (columns), an island in it across the way out of z = 0, ice on it south of z = 40, for
+## SeaBottles.
+class IslandSea:
+	var sea_level := 10
+
+	func sea(x: int, _y: int, z: int) -> bool:
+		return x >= 4 and not (x >= 14 and x < 20 and absi(z) < 5)
+
+	func frozen_at(_x: int, z: int) -> bool:
+		return z >= 40
+
+
+class SeaClock:
+	var storm_wind := 0.0
+	var wind_angle := 0.0
+
+
+class SeaGame:
+	var world := IslandSea.new()
+	var clock := SeaClock.new()
+	var world_root := Node3D.new()
+	var world_mat: Material = null
 
 
 ## WaveGame looking at the world's middle, for WaterEffects._glints, and a clear day of open water for
@@ -313,12 +338,14 @@ func run() -> void:
 	_test_window_glow()
 	_test_two_faced_and_cut()
 	_test_layer_marks()
+	_test_flight_box()
 	_test_lights_inside()
 	_test_merged_things()
 	_test_small_effects()
 	_test_water_leaves()
 	_test_frost_steam()
 	_test_clam_bubbles()
+	_test_sea_bottles()
 	_test_petals()
 	_test_wind_share()
 	_test_hot_ground()
@@ -632,7 +659,7 @@ func _test_sheltered() -> void:
 
 
 ## A fire burning in a room warms the roof over it (b of the heat map: the bare spots the
-## world shader draws there, fire_warmth); one in the open yard warms only the ground round it.
+## world shader draws there, roof_thaw); one in the open yard warms only the ground round it.
 func _test_roof_warmth() -> void:
 	var e = Effects.new()
 	var w := RoofWorld.new()
@@ -711,6 +738,65 @@ func _test_wind_share() -> void:
 		var storm := Effects.wind_share(2.5, curve)
 		_check(calm > 0.0 and calm < 0.35 and calm < mid and mid < storm and is_equal_approx(storm, 1.0)
 			and is_equal_approx(Effects.wind_share(9.0, curve), 1.0), "the wind's share grows with it (%s)" % [curve])
+
+
+## A bottle thrown into the sea (SeaBottles): unseen till it comes down, then it comes up out of the plunge and floats
+## at the water's top with its neck up, drifting out and round an island on its way, never onto the land, and in its
+## time it is gone; none floats on ice or land.
+func _test_sea_bottles() -> void:
+	var game := SeaGame.new()
+	var sea := SeaBottles.new(game)
+	var top := (game.world.sea_level + 1) * WorldData.CELL
+	var step := 1.0 / 24.0
+	var from := Vector3(1.0, top + 0.5, 0.25)
+	var to := Vector3(3.25, top, 0.25)
+	sea.add(BoxMesh.new(), from, to, 0.5)
+	for i in 6:
+		sea.update(step)
+	_check(sea.list.size() == 1 and not sea.list[0].node.visible, "in the air it is not on the water yet")
+	var node: MeshInstance3D = sea.list[0].node
+	var deepest := INF
+	var ashore := 0
+	var low := INF
+	var high := -INF
+	var neck := INF
+	var secs := 0.0
+	while secs < 40.0:
+		sea.update(step)
+		secs += step
+		if not node.visible:
+			continue
+		var b: Dictionary = sea.list[0]
+		var middle: float = (node.transform * SeaBottles.LINE).y - top
+		var col := SeaBottles.column(b.at)
+		ashore += int(not game.world.sea(col.x, 10, col.y))
+		if b.age < 1.0:
+			deepest = minf(deepest, middle)
+		elif b.age > 3.0:
+			low = minf(low, middle)
+			high = maxf(high, middle)
+			neck = minf(neck, (node.transform * (SeaBottles.LINE + Vector3(4.0, 0.0, 0.0))).y - top)
+	_check(deepest < -0.2, "it plunges as it comes down: %.2f" % deepest)
+	_check(low > -0.2 and high < 0.2 and high - low > 0.1, "then it rocks at the water's top: %.2f..%.2f" % [low, high])
+	_check(neck > 0.0, "its neck stays over the water: %.2f" % neck)
+	_check(ashore == 0, "it never drifts onto the island in its way (%d frames)" % ashore)
+	_check(sea.list[0].at.x > 20 * WorldData.CELL, "and goes round it, out to sea: %s" % [sea.list[0].at])
+	while secs < SeaBottles.AFLOAT + 1.0:
+		sea.update(step)
+		secs += step
+	_check(sea.list.is_empty() and node.is_queued_for_deletion(), "in its time it is gone")
+	# A wind to the shore stops it short of the land at most.
+	game.clock.storm_wind = 2.0
+	game.clock.wind_angle = PI
+	sea.add(BoxMesh.new(), from, Vector3(2.1, top, 0.25), 0.0)
+	for i in 240:
+		sea.update(step)
+	_check(sea.list[0].at.x > to.x, "against a storm it still makes its way out: %s" % [sea.list[0].at])
+	sea.list.clear()
+	sea.add(BoxMesh.new(), from, Vector3(3.25, top, 21.0), 0.0)
+	sea.add(BoxMesh.new(), from, Vector3(1.25, top, 0.25), 0.0)
+	_check(sea.list.is_empty(), "none floats on ice or on the land")
+	game.world_root.free()
 
 
 ## The spring's petals: falling off a blossoming crown and lying strewn round it, as many shown as have fallen
@@ -1008,7 +1094,7 @@ func _test_two_faced_and_cut() -> void:
 
 
 ## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,
-## layer_keeps_thing in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
+## layer_keeps in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
 ## from the wall): a light has a light's, standing, hung or turned; a thing of a room a room's, cut by the build mode's
 ## cut too; a door, a window, a hatch or a ladder, which goes with its building, none. The models read are left
 ## without: what lies on the ground or is held is drawn from them.
@@ -1061,6 +1147,23 @@ static func _marks_of(mesh: ArrayMesh) -> Array:
 	for uv2: Vector2 in mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
 		out[(int(uv2.x) / 16384) & (ChunkMesher.ROOM_VOXEL | ChunkMesher.LIGHT_VOXEL)] = true
 	return out.keys()
+
+
+## What flies (a shot, a thing taken up from the ground on its way to the player: Props.fly_shot, fly) is culled by a box
+## that holds what the shaders draw all along its way, high over the sea's level too, where only its shadow showed.
+func _test_flight_box() -> void:
+	var node := MeshInstance3D.new()
+	node.scale = Vector3.ONE / 16.0
+	var from := Vector3(3.0, 30.0, -4.0)
+	var to := Vector3(4.5, 30.6, -5.0)
+	node.position = from
+	Props._fit_way(node, from, to, 0.5)
+	var held := true
+	for i in 9:
+		node.position = from.lerp(to, i / 8.0) + Vector3(0.0, sin(i / 8.0 * PI) * 0.5, 0.0)
+		held = held and (node.transform * node.custom_aabb).has_point(PixelView.shear(node.position))
+	_check(held, "the box of a thing in flight holds what is drawn of it all the way")
+	node.free()
 
 
 ## A light that burns inside its model (`glow_inside`: a lantern, a pumpkin lantern) shines through voxels of its own

@@ -23,6 +23,7 @@ func run() -> void:
 	_test_endless()
 	_test_snowshoes()
 	_test_tarred_cloak()
+	_test_down_jacket()
 	_test_straw_hat()
 	_test_worn_glow()
 	_test_gear()
@@ -354,6 +355,26 @@ func _test_tarred_cloak() -> void:
 		wet[worn] = ch.vitals.wet
 	_check(wet[false] > 0.0 and is_equal_approx(wet[true], wet[false] * 0.15),
 		"a downpour wets through the tarred cloak 0.15 as fast (%.3f, %.3f)" % [wet[false], wet[true]])
+
+
+## A down jacket worn takes up the rain (`rain_guard` below 0): the same downpour wets the body half as fast again; over it
+## a tarred cloak keeps the rain off as over anything.
+func _test_down_jacket() -> void:
+	var wet := []
+	for worn: Array in [[], ["animals:down_jacket"], ["animals:down_jacket", "tools:tarred_cloak"]]:
+		var ch := Survivor.new()
+		ch.world = WorldData.new(8, Vector2i(16, 16))
+		ch.clock = Clock.new()
+		ch.clock.set_weather(ch.clock.WEATHERS.find_custom(func(w: Dictionary) -> bool: return w.id == "downpour"))
+		ch.body = Body.new()
+		ch.at = Vector3(4.5, 1.0, 5.5) * WorldData.CELL
+		for id: String in worn:
+			ch.give(id, 1)
+			ch.inventory.wear(ch.inventory.slots.find_custom(func(s) -> bool: return s != null and s[0] == id))
+		ch._warm(ch.at, 0.01)
+		wet.append(ch.vitals.wet)
+	_check(wet[0] > 0.0 and is_equal_approx(wet[1], wet[0] * 1.5) and is_equal_approx(wet[2], wet[0] * 0.15),
+		"a downpour wets 1.5 as fast through a down jacket, 0.15 as fast under a cloak over it: %s" % [wet])
 
 
 ## A tree crown overhead weakens the rain: the same downpour wets the body under leaves
@@ -727,6 +748,18 @@ func _test_parts() -> void:
 	_check(w.inventory.count("materials:cord") == 2 and shop.why_not(scythe) == "", "made, the scythe can be started by itself")
 	var crude := CraftPlan.plan(scythe, 1, w.inventory, shop.recipes(), func(_k: Dictionary) -> bool: return false, 20)
 	_check(crude.is_empty(), "a part that cannot be started (its station, tool or season) is not planned")
+	# What a part takes of a group (yarn is spun of any wool) has to be there too, whichever of the group it is.
+	var yarn := Crafting.get_recipe("animals:wool_yarn")
+	var cloth := Crafting.get_recipe("animals:cloth_from_wool_yarn")
+	var able := func(_k: Dictionary) -> bool: return true
+	var spun := ceili(float(cloth.needs[yarn.makes]) / float(yarn.count))
+	_check(CraftPlan.plan(cloth, 1, w.inventory, [yarn], able, 20).is_empty(), "no cloth is planned with no wool")
+	w.inventory.add("animals:sheep_wool", int(yarn.any.wool) * spun - 1)
+	_check(CraftPlan.plan(cloth, 1, w.inventory, [yarn], able, 20).is_empty(), "nor with a tuft too few")
+	w.inventory.add("animals:rabbit_fluff", 1)
+	var woven := CraftPlan.plan(cloth, 5, w.inventory, [yarn], able, 20)
+	_check(woven.size() == spun + 1 and woven[-1].id == cloth.id and woven[0].id == yarn.id,
+		"of just enough wool of two kinds one cloth is planned after its yarn: %s" % [ids.call(woven)])
 
 
 ## «Сделать недостающее» for a blueprint (backlog 2з item 5): what is short is asked of the

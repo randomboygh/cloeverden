@@ -377,24 +377,24 @@ func from_dict(d: Dictionary) -> void:
 	last.clear()
 	shared.clear()
 	_called.clear()
-	for e in d.get("shared", []):
+	for e in d.shared if d.get("shared") is Array else []:
 		if e is Array and e.size() == 2 and e[1] is Array:
 			# JSON gives numbers back as floats.
 			share(int(e[0]), (e[1] as Array).map(func(m: Variant) -> Variant:
 				return [int(m[0]), int(m[1]), int(m[2]), m[3], m[4]] if m is Array and m.size() == 5 \
 					and (m[0] is float or m[0] is int) and (m[1] is float or m[1] is int) and (m[2] is float or m[2] is int) else m))
-	for id in d.get("near_only", []):
+	for id in d.near_only if d.get("near_only") is Array else []:
 		near_only[int(id)] = true
-	for e in d.get("last", []):
+	for e in d.last if d.get("last") is Array else []:
 		if e is Array and e.size() == 2 and (e[1] is float or e[1] is int):
 			last[int(e[0])] = float(e[1])
 	next_team = int(d.get("next", 1))
-	for e in d.get("teams", []):
+	for e in d.teams if d.get("teams") is Array else []:
 		if not e is Dictionary:
 			continue
 		var t := int(e.get("id", 0))
 		var list := []
-		for m in e.get("members", []):
+		for m in e.members if e.get("members") is Array else []:
 			if not of.has(int(m)):
 				list.append(int(m))
 		if t <= 0 or list.size() < 2:

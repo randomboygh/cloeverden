@@ -68,6 +68,7 @@ const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const WorldFile := preload("res://src/client/ui/world_file.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const Share := preload("res://src/client/common/share.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
@@ -134,6 +135,7 @@ func run() -> void:
 	_test_simple_mode_before_works()
 	_test_floating_stick()
 	_test_hud_fade()
+	_test_ui_light()
 	_test_menu_sparrow()
 	_test_menu_sky()
 	_test_menu_glint()
@@ -286,7 +288,7 @@ func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
 ## of today's shaders known (a PC) the other ones, without them (a phone) all, past a limit and after an update only.
 func _test_leftovers() -> void:
 	_check(Leftovers.PASSING.map(func(n: String) -> String: return Leftovers.USER + n) == [ModZip.COPY, ModZip.PACKED,
-		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
+		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, WorldFile.STAGE, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
 	var root := "user://test_leftovers"
 	var list := {"version": 3, "variants": 4, "names": PackedStringArray(["today", "today2", "never_drawn"])}
 	var later := int(Time.get_unix_time_from_system()) + 60
@@ -2714,8 +2716,31 @@ func _test_map_share() -> void:
 	share.step(117.5)
 	_check(game.net.asked.size() == 4, "a teammate gone and back keeps their map: nothing goes again")
 	_test_map_share_kept(a, share, game)
+	_test_map_share_most(b, into)
 	for o: Object in [a, b, share, into]:
 		o.free()
+
+
+## Another's game sends what it likes: the pieces of a teammate open no new region of a map that holds REGIONS_MOST
+## (the caves' TAKEN_MOST), those of a region it has are still laid. `b`'s map holds region (0, 0).
+func _test_map_share_most(b: Minimap, into: MapShare) -> void:
+	var px: int = Minimap.PIECE_PX
+	var land := Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
+	land.fill(Color.GREEN)
+	var cave := Image.create_empty(CaveMap.PIECE_PX, CaveMap.PIECE_PX, false, Image.FORMAT_RGBA8)
+	cave.fill(Color8(0, 200, 0, CaveMap.code_of(5, false)))
+	var bytes := land.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var cave_bytes := cave.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var far := Vector2i(4000, 0)
+	_check(into.take(1, Vector3i(0, 0, 0), cave_bytes) and into.take(1, far, bytes) and b.regions.size() == 2, "a piece far away opens its region")
+	for i in MapShare.REGIONS_MOST:
+		b.regions[Vector2i(-1 - i, 9)] = {}
+	for i in CaveMap.TAKEN_MOST:
+		b.caves.regions[Vector3i(-1 - i, 0, 9)] = {}
+	var had := [b.regions.size(), b.caves.regions.size()]
+	_check(not into.take(1, far * 2, bytes) and not into.take(1, Vector3i(4000, 0, 0), cave_bytes)
+		and had == [b.regions.size(), b.caves.regions.size()], "a map that holds the most opens no more of them")
+	_check(into.take(1, far + Vector2i(1, 0), bytes) and into.take(1, Vector3i(1, 0, 0), cave_bytes), "a region it has is still filled")
 
 
 ## What the teammates were passed goes with the player's map from visit to visit (MapShare.to_dict, MapKeeper), so a
@@ -3432,7 +3457,7 @@ func _test_craft_search() -> void:
 				elif not makes.has(id) and (r.needs.has(id) or CraftPanel.search_names(r).any(
 						func(t: String) -> bool: return Lang.t(t).to_lower().contains(words))):
 					ok = true
-			if not ok and (makes.has(id) or takes.has(id) or not CraftPanel.search_any_item(words)):
+			if not ok and (makes.has(id) or takes.has(id)):
 				lost.append("%s «%s»" % [id, words])
 		_check(lost.is_empty(), "%s: every thing is found by its name in the craft tab: %s" % [code, ", ".join(lost.slice(0, 12))])
 	Lang.use("ru")
@@ -4276,9 +4301,14 @@ class _FadeView:
 		idle = 0.0
 
 
+class _FadeBody:
+	var visible := true
+	var sheet = null
+
+
 class _FadeGame:
 	var view := _FadeView.new()
-	var player = null
+	var player := _FadeBody.new()
 	var render_toggles = null
 
 
@@ -4323,6 +4353,44 @@ class _FadeHud extends Control:
 		return false
 
 
+## The light on the interface's frames (UiLight): the game takes it by steps, so the interface is not drawn anew each
+## frame; in a film (`smooth`) its strength, its colour and what is lit or not go over smoothly.
+func _test_ui_light() -> void:
+	var was := [UiLight.side, UiLight.place, UiLight.rise, UiLight.strength, UiLight.kind, UiLight.version, UiLight.spark_ms]
+	UiLight.aim(Vector2(0.31, 0.6), 0.5, 0.9, false, false)
+	var step := UiLight.side * UiLight.STEPS
+	_check(is_equal_approx(step, roundf(step)), "the light stands at one of its steps")
+	var drawn := UiLight.version
+	UiLight.aim(Vector2(0.311, 0.6), 0.5, 0.91, false, false)
+	_check(UiLight.version == drawn, "the sun a little on: the same step, nothing to draw")
+	UiLight.smooth = true
+	UiLight.aim(Vector2(0.31, 0.6), 0.5, 0.9, false, false)
+	var before := UiLight.side
+	drawn = UiLight.version
+	UiLight.aim(Vector2(0.311, 0.6), 0.5, 0.91, false, false)
+	_check(UiLight.side != before and absf(UiLight.side - before) < 0.01 and is_equal_approx(UiLight.strength, 0.91)
+		and UiLight.version > drawn, "in a film it goes with the sun")
+	for smooth: bool in [false, true]:
+		UiLight.smooth = smooth
+		var most := 0.0
+		var last := []
+		for k in 201:
+			UiLight.side = k / 200.0
+			var now := [UiLight.aside(), UiLight.turned()]
+			for i in last.size():
+				most = maxf(most, absf(now[i] - last[i]))
+			last = now
+		_check(most < 0.1 if smooth else most == 1.0, "the lit sides and a streak's tail turn at once, in a film by and by")
+	UiLight.smooth = false
+	UiLight.side = was[0]
+	UiLight.place = was[1]
+	UiLight.rise = was[2]
+	UiLight.strength = was[3]
+	UiLight.kind = was[4]
+	UiLight.version = was[5]
+	UiLight.spark_ms = was[6]
+
+
 ## The interface left alone (backlog 2м item 8): after 30 s the buttons fade, the minimap with them; after a
 ## minute, with the always-on screen chosen, the screen goes dark, the minimap goes and the world turns to flat
 ## colours for the outlines; a window open counts as not left alone; a tap wakes it all back.
@@ -4349,9 +4417,13 @@ func _test_hud_fade() -> void:
 	_check(fade.idle() == 0.0, "with the bag open the game is not left alone")
 	hud.bag_shown = false
 	view.idle = HudFade.AOD_AFTER + 1.0
+	for i in 9:
+		fade._process(0.1)
+	_check(hud.game.player.visible and hud.minimap.modulate.a > 0.0, "going dark: nothing vanishes before the picture is black")
 	for i in 30:
 		fade._process(0.1)
 	_check(fade.dark == 1.0 and fade.on_display(), "left a minute: the always-on screen stands")
+	_check(not hud.game.player.visible, "the figure is gone, its outline stands for it")
 	_check(hud.minimap.modulate.a == 0.0 and hud.top_row.modulate.a == 0.0, "the minimap and the buttons are gone")
 	_check(fade._flat == 1.0, "the world is drawn in flat colours")
 	fade.wake()
@@ -4359,6 +4431,7 @@ func _test_hud_fade() -> void:
 	for i in 20:
 		fade._process(0.1)
 	_check(fade.dark == 0.0 and fade.shown == 1.0 and fade._flat == 0.0, "and it all comes back")
+	_check(hud.game.player.visible and hud.minimap.modulate.a == 1.0, "the figure and the minimap too")
 	fade.set_mode(1)
 	view.idle = HudFade.AOD_AFTER + 1.0
 	for i in 40:

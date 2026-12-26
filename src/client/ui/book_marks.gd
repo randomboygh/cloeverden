@@ -7,7 +7,8 @@ extends RefCounted
 ## cell in the craft tab) was on the screen (ListSight), in one window for all of them. A
 ## world the book was never opened in has nothing new: its first look is all old, so a
 ## character of an old save is not met by a dot on every row. An article that is needed now is new again, read or
-## not (`renew`, BookHint).
+## not (`renew`, BookHint). Apart from the dots: the things whose card was opened (`visited`), an old character's none yet;
+## the name of any other in the bag and the craft tab carries «?» (ThingLink).
 
 const Content := preload("res://src/shared/content/content.gd")
 
@@ -18,12 +19,12 @@ static var path := "user://book.cfg"
 ## craft tab is built with the HUD), so a world's every recipe came new and stayed so.
 const VERSION := 2
 
-## The marks read from the file, one copy for every window that shows them: file and section -> {read, opened}.
+## The marks read from the file, one copy for every window that shows them: file and section -> {read, opened...} (_data).
 static var _kept := {}
 
 var _section := ""
 ## The marks of this world and character (_kept): `read` the keys seen, `opened` whether it was marked before, `renewed` the
-## keys made new again and not seen since, `turns` how many times one was.
+## keys made new again and not seen since, `turns` how many times one was, `visited` the things whose card was opened.
 var _data: Dictionary
 ## The book was opened in this world before, or its marks started (`start`): only then is anything new.
 var opened: bool:
@@ -37,13 +38,15 @@ func _init(game) -> void:
 	if _kept.has(at):
 		_data = _kept[at]
 		return
-	_data = {"read": {}, "opened": false, "renewed": {}, "turns": 0}
+	_data = {"read": {}, "opened": false, "renewed": {}, "turns": 0, "visited": {}}
 	_kept[at] = _data
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK or not cfg.has_section(_section):
 		return
 	for k in cfg.get_value(_section, "renewed", PackedStringArray()):
 		_data.renewed[k] = true
+	for id in cfg.get_value(_section, "visited", PackedStringArray()):
+		_data.visited[id] = true
 	if int(cfg.get_value(_section, "version", 1)) >= VERSION:
 		_data.opened = true
 		for k in cfg.get_value(_section, "read", PackedStringArray()):
@@ -97,13 +100,20 @@ func new_articles(knows) -> Array:
 	return out.map(func(r: Dictionary) -> String: return r.id)
 
 
-## Marks every one of `keys` seen and keeps them, with what another game of this device marked
-## meanwhile.
-func read_all(keys: PackedStringArray) -> void:
+## Whether the card of thing `id` was opened, in this world by this character.
+func visited(id: String) -> bool:
+	return _data.visited.has(id)
+
+
+## Marks every one of `keys` seen, and the card of `thing` opened, if given, and keeps them, with what another game of
+## this device marked meanwhile.
+func read_all(keys: PackedStringArray, thing := "") -> void:
 	var cfg := _take_file()
 	for k in keys:
 		_data.read[k] = true
 		_data.renewed.erase(k)
+	if thing != "":
+		_data.visited[thing] = true
 	_data.opened = true
 	_keep(cfg)
 
@@ -125,6 +135,8 @@ func turns() -> int:
 func _take_file() -> ConfigFile:
 	var cfg := ConfigFile.new()
 	cfg.load(path)
+	for id in cfg.get_value(_section, "visited", PackedStringArray()):
+		_data.visited[id] = true
 	if int(cfg.get_value(_section, "version", 1)) >= VERSION:
 		for k in cfg.get_value(_section, "read", PackedStringArray()):
 			_data.read[k] = true
@@ -137,6 +149,7 @@ func _keep(cfg: ConfigFile) -> void:
 		cfg.set_value(_section, "version", VERSION)
 		cfg.set_value(_section, "read", PackedStringArray(_data.read.keys()))
 	cfg.set_value(_section, "renewed", PackedStringArray(_data.renewed.keys()))
+	cfg.set_value(_section, "visited", PackedStringArray(_data.visited.keys()))
 	cfg.save(path)
 
 

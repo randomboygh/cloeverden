@@ -104,16 +104,38 @@ func _build_and_farm(shot: Dictionary) -> void:
 		if not main.session.placed.put_at(main.host.player, t[0], feet + Vector3i(t[1][0], t[1][1], t[1][2]),
 				main.world.size_y, int(t[2]) if t.size() > 2 else -1):
 			print("not set in: ", t)
+	if shot.has("set_in"):
+		_take_cut_out()
 	_into_bag(wanted)
 	if not wanted.is_empty():
 		_room_in_bag(wanted, 4)
+	if shot.has("stand_on"):
+		# `stand_on` [x, y, z]: the player put there, cells off the feet, on what was built (a porch over a slope).
+		main.player.position = (Vector3(feet) + Vector3(0.5 + float(shot.stand_on[0]), float(shot.stand_on[1]), 0.5 + float(shot.stand_on[2]))) * CELL
 	if shot.has("set_in") or not wanted.is_empty():
 		for i in 30:
 			await process_frame
+	if shot.has("set_in") or shot.has("flights"):
+		# The doors' and windows' holes in the walls and what was built, whole before the first frame.
+		_catch_up()
 	if not wanted.is_empty() and main.build.on:
 		# What was new in the bag went into the hand and turned the panel to its tab: a things' tab shades every
 		# block (BuildPalette.only).
 		main.build.set_filter("blocks")
+
+
+## The blocks that doors and windows took out of their walls picked up: a player at work does it, but only three cells
+## around, and the rest would lie in the openings behind the glass.
+func _take_cut_out() -> void:
+	for e: Dictionary in main.session.placed.things:
+		for off: Vector3i in e.get("cut", {}):
+			var cell: Vector3i = e.cell + off
+			var key := WorldData.chunk_key(cell.x, cell.z)
+			var lying: Array = main.world.drops.get(key, [])
+			for i in range(lying.size() - 1, -1, -1):
+				if Vector3i((lying[i][1] / CELL + Vector3.UP * 0.1).floor()) == cell:
+					main.world.take_drop(key, i)
+			main.session.actions.drops_changed.emit(key)
 
 
 ## What act `act` of `shot` takes from the bag, [[item, count], ...].

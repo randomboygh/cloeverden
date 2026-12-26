@@ -331,11 +331,13 @@ func _end(t: Dictionary, players: Array, why: String, quiet := 0) -> void:
 	changed.emit(t.ids)
 
 
-## What a stack is for an offer: the thing, its quality, words or dye, whether it holds
-## things, and the wear of a tool (food going off changes no offer).
+## What a stack is for an offer: the thing, its quality, words or dye, a copy of what it holds
+## (a chest or a bag with something taken out of it is another offer; what lies in one keeps),
+## and the wear of a tool (food going off changes no offer).
 static func _key_of(s: Array) -> Array:
 	var worn := Inventory.worn_of(s) if Items.spoils(s[0]) <= 0.0 else 0
-	return [s[0], Inventory.quality(s), Inventory.text_of(s), Inventory.held(s) != null, worn]
+	var inside: Variant = Inventory.held(s)
+	return [s[0], Inventory.quality(s), Inventory.text_of(s), inside.duplicate(true) if inside != null else null, worn]
 
 
 ## A bag like `bag` to try a swap on: its slots and busy slots copied.

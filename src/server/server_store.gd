@@ -44,7 +44,7 @@ var info := {}
 ## world.json as read, or as last written but the things placed.
 var meta := {}
 ## Whose world it is (OwnPlayer.settle), {} on a server that knows no owner: the player of `own.key` has
-## the world's own character.
+## the world's own character; `own.keys` are those the player of this computer goes by (Server.owned_by).
 var own := {}
 ## Asks the game that made the server for what it alone keeps of its player (SaveGame.own_parts); not valid without one.
 var own_parts := Callable()
@@ -397,6 +397,9 @@ func _world_meta(next_id: int) -> Dictionary:
 	out.next_player = next_id
 	if int(own.get("id", 0)) != 0:
 		out.own = own.id
+	elif meta.has("own"):
+		# A world given away is nobody's as long as no one it could belong to plays it (OwnPlayer.handed).
+		out.own = meta.own
 	return out
 
 

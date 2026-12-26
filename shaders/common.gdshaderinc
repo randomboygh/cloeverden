@@ -237,10 +237,8 @@ global uniform vec2 light_side;
 // the world (light_stretch), so their light stays round them however the view tilts.
 global uniform float light_reach;
 
-// Where the world point p is drawn: moved up the image by its height (PixelView.shear). The tops are never stretched
-// along it: PixelView.view_of gives a view_squash of 1 at any tilt.
 vec3 shear(vec3 p) {
-	vec2 s = p.xz + view_up * (view_slope * p.y);
+	vec2 s = p.xz + view_up * (dot(p.xz, view_up) * (view_squash - 1.0) + view_slope * p.y);
 	return vec3(s.x, p.y, s.y);
 }
 
@@ -250,6 +248,8 @@ vec3 shear(vec3 p) {
 // faces the light reaches are found along the way undone.
 vec3 unshear_dir(vec3 d) {
 	vec2 s = d.xz - view_up * (view_slope * d.y);
+	float along = dot(s, view_up);
+	s += view_up * (along / view_squash - along);
 	return vec3(s.x, d.y, s.y);
 }
 
@@ -298,14 +298,10 @@ vec3 stand_tall(vec3 p, vec3 o) {
 	return vec3(p.x, o.y + (p.y - o.y) / (view_slope > 0.01 ? view_slope : 1.0), p.z);
 }
 
-// A random number 0..1 of a place on a plane. The third number of the usual three is the first again, so two do; the
-// product is written out as it is so that every place keeps the number it had. It and noise_at are the most of a big
-// shader's instructions, and a phone's browser builds a program over a millisecond longer for each place that asks for
-// one: several are asked for by one line in a loop (docs/systems/rendering/pitfalls.md).
 float hash12(vec2 p) {
-	p = fract(p * 0.1031);
-	p += dot(vec3(p, p.x), p.yxx + 33.33);
-	return fract((p.x + p.y) * p.x);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 float hash13(vec3 p3) {
@@ -325,11 +321,7 @@ global uniform float aod_flat;
 vec3 aod_flat_look(float id, vec3 n) {
 	vec3 a = abs(n);
 	float way = a.y >= a.x && a.y >= a.z ? (n.y > 0.0 ? 0.0 : 1.0) : (a.x >= a.z ? (n.x > 0.0 ? 2.0 : 3.0) : (n.z > 0.0 ? 4.0 : 5.0));
-	vec2 own = vec2(0.0);
-	for (int k = 0; k < 2; k++) {
-		own = vec2(own.y, floor(hash12(vec2(id, k == 0 ? 1.7 : 5.3)) * 16.0) / 15.0);
-	}
-	return vec3(own, way / 5.0);
+	return vec3(floor(hash12(vec2(id, 1.7)) * 16.0) / 15.0, floor(hash12(vec2(id, 5.3)) * 16.0) / 15.0, way / 5.0);
 }
 
 // Share of its leaves a tree still has, by what it does over the year (the alpha of
@@ -353,26 +345,21 @@ float leaves_left(float kind) {
 }
 
 // Ordered 4x4 dither: the threshold (0..1) of texel `t`.
-// Its rows (0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5), sixteenths, are the bits of x ^ y and of y, mixed.
 float bayer4(vec2 t) {
-	ivec2 i = ivec2(floor(t));
-	i.x ^= i.y;
-	return dot(vec4(i.xyxy & ivec4(1, 1, 2, 2)), vec4(0.5, 0.25, 0.0625, 0.03125)) + 0.03125;
+	ivec2 i = ivec2(mod(t, 4.0));
+	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+	return (float(m[i.y * 4 + i.x]) + 0.5) / 16.0;
 }
 
 // How bright the light of a torch or a fire is at `d`, the distance as a share of its
 // range, on `texel` of the picture (see light_texel): the falloff (LIGHT_FALLOFF) in
 // steps of 1 / LIGHT_STEPS, each texel the step below or above by an ordered dither;
-// `face` scales it before the steps (how squarely a face meets the light). light_step takes the texel's `dither`.
-float light_step(float d, float dither, float face) {
+// `face` scales it before the steps (how squarely a face meets the light).
+float light_ring(float d, vec2 texel, float face) {
 	float f = pow(clamp(1.0 - d, 0.0, 1.0), LIGHT_FALLOFF) * face;
 	float v = f * LIGHT_STEPS;
 	float low = floor(v);
-	return (low + step(dither, v - low)) / LIGHT_STEPS;
-}
-
-float light_ring(float d, vec2 texel, float face) {
-	return light_step(d, bayer4(texel), face);
+	return (low + step(bayer4(texel), v - low)) / LIGHT_STEPS;
 }
 
 // The texel of the picture a point is on, from its sheared x and z (VERTEX.xz after
@@ -411,7 +398,6 @@ float cloud_light(vec3 p) {
 // an independent pattern. Sampled per world texel so patch edges are pixel steps.
 float ground_patch(vec2 xz, float salt) {
 	vec2 t = floor(xz * TEXELS) / TEXELS;
-	// Written out, not in a loop: nearly every point of the ground asks for two or three patches.
 	float a = noise_at(t / 23.0 + vec2(salt * 0.37, salt * 0.61));
 	float b = noise_at(t / 7.0 + vec2(salt * 0.71, 0.5 + salt * 0.13));
 	// Spread about 0.22 around 0.5: 0.2 and below is the lowest tenth.
@@ -430,22 +416,22 @@ float ground_patch(vec2 xz, float salt) {
 const float SNOW_SPREAD = 1.8;
 const float SNOW_EDGE = 4.0;
 const float SNOW_THICKEN = 2.0;
-
-// The same by that noise, `spot` (ground_patch with 17), where snow lies at all.
-float snow_lies(float spot, float amount) {
-	return clamp((spot - 1.0 + amount * SNOW_SPREAD) * SNOW_EDGE, 0.0, 1.0) * min(amount * SNOW_THICKEN, 1.0);
-}
-
 float snow_cover(vec2 xz, float amount) {
-	return amount <= 0.0 ? 0.0 : snow_lies(ground_patch(xz, 17.0), amount);
+	if (amount <= 0.0) {
+		return 0.0;
+	}
+	float spot = clamp((ground_patch(xz, 17.0) - 1.0 + amount * SNOW_SPREAD) * SNOW_EDGE, 0.0, 1.0);
+	return spot * min(amount * SNOW_THICKEN, 1.0);
 }
 
-// Whether a texel of grass ground is bare dirt: the low spots of the patch noise that says how `lush` the
-// grass is there (ground_patch(xz, 0.0)), with a dithered rim.
-bool bare_at(vec2 xz, float lush) {
-	return lush + (hash12(floor(xz * TEXELS)) - 0.5) * 0.06 <= 0.2;
+// 1 where a texel of grass ground is bare dirt: the low spots of the patch noise,
+// with a dithered rim.
+float bare_ground(vec2 xz) {
+	vec2 t = floor(xz * TEXELS);
+	return step(ground_patch(xz, 0.0) + (hash12(t) - 0.5) * 0.06, 0.2);
 }
 
+// Colour of grass at this spot: darker lush islands and drier yellowish meadows.
 // The grass of the season: as it withers, its green drains to a pale straw of about
 // its own lightness, a little lighter; a hint of the green stays.
 vec3 wither(vec3 col) {
@@ -453,14 +439,13 @@ vec3 wither(vec3 col) {
 	return mix(col, l * vec3(1.32, 1.12, 0.74), grass_wither * 0.88);
 }
 
-// Colour of grass by how `lush` and how `dry` it is at its spot: darker lush islands and drier yellowish meadows.
-vec3 grass_tones(float lush, float dry) {
-	vec3 k = lush > 0.68 ? vec3(0.88, 0.94, 0.9) : (lush < 0.4 ? vec3(1.05, 1.03, 0.96) : vec3(1.0));
-	return dry > 0.7 ? k * vec3(1.1, 1.02, 0.78) : k;
-}
-
 vec3 grass_variation(vec2 xz) {
-	return grass_tones(ground_patch(xz, 0.0), ground_patch(xz, 3.0));
+	float lush = ground_patch(xz, 0.0);
+	float dry = ground_patch(xz, 3.0);
+	vec3 k = vec3(1.0);
+	k *= lush > 0.68 ? vec3(0.88, 0.94, 0.9) : (lush < 0.4 ? vec3(1.05, 1.03, 0.96) : vec3(1.0));
+	k *= dry > 0.7 ? vec3(1.1, 1.02, 0.78) : vec3(1.0);
+	return k;
 }
 
 // Each 16x16 tile on the ground (two by two cells) is mirrored one of four ways, so it
@@ -480,7 +465,7 @@ ivec2 tile_mirror(ivec2 t, vec2 cell) {
 // top of the ground or water plus one, a 1 over water, under 0.5 on land (a little there
 // on a shore's slope going on down, see RoofMap.deep_code).
 vec4 column(vec2 col) {
-	return texelFetch(roof_map, ivec2(col) & ivec2(wrap_size / CELL) - 1, 0);
+	return texelFetch(roof_map, ivec2(mod(col, wrap_size / CELL)), 0);
 }
 
 // Level of the highest cell over the column at `xz` that keeps rain and snow off,
@@ -507,14 +492,11 @@ float roof_cover(vec2 xz, float y) {
 	vec2 c = xz / CELL - 0.5;
 	vec2 b = floor(c);
 	vec2 f = c - b;
-	// roofed() of the four at once.
-	ivec2 a = ivec2(b);
-	ivec2 last = ivec2(wrap_size / CELL) - 1;
-	vec4 tops = vec4(texelFetch(roof_map, a & last, 0).r, texelFetch(roof_map, (a + ivec2(0, 1)) & last, 0).r,
-		texelFetch(roof_map, (a + ivec2(1, 0)) & last, 0).r, texelFetch(roof_map, (a + 1) & last, 0).r);
-	vec4 over = vec4(lessThan(vec4(y), (tops * 255.0 - 1.0) * CELL - 0.01));
-	vec2 r = mix(over.xy, over.zw, f.x);
-	return mix(r.x, r.y, f.y);
+	float r00 = roofed((b + 0.5) * CELL, y) ? 1.0 : 0.0;
+	float r10 = roofed((b + vec2(1.5, 0.5)) * CELL, y) ? 1.0 : 0.0;
+	float r01 = roofed((b + vec2(0.5, 1.5)) * CELL, y) ? 1.0 : 0.0;
+	float r11 = roofed((b + 1.5) * CELL, y) ? 1.0 : 0.0;
+	return mix(mix(r00, r10, f.x), mix(r01, r11, f.x), f.y);
 }
 
 // True where point xz at height y, open to the sky itself, lies in the rim along the edge of
@@ -541,11 +523,6 @@ int corner_distance(ivec2 t, int k, int shape) {
 	return int(floor(float(mid) - r + 0.5));
 }
 
-// How far texel `texel` of the screen's plane is from the middle of the player's body, in world units.
-float from_body(vec2 texel) {
-	return length((texel + 0.5) / TEXELS - grid_plane(player_pos + vec3(0.0, 0.5, 0.0)));
-}
-
 // The clear window round the player in the ghost over the cut: whole within WINDOW_IN
 // world units of the middle of their body on the screen, thinning out by dither to
 // WINDOW_OUT.
@@ -557,12 +534,28 @@ const float WINDOW_OUT = 2.25;
 // deep it is: the level above the picked one keeps every other texel, the next every fourth,
 // then every eighth and sixteenth, and the fifth is gone. Texels are counted on the
 // screen plane, so the pattern stays put on the world as the view moves; the player
-// always shows through. How much of what stands at height `y` over the cut is drawn at `texel`.
-float ghost_share(float y, vec2 texel) {
+// always shows through. True where the texel of height `y` at `texel` is left out.
+bool cut_dither(float y, vec2 texel) {
+	if (y <= cut_height + 0.01) {
+		return false;
+	}
 	// The ghost leaves a clear window around the player, its rim dithered away.
-	float rim = clamp((from_body(texel) - WINDOW_IN) / (WINDOW_OUT - WINDOW_IN), 0.0, 1.0);
+	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
+	float rim = clamp((length((texel + 0.5) / TEXELS - body) - WINDOW_IN) / (WINDOW_OUT - WINDOW_IN), 0.0, 1.0);
 	float above = floor((y - cut_height) / CELL - 0.01);
-	return above > 3.5 ? 0.0 : 0.5 / exp2(above) * rim;
+	return above > 3.5 || bayer4(texel) >= 0.5 / exp2(above) * rim;
+}
+
+// How much of the `i`th layer (1 the nearest the player) is drawn, when the first
+// `first` are drawn by layer_density and the next `stretch` fade out evenly.
+float layer_share(float i, float first, float stretch) {
+	if (i < 0.5) {
+		return 1.0;
+	}
+	if (i < first + 0.5) {
+		return layer_density;
+	}
+	return layer_density * clamp(1.0 - (i - first) / max(stretch, 1.0), 0.0, 1.0);
 }
 
 // How many slices in front of the player's own the cell `c` (whole cells) is, toward the
@@ -587,11 +580,7 @@ float layer_alpha(vec3 c) {
 	if (front < 0.5 || above < 0.5) {
 		return 1.0;
 	}
-	// By the slices and by the levels at once: whole as far as the first of them, then thinner over a stretch.
-	vec2 i = vec2(front, above);
-	vec2 kept = clamp(1.0 - (i - layer_fade.xz) / max(layer_fade.yw, vec2(1.0)), 0.0, 1.0);
-	kept = mix(kept, vec2(1.0), lessThan(i, layer_fade.xz + 0.5));
-	return layer_density * min(kept.x, kept.y);
+	return min(layer_share(front, layer_fade.x, layer_fade.y), layer_share(above, layer_fade.z, layer_fade.w));
 }
 
 // The way from the world toward the camera, of length 1.
@@ -599,16 +588,23 @@ vec3 toward_camera() {
 	return normalize(unshear_dir(vec3(0.0, 1.0, 0.0)));
 }
 
-// True where the texel `texel` (on the screen plane, so the pattern stays put on the world; its bayer4 is `dither`) of a
-// thing at `p` is not drawn because of the cut: the view in layers leaves out what is in front of the player and over
-// their head (layer_alpha, `p` a point inside its cell), a cut picked by hand the levels above it but their ghost
-// (ghost_share).
-bool cut_hides(vec3 p, vec2 texel, float dither) {
-	bool layers = layer_view.x > 0.5;
-	if (!layers && p.y <= cut_height + 0.01) {
+// True where the view in layers leaves out the texel `texel` (on the screen plane, so
+// the pattern stays put on the world) of a thing at `p`, a point inside its cell.
+bool layer_hides(vec3 p, vec2 texel) {
+	return layer_view.x > 0.5 && bayer4(texel) >= layer_alpha(floor(p / CELL));
+}
+
+// True where the texel `texel` of a thing at `p` is not drawn because of the cut: the
+// layers in front of the player and over their head (layer_hides), or the ghost of the
+// levels above a cut picked by hand (cut_dither).
+bool cut_hides(vec3 p, vec2 texel) {
+	if (layer_view.x > 0.5) {
+		return layer_hides(p, texel);
+	}
+	if (p.y <= cut_height + 0.01) {
 		return false;
 	}
-	return dither >= (layers ? layer_alpha(floor(p / CELL)) : ghost_share(p.y, texel));
+	return cut_dither(p.y, texel);
 }
 
 // Whether a built thing at `p` (a block set by hand, a placed thing, the blueprint's
@@ -618,8 +614,7 @@ bool above_build_cut(vec3 p) {
 }
 
 bool above_cut(vec3 p) {
-	vec2 texel = floor(grid_plane(p) * TEXELS);
-	return cut_hides(p, texel, bayer4(texel));
+	return cut_hides(p, floor(grid_plane(p) * TEXELS));
 }
 
 // For plants, motes and sunlight: above the cut they stay as a ghost like the ground
@@ -638,18 +633,6 @@ const float SEE_FRONT = 0.5;
 // The same for a low thing (a bush), whose middle is barely above the player's feet.
 const float LOW_FRONT = 0.25;
 
-// How many of the texels `near` the player's body on the screen (from_body) of a thing at `p` give way within `reach`
-// of it, the thing `front` nearer the viewer than the player (see_through).
-float clears(float near, vec3 p, float reach, float front) {
-	// None on the always-on screen: thinned leaves would be a field of dots between two flat colours.
-	if (aod_flat > 0.0) {
-		return 0.0;
-	}
-	float toward = view_slope / view_squash;
-	float before = p.y - dot(p.xz, view_up) * toward - (player_pos.y - dot(player_pos.xz, view_up) * toward);
-	return 0.5 * clamp((reach + SEE_RIM - near) / SEE_RIM, 0.0, 1.0) * clamp((before - front) / front, 0.0, 1.0);
-}
-
 // How many of the texels of a crown or a trunk at `p` (the texel `texel` of the
 // picture's pixels on the world) give way round the player when it stands nearer the
 // viewer than them: every other one (0.5) within SEE_THROUGH, fewer and fewer over a
@@ -659,7 +642,17 @@ float clears(float near, vec3 p, float reach, float front) {
 // way, keep the window open together; and graded both ways, so a step of the player
 // takes or gives back single texels, not whole clumps at once, which flickered.
 float see_through(vec2 texel, vec3 p) {
-	return clears(from_body(texel), p, SEE_THROUGH, SEE_FRONT);
+	// None on the always-on screen: thinned leaves would be a field of dots between two flat colours.
+	if (aod_flat > 0.0) {
+		return 0.0;
+	}
+	vec2 frag = (texel + 0.5) / TEXELS;
+	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
+	float near = length(frag - body);
+	float toward = view_slope / view_squash;
+	float before = p.y - dot(p.xz, view_up) * toward - (player_pos.y - dot(player_pos.xz, view_up) * toward);
+	return 0.5 * clamp((SEE_THROUGH + SEE_RIM - near) / SEE_RIM, 0.0, 1.0)
+		* clamp((before - SEE_FRONT) / SEE_FRONT, 0.0, 1.0);
 }
 
 // As see_through for a tree's trunk: over the figure of the player (within SEE_FIGURE
@@ -668,15 +661,25 @@ float see_through(vec2 texel, vec3 p) {
 const float SEE_FIGURE = 0.6;
 
 float trunk_through(vec2 texel, vec3 p) {
-	float near = from_body(texel);
-	return clears(near, p, SEE_THROUGH, SEE_FRONT) * (1.0 + clamp((SEE_FIGURE + SEE_RIM - near) / SEE_RIM, 0.0, 1.0));
+	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
+	float near = length((texel + 0.5) / TEXELS - body);
+	return see_through(texel, p) * (1.0 + clamp((SEE_FIGURE + SEE_RIM - near) / SEE_RIM, 0.0, 1.0));
 }
 
 // As see_through for a bush: a low thing hides the player only where it lies over
 // their figure and just in front of them, so it clears there alone (a bush a few
 // cells in front, low under the player's feet on the screen, stays whole).
 float low_through(vec2 texel, vec3 p) {
-	return clears(from_body(texel), p, SEE_FIGURE, LOW_FRONT);
+	// None on the always-on screen: thinned leaves would be a field of dots between two flat colours.
+	if (aod_flat > 0.0) {
+		return 0.0;
+	}
+	vec2 body = grid_plane(player_pos + vec3(0.0, 0.5, 0.0));
+	float near = length((texel + 0.5) / TEXELS - body);
+	float toward = view_slope / view_squash;
+	float before = p.y - dot(p.xz, view_up) * toward - (player_pos.y - dot(player_pos.xz, view_up) * toward);
+	return 0.5 * clamp((SEE_FIGURE + SEE_RIM - near) / SEE_RIM, 0.0, 1.0)
+		* clamp((before - LOW_FRONT) / LOW_FRONT, 0.0, 1.0);
 }
 
 // How much of the colour at height `y` gives way to `depth_haze`: what shows above the
@@ -737,39 +740,34 @@ vec4 low_land(vec2 xz) {
 // drift with the wind. The ground under it is blended between the column centres round
 // `p`, a trunk or a wall standing no higher in it than a cell over the lowest of them,
 // so the fog goes up their sides; nothing under a roof or in a cave gets any. A little
-// thinner round the player, so they can see where they go, by the `dither` (bayer4) of the
-// texel of the screen's plane `p` is on.
+// thinner round the player, so they can see where they go.
 // How far over its depth the fog's layer thins out to nothing (see fog_at).
 const float FOG_TOP = 1.6;
 
-float fog_at(vec3 p, float dither) {
+float fog_at(vec3 p) {
 	vec2 c = p.xz / CELL - 0.5;
+	vec2 f = fract(c);
 	vec2 b = floor(c);
-	// The tops of the four columns about it, and which of them hold water.
-	ivec2 a = ivec2(b);
-	ivec2 last = ivec2(wrap_size / CELL) - 1;
-	vec4 c00 = texelFetch(roof_map, a & last, 0);
-	vec4 c10 = texelFetch(roof_map, (a + ivec2(1, 0)) & last, 0);
-	vec4 c01 = texelFetch(roof_map, (a + ivec2(0, 1)) & last, 0);
-	vec4 c11 = texelFetch(roof_map, (a + 1) & last, 0);
+	vec4 c00 = column(b);
+	vec4 c10 = column(b + vec2(1.0, 0.0));
+	vec4 c01 = column(b + vec2(0.0, 1.0));
+	vec4 c11 = column(b + vec2(1.0, 1.0));
 	vec4 tops = floor(vec4(c00.b, c10.b, c01.b, c11.b) * 255.0 + 0.5) * CELL;
-	vec4 wet = vec4(c00.a, c10.a, c01.a, c11.a);
-	vec4 f = vec4(1.0 - fract(c), fract(c));
-	vec4 w = f.xzxz * f.yyww;
+	vec4 w = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
 	// The lowest of the four columns, each counting less as `p` nears the line where it
 	// drops out of the four (its weight 0): a plain minimum jumps there, and the fog
 	// with it, in straight seams along the columns' centres.
 	vec4 lows = tops + (1.0 - smoothstep(0.0, 0.2, w)) * 64.0;
-	lows.xy = min(lows.xy, lows.zw);
-	float lowest = min(lows.x, lows.y);
+	float lowest = min(min(lows.x, lows.y), min(lows.z, lows.w));
 	// Far below the ground about it (a shaft, a cave) the fog does not reach. The bed of a
 	// river or a lake does, as under the fog on its water, and so do the slivers of a
 	// shore's steps a level or two down: left clear, they showed through the fog as dark
 	// spots and triangles where the water's surface leaves a gap at a shore. It thins out
 	// over a cell there, not in a straight cut across a wall.
 	// Over 0.5 only water: a little on land marks a shore's slope going on down (RoofMap.deep_code).
-	float water = dot(step(vec4(0.5), wet), w);
-	float reach = clamp(max((p.y - lowest) / CELL + 3.2, water * 5.0), 0.0, 1.0);
+	vec4 wet = step(vec4(0.5), vec4(c00.a, c10.a, c01.a, c11.a));
+	float water = dot(wet, w);
+	float reach = max(clamp((p.y - lowest) / CELL + 3.2, 0.0, 1.0), clamp(water * 5.0, 0.0, 1.0));
 	if (reach <= 0.0) {
 		return 0.0;
 	}
@@ -779,18 +777,12 @@ float fog_at(vec3 p, float dither) {
 	// is the coarse mean of the land (ground_low) a few units round, each look held to
 	// a little over the ground here: a hill or a wall beside would otherwise make the fog
 	// thicker at once where a look passes its edge, in straight lines over flat land.
-	// Both sides are the coarse land, the place itself (`here`, the last look) too:
-	// measured from the ground right here, the rim of a pit (whose blended ground dips
-	// into it) came out a low place, a bright ring of thick fog round the hole.
-	vec4 looks = vec4(0.0);
-	float here = 0.0;
-	vec2 off = vec2(3.0);
-	for (int k = 0; k < 5; k++) {
-		looks = vec4(looks.yzw, here);
-		here = low_land(p.xz + off).r * 255.0 * CELL;
-		// The corner across, the two others, then the place itself.
-		off = k == 3 ? vec2(0.0) : (k == 1 ? vec2(3.0, -3.0) : -off);
-	}
+	vec4 looks = vec4(low_land(p.xz + 3.0).r, low_land(p.xz - 3.0).r, low_land(p.xz + vec2(3.0, -3.0)).r,
+		low_land(p.xz + vec2(-3.0, 3.0)).r) * 255.0 * CELL;
+	// Both sides are the coarse land, the place itself too: measured from the ground
+	// right here, the rim of a pit (whose blended ground dips into it) came out a low
+	// place, a bright ring of thick fog round the hole.
+	float here = low_land(p.xz).r * 255.0 * CELL;
 	float around = dot(min(looks, vec4(here + 1.5)), vec4(0.25));
 	float low = clamp((around - here) / 1.5, 0.0, 1.0);
 	// The layer's floor: the ground here, or the land about where that is higher, so a
@@ -800,12 +792,7 @@ float fog_at(vec3 p, float dither) {
 	low = max(max(low, clamp(1.0 - (ground - fog_sea) / 4.0, 0.0, 1.0) * 0.8), water);
 	// Banks: two layers of drifting noise lift and lower the top and thin the fog.
 	vec2 q = p.xz + fog_drift;
-	vec3 ask = vec3(q / 40.0, 0.65);
-	float bank = 0.0;
-	for (int k = 0; k < 2; k++) {
-		bank += noise_at(ask.xy) * ask.z;
-		ask = vec3(q / 13.0 + 0.37, 0.35);
-	}
+	float bank = noise_at(q / 40.0) * 0.65 + noise_at(q / 13.0 + 0.37) * 0.35;
 	bank = clamp((bank - 0.3) * 2.2, 0.0, 1.0);
 	// Over flat land the layer is still deep enough to hide a ledge or a stump a few
 	// levels high, and it thins out up to FOG_TOP times its depth with no edge, so what
@@ -817,7 +804,7 @@ float fog_at(vec3 p, float dither) {
 	// Thinner round the player, in three dithered steps like the light, not a smooth
 	// ring.
 	float near = smoothstep(1.0, 4.0, length(p.xz - player_pos.xz));
-	near = floor(near * 3.0 + dither) / 3.0;
+	near = floor(near * 3.0 + bayer4(floor(grid_plane(p) * TEXELS))) / 3.0;
 	return m * mix(0.6, 1.0, near) * reach;
 }
 
@@ -862,29 +849,21 @@ float overcast() {
 	return clamp((cloud_cover - 0.3) / 0.6, 0.0, 1.0);
 }
 
-// sun_reach by the texel's `dither` and how far the sky is closed (`murk`, overcast).
-float sun_edge(float attenuation, float dither, float murk) {
-	return step(0.5 + (dither - 0.5) * SHADOW_SOFT * murk, attenuation);
-}
-
 // What of the sun or the moon reaches a texel, 0 in a shadow .. 1, from Godot's shadow attenuation. Under a
 // clear sky the shadow's edge is cut hard at half; the more clouds close the sky, the wider the edge is
 // dithered on the picture's texels over the shadow map's own soft rim (PCF and the map's linear filter: two
 // or three texels of the map), so a shadow under an overcast sky fades out over a few pixels.
-const vec2 SUN_DITHER = vec2(1.0, 3.0);
 float sun_reach(float attenuation, vec2 texel) {
-	return sun_edge(attenuation, bayer4(texel + SUN_DITHER), overcast());
+	return step(0.5 + (bayer4(texel + vec2(1.0, 3.0)) - 0.5) * SHADOW_SOFT * overcast(), attenuation);
 }
 
 vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, float specular, bool directional,
 		float clouds, vec2 texel, float stretch) {
 	float ndl = clamp(dot(normal, directional ? sun_view : light), 0.0, 1.0);
-	// The dither of the sun's shadow (sun_reach) and that of a lamp's steps (light_ring).
-	float dither = bayer4(texel + (directional ? SUN_DITHER : vec2(0.0)));
 	if (directional) {
 		// The thicker the clouds, the more light the sky's own glow puts into a shadow.
-		float murk = overcast();
-		float shadow = min(mix(mix(SHADOW_DEEP, SHADOW_DEEP_OVERCAST, murk), 1.0, sun_edge(attenuation, dither, murk)), clouds);
+		float sun_deep = mix(SHADOW_DEEP, SHADOW_DEEP_OVERCAST, overcast());
+		float shadow = min(mix(sun_deep, 1.0, sun_reach(attenuation, texel)), clouds);
 		// The top band is only reached by slopes facing the sun, never by flat ground.
 		float lit = ndl > 0.9 ? 1.12 : (ndl > 0.55 ? 1.0 : (ndl > 0.2 ? 0.7 : (ndl > 0.02 ? 0.4 : 0.0)));
 		// A face turned away from a low sun is no darker than ground in a shadow, so
@@ -918,7 +897,8 @@ vec3 toon_light(vec3 normal, vec3 light, vec3 light_color, float attenuation, fl
 	// dithered steps of the light: a hard step at a slant of 0.2 drew a disc with an edge
 	// round a light held high over flat ground (a lantern: 2026-12-04).
 	float face = mix(0.7, 1.0, smoothstep(0.08, 0.3, ndl));
-	return light_color * light_step(d, dither, face) / PI;
+	float lit = light_ring(d, texel, face);
+	return light_color * lit / PI;
 }
 
 // Torches and fires light nothing a block stands in the way of (FireShadows._maps):
@@ -993,19 +973,13 @@ const float FOG_AHEAD = 0.75;
 // depth_fade) and the fog on the ground, so trunks, walls and the player stand out of
 // it and the crowns stay clear; the fog glows round torches and fires (fog_glow).
 // rgb is the colour given off in place, a how much of the thing's own colour gives way.
-vec4 veil_on(vec3 p, float dither, float haze) {
-	vec4 over = vec4(depth_haze * haze, haze);
-	if (fog > 0.0) {
-		float m = min(fog_at(p, dither), 0.85);
-		vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) * m : vec3(0.0);
-		over = vec4(over.rgb * (1.0 - m) + fog_color * m + glow, 1.0 - (1.0 - haze) * (1.0 - m));
-	}
-	return over;
-}
-
-// The same where the dither of the texel `p` is on is not known yet.
 vec4 veil(vec3 p, float haze) {
-	return veil_on(p, bayer4(floor(grid_plane(p) * TEXELS)), haze);
+	if (fog <= 0.0) {
+		return vec4(depth_haze * haze, haze);
+	}
+	float m = min(fog_at(p), 0.85);
+	vec3 glow = m > 0.0 && fog_glows > 0.0 ? fog_glow(p) * m : vec3(0.0);
+	return vec4(depth_haze * haze * (1.0 - m) + fog_color * m + glow, 1.0 - (1.0 - haze) * (1.0 - m));
 }
 
 // How many texels the hot air moves the ground's pattern sideways at world texel
@@ -1074,27 +1048,14 @@ float surf_base(vec2 xz, float time) {
 	return SWASH_BASE * (0.45 + 0.55 * noise_at(xz / 4.0 + vec2(time * 0.004, 0.0)));
 }
 
-// surf_offset (x) and surf_base (y) at once.
-vec2 surf_place(vec2 xz, float time) {
-	vec2 n = vec2(0.0);
-	for (int k = 0; k < 2; k++) {
-		n = vec2(n.y, noise_at(k == 0 ? xz / 90.0 : xz / 4.0 + vec2(time * 0.004, 0.0)));
-	}
-	return vec2(n.x, SWASH_BASE * (0.45 + 0.55 * n.y));
-}
-
-// surf_size by two random numbers: `dice.x` the set's, `dice.y` the wave's own.
-float surf_swell(float wave, vec2 dice) {
-	float s = sin(3.14159 * (wave - floor(wave / SURF_SET) * SURF_SET + 0.5) / SURF_SET);
-	float size = 0.2 + 0.8 * s * s * s * (0.75 + 0.25 * dice.x) + (dice.y - 0.5) * 0.15;
-	return clamp(size * (0.85 + 0.45 * surf_sea.y) + 0.2 * surf_sea.y, 0.1, 1.0);
-}
-
 // How big wave number `wave` is, 0..1: they come in sets of SURF_SET, the middle ones of
 // a set the biggest and a few small ones between sets; a rough sea makes them all bigger,
 // in a storm nearly all of them as big as they get.
 float surf_size(float wave) {
-	return surf_swell(wave, vec2(hash12(vec2(floor(wave / SURF_SET), 3.7)), hash12(vec2(wave, 8.3))));
+	float group = floor(wave / SURF_SET);
+	float s = sin(3.14159 * (wave - group * SURF_SET + 0.5) / SURF_SET);
+	float size = 0.2 + 0.8 * s * s * s * (0.75 + 0.25 * hash12(vec2(group, 3.7))) + (hash12(vec2(wave, 8.3)) - 0.5) * 0.15;
+	return clamp(size * (0.85 + 0.45 * surf_sea.y) + 0.2 * surf_sea.y, 0.1, 1.0);
 }
 
 // How far up the sand from the waterline wave number `wave` runs at world texel `tex`,
@@ -1103,18 +1064,10 @@ float surf_size(float wave) {
 // its line ragged; never past the sheet (SWASH_REACH).
 float surf_peak(vec2 tex, float wave, float base, float time) {
 	vec2 xz = tex / TEXELS;
-	// Random numbers of the wave's set, of the wave and of the texel on it, and two noises along the shore (see hash12).
-	vec3 dice = vec3(0.0);
-	vec2 far = vec2(0.0);
-	for (int k = 0; k < 3; k++) {
-		dice = vec3(dice.yz, hash12(k == 0 ? vec2(floor(wave / SURF_SET), 3.7) : (k == 1 ? vec2(wave, 8.3)
-			: vec2(floor(tex.x / 2.0) + floor(tex.y / 2.0), wave))));
-		if (k < 2) {
-			far = vec2(far.y, noise_at(k == 0 ? xz / 11.0 + wave * 0.29 : xz / 2.5 + vec2(wave * 0.41, time * 0.02)));
-		}
-	}
-	float reach = (SWASH_REACH - SWASH_BASE - 0.5) * surf_swell(wave, dice.xy) * (0.7 + 0.3 * far.x);
-	float rag = (far.y - 0.5) * 0.9 + (dice.z - 0.5) * 0.25;
+	float far = noise_at(xz / 11.0 + wave * 0.29);
+	float reach = (SWASH_REACH - SWASH_BASE - 0.5) * surf_size(wave) * (0.7 + 0.3 * far);
+	float rag = (noise_at(xz / 2.5 + vec2(wave * 0.41, time * 0.02)) - 0.5) * 0.9
+		+ (hash12(vec2(floor(tex.x / 2.0) + floor(tex.y / 2.0), wave)) - 0.5) * 0.25;
 	return base + max(reach + rag, 0.0);
 }
 
@@ -1127,11 +1080,10 @@ float surf_peak(vec2 tex, float wave, float base, float time) {
 // band at the start of its time.
 void surf_wave(vec2 tex, float time, out float front, out float peak, out float base, out float p, out float left, out float lace, out float fizz, out float wave) {
 	vec2 xz = tex / TEXELS;
-	vec2 place = surf_place(xz, time);
-	float t = surf_sea.x + place.x;
+	float t = surf_sea.x + surf_offset(xz);
 	wave = floor(t);
 	p = fract(t);
-	base = place.y;
+	base = surf_base(xz, time);
 	peak = surf_peak(tex, wave, base, time);
 	// Up fast over the first quarter, easing out; back over the rest, easing in.
 	float run = p < 0.25 ? 1.0 - (1.0 - p / 0.25) * (1.0 - p / 0.25) : 1.0 - smoothstep(0.25, 1.0, p);

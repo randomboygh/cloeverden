@@ -70,6 +70,7 @@ const MARKS := {
 	"station/lay": ["changed", "2026-12-23"],
 	"land/state": ["new", "2026-12-23"],
 	"stores/types": ["new", "2026-12-25"],
+	"named/book": ["new", "2026-12-25"],
 	"host/settings/home_lasts": ["new", "2026-12-23"],
 	"host/settings/posts_at_first": ["new", "2026-12-23"],
 	"host/settings/post_per_levels": ["new", "2026-12-23"],
@@ -87,6 +88,9 @@ const MARKS := {
 	"settings/game/follow_a_player": ["new", "2026-12-25"],
 	"person/follow": ["new", "2026-12-25"],
 	"figure/slots": ["new", "2026-12-25"],
+	"worlds/hand": ["new", "2026-12-25"],
+	"worlds/from_file": ["new", "2026-12-25"],
+	"running/access/owner": ["new", "2026-12-25"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

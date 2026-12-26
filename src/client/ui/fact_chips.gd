@@ -343,6 +343,8 @@ static func _clothing(it: Dictionary, k: float) -> Array:
 	# A tarred cloak: how much less rain and snow wet the body (Character.rain_guard).
 	if it.get("rain_guard", 0.0) > 0.0:
 		clothing.append([UiStyle.icon("rain"), "-%d%%" % roundi(it.rain_guard * 100.0), false, "[rain_wets_less]"])
+	elif it.get("rain_guard", 0.0) < 0.0:
+		clothing.append([UiStyle.icon("rain"), "+%d%%" % roundi(-it.rain_guard * 100.0), false, "[rain_wets_more]"])
 	# A straw hat: how many degrees of the sun's heat its shade takes off (Warmth.sun_shade).
 	if it.get("sun_guard", 0.0) > 0.0:
 		clothing.append([UiStyle.icon("sun"), "-%d°" % roundi(it.sun_guard), false, "[sun_heat_less_by_degrees]"])

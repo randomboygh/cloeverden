@@ -471,7 +471,7 @@ func go_kind(k: String) -> void:
 	_filter()
 	_list.scroll_vertical = 0
 	if not _portrait and not _laid_of[tab].is_empty():
-		open_card(CARD_OF[tab], _laid_of[tab][0][1])
+		open_card(CARD_OF[tab], _laid_of[tab][0][1], false)
 
 
 ## A row tapped (in the list or on a card): the screen before is remembered.
@@ -526,6 +526,14 @@ func reopen(start: Array) -> bool:
 	return true
 
 
+## The list shown looks for `typed`, as if typed in its field (Hud.look_in_book).
+func look_for(typed: String) -> void:
+	_search.text = typed
+	_search.reveal()
+	if not _portrait:
+		_show_first()
+
+
 ## Lights the tab shown, its name beside its picture; the others are their pictures alone. In a tab
 ## wider than the two (side by side, see layout) the room left goes to both its ends, so they stand
 ## together in its middle.
@@ -567,7 +575,7 @@ func show_tab(k: String, under_card := false) -> void:
 	card = []
 	_fill_list()
 	_list.scroll_vertical = 0
-	if not _portrait:
+	if not _portrait and not under_card:
 		_show_first()
 	_show_sides()
 	_paint_news(under_card and _portrait)
@@ -578,14 +586,14 @@ func show_tab(k: String, under_card := false) -> void:
 ## Wide: the first row's card beside the list, so the card is never empty.
 func _show_first() -> void:
 	if tab == "album":
-		open_card("card", _album.first())
+		open_card("card", _album.first(), false)
 		return
 	var laid: Array = _laid_of.get(tab, [])
 	_fill_card()
 	if _steps_shown():
-		open_card("item", _steps[0].item)
+		open_card("item", _steps[0].item, false)
 	elif not laid.is_empty():
-		open_card(CARD_OF[tab], laid[0][1])
+		open_card(CARD_OF[tab], laid[0][1], false)
 
 
 # --- What the book holds -------------------------------------------------------
@@ -1448,12 +1456,12 @@ static func plant_gives(id: String) -> Array:
 # --- The card ----------------------------------------------------------------------
 
 ## Shows the card of `what` ("recipe", "item", "creature", "plant") `id`: in the list's
-## place when upright.
-func open_card(what: String, id: String) -> void:
+## place when upright. `picked` by the player, not the first one's, shown beside a list by itself.
+func open_card(what: String, id: String, picked := true) -> void:
 	card = card_of(what, id)
 	what = card[0]
 	id = card[1]
-	_read(what, id)
+	_read(what, id, picked)
 	_fill_card()
 	_card_scroll.scroll_vertical = 0
 	_show_sides()
@@ -1477,11 +1485,15 @@ func _to_next_step() -> void:
 		_card_scroll.scroll_vertical = floori(top / k)
 
 
-## The card of `what` `id` was opened: what it holds is no longer new.
-func _read(what: String, id: String) -> void:
+## The card of `what` `id` was opened: what it holds is no longer new, and a thing's, `picked` by the player, has no «?»
+## by its name elsewhere (BookMarks.visited).
+func _read(what: String, id: String, picked := true) -> void:
 	var keys := keys_of(tab_of(what, id), id)
-	if marks.any_new(keys):
-		marks.read_all(keys)
+	var fresh := marks.any_new(keys)
+	var thing := id if picked and what == "item" and not marks.visited(id) else ""
+	if fresh or thing != "":
+		marks.read_all(keys, thing)
+	if fresh:
 		_mark_new()
 
 
@@ -1852,16 +1864,22 @@ func _creature_card(id: String) -> void:
 	var facts: Dictionary = _knows.creature_facts(id)
 	_head_pic(creature_picture(id, PICTURE), Lang.t(spec.get("title", "")))
 	var lands := _lands_of(spec.get("biomes", []))
+	# The phenomena that bring it overhead, for a bird of passage: none of it lives here.
+	var flights: Array = Phenomena.BROUGHT.get(id, []).map(Phenomena.get_record).filter(func(r: Dictionary) -> bool: return id in r.get("flocks", []))
 	if lands == "" and not spec.get("grows_to", []).is_empty():
 		# A young one of the yard: none lives in the wild (a calf does, in its herd).
 		_note("[book_born_in_a_yard]" if _is_born(id) else "[book_hatches_in_a_yard]")
-	else:
+	elif flights.is_empty():
 		_note(Lang.f("[book_lives_in_s]", [lands]) if lands != "" else "[book_lives_everywhere]")
+	else:
+		_note(Lang.f("[book_flies_over_s]", [lands]) if lands != "" else "[book_flies_over_every_land]")
+		_note(Lang.f("[book_season_s]", [", ".join(flights.map(func(r: Dictionary) -> String: return Lang.t(SEASON_WORDS[r.season])))]))
 	var rare := _lands_of(spec.get("strays_to", []))
 	if rare != "":
 		_note(Lang.f("[book_strays_to_s]", [rare]))
-	_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
-		"[book_about_day_and_night]"))
+	if flights.is_empty():
+		_note({"day": "[book_about_by_day]", "night": "[book_about_by_night]"}.get(spec.get("active", "any"),
+			"[book_about_day_and_night]"))
 	if facts.has("bit"):
 		_note("[book_it_butts]" if spec.get("patient", false) else "[book_it_bites]", UiStyle.DANGER)
 	if facts.has("fled"):
@@ -1874,6 +1892,9 @@ func _creature_card(id: String) -> void:
 		for field: String in ["lays", "sheds", "wool", "milk", "dung"]:
 			if Items.has(str(spec.get(field, ""))):
 				gives.append(spec[field])
+	elif not flights.is_empty() and _knows.seen.has(Items.canon(str(spec.get("sheds", "")))):
+		# What lies where a flock rested, once it was in the bag.
+		gives.append(spec.sheds)
 	_item_rows("[book_what_it_gives]", gives)
 	if facts.has("caught"):
 		var caught := []
@@ -1918,9 +1939,9 @@ func _fish_hours(id: String, spec: Dictionary, facts: Dictionary) -> void:
 	var seasons := []
 	for p: String in spec.get("seasons", []):
 		seasons.append(Lang.t(SEASON_WORDS.get(p, p)))
-	if Phenomena.RUNS.has(id):
+	if Phenomena.BROUGHT.has(id):
 		# It is about only while the phenomenon that brings it runs.
-		seasons = [Lang.t(Phenomena.get_record(Phenomena.RUNS[id]).get("title", ""))]
+		seasons = Phenomena.BROUGHT[id].map(func(p: String) -> String: return Lang.t(Phenomena.get_record(p).get("title", "")))
 	_note(Lang.f("[book_season_s]", [", ".join(seasons)]) if not seasons.is_empty() else "[book_all_year]", UiStyle.INK)
 	if _bites_now(id):
 		_note("[book_bites_now]", UiStyle.GOOD)

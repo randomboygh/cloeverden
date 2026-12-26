@@ -26,6 +26,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
+const ThingLink := preload("res://src/client/ui/thing_link.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
@@ -45,6 +46,7 @@ const Inventory := preload("res://src/shared/game/inventory.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
 const PullSearch := preload("res://src/client/ui/kit/pull_search.gd")
+const StoreSeek := preload("res://src/client/ui/store_seek.gd")
 const ScrollRow := preload("res://src/client/ui/scroll_row.gd")
 const BookMarks := preload("res://src/client/ui/book_marks.gd")
 const StationWork := preload("res://src/client/ui/station_work.gd")
@@ -99,6 +101,8 @@ var _stations_fit := 6
 var _drag: DragScroll
 ## «Поиск» over the cells, shown by pulling them down (PullSearch).
 var search: PullSearch
+## Whether «Книга знаний» lists what it found no recipe of (StoreSeek.in_book): then the words in the cells' room name it.
+var _asked := StoreSeek.new()
 var _scroll: ScrollContainer
 var _grid: GridContainer
 var _empty: Label
@@ -109,7 +113,10 @@ var _bottom: VBoxContainer
 var _details: PanelContainer
 var _icon: TextureRect
 var _title: Label
-var _ask: Button
+## They are a button that opens the card of what the recipe chosen makes (at a vat, of the thing to dye), `_named`, in
+## «Книга знаний» (decision 200).
+var _link: ThingLink
+var _named := ""
 ## «Получить» in the recipe's top right corner, while the playtest switch «Бесплатные
 ## предметы» is on (Rules.free_items): what the recipe makes, for nothing.
 var _get: Button
@@ -155,7 +162,7 @@ var _work: StationWork
 var _again: Button
 var _again_icon: TextureRect
 var _last := []
-## The pin by «?»: the recipe chosen pinned in the corner under the state (PinnedRecipe).
+## The pin at the end of the name's line: the recipe chosen pinned in the corner under the state (PinnedRecipe).
 var _pin: Button
 ## The panel of the queue.
 var _queue_panel: Control
@@ -335,15 +342,10 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	box.add_child(top)
-	_icon = _picture(null, 24)
-	top.add_child(_icon)
-	_title = UiStyle.label()
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_title.custom_minimum_size.x = 100
-	top.add_child(_title)
-	# The recipe's card in «Книга знаний» (decision 200).
+	_link = ThingLink.new("[knowledge_book]", _open_book)
+	_icon = _link.picture
+	_title = _link.words
+	top.add_child(_link)
 	_again = TabRow.icon_button(null, "[repeat_the_last]", _repeat)
 	_again.custom_minimum_size = Vector2(44, 30)
 	_again.visible = false
@@ -363,10 +365,6 @@ func _ready() -> void:
 	_pin.custom_minimum_size = Vector2(30, 30)
 	_pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(_pin)
-	_ask = TabRow.icon_button(UiStyle.icon("ask"), "[knowledge_book]", _open_book)
-	_ask.custom_minimum_size = Vector2(30, 30)
-	_ask.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top.add_child(_ask)
 	_get = TabRow.icon_button(UiStyle.icon("gift"), "[get_for_free]", _get_free)
 	_get.custom_minimum_size = Vector2(30, 30)
 	_get.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -514,20 +512,20 @@ func set_side(on: bool, w: int) -> void:
 	fit_width(w)
 
 
-## The recipe's name takes what its line leaves: less the playtest's «получить» beside
-## it when that shows, or the button widens the window past the bag's (#386).
-func _fit_title() -> void:
-	_title.custom_minimum_size.x = _title_room - (6 + int(_get.custom_minimum_size.x) if _get.visible else 0) \
-		- (6 + int(_ask.custom_minimum_size.x) if _ask.visible else 0) \
-		- (6 + int(_pin.custom_minimum_size.x) if _pin.visible else 0) \
-		- (6 + int(_again.custom_minimum_size.x) if _again.visible else 0)
+## The recipe's name takes what the buttons of its line leave: more, and it would widen the window past the bag's (#386).
+func fit_title() -> void:
+	var room := _title_room
+	for b: Control in [_again, _pin, _get]:
+		if b.visible:
+			room -= 6 + int(b.custom_minimum_size.x)
+	_link.fit(room, true, not _marks.visited(_named))
 
 
 ## The tab is `w` UI pixels wide: the recipe's name and the words of a closed one are measured
 ## at their panel's width (a wrapping label is laid out at its least width).
 func fit_width(w: int) -> void:
-	_title_room = w - 2 * UiStyle.WELL_PAD - 30
-	_fit_title()
+	_title_room = w - 2 * UiStyle.WELL_PAD
+	fit_title()
 	closed_label.custom_minimum_size.x = w - 2 * UiStyle.WELL_PAD - 17
 	# What «Сделать | ×5 | MAX» leaves of the line for the stations.
 	_stations_fit = maxi(1, (w - 2 * UiStyle.WELL_PAD - roundi(TabRow.WIDE * 4.0 / 3.0) - 8) / (IconTabs.SIDE + 2))
@@ -666,7 +664,8 @@ func refresh_now() -> void:
 	var unknown := shown.is_empty() and not none and at != "" and _tabs.chosen == at and not _growing
 	_empty.custom_minimum_size.y = _scroll.custom_minimum_size.y if none or unknown else 0.0
 	if none:
-		_empty.text = "[nothing_found_see_book]" if search_any_item(search.words()) else "[nothing_found]"
+		_asked.follow([search.text, search.words(), ""])
+		_empty.text = "[nothing_found_see_book]" if _asked.in_book(game.workshop.knowledge) else "[nothing_found]"
 		_empty.visible = true
 		_scroll.visible = false
 	elif unknown:
@@ -776,15 +775,6 @@ static func at_word(text: String, words: String) -> bool:
 	return false
 
 
-## Whether some thing of the world is named by `words` (lower case): no recipe known finds it,
-## but «Книга знаний» tells where it comes from.
-static func search_any_item(words: String) -> bool:
-	for id: String in Items.IDS:
-		if PullSearch.haystack(Items.title(id)).contains(words):
-			return true
-	return false
-
-
 ## search_hits of the recipes known for the words searched for, kept while they are the same.
 func _found() -> Dictionary:
 	var of := [search.words(), Lang.code, _known]
@@ -844,14 +834,13 @@ static func _all_recipes() -> Array:
 	return Crafting.ALL.filter(func(r: Dictionary) -> bool: return Crafting.possible(r))
 
 
+## «Книга знаний» over the bag, on the card of the thing named.
+func _open_book() -> void:
+	game.hud.open_book_at("item", _named)
+
+
 ## «Получить»: the server gives what the recipe chosen makes; the button lights green
 ## for a moment when it came.
-## The recipe chosen in «Книга знаний», over the bag.
-func _open_book() -> void:
-	if _chosen != "":
-		game.hud.open_book_at("recipe", _chosen)
-
-
 func _get_free() -> void:
 	var b := _get
 	game.net.request(Protocol.CRAFT_FREE, [_chosen]).then(func(got: Variant) -> void:
@@ -966,7 +955,7 @@ func _ask_for(id: String, n: int, dye: String) -> void:
 	var r := Crafting.get_recipe(id)
 	_last = [id, dye, n if Workshop.works_alone(r) and n == Workshop.times_a_slot(r) else 1]
 	_show_again()
-	_fit_title()
+	fit_title()
 
 
 ## «Повторить последнее»: the last recipe chosen and asked once more (the user's pick, 2026-12-19:
@@ -992,7 +981,7 @@ func _show_again() -> void:
 		or Workshop.works_alone(r) and game.workshop.why_not(r) != ""
 
 
-## The pin by «?»: the recipe chosen pinned in the corner, or unpinned when it was.
+## The pin: the recipe chosen pinned in the corner, or unpinned when it was.
 func _toggle_pin() -> void:
 	if game.hud == null:
 		return
@@ -1151,13 +1140,13 @@ func _show_vat() -> void:
 	var placed := _vat_pick.begins_with("c")
 	# A thing set down takes one portion; a stack of the bag one for each.
 	var n: int = 1 if placed else int(inv.slots[int(_vat_pick.substr(1))][1])
+	_named = thing
 	_icon.texture = ItemIcons.dyed(thing, dyed) if dyed != "" else ItemIcons.of_item(thing)
 	_title.text = Lang.t(Items.title(thing)) + (Lang.f("[dyed_with_s]", [Items.title(dyed)]) if dyed != "" else "")
 	_get.visible = false
-	_ask.visible = false
 	_pin.visible = false
 	_again.visible = false
-	_fit_title()
+	fit_title()
 	var washes: String = Items.get_item(Items.get_item(_station.item).washes).id
 	var has_wash: int = inv.count(washes)
 	_show_dyes({"makes": thing}, dyed)
@@ -1298,14 +1287,14 @@ func _show_details(near: Dictionary) -> void:
 		_work.show_stations(left, 0.0)
 		return
 	var inv = game.workshop.stock()
+	_named = r.makes
 	_icon.texture = ItemIcons.of_item(Crafting.shows(r))
 	_title.text = Lang.f("[s_times_d]", [r.title, r.count]) if r.count > 1 else Lang.t(r.title)
 	_get.visible = _free()
-	_ask.visible = true
 	_pin.visible = not closed_here.has(r.id)
 	_light_pin()
 	_show_again()
-	_fit_title()
+	fit_title()
 	var needs := []
 	for id in r.needs:
 		var have: int = inv.count(id)
