@@ -61,10 +61,22 @@ func _build_while_paused() -> void:
 	if not ready_to_play or world == null:
 		return
 	chunks.paused = true
+	chunks.yields = _menu_first()
 	chunks.run_jobs(_world_made())
 	chunks.update_caps()
 	_budget_server()
 	perf.note("chunks", t)
+
+
+## Whether this frame is the menu's alone: with one thread for the world and the picture (the browser) a chunk's part takes
+## several frames' time, seen as a stutter of the list a finger moves and of the menu's sparrow (Calm). The benchmark's
+## building (`steady`) is waited for.
+func _menu_first() -> bool:
+	if chunks.threads or chunks.steady:
+		return false
+	if chunks.job != null or not chunks.pending_chunks.is_empty() or not chunks.paint_queue.is_empty():
+		Calm.work()
+	return Calm.moving() or Calm.ms(get_viewport()) < Calm.PATIENCE[-1][0]
 
 
 ## Behind a system window over the paused game on this device (a server's world goes on) the 3D view is not drawn
