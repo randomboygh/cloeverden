@@ -33,6 +33,12 @@ uniform float sway = 0.0;
 // and breathes, rings ripple out from the middle, the colours split apart and run round
 // the wheel in waves, and the edges glow the mushrooms' teal and violet.
 uniform float trip = 0.0;
+// A puffball's spores in the eyes (CameraRig.spores): x how hard the picture swims, by the same waves, rings and
+// breathing as the visions but with no colour of theirs, y how much of the soft glow's blur lies on it, both 0..1.
+uniform vec2 spores = vec2(0.0);
+// TRY
+uniform float spores_soft = 1.0;
+uniform float spores_reach = 1.0;
 // A heartbeat at low health (BodyFeedback._dark_picture), 0..1: the picture goes darker
 // and harsher for the moment of the beat.
 uniform float heart = 0.0;
@@ -178,12 +184,13 @@ vec2 sway_shift(vec2 sp) {
 	float t = TIME;
 	vec2 w = vec2(sin(sp.y * 9.0 + t * 1.3) + 0.6 * sin(sp.y * 23.0 - t * 2.1 + sp.x * 5.0),
 		sin(sp.x * 7.0 - t * 1.1) * 0.6 + 0.4 * sin(sp.x * 19.0 + t * 1.7));
-	vec2 shift = w * (sway * 1.6 + trip * 2.6);
-	if (trip > 0.0) {
+	float swim = max(trip, spores.x);
+	vec2 shift = w * (sway * 1.6 + swim * 2.6);
+	if (swim > 0.0) {
 		// Rings running out from the middle push the picture in and out.
 		vec2 c = sp - 0.5;
 		float r = length(c);
-		shift += c / max(r, 0.001) * sin(r * 18.0 - t * 2.4) * trip * 1.2;
+		shift += c / max(r, 0.001) * sin(r * 18.0 - t * 2.4) * swim * 1.2;
 	}
 	return shift;
 }
@@ -654,7 +661,7 @@ void fragment() {
 		vec2 read = sp;
 		// The glass does not swim or jitter with the picture.
 		glass = glass_px((sp * crt_screen.xy - crt_screen.zw) / picture, TEXTURE_PIXEL_SIZE);
-		if (sway > 0.0 || trip > 0.0) {
+		if (sway > 0.0 || trip > 0.0 || spores.x > 0.0) {
 			read += sway_shift(sp) / picture;
 		}
 		if (crt_jitter > 0.0) {
@@ -692,7 +699,7 @@ void fragment() {
 		}
 	} else {
 		glass = glass_px(uv, TEXTURE_PIXEL_SIZE);
-		if (sway > 0.0 || trip > 0.0) {
+		if (sway > 0.0 || trip > 0.0 || spores.x > 0.0) {
 			uv += sway_shift(sp) * TEXTURE_PIXEL_SIZE;
 		}
 		if (heat_power != vec4(0.0)) {
@@ -702,9 +709,9 @@ void fragment() {
 			drop = screen_drop(glass, 1.0 / TEXTURE_PIXEL_SIZE);
 			uv += drop.xy * TEXTURE_PIXEL_SIZE;
 		}
-		if (trip > 0.0) {
+		if (trip > 0.0 || spores.x > 0.0) {
 			// The picture breathes: it swells and shrinks slowly round the middle.
-			uv = 0.5 + (uv - 0.5) * (1.0 - trip * 0.025 * (0.5 + 0.5 * sin(TIME * 0.8)));
+			uv = 0.5 + (uv - 0.5) * (1.0 - max(trip, spores.x) * 0.025 * (0.5 + 0.5 * sin(TIME * 0.8)));
 		}
 		if (retro_px > 1.0) {
 			// The big pixel, read in one filtered tap at its middle (crt_view): its middle four
@@ -831,22 +838,23 @@ void fragment() {
 		}
 		c += (blur / 8.0 - src) * exposure * min(1.0, 0.35 * drunk + soft * 1.6);
 	}
-	if (soft_glow > 0.0) {
+	float softer = max(soft_glow, spores.y * spores_soft);
+	if (softer > 0.0) {
 		// Soft everywhere, evenly more from the middle out to every edge of the screen (the user's asks 2026-12-22):
 		// 0 in the middle, 1 at each edge whatever the screen's shape, the corners as the edges. The taps keep one
 		// reach, so a regular pattern (roof tiles) blurs alike everywhere and only the amount changes.
 		float r = clamp(length((UV - 0.5) * 2.0), 0.0, 1.0);
-		float soft = soft_glow * mix(0.45, 1.0, r);
+		float soft = softer * mix(0.45, 1.0, r);
 		vec3 glow = vec3(0.0);
 		vec3 blur = vec3(0.0);
 		for (int i = 0; i < 8; i++) {
 			float a = float(i) * 0.785398 + (i >= 4 ? 0.392699 : 0.0);
-			vec3 s = texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5)).rgb;
+			vec3 s = texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5) * mix(1.0, spores_reach, spores.y)).rgb;
 			blur += s;
 			glow += s * smoothstep(0.55, 1.0, max(s.r, max(s.g, s.b)));
 		}
 		c += (blur / 8.0 - src) * exposure * min(1.0, soft * 0.85);
-		c += glow / 8.0 * exposure * tint * 0.3 * soft_glow * (0.6 + 0.4 * r);
+		c += glow / 8.0 * exposure * tint * 0.3 * softer * (0.6 + 0.4 * r);
 	}
 	if (death_look > 0) {
 		c = death_grade(c, px, dither);
