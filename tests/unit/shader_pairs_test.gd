@@ -96,6 +96,7 @@ func run() -> void:
 	_check(shown.size() == 7 and shown.all(func(n: String) -> bool: return n in ruled), "the bloom's hash: the shader's %s, the clock's %s" % [shown, ruled])
 	_pair(grass, "SUN_VIEWS", Plants.SUN_VIEWS, "the ways round a sunflower's head is drawn")
 	_copies(land)
+	_late(land)
 
 
 ## The copies the game makes of the ground's and the leaves' shaders by changing lines of their text: each change finds its
@@ -110,6 +111,16 @@ func _copies(land: String) -> void:
 	var bush: String = MainScene.bush_variant(load(LEAVES)).code
 	_check(bush.contains("\nstencil_mode write, compare_always, 2;") and bush.contains("const bool LOW_PLANT = true;")
 		and not bush.contains("shadows_disabled"), "bushes are marked low and take their shadow")
+
+
+## What the ground's fragment() asks after its loops about snow and puddles is a number asked anew: a yes or no held through
+## the loops is lost on a phone's Adreno 840, and no renderer here draws that wrong (rendering/pitfalls.md).
+func _late(land: String) -> void:
+	var from := land.find("\tsnow = anew(snow);", land.find("void fragment() {"))
+	var late := land.substr(from, land.find("\n}\n", from) - from)
+	_check(from > 0 and late.contains("if (puddles.x > 0.0 && anew(floods) > 0) {"), "the puddles' place is asked anew")
+	var held := RegEx.create_from_string("\\b(snowed|snowy|lined)\\b").search(late)
+	_check(held == null, "after its loops the ground asks for `%s`, found out before them" % [held.get_string() if held != null else ""])
 
 
 ## The marks of the ground, of ores, beds, winter's snow, lands and a thing's boards, and those of wear on what is laid: the
@@ -171,7 +182,7 @@ func _borders(land: String) -> void:
 	_pair(land, "BORDER_HIGH", Mat.BORDER_HIGH, "the fourth bit of its look of borders")
 	_pair(land, "BORDER_WAVES", Mat.BORDERS.find("waves"), "the borders of a path")
 	_pair(land, "BORDER_LAID", Mat.BORDERS.find("laid"), "the borders of what is laid by hand")
-	_check(land.contains("const vec4 BORDERS[%d] = " % Mat.BORDERS.size()), "the shader's table has every look of borders")
+	_check(land.contains("const int BORDERS[%d] = " % Mat.BORDERS.size()), "the shader's table has every look of borders")
 	_check(_number(land, "BORDER_STEP") > _number(land, "NO_MATERIAL"), "a step of priority is over every material's number")
 	for look in Mat.BORDERS.size():
 		var bits := Mat._border_bits(look)
