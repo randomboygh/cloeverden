@@ -130,24 +130,24 @@ func stop(id: String) -> void:
 ## Plays sound `id` from `pos` (world units) heard as far as `reach` units (a bell): within HEAR_RANGE
 ## as play does; farther, from FAR_SPOT units from the ear towards it (so its side is heard), as loud as at
 ## HEAR_RANGE fading to nothing at `reach`.
-func far(id: String, pos: Vector3, reach: float) -> Dictionary:
+func far(id: String, pos: Vector3, reach: float, bus := "Sounds") -> Dictionary:
 	if _listener == null:
 		return {}
 	var ear := _listener.global_position
 	var d := pos.distance_to(ear)
 	if d <= HEAR_RANGE - 1.0:
-		return play(id, pos)
+		return play(id, pos, 1.0, 1.0, bus)
 	if d >= reach:
 		return {}
 	# The voice's own fall-off at FAR_SPOT (inverse distance from FULL_RANGE) brought to its fall-off at
 	# HEAR_RANGE, then faded by the square root of what is left of the reach.
 	var fade := sqrt(clampf((reach - d) / maxf(reach - HEAR_RANGE, 1.0), 0.0, 1.0))
-	return play(id, ear + (pos - ear) / d * FAR_SPOT, FAR_SPOT / HEAR_RANGE * fade)
+	return play(id, ear + (pos - ear) / d * FAR_SPOT, FAR_SPOT / HEAR_RANGE * fade, 1.0, bus)
 
 
-## Gesture `name` (Gestures) begins at `pos`: its `sound`, for one that has any.
-func gesture(name: String, pos: Vector3) -> void:
-	var id: String = Gestures.of(name).get("sound", "")
+## Gesture `name` (Gestures) begins at `pos`, with thing `held` in the hand in use: its `sound`, for one that has any.
+func gesture(name: String, pos: Vector3, held := "") -> void:
+	var id := Gestures.sound_of(name, held)
 	if id != "":
 		play(id, pos)
 

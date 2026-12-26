@@ -122,14 +122,33 @@ static func _make(r: Dictionary, runs: int, from, makers: Dictionary, ok: Callab
 		return false
 	var was := have.duplicate()
 	var mark := chain.size()
-	for id: String in r.needs:
-		if not _find(id, int(r.needs[id]) * runs, from, makers, ok, have, chain, depth, path, left):
-			have.clear()
-			have.merge(was)
-			chain.resize(mark)
-			return false
+	if not _find_all(r, runs, from, makers, ok, have, chain, depth, path, left):
+		have.clear()
+		have.merge(was)
+		chain.resize(mark)
+		return false
 	for _i in runs:
 		chain.append(r)
+	return true
+
+
+## Takes all that `runs` jobs of recipe `r` use up from `have`, planning what makes the short ones into `chain`; false
+## when something cannot be had. What it takes of a group (its `any`: three of any wool) has to be there: none is made.
+static func _find_all(r: Dictionary, runs: int, from, makers: Dictionary, ok: Callable, have: Dictionary,
+		chain: Array, depth: int, path: Array, left: Array) -> bool:
+	for id: String in r.needs:
+		if not _find(id, int(r.needs[id]) * runs, from, makers, ok, have, chain, depth, path, left):
+			return false
+	for g: String in r.get("any", {}):
+		var short := int(r.any[g]) * runs
+		for id: String in Crafting.items_for(Crafting.GROUP + g):
+			if not have.has(id):
+				have[id] = from.count(id)
+			var k := mini(short, have[id])
+			have[id] -= k
+			short -= k
+		if short > 0:
+			return false
 	return true
 
 

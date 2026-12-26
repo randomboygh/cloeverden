@@ -29,6 +29,8 @@ var _cam_at := Vector3.INF
 var _walk_way := Vector2.RIGHT
 ## The sun as the drawn faces see it (Sky._light_view), held through a `day_lapse`.
 var _lapse_light := Vector3.ZERO
+## Whether the act "spear" has taken its fish.
+var _speared := false
 ## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
 var extra := {}
 ## `--look`: a quick look, nothing drawn till the picture is taken, no wait for the shaders' warm-up.
@@ -64,6 +66,8 @@ const WALK_CHANGE := 8.0
 ## How long a shot waits for the fish of a run (`comes`), in frames, and how near the player they count, in world units.
 const COME_FRAMES := 5400
 const COME_NEAR := 9.0
+## The seconds a shot's `wedge` flies before its picture.
+const WEDGE_LEAD := 1.5
 
 
 func _initialize() -> void:
@@ -276,6 +280,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				await process_frame
 		await process_frame
 		await process_frame
+	if shot.has("wedge") and not keys_only:
+		await _fly_over(shot)
 	if keys_only:
 		for k in Lang.keys_shown(root):
 			print("KEYS %s: %s" % [shot_name, k])
@@ -393,7 +399,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 				pass
 			pl._sheets[str(pl.look) + str(pl.held) + "|falls"] = fig.target
 	if shot.has("comes") and not keys_only:
-		await _come(int(shot.comes))
+		await _come(int(shot.comes), shot.get("at", []))
 	clip_feet = Vector3i((main.player.position / CELL + Vector3(0.0, 0.01, 0.0)).floor())
 	# `no_marks`: nothing hangs over the player's head (a gesture's icon, the letters of sleep).
 	main.player.marks_off = shot.get("no_marks", false)
@@ -931,6 +937,58 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 			var logs: int = main.world.log_col(best.x, best.y)
 			var trunk := Vector3(best.x + 0.5, WorldData.level_of(logs & -logs) + 1.5, best.y + 0.5) * CELL
 			main.controls.tap(main.controls.active, main.view.screen_of(trunk))
+		"leap":
+			# [n]: the n-th nearest fish of a run leaps at that frame: up the fall it waits under, or out of flat water.
+			if first:
+				var life = main.session.wildlife
+				var brought: Dictionary = load("res://src/shared/content/phenomena.gd").BROUGHT
+				var near: Array = life.animals.filter(func(a) -> bool: return brought.has(a.kind) and a.hop <= 0.0)
+				near.sort_custom(func(a, b) -> bool:
+					return a.pos.distance_squared_to(main.player.position) < b.pos.distance_squared_to(main.player.position))
+				if int(act[3]) < near.size():
+					var a = near[int(act[3])]
+					if a.under:
+						a.leap_rest = 0.0
+						a.think = 0.0
+					else:
+						life._spring(a, a.course, 0.0)
+		"spear":
+			# [dx, dz]: the nearest fish of a run (Phenomena.BROUGHT) swims to that many cells off the player, and the leister in the hand
+			# is thrust at the first in reach, a thrust at a time through those frames, till one is taken.
+			if first:
+				_speared = false
+			if _speared:
+				return
+			var hp = main.host.player
+			var brought: Dictionary = load("res://src/shared/content/phenomena.gd").BROUGHT
+			var near: Array = main.session.wildlife.animals.filter(func(a) -> bool: return brought.has(a.kind))
+			near.sort_custom(func(a, b) -> bool: return a.pos.distance_squared_to(hp.position) < b.pos.distance_squared_to(hp.position))
+			if act.size() > 4 and not near.is_empty() and near[0].lift <= 0.0:
+				near[0].think = 1.0
+				near[0].idle = 0.0
+				near[0].state = "wander"
+				near[0].target = hp.position + Vector3(float(act[3]), 0.0, float(act[4])) * CELL
+			if main.controls.cooldown > 0.0:
+				return
+			var ways := {"e": Vector2i(1, 0), "s": Vector2i(0, 1), "w": Vector2i(-1, 0), "n": Vector2i(0, -1)}
+			var side := ""
+			for w: String in ways:
+				if side == "" and load("res://src/shared/game/fishing.gd").leister_fish(near, main.session.world, hp.position,
+						float(hp.tool().reach) * CELL, Vector2(ways[w])) != null:
+					side = w
+			if side == "":
+				return
+			main.player.facing = side
+			hp.facing = ways[side]
+			main.controls.act_in_front()
+			for n: Array in main.session.actions._thrusts:
+				_speared = _speared or n[0] == hp and n[3]
+		"cry":
+			# [kind, n, seconds]: the n-th beast of that kind cries out (a wolf raises its muzzle and howls, Creatures.cry).
+			if first:
+				var same: Array = main.wildlife.animals.filter(func(a) -> bool: return a.kind == str(act[3]) and not a.gone)
+				if int(act[4]) < same.size():
+					main.creatures.cry(same[int(act[4])], float(act[5]))
 		"drink":
 			# [mugs]: that much strong drink at this frame (Vitals.drink_strong): the reel and the blur come in from here.
 			if first:
@@ -985,17 +1043,48 @@ func _clip_act(act: Array, i: int, shot_hud: bool) -> void:
 			_garden_act(act, first)
 
 
-## Waits undrawn till `n` of those a rare phenomenon brings up the rivers (the shot's `phenomenon`, its `runs`) are by the
-## player, COME_FRAMES at the longest.
-func _come(n: int) -> void:
-	var runs: Dictionary = load("res://src/shared/content/phenomena.gd").RUNS
+## Sends a wedge of birds over the player, straight north or south as the phenomenon held flies: the shot's `wedge` [the
+## kind, how many, how many cells on its way from the player its leader is drawn]; those that came by themselves are gone.
+func _fly_over(shot: Dictionary) -> void:
+	var life = main.host.session.wildlife
+	var who = main.host.player
+	life._held[shot.phenomenon] = INF
+	for other in life.flocks.values():
+		for a in other.birds.duplicate():
+			life._remove(a)
+	life.flocks.clear()
+	var f = life.send_flock(load("res://src/shared/content/phenomena.gd").get_record(shot.phenomenon), who, shot.wedge[0], shot.wedge[1], 0)
+	f.way = Vector2(0.0, signf(f.way.y))
+	f.course = f.way
+	# A height is drawn as far up the picture as it is high: the wedge flies that much nearer to its lower edge.
+	f.at = Vector2(who.position.x, who.position.z + f.high - who.position.y)
+	f.high = life._over_ground(f) + life.FLOCK_HIGH
+	f.at = Vector2(who.position.x, who.position.z + f.high - who.position.y) + f.way * (float(shot.wedge[2]) * CELL - f.speed * WEDGE_LEAD)
+	var left := WEDGE_LEAD
+	RenderingServer.render_loop_enabled = false
+	while left > 0.0:
+		main.view.wake()
+		await process_frame
+		left -= root.get_process_delta_time()
+	RenderingServer.render_loop_enabled = true
+	await process_frame
+	await process_frame
+
+
+## Waits undrawn till `n` of those a rare phenomenon brings (the shot's `phenomenon`, its `runs` and `flocks`) are by the
+## player, COME_FRAMES at the longest. The river's current carries whoever wades: with `at` they are kept on that cell till then.
+func _come(n: int, at: Array) -> void:
+	var brought: Dictionary = load("res://src/shared/content/phenomena.gd").BROUGHT
 	RenderingServer.render_loop_enabled = false
 	for i in COME_FRAMES:
 		var here := 0
 		for a in main.wildlife.animals:
-			if runs.has(a.kind) and Vector2(a.pos.x, a.pos.z).distance_to(Vector2(main.player.position.x, main.player.position.z)) < COME_NEAR:
+			if brought.has(a.kind) and Vector2(a.pos.x, a.pos.z).distance_to(Vector2(main.player.position.x, main.player.position.z)) < COME_NEAR:
 				here += 1
-		if here >= n:
+		if at.size() == 2:
+			main.player.position = Vector3((at[0] + 0.5) * CELL, main.player.position.y, (at[1] + 0.5) * CELL)
+			main.host.player.position = main.player.position
+		if here >= n and i > 0:
 			break
 		main.view.wake()
 		await process_frame
@@ -1041,6 +1130,9 @@ func _aim_pan(shot: Dictionary, i: int) -> void:
 		var d: Array = shot.drift
 		var t: float = float(shot.get("walk_clock", 0.0)) + i * root.get_process_delta_time()
 		cells = _walk_way * lerpf(float(d[0]), float(d[1]), clampf(t / float(d[2]), 0.0, 1.0))
+	if shot.has("aside"):
+		# `aside` [x, z]: the camera that many cells off the player all along, over `track` (what stands on a high bank in view).
+		cells += Vector2(shot.aside[0], shot.aside[1])
 	if shot.has("pan"):
 		var pan: Vector2 = Vector2(shot.pan[0], shot.pan[1]) if shot.pan is Array else _walk_way * float(shot.pan)
 		cells += pan * (_along(shot, i) - 0.5)

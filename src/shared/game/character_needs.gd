@@ -60,14 +60,18 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 
 
 ## The share of the wetting of rain and snow what is worn keeps off: the best of its
-## items' `rain_guard` (a tarred cloak).
+## items' `rain_guard` (a tarred cloak); with none that does, below 0: how much more it
+## takes up (a down jacket).
 func rain_guard() -> float:
 	var best := 0.0
+	var soaks := 0.0
 	for on: String in inventory.gear:
 		var id: String = inventory.gear[on]
 		if Items.has(id):
-			best = maxf(best, float(Items.get_item(id).get("rain_guard", 0.0)))
-	return best
+			var guard := float(Items.get_item(id).get("rain_guard", 0.0))
+			best = maxf(best, guard)
+			soaks = minf(soaks, guard)
+	return best if best > 0.0 else soaks
 
 
 ## The degrees of the sun's heat the shade of what is worn takes off: the best of its

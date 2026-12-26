@@ -275,9 +275,10 @@ func _took(e: Dictionary) -> void:
 	session.fights.took_from(who, by if by != 0 else int(session.territory.claim_at(e.cell).get("by", 0)))
 
 
-## The thing placed at `cell` when it is within the hand's reach, else {}.
-func _near(cell: Vector3i) -> Dictionary:
-	var e: Dictionary = session.placed.at(cell)
+## The thing placed at `cell` when it is within the hand's reach, else {}; with `item`, the one of that item: two may share
+## their north-west cell (a mat by a door, Placed.named).
+func _near(cell: Vector3i, item := "") -> Dictionary:
+	var e: Dictionary = session.placed.at(cell) if item == "" else session.placed.named(item, cell)
 	if e.is_empty() or not WorldActions.within_hand(who, session.placed.center(e)):
 		return {}
 	return e

@@ -14,6 +14,7 @@ const HOME := Vector3i(24, 4, 24)
 func run() -> void:
 	_test_move()
 	_test_fires()
+	_test_hung()
 	_test_lost()
 
 
@@ -129,6 +130,25 @@ func _test_fires() -> void:
 	var cold: Dictionary = placed2.at(at + Vector3i(-1, 1, 1))
 	_check(burning.lit and Placed.burned(burning) == [100.0, INF] and not cold.lit and Placed.burned(cold) == [0.0, 0.0],
 		"in the new world one burns from now on, the other has not burned yet")
+
+
+## A torch hung on the wall hangs on it in the new world too, and stays there.
+func _test_hung() -> void:
+	reseed("relocation_hung")
+	var old := _home()
+	var on_wall := Vector3i(0, 2, -1)
+	old[1].put_light("tools:torch", HOME + on_wall, 0.0, 0, 1)
+	var bundle: Dictionary = JSON.parse_string(JSON.stringify(Relocation.gather(old[0], old[1], HOME, 8, ME)))
+	var w2 := _natural(func(_x: int, _z: int) -> int: return 5)
+	for key: Vector2i in w2.chunks:
+		w2.chunks[key].final = true
+	var placed2 := _placed(w2)
+	var at := Vector3i(30, 6, 30)
+	Relocation.apply(w2, placed2, bundle, at)
+	var got := Relocation.check(w2, placed2, bundle, at)
+	placed2.step(0.1)
+	_check(got.ok and got.lights == [2, 2] and Placed.hang_of(placed2.light_at(at + on_wall)) == 1,
+		"a torch hung on a wall hangs there in the new world (%s, %s)" % [got, placed2.lights])
 
 
 ## A block of a material the new world lacks and a thing taken away after: the check says what is lost.

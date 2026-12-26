@@ -35,7 +35,7 @@ static var SHOTS := {
 		"wear": [["tools:linen_shirt", "plants:dye_red"], ["tools:linen_trousers", "plants:dye_brown"], "tools:moccasins"],
 		"hands": {"tool": "tools:copper_pickaxe", "other": "", "facing": "e", "stay": true},
 		"stock": [["tools:iron_axe", 1]],
-		"walk": 0.3, "walk_way": [1, 0], "walk_pace": [[34, 0.0], [42, 1.0], [52, 1.0], [62, 0.0]], "run_up": 8, "track": 2,
+		"walk": 0.3, "walk_way": [1, 0], "walk_pace": [[34, 0.0], [42, 1.0], [52, 1.0], [62, 0.0]], "run_up": 8, "walk_lead": 8, "track": 2,
 		"acts": [[9, 19, "work", 1, -1, 1], [21, 31, "work", 2, -1, 1], [62, 122, "chop", 2, -1], [124, 124, "turn", "s"]], "frames_every": 158}),
 	# #1410: a winter night by a taiga pond, a fire on its shore; a burbot comes to the bait at a hole in the ice. The flat stone
 	# keeps off a snow mound the fire would light up.
