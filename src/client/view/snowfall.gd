@@ -2,6 +2,8 @@ extends MeshInstance3D
 ## The falling snow: one mesh of flakes, each worked out by the shader (snowfall.gdshader) from the snow's own clock and
 ## how far the wind has carried it, so the CPU moves none. How many fall goes by how hard it snows (`fall`).
 
+const PixelView := preload("res://src/client/view/pixel_view.gd")
+const NearFlakes := preload("res://assets/snowflakes.png")
 const SnowfallShader := preload("res://shaders/snowfall.gdshader")
 
 ## Flakes at most, and how high over the player's feet they come from (world units).
@@ -10,17 +12,22 @@ const HIGH := 10.0
 ## The snow is carried this fast by a still air and by a wind of 1, world units a second.
 const CARRIED := Vector2(0.1, 0.55)
 const LAMPS := 4
+## Flakes near the viewer at most.
+const NEAR := 60
 ## Flakes over a unit of the ground in the thickest snow, and how far past the view's edges they fall (world units).
 const THICK := 1.6
 const PAST := 3.0
 
 var _now := 0.0
 var _carried := Vector2.ZERO
+var _near_gone := Vector2.ZERO
+var _middle := Vector2.INF
 var _mat := ShaderMaterial.new()
 
 
 func _ready() -> void:
 	_mat.shader = SnowfallShader
+	_mat.set_shader_parameter("near_flakes", NearFlakes)
 	# After the trees, which are drawn among the transparent things too and would cover the flakes before them.
 	_mat.render_priority = 1
 	var rng := RandomNumberGenerator.new()
@@ -30,9 +37,11 @@ func _ready() -> void:
 	var places := PackedVector2Array()
 	var colors := PackedColorArray()
 	var index := PackedInt32Array()
-	for i in MOST:
-		var place := Vector2(rng.randf(), rng.randf())
-		var own := Color(rng.randf(), rng.randf(), rng.randf(), float(i) / MOST)
+	for i in MOST + NEAR:
+		# The near ones are told by their place, two past the others'.
+		var near := i >= MOST
+		var place := Vector2(rng.randf(), rng.randf()) + (Vector2(2.0, 2.0) if near else Vector2.ZERO)
+		var own := Color(rng.randf(), rng.randf(), rng.randf(), float(i - MOST) / NEAR if near else float(i) / MOST)
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 			verts.append(Vector3(c.x - 0.5, 0.5 - c.y, 0.0))
 			uvs.append(c)
@@ -57,7 +66,7 @@ func _ready() -> void:
 
 ## Moves the snow on: `fall` how many of the flakes fall (0..1), `view` the screen plane's middle, `ground` the height the
 ## player stands on, `wind` its way and strength, `light` of the sky, `lamps` the fires near ([place, reach, power]).
-func update(delta: float, fall: float, view: Vector2, ground: float, wind: Vector2, light: float, lamps: Array, seen: Vector2) -> void:
+func update(delta: float, fall: float, view: Vector2, ground: float, wind: Vector2, light: float, lamps: Array, seen: Vector2, near: float) -> void:
 	visible = fall > 0.0
 	if not visible:
 		return
@@ -73,6 +82,16 @@ func update(delta: float, fall: float, view: Vector2, ground: float, wind: Vecto
 	_mat.set_shader_parameter("share", fall * minf(box.x * box.y * THICK / MOST, 1.0))
 	_mat.set_shader_parameter("box", box)
 	_mat.set_shader_parameter("light", light)
+	# The wind and the camera's way as the picture shows them, across it and down it.
+	var right := Vector2(-PixelView.up.y, PixelView.up.x)
+	var went := view - _middle if _middle.is_finite() and view.distance_to(_middle) < 2.0 else Vector2.ZERO
+	_middle = view
+	var moved := drift * delta - went
+	_near_gone += Vector2(moved.dot(right), -moved.dot(PixelView.up))
+	_mat.set_shader_parameter("near_gone", _near_gone)
+	_mat.set_shader_parameter("near_box", seen + Vector2(PAST, PAST))
+	_mat.set_shader_parameter("screen_middle", view)
+	_mat.set_shader_parameter("near_share", near)
 	var at := PackedVector4Array()
 	var power := Vector4.ZERO
 	for i in LAMPS:
