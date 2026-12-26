@@ -433,7 +433,7 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   2026-12-26) — the falling snow in depth: small sharp flakes round the player that sway down, settle on what stands there
   (`roof_level`) and lie a moment, and `NEAR` big snowflakes before the lens, the nearer the bigger, the softer and the faster
   (pictures `assets/snowflakes.png`, drawn by `tools/art/snowflakes/`). One MultiMesh whose shader works each flake out from the
-  snow's clocks and the way the wind has carried it; the CPU sets some uniforms a frame. The box they fill (`box_of`) covers the
+  snow's clocks and the way the wind has carried it, held to the world by its place and its height; the CPU sets some uniforms a frame. The box they fill (`box_of`) covers the
   view at the camera's nearest step, so the flakes drawn go with the picture's size (`THICK`, at most `MOST`); their share and pace
   with `Clock.snowing` (`look_of`: a light snow, a snowfall). `light_up` gives the sky's light and the nearest fires, lamps and
   torch, which warm the flakes at night. Drawn after the trees (`render_priority` 1), which are transparent things too. `held` is
