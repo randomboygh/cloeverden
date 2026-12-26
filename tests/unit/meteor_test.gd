@@ -80,6 +80,7 @@ func run() -> void:
 	_test_junk()
 	_test_things()
 	_test_shown()
+	_test_held()
 	_test_hot_stone()
 
 
@@ -508,6 +509,29 @@ func _test_shown() -> void:
 		_check(fx.blown == ([place] if near else []) and g.chunks.looked.size() > 0 == near, "the trees fall away from the strike seen, none for one far off")
 		view.free()
 		fx.free()
+
+
+## Held for the benchmark one comes down again and again in silence, its stone smoking, and leaves nothing behind.
+func _test_held() -> void:
+	var g := FakeGame.new()
+	var fx := FakeEffects.new()
+	var view := MeteorView.new(g, fx)
+	var place: Vector3 = g.player.position + Vector3(2.0, 0.0, -7.0)
+	view.hold(place)
+	var struck := 0
+	var was := false
+	for i in ceili(3.0 * MeteorView.HELD * 30.0):
+		view.step(1.0 / 30.0)
+		var now: bool = view.fall.struck >= 0.0
+		struck += int(now and not was)
+		was = now
+	_check(struck == 3 and view._plume.visible and view._glow.visible, "one held strikes every time (%d), its stone smokes" % struck)
+	_check(g.sound.heard.is_empty() and fx.blown.is_empty() and view._wood.is_empty(), "with no sound and the wood left alone")
+	view.hold(Vector3.INF)
+	_check(view.fall.is_empty() and g.sky.bolide.is_empty() and not (view._trail.visible or view._blast.visible or view._plume.visible or view._glow.visible),
+		"let go it leaves nothing")
+	view.free()
+	fx.free()
 
 
 ## The hot stone in its crater glows and smokes till it is cold; gone cold under water it hisses once, dug out it does not.

@@ -543,6 +543,12 @@ func hold_crater(at: Vector3) -> void:
 	crater_fires.held = at
 
 
+## Has a stone from the sky come down at world point `at` again and again, its hot stone smoking there (MeteorView.hold; the
+## benchmark's case `meteor`), or lets it go when it is Vector3.INF.
+func hold_meteor(at: Vector3) -> void:
+	meteor.hold(at)
+
+
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while
 ## (the photo mode's sky, PhotoMode): snow takes seconds to come down from the top of the view.
 var fill_next := false

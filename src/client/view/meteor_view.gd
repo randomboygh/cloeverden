@@ -94,6 +94,8 @@ const TICK_NEAR := 9.0
 ## second) and how fast they are drawn up on; how loud it hisses.
 const STEAM := [190, 2.0, Vector2(0.6, 3.6), -0.5]
 const STEAM_LOUD := 0.8
+## How long one held (hold) goes on before it comes again (seconds): the way down and the first of the blow.
+const HELD := 3.0
 
 var game
 var _fx
@@ -119,6 +121,8 @@ var _stone_cells := 0
 var _shown := 0.0
 var _smoked := 0.0
 var _tick_in := 0.0
+## Where one comes down again and again (hold), INF for none.
+var _held := Vector3.INF
 var _hot_mat: int = Mat.BY_ROLE.get("meteorite_hot", -1)
 
 
@@ -206,7 +210,22 @@ func begin(place: Vector3, near: bool) -> void:
 	mat.set_shader_parameter(&"speed", _speed() / PX)
 	_trail.visible = true
 	_blast.visible = false
-	_sound("meteor_fly", FLY_LOUD, FLY_PEAK - DROP_FROM / DROP_SPEED if near else 0.0)
+	if _held == Vector3.INF:
+		_sound("meteor_fly", FLY_LOUD, FLY_PEAK - DROP_FROM / DROP_SPEED if near else 0.0)
+
+
+## Has one come down at world point `place` again and again, and a hot stone lie there: drawn as ever, with no sound, no
+## trembling and nothing done to the wood (the benchmark's case `meteor`); Vector3.INF lets it go.
+func hold(place: Vector3) -> void:
+	_held = place
+	if place != Vector3.INF:
+		begin(place, true)
+		return
+	fall = {}
+	_trail.visible = false
+	_blast.visible = false
+	game.sky.bolide = []
+	show_stone(Vector3.ZERO, 0.0, 0.0)
 
 
 ## Sound `id` of it from all round, `loud`, from the second `from` of it; less under a roof.
@@ -241,7 +260,13 @@ func step(delta: float) -> void:
 		return
 	if not fall.is_empty():
 		_fly(delta)
-	_smoke(delta)
+	if _held == Vector3.INF:
+		_smoke(delta)
+		return
+	_smoked += delta
+	show_stone(_held, 1.0, _smoked)
+	if fall.seconds > HELD:
+		begin(_held, true)
 
 
 ## Runs the flight on and draws it.
@@ -310,6 +335,8 @@ func _hit() -> void:
 		p.position = fall.place + Vector3(0.0, 0.3, 0.0)
 		p.restart()
 		p.emitting = true
+	if _held != Vector3.INF:
+		return
 	var part := _reached()
 	_felt(QUAKE, part)
 	Vibration.play(game, "strike", 0.0, part)
