@@ -212,6 +212,7 @@ func apply() -> void:
 		game.view.set_look(values.crt, values.palette, values.retro_pixel)
 		Crt.set_chroma(game.view.grade_mat, values.chroma)
 		Crt.set_glow(game.view.grade_mat, values.soft_glow)
+		game.view.set_tilt(values.tilt_shift)
 	if game.effects != null:
 		game.effects.enabled = values.effects
 		var fx = game.effects

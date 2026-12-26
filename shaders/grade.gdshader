@@ -95,6 +95,9 @@ uniform vec4 aurora = vec4(0.0);
 // The moon's shadow running over the land (Sky, an eclipse): xy the way it runs on the screen, z how far its edge has
 // come, in pixels of the picture from its middle, w how much darker it is behind the edge (0 none).
 uniform vec4 umbra = vec4(0.0);
+// Heat lightning (HeatFlashes): xy the way on the screen to the storm, z where along that edge it flashes (-1..1), w how
+// bright (0 none).
+uniform vec4 far_flash = vec4(0.0);
 const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
@@ -167,6 +170,8 @@ uniform sampler2D retro_lut : filter_nearest;
 // The gamma 1 bit and CGA lift the picture's darks by before the palette
 // (Sky._update_grade: lower the darker the sky), 1 by day.
 uniform float retro_lift = 1.0;
+// The tilt shift: the picture comes blurred already (TiltShift), here its pixels melt together where it is.
+#include "res://shaders/tilt.gdshaderinc"
 vec3 cga(int i) {
 	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
 	const vec3 CGA[4] = vec3[](vec3(0.0), vec3(0.333, 1.0, 1.0), vec3(1.0, 0.333, 1.0), vec3(1.0));
@@ -714,7 +719,12 @@ void fragment() {
 			uv = (big_pixel(uv, TEXTURE_PIXEL_SIZE) + 0.5) * TEXTURE_PIXEL_SIZE;
 		}
 		float off = crt_rgb * long_side / picture.x;
-		src = vec3(texture(TEXTURE, uv + vec2(off, 0.0)).r, texture(TEXTURE, uv).g, texture(TEXTURE, uv - vec2(off, 0.0)).b);
+		if (tilt.x > 0.0) {
+			vec2 at = tilt_uv(uv, TEXTURE_PIXEL_SIZE);
+			src = vec3(texture(crt_view, at + vec2(off, 0.0)).r, texture(crt_view, at).g, texture(crt_view, at - vec2(off, 0.0)).b);
+		} else {
+			src = vec3(texture(TEXTURE, uv + vec2(off, 0.0)).r, texture(TEXTURE, uv).g, texture(TEXTURE, uv - vec2(off, 0.0)).b);
+		}
 		if (crt_bleed > 0.0) {
 			// Colour smeared to the right along the row; the brightness stays sharp.
 			float b = crt_bleed * long_side / picture.x;
@@ -746,6 +756,8 @@ void fragment() {
 			vec2 pp = big_pixel(uv, TEXTURE_PIXEL_SIZE);
 			uv = (pp + 0.5) * TEXTURE_PIXEL_SIZE;
 			src = texture(crt_view, (pp + retro_px * 0.5) * TEXTURE_PIXEL_SIZE).rgb;
+		} else if (tilt.x > 0.0) {
+			src = texture(crt_view, tilt_uv(uv, TEXTURE_PIXEL_SIZE)).rgb;
 		} else {
 			src = texture(TEXTURE, uv).rgb;
 		}
@@ -810,6 +822,17 @@ void fragment() {
 		float k = clamp(0.5 - run / 90.0, 0.0, 1.0);
 		k = floor(k * 3.0 + dither + 0.5) / 3.0;
 		c *= mix(vec3(1.0), vec3(0.34, 0.42, 0.66), k * umbra.w * (1.0 - 0.8 * smoothstep(0.75, 1.0, l)));
+	}
+	if (far_flash.w > 0.0) {
+		// Its light on the land from beyond the edge, in dithered steps, and a little of it in the air.
+		vec2 half_px = 0.5 / TEXTURE_PIXEL_SIZE;
+		vec2 at = px - view_origin - half_px;
+		float from_edge = dot(abs(far_flash.xy), half_px) - dot(at, far_flash.xy);
+		vec2 along = vec2(-far_flash.y, far_flash.x);
+		float aside = dot(at, along) / dot(abs(along), half_px) - far_flash.z;
+		float lit = exp(-from_edge / 95.0) * (0.3 + 0.7 * exp(-aside * aside * 3.0)) * far_flash.w;
+		lit = floor(lit * 9.0 + dither + 0.5) / 9.0;
+		c = c * (1.0 + lit * vec3(3.0, 3.1, 3.6)) + vec3(0.30, 0.31, 0.42) * lit * lit;
 	}
 	if (rainbow.x > 0.0) {
 		// Light added in the air, as warm or cool as the hour's light.

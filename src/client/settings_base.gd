@@ -4,6 +4,7 @@ extends RefCounted
 ## every later part uses.
 
 const Crt := preload("res://src/client/view/crt.gd")
+const TiltShift := preload("res://src/client/view/tilt_shift.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
@@ -157,6 +158,8 @@ const DEFAULTS := {
 	# A faint glow and softness towards the edges (grade.gdshader `soft_glow`, Crt.SOFT_GLOWS): off, weak, strong.
 	# Not in the presets.
 	"soft_glow": 0,
+	# The world blurred towards the top and the bottom of the screen (TiltShift.LEVELS): off, weak, strong. Not in the presets.
+	"tilt_shift": 0,
 	"pixel_scale": 2,
 	"fps_limit": 0,
 	"vsync": 0,
@@ -428,7 +431,7 @@ static func _index_limits() -> Dictionary:
 	return {"time_speed": TIME_SPEEDS.size(), "season_days": SEASON_DAYS.size(), "death_loss": Rules.DEATH_LOSSES.size(), "pixel_scale": PIXEL_SIZES.size(), "fps_limit": FPS_LIMITS.size(), "vsync": VSYNC_MODES.size(),
 		"ui_size": Choices.UI_SIZES.size(), "control_size": Choices.CONTROL_SIZES.size(), "minimap_size": Choices.MAP_SIDES.size(), "camera_cross": 2, "window_mode": 3,
 		"music_often": Choices.MUSIC_GAPS.size(), "pickup": RuleChoices.PICKUP_NONE + 1, "vibration": 4, "bag_lock": 4, "bag_sort": RuleChoices.SORTS.size(), "bag_put": 3, "build_things": 2, "build_level": 2, "shadow_quality": SHADOWS_VERY_HIGH + 1, "water_fx": 3, "crt": Crt.LOOKS.size(),
-		"soft_glow": Crt.SOFT_GLOWS.size(),
+		"soft_glow": Crt.SOFT_GLOWS.size(), "tilt_shift": TiltShift.LEVELS.size(),
 		"palette": Crt.PALETTES.size(), "retro_pixel": Crt.PIXELS.size(),
 		"layer_front_from": Choices.LAYER_FIRSTS.size(), "layer_front_stretch": Choices.LAYER_STRETCHES.size(),
 		"layer_above_from": Choices.LAYER_FIRSTS.size(), "layer_above_stretch": Choices.LAYER_STRETCHES.size(),

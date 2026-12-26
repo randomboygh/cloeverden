@@ -20,6 +20,7 @@ const AiRules := preload("res://src/shared/content/ai_rules.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
 const Places := preload("res://src/shared/game/places.gd")
+const HeatLightning := preload("res://src/shared/game/heat_lightning.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 
 const CELL := WorldData.CELL
@@ -220,8 +221,8 @@ func _events(who, knows, clock) -> void:
 		ev["dawn"] = not ev.night and knows.events.has("night")
 		ev["autumn"] = clock.season == clock.AUTUMN
 		ev["winter"] = clock.season == clock.WINTER
-		# The signs of rain to come (Clock.rain_coming: smoke lying low, birds flying low).
-		ev["weather_signs"] = clock.rain_coming()
+		# The signs of rain to come (Clock.rain_coming: smoke lying low, birds flying low; HeatLightning).
+		ev["weather_signs"] = clock.rain_coming() or HeatLightning.plays(clock)
 	for e: String in ev:
 		if ev[e] and not knows.events.has(e):
 			knows.note("events", e, "seen")
