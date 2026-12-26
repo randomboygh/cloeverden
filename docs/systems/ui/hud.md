@@ -146,7 +146,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   short draws the figure smaller, `PersonPanel.shrink`, and past that the tab scrolls). The window's tabs —
   «Character», «Bag» and «Craft», «Land» (only on marked land, `land_page.gd`) and «Team» (only on a server,
   `team_page.gd`), see `docs/systems/territory.md`. More than three tabs shown are pictures (`InventoryWindow.TAB_NAMES`,
-  `_label_tabs`: the chosen one picture and name, the others pictures alone, as «Analytics»); the window stands as wide
+  `_label_tabs`: the chosen one picture and name, the others pictures alone, as «Analytics»); the window stands as tall
+  on every tab as «Character» whole (`whole_tall`; `PersonPanel.full_height` counts a usual number of states, so those that
+  come and go move nothing), no taller than the screen lets it, the lists taking what is left (`layout`, `CraftPanel.fill`), and as wide
   on every tab (its column held at the craft tab's width, `fit`; on a wide screen the bag's and the character's
   panel of the chosen thing stands right of the page, as the craft tab's recipe, the two as wide as a window of two
   parts (`Kit.WIDTH_DOUBLE`, `_side_width`, `CRAFT_SIDE` at least), `_body`, and

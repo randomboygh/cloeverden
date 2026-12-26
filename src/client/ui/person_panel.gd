@@ -72,6 +72,9 @@ const GROUPS := [["gain", "take", "[skills_gain]"], ["make", "hammer", "[skills_
 ## The columns of skills under the figure and beside it.
 const COLUMNS_UNDER := 3
 const COLUMNS_BESIDE := 1
+## The lines of states the window keeps room for (full_height) under the figure and beside it, where fewer stand in one.
+const STATES_UNDER := 2
+const STATES_BESIDE := 4
 ## The room inside the panel's frame, and between the figure and the skills.
 const PAD := 4
 const SEP := 6
@@ -364,6 +367,17 @@ func side_height(h: float) -> void:
 ## The height the side column would take to show all it holds.
 func side_full() -> float:
 	return _side.get_combined_minimum_size().y if _side != null else 0.0
+
+
+## The height the tab takes whole, with room for a usual number of states and not for those of the moment, so the window,
+## as tall as this tab on every tab (InventoryWindow.whole_tall), does not change its height as they come and go.
+func full_height() -> float:
+	if _layout == null:
+		return 0.0
+	var beside := not _layout.vertical
+	var side := side_full() - effects.get_combined_minimum_size().y + effects.tall(STATES_BESIDE if beside else STATES_UNDER)
+	var figure := maxf(_stage.get_combined_minimum_size().y, _columns[0].get_combined_minimum_size().y)
+	return 2 * PAD + (maxf(figure, side) if beside else figure + SEP + side)
 
 
 ## The figure drawn a step smaller, the window having no room for it; whether it could be
