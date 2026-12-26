@@ -13,6 +13,7 @@ extends "res://src/client/view/effects_wildfire.gd"
 ## itself and the parts before it, and callers preload this one.
 
 const HailGround := preload("res://src/client/view/hail_ground.gd")
+const AshFall := preload("res://src/client/view/ash_fall.gd")
 
 ## The pools of light round the glowing mushrooms (GlowLights).
 var glows: Node3D
@@ -42,22 +43,27 @@ var bushes
 var meteor
 ## The rain breaking on the ground and the roofs, and the drops off roofs and crowns in it and after it (RainSplashes).
 var splashes
-## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
-var whirls := WhirlAir.new()
 ## The hail lying on the land and the stones hopping off it (HailGround).
 var hail_ground
 var hail_hops: CPUParticles3D
+## The ash falling and lying by a volcano (AshFall).
+var ash_fall
+## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
+var whirls := WhirlAir.new()
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
 var _lean_given := Vector2.INF
 ## The wind (its way and Clock.storm_wind) the weather's emitters were last pointed along.
 var _blow_given := Vector3.INF
+## The small rainbow in the spray of the waterfall near (FallBow).
+var fall_bow := FallBow.new()
 
 
 func _ready() -> void:
 	rng.seed = 99
 	add_child(whirls)
+	add_child(fall_bow)
 	rain = _emitter(420, 0.9, Vector2(PX, 4.0 * PX), 1.2)
 	rain.direction = Vector3(0.15, -1.0, 0.0)
 	rain.spread = 3.0
@@ -159,6 +165,7 @@ func _ready() -> void:
 	torn.lifetime_randomness = 0.4
 	_leafy(torn)
 	_make_petals()
+	_make_dew()
 	# Off the crowns, under the sky or not (the crowns are a roof to rain, roof_map).
 	for p: CPUParticles3D in [torn, petals]:
 		(p.mesh as QuadMesh).material.set_shader_parameter("sky_only", 0.0)
@@ -259,6 +266,11 @@ func _make_petals() -> void:
 	weather_emitters.append(hail_hops)
 	hail_ground = HailGround.new(hail_hops)
 	add_child(hail_ground)
+	var ash_fine := _emitter(AshFall.FINE, AshFall.FINE_LIFE, Vector2(AshFall.FINE_SIZE) * PX, 1.45)
+	var ash_large := _emitter(AshFall.LARGE, AshFall.LARGE_LIFE, Vector2(AshFall.FLAKE_SIZE) * PX, 1.45)
+	weather_emitters.append_array([ash_fine, ash_large])
+	ash_fall = AshFall.new(ash_fine, ash_large)
+	add_child(ash_fall)
 
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
@@ -307,6 +319,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
 	whirls.update(delta, view, ground, world, clock, enabled and not indoor)
+	fall_bow.update(delta, PixelView.world_at(view, ground), world, sky, clock, whirls.light, enabled and not indoor)
 	if slow:
 		fan_fires(dir, wind, clock.rain_coming())
 	step_wildfire(delta, view, clock, sky)
@@ -341,6 +354,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	hail_ground.world = world
 	hail_ground.fires = fires
 	hail_ground.update(delta, view, ground, clock, _light_given, enabled, outside)
+	ash_fall.world = world
+	ash_fall.fires = fires
+	ash_fall.update(delta, view, ground, clock, _light_given, enabled, outside)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
 	if tearing or shedding:
@@ -353,6 +369,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	leaves.world = world
 	leaves.step(shadow_refresh.time, wind_share(wind, LEAVES_WIND) if shedding else 0.0, dir * wind, maxf(_light_given, 0.0), view)
 	_update_petals(view, sky, clock, outside)
+	dew.world = world
+	dew.clock = clock
+	dew.update(delta, sky.dew, sky.sun_light, PixelView.world_at(view, ground), enabled)
 	step_moths(delta, view, sky, clock, enabled and calm)
 	bolt_time -= delta
 	if bolt_time <= 0.0 and bolt.visible:
@@ -391,6 +410,25 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 
 ## The light of the sky (sky.gd) on the weather's particles and on the shadows of the fires and the lights set down
 ## (update, with its slow part).
+## The dew's webs and glints (Dew): few and slow stars, each at a point of the grass it is given.
+func _make_dew() -> void:
+	var stars := _emitter(Dew.GLINTS, 1.1, Vector2(5.0 * PX, 5.0 * PX), 1.5)
+	stars.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	stars.gravity = Vector3.ZERO
+	stars.initial_velocity_min = 0.0
+	stars.initial_velocity_max = 0.0
+	stars.lifetime_randomness = 0.5
+	stars.color_ramp = _ramp([Color(1.0, 0.97, 0.88, 0.0), Color(1.0, 0.97, 0.88, 1.0), Color(0.9, 0.96, 1.0, 0.0)])
+	(stars.mesh as QuadMesh).material.set_shader_parameter("shape", _star())
+	dew = Dew.new(stars)
+	add_child(dew)
+
+
+## The spiders' webs seen now (Dew.webs), for a tap on one.
+func webs_shown() -> Array:
+	return dew.webs
+
+
 ## The diamond dust's emitter (see `diamond`): 1 px specks drifting slowly down and with the
 ## breeze, each flashing on and off a few times over its life (a ramp of hard steps) in one of
 ## DUST_COLORS, brighter than the snow under it.
@@ -569,6 +607,21 @@ func hold_crater(at: Vector3) -> void:
 	crater_fires.held = at
 
 
+## How hard ash falls where the view is, 0..1 (Sky dims the day by it).
+func ash_now() -> float:
+	return ash_fall.ash
+
+
+## How much ash lies on the trees in the view, 0..1 (the shaders' global `ash_lies`).
+func ash_on_trees() -> float:
+	return ash_fall.on_trees()
+
+
+## Ash falling and lying at its fullest on any land, or no longer (the benchmark's case `ash`, a shot).
+func hold_ash(on: bool) -> void:
+	ash_fall.held = on
+
+
 ## The ground blizzard blowing at its fullest whatever the weather, or no longer (the benchmark's novelty).
 func hold_blown(on: bool) -> void:
 	nature.blown.held = on
@@ -584,6 +637,12 @@ func hold_meteor(at: Vector3) -> void:
 ## benchmark's case `whirls`), or lets them go when it is Vector3.INF.
 func hold_whirls(at: Vector3) -> void:
 	whirls.held = at
+
+
+## Holds a waterfall's rainbow standing at world point `at` (FallBow.held; the benchmark's case `fall_bow`), or lets it go when
+## it is Vector3.INF.
+func hold_fall_bow(at: Vector3) -> void:
+	fall_bow.held = at
 
 
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while

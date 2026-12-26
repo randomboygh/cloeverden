@@ -8,6 +8,10 @@ extends "res://src/shared/game/character_hazards.gd"
 ## wet it is; rain and snow wet it under the open sky, less through a tarred cloak
 ## (rain_guard); under the open sky by day the shade of a straw hat takes off some heat
 ## (sun_guard). Water with ice on it is icy (Warmth.ICE_WATER).
+const Dew := preload("res://src/shared/game/dew.gd")
+## Walked at least this far (world units) between two looks, the feet are in the dew (_wade_dew); where they were then.
+const DEW_STEP := 0.1
+var _dew_at := Vector3.INF
 ## Under a tree crown the rain wets this share of what it does under the open sky.
 const CROWN_RAIN := 0.4
 ## A roof's edge or a crown dripping after the rain (Clock.dripping) wets one under it as this much rain would.
@@ -21,6 +25,7 @@ const DAMP_EASE_FIRE := 4.0
 
 func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 	var roofed := _roofed(p)
+	ash_rest = 1.0 if roofed else Ashfall.rest(clock, world, p)
 	var hearth := Warmth.fire_heat(placed, p)
 	# Sitting by a burning fire (the gesture «sit», on the ground or a seat): warmth and
 	# drying twice as fast, healing with any satiety (Vitals.fireside), golden health grows.
@@ -45,6 +50,7 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 		rain *= guard
 		snow *= guard
 	vitals.warm(days, feel, rain, snow, body.swimming, roofed, fire)
+	_wade_dew(p, roofed, seconds)
 	_chill_through(feel - (vitals.sick_chill if vitals.cold_sick > 0.0 else 0.0), fire, seconds)
 	_sneezes(seconds)
 	felt = [air, fire, worn * lerpf(1.0, Warmth.WET_CLOTHES, vitals.wet),
@@ -59,6 +65,27 @@ func _warm(p: Vector3, days: float, seconds := WARM_EVERY) -> void:
 			sources.gold = ""
 	else:
 		sources.erase("fireside")
+
+
+## Walking barefoot over dewy grass wets the feet, up to Dew.WETS (the user's pick 2А, 2026-12-26); anything worn on the
+## feet keeps them dry.
+func _wade_dew(p: Vector3, roofed: bool, seconds: float) -> void:
+	var went := p.distance_to(_dew_at) if _dew_at.is_finite() else 0.0
+	_dew_at = p
+	if went < DEW_STEP or roofed or body.swimming or riding != "" or world == null or clock == null \
+			or inventory.gear.get("feet", "") != "" or vitals.wet >= Dew.WETS:
+		return
+	var c := Vector3i((p / WorldData.CELL).floor())
+	if world.get_cell(c.x, c.y - 1, c.z) != Mat.GRASS and world.get_cell(c.x, c.y, c.z) != Mat.GRASS:
+		return
+	var dew := Dew.at(world, clock, p)
+	if dew < Dew.WEB_SHOWS:
+		return
+	var was := vitals.wet
+	vitals.wet = minf(Dew.WETS, was + Dew.WETS * dew * seconds / Dew.WETS_IN)
+	# Said once, half way there.
+	if was < Dew.WETS * 0.5 and vitals.wet >= Dew.WETS * 0.5:
+		say("[the_dew_wets_bare_feet]")
 
 
 ## The share of the wetting of rain and snow what is worn keeps off: the best of its
