@@ -30,12 +30,16 @@ var windows := WindowGlow.new()
 var air
 var water
 var nature
+## What flies by right before the lens (NearAir).
+var near
 ## A tree's crown shaking and dropping leaves under the axe (TreeHits).
 var trees
 ## A bush swaying and shedding a leaf, drops or snow as someone walks through it (BushBrush).
 var bushes
 ## The stone that falls from the sky, and the hot one in its crater (MeteorView).
 var meteor
+## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
+var whirls := WhirlAir.new()
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
@@ -46,6 +50,7 @@ var _blow_given := Vector3.INF
 
 func _ready() -> void:
 	rng.seed = 99
+	add_child(whirls)
 	rain = _emitter(420, 0.9, Vector2(PX, 4.0 * PX), 1.2)
 	rain.direction = Vector3(0.15, -1.0, 0.0)
 	rain.spread = 3.0
@@ -202,6 +207,11 @@ func _ready() -> void:
 
 
 
+## The benchmark holds as many flakes before the lens as there may be (NearAir.held).
+func hold_near(on: bool) -> void:
+	near.held = on
+
+
 ## The spring's petals: the emitter of the falling ones and the MultiMesh of the lying ones (see
 ## _place_petals).
 func _make_petals() -> void:
@@ -285,6 +295,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(diamond, dir, 1.0, -0.3)
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
+	whirls.update(delta, view, ground, world, clock, enabled and not indoor)
 	if slow:
 		fan_fires(dir, wind, clock.rain_coming())
 	step_wildfire(delta, view, clock, sky)
@@ -398,6 +409,7 @@ func _slow_light(sky) -> void:
 		for p in weather_emitters:
 			var m: ShaderMaterial = (p.mesh as QuadMesh).material
 			m.set_shader_parameter("light", light)
+		whirls.light = light
 		(petals_lying.multimesh.mesh as QuadMesh).material.set_shader_parameter("light", light)
 	shadow_energy = lerpf(SHADOW_ENERGY.x, SHADOW_ENERGY.y, clampf(sky.sky_light / 0.45, 0.0, 1.0))
 	dark = sky.sun_light < SHADOW_SKY
@@ -543,10 +555,21 @@ func hold_crater(at: Vector3) -> void:
 	crater_fires.held = at
 
 
+## The ground blizzard blowing at its fullest whatever the weather, or no longer (the benchmark's novelty).
+func hold_blown(on: bool) -> void:
+	nature.blown.held = on
+
+
 ## Has a stone from the sky come down at world point `at` again and again, its hot stone smoking there (MeteorView.hold; the
 ## benchmark's case `meteor`), or lets it go when it is Vector3.INF.
 func hold_meteor(at: Vector3) -> void:
 	meteor.hold(at)
+
+
+## Holds whirls of dust and of leaves going round world point `at` whatever the weather and the land (WhirlAir.held; the
+## benchmark's case `whirls`), or lets them go when it is Vector3.INF.
+func hold_whirls(at: Vector3) -> void:
+	whirls.held = at
 
 
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while

@@ -904,6 +904,9 @@ func _apply(c: Dictionary) -> bool:
 	if c.has("meteor"):
 		# A meteorite coming down before the player again and again (Effects.hold_meteor), as far off as the nearest may strike.
 		game.effects.hold_meteor(game.player.position + Vector3(2.0, 0.0, -7.0))
+	if c.has("whirls"):
+		# Dust devils and whirls of leaves going round the player (Effects.hold_whirls).
+		game.effects.hold_whirls(game.player.position)
 	if c.has("way_back"):
 		# The light and the sparks of the first minutes after a death held on (Sky.hold_way_back), the sack off to the north-east.
 		game.sky.hold_way_back(game.player.position + Vector3(40.0, 0.0, -30.0))
@@ -911,8 +914,12 @@ func _apply(c: Dictionary) -> bool:
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
 		game.sky.slow_now = true
+	if c.get("blown", false):
+		game.effects.hold_blown(true)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(true)
+	if c.get("near", false):
+		game.effects.hold_near(true)
 	if c.has("photo_filter"):
 		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
 		for f: Array in PhotoMode.FILTERS:
@@ -1127,13 +1134,19 @@ func _undo(c: Dictionary) -> void:
 		game.effects.hold_crater(Vector3.INF)
 	if c.has("meteor"):
 		game.effects.hold_meteor(Vector3.INF)
+	if c.has("whirls"):
+		game.effects.hold_whirls(Vector3.INF)
 	if c.has("way_back"):
 		game.sky.hold_way_back(Vector3.INF)
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
+	if c.get("blown", false):
+		game.effects.hold_blown(false)
 	if c.get("fog_ways", false):
 		game.tracks.hold_fog(false)
+	if c.get("near", false):
+		game.effects.hold_near(false)
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
 	if c.has("look"):

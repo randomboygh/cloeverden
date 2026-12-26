@@ -101,9 +101,10 @@ const WORKBENCH := "crafting tools:workbench"
 ## what it takes up cost 0.5 to 0.8 of a chunk (13-20 ms of 21-27 in 31 runs of CI, 2026-12-22), a dig or a thing taken
 ## up with the action button 0.4 to 0.55 (14 runs of the same day), an axe made at a workbench 0.4, now and then 0.85 (114
 ## runs, 2026-12-25), the first cord, which teaches a dozen recipes, up to 1.25 and a workbench made by hand up to 1.0
-## (169 runs, 2026-12-26). A chunk's work slipping into such a frame still passes this many chunks; cheaper swings, digs
+## (169 runs, 2026-12-26), a step out of the pit, where the craft tab is made anew, up to 0.75 (60 runs of
+## the same day). A chunk's work slipping into such a frame still passes this many chunks; cheaper swings, digs
 ## and pickups would let the room go.
-const ROOM := {MOWING: 1.5, ACTION: 1.4, BENCH: 1.4, CORD: 1.8, WORKBENCH: 1.6}
+const ROOM := {MOWING: 1.5, ACTION: 1.4, BENCH: 1.4, CORD: 1.8, WORKBENCH: 1.6, PIT: 1.4}
 ## The frames of a jump from afar that carry its one-off work: LANDING into the cave and
 ## BACK out of it (see there).
 const JUMP_EVENTS := 2

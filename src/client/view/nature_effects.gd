@@ -16,6 +16,7 @@ const Warmth := preload("res://src/shared/game/warmth.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const ParticleShader := preload("res://shaders/particle.gdshader")
 const Tumbleweeds := preload("res://src/client/view/tumbleweeds.gd")
+const BlownSnow := preload("res://src/client/view/blown_snow.gd")
 
 const PX := 1.0 / 16.0
 const CELL := WorldData.CELL
@@ -59,6 +60,7 @@ const MIDGES_PART := "effects: midges"
 const FLIES_PART := "effects: dragonflies"
 const DUST_PART := "effects: dust under the feet"
 const TUMBLE_PART := "effects: tumbleweeds"
+const BLOWN_PART := "effects: ground blizzard"
 var hidden := {}
 
 var game
@@ -83,6 +85,8 @@ var _spots_home := Vector2.INF
 var _dusts: Array[CPUParticles3D] = []
 ## Tumbleweeds rolling with the wind in the desert.
 var tumbleweeds
+## The snow a strong wind drives along the ground in winter.
+var blown
 var _dust_next := 0
 ## Each one walking (by key): [where it was, world units walked since its last puff].
 var _walkers := {}
@@ -121,6 +125,8 @@ func _ready() -> void:
 
 	tumbleweeds = Tumbleweeds.new(game)
 	add_child(tumbleweeds)
+	blown = BlownSnow.new(game)
+	add_child(blown)
 	_fly_shapes = [_shape(FLY_UP), _shape(FLY_DOWN)]
 	for i in DRAGONFLIES:
 		var m := MeshInstance3D.new()
@@ -197,7 +203,7 @@ static func _shape(rows: Array) -> ImageTexture:
 ## The parts of the picture this draws, for «Что рисуется»: [name, Callable(hide)].
 func parts() -> Array:
 	var out := []
-	for name: String in [FLUFF_PART, MIDGES_PART, FLIES_PART, DUST_PART, TUMBLE_PART]:
+	for name: String in [FLUFF_PART, MIDGES_PART, FLIES_PART, DUST_PART, TUMBLE_PART, BLOWN_PART]:
 		out.append([name, func(hide: bool) -> void:
 			if hide:
 				hidden[name] = true
@@ -255,6 +261,9 @@ func update(delta: float, sky, clock, indoor: bool) -> void:
 	_dragonflies(delta, outside and summer and calm and sky.daylight > 0.6 and not hidden.has(FLIES_PART), light)
 	_dust(clock, dust_on and not hidden.has(DUST_PART), indoor)
 	tumbleweeds.update(delta, outside and not hidden.has(TUMBLE_PART), sky.wind_now)
+	# Weather, not life in the air: whatever `on` says.
+	var blowing: float = 1.0 if blown.held else clock.blown_snow()
+	blown.update(delta, blowing if fx.enabled and not indoor and not hidden.has(BLOWN_PART) else 0.0, sky.wind_now, sky)
 
 
 ## How far the middle of a midge cloud has wandered now: slow loops of MIDGE_WANDER.

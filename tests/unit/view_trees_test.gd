@@ -26,6 +26,7 @@ func run() -> void:
 	_test_tree_fit()
 	_test_crown_snow()
 	_test_crowns_ordered()
+	_test_crowns_shaded()
 	_test_hung_on_trunks()
 
 
@@ -1078,7 +1079,7 @@ func _test_volume_seasons_cards() -> void:
 			for c in range(0, cu.size(), 16):
 				var kind := int(cu[c]) % 8
 				if kind == 0 or kind == 1 or kind == 6:
-					counts[clampi(int(sph[c + 3] / TreeVolumes.RANK_UNIT), 0, 3)] += 1
+					counts[clampi(int(fmod(sph[c + 3], TreeVolumes.AO_UNIT) / TreeVolumes.RANK_UNIT), 0, 3)] += 1
 			var n: int = counts[0] + counts[1] + counts[2] + counts[3]
 			ranks_ok = ranks_ok and n > 0 and counts.max() - counts.min() <= 1
 	_check(ranks_ok, "the 3D trees' falling cards in four quarters as many each")
@@ -1120,6 +1121,7 @@ func _test_volume_seasons_stump_snow() -> void:
 	_check(cushioned and stumps > 0, "a 3D stump's cut and a broken trunk's break hold a cushion of snow, a log none")
 	var code := TreeVolumeShader.code + FileAccess.get_file_as_string("res://shaders/tree_seasons.gdshaderinc")
 	var same := code.contains("const float RANK_UNIT = %.1f;" % TreeVolumes.RANK_UNIT)
+	same = same and code.contains("const float AO_UNIT = %.1f;" % TreeVolumes.AO_UNIT)
 	for kv: Array in [["EVERGREEN", TreeVolumes.YEAR_EVERGREEN], ["BARE", TreeVolumes.YEAR_BARE],
 			["DRY", TreeVolumes.YEAR_DRY], ["DEAD", TreeVolumes.YEAR_DEAD], ["HOT", TreeVolumes.YEAR_HOT]]:
 		same = same and code.contains("const int YEAR_%s = %d;" % kv)
@@ -1359,6 +1361,33 @@ func _test_crown_snow() -> void:
 		if TreeVolumes.year_of(i, Vector2i(3, 4)) == TreeVolumes.YEAR_HOT:
 			_check(not CrownSnow.holds(i, Vector2i(3, 4)), "crown snow: none on %s" % Trees.SPECIES[i].id)
 	_check(not CrownSnow.holds(-1, Vector2i.ZERO), "crown snow: none off no tree")
+
+
+## The crowns' baked shade (tools/art/trees/src/crown_shade.py, run after the exports): every grown and young tree's
+## crown has it, from open cards to dark ones, whole numbers 0..15 beside the leaf word; the saplings and the bushes none.
+func _test_crowns_shaded() -> void:
+	var bare := []
+	var whole := true
+	var none := true
+	for looks: Dictionary in [TreeVolumes.looks, TreeVolumes.young, TreeVolumes.sapling, TreeVolumes.bush_looks]:
+		var shaded := looks == TreeVolumes.looks or looks == TreeVolumes.young
+		for sp: int in looks:
+			for lk: Dictionary in looks[sp]:
+				if lk.parts[0].quads == 0:
+					continue
+				var sph: PackedFloat32Array = lk.parts[0].spheroid
+				var lo := INF
+				var hi := 0.0
+				for c in range(3, sph.size(), 4):
+					var level := floorf(sph[c] / TreeVolumes.AO_UNIT)
+					lo = minf(lo, level)
+					hi = maxf(hi, level)
+					whole = whole and sph[c] == floorf(sph[c]) and level <= 15.0
+				if shaded and (lo > 2.0 or hi < 8.0) and not bare.has(sp):
+					bare.append(sp)
+				none = none and (shaded or hi == 0.0)
+	_check(bare.is_empty(), "every tree's crown has its baked shade (crown_shade.py run after the export), but %s" % str(bare))
+	_check(whole and none, "the baked shade is whole beside the leaf word, none on saplings and bushes")
 
 
 ## The crowns as tools/art/trees/src/order_crowns.py lays them out (SHADERS-3B; run after the exports): in every

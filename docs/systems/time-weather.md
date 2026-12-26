@@ -31,7 +31,7 @@ device's time, the season by the calendar and real weather.
   `Warmth.ICE_WATER`), the book's article `thin_ice` opening; a client joined to a server freezes its world's
   water from the clock's snapshots (`RemoteClock`, `Clock.freeze_water`); `water.gdshader` `ice_here` draws the same rule per texel with a ragged edge, and a frozen waterfall's sheet as
   still columns of ice in three shades, streaks of frozen foam, frozen ripples, a frosted lip with icicles and a
-  white foot (`frozen_fall`); `season_days` — the days of a season (`DAYS_PER_SEASON` 14 by default; «Season length» in the settings, a server's `Config.season_days`; in the snapshot); the table `WEATHERS` (14 kinds, new ones at the end: the index is
+  white foot (`frozen_fall`); `season_days` — the days of a season (`DAYS_PER_SEASON` 14 by default; «Season length» in the settings, a server's `Config.season_days`; in the snapshot); the table `WEATHERS` (15 kinds, new ones at the end: the index is
   stored by saves and the server; what each brings and how often by season); the signal `season_changed` (the
   session connects the spring reset `WorldActions.on_season` to it: shrubs, twigs, mown grass — only on the
   world's clock, not on a copy; `springs` counts the springs begun, the world takes it as `WorldData.spring` and
@@ -39,6 +39,12 @@ device's time, the season by the calendar and real weather.
   back: `unpack_chunk` by the chunk's saved `spring`, `put_light` by the light layer's; audit DATA-101, SIM-104); `warm_days` — how many days of non-winter have begun (nature grows by them,
   `WorldActions.step_nature`); `soak` and `shrooms` — rain soaks the ground for `SOAK_DAYS`, once it stops the plants with `after_rain` (a puffball) grow on it in `SHROOM_GROW` days and wither `SHROOM_FADE` days after it dries (at once in the frost); `shroom_size(shrooms, x, z)` — how grown they are on a column, each column sooner or later (`grass.gdshader` sums the same); `autumn_wave(season, part)` — autumn's wave of the plants with `autumn` (honey fungus, porcini, chanterelles, fly agaric): it rises over the first `AUTUMN_UP` of autumn and goes over its last `AUTUMN_DOWN`, read by `shroom_size` as `shrooms` is (`Sky` sets the global `autumn_shrooms`); `to_dict` / `from_dict` (saving: the time, the season and also the weather by its id, `weather_left`, its strengths now, the clouds and what lies on the ground — `snow`, `wet`, `puddles`; a pin of the playtest page or the real weather is not kept), `snapshot` / `from_snapshot` (everything the
   clock shows, the fields `SNAPSHOT`, for the client's copy).
+- The ground blizzard (`ground_blizzard`, winter only): a clear sky, no snowfall and a strong wind that drives the snow
+  lying there. `blown_snow()` — how hard, 0..1, by the wind (`BLOWN_WIND`) and the snow on the ground, so in a blizzard
+  too; `snow_fills()` — how fast the snow fills prints and trodden paths: the falling snow or `BLOWN_FILLS` of the blown,
+  whichever is more (prints live some 40 s instead of two minutes, hence a trail is harder to follow). Against the wind one
+  walks slower, with it a little faster (`Body.weather_pace`, the beasts' `snow_pace`), and its wind chills by some 3° in
+  the open (`Warmth`). The trickles of snow are `BlownSnow` ([camera-effects.md](rendering/camera-effects.md)).
 - `calendar` (`src/shared/game/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
   step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing (but for what fell from the
   sky: `Meteorites` keeps that and puts it there); `bloom_size`,
@@ -175,12 +181,21 @@ device's time, the season by the calendar and real weather.
   the biome underfoot looked up every second, eased in at `MIST_EASE` a second): thin by day, thick at dawn and
   dusk, gone in rain, snow and storm wind.
 
+**Whirls of wind** (`src/shared/game/whirls.gd`). On a clear dry day dust devils wander over the dry lands (summer; in
+the deserts spring and autumn too), and in autumn whirls of fallen leaves through the woods. Nothing of them is saved
+or sent: the land is laid out in tiles of `TILE`, every `PERIOD` seconds of play a tile may give one, and its place, size
+and strength follow from the world's clock alone, so the server and every client have the same whirl in the same place.
+One lives `LIFE` 60 s, coming up over `RISE` and dying away over `FALL`; none at night, in winter, in rain or snow, in a
+strong wind, over water, a roof or what is built, nor while the world's time stands still. Whoever stands in one is
+carried round and along with it by about a cell a second at most, unhurt (`Whirls.push`, `Body.whirl_drift`,
+[body.md](character/body.md)). Drawing: `whirl_air.gd` ([camera-effects.md](rendering/camera-effects.md)).
+
 **Data.** Weather and the calendar are constants of `clock.gd` (not yet moved into the mods' data, it is in the
-MVP plans); sand storms — the biome's flag `sandstorms`.
+MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome's `whirl`: `dust`, `leaves` or none.
 
 **Limits.** The length of the day by season: sunrise and sunset 4–20 in summer, 8–16 in winter, 6–18 in the
 middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
-**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`).
+**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`).
 
 **In more detail.** `plan/design/time-seasons.md`.
