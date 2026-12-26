@@ -358,7 +358,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   neither it nor the quick needs show (`Hud._fit_state`), and the two lists stand in one room, the server's under the
   toasts only while there are any (`Hud._fit_lists`).
   The asks of other players (`src/client/ui/ask_list.gd`, `Hud.asks`; the owner's picks 2026-12-22): an invitation
-  into a team, an asking to trade and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
+  into a team, an asking to trade, to be carried and a challenge to a duel (`AskList.KINDS`), each a kit card (`AskCard`) with the
   player's figure 1 to 1 in its head when they stand near (a piece of the sheet their figure already has,
   `AskList.face_of`; else the kind's icon), «Отказаться | Принять» (green for the team, a duel's burgundy with gold
   letters for a challenge) and a line of time left that turns red at its end; the newest on top,

@@ -17,7 +17,7 @@ only the page the change reaches.
 
 | Topic | Page |
 |---|---|
-| Teams, hiding a player, the boundary post and plots. | [territory/teams-land.md](territory/teams-land.md) |
+| Teams, hiding a player, carrying one on the back, the boundary post and plots. | [territory/teams-land.md](territory/teams-land.md) |
 | Rights, protection, the post, colour, the tab, the map. | [territory/rights.md](territory/rights.md) |
 | Respawn at the team's campfires, PvP, the peaceful circle round the start, duels, the host's journal of who killed whom, the decay of abandoned land, the home guarded longer. | [territory/respawn-pvp.md](territory/respawn-pvp.md) |
 
@@ -37,7 +37,8 @@ the right on land, the tag, saving), `tests/unit/peace_test.gd` (the circle roun
 camp everyone uses, the fights and claims it stops, the protection after a death and what ends it, where one comes back
 once the start's fire is gone, what the client is told), `tests/unit/fight_log_test.gd` (the host's journal: who is credited with a
 death, the row, misses, no duel, the save, the page), `tests/unit/hidden_test.gd` (a hidden player's chat, gestures and asks, what is
-kept), `tests/server_test.gd` `_chat` (an invitation, consent and a team line through a socket), `_run_hidden`, `_run_fights_tab`,
+kept), `tests/unit/carries_test.gd` (one player on another's back: the asking, the pace, what ends it, what is told, the bob of the steps),
+`tests/server_test.gd` `_chat` (an invitation, consent and a team line through a socket), `_run_hidden`, `_run_fights_tab`,
 `tests/save_test.gd` `_home_land` (the tab «Land» on a PC, a phone upright and on its side, at two sizes of the interface; a bed makes
 the land a home).
 Shots: `tools/shot.gd` `team-person`, `team-person-hidden`, `host-fights`, `team-invite`, `team-panel`, `land`, `land-paint`, `land-rights`, `land-home`,
