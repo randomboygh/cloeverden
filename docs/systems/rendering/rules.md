@@ -174,7 +174,7 @@ Part of [The picture](../rendering.md). The rules a change of the picture keeps.
   one sees what is behind it; an open cell the ray only grazes at a corner (shorter than `LAYER_GRAZE`, in a
   diagonal view the rays of a row of pixels run along the corners of a diagonal rock face) does not count,
   or a line of single pixels showed the background there. The background under any slice is black, as the slice of rock far from the player
-  (`sky.gd`). The «first layers» can be less than zero too (`CaveLayers.FIRSTS` from −4): then the layers
+  (`sky.gd`). The «first layers» can be less than zero too (`Choices.LAYER_FIRSTS` from −4): then the layers
   begin to melt earlier than the first. The choice of cells passes through the cells drawn at less than
   `SEEN_SHARE` (`ChunkStreamer.seen_through`, `CaveLayers.share`, `VoxelRaycast.cast(..., skip)`). So the ceiling over
   the head, cut away with the slices behind the player (#1465), is never met by the ray: the hand's own choice,

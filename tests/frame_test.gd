@@ -847,15 +847,35 @@ func _run_medium_shadows() -> void:
 	main.settings.apply()
 	await create_timer(0.3).timeout
 	var real_fires: Array = main.effects.fires.filter(func(f: Dictionary) -> bool: return f.light.shadow_enabled)
-	_check(real_fires.size() == 1 and real_fires[0].light.shadow_caster_mask == main.effects.FIRE_CASTERS
+	var light: OmniLight3D = real_fires[0].light if real_fires.size() == 1 else null
+	var own: int = light.shadow_caster_mask & PixelView.LAYERS_REACH if light != null else 0
+	_check(own != 0 and light.shadow_caster_mask == PixelView.within(main.effects.FIRE_CASTERS, own)
 		and main.fire_shadows.enabled and not main.player.torch.shadow_enabled,
-		"medium shadows: the fire's real shadow falls from everything, the rest drawn")
+		"medium shadows: the fire's real shadow falls from everything it reaches, the rest drawn")
+	if light != null:
+		await _walk_by_fire(light)
 	var kept_at := Time.get_ticks_msec()
 	while (not streamer.keep_queue.is_empty() or (streamer.job != null and streamer.job.keep)) and Time.get_ticks_msec() - kept_at < 20000:
 		await process_frame
 	await _light_scenario(NIGHT)
 	main.settings.values.shadow_quality = shadows_setting
 	main.settings.apply()
+
+
+## The player's shadow from the fire `light` is drawn again every frame they walk in it, some 10 times a second while they
+## stand (ShadowRefresh.follow, step).
+func _walk_by_fire(light: OmniLight3D) -> void:
+	var at: Vector3 = main.player.position
+	var drawn := [0, 0]
+	for walks in 2:
+		await process_frame
+		for i in 12:
+			var was := light.shadow_normal_bias
+			main.player.position = at + Vector3(0.2 * (i % 2) * walks, 0.0, 0.0)
+			await process_frame
+			drawn[walks] += int(light.shadow_normal_bias != was)
+	main.player.position = at
+	_check(drawn[1] >= 9 and drawn[0] <= 6, "walking by the fire the shadow is drawn every frame, standing now and then: %s of 12" % [drawn])
 
 
 func _run_quality() -> void:

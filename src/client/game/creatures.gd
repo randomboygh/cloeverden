@@ -1553,6 +1553,7 @@ func _lift(b: Body) -> void:
 func _on_stepped(a, at: Vector3, dir: Vector2, left: bool, size: float) -> void:
 	if tracks != null:
 		tracks.leave(at, dir, left, false, size, tracks.trails.shows(a.id))
+		tracks.trample.fog.stride(at, dir, size)
 
 
 

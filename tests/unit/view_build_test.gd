@@ -15,6 +15,7 @@ func run() -> void:
 	_test_blueprint_need()
 	_test_palette_tabs()
 	_test_things_tab()
+	_test_shapes_of_roads()
 	_test_copy_ghost()
 
 
@@ -59,6 +60,31 @@ func _test_things_tab() -> void:
 	_check(not b.erasing and not b.replacing, "under a things' tab the mode button goes back to drawing, not replacing")
 	b.kind = "flatten"
 	_check(b.stroke_kind() == "line", "flattening is not drawn under a things' tab")
+
+
+## What a stroke asks of the game (BuildMode.stroke_cells): where the player stands and what they hold.
+class _Holding extends RefCounted:
+	var player := {"position": Vector3.ZERO}
+	var controls := _Hand.new()
+
+
+class _Hand extends RefCounted:
+	var id := ""
+
+	func held() -> String:
+		return id
+
+
+## A road is drawn as a line, a plane or a square, a fence as a line or a square: any other shape chosen covers no cells
+## (a road drawn as a room: hands_test, 2026-12-26).
+func _test_shapes_of_roads() -> void:
+	var g := _Holding.new()
+	var b = BuildModeScript.new(g)
+	for case: Array in [["materials:boardwalk", ["line", "plane", "square"]], ["tools:fence", ["line", "square"]]]:
+		g.controls.id = case[0]
+		var drawn := BuildModeScript.SHAPES.filter(func(kind: String) -> bool:
+			return not b.stroke_cells({"plan": kind, "first": Vector3i(2, 1, 2), "last": Vector3i(4, 1, 4)}).is_empty())
+		_check(drawn == case[1], "%s is drawn as %s: %s" % [case[0], case[1], drawn])
 
 
 ## The build mode's strokes (PlanGhost.bodies): a wall of five cells is one body, no

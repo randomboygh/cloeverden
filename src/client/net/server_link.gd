@@ -263,7 +263,10 @@ func _start_apart(values: Dictionary, player: String) -> void:
 	game.save.flush()
 	game.save.let_go()
 	var server: ApartServer = ApartServer.one
-	server.launch(values, own_keys())
+	# Asked again with one on its way (its window left and opened anew): that one is waited for. A second would find the
+	# world taken, and its note would take the place of the first one's, which then runs with the game knowing nothing of it.
+	if not server.starting:
+		server.launch(values, own_keys())
 	while server.starting:
 		await game.get_tree().process_frame
 		if not game.is_inside_tree():

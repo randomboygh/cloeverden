@@ -898,6 +898,8 @@ func _apply(c: Dictionary) -> bool:
 		# The diamond dust of a hard frost held on (Sky.dust_pin): the specks drifting in the air (Effects.diamond).
 		game.sky.dust_pin = c.dust
 		game.sky.slow_now = true
+	if c.get("fog_ways", false):
+		game.tracks.hold_fog(true)
 	if c.has("photo_filter"):
 		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
 		for f: Array in PhotoMode.FILTERS:
@@ -939,6 +941,8 @@ func _apply(c: Dictionary) -> bool:
 		await _hold(c.get("hold", c.get("switch", "")))
 	if c.get("still", false):
 		game.effects.hold_shadows(true)
+	if c.get("follow", false):
+		game.effects.follow_always(true)
 	if c.get("tap", false):
 		game.hud.open_person()
 	if c.get("windows", false):
@@ -1105,6 +1109,8 @@ func _undo(c: Dictionary) -> void:
 	if c.has("dust"):
 		game.sky.dust_pin = -1.0
 		game.sky.slow_now = true
+	if c.get("fog_ways", false):
+		game.tracks.hold_fog(false)
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
 	if c.get("peace", false):
@@ -1123,6 +1129,8 @@ func _undo(c: Dictionary) -> void:
 		_vsync = -1
 	if c.get("still", false):
 		game.effects.hold_shadows(false)
+	if c.get("follow", false):
+		game.effects.follow_always(false)
 	if c.get("tap", false) and game.hud.bag_open():
 		game.hud.toggle_bag()
 	if c.get("autosave", false):
