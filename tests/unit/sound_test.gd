@@ -254,6 +254,17 @@ func _test_sound() -> void:
 	# A moment rests before it comes again.
 	music._heard = {"fire": music._time}
 	_check(not music._rested("fire") and music._rested("cave"), "a moment rests after its piece")
+	# A note is played from its nearest file, so little faster or slower than it was made; files alike go by chance.
+	_check(Score.pick([-12, 0, 12], 3, -14.0) == [0, pow(2.0, -2.0 / 12.0)] and Score.pick([-12, 0, 12], 3, 12.0) == [2, 1.0]
+		and Score.pick([-12, 0, 12], 3, 24.0) == [2, 2.0], "a note sounds from the file nearest to it")
+	_check(Score.pick([], 1, 12.0) == [0, 2.0] and Score.pick([], 2, 0.0, 0.9) == [1, 1.0] and Score.pick([], 2, 0.0, 1.0) == [1, 1.0],
+		"a sound without pitches has files alike")
+	var short := []
+	for id: String in s.records:
+		var pitches: Array = s.records[id].get("pitches", [])
+		if not pitches.is_empty() and pitches.size() != s.streams(id).size():
+			short.append(id)
+	_check(short.is_empty() and not s.records["music:note_pluck"].pitches.is_empty(), "a file for each pitch: %s" % [short])
 	var motif := Score.motif("2:1 -:.5 4:2")
 	_check(motif == [[2, 1.0], [null, 0.5], [4, 2.0]], "a motif is read from its text")
 	_check(Score.motif("3/4 minor | 2:1 4:2") == [[2, 1.0], [4, 2.0]] and Score.head("3/4 minor | 2:1 4:2") == {"meter": "3/4", "mode": "minor"}

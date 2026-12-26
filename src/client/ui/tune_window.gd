@@ -116,23 +116,16 @@ func _ready() -> void:
 static func about(m: Dictionary) -> String:
 	var seconds := roundi(Melody.seconds(m))
 	var who := []
+	var items := Items.by_track()
 	for t: String in Melody.TRACKS:
 		if not m.tracks.has(t) or m.tracks[t].is_empty():
 			continue
-		var item := _item_of(t if t != "main" else "pipe")
+		var item: String = items.get(t if t != "main" else "pipe", "")
 		var title := Lang.t(Items.title(item)) if item != "" else ""
 		if title != "" and not title in who:
 			who.append(title)
 	var time := "%d:%02d" % [seconds / 60, seconds % 60]
 	return " · ".join([time, ", ".join(who)]) if not who.is_empty() else time
-
-
-## The first item that plays track `track` (its `instrument`), "" for none.
-static func _item_of(track: String) -> String:
-	for id: String in Items.IDS:
-		if Items.get_item(id).get("instrument", "") == track:
-			return id
-	return ""
 
 
 ## Whether the player's melodies hold this tune already (its name and notes).

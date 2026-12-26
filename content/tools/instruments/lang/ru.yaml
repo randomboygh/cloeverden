@@ -11,6 +11,14 @@
 "[tools.items.drum.about]": "Обечайка из досок, обтянутая шкурой. Удар в середину гудит, по краю сухо стучит; держит ритм мелодии."
 "[tools.items.gusli]": "Гусли"
 "[tools.items.gusli.about]": "Крыловидные гусли из досок со струнами из верёвки, висят на ремне у пояса. Струны долго звенят после щипка."
+"[tools.items.flute]": "Флейта"
+"[tools.items.flute.about]": "Поперечная флейта из ветки, обмотанной верёвкой. Её мягкий голос с дыханием ведёт тихие мелодии игры; возьмите в руку и нажмите «Играть»."
+"[tools.items.kalimba]": "Калимба"
+"[tools.items.kalimba.about]": "Коробочка из досок с медными язычками, на которых играют большими пальцами. Звучит тепло и коротко, как капли воды."
+"[tools.items.lyre]": "Лира"
+"[tools.items.lyre.about]": "Рама из досок со струнами из верёвки, её держат у груди. Это её низкие мягкие струны слышны в музыке самой игры."
+"[tools.items.bells]": "Колокольчики"
+"[tools.items.bells.about]": "Бронзовые колокольчики на деревянной планке, по ним бьют молоточком. Каждый удар чистый и долго звенит."
 
 # content/tools/instruments/data/melodies.yaml
 "[tools.melodies.ode_to_joy]": "Ода к радости"
@@ -28,6 +36,10 @@
 "[tools.recipes.pipe]": "Дудка"
 "[tools.recipes.drum]": "Барабан"
 "[tools.recipes.gusli]": "Гусли"
+"[tools.recipes.flute]": "Флейта"
+"[tools.recipes.kalimba]": "Калимба"
+"[tools.recipes.lyre]": "Лира"
+"[tools.recipes.bells]": "Колокольчики"
 
 # content/tools/instruments/data/sounds.yaml
 "[tools.sounds.pipe_note]": "Дудка"

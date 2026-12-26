@@ -23,7 +23,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 - `sounds` Sounds: `sounds/nature` Nature, `sounds/player` Player, `sounds/ui` Interface
 - `tools` Tools and crafting: `tools/anvil` Anvil, `tools/axe` Axe, `tools/banner` Team banner, `tools/bedding` Bedding, `tools/bell` Bell, `tools/bellows` Bellows, `tools/big_chest` Big chest, `tools/bloomery` Bloomery, `tools/boats` Raft and boat, `tools/boiled_water` Boiled water, `tools/books` Books, `tools/boundary_post` Boundary post, `tools/bow` Bow, `tools/candle` Tallow candle, `tools/canvas_backpack` Canvas backpack, `tools/cellar_bin` Cellar bin, `tools/chest` Chest, `tools/cloth_clothes` Cloth clothes, `tools/compass` Compass, `tools/composite_bow` Composite bow, `tools/crayfish_trap` Crayfish trap, `tools/door` Door, `tools/drip_barrel` Drip barrel, `tools/drying_rack` Drying rack, `tools/fence` Fence, `tools/fiber_clothes` Fiber clothes, `tools/figurines` Carved figurines, `tools/firefly_jar` Fireflies in a jar, `tools/fireplace` Fireplace, `tools/fish_trap` Fish trap, `tools/fishing_rod` Fishing rod, `tools/floating_lantern` Floating lantern, `tools/forge` Forge, `tools/furniture` Furniture, `tools/gems` Gem jewellery, `tools/glow_lamp` Mushroom lamp, `tools/gold_pan` Gold panning, `tools/grapple` Rope with a grappling hook, `tools/greenhouse` Greenhouse, `tools/hatch` Hatch, `tools/hide_clothes` Hide clothes, `tools/hoe` Hoe, `tools/ice_carving` Ice carving, `tools/ice_fishing` Ice fishing, `tools/instruments` Musical instruments, `tools/ivory` Mammoth ivory, `tools/jewellery` Jewellery, `tools/kapok` Things of kapok, `tools/kiln` Kiln, `tools/kite` Kite, `tools/knife` Knife, `tools/ladder` Ladder, `tools/lantern` Lantern, `tools/leather_bag` Leather bag, `tools/leather_sling` Leather sling, `tools/leister` Fish spear, `tools/loom` Loom, `tools/mahogany` Things of mahogany, `tools/meteorite` Meteorite, `tools/mirrors` Mirrors, `tools/needle` Needle, `tools/notes` Notes, `tools/obsidian` Things of obsidian, `tools/oil_lamp` Oil lamp, `tools/paintings` Paintings, `tools/pickaxe` Pickaxe, `tools/potters_wheel` Potter's wheel, `tools/precious` Treasures, `tools/rain_barrel` Rain barrel, `tools/rain_catcher` Rain catcher, `tools/rubber` Rubber, `tools/scarecrow` Scarecrow, `tools/scythe` Scythe, `tools/shears` Shears, `tools/shovel` Shovel, `tools/sickle` Sickle, `tools/signs` Signs, `tools/skates` Skates, `tools/sling` Sling, `tools/snare` Bird snare, `tools/snow_water` Melted snow, `tools/snowshoes` Snowshoes, `tools/soapstone` Soapstone, `tools/spear` Spear, `tools/spinning_wheel` Spinning wheel, `tools/stairs` Stairs, `tools/sulfur_light` Sulphur lights, `tools/sundial` Sundial, `tools/sword` Sword, `tools/tableware` Tableware, `tools/tar_torch` Tar torch, `tools/tarred_cloak` Tarred cloak, `tools/tent` Tent, `tools/torch` Torch, `tools/training` Training, `tools/trap` Live trap, `tools/watering_can` Watering can, `tools/waterskin` Waterskin, `tools/weather_vane` Weather vane, `tools/well` Well, `tools/whetstone` Whetstone, `tools/wicker_bag` Woven pouch, `tools/wind_chime` Wind chime, `tools/window` Window, `tools/workbench` Workbench, `tools/woven_rugs` Woven rugs
 
-## Items (`items`, 765)
+## Items (`items`, 769)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -45,10 +45,10 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `materials:charcoal` | Charcoal | Materials |  | `materials/charcoal` | 3. Pottery and early metalworking | 0 / 19 | ok |
 | `materials:cloth` | Cloth | Materials | Fabric from the loom. Goes into bandages and torches, later into clothes. | `materials/cloth` | 2. Wood, bone and leather | 1 / 45 | ok |
 | `materials:copper_ore` | Copper ore | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 1 / 4 | ok |
-| `materials:copper_bar` | Copper ingot | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 0 / 32 | ok |
+| `materials:copper_bar` | Copper ingot | Materials |  | `materials/copper` | 3. Pottery and early metalworking | 0 / 33 | ok |
 | `materials:copperwort` | Copperwort | Materials |  | `materials/copper` | 0. Survival without tools | 1 / 4 | ok |
 | `materials:copperwort_seeds` | Copperwort seeds | Planting | Small seeds. Sown on a bed or right on the grass in spring, they grow anywhere: only the wild plant tells of ore. | `materials/copper` | 0. Survival without tools | 1 / 2 | ok |
-| `materials:planks` | Planks | Blocks |  | `materials/planks` | 1. Primitive tools | 1 / 120 | ok |
+| `materials:planks` | Planks | Blocks |  | `materials/planks` | 1. Primitive tools | 1 / 123 | ok |
 | `materials:boardwalk` | Deck boards | Blocks | Short planks. Laid into the ground they make a boardwalk: walking on it is a fifth faster. Where nobody comes, it slowly rots. | `materials/planks` | 1. Primitive tools | 1 / 2 | ok |
 | `plants:blueberry` | Blueberry | Food |  | `plants/blueberry` | 0. Survival without tools | 1 / 5 | ok |
 | `plants:blueberry_bush` | Blueberry bush | Planting |  | `plants/blueberry` | 1. Primitive tools | 1 / 1 | ok |
@@ -125,7 +125,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:ruby` | Ruby | Blocks | A crimson stone that glows like an ember. | `resources/caves` | 6. Steel | 1 / 3 | ok |
 | `resources:turquoise` | Turquoise | Blocks | A sky-blue stone in a net of dark veins. | `resources/caves` | 5. Iron | 1 / 3 | ok |
 | `resources:fiber` | Fiber | Materials |  | `resources/fiber` | 0. Survival without tools | 0 / 65 | ok |
-| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 136 | ok |
+| `materials:cord` | Cord | Materials |  | `materials/cord` | 1. Primitive tools | 1 / 139 | ok |
 | `materials:coral` | Piece of coral | Materials | A branch of coral broken off a reef round a far island. Strung into beads or set on a table. | `materials/coral` | 0. Survival without tools | 0 / 5 | ok |
 | `materials:coral_beads` | Coral beads | Clothes and bags | Six pieces of coral on a cord. Worn for their looks. | `materials/coral` | 1. Primitive tools | 0 / 1 | warnings: 1 |
 | `materials:coral_pendant` | Coral pendant | Clothes and bags | A piece of coral on a cord. Worn for its looks. | `materials/coral` | 1. Primitive tools | 0 / 1 | ok |
@@ -166,7 +166,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `resources:volcanic_ash` | Volcanic ash | Materials | Put on a bed it makes the crop grow half as fast again and lasts three harvests. Dug by a crater with an iron shovel or a better one. | `resources/volcanic` | 5. Iron | 0 / 1 | ok |
 | `resources:sulfur` | Sulphur | Materials | Yellow crystals that burn with a blue flame. They grow round the hot springs of a volcano; an iron pickaxe or a better one breaks them off. | `resources/volcanic` | 5. Iron | 0 / 4 | ok |
 | `resources:pumice` | Pumice | Materials | A light stone full of holes that soaks up water. In a bed it makes it dry half as fast. Lies in the ash by a crater; dug out with an iron shovel or a better one. | `resources/volcanic` | 5. Iron | 0 / 1 | ok |
-| `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 113 | ok |
+| `resources:branch` | Branch | Materials |  | `resources/wood` | 0. Survival without tools | 0 / 114 | ok |
 | `resources:log` | Log | Blocks |  | `resources/wood`; patches: `plants/wood` | 1. Primitive tools | 1 / 53 | ok |
 | `animals:feeder` | Feeder | Stations | Put feed into it, and the tame animals told to stay nearby eat from it by themselves. | `animals/yard` | 1. Primitive tools | 0 / 1 | ok |
 | `animals:waterer` | Waterer | Stations | A hollowed log your animals drink from. It fills with rain, and you can pour water into it from a bucket or a waterskin. | `animals/yard` | 1. Primitive tools | 0 / 1 | ok |
@@ -235,7 +235,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:weather_vane` | Weather vane | Stations | A pole with an arrow that turns to the wind. Touch it to learn where the wind comes from and whether a storm is coming: it warns about half a day ahead. | `tools/weather_vane` | 1. Primitive tools | 0 / 3 | warnings: 1 |
 | `tools:whetstone` | Whetstone | Tools | Sharpens blades and points anywhere, with no workbench. A little of the tool is ground away each time; only a workbench makes it whole again. | `tools/whetstone` | 0. Survival without tools | 1 / 2 | ok |
 | `tools:wicker_bag` | Woven pouch | Clothes and bags | A fiber pouch on cord straps. Worn on the back, it gives 8 more slots. | `tools/wicker_bag` | 1. Primitive tools | 0 / 2 | ok |
-| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 177 | ok |
+| `tools:workbench` | Workbench | Stations |  | `tools/workbench` | 1. Primitive tools | 1 / 180 | ok |
 | `animals:roach` | Roach | Food | A small river fish. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 5 | ok |
 | `animals:pike` | Pike | Food | A predator of quiet backwaters. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | ok |
 | `animals:salmon` | Salmon | Food | A fish of cold northern rivers. It's roasted on a campfire. | `animals/fish` | 1. Primitive tools | 1 / 4 | warnings: 1 |
@@ -432,9 +432,6 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:ice_pick` | Ice pick | Tools | A heavy pole with a stone chisel. A few blows cut a hole in the ice to fish through. | `tools/ice_fishing` | 1. Primitive tools | 1 / 3 | ok |
 | `tools:ice_auger` | Ice auger | Tools | A copper screw on a crank. Drills a hole in the ice twice as fast as an ice pick. | `tools/ice_fishing` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:winter_rod` | Winter rod | Tools | A short rod with a little reel. Cast it into a hole close by: fish come to it twice as often. | `tools/ice_fishing` | 1. Primitive tools | 2 / 1 | ok |
-| `tools:pipe` | Pipe | Music | A whistle pipe cut from a branch. Hold it and choose «Play»: play by ear or one of your melodies; everyone near hears it. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:drum` | Drum | Music | A frame drum of planks and hide. Strike its middle for a deep boom, its rim for a dry knock; it keeps the beat of a melody. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:gusli` | Gusli | Music | A wing-shaped psaltery of planks strung with cord, hung at the belly. Its strings ring on after each pluck. | `tools/instruments` | 1. Primitive tools | 1 / 2 | ok |
 | `tools:ivory_mammoth` | Ivory mammoth | Decor | A little shaggy mammoth. Take it in your hand and tap a table or the figurines' shelf to stand it there. | `tools/ivory` | 5. Iron | 0 / 1 | ok |
 | `tools:ivory_seal` | Ivory seal | Decor | A seal with its head up, polished smooth. Take it in your hand and tap a table or the figurines' shelf to stand it there. | `tools/ivory` | 5. Iron | 0 / 1 | ok |
 | `tools:ivory_owl` | Ivory owl | Decor | A round-eyed owl of the far north. Take it in your hand and tap a table or the figurines' shelf to stand it there. | `tools/ivory` | 5. Iron | 0 / 1 | ok |
@@ -511,13 +508,20 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:pot` | Clay pot | Tools | A fired pot. Tar is drawn and acorns roasted in it; it isn't used up. | `tools/potters_wheel` | 3. Pottery and early metalworking | 0 / 6 | ok |
 | `materials:raw_crucible` | Raw crucible | Materials | A thick-walled bowl of clay with sand. It still has to be fired in a kiln. | `materials/bronze` | 1. Primitive tools | 0 / 2 | ok |
 | `materials:crucible` | Crucible | Tools | A fired bowl for smelting. Copper and tin are alloyed in it; it isn't used up. | `materials/bronze` | 3. Pottery and early metalworking | 0 / 1 | ok |
-| `materials:bronze_bar` | Bronze ingot | Materials | Copper with tin: harder than copper. Bronze makes tools that can mine iron ore. | `materials/bronze` | 4. Bronze | 1 / 23 | ok |
+| `materials:bronze_bar` | Bronze ingot | Materials | Copper with tin: harder than copper. Bronze makes tools that can mine iron ore. | `materials/bronze` | 4. Bronze | 1 / 24 | ok |
 | `tools:stone_axe` | Stone axe | Tools |  | `tools/axe` | 1. Primitive tools | 2 / 6 | ok |
 | `tools:copper_axe` | Copper axe | Tools |  | `tools/axe` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_axe` | Bronze axe | Tools |  | `tools/axe` | 4. Bronze | 1 / 1 | ok |
 | `tools:iron_axe` | Iron axe | Tools |  | `tools/axe` | 5. Iron | 1 / 1 | ok |
 | `tools:steel_axe` | Steel axe | Tools |  | `tools/axe` | 6. Steel | 1 / 1 | ok |
 | `tools:bell` | Bell | Stations | A bronze bell in a wooden frame. Ring it and everyone far around hears it; your team also sees on the minimap where it rang. | `tools/bell` | 4. Bronze | 1 / 1 | warnings: 1 |
+| `tools:pipe` | Pipe | Music | A whistle pipe cut from a branch. Hold it and choose «Play»: play by ear or one of your melodies; everyone near hears it. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:drum` | Drum | Music | A frame drum of planks and hide. Strike its middle for a deep boom, its rim for a dry knock; it keeps the beat of a melody. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:gusli` | Gusli | Music | A wing-shaped psaltery of planks strung with cord, hung at the belly. Its strings ring on after each pluck. | `tools/instruments` | 1. Primitive tools | 1 / 2 | ok |
+| `tools:flute` | Flute | Music | A side-blown flute of a branch bound with cord. Its soft, breathy voice leads the game's quiet melodies; hold it and choose «Play». | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:kalimba` | Kalimba | Music | A small box of planks with copper tongues plucked by the thumbs. Rings warm and short, like drops of water. | `tools/instruments` | 3. Pottery and early metalworking | 1 / 1 | ok |
+| `tools:lyre` | Lyre | Music | A frame of planks strung with cord, held at the chest. Its low, soft strings are the ones heard in the game's own music. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
+| `tools:bells` | Bells | Music | Little bronze bells on a wooden rail, struck with a mallet. Each stroke is clear and rings on for a long time. | `tools/instruments` | 4. Bronze | 1 / 1 | errors: 1 |
 | `tools:flint_knife` | Flint knife | Tools | A sharp flint shard on a handle. Butchers carcasses and hits animals. | `tools/knife` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:copper_knife` | Copper knife | Tools |  | `tools/knife` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_knife` | Bronze knife | Tools |  | `tools/knife` | 4. Bronze | 1 / 1 | ok |
@@ -793,7 +797,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:rug_runner` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 2 | ok |
 | `tools:rug_runner_hung` | Runner rug | Decor | A long narrow rug for a passage, four cells by one. Lay it on the floor and tap it to weave in your own pattern of 32 by 8 points with dyes. Tap the side of a wall with it in the build mode to hang it there. | `tools/woven_rugs` | 2. Wood, bone and leather | 2 / 1 | ok |
 
-## Recipes (`recipes`, 509)
+## Recipes (`recipes`, 513)
 
 | Id | Title | Category | Description | Bundle | Era | Links out / in | Check |
 |---|---|---|---|---|---|---|---|
@@ -978,9 +982,6 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:ice_pick` | Ice pick | Tools |  | `tools/ice_fishing` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:ice_auger` | Ice auger | Tools |  | `tools/ice_fishing` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:winter_rod` | Winter rod | Tools |  | `tools/ice_fishing` | 1. Primitive tools | 4 / 0 | ok |
-| `tools:pipe` | Pipe | Music |  | `tools/instruments` | 1. Primitive tools | 2 / 0 | ok |
-| `tools:drum` | Drum | Music |  | `tools/instruments` | 1. Primitive tools | 5 / 0 | ok |
-| `tools:gusli` | Gusli | Music |  | `tools/instruments` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:ivory_axe` | Ivory-handled axe | Tools |  | `tools/ivory` | 6. Steel | 4 / 0 | ok |
 | `tools:ivory_pickaxe` | Ivory-handled pickaxe | Tools |  | `tools/ivory` | 6. Steel | 4 / 0 | ok |
 | `tools:ivory_shovel` | Ivory-handled shovel | Tools |  | `tools/ivory` | 6. Steel | 4 / 0 | ok |
@@ -1067,6 +1068,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:iron_axe` | Iron axe | Tools |  | `tools/axe` | 5. Iron | 4 / 0 | ok |
 | `tools:steel_axe` | Steel axe | Tools |  | `tools/axe` | 6. Steel | 4 / 0 | ok |
 | `tools:bell` | Bell | Stations |  | `tools/bell` | 4. Bronze | 5 / 0 | ok |
+| `tools:pipe` | Pipe | Music |  | `tools/instruments` | 1. Primitive tools | 2 / 0 | ok |
+| `tools:drum` | Drum | Music |  | `tools/instruments` | 1. Primitive tools | 5 / 0 | ok |
+| `tools:gusli` | Gusli | Music |  | `tools/instruments` | 1. Primitive tools | 4 / 0 | ok |
+| `tools:flute` | Flute | Music |  | `tools/instruments` | 1. Primitive tools | 3 / 0 | ok |
+| `tools:kalimba` | Kalimba | Music |  | `tools/instruments` | 3. Pottery and early metalworking | 4 / 0 | ok |
+| `tools:lyre` | Lyre | Music |  | `tools/instruments` | 1. Primitive tools | 4 / 0 | ok |
+| `tools:bells` | Bells | Music |  | `tools/instruments` | 4. Bronze | 5 / 0 | ok |
 | `tools:flint_knife` | Flint knife | Tools |  | `tools/knife` | 1. Primitive tools | 4 / 0 | ok |
 | `tools:copper_knife` | Copper knife | Tools |  | `tools/knife` | 3. Pottery and early metalworking | 4 / 0 | ok |
 | `tools:bronze_knife` | Bronze knife | Tools |  | `tools/knife` | 4. Bronze | 4 / 0 | ok |
@@ -1658,9 +1666,9 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
 | `core:foraging` | Survival without tools | order 0 | Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things made from them by hand. | `core` | 0 / 0 | ok |
-| `core:primitive` | Primitive tools | order 1 | Cord, campfire, workbench, stone and wooden tools, logs and planks, chest. | `core` | 0 / 36 | ok |
+| `core:primitive` | Primitive tools | order 1 | Cord, campfire, workbench, stone and wooden tools, logs and planks, chest. | `core` | 0 / 38 | ok |
 | `core:bone_leather` | Wood, bone and leather | order 2 | Butchering, drying rack, leather from hide and fat, bone needle and glue, candle, bows and sling, cloth. | `core` | 0 / 59 | ok |
-| `core:bronze` | Pottery and early metalworking | order 3 | Kiln, brick, charcoal, forge, copper and copper tools. | `core` | 0 / 7 | ok |
+| `core:bronze` | Pottery and early metalworking | order 3 | Kiln, brick, charcoal, forge, copper and copper tools. | `core` | 0 / 9 | ok |
 | `core:alloy` | Bronze | order 4 | Tin, crucible, bronze alloy and bronze tools that can mine iron ore. | `core` | 0 / 5 | ok |
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
@@ -1778,13 +1786,13 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `animals:bird_call` | Bird call |  |  | `animals/flocks` | 0 / 0 | ok |
 | `animals:crane` | Trumpeting of a crane |  |  | `animals/flocks` | 0 / 0 | ok |
 | `animals:swan` | Call of a swan |  |  | `animals/flocks` | 0 / 0 | ok |
+| `tools:ivory_note` | Ivory flute |  |  | `tools/ivory` | 0 / 0 | ok |
+| `tools:bowl_ring` | Singing bowl |  |  | `tools/meteorite` | 0 / 0 | ok |
+| `tools:bell_ring` | Bell |  |  | `tools/bell` | 0 / 0 | ok |
 | `tools:pipe_note` | Pipe |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:gusli_note` | Gusli |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:drum_boom` | Drum: the middle |  |  | `tools/instruments` | 0 / 0 | ok |
 | `tools:drum_tap` | Drum: the rim |  |  | `tools/instruments` | 0 / 0 | ok |
-| `tools:ivory_note` | Ivory flute |  |  | `tools/ivory` | 0 / 0 | ok |
-| `tools:bowl_ring` | Singing bowl |  |  | `tools/meteorite` | 0 / 0 | ok |
-| `tools:bell_ring` | Bell |  |  | `tools/bell` | 0 / 0 | ok |
 | `tools:clock_strike` | Clock striking |  |  | `tools/mahogany` | 0 / 0 | ok |
 | `tools:ball_kick` | Ball kicked |  |  | `tools/rubber` | 0 / 0 | ok |
 | `tools:mow` | Mowing |  |  | `tools/scythe` | 0 / 0 | ok |

@@ -36,8 +36,10 @@ const MODES := {
 	"pentatonic": [0, 2, 4, 7, 9],
 	"minor_pentatonic": [0, 3, 5, 7, 10],
 }
-## The notes played instead when an instrument's bundle is off (its note is not there).
-const STAND_INS := {"pipe_note": "note_flute", "gusli_note": "note_pluck"}
+## The notes played instead when an instrument's bundle is off (its note is not there), or "Music" is off and a player's
+## instrument has its voice there.
+const STAND_INS := {"pipe_note": "note_flute", "gusli_note": "note_pluck", "music:note_flute": "gusli_note",
+	"music:note_kalimba": "gusli_note", "music:note_pluck": "gusli_note", "music:note_bell": "gusli_note"}
 ## A theme's fields where it does not say.
 const DEFAULTS := {
 	"scale": [0, 2, 4, 7, 9],

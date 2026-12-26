@@ -18,7 +18,7 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 | No food | error | 0 | nothing an animal eats (`likes`) grows in the world | give the plant a place in the world or fix `likes` |
 | Blueprint never finished | error | 0 | a ready blueprint asks for a block or a thing no one can make or find (what only a special source gives counts as such): its ghost stays a ghost | another block or thing in the blueprint, or a recipe or a source in the world for what it asks for |
 | Closed circle | error | 0 | each thing of the circle needs the next, and the circle cannot be entered from outside | a way to one thing of the circle without the others: another recipe, a source in the world, a tool earlier |
-| Era before its way | error | 0 | the item's `era` is earlier than the one it can be had in: a recipe needs a thing of a later era, or only a tool of a later era gets it | raise the item's `era`, give it an earlier way or fix the era of what it needs |
+| Era before its way | error | 1 | the item's `era` is earlier than the one it can be had in: a recipe needs a thing of a later era, or only a tool of a later era gets it | raise the item's `era`, give it an earlier way or fix the era of what it needs |
 | Dead end | warning | 5 | the thing can be had, but no recipe uses it up, nothing is mended with it, and it is for nothing itself: no tool, station, block, seed, food, cure, fuel or light | a recipe that uses it up, or a use; or take it out of its source |
 | Station of one recipe | warning | 12 | the station makes one recipe or none | more recipes at the station, or move the recipe to another |
 | Twins | warning | 10 | the things are alike in all they do and in what needs them | tell their properties or uses apart, or keep one |
@@ -30,6 +30,10 @@ each bundle on its own. Warnings do not fail CI. The rules: section 11 of
 | Names | warning | 0 | a name of a recipe, tool, ore or tag against the rules (section 3) | rename, the old name into `was` |
 
 ## Found
+
+### Era before its way (1)
+
+- Bells `tools:bells`: items: `tools:bells`.era: `core:bronze`, but it comes no earlier than `core:alloy`, needing `materials:bronze_bar`
 
 ### Dead end (5)
 

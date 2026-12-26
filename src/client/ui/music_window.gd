@@ -46,12 +46,15 @@ const WORKS_WINDOW := "res://src/client/ui/editor/works_window.gd"
 
 const TABS := ["[play_live]", "[play_melodies]", "[play_editor]"]
 ## The tracks of the editor: the tune, then a part for each instrument; their pictures.
-const TRACK_NAMES := {"main": "[track_tune]", "pipe": "[track_pipe]", "gusli": "[track_gusli]", "drum": "[track_drum]"}
+const TRACK_NAMES := {"main": "[track_tune]", "pipe": "[track_pipe]", "gusli": "[track_gusli]", "drum": "[track_drum]",
+	"flute": "[track_flute]", "kalimba": "[track_kalimba]", "lyre": "[track_lyre]", "bells": "[track_bells]"}
 ## The paces offered, in beats (two steps) a minute.
 const TEMPOS := [60, 70, 80, 90, 100, 110, 120, 130, 140, 160, 180, 200]
 ## The lengths offered, in steps (Melody.PAGE a page), up to Melody.MOST_STEPS.
 const LENGTHS := [16, 32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 448, 512, 640, 768, 896, 1024]
 const ROW_H := 30
+## A track not shown is its picture alone, the tune a note: eight tracks and the longest name fit the column.
+const TRACK_W := 28
 const GAP := 6
 ## The steppers' arrows (pages, pace, length) are narrower than a row is tall. Upright the three stand on one line,
 ## STEP_GAP apart, their arrows narrower still: they fit the window's column (Kit.WIDTH) in every language, else the
@@ -1113,13 +1116,15 @@ func _show_track(t: String) -> void:
 		var b: Button = _track_tabs.get_child(i)
 		var on := name == t
 		var pic: Texture2D = pictures.get(name)
+		if name == "main" and not on:
+			pic = UiStyle.icon("music")
 		b.text = TRACK_NAMES[name] if on or pic == null else ""
 		b.icon = UiStyle.centred(pic) if pic != null else null
 		b.expand_icon = false
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if on else HORIZONTAL_ALIGNMENT_CENTER
 		b.tooltip_text = TRACK_NAMES[name]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL if on else Control.SIZE_FILL
-		b.custom_minimum_size.x = 0 if on else 40
+		b.custom_minimum_size.x = 0 if on else TRACK_W
 		TabRow.light(b, on)
 		i += 1
 

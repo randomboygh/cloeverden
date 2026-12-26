@@ -11,6 +11,14 @@
 "[tools.items.drum.about]": "A frame drum of planks and hide. Strike its middle for a deep boom, its rim for a dry knock; it keeps the beat of a melody."
 "[tools.items.gusli]": "Gusli"
 "[tools.items.gusli.about]": "A wing-shaped psaltery of planks strung with cord, hung at the belly. Its strings ring on after each pluck."
+"[tools.items.flute]": "Flute"
+"[tools.items.flute.about]": "A side-blown flute of a branch bound with cord. Its soft, breathy voice leads the game's quiet melodies; hold it and choose «Play»."
+"[tools.items.kalimba]": "Kalimba"
+"[tools.items.kalimba.about]": "A small box of planks with copper tongues plucked by the thumbs. Rings warm and short, like drops of water."
+"[tools.items.lyre]": "Lyre"
+"[tools.items.lyre.about]": "A frame of planks strung with cord, held at the chest. Its low, soft strings are the ones heard in the game's own music."
+"[tools.items.bells]": "Bells"
+"[tools.items.bells.about]": "Little bronze bells on a wooden rail, struck with a mallet. Each stroke is clear and rings on for a long time."
 
 # content/tools/instruments/data/melodies.yaml
 "[tools.melodies.ode_to_joy]": "Ode to Joy"
@@ -28,6 +36,10 @@
 "[tools.recipes.pipe]": "Pipe"
 "[tools.recipes.drum]": "Drum"
 "[tools.recipes.gusli]": "Gusli"
+"[tools.recipes.flute]": "Flute"
+"[tools.recipes.kalimba]": "Kalimba"
+"[tools.recipes.lyre]": "Lyre"
+"[tools.recipes.bells]": "Bells"
 
 # content/tools/instruments/data/sounds.yaml
 "[tools.sounds.pipe_note]": "Pipe"

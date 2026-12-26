@@ -18,6 +18,7 @@ const Melody := preload("res://src/shared/game/melody.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const ServerTime := preload("res://src/client/net/server_time.gd")
+const Score := preload("res://src/client/audio/music_score.gd")
 
 ## The voices notes are played by (the oldest one is taken when all sound).
 const VOICES := 24
@@ -159,32 +160,22 @@ func listen(melody: Dictionary, from: int, item: String, part := "main") -> void
 	heard(LISTEN, item, melody, part, float(from) * float(melody.beat))
 
 
-## The first item that plays each track (Items' `instrument`), by track.
-static func by_track() -> Dictionary:
-	var out := {}
-	for id: String in Items.IDS:
-		var t: String = Items.get_item(id).get("instrument", "")
-		if t != "" and Items.get_item(id).get("note_sound", "") != "" and not out.has(t):
-			out[t] = id
-	return out
-
-
 ## The item track `track` sounds on in a band (`listen_band`): its own, the tune the pipe's,
 ## else any; "" when no mod has an instrument.
 static func item_of(track: String) -> String:
-	var items := by_track()
+	var items := Items.by_track()
 	if items.is_empty():
 		return ""
 	return items.get(track, items.get("pipe", items.values()[0]))
 
 
-## Plays `melody` here only from step `from`, each of its tracks on the first item that plays
-## that track (`by_track`; the tune on the pipe's, else any): a sheet of notes heard
+## Plays `melody` here only from step `from`, each of its tracks on the item that plays
+## that track (`Items.by_track`; the tune on the pipe's, else any): a sheet of notes heard
 ## in the bag (TuneWindow), a melody of the main menu's editor (MusicDesk). False when no
 ## instrument is there to play it. Stopped by `stop_band`.
 func listen_band(melody: Dictionary, from := 0) -> bool:
 	stop_band()
-	var items := by_track()
+	var items := Items.by_track()
 	if items.is_empty():
 		return false
 	var lead := item_of("main")
@@ -407,6 +398,8 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 			name = it.note_high
 		semis = posmod(semis, 12)
 	var id: String = sound.resolve(name)
+	if id == "":
+		id = sound.resolve(Score.STAND_INS.get(name, ""))
 	var list: Array = sound.streams(id) if id != "" else []
 	if list.is_empty():
 		return null
@@ -418,8 +411,10 @@ func _strike(item: String, semis: int, at: Vector3, loud := 1.0) -> Variant:
 		if _keys[k][0] == v:
 			_keys.erase(k)
 	var volume: float = sound.records[id].volume * loud
-	v.stream = list[0]
-	v.pitch_scale = pow(2.0, float(semis) * float(it.get("note_bend", 1.0)) / 12.0 + float(it.get("note_octave", 0)))
+	var over := float(semis) * float(it.get("note_bend", 1.0)) + 12.0 * float(it.get("note_octave", 0))
+	var file := Score.pick(sound.records[id].get("pitches", []), list.size(), over, randf())
+	v.stream = list[file[0]]
+	v.pitch_scale = file[1]
 	v.volume_db = linear_to_db(volume)
 	if v.is_inside_tree():
 		if not flat:

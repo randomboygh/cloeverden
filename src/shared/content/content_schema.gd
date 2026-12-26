@@ -1624,6 +1624,10 @@ const SCHEMAS := {
 		"pipe": {"type": "string", "default": ""},
 		"gusli": {"type": "string", "default": ""},
 		"drum": {"type": "string", "default": ""},
+		"flute": {"type": "string", "default": ""},
+		"kalimba": {"type": "string", "default": ""},
+		"lyre": {"type": "string", "default": ""},
+		"bells": {"type": "string", "default": ""},
 	},
 	# How a new world starts (Starts): what bare hands do (Tools.HAND: their power, the
 	# cells a swing takes, the seconds it lasts, the cells they reach, the grass they cut,

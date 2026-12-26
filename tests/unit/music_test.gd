@@ -227,6 +227,8 @@ func _test_no_place() -> void:
 		items[ins.shows[id].part] = ins.shows[id].item
 	_check(items == {"main": "tools:pipe", "gusli": "tools:gusli", "drum": "tools:drum"} and items.drum == Instruments.item_of("drum"),
 		"each of its tracks on its own instrument: %s" % [items])
+	var own := Items.by_track()
+	_check(Melody.TRACKS.slice(1).all(func(t: String) -> bool: return own.has(t)), "every track has an instrument of its own: %s" % [own])
 	_check(ins.step_of(Instruments.LISTEN) == 6, "from the step asked: %d" % ins.step_of(Instruments.LISTEN))
 	ins.update(0.1)
 	ins.stop_band()
