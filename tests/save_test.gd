@@ -3370,12 +3370,17 @@ func _album_by_hand(main: Node) -> void:
 	var other: String = Cards.CATEGORIES[1]
 	mine.add_parts(Cards.SHELVES[other][0].id, 1, 1)
 	await _wait_ms(300)
+	_news({"book/album/insect": "new"})
 	var book: Control = hud.open_book()
 	book.show_tab("album")
 	await _wait_ms(400)
 	# The list whose place the album has taken is as large as the window lets it, turned too.
 	book._list.resized.emit()
 	var shelves = book._album._shelves
+	var newer := Dot.of(shelves._buttons["insect"], false)
+	_check(newer != null and newer.lit == "new" and NewsMarks.under("book").is_empty(),
+		"a shelf new in this build is lit the first time the album shows")
+	_news({})
 	var dotted := func() -> Array: return shelves._buttons.keys().filter(func(k: String) -> bool: return not Dot.shown(shelves._buttons[k]).is_empty())
 	_check(dotted.call() == [other], "a new card on another shelf: its shelf has a dot: %s" % [dotted.call()])
 	shelves.pick(other)

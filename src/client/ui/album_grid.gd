@@ -192,6 +192,11 @@ func dots(now: Dictionary) -> void:
 	_sight.watch(here)
 
 
+## Lights the shelves that are new in this build (NewsMarks).
+func paint_news() -> void:
+	_shelves.paint_news("book/album")
+
+
 ## The cards with a dot that stood in sight since the last call.
 func saw() -> Array:
 	return _sight.take()

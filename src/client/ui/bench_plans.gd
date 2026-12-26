@@ -140,7 +140,9 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	# A gem card alive over the whole screen (CardViewer): its shader walks a ray through the relief at every pixel.
 	["novelties, day: a gem card on the screen", {"card": true}],
 	# How a gem card is put together (CardMaking): three cards going round, the burst, the new one coming out of it.
-	["novelties, day: a gem card put together", {"card": true, "made": true}]]
+	["novelties, day: a gem card put together", {"card": true, "made": true}],
+	# A thing of a collection got (FindShows): itself, a whole body, turning in the light before its gem card comes.
+	["novelties, day: a find's gem card got", {"card": true, "made": true, "find": true}]]
 ## How far round the player the novelties left out are looked for (world units): the clearing and a little more.
 const NOVELTIES_REACH := 24.0
 ## How far out of the peaceful circle laid for its case the player stands, in cells.

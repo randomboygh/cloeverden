@@ -553,8 +553,8 @@ func _light_tabs() -> void:
 
 
 ## The novelty marks (NewsMarks): a tab new in this build is lit, one with something new on it carries a dot, and on the
-## one shown that is lit (the nearest steps' strip). The tab shown is then seen, its lights staying while it
-## shows, but not while a card hides its list (`hidden`).
+## one shown that is lit (the nearest steps' strip, new shelves of the album). The tab shown is then seen, its lights
+## staying while it shows, but not while a card hides its list (`hidden`).
 func _paint_news(hidden := false) -> void:
 	for i in TABS.size():
 		NewsMarks.paint(_tabs.get_child(i), "book/" + TABS[i])
@@ -562,6 +562,8 @@ func _paint_news(hidden := false) -> void:
 		return
 	if _steps_shown():
 		NewsMarks.paint(_steps_box.get_child(0), "book/items/where_from", "fill")
+	if tab == "album":
+		_album.paint_news()
 	NewsMarks.see("book/" + tab)
 
 
