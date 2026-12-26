@@ -3096,6 +3096,7 @@ const SHOTS := {
 	# The interface: with a mouse, on a touch screen, with the statistics and the menu.
 	"ui": {"time": 0.45, "season": 1, "stats": true},
 	"ui-touch-stats": {"time": 0.45, "season": 1, "touch": true, "stats": true},
+	"ui-touch-stats-page": {"time": 0.45, "season": 1, "touch": true, "stats": true, "stats_page": true},
 	# The five interface sizes with a mouse («очень мелкий» to «крупный»).
 	"ui-size-0": {"time": 0.45, "season": 1, "ui_size": 0},
 	"ui-size-1": {"time": 0.45, "season": 1, "ui_size": 1},

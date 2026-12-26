@@ -160,6 +160,7 @@ func _build_left() -> void:
 	add_child(perf)
 	perf.resized.connect(_place_top)
 	perf.stalled.connect(offer_report)
+	perf.opened.connect(open_stats)
 	# The toasts in a list of their own over the room the column keeps for them under the state (the list
 	# closes up as the oldest fades away), and the server's notices to its host under them in the same room.
 	var area := Control.new()

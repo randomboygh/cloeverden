@@ -179,7 +179,7 @@ func told(node) -> Dictionary:
 		"save": node.saves.told() if node.saves != null else {}, "memory": memory(), "shared": node.hosted,
 		"waits": node.runner.waiting})
 	out.merge(_worst())
-	out.merge(_world(node.session))
+	out.merge(held(node.session))
 	out.players = node.server.players().map(func(a) -> Array:
 		var cost: Array = _costs.get(a.id, [0.0, 0.0])
 		return [a.id, a.name, ping_of(a), cost[0], cost[1]])
@@ -224,7 +224,8 @@ static func ping_of(a) -> int:
 	return roundi(a.link.requests.ping * 1000.0) if a.peer != null and a.link.requests.ping >= 0.0 else -1
 
 
-static func _world(session) -> Dictionary:
+## What is held of the world of `session` (or of a game, which has the same parts): chunks, animals, things set down.
+static func held(session) -> Dictionary:
 	return {"chunks": session.world.chunks.size(), "animals": session.wildlife.animals.size(), "things": session.placed.things.size()}
 
 
@@ -247,8 +248,8 @@ func words(node) -> PackedStringArray:
 	for share in _shares:
 		average += share / maxi(1, _filled)
 	var pings: Array = node.server.players().map(ping_of).filter(func(ms: int) -> bool: return ms >= 0)
-	var held := memory()
-	var world := _world(node.session)
+	var bytes := memory()
+	var world := held(node.session)
 	return PackedStringArray([
 		"load: %.1f%% now, %.1f%% on average and %.1f%% at most in %d s; %d ticks a second, the longest %d ms, the longest wait for one %d ms; players %d" % [
 			100.0 * t.load, 100.0 * average, 100.0 * worst.most, _filled, roundi(t.ticks), roundi(worst.longest), roundi(worst.gap),
@@ -256,5 +257,5 @@ func words(node) -> PackedStringArray:
 		"load by step now: " + ", ".join(STEPS.map(func(step: String) -> String: return "%s %.1f%%" % [step, 100.0 * t.steps.get(step, 0.0)])),
 		"load besides: ping %s, sent %.1f KB/s, got %.1f KB/s, memory %s, chunks %d, animals %d, things %d%s" % [
 			"%d to %d ms" % [pings.min(), pings.max()] if not pings.is_empty() else "not known", t.sent / 1024.0, t.got / 1024.0,
-			"%d MB" % (held >> 20) if held >= 0 else "not known", world.chunks, world.animals, world.things,
+			"%d MB" % (bytes >> 20) if bytes >= 0 else "not known", world.chunks, world.animals, world.things,
 			", saves %d, the last %d ms" % [node.saves.saves, node.saves.took_ms] if node.saves != null else ""]])

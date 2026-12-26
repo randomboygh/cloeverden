@@ -38,6 +38,7 @@ const MARKS := {
 	"settings/interface/fade_when_idle": ["new", "2026-12-21"],
 	"settings/game/walk_to_a_tap": ["new", "2026-12-21"],
 	"settings/interface/windows": ["new", "2026-12-20"],
+	"settings/interface/stats_button": ["better", "2026-12-26"],
 	"changes/week": ["new", "2026-12-21"],
 	"settings/game/asks_place": ["new", "2026-12-22"],
 	"settings/controls/controls_card": ["new", "2026-12-22", WORLD],

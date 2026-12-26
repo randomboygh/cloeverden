@@ -24,6 +24,7 @@ extends RefCounted
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Runner := preload("res://src/server/runner.gd")
+const ServerLoad := preload("res://src/server/server_load.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
@@ -63,6 +64,12 @@ func _init(s, tree_root: Node = null) -> void:
 		real_weather = RealWeather.new()
 		real_weather.clock = s.clock
 		runner.add_child(real_weather)
+
+
+## What the game `game` holds, for the page of its statistics: "chunks", "animals", "things" and "memory", the bytes of this
+## process, -1 where the system does not say (ServerLoad).
+static func held(game) -> Dictionary:
+	return ServerLoad.held(game).merged({"memory": ServerLoad.memory()})
 
 
 ## The server the menu makes (С5.2) with the settings `values` (Config's: title, port,
