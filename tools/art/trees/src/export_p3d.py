@@ -108,10 +108,9 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             angle round the axis (1024ths of a turn) + 1024 x its teeth's phases (64ths, the left side's + 64 x the
             right's; 0 a fan's).
 
-    winter_quads, winter_cards, winter_pos, winter_nrm, winter_uv, winter_custom  a look of a tree going bare (or a
-            dead one's): what it adds while its leaves are going or gone (p3d_seasons.py), as quads, cards and its
-            corners: its balls of snow (clumps with BALL_BIT) first, then its winter's wood (tubes with WINTER_BIT, its
-            twigs with RIBBON_BIT)
+    winter_quads, winter_pos, winter_nrm, winter_uv, winter_custom  a look of a tree going bare:
+            what it adds while its leaves are going or gone (p3d_seasons.py), as quads and its corners: its
+            winter's wood (tubes with WINTER_BIT, its twigs with RIBBON_BIT)
   stumps  as `looks`, a stump a look (p3d_wood.stump, a palm's palm_stump): + cut (its height over the
           foot) and box [radius, lowest y, highest y] (world units), its wood (tubes, then the cut's face) last; a
           look's own wood ends with the face of its cut (drawn while the tree falls)
@@ -984,7 +983,7 @@ def bare_look(s, v, key):
     P = np.array([c[:3] for q in tubes for c in q])
     reach = tight_spheroid(P[P[:, 1] > 0], grow=2.0)
     return dict(size=s, variant=v, cards=[], core=[], tubes=tubes, reach=reach,
-                winter=PS3.dead_winter(limbs0, s, 1 + 7 * v))
+                winter=None)
 
 # ------------------------------------------------------------------ the willow (step 4, the last family)
 WILLOW = ('willow',)
@@ -1703,9 +1702,9 @@ def write(repo, key, codes, place, looks, name, pieces=None):
             fh.write('# Drawn in 3D (tools/art/trees/src/export_p3d.py): what volume.yaml holds.\n'
                      'volume: volume.yaml\n')
     for lk in looks:
-        w = lk.get('winter') or dict(balls=[], tubes=[])
+        w = lk.get('winter') or dict(tubes=[])
         print(key, lk['size'], lk['variant'], 'cards', len(lk['cards']), 'core', len(lk['core']), 'tubes', len(lk['tubes']),
-              'reach', [round(float(x), 1) for x in lk['reach']], 'winter balls', len(w['balls']), 'tubes',
+              'reach', [round(float(x), 1) for x in lk['reach']], 'winter tubes',
               len(w['tubes']), flush=True)
 
 
@@ -1734,12 +1733,10 @@ def looks_block(name, key, looks, seed0=0, places=None):
         L.append('    tubes: %d' % (len(lk['tubes']) + len(lk.get('faces', []))))
         _arrays(L, '    ', pos, nrm, uv, cu)
         w = lk.get('winter')
-        if w and (w['balls'] or w['tubes']):
-            # what a tree going bare (or dead) adds while its leaves are going or gone (p3d_seasons.py): its balls of
-            # snow first, then its wood
-            pos, nrm, uv, cu = PS3.vertices(w, TEX, (KIND_CLUMP, KIND_TUBE))
-            L.append('    winter_quads: %d' % (len(w['balls']) + len(w['tubes'])))
-            L.append('    winter_cards: %d' % len(w['balls']))
+        if w and w['tubes']:
+            # what a tree going bare adds while its leaves are going or gone (p3d_seasons.py): its wood
+            pos, nrm, uv, cu = PS3.vertices(w, TEX, KIND_TUBE)
+            L.append('    winter_quads: %d' % len(w['tubes']))
             _arrays(L, '    winter_', pos, nrm, uv, cu)
     return L
 
@@ -1770,7 +1767,7 @@ def write_young(repo, key, looks):
 SAPLING_STAGES = 2          # a sapling's stages (Plants: its frames), the sprout and the shoot (p3d_sapling.STAGES)
 LEAF_ROW = 4                # a leaf row of the codes: this many sapling leaves of the style, then their mirrors
 LEAF_BIT = 256              # a sapling leaf's clump: LEAF_BIT x (1 + its row) + its place in the row (+ LEAF_ROW mirrored),
-                            # past every flag a clump takes (a sprout's 8, a ball of snow's 16, a cushion's 32 and 64);
+                            # past every flag a clump takes (a sprout's 8, a cushion's 32 and 64);
                             # its module 8 + 8 x the row + the place (tree_volume.gdshader)
 
 

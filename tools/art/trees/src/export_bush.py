@@ -20,9 +20,7 @@ volume.yaml as a tree's (export_p3d.py's docstring) but:
   ramp    the bush's colours: its leaves' 7 steps, its bark's 4, its berries, its autumn (AUTUMN; the shader's ramp
           rows of the bushes)
   frond   the juniper's: as a conifer's (export_p3d.frond_codes)
-  evergreen  true for a bush of the hot zones (EVERGREEN): it never goes bare and has no `winter_*`
-  winter  a leafy bush's balls of snow on its bare twigs (snow_balls), as a tree's `winter_*` (export_p3d.py): drawn
-          with its wood while its leaves are going or gone, once the snow comes
+  evergreen  true for a bush of the hot zones (EVERGREEN): it never goes bare
   looks   2 variants (size 1.0); a clump's bits LEAF_BIT x (1 + its drawing's row) + its place in the row
           + BERRY_BIT on a clump with berries (shown while they are ripe: berry_amount); its word its lump's map x 4096
           + its distance from the lump's middle in 1/16 px, its normal the way from there (export_p3d.broadleaf_look)
@@ -43,10 +41,6 @@ CORE_GRID = {1: (10, 7)}    # the dark core's quads round a lump (round it, up i
 CORE_GRID_MANY = (8, 6)
 MAP_COLS = 8                # the lumps' maps a row
 JUNIPER = ('juniper',)
-# The snow on a bare bush's twigs (p3d_seasons' balls at a bush's size, the shader's BALL_BIT): candidates along each
-# twig (its share of the way out) and on each fork's end, the higher first, placed `gap` x their radii apart, a share
-# `keep` of them kept; radius r (px) at random
-BUSH_BALLS = dict(along=(0.45, 0.7, 0.95), r=(2.2, 3.2), gap=0.6, keep=0.8, high=0.15)
 # The colour a leafy bush's leaves' middle step turns in autumn (its ramp's 13th texel: TreeVolumes.BUSH_AUTUMN_AT;
 # none: the season's shared tint)
 AUTUMN = {'raspberry': '#6e2a1c', 'currant': '#6e4a1c', 'rosehip': '#722418', 'blueberry': '#5e1c28',
@@ -189,26 +183,7 @@ def leafy_look(key, v):
         tubes += E.tube_quads(tb.C[idx], tb.r[idx], E.sides_of(float(tb.r[idx].max()), tb.kind), along0=along0,
                               wide=True)
     maps, heights = common_maps(body)
-    winter = dict(balls=[] if key in EVERGREEN else snow_balls(wood, *body.yrange(), seed + 3), tubes=[])
-    return dict(size=1.0, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=maps, heights=heights,
-                winter=winter)
-
-
-def snow_balls(wood, lo, hi, seed, P=BUSH_BALLS):
-    """The balls of snow on a bare bush (its winter, drawn while its leaves are going or gone, once the snow comes):
-    along its twigs (p3d_bush.wood_of's tubes of seed 40 on; its stems, under 40, hold none) and on its forks' ends
-    (90 on), the higher ones first (snow rests on the top of the bush), as p3d_seasons._place lays a tree's."""
-    import p3d_seasons as PS3
-    rng = np.random.default_rng(seed)
-    cands = []
-    for tb in wood:
-        if tb.seed < 40:
-            continue
-        n = len(tb.C) - 1
-        for t in (P['along'] if tb.seed < 90 else (1.0,)):
-            p = tb.C[int(round(t * n))]
-            cands.append(((p[1] - lo) / max(1.0, hi - lo) + rng.normal(0.0, P['high']), p, 'mod'))
-    return PS3._place(cands, rng, 1.0, lo, hi, P['gap'], 1.0, P['keep'], 0.0, seed, r_lo=P['r'][0], r_hi=P['r'][1])
+    return dict(size=1.0, variant=v, cards=cards, core=core, tubes=tubes, reach=reach, maps=maps, heights=heights)
 
 
 def juniper_look(key, v):
@@ -354,17 +329,8 @@ def write(repo, key, looks):
               '    cards: %d' % len(lk['cards']), '    tubes: %d' % len(lk['tubes'])]
         for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
             L.append('    %s: "%s"' % (k_, E.f32(a)))
-        w = lk.get('winter')
-        if w and w['balls']:
-            # its balls of snow (p3d_seasons.vertices: clumps of BALL_BIT), drawn while it is bare (TreeVolumes)
-            import p3d_seasons as PS3
-            pos, nrm, uv, cu = PS3.vertices(w, E.TEX, (E.KIND_CLUMP, E.KIND_TUBE))
-            L += ['    winter_quads: %d' % len(w['balls']), '    winter_cards: %d' % len(w['balls'])]
-            for k_, a in (('pos', pos), ('nrm', nrm), ('uv', uv), ('custom', cu)):
-                L.append('    winter_%s: "%s"' % (k_, E.f32(a)))
         print(key, lk['variant'], 'cards', len(lk['cards']), 'core', len(lk['core']), 'tubes', len(lk['tubes']),
-              'reach', [round(float(x), 1) for x in lk['reach']],
-              'snow balls', len((lk.get('winter') or {}).get('balls', [])), flush=True)
+              'reach', [round(float(x), 1) for x in lk['reach']], flush=True)
     d = where.folder(repo, key, 'bush')
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, 'volume.yaml'), 'w') as fh:
