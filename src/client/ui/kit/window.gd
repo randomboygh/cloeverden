@@ -46,6 +46,9 @@ var drawn := 1.0
 ## The room another panel of the window's takes beside this one (x) or over it (y), as large as this one is drawn (set in
 ## `layout`): the panel is drawn smaller for the two to fit the screen. The window puts the other in its place (`place`).
 var beside := Vector2.ZERO
+## A part of the window is on the move and sizes the window's list frame by frame (FoldPart): meanwhile the window only
+## follows its parts' size, its layout not asked.
+var rides := false
 ## The panel's least size when it was last fitted: a part that asks for more or less
 ## room after it (a wrapped text measured anew at its width, a row added) fits it again.
 var _fitted := Vector2(-1, -1)
@@ -122,6 +125,10 @@ func _refit() -> void:
 
 ## Fits the window to the screen, over every other one.
 func fit() -> void:
+	if rides:
+		panel.reset_size()
+		stand()
+		return
 	_lay()
 	move_to_front()
 

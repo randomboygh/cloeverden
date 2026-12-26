@@ -3281,15 +3281,28 @@ const SHOTS := {
 	"pickup-skip-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "menu_scroll": 200,
 		"pickup_skip": ["resources:dirt", "resources:stone"]},
 	"ui-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings"},
+	# The main options, the rest folded under their strip, as the game comes: «Настройки», the tab of the controls,
+	# «Тестирование» and a server's; `-open` with the rest open.
+	"ui-main-settings": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "main_options": true},
+	"ui-main-controls": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "controls",
+		"main_options": true},
+	"ui-main-other": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "other",
+		"main_options": true},
+	"ui-main-open": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings", "section": "interface",
+		"main_options": true, "open_part": true},
+	"ui-main-test": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "test", "section": "player", "main_options": true},
+	"ui-main-host": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "main_options": true},
+	"ui-main-host-open": {"time": 0.42, "season": 1, "touch": true, "main_menu": "host", "host_tab": 2, "main_options": true,
+		"open_part": true},
 	# The novelty marks (NewsMarks): the pause's way dots, the interface tab's marked rows, «Что нового».
 	"ui-news-pause": {"time": 0.45, "season": 1, "touch": true, "menu": true, "news_all": true},
 	"ui-news-interface": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings",
 		"section": "interface", "news_all": true},
 	"ui-news-kinds": {"time": 0.45, "season": 1, "touch": true, "menu": true, "page": "settings",
 		"section": "interface", "news_all": true, "news_table": {
-			"settings/interface/stick_kind": ["new", "2026-12-21"],
-			"settings/interface/windows": ["better", "2026-12-21"],
-			"settings/interface/walk_to_a_tap": ["changed", "2026-12-21"],
+			"settings/interface/interface_size": ["new", "2026-12-21"],
+			"settings/interface/minimap": ["better", "2026-12-21"],
+			"settings/interface/windows": ["changed", "2026-12-21"],
 			"settings/interface/fade_when_idle": ["fix", "2026-12-21"],
 			"settings/interface/news_marks": ["fast", "2026-12-21"],
 			"settings/graphics/quality": ["better", "2026-12-21"],
@@ -3323,12 +3336,12 @@ const SHOTS := {
 			["import_saves", "[not_a_file_of_saves]", [], false]]},
 	"ui-settings-saves-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "other", "saves_file": true},
 	"ui-settings-graphics-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "graphics"},
-	# «Клавиши» (KeysPage): the interface tab's way there, the page, a key waited for, a key taken
+	# «Клавиши» (KeysPage): the page from the controls' tab, a key waited for, a key taken
 	# from another action; the help in the corner as bound.
-	"ui-keys-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface", "key_page": []},
-	"ui-keys-wait-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface",
+	"ui-keys-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "controls", "key_page": []},
+	"ui-keys-wait-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "controls",
 		"key_page": [["jump", 0, 0]]},
-	"ui-keys-taken-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "interface",
+	"ui-keys-taken-pc": {"time": 0.45, "season": 1, "menu": true, "page": "settings", "section": "controls",
 		"key_page": [["jump", 0, KEY_F]]},
 	"ui-keys-help-pc": {"time": 0.45, "season": 1, "help": true},
 	# Its bottom: the effects by kind, then fog and haze.

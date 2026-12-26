@@ -186,6 +186,8 @@ const DEFAULTS := {
 	# The novelty marks (NewsMarks) and the red dots of something unread (Kit.dot): 0 both,
 	# 1 only the red dots, 2 none.
 	"news_marks": 0,
+	# «Показать все настройки»: every option in its place, the detailed ones not folded under a strip (MainOptions).
+	"all_settings": false,
 	# The newcomer's hints: the line «next step» through the first game day (NextStep; decision 242). Its cross
 	# puts them off on this device.
 	"first_steps": true,

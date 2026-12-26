@@ -70,6 +70,7 @@ static func _count_work(peer: Peer, seconds: float) -> void:
 	peer.worked = minf(WORK_MOST, peer.worked + seconds)
 	if peer.account != null:
 		peer.account.work += seconds
+		peer.account.spent += seconds
 
 ## Keeps message `bytes` of `peer` for its turn (Server._take_waiting); one with too many of
 ## them waiting is put out, and says nothing more.
@@ -166,6 +167,9 @@ func _put(peer: Peer, bytes: PackedByteArray) -> bool:
 	if peer.ws.get_current_outbound_buffered_amount() + bytes.size() + Seal.TAG <= peer.room:
 		err = peer.ws.put_packet(bytes) if peer.seal == null else peer.seal.put(peer.ws, bytes)
 	if err == OK:
+		sent += bytes.size()
+		if peer.account != null:
+			peer.account.sent += bytes.size()
 		return true
 	if peer.close_code == 0:
 		var a := peer.account

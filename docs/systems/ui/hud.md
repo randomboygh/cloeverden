@@ -16,21 +16,21 @@ The camera cross (queue 2м item 2, user 2026-12-19) stands under the minimap, i
 tilt above and below, turn at the sides (held, a smooth turn), the view in the middle (a tap puts the turn, tilt and
 zoom back), the photo mode over the right turn. By default it is folded into one button showing the turn
 (`camera_fold`); a tap opens the cross for `CROSS_OPEN` 4 s, each press inside or a held turn keeps it open
-(`open_cross`, `_fold_cross`). «Interface → Camera buttons»: off, folded, open (`camera_buttons`, `camera_cross`,
+(`open_cross`, `_fold_cross`). «Controls → Camera buttons»: off, folded, open (`camera_buttons`, `camera_cross`,
 `Hud.set_cross`, `Settings.set_camera_cross`). Folded, the photo mode's button (`photo_side`) stands right of the folded
 button, its right edge on the map's (left to right: camera, photo; user 2026-12-21), and alone there with the camera
 buttons off; open, it is in the cross's corner (`photo_cross`, hidden it turns see-through and takes no tap, so the corner keeps its room).
 «Interface → Photo mode button»: hidden, shown (`photo_button`, `Hud.show_photo_button`). The level column beside the
-minimap folds the same way (user 2026-12-21): «Interface → Level and cut»: off, folded, open (`level_buttons`,
+minimap folds the same way (user 2026-12-21): «Controls → Level and cut»: off, folded, open (`level_buttons`,
 `level_folded`, `Settings.set_level_column`, `Hud.set_level_fold`); folded, one button showing the level (`level_fold`)
 opens the column for `CROSS_OPEN`, each press inside keeps it open (`open_level`); folded by default (user 2026-12-21).
 
-The touch controls for the left hand (queue 2м item 3): «Interface → Controls for» left hand puts the stick in
+The touch controls for the left hand (queue 2м item 3): «Controls → Controls for» left hand puts the stick in
 the bottom right corner and the action button in the bottom left with the jump beside it, the right-handed layout
 mirrored (`left_handed`, `Hud.set_left_handed`, `Hud._place`); the hotbar, the mode bars and the music keys take
 the room between them (`Hud._controls_gap`, `bottom_bar_rect`), the chat stands over the buttons then.
 
-The floating stick (queue 2м item 4): «Interface → Stick» floating makes a finger pressed anywhere in the strip under
+The floating stick (queue 2м item 4): «Controls → Stick» floating makes a finger pressed anywhere in the strip under
 the hotbar on the stick's side (up to the middle of the free span before the buttons) bring the stick under itself,
 whole on the screen; let go, it goes back to its place (`floating_stick`, `Hud.set_floating_stick`,
 `Hud._place_stick_zone`, `stick_home`). The strip is a `StickZone` (`src/client/input/stick_zone.gd`) under every
@@ -45,7 +45,7 @@ button of the mouse, the jump and the action before the character, the parts of 
 now (`Keys`). It teaches only what the player has: a hidden button gets no words, two fingers are told of where they turn
 the camera, the balloon says «close by» where a tap does not walk (`tap_walk`). It opens by itself once, as a player who
 never ran the game enters their first world (`controls_due`: on from a start that finds no settings,
-`SettingsStore.load`; who played before is not shown it), and again from «Interface → Controls card» or by the key H
+`SettingsStore.load`; who played before is not shown it), and again from «Controls → Controls card» or by the key H
 (`Hud.open_controls`). The key first puts away the list of keys in the corner while that shows (`Hud.toggle_help`): a
 newcomer has the list off (`show_help`), who played before the card came keeps it as it was. The game goes on under
 the card; any key of the game closes it and does its work.
@@ -101,7 +101,7 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   field has the cursor, keys do not move the character, `Controls._typing`; a line said nearby (another's or one's own) is seen over
   the speaker's head too for 6 s in a pixel balloon, `UiStyle.balloon` with a stepped tail, `src/client/view/others.gd`; quick phrases, backlog 2ж item 2: the bubble button left of the field opens a column of 12 phrases (`ChatBox.PHRASES`, `Kit.glass_button`) at the left edge over it, a tap says one at once to whom the «Рядом»/«Команде» button chooses; a phrase goes as its key in an ordinary chat line, and every client reads it in its own language (`Lang.written`); on a touch screen the chat button opens the field without the keyboard, a tap in the field brings it), `gesture_wheel.gd` (the gesture circle, decision 183: a
   button with a palm in the top row next to the chat, the key C; in single player chat and gestures are hidden
-  until the setting «Interface» → «Chat and gestures» is «always», `Hud.show_social`, the gestures also once the player has an animal of their own to whistle to, `Hud.watch`; nine round buttons with
+  until the setting «Game» → «Chat and gestures» is «always», `Hud.show_social`, the gestures also once the player has an animal of their own to whistle to, `Hud.watch`; nine round buttons with
   an icon and a word, the digits 1–8 and J for the whistle, a touch outside or Escape closes; only the circle under the icons is
   darkened (the edge dissolves by dithering over 4 pixels of the world, as large as the game draws them and on its grid), the world around is seen as it is; the icons have
   no buttons under them, the word under an icon lights under the cursor; the icons on the circle's buttons are

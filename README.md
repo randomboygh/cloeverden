@@ -279,8 +279,8 @@ program as the game: single player runs it in the same process.
   and Android versions, checks the web build in Chrome and publishes from `main` to GitHub Pages and to a
   release `v<stage>.<PR>` with the changes since the last one (`tools/release_notes.py`).
 - **A test server without a computer:** «Actions» → «Playtest server» → «Run workflow» (minutes, world seed,
-  bots; by default the test world and 3 bots), or in the game «Testing» → «Start the test server», then
-  «Join the test server». In a couple of minutes the link for a phone appears in the step «Link for the
+  bots; by default the test world and 3 bots), or in the game «Testing» → «Server» → «Start the test server» (with
+  «Settings» → «Other» → «Show all settings» on), then «Join the test server». In a couple of minutes the link for a phone appears in the step «Link for the
   phone: open this step»; the world is not saved.
 - The plan and game design live in the `plan/` folder of the Claude project.
 

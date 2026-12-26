@@ -7,7 +7,7 @@ extends "res://src/client/ui/kit/callouts.gd"
 ## no words, two fingers are told of where they turn the camera (the setting «Камера двумя пальцами»).
 ##
 ## It opens by itself once, as a player who never ran the game enters their first world (EntryCards, the setting
-## `controls_due`), and again from «Настройки → Интерфейс» or by the key H (Hud.open_controls, toggle_help).
+## `controls_due`), and again from «Настройки → Управление» or by the key H (Hud.open_controls, toggle_help).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const Keys := preload("res://src/client/input/keys.gd")

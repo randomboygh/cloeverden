@@ -99,11 +99,11 @@ const WALK_MS := 30000
 ## Tops dug in the dig cases (Benchmark._dig), one every MEASURE_MS / DIGS.
 const DIGS := 10
 ## The windows' cases (optimization row 18): one step each SWITCH_MS (Benchmark._window_step) through WINDOW_ROUNDS
-## rounds of WINDOW_STEPS: the bag opened, a thing into it, closed, the settings opened, their five sections, closed,
+## rounds of WINDOW_STEPS: the bag opened, a thing into it, closed, the settings opened, their six sections, closed,
 ## «Книга знаний» opened, its animals' tab, closed.
-const WINDOW_STEPS := 13
+const WINDOW_STEPS := 14
 const WINDOW_ROUNDS := 2
-const WINDOW_SECTIONS := ["interface", "graphics", "sound", "other", "game"]
+const WINDOW_SECTIONS := ["controls", "interface", "graphics", "sound", "other", "game"]
 const WHOLE_MOST_MS := 20000
 ## How long the forest fire's flames, sparks and smoke take to die out after its case (ms): its smoke lives 3.5 s
 ## (effects_wildfire.gd `_smoke`), and the next case would time what is left of it.

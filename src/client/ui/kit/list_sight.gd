@@ -58,8 +58,9 @@ func look() -> void:
 		set_process(false)
 
 
-## The keys seen since the last call, which forgets them.
-func take() -> Array:
-	var out := _seen.keys()
-	_seen = {}
+## The keys seen since the last call, which forgets them; of `among` alone where some are given.
+func take(among := []) -> Array:
+	var out := _seen.keys().filter(func(key: Variant) -> bool: return among.is_empty() or key in among)
+	for key: Variant in out:
+		_seen.erase(key)
 	return out

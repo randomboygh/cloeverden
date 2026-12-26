@@ -250,7 +250,7 @@ start, duels, the host's journal of fights, the decay of abandoned land.
   `world.json` as `decay` (`to_dict` / `from_dict`: `on`, `time`, `tended`, `cracked`, `crack_steps` (none: step 1), `worn`, `built`); a world saved before it
   decays, its clock starting at the first load. The demo world never does (`DemoLand.decays`: a new one starts
   with `Decay.on` off, `Session.from_saved`).
-- Settings: the server window's tab «Settings» (`HostScreen`, section «Land») has the switch «Building decay»
+- Settings: the server window's tab «Settings» (`HostScreen`, section «Abandoned») has the switch «Building decay»
   and «Building decay step» (`building_decay_days`: 3, 5, 10, 20, 40 game days). The playtest page («Testing», next to
   «Flow of time») sets «Building decay step» to the world's own, 1 or 0.1 game days (`Settings.DECAY_DAYS`, saved with
   the test switches; on a server the cheat `decay_days`, clamped to `Cheats.LEAST_DECAY_DAYS`, 0 gives the

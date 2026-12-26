@@ -38,6 +38,8 @@ const HotbarSlot := preload("res://src/client/ui/hotbar_slot.gd")
 const StoreSeek := preload("res://src/client/ui/store_seek.gd")
 const ThingLink := preload("res://src/client/ui/thing_link.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const MainOptions := preload("res://src/client/ui/main_options.gd")
+const HostScreen := preload("res://src/client/ui/host_screen.gd")
 const BenchFlock := preload("res://src/client/ui/bench_flock.gd")
 const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
@@ -1484,9 +1486,9 @@ func _low_windows(main: Node) -> void:
 	await _frames(2)
 
 
-## What an option of «Настройки» does, said under its name (SettingsMenu.ABOUT): every text has its option on a computer or
-## on a touch screen, takes two lines at most in the languages all texts are written in, and is counted in the height
-## the window keeps for the tab.
+## What an option of «Настройки» or «Тестирование» does, said under its name or its button (SettingsMenu.ABOUT): every
+## text has its option on a computer or on a touch screen, takes two lines at most in the languages all texts are written
+## in, and is counted in the height the window keeps for the tab.
 func _settings_about(main: Node, menu: Control) -> void:
 	var touch: bool = main.controls.touch
 	var lang: String = Lang.code
@@ -1495,27 +1497,263 @@ func _settings_about(main: Node, menu: Control) -> void:
 		Lang.use(code)
 		for on: bool in [false, true]:
 			main.controls.touch = on
-			for sec: Array in menu.tabs_of("settings"):
-				for r: Variant in menu.section_rows(sec[0]):
-					if not (r is Array and menu.ABOUT.has(r[0])):
-						continue
-					met[r[0]] = true
-					var wide: float = menu.ROW_WIDTH - (ChoiceRows.TRACK_ROOM + 2 if ChoiceRows.switch_on(r[1]) >= 0 else 0)
-					_check(UiStyle.text_lines(menu.ABOUT[r[0]], wide) <= 2, "%s: over two lines under the name of %s" % [code, r[0]])
+			for page: String in ["settings", "test"]:
+				for sec: Array in menu.tabs_of(page):
+					for r: Variant in menu.section_rows(sec[0]):
+						var name: String = r[0] if r is Array else r.get("action", "") if r is Dictionary else ""
+						if r is Array and ChoiceRows.switch_on(r[1]) < 0:
+							var long: Array = r[1].filter(func(v: Variant) -> bool: return UiStyle.text_lines(str(v), menu.VALUE_WIDTH) > 2)
+							_check(long.is_empty(), "%s: values of %s over two lines: %s" % [code, name, long])
+						if not menu.ABOUT.has(name):
+							continue
+						met[name] = true
+						var wide: float = menu.ROW_WIDTH - (ChoiceRows.TRACK_ROOM + 2 if r is Array and ChoiceRows.switch_on(r[1]) >= 0 else 0)
+						_check(UiStyle.text_lines(menu.ABOUT[name], wide) <= 2, "%s: over two lines under the name of %s" % [code, name])
 	main.controls.touch = touch
 	Lang.use(lang)
 	for name: String in menu.ABOUT:
 		# The screen's sync has its row where the game has a window.
 		_check(met.has(name) or name == "[vsync]" and not main.settings.can_window_mode(),
 			"an option %s in the settings to say this of" % name)
+	for page: String in ["settings", "test"]:
+		main.hud.open_settings(page)
+		for sec: Array in menu.tabs_of(page):
+			menu.show_section(sec[0])
+			await _frames(2)
+			var told: int = menu._height(menu.section_rows(sec[0]), menu._columns)
+			var stands := int(menu.list.get_combined_minimum_size().y)
+			# A tab with no scroll bar has wider rows, where a text may take a line less.
+			_check(stands <= told and told - stands <= 24, "%s, %s: the window keeps %d for rows standing %d tall" % [page, sec[0], told, stands])
+
+
+## The main options (MainOptions) with «Показать все настройки» off, as the game comes: a tab of «Настройки» and
+## «Тестирование» begins with these, a strip at its end opens the rest under them and folds it again; a tab of none is not
+## there. The switch of «Другое» puts each option in its place, with no strip. The dots lead to a folded one by its strip.
+func _main_options(main: Node, menu: Control) -> void:
+	var s = main.settings
+	var hud = main.hud
+	# Every main option is a row of its tab, on a computer or on a touch screen.
+	var touch: bool = main.controls.touch
+	var consents := [s.analytics, s.improve]
+	s.analytics = true
+	s.improve = true
+	SavesFile.everywhere = true
+	var lost := []
+	for way: String in MainOptions.MAIN:
+		if way.begins_with("host/"):
+			continue
+		var there := {}
+		for on: bool in [not touch, touch]:
+			main.controls.touch = on
+			for r: Variant in menu._all_rows(way.get_file()):
+				there[menu.key_of(r)] = true
+		# The screen's mode has its row where the game has a window or a page to fill the screen.
+		lost.append_array(MainOptions.MAIN[way].filter(func(key: String) -> bool:
+			return not there.has(key) and not key in ["screen_mode", "full_screen"]).map(func(key: String) -> String: return way.path_join(key)))
+	_check(lost.is_empty(), "every main option is a row of its tab: %s" % [lost])
+	s.set_value("all_settings", false)
+	_ways_told(menu)
+	SavesFile.everywhere = false
+	s.analytics = consents[0]
+	s.improve = consents[1]
+	var named := func() -> Array: return menu.choices.rows.map(func(r: Dictionary) -> String: return MainOptions.bare(r.name.text))
+	for page: String in ["settings", "test"]:
+		hud.open_settings(page)
+		var tabs: Array = menu.PAGES[page].map(func(t: Array) -> String: return t[0])
+		var some: Array = tabs.filter(func(t: String) -> bool: return MainOptions.MAIN.get("%s/%s" % [page, t], ["whole"]) != [])
+		_check(menu.tab_buttons.keys() == some and (page == "settings") == (some == tabs), "%s: the tabs with a main option alone: %s" % [page, some])
+		for sec: Array in menu.tabs_of(page):
+			menu.show_section(sec[0])
+			await _sweep("%s, %s, the main ones" % [page, sec[0]])
+			var way := "%s/%s" % [page, sec[0]]
+			if not MainOptions.MAIN.has(way):
+				_check(menu._more.is_empty(), "%s shows whole, with no strip" % way)
+				continue
+			var part: Control = menu._more.part
+			var ones: Array = named.call()
+			_check(ones.size() > 1 and ones.back() == "more_settings" and ones.slice(0, -1).all(func(key: String) -> bool: return key in MainOptions.MAIN[way]),
+				"%s: the main options, then the strip: %s" % [way, ones])
+			_check(not part.open and part.size.y == 0.0, "%s: the rest is folded" % way)
+			_stands_as_told(menu, page, sec[0], "folded")
+			part.strip.pressed.emit()
+			part.finish()
+			await _sweep("%s, %s, the rest open" % [page, sec[0]])
+			var rows: Array = menu._all_rows(sec[0])
+			var every: Array = rows.filter(func(r: Variant) -> bool: return r is Array).map(func(r: Array) -> String: return MainOptions.bare(r[0]))
+			var open: Array = named.call()
+			_check(part.open and open.slice(0, ones.size()) == ones and every.all(func(key: String) -> bool: return open.count(key) == every.count(key)),
+				"%s: the strip opens the rest under it: %s of %s" % [way, open, every])
+			# What a tab of detailed options alone has comes with the switch, told where the player looks for it.
+			_check(open.back() == "show_all_settings" if page == "test" else open.size() == every.size() + 1, "%s: and nothing else: %s" % [way, open])
+			var left: int = rows.filter(func(r: Variant) -> bool: return not menu.key_of(r) in MainOptions.MAIN[way] + [""]).size()
+			_check(left > 0 and part.strip._words.text == str(left), "%s: the strip tells how many there are: %s of %d" % [way, part.strip._words.text, left])
+			_stands_as_told(menu, page, sec[0], "open")
+			part.strip.pressed.emit()
+			part.finish()
+			await _frames(2)
+			_check(named.call() == ones and part.size.y == 0.0, "%s: a second tap folds it: %s" % [way, named.call()])
+	s.testing_unlocked = false
+	_check(menu.key_of(menu.section_rows("world").back().fold.back()) != "show_all_settings", "who cheats on a server alone is told of no tabs they have not")
+	s.testing_unlocked = true
+	await _part_unfolds(main, menu)
+	hud.close_windows()
+	# The dots lead to an option in the part by its strip, and it is seen once the part was open.
+	_news({"settings/interface/news_marks": "new"})
+	hud.paint_news()
+	await _frames(1)
+	_check(Dot.shown(hud.menu_panel.buttons["settings"] if hud.pause_open() else hud.menu_button) == ["new"], "a dot leads to an option in a folded part too")
+	hud.open_settings("settings")
+	menu.show_section("sound")
+	_check(Dot.shown(menu.tab_buttons.interface) == ["new"] and Dot.shown(menu._more.part.strip).is_empty(), "by its tab")
+	menu.show_section("interface")
+	var strip: Button = menu._more.part.strip
+	await _wait_ms(400)
+	menu.show_section("sound")
+	_check(Dot.shown(strip) == ["new"] and Dot.shown(menu.tab_buttons.interface) == ["new"], "and by the strip of the part, which nobody opened yet")
+	menu.show_section("interface")
+	var lit := func() -> bool: return menu.choices.rows.any(func(r: Dictionary) -> bool:
+		return r.name.text == "[news_marks]" and r.row.get_meta("news", "") == "new")
+	menu._turn_part(true)
+	menu._more.part.finish()
+	_check(lit.call() and Dot.shown(strip).is_empty(), "the part open, the row itself is lit, the strip has no dot")
+	await _frames(2)
+	menu.scroll.ensure_control_visible(menu.choices.rows.filter(func(r: Dictionary) -> bool: return r.name.text == "[news_marks]")[0].row)
+	await _wait_ms(400)
+	menu._turn_part(false)
+	menu._more.part.finish()
+	_check(NewsMarks.kind("settings/interface/news_marks") == "" and Dot.shown(strip).is_empty(), "folded once it was on the screen, it is seen")
+	_news({})
+	# «Показать все настройки» of «Другое».
+	menu.show_section("interface")
+	var short: Array = named.call()
+	menu.show_section("other")
+	_check(named.call()[0] == "show_all_settings" and menu.choices.rows[0].get.call() == 0, "«Другое» starts with the switch, off")
+	menu.choices.step(0, 1)
+	await _frames(2)
+	_check(s.values.all_settings and menu.sections.settings == "other" and menu._more.is_empty(), "turned on, the tab has no strip")
+	menu.show_section("interface")
+	_check(menu._more.is_empty() and named.call().size() > short.size() and short.slice(0, -1).all(func(key: String) -> bool: return key in named.call()),
+		"nor has another, every option in its place: %s" % [named.call()])
+	menu.show_section("other")
+	menu.choices.step(0, -1)
+	await _frames(2)
+	_check(not s.values.all_settings and not menu._more.is_empty() and not menu._more.part.open, "turned off there, the detailed ones are folded again")
+	menu.show_section("interface")
+	_check(named.call() == short, "on every tab: %s" % [named.call()])
+	menu.close()
+	s.set_value("all_settings", true)
+
+
+## The rows of tab `key` of `page` stand as tall as the window counts (SettingsMenu._height), its part `how` it is.
+func _stands_as_told(menu: Control, page: String, key: String, how: String) -> void:
+	var rows: Array = menu.section_rows(key)
+	if menu._opened.has("%s/%s" % [page, key]):
+		rows.back().open = true
+	var told: int = menu._height(rows, menu._columns)
+	var stands := int(menu.list.get_combined_minimum_size().y)
+	_check(stands <= told and told - stands <= 24, "%s, %s, %s: the window keeps %d for rows standing %d tall" % [page, key, how, told, stands])
+
+
+## The strip of a tab tapped (FoldPart): the part opens under it with a movement, the rows one after another, the window
+## and its list along with it; a tap meanwhile turns it back; another tab ends it. The keyboard opens it too, and it is
+## left as it stands while the game runs.
+func _part_unfolds(main: Node, menu: Control) -> void:
+	var at := "at %s" % root.size
 	main.hud.open_settings("settings")
-	for sec: Array in menu.tabs_of("settings"):
-		menu.show_section(sec[0])
-		await _frames(2)
-		var told: int = menu._height(menu.section_rows(sec[0]), menu._columns)
-		var stands := int(menu.list.get_combined_minimum_size().y)
-		# A tab with no scroll bar has wider rows, where a text may take a line less.
-		_check(stands <= told and told - stands <= 24, "settings, %s: the window keeps %d for rows standing %d tall" % [sec[0], told, stands])
+	menu.show_section("game")
+	await _frames(3)
+	var part: Control = menu._more.part
+	var strip: Button = part.strip
+	menu.scroll.ensure_control_visible(strip)
+	await _frames(2)
+	var stood := func() -> Array: return [menu.panel.size, menu.scroll.size.y, menu.scroll.scroll_vertical, menu.choices.rows.size()]
+	var folded: Array = stood.call()
+	_check(await _tap(strip) and part.moving() and part.open, "a tap on the strip sets the part on its way %s" % at)
+	var tall := []
+	var tops := []
+	var turns := []
+	var after := true
+	while part.moving():
+		tall.append(part.size.y)
+		tops.append(strip.get_global_rect().position.y)
+		turns.append(strip._arrow.rotation)
+		var seen: Array = part._rows.map(func(r: Array) -> float: return r[0].modulate.a / r[3])
+		after = after and range(1, seen.size()).all(func(i: int) -> bool: return seen[i] <= seen[i - 1])
+		await process_frame
+	var grows := range(1, tall.size()).all(func(i: int) -> bool: return tall[i] >= tall[i - 1] and tops[i] <= tops[i - 1] + 1.0 and turns[i] >= turns[i - 1])
+	_check(tall.size() > 3 and grows and after, "the room grows, the strip only goes up, its arrow turns down, the rows come one after another %s: %s %s" % [at, tall, tops])
+	await _frames(4)
+	var open: Array = stood.call()
+	_check(part.size.y == part.column.get_combined_minimum_size().y and strip._arrow.rotation == 0.0 and part._rows.is_empty()
+		and part.column.get_children().all(func(c: Control) -> bool: return c.modulate.a > 0.9), "then it stands whole %s" % at)
+	var view: Rect2 = menu.scroll.get_global_rect()
+	_check(view.encloses(strip.get_global_rect()) and open[3] > folded[3] and open[1] >= folded[1], "the strip still in sight, the window as tall as it may %s: %s" % [at, open])
+	# Turned round on its way: folded, then open again, as it was.
+	menu._turn_part(false)
+	await _wait_ms(120)
+	_check(part.moving() and part.size.y > 0.0, "it folds with a movement too %s" % at)
+	menu._turn_part(true)
+	_check(part.moving() and part.open, "a tap meanwhile turns it round %s" % at)
+	await _until(func() -> bool: return not part.moving())
+	await _frames(4)
+	_check(stood.call() == open, "open again, all stands as it did %s: %s, was %s" % [at, stood.call(), open])
+	# Another tab ends the movement; back on the first, its part is as it was left.
+	menu._turn_part(false)
+	await _frames(2)
+	menu._turn_part(true)
+	menu.show_section("sound")
+	_check(not part.moving() and not menu.rides, "another tab ends the movement %s" % at)
+	menu.show_section("game")
+	await _frames(4)
+	_check(menu._more.part == part and part.open and menu.choices.rows.size() == open[3], "back on the tab, its part is open as it was left %s" % at)
+	menu.close()
+	main.hud.open_settings("settings")
+	await _frames(3)
+	_check(menu._more.part.open and menu.panel.size == open[0], "the window opened anew too %s: %s" % [at, menu.panel.size])
+	# By the keyboard: the strip takes the focus between the main rows and the rest.
+	var at_strip: int = menu._more.main - 1
+	menu.choices.set_focus(at_strip + 1)
+	await _key(KEY_UP)
+	_check(menu.choices.focus == at_strip, "up from the first of the rest is the strip %s" % at)
+	await _key(KEY_ENTER)
+	_check(not part.open and menu.choices.focus == at_strip and menu.choices.rows.size() == folded[3], "Enter on it folds the part %s" % at)
+	await _until(func() -> bool: return not part.moving())
+	await _frames(4)
+	_check(menu.panel.size == folded[0] and menu.scroll.size.y == folded[1], "folded, the window stands as it did at first %s: %s, was %s" % [at, stood.call(), folded])
+	menu.close()
+
+
+## The ways the game's texts name (the tips, the book, the notices: «Settings → Game → Auto pickup») lead where they say: to
+## a tab of «Settings», then to a strip, an option or a button of it, and by «More settings» to one of the folded part alone.
+func _ways_told(menu: Control) -> void:
+	var lang: String = Lang.code
+	var titles := func(rows: Array) -> Array: return rows.map(func(r: Variant) -> String:
+		return Lang.t(str(r[0]) if r is Array else str(r.get("title", r.get("action", ""))) if r is Dictionary else ""))
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		var ways := RegEx.create_from_string("[“«]%s[”»]?(?: → [“«]?[^“”«»→.,:;\\n]*[^“”«»→.,:;\\n ][”»]?)+" % Lang.t("[settings]"))
+		var phrases := Lang.phrases(code)
+		var met := 0
+		var wrong := []
+		for key: String in phrases:
+			for m in ways.search_all(str(phrases[key])):
+				met += 1
+				var steps := Array(m.get_string().split("→")).map(func(step: String) -> String: return step.lstrip(" “«").rstrip(" ”»"))
+				var tab: Array = menu.PAGES.settings.filter(func(t: Array) -> bool: return Lang.t(t[1]) == steps[1])
+				if tab.is_empty():
+					wrong.append([key, m.get_string()])
+					continue
+				var way := "settings/%s" % tab[0][0]
+				var parts: Array = menu.split_rows(way, menu._all_rows(tab[0][0]))
+				var ends: Array = steps.slice(2)
+				# By the strip that opens the rest of the tab.
+				var rest: bool = not ends.is_empty() and ends[0] == Lang.t("[more_settings]")
+				var shown: Array = titles.call(parts[1 if rest else 0])
+				ends = ends.slice(1 if rest else 0)
+				if not ends.all(func(t: String) -> bool: return t in shown):
+					wrong.append([key, m.get_string()])
+		_check(met > 8 and wrong.is_empty(), "%s: %d ways to a setting named in texts lead there: %s" % [code, met, wrong])
+	Lang.use(lang)
 
 
 func _every_window(main: Node) -> void:
@@ -1688,6 +1926,8 @@ func _every_window(main: Node) -> void:
 	hud.toggle_menu()
 	await _frames(2)
 	main.settings.testing_unlocked = true
+	# Every option, not the main ones alone (_main_options has those).
+	main.settings.set_value("all_settings", true)
 	var menu: Control = hud.settings_menu()
 	for page: String in ["settings", "test"]:
 		hud.open_settings(page)
@@ -1704,6 +1944,7 @@ func _every_window(main: Node) -> void:
 		for key: String in ["[ui_gallery]", "[screen_effects]", "[back]", "[defaults]"]:
 			_check(not key in leads, "%s: no arrow on %s, which opens a window or acts at once" % [page, key])
 	await _settings_about(main, menu)
+	await _main_options(main, menu)
 	# «Смерть» of «Настройки»: the words under what a death takes follow what is picked.
 	hud.open_settings("settings")
 	menu.show_section("game")
@@ -1774,9 +2015,10 @@ func _every_window(main: Node) -> void:
 	_check(host.settings().rules.death_loss == "bag", "a death on a new server takes the bag")
 	for i in Rules.DEATH_LOSSES.size():
 		at_death.set.call(i)
+		host._rows[host.SETUP_SETTINGS].refresh()
 		await _sweep("«Смерть» of a new server, " + Rules.DEATH_LOSSES[i])
 		_check(host.settings().rules.death_loss == Rules.DEATH_LOSSES[i]
-			and host._death_about.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
+			and at_death.words.text == ServerWords.LOSSES_MEAN[Rules.DEATH_LOSSES[i]],
 			"what a death takes picked for a new server: %s" % [host.settings().rules.death_loss])
 	# «Земля»: how long a home is guarded and how many claims there are (decision 245), 0 said in words of its own.
 	var on_land := func(name: String) -> Dictionary:
@@ -1791,9 +2033,10 @@ func _every_window(main: Node) -> void:
 		_check(host.settings().rules[one[1]] == 0 and row.values[0] == one[4], "%s set to none is «%s»" % [one[0], Lang.t(row.values[0])])
 	host._defaults()
 	_check(host.settings().cheats == "off" and host.settings().rules.death_loss == "bag"
-		and host._death_about.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
+		and at_death.words.text == ServerWords.LOSSES_MEAN.bag, "«По умолчанию» of the server's window takes them back")
 	_check(host.settings().rules.territory_home_days == 14 and host.settings().rules.territory_claims == 3
 		and host.settings().rules.territory_claim_levels == 10, "and those of the land")
+	host = await _host_options(mm, host)
 	host.open_new_world()
 	await _frames(2)
 	_check(not host.visible and host.new_world_entry != null, "«Новый мир…» opens over the server's window")
@@ -1838,13 +2081,88 @@ func _every_window(main: Node) -> void:
 	await _frames(2)
 
 
+## «Настройки» of the server's window `host`, made anew by the menu `mm`: what a setting does is said under its name in two
+## lines at most (what a death takes in three); the main ones first (MainOptions), then a strip that opens the rest under it,
+## the server getting every setting whatever shows. Returns the window as it is then.
+func _host_options(mm: Control, host: Control) -> Control:
+	var s = mm.game.settings
+	var rows_of := func(h: Control) -> Array: return h._rows[h.SETUP_SETTINGS].rows
+	var names_of := func(h: Control) -> Array: return rows_of.call(h).map(func(r: Dictionary) -> String: return r.name.text)
+	var every: Array = names_of.call(host)
+	for name: String in HostScreen.ABOUT:
+		_check(name in every or name == "[world_waits]" and mm.game.link.apart() == null, "a setting %s of a server to say this of" % name)
+	var main_ones: Array = MainOptions.MAIN["host/settings"]
+	_check(main_ones.all(func(key: String) -> bool: return key in every.map(MainOptions.bare)), "every main setting of a server is a row: %s" % [main_ones])
+	var lang: String = Lang.code
+	for code: String in ["en", "ru"]:
+		Lang.use(code)
+		for r: Dictionary in rows_of.call(host):
+			if r.label != null:
+				_check(UiStyle.text_lines(r.name.text, HostScreen.SET_NAME) <= 2 and r["values"].all(func(v: Variant) -> bool:
+					return UiStyle.text_lines(str(v), HostScreen.SET_VALUE) <= 2), "%s: %s and its values in two lines at most" % [code, r.name.text])
+			if r.get("words") == null:
+				continue
+			var most := 3 if r.name.text == "[what_is_lost]" else 2
+			for text: String in (r.about if r.about is Array else [r.about]):
+				_check(UiStyle.text_lines(text, r.words.custom_minimum_size.x) <= most, "%s: over %d lines under the name of %s" % [code, most, r.name.text])
+	Lang.use(lang)
+	var all: Dictionary = host.settings()
+	mm.close_setup()
+	s.set_value("all_settings", false)
+	mm.open_host()
+	host = mm.setup_screen
+	host.show_tab(host.SETUP_SETTINGS)
+	await _sweep("the main settings of a server")
+	var ones: Array = names_of.call(host)
+	_check(ones.map(MainOptions.bare) == main_ones + ["more_settings"], "the main settings of a server, then the strip: %s" % [ones])
+	_check(host.settings() == all and host._port != null, "a server gets every setting all the same: %s" % [host.settings()])
+	var page: Control = host._pages[host.SETUP_SETTINGS]
+	var part: Control = host._part
+	var strip: Button = part.strip
+	var said := func(box: Control) -> Array:
+		var out := []
+		for c: Node in box.get_children():
+			out.append_array([] if c == part else _texts_of(c))
+		return out
+	_check(said.call(page).has(Lang.t("[fights]")) and not said.call(page).has(Lang.t("[land]")) and not said.call(page).has(Lang.t("[abandoned]")),
+		"a strip with none of them under it is not there: %s" % [said.call(page)])
+	_check(["[fights]", "[land]", "[abandoned]"].all(func(k: String) -> bool: return said.call(part.column).has(Lang.t(k))), "it is in the part: %s" % [said.call(part.column)])
+	_check(not part.open and part.size.y == 0.0 and strip._words.text == str(every.size() - main_ones.size()), "the strip tells of the %d folded" % (every.size() - main_ones.size()))
+	var stood: Array = [host.panel.size, host._scroll.size.y]
+	strip.pressed.emit()
+	_check(part.moving(), "a tap on it opens them with a movement")
+	await _until(func() -> bool: return not part.moving())
+	await _sweep("every setting of a server")
+	var now: Array = names_of.call(host)
+	_check(part.open and now.slice(0, ones.size()) == ones and now.size() == every.size() + 1 and every.all(func(n: String) -> bool: return n in now) and host.settings() == all,
+		"every setting is there under it: %s" % [now])
+	_check(host._scroll.get_global_rect().encloses(strip.get_global_rect()), "the strip still in sight")
+	strip.pressed.emit()
+	host.show_tab(host.SETUP_SERVER)
+	_check(not part.moving() and not host.rides, "another tab ends the movement")
+	host.show_tab(host.SETUP_SETTINGS)
+	await _frames(4)
+	_check(names_of.call(host) == ones and [host.panel.size, host._scroll.size.y] == stood, "folded, the window stands as it did: %s, was %s" % [[host.panel.size, host._scroll.size.y], stood])
+	# A port no server can have: the window opens where it is given.
+	var port: String = host._port.text
+	host._port.text = "12"
+	host.show_tab(host.SETUP_SERVER)
+	host._start()
+	await _frames(4)
+	_check(part.open and host._port.has_focus() and host._scroll.get_global_rect().encloses(host._port.get_global_rect()), "a wrong port, folded away, opens and is in sight")
+	host._port.text = port
+	host._port.release_focus()
+	s.set_value("all_settings", true)
+	return host
+
+
 ## The main menu's dots: a newer build's on «Что нового», out once that page was opened; the way to a new row of «Новый
 ## мир» by «Одиночная игра», «Новая игра» and the tab «Мир», out once the row was on the screen.
 func _menu_dots(mm: Control) -> void:
 	var kept := [Updates.path, Updates.latest, Updates.seen]
 	Updates.path = "user://test_versions.cfg"
 	Updates.latest = {"version": "9.9.9", "merged": "2999-01-01T00:00:00Z", "changes": []}
-	_news({"settings/interface/controls_card": "new", "new/start": "new"})
+	_news({"settings/controls/controls_card": "new", "new/start": "new"})
 	mm.close_setup()
 	mm.fill_page("top")
 	_check(Dot.shown(mm.buttons["settings"]).is_empty(), "no dot leads from the main menu to what the settings show only in a world")
@@ -2796,10 +3114,10 @@ func _controls_card(main: Node) -> void:
 	# From the settings, over the world: the pause and the settings go.
 	hud.toggle_menu()
 	hud.open_settings("settings")
-	hud.settings_menu().show_section("interface")
+	hud.settings_menu().show_section("controls")
 	await _frames(2)
 	var row := _button_in(hud.settings_menu(), "[controls_card]")
-	_check(row != null, "the settings' «Интерфейс» has the controls card")
+	_check(row != null, "the settings' «Управление» has the controls card")
 	if row != null:
 		row.pressed.emit()
 	await _card_open(hud)
@@ -3327,6 +3645,9 @@ func _scroll_memory(main: Node) -> void:
 	root.size = Vector2i(360, 800)
 	await _frames(2)
 	main.settings.testing_unlocked = true
+	# With every option: the main ones alone are few enough to stand without a scroll bar.
+	var was_all: bool = main.settings.values.all_settings
+	main.settings.set_value("all_settings", true)
 	hud.open_settings("test")
 	var menu: Control = hud.settings_window
 	await _frames(3)
@@ -3345,6 +3666,7 @@ func _scroll_memory(main: Node) -> void:
 	_check(menu.visible and menu.scroll.scroll_vertical == at,
 		"and so after «Витрина интерфейса» (%d, was %d)" % [menu.scroll.scroll_vertical, at])
 	menu.close()
+	main.settings.set_value("all_settings", was_all)
 	hud.open_settings("test")
 	await _frames(3)
 	_check(menu.scroll.scroll_vertical == 0, "opened anew, it starts from its top (%d)" % menu.scroll.scroll_vertical)
@@ -4884,6 +5206,7 @@ func _dots_lead(main: Node) -> void:
 	root.size = Vector2i(600, 1304)
 	await _frames(2)
 	var menu: Control = hud.settings_menu()
+	main.settings.set_value("all_settings", true)
 	# The first and the last row of a tab longer than the screen are new, and one of another tab.
 	hud.open_settings("settings")
 	menu.show_section("interface")
@@ -4948,6 +5271,7 @@ func _dots_lead(main: Node) -> void:
 	hud.toggle_menu()
 	await _frames(1)
 	_check(Dot.shown(hud.menu_button).is_empty(), "nor does the menu button")
+	main.settings.set_value("all_settings", false)
 	_news({})
 	# Two recipes not seen, of different kinds: one at the top of «Все», one at its end, out of sight.
 	var knows = main.workshop.knowledge
@@ -9183,6 +9507,9 @@ func _try_report() -> void:
 	var hud = main.hud
 	var unlocked: bool = main.settings.testing_unlocked
 	main.settings.testing_unlocked = true
+	# The tab is one of the detailed ones.
+	var was_all: bool = main.settings.values.all_settings
+	main.settings.set_value("all_settings", true)
 	main.settings.keep("freeze_quiet", false)
 	hud.toggle_menu()
 	hud.open_settings("test")
@@ -9190,6 +9517,7 @@ func _try_report() -> void:
 	await _frames(2)
 	var button := _button_in(hud.settings_window, Lang.f("[try_the_report]", [6]))
 	main.settings.testing_unlocked = unlocked
+	main.settings.set_value("all_settings", was_all)
 	_check(button != null, "«Debug» has the button that tries the report")
 	if button == null:
 		return

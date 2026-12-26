@@ -22,7 +22,7 @@ host, who is blocked and the list of its own pass over from the server (`access`
 `TestCommands` starts the bots again. The game, on getting 4010, enters again itself (`Main.rejoin_until`: up
 to 60 s, every 2 s, «The server is moving to another world…»); a server made in this game — with the bundles of
 its new world (`ServerLink.world_mods` takes `hosted.mods`). In the welcome the server says `playtest` and `host` (is the
-one who entered a host). In the game «Testing» → the tab «Server» is divided into two sections
+one who entered a host). In the game «Testing» → the tab «Server» (there with «Show all settings» on, `MainOptions`) is divided into two sections
 (`SettingsMenu._server_rows`): «Test server (GitHub)» — start and connect, and on it itself — extend by an
 hour and stop; «This server» (on a server) — add and remove a bot, the test or a new world on the server, for a
 server made here — a move into this device's worlds, for someone else's — their list into the chat, stop the
@@ -99,16 +99,18 @@ few seconds takes a task (`TASKS`): walks near the spawn point, writes in the ch
 puts a sign with an inscription and a campfire, chops a tree nearby, hunts an animal with `health` nearby (the
 animals answer by their own rules); takes things `CRAFT_FREE` by recipe, a dead one revives itself; enters with
 a key pair made for the run (each time as a new player: the bots of one machine would otherwise share the device's and
-knock each other out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. Once per
-`LOAD_EVERY` when there are players the server writes frames per second and the longest frame into the log.
-«Testing» → «Start the test server» opens the workflow's page, «Join the test server» finds the address
+knock each other out) and goes with `Engine.max_fps = Bot.FPS`, so as not to take the processor from the server. How the
+server keeps up meanwhile is in its log every 5 minutes, and at once by the command `load` ([server.md](server.md), «the load»).
+«Testing» → «Server» → «Start the test server» opens the workflow's page, «Join the test server» finds the address
 through GitHub's open API (`src/client/net/playtest.gd`: a running launch → the status of its commit) and
 enters under the name from `ServerList`.
 
 **Tests.** `tests/unit/mod_files_test.gd` (the mods' files: the list of a set and its hash, the server's side
 and the game's over a wire inside the test, the game playing with the files taken, the cache). `tests/server_test.gd`
 (`_mods`: the refusal `mods`, the list and files over a socket, `enter` again on the same link, a reload told to
-the players; `_reload_reaches`: a game in the world takes a reload; `_game_takes_mods`: the game joins a server
+the players; `_reload_reaches`: a game in the world takes a reload; `_run_load_page`: the load counted while a game is in and
+the page of the window that shows it; `_typed`: a server in a process of its own does the commands typed into it at once;
+`_game_takes_mods`: the game joins a server
 with other files, takes them, restarts its scene and plays with them; and the server's scene in the test's process, bots through `socket.gd`: the entry
 and the welcome with the world, the entry events — `you`, `clock`, `props`, `teleport`, each animal once;
 refusals — version, password, a full server, a word before `hello`; the body from `input`, digging and the

@@ -219,6 +219,10 @@ func _open_screens(shot: Dictionary) -> void:
 			if shot.page in ["settings", "test", "analytics", "details"]:
 				main.hud.settings_menu().show_section(shot.get("section",
 						{"settings": "game", "test": "world", "analytics": "system", "details": "place"}[shot.page]))
+			# `open_part`: what waits under «Дополнительные настройки» open (with `main_options`).
+			if shot.get("open_part", false):
+				main.hud.settings_menu()._turn_part(true)
+				main.hud.settings_menu()._finish_part()
 			# What the buttons of «Сохранения» say while they work: [button, key, values, lit].
 			for t: Array in shot.get("saves_told", []):
 				main.hud.settings_menu().saves_told(t[0], Lang.line(t[1], t[2]), t[3])

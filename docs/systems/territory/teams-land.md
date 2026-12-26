@@ -155,7 +155,7 @@ Part of [Teams and territory](../territory.md). Teams, the boundary post and plo
   the claim goes with all its plots. The numbers are in `Rules`. Stored in the server's `world.json` and in
   the single-player save (`to_dict` / `from_dict`). `from_dict` sends `claims_changed` and `squares_changed`
   again: in single player the player enters before the save is read (`SaveGame.restore_world`), and without this their
-  post after re-entering looked nobody's. «Clearing the territory» on the page «Testing» → «Player»
+  post after re-entering looked nobody's. «Clearing the territory» on the page «Testing» → «World»
   (`Settings.clear_land` → the request `clear_land`, two presses, with the playtest switches' right `may_cheat`) — `clear_painted`: of each claim only the
   post's plot stays.
 - The protocol: the request `land_paint` [plot, paint?]; the events `claims` [[[number, centre, who, name]…]]

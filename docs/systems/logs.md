@@ -71,7 +71,8 @@ was under the finger, `PerfPanel.tap_text`: the tip of an icon button or a butto
 given in the code, «world» off the interface; in the browser a tap's own work, a window opening, can come inside
 the page's touch callback and show as browser time with `touchend@touch_cb`; a freeze of the paused game, under its menu
 or a window over it, is marked `pause`),
-auto quality, saves, mods, joining and leaving servers, the server's terminal lines, every request to the rules
+auto quality, saves, mods, joining and leaving servers, the server's terminal lines, its load and its long ticks
+([network/server.md](network/server.md)), every request to the rules
 with its answer and time (`Connection.request`, `act`, detail; the chat's and signs' texts are not kept; the same
 request within 5 s only counted, `again ×N`; the pickup's, asked every half second and always true, never:
 `Connection.UNTOLD`), the messages shown to the player (`HudMessages`, detail: one line a frame, the first 3 and
@@ -99,7 +100,8 @@ the settings' «Other», and only the report after a crash or a long freeze show
 
 With «Analytics» the settings' «Other» gets the section «Debug» under «Privacy» (`SettingsMenu.diag_rows`, the
 owner's pick 2026-11-30: no tab of its own): «Analytics» and, with «Help improve the game», «Detailed data», and a
-note that the data stay on the device; then the section «Benchmark» (`_bench_rows`, below). Both windows are pages of
+note that the data stay on the device; then the section «Benchmark» (`_bench_rows`, below; under «More settings»,
+`MainOptions`). Both windows are pages of
 the settings window (`analytics`, `details`) with the tabs of `DiagReport.tabs`, as tall as the settings, a long tab
 scrolling; the tabs are pictures (`DiagReport.TABS`, `UiStyle.ICONS`), the one shown with its name, a count beside
 freezes and errors (the user's ask 2026-12-02: six names do not stand across an upright phone); «Clear tab» (two taps) on Freezes (`FreezeLog.clear`), Errors, Journal and Marks (`DiagReport.CLEARS`: these show and copy only what came after the tap, the journal keeps it all); their contents come from
@@ -305,8 +307,8 @@ together now). The runs:
   stops the player, `Benchmark._steer`) with the world built as in play: the cells walked, the share of frames with a chunk on the screen not built yet
   (`ChunkStreamer.lagging`), the time till the screen is whole after it (at most 20 s), the far chunks' budget.
   Then the windows (group «Windows», optimization row 18): a step every `SWITCH_MS` (`Benchmark._window_step`, two
-  rounds of 13): the bag opened (grown to one of every thing by «Free items», `Protocol.GIVE_ALL`, where cheats are
-  taken, put back after, the torch of the later cases given before it: the bag back to its own slots stays full), a thing given into it, closed, the settings opened, their five sections, closed, the
+  rounds of 14): the bag opened (grown to one of every thing by «Free items», `Protocol.GIVE_ALL`, where cheats are
+  taken, put back after, the torch of the later cases given before it: the bag back to its own slots stays full), a thing given into it, closed, the settings opened (with every option, `all_settings`), their six sections, closed, the
   knowledge book opened, its animals' tab, closed; the line after the case says what each step cost (`_after`). Then the
   same with every window built whole each time, as before (`InventoryWindow.whole`, `SettingsMenu.keep`,
   `Hud.keep_book`; the cells' setters still draw only what changed).
