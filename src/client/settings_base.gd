@@ -148,9 +148,8 @@ const DEFAULTS := {
 	# its pixels (Crt.PIXELS: 1×, 2×, 4×). Not part of the quality presets.
 	"palette": 0,
 	"retro_pixel": 0,
-	# The screen effect over the world (Crt.LOOKS): 0 off, 1..3 the old screens (soft,
-	# old, tape). Not part of
-	# the quality presets.
+	# The screen effect over the world (Crt.LOOKS): 0 off, 1..3 the old screens (soft, old, tape), 4 and 5 the LCD
+	# (plain, inverted). Not part of the quality presets.
 	"crt": 0,
 	# Red and blue drifting apart towards the screen's edges (grade.gdshader `chroma`, Crt.CHROMA). Not part of the
 	# quality presets.

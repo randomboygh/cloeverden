@@ -50,6 +50,8 @@ const Seen := preload("res://src/client/game/seen.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
+const Crt := preload("res://src/client/view/crt.gd")
+const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const ScreenEffects := preload("res://src/client/ui/screen_effects.gd")
@@ -127,6 +129,7 @@ func run() -> void:
 	_test_duel_things()
 	_test_gallery()
 	_test_screen_effects()
+	_test_lcd_looks()
 	_test_fading_list()
 	_test_chat_lines()
 	_test_chat_phrases()
@@ -2177,6 +2180,17 @@ func _test_vitals() -> void:
 
 ## «Эффекты экрана»: every effect has a name; a switch holds its effect on its owner and lets
 ## it go; a death look is shown and let go; closing lets everything go.
+## The LCD looks among the screen effects (Crt.LCD): which are inverted, by day and at night, and an old file's palettes.
+func _test_lcd_looks() -> void:
+	var limits := Settings._index_limits()
+	_check(int(limits.crt) == PhotoMode.CRT_LOOKS.size(), "the photo mode names every screen effect")
+	_check(not Crt.is_lcd(3) and Crt.is_lcd(Crt.LCD) and Crt.is_lcd(Crt.LCD + 1) and not Crt.is_lcd(Crt.LOOKS.size()), "the last two looks are the LCD's")
+	_check(not Crt.lcd_inverted(Crt.LCD, 1.0, false), "the plain one is never inverted")
+	_check(Crt.lcd_inverted(Crt.LCD + 1, 1.0, false) and not Crt.lcd_inverted(Crt.LCD + 1, 0.0, true), "the other is by day and not at night")
+	var mid := (Crt.LCD_NIGHT.x + Crt.LCD_NIGHT.y) * 0.5
+	_check(Crt.lcd_inverted(Crt.LCD + 1, mid, true) and not Crt.lcd_inverted(Crt.LCD + 1, mid, false), "at dusk it stays as it was, without flicker")
+
+
 func _test_screen_effects() -> void:
 	var fake := FakeGame.new()
 	var host := Control.new()
@@ -4445,9 +4459,13 @@ class _FadeView:
 	var idle := 0.0
 	var grade_mat = null
 	var graded = null
+	var aod_shown := false
 
 	func wake() -> void:
 		idle = 0.0
+
+	func show_aod(on: bool) -> void:
+		aod_shown = on
 
 
 class _FadeBody:
@@ -4574,12 +4592,12 @@ func _test_hud_fade() -> void:
 	_check(fade.dark == 1.0 and fade.on_display(), "left a minute: the always-on screen stands")
 	_check(not hud.game.player.visible, "the figure is gone, its outline stands for it")
 	_check(hud.minimap.modulate.a == 0.0 and hud.top_row.modulate.a == 0.0, "the minimap and the buttons are gone")
-	_check(fade._flat == 1.0, "the world is drawn in flat colours")
+	_check(view.aod_shown, "the world is drawn in flat colours")
 	fade.wake()
 	_check(view.idle == 0.0 and not fade.on_display(), "a tap wakes the game")
 	for i in 20:
 		fade._process(0.1)
-	_check(fade.dark == 0.0 and fade.shown == 1.0 and fade._flat == 0.0, "and it all comes back")
+	_check(fade.dark == 0.0 and fade.shown == 1.0 and not view.aod_shown, "and it all comes back")
 	_check(hud.game.player.visible and hud.minimap.modulate.a == 1.0, "the figure and the minimap too")
 	fade.set_mode(1)
 	view.idle = HudFade.AOD_AFTER + 1.0

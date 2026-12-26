@@ -924,6 +924,9 @@ func _apply(c: Dictionary) -> bool:
 				u["photo_on"] = true
 				for k: String in u:
 					game.view.set_grade(k, u[k])
+	if c.has("look"):
+		# A screen effect (Crt.LOOKS) on the world's picture, whatever the setting.
+		game.view.set_look(c.look, 0, 0)
 	if c.get("peace", false):
 		# The peaceful circle of a server's start (Land.peace) laid by the player, who stands just out of it to the south.
 		var p: Vector3 = game.player.position / WorldData.CELL
@@ -1138,6 +1141,8 @@ func _undo(c: Dictionary) -> void:
 		game.tracks.hold_fog(false)
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
+	if c.has("look"):
+		game.view.set_look(game.settings.value("crt"), game.settings.value("palette"), game.settings.value("retro_pixel"))
 	if c.get("peace", false):
 		game.land.take_start([])
 	if _card != null:

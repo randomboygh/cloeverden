@@ -332,6 +332,33 @@ vec3 aod_flat_look(float id, vec3 n) {
 	return vec3(own, way / 5.0);
 }
 
+// The LCD looks (Crt.LCD, aod_flat 2, played and not only looked at): the light goes on, but on one flat tone a thing,
+// in red alone (ALBEDO), and green and blue tell the things and their faces apart. lcd_ink.gdshader makes
+// two colours of it: lines where the green or blue changes, dots by the red.
+// The outline's colour of thing `id` on a face turned `n`, with `shone` (fog, embers: the EMISSION as it was) in red.
+vec3 lcd_look(float id, vec3 n, vec3 shone) {
+	vec3 a = abs(n);
+	float way = a.y >= a.x && a.y >= a.z ? (n.y > 0.0 ? 0.0 : 1.0) : (a.x >= a.z ? (n.x > 0.0 ? 2.0 : 3.0) : (n.z > 0.0 ? 4.0 : 5.0));
+	float k = id * 6.0 + way;
+	// Green never reaches 1: that is the player's own (LCD_ME).
+	return vec3(dot(shone, vec3(0.299, 0.587, 0.114)), floor(hash12(vec2(k, 1.7)) * 15.0) / 15.0,
+		floor(hash12(vec2(k, 5.3)) * 16.0) / 15.0);
+}
+
+// The player's own figure: its light parts and its dark ones, seen in any light.
+const vec3 LCD_ME = vec3(0.0, 1.0, 1.0);
+const vec3 LCD_ME_DARK = vec3(0.0, 1.0, 0.6);
+
+// The number of natural ground of material `m` at height `y`: each level its own, so a step of the land shows a line.
+float lcd_ground(float y, float m) {
+	return 3000.0 + floor(y / CELL + 0.01) + 1000.0 * m;
+}
+
+// How light a side turned `n` is drawn (0..1), as if the light always came from the picture's top left.
+float lcd_side(vec3 n) {
+	return clamp(dot(n, vec3(-0.549, 0.768, -0.329)), 0.0, 1.0);
+}
+
 // Share of its leaves a tree still has, by what it does over the year (the alpha of
 // its leaf cards' colour, see Foliage): a bare one (0.8) drops them all once winter
 // comes, one that keeps them (1) holds most of its dry leaves, evergreens (0.6) keep
@@ -642,12 +669,14 @@ const float LOW_FRONT = 0.25;
 // of it, the thing `front` nearer the viewer than the player (see_through).
 float clears(float near, vec3 p, float reach, float front) {
 	// None on the always-on screen: thinned leaves would be a field of dots between two flat colours.
-	if (aod_flat > 0.0) {
+	if (aod_flat == 1.0) {
 		return 0.0;
 	}
 	float toward = view_slope / view_squash;
 	float before = p.y - dot(p.xz, view_up) * toward - (player_pos.y - dot(player_pos.xz, view_up) * toward);
-	return 0.5 * clamp((reach + SEE_RIM - near) / SEE_RIM, 0.0, 1.0) * clamp((before - front) / front, 0.0, 1.0);
+	float open = 0.5 * clamp((reach + SEE_RIM - near) / SEE_RIM, 0.0, 1.0) * clamp((before - front) / front, 0.0, 1.0);
+	// Cut clean on the LCD looks, whose shades are dots themselves.
+	return aod_flat > 1.5 ? step(0.25, open) : open;
 }
 
 // How many of the texels of a crown or a trunk at `p` (the texel `texel` of the

@@ -116,6 +116,7 @@ const AGAIN_AFTER := 8
 ## wind, an effect held) adds its case here; one that told nothing over a few device runs leaves.
 const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: photo mode's noir filter", {"photo_filter": "[photo_filter_noir]"}],
+	["novelties, day: LCD look", {"look": 4}],
 	["novelties, day: hoarfrost held", {"hoar": 1.0}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
 	# The border of the peaceful circle round a server's start (PeaceView) on the ground by the player and on the maps.

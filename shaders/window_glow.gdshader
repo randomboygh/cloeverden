@@ -38,6 +38,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Not on the LCD looks: blended over, it would mix the colours their outlines are found by (lcd_look).
+	if (aod_flat > 1.5) {
+		discard;
+	}
 	if (facing < 0.3 || gone_above(world_pos) || above_build_cut(world_pos)) {
 		discard;
 	}

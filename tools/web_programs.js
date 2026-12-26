@@ -392,6 +392,11 @@
       var before = known[one.id];
       one.weight = weigh(one);
       one.seen = before ? before.seen : 0;
+      if (one.seen) {
+        // The engine was quicker, and has it already.
+        ahead.used += Math.min(one.seen, Math.max(1, one.times));
+        ahead.others--;
+      }
       known[one.id] = one;
     });
     programs.sort(function (a, b) { return !a.times - !b.times || a.scene - b.scene || a.weight - b.weight; });
@@ -399,7 +404,7 @@
     programs.forEach(function (one) {
       for (var i = one.seen; i < Math.max(1, one.times); i++) spare.push(one);
     });
-    ahead.kept = spare.length;
+    ahead.kept = ahead.used + spare.length;
     same = true;
     alone = !engine;
     if (!heard && engine) gently(LIGHT);

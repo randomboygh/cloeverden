@@ -42,6 +42,8 @@ class Place extends Control:
 	var control_size := 2
 	var minimap = null
 	var perf = null
+	## The pause's, never asked here (MenuPages.over_game).
+	var froze := 0
 
 	func fit(rect: Rect2, turning: bool, screen: Vector2) -> void:
 		var s: float = UiFit.scales(rect, ui_size, turning, screen)[0]
@@ -54,6 +56,15 @@ class Place extends Control:
 
 	func show_testing() -> void:
 		pass
+
+	func open_settings(_which: String) -> void:
+		pass
+
+	func open_report() -> void:
+		pass
+
+	func stats_key(_event: InputEventKey) -> bool:
+		return false
 
 
 ## No server is joined or made in the game (ServerLink's fields the menu asks); one's own apart from it may run (`own`,
@@ -72,6 +83,9 @@ class NoServer extends RefCounted:
 
 	func apart() -> Node:
 		return own
+
+	func mine() -> Node:
+		return null
 
 	func made_here() -> Node:
 		return own if own != null and own.up() else null
