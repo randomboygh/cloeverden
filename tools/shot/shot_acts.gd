@@ -13,7 +13,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for i in 100:
 			main.player.body.move_input = Vector2(0.6, 0.8) if i < 50 else Vector2(-1.0, 0.0)
 			main.player.step(1.0 / 30.0, false)
-			main._leave_footprints()
+			main._leave_footprints(1.0 / 30.0)
 			await process_frame
 		main.player.body.move_input = Vector2.ZERO
 		for i in 10:
@@ -27,7 +27,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for i in int(shot.stride_frames):
 			main.player.body.move_input = Vector2(1.0, 0.0)
 			main.player.step(1.0 / 30.0, false)
-			main._leave_footprints()
+			main._leave_footprints(1.0 / 30.0)
 			await process_frame
 			if not keys_only:
 				root.get_texture().get_image().save_png(out_dir.path_join("%s-s%02d.png" % [shot_name, i + 1]))
@@ -44,7 +44,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 		for i in int(shot.drift_walk):
 			main.player.body.move_input = Vector2(1.0, 0.0)
 			main.player.step(1.0 / 30.0, false)
-			main._leave_footprints()
+			main._leave_footprints(1.0 / 30.0)
 			await process_frame
 			print("drift walk %d: feet %.2f over the ground's level %d" % [i + 1, main.player.position.y / CELL - mid.y, mid.y])
 			if not keys_only:
@@ -89,7 +89,7 @@ func _act(shot_name: String, shot: Dictionary) -> void:
 			for i in int(leg[2]):
 				main.player.body.move_input = Vector2(leg[0], leg[1])
 				main.player.step(1.0 / 30.0, false)
-				main._leave_footprints()
+				main._leave_footprints(1.0 / 30.0)
 				trample.step(1.0 / 30.0)
 				await process_frame
 		trample.set_process(true)

@@ -132,6 +132,10 @@ const float PRINT_WASH_TIME = 0.3;
 // rest of it (in snow alone, as a person's print has). It keeps no clock: its g is how plain it is (0..1), the paler the
 // farther back from the beast.
 const float PRINT_KEPT = 97.0;
+// Where someone came down out of a jump or a fall (Tracks.land, LandingMark): under the soles a print as any other; on a
+// sole's far wall its b is PRINT_LAND, one more on the lit lip, two on the line round the bowl and under a clod, three
+// on the bowl's floor. In snow the lip and the line are a rim's.
+const float PRINT_LAND = 101.0;
 global uniform sampler2D print_map : filter_nearest;
 global uniform float print_now;
 global uniform float print_snow_now;
@@ -235,6 +239,14 @@ vec3 print_tint(vec4 v, vec4 at) {
 	}
 	if (abs(at.z) > 0.6 || left <= 0.0 || bayer4(at.xy) > left) {
 		return vec3(1.0);
+	}
+	part += PRINT_KEPT - PRINT_LAND;
+	if (part >= 0.0 && part <= 3.0) {
+		bool in_snow = kind <= 2;
+		return part < 0.5 ? (in_snow ? vec3(0.5, 0.57, 0.77) : vec3(0.58, 0.53, 0.46))
+			: part < 1.5 ? vec3(1.18, 1.15, 1.06)
+			: part < 2.5 ? vec3(0.74, 0.7, 0.63)
+			: in_snow ? vec3(0.84, 0.895, 1.0) : vec3(0.88, 0.86, 0.82);
 	}
 	return v.b > 0.25 && !short_print && !washed ? (v.b > 0.75 ? vec3(1.14, 1.13, 1.1) : vec3(0.74, 0.82, 0.96)) : PRINT_TINT[kind];
 }

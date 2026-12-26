@@ -153,7 +153,9 @@ A report leaves the device only by the player's press, once they were shown the 
   rename them in both places.
 
 The developer's tools live in «Testing» → «Debug»: «What is drawn», the draw calls, «Shader probe» (its page
-goes back to «Testing»), the interface's gallery, and under «Danger» the probe from its start and «Clear all data».
+goes back to «Testing»), the interface's gallery, «Try the report» (`PerfPanel.try_stall`: the windows close and the game
+really stands still for 6 s, so the card, the report and GitHub's page can be tried on a device; the report's title ends
+with «a test of the report»), and under «Danger» the probe from its start and «Clear all data».
 
 «Benchmark» («Other» → «Benchmark», with the consent of «Analytics»: its report is a tab of that window;
 `src/client/ui/benchmark.gd`, its plans `bench_plans.gd`, the user's asks 2026-12-01, 2026-12-02, 2026-12-10 and
