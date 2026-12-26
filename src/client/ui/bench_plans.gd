@@ -134,6 +134,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: peaceful circle's border", {"peace": true}],
 	# «Хроматические аберрации» and «Мягкое свечение» strong: 2 + 8 more taps of the picture in the grade, every pixel.
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
+	# «Тилт-шифт» strong: two passes over the small picture and a filtered scaling up, on every pixel of the screen.
+	["novelties, day: tilt shift", {"values": {"tilt_shift": 2}}],
 	# A puffball's spores in the eyes (CameraRig.held): the picture swims and blurs, on every pixel of the screen.
 	["novelties, day: spores in the eyes held", {"view_held": {"spores": 1.0}}],
 	# The moon going over the sun (Clock.eclipse_pin): its crescents in the shade of the trees (EclipseSuns), looked for anew

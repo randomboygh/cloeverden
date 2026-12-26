@@ -1221,11 +1221,29 @@ func _run_benchmark() -> void:
 		"the run ends on its tab of «Аналитика» (named, the others pictures), «Скопировать всё» with the device's lines")
 	log_page.go_back()
 	_check(log_page.page == "settings" and log_page.sections.settings == "other", "«Назад» goes to «Другое», where it ran")
+	await _bench_turns(bench)
 	bench.stay = false
 	bench.only = []
 	hud.close_windows()
 	await process_frame
 	await _bench_light(bench)
+
+
+## The quick check hides a part of the picture by turns (Benchmark._by_turns): the frames without it are set against those
+## with it of the same case, the processor's speed is told, and all is shown again after.
+func _bench_turns(bench) -> void:
+	bench.only = ["here, day", "trees", "tree shadows"]
+	bench.measure_ms = 400
+	var kinds: Array = bench.kinds()
+	await bench.run([bench.Quick.KIND])
+	while bench.running:
+		await process_frame
+	bench._kinds = kinds
+	var report: String = bench.text()
+	var turned := RegEx.create_from_string("\\nBy turns, against its frames with it: (≈ )?[+-]\\d+\\.\\d( ±\\d+\\.\\d)? ms").search_all(report).size()
+	_check(bench.steps == 3 and turned == 2 and report.contains(" · processor ") and report.contains("; by turns without tree")
+		and main.render_toggles.hidden.is_empty() and main.render_toggles._nodes.is_empty(),
+		"the quick check hides a part by turns, %d told, and shows it again: %s" % [turned, report.left(2400)])
 
 
 ## The light the later cases hold is in the bag before the windows' case fills it with one of every thing: the bag back to

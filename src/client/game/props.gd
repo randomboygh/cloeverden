@@ -273,6 +273,9 @@ func watch(placed) -> void:
 	placed.water_changed.connect(_on_water_changed)
 	placed.melt_changed.connect(_on_opened)
 	placed.renewed.connect(_on_renewed)
+	placed.added.connect(_let_air)
+	placed.removed.connect(_let_air)
+	placed.opened.connect(_let_air)
 
 
 ## The player died or came back: the sack of their death is hidden from them while
@@ -1298,6 +1301,26 @@ func _on_removed(e: Dictionary) -> void:
 		game.effects.remove_campfire(_fires[e.cell])
 		_fires.erase(e.cell)
 		_heat_later()
+
+
+## Whether thing `e` closes a gap in a wall: a window, a door in a wall (_shut).
+static func _in_wall(e: Dictionary) -> bool:
+	return Placed.lets_light(e) or Placed.is_door(e) and Placed.is_wall_door(Items.get_item(e.item))
+
+
+## Door or window `e` came, went or swung: the ground fog goes in through it or no more (RoofMap.let_air).
+func _let_air(e: Dictionary) -> void:
+	if game.roof != null and game.world != null and _in_wall(e):
+		game.roof.let_air(game.world, _shut, Rect2i(e.cell.x, e.cell.z, 1, 1).grow(Placed.size_of(e.item) - 1))
+
+
+## Whether a window or a shut door stands at `cell` or a cell over it (a sill).
+func _shut(cell: Vector3i) -> bool:
+	for e: Dictionary in game.placed.near(Vector2i(cell.x, cell.z), Vector2i(cell.x, cell.z)):
+		if _in_wall(e) and not e.get("open", false) and e.cell.y - cell.y in [0, 1] \
+				and game.placed.cells_of(e).has(Vector3i(cell.x, e.cell.y, cell.z)):
+			return true
+	return false
 
 
 ## Greenhouse `e`'s square roofed over on the roof map (RoofMap.cover) by its glass `high` cells

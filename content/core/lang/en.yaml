@@ -4854,6 +4854,8 @@
 "[chromatic_aberration_about]": "Colors part at the screen's edges"
 "[soft_glow]": "Soft glow"
 "[soft_glow_about]": "A faint glow, softer towards the edges"
+"[tilt_shift]": "Tilt shift"
+"[tilt_shift_about]": "Blurs the top and bottom, like a toy world"
 "[glow_weak]": "weak"
 "[glow_strong]": "strong"
 "[retro_screen]": "Retro screen"

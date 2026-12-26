@@ -177,6 +177,8 @@ uniform sampler2D retro_lut : filter_nearest;
 // The gamma 1 bit and CGA lift the picture's darks by before the palette
 // (Sky._update_grade: lower the darker the sky), 1 by day.
 uniform float retro_lift = 1.0;
+// The tilt shift: the picture comes blurred already (TiltShift), here its pixels melt together where it is.
+#include "res://shaders/tilt.gdshaderinc"
 vec3 cga(int i) {
 	// Local, not global: Godot 4.5 leaks a global const array's initializer on each parse.
 	const vec3 CGA[4] = vec3[](vec3(0.0), vec3(0.333, 1.0, 1.0), vec3(1.0, 0.333, 1.0), vec3(1.0));
@@ -664,7 +666,12 @@ void fragment() {
 			uv = (big_pixel(uv, TEXTURE_PIXEL_SIZE) + 0.5) * TEXTURE_PIXEL_SIZE;
 		}
 		float off = crt_rgb * long_side / picture.x;
-		src = vec3(texture(TEXTURE, uv + vec2(off, 0.0)).r, texture(TEXTURE, uv).g, texture(TEXTURE, uv - vec2(off, 0.0)).b);
+		if (tilt.x > 0.0) {
+			vec2 at = tilt_uv(uv, TEXTURE_PIXEL_SIZE);
+			src = vec3(texture(crt_view, at + vec2(off, 0.0)).r, texture(crt_view, at).g, texture(crt_view, at - vec2(off, 0.0)).b);
+		} else {
+			src = vec3(texture(TEXTURE, uv + vec2(off, 0.0)).r, texture(TEXTURE, uv).g, texture(TEXTURE, uv - vec2(off, 0.0)).b);
+		}
 		if (crt_bleed > 0.0) {
 			// Colour smeared to the right along the row; the brightness stays sharp.
 			float b = crt_bleed * long_side / picture.x;
@@ -696,6 +703,8 @@ void fragment() {
 			vec2 pp = big_pixel(uv, TEXTURE_PIXEL_SIZE);
 			uv = (pp + 0.5) * TEXTURE_PIXEL_SIZE;
 			src = texture(crt_view, (pp + retro_px * 0.5) * TEXTURE_PIXEL_SIZE).rgb;
+		} else if (tilt.x > 0.0) {
+			src = texture(crt_view, tilt_uv(uv, TEXTURE_PIXEL_SIZE)).rgb;
 		} else {
 			src = texture(TEXTURE, uv).rgb;
 		}
