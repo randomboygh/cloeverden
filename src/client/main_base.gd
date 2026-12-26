@@ -79,6 +79,7 @@ const BushBrushScript := preload("res://src/client/view/bush_brush.gd")
 const FireShadowsScript := preload("res://src/client/view/fire_shadows.gd")
 const SunRaysScript := preload("res://src/client/view/sun_rays.gd")
 const TracksScript := preload("res://src/client/world/tracks.gd")
+const Footfalls := preload("res://src/client/world/footfalls.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
 const MainMenu := preload("res://src/client/ui/main_menu.gd")
 const DeathScreen := preload("res://src/client/ui/death_screen.gd")
@@ -153,6 +154,8 @@ var fire_shadows
 ## Shafts of sunlight among the trees, flecks of sun and dust in them (SunRays).
 var sun_rays
 var tracks
+## What the player's feet leave there (Footfalls).
+var footfalls
 var roof: RoofMap
 var hud
 ## The performance panel (PerfPanel): Main makes it before any module, so every module may
@@ -292,7 +295,7 @@ const BUILT_BY := {
 		"world_root", "death_fx"],
 	Phase.UI: ["hud", "death_screen", "draw_census", "render_toggles", "freeze_log"],
 	Phase.WORLD: ["gen", "world", "world_maker", "roof", "actions", "player", "drifts_root", "tracks",
-		"creatures", "ice_view", "ai_debug", "others", "sign_labels", "wall_mirrors", "boats", "effects", "fire_shadows",
+		"footfalls", "creatures", "ice_view", "ai_debug", "others", "sign_labels", "wall_mirrors", "boats", "effects", "fire_shadows",
 		"sun_rays", "cursor", "peace_view", "plan_view"],
 	Phase.PLAY: ["shaders"],
 }
