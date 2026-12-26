@@ -64,13 +64,16 @@ device's time, the season by the calendar and real weather.
   hour changes, the nearest one within `strikes` cells of the player alone, one stroke, at noon and midnight three, and not
   again within `STROKES_REST` seconds (a night slept through goes by fast). All are moved by `src/client/game/garden_decor.gd` (owned by Props). A kite
   (`kite_*` of an item, `content/tools/kite`) in the hand in use is launched and reeled in by a tap (`Protocol.KITE` →
-  `Kites.toggle`, `Character.kite_up`; told to the others as the `KITE_UP` flag and the dye in `PEOPLE`); up, it flies
-  on its cord downwind (`KiteView`, a child of each figure; at night dim as the sky, its cord lit by the lamps near as a fishing
-  line is, `fishing_line.gdshader`), its cord the steeper the stronger `storm_wind`
-  (`kite_low` → `kite_high` from `kite_lift` to `kite_full`), drifts slowly across the wind and up and down, now and
-  then tugged aside by a gust (eased in and out, then eased back; more often and harder the stronger the wind), and
-  falls in still air or under a roof (`KiteView.air_at`); its shadow is drawn on the ground right under it
-  (`kite_shadow.gdshader`; as dark as `Sky.sun_light`, none at night or over water), the sun casts none of it; its `cloth` panels take a dye. The
+  `Kites.toggle`, `Character.kite_up`; told to the others as the `KITE_UP` flag and the dye in `PEOPLE`); up, it is
+  a light body of its own (`KiteView`, a child of each figure, `top_level`; every client moves its own, `_step`): the wind carries
+  it, the cord (off the reel in the hand, `Player._reel_at` by `SpriteSheet.grips`) only keeps it from going farther; held against the wind by a
+  taut cord it rises, its cord the steeper the stronger the wind it feels (`kite_low` → `kite_high` from `kite_lift` to
+  `kite_full`), with the wind of its own way added, so one who runs in still air pulls it up behind them; a gale over
+  `kite_full` presses it down to `kite_gale` and thrashes it about; now and then a gust tugs it. In too little wind, or under a roof
+  (`KiteView.air_at` of its flyer, `_roofed` of its own place), it falls and lies where it fell until its cord drags it, kept out of the walls (`_land`).
+  Launched it takes the cord off the reel, reeled in it comes back to the hand. It is drawn at the angle it leans at (`picture`, made as first
+  needed), at night dim as the sky, its cord lit by the lamps near as a fishing line is (`fishing_line.gdshader`) and drawn before its figure near the
+  hand; its shadow is drawn on the ground right under it (`kite_shadow.gdshader`; as dark as `Sky.sun_light`, none at night or over water), the sun casts none of it; its `cloth` panels take a dye. The
   first sign of rain or a vane had opens the book's article `weather_signs` (`Notice`).
 - `src/client/net/remote_clock.gd` — the clock's copy on the client (`game.clock`): the server's snapshots
   every 0.25 s (the event `clock`, [network.md](network.md)), between them it leads only the time of day

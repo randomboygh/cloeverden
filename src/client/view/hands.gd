@@ -70,7 +70,7 @@ func look(id: String) -> Dictionary:
 	var kite := {}
 	if item.get("kite_line", 0.0) > 0.0:
 		kite = {"line": item.kite_line, "lift": item.kite_lift, "full": item.kite_full, "low": item.kite_low,
-				"high": item.kite_high, "cloth": item.get("cloth", []), "trim": item.kite_trim}
+				"high": item.kite_high, "gale": item.kite_gale, "cloth": item.get("cloth", []), "trim": item.kite_trim}
 	if item.sprite != "":
 		return {"sprite": Content.asset(item, "sprites/held/%s.png" % item.sprite), "anim": item.anim,
 				"light": item.get("light", 0.0) > 0.0, "tip": item.get("tool", "") == "rod", "trail": trail, "kite": kite}

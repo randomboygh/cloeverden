@@ -133,6 +133,8 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: a yard of 24 cows", {"flock": 24, "flock_gives": ["milk"]}],
 	# The trails a hunter reads (BenchTrails): beasts walking past, the prints and the trodden grass behind each.
 	["novelties, day: trails of 12 beasts", {"trails": 12}],
+	# Kites flown by several at once (BenchKites): each moved, its cord and tail laid anew every frame.
+	["novelties, day: 8 kites in a storm", {"kites": 8}],
 	# The contour round the things (VoxelContour): their meshes made without its strips.
 	["novelties, day: things without their contour", {"values": {"contour": false}}],
 	# The glow round the storages the search in the bag finds (FoundGlow), with their pins: round every model of voxels here.

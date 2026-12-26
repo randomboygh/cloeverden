@@ -88,8 +88,12 @@ var _turns := {}
 var _row_spots := {}
 ## Where the tip of a rod held is in the frames of the row being put together, by column.
 var _row_tips := {}
+## Where the reel of a kite in the hand in use is in them, by column (SpriteSheet.grips).
+var _row_grips := {}
 ## The pixel of each frame of a rod held farthest from the hand, by "path|column|row|flipped".
 static var _far := {}
+## The middle of each frame of a kite's reel held, by the same.
+static var _middle := {}
 
 
 func _init(worn: Array, hands: Dictionary) -> void:
@@ -118,6 +122,7 @@ static func forget() -> void:
 	_icons = {}
 	_bright = {}
 	_far = {}
+	_middle = {}
 
 
 ## The layout of the sheets (player.yaml).
@@ -809,6 +814,12 @@ static func _farthest(picture: Image, from: Vector2i) -> Vector2i:
 	return best
 
 
+## The pixel in the middle of what is drawn in `picture`.
+static func _middle_of(picture: Image) -> Vector2i:
+	var r := picture.get_used_rect()
+	return r.position + r.size / 2
+
+
 static func _other(hand: String) -> String:
 	return "left" if hand == "right" else "right"
 
@@ -823,6 +834,7 @@ func _put_row(row: int, c0: int, c1: int) -> void:
 	var size := target.frame_size
 	_row_spots = {}
 	_row_tips = {}
+	_row_grips = {}
 	var strip := _compose(src, c0, c1)
 	var whole := Rect2i(Vector2i.ZERO, strip.get_size())
 	if target.outline:
@@ -856,6 +868,9 @@ func _put_row(row: int, c0: int, c1: int) -> void:
 	for col: int in _row_tips:
 		var tip: Vector2i = _row_tips[col]
 		target.tips[Vector2i(col, row)] = Vector2i(size.x - 1 - tip.x, tip.y) if swap else tip
+	for col: int in _row_grips:
+		var reel: Vector2i = _row_grips[col]
+		target.grips[Vector2i(col, row)] = Vector2i(size.x - 1 - reel.x, reel.y) if swap else reel
 	_img.blit_rect(strip, whole, Vector2i((c0 - target.first) * size.x, row * size.y))
 
 
@@ -975,6 +990,13 @@ func _put_things(strip: Image, src: int, front: bool, c0: int, c1: int) -> void:
 				var tip: Vector2i = at + _far[key] - frame.position + Vector2i.ONE
 				if Rect2i(Vector2i.ZERO, size).has_point(tip):
 					_row_tips[col] = tip
+			# A kite's cord runs from its reel in the hand in use.
+			if right and not thing.get("kite", {}).is_empty():
+				var key := "%s|%d|%d|%s" % [thing.get("sprite", ""), pic_col, trow_of, right]
+				if not _middle.has(key):
+					_middle[key] = _middle_of(pic)
+				var reel: Vector2i = at + _middle[key] - frame.position + Vector2i.ONE
+				_row_grips[col] = reel
 			# A light burns at the brightest pixel of what gives it (a sheet's frame or
 			# an icon held), behind the body where the hand holds it behind.
 			if thing.get("light", false):

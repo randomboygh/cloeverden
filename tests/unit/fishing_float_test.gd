@@ -260,7 +260,7 @@ func _test_night() -> void:
 	var was: float = KiteView.light
 	for light in [0.0, 0.45, 1.0]:
 		KiteView.light = light
-		kite._draw_cords(AT, AT + Vector3(2.0, 2.0, 0.0), AT + Vector3(2.0, 1.5, 0.0), 0.5, 0.0)
+		kite._draw_cords(AT, AT + Vector3(2.0, 2.0, 0.0), 0.5)
 		var sky: Vector3 = (kite._cords.material_override as ShaderMaterial).get_shader_parameter("sky")
 		_check(sky.is_equal_approx(Vector3.ONE * maxf(light, 0.12)), "a kite's string goes with the sky's light %s: %s" % [light, sky])
 	KiteView.light = was

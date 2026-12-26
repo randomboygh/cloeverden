@@ -13,7 +13,7 @@ const PixelView := preload("res://src/client/view/pixel_view.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 
 
-## How much of the `i`th layer is drawn (as layer_share in common.gdshaderinc).
+## How much of the `i`th layer is drawn (as layer_alpha in common.gdshaderinc).
 static func layer_share(i: int, first: int, stretch: int, density: float) -> float:
 	if i < 1:
 		return 1.0

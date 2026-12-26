@@ -18,6 +18,8 @@
   kite_full: 1.2
   kite_low: 25.0
   kite_high: 65.0
+  # A gale (a thunderstorm, a blizzard) presses it down to this and thrashes it about.
+  kite_gale: 24.0
   # Its red panels are cloth a dye takes (light, middle, dark: the icon's `kitecloth` ramp); the yellow ones stay.
   cloth: ["#e86a50", "#c8402e", "#9a2232"]
   kite_trim: "#e8c048"
