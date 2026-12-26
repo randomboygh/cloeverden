@@ -332,7 +332,7 @@ its own. It times about 20 cases, each settled for 0.7 s (a weather 1.5, the nig
   things of the `novelties` list, so whatever a feature thread adds there comes here by itself, all in a phone's upright
   picture. Its day against the forest's, a storm, a blizzard (the first snow of the run), its night with a torch in hand; then
   that night, where a frame is the dearest, without the small lights, with the real shadow of the nearest light alone
-  (`Effects.nearest_alone`; where every light near casts one, from «high» up), without the trees, the water and the things, in a
+  (`Effects.nearest_alone`; where more than one casts one, from «high» up), without the trees, the water and the things, in a
   storm, with a pixel a step larger.
 
 What a part of the picture costs is timed by turns (`Benchmark._by_turns`): within one case the part is hidden and shown again,

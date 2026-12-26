@@ -25,7 +25,7 @@ const BIAS := 1.0
 const NUDGE := 0.001
 
 ## Of the lights a moving figure stands in so many, the nearest, are drawn again every frame, the others one a frame in turn:
-## each takes six small passes, however little it draws, and a yard may hold MAX_REAL of them (Effects).
+## each takes six small passes, however little it draws, and on «очень высокое» a yard may hold MAX_REAL of them (Effects).
 const NEAREST := 2
 ## How far from its feet a figure's shadow begins at most (world units).
 const FIGURE := 1.0

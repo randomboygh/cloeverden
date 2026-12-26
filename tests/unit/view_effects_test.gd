@@ -331,6 +331,7 @@ func run() -> void:
 	_test_drawn_beside_real()
 	_test_trunk_shadow_width()
 	_test_shadow_lights()
+	_test_two_real()
 	_test_shadow_refresh()
 	_test_shadow_follow()
 	_test_reach_layers()
@@ -589,6 +590,33 @@ func _test_own_layers() -> void:
 	PixelView.shadow_on_things = things_were
 
 
+## On «высокое» two lights cast a real shadow (Effects.NEAR_REAL, user 2026-12-27), the player's own torch among them; one too
+## far to light the view takes no place of theirs, and the second keeps its own till another is nearer by REAL_KEEPS.
+func _test_two_real() -> void:
+	var e = Effects.new()
+	e.shadows = true
+	e.dark = true
+	e.real_all = true
+	var lamps := []
+	for x: float in [1.0, 3.0, -3.2]:
+		lamps.append(e.add_lamp(Vector3(x, 0.0, 0.0), 8.0, {"cell": Vector3i(int(x * 2.0), 0, 0), "item": "tools:lantern"}).light)
+	var small: OmniLight3D = e.add_lamp(Vector3(-2.6, 0.0, 0.0), 0.5, {"cell": Vector3i(-6, 0, 0), "item": "tools:lantern"}).light
+	var real := func(x: float) -> Array:
+		e.pick_shadow_fires(Vector2(x, 0.0))
+		return lamps.map(func(l: OmniLight3D) -> bool: return l.shadow_enabled)
+	_check(real.call(0.0) == [true, true, false] and not small.shadow_enabled,
+		"the two nearest that light the view, not a small light between them")
+	_check(real.call(-0.2) == [true, true, false], "the second keeps its own where another is hardly nearer")
+	_check(real.call(-0.7) == [true, false, true], "and gives it up to one nearer by far")
+	_check(real.call(0.0) == [true, false, true], "which keeps it in turn")
+	e.torch_lit = true
+	_check(real.call(20.0) == [false, false, false], "with the player's torch lit no light out of reach has one")
+	e.torch_lit = false
+	e.all_real = true
+	_check(real.call(0.0) == [true, true, true] and small.shadow_enabled, "on very high all of them")
+	e.free()
+
+
 func _test_shadow_lights() -> void:
 	var e = Effects.new()
 	e.shadows = true
@@ -605,9 +633,9 @@ func _test_shadow_lights() -> void:
 	_check(lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS
 		and Effects.LAMP_CASTERS & PixelView.LAYER_LAMP == 0 and Effects.LAMP_CASTERS & PixelView.LAYER_TREE_CASTER != 0,
 		"its shadow falls from the trees, not from the lights set down")
-	# «Высокое» (user 2026-12-08): the nearest light throws its own, every other light near the player's
-	# alone; the candle on a table still none. A light in another player's hand too (user 2026-12-11), after the
-	# fires and the lights set down.
+	# «Высокое» (user 2026-12-08): the nearest light throws its own, the next the player's alone, the others none
+	# (user 2026-12-27); the candle on a table still none. A light in another player's hand too (user 2026-12-11), after
+	# the fires and the lights set down.
 	var other := OmniLight3D.new()
 	var figure := Node3D.new()
 	figure.position = Vector3(2.0, 0.0, 0.0)
@@ -616,9 +644,14 @@ func _test_shadow_lights() -> void:
 	e.pick_shadow_fires(Vector2.ZERO)
 	_check(fire.light.shadow_enabled and lamp.light.shadow_enabled and not candle.light.shadow_enabled
 		and lamp.light.shadow_caster_mask == Effects.LAMP_CASTERS and fire.light.shadow_caster_mask == Effects.PLAYER_CASTERS,
-		"on high the nearest light throws a real shadow, the others the player's")
+		"on high the nearest light throws a real shadow, the next the player's")
+	_check(not other.shadow_enabled, "and a third one, nearer but in another player's hand, none")
+	e.fires.clear()
+	e.pick_shadow_fires(Vector2.ZERO)
+	fire.light.shadow_enabled = false
 	_check(other.shadow_enabled and other.shadow_caster_mask == Effects.PLAYER_CASTERS,
-		"on high a light in another player's hand near a fire throws the player's real shadow, the rest drawn")
+		"on high a light in another player's hand near one set down throws the player's real shadow, the rest drawn")
+	e.fires.append(fire)
 	# Far from the fires and the lights set down the nearest light in another's hand throws its own, and the
 	# player's torch keeps its own (no fire_shadowing); with the player's torch lit, theirs the player's alone.
 	figure.position = Vector3(200.0, 0.0, 0.0)
