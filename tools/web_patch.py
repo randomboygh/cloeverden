@@ -136,7 +136,8 @@ Those the game does draw with are 60 and more, 16 s of a phone's graphics proces
 waited for each before the world showed or, the night's, in play. Behind the loading screen the same script has them
 built while the world is made: the engine goes on at once, and what it would ask and set of such a program is kept till
 the program is there (web_programs.js tells how; `ShaderQueue` asks for them). Their texts stay in the browser's store
-(web_texts.js), and the page of the next start has them built before the engine is there. `?nostub` in the address turns
+(web_texts.js), and the page of the next start has them built before the engine is there; a player's first start finds
+them beside the build (first_programs.mjs). `?nostub` in the address turns
 all of it off, `?noahead` all but the first.
 """
 
@@ -413,7 +414,9 @@ IDB_SYNC_DIRTY = (
 
 # The page's part in what shader programs the browser builds and when (see above, and the files), before the engine's script.
 HEAD = "\t</head>"
-PROGRAMS = "".join("<script>%s</script>\n" % Path(__file__).with_name(name).read_text() for name in ("web_texts.js", "web_programs.js"))
+# The name of the programs' file that comes with the build is put in once the build was played (first_programs.mjs).
+PROGRAMS = "<script>window.cloeverden_first='';</script>\n" + "".join(
+    "<script>%s</script>\n" % Path(__file__).with_name(name).read_text() for name in ("web_texts.js", "web_programs.js"))
 
 # The engine's own calls where the page puts a program off (web_programs.js, Late): where its uniforms are is not known
 # yet, so the engine is given numbers of the page's own, and what it sets of them is kept.
