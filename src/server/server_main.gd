@@ -34,6 +34,7 @@ const WorldHold := preload("res://src/shared/world/world_hold.gd")
 const Knock := preload("res://src/shared/world/knock.gd")
 const HostDoor := preload("res://src/server/host_door.gd")
 const ServerNote := preload("res://src/shared/world/server_note.gd")
+const WorldBackups := preload("res://src/server/world_backups.gd")
 const LanBeacon := preload("res://src/server/lan_beacon.gd")
 const Lan := preload("res://src/shared/net/lan.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
@@ -142,6 +143,8 @@ var _refusal := ""
 ## and its save's folder ("" for the world of the seed).
 var _renew_seed: Variant = null
 var _renew_folder := ""
+## The copy of this world it goes back to then (restore), "" for none.
+var _renew_copy := ""
 ## The keys of the players here when the world changes (Server.moved_keys).
 var _moved_keys := {}
 
@@ -149,6 +152,15 @@ var _moved_keys := {}
 func _ready() -> void:
 	if hosted:
 		process_mode = Node.PROCESS_MODE_ALWAYS
+	elif not _started and OS.get_cmdline_user_args().has("--restore"):
+		config.read()
+		config.take_args(OS.get_cmdline_user_args())
+		Journal.begin("server", "%s %s" % [Protocol.game_name(), Protocol.build_version()])
+		var ok := _restore_alone()
+		_unmark_run()
+		set_process(false)
+		get_tree().quit(0 if ok else START_FAILED)
+		return
 	if not _started and not start():
 		get_tree().quit(START_FAILED)
 
@@ -231,6 +243,10 @@ func apply_settings(values: Dictionary) -> void:
 		config.max_players = maxi(1, int(values.max_players))
 	if values.has("autosave"):
 		config.autosave = maxf(1.0, float(values.autosave))
+	if values.has("backup_every"):
+		config.backup_every = config._hours(float(values.backup_every))
+	if values.has("backup_keep"):
+		config.backup_keep = config._copies(int(values.backup_keep))
 	if values.has("day_minutes"):
 		config.day_minutes = config._day(float(values.day_minutes))
 	if values.has("season_days"):
@@ -255,6 +271,8 @@ func apply_settings(values: Dictionary) -> void:
 		session.clock.real_season = config.real_season
 	if saves != null:
 		saves.every = config.autosave
+		saves.backups.every = config.backup_every
+		saves.backups.keep = config.backup_keep
 	if config.real_weather and real_weather == null and session != null:
 		_start_weather()
 	elif real_weather != null:
@@ -278,7 +296,14 @@ func _open_saves() -> void:
 	var left := saves.clean()
 	if left > 0:
 		say("a save was cut short: %d unfinished files removed, the world is as of the save before" % left)
+	saves.backups.every = config.backup_every
+	saves.backups.keep = config.backup_keep
+	saves.backups.report = say
+	if had_save and store.world_good() and saves.backups.wants(session.clock.ran):
+		# As the last run left it, before this one writes anything.
+		saves.backups.begin(_meta)
 	server.store = saves
+	server.backups = saves.backups
 	server.load_access()
 	server.next_id = saves.next_player()
 
@@ -346,6 +371,7 @@ func _make_server() -> void:
 		"materials": Array(Mat.IDS), "spawn": spawn, "start": session.peace.spots})
 	server.keep_setting = config.keep
 	server.load_words = func() -> PackedStringArray: return meter.words(self)
+	server.go_back = restore
 
 
 ## Plays the world of `new_seed` in place of this one, or the one saved in `folder` (a
@@ -371,6 +397,35 @@ func renew(new_seed: int, folder := "") -> bool:
 		say("the world %s is played already on this computer; this world stays" % path)
 		return false
 	say("another world (%s): everyone leaves and comes in again" % (folder if folder != "" else str(new_seed)))
+	_move_out(new_seed, folder, "[the_server_moves_to_another_world]")
+	return true
+
+
+## Puts the world back to its copy `name` (WorldBackups): it is saved and copied as it is now, the players are put out to come
+## in again, as by `renew`. Why not, "" when it is on its way.
+func restore(name: String) -> String:
+	if server == null or server.stopping or saves == null:
+		return "the world is not saved: it has no copies"
+	var why := _copy_refused(saves.backups, name)
+	if why != "":
+		return why
+	say("the world goes back to its copy %s: everyone leaves and comes in again" % name)
+	_renew_copy = name
+	_move_out(seed_value, store.dir, "[the_world_goes_back]")
+	return ""
+
+
+## Why the world cannot go back to copy `name` of `backups`, "" when it can.
+func _copy_refused(backups: WorldBackups, name: String) -> String:
+	var opened := backups.read(name)
+	if opened.meta.is_empty():
+		return "the copy %s cannot be read" % name
+	var missing := Mods.missing(opened.meta)
+	return "the copy %s needs bundles that are not here: %s" % [name, ", ".join(missing)] if not missing.is_empty() else ""
+
+
+## Everyone is put out, told `why`, to come in again to the world of `new_seed` or of `folder` (_swap_world).
+func _move_out(new_seed: int, folder: String, why: String) -> void:
 	_renew_seed = new_seed
 	_renew_folder = folder
 	# Those here now come back to the other world as known (Server.moved_keys).
@@ -378,8 +433,7 @@ func renew(new_seed: int, folder := "") -> bool:
 	for key: String in server.accounts:
 		if not server.accounts[key].bot:
 			_moved_keys[key] = true
-	server.stop("[the_server_moves_to_another_world]", Protocol.CLOSE_RENEW)
-	return true
+	server.stop(why, Protocol.CLOSE_RENEW)
 
 
 ## The players are out: the old world goes, the new one is made, and the server listens
@@ -390,6 +444,9 @@ func _swap_world() -> void:
 	_renew_seed = null
 	_renew_folder = ""
 	_stop_at = -1.0
+	if _renew_copy != "":
+		_go_back(saves.backups, _renew_copy, saves.meta)
+		_renew_copy = ""
 	_unmark_run()
 	remove_child(runner)
 	runner.queue_free()
@@ -424,6 +481,52 @@ func _swap_world() -> void:
 	if hold != null:
 		_write_note({"world": hold.dir})
 	renewed.emit()
+
+
+## The world, saved and played by nobody now, is copied as it is (`meta` its world.json) and takes its copy `name`; it stays
+## as it is when either fails.
+func _go_back(backups: WorldBackups, name: String, meta: Dictionary) -> bool:
+	backups.stop()
+	backups.wanted = WorldBackups.BEFORE
+	# The one it goes back to is not pushed out by the one made now.
+	var keep := backups.keep
+	backups.keep = backups.list.size() + 1
+	var had := backups.list.size()
+	backups.begin(meta, false)
+	backups.keep = keep
+	var ok := backups.list.size() > had and backups.restore(name)
+	say("the world is as of its copy %s" % name if ok else "the world could not go back to its copy %s: it stays as it was" % name)
+	return ok
+
+
+## `--restore`: the world goes back to a copy of its own, and nothing is started. True when it did; the copies there are are
+## listed where the one asked for is none of them.
+func _restore_alone() -> bool:
+	var dir := config.world_path()
+	if not DirAccess.dir_exists_absolute(dir):
+		say("no world %s" % dir)
+		return false
+	config.save = true
+	if not _hold_world(dir):
+		return false
+	var backups := WorldBackups.new(dir)
+	backups.report = say
+	var name := backups.find(config.restore)
+	if name == "":
+		for line in backups.words():
+			say(line)
+		return false
+	var why := _copy_refused(backups, name)
+	if why != "":
+		say(why)
+		return false
+	var now := WorldStore.read_world(dir)
+	if now.error == "" and not now.meta.is_empty():
+		return _go_back(backups, name, now.meta)
+	# What cannot be read is no loss, and no copy.
+	var ok := backups.restore(name)
+	say("the world is as of its copy %s" % name if ok else "the copy %s could not be laid out: is there room on the disk?" % name)
+	return ok
 
 
 ## Stops as by `stop`, but the players' games come in again by themselves (Protocol.CLOSE_RENEW): the game this server was
@@ -486,6 +589,8 @@ func _open_world() -> bool:
 		var opened := store.open_world()
 		if opened.error != "":
 			say("cannot read the save %s; the folder is left as it is" % opened.error)
+			for line in WorldBackups.new(dir).words() if not WorldBackups.listed(dir).is_empty() else PackedStringArray():
+				say(line.replace("restore <number>", "a start with --restore <number>"))
 			_refusal = "[world_save_unreadable]"
 			return false
 		meta = opened.meta
@@ -640,6 +745,11 @@ func _quit() -> void:
 ## How it keeps up (ServerLoad.told), for its window.
 func load_told() -> Dictionary:
 	return meter.told(self)
+
+
+## The copies of the world (WorldBackups.told), for its window; {} where it is not saved.
+func backups_told() -> Dictionary:
+	return saves.backups.told() if saves != null else {}
 
 
 ## Does the host's command `line` as the terminal would; the words it printed.

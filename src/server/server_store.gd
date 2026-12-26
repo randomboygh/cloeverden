@@ -32,6 +32,7 @@ const WorldText := preload("res://src/shared/world/world_text.gd")
 const SaveWriter := preload("res://src/shared/world/save_writer.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
+const WorldBackups := preload("res://src/server/world_backups.gd")
 
 const PLAYERS := WorldStore.PLAYERS
 ## The parts of a player's record, as the game's save names them (save_game.gd).
@@ -65,6 +66,9 @@ var _held_us := 0
 ## The soonest a save follows the one before when a player left (`leave`).
 const SOON := 3.0
 var _clock := 0.0
+## The copies of the world; the save under way is written to be copied (WorldBackups.wants).
+var backups: WorldBackups
+var _to_copy := false
 ## The save under way (SaveWriter: its files written by a worker thread, `update`), null with none; with it what it
 ## took: {"meta", "changed" (records by file), "leaving" (those who had left), "parts", "world" (world.json written)}.
 var _writer: SaveWriter = null
@@ -87,6 +91,7 @@ var _text := WorldText.new()
 
 func _init(s: WorldStore, sess, world_info: Dictionary, old_meta := {}, whose := {}) -> void:
 	store = s
+	backups = WorldBackups.new(s.dir, not s.exists())
 	session = sess
 	info = world_info
 	meta = old_meta.duplicate()
@@ -256,7 +261,14 @@ func update(delta: float, server) -> void:
 		if not _writer.done():
 			return
 		_land()
-	if _clock >= every or _soon and _clock >= SOON:
+	if backups.copying():
+		# The files stand still till they are copied.
+		backups.update()
+		return
+	if _writer == null and backups.wants(session.clock.ran):
+		_to_copy = true
+		save(server, true, true)
+	elif _clock >= every or _soon and _clock >= SOON:
 		save(server, false, true)
 
 
@@ -313,10 +325,11 @@ func save(server, whole := false, thread := false) -> bool:
 	return true if w.threaded else _land()
 
 
-## Ends the save under way now (waits for its thread).
+## Ends the save under way now (waits for its thread), and lets the files go from a copying (it is done anew after that).
 func settle() -> void:
 	if _writer != null:
 		_land()
+	backups.stop()
 
 
 ## Ends the save under way (waiting for it): what it wrote is what was saved; when it failed, its chunks are written
@@ -333,6 +346,8 @@ func _land() -> bool:
 	saved_at = Time.get_ticks_msec()
 	took_ms = (Time.get_ticks_usec() - _began_us) / 1000
 	held_ms = (_held_us + Time.get_ticks_usec() - t) / 1000.0
+	var to_copy := _to_copy
+	_to_copy = false
 	if w.ok:
 		meta = job.meta
 		_written.merge(job.changed, true)
@@ -342,7 +357,11 @@ func _land() -> bool:
 				_leaving.erase(name)
 		if job.world:
 			_text.written(job.parts)
+		if to_copy:
+			backups.begin(meta)
 		return true
+	if to_copy:
+		backups.give_up()
 	for key: Vector2i in w.chunks:
 		session.world.unsaved[key] = true
 	failed += 1

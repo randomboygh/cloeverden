@@ -232,6 +232,11 @@ func load_told() -> Dictionary:
 	return told.get("load", {})
 
 
+## The copies of its world (WorldBackups.told), as told last.
+func backups_told() -> Dictionary:
+	return told.get("backups", {})
+
+
 ## A line for its log: it writes the commands and their answers into it itself.
 func say(_text: String) -> void:
 	pass

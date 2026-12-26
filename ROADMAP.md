@@ -16,7 +16,7 @@ Updated on December 25, 2026. In Russian: [ROADMAP_RU.md](ROADMAP_RU.md).
 
 - ❄️ **More winter.** Snow drifting along the ground in the wind, snowballs, short days and long nights.
 - 🔥 **A warm home.** A closed room with a fireplace keeps its warmth, and an open door lets it out.
-- 🌐 **Steadier servers.** Backups of the world, friends over the internet without setting anything up by hand, and
+- 🌐 **Steadier servers.** Friends over the internet without setting anything up by hand, and
   a badge that tells how good the connection is.
 - 📜 **Traces for strangers.** Bury a treasure and leave a map to it, pin notes to a shared board.
 

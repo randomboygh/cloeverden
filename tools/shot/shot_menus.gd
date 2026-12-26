@@ -177,6 +177,21 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				# The rest of its settings, under «Дополнительные настройки» (with `main_options`).
 				main.menu.setup_screen._turn_part(true)
 				main.menu.setup_screen._part.finish()
+			if shot.has("host_backups"):
+				# Copies of its world made up: [hours ago, why, day, bytes] each; "open" shows their page, a tap on the second's button.
+				var copies = main.link.hosted.saves.backups
+				copies.every = 24.0
+				copies.list.clear()
+				var now := int(Time.get_unix_time_from_system())
+				for c: Array in shot.host_backups:
+					copies.list.append({"name": "shot%d" % copies.list.size(), "at": now - int(c[0] * 3600.0), "why": c[1], "day": c[2], "ran": INF, "size": c[3]})
+				main.menu.setup_screen._refresh()
+				if shot.get("host_page", false):
+					main.menu.setup_screen._backups_row.pressed.emit()
+					main.menu.setup_screen._refresh()
+				if shot.get("host_asks", false):
+					main.menu.setup_screen._backups._asks.wait = 0.0
+					main.menu.setup_screen._backups._rows.get_child(1).get_child(1).pressed.emit()
 			if shot.get("host_end", false):
 				# The bottom of the tab.
 				await process_frame
