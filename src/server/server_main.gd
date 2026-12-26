@@ -27,6 +27,7 @@ const Console := preload("res://src/server/console.gd")
 const Server := preload("res://src/server/server.gd")
 const Runner := preload("res://src/server/runner.gd")
 const ServerStore := preload("res://src/server/server_store.gd")
+const ServerLoad := preload("res://src/server/server_load.gd")
 const Tunnel := preload("res://src/server/tunnel.gd")
 const RunMark := preload("res://src/shared/world/run_mark.gd")
 const WorldHold := preload("res://src/shared/world/world_hold.gd")
@@ -61,9 +62,6 @@ const Biomes := preload("res://src/shared/content/biomes.gd")
 
 ## Frames a second: the tick's steps, and the time the world is made in (Runner).
 const FPS := 60
-## Seconds between two lines of the log on how the server keeps up, while players are in:
-## its frames a second and its longest frame (a playtest's lag is read from them).
-const LOAD_EVERY := 300.0
 ## Chunks each way round the spawn made before the server listens: the spawn is looked
 ## for within 24 cells of the guess (WorldGen.find_spawn).
 const SPAWN_REACH := 2
@@ -120,6 +118,8 @@ var _own := {}
 var failed := ""
 ## The last lines of the log, the newest last.
 var log_lines: Array[String] = []
+## How it keeps up.
+var meter := ServerLoad.new()
 ## The tunnel from the internet (С7), null without `tunnel` in the settings.
 var tunnel: Tunnel
 ## The server's card in the home network (LanBeacon): null when Config.lan is off or it
@@ -134,9 +134,6 @@ var test_commands: TestCommands
 var playtest_host: PlaytestHost
 var _started := false
 var _stop_at := -1.0
-var _load_clock := 0.0
-var _load_frames := 0
-var _load_worst := 0.0
 var _meta := {}
 ## Why the world was not opened, for the player (failed), when its bundles are not all
 ## here (Mods.missing); "" otherwise.
@@ -348,6 +345,7 @@ func _make_server() -> void:
 	server = Server.new(session, config, {"seed": seed_value, "settings": settings, "mods": mods,
 		"materials": Array(Mat.IDS), "spawn": spawn, "start": session.peace.spots})
 	server.keep_setting = config.keep
+	server.load_words = func() -> PackedStringArray: return meter.words(self)
 
 
 ## Plays the world of `new_seed` in place of this one, or the one saved in `folder` (a
@@ -572,12 +570,15 @@ func _process(delta: float) -> void:
 			var out := server.command(line)
 			if out != "":
 				Journal.info("server", Lang.t(out), true)
+	var took := runner.took_us
+	var t := Time.get_ticks_usec()
 	server.poll()
+	t = runner.took("requests", t)
 	server.flush()
+	runner.took("sending", t)
 	_wait_for_players()
 	if beacon != null and not server.stopping:
 		beacon.poll(_lan_card, Time.get_ticks_msec() / 1000.0)
-	_note_load(delta)
 	if tunnel != null and tunnel.failed == "":
 		if tunnel.poll():
 			say("from the internet: %s" % tunnel.url)
@@ -585,7 +586,10 @@ func _process(delta: float) -> void:
 		elif tunnel.failed != "":
 			say("tunnel: " + tunnel.failed)
 	if saves != null and not server.stopping:
+		t = Time.get_ticks_usec()
 		saves.update(delta, server)
+		runner.took("saving", t)
+	meter.note(took, self)
 	for line in server.lines:
 		say(line)
 	server.lines.clear()
@@ -633,6 +637,11 @@ func _quit() -> void:
 		get_tree().quit()
 
 
+## How it keeps up (ServerLoad.told), for its window.
+func load_told() -> Dictionary:
+	return meter.told(self)
+
+
 ## Does the host's command `line` as the terminal would; the words it printed.
 func command(line: String) -> String:
 	var out := server.command(line)
@@ -658,21 +667,3 @@ func _wait_for_players() -> void:
 		runner.waiting = now
 		say("nobody is in the world: it waits" if now else "the world goes on")
 
-
-## Counts the frame of `delta` seconds; every LOAD_EVERY with players in, says how the
-## server keeps up.
-func _note_load(delta: float) -> void:
-	if hosted or server.online() == 0:
-		_load_clock = 0.0
-		_load_frames = 0
-		_load_worst = 0.0
-		return
-	_load_clock += delta
-	_load_frames += 1
-	_load_worst = maxf(_load_worst, delta)
-	if _load_clock >= LOAD_EVERY:
-		say("load: %d frames a second, longest frame %d ms, players %d" % [roundi(_load_frames / _load_clock),
-			roundi(_load_worst * 1000.0), server.online()])
-		_load_clock = 0.0
-		_load_frames = 0
-		_load_worst = 0.0

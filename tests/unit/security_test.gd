@@ -1415,7 +1415,10 @@ func _test_requests_music() -> void:
 	var told: Variant = req._rule(Protocol.TIME, [])
 	_check(told is float and absf(float(told) - Time.get_ticks_msec() / 1000.0) < 0.1,
 		"the server's clock is told, as its melodies are timed: %s" % [told])
-	_check(req._rule(Protocol.TIME, [1.0]) == null, "but not to a question that does not fit")
+	_check(req.ping == -1.0 and [["0.1"], [1], [-0.1], [NAN], [0.1, 0.1], [[0.1]], [null]].all(func(args: Array) -> bool:
+		return req._rule(Protocol.TIME, args) == null) and req.ping == -1.0, "but not to a question that does not fit")
+	_check(req._rule(Protocol.TIME, [0.12]) is float and req.ping == 0.12 and req._rule(Protocol.TIME, [INF]) is float and req.ping == Protocol.PING_MOST,
+		"the ping a game says with it is kept for the host, at most %d s of it: %s" % [Protocol.PING_MOST, req.ping])
 	_check(req.WHILE_DEAD.has(Protocol.TIME) and not req.SPARING.has(Protocol.TIME) and not req.PACED.has(Protocol.TIME),
 		"the clock is told to the dead too, and costs no hands' time")
 	a.inventory.remove("tools:pipe", 1)
@@ -2559,6 +2562,9 @@ func _test_commands() -> void:
 	_check(net.command("op кто-то", Server.ROLE_HOST).contains("owner"), "nor give others the commands")
 	_check(net.command("owner", Server.ROLE_HOST) == net.refusal("owner", "", Server.ROLE_HOST) and net.command("owner") == "owner: the terminal only"
 		and net.command("owner кто-то").contains("no such player") and not net.access.owner_named, "nor hand the owner's role over, which nobody gets who is not here")
+	net.load_words = func() -> PackedStringArray: return PackedStringArray(["load: 1%", "by step"])
+	_check(net.command("load", Server.ROLE_PLAYER).contains("owner") and net.command("load", Server.ROLE_HOST) == "load: 1%\nby step",
+		"how the server keeps up is for a host")
 	_check(net.command("who", Server.ROLE_PLAYER).contains("owner") and net.command("who", Server.ROLE_HOST).begins_with("Players"),
 		"a player gives none; a host gives theirs")
 	_check(net.command("nothing at all").begins_with("unknown"), "an unknown command is named as such")

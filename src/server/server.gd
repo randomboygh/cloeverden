@@ -63,6 +63,7 @@ func poll() -> void:
 		# What came before a close (a goodbye) is read still.
 		while ws.get_available_packet_count() > 0:
 			var bytes := ws.get_packet()
+			got += bytes.size()
 			peer.heard_at = now
 			var input := Protocol.is_input(bytes)
 			if _within_rate(peer, now, input):
@@ -135,9 +136,11 @@ func flush() -> void:
 		var a: Account = accounts[key]
 		if a.peer != null and a.peer.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 			var room := maxi(0, stream_room - a.peer.ws.get_current_outbound_buffered_amount())
+			var t := Time.get_ticks_usec()
 			for b in a.link.flush(room):
 				if not _put(a.peer, b):
 					break
+			a.spent += (Time.get_ticks_usec() - t) / 1000000.0
 		elif a.peer == null:
 			# Lingering without a connection, or a bot: nothing piles up (rejoin sends it all).
 			a.link.drop_events()

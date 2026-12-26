@@ -156,7 +156,7 @@ enum { ROLE_PLAYER, ROLE_HOST, ROLE_OWNER, ROLE_CONSOLE }
 const COMMANDS := {"who": ROLE_HOST, "say": ROLE_HOST, "motd": ROLE_HOST, "kick": ROLE_HOST, "give": ROLE_HOST,
 	"tp": ROLE_HOST, "ban": ROLE_HOST, "unban": ROLE_HOST, "bans": ROLE_HOST, "whitelist": ROLE_HOST,
 	"hosts": ROLE_HOST, "help": ROLE_HOST, "?": ROLE_HOST, "security": ROLE_HOST, "reload": ROLE_HOST,
-	"kills": ROLE_HOST, "stats": ROLE_HOST,
+	"kills": ROLE_HOST, "stats": ROLE_HOST, "load": ROLE_HOST,
 	"op": ROLE_OWNER, "deop": ROLE_OWNER, "stop": ROLE_OWNER, "owner": ROLE_OWNER,
 	# Who may put their own mods on the server from the editor (may_author).
 	"author": ROLE_OWNER, "unauthor": ROLE_OWNER, "authors": ROLE_HOST,
@@ -287,6 +287,9 @@ class Account extends RefCounted:
 	## (Server._note_fighters).
 	var work := 0.0
 	var refused := 0
+	## Bytes sent to it, and seconds of the server's time that what it asked and what it was sent took, in all (ServerLoad).
+	var sent := 0
+	var spent := 0.0
 
 	## The times it may be let in at `now` (REJOIN_GAP).
 	func rejoins_now(now: float) -> float:
@@ -337,6 +340,11 @@ var access := {"banned_keys": {}, "banned_names": [], "listed_only": false, "lis
 var security_log: Array = []
 ## Does «/test <rest>» for one of a role (TestCommands.command), its answer.
 var test_command: Callable
+## How the server keeps up, in words for the command `load` (ServerLoad.words, the server's scene; none in tests).
+var load_words: Callable
+## Bytes that went out to everyone and came in from them (ServerLoad).
+var sent := 0
+var got := 0
 ## Keeps a setting a command changed in the settings file: (key) -> bool (Config.keep, the
 ## server's scene; none in tests).
 var keep_setting: Callable

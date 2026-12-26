@@ -79,7 +79,7 @@ tree's root, over the scenes; the menu's own scene has it too):
 
 | Ask | What it does |
 |---|---|
-| `look` (`all`, `stamp`) | how the server stands; the journal of the fights only when its stamp is another |
+| `look` (`all`, `stamp`) | how the server stands, with `all` its load too (`ServerLoad.told`); the journal of the fights only when its stamp is another |
 | `run` (`line`) | a command of the host's, as in the terminal, written into the log with its answer |
 | `set` (`values`) | other settings while it runs (`ServerMain.apply_settings`) |
 | `keys` (`keys`) | by which keys the player of this computer goes: whose the world's own character is (below); they go into `owner` of the settings |

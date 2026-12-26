@@ -91,6 +91,7 @@ const MARKS := {
 	"worlds/hand": ["new", "2026-12-25"],
 	"worlds/from_file": ["new", "2026-12-25"],
 	"running/access/owner": ["new", "2026-12-25"],
+	"running/load": ["new", "2026-12-26"],
 }
 
 ## The setting «Новинки» is «все» (SettingsApply).

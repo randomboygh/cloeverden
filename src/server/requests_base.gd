@@ -147,6 +147,8 @@ var _put_at := -INF
 var history
 var _owed := 0.0
 var _owed_at := -1.0
+## The player's ping as their game measured it last (Protocol.TIME), seconds; -1 not yet. Shown to the host, no rule goes by it.
+var ping := -1.0
 
 
 func _init(s, w, shop) -> void:

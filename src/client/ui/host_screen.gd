@@ -56,6 +56,8 @@ const ContinueAs := preload("res://src/client/ui/continue_as.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const PlayerKey := preload("res://src/client/net/player_key.gd")
 const FightsPage := preload("res://src/client/ui/fights_page.gd")
+const LoadRow := preload("res://src/client/ui/load_row.gd")
+const LoadPage := preload("res://src/client/ui/load_page.gd")
 const Mods := preload("res://src/shared/content/mods.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
@@ -210,6 +212,12 @@ var _owns := TwoTap.new(4.0)
 var _shown_owner = null
 ## «По умолчанию» of «Настройки» asks first (apart from «Остановить сервер»).
 var _resets := TwoTap.new(4.0)
+## «Нагрузка»: its line on the tab «Сервер» (null of a server of another version, which may tell it otherwise), the page it
+## opens (null while it is shut) and what gives way to that page.
+var _load_row: LoadRow = null
+var _load: LoadPage = null
+var _covered: Array[Control] = []
+var _heading: Label
 
 
 func _init(g) -> void:
@@ -228,7 +236,8 @@ func _ready() -> void:
 	# The rows keep the settings' insets (the kit's rule), the bar's room beside them.
 	UiStyle.inset_room(_room)
 	if running():
-		box.add_child(Kit.title("[server_running]"))
+		_heading = Kit.title("[server_running]")
+		box.add_child(_heading)
 		_build_running()
 	else:
 		box.add_child(Kit.title("[create_a_server]"))
@@ -240,6 +249,9 @@ func _ready() -> void:
 
 func back() -> void:
 	NewsMarks.saw(_sight)
+	if _load != null:
+		_show_load_page(false)
+		return
 	cancelled.emit()
 
 
@@ -752,6 +764,8 @@ func _paint_news() -> void:
 	var at := 1 if running() else SETUP_SETTINGS
 	_paint_tab(at, "host/settings", _rows[at].boxes() + _checks.values())
 	if running():
+		if _load_row != null:
+			NewsMarks.paint(_tabs.get_child(0), "running/load", "dot")
 		_paint_tab(2, "running/access", [_owner_strip])
 	else:
 		_paint_tab(SETUP_SERVER, "host/server", [_apart])
@@ -962,6 +976,9 @@ func _build_running() -> void:
 	if other:
 		p.add_child(Kit.note(game.link.version_note(node.told) if newer else Lang.f("[server_of_another_version]", [node.told.build]),
 			0.0, UiStyle.DANGER))
+	else:
+		_load_row = LoadRow.new(_show_load_page.bind(true))
+		p.add_child(NewsMarks.watch(_load_row, "running/load"))
 	p.add_child(Kit.caption("[address_for_friends_on_the]"))
 	var addresses := addresses_of(node.config.port)
 	for a: String in addresses:
@@ -1157,7 +1174,7 @@ func _process(delta: float) -> void:
 		return
 	if not running():
 		# One apart from the game is gone: there is nothing to look after here.
-		back()
+		cancelled.emit()
 		return
 	_clock -= delta
 	if _clock <= 0.0:
@@ -1176,6 +1193,11 @@ func _refresh() -> void:
 	if _runs_apart():
 		_state.text = Lang.f("%s\n%s%s", [Lang.f("[runs_apart_for]", [ServerWords.span(int(node.told.get("up", 0.0) / 60.0))]),
 			_state.text, "[world_is_waiting]" if node.told.get("waits", false) else ""])
+	if _load_row != null:
+		var load_told: Dictionary = node.load_told()
+		_load_row.show_load(load_told)
+		if _load != null:
+			_load.show_load(load_told)
 	# The command `motd` writes it too.
 	_motd.show_text(node.config.motd)
 	if _tunnel_label != null:
@@ -1241,6 +1263,33 @@ func _refresh() -> void:
 		_to_newest.call_deferred()
 
 
+## Opens the page «Нагрузка сервера» in place of the tabs and of the buttons under them but «Назад», which brings them back
+## (`on` false) as they were.
+func _show_load_page(on: bool) -> void:
+	_heading.text = "[load_title]" if on else "[server_running]"
+	if on:
+		_covered.assign(box.get_children().filter(func(c: Control) -> bool:
+			return c.visible and c != _heading and c != _scroll and c != box.get_child(-1)))
+		# The tabs are the widest of what the window holds: it stays as wide without them.
+		box.custom_minimum_size.x = box.size.x
+		_load = LoadPage.new()
+		_box.add_child(_load)
+		_pages[_tab].visible = false
+		_scroll.scroll_vertical = 0
+	else:
+		_load.queue_free()
+		_box.remove_child(_load)
+		_load = null
+		box.custom_minimum_size.x = 0.0
+		_pages[_tab].visible = true
+	for c in _covered:
+		c.visible = not on
+	if not on:
+		_covered.clear()
+	_refresh()
+	fit.call_deferred()
+
+
 ## The log's well scrolled to its last line.
 func _to_newest() -> void:
 	_log_scroll.scroll_vertical = int(_log_scroll.get_v_scroll_bar().max_value)
@@ -1261,6 +1310,9 @@ func layout(screen: Vector2) -> void:
 	if _start_button != null and not _start_button.visible:
 		# The room «Запустить сервер» takes on «Сервер» stays with the rows on the others.
 		rows += _start_button.get_combined_minimum_size().y + box.get_theme_constant("separation")
+	# So does the room of what gave way to «Нагрузка сервера».
+	for c in _covered:
+		rows += c.get_combined_minimum_size().y + box.get_theme_constant("separation")
 	_scroll.custom_minimum_size.y = rows
 	panel.reset_size()
 	var s := panel.size

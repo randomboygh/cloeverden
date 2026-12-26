@@ -191,6 +191,7 @@ func _run() -> void:
 	await _run_game_joins()
 	await _run_game_cheats()
 	await _run_fights_tab()
+	await _run_load_page()
 	await _run_owner_tab()
 	await _run_map_kept()
 	await _run_game_leaves()
@@ -848,6 +849,44 @@ func _run_fights_tab() -> void:
 	await _frames(2)
 
 
+## «Нагрузка» of the same window (2п item 5): the line on its first tab tells how the server keeps up, as its meter counted it
+## with the game and a bot in, and opens the page with the rest in the same window, no wider and no taller; «Назад» shuts the
+## page first.
+func _run_load_page() -> void:
+	if not main.ready_to_play:
+		return
+	var mine := func() -> Array: return server.load_told().players.filter(func(p: Array) -> bool: return p[0] == main.link.welcome.id)
+	_check(await _until(func() -> bool: return mine.call().size() == 1 and mine.call()[0][2] >= 0), "the game's ping comes to the server with its questions")
+	var t: Dictionary = server.load_told()
+	_check(t.load > 0.0 and t.ticks > 0.0 and ["clock", "players", "wildlife", "world", "requests", "sending", "saving"].all(func(step: String) -> bool: return t.steps.has(step))
+		and absf(t.load - t.steps.values().reduce(func(sum: float, x: float) -> float: return sum + x)) < 0.001, "the load is counted by step: %s" % [t.steps])
+	_check(t.sent_all > 0 and t.got_all > 0 and t.sent > 0.0 and mine.call()[0][3] > 0.0 and t.chunks > 0 and t.save.count > 0 and t.save.ago >= 0.0 and not t.shared
+		and (t.memory > 0 or t.has("free")), "with the traffic, the world held, the saves and the memory: %s" % [[t.sent_all, t.got_all, t.sent, t.save, t.memory]])
+	main.link.hosted = server
+	var window = HostScreen.new(main)
+	main.hud.add_child(window)
+	var shut := [0]
+	window.cancelled.connect(func() -> void: shut[0] += 1)
+	await _frames(3)
+	_check(window._load_row.is_visible_in_tree() and window._load_row._text.text.contains("%") and window._load == null and Lang.keys_shown(window).is_empty(),
+		"the line is on the first tab: %s" % window._load_row._text.text)
+	var was: Rect2 = window.panel.get_global_rect()
+	window._load_row.pressed.emit()
+	await _frames(3)
+	_check(window._load != null and window._load.is_visible_in_tree() and not window._tabs.visible and not window._load_row.is_visible_in_tree()
+		and window._heading.text == "[load_title]" and Lang.keys_shown(window).is_empty(), "it opens the page: %s" % [Lang.keys_shown(window)])
+	_check(window.panel.get_global_rect() == was, "the window stays as it was: %s, %s" % [window.panel.get_global_rect(), was])
+	window.back()
+	await _frames(3)
+	_check(window._load == null and window._tabs.visible and window._load_row.is_visible_in_tree() and window._heading.text == "[server_running]"
+		and window.panel.get_global_rect() == was and shut[0] == 0, "«Назад» leads back to the tab")
+	window.back()
+	_check(shut[0] == 1, "and from there out of the window")
+	window.queue_free()
+	main.link.hosted = null
+	await _frames(2)
+
+
 ## «Доступ» of the same window: who owns the server, and with two taps whoever of those here owns it from then on (the
 ## command `owner`).
 func _run_owner_tab() -> void:
@@ -1322,6 +1361,7 @@ func _run_goodbye() -> void:
 	root.remove_child(server)
 	server.free()
 	await _restart(ground, dug_at, things, dir)
+	await _typed()
 	await _hosted()
 	await _own_world(dir)
 	# That world is the one chosen in the menu from here on.
@@ -1621,6 +1661,7 @@ func _hosted() -> void:
 	var host := _bot("Host", null, "", PORT + 1)
 	_check(await _until(func() -> bool: return host.reply.done) and host.reply.value.get("ok") == true
 		and host.reply.value.get("title") == "Дача", "a player comes in, told the server's name")
+	_check(node.load_told().shared, "its memory is the game's too")
 	var pair: Array = await _commands(node, host)
 	await _chat(node, pair[0], pair[1])
 	await _about(node, pair[0], pair[1])
@@ -1639,6 +1680,28 @@ func _hosted() -> void:
 		_check(node.tunnel == null and not OS.is_process_running(cf_pid), "and the tunnel is closed with it")
 	root.remove_child(node)
 	node.free()
+
+
+## A server from the terminal, a process of its own that reads what is typed into it: each line is done as it comes, not once
+## thousands of letters came after it (Console), and `stop` ends it with no error. Without a terminal Windows gives no input.
+func _typed() -> void:
+	if OS.has_feature("windows"):
+		return
+	var run := OS.execute_with_pipe(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--", "--server",
+		"--port", str(HOME), "--seed", str(WorldStore.TEST_SEED), "--no-save", "--no-lan", "--config", ProjectSettings.globalize_path(ROOT + "/typed.cfg")], false)
+	var out := [""]
+	var says := func(text: String) -> bool:
+		out[0] += run.stdio.get_buffer(1 << 16).get_string_from_utf8()
+		return out[0].contains(text)
+	_check(await _until(says.bind("listening on port"), 60.0), "a server from the terminal starts: %s" % out[0].right(600))
+	run.stdio.store_string("who\n")
+	_check(await _until(says.bind("Players")), "a command typed into it is done at once: %s" % out[0].right(300))
+	run.stdio.store_string("load\n")
+	_check(await _until(says.bind("load by step now: clock")), "so is the next, how it keeps up: %s" % out[0].right(300))
+	run.stdio.store_string("stop\n")
+	_check(await _until(func() -> bool: return not OS.is_process_running(run.pid)) and OS.get_process_exit_code(run.pid) == 0, "and `stop` ends it")
+	if OS.is_process_running(run.pid):
+		OS.kill(run.pid)
 
 
 ## The game's scene in its menu, the world of the test's saves chosen.
@@ -1696,6 +1759,8 @@ func _apart(own: String) -> void:
 	window._refresh()
 	_check(Lang.t("[runs_apart_for]").get_slice("%s", 0) in window._state.text and window._people.get_child_count() == 1 and not window._port.editable,
 		"it says that it runs apart from the game: %s" % window._state.text)
+	_check(await _until(func() -> bool: return apart.load_told().get("ticks", 0.0) > 0.0 and window._load_row._text.text.contains("%")) and not apart.load_told().shared
+		and window._load_row.is_visible_in_tree(), "and how it keeps up, told through the door: %s, %s" % [window._load_row._text.text, apart.load_told().get("steps")])
 	window.back()
 	_check(main.menu.page_now == "multi" and main.menu.buttons.has("server") and main.menu.buttons.has("leave")
 		and main.menu.buttons.host.text.begins_with("[server_running]"), "on its page the game may leave it: %s" % [main.menu.buttons.keys()])
