@@ -79,6 +79,8 @@ var lamps: Array = []
 ## The shadow opacity the lamps' lights have now (Effects sets it on a change, not every
 ## frame: audit REND-102).
 var lamp_opacity := 1.0
+## How much of a night over snow it is now, 0..1 (Sky._update_light).
+var over_snow := 0.0
 ## The last look for the nearest lamps (_near_lamps): the frame, the point, the lamps and
 ## each lamp's squared distance on the screen plane, in the order of `lamps`.
 var _near_frame := -1
@@ -123,6 +125,10 @@ var flicker_clock := 0.0
 const FLAME_RAMP := [Color(1.0, 0.95, 0.65, 1.0), Color(1.0, 0.65, 0.22, 1.0), Color(0.8, 0.28, 0.08, 0.0)]
 ## The light of a flame set down (Player.TORCH_COLOR: of one in a hand).
 const FLAME_COLOR := Color(1.0, 0.55, 0.25)
+## The light of a campfire, and of any flame set down on a night over snow (over_snow): yellower, as an orange one on blue
+## snow comes out pink.
+const FIRE_COLOR := Color(1.0, 0.47, 0.18)
+const SNOW_FLAME := Color(1.0, 0.62, 0.27)
 
 
 ## The colours (FLAME_RAMP) of a flame shining in `tint` (an item's `flame_tint`, burning sulphur's blue): a heart near
@@ -379,7 +385,7 @@ func add_campfire(corner: Vector3, material: Material, hearth := Vector3.INF, li
 			smoke.color_ramp = _ramp([Color(0.6, 0.6, 0.62, 0.0), Color(0.68, 0.68, 0.7, 0.75), Color(0.74, 0.74, 0.76, 0.0)])
 		sparks.lifetime = 0.5
 	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.47, 0.18)
+	light.light_color = FIRE_COLOR
 	# The reach in the world, made the drawn range by anchor.
 	light.omni_range = 8.0
 	light.shadow_caster_mask = FIRE_CASTERS
@@ -526,7 +532,8 @@ func add_lamp(at: Vector3, reach: float, placed := {}, id := "") -> Dictionary:
 	light.shadow_opacity = lamp_opacity
 	add_child(light)
 	anchor(light, at)
-	var rec := {"light": light, "flame": flame, "at": at, "placed": placed, "reach": reach, "cold": Items.cold_light(id) is Color}
+	var rec := {"light": light, "flame": flame, "at": at, "placed": placed, "reach": reach, "cold": Items.cold_light(id) is Color,
+		"plain": not tint is Color}
 	lamps.append(rec)
 	_near_frame = -1
 	return rec
@@ -568,6 +575,8 @@ func _light_lamps(view: Vector2, sky) -> void:
 		if light.visible != on:
 			light.visible = on
 		if on:
+			if rec.plain:
+				light.light_color = FLAME_COLOR.lerp(SNOW_FLAME, over_snow)
 			var e: Dictionary = rec.placed
 			var left := 1.0
 			if not e.is_empty() and Items.burns(e.item) > 0.0:

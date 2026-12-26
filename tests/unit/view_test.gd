@@ -337,6 +337,7 @@ func run() -> void:
 	_test_moon_yields()
 	_test_plant_shadow_twins()
 	_test_moon_casters()
+	_test_snowy_night_lamps()
 
 
 func _test_pixel_view() -> void:
@@ -2043,6 +2044,22 @@ func _test_moon_yields() -> void:
 	on_mobile._yield_moon(-0.5, SkyScript.MOON_FADE * 2.0)
 	_check(on_mobile.sun.shadow_enabled and on_mobile.sun.shadow_opacity == 1.0, "the Mobile renderer keeps the moon's shadow")
 	holder.free()
+
+
+## By a full moon over snow a fire burns as by night, not as by day, while it is still light enough to see by.
+func _test_snowy_night_lamps() -> void:
+	var clock := Clock.new()
+	clock.snow = 1.0
+	clock.clouds = 0.0
+	var moonlight := clock.moonlight(1.0)
+	var sky = SkyScript.new(FakeSkyGame.new())
+	sky.sky_light = 0.45 * moonlight
+	sky.lamp_sky = SkyScript.lamps_sky(0.0, moonlight, 0.0)
+	_check(SkyScript._gain(sky.sky_light, false, 0.0) == 0.0 and SkyScript._gain(sky.lamp_sky, false, 0.0) > 0.35,
+		"a full moon over snow does not put the fires out (%.2f)" % SkyScript._gain(sky.lamp_sky, false, 0.0))
+	_check(SkyScript.lamp_open(sky.lamp_sky) > 0.9, "a lamp lights the snow before the house")
+	_check(SkyScript.lamps_sky(1.0, moonlight, 0.0) == 1.0 and SkyScript.lamps_sky(0.0, 0.0, 0.0) == 0.0,
+		"a snowy day is a day, a moonless night is dark")
 
 
 ## A sun or a moon too dim for its shadow to show casts from nothing (Sky.sun_casters): the pass

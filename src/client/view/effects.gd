@@ -370,6 +370,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		for f in fires:
 			var energy := fire_energy(f, sky) * rng.randf_range(0.8, 1.1)
 			f.light.light_energy = energy
+			f.light.light_color = FIRE_COLOR.lerp(SNOW_FLAME, over_snow)
 			if f.light.shadow_enabled:
 				# The twin lights the rest as a fire without a shadow does.
 				PixelView.twin_follow(f.light, energy / shadow_energy)
