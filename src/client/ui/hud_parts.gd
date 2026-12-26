@@ -269,7 +269,9 @@ var _tip_label: Label
 var _loading: PanelContainer
 var _loading_label: Label
 var settings_window: Control = null
-## Keeps taps from the game behind the pause and the windows it opens.
+## Where the statistics stand among the interface's children, kept while the menu has them (HudMenus._stats_on_menu).
+var _stats_at := 0
+## Keeps taps from the game behind the pause and the windows it opens; shown from the pause's start to its end.
 var _shade: Control
 
 

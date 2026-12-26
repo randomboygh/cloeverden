@@ -133,14 +133,14 @@ func fill_page(page: String) -> void:
 	match page:
 		"top":
 			# Opened over a running world (the pause menu, the death screen): back into it.
+			# The pause's own come with it: a long freeze told of (HudMenus.offer_report), the window of the server made
+			# here a touch away, «Тестирование» where it is allowed.
 			var resume: bool = _entered and settled
 			if resume:
 				_add_button(_box, "resume", "[continue]", close)
 				if game.hud.froze > 0:
-					# A long freeze of this run (HudMenus.offer_report).
 					_add_button(_box, "froze", "[send_report]", game.hud.open_report)
 				if game.link.mine() != null:
-					# The window of the server made here, a touch away.
 					_add_button(_box, "own", "[server_name]", open_host)
 			if game.link.hosted != null:
 				# Its bundles are the server's while it runs.
@@ -362,7 +362,7 @@ func _update_dot() -> void:
 ## server runs («running/…») then (NewsMarks); «Редакторы» lit itself.
 func _paint_news() -> void:
 	_update_dot()
-	var ways := {"changes": "changes", "settings": "settings", "single": "new|worlds", "new": "new", "worlds": "worlds", "multi": "code"}
+	var ways := {"changes": "changes", "settings": "settings", "own": "host/settings|running", "single": "new|worlds", "new": "new", "worlds": "worlds", "multi": "code"}
 	if host_here:
 		var host := "host/settings|running" if game.link.made_here() != null else "host"
 		ways.merge({"multi": host + "|code", "host": host}, true)
@@ -420,7 +420,7 @@ func back_from_loading() -> void:
 ## Shows the menu over the game and hides the game's interface.
 func open() -> void:
 	is_open = true
-	NewsMarks.in_world = false
+	NewsMarks.in_world = over_game()
 	visible = true
 	_screen.visible = true
 	_want_play = false
@@ -709,17 +709,21 @@ func close_setup() -> void:
 ## Settings page `which`: over a game stopped under the menu the interface's own window, the menu stepping aside
 ## (HudMenus.open_settings), so what is changed is seen in the world and on the interface at once.
 func open_settings(which := "settings") -> void:
-	if _entered and settled and get_tree().paused:
+	if over_game():
 		game.hud.open_settings(which)
 		return
 	_column.visible = false
 	settings_menu().open(which)
 
 
+## The menu stands over a game stopped under it: the pause (HudMenus.toggle_menu).
+func over_game() -> bool:
+	return _entered and settled and get_tree().paused
+
+
 ## The menu over a stopped game gives its place to a window of the interface (`away`), or takes it back.
 func step_aside(away: bool) -> void:
 	is_open = not away
-	NewsMarks.in_world = away
 	_screen.visible = not away
 	visible = not away or _backdrop.visible
 	game.hud.visible = away

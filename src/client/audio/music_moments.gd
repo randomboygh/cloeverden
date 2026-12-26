@@ -125,7 +125,7 @@ func playing() -> bool:
 func _occasion(delta: float) -> String:
 	var clock = game.clock
 	var menu = game.menu
-	if menu != null and menu.is_open:
+	if menu != null and menu.is_open and not game.hud.pause_open():
 		if not _menu_heard and not playing():
 			_menu_heard = true
 			return "day" if clock.daylight() > 0.4 else "night"

@@ -33,7 +33,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   landscape fades); from 15 December to 15 January the logo's last letter wears a New Year hat on its upper right
   corner (`assets/ui/santa_hat.png`, drawn by `tools/art/santa_hat.py`; the sparrow keeps off that letter); «Play/Continue» in two lines — the seed, the kind of world and the day, as in
   «Load world». An Easter egg: 10 touches in a row on the sparrow on the logo — a burst of feathers, a flash,
-  the «Testing» buttons (a flask icon and a pause-menu line, `Settings.testing_unlocked`, static: it holds on
+  the «Testing» buttons (a flask icon and a line of the menu over the game, `Settings.testing_unlocked`, static: it holds on
   a move to another world, to a server and on creating a server; before that they are not there, and it is not
   saved: after the game restarts they are gone again; the switches kept by «Save» of «Testing» are used
   only in this mode: loaded but not applied before it, applied at once when the egg turns it on,
@@ -42,7 +42,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   burst a strong one (by the setting «Vibration»); after 12 s the sparrow flies back. In this developer mode
   the build number is written small under the logo, at the right edge (`MainMenu.version_text`, from
   `build_info.json`; «dev» without it; the shot `ui-main-menu-dev`). The pages in one panel: «Continue» (only
-  over a running world — from the pause or the death screen: closes the menu, lit first), «Single player»,
+  over a world — as the pause ([hud.md](hud.md)) or from the death screen: closes the menu, lit first), «Single player»,
   «Multiplayer», «Editors», «What's new» (the list of the build's changes, `MainMenu._open_changes`; a red dot in its corner while a
   newer build is out whose changes were not looked at, `_update_dot`, `Updates.unseen`, shot `ui-main-menu-update`; a
   throbber there while one is still asked for, `Updates.busy`, shot `ui-main-menu-asks`),
@@ -100,7 +100,7 @@ Part of [Interface and settings](../ui.md). Files of the screens before the game
   the newest first: the weapon's picture between the two names, the time, which in a row in the accent colour, with what, on
   whose land and where (X, Y); «Show more» adds rows; from the server's journal
   ([respawn-pvp.md](../territory/respawn-pvp.md)), looked at again with the rest of the window; under all
-  «Play», «Stop the server» (two touches); the same window is the «Server» item in the pause menu, and that of a server
+  «Play», «Stop the server» (two touches); the same window is the «Server» item of the menu over the stopped game, and that of a server
   apart from the game, whose first line says so and for how long it runs, and whether the world waits; one of another version of the
   game has «Start it again» for «Play»;
   taller than the screen — it scrolls, the bar does not cover the rows, `UiStyle.bar_room`; the rows inset as the settings', `UiStyle.inset_room`), `world_setup.gd`

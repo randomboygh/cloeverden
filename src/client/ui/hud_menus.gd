@@ -621,13 +621,17 @@ func toggle_menu() -> void:
 	# (Main._watch_menu).
 	get_tree().paused = true
 	menu.open()
+	_stats_on_menu(true)
 
 
-## The main menu closed: the game stopped under it (toggle_menu) goes on.
+## The main menu closed: the game stopped under it (toggle_menu) goes on, or the player comes into the world.
 func menu_closed() -> void:
+	_stats_on_menu(false)
 	if _shade.visible:
 		_shade.visible = false
 		get_tree().paused = false
+	else:
+		entered_world()
 
 
 ## A window of the interface (the settings, a report, the character's code) opens in the place of the menu over the
@@ -635,7 +639,25 @@ func menu_closed() -> void:
 func _menu_aside(on: bool) -> void:
 	var menu = game.menu
 	if menu != null and get_tree().paused and _shade.visible:
+		_stats_on_menu(not on)
 		menu.step_aside(on)
+
+
+## The statistics go on being seen under the menu over the stopped game (the user's ask, 2026-12-22): the interface is
+## hidden there, so their panel stands in the menu meanwhile, under its buttons, at its own place on the screen.
+func _stats_on_menu(on: bool) -> void:
+	var to: Node = game.menu if on else self
+	if perf.get_parent() == to:
+		return
+	if on:
+		_stats_at = perf.get_index()
+	perf.reparent(to, false)
+	to.move_child(perf, 0 if on else _stats_at)
+
+
+## Whether `event` is the statistics' key, which the menu over the stopped game lets through.
+func stats_key(event: InputEventKey) -> bool:
+	return Keys.action_of(event.physical_keycode) == "stats"
 
 
 ## Into the photo mode (from its button by the camera cross, or its key): the pause and the windows close and
@@ -643,7 +665,7 @@ func _menu_aside(on: bool) -> void:
 func open_photo() -> void:
 	var death = game.get("death_screen")
 	var menu = game.get("menu")
-	if (death != null and death.visible) or (menu != null and menu.is_open) or game.character.is_dead() \
+	if (death != null and death.visible) or (menu != null and menu.is_open and not pause_open()) or game.character.is_dead() \
 			or game.character.asleep() or not game.ready_to_play:
 		return
 	close_windows()
@@ -807,7 +829,10 @@ func close_cards() -> void:
 ## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
 ## menu, the sign, the wheel of gestures, the chat and the cards opened by a tap.
 func close_windows() -> void:
-	# The pause first: the settings, closing over it, would bring the pause menu back.
+	# The menu first: the settings, closing over the stopped game, would bring it back.
+	var menu = game.get("menu")
+	if menu != null and menu.is_open:
+		menu.close()
 	get_tree().paused = false
 	_shade.visible = false
 	if settings_window != null and settings_window.visible:
@@ -829,9 +854,6 @@ func close_windows() -> void:
 		chat.close()
 	if cards != null:
 		cards.put_away()
-	var menu = game.get("menu")
-	if menu != null and menu.is_open:
-		menu.close()
 
 
 ## Opens the settings or the playtest page in place of the pause menu.
@@ -1035,10 +1057,12 @@ func _build_menu() -> void:
 ## by a card again after a report sent (the user's pick 2026-12-23). A world still loading (its first frames too, behind
 ## the menu's landscape), a benchmark or a browser drawing without the graphics card stands still by itself: nothing is told.
 func offer_report(seconds: int) -> void:
-	var coming: bool = not game.ready_to_play or game.warmup != null or game.menu != null and game.menu.is_open
+	var coming: bool = not game.ready_to_play or game.warmup != null or game.menu != null and game.menu.is_open and not pause_open()
 	if coming or game.benchmark != null and game.benchmark.running or GlWatch.software():
 		return
 	froze = maxi(froze, seconds)
+	if pause_open() and game.menu.page_now == "top" and game.menu.setup_screen == null:
+		game.menu.fill_page("top")
 	if game.settings.value("freeze_quiet"):
 		toast(Lang.line("[froze_toast]", [seconds]))
 	else:

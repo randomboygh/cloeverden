@@ -26,8 +26,8 @@ const SCREEN := Vector2i(2244, 1080)
 ## there is none.
 const NEVER := ["[quit]", "[photo_mode]"]
 const NEVER_KEYS := ["photo"]
-## And these in the part `world`: out of it.
-const STAY := ["[main_menu]"]
+## And these in the part `world`: out of it, by the death screen or by the pages of the main menu, which is the pause.
+const STAY := ["[main_menu]", "[single_player]", "[multiplayer]", "[editors]"]
 ## What the hands do, and how often against the rest.
 const ACTS := {"_press": 46, "_hold": 4, "_fling": 16, "_two_fingers": 5, "_back": 5, "_key": 6, "_wheel": 2, "_type": 3, "_turn": 2,
 	"_tap_anywhere": 4, "_wait": 4, "_change_hands": 1}

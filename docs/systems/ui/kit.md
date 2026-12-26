@@ -58,7 +58,7 @@ no mark. The test window of the rule is in the gallery's «Windows» (`LightWind
 **Titles** (the owner's rule, 2026-11-02; written here by audit 2026-12-03 UI-109). A tab carries no big title: the
 tab's name names its page, so a page under a tab row starts with its rows (or a section strip, an icon and a title),
 never with `Kit.title`. The big amber `Kit.title` is a window's own heading only, one per window above everything
-in it: the pause menu, the settings, the host screen, the map, the content editor and `KitWindow`'s `heading`.
+in it: the settings, the host screen, the map, the content editor and `KitWindow`'s `heading`.
 - `kit.gd` — static parts: a window title, a caption, an explanation; a window button (plain, amber
   `accent_button`, darker pressed, faded when disabled, not lit under the cursor: a tap leaves it there; one of two lines, a
   world or a server, has 4 px between them from the theme, as a label: the pixel font has none of its own), a square one with an icon `icon_button`, one in the panel frame for the game screen
@@ -81,7 +81,7 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   the knowledge book's list and card, the bag's page and its side panel, the content and voxel editors, the music
   window) takes `Kit.WIDTH_DOUBLE` (695: two rows, `Kit.COLUMN_GAP` and a list's room) on a landscape screen with
   room for it (`Kit.double_fits`, `Kit.window_width`). Rows of a window are `Kit.ROW` wide (less a list's
-  insets where it adds more). The pause menu and the main menu stay narrow columns of buttons; the HUD's panels
+  insets where it adds more). The main menu stays a narrow column of buttons; the HUD's panels
   (chat, perf) are not windows.
   **A screen with less room than a window takes** (2026-12-22): at 1200 px a phone's short side is 400 UI
   pixels at the usual size of the interface, 300 and 240 at the two larger ones, and a window with its margins
