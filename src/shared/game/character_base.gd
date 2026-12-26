@@ -159,10 +159,11 @@ var heavy_told := false
 ## taken back whole: the maps mark them.
 var sacks: Array[Vector3] = []
 ## Where the float of the character's fishing line lies on the water, in world units,
-## INF while none is cast; `bite` while a fish bites at it (Fishing sets both on the
-## server; the client's copy is told them, Protocol.LINE).
+## INF while none is cast; `bite` while a fish bites at it; which float it is, the rod's own
+## (1..Fishing.FLOATS). Fishing sets them on the server; the client's copy is told them, Protocol.LINE.
 var line := Vector3.INF
 var bite := false
+var line_float := 1
 ## The vessel the character sits in afloat (Vessels): its item (one with `vessel`) and
 ## id ("" and 0 on foot), and the seat (0 rows it, 1 is carried). Kept in the save.
 var riding := ""

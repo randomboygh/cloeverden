@@ -894,7 +894,8 @@ func wash_up(id: String, at: Vector3, angle: float, most: int) -> bool:
 	if lying >= most:
 		return false
 	var until: float = clock.now() + float(Items.get_item(id).get("washed_days", 3.0))
-	if world.add_drop(id, at, angle, 1, until).is_empty():
+	var text: String = Specimens.come(id, Dice.unit())[1]
+	if world.add_drop(id, at, angle, 1 if text == "" else {"n": 1, "text": text}, until).is_empty():
 		return false
 	drops_changed.emit(key)
 	return true

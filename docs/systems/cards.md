@@ -5,7 +5,8 @@ Status: ACTIVE (decision 253, 2026-12-22).
 **Purpose.** An album of cards, each a picture of something the game has: a land, a weather, a beast, a trade, a fight,
 a road, a building, a dish, a find, company. Its parts are got for meeting or doing the thing itself, four parts make the
 card's sketch, three equal cards of a grade make one of the next, up to the fifth: sketch, copper, silver, gold, gem
-(4, 12, 36, 108, 324 parts). The cards give nothing but their looks: no number of the game depends on them.
+(4, 12, 36, 108, 324 parts). The cards give nothing but their looks: no number of the game depends on them. The things one
+collects, the trophy fish, the insects, the curios and gems, are cards themselves («Collections»).
 
 **Files**
 - `content/*/data/cards.yaml` (the game's 134 in `content/core/data/`) — the records, kind `cards`, additive; the fields
@@ -27,6 +28,32 @@ card's sketch, three equal cards of a grade make one of the next, up to the fift
   on the plates), `card_ways.gd` (what the parts are got for, in words), `src/client/common/card_mini.gd` (a card in a few
   points: wall, bag, message), `src/client/view/card_model.gd` (a card on a wall).
 - `tools/art/cards/` — the sources of the frames and the pictures ([its README](../../tools/art/cards/README.md)).
+
+**Collections.** 42 things are cards by themselves: 15 trophy fish, 10 insects, 17 curios (finds and gems), on the shelves
+`Cards.COLLECTIONS` after the album's ten. The record of such a card has `of`, the item it is of, stands in `data/cards.yaml` of that
+item's bundle and has no ways: nothing is put together, the thing itself is the card. It is in `Cards.OF` and `Cards.KEPT`, not
+in `ALL`, so the album, the card as a thing and `album_kit` know nothing of it.
+- **Its grade is its size** (the user's pick, 2026-12-25; `src/shared/game/specimens.gd`). As a thing comes out of the world its size is rolled in
+  the record's `size` [from, to] of `unit` (a fish has its weight, `catch_weight`), small ones oftener; one in ten passes `LINE` and is a fine one,
+  copper, silver, gold or gem by how far past it is (`FROM`; a gem is some one in a hundred). It comes apart from the others with the text
+  `<size>|<who found it>`, as a trophy fish does; any other is a sketch and lies in its stack. Measured is what a net catches, what is dug up, lies on
+  the shore, is moulted, the pearl of a mussel, the things of a found chest (`come`, `fine_of`, `lay`), of a heap no more than `MEASURED`.
+- **Whose it is.** On the ground, in a found chest, in a mussel a fine one has no name yet (`<size>|`). Whoever has it in the bag first gives it theirs, and the
+  book keeps the size if it is the largest of its kind they got (`Workshop._name_finds`, `Knowledge.records`). Given or traded it stays that finder's.
+- **Spent** are the ordinary ones first, then the least fine (`Inventory.remove`); a fine gem is not laid as a block, the wall would forget its size.
+- **Told** by `Knowledge.find` (the thing, its size, whether its card is new: the first of its kind or a richer grade than any before) and over the
+  network by the event `finds` [[item, size, new], …], `FINDS_MOST` kinds at most and never on joining. `src/client/ui/find_shows.gd`: a new card comes
+  over the whole screen, the thing itself turning in the light first (`CardFace` `whole`: a body with two sides), and flies into its cell of the bag; another
+  fine one is a line with its small card (`Hud.find_note`), an ordinary one says nothing. The show waits till nothing lies over the world
+  (`EntryCards.free_now`) and `AFTER_BLOW` seconds after a blow, `MOST` of them wait. As it comes by itself, the stick, the buttons and the world's
+  fingers are let go of first (`HudMenus._let_go`: a paused tree never hears them lifted), presses do nothing in its first `GUARD` seconds, and where the
+  world goes on behind it a blow puts it away. There are none in the game of a test, a tool or a bot (`on`), where nobody would put it away.
+- **Seen again** by two taps on its cell of the bag, a tap on what the other gives in a trade, on its place in a case, on a trophy board, on a fossil set
+  down (`Hud.show_find`), and in the book: the shelf shows each in the best grade there was, its page (`thing_page.gd`) the size each grade begins at and the
+  record. Its cell glows as a card's does. In the bag the name of one chosen leads to that page, as any other thing's
+  ([ui/hud.md](ui/hud.md) «The name that opens the card»); its size and who got it stand under the name, as much of that as three lines
+  hold (`InventoryWindow.names_of_find`, `ThingLink.fit_first`). On a wall the frame, the cork and the rim are of the grade's metal
+  ([crafting/placed.md](crafting/placed.md); the user's pick «А», 2026-12-25).
 
 **What gives parts.** A way of a card names a deed (`event`) and what it is done with. Acts come by the signals the rules
 have already (`WorldActions.met` and `did`, `Workshop.made` and `beside`, `Wildlife.bit`, `Trades.swapped`, `Duels`,
@@ -53,7 +80,8 @@ has just come (the message of a part). In single player the answer comes at once
 A card taken out and put into another's album is a gift; nothing is made of nothing: the album loses what the bag gets.
 
 **The page.** `KnowledgeBook` tab `album`: a column of ten shelves, three cards in a row, each in the best grade it ever had,
-its name and how far the next one is. A card nothing was got of is dark, with the shelf's sign and a question mark; its page
+its name and how far the next one is. The cards are as wide with the list's bar as without it (`AlbumGrid._lay`): wider ones are taller, and a bar that came and
+went by that stopped the game at some heights of the window. A card nothing was got of is dark, with the shelf's sign and a question mark; its page
 says how it is earned all the same. The dots follow the book's rule ([ui/kit.md](ui/kit.md) «Dots and novelty marks»): the
 marks are `k:<id>` (first got) and `k:<id>:<grade>` (can be put together in it), an arrow in the corner says the same without
 a dot. The page of a card and the viewer hold one `CardStage`; everything else is still pictures: `CardSheet` draws two small
@@ -114,9 +142,11 @@ screen»).
 sketch's lines. They are shot in the game itself with its depth (`tools/art/cards/shot_depth.gd`), so the window goes as deep
 as the world does. A mod's card may give a plain picture of 184×220 (one panel): it lies flat behind the frame; a card without a
 picture shows a dusk. `mini` is the picture in 12×18 points and 16 colours for what is too small for the shader
-(`make_cards.py minis`); a card without one gets it from its picture.
+(`make_cards.py minis`); a card without one gets it from its picture. The things of the collections are drawn, not filmed: a relief each, before a
+filmed scene (`make_cards.py things`); each goes whole into the windows of copper, silver and gold (`fits`), a gem's alone lets it stand before the frame.
 
-**Tests.** `tests/unit/album_test.gd` (the rules, the deeds, the things, the records), `net_requests_test.gd`, `security_test.gd` and
-`request_fuzz_test.gd` (the requests), `save_test.gd` (the album by hand, a card put away to its page, its cell, its wall),
+**Tests.** `tests/unit/album_test.gd` (the rules, the deeds, the things, the records), `specimens_test.gd` (the collections: sizes, names, spending,
+cases, shows), `net_requests_test.gd`, `security_test.gd` and `request_fuzz_test.gd` (the requests), `save_test.gd` (the album by hand, a card put away to
+its page, its cell, its wall; a find got, pinned, looked at and taken off),
 `server_test.gd` (the album over a restart). Pictures:
 `tools/shot.gd` shots `cards-album`, `cards-page`, `cards-unknown`, `cards-viewer`, `cards-making`, `cards-wall`, `cards-bag`, `cards-part`.

@@ -6,6 +6,7 @@ extends RefCounted
 
 const Items := preload("res://src/shared/content/items.gd")
 const VoxelProps := preload("res://src/client/view/voxel_props.gd")
+const CardMini := preload("res://src/client/common/card_mini.gd")
 
 ## The fish seen from the side, a letter a voxel, its top row first, its head to the right: B its back, b its belly,
 ## f a fin, e its eye, g the dark of its gills.
@@ -22,10 +23,17 @@ const SHAPE := [
 const AT := Vector2i(2, 10)
 const OUT := 2
 const EYE := Color(0.06, 0.06, 0.06)
+## The board's rim and plate are of the metal of the trophy's grade (Specimens, CardMini.FRAMES): which of the item's own
+## voxels they are, and the letters of the metal for the rim's top, its sides, its foot and the plate.
+const RIM_Z := 1
+const PLATE_Z := 2
+const METAL := ["w", "l", "m", "l"]
+## The stones of a gem's rim, one after another round it.
+const STONES := ["1", "2", "3"]
 
 
-## Model `m` of a trophy board (not turned) with fish `fish` (its item id, "" none) mounted on it.
-static func mounted(m, fish: String):
+## Model `m` of a trophy board (not turned) with fish `fish` (its item id, "" none) of grade `grade` mounted on it.
+static func mounted(m, fish: String, grade := 0):
 	if fish == "" or not Items.has(fish):
 		return m
 	var w = VoxelProps.drop(Items.get_item(fish))
@@ -39,6 +47,8 @@ static func mounted(m, fish: String):
 	var out = m.get_script().new()
 	for p: Vector3i in m.voxels:
 		out.set_voxel(p, m.voxels[p], m.foliage.has(p))
+	if grade > 0:
+		_trim(out, grade)
 	for row in SHAPE.size():
 		var line: String = SHAPE[row]
 		for x in line.length():
@@ -46,3 +56,28 @@ static func mounted(m, fish: String):
 			if colours.has(c):
 				out.set_voxel(Vector3i(AT.x + x, AT.y - row, OUT), colours[c])
 	return out
+
+
+## The rim and the plate of board `m` in the metal of grade `grade`: lit from above, a gem's set with stones.
+static func _trim(m, grade: int) -> void:
+	var colours: Dictionary = CardMini.FRAMES[grade].colours
+	var metal: Array = METAL.map(func(k: String) -> Color: return Color(colours.get(k, colours.l)))
+	var face := {}
+	for p: Vector3i in m.voxels:
+		if p.z == RIM_Z:
+			face[Vector2i(p.x, p.y)] = true
+	for p: Vector3i in m.voxels.keys():
+		var at := Vector2i(p.x, p.y)
+		if p.z == PLATE_Z:
+			m.set_voxel(p, metal[3])
+			continue
+		if p.z != RIM_Z:
+			continue
+		var up: bool = not face.has(at + Vector2i(0, 1))
+		var down: bool = not face.has(at - Vector2i(0, 1))
+		if not (up or down or not face.has(at + Vector2i(1, 0)) or not face.has(at - Vector2i(1, 0))):
+			continue
+		var c: Color = metal[0] if up else metal[2] if down else metal[1]
+		if colours.has("1") and (at.x * 3 + at.y * 5) % 7 == 0:
+			c = Color(colours[STONES[(at.x + at.y) % STONES.size()]])
+		m.set_voxel(p, c)

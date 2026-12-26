@@ -9,6 +9,7 @@ extends MarginContainer
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const TabRow := preload("res://src/client/ui/tab_row.gd")
 const NewsMarks := preload("res://src/client/ui/news_marks.gd")
+const Lang := preload("res://src/shared/content/lang.gd")
 
 ## As tall as the buttons it stands in a line with.
 const TALL := 30
@@ -17,6 +18,8 @@ const PICTURE := 24
 const GAP := 6
 ## The least room for the words.
 const LEAST := 40
+## So many lines of words stand beside the panel's switches; more would make its window taller.
+const LINES := 3
 
 var picture := TextureRect.new()
 var words := UiStyle.label()
@@ -81,21 +84,32 @@ func fit(room: int, opens: bool, unread := false) -> void:
 	_wrap(maxi(room, LEAST))
 
 
-## Makes the words as narrow as they can be in as few lines as `free` UI pixels give them, all of about one length. A label
-## breaks a line where the space after a word does not fit any more: it is wider by that than what is seen of it, and what
-## stands after it stands by what is seen.
+## Lays it out (fit) with the first of the texts `said` that takes no more than LINES lines, or with the last of them: from
+## the fullest to the shortest.
+func fit_first(said: Array[String], room: int, opens: bool, unread := false) -> void:
+	for text in said:
+		words.text = text
+		fit(room, opens, unread)
+		if words.get_line_count() <= LINES:
+			return
+
+
+## Makes the words as narrow as they can be in as few lines as `free` UI pixels give them, all of about one length; a line
+## that is begun in the text itself is broken apart from the others. A label breaks a line where the space after a word does
+## not fit any more: it is wider by that than what is seen of it, and what stands after it stands by what is seen.
 func _wrap(free: int) -> void:
 	var space := UiStyle.text_width(" ")
 	var seen := 0.0
 	# With that space past the room, or where the last line would take it for letters, within it.
 	for wide: float in [free + space, free]:
-		var rows := UiStyle.text_balanced(words.text, UiStyle.text_lines(words.text, wide)).split("\n")
 		var asks := 0.0
 		seen = 0.0
-		for i in rows.size():
-			var w := UiStyle.text_width(rows[i])
-			seen = maxf(seen, w)
-			asks = maxf(asks, w + space if i < rows.size() - 1 else w)
+		for part in Lang.t(words.text).split("\n"):
+			var rows := UiStyle.text_balanced(part, UiStyle.text_lines(part, wide)).split("\n")
+			for i in rows.size():
+				var w := UiStyle.text_width(rows[i])
+				seen = maxf(seen, w)
+				asks = maxf(asks, w + space if i < rows.size() - 1 else w)
 		words.custom_minimum_size.x = minf(ceilf(asks), wide)
 		if seen <= free:
 			break

@@ -12,6 +12,7 @@ const Items := preload("res://src/shared/content/items.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const CardMini := preload("res://src/client/common/card_mini.gd")
 const Content := preload("res://src/shared/content/content.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
@@ -181,14 +182,17 @@ static func breed_path(item: Dictionary, breed: String) -> String:
 	return icon_path({"bundle": item.get("bundle", ""), "mod": item.get("mod", ""), "icon": "%s_%s" % [item.icon, breed]})
 
 
-## The glow of a cell with stack `s` in it (HotbarSlot.grade): the grade of its quality, a collectible card's its own;
-## -1 for none.
+## The glow of a cell with stack `s` in it (HotbarSlot.grade): the grade of its quality, a collectible card's or a fine
+## specimen's (Specimens) its own; -1 for none.
 static func glow_of(s) -> int:
 	if s == null:
 		return -1
 	if CardThings.is_card(s[0]):
 		var c := CardThings.read(Inventory.text_of(s))
 		return HotbarSlot.CARD_TINTS + c[1] if not c.is_empty() else -1
+	var fine := Specimens.grade_of(s[0], Inventory.text_of(s))
+	if fine > 0:
+		return HotbarSlot.CARD_TINTS + fine
 	return Quality.grade(Inventory.quality(s))
 
 

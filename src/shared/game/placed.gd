@@ -237,7 +237,7 @@ static func top_point(e: Dictionary, slot: int) -> Vector3:
 ## The thing on slot `slot` of table `e`, "" for none.
 static func top_thing(e: Dictionary, slot: int) -> String:
 	var top: Array = e.get("top", [])
-	return str(top[slot]) if slot >= 0 and slot < top.size() else ""
+	return Specimens.parted(str(top[slot]))[0] if slot >= 0 and slot < top.size() else ""
 
 
 ## Whether the thing on slot `slot` of table `e` is lit.
@@ -246,15 +246,16 @@ static func top_lit(e: Dictionary, slot: int) -> bool:
 
 
 ## Cases for insects (backlog 2г item 12): a thing hung on a wall whose item has `pins` holds that many insects
-## (items with `insect`) pinned, kept in its record as `top` like a table's things (InsectCase draws them).
+## (items with `insect`) pinned, kept in its record as `top` like a table's things (InsectCase draws them), a fine one
+## (Specimens) with its size and its finder.
 
 ## True for a case for insects (an item with `pins`).
 static func is_case(e: Dictionary) -> bool:
 	return not is_light(e) and int(Items.get_item(e.get("item", "")).get("pins", 0)) > 0
 
 
-## What a tap of `who` holding `held` on case `e` does: "pin" (the insect in the hand into its first empty place),
-## "unpin" (the last one pinned back into the bag) or "" (nothing: no insect in the hand and none pinned, or full).
+## What a tap holding `held` does on case `e`: "pin" (the insect in the hand into its first empty place), "look" (at the
+## card of the one tapped: no insect in the hand, or no place for it) or "" (nothing: none pinned).
 static func pin_action(e: Dictionary, held: String) -> String:
 	var top: Array = e.get("top", [])
 	var most := int(Items.get_item(e.item).get("pins", 0))
@@ -264,45 +265,61 @@ static func pin_action(e: Dictionary, held: String) -> String:
 			used += 1
 	if held != "" and Items.get_item(held).get("insect", false) and used < most:
 		return "pin"
-	return "unpin" if used > 0 else ""
+	return "look" if used > 0 else ""
 
 
-## `who` taps case `e`, where the land lets them build (pin_action): the insect in the hand in use is pinned in
-## its first empty place, else the last one pinned goes back into the bag. The case is set down anew with it, so
-## every copy hears of it (removed, added). True if anything changed.
+## `who` pins the insect in the hand in use, the finest of its kind in the bag, in the first empty place of case `e`, where
+## the land lets them build (pin_action). The case is set down anew with it, so every copy hears of it (removed, added).
+## True if anything changed.
 func tap_pin(who, e: Dictionary) -> bool:
 	if not is_case(e) or not lets(who, e, "build"):
 		return false
 	var held: String = who.held() if who != null else ""
-	var most := int(Items.get_item(e.item).get("pins", 0))
-	var top: Array = e.get("top", []).duplicate()
-	top.resize(most)
-	for i in most:
-		if top[i] == null:
-			top[i] = ""
-	match pin_action(e, held):
-		"pin":
-			if who.inventory.remove(held, 1) < 1:
-				return false
-			top[top.find("")] = Items.get_item(held).id
-		"unpin":
-			var last := -1
-			for i in most:
-				if str(top[i]) != "":
-					last = i
-			if who.give(top[last], 1) < 1:
-				who.nag("full", "[the_bag_is_full]")
-				return false
-			top[last] = ""
-		_:
-			return false
+	if pin_action(e, held) != "pin":
+		return false
+	var one = who.inventory.use_slot(Specimens.finest(who.inventory.slots, Items.get_item(held).id), 1)
+	if one == null:
+		return false
+	var top: Array = e.top.duplicate()
+	top[top.find("")] = Specimens.joined(one[0], Inventory.text_of(one))
 	_renew(e, {"top": top})
 	return true
 
 
+## What a thing on a wall or on the ground shows of the collections at its place `slot`: [its item, its text (Specimens)] of
+## the insect pinned there in case `e`, of the trophy on board `e` (place 0), of `e` itself set down (a fossil, place 0); []
+## for nothing.
+static func find_in(e: Dictionary, slot: int) -> Array:
+	if is_trophy_board(e):
+		var on := trophy_of(e)
+		return [on.fish, Fishing.trophy_text(on.grams, on.angler)] if slot == 0 and not on.is_empty() else []
+	if is_case(e):
+		var top: Array = e.get("top", [])
+		return Specimens.parted(top[slot]) if slot >= 0 and slot < top.size() and top[slot] != "" else []
+	return [e.item, e.get("text", "")] if slot == 0 and not is_light(e) and not Specimens.sizes(e.item).is_empty() else []
+
+
+## `who` takes what is in place `slot` of case `e`, or on trophy board `e` (place 0), back into the bag with its size and its
+## finder, where the land lets them build. The thing is set down anew without it. True if it went.
+func take_off(who, e: Dictionary, slot: int) -> bool:
+	var one := find_in(e, slot) if is_case(e) or is_trophy_board(e) else []
+	if one.is_empty() or not lets(who, e, "build"):
+		return false
+	if who.give(one[0], 1, 0, Inventory.NORMAL, one[1]) < 1:
+		who.nag("full", "[the_bag_is_full]")
+		return false
+	if is_trophy_board(e):
+		_renew(e, {"text": ""})
+	else:
+		var top: Array = e.top.duplicate()
+		top[slot] = ""
+		_renew(e, {"top": top})
+	return true
+
+
 ## `who` taps trophy board `e` (backlog 2г item 16), where the land lets them build (trophy_action): the heaviest
-## trophy of the fish in the hand in use is hung on it, the one there going back into the bag; an empty hand takes
-## the one there back. The board is set down anew with it, so every copy hears of it. True if anything changed.
+## trophy of the fish in the hand in use is hung on it, the one there going back into the bag. The board is set down
+## anew with it, so every copy hears of it. True if anything changed.
 func tap_trophy(who, e: Dictionary) -> bool:
 	if not is_trophy_board(e) or not lets(who, e, "build"):
 		return false
@@ -316,11 +333,7 @@ func tap_trophy(who, e: Dictionary) -> bool:
 				who.nag("full", "[the_bag_is_full]")
 				return false
 			var s: Array = who.inventory.take_slot(i, 1)
-			text = s[0] + "|" + Inventory.text_of(s)
-		"take":
-			if who.give(on.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(on.grams, on.angler)) < 1:
-				who.nag("full", "[the_bag_is_full]")
-				return false
+			text = Specimens.joined(s[0], Inventory.text_of(s))
 		"lighter":
 			who.nag("trophy", "[trophy_on_board_is_heavier]")
 			return false

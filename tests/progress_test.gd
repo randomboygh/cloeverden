@@ -427,10 +427,11 @@ func _wanted(id: String) -> bool:
 		return true
 	var item := Items.get_item(id)
 	# A thing to set down is kept until it is; one made and left in the bag (a hatch, a painting) goes once no
-	# recipe needs it: they and the luck of digging (fossils, amber) filled the bag, and peas given for a stew
-	# found no room (CI 2026-12-16, #1395).
+	# recipe needs it, and so does what only luck in digging gives and nobody sets down (fossils, amber): they filled
+	# the bag, and peas given for a stew found no room (CI 2026-12-16, #1395).
 	if item.get("prop", "none") != "none":
-		return not Crafting.RECIPES.any(func(r: Dictionary) -> bool: return r.makes == id and made.has(r.id))
+		var ways := Crafting.RECIPES.filter(func(r: Dictionary) -> bool: return r.makes == id)
+		return not ways.is_empty() and not ways.any(func(r: Dictionary) -> bool: return made.has(r.id))
 	# The strongest tool of each kind is kept (a copper pickaxe digs what the stone one
 	# does not, and the stone one goes), of two as strong the one earlier in the bag.
 	var kind: String = item.get("tool", "none")
@@ -585,6 +586,7 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 	if not Crafting.in_season(r, own_season):
 		clock.season = Crafting.SEASON_IDS.find(r.seasons[0])
 	_learn_level(r)
+	_make_room(r, times)
 	var why: String = main.host.workshop.why_not(r)
 	var started: int = main.host.workshop.start(r, times)
 	clock.season = own_season
@@ -618,7 +620,7 @@ func _craft_now(r: Dictionary, times: int) -> bool:
 	var got: int = inv.count(r.makes) - before
 	if got < r.count * times:
 		return _fail("%s: made %d of %d (%s)" % [r.title, got, r.count * times,
-			"waits for its station" if main.host.workshop.waiting() else "the bag is full?"])
+			"waits for its station" if main.host.workshop.waiting() else "the bag: %s" % [_in_bag()]])
 	print("made %s ×%d" % [r.title, got])
 	# A thing to set down that goes into the one being made (a feather bed into the canopy bed) stays in the bag for it, and
 	# is made again to be set down when its own turn comes.
@@ -659,6 +661,10 @@ func _obtain_more(id: String, n: int) -> bool:
 	while inv.count(id) < n:
 		if swings > MAX_SWINGS:
 			return _fail("out of swings while getting %s" % Items.title(id))
+		# A full bag takes nothing up: the four needles of a bar had filled its last slots, and the sand dug for the next
+		# crucible stayed on the ground (#1840's run, 2026-12-26).
+		if inv.room_for(id) == 0:
+			_make_room({"makes": id, "count": 1}, 1)
 		# Made by a recipe if there is one (planks lie in the world only where someone
 		# built with them), else got from the world.
 		var r := _recipe_for(id)
@@ -686,8 +692,13 @@ func _obtain_more(id: String, n: int) -> bool:
 			return _fail("no way known to get %s" % Items.title(id))
 		tries += 1
 		if tries > 2000:
-			return _fail("%s does not come; the bag: %s" % [Items.title(id), inv.slots.map(func(x): return "%s×%d" % [x[0], x[1]] if x != null else "")])
+			return _fail("%s does not come; the bag: %s" % [Items.title(id), _in_bag()])
 	return true
+
+
+## What lies in the bag, slot by slot, for a message.
+func _in_bag() -> Array:
+	return main.host.player.inventory.slots.map(func(s): return "%s×%d" % [s[0], s[1]] if s != null else "")
 
 
 ## The recipe that makes item `id`, else the one that gives the most of it on the side
@@ -920,6 +931,25 @@ func _tidy() -> void:
 		if s == null:
 			continue
 		if not _wanted(s[0]) or (kept.has(s[0]) and _only_ahead(s[0])):
+			main.host.player.throw_away(i, s[1])
+		kept[s[0]] = true
+
+
+## Room in the bag for what recipe `r` makes `times` over: where slots are short, what lies in several of them goes down
+## to one, but for what the recipes being made take themselves. Logs alone fill up to nine of the bag's slots, and once
+## three were left for the four needles of one bar (main after #1813, 2026-12-25).
+func _make_room(r: Dictionary, times: int) -> void:
+	var inv = main.host.player.inventory
+	var slots := ceili(float(r.count * times) / Items.stack_size(r.makes))
+	var takes := {}
+	for c: Dictionary in crafting:
+		takes.merge(_materials(c, inv))
+	var kept := {}
+	for i in inv.slots.size():
+		var s = inv.slots[i]
+		if s == null or takes.has(s[0]) or inv.slots.count(null) >= slots:
+			continue
+		if kept.has(s[0]):
 			main.host.player.throw_away(i, s[1])
 		kept[s[0]] = true
 

@@ -196,9 +196,10 @@ class Who extends RefCounted:
 	var vitals := Vitals.new()
 	var finds := Finds.new()
 	var position := Vector3.ZERO
-	## The fishing line's float and a bite at it (Fishing).
+	## The fishing line's float, a bite at it and which float it is (Fishing).
 	var line := Vector3.INF
 	var bite := false
+	var line_float := 1
 	var held_back: Array[Vector3] = []
 	var heavy_told := false
 	var sacks: Array[Vector3] = []

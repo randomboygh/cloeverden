@@ -1,0 +1,74 @@
+# The cards of this bundle's collection (Cards.COLLECTIONS, docs/systems/cards.md): what the thing `of` looks like on the
+# whole screen, on a wall and in the book. The pictures (cards/<id>.png) are drawn by tools/art/cards/make_cards.py things.
+- id: crystal
+  title: "[resources.items.crystal]"
+  description: "[resources.items.crystal.about]"
+  category: curio
+  order: 120
+  of: resources:crystal
+  size: [4.0, 42.0]
+  unit: cm
+  picture: cards/crystal.png
+  mini: "#1d20329099b0474c60cdd5e15e6378bec6d4413b44131521fafdfd2d3341687aa13b4051a6b1c77b7c90dde4ecedf3f6:77006622b90777996b412907079bbb552990900b2283b9bbb29b118eb22bd1b4f1fcb5444e4c81fc48246fcc8af51f24d33181ecc501113cf1333a5c8a3cfcceca84535ce518a3394fc33ec3a8a24d55c35e4fb24941d14d29044200b27007244d14bb4bbbd4722bb2466bd2"
+  gloss: 0.5
+  sheen: 0.25
+- id: amethyst
+  title: "[resources.items.amethyst]"
+  description: "[resources.items.amethyst.about]"
+  category: curio
+  order: 130
+  of: resources:amethyst
+  size: [1.0, 60.0]
+  unit: ct
+  picture: cards/amethyst.png
+  mini: "#d9bdef402a567761901c0e2fa58ac0faecff311e3c2d0f4db284de57406d7041a85d37884a158b4f2c6c906cb4c6a8de:336619d1666333331eb11113366670e11d1661d1754799d611d22507fd112120ef8b5dd9e4e5a0fe5bfde540a8480a5d2fe0a4f80c0db080e00e0c83484ff8f20ee00af048fb04e0ffefb00a0a04e5b4c50efa0b731e2222eb93777336333799994219299922399136911629"
+  gloss: 0.5
+  sheen: 0.25
+- id: emerald
+  title: "[resources.items.emerald]"
+  description: "[resources.items.emerald.about]"
+  category: curio
+  order: 140
+  of: resources:emerald
+  size: [0.5, 30.0]
+  unit: ct
+  picture: cards/emerald.png
+  mini: "#57ad8010483053806f9af6c28bcea8e5f8ed0b2c1c236143c6c2bc347157888e8e25905e74f1af61d899b7f8d47eb595:66611111166666677729711666699e54b9711717b33099777999bdcb19994597bccb1282de61bd3b1d52b30503e21cd7b34c74ef0e01b34c24d30e9773ecf40c7f341d334fd370319ff3e0de733188fdebc4b32798428ad0b31711aaaa2a211792a7669177226229172771a9"
+  gloss: 0.5
+  sheen: 0.25
+- id: topaz
+  title: "[resources.items.topaz]"
+  description: "[resources.items.topaz.about]"
+  category: curio
+  order: 150
+  of: resources:topaz
+  size: [1.0, 80.0]
+  unit: ct
+  picture: cards/topaz.png
+  mini: "#d3c7a4443528c77514685954eba63b9c55105e4624271a12fbd27cf9f9e5d6ac744832128e7e727f5a2db07e34f3e5b3:7bb166661b177b1660d6b7177766d9a66b11b16bf9f2d611116e8882d6b7616e48f55dbbdbbe8f855d66fdbe88fe566cf8be8ff2560f48558ff45d8aefae89f45fa568858f9428e6b4f289f44f276ef4ecad4f2666f83aaacf51bb7716d1771d33c3663bbbcc7331b63667c3"
+  gloss: 0.5
+  sheen: 0.25
+- id: ruby
+  title: "[resources.items.ruby]"
+  description: "[resources.items.ruby.about]"
+  category: curio
+  order: 160
+  of: resources:ruby
+  size: [0.5, 25.0]
+  unit: ct
+  picture: cards/ruby.png
+  mini: "#fa93ab34091b58253e84546ad95f7defb8c55007222006149d7c89f17695ffe4eb713850ab2e51faccd7e3a2b1900f34:7777111112777711666638b717166886b32713b69ddcb3b76b3295922b2163824e0f16663de6455f1453c95195df200bf9069edfc006f0eec5dcee966949f55c09f6b945c40f04f1b84d440f54b2388d49e4a48bb383980c8c21b122177717223383263666331bb21131118b"
+  gloss: 0.5
+  sheen: 0.25
+- id: turquoise
+  title: "[resources.items.turquoise]"
+  description: "[resources.items.turquoise.about]"
+  category: curio
+  order: 170
+  of: resources:turquoise
+  size: [2.0, 90.0]
+  unit: ct
+  picture: cards/turquoise.png
+  mini: "#1b626f0a1b1e57291857dad3d0f8ea549d9d174148385e5b328c908cf1e4334b3f3bbfc31a2e2f96c9c13b70735f797f:c11111cc1111c11ccc6a1111aaa7776aa111cc667ee7a6ac66608935e0e7600833b8388e0849808ddb88094350b9b3b8abbb0eeb3b072e8544930c22f38d49335952bdb83bb83d308bb0b88053b68622aed32e60e8222fbb0607aeecc16008ff7fd50058d5ff1ee76aeaacf7"
+  gloss: 0.7
+  sheen: 0.1

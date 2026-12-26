@@ -19,7 +19,8 @@ extends "res://src/client/ui/kit/window.gd"
 ## stack is as named groups of small wells side by side (FactChips.item_groups: weight, food, the
 ## bag, the tool's work, what a weapon shoots, wear), or with nothing chosen what the switches are at, in
 ## words; and a line of buttons that do one thing each (_build_actions). A weapon with nothing in the
-## bag to shoot shows inactive (HotbarSlot.inactive), its «Заряды» a red «нет». The craft
+## bag to shoot shows inactive (HotbarSlot.inactive), its «Заряды» a red «нет». Of a skill or a state of the character
+## tapped (_tell_of) the panel tells in the same room what it does (PersonHints). The craft
 ## tab (CraftPanel) has its own cells and panels; opened at a station it starts there.
 ## Opens over the running world, which goes on; taps inside it do not reach the world.
 
@@ -51,9 +52,11 @@ const CraftPanel := preload("res://src/client/ui/craft_panel.gd")
 const FactChips := preload("res://src/client/ui/fact_chips.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PersonPanel := preload("res://src/client/ui/person_panel.gd")
+const PersonHints := preload("res://src/client/ui/person_hints.gd")
 const WearList := preload("res://src/client/ui/wear_list.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Fishing := preload("res://src/shared/game/fishing.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const DragScroll := preload("res://src/client/ui/drag_scroll.gd")
 const SlotDrag := preload("res://src/client/ui/slot_drag.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -105,6 +108,8 @@ const COLUMNS := 8
 const ROWS := 4
 ## The room between the bag's slots and a chest's, and between chests.
 const CHEST_GAP := 2
+## The height of the line of buttons at the panel's foot.
+const LINE_TALL := 30
 ## How long a storage tapped in the world waits for its strip to be laid out and glided
 ## to, in ms (_glide).
 const GLIDE_WAIT := 3000
@@ -181,6 +186,10 @@ var _details_width := 0
 var _details_gap: Control
 ## The slot of the figure chosen (a slot of Inventory.WEAR_SLOTS, "hand0", "hand1"), "" for none.
 var _worn := ""
+## The skill or the state of the character the panel tells about (PersonPanel.asked), "" for none, and what it tells
+## (PersonPanel.hint).
+var _told := ""
+var _hint := {}
 ## The bag's slot the last thing worn by a tap on the figure's chosen slot came from,
 ## where what was worn before came off: the next tap wears the next thing past it.
 var _wear_from := -1
@@ -251,6 +260,8 @@ var _mend_look := -1
 var _set_down: Button
 ## The panel's line of buttons (_build_actions), and the main one with repair and «поставить» joined to it.
 var _use_side: HBoxContainer
+## The line of buttons at the panel's foot; a skill or a state told of has none, its words stand there.
+var _actions: HBoxContainer
 ## The other things that can be made of what lies in the station's slot chosen (StationSlots.show_others).
 var _others: HBoxContainer
 ## The station opened by a tap on it, {} for none: its slots stand first in the list, right over the bag's, till the
@@ -271,6 +282,8 @@ var _takes_out := false
 ## The chosen stack's picture by its name (_info): both are a button that opens its card in «Книга знаний», with «?» till
 ## that was opened once (_marks).
 var _link: ThingLink
+## At the right of the name: the level of the skill told of and the way to the next, the time a state has left.
+var _aside: Label
 var _icon: TextureRect
 var _marks: BookMarks
 ## Dragging over the bag's slots scrolls them.
@@ -425,6 +438,8 @@ func _build_pages(tabs: VBoxContainer) -> void:
 	_person_scroll.add_child(_person_drag)
 	person = PersonPanel.new(game)
 	person.picked.connect(_tap_person)
+	person.asked.connect(_tell_of)
+	person.told_changed.connect(_told_ran)
 	person.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_person_scroll.add_child(person)
 	craft = CraftPanel.new(game)
@@ -531,6 +546,11 @@ func _build_name_row(name_row: HBoxContainer) -> void:
 	_icon = _link.picture
 	_info = _link.words
 	name_row.add_child(_link)
+	_aside = UiStyle.label("", UiStyle.MUTED)
+	_aside.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_aside.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_aside.visible = false
+	name_row.add_child(_aside)
 
 
 ## The line of buttons at the panel's foot, each for one thing (the owner's layout, 2026-12-22): on the left destroy
@@ -540,8 +560,9 @@ func _build_name_row(name_row: HBoxContainer) -> void:
 func _build_actions(info: VBoxContainer) -> void:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 4)
-	line.custom_minimum_size.y = 30
+	line.custom_minimum_size.y = LINE_TALL
 	info.add_child(line)
+	_actions = line
 	_asks.paint = func(b: Button, on: bool) -> void: TabRow.light(b, on, on)
 	_destroy = TabRow.icon_button(UiStyle.icon("trash"), "[destroy]", func() -> void:
 		if _asks.ask(_destroy):
@@ -792,6 +813,26 @@ func _tap_person_now(k: String) -> void:
 	refresh()
 
 
+## A tap on a skill or a state of the character (PersonPanel.asked): the panel tells about it, the next tap lets it go,
+## and one within DOUBLE_TAP_MS opens its page in «Книга знаний», as with a stack of the bag.
+func _tell_of(what: String) -> void:
+	if not _person_drag.take_tap():
+		return
+	if wear.is_open():
+		wear.close()
+	var now := Time.get_ticks_msec()
+	if _told == what and now - _picked_ms <= DOUBLE_TAP_MS:
+		_picked_ms = -100000
+		_ask_book()
+		return
+	var again := _told == what
+	let_go()
+	if not again:
+		_told = what
+		_picked_ms = now
+	refresh()
+
+
 ## The slot of bag `inv` with the next thing to wear in body slot `k`: the first after
 ## slot `from` (where what was worn before came off, see _wear_from) that is another
 ## thing, -1 past the last (take off then). Nothing worn: the first, the bag with the
@@ -861,11 +902,12 @@ func show_tab(tab: String) -> void:
 	craft.refresh_now()
 
 
-## The tab «Персонаж» is left (another one shown, the window closed): its slots, lit while their lists are new
-## (PersonPanel.refresh), were seen.
+## The tab «Персонаж» is left (another one shown, the window closed): what is lit on it while it is new
+## (PersonPanel.refresh) was seen, and the panel no longer tells of a skill or a state.
 func _left_person() -> void:
 	if visible and _tab == "person":
-		NewsMarks.see("figure/slots")
+		NewsMarks.see("figure")
+		_told = ""
 
 
 ## The tab «Команда» shown, or the asks of other players changed (Hud.asks): it lists them anew, and carries a
@@ -1225,6 +1267,11 @@ func layout(screen: Vector2) -> void:
 	if _at_bottom(screen):
 		high = minf(high, floorf(screen.y * LOW_SHARE))
 	_fit_head()
+	if _told != "" and _body.vertical:
+		_fit_told()
+	elif _told != "":
+		# Beside the page they get what it leaves them, known below.
+		_state_words.text = ""
 	# Beside the page there is room for the third line some things have (a cooked dish), so the window keeps its height.
 	_keep_lines((2 if _body.vertical else 3) if _bag_page.visible else 1)
 	var row := slot + 4
@@ -1279,11 +1326,18 @@ func layout(screen: Vector2) -> void:
 		var rows := clampi(floori((scroll.custom_minimum_size.y + 4 - over) / row), 1, ROWS)
 		scroll.custom_minimum_size.y = rows * row - 4
 		panel.reset_size()
+	if _told != "" and not _body.vertical:
+		_fit_told()
 
 
-## The name pressed: opens what a double tap on the chosen stack does, the card of what is worn or held in the slot of the
-## figure chosen, or with nothing chosen the book's list with the bag's search that found nothing.
+## The name pressed: opens the card in «Книга знаний» of the thing chosen, or of what is worn or held in the slot of the figure
+## chosen; a collectible card, which has none there, itself; with nothing chosen the book's list with the bag's search that
+## found nothing.
 func _ask_book() -> void:
+	if _told != "":
+		if not _hint.page.is_empty():
+			game.hud.open_book_at(_hint.page[0], _hint.page[1])
+		return
 	if _worn != "":
 		game.hud.open_book_at("item", _worn_item())
 		return
@@ -1293,28 +1347,36 @@ func _ask_book() -> void:
 		game.hud.look_in_book(_search.text)
 		return
 	var chest := chests.find_custom(func(e: Dictionary) -> bool: return is_same(e.items, taken_from))
-	if chest >= 0 or taken_from == game.character.inventory:
+	if chest < 0 and taken_from != game.character.inventory:
+		return
+	var id := _named()
+	if id != "" and not CardThings.is_card(id):
+		# (One of a collection too, with «?» till that page was read: its own card on the whole screen is a double tap's.)
+		game.hud.open_book_at("item", id)
+	else:
 		_book(_at, chest)
 
 
-## A double tap on slot `i` of the bag (`chest` -1) or of a chest, or one on its name once chosen: the card of the thing
-## there in «Книга знаний», a collectible card itself on the whole screen.
+## A double tap on slot `i` of the bag (`chest` -1) or of a chest: the card of the thing there in «Книга знаний», a
+## collectible card itself and that of a thing of a collection on the whole screen.
 func _book(i: int, chest: int) -> void:
 	if chest >= chests.size():
 		return
 	var inv = game.character.inventory if chest < 0 else chests[chest].get("items")
 	if inv == null or i >= inv.slots.size() or inv.slots[i] == null:
 		return
+	var home := Kit.place_of.bind(slots[i] if chest < 0 else chest_grids[chest].cells[i])
 	if CardThings.is_card(inv.slots[i][0]):
-		game.hud.show_card_of(Inventory.text_of(inv.slots[i]), Kit.place_of.bind(slots[i] if chest < 0 else chest_grids[chest].cells[i]))
+		game.hud.show_card_of(Inventory.text_of(inv.slots[i]), home)
 		return
-	game.hud.open_book_at("item", inv.slots[i][0])
+	if not game.hud.show_find(inv.slots[i][0], Inventory.text_of(inv.slots[i]), home):
+		game.hud.open_book_at("item", inv.slots[i][0])
 
 
 ## A tap on slot `i` of the bag (`chest` -1) or of chest `chest` of chests: picks it, or
 ## lets the chosen one go. A chest tapped is the one the chest buttons work on. A second tap
-## within DOUBLE_TAP_MS on the stack the first one picked opens its card in «Книга знаний» (and
-## it stays picked).
+## within DOUBLE_TAP_MS on the stack the first one picked opens its card (_book), and it
+## stays picked.
 func tap_slot(i: int, chest := -1) -> void:
 	if not drag.take_tap():
 		return
@@ -1652,6 +1714,7 @@ func let_go() -> void:
 	taken_from = null
 	_at = -1
 	_worn = ""
+	_told = ""
 
 
 ## Keeps the bag in order while its slots are on the screen, whatever changed it: a thing made, picked up or taken out of
@@ -1871,9 +1934,14 @@ func _refresh_now() -> void:
 		var perf = _perf()
 		if perf != null:
 			perf.step_in("figure")
+		person.told = _told
 		person.chosen = _worn
 		if perf != null:
 			perf.step_out()
+	# The state told of is over.
+	if _told != "" and not person.lasts():
+		_told = ""
+		person.told = ""
 	_nowhere = false
 	_in_book = false
 	if _bag_page.visible:
@@ -2092,10 +2160,15 @@ func _show_slots(bag, cells: Array, idle := {}) -> void:
 func _show_line(inv) -> void:
 	var s = taken_from.slots[_at] if taken_from != null else null
 	var bag := _bag_page.visible
+	_actions.visible = _told == ""
+	if _told != "":
+		return
+	_aside.visible = false
 	switches.visible = bag
 	switches.show_now(s[0] if s != null else "")
 	_facts.visible = s != null or not bag
 	_state_words.visible = not _facts.visible
+	_state_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if _state_words.visible:
 		_state_words.text = ("[not_near_see_book]" if _in_book else "") if _nowhere \
 			else StationSlots.hint(_station()) if not _station().is_empty() \
@@ -2117,6 +2190,9 @@ func _show_info(inv) -> void:
 	_takes_out = false
 	_lays_in = false
 	_others.visible = false
+	if _told != "":
+		_show_told()
+		return
 	if _worn != "":
 		_show_worn(inv)
 		return
@@ -2125,24 +2201,24 @@ func _show_info(inv) -> void:
 		return
 	var mine: bool = s != null and taken_from == inv
 	if s == null:
-		_info.text = "[nothing_found]" if _nowhere else "[pick_an_item]" if not inv.is_empty() else "[empty_pick_up_branches_and]"
+		_info.text = "[nothing_found]" if _nowhere else "[pick_thing_skill_state]" if _person_scroll.visible else "[pick_an_item]" if not inv.is_empty() else "[empty_pick_up_branches_and]"
 		_facts.show_groups([])
 	else:
 		var id: String = s[0]
 		# The count only for more than one.
 		# Where it lies the window shows by itself: no «в сундуке» after the name.
 		var dye := Inventory.dye_of(s)
-		# A trophy fish (backlog 2г item 16): its weight and its angler.
-		var grams := Fishing.trophy_grams(Inventory.text_of(s)) if Items.get_item(id).get("trophy", 0.0) > 0.0 else 0
-		var angler := Fishing.trophy_angler(Inventory.text_of(s))
+		# A fine thing of a collection, a trophy fish among them: its size and who got it, on a line of their own (_fit_name).
+		var trophy := Specimens.line(id, Inventory.text_of(s), ", ")
+		if trophy != "":
+			trophy = "\n" + trophy
 		# A live animal of a species with breeds: its breed (a hen caught or taken up).
 		var breed := Inventory.breed_of(s)
-		var trophy := (Lang.f("[trophy_in_bag]", [grams / 1000.0, angler]) if angler != "" \
-			else Lang.f("[trophy_in_bag_nameless]", [grams / 1000.0])) if grams > 0 else ""
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
 				else trophy if trophy != "" else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
-				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) else ""]
+				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) \
+					and Fishing.float_of(s) == 0 else ""]
 		if Books.title_of(s) != "":
 			# A written book by its title (Books).
 			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])
@@ -2289,6 +2365,57 @@ func _show_worn(inv) -> void:
 	_use.disabled = id == ""
 
 
+## The panel at the bottom telling about the skill or the state chosen (PersonHints), in the room the facts and the
+## buttons take for a thing.
+func _show_told() -> void:
+	_hint = person.hint()
+	_info.text = _hint.name
+	_info.add_theme_color_override("font_color", UiStyle.INK)
+	_icon.texture = _hint.picture
+	_aside.text = "\n".join(_hint.side)
+	_aside.visible = _aside.text != ""
+	_facts.visible = not _hint.groups.is_empty()
+	_facts.show_groups(_hint.groups)
+	_fit_told()
+
+
+## As many words of what is told of as the panel has room for now: a screen turned since has room for others.
+func _fit_told() -> void:
+	var wide := float(_details_width - 2 * UiStyle.WELL_PAD)
+	var line := UiStyle.text_tall(["1\n1"], wide) - UiStyle.text_tall(["1"], wide)
+	_state_words.text = PersonHints.words(_hint, wide, floori((_told_tall(wide) + 3.0) / line))
+	_state_words.visible = _state_words.text != ""
+	_state_words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# At once, or the window is measured by the lines they took in the width before.
+	_state_words.size.x = wide
+
+
+## The room the words of what is told have under its wells, `wide` across: with them as much as the facts of a thing and
+## the line of buttons, on a wide screen what the page beside gives.
+func _told_tall(wide: float) -> float:
+	var under := _under_name()
+	if not _body.vertical:
+		under = maxf(under, _person_scroll.custom_minimum_size.y - 2 * UiStyle.WELL_PAD - LINE_TALL - NotchPanel.LINES)
+	return under - (_facts.lines_at(wide) * (_facts.line_height() + NotchPanel.LINES) if _facts.visible else 0.0)
+
+
+## The height of what stands under the name in the panel: a line of facts and the line of buttons.
+func _under_name() -> float:
+	return _facts.line_height() + NotchPanel.LINES + LINE_TALL
+
+
+## The state told of changed (its time runs) or is over.
+func _told_ran() -> void:
+	if not visible or _told == "" or not _person_scroll.visible:
+		return
+	if not person.lasts():
+		let_go()
+		refresh()
+	else:
+		_show_told()
+		_fit_name()
+
+
 ## The button that mends the tool chosen in bag `inv` (null: none of it is chosen), one for both ways, its picture
 ## saying which: the wrench where a station can repair it now and where no whetstone would do, else the whetstone of the
 ## bag (Whetstone), lit while that is new. One and not two: beside a chest with things in it the row has no room for
@@ -2317,6 +2444,13 @@ func _show_use(what: String) -> void:
 func _keep_lines(n: int) -> void:
 	_facts.keep_lines(n)
 	_state_words.custom_minimum_size.y = _facts.custom_minimum_size.y
+	if _told == "":
+		return
+	# What is told of takes the room of the facts and the buttons of a thing, with its words or without.
+	var left := _told_tall(_details_width - 2 * UiStyle.WELL_PAD) if _body.vertical else 0.0
+	_state_words.custom_minimum_size.y = maxf(left, 0.0)
+	if _facts.visible and not _state_words.visible:
+		_facts.custom_minimum_size.y = _under_name()
 
 
 ## The thing the panel names, the one chosen: of a stack, or worn or held in the slot of the figure; "" for none.
@@ -2332,8 +2466,25 @@ func _named() -> String:
 func _fit_name() -> void:
 	var room := _details_width - 2 * UiStyle.WELL_PAD
 	_state_words.custom_minimum_size.x = room
+	if _told != "":
+		if _aside.visible:
+			room -= ceili(_aside.get_combined_minimum_size().x) + NotchPanel.PARTS
+		var page: Array = _hint.page
+		_link.fit(room, not page.is_empty(), not page.is_empty() and not _marks.visited(BookMarks.page(page[0], page[1])))
+		return
 	var id := _named()
-	_link.fit(room - int(_bottom.cut().x), id != "" or _in_book, id == "" or not CardThings.is_card(id) and not _marks.visited(id))
+	var says: Array[String] = [_info.text]
+	var s = taken_from.slots[_at] if _worn == "" and taken_from != null else null
+	if s != null and not taken_from.works.has(_at) and Specimens.size_in(id, Inventory.text_of(s)) > 0:
+		says = names_of_find(id, Inventory.text_of(s))
+	_link.fit_first(says, room - int(_bottom.cut().x), id != "" or _in_book, id == "" or not CardThings.is_card(id) and not _marks.visited(id))
+
+
+## The names of thing `id` of text `text`, a fine one of a collection (Specimens; a trophy fish too), from the fullest to the
+## shortest: with its size and who got it on a line of their own, with no word of who, the name alone.
+static func names_of_find(id: String, text: String) -> Array[String]:
+	var title := Lang.t(Items.title(id))
+	return [title + "\n" + Specimens.line(id, text, ", "), title + "\n" + Specimens.told(id, Specimens.size_in(id, text)), title]
 
 
 ## «Книга знаний» over the window is closed (Hud._book_closed): what was opened in it loses its «?».

@@ -98,6 +98,9 @@ func _rule_things(kind: String, args: Array) -> Variant:
 					return placed.take_sap(who, e)
 				return not e.is_empty() and Placed.is_target(e) and placed.pluck(who, e)
 		Protocol.PIN_TAP:
+			if _fit(args, [TYPE_VECTOR3I, TYPE_INT]):
+				var e: Dictionary = _near(args[0])
+				return not e.is_empty() and placed.take_off(who, e, args[1])
 			if _fit(args, [TYPE_VECTOR3I]):
 				var e: Dictionary = _near(args[0])
 				if not e.is_empty() and Placed.is_trophy_board(e):
