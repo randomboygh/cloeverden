@@ -76,6 +76,7 @@ func _look(all: bool, stamp: Variant) -> Dictionary:
 		return {"id": a.id, "name": a.name, "key": a.key, "here": a.peer != null, "bot": a.bot, "host": server.is_host(a.key)})
 	out.access = server.access
 	out.log = node.log_lines
+	out.load = node.load_told()
 	if node.tunnel != null:
 		out.tunnel = {"url": node.tunnel.url, "failed": node.tunnel.failed, "link": node.tunnel.link()}
 	var fights = node.session.fight_log

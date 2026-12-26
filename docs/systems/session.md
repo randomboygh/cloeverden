@@ -75,7 +75,8 @@ that the rules read as is.
   together every `THINGS_EVERY` 0.5 s of play; the clock always; characters, beasts,
   storms — when `playing`), then `make_chunks` within the budgets `near_us` / `far_us` set by the client,
   `forget_far` and `sacks.step` (the search of dry ground for a sack). In single player the tree's pause (the menu) or `held` (the death screen) stops the steps but not generation and that search, and generation
-  goes on wider (`PAUSE_ZONE` 7); the server sets `pausable = false`. What each step took is `took_us`, generation
+  goes on wider (`PAUSE_ZONE` 7); the server sets `pausable = false`. What each step took is `took_us` (the server's scene
+  adds its own and counts the load by it, [network/server.md](network/server.md)), generation
   — `spent_us` (`take_spent()` gives it once). It is made and stopped by `local_host.gd`
   ([network.md](network.md)).
 - `src/client/main.gd` — creates the rules in `_ready`, the session in `start_world` (when there is a world,

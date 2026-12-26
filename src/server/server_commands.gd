@@ -126,6 +126,8 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			if not test_command.is_valid():
 				return "[test_does_not_work_here]"
 			return test_command.call(rest, role)
+		"load":
+			return "\n".join(load_words.call()) if load_words.is_valid() else ""
 		"help", "?":
 			return "\n".join(["who: who is in the world; say <words>: tell everyone; kick <who>: put out; stop: stop the server",
 				"motd: the message of the day everyone sees who comes in; motd <text>: write it (\\n a new line); motd -: none",
@@ -137,6 +139,7 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 				"cheats off|host|listed|all, cheats add <who>, cheats remove <name>: who may use the switches of «Testing» here (the owner)",
 				"security [kind or name]: what looked suspicious",
 				"kills [who]: who killed whom, with what, where and how many times in a row; stats [who]: each player's numbers in fights",
+				"load: how the server keeps up: the share of its time it works and at what, its longest tick, pings, traffic, memory",
 				"reload: read the mods' data from disk again (hot reload: numbers, animals, recipes; the world's cells stay)",
 				"test bot+|bot-: bots; test worlds, test world <name>, test new [seed], test new test: another world for the server",
 				"<who>: a player's name or number (who)"])

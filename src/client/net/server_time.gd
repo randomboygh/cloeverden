@@ -10,6 +10,8 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 
 ## The answers kept: of these the quickest is believed.
 const KEEP := 8
+## The ping is the middle one of this many of the last (`ping`).
+const PING_OF := 3
 ## Seconds between two questions while fewer than FIRST answers came, and after.
 const FIRST := 4
 const FIRST_EVERY := 1.0
@@ -45,7 +47,7 @@ func update(net) -> void:
 		return
 	_asked_at = t
 	_waiting = true
-	net.request(Protocol.TIME, []).then(_answered.bind(net, t))
+	net.request(Protocol.TIME, [ping()] if known() else []).then(_answered.bind(net, t))
 
 
 ## The server answered `value` to the question asked over `net` at `asked`.
@@ -71,6 +73,14 @@ func take(sent: float, back: float, server: float) -> void:
 ## Whether the server's clock is known.
 func known() -> bool:
 	return not samples.is_empty()
+
+
+## Seconds an answer takes now: the middle one of the last PING_OF, so that one held up on its way is no slow link; 0 unknown.
+## Told to the server with the next question, for its host to see.
+func ping() -> float:
+	var last := samples.slice(-PING_OF).map(func(s: Array) -> float: return s[0])
+	last.sort()
+	return last[last.size() / 2] if not last.is_empty() else 0.0
 
 
 ## The server's clock less this device's (seconds), by the quickest answer kept; 0 unknown.
