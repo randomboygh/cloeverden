@@ -289,8 +289,8 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   its crown (`fall_angle`, `fall_q` undoing it for a clump's map and a face's facing); its wood over the cut but its
   roots, its chunk keeping the part under it until rebuilt with the stump (`CUT_ROOM`); the crown crushed on the ground
   (`CRUSH_LOW`, `CRUSH_HEAP`, `CRUSH_SPREAD`: what falls under the foot's level + 0.7 is pressed into a heap and pushed
-  aside from the trunk); it fades out lying, its shadow going once half faded. At most 4 fall at once
-  (`TreeHits.FALLS`); more simply vanish. Shots: `stumps-g<n>[-f<frames>-v<way>-a<first>-n<rows>]`,
+  aside from the trunk); it fades out lying, its shadow going once half faded. At most 16 fall at once
+  (`TreeHits.FALLS`, a wood in a meteorite's blow; of those only the ones on the picture); more simply vanish. Shots: `stumps-g<n>[-f<frames>-v<way>-a<first>-n<rows>]`,
   `pieces-g<n>-k<kind>` (`tools/shot.gd`).
   The bushes in 3D (the mockup the user approved, answer 2А; the library's `plan/design/trees-requirements.md`):
   a bush whose `bushes.yaml` record names a `volume` (`content/plants/<bush>/bush/volume.yaml`, written by

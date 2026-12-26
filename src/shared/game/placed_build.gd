@@ -353,11 +353,12 @@ func take_up(who, e: Dictionary) -> bool:
 		Inventory.give_or_lay(who, e.wreath, 1)
 	if not trophy.is_empty():
 		Inventory.give_or_lay(who, trophy.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(trophy.grams, trophy.angler))
-	for id: String in e.get("top", []) + e.get("stuck", []):
-		if id != "":
-			# (An insect pinned has its size and its finder with it.)
-			var one := Specimens.parted(id)
-			Inventory.give_or_lay(who, taken_as(one[0]), 1, 0, Inventory.NORMAL, one[1])
+	var on: Array = e.get("top", []) + e.get("stuck", [])
+	for i in on.size():
+		if on[i] != "":
+			# (An insect pinned has its size and its finder with it, a thing on a table the day of its plate.)
+			var one := Specimens.parted(on[i])
+			Inventory.give_or_lay(who, taken_as(one[0]), 1, 0, Inventory.NORMAL, one[1] if one[1] != "" else plate_text(e, i))
 	# What has run into a cup goes along (take_sap).
 	if sap_in(e) > 0 and sap_beside(e.cell, e.turn) != "":
 		Inventory.give_or_lay(who, sap_beside(e.cell, e.turn), sap_in(e))

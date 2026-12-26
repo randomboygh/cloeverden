@@ -155,6 +155,9 @@ const PEACE_OUT := 4.0
 const NOVELTIES_NIGHT := [["novelties, night: northern lights held", {"hour": 0.0, "held": {"aurora": 1.0}}],
 	# The blue fires round a volcano's crater (CraterFires): as many as may burn at once, with their lights.
 	["novelties, night: crater's fires held", {"hour": 0.0, "crater": true}],
+	# A meteorite coming down before the player again and again (MeteorView.hold): the stone and its smoke across the whole
+	# picture, the shadows running round the trees by its light, the flash and the dust, the hot stone smoking.
+	["novelties, night: a meteorite comes down", {"hour": 0.0, "meteor": true}],
 	# The first minutes after a death (WayBack): the player's light grown wide, the sparks towards the sack.
 	["novelties, night: light and sparks after a death", {"hour": 0.0, "way_back": true}],
 	# The player's shadow from the fires near drawn again every frame, as for one walking (ShadowRefresh.follow).

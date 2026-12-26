@@ -410,6 +410,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   frame, all of it anew every `LOOK_EVERY` s. At most `MOST` (28) burn, all the points of one emitter (a flame 5–8
   points, `SPECKS`; moved `STEPS` (30) times a second, else they cost twice what the rain does), with a `GlowLights` set of their own, faint (`LIGHT_ENERGY`), as the few lights move from fire to
   fire with the view. `Effects.hold_crater` holds one on any ground for the benchmark.
+- `src/client/view/meteor_view.gd` (held by `Effects.meteor`, moved by `Effects.step_meteor` before the sky's light is worked
+  out) — a stone falls from the sky ([phenomena.md](../phenomena.md) «A stone from the sky»). Three quads of one shader
+  (`shaders/meteor.gdshader`, `blast` 0 the flight, 1 the blow, 2 the hot stone's smoke) laid in the plane of the picture, in whole
+  pixels of it (`PixelView.snap`), every tone flat and every speck a square. `Sky.bolide` [the way to it, its colour, how bright]
+  takes the one light that casts over from the moon while it outshines it, by how the eye sees both (`BOLIDE_BLEND`), and turns the
+  night's colours part of the way into the day's; `Sky.blow` is a gust on top of the wind that dies down by itself. The hot stone's
+  own light counts among those a phone's object may have (`MeteorView.shines` in `Effects`' share of `MOBILE_LIGHTS`). The cells that
+  glow are found as `GlowLights` finds its own (`set_spots`). `Effects.hold_meteor` has one come down again and again for the benchmark.
 - `src/client/view/window_glow.gd` (held by `Effects.windows`) — windows lit from inside: `Props` hands over each
   window placed (an item with `window`) with its voxel model; every `PICK_EVERY` s the lit fires and lights set
   down under a roof (`Effects.roofed`) within their reach of a window (and `HEIGHT` up or down) give it a target

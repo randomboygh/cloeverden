@@ -178,13 +178,15 @@ func _pin_near(e: Dictionary, vp_pos: Vector2) -> int:
 
 
 ## What a tap on the top of table `e` at its cell `c` does: "put" (the thing for a table in the hand set
-## there), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
+## there), "ring" (the bell there), "light" (the candle there lit or put out), "take" (the thing there back into the bag) or "".
 func top_action(e: Dictionary, c: Vector3i) -> String:
 	if Items.get_item(game.character.held()).get("on_table", false) and Placed.top_slot_for(e, c, true) >= 0:
 		return "put"
 	var there := Placed.top_thing(e, Placed.top_slot_for(e, c, false))
 	if there == "":
 		return ""
+	if Items.get_item(there).get("bell_reach", 0.0) > 0.0:
+		return "ring"
 	return "light" if Items.get_item(there).get("top_light", 0.0) > 0.0 else "take"
 
 
@@ -265,8 +267,11 @@ func act_of(target: Dictionary) -> Array:
 					return [title, "[set_on_the_shelf_n2]" if on_shelf else "[set_on_the_table_n2]", true]
 				"light":
 					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[put_out_n2]" if Placed.top_lit(e, slot) else "[light_n2]", true]
+				"ring":
+					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[touch_it_n2]", true]
 				"take":
-					return [Lang.t(Items.title(Placed.top_thing(e, slot))), "[take_n2]", true]
+					var plate := Placed.plate_text(e, slot)
+					return [Lang.t(Items.title(Placed.top_thing(e, slot))) + (Lang.f("[fell_on_day]", [plate.to_int()]) if plate != "" else ""), "[take_n2]", true]
 		if Placed.is_part(e) and not Placed.is_clock(e):
 			return [title, "", true]
 		if Placed.is_ball(e):

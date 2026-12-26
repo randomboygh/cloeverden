@@ -127,8 +127,8 @@ func _test_wave() -> void:
 	_check(absf(at.call(0.5) - 0.5) < 0.001 and absf(at.call(4.75) - 0.25) < 0.001, "half come in half a day, three quarters gone near its end")
 	_check(at.call(1.0) > 0.999 and at.call(2.5) == 1.0 and at.call(4.0) > 0.999, "three days of full bloom")
 	var sudden := {"days": 2.0, "rise": 0.0, "fall": 0.0}
-	_check(Phenomena.wave(sudden, 0.5, 0.5 + 0.01 * day) == 1.0 and Phenomena.wave(sudden, 0.5, 0.5 + 1.99 * day) == 1.0,
-		"one with no `rise` and `fall` is whole at once")
+	_check(Phenomena.wave(sudden, 0.5, 0.5) == 1.0 and Phenomena.wave(sudden, 0.5, 0.5 + 1.99 * day) == 1.0 and Phenomena.wave(sudden, 0.5, 0.499) == 0.0,
+		"one with no `rise` and `fall` is whole at once, from the moment it comes")
 
 
 ## The clock's calendar: begins and ends each by the time, tells of it once, holds the one pinned, and a year that has
@@ -192,6 +192,11 @@ func _test_take() -> void:
 	for junk: Array in [[1], ["a"], [[BLOOMS[0]]], [[BLOOMS[0], "0.4"]], [[BLOOMS[0], NAN]], [[3, 0.4]], [[BLOOMS[0], 0.4, 1]], many]:
 		_check(not c.take(junk) and c.running == [[BLOOMS[0], 0.4]], "junk changes nothing: %s" % [str(junk).left(60)])
 	_check(c.take([]) and c.running.is_empty() and told[0] == 2, "none run any more")
+	# One that has a place in the world is told with the middle of its circle.
+	var stone := "biomes:meteorite"
+	_check(c.take([[stone, 0.4, -700, 1200]]) and c.runs(stone) and c.running == [[stone, 0.4, -700, 1200]], "one with a place is taken with it")
+	for junk: Array in [[[stone, 0.4, 1.5, 2]], [[stone, 0.4, "1", 2]], [[stone, 0.4, 1, 1 << 40]], [[stone, INF, 1, 2]], [[stone, 0.4, 1, 2, 3]], [[stone, 0.4, null, 2]]]:
+		_check(not c.take(junk) and c.running == [[stone, 0.4, -700, 1200]], "a place that is none changes nothing: %s" % [str(junk).left(60)])
 
 
 ## The plants of a phenomenon: they stand in its biome's open grass only while it runs, and no other plant moves for

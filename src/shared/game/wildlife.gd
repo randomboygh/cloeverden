@@ -438,6 +438,26 @@ func _keep_off(a: Animal, spec: Dictionary) -> void:
 			return
 
 
+## Something burst at world point `at` (x, z): the beasts within `reach` world units run from there for `seconds`.
+func startle(at: Vector2, reach: float, seconds := 12.0) -> void:
+	for a: Animal in animals:
+		if not a.gone and Vector2(a.pos.x, a.pos.z).distance_to(at) < reach:
+			a.hurt = maxf(a.hurt, seconds)
+			a.hurt_from = Vector3(at.x, a.pos.y, at.y)
+
+
+## The land within `reach` world units of world point `at` (x, z) is another now (Meteor): the beasts that stood on it stand on
+## what is there. Left at the height it had, one more than a step (MAX_STEP) from the ground walks no more.
+func set_down(at: Vector2, reach: float) -> void:
+	for a: Animal in animals:
+		var spec: Dictionary = AiRules.SPECIES[a.kind]
+		if a.gone or a.aloft() or spec.swims or Vector2(a.pos.x, a.pos.z).distance_to(at) >= reach:
+			continue
+		var y := _look_floor(a, spec, a.pos)
+		if y > 0.0 and absf(y - a.pos.y) > MAX_STEP:
+			a.pos.y = y
+
+
 ## What animal `a` has in mind, for the AI's debug (Protocol.MINDS, decision 184):
 ## [id, state, cause (see Animal.cause; "hunt_person" or "defend" in a fight with a
 ## person), hunger 0..1, health, its species' health, where it goes (target), what it

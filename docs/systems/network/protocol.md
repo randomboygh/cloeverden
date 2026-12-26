@@ -43,7 +43,8 @@ shown to the team `marks_share` → `team_marks`: version 9; a piece of the expl
 `duel_ask`, `duel_answer`, `duel_yield` → `duel`, `duel_over`: version 14, [territory/respawn-pvp.md](../territory/respawn-pvp.md); whether the
 player may cheat on the server, `cheats_may` [may, the setting, the clock's own pace]: version 15, [testing.md](testing.md)); the rare phenomena that run,
 `phenomena` [[[id, the share of the season it began at], …]], to one who comes in and at each change: version 18,
-[phenomena.md](../phenomena.md); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
+[phenomena.md](../phenomena.md) (of one that fell from the sky [id, the day, x, z of the middle of its circle], and `meteor` [where, whether
+that is the place itself] as it flies over: came right after version 32); the album of collectible cards, `album_make`, `album_wild`, `album_take`, `album_put` → `album`: version 25,
 [cards.md](../cards.md); the things of the collections got, `finds` [[item, its size, whether its card is new to them], …], and a thing taken off a case or
 a trophy board, `pin_tap` [cell, place]: came right after version 32, [cards.md](../cards.md) «Collections»; a tool made keen with a whetstone, `sharpen` [the bag's cell]: came right after version 30,
 [crafting/workshop.md](../crafting/workshop.md); what lies in a station's slots told as the raw thing with what becomes of it (`works` of a

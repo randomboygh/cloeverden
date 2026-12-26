@@ -13,11 +13,13 @@ the red sockeye in the mountains, the spotted Atlantic salmon in the taiga and t
 and the birch groves (the user's pick, all three of them, 2026-12-22). The third is the flight of the birds (2х item 7): for five days
 in spring wedges of geese, cranes and swans pass overhead to the north, for five in autumn back to the south, and some come down to
 rest (the user's picks 2026-12-23: all three birds, each over its own lands; five to nine geese in a wedge; none to two flocks over a
-player a day; all of them may be hunted).
+player a day; all of them may be hunted). The fourth is the meteorite (2х item 8): once a year, each time in another season, a stone
+falls from the sky into the taiga («A stone from the sky» below).
 
 **Files**
 - `content/*/data/phenomena.yaml` — the records, in the bundle of what they concern (the blooms in
-  `content/biomes/steppe/`, the salmon run in `content/animals/fish/`, the two flights in `content/animals/flocks/`); the fields are told in `src/shared/content/content_schema.gd` (`phenomena`). An additive kind: a
+  `content/biomes/steppe/`, the salmon run in `content/animals/fish/`, the two flights in `content/animals/flocks/`, the meteorite in
+  `content/biomes/taiga/`); the fields are told in `src/shared/content/content_schema.gd` (`phenomena`). An additive kind: a
   world saved before a phenomenon gets it.
 - `src/shared/content/phenomena.gd` — the registry (`ALL`, `BY_ID`, `GROUPS`, `LANDS`: the biomes some phenomenon comes to,
   `BROUGHT`: the animals some phenomenon brings → the ids of those that do; `kinds_of(record)`, `bringing(kind, clock)`: by which
@@ -31,13 +33,15 @@ player a day; all of them may be hunted).
   places in `ALL`); `pin` — one the playtest page holds; `take(list)` — the client's copy, a checked list.
 - The way to the clients: `Session._on_phenomena` gives the world `WorldData.phenomena`; `PlayerLink` sends the event
   `phenomena` [[[id, start], …]] to one who comes in and at each change (protocol version 18); each client counts the
-  wave by its own copy of the clock.
+  wave by its own copy of the clock. An entry of one that fell from the sky is [id, the day it did, x, z of the middle of its
+  circle].
 
 **When one comes.** `season`, `from`..`to` — the shares of the season its beginning is rolled between; `days`, `rise`,
 `fall` — how long it lasts, comes and goes, in days of a season of 14 (a world's longer or shorter seasons stretch them);
 `every` — one year in so many; `chance` — the chance in its year. Those of one `group` take turns in their `order`, a year
 each, each world from another one of them. A new world's first summer is as natural as any: it may begin with the
-poppies.
+poppies. `season: any` is another season each year, the one before the last year's (`Phenomena.season_of`). One that `waits` so many
+days only has its time to come opened by the plan (`Calendar.waiting`): the hour is picked by its own rules.
 
 **What it brings**
 - Plants (`drifts`, `cover`, `twos`, `tall`, `biomes`): `Grass._bloom` adds custom plants marked `phenomenon: true` to the open
@@ -74,17 +78,63 @@ poppies.
 - Parts of a collectible card ([cards.md](cards.md), a way with `event: phenomenon`): for being there while it runs, of one that
   brings animals for one of these near.
 
+**A stone from the sky** (the meteorite, 2х item 8; the user's picks 2026-12-26: once a year of the game, each time in another season;
+some 500–1200 cells off, now and then right before one's eyes and without harm; no place on the map but a circle; a crater 20 cells wide
+with the wood down as far as 34; its look in the game's own flat pixels). `Meteorites` (`src/shared/game/meteorites.gd`,
+`Session.meteorites`, a step of `Session.step_storms`) says when and where, `Meteor` (`meteor.gd`) what it does to the land, `MeteorView`
+(`src/client/view/meteor_view.gd`) shows it.
+- When: from the share of its season rolled for the year it `waits` 9 days for a clear dark night with somebody awake under the open
+  sky (`clear_night`, on the average `SOON` of such a night); past `LATE` of that time any hour and weather will do, past `LAST` anybody.
+  A year it missed (nobody played) is gone.
+- Where (`look_for`, a try a tick, so no frame does much): level dry land of its `biomes` `falls` cells from the one it flies over,
+  that nobody has changed, claimed or set anything on (`UNTOUCHED`), laid out without being made (`LandLayout.lay_out_apart`), with little
+  of the sea on the way there. In `before_eyes` of the years, if that player stands in such a land, 14–17 cells north or south of them
+  instead (`_place_near`): nobody within `HARMLESS`, no building, no tame animal. It hurts nobody: the earth thrown out lies at most
+  `PILES` 2 levels over the land it fell on, so who stands in a hollow beside the crater is not buried (a body gets up onto two), no
+  trunk lies on anybody (`Felling.CLEAR_OF`), nor does the stone, a fall with the ground that is dug away is forgiven (`forget_fall`)
+  and the beasts are put on the new ground (`Wildlife.set_down`), for one more than a step off it walks no more.
+- It flies over everyone at once: `flew` → the event `meteor` [where, whether that is the place itself]. The place is told only to those
+  who see it strike (`WITNESS` cells); the others get the side it goes down on, the middle of its circle, so no client has a crater to give
+  away. As the thunder is over (`TOLD_AFTER`) the calendar tells of it (`Calendar.fallen`): for 5 days its news («on which side») go
+  to everyone, been there or not, and both maps show a dashed circle of 110 cells it lies somewhere in (`PlaceMarks.circles`, `Minimap._draw_circle`).
+  One searches there by the smoke and by the wood that lies away from it.
+- The crater (`Meteor.shape`: a bowl of `CREST` 10 cells, `DEEP` 4.6 levels, a rim, rays of earth, the middle burnt; `_ease` so that
+  its sides can be walked everywhere) and the wood (all of it within `DOWN` 34 cells, ever less as far as `SPARED` 46), each tree away from the
+  middle, whole on gentle slopes too (`rough` of `Felling.blow_over`; where even so it has no room it falls to logs and branches). Struck before one's eyes it goes outwards as a wave (`strike`, `step`, `WAVE` cells a second, at most `WAVE_US` a tick); struck
+  far off it is laid bit by bit as its land is made (`lay`, `LAY_US` a tick), before anybody comes in sight, and only once the land's last
+  stage is done. The ground is dug in squares of 8 by 8 cells: `WorldData.refresh_shapes` works out anew all the ground within the bounds of
+  what was changed, so rings round the middle cost five times as much. A chunk whose trees went down is told of whole
+  (`WorldActions.chunk_changed`: `ChunkStreamer.on_chunk_changed` builds and paints it once, `PlayerLink` sends it once).
+- The stone: six cells of the materials with the roles `meteorite_hot`, `meteorite` (`content/resources/stone`; two pieces of
+  `resources:meteoric_iron` a cell, an iron pickaxe). Hot it glows, smokes and ticks till the next sunrise, or till a bucket of water is
+  poured over it (`ActionsPond.hot_ahead`): it hisses and is dark at once. Digging it hot does no harm.
+- Its iron (`content/tools/meteorite`) is for joy, nothing asks for it: a knife as sharp as steel that lasts twice as long, a lamp that
+  never burns down, a singing bowl a touch on a table rings (`bell_reach`, `bell_sound`), a shard on a stand whose plate says the day
+  it fell (`day_plate`, [furniture-openings.md](crafting/furniture-openings.md)). The content graph finds the iron through
+  `Phenomena.FALLEN`: what falls `lives` in the biomes of the record that `waits` (`ContentWays`).
+- What is seen: the view shows no sky, so the stone passes between the eye and the ground. `Sky.bolide` is its light: while it outshines
+  the moon it is the one light that casts, so the shadows run round the trees. Far off it goes over the edge of the picture, lights the
+  land once more from beyond it and its thunder comes seconds later; near by it comes from behind the player over the whole picture,
+  flashes, throws up earth, its blow bends the grass and the crowns (`Sky.blow`) and the wood goes down behind the ring of dust
+  (`ChunkStreamer.fell_trees`, `TreeHits.blown_from`). One shader draws the flight, the blast and the smoke (`shaders/meteor.gdshader`,
+  the stone's turning pictures `assets/meteor.png` of `tools/art/meteor/meteor.py`), all of it flat tones on the game's own pixels: the user
+  sent a soft, blurred one back. From the player's own eyes (the test views) the flight is only light and sound.
+- Saved in `world.json` (`meteorites`: what fell in the last year, so that a crater whose land is not made yet is laid later; the year each
+  came last; the day of the last fall). A flight saved in the middle has come down.
+- Its article opens, and a card's part comes, for who was awake as it flew over or stood by a crater (`Meteorites.met`).
+
 **To add one**: a record in the bundle of what it concerns, its `title` and `news` in en and ru, a `mark` (a picture of
 `PlaceMarks`), an article. What it brings that no phenomenon brought yet asks `Clock.calendar` by the record's id or a field of its own
 in the schema: on the server a step of the session (`calendar.runs`, `calendar.wave`), on the client the same copy
 (`game.clock.calendar`, its signal `changed`). A thing of a far land is something special, never what progress asks for.
 
-**To see one**: «Testing → World → Rare phenomenon» holds any of them at its height (the cheat `phenomenon`); the shot key
+**To see one**: «Testing → World → Rare phenomenon» holds any of them at its height (the cheat `phenomenon`), a meteorite comes down at
+once, before the one asking if they stand in the taiga (shot key `meteor`: seconds after it is first seen; shots `meteor-*`); the shot key
 `phenomenon` (with `comes`: so many of its animals are waited for by the player; `wedge` [kind, how many, how many cells past the
 player its leader is drawn]: a flock over the player); shots `steppe-*`, `salmon-run*`, `flight-*`. While the playtest page holds a flight a
 flock comes every `FLOCK_PINNED` 20 seconds. The benchmark's run «New» times the steppe plain and in bloom, a river plain and in the
-run, a lake shore with a wedge overhead ([logs.md](logs.md)).
+run, a lake shore with a wedge overhead, a meteorite coming down again and again by night ([logs.md](logs.md)).
 
 **Tests**: `phenomena_test.gd` (the plan, the wave, the calendar, the plants, the lands, the notice, what is brought), `wildlife_run_test.gd`
-(the run), `wildlife_flight_test.gd` (the flight), `shader_pairs_test.gd`,
+(the run), `wildlife_flight_test.gd` (the flight), `meteor_test.gd` (the hour, the place, the crater, the save, the view), `shader_pairs_test.gd`,
 `chunk_job_test.gd`, `view_test.gd` (the texture), `net_requests_test.gd`; `progress_test` gathers feather grass in a held bloom.

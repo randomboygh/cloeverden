@@ -95,17 +95,17 @@ func may_open(who, e: Dictionary) -> bool:
 const BELL_GAP := 2.0
 
 
-## `who` rings bell `e` (is_bell) at `now` (seconds), where the land lets them open doors
-## (Territory "doors"); not again while it still sounds from the last stroke (BELL_GAP, the
+## `who` rings bell `e` (is_bell), or the thing `top` that rings on table `e` (tap_top), at `now` (seconds), where the land
+## lets them open doors (Territory "doors"); not again while it still sounds from the last stroke (BELL_GAP, the
 ## time kept on the thing, not saved). True if it rang (`rang`).
-func ring(who, e: Dictionary, now: float) -> bool:
-	if not is_bell(e) or who == null or not lets(who, e, "doors"):
+func ring(who, e: Dictionary, now: float, top := "") -> bool:
+	if top == "" and not is_bell(e) or who == null or not lets(who, e, "doors"):
 		return false
 	if now - float(e.get("rung", -BELL_GAP)) < BELL_GAP:
 		return false
 	e.rung = now
 	var id: Variant = who.get("id")
-	rang.emit(e, id if id is int else 0)
+	rang.emit(e, id if id is int else 0, top if top != "" else str(e.item))
 	return true
 
 
@@ -373,33 +373,39 @@ func at_mirror(who, e: Dictionary, wanted: Variant) -> bool:
 
 ## `who` taps cell `c` of table `e`, where the land lets them build: with a thing for a table in the hand in
 ## use and a slot there empty (the lowest, Placed.top_slot_for), it is set there; else the highest thing there:
-## one with `top_light` is lit or put out, another goes back into the bag. The table is set down anew with it,
-## so every copy hears of it (removed, added). True if anything changed.
-func tap_top(who, e: Dictionary, c: Vector3i) -> bool:
-	if top_slot_at(e, c) < 0 or not lets(who, e, "build"):
+## one that rings (`bell_reach`) does, whoever taps it (ring, at `now` seconds), one with `top_light` is lit or put out,
+## another goes back into the bag. The table is set down anew with it, so every copy hears of it (removed, added). True if
+## anything changed.
+func tap_top(who, e: Dictionary, c: Vector3i, now := 0.0) -> bool:
+	if top_slot_at(e, c) < 0:
+		return false
+	var held: String = who.held() if who != null else ""
+	var putting: bool = held != "" and Items.get_item(held).get("on_table", false)
+	var slot := top_slot_for(e, c, true) if putting else -1
+	var there := top_thing(e, top_slot_for(e, c, false)) if slot < 0 else ""
+	if there != "" and Items.get_item(there).get("bell_reach", 0.0) > 0.0:
+		return ring(who, e, now, there)
+	if not lets(who, e, "build"):
 		return false
 	var top: Array = e.get("top", []).duplicate()
 	var since: Array = e.get("top_since", []).duplicate()
 	since.resize(top.size())
 	var lit := int(e.get("top_lit", 0))
-	var held: String = who.held() if who != null else ""
-	var putting: bool = held != "" and Items.get_item(held).get("on_table", false)
-	var slot := top_slot_for(e, c, true) if putting else -1
 	if slot >= 0:
-		if who.inventory.remove(held, 1) < 1:
+		var took := []
+		if who.inventory.remove(held, 1, took) < 1:
 			return false
 		top[slot] = Items.get_item(held).id
-		since[slot] = -1.0
+		since[slot] = plate_day(held, took[0][4] if took[0].size() > 4 else "")
 		lit &= ~(1 << slot)
 	else:
 		slot = top_slot_for(e, c, false)
 		if slot < 0:
 			return false
-		var there := top_thing(e, slot)
 		if Items.get_item(there).get("top_light", 0.0) > 0.0:
 			lit ^= 1 << slot
 		else:
-			if who.give(taken_as(there), 1) < 1:
+			if who.give(taken_as(there), 1, 0, Inventory.NORMAL, plate_text(e, slot)) < 1:
 				who.nag("full", "[the_bag_is_full]")
 				return false
 			top[slot] = ""

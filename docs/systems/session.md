@@ -37,7 +37,7 @@ that the rules read as is.
   and the special places they see (`Places.look`, `places.gd`: grottos, sinkholes, springs, caves and lands with a
   biome `landmark`) go into their `Knowledge`, as do `WorldActions.met` and `Wildlife.bit`, the lands a rare phenomenon comes to and
   one met there, `Notice._phenomena`) → `step_storms` (the wind around the
-  players in turn); `sleepers()` — [asleep, all, awake names] for the sleeper's screen (`Protocol.SLEEPERS`, «Asleep: 2 of 3»); `sleep_speed()` — `SLEEP_SPEED` (12) while all live players sleep, otherwise 1: the
+  players in turn, and the stones that fall from the sky, `Session.meteorites`, [phenomena.md](phenomena.md)); `sleepers()` — [asleep, all, awake names] for the sleeper's screen (`Protocol.SLEEPERS`, «Asleep: 2 of 3»); `sleep_speed()` — `SLEEP_SPEED` (12) while all live players sleep, otherwise 1: the
   runner (`src/server/runner.gd`) multiplies the tick's `delta` by it, and the night passes quickly;
   `push_on(who)` — what the beasts pushed the player with, taken once (the link sends it as the event
   `push`); `sight` — what another player is to one's eye in the dark (`sight.gd`: hidden, a shape, known by name), which the

@@ -554,6 +554,33 @@ func fill_leaves(x: int, z: int, levels: int) -> void:
 	_touch(c, x, z)
 
 
+## Takes the leaves at `levels` (a bit each) out of column x, z, air in their place: what set_cell does with each of them, at
+## once. Leaves have no crack, day, form, turf or bed to take away.
+func drop_leaves(x: int, z: int, levels: int) -> void:
+	var c := chunk_at(x, z)
+	if c == null or c.final and not track_edits:
+		return
+	var col := ((z & MASK) << SHIFT) | (x & MASK)
+	var going := levels & c.leaf[col]
+	if going == 0:
+		return
+	c.leaf[col] ^= going
+	c.air[col] |= going
+	c.wild[col] &= ~going
+	var cells := c.cells
+	var natural := c.natural
+	var y := level_of(going & -going)
+	var i := (y << LAYER_SHIFT) | col
+	going >>= y
+	while going != 0:
+		if going & 1:
+			cells[i] = Mat.AIR
+			natural[i] = 0
+		going >>= 1
+		i += LAYER
+	_touch(c, x, z)
+
+
 ## Makes cell x, y, z of material `m` and keeps its shape: the grass cut off the top of
 ## natural ground leaves the slope it lay on. For loose ground into loose ground only
 ## (see Mat.can_slope); set_cell is for anything else.

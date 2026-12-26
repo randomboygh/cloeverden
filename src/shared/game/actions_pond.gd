@@ -30,6 +30,8 @@ const ALIVE_DAYS := 0.25
 const POND_EVERY := 5.0
 ## Water under the ice shallower than this many cells: the fish of a pond die there.
 const POND_WINTER_DEEP := 2
+## How far before the feet (cells) a bucket's water reaches a hot stone fallen from the sky (hot_ahead).
+const DOUSE_REACH := 3
 ## The buckets poured so far into each level of a pit not full yet, by its least cell (not saved: a level
 ## half poured when the server stops starts again).
 var _poured := {}
@@ -38,14 +40,14 @@ var _pond_wait := 0.0
 var _spawned := {}
 
 
-## What the action button does with a pond for `who`: "pour" (a full vessel into a pit in front), "release" (a
-## live fish in the hand into the water in front), "" for nothing.
+## What the action button does with a pond for `who`: "pour" (a full vessel into a pit in front, or over a hot stone
+## fallen from the sky), "release" (a live fish in the hand into the water in front), "" for nothing.
 func pond_kind(who) -> String:
 	var held: String = who.held()
 	if held == "":
 		return ""
 	if Items.get_item(held).get("fills_ponds", false):
-		return "pour" if not pit_cells(who).is_empty() else ""
+		return "pour" if not hot_ahead(who).is_empty() or not pit_cells(who).is_empty() else ""
 	if fish_kind(held) != "" and live_slot(who.inventory, held) >= 0 and release_water(who).is_finite():
 		return "release"
 	return ""
@@ -114,11 +116,40 @@ func _pit_cell(who, c: Vector3i) -> bool:
 		and not world.bushes.has(c) and not world.ladders.has(c)
 
 
-## Pours the full vessel in the hand of `who` into the pit in front (see pit_cells): it becomes its `empties_to`,
-## and the level fills with water once as many are poured as it has cells. The swing done.
+## The hot stone fallen from the sky (Meteorites) that water poured forward reaches: all its cells, joined, empty for none.
+func hot_ahead(who) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var hot: int = Mat.BY_ROLE.get("meteorite_hot", -1)
+	var step: Vector2i = who.facing_step()
+	if hot < 0 or not Mat.BY_ROLE.has("meteorite") or step == Vector2i.ZERO:
+		return out
+	var feet: Vector3i = who.feet()
+	var todo: Array[Vector3i] = []
+	for far in range(1, DOUSE_REACH + 1):
+		for side: int in [0, -1, 1]:
+			for up: int in [0, 1, -1]:
+				var c := feet + Vector3i(step.x * far - step.y * side, up, step.y * far + step.x * side)
+				if todo.is_empty() and world.get_cell(c.x, c.y, c.z) == hot:
+					todo.append(c)
+	var seen := {}
+	while not todo.is_empty() and out.size() < POND_MOST:
+		var c: Vector3i = todo.pop_back()
+		if seen.has(c) or world.get_cell(c.x, c.y, c.z) != hot:
+			continue
+		seen[c] = true
+		out.append(c)
+		for d: Vector3i in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK, Vector3i.UP, Vector3i.DOWN]:
+			todo.append(c + d)
+	return out
+
+
+## Pours the full vessel in the hand of `who` over the hot stone in front (see hot_ahead), which is cold at once, or into the
+## pit there (see pit_cells): it becomes its `empties_to`, and the level fills with water once as many are poured as it has
+## cells. The swing done.
 func pour(who) -> Dictionary:
 	var held: String = who.held()
-	var cells := pit_cells(who)
+	var hot := hot_ahead(who)
+	var cells := hot if not hot.is_empty() else pit_cells(who)
 	if cells.is_empty():
 		who.nag("pond", "[dig_a_pit_to_pour_water]")
 		return {"swing": IDLE_SWING}
@@ -146,6 +177,10 @@ func pour(who) -> Dictionary:
 	for c in cells:
 		mid += Vector3(c) + Vector3(0.5, 0.5, 0.5)
 	mid = mid / cells.size() * CELL
+	if not hot.is_empty():
+		lay_natural(hot, Mat.BY_ROLE.meteorite)
+		who.say("[the_stone_hisses_and_goes_dark]")
+		return _work(DRINK_SWING, "", mid, Mat.WATER)
 	if poured < cells.size():
 		_poured[key] = poured
 		who.say(Lang.line("[the_pit_is_filling_n]", [poured, cells.size()]))

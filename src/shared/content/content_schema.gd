@@ -37,7 +37,7 @@ const SCHEMAS := {
 		# (2026-11-20); the fields stay so that the mods' data that has them still loads.
 		"edge": {"type": "enum", "values": ["sharp", "round", "bevel"], "default": "sharp"},
 		"edge_size": {"type": "float", "min": 0.0, "max": 0.5, "default": 0.0},
-		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss", "coral"], "default": "none"},
+		"role": {"type": "enum", "values": ["none", "beach", "bank", "scree", "snow", "peat", "salt", "ice", "ore", "trunk", "crown", "bed", "bed_wet", "mycelium", "moss", "coral", "meteorite", "meteorite_hot"], "default": "none"},
 		# An ore's share of the veins in the rock, against the other ores' (role ore).
 		"veins": {"type": "float", "min": 0.0, "default": 1.0},
 		# An ore's share of the veins in the rock of a far island (islands 1), -1: as `veins`.
@@ -407,6 +407,8 @@ const SCHEMAS := {
 		# each cell a level (Placed.top_levels, tap_top).
 		"shelves": {"type": "list", "of": "int", "min": 1, "max": 31, "default": []},
 		"on_table": {"type": "bool", "default": false},
+		# A plate on it says the day the last stone fell from the sky before it was made (Workshop, Placed.plate_day).
+		"day_plate": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
 		# Insects (backlog 2г item 12, ActionsCatch): an item with `insect` is a live insect caught with a net (a
 		# tool of class `net`); held, the action button lets it go, and a tap on a case (`pins`) pins it there.
@@ -710,10 +712,11 @@ const SCHEMAS := {
 		# Seconds of play of the way walked a compass shows on the maps as a line (Minimap.draw_trail; without one only
 		# the last minute shows, dotted).
 		"compass_trail": {"type": "float", "min": 0.0, "max": 1800.0, "default": 600.0},
-		# Set down, a touch rings it (a bell, Placed.ring): every player within this many cells hears it, the farther
-		# the quieter, and the ringer and their team see where it rang at the edge of the minimap for `bell_call`
-		# seconds.
+		# Set down, or on a table (`on_table`), a touch rings it with `bell_sound` (a bell, Placed.ring, tap_top): every
+		# player within this many cells hears it, the farther the quieter, and the ringer and their team see where it rang
+		# at the edge of the minimap for `bell_call` seconds.
 		"bell_reach": {"type": "float", "min": 0.0, "default": 0.0},
+		"bell_sound": {"type": "sound", "default": ""},
 		"bell_call": {"type": "float", "min": 0.0, "max": 600.0, "default": 60.0},
 		# A musical instrument (decision 210, Music): held, «Play» opens the music window. `instrument` is the
 		# melody's track it plays along to someone who started (Melody.TRACKS, "" none); a note of row r is
@@ -1491,9 +1494,15 @@ const SCHEMAS := {
 	# height, over and above the numbers of the land (a kind that is about only so has `count` 0).
 	# Or a flight (WildlifeFlight): `flocks_a_day`[0]..[1] times a day a flock of one of `flocks`, a kind whose land it is
 	# (a creature's `biomes`), goes over the people, `flies` north or south; this share of them (`flock_lands`) comes down.
+	# Or a stone falls from the sky (Meteorites): one that `waits` days, from the share of its season it begins at, for a
+	# clear night and somebody awake under the open sky, and flies over them then. It comes down in its biomes, in one place
+	# for everyone, `falls`[0]..[1] cells from them; in this share of its years (`before_eyes`), if they stand in such a land
+	# themselves, right before them. Its `days` begin as it is down: for so long its news are told and both maps show, in
+	# place of a mark on each land of it, a circle of `circle` cells round, the place somewhere in it.
 	"phenomena": {
 		"order": {"type": "int", "min": 0, "default": 0},
-		"season": {"type": "enum", "values": ["spring", "summer", "autumn", "winter"]},
+		# `any`: another season each year, the one before the last year's, so that it is never twice in one.
+		"season": {"type": "enum", "values": ["spring", "summer", "autumn", "winter", "any"]},
 		"from": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.2},
 		"to": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.5},
 		"days": {"type": "float", "min": 0.1, "max": 14.0, "default": 5.0},
@@ -1512,6 +1521,10 @@ const SCHEMAS := {
 		"flies": {"type": "enum", "values": ["north", "south"], "default": "south"},
 		"flocks_a_day": {"type": "list", "of": "int", "len": 2, "min": 0, "max": 24, "default": [0, 2]},
 		"flock_lands": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.4},
+		"waits": {"type": "float", "min": 0.0, "max": 14.0, "default": 0.0},
+		"falls": {"type": "list", "of": "int", "len": 2, "min": 100, "max": 4000, "default": [500, 1200]},
+		"before_eyes": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.0},
+		"circle": {"type": "int", "min": 40, "max": 400, "default": 110},
 		"cover": {"type": "list", "of": "float", "len": 2, "min": 0.0, "max": 1.0, "default": [0.1, 0.97]},
 		"twos": {"type": "float", "min": 0.0, "max": 1.0, "default": 0.6},
 		"tall": {"type": "bool", "default": false},

@@ -138,6 +138,7 @@ const HELD := {
 	"steel_knife": "slash",
 	"ivory_knife": "slash",
 	"obsidian_knife": "slash",
+	"sky_knife": "slash",
 	"obsidian_sword": "slash",
 	"sickle": "slash",
 	"copper_sickle": "slash",
