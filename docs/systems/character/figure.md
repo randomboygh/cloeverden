@@ -162,7 +162,8 @@ Part of [The character: bag, strengths, skills, body, death, sprite](../characte
   side of a body turned away; player.yaml `oar`, `oar_back`, `Figure._compose`), not cut to the figure's
   box; under the feet's row it is under the deck. A stocky body's fists go a pixel out, and the oar with the
   one on its grip (`PlayerArt._oar`).
-- Playing an instrument (`play_pipe`, `play_drum`, `play_gusli`, columns 68-73, decision 210): drawn whole by
+- Playing an instrument (`play_pipe`, `play_drum`, `play_gusli`, columns 68-73, decision 210; `play_flute`, `play_kalimba`,
+  `play_lyre`, `play_bells`, columns 86-93): drawn whole by
   `tools/art/player_play_art.gd` (`PlayArt`, written by `tools/art/character/gen_play_gd.py` from `play_a.py`), the
   instrument in the oar's layers (`oar`, `oar_back`, its own letters of `PlayerArt.INK`), the hands holding nothing
   of the bag (`bare`); shown as a gesture while the music goes on (`Gestures.of`, `Music`).

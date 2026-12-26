@@ -725,7 +725,7 @@ const SCHEMAS := {
 		# top C up play that sound, each half counting its semitones from its own C (a drum's low and high
 		# strokes). `note_hold`: the sound is cut at the note's end (a pipe's breath), else it rings out.
 		# `note_lowest`, `note_highest`: the keys played live, in semitones over C4 (the piano scrolls to them).
-		"instrument": {"type": "enum", "values": ["", "pipe", "gusli", "drum"], "default": ""},
+		"instrument": {"type": "enum", "values": ["", "pipe", "gusli", "drum", "flute", "kalimba", "lyre", "bells"], "default": ""},
 		"note_sound": {"type": "sound", "default": ""},
 		"note_high": {"type": "sound", "default": ""},
 		"note_octave": {"type": "int", "min": -3, "max": 3, "default": 0},
@@ -1401,6 +1401,9 @@ const SCHEMAS := {
 	},
 	"sounds": {
 		"variants": {"type": "int", "min": 1, "default": 1},
+		# A note of an instrument recorded at several pitches: the semitones of each variant's file over the note the
+		# sound is named for; one played takes the nearest file (Score.pick).
+		"pitches": {"type": "list", "of": "int", "least": 0, "min": -48, "max": 48, "default": []},
 		"volume": {"type": "float", "min": 0.0, "max": 4.0, "default": 1.0},
 		"loop": {"type": "bool", "default": false},
 	},
@@ -1621,6 +1624,10 @@ const SCHEMAS := {
 		"pipe": {"type": "string", "default": ""},
 		"gusli": {"type": "string", "default": ""},
 		"drum": {"type": "string", "default": ""},
+		"flute": {"type": "string", "default": ""},
+		"kalimba": {"type": "string", "default": ""},
+		"lyre": {"type": "string", "default": ""},
+		"bells": {"type": "string", "default": ""},
 	},
 	# How a new world starts (Starts): what bare hands do (Tools.HAND: their power, the
 	# cells a swing takes, the seconds it lasts, the cells they reach, the grass they cut,

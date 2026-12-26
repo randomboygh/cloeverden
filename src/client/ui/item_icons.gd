@@ -92,10 +92,9 @@ static func of_tool(kind: String) -> Texture2D:
 ## The pictures of the music window's tracks: each instrument's, the first item playing it.
 static func of_instruments() -> Dictionary:
 	var pics := {}
-	for id: String in Items.IDS:
-		var t: String = Items.get_item(id).get("instrument", "")
-		if t != "" and not pics.has(t):
-			pics[t] = of_item(id)
+	var items := Items.by_track()
+	for t: String in items:
+		pics[t] = of_item(items[t])
 	return pics
 
 

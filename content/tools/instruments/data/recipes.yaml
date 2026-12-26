@@ -1,6 +1,7 @@
 # Recipes of the "Musical instruments" bundle (decision 210): a pipe cut of a branch with a knife (class knife), a
 # frame drum of planks and a hide ("Animals", the "Game animals" bundle) tied with cord, gusli of planks strung with
-# cord at the workbench; opened by the Crafting level (decision 202).
+# cord at the workbench; a flute cut as the pipe is but tied with cord, a kalimba with tongues of a copper bar, a lyre strung
+# with twice the gusli's cord, bells of bronze on a wooden rail; opened by the Crafting level (decision 202).
 - id: pipe
   title: "[tools.recipes.pipe]"
   makes: pipe
@@ -22,3 +23,31 @@
   needs: {materials:planks: 3, materials:cord: 2}
   at: tools:workbench
   time: 8
+- id: flute
+  title: "[tools.recipes.flute]"
+  makes: flute
+  level: 2
+  needs: {resources:branch: 1, materials:cord: 1}
+  tools: [knife]
+  time: 5
+- id: kalimba
+  title: "[tools.recipes.kalimba]"
+  makes: kalimba
+  level: 4
+  needs: {materials:planks: 2, materials:copper_bar: 1}
+  at: tools:workbench
+  time: 7
+- id: lyre
+  title: "[tools.recipes.lyre]"
+  makes: lyre
+  level: 6
+  needs: {materials:planks: 3, materials:cord: 4}
+  at: tools:workbench
+  time: 9
+- id: bells
+  title: "[tools.recipes.bells]"
+  makes: bells
+  level: 7
+  needs: {materials:bronze_bar: 2, materials:planks: 1, materials:cord: 1}
+  at: tools:workbench
+  time: 10

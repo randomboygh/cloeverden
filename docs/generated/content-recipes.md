@@ -17,7 +17,7 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 
 | Process | Recipes | Made at |
 |---|---|---|
-| Crafting (`craft`) | 345 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
+| Crafting (`craft`) | 349 | hands, Campfire, Workbench, Anvil, Loom, Potter's wheel |
 | Refining (`refine`) | 60 | hands, Workbench, Drying rack, Compost bin, Loom, Campfire, Spinning wheel, Hand quern, Churn |
 | Smelting and firing (`smelt`) | 22 | Forge, Bloomery, Kiln |
 | Cooking (`cook`) | 82 | Campfire, Smokehouse, Kiln |
@@ -157,9 +157,6 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Ice pick `tools:ice_pick` | Ice pick ×1 | Branch ×2, Stone ×2, Cord ×1 | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Ice auger `tools:ice_auger` | Ice auger ×1 | Copper ingot ×2, Planks ×1 | Workbench | — | 6 s | Fishing 2 | 7 | 3. Pottery and early metalworking | — |
 | Winter rod `tools:winter_rod` | Winter rod ×1 | Branch ×1, Cord ×2, Flint ×1 | hands | — | 4 s | Fishing 2 | 2 | 1. Primitive tools | — |
-| Pipe `tools:pipe` | Pipe ×1 | Branch ×1 | hands | knife | 4 s | Craftsmanship 1 | 3 | 1. Primitive tools | — |
-| Drum `tools:drum` | Drum ×1 | Planks ×2, Hide ×1, Cord ×1 | Workbench | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
-| Gusli `tools:gusli` | Gusli ×1 | Planks ×3, Cord ×2 | Workbench | — | 8 s | Craftsmanship 5 | 5 | 1. Primitive tools | — |
 | Ivory-handled axe `tools:ivory_axe` | Ivory-handled axe ×1 | Steel ingot ×2, Mammoth tusk ×1 | Anvil | — | 6 s | Smithing 9 | 15 | 6. Steel | — |
 | Ivory-handled pickaxe `tools:ivory_pickaxe` | Ivory-handled pickaxe ×1 | Steel ingot ×3, Mammoth tusk ×1 | Anvil | — | 7 s | Smithing 9 | 15 | 6. Steel | — |
 | Ivory-handled shovel `tools:ivory_shovel` | Ivory-handled shovel ×1 | Steel ingot ×2, Mammoth tusk ×1 | Anvil | — | 6 s | Smithing 9 | 15 | 6. Steel | — |
@@ -237,6 +234,13 @@ by this recipe; era: the latest era of what the recipe needs (the map of the era
 | Iron axe `tools:iron_axe` | Iron axe ×1 | Iron ingot ×2, Planks ×1 | Anvil | — | 6 s | Smithing 7 | 14 | 5. Iron | — |
 | Steel axe `tools:steel_axe` | Steel axe ×1 | Steel ingot ×2, Planks ×1 | Anvil | — | 6 s | Smithing 9 | 14 | 6. Steel | — |
 | Bell `tools:bell` | Bell ×1 | Bronze ingot ×4, Planks ×4, Cord ×1 | Workbench | — | 12 s | Craftsmanship 10 | 10 | 4. Bronze | — |
+| Pipe `tools:pipe` | Pipe ×1 | Branch ×1 | hands | knife | 4 s | Craftsmanship 1 | 3 | 1. Primitive tools | — |
+| Drum `tools:drum` | Drum ×1 | Planks ×2, Hide ×1, Cord ×1 | Workbench | — | 6 s | Craftsmanship 1 | 5 | 1. Primitive tools | — |
+| Gusli `tools:gusli` | Gusli ×1 | Planks ×3, Cord ×2 | Workbench | — | 8 s | Craftsmanship 5 | 5 | 1. Primitive tools | — |
+| Flute `tools:flute` | Flute ×1 | Branch ×1, Cord ×1 | hands | knife | 5 s | Craftsmanship 2 | 3 | 1. Primitive tools | — |
+| Kalimba `tools:kalimba` | Kalimba ×1 | Planks ×2, Copper ingot ×1 | Workbench | — | 7 s | Craftsmanship 4 | 7 | 3. Pottery and early metalworking | — |
+| Lyre `tools:lyre` | Lyre ×1 | Planks ×3, Cord ×4 | Workbench | — | 9 s | Craftsmanship 6 | 5 | 1. Primitive tools | — |
+| Bells `tools:bells` | Bells ×1 | Bronze ingot ×2, Planks ×1, Cord ×1 | Workbench | — | 10 s | Craftsmanship 7 | 10 | 4. Bronze | — |
 | Flint knife `tools:flint_knife` | Flint knife ×1 | Flint ×1, Branch ×1, Cord ×1 | hands | — | 4 s | — | 2 | 1. Primitive tools | — |
 | Copper knife `tools:copper_knife` | Copper knife ×1 | Copper ingot ×1, Planks ×1 | Workbench | — | 5 s | Smithing 3 | 7 | 3. Pottery and early metalworking | — |
 | Bronze knife `tools:bronze_knife` | Bronze knife ×1 | Bronze ingot ×1, Planks ×1 | Workbench | — | 5 s | Smithing 5 | 10 | 4. Bronze | — |
