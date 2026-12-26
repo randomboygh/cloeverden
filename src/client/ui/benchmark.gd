@@ -1041,6 +1041,8 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_near(true)
 	if c.get("wall", false):
 		game.effects.hold_wall(true)
+	if c.get("heat", false):
+		game.sky.hold_heat(true)
 	if c.has("photo_filter"):
 		# A photo mode's filter on the world's picture (PhotoMode.FILTERS by name: its grade pass, photo_look).
 		for f: Array in PhotoMode.FILTERS:
@@ -1284,6 +1286,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_near(false)
 	if c.get("wall", false):
 		game.effects.hold_wall(false)
+	if c.get("heat", false):
+		game.sky.hold_heat(false)
 	if c.has("photo_filter"):
 		game.view.set_grade("photo_on", false)
 	if c.has("look"):

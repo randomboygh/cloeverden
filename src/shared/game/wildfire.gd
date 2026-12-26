@@ -21,6 +21,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
+const HeatLightning := preload("res://src/shared/game/heat_lightning.gd")
 
 const CELL := WorldData.CELL
 ## How far (world units) the light of one burning column reaches.
@@ -114,7 +115,8 @@ func step_around(delta: float, around: Array) -> void:
 			and clock.season != clock.WINTER:
 		var at: Vector3 = around[_who % around.size()]
 		_who = (_who + 1) % around.size()
-		if at != Vector3.INF and rng.randf() < STRIKES * clock.days(waited * around.size()):
+		# (None where the storm's front has not come yet: there it only flashes from afar.)
+		if at != Vector3.INF and not HeatLightning.waits(clock, at) and rng.randf() < STRIKES * clock.days(waited * around.size()):
 			strike_near(Vector2i(floori(at.x / CELL), floori(at.z / CELL)))
 	if not burning.is_empty():
 		_burn(waited, around)

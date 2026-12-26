@@ -10,7 +10,7 @@ extends RefCounted
 ## off. A line is reeled in by itself when its angler walks off or puts the rod away,
 ## sleeps or dies, or the water freezes. A fish bites in its own hours (its `bites`, parts of
 ## the day: Clock.day_part); out of them it comes only its `off_hours` of the times
-## (hours_chance; a fifth by default). By the rainbow of a waterfall it comes a little oftener (SprayBow.lure). The time a line was in the water teaches fishing
+## (hours_chance; a fifth by default). By the rainbow of a waterfall it comes a little oftener (SprayBow.lure), and while heat lightning plays before a thunderstorm (HeatLightning.lure). The time a line was in the water teaches fishing
 ## too, CAST_POINTS a second up to CAST_MOST seconds a cast, paid when it comes out (a catch
 ## gives the skill's `each` besides). A fish pulled out weighs what roll_weight gives (its item's
 ## `catch_weight`); one of its `trophy` weight or more comes out apart as a trophy, its weight and its
@@ -29,6 +29,7 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
 const SprayBow := preload("res://src/shared/game/spray_bow.gd")
+const HeatLightning := preload("res://src/shared/game/heat_lightning.gd")
 
 const CELL := WorldData.CELL
 ## Seconds between the rolls for a fish to come to the float, and the chance of one with
@@ -260,7 +261,8 @@ func step(delta: float) -> void:
 			if line.wait <= 0.0:
 				line.wait = LURE_EVERY
 				if rng.randf() < (LURE_BAIT if line.bait != "" else LURE_BARE) * line.lure * eagerness(fish_around(line.at)) \
-						* SprayBow.lure(line, world, wildlife.clock if wildlife != null else null):
+						* SprayBow.lure(line, world, wildlife.clock if wildlife != null else null) \
+						* HeatLightning.lure(wildlife.clock if wildlife != null else null, line.at):
 					_lure(line)
 			continue
 		if line.bite > 0.0:

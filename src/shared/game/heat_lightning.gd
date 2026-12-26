@@ -11,6 +11,10 @@ const FORE := 0.1
 const SILENT := 24.0
 ## How near a storm not yet begun may seem, of 1: the rest is for its front on the way.
 const FAR := 0.7
+## While it plays (the user's picks 2026-12-26): how many times as fast the crops on wet ground grow (by the old folk sign it
+## ripens the grain), and how many times as often a fish comes to a float.
+const RIPENS := 3.0
+const LURE := 1.2
 
 
 static func _lightning(clock, weather: int) -> bool:
@@ -22,15 +26,27 @@ static func waits(clock, p: Vector3) -> bool:
 	return RainFront.on(clock) and _lightning(clock, clock.weather) and RainFront.ahead(clock, p) > SILENT
 
 
+## Whether heat lightning plays anywhere in the world now: a thunderstorm comes soon, or its front has reached nobody yet.
+static func plays(clock) -> bool:
+	if clock.season == clock.WINTER:
+		return false
+	if _lightning(clock, clock.weather):
+		return RainFront.waits(clock)
+	return clock.storm_in >= 0.0 and clock.storm_in <= FORE and _lightning(clock, clock.storm_kind)
+
+
+## How many times as often as at other times a fish comes to a float at `p` (Fishing).
+static func lure(clock, p: Vector3) -> float:
+	return LURE if clock != null and near(clock, p) > 0.0 else 1.0
+
+
 ## How near the thunderstorm coming to point `p` is, 0 (none, or it is here) .. 1 (its front is about to come).
 static func near(clock, p: Vector3) -> float:
 	if clock.season == clock.WINTER:
 		return 0.0
 	if _lightning(clock, clock.weather):
 		return lerpf(1.0, FAR, clampf(RainFront.ahead(clock, p) / RainFront.APART, 0.0, 1.0)) if waits(clock, p) else 0.0
-	if clock.storm_in < 0.0 or clock.storm_in > FORE or not _lightning(clock, clock.storm_kind):
-		return 0.0
-	return lerpf(FAR, 0.05, clock.storm_in / FORE)
+	return lerpf(FAR, 0.05, clock.storm_in / FORE) if plays(clock) else 0.0
 
 
 ## The way over the ground (x east, z south) to where the storm comes from: against the wind.

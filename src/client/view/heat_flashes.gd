@@ -20,6 +20,7 @@ var game
 var rng := RandomNumberGenerator.new()
 ## The flash now, 0..1, what it is on its way up to, and where along the edge it stands (-1..1).
 var glow := 0.0
+## The benchmark holds a flash at its brightest.
 var held := false
 var _to := 0.0
 var _place := 0.0
@@ -32,10 +33,11 @@ func _init(g) -> void:
 	game = g
 
 
+## The flashes `delta` seconds on, by the clock; fainter in the `daylight` (0..1).
 func step(delta: float, clock, daylight: float) -> void:
 	var near := 0.0
 	if game.player != null and not game.chunks.indoor and not game.view.perspective and not clock.dry_in(clock.biome):
-		near = 1.0 if held else HeatLightning.near(clock, game.player.position)
+		near = HeatLightning.near(clock, game.player.position)
 	_next -= delta
 	if near <= 0.0:
 		_left = 0
@@ -54,9 +56,12 @@ func step(delta: float, clock, daylight: float) -> void:
 		glow *= exp(-FADES * delta)
 		if glow < 0.01:
 			glow = 0.0
+	if held:
+		glow = 1.0
 	var way: Vector2 = HeatLightning.side(clock)
 	way = Vector2(way.dot(PixelView.right), -way.dot(PixelView.up)).normalized()
 	var f := Vector4(way.x, way.y, _place, glow * lerpf(1.0, BY_DAY, daylight * daylight)) if glow > 0.0 else Vector4.ZERO
 	if f != _shown:
 		_shown = f
-		game.view.grade_mat.set_shader_parameter("far_flash", f)
+		var grade: ShaderMaterial = game.view.grade_mat
+		grade.set_shader_parameter("far_flash", f)
