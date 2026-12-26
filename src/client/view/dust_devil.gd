@@ -48,10 +48,10 @@ func dress(high: float, wide: float, leafy: bool, dust: Color, shade: Color, dic
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mat.shader = WhirlShader
 	_mat.set_shader_parameter("high", high)
-	_mat.set_shader_parameter("wide", wide)
+	_mat.set_shader_parameter("girth", wide)
 	_mat.set_shader_parameter("dust", dust)
 	_mat.set_shader_parameter("shade", shade)
-	_mat.set_shader_parameter("thick", 0.75 if leafy else 1.0)
+	_mat.set_shader_parameter("dense", 0.75 if leafy else 1.0)
 	_mat.set_shader_parameter("spin", 0.75 if leafy else 1.0)
 	_mat.set_shader_parameter("leaf", TreeHits.leaf_shapes())
 

@@ -14,7 +14,7 @@ uniform float seconds = 0.0;
 uniform float power = 1.0;
 // World units: how high it stands, how wide it is at the top.
 uniform float high = 5.0;
-uniform float wide = 0.9;
+uniform float girth = 0.9;
 // How far its top hangs behind its foot as it walks (world units, x and z).
 uniform vec2 lag = vec2(0.0);
 // Turns a second round the axis.
@@ -24,7 +24,7 @@ uniform vec3 dust SRGB = vec3(0.93, 0.80, 0.56);
 uniform vec3 shade SRGB = vec3(0.72, 0.56, 0.38);
 uniform float light = 1.0;
 // How thick the dust is, 0..1.
-uniform float thick = 1.0;
+uniform float dense = 1.0;
 // The falling leaves' pictures (TreeHits.leaf_shapes): 4 frames side by side, the broad leaf's row the first of 2.
 uniform sampler2D leaf : filter_nearest, hint_default_white SRGB_HINT;
 
@@ -49,17 +49,17 @@ void vertex() {
 	float h = low ? 0.02 + 0.05 * dice : climb * (leafy ? 0.45 + 0.55 * fract(dice * 7.3) : 1.0);
 	float tall = high * power;
 	// Narrow over the ground, opening upward, ragged by each speck's own share.
-	float r = wide * (0.16 + 0.84 * pow(h, 0.8)) * (0.55 + 0.6 * fract(dice * 13.7));
+	float r = girth * (0.16 + 0.84 * pow(h, 0.8)) * (0.55 + 0.6 * fract(dice * 13.7));
 	if (leafy) {
-		r = wide * (0.45 + 0.75 * h) * (0.7 + 0.7 * fract(dice * 13.7));
+		r = girth * (0.45 + 0.75 * h) * (0.7 + 0.7 * fract(dice * 13.7));
 	} else if (low) {
-		r = wide * (0.35 + 0.75 * climb);
+		r = girth * (0.35 + 0.75 * climb);
 	}
 	r *= 0.4 + 0.6 * power;
 	// The puffs keep to ARMS strands that wind up the column, the rest are anywhere round it.
 	float start = k < 0.5 ? (floor(INSTANCE_CUSTOM.y * ARMS) + 0.42 * (fract(INSTANCE_CUSTOM.y * ARMS) - 0.5)) / ARMS : INSTANCE_CUSTOM.y;
 	float turn = 6.2832 * (start + seconds * spin * (leafy ? 0.62 : 1.0) * (low ? 0.6 : 1.0) - h * 0.9);
-	vec2 axis = -lag * h * h + vec2(sin(h * 5.0 - seconds * 1.9), cos(h * 4.1 - seconds * 1.5)) * 0.22 * wide * h;
+	vec2 axis = -lag * h * h + vec2(sin(h * 5.0 - seconds * 1.9), cos(h * 4.1 - seconds * 1.5)) * 0.22 * girth * h;
 	vec2 round_it = vec2(cos(turn), sin(turn));
 	vec3 at = foot + vec3(axis.x + round_it.x * r, h * tall + 0.06, axis.y + round_it.y * r);
 	if (leafy) {
@@ -67,7 +67,7 @@ void vertex() {
 	}
 	if (under) {
 		// Its shade: on the ground, spread away from the sun.
-		at = foot + vec3(round_it.x * wide * 0.7 * sqrt(dice), 0.03, round_it.y * wide * 0.5 * sqrt(dice));
+		at = foot + vec3(round_it.x * girth * 0.7 * sqrt(dice), 0.03, round_it.y * girth * 0.5 * sqrt(dice));
 	}
 	float px = under ? 5.0 : k < 0.5 ? floor(3.0 + 5.0 * h + 3.0 * dice) : (low ? 3.0 + floor(4.0 * climb) : (leafy ? 5.0 : (dice > 0.7 ? 2.0 : 1.0)));
 	size = px;
@@ -115,7 +115,7 @@ void fragment() {
 		vec3 c = mix(shade, dust, floor(tone.x * 3.99) / 3.0);
 		if (kind.a > 0.5 && kind.a < 1.5) {
 			ALBEDO = mix(c, dust, 0.5) * 1.06 * light;
-			ALPHA = step(0.15, a) * 0.85 * thick;
+			ALPHA = step(0.15, a) * 0.85 * dense;
 		} else {
 			// A round puff, its rim ragged pixel by pixel.
 			float d = length(p + 0.5 - size * 0.5) / (size * 0.5);
@@ -124,7 +124,7 @@ void fragment() {
 				discard;
 			}
 			ALBEDO = c * light;
-			ALPHA = floor(a * 4.0 + 0.6) / 4.0 * (d > 0.6 ? 0.38 : 0.62) * thick;
+			ALPHA = floor(a * 4.0 + 0.6) / 4.0 * (d > 0.6 ? 0.38 : 0.62) * dense;
 		}
 	}
 	vec4 veiled = veil(world_pos, depth_fade(world_pos.y));
