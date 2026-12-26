@@ -45,6 +45,7 @@ const Updates := preload("res://src/client/net/updates.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const KitWindow := preload("res://src/client/ui/kit/window.gd")
 const Dot := preload("res://src/client/ui/kit/dot.gd")
+const FoldPart := preload("res://src/client/ui/kit/fold_part.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
@@ -1683,7 +1684,7 @@ func _part_unfolds(main: Node, menu: Control) -> void:
 		tall.append(part.size.y)
 		tops.append(strip.get_global_rect().position.y)
 		turns.append(strip._arrow.rotation)
-		var seen: Array = part._rows.map(func(r: Array) -> float: return r[0].modulate.a / r[3])
+		var seen: Array = part._rows.map(func(r: FoldPart.Row) -> float: return r.box.modulate.a / r.alpha)
 		after = after and range(1, seen.size()).all(func(i: int) -> bool: return seen[i] <= seen[i - 1])
 		await process_frame
 	var grows := range(1, tall.size()).all(func(i: int) -> bool: return tall[i] >= tall[i - 1] and tops[i] <= tops[i - 1] + 1.0 and turns[i] >= turns[i - 1])
@@ -1712,7 +1713,7 @@ func _part_unfolds(main: Node, menu: Control) -> void:
 	var left: int = menu._more.left.size()
 	menu._turn_part(true)
 	part = menu._more.part
-	var coming: Array = part._rows.map(func(r: Array) -> Array: return [r[0], r[2]])
+	var coming: Array = part._rows.map(func(r: FoldPart.Row) -> Array: return [r.box, r.top])
 	part.finish()
 	await _frames(4)
 	# The empty cell at the end of a line of two columns is made anew with the rest.
@@ -3707,20 +3708,21 @@ func _search_lights(main: Node, e: Dictionary) -> void:
 	await _until(lit)
 	_check(lit.call() and marks._pins[e.cell].many == 3 and marks.glow._shown > 0.0 and not marks.glow.has(near),
 		"a search in the bag lights the chest that holds it, not the one beside it")
-	_check(strip.call(e.cell).line.visible and strip.call(e.cell).grid.visible and not strip.call(near).line.visible and bag.chest_entry == e,
+	var shows := func(cell: Vector3i) -> bool: return strip.call(cell).line.is_visible_in_tree()
+	_check(shows.call(e.cell) and strip.call(e.cell).grid.is_visible_in_tree() and not shows.call(near) and bag.chest_entry == e,
 		"the bag's list shows it alone, and the buttons put things into it")
-	_check(bag._grid.visible == (main.character.inventory.slots.any(func(s: Variant) -> bool: return s != null and bag._seek.finds(s[0]))),
+	_check(bag._grid.is_visible_in_tree() == (main.character.inventory.slots.any(func(s: Variant) -> bool: return s != null and bag._seek.finds(s[0]))),
 		"the bag's own slots are folded while none of it is there")
 	main.hud.toggle_bag()
 	await _frames(4)
 	_check(not bag.visible and bag._search.text == "" and lit.call(), "the bag shut empties its search, and the chest glows on")
 	main.hud.open_prop(e)
 	await _frames(4)
-	_check(bag.visible and bag._search.text == typed and bag._search.open and strip.call(e.cell).grid.visible and not strip.call(near).line.visible,
+	_check(bag.visible and bag._search.text == typed and bag._search.open and strip.call(e.cell).grid.is_visible_in_tree() and not shows.call(near),
 		"opened, it opens with the same search: «%s»" % bag._search.text)
 	main.hud.open_prop(main.placed.at(near))
 	await _frames(4)
-	_check(bag._search.text == "" and strip.call(near).line.visible, "a chest that holds none of it ends the search")
+	_check(bag._search.text == "" and shows.call(near), "a chest that holds none of it ends the search")
 	main.hud.toggle_bag()
 	main.hud.toggle_bag()
 	bag.look_for(typed)
@@ -3732,7 +3734,7 @@ func _search_lights(main: Node, e: Dictionary) -> void:
 	_check(marks.glow._all.is_empty() and not marks.seek.on() and marks.sought_in(e) == "", "after a while it is over")
 	main.hud.open_prop(e)
 	await _frames(4)
-	_check(bag.visible and bag._search.text == "" and strip.call(near).line.visible, "and the chest opens with no search")
+	_check(bag.visible and bag._search.text == "" and shows.call(near), "and the chest opens with no search")
 	main.hud.toggle_bag()
 	held.take_all()
 	main.session.placed.take_away(other)
@@ -6096,13 +6098,14 @@ func _bag_spread(main: Node, box: Dictionary, feet: Vector3i) -> void:
 	await _until(func() -> bool: return main.placed.at(chest.cell).items.count(branch) == 1)
 	# The strips of the storages stand under the bag's own slots: those folded, they are on the screen.
 	bag._fold(false, bag.OWN)
-	await _frames(2)
+	await _bag_moved(bag)
 	var own: Button = bag.chest_grids[bag.chests.find_custom(func(e: Dictionary) -> bool: return e.cell == chest.cell)].put
 	_check(not own.disabled and own.tooltip_text == "[put_in_what_lies_here_but]" and await _tap(own), "with a branch in it the button of the chest's strip hears a tap")
 	await _until(func() -> bool: return own.disabled)
 	_check(chest.items.count(branch) == 3 and chest.items.count(stone) == 0 and inv.count(stone) == 4 and own.disabled
 		and own.tooltip_text == "[nothing_like_it_lies_here]", "and puts there the branches alone, as nothing else lies there: %s" % [chest.items.slots])
 	bag._fold(true, bag.OWN)
+	await _bag_moved(bag)
 	await _in_bag(main, {0: [branch, 3], row: [branch, 2], row + 1: [stone, 4], row + 2: [axe, 1]})
 	_check(await _tap(b), "the panel's hears a tap")
 	await _until(func() -> bool: return b.disabled)
@@ -6341,14 +6344,15 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	await _frames(2)
 	var g := func(e: Dictionary) -> Dictionary:
 		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.get("cell") == e.cell)]
+	await _bag_unfolds(main, g.bind(chest), g.bind(second))
 	var tall: float = bag.panel.size.y
 	await _tap(bag._own_line)
-	await _frames(2)
-	_check(not bag._grid.visible and bag._own_line.is_visible_in_tree() and g.call(chest).grid.visible, "a tap on its strip folds the bag's own slots")
-	await _tap(g.call(chest).line)
-	await _tap(g.call(second).line)
-	await _frames(2)
-	_check(not g.call(chest).grid.visible and not g.call(second).grid.visible and bag.panel.size.y == tall,
+	await _bag_moved(bag)
+	_check(not bag._grid.is_visible_in_tree() and bag._own_line.is_visible_in_tree() and g.call(chest).grid.is_visible_in_tree(), "a tap on its strip folds the bag's own slots")
+	for e: Dictionary in [chest, second]:
+		await _tap(g.call(e).line)
+		await _bag_moved(bag)
+	_check(not g.call(chest).grid.is_visible_in_tree() and not g.call(second).grid.is_visible_in_tree() and bag.panel.size.y == tall,
 		"and the chests' under theirs, the window as tall as it was: %.0f of %.0f" % [bag.panel.size.y, tall])
 	main.settings.set_bag_switch("put", bag.BagSwitches.PUT_ALL)
 	bag.refresh()
@@ -6392,15 +6396,87 @@ func _bag_strips(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	bag._make_chest_grids()
 	bag.refresh()
 	await _frames(2)
+	_check(not g.call(chest).grid.is_visible_in_tree() and g.call(chest).part.size.y == 0.0, "made anew, the strips are folded as they were")
 	await _tap(g.call(second).lift)
 	await _until(func() -> bool: return bag.chests.size() == 1 or main.character.inventory.count("tools:chest") == 1)
 	await _frames(3)
 	_check(inv.count("tools:chest") == 1 and main.session.placed.at(second.cell).is_empty(), "the last one takes the chest itself into the bag")
-	await _tap(g.call(chest).line)
-	await _tap(bag._own_line)
-	await _frames(2)
-	_check(bag._grid.visible and g.call(chest).grid.visible and bag._folded.size() == 1, "another tap on a strip opens its part")
+	for line: Control in [g.call(chest).line, bag._own_line]:
+		await _tap(line)
+		await _bag_moved(bag)
+	_check(bag._grid.is_visible_in_tree() and g.call(chest).grid.is_visible_in_tree() and bag._folded.size() == 1, "another tap on a strip opens its part")
 	bag._folded.clear()
+
+
+## What a tap folds or opens in the bag's list (FoldPart) has moved to its end, and the list is let go of (ScrollKeep.put).
+func _bag_moved(bag) -> void:
+	await _until(func() -> bool: return not FoldPart.moves(bag.scroll))
+	await _frames(4)
+
+
+## A tap on a strip of the bag's list folds the slots under it and opens them again with a movement (FoldPart, the owner's
+## ask 2026-12-26): the window stays as tall, the strips below only go one way, the cells follow one another. Slots opened
+## past the foot of the list come into sight. A part tapped while another moves ends that one's way, and the bag shut
+## leaves all as it was told. `chest_one` and `chest_two` give what the window keeps of the chests' strips
+## (InventoryWindow.chest_grids), which are open.
+func _bag_unfolds(main: Node, chest_one: Callable, chest_two: Callable) -> void:
+	var bag = main.hud.bag
+	var one: Dictionary = chest_one.call()
+	var two: Dictionary = chest_two.call()
+	var part: Control = bag._own_part
+	bag.scroll.scroll_vertical = 0
+	await _frames(1)
+	var tall: float = bag.panel.size.y
+	var whole: float = part.size.y
+	var looks := func() -> Array: return bag.slots.map(func(c: Control) -> float: return c.modulate.a)
+	var was: Array = looks.call()
+	_news({"stores/fold": "better"})
+	bag.refresh()
+	var lit := [bag._own_line.get_meta("news", "")]
+	for on: bool in [false, true]:
+		var how := "opens" if on else "folds"
+		await _tap(bag._own_line)
+		_check(part.moving() and part.open == on, "a tap on the bag's strip %s its slots with a movement" % how)
+		var way := []
+		var in_turn := true
+		while part.moving():
+			way.append([part.size.y, one.line.global_position.y])
+			var come: Array = part._rows.map(func(r: FoldPart.Row) -> float: return r.come)
+			in_turn = in_turn and bag.panel.size.y == tall and range(1, come.size()).all(func(i: int) -> bool: return come[i] <= come[i - 1])
+			await process_frame
+		var one_way := range(1, way.size()).all(func(i: int) -> bool: return range(2).all(func(k: int) -> bool:
+			return way[i][k] >= way[i - 1][k] if on else way[i][k] <= way[i - 1][k]))
+		_check(way.size() > 3 and one_way and in_turn, "it %s one way, cell after cell, the window as tall: %s" % [how, way])
+		await _frames(2)
+		_check(part.size.y == (whole if on else 0.0) and bag._grid.is_visible_in_tree() == on and looks.call() == was, "then it stands %s" % ("whole" if on else "folded"))
+	lit.append(bag._own_line.get_meta("news", ""))
+	_check(lit == ["better", ""], "the strip is lit as made better till one is tapped: %s" % [lit])
+	_news({})
+	for g: Dictionary in [one, two]:
+		await _tap(g.line)
+		await _bag_moved(bag)
+	_check(bag.scroll.scroll_vertical == 0 and not two.grid.is_visible_in_tree() and bag.panel.size.y == tall, "the chests folded, the list is at its top")
+	await _tap(two.line)
+	await _bag_moved(bag)
+	var view: Rect2 = bag.scroll.get_global_rect().grow(1.0)
+	_check(view.encloses(two.line.get_global_rect()) and view.encloses(two.cells.back().get_global_rect()) and bag.scroll.scroll_vertical > 0,
+		"the last chest's slots, opened at the foot of the list, come into sight: %d" % bag.scroll.scroll_vertical)
+	two.line.pressed.emit()
+	await _frames(2)
+	var first: bool = two.part.moving()
+	one.line.pressed.emit()
+	_check(first and one.part.moving() and not two.part.moving() and not two.grid.is_visible_in_tree(), "another strip tapped meanwhile ends the movement of the first")
+	await _frames(2)
+	main.hud.toggle_bag()
+	await _bag_moved(bag)
+	main.hud.toggle_bag()
+	await _frames(2)
+	_check(chest_one.call().grid.is_visible_in_tree() and chest_one.call().part.open and not chest_two.call().part.open, "the bag shut on the way opens as it was left")
+	bag._folded.clear()
+	bag.refresh()
+	await _frames(2)
+	bag.scroll.scroll_vertical = 0
+	await _frames(1)
 
 
 ## Storages near of several types stand under a heading each (StoreHeads, the owner's ask 2026-12-23): the ways at the end
@@ -6424,32 +6500,37 @@ func _bag_types(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	var strip := func(e: Dictionary) -> Control:
 		return bag.chest_grids[bag.chests.find_custom(func(c: Dictionary) -> bool: return c.cell == e.cell)].line
 	var heads: Dictionary = bag.heads.heads
-	var down := [bag._own_line, heads.keep.line, strip.call(chest), heads.make.line, strip.call(kiln), heads.catch.line, strip.call(trap)].map(
-		func(c: Control) -> float: return c.position.y)
+	var down := [bag._own_line, heads.keep.line, strip.call(chest), heads.make.line, strip.call(kiln), heads.catch.line, strip.call(trap)].map(bag.strip_top)
 	_check(heads.size() == 3 and range(1, 7).all(func(i: int) -> bool: return down[i] > down[i - 1]), "each type stands under its heading: %s" % [down])
 	await _tap(bag.heads._ways.make)
 	var at_top := func() -> bool:
-		return absf(bag.scroll.scroll_vertical - heads.make.line.position.y) <= 1.0 and not bag.drag.moving()
+		return absf(bag.scroll.scroll_vertical - bag.strip_top(heads.make.line)) <= 1.0 and not bag.drag.moving()
 	await _until(at_top)
 	_check(at_top.call(), "the way to a type brings its heading to the top: %d" % bag.scroll.scroll_vertical)
 	await _tap(heads.make.take)
 	await _until(func() -> bool: return main.character.inventory.count(brick) == 3 and heads.make.take.disabled)
 	_check(inv.count(brick) == 3 and kiln.items.is_empty() and heads.make.take.disabled and heads.catch.take.disabled and trap.items.count(bait) == 1,
 		"its button takes what is ready there, and the bait is none of that")
+	var shows := func(e: Dictionary) -> bool: return strip.call(e).is_visible_in_tree()
 	await _tap(heads.make.line)
-	await _frames(2)
-	_check(not strip.call(kiln).visible and strip.call(chest).visible and main.settings.folds("make"), "a tap on the heading folds what stands under it")
+	await _bag_moved(bag)
+	_check(not shows.call(kiln) and shows.call(chest) and main.settings.folds("make"), "a tap on the heading folds what stands under it")
+	bag.scroll.scroll_vertical = 0
+	await _frames(1)
+	await _tap(bag.heads._ways.make)
+	await _until(at_top)
+	_check(shows.call(kiln) and at_top.call() and main.settings.folds("make"), "the way to a folded type opens it at the top of the list till the window shuts: %d" % bag.scroll.scroll_vertical)
 	main.settings.set_folded("catch", true)
 	hud.toggle_bag()
 	hud.toggle_bag()
 	await _frames(4)
-	_check(not strip.call(kiln).visible and not strip.call(trap).visible and strip.call(chest).visible, "opened anew, the window has them folded")
+	_check(not shows.call(kiln) and not shows.call(trap) and shows.call(chest), "opened anew, the window has them folded")
 	hud.open_prop(main.placed.at(trap.cell))
 	await _frames(4)
-	_check(strip.call(trap).visible and not strip.call(kiln).visible and main.settings.folds("catch"), "the trap opened in the world shows all the same")
+	_check(shows.call(trap) and not shows.call(kiln) and main.settings.folds("catch"), "the trap opened in the world shows all the same")
 	bag.show_chest(main.placed.at(kiln.cell))
 	await _frames(4)
-	_check(strip.call(kiln).visible and strip.call(kiln).position.y < bag._own_line.position.y and bag.heads.heads.keys() == ["keep", "catch"]
+	_check(shows.call(kiln) and bag.strip_top(strip.call(kiln)) < bag.strip_top(bag._own_line) and bag.heads.heads.keys() == ["keep", "catch"]
 		and not bag.heads._peeked.has("make"), "and the kiln opened stands over the bag, under no heading, its type folded as it was")
 	for type: String in ["make", "catch"]:
 		main.settings.set_folded(type, false)
@@ -7461,7 +7542,7 @@ func _strip_scroll(bag, e: Dictionary) -> int:
 	if i < 0 or i >= bag.chest_grids.size():
 		return 0
 	var bar: ScrollBar = bag.scroll.get_v_scroll_bar()
-	return roundi(clampf(bag.chest_grids[i].line.position.y, 0.0, maxf(bar.max_value - bar.page, 0.0)))
+	return roundi(clampf(bag.strip_top(bag.chest_grids[i].line), 0.0, maxf(bar.max_value - bar.page, 0.0)))
 
 
 ## A beast's body lying before the player is taken by a press of the action button, not

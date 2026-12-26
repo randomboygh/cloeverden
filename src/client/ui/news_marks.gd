@@ -76,6 +76,7 @@ const MARKS := {
 	"station/lay": ["changed", "2026-12-23"],
 	"land/state": ["new", "2026-12-23"],
 	"stores/types": ["new", "2026-12-25"],
+	"stores/fold": ["better", "2026-12-26"],
 	"named/book": ["new", "2026-12-25"],
 	"host/settings/home_lasts": ["new", "2026-12-23"],
 	"host/settings/posts_at_first": ["new", "2026-12-23"],

@@ -222,24 +222,34 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   edges, so that a finger between two of them hits one. The wheel goes on to the list. Shown in the gallery's «Slots» (a tap lights a chip).
 - `fold_strip.gd` — `FoldStrip`, the strip over a part of a list that folds it (the owner's ask 2026-12-22): an arrow, a
   picture, a name (cut where the rest leaves no room), words of how much is there (`tell`), a tag (`add_tag`), a pale
-  line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner hides the part
-  and calls `show_open`; `light` marks one of several amber; `show_button` hides one of its buttons and shows it again.
-  The bag and the storages near. A strip nothing folds under is `Kit.section`.
+  line and buttons at its end (`add_button`), a finger tall. `turned(on)` asks to fold or open, the owner turns the
+  `FoldPart` under it, which has the strip show how it stands; `light` marks one of several amber; `show_button` hides one
+  of its buttons and shows it again. Whatever folds under a strip does it by a `FoldPart`, with its movement, never by
+  hiding rows at once (the owner's ask 2026-12-26). The bag and the storages near. A strip nothing folds under is
+  `Kit.section`.
 - `fold_part.gd` — `FoldPart`, what a strip folds, opening and folding under it with a movement (the owner's ask
   2026-12-26): room opens under the strip, its arrow turning (`FoldStrip.lean`), and the rows come into it one after
   another from the top, 0.3 to 0.5 s in all; folding, they go from the last. The window grows along as far as it may and
   its list scrolls for as much of the part to be in sight as there is room for, the strip still there. A tap meanwhile
   turns it round, a finger on the list takes the scroll. The list may as well fill its window (`KitWindow.full`): then it
-  only scrolls. `FoldPart.new(strip, gap)` goes into the list after its strip,
-  the rows into `column`; `turn(on, window, list)` moves it, `put(on)` does it at once, `finish()` ends the movement
-  before something else shows in its place (another tab, the window closed). Meanwhile `KitWindow.rides`: the window only
-  follows its parts' size. A folded part stays laid out, at no height, so rows made ahead cost nothing as it opens;
-  those made right before that are laid out as it does. Its
-  rows of choices leave the focus and are not refreshed while folded (`ChoiceRows.fold`, `unfold`). The settings' and the
-  server window's «More settings» ([maps-settings-debug.md](maps-settings-debug.md)).
+  only scrolls. `FoldPart.new(strip, gap, under)` goes into the list after its strip, or in one box with it where many
+  stand in a list (`boxed()`: folded, the box is as tall as the strip), the rows into `column`, `under` pixels below the
+  strip; `turn(on, window, list)` moves it, `put(on)` does it at once, `finish()` ends the movement before something else
+  shows in its place (another tab, the window closed). One part of a list moves at a time (`FoldPart.moves(list)`): another
+  tapped meanwhile ends the first one's way. Meanwhile `KitWindow.rides`: the window only follows its parts' size. With no
+  window given (null) the list keeps its height whatever is folded in it, its owner counting in what each part lacks
+  (`folded_away()`); `to_top` leads the strip to the list's top as the part opens (the ways to the types of storages).
+  A part's rows may be cells, which come and go one by one, their words too (`HotbarSlot.show_by`), or strips with parts
+  of their own. A folded part stays laid out, at no height, so rows made ahead cost nothing as it opens; those made right
+  before that are laid out as it does, and so are those nobody keeps up to date while it is folded (the slots of a
+  storage), which `sleep`, hidden till then. What a row's owner makes of it meanwhile (a choice turned off) holds. Rows of
+  choices leave the focus and are not refreshed while folded (`ChoiceRows.fold`, `unfold`). The settings' and the server
+  window's «More settings» ([maps-settings-debug.md](maps-settings-debug.md)), the bag's own slots, the storages near and
+  their types ([hud.md](hud.md)).
 - `head_strip.gd` — `HeadStrip`, a `FoldStrip` that heads several others (the owner's ask 2026-12-23): on a band of the
-  frames' lighter colour, its name bright, so that those under it read as its parts. `show_folded(icons)` puts small pale
-  pictures of what lies folded under it after its words (those there is no room for are left out, never the name),
+  frames' lighter colour, its name bright, so that those under it read as its parts: the rows of its `FoldPart` are the
+  boxes of their strips and parts. `show_folded(icons)` tells the small pale pictures of what lies under it, which stand
+  after its words while it is folded and fade as it opens (those there is no room for are left out, never the name),
   `show_done(n)` a green tick and how much there is ready to take, by the button that takes it. The types of storages in
   the bag (`StoreHeads`, [hud.md](hud.md)).
 - `notch_panel.gd` — `NotchPanel`, a sunken panel with its top right corner cut out for controls that belong to the
@@ -368,7 +378,8 @@ How it is made; nothing else draws a dot:
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
-  for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`) is lit where it stands and has no dots
+  for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`, the strips over the storages near and over the bag's own slots
+  by them, `stores/types`, `stores/fold`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world
   (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu; one of a
   computer alone has `PC`, and no dot leads to it on a phone or in a browser. A mark shows

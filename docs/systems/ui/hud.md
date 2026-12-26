@@ -170,7 +170,9 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   grid under a strip (`FoldStrip`, [kit.md](kit.md); `_chest_line`, insets `CHEST_GAP`) with a schematic picture of
   the storage: the interface's icon (`UiStyle.has_icon`) named by its `prop` (a cupboard, a hive,
   a trap, the travellers' box), for a bag in the bag by its `icon` (a basket, a backpack), else a chest's (a sack's for a bag);
-  a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it (`_folded`, while the
+  a new storage prop draws its silhouette there. A tap on the strip folds that part or opens it with the kit's movement
+  (`FoldPart`, [kit.md](kit.md); `_moved` is the one tapped, any other change of what is folded shows at once), the window as
+  tall as it was (`_folded`, while the
   game runs; the bag's own slots have such a strip too once a storage is under them; a search opens the folded
   parts and shows only the storages that hold what it looks for, which glow in the world meanwhile, see «What is searched
   for in the bag, in the world» below; the storage tapped in the world opens its own). At its end stand that storage's own buttons (the owner's
@@ -181,12 +183,12 @@ is wider than that is drawn smaller (`Kit.shrink`, [kit.md](kit.md) «A screen w
   by type, in each the nearest first, under a heading each (`StoreHeads`, `store_heads.gd`; the kit's `HeadStrip`):
   storage, crafting, traps, the yard and what lies in the bag. The type goes by the field that makes a thing more than a chest
   (`StoreTypes.BY_FIELD`, `store_types.gd`; `Items.MORE_THAN_CHEST`), so a mod's station or trap finds its place by
-  itself. A tap on a heading folds its storages (small pictures of them stay on it) and the device keeps it so
+  itself. A tap on a heading folds its storages the same way (small pictures of them stay on it) and the device keeps it so
   (`bag_types_folded`, `Settings.folds`); one of them opened in the world shows till the window shuts. A heading tells
   how many stacks are ready under it, and its button takes them all, a stack at a time (`take_ready`): what was made,
   caught or laid (`StoreTypes.ready`), never the bait, the bees, what is still worked on or what the land keeps from the
   player, and no honey while the bees would sting for it (`StoreHeads.ready_in`). The ways at the end of the bag's strip,
-  a button a type, glide the list to its heading, with a green tick while something waits there. The station opened
+  a button a type, glide the list to its heading, which opens on the way if it was folded, with a green tick while something waits there. The station opened
   stands over the bag, apart from the types.
   A bag or chest in a cell has a strip of
   how full it is (`Inventory.fullness`); what is worn has left the bag for the «Персонаж» tab's slots (its quality grade shown there); the chest's buttons (take, move) work with
