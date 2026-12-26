@@ -75,6 +75,9 @@ const WEATHERS := [
 	# A dry thunderstorm of the summer heat: lightning and wind, hardly any rain, so a tree
 	# it strikes may set the woods alight (Wildfire).
 	{"id": "dry_storm", "warn": true, "name": "[dry_thunderstorm]", "icon": "storm", "clouds": 0.8, "rain": 0.04, "wind": 1.3, "haze": 0.15, "lightning": 1.0, "chance": [0.15, 0.6, 0.2, 0], "desert": "sandstorm"},
+	# A windy frost under a clear sky: no snow falls, the lying one runs along the ground (blown_snow);
+	# the air over it stays clear (`clear_air`: the storm does not blur the picture, Sky.storm_blur).
+	{"id": "ground_blizzard", "name": "[ground_blizzard]", "icon": "wind", "clouds": 0.25, "wind": 1.4, "clear_air": true, "chance": [0, 0, 0, 1.5]},
 ]
 const CLEAR := Choices.CLEAR
 const RAIN := Choices.RAIN
@@ -530,6 +533,26 @@ static func depth_light(y: float, sea_level: int, step: float) -> float:
 ## Where the wind blows to, as a unit vector (x east, y south).
 func wind_dir() -> Vector2:
 	return Vector2(cos(wind_angle), sin(wind_angle))
+
+
+## The winds (storm_wind) that begin to lift the lying snow and that make it run all over the ground.
+const BLOWN_WIND := Vector2(0.9, 1.35)
+## The blown snow fills prints and trodden paths as a snowfall this strong does (`snowing`): prints in the snow last
+## a third of their time.
+const BLOWN_FILLS := 0.4
+
+
+## How hard the wind drives the lying snow along the ground, 0..1 (the ground blizzard, BlownSnow): in winter, once
+## enough of it lies to be lifted.
+func blown_snow() -> float:
+	if season != WINTER:
+		return 0.0
+	return smoothstep(BLOWN_WIND.x, BLOWN_WIND.y, storm_wind) * smoothstep(0.25, 0.5, snow)
+
+
+## How fast snow fills the prints and the trodden paths, as the strength of a snowfall: the falling and the blown one.
+func snow_fills() -> float:
+	return maxf(snowing, BLOWN_FILLS * blown_snow())
 
 
 func next_season() -> void:

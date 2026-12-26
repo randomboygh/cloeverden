@@ -279,6 +279,9 @@ func _build_scene() -> void:
 	effects.add_child(effects.water)
 	effects.nature = NatureEffectsScript.new(self, effects)
 	effects.add_child(effects.nature)
+	# Over the 3D view in its own viewport, so the grade takes it as the land.
+	effects.near = NearAir.new(self, effects)
+	view.viewport.add_child(effects.near)
 	effects.trees = TreeHitsScript.new(self, effects)
 	effects.add_child(effects.trees)
 	effects.bushes = BushBrushScript.new(self, effects)
