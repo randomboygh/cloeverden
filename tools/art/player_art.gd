@@ -84,6 +84,8 @@ const INK := {
 	# deep wood, a string's or bone's light, a drum's rim and its skin.
 	"!": ["3e2a1c", "oar"], "$": ["84593a", "oar"], "&": ["a77850", "oar"], "*": ["5a3b22", "oar"],
 	"~": ["e2dfc8", "oar"], "^": ["6b4a2c", "oar"], "?": ["d9c79a", "oar"],
+	# A bell's bronze, its light and its shade.
+	"(": ["dbab4c", "oar"], ")": ["94601f", "oar"],
 	# The shapes of clothes (see SHAPES): the light, middle and dark tone, painted in
 	# the colours of the thing worn (see painted), then the trim's light and dark: a band, a
 	# hem, laces, which keep the thing's own colours whatever it is dyed.

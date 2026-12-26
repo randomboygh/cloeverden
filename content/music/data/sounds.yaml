@@ -2,15 +2,23 @@
 # a pluck, a bell, a flute and a kalimba - the melody, a sustained tone and a low drone - chords, a choir - sung chords. Files sounds/<id>.wav (tools/make_sounds.gd).
 - id: note_pluck
   title: "[music.sounds.note_pluck]"
+  variants: 4
+  pitches: [-12, 0, 12, 24]
 - id: note_bell
   title: "[music.sounds.note_bell]"
+  variants: 3
+  pitches: [0, 12, 24]
 - id: pad
   title: "[music.sounds.pad]"
   loop: true
 - id: note_flute
   title: "[music.sounds.note_flute]"
+  variants: 3
+  pitches: [0, 12, 24]
 - id: note_kalimba
   title: "[music.sounds.note_kalimba]"
+  variants: 3
+  pitches: [0, 12, 24]
 - id: note_choir
   title: "[music.sounds.note_choir]"
 - id: drone

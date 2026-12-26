@@ -10,9 +10,10 @@ out = sys.argv[2]
 ORIGIN = (9, 14)
 # The draft's letters (work_proto.TINK, with R and r as play_gif.py has them) as PlayerArt.INK's
 # instrument letters, in the oar's layers.
-LETTER = {"k": "!", "w": "$", "W": "&", "d": "*", "s": "~", "R": "^", "r": "?"}
+LETTER = {"k": "!", "w": "$", "W": "&", "d": "*", "s": "~", "R": "^", "r": "?", "B": "(", "b": ")"}
 REST = {"s": [10, 14], "se": [9, 13], "e": [6, 14], "ne": [3, 14], "n": [3, 14]}
-ANIM = {"pipe": "play_pipe", "drum": "play_drum", "gusli": "play_gusli"}
+ANIM = {"pipe": "play_pipe", "drum": "play_drum", "gusli": "play_gusli", "flute": "play_flute", "kalimba": "play_kalimba",
+        "lyre": "play_lyre", "bells": "play_bells"}
 
 
 def hand(fr, digits):
@@ -70,9 +71,10 @@ body = "\n".join(lines)
 src = f'''extends RefCounted
 ## Playing an instrument (decision 210, Music): the pipe at the mouth in both hands, the
 ## fingers moving; a frame drum in the left hand at the chest, the right striking it; gusli
-## hung at the belly, both hands plucking. Two frames for each drawn direction
+## hung at the belly, both hands plucking; a flute held across; a kalimba between the thumbs; a lyre
+## on the left arm; a rail of bells struck with a stick. Two frames for each drawn direction
 ## (PlayerArt.VIEW), the west ones mirrored, standing; an item's `play_anim` names its animation
-## (player.yaml play_pipe, play_drum, play_gusli), played as a gesture while its music goes
+## (player.yaml play_pipe ... play_bells), played as a gesture while its music goes
 ## on (Gestures.of). The user's pick of 2026-12-14 (draft 1 of the library's
 ## cloeverden-builds/character/anim/play-poses-1.gif).
 ##

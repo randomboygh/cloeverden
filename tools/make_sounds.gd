@@ -12,6 +12,7 @@ const HandArt := preload("res://tools/hand_art.gd")
 const ThunderBands := preload("res://tools/sound/thunder_bands.gd")
 const BirdVoices := preload("res://tools/sound/bird_voices.gd")
 const BlastBands := preload("res://tools/sound/blast_bands.gd")
+const InstrumentNotes := preload("res://tools/sound/instrument_notes.gd")
 
 ## Seconds of the loops, and how much of their end is faded into their start.
 const LOOP := 8.0
@@ -22,6 +23,12 @@ const OVERLAP := 1.0
 const NEARER := {"crane": 0.75}
 ## Kinds recorded in a crowd: most of what lies between the harmonics is the others' voices, only this share of it is theirs.
 const OWN_BREATH := {"crane": 0.5, "swan": 0.4}
+## An instrument's note: the highest its peak may come, and the moment after the stroke (seconds) its ringing is drawn out from.
+const PEAK := 0.9
+const RINGS_FROM := 0.05
+## A struck note's noise: the moment from which it dies (seconds), and how fast (dB a second).
+const NOISE_FROM := 0.06
+const NOISE_FALL := 80.0
 ## name: [bundle folder under content/, variants, loop]; the sound is made by the method `_<name>`.
 const SOUNDS := {
 	# Nature: loops.
@@ -160,19 +167,19 @@ const SOUNDS := {
 	# A jet of milk into the pail (Controls._did).
 	"milk_jet": ["animals/milk", 4, false],
 	# Music: notes the music plays at other pitches (src/client/audio/music.gd).
-	"note_pluck": ["music", 1, false],
-	"note_bell": ["music", 1, false],
+	"note_pluck": ["music", 4, false],
+	"note_bell": ["music", 3, false],
 	"pad": ["music", 1, true],
-	"note_flute": ["music", 1, false],
-	"note_kalimba": ["music", 1, false],
+	"note_flute": ["music", 3, false],
+	"note_kalimba": ["music", 3, false],
 	"note_choir": ["music", 1, false],
 	"drone": ["music", 1, true],
 	# Instruments the players play (bundle tools/instruments): a note each at its own pitch.
-	"pipe_note": ["tools/instruments", 1, false],
-	"gusli_note": ["tools/instruments", 1, false],
-	"ivory_note": ["tools/ivory", 1, false],
-	"drum_boom": ["tools/instruments", 1, false],
-	"drum_tap": ["tools/instruments", 1, false],
+	"pipe_note": ["tools/instruments", 3, false],
+	"gusli_note": ["tools/instruments", 4, false],
+	"ivory_note": ["tools/ivory", 3, false],
+	"drum_boom": ["tools/instruments", 2, false],
+	"drum_tap": ["tools/instruments", 2, false],
 }
 
 var rng := RandomNumberGenerator.new()
@@ -1833,16 +1840,15 @@ func _milk_jet(v: int) -> PackedFloat32Array:
 
 # --- Music -----------------------------------------------------------------
 
-## The notes are C4 (261.63 Hz); the music plays them at other pitches.
-func _note_pluck(_v: int) -> PackedFloat32Array:
-	var b := Synth.pluck(261.63, 3.0, 0.6, rng)
-	b = Synth.lowpass(b, 2400.0)
-	return Synth.normalize(Synth.env(b, 0.004, 1.2), 0.6)
+## The game's low strings, the lyre in a player's hands: a harp's gut string, softly plucked. Notes an octave apart (the
+## record's `pitches`), as a string sounds high or low, not one note played faster.
+func _note_pluck(v: int) -> PackedFloat32Array:
+	return _instrument("lyre", -12 + 12 * v, [4.0, 3.6, 3.0, 2.4][v], {"dull": 0.8, "rings": 1.2, "loud": -16.5})
 
 
-func _note_bell(_v: int) -> PackedFloat32Array:
-	var b := Synth.tone(3.5, 261.63, [[1.0, 1.0, 1.4], [2.0, 0.35, 0.7], [3.0, 0.12, 0.4], [4.07, 0.06, 0.25], [6.1, 0.02, 0.12]])
-	return Synth.normalize(Synth.env(b, 0.006, 1.6), 0.6)
+## Little bells on a rail, struck with a soft mallet: the first partial long, the metal's high ones a glint at the stroke.
+func _note_bell(v: int) -> PackedFloat32Array:
+	return _instrument("bells", 12 * v, [4.0, 3.6, 3.0][v], {"first": 14.0, "dull": 1.5, "noise": 0.4, "loud": -13.0})
 
 
 ## A soft held tone of two voices a little apart, which the music holds under a phrase.
@@ -1856,26 +1862,14 @@ func _pad(_v: int) -> PackedFloat32Array:
 	return Synth.normalize(Synth.lowpass(b, 1200.0), 0.5)
 
 
-## A soft wooden flute: a near-pure tone with a breath in it, a slow swell and a
-## vibrato that comes in after the start.
-func _note_flute(_v: int) -> PackedFloat32Array:
-	var d := 3.2
-	var f := func(t: float) -> float: return 261.63 * (1.0 + 0.0045 * smoothstep(0.35, 0.9, t) * sin(TAU * 4.8 * t))
-	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [2.0, 0.22, 0.0], [3.0, 0.09, 0.0], [4.0, 0.025, 0.0]])
-	var breath := Synth.bandpass(Synth.white(d, rng), 1400.0, 1.2)
-	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(breath, 1.0), 0.05)
-	b = Synth.shape(b, func(t: float, l: float) -> float:
-		return smoothstep(0.0, 0.11, t) * (0.75 + 0.25 * exp(-t / 0.3)) * exp(-maxf(t - 0.4, 0.0) / 1.1) * smoothstep(l, l - 0.3, t))
-	return Synth.normalize(Synth.lowpass(b, 3000.0), 0.38)
+## A wooden flute blown across: the breath over the tone, its own slow tremble.
+func _note_flute(v: int) -> PackedFloat32Array:
+	return _instrument("flute", 12 * v, 4.0, {"dull": 0.5, "noise": 1.3, "soft": 0.03, "sinks": 2.5, "loud": -14.0})
 
 
-## A kalimba's tine: a round tone that rings out, a quiet metallic partial high above
-## it that dies at once, and the tap of the thumb.
-func _note_kalimba(_v: int) -> PackedFloat32Array:
-	var b := Synth.tone(2.6, 261.63, [[1.0, 1.0, 0.9], [2.0, 0.06, 0.25], [5.93, 0.22, 0.07], [11.7, 0.05, 0.025]])
-	var tap := Synth.env(Synth.bandpass(Synth.white(0.03, rng), 2200.0, 1.5), 0.0005, 0.006)
-	b = Synth.mix(b, Synth.normalize(tap, 0.15))
-	return Synth.normalize(Synth.env(b, 0.002, 1.3), 0.6)
+## A kalimba: an iron tongue over a wooden box, plucked by a thumb.
+func _note_kalimba(v: int) -> PackedFloat32Array:
+	return _instrument("kalimba", 12 * v, [3.0, 2.6, 2.0][v], {"first": 5.0, "dull": 0.5, "rings": 1.8, "ring": [1.3, 1.0, 0.7][v], "loud": -15.0})
 
 
 ## A far choir singing «ah»: three voices a little apart, each a buzz of harmonics
@@ -1915,68 +1909,184 @@ func _drone(_v: int) -> PackedFloat32Array:
 
 # --- Instruments --------------------------------------------------------------
 
-## A shepherd's pipe at C5 (523.25 Hz), the player's instruments play it at other pitches:
-## brighter and breathier than the music's flute, a chiff of air at the start, a
-## vibrato that comes in late, and a long breath that the player cuts.
-func _pipe_note(_v: int) -> PackedFloat32Array:
-	var d := 3.0
-	var f := func(t: float) -> float: return 523.25 * (1.0 + 0.006 * smoothstep(0.3, 0.8, t) * sin(TAU * 5.4 * t))
-	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [2.0, 0.32, 0.0], [3.0, 0.2, 0.0], [4.0, 0.06, 0.0], [5.0, 0.04, 0.0]])
-	var breath := Synth.bandpass(Synth.white(d, rng), 2600.0, 0.9)
-	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(breath, 1.0), 0.09)
-	var chiff := Synth.env(Synth.bandpass(Synth.white(0.08, rng), 3200.0, 1.5), 0.003, 0.025)
-	b = Synth.mix(b, Synth.normalize(chiff, 0.35))
-	b = Synth.shape(b, func(t: float, l: float) -> float:
-		return smoothstep(0.0, 0.04, t) * (0.8 + 0.2 * exp(-t / 0.15)) * exp(-maxf(t - 0.3, 0.0) / 2.2) * smoothstep(l, l - 0.25, t))
-	return Synth.normalize(Synth.lowpass(b, 5200.0), 0.5)
+## A shepherd's pipe with a whistle's mouth.
+func _pipe_note(v: int) -> PackedFloat32Array:
+	return _instrument("pipe", 12 * v, 4.0, {"dull": 0.3, "noise": 1.2, "sinks": 4.0, "loud": -13.0})
 
 
-## An ivory flute at C5: softer and rounder than the pipe, nearly a pure tone with a little of its twelfth, breath all
-## along it and a slow tremble of loudness that comes in late.
-func _ivory_note(_v: int) -> PackedFloat32Array:
-	var d := 3.4
-	var f := func(t: float) -> float: return 523.25 * (1.0 - 0.012 * exp(-t / 0.05) + 0.004 * smoothstep(0.5, 1.2, t) * sin(TAU * 4.2 * t))
-	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [2.0, 0.1, 0.0], [3.0, 0.14, 0.0], [5.0, 0.02, 0.0]])
-	var breath := Synth.bandpass(Synth.white(d, rng), 1500.0, 0.6)
-	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(breath, 1.0), 0.16)
-	var puff := Synth.env(Synth.bandpass(Synth.white(0.14, rng), 900.0, 0.8), 0.015, 0.05)
-	b = Synth.mix(b, Synth.normalize(puff, 0.3))
-	b = Synth.shape(b, func(t: float, l: float) -> float:
-		return smoothstep(0.0, 0.09, t) * (1.0 + 0.1 * smoothstep(0.6, 1.4, t) * sin(TAU * 4.2 * t)) * exp(-maxf(t - 0.4, 0.0) / 2.6) * smoothstep(l, l - 0.3, t))
-	return Synth.normalize(Synth.lowpass(b, 3600.0), 0.5)
+## The ivory flute: a breathy end-blown one that speaks slowly.
+func _ivory_note(v: int) -> PackedFloat32Array:
+	return _instrument("ivory", 12 * v, 4.0, {"noise": 1.0, "sinks": 4.0, "loud": -12.5})
 
 
-## Gusli at C4: two metal strings tuned a hair apart, plucked bright, ringing long over a
-## wooden box that hums under them.
-func _gusli_note(_v: int) -> PackedFloat32Array:
-	var d := 4.0
-	var b := Synth.silence(d)
-	for detune: float in [1.0, 1.0025]:
-		b = Synth.mix(b, Synth.pluck(261.63 * detune, d, 0.25, rng), 0.5)
-	var body := Synth.bandpass(b, 240.0, 1.2)
-	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(body, 1.0), 0.25)
-	b = Synth.highpass(b, 90.0)
-	return Synth.normalize(Synth.env(b, 0.002, 1.6), 0.6)
+## A gusli's wire string over a hollow board.
+func _gusli_note(v: int) -> PackedFloat32Array:
+	return _instrument("gusli", -12 + 12 * v, [4.0, 3.8, 3.2, 2.6][v], {"dull": 0.4, "pair": 0.0011, "rings": 1.7, "loud": -18.0})
 
 
-## A frame drum struck in the middle: a skin that drops in pitch as it rings, the thump of the hand.
-func _drum_boom(_v: int) -> PackedFloat32Array:
-	var d := 0.9
-	var f := func(t: float) -> float: return 82.0 + 40.0 * exp(-t / 0.04)
-	var b := Synth.tone(d, f, [[1.0, 1.0, 0.0], [1.59, 0.3, 0.12], [2.14, 0.12, 0.06]])
-	b = Synth.env(b, 0.002, 0.28)
-	var thump := Synth.env(Synth.lowpass(Synth.white(0.1, rng), 600.0), 0.001, 0.02)
-	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(thump, 0.5))
-	return Synth.normalize(b, 0.75)
+## A hide drum struck in the middle by the hand: a skin's own tones, out of tune with each other, the low one sinking as
+## the skin slackens, the wooden hoop answering; loud enough at 150-400 Hz to be heard from a phone, which has no lows.
+func _drum_boom(v: int) -> PackedFloat32Array:
+	var b := _skin(1.1, 92.0 + v * 1.5, [[1.0, 1.0, 0.24], [1.59, 0.55, 0.16], [2.14, 0.4, 0.12], [2.3, 0.35, 0.11], [2.65, 0.2, 0.08],
+		[2.92, 0.22, 0.07], [3.5, 0.12, 0.05], [4.06, 0.09, 0.04]], 0.12)
+	var hoop := Synth.env(Synth.bandpass(Synth.white(0.3, rng), 230.0, 2.5), 0.002, 0.05)
+	var hand := Synth.env(Synth.lowpass(Synth.white(0.08, rng), 1300.0), 0.0012, 0.009)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(hoop, 0.22))
+	return Synth.normalize(Synth.mix(b, Synth.normalize(hand, 0.4)), 0.75)
 
 
-## The same drum struck at its rim: a short dry knock with a ring of the skin under it.
-func _drum_tap(_v: int) -> PackedFloat32Array:
-	var d := 0.35
-	var b := Synth.tone(d, 330.0, [[1.0, 0.6, 0.06], [1.59, 0.4, 0.04], [2.3, 0.25, 0.025]])
-	var knock := Synth.env(Synth.bandpass(Synth.white(d, rng), 1800.0, 1.3), 0.0008, 0.03)
-	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(knock, 1.0), 0.8)
-	return Synth.normalize(Synth.env(b, 0.001, 0.09), 0.6)
+## The same drum struck at its rim by the fingers: hardly any low tone, the skin's high ones and a dry slap.
+func _drum_tap(v: int) -> PackedFloat32Array:
+	var b := _skin(0.6, 95.0 + v * 2.0, [[1.0, 0.18, 0.1], [1.59, 0.3, 0.12], [2.14, 0.45, 0.1], [2.65, 0.4, 0.085], [3.16, 0.4, 0.07],
+		[3.6, 0.45, 0.065], [4.15, 0.35, 0.05], [5.1, 0.3, 0.04], [6.2, 0.24, 0.03], [7.6, 0.16, 0.022]], 0.03)
+	var slap := Synth.env(Synth.bandpass(Synth.white(0.12, rng), 2300.0, 0.7), 0.0006, 0.011)
+	var wood := Synth.env(Synth.bandpass(Synth.white(0.12, rng), 780.0, 4.0), 0.0006, 0.018)
+	b = Synth.mix(Synth.normalize(b, 1.0), Synth.normalize(slap, 0.6))
+	return Synth.normalize(Synth.mix(b, Synth.normalize(wood, 0.3)), 0.6)
+
+
+## A drum's skin of pitch `hz`: `tones` [times the pitch, loudness, seconds it fades in] each, all starting `drop` higher
+## and settling as the skin slackens after the stroke.
+func _skin(seconds: float, hz: float, tones: Array, drop: float) -> PackedFloat32Array:
+	var b := Synth.silence(seconds)
+	for tone: Array in tones:
+		var turn := 0.0
+		var level: float = tone[1] * rng.randf_range(0.85, 1.15)
+		for s in b.size():
+			var t := float(s) / Synth.RATE
+			turn += TAU * hz * tone[0] * (1.0 + drop * exp(-t / 0.035)) / Synth.RATE
+			b[s] += sin(turn) * level * exp(-t / tone[2]) * minf(t / 0.0015, 1.0)
+	return b
+
+
+## A note `semis` semitones over C4 of instrument `kind`, `length` seconds, built from the note measured nearest to it
+## (tools/sound/instrument_notes.gd): each partial as loud as it was at each moment, ringing on at the pace it was dying when
+## the measured note ends (a blown one goes on by its own middle, there and back), and the noise between them. `how`: `dull`
+## dB an octave the partials over the first are softened by, `first` dB the first is raised by, `noise` how much of the
+## noise, `ring` the seconds the first partial fades in after the measured part (as measured without it), `pair`
+## how far apart the two strings of a course are tuned (a share of the pitch, 0 one string), `rings` times longer
+## than the measured one its partials ring once struck, `soft` seconds a blown note swells in, `sinks` the seconds its
+## breath fades in, `loud` its loudness over the first half second (dB, the root mean square; its peak never over PEAK).
+func _instrument(kind: String, semis: int, length: float, how := {}) -> PackedFloat32Array:
+	var want := 261.63 * pow(2.0, semis / 12.0)
+	var real: Dictionary = InstrumentNotes.NOTES[kind][0]
+	for note: Dictionary in InstrumentNotes.NOTES[kind]:
+		if absf(log(note.hz / want)) < absf(log(real.hz / want)):
+			real = note
+	var blown: bool = real.has("cents")
+	var b := Synth.silence(length)
+	var count: int = real.tones[0].length()
+	# Which measured moment each sample falls on, as a number between two of them.
+	var at := PackedFloat32Array()
+	at.resize(b.size())
+	var m := 0
+	for s in b.size():
+		var t := float(s) / Synth.RATE
+		if blown:
+			var x := t / InstrumentNotes.HOP
+			var from := count * 0.3
+			at[s] = x if x < count - 1 else count - 1 - pingpong(x - (count - 1), count - 1 - from)
+			continue
+		while m < count - 1 and InstrumentNotes.TIMES[m + 1] <= t:
+			m += 1
+		var gap: float = InstrumentNotes.TIMES[m + 1] - InstrumentNotes.TIMES[m] if m + 1 < count else 1.0
+		at[s] = m + (t - InstrumentNotes.TIMES[m]) / gap
+	var turns := PackedFloat32Array()
+	turns.resize(b.size())
+	var turn := 0.0
+	for s in b.size():
+		var bend := 1.0
+		if blown:
+			var i := mini(int(at[s]), count - 2)
+			bend = pow(2.0, lerpf(real.cents[i], real.cents[i + 1], at[s] - i) / 1200.0)
+		turn += TAU * want * bend / Synth.RATE
+		turns[s] = turn
+	var pair: float = how.get("pair", 0.0)
+	for k in real.tones.size():
+		var ratio: float = k + 1.0 if blown else real.ratios[k] / real.ratios[0]
+		if want * ratio > Synth.RATE * 0.46:
+			continue
+		var lift: float = -how.get("dull", 0.0) * log(ratio) / log(2.0) if k > 0 else how.get("first", 0.0)
+		var loud := _note_levels(real.tones[k], lift)
+		if not blown:
+			_ring_on(loud, how.get("rings", 1.0))
+		var last := _note_fall(loud, how.get("ring", 0.0) if k == 0 else 0.0) if not blown else 0.0
+		var from := rng.randf() * TAU if blown else 0.0
+		for s in b.size():
+			var i := int(at[s])
+			var db: float
+			if i < count - 1:
+				db = lerpf(loud[i], loud[i + 1], at[s] - i)
+			else:
+				db = loud[count - 1] - last * (at[s] - (count - 1))
+				if db < -84.0:
+					break
+			var x := sin(turns[s] * ratio + from)
+			if pair > 0.0:
+				x = 0.65 * x + 0.35 * sin(turns[s] * ratio * (1.0 + pair))
+			b[s] += x * db_to_linear(db)
+	for k in InstrumentNotes.BANDS.size():
+		var loud := _note_levels(real.noise[k], linear_to_db(how.get("noise", 1.0)))
+		# What is under a note's lowest tone is the recording's own hum.
+		if blown and InstrumentNotes.BANDS[k][1] < real.hz:
+			continue
+		var hiss := _band_noise(b.size(), InstrumentNotes.BANDS[k][0], InstrumentNotes.BANDS[k][1])
+		for s in b.size():
+			var i := int(at[s])
+			if blown:
+				b[s] += hiss[s] * db_to_linear(lerpf(loud[i], loud[mini(i + 1, count - 1)], at[s] - i))
+				continue
+			# After the stroke's own noise what is left is the strings' beating, not a hiss: it dies soon.
+			var late := maxf(float(s) / Synth.RATE - NOISE_FROM, 0.0) * NOISE_FALL
+			if i >= count - 1 or late > 60.0:
+				break
+			b[s] += hiss[s] * db_to_linear(lerpf(loud[i], loud[i + 1], at[s] - i) - late)
+	if blown:
+		var soft: float = how.get("soft", 0.012)
+		var sinks: float = how.get("sinks", 4.0)
+		b = Synth.shape(b, func(t: float, l: float) -> float:
+			return smoothstep(0.0, soft, t) * exp(-maxf(t - 0.6, 0.0) / sinks) * smoothstep(l, l - 0.5, t))
+	else:
+		b = Synth.fade(b, 0.0006, 0.4)
+	var power := 0.0
+	var first := mini(b.size(), Synth.frames(0.5))
+	for s in first:
+		power += b[s] * b[s]
+	var gain: float = db_to_linear(how.loud) / sqrt(power / first)
+	for x in b:
+		gain = minf(gain, PEAK / maxf(absf(x), 1e-9))
+	return Synth.gain(b, gain)
+
+
+## Makes a struck note's partial `loud` fade `times` slower from its first moments on (RINGS_FROM seconds).
+static func _ring_on(loud: PackedFloat32Array, times: float) -> void:
+	var from := 0
+	while InstrumentNotes.TIMES[from] < RINGS_FROM:
+		from += 1
+	for i in range(from + 1, loud.size()):
+		if loud[i] > -90.0:
+			loud[i] = loud[from] + (loud[i] - loud[from]) / times
+
+
+## A measured row of letters in dB (InstrumentNotes.LEVELS), `lift` added.
+static func _note_levels(letters: String, lift: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for letter in letters:
+		var level := InstrumentNotes.LEVELS.find(letter)
+		out.append((level - InstrumentNotes.LEVELS.length() + 1) * InstrumentNotes.STEP + lift if level > 0 else -90.0)
+	return out
+
+
+## dB a second a partial goes on fading at past its last measured moment: to e in `ring` seconds, else as over the
+## measured note's second half.
+static func _note_fall(loud: PackedFloat32Array, ring: float) -> float:
+	if ring > 0.0:
+		return 8.686 / ring
+	var last := loud.size() - 1
+	var from := last
+	while from > 0 and InstrumentNotes.TIMES[from] > InstrumentNotes.TIMES[last] * 0.5:
+		from -= 1
+	return clampf((loud[from] - loud[last]) / (InstrumentNotes.TIMES[last] - InstrumentNotes.TIMES[from]), 5.0, 90.0)
 
 
 ## Adds `src` times `level` into `dst` from `at` seconds, in place (growing it).
