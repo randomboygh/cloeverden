@@ -1984,7 +1984,7 @@ func _test_faces_as_drawn() -> void:
 	_check(fog.size() == 1 and fog[0].layers == haze.node.layers and fog[0].cast_shadow == haze.node.cast_shadow
 		and fog[0].layers == PixelView.LAYER_UNLIT, "the edge's fog is built ahead as it is drawn")
 	_check(kinds.values().any(func(f: MeshInstance3D) -> bool:
-		return f.material_override == g.low_mat and f.layers == PixelView.LAYER_GROUND), "and the snowdrifts' material")
+		return f.material_override == g.low_mat and f.layers == PixelView.LAYER_GROUND | PixelView.LAYER_DRIFTS), "and the snowdrifts' material")
 	# A new world has none of it, and the first chest set down must build no shader.
 	_check(kinds.values().any(func(f: MeshInstance3D) -> bool:
 		return f.material_override == FloorShadeMesh._look() and f.layers == PixelView.LAYER_UNLIT and f.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),

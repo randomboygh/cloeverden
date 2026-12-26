@@ -44,6 +44,7 @@ const PlayerView := preload("res://src/client/view/player.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const FloorShadeMesh := preload("res://src/client/view/floor_shade_mesh.gd")
+const GlowSkin := preload("res://src/client/view/glow_skin.gd")
 const WindowGlow := preload("res://src/client/view/window_glow.gd")
 const FoundGlow := preload("res://src/client/view/found_glow.gd")
 const ShaderEntries := preload("res://src/client/view/shader_entries.gd")
@@ -321,10 +322,10 @@ func _add_chunk_kinds(kinds: Dictionary) -> void:
 ## is around, else at its first drawing.
 ## The fog over the edge as EdgeHaze draws it: on the layer of the unlit, with no shadow. On a lit one, casting, it
 ## had another program built, and its own stopped a phone for 0.13 s as the edge first showed (2026-12-24). So the shade on
-## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of.
+## the floor at the feet of what is set down (FloorShadeMesh), which a new world has none of, and the light round lava and crystals (GlowSkin).
 func _add_faces(kinds: Dictionary) -> void:
 	var faces := [[game.world_mat, PixelView.LAYER_GROUND], [game.world_mat, 1], [game.water_mat, 1],
-		[game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_GROUND],
+		[game.world_mat, PixelView.LAYER_THINGS], [game.low_mat, PixelView.LAYER_GROUND | PixelView.LAYER_DRIFTS],
 		[WindowGlow.shared_material(), PixelView.LAYER_THINGS]]
 	if game.chunks != null and game.chunks.haze_material() != null:
 		faces.append([game.chunks.haze_material(), PixelView.LAYER_UNLIT])
@@ -338,6 +339,7 @@ func _add_faces(kinds: Dictionary) -> void:
 			face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		drawn.append(face)
 	drawn.append(FloorShadeMesh.sample())
+	drawn.append(GlowSkin.sample())
 	for face in drawn:
 		var key := _key(face)
 		if not kinds.has(key):

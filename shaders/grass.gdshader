@@ -29,9 +29,12 @@ global uniform sampler2D terrain_atlas : filter_nearest SRGB_HINT;
 uniform sampler2D plant_texture : filter_nearest;
 // 0 by day, 1 at night (sky.gd): how much the glowing mushrooms shine.
 global uniform float night_glow;
-// The light of lava and crystals on each column of land (GlowSkin), its level in a; and how bright it is, 0 with none near.
+// The light of lava and crystals on each column of land (GlowSkin), its level in a, and what is left of it under the open
+// sky, 0 with none of them near.
 global uniform sampler2D glow_map : filter_nearest;
-global uniform float glow_lands;
+global uniform float glow_open;
+// As glow_skin.gdshader.
+const float GLOW_FULL = 2.1;
 // How far the mushrooms that come up after rain have grown, 0..1 (Clock.shrooms, sky.gd).
 global uniform float shrooms;
 // How far autumn's wave of mushrooms has come, 0..1 (Clock.autumn_wave, sky.gd).
@@ -631,10 +634,11 @@ void fragment() {
 	ALBEDO = lit_col * sun_part;
 	lamp_gain = sea_undo(lit_col, sun_part);
 	EMISSION = veiled.rgb;
-	if (glow_lands > 0.0) {
+	// (Lava and crystals light the plants by them, as the ground.)
+	if (glow_open > 0.0) {
 		vec4 near = texelFetch(glow_map, ivec2(floor(root.xz / CELL)) & ivec2(255), 0);
 		if (abs(near.a * 255.0 - floor(root.y / CELL + 0.1)) < 1.5) {
-			EMISSION += lit_col * near.rgb * glow_lands;
+			EMISSION += lit_col * near.rgb * (GLOW_FULL * (roofed(root.xz, root.y) ? 1.0 : glow_open));
 		}
 	}
 	if (kind == GLOW) {

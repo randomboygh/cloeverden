@@ -18,7 +18,7 @@ const HailGround := preload("res://src/client/view/hail_ground.gd")
 var glows: Node3D
 ## The pools of light round the cells that cast light: lava, crystals (GlowLights `lit`).
 var lit: Node3D
-## The light they cast on the ground without lamps.
+## The light they cast on the ground and the walls, without lamps (GlowSkin).
 var skin: Node3D
 ## The will-o'-the-wisps over the swamps at night (Wisps, moved by Sky).
 var wisps: Node3D
@@ -195,8 +195,6 @@ func _ready() -> void:
 	lit = GlowLights.new()
 	lit.lit = true
 	add_child(lit)
-	for light: OmniLight3D in lit.lights:
-		light.light_cull_mask = PixelView.LIT_BY_FIRES & ~PixelView.LAYER_GROUND
 	skin = GlowSkin.new()
 	add_child(skin)
 	wisps = Wisps.new()
@@ -393,7 +391,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	glows.most = mini(GlowLights.LIGHTS, room - lit.most - mini(crater_fires.spots.size(), crater_fires.glow.most))
 	glows.update(delta, view, sky, clock)
 	lit.update(delta, view, sky, clock)
-	skin.update()
+	skin.update(view, sky.daylight)
 	if world != null:
 		vents.update(delta, view, world)
 		crater_fires.update(delta, view, vents, world, sky, clock)

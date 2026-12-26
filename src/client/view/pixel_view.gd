@@ -30,6 +30,9 @@ const LAYER_PLAYER := 8
 ## low part alone (TreeVolumes.LOW_CUT, this layer only; Sky.SUN_CASTERS leaves it out), a felled tree's own copy
 ## whole (on LAYER_SUN_CASTER as well, which the sun and the moon cast from).
 const LAYER_TREE_CASTER := 128
+## The snowdrifts, on the ground's layer too: the few lamps of lava and crystals (GlowLights) light them and not the ground,
+## whose light from those is drawn over its own faces (GlowSkin); a mound would stand dark on it.
+const LAYER_DRIFTS := 2
 ## What is drawn unshaded (particles, the cursor, the fishing line, tracks, labels...),
 ## put there by `unlit` as it enters the tree. The fires and torches (omni lights) leave
 ## it out (LIT_BY_FIRES): light does not change how it looks, but the renderer builds
@@ -39,7 +42,7 @@ const LAYER_UNLIT := 16
 ## The layers the fires and torches light: not the unshaded things, nor the shadow
 ## discs under crowns (unshaded too, which cast only from the sun). What is on a light's own layer (LAYERS_REACH) they
 ## light by its other one.
-const LIT_BY_FIRES := 0xFFFFF & ~(LAYER_UNLIT | LAYER_SUN_CASTER | LAYERS_REACH)
+const LIT_BY_FIRES := 0xFFFFF & ~(LAYER_UNLIT | LAYER_SUN_CASTER | LAYER_DRIFTS | LAYERS_REACH)
 ## The ground and the walls of the world (the chunks' meshes and the caps of the view in
 ## layers) and the grass on it: all a fire or a torch with a real shadow lights itself, the rest it lights
 ## through its twin, a light without a shadow in the same place (see real_shadow). A light

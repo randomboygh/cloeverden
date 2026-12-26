@@ -37,6 +37,8 @@ signal trees_drawn(key: Vector2i)
 signal cell_changed(cell: Vector3i)
 signal chunk_shown(key: Vector2i)
 signal chunk_freed(key: Vector2i)
+## ...the ground of a chunk near the player as built last, kept from now on (ground_of; GlowSkin).
+signal ground_kept(key: Vector2i)
 signal boxes_refit
 ## ...and a chunk's part that the fires light or cast from built anew, with the box of what it draws in the world
 ## (ReachLayers.fit_part).

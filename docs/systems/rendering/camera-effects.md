@@ -446,11 +446,24 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   set, `Effects.lit` (`lit` true), lights the cells that cast light (materials with `light`: lava, crystals)
   always, each light in its material's colour (`Mat.lights`), `LIT_REACH` 3.2, `LIT_ENERGY`, `LIT_APART`: the
   mesher notes such cells that show to the air (`ChunkMesher.Job.glows`/`glow_mats`, kept through a patch) and
-  `ChunkStreamer._apply_lit` hands them over. Both sets give way to the fires: Android's renderer lights a mesh
+  `ChunkStreamer._apply_lit` hands them over. These lamps light people, animals, things and snowdrifts alone, not the
+  ground (`light_cull_mask` without `LAYER_GROUND`, with `LAYER_DRIFTS`): the light there is `GlowSkin`'s. Both sets give way to the fires: Android's renderer lights a mesh
   by `PixelView.MOBILE_LIGHTS` (8) point lights at most, so each frame `Effects` lets them have only what the
   fires and lights set down near the view (within `WARM_NEAR`) and the player's light leave (`Effects.warm_lights`,
   `most`; the cells that cast light first, then a crater's fires, then the mushrooms); lights of no energy (the player's light by day, the lightning's between flashes) are
   hidden, as they take a place too.
+- `src/client/view/glow_skin.gd` (held by `Effects.skin`, `shaders/glow_skin.gdshader`) — the light that all the cells
+  which cast light (lava, crystals) throw on the ground, the walls and the grass, however many there are, without a lamp
+  (decision 328, item 4; before, only the four spots nearest the view lit the ground). Over a chunk with such cells near, the faces of
+  its ground that the light comes to are drawn once more, adding the light: each corner carries it in the vertex colour (1 is
+  `FULL` = `GLOW_FULL`), the shader looks up the ground's own texel, moss and snow, and fades it in dithered steps.
+  `world.gdshader` is untouched (it has no registers to spare on a phone). The light spreads through open cells
+  (`Lay._spread`), each lit by the source that lights it best, so none comes through a wall; a crystal reaches `REACH` 6 cells at `BRIGHT` 0.88,
+  a molten material `REACH_MOLTEN` 9 at `BRIGHT_MOLTEN` 2.04 (the user's pick, 2026-12-26); under the open sky by day `BY_DAY` (half) of it is
+  left (the global `glow_open`, 0 with none near). The plants look up their column in the picture `glow_map` (256 columns
+  round, the level in alpha; `grass.gdshader`). A chunk is worked out from its kept mesh buffers
+  (`ChunkStreamer.ground_of`, `ground_kept`; `KEEP_CHUNKS` round the player), `BUDGET_US` a frame, the nearest to the view first, 5–12 ms a chunk on a
+  desktop; anew when its ground is built, its light changes or a cell changes within 9 cells (`on_cell_changed`).
 - `src/client/view/lava_vents.gd` (held by `Effects.vents`, made with the effects' `_emitter`) — sparks and black
   smoke over a crater's lava: `Effects.set_lights` hands it the same cells as `lit`; the molten ones (a material
   with `molten`, `Mat.MOLTEN`) of a chunk showing at least `VENT_MIN` are a pool, pools within `CRATER` (24 units)

@@ -68,7 +68,7 @@ glow_map={
 "type": "sampler2D",
 "value": ""
 }
-glow_lands={
+glow_open={
 "type": "float",
 "value": 0.0
 }
