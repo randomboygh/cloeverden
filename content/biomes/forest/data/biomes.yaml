@@ -30,3 +30,5 @@
   spring_chance: 0.2
   moss: plants:moss_ground
   moss_above: 0.53
+  # Whirls of wind wander here: they spin fallen leaves in autumn (Whirls).
+  whirl: leaves

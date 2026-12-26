@@ -1673,7 +1673,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 
-## Sounds (`sounds`, 128)
+## Sounds (`sounds`, 129)
 
 | Id | Title | Category | Description | Bundle | Links out / in | Check |
 |---|---|---|---|---|---|---|
@@ -1718,6 +1718,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `sounds:blizzard` | Blizzard |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:water` | Water |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:spring` | Spring |  |  | `sounds/nature` | 0 / 0 | ok |
+| `sounds:whirl` | Whirlwind |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:fire` | Campfire |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:crickets` | Crickets |  |  | `sounds/nature` | 0 / 0 | ok |
 | `sounds:cricket` | A cricket |  |  | `sounds/nature` | 0 / 0 | ok |

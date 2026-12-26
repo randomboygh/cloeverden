@@ -35,3 +35,5 @@
   marks: leaves
   moss: plants:moss_ground
   moss_above: 0.63
+  # Whirls of wind wander here: they spin fallen leaves in autumn (Whirls).
+  whirl: leaves
