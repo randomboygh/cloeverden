@@ -113,6 +113,12 @@ func _light() -> void:
 		_flow.get_child(i).add_theme_stylebox_override("panel", _lit if _shown[i].key == chosen else _boxes[_shown[i].kind])
 
 
+## The height the part takes with `rows` lines of wells, whatever acts now.
+func tall(rows: int) -> float:
+	var well := maxf(ICON, UiStyle.text_tall(["1"], 100.0)) + 2 * PAD
+	return strip.get_combined_minimum_size().y + 2.0 + rows * well + (rows - 1) * GAP
+
+
 ## The state with key `key` as shown now (BodyState.state), {} when it is over.
 func state(key: String) -> Dictionary:
 	var at := _shown.find_custom(func(s: Dictionary) -> bool: return s.key == key)

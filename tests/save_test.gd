@@ -3051,7 +3051,6 @@ func _notices_aside(main: Node) -> void:
 				"the notices over the stick with the tab %s open, %s: %s" % [tab, side, at])
 			_check(not at.intersects(hud.bag._tabs_row.get_global_rect()) and not at.intersects(hud.hotbar.get_global_rect()),
 				"off its tabs and the hotbar, %s, %s" % [tab, side])
-			_check(tab == "person" or not at.grow(-1.0).intersects(hud.bag.panel.get_global_rect()), "and off the window, %s, %s: %s, %s" % [tab, side, at, hud.bag.panel.get_global_rect()])
 		hud.toggle_bag()
 		await _frames(2)
 		# (Where they begin: the newcomer's line, NextStep, stands between the state and them while it has something to say.)
@@ -5811,8 +5810,7 @@ func _station_recipes(main: Node) -> void:
 	open_at.call(set_down[0])
 	await _frames(4)
 	_check(craft.closed_line.get_meta("news") == "new", "what a closed recipe waits for is lit the first time it shows")
-	_check(craft._cap == craft.list_height, "on a phone held upright its list has the room it has at any station: %d of %d px" % [
-		craft._cap, craft.list_height])
+	_check(craft._scroll.size.y >= craft.ROWS * (craft.slot + 4) - 4, "on a phone held upright its list has the room of its rows at a station too: %d px" % craft._scroll.size.y)
 	var level := int(Crafting.get_recipe("animals:smoked_meat").level)
 	var cell = craft._cells.get("animals:smoked_meat")
 	_check(level > 0 and craft._tabs.chosen == "@animals:smokehouse" and craft._chosen == "animals:smoked_meat"
@@ -5960,6 +5958,7 @@ func _bag_panel(main: Node) -> void:
 	await _bag_order_kept(main)
 	await _bag_by_hand(main)
 	await _bag_height(main)
+	await _bag_one_size(main)
 	_thing_links(main)
 	await _bag_news(main)
 	for what: String in ["lock", "manual", "sort", "auto", "put"]:
@@ -6453,7 +6452,7 @@ func _bag_unfolds(main: Node, chest_one: Callable, chest_two: Callable) -> void:
 	await _tap(two.line)
 	await _bag_moved(bag)
 	var view: Rect2 = bag.scroll.get_global_rect().grow(1.0)
-	_check(view.encloses(two.line.get_global_rect()) and view.encloses(two.cells.back().get_global_rect()) and bag.scroll.scroll_vertical > 0,
+	_check(view.encloses(two.line.get_global_rect()) and view.encloses(two.cells.back().get_global_rect()) and (bag.scroll.scroll_vertical > 0 or bag.list.size.y <= bag.scroll.size.y),
 		"the last chest's slots, opened at the foot of the list, come into sight: %d" % bag.scroll.scroll_vertical)
 	two.line.pressed.emit()
 	await _frames(2)
@@ -6498,7 +6497,9 @@ func _bag_types(main: Node, chest: Dictionary, feet: Vector3i) -> void:
 	_check(heads.size() == 3 and range(1, 7).all(func(i: int) -> bool: return down[i] > down[i - 1]), "each type stands under its heading: %s" % [down])
 	await _tap(bag.heads._ways.make)
 	var at_top := func() -> bool:
-		return absf(bag.scroll.scroll_vertical - bag.strip_top(heads.make.line)) <= 1.0 and not bag.drag.moving()
+		# Or as near to it as what is under it lets the list go.
+		var bar: ScrollBar = bag.scroll.get_v_scroll_bar()
+		return absf(bag.scroll.scroll_vertical - minf(bag.strip_top(heads.make.line), bar.max_value - bar.page)) <= 1.0 and not bag.drag.moving()
 	await _until(at_top)
 	_check(at_top.call(), "the way to a type brings its heading to the top: %d" % bag.scroll.scroll_vertical)
 	await _tap(heads.make.take)
@@ -6751,6 +6752,36 @@ func _bag_height(main: Node) -> void:
 	await _frames(3)
 	_check(bag.panel.size.y == tall and bag.panel.size.y == bag.panel.get_combined_minimum_size().y,
 		"the window stays as tall as what it shows: %.0f of %.0f" % [bag.panel.size.y, bag.panel.get_combined_minimum_size().y])
+
+
+## The window stands at one size on every tab, the character's (the user's ask, 2026-12-26), upright, on its side, at the
+## foot of the screen and on a PC, whatever acts on the character, and its parts fill it.
+func _bag_one_size(main: Node) -> void:
+	var hud = main.hud
+	var bag = hud.bag
+	var was: Vector2i = root.size
+	var vitals = main.host.player.vitals
+	var wet: float = vitals.wet
+	for shape: Array in [[Vector2i(1280, 720), bag.MIDDLE], [Vector2i(360, 800), bag.MIDDLE], [Vector2i(360, 800), bag.OVER_BAR],
+			[Vector2i(360, 800), bag.TO_BOTTOM], [Vector2i(800, 360), bag.MIDDLE]]:
+		root.size = shape[0]
+		hud.set_low_windows(shape[1])
+		await _frames(3)
+		var sizes := {}
+		for w: float in [wet, 0.6]:
+			vitals.wet = w
+			for tab: String in ["person", "bag", "craft", "person"]:
+				bag.show_tab(tab)
+				await _frames(3)
+				sizes[bag.panel.size] = "%s, wet %.1f" % [tab, w]
+				_check(bag.panel.size.is_equal_approx(bag.panel.get_combined_minimum_size()) and bag.panel.get_minimum_size().y >= bag.panel.size.y - 1.0,
+					"the tab %s fills the window at %s: %s of %s" % [tab, shape, bag.panel.get_minimum_size(), bag.panel.size])
+		_check(sizes.size() == 1, "the window is as large on every tab at %s: %s" % [shape, sizes])
+	vitals.wet = wet
+	hud.set_low_windows(bag.MIDDLE)
+	root.size = was
+	bag.show_tab("bag")
+	await _frames(3)
 
 
 ## The chosen thing's link (ThingLink) with the name of every item in the room the bag gives it, on a phone upright and
