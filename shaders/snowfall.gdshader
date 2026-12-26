@@ -106,7 +106,9 @@ void vertex() {
 		float big = COLOR.r < SIZES.x ? 1.0 : (COLOR.r < SIZES.x + SIZES.y ? 0.5 : 0.0);
 		float px = big > 0.75 ? WIDTHS.z : (big > 0.25 ? WIDTHS.y : WIDTHS.x);
 		float pace = mix(FALLS.x, FALLS.y, big) * (0.8 + 0.4 * COLOR.g);
-		float gone = mod(COLOR.b * DEEP * 7.0 + INSTANCE_CUSTOM.x * DEEP + fallen * pace, DEEP);
+		// Held to the world by its height too, as by its place on the ground: the box rises with the player in a jump and on a
+		// slope, the flakes in it do not (they jumped with the player; the user's report, 2026-12-26).
+		float gone = mod(middle.y + COLOR.b * DEEP * 7.0 + INSTANCE_CUSTOM.x * DEEP + fallen * pace, DEEP);
 		float t = now * (0.9 + 0.7 * COLOR.b) + COLOR.g * 40.0;
 		float wide = mix(SWAYS.x, SWAYS.y, big) * (0.6 + 0.8 * COLOR.b);
 		vec2 home = fract(INSTANCE_CUSTOM.xy + (carried * (0.8 + 0.4 * COLOR.g) - middle.xz) / box) - 0.5;
