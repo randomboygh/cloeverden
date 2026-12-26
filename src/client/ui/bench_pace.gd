@@ -9,14 +9,15 @@ extends RefCounted
 ##   case's, and another version's;
 ## - the turns (the quick check, Benchmark._by_turns): a part of the picture is hidden and shown again several times in one
 ##   case, and each turn is set against the two right beside it, its frames' time and what they asked of the processor by
-##   its own yardstick (`change`).
+##   its own yardstick (`change`). A turn the device was slow in as a whole is left out (_slowed): in the second run on that
+##   phone the small lights came out at 6.9 ±6.0 ms, as if one turn of the nine had been, the parts beside them within ±1.6.
 
 ## The yardstick's name among the parts of a frame's code (PerfPanel.note).
 const YARDSTICK := "yardstick"
 ## One frame of so many has it, by turns each. A browser's clock goes in steps of 0.1 ms, so it is long enough to be more
-## than a few of them (some 0.4 ms of a good phone, 0.15 of a PC) and its average over a case is taken.
+## than a few of them (some 0.4 ms of a good phone, 0.2 of a PC) and its average over a case is taken.
 const EVERY := 2
-const ROUNDS := 800
+const ROUNDS := 400
 const KEYS := ["game", "engine", "draw", "rest"]
 ## A yardstick so many times longer than the middle one was broken into (the system, a garbage collection), and fewer than
 ## so many tell nothing.
@@ -24,6 +25,11 @@ const BROKEN := 4.0
 const LEAST := 8
 ## The turns' frames told: a turn of fewer says nothing.
 const TURN_LEAST := 4
+## A turn is slowed that is off the middle one of its side by more than so many times what they are off it, and by more than
+## such a share of it; among fewer of a side than SIDE_LEAST none can be told so.
+const SLOWED := 4.5
+const SLOWED_SHARE := 0.15
+const SIDE_LEAST := 4
 
 static var _kept := {"game": 1.0, "engine": 2.0, "draw": 3.0, "rest": 4.0}
 
@@ -107,8 +113,9 @@ static func _settled(rows: Array, turns: Array, i: int) -> Array:
 
 
 ## What the part hidden by `turns` changes in the frames `rows` of its case: {frame: the ms a frame, work: what they asked of
-## the processor, in the yardstick's times}, each [how much, how far that is off] (_apart); a frame over `freeze_at` ms is no
-## part of it.
+## the processor, in the yardstick's times}, each [how much, how far that is off] (_apart), {turns: the ms a frame of each
+## turn (NAN: too few frames), slowed: those of them left out, bare: whether the first is one with the part hidden}; a frame
+## over `freeze_at` ms is no part of it.
 static func change(rows: Array, turns: Array, freeze_at: float) -> Dictionary:
 	var ms := []
 	var work := []
@@ -118,15 +125,42 @@ static func change(rows: Array, turns: Array, freeze_at: float) -> Dictionary:
 		var told := smooth.size() >= TURN_LEAST
 		ms.append(_mean(smooth.map(func(row: Array) -> float: return row[0])) if told else NAN)
 		work.append(_mean(smooth.map(_asked)) * 1000.0 / took if told and took > 0.0 else NAN)
-	return {"frame": _apart(ms, turns), "work": _apart(work, turns)}
+	return {"frame": _apart(ms, turns), "work": _apart(work, turns), "turns": ms, "slowed": _slowed(ms),
+		"bare": turns[0][1]}
+
+
+## The turns among `each` (one side's and the other's in turn; NAN: a turn that says nothing) the device was slow in, or
+## quick, as a whole: off the middle one of their side by more than SLOWED times the middle of what those are off it.
+static func _slowed(each: Array) -> Array:
+	var out := []
+	for side in 2:
+		var told := range(side, each.size(), 2).filter(func(i: int) -> bool: return not is_nan(each[i]))
+		if told.size() < SIDE_LEAST:
+			continue
+		var middle := _middle(told.map(func(i: int) -> float: return each[i]))
+		var off := _middle(told.map(func(i: int) -> float: return absf(each[i] - middle)))
+		out.append_array(told.filter(func(i: int) -> bool:
+			return absf(each[i] - middle) > maxf(off * SLOWED, middle * SLOWED_SHARE)))
+	return out
+
+
+## The middle one of `of`, between the two of them where they are even.
+static func _middle(of: Array) -> float:
+	var sorted := of.duplicate()
+	sorted.sort()
+	return (sorted[(sorted.size() - 1) / 2] + sorted[sorted.size() / 2]) * 0.5
 
 
 ## What the turns with the part hidden have less or more of than those with it shown, by `each` of theirs (NAN: a turn that
 ## says nothing), and how far that is off (twice its standard error): every turn between two of the other side is set
-## against those two, so a device slowing down as the case goes on is in both. [0, -1] where too few say.
+## against those two, so a device slowing down as the case goes on is in both; one it was slow in as a whole (_slowed) is
+## no part of it. [0, -1] where too few say.
 static func _apart(each: Array, turns: Array) -> Array:
+	var slowed := _slowed(each)
 	var gaps := []
 	for i in range(1, turns.size() - 1, 2):
+		if slowed.has(i - 1) or slowed.has(i) or slowed.has(i + 1):
+			continue
 		var gap: float = (each[i] - (each[i - 1] + each[i + 1]) * 0.5) * (1.0 if turns[i][1] else -1.0)
 		if not is_nan(gap):
 			gaps.append(gap)

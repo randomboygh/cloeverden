@@ -331,13 +331,18 @@ its own. It times about 20 cases, each settled for 0.7 s (a weather 1.5, the nig
 - the camp (place and block `camp`, group «Camp by the lake»): a lake's beach by a wood with a campfire, a lantern and the last
   things of the `novelties` list, so whatever a feature thread adds there comes here by itself, all in a phone's upright
   picture. Its day against the forest's, a storm, a blizzard (the first snow of the run), its night with a torch in hand; then
-  that night, where a frame is the dearest, without the small lights, the trees, the water and the things, in a storm, with a
-  pixel a step larger.
+  that night, where a frame is the dearest, without the small lights, with the real shadow of the nearest light alone
+  (`Effects.nearest_alone`; where every light near casts one, from «high» up), without the trees, the water and the things, in a
+  storm, with a pixel a step larger.
 
 What a part of the picture costs is timed by turns (`Benchmark._by_turns`): within one case the part is hidden and shown again,
-nine turns of half a second, the first 0.15 s of each left out while the picture settles, and every turn between two of the
-other side is set against those two (`BenchPace.change`): the frame's time, and what it asked of the processor by the turn's
-own yardstick (below). The report says how far each is off (± twice the standard error over the turns; ≈ no more than that).
+nine turns of half a second, thirteen at night, the first 0.15 s of each left out while the picture settles, and every turn
+between two of the other side is set against those two (`BenchPace.change`): the frame's time, and what it asked of the
+processor by the turn's own yardstick (below). A turn the device was slow in as a whole, or quick (off the middle one of its
+side by over 15 % and over 4.5 times what the turns there mostly are, `BenchPace._slowed`), is left out: on a phone (0.6.1896,
+2026-12-27) the small lights came out at 6.9 ±6.0 ms, the parts timed after them within ±0.8 to 1.6, while the picture drawn
+was the same in every turn. The report says how far each is off (± twice the standard error over the turns; ≈ no more than
+that) and the ms of every turn, those left out in brackets.
 Timed one case after another, as in the long runs, the parts came out as the opposite of what they cost: on the first phone
 (its browser, 0.6.1885, 2026-12-26) the night was 1.6 ms a frame dearer without its small lights than with them, as the
 processor changed its speed within seconds (the same code of the game 6.1 to 10.3 ms).

@@ -569,6 +569,12 @@ func _test_own_layers() -> void:
 		"it lights and casts from the ground, the things and the trees by that alone, from the player as before")
 	_check(next.light.shadow_caster_mask == Effects.PLAYER_CASTERS and next.light.light_cull_mask == PixelView.within(lit, other),
 		"one that casts the player's alone lights by its own")
+	e.nearest_alone(true)
+	e.pick_shadow_fires(Vector2.ZERO)
+	var one: bool = near.light.shadow_enabled and not next.light.shadow_enabled
+	e.nearest_alone(false)
+	e.pick_shadow_fires(Vector2.ZERO)
+	_check(one and near.light.shadow_enabled and next.light.shadow_enabled, "the nearest keeps its real shadow alone, and the others get theirs back")
 	var twin := near.light.get_node(^"Twin") as OmniLight3D
 	_check(twin.light_cull_mask == PixelView.LIT_BY_FIRES & ~lit, "its twin lights the rest, as before")
 	PixelView.shadow_on_things = false
