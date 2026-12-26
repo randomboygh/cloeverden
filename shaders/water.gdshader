@@ -737,7 +737,7 @@ float water_stretch(vec2 tex, float clear, float sea, float bayer, inout vec3 co
 		vec2 at = tex;
 		at.x += round(sin(game_time * 0.6 + tex.y * 0.19 + noise_at(xz / 40.0) * 20.0) * 0.8);
 		float patches = ground_patch(xz * 1.7, 83.0) + (noise_at(at / TEXELS / 9.0 + 0.31) - 0.5) * 0.35;
-		float in_it = patches - mix(0.84, 0.68, over);
+		float in_it = patches - mix(0.93, 0.77, over);
 		float blade = hash12(vec2(at.x, floor((at.y + hash12(vec2(at.x, 3.0)) * 4.0) / 4.0)));
 		if (in_it > 0.0 && blade < 0.35 + in_it * 6.0) {
 			float tip = mod(at.y + floor(hash12(vec2(at.x, 3.0)) * 4.0), 4.0);
