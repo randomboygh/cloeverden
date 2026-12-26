@@ -20,12 +20,10 @@ const ROOM := 6
 ## most columns looked at for it.
 const WIDE := 24
 const MOST_WIDE := 12000
-## The most columns looked at for one way, and the time a frame spends on it, µs (the phone is ~10×
-## slower: its search takes a few frames).
+## The most columns looked at for one way.
 const MOST_NODES := 4000
 ## Where no way is found in that, the search goes on (_widen): how many cells round, and the most columns looked at in all.
 const WIDER := [[24, 12000], [56, 30000]]
-const FRAME_USEC := 3000
 ## A body in the water or where it is hurt does not stand there longer than this for the way to be found (_out_first).
 const OUT_FIRST_MS := 1200
 ## The goal counts as near at this part of the reach (the body stops a little inside it).
@@ -60,6 +58,8 @@ const CUT_EVERY := 0.1
 ## What a line tried comes to (_open_line): something is in the way, the body walks it, or the frame's time is up.
 enum { SHUT, OPEN, LATER }
 
+## The time a frame spends on the search, µs (the phone is ~10× slower: its search takes a few frames). A test sets its own.
+var frame_usec := 3000
 ## The goal: where it is (world units), how near it must be (world units), the cell the cursor frames, and
 ## what is done there.
 var goal := Vector3.INF
@@ -247,12 +247,13 @@ func move(delta: float) -> Vector2:
 		var to: Vector3 = _search.get("open", p)
 		var ahead := Vector2(to.x - p.x, to.z - p.z)
 		return ahead.normalized() if ahead.length() > PASS * CELL else Vector2.ZERO
-	if not _ahead or _next >= _straight:
-		_straighten()
 	_held = _flat(p, _last) < HELD * CELL * delta
 	_last = p
 	while _next < _way.size() - 1 and _flat(_way[_next], p) < PASS * CELL and not _leaps.has(_way[_next]):
 		_next += 1
+	# (After the point come to is passed, so that the body never heads for a frame to the next column of a line known.)
+	if not _ahead or _next >= _straight:
+		_straighten()
 	if _leaps.has(_way[_next]):
 		var flown: Variant = _fly(p)
 		if flown != null:
@@ -340,7 +341,7 @@ func _cut(p: Vector3, delta: float) -> void:
 	elif _next + 1 >= _way.size() or _way[_next + 1] != _short.to:
 		_short = {}
 		return
-	var open := _open_line(_short, Time.get_ticks_usec() + FRAME_USEC)
+	var open := _open_line(_short, Time.get_ticks_usec() + frame_usec)
 	if open == LATER:
 		return
 	_short = {}
@@ -410,7 +411,10 @@ func _out_first() -> void:
 ## Goes to the nearest ground out of the water and out of what hurts, if the body stands in either.
 func _to_safety() -> void:
 	var p: Vector3 = game.player.position
-	if walking() or not _in_danger(p):
+	# (In the air over the water, pulling itself out, the body may come down into it again.)
+	var body = _own_body()
+	var lands := p if body == null or body.on_ground else p - Vector3(0.0, CELL, 0.0)
+	if walking() or not _in_danger(p) and not _in_danger(lands):
 		return
 	stop()
 	_quiet = true
@@ -491,10 +495,10 @@ func _greed() -> float:
 	return 0.0 if _refuge else GREED_WIDE if _wide or _wider > 0 else GREED
 
 
-## Goes on with the search for FRAME_USEC: a way found is walked, none found fails.
+## Goes on with the search for frame_usec: a way found is walked, none found fails.
 func _run_search() -> void:
 	var s := _search
-	var until := Time.get_ticks_usec() + FRAME_USEC
+	var until := Time.get_ticks_usec() + frame_usec
 	if s.has("found"):
 		_first_line(until)
 		return
@@ -569,7 +573,7 @@ func _reach_column(s: Dictionary, c: Vector3i, to: Vector3, cost: float, leapt :
 	_push(s.heap, [cost + to.distance_to(goal) / CELL * _greed(), n, cost])
 
 
-## The search's first try, for FRAME_USEC: the straight line to the goal, column by column. True while it goes on
+## The search's first try, for frame_usec: the straight line to the goal, column by column. True while it goes on
 ## or when it is the way (walked); false once it is stopped (the search over the columns goes on).
 func _walk_line(s: Dictionary, until: int) -> bool:
 	var line: Array[Vector2i] = s.line
@@ -587,10 +591,9 @@ func _walk_line(s: Dictionary, until: int) -> bool:
 			if _ahead:
 				_go_on(on)
 				return true
-			_way.append_array(on)
 			trod = [Vector3((s.start.x + 0.5) * CELL, s.feet[s.start], (s.start.z + 0.5) * CELL)]
-			trod.append_array(_way)
-			_set_out()
+			trod.append_array(on)
+			_line_known(on, until)
 			return true
 		if s.on_line >= line.size() or Time.get_ticks_usec() > until:
 			if s.on_line >= line.size():
@@ -671,7 +674,7 @@ func _first_line(until: int) -> void:
 	_next = 0
 
 
-## Goes on for FRAME_USEC with leaving out of the way the points straight lines can skip: the body walks across, on a
+## Goes on for frame_usec with leaving out of the way the points straight lines can skip: the body walks across, on a
 ## slant too (the user's ask 2026-12-20), not in steps from column to column. The whole way in one frame stopped a phone
 ## for 0.1 s (2026-12-23).
 func _straighten() -> void:
@@ -682,7 +685,7 @@ func _straighten() -> void:
 		else:
 			_straight = _next
 			_tried = {}
-	var until := Time.get_ticks_usec() + FRAME_USEC
+	var until := Time.get_ticks_usec() + frame_usec
 	while _straight < _way.size() - 1 and _line_on(until) and Time.get_ticks_usec() < until:
 		pass
 
@@ -778,24 +781,33 @@ func _open_line(l: Dictionary, until: int) -> int:
 	return OPEN
 
 
-## The way, one straight line, is walked from its point nearest the body (it walked on along it while it was looked for).
+## The way is the straight line over the columns `on`, walked once its first line from where the body is now is known
+## (_first_line): column by column it is a stair across the ground, which a phone was seen to walk till then.
+func _line_known(on: Array[Vector3], until: int) -> void:
+	var p: Vector3 = game.player.position
+	# (The body walked on along it while it was looked for: on from the point past the one nearest to it. Up and down counts
+	# too: a way winding up out of a pit goes over the body's head.)
+	var past := 0
+	var best := p.distance_to(trod[0])
+	for i in on.size():
+		if on[i].distance_to(p) < best:
+			best = on[i].distance_to(p)
+			past = mini(i + 1, on.size() - 1)
+	_way = [p]
+	_way.append_array(on.slice(past))
+	_search["found"] = true
+	if _way.size() > 2:
+		var last := mini(_way.size() - 1, STRAIGHT)
+		_try_line(last, 1, last + 1)
+	_first_line(until)
+
+
+## The way of a point at most is walked: the body is as good as there.
 func _set_out() -> void:
 	_search = {}
 	_next = 0
-	var p: Vector3 = game.player.position
-	var best := INF
-	for i in _way.size():
-		# (Up and down counts too: a way winding up out of a pit goes over the body's head.)
-		var d := _way[i].distance_to(p)
-		if d < best:
-			best = d
-			_next = i
+	_straight = 0
 	if _way.is_empty():
 		_way = [goal]
-	# (Column by column it is a stair across the ground: its straight lines are looked for as any way's, the whole of it first.)
-	_straight = _next
-	if _way.size() - _next > 2:
-		var last := mini(_way.size() - 1, _next + STRAIGHT)
-		_try_line(last, _next + 1, last + 1)
 
 

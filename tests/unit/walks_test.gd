@@ -73,6 +73,11 @@ func run() -> void:
 	_test_legs()
 
 
+## The time of a frame for the search, µs: enough for the ways here whatever else the machine does; and a slow phone's.
+const FAST := 60000
+const SLOW := 300
+
+
 ## Level ground of `size` columns a side with the player at column (`x`, `z`).
 func _game(size: int, x: float, z: float) -> Game:
 	var g := Game.new()
@@ -90,7 +95,8 @@ func _game(size: int, x: float, z: float) -> Game:
 
 ## Lets `walk` walk the body to its end, `most` seconds at most: {"at": where it ends (cells), "way": how far it went, "turn":
 ## how much it turned in all (degrees), "jumps", "high" and "low": how high and low its feet came, "secs"}.
-func _walk(g: Game, walk, most := 60.0, frame := 1.0 / 60.0) -> Dictionary:
+func _walk(g: Game, walk, most := 60.0, frame := 1.0 / 60.0, search := FAST) -> Dictionary:
+	walk.frame_usec = search
 	var body: Body = g.player.body
 	var out := {"way": 0.0, "turn": 0.0, "jumps": 0, "high": -INF, "low": INF, "secs": 0.0}
 	var last := Vector2.ZERO
@@ -125,13 +131,16 @@ func _start(g: Game, walk, x: int, z: int) -> Array:
 	return done
 
 
-## Over open ground the body walks one straight line, whatever way it goes; round a wall, a few.
+## Over open ground the body walks one straight line, whatever way it goes, while the way is still looked for too (a slow
+## phone walked a stair of columns till then); round a wall, a few.
 func _test_slant() -> void:
-	for to: Vector2i in [Vector2i(40, 20), Vector2i(36, 33), Vector2i(17, 41)]:
+	for case in [[Vector2i(40, 20), FAST], [Vector2i(36, 33), FAST], [Vector2i(17, 41), FAST], [Vector2i(40, 20), SLOW], [Vector2i(17, 41), SLOW]]:
+		var to: Vector2i = case[0]
 		var g := _game(48, 6.5, 6.5)
 		var walk := TapWalk.new(g)
+		walk.frame_usec = case[1]
 		var done := _start(g, walk, to.x, to.y)
-		var w := _walk(g, walk)
+		var w := _walk(g, walk, 60.0, 1.0 / 60.0, case[1])
 		var straight := Vector2(6.5, 6.5).distance_to(Vector2(to) + Vector2(0.5, 0.5))
 		_check(done == ["there"] and w.turn < 70.0 and w.way < straight * 1.01, "over open ground to %s straight on: turned %.0f°, %.1f cells of %.1f, %s"
 			% [to, w.turn, w.way, straight, done])

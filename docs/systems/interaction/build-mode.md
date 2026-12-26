@@ -56,7 +56,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   water deeper than `WADE`, across a corner where the body fits between what is at its sides, `_slips`: between two
   trunks, not past a wall; a shut door that opens by itself as the body walks into it counts as open, `_doorway`;
   `GREED` weights the distance left; `_line_on` leaves out the points a straight line skips, so the body walks on a
-  slant, its width checked by the probe along the line), `FRAME_USEC` a frame, a line over several frames where it must
+  slant, its width checked by the probe along the line), `frame_usec` a frame, a line over several frames where it must
   (`_open_line`; the whole way in one stopped a phone for 0.1 s, 2026-12-23; `body_test` `_test_way_in_steps`): the
   body sets out once the first line is known, the farther ones are looked for as it walks (`_straighten`); until then
   the body walks straight at the goal as far as that line is known to be open, and joins the way from where it is by
