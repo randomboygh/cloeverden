@@ -66,6 +66,16 @@ device's time, the season by the calendar and real weather.
   whichever is more (prints live some 40 s instead of two minutes, hence a trail is harder to follow). Against the wind one
   walks slower, with it a little faster (`Body.weather_pace`, the beasts' `snow_pace`), and its wind chills by some 3° in
   the open (`Warmth`). The trickles of snow are `BlownSnow` ([camera-effects.md](rendering/camera-effects.md)).
+- Hail on the ground (decision 323, item 12): `hail_lies` 0..1 gathers in `HAIL_LIES` seconds of hail and melts in
+  `HAIL_MELTS` after it (`_change_weather`; saved, in the snapshot), none in a land of sand storms (`hail_on`). While it
+  lies the air is up to `Warmth.HAIL_CHILL` colder under the open sky, and bare hands gather it as snow
+  (`WorldActions.snow_gathered`). `src/client/view/hail_ground.gd` (held by `Effects.hail_ground`) draws it: a MultiMesh a
+  chunk of upright clumps (`particle.gdshader`, no program of its own; `CLUMPS` pictures made by numbers, some mirrored),
+  strewn `BUDGET_US` a frame, the nearest chunk first, looked over again every `LOOK_AGAIN` seconds for what was dug or
+  built. Each clump shows from its own share on (`shown`) and melts through `MELT_STEPS` pictures (`flips`), so nothing is
+  laid anew. Thicker in some places (`_lie`, a noise) and at the foot of steps, thinner on steep roofs and under crowns,
+  none by a burning fire (`WARM`) and where the surf runs (`_washed`). `Effects.hail_hops`: stones hopping as they land.
+  The shot `hail-ground`.
 - `calendar` (`src/shared/game/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
   step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing (but for what fell from the
   sky: `Meteorites` keeps that and puts it there); `bloom_size`,
