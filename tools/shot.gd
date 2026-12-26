@@ -8,6 +8,8 @@ extends "res://tools/shot/shot_build_clip.gd"
 ## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
 ## a key left untranslated (Lang.keys_shown), each one printed as `KEYS <shot>: <node>: <text>`.
+## `--no-warm` builds no shaders ahead (ShaderWarmup: a minute and more of a run without a GPU), each when first drawn:
+## a clip taken a fixed step a frame shows no hitch.
 ## Each shot sets the time of day, season, weather and an offset of the player from
 ## the spawn point, waits for the weather to settle and saves <name>.png. The spots are
 ## searched in cells (half a world unit); the player stands in world units.
@@ -33,6 +35,10 @@ var _lapse_light := Vector3.ZERO
 var _speared := false
 ## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
 var extra := {}
+## The hand that plays a clip of the interface (shot key `film`).
+const Film := preload("res://tools/shot/film.gd")
+## `--no-warm` was asked for.
+var no_warm := false
 ## `--look`: a quick look, nothing drawn till the picture is taken, no wait for the shaders' warm-up.
 var look := false
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
@@ -82,6 +88,8 @@ func _initialize() -> void:
 		map_side = int(args[map_at + 1])
 		args.remove_at(map_at + 1)
 		args.remove_at(map_at)
+	no_warm = "--no-warm" in args
+	args.erase("--no-warm")
 	look = "--look" in args
 	args.erase("--look")
 	if look:
@@ -156,6 +164,12 @@ func _own_world(w: Array) -> void:
 func _run() -> void:
 	while not main.ready_to_play:
 		await process_frame
+	if no_warm:
+		main.warmup = null
+		main.shaders = null
+		main.hud.set_loading("")
+	# A frame takes seconds without a graphics card: no card asks for a report of the freeze.
+	main.hud.perf.stalled.disconnect(main.hud.offer_report)
 	# Shots put the body anywhere at once (LocalHost.trust_client).
 	main.host.trust_client()
 	if phone:
@@ -197,6 +211,9 @@ func _run() -> void:
 		_go_to_place(shot)
 		await _lay_out_ground(shot, spawn)
 		_set_view(shot_name, shot)
+		# A clip played by `film` is set up without drawing (some 200 frames, half a second each without a GPU);
+		# the last ones before its first picture are drawn (_take_pictures).
+		RenderingServer.render_loop_enabled = keys_only or not shot.has("film")
 		await _settle(shot)
 		await _act(shot_name, shot)
 		await _show_overlays(shot)
@@ -243,6 +260,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		for i in 30:
 			RenderingServer.render_loop_enabled = i >= 24
 			await process_frame
+	RenderingServer.render_loop_enabled = not look
 	if look and main.warmup != null:
 		main.warmup.queue_free()
 		main.warmup = null
@@ -413,6 +431,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		main.cursor.layers = 0
 		main.cursor._bodies.layers = 0
 	var only: Array = shot.get("frames_only", [])
+	# `film`: a function of the shots' script plays the clip a frame at a time (taps, the stick, the day: Film).
+	var hand: Film = null
+	if shot.has("film") and not keys_only:
+		hand = Film.new(self, shot)
+		await hand.start()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
 		if not only.is_empty():
@@ -541,6 +564,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("duel_film"):
 			# A duel on its own clock, a step a frame, the world standing still (`duel_film`: frames a second).
 			_duel_film(main, i, float(shot.duel_film), int(shot.frames_every), shot.get("duel_end", "won"))
+		if hand != null:
+			hand.play(i)
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
@@ -570,6 +595,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	if not shot.get("acts", []).is_empty():
 		main.controls.action_held = false
 	main.hud.visible = true
+	if hand != null:
+		hand.end()
 	_company_end(shot)
 	# (`xray` false holds for the frames too: a turn round a tree kept the window open in its crown.)
 	if RenderingServer.frame_pre_draw.is_connected(no_xray):

@@ -54,7 +54,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `beasts` [[kind, x, z, state, "free"]], `beasts_hold`, `beasts_keep`, `coats` [n, …] | animals off the player, holding still in that state, or going about their life with "free" (deer graze, then flee as the walker comes near), with `beasts_hold` only from the first frame on, standing where they were put till then however long the land took to settle; a swimmer floats on water; the land's own animals are sent far away, with `beasts_keep` only those that would hunt the shot's (the fish of a river stay); `coats`: the look of each in turn (its breed's number, 0 first), else as the land gives it |
 | `water` depth, `nudge` [x, z] | the player in water that deep; `nudge` moves the spot found that many cells |
 | `place` "sea_palms" | a palm beach on a long east-west shore of the open sea, the sea south, the palms behind (places.south_coast) |
-| `clear_trees` [west, north, east, south] | no trees nor bushes in that box of cells off the player (their trunks and leaves too): a glade to walk along with the trees beyond it in view |
+| `clear_trees` [west, north, east, south], or several such boxes | no trees nor bushes in that box of cells off the player (their trunks and leaves too): a glade to walk along with the trees beyond it in view |
 | `stump` [x, z] | a stump that many cells off the player (with `cabin`) |
 | `no_leaves` | no leaves blowing over the view |
 | `cabin` | a modest log cabin at a forest's edge, a lantern by its door, the player before it, the ground before it level (no lone bumps) and its grass cut short (no tall grass over the player and the fire) |
@@ -62,7 +62,7 @@ needs Pillow and ffmpeg. The game's name on the titles and the key art is read f
 | `plant` [[species, x, z, size]] | trees grown that many cells off the player on the ground found (no flattened clearing); `size` 0..1 for a young one (a spruce of 0.4 is some ten cells tall, its top in a 9:16 frame) |
 | `grove_of` | the densest grove of a plant (cacti) |
 | `find` + `find_margin` | a meadow, a lawn or a field of ears, the same cover that many cells round |
-| `wear` | the player dressed (the shot waits for the dressed figure to be drawn) |
+| `wear` | the player dressed (the shot waits for the dressed figure to be drawn); a thing may be [thing, dye] |
 
 ## The weekly video
 
@@ -90,6 +90,9 @@ The order of a week: `news` → pick 5-7 novelties that show well (new first, th
 pair of files → `shoot` → `board` and a draft `build` to the user (scenes reshot after their notes) → after their «ok», the
 final `build` (`weekly-<date>.mp4`). Every scene shows a character of its own (looks, clothes, colours, things worn), and every shot has high-quality shadows (`"shadow_quality": 4` in the week's `CLIP`; the owner's rule since 2026-12-16).
 
+`--no-warm`, which `shoot` always gives, leaves out the building of the shaders ahead, a minute and more of every run
+without a GPU. A clip played by `film` is set up without drawing, two minutes less.
+
 The README shows the finished videos of each week: `week_media.py` puts a light copy (1080×1920, some 5 MB) and a
 poster (one frame, or four side by side for the video of a whole week, each at the `<second>` given, over a band
 with a title of at most 11 letters a frame) into `docs/media/weeks/` and prints the line for the week in
@@ -103,6 +106,7 @@ the game's site, which gets it with main's next build. The name is the video's d
 | `music` | `theme` (content/music/data/music.yaml), `seeds` (two pieces, by default the date's), `from`, `join`, `fade_in`, `fade_out` as the teaser's; or `score`: a piece written out note by note for this video (`tools/promo/weekly/<date>.score.yaml`, a section a scene, its format at `_score` in `tools/music_preview.gd`), played whole from the first frame with the game's notes |
 | `caption_y` | where the captions stand, a share of the height from the top (0.2; lower where a scene's subject is high in the picture); a scene may have one of its own |
 | `end` | the end card over the last `seconds` of the last scene: the logo, `subtitle`, a `line` under it (the week); `greeting` [line, ...] a holiday's wish in place of the subtitle, `y` the logo's place (a share of the height), `dim` how dark the scene goes under it (0.5) |
+| `caption_to` | in a scene: the caption is gone by that second of it (a window opens in its place) |
 
 Shot keys the weekly shots added:
 
@@ -130,6 +134,8 @@ Shot keys the weekly shots added:
 | `put` [..., {"text": "made"}] | a canvas or a rug with the picture it is made with (Picture.made) |
 | `redye` [[frame, dx, dz, dye], ...] | the thing set down nearest that many cells off the player dyed at that frame as a vat near dyes it (Placed.dye) |
 | `mow` [x0, z0, x1, z1] | tall grass in that box of cells off the player cut short (no grass over the legs or over what is set down) |
+| `film` f | the clip played by a function of the shots' script, `f(film, frame)`, called before each frame (`tools/shot/film.gd`): the interface laid out as on a phone, finger taps and holds with their marks, the stick, led along a line of points where asked (`towards`), a PC's pointer, clicks and keys, a day passing in seconds (its light without the bands' flicker, the clock running), the fog's thickness and depth, the glint on the interface's frames without the game's steps and its sparks on the clip's clock, the screen with the clock |
+| `film_lead` N | the frames `film` plays before the kept ones (24): the stage is set in the first |
 | `clear_glass` | no flakes and no frost over the screen, however hard the frost (as the photo mode clears it) |
 | `garden` {fence, wicket, open, yard, cut} | a kitchen garden off the player: a fence round the box [x0, z0, x1, z1] with a wicket at [x, z] (left open with `open`), the tall grass and shrubby plants inside it and in the `cut` box mown; with `yard` true what stands inside the fence (a house) stays |
 | `garden` {..., "gaps": [[x, z], ...]} | no fence on those cells (a ditch or a path goes through) |

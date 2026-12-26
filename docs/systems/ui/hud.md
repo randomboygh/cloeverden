@@ -711,7 +711,8 @@ draw every thing in one flat colour (`aod_flat_look` in `common.gdshaderinc`: a 
 voxels by its voxel's lightness, a tree's wood and leaves by its foot, a picture by its place, water whole; natural
 ground all one, so its levels and soil patches draw nothing; the crowns' see-through window is off), and `aod_line`
 in `grade.gdshader` draws a grey line a world pixel wide where two flat colours meet (dimmer where only the face's
-way differs). Grass is hidden meanwhile (`RenderToggles`). Over it `src/client/ui/idle_screen.gd` (`IdleScreen`)
+way differs). Grass is hidden meanwhile (`RenderToggles`); it, the player's figure and the minimap go only at that half
+way, the picture black by then, so nothing vanishes from a picture still seen. Over it `src/client/ui/idle_screen.gd` (`IdleScreen`)
 draws the player as a white outline two pixels wide (the frame's pixels near its edge; the figure itself is hidden),
 the HUD's parts as bare outlines of their own frames (`UiStyle.rim_of`), the health as white rims with empty middles,
 no minimap, and the device's time large at the top with «Cloeverden» over it and the season, air, day and game time
