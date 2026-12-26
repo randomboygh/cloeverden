@@ -368,11 +368,15 @@ var flames_behind: Array = []
 ## sits still in it, drawn whole over the water (the vessel is the Boats view's).
 var riding := ""
 ## The figure (a Player) on whose back this one is carried (Carries), null for none; set by its owner (Main, Others). It
-## stands where that one does, faces its way and moves in step with it (ride), RIDE_UP pixels higher and by RIDE_BACK
-## aside, away from where they face: behind it as they face the viewer, before it as they face away.
+## stands where that one does, faces its way and goes up and down with its steps (ride, RIDE_BOB), its own legs still,
+## RIDE_UP pixels higher and by RIDE_BACK aside, away from where they face: behind it as they face the viewer, before it
+## as they face away.
 var mount = null
 const RIDE_UP := 6.0
 const RIDE_BACK := {"s": 0.0, "se": -3.0, "e": -4.0, "ne": -3.0, "n": 0.0, "nw": 3.0, "w": 4.0, "sw": 3.0}
+## How many pixels the one carried goes down with each frame of its carrier's walk: as many as the carrier's own shoulders do
+## (tests/unit/carries_test.gd holds it against the drawing).
+const RIDE_BOB := [0, 1, 0, 0, 1, 0]
 ## How much nearer the camera than its carrier it is drawn, seen from behind (as STUMP_LIFT; as much farther from the front):
 ## so little that the one in front throws no shadow of the sun on the other.
 const RIDE_LIFT := 0.015
@@ -789,7 +793,7 @@ func leap_from(at: Vector3) -> void:
 	_leap_time = 0.0
 
 
-## Is carried on the back of `mount`: where it is, turned as it is, its legs going with its own.
+## Is carried on the back of `mount`: where it is, turned as it is, its own legs still.
 func ride(delta: float) -> void:
 	_tune_clock += delta
 	position = mount.position
@@ -800,9 +804,15 @@ func ride(delta: float) -> void:
 	body.swimming = false
 	body.on_ground = true
 	work_kind = ""
-	var moves: bool = mount.anim == "walk" or mount.anim == "jump"
-	anim = mount.anim if moves else "idle"
-	anim_time = mount.anim_time if moves else 0.0
+	anim = "idle"
+	anim_time = 0.0
+
+
+## How many pixels the steps of the one who carries it let it down now.
+func _ride_bob() -> int:
+	if mount.anim != "walk" or mount.sheet == null:
+		return 0
+	return RIDE_BOB[int(mount.anim_time * mount.sheet.animations.walk.fps) % RIDE_BOB.size()]
 
 
 func step(delta: float, jump: bool) -> void:
@@ -908,7 +918,7 @@ func place_sprite() -> void:
 		drawn_at.y += sit_high * CELL
 	var way_drawn := drawn_facing() if mount != null else ""
 	if mount != null:
-		drawn_at += PixelView.up_drawn(RIDE_UP / PixelView.PIXELS_PER_UNIT) \
+		drawn_at += PixelView.up_drawn((RIDE_UP - _ride_bob()) / PixelView.PIXELS_PER_UNIT) \
 			+ Vector3(PixelView.right.x, 0.0, PixelView.right.y) * float(RIDE_BACK[way_drawn]) / PixelView.PIXELS_PER_UNIT
 	if leaping():
 		drawn_at = feet()

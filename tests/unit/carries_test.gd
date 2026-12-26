@@ -7,6 +7,8 @@ const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Mirror := preload("res://src/client/net/mirror.gd")
 const Carries := preload("res://src/shared/game/carries.gd")
+const Figure := preload("res://src/client/view/figure.gd")
+const PlayerView := preload("res://src/client/view/player.gd")
 
 const CELL := WorldData.CELL
 
@@ -24,6 +26,7 @@ func run() -> void:
 	_test_pace()
 	_test_ends()
 	_test_told()
+	_test_bob()
 
 
 func _begin(team := true) -> void:
@@ -205,6 +208,18 @@ func _test_told() -> void:
 	_check(on == {1: 0, 2: 1}, "and the others see who is on whose back: %s" % [on])
 	c.leave()
 	_end()
+
+
+## The one carried goes down with the carrier's shoulders: the table against the walk as it is drawn, each way.
+func _test_bob() -> void:
+	var d := Figure.data()
+	var body := Figure.layer("body")
+	var size := Vector2i(d.frame[0], d.frame[1])
+	for row in d.directions.size():
+		var tops: Array = d.animations.walk.frames.map(func(col: int) -> int:
+			return body.get_region(Rect2i(Vector2i(col, row) * size, size)).get_used_rect().position.y)
+		var least: int = tops.min()
+		_check(tops.map(func(y: int) -> int: return y - least) == PlayerView.RIDE_BOB, "%s: %s" % [d.directions[row], tops])
 
 
 static func _of(l: PlayerLink, kind: String) -> Array:
