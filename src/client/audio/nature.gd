@@ -10,6 +10,7 @@ extends RefCounted
 ## Sound runs it each frame.
 
 const Clock := preload("res://src/shared/game/clock.gd")
+const RainFront := preload("res://src/shared/game/rain_front.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const ThunderShape := preload("res://src/client/common/thunder_shape.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
@@ -92,6 +93,8 @@ var fire_at := Vector3.INF
 ## how many there are to be until the next count; seconds of this clock.
 var _crickets: Array[Dictionary] = []
 var _cricket_count := 0
+## How far off the front of a downpour is heard, world units (some 12 s before it comes).
+const FRONT_HEARD := 42.0
 var _recount := 0.0
 var _time := 0.0
 
@@ -99,6 +102,15 @@ var _time := 0.0
 func _init(g) -> void:
 	game = g
 	rng.randomize()
+
+
+## How loud the front of a downpour on its way (RainFront) is heard at `p`, 0..1: from FRONT_HEARD world units off, all of it
+## as it comes and behind it.
+static func front_heard(clock, p: Vector3) -> float:
+	if not RainFront.on(clock) or clock.dry_in(clock.get("biome") if clock.get("biome") != null else -1):
+		return 0.0
+	var k := clampf(1.0 - RainFront.ahead(clock, p) / FRONT_HEARD, 0.0, 1.0)
+	return k * k * clock.WEATHERS[clock.weather].get("rain", 0.0)
 
 
 func update(delta: float) -> void:
@@ -112,7 +124,7 @@ func update(delta: float) -> void:
 	var wind: float = clock.storm_wind
 	# The wind is always a little there, and roars in a storm.
 	sound.loop("wind", open * clampf(0.12 + 0.3 * wind, 0.0, 1.0))
-	sound.loop("rain", open * (0.0 if winter else clampf(clock.rain, 0.0, 1.0)))
+	sound.loop("rain", open * (0.0 if winter else clampf(maxf(clock.rain, front_heard(clock, game.player.position) if game.player != null else 0.0), 0.0, 1.0)))
 	sound.loop("hail", open * clampf(clock.hail, 0.0, 1.0))
 	# The blown snow of a ground blizzard hisses softly.
 	sound.loop("blizzard", open * maxf(BLOWN_HISS * clock.blown_snow(),

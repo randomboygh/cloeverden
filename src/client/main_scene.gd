@@ -280,6 +280,8 @@ func _build_scene() -> void:
 	effects.nature = NatureEffectsScript.new(self, effects)
 	effects.add_child(effects.nature)
 	# Over the 3D view in its own viewport, so the grade takes it as the land.
+	effects.wall = RainWall.new(self, effects)
+	view.viewport.add_child(effects.wall)
 	effects.near = NearAir.new(self, effects)
 	view.viewport.add_child(effects.near)
 	effects.trees = TreeHitsScript.new(self, effects)

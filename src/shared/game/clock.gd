@@ -61,15 +61,15 @@ const SOLSTICE_YEAR := 0.375
 ## rains, snows or fogs, see felt; the world's weather never picks sand itself), fog lies on the ground (fog_depth deep, in world units:
 ## up to the grass, or up to the middle of the trees in a thick one), haze veils
 ## everything in heavy rain and storms, wind adds to the gusts and lightning strikes now
-## and then.
+## and then; with `front` its rain comes over the land as a wall (RainFront).
 const WEATHERS := [
 	{"id": "clear", "name": "[clear]", "icon": "sun", "clouds": 0.28, "chance": [4, 6, 3, 3]},
 	{"id": "cloudy", "name": "[overcast]", "icon": "cloud", "clouds": 0.75, "wind": 0.3, "chance": [3, 2, 3, 3]},
 	{"id": "fog", "name": "[fog]", "icon": "fog", "clouds": 0.5, "fog": 0.7, "fog_depth": 1.2, "chance": [2, 0.5, 3, 1], "desert": "clear"},
 	{"id": "dense_fog", "name": "[thick_fog]", "icon": "fog", "clouds": 0.6, "fog": 0.95, "fog_depth": 5.0, "chance": [0.25, 0.05, 0.5, 0.15], "desert": "clear"},
 	{"id": "rain", "name": "[rain]", "icon": "rain", "clouds": 0.8, "rain": 0.5, "wind": 0.8, "chance": [3, 2, 3, 0], "desert": "cloudy"},
-	{"id": "downpour", "warn": true, "name": "[downpour]", "icon": "rain", "clouds": 0.95, "rain": 1.0, "wind": 1.2, "haze": 0.3, "chance": [1, 1, 1.5, 0], "desert": "sandstorm"},
-	{"id": "storm", "warn": true, "name": "[thunderstorm]", "icon": "storm", "clouds": 0.95, "rain": 0.9, "wind": 1.8, "haze": 0.2, "lightning": 1.0, "chance": [1, 1.5, 0.5, 0], "desert": "sandstorm"},
+	{"id": "downpour", "warn": true, "name": "[downpour]", "icon": "rain", "clouds": 0.95, "rain": 1.0, "wind": 1.2, "haze": 0.3, "front": true, "chance": [1, 1, 1.5, 0], "desert": "sandstorm"},
+	{"id": "storm", "warn": true, "name": "[thunderstorm]", "icon": "storm", "clouds": 0.95, "rain": 0.9, "wind": 1.8, "haze": 0.2, "lightning": 1.0, "front": true, "chance": [1, 1.5, 0.5, 0], "desert": "sandstorm"},
 	{"id": "hail", "warn": true, "name": "[hail]", "icon": "hail", "clouds": 0.85, "rain": 0.3, "hail": 1.0, "wind": 1.0, "chance": [0.5, 0.5, 0.3, 0], "desert": "sandstorm"},
 	{"id": "snow", "name": "[snowfall]", "icon": "snow", "clouds": 0.8, "snow": 0.6, "wind": 0.4, "chance": [0, 0, 0, 4], "desert": "cloudy"},
 	{"id": "blizzard", "warn": true, "name": "[blizzard]", "icon": "snow", "clouds": 0.95, "snow": 1.0, "wind": 2.5, "haze": 0.55, "chance": [0, 0, 0, 1.5], "desert": "sandstorm"},
@@ -174,6 +174,7 @@ var real_time := false
 var real_season := false
 const FREE_AIR := Choices.FREE_AIR
 const FREE_WIND_DIR := Choices.FREE_WIND_DIR
+const RainFront := preload("res://src/shared/game/rain_front.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
 
 var season := 1
@@ -255,6 +256,13 @@ var puddles := 0.0
 ## How much water runs off roofs and tree crowns, 0..1: in full after SOAKS seconds of a downpour, dripping on for
 ## DRIPS_ON seconds after the rain (RainSplashes draws it; Placed, Character: who and what stands under it).
 var dripping := 0.0
+## The front of the rain on its way (RainFront): how far it has gone (world units, below 0: none), where along its way it set
+## out, which way it goes (radians, as wind_angle), the weather it comes after; and the weather last looked at for one.
+var front_gone := -1.0
+var front_from := 0.0
+var front_way := 0.0
+var front_was := CLEAR
+var front_seen := -1
 ## Days the ground stays soaked after the last rain, and how far the mushrooms that come
 ## up after rain have grown, 0..1 (see SOAK_DAYS, shroom_size).
 var soak := 0.0
@@ -335,11 +343,15 @@ func dry_wind() -> float:
 	return maxf(storm_wind, WEATHERS[SANDSTORM].wind * dry_sand())
 
 
-## The weather felt at world point `p` of `world` (see felt): by the biome of its column.
+## The weather felt at world point `p` of `world` (see felt): by the biome of its column and by the front of the rain.
 func felt_at(world, p: Vector3) -> Dictionary:
 	if world == null:
 		return WEATHERS[weather]
-	return felt(world.biome_at(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL)))
+	var b: int = world.biome_at(floori(p.x / WorldData.CELL), floori(p.z / WorldData.CELL))
+	# Before the front of a downpour it is still as it was.
+	if front_gone >= 0.0 and not dry_in(b) and RainFront.rain_share(self, p) <= 0.0:
+		return WEATHERS[front_was]
+	return felt(b)
 
 
 ## The days of the game `delta` seconds of play make.
@@ -681,6 +693,8 @@ func clear_real_weather() -> void:
 ## Jumps the weather strengths to what the weather brings (tools, screenshots, the
 ## benchmark: Cheats «weather_now»).
 func settle_weather() -> void:
+	front_gone = -1.0
+	front_seen = weather
 	var w: Dictionary = WEATHERS[weather]
 	var winter := season == WINTER
 	rain = 0.0 if winter else w.get("rain", 0.0)
@@ -782,6 +796,10 @@ func _change_weather(delta: float) -> void:
 	var falls: float = w.get("rain", 0.0)
 	var flakes: float = w.get("snow", 0.0)
 	var stones: float = w.get("hail", 0.0)
+	var hazy: float = w.get("haze", 0.0)
+	if RainFront.waits(self):
+		falls = 0.0
+		hazy = 0.0
 	if winter:
 		# Winter turns rain and hail into snow.
 		flakes = maxf(flakes, maxf(falls, stones))
@@ -794,14 +812,16 @@ func _change_weather(delta: float) -> void:
 	sand = lerpf(sand, w.get("sand", 0.0), k)
 	fog = lerpf(fog, w.get("fog", 0.0), k)
 	fog_depth = lerpf(fog_depth, w.get("fog_depth", fog_depth), k)
-	haze = lerpf(haze, w.get("haze", 0.0), k)
+	haze = lerpf(haze, hazy, k)
 	var gust: float = real_wind if real_wind >= 0.0 else w.get("wind", 0.0)
 	storm_wind = lerpf(storm_wind, wind_pin if wind_pin >= 0.0 else gust, k)
 	clouds = lerpf(clouds, w.clouds, minf(1.0, delta * 0.3))
 	if wind_dir_pin > FREE_WIND_DIR:
 		wind_to = wind_dir_pin
 		wind_angle = wind_dir_pin
-	wind_angle = move_toward(wind_angle, wind_to, WIND_TURN * delta)
+	# (The front goes the way of the wind it came with.)
+	elif front_gone < 0.0:
+		wind_angle = move_toward(wind_angle, wind_to, WIND_TURN * delta)
 	if season == AUTUMN and storm_wind > LEAF_WIND:
 		leaf_fall = minf(1.0, leaf_fall + days(delta) * LEAF_FALL_RATE * (storm_wind - LEAF_WIND))
 	# Snow lies only while it falls, faster the harder it snows (a blizzard about three
@@ -950,7 +970,8 @@ const SNAPSHOT: Array[StringName] = [&"day", &"time_of_day", &"time_speed", &"re
 	&"snowing", &"hail", &"sand", &"fog", &"fog_depth", &"haze", &"storm_wind", &"wind_angle", &"wind_to",
 	&"leaf_fall", &"clouds", &"snow", &"wet", &"hail_lies", &"puddles", &"morning_fog_pin", &"moon_pin", &"soak",
 	&"shrooms", &"air_pin", &"wind_pin", &"wind_dir_pin", &"rain_in", &"storm_in", &"storm_kind",
-	&"eclipse_at", &"eclipse_days", &"eclipse_dark", &"eclipse_pin", &"dripping"]
+	&"eclipse_at", &"eclipse_days", &"eclipse_dark", &"eclipse_pin", &"dripping",
+	&"front_gone", &"front_from", &"front_way", &"front_was"]
 
 
 ## All the clock shows (the time, the season, the weather and what it leaves on the

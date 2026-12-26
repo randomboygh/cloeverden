@@ -38,6 +38,7 @@ const CardShader := preload("res://shaders/card.gdshader")
 const MapShader := preload("res://shaders/map_ground.gdshader")
 const MapSkyShader := preload("res://shaders/map_sky.gdshader")
 const FigureShader := preload("res://shaders/figure_preview.gdshader")
+const WallShader := preload("res://shaders/rain_wall.gdshader")
 const GradeShader := preload("res://shaders/grade.gdshader")
 const MeshBuffers := preload("res://src/client/world/mesh_buffers.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -99,9 +100,9 @@ const SLOW_MS := 250.0
 ## How many of the slowest frames the summary names.
 const SLOWEST := 6
 ## The shaders of the interface's windows, and whether what is first drawn with it there is a line, not a rectangle (a
-## program each): a card of the knowledge book, a line over the map's ground, the bag's figure. Left to the window's first
+## program each): a card of the knowledge book, a line over the map's ground, the bag's figure; and the front of a downpour (RainWall). Left to the window's first
 ## opening, the book's stopped a phone's browser for 0.45 s (2026-12-23).
-const WINDOWS := [[CardShader, false], [MapShader, true], [FigureShader, false]]
+const WINDOWS := [[CardShader, false], [MapShader, true], [FigureShader, false], [WallShader, false]]
 ## The page's counters of the shader programs its WebGL built (GlWatch's script, which
 ## the freezes' log installs): "programs,ms in the calls,parallel compile 1/0,stubs,stubs
 ## drawn" (tools/web_patch.py STUBS), or "".

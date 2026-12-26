@@ -400,6 +400,14 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   net. Drawn as canvas pictures blurred beforehand (`_paint`, `ROWS` rows a frame), at most `MOST` 24, with no shader of its own;
   drawn in the 3D viewport, the grade and the screen effects take it as the land. None in the perspective views nor under a
   roof; the setting «Жизнь в воздухе»; the part «effects: things before the lens».
+- `src/client/view/rain_wall.gd` (held by `Effects.wall`, a Node2D in the 3D view's viewport, stepped by `Sky`) — the front of a
+  downpour ([time-weather.md](../time-weather.md)) crossing the view: one rectangle of `shaders/rain_wall.gdshader`, which works
+  out from two linear functions of the pixel how far from the line the ground under it lies, and draws the see-through shafts
+  of rain behind the line, the shade of the cloud and the first drops before it, and the wet ground till the ground's own wet
+  has come (`damp`; the ground's shader is not touched). The rain's particles and the splashes are hidden before the line
+  (`rain_front` of `particle.gdshader`), and right behind it the splashes come four times as often, with a crown on any ground.
+  Drawn only while a front crosses the view and for `FADES` s after; none under a roof or in the perspective views; the part
+  «effects: front of a downpour»; `held` crosses it again and again for the benchmark (case key `wall`).
 - `src/client/view/snowfall.gd` + `shaders/snowfall.gdshader` (held and stepped by `Effects`, `snowfall`; the user's picks
   2026-12-26) — the falling snow in depth: small sharp flakes round the player that sway down, settle on what stands there
   (`roof_level`) and lie a moment, and `NEAR` big snowflakes before the lens, the nearer the bigger, the softer and the faster
@@ -412,7 +420,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
 - A storm's blur (`Sky.storm_blur` → `CameraRig.blur_by_storm` → `storm_blur` of `grade.gdshader`; the user's pick 2026-12-26):
   in hail, a downpour, a thunderstorm, a blizzard and a sand storm (the wind from `STORM_BLUR`) the picture blurs towards its
   edges, as wide as by a puffball's spores but with no swimming, the middle with the player sharp; in full in a gust, `LULL_BLUR`
-  between two. It lies under the haze, the colours and the drops on the glass. None under a roof, in a ground blizzard (a weather's `clear_air`), in the big pixels of a palette
+  between two. It lies under the haze, the colours and the drops on the glass. It would wash out the rain's streaks, a pixel wide, so the grade
+  draws them anew over it (`storm_rain`, `Sky._rain_over_blur`, `shaders/rain_streaks.gdshaderinc`). None under a roof, in a ground blizzard (a weather's `clear_air`), in the big pixels of a palette
   or without «Жизнь в воздухе». While it lasts the grade is drawn on the screen's own pixels (`_place_grade`).
 - `src/client/view/whirl_air.gd` (`Effects.whirls`) — whirls of wind: dust devils and whirls of autumn leaves, where
   `Whirls` of the shared rules says one is now ([time-weather.md](../time-weather.md)), so all players see the same ones.

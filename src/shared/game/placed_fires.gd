@@ -6,6 +6,7 @@ extends "res://src/shared/game/placed_build.gd"
 const Body := preload("res://src/shared/game/body.gd")
 const Warmth := preload("res://src/shared/game/warmth.gd")
 const Vitals := preload("res://src/shared/game/vitals.gd")
+const RainFront := preload("res://src/shared/game/rain_front.gd")
 const Ropes := preload("res://src/shared/game/ropes.gd")
 const Stock := preload("res://src/shared/game/stock.gd")
 ## How close (in cells) a body pushing into a burning campfire, or over it, comes to be
@@ -246,6 +247,11 @@ func _in_rain(e: Dictionary) -> bool:
 	return false
 
 
+## How many times the weather's rain falls on `e` now, by the front of a downpour (RainFront).
+func _rain_share(e: Dictionary) -> float:
+	return RainFront.rain_share(clock, center(e)) if clock != null else 1.0
+
+
 ## The lights and the fires burn `delta` seconds in a rain of strength `rain` (0 for
 ## none, 1 a downpour; Clock.WEATHERS): a light that has burned its Items.burns is gone
 ## (one with Items.burns_to, a lantern, stands empty in its place),
@@ -479,7 +485,7 @@ func _catch_rain(e: Dictionary, delta: float, rain: float) -> void:
 	var was: float = e.water
 	if was >= most or not _in_rain(e):
 		return
-	var falls := rain
+	var falls := rain * _rain_share(e)
 	if clock != null and clock.dripping > 0.0 and _under_eave(e):
 		falls += clock.dripping * maxf(rain, EAVE_AFTER)
 	if falls <= 0.0:
@@ -630,8 +636,10 @@ func _burn_fire(e: Dictionary, delta: float, rain: float, wind := 0.0) -> void:
 	e.fuel = maxf(0.0, was - delta * _fuel_rate(e) * (1.0 + WIND_BURN * fan))
 	if e.has("warm"):
 		e.warm = minf(Items.get_item(e.item).keeps_heat, e.warm + delta * STONE_TAKES)
-	if rain >= RAIN_HEAVY and _in_rain(e):
-		e.wet += delta * (1.0 + WIND_WET * fan)
+	var share := _rain_share(e)
+	if rain * share >= RAIN_HEAVY and _in_rain(e):
+		# In the thick of a front it goes out as much sooner.
+		e.wet += delta * (1.0 + WIND_WET * fan) * maxf(share, 1.0)
 	else:
 		e.wet = maxf(0.0, e.wet - delta)
 	if e.fuel <= 0.0 or e.wet >= RAIN_OUT:
