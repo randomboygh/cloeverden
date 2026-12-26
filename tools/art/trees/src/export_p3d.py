@@ -108,9 +108,9 @@ toward the camera at turn 0, the trunk's axis at x = z = 0; arrays base64, float
             angle round the axis (1024ths of a turn) + 1024 x its teeth's phases (64ths, the left side's + 64 x the
             right's; 0 a fan's).
 
-    winter_quads, winter_cards, winter_pos, winter_nrm, winter_uv, winter_custom  a look of a tree going bare (or a
-            dead one's): what it adds while its leaves are going or gone (p3d_seasons.py), as quads, cards and its
-            corners: its balls of snow (clumps with BALL_BIT) first, then its winter's wood (tubes with WINTER_BIT, its
+    winter_quads, winter_cards, winter_pos, winter_nrm, winter_uv, winter_custom  a look of a tree going bare:
+            what it adds while its leaves are going or gone (p3d_seasons.py), as quads, cards (0: a bush's are its
+            balls of snow, clumps with BALL_BIT, export_bush.py) and its corners: its winter's wood (tubes with WINTER_BIT, its
             twigs with RIBBON_BIT)
   stumps  as `looks`, a stump a look (p3d_wood.stump, a palm's palm_stump): + cut (its height over the
           foot) and box [radius, lowest y, highest y] (world units), its wood (tubes, then the cut's face) last; a
@@ -984,7 +984,7 @@ def bare_look(s, v, key):
     P = np.array([c[:3] for q in tubes for c in q])
     reach = tight_spheroid(P[P[:, 1] > 0], grow=2.0)
     return dict(size=s, variant=v, cards=[], core=[], tubes=tubes, reach=reach,
-                winter=PS3.dead_winter(limbs0, s, 1 + 7 * v))
+                winter=None)
 
 # ------------------------------------------------------------------ the willow (step 4, the last family)
 WILLOW = ('willow',)
@@ -1735,8 +1735,7 @@ def looks_block(name, key, looks, seed0=0, places=None):
         _arrays(L, '    ', pos, nrm, uv, cu)
         w = lk.get('winter')
         if w and (w['balls'] or w['tubes']):
-            # what a tree going bare (or dead) adds while its leaves are going or gone (p3d_seasons.py): its balls of
-            # snow first, then its wood
+            # what a tree going bare adds while its leaves are going or gone (p3d_seasons.py): its wood
             pos, nrm, uv, cu = PS3.vertices(w, TEX, (KIND_CLUMP, KIND_TUBE))
             L.append('    winter_quads: %d' % (len(w['balls']) + len(w['tubes'])))
             L.append('    winter_cards: %d' % len(w['balls']))

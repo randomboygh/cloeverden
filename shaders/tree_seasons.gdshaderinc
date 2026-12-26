@@ -87,34 +87,23 @@ const float TWIG_WIDE = 0.85;
 // A ball of snow (bare23.SNOWK): a pad its height this part of its width, lit this much more.
 const float BALL_FLAT = 0.92;
 const float BALL_LIT = 0.25;
-// TRY: 0 balls, 1 thin line, 2 thick uneven, 3 thick + pads
-global uniform int SNOW_LOOK;
-#define BSNOW_T (SNOW_LOOK == 1 || SNOW_LOOK == 6 || SNOW_LOOK == 4 ? 1.0 : (SNOW_LOOK == 5 ? 2.4 : 1.9))
-const float BSNOW_ROOM = 5.0;
-float bsnow_noise(float x) {
-	float i = floor(x);
-	float f = x - i;
-	return mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.0) * 12.9898) * 43758.5453), f * f * (3.0 - 2.0 * f));
-}
-// a 3D value noise of the place in the tree (px / its grain)
-float bsnow_blob(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = p - i;
-	f = f * f * (3.0 - 2.0 * f);
-	float v[2];
-	for (int z = 0; z < 2; z++) {
-		vec3 o = i + vec3(0.0, 0.0, float(z));
-		v[z] = mix(mix(hash13(o), hash13(o + vec3(1.0, 0.0, 0.0)), f.x),
-			mix(hash13(o + vec3(0.0, 1.0, 0.0)), hash13(o + vec3(1.0, 1.0, 0.0)), f.x), f.y);
-	}
-	return mix(v[0], v[1], f.z);
-}
-// thickness along a twig
-float bsnow_t(float along, float flatness) {
-	float n = bsnow_noise(along * 0.22);
-	float t = SNOW_LOOK == 4 ? 0.0 : SNOW_LOOK == 1 || SNOW_LOOK == 6 ? BSNOW_T * (n < 0.2 ? 0.0 : 1.0) : BSNOW_T * (0.25 + 1.3 * n);
-	return t * flatness;
-}
+// The snow on a winter's twigs (the ribbons; the user's pick 2026-12-26: balls before, then a line of snow on each twig,
+// whose dark and white stripes rippled): the wood under rime, near the snow's tones (RIME of the way), and big soft
+// patches of snow over it, one field in the whole crown (twig_snow) and not twig by twig. A patch is TWIG_PATCH px
+// across, lies where the field is over TWIG_PATCH_LO (whole at _HI; a level twig TWIG_LEVEL more) and stands up to
+// TWIG_SNOW px over its twig; the rime a step darker where the field is under RIME_DEEP. Under TWIG_SNOW_MIN px: none.
+const float RIME = 0.84;
+const float RIME_DEEP = 0.45;
+const float TWIG_PATCH = 11.0;
+const float TWIG_PATCH_LO = 0.54;
+const float TWIG_PATCH_HI = 0.7;
+const float TWIG_LEVEL = 0.1;
+const float TWIG_SNOW = 3.2;
+const float TWIG_SNOW_MIN = 0.4;
+// The snow on a bare tree's limbs and trunk (its round wood): on what faces up past 1 - LIMB_SNOW, the wood up to
+// LIMB_LIFT px thicker there.
+const float LIMB_SNOW = 0.52;
+const float LIMB_LIFT = 1.14;
 
 // How much of the trees' snow has come (0..1).
 float snow_grown() {
@@ -187,6 +176,21 @@ vec3 snow_tone(float s) {
 		vec3(0.941, 0.988, 0.988));
 	int i = int(clamp(s > 5.5 ? s - 5.0 : s, 0.0, 5.0));
 	return s > 5.5 ? mix(SEASON_SNOW[i], SEASON_SNOW[0], 0.5) : SEASON_SNOW[i];
+}
+
+// The snow's field in a crown at `p` (px over the tree's foot; `own` the tree's own random): 0..1, soft, about
+// TWIG_PATCH px a patch.
+float twig_snow(vec3 p, float own) {
+	vec3 q = p / TWIG_PATCH + own * 97.0;
+	vec3 i = floor(q);
+	vec3 f = q - i;
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 low = vec4(hash13(i), hash13(i + vec3(1.0, 0.0, 0.0)), hash13(i + vec3(0.0, 1.0, 0.0)),
+		hash13(i + vec3(1.0, 1.0, 0.0)));
+	vec4 high = vec4(hash13(i + vec3(0.0, 0.0, 1.0)), hash13(i + vec3(1.0, 0.0, 1.0)), hash13(i + vec3(0.0, 1.0, 1.0)),
+		hash13(i + vec3(1.0)));
+	vec4 v = mix(low, high, f.z);
+	return mix(mix(v.x, v.y, f.x), mix(v.z, v.w, f.x), f.y);
 }
 
 // The snow's step for the light d (ball_parts' bands).

@@ -879,8 +879,8 @@ var ids: Dictionary
 
 ## The seasons of the 3D trees (tree_seasons.gdshaderinc; the library's plan/design/trees-requirements.md): a tree
 ## does over the year as its pictures do (TreeVolumes.year_of: Foliage.year_kind), told the shader in COLOR's green;
-## every look of a species going bare (and the dead tree's) has its winter (p3d_seasons.py: its balls of snow, clumps
-## flagged BALL_BIT, then its wood, tubes flagged WINTER_BIT), an evergreen's none; a chunk draws a bare tree's winter
+## every look of a species going bare has its winter (p3d_seasons.py: its wood alone, tubes flagged WINTER_BIT, the snow
+## on it the shader's), an evergreen's and the dead tree's none; a chunk draws a bare tree's winter
 ## with its wood while the leaves go (Sky.leaf_amount under BARE_UNDER) and leaves its crown out once they are gone
 ## (under GONE_UNDER), when no sun's shaft comes out of it; a tree keeping its dry leaves keeps its crown and has no
 ## winter; the crown's cards that fall in autumn are ranked in four quarters as many each. The shader's numbers are
@@ -985,7 +985,7 @@ func _test_volume_seasons_bare() -> void:
 		if not TreeVolumes.takes(sp):
 			_check(false, "%s is drawn in 3D" % id)
 			continue
-		var wants := id != "plants:spruce" and id != "plants:acacia"
+		var wants := not id in ["plants:spruce", "plants:acacia", "plants:deadwood"]
 		var ok := true
 		for lk: Dictionary in TreeVolumes.looks[sp] + TreeVolumes.young.get(sp, []):
 			if not wants or not lk.has("winter"):
@@ -993,14 +993,11 @@ func _test_volume_seasons_bare() -> void:
 				continue
 			var balls: Dictionary = lk.winter[0]
 			var tubes: Dictionary = lk.winter[1]
-			ok = ok and lk.winter_quads == balls.quads + tubes.quads and lk.winter_quads > 0
-			var bc: PackedFloat32Array = balls.custom
-			for c in range(0, bc.size(), 4):
-				ok = ok and int(bc[c]) % 8 == 0 and (int(bc[c]) >> 3) & 16 != 0
+			ok = ok and lk.winter_quads == tubes.quads and balls.quads == 0 and tubes.quads > 0
 			var tc: PackedFloat32Array = tubes.custom
 			for c in range(0, tc.size(), 4):
 				ok = ok and int(tc[c]) % 8 == 4 and (int(tc[c]) >> 3) & 128 != 0
-		_check(ok, "%s: %s" % [id, "each look's winter, its balls of snow, then its wood" if wants else "no winter"])
+		_check(ok, "%s: %s" % [id, "each look's winter its wood alone, no balls of snow" if wants else "no winter"])
 	_check(not TreeVolumes.set_leaves(1.0) and TreeVolumes.stage == TreeVolumes.LEAVES_WHOLE
 		and TreeVolumes.set_leaves(0.9) and TreeVolumes.stage == TreeVolumes.LEAVES_GOING
 		and not TreeVolumes.set_leaves(0.8) and TreeVolumes.set_leaves(0.5)

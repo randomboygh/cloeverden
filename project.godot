@@ -64,11 +64,6 @@ gl_compatibility/item_buffer_size.web=2048
 
 [shader_globals]
 
-SNOW_LOOK={
-"type": "int",
-"value": 0
-}
-
 aod_flat={
 "type": "float",
 "value": 0.0

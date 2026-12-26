@@ -65,11 +65,11 @@ thin spikes, a broken trunk's seedling of young leaves); the willow's broken tru
 the willow's crown raised on its stem, the palms at 0.25 of the grown, 1А; the willow's sapling capped one-strand
 bunches on its twigs' arches, 2А); `export_p3d.py` lays them in the game from its own parts (`willow_up`,
 `willow_sapling_look`, `palm_sapling_look`).
-The winter of a look of a species going bare (and the dead tree's) comes from `src/p3d_seasons.py`
+The winter of a look of a species going bare comes from `src/p3d_seasons.py`
 (thread «Сезоны объёмных деревьев», approved 2026-11-29, sheets in `cloeverden-builds/trees/pseudo-3d-seasons/`): the
 approved winter pictures' rules (`bare23.py`, `winter23.py`) laid in 3D, the wood the crown hid, the twigs grown
 toward the look's clumps as many as the picture's (ribbons facing the camera), the willow's hanging twigs, the larch's
-drooping branches, the balls of snow; `export_p3d.py` writes them into each look's `winter_*`. After `export_p3d.py` or
+drooping branches (the snow on them is the shader's, `twig_snow`); `export_p3d.py` writes them into each look's `winter_*`. After `export_p3d.py` or
 `export_bush.py`, run `python3 tools/art/trees/src/export_shade.py` from the repo root: it adds each look's lighter copy
 for the sun's shadow (`shade_*`: the cards, a coarse core, the wood laid coarser; its docstring), which the export does
 not write (`view_trees_test` checks every grown tree's look has one). Then run
