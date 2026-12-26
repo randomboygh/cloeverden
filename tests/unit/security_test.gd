@@ -4,7 +4,7 @@ extends "res://tests/unit/test_case.gd"
 ## farther, the hands' work is paced, a bag counted from its end does not grow, a craft
 ## cancelled gives back what it took as it was, a blueprint of huge corners is not made,
 ## text typed is made safe, free items only when the rules allow them, and the server's door: reserved and taken names, the list's
-## names bound to their keys, wrong passwords, and who may give which command; nobody comes in as another
+## names bound to their keys, wrong passwords, and who may give which command, the owner's role handed over among them; nobody comes in as another
 ## player, or says a word for them, by standing between, by calling a server another's world or by holding a copy of its folder; a mod is
 ## put on a server only by its owner or an author the owner named, in pieces in order and bounds, not too often, and only
 ## as an own mod of that name.
@@ -1137,6 +1137,9 @@ func _test_requests_gesture() -> void:
 	a.vitals.asleep = true
 	_check(req._rule(Protocol.GESTURE, ["think"]) == false and a.gesture == "", "one asleep thinks nothing over")
 	a.vitals.asleep = false
+	# A bird call (Gestures.BIRD_CALL) is blown only with one in the hand.
+	var blown: float = a.whistling_until
+	_check(req._rule(Protocol.GESTURE, ["bird_call"]) == false and a.gesture == "" and a.whistling_until == blown, "no bird call is blown out of an empty hand")
 
 
 ## The pickup's «Не подбирать» list (Protocol.PICKUP's third value): only strings, only so many, none too long.
@@ -1883,8 +1886,10 @@ func _test_identity() -> void:
 	_test_claimed()
 	_test_come_over()
 	_test_own_character()
+	_test_owned_by()
 	_test_code()
 	_test_code_early()
+	_test_owner()
 	# Without its folder: the flat world has no generator to be saved with.
 	door.store = null
 	door.stop()
@@ -2204,6 +2209,128 @@ func _test_own_character() -> void:
 	store.own = {}
 
 
+## The player whose computer a server is on says at its door by which keys they go (HostDoor, Server.owned_by): the world's
+## own character is theirs, but for one another plays now, one who has a character of their own here and one who gave the
+## code up.
+func _test_owned_by() -> void:
+	var store: ServerStore = door.store
+	var none: Array[String] = []
+	var ends := func(c: Array) -> bool:
+		c[0].leave()
+		return _talk(func() -> bool: return c[0].ended)
+	# Played alone by one who had no key yet, then by a server that nobody told whose computer it is on.
+	var record: Dictionary = ServerStore.record_of(door.accounts.values()[0]).merged({"id": 240, "name": "Вика", "hands": {"active": 1}}, true)
+	store.store.write_json(OwnPlayer.FILE, record)
+	store.own = OwnPlayer.settle(store.store.dir, [], {"own": 240})
+	_check(store.own.id == 240 and store.own.key == "", "a world whose player had no key says no key")
+	var settled := store.own
+	store.own = {"record": {"id": 240}, "id": 240, "key": "", "ask": false}
+	door.owned_by(["one"], [])
+	_check(store.own.key == "", "a number whose character is not here is no newcomer's")
+	store.own = settled
+	door.owned_by([""], [])
+	_check(store.own.key == "", "one who has no key yet gets nothing")
+	var pc := Seal.make_key()
+	var key := _key_of(pc)
+	door.owned_by([key, "an older one"], [])
+	var came := _comes("Вика", pc)
+	_check(_talk(func() -> bool: return came[1].done) and came[1].value.get("id") == 240 and store.is_own(key) and store.own.record.hands == {"active": 1.0},
+		"the player of the computer comes in as the world's own character: %s" % [came[1].value.get("id")])
+	door.accounts[key].link.who.inventory.add("materials:planks", 5)
+	# A character of another code is played on that computer from now on.
+	var code := CharacterCode.make()
+	var other := _key_of_code(code)
+	door.owned_by([other], [key])
+	_check(store.is_own(key) and not came[0].ended, "nobody is put out for it")
+	_check(ends.call(came), "the game is left")
+	door.owned_by([other], ["another's"])
+	_check(store.is_own(key), "a character of another player (a folder copied here) stays theirs")
+	door.owned_by([other], [key])
+	var again := _comes("Вика", pc, DOOR, "тайна", none, {"key": CharacterCode.key_of(code), "entered": true})
+	_check(_talk(func() -> bool: return again[1].done) and again[1].value.get("id") == 240 and store.is_own(other) and not door.accounts.has(key)
+		and door.accounts[other].link.who.inventory.count("materials:planks") == 5,
+		"it is the world's own as it was left, as a game alone would have it: %s" % [again[1].value.get("id")])
+	_check(ends.call(again), "the game is left again")
+	door.owned_by([key, other], [other])
+	_check(store.is_own(other), "one of the keys is the world's already: nothing changes hands")
+	var guest := Seal.make_key()
+	var met := _comes("Гостья", guest)
+	_check(_talk(func() -> bool: return met[1].done) and ends.call(met), "a guest was here")
+	door.owned_by([_key_of(guest)], [other])
+	_check(store.is_own(other), "who has a character of their own here goes on as it")
+	var gone := _key_of_code(CharacterCode.make())
+	door.access.retired.append(ServerStore.player_name(gone))
+	door.owned_by([gone], [other])
+	_check(store.is_own(other), "nothing is given to a code that was given up")
+	store.own = {}
+	store._leaving.clear()
+	DirAccess.remove_absolute(store.store.dir.path_join(OwnPlayer.FILE))
+
+
+## The owner's role goes from one player to another by the command `owner`: whoever had it is a player like any other,
+## whoever makes the server in the game again does not get it back. One who makes it out of a world given to them is its one
+## owner whatever its lists say, and comes in whatever they say.
+func _test_owner() -> void:
+	var store: ServerStore = door.store
+	var was: Dictionary = door.access.duplicate(true)
+	door._new_at.clear()
+	var comes := func(name: String, device: CryptoKey) -> Dictionary:
+		var c := _comes(name, device)
+		_check(_talk(func() -> bool: return c[1].done) and c[1].value.get("ok") == true, "%s comes in: %s" % [name, c[1].value])
+		return {"sock": c[0], "id": c[1].value.get("id"), "key": _key_of(device)}
+	# What the server says to the player of `key` alone (the test's door sends nothing out by itself).
+	var told := func(key: String) -> Array:
+		return door.accounts[key].link.outbox.map(Protocol.decode).filter(func(m: Array) -> bool: return m[0] is String and m[0] == Protocol.HEARD) \
+			.map(func(m: Array) -> String: return Lang.t(m[1][2]))
+	var uma: Dictionary = comes.call("Ума", Seal.make_key())
+	var fyodor: Dictionary = comes.call("Фёдор", Seal.make_key())
+	var roles := func() -> Array: return [door.role_of(uma.key), door.role_of(fyodor.key)]
+	# The lists of the world's folder name who owned it on another computer.
+	door.access.owners = {fyodor.key: "Фёдор"}
+	door.make_host(uma.id)
+	_check(roles.call() == [Server.ROLE_OWNER, Server.ROLE_PLAYER] and door.access.owners == {uma.key: "Ума"}, "whoever makes the server is its one owner: %s" % [roles.call()])
+	door.command("op Фёдор", Server.ROLE_OWNER)
+	_check(door.command("owner Фёдор", door.role_of(fyodor.key)).contains("owner only") and door.command("owner Никто", door.role_of(uma.key)).contains("no such player")
+		and door.command("/owner", door.role_of(uma.key)) == "owner: Ума" and roles.call() == [Server.ROLE_OWNER, Server.ROLE_HOST], "a host takes no role, nobody not here is given one")
+	_check(door.command("owner %d" % fyodor.id, door.role_of(uma.key)) == "owner: Фёдор" and roles.call() == [Server.ROLE_PLAYER, Server.ROLE_OWNER]
+		and not door.access.hosts.has(fyodor.key), "the owner hands the role over and keeps nothing of it: %s" % [roles.call()])
+	_check(told.call(uma.key) == [Lang.t(Lang.line("[s_owns_the_server_now]", ["Фёдор"]))] and told.call(fyodor.key)[-1] == Lang.t("[you_own_the_server_now]"),
+		"both are told: %s, %s" % [told.call(uma.key), told.call(fyodor.key)])
+	door.make_host(uma.id)
+	door.command("owner Фёдор", Server.ROLE_OWNER)
+	_check(roles.call() == [Server.ROLE_PLAYER, Server.ROLE_OWNER], "making the server again does not take it back")
+	var next := Server.new(null, Config.new(), {})
+	next.take_access(JSON.parse_string(JSON.stringify(store.read_access())))
+	_check(next.access.owner_named and next.role_of(fyodor.key) == Server.ROLE_OWNER and next.role_of(uma.key) == Server.ROLE_PLAYER, "nor does its next start")
+	_check(door.command("owner Ума") == "owner: Ума" and roles.call() == [Server.ROLE_OWNER, Server.ROLE_PLAYER], "the terminal gives it to anybody")
+
+	# Whose computer the server runs on comes in past the lists of the world given to them; nobody else does.
+	var home := Seal.make_key()
+	var guest := Seal.make_key()
+	for key: String in [_key_of(home), _key_of(guest)]:
+		door.access.banned_keys[key] = "Гость"
+	door.access.banned_names = ["дома"]
+	door.access.listed_only = true
+	store.own = {"record": {"id": 300, "key": _key_of(home)}, "id": 300, "key": _key_of(home), "keys": [_key_of(home)], "ask": false}
+	var in_door: Dictionary = comes.call("Дома", home)
+	_check(in_door.id == 300, "the one whose computer it is comes in, blocked and not on the list")
+	var out := _comes("Гость", guest)
+	_check(_talk(func() -> bool: return out[1].done) and out[1].value.get("why") == Protocol.WHY_BANNED, "another one blocked does not: %s" % [out[1].value])
+	out = _comes("Дома", Seal.make_key())
+	_check(_talk(func() -> bool: return out[1].done) and out[1].value.get("why") == Protocol.WHY_BANNED, "nor by their name: %s" % [out[1].value])
+	out = _comes("Кто-то", Seal.make_key())
+	_check(_talk(func() -> bool: return out[1].done) and out[1].value.get("why") == Protocol.WHY_LIST, "nor one not on the list: %s" % [out[1].value])
+	# As a server apart from the game hears it at the door of its world: the world's own character is another's.
+	door.owned_by([_key_of(guest)], [])
+	var told_in: Dictionary = comes.call("Приезжий", guest)
+	_check(told_in.id != 300 and store.is_own(_key_of(home)), "one of whom the game there says so does: %s" % told_in.id)
+	store.own = {}
+	door.access = was
+	for c: Dictionary in [uma, fyodor, in_door, told_in]:
+		c.sock.leave()
+		_talk(func() -> bool: return c.sock.ended)
+
+
 ## A game that says of its character what `says` gives for the connection's seal (CharacterCode.show).
 class Liar extends Socket:
 	var says: Callable
@@ -2430,6 +2557,8 @@ func _test_commands() -> void:
 	var net := Server.new(null, cfg, {})
 	_check(net.command("stop", Server.ROLE_HOST).contains("owner") and not net.stopping, "a host may not stop the server")
 	_check(net.command("op кто-то", Server.ROLE_HOST).contains("owner"), "nor give others the commands")
+	_check(net.command("owner", Server.ROLE_HOST) == net.refusal("owner", "", Server.ROLE_HOST) and net.command("owner") == "owner: the terminal only"
+		and net.command("owner кто-то").contains("no such player") and not net.access.owner_named, "nor hand the owner's role over, which nobody gets who is not here")
 	_check(net.command("who", Server.ROLE_PLAYER).contains("owner") and net.command("who", Server.ROLE_HOST).begins_with("Players"),
 		"a player gives none; a host gives theirs")
 	_check(net.command("nothing at all").begins_with("unknown"), "an unknown command is named as such")

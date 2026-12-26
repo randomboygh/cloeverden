@@ -265,7 +265,7 @@ Part of [Hands and the world: digging, building, chopping, mowing, gathering](..
   client as `vessel_cargo` by `Vessels.loaded`, spoiling as in the open by `Vessels.spoil`, a step of the session);
   the bag requests name it by its id as a String (`ActionsBoat.cargo`: alive, sitting in it or within the hand's
   reach of its hull, `Vessels.far_to`, and the right «chests» where it floats); `take_vessel` takes a laden one
-  into the bag as a chest with things (its stack's contents; `Inventory.room_of` counts `cargo`, so it opens in the
+  into the bag as a chest with things (its stack's contents; a cargo takes a laden chest, but no laden vessel nor what holds one, `Inventory.hulls`; `Inventory.room_of` counts `cargo`, so it opens in the
   bag like a chest in the bag) and `_launch` gives them back to it; what it carries slows it
   (`Character.cargo_slow`: the item's `cargo_slow` at `cargo_full` kg, `cargo_kg` kept by `step_boats` and by Main
   from the client's copy); on the client `Boats` keeps a chest-like entry (`store`, `stores_near`), the bag window lists

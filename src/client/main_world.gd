@@ -7,6 +7,8 @@ const SPAWN_BUDGET_US := 25000
 const Teams := preload("res://src/shared/game/teams.gd")
 const Music := preload("res://src/shared/game/music.gd")
 const Phenomena := preload("res://src/shared/content/phenomena.gd")
+const Knock := preload("res://src/shared/world/knock.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
 
 ## Set before a restart for another world: the scene that comes up goes straight in.
 static var play_at_once := false
@@ -73,6 +75,8 @@ func start_world() -> void:
 	_stages_count = 4 if link.socket != null else 3
 	if link.socket != null:
 		await _join_world()
+		return
+	if not await _take_world():
 		return
 	# Each heavy part says what it does and lets it show first; `world` is set only once
 	# they are done, so nothing runs on a world half made.
@@ -169,6 +173,46 @@ func start_world() -> void:
 	shader_queue = ShaderQueue.of(self)
 	loading_stage = ""
 	_stages_done = _stages_count
+
+
+## Has the world chosen for this scene alone (SaveGame.take), before anything of it is laid out. False when it is not to
+## be: somebody else on this computer plays it, as the menu then says, or has since the scene read it, and the scene starts
+## again to read it anew.
+func _take_world() -> bool:
+	var knock: Knock = save.knock()
+	if knock != null:
+		# Nothing is laid out yet while the door is asked: the loading screens name what comes first (loading_phase).
+		loading_stage = "[continents_and_rivers]"
+	while knock != null and knock.poll() == Knock.ASKING:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			knock.close()
+			return false
+	if knock != null and knock.state == Knock.TAKEN:
+		await _world_taken(knock)
+		return false
+	loading_stage = ""
+	if not save.take():
+		Journal.info("save", "the world was played since it was read: read anew")
+		restart()
+		return false
+	return true
+
+
+## The world chosen is played by somebody else on this computer, whose door `knock` asked at. By a server of its own: the
+## player goes into it through that server, as their own character still. Else the menu says so, and it can be asked for
+## again.
+func _world_taken(knock: Knock) -> void:
+	Journal.info("save", "the world %s is played already on this computer: %s" % [knock.dir, knock.card], true)
+	if knock.card.get("who") == WorldHold.SERVER:
+		loading_stage = "[connecting_to_the_server]"
+		if await link.join_through(knock):
+			return
+	knock.close()
+	loading_stage = ""
+	world_started = false
+	if menu != null:
+		menu.world_taken()
 
 
 ## The world of a server far away: waits for its welcome, starts the scene again when

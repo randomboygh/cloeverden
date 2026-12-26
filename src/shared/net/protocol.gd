@@ -59,8 +59,10 @@ const PASSWORD_ENV := "CLOEVERDEN_PASSWORD"
 ## types without one goes there).
 const PORT := 7777
 ## The close code of a server going over to another world (server_main.renew): the game
-## joins it again by itself.
+## joins it again by itself. The words with it when it is the same world, on a server started anew
+## (server_main.leave_to_another).
 const CLOSE_RENEW := 4010
+const STARTS_AGAIN := "[the_server_starts_again]"
 ## The close codes of a connection the server heard nothing from for DEAD_AFTER seconds,
 ## and of one too slow to take what the server sends (its buffer full, audit NET-1): the
 ## game joins again by itself, as after a connection lost.
@@ -184,7 +186,7 @@ const PROP_PUT := "prop_put"
 ## cell, top, (turn 0..3), (hang: Placed.HANG_NONE, 1..4 on the wall of that side, HANG_CEILING)]
 ## (Placed.put_light_at).
 const LIGHT_PUT := "light_put"
-## Takes a thing placed, or a light set down, back into the bag: [cell] (Placed.take_up).
+## Takes a thing placed, or a light set down, back into the bag: [cell, (its item: two may share a cell)] (Placed.take_up).
 const PROP_TAKE := "prop_take"
 ## The build mode sets a thing from the bag down at the cell tapped: [item id, cell, (the
 ## camera's turn 0..3, as for PROP_PUT), (true: the turn is the one kept for its kind,

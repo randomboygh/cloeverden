@@ -376,6 +376,27 @@ func _give_way(a: Account, why: String) -> void:
 		a.peer.close_after(CLOSE_ELSEWHERE, why)
 	_forget(a)
 
+## The player whose computer this server is on goes by `keys` from now on, by `were` until now (ServerMain.know_owner): the
+## world's own character that was theirs stays theirs, and nobody's becomes theirs, as in single player (OwnPlayer.settle).
+## Not when they have a character of their own here or gave the first of `keys` up, nor while it is played. By any of `keys`
+## they come in past the lists (_refusal).
+func owned_by(keys: Array, were: Array) -> void:
+	if store == null:
+		return
+	store.own.keys = keys
+	if keys[0] == "" or keys.any(_here) or access.retired.has(ServerStore.player_name(keys[0])):
+		return
+	var was := str(store.own.get("key", ""))
+	if not (store.own_is_nobodys() if was == "" else was in were):
+		return
+	var a: Account = accounts.get(was)
+	if a != null:
+		if a.peer != null:
+			return
+		_forget(a)
+	store.give_own(keys[0])
+	_say("the world's own character is from now on that of this computer's player")
+
 ## Whether the player of `key` has a character in this world, or it is theirs (OwnPlayer; a new one has no record of them yet).
 func _here(key: String) -> bool:
 	return accounts.has(key) or store != null and (store.is_own(key) or store.has_player(key))
@@ -415,13 +436,15 @@ func _refusal(key: String, name: String, right: bool, address := "", asks := fal
 		if local:
 			_wrong.get_or_add(where + "|" + low, []).append(now)
 		return Protocol.WHY_PASSWORD
-	if access.banned_keys.has(key) or access.banned_names.has(low):
+	# Whoever's computer this is comes in whatever the lists say: those may have come with a world given away.
+	var home: bool = store != null and key in store.own.get("keys", [])
+	if not home and (access.banned_keys.has(key) or access.banned_names.has(low)):
 		return Protocol.WHY_BANNED
 	if not known and access.retired.has(ServerStore.player_name(key)):
 		return Protocol.WHY_CHANGED
 	if not known and asks:
 		return Protocol.WHY_NEW
-	if access.listed_only and (not access.listed.has(low)
+	if not home and access.listed_only and (not access.listed.has(low)
 			or access.listed_keys.has(low) and access.listed_keys[low] != key):
 		return Protocol.WHY_LIST
 	# A name that is a key (`[bag_is_full]`) would be put into words where it is shown, as

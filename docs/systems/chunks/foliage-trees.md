@@ -352,7 +352,15 @@ draws them the old way to time it on the device. A torch, a lantern or a fire
   sand of a beach the surf runs up carries how far up from the waterline it lies (b `Tracks.WASH` + `WASH_STEP` a cell,
   from the surf sheet's corners, `WaterMesher.swash_map` of its column, kept in `Tracks._beach`), and `print_washed`
   in ground.gdshaderinc fades it by the waves of `surf_wave` that ran past it since it was made, each taking
-  `PRINT_WASH_BITE` of what was left as its front goes over (gone in two to four waves); wood chips
+  `PRINT_WASH_BITE` of what was left as its front goes over (gone in two to four waves); a jump leaves both its ends
+  (`Tracks.land`, whose feet are where: `footfalls.gd`, [body.md](../character/body.md)): one who stood pushes off with
+  both feet, a runner with the one they ran on, and both come down in a shallow bowl with clods flung round it, the wider the
+  higher the fall, up to one that hurts (`landing_mark.gd`, the user's pick of 2026-12-25; its edge and clods go by the
+  place). What a texel of that mark is stands in its b (`Tracks.LAND` + a part, `PRINT_LAND` in ground.gdshaderinc: a
+  hollow's far wall in the dark, its near lip in the light, the line, the bowl's floor), in snow a rim's codes; on turf only
+  a soft tone; where nothing gives (ice, a cave's dust, a house's floor, the surf's sand) the soles alone, as ordinary
+  prints there; it stops at the edge of stone, planks and open water, whose bed takes no prints at all; the grass is laid
+  aside all round (`Trample.press`); wood chips
   lie in the same map (`Tracks.chips`: b 1..5 sixteenths, 1 a bare texel of their patch, 2..5 a chip's tone,
   `CHIP_TONES` in ground.gdshaderinc), stamped on a clock of the game's days (`print_chip_now`, `Tracks.CHIP_STEPS` a
   day): `ground_print` in world.gdshader draws them in the ground's place, darkening over `CHIP_DAYS` until they

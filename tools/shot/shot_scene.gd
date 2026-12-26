@@ -6,6 +6,8 @@ const Blueprints := preload("res://src/shared/content/blueprints.gd")
 
 ## The breathing cell of wet sand the `shellfish` key stood the player by (the clip act "dig" digs it).
 var shell_cell := Vector3i.ZERO
+## Shot key `litter`: the fallen leaves of the trees taken away stay on the ground.
+var _litter := false
 
 
 ## The clock, the weather and the settings a shot sets.
@@ -451,12 +453,30 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				main.world.set_cell(x, y, z, Mat.STONE)
 				main.world.set_natural(x, y, z, false)
 				main.actions.cell_changed.emit(Vector3i(x, y, z))
+	_litter = shot.get("litter", false)
 	if shot.has("step"):
 		# A step from the place found, in world units, onto the ground there (into a
 		# puddle, onto the surf's sand).
 		var step: Vector3 = shot.step
 		main.player.position += Vector3(step.x, 0.0, step.z)
 		main.player.position.y = main.world.surface_y(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) * CELL
+	if shot.has("level"):
+		if shot.has("clear_trees"):
+			# Before the rest: a trunk counts as ground (surface_y).
+			_clear_trees(shot.clear_trees)
+		_level(shot.level)
+	for h: Array in shot.get("houses", []):
+		# `houses` [[blueprint, x, z, opts], ...]: ready blueprints (places.blueprint) built round the player, their middles
+		# that many cells off them; the player stays where they stand. opts `parts` {part: item}: other materials for its
+		# parts, as its `swap` offers them in the game (`{"roof": "materials:planks"}`).
+		var bp := Blueprints.get_record(str(h[0]))
+		var opts: Dictionary = h[3] if h.size() > 3 else {}
+		if opts.has("parts"):
+			bp = bp.merged({"parts": bp.get("parts", {}).merged(opts.parts, true)}, true)
+		if not bp.is_empty():
+			main.chunks.build_around()
+			places.blueprint(main.world, main.player.position + Vector3(int(h[1]), 0.0, int(h[2])) * CELL, bp, opts)
+			main.roof.build(main.world)
 	if shot.has("pave"):
 		# `pave` [[material, x0, z0, x1, z1], ...]: boxes of cells off the player laid with that material
 		# into the ground (paving, boardwalk, a trodden path), as places.lay_roads lays them; under open water into its bed.
@@ -514,6 +534,11 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 			Growth.place_bush(main.world, x, main.world.surface_y(x, z), z, Bushes.index(b[0]))
 			# As a bush planted by hand (ActionsBuild): a changed cell in its place would take it away again.
 			main.session.actions.looks_changed.emit(WorldData.chunk_key(x, z))
+	if shot.has("cups"):
+		# Cups full of sap hung on the trunks of the trees that give it (the hevea) nearest those cells off the player,
+		# to the south of the trunk, a cell over its foot: [[x, z], ...].
+		for c: Array in shot.cups:
+			_hang_cup(Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL)) + Vector2i(int(c[0]), int(c[1])))
 	if shot.has("felled"):
 		# Stumps of felled trees (`felled` [[x, z], ...]) cells off the player, of `stump_of` (an oak), the plants round them grown
 		# again (honey fungus comes up by thick stumps in autumn).
@@ -540,6 +565,29 @@ func _lay_out_ground(shot: Dictionary, spawn: Vector3) -> void:
 				main.chunks.remesh_chunk(k + Vector2i(dx, dz))
 	if shot.has("trodden"):
 		_tread_path(shot.trodden)
+
+
+## A cup full of sap on the south side of the trunk nearest cell `aim` that gives sap (Placed.sap_beside).
+func _hang_cup(aim: Vector2i) -> void:
+	var placed = main.session.placed
+	var best := Vector3i(0, -1, 0)
+	var best_d := 1 << 30
+	for col: Vector2i in main.world.trees:
+		var d := (col - aim).length_squared()
+		var logs: int = main.world.log_col(col.x, col.y)
+		if d >= best_d or d > 36 or logs == 0:
+			continue
+		var foot := WorldData.level_of(logs & -logs)
+		for up in range(1, 4):
+			for out in range(1, 4):
+				var c := Vector3i(col.x, foot + up, col.y + out)
+				if d < best_d and main.world.get_cell(c.x, c.y, c.z) == Mat.AIR and placed.sap_beside(c, 0) != "":
+					best_d = d
+					best = c
+	if best.y >= 0:
+		placed.put("tools:latex_cup", best, {"turn": 0, "sap": 2.0})
+	else:
+		Journal.warn("shot", "no trunk with sap for a cup near " + str(aim))
 
 
 ## The camera, the view, the walls and what the player faces.
@@ -702,6 +750,14 @@ func _settle(shot: Dictionary) -> void:
 		added_fires.append_array(_place_ice_holes())
 	if shot.get("by_hole", false):
 		_by_open_hole()
+	if shot.has("holes"):
+		# Holes cut in the ice that many cells off the player ([x, z] each), open (world.ice_holes, as Ice.cut leaves them),
+		# the player stood on the ice (`at` puts them on the water's bottom when the water was not frozen yet).
+		var feet := Vector2i(floori(main.player.position.x / CELL), floori(main.player.position.z / CELL))
+		main.player.position.y = main.world.surface_y(feet.x, feet.y) * CELL
+		for h: Array in shot.holes:
+			main.world.ice_holes[feet + Vector2i(int(h[0]), int(h[1]))] = main.session.clock.now()
+		main.session.ice.changed.emit()
 	if shot.has("on_ice"):
 		_on_ice(shot.on_ice)
 	if shot.has("thin_ice"):
@@ -1055,7 +1111,12 @@ func _thick_lilies(cover: float) -> void:
 			r[4] = cover
 
 
+## The trees and bushes of a box of cells off the player taken away (shot key `clear_trees`: one box, or several).
 func _clear_trees(box: Array) -> void:
+	if box[0] is Array:
+		for one: Array in box:
+			_clear_trees(one)
+		return
 	var w = main.world
 	var at := Vector3i((main.player.position / CELL).floor())
 	var gone: Array[Vector2i] = []
@@ -1080,6 +1141,8 @@ func _clear_trees(box: Array) -> void:
 ## The roof map filled again over the box [west, north, east, south] cells off the player and a crown's reach round it:
 ## under the crowns taken away the snow kept bare patches with their fallen leaves.
 func _renew_roofs(box: Array) -> void:
+	if _litter:
+		return
 	var at := Vector3i((main.player.position / CELL).floor())
 	var first := WorldData.chunk_key(at.x + int(box[0]) - 8, at.z + int(box[1]) - 8)
 	var last := WorldData.chunk_key(at.x + int(box[2]) + 8, at.z + int(box[3]) + 8)
@@ -1104,6 +1167,29 @@ func _mow(box: Array) -> void:
 	# As the sickle does it, no cell changed: a bush over a changed one goes (ActionsBase.bushes_lose_ground).
 	for key: Vector2i in cut:
 		main.session.actions.looks_changed.emit(key)
+
+
+## The land in a box of cells off the player (shot key `level` [x0, z0, x1, z1, up]) brought to the level they stand on
+## (`up` levels over it, 0 when left out; below it, less than 0), as a gardener levels a plot: what rises over it cut away,
+## earth under it, turf on top (the water, sand and clay at that level stay); the player on it.
+func _level(box: Array) -> void:
+	main.chunks.build_around()
+	var w = main.world
+	var at := Vector3i((main.player.position / CELL).floor())
+	var top: int = w.surface_y(at.x, at.z) - 1 + (int(box[4]) if box.size() > 4 else 0)
+	var bank := [Mat.WATER, Mat.index("resources:sand"), Mat.index("resources:clay")]
+	for z in range(at.z + int(box[1]), at.z + int(box[3]) + 1):
+		for x in range(at.x + int(box[0]), at.x + int(box[2]) + 1):
+			for y in range(top + 1, mini(top + 12, w.size_y)):
+				if w.get_cell(x, y, z) != Mat.AIR and not w.get_cell(x, y, z) in [Mat.LOG, Mat.LEAVES]:
+					w.set_cell(x, y, z, Mat.AIR)
+			if not w.get_cell(x, top, z) in bank:
+				w.set_cell(x, top, z, Mat.GRASS)
+				w.set_natural(x, top, z, true)
+				for y in range(top - 3, top):
+					w.set_cell(x, y, z, Mat.DIRT)
+			main.chunks.on_cell_changed(Vector3i(x, top, z))
+	main.player.position.y = w.surface_y(at.x, at.z) * CELL
 
 
 ## A path trodden by the game's rule (WorldActions.wear) across the view (shot key `trodden` [half length, sway,
@@ -1325,10 +1411,12 @@ func _garden(g: Dictionary) -> void:
 				w.set_cell(x, c.y - 1, z, Mat.GRASS)
 				main.chunks.on_cell_changed(Vector3i(x, c.y - 1, z))
 	var gate := Vector2i(c.x + int(g.wicket[0]), c.z + int(g.wicket[1])) if g.has("wicket") else Vector2i(1 << 30, 0)
+	# `gaps` [[x, z], ...]: no fence on these cells (a ditch runs through there).
+	var gaps: Array = g.get("gaps", []).map(func(p2: Array) -> Vector2i: return Vector2i(c.x + int(p2[0]), c.z + int(p2[1])))
 	for x in range(c.x + int(f[0]), c.x + int(f[2]) + 1):
 		for z in range(c.z + int(f[1]), c.z + int(f[3]) + 1):
 			var edge_z := z == c.z + int(f[1]) or z == c.z + int(f[3])
-			if not edge_z and x != c.x + int(f[0]) and x != c.x + int(f[2]):
+			if not edge_z and x != c.x + int(f[0]) and x != c.x + int(f[2]) or Vector2i(x, z) in gaps:
 				continue
 			var y: int = w.surface_y(x, z)
 			if Vector2i(x, z) == gate:

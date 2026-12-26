@@ -25,12 +25,15 @@ extends RefCounted
 const Journal := preload("res://src/shared/log/journal.gd")
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const WorldStore := preload("res://src/shared/world/world_store.gd")
+const WorldHold := preload("res://src/shared/world/world_hold.gd")
+const RunMark := preload("res://src/shared/world/run_mark.gd")
 const ModFiles := preload("res://src/shared/content/mod_files.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const SystemFileDialog := preload("res://src/client/ui/system_file_dialog.gd")
 const AndroidFiles := preload("res://src/client/ui/android_files.gd")
 const PicturePick := preload("res://src/client/ui/editor/picture_pick.gd")
+const Share := preload("res://src/client/common/share.gd")
 const Works := preload("res://src/client/ui/editor/works.gd")
 const KnownBiomes := preload("res://src/client/game/known_biomes.gd")
 const PlayerCode := preload("res://src/client/net/player_code.gd")
@@ -58,6 +61,8 @@ const KEPT := [WORLDS, MAPS, "settings.cfg", SERVERS, KEY, CODE, "server.cfg", "
 const MANIFEST := "saves.json"
 const KIND := "saves"
 const FORMAT := 1
+## What the note says of a zip with one world for another player (WorldFile).
+const ONE_WORLD := "world"
 ## Where the zip is packed before it is handed over, and where one picked is copied to be read.
 const PACKED := "user://saves_export.zip"
 const COPY := "user://saves_import.zip"
@@ -92,6 +97,8 @@ static var _picked := Callable()
 static var _opened_at := 0
 static var _looked_at := 0
 static var _back_at := 0
+## The file handed over last on Android: its address in the shared Downloads (a Java Uri), null for none.
+static var _shared: Variant = null
 
 ## What the packing or the taking came to: "files" packed or taken, "worlds" packed or taken,
 ## "kept" worlds of here that stayed (saved later than the file's), "skipped" files left out,
@@ -173,14 +180,14 @@ func pack(to: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 
 
 ## The files `pack` puts into the zip: [name in the zip, path] each (the half-written `.tmp`
-## of a save cut off left out).
+## of a save cut off left out, and the mark of who plays a world now).
 static func listed(root: String, mods: String) -> Array:
 	var out_files := []
 	for top: String in KEPT:
 		var at := root.path_join(top)
 		if top in [WORLDS, MAPS]:
 			for rel in _files_in(at, ""):
-				if not rel.ends_with(".tmp"):
+				if not rel.ends_with(".tmp") and rel.get_file() != RunMark.FILE:
 					out_files.append(["user/%s/%s" % [top, rel], at.path_join(rel)])
 		elif FileAccess.file_exists(at):
 			out_files.append(["user/" + top, at])
@@ -193,7 +200,7 @@ static func listed(root: String, mods: String) -> Array:
 
 ## Starts taking the saves of the zip `zip` into `root` (user://) and one's own mods into
 ## folder `mods`; false (with `out.error`) when it is no zip of saves. Which worlds come in is
-## decided here (`_comes_in`), and the folders of here they take the place of are cleared.
+## decided here (`_comes_in`; never one played now), and the folders of here they take the place of are cleared.
 func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	_zip = zip
 	_root = root
@@ -216,7 +223,7 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	var settings := []
 	var total := 0
 	for name in names:
-		if name.ends_with("/") or name == MANIFEST:
+		if name.ends_with("/") or name == MANIFEST or name.get_file() == RunMark.FILE:
 			continue
 		var path := target(name, root, mods)
 		var size: int = sizes.get(name, -1)
@@ -233,7 +240,7 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 			var w := parts[1] + "/" + parts[2]
 			if not worlds.has(w):
 				var here := root.path_join(w)
-				worlds[w] = _comes_in(w, names, sizes, here)
+				worlds[w] = _comes_in(w, names, sizes, here) and not (parts[1] == WORLDS and WorldHold.taken(here))
 				if worlds[w]:
 					WorldStore.erase_dir(here)
 					if _saved(names, w):
@@ -255,6 +262,16 @@ func take(zip: String, root := "user://", mods := ModFiles.extra_dir) -> bool:
 	_todo.append_array(summaries)
 	_todo.append_array(settings)
 	return true
+
+
+## What the zip `zip` says it is (`kind` of its MANIFEST), "" where it says nothing.
+static func kind_of(zip: String) -> String:
+	var reader := ZIPReader.new()
+	if reader.open(zip) != OK:
+		return ""
+	var note: Variant = JSON.parse_string(reader.read_file(MANIFEST).get_string_from_utf8()) if reader.file_exists(MANIFEST) else null
+	reader.close()
+	return str(note.get("kind", "")) if note is Dictionary else ""
 
 
 ## Reads who the player is in the zip, whose files have `sizes`; whether the maps of the servers' worlds are to come: a map goes
@@ -465,16 +482,18 @@ static func copy_file(from: String, to: String) -> bool:
 ## Hands the zip packed at PACKED to the player as file `name`: the browser downloads it; on
 ## Android it goes into phone_folder() (MediaStore; Godot's own save dialog deletes the file it
 ## makes there and gives a path the game may not write, AndroidFiles); elsewhere the system's
-## save dialog asks where it goes. `done(where: String)` gets the file's name there ("" when it
+## save dialog, `title` over it, asks where it goes. `done(where: String)` gets the file's name there ("" when it
 ## could not be written), `left()` is called when the dialog is left. PACKED goes after.
-static func hand_over(name: String, done: Callable, left: Callable) -> void:
+static func hand_over(name: String, done: Callable, left: Callable, title := "[export_saves]") -> void:
+	_shared = null
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(PACKED), name, "application/zip")
 		DirAccess.remove_absolute(PACKED)
 		done.call(name)
 		return
 	if OS.has_feature("android"):
-		var ok := AndroidFiles.to_downloads(PACKED, Protocol.game_name(), name)
+		_shared = AndroidFiles.to_downloads(PACKED, Protocol.game_name(), name)
+		var ok := _shared != null
 		if not ok:
 			# Android 11 and later let the game make a file of the Downloads by its path too.
 			var folder := AndroidFiles.downloads(Protocol.game_name())
@@ -484,7 +503,7 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 		Journal.info("save", "saves file written to %s/%s: %s" % [phone_folder(), name, ok], true)
 		done.call(phone_folder() if ok else "")
 		return
-	SystemFileDialog.show(Lang.t("[export_saves]"), name, true, PackedStringArray(FILTERS),
+	SystemFileDialog.show(Lang.t(title), name, true, PackedStringArray(FILTERS),
 		func(path: String) -> void:
 			var ok := copy_file(PACKED, path)
 			DirAccess.remove_absolute(PACKED)
@@ -495,13 +514,23 @@ static func hand_over(name: String, done: Callable, left: Callable) -> void:
 			left.call())
 
 
+## Whether the file handed over last can go straight to another app of the phone (share).
+static func can_share() -> bool:
+	return _shared != null and Share.available()
+
+
+## Opens the phone's own sharing with the file handed over last.
+static func share() -> void:
+	Share.stored(_shared, AndroidFiles.MIME)
+
+
 ## Opens the system's file picker (a file input of the page in the browser) for a zip; once one is
 ## picked it is copied to COPY and `done(error: String)` called: "" when it was, else a key of
 ## what went wrong. On Android the game opens the picker itself, in phone_folder(), and reads the
 ## file by the address it answers with, whoever's file it is and wherever it lies (AndroidFiles);
 ## only where it cannot is Godot's own picker shown (no path for another app's file picked through
 ## the Downloads or Recent): `left()`, when given, is called then and when that picker is left.
-static func pick(done: Callable, left := Callable()) -> void:
+static func pick(done: Callable, left := Callable(), title := "[import_saves]") -> void:
 	if OS.has_feature("web"):
 		PicturePick.pick(func(bytes: PackedByteArray, _name: String) -> void:
 			done.call("" if _write(COPY, bytes) else "[the_file_could_not_be_read]"), true)
@@ -515,7 +544,7 @@ static func pick(done: Callable, left := Callable()) -> void:
 		_back_at = 0
 		_look_later()
 		return
-	SystemFileDialog.show(Lang.t("[import_saves]"), "", false, PackedStringArray(FILTERS),
+	SystemFileDialog.show(Lang.t(title), "", false, PackedStringArray(FILTERS),
 		func(path: String) -> void:
 			var ok := copy_file(path, COPY)
 			if not ok and android:

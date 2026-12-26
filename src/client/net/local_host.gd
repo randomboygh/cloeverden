@@ -17,20 +17,26 @@ extends RefCounted
 ## works on a server (2026-11-27 audit NET-11). The world is not sent: the client draws the
 ## session's own (one process). `player` and `workshop` are the save's (main_world.gd).
 ## On a computer the menu's «Создать сервер» makes here the server of the terminal
-## (src/server/server_main.gd, `host`), which the game then joins over a socket.
+## (src/server/server_main.gd, `host`), which the game then joins over a socket; or starts it
+## as a process of its own, without a window, which goes on when the game is closed (`launch`,
+## ApartServer).
 
 const Protocol := preload("res://src/shared/net/protocol.gd")
 const PlayerLink := preload("res://src/server/player_link.gd")
 const Runner := preload("res://src/server/runner.gd")
 const RealWeather := preload("res://src/server/real_weather.gd")
 const Connection := preload("res://src/client/net/connection.gd")
-const Rules := preload("res://src/shared/game/rules.gd")
 const OwnPlayer := preload("res://src/shared/game/own_player.gd")
 const Looks := preload("res://src/shared/content/looks.gd")
 const ServerList := preload("res://src/client/net/server_list.gd")
 ## The server made from the menu: compiled only when one is made; its settings.
 const SERVER_MAIN := "res://src/server/server_main.gd"
 const SERVER_CONFIG := "res://src/server/config.gd"
+## Where the engine's own log of a server apart goes: the game's (user://logs/godot.log) is left alone.
+const SERVER_LOG := "user://logs/server.log"
+## How it is started on Linux: with an output of its own, for a write into the game's kills it once whoever read that is gone
+## (a launcher, a pipe). `exec` keeps the number of the process; the engine gives it a session of its own itself.
+const DETACHED := "exec \"$0\" \"$@\" </dev/null >/dev/null 2>&1"
 
 var session
 var link: PlayerLink
@@ -72,12 +78,8 @@ static func host(values: Dictionary, tree_root: Node, own_keys: Array = []) -> N
 	node.hosted = true
 	node.own_keys = own_keys
 	node.config.read()
-	for k: String in values:
-		if k == "rules":
-			# The window's rules over the file's: the others it keeps (Rules.to_dict keys).
-			node.config.rules.merge(values.rules, true)
-		else:
-			node.config.set(k, values[k])
+	node.config.take(values)
+	node.config.owner.assign(own_keys)
 	node.config.console = false
 	if node.start():
 		node.config.write()
@@ -85,22 +87,45 @@ static func host(values: Dictionary, tree_root: Node, own_keys: Array = []) -> N
 	return node
 
 
+## Starts the server with the settings `values` (as `host`) as a process of its own, without a window: it goes on when
+## the game is closed. The settings go to it in the server's settings file, the password too, so that no word of them is
+## on a command line; how it gets on is seen by ApartServer. The world must be let go by the game first. The number of the
+## process, -1 when the system started none.
+static func launch(values: Dictionary, own_keys: Array = []) -> int:
+	var c = load(SERVER_CONFIG).new()
+	c.read()
+	c.take(values)
+	c.owner.assign(own_keys)
+	if not c.write():
+		return -1
+	var args := PackedStringArray(["--headless", "--log-file", ProjectSettings.globalize_path(SERVER_LOG)])
+	if OS.has_feature("editor"):
+		# From the sources: the engine is told where they are.
+		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
+	args.append_array(["--", "--server", "--no-console"])
+	if c.file != c.FILE:
+		args.append_array(["--config", c.file])
+	DirAccess.make_dir_recursive_absolute(SERVER_LOG.get_base_dir())
+	if OS.has_feature("linux"):
+		return OS.create_process("/bin/sh", PackedStringArray(["-c", DETACHED, OS.get_executable_path()]) + args)
+	return OS.create_process(OS.get_executable_path(), args)
+
+
 ## The settings of the server the menu makes, as its window «Создать сервер» shows
-## them: those of the server's settings file (Config), or the defaults when `saved` is
-## off; `rules` with every rule (Rules.to_dict), the file's over their defaults.
+## them (Config.shown): those of the server's settings file, or the defaults when `saved` is
+## off.
 static func server_settings(saved := true) -> Dictionary:
 	var c = load(SERVER_CONFIG).new()
 	if saved:
 		c.read()
-	return settings_of(c)
+	return c.shown()
 
 
-## The same of the settings `c` (Config) of a server that runs.
-static func settings_of(c) -> Dictionary:
-	return {"title": c.title, "motd": c.motd, "port": c.port, "max_players": c.max_players, "password": c.password,
-		"autosave": c.autosave, "tunnel": c.tunnel, "cheats": c.cheats, "real_weather": c.real_weather,
-		"real_time": c.real_time, "real_season": c.real_season,
-		"day_minutes": c.day_minutes, "season_days": c.season_days, "rules": Rules.of(c.rules).to_dict()}
+## The settings (Config) of a server as it told them itself, `values` (Config.shown): for the window of a server apart.
+static func config_of(values: Dictionary):
+	var c = load(SERVER_CONFIG).new()
+	c.take(values)
+	return c
 
 
 ## Stops the server's loop and frees it at the end of the frame (Main calls this while

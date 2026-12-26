@@ -160,7 +160,7 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	var top := floorf(rect.position.y)
 	var inner := BAND_IN + BAND
 	var right := UiLight.side >= 0.5
-	var far := UiLight.far()
+	var far := UiLight.aside()
 	var lit_x := left + w - BAND_IN - BAND if right else left + BAND_IN
 	var dark_x := left + BAND_IN if right else left + w - BAND_IN - BAND
 	var rim := Color(c, minf(1.0, c.a * RIM))
@@ -172,16 +172,18 @@ func _draw_glint(to_canvas_item: RID, rect: Rect2, alpha: float) -> void:
 	_add(to_canvas_item, Rect2(left + hx, top + h - inner, w - 2.0 * hx, BAND), rid, white, shade)
 	if corner_cut > 0.0:
 		_draw_cut_corners(to_canvas_item, left, top, w, h, rid, white, rim, shade)
-	if far:
-		_add(to_canvas_item, Rect2(lit_x, top + vy, BAND, h - 2.0 * vy), rid, white, rim)
-		_add(to_canvas_item, Rect2(dark_x, top + vy, BAND, h - 2.0 * vy), rid, white, shade)
+	if far > 0.0:
+		_add(to_canvas_item, Rect2(lit_x, top + vy, BAND, h - 2.0 * vy), rid, white, Color(rim, rim.a * far))
+		_add(to_canvas_item, Rect2(dark_x, top + vy, BAND, h - 2.0 * vy), rid, white, Color(shade, shade.a * far))
 	# The streaks: the pieces that fall on this frame of those its line has (GlintLines).
 	var item := get_current_item_drawn() as Control
 	if item == null:
 		return
 	var on := GlintLines.meet(item, rect, Vector2(maxf(inner, corner_cut), vy))
-	for piece in on.lit():
+	for piece in on.across:
 		_add(to_canvas_item, piece, rid, white, c)
+	for piece in on.upright:
+		_add(to_canvas_item, piece, rid, white, Color(c, c.a * far))
 	if on.tip.is_finite() and UiLight.sparking():
 		_draw_spark(to_canvas_item, on.tip.x, on.tip.y, full, rid, white)
 

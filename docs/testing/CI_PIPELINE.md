@@ -77,16 +77,18 @@ headless Chrome (`tools/long_session.mjs`):
 - **Red** when from the middle one of laps 3–5 to the middle one of laps 6–8 something grew by more an hour than its
   limit (`MEASURES` in the script); also on a script error, a crash of the page, a game that has not answered for three
   minutes, a walk that does not go or come home, a number the game no longer tells. The build before #1683, whose engine
-  and page both leaked, grew by 66 MB an hour in the engine's small records, 129 in all, and by 21 in the page; without
-  the leaks it is 1 to 4, 5 to 21 and 1 to 2, and in the video memory 0 with no wind, 19 with a storm (eight sessions,
-  2026-12-22). The limits are 15, 40, 8 and 30; the others too are about twice what the game without leaks showed, or
-  more.
+  and page both leaked, grew by 66 MB an hour in the engine's small records, 129 in all, and by 21 in the page. Without
+  the leaks (fourteen sessions, 2026-12-22 to 2026-12-25) it is 1 to 5, 0 to 24 and 1 to 3.5, the video memory from 9 less
+  to 1 more (19 with a storm), the objects up to 1210, the GL objects up to 1655, and there are no freezes. The limits
+  are 10, 40, 8, 20, 2000, 3000 and 25: one and a half times the most of that, or more.
 - **Where to look.** The run's summary: what grew, the table of the measures with a curve, the sizes of the engine's
   blocks and of the video card's buffers that grew the most, every minute's row. The artifact `long-session` (30 days):
   the rows with every size of block, the game's console, a picture of the end. What to do with a red one:
   [TESTING_GUIDE.md](TESTING_GUIDE.md), «Diagnostics».
 - **What it does not see.** What grows only with new land, in windows, in crafting and building, in a storm's wind, with
-  other players: it walks one way. What a video card holds beyond the engine's own count: nothing is drawn.
+  other players: it walks one way. What a video card holds beyond the engine's own count: nothing is drawn. What the game
+  holds more from the start than a night before (15 MB with one merge of 2026-12-25): the minute's rows of two nights show
+  it, and the weekly performance check sets them side by side.
 - **Who sees red.** The author of the commit played, whom GitHub writes of a comment on it (the job `tell`; of a red run
   itself it writes to the one who started it, and that is a workflow here), and the weekly performance check, which
   reads the week's runs. It blocks nothing.

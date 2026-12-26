@@ -180,7 +180,8 @@ Part of [Crafting, stations and things on cells](../crafting.md). One character'
   times, from, known, ok, room)` puts before recipe `r` the known recipes that make the materials it lacks (and
   theirs, `MAX_DEPTH` 4 steps deep, `BUDGET` recipes looked at a time), each only when it can be started but for
   its materials (`Workshop._ready_but_materials`: its station near, its tools, its season, its level) and only
-  when what is there is enough for all of them; [] when it cannot be or needs no parts. By-products are not
+  when what is there is enough for all of them; [] when it cannot be or needs no parts. What a recipe takes of a
+  group (`any`: three of any wool) is counted too and has to be there, the plan makes none of it. By-products are not
   counted on. `Workshop.parts_plan(r, times)` plans it for the character; `start(r, times, dye, parts)` queues
   it (the parts take their materials at once, `r` waits for them: `CraftQueue` `wait`); the request `craft`
   [id, n, dye or "", mode]. `start(…, PARTS_ONLY)` queues only the parts (the request's last field: `PARTS_NONE` 0,
