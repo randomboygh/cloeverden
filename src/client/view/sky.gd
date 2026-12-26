@@ -55,6 +55,8 @@ const RED_TINT := Vector3(1.16, 0.88, 0.9)
 const WITHER_AUTUMN := 0.45
 const WITHER_WINTER := 0.15
 const WITHER_SPRING := 0.4
+## The share of autumn by which the leaves fallen under the crowns lie as thick as the trees are bare.
+const LITTER_FULL := 0.5
 const LEAF_AMOUNT := [1.0, 1.0, 0.8, 0.55]
 ## Share of the berries ripe on bushes.
 const BERRY_AMOUNT := Bushes.BERRY_AMOUNT
@@ -1325,7 +1327,11 @@ func _slow_weather(delta: float) -> void:
 	_global(&"leaf_amount", leaf_amount)
 	# Fallen leaves lie under the crowns as the trees lose them, under the snow in
 	# winter, and are gone as the trees leaf out again.
-	_global(&"leaf_litter", clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0))
+	var litter := clampf((1.0 - leaf_amount) / (1.0 - LEAF_AMOUNT[Clock.WINTER]), 0.0, 1.0)
+	if season == Clock.AUTUMN:
+		# They gather as they fall: hardly any on its first days (LeafFall drops them one by one).
+		litter *= lerpf(0.1, 1.0, smoothstep(0.0, LITTER_FULL, clock.season_part()))
+	_global(&"leaf_litter", litter)
 	_global(&"berry_amount", berry_amount)
 	_global(&"blossom_amount", blossom_amount)
 	_global(&"fruit_ripe", fruit_ripe)

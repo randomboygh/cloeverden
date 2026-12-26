@@ -75,7 +75,7 @@ const COLOURS: Array[Color] = [Color(0.88, 0.52, 0.18), Color(0.78, 0.3, 0.14), 
 	Color(0.6, 0.38, 0.18), Color(0.85, 0.62, 0.22), Color(0.55, 0.6, 0.22)]
 ## The frames of TreeHits.LEAF_SHAPES' broad leaves seen lying flat, the first of the picture (_shapes); the petals'
 ## come after them.
-const FLAT: Array[int] = [0, 3]
+const FLAT: Array[int] = [0, 2]
 
 var game
 ## The WaterEffects holding these (its water_top).

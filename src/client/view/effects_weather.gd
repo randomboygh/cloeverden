@@ -6,6 +6,11 @@ extends "res://src/client/view/effects_base.gd"
 
 const Clock := preload("res://src/shared/game/clock.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
+const TreeHits := preload("res://src/client/view/tree_hits.gd")
+const LeafFall := preload("res://src/client/view/leaf_fall.gd")
+
+## A leaf's picture in the wind (TreeHits.LEAF_SHAPES).
+const LEAF_QUAD := Vector2(TreeHits.LEAF_PX, TreeHits.LEAF_PX) / 16.0
 
 ## How far round it a lightning bolt lights, world units.
 const BOLT_RANGE := 10.0
@@ -67,7 +72,8 @@ const PETALS_MANY := 110
 ## is all of them, the share in a calm].
 ## The autumn's falling leaves: a few in a calm, a flurry in a storm.
 const LEAVES_WIND := [0.0, 2.0, 0.08]
-const LEAVES_MOST := 60
+## A crown that goes bare has none left to drop under this (Sky.leaf_amount).
+const BARE := 0.57
 ## The autumn gale's leaves (from a wind of 0.8).
 const GALE_WIND := [0.8, 2.5, 0.3]
 ## The leaves torn off the crowns (from TORN_WIND).
@@ -96,7 +102,7 @@ var fireflies: CPUParticles3D
 ## has moved FIREFLY_MOVE world units, from FIREFLY_TRIES columns.
 var world
 var _firefly_home := Vector2.INF
-var leaves: CPUParticles3D
+var leaves: LeafFall
 ## Leaves an autumn gale tears off the trees, flying low and fast.
 var gale: CPUParticles3D
 ## Leaves a strong wind tears off the crowns round the view (TORN_WIND), and where it took
@@ -279,9 +285,8 @@ func release_fireflies(at: Vector3) -> void:
 
 
 ## The crowns the wind tears leaves off (torn): up to TORN_TREES trees in leaf near the view,
-## two points on each crown's front and its leaves' colour; the autumn's falling leaves (`leaves`)
-## start at the same points of the trees that lose their leaves (YEAR_BARE, YEAR_DRY), so they
-## come off the crowns, not out of the air over them (the user's ask, 2026-12-15). They are looked for again when
+## two points on each crown's front and its leaves' colour; the autumn's falling leaves (`leaves`, LeafFall)
+## come off those of them that lose their leaves (YEAR_BARE, YEAR_DRY). They are looked for again when
 ## the view has moved TORN_MOVE world units, the camera has turned or the season's tint has
 ## changed, TORN_ROWS rows of columns a frame (the phone is slow), the old points kept meanwhile.
 func _place_torn(view: Vector2, sky) -> void:
@@ -301,11 +306,9 @@ func _place_torn(view: Vector2, sky) -> void:
 	found.shuffle()
 	var points := PackedVector3Array()
 	var colours := PackedColorArray()
-	var falls := PackedVector3Array()
-	var fall_colours := PackedColorArray()
+	var sheds := []
 	var at := Vector3(_torn_search.home.x, 0.0, _torn_search.home.y)
 	torn.position = at
-	leaves.position = at
 	for col: Vector2i in found:
 		# Felled or gone since it was found (the search runs over several frames).
 		var sp: int = world.trees.get(col, -1)
@@ -314,27 +317,27 @@ func _place_torn(view: Vector2, sky) -> void:
 		var span := _crown_span(col)
 		if span.y < 0:
 			continue
-		var leaf: Color = _leaf_colour(sp, col)
+		var leaf: Color = Trees.leaf_now(sp, _leaf_colour(sp, col), tint)
 		var year: int = TreeVolumes.year_of(sp, col)
-		var sheds := year == TreeVolumes.YEAR_BARE or year == TreeVolumes.YEAR_DRY
+		if year == TreeVolumes.YEAR_DRY or year == TreeVolumes.YEAR_BARE and sky.leaf_amount > BARE:
+			var rings: PackedFloat32Array = TreeVolumes.crown_rings(world, col)
+			var logs: int = world.log_col(col.x, col.y)
+			if rings.size() > 2 and logs != 0:
+				sheds.append([col, WorldData.level_of(logs & -logs) * CELL, rings, leaf])
 		for i in 2:
 			# Inside the crown's outline on the screen (TORN_SIDE, TORN_HIGH), never over its top.
 			var side: Vector2 = PixelView.right * rng.randf_range(-TORN_SIDE, TORN_SIDE) - PixelView.up * TRUNK_CLEAR
 			var p := Vector3((col.x + 0.5) * CELL + side.x,
 				(span.x + rng.randf_range(TORN_HIGH.x, TORN_HIGH.y) * (span.y + 1 - span.x)) * CELL, (col.y + 0.5) * CELL + side.y)
-			var c := Color(leaf.r * tint.x, leaf.g * tint.y, leaf.b * tint.z).lightened(rng.randf_range(0.0, 0.2))
+			var c := leaf.lightened(rng.randf_range(0.0, 0.2))
 			points.append(p - at)
 			colours.append(c)
-			if sheds:
-				falls.append(p - at)
-				fall_colours.append(c)
 		if points.size() >= 2 * TORN_TREES:
 			break
 	_torn_search.found = []
 	torn.emission_points = points
 	torn.emission_colors = colours
-	leaves.emission_points = falls
-	leaves.emission_colors = fall_colours
+	leaves.trees = sheds
 
 
 ## The lowest and highest level of the crown round the trunk at column `col` (a grown tree's

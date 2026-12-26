@@ -137,7 +137,7 @@ global uniform float leaf_amount;
 global uniform float leaf_litter;
 #include "res://shaders/noise.gdshaderinc"
 // One texel per column: r = the level of the highest cell that keeps the weather off,
-// plus one, over 255; g = 1 under a tree's crown (see roof_map.gd).
+// plus one, over 255; g = the kind of leaves that fall there in autumn (see roof_map.gd).
 global uniform sampler2D roof_map : filter_nearest;
 // (Every sampler here takes a texture unit in each shader including this, see
 // MAX_SAMPLERS in tools/lint.py. So the samplers only a few shaders read live in

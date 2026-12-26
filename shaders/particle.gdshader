@@ -60,6 +60,16 @@ uniform float drops = 0.0;
 const float DROP_HANGS = 0.3;
 const float DROP_PULL = 13.0;
 const float SPLASH_STEP = 0.065;
+// 2 for the autumn's falling leaves (LeafFall, a MultiMesh): an instance is put where its leaf lands. Its custom data: x the
+// moment it came off its crown and z how long it lies, both shares of LEAF_ROUND seconds of game_time, y its own number,
+// w how high over its place it came off (below 0: none). `frames` of its shape: turning over as it falls, 0 and 2 of them
+// lying flat. How fast it falls (world units a second; LeafFall.SPEED), how many pictures a second, how far it sways, the
+// seconds it takes to go in the end.
+const float LEAF_ROUND = 60.0;
+const float LEAF_SPEED = 0.95;
+const float LEAF_FLIPS = 2.5;
+const float LEAF_SWAYS = 0.22;
+const float LEAF_GOES = 2.0;
 
 varying vec3 world_pos;
 varying flat vec3 foot;
@@ -90,18 +100,51 @@ float drop_now(vec4 own, out vec3 moved) {
 	return f > 3.5 ? -1.0 : 2.0 + f + (own.y >= 1.0 ? 4.0 : 0.0);
 }
 
+// The leaf (`drops` 2) of custom data `own` now: x how high it is over its place (0: it lies), y its picture (-1: none), z how
+// dry it is, w how much of it is left.
+vec4 leaf_now(vec4 own) {
+	float age = fract(game_time / LEAF_ROUND - own.x) * LEAF_ROUND;
+	float lain = age - own.w / LEAF_SPEED;
+	float lies = own.z * LEAF_ROUND;
+	if (own.w < 0.0 || lain > lies) {
+		return vec4(0.0, -1.0, 0.0, 0.0);
+	}
+	if (lain < 0.0) {
+		return vec4(-lain * LEAF_SPEED, mod(floor(age * LEAF_FLIPS + own.y * 4.0), 4.0), 0.0, 1.0);
+	}
+	return vec4(0.0, own.y < 0.5 ? 0.0 : 2.0, smoothstep(0.0, 0.8, lain / lies), min((lies - lain) / LEAF_GOES, 1.0));
+}
+
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float drop = 0.0;
-	if (drops > 0.5) {
+	float front = behind;
+	bool lying = false;
+	if (drops > 1.5) {
+		vec4 leaf = leaf_now(INSTANCE_CUSTOM);
+		drop = leaf.y;
+		lying = leaf.x <= 0.0;
+		float swing = game_time * 2.6 + INSTANCE_CUSTOM.y * 40.0;
+		vec3 moved = vec3(0.0, leaf.x, 0.0);
+		moved.xz = vec2(sin(swing), cos(swing * 0.7)) * LEAF_SWAYS * min(leaf.x, 1.0) - lean * leaf.x;
+		VERTEX += moved;
+		origin += moved;
+		// Nearer the camera than its crown while it is up by it, where it is as it comes down.
+		front = -min(leaf.x * 2.5, 5.0) - 0.06;
+		COLOR.rgb *= mix(vec3(1.0), vec3(0.8, 0.72, 0.7), leaf.z);
+		COLOR.a = leaf.w;
+	} else if (drops > 0.5) {
 		vec3 moved;
 		drop = drop_now(INSTANCE_CUSTOM, moved);
 		VERTEX += moved;
 		origin += moved;
 	}
 	// Upright: turned to the camera about its origin.
-	VERTEX = face_view(VERTEX, origin);
-	VERTEX.xz -= lean * (VERTEX.y - origin.y);
+	// (A leaf that has come down lies flat on the grid of the ground's texels.)
+	VERTEX = lying ? origin + vec3(VERTEX.x - origin.x, 0.0, origin.y - VERTEX.y) : face_view(VERTEX, origin);
+	if (drops < 1.5) {
+		VERTEX.xz -= lean * (VERTEX.y - origin.y);
+	}
 	world_pos = VERTEX;
 	foot = origin;
 	if (foot_cut > 0.5 && layer_view.x > 0.5 && layer_keeps_light(foot)) {
@@ -118,7 +161,7 @@ void vertex() {
 	// POSITION anywhere gets no position of Godot's own.
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(VERTEX, 1.0));
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
-		POSITION.z -= PROJECTION_MATRIX[2][2] * behind * POSITION.w;
+		POSITION.z -= PROJECTION_MATRIX[2][2] * front * POSITION.w;
 	}
 	if ((shown < 1.5 && INSTANCE_CUSTOM.x >= shown) || INSTANCE_CUSTOM.z >= share || drop < 0.0) {
 		// Not yet fallen, not blown by so weak a wind, or between two drops: out of the view, nothing drawn.

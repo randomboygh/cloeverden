@@ -64,16 +64,16 @@ const LEAF_CURVE := 0.8
 const LEAF_EMITTERS := 3
 ## A leaf off the axe is drawn LEAF_PX pixels across in the tree's own leaf colours (the
 ## user's ask, 2026-11-26: bigger, the tree's own leaves), turning over as it falls: a frame
-## of LEAF_SHAPES each (a row a kind: broad leaves, needles; `#` the leaf, `v` its midrib or
+## of LEAF_SHAPES each (a row a kind: broad leaves, 3 by 3 as those lying on the ground, world.gdshader, needles; `#` the leaf, `v` its midrib or
 ## shaded half, `o` its lit edge), LEAF_FLIPS frames over its flight.
 const LEAF_PX := 5
 const LEAF_FLIPS := 9.0
 const LEAF_SHAPES := [
 	[
-		[".....", ".oo#.", "o###v", ".##v.", "....."],
 		[".....", "..o#.", ".o#v.", ".#v..", "....."],
-		[".....", ".....", ".o##v", ".....", "....."],
-		[".....", ".##v.", "#vvv.", ".vv#.", "....."],
+		[".....", ".....", ".o#v.", ".....", "....."],
+		[".....", ".o#..", ".##v.", "..#v.", "....."],
+		[".....", "..o..", "..#..", "..v..", "....."],
 	],
 	[
 		[".....", ".....", ".##v.", ".....", "....."],
@@ -595,8 +595,7 @@ func _leaf_look(col: Vector2i, species: int) -> Dictionary:
 		var c: Color = tints[hash(col) % tints.size()]
 		colours = [c.darkened(0.2), c, c.lightened(0.2)]
 	for i in colours.size():
-		var c: Color = colours[i]
-		colours[i] = Color(c.r * f.x, c.g * f.y, c.b * f.z)
+		colours[i] = Trees.leaf_now(species, colours[i], f)
 	return {"n": n, "colours": colours, "needles": needles or looks.leaves == Trees.NEEDLES}
 
 
