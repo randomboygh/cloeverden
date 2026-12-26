@@ -367,6 +367,17 @@ var flames_behind: Array = []
 ## The vessel the body sits in (Character.riding; others' from PEOPLE), "" none: afloat it
 ## sits still in it, drawn whole over the water (the vessel is the Boats view's).
 var riding := ""
+## The figure (a Player) on whose back this one is carried (Carries), null for none; set by its owner (Main, Others). It
+## stands where that one does, faces its way and moves in step with it (ride), RIDE_UP pixels higher and by RIDE_BACK
+## aside, away from where they face: behind it as they face the viewer, before it as they face away.
+var mount = null
+const RIDE_UP := 6.0
+const RIDE_BACK := {"s": 0.0, "se": -3.0, "e": -4.0, "ne": -3.0, "n": 0.0, "nw": 3.0, "w": 4.0, "sw": 3.0}
+## How much nearer the camera than its carrier it is drawn, seen from behind (as STUMP_LIFT; as much farther from the front):
+## so little that the one in front throws no shadow of the sun on the other.
+const RIDE_LIFT := 0.015
+## Another is on this figure's back (Others): its silhouette through what hides it is left out, else it shows over them.
+var bears := false
 ## Whether it sits at the oars (the rower, ActionsBoat seat 0), not carried behind.
 var rowing := true
 ## The strokes its vessel has rowed (Boats.phase_of): the `row` and `paddle` frames go by
@@ -778,6 +789,22 @@ func leap_from(at: Vector3) -> void:
 	_leap_time = 0.0
 
 
+## Is carried on the back of `mount`: where it is, turned as it is, its legs going with its own.
+func ride(delta: float) -> void:
+	_tune_clock += delta
+	position = mount.position
+	facing = mount.facing
+	body.velocity_y = 0.0
+	body.shove = Vector2.ZERO
+	body.glide = Vector2.ZERO
+	body.swimming = false
+	body.on_ground = true
+	work_kind = ""
+	var moves: bool = mount.anim == "walk" or mount.anim == "jump"
+	anim = mount.anim if moves else "idle"
+	anim_time = mount.anim_time if moves else 0.0
+
+
 func step(delta: float, jump: bool) -> void:
 	if _leap_from.is_finite():
 		_leap_time += delta
@@ -879,6 +906,10 @@ func place_sprite() -> void:
 		drawn_at -= Vector3(PixelView.up.x, 0.0, PixelView.up.y) * LYING_FORWARD * _fallen() * CELL
 	elif anim == "sit":
 		drawn_at.y += sit_high * CELL
+	var way_drawn := drawn_facing() if mount != null else ""
+	if mount != null:
+		drawn_at += PixelView.up_drawn(RIDE_UP / PixelView.PIXELS_PER_UNIT) \
+			+ Vector3(PixelView.right.x, 0.0, PixelView.right.y) * float(RIDE_BACK[way_drawn]) / PixelView.PIXELS_PER_UNIT
 	if leaping():
 		drawn_at = feet()
 	if anim in DEATHS:
@@ -895,6 +926,8 @@ func place_sprite() -> void:
 	# On a stump's top (Body.on_trunk) the figure's depth only is brought a hair nearer: its feet stand as deep as the
 	# cut under them.
 	var lift := STUMP_LIFT if body.world != null and body.on_trunk(position) else 0.0
+	if mount != null:
+		lift = mount._lift + (RIDE_LIFT if way_drawn in ["n", "ne", "nw"] else -RIDE_LIFT)
 	if lift != _lift:
 		_lift = lift
 		sprite.material_override.set_shader_parameter("depth_lift", lift)
@@ -915,7 +948,7 @@ func place_sprite() -> void:
 	if fade != _fade_set:
 		_fade_set = fade
 		sprite.material_override.set_shader_parameter("fade", fade)
-	xray.visible = silhouette and drawn and dissolve <= 0.0 and sprite.visible
+	xray.visible = silhouette and not bears and drawn and dissolve <= 0.0 and sprite.visible
 	for layer in [sprite, xray, underwater]:
 		layer.global_position = sprite.global_position
 		# Only what changed is set (PixelView.give): each set packs the material again for the GPU.

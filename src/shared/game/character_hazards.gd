@@ -152,6 +152,22 @@ func forget_fall() -> void:
 	_prev_y = INF
 
 
+## The share of the walking pace left while another player is on the back (Carries): the stronger, the more.
+func carry_pace() -> float:
+	return lerpf(BACK_PACE, BACK_PACE_MOST, skills.share_of("carry")) if carries != 0 else 1.0
+
+
+## Carried on another's back to `at` (Carries): no walk of their own, nor a fall.
+func carry_to(at: Vector3) -> void:
+	_last_at = at
+	forget_fall()
+
+
+## Put down where they were carried to.
+func let_down() -> void:
+	forget_fall()
+
+
 ## How much the wind takes the vessel ridden (its item's `windage`, Body.windage); 0 on foot.
 func windage() -> float:
 	return float(Items.get_item(riding).get("windage", 0.0)) if riding != "" and Items.has(riding) else 0.0

@@ -43,6 +43,7 @@ const MARKS := {
 	"settings/game/asks_place": ["new", "2026-12-22"],
 	"settings/controls/controls_card": ["new", "2026-12-22", WORLD],
 	"person/duel": ["new", "2026-12-22"],
+	"person/carry": ["new", "2026-12-27"],
 	"person/hide": ["new", "2026-12-23"],
 	"running/fights": ["new", "2026-12-23"],
 	"running/load": ["new", "2026-12-26"],

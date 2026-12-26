@@ -591,6 +591,7 @@ func _test_requests() -> void:
 	_test_requests_tend()
 	_test_requests_trade()
 	_test_requests_duel()
+	_test_requests_carry()
 	_test_requests_sparing()
 	_test_requests_debug()
 	_test_requests_refuel()
@@ -1518,6 +1519,19 @@ func _test_requests_duel() -> void:
 	req.may_cheat = false
 	_check(req._rule(Protocol.DUEL_BOT, [0]) == false and req.session.duel_bots == null and req.SPARING.has(Protocol.DUEL_BOT)
 		and not req.WHILE_DEAD.has(Protocol.DUEL_BOT), "one who may not cheat calls no rival of the server's")
+
+
+## A player on another's back (Carries): nobody takes up themself or nobody, answers an asking never made, or by a number
+## that is no number; the asking over and over is spared, and the dead take nobody up.
+func _test_requests_carry() -> void:
+	_check(req._rule(Protocol.CARRY_ASK, [a.id]) == false and req._rule(Protocol.CARRY_ASK, [987654]) == false,
+		"nobody takes up themself or nobody")
+	_check(req._rule(Protocol.CARRY_ASK, ["1"]) == null and req._rule(Protocol.CARRY_ANSWER, [1]) == null
+		and req._rule(Protocol.CARRY_DOWN, [1]) == null, "nor by a number that is no number, nor answers without a yes or no")
+	_check(req._rule(Protocol.CARRY_ANSWER, [987654, true]) == false, "an asking to be carried never made is not answered")
+	_check(req._rule(Protocol.CARRY_DOWN, []) == false, "with nobody on the back nobody is put down")
+	_check(req.SPARING.has(Protocol.CARRY_ASK) and not req.WHILE_DEAD.has(Protocol.CARRY_ASK),
+		"asking over and over is spared, and the dead take nobody up")
 
 
 ## Trading (Trades): nobody trades with themself or with nobody, nor answers an asking never made;
