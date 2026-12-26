@@ -1042,7 +1042,8 @@ const RANK_UNIT := 262144.0
 const AO_UNIT := 1048576.0
 
 
-## A look's crown part's spheroid (CUSTOM1) at each corner, its leaf word + RANK_UNIT x its card's quarter in autumn:
+## A look's crown part's spheroid (CUSTOM1) at each corner, its leaf word + RANK_UNIT x its card's quarter in autumn
+## + AO_UNIT x its baked shade (the part's `ao`, taken out of it: nothing else needs it):
 ## the cards that fall (the clumps but the snow's, the fronds, a willow's bunches) in four quarters as many each, by
 ## how far out in the crown their middles are (over the spheroid's radii; a frond's `half` x its scale out from its
 ## root along its way, a bunch's anchor), 3 the outer, which go first (tree_seasons.gdshaderinc's card_rank).
@@ -1067,6 +1068,7 @@ static func ranked(part: Dictionary, r: Vector3, leaves: float, half: float) -> 
 	for j in far.size():
 		quarter[int(far[j].y)] = floorf(4.0 * j / far.size())
 	var ao: PackedByteArray = part.get("ao", PackedByteArray())
+	part.erase("ao")
 	var out := PackedFloat32Array()
 	out.resize(cards * 16)
 	for c in cards:

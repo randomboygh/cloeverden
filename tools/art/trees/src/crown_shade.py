@@ -21,7 +21,7 @@ STEP = 0.25
 START = 0.5          # how far out of a card its rays begin: its own leaves do not shade it
 FAR = 9.0
 THICK = 0.55         # how much a grid cell full of leaves takes of a ray over a world unit
-SPAN = 0.62          # the range of light (the share of the sky) between the open and the darkest level at least
+SPAN = 0.62          # the least range of light (a share of the open's) the levels are spread over
 NOT_LEAVES = 16 | 32
 
 
@@ -124,7 +124,8 @@ def run(path):
     for ln in lines:
         if ln.startswith('frond: ['):
             frond = [float(x) for x in ln[8:-1].split(',')]
-    out, block, part, all_a = [], [], '', []
+    out, block, all_a = [], [], []
+    part = ''              # the list the looks belong to (looks, young, sapling, stumps)
 
     def flush():
         if not block:
