@@ -25,6 +25,88 @@ and enjoys, grouped into parts by theme (the biggest first), one to three points
 The README and the game list the newest 12 weeks (`WEEKS`). A week that leaves the list takes its videos with
 it: delete their files and lines (`tools/doc_index.py --check` names them).
 
+## 2026-12-21 – 2026-12-27
+
+[![Winter](media/weeks/2026-12-22-winter.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-22-winter.mp4)
+[![Yard](media/weeks/2026-12-25-yard.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-25-yard.mp4)
+[![Wild](media/weeks/2026-12-25-wild.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-25-wild.mp4)
+[![Adventure](media/weeks/2026-12-25-adventure.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-25-adventure.mp4)
+[![Holidays](media/weeks/2026-12-25-holidays.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-25-holidays.mp4)
+[![Building](media/weeks/2026-12-22-building.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-22-building.mp4)
+[![Garden](media/weeks/2026-12-22-garden.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-22-garden.mp4)
+[![Hunting](media/weeks/2026-12-22-hunting.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-22-hunting.mp4)
+[![Travel](media/weeks/2026-12-22-travel.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-22-travel.mp4)
+[![Strangers](media/weeks/2026-12-22-strangers.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-22-strangers.mp4)
+[![Interface](media/weeks/2026-12-22-interface.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-22-interface.mp4)
+
+### en
+A week of the yard and the far lands: hens, sheep and cows move in, salmon leap at the falls, and once a year a star falls over the taiga.
+@paw A yard of your own
+- Tame wild hens, sheep and cows and lead them home: eggs every morning, wool to spin and dye, milk for butter, cheese and pancakes. Chicks, lambs and calves are born in the yard.
+- Whistle, and all your animals come running. At night keep the gate shut: a fox or a wolf may drop by.
+@map_place Far lands worth the trip
+- Volcanoes with obsidian and blue fires at night, mammoth tusks and ice sculptures in the tundra, cocoa and mahogany in the jungle.
+- Gem caves under the far lands: turquoise, emerald, amethyst, topaz and, in the deepest dark, ruby. The jewelry made of the stones glows softly.
+@star Once a year
+- The steppe bursts into bloom, salmon run up the rivers, and geese, cranes and swans pass over in spring and autumn.
+- On a clear night a meteorite falls over the taiga: find the crater and make a knife or a singing bowl of sky iron.
+@cards Collectible cards
+- An album of 134 cards of places, beasts, dishes and deeds: gather the parts, merge the cards and hang the finest on the wall.
+- Trophy fish, insects and rare finds are cards too: the larger the find, the richer its card.
+@build_roof Building
+- 50 ready blueprints, from a cabin to a bridge; copy a whole house, or draw a roof in one swipe.
+- Houses stand on slopes on their own supports, and walls and furniture grow old gracefully.
+@farm_sow Garden and kitchen
+- Potatoes, cabbage, onions, beets, pears and plums, with borscht, baked potatoes and jam to make of them.
+- The furnace and the campfire cook by themselves: put things in, walk away and come back to them ready.
+@work_lock Work by itself
+- Lock the action button, and your character fells trees, mines, gathers, mows and fishes on their own and carries the haul to a chest.
+- Tap a faraway tree, chest or spot on the map, and they walk there.
+@duel Hunting and duels
+- Bows, slings and spears are drawn: the longer you hold, the truer the shot. Hunters see the trails of beasts.
+- Challenge a friend to a duel by consent: no death, nothing lost.
+@team Together
+- Trade face to face, send a bottle of your own across the sea and share the explored map with your team.
+- Give a whole world to a friend as one file, or close the game on your computer and leave its server running. Your character moves to another device with a code.
+- Newcomers are safer: a peaceful circle round the start and a minute of protection after a death.
+@book Easier to begin
+- Start a new world in any land you have already seen; «The first day» leads you step by step, and quiet hints come when you need them.
+- The way back to your lost things is marked, and you choose what a death takes.
+
+### ru
+Неделя двора и дальних земель: у дома поселились куры, овцы и коровы, лосось прыгает на водопадах, а раз в год над тайгой падает звезда.
+@paw Свой двор
+- Приручайте диких кур, овец и коров и ведите их домой: каждое утро яйца, шерсть для пряжи и вязания, молоко для масла, сыра и блинов. Во дворе рождаются цыплята, ягнята и телята.
+- Свистните, и все ваши животные сбегутся к вам. А на ночь закрывайте калитку: может заглянуть лиса или волк.
+@map_place Дальние земли, ради которых стоит идти
+- Вулканы с обсидианом и синими огнями по ночам, бивни мамонтов и ледяные фигуры в тундре, какао и красное дерево в джунглях.
+- Самоцветные пещеры под дальними землями: бирюза, изумруды, аметисты, топазы и, в самой глубокой темноте, рубины. Украшения из этих камней мягко светятся.
+@star Раз в год
+- Степь зацветает, лосось идёт вверх по рекам, а весной и осенью над головой пролетают гуси, журавли и лебеди.
+- Ясной ночью над тайгой падает метеорит: найдите кратер и сделайте нож или поющую чашу из небесного железа.
+@cards Коллекционные карточки
+- Альбом из 134 карточек: места, звери, блюда и дела. Собирайте части, соединяйте карточки и вешайте лучшие на стену.
+- Трофейная рыба, насекомые и редкие находки тоже стали карточками: чем крупнее находка, тем богаче карточка.
+@build_roof Стройка
+- 50 готовых чертежей, от избы до моста; можно скопировать дом целиком или вывести крышу одним движением.
+- Дома стоят на склонах на своих опорах, а стены и мебель красиво стареют.
+@farm_sow Огород и кухня
+- Картофель, капуста, лук, свёкла, груши и сливы, а из них борщ, печёная картошка и варенье.
+- Печь и костёр работают сами: положите вещи, уйдите по делам и вернитесь к готовому.
+@work_lock Работа сама собой
+- Закрепите кнопку действия, и персонаж сам рубит лес, добывает руду, собирает, косит и рыбачит, а добычу относит в сундук.
+- Нажмите на далёкое дерево, сундук или место на карте, и он дойдёт туда сам.
+@duel Охота и дуэли
+- Лук, пращу и копьё теперь натягивают: чем дольше держите, тем точнее выстрел. Охотник видит следы зверей.
+- Вызовите друга на дуэль по согласию: без смерти и без потерь.
+@team Вместе
+- Обменивайтесь вещами лицом к лицу, отправляйте по морю свою бутылку с посланием и делитесь с командой разведанной картой.
+- Отдайте другу целый мир одним файлом или закройте игру на компьютере, а сервер оставьте работать. Персонаж переезжает на другое устройство по коду.
+- Новичкам спокойнее: мирный круг у начала мира и минута защиты после смерти.
+@book Легче начать
+- Начинайте новый мир в любом краю, где уже бывали; «Первый день» ведёт шаг за шагом, а тихие подсказки приходят, когда нужны.
+- Путь к потерянным вещам отмечен, и вы сами решаете, что забирает смерть.
+
 ## 2026-12-14 – 2026-12-20
 
 [![Farm](media/weeks/2026-12-18-farm.jpg)](https://randomboygh.github.io/cloeverden/video/2026-12-18-farm.mp4)
