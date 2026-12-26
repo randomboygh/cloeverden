@@ -89,7 +89,8 @@ saved world and to convert the saves of old versions.
 - `src/client/map_keeper.gd` — the player's map on their device, whatever world they play (`MapKeeper`; decision 245,
   queue 2ю item 3): the regions of the land and of the caves, `map/marks.json` (`{"format", "saved" (Unix time),
   "markers", "trail"}`: `Markers`, `Trail`), `map/passed.bin` (what the teammates were passed of it, `MapShare.to_dict`)
-  and, on a server, `map/seen.bin` (what the player saw of strangers, `Seen.pack`, [network/client.md](network/client.md)).
+  and, on a server, `map/seen.bin` (what the player saw of strangers, `Seen.pack`, [network/client.md](network/client.md)),
+  and `map/notices.bin` (what was told on the screen, `MessageLog.pack`, [ui/hud.md](ui/hud.md)).
   A world of this device has it in its own folder, written with the world's save (`put`, `landed`): the markers when they
   changed, the rest with every `MAP_EVERY`-th save; in a save of before `marks.json` the markers and the trail are in the
   player's record and are taken from there once (`open`). **A server keeps no player's map**: the game does, in

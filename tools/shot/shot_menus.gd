@@ -263,6 +263,11 @@ func _open_setup_and_menus(shot: Dictionary) -> void:
 				c[4] = Time.get_ticks_msec() / 1000.0 - 0.5
 		await process_frame
 		await process_frame
+	if shot.get("stats_page", false):
+		# «Статистика игры», which a tap on the statistics opens (StatsWindow), with the numbers of the shots' own run.
+		main.hud.open_stats()
+		for i in 12:
+			await process_frame
 	if shot.get("revive", false):
 		# The key hints come back with the interface; they would hide the sack.
 		main.hud.show_keys(false)

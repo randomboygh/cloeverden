@@ -189,7 +189,7 @@ server alike, and says whose: `id`, `key` (their `Account.key`, a hash), `was` (
 character of theirs they did not go on with. `handed.json` (`at`, `saved`, `id`) marks a world given to another player as a
 file and not played since (`WorldStore.mark_handed`). Chunks are `chunks/<cx>_<cz>.bin`, the map is
 `map/<rx>_<rz>.bin`, the map of the caves in `map/cave_<rx>_<band>_<rz>.bin`, the markers and the way walked in `map/marks.json`, what teammates were passed
-of the map in `map/passed.bin`; the map of a server's world lies the same way in `user://maps/<name>/`, with what was seen of strangers in `map/seen.bin`
+of the map in `map/passed.bin`, what was told on the screen in `map/notices.bin`; the map of a server's world lies the same way in `user://maps/<name>/`, with what was seen of strangers in `map/seen.bin`
 (`MapKeeper`, [systems/saving.md](systems/saving.md)). `summary.json` (`WorldStore.summary_of`: seed, settings, mods, day, saved, played, id) is written
 with `world.json` and moved after it, so the list of worlds does not parse every whole `world.json`; one older than
 its `world.json` is not believed (audit DATA-106). `world.json.bak` is the `world.json` before the last save, opened when `world.json`

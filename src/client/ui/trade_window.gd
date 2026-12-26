@@ -248,7 +248,7 @@ func _tap_bag(i: int) -> void:
 	if game.trade.offered(i) == 0:
 		var t: Dictionary = game.trade.trade
 		if t.get("mine", []).size() >= Trades.MOST:
-			game.hud.toast(Lang.f("[trade_at_most]", [Trades.MOST]))
+			game.hud.toast(Lang.line("[trade_at_most]", [Trades.MOST]))
 			return
 		_offering = i
 		game.trade.put(i, int(bag.slots[i][1]))

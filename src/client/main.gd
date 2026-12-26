@@ -281,14 +281,9 @@ func _process(delta: float) -> void:
 		shader_queue.step()
 	_note_slack()
 	if host != null:
-		# The server's loop ran before this frame: its steps go to the statistics as parts.
-		var took: Dictionary = host.runner.took_us
-		perf.add("sky", took.get("clock", 0))
-		perf.add("server players", took.get("players", 0) + took.get("things", 0))
-		perf.add("animals", took.get("wildlife", 0))
-		perf.add("wind and tracks", took.get("storms", 0))
-		# The world made round the players: within the chunks' budgets (see _world_made).
-		perf.add("world", took.get("world", 0))
+		# The server's loop ran before this frame: its steps go to the statistics as parts, the world made round the players
+		# too (within the chunks' budgets, see _world_made).
+		perf.add_server(host.runner.took_us)
 	else:
 		t = perf.note("net", t)
 	chunks.paused = false

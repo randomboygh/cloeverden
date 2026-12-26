@@ -310,8 +310,8 @@ func _all() -> Array:
 	out.append(_case("world", "camera", "world turned and the camera put back", here, {"turning": true}))
 	if game.get("host") != null:
 		# The server inside the game stepped every frame, its animals put where each snapshot says, as before
-		# optimization row 22 (CPU-3B: now 20 times a second, the animals gliding between): its parts «server
-		# players», «animals», «sky», «wind and tracks» against the base's.
+		# optimization row 22 (CPU-3B: now 20 times a second, the animals gliding between): its parts «server …»
+		# (PerfPanel.SERVER_PARTS) and the client's «animals» against the base's.
 		out.append(_case("world", "code", "server stepped every frame, as before", here, {"tick_every_frame": true}))
 	if _cheats:
 		for h: Array in OTHER_HOURS:

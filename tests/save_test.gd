@@ -2929,6 +2929,81 @@ func _left_corner(main: Node) -> void:
 	await _frames(3)
 
 
+## «Статистика игры» (StatsWindow): a tap on the statistics opens it over the game, which goes on, and it shows the game's
+## own numbers; Escape, its button, all that closes the game's windows and the statistics hidden shut it.
+func _game_stats(main: Node) -> void:
+	var hud = main.hud
+	var perf = main.perf
+	_check(not perf.visible and hud.stats_window == null, "the statistics are hidden till they are asked for")
+	hud.toggle_stats()
+	await _wait_ms(1300)
+	_check(hud.covers(perf.get_global_rect().get_center()), "a tap on the statistics is none on the world under them")
+	await _tap(perf)
+	var w = hud.stats_window
+	_check(w != null and w.is_visible_in_tree() and hud.window_open() and not paused, "a tap on the statistics opens the page, the game goes on")
+	if w == null:
+		return
+	await _wait_ms(1200)
+	var t: Dictionary = w.told()
+	var parts: float = t.work.values().reduce(func(sum: float, ms: float) -> float: return sum + ms, t.engine + t.drawing + t.wait)
+	_check(t.fps > 0.0 and absf(parts - t.ms) < 0.1 * t.ms + 0.5, "the parts of an ordinary frame make it up: %.2f of %.2f ms" % [parts, t.ms])
+	_check(t.graph.size() >= 2 and t.rules.has("wildlife") and t.work.has("server players") and t.work.has("hud"), "the seconds and the world's rules are told: %s" % [t])
+	_check(t.chunks == main.world.chunks.size() and t.animals == main.wildlife.animals.size() and t.things == main.placed.things.size() and t.chunks > 0,
+		"and what the game holds: %s" % [t])
+	_check(w._page._state.text != "[load_measuring]" and w._page._values.chunks[1].text == str(main.world.chunks.size()), "the page shows them: %s" % w._page._state.text)
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc)
+	await _frames(2)
+	_check(hud.stats_window == null and not hud.menu_panel.visible and perf.visible, "Escape closes the page alone")
+	# The pause (the app put away while the page is looked at) stands over it, as over every window of the game, and goes first.
+	await _tap(perf)
+	hud.toggle_menu()
+	await _frames(2)
+	_check(hud.menu_panel.visible and hud.stats_window != null and hud.stats_window.get_index() < hud._shade.get_index(), "the pause stands over the page")
+	root.push_input(esc)
+	await _frames(2)
+	_check(not hud.menu_panel.visible and hud.stats_window != null, "Escape closes the pause, not the page under it")
+	hud.stats_window.back()
+	await _frames(2)
+	for how: Array in [["its button", func() -> void: await _tap(_button_in(hud.stats_window, "[close]"))],
+			["what closes every window", hud.close_windows], ["hiding the statistics", hud.toggle_stats]]:
+		await _tap(perf)
+		_check(hud.stats_window != null, "the page opens again, to be closed by %s" % how[0])
+		await how[1].call()
+		await _frames(2)
+		_check(hud.stats_window == null, "%s closes it" % how[0])
+	_check(not perf.visible, "the statistics are hidden again")
+	await _on_screens(main, _stats_here.bind(main))
+
+
+## The page whole on the screen and of one size whatever it tells, in two columns where there is room, no name cut.
+func _stats_here(at: String, main: Node) -> void:
+	var hud = main.hud
+	hud.open_stats()
+	var w = hud.stats_window
+	w.set_process(false)
+	var t: Dictionary = w.told()
+	t.merge({"fps": 42.0, "ms": 23.8, "most": 1234.0, "average": 48.0, "triangles": 1264000, "video": 1023 << 20,
+		"memory": 1500 << 20, "save": {"count": 1234, "failed": 12, "ago": 3500.0, "ms": 1350}}, true)
+	var sizes := {}
+	for language: String in ["en", "ru"]:
+		Lang.use(language)
+		for n: int in [0, 1, 7]:
+			t.freezes = range(n).map(func(i: int) -> Dictionary: return {"at": 1000 * i, "ms": 1234.0, "more": 99, "parts": ["animals", "hud", "drawing"]})
+			w._page.show_load(t)
+			await _sweep("the statistics' page")
+			sizes[w.panel.size] = true
+		var cut: Array = w._page.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+			return l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.is_visible_in_tree() and not w._page._freezes.is_ancestor_of(l) and UiStyle.text_width(l.text) > l.size.x + 1.0)
+		_check(cut.is_empty(), "no words of it cut in %s, %s: %s" % [language, at, cut.map(func(l: Label) -> String: return Lang.t(l.text))])
+	_check(sizes.size() == 1, "it keeps its size whatever it tells: %s, %s" % [at, sizes.keys()])
+	_check(w._page._halves.vertical == at.contains("(1200, 2608)") or at.begins_with("4"), "in two columns on a wide screen: %s" % at)
+	w.back()
+	await _frames(1)
+
+
 ## The notices keep off the windows: on a phone on its side the bag leaves them no room under the state, and they stand in the
 ## corner of the stick, on the right with the controls mirrored; beside a narrow window they wrap short of it, and with
 ## none open they are back under the state (they lay on the bag's tabs and first cells, 2026-12-22).
@@ -3927,6 +4002,134 @@ func _craft_names_book(main: Node) -> void:
 	await _frames(2)
 
 
+## What was told on the screen is on the knowledge book's tab «Уведомления» (MessageLog, MessageList): what the server
+## said of a find and of the recipes it opened, all of them though it names two. A row leads to the page of what it names,
+## one that names several to a page with a row for each. Scrolled down, the rows in the view stay as more is told.
+func _told_in_book(main: Node) -> void:
+	var hud = main.hud
+	var log = hud.messages
+	var knows = main.host.workshop.knowledge
+	var was: Vector2i = root.size
+	root.size = Vector2i(360, 800)
+	await _frames(2)
+	# The logs open nothing any more; the find opens a few.
+	main.host.player.give("resources:log", 1)
+	await _wait_ms(300)
+	var find := ""
+	for id: String in Items.IDS:
+		var seen: Dictionary = knows.seen.merged({id: true})
+		if not knows.seen.has(id) and Crafting.ALL.filter(func(r: Dictionary) -> bool:
+				return Crafting.is_known(r, seen, knows.skills) and not Crafting.is_known(r, knows.seen, knows.skills)).size() > 2:
+			find = id
+			break
+	log.list.clear()
+	var before: int = main.workshop.knowledge.recipes().size()
+	main.host.player.give(find, 1)
+	main.host.player.give("resources:log", 2)
+	var of := func(kind: String) -> Dictionary:
+		var all: Array = log.list.filter(func(e: Dictionary) -> bool: return e.kind == kind)
+		return all[0] if all.size() == 1 else {}
+	var until := Time.get_ticks_msec() + 10000
+	while of.call("recipes").get("pages", []).is_empty() and Time.get_ticks_msec() < until:
+		await process_frame
+	var got: Dictionary = of.call("got")
+	var learned: Dictionary = of.call("recipes")
+	_check(got.get("got", {}) == {Items.title(find): 1, Items.title("resources:log"): 2}, "a find and a pickup are kept as one line: %s" % [log.list])
+	_check(learned.get("pages", []).size() > 2 and learned.pages.size() == main.workshop.knowledge.recipes().size() - before,
+		"the recipes it opened are kept, each of them: %s" % [log.list])
+	if got.is_empty() or learned.is_empty():
+		root.size = was
+		return
+	var book: Control = hud.open_book()
+	book.go_tab("messages")
+	await _frames(3)
+	var page: Control = book._messages
+	_check(page.is_visible_in_tree() and not book._list_row.is_visible_in_tree() and page._rows.has(got.no) and page._rows.has(learned.no),
+		"the tab shows them in the list's place")
+	for e: Array in [[got, 2], [learned, learned.pages.size()]]:
+		page._rows[e[0].no].pressed.emit()
+		await _frames(2)
+		var rows: Array = book.card_box.find_children("*", "Button", false, false)
+		_check(book.card == ["message", str(e[0].no)] and rows.size() == e[1] and not page.is_visible_in_tree(),
+			"a tap opens the page of it all: %d rows of %d" % [rows.size(), e[1]])
+		await _sweep("the page of what was told at once")
+		rows[-1].pressed.emit()
+		await _frames(2)
+		_check(book.card.size() == 2 and book.card[0] == "item", "a row there leads to the thing's page: %s" % [book.card])
+		book.back()
+		book.back()
+		await _frames(2)
+		_check(book.card.is_empty() and page.is_visible_in_tree(), "«Назад» leads back to the list")
+	# A fine find leads to its card on a shelf of the album.
+	var fine := "animals:stag_beetle"
+	hud.find_note(fine, Specimens.least(fine, 1))
+	await _frames(2)
+	_check(log.list[-1].kind == "card" and Lang.t(log.list[-1].sub).begins_with(Lang.t(Items.title(fine)) + ", "), "a fine find is kept: %s" % [log.list[-1]])
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", fine] and book.thing_page.is_visible_in_tree() and not page.visible,
+		"its row leads to its card: %s, %s" % [book.tab, book.card])
+	book.back()
+	await _frames(2)
+	log.list.pop_back()
+	# A collectible card has its page in the album alone: a tap leads there, and wide it does not stand beside the list.
+	hud.card_note("core:deer", 2)
+	await _frames(2)
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", "core:deer"] and book.card_page.is_visible_in_tree() and not page.visible,
+		"a card's row leads to its page in the album: %s, %s" % [book.tab, book.card])
+	book.back()
+	await _frames(2)
+	_check(book.tab == "messages" and book.card.is_empty() and page.is_visible_in_tree(), "and «Назад» to the list")
+	root.size = Vector2i(1280, 720)
+	await _frames(3)
+	book.go_tab("messages")
+	await _frames(2)
+	_check(page.is_visible_in_tree() and book.card == ["message", str(log.list[-2].no)] and book.card_box.is_visible_in_tree(),
+		"wide, the page of the message under it stands beside the list: %s" % [book.card])
+	page._rows[log.list[-1].no].pressed.emit()
+	await _frames(2)
+	_check(book.tab == "album" and book.card == ["card", "core:deer"] and book.card_page.is_visible_in_tree(), "a card's row leads to the album there too")
+	book.back()
+	root.size = Vector2i(360, 800)
+	await _frames(3)
+	book.go_tab("messages")
+	await _frames(2)
+	# More than the view holds, told by day after day.
+	for i in 40:
+		log.tell("said", "message %d" % i)
+	await _frames(4)
+	_check(page.list.scroll_vertical == 0 and page._laid[1][2].text == "message 39", "at the top the last told shows")
+	_check(_scrolled_down(page.list) > 0, "the list scrolls")
+	await _frames(2)
+	var no: int = page._laid.filter(func(l: Array) -> bool: return l[2] != null and l[0] > page.list.scroll_vertical)[0][2].no
+	var stands: float = page._rows[no].global_position.y
+	for i in 3:
+		log.tell("said", "more %d" % i)
+		await _frames(5)
+	_check(absf(page._rows[no].global_position.y - stands) < 1.5, "scrolled down, the rows stay under the eye: %.1f, was %.1f" % [page._rows[no].global_position.y, stands])
+	book.close()
+	book = hud.open_book()
+	book.go_tab("messages")
+	await _frames(3)
+	_check(page.list.scroll_vertical == 0, "opened anew, the list is at its top")
+	# A mouse does not pull: its wheel turned up there brings the search out, of a long list too.
+	var turn := InputEventMouseButton.new()
+	turn.button_index = MOUSE_BUTTON_WHEEL_UP
+	turn.pressed = true
+	turn.position = page.list.get_global_transform() * (page.list.size * 0.5)
+	turn.global_position = turn.position
+	root.push_input(turn)
+	await _wait_ms(400)
+	_check(page._search.open and page._search.visible, "the wheel turned up at the top brings the search out")
+	book.close()
+	log.list = log.list.filter(func(e: Dictionary) -> bool: return e.kind != "said")
+	hud.toasts.clear()
+	root.size = was
+	await _frames(2)
+
+
 ## The album of collectible cards by hand (KnowledgeBook's tab «Карточки», AlbumCard, CardViewer): a card put together by
 ## its button, looked at on the whole screen, taken out into the bag and put into the album again from there.
 func _album_by_hand(main: Node) -> void:
@@ -4879,6 +5082,11 @@ func _book_one_size(main: Node) -> void:
 				other.append([t, book.panel.size])
 			# Not every card of a thing (~10 ms each): their parts are of the same few kinds.
 			var ids: Array = book.ids_of(t)
+			if t == "messages":
+				# Told, not known: those with a page of their own.
+				ids = hud.messages.list.filter(func(e: Dictionary) -> bool: return e.kind in ["got", "recipes"] and e.pages.size() + e.got.size() > 1).map(
+					func(e: Dictionary) -> int: return e.no)
+				_check(not ids.is_empty(), "something told has a page of its own")
 			for i: int in range(0, ids.size(), 8 if t == "items" else 2):
 				book.open_card(book.CARD_OF[t], str(ids[i]))
 				if book.card_box.get_combined_minimum_size().x > book._card_room():
@@ -8440,6 +8648,8 @@ var fell: Vector3
 var place: Dictionary
 var ghost: Array
 var melodies: Array
+## The last of what was told on the screen before the save (MessageLog).
+var told_last: Dictionary
 
 
 ## The whole test, or one of its two parts (`-- --part story`, `-- --part windows`): tests/run_all.sh plays them side by
@@ -9329,7 +9539,7 @@ func _run_freeze() -> void:
 	_check(not hud.asks._asks.has("stall") and not hud.asks.missed() and not main.get_tree().paused, "closed, it is gone and the game goes on")
 	main.perf.stalled.emit(6)
 	await _stall_card(false)
-	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var lines: Array = hud.toasts.find_children("*", "Label", true, false).map(func(l: Label) -> String: return Lang.t(l.text))
 	_check(not hud.asks._asks.has("stall") and lines.has(Lang.f("[froze_toast]", [6])), "the next one is told by a line: %s" % [lines])
 	hud.toggle_menu()
 	await _frames(2)
@@ -9631,6 +9841,9 @@ func _run_save() -> void:
 		_check(threaded == (not inline and SaveWriter.can_thread()) and (not inline or frames >= 2),
 			"a worker thread writes it only where there are threads, else it goes over frames of its own (%d)" % frames)
 	main.save.no_thread = false
+	# What was told on the screen goes with the map.
+	main.hud.messages.tell("card", "[the_bag_is_full]", "told before the save", [["card", "core:bear"]])
+	told_last = main.hud.messages.list[-1].duplicate(true)
 	# current.json once a session: it names this world already.
 	var current := WorldStore.root + "/current.json"
 	DirAccess.remove_absolute(current)
@@ -9740,6 +9953,8 @@ func _run_server_store() -> void:
 	for id: int in rafts:
 		main.session.actions.vessels.remove(id)
 	_check(main.session.clock.day == 5 and absf(main.session.clock.time_of_day - 0.6) < 0.01, "the clock goes on from the save")
+	_check(main.hud.messages.list.any(func(e: Dictionary) -> bool: return e.sub == told_last.sub and e.at == told_last.at and e.pages == told_last.pages),
+		"what was told on the screen comes back: %d messages" % main.hud.messages.list.size())
 	_check(str(main.session.placed.to_list()) == str(props), "the props stand where they stood")
 	_check(main.session.placed.cell_of("tools:workbench") != null and main.session.placed.chest_items.count("resources:log") == 2,
 		"the workbench placed and what the chest holds come back")
@@ -10034,6 +10249,7 @@ func _run_clear_data() -> void:
 	await _book_by_double_tap(main)
 	await _album_by_hand(main)
 	await _finds_by_hand(main)
+	await _told_in_book(main)
 	await _tip_by_hold(main)
 	await _slot_lists(main)
 	await _person_told(main)
@@ -10101,6 +10317,7 @@ func _run_windows() -> void:
 	await _mode_bar(main)
 	await _notices_aside(main)
 	await _left_corner(main)
+	await _game_stats(main)
 	await _whole_map(main)
 	await _whole_music(main)
 	await _editors_page(main)

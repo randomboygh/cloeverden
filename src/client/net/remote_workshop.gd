@@ -8,6 +8,8 @@ extends "res://src/shared/game/workshop.gd"
 ## The server's knowledge has come (the first KNOWLEDGE event): till then the copy knows
 ## nothing, and what the player has seen is not to be started from it (BookMarks.start).
 var knowledge_in := false
+## The recipes the last knowledge brought: it comes just before the line that names two of them at most (MessageLog).
+var learned: PackedStringArray = []
 
 
 func _init(by, things, with_rules) -> void:
@@ -44,6 +46,13 @@ func take(d: Dictionary) -> void:
 
 ## Takes the knowledge from a KNOWLEDGE event's `d` (what is known, not announced again).
 func take_knowledge(d: Dictionary) -> void:
+	var had := {}
+	for r: Dictionary in knowledge.recipes():
+		had[r.id] = true
 	knowledge.from_dict(d)
+	learned.clear()
+	for r: Dictionary in knowledge.recipes() if knowledge_in else []:
+		if not had.has(r.id):
+			learned.append(r.id)
 	knowledge_in = true
 	changed.emit()
