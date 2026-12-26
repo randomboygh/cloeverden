@@ -140,11 +140,11 @@ func update(delta: float) -> void:
 	if not winter and clock.rain_coming() and (land is int and Biomes.mist(land) > 0.0 or w >= 0.5) \
 			and rng.randf() < FROGS_BEFORE_RAIN * delta:
 		sound.play("frog", _around(5.0, 14.0, 1.0), rng.randf_range(0.5, 0.9), rng.randf_range(0.9, 1.1), "Nature")
-	# Birds by day, most at dawn and fewest in winter; an owl in the woods at night.
+	# Birds by day, most at dawn, and as the light comes back after an eclipse, and fewest in winter; an owl in the woods at night.
 	if daylight > 0.4:
 		var rate := lerpf(BIRDS_OPEN, BIRDS_WOODS, woods) * (0.3 if winter else 1.0)
 		var dawn: float = absf(clock.sun_time() - 0.27)
-		if dawn < 0.06:
+		if dawn < 0.06 or clock.eclipse_passing():
 			rate *= DAWN_CHORUS
 		if rng.randf() < rate * delta:
 			sound.play("bird", _around(6.0, 16.0, 2.0), rng.randf_range(0.5, 1.0), rng.randf_range(0.9, 1.15), "Nature")

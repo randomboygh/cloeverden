@@ -116,6 +116,7 @@ const AGAIN_AFTER := 8
 ## wind, an effect held) adds its case here; one that told nothing over a few device runs leaves.
 const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: photo mode's noir filter", {"photo_filter": "[photo_filter_noir]"}],
+	["novelties, day: LCD look", {"look": 4}],
 	["novelties, day: hoarfrost held", {"hoar": 1.0}],
 	["novelties, day: diamond dust held", {"dust": 1.0}],
 	# The border of the peaceful circle round a server's start (PeaceView) on the ground by the player and on the maps.
@@ -124,6 +125,9 @@ const NOVELTIES := [["novelties, day: storm's wind", {"weather": "storm"}],
 	["novelties, day: aberration and soft glow", {"values": {"chroma": true, "soft_glow": 2}}],
 	# A puffball's spores in the eyes (CameraRig.held): the picture swims and blurs, on every pixel of the screen.
 	["novelties, day: spores in the eyes held", {"view_held": {"spores": 1.0}}],
+	# The moon going over the sun (Clock.eclipse_pin): its crescents in the shade of the trees (EclipseSuns), looked for anew
+	# as the view moves.
+	["novelties, day: crescents of an eclipse", {"eclipse": 0.7}],
 	# A thick fog parted behind one who runs round the player without end (FogWays.held): the map stamped and sent as at a
 	# run, looked up at every point of the ground.
 	["novelties, day: thick fog parted", {"weather": "dense_fog", "fog_ways": true}],

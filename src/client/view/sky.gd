@@ -611,6 +611,7 @@ func update(delta: float) -> void:
 		_slow_time = 0.0
 		_slow_key = _switches()
 	_update_light(slow_delta, slow)
+	_run_umbra()
 	_update_weather(delta, slow, slow_delta)
 
 
@@ -777,9 +778,38 @@ const ECLIPSE_SUN := Color(0.86, 0.93, 1.0)
 const ECLIPSE_AMBIENT := Color(0.3, 0.34, 0.58)
 
 
-## The share of its own light the sun keeps with `covered` of it behind the moon: none at the whole of it.
+## The share of its own light the sun keeps with `covered` of it behind the moon: next to none at the whole of it,
+## but some, so that it is never put out (hide_dark) and the night's shaders are not asked for by day.
 static func eclipse_sun(covered: float) -> float:
-	return 1.0 - 0.45 * smoothstep(0.15, 0.93, covered) - 0.55 * smoothstep(0.93, 0.995, covered)
+	return 1.0 - 0.45 * smoothstep(0.15, 0.93, covered) - 0.52 * smoothstep(0.93, 0.995, covered)
+
+
+## The edge of the moon's shadow crosses the picture while so much of the sun is covered, from and to; past it, between
+## these, the dark is the whole land's (the light's own) and the shadow goes out of the grade.
+const UMBRA_RUNS := Vector2(0.93, 0.955)
+const UMBRA_OUT := Vector2(0.955, 0.985)
+## Which way over the land it runs (x east, z south), and how far past the picture's middle it begins, a share of the picture's
+## longer side.
+const UMBRA_WAY := Vector2(0.96, 0.29)
+const UMBRA_HALF := 0.62
+var _umbra := Vector4.ZERO
+
+
+## The moon's shadow runs over the land as the last of the sun goes, and off it as the first comes back (grade.gdshader
+## umbra), by the share covered now alone: nothing of it under a roof or a cut, or seen from the eyes.
+func _run_umbra() -> void:
+	var e: float = game.clock.eclipse
+	var u := Vector4.ZERO
+	if e > UMBRA_RUNS.x and e < UMBRA_OUT.y and not game.chunks.indoor and not game.view.perspective:
+		var way := Vector2(UMBRA_WAY.dot(PixelView.right), -UMBRA_WAY.dot(PixelView.up)).normalized()
+		var half: float = maxf(game.view.image_size.x, game.view.image_size.y) * UMBRA_HALF
+		var edge := lerpf(-half, half, clampf(inverse_lerp(UMBRA_RUNS.x, UMBRA_RUNS.y, e), 0.0, 1.0))
+		if game.clock.eclipse_passing():
+			way = -way
+		u = Vector4(way.x, way.y, edge, 1.0 - smoothstep(UMBRA_OUT.x, UMBRA_OUT.y, e))
+	if u != _umbra:
+		_umbra = u
+		game.view.grade_mat.set_shader_parameter("umbra", u)
 
 
 ## The light round the player in the dark (Player.torch): a torch held (an item with
@@ -872,6 +902,11 @@ func _hold_flames() -> void:
 	game.effects.hold_flames(player.flames_at, player.torch_lit, player.flames_behind, _held)
 
 
+## The sky's light that comes down to height `y`, 0..1 (see lamp_gain).
+func light_at(y: float) -> float:
+	return sky_light * pow(_sea_bright(y), 2.2)
+
+
 ## How bright a torch, a fire or a light set down at height `y` burns, a share of its
 ## light at dusk: the darker round it, the brighter. The light round it is the sky's
 ## (sky_light) darkened by the depth under the sea's surface as the shaders darken the
@@ -879,7 +914,7 @@ func _hold_flames() -> void:
 ## much as it looks); under a roof going on round it (`roofed`, Effects.sheltered) it is at most dusk's. By day it is
 ## `day` (0 for a torch, Effects.DAY_LAMP for fires), at dusk 1, in full darkness DARK_GAIN.
 func lamp_gain(y: float, roofed: bool, day := 0.0) -> float:
-	var around := sky_light * pow(_sea_bright(y), 2.2)
+	var around := light_at(y)
 	if roofed:
 		around = minf(around, FULL_LIGHT)
 	if around >= FULL_LIGHT:

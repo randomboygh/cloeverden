@@ -78,6 +78,14 @@
   hint_at: night
   hint: "[core.guide.night.hint]"
   advice: "[core.guide.night.advice]"
+# The eclipse (phenomena.yaml beside it): opens when the character first stands in one under the open sky.
+- id: eclipse
+  title: "[core.guide.eclipse]"
+  description: "[core.guide.eclipse.about]"
+  order: 62
+  opens: phenomenon
+  phenomena: [eclipse]
+  icon: sun
 - id: hunger
   title: "[core.guide.hunger]"
   description: "[core.guide.hunger.about]"

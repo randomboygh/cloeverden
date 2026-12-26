@@ -150,7 +150,7 @@ func step(delta: float) -> void:
 
 ## Whether it is a clear dark night.
 func clear_night() -> bool:
-	return clock.daylight() < DARK and clock.clouds < CLEAR and clock.fog < FOG \
+	return clock.daylight() < DARK and clock.eclipse <= 0.0 and clock.clouds < CLEAR and clock.fog < FOG \
 			and clock.rain + clock.hail + clock.snowing + clock.sand < DRY
 
 
@@ -174,7 +174,7 @@ func _look() -> void:
 	if not _search.is_empty() or _strikes_in >= 0.0 or _told_in >= 0.0 or gen == null or clock.now() < _rests_till:
 		return
 	for p: Array in clock.calendar.waiting:
-		if came.get(p[0], -1) == clock.springs:
+		if came.get(p[0], -1) == clock.springs or not Phenomena.falls(Phenomena.get_record(p[0])):
 			continue
 		var who = _seen_by((clock.season_part() - p[1]) / (p[2] - p[1]))
 		if who != null:
@@ -196,7 +196,7 @@ func _seen_by(part: float) -> Variant:
 ## of its own (by default in the share of the years its record says).
 func look_for(id: String, who, near: Variant = null) -> void:
 	var r := Phenomena.get_record(id)
-	if r.is_empty() or _strikes_in >= 0.0 or _told_in >= 0.0 or gen == null or not gen.has_method("lay_out_apart"):
+	if not Phenomena.falls(r) or _strikes_in >= 0.0 or _told_in >= 0.0 or gen == null or not gen.has_method("lay_out_apart"):
 		return
 	var p: Vector3 = who.position / CELL
 	_search = {"id": id, "who": who, "from": Vector2i(floori(p.x), floori(p.z)), "tries": 0,
@@ -501,7 +501,7 @@ func from_saved(saved: Variant) -> void:
 
 ## The record of `falls` a save's `d` tells of, {} for one that is wrong.
 func _fall_from(d: Dictionary) -> Dictionary:
-	if not (d.get("id") is String and Phenomena.waits(Phenomena.get_record(d.id)) > 0.0):
+	if not (d.get("id") is String and Phenomena.falls(Phenomena.get_record(d.id))):
 		return {}
 	for k: String in ["seed", "day", "cool"]:
 		if not _number(d.get(k)):

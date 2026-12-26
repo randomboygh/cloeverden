@@ -39,7 +39,7 @@ var _grass_hidden := false
 ## Held on to be looked at, whatever the setting and the time («Эффекты экрана», ScreenEffects): "faded" the
 ## faded interface, "aod" the always-on screen.
 var held := {}
-var _flat := 0.0
+var _flat := false
 
 
 func _init(h: Control) -> void:
@@ -138,12 +138,12 @@ func _apply() -> void:
 	var game = hud.game
 	var view = game.get("view") if game != null else null
 	if view != null and view.grade_mat != null:
-		view.grade_mat.set_shader_parameter("aod", dark)
+		view.set_grade("aod", dark)
 	# The world in flat colours from the half on.
-	var flat := 1.0 if black else 0.0
-	if flat != _flat:
-		_flat = flat
-		RenderingServer.global_shader_parameter_set("aod_flat", flat)
+	if black != _flat:
+		_flat = black
+		if view != null:
+			view.show_aod(black)
 	var toggles = game.get("render_toggles") if game != null else null
 	if toggles != null:
 		if black and not _grass_hidden and not toggles.hidden.has(toggles.key_of(GRASS)):

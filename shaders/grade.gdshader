@@ -87,9 +87,6 @@ uniform vec4 aurora = vec4(0.0);
 // The moon's shadow running over the land (Sky, an eclipse): xy the way it runs on the screen, z how far its edge has
 // come, in pixels of the picture from its middle, w how much darker it is behind the edge (0 none).
 uniform vec4 umbra = vec4(0.0);
-// The covered sun over the picture's top: x how much it shows (0..1), y how much of the sun is covered on the way in
-// (below 0 on the way out), z a share of the picture's height down to its middle, w its radius in pixels.
-uniform vec4 black_sun = vec4(0.0);
 const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
@@ -815,10 +812,6 @@ void fragment() {
 		float k = clamp(0.5 - run / 90.0, 0.0, 1.0);
 		k = floor(k * 3.0 + dither + 0.5) / 3.0;
 		c *= mix(vec3(1.0), vec3(0.34, 0.42, 0.66), k * umbra.w * (1.0 - 0.8 * smoothstep(0.75, 1.0, l)));
-	}
-	if (black_sun.x > 0.0) {
-		vec4 s = black_sun_at(glass, 1.0 / TEXTURE_PIXEL_SIZE);
-		c = mix(c, s.rgb, s.a * black_sun.x);
 	}
 	if (rainbow.x > 0.0) {
 		// Light added in the air, as warm or cool as the hour's light.

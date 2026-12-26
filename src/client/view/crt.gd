@@ -6,7 +6,7 @@ extends RefCounted
 ## CGA): the colours brought to a small palette with ordered dithering; and the pixel's
 ## size («Размер пикселя», PIXELS: 1×, 2×, 4×). Any mix of them works. They run in the
 ## colour grade's pass (shaders/grade.gdshader, the `crt_*` and `retro*` uniforms), so they
-## cost no pass of their own; the interface stays sharp over them.
+## cost no pass of their own; the interface stays sharp over them. The LCD looks (LCD) are drawn in passes of their own.
 
 ## The looks, by the setting's index (0 is off): scanline darkness and how many on the
 ## screen's height, the alternate rows darkened by turns (interlace), the glow's
@@ -24,7 +24,17 @@ const LOOKS := [
 	{"scan": 0.1, "lines": 480.0, "interlace": 0.04, "glow": 0.5, "threshold": 0.65, "rgb": 0.0015,
 		"curve": 0.02, "vignette": 0.3, "flicker": 0.01, "mask": 0.0, "jitter": 0.0012, "bleed": 0.004,
 		"band": 1.0, "noise": 0.03},
+	{"lcd": true}, {"lcd": true, "inverted": true},
 ]
+## The first of the LCD looks in LOOKS: the world in ink of one colour on the glass of another, as on a pocket game's
+## screen (the user's pick 2026-12-26), and the same inverted. The 3D shaders draw flat tones for them (the global
+## `aod_flat` at LCD_FLAT, lcd_look in common.gdshaderinc), lcd_ink.gdshader makes them ink and paper and lcd.gdshader
+## paints those on the screen (CameraRig.set_look). The palettes, the big pixels and the tube have no part in them.
+const LCD := 4
+const LCD_FLAT := 2.0
+## The inverted look is dark by day; where less of the sky's light comes than LCD_NIGHT.x (a night, a cave) it is the plain
+## look, dark there of itself with the lamps shining, and again inverted over LCD_NIGHT.y (the user's pick 2026-12-26).
+const LCD_NIGHT := Vector2(0.2, 0.3)
 ## Chromatic aberration (setting «Хроматические аберрации», grade.gdshader `chroma`): how many of the picture's
 ## pixels red and blue stand apart sideways over the whole picture (read filtered, so half a pixel is a blend), and
 ## how many more outwards in a corner (the user's numbers 2026-12-22: 0.5 in the middle, 3 at the edge). Works with or without a look.
@@ -56,7 +66,7 @@ static func apply(mat: ShaderMaterial, i: int, palette: int, pixel: int, tex: Te
 	mat.set_shader_parameter("retro", retro)
 	mat.set_shader_parameter("retro_px", float(px))
 	mat.set_shader_parameter("retro_lut", NES_LUT if retro == RETRO_NES else null)
-	var tube := not look.is_empty()
+	var tube := not look.is_empty() and not is_lcd(i)
 	mat.set_shader_parameter("crt_on", tube)
 	# Always bound: the blur behind a system menu reads it too (CameraRig.ease_menu_blur).
 	mat.set_shader_parameter("crt_view", tex)
@@ -64,6 +74,16 @@ static func apply(mat: ShaderMaterial, i: int, palette: int, pixel: int, tex: Te
 		return
 	for k in PARAMS:
 		mat.set_shader_parameter("crt_" + k, look.get(k, 0.0))
+
+
+## Whether look `i` (an index into LOOKS) is one of the LCD's.
+static func is_lcd(i: int) -> bool:
+	return i >= LCD and i < LOOKS.size()
+
+
+## Whether look `i` is drawn inverted where `sky` (0..1) of the sky's light comes, being so (`now`) or not a frame ago.
+static func lcd_inverted(i: int, sky: float, now: bool) -> bool:
+	return is_lcd(i) and LOOKS[i].get("inverted", false) and sky > (LCD_NIGHT.x if now else LCD_NIGHT.y)
 
 
 ## Turns the chromatic aberration (CHROMA) on or off on the grade material `mat`.

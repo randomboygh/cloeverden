@@ -53,8 +53,14 @@ void fragment() {
 	clouds = cloud_light(world_pos);
 	// The always-on screen: in one flat colour, its own (by its foot), with an edge to draw the outline of.
 	if (aod_flat > 0.0) {
+		vec3 shone = EMISSION;
 		ALBEDO = vec3(0.0);
 		EMISSION = aod_flat_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0));
+		if (aod_flat > 1.5) {
+			bool dark = dot(c.rgb, vec3(0.299, 0.587, 0.114)) < 0.34;
+			ALBEDO = vec3((dark ? 0.1 : 1.0) * (1.0 - veiled.a), 0.0, 0.0);
+			EMISSION = lcd_look(hash13(floor(MODEL_MATRIX[3].xyz * 4.0)) * 977.0 + 500.0, vec3(0.0, 1.0, 0.0), shone);
+		}
 		ALPHA = step(0.5, c.a);
 	}
 	COMPAT_COLORS

@@ -500,7 +500,6 @@ func toggle_stats() -> void:
 	if perf.visible:
 		perf.refresh()
 	_place_top()
-	_update_menu()
 
 
 ## «Статистика игры» over the running game: a tap on the statistics (PerfPanel.opened).
@@ -579,7 +578,7 @@ func _process(delta: float) -> void:
 ## sections of «Настройки» (SettingsMenu.build_ahead); a first tap then builds nothing (optimization row 18,
 ## UIAUDIO-4B). Once a session.
 func _ahead() -> void:
-	if _ahead_done or not menu_panel.visible or not world_covered():
+	if _ahead_done or not pause_open() or not world_covered():
 		return
 	if settings_window == null:
 		settings_menu()
@@ -589,7 +588,7 @@ func _ahead() -> void:
 
 ## Whether the pause menu is open.
 func pause_open() -> bool:
-	return menu_panel.visible
+	return _shade.visible and game.menu != null and game.menu.is_open
 
 
 ## Whether any window but `but` stands over the world: the game's own (the bag, the map, a sign, the music, a trade, the
@@ -607,23 +606,58 @@ func toggle_menu() -> void:
 		settings_window.close()
 		return
 	var death = game.get("death_screen")
-	if not menu_panel.visible and death != null and death.visible:
+	if not _shade.visible and death != null and death.visible:
 		# No pause over the death screen: it holds the game itself (DeathScreen).
 		return
-	menu_panel.visible = not menu_panel.visible
-	_shade.visible = menu_panel.visible
+	var menu = game.menu_ready()
+	if get_tree().paused and _shade.visible:
+		menu.close()
+		return
+	_shade.visible = true
 	# Over the hotbar and the touch buttons.
 	_shade.move_to_front()
-	menu_panel.move_to_front()
-	if menu_panel.visible:
-		raise_system(menu_panel)
-		close_cards()
-	# A game on this device stops while the menu is open (a server game will not),
-	# and is saved.
-	get_tree().paused = menu_panel.visible
-	if menu_panel.visible:
-		game.save.flush()
-	_update_menu()
+	close_cards()
+	# A game on this device stops while the menu is open (a server's goes on). It is saved as the menu opens
+	# (Main._watch_menu).
+	get_tree().paused = true
+	menu.open()
+	_stats_on_menu(true)
+
+
+## The main menu closed: the game stopped under it (toggle_menu) goes on, or the player comes into the world.
+func menu_closed() -> void:
+	_stats_on_menu(false)
+	if _shade.visible:
+		_shade.visible = false
+		get_tree().paused = false
+	else:
+		entered_world()
+
+
+## A window of the interface (the settings, a report, the character's code) opens in the place of the menu over the
+## stopped game (`on`), the interface under it; closed, the menu is back.
+func _menu_aside(on: bool) -> void:
+	var menu = game.menu
+	if menu != null and get_tree().paused and _shade.visible:
+		_stats_on_menu(not on)
+		menu.step_aside(on)
+
+
+## The statistics go on being seen under the menu over the stopped game (the user's ask, 2026-12-22): the interface is
+## hidden there, so their panel stands in the menu meanwhile, under its buttons, at its own place on the screen.
+func _stats_on_menu(on: bool) -> void:
+	var to: Node = game.menu if on else self
+	if perf.get_parent() == to:
+		return
+	if on:
+		_stats_at = perf.get_index()
+	perf.reparent(to, false)
+	to.move_child(perf, 0 if on else _stats_at)
+
+
+## Whether `event` is the statistics' key, which the menu over the stopped game lets through.
+func stats_key(event: InputEventKey) -> bool:
+	return Keys.action_of(event.physical_keycode) == "stats"
 
 
 ## Into the photo mode (from its button by the camera cross, or its key): the pause and the windows close and
@@ -631,7 +665,7 @@ func toggle_menu() -> void:
 func open_photo() -> void:
 	var death = game.get("death_screen")
 	var menu = game.get("menu")
-	if (death != null and death.visible) or (menu != null and menu.is_open) or game.character.is_dead() \
+	if (death != null and death.visible) or (menu != null and menu.is_open and not pause_open()) or game.character.is_dead() \
 			or game.character.asleep() or not game.ready_to_play:
 		return
 	close_windows()
@@ -795,9 +829,11 @@ func close_cards() -> void:
 ## Closes every window over the game: the bag, the knowledge book, the pause menu, the settings and the main
 ## menu, the sign, the wheel of gestures, the chat and the cards opened by a tap.
 func close_windows() -> void:
-	# The pause first: the settings, closing over it, would bring the pause menu back.
+	# The menu first: the settings, closing over the stopped game, would bring it back.
+	var menu = game.get("menu")
+	if menu != null and menu.is_open:
+		menu.close()
 	get_tree().paused = false
-	menu_panel.visible = false
 	_shade.visible = false
 	if settings_window != null and settings_window.visible:
 		settings_window.close()
@@ -818,14 +854,11 @@ func close_windows() -> void:
 		chat.close()
 	if cards != null:
 		cards.put_away()
-	var menu = game.get("menu")
-	if menu != null and menu.is_open:
-		menu.close()
 
 
 ## Opens the settings or the playtest page in place of the pause menu.
 func open_settings(page: String) -> void:
-	menu_panel.visible = false
+	_menu_aside(true)
 	settings_menu().move_to_front()
 	raise_system(settings_window)
 	settings_window.open(page)
@@ -991,7 +1024,6 @@ func _book_closed() -> void:
 func show_testing() -> void:
 	_test_button.visible = game.settings.testing_here()
 	_place()
-	_update_menu()
 	if settings_window != null and settings_window.visible and settings_window.page == "test":
 		if game.settings.testing_here():
 			settings_window.refresh()
@@ -1007,19 +1039,6 @@ func toggle_test() -> void:
 		open_settings("test")
 
 
-## The window of the server made here, over the main menu (the world goes on).
-func _to_server() -> void:
-	toggle_menu()
-	game.menu.open()
-	game.menu.open_host()
-
-
-## Leaves the pause for the main menu over the running world.
-func _to_main_menu() -> void:
-	toggle_menu()
-	game.menu.open()
-
-
 func _build_menu() -> void:
 	# Over the whole window, the camera cutout too; taps stop at it.
 	# Only stops taps: the world under it is blurred and darkened (system_menu_open), and
@@ -1028,10 +1047,6 @@ func _build_menu() -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_shade.visible = false
 	add_child(_shade)
-	menu_panel = PauseMenu.new(self)
-	menu_panel.visible = false
-	menu_panel.add_to_group(SYSTEM_MENU)
-	add_child(menu_panel)
 	# A game window lifts itself when it opens or refits (KitWindow.fit, the music window's
 	# dock): the pause and what it opens are lifted back over it (keep_system_on_top).
 	child_order_changed.connect(_ask_system_on_top)
@@ -1042,11 +1057,12 @@ func _build_menu() -> void:
 ## by a card again after a report sent (the user's pick 2026-12-23). A world still loading (its first frames too, behind
 ## the menu's landscape), a benchmark or a browser drawing without the graphics card stands still by itself: nothing is told.
 func offer_report(seconds: int) -> void:
-	var coming: bool = not game.ready_to_play or game.warmup != null or game.menu != null and game.menu.is_open
+	var coming: bool = not game.ready_to_play or game.warmup != null or game.menu != null and game.menu.is_open and not pause_open()
 	if coming or game.benchmark != null and game.benchmark.running or GlWatch.software():
 		return
 	froze = maxi(froze, seconds)
-	_update_menu()
+	if pause_open() and game.menu.page_now == "top" and game.menu.setup_screen == null:
+		game.menu.fill_page("top")
 	if game.settings.value("freeze_quiet"):
 		toast(Lang.line("[froze_toast]", [seconds]))
 	else:
@@ -1060,7 +1076,7 @@ func _show_stall_card() -> void:
 	card.answers("[close]", "[send_report]")
 	card.answered.connect(func(yes: bool) -> void:
 		if yes:
-			if not menu_panel.visible:
+			if not _shade.visible:
 				toggle_menu()
 			open_report())
 	asks.offer("stall", card, STALL_CARD_TIME)
@@ -1069,7 +1085,7 @@ func _show_stall_card() -> void:
 
 ## The report of this run after a long freeze, over the pause; sent, its button is gone.
 func open_report() -> void:
-	menu_panel.visible = false
+	_menu_aside(true)
 	var window: Control = load(REPORT_WINDOW).new(load(RUN_REPORT).new(game, froze))
 	window.backdrop = Color.TRANSPARENT
 	window.add_to_group(SYSTEM_MENU)
@@ -1079,9 +1095,7 @@ func open_report() -> void:
 		game.settings.keep("freeze_quiet", false))
 	window.closed.connect(func() -> void:
 		window.visible = false
-		if get_tree().paused:
-			menu_panel.visible = true
-			_update_menu()
+		_menu_aside(false)
 		_place_toasts())
 	add_child(window)
 	raise_system(window)
@@ -1093,15 +1107,14 @@ func open_report() -> void:
 func open_code(yes := true) -> void:
 	if not yes:
 		return
-	if not menu_panel.visible:
+	if not _shade.visible:
 		toggle_menu()
-	menu_panel.visible = false
+	_menu_aside(true)
 	var window: Control = load(CODE_WINDOW).new(game)
 	window.backdrop = Color.TRANSPARENT
 	window.add_to_group(SYSTEM_MENU)
 	window.closed.connect(func() -> void:
 		window.queue_free()
-		menu_panel.visible = true
 		toggle_menu())
 	add_child(window)
 	raise_system(window)
@@ -1179,25 +1192,9 @@ func settings_menu() -> Control:
 		settings_window = load(SETTINGS_MENU).new(game)
 		settings_window.closed.connect(func() -> void:
 			paint_news()
-			if get_tree().paused:
-				menu_panel.visible = true
-				_update_menu())
+			_menu_aside(false))
 		add_child(settings_window)
 	return settings_window
-
-
-func _update_menu() -> void:
-	if not menu_panel.visible:
-		return
-	# Tests and tools play without the main menu.
-	menu_panel.buttons.main.visible = game.menu != null
-	menu_panel.buttons.report.visible = froze > 0
-	# In the developer mode, or on a server that lets the player cheat.
-	menu_panel.buttons.test.visible = game.settings.testing_here()
-	# The window of the server made here (ServerLink.mine), the world going on meanwhile.
-	menu_panel.buttons.server.visible = game.menu != null and game.link.mine() != null
-	paint_news()
-	menu_panel.fit()
 
 
 ## The novelty marks' dots on the way to the marked parts (NewsMarks): the menu button and the
@@ -1211,10 +1208,6 @@ func paint_news() -> void:
 		NewsMarks.paint(menu_button, "settings" + ("|host/settings|running" if game.link.mine() != null else ""), "dot")
 		NewsMarks.paint(book_button, "hud/book")
 		NewsMarks.paint(book_button, "book", "dot")
-	var ways := {"settings": "settings", "server": "host/settings|running"}
-	if menu_panel != null:
-		for k: String in ways:
-			NewsMarks.paint(menu_panel.buttons[k], ways[k], "dot")
 
 
 ## Whether a tap at `screen_pos` (screen pixels) is on or within SAFE_ZONE of the
