@@ -602,8 +602,9 @@ func _fill() -> void:
 	copy.text = "[copy]"
 	copy_tab.text = "[copy_tab]"
 	_copy_all.text = "[copy_all]"
-	# The phone's sharing: the browser's, or the Android app's own chooser.
-	_share.visible = which in SHARED_TABS and Share.available()
+	# The phone's sharing: the browser's, or the Android app's own chooser. A browser without it saves the file.
+	_share.visible = which in SHARED_TABS and Share.takes_file()
+	_share.text = "[share]" if Share.available() else "[download_report]"
 	_show_buttons()
 	show_arrow(_leads_back())
 	defaults_button.visible = which in ["settings", "test", "keys"]
@@ -2737,8 +2738,8 @@ func _copied(b: Button) -> void:
 	UiStyle.succeed(b, true)
 
 
-## «Поделиться»: the whole report of the window shown to the phone's sharing as a file (another app may
-## keep only the beginning of a long message), as words where no file could be lent.
+## «Поделиться» («Скачать отчёт»): the whole report of the window shown to the phone's sharing as a file
+## (another app may keep only the beginning of a long message), as words where no file could be lent.
 func _share_shown() -> void:
 	if not Share.file(shown_text, diag.file_name(page)):
 		Share.text(shown_text)

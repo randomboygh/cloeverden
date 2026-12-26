@@ -14,7 +14,7 @@ device's time, the season by the calendar and real weather.
   `sandstorms` a weather's `desert` takes the place of its rain, snow and fog: a dry clear, overcast or partly
   cloudy sky, a sand storm for a downpour, thunderstorm, hail or blizzard; `dry_in`, `dry_sand`, `dry_wind`: the
   server's rules where it matters, the walk's pace, getting wet and chilled, rain into the bag, fires and rain
-  catchers, the events noticed), `daylight()`, `day_share()`,
+  catchers, the events noticed), `daylight()` (what an eclipse leaves of it, `eclipse`: [phenomena.md](phenomena.md)), `day_share()`,
   `sun_time()`, `sunrise()` / `sunset()`, `moon_phase_light`, `moon()`, `overcast()`, `moonlight(of)`, `sky_light(of)` (how
   bright the open sky is, 0 on a night with no moon: `Sky` draws by it, and by it the server knows who is seen in the dark,
   `sight.gd`), `wind_dir()`, `set_weather`, `settle_weather`,
@@ -45,6 +45,16 @@ device's time, the season by the calendar and real weather.
   whichever is more (prints live some 40 s instead of two minutes, hence a trail is harder to follow). Against the wind one
   walks slower, with it a little faster (`Body.weather_pace`, the beasts' `snow_pace`), and its wind chills by some 3° in
   the open (`Warmth`). The trickles of snow are `BlownSnow` ([camera-effects.md](rendering/camera-effects.md)).
+- Hail on the ground (decision 323, item 12): `hail_lies` 0..1 gathers in `HAIL_LIES` seconds of hail and melts in
+  `HAIL_MELTS` after it (`_change_weather`; saved, in the snapshot), none in a land of sand storms (`hail_on`). While it
+  lies the air is up to `Warmth.HAIL_CHILL` colder under the open sky, and bare hands gather it as snow
+  (`WorldActions.snow_gathered`). `src/client/view/hail_ground.gd` (held by `Effects.hail_ground`) draws it: a MultiMesh a
+  chunk of upright clumps (`particle.gdshader`, no program of its own; `CLUMPS` pictures made by numbers, some mirrored),
+  strewn `BUDGET_US` a frame, the nearest chunk first, looked over again every `LOOK_AGAIN` seconds for what was dug or
+  built. Each clump shows from its own share on (`shown`) and melts through `MELT_STEPS` pictures (`flips`), so nothing is
+  laid anew. Thicker in some places (`_lie`, a noise) and at the foot of steps, thinner on steep roofs and under crowns,
+  none by a burning fire (`WARM`) and where the surf runs (`_washed`). `Effects.hail_hops`: stones hopping as they land.
+  The shot `hail-ground`.
 - `calendar` (`src/shared/game/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
   step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing (but for what fell from the
   sky: `Meteorites` keeps that and puts it there); `bloom_size`,
@@ -181,12 +191,21 @@ device's time, the season by the calendar and real weather.
   the biome underfoot looked up every second, eased in at `MIST_EASE` a second): thin by day, thick at dawn and
   dusk, gone in rain, snow and storm wind.
 
+**Whirls of wind** (`src/shared/game/whirls.gd`). On a clear dry day dust devils wander over the dry lands (summer; in
+the deserts spring and autumn too), and in autumn whirls of fallen leaves through the woods. Nothing of them is saved
+or sent: the land is laid out in tiles of `TILE`, every `PERIOD` seconds of play a tile may give one, and its place, size
+and strength follow from the world's clock alone, so the server and every client have the same whirl in the same place.
+One lives `LIFE` 60 s, coming up over `RISE` and dying away over `FALL`; none at night, in winter, in rain or snow, in a
+strong wind, over water, a roof or what is built, nor while the world's time stands still. Whoever stands in one is
+carried round and along with it by about a cell a second at most, unhurt (`Whirls.push`, `Body.whirl_drift`,
+[body.md](character/body.md)). Drawing: `whirl_air.gd` ([camera-effects.md](rendering/camera-effects.md)).
+
 **Data.** Weather and the calendar are constants of `clock.gd` (not yet moved into the mods' data, it is in the
-MVP plans); sand storms — the biome's flag `sandstorms`.
+MVP plans); sand storms — the biome's flag `sandstorms`; whirls — the biome's `whirl`: `dust`, `leaves` or none.
 
 **Limits.** The length of the day by season: sunrise and sunset 4–20 in summer, 8–16 in winter, 6–18 in the
 middle of spring and autumn. The scene's time in screenshots is sunny (`tools/shot.gd`).
 
-**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`).
+**Tests.** `tests/unit/clock_test.gd` (`clock`, `weather`), `whirls_test.gd` (`whirls`).
 
 **In more detail.** `plan/design/time-seasons.md`.

@@ -14,12 +14,13 @@ and the birch groves (the user's pick, all three of them, 2026-12-22). The third
 in spring wedges of geese, cranes and swans pass overhead to the north, for five in autumn back to the south, and some come down to
 rest (the user's picks 2026-12-23: all three birds, each over its own lands; five to nine geese in a wedge; none to two flocks over a
 player a day; all of them may be hunted). The fourth is the meteorite (2х item 8): once a year, each time in another season, a stone
-falls from the sky into the taiga («A stone from the sky» below).
+falls from the sky into the taiga («A stone from the sky» below). The fifth is the eclipse of the sun (backlog 2я item 16): once in
+three years, everywhere («An eclipse of the sun» below).
 
 **Files**
 - `content/*/data/phenomena.yaml` — the records, in the bundle of what they concern (the blooms in
   `content/biomes/steppe/`, the salmon run in `content/animals/fish/`, the two flights in `content/animals/flocks/`, the meteorite in
-  `content/biomes/taiga/`); the fields are told in `src/shared/content/content_schema.gd` (`phenomena`). An additive kind: a
+  `content/biomes/taiga/`, the eclipse in `content/core/data/`); the fields are told in `src/shared/content/content_schema.gd` (`phenomena`). An additive kind: a
   world saved before a phenomenon gets it.
 - `src/shared/content/phenomena.gd` — the registry (`ALL`, `BY_ID`, `GROUPS`, `LANDS`: the biomes some phenomenon comes to,
   `BROUGHT`: the animals some phenomenon brings → the ids of those that do; `kinds_of(record)`, `bringing(kind, clock)`: by which
@@ -35,13 +36,15 @@ falls from the sky into the taiga («A stone from the sky» below).
   `phenomena` [[[id, start], …]] to one who comes in and at each change (protocol version 18); each client counts the
   wave by its own copy of the clock. An entry of one that fell from the sky is [id, the day it did, x, z of the middle of its
   circle].
+- `src/shared/game/eclipses.gd` — `Session.eclipses`: when an eclipse comes; `Calendar.eclipse` names the one going on.
 
 **When one comes.** `season`, `from`..`to` — the shares of the season its beginning is rolled between; `days`, `rise`,
 `fall` — how long it lasts, comes and goes, in days of a season of 14 (a world's longer or shorter seasons stretch them);
 `every` — one year in so many; `chance` — the chance in its year. Those of one `group` take turns in their `order`, a year
 each, each world from another one of them. A new world's first summer is as natural as any: it may begin with the
 poppies. `season: any` is another season each year, the one before the last year's (`Phenomena.season_of`). One that `waits` so many
-days only has its time to come opened by the plan (`Calendar.waiting`): the hour is picked by its own rules.
+days only has its time to come opened by the plan (`Calendar.waiting`): the hour is picked by its own rules (`Phenomena.falls`: those of
+`Meteorites`; `Phenomena.darkens`: those of `Eclipses`).
 
 **What it brings**
 - Plants (`drifts`, `cover`, `twos`, `tall`, `biomes`): `Grass._bloom` adds custom plants marked `phenomenon: true` to the open
@@ -123,18 +126,41 @@ with the wood down as far as 34; its look in the game's own flat pixels). `Meteo
   came last; the day of the last fall). A flight saved in the middle has come down.
 - Its article opens, and a card's part comes, for who was awake as it flew over or stood by a crater (`Meteorites.met`).
 
+**An eclipse of the sun** (backlog 2я item 16; the user's picks 2026-12-26: once in three years, no black sun on the screen, the full
+influence on the world; four minutes in all at the default pace of the day, a minute and a half of them dark).
+- When: `Eclipses` (a step of `Session.step_storms`) waits 10 days of its season for a clear day with somebody awake and enough of it
+  left (`HOURS`: the sun is up and not low all the while, in winter too), on the average `SOON` of such hours; past `LATE` of its
+  time the weather clears for it, past `LAST` it comes under any sky. `WARNS` 1.2 hours of the game (two minutes) before the moon
+  touches the sun it is put into the calendar, so its news are told to everyone; the weather holds till it is over. A year it missed is gone.
+- How far it is: `darkens` [2.4, 0.9] of the record, the hours in all and the dark ones of them. The server sets `Clock.eclipse_at`,
+  `eclipse_days`, `eclipse_dark` (in the clock's snapshot, protocol version 33) and every clock counts `Clock.eclipse`, the share of
+  the sun covered, 0..1; `eclipse_passing()`: past its middle.
+- What it does follows from that share alone. `Clock.daylight()` falls (`eclipse_left`: little at first, to `ECLIPSE_LIGHT` 0.1 at the
+  whole of it), and with it all that asks the daylight: the hens and the beasts of the day lie down, the owls, wolves and hedgehogs get up,
+  the birds fall silent, crickets and fireflies come out, players are harder to see (`Sight`). `Warmth.daily` is colder by
+  `ECLIPSE_CHILL` (some 8° in all), `Clock.day_part()` is dusk for the fish. As the light comes back the cocks crow and the birds sing as at
+  dawn (`Voices`, `Nature`). It is no night for the book, the cards, a newcomer's steps and the meteorite (they look at `eclipse`).
+- What is seen: the view shows no sky. `Sky` makes the sun's light whiter and weaker (`eclipse_sun`, never quite none, so that no
+  other shaders are asked for by day). In the shade of the trees the flecks turn into crescents (`EclipseSuns`,
+  `src/client/view/eclipse_suns.gd`, `SunRays`: a pinhole's picture of the sun, on spots of the ground that a tree shades; the way there is
+  the drawn shadows' way, `shadow_way`, not the light's). The moon's shadow runs over the land as the last of the sun goes and off it
+  as the first comes back (`Sky._run_umbra`, `umbra` of `grade.gdshader`).
+- Saved in `world.json` (`eclipses`: the year it came last, the one going on).
+
 **To add one**: a record in the bundle of what it concerns, its `title` and `news` in en and ru, a `mark` (a picture of
 `PlaceMarks`), an article. What it brings that no phenomenon brought yet asks `Clock.calendar` by the record's id or a field of its own
 in the schema: on the server a step of the session (`calendar.runs`, `calendar.wave`), on the client the same copy
 (`game.clock.calendar`, its signal `changed`). A thing of a far land is something special, never what progress asks for.
 
 **To see one**: «Testing → World → Rare phenomenon» holds any of them at its height (the cheat `phenomenon`), a meteorite comes down at
-once, before the one asking if they stand in the taiga (shot key `meteor`: seconds after it is first seen; shots `meteor-*`); the shot key
+once, before the one asking if they stand in the taiga (shot key `meteor`: seconds after it is first seen; shots `meteor-*`), an eclipse begins at once, by day and under a clear sky (shot key
+`eclipse`: the share of the sun covered, held; shots `eclipse-*`; the cheat `eclipse` the same); the shot key
 `phenomenon` (with `comes`: so many of its animals are waited for by the player; `wedge` [kind, how many, how many cells past the
 player its leader is drawn]: a flock over the player); shots `steppe-*`, `salmon-run*`, `flight-*`. While the playtest page holds a flight a
 flock comes every `FLOCK_PINNED` 20 seconds. The benchmark's run «New» times the steppe plain and in bloom, a river plain and in the
-run, a lake shore with a wedge overhead, a meteorite coming down again and again by night ([logs.md](logs.md)).
+run, a lake shore with a wedge overhead, the crescents of an eclipse, a meteorite coming down again and again by night ([logs.md](logs.md)).
 
 **Tests**: `phenomena_test.gd` (the plan, the wave, the calendar, the plants, the lands, the notice, what is brought), `wildlife_run_test.gd`
-(the run), `wildlife_flight_test.gd` (the flight), `meteor_test.gd` (the hour, the place, the crater, the save, the view), `shader_pairs_test.gd`,
+(the run), `wildlife_flight_test.gd` (the flight), `meteor_test.gd` (the hour, the place, the crater, the save, the view), `eclipse_test.gd` (the years, the hour, the share covered, what follows from it, the news,
+the save, the test page), `shader_pairs_test.gd`,
 `chunk_job_test.gd`, `view_test.gd` (the texture), `net_requests_test.gd`; `progress_test` gathers feather grass in a held bloom.
