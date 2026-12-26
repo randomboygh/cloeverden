@@ -1,5 +1,5 @@
 extends PanelContainer
-## The recipe pinned in the craft tab (its pin by «?»), in the top left corner under the
+## The recipe pinned in the craft tab (by the pin of its panel), in the top left corner under the
 ## state: its picture and name with a cross that unpins it, then a line for each thing it
 ## needs (picture, how many of how many the bag and the chests near hold, the name), for
 ## the station and each tool; a line turns green with a tick once that is there, red

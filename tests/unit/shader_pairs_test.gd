@@ -8,6 +8,7 @@ const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const Tracks := preload("res://src/client/world/tracks.gd")
 const Trample := preload("res://src/client/world/trample.gd")
+const FogWays := preload("res://src/client/world/fog_ways.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const FireShadows := preload("res://src/client/view/fire_shadows.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
@@ -32,6 +33,7 @@ const LEAVES := "res://shaders/leaves.gdshader"
 const WATER := "res://shaders/water.gdshader"
 const FOUND := "res://shaders/found_glow.gdshader"
 const TRODDEN := "res://shaders/trample.gdshaderinc"
+const WAYS := "res://shaders/fog_ways.gdshaderinc"
 
 
 func run() -> void:
@@ -49,6 +51,7 @@ func run() -> void:
 	_pair(ground, "PRINT_SHORT", Tracks.SHORT, "the b of a print on a house's floor")
 	_pair(ground, "PRINT_SHORT_LIFE", Tracks.SHORT_LIFE, "the life of a print on a house's floor")
 	_pair(ground, "PRINT_KEPT", Tracks.KEPT, "the b of a print of a trail")
+	_pair(ground, "PRINT_LAND", Tracks.LAND, "the b of the mark of a landing")
 	_pair(tree, "WOOD_AT", TreeVolumes.WOOD_AT, "the wood's row in a tree's ramp")
 	_pair(land, "WOOD_REACH", WoodShade.REACH, "the columns a trunk's shadow reaches")
 	_pair(land, "WOOD_LONG", WoodShade.LONG, "the first code of a lying log's mark")
@@ -76,7 +79,14 @@ func run() -> void:
 	var grass := FileAccess.get_file_as_string(GRASS)
 	_pair(grass, "PLANT_ROW", PixelTextures.PLANT_ROW, "the plants in a row of their texture")
 	var trodden := FileAccess.get_file_as_string(TRODDEN)
-	_pair(trodden, "TRAMPLE_MAP", Trample.MAP, "the trodden grass's map size")
+	var ways := FileAccess.get_file_as_string(WAYS)
+	_pair(ways, "TRAMPLE_MAP", Trample.MAP, "the trodden grass's map size")
+	_pair(ways, "TRAMPLE_TICKS", Trample.TICKS, "the ticks a second of the trodden grass's clock")
+	_pair(ways, "WAYS_TEXELS", FogWays.TEXELS, "the texels a unit of the map of the fog's parted ways")
+	_pair(ways, "WAYS_MAP", FogWays.MAP, "that map's size")
+	_pair(ways, "WAYS_OPEN", FogWays.OPEN, "how long the fog takes to part")
+	_pair(ways, "WAYS_HOLD", FogWays.HOLD, "how long it stays parted")
+	_pair(ways, "WAYS_LIFE", FogWays.LIFE, "when it has closed again")
 	_pair(trodden, "TRAMPLE_DIRS", Trample.DIRS, "the ways trodden grass is pushed")
 	_pair(trodden, "TRAMPLE_LIFE", Trample.LIFE, "how long trodden grass takes to stand up")
 	# The turn of a column in a rare phenomenon's bloom (Clock.bloom_place): the numbers of the shader's hash are those

@@ -15,6 +15,7 @@ extends Node
 
 const PixelTextures := preload("res://src/client/view/pixel_textures.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
+const FogWays := preload("res://src/client/world/fog_ways.gd")
 
 ## Texels per world unit (TRAMPLE_TEXELS in trample.gdshaderinc).
 const TEXELS := 4
@@ -47,7 +48,10 @@ const LANE := 100
 
 ## Where the player is, kept up to date by Tracks.
 var focus := Vector3.ZERO
+## The map, and under it the fog's parted ways (FogWays).
 var image: Image
+## The ways parted through the fog on the ground.
+var fog: FogWays
 var texture: ImageTexture
 ## Seconds since the start, not wrapped (trample_now is this modulo WRAP).
 var elapsed := 0.0
@@ -67,7 +71,8 @@ var _patterns := {}
 
 
 func _init() -> void:
-	image = Image.create_empty(MAP, MAP, false, Image.FORMAT_RGBA8)
+	image = Image.create_empty(MAP, MAP + FogWays.MAP, false, Image.FORMAT_RGBA8)
+	fog = FogWays.new(self, MAP)
 	texture = ImageTexture.create_from_image(image)
 	PixelTextures.set_global("trample_map", texture)
 	RenderingServer.global_shader_parameter_set("trample_now", 0.0)
@@ -88,6 +93,7 @@ func step(delta: float) -> void:
 	if _since >= FLUSH:
 		_since = 0.0
 		_expire()
+		fog.step(focus)
 	if _dirty and (_sent >= FLUSH or (_fresh and _sent >= SOON)):
 		_dirty = false
 		_fresh = false
@@ -107,7 +113,7 @@ func _follow() -> void:
 	if d == Vector2i.ZERO:
 		return
 	if absi(d.x) >= MAP or absi(d.y) >= MAP:
-		image.fill(Color(0, 0, 0, 0))
+		image.fill_rect(Rect2i(0, 0, MAP, MAP), Color(0, 0, 0, 0))
 	else:
 		if d.x != 0:
 			_clear_band(mini(_window.x, now.x) + (MAP if d.x > 0 else 0), absi(d.x), true)
@@ -156,9 +162,18 @@ func _age(was: Color) -> float:
 ## `heading` (x east, y south), over a disc `scale` times a person's: the tufts in the
 ## middle are laid forward, those at its edge aside, away from the path, and less.
 func tread(feet: Vector3, heading: Vector2, scale: float) -> void:
-	if heading.length_squared() < 0.0001:
-		return
-	var f := heading.normalized()
+	if heading.length_squared() >= 0.0001:
+		_push(feet, heading.normalized(), scale)
+
+
+## Presses the grass round `feet` as someone comes down there with both (Tracks.land), over a disc `scale` times a
+## person's: the tufts are laid aside all round.
+func press(feet: Vector3, scale: float) -> void:
+	_push(feet, Vector2.ZERO, scale)
+
+
+## Lays the grass over round `feet` the way `f` (a unit of length, or none) and aside from it.
+func _push(feet: Vector3, f: Vector2, scale: float) -> void:
 	var radius := RADIUS * scale
 	var reach := ceili(radius * TEXELS)
 	var centre := Vector2i(floori(feet.x * TEXELS), floori(feet.z * TEXELS))

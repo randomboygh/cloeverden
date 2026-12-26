@@ -1,0 +1,16 @@
+{
+  "about": "The themed video «Friends and strangers» of 2026-12-22 (weeks up to 22 December, PRs #1440-#1630): notes, bottles, boxes, trades and words between players; its melody is the tune on the sheet of notes found in the second scene, played by all at the end",
+  "week": ["2026-12-18", "2026-12-22"],
+  "scenes": [
+    {"shot": "strangers-throw", "seconds": 6.1, "kind": "new", "title": "Send a message by sea", "prs": [1586]},
+    {"shot": "strangers-tune", "seconds": 7.22, "kind": "new", "title": "Find a tune in a bottle", "prs": [1524]},
+    {"shot": "strangers-note", "seconds": 4.98, "kind": "new", "title": "Leave notes on trees", "prs": [1549]},
+    {"shot": "strangers-box", "seconds": 6.1, "kind": "new", "title": "Share with strangers", "prs": [1519]},
+    {"shot": "strangers-here", "seconds": 4.98, "kind": "new", "title": "Show your team the way", "prs": [1548]},
+    {"shot": "strangers-trade", "seconds": 7.22, "kind": "new", "title": "Trade with each other", "prs": [1566]},
+    {"shot": "strangers-phrases", "seconds": 11.2, "kind": "new", "title": "Chat in quick phrases", "prs": [1533]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-22-strangers.score.yaml"},
+  "end": {"seconds": 4.0, "subtitle": "Friends and strangers", "line": "December 2026"},
+  "fps": 24
+}

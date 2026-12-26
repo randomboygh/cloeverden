@@ -1,0 +1,15 @@
+{
+  "about": "Themed video «Yard and home» of 2026-12-25: novelties of the yard and of building and cooking of #1701-#1756 (tools/promo/README.md, The weekly video). Shots in 2026-12-25-yard.gd.",
+  "fps": 24,
+  "week": ["2026-12-18", "2026-12-25"],
+  "scenes": [
+    {"shot": "yard-hens", "seconds": 5.5, "kind": "new", "title": "Raise hens and chicks", "prs": [1701]},
+    {"shot": "yard-shear", "seconds": 5.5, "kind": "new", "title": "Shear your sheep", "prs": [1751]},
+    {"shot": "yard-whistle", "seconds": 5.5, "kind": "new", "title": "Whistle and they come", "caption_y": 0.13, "prs": [1717]},
+    {"shot": "yard-wolf", "seconds": 5.5, "kind": "new", "title": "Drive off the wolf", "prs": [1751]},
+    {"shot": "yard-slope", "seconds": 5.5, "kind": "new", "title": "Build on any slope", "prs": [1703]},
+    {"shot": "yard-cook", "seconds": 8.5, "kind": "new", "title": "Supper cooks itself", "caption_y": 0.76, "prs": [1756]}
+  ],
+  "music": {"score": "tools/promo/weekly/2026-12-25-yard.score.yaml"},
+  "end": {"seconds": 4.0, "subtitle": "Yard and home", "line": "What's new: Dec 18 - 25"}
+}

@@ -112,13 +112,15 @@ func _build_and_farm(shot: Dictionary) -> void:
 				var item: String = fl[5] if fl.size() > 5 else "materials:planks"
 				hp.hands = [item, ""]
 				var drawn: Array = main.session.plans.cells.keys()
-				main.session.plans.draw(main.session.actions, hp, fl[1], feet + fl[2], feet + fl[3], fl[4], 1, false, fl[0])
+				# An eighth field true: cut into a slope and stood on it by the rule of uneven ground, as a stroke is.
+				main.session.plans.draw(main.session.actions, hp, fl[1], feet + fl[2], feet + fl[3], fl[4], 1, false, fl[0],
+					fl.size() > 7 and fl[7])
 				if not shot.get("ghost", false) or fl.size() > 6 and not fl[6]:
 					# A seventh field false: this one built even in a shot of ghosts (the walls under a roof's ghost).
 					var made := Mat.index(Items.get_item(item).get("place", ""))
 					for c: Vector3i in main.session.plans.cells.keys():
 						if not drawn.has(c):
-							main.session.actions.build_cell(c, made, main.session.plans.forms.get(c, 0))
+							main.session.actions.build_cell(c, made, main.session.plans.form_at(c))
 					var new_cells: Array = main.session.plans.cells.keys().filter(func(c: Vector3i) -> bool: return not drawn.has(c))
 					main.session.plans.erase(main.session.actions, hp, new_cells)
 			hp.hands = ["materials:planks", ""]

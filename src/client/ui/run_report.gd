@@ -29,12 +29,18 @@ const ERRORS := 30
 const LINES := 40
 const FREEZES := 5
 const LINE_MOST := 400
+## From the engine's log of the last run (engine_tail): its last lines, and the errors told before them.
+const ENGINE_LINES := 30
+const ENGINE_ERRORS := 12
+## How the minute's line of frame statistics starts (MainFrame._report_fps).
+const FPS_LINE := "fps "
 ## How much of the error stands in the issue's title.
 const SIGNATURE := 80
 ## The first version whose anonymous lines name nothing of the player, its number after the stage (_nameless).
 const NAMELESS_SINCE := 1725
-## Before a run's last lines and before the steps of a loading that never ended.
+## Before a run's last lines, before what was pressed last and before the steps of a loading that never ended.
 const LAST_LINES_HEAD := "Its last lines:"
+const PRESSES_HEAD := "Pressed last (seconds from the start):"
 const TRACE_HEAD := "Its loading of a world did not end; its last steps (seconds from the start of the loading):"
 
 var game
@@ -131,10 +137,12 @@ func title() -> String:
 	return "%s %s %s: %s" % ["Freeze" if froze > 0 else "Crash", run.version, run.system, signature(run)]
 
 
-## The short part: the build, the device, `letters` of the error, the last `lines` lines.
+## The short part: the build, the device, `letters` of the error, what was pressed last, the last `lines` lines.
 func short(lines: int, letters := LINE_MOST) -> String:
 	var error := _last_error(run)
 	var out := [head().trim_prefix("# "), device()[0], "Error: %s" % (error.left(letters) if error != "" else "none told")]
+	if not run.presses.is_empty():
+		out.append("Pressed last: %s" % run.presses[-1])
 	if lines > 0:
 		out.append(LAST_LINES_HEAD)
 		out.append_array(run.tail.slice(-lines))
@@ -152,8 +160,8 @@ static func _last_error(run: Dictionary) -> String:
 
 
 ## What run `run` ended with, the same words for the same crash: its last error, SIGNATURE letters of it, "N" for every
-## number, and the first of its places: "Can't allocate a texture of N (texture_2d_initialize, texture_storage.cpp)". Of
-## one that goes on, what took the most time in its longest freeze: "drawing".
+## number, and the first of its places: "Can't allocate a texture of N (texture_2d_initialize, texture_storage.cpp)"; with
+## no error told, what was pressed last. Of one that goes on, what took the most time in its longest freeze: "drawing".
 static func signature(run: Dictionary) -> String:
 	if not run.over:
 		return str(run.freezes[0]).get_slice(" ms: ", 1).get_slice(",", 0).rstrip("0123456789 ") if not run.freezes.is_empty() else "?"
@@ -161,6 +169,10 @@ static func signature(run: Dictionary) -> String:
 	if line == "":
 		if not run.trace.is_empty():
 			return "stopped loading at %s" % _no_numbers(str(run.trace[-1]).get_slice(" s ", 1)).left(SIGNATURE)
+		if not run.presses.is_empty():
+			# "1516.101 lift Button «[cards]»" (LastLog.pressed) without its time.
+			var press := str(run.presses[-1])
+			return "no error told after %s" % press.substr(press.find(" ") + 1).left(SIGNATURE)
 		return "no error told"
 	# "<error> (at <function> <file>:<line> < <function> <file>:<line>)" (JournalLogger).
 	var at := line.rfind(" (at ")
@@ -179,12 +191,13 @@ static func _no_numbers(line: String) -> String:
 ## The run before this one as its journal's file, the page's own keeping and the engine's log tell it (Journal.previous,
 ## LastLog; none of them holds an entry about the player): {"kept": there is something of it, "over", "head": the build and
 ## when it started, "version", "system", "ended": by quitting, "died": the error that stopped the page, "serious": its
-## errors and warnings, the same one once, "tail": its last lines, the oldest first, "freezes" (this_run), "trace": the
-## last steps of a loading that never ended (LoadTrace), "engine": the engine's own lines}.
+## errors and warnings, the same one once, "tail": its last lines, the oldest first, "presses": what was pressed last
+## (LastLog.pressed), "freezes" (this_run), "trace": the last steps of a loading that never ended (LoadTrace), "engine":
+## the engine's own lines}.
 static func last_run() -> Dictionary:
 	var out := {"kept": false, "over": true, "head": "", "version": "?", "system": OS.get_name(), "ended": false,
 		"died": LastLog.page_error.get_slice("\n", 0).trim_prefix("Uncaught "), "serious": [], "tail": [], "freezes": [],
-		"trace": Array(LoadTrace.previous), "engine": ""}
+		"presses": Array(LastLog.presses), "trace": Array(LoadTrace.previous), "engine": ""}
 	var file := Journal.previous()
 	var lines := with_page(FileAccess.get_file_as_string(file).strip_edges().split("\n", false) if file != "" \
 		else PackedStringArray(), LastLog.page_lines)
@@ -209,7 +222,7 @@ static func last_run() -> Dictionary:
 			_note(serious, l)
 	out.serious = serious.values().slice(-ERRORS)
 	out.tail = _without_fps(anon).slice(-LINES)
-	var engine := LastLog.tail()
+	var engine := engine_tail()
 	out.engine = not_in(Journal.scrub("\n".join(nameless(engine.split("\n"))) if before else engine), out.tail)
 	return out
 
@@ -246,7 +259,8 @@ static func with_page(file: PackedStringArray, page: PackedStringArray) -> Packe
 func this_run() -> Dictionary:
 	var info: Dictionary = Protocol.build_info()
 	var out := {"kept": true, "over": false, "head": "started %s" % Journal.started_at, "version": info.get("version", "dev"),
-		"system": OS.get_name(), "ended": false, "died": "", "serious": [], "tail": [], "freezes": [], "trace": [], "engine": ""}
+		"system": OS.get_name(), "ended": false, "died": "", "serious": [], "tail": [], "freezes": [],
+		"presses": Array(LastLog.pressed_now), "trace": [], "engine": ""}
 	var serious := {}
 	var anon := []
 	for e: Array in Journal.entries(false):
@@ -288,20 +302,62 @@ static func lines_of(run: Dictionary) -> Array:
 	if run.kept:
 		out.append(LAST_LINES_HEAD)
 		out.append_array(run.tail)
+	if not run.presses.is_empty():
+		out.append(PRESSES_HEAD)
+		out.append_array(run.presses)
 	if run.engine != "":
 		out.append("The engine's log of it%s, %s" % [" (it crashed)" if LastLog.crashed else "", run.engine])
 	return out
 
 
-## `lines` with the minute's fps line (LastLog.FPS_LINE) only the last time.
-static func _without_fps(lines: Array) -> Array:
+## The end of the last run's log (LastLog.newest): its name, the errors told before its last ENGINE_LINES lines
+## (engine_errors) and those lines, "" when there is none; in a browser the error that stopped the page before.
+static func engine_tail() -> String:
+	if OS.has_feature("web"):
+		return "kept by the page:\n%s" % LastLog.page_error if LastLog.page_error != "" else ""
+	var newest := LastLog.newest()
+	if newest == "":
+		return ""
+	var text := FileAccess.get_file_as_string(LastLog.DIR.path_join(newest)).strip_edges()
+	var lines := _without_fps(text.split("\n"), true)
+	var start := maxi(0, lines.size() - ENGINE_LINES)
+	var earlier := engine_errors(lines.slice(0, start))
+	if earlier.is_empty():
+		return "%s:\n%s" % [newest, "\n".join(lines.slice(start))]
+	return "%s:\n%s\n...\n%s" % [newest, "\n".join(earlier), "\n".join(lines.slice(start))]
+
+
+## The errors among the engine's log lines `lines`, each once with the line under it where the engine
+## says where it was ("at: ..."), at most ENGINE_ERRORS: a graphics driver's refusal to build a
+## shader is logged as the world loads, long before a playtest's last ENGINE_LINES lines (the
+## trees gone on an Adreno 840, 2026-11-27, showed none of it).
+static func engine_errors(lines: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	var seen := {}
+	for i in lines.size():
+		var line := lines[i]
+		if not (line.begins_with("ERROR:") or line.begins_with("SHADER ERROR:") or line.begins_with("USER ERROR:")) \
+				or seen.has(line):
+			continue
+		if seen.size() >= ENGINE_ERRORS:
+			break
+		seen[line] = true
+		out.append(line)
+		if i + 1 < lines.size() and lines[i + 1].strip_edges().begins_with("at:"):
+			out.append(lines[i + 1])
+	return out
+
+
+## `lines` with the minute's fps line (FPS_LINE) only the last time: 22 of them stood in a row in a copied report
+## (2026-12-11). They are the journal's, or the engine's log's (`bare`), where only the text of one stands (text_of).
+static func _without_fps(lines: Array, bare := false) -> Array:
 	var last := -1
 	for i in lines.size():
-		if text_of(lines[i]).begins_with(LastLog.FPS_LINE):
+		if (lines[i] if bare else text_of(lines[i])).begins_with(FPS_LINE):
 			last = i
 	var out := []
 	for i in lines.size():
-		if i == last or not text_of(lines[i]).begins_with(LastLog.FPS_LINE):
+		if i == last or not (lines[i] if bare else text_of(lines[i])).begins_with(FPS_LINE):
 			out.append(lines[i])
 	return out
 
@@ -313,7 +369,7 @@ static func text_of(l: String) -> String:
 	return l.substr(at + 2) if at >= 0 else l
 
 
-## The engine's log `engine` (LastLog.tail: its name, then lines) without the lines the
+## The engine's log `engine` (engine_tail: its name, then lines) without the lines the
 ## journal's last lines `tail` hold too (Journal prints its entries into it).
 static func not_in(engine: String, tail: Array) -> String:
 	if engine == "" or tail.is_empty():

@@ -60,7 +60,9 @@ listens ~4 s after the start and takes 350 MB of memory and 1 % of a core with n
 `src/shared/world/server_note.gd` is the note `user://server_run.json` beside the settings file: which world the server
 plays, or why it did not start. A server started by the release's scripts leaves it as well, so the game finds that one
 too. One started with a settings file outside the game's folder leaves none and is found at the door of its world.
-A note whose server is no more (killed, crashed) the game takes away.
+A note whose server is no more (killed, crashed) the game takes away. Asked for a server again while one is on its way
+(the window left and opened anew), the game waits for that one (`starting`): a second process would find the world taken,
+and its note would take the place of the first one's.
 
 `src/client/net/apart_server.gd` is that server as the game sees it, one a run of the game (`ApartServer.one`, under the
 tree's root, over the scenes; the menu's own scene has it too):

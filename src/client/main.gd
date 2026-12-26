@@ -415,7 +415,7 @@ func _process(delta: float) -> void:
 		land.update()
 		props.update()
 		t = perf.note("land", t)
-		_leave_footprints()
+		_leave_footprints(minf(delta, 0.05))
 		t = perf.note("wind and tracks", t)
 		save.update(delta)
 		map_keeper.update(delta)

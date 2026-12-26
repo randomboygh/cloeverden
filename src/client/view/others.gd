@@ -18,9 +18,9 @@ extends Node3D
 ## lantern: an item with `light`) burns in their hand, its flames there and, for the
 ## OTHER_LIGHTS of them nearest the player, its light round them as the player's own
 ## torch lights (Sky), with shadows as its: drawn (FireShadows) and from «высокое» real
-## (Effects.pick_shadow_fires), of all but the other players. Walking on the ground they leave boot prints
-## (Tracks, as the player's own), on skates lines in the ice, gliding between two pushes, and, in deep snow, the trail
-## that eases walking (WorldData.tread), so everyone sees and walks everyone's tracks. `game` is the Main
+## (Effects.pick_shadow_fires), of all but the other players. Their feet leave on the ground what the player's own do
+## (Footfalls): boot prints, the marks of their jumps, on skates lines in the ice, gliding between two pushes, and, in deep
+## snow, the trail that eases walking (WorldData.tread), so everyone sees and walks everyone's tracks. `game` is the Main
 ## node (its `hands` gives the looks of the things held, `tracks`, `world`, `clock`).
 
 const PlayerScript := preload("res://src/client/view/player.gd")
@@ -37,7 +37,7 @@ const SkyView := preload("res://src/client/view/sky.gd")
 const TreeHits := preload("res://src/client/view/tree_hits.gd")
 const Presence := preload("res://src/shared/game/presence.gd")
 const Gestures := preload("res://src/shared/game/gestures.gd")
-const Tracks := preload("res://src/client/world/tracks.gd")
+const Footfalls := preload("res://src/client/world/footfalls.gd")
 
 const CELL := WorldData.CELL
 ## Seconds behind the server's snapshots the figures are drawn.
@@ -89,11 +89,8 @@ const BALLOON_INK := Color("#2a1d12")
 const OTHER_LIGHTS := 3
 ## Seconds between changes of their lights' flicker.
 const FLICKER_TIME := 0.09
-## A boot print every this many world units walked (as the player's own, Main).
-const STRIDE := 0.55
-## A move longer than this between frames is a jump of the server's (a teleport, a
-## respawn), not a walk: it leaves no prints.
-const LEAP := 2.0
+## Between a place told in the air and one on the ground, the feet are down this near the second (cells up).
+const TOUCH := 0.1
 static var _balloon_box: StyleBox
 
 var game
@@ -108,7 +105,7 @@ var perf
 ## "worn": the glowing thing they wear (Items.worn_light, "" none), shown when no light is held,
 ## "two": a light in each hand, "flames": the flames of the lights in their hands,
 ## made the first time they hold one, "flicker": their light's flicker now,
-## "print_at": where their last boot print is, "left": the foot that made it, "gait": their skating stride (Tracks.skate),
+## "feet": what their feet leave on the ground (Footfalls),
 ## "col": the column their feet were last in (for the snow's trail),
 ## "born": the second they came into sight, "gone": the second they went out of it (INF: they are in it), by which the
 ## figure shows (_shown),
@@ -358,7 +355,7 @@ func _make(at: Vector3) -> Dictionary:
 	var out := _make_line()
 	out.merge({"figure": f, "label": label, "time": time, "clock": clock, "shield": shield, "hush": hush, "minutes": -1, "head": at,
 		"snaps": [], "work_n": -1, "hands": "", "gear": "", "light": "", "worn": "", "two": false,
-		"flames": [], "flicker": 1.0, "print_at": at, "left": false, "gait": [0.0, false],
+		"flames": [], "flicker": 1.0, "feet": Footfalls.new(game.tracks),
 		"col": Vector2i(floori(at.x / CELL), floori(at.z / CELL)), "born": -INF, "gone": INF, "told": ["", 0.0],
 		"mate": false, "safe": false, "hushed": false, "contour": null, "known": false, "behind": 0, "look_at": -INF, "name": 0.0})
 	return out
@@ -673,7 +670,7 @@ func _draw(one: Dictionary, now: float, delta: float) -> void:
 	f.place_sprite()
 	_draw_contour(one, now)
 	if one.gone == INF:
-		_leave_prints(one, at, f.body.on_ground and not f.body.swimming and f.riding == "", bool(e[6]))
+		_leave_prints(one, at, not f.body.swimming and f.riding == "", _down(a[1], e, at), bool(e[6]), delta)
 	one.head = at + Vector3(0.0, head, 0.0)
 
 
@@ -703,26 +700,22 @@ func _walked_on(one: Dictionary, at: Vector3, past: float) -> Vector3:
 	return one.figure.position if game.world.blocks_body(c.x, c.y, c.z) else on
 
 
-## Boot prints of `one` now at `at` every STRIDE on the ground (`walking`), left and
-## right in turn, on skates the blades' lines in the ice (`pushing` with a foot or coasting: Tracks.skate), and its
-## trail in deep snow: walking off a column (Body._leave_trail).
-func _leave_prints(one: Dictionary, at: Vector3, walking: bool, pushing: bool) -> void:
-	var moved := Vector2(at.x - one.print_at.x, at.z - one.print_at.z)
-	if not walking or moved.length() > LEAP:
-		one.print_at = at
-		one.col = Vector2i(floori(at.x / CELL), floori(at.z / CELL))
-		return
-	if one.figure.skating():
-		if moved.length() >= Tracks.SCRATCH_STEP:
-			if game.tracks != null:
-				game.tracks.skate(one.print_at, at, pushing, one.gait)
-			one.print_at = at
-	elif moved.length() >= STRIDE:
-		one.left = not one.left
-		if game.tracks != null:
-			game.tracks.leave(at, moved, one.left, true, 1.0)
-		one.print_at = at
+## Whether one drawn at `at`, between the places told by the entries `a` and `b`, has their feet on the ground: as told the
+## second time, but in the air still while they come down to it.
+static func _down(a: Array, b: Array, at: Vector3) -> bool:
+	return bool(b[8]) and (bool(a[8]) or absf(at.y - b[2].y) <= TOUCH * CELL)
+
+
+## What `one`, come to `at` in `delta` seconds, leaves behind: the marks of the feet (Footfalls) when `afoot` (neither
+## swimming nor in a vessel), on the `ground` or in the air, on skates `pushing` with a foot or coasting; and the trail in
+## deep snow: walking off a column (Body._leave_trail).
+func _leave_prints(one: Dictionary, at: Vector3, afoot: bool, ground: bool, pushing: bool, delta: float) -> void:
 	var col := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+	if not afoot:
+		one.feet.rest(at, one.figure.riding != "")
+	if not afoot or not one.feet.go(at, ground, one.figure.skating(), pushing, delta):
+		one.col = col
+		return
 	if col == one.col:
 		return
 	var world = game.world
