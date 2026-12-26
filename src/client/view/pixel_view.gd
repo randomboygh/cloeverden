@@ -155,6 +155,16 @@ static func give(mat: ShaderMaterial, name: StringName, value: Variant) -> void:
 	mat.set_shader_parameter(name, value)
 
 
+## Colour `c` as a 3D shader's `SRGB` uniform takes it, a vec4 or (`rgb`) a vec3: never as a Color, which Android's
+## renderer makes linear on the way and the shader's COMPAT_ALBEDO once more (darker and redder there than on a PC).
+static func paint4(c: Color) -> Vector4:
+	return Vector4(c.r, c.g, c.b, c.a)
+
+
+static func paint3(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)
+
+
 ## Draws `sprite` `shade` dark (1: as it is), its flash kept.
 static func shade_sprite(sprite: Node3D, shade: float) -> void:
 	sprite.scale.z = 1.0 + 2.0 * sprite_flash(sprite) + (1.0 - clampf(shade, 0.01, 1.0))

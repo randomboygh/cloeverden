@@ -687,7 +687,23 @@ float clears(float near, vec3 p, float reach, float front) {
 // not crawl as the view moves, and the cards over one another, swaying each its own
 // way, keep the window open together; and graded both ways, so a step of the player
 // takes or gives back single texels, not whole clumps at once, which flickered.
+global uniform vec4 crown_try;
+
+float tried(float near, vec3 p) {
+	float open = clears(near, p, 100.0, SEE_FRONT) * 2.0;
+	if (crown_try.x < 1.5) { // the figure whole, the rest as before
+		return open * max(0.5 * clamp((SEE_THROUGH + SEE_RIM - near) / SEE_RIM, 0.0, 1.0), clamp((1.15 - near) / 0.3, 0.0, 1.0));
+	}
+	if (crown_try.x < 2.5) { // a clean hole, its rim thinning out
+		return open * clamp((2.0 - near) / 0.85, 0.0, 1.0);
+	}
+	return open * clamp((1.55 - near) / 0.4, 0.0, 1.0); // a small one
+}
+
 float see_through(vec2 texel, vec3 p) {
+	if (crown_try.x > 0.5) {
+		return tried(from_body(texel), p);
+	}
 	return clears(from_body(texel), p, SEE_THROUGH, SEE_FRONT);
 }
 
@@ -698,6 +714,9 @@ const float SEE_FIGURE = 0.6;
 
 float trunk_through(vec2 texel, vec3 p) {
 	float near = from_body(texel);
+	if (crown_try.x > 0.5) {
+		return tried(near, p);
+	}
 	return clears(near, p, SEE_THROUGH, SEE_FRONT) * (1.0 + clamp((SEE_FIGURE + SEE_RIM - near) / SEE_RIM, 0.0, 1.0));
 }
 

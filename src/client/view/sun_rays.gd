@@ -241,7 +241,7 @@ func _process(delta: float) -> void:
 		_given = given
 		for m in _mats:
 			m.set_shader_parameter("amount", amount)
-			m.set_shader_parameter("light_color", color)
+			m.set_shader_parameter("light_color", PixelView.paint3(color))
 			m.set_shader_parameter("light_down", down)
 	if _fade < 1.0:
 		_dissolve(minf(_fade + delta / FADE, 1.0))

@@ -64,6 +64,10 @@ gl_compatibility/item_buffer_size.web=2048
 
 [shader_globals]
 
+crown_try={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 aod_flat={
 "type": "float",
 "value": 0.0

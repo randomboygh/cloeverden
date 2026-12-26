@@ -22,7 +22,7 @@ void vertex() {
 	world_pos = VERTEX;
 	VERTEX = shear(stand_tall(VERTEX, MODEL_MATRIX[3].xyz));
 	if (view_slope > 0.01) {
-		VERTEX.y += depth_lift + 0.02;
+		VERTEX.y += depth_lift + 0.02 + crown_try.z;
 	}
 	if (PROJECTION_MATRIX[3][3] < 0.5) {
 		vec3 ft = MODEL_MATRIX[3].xyz;
