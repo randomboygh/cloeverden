@@ -135,6 +135,7 @@ func run() -> void:
 	_test_simple_mode_before_works()
 	_test_floating_stick()
 	_test_hud_fade()
+	_test_ui_light()
 	_test_menu_sparrow()
 	_test_menu_sky()
 	_test_menu_glint()
@@ -4300,9 +4301,14 @@ class _FadeView:
 		idle = 0.0
 
 
+class _FadeBody:
+	var visible := true
+	var sheet = null
+
+
 class _FadeGame:
 	var view := _FadeView.new()
-	var player = null
+	var player := _FadeBody.new()
 	var render_toggles = null
 
 
@@ -4347,6 +4353,44 @@ class _FadeHud extends Control:
 		return false
 
 
+## The light on the interface's frames (UiLight): the game takes it by steps, so the interface is not drawn anew each
+## frame; in a film (`smooth`) its strength, its colour and what is lit or not go over smoothly.
+func _test_ui_light() -> void:
+	var was := [UiLight.side, UiLight.place, UiLight.rise, UiLight.strength, UiLight.kind, UiLight.version, UiLight.spark_ms]
+	UiLight.aim(Vector2(0.31, 0.6), 0.5, 0.9, false, false)
+	var step := UiLight.side * UiLight.STEPS
+	_check(is_equal_approx(step, roundf(step)), "the light stands at one of its steps")
+	var drawn := UiLight.version
+	UiLight.aim(Vector2(0.311, 0.6), 0.5, 0.91, false, false)
+	_check(UiLight.version == drawn, "the sun a little on: the same step, nothing to draw")
+	UiLight.smooth = true
+	UiLight.aim(Vector2(0.31, 0.6), 0.5, 0.9, false, false)
+	var before := UiLight.side
+	drawn = UiLight.version
+	UiLight.aim(Vector2(0.311, 0.6), 0.5, 0.91, false, false)
+	_check(UiLight.side != before and absf(UiLight.side - before) < 0.01 and is_equal_approx(UiLight.strength, 0.91)
+		and UiLight.version > drawn, "in a film it goes with the sun")
+	for smooth: bool in [false, true]:
+		UiLight.smooth = smooth
+		var most := 0.0
+		var last := []
+		for k in 201:
+			UiLight.side = k / 200.0
+			var now := [UiLight.aside(), UiLight.turned()]
+			for i in last.size():
+				most = maxf(most, absf(now[i] - last[i]))
+			last = now
+		_check(most < 0.1 if smooth else most == 1.0, "the lit sides and a streak's tail turn at once, in a film by and by")
+	UiLight.smooth = false
+	UiLight.side = was[0]
+	UiLight.place = was[1]
+	UiLight.rise = was[2]
+	UiLight.strength = was[3]
+	UiLight.kind = was[4]
+	UiLight.version = was[5]
+	UiLight.spark_ms = was[6]
+
+
 ## The interface left alone (backlog 2м item 8): after 30 s the buttons fade, the minimap with them; after a
 ## minute, with the always-on screen chosen, the screen goes dark, the minimap goes and the world turns to flat
 ## colours for the outlines; a window open counts as not left alone; a tap wakes it all back.
@@ -4373,9 +4417,13 @@ func _test_hud_fade() -> void:
 	_check(fade.idle() == 0.0, "with the bag open the game is not left alone")
 	hud.bag_shown = false
 	view.idle = HudFade.AOD_AFTER + 1.0
+	for i in 9:
+		fade._process(0.1)
+	_check(hud.game.player.visible and hud.minimap.modulate.a > 0.0, "going dark: nothing vanishes before the picture is black")
 	for i in 30:
 		fade._process(0.1)
 	_check(fade.dark == 1.0 and fade.on_display(), "left a minute: the always-on screen stands")
+	_check(not hud.game.player.visible, "the figure is gone, its outline stands for it")
 	_check(hud.minimap.modulate.a == 0.0 and hud.top_row.modulate.a == 0.0, "the minimap and the buttons are gone")
 	_check(fade._flat == 1.0, "the world is drawn in flat colours")
 	fade.wake()
@@ -4383,6 +4431,7 @@ func _test_hud_fade() -> void:
 	for i in 20:
 		fade._process(0.1)
 	_check(fade.dark == 0.0 and fade.shown == 1.0 and fade._flat == 0.0, "and it all comes back")
+	_check(hud.game.player.visible and hud.minimap.modulate.a == 1.0, "the figure and the minimap too")
 	fade.set_mode(1)
 	view.idle = HudFade.AOD_AFTER + 1.0
 	for i in 40:

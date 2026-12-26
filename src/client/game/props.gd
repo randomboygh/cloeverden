@@ -90,8 +90,9 @@ const SPRITE_BACK := 1
 const SPRITE_LEFT := 2
 const SPRITE_RIGHT := 3
 const SPRITE_VIEWS := 4
-## Seconds a thing taken from the ground takes to fly to the player.
+## Seconds a thing taken from the ground takes to fly to the player, and how far behind the figure it goes (world units).
 const FLY_TIME := 0.2
+const FLY_BEHIND := 0.5
 ## A thing set down drops into place from this many cells up, in DROP_TIME seconds,
 ## and lands with dust and a thud (plan: item 23 of the 2026-11-13 list); one turned
 ## where it stands hops HOP of that.
@@ -2154,11 +2155,7 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	node.transform = Transform3D(turn, from)
 	# A fifth: how high over its way it flies at most (a bottle thrown into the sea, high).
 	var arc: float = float(shot[4]) if shot.size() > 4 else flat.length() * 0.12
-	# Culled by the sheared box of its whole way (fit), grown by the way's length as the box goes along with it:
-	# the margin alone (a shear of y units north) culled it high over the sea's level.
-	var way := AABB(from, Vector3.ZERO).expand(to).expand((from + to) * 0.5 + Vector3(0.0, arc, 0.0))
-	way = way.grow(way.size.length())
-	node.custom_aabb = node.transform.affine_inverse() * PixelView.sheared_box(way, FIT_MARGIN)
+	_fit_way(node, from, to, arc)
 	game.world_root.add_child(node)
 	var tween := node.create_tween()
 	if later > 0.0:
@@ -2180,6 +2177,15 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	# Into the water: a splash and rings where it lands.
 	if game.effects != null and game.effects.water != null:
 		tween.tween_callback(game.effects.ring.bind(to + Vector3(0.0, 1.0, 0.0), true))
+
+
+## Culls `node`, which flies from `from` to `to` (its model there already), at most `arc` over the straight way, by the
+## sheared box of its whole way (fit), grown by the way's length as the box goes along with it: the margin alone (a
+## shear of y units north) culled it high over the sea's level, and only its shadow flew.
+static func _fit_way(node: MeshInstance3D, from: Vector3, to: Vector3, arc := 0.0) -> void:
+	var way := AABB(from, Vector3.ZERO).expand(to).expand((from + to) * 0.5 + Vector3(0.0, arc, 0.0))
+	way = way.grow(way.size.length())
+	node.custom_aabb = node.transform.affine_inverse() * PixelView.sheared_box(way, FIT_MARGIN)
 
 
 ## A bottle thrown into the sea (SeaPost): seconds of the arm's swing, seconds it flies, how high over the straight way
@@ -2310,11 +2316,12 @@ func fly(kind: String, from: Vector3, _by: Object = null) -> void:
 	node.material_override = game.world_mat
 	node.scale = Vector3.ONE / 16.0
 	node.position = from
-	node.extra_cull_margin = CULL_MARGIN
+	# Behind the figure's waist, not before it: what covers the figure shows it through, blue, as a wall does (xray).
+	var to: Vector3 = game.player.position + Vector3(PixelView.up.x, 0.0, PixelView.up.y) * FLY_BEHIND
+	_fit_way(node, from, to)
 	game.world_root.add_child(node)
 	var tw := node.create_tween()
-	tw.tween_property(node, "position", game.player.position + Vector3(0.0, 0.5, 0.0), FLY_TIME) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(node, "position", to, FLY_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(node.queue_free)
 
 
