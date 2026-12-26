@@ -1366,8 +1366,8 @@ const int SNOW_LINED = 3;
 const int SNOW_MARKED = 4;
 
 // The number `n` with nothing added, which the compiler cannot know: what is asked of it is then worked out where it is asked.
-// A yes or no found out before the loops over the edges and asked for after them came out wrong on a phone's Adreno 840
-// (docs/systems/rendering/pitfalls.md).
+// A yes or no found out before the loops over the marks and the edges and asked for by an `if` after them came out wrong on a
+// phone's Adreno 840: grey land, no puddles (docs/systems/rendering/pitfalls.md; shader_pairs_test holds the ones that did).
 int anew(int n) {
 	return n + int(min(game_time, 0.0));
 }
@@ -1831,8 +1831,11 @@ void fragment() {
 	bool snowy = snowed || under_snow;
 	// The lines of a laid pattern, sunk in the snow over it.
 	bool lined = snowed && top && side == 0 && (tex_lum < relief || tex_up < relief);
-	// All that is asked about the snow past the loops further down (anew).
+	// All that is asked about the snow past the loops further down, each time by `anew`.
 	int snow = snowed ? (own_color ? SNOW_MARKED : (lined ? SNOW_LINED : SNOW_LIES)) : (under_snow ? SNOW_AT_FOOT : 0);
+	// Where water may stand after rain: on level open ground, not on sand, not by a fire.
+	int floods = top && !cap && !roof && !slanted && !snowed && world_normal.y > 0.95 && tile != NONE && (bits & DRAINS) == 0
+			&& warm < 0.5 ? 1 : 0;
 	// Turf where nothing with a colour of its own lies on it (grass_tones), and bare ground with patches of a kind of its
 	// own (ground_tones).
 	int kind = (look >> GROUND_SHIFT) & 3;
@@ -2111,11 +2114,9 @@ void fragment() {
 	if (top && !cap) {
 		col = ground_print(col, world_pos);
 	}
-	// Puddles after rain on level open ground, not on sand, not by a fire: in patches
-	// and in the low cells, shrinking from their edges as they dry, a damp rim round
-	// them, and rings of drops on them while it rains.
-	if (puddles.x > 0.0 && top && !cap && !roof && !slanted && world_normal.y > 0.95 && tile != NONE
-			&& (bits & DRAINS) == 0 && anew(snow) <= SNOW_AT_FOOT && warm < 0.5) {
+	// Puddles after rain: in patches and in the low cells, shrinking from their edges as
+	// they dry, a damp rim round them, and rings of drops on them while it rains.
+	if (puddles.x > 0.0 && anew(floods) > 0) {
 		// How far the ground lies under the columns beside it.
 		float low = 0.0;
 		for (int k = 0; k < 5; k++) {

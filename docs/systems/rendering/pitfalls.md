@@ -425,15 +425,17 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   back the same night (#1818). A page that draws a frame of the game's land there with any number of texts tells a right one
   from a wrong one in a minute (`replay/` of the same bench: the frame's draws, buffers, pictures and uniform values, taken
   out of the browser build).
-- What a branch asks for late in a big shader is held as a number and asked anew there (`snow`, `anew` in
-  `world.gdshader`), not as a yes or no found out before the loops. The driver of the Adreno 840 loses such a `bool`:
-  `snowed` and `snowy`, found out before the loops over the borders and the edges, were asked for by `if`s after them, and
-  what those answered was wrong. One text laid the bluish outline snow has at its foot over the whole land (that was the
-  grey of v0.6.1800), another painted the stones and stalks that lie on snow like the snow, a third left out the puddles.
-  Which of them comes depends on how the loops and the branches are laid, and on nothing else that was tried: of 106
-  harmless edits none changed it, of 64 that moved a loop or a branch one did. So a text that draws right may stop
-  doing so after a change far from the place, and no number counted here (registers, instructions) warns of it. A PC,
-  Chrome on one and Mesa's driver for the same chips draw every one of those texts right.
+- What an `if` asks for late in a big shader is held as a number and asked anew there (`snow`, `floods` and `anew` in
+  `world.gdshader`), not as a yes or no found out before the loops. The driver of the Adreno 840 loses such a `bool`: found
+  out before the loops over the marks, the borders and the edges, it was another by the time it was asked for. One text laid
+  the bluish outline snow has at its foot over the whole land (that was the grey of v0.6.1800), another painted the stones
+  and stalks that lie on snow like the snow, a third left out the puddles (of the points where water stands one in seventeen
+  entered the branch). Which of them comes depends on how the loops and the branches are laid: a loop, a branch or one more
+  number held far from the place turned one into another, while 106 harmless edits, the registers and the instructions had no
+  say in it. The number alone does not help, the compiler makes the yes or no of it again: `anew` adds a nought to it that
+  the compiler cannot know. All 38 texts that asked for the snow and the puddles so were right on that phone, 30 of them with
+  loops and branches put in at random. A PC, Chrome on one and Mesa's driver for the same chips draw every one of the wrong
+  texts right, so nothing here warns of it: `shader_pairs_test` only holds the questions that are known to be lost.
 - A loop is written out turn by turn by that driver, so what its turns read at once is held at once: a local table of
   `vec4`s took the ground from 44.6 registers to 52.6 of 48, the same numbers packed four to an `int` (`BORDERS` in
   `border_way`, `PATCHES` in `wear_mark`, taken out by `bytes_of`) to 46.
