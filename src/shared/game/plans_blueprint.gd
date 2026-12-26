@@ -968,7 +968,7 @@ func _pick_ready(actions, who, stock) -> Dictionary:
 			to_dig[c] = true
 			ready.append(c)
 			continue
-		if not free and stock.count(item) == 0:
+		if not free and stock.count(item, Inventory.PLAIN) == 0:
 			missing = item if missing == "" else missing
 			continue
 		if _replaced(actions, c, item):

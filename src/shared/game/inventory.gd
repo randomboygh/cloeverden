@@ -15,6 +15,7 @@ const Picture := preload("res://src/shared/game/picture.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const Choices := preload("res://src/shared/game/choices.gd")
 const Dice := preload("res://src/shared/game/dice.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 
 ## Slots of a bag without a backpack, and the weight carried at full pace (kg) with no
 ## strength (Character sets weight_limit from SkillSet.carry_bonus).
@@ -43,6 +44,10 @@ const MOST_GROWN := 2048
 ## The longest sign text a slot of a save keeps (Placed.sign_text cuts it to the sign's): a
 ## written book's (Books.MOST_TEXT: its words and a page's picture) the longest.
 const TEXT_MOST := 2900
+## Which stacks of a thing are counted or taken (count, remove): all, all but the fine finds (Specimens), those alone.
+const ANY := 0
+const PLAIN := 1
+const FINE := 2
 ## The most works done a station keeps for makers who are away (finished), and things it remembers what it made of.
 const FINISHED_MOST := 64
 
@@ -485,25 +490,26 @@ func room_for(id: String) -> int:
 	return room
 
 
-## Takes up to `n` of item `id` out of the bag, from the last stacks first, never a
-## chest with things in it; returns how many were taken. With `took` (an Array) each
-## part taken is noted in it as [id, count, worn, quality], with its text after them where it
+## Takes up to `n` of item `id` out of the bag, from the last stacks first and the fine finds (Specimens) after all the
+## others, the smallest first, never a chest with things in it; `which` stacks (ANY, PLAIN, FINE). Returns how many were
+## taken. With `took` (an Array) each part taken is noted in it as [id, count, worn, quality], with its text after them where it
 ## has one, so what wears, spoils, is dyed or carries its maker's name can be given back as it
 ## was (a craft cancelled, CraftQueue), and what is made of it gets its quality (Workshop).
-func remove(id: String, n: int, took: Variant = null) -> int:
+func remove(id: String, n: int, took: Variant = null, which := ANY) -> int:
 	if endless:
-		return _spent(id, n, took)
+		return _spent(id, n, took, which)
 	var left := n
-	for i in range(slots.size() - 1, -1, -1):
-		var s = slots[i]
-		if left > 0 and s != null and s[0] == id and held(s) == null and not works.has(i):
-			var k := mini(left, s[1])
-			if took is Array and k > 0:
-				took.append(_part(s, k))
-			s[1] -= k
-			left -= k
-			if s[1] == 0:
-				slots[i] = null
+	for i in _stacks_of(id, which):
+		if left <= 0:
+			break
+		var s: Array = slots[i]
+		var k := mini(left, s[1])
+		if took is Array and k > 0:
+			took.append(_part(s, k))
+		s[1] -= k
+		left -= k
+		if s[1] == 0:
+			slots[i] = null
 	if left < n:
 		changed.emit()
 	return n - left
@@ -511,16 +517,33 @@ func remove(id: String, n: int, took: Variant = null) -> int:
 
 ## What remove would take of `id`, up to `n`, noted in `took` as remove notes it, with
 ## nothing taken (endless).
-func _spent(id: String, n: int, took: Variant) -> int:
+func _spent(id: String, n: int, took: Variant, which := ANY) -> int:
 	var left := n
+	for i in _stacks_of(id, which):
+		var k := mini(left, slots[i][1])
+		if took is Array and k > 0:
+			took.append(_part(slots[i], k))
+		left -= k
+	return n - left
+
+
+## The slots remove takes `which` stacks of item `id` from, in turn.
+func _stacks_of(id: String, which: int) -> Array[int]:
+	var out: Array[int] = []
+	var fine: Array[int] = []
 	for i in range(slots.size() - 1, -1, -1):
 		var s = slots[i]
-		if left > 0 and s != null and s[0] == id and held(s) == null and not works.has(i):
-			var k := mini(left, s[1])
-			if took is Array and k > 0:
-				took.append(_part(s, k))
-			left -= k
-	return n - left
+		if s != null and s[0] == id and held(s) == null and not works.has(i):
+			(fine if _is_fine(s) else out).append(i)
+	if which == PLAIN or fine.is_empty():
+		return out if which != FINE else fine
+	fine.sort_custom(func(a: int, b: int) -> bool: return Specimens.size_in(id, text_of(slots[a])) < Specimens.size_in(id, text_of(slots[b])))
+	return fine if which == FINE else out + fine
+
+
+## Whether stack `s` is a fine find, of a size of its own (Specimens).
+static func _is_fine(s: Array) -> bool:
+	return Specimens.size_in(s[0], text_of(s)) > 0
 
 
 ## Turns one of item `id` in the bag into one of `into`, of its quality (a lantern burnt
@@ -1395,11 +1418,17 @@ func tool_maker(id: String) -> String:
 ## The thing in slot `i` (one that can be dyed, Items.dyeable) dyed with dye `dye` ("":
 ## its own colours again).
 func set_dye(i: int, dye: String) -> void:
+	if slots[i] != null and Items.dyeable(slots[i][0]):
+		set_own(i, dye)
+
+
+## The thing in slot `i` says `text` of its own (Marks.own) from now on: its dye, a rod's float; who made it and what is
+## ground off it stay.
+func set_own(i: int, text: String) -> void:
 	var s = slots[i]
-	if s == null or not Items.dyeable(s[0]):
-		return
-	slots[i] = stack(s[0], s[1], _worn(s), held(s), quality(s), Marks.join(s[0], dye, maker_of(s)))
-	changed.emit()
+	if s != null:
+		slots[i] = stack(s[0], s[1], _worn(s), held(s), quality(s), Marks.join(s[0], text, maker_of(s), ground_of(s)))
+		changed.emit()
 
 
 ## The tool in slot `i` is as good as new: what was ground off it comes back too.
@@ -1418,11 +1447,12 @@ func sharpen(i: int, off: int) -> void:
 		changed.emit()
 
 
-func count(id: String) -> int:
+## How many of item `id` lie in the bag, `which` stacks of it (ANY, PLAIN, FINE).
+func count(id: String, which := ANY) -> int:
 	var n := 0
 	for i in slots.size():
 		var s = slots[i]
-		if s != null and s[0] == id and not works.has(i):
+		if s != null and s[0] == id and not works.has(i) and (which == ANY or _is_fine(s) == (which == FINE)):
 			n += s[1]
 	return n
 
@@ -1558,6 +1588,9 @@ static func _read(id: String, s: Array) -> Array:
 ## The text `text` item `id` of quality `q` has in a save (or in to_dict data), as a slot keeps it.
 static func read_text(id: String, text: String, q := NORMAL) -> String:
 	text = text.left(TEXT_MOST)
+	if text != "" and not Specimens.sizes(id).is_empty():
+		# A fine find keeps its size, one there is, and who found it (Specimens).
+		return Specimens.clean(id, text)
 	# A marked thing keeps its maker's name (Marks), cleaned; nothing else keeps the mark. A tool keeps what is ground
 	# off it, never more than it has (ground_of).
 	var by := Marks.maker(text)

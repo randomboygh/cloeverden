@@ -2,14 +2,18 @@ extends VBoxContainer
 ## The «Состояние» part of the person tab (person_panel.gd), between the figure and the
 ## skills: a section strip, then what acts on the character now (BodyState.list) as small
 ## wells of a picture and a few letters that wrap onto more lines, edged green for what
-## helps and red for what hinders; the tooltip of each says where it comes from and what it
-## does. Looked at again every LOOK_EVERY seconds while shown (the timers run), drawn
-## again only when the list changed.
+## helps and red for what hinders; the tooltip of each names it and says what it does and how long. A tap on one says
+## which with `picked` (its key, BodyState.KEYS), the one `chosen` is edged amber. Looked at again every LOOK_EVERY
+## seconds while shown (the timers run), drawn again only when the list changed (`changed`).
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Kit := preload("res://src/client/ui/kit/kit.gd")
 const ItemIcons := preload("res://src/client/ui/item_icons.gd")
 const BodyState := preload("res://src/client/ui/body_state.gd")
+const TapWell := preload("res://src/client/ui/kit/tap_well.gd")
+
+signal picked(key: String)
+signal changed
 
 const GAP := 3
 ## The well's room inside its frame, and the picture's side.
@@ -18,11 +22,20 @@ const ICON := 12
 const LOOK_EVERY := 0.5
 
 var game
+## The key of the state chosen (BodyState.KEYS), "" for none.
+var chosen := "":
+	set(v):
+		if v != chosen:
+			chosen = v
+			_light()
+## The strip over them.
+var strip := Kit.section(ItemIcons.picture("heart"), "[person_state]", "[person_state]")
 var _flow: HFlowContainer
 var _none: Label
 var _shown: Array = []
 var _wait := 0.0
 var _boxes := {}
+var _lit: StyleBox
 ## A list given once (show_list: the interface gallery's sample), never looked at again.
 var _fixed: Variant = null
 
@@ -34,7 +47,7 @@ func _init(g) -> void:
 func _ready() -> void:
 	add_theme_constant_override("separation", 2)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(Kit.section(ItemIcons.picture("heart"), "[person_state]", "[person_state]"))
+	add_child(strip)
 	_flow = HFlowContainer.new()
 	_flow.add_theme_constant_override("h_separation", GAP)
 	_flow.add_theme_constant_override("v_separation", GAP)
@@ -47,6 +60,8 @@ func _ready() -> void:
 		var b: StyleBox = UiStyle.slot_edged(_edge(k))
 		b.set_content_margin_all(PAD)
 		_boxes[k] = b
+	_lit = UiStyle.slot(true)
+	_lit.set_content_margin_all(PAD)
 	refresh()
 
 
@@ -64,30 +79,53 @@ func refresh() -> void:
 	if _flow == null:
 		return
 	var list: Array = _fixed if _fixed != null else BodyState.list(game.character)
-	var key := list.map(func(e: Array) -> Array: return [e[0], e[1], e[2], e[3]])
-	if key == _shown:
+	if list == _shown:
 		return
-	_shown = key
+	_shown = list
 	while _flow.get_child_count() < list.size():
-		_flow.add_child(_well())
+		var i := _flow.get_child_count()
+		var w := _well()
+		w.tapped.connect(func() -> void: picked.emit(_shown[i].key))
+		_flow.add_child(w)
 	for i in _flow.get_child_count():
 		var w: PanelContainer = _flow.get_child(i)
 		w.visible = i < list.size()
 		if not w.visible:
 			continue
-		var e: Array = list[i]
-		w.add_theme_stylebox_override("panel", _boxes[e[2]])
-		w.tooltip_text = e[3]
+		var s: Dictionary = list[i]
+		w.tooltip_text = s.tip
 		var row := w.get_child(0)
-		row.get_child(0).texture = e[0]
+		row.get_child(0).texture = s.picture
 		var l: Label = row.get_child(1)
-		l.text = e[1]
-		l.visible = e[1] != ""
-		l.add_theme_color_override("font_color", _ink(e[2]))
+		l.text = s.letters
+		l.visible = s.letters != ""
+		l.add_theme_color_override("font_color", _ink(s.kind))
 	_none.visible = list.is_empty()
+	_light()
+	changed.emit()
 
 
-## Shows entries `list` (as BodyState.list gives them) in place of the character's, for
+## The chips' edges: amber for the one chosen, each other by its kind.
+func _light() -> void:
+	if _flow == null:
+		return
+	for i in _shown.size():
+		_flow.get_child(i).add_theme_stylebox_override("panel", _lit if _shown[i].key == chosen else _boxes[_shown[i].kind])
+
+
+## The state with key `key` as shown now (BodyState.state), {} when it is over.
+func state(key: String) -> Dictionary:
+	var at := _shown.find_custom(func(s: Dictionary) -> bool: return s.key == key)
+	return _shown[at] if at >= 0 else {}
+
+
+## The chip of the state with key `key`, null when it is over.
+func chip(key: String) -> Control:
+	var at := _shown.find_custom(func(s: Dictionary) -> bool: return s.key == key)
+	return _flow.get_child(at) if at >= 0 else null
+
+
+## Shows states `list` (as BodyState.list gives them) in place of the character's, for
 ## good: the «Витрина интерфейса» shows the chips so, with no character behind them.
 func show_list(list: Array) -> void:
 	_fixed = list
@@ -114,9 +152,8 @@ static func _ink(kind: int) -> Color:
 
 
 ## A well: a picture and a few letters.
-func _well() -> PanelContainer:
-	var p := PanelContainer.new()
-	p.mouse_filter = Control.MOUSE_FILTER_PASS
+func _well() -> TapWell:
+	var p := TapWell.new()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

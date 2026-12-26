@@ -285,7 +285,7 @@ together now). The runs:
   their taps in the grade), in a thick fog that one running round the player keeps parted (case key `fog_ways`, `FogWays.held`) and with the things drawn without their contour («Object outlines» off: what the case gains
   is what the contour costs) and with the border of the peaceful circle laid by the player (case key `peace`,
   `Land.take_start`) and with the glow round the storages a search finds, their pins over them (case key `glow`) and with a gem card alive over the whole screen (case key `card`, `CardViewer`: its shader at
-  every pixel) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,
+  every pixel; `made`: put together just now, `find`: a thing of a collection got, turning in the light before its card) and with the pins that tell what the chests hold, one over every thing here (case key `pins`,
   `Hud.hold_pins`), with the lock drawn shut on the action button and a quarry's edge on the ground (case key `lock`, `Hud.hold_lock`), and by the lake's shore (place `water`, case «lake shore, day») a frost's steam over open water held against its day there (case key `steam`, `WaterEffects.steam_pin`); the place
   `steppe`, a meadow of this world made a steppe (the plan's `lands`: [biome, place, cells round it]): its day, then
   the steppe in bloom held at its height against it (case key `phenomenon`, `Settings.set_phenomenon`: the bloom with

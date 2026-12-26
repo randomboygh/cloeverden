@@ -34,6 +34,7 @@ const InsectCase := preload("res://src/client/view/insect_case.gd")
 const TrophyBoard := preload("res://src/client/view/trophy_board.gd")
 const CardModel := preload("res://src/client/view/card_model.gd")
 const CardThings := preload("res://src/shared/game/card_things.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const Picture := preload("res://src/shared/game/picture.gd")
 const Books := preload("res://src/shared/game/books.gd")
 const Inventory := preload("res://src/shared/game/inventory.gd")
@@ -415,7 +416,7 @@ func _model(kind: String, turn := 0, open := false, join := -1, water := 0, wrea
 		var item := Items.with_prop(kind)
 		if Items.get_item(item).get("trophy_board", false):
 			# A trophy board: its fish (its picture: the fish's id) mounted on it (one model a kind of fish).
-			m = TrophyBoard.mounted(m, picture)
+			m = TrophyBoard.mounted(m, picture.get_slice("|", 0), int(picture.get_slice("|", 1)))
 		if CardThings.is_card(item):
 			# A collectible card: its front in its grade (one model a card and a grade).
 			m = CardModel.hung(m, picture)
@@ -825,8 +826,21 @@ func _model_of(e: Dictionary, turn: int):
 		# Its gnomon stays to the north, its marks where the sun puts the shadow (GardenDecor).
 		turn = 0
 	return _model(Items.get_item(e.item).prop, turn, e.get("open", false), e.get("join", -1), _water_step(e), e.get("wreath", ""),
-		e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else str(Placed.trophy_of(e).get("fish", "")),
+		_pinned_in(e) if Placed.is_case(e) else e.get("top", []), Placed.is_hearth(e) and not e.lit, e.get("text", "") if Picture.is_canvas(e.item) or Items.dyeable(e.item) or Placed.is_card(e) else _fish_on(e),
 		e.get("stuck", []), e.get("books", []).map(func(t: String) -> String: return Books.read(t).cover), _held_look(e))
+
+
+## The insects pinned in case `e` and their grades, "<item id>|<grade>" each, "" for an empty place (InsectCase.cased).
+static func _pinned_in(e: Dictionary) -> Array:
+	return e.top.map(func(line: String) -> String:
+		var one := Specimens.parted(line)
+		return "%s|%d" % [one[0], Specimens.grade_of(one[0], one[1])] if one[0] != "" else "")
+
+
+## The fish on trophy board `e` and its grade, "<fish id>|<grade>"; "" for no fish or no board.
+static func _fish_on(e: Dictionary) -> String:
+	var on := Placed.trophy_of(e)
+	return "%s|%d" % [on.fish, Specimens.grade(on.fish, on.grams)] if not on.is_empty() else ""
 
 
 ## At most so many pieces of food lie on the floor of a feeder, more heap it up to its rim (_held_look).
@@ -1455,6 +1469,16 @@ func _lamp_rest(e: Dictionary) -> Vector3:
 func off_of(e: Dictionary) -> Vector3:
 	var hung: Dictionary = _hung_things.get(e.cell, {})
 	return hung.off if not hung.is_empty() else Vector3.ZERO
+
+
+## Where the insect in place `slot` of case `e` is drawn, in world units.
+func pin_point(e: Dictionary, slot: int) -> Vector3:
+	var p := InsectCase.middle_of(e.item, slot)
+	var side: int = Placed.size_of(e.item) * CELL_VOXELS
+	# Turned about the middle of its square, as its model is (_model).
+	for i in posmod(int(e.get("turn", 0)), 4):
+		p = Vector3(side - p.z, p.y, p.x)
+	return (Vector3(e.cell) + p / CELL_VOXELS) * CELL + off_of(e)
 
 
 ## Notes thing `e`, drawn now, when it hangs on a wall or a trunk: how far from its cells it is drawn (off_of) and the

@@ -321,7 +321,7 @@ func _test_people_split() -> void:
 	var persons: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PERSON)
 	var moves: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
 	_check(persons.size() == 1 and persons[0][1] == [[2, "Боря", b.who.inventory.gear, false, b.who.looks, b.who.inventory.gear_dye, "", 0.0, 0]]
-		and moves.size() == 1 and moves[0][1][0].size() == 14 and first.find(persons[0]) < first.find(moves[0]),
+		and moves.size() == 1 and moves[0][1][0].size() == 15 and first.find(persons[0]) < first.find(moves[0]),
 		"a player is told who another is, then how they move: %s" % [persons])
 	var you: Array = first.filter(func(e: Array) -> bool: return e[0] == Protocol.YOU)
 	_check(you.size() == 1 and you[0][1].has("inventory") and you[0][1].has("state"), "joining brings the bag and the state")
@@ -342,7 +342,7 @@ func _test_people_split() -> void:
 	var m := Mirror.new(null)
 	_check(m.take_moves(moves[0][1]).is_empty(), "a move of one not known yet waits for who they are")
 	var whole: Array = m.take_persons(persons[0][1])
-	_check(whole.size() == 1 and whole[0].size() == 27 and not whole[0][24] and not whole[0][25] and whole[0][26] and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
+	_check(whole.size() == 1 and whole[0].size() == 29 and not whole[0][24] and not whole[0][25] and whole[0][26] and whole[0][1] == "Боря" and whole[0][2] == moves[0][1][0][1]
 		and whole[0][8] == (moves[0][1][0][5] & Protocol.ON_GROUND != 0), "the game puts who and how together: %s" % [whole])
 	# A helper of another one's felling is told as one (HELPING): their blows leave the way the tree falls
 	# to the lead's (TreeHits.hit `leads`).
@@ -350,6 +350,17 @@ func _test_people_split() -> void:
 	var helping := _events(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)
 	_check(helping.size() == 1 and helping[0][1][0][5] & Protocol.HELPING != 0
 		and m.take_moves(helping[0][1])[0][24] == true, "a helper is told as helping: %s" % [helping])
+	# Their line in the water: where its float lies, which float it is, and that a fish bites at it.
+	b.who.line = Vector3(6.0, 1.0, 2.0)
+	b.who.line_float = 3
+	b.who.bite = true
+	var cast: Array = m.take_moves(_events(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)[0][1])
+	_check(cast[0][15] == b.who.line and cast[0][27] == true and cast[0][28] == 3, "another's float is told with its bite: %s" % [cast])
+	b.who.bite = false
+	cast = m.take_moves(_events(a.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.PEOPLE)[0][1])
+	_check(cast[0][15] == b.who.line and cast[0][27] == false, "and with its end")
+	var own: Array = _events(b.flush()).filter(func(e: Array) -> bool: return e[0] == Protocol.LINE)
+	_check(own.size() == 1 and own[0][1] == [b.who.line, false, 3], "the angler is told of their own: %s" % [own])
 	a.leave()
 	b.leave()
 

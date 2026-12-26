@@ -42,6 +42,7 @@ A Russian copy of this file: [README_RU.md](README_RU.md).
   figurines, write a book, take pictures in the photo mode.
 - 🃏 **Collectible cards.** An album of 134 places, beasts, trades and deeds, put together of parts you get by
   living through them, each in five grades from a pencil sketch to a frame of gems; hang them up, give and trade them.
+  Trophy fish, insects and rare finds are cards too: the larger the find, the richer its card.
 - 🤝 **Play together.** Host a server in one click and invite friends over the internet; teams, land of
   your own, and PvP if you want it.
 - 🧩 **Make it yours.** Mods and an in-game content editor: change the game's things and share your own.
