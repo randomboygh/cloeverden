@@ -132,6 +132,8 @@ func step(delta: float) -> void:
 		if _strikes_in < 0.0:
 			_strike()
 	elif _told_in >= 0.0:
+		if falls[-1].near:
+			_set_beasts_down(falls[-1])
 		_told_in -= delta
 		if _told_in < 0.0:
 			falls[-1].told = true
@@ -418,7 +420,14 @@ func _lay() -> void:
 		if _meteor.lay(around):
 			f.whole = true
 			_meteor.leave()
+			_set_beasts_down(f)
 		return
+
+
+## The beasts that were where the ground was dug by `f` stand on it again.
+func _set_beasts_down(f: Dictionary) -> void:
+	if wildlife != null:
+		wildlife.set_down((Vector2(f.at) + Vector2(0.5, 0.5)) * CELL, Meteor.DIGS * CELL)
 
 
 ## The stones whose sunrise has come are cold.

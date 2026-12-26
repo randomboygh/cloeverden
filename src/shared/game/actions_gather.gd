@@ -205,14 +205,15 @@ func fell(who, cell: Vector3i) -> bool:
 
 ## A storm blows over the old tree standing with its trunk in `col` (Storms) toward `dir`
 ## (x, z): its stump stays and the tree lies whole beside it, a fallen trunk (Felling.
-## blow_over). True if it fell. Not `alone`, one of a wood that goes down (Meteor): it lies whole on gentle slopes too, and
-## the land under them all is drawn again later (chunk_changed).
+## blow_over), never on one of the people. True if it fell. Not `alone`, one of a wood that goes down (Meteor): it lies whole
+## on gentle slopes too, and the land under them all is drawn again later (chunk_changed).
 func blow_down(col: Vector2i, dir: Vector2, alone := true) -> bool:
 	var before := {}
 	for key in world.drops:
 		before[key] = world.drops[key].size()
 	var pieces: int = world.tree_pieces.size()
-	var gone: Array[Vector3i] = Felling.blow_over(world, col, dir, not alone)
+	var stand := people.map(func(who) -> Vector2: return Vector2(who.position.x, who.position.z) / CELL)
+	var gone: Array[Vector3i] = Felling.blow_over(world, col, dir, not alone, stand)
 	if gone.is_empty():
 		return false
 	_fallen(gone, before, alone)

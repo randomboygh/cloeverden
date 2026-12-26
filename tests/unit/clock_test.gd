@@ -498,7 +498,7 @@ func _test_storm_fells() -> void:
 		if Growth.piece_look(w, c) == Growth.PIECE_FALLEN:
 			piece = c
 	_check(piece.x > old[0].x and (piece - old[0]).length() <= Felling.FALLEN_NEAR * 1.5
-		and Growth.piece_dir(piece).dot(Vector2.RIGHT) >= Felling.FALLEN_ALONG,
+		and Growth.piece_line(Trees.SPECIES[sp].pictures.pieces.fallen, piece).normalized().dot(Vector2.RIGHT) >= Felling.FALLEN_ALONG,
 		"it lies whole beside its stump, downwind (%s by %s)" % [piece, old[0]])
 	_check(w.drops.is_empty(), "no logs lie about: the trunk is chopped up where it lies")
 	storms._blow_down(other[0], clock.wind_dir())

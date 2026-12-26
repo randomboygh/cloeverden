@@ -1113,6 +1113,8 @@ func _fly_over(shot: Dictionary) -> void:
 ## shot's `meteor`; it strikes after Meteorites.DROPS), FALL_FRAMES at the longest.
 func _fall(seconds: float) -> void:
 	var stones = main.host.session.meteorites
+	# The one of the shot before may still hang in the air.
+	var last: Dictionary = main.effects.meteor.fall
 	for r: Dictionary in load("res://src/shared/content/phenomena.gd").ALL:
 		if float(r.get("waits", 0.0)) > 0.0:
 			stones.look_for(r.id, main.host.player, true)
@@ -1120,7 +1122,8 @@ func _fall(seconds: float) -> void:
 	for i in FALL_FRAMES:
 		main.view.wake()
 		await process_frame
-		if main.effects.meteor.fall.get("seconds", 0.0) >= seconds:
+		var fall: Dictionary = main.effects.meteor.fall
+		if not is_same(fall, last) and fall.get("seconds", 0.0) >= seconds:
 			break
 	RenderingServer.render_loop_enabled = true
 	await process_frame

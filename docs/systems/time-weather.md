@@ -98,7 +98,8 @@ device's time, the season by the calendar and real weather.
   into world.json `nature`). Now and then (`FELL_RATE`, by the square of the wind's share) an old
   tree (`Storms.old_tree`: the largest size of its species' looks) off claimed land is blown over (`blow_down` →
   `Felling.blow_over`): its stump stays and it lies whole beside it as the species' fallen trunk (piece "fallen",
-  in the column nearby whose `Growth.piece_dir` lies nearest downwind, `fallen_spot`, never into a thing set down; no room → felled as by an
+  in the column nearby whose trunk would lie nearest downwind (`Growth.piece_line`: as its bark is drawn, some 20° off `piece_dir`),
+  `fallen_spot`, never into a thing set down nor on anybody; no room → felled as by an
   axe); the client lets it fall that way and draws the trunk once it lands (`TreeHits._fallen_by`,
   `TreeVolumes.unlanded`). A meteorite lays a whole wood the same way, each tree away from it, on gentle slopes too ([phenomena.md](phenomena.md)). Out of winter a wind from `SEED_FROM` carries seeds (`_sow`): bare natural dirt with
   grass within `SEED_REACH` upwind grows over in a chunk the players changed (`ActionsNature._bared`: the

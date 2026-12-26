@@ -17,6 +17,7 @@ extends Node
 
 const Mat := preload("res://src/shared/content/materials.gd")
 const Trees := preload("res://src/shared/content/trees.gd")
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 const Foliage := preload("res://src/client/world/foliage.gd")
 const TreeVolumes := preload("res://src/client/world/tree_volumes.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
@@ -252,7 +253,7 @@ func fall(col: Vector2i, i: int, foot: Vector3) -> void:
 		way = Vector2(foot.x - _blown_from.x, foot.z - _blown_from.z).normalized() if blown else game.clock.wind_dir()
 		var piece := _fallen_by(col, way)
 		if piece != col:
-			way = Growth.piece_dir(piece)
+			way = Growth.piece_line(Trees.SPECIES[game.world.tree_at(piece)].pictures.pieces[TreeLooks.PIECES[Growth.PIECE_FALLEN]], piece)
 			TreeVolumes.unlanded[piece] = col
 			# Its chunk may have been drawn with it already (the next chunk over).
 			if WorldData.chunk_key(piece.x, piece.y) != WorldData.chunk_key(col.x, col.y) and game.get("chunks") != null:

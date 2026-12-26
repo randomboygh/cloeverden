@@ -89,7 +89,10 @@ with the wood down as far as 34; its look in the game's own flat pixels). `Meteo
 - Where (`look_for`, a try a tick, so no frame does much): level dry land of its `biomes` `falls` cells from the one it flies over,
   that nobody has changed, claimed or set anything on (`UNTOUCHED`), laid out without being made (`LandLayout.lay_out_apart`), with little
   of the sea on the way there. In `before_eyes` of the years, if that player stands in such a land, 14–17 cells north or south of them
-  instead (`_place_near`): nobody within `HARMLESS`, no building, no tame animal. It hurts nobody.
+  instead (`_place_near`): nobody within `HARMLESS`, no building, no tame animal. It hurts nobody: the earth thrown out lies at most
+  `PILES` 2 levels over the land it fell on, so who stands in a hollow beside the crater is not buried (a body gets up onto two), no
+  trunk lies on anybody (`Felling.CLEAR_OF`), nor does the stone, a fall with the ground that is dug away is forgiven (`forget_fall`)
+  and the beasts are put on the new ground (`Wildlife.set_down`), for one more than a step off it walks no more.
 - It flies over everyone at once: `flew` → the event `meteor` [where, whether that is the place itself]. The place is told only to those
   who see it strike (`WITNESS` cells); the others get the side it goes down on, the middle of its circle, so no client has a crater to give
   away. As the thunder is over (`TOLD_AFTER`) the calendar tells of it (`Calendar.fallen`): for 5 days its news («on which side») go

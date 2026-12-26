@@ -77,6 +77,7 @@ func run() -> void:
 	_test_seen()
 	_test_unseen()
 	_test_slope()
+	_test_harmless()
 	_test_hour()
 	_test_refused()
 	_test_junk()
@@ -370,7 +371,9 @@ func _test_unseen() -> void:
 ## ground a level lower, its thin end on ground a level higher; no trunk lies over a deeper step or a thing set down.
 func _test_slope() -> void:
 	var spruce: Dictionary = Trees.SPECIES[Trees.index("plants:spruce")]
-	var reach: float = spruce.pictures.pieces[TreeLooks.PIECES[Growth.PIECE_FALLEN]].reach
+	var trunk: Dictionary = spruce.pictures.pieces[TreeLooks.PIECES[Growth.PIECE_FALLEN]]
+	var reach := 12.0
+	var line := Vector2.RIGHT * reach
 	var from := Vector2i(77, 77)
 	# How high the ground steps so far from the trunk's foot, and whether it lies there on level ground's terms and on rough ground's.
 	for case: Array in [[0, 3, true, true], [-1, 3, false, true], [-2, 3, false, false], [1, 3, false, false], [1, ceili(reach * 0.8), false, true]]:
@@ -379,11 +382,20 @@ func _test_slope() -> void:
 		for x in range(from.x + case[1], from.x + ceili(reach) + 2):
 			for y in range(TOP + mini(case[0], 0), TOP + maxi(case[0], 0)):
 				w.set_cell(x, y, from.y, Mat.AIR if case[0] < 0 else Mat.DIRT)
-		_check(Felling._lies_free(w, from, Vector2.RIGHT, TOP, reach) == case[2] and Felling._lies_free(w, from, Vector2.RIGHT, TOP, reach, true) == case[3],
+		_check(Felling._lies_free(w, from, line, TOP) == case[2] and Felling._lies_free(w, from, line, TOP, true) == case[3],
 			"a trunk over a step of %d at %d cells" % [case[0], case[1]])
 	var level := _taiga()
 	_placed(level).put("tools:chest", Vector3i(from.x + ceili(reach) - 2, TOP, from.y))
-	_check(not Felling._lies_free(level, from, Vector2.RIGHT, TOP, reach, true), "a trunk does not lie in a chest")
+	_check(not Felling._lies_free(level, from, line, TOP, true), "a trunk does not lie in a chest")
+	# Nor on somebody: where they stand another place is found, or none.
+	var tree: Vector2i = _standing(level).keys()[60]
+	var spot: Variant = Felling.fallen_spot(level, tree, Vector2.RIGHT, TOP, spruce)
+	if _check_that(spot is Vector3i, "a trunk has room on the test's land"):
+		var foot := Vector2(spot.x + 0.5, spot.z + 0.5)
+		var under := foot + Growth.piece_line(trunk, Vector2i(spot.x, spot.z)) * 0.5
+		var other: Variant = Felling.fallen_spot(level, tree, Vector2.RIGHT, TOP, spruce, false, [under])
+		_check(other != spot, "a trunk does not lie on somebody: %s, then %s" % [spot, other])
+		_check(Felling.fallen_spot(level, tree, Vector2.RIGHT, TOP, spruce, false, [under + Vector2(0.0, 30.0)]) == spot, "one far off is in nobody's way")
 	var whole := [0, 0]
 	var trees := 0
 	for rough in 2:
@@ -403,6 +415,76 @@ func _test_slope() -> void:
 		whole[rough] = w.tree_pieces.size()
 		s.close()
 	_check(whole[1] > trees * 0.5 and whole[1] > whole[0] * 2, "of %d trees on a slope %d lie whole, in a storm %d" % [trees, whole[1], whole[0]])
+
+
+## Struck beside a hollow and a cliff it does nobody harm: who stands in the hollow is not buried, who stands on the cliff cut
+## back comes down unhurt, the stone lies on nobody, and the beasts that were there stand on the new ground.
+func _test_harmless() -> void:
+	var w := _taiga()
+	var at := Vector2i(82, 82)
+	var hollow := at + Vector2i(14, 0)
+	var cliff := at + Vector2i(-14, 0)
+	for z in range(at.y - 24, at.y + 25):
+		for x in range(at.x - 24, at.x + 25):
+			if w.trees.has(Vector2i(x, z)):
+				continue
+			if x > at.x + 7:
+				for y in range(TOP - 6, TOP):
+					w.set_cell(x, y, z, Mat.AIR)
+			elif x < at.x - 11:
+				for y in range(TOP, TOP + 14):
+					w.set_cell(x, y, z, Mat.DIRT)
+	w.refresh_shapes()
+	var s: Session = _game(w, Vector2i(140, 140))[2]
+	var those := []
+	for col: Vector2i in [hollow, cliff, at]:
+		var who := Survivor.new()
+		who.body = Body.new()
+		who.body.world = w
+		who.at = Vector3(col.x + 0.5, w.surface_y(col.x, col.y), col.y + 0.5) * WorldData.CELL
+		who._fall(who.at, TICK)
+		those.append(who)
+	s.actions.people = those
+	var beasts := []
+	for d in range(-18, 19, 4):
+		var p := Vector3(at.x + d + 0.5, 0.0, at.y + 3.5) * WorldData.CELL
+		beasts.append(s.wildlife._add("animals:rabbit", Vector3(p.x, s.wildlife.ground(p.x, p.z), p.z)))
+	s.meteorites._search = {"id": ID}
+	s.meteorites._fly(at, true)
+	var f: Dictionary = s.meteorites.falls[0]
+	for i in 400:
+		if not f.has("cells"):
+			# Who stands in the very middle goes down with the ground.
+			those[2].at.y = w.ground_height(at.x + 0.5, at.y + 0.5) * WorldData.CELL
+		s.meteorites.step(TICK)
+	_check(f.dug and w.surface_y(at.x + 3, at.y) < TOP - 2, "it strikes between a hollow and a cliff")
+	var rose := []
+	for x in range(at.x + 8, at.x + 21):
+		rose.append(w.surface_y(x, at.y) - (TOP - 6))
+	_check(rose.max() <= Meteor.PILES and rose.max() > 0, "the earth thrown out does not fill the hollow: %s" % [rose])
+	var freed := (those[0].body.step(those[0].at, TICK, false) / WorldData.CELL) as Vector3
+	_check(not those[0].body._collides(freed), "who stood in the hollow is not buried (%s)" % freed)
+	# The way down from the cliff, once it is cut back.
+	var top: float = those[1].at.y / WorldData.CELL
+	var land: float = w.ground_height(cliff.x + 0.5, cliff.y + 0.5)
+	var health := []
+	for who in [those[1], Survivor.new()]:
+		if who.body == null:
+			# Another, who fell from as high by themselves.
+			who.body = those[1].body
+			who._ground_y = top
+			who._prev_y = top
+		var y := top
+		while y > land:
+			y = maxf(land, y - 0.5)
+			who._fall(Vector3(cliff.x + 0.5, y, cliff.y + 0.5) * WorldData.CELL, TICK)
+		health.append(who.vitals.health)
+	_check(health[0] == 100.0 and health[1] < 100.0, "who stood on the cliff comes down %.1f levels unhurt, another would not: %s" % [top - land, health])
+	_check(those[2].at.y < (TOP - 3) * WorldData.CELL and f.cells.size() >= 3 and not f.cells.any(func(c: Vector3i) -> bool: return Body.overlaps(those[2].at, c)),
+		"the stone lies on nobody: %s" % [f.cells])
+	var hang := beasts.filter(func(a) -> bool: return absf(s.wildlife.ground(a.pos.x, a.pos.z) - a.pos.y) > s.wildlife.MAX_STEP)
+	_check(hang.is_empty() and beasts.all(func(a) -> bool: return a.hurt > 0.0), "the beasts stand on the ground and run (%d of %d do not)" % [hang.size(), beasts.size()])
+	s.close()
 
 
 ## It waits for a clear night and for somebody awake under the open sky; late in its time it is less choosy.

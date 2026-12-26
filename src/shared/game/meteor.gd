@@ -11,6 +11,7 @@ const WorldData := preload("res://src/shared/world/world_data.gd")
 const Growth := preload("res://src/shared/world/growth.gd")
 const Mat := preload("res://src/shared/content/materials.gd")
 const Felling := preload("res://src/shared/game/felling.gd")
+const Body := preload("res://src/shared/game/body.gd")
 
 const CELL := WorldData.CELL
 ## The bowl (cells from its middle): its flat bottom, where it climbs to the crest of the rim, how deep it is under the land
@@ -22,6 +23,9 @@ const RISE := 1.5
 ## Out of the crest the rim falls by so many levels a cell, and a hill beside the bowl is cut back by so many.
 const FALLS := 0.75
 const CUT := 0.9
+## The earth thrown out lies at most so many levels over the land it came down on: it fills no hollow beside the bowl, so
+## nobody who stands in one is buried (a body gets up onto ground two cells over its feet, Body._up_onto).
+const PILES := 2
 ## How uneven its edge is (cells).
 const RAGGED := 0.9
 ## The ground burnt black reaches so far from the middle, the half-burnt so far.
@@ -210,6 +214,7 @@ func _shape_row(dz: int) -> void:
 			top = roundi(h) if g <= level + 1 or h < g else g
 		else:
 			top = maxi(mini(g, roundi(float(level) + rise + (d - CREST) * CUT)), roundi(h))
+		top = mini(top, g + PILES)
 		var m := -1
 		var burn := out + ragged(a, s + 3.0) * 1.1
 		var ray := 0.5 + 0.5 * (sin(a * 7.0 + s) * 0.6 + sin(a * 12.0 + s * 3.0) * 0.4)
@@ -326,6 +331,10 @@ func step(seconds: float) -> void:
 		for key in chunks_round(fall.at, SPARED):
 			fall.wood[key] = true
 		_from = -1.0
+	# Whoever stood on the ground dug away comes down unhurt.
+	for who in actions.people:
+		if Vector2(who.position.x / CELL - fall.at.x, who.position.z / CELL - fall.at.y).length() < SPARED:
+			who.forget_fall()
 
 
 ## Lays a bit of a strike nobody saw, where its land is made: the wood of a chunk of those nearest the points `around`
@@ -397,7 +406,7 @@ func _lay_stone() -> void:
 		return
 	for off in STONE:
 		var cell := Vector3i(at.x, floor_y, at.y) + off
-		if world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR:
+		if world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR and not actions.people.any(func(who) -> bool: return Body.overlaps(who.position, cell)):
 			cells.append(cell)
 	actions.lay_natural(cells, m)
 
