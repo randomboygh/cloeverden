@@ -9,6 +9,7 @@ extends Node3D
 ## only the chunks round the player are drawn. Drawn twice: first only into depth, then its colour over that, so only the
 ## nearest faces show and none is tinted twice. PlanView shows it in the build mode.
 
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const WorldShader := preload("res://shaders/world.gdshader")
@@ -103,8 +104,8 @@ static func ghost_material(world_mat: ShaderMaterial, alpha := ALPHA, glow := GL
 		m.shader = shader
 		for p in ["corner_shapes", "material_bits"]:
 			m.set_shader_parameter(p, world_mat.get_shader_parameter(p))
-		m.set_shader_parameter("ghost_tint", Color(TINT.r, TINT.g, TINT.b, TINT_SHARE))
-		m.set_shader_parameter("ghost_short_tint", Color(SHORT_TINT.r, SHORT_TINT.g, SHORT_TINT.b, TINT_SHARE))
+		m.set_shader_parameter("ghost_tint", PixelView.paint4(Color(TINT, TINT_SHARE)))
+		m.set_shader_parameter("ghost_short_tint", PixelView.paint4(Color(SHORT_TINT, TINT_SHARE)))
 		m.set_shader_parameter("ghost_short", PackedInt32Array([0, 0]))
 	depth.set_shader_parameter("ghost_alpha", 0.0)
 	colour.set_shader_parameter("ghost_alpha", alpha)

@@ -925,8 +925,8 @@ func place_sprite() -> void:
 	PixelView.give(sprite.material_override, &"ripple", MURKY_RIPPLE if body.murk > 0 else FOAM_RIPPLE)
 	PixelView.give(sprite.material_override, &"splash", 1.0 if body.swimming else 0.0)
 	var tint: Array = SWAMP_TINT if body.murk > 0 else CLEAR_TINT
-	PixelView.give(underwater.material_override, &"shallow", tint[0])
-	PixelView.give(underwater.material_override, &"deep", tint[1])
+	PixelView.give(underwater.material_override, &"shallow", PixelView.paint3(tint[0]))
+	PixelView.give(underwater.material_override, &"deep", PixelView.paint3(tint[1]))
 	PixelView.give(underwater.material_override, &"murky", SWAMP_SHARE if body.murk > 0 else CLEAR_SHARE)
 	underwater.visible = drawn and line > -1000.0 and not body.in_bog and unseen < 0.5
 	_find_flame()
