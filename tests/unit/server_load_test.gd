@@ -211,16 +211,16 @@ func _test_row() -> void:
 	for c: Array in [[0.12, 60.0, LoadRow.PLENTY], [0.6, 60.0, LoadRow.NEAR], [0.95, 60.0, LoadRow.BEHIND], [0.3, 20.0, LoadRow.NEAR], [0.3, 9.0, LoadRow.BEHIND]]:
 		var t := _told(c[0], c[1], [21, -1, 187])
 		row.show_load(t)
-		_check(LoadRow.state_of(t) == c[2] and row._lamp.color == LoadRow.COLORS[c[2]] and row._text.text == Lang.f("[load_row_ping]", [LoadRow.percent(c[0]), 187]),
+		_check(LoadRow.state_of(t) == c[2] and row._lamp.color == LoadRow.COLORS[c[2]] and row._text.text == Lang.f("[load_row_ping]", [LoadPage.percent(c[0]), 187]),
 			"the load, the worst ping and how it stands: %s, %s" % [c, row._text.text])
 	row.show_load(_told(0.12, 60.0, [-1]))
 	_check(row._text.text == Lang.f("[load_row]", ["12%"]), "no ping while none is known: %s" % row._text.text)
-	_check(LoadRow.percent(0.0) == "0%" and LoadRow.percent(0.001) == "<1%" and LoadRow.percent(0.006) == "1%" and LoadRow.percent(1.0) == "100%", "shares in words")
+	_check(LoadPage.percent(0.0) == "0%" and LoadPage.percent(0.001) == "<1%" and LoadPage.percent(0.006) == "1%" and LoadPage.percent(1.0) == "100%", "shares in words")
 	row.free()
 
 
 func _test_page() -> void:
-	_check(LoadPage.KEPT_MINUTES * 60 == ServerLoad.KEPT and LoadPage.LONG * 1000 == ServerLoad.SLOW_US, "the page and the meter mean the same by a graph and a long tick")
+	_check(LoadPage.MINUTES * 60 == ServerLoad.KEPT and LoadPage.LONG * 1000 == ServerLoad.SLOW_US, "the page and the meter mean the same by a graph and a long tick")
 	_check(ServerLoad.STEPS.all(func(step: String) -> bool: return LoadPage.name_of(step) != step), "every step has a name for the player")
 	var page := LoadPage.new()
 	page.show_load({})

@@ -765,6 +765,8 @@ func _clear_after(shot: Dictionary) -> void:
 	main.settings.set_bag_switch("auto", 1)
 	if main.hud.sign_window != null:
 		main.hud.sign_window.close()
+	if main.hud.stats_window != null:
+		main.hud.stats_window.back()
 	if main.hud.gesture_wheel != null:
 		main.hud.gesture_wheel.close()
 	main.player.set_gesture("")

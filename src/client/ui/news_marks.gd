@@ -41,6 +41,7 @@ const MARKS := {
 	"changes/week": ["new", "2026-12-21"],
 	"settings/interface/asks_place": ["new", "2026-12-22"],
 	"settings/interface/controls_card": ["new", "2026-12-22", WORLD],
+	"settings/interface/stats_button": ["better", "2026-12-26"],
 	"person/duel": ["new", "2026-12-22"],
 	"person/hide": ["new", "2026-12-23"],
 	"running/fights": ["new", "2026-12-23"],

@@ -36,6 +36,8 @@ const SYSTEM_MENU := "system_menu"
 const REPORT_WINDOW := "res://src/client/ui/report_window.gd"
 const CODE_WINDOW := "res://src/client/ui/code_window.gd"
 const RUN_REPORT := "res://src/client/ui/run_report.gd"
+## The page of the statistics, loaded when first asked for.
+const STATS_WINDOW := "res://src/client/ui/stats_window.gd"
 ## Seconds the card of a long freeze waits for an answer.
 const STALL_CARD_TIME := 20.0
 ## Seconds between two looks for a system window while nothing is blurred.
@@ -492,11 +494,23 @@ func _on_lived() -> void:
 
 func toggle_stats() -> void:
 	perf.visible = not perf.visible
+	if stats_window != null:
+		stats_window.back()
 	stats_button.modulate = UiStyle.ACCENT if perf.visible else Color.WHITE
 	if perf.visible:
 		perf.refresh()
 	_place_top()
 	_update_menu()
+
+
+## «Статистика игры» over the running game: a tap on the statistics (PerfPanel.opened).
+func open_stats() -> void:
+	if stats_window != null:
+		return
+	close_cards()
+	stats_window = load(STATS_WINDOW).new(game)
+	stats_window.closed.connect(func() -> void: stats_window = null)
+	add_child(stats_window)
 
 
 ## Whether the settings are open (any page, «Графика» too).
@@ -582,7 +596,7 @@ func pause_open() -> bool:
 ## wheel of gestures, a player's card, the chat being written) or the system's (the pause, the settings and what they
 ## open, the knowledge book).
 func window_open(but: Control = null) -> bool:
-	for c: Control in [bag, map_view, sign_window, music_window, trade_window, gesture_wheel, person]:
+	for c: Control in [bag, map_view, sign_window, music_window, trade_window, stats_window, gesture_wheel, person]:
 		if c != null and is_instance_valid(c) and c != but and c.visible:
 			return true
 	return pause_open() or settings_open() or system_menu_open() or chat != null and chat.typing
@@ -797,6 +811,8 @@ func close_windows() -> void:
 		sign_window.close()
 	if gesture_wheel != null:
 		gesture_wheel.close()
+	if stats_window != null:
+		stats_window.back()
 	close_cards()
 	if chat != null:
 		chat.close()
@@ -1209,7 +1225,7 @@ func covers(screen_pos: Vector2) -> bool:
 	if sign_window != null or cards != null and cards.card != null:
 		return true
 	var room := SAFE_ZONE * scale.x
-	for c: Control in top_row.get_children() + [level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
+	for c: Control in top_row.get_children() + [perf, level_box, minimap, camera_box, camera_fold, photo_side, level_fold, hotbar, build_bar, farm_bar, _bag_meter, clock_panel, vitals, stick, stick_zone, action_button, _jump]:
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().grow(room).has_point(screen_pos):
 			return true
 	if book_hint != null and book_hint.takes_tap() and book_hint.get_global_rect().grow(room).has_point(screen_pos):

@@ -148,6 +148,8 @@ var trade_window: Control = null
 ## The music window of the instrument in the hand (MusicWindow), null while none is open,
 ## and that instrument's item.
 var music_window: Control = null
+## «Статистика игры» (StatsWindow), null closed.
+var stats_window: Control = null
 var _music_item := ""
 ## The wheel of gestures (GestureWheel), null while closed, and its button.
 var gesture_wheel: Control = null
