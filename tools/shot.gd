@@ -1,4 +1,4 @@
-extends "res://tools/shot/shot_build_clip.gd"
+extends "res://tools/shot/shot_yard_clip.gd"
 ## Renders the game and saves screenshots, for looking at visual changes without a
 ## browser. Needs a display (not --headless), for example:
 ## xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
@@ -8,13 +8,15 @@ extends "res://tools/shot/shot_build_clip.gd"
 ## draws the sun's shadows on a phone browser's map (Settings.default_shadow_map).
 ## `--keys` saves no pictures (it runs headless too): each shot's screen is searched for
 ## a key left untranslated (Lang.keys_shown), each one printed as `KEYS <shot>: <node>: <text>`.
+## `--no-warm` builds no shaders ahead (ShaderWarmup: a minute and more of a run without a GPU), each when first drawn:
+## a clip taken a fixed step a frame shows no hitch.
 ## Each shot sets the time of day, season, weather and an offset of the player from
 ## the spawn point, waits for the weather to settle and saves <name>.png. The spots are
 ## searched in cells (half a world unit); the player stands in world units.
 ##
 ## A chain of parts in tools/shot/ (shot_base ← shot_draw ← shot_hands ← shot_touch ← shot_scene ←
-## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_company ← shot_build_clip ← shot): this last one
-## starts the run and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
+## shot_acts ← shot_screens ← shot_bag ← shot_build ← shot_menus ← shot_company ← shot_build_clip ← shot_yard_clip ←
+## shot): this last one starts the run and takes each shot as a row of steps (`_set_sky` … `_clear_after`), one or two to a part.
 
 
 ## The way the player walks in this shot (`walk`), for a camera that follows it (`track`, `pan` as a number).
@@ -33,6 +35,10 @@ var _lapse_light := Vector3.ZERO
 var _speared := false
 ## Shots of `--shots` (a script's `SHOTS`), taken before the shots of tools/shot/shots.gd.
 var extra := {}
+## The hand that plays a clip of the interface (shot key `film`).
+const Film := preload("res://tools/shot/film.gd")
+## `--no-warm` was asked for.
+var no_warm := false
 ## `--look`: a quick look, nothing drawn till the picture is taken, no wait for the shaders' warm-up.
 var look := false
 ## The side of the sun's shadow map `--map` asks for (0: the device's).
@@ -82,6 +88,8 @@ func _initialize() -> void:
 		map_side = int(args[map_at + 1])
 		args.remove_at(map_at + 1)
 		args.remove_at(map_at)
+	no_warm = "--no-warm" in args
+	args.erase("--no-warm")
 	look = "--look" in args
 	args.erase("--look")
 	if look:
@@ -156,6 +164,12 @@ func _own_world(w: Array) -> void:
 func _run() -> void:
 	while not main.ready_to_play:
 		await process_frame
+	if no_warm:
+		main.warmup = null
+		main.shaders = null
+		main.hud.set_loading("")
+	# A frame takes seconds without a graphics card: no card asks for a report of the freeze.
+	main.hud.perf.stalled.disconnect(main.hud.offer_report)
 	# Shots put the body anywhere at once (LocalHost.trust_client).
 	main.host.trust_client()
 	if phone:
@@ -197,6 +211,9 @@ func _run() -> void:
 		_go_to_place(shot)
 		await _lay_out_ground(shot, spawn)
 		_set_view(shot_name, shot)
+		# A clip played by `film` is set up without drawing (some 200 frames, half a second each without a GPU);
+		# the last ones before its first picture are drawn (_take_pictures).
+		RenderingServer.render_loop_enabled = keys_only or not shot.has("film")
 		await _settle(shot)
 		await _act(shot_name, shot)
 		await _show_overlays(shot)
@@ -243,9 +260,11 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		for i in 30:
 			RenderingServer.render_loop_enabled = i >= 24
 			await process_frame
+	RenderingServer.render_loop_enabled = not look
 	if look and main.warmup != null:
 		main.warmup.queue_free()
 		main.warmup = null
+		main.hud.set_loading("")
 	if shot.get("warm", false):
 		# The shaders warmed first (their note covers the middle of the screen).
 		while main.warmup != null:
@@ -407,12 +426,19 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	# The frames with the interface as the shot has it.
 	# (The photo mode keeps the HUD hidden: PhotoMode.enter.)
 	main.hud.visible = (shot.get("hud", true) or shot.has("hud_only") or not shot.has("frames_every")) and not main.hud.photo_on()
-	# Without the interface no frame of the cells the hands work either (Cursor).
+	# Without the interface no frame of the cells the hands work either (Cursor), but what a stroke of the build mode
+	# would build is what its clip shows.
 	var cursor_layers := [main.cursor.layers, main.cursor._bodies.layers]
 	if not main.hud.visible:
 		main.cursor.layers = 0
-		main.cursor._bodies.layers = 0
+		if not shot.has("build_mode"):
+			main.cursor._bodies.layers = 0
 	var only: Array = shot.get("frames_only", [])
+	# `film`: a function of the shots' script plays the clip a frame at a time (taps, the stick, the day: Film).
+	var hand: Film = null
+	if shot.has("film") and not keys_only:
+		hand = Film.new(self, shot)
+		await hand.start()
 	for i in (0 if keys_only else shot.get("frames_every", 0)):
 		next += int(shot.get("frames_ms", 500))
 		if not only.is_empty():
@@ -525,7 +551,7 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 			main.session.ice.changed.emit()
 		for act: Array in shot.get("acts", []):
 			# A thing done through the frames [first, last, what, ...]: the player's own hands at their pace.
-			if i >= int(act[0]) and i <= int(act[1]) and not _build_act(act, i):
+			if i >= int(act[0]) and i <= int(act[1]) and not _build_act(act, i) and not _yard_act(act, i):
 				_clip_act(act, i, shot.get("hud", true))
 				if str(act[2]) == "days":
 					_pass_days(act, i)
@@ -541,6 +567,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 		if shot.has("duel_film"):
 			# A duel on its own clock, a step a frame, the world standing still (`duel_film`: frames a second).
 			_duel_film(main, i, float(shot.duel_film), int(shot.frames_every), shot.get("duel_end", "won"))
+		if hand != null:
+			hand.play(i)
 		if i in shot.get("strikes", []):
 			# A lightning flash and bolt at this frame (Sky._update_lightning strikes at random).
 			main.sky.flash = 1.0
@@ -570,6 +598,8 @@ func _take_pictures(shot_name: String, shot: Dictionary) -> void:
 	if not shot.get("acts", []).is_empty():
 		main.controls.action_held = false
 	main.hud.visible = true
+	if hand != null:
+		hand.end()
 	_company_end(shot)
 	# (`xray` false holds for the frames too: a turn round a tree kept the window open in its crown.)
 	if RenderingServer.frame_pre_draw.is_connected(no_xray):

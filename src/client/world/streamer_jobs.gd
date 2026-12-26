@@ -224,6 +224,9 @@ func build_around() -> void:
 	has_target = false
 	_let_go(stashed)
 	stashed = null
+	if job != null and job.edit:
+		# Half built, an edit's chunk is let go: it is still to be built again.
+		dirty_chunks[job.key] = true
 	_drop_job()
 	while not paint_queue.is_empty():
 		_paint(_next_paint())
