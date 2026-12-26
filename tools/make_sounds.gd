@@ -38,6 +38,7 @@ const SOUNDS := {
 	"blizzard": ["sounds/nature", 1, true],
 	"water": ["sounds/nature", 1, true],
 	"spring": ["sounds/nature", 1, true],
+	"whirl": ["sounds/nature", 1, true],
 	"fire": ["sounds/nature", 1, true],
 	"crickets": ["sounds/nature", 1, true],
 	# Nature: one-off.
@@ -283,6 +284,16 @@ func _spring(_v: int) -> PackedFloat32Array:
 	var trickle := Synth.bandpass(Synth.white(span, rng), func(t: float) -> float: return 1500.0 + 300.0 * _wave(t, 2) + 150.0 * _wave(t, 5, 1.1), 2.5)
 	trickle = Synth.shape(Synth.normalize(trickle, 1.0), func(t: float, _l: float) -> float: return 0.55 + 0.45 * _wave(t, 2, 0.4))
 	return Synth.normalize(Synth.lowpass(trickle, 3600.0), 0.55)
+
+
+## A whirl of wind near: a soft breath that goes round and round, dry grains and leaves rustling in it.
+func _whirl(_v: int) -> PackedFloat32Array:
+	var span := LOOP + OVERLAP
+	var breath := Synth.bandpass(Synth.brown(span, rng), func(t: float) -> float: return 520.0 + 180.0 * _wave(t, 8) + 90.0 * _wave(t, 3, 1.3), 0.9)
+	breath = Synth.shape(Synth.normalize(breath, 1.0), func(t: float, _l: float) -> float: return 0.6 + 0.4 * _wave(t, 8, 0.8))
+	var dry := Synth.normalize(Synth.grains(span, 160.0, 0.006, 3600.0, 1.0, rng, 2.0), 1.0)
+	dry = Synth.shape(dry, func(t: float, _l: float) -> float: return 0.5 + 0.5 * _wave(t, 8, 2.0))
+	return Synth.normalize(Synth.lowpass(Synth.mix(breath, dry, 0.3), 5200.0), 0.6)
 
 
 func _fire(_v: int) -> PackedFloat32Array:

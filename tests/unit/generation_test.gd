@@ -2131,8 +2131,8 @@ func _test_bench_world() -> void:
 				corals += int(_bench_wet(w, x, z) and Grass.sea_floor_under(w, x, _bench_top(w, x, z), z) >= 0)
 		var dry := not _bench_wet(w, p.x, p.y)
 		var ok: bool = dry and (name != "forest" or crowns > n * 0.8) and (name != "meadow" or crowns < n * 0.3) \
-			and (not name in ["water", "sea", "reef", "river"] or water > n * 0.2) \
-			and (name in ["water", "sea", "reef", "river"] or water == 0) \
+			and (not name in ["water", "sea", "reef", "river", "camp"] or water > n * 0.2) \
+			and (name in ["water", "sea", "reef", "river", "camp"] or water == 0) and (name != "camp" or crowns > n * 0.2) \
 			and (name != "field" or ears > n * 0.4) and (name != "reef" or corals > n * 0.1) \
 			and (name != "steppe" or (crowns == 0 and w.biome_at(p.x, p.y) == Biomes.index("biomes:steppe")))
 		if not ok:
@@ -2153,9 +2153,20 @@ func _test_bench_world() -> void:
 			if w.log_col(c.x + d.x, c.z + d.y) != 0:
 				wrong.append("a trunk at %s by %s" % [c, t[0]])
 	var novelties: int = BenchLand.things_of("novelties").size()
-	_check(wrong.is_empty() and things.size() == 4 + 96 + novelties and novelties >= 10 and not gen.decays(),
+	var by_camp: Array = BenchLand.things_of("camp")
+	_check(wrong.is_empty() and things.size() == 6 + 96 + novelties + by_camp.size() and novelties >= 10 and not gen.decays(),
 		"the benchmark's world has its places (%s), its campfires, lights, town and novelties on firm ground: %s %s" % [BenchLand.place_names(),
 		wrong, things.size()])
+	# The quick check's camp has the last of the novelties, whatever comes to their list, and its walk of 10 s from the forest,
+	# where the world made for it has the player (BenchLand.come_to), ends by it.
+	var last: Array = BenchLand.plan().novelties.things.slice(-by_camp.size()).map(func(t: Variant) -> String: return t[0] if t is Array else t)
+	var way: float = (BenchLand.place("camp") - BenchLand.place("forest")).length()
+	BenchLand.come_to = "forest"
+	var there: Vector3i = BenchLand.new().spawn_guess
+	BenchLand.come_to = "spawn"
+	_check(by_camp.size() == 18 and by_camp.map(func(t: Array) -> String: return t[0]) == last and way > 80.0 and way < 100.0
+		and Vector2i(there.x, there.z) == BenchLand.place("forest"),
+		"the quick check's camp has the latest things, a walk from the forest: %s, %.0f cells, from %s" % [by_camp.size(), way, there])
 	# The novelties' veins (`veins`) grow a patch of each plant over ore over them; their druses stand on the ground.
 	var veins: Array = BenchLand.veins()
 	var druses: Array = veins.filter(func(v: Array) -> bool: return v[2] < 0)

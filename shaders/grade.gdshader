@@ -88,6 +88,9 @@ uniform vec4 rainbow = vec4(0.0);
 // has turned (radians), so the curtains move across the sky as it turns, w the night's own
 // salt, so each night's curtains hang differently.
 uniform vec4 aurora = vec4(0.0);
+// The moon's shadow running over the land (Sky, an eclipse): xy the way it runs on the screen, z how far its edge has
+// come, in pixels of the picture from its middle, w how much darker it is behind the edge (0 none).
+uniform vec4 umbra = vec4(0.0);
 const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
@@ -773,6 +776,13 @@ void fragment() {
 	ivec2 b = ivec2(mod(px, 4.0));
 	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 	float dither = (float(m[b.y * 4 + b.x]) + 0.5) / 16.0 - 0.5;
+	if (umbra.w > 0.0) {
+		// Behind the edge the land is darker, in three dithered steps on the world's own pixels; lights keep theirs.
+		float run = dot(px - view_origin - 0.5 / TEXTURE_PIXEL_SIZE, umbra.xy) - umbra.z;
+		float k = clamp(0.5 - run / 90.0, 0.0, 1.0);
+		k = floor(k * 3.0 + dither + 0.5) / 3.0;
+		c *= mix(vec3(1.0), vec3(0.34, 0.42, 0.66), k * umbra.w * (1.0 - 0.8 * smoothstep(0.75, 1.0, l)));
+	}
 	if (rainbow.x > 0.0) {
 		// Light added in the air, as warm or cool as the hour's light.
 		vec4 bow = rainbow_at(glass, 1.0 / TEXTURE_PIXEL_SIZE);

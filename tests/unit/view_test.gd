@@ -254,6 +254,7 @@ class FakeMenuSettings:
 class FakeNightClock:
 	var t := 0.5
 	var ok := true
+	var eclipse_at := -1.0
 	var snow := 0.0
 	var snowing := 0.0
 
@@ -1637,6 +1638,9 @@ func _test_night_mixes_later() -> void:
 	g.clock.t = 0.1
 	_check(warm.ahead_mixes() == all, "and at night")
 	g.clock.t = 0.5
+	g.clock.eclipse_at = 3.4
+	_check(warm.night_near(), "and by day with an eclipse coming, fires cast in its dark")
+	g.clock.eclipse_at = -1.0
 	g.clock.ok = false
 	_check(warm.ahead_mixes() == all, "every mix ahead before the server's clock came")
 	g.clock.ok = true

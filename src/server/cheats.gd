@@ -84,6 +84,8 @@ static func put_world_back(session, own_rules: Dictionary, day_speed: float) -> 
 	clock.wind_pin = -1.0
 	clock.wind_dir_pin = clock.FREE_WIND_DIR
 	clock.calendar.pin = ""
+	clock.eclipse_pin = -1.0
+	session.eclipses.put_off()
 	if clock.real_wind < 0.0:
 		clock.weather_auto = true
 
@@ -130,9 +132,13 @@ static func _take_worlds(session, who, d: Dictionary, day_speed: float, own_rule
 	if is_finite(season):
 		clock.set_season(int(season))
 	# A rare phenomenon held at its height whatever the season ("" lets the calendar go on by itself).
-	# One that falls from the sky cannot be held: it comes now, before the eyes of the one asking where their land allows it.
+	# One that falls from the sky cannot be held: it comes now, before the eyes of the one asking where their land allows it. No more
+	# can an eclipse: it begins now, by day under a clear sky.
 	if d.get("phenomenon") is String and (d.phenomenon == "" or Phenomena.BY_ID.has(d.phenomenon)):
-		if Phenomena.waits(Phenomena.get_record(d.phenomenon)) > 0.0:
+		session.eclipses.put_off()
+		if Phenomena.darkens(Phenomena.get_record(d.phenomenon)):
+			session.eclipses.call_up(d.phenomenon)
+		elif Phenomena.falls(Phenomena.get_record(d.phenomenon)):
 			session.meteorites.look_for(d.phenomenon, who, true)
 		else:
 			clock.calendar.pin = d.phenomenon
@@ -161,6 +167,10 @@ static func _take_worlds(session, who, d: Dictionary, day_speed: float, own_rule
 	var moon := _number(d, "moon", -1.0, 1.0)
 	if is_finite(moon):
 		clock.moon_pin = moon if moon >= 0.0 else -1.0
+	# The sun held covered so far (the benchmark).
+	var covered := _number(d, "eclipse", -1.0, 1.0)
+	if is_finite(covered):
+		clock.eclipse_pin = covered if covered >= 0.0 else -1.0
 	var air_t := _number(d, "air_temp", clock.FREE_AIR, MOST_AIR)
 	if is_finite(air_t):
 		clock.air_pin = air_t if air_t >= -MOST_AIR else clock.FREE_AIR

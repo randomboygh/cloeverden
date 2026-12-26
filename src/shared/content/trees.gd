@@ -49,6 +49,29 @@ const FRUIT_RIPE := 1.9
 const FRUIT_FALL_FROM := 0.9
 
 
+## The colour the leaves of species `i` turn in autumn (its look's `autumn`), null for the season's shared tint.
+static func autumn_colour(i: int) -> Variant:
+	var own: Array = SPECIES[i].get("pictures", {}).get("autumn", [])
+	return own[0] if not own.is_empty() else null
+
+
+## Colour `c` of a leaf of species `i` as its crown has it now, `foliage` the season's tint (Sky.foliage: its red goes from
+## summer's 1 to autumn's 2.2, by which a species with a colour of its own turns it, as tree_volume.gdshader draws it).
+static func leaf_now(i: int, c: Color, foliage: Vector3) -> Color:
+	var tinted := Color(c.r * foliage.x, c.g * foliage.y, c.b * foliage.z)
+	var own = autumn_colour(i)
+	if own is Color:
+		# As light a step of it as `c` is of the summer's leaves.
+		var step: float = clampf(c.get_luminance() / maxf(_mid_leaf(i).get_luminance(), 0.01), 0.7, 1.4)
+		tinted = tinted.lerp(Color(own.r * step, own.g * step, own.b * step), clampf((foliage.x - 1.0) / 1.2, 0.0, 1.0))
+	return tinted
+
+
+static func _mid_leaf(i: int) -> Color:
+	var steps: Array = SPECIES[i].get("pictures", {}).get("leaves", [])
+	return steps[mini(3, steps.size() - 1)] if not steps.is_empty() else Color(0.35, 0.5, 0.2)
+
+
 ## How ripe a fruit tree's fruit is in `season` at `part` of it (Clock.season_part): 0 just set (or none yet) .. 1 ripe,
 ## ripe all autumn; 0 in winter.
 static func fruit_ripeness(season: int, part: float) -> float:

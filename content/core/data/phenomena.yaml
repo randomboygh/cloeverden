@@ -1,0 +1,14 @@
+# The rare phenomenon of the whole world (Phenomena): the fields are told in src/shared/content/content_schema.gd.
+# The moon goes over the sun (src/shared/game/eclipses.gd, backlog 2я item 16; the user's picks 2026-12-26): once in three
+# years, another season each time, on a clear day; four minutes in all at the default pace of the day, a minute and a half
+# of them dark.
+- id: eclipse
+  title: "[core.phenomena.eclipse]"
+  order: 8
+  season: any
+  from: 0.05
+  to: 0.25
+  every: 3
+  waits: 10
+  darkens: [2.4, 0.9]
+  news: "[core.phenomena.eclipse.news]"

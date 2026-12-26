@@ -32,3 +32,5 @@
   start: mild
   picture: picture.png
   color: "#b9b05c"
+  # Whirls of wind wander here: small columns of dust on a hot day (Whirls).
+  whirl: dust

@@ -3,21 +3,25 @@ extends "res://src/shared/world/world_gen.gd"
 ## the plan's seed and settings (content/core/bench_world.yaml, BenchLand.plan), with the
 ## places the benchmark times its cases at (`places`: a forest, a meadow, a lake's shore, the
 ## sea, a campfire by a birch grove, another in a field of ears) within a few hundred cells
-## of one another, a town of things in rows in a clearing (`town`) and the latest things of the game in rows in
-## another (`novelties`, the run «Новинки»), so every run on every device draws the
-## same land. The benchmark goes into
+## of one another, a town of things in rows in a clearing (`town`), the latest things of the game in rows in
+## another (`novelties`, the run «Новинки») and the last of those by a campfire on a lake's beach (`camp`, the quick
+## check), so every run on every device draws the same land. The benchmark goes into
 ## it from wherever it is started and back (src/client/ui/benchmark.gd); it is made anew each
-## time and never saved (SaveGame.bench_next). The plan sets down its campfires, burning, the lights by one and the town's things.
+## time and never saved (SaveGame.bench_next). The plan sets down its campfires, burning, the lights by one and the
+## things in rows.
 
 const Content := preload("res://src/shared/content/content.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const SEED := preload("res://src/shared/world/world_store.gd").BENCH_SEED
 const PLAN := "core/bench_world.yaml"
-## The blocks of things in rows (`town`, `novelties`), each round its own place.
-const ROWS := ["town", "novelties"]
+## The blocks of things in rows (`town`, `novelties`, `camp`), each round its own place.
+const ROWS := ["town", "novelties", "camp"]
 ## How many cells under the top of its columns a vein of the novelties lies (`veins`).
 const VEIN_DEPTH := 6
 
+## Where the player comes into the next world made: the plan's `spawn`, or one of its places (the quick check starts in
+## the forest, no trip there: Benchmark._to_bench_world).
+static var come_to := "spawn"
 static var _plan := {}
 ## The clearings round the blocks of things (_box), kept clear of the wild trees.
 var _clearings: Array[Rect2i] = []
@@ -37,7 +41,7 @@ func _init(_seed_value := SEED, sy := 48, _options := {}) -> void:
 			_clearings.append(box)
 	_veins = veins()
 	_lands = lands()
-	var at := place("spawn")
+	var at := place(come_to)
 	spawn_guess = Vector3i(at.x, ground_at(at.x, at.y) + 1, at.y)
 
 
@@ -81,7 +85,7 @@ func ground_at(x: int, z: int) -> int:
 
 ## What the plan sets down (Placed.put_plan, a new world only): its campfires and lights (`fires`: [place,
 ## item, cells east, cells south]), each fire full of fuel, so they burn while the run lasts, and the things in rows
-## (`town`, `novelties`), a light among them lit, a hearth with the seconds of `fuel` its line gives it.
+## (ROWS), a light among them lit, a hearth with the seconds of `fuel` its line gives it.
 func plan_things() -> Array:
 	var out := []
 	var fires: Variant = plan().get("fires")
@@ -166,28 +170,41 @@ func _fill_row(key: Vector2i, lay: Dictionary, row: int) -> void:
 				c.air[(row << WorldData.SHIFT) | lx] &= ~(1 << y)
 
 
-## The things of block `block` (`town` or `novelties`: rows of things round the place of that name): [item,
+## The things of block `block` (one of ROWS: rows of things round the place of that name): [item,
 ## north-west column, what it holds ({items: [[item, count]]}, Placed.put_plan)], in the plan's order along the rows.
-## A thing is its item, or [item, {items: …}] (a hive with its bees); an item no mod has is left out.
+## A thing is its item, or [item, {items: …}] (a hive with its bees); an item no mod has is left out. A block whose
+## `things` name another has the last of that one's, as many as its rows hold.
 static func things_of(block: String) -> Array:
 	var out := []
 	var rows: Variant = plan().get(block)
-	if not rows is Dictionary or not rows.get("rows") is Array or rows.rows.size() != 5 or not rows.get("things") is Array:
+	if not rows is Dictionary or not rows.get("rows") is Array or not rows.rows.size() in [5, 6]:
 		return out
 	var r: Array = rows.rows
+	var list: Variant = rows.get("things")
+	var last := 0
+	if list is String:
+		list = plan().get(list, {}).get("things")
+		last = int(r[2]) * int(r[3])
 	var things := []
-	for t: Variant in rows.things:
+	for t: Variant in list if list is Array else []:
 		var id := str(t[0]) if t is Array and not t.is_empty() else str(t)
 		if Items.has(id):
 			things.append([Items.get_item(id).id, t[1] if t is Array and t.size() > 1 and t[1] is Dictionary else {}])
 	if things.is_empty():
 		return out
+	if last > 0:
+		things = things.slice(-last)
 	var at := place(block) + Vector2i(int(r[0]), int(r[1]))
 	for j in int(r[3]):
 		for i in int(r[2]):
 			var t: Array = things[(j * int(r[2]) + i) % things.size()]
-			out.append([t[0], at + Vector2i(i, j) * int(r[4]), t[1]])
+			out.append([t[0], at + Vector2i(i, j) * _step(r), t[1]])
 	return out
+
+
+## The cells from one thing of rows `r` (a block's `rows`) to the next, east and south.
+static func _step(r: Array) -> Vector2i:
+	return Vector2i(int(r[4]), int(r[-1]))
 
 
 ## The cells round block `block`'s things kept clear of the wild trees (its `margin`; a thing stands on 2 by 2, the
@@ -197,7 +214,8 @@ static func _box(block: String) -> Rect2i:
 	if list.is_empty():
 		return Rect2i()
 	var rows: Dictionary = plan()[block]
-	var side := maxi(2, int(rows.rows[4]) - 1)
+	var step := _step(rows.rows)
+	var side := maxi(2, mini(step.x, step.y) - 1)
 	var box := Rect2i(list[0][1], Vector2i(side, side))
 	for t: Array in list:
 		box = box.merge(Rect2i(t[1], Vector2i(side, side)))

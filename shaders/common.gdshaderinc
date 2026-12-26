@@ -137,7 +137,7 @@ global uniform float leaf_amount;
 global uniform float leaf_litter;
 #include "res://shaders/noise.gdshaderinc"
 // One texel per column: r = the level of the highest cell that keeps the weather off,
-// plus one, over 255; g = 1 under a tree's crown (see roof_map.gd).
+// plus one, over 255; g = the kind of leaves that fall there in autumn (see roof_map.gd).
 global uniform sampler2D roof_map : filter_nearest;
 // (Every sampler here takes a texture unit in each shader including this, see
 // MAX_SAMPLERS in tools/lint.py. So the samplers only a few shaders read live in
@@ -542,6 +542,12 @@ float roof_cover(vec2 xz, float y) {
 	vec4 over = vec4(lessThan(vec4(y), (tops * 255.0 - 1.0) * CELL - 0.01));
 	vec2 r = mix(over.xy, over.zw, f.x);
 	return mix(r.x, r.y, f.y);
+}
+
+// How much roof (roof_cover) keeps the ground at xz dry in the rain: from right at the roof's edge to nearly half a cell in
+// under it, in lobes with a texel here and there on its own (`jitter` a random number of the texel).
+float wet_edge(vec2 xz, float jitter) {
+	return 0.52 + 0.43 * clamp(noise_at(floor(xz * TEXELS) / TEXELS * 3.0) * 1.4 - 0.35 + 0.3 * jitter, 0.0, 1.0);
 }
 
 // True where point xz at height y, open to the sky itself, lies in the rim along the edge of
