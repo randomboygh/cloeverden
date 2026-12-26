@@ -280,6 +280,7 @@ func _init(w, g, c: Clock, r, p) -> void:
 	storms = Storms.new(world, clock, actions)
 	wildfire = Wildfire.new(world, clock, actions)
 	wildfire.placed = placed
+	actions.wildfire = wildfire
 	wildlife = Wildlife.new()
 	wildlife.world = world
 	wildlife.gen = gen

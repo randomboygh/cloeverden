@@ -1,0 +1,12 @@
+# Phrases of the game in this language (src/shared/content/lang.gd); written by
+# tools/lang_check.py --write: fill the empty ones, keep %s %d in their order.
+
+# content/tools/fire_arrow/bundle.yaml
+"[tools.fire_arrow.bundle]": "Fire arrows"
+
+# content/tools/fire_arrow/data/items.yaml
+"[tools.items.fire_arrow]": "Fire arrow"
+"[tools.items.fire_arrow.about]": "A tarred rag round the head takes light as the bow is drawn. It lights the dark, sets dry grass and trees on fire and lights campfires from afar."
+
+# content/tools/fire_arrow/data/recipes.yaml
+"[tools.recipes.fire_arrow]": "Fire arrows"

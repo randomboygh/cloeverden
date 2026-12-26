@@ -335,6 +335,8 @@ var line_at := Vector3.INF
 ## work (an arrow drawn to the cheek, a sling swung, a spear drawn back, a blade raised) while it stands.
 var draw_pose := -1.0
 var draw_at := Vector3.INF
+## Whether what is drawn burns (a fire arrow, an item's `burning_shot`).
+var shot_burns := false
 var line_bite := false
 var line_float := 1
 var fishing_line: MeshInstance3D
@@ -356,6 +358,10 @@ const KITE_HAND := 0.6
 const ROD_OUT := 3
 const ROD_AHEAD := 0.75
 const ROD_HIGH := 1.05
+## Where the head of an arrow drawn is when the frame shows none (shot_head): ahead of the body and over the feet (world
+## units).
+const HEAD_AHEAD := 0.35
+const HEAD_HIGH := 0.75
 ## The share of a draw from which the figure shows the weapon drawn to the full (its pose's third frame).
 const DRAWN_FROM := 0.35
 ## Where the flames of the lights held burn, in world units, one a hand that holds
@@ -700,7 +706,11 @@ func animate(dir: Vector2, speed: float, delta: float) -> void:
 				facing = SpriteSheet.direction_of(to)
 		var frames: int = sheet.animations[pose].frames.size()
 		# A blade held on to strike harder (WeaponAim.begin_blow) stays raised: its next frame is the cut.
-		var f := clampi(2 if draw_pose >= DRAWN_FROM and pose != "slash" else 1, 0, maxi(frames - 2, 0))
+		# (A bow's third frame is loosed already, the arrow gone: it is nocked, then drawn.)
+		var full := 1 if pose == "aim" else 2
+		var f := clampi(full if draw_pose >= DRAWN_FROM and pose != "slash" else full - 1, 0, maxi(frames - 2, 0))
+		if pose == "slash":
+			f = mini(1, maxi(frames - 2, 0))
 		anim = pose
 		anim_time = (f + 0.5) / sheet.animations[pose].fps
 		return
@@ -1215,9 +1225,27 @@ func _rod_tip() -> Vector3:
 		var to := Vector2(line_at.x - position.x, line_at.z - position.z)
 		var ahead := to.normalized() * minf(ROD_AHEAD, to.length())
 		return position + Vector3(ahead.x, ROD_HIGH, ahead.y)
+	return _pixel_at(tip, f.z == 1)
+
+
+## Where the head of the burning arrow on the bow drawn is (`shot_burns`), INF for none.
+func shot_head() -> Vector3:
+	if not shot_burns or draw_pose < 0.0:
+		return Vector3.INF
+	var f := sheet.frame_at(drawn_facing(), anim, anim_time)
+	var tip: Variant = sheet.tips.get(Vector2i(f.x, f.y))
+	if tip != null:
+		return _pixel_at(tip, f.z == 1)
+	# Seen from behind the bow is before the body, out of sight: the flame burns there all the same.
+	var s := Vector2(draw_at.x - position.x, draw_at.z - position.z).normalized() if draw_at.is_finite() else Vector2.ZERO
+	return position + Vector3(s.x * HEAD_AHEAD, HEAD_HIGH, s.y * HEAD_AHEAD)
+
+
+## Where pixel `tip` of the frame shown (`flipped`) is, in world units.
+func _pixel_at(tip: Vector2i, flipped: bool) -> Vector3:
 	var size := sheet.frame_size
 	var px := 1.0 / PixelView.PIXELS_PER_UNIT
-	var x: int = size.x - 1 - tip.x if f.z == 1 else tip.x
+	var x: int = size.x - 1 - tip.x if flipped else tip.x
 	var across: float = (x + 0.5 - floorf(size.x / 2.0)) * px
 	var up: float = (size.y - tip.y - 0.5) * px / PixelView.slope
 	# A little towards the viewer, so the line starts in front of the figure.

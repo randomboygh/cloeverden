@@ -104,11 +104,14 @@ func begin(source: int, point := Vector3.INF, animal = null) -> bool:
 	var item := Tools.weapon(id)
 	if not Tools.shoots(item) or game.player == null:
 		return false
-	var ammo: String = item.ammo if item.ammo != "" else item.id
+	var ammo := Tools.shot_of(item, game.character.count, game.character.shot_pick)
 	if game.character.count(ammo) == 0:
 		# The server says why (ActionsFight.shoot), as a press always did.
 		return false
 	drawing = true
+	game.player.shot_burns = Items.get_item(ammo).get("burning_shot", 0.0) > 0.0
+	if game.player.shot_burns:
+		game.sound.play("ignite", game.player.position, 0.5, 1.3)
 	_since = Time.get_ticks_msec()
 	_source = source
 	_item_id = id

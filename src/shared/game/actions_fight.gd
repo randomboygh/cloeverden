@@ -266,6 +266,8 @@ const LOOSE_POWER := 0.4
 const LOOSE_RANGE := 0.5
 ## How far past a body's edge (world units) a shot's line still meets it.
 const SHOT_GRACE := 0.12
+## A burning shot aimed farther than this (world units) comes down at the point aimed at; nearer, only the way was given.
+const PLACED_FROM := 1.5
 
 
 ## `who` begins to draw the weapon that shoots in the hand in use (`on`), or lets it down unshot: the shot that
@@ -355,7 +357,9 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	var item := Tools.weapon(who.held())
 	if not Tools.shoots(item):
 		return {}
-	var ammo: String = item.ammo if item.ammo != "" else item.id
+	var picked: Variant = who.get("shot_pick")
+	var ammo := Tools.shot_of(item, who.inventory.count, picked if picked is String else "")
+	var shot_item := Items.get_item(ammo)
 	if who.inventory.count(ammo) == 0:
 		who.nag("ammo", Lang.line("[nothing_to_shoot_needs]", [Items.title(ammo)]))
 		return {"swing": IDLE_SWING}
@@ -377,6 +381,12 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	# Where in the wedge it flies: two dice, so the middle is likelier than the edges.
 	var dir := aimed.rotated(spread(who, share) * (Dice.unit() + Dice.unit() - 1.0))
 	var reach := shot_reach(item, share)
+	var burns: bool = shot_item.get("burning_shot", 0.0) > 0.0
+	if burns and aim.is_finite():
+		# A burning shot comes down where it was aimed (a press on the ground), not as far as it flies.
+		var off := Vector2(aim.x - at.x, aim.z - at.z).length()
+		if off > PLACED_FROM:
+			reach = minf(reach, off)
 	var a = wildlife.on_line(at, dir, reach, SHOT_GRACE) if wildlife != null else null
 	# Another player whom one may hit, nearer than the animal, takes the shot.
 	var foe = _foe_on_line(who, dir, reach)
@@ -406,6 +416,12 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		var m: int = world.get_cell(c.x, c.y, c.z)
 		if Mat.is_solid(m) and m != Mat.LEAVES:
 			end = from.lerp(to, float(i - 1) / steps)
+			a = null
+			foe = null
+			break
+		if burns and placed != null and not placed.cold_fire_at(c).is_empty():
+			# A cold campfire on the way takes a burning shot (_set_light).
+			end = from.lerp(to, float(i) / steps)
 			a = null
 			foe = null
 			break
@@ -442,9 +458,13 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 		did.emit(who, "training", target.item)
 		# An arrow or a stone sticks in it (a thrown spear keeps its wear: it falls at its foot, as when it is full).
 		land = fall_through(_cell_at(end))
-	if target.is_empty() or ammo == item.id or not placed.stick(target, ammo):
-		world.add_drop(ammo, land, Dice.angle(), data)
+	# What is left of a shot that burns lies there (`spent`: a plain arrow), and what it fell on takes light.
+	var left: String = ammo if not burns else shot_item.get("spent", "")
+	if left != "" and (target.is_empty() or ammo == item.id or not placed.stick(target, left)):
+		world.add_drop(left, land, Dice.angle(), data)
 		drops_changed.emit(WorldData.chunk_key(floori(land.x / CELL), floori(land.z / CELL)))
+	if burns:
+		_set_light(who, end, land)
 	var done := _work(item.swing, "", end)
 	done.hit = a != null or struck or not target.is_empty()
 	var flies_to := end if up or not target.is_empty() else land
@@ -452,6 +472,21 @@ func shoot(who, aim := Vector3.INF, share := -1.0) -> Dictionary:
 	if a != null:
 		done.animal = a.id
 	return done
+
+
+## A burning shot of `who` that met something at `end` and lies at `land` (world units) sets light to what is there: a cold
+## campfire it fell on, else the tree or the grass of the column (Wildfire.ignite, by how dry it is).
+func _set_light(who, end: Vector3, land: Vector3) -> void:
+	for p: Vector3 in [end, land]:
+		var c := _cell_at(p)
+		if placed != null and placed.light_by_shot(who, c):
+			return
+	if wildfire == null:
+		return
+	for p: Vector3 in [end, land]:
+		var c := _cell_at(p)
+		if Dice.unit() < wildfire.dryness() and wildfire.ignite(Vector2i(c.x, c.z)):
+			return
 
 
 ## The other player along a shot's line `dir` from `who` within `reach` (Fights.on_line) whom `who` may hit; a word

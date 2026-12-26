@@ -2213,6 +2213,9 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	var arc: float = float(shot[4]) if shot.size() > 4 else flat.length() * 0.12
 	_fit_way(node, from, to, arc)
 	game.world_root.add_child(node)
+	var item := Items.get_item(shot[0])
+	if float(item.get("burning_shot", 0.0)) > 0.0:
+		game.effects.burning_shots.fly(node, turn * Vector3(4.0, 1.0, 0.0), to, item.burning_shot)
 	var tween := node.create_tween()
 	if later > 0.0:
 		# Shown only once it leaves the hand (an arrow loosed on the shot's third frame).
@@ -2224,7 +2227,9 @@ func fly_shot(shot: Array, later := 0.0) -> void:
 	tween.tween_callback(node.queue_free)
 	# The thing the server laid where it lands waits for it (_flying_to), drawn again as it gets there.
 	var key := Vector2i(floori(to.x / CELL) >> WorldData.SHIFT, floori(to.z / CELL) >> WorldData.SHIFT)
-	var one := [shot[0], to, Time.get_ticks_msec() + int((later + maxf(0.05, float(shot[3]))) * 1000.0)]
+	# (What lies there is what is left of a shot that burns, `spent`.)
+	var lies: String = item.get("spent", "") if item.get("spent", "") != "" else shot[0]
+	var one := [lies, to, Time.get_ticks_msec() + int((later + maxf(0.05, float(shot[3]))) * 1000.0)]
 	_flying = _flying.filter(func(f: Array) -> bool: return Time.get_ticks_msec() < int(f[2]))
 	_flying.append(one)
 	if game.chunks.is_shown(key):

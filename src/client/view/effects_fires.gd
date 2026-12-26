@@ -640,7 +640,7 @@ func warm_lights(view: Vector2) -> int:
 	for rec: Dictionary in _near_lamps(view):
 		if rec.light.visible and PixelView.screen_plane(rec.at).distance_squared_to(view) < WARM_NEAR * WARM_NEAR:
 			n += 1
-	return n + 1
+	return n + burning_shots.lights() + 1
 
 
 ## Puts out campfire `rec` (see add_campfire): the flames, smoke and light go, its warmth
