@@ -5,7 +5,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## under them the sample books every bookcase shows (Books.samples, read only).
 ## Whoever may build where it stands sees under them, after a section strip,
 ## the written books in their bag: a tap sets one on the bookcase (Protocol.BOOK_SHELVE) while it has room.
-## The list follows the bookcase as it comes anew (another's book set there or taken). «Закрыть» or Escape closes
+## The list follows the bookcase as it comes anew (another's book set there or taken). the cross or Escape closes
 ## it. `game` is the Main node; it stands in Hud.sign_window.
 
 const Items := preload("res://src/shared/content/items.gd")
@@ -51,7 +51,6 @@ func _ready() -> void:
 	_rows = Kit.column(4)
 	_scroll = Kit.scroll(_rows)
 	box.add_child(_scroll)
-	box.add_child(Kit.button("[close]", close, WIDTH, ROW_H))
 	refresh()
 	game.placed.added.connect(_on_added)
 	game.character.state_changed.connect(refresh)

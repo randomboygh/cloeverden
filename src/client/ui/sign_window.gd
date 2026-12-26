@@ -4,7 +4,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## player may build where it stands (Territory "build", the client's copy of the land),
 ## else the text to read and who may write it. «Сохранить» writes the lines through the
 ## server (Protocol.SIGN_WRITE, Placed.write), «Повернуть» turns a sign that is not on a
-## wall a quarter (SIGN_TURN), «Закрыть» or Escape closes it. It covers the whole screen
+## wall a quarter (SIGN_TURN), the cross or Escape closes it. It covers the whole screen
 ## over a shade of the world behind; when the keyboard leaves the screen too short, the
 ## panel goes to its top (a window of the UI kit). `game` is the Main node. While a field has the keys, they do
 ## not walk the player (Controls._typing).
@@ -146,7 +146,6 @@ func _ready() -> void:
 		box.add_child(_button("[save]", save, true))
 		if not rec.get("wall", false):
 			box.add_child(_button("[turn]", turn))
-	box.add_child(_button("[close]", close))
 	if writes and OS.has_feature("web") and game.settings.keys_log:
 		JavaScriptBridge.eval(KEYS_LOG, true)
 		_keys = JavaScriptBridge.get_interface("cloeverden_keys")

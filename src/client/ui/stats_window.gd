@@ -26,7 +26,6 @@ func _ready() -> void:
 	_page.show_load(told())
 	_list = Kit.scroll(_page, false)
 	box.add_child(_list)
-	box.add_child(Kit.button("[close]", back))
 	if game.host == null:
 		game.perf.count_bytes(_bytes)
 	show_fitted()

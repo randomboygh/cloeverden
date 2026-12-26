@@ -22,6 +22,7 @@ func _init(g) -> void:
 
 
 func _ready() -> void:
+	closes = false
 	build("[server_still_runs]", 8, Kit.WIDTH)
 	var node: Node = game.link.hosted
 	# The host is on it too.

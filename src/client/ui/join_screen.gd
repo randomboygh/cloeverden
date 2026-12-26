@@ -18,7 +18,7 @@ extends "res://src/client/ui/kit/window.gd"
 ## stand left, the lists right (Kit.double_fits). The row of the server in the address field stands on «Персонаж» too:
 ## one new to the game who came by a friend's link sees there how players fight, before they join. Enter in
 ## the name goes on to «Сервер» (to the password once an address is in).
-## «Подключиться» says `chosen` with the address, the name and the password; «Назад» (or
+## «Подключиться» says `chosen` with the address, the name and the password; the cross (or
 ## Escape) says `cancelled`. Why the last joining failed shows over the buttons. When the
 ## keyboard leaves the screen too short, the panel goes to its top so the fields stay in
 ## sight. It covers the whole screen over a shade of the world behind. `game` is the Main
@@ -72,11 +72,9 @@ var _going_wide := float(WIDTH)
 var _going_as: Array = []
 ## The trash buttons: two taps each.
 var _bins := TwoTap.new()
-## The two halves of «Сервер» and the buttons under the pages: side by side where the window is double.
+## The two halves of «Сервер», side by side where the window is double, and the button under the pages.
 var _halves: BoxContainer
-var _foot: BoxContainer
 var _go: Button
-var _back: Button
 ## «Код персонажа» under the name (CodeWindow), for one who has a character on servers already.
 var _code: Button
 ## The tabs, «Персонаж» and «Сервер», their pages, the tab shown.
@@ -169,16 +167,9 @@ func _ready() -> void:
 	_error = Kit.note("", 0.0, UiStyle.DANGER)
 	box.add_child(_error)
 	_say(_start_error)
-	# The buttons under the pages stand flush with the frame's room, as in every window.
-	_foot = BoxContainer.new()
-	_foot.vertical = true
-	_foot.add_theme_constant_override("separation", 6)
-	box.add_child(_foot)
+	# The button under the pages stands flush with the frame's room, as in every window.
 	_go = Kit.accent_button("[connect]", submit, 0.0, ROW_H + 4)
-	_back = Kit.button("[back]", back, 0.0, ROW_H + 4)
-	for b: Button in [_go, _back]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_foot.add_child(b)
+	box.add_child(_go)
 	show_tab(0 if _name.text.strip_edges() == "" else 1)
 	show_fitted()
 	_announce.call_deferred()
@@ -187,7 +178,7 @@ func _ready() -> void:
 ## As tall as its longest tab, whichever is shown, so the window never changes its height
 ## on a tab, or as the screen lets it (a phone on its side): then both pages scroll, the
 ## bar's room beside them (none, and no bar, unless the rows need it), and «Подключиться»
-## and «Назад» stay on the screen.
+## stays on the screen.
 func layout(screen: Vector2) -> void:
 	if _character != null:
 		# The figure as big as the inventory draws it on this screen.
@@ -199,10 +190,6 @@ func layout(screen: Vector2) -> void:
 	_character.alignment = BoxContainer.ALIGNMENT_CENTER
 	_halves.vertical = not double
 	_halves.add_theme_constant_override("separation", Kit.COLUMN_GAP if double else 6)
-	# The buttons in one line on any screen wider than tall: a large interface leaves the pages little height there.
-	var across := screen.x > screen.y
-	_foot.vertical = not across
-	_foot.move_child(_back, 0 if across else 1)
 	_going_wide = 2 * WIDTH + Kit.COLUMN_GAP if double else WIDTH
 	_tabs.custom_minimum_size.x = _going_wide
 	_tell_going()
@@ -239,8 +226,8 @@ func _announce() -> void:
 
 
 func _print_rects() -> void:
-	Journal.info("ui", "join screen shown: url %s, name %s, go %s, back %s" % [_url.get_global_rect(), _name.get_global_rect(),
-		_go.get_global_rect(), _back.get_global_rect()])
+	Journal.info("ui", "join screen shown: url %s, name %s, go %s, close %s" % [_url.get_global_rect(), _name.get_global_rect(),
+		_go.get_global_rect(), cross.get_global_rect()])
 
 
 ## A field under a section strip naming it (icon `icon`); Enter in it goes to the next

@@ -22,7 +22,7 @@ const ROW_H := 34
 const LOOK_EVERY := 0.2
 ## The room between the groups of a code in the well.
 const GROUPS_GAP := 14
-## The width of «Назад» and of «Вернуть» in the row of a character set aside.
+## The width of «Вернуть» in the row of a character set aside.
 const SMALL := 96
 ## The lines the words over the code and those over the field keep the room of, so that the window stands still as they
 ## change.
@@ -46,8 +46,6 @@ var _warning: Label
 var _field: LineEdit
 ## The line over the field: what it is for, then how far the code typed is.
 var _state: Label
-var _foot: HBoxContainer
-var _back: Button
 var _go: Button
 var _taps := TwoTap.new()
 ## What the last thing done came to, said in green in the place of what the code is for; "" none.
@@ -68,13 +66,8 @@ func _ready() -> void:
 		half.custom_minimum_size.x = Kit.WIDTH
 		_halves.add_child(half)
 	_fill_other()
-	_foot = Kit.row(GAP)
-	_back = Kit.button("[back]", back, SMALL, ROW_H)
-	_foot.add_child(_back)
 	_go = Kit.accent_button("[play_this_character]", _take, 0, ROW_H)
-	_go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_foot.add_child(_go)
-	box.add_child(_foot)
+	box.add_child(_go)
 	# One that has been on servers has a character there: its code is worked out as it is first asked for.
 	set_process(PlayerCode.known() == "" and not ServerList.recent().is_empty() and PlayerCode.mine() == "")
 	_fill_own()
@@ -102,9 +95,6 @@ func layout(screen: Vector2) -> void:
 	_halves.add_theme_constant_override("separation", Kit.COLUMN_GAP if double else GAP + 2)
 	for half: VBoxContainer in [_own, _other]:
 		half.custom_minimum_size.x = Kit.ROW if double else Kit.WIDTH
-	# Side by side each button stands under its half.
-	_foot.add_theme_constant_override("separation", Kit.COLUMN_GAP if double else GAP)
-	_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL if double else Control.SIZE_FILL
 
 
 func back() -> void:
