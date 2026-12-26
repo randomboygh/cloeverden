@@ -299,9 +299,9 @@ func _on_event(kind: String, args: Variant) -> void:
 			if args is Array and args.size() == 1 and args[0] is Vector3 and args[0].is_finite() and game.host == null:
 				game.actions.struck.emit(args[0])
 		Protocol.RANG:
-			if args is Array and args.size() == 3 and args[0] is Vector3 and args[0].is_finite() and args[1] is float \
-					and args[1] >= 0.0 and args[1] <= 4096.0 and args[2] is float and args[2] >= 0.0 and args[2] <= 600.0:
-				game.bell_rang(args[0], args[1], args[2])
+			if args is Array and args.size() == 4 and args[0] is Vector3 and args[0].is_finite() and args[1] is float \
+					and args[1] >= 0.0 and args[1] <= 4096.0 and args[2] is float and args[2] >= 0.0 and args[2] <= 600.0 and args[3] is String:
+				game.bell_rang(args[0], args[1], args[2], args[3])
 		Protocol.METEOR:
 			if args is Array and args.size() == 2 and args[0] is Vector3 and args[0].is_finite() and args[1] is bool:
 				game.meteor_falls(args[0], args[1])

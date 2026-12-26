@@ -29,7 +29,7 @@
   model: pallasite_lamp
   light: 5.0
   cold_light: "#ffd45e"
-# A bowl of it on a cushion: touched, it sings long and clear.
+# A bowl of it on a cushion: touched on a table, it sings long and clear (Placed.ring), heard in the whole house.
 - id: singing_bowl
   title: "[tools.items.singing_bowl]"
   description: "[tools.items.singing_bowl.about]"
@@ -39,7 +39,10 @@
   icon: singing_bowl
   model: singing_bowl
   on_table: true
-# A cut and etched piece on a stand, its plate says when it fell and who found it.
+  bell_reach: 40.0
+  bell_sound: bowl_ring
+  bell_call: 0.0
+# A cut and etched piece on a stand, its plate says the day it fell.
 - id: sky_shard
   title: "[tools.items.sky_shard]"
   description: "[tools.items.sky_shard.about]"
@@ -49,3 +52,4 @@
   icon: sky_shard
   model: sky_shard
   on_table: true
+  day_plate: true

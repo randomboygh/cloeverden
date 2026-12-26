@@ -90,6 +90,10 @@ const DUCK := Vector2(0.35, 2.5)
 const TICK_EVERY := Vector2(0.35, 1.5)
 const TICK_LOUD := Vector2(0.18, 0.36)
 const TICK_NEAR := 9.0
+## Water poured on it goes up as steam: how many specks, how long they rise (seconds), how fast at first (world units a
+## second) and how fast they are drawn up on; how loud it hisses.
+const STEAM := [190, 2.0, Vector2(0.6, 3.6), -0.5]
+const STEAM_LOUD := 0.8
 
 var game
 var _fx
@@ -101,6 +105,7 @@ var _blast: MeshInstance3D
 var _plume: MeshInstance3D
 var _clods: CPUParticles3D
 var _embers: CPUParticles3D
+var _steam: CPUParticles3D
 var _glow: OmniLight3D
 var _rising: CPUParticles3D
 ## The chunks of the wood the blow goes over: [how far their nearest and their farthest point lie from the strike, the
@@ -147,6 +152,9 @@ func _init(g, fx) -> void:
 	_embers = _thrown(EMBERS, 2.0)
 	_embers.color_ramp = _fx._ramp([Color(1.0, 1.0, 0.85, 1.0), Color(1.0, 0.82, 0.32, 1.0), Color(1.0, 0.45, 0.12, 1.0),
 		Color(0.7, 0.16, 0.06, 0.0)])
+	_steam = _thrown(STEAM, 2.0)
+	_steam.explosiveness = 0.7
+	_steam.spread = 28.0
 
 
 ## An emitter of what is thrown up at once as `what` says (CLODS), specks of `px` pixels.
@@ -249,6 +257,8 @@ func _fly(delta: float) -> void:
 	way.y = -way.y
 	var px := way.length() / PX
 	_trail.position = PixelView.snap(a)
+	# Drawn in the plane of the picture: from the player's own eyes (the test views) only its light is seen.
+	_trail.visible = not game.view.perspective
 	mat.set_shader_parameter(&"way", way.normalized())
 	mat.set_shader_parameter(&"speed", px / length * _speed())
 	mat.set_shader_parameter(&"span", Vector2(-40.0, px + 80.0))
@@ -363,9 +373,12 @@ func _find_stone() -> void:
 		for p in at:
 			if first == Vector3.INF or p.distance_squared_to(eye) < first.distance_squared_to(eye):
 				first = p
+	var was := _stone_cells
 	_stone_cells = 0
 	if first == Vector3.INF:
 		# Where it was it dies down (_smoke).
+		if was > 0 and _is_cold(_stone_at):
+			_quenched()
 		return
 	var middle := Vector3.ZERO
 	var low := INF
@@ -377,6 +390,31 @@ func _find_stone() -> void:
 				_stone_cells += 1
 	middle /= _stone_cells
 	_stone_at = Vector3(middle.x, low + 0.1, middle.z - 0.1)
+
+
+## Whether a cold stone lies about `at`, where the hot one did (its chunk may have gone too).
+func _is_cold(at: Vector3) -> bool:
+	var c := Vector3i((at / CELL).floor())
+	var cold: int = Mat.BY_ROLE.get("meteorite", -1)
+	for x in range(-2, 3):
+		for y in range(-1, 3):
+			for z in range(-2, 3):
+				if cold >= 0 and game.world.get_cell(c.x + x, c.y + y, c.z + z) == cold:
+					return true
+	return false
+
+
+## The hot stone went cold under water: it hisses and steam goes up.
+func _quenched() -> void:
+	if _stone_at.distance_to(game.player.position) >= STONE_NEAR:
+		return
+	var color := smoke_color().lerp(Color.WHITE, 0.25)
+	_steam.color_ramp = _fx._ramp([color, color, color.darkened(0.12), Color(color.darkened(0.2), 0.0)])
+	_steam.position = _stone_at + Vector3(0.0, 0.6, 0.0)
+	_steam.restart()
+	_steam.emitting = true
+	if game.get("sound") != null:
+		game.sound.play("meteor_hiss", _stone_at, STEAM_LOUD)
 
 
 ## The hot stone smokes and glows, ever less as it dies down, and ticks.

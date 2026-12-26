@@ -611,6 +611,8 @@ func finish(job: Dictionary, cap: int, away: AwayWork = null) -> void:
 		if id == r.makes and Items.holds(id) > 0:
 			worn = Items.holds(id) - Crafting.water_out(r, job.get("took", []))
 		var own: String = job.get("dye", "") if id == r.makes else ""
+		if own == "" and Items.get_item(id).get("day_plate", false):
+			own = _plate()
 		var text := Marks.join(id, own if own != "" else Picture.made(id), Mastery.signature(who, id))
 		_receive(id, got[id], worn, by_hand(r, id, q), text, away)
 		if id != r.makes:
@@ -623,6 +625,13 @@ func finish(job: Dictionary, cap: int, away: AwayWork = null) -> void:
 	else:
 		who.say(Lang.line("[done]", [r.title]))
 	made.emit(r)
+
+
+## The words on the plate of a thing made now of what fell from the sky (`day_plate`): the day the last stone did
+## (Calendar.last_fall), "" for none.
+func _plate() -> String:
+	var clock: Variant = who.get("clock")
+	return str(clock.calendar.last_fall) if clock != null and clock.calendar.last_fall >= 0 else ""
 
 
 ## The quality of thing `id` that a work of recipe `r` of quality `q` gives: what the recipe is for comes out better

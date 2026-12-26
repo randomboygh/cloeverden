@@ -36,11 +36,12 @@ const SOUNDS := {
 	# Nature: one-off.
 	"cricket": ["sounds/nature", 6, false],
 	"thunder": ["sounds/nature", 6, false],
-	# A meteor (MeteorView): it flies over, strikes far off or before the eye, and its iron ticks as it cools.
+	# A meteor (MeteorView): it flies over, strikes far off or before the eye, its iron ticks as it cools, or hisses under water.
 	"meteor_fly": ["sounds/nature", 1, false],
 	"meteor_boom": ["sounds/nature", 2, false],
 	"meteor_strike": ["sounds/nature", 1, false],
 	"meteor_tick": ["sounds/nature", 4, false],
+	"meteor_hiss": ["sounds/nature", 1, false],
 	"bird": ["animals/sparrow", 5, false],
 	# The player.
 	"step_grass": ["sounds/player", 4, false],
@@ -501,6 +502,25 @@ func _meteor_tick(v: int) -> PackedFloat32Array:
 	if v % 2 == 1:
 		b = Synth.mix(b, b.duplicate(), 0.5, 0.09)
 	return Synth.normalize(b, 0.4)
+
+
+## A bucket of water on hot iron: it bursts into steam, spits and bubbles, and the hiss dies away.
+func _meteor_hiss(_v: int) -> PackedFloat32Array:
+	var span := 2.8
+	var steam := Synth.highpass(Synth.white(span, rng), 2600.0)
+	steam = Synth.shape(steam, func(t: float, _l: float) -> float: return minf(t / 0.02, 1.0) * (0.8 * exp(-t / 0.22) + 0.4 * exp(-t / 0.85)))
+	var breath := Synth.bandpass(Synth.white(span, rng), func(t: float) -> float: return 1500.0 - 260.0 * t, 0.8)
+	breath = Synth.shape(breath, func(t: float, _l: float) -> float: return minf(t / 0.05, 1.0) * exp(-t / 0.5))
+	var spit := Synth.grains(span, 64.0, 0.008, 2600.0, 1.8, rng, 2.5)
+	spit = Synth.shape(spit, func(t: float, _l: float) -> float: return minf(t / 0.12, 1.0) * exp(-t / 0.7))
+	var boil := Synth.grains(span, 30.0, 0.035, 480.0, 2.6, rng, 2.0)
+	boil = Synth.shape(boil, func(t: float, _l: float) -> float: return minf(t / 0.2, 1.0) * exp(-t / 0.8))
+	var b := Synth.gain(Synth.normalize(steam, 1.0), 0.8)
+	b = Synth.mix(b, Synth.normalize(breath, 1.0), 0.5)
+	b = Synth.mix(b, Synth.normalize(spit, 1.0), 0.35)
+	b = Synth.mix(b, Synth.normalize(boil, 1.0), 0.4)
+	b = Synth.shape(b, func(t: float, l: float) -> float: return minf((l - t) / 0.5, 1.0))
+	return Synth.normalize(b, 0.7)
 
 
 ## Sound `b` with its loudness held at most `ceiling` (0..1 of its peak): the gain falls

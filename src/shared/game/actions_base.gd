@@ -187,6 +187,17 @@ func _changed(cell: Vector3i) -> void:
 	cell_changed.emit(cell)
 
 
+## Cells `cells` become material `m` as the land's own, not somebody's work (a stone fallen from the sky, Meteor).
+func lay_natural(cells: Array[Vector3i], m: int) -> void:
+	for cell in cells:
+		world.set_cell(cell.x, cell.y, cell.z, m)
+		world.set_natural(cell.x, cell.y, cell.z, true)
+	world.refresh_shapes()
+	cells_set.emit(cells)
+	for cell in cells:
+		_changed(cell)
+
+
 # --- Trees -------------------------------------------------------------------------
 
 

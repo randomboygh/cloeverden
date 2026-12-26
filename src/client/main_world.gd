@@ -360,9 +360,9 @@ func meteor_falls(at: Vector3, near: bool) -> void:
 ## A bell rang at `at` (Protocol.RANG): its peal heard as far as `reach` (world units), a mark at the
 ## screen's edge when it is off the screen, and its mark on the maps for `call` seconds when the
 ## player or a teammate rang it.
-func bell_rang(at: Vector3, reach: float, call: float) -> void:
-	if sound != null:
-		sound.far("bell_ring", at, reach)
+func bell_rang(at: Vector3, reach: float, call: float, voice: String) -> void:
+	if sound != null and voice != "":
+		sound.far(voice, at, reach)
 		sound.mark_at(at)
 	if call > 0.0 and hud != null and hud.minimap != null:
 		hud.minimap.call_at(at, call)

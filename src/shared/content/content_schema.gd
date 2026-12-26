@@ -407,6 +407,8 @@ const SCHEMAS := {
 		# each cell a level (Placed.top_levels, tap_top).
 		"shelves": {"type": "list", "of": "int", "min": 1, "max": 31, "default": []},
 		"on_table": {"type": "bool", "default": false},
+		# A plate on it says the day the last stone fell from the sky before it was made (Workshop, Placed.plate_day).
+		"day_plate": {"type": "bool", "default": false},
 		"top_light": {"type": "float", "min": 0.0, "max": 16.0, "default": 0.0},
 		# Insects (backlog 2г item 12, ActionsCatch): an item with `insect` is a live insect caught with a net (a
 		# tool of class `net`); held, the action button lets it go, and a tap on a case (`pins`) pins it there.
@@ -710,10 +712,11 @@ const SCHEMAS := {
 		# Seconds of play of the way walked a compass shows on the maps as a line (Minimap.draw_trail; without one only
 		# the last minute shows, dotted).
 		"compass_trail": {"type": "float", "min": 0.0, "max": 1800.0, "default": 600.0},
-		# Set down, a touch rings it (a bell, Placed.ring): every player within this many cells hears it, the farther
-		# the quieter, and the ringer and their team see where it rang at the edge of the minimap for `bell_call`
-		# seconds.
+		# Set down, or on a table (`on_table`), a touch rings it with `bell_sound` (a bell, Placed.ring, tap_top): every
+		# player within this many cells hears it, the farther the quieter, and the ringer and their team see where it rang
+		# at the edge of the minimap for `bell_call` seconds.
 		"bell_reach": {"type": "float", "min": 0.0, "default": 0.0},
+		"bell_sound": {"type": "sound", "default": ""},
 		"bell_call": {"type": "float", "min": 0.0, "max": 600.0, "default": 60.0},
 		# A musical instrument (decision 210, Music): held, «Play» opens the music window. `instrument` is the
 		# melody's track it plays along to someone who started (Melody.TRACKS, "" none); a note of row r is

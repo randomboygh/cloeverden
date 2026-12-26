@@ -765,7 +765,7 @@ const FIRES := "fires"
 const STRIKE := "strike"
 ## A bell rang within its `bell_reach` of the player (Placed.ring): [where (world units, the bell's
 ## middle), how far it is heard (world units), seconds its mark is kept on the minimap: the bell's
-## `bell_call` when the player or a teammate rang it, 0 when another did].
+## `bell_call` when the player or a teammate rang it, 0 when another did, its `bell_sound`].
 const RANG := "rang"
 ## A stone flies over the world and comes down (Meteorites.flew): [where (world units), whether that is the place itself].
 ## Told so only to those near it; the others learn no more than the side it goes down on (the middle of the circle their maps

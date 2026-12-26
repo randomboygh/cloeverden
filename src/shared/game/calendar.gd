@@ -18,6 +18,8 @@ var waiting: Array = []
 ## Those that came down lately: [id, the day it did (Clock.now), x, z: the middle of its circle on the maps (cells)] each,
 ## put here by the server's Meteorites.
 var fallen: Array = []
+## The day of the game (Clock.day) the last stone fell from the sky, -1 for none yet; put here by the server's Meteorites.
+var last_fall := -1
 ## The phenomenon the playtest page holds (Cheats), "" for none.
 var pin := ""
 

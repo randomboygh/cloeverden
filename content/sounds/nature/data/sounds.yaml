@@ -36,7 +36,8 @@
 - id: thunder
   title: "[sounds.sounds.thunder]"
   variants: 6
-# A meteor (MeteorView): it flies over, strikes beyond the horizon or before the eye, and its iron ticks as it cools.
+# A meteor (MeteorView): it flies over, strikes beyond the horizon or before the eye, its iron ticks as it cools, or
+# hisses under water.
 - id: meteor_fly
   title: "[sounds.sounds.meteor_fly]"
 - id: meteor_boom
@@ -48,3 +49,5 @@
   title: "[sounds.sounds.meteor_tick]"
   variants: 4
   volume: 0.4
+- id: meteor_hiss
+  title: "[sounds.sounds.meteor_hiss]"

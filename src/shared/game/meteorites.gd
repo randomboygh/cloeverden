@@ -264,7 +264,8 @@ func _good_land(col: Vector2i, lands: Dictionary) -> bool:
 	return high - low <= UNEVEN
 
 
-## Whether nobody has changed the land round column `col` or set anything down there, and nobody claims it.
+## Whether nobody has changed the land round column `col` or set anything down there, nobody claims it and no other stone
+## fell there lately.
 func _untouched(col: Vector2i) -> bool:
 	for key in Meteor.chunks_round(col, UNTOUCHED):
 		var c = world.chunks.get(key)
@@ -274,6 +275,8 @@ func _untouched(col: Vector2i) -> bool:
 
 
 func _unclaimed(col: Vector2i) -> bool:
+	if falls.any(func(f: Dictionary) -> bool: return Vector2(f.at - col).length() < 2.0 * Meteor.DOWN):
+		return false
 	var lo := col - Vector2i(UNTOUCHED, UNTOUCHED)
 	var hi := col + Vector2i(UNTOUCHED, UNTOUCHED)
 	return placed.near(lo, hi).is_empty() and not territory.any_claimed(Vector3i(lo.x, 0, lo.y), Vector3i(hi.x, world.size_y - 1, hi.y))
@@ -388,6 +391,8 @@ func _strike() -> void:
 
 ## The calendar tells of what fell lately.
 func _tell() -> void:
+	if not falls.is_empty():
+		clock.calendar.last_fall = maxi(clock.calendar.last_fall, floori(falls[-1].day))
 	clock.calendar.fallen = falls.filter(func(f: Dictionary) -> bool: return f.told).map(func(f: Dictionary) -> Array:
 		return [f.id, f.day, f.circle.x, f.circle.y])
 	clock.look_at_calendar()
@@ -434,7 +439,7 @@ func cool(f: Dictionary) -> bool:
 		if world.get_cell(cell.x, cell.y, cell.z) == hot:
 			left.append(cell)
 	if cold >= 0 and not left.is_empty():
-		_meteor.put_stone(left, cold)
+		actions.lay_natural(left, cold)
 	return true
 
 
@@ -452,7 +457,7 @@ func met(who) -> Array[String]:
 
 ## What fell and in which year each came, for world.json (Session.to_saved).
 func to_saved() -> Dictionary:
-	return {"came": came.duplicate(), "falls": falls.map(func(f: Dictionary) -> Dictionary:
+	return {"came": came.duplicate(), "last": clock.calendar.last_fall, "falls": falls.map(func(f: Dictionary) -> Dictionary:
 		var out := {"id": f.id, "at": [f.at.x, f.at.y], "seed": f.seed, "day": f.day, "circle": [f.circle.x, f.circle.y], "cool": f.cool,
 			"stone": f.stone, "dug": f.dug, "wood": f.wood.keys().map(func(k: Vector2i) -> Array: return [k.x, k.y])}
 		if f.has("level"):
@@ -467,8 +472,11 @@ func to_saved() -> Dictionary:
 func from_saved(saved: Variant) -> void:
 	falls = []
 	came = {}
+	clock.calendar.last_fall = -1
 	if not saved is Dictionary:
 		return
+	if _number(saved.get("last")):
+		clock.calendar.last_fall = maxi(-1, int(saved.last))
 	if saved.get("came") is Dictionary:
 		for id: Variant in saved.came:
 			if id is String and Phenomena.BY_ID.has(id) and _number(saved.came[id]):

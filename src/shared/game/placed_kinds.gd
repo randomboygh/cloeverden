@@ -77,9 +77,9 @@ signal melted(e: Dictionary)
 signal burnt_down(e: Dictionary)
 ## Door `e` was opened or shut (its `open`).
 signal opened(e: Dictionary)
-## Bell `e` was rung by player `by` (their Player.id, 0 for none): the server tells the players
-## within its `bell_reach` (PlayerLink._on_rang).
-signal rang(e: Dictionary, by: int)
+## Bell `item` was rung by player `by` (their Player.id, 0 for none): `e` itself or a thing on table `e`; the server tells
+## the players within its `bell_reach` (PlayerLink._on_rang).
+signal rang(e: Dictionary, by: int, item: String)
 ## Ball `e` was kicked where it is, at `at` (world units), and rolls at `way` (cells a second) (Balls).
 signal kicked(e: Dictionary, at: Vector3, way: Vector2)
 ## A cell under a thing was levelled or a bush there taken away: its chunks change.
@@ -465,6 +465,22 @@ static func taken_down_as(id: String) -> String:
 static func taken_as(id: String) -> String:
 	var to: String = Items.get_item(id).get("cleared_to", "")
 	return Items.get_item(to).id if to != "" else id
+
+
+## The day of the game the plate of thing `id` (an item with `day_plate`) says, its slot's text being `text`; -1 for none.
+static func plate_day(id: String, text: String) -> float:
+	var day := Marks.own(text)
+	return float(day.to_int()) if Items.get_item(id).get("day_plate", false) and day.is_valid_int() else -1.0
+
+
+## What the plate of the thing on slot `slot` of table `e` says, as a slot of a bag keeps it: the table holds its day as its
+## `top_since`; "" for none.
+static func plate_text(e: Dictionary, slot: int) -> String:
+	var top: Array = e.get("top", [])
+	var since: Array = e.get("top_since", [])
+	if slot < 0 or slot >= mini(top.size(), since.size()) or not Items.get_item(str(top[slot])).get("day_plate", false) or float(since[slot]) < 0.0:
+		return ""
+	return str(int(since[slot]))
 
 
 static func record(e: Dictionary) -> Dictionary:

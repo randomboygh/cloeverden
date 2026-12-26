@@ -1940,13 +1940,13 @@ func _on_map_passed(from: int, to: int, piece: Variant, data: PackedByteArray) -
 		_push(Protocol.MAP_PIECE, [from, piece, data])
 
 
-func _on_rang(e: Dictionary, by: int) -> void:
-	var it := Items.get_item(e.item)
+func _on_rang(e: Dictionary, by: int, item: String) -> void:
+	var it := Items.get_item(item)
 	var at: Vector3 = session.placed.center(e)
 	var reach := float(it.get("bell_reach", 0.0)) * WorldData.CELL
 	if Vector2(at.x - who.position.x, at.z - who.position.z).length() > reach:
 		return
-	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0])
+	_push(Protocol.RANG, [at, reach, float(it.get("bell_call", 0.0)) if session.teams.together(by, who.id) else 0.0, str(it.get("bell_sound", ""))])
 
 
 ## A stone flies over the world (Meteorites.flew): where it comes down is told to one who sees it strike, else on which side.

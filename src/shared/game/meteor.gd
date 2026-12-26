@@ -377,18 +377,7 @@ func _lay_stone() -> void:
 		var cell := Vector3i(at.x, floor_y, at.y) + off
 		if world.get_cell(cell.x, cell.y, cell.z) == Mat.AIR:
 			cells.append(cell)
-	put_stone(cells, m)
-
-
-## Cells `cells` become the stone's material `m`.
-func put_stone(cells: Array[Vector3i], m: int) -> void:
-	for cell in cells:
-		world.set_cell(cell.x, cell.y, cell.z, m)
-		world.set_natural(cell.x, cell.y, cell.z, true)
-	world.refresh_shapes()
-	actions.cells_set.emit(cells)
-	for cell in cells:
-		actions._changed(cell)
+	actions.lay_natural(cells, m)
 
 
 ## The columns within `reach` cells take the crater's shape; with the last of them the land is drawn again.
