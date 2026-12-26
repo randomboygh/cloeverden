@@ -439,9 +439,9 @@ func _mesas(land: float, kind: int, coast: float, h: float, m: float, c: float, 
 			land = sea + 2.0 + mesa_levels[tier]
 			cut = MESA
 		kind = HIGHLAND
-	elif near_plateau > -0.16 and coast > 48.0 and (_butte(_col.x, _col.y) if smooth else c) > butte_from:
+	elif near_plateau > -0.16 and coast > 48.0 and (_butte(near_plateau, p) if smooth else c) > butte_from:
 		if smooth:
-			c = _butte(_col.x, _col.y)
+			c = _butte(near_plateau, p)
 		# A butte: a lone pillar beyond the mesas.
 		land = sea + 2.0 + mesa_levels[1 if c > butte_from + 0.12 else 0]
 		kind = HIGHLAND
@@ -450,9 +450,11 @@ func _mesas(land: float, kind: int, coast: float, h: float, m: float, c: float, 
 
 
 ## Smooth 1: the noise a butte stands by (see _mesas), the crags' stretched, so it is a hill of
-## rock ten columns wide, not a post.
-func _butte(x: int, z: int) -> float:
-	return n_crag.get_noise_2d(x * BUTTE_STRETCH, z * BUTTE_STRETCH)
+## rock ten columns wide, not a post; lower towards the edges of the band buttes stand in (the
+## plateau `near` over -0.16, `p` under 0), where the band would cut it (BUTTE_EDGE).
+func _butte(near: float, p: float) -> float:
+	return n_crag.get_noise_2d(_col.x * BUTTE_STRETCH, _col.y * BUTTE_STRETCH) \
+		- maxf(0.0, BUTTE_EDGE - minf(near + 0.16, -p)) * BUTTE_THIN
 
 
 ## The tier of a mesa (see _mesas) where the plateau is `p` (none, -2, at 0 or less),

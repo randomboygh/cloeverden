@@ -126,7 +126,7 @@ func _level_narrow(lay: Dictionary, posts: bool) -> bool:
 					and (c - heights[j - w]) * up < step and (c - heights[j + w]) * up < step:
 				continue
 			if water[j] >= 0 or cuts[j] == CONE or cuts[j] == CRATER \
-					or not posts and (cuts[j] == CANYON_FLOOR or cuts[j] == GORGE or cuts[j] == RAVINE):
+					or not posts and (cuts[j] == CANYON_FLOOR or cuts[j] == GORGE or lay.falls[j] == RAVINE):
 				continue
 			out.append(j)
 			least.append(step)

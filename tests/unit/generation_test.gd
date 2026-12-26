@@ -49,6 +49,7 @@ func run() -> void:
 	_test_swamps()
 	_test_drylands()
 	_test_springs()
+	_test_smooth()
 	_test_demo_world()
 	_test_bench_world()
 
@@ -1853,6 +1854,59 @@ func _test_swamps() -> void:
 	_check(walls == 0, "each pool's dry shore lies at its water's level or a level over it (%d not)" % walls)
 	_check(differ == 0, "a window aside holds the same pools (%d columns differ)" % differ)
 	_check(counts[0] == 0, "without the setting it holds none (%d columns)" % counts[0])
+
+
+## Smooth 1: on the mesas of a new world hardly a column stands over or lies under both its neighbours along x or z
+## as a post or a slit does, a canyon's floor stays open and a chunk's columns come out in its own window as in a wide
+## one but for a few; the clay in the sand lies in patches longer along the shore than across.
+func _test_smooth() -> void:
+	const N := 96
+	var opts := {"caves": 0, "relief": 1, "climate": 1, "cave_shape": 2, "landscape": 1, "slopes": 1, "shores": 1,
+		"hillsides": 1, "edges": 1, "grounds": 1, "islands": 1, "banks": 1, "swamps": 1, "drylands": 1, "springs": 1}
+	var narrow := []
+	var floors := []
+	var gen: WorldGen
+	for smooth in [0, 1]:
+		opts.smooth = smooth
+		gen = WorldGen.new(5, 48, opts, false)
+		var lay := gen.lay_out(-2961, -1622, N, N)
+		var heights: PackedInt32Array = lay.heights
+		var posts := 0
+		var floor_columns := 0
+		for lz in range(6, N - 6):
+			for lx in range(6, N - 6):
+				var j := lz * N + lx
+				if lay.cut[j] == gen.CANYON_FLOOR:
+					floor_columns += 1
+				elif lay.water[j] < 0:
+					for d: int in [1, N]:
+						var a := heights[j] - heights[j - d]
+						var b := heights[j] - heights[j + d]
+						posts += int(mini(a, b) >= 2 or maxi(a, b) <= -2)
+		narrow.append(posts)
+		floors.append(floor_columns)
+		if smooth == 1:
+			var differ := 0
+			for at: int in [16, 40, 64]:
+				var own := gen.lay_out(-2961 + at, -1622 + at, WorldGen.WINDOW, WorldGen.WINDOW)
+				for lz in range(WorldGen.MARGIN, WorldGen.MARGIN + WorldGen.CHUNK):
+					for lx in range(WorldGen.MARGIN, WorldGen.MARGIN + WorldGen.CHUNK):
+						differ += int(own.heights[lz * WorldGen.WINDOW + lx] != heights[(lz + at) * N + lx + at])
+			_check(differ <= 12, "a chunk's window evens the cliffs as a wide one does (%d of 768 columns differ)" % differ)
+	_check(narrow[0] > 40 and narrow[1] < narrow[0] / 5, "smooth 1 leaves few posts and slits on cliffs (%s)" % [narrow])
+	_check(floors[0] > 100 and floors[1] >= floors[0], "and keeps the canyons open (%s)" % [floors])
+	# A shore running along z: a column's clay against that of the one 8 along it and 8 across it.
+	var clay := 0
+	var along := 0
+	var across := 0
+	for z in range(0, 400, 2):
+		for x in range(0, 24):
+			var here := gen._clay_at(x, z, x, 128, gen.CLAY_FROM)
+			clay += int(here)
+			along += int(here != gen._clay_at(x, z + 8, x, 128, gen.CLAY_FROM))
+			across += int(here != gen._clay_at(x + 8, z, x + 8, 128, gen.CLAY_FROM))
+	_check(clay > 240 and clay < 2400, "some of a shore is clay (%d of 4800)" % clay)
+	_check(along * 1.2 < across, "in patches longer along the shore than across (%d changes along, %d across)" % [along, across])
 
 
 ## Springs (springs 1, backlog 2н.7): the woods of the default world hold some; each is a pool of

@@ -71,12 +71,14 @@ const CANYON := 4
 ## and mires on a swamp's level ground at any of its heights (see _swamp_pools); drylands: 0 as before,
 ## 1 the hottest and driest biomes are picked by windows the zoned climate reaches (Biomes dry_warmth)
 ## and a desert's water greens it by the desert's moisture away from water (see _cover_row); springs: 0
-## as before, 1 rare springs of clean water in the woods and on wooded hillsides (see _springs); start: not a
+## as before, 1 rare springs of clean water in the woods and on wooded hillsides (see _springs); smooth: 0 as before,
+## 1 no posts nor slits a column or two wide on the cliffs (see _cliffs), wider buttes, and clay in the sand in
+## long patches with broken edges (see _clay_at); start: not a
 ## level but the number of the biome the world's host chose to start in (Biomes.start_number), looked for by
 ## StartFinder, 0 for the meadow near the middle as before (WorldGen.seek_spawn): the land is the same whatever
 ## it is. Here caves
 ## is 1, relief, climate, cave_shape, landscape, slopes, shores, hillsides, edges, grounds, islands,
-## banks, swamps, drylands, springs and start 0, what worlds
+## banks, swamps, drylands, springs, smooth and start 0, what worlds
 ## made before those settings have;
 ## «Новый мир» makes caves 0, start as chosen, the others 1.
 const DEFAULT_SETTINGS := WorldOptions.DEFAULT_SETTINGS
@@ -142,8 +144,8 @@ const TIER_GAP := 11.0
 const HALL_DIP := 0.25
 ## How far round a hollow _fill_pits looks for a way out of it, in columns (up to MARGIN).
 const PIT_REACH := 3
-## With smooth 1: a post or a slit narrower than three columns goes where it stands or lies this many
-## levels off the ground round it (see _cliffs).
+## With smooth 1: how many levels a post or a slit narrower than three columns must stand or lie off
+## the ground round it to go, where that ground slopes (see _cliffs).
 const CLIFF_STEP := 2
 ## With smooth 1: how far a canyon's floor through mesas reaches either way of its middle line at least,
 ## in cells, up to how many canyon_step of the noise that is looked for, and how much slower the
@@ -151,16 +153,21 @@ const CLIFF_STEP := 2
 const CANYON_HALF := 2.2
 const CANYON_LOOK := 4.0
 const BUTTE_STRETCH := 0.4
-## With smooth 1: the clay in the sand (see _clay_at) lies in patches CLAY_LONG times slower along than
-## across, by a noise of its own over CLAY_FROM on a shore, over CLAY_MESA on a mesa; round their edges
-## islets of one in the other by a faster noise, CLAY_FRAY of it.
+## A butte thins out over the last BUTTE_EDGE of the plateau noise before the edges of the band it may
+## stand in, by BUTTE_THIN times what it lacks, so the band's edge never cuts a post out of it.
+const BUTTE_EDGE := 0.05
+const BUTTE_THIN := 4.0
+## With smooth 1: the clay in the sand (see _clay_at) lies where a noise of its own, slower along than
+## across (CLAY_ALONG, CLAY_ACROSS), is over CLAY_FROM on a shore, over CLAY_MESA on a mesa; patches go along
+## the shore up to CLAY_SHORE cells from it, all one way by twice that. Round their edges they break up
+## by a faster noise (CLAY_FINE), CLAY_FRAY of it.
 const CLAY_SHORE := 30.0
 const CLAY_ALONG := 0.017
 const CLAY_ACROSS := 0.05
 const CLAY_FROM := 0.38
 const CLAY_MESA := 0.05
 const CLAY_FINE := 0.17
-const CLAY_FRAY := 0.22
+const CLAY_FRAY := 0.5
 ## With the setting edges 1, the warmth and the moisture a climate biome is picked by are stirred by a
 ## noise EDGE_FREQ fast by up to this much either way (_cover_row), so where two biomes meet their
 ## trees, grass and ground run into each other in patches over a band, not stop on a line.
@@ -277,8 +284,9 @@ const TOR := 4
 ## Cuts of volcanic land (any relief, landscape 1): the slope of a cone and its crater.
 const CONE := 5
 const CRATER := 6
-## A ravine through dry land (smooth 1 only, so _cliffs leaves its floor open).
-const RAVINE := 7
+## What lay.falls says of a column a ravine cuts (smooth 1 only, so _cliffs leaves it open), beside 1 and 2 of a
+## river's rapids and falls: not a cut, which starts, springs and treasures keep away from.
+const RAVINE := 3
 ## Rivers in the mountains run higher, climbing a fraction river_climb of the
 ## mountain's rise in steps (see _river_level): FALL_STEP levels apart, each a rapid of
 ## one level and then a waterfall of the rest. Boulders stand in the channel where it

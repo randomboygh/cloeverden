@@ -129,7 +129,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			var deep := mini(_ravine(x0 + lx * lay.step, z0), most)
 			height -= deep
 			if smooth and deep > 0:
-				cuts[j] = RAVINE
+				lay.falls[j] = RAVINE
 		# Bare rock: mountains above their rock line, which wavers a little, high
 		# plateaus and cliff coasts.
 		var rocky := (height > sea + 12 and cut != CANYON_FLOOR and cut != MESA) or (kind == CLIFFS and height >= sea) \
@@ -339,10 +339,9 @@ func _clay_at(x: int, z: int, near: float, soil: int, from: float) -> bool:
 		v = n_clay.get_noise_3d(x * CLAY_ALONG, (near + bend) * CLAY_ACROSS, z * CLAY_ALONG)
 	if off > 0.0:
 		v = lerpf(v, n_clay.get_noise_2d((x + z) * CLAY_ALONG * 0.7, (x - z + bend) * CLAY_ACROSS * 0.7), off)
-	var fray := CLAY_FRAY if settings.smooth < 2 else 0.5 # TMP
-	if absf(v - from) > fray:
+	if absf(v - from) > CLAY_FRAY:
 		return v > from
-	return v + n_clay.get_noise_2d(x * CLAY_FINE + 500.0, z * CLAY_FINE) * fray > from
+	return v + n_clay.get_noise_2d(x * CLAY_FINE + 500.0, z * CLAY_FINE) * CLAY_FRAY > from
 
 
 ## How far a column is from a lake or a river that carries water (`flows` over 0.07, as

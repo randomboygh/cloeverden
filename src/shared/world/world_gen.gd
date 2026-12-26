@@ -643,10 +643,10 @@ func start(key: Vector2i, stage: int, away := false) -> Job:
 ## the longest step of the generator (2026-10-24). The points of a column go at once
 ## (Growth.fill): 16 of them take some 0.1 ms on a PC, a slow phone four or five times that.
 const CROWN_STEP := 16
-## The steps that finish the laid-out window, one each: the cave entrances, the pits
+## The steps that finish the laid-out window, one each: the pools and springs, the cliffs evened and the cave entrances, the pits
 ## filled, the banks raised, the hillsides cut. All in the last row's step took up to
 ## ~2.5 ms on a PC, ~10 ms on a slow phone (optimization row 12, WORLD-8C).
-const WINDOW_ENDS := 4
+const WINDOW_ENDS := 5
 ## Levels of a saved chunk's cells put into the loaded order a step (Job.cell_map): a
 ## whole chunk at once is 12 288 cells, chunk-sized work in one frame.
 const REMAP_LEVELS := 4
@@ -733,7 +733,7 @@ func step(job: Job, n: int) -> bool:
 
 
 ## The steps of the terrain stage: sample the noises one by one, the slow ones on the
-## lattice, lay out the rows of the window, then a step each (WINDOW_ENDS) to lay the
+## lattice, lay out the rows of the window, then a step each (WINDOW_ENDS) to lay pools and springs, even the cliffs and lay the
 ## cave entrances, fill the pits, raise the banks and cut the hillsides, cut the
 ## caves into the mountains' sides, lay the descents into the caves, write the rows of cells, then grow the neighbours' trees that
 ## reach in.
@@ -757,13 +757,14 @@ func _terrain_step(job: Job, row: int) -> void:
 				_drop_laid(job.key)
 				_swamp_pools(job.lay)
 				_springs(job.lay)
+			1:
 				_cliffs(job.lay)
 				_entrances(job.lay)
-			1:
-				_fill_pits(job.lay)
 			2:
-				_banks(job.lay)
+				_fill_pits(job.lay)
 			3:
+				_banks(job.lay)
+			4:
 				_hillsides(job.lay)
 		return
 	row -= WINDOW_ENDS
