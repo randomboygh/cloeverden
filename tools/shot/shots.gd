@@ -1334,6 +1334,8 @@ const SHOTS := {
 	# on the roof over it (fire_warmth), the snow's ragged rim at the roof's edge (roof_rim).
 	"roof-warm": {"time": 0.4, "season": 3, "snow": 1.0, "weather": "clear", "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},
 	"roof-warm-frost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "cabin_fire": true, "cabin_front": 3, "hud": false, "settings": {"pixel_scale": 4}},
+	# Tall grass and flowers in the summer snow of a high plateau: part buried, the rest paler (grass.gdshader PEAK_*).
+	"peak-grass": {"time": 0.42, "season": 1, "weather": "clear", "at": [780, -684], "xray": false, "clear_glass": true, "hud": false, "settings": {"pixel_scale": 3}},
 	# A hut and a stone tower on a peak (places.peak_hut): bare built tops in summer, snow on them
 	# in winter only, as the peak's ground keeps its snow all year.
 	"peak-hut": {"time": 0.42, "season": 1, "place": "peak", "peak_hut": true, "hide": ["chunks: grass"], "hud": false, "settings": {"pixel_scale": 4}},

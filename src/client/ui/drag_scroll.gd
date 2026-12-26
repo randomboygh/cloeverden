@@ -23,6 +23,7 @@ extends Node
 ## within its bounds, so the bar and every caller see an ordinary list.
 
 const Covered := preload("res://src/client/common/covered.gd")
+const Calm := preload("res://src/client/common/calm.gd")
 
 ## How far a finger goes before the touch is a drag, in UI pixels.
 const DEADZONE := 6.0
@@ -248,6 +249,7 @@ static func attach(list: ScrollContainer) -> Node:
 
 
 func _process(delta: float) -> void:
+	Calm.use()
 	step(minf(delta, 0.1))
 
 

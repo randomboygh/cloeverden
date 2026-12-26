@@ -37,8 +37,7 @@ const BEHIND_US := 8000
 const UNSEEN_US := 40000
 const HURRY_US := 100000
 const HURRY_MOST_US := 500000
-## The menu is in use this long after a tap, a key or the pointer moved (msec): what a frame took is followed by twice as
-## long without any, and Main's own steps, the longest, wait.
+## The menu is in use this long after a tap, a key or the pointer moved (msec): nothing is loaded meanwhile.
 const CALM_MS := 250
 ## What making Main counts for beside the scripts, in lines (fraction), and a group.
 const MAIN_LINES := 12000
@@ -69,7 +68,6 @@ var page = JavaScriptBridge.get_interface("cloeverden_ahead") if OS.has_feature(
 var _may_take := -2
 ## The menu's own scene, null once Main has the menu.
 var _start: Node
-var _free_at := 0
 var _hurried_at := 0
 
 
@@ -103,10 +101,10 @@ static func by_one() -> bool:
 	return _list.size() != GROUPS.size()
 
 
-## A frame of the menu with nothing asked for: a script or a step, several where they are small, none while something is
-## pressed.
+## A frame of the menu with nothing asked for: a script or a step, several where they are small, none while the menu is in
+## use or something moves in it (Calm): one script may take a tenth of a second in a phone's browser.
 func behind() -> void:
-	var takes := Calm.patience(_calm())
+	var takes := 0 if Calm.moving() else Calm.patience(_calm())
 	if page != null and takes != _may_take:
 		_may_take = takes
 		page.behind(takes, true)
@@ -117,15 +115,13 @@ func behind() -> void:
 		(Engine.get_main_loop() as SceneTree).process_frame.connect(RenderingServer.set_render_loop_enabled.bind(true), CONNECT_ONE_SHOT)
 	if not by_one() or built and (_start != null or not left()):
 		return
-	var from := Time.get_ticks_usec()
-	if in_use() and (from < _free_at or done() or _next >= _main and _start != null or Input.is_anything_pressed()):
+	Calm.work(page != null and page.building)
+	if in_use() or Calm.moving():
 		return
 	if done():
 		let_go()
 		return
 	_go(UNSEEN_US if unseen else BEHIND_US)
-	var now := Time.get_ticks_usec()
-	_free_at = now + 2 * (now - from)
 
 
 ## A frame of the loading screen.

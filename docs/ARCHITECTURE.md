@@ -120,9 +120,11 @@ and a world open without a wait:
    the scene it started in is gone. Not while a finger or the pointer is busy with it, nor under a window of that scene;
 4. the scripts only the menu's windows and editors need.
 
-A frame of the menu gives this 8 ms, or one script or step where that is longer. While the menu is in use twice as long
-is left free after each, and Main's steps, the longest (up to 0.3 s in a phone's browser), wait until it has stood
-untouched for a quarter of a second. The pages of the menu turn meanwhile; a button that needs more than there is yet
+A frame of the menu gives this 8 ms, or one script or step where that is longer (up to 0.3 s in a phone's browser), so
+nothing is done until the menu has stood untouched for a quarter of a second, nor while something moves in it. What moves
+by itself comes in short turns meanwhile (`Calm`, `src/client/common/calm.gd`): the sparrow sits a second or more after each hop,
+the glint crosses the name every 12 s, the birds set off once all is made, and each begins only when no program is being
+built. So the picture stands only where nobody can see that it does. The pages of the menu turn meanwhile; a button that needs more than there is yet
 (`MainMenu.asked`), and the world itself, wait for it behind the loading screen (the part `rest` of its strip), which gives
 the rest nearly the whole frame, and go on in Main. A world begun, nothing more is loaded ahead.
 
@@ -131,7 +133,7 @@ build, and has since before the engine was there (`tools/web_programs.js`); `Res
 ([pitfalls.md](systems/rendering/pitfalls.md)).
 
 With nothing left to load Main goes on to what every world needs (`WorldAhead`, `src/client/view/world_ahead.gd`), a part a
-frame and only while the menu is let be (`Calm`): the materials (`Main.materials_step`), then in the browser the shader
+frame and only while the menu is let be and still (`Calm`): the materials (`Main.materials_step`), then in the browser the shader
 programs they bring, built by the page one at a time, the lightest first and a heavy one only once the menu has stood
 untouched for 3 s or 10 s, as a phone's picture stands while it is built
 ([pitfalls.md](systems/rendering/pitfalls.md)). A world asked for makes what is left behind its loading screen

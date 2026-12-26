@@ -113,6 +113,8 @@ var waiting := {}
 var unload_queue: Array[Vector2i] = []
 ## The game is paused: run_jobs builds within PAUSE_RANGE on PAUSE_BUDGET_US a frame.
 var paused := false
+## The menu over the paused game is in use or something moves in it (Calm): nothing is made or built in its frame.
+var yields := false
 ## The benchmark runs (Benchmark): a pause builds within the reach of play, not farther,
 ## so the world it times stays the same from case to case, and paints the maps and the
 ## trees while the loading budget lasts, not one a frame (run_jobs): all of it is waited for.

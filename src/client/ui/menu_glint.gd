@@ -19,9 +19,12 @@ extends TextureRect
 
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
+const Calm := preload("res://src/client/common/calm.gd")
 
 ## Seconds between the starts of two glints.
 const EVERY := 4.0
+## The same while something is made behind the menu, which waits for each glint to pass (Calm).
+const EVERY_WORKING := 12.0
 ## Seconds a glint takes to cross the name.
 const SWEEP := 1.6
 ## Pixels beyond each edge of the name where the band starts and ends.
@@ -95,7 +98,8 @@ void fragment() {
 ## The shader material of the name itself (main_menu.gd puts it on the name's Label).
 var name_material: ShaderMaterial
 var _name: Label
-var _time := 0.0
+## Past the first glint: in the menu's first seconds the rest of the game loads behind it.
+var _time := SWEEP
 ## 0 nothing asked, 1 the mask is being drawn, 2 done (with or without a mask).
 var _mask_state := 0
 ## The hat over the last letter, made on the first `advance` in its season, else null.
@@ -127,8 +131,14 @@ func advance(delta: float) -> void:
 	if _mask_state == 0 and is_inside_tree():
 		_mask_state = 1
 		_make_mask()
-	_time = fmod(_time + delta, EVERY)
+	_time += delta
+	if _time >= (EVERY_WORKING if Calm.working() else EVERY):
+		# Its turn: once nothing holds the picture any more.
+		_time = 0.0 if Calm.may_move() else _time
+		Calm.move()
 	var sweep := _time / SWEEP if _time < SWEEP else -1.0
+	if sweep >= 0.0:
+		Calm.move()
 	var text_w := UiStyle.text_width(_name.text, _name.get_theme_font_size("font_size"))
 	var left := floorf((_name.size.x - text_w) * 0.5)
 	var span := Vector2(left, left + text_w)
