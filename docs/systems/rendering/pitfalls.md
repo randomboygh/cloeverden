@@ -394,9 +394,21 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   start asked for goes after two of them (`IDLE`). While programs are under way the page answers `checkFramebufferStatus`
   itself: each answer waited for them, 3 s a loading. The mark of a page that died over a program counts here too, and a
   context lost before the engine came leaves it a new canvas. Software drawing with one program at a time, as a phone's,
-  «Play» pressed at once: a world is ready after 22 s where it took 34, after 12 s in the menu 10 where it took 27; the
-  first start is as it was. The line «Shaders beside the world» tells how many of the last start's were given to the
-  browser before the menu, how many were asked for, and how many others.
+  «Play» pressed at once: a world is ready after 22 s where it took 34, after 12 s in the menu 10 where it took 27; on the
+  phone after 15 to 20 where it took 25. The line «Shaders beside the world» tells how many of the last start's were given
+  to the browser before the menu, how many were asked for, and how many others.
+- A player's first start has nothing kept, nor has the first one after an update that changed a shader what it needs: these
+  take the programs that come with the build (`tools/first_programs.mjs`, 2026-12-26). CI's `export` plays the build once in
+  headless Chrome, from an empty browser to its first world, with the default picture and with the lightest (the shadows off,
+  whose programs are others), on a WebGL that builds and draws nothing, and puts the texts of what the engine asked for
+  beside it: `programs-<hash>.json`, 120 programs, 0.2 MB as the site sends it. The page knows its name
+  (`cloeverden_first`), asks for it only where nothing is kept or what is kept came with another file, and has them built as
+  the last start's: such a start downloads the game for some 10 s, in which a phone's graphics process has nothing else to
+  do. What else is kept comes after them and nobody waits for it: the old texts of what changed, and what only play or a
+  world of the player's asks for. The texts are the same on every device, by what was tried (Mesa's GL, SwiftShader, a
+  phone's page and a computer's: 87 of 87), so nothing of the device, of its window or of the time may come into one. The
+  line «Shaders beside the world» says «of the build's» then. The same machine, the game downloaded in 10 s, «Play» pressed
+  at once: a world is ready after 13 s where it took 23.
 - A shader's build takes as long as its code, whatever part of it the pass needs: 0.6 s of a phone's for the ground's
   shadow and depth passes, 0.5 of it for the pattern nobody sees there. `world.gdshader` ends such a pass at the last
   `discard` by a constant (`no_picture`: `IN_SHADOW_PASS` in the shadows' passes; the page sets it in the pass before the
@@ -408,16 +420,37 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   thousand of the text's own instructions + 20 ms a thousand of those written out + 19 ms a thousand of those left
   once the unused ones are dropped. A `hash12`, a `noise_at` or a `bayer4` asked for by one more line is about a
   millisecond in each of the ground's five lit programs, a `ground_patch` 3.5. So branches pick arguments and not
-  calls, and what two places need is worked out once. A loop whose count is known ahead saves next to nothing of it:
-  by the phone's times the driver writes its turns out again. Counted by the bench in
-  `cloeverden-builds/performance/shader-warmup/src/bench/` of the library.
-- A shader rewritten for that is seen drawn on a phone before it goes into the game. The ground's shorter text (#1794:
-  5.2 s of building down to 4.25 on the owner's phone, the same picture on a PC, in Chrome and by Android's renderer
-  here) was taken back the same night. In the phone's browser 0.6.1800, the first release that phone drew with it,
-  showed the grey background where the land should be, while all its programs were built without a fault and as many
-  triangles were sent as before. That the text is to blame is a guess until that phone has shown the land again, and
-  which of its lines the driver takes wrongly is not known. The page that had measured it there only built the
-  programs and drew nothing with them.
+  calls, and what two places need is worked out once (`dither`, `light_at`). A loop whose count is known ahead saves next
+  to nothing of it: by the phone's times the driver writes its turns out again. Counted by the bench in
+  `cloeverden-builds/performance/shader-warmup/src/bench/` of the library. By that measure the ground's five lit programs
+  came from 5.2 s of building on the owner's phone to 4.3.
+- What such a text saves once at the build it may take back from every frame. The first one of the ground's built a third
+  faster and ran 7 % more instructions a point by day, 13 % more in snow and in caves, and no timer here showed it for certain
+  (software drawing, ±10 %). So what every turn of a loop would work out alike stands before it, a random number is asked for
+  inside the branch that needs it (`fire_warmth`), and where most points pass (`ground_patch`, `biome_tint`, the glints of
+  snow) the calls stay written out. Counted by the bench too (`dyn/`: each program is made to paint how many instructions it
+  ran at a point, whole, by function or by line). Count a scene of every weather: in fog alone a text ran 10 % more when all
+  the others were down.
+- A shader rewritten for that is seen drawn on a phone before it goes into the game. The ground's shorter text (#1794) was
+  built on the owner's phone without a fault and drew the right picture on a PC, in Chrome and by Android's renderer here,
+  yet in that phone's browser v0.6.1800 showed the grey background where the land should be, and the older text had to come
+  back the same night (#1818). A page that draws a frame of the game's land there with any number of texts tells a right one
+  from a wrong one in a minute (`replay/` of the same bench: the frame's draws, buffers, pictures and uniform values, taken
+  out of the browser build).
+- What an `if` asks for late in a big shader is held as a number and asked anew there (`snow`, `floods` and `anew` in
+  `world.gdshader`), not as a yes or no found out before the loops. The driver of the Adreno 840 loses such a `bool`: found
+  out before the loops over the marks, the borders and the edges, it was another by the time it was asked for. One text laid
+  the bluish outline snow has at its foot over the whole land (that was the grey of v0.6.1800), another painted the stones
+  and stalks that lie on snow like the snow, a third left out the puddles (of the points where water stands one in seventeen
+  entered the branch). Which of them comes depends on how the loops and the branches are laid: a loop, a branch or one more
+  number held far from the place turned one into another, while 106 harmless edits, the registers and the instructions had no
+  say in it. The number alone does not help, the compiler makes the yes or no of it again: `anew` adds a nought to it that
+  the compiler cannot know. All 38 texts that asked for the snow and the puddles so were right on that phone, 30 of them with
+  loops and branches put in at random. A PC, Chrome on one and Mesa's driver for the same chips draw every one of the wrong
+  texts right, so nothing here warns of it: `shader_pairs_test` only holds the questions that are known to be lost.
+- A loop is written out turn by turn by that driver, so what its turns read at once is held at once: a local table of
+  `vec4`s took the ground from 44.6 registers to 52.6 of 48, the same numbers packed four to an `int` (`BORDERS` in
+  `border_way`, `PATCHES` in `wear_mark`, taken out by `bytes_of`) to 46.
 - Two texts of one shader that should draw the same may still differ in a handful of points: a hash blows up the last
   digit, and the compiler works out a constant argument more exactly than the card does, so a pebble or a glint is
   another. To tell that from a real change compare them inside one frozen frame with the number the hashes multiply by
@@ -480,10 +513,11 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   function in one place, not in both sides of a branch (`ground_marks`, `crack_mark`); what lies over a texel first, down to
   one colour, and only then the texel itself with all that goes on it (`ground_marks` and `ore_over` before `tile_texel`: the
   marks of #1732 took 61 registers after it, 43 before it), and one loop over the sizes rather than a call for each. A loop
-  that gathers several numbers for later holds them all till then, and so is held all that is found out before the
-  longest work and asked for after it only. Count it before the merge, 8 seconds a shader by Mesa's compiler for the
-  Adreno (`cloeverden-builds/performance/shader-registers/` of the library); `where.sh` there names the place that
-  holds the most.
+  that gathers several numbers for later holds them all till then (four random ones in `wear_mark`: 3 registers), and so is
+  held all that is found out before the longest work and asked for after it only. A text that builds faster and runs fewer
+  instructions a point may still hold more, so count it before the merge, 8 seconds a shader by Mesa's compiler for the
+  Adreno (`cloeverden-builds/performance/shader-registers/` of the library); `where.sh` there names the place that holds
+  the most.
 - To see the game as Android draws it, without a phone, on Mesa's software Vulkan (`apt-get install
   mesa-vulkan-drivers`): `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
   --rendering-method mobile --rendering-driver vulkan --script res://tools/shot.gd -- …`. Not the phone's own driver:

@@ -306,7 +306,7 @@ func _test_ivory() -> void:
 		"a recipe asking for a knife shows the simplest one: %s, %s" % [Items.with_tool("knife"), Items.with_tool("axe")])
 	var flute := Items.get_item("tools:ivory_flute")
 	_check(flute.instrument == "pipe" and flute.note_sound != Items.get_item("tools:pipe").note_sound
-		and FileAccess.file_exists("res://content/tools/ivory/sounds/%s.wav" % flute.note_sound), "the flute plays the pipe's part with a voice of its own")
+		and FileAccess.file_exists("res://content/tools/ivory/sounds/%s_1.wav" % flute.note_sound), "the flute plays the pipe's part with a voice of its own")
 
 
 ## The arch of two tusks: a body walks under it either way, whichever way it is turned, and not through its roots, the only
