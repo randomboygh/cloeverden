@@ -99,18 +99,23 @@ headless Chrome (`tools/long_session.mjs`):
   on that version these hands met it in three runs of five, two or three minutes in. Its log is the artifact
   `logs-hands` (30 days); red is told the same way. Not among the checks of a pull request: what it finds is seldom of
   that request, and the next seed finds another.
-- **The server with many players.** The job `server` starts main's newest commit as a host would, a world saved every ten
-  seconds, and has light players come in over sockets (`tools/server_bots.gd`: sixteen of them in one process, no picture,
-  no copy of the world): 4 for a lap of six minutes, 8 for five laps, 16 for one (`tools/long_server.py`). Each has a camp 640
-  cells from the next, so the land of every one of them is the server's to make, to keep and to forget: a team in one place
-  is much lighter. A lap is a game day: two minutes of it round a square of land, by turns, so that a third of the players walk
-  at any moment, the rest at the camp, with a fire, a sign, an axe, the chat and a gesture. Every ten seconds the server's
-  own command `load` ([the load](../systems/network/server.md)) and the memory of its process are written down.
-  Red when a number of players costs more than its limit (`LIMITS`: a tick's work without the making of the world, the ticks
-  a second, long ticks, the ping) or something with 8 players grows from laps 2–3 to laps 4–5 by more an hour than its
-  limit (`GROWTH`: the memory, a tick's work, the traffic, the chunks, animals and things held); also on a script error, a crash, a player put out.
-  The summary has the tick step by step for each number of players; the artifact `long-server` (30 days) the rows and both logs. What it does not see: fights, building,
-  storms, a slow link, players walking against walls and trees (they go through everything), a phone as the server.
+- **The server with many players.** The job `server` starts main's newest commit as a host would, a world saved every
+  ten seconds, and has light players come in over sockets (`tools/server_bots.gd`: sixteen of them in one process, no
+  picture, no copy of the world): 4 for a lap of six minutes, 8 for five laps, 16 for one (`tools/long_server.py`).
+  Each has a camp 640 cells from the next, so the land of every one of them is the server's to make, to keep and to
+  forget: a team in one place is much lighter. A lap is a game day: two minutes of it round a square of land, by
+  turns, so that a third of the players walk at any moment, the rest at the camp, with a fire, a sign, an axe, the
+  chat and a gesture. Every ten seconds the server's own command `load` ([the load](../systems/network/server.md)) and
+  the memory of its process are written down. Red when a number of players costs more than its limit (`LIMITS`: a
+  tick's work without the making of the world, the ticks a second, long ticks, the ping) or something with 8 players
+  grows from laps 2–3 to laps 4–5 by more an hour than its limit (`GROWTH`: the memory, a tick's work, the traffic,
+  the chunks, animals and things held); also on a script error, a crash, a player put out. The first runs
+  (2026-12-26): a tick's work 1.5 ms with 4 players, 2.4 with 8, 6.7 with 16 (up to 2.9, 3.6 and 11.6 on a slower
+  machine with half of the players walking, where 16 of them outran the making of the world and the ticks fell to 46 a
+  second), the memory 451, 538 and 680 MB, with 8 players 10 MB more an hour. The summary has the tick step by step
+  for each number of players; the artifact `long-server` (30 days) the rows and both logs. What it does not see:
+  fights, building, storms, a slow link, players walking against walls and trees (they go through everything), a phone
+  as the server.
 
 ## Releases
 

@@ -42,9 +42,11 @@ COME_MOST = 180
 END_MOST = 60
 STEPS = ["clock", "players", "things", "wildlife", "storms", "fires", "requests", "sending", "saving"]
 
+# The limits are twice what the first two runs on GitHub's machines showed, or more (docs/testing/CI_PIPELINE.md): the
+# machines differ by nearly twice themselves.
 # What a number of players may cost: [title, value of the stage, red when worse, by players]. "ticks" is red below its limit.
 LIMITS = [
-    ("a tick's work but the world's making, ms", lambda s: s["work"], {4: 6.0, 8: 12.0, 16: 30.0}),
+    ("a tick's work but the world's making, ms", lambda s: s["work"], {4: 5.0, 8: 8.0, 16: 25.0}),
     ("ticks a second", lambda s: s["ticks"], {4: 50.0, 8: 45.0, 16: 20.0}),
     ("the ping, the middle one, ms", lambda s: s["ping"], {4: 60.0, 8: 80.0, 16: 150.0}),
     ("long ticks a minute", lambda s: s["slow"], {4: 8.0, 8: 12.0, 16: 30.0}),
@@ -52,10 +54,10 @@ LIMITS = [
 AT_LEAST = "ticks a second"
 # What may grow in an hour: [title, value of a lap, red from].
 GROWTH = [
-    ("memory, MB", lambda s: s["memory"], 100.0),
-    ("a tick's work but the world's making, ms", lambda s: s["work"], 10.0),
+    ("memory, MB", lambda s: s["memory"], 50.0),
+    ("a tick's work but the world's making, ms", lambda s: s["work"], 3.0),
     ("sent, KB/s", lambda s: s["sent"], 60.0),
-    ("chunks held", lambda s: s["chunks"], 2000.0),
+    ("chunks held", lambda s: s["chunks"], 1000.0),
     ("animals", lambda s: s["animals"], 400.0),
     ("things set down", lambda s: s["things"], 100.0),
 ]
