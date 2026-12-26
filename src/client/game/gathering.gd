@@ -7,6 +7,7 @@ extends RefCounted
 ## says what a tap would do. Things lying close to the player fly into the bag by
 ## themselves unless the setting is off. `game` is the Main node.
 
+const DewRule := preload("res://src/shared/game/dew.gd")
 const Items := preload("res://src/shared/content/items.gd")
 const Tools := preload("res://src/shared/content/tools.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
@@ -55,7 +56,7 @@ func _init(g) -> void:
 
 
 ## The thing to gather nearest the screen point, or {}: {"drop": [chunk key, index]},
-## {"bush": cell}, {"prop": a record of Props.placed} or {"vessel": id} (a raft or a boat
+## {"bush": cell}, {"web": the cell of the bush a web is told by (Dew)}, {"prop": a record of Props.placed} or {"vessel": id} (a raft or a boat
 ## with a seat free, Boats), with "at" its position in world units. Bushes are within the
 ## reach of the tool in hand, things on the ground and placed things within
 ## REACH, vessels a step off (ActionsBoat.in_step). With `most` (world units) every kind is looked for that far instead (a tap
@@ -141,6 +142,16 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 				if d < best_d and step.length() <= bush_reach:
 					best_d = d
 					best = {"bush": cell, "at": at}
+	# A spider's web of a dewy morning, taken by the hands.
+	var webs: Array = game.effects.webs_shown()
+	if not webs.is_empty() and Tools.can_gather(game.controls.tool_record()):
+		for web: Array in webs:
+			var at := DewRule.middle(web)
+			if at.distance_to(player_pos) <= reach:
+				var d := _screen_distance(at, vp_pos)
+				if d < best_d:
+					best_d = d
+					best = {"web": web[0], "at": at}
 	return best
 
 
@@ -327,6 +338,8 @@ func act_of(target: Dictionary) -> Array:
 			return [Lang.t(Items.title(d[0])), "[read_n2]", true]
 		var n: int = WorldActions.count(d)
 		return [Lang.f("[item_count]", [Lang.t(Items.title(d[0])), n]) if n > 1 else Lang.t(Items.title(d[0])), "[pick_up_n2]", true]
+	if target.has("web"):
+		return [Lang.t("[spider_web]"), "[pick]", true]
 	var cell: Vector3i = target.bush
 	var b: Dictionary = Bushes.TYPES[game.world.bushes[cell]]
 	var tool: String = game.controls.tool_record().tool
@@ -369,6 +382,8 @@ func same(a: Dictionary, b: Dictionary) -> bool:
 		return b.has("prop") and is_same(a.prop, b.prop)
 	if a.has("vessel"):
 		return a.vessel == b.get("vessel")
+	if a.has("web"):
+		return a.web == b.get("web")
 	return a.has("drop") and b.has("drop") and a.at.distance_to(b.at) < CELL
 
 

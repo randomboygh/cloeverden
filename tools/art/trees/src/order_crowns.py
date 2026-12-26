@@ -27,9 +27,9 @@ WIDTHS = (3, 3, 2, 4)
 KIND_CLUMP = 0
 KIND_CORE = (2, 3)
 # A clump's bits (CUSTOM0.x = kind + 8 x bits; tree_volume.gdshader): a sapling's leaf or a bush's clump from LEAF_BIT
-# (its row of modules x LEAF_BIT + its place), a ball of snow, a cushion of snow, a broken trunk's cushion.
+# (its row of modules x LEAF_BIT + its place), a cushion of snow, a broken trunk's cushion.
 LEAF_BIT = 256
-NOT_LEAVES = 16 | 32 | 64
+NOT_LEAVES = 32 | 64
 # A bush's clump with berries (BERRY_BIT, export_bush.py) shows its module's berried copy, this many further, while
 # they are ripe (tree_volume.gdshader's BUSH_BERRIES).
 BERRY_BIT = 128

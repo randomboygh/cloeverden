@@ -154,6 +154,8 @@ func run() -> void:
 	_test_map_seen()
 	_test_trail()
 	_test_map_share()
+	_test_map_relief()
+	_test_map_sky()
 	_test_bell_calls()
 	_test_vibration()
 	_test_fling()
@@ -2930,6 +2932,100 @@ func _test_map_share() -> void:
 	_test_map_share_kept(a, share, game)
 	_test_map_share_most(b, into)
 	for o: Object in [a, b, share, into]:
+		o.free()
+
+
+## The relief of the map: a step up towards the light (the north-west) is lighter than flat land, one that falls away
+## darker, what lies behind a tower is in its shadow; a cell changed repaints the relief beside it as a whole painting does.
+func _test_map_relief() -> void:
+	var w := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			for y in 5:
+				w.set_cell(x, y, z, Mat.STONE)
+	var map := Minimap.new()
+	map.paint_chunk(w, Vector2i.ZERO)
+	var img: Image = map.regions[Vector2i.ZERO].image
+	var flat := img.get_pixel(4, 4)
+	_check(flat == img.get_pixel(1, 6) and flat.a == 1.0, "flat land has no relief: %s" % flat)
+	# A tower on the pixel (3, 3), a pit on (6, 1).
+	for z in Minimap.STEP:
+		for x in Minimap.STEP:
+			for y in range(5, 13):
+				w.set_cell(3 * Minimap.STEP + x, y, 3 * Minimap.STEP + z, Mat.STONE)
+			w.set_cell(6 * Minimap.STEP + x, 4, 1 * Minimap.STEP + z, Mat.AIR)
+	map.touch(w, Vector3i(3 * Minimap.STEP, 12, 3 * Minimap.STEP))
+	map.touch(w, Vector3i(6 * Minimap.STEP, 4, 1 * Minimap.STEP))
+	_check(img.get_pixel(4, 4).v < flat.v and img.get_pixel(2, 2).v < flat.v,
+		"the land behind a tower is in its shadow: %s, %s" % [img.get_pixel(4, 4), img.get_pixel(2, 2)])
+	_check(img.get_pixel(6, 1).v < flat.v and img.get_pixel(7, 2).v > flat.v, "a pit is dark, its far side in the light")
+	_check(img.get_pixel(4, 3) == flat, "what is not on the way of the light stays")
+	var whole := Minimap.new()
+	whole.paint_chunk(w, Vector2i.ZERO)
+	var same := true
+	for at: Vector2i in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 4), Vector2i(6, 1), Vector2i(7, 2)]:
+		var anew: Color = whole.regions[Vector2i.ZERO].image.get_pixelv(at)
+		# A chunk's bytes are rounded, a pixel's cut off: one step apart.
+		same = same and absi(anew.r8 - img.get_pixelv(at).r8) <= 1 and absi(anew.g8 - img.get_pixelv(at).g8) <= 1
+	_check(same, "a cell changed gives the relief of the land painted anew")
+	_check(not map.regions.has(Vector2i(-1, -1)), "nor does it open the map beside")
+	map.free()
+	whole.free()
+
+
+## The starry sky of the maps (MapFrame.Stars) knows the chunks explored: painted, come from the save or from a
+## teammate; it is turned with the ground and gets darker by steps.
+func _test_map_sky() -> void:
+	var w := WorldData.new(40, Vector2i(32, 32))
+	for z in 32:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var map := Minimap.new()
+	var seen := func(m: Minimap, key: Vector2i) -> bool:
+		# As if what was just explored had come up long ago.
+		m.flush()
+		for k: Vector2i in m._fresh:
+			m._fresh[k] = Time.get_ticks_msec() - Minimap.FADE_MS
+		return m.explored(Rect2i(key - Vector2i(2, 2), Vector2i(5, 5))).get_pixel(2, 2).a > 0.5
+	_check(not seen.call(map, Vector2i.ZERO), "nothing is explored at first")
+	map.paint_chunk(w, Vector2i.ZERO)
+	var round_it := Rect2i(-2, -2, 5, 5)
+	_check(map.explored(round_it).get_pixel(2, 2).a == 0.0 and map.fading(round_it), "a chunk just painted is still under the stars")
+	map.flush()
+	map._fresh[Vector2i.ZERO] = Time.get_ticks_msec() - Minimap.FADE_MS / 2
+	var half := map.explored(round_it).get_pixel(2, 2).a
+	_check(half > 0.3 and half < 0.8 and map.fading(round_it) and not map.fading(Rect2i(5, 5, 3, 3)), "it comes up smoothly: %s" % half)
+	_check(seen.call(map, Vector2i.ZERO) and not seen.call(map, Vector2i(1, 0)) and not seen.call(map, Vector2i(-1, -1)),
+		"a chunk painted is explored, those beside it are not")
+	_check(not map.fading(round_it) and map._fresh.is_empty(), "then the sky rests")
+	var stamp := map.explored_stamp
+	map.paint_chunk(w, Vector2i.ZERO)
+	_check(map.explored_stamp == stamp, "painted again it changes nothing")
+	map.paint_chunk(w, Vector2i(1, 0))
+	_check(map.explored_stamp > stamp and seen.call(map, Vector2i(1, 0)), "the next one does")
+	var next := Minimap.new()
+	stamp = next.explored_stamp
+	next.load_regions({Vector2i.ZERO: map.save_region(Vector2i.ZERO)})
+	_check(next.explored_stamp > stamp and seen.call(next, Vector2i(1, 0)), "what comes from the save is explored")
+	var share := MapShare.new()
+	share.minimap = next
+	var px: int = Minimap.PIECE_PX
+	var theirs := Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
+	theirs.fill(Color.GREEN)
+	stamp = next.explored_stamp
+	_check(share.take(1, Vector2i.ZERO, theirs.get_data().compress(FileAccess.COMPRESSION_ZSTD))
+		and next.explored_stamp > stamp and next.fading(round_it) and not next._fresh.has(Vector2i.ZERO),
+		"what a teammate saw comes up too, not what was seen before")
+	_check(seen.call(next, Vector2i(0, 1)), "and is explored")
+	map.set_view_up(Vector2(1.0, 0.0))
+	_check(map._sky.material.get_shader_parameter("turn") == map._ground.material.get_shader_parameter("turn")
+		and map._sky.position == map._ground.position, "the sky turns with the ground")
+	var drawn := [0]
+	map.painted.connect(func() -> void: drawn[0] += 1)
+	map.set_night(0.5)
+	map.set_night(0.51)
+	_check(drawn[0] == 1 and is_equal_approx(map.night, 0.5), "the night comes by steps: %s, drawn %d" % [map.night, drawn[0]])
+	for o: Object in [map, next, share]:
 		o.free()
 
 

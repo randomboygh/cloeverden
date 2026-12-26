@@ -162,7 +162,7 @@ Part of [The picture](../rendering.md). Files: fire and sun shadows, the atlas, 
   turned card slides along the light to lie flat a pixel over the foot (`lay_flat`, `CARD_LIFT`), so the
   picture takes none of its own shadow (it no longer climbs a wall then); a fire's light still finds it
   turned to face the fire), `sprite_water`, `sprite_xray`,
-  `particle`, `blown_snow` (a ground blizzard's trickles), `track`, `fire_shadow`, `sun_rays`, `grade` (colour correction), `map_ground` (the map),
+  `particle`, `blown_snow` (a ground blizzard's trickles), `track`, `fire_shadow`, `sun_rays`, `grade` (colour correction), `map_ground` (the map), `map_sky` (the stars round its explored land),
   `cursor` (and the blueprint's ghost), `land` (the plots' borders), `floor_shade` (the shade on the floor round a thing).
 - `project.godot`, the section `[shader_globals]`: the global parameters the code changes (`cut_height`,
   `snow_amount`, `wind`, `view_up`, `view_slope`, `rest_view`, `view_squash`, `light_side`, `wrap_size` and
