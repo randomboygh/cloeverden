@@ -95,6 +95,9 @@ uniform vec4 aurora = vec4(0.0);
 // The moon's shadow running over the land (Sky, an eclipse): xy the way it runs on the screen, z how far its edge has
 // come, in pixels of the picture from its middle, w how much darker it is behind the edge (0 none).
 uniform vec4 umbra = vec4(0.0);
+// Heat lightning (HeatFlashes): xy the way on the screen to the storm, z where along that edge it flashes (-1..1), w how
+// bright (0 none).
+uniform vec4 far_flash = vec4(0.0);
 const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
@@ -819,6 +822,17 @@ void fragment() {
 		float k = clamp(0.5 - run / 90.0, 0.0, 1.0);
 		k = floor(k * 3.0 + dither + 0.5) / 3.0;
 		c *= mix(vec3(1.0), vec3(0.34, 0.42, 0.66), k * umbra.w * (1.0 - 0.8 * smoothstep(0.75, 1.0, l)));
+	}
+	if (far_flash.w > 0.0) {
+		// Its light on the land from beyond the edge, in dithered steps, and a little of it in the air.
+		vec2 half_px = 0.5 / TEXTURE_PIXEL_SIZE;
+		vec2 at = px - view_origin - half_px;
+		float from_edge = dot(abs(far_flash.xy), half_px) - dot(at, far_flash.xy);
+		vec2 along = vec2(-far_flash.y, far_flash.x);
+		float aside = dot(at, along) / dot(abs(along), half_px) - far_flash.z;
+		float lit = exp(-from_edge / 95.0) * (0.3 + 0.7 * exp(-aside * aside * 3.0)) * far_flash.w;
+		lit = floor(lit * 9.0 + dither + 0.5) / 9.0;
+		c = c * (1.0 + lit * vec3(3.0, 3.1, 3.6)) + vec3(0.30, 0.31, 0.42) * lit * lit;
 	}
 	if (rainbow.x > 0.0) {
 		// Light added in the air, as warm or cool as the hour's light.

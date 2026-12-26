@@ -424,6 +424,11 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   (`rain_front` of `particle.gdshader`), and right behind it the splashes come four times as often, with a crown on any ground.
   Drawn only while a front crosses the view and for `FADES` s after; none under a roof or in the perspective views; the part
   «effects: front of a downpour»; `held` crosses it again and again for the benchmark (case key `wall`).
+- `src/client/view/heat_flashes.gd` (`Sky.heat`) — heat lightning before a thunderstorm ([time-weather.md](../time-weather.md)):
+  flashes of 2 to `FLICKERS` flickers, a pause of `REST` seconds between them, shorter and the flashes brighter as the storm nears.
+  `grade.gdshader` `far_flash` (the way on the screen to the storm, the place along that edge, how bright) lights the land from
+  beyond the edge in dithered steps; fainter by day (`BY_DAY`), none under a roof, in the perspective views or in a land of sand
+  storms. `held` keeps a flash for the benchmark (case key `heat`).
 - `src/client/view/snowfall.gd` + `shaders/snowfall.gdshader` (held and stepped by `Effects`, `snowfall`; the user's picks
   2026-12-26) — the falling snow in depth: small sharp flakes round the player that sway down, settle on what stands there
   (`roof_level`) and lie a moment, and `NEAR` big snowflakes before the lens, the nearer the bigger, the softer and the faster

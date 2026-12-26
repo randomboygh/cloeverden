@@ -44,6 +44,7 @@ extends "res://src/shared/game/actions_build.gd"
 ## the dry beds with a crop round it once a day, `drip_water` of its water each. Neither teaches farming.
 
 const Sweep := preload("res://src/shared/game/sweep.gd")
+const HeatLightning := preload("res://src/shared/game/heat_lightning.gd")
 ## How long a bed stays wet after watering or rain, in days (2: a watering lasts two game days, 2026-12-19).
 
 const WET_DAYS := 2.0
@@ -103,6 +104,10 @@ var _crossed := {}
 var _field_days := 0.0
 var _field_step := 0.0
 var _field_seen := {}
+## The days the crops have grown over those in all by heat lightning (HeatLightning.RIPENS), and that count as each chunk
+## of beds was last looked at.
+var _ripened := 0.0
+var _ripened_seen := {}
 var _rained_count := -1.0
 var _rained_at := 0.0
 var _field_walk := Sweep.new(FAR_FIELDS)
@@ -1400,6 +1405,8 @@ func step_fields(seconds: float, rain: float, players: Array = []) -> void:
 	_field_clock = 0.0
 	_field_days += days
 	_field_step = days
+	if HeatLightning.plays(clock):
+		_ripened += days * (HeatLightning.RIPENS - 1.0)
 	warn_frost(players)
 	var now: float = clock.now()
 	if rain >= RAIN_WETS:
@@ -1449,10 +1456,12 @@ func _field_keys() -> Array:
 	for key: Vector2i in _field_seen.keys():
 		if not world.fields.has(key):
 			_field_seen.erase(key)
+			_ripened_seen.erase(key)
 	var keys: Array = world.fields.keys()
 	for key: Vector2i in keys:
 		if not _field_seen.has(key):
 			_field_seen[key] = _field_days - _field_step
+			_ripened_seen[key] = _ripened
 	return keys
 
 
@@ -1461,7 +1470,9 @@ func _field_keys() -> Array:
 func _catch_up_beds(key: Vector2i, days: float, now: float, winter: bool, grown: Array[Vector3i]) -> void:
 	var since: float = _field_seen.get(key, _field_days - days)
 	_field_seen[key] = _field_days
-	_grow_beds(key, _field_days - since, _rained_at if _rained_count > since else -1.0, now, winter, grown)
+	var ripened: float = _ripened - _ripened_seen.get(key, _ripened)
+	_ripened_seen[key] = _ripened
+	_grow_beds(key, _field_days - since, _rained_at if _rained_count > since else -1.0, now, winter, grown, ripened)
 
 
 ## One look at every bed at once, `days` of growth since the last one, in a rain of
@@ -1476,8 +1487,9 @@ func grow_fields(days: float, rain: float) -> void:
 
 ## The beds of chunk `key` grow `days` (see step_fields); those under the open sky are wet
 ## by a rain that fell at Clock.now `rained` (-1 none); the saplings grown to their next
-## step are put in `grown` (_grow_up).
-func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: bool, grown: Array[Vector3i]) -> void:
+## step are put in `grown` (_grow_up); `ripened`: the days the crops grow over that by heat lightning.
+func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: bool, grown: Array[Vector3i],
+		ripened := 0.0) -> void:
 	if not world.fields.has(key):
 		return
 	var beds: Dictionary = world.fields[key]
@@ -1561,7 +1573,7 @@ func _grow_beds(key: Vector2i, days: float, rained: float, now: float, winter: b
 		if not is_wet or Plants.ripe(f[0], f[1]):
 			continue
 		var before := Plants.stage(f[0], f[1])
-		f[1] += days * fed_of(f) * (glass if glass > 0.0 else 1.0) * weed_pace(f)
+		f[1] += (days + ripened) * fed_of(f) * (glass if glass > 0.0 else 1.0) * weed_pace(f)
 		changed = changed or days > 0.0
 		if bed and Plants.ripe(f[0], f[1]):
 			try_giant(cell)
