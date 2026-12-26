@@ -37,6 +37,14 @@ const SIDE := 96
 ## Rows of a picture painted a frame (_paint).
 const ROWS := 2
 const KINDS := {"leaf": 13, "maple": 15, "petal": 8, "flake": 9, "sand": 9, "grain": 9}
+## Leaves and petals come in depth: each kind is blurred so many times softer the nearer it is to the lens (its picture
+## `kind` + the number of the blur, 0 the sharpest), the farthest being FAR_SIZE of the nearest's size and FAR_PACE of its pace.
+const DEEP := {"leaf": [44, 24, 14], "maple": [44, 26, 16], "petal": [30, 16, 9]}
+const FAR_SIZE := 0.3
+const FAR_PACE := 0.55
+## How many leaves or petals come together, at different depths, and over how many seconds.
+const TOGETHER := Vector2i(2, 4)
+const TOGETHER_LASTS := 2.5
 ## The petals', the snow's and the sand's colours.
 const PETALS := [Color(1.0, 0.88, 0.92), Color(1.0, 0.95, 0.96)]
 const SNOW := Color(0.88, 0.94, 1.0)
@@ -69,7 +77,7 @@ var _light := 1.0
 func _init(g, effects) -> void:
 	game = g
 	fx = effects
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_rng.randomize()
 	_noise.frequency = 0.045
 	_wanted.assign(KINDS.keys())
@@ -155,6 +163,9 @@ func _bring(delta: float, sky, clock) -> void:
 	if not storm:
 		_next = _rng.randf_range(FLAKE_GAP.x, FLAKE_GAP.y) if kind == "flake" else _rng.randf_range(GAP.x, GAP.y)
 		_add(kind, sky, clock)
+		if DEEP.has(kind):
+			for i in _rng.randi_range(TOGETHER.x, TOGETHER.y) - 1:
+				_coming.append([_rng.randf() * TOGETHER_LASTS, kind])
 		return
 	_next = _rng.randf_range(GUST_GAP.x, GUST_GAP.y)
 	var many: Vector2i = {"flake": GUST_FLAKES, "sand": GUST_SAND}.get(kind, GUST_LEAVES)
@@ -243,6 +254,13 @@ func _add(kind: String, sky, clock) -> void:
 			pace = _rng.randf_range(1.6, 2.2)
 			t.stretch = Vector2(1.9, 0.8)
 			t.turn = way.angle()
+	# How near the lens it is, 0..1; few are right before it.
+	var near := pow(_rng.randf(), 1.4)
+	if DEEP.has(t.kind):
+		t.size *= lerpf(FAR_SIZE, 1.15, near)
+		t.full *= lerpf(1.0, 0.85, near)
+		pace *= lerpf(FAR_PACE, 1.15, near)
+		t.kind += str(mini(int(near * 3.0), 2))
 	way = way.normalized()
 	t.go = way * pace * maxf(short, 160.0)
 	t.alpha = t.full
@@ -297,20 +315,47 @@ func _paint() -> void:
 				continue
 			if kind == "sand":
 				a *= clampf(0.55 + _noise.get_noise_2d(x * 0.6, y * 1.8) * 1.6, 0.0, 1.0)
-			# A leaf's midrib and its shaded half, so that it reads as one while it turns.
-			var v := 1.0
-			if kind == "leaf" or kind == "maple":
-				v = 0.62 if absf(p.y) < 0.1 else (0.82 if p.y > 0.0 else 1.0)
+			_shade = 1.0
+			a = _tone(kind, p, a)
+			var v := _shade
 			_canvas.set_pixel(x, y, Color(v, v, v, a))
 	_row += ROWS
 	if _row < SIDE:
 		return
-	var small: int = KINDS[kind]
-	_canvas.resize(small * 2, small * 2, Image.INTERPOLATE_TRILINEAR)
-	_canvas.resize(SIDE, SIDE, Image.INTERPOLATE_CUBIC)
-	_pictures[kind] = ImageTexture.create_from_image(_canvas)
+	if DEEP.has(kind):
+		for i in 3:
+			_pictures[kind + str(i)] = _blurred(DEEP[kind][i])
+	else:
+		_pictures[kind] = _blurred(KINDS[kind])
 	_canvas = null
 	_wanted.pop_front()
+
+
+var _shade := 1.0
+
+
+## The light of `kind` at `p` into `_shade`, how solid it is there (`a`) back: a leaf's midrib and veins and its shaded
+## half, a petal's paler tip and the crease down its middle, so that each reads as what it is while it turns.
+func _tone(kind: String, p: Vector2, a: float) -> float:
+	match kind:
+		"leaf":
+			var vein := absf(fposmod(absf(p.y) * 0.9 - p.x, 0.34) - 0.17) < 0.035
+			_shade = 0.6 if absf(p.y) < 0.07 else ((0.82 if p.y > 0.0 else 1.0) * (0.84 if vein else 1.0))
+		"maple":
+			var way := absf(fposmod(p.angle() + TAU / 10.0, TAU / 5.0) - TAU / 10.0) * p.length()
+			_shade = 0.62 if way < 0.06 else (0.84 if p.y > 0.0 else 1.0)
+		"petal":
+			_shade = lerpf(0.8, 1.0, clampf(p.x + 0.7, 0.0, 1.0)) * (0.88 if absf(p.y) < 0.05 and p.x < 0.4 else 1.0) * (0.93 if p.y > 0.0 else 1.0)
+	return a
+
+
+## The picture painted, blurred through one `small` times 2 pixels wide.
+func _blurred(small: int) -> ImageTexture:
+	var img: Image = _canvas.duplicate()
+	img.resize(small * 2, small * 2, Image.INTERPOLATE_TRILINEAR)
+	img.resize(SIDE, SIDE, Image.INTERPOLATE_CUBIC)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 ## How solid `kind` is at `p` (-1..1 over the thing itself).
@@ -321,11 +366,19 @@ static func _outline(kind: String, p: Vector2) -> float:
 			var w := 0.52 * sqrt(maxf(0.0, 1.0 - p.x * p.x)) * (1.0 - 0.25 * p.x)
 			return 1.0 if absf(p.y) < w or (p.x < -0.8 and p.x > -1.35 and absf(p.y) < 0.09) else 0.0
 		"maple":
+			# Five pointed lobes, each with a tooth either side, and a stalk back from the middle.
+			if p.x < -0.2 and p.x > -1.3 and absf(p.y) < 0.07:
+				return 1.0
 			var r := p.length()
 			var a := p.angle()
-			return 1.0 if r < 0.58 + 0.42 * pow(absf(cos(a * 2.5)), 1.5) - 0.25 * float(absf(a) > 2.7) else 0.0
+			var lobe := absf(fposmod(a + TAU / 10.0, TAU / 5.0) - TAU / 10.0) / (TAU / 10.0)
+			var long := 1.05 if absf(a) < 0.7 else (0.98 if absf(a) < 1.9 else 0.72)
+			var edge := long * maxf(1.0 - 0.75 * lobe, 0.78 - 1.1 * absf(lobe - 0.42))
+			return 1.0 if r < maxf(edge, 0.42) else 0.0
 		"petal":
-			return 1.0 if p.length() < 0.95 - 0.3 * float(p.x > 0.0) * absf(p.x) and absf(p.y) < 0.7 else 0.0
+			# Narrow where it was held, broad and notched at its tip.
+			var wide := 0.72 * pow(clampf((p.x + 1.0) * 0.62, 0.0, 1.0), 0.7) * sqrt(clampf((0.95 - p.x) * 2.2, 0.0, 1.0))
+			return 1.0 if absf(p.y) < wide and not (p.x > 0.6 and absf(p.y) < (p.x - 0.6) * 0.8) else 0.0
 		"sand":
 			return clampf(1.25 - p.length(), 0.0, 1.0)
 		"flake":
