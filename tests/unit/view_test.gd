@@ -1732,8 +1732,10 @@ func _test_shader_queue() -> void:
 	var page := FakePage.new()
 	var asker := FakeAsker.new(page)
 	var queue = ShaderQueue.new(g, page, asker)
+	page.unseen = true
 	queue.step()
-	_check(asker.drawn.is_empty() and not page.on and queue.progress() == 0.0, "the first frame draws the windows' shaders, which are not put off")
+	_check(asker.drawn.is_empty() and not page.on and queue.progress() == 0.0 and RenderingServer.render_loop_enabled and not g.chunks.unseen,
+		"the first frame draws the windows' shaders, which are not put off, seen or not")
 	queue.made_frame -= 1
 	for i in 6:
 		page.unseen = i > 3
