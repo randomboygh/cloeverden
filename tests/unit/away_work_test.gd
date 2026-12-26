@@ -584,6 +584,12 @@ func _test_fire_times() -> void:
 	_check(placed.burned(again) == [clock.ran, clock.ran], "never later than now: %s" % [placed.burned(again)])
 	var bench: Dictionary = placed.put(BENCH, Vector3i(28, 1, 24))
 	_check(placed.burned(bench) == [0.0, INF] and not Placed.saved(bench).has("lit_at"), "what is no fire serves all along")
+	# Fuel laid into a cold forge (StationLoads) lights it from then, as lighting it by hand does.
+	var forge: Dictionary = placed.put("tools:forge", Vector3i(24, 1, 28), {"fuel": 0.0, "lit_at": 100.0, "out_at": 200.0})
+	shop.who.inventory.add("materials:charcoal", 1)
+	var coal: int = shop.who.inventory.slots.find_custom(func(s: Variant) -> bool: return s != null and s[0] == "materials:charcoal")
+	_check(placed.feed_from(shop.who, forge, shop.who.inventory, coal) == 1 and placed.burned(forge) == [clock.ran, INF],
+		"a forge lit by the charcoal laid into it burns from then: %s" % [placed.burned(forge)])
 	# A cold kiln and one burning are both found by what they do; stations_near finds only the one burning.
 	placed.put(KILN, Vector3i(20, 1, 22))
 	_check(placed.stations_of(shop.who.position, Workshop.REACH, KILN).size() == 1 and not placed.stations_near(shop.who.position, Workshop.REACH).has(KILN),

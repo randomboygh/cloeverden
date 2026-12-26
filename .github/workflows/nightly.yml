@@ -3,9 +3,12 @@ name: Nightly
 # What only a long game shows, played once a night on main's newest web build: half an hour of walking in headless
 # Chrome (tools/long_session.mjs) for what grows with the time played, the engine's memory, the page's, the video
 # memory, the objects, the frames and the freezes. Red when one of them grows over its limit after the first ten
-# minutes, on a script error, a crash or a game that stops answering. Who sees red: the author of the commit played, by
-# the job `tell`, and the weekly performance check, which reads the week's runs. The run's summary has the table and the
+# minutes, on a script error, a crash or a game that stops answering. The run's summary has the table and the
 # curves, the artifact `long-session` every minute's row, the game's console and a picture of the end.
+# Beside it, on main's newest commit, hands at random on the game's screen (tests/hands_test.gd, the job `hands`), for what
+# no test has thought of: red on a script's error, which is often a crash without a word in a build for players.
+# Who sees red: the author of the commit played, by the job `tell`, and the weekly performance check, which reads the
+# week's runs.
 # The first build of main to go to the site after 03:43 in Moscow starts it (the last step of `deploy`, build.yml).
 # By hand (Actions → Nightly → Run workflow): the newest build of any branch, for as many minutes as asked. A pull
 # request that changes the check itself plays main's build by it too.
@@ -25,9 +28,13 @@ on:
       - .github/workflows/nightly.yml
       - tools/long_session.mjs
       - tools/browser_game.mjs
+      - tests/hands_test.gd
 
 permissions:
   contents: read
+
+env:
+  GODOT_VERSION: 4.5.1
 
 # A newer push to a pull request cancels its older run; the other runs do not wait for each other.
 concurrency:
@@ -86,10 +93,33 @@ jobs:
           path: long-session
           retention-days: 30
 
+  # Five minutes in a world and five from the main menu on, side by side, with hands of its own each night. What they met
+  # is told with the acts before it; the same hands again: TEST_SEED=<the run's number> tests/run_all.sh hands_world.
+  hands:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/godot
+        with:
+          templates: false
+      - name: Hands at random
+        env:
+          TEST_SEED: ${{ github.run_number }}
+        run: GODOT=~/godot/godot LOGS=logs tests/run_all.sh hands_world hands_menu
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-hands
+          retention-days: 30
+          path: logs
+          if-no-files-found: ignore
+
   # Of a red run GitHub writes to the one who started it, and a night is started by a workflow: a comment on the commit
   # played reaches its author.
   tell:
-    needs: browser
+    needs: [browser, hands]
     if: ${{ failure() && github.actor == 'github-actions[bot]' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -99,7 +129,12 @@ jobs:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHA: ${{ needs.browser.outputs.sha || github.sha }}
+          LONG: ${{ needs.browser.result }}
+          HANDS: ${{ needs.hands.result }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$SHA/comments" --silent \
-            -f body="The nightly half hour of the game on this build is red. What grew is told in [the run]($RUN)."
+          body=
+          [ "$LONG" = failure ] && body="The nightly half hour of the game on this build is red. What grew is told in [the run]($RUN)."
+          [ "$HANDS" = failure ] && body="$body"$'\n\n'"The night's hands at random met a script's error, often a crash in a build for players, maybe an old one. The acts before it are told in [the run]($RUN)."
+          [ -n "$body" ] || body="[The nightly run]($RUN) of this build is red."
+          gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$SHA/comments" --silent -f body="$body"

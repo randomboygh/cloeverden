@@ -156,6 +156,11 @@ func fill() -> void:
 	Kit.clear(_list)
 	_tiles.clear()
 	_to_draw.clear()
+	if kind == Works.BOOKS and Books.written_item() == "":
+		# The main menu has the mods of the world last played: with the books' off there is no book to write in.
+		_list.add_child(Kit.note("[works_books_off]"))
+		pick(-1)
+		return
 	var works := Works.list(kind)
 	var shown: Array[int] = []
 	for i in range(works.size() - 1, -1, -1):

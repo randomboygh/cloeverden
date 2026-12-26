@@ -46,8 +46,8 @@ var _action_mode := 0
 
 ## How long the action button's label stands for changes of the bag (see _name_action), ms.
 const ACTION_NAME_MS := 250
-## The hand's thing and the time (ms) the action button's label was last worked out for.
-var _named_held := "\u0000"
+## The hand's thing ("-", no item's id, before the first) and the time (ms) the action button's label was last worked out for.
+var _named_held := "-"
 var _named_at := -ACTION_NAME_MS
 ## The size the mode's bar was last placed at (_place, _on_mode_bar_resized).
 var _mode_bar_size := Vector2.ZERO

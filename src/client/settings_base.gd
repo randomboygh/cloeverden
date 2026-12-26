@@ -18,7 +18,6 @@ const Choices := preload("res://src/client/common/choices.gd")
 const RuleChoices := preload("res://src/shared/game/choices.gd")
 const Rules := preload("res://src/shared/game/rules.gd")
 const Playtest := preload("res://src/client/net/playtest.gd")
-const ServerList := preload("res://src/client/net/server_list.gd")
 const Keys := preload("res://src/client/input/keys.gd")
 ## Loaded as the options of a new world are asked for: the main menu's scene goes without it (src/client/start.gd).
 const KNOWN_BIOMES := "res://src/client/game/known_biomes.gd"

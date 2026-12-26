@@ -659,7 +659,7 @@ func from_dict(d: Dictionary) -> void:
 	skilled.clear()
 	next_claim = int(d.get("next", 1))
 	time = float(d.get("time", 0.0))
-	for e in d.get("claims", []):
+	for e in d.claims if d.get("claims") is Array else []:
 		if e is Dictionary and e.get("center") is Array and e.center.size() == 3:
 			var id := int(e.get("id", 0))
 			var cell := Vector3i(int(e.center[0]), int(e.center[1]), int(e.center[2]))
@@ -667,7 +667,7 @@ func from_dict(d: Dictionary) -> void:
 				"name": str(e.get("name", "")), "count": 0, "seen": float(e.get("seen", time)),
 				"stage": int(e.get("stage", 0)), "weak": clampi(int(e.get("weak", 0)), 0, DECAY_MASKS.size() - 1)}
 			next_claim = maxi(next_claim, id + 1)
-	for e in d.get("squares", []):
+	for e in d.squares if d.get("squares") is Array else []:
 		if e is Array and e.size() == 3 and claims.has(int(e[2])):
 			_put(Vector2i(int(e[0]), int(e[1])), int(e[2]))
 	var days: Dictionary = d.get("played", {})

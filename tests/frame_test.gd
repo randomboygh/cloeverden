@@ -643,6 +643,7 @@ func _run_mowing() -> void:
 	# Grass in front cut with the scythe held in the right hand: fibre falls and flies
 	# into the bag, dirt shows where the grass was.
 	c.put_in_hand("tools:stone_scythe", 1)
+	await _dressed()
 	var mown: Dictionary = main.actions.front_work(main.host.player, c.tool_record())
 	if mown.has("mow"):
 		var fibre: int = inv.count("resources:fiber")
@@ -664,6 +665,7 @@ func _run_mowing() -> void:
 	var dug_before: int = inv.count("resources:stone") + inv.count("resources:dirt")
 	c.put_in_hand("tools:wooden_shovel", 0)
 	_check(c.active == 0 and c.held() == "tools:wooden_shovel" and c.hands[1] == "tools:stone_scythe", "each hand holds its own tool")
+	await _dressed()
 	c.action_held = true
 	# Each dig and each thing taken up is one frame's one-off work, as in the mowing and the digging above (a dig 4-10 ms
 	# past the budgets, a pickup 7-9 on CI). By the frames alone a slow runner allowed too few of them: it plays the two
@@ -764,8 +766,8 @@ func _run_crafting() -> void:
 	main.player.position = start + Vector3(1.5, 0.0, 1.5)
 	main.host.place(main.player.position)
 	# Other stations and chests are near there: the open tab is made anew for them, twice (4 to 9 ms of a PC, a campfire the
-	# dearest), and the player looks round once a second (Notice, 4 to 8 ms). On a slow machine each of the four frames may
-	# take longer than the limit, so three more are allowed, but none a whole chunk (see the verdict).
+	# dearest). On a slow machine those frames and a stall beside them may take longer than the limit, so three more are
+	# allowed, but none a whole chunk (see the verdict).
 	await _scenario(PIT, 100000, func(_i: int) -> bool: return main.player.body.on_ground and clock >= 0.5, 3)
 	var put := false
 	for facing in ["s", "e", "n", "w", "se", "sw", "ne", "nw"]:
@@ -1562,6 +1564,15 @@ func _settle() -> void:
 	while frames < 10 or Time.get_ticks_msec() - from < 300:
 		await process_frame
 		frames += 1
+
+
+## Frames let pass unjudged until the figure shows what has just come into its hands: its sheet is drawn anew a step a
+## frame (Player.build_step), and the first step, 6-8 ms on CI as it reads the thing's picture, fell into the frame of
+## the first swing. Nobody swings a tool in the very frame it is taken in hand.
+func _dressed() -> void:
+	await process_frame
+	while main.player.dressing():
+		await process_frame
 
 
 ## Presses or releases a key for the game, which reads the keyboard through Input.

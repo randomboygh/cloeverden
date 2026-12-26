@@ -11,6 +11,8 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const GlWatch := preload("res://src/client/ui/gl_watch.gd")
 const FigurePreview := preload("res://src/client/ui/figure_preview.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
+const LastLog := preload("res://src/client/ui/last_log.gd")
+const Keys := preload("res://src/client/input/keys.gd")
 
 ## Frames kept for the graph and the 1% low; the graph shows as many of the newest as
 ## it is pixels wide.
@@ -32,6 +34,11 @@ const BIG_FREEZE_MS := 100.0
 ## A freeze this long is told of to the player (`stalled`); one longer than SLEPT_MS is a computer that slept.
 const STALL_MS := 5000.0
 const SLEPT_MS := 120000.0
+## A freeze made on purpose (try_stall): how long it is, what its part is called in the log and so in the report's title
+## (RunReport.signature), and the frames the game goes on for first.
+const TRY_MS := STALL_MS + 1000.0
+const TRY := "a test of the report"
+const TRY_FRAMES := 30
 const DROP_FPS := 30.0
 const REFRESH := 0.5
 ## The parts of a frame beside the game's code noted, timed from the engine's
@@ -274,10 +281,17 @@ func reset() -> void:
 	usual.fill(0.0)
 
 
-## Notes the first event after a drawing (_rest_split), the presses and lifts (see _tap); the event goes on as it was.
+## Notes the first event after a drawing (_rest_split), the presses and lifts (see _tap) and the game's keys, for the report
+## of a crash; the event goes on as it was.
 func _input(event: InputEvent) -> void:
 	if _input_at < _drawn_at:
 		_input_at = Time.get_ticks_usec()
+	if event is InputEventKey:
+		var field := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		var key := key_text(event, field is LineEdit or field is TextEdit)
+		if key != "":
+			LastLog.pressed("key " + key)
+		return
 	var down: bool
 	if event is InputEventScreenTouch:
 		down = event.pressed
@@ -288,6 +302,19 @@ func _input(event: InputEvent) -> void:
 	var vp := get_viewport()
 	if vp != null:
 		_tap = [Time.get_ticks_msec(), ("press " if down else "lift ") + tap_text(vp.gui_get_hovered_control())]
+		LastLog.pressed(_tap[1])
+
+
+## What key `event` does in the game, for the report of a crash: "back" (Android's), "Esc", an action's id ("book"). "" for one
+## not told: let go or held on, of walking (they would push out the rest), and any but the first two while the player
+## writes (`writing`).
+static func key_text(event: InputEventKey, writing: bool) -> String:
+	if not event.pressed or event.echo:
+		return ""
+	if event.physical_keycode == KEY_ESCAPE:
+		return "back" if event.has_meta("back") else "Esc"
+	var id := "" if writing else Keys.action_of(event.physical_keycode)
+	return "" if id == "" or Keys.action(id)[1] == "move" else id
 
 
 ## What a tap on `c` (the control under it, null for none) was on, for the log: its
@@ -600,6 +627,16 @@ func add(what: String, us: int) -> void:
 ## The app or window came back: the next frames are not counted (see add_frame).
 func away() -> void:
 	_away_frames = AWAY_FRAMES
+
+
+## Makes the game stand still for TRY_MS, once the window it was asked from is gone from the screen («Try the report» of
+## «Debug»): a freeze like any other, so what is told of one, its report and GitHub's page can be tried on a device.
+func try_stall() -> void:
+	for i in TRY_FRAMES:
+		await get_tree().process_frame
+	var t := Time.get_ticks_usec()
+	OS.delay_msec(int(TRY_MS))
+	note(TRY, t)
 
 
 ## Records the frame that is over; called first thing in every one (Main._count_frame), the game paused or not, also

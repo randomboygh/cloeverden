@@ -8,7 +8,6 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const JournalLogger := preload("res://src/shared/log/journal_logger.gd")
 const DiagReport := preload("res://src/client/ui/diag_report.gd")
 const RunReport := preload("res://src/client/ui/run_report.gd")
-const LastLog := preload("res://src/client/ui/last_log.gd")
 const Connection := preload("res://src/client/net/connection.gd")
 const Share := preload("res://src/client/common/share.gd")
 
@@ -150,8 +149,8 @@ func _test_trimmed() -> void:
 	_check(grouped.size() == 4 and grouped[0] == "14:15  52 ms: drawing 41, world 3 · calls 693 (×3 to 14:16, 52–57 ms)"
 		and grouped[1].begins_with("14:20  55 ms: engine") and grouped[3] == "14:28  62 ms: drawing 55, save 2",
 		"three small freezes alike in a row are one line, two stay apart: %s" % [grouped])
-	var lines := LastLog._without_repeats(PackedStringArray(["fps 40 | a", "freeze 51 ms", "fps 41 | b", "WARNING: x", "fps 42 | c"]))
-	_check(lines == PackedStringArray(["freeze 51 ms", "WARNING: x", "fps 42 | c"]),
+	var lines := RunReport._without_fps(["fps 40 | a: 1", "freeze 51 ms", "fps 41 | b", "WARNING: x", "fps 42 | c: 2"], true)
+	_check(lines == ["freeze 51 ms", "WARNING: x", "fps 42 | c: 2"],
 		"the engine's log keeps the last fps line only: %s" % [lines])
 	var engine := RunReport.not_in("godot.log:\nfreeze 51 ms: engine 37\nERROR: 46 resources still in use",
 		["  12.345 I perf: freeze 51 ms: engine 37"])

@@ -1,7 +1,7 @@
 extends "res://tests/unit/test_case.gd"
-## «Отправить отчёт» (docs/systems/logs.md, docs/PRIVACY.md): what the last run leaves behind and how the report tells it
-## (LastLog, RunReport), the title and the link of the issue on GitHub, what of the player the journal's anonymous lines
-## hold back, and a consent given to an older version of the policy (Settings.asks_again).
+## «Отправить отчёт» (docs/systems/logs.md, docs/PRIVACY.md): what the last run leaves behind, what was pressed last in it
+## and how the report tells it (LastLog, RunReport), the title and the link of the issue on GitHub, what of the player the
+## journal's anonymous lines hold back, and a consent given to an older version of the policy (Settings.asks_again).
 
 const Journal := preload("res://src/shared/log/journal.gd")
 const LastLog := preload("res://src/client/ui/last_log.gd")
@@ -16,6 +16,8 @@ func run() -> void:
 	_test_private_lines()
 	_test_last_run()
 	_test_page()
+	_test_presses()
+	_test_engine_tail()
 	_test_signature()
 	_test_link()
 	_test_consent_again()
@@ -133,6 +135,69 @@ func _test_page() -> void:
 	_check(heard.size() == 1 and heard[0].ends_with("view: for everyone"), "the page is told only the anonymous lines: %s" % [heard])
 
 
+## What was pressed last is on the disk before it does its work, while the game is in front only, and the report of a run
+## that crashed tells it: in its text, its short part and its title when no error was told.
+func _test_presses() -> void:
+	var was := [LastLog._begun, LastLog._front, LastLog.pressed_now, LastLog.presses, LastLog.crashed]
+	LastLog._begun = true
+	LastLog.pressed_now = PackedStringArray()
+	LastLog.running(true)
+	for i in LastLog.PRESSES:
+		LastLog.pressed("press Button «[things]»" if i % 2 == 0 else "lift Button «[things]»")
+	LastLog.pressed("lift Button «[cards]»")
+	var kept := LastLog._presses_in(FileAccess.get_file_as_string(LastLog.RUNNING))
+	_check(kept.size() == LastLog.PRESSES and kept[-1].ends_with(" lift Button «[cards]»") and kept[0].ends_with(" lift Button «[things]»"),
+		"the last presses are kept, the newest at the end: %s" % [kept])
+	LastLog.running(false)
+	LastLog.pressed("lift world")
+	_check(not FileAccess.file_exists(LastLog.RUNNING), "sent away, the game leaves no mark of a crash behind, whatever is let go then")
+	_check(LastLog._presses_in("1").is_empty() and LastLog._presses_in("").is_empty(), "a version that kept none tells none")
+	LastLog.presses = kept
+	var run := _run_of([])
+	run.presses = RunReport.last_run().presses
+	_check(run.presses == Array(kept) and RunReport.signature(run) == "no error told after lift Button «[cards]»",
+		"a crash with no error is known by what was pressed: %s" % RunReport.signature(run))
+	_check(RunReport.lines_of(run).slice(-LastLog.PRESSES - 1) == [RunReport.PRESSES_HEAD] + Array(kept), "the report ends with them")
+	var report := RunReport.new({"settings": _quiet().new(null)})
+	report.run = run
+	_check(report.short(0).ends_with("\nPressed last: " + kept[-1]), "its short part tells the last one: %s" % report.short(0))
+	run = _run_of([TOOK_TEXTURE])
+	run.presses = Array(kept)
+	_check(RunReport.signature(run).begins_with("Can't allocate"), "an error told goes before them")
+	LastLog._begun = was[0]
+	LastLog._front = was[1]
+	LastLog.pressed_now = was[2]
+	LastLog.presses = was[3]
+	LastLog.crashed = was[4]
+	# The game's keys by what they do, never what is written with them.
+	var said := func(code: int, writing := false, down := true) -> String:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.pressed = down
+		return PerfPanel.key_text(e, writing)
+	_check([said.call(KEY_F3), said.call(KEY_K), said.call(KEY_ESCAPE), said.call(KEY_ESCAPE, true)] == ["stats", "book", "Esc", "Esc"],
+		"a key of the game is told by what it does")
+	_check([said.call(KEY_K, true), said.call(KEY_K, false, false), said.call(KEY_W), said.call(KEY_F9)] == ["", "", "", ""],
+		"one of a word being written, one let go, one of walking and one that does nothing are not")
+
+
+## The end of the last run's log by the engine: of the newest file, the errors told before its last lines first.
+func _test_engine_tail() -> void:
+	DirAccess.make_dir_recursive_absolute(LastLog.DIR)
+	var files := ["godot2099-01-01T00.00.00.log", "godot2099-01-02T00.00.00.log"]
+	for file: String in files:
+		var lines := PackedStringArray(["ERROR: refused", "   at: compile (x.cpp:1)", "fps 40 | a"])
+		for i in RunReport.ENGINE_LINES:
+			lines.append("line %d of %s" % [i, file])
+		FileAccess.open(LastLog.DIR.path_join(file), FileAccess.WRITE).store_string("\n".join(lines))
+	_check(LastLog.newest() == files[1], "the newest log is the last run's: %s" % LastLog.newest())
+	var told := RunReport.engine_tail()
+	_check(told.begins_with("%s:\nERROR: refused\n   at: compile (x.cpp:1)\n...\nline 0 of %s\n" % [files[1], files[1]])
+		and told.ends_with("\nline %d of %s" % [RunReport.ENGINE_LINES - 1, files[1]]), "its end is told, the errors before it too: %s" % told)
+	for file: String in files:
+		DirAccess.remove_absolute(LastLog.DIR.path_join(file))
+
+
 ## The same crash of two players has one title: its error without its numbers, where it happened.
 func _test_signature() -> void:
 	var run := _run_of([TOOK_TEXTURE])
@@ -184,7 +249,7 @@ func _test_link() -> void:
 ## A run of errors `serious` that ended without quitting.
 func _run_of(serious: Array) -> Dictionary:
 	return {"kept": true, "over": true, "head": "", "version": "0.6.1704", "system": "Android", "ended": false, "died": "",
-		"serious": serious, "tail": serious.duplicate(), "freezes": [], "trace": [], "engine": ""}
+		"serious": serious, "tail": serious.duplicate(), "freezes": [], "presses": [], "trace": [], "engine": ""}
 
 
 ## The settings that touch neither the picture nor the sound.

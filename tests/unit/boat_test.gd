@@ -765,6 +765,23 @@ func _test_cargo() -> void:
 	_check(again.of(v.id).items.count("materials:planks") == 5, "the world's save keeps what a boat carries")
 	var raft := again.launch(RAFT, Vector3.ZERO, 0.0, 1)
 	_check(raft.items.slots.size() == 2 and not again.to_list().back().has("items"), "an empty raft is saved without cargo")
+	# A laden chest goes into a cargo, a laden raft does not, nor a bag that holds one (WA-082): else they nest without end.
+	var stones := Inventory.new(2)
+	stones.add("resources:stone", 3)
+	var things: Dictionary = stones.to_dict()
+	var hands := Inventory.new(3)
+	hands.add("tools:chest", 1, 0, things)
+	hands.add(RAFT, 1, 0, things)
+	var packed := Inventory.new(2)
+	packed.add(RAFT, 1, 0, things)
+	hands.add("tools:chest", 1, 0, packed.to_dict())
+	_check(hands.put_into(0, raft.items, 0) and raft.items.contents(0) != null, "a laden chest goes into a raft's cargo")
+	_check(not hands.put_into(1, raft.items, 1) and hands.move_slot(1, raft.items) == 0 and hands.contents(1) != null
+		and raft.items.slots[1] == null, "a laden raft does not, and stays in the bag")
+	_check(not hands.put_into(2, raft.items, 1) and hands.move_slot(2, raft.items) == 0, "nor what holds a laden raft")
+	_check(not raft.items.put_into(0, hands, 1) and raft.items.contents(0) != null, "nor by a swap")
+	_check(hands.add(RAFT, 1) == 1 and hands.slots[0][0] == RAFT and hands.move_slot(0, raft.items) == 1, "an empty raft does")
+	raft.items.slots = [null, null]
 	# A load slows it (user 2026-12-20): planks weigh, the pace is lower, never below the share.
 	ch.cargo_kg = hold.weight()
 	var full: float = Items.get_item(BOAT).cargo_full

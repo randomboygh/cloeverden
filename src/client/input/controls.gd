@@ -35,6 +35,7 @@ const FarmMode := preload("res://src/client/input/farm_mode.gd")
 const Plans := preload("res://src/shared/game/plans.gd")
 const Placed := preload("res://src/shared/game/placed.gd")
 const Whetstone := preload("res://src/shared/game/whetstone.gd")
+const Gestures := preload("res://src/shared/game/gestures.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const LookSwipe := preload("res://src/client/input/look_swipe.gd")
 const CameraGestures := preload("res://src/client/input/camera_gestures.gd")
@@ -525,6 +526,8 @@ func tap(hand: int, pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 			_play()
 		"kite":
 			_fly_kite()
+		"bird_call":
+			_blow_bird_call()
 		"rope":
 			_throw_rope(pos)
 		"set":
@@ -926,12 +929,20 @@ func _fly_kite() -> void:
 	game.net.request(Protocol.KITE, [])
 
 
+## The bird call in the hand blown (Gestures.BIRD_CALL): a flock on its way that hears it comes down near.
+func _blow_bird_call() -> void:
+	if cooldown > 0.0:
+		return
+	cooldown = float(Gestures.BIRD_CALL.time)
+	game.hud.make_gesture(Gestures.BIRD_CALL.name)
+
+
 ## Whether item `id` is one a hand keeps holding: a tool (of any class), a light (a torch),
-## a musical instrument or a kite.
+## a musical instrument, a kite or a bird call.
 func _kept_in_hand(id: String) -> bool:
 	var item := Items.get_item(id)
 	return item.get("tool", "none") != "none" or item.get("light", 0.0) > 0.0 or item.get("note_sound", "") != "" \
-			or item.get("kite_line", 0.0) > 0.0
+			or item.get("kite_line", 0.0) > 0.0 or item.get("bird_call", 0) > 0
 
 
 ## The brush the server places blocks with (one of Tools.BRUSHES).
@@ -1068,6 +1079,8 @@ func use_word() -> String:
 			return "[join_in]" if game.instruments != null and game.instruments.lead_near() != 0 else "[play_music]"
 		"kite":
 			return "[reel_in_kite]" if game.character.kite_up else "[fly_kite]"
+		"bird_call":
+			return "[blow_the_bird_call]"
 	return ""
 
 
@@ -1743,7 +1756,8 @@ const BEAST_MIDDLE := 0.3
 ## The animal tapped at screen point `pos`, of those `may` (a call of one) lets through: the one whose middle is drawn
 ## nearest, null for none and where a thing to take or open is drawn nearer the point.
 func _beast_at(pos: Vector2, may: Callable):
-	if game.wildlife == null or game.player == null:
+	# A server's animals are there before play begins, their pictures only from then on (Creatures.watch).
+	if game.wildlife == null or game.player == null or not game.ready_to_play:
 		return null
 	var view = game.view
 	var vp_pos: Vector2 = (pos - view.container.global_position) / view.view_scale
@@ -1905,6 +1919,9 @@ func act_in_front() -> void:
 			return
 		"kite":
 			_fly_kite()
+			return
+		"bird_call":
+			_blow_bird_call()
 			return
 		"set":
 			game.net.request(Protocol.PROP_PUT, [held(), -1, game.chunks.top_level(), game.props.view_turn()])
