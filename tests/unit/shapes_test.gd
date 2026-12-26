@@ -4,6 +4,7 @@ extends "res://tests/unit/test_case.gd"
 
 const SlopeMesher := preload("res://src/client/world/slope_mesher.gd")
 const RoofMap := preload("res://src/client/world/roof_map.gd")
+const Eaves := preload("res://src/client/world/eaves.gd")
 const WaterMesher := preload("res://src/client/world/water_mesher.gd")
 const ChunkMesher := preload("res://src/client/world/chunk_mesher.gd")
 const PlayerScript := preload("res://src/client/view/player.gd")
@@ -21,6 +22,7 @@ func run() -> void:
 	_test_deep_shore()
 	_test_steep_shore()
 	_test_roof_slots()
+	_test_eaves()
 	_test_underwater_bed()
 	_test_shapes()
 	_test_hot_ring()
@@ -1042,6 +1044,50 @@ func _test_roof_slots() -> void:
 	_check(r.call() == 0, "an edit of the chunk away writes nothing over the far place (%d)" % r.call())
 	roof.fill_chunk(w, Vector2i(0, 0))
 	_check(roof.owns(Vector2i(0, 0)) and r.call() == 5, "filled anew it shows its own roof again (%d)" % r.call())
+
+
+## The fog comes in under the eaves of a roof (Eaves, the roof map's a): the columns outside the walls have a code, the
+## room none behind a shut door and a little way in through an open one, across a chunk's edge too, whichever of the two
+## chunks was filled first and as a cell or the door changes.
+func _test_eaves() -> void:
+	var w := WorldData.new(12, Vector2i(32, 16))
+	for z in 16:
+		for x in 32:
+			w.set_cell(x, 0, z, Mat.STONE)
+	# A house over the chunks' edge: walls from (12, 4) to (20, 10), the roof a cell out round them, a door in the south wall.
+	for z in range(3, 12):
+		for x in range(11, 22):
+			w.set_cell(x, 4, z, Mat.STONE)
+			if x >= 12 and x <= 20 and z >= 4 and z <= 10 and (x == 12 or x == 20 or z == 4 or z == 10) and Vector2i(x, z) != Vector2i(16, 10):
+				for y in range(1, 4):
+					w.set_cell(x, y, z, Mat.STONE)
+	var open := [false]
+	var shut := func(cell: Vector3i) -> bool: return not open[0] and cell.x == 16 and cell.z == 10
+	for order: Array in [[0, 1], [1, 0]]:
+		open[0] = false
+		var roof := RoofMap.new()
+		roof.prepare()
+		roof.shut = shut
+		for x: int in order:
+			roof.fill_chunk(w, Vector2i(x, 0))
+		var a := func(x: int, z: int) -> int: return roof.image.get_pixel(x, z).a8
+		var outside := Eaves.code(4, 1)
+		_check(a.call(11, 7) == outside and a.call(16, 11) == outside and a.call(21, 3) == outside, "the fog lies under the eaves on every side")
+		_check(a.call(10, 7) == 0 and a.call(12, 7) == 0 and a.call(16, 10) == 0 and a.call(16, 9) == 0, "none in the yard's codes, the walls, a shut door, the room")
+		open[0] = true
+		roof.let_air(w, shut, Rect2i(16, 10, 1, 1))
+		_check(a.call(16, 10) == Eaves.code(4, 2) and a.call(16, 9) == Eaves.code(4, 3) and a.call(16, 8) == 0, "through an open door it comes a cell in")
+		open[0] = false
+		roof.let_air(w, shut, Rect2i(16, 10, 1, 1))
+		_check(a.call(16, 10) == 0 and a.call(16, 9) == 0, "and goes as it is shut")
+		w.set_cell(16, 4, 11, Mat.AIR)
+		roof.touch(w, Vector3i(16, 4, 11))
+		_check(a.call(16, 11) == 0 and a.call(15, 11) == outside, "a column with its roof off is open ground")
+		w.set_cell(16, 4, 11, Mat.STONE)
+		roof.touch(w, Vector3i(16, 4, 11))
+		_check(a.call(16, 11) == outside, "and under the eaves again with it on")
+	_check(Eaves.code(Eaves.DEEPEST, Eaves.REACH) < RoofMap.WATER / 2 and not Eaves.is_code(81) and not Eaves.is_code(RoofMap.WATER),
+		"the codes are apart from a shore's and water's")
 
 
 ## The snow melts round lava (RoofMap._fill_biomes, the biome map's b): full on and beside

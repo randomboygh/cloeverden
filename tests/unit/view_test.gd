@@ -116,6 +116,7 @@ class FakePage:
 	var died := false
 	var most := -1
 	var unseen := false
+	var building := false
 	var asked := 0
 	var built := 0
 	var failed := 0
@@ -1822,6 +1823,10 @@ func _test_world_ahead() -> void:
 	var ahead = WorldAhead.new(g, page, asker)
 	ahead.behind(0)
 	_check(g.parts == 3 and page.most == 0, "nothing is made while the menu is in use")
+	Calm.move()
+	ahead.behind(60000)
+	_check(g.parts == 3 and page.most == 0, "nor while something moves in it, however long it is let be")
+	Calm._moved_in = -10
 	for i in 3:
 		ahead.behind(300)
 	_check(g.parts == 0 and page.most == 150 and g.sky.sun == null and not asker.gone and WorldAhead.summary == "", "the materials first, a part a frame")

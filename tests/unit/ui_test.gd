@@ -50,6 +50,7 @@ const Seen := preload("res://src/client/game/seen.gd")
 const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
+const Calm := preload("res://src/client/common/calm.gd")
 const Crt := preload("res://src/client/view/crt.gd")
 const TiltShift := preload("res://src/client/view/tilt_shift.gd")
 const CameraRig := preload("res://src/client/view/camera_rig.gd")
@@ -149,6 +150,7 @@ func run() -> void:
 	_test_menu_sparrow()
 	_test_menu_sky()
 	_test_menu_glint()
+	_test_menu_moves()
 	_test_map_fit()
 	_test_map_layers()
 	_test_map_crowns()
@@ -3579,6 +3581,8 @@ func _test_menu_glint() -> void:
 	title.text = "CLOEVERDEN"
 	title.size = Vector2(300, 48)
 	MenuGlint.hat_override = 0
+	# A test before it may have worked behind the menu in this very frame.
+	Calm._worked_in = -10
 	var glint = MenuGlint.new(title)
 	var seen := {}
 	for i in 40:
@@ -3591,6 +3595,45 @@ func _test_menu_glint() -> void:
 	MenuGlint.hat_override = -1
 	glint.free()
 	title.free()
+
+
+## With work going on behind the menu (Calm) its sparrow and its glint begin only once the work has seen that they are about
+## to and the browser builds no program, and the sparrow sits a while after each move.
+func _test_menu_moves() -> void:
+	var title := Label.new()
+	title.text = "CLOEVERDEN"
+	title.size = Vector2(300, 48)
+	var menu = MenuBackdrop.new(null)
+	menu._title = title
+	menu._sparrow = Control.new()
+	menu._sparrow_hit = Control.new()
+	var glint = MenuGlint.new(title)
+	var swept := func() -> bool: return glint.name_material.get_shader_parameter("sweep") >= 0.0
+	Calm._moved_in = -10
+	Calm.work(true)
+	menu._bird_do = "gone"
+	menu._move_sparrow(60.0)
+	_check(menu._bird_do == "gone" and Calm.moving(), "the sparrow tells it is about to move, and waits")
+	menu._move_sparrow(0.1)
+	_check(menu._bird_do == "gone", "as long as a program is under way")
+	glint.advance(60.0)
+	_check(not swept.call(), "so does the glint")
+	Calm._built_in = -10
+	menu._move_sparrow(0.1)
+	glint.advance(0.0)
+	_check(menu._bird_do == "fly" and swept.call(), "then both go")
+	menu._move_sparrow(60.0)
+	_check(menu._bird_do == "sit" and menu._bird_left >= 1.0, "the sparrow sits after it, for the work to go on")
+	Calm._worked_in = -10
+	Calm._moved_in = -10
+	var did := {}
+	for i in 200:
+		menu._move_sparrow(3.0)
+		did[menu._bird_do] = true
+	_check(did.has("hop") and did.has("peck") and Calm.moving(), "with no work it moves as it likes: %s" % [did.keys()])
+	Calm._moved_in = -10
+	for n: Node in [menu._sparrow, menu._sparrow_hit, glint, menu, title]:
+		n.free()
 
 
 ## The sparrow on the menu's name (the way into the playtest switches) stays when the world

@@ -514,7 +514,7 @@ ivec2 tile_mirror(ivec2 t, vec2 cell) {
 
 // The column `col` (whole cells x, z): r the roof (see roof_level), g the crown, b the
 // top of the ground or water plus one, a 1 over water, under 0.5 on land (a little there
-// on a shore's slope going on down, see RoofMap.deep_code).
+// on a shore's slope going on down, see RoofMap.deep_code, and under eaves, see Eaves).
 vec4 column(vec2 col) {
 	return texelFetch(roof_map, ivec2(col) & ivec2(wrap_size / CELL) - 1, 0);
 }
@@ -801,7 +801,7 @@ const float FOG_TOP = 1.6;
 // the ground and follows it, deep in the low places and over water, a thin layer over the rest, its top rolling in
 // banks that drift with the wind; a thick one (`fog` over 0.5) is about as thick everywhere and veils what stands out
 // of it too. The ground under it is blended between the column centres round `p`, a trunk or a wall standing no higher
-// in it than a cell over the lowest of them, so the fog goes up their sides; nothing under a roof or in a cave gets
+// in it than a cell over the lowest of them, so the fog goes up their sides; nothing deep under a roof or in a cave gets
 // any. The same round the player as anywhere: they see where they go by the way parted behind them (fog_parted), looked
 // up at `own`, where the thing itself stands (`p` may be taken in front of it, FOG_AHEAD).
 vec2 fog_at(vec3 p, vec2 own) {
@@ -818,10 +818,27 @@ vec2 fog_at(vec3 p, vec2 own) {
 	vec4 wet = vec4(c00.a, c10.a, c01.a, c11.a);
 	vec4 f = vec4(1.0 - fract(c), fract(c));
 	vec4 w = f.xzxz * f.yyww;
+	vec4 near = smoothstep(0.0, 0.2, w);
+	// Under the edge of a roof the open air reaches in under (Eaves: a code of 82 on in a, 3 for each cell the ground
+	// lies under the top, by how many cells in it is) the fog lies on the ground there, all of it in the first cell
+	// and less farther in; the roof itself has its own on its top. `under` is how much of a column's is the ground's.
+	vec4 code = floor(wet * 255.0 + 0.5) - 82.0;
+	vec4 under = step(vec4(0.0), code) * step(code, vec4(44.0)) * clamp((tops - p.y) / CELL - 1.0, 0.0, 1.0);
+	float let_in = 1.0;
+	if (dot(under, vec4(1.0)) > 0.0) {
+		vec4 down = floor(code / 3.0);
+		vec4 far = code - down * 3.0;
+		// (Right up to a window's sill or a shut door's step, in the middle of the next column.)
+		near = mix(near, smoothstep(0.0, 0.03, w), under * step(far, vec4(0.5)));
+		vec4 parts = mix(clamp((p.y - tops) / CELL + 3.2, 0.0, 1.0), 1.0 - far / 3.0, under) * near;
+		parts.xy = max(parts.xy, parts.zw);
+		let_in = max(parts.x, parts.y);
+		tops -= under * (down + 1.0) * CELL;
+	}
 	// The lowest of the four columns, each counting less as `p` nears the line where it
 	// drops out of the four (its weight 0): a plain minimum jumps there, and the fog
 	// with it, in straight seams along the columns' centres.
-	vec4 lows = tops + (1.0 - smoothstep(0.0, 0.2, w)) * 64.0;
+	vec4 lows = tops + (1.0 - near) * 64.0;
 	lows.xy = min(lows.xy, lows.zw);
 	float lowest = min(lows.x, lows.y);
 	// Far below the ground about it (a shaft, a cave) the fog does not reach. The bed of a
@@ -831,7 +848,7 @@ vec2 fog_at(vec3 p, vec2 own) {
 	// over a cell there, not in a straight cut across a wall.
 	// Over 0.5 only water: a little on land marks a shore's slope going on down (RoofMap.deep_code).
 	float water = dot(step(vec4(0.5), wet), w);
-	float reach = clamp(max((p.y - lowest) / CELL + 3.2, water * 5.0), 0.0, 1.0);
+	float reach = clamp(max((p.y - lowest) / CELL + 3.2, water * 5.0), 0.0, 1.0) * let_in;
 	if (reach <= 0.0) {
 		return vec2(0.0);
 	}

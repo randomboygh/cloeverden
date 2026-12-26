@@ -9012,6 +9012,7 @@ func _start_behind() -> void:
 ## The page's part in the shaders as the rest of the game sees it (tools/web_programs.js): what it was told.
 class FakePage:
 	var unseen := false
+	var building := false
 	var told: Array = []
 
 	func behind(ms: int, also := false) -> void:
