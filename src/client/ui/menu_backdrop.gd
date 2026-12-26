@@ -13,6 +13,7 @@ const Journal := preload("res://src/shared/log/journal.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
 const CreaturePictures := preload("res://src/client/common/creature_pictures.gd")
 const Content := preload("res://src/shared/content/content.gd")
+const Calm := preload("res://src/client/common/calm.gd")
 
 ## The two-line «Продолжить» of «Одиночная игра», as tall as a row of «Загрузить мир».
 const PLAY_H := 42
@@ -56,6 +57,10 @@ const FLOCK_PX := 2.0
 const FLOCK_SPEED := 40.0
 const FLOCK_EVERY := 14.0
 const FLOCK_REST := 2.0
+## The longest step of what moves over the sky (seconds): after a frame that took longer it goes on from where it was.
+const MOTION_STEP := 0.05
+## The seconds the sparrow sits after each hop and peck while something is made behind the menu, which waits for them (Calm).
+const SIT_WORKING := [1.0, 2.5]
 ## Columns of the picture from which its head dips when it pecks.
 const SPARROW_HEAD := 5
 ## Seconds a hop takes and how high it goes (UI px), and how far one carries it.
@@ -92,8 +97,9 @@ var _backdrop: Control
 ## What moves over the painted sky (see _draw_motion), and seconds it has been moving.
 var _motion: Control
 var _time := 0.0
-## When (in _time) the flock set off on its flight across.
-var _flock_from := 0.0
+## When (in _time) the flock set off on its flight across; the first a little after the menu shows, as nothing is made behind
+## it yet in its first frames.
+var _flock_from := 1.0 - FLOCK_EVERY
 ## The colours of the sky for the hour shown (see _sky_at) and that hour.
 var _sky: Array = NIGHT
 var _sky_hour := -100.0
@@ -306,6 +312,10 @@ func _move_sparrow(delta: float) -> void:
 	if _tap_clock <= 0.0:
 		_taps = 0
 	_bird_left -= delta
+	if _bird_left <= 0.0 and _bird_do in ["sit", "gone"] and not Calm.may_move():
+		# About to move: once nothing holds the picture any more.
+		Calm.move()
+		return
 	if _bird_do == "gone":
 		if _bird_left <= 0.0:
 			_bird_do = "fly"
@@ -320,7 +330,10 @@ func _move_sparrow(delta: float) -> void:
 		_bird_x = _bird_to if _bird_do == "hop" else _bird_x
 		var roll := randf()
 		# Still while it is being tapped, so the taps keep finding it.
-		if _bird_do not in ["hop", "fly"] and roll < 0.45 and _taps == 0:
+		if _bird_do != "sit" and Calm.working():
+			_bird_do = "sit"
+			_bird_left = randf_range(SIT_WORKING[0], SIT_WORKING[1])
+		elif _bird_do not in ["hop", "fly"] and roll < 0.45 and _taps == 0:
 			var room := minf(_title.size.x, _perch_end) - _sparrow_size().x - 6.0
 			if _bird_x + _bird_dir * HOP_STEP < 6.0 or _bird_x + _bird_dir * HOP_STEP > room or randf() < 0.15:
 				_bird_dir = -_bird_dir
@@ -334,6 +347,8 @@ func _move_sparrow(delta: float) -> void:
 		else:
 			_bird_do = "sit"
 			_bird_left = randf_range(0.5, 2.0)
+	if _bird_do not in ["sit", "gone"]:
+		Calm.move()
 	var r := _bird_rect()
 	_sparrow_hit.position = r.position - Vector2(8, 8)
 	_sparrow_hit.size = r.size + Vector2(16, 16)
@@ -468,6 +483,7 @@ func _explode() -> void:
 func _update_fx(delta: float) -> void:
 	if _sparks.is_empty() and _feathers.is_empty() and _shake <= 0.0 and _flash.is_empty():
 		return
+	Calm.move()
 	_shake = maxf(_shake - delta, 0.0)
 	if not _flash.is_empty():
 		_flash.t += delta
@@ -567,9 +583,13 @@ func _draw_motion() -> void:
 	var way := full.size.x + 40.0
 	var flown := (_time - _flock_from) * FLOCK_SPEED
 	if _time < _flock_from or _time - _flock_from >= maxf(FLOCK_EVERY, way / FLOCK_SPEED + FLOCK_REST):
+		if Calm.working():
+			# The next flight, long as it is, waits till all behind the menu is made.
+			return
 		_flock_from = _time
 		flown = 0.0
 	if flown < way:
+		Calm.move()
 		var bx := full.position.x - 20.0 + flown
 		var by := top + sky_h * 0.35 - flown / way * sky_h * 0.1
 		for k in 3:

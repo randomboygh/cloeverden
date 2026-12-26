@@ -144,7 +144,7 @@ func _process(delta: float) -> void:
 	_settle()
 	super(delta)
 	if _backdrop.visible:
-		_time += delta
+		_time += minf(delta, MOTION_STEP)
 		_update_sky()
 		_motion.queue_redraw()
 	if settled and _backdrop.visible and not _fading and (not is_open or _want_play):
