@@ -10,6 +10,7 @@ extends Node3D
 ## PlanView shows them in the build mode only. `game` is the Main node, its `plans` the
 ## client's copy.
 
+const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
 const PlanBlocks := preload("res://src/client/view/plan_blocks.gd")
 const Props := preload("res://src/client/game/props.gd")
@@ -76,7 +77,7 @@ func _look(item: String) -> ShaderMaterial:
 	if _short_material == null:
 		_short_material = PlanBlocks.ghost_material(game.world_mat, ALPHA, GLOW)
 		for m: ShaderMaterial in [_short_material, _short_material.next_pass]:
-			m.set_shader_parameter("ghost_tint", Color(PlanBlocks.SHORT_TINT, PlanBlocks.TINT_SHARE))
+			m.set_shader_parameter("ghost_tint", PixelView.paint4(Color(PlanBlocks.SHORT_TINT, PlanBlocks.TINT_SHARE)))
 	return _short_material
 
 

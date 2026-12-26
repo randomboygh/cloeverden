@@ -66,7 +66,8 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   eases `menu_blur` of `grade.gdshader` in over `MENU_BLUR_IN` (0.5 s) and out over `MENU_BLUR_OUT` (0.2 s).
   Not on the settings' «Графика» (`SettingsMenu.shows_world`: a change there is looked at in the world) and not
   under the main menu's painted landscape. The blur reads `crt_view` (the low-res picture, linear; `Crt.apply`
-  always binds it) in 13 taps (two rings, `MENU_REACH`), so it costs next to nothing even on a phone;
+  always binds it) in 16 taps that together weigh every pixel within `MENU_REACH` (`menu_blurred`): taps set
+  apart with gaps between them (the two rings before) let lone pixels through, which showed as a ripple;
   `MENU_DARK` darkens it. There is one darkening only: the pause's shade is clear (it only stops taps), and a kit
   window's shade fades away as the world blurs (`Shade.world_blur`, `over_blur`: 0.55 → 0).
   Once the blur is whole over the paused game on this device (`Hud.world_covered`; not over a server's game, whose
@@ -171,7 +172,12 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   nothing over them in the drawing; `leaves.gdshader` the rims of leaf bundles; `world.gdshader` the open edges of
   tops, the courses of roof tiles (`relief_deep`), a wall's top texel under the open sky and the tops of things of
   voxels (fences), and on bare ground and beds the texels lighter than the one behind (a bed's ridges, one more
-  fetch of the texture only while there is frost); none under a roof or by a fire; `diamond_dust` — the diamond dust of a hard frost
+  fetch of the texture only while there is frost); none under a roof or by a fire; `dew` — a clear mild
+  morning's dew (the global `dew`: how much lies and the sun's light; the rule is `src/shared/game/dew.gd`,
+  [time-weather.md](../time-weather.md)): `grass.gdshader` silvers the plants and lets drops on the blades' top texels flash
+  one by one (shaken off where someone has just walked), `src/client/view/dew.gd` (held by Effects) hangs the spiders' webs
+  between bushes (`web.gdshader`, one MultiMesh) and the few star glints; `dew_pin` holds it for the benchmark and the shot
+  key `dew` (shot `dew`); `diamond_dust` — the diamond dust of a hard frost
   (`Sky.diamond_dust_target`): from `DUST_FROM` degrees (all of it at `DUST_FULL`) on a calm clear sunny day, none
   under clouds (`DUST_CLOUDS`), in a wind (`DUST_WIND`) or with anything falling, easing over `DUST_EASE_DAYS`;
   `dust_pin` for shots (`diamond-dust`); drawn by `Effects.diamond` (`effects.gd` `_make_diamond_dust`): up to

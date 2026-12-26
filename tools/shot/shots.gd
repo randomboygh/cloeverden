@@ -250,6 +250,7 @@ const SHOTS := {
 	"ore-flowers-pair": {"time": 0.4, "season": 1, "weather": "clear", "find": "lawn", "clear_trees": [-14, -12, 14, 8], "ore_under": [["materials:tin_ore", -9, -6, -3, 2], ["materials:silver_ore", 3, -6, 9, 2]], "hud": false, "settings": {"pixel_scale": 4}},
 	"ore-flowers-silverweed": {"time": 0.4, "season": 1, "weather": "clear", "patch": "materials:silverweed", "hud": false, "settings": {"pixel_scale": 4}},
 	"ore-flowers-goldbloom": {"time": 0.4, "season": 1, "weather": "clear", "patch": "materials:goldbloom", "hud": false, "settings": {"pixel_scale": 4}},
+	"dew": {"time": 0.29, "season": 1, "weather": "clear", "dew": 1.0, "at": [604, -861], "xray": false, "hud": false, "settings": {"pixel_scale": 4}},
 	"hoarfrost": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "hud": false, "settings": {"pixel_scale": 4}},
 	"hoarfrost-fences": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 1.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "fences": true, "hud": false, "settings": {"pixel_scale": 4}},
 	"hoarfrost-off": {"time": 0.3, "season": 2, "weather": "clear", "hoar": 0.0, "chill": [100.0, 0.0], "screen_snow": [0.0, 0.0, 0.0], "forest": true, "cabin": true, "hud": false, "settings": {"pixel_scale": 4}},

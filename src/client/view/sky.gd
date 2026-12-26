@@ -5,6 +5,7 @@ extends RefCounted
 ## on the ground, puddles after rain, how strong the sunlight among the trees is (SunRays) and the fog on the ground. Everything the shaders need goes out as global shader parameters.
 ## `game` is the Main node that owns the scene.
 
+const DewRule := preload("res://src/shared/game/dew.gd")
 const Journal := preload("res://src/shared/log/journal.gd")
 const Biomes := preload("res://src/shared/content/biomes.gd")
 const Bushes := preload("res://src/shared/content/bushes.gd")
@@ -290,6 +291,10 @@ var ice_pin := -1.0
 ## a value pinned >= 0 by `hoar_pin` (shots, tests) wins.
 var hoarfrost := 0.0
 var hoar_pin := -1.0
+## How much dew lies round the player, 0 none .. 1 a wet morning (the shader global `dew`, with the
+## sun's light: grass.gdshader's drops; Dew's webs and glints); `dew_pin` 0 or more holds it.
+var dew := 0.0
+var dew_pin := -1.0
 ## How much diamond dust glitters in the air round the player, 0 none .. 1 a hard frost's
 ## sunny calm day (see DUST_FROM); a value pinned >= 0 by `dust_pin` (shots, tests) wins.
 var diamond_dust := 0.0
@@ -576,6 +581,19 @@ func _grow_hoarfrost(delta: float) -> void:
 	var clock = game.clock
 	var air: float = Warmth.air(game.world, clock, game.player.position)
 	hoarfrost = move_toward(hoarfrost, hoarfrost_target(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
+
+
+## Eases the dew toward what lies by the rule (Dew.lies) over `delta` seconds.
+func _grow_dew(delta: float) -> void:
+	if dew_pin >= 0.0:
+		dew = dew_pin
+		return
+	if game.player == null:
+		dew = 0.0
+		return
+	var clock = game.clock
+	var air: float = Warmth.air(game.world, clock, game.player.position)
+	dew = move_toward(dew, DewRule.lies(clock, air), clock.days(delta) / HOAR_EASE_DAYS)
 
 
 ## How much diamond dust should glitter now by `clock`, with the air `air` round the player
@@ -1424,6 +1442,8 @@ func _slow_weather(delta: float) -> void:
 	_freeze_puddles(delta)
 	_grow_hoarfrost(delta)
 	_global(&"hoarfrost", hoarfrost)
+	_grow_dew(delta)
+	_global(&"dew", Vector2(dew, sun_light))
 	_grow_diamond_dust(delta)
 	_global(&"puddles", Vector3(0.0 if clock.season == Clock.WINTER else clock.puddles, clock.rain, puddle_ice))
 	_global(&"foliage_tint", foliage)
