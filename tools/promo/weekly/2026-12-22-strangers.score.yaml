@@ -1,0 +1,129 @@
+# The music of the video «Friends and strangers» (2026-12-22-strangers.json), written out note by note and
+# played with the game's own notes by tools/music_preview.gd --score. Its heart is the tune the game itself
+# writes on the sheet of notes found in the second scene (SeaTune number 285303, «The Far Shore»): the same
+# notes, step and band (two pipes, a gusli, a drum) from the moment ▶ is pressed there, at step 32. Bars of
+# 8 steps (2.24 s), D major. A section a scene:
+#  1 a message into the sea: the tune's first notes from far away; a run up as the bottle flies, a bell where it lands,
+#    the kalimba rocking to and fro as it floats off
+#  2 a tune in a bottle: a question, then the sheet is played as the game plays it
+#  3 a note on a tree: the tune goes on, a kalimba reads along
+#  4 the travelers' box: the tune's rise, a little run on the kalimba as each one reaches into it
+#  5 «Here!»: the tune's end, a bell on the mark over the find
+#  6 a trade: one asks with the tune's first notes, the other answers, both agree in thirds
+#  7 quick phrases: a call from each instrument, then the whole band on the tune; its last chord under the end card
+step: 0.28
+key: 2
+lead: 0.0
+tail: 3.0
+sections: [20, 24, 16, 20, 16, 24, 40]
+tracks:
+  # The sheet's own band: the main pipe, the second pipe, the gusli and the drum.
+  - sound: pipe_note
+    octave: -1
+    cut: true
+    loud: 0.55
+    notes:
+      - "-:20"
+      - "-:12 2:2 1:2 1:2 4:2 2:4"
+      - "0:2 1:2 2:2 4:2 4:2 1:2 0:2 2:2"
+      - "1:4 2:2 1:2 2:2 2:2 4:4 0:2 1:2"
+      - "0:2 -:4 -2:2 0:1 2:1 0:2 0:4"
+      - "-:24"
+      - "-:16 2:2 1:2 2:2 2:2 4!:4 0:2 1:2 0!:8"
+  - sound: pipe_note
+    octave: -1
+    cut: true
+    loud: 0.35
+    notes:
+      - "-:20"
+      - "-:12 2:8 6:4"
+      - "6:4 0:2 1:2 1:2 -2:2 -3:2 0:2"
+      - "-2:4 2:8 6:8"
+      - "7:8 2:8"
+      - "-:24"
+      - "-:16 2:8 6:8 7:8"
+  - sound: gusli_note
+    loud: 0.5
+    notes:
+      - "-7?:2 0?:2 4?:2 2?:2 -3?:2 1?:2 4?:2 6?:2 -2?:2 2?:2"
+      - "5?:2 7?:2 -4?:2 3?:2 -3?:2 1?:2 -7+2+4:2 2+4:2 -7+2+4:2 2+4:2 -3+6+8:2 6+8:2"
+      - "-3+6+8:2 6+8:2 -2:1 7:1 9:1 14:1 9:1 7:1 -2:1 7:1 -7:1 2:1 4:1 9:1"
+      - "4:1 2:1 -7:1 2:1 -7+2+4:2 2+4:2 -7+2+4:2 2+4:2 -3+6+8:2 6+8:2 -3+6+8:2 6+8:2"
+      - "-2+7+9:2 7+9:2 -2+7+9:2 7+9:2 -7+2+4:2 2+4:2 -7+2+4:2 2+4:2"
+      - "-7+0:2 4:2 2?:2 4:2 -4+3:2 7:2 5?:2 7:2 -3+1:2 6:2 4:4"
+      - "0+4:4 2:1 4:1 7:2 -2+2:4 -3+1:4 -7+2+4:2 2+4:2 -7+2+4:2 2+4:2 -3+6+8:2 6+8:2 -3+6+8:2 6+8:2 -7+0+2+4+7!:8"
+  - sound: drum_boom
+    bend: 0.333
+    loud: 0.6
+    notes:
+      - "-:10 0?:10"
+      - "-:24"
+      - "-:4 0:4 0:4 0:4"
+      - "0:4 0:4 0:4 0:4 0:4"
+      - "0:4 0:4 0:4 0:4"
+      - "-:16 0?:4 0?:4"
+      - "-:1 0:1 -:1 0:1 -:12 0:4 0:4 0:4 0:4 0!:8"
+  - sound: drum_tap
+    bend: 0.333
+    loud: 0.35
+    notes:
+      - "-:20"
+      - "-:24"
+      - "-:6 0:4 0:4 0:2"
+      - "-:2 0:4 0:4 0:4 0:4 0:2"
+      - "-:2 0:4 0:4 0:4 -:2"
+      - "-:16 -:2 0?:4 0?:2"
+      - "-:1 0!:1 0!:1 0!:1 -:10 0:1 0:1 -:2 0:2 -:1 0:1 0:2 -:2 0:2 0:1 0:1 0:1 0:1 -:8"
+  # What the scenes add to it.
+  - sound: note_flute
+    loud: 0.6
+    cut: true
+    notes:
+      - "2:4 1:2 1:2 4:4 -:4 5:2 4:2"
+      - "2:4 3:2 4:2 1:4 -:12"
+      - "-:16"
+      - "-:20"
+      - "-:16"
+      - "2!:2 1!:2 1:2 4!:2 -:8 6!:2 5!:2 4!:4"
+      - "-:10 5:1 8:3 -:2 9:2 8:2 9:2 9:2 11:4 7:2 8:2 7:8"
+  - sound: note_kalimba
+    loud: 0.55
+    notes:
+      - "-:2 9?:2 8?:2 4:1 7:1 8:1 9:1 -:2 8?:1 6?:1 8?:1 6?:1 9?:1 7?:1 9?:1 7?:1"
+      - "-:5 7?:1 9?:1 11?:1 -:1 4?:1 6?:1 8?:1 -:12"
+      - "-:7 9?:1 11?:2 9?:2 7?:2 9?:2"
+      - "-:2 9?:1 11:1 -:8 9?:1 11?:1 13:1 -:5"
+      - "-:16"
+      - "-:8 5!:2 4!:2 4:2 7!:2 8!:2 7!:2 6!:4"
+      - "-:7 4:1 9:2 -:4 6?:1 7?:1 -:24"
+  - sound: note_bell
+    loud: 0.35
+    notes:
+      - "-:10 11:10"
+      - "-:24"
+      - "-:16"
+      - "-:20"
+      - "-:3 14:13"
+      - "-:20 11?+13?:4"
+      - "-:32 14?+11?:8"
+  - sound: note_choir
+    loud: 0.22
+    notes:
+      - "-:20"
+      - "-:24"
+      - "-:16"
+      - "-:20"
+      - "-:16"
+      - "-:24"
+      - "-:16 0+2+4:8 -1+1+4:8 0+2+4:8"
+  - sound: pad
+    held: true
+    loud: 0.3
+    notes:
+      - "0+4:8 -3+1:8 -2+2:4"
+      - "-2+2:4 -4+0:4 -3+1:4 0+4:8 -3+1:4"
+      - "-3+1:4 -2+2:8 0+4:4"
+      - "0+4:4 0+4:8 -3+1:8"
+      - "-2+2:8 0+4:8"
+      - "0+4:8 -4+0:8 -3+1:8"
+      - "0+4:8 -2+2:4 -3+1:4 0+4:8 -3+1:8 0+4:8"

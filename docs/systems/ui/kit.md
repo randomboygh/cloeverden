@@ -24,7 +24,9 @@ the settings the wide buttons that open one of the window's own pages (`SUB_PAGE
 («Continue», «Exit») or goes back. The arrow is drawn over the button's face in the colour of its words, paler
 (`LEAD_ALPHA`): the words, centred ones too, keep their place, and a dot keeps its corner. A square button of a row that
 opens a page (`choice_rows.gd`, `open`: the mods of «New game») has the same picture. Mark every new one. Shown in the
-gallery's «Buttons».
+gallery's «Buttons». One thing that opens a window has an arrow too, amber and right after its words: the name of the chosen thing
+in the bag and the craft tab (`ThingLink`, [hud.md](hud.md) «The name that opens the card»), as with no frame nothing else
+tells that it is a button (the user's pick, 2026-12-25).
 
 **One streak to a line** (the owner's rule, 2026-12-22). Every edge of a frame that faces the sun or the moon is lit
 ([maps-settings-debug.md](maps-settings-debug.md) «The sun's glint») and has a streak of light: the upper one, and the side
@@ -332,7 +334,7 @@ How it is made; nothing else draws a dot:
   (`KnowledgeBook._paint_news`). A way to several parts names their paths with `|` between (the menu button:
   `settings`, and `host/settings` and `running` while a server made here runs). A part met only at
   times (a button of a tapped player's card, a furnace's «×N» in the craft tab, the skill a closed recipe there waits
-  for, the bag's button that mends while a whetstone does it, `mend/whetstone`) is lit where it stands and has no dots
+  for, the bag's button that mends while a whetstone does it, `mend/whetstone`, the chosen thing's name, `named/book`) is lit where it stands and has no dots
   on the way, which would lead to nothing; one that shows only in a world
   (the settings' «Controls card») has the third word `WORLD`, and no dot leads to it from the main menu; one of a
   computer alone has `PC`, and no dot leads to it on a phone or in a browser. A mark shows
