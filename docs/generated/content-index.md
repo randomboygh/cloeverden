@@ -521,7 +521,7 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `tools:flute` | Flute | Music | A side-blown flute of a branch bound with cord. Its soft, breathy voice leads the game's quiet melodies; hold it and choose «Play». | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:kalimba` | Kalimba | Music | A small box of planks with copper tongues plucked by the thumbs. Rings warm and short, like drops of water. | `tools/instruments` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:lyre` | Lyre | Music | A frame of planks strung with cord, held at the chest. Its low, soft strings are the ones heard in the game's own music. | `tools/instruments` | 1. Primitive tools | 1 / 1 | ok |
-| `tools:bells` | Bells | Music | Little bronze bells on a wooden rail, struck with a mallet. Each stroke is clear and rings on for a long time. | `tools/instruments` | 4. Bronze | 1 / 1 | errors: 1 |
+| `tools:bells` | Bells | Music | Little bronze bells on a wooden rail, struck with a mallet. Each stroke is clear and rings on for a long time. | `tools/instruments` | 4. Bronze | 1 / 1 | ok |
 | `tools:flint_knife` | Flint knife | Tools | A sharp flint shard on a handle. Butchers carcasses and hits animals. | `tools/knife` | 1. Primitive tools | 1 / 1 | ok |
 | `tools:copper_knife` | Copper knife | Tools |  | `tools/knife` | 3. Pottery and early metalworking | 1 / 1 | ok |
 | `tools:bronze_knife` | Bronze knife | Tools |  | `tools/knife` | 4. Bronze | 1 / 1 | ok |
@@ -1668,8 +1668,8 @@ Check: what the loader's and the graph's checks say of the record: «ok», error
 | `core:foraging` | Survival without tools | order 0 | Gathering by hand: branches, fiber, stones, berries and mushrooms; simple things made from them by hand. | `core` | 0 / 0 | ok |
 | `core:primitive` | Primitive tools | order 1 | Cord, campfire, workbench, stone and wooden tools, logs and planks, chest. | `core` | 0 / 38 | ok |
 | `core:bone_leather` | Wood, bone and leather | order 2 | Butchering, drying rack, leather from hide and fat, bone needle and glue, candle, bows and sling, cloth. | `core` | 0 / 59 | ok |
-| `core:bronze` | Pottery and early metalworking | order 3 | Kiln, brick, charcoal, forge, copper and copper tools. | `core` | 0 / 9 | ok |
-| `core:alloy` | Bronze | order 4 | Tin, crucible, bronze alloy and bronze tools that can mine iron ore. | `core` | 0 / 5 | ok |
+| `core:bronze` | Pottery and early metalworking | order 3 | Kiln, brick, charcoal, forge, copper and copper tools. | `core` | 0 / 8 | ok |
+| `core:alloy` | Bronze | order 4 | Tin, crucible, bronze alloy and bronze tools that can mine iron ore. | `core` | 0 / 6 | ok |
 | `core:iron` | Iron | order 5 | Iron ore, bloomery and bloom, iron ingots, anvil and iron tools. | `core` | 0 / 6 | ok |
 | `core:steel` | Steel | order 6 | Steel from iron and charcoal in a crucible, and steel tools. | `core` | 0 / 2 | ok |
 

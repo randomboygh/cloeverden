@@ -84,7 +84,7 @@
 - id: bells
   title: "[tools.items.bells]"
   description: "[tools.items.bells.about]"
-  era: core:bronze
+  era: core:alloy
   weight: 1.8
   stack: 1
   category: music
