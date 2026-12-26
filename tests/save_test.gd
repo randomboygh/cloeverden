@@ -1697,6 +1697,23 @@ func _part_unfolds(main: Node, menu: Control) -> void:
 	await _until(func() -> bool: return not part.moving())
 	await _frames(4)
 	_check(stood.call() == open, "open again, all stands as it did %s: %s, was %s" % [at, stood.call(), open])
+	# Tapped before its rows are all built (one a frame), the part builds the rest, and they come into their places too.
+	menu._turn_part(false)
+	menu.keep = false
+	menu._fill()
+	menu.keep = true
+	await _frames(2)
+	var left: int = menu._more.left.size()
+	menu._turn_part(true)
+	part = menu._more.part
+	var coming: Array = part._rows.map(func(r: Array) -> Array: return [r[0], r[2]])
+	part.finish()
+	await _frames(4)
+	# The empty cell at the end of a line of two columns is made anew with the rest.
+	coming = coming.filter(func(r: Array) -> bool: return is_instance_valid(r[0]))
+	var astray := coming.filter(func(r: Array) -> bool:
+		return absf((part.get_global_transform().affine_inverse() * r[0].get_global_transform().origin).y - r[1]) > 0.5)
+	_check(left > 0 and coming.size() > 4 and astray.is_empty(), "tapped with %d rows not built yet, it brings each to its place %s: %d of %d astray" % [left, at, astray.size(), coming.size()])
 	# Another tab ends the movement; back on the first, its part is as it was left.
 	menu._turn_part(false)
 	await _frames(2)

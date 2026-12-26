@@ -222,7 +222,8 @@ in it: the pause menu, the settings, the host screen, the map, the content edito
   only scrolls. `FoldPart.new(strip, gap)` goes into the list after its strip,
   the rows into `column`; `turn(on, window, list)` moves it, `put(on)` does it at once, `finish()` ends the movement
   before something else shows in its place (another tab, the window closed). Meanwhile `KitWindow.rides`: the window only
-  follows its parts' size. A folded part stays laid out, at no height, so rows made ahead cost nothing as it opens. Its
+  follows its parts' size. A folded part stays laid out, at no height, so rows made ahead cost nothing as it opens;
+  those made right before that are laid out as it does. Its
   rows of choices leave the focus and are not refreshed while folded (`ChoiceRows.fold`, `unfold`). The settings' and the
   server window's «More settings» ([maps-settings-debug.md](maps-settings-debug.md)).
 - `head_strip.gd` — `HeadStrip`, a `FoldStrip` that heads several others (the owner's ask 2026-12-23): on a band of the
