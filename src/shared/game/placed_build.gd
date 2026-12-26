@@ -355,7 +355,9 @@ func take_up(who, e: Dictionary) -> bool:
 		Inventory.give_or_lay(who, trophy.fish, 1, 0, Inventory.NORMAL, Fishing.trophy_text(trophy.grams, trophy.angler))
 	for id: String in e.get("top", []) + e.get("stuck", []):
 		if id != "":
-			Inventory.give_or_lay(who, taken_as(id), 1)
+			# (An insect pinned has its size and its finder with it.)
+			var one := Specimens.parted(id)
+			Inventory.give_or_lay(who, taken_as(one[0]), 1, 0, Inventory.NORMAL, one[1])
 	# What has run into a cup goes along (take_sap).
 	if sap_in(e) > 0 and sap_beside(e.cell, e.turn) != "":
 		Inventory.give_or_lay(who, sap_beside(e.cell, e.turn), sap_in(e))
@@ -526,7 +528,7 @@ func _move_opening(who, e: Dictionary, aim: Vector3i, turn: int, face: int) -> b
 		elif spare.get(id, 0) > 0:
 			spare[id] -= 1
 			_mend(c, m)
-		elif item != "" and who.inventory.remove(item, 1) == 1:
+		elif item != "" and who.inventory.remove(item, 1, null, Inventory.PLAIN) == 1:
 			_mend(c, m)
 		else:
 			ghosts[c] = id

@@ -3,6 +3,8 @@ extends RefCounted
 ## (tools/shot/), filmed by shot_depth.gd with their depth and, where `hero` names groups of RenderToggles, once more
 ## without them. Its own keys: `moor`, `beasts_held`, `strides`, `whole_crowns` (_take_pictures there), `pool` (_go_to_place).
 
+const Shots = preload("res://tools/shot/shots.gd")
+
 const B := {"settle": true, "hud": false, "xray": false, "shadow_quality": 4, "no_leaves": true, "settings": {"pixel_scale": 0}}
 const MAN := {"build": "normal", "skin": 3, "hair": "short", "hair_colour": 2, "eyes": 1, "face": "stubble"}
 const WOMAN := {"build": "slim", "skin": 1, "hair": "long", "hair_colour": 5, "eyes": 2, "face": "none"}
@@ -18,6 +20,8 @@ const LAWN := {"time": 0.45, "season": 1, "weather": "clear", "find": "lawn", "c
 const GLADE := [-6, -4, 8, 21]
 ## The same for a wide open place without a shadow on it.
 const OPEN := [-12, -12, 14, 20]
+## The caves of the gems are far from one another in the usual world of the shots.
+const GEMS := {"time": 0.45, "season": 1, "world": Shots.GEM_WORLD}
 const HOUSE := {"time": 0.7, "season": 1, "weather": "clear", "find": "lawn", "clear_trees": [-18, -22, 18, 14], "clear_leaves": true,
 	"hide": ["player"]}
 
@@ -194,4 +198,24 @@ static var SHOTS := {
 	"campfire": shot(LAND, {"time": 0.82, "moon": 0.6, "by_fire": Vector3(0.6, 0.0, -1.4), "team": "band", "melody": "tools:pipe", "looks": MAN, "wear": MILD, "hide": [], "clear_trees": [-8, -4, 12, 16], "hero": ["player", "others"]}),
 	"concert": shot(LAWN, {"time": 0.45, "team": "away", "away": [["", 0.0, [1.7, 0.9], GEAR, MAN, "", "play_drum", [0, 1]], ["", 0.0, [-1.7, 0.9], GEAR, WOMAN, "", "play_pipe", [0, 1]]],
 		"melody": "tools:gusli", "looks": WOMAN, "wear": MILD, "hero": ["player", "others"]}),
+	# The collections (looks.py `THINGS`): what lies far behind an insect, a fish, a find.
+	"wood": shot(LAND, {"forest": true}),
+	"wood_floor": shot(LAND, {"forest": true, "clear_trees": GLADE, "hide": ["player", "chunks: grass"]}),
+	"lawn": shot(LAWN, {"hide": ["player"]}),
+	"river": shot(LAND, {"place": "river", "water": 2}),
+	"rapids": shot(LAND, {"place": "rapids"}),
+	"waterfall": shot(LAND, {"place": "waterfall", "season": 2}),
+	"lake_dusk": shot(LAND, {"place": "lake", "water": 5, "time": 0.77}),
+	"lake_night": shot(LAND, {"place": "lake", "water": 5, "time": 0.93, "moon": 0.7}),
+	"lake_dawn": shot(LAND, {"place": "lake", "water": 5, "time": 0.28}),
+	"winter_river": shot(LAND, COLD.merged({"place": "river", "water": 2, "season": 3, "snow": 0.8, "time": 0.36})),
+	"winter_sea": shot(LAND, COLD.merged({"place": "beach", "season": 3, "snow": 0.8, "time": 0.36})),
+	"mountain": shot(LAND, {"place": "mountain"}),
+	"cliffs": shot(LAND, {"place": "cliffs"}),
+	"snow_field": shot(LAND, COLD.merged({"place": "tundra", "season": 3, "snow": 1.0, "time": 0.36})),
+	"turquoise_cave": shot(GEMS, {"cave_kind": "turquoise_cave", "cave_mark": "turquoise"}),
+	"emerald_cave": shot(GEMS, {"cave_kind": "emerald_cave", "cave_mark": "emerald"}),
+	"amethyst_cave": shot(GEMS, {"cave_kind": "amethyst_cave", "cave_mark": "amethyst"}),
+	"topaz_cave": shot(GEMS, {"cave_kind": "topaz_cave", "cave_mark": "topaz"}),
+	"ruby_cave": shot(GEMS, {"cave_kind": "ruby_cave", "cave_mark": "ruby"}),
 }

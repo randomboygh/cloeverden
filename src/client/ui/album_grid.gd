@@ -1,6 +1,6 @@
 extends HBoxContainer
 ## The album of collectible cards on the knowledge book's tab «Карточки» (docs/systems/cards.md): the column of its ten
-## shelves (IconTabs) and the cards of the one chosen, three in a row. Each is drawn small in the best grade it was ever
+## shelves and of those of the collections (IconTabs) and the cards of the one chosen, three in a row. Each is drawn small in the best grade it was ever
 ## put together in (CardSheet), one of no grade yet by the parts got of it; under it how far the next grade is and its
 ## name. One nothing was got of is a dark place with the shelf's sign and a question mark. A card that can be put together
 ## has an arrow in its corner; a dot is on a card got, or grown ready for a richer grade, since it was last in sight (the
@@ -11,6 +11,7 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const Lang := preload("res://src/shared/content/lang.gd")
 const Cards := preload("res://src/shared/content/cards.gd")
 const Album := preload("res://src/shared/game/album.gd")
+const Specimens := preload("res://src/shared/game/specimens.gd")
 const IconTabs := preload("res://src/client/ui/icon_tabs.gd")
 const CardSheet := preload("res://src/client/ui/card_sheet.gd")
 const CardFace := preload("res://src/client/ui/card_face.gd")
@@ -22,6 +23,8 @@ signal leaving
 
 const COLUMNS := 3
 const GAP := 6
+## The rows of a shelf with a name of two lines stand so much farther apart.
+const LONG := 8
 ## The room at the sides of the shelf for what sticks out of the richer frames.
 const INSET := 3
 ## The card on its canvas (CardFace.CANVAS): where it begins and how large it is.
@@ -35,9 +38,11 @@ const ARROW := ["#########", "####^####", "###^^^###", "##^^^^^##", "####^####",
 const METAL := [Color("d9c9a0"), Color("d9c9a0"), Color("d0793f"), Color("c3d2e2"), Color("f2c247"), Color("b98cf0")]
 
 var album: Album
+## What the player had and the largest of each they got (Knowledge.seen, .records): the shelves of the collections go by it.
+var knowledge
 ## The cards with something not seen yet (id -> true), as the book counts them (`dots`).
 var fresh := {}
-## The shelf shown (Cards.CATEGORIES) and the card whose page stands beside the album ("" for none).
+## The shelf shown (Cards.CATEGORIES, Cards.COLLECTIONS) and the card whose page stands beside the album ("" for none).
 var shelf := ""
 var chosen := ""
 var list: ScrollContainer
@@ -58,8 +63,9 @@ var _wide := 0.0
 var _laid := Vector2.ZERO
 
 
-func _init(a: Album) -> void:
+func _init(a: Album, k = null) -> void:
 	album = a
+	knowledge = k
 	add_theme_constant_override("separation", 4)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -86,21 +92,48 @@ func _init(a: Album) -> void:
 
 func _ready() -> void:
 	var icons := {}
-	for k: String in Cards.CATEGORIES:
+	var keys := _all().filter(func(k: String) -> bool: return not cards_of(k).is_empty())
+	for k: String in keys:
 		icons[k] = UiStyle.icon("card_" + k)
-	_shelves.set_tabs(Cards.CATEGORIES.filter(func(k: String) -> bool: return Cards.SHELVES.has(k)), icons, Cards.CATEGORY_NAMES)
+	_shelves.set_tabs(keys, icons, Cards.CATEGORY_NAMES)
 	if shelf == "":
 		open(_shelves.chosen)
 
 
+func _all() -> Array:
+	return Cards.CATEGORIES + (Cards.COLLECTIONS if knowledge != null else [])
+
+
+## The cards of shelf `k`: the album's or a collection's.
+static func cards_of(k: String) -> Array:
+	return Cards.SHELVES.get(k, Cards.KEPT.get(k, []))
+
+
+## Is `r` the card of a thing of a collection?
+static func is_thing(r: Dictionary) -> bool:
+	return r.get("of", "") != ""
+
+
+## Is something got of card `r`, or was the thing it is of had?
+func _got(r: Dictionary) -> bool:
+	return knowledge != null and knowledge.seen.has(r.of) if is_thing(r) else album.have.has(r.id)
+
+
+## The richest grade card `r` was ever in, -1 for none: a thing's goes by the largest of it.
+func _best(r: Dictionary) -> int:
+	if not is_thing(r):
+		return album.best(r.id)
+	return Specimens.grade(r.of, int(knowledge.records.get(r.of, 0))) if _got(r) else -1
+
+
 ## The shelves' column as tall as the list of height `tall` leaves it.
 func fit_height(tall: float) -> void:
-	_shelves.fit_height(tall, Cards.CATEGORIES.size(), true)
+	_shelves.fit_height(tall, _all().size(), true)
 
 
 ## Shows shelf `k` from its top.
 func open(k: String) -> void:
-	if k == shelf or not Cards.SHELVES.has(k):
+	if k == shelf or cards_of(k).is_empty():
 		return
 	if shelf != "":
 		leaving.emit()
@@ -112,7 +145,7 @@ func open(k: String) -> void:
 
 ## Lights card `id` as the one whose page is open, its shelf shown ("" for none).
 func choose(id: String) -> void:
-	if Cards.has(id):
+	if not Cards.get_record(id).is_empty():
 		open(Cards.get_record(id).category)
 	chosen = id
 	for c: String in _cells:
@@ -121,9 +154,9 @@ func choose(id: String) -> void:
 
 ## The first card of the shelf that something was got of, else its first.
 func first() -> String:
-	var here: Array = Cards.SHELVES.get(shelf, [])
+	var here := cards_of(shelf)
 	for r: Dictionary in here:
-		if album.have.has(r.id):
+		if _got(r):
 			return r.id
 	return here[0].id if not here.is_empty() else ""
 
@@ -159,6 +192,11 @@ func dots(now: Dictionary) -> void:
 	_sight.watch(here)
 
 
+## Lights the shelves that are new in this build (NewsMarks).
+func paint_news() -> void:
+	_shelves.paint_news("book/album")
+
+
 ## The cards with a dot that stood in sight since the last call.
 func saw() -> Array:
 	return _sight.take()
@@ -168,7 +206,7 @@ func _fill() -> void:
 	if _strip != null:
 		_strip.queue_free()
 		_column.remove_child(_strip)
-	var here: Array = Cards.SHELVES[shelf]
+	var here := cards_of(shelf)
 	_strip = Kit.section("card_" + shelf, Cards.CATEGORY_NAMES[shelf], _title())
 	_column.add_child(_strip)
 	_column.move_child(_strip, 1)
@@ -188,7 +226,7 @@ func _fill() -> void:
 
 ## The parts that fit any card, told over the shelf while there are some.
 func _tell_wild() -> void:
-	_wild.visible = album.wild > 0
+	_wild.visible = album.wild > 0 and not Cards.COLLECTIONS.has(shelf)
 	_wild.text = Lang.line("[album_wild_s]", [str(album.wild)])
 
 
@@ -224,19 +262,25 @@ func _cell(r: Dictionary) -> Button:
 	return b
 
 
-## Lays the cards out in the width there is; the sheet of their pictures is laid anew when their size on the screen
-## changed.
+## Lays the cards out in the width the list has beside its bar, whether that shows or not: narrower cards are lower too, so
+## cards that took the bar's room when it went would bring it back, and so on without end in one frame (the game stood still,
+## then crashed). The sheet of their pictures is laid anew when their size on the screen changed.
 func _lay() -> void:
 	if shelf == "" or _field.size.x <= 0.0 or not is_inside_tree():
 		return
-	_wide = floorf((_field.size.x - 2 * INSET - (COLUMNS - 1) * GAP) / COLUMNS)
+	var room := list.size.x - UiStyle.BAR_GAP - list.get_v_scroll_bar().get_combined_minimum_size().x
+	_wide = floorf((room - 2 * INSET - (COLUMNS - 1) * GAP) / COLUMNS)
+	var from := floorf((_field.size.x - COLUMNS * _wide - (COLUMNS - 1) * GAP) * 0.5)
 	var zoom := _wide / CARD.size.x
 	var tall := roundf(CARD.size.y * zoom)
 	var each := Vector2(_wide, tall + 4 + BAR + 3 + NAME)
+	# The tips of the frames under it reach up to a name's second line.
+	var long := cards_of(shelf).any(func(r: Dictionary) -> bool: return UiStyle.text_lines(Lang.t(r.title), _wide) > 1)
+	var row := each.y + GAP + (LONG if long else 0)
 	for id: String in _cells:
 		var i: int = _place[id]
 		var b: Button = _cells[id]
-		b.position = Vector2(INSET + i % COLUMNS * (_wide + GAP), i / COLUMNS * (each.y + GAP))
+		b.position = Vector2(from + i % COLUMNS * (_wide + GAP), i / COLUMNS * row)
 		b.size = each
 		var pic: TextureRect = b.get_node("Card")
 		pic.position = -CARD.position * zoom
@@ -246,11 +290,11 @@ func _lay() -> void:
 		name.size = Vector2(_wide, NAME)
 		var up: Control = b.get_node("Up")
 		up.position = Vector2(_wide, tall) - up.size - Vector2(2, 2)
-	_field.custom_minimum_size.y = ceili(_cells.size() / float(COLUMNS)) * (each.y + GAP)
+	_field.custom_minimum_size.y = ceili(_cells.size() / float(COLUMNS)) * row
 	var pixels := CardFace.CANVAS * zoom * get_global_transform_with_canvas().get_scale().abs()
 	if not pixels.is_equal_approx(_laid):
 		_laid = pixels
-		var here: Array = Cards.SHELVES[shelf]
+		var here := cards_of(shelf)
 		_sheet.lay(here.size(), pixels, here.map(func(r: Dictionary) -> String: return r.title))
 		for r: Dictionary in here:
 			_cells[r.id].get_node("Card").texture = _sheet.at(_place[r.id])
@@ -260,8 +304,8 @@ func _lay() -> void:
 ## Card `r` as it is now: its picture asked of the sheet, its name.
 func _show(r: Dictionary) -> void:
 	var b: Button = _cells[r.id]
-	var got := album.have.has(r.id)
-	var best := album.best(r.id)
+	var got := _got(r)
+	var best := _best(r)
 	b.get_node("Card").visible = got
 	if got:
 		_sheet.put(_place[r.id], r, maxi(best, 0), 4 if best >= 0 else clampi(album.parts(r.id), 1, 4))
@@ -269,7 +313,7 @@ func _show(r: Dictionary) -> void:
 	name.text = r.title if got else ""
 	name.add_theme_color_override("font_color", UiStyle.INK if best >= 0 else UiStyle.MUTED)
 	b.tooltip_text = r.title if got else "[album_not_found]"
-	b.get_node("Up").visible = ready_grade(album, r.id) >= 0
+	b.get_node("Up").visible = not is_thing(r) and ready_grade(album, r.id) >= 0
 	b.queue_redraw()
 
 
@@ -279,7 +323,7 @@ func _draw_cell(b: Button, r: Dictionary) -> void:
 	if r.id == chosen:
 		b.draw_rect(card.grow(3), UiStyle.EDGE)
 		b.draw_rect(card.grow(2), UiStyle.ACCENT)
-	if not album.have.has(r.id):
+	if not _got(r):
 		b.draw_rect(card, UiStyle.EDGE)
 		b.draw_rect(card.grow(-1), UiStyle.WELL_SHADE)
 		var sign := UiStyle.icon("card_" + r.category)
@@ -289,8 +333,16 @@ func _draw_cell(b: Button, r: Dictionary) -> void:
 		return
 	if r.id == chosen:
 		b.draw_rect(card, UiStyle.WELL_SHADE)
+	var best := _best(r)
+	if is_thing(r):
+		# The grades it was ever in, each in its own metal.
+		var grades := Cards.GRADES.size() - 1
+		var one := floorf((_wide - (grades - 1) * 2.0) / grades)
+		for i in grades:
+			b.draw_rect(Rect2(i * (one + 2.0), tall + 4, one if i < grades - 1 else _wide - i * (one + 2.0), BAR),
+				METAL[i + 2] if best > i else UiStyle.WELL_SHADE)
+		return
 	# How far the next one is: the parts of a sketch, or the cards of the best grade that lie here.
-	var best := album.best(r.id)
 	var of := Cards.PARTS if best < 0 else Cards.SAME
 	var have := album.parts(r.id) if best < 0 else album.count(r.id, best)
 	if best == Cards.GRADES.size() - 1:
@@ -331,5 +383,6 @@ func _renew() -> void:
 
 ## The shelf's name and how many of its cards were ever put together.
 func _title() -> String:
-	var here: Array = Cards.SHELVES[shelf]
-	return Lang.line("[album_shelf]", [Cards.CATEGORY_NAMES[shelf], str(album.opened(here)), str(here.size())])
+	var here := cards_of(shelf)
+	var opened := here.filter(func(r: Dictionary) -> bool: return _best(r) >= 0).size()
+	return Lang.line("[album_shelf]", [Cards.CATEGORY_NAMES[shelf], str(opened), str(here.size())])

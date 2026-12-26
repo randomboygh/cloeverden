@@ -38,6 +38,8 @@ const POINTER := 7.0
 ## its feet, and BODY_GROW px farther than the radius (a lying boar is some 23 px wide).
 const BODY_UP := 0.4
 const BODY_GROW := 6.0
+## How large the thing of a collection on a wall or the ground is on the picture (px): its card flies back there.
+const FIND_SEEN := Vector2(8, 12)
 ## A thing set down whose own cell is farther than this from the finger on the picture (px, along either side) is not under
 ## it: the widest are four cells across, one hung on a trunk is drawn a little off its cells.
 const THING_ROUND := 72.0
@@ -90,12 +92,18 @@ func target_at(screen_pos: Vector2, most := 0.0) -> Dictionary:
 			# One hung on a trunk is drawn out of its bark, off its cells.
 			at += game.props.off_of(e)
 			var d := _screen_distance(at, vp_pos)
+			if Placed.is_case(e):
+				# A wide one: the pointer may be on any of its places.
+				for slot in e.top.size():
+					d = minf(d, _screen_distance(game.props.pin_point(e, slot), vp_pos))
 			if d < prop_d:
 				prop_d = d
 				best_d = d
 				best = {"prop": e, "at": at}
 				if Placed.is_tabletop(e):
 					best.top = _top_cell(e, vp_pos)
+				elif Placed.is_case(e) or Placed.is_trophy_board(e):
+					best.pin = _pin_near(e, vp_pos)
 	# A vessel is big too, and long: the finger's distance is to the line from its stern to its bow.
 	if game.character.vessel == 0:
 		for id in game.boats.vessels:
@@ -152,6 +160,20 @@ func _top_cell(e: Dictionary, vp_pos: Vector2) -> Vector3i:
 		if d < best_d:
 			best_d = d
 			best = Vector3i(floori(p.x / CELL), e.cell.y, floori(p.z / CELL))
+	return best
+
+
+## The place of case `e` whose insect is nearest the screen point, 0 for a trophy board; -1 with none pinned.
+func _pin_near(e: Dictionary, vp_pos: Vector2) -> int:
+	if Placed.is_trophy_board(e):
+		return 0
+	var best := -1
+	var best_d := INF
+	for slot in e.top.size():
+		var d := _screen_distance(game.props.pin_point(e, slot), vp_pos) if e.top[slot] != "" else INF
+		if d < best_d:
+			best_d = d
+			best = slot
 	return best
 
 
@@ -216,16 +238,19 @@ func act_of(target: Dictionary) -> Array:
 			match Placed.trophy_action(e, game.character.held(), game.character.inventory):
 				"hang":
 					return [title, "[hang_trophy_n2]", true]
-				"take":
-					return [title, "[take_trophy_n2]", true]
+				"look":
+					return _look_act(e, target.get("pin", -1), title)
 			return [title, "", true]
 		if Placed.is_case(e):
 			match Placed.pin_action(e, game.character.held()):
 				"pin":
 					return [title, "[pin_insect_n2]", true]
-				"unpin":
-					return [title, "[unpin_insect_n2]", true]
+				"look":
+					return _look_act(e, target.get("pin", -1), title)
 			return [title, "", true]
+		if not Placed.find_in(e, 0).is_empty():
+			# A fossil set down: a thing of a collection.
+			return [title, "[look_at_the_card]", true]
 		if Placed.is_bed(e):
 			var v = game.character.vitals
 			var sleepy: bool = v.asleep or v.sleepy()
@@ -420,16 +445,18 @@ func gather(target: Dictionary) -> bool:
 			game.player.facing = SpriteSheet.direction_of(Vector2(Placed.front_of(target.prop)))
 			return true
 		return false
-	if target.has("prop") and Placed.is_trophy_board(target.prop):
-		if Placed.trophy_action(target.prop, game.character.held(), game.character.inventory) == "":
+	if target.has("prop") and (Placed.is_trophy_board(target.prop) or Placed.is_case(target.prop)):
+		var held: String = game.character.held()
+		var does := Placed.pin_action(target.prop, held) if Placed.is_case(target.prop) \
+			else Placed.trophy_action(target.prop, held, game.character.inventory)
+		if does == "look":
+			return _look(target.prop, target.get("pin", -1))
+		if does == "":
 			return false
 		var hung = game.net.request(Protocol.PIN_TAP, [target.prop.cell])
 		return hung.done and hung.value is bool and hung.value
-	if target.has("prop") and Placed.is_case(target.prop):
-		if Placed.pin_action(target.prop, game.character.held()) == "":
-			return false
-		var pinned = game.net.request(Protocol.PIN_TAP, [target.prop.cell])
-		return pinned.done and pinned.value is bool and pinned.value
+	if target.has("prop") and not Placed.find_in(target.prop, 0).is_empty():
+		return _look(target.prop, 0)
 	if target.has("top") and top_action(target.prop, target.top) != "":
 		var tapped = game.net.request(Protocol.TOP_TAP, [target.prop.cell, target.top])
 		return tapped.done and tapped.value is bool and tapped.value
@@ -481,14 +508,41 @@ func gather(target: Dictionary) -> bool:
 	return r.done and r.value is bool and r.value
 
 
+## What a tap on the thing of a collection in place `slot` of `e` (Placed.find_in) says (act_of): its card is looked at;
+## `title` alone, the name of `e`, when no place is named.
+static func _look_act(e: Dictionary, slot: int, title: String) -> Array:
+	var one := Placed.find_in(e, slot)
+	return [Lang.t(Items.title(one[0])) if not one.is_empty() else title, "[look_at_the_card]", true]
+
+
+## The card of the thing of a collection in place `slot` of `e` (Placed.find_in) on the whole screen; whether there is one.
+func _look(e: Dictionary, slot: int) -> bool:
+	var one := Placed.find_in(e, slot)
+	return not one.is_empty() and game.hud.show_find(one[0], one[1], _find_at.bind(e, slot))
+
+
 ## Where card `e`, hung on a wall, is seen: a rectangle of the screen (CardViewer.home).
 func _hung_at(e: Dictionary) -> Rect2:
+	return _seen_at(_middle_of(e), CardMini.SIZE)
+
+
+## The same for the thing of a collection in place `slot` of `e`.
+func _find_at(e: Dictionary, slot: int) -> Rect2:
+	return _seen_at(game.props.pin_point(e, slot) if Placed.is_case(e) else _middle_of(e), FIND_SEEN)
+
+
+func _seen_at(middle: Vector3, pixels: Vector2) -> Rect2:
+	var s: Vector2 = pixels * game.view.view_scale
+	return Rect2(game.view.screen_of(middle) - s * 0.5, s)
+
+
+## The middle of what thing `e` takes up, as it is drawn.
+func _middle_of(e: Dictionary) -> Vector3:
 	var cells: Array[Vector3i] = game.placed.volume_of(e.item, e.cell, int(e.get("turn", 0)))
 	var middle: Vector3 = game.props.off_of(e)
 	for c in cells:
 		middle += (Vector3(c) + Vector3.ONE * 0.5) * CELL / cells.size()
-	var s: Vector2 = CardMini.SIZE * game.view.view_scale
-	return Rect2(game.view.screen_of(middle) - s * 0.5, s)
+	return middle
 
 
 ## Whether drop `at` ([chunk key, its place]) is a player's note (Notes), read before it is taken.
