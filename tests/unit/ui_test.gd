@@ -709,11 +709,24 @@ func _test_bench_quick() -> void:
 	var forest := ["forest, day", "trees", "tree shadows", "pause menu", "autosave", "windows opened, the bag as it is",
 		"forest, day, again before world turned and the camera put back", "world turned and the camera put back", "dig 10 tops",
 		"walk 10 s through new land to the camp"]
-	var camp := ["day", "day, storm", "day, blizzard", "night, torch in hand", "night, small lights hidden", "night, trees hidden",
-		"night, water hidden", "night, latest things left out", "night, storm", "night, pixel ×3"]
+	var camp := ["day", "day, storm", "day, blizzard", "night, torch in hand", "night, small lights hidden",
+		"night, the nearest light's real shadow alone", "night, trees hidden", "night, water hidden", "night, latest things left out",
+		"night, storm", "night, pixel ×3"]
 	_check(names.call(plan) == forest + camp and plan.all(func(c: Dictionary) -> bool:
 			return c.place == ("camp" if c.name in camp else "forest")) and plan[0].base and plan[9].to == "camp",
 		"the quick check times the forest's day, a walk to the camp, its day and its night: %s" % [names.call(plan)])
+	var alone: Dictionary = plan[plan.size() - 6]
+	bench.game.effects.nearest_alone(true)
+	bench._hide_part(alone, false)
+	var many: bool = bench.game.effects.alone
+	bench._hide_part(alone, true)
+	many = not many and bench.game.effects.alone
+	bench._undo(alone)
+	bench.game.settings.values.shadow_quality = 2
+	_check(many and not bench.game.effects.alone and Quick.by_turns(alone) and names.call(bench._plan()) == forest + camp.filter(
+			func(n: String) -> bool: return n != alone.name),
+		"the lights after the nearest lose their real shadows by turns, where they have any («высокое»)")
+	bench.game.settings.values.shadow_quality = 3
 	bench._cheats = false
 	_check(names.call(bench._plan()) == forest + ["day"], "without cheats no weather and no night: %s" % [names.call(bench._plan())])
 	bench._cheats = true
@@ -735,11 +748,12 @@ func _test_bench_quick() -> void:
 			else:
 				gone += roundi(Quick.ms_of(plan[i]) * slow)
 		return [out, gone + back]
-	var quick: Array = played.call(30000, 17000, 1.0)
+	# (A version's first start in a phone's browser, the slowest there: 2026-12-26.)
+	var quick: Array = played.call(17000, 10000, 1.0)
 	var est: Array = bench.estimate([Quick.KIND])
 	_check(quick[0].is_empty() and quick[1] <= Quick.MOST_MS and est == [plan.size(), 3] and bench._kinds == Benchmark.KINDS,
 		"a phone times them all in %.0f s, «%s» minutes: %s" % [quick[1] / 1000.0, est[1], names.call(quick[0])])
-	var slower: Array = played.call(45000, 17000, 1.15)
+	var slower: Array = played.call(30000, 17000, 1.15)
 	var slow: Array = played.call(75000, 5000, 1.3)
 	_check(not slower[0].is_empty() and slower[0].all(func(c: Dictionary) -> bool: return c.spare == 2) and slower[1] <= 180000
 		and slow[0].size() > slower[0].size() and slow[0].all(func(c: Dictionary) -> bool: return c.get("spare", 0) > 0)
@@ -791,6 +805,13 @@ func _test_bench_pace() -> void:
 	var tired: Dictionary = Pace.change(_bench_frames(func(at: float) -> float: return 1.0 - at * 0.0001, cooling), cooling, 50.0)
 	_check(absf(tired.frame[0] + 2.6) < 0.3 and tired.frame[1] > 0.0 and tired.frame[1] < 0.6,
 		"slowing down evenly to 0.55 of its speed, it takes %.1f ±%.1f ms" % [-tired.frame[0], tired.frame[1]])
+	# Half a second of a slow device within one turn (the fourth, the part shown): that turn says nothing, the others all.
+	var held := []
+	var slow: Dictionary = Pace.change(_bench_frames(func(at: float) -> float: return 0.5 if at >= 1500.0 and at < 2000.0 else 1.0, held), held, 50.0)
+	var told := Benchmark.Quick.turns_told({"change": slow})
+	_check(slow.slowed == [3] and absf(slow.frame[0] + 2.0) < 0.2 and slow.frame[1] < 0.3 and slow.turns.size() == Benchmark.Quick.TURNS
+		and told.begins_with("its turns, without it first, ms: 10.") and told.count("(2") == 1 and told.count(" (") == 1,
+		"a turn the device was slow in is left out: %.1f ±%.1f ms, %s" % [slow.frame[0], slow.frame[1], told])
 	# The same one after the other, the processor slower the second time: the frames without the part are the longer ones.
 	var first := Benchmark._summed(_bench_frames(func(_at: float) -> float: return 1.0, [], false))
 	var then := Benchmark._summed(_bench_frames(func(_at: float) -> float: return 0.6, [], true))
@@ -802,8 +823,9 @@ func _test_bench_pace() -> void:
 	var took := func(us: Array) -> float: return Pace.yard(us.map(func(t: int) -> Array:
 		return [16.0, null, {}, 0, 0, 0, "", [], 0.0, 0.0, {}, t]))
 	var broken: float = took.call([400, 0, 400, 500, 400, 0, 500, 400, 9000, 400, 500])
+	var few: Dictionary = Pace.change(rows, turns.slice(0, 2), 50.0)
 	_check(is_equal_approx(broken, 437.5) and took.call([400, 400, 400]) == 0.0
-		and Pace.change(rows, turns.slice(0, 2), 50.0) == {"frame": [0.0, -1.0], "work": [0.0, -1.0]} and Pace.even(first.merged({"yard": 0.0}, true), least) == Pace.asked(first),
+		and few.frame == [0.0, -1.0] and few.work == [0.0, -1.0] and Pace.even(first.merged({"yard": 0.0}, true), least) == Pace.asked(first),
 		"a yardstick broken into is left out (%.1f us), too few tell nothing" % broken)
 	# A part hidden is shown for a turn by its nodes, one the game itself does not show stays so.
 	var toggles := RenderToggles.new(null)
@@ -4586,12 +4608,16 @@ class _BenchSky:
 class _BenchEffects:
 	var held := false
 	var always := false
+	var alone := false
 
 	func hold_shadows(on: bool) -> void:
 		held = on
 
 	func follow_always(on: bool) -> void:
 		always = on
+
+	func nearest_alone(on: bool) -> void:
+		alone = on
 
 
 class _BenchSettings:

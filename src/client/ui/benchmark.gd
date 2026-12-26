@@ -552,7 +552,7 @@ func _run() -> void:
 			_left_out.append(called)
 			continue
 		case_name = called
-		_own_doing = c.has("hide") or c.has("leave_out") or c.has("values")
+		_own_doing = Quick.by_turns(c)
 		_show_line()
 		changed.emit()
 		if c.place != _place:
@@ -1111,6 +1111,8 @@ func _apply(c: Dictionary) -> bool:
 		game.effects.hold_shadows(true)
 	if c.get("follow", false):
 		game.effects.follow_always(true)
+	if c.get("one_shadow", false):
+		game.effects.nearest_alone(true)
 	if c.get("tap", false):
 		game.hud.open_person()
 	if c.get("windows", false):
@@ -1336,6 +1338,8 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.effects.hold_shadows(false)
 	if c.get("follow", false):
 		game.effects.follow_always(false)
+	if c.get("one_shadow", false):
+		game.effects.nearest_alone(false)
 	if c.get("tap", false) and game.hud.bag_open():
 		game.hud.toggle_bag()
 	if c.get("autosave", false):
@@ -1690,7 +1694,7 @@ func _by_turns(c: Dictionary) -> Dictionary:
 	_turned = c
 	_turns = [[0, not c.has("values"), -1]]
 	_turned_at = Time.get_ticks_msec()
-	var r := await _measure("", false, Quick.TURNS * _turn_ms(Quick.TURN_MS), _turn)
+	var r := await _measure("", false, Quick.turns_of(c) * _turn_ms(Quick.TURN_MS), _turn)
 	if not _turns.back()[1]:
 		# As _undo expects it.
 		_hide_part(c, true)
@@ -1732,12 +1736,14 @@ func _turns_short() -> bool:
 
 
 ## Hides what case `c` goes without, or shows it again, in one frame: nodes known already (RenderToggles.let_through), the
-## things left out, the picture's settings.
+## things left out, the real shadows of the lights after the nearest, the picture's settings.
 func _hide_part(c: Dictionary, hide: bool) -> void:
 	if c.has("hide"):
 		game.render_toggles.let_through(not hide)
 	if c.has("leave_out"):
 		game.props.leave_out(game.placed, c.leave_out, game.player.position, NOVELTIES_REACH, hide)
+	if c.has("one_shadow"):
+		game.effects.nearest_alone(hide)
 	if c.has("values"):
 		var s = game.settings
 		s.values.merge(c.values if hide else _base_values, true)
@@ -1979,9 +1985,10 @@ func _make_report() -> void:
 	if _quick():
 		_add("The quick check: a case settles %.1f s (a weather and the night longer) and is timed for %.1f s, in the other runs %.1f and %.1f." % [
 			Quick.SETTLE_MS / 1000.0, Quick.MEASURE_MS / 1000.0, SETTLE_MS / 1000.0, MEASURE_MS / 1000.0], "muted")
-		_add(("A part hidden goes by turns, %.1f s without it and %.1f s with it, %d in all: it is set against its own frames with it, and "
-			+ "± is how far their difference is off (twice the standard error over the turns).") % [Quick.TURN_MS / 1000.0,
-			Quick.TURN_MS / 1000.0, Quick.TURNS], "muted")
+		_add(("A part hidden goes by turns, %.1f s without it and %.1f s with it, %d in all, %d at night: it is set against its own "
+			+ "frames with it, and ± is how far their difference is off (twice the standard error over the turns). A turn the "
+			+ "device was slow in as a whole, or quick, is left out (in brackets).") % [Quick.TURN_MS / 1000.0, Quick.TURN_MS / 1000.0,
+			Quick.TURNS, Quick.NIGHT_TURNS], "muted")
 	if not _left_out.is_empty():
 		_add("Left out to be through in %d s from the tap: %s." % [Quick.MOST_MS / 1000, ", ".join(_left_out)], "accent")
 	if _cut > 0:
@@ -2075,7 +2082,7 @@ func _make_report() -> void:
 				if not r.get("switches", {}).is_empty():
 					_add(_switch_line(r), "muted")
 				if r.has("change"):
-					_add("By turns, against its frames with it: %s" % Quick.change(r), "muted")
+					_add("By turns, against its frames with it: %s; %s" % [Quick.change(r), Quick.turns_told(r)], "muted")
 	_freeze_summary()
 	if _quick():
 		# The whole at a glance, under the run's own two lines.
