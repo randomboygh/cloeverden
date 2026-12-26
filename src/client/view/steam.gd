@@ -1,9 +1,9 @@
 extends Node3D
-## Steam off the wet land after a summer rain, once the sun comes out (the user's pick, decision 323, item 9): wisps off the
-## ground and, thicker, off the roofs, the stones and the paths. Held by Effects (`steam`), stepped by Sky.
-## One MultiMesh of steam.gdshader: a wisp lives, rises and is gone in the shader alone, so a frame costs the CPU nothing
-## but the search for their places, BUDGET_US of it a frame, begun anew when the view has moved. The places come of the
-## land's squares, so a wisp stays where it is from one search to the next.
+## Steam off the wet land after a summer rain, once the sun comes out (the user's pick, decision 323, item 9): as over a cup
+## of coffee, a veil that sways and swells stands on the far edges of roofs, of steps of the land and of paths, and here
+## and there by itself on open ground. Held by Effects (`steam`), stepped by Sky.
+## One MultiMesh of steam.gdshader: a quad for each cell's side along an edge, all movement in the shader, so a frame costs
+## the CPU nothing but the search for the edges, BUDGET_US of it a frame, begun anew when the view has moved.
 
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const WorldData := preload("res://src/shared/world/world_data.gd")
@@ -13,17 +13,22 @@ const Mat := preload("res://src/shared/content/materials.gd")
 const SteamShader := preload("res://shaders/steam.gdshader")
 
 const CELL := WorldData.CELL
-const BUDGET_US := 300
+const BUDGET_US := 350
 const LOOK_MOVE := 3.0
 const LOOK_AGAIN := 5.0
-## A place is looked for in every square of so many cells.
-const SQUARE := 2
-## The share of the squares a wisp rises from: of grass and earth, of what is hard, of a roof; and what is left under a crown.
-const ON_SOFT := 0.27
-const ON_HARD := 0.6
-const ON_ROOF := 0.95
-const UNDER_CROWN := 0.0
-const MOST := 420
+## Cells a square of the search has a side.
+const SQUARE := 4
+## How high it stands at most (world units) and how thick it is: on a roof, a step of the land, a path's edge, by itself.
+const ROOF := Vector2(5.0, 1.0)
+const LEDGE := Vector2(3.6, 0.85)
+const PATH := Vector2(3.2, 0.95)
+const OPEN := Vector2(3.8, 0.75)
+## The veils by themselves: the share of the squares with one, and how wide they are (world units).
+const OPEN_SHARE := 0.34
+const OPEN_WIDE := Vector2(3.0, 6.0)
+## Cells over which it thins out towards an edge's end.
+const ENDS := 2
+const MOST := 900
 const SOFT_STEPS := ["step_dirt", "step_sand", "step_grass", "step_snow"]
 const PART := "effects: steam after rain"
 
@@ -125,42 +130,79 @@ func _look() -> void:
 		return
 	var s := _squares[_next]
 	_next += 1
-	var h := hash(s)
-	var luck := (h & 1023) / 1024.0
-	if luck > ON_ROOF:
-		return
-	var fx_ := (s.x + (h >> 10 & 255) / 256.0) * SQUARE
-	var fz := (s.y + (h >> 18 & 255) / 256.0) * SQUARE
-	var x := floori(fx_)
-	var z := floori(fz)
+	for z in range(s.y * SQUARE, (s.y + 1) * SQUARE):
+		for x in range(s.x * SQUARE, (s.x + 1) * SQUARE):
+			for d: Vector2i in WorldData.SIDES:
+				# The sides away from the eye; a roof steams all over, from its near edge up.
+				var away := Vector2(d).dot(_up)
+				if away > 0.3 or away < -0.3 and _edge(x, z, d) == ROOF:
+					_side(x, z, d)
+	_open(s)
+
+
+## What the far side `d` of column (`x`, `z`) is the edge of: ROOF, LEDGE, PATH, or nothing (zero).
+func _edge(x: int, z: int, d: Vector2i) -> Vector2:
 	var w = game.world
 	var y: int = w.surface_y(x, z)
-	if y <= 0 or w.water_col(x, z) >> y != 0 or w.leaf_col(x, z) != 0:
+	if y <= 0 or w.leaf_col(x, z) != 0 or w.water_col(x, z) >> y != 0:
+		return Vector2.ZERO
+	var far: int = w.surface_y(x + d.x, z + d.y)
+	if Eaves.built_top(w, x, z) == y - 1 and y - far >= 2:
+		return ROOF
+	if y - far >= 1:
+		return LEDGE if w.form_at(x, y - 1, z) == WorldData.FORM_CUBE and w.slope_mask(x, y - 1, z) == WorldData.FULL else Vector2.ZERO
+	if y == far and _hard(w.get_cell(x, y - 1, z)) and not _hard(w.get_cell(x + d.x, far - 1, z + d.y)):
+		return PATH
+	return Vector2.ZERO
+
+
+func _hard(m: int) -> bool:
+	return m < _soft.size() and _soft[m] == 0
+
+
+func _side(x: int, z: int, d: Vector2i) -> void:
+	var kind := _edge(x, z, d)
+	if kind == Vector2.ZERO or Biomes.sandstorms(game.world.biome_at(x, z)):
 		return
-	var roof := Eaves.built_top(w, x, z) == y - 1
-	var m: int = w.get_cell(x, y - 1, z)
-	var chance := ON_ROOF if roof else (ON_SOFT if m < _soft.size() and _soft[m] == 1 else ON_HARD)
-	# On open ground in places, a few steps across, with clear ones between.
-	if not roof:
-		chance *= clampf(1.0 + 1.9 * _lie.get_noise_2d(fx_, fz), 0.15, 1.7)
-	if luck > chance or Biomes.sandstorms(w.biome_at(x, z)):
-		return
-	var high: float = w.ground_height(fx_, fz) * CELL
+	var along := Vector2i(-d.y, d.x)
+	if Vector2(along).dot(PixelView.right) < 0.0:
+		along = -along
+	var left := 1.0
+	var right := 1.0
+	if absf(Vector2(d).dot(_up)) > 0.9:
+		# Straight before the eye: thinner towards both ends.
+		var a := 0
+		while a < ENDS and _edge(x - along.x * (a + 1), z - along.y * (a + 1), d) == kind:
+			a += 1
+		var b := 0
+		while b < ENDS and _edge(x + along.x * (b + 1), z + along.y * (b + 1), d) == kind:
+			b += 1
+		left = minf(a, b + 1) / ENDS
+		right = minf(a + 1, b) / ENDS
+	var foot := Vector2(x + 0.5 + d.x * 0.49, z + 0.5 + d.y * 0.49)
+	var high: float = maxf(game.world.ground_height(foot.x, foot.y), 0.0)
 	if high <= 0.0:
-		high = y * CELL
-	_wisp(Vector3(fx_ * CELL, high - 0.05, fz * CELL), hash(h), 0.85 if roof else 0.75)
-	if roof:
-		# Dark and sloping to the sun, a roof dries the fastest: another wisp to a square, on its other side.
-		var fz2 := (s.y + fposmod(fz / SQUARE + 0.5, 1.0)) * SQUARE
-		if Eaves.built_top(w, x, floori(fz2)) == w.surface_y(x, floori(fz2)) - 1:
-			_wisp(Vector3(fx_ * CELL, w.ground_height(fx_, fz2) * CELL - 0.05, fz2 * CELL), hash(h + 1), 0.55)
+		high = game.world.surface_y(x, z)
+	_put(Vector3(foot.x, high, foot.y) * CELL, absf(Vector2(along).dot(PixelView.right)) * CELL, kind.x, left * kind.y, right * kind.y, 0.0)
 
 
-## A wisp out of `foot`, its looks by the number `k`, `strong` how thick.
-func _wisp(foot: Vector3, k: int, strong: float) -> void:
-	var a := (k & 255) / 255.0
-	var b := (k >> 8 & 255) / 255.0
-	var wide := lerpf(1.7, 3.2, a)
-	var tall := lerpf(2.0, 3.8, b * 0.6 + a * 0.4)
-	_buf.append_array([wide, 0.0, 0.0, foot.x, 0.0, tall, 0.0, foot.y, 0.0, 0.0, 1.0, foot.z,
-		lerpf(6.0, 11.0, (k >> 16 & 255) / 255.0), (k >> 3 & 1023) / 1024.0, (hash(k) & 1023) / 1024.0 * 0.98, strong])
+## A veil by itself on the open ground of square `s`.
+func _open(s: Vector2i) -> void:
+	var h := hash(s)
+	if (h & 1023) / 1024.0 > OPEN_SHARE * clampf(1.0 + 1.9 * _lie.get_noise_2d(s.x * SQUARE, s.y * SQUARE), 0.1, 2.0):
+		return
+	var at := Vector2(s.x + (h >> 10 & 255) / 256.0, s.y + (h >> 18 & 255) / 256.0) * SQUARE
+	var x := floori(at.x)
+	var z := floori(at.y)
+	var w = game.world
+	var y: int = w.surface_y(x, z)
+	if y <= 0 or w.water_col(x, z) >> y != 0 or w.leaf_col(x, z) != 0 or Eaves.built_top(w, x, z) == y - 1 or Biomes.sandstorms(w.biome_at(x, z)):
+		return
+	var k := hash(h)
+	var high: float = w.ground_height(at.x, at.y)
+	_put(Vector3(at.x, high if high > 0.0 else float(y), at.y) * CELL, lerpf(OPEN_WIDE.x, OPEN_WIDE.y, (k & 255) / 255.0),
+		OPEN.x * lerpf(0.8, 1.3, (k >> 8 & 255) / 255.0), OPEN.y, OPEN.y, 1.0)
+
+
+func _put(foot: Vector3, wide: float, tall: float, left: float, right: float, alone: float) -> void:
+	_buf.append_array([wide, 0.0, 0.0, foot.x, 0.0, tall, 0.0, foot.y - 0.03, 0.0, 0.0, 1.0, foot.z, left, right, alone, 0.0])
