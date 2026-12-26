@@ -34,6 +34,8 @@ var water
 var nature
 ## What flies by right before the lens (NearAir).
 var near
+## The front of a downpour coming with the wind (RainWall).
+var wall
 ## A tree's crown shaking and dropping leaves under the axe (TreeHits).
 var trees
 ## A bush swaying and shedding a leaf, drops or snow as someone walks through it (BushBrush).
@@ -325,8 +327,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 	var daylight: float = sky.daylight
 	var calm: bool = clock.rain < 0.15 and clock.snowing < 0.15 and clock.sand < 0.3 and clock.storm_wind < 1.5
 	if slow:
-		rain.emitting = outside and clock.rain > 0.15
-		downpour.emitting = outside and clock.rain > 0.7
+		var falls: float = wall.rain(clock) if wall != null else clock.rain
+		rain.emitting = outside and falls > 0.15
+		downpour.emitting = outside and falls > 0.7
 		hail.emitting = outside and clock.hail > 0.3
 		snowfall.emitting = outside and clock.snowing > 0.15
 		blizzard.emitting = outside and clock.snowing > 0.8

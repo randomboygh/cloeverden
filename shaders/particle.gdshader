@@ -71,6 +71,9 @@ const float LEAF_FLIPS = 2.5;
 const float LEAF_SWAYS = 0.22;
 const float LEAF_GOES = 2.0;
 
+// The front of a downpour (RainWall): what lies past z along the wind (x, y) has no rain yet.
+uniform vec3 rain_front = vec3(0.0, 0.0, 1.0);
+
 varying vec3 world_pos;
 varying flat vec3 foot;
 varying flat float frame;
@@ -163,7 +166,8 @@ void vertex() {
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
 		POSITION.z -= PROJECTION_MATRIX[2][2] * front * POSITION.w;
 	}
-	if ((shown < 1.5 && INSTANCE_CUSTOM.x >= shown) || INSTANCE_CUSTOM.z >= share || drop < 0.0) {
+	if ((shown < 1.5 && INSTANCE_CUSTOM.x >= shown) || INSTANCE_CUSTOM.z >= share || drop < 0.0
+			|| dot(foot.xz, rain_front.xy) > rain_front.z) {
 		// Not yet fallen, not blown by so weak a wind, or between two drops: out of the view, nothing drawn.
 		POSITION = vec4(0.0, 0.0, 2.0, 1.0);
 	}
