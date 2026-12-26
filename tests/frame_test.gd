@@ -643,6 +643,7 @@ func _run_mowing() -> void:
 	# Grass in front cut with the scythe held in the right hand: fibre falls and flies
 	# into the bag, dirt shows where the grass was.
 	c.put_in_hand("tools:stone_scythe", 1)
+	await _dressed()
 	var mown: Dictionary = main.actions.front_work(main.host.player, c.tool_record())
 	if mown.has("mow"):
 		var fibre: int = inv.count("resources:fiber")
@@ -664,6 +665,7 @@ func _run_mowing() -> void:
 	var dug_before: int = inv.count("resources:stone") + inv.count("resources:dirt")
 	c.put_in_hand("tools:wooden_shovel", 0)
 	_check(c.active == 0 and c.held() == "tools:wooden_shovel" and c.hands[1] == "tools:stone_scythe", "each hand holds its own tool")
+	await _dressed()
 	c.action_held = true
 	# Each dig and each thing taken up is one frame's one-off work, as in the mowing and the digging above (a dig 4-10 ms
 	# past the budgets, a pickup 7-9 on CI). By the frames alone a slow runner allowed too few of them: it plays the two
@@ -1542,6 +1544,15 @@ func _settle() -> void:
 	while frames < 10 or Time.get_ticks_msec() - from < 300:
 		await process_frame
 		frames += 1
+
+
+## Frames let pass unjudged until the figure shows what has just come into its hands: its sheet is drawn anew a step a
+## frame (Player.build_step), and the first step, 6-8 ms on CI as it reads the thing's picture, fell into the frame of
+## the first swing. Nobody swings a tool in the very frame it is taken in hand.
+func _dressed() -> void:
+	await process_frame
+	while main.player.dressing():
+		await process_frame
 
 
 ## Presses or releases a key for the game, which reads the keyboard through Input.
