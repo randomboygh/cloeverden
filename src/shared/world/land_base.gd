@@ -142,6 +142,25 @@ const TIER_GAP := 11.0
 const HALL_DIP := 0.25
 ## How far round a hollow _fill_pits looks for a way out of it, in columns (up to MARGIN).
 const PIT_REACH := 3
+## With smooth 1: a post or a slit narrower than three columns goes where it stands or lies this many
+## levels off the ground round it (see _cliffs).
+const CLIFF_STEP := 2
+## With smooth 1: how far a canyon's floor through mesas reaches either way of its middle line at least,
+## in cells, up to how many canyon_step of the noise that is looked for, and how much slower the
+## noise of the buttes runs than the crags'.
+const CANYON_HALF := 2.2
+const CANYON_LOOK := 4.0
+const BUTTE_STRETCH := 0.4
+## With smooth 1: the clay in the sand (see _clay_at) lies in patches CLAY_LONG times slower along than
+## across, by a noise of its own over CLAY_FROM on a shore, over CLAY_MESA on a mesa; round their edges
+## islets of one in the other by a faster noise, CLAY_FRAY of it.
+const CLAY_SHORE := 30.0
+const CLAY_ALONG := 0.017
+const CLAY_ACROSS := 0.05
+const CLAY_FROM := 0.38
+const CLAY_MESA := 0.05
+const CLAY_FINE := 0.17
+const CLAY_FRAY := 0.22
 ## With the setting edges 1, the warmth and the moisture a climate biome is picked by are stirred by a
 ## noise EDGE_FREQ fast by up to this much either way (_cover_row), so where two biomes meet their
 ## trees, grass and ground run into each other in patches over a band, not stop on a line.
@@ -258,6 +277,8 @@ const TOR := 4
 ## Cuts of volcanic land (any relief, landscape 1): the slope of a cone and its crater.
 const CONE := 5
 const CRATER := 6
+## A ravine through dry land (smooth 1 only, so _cliffs leaves its floor open).
+const RAVINE := 7
 ## Rivers in the mountains run higher, climbing a fraction river_climb of the
 ## mountain's rise in steps (see _river_level): FALL_STEP levels apart, each a rapid of
 ## one level and then a waterfall of the rest. Boulders stand in the channel where it
@@ -447,6 +468,8 @@ var n_cliff: FastNoiseLite
 var n_plateau: FastNoiseLite
 var n_steep: FastNoiseLite
 var n_soil: FastNoiseLite
+## The clay in the sand (smooth 1, see _clay_at), read a column at a time.
+var n_clay: FastNoiseLite
 var n_forest: FastNoiseLite
 var n_gully: FastNoiseLite
 var n_mouths: FastNoiseLite
@@ -555,6 +578,7 @@ func _noises() -> void:
 	n_range = _spec_noise(25, "range")
 	n_gorge = _spec_noise(26, "gorge")
 	n_crag = _spec_noise(27, "crag")
+	n_clay = _noise(36, 1.0, 1)
 	window_noises = [n_hills, n_ridges, n_mount, n_shape, n_cliff, n_plateau, n_steep, n_soil,
 		n_forest, n_gully, n_mouths, n_pools, n_temp, n_moist, n_swamp, n_flow, n_dunes, n_roll, n_peak]
 	if settings.relief >= 1:

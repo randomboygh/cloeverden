@@ -757,6 +757,7 @@ func _terrain_step(job: Job, row: int) -> void:
 				_drop_laid(job.key)
 				_swamp_pools(job.lay)
 				_springs(job.lay)
+				_cliffs(job.lay)
 				_entrances(job.lay)
 			1:
 				_fill_pits(job.lay)

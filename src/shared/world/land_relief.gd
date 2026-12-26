@@ -419,6 +419,10 @@ func _mesas(land: float, kind: int, coast: float, h: float, m: float, c: float, 
 	# Mesas rise where the plateaus and where the mountains would; ragged at the edges.
 	var near_plateau := plat + c * 0.12 - mesa_from
 	var p := maxf(near_plateau, smoothstep(from - 0.1, from + 0.5, m) * 0.6 - 0.05)
+	var smooth: bool = settings.get("smooth", 0) >= 1
+	if smooth and p > 0.0 and g >= canyon_step and g < canyon_step * CANYON_LOOK and absf(_across(n_gorge, _col.x, _col.y)) < CANYON_HALF:
+		# Smooth 1: a canyon's floor is never a slit a column or two wide.
+		g = 0.0
 	var tier := _mesa_tier(p, h, g)
 	if coast > 48.0 and p > -mesa_hollow_from:
 		# A hollow walled round by a higher tier (or the lowland in one ringed by
@@ -435,12 +439,20 @@ func _mesas(land: float, kind: int, coast: float, h: float, m: float, c: float, 
 			land = sea + 2.0 + mesa_levels[tier]
 			cut = MESA
 		kind = HIGHLAND
-	elif near_plateau > -0.16 and coast > 48.0 and c > butte_from:
+	elif near_plateau > -0.16 and coast > 48.0 and (_butte(_col.x, _col.y) if smooth else c) > butte_from:
+		if smooth:
+			c = _butte(_col.x, _col.y)
 		# A butte: a lone pillar beyond the mesas.
 		land = sea + 2.0 + mesa_levels[1 if c > butte_from + 0.12 else 0]
 		kind = HIGHLAND
 		cut = MESA
 	return [land, kind, 0.0, 0.0, cut]
+
+
+## Smooth 1: the noise a butte stands by (see _mesas), the crags' stretched, so it is a hill of
+## rock ten columns wide, not a post.
+func _butte(x: int, z: int) -> float:
+	return n_crag.get_noise_2d(x * BUTTE_STRETCH, z * BUTTE_STRETCH)
 
 
 ## The tier of a mesa (see _mesas) where the plateau is `p` (none, -2, at 0 or less),

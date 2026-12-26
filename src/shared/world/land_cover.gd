@@ -50,6 +50,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 	var cuts: PackedByteArray = lay.cut
 	var w: int = lay.w
 	var soil_t := _byte(0.25)
+	var smooth: bool = settings.get("smooth", 0) >= 1
 	var steep_t := _byte(0.4)
 	var mouth_t := _byte(MOUTH_FROM[settings.caves])
 	var rough_t := _byte(0.3)
@@ -125,7 +126,10 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		var rough := maxf(minf(t - 0.6, 0.6 - m) * 20.0, (roll[j] - rough_t) * 0.8)
 		var most := mini(floori(minf(rough, near - 32.0)), height - sea - 1)
 		if kind == PLAIN and most > 0 and wt < 0 and g < 64 and feature == DRY:
-			height -= mini(_ravine(x0 + lx * lay.step, z0), most)
+			var deep := mini(_ravine(x0 + lx * lay.step, z0), most)
+			height -= deep
+			if smooth and deep > 0:
+				cuts[j] = RAVINE
 		# Bare rock: mountains above their rock line, which wavers a little, high
 		# plateaus and cliff coasts.
 		var rocky := (height > sea + 12 and cut != CANYON_FLOOR and cut != MESA) or (kind == CLIFFS and height >= sea) \
@@ -178,7 +182,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			# turquoise shallows); lakes and rivers are the sea's.
 			b = _biome(Biomes.relief(Biomes.SEA, t, m) if zoned and feature == OCEAN else Biomes.SEA)
 			if feature != RIVER:
-				top = beach if soil[j] < soil_t else bank
+				top = beach if (soil[j] < soil_t if not smooth else not _clay_at(lay.x0 + lx * lay.step, z0, near, soil[j], CLAY_FROM)) else bank
 			if isles[j] == ISLE_REEF and feature == OCEAN and height >= sea - ISLAND_REEF_DEEP and t >= ISLAND_REEF_WARM \
 					and soil[j] > coral_t and not Mat.CORALS.is_empty():
 				# A reef round a far island in a warm sea: patches of its rubble (the corals stand on
@@ -198,7 +202,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 			b = _biome(Biomes.PLATEAU)
 			f |= STRATA
 			var hot := t > 0.55 and m < 0.62
-			top = (beach if soil[j] < _byte(0.0) else bank) if hot else Mat.GRASS
+			top = (beach if (soil[j] < _byte(0.0) if not smooth else not _clay_at(lay.x0 + lx * lay.step, z0, INF, soil[j], CLAY_MESA)) else bank) if hot else Mat.GRASS
 			if hot and Biomes.pick(t, m, dry) != Biomes.NONE:
 				b = Biomes.pick(t, m, dry)
 		elif kind == HIGHLAND:
@@ -210,7 +214,7 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		elif height <= sea + 2 and wet <= 1:
 			# With climate 1 the beach of a warm coast may be a biome of its own (palms).
 			b = _biome(Biomes.relief(Biomes.BEACH, t, m) if zoned else Biomes.BEACH)
-			top = beach if soil[j] < soil_t else bank
+			top = beach if (soil[j] < soil_t if not smooth else not _clay_at(lay.x0 + lx * lay.step, z0, near, soil[j], CLAY_FROM)) else bank
 		elif kind == PLAIN and height <= sea + 4 and swamp[j] > swamp_t and wet <= 4 and t > 0.3 and isles[j] < ISLE_LAND:
 			# A swamp: wet ground a level or two above the sea, with pools (with climate
 			# 1 a hot one may be a biome of its own: mangroves). Ground higher than that
@@ -322,6 +326,23 @@ func _cover_row(lay: Dictionary, lz: int, temp: PackedByteArray, from := 0, to :
 		tops[j] = top
 		flags[j] = f
 		biome[j] = b
+
+
+## Smooth 1: whether the sand of column x, z shows clay, by a noise of its own over `from`: patches
+## drawn out along the shore (`near`: the distance to water, across them) or, over CLAY_SHORE cells
+## from it (INF: none near), all one way, bent by the soil noise `soil`; towards their edges they break up into islets.
+func _clay_at(x: int, z: int, near: float, soil: int, from: float) -> bool:
+	var bend := (soil - 128) / 128.0 * 7.0
+	var off := smoothstep(CLAY_SHORE, CLAY_SHORE * 2.0, absf(near))
+	var v := 0.0
+	if off < 1.0:
+		v = n_clay.get_noise_3d(x * CLAY_ALONG, (near + bend) * CLAY_ACROSS, z * CLAY_ALONG)
+	if off > 0.0:
+		v = lerpf(v, n_clay.get_noise_2d((x + z) * CLAY_ALONG * 0.7, (x - z + bend) * CLAY_ACROSS * 0.7), off)
+	var fray := CLAY_FRAY if settings.smooth < 2 else 0.5 # TMP
+	if absf(v - from) > fray:
+		return v > from
+	return v + n_clay.get_noise_2d(x * CLAY_FINE + 500.0, z * CLAY_FINE) * fray > from
 
 
 ## How far a column is from a lake or a river that carries water (`flows` over 0.07, as
