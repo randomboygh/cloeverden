@@ -254,6 +254,14 @@ func _test_camera_drift() -> void:
 	for i in 120:
 		rig._tire(1.0 / 30.0)
 	_check(rig.spores == Vector2.ZERO, "and clears again")
+	rig.blur_by_storm(0.1, 1.0)
+	_check(rig.storm_blur > 0.0 and rig.storm_blur < 0.2, "a gust blurs the edges little by little: %.2f" % rig.storm_blur)
+	for i in 60:
+		rig.blur_by_storm(1.0 / 30.0, 1.0)
+	_check(rig.storm_blur == 1.0, "up to the whole of it")
+	for i in 60:
+		rig.blur_by_storm(1.0 / 30.0, 0.0)
+	_check(rig.storm_blur == 0.0, "and the storm over, the picture is sharp again")
 	game.ready_to_play = false
 	rig.idle = CameraRig.IDLE_TIME - 1.0
 	for i in 150:
