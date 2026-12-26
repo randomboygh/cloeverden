@@ -100,7 +100,7 @@ device's time, the season by the calendar and real weather.
   `Felling.blow_over`): its stump stays and it lies whole beside it as the species' fallen trunk (piece "fallen",
   in the column nearby whose `Growth.piece_dir` lies nearest downwind, `fallen_spot`, never into a thing set down; no room → felled as by an
   axe); the client lets it fall that way and draws the trunk once it lands (`TreeHits._fallen_by`,
-  `TreeVolumes.unlanded`). A meteorite lays a whole wood the same way, each tree away from it ([phenomena.md](phenomena.md)). Out of winter a wind from `SEED_FROM` carries seeds (`_sow`): bare natural dirt with
+  `TreeVolumes.unlanded`). A meteorite lays a whole wood the same way, each tree away from it, on gentle slopes too ([phenomena.md](phenomena.md)). Out of winter a wind from `SEED_FROM` carries seeds (`_sow`): bare natural dirt with
   grass within `SEED_REACH` upwind grows over in a chunk the players changed (`ActionsNature._bared`: the
   generator's own bare ground stays bare, as in nature's daily regrowth), cut grass with a clump of flowers upwind gets a flower
   (`WorldActions.blow_seeds`), and a grown tree's seed takes root downwind as its sapling (`SAPLING_RATE`,

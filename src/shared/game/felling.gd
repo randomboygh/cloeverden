@@ -65,16 +65,17 @@ static func fell(w, cut: Vector3i, away: Vector2, young := false, q := Items.NOR
 ## on the ground: its species' fallen trunk (TreeLooks piece "fallen", Growth.place_piece)
 ## in the column beside the stump whose own way (Growth.piece_dir) lies nearest downwind
 ## (fallen_spot), chopped up later for its logs and branches (cut_piece). A species with no
-## fallen trunk drawn, or no room for one, falls as an axe fells it (fell). Returns the
-## cells changed (the fallen trunk's log last); empty when no tree stands there.
-static func blow_over(w, col: Vector2i, dir: Vector2) -> Array[Vector3i]:
+## fallen trunk drawn, or no room for one, falls as an axe fells it (fell). On `rough`
+## ground it need not lie level (_lies_free). Returns the cells changed (the fallen trunk's
+## log last); empty when no tree stands there.
+static func blow_over(w, col: Vector2i, dir: Vector2, rough := false) -> Array[Vector3i]:
 	var foot := []
 	if Growth.standing_look(w, col, foot) < 0:
 		var none: Array[Vector3i] = []
 		return none
 	var species: int = w.trees[col]
 	var s: Dictionary = Trees.SPECIES[species]
-	var spot: Variant = fallen_spot(w, col, dir, foot[0], s)
+	var spot: Variant = fallen_spot(w, col, dir, foot[0], s, rough)
 	if spot == null:
 		return fell(w, Vector3i(col.x, foot[0], col.y), dir)
 	var gone := clear(w, Vector3i(col.x, foot[0] + (1 if keeps_stump(s) else 0), col.y))
@@ -97,9 +98,10 @@ const FALLEN_ALONG := 0.8
 ## level `y`) lies blown down toward `dir` (see blow_over): a column within FALLEN_NEAR of
 ## the stump, downwind of it, whose piece's way (Growth.piece_dir) lies along `dir`
 ## (FALLEN_ALONG), the nearest such; on ground as high as the foot's, with air over it and
-## along the way the trunk lies (its `reach`), no tree or piece in it. Null for none, or
-## when the species has no fallen trunk drawn.
-static func fallen_spot(w, col: Vector2i, dir: Vector2, y: int, s: Dictionary) -> Variant:
+## along the way the trunk lies (its `reach`), no tree or piece in it. On `rough` ground a
+## level lower or higher will do. Null for none, or when the species has no fallen trunk
+## drawn.
+static func fallen_spot(w, col: Vector2i, dir: Vector2, y: int, s: Dictionary, rough := false) -> Variant:
 	var d: Dictionary = s.pictures.get("pieces", {}).get(TreeLooks.PIECES[Growth.PIECE_FALLEN], {})
 	if d.is_empty() or dir.length() < 0.01:
 		return null
@@ -113,26 +115,39 @@ static func fallen_spot(w, col: Vector2i, dir: Vector2, y: int, s: Dictionary) -
 				continue
 			var way := Growth.piece_dir(c)
 			var along := way.dot(dir)
-			if along < FALLEN_ALONG or not _lies_free(w, c, way, y, float(d.reach)):
+			if along < FALLEN_ALONG:
 				continue
-			var score := along - 0.1 * Vector2(dx, dz).length()
-			if score > best_score:
-				best_score = score
-				best = Vector3i(c.x, y, c.y)
+			for lift: int in [0, -1, 1] if rough else [0]:
+				var score := along - 0.1 * Vector2(dx, dz).length() - 0.3 * absi(lift)
+				if score > best_score and _lies_free(w, c, way, y + lift, float(d.reach), rough):
+					best_score = score
+					best = Vector3i(c.x, y + lift, c.y)
 	return best
+
+
+## From this share of its length on a trunk is thin and in branches.
+const THIN := 0.6
 
 
 ## Whether a trunk lying from column `c` along `way` for `reach` cells, its log at level `y`,
 ## has level ground under it and air over it all the way, no thing set down in its way
-## (2026-12-03 audit SIM-106: a storm's log lay in a chest).
-static func _lies_free(w, c: Vector2i, way: Vector2, y: int, reach: float) -> bool:
+## (2026-12-03 audit SIM-106: a storm's log lay in a chest). On `rough` ground a level
+## lower under it will do, for it rests on its branches, and a level higher under its thin
+## end.
+static func _lies_free(w, c: Vector2i, way: Vector2, y: int, reach: float, rough := false) -> bool:
 	var at := Vector2(c.x + 0.5, c.y + 0.5)
 	for i in ceili(reach) + 1:
 		var p := at + way * minf(float(i), reach)
 		var x := floori(p.x)
 		var z := floori(p.y)
-		if w.get_cell(x, y, z) != Mat.AIR or w.blocker_top(x, y, z) > 0.0 or not Mat.is_solid(w.get_cell(x, y - 1, z)) \
-				or w.get_cell(x, y - 1, z) == Mat.LOG:
+		var on := y
+		if rough and i > 0:
+			if i >= reach * THIN and Mat.is_solid(w.get_cell(x, y, z)):
+				on += 1
+			elif w.get_cell(x, y - 1, z) == Mat.AIR and w.get_cell(x, y, z) == Mat.AIR:
+				on -= 1
+		if w.get_cell(x, on, z) != Mat.AIR or w.blocker_top(x, on, z) > 0.0 or not Mat.is_solid(w.get_cell(x, on - 1, z)) \
+				or w.get_cell(x, on - 1, z) == Mat.LOG:
 			return false
 	return true
 

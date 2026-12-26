@@ -12,6 +12,7 @@ const MeteorView := preload("res://src/client/view/meteor_view.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const ContentWays := preload("res://src/shared/content/content_ways.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
+const TreeLooks := preload("res://src/shared/content/tree_looks.gd")
 
 const ID := "biomes:meteorite"
 ## The test's land: so many cells a side, the level one stands on, a tree every so many cells.
@@ -75,6 +76,7 @@ func run() -> void:
 	_test_plan()
 	_test_seen()
 	_test_unseen()
+	_test_slope()
 	_test_hour()
 	_test_refused()
 	_test_junk()
@@ -362,6 +364,45 @@ func _test_unseen() -> void:
 	_check(m.falls[0].cells.all(func(c: Vector3i) -> bool: return laid.get_cell(c.x, c.y, c.z) == cold) and m.falls[0].stone == "meteorite", "at sunrise the stone is cold")
 	s.close()
 	s1.close()
+
+
+## The wood that goes down in a blow lies whole on gentle slopes too, where a storm's tree falls to pieces (Felling.blow_over): over
+## ground a level lower, its thin end on ground a level higher; no trunk lies over a deeper step or a thing set down.
+func _test_slope() -> void:
+	var spruce: Dictionary = Trees.SPECIES[Trees.index("plants:spruce")]
+	var reach: float = spruce.pictures.pieces[TreeLooks.PIECES[Growth.PIECE_FALLEN]].reach
+	var from := Vector2i(77, 77)
+	# How high the ground steps so far from the trunk's foot, and whether it lies there on level ground's terms and on rough ground's.
+	for case: Array in [[0, 3, true, true], [-1, 3, false, true], [-2, 3, false, false], [1, 3, false, false], [1, ceili(reach * 0.8), false, true]]:
+		var w := _taiga()
+		w.track_edits = true
+		for x in range(from.x + case[1], from.x + ceili(reach) + 2):
+			for y in range(TOP + mini(case[0], 0), TOP + maxi(case[0], 0)):
+				w.set_cell(x, y, from.y, Mat.AIR if case[0] < 0 else Mat.DIRT)
+		_check(Felling._lies_free(w, from, Vector2.RIGHT, TOP, reach) == case[2] and Felling._lies_free(w, from, Vector2.RIGHT, TOP, reach, true) == case[3],
+			"a trunk over a step of %d at %d cells" % [case[0], case[1]])
+	var level := _taiga()
+	_placed(level).put("tools:chest", Vector3i(from.x + ceili(reach) - 2, TOP, from.y))
+	_check(not Felling._lies_free(level, from, Vector2.RIGHT, TOP, reach, true), "a trunk does not lie in a chest")
+	var whole := [0, 0]
+	var trees := 0
+	for rough in 2:
+		var w := _taiga()
+		var s: Session = _game(w, Vector2i(80, 150))[2]
+		# Up and down a level every six cells.
+		for x in range(40, 120):
+			for z in range(40, 120):
+				if x % 12 < 6 and not w.trees.has(Vector2i(x, z)):
+					w.set_cell(x, TOP - 1, z, Mat.AIR)
+		w.refresh_shapes()
+		trees = 0
+		for col: Vector2i in _standing(w):
+			if Rect2i(50, 50, 55, 55).has_point(col):
+				trees += 1
+				s.actions.blow_down(col, Vector2(1.0, 0.3).normalized(), rough == 0)
+		whole[rough] = w.tree_pieces.size()
+		s.close()
+	_check(whole[1] > trees * 0.5 and whole[1] > whole[0] * 2, "of %d trees on a slope %d lie whole, in a storm %d" % [trees, whole[1], whole[0]])
 
 
 ## It waits for a clear night and for somebody awake under the open sky; late in its time it is less choosy.

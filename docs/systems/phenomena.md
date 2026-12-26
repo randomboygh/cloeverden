@@ -97,7 +97,7 @@ with the wood down as far as 34; its look in the game's own flat pixels). `Meteo
   One searches there by the smoke and by the wood that lies away from it.
 - The crater (`Meteor.shape`: a bowl of `CREST` 10 cells, `DEEP` 4.6 levels, a rim, rays of earth, the middle burnt; `_ease` so that
   its sides can be walked everywhere) and the wood (all of it within `DOWN` 34 cells, ever less as far as `SPARED` 46), each tree away from the
-  middle. Struck before one's eyes it goes outwards as a wave (`strike`, `step`, `WAVE` cells a second, at most `WAVE_US` a tick); struck
+  middle, whole on gentle slopes too (`rough` of `Felling.blow_over`; where even so it has no room it falls to logs and branches). Struck before one's eyes it goes outwards as a wave (`strike`, `step`, `WAVE` cells a second, at most `WAVE_US` a tick); struck
   far off it is laid bit by bit as its land is made (`lay`, `LAY_US` a tick), before anybody comes in sight, and only once the land's last
   stage is done. The ground is dug in squares of 8 by 8 cells: `WorldData.refresh_shapes` works out anew all the ground within the bounds of
   what was changed, so rings round the middle cost five times as much. A chunk whose trees went down is told of whole
