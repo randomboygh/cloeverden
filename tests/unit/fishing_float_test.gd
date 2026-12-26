@@ -1,14 +1,13 @@
 extends "res://tests/unit/test_case.gd"
 ## The float of a fishing line: each rod has one of its own by chance and keeps it (Fishing.float_of); it lies still until a
 ## fish bites and what it does then (FishingFloat), the sheet it is drawn from; the line to it (FishingLine) and what it does to
-## the water (WaterEffects); how lit the line and a kite's string (KiteView) are at night.
+## the water (WaterEffects).
 
 const Fishing := preload("res://src/shared/game/fishing.gd")
 const Marks := preload("res://src/shared/game/marks.gd")
 const FishingFloat := preload("res://src/client/view/fishing_float.gd")
 const FishingLine := preload("res://src/client/view/fishing_line.gd")
 const FishSplashes := preload("res://src/client/view/fish_splashes.gd")
-const KiteView := preload("res://src/client/view/kite_view.gd")
 const WaterEffects := preload("res://src/client/view/water_effects.gd")
 const PixelView := preload("res://src/client/view/pixel_view.gd")
 const ROD := "tools:fishing_rod"
@@ -32,11 +31,6 @@ class Game:
 	var boats = null
 
 
-class OpenSky:
-	var sky_light := 0.0
-	var flash := 0.0
-
-
 ## A figure with its line in the water.
 class Figure:
 	var fishing_line
@@ -52,7 +46,6 @@ func run() -> void:
 	_test_sheet()
 	_test_line()
 	_test_water()
-	_test_night()
 
 
 ## A rod gets its float at its first cast, any of them, and has the same one at the next.
@@ -231,37 +224,3 @@ func _test_water() -> void:
 	fig.fishing_line.free()
 	water.fish.free()
 	water.free()
-
-
-## The line is as dim as the sky over it, not white in the dark (the user's word of 2026-12-26), and itself by day; a kite's string
-## goes by the same shader.
-func _test_night() -> void:
-	var game := Game.new()
-	game.player = RefCounted.new()
-	game.sky = OpenSky.new()
-	var water = WaterEffects.new(game, null)
-	var fig := Figure.new()
-	var line := FishingLine.new()
-	fig.fishing_line = line
-	var given := []
-	# A night with no moon, one with a full moon, the day, a flash of lightning at night.
-	for sky in [[0.0, 0.0], [0.45, 0.0], [1.0, 0.0], [0.0, 1.0]]:
-		game.sky.sky_light = sky[0]
-		game.sky.flash = sky[1]
-		water._watch_float(fig)
-		line.show_line(AT + Vector3(-3.0, 1.0, 0.0), AT, false, 0)
-		given.append((line.material_override as ShaderMaterial).get_shader_parameter("sky"))
-	_check(given[0] == FishingLine.NIGHT and maxf(given[0].x, maxf(given[0].y, given[0].z)) < 0.5, "a night with no moon leaves less than half of the line's white: %s" % given[0])
-	_check(given[1].x > given[0].x and given[1].z < 1.0, "a full moon leaves more, not all: %s" % given[1])
-	_check(given[2] == Vector3.ONE and given[3] == Vector3.ONE, "by day and in a flash of lightning it is white")
-	line.free()
-	water.free()
-	var kite := KiteView.new()
-	var was: float = KiteView.light
-	for light in [0.0, 0.45, 1.0]:
-		KiteView.light = light
-		kite._draw_cords(AT, AT + Vector3(2.0, 2.0, 0.0), AT + Vector3(2.0, 1.5, 0.0), 0.5, 0.0)
-		var sky: Vector3 = (kite._cords.material_override as ShaderMaterial).get_shader_parameter("sky")
-		_check(sky.is_equal_approx(Vector3.ONE * maxf(light, 0.12)), "a kite's string goes with the sky's light %s: %s" % [light, sky])
-	KiteView.light = was
-	kite.free()

@@ -64,8 +64,7 @@ device's time, the season by the calendar and real weather.
   again within `STROKES_REST` seconds (a night slept through goes by fast). All are moved by `src/client/game/garden_decor.gd` (owned by Props). A kite
   (`kite_*` of an item, `content/tools/kite`) in the hand in use is launched and reeled in by a tap (`Protocol.KITE` →
   `Kites.toggle`, `Character.kite_up`; told to the others as the `KITE_UP` flag and the dye in `PEOPLE`); up, it flies
-  on its cord downwind (`KiteView`, a child of each figure; at night dim as the sky, its cord lit by the lamps near as a fishing
-  line is, `fishing_line.gdshader`), its cord the steeper the stronger `storm_wind`
+  on its cord downwind (`KiteView`, a child of each figure), its cord the steeper the stronger `storm_wind`
   (`kite_low` → `kite_high` from `kite_lift` to `kite_full`), drifts slowly across the wind and up and down, now and
   then tugged aside by a gust (eased in and out, then eased back; more often and harder the stronger the wind), and
   falls in still air or under a roof (`KiteView.air_at`); its shadow is drawn on the ground right under it

@@ -56,9 +56,7 @@ Part of [Beasts](../wildlife.md). Rules by properties, the client's copy, drawin
 - The line and its float, one's own and another player's: `src/client/view/fishing_line.gd` (`FishingLine`, held by the figure) draws the line
   (white, with a one-sided translucent dark edge so it shows over any water, `shaders/fishing_line.gdshader`) from the rod's tip
   (`SpriteSheet.tips`) to the top of the float, tighter at a bite (`SAG_BITE`), taut with the float pulled under (`SAG_TAUT`); it is laid
-  anew only when an end of it, its sag or the view changes. At night it is as dim as the sky (`light`, down to `NIGHT` with no moon; the
-  user's word: not so white at night), by a torch or a fire warm and light: the shader's `sky`, and the lamps' `fog_glow`. A kite's
-  string (`KiteView._draw_cords`) is lit by the same shader. The float is its child `bob` (`src/client/view/fishing_float.gd`,
+  anew only when an end of it, its sag or the view changes. The float is its child `bob` (`src/client/view/fishing_float.gd`,
   `FishingFloat`): it lies quite still (the user's word), and while a fish bites goes by the poses of `BITE`, 12 a second for the 2.5 s of
   `Fishing.BITE`: bobs, is pulled under and aside, comes up leaning, is pulled under again; let go, it bobs once more (`SETTLE`). A pose is
   a cell of `assets/fishing_float.png` (`tools/art/animals/fishing_float.py`, a row for each of the four floats): how far it leans, how many
