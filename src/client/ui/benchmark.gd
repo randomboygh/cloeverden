@@ -1004,6 +1004,9 @@ func _apply(c: Dictionary) -> bool:
 		# The morning's hoarfrost held on (Sky.hoar_pin): grass, bushes, fences and roofs white-rimmed.
 		game.sky.hoar_pin = c.hoar
 		game.sky.slow_now = true
+	if c.has("dew"):
+		game.sky.dew_pin = c.dew
+		game.sky.slow_now = true
 	if c.has("steam"):
 		# A frost's steam over open water held on (Effects.hold_steam): the haze on the water, the puffs rising.
 		game.effects.hold_steam(c.steam)
@@ -1241,6 +1244,9 @@ func _undo(c: Dictionary, next := {}) -> void:
 		game.view.hold(k, null)
 	if c.has("hoar"):
 		game.sky.hoar_pin = -1.0
+		game.sky.slow_now = true
+	if c.has("dew"):
+		game.sky.dew_pin = -1.0
 		game.sky.slow_now = true
 	if c.has("steam"):
 		game.effects.hold_steam(-1.0)

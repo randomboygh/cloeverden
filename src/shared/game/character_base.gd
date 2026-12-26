@@ -169,6 +169,8 @@ var line_float := 1
 ## The vessel the character sits in afloat (Vessels): its item (one with `vessel`) and
 ## id ("" and 0 on foot), and the seat (0 rows it, 1 is carried). Kept in the save.
 var riding := ""
+## Where it was when last looked at for the spiders' webs it walks through (WorldActions.brush_webs), INF before.
+var webs_from := Vector3.INF
 ## The gesture being made (Gestures.LIST name, "" none) and until when (seconds, Gestures.make).
 var gesture := ""
 var gesture_until := 0.0
