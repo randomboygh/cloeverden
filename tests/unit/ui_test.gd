@@ -51,6 +51,8 @@ const UiStyle := preload("res://src/client/common/ui_style.gd")
 const MenuBackdrop := preload("res://src/client/ui/menu_backdrop.gd")
 const MenuGlint := preload("res://src/client/ui/menu_glint.gd")
 const Crt := preload("res://src/client/view/crt.gd")
+const TiltShift := preload("res://src/client/view/tilt_shift.gd")
+const CameraRig := preload("res://src/client/view/camera_rig.gd")
 const PhotoMode := preload("res://src/client/ui/photo_mode.gd")
 const Settings := preload("res://src/client/settings.gd")
 const Vibration := preload("res://src/client/common/vibration.gd")
@@ -130,6 +132,7 @@ func run() -> void:
 	_test_gallery()
 	_test_screen_effects()
 	_test_lcd_looks()
+	_test_tilt_shift()
 	_test_fading_list()
 	_test_chat_lines()
 	_test_chat_phrases()
@@ -2258,6 +2261,39 @@ func _test_lcd_looks() -> void:
 	_check(Crt.lcd_inverted(Crt.LCD + 1, 1.0, false) and not Crt.lcd_inverted(Crt.LCD + 1, 0.0, true), "the other is by day and not at night")
 	var mid := (Crt.LCD_NIGHT.x + Crt.LCD_NIGHT.y) * 0.5
 	_check(Crt.lcd_inverted(Crt.LCD + 1, mid, true) and not Crt.lcd_inverted(Crt.LCD + 1, mid, false), "at dusk it stays as it was, without flicker")
+
+
+## The tilt shift (TiltShift): its passes are drawn only while it is on, the grade reads their picture then, and an LCD
+## look and the always-on screen go without it.
+func _test_tilt_shift() -> void:
+	_check(int(Settings._index_limits().tilt_shift) == TiltShift.LEVELS.size(), "a level of the tilt shift the game has not falls back")
+	var fake := FakeGame.new()
+	# No sky, no world: the light is whole.
+	fake.sky = null
+	var rig := CameraRig.new(fake)
+	var host := Node.new()
+	rig.build(host)
+	var passes: Array[SubViewport] = [rig.tilt_shift.across, rig.tilt_shift.down]
+	var drawn := func() -> bool: return passes.all(func(v: SubViewport) -> bool: return v.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE)
+	var still := func() -> bool: return passes.all(func(v: SubViewport) -> bool: return v.render_target_update_mode == SubViewport.UPDATE_DISABLED)
+	_check(still.call() and rig.graded.texture == rig.viewport.get_texture(), "without the tilt shift the grade reads the 3D view's own picture")
+	rig.set_look(0, 0, 0)
+	rig.set_tilt(2)
+	_check(drawn.call() and rig.graded.texture == passes[1].get_texture(), "with it, the blurred one")
+	_check(rig.grade_mat.get_shader_parameter("crt_view") == passes[1].get_texture(), "the grade's filtered picture is the blurred one too")
+	_check(rig.container.material == rig.tilt_shift.glass_mat and not rig.grade_whole, "its pixels melt together on the screen")
+	rig.set_look(2, 0, 0)
+	_check(drawn.call() and rig.container.material == rig.grade_mat, "under the tube the grade melts them")
+	rig.set_look(Crt.LCD, 0, 0)
+	_check(still.call() and rig.graded.texture == rig.viewport.get_texture(), "an LCD look goes without it")
+	rig.set_look(0, 1, 0)
+	_check(drawn.call() and rig.grade_mat.get_shader_parameter("tilt").w == 0.0, "after it the tilt shift is back; a palette keeps its pixels square")
+	rig.show_aod(true)
+	_check(still.call(), "the always-on screen goes without it")
+	rig.show_aod(false)
+	rig.set_tilt(0)
+	_check(still.call() and rig.container.material == null, "off, nothing of it is drawn")
+	host.free()
 
 
 func _test_screen_effects() -> void:

@@ -149,6 +149,16 @@ Part of [The picture](../rendering.md). Files: the view, the camera, auto qualit
   a regular pattern does not ripple), and the bright
   parts glowing a little (8 taps of `crt_view`). Both work on the small picture as on the screen, with or without the
   tube.
+- `src/client/view/tilt_shift.gd` — «Tilt shift» (key `tilt_shift`: off, weak, strong; `LEVELS`, the user's picks
+  2026-12-26; off by default, not in the presets): the world sharp in a band across the middle of the screen and blurred
+  towards its top and bottom; the strong one also makes the colours richer. Two passes of `tilt_blur.gdshader` (across,
+  then down) over the 3D view's small picture, each a viewport between the view's and the graded one's (`across` in
+  `down`: a viewport inside another is drawn first), switched off with the setting. `CameraRig.image_texture` gives the
+  grade and `crt_view` their picture instead of the view's, so everything of the grade works over it, and the drops, the
+  frost and the interface stay sharp. The blurred pixels melt together on the way up to the screen, in one linear tap
+  (`tilt_uv` in `tilt.gdshaderinc`): in `tilt_glass.gdshader` on the container, or in the grade while it runs there; a
+  palette or big pixels keep theirs square. An LCD look and the always-on screen go without it (their lines are found by
+  the picture's own colours). Shot `fx-tilt-shift`, the benchmark's novelty «tilt shift».
 - `src/client/view/sky.gd` — light, colour correction, ground fog, puddles, weather on screen for
   `game.clock`; the ground fog (`_update_fog`: the weather's, the morning's, a swamp's mist; `fog_at` in
   `common.gdshaderinc`, the setting «Fog», an even haze in the grade without it) lies as thick round the player as
