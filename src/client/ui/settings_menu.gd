@@ -2614,8 +2614,9 @@ func _add_parts() -> void:
 
 
 ## The section «Бенчмарк» of «Другое», with «Отладка» (the player's consent: the report is a
-## tab of «Аналитика», DiagReport.tabs): what it does, which runs (BenchPlans.KINDS: a switch each, any
-## together) and «Запустить» on a second tap, or the case being timed while it runs (Benchmark).
+## tab of «Аналитика», DiagReport.tabs): what it does, the quick check on a second tap (BenchQuick), which runs
+## (BenchPlans.KINDS: a switch each, any together) and «Запустить» on a second tap, or the case being timed while it
+## runs (Benchmark).
 func _bench_rows() -> Array:
 	var bench = game.get("benchmark")
 	if bench == null or not game.settings.analytics:
@@ -2626,6 +2627,9 @@ func _bench_rows() -> Array:
 	if bench.running:
 		rows.append({"note": Lang.f("[benchmark_progress]", [bench.step, bench.steps]) + "\n" + bench.case_name})
 	else:
+		# The quick check by itself, one tap from here whatever is turned on below (the user's ask 2026-12-26).
+		rows.append({"action": "[benchmark_quick]", "about": "[benchmark_quick_note]", "confirm": true,
+			"do": func() -> void: bench.run([bench.Quick.KIND]), "works": bench.can_start(), "id": "bench_quick"})
 		# Which runs, any of them together (the user's asks 2026-12-13): a switch each, what it times under it, then how
 		# many cases those turned on time and about how long.
 		for i in bench.KINDS.size():

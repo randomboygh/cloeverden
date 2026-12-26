@@ -19,9 +19,12 @@ spawn: [776, 72]
 # the game in rows in a clearing of a flat pine wood (`novelties`, the run «Новинки»); the reef, the beach of a
 # warm far island (setting `islands`, 2026-12-17) with its coral reef to the north (the run «Новинки»); the steppe,
 # an open patch of it (`lands`), timed plain and in bloom (the run «Новинки», 2026-12-22); the river, its rapids to the
-# north between a rocky shore and an alpine meadow, timed plain and with the salmon going up it (the same run and day).
+# north between a rocky shore and an alpine meadow, timed plain and with the salmon going up it (the same run and day);
+# the camp of the quick check (`camp`, the user's ask 2026-12-26), a walk of 10 s from the forest: a beach of the lake, a
+# wood on its one side and the water on its other, all of it in a phone's upright picture.
 places:
   forest: [784, -96]
+  camp: [854, -42]
   meadow: [776, 72]
   water: [904, 20]
   sea: [632, 0]
@@ -43,10 +46,13 @@ fires:
   - [fire, tools:lantern, 6, -1]
   - [fire, tools:torch, -6, -2]
   - [field, core:campfire, 0, -3]
+  - [camp, core:campfire, -2, -3]
+  - [camp, tools:lantern, -1, 3]
 # The town (optimization row 16: placed things, their faces merged): rows of things set down round the town's place,
 # cleared of the wild trees `margin` cells round them. `rows`: the first thing's cells east and south of the place,
-# how many in a row, how many rows, the cells from one to the next (every thing here stands on 2 by 2 cells; the
-# place itself, where the player stands, is in a gap between them);
+# how many in a row, how many rows, the cells from one to the next, a sixth number where the rows are another number
+# of cells apart (every thing here stands on 2 by 2 cells; the place itself, where the player stands, is in a gap
+# between them);
 # `things` in turn along the rows, none of them a fire or a light (their own cost is timed by the campfires).
 town:
   rows: [-17, -14, 12, 8, 3]
@@ -71,6 +77,7 @@ town:
 # A thing is its item, or [item, {items: [[item, count]]}] for what it holds (a hive with its bees; a bookcase's
 # books: {books: [cover dyes]}; the seconds a stove has to burn: {fuel: 7200}; what cooks at a campfire: both). A thing a feature thread adds goes here (CLAUDE.md «Performance of a feature»), its lights too: they are lit; things that hang on a
 # wall or stand in water have no place here. A thing that has been here a few device runs and costs nothing leaves.
+# The last of them stand by the camp too, so the quick check has whatever came to the game last.
 novelties:
   rows: [-17, -14, 8, 4, 5]
   margin: 10
@@ -123,3 +130,10 @@ novelties:
     - tools:canopy_bed
     - tools:tall_clock
     - tools:pallasite_lamp
+# The camp of the quick check (BenchQuick): a file of things on each side of the player along the lake's beach, the
+# wood behind the west one, the water behind the east one, the campfire and the lantern (`fires`) between them. `things`
+# names the block whose things they are: its last ones, as many as the rows hold, so nothing is to be added here.
+camp:
+  rows: [-6, -19, 2, 9, 9, 4]
+  margin: 0
+  things: novelties
