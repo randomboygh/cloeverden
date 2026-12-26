@@ -206,7 +206,9 @@ Part of [Chunks on screen](../chunks.md). The queue and budgets of chunk buildin
   cells with the faces round them made candidates, `_open_holes`, `_hole_cands`): the openings the doors and windows
   of the blueprint, or one held up, will cut into a wall, shown cut in the build mode (`PlanThings._show_holes`,
   2026-11-26); only the view, the world and picking keep the blocks; the columns round a cell that changed are
-  built again (`_remesh_around`, as an edit).
+  built again (`_remesh_around`, as an edit); a chunk much of which changed at once (`WorldActions.chunk_changed`: a wood blown
+  down, [phenomena.md](../phenomena.md) «A stone from the sky») is built and painted once whole (`on_chunk_changed`), its trees
+  falling before that (`fell_trees`).
 - `src/client/world/chunk_mesher.gd` — the chunk's mesh by column: cells, cut corners (a top drawn in
   quarters, `MeshFaces.quarter_kind`; the half of a side by a cut corner is gone, a curved wall instead; at a
   step of a diagonal cliff the side's other half, inside the ground between the cell and a corner fill of the open

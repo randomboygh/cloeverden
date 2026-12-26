@@ -40,7 +40,8 @@ device's time, the season by the calendar and real weather.
   `WorldActions.step_nature`); `soak` and `shrooms` — rain soaks the ground for `SOAK_DAYS`, once it stops the plants with `after_rain` (a puffball) grow on it in `SHROOM_GROW` days and wither `SHROOM_FADE` days after it dries (at once in the frost); `shroom_size(shrooms, x, z)` — how grown they are on a column, each column sooner or later (`grass.gdshader` sums the same); `autumn_wave(season, part)` — autumn's wave of the plants with `autumn` (honey fungus, porcini, chanterelles, fly agaric): it rises over the first `AUTUMN_UP` of autumn and goes over its last `AUTUMN_DOWN`, read by `shroom_size` as `shrooms` is (`Sky` sets the global `autumn_shrooms`); `to_dict` / `from_dict` (saving: the time, the season and also the weather by its id, `weather_left`, its strengths now, the clouds and what lies on the ground — `snow`, `wet`, `puddles`; a pin of the playtest page or the real weather is not kept), `snapshot` / `from_snapshot` (everything the
   clock shows, the fields `SNAPSHOT`, for the client's copy).
 - `calendar` (`src/shared/game/calendar.gd`) — the rare phenomena that run now, the steppe in bloom: looked at with each
-  step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing; `bloom_size`,
+  step of the clock (`look_at_calendar`), by the world's seed and the year (`springs`), saved by nothing (but for what fell from the
+  sky: `Meteorites` keeps that and puts it there); `bloom_size`,
   `bloom_place` — how grown their plants are on a column. All of it in [phenomena.md](phenomena.md).
 - Weather to come (ideas queue 2в, item 5): the weathers after this one are rolled `FORECAST_DAYS` ahead
   (`ahead`: [index, days] each, by the season they will come in, `_season_in`; `_fill_ahead`, `_roll`) and the next
@@ -99,7 +100,7 @@ device's time, the season by the calendar and real weather.
   `Felling.blow_over`): its stump stays and it lies whole beside it as the species' fallen trunk (piece "fallen",
   in the column nearby whose `Growth.piece_dir` lies nearest downwind, `fallen_spot`, never into a thing set down; no room → felled as by an
   axe); the client lets it fall that way and draws the trunk once it lands (`TreeHits._fallen_by`,
-  `TreeVolumes.unlanded`). Out of winter a wind from `SEED_FROM` carries seeds (`_sow`): bare natural dirt with
+  `TreeVolumes.unlanded`). A meteorite lays a whole wood the same way, each tree away from it ([phenomena.md](phenomena.md)). Out of winter a wind from `SEED_FROM` carries seeds (`_sow`): bare natural dirt with
   grass within `SEED_REACH` upwind grows over in a chunk the players changed (`ActionsNature._bared`: the
   generator's own bare ground stays bare, as in nature's daily regrowth), cut grass with a clump of flowers upwind gets a flower
   (`WorldActions.blow_seeds`), and a grown tree's seed takes root downwind as its sapling (`SAPLING_RATE`,

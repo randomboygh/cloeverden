@@ -57,7 +57,8 @@ Part of [Interface and settings](../ui.md). The maps, the settings, the performa
   long it lies, whether its mark stands on the screen ([hud.md](hud.md), `SackMarks`). Names and lines that would cover one already
   drawn are left out (`taken`). While a rare phenomenon runs, its mark (`PlaceMarks.running`, a pink pin, on the minimap the flower
   alone) stands on the lands it comes to that the player has been in (`Knowledge.lands`), and `Hud._tell_phenomena` tells its news
-  once ([phenomena.md](../phenomena.md)).
+  once ([phenomena.md](../phenomena.md)). What fell from the sky has a dashed ring instead, for everyone (`PlaceMarks.circles`,
+  `_draw_circle`): it lies somewhere in it; its picture is in the middle, on the minimap kept at the edge while it is beyond.
   Under the ground both maps show the caves (backlog 2к item 9, `src/client/ui/cave_map.gd`): while the first roof
   over the player's head is natural ground (`CaveMap.in_cave`, asked by `Minimap.set_level` from `hud.gd` each state
   update) the ground layer draws, over the land dimmed (`LAND_UNDER`), the passages seen at the player's level. Each
