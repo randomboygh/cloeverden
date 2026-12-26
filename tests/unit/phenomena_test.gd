@@ -24,6 +24,7 @@ func run() -> void:
 	_test_place_by_place()
 	_test_lands()
 	_test_notice()
+	_test_brought()
 
 
 ## A clock of the world of `seed_value` in `year` (Clock.springs), at the share `part` of season `season`.
@@ -355,3 +356,27 @@ func _test_notice() -> void:
 	var other := Knowledge.new()
 	other.note("events", BLOOMS[2], "seen")
 	_check(other.reads(article), "any of the three blooms opens it")
+
+
+## The creatures a phenomenon brings (Phenomena.kinds_of: its `runs`, its `flocks`): each knows by which it comes, and is
+## about only while one of them runs. What cannot fly, or has no picture in the air, is no flock.
+func _test_brought() -> void:
+	var south := Phenomena.get_record("animals:flight_south")
+	_check(Phenomena.kinds_of(south) == ["animals:goose", "animals:crane", "animals:swan"] and Phenomena.kinds_of(Phenomena.get_record(BLOOMS[0])).is_empty(),
+		"a flight brings its birds, a bloom no one: %s" % [Phenomena.kinds_of(south)])
+	_check(Phenomena.BROUGHT["animals:goose"].size() == 2 and not Phenomena.BROUGHT.has("animals:wolf"), "the geese come by two phenomena, in spring and in autumn")
+	var c := Clock.new()
+	_check(Phenomena.bringing("animals:goose", c).is_empty() and not Phenomena.on_run("animals:goose", c), "none while nothing runs")
+	c.calendar.running = [["animals:flight_north", 0.4]]
+	_check(Phenomena.bringing("animals:goose", c) == ["animals:flight_north"] and Phenomena.on_run("animals:goose", c), "in spring the flight to the north")
+	_check(Phenomena.bringing("animals:wolf", c).is_empty() and Phenomena.bringing("animals:spawning_pink", c).is_empty() and Phenomena.bringing("animals:goose", null).is_empty(),
+		"no one else by it, and none without a clock")
+	_check(Phenomena.check().is_empty(), "the records are sound: %s" % [Phenomena.check()])
+	var kept := Phenomena.ALL
+	var wrong := south.duplicate(true)
+	wrong.flocks = ["animals:wolf"]
+	wrong.flocks_a_day = [3, 1]
+	Phenomena.ALL = [wrong]
+	var said := Phenomena.check()
+	Phenomena.ALL = kept
+	_check(said.size() == 2 and "does not fly" in said[0] and "3 to 1 flocks" in said[1], "a flock of wolves and 3 to 1 a day are told of: %s" % [said])

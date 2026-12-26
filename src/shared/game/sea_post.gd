@@ -127,7 +127,8 @@ static func why_not(s, held: Variant) -> String:
 				things += 1
 	if notes != 1:
 		return "[bottle_holds_a_note]"
-	if things > 1:
+	# A slot keeps no longer text: a book of so many letters would be cut off (Inventory.TEXT_MOST).
+	if things > 1 or seal(held).length() > Inventory.TEXT_MOST:
 		return "[bottle_holds_one_small_thing]"
 	return ""
 
@@ -162,7 +163,8 @@ static func signed_anew(text: String, from: Array, to: int) -> String:
 ## that does not read (an item the game no longer has) is left out. After its text the thing has its wear.
 static func unseal(text: String) -> Dictionary:
 	var out := {"note": [], "thing": []}
-	var parts := text.split(GS)
+	# The first GS parts the note from the thing: a written book's own text has GS and US in it too (Books).
+	var parts := text.split(GS, true, 1)
 	var n := parts[0].split(US)
 	if n.size() == 2 and Items.has(n[0]) and Notes.is_note(n[0]):
 		var words := Notes.clean_text(n[0], n[1])
@@ -170,11 +172,15 @@ static func unseal(text: String) -> Dictionary:
 			out.note = [Items.get_item(n[0]).id, words]
 	if parts.size() == 2:
 		var t := parts[1].split(US)
-		# A bottle sealed before the whetstone says nothing of the wear (four parts): what was in it is whole.
-		if t.size() in [4, 6] and Items.has(t[0]) and t[1].is_valid_int():
+		var last := t.size() - 1
+		# After its own text come its maker, its wear and what is ground off it, two numbers. A bottle sealed before the
+		# whetstone ends with the maker: what was in it is whole.
+		var maker := last - 2 if last >= 5 and t[last].is_valid_int() and t[last - 1].is_valid_int() else last
+		if maker >= 3 and Items.has(t[0]) and t[1].is_valid_int():
 			var id: String = Items.get_item(t[0]).id
+			var ground := t[last].to_int() if maker < last else 0
 			out.thing = [id, clampi(t[1].to_int(), Inventory.MIN_QUALITY, Inventory.MAX_QUALITY),
-				Marks.join(id, t[2], t[3], t[5].to_int() if t.size() == 6 else 0), t[4].to_int() if t.size() == 6 else 0]
+				Marks.join(id, US.join(t.slice(2, maker)), t[maker], ground), t[last - 1].to_int() if maker < last else 0]
 	return out
 
 

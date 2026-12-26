@@ -659,7 +659,7 @@ func _test_sheltered() -> void:
 
 
 ## A fire burning in a room warms the roof over it (b of the heat map: the bare spots the
-## world shader draws there, fire_warmth); one in the open yard warms only the ground round it.
+## world shader draws there, roof_thaw); one in the open yard warms only the ground round it.
 func _test_roof_warmth() -> void:
 	var e = Effects.new()
 	var w := RoofWorld.new()
@@ -1094,7 +1094,7 @@ func _test_two_faced_and_cut() -> void:
 
 
 ## How the view in layers takes each thing set down goes by a flag on every face of its mesh (VoxelModel.marks,
-## layer_keeps_thing in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
+## layer_keeps in layers.gdshaderinc; user 2026-12-22: lamps under a ceiling and a mirror's top were cut to scraps a step
 ## from the wall): a light has a light's, standing, hung or turned; a thing of a room a room's, cut by the build mode's
 ## cut too; a door, a window, a hatch or a ladder, which goes with its building, none. The models read are left
 ## without: what lies on the ground or is held is drawn from them.

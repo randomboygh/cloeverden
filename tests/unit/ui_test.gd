@@ -68,6 +68,7 @@ const ScriptOrder := preload("res://tools/script_order.gd")
 const Leftovers := preload("res://src/client/ui/leftovers.gd")
 const ModZip := preload("res://src/shared/content/mod_zip.gd")
 const SavesFile := preload("res://src/client/ui/saves_file.gd")
+const WorldFile := preload("res://src/client/ui/world_file.gd")
 const PhotoFile := preload("res://src/client/ui/photo_file.gd")
 const Share := preload("res://src/client/common/share.gd")
 const TouchGuard := preload("res://src/client/ui/touch_guard.gd")
@@ -287,7 +288,7 @@ func _asked_of_game(text: String, what: String) -> Array[RegExMatch]:
 ## of today's shaders known (a PC) the other ones, without them (a phone) all, past a limit and after an update only.
 func _test_leftovers() -> void:
 	_check(Leftovers.PASSING.map(func(n: String) -> String: return Leftovers.USER + n) == [ModZip.COPY, ModZip.PACKED,
-		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
+		ModZip.STAGE, SavesFile.COPY, SavesFile.PACKED, WorldFile.STAGE, PhotoFile.SHOT, Benchmark.SAVE_DIR, Share.LENT], "the files in passing are their owners'")
 	var root := "user://test_leftovers"
 	var list := {"version": 3, "variants": 4, "names": PackedStringArray(["today", "today2", "never_drawn"])}
 	var later := int(Time.get_unix_time_from_system()) + 60
@@ -2715,8 +2716,31 @@ func _test_map_share() -> void:
 	share.step(117.5)
 	_check(game.net.asked.size() == 4, "a teammate gone and back keeps their map: nothing goes again")
 	_test_map_share_kept(a, share, game)
+	_test_map_share_most(b, into)
 	for o: Object in [a, b, share, into]:
 		o.free()
+
+
+## Another's game sends what it likes: the pieces of a teammate open no new region of a map that holds REGIONS_MOST
+## (the caves' TAKEN_MOST), those of a region it has are still laid. `b`'s map holds region (0, 0).
+func _test_map_share_most(b: Minimap, into: MapShare) -> void:
+	var px: int = Minimap.PIECE_PX
+	var land := Image.create_empty(px, px, false, Image.FORMAT_RGBA8)
+	land.fill(Color.GREEN)
+	var cave := Image.create_empty(CaveMap.PIECE_PX, CaveMap.PIECE_PX, false, Image.FORMAT_RGBA8)
+	cave.fill(Color8(0, 200, 0, CaveMap.code_of(5, false)))
+	var bytes := land.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var cave_bytes := cave.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+	var far := Vector2i(4000, 0)
+	_check(into.take(1, Vector3i(0, 0, 0), cave_bytes) and into.take(1, far, bytes) and b.regions.size() == 2, "a piece far away opens its region")
+	for i in MapShare.REGIONS_MOST:
+		b.regions[Vector2i(-1 - i, 9)] = {}
+	for i in CaveMap.TAKEN_MOST:
+		b.caves.regions[Vector3i(-1 - i, 0, 9)] = {}
+	var had := [b.regions.size(), b.caves.regions.size()]
+	_check(not into.take(1, far * 2, bytes) and not into.take(1, Vector3i(4000, 0, 0), cave_bytes)
+		and had == [b.regions.size(), b.caves.regions.size()], "a map that holds the most opens no more of them")
+	_check(into.take(1, far + Vector2i(1, 0), bytes) and into.take(1, Vector3i(1, 0, 0), cave_bytes), "a region it has is still filled")
 
 
 ## What the teammates were passed goes with the player's map from visit to visit (MapShare.to_dict, MapKeeper), so a
