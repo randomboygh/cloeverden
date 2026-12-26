@@ -36,12 +36,17 @@ var trees
 var bushes
 ## The stone that falls from the sky, and the hot one in its crater (MeteorView).
 var meteor
+## The hail lying on the land and the stones hopping off it (HailGround).
+var hail_ground
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
 var _lean_given := Vector2.INF
 ## The wind (its way and Clock.storm_wind) the weather's emitters were last pointed along.
 var _blow_given := Vector3.INF
+
+
+const HailGround := preload("res://src/client/view/hail_ground.gd")
 
 
 func _ready() -> void:
@@ -237,6 +242,10 @@ func _make_petals() -> void:
 	petals_lying.extra_cull_margin = 64.0
 	petals_lying.visible = false
 	add_child(petals_lying)
+	var hopping := _emitter(HailGround.HOPS, 0.36, Vector2(PX, PX), 1.0)
+	weather_emitters.append(hopping)
+	hail_ground = HailGround.new(hopping)
+	add_child(hail_ground)
 
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
@@ -316,6 +325,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_show_share(diamond, sky.diamond_dust)
 		_slow_light(sky)
 		_fill_falling()
+	hail_ground.world = world
+	hail_ground.fires.assign(fires.map(func(f: Dictionary) -> Vector3: return f.at))
+	hail_ground.update(delta, view, ground, clock, _light_given, enabled)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
 	if tearing or shedding:
