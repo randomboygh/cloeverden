@@ -471,6 +471,8 @@
       item: tools:weather_vane
     - description: "[core.tips.storm]"
       item: resources:message_bottle
+    - description: "[core.tips.ground_blizzard]"
+      icon: wind
     - description: "[core.tips.thin_ice]"
       item: resources:ice
     - description: "[core.tips.snow_gear]"

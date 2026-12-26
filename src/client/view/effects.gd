@@ -550,6 +550,11 @@ func hold_crater(at: Vector3) -> void:
 	crater_fires.held = at
 
 
+## The ground blizzard blowing at its fullest whatever the weather, or no longer (the benchmark's novelty).
+func hold_blown(on: bool) -> void:
+	nature.blown.held = on
+
+
 ## Has a stone from the sky come down at world point `at` again and again, its hot stone smoking there (MeteorView.hold; the
 ## benchmark's case `meteor`), or lets it go when it is Vector3.INF.
 func hold_meteor(at: Vector3) -> void:

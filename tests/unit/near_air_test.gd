@@ -142,7 +142,7 @@ func _test_stops() -> void:
 ## Which weathers blur the picture's edges, and that they do it in gusts.
 func _test_storm_blur() -> void:
 	for w: Dictionary in Clock.WEATHERS:
-		var most := SkyView.storm_blur(w.get("wind", 0.0), SkyView.GUST_MOST)
+		var most := SkyView.storm_blur(w.get("wind", 0.0), SkyView.GUST_MOST, w)
 		var hard: bool = w.id in ["downpour", "storm", "hail", "blizzard", "sandstorm", "dry_storm"]
 		_check(most > 0.5 if hard else most == 0.0, "%s blurs the edges by %.2f" % [w.id, most])
 	var lull := SkyView.storm_blur(2.5, 0.0)
