@@ -13,6 +13,7 @@ extends "res://src/client/settings_playtest.gd"
 
 ## By path: the main menu's own scene has the settings, not what is of servers.
 const PLAYER_CODE := "res://src/client/net/player_code.gd"
+const SERVER_LIST := "res://src/client/net/server_list.gd"
 
 
 ## Reads the data of the world's mods again and puts it into the game (ModReload).
@@ -66,7 +67,7 @@ func join_test_server() -> void:
 		if url == "":
 			_note(why)
 			return
-		var name: String = ServerList.player_name()
+		var name: String = load(SERVER_LIST).player_name()
 		game.link.join_server(url, name if name != "" else "[player_n2]", ""))
 
 
@@ -83,9 +84,10 @@ func host_with_bot() -> void:
 	if not can_host() or game.link.join_url != "" or game.save.store == null:
 		return
 	game.save.flush()
+	var name: String = load(SERVER_LIST).player_name()
 	game.link.host_server({"world": game.save.world_dir(), "seed_value": int(game.world_seed),
 		"settings": game.world_options, "bots": 1,
-		"player": ServerList.player_name() if ServerList.player_name() != "" else "[host]"})
+		"player": name if name != "" else "[host]"})
 
 
 ## The worlds of this device a server made here may go over to (TestCommands
