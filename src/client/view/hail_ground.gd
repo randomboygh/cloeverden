@@ -18,13 +18,13 @@ const BUDGET_US := 350
 ## Seconds after which the chunks laid are looked over for what was dug or built in them.
 const LOOK_AGAIN := 3.0
 ## Clumps to a cell of open ground, and the share of them left under a crown: it holds most of the stones.
-const DENSE := 4.0
+const DENSE := 2.7
 const UNDER_CROWN := 0.35
 ## The share of them on a bare place against a drift, where the stones have rolled together; what a steep roof holds
 ## of them; and how many more lie at the foot of a step or a wall.
 const THIN := 0.16
 const STEEP := 0.35
-const FOOT := 1.6
+const FOOT := 1.1
 ## No hail lies this near a burning fire (cells).
 const WARM := 3.6
 ## The pictures of a clump, SIZE pixels, its foot in the middle below: CLUMPS of them, made by numbers (_picture), each in
