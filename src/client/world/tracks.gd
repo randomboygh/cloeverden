@@ -120,7 +120,7 @@ var focus := Vector3.ZERO
 ## Snow cover and wetness of the ground, kept up to date by the game.
 var snow := 0.0
 var wet := 0.0
-## How hard snow falls now (Clock.snowing), kept up to date by the game.
+## How hard snow falls or is blown over the ground now (Clock.snow_fills), kept up to date by the game.
 var snowing := 0.0
 var image: Image
 var texture: ImageTexture

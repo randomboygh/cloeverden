@@ -76,7 +76,9 @@ not write (`view_trees_test` checks every grown tree's look has one). Then run
 `python3 tools/art/trees/src/order_crowns.py` from the repo root: it lays each look's crown out to cost less on a GPU
 (SHADERS-3B, 2026-12-13): its cards from the highest down, so the ones drawn first mostly hide the later ones, whose
 hidden pixels a GPU testing depth first then throws away unshaded, and each leaf clump's card cut to its module's
-leaves (its docstring; the same picture; `view_trees_test` `_test_crowns_ordered` fails until it is run). From
+leaves (its docstring; the same picture; `view_trees_test` `_test_crowns_ordered` fails until it is run). Last run
+`python3 tools/art/trees/src/crown_shade.py` (its docstring): each crown's baked shade, a look's `ao`
+(`_test_crowns_shaded` fails until it is run). From
 `tools/art/trees/src/`:
 
 ```

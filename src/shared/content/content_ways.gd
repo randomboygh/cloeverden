@@ -261,7 +261,7 @@ func _world_ways() -> void:
 		_way("materials/" + Mat.IDS[m], "world")
 	# What falls from the sky lies in the lands it comes down in.
 	for r: Dictionary in Content.records("phenomena"):
-		for role: String in Phenomena.FALLEN if Phenomena.waits(r) > 0.0 else []:
+		for role: String in Phenomena.FALLEN if Phenomena.falls(r) else []:
 			var m := Mat.of_role(role, -1)
 			for biome: String in r.biomes if m >= 0 else []:
 				_way("materials/" + Mat.IDS[m], "lives", "biomes/" + biome)

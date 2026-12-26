@@ -12,6 +12,8 @@ extends "res://src/client/view/effects_wildfire.gd"
 ## sparkles) <- effects_wildfire.gd (the forest fire, lightning where it struck) <- effects.gd (_ready, update and the child modules); each part calls only
 ## itself and the parts before it, and callers preload this one.
 
+const HailGround := preload("res://src/client/view/hail_ground.gd")
+
 ## The pools of light round the glowing mushrooms (GlowLights).
 var glows: Node3D
 ## The pools of light round the cells that cast light: lava, crystals (GlowLights `lit`).
@@ -30,12 +32,19 @@ var windows := WindowGlow.new()
 var air
 var water
 var nature
+## What flies by right before the lens (NearAir).
+var near
 ## A tree's crown shaking and dropping leaves under the axe (TreeHits).
 var trees
 ## A bush swaying and shedding a leaf, drops or snow as someone walks through it (BushBrush).
 var bushes
 ## The stone that falls from the sky, and the hot one in its crater (MeteorView).
 var meteor
+## The whirls of wind round the view: dust devils, whirls of leaves (WhirlAir).
+var whirls := WhirlAir.new()
+## The hail lying on the land and the stones hopping off it (HailGround).
+var hail_ground
+var hail_hops: CPUParticles3D
 ## The rain's lean last given to the weather's particles' materials (with _light_given):
 ## set again only when it changes (a material set is sent to the renderer, every frame
 ## for each of a dozen emitters standing still, WA-032).
@@ -46,6 +55,7 @@ var _blow_given := Vector3.INF
 
 func _ready() -> void:
 	rng.seed = 99
+	add_child(whirls)
 	rain = _emitter(420, 0.9, Vector2(PX, 4.0 * PX), 1.2)
 	rain.direction = Vector3(0.15, -1.0, 0.0)
 	rain.spread = 3.0
@@ -202,6 +212,11 @@ func _ready() -> void:
 
 
 
+## The benchmark holds as many flakes before the lens as there may be (NearAir.held).
+func hold_near(on: bool) -> void:
+	near.held = on
+
+
 ## The spring's petals: the emitter of the falling ones and the MultiMesh of the lying ones (see
 ## _place_petals).
 func _make_petals() -> void:
@@ -237,6 +252,10 @@ func _make_petals() -> void:
 	petals_lying.extra_cull_margin = 64.0
 	petals_lying.visible = false
 	add_child(petals_lying)
+	hail_hops = _emitter(HailGround.HOPS, 0.36, Vector2(PX, PX), 1.0)
+	weather_emitters.append(hail_hops)
+	hail_ground = HailGround.new(hail_hops)
+	add_child(hail_ground)
 
 ## Moves the weather emitters over the view and turns them on and off by the weather
 ## of `clock` (Clock) and the light of `sky` (sky.gd). `view` is the screen-plane
@@ -285,6 +304,7 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_blow(diamond, dir, 1.0, -0.3)
 		_blow(petals, dir, 0.4 + 0.3 * wind, -0.6)
 	_place_fireflies(view, ground)
+	whirls.update(delta, view, ground, world, clock, enabled and not indoor)
 	if slow:
 		fan_fires(dir, wind, clock.rain_coming())
 	step_wildfire(delta, view, clock, sky)
@@ -316,6 +336,9 @@ func update(delta: float, view: Vector2, ground: float, sky, clock, indoor: bool
 		_show_share(diamond, sky.diamond_dust)
 		_slow_light(sky)
 		_fill_falling()
+	hail_ground.world = world
+	hail_ground.fires = fires
+	hail_ground.update(delta, view, ground, clock, _light_given, enabled, outside)
 	var tearing: bool = outside and wind > TORN_WIND and sky.leaf_amount > 0.3
 	var shedding: bool = outside and season == Clock.AUTUMN and sky.leaf_amount > 0.1
 	if tearing or shedding:
@@ -398,6 +421,7 @@ func _slow_light(sky) -> void:
 		for p in weather_emitters:
 			var m: ShaderMaterial = (p.mesh as QuadMesh).material
 			m.set_shader_parameter("light", light)
+		whirls.light = light
 		(petals_lying.multimesh.mesh as QuadMesh).material.set_shader_parameter("light", light)
 	shadow_energy = lerpf(SHADOW_ENERGY.x, SHADOW_ENERGY.y, clampf(sky.sky_light / 0.45, 0.0, 1.0))
 	dark = sky.sun_light < SHADOW_SKY
@@ -543,10 +567,21 @@ func hold_crater(at: Vector3) -> void:
 	crater_fires.held = at
 
 
+## The ground blizzard blowing at its fullest whatever the weather, or no longer (the benchmark's novelty).
+func hold_blown(on: bool) -> void:
+	nature.blown.held = on
+
+
 ## Has a stone from the sky come down at world point `at` again and again, its hot stone smoking there (MeteorView.hold; the
 ## benchmark's case `meteor`), or lets it go when it is Vector3.INF.
 func hold_meteor(at: Vector3) -> void:
 	meteor.hold(at)
+
+
+## Holds whirls of dust and of leaves going round world point `at` whatever the weather and the land (WhirlAir.held; the
+## benchmark's case `whirls`), or lets them go when it is Vector3.INF.
+func hold_whirls(at: Vector3) -> void:
+	whirls.held = at
 
 
 ## The next slow step fills the air with the weather falling now at once, as if it had fallen a while

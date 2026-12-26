@@ -9,6 +9,7 @@ const WaterEffects := preload("res://src/client/view/water_effects.gd")
 const WaterLeaves := preload("res://src/client/view/water_leaves.gd")
 const NatureEffects := preload("res://src/client/view/nature_effects.gd")
 const SettingsScript := preload("res://src/client/settings.gd")
+const HailGround := preload("res://src/client/view/hail_ground.gd")
 const Effects := preload("res://src/client/view/effects.gd")
 const GlowLights := preload("res://src/client/view/glow_lights.gd")
 const SkyScript := preload("res://src/client/view/sky.gd")
@@ -28,6 +29,7 @@ const Props := preload("res://src/client/game/props.gd")
 const ClamBubbles := preload("res://src/client/game/clam_bubbles.gd")
 const Shellfish := preload("res://src/shared/game/shellfish.gd")
 const SeaBottles := preload("res://src/client/game/sea_bottles.gd")
+const BlownSnow := preload("res://src/client/view/blown_snow.gd")
 
 
 ## Ground all of one material (or all sea), for AirEffects.hot_ground.
@@ -322,6 +324,7 @@ class WallsGame:
 
 
 func run() -> void:
+	_test_blown_snow()
 	_test_fire_shadows_blank()
 	_test_walls_any_setting()
 	_test_drawn_beside_real()
@@ -352,6 +355,7 @@ func run() -> void:
 	_test_clam_bubbles()
 	_test_sea_bottles()
 	_test_petals()
+	_test_hail_ground()
 	_test_wind_share()
 	_test_hot_ground()
 	_test_rays_dissolve()
@@ -991,6 +995,49 @@ func _test_petals() -> void:
 	e._show_petals(0.0)
 	_check(not e.petals_lying.visible, "none once they are gone")
 	e.free()
+
+
+## The hail on the ground (HailGround): clumps on open land, the same each time, none where the surf runs nor
+## by a burning fire, and nothing kept once it has melted.
+func _test_hail_ground() -> void:
+	var w := WorldData.new(40, Vector2i(48, 48))
+	for z in 48:
+		for x in 48:
+			w.set_cell(x, 0, z, Mat.STONE)
+	var hops := CPUParticles3D.new()
+	var g = HailGround.new(hops)
+	g._ready()
+	g.world = w
+	var strewn := func() -> PackedFloat32Array:
+		g._buf = PackedFloat32Array()
+		for z in range(8, 40):
+			for x in range(8, 40):
+				g._strew(x, z)
+		return g._buf
+	var open: PackedFloat32Array = strewn.call()
+	_check(open.size() / 20 > 300, "hail lies on open land (%d clumps)" % (open.size() / 20))
+	_check(strewn.call() == open, "the same clumps each time")
+	g.fires = [{"at": Vector3(24, 1, 24) * WorldData.CELL}]
+	var by_fire: PackedFloat32Array = strewn.call()
+	var near := 0
+	for k in range(0, by_fire.size(), 20):
+		if Vector2(by_fire[k + 3], by_fire[k + 11]).distance_to(Vector2(24, 24) * WorldData.CELL) < (HailGround.WARM - 1.5) * WorldData.CELL:
+			near += 1
+	_check(near == 0 and by_fire.size() < open.size(), "none by a burning fire (%d)" % near)
+	g.fires = []
+	w.sea_level = 0
+	w.set_cell(24, 0, 24, Mat.WATER)
+	_check(g._washed(27, 1, 24) and not g._washed(27, 2, 24) and not g._washed(45, 1, 40), "the surf's strip is by the sea, level with it")
+	var clock := Clock.new()
+	clock.hail_lies = 0.5
+	g.budget = 1000000
+	g.update(0.1, Vector2(12, 12), 0.5, clock, 1.0, true, true)
+	_check(g.visible and not g._laid.is_empty(), "the chunks round the view are strewn")
+	clock.hail_lies = 0.0
+	g.update(0.1, Vector2(12, 12), 0.5, clock, 1.0, true, true)
+	_check(not g.visible and g._laid.is_empty(), "nothing is kept once it has melted")
+	g.free()
+	hops.free()
 
 
 func _test_fire_shadows_blank() -> void:
@@ -1697,7 +1744,7 @@ func _test_small_effects() -> void:
 		_check(part.hidden.is_empty(), "%s: and shows again" % script.resource_path.get_file())
 		if part is Node:
 			part.free()
-	_check(names.size() == all.size() and all.size() == 20, "twenty parts, each named once: %s" % [all])
+	_check(names.size() == all.size() and all.size() == 21, "twenty-one parts, each named once: %s" % [all])
 	_test_rainbow()
 	_test_aurora()
 	_test_wave_ways()
@@ -2059,3 +2106,62 @@ func _test_clam_bubbles() -> void:
 	_check(w.asked == 0 and dry.spots.is_empty(), "far from water no column is looked at: %d" % w.asked)
 	game.player.free()
 	game.world_root.free()
+
+
+## Level land for BlownSnow's ways: a wall `wall` world units east, open water past `shore`.
+class BlownLand:
+	var wall := 1e9
+	var shore := 1e9
+
+	func chunk_at(_x: int, _z: int) -> Variant:
+		return self
+
+	func ground_height(x: float, _z: float) -> float:
+		if x * 0.5 > shore:
+			return -1.0
+		return 30.0 if x * 0.5 > wall else 10.0
+
+
+class BlownGame:
+	var world := BlownLand.new()
+
+
+## The trickles of a ground blizzard (BlownSnow): they run with the wind on the ground, go round a drift, some curl in its
+## lee, all at a wall, and end at open water; a way is worked out some points at a time.
+func _test_blown_snow() -> void:
+	var game := BlownGame.new()
+	var blown := BlownSnow.new(game)
+	blown._rng.seed = 7
+	# Every chunk's drifts are read already: none anywhere.
+	for z in range(-6, 7):
+		for x in range(-6, 7):
+			blown._drifts[Vector2i(x, z)] = [0.0, []]
+	var free := BlownSnow.Way.new(blown, Vector2.ZERO, Vector2.RIGHT)
+	_check(not free.go(5) and free.points.size() == 5 and free.go(99), "a way is worked out some points at a time")
+	var end := free.points[free.points.size() - 1]
+	_check(free.points.size() == BlownSnow.RUN and end.x > 12.0 and absf(end.z) < 5.0
+		and Array(free.points).all(func(p: Vector3) -> bool: return absf(p.y - 5.04) < 0.01), "over open land it runs with the wind on the ground: %s" % end)
+	# A drift 3 long, 2 wide and 0.4 high on the way.
+	var drift := [Vector2(8.0, 0.0), 1.5, 1.0, Vector2.RIGHT, 0.4, pow(BlownSnow.ROUND * 1.5, 2.0)]
+	blown._drifts[Vector2i(1, 0)] = [0.0, [drift]]
+	var curled := 0
+	var crossed := 0
+	for n in 60:
+		var way := BlownSnow.Way.new(blown, Vector2(0.0, 0.3 if n % 2 == 0 else -0.3), Vector2.RIGHT)
+		way.go(99)
+		curled += int(way._turned > 0.0)
+		crossed += int(Array(way.points).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z).distance_to(drift[0]) < 0.4))
+	_check(curled > 15 and curled < 55, "some curl in a drift's lee, some run on: %d of 60" % curled)
+	_check(crossed < 25, "most go round it, not over its top: %d of 60" % crossed)
+	game.world.wall = 6.0
+	var stopped := 0
+	for n in 20:
+		var way := BlownSnow.Way.new(blown, Vector2(0.0, 0.1 * n - 6.0), Vector2.RIGHT)
+		way.go(99)
+		stopped += int(way._turned > 0.0 and Array(way.points).all(func(p: Vector3) -> bool: return p.x < 9.0 and p.y < 5.5))
+	_check(stopped >= 18, "before a wall they curl, none climbs it: %d of 20" % stopped)
+	game.world.wall = 1e9
+	game.world.shore = 6.0
+	var wet := BlownSnow.Way.new(blown, Vector2(0.0, -6.0), Vector2.RIGHT)
+	_check(wet.go(99) and Array(wet.points).all(func(p: Vector3) -> bool: return p.x <= 6.0), "a way ends at open water")
+	blown.free()

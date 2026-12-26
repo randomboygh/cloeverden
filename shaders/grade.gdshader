@@ -38,6 +38,10 @@ uniform float trip = 0.0;
 uniform vec2 spores = vec2(0.0);
 // How much wider than the soft glow the spores' blur reaches (the owner's pick 2026-12-26).
 const float SPORES_REACH = 1.6;
+// A storm's blur (CameraRig.storm_blur), 0..1: as wide as the spores', none in the middle, where the player is, and more
+// towards the edges (the owner's pick 2026-12-26).
+uniform float storm_blur = 0.0;
+const float STORM_MOST = 0.9;
 // A heartbeat at low health (BodyFeedback._dark_picture), 0..1: the picture goes darker
 // and harsher for the moment of the beat.
 uniform float heart = 0.0;
@@ -84,6 +88,9 @@ uniform vec4 rainbow = vec4(0.0);
 // has turned (radians), so the curtains move across the sky as it turns, w the night's own
 // salt, so each night's curtains hang differently.
 uniform vec4 aurora = vec4(0.0);
+// The moon's shadow running over the land (Sky, an eclipse): xy the way it runs on the screen, z how far its edge has
+// come, in pixels of the picture from its middle, w how much darker it is behind the edge (0 none).
+uniform vec4 umbra = vec4(0.0);
 const float GLASS_LANES = 2.0;
 // Behind a system menu (the pause, the settings, «Тестирование», the editor, the main menu
 // over the world; CameraRig.ease_menu_blur), 0..1: the picture blurred and darkened by MENU_DARK.
@@ -748,6 +755,16 @@ void fragment() {
 	if (menu_blur > 0.0) {
 		src = mix(src, menu_blurred(uv, TEXTURE_PIXEL_SIZE, MENU_REACH * menu_blur), menu_blur);
 	}
+	if (storm_blur > 0.0 && retro == 0) {
+		// Before the haze and the colours, which lie over the soft picture as over the sharp one.
+		vec3 blur = vec3(0.0);
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398 + (i >= 4 ? 0.392699 : 0.0);
+			blur += texture(crt_view, uv + vec2(cos(a), sin(a)) * TEXTURE_PIXEL_SIZE * (i >= 4 ? 3.0 : 1.5) * SPORES_REACH).rgb;
+		}
+		float r = clamp(length((UV - 0.5) * 2.0), 0.0, 1.0);
+		src = mix(src, blur / 8.0, storm_blur * STORM_MOST * r);
+	}
 	src = clamp(src + drop.z, 0.0, 1.0);
 	vec3 c = src * exposure;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
@@ -759,6 +776,13 @@ void fragment() {
 	ivec2 b = ivec2(mod(px, 4.0));
 	int m[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 	float dither = (float(m[b.y * 4 + b.x]) + 0.5) / 16.0 - 0.5;
+	if (umbra.w > 0.0) {
+		// Behind the edge the land is darker, in three dithered steps on the world's own pixels; lights keep theirs.
+		float run = dot(px - view_origin - 0.5 / TEXTURE_PIXEL_SIZE, umbra.xy) - umbra.z;
+		float k = clamp(0.5 - run / 90.0, 0.0, 1.0);
+		k = floor(k * 3.0 + dither + 0.5) / 3.0;
+		c *= mix(vec3(1.0), vec3(0.34, 0.42, 0.66), k * umbra.w * (1.0 - 0.8 * smoothstep(0.75, 1.0, l)));
+	}
 	if (rainbow.x > 0.0) {
 		// Light added in the air, as warm or cool as the hour's light.
 		vec4 bow = rainbow_at(glass, 1.0 / TEXTURE_PIXEL_SIZE);

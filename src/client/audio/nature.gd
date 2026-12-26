@@ -65,6 +65,8 @@ const STRUCK_DUCK := 0.3
 const DUCK_SECONDS := 2.5
 ## Seconds from a lightning flash to its thunder: near and far.
 const THUNDER_DELAY := Vector2(0.4, 3.0)
+## How loud the blown snow of a ground blizzard hisses, as the share of a blizzard's roar.
+const BLOWN_HISS := 0.25
 
 var game
 var rng := RandomNumberGenerator.new()
@@ -112,7 +114,9 @@ func update(delta: float) -> void:
 	sound.loop("wind", open * clampf(0.12 + 0.3 * wind, 0.0, 1.0))
 	sound.loop("rain", open * (0.0 if winter else clampf(clock.rain, 0.0, 1.0)))
 	sound.loop("hail", open * clampf(clock.hail, 0.0, 1.0))
-	sound.loop("blizzard", open * clampf(maxf(clock.snowing, clock.sand * 0.6) * (wind - 0.8) / 1.7, 0.0, 1.0))
+	# The blown snow of a ground blizzard hisses softly.
+	sound.loop("blizzard", open * maxf(BLOWN_HISS * clock.blown_snow(),
+		clampf(maxf(clock.snowing, clock.sand * 0.6) * (wind - 0.8) / 1.7, 0.0, 1.0)))
 	# Water heard from where most of it is; ice and snow on it keep it quiet.
 	var w := clampf(water / WATER_FULL, 0.0, 1.0)
 	if w > 0.0:
@@ -124,6 +128,9 @@ func update(delta: float) -> void:
 	var fx = game.get("effects")
 	var spring: Vector3 = fx.water.springs.near if fx != null and fx.water != null and fx.water.springs != null else Vector3.INF
 	sound.spot("spring", spring, 1.0 if spring.is_finite() else 0.0)
+	# A whirl of wind near rustles with its dust or its leaves (WhirlAir).
+	var whirls = fx.whirls if fx != null else null
+	sound.spot("whirl", whirls.near if whirls != null else Vector3.INF, whirls.near_level if whirls != null else 0.0)
 	_fire(sound)
 	var daylight: float = clock.daylight()
 	# Spring and summer.
@@ -140,11 +147,11 @@ func update(delta: float) -> void:
 	if not winter and clock.rain_coming() and (land is int and Biomes.mist(land) > 0.0 or w >= 0.5) \
 			and rng.randf() < FROGS_BEFORE_RAIN * delta:
 		sound.play("frog", _around(5.0, 14.0, 1.0), rng.randf_range(0.5, 0.9), rng.randf_range(0.9, 1.1), "Nature")
-	# Birds by day, most at dawn and fewest in winter; an owl in the woods at night.
+	# Birds by day, most at dawn, and as the light comes back after an eclipse, and fewest in winter; an owl in the woods at night.
 	if daylight > 0.4:
 		var rate := lerpf(BIRDS_OPEN, BIRDS_WOODS, woods) * (0.3 if winter else 1.0)
 		var dawn: float = absf(clock.sun_time() - 0.27)
-		if dawn < 0.06:
+		if dawn < 0.06 or clock.eclipse_passing():
 			rate *= DAWN_CHORUS
 		if rng.randf() < rate * delta:
 			sound.play("bird", _around(6.0, 16.0, 2.0), rng.randf_range(0.5, 1.0), rng.randf_range(0.9, 1.15), "Nature")

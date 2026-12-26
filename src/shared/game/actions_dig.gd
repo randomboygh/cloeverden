@@ -530,7 +530,8 @@ func can_mow(cell: Vector3i, t := {}) -> bool:
 ## instead of its grass, "" for none: snow (the item of the material with the role
 ## "snow") where snow lies SNOW_GATHER deep or the ground is snow itself, the cell open
 ## to the sky with nothing standing on it. The snow lying is not used up, like the
-## ground's fibre in a meadow.
+## ground's fibre in a meadow. Hail lying as deep (Clock.hail_lies) is gathered as snow too, but where a flower or a crop
+## grows the hands take that.
 func snow_gathered(cell: Vector3i, t := {}) -> String:
 	if not t.is_empty() and t.get("tool", "") != "hand":
 		return ""
@@ -546,9 +547,18 @@ func snow_gathered(cell: Vector3i, t := {}) -> String:
 		# (A test's clock may be a Dictionary or missing.)
 		var lying = clock.get("snow") if clock != null else null
 		var deep := maxf(float(lying) if lying != null else 0.0, world.peak_snow(up.y, cell.x, cell.z))
-		if deep < SNOW_GATHER:
+		if deep < SNOW_GATHER and not _hail_gathered(cell):
 			return ""
 	return Mat.RECORDS[snow].item
+
+
+## Whether hail lies deep enough on open ground `cell` to gather a handful of, with nothing to pick there but grass.
+func _hail_gathered(cell: Vector3i) -> bool:
+	var lying = clock.get("hail_lies") if clock != null else null
+	if lying == null or float(lying) < SNOW_GATHER or Biomes.sandstorms(world.biome_at(cell.x, cell.z)):
+		return false
+	return world.field_at(cell) == null and in_season(Grass.plants_on(world, cell.x, cell.y, cell.z), cell).all(
+		func(id: String) -> bool: return id == Plants.TUFT)
 
 
 ## Plants `ids` of grass cell `cell` without those that are not there now: gone in

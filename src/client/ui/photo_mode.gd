@@ -721,7 +721,7 @@ static func sky_look(clock, sun_at: float, season_pick: int, weather_pick: int, 
 		c.season_clock = c.season_days * 0.5
 		var winter := season_pick == Clock.WINTER
 		look.merge({&"real_season": false, &"season": season_pick, &"season_clock": c.season_clock,
-			&"snow": 1.0 if winter else 0.0, &"leaf_fall": 0.0, &"puddles": 0.0, &"wet": 0.0})
+			&"snow": 1.0 if winter else 0.0, &"leaf_fall": 0.0, &"puddles": 0.0, &"wet": 0.0, &"hail_lies": 0.0})
 	if weather_pick >= 0:
 		c.real_wind = -1.0
 		c.wind_pin = -1.0
@@ -732,6 +732,7 @@ static func sky_look(clock, sun_at: float, season_pick: int, weather_pick: int, 
 			look[f] = c.get(f)
 		var wet := c.rain > 0.2
 		look[&"wet"] = 1.0 if wet else 0.0
+		look[&"hail_lies"] = 1.0 if c.hail > Clock.HAIL_FALLS else 0.0
 		look[&"puddles"] = c.rain if wet else 0.0
 		if c.snowing > 0.5 and not look.has(&"snow"):
 			look[&"snow"] = maxf(clock.world_value(&"snow"), 0.5)

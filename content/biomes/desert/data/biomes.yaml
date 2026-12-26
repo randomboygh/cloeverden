@@ -35,3 +35,5 @@
   color: "#dbbd75"
   # Tumbleweeds rolling with the wind round the player (a picture only).
   tumbleweeds: 3
+  # Whirls of wind wander here: small columns of dust on a hot day (Whirls).
+  whirl: dust
