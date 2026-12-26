@@ -537,13 +537,9 @@ thing to dye), are one button to its card: `ThingLink`, `thing_link.gd`. It has 
 that it leads on, and «?» stands on the picture's corner till the player opened that card once, from there or in the book
 itself (`BookMarks.visited`, kept with the book's other marks; the first row's card, which a wide book shows by itself, is not
 one opened: `KnowledgeBook.open_card`, `picked`; the owners ask anew as the book closes, `InventoryWindow.book_closed`). A
-collectible card opens itself and has no «?»; a thing of a collection ([cards.md](../cards.md) «Collections») leads to its page
-like any other, its own card on the whole screen is what a double tap opens. With nothing chosen, or an empty slot of the
-figure, the words are a plain line. `ThingLink.fit` breaks the name into as few lines as its room holds, all of about one
-length, so that the arrow stands right after it: three lines are as tall as the panel's first line, which the switches' cut
-sets. A fine find has its size and who got it on a line of their own, as much of it as those three lines hold
-(`InventoryWindow.names_of_find`, `ThingLink.fit_first`): without the finder's name where it is long, at the worst its own
-name alone.
+collectible card opens itself and has no «?». With nothing chosen, or an empty slot of the figure, the words are a plain
+line. `ThingLink.fit` breaks the name into as few lines as its room holds, all of about one length, so that the arrow stands
+right after it: three lines are as tall as the panel's first line, which the switches' cut sets.
 
 **A skill and a state in the panel** (decision 311, the user's pick of 2026-12-25). On the tab «Character» a tap on a
 skill's bar, on a mastery's cell or on a state's chip (each a `TapWell`, lit amber while told of: `PersonPanel.asked`,

@@ -227,8 +227,6 @@ var _in_book := false
 ## The panel's switches, by the chosen stack's name.
 var switches: BagSwitches
 var _info: Label
-## What it may say of a fine thing of a collection, from the fullest to the shortest (names_of_find); [] of any other.
-var _said: Array[String] = []
 var _facts: FactChips
 ## What the switches are at, in words, in place of a thing's facts while nothing is chosen.
 var _state_words: Label
@@ -2192,7 +2190,6 @@ func _show_info(inv) -> void:
 	_takes_out = false
 	_lays_in = false
 	_others.visible = false
-	_said = []
 	if _told != "":
 		_show_told()
 		return
@@ -2211,18 +2208,18 @@ func _show_info(inv) -> void:
 		# The count only for more than one.
 		# Where it lies the window shows by itself: no «в сундуке» after the name.
 		var dye := Inventory.dye_of(s)
-		_said = names_of_find(id, Inventory.text_of(s))
+		# A fine thing of a collection, a trophy fish among them: its size and who got it, on a line of their own (_fit_name).
+		var trophy := Specimens.line(id, Inventory.text_of(s), ", ")
+		if trophy != "":
+			trophy = "\n" + trophy
 		# A live animal of a species with breeds: its breed (a hen caught or taken up).
 		var breed := Inventory.breed_of(s)
 		_info.text = "%s%s%s" % [Lang.t(Items.title(id)), " ×%d" % s[1] if s[1] > 1 else "",
 			Lang.t("[with_things]") if taken_from.contents(_at) != null else Lang.f("[dyed_with_s]", [Lang.t(Items.title(dye))]) if dye != "" \
-				else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
+				else trophy if trophy != "" else Lang.f("[of_breed_s]", [Lang.t(AiRules.breed_title(breed))]) if breed != "" \
 				else Lang.t("[with_writing]") if Marks.own(Inventory.text_of(s)) != "" and not Treasure.reads(id) and not Books.is_book(id) and not Notes.is_note(id) \
 					and Fishing.float_of(s) == 0 else ""]
-		if not _said.is_empty():
-			# A fine thing of a collection with its size (_fit_name).
-			_info.text = _said[0]
-		elif Books.title_of(s) != "":
+		if Books.title_of(s) != "":
 			# A written book by its title (Books).
 			_info.text = Lang.f("[book_named]", [Lang.t(Items.title(id)), Books.title_of(s)])
 		elif Notes.is_note(id) and Notes.read(Inventory.text_of(s)).author != "":
@@ -2477,20 +2474,17 @@ func _fit_name() -> void:
 		return
 	var id := _named()
 	var says: Array[String] = [_info.text]
-	if not _said.is_empty():
-		says = _said
+	var s = taken_from.slots[_at] if _worn == "" and taken_from != null else null
+	if s != null and not taken_from.works.has(_at) and Specimens.size_in(id, Inventory.text_of(s)) > 0:
+		says = names_of_find(id, Inventory.text_of(s))
 	_link.fit_first(says, room - int(_bottom.cut().x), id != "" or _in_book, id == "" or not CardThings.is_card(id) and not _marks.visited(id))
 
 
-## The names of thing `id` of text `text`, a fine one of a collection (Specimens; a trophy fish too): with its size and who got
-## it on a line of their own, with no word of who, the name alone. [] for any other thing.
+## The names of thing `id` of text `text`, a fine one of a collection (Specimens; a trophy fish too), from the fullest to the
+## shortest: with its size and who got it on a line of their own, with no word of who, the name alone.
 static func names_of_find(id: String, text: String) -> Array[String]:
-	var out: Array[String] = []
-	var n := Specimens.size_in(id, text)
-	if n > 0:
-		var title := Lang.t(Items.title(id))
-		out.assign([title + "\n" + Specimens.line(id, text, ", "), title + "\n" + Specimens.told(id, n), title])
-	return out
+	var title := Lang.t(Items.title(id))
+	return [title + "\n" + Specimens.line(id, text, ", "), title + "\n" + Specimens.told(id, Specimens.size_in(id, text)), title]
 
 
 ## «Книга знаний» over the window is closed (Hud._book_closed): what was opened in it loses its «?».

@@ -50,7 +50,9 @@ in `ALL`, so the album, the card as a thing and `album_kit` know nothing of it.
   world goes on behind it a blow puts it away. There are none in the game of a test, a tool or a bot (`on`), where nobody would put it away.
 - **Seen again** by two taps on its cell of the bag, a tap on what the other gives in a trade, on its place in a case, on a trophy board, on a fossil set
   down (`Hud.show_find`), and in the book: the shelf shows each in the best grade there was, its page (`thing_page.gd`) the size each grade begins at and the
-  record. Its cell glows as a card's does. On a wall the frame, the cork and the rim are of the grade's metal
+  record. Its cell glows as a card's does. In the bag the name of one chosen leads to that page, as any other thing's
+  ([ui/hud.md](ui/hud.md) «The name that opens the card»); its size and who got it stand under the name, as much of that as three lines
+  hold (`InventoryWindow.names_of_find`, `ThingLink.fit_first`). On a wall the frame, the cork and the rim are of the grade's metal
   ([crafting/placed.md](crafting/placed.md); the user's pick «А», 2026-12-25).
 
 **What gives parts.** A way of a card names a deed (`event`) and what it is done with. Acts come by the signals the rules
