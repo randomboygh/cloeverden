@@ -425,14 +425,18 @@ One-line forms of the rules; the detail is above and in the other pages of this 
   back the same night (#1818). A page that draws a frame of the game's land there with any number of texts tells a right one
   from a wrong one in a minute (`replay/` of the same bench: the frame's draws, buffers, pictures and uniform values, taken
   out of the browser build).
-- In a shader that throws points away (`discard`) a loop makes the same number of turns at every point. That is what the
-  driver of the Adreno 840 took wrongly in that text: nine of its loops began or ended where the point told them to
-  (`for (int i = under >= 0 ? 0 : 5; i <= last; i++)`), what came after them was painted by wrong numbers, and with either
-  the loops made even or the `discard`s taken out the land was right. So the loop goes over all its turns and passes the
-  needless ones by `continue`, a `break` out of it does no harm, and a count that is one for the whole draw (a uniform) is
-  no harm either. Such a loop is written out turn by turn by the driver, so what its turns read at once is held at once: a
-  local table of `vec4`s took the ground from 44.6 registers to 52.6 of 48, the same numbers packed four to an `int`
-  (`BORDERS` in `border_way`, `PATCHES` in `wear_mark`, taken out by `bytes_of`) to 46.
+- What a branch asks for late in a big shader is held as a number and asked anew there (`snow`, `anew` in
+  `world.gdshader`), not as a yes or no found out before the loops. The driver of the Adreno 840 loses such a `bool`:
+  `snowed` and `snowy`, found out before the loops over the borders and the edges, were asked for by `if`s after them, and
+  what those answered was wrong. One text laid the bluish outline snow has at its foot over the whole land (that was the
+  grey of v0.6.1800), another painted the stones and stalks that lie on snow like the snow, a third left out the puddles.
+  Which of them comes depends on how the loops and the branches are laid, and on nothing else that was tried: of 106
+  harmless edits none changed it, of 64 that moved a loop or a branch one did. So a text that draws right may stop
+  doing so after a change far from the place, and no number counted here (registers, instructions) warns of it. A PC,
+  Chrome on one and Mesa's driver for the same chips draw every one of those texts right.
+- A loop is written out turn by turn by that driver, so what its turns read at once is held at once: a local table of
+  `vec4`s took the ground from 44.6 registers to 52.6 of 48, the same numbers packed four to an `int` (`BORDERS` in
+  `border_way`, `PATCHES` in `wear_mark`, taken out by `bytes_of`) to 46.
 - Two texts of one shader that should draw the same may still differ in a handful of points: a hash blows up the last
   digit, and the compiler works out a constant argument more exactly than the card does, so a pebble or a glint is
   another. To tell that from a real change compare them inside one frozen frame with the number the hashes multiply by

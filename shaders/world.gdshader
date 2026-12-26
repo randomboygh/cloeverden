@@ -1358,6 +1358,20 @@ int crack_level(float green) {
 	return green < 0.42 ? 1 : (green < 0.58 ? 2 : 3);
 }
 
+// What snow does to a texel: 0 nothing, or it is its soft outline against the wall under it, lies on it, lies there over a
+// line of a laid pattern, or lies there under a mark with a colour of its own (a stone, a stalk).
+const int SNOW_AT_FOOT = 1;
+const int SNOW_LIES = 2;
+const int SNOW_LINED = 3;
+const int SNOW_MARKED = 4;
+
+// The number `n` with nothing added, which the compiler cannot know: what is asked of it is then worked out where it is asked.
+// A yes or no found out before the loops over the edges and asked for after them came out wrong on a phone's Adreno 840
+// (docs/systems/rendering/pitfalls.md).
+int anew(int n) {
+	return n + int(min(game_time, 0.0));
+}
+
 void fragment() {
 	// A pass that asks only how deep each point lies, for a shadow or, in the browser, before the picture is drawn
 	// (tools/web_programs.js puts true here), is done once it knows which points are left out. The colour is four fifths
@@ -1817,6 +1831,8 @@ void fragment() {
 	bool snowy = snowed || under_snow;
 	// The lines of a laid pattern, sunk in the snow over it.
 	bool lined = snowed && top && side == 0 && (tex_lum < relief || tex_up < relief);
+	// All that is asked about the snow past the loops further down (anew).
+	int snow = snowed ? (own_color ? SNOW_MARKED : (lined ? SNOW_LINED : SNOW_LIES)) : (under_snow ? SNOW_AT_FOOT : 0);
 	// Turf where nothing with a colour of its own lies on it (grass_tones), and bare ground with patches of a kind of its
 	// own (ground_tones).
 	int kind = (look >> GROUND_SHIFT) & 3;
@@ -2027,12 +2043,13 @@ void fragment() {
 	}
 	glint = 0.0;
 	snow_lit = 0.0;
-	if (snowed && over.a > 0.5) {
+	snow = anew(snow);
+	if (snow == SNOW_MARKED) {
 		col = over.rgb;
-	} else if (snowy) {
+	} else if (snow > 0) {
 		float gleam;
-		vec3 white = snow_color(wt, spots.xy, CAMERA_POSITION_WORLD.xz, snowed && top, gleam);
-		if (snowed) {
+		vec3 white = snow_color(wt, spots.xy, CAMERA_POSITION_WORLD.xz, snow > SNOW_AT_FOOT && top, gleam);
+		if (anew(snow) > SNOW_AT_FOOT) {
 			col = white * lines.rgb + lines.a;
 			over.rgb *= fallen ? snow_ridges(wt) : 1.0;
 			col *= over.g < 1.0 ? snow_shade(over.g, snow_sun) : over.rgb;
@@ -2042,7 +2059,8 @@ void fragment() {
 			col = mix(col, white * SNOW_OUTLINE, SNOW_FOOT);
 		}
 	}
-	if (lined && over.a <= 0.5) {
+	snow = anew(snow);
+	if (snow == SNOW_LINED) {
 		// Deep snow (a patch) fills a line in long gaps, single texels drop out too;
 		// in pieces of four texels the line sags into the texel below it.
 		bool sag = dice.x < 0.14;
@@ -2087,7 +2105,7 @@ void fragment() {
 		drift_lean = vec3(steep > 0.001 ? facet.x / steep * slope_k : 0.0, 1.0, steep > 0.001 ? facet.z / steep * slope_k : 0.0);
 		col *= snow_shade(COLOR.a * 2.0 * foot * relief, snow_sun);
 	}
-	col *= 1.0 - 0.3 * (roof || snowed ? 0.0 : wetness * (1.0 - 0.7 * warm));
+	col *= 1.0 - 0.3 * (roof || snow > SNOW_AT_FOOT ? 0.0 : wetness * (1.0 - 0.7 * warm));
 	// Footprints darken the ground itself and wood chips lie on it (Tracks), so the light
 	// and the fog fall on them as on the ground round them.
 	if (top && !cap) {
@@ -2097,7 +2115,7 @@ void fragment() {
 	// and in the low cells, shrinking from their edges as they dry, a damp rim round
 	// them, and rings of drops on them while it rains.
 	if (puddles.x > 0.0 && top && !cap && !roof && !slanted && world_normal.y > 0.95 && tile != NONE
-			&& (bits & DRAINS) == 0 && !snowed && warm < 0.5) {
+			&& (bits & DRAINS) == 0 && anew(snow) <= SNOW_AT_FOOT && warm < 0.5) {
 		// How far the ground lies under the columns beside it.
 		float low = 0.0;
 		for (int k = 0; k < 5; k++) {
