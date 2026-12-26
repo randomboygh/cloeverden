@@ -152,11 +152,12 @@ func clear_night() -> bool:
 			and clock.rain + clock.hail + clock.snowing + clock.sand < DRY
 
 
-## Whether `who` is awake, and under the open sky.
+## Whether `who` is up and awake.
 static func awake(who) -> bool:
 	return not who.is_dead() and not (who.get("vitals") != null and who.vitals.asleep)
 
 
+## Whether `who` stands under the open sky.
 func _outdoors(who) -> bool:
 	var p: Vector3 = who.position / CELL
 	return world.roof_level(floori(p.x), floori(p.z)) <= floori(p.y) + 1
