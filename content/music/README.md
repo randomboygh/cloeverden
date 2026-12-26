@@ -16,13 +16,14 @@ later; hear the themes without the game with `tools/music_preview.gd`. Turn the 
 ```
 content/music/
   mod.yaml            id: music, title, version, api
-  data/sounds.yaml    records of the notes (id, title, loop for the long tones)
+  data/sounds.yaml    records of the notes (id, title, loop for the long tones, `pitches` of a note's files)
   data/music.yaml     the themes: scale, keys, beat, chords, motif and the notes that play it
-  sounds/<id>.wav     the notes themselves, built by tools/make_sounds.gd from tones
+  sounds/<id>.wav     the notes themselves, built by tools/make_sounds.gd; the plucked, struck and blown ones are
+  sounds/<id>_N.wav   several files an octave apart, made from measured recordings
   README.md           this file
 ```
 
-Your own instruments are files with the same names in another mod loaded later: the code asks for a note by
+Your own instruments are sounds with the same names (records of your own, one file is enough) in another mod loaded later: the code asks for a note by
 name (`note_pluck`), and the last one is taken. Before, the notes lay in the "Sounds" mod together with all
 the sounds of the game; now each sound lives with its owner (a hit on a trunk with the wood of "Plants", a swing with the sword,
 voices with the animals), "Sounds" is nature, the player and the interface as three bundles, and "Sounds" in old worlds means

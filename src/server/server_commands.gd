@@ -128,6 +128,14 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 			return test_command.call(rest, role)
 		"load":
 			return "\n".join(load_words.call()) if load_words.is_valid() else ""
+		"backup":
+			if backups == null:
+				return "the world is not saved: it has no copies"
+			return "the world is being copied; the log says when it is done" if backups.ask() else "a copy is being made already"
+		"backups":
+			return "\n".join(backups.words()) if backups != null else "the world is not saved: it has no copies"
+		"restore":
+			return _restore(rest)
 		"help", "?":
 			return "\n".join(["who: who is in the world; say <words>: tell everyone; kick <who>: put out; stop: stop the server",
 				"motd: the message of the day everyone sees who comes in; motd <text>: write it (\\n a new line); motd -: none",
@@ -140,6 +148,7 @@ func command(line: String, role := ROLE_CONSOLE) -> String:
 				"security [kind or name]: what looked suspicious",
 				"kills [who]: who killed whom, with what, where and how many times in a row; stats [who]: each player's numbers in fights",
 				"load: how the server keeps up: the share of its time it works and at what, its longest tick, pings, traffic, memory",
+				"backup: copy the world now; backups: the copies there are; restore <number>: put the world back to one, everyone comes in again (the owner)",
 				"reload: read the mods' data from disk again (hot reload: numbers, animals, recipes; the world's cells stay)",
 				"test bot+|bot-: bots; test worlds, test world <name>, test new [seed], test new test: another world for the server",
 				"<who>: a player's name or number (who)"])
@@ -180,6 +189,16 @@ func _on_team_chat(text: String, key: String) -> void:
 		var b: Account = accounts[k]
 		if session.teams.together(a.id, b.id):
 			b.link.hear(a.id, a.name, text, true)
+
+## "restore <number or name>": the world goes back to a copy of its own.
+func _restore(rest: String) -> String:
+	if backups == null or not go_back.is_valid():
+		return "the world is not saved: it has no copies"
+	var name := backups.find(rest)
+	if name == "":
+		return "\n".join(backups.words())
+	var why: String = go_back.call(name)
+	return why if why != "" else "the world goes back to its copy %s" % name
 
 ## "motd [text]": the message of the day (Config.motd): shown, written anew («\n» a new line) or, by «-», taken
 ## away; the settings file keeps it, the players here are told (flush).
